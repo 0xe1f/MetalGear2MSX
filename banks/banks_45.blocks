@@ -1,0 +1,13 @@
+; banks 4-5. Inline word tables after call sub_424dh.
+
+; bank 4 @ 0x8000
+jt_8691: start 0x8691 end 0x8699 type worddata
+jt_8a75: start 0x8a75 end 0x8aa3 type worddata
+jt_8f2a: start 0x8f2a end 0x8f32 type worddata
+jt_9d5c: start 0x9d5c end 0x9db0 type worddata
+
+; bank 5 @ 0xA000
+jt_a2bd: start 0xa2bd end 0xa2d5 type worddata
+jt_aa4d: start 0xaa4d end 0xaa59 type worddata
+jt_ab08: start 0xab08 end 0xab18 type worddata
+jt_abe7: start 0xabe7 end 0xabef type worddata

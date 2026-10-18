@@ -1,0 +1,8 @@
+; bank 0 @ 0x4000
+; The AB header and the bytes after it are not executed. BIOS jumps to init.
+cart_header: start 0x4000 end 0x4010 type bytedata
+pre_init:    start 0x4010 end 0x402e type bytedata
+pager_4c6b:  start 0x4c6b end 0x4c77 type worddata
+idx_4c77:    start 0x4c77 end 0x4c8b type bytedata
+pager_5456:  start 0x5456 end 0x545c type worddata
+idx_545c:    start 0x545c end 0x5470 type bytedata
