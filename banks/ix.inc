@@ -1,0 +1,109 @@
+; IX records. Offsets only; not emitted. field_xx is a byte whose two uses
+; have not agreed on a name yet.
+;
+; actor is one layout at several strides:
+;   CE00h, 24 slots of 40h (D2C0h and D300h are slots in that array)
+;   D800h, 4 slots of 20h
+;   D460h, 6 slots of 10h
+;   CB80h, 6 slots of 10h
+;   CC00h, 8 slots of 10h
+; The shorter arrays only use the low bytes. 0 in kind means the slot is empty.
+; pos0 and pos1 are the high bytes; the previous byte is the fraction.
+; dpos0 and dpos1 are added into those words. cell0 and cell1 match the
+; work-RAM pair. timer counts down and is reloaded with a delay.
+; frame indexes the sprite tables; bit 7 selects which table.
+; move 0 means still. Bit 0 set uses the pos0 delta, clear uses the pos1 delta.
+; kept_state/kept_move are restored together. saved_state/saved_move/saved0/
+; saved1 are the other snapshot, restored together with the position.
+; wait counts down; the following step runs when it hits 0.
+    STRUCT actor
+kind        BYTE
+state       BYTE
+pos0_frac   BYTE
+pos0        BYTE
+pos1_frac   BYTE
+pos1        BYTE
+dpos0_frac  BYTE
+dpos0       BYTE
+dpos1_frac  BYTE
+dpos1       BYTE
+cell0       BYTE
+cell1       BYTE
+move        BYTE
+frame       BYTE
+timer       BYTE
+field_0f    BYTE
+field_10    BYTE
+field_11    BYTE
+field_12    BYTE
+field_13    BYTE
+field_14    BYTE
+field_15    BYTE
+field_16    BYTE
+field_17    BYTE
+field_18    BYTE
+field_19    BYTE
+field_1a    BYTE
+field_1b    BYTE
+wait        BYTE
+field_1d    BYTE
+field_1e    BYTE
+field_1f    BYTE
+kept_state  BYTE
+saved_state BYTE
+kept_move   BYTE
+saved_move  BYTE
+saved0      BYTE
+saved1      BYTE
+field_26    BYTE
+field_27    BYTE
+field_28    BYTE
+field_29    BYTE
+field_2a    BYTE
+field_2b    BYTE
+field_2c    BYTE
+field_2d    BYTE
+field_2e    BYTE
+field_2f    BYTE
+field_30    BYTE
+field_31    BYTE
+    ENDS
+
+; DF80h, 8 slots of 8. flags = 0 means empty (bit 7 is masked off for that test).
+; step runs 0..2. delay is reloaded with 3. cell0 and cell1 are the hotspot.
+; origin_lo/origin_hi are the 16-bit value stored from HL at spawn.
+    STRUCT mark
+flags       BYTE
+step        BYTE
+origin_lo   BYTE
+origin_hi   BYTE
+cell0       BYTE
+cell1       BYTE
+delay       BYTE
+field_07    BYTE
+    ENDS
+
+; D7C0h, 4 slots of 4. kind 0 is empty. Bit 0 of coord_l selects a routine;
+; the even value plus 10h is L. Bit 0 of coord_h gates one check; the even
+; value plus 8 is H. H is the pos0 axis. field_03 is packed: bit 7 and bit 6
+; select calls, and the low 6 bits are compared, so it stays unnamed.
+    STRUCT pin
+kind        BYTE
+coord_l     BYTE
+coord_h     BYTE
+field_03    BYTE
+    ENDS
+
+; CC80h is 16 slots of 8. The walker only tests byte 0. E280h is slots of 8
+; filled from a 4-byte table: byte 0 is a 1-based index, byte 1 is 0, and
+; bytes 3..6 are the table entry. Neither has a second use in this window.
+
+; 4-byte records walked by walk_f800, base BF0Ah.
+; kind 0 ends the walk, 1 calls sub_5238h, anything else calls sub_52abh.
+; idx_a and idx_b, times 8, are addresses in the F800h page.
+    STRUCT f800rec
+kind        BYTE
+count       BYTE
+idx_a       BYTE
+idx_b       BYTE
+    ENDS

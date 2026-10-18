@@ -14,3 +14,116 @@ bank_4000:           equ 0xC380  ; mirror of the bank at 4000h
 bank_6000:           equ 0xC381  ; mirror of the bank at 6000h
 bank_8000:           equ 0xC382  ; mirror of the bank at 8000h
 bank_a000:           equ 0xC383  ; mirror of the bank at A000h
+
+pager_index:         equ 0xCA4A  ; index into l4c77h and gfx18_map; the byte selects a pager
+screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, handler_index) key
+handler_index:       equ 0xCB00  ; selects a handler in jt_a216; also compared as that id
+; Two axes of one position. load_pos returns pos0 in E and pos1 in D.
+; clamp_pos0 keeps pos0 in 11h..BFh; clamp_pos1 keeps pos1 in 09h..B7h.
+; Both windows are 0AEh units wide. Which axis is horizontal is still open.
+pos0:                equ 0xCB03
+pos1:                equ 0xCB05
+; Low bytes of the 16-bit positions. pos0 and pos1 are the high bytes.
+; add_pos0 / add_pos1 add DE into the word. clear_pos_frac zeros these two.
+pos0_frac:           equ 0xCB02
+pos1_frac:           equ 0xCB04
+; 1 = pos0 low, 2 = pos0 high, 3 = pos1 low, 4 = pos1 high. Index base 1.
+dir:                 equ 0xCB0E
+; 0, or 1..4 in the same order as dir, once that edge is crossed.
+edge_id:             equ 0xCA41
+; Indexes added to 0A727h + pager_index*8 by apply_idx.
+; split_nibbles stores the high nibble in idx0 and the low nibble in idx1.
+; load_map stores the same split of the BD28h byte for this screen.
+idx0:                equ 0xCA4C
+idx1:                equ 0xCA4D
+; Set to 1 when a step snaps position or takes an edge. Nonzero skips the rest of that step.
+moved:               equ 0xCB0F
+; Nonzero makes the step and handler paths return early.
+hold:                equ 0xCB16
+; 0, 1, and >=2 take different paths. Bank 4's opening call runs only when this is 1.
+; A word store here also zeros CA60h.
+phase:               equ 0xCA5F
+; DY high byte in hmmv. Writers store 0 or flip bit 0, so this is the VRAM page.
+vram_page:           equ 0xCA42
+; Index for the word table at 64B6h and the byte at 0BE63h. Loaded from a packed byte with AND 3Fh.
+; Saved beside pager_index.
+gfx_id:              equ 0xCA76
+; Small coordinate pair. sub_8100h matches it to ix+0Ah/ix+0Bh.
+; sub_b230h treats a difference under 2 against ix+4/ix+5 as a hit.
+cell0:               equ 0xCA50
+cell1:               equ 0xCA51
+; 0/1 flag on actor steps. Handler dispatch returns when it is set.
+; One path sets CB14h when it is set.
+busy:                equ 0xCB3C
+; Points at an ld a,imm / jp 0C340h stub. sub_7c85h keeps it in step with HL.
+stub_ptr:            equ 0xCA19
+; Hotspot byte, stored when pos0 is within 8 and pos1 within 16 of a table entry.
+; Callers branch when it is nonzero.
+near_id:             equ 0xCA65
+; Stream bytes below 81h are compared with lim0; the rest with lim1.
+; apply_idx writes the pair from the pager table.
+lim0:                equ 0xCA4E
+lim1:                equ 0xCA4F
+; Index within the CA00h mode. 0 runs the live frame. Cleared when that
+; mode changes, and incremented to advance. Mode 5 dispatches jt_7400
+; on this byte (13 entries). 4 pages pair 30; any other value pages pair 32.
+seq_id:              equ 0xCA01
+; Incremented on the CA00 dispatch. Low 2 bits gate one path; also mixed with R.
+tick:                equ 0xCA03
+; Class of the tile at pos0/pos1. 1 = tiles 90h..B3h, 2 = B8h..DBh, 0 otherwise.
+; Incremented when CAAA is set. Readers split on values below 2.
+tile_kind:           equ 0xCB3F
+; Index for the dispatch_a tables in bank 0C (15 entries). Also compared with 2, 4, 0Bh, 0Ch.
+op_id:               equ 0xCB01
+; Held controls. 1 = pressed.
+; 0 up, 1 down, 2 left, 3 right, 4 trigger A, 5 trigger B.
+; Trigger A is space or joystick A. Trigger B is M, N, or joystick B.
+; Bank 06 ORs the joystick in. Bank 3F is the keyboard alone, and maps M but not N.
+input:               equ 0xCA08
+; Rising edge of input. A bit is set on the sample it goes from 0 to 1.
+input_edge:          equ 0xCA07
+; Held F1..F5 and Return. 1 = pressed. Bits 0..4 are F1..F5, bit 5 is Return.
+func:                equ 0xCA0A
+; Rising edge of func.
+func_edge:           equ 0xCA09
+; 1-based index of the 4-byte record at D638h. 0 = none.
+; sub_be93h addresses that record with dec a / *4. Use decrements its BCD
+; count and clears this byte when the record is empty.
+; 2 skips part of the live frame. One path then stores 0Ch in seq_id
+; instead of clearing it. 0Ah rewrites an actor within 30h on both axes.
+active_id:           equ 0xCB21
+; 1-based index of the 4-byte BCD record at D600h. 0 = none.
+; Bank 2 dispatches jt_800c on it (24 entries). IX is the CB80h actor.
+; Copied from D704h. One path stores 1. Cleared when the record's count
+; is empty, except values 1 and 2.
+held_id:             equ 0xCB20
+; 32 slots of 16. One color byte per sprite line. sprite_attr follows.
+sprite_color:        equ 0xDA00
+; 32 slots of 4. Byte 0 is sprite Y. E0 means the slot is empty.
+; clear_sprites fills all 128 bytes with E0.
+sprite_attr:         equ 0xDC00
+; VRAM address of the sprite color table. F000h or F400h.
+; sub_67cdh stores it with sat_attr, which is 200h later.
+sat_color:           equ 0xCA0C
+; VRAM address of the sprite attribute table. F200h or F600h.
+sat_attr:            equ 0xCA0E
+; BIOS copy of VDP register 1. Bit 6 enables the display.
+RG1SAV:              equ 0xF3E0
+; BIOS copy of VDP register 8. Bit 1 disables sprites.
+RG8SAV:              equ 0xFFE7
+; Tile-grid style. The low byte picks the drawer. The high byte is passed to
+; that drawer as C.
+grid_style:          equ 0xCA48
+; VRAM address base for draw_list. The high byte is the entry's B. The low byte is 0.
+draw_base:           equ 0xCA46
+; Width of the bar cleared to color 0. The bar is 3 pixels tall at (10h, CBh).
+bar_width:           equ 0xCA52
+; Level painted over that bar with byte AAh. Bit 0 is ignored, and 0 or a
+; value from 80h up skips the paint. Counted down as it is used.
+bar_level:           equ 0xCA53
+; Base of the 16-byte tiles expand_map adds to a tile id times 16.
+tile_ptr:            equ 0xCA44
+; Nonzero skips the phase-0 call that draws the frame. One init stores 1.
+frame_done:          equ 0xCABA
+; Passed to the bank 0C refresh. 0 hits both VRAM pages. 1 hits the other page.
+page_span:           equ 0xD455

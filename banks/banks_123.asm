@@ -58,10 +58,10 @@ l6048h:
 sub_6056h:
 	ld hl,0ca40h
 	ld bc,026bfh
-	call 04236h
+	call fill_byte
 sub_605fh:
 	ld a,020h
-	ld hl,0ca52h
+	ld hl,bar_width
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -75,16 +75,16 @@ sub_605fh:
 	ld (hl),a
 	ret
 sub_6074h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	xor a
 	ld hl,000c0h
 	ld bc,0e014h
-	jp 046ffh
+	jp hmmv
 sub_6082h:
 	ld hl,08000h
-	call 043fch
-	call 043f6h
+	call l43fch
+	call lookup_word
 l608bh:
 	ld a,(hl)
 	cp 0ffh
@@ -139,18 +139,18 @@ sub_60c4h:
 	ld a,(hl)
 	cp 014h
 	jr nc,l60e7h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,l60f1h
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,l60f1h
 	inc hl
 	jr l60feh
 l60e7h:
 	inc hl
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp (hl)
 	jr nz,l60f1h
 	inc hl
@@ -215,9 +215,9 @@ l612fh:
 sub_6134h:
 	push bc
 	push hl
-	call 040f0h
+	call page_123
 	call 0b0f6h
-	call 0411dh
+	call page_pair_30
 	pop hl
 	pop bc
 	ret
@@ -257,12 +257,12 @@ l6166h:
 	add a,a
 	ld h,d
 	ld l,e
-	call 0423eh
+	call add_hl_a
 	jp l60b4h
 sub_6172h:
 	ld a,r
 	ld c,a
-	ld a,(0ca03h)
+	ld a,(tick)
 	xor c
 	rlca
 	rlca
@@ -272,16 +272,16 @@ sub_6172h:
 	sub 064h
 	ret
 	ld hl,(0d7b9h)
-	call 0411dh
+	call page_pair_30
 	call sub_61a6h
-	call 041c2h
+	call after_123_a000_09
 	jr nc,l61a1h
-	call 0411dh
+	call page_pair_30
 	ld a,(hl)
 	ld (0d7b6h),a
 	inc hl
 	call sub_60a3h
-	call 041c2h
+	call after_123_a000_09
 	jp 0ba96h
 l61a1h:
 	call 0ba96h
@@ -304,12 +304,12 @@ l61b4h:
 sub_61b6h:
 	ld a,(0ca97h)
 	or a
-	jp z,0411dh
-	jp 04122h
+	jp z,page_pair_30
+	jp page_pair_32
 	call sub_61ceh
 l61c3h:
-	call 04142h
-	jp 041efh
+	call page_pair_04
+	jp page_a000_0e
 	call sub_61dch
 	jr l61c3h
 sub_61ceh:
@@ -317,54 +317,54 @@ sub_61ceh:
 	ld (0d8a8h),a
 	ex de,hl
 	push hl
-	call 040f0h
+	call page_123
 	call 0b612h
 	pop de
 sub_61dch:
-	call 04122h
+	call page_pair_32
 	ld a,d
 	ld hl,08000h
-	call 043fch
-	call 043f6h
+	call l43fch
+	call lookup_word
 	call sub_6504h
-	call 0413fh
-	ld a,(ix+000h)
+	call after_123_pair_04
+	ld a,(ix+actor.kind)
 	cp 002h
 	ret nz
-	jp 041cdh
+	jp page_a000_0a
 	call sub_6247h
-	jp 041efh
+	jp page_a000_0e
 	call sub_658bh
 	ld a,(0e220h)
 	and a
-	call 0413fh
-	jp 041cdh
+	call after_123_pair_04
+	jp page_a000_0a
 	call sub_6247h
-	jp 041bdh
+	jp page_a000_08
 	ld a,001h
 	ld (0d8a8h),a
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 060h
 	ld l,010h
 	jr nc,l6221h
 	ld l,090h
 l6221h:
-	call 040f0h
+	call page_123
 	push hl
 	call 0b612h
 	pop de
-	call 04122h
-	ld a,(ix+000h)
+	call page_pair_32
+	ld a,(ix+actor.kind)
 	cp 016h
-	ld a,(ix+011h)
+	ld a,(ix+actor.field_11)
 	jr nz,l6238h
 	ld a,00fh
 l6238h:
 	ld hl,08002h
-	call 043fch
-	call 043f6h
+	call l43fch
+	call lookup_word
 	call sub_6504h
-	jp 041b5h
+	jp page_04_08
 sub_6247h:
 	call sub_658bh
 	ld a,(0e220h)
@@ -377,30 +377,30 @@ sub_6247h:
 	jr z,l625fh
 	ld hl,08014h
 l625fh:
-	call 0411dh
-	call 043fch
+	call page_pair_30
+	call l43fch
 	call sub_636dh
 	ld a,001h
 	ld (0d7bbh),a
 	call 08b1fh
 	ld a,004h
-	ld (0ca01h),a
+	ld (seq_id),a
 l6275h:
-	jp 0413fh
+	jp after_123_pair_04
 	ld hl,0cab5h
 	inc (hl)
-	ld hl,0ca52h
+	ld hl,bar_width
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
 	ld hl,010c8h
 	ld bc,06f08h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	xor a
-	call 046ffh
-	call 04288h
-	call 042bch
+	call hmmv
+	call draw_bar
+	call sub_42bch
 	jr l6275h
 	ld hl,0d8e1h
 	ld (hl),070h
@@ -450,7 +450,7 @@ l62dbh:
 	pop de
 	pop bc
 	ld a,018h
-	call 04243h
+	call add_de_a
 	djnz l62dbh
 	ret
 sub_62eah:
@@ -473,8 +473,8 @@ l62fbh:
 	dec c
 	jr nz,l62fbh
 	ret
-	call 0416ch
-	call 043f6h
+	call page_pair_2c
+	call lookup_word
 	ld a,(hl)
 	add a,e
 	ld e,a
@@ -493,62 +493,62 @@ l62fbh:
 	ld l,a
 	jr l633dh
 	push af
-	call 04122h
+	call page_pair_32
 	call sub_6340h
 	ld hl,08006h
-	call 043fch
+	call l43fch
 	push de
-	call 04950h
+	call l4950h
 	pop de
 	ld a,e
 	sub 008h
 	ld e,a
 	pop af
 	ld hl,0800ah
-	call 043fch
-	call 043f6h
-	call 04950h
+	call l43fch
+	call lookup_word
+	call l4950h
 l633dh:
-	jp 040f0h
+	jp page_123
 sub_6340h:
 	ld de,03818h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 070h
 	ret nc
 	ld e,0a8h
 	ret
-	call 04122h
+	call page_pair_32
 	call sub_6340h
 	ld a,e
 	sub 008h
 	ld e,a
 	ld hl,08008h
-	call 043fch
-	call 04950h
+	call l43fch
+	call l4950h
 	jr l633dh
-	call 0411dh
+	call page_pair_30
 	ld hl,0800eh
-	call 043fch
-	call 040f0h
+	call l43fch
+	call page_123
 sub_636dh:
 	xor a
 	ld (0ca9ch),a
-	call 0411dh
+	call page_pair_30
 	call l608bh
 	jr l633dh
 sub_6379h:
 	ld a,(0ca97h)
 	or a
-	jp z,0411dh
-	jp 04122h
-	call 0411dh
+	jp z,page_pair_30
+	jp page_pair_32
+	call page_pair_30
 	push hl
 	pop bc
 	exx
 	ld b,000h
 	exx
 	ld hl,0800ch
-	call 043fch
+	call l43fch
 l6392h:
 	ld e,(hl)
 	inc hl
@@ -583,10 +583,10 @@ l63a3h:
 	inc hl
 	ld a,(hl)
 	jr l63c6h
-	call 0411dh
+	call page_pair_30
 	call sub_6082h
 l63c6h:
-	jp 041c2h
+	jp after_123_a000_09
 sub_63c9h:
 	ld hl,08008h
 	jr l63e0h
@@ -598,54 +598,54 @@ sub_63c9h:
 	jr l63e0h
 	ld hl,08002h
 l63e0h:
-	call 0411dh
-	call 043fch
+	call page_pair_30
+	call l43fch
 	call sub_636dh
 	jr l63c6h
 	ld hl,0cc80h
 	ld bc,0007fh
-	call 04236h
+	call fill_byte
 	ld hl,0cc00h
 	ld bc,0007fh
-	call 04236h
+	call fill_byte
 	ld hl,0d760h
 	ld bc,0000fh
-	jp 04236h
+	jp fill_byte
 	push ix
 	pop de
 	ld a,006h
-	jp 04243h
-	call 041c2h
+	jp add_de_a
+	call after_123_a000_09
 	call sub_63c9h
 	ld a,001h
 	ld (0d7bbh),a
 	call 0b68eh
 	ld a,004h
-	ld (0ca01h),a
+	ld (seq_id),a
 l6421h:
-	jp 041d2h
-	call 041adh
+	jp after_123_a000_0b
+	call after_123_a000_07
 	call 0bb10h
 	jr l6421h
 	ld a,(0cb4bh)
 	or a
 	ret z
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
 	ld hl,0cb4eh
 	dec (hl)
 	ret nz
 	ld (hl),010h
-	ld hl,0ca53h
+	ld hl,bar_level
 	dec (hl)
 	jr nz,l645dh
 	ld hl,00140h
 	ld (0cb63h),hl
-	ld a,(0ca01h)
+	ld a,(seq_id)
 	or a
 	jr nz,l6459h
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),01ch
 	call sub_6ba0h
 	jr l645dh
@@ -653,22 +653,22 @@ l6459h:
 	xor a
 	ld (0ca40h),a
 l645dh:
-	jp 04288h
-	call 0412ch
+	jp draw_bar
+	call page_pair_39
 	ld de,000f0h
 	ld bc,00112h
 	call 05081h
 l646ch:
-	jp 04176h
-	call 0412ch
+	jp after_123_pair_0d
+	call page_pair_39
 	ld a,(hl)
 	cp 0ffh
 	jr l646ch
 	ld bc,00201h
-	call 04183h
+	call page_a000_36
 	call 0507ah
 	jr l646ch
-	call 04183h
+	call page_a000_36
 	ld a,(hl)
 	jr l646ch
 sub_6488h:
@@ -681,55 +681,55 @@ l648fh:
 	add a,008h
 	djnz l648fh
 	add a,020h
-	ld hl,0ca52h
+	ld hl,bar_width
 	ld (hl),a
 	inc hl
 	ld (hl),a
 	ret
-	call 0418eh
-	call 043f6h
-	jp 041cah
-	call 04122h
+	call page_a000_38
+	call lookup_word
+	jp after_123_a000_0a
+	call page_pair_32
 	ld hl,08042h
-	call 043fch
+	call l43fch
 	ld a,(0d706h)
-	call 043f6h
-	jp 04176h
-	call 04122h
-	call 043fch
-	call 04918h
+	call lookup_word
+	jp after_123_pair_0d
+	call page_pair_32
+	call l43fch
+	call l4918h
 l64c0h:
-	jp 041cah
-	call 04122h
-	call 043fch
-	call 043f6h
+	jp after_123_a000_0a
+	call page_pair_32
+	call l43fch
+	call lookup_word
 	ld de,00c94h
-	call 04950h
+	call l4950h
 	jr l64c0h
-	call 041a0h
+	call page_a000_06
 	call 0a543h
-	jp 040f0h
+	jp page_123
 	ld de,01098h
 	ld b,004h
 	call sub_6546h
-	jp 04179h
-	call 0411dh
+	jp page_pair_0d
+	call page_pair_30
 	ld hl,08016h
-	call 043fch
-	call 041c2h
+	call l43fch
+	call after_123_a000_09
 	ld de,01098h
 	ld b,004h
 	call sub_6546h
 	jr l6501h
 	call sub_6504h
 l6501h:
-	jp 041c5h
+	jp page_a000_09
 sub_6504h:
 	ld a,(0caa1h)
 	add a,004h
 	ld e,a
 	jr l6517h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 080h
 	ld e,020h
 	jr nc,l6517h
@@ -750,21 +750,21 @@ l6517h:
 	jr nz,l6531h
 	ld b,0e0h
 l6531h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,099h
 	push hl
 	push bc
-	call 046ffh
+	call hmmv
 	pop de
 	pop hl
 	ld c,007h
-	ld a,(0ca42h)
-	jp 046bch
+	ld a,(vram_page)
+	jp l46bch
 sub_6546h:
 	call sub_666ah
 	call sub_654fh
-	jp 040f0h
+	jp page_123
 sub_654fh:
 	ld a,(hl)
 	cp 004h
@@ -791,9 +791,9 @@ l6558h:
 	ld (0e222h),a
 	ret
 	call sub_658bh
-	jp 041c5h
+	jp page_a000_09
 	call sub_658bh
-	jp 04179h
+	jp page_pair_0d
 sub_658bh:
 	ld hl,0e220h
 	ld a,(hl)
@@ -802,7 +802,7 @@ sub_658bh:
 	ld b,a
 	inc l
 	ld a,(hl)
-	call 0424dh
+	call dispatch_a
 
 jt_6597_start:
 	defw 065a1h
@@ -815,7 +815,7 @@ jt_6597_end:
 	ld a,b
 	ld hl,065aah
 	call 0424eh
-	jp 040f0h
+	jp page_123
 	sbc a,b
 	ld h,(hl)
 	xor d
@@ -826,7 +826,7 @@ jt_6597_end:
 	ret c
 	ld de,(0e227h)
 	ld a,0e2h
-	call 05d18h
+	call tile_blit
 	ld a,038h
 	ld (0e228h),a
 	ret
@@ -845,7 +845,7 @@ l65d3h:
 	ld bc,0e220h
 	add hl,de
 	ld a,(hl)
-	call 040f0h
+	call page_123
 	cp 004h
 	jr c,l65f1h
 	ld a,004h
@@ -866,10 +866,10 @@ sub_65f8h:
 sub_6604h:
 	ld a,(0e229h)
 	ld l,a
-	ld a,(0ca09h)
+	ld a,(func_edge)
 	and 020h
 	jr nz,l6616h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 030h
 	jr z,l664ah
 l6616h:
@@ -897,16 +897,16 @@ l661fh:
 	add a,028h
 	ld b,a
 l6639h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,099h
-	call 046ffh
+	call hmmv
 	xor a
 	ld (0e221h),a
 	ld (0e22dh),a
 	ret
 l664ah:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 008h
 	ld c,001h
 	jr z,l6655h
@@ -928,19 +928,19 @@ l6665h:
 sub_666ah:
 	ld a,(0ca97h)
 	or a
-	jp nz,04122h
+	jp nz,page_pair_32
 	ld a,(0caafh)
 	or a
-	jp nz,04122h
-	ld a,(0ca01h)
+	jp nz,page_pair_32
+	ld a,(seq_id)
 	cp 004h
-	jp z,0411dh
-	jp 04122h
+	jp z,page_pair_30
+	jp page_pair_32
 	ld hl,0e22dh
 	ld a,(hl)
 	and a
 	jr nz,l66c4h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 030h
 	jr nz,l6695h
 	ld c,002h
@@ -952,7 +952,7 @@ l6695h:
 	ld a,(hl)
 	and a
 	jr nz,l66c4h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 030h
 	jr nz,l6695h
 	ld c,001h
@@ -961,7 +961,7 @@ l6695h:
 	ld a,(hl)
 	and a
 	jr nz,l66c4h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 030h
 	jr nz,l6695h
 	ld c,004h
@@ -1005,7 +1005,7 @@ l66c4h:
 	jr l671ah
 l66fch:
 	ld a,b
-	call 05d18h
+	call tile_blit
 	ld a,c
 	and a
 	jr z,l670bh
@@ -1022,7 +1022,7 @@ l670bh:
 	ret z
 	jp l66c4h
 l671ah:
-	call 04122h
+	call page_pair_32
 	call sub_6723h
 	jp sub_666ah
 sub_6723h:
@@ -1034,14 +1034,14 @@ sub_6723h:
 	pop af
 	ld d,008h
 	ld hl,08004h
-	call 043fch
-	call 043f6h
+	call l43fch
+	call lookup_word
 l6739h:
 	ld a,(hl)
 	ld b,a
 	inc b
 	jr z,l6747h
-	call 05d18h
+	call tile_blit
 	ld a,d
 	add a,008h
 	ld d,a
@@ -1049,10 +1049,10 @@ l6739h:
 l6747h:
 	ld d,030h
 	ld a,0e2h
-	jp 05d18h
+	jp tile_blit
 l674eh:
 	ld a,0e3h
-	call 05d18h
+	call tile_blit
 	ld a,01eh
 	ld (0e22ch),a
 	ld a,003h
@@ -1076,7 +1076,7 @@ l6774h:
 	ld (0e228h),a
 sub_6779h:
 	ld a,0e3h
-	call 05d18h
+	call tile_blit
 	ld c,001h
 	call sub_6788h
 	ld hl,0e221h
@@ -1102,18 +1102,18 @@ l679fh:
 	and a
 	jr z,l67a8h
 	ld a,0ech
-	jp 05d18h
+	jp tile_blit
 l67a8h:
 	ex de,hl
 	ld bc,00808h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,(0caafh)
 	or a
 	ld a,099h
-	jp z,046ffh
+	jp z,hmmv
 	xor a
-	jp 046ffh
+	jp hmmv
 l67bdh:
 	call sub_6779h
 	inc (hl)
@@ -1125,7 +1125,7 @@ l67c2h:
 	ld (0caddh),a
 	ret
 sub_67cdh:
-	ld hl,(0ca0ch)
+	ld hl,(sat_color)
 	bit 2,h
 	ld hl,0f600h
 	ld de,0f400h
@@ -1135,11 +1135,11 @@ sub_67cdh:
 	ld de,0f000h
 	ld b,0efh
 l67e5h:
-	ld (0ca0eh),hl
-	ld (0ca0ch),de
-	jp 04522h
+	ld (sat_attr),hl
+	ld (sat_color),de
+	jp set_vreg
 	call sub_67f5h
-	jp 041f7h
+	jp page_a000_0f
 sub_67f5h:
 	call sub_69dah
 	ld a,(0caa0h)
@@ -1148,9 +1148,9 @@ sub_67f5h:
 	ld a,(0e040h)
 	cp 009h
 	jr z,l680eh
-	call 041d5h
+	call page_a000_0b
 	call 0b67dh
-	jp 040f0h
+	jp page_123
 l680eh:
 	ld a,(0cb4bh)
 	or a
@@ -1163,17 +1163,17 @@ l680eh:
 	jp z,l6954h
 	and a
 	jp nz,l693fh
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld b,a
 	cp 00fh
 	jp z,l6993h
 	ld a,(0d8aeh)
 	and a
 	jp nz,l68beh
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	jr nz,l684eh
-	ld a,(0ca50h)
+	ld a,(cell0)
 	ld c,a
 	cp 007h
 	jr nz,l684eh
@@ -1196,9 +1196,9 @@ l6859h:
 	ld (hl),a
 	ld a,(00007h)
 	ld c,a
-	ld hl,(0ca0ch)
+	ld hl,(sat_color)
 	xor a
-	call 044e2h
+	call vram_addr_w
 	ld a,(0ca0bh)
 	ld d,010h
 	add a,a
@@ -1245,22 +1245,22 @@ l68a3h:
 	jr nz,l6893h
 	ret
 l68b1h:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	jr z,l68f5h
 	ld a,(0ca1ch)
 	or a
-	jp z,04f97h
+	jp z,upload_sprites
 l68beh:
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld bc,00200h
 	call sub_69d2h
 	ld a,(00007h)
 	ld c,a
-	ld hl,(0ca0eh)
+	ld hl,(sat_attr)
 	xor a
-	call 044e2h
-	ld hl,0dc00h
+	call vram_addr_w
+	ld hl,sprite_attr
 	ld b,080h
 	ld a,(0ca1ch)
 	ld e,000h
@@ -1286,18 +1286,18 @@ l68f5h:
 	ld hl,0da80h
 	ld bc,00180h
 	call sub_69d2h
-	ld hl,(0ca0ch)
+	ld hl,(sat_color)
 	ld de,00180h
 	add hl,de
 	ex de,hl
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld bc,00080h
 	call sub_69d6h
 	ld a,(00007h)
 	ld c,a
-	ld hl,(0ca0eh)
+	ld hl,(sat_attr)
 	xor a
-	call 044e2h
+	call vram_addr_w
 	ld a,(0ca1ch)
 	or a
 	ld e,000h
@@ -1308,27 +1308,27 @@ l6926h:
 	ld hl,0dc20h
 	ld b,060h
 	call l68e3h
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	ld b,020h
 	jr l68e3h
 l6935h:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 002h
-	jp z,04f97h
+	jp z,upload_sprites
 	jr l6954h
 l693fh:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 002h
-	jp nz,04f97h
-	ld a,(0cb03h)
+	jp nz,upload_sprites
+	ld a,(pos0)
 	ld b,a
 	ld a,(0d823h)
 	cp b
-	jp c,04f97h
+	jp c,upload_sprites
 	jr l6954h
 l6954h:
 	ld hl,0dbe0h
-	ld de,(0ca0ch)
+	ld de,(sat_color)
 	ld b,010h
 l695dh:
 	push bc
@@ -1341,11 +1341,11 @@ l695dh:
 	or a
 	sbc hl,bc
 	ld a,020h
-	call 04243h
+	call add_de_a
 	pop bc
 	djnz l695dh
 	ld hl,0dc78h
-	ld de,(0ca0eh)
+	ld de,(sat_attr)
 	ld b,010h
 l697ch:
 	push bc
@@ -1358,7 +1358,7 @@ l697ch:
 	or a
 	sbc hl,bc
 	ld a,008h
-	call 04243h
+	call add_de_a
 	pop bc
 	djnz l697ch
 	ret
@@ -1374,37 +1374,37 @@ l699dh:
 	push bc
 	call sub_69d2h
 	pop bc
-	ld hl,(0ca0ch)
+	ld hl,(sat_color)
 	add hl,bc
 	ex de,hl
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld bc,000a0h
 	call sub_69d6h
 	ld hl,0dc28h
-	ld de,(0ca0eh)
+	ld de,(sat_attr)
 	ld bc,00058h
 	push bc
 	call sub_69d6h
 	pop bc
-	ld hl,(0ca0eh)
+	ld hl,(sat_attr)
 	add hl,bc
 	ex de,hl
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	ld bc,00028h
 	jr sub_69d6h
 sub_69d2h:
-	ld de,(0ca0ch)
+	ld de,(sat_color)
 sub_69d6h:
 	xor a
-	jp 04486h
+	jp vram_write
 sub_69dah:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	ret nz
 	ld a,(0d881h)
 	inc a
 	ret z
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	ld bc,02000h
 l69ebh:
 	push bc
@@ -1418,10 +1418,10 @@ l69ebh:
 	add hl,hl
 	add hl,hl
 	add hl,hl
-	ld de,0da00h
+	ld de,sprite_color
 	add hl,de
 	ld bc,0000fh
-	call 04236h
+	call fill_byte
 l6a03h:
 	pop hl
 	inc hl
@@ -1806,25 +1806,25 @@ l6ca6h:
 sub_6cdah:
 	push hl
 	ld hl,00000h
-	ld (0ca19h),hl
+	ld (stub_ptr),hl
 	pop hl
 	ret
 l6ce3h:
 	call sub_6dbbh
-	call 04127h
+	call page_pair_34
 	ld hl,082b8h
 	ld de,08000h
-	call 04d4ah
+	call sub_4d4ah
 	ld hl,08135h
-	call 04d4eh
+	call sub_4d4eh
 	ld hl,08195h
 	call 04d52h
 	ld a,055h
 	ld (0ca75h),a
 	xor a
-	ld (0ca42h),a
+	ld (vram_page),a
 	ld d,001h
-	call 04be4h
+	call clear_page
 	ld hl,08336h
 	ld de,00100h
 	call sub_6d65h
@@ -1839,7 +1839,7 @@ l6ce3h:
 	ld bc,0ff06h
 l6d2bh:
 	ld a,003h
-	call 046e6h
+	call hline
 	ld a,l
 	add a,008h
 	ld l,a
@@ -1850,7 +1850,7 @@ l6d2bh:
 	ld bc,06806h
 l6d3fh:
 	ld a,003h
-	call 046dah
+	call vline
 	ld a,h
 	add a,008h
 	ld h,a
@@ -1861,14 +1861,14 @@ l6d3fh:
 	ld e,l
 	ld bc,00068h
 	ld a,078h
-	call 047edh
+	call lmmm
 	ld de,0bbcah
 	ld hl,0f800h
 	xor a
-	call 0456eh
-	jp 040f0h
+	call unpack_vram
+	jp page_123
 sub_6d65h:
-	ld (0ca4ch),de
+	ld (idx0),de
 l6d69h:
 	ld a,(hl)
 	inc a
@@ -1903,7 +1903,7 @@ sub_6d8ah:
 l6d8dh:
 	ld a,(hl)
 	and a
-	call nz,04a0bh
+	call nz,blit8_other
 	ld a,d
 	add a,008h
 	ld d,a
@@ -1937,51 +1937,51 @@ l6db4h:
 	inc hl
 	jr l6da5h
 sub_6dbbh:
-	call 04127h
+	call page_pair_34
 	ld hl,08114h
 	ld de,08000h
-	call 04d4ah
+	call sub_4d4ah
 	ld hl,0811fh
-	call 04d56h
+	call draw_60
 	jr l6de6h
-	call 04127h
+	call page_pair_34
 	ld hl,0812ah
 	ld de,08000h
 	jr l6de3h
-	call 04193h
+	call page_a000_3a
 	ld de,0b567h
 	ld hl,0b58bh
 l6de3h:
 	call 04d3eh
 l6de6h:
-	jp 040f0h
+	jp page_123
 sub_6de9h:
-	call 04127h
+	call page_pair_34
 	ld hl,08114h
 	ld de,08000h
 	jr l6de3h
-	call 04179h
+	call page_pair_0d
 	ld hl,0aa44h
-	call 0463fh
+	call l463fh
 	jr l6de6h
-	call 04171h
+	call page_pair_2e
 	ld de,08000h
 	ld hl,08037h
 	call 04d3eh
 	jr l6de6h
-	call 04162h
+	call page_pair_28
 	ld de,0bba0h
-	call 04534h
+	call unpack_vram_hdr
 	jr l6de6h
 sub_6e18h:
-	call 0416ch
+	call page_pair_2c
 	ld hl,093e5h
-	call 043f6h
+	call lookup_word
 	ld de,092b8h
-	call 04d56h
+	call draw_60
 	jr l6de6h
 	ld de,00820h
-	call 0412ch
+	call page_pair_39
 	ld hl,08098h
 	ld bc,0a840h
 l6e35h:
@@ -1989,15 +1989,15 @@ l6e35h:
 	push de
 	xor a
 	ld b,a
-	call 04486h
+	call vram_write
 	pop de
 	pop bc
 	ld a,080h
-	call 04243h
+	call add_de_a
 	djnz l6e35h
-	jp 04179h
+	jp page_pair_0d
 l6e48h:
-	call 04136h
+	call page_pair_3e
 	ld de,00000h
 	ld hl,08000h
 	ld bc,l7050h
@@ -2006,7 +2006,7 @@ l6e48h:
 	ld hl,0a300h
 	ld bc,08040h
 	call sub_6ec9h
-	call 04131h
+	call page_pair_3c
 	call sub_6eb4h
 	ld de,03840h
 	ld hl,0af99h
@@ -2032,27 +2032,27 @@ l6e48h:
 	ld de,008e8h
 	ld bc,03808h
 	ld a,00fh
-	call 04767h
-	jp 040f0h
+	call hmmm
+	jp page_123
 sub_6eadh:
 	ld d,000h
 	ld c,00fh
-	jp 0489ch
+	jp l489ch
 sub_6eb4h:
 	ld de,00050h
 	ld hl,09c58h
 	ld bc,0702ch
 	jp sub_6ed6h
-	call 04131h
+	call page_pair_3c
 	call sub_6eb4h
-	jp 04176h
+	jp after_123_pair_0d
 sub_6ec9h:
 	push de
 	push bc
 	ex de,hl
 	ld hl,0d000h
 	push hl
-	call 051e0h
+	call unpack
 	pop hl
 	pop bc
 	pop de
@@ -2061,31 +2061,31 @@ sub_6ed6h:
 	push de
 	ld a,001h
 	ld b,000h
-	call 04486h
+	call vram_write
 	pop de
 	pop bc
 	ld a,080h
-	call 04243h
+	call add_de_a
 	djnz sub_6ed6h
 	ret
-	call 04171h
+	call page_pair_2e
 	ld de,0863dh
 	ld hl,086a1h
 	call 04d46h
-	call 04162h
+	call page_pair_28
 	ld de,0b905h
 	ld hl,0b909h
 	call 04d46h
-	call 040f0h
+	call page_123
 	jp l6fe8h
-	call 0412ch
+	call page_pair_39
 	ld de,00080h
 	ld hl,0b093h
 	ld bc,02605h
-	call 0489ch
+	call l489ch
 l6f16h:
-	jp 04176h
-	call 04127h
+	jp after_123_pair_0d
+	call page_pair_34
 	ld hl,08114h
 	ld de,08000h
 	call 04d46h
@@ -2093,90 +2093,90 @@ l6f16h:
 	ld a,(0ca61h)
 	or a
 	ret z
-	call 04162h
+	call page_pair_28
 	dec a
 	ld de,0bc04h
 	call 04403h
-	call 04534h
-	jp 041d2h
-	call 04171h
+	call unpack_vram_hdr
+	jp after_123_a000_0b
+	call page_pair_2e
 	ld de,09ea2h
 	ld hl,09eb2h
-	call 04d56h
+	call draw_60
 	jr l6f53h
 	ld de,0a81bh
-	call 04171h
+	call page_pair_2e
 l6f50h:
-	call 04534h
+	call unpack_vram_hdr
 l6f53h:
-	jp 041c2h
+	jp after_123_a000_09
 	ld de,0ba0fh
-	call 04162h
+	call page_pair_28
 	jr l6f50h
 	ld de,0a81bh
-	call 04171h
+	call page_pair_2e
 l6f64h:
-	call 04534h
-	jp 0413fh
+	call unpack_vram_hdr
+	jp after_123_pair_04
 	ld de,0be79h
-	call 04167h
+	call page_pair_2a
 	jr l6f64h
 	call sub_6f78h
-	jp 041c2h
+	jp after_123_a000_09
 sub_6f78h:
-	call 04158h
+	call page_pair_24
 	ld de,09638h
 	ld hl,0e280h
 	ld a,001h
-	call 0456eh
-	call 040f0h
+	call unpack_vram
+	call page_123
 	ld hl,080d6h
 	ld de,006e2h
 	ld a,00fh
-	jp 047abh
+	jp ymmm
 	ld hl,0b9c8h
 l6f97h:
 	ld de,0b9b2h
-	call 0416ch
-	call 04d56h
-	jp 041c2h
+	call page_pair_2c
+	call draw_60
+	jp after_123_a000_09
 	ld hl,0b9e1h
 	jr l6f97h
 	call sub_6faeh
-	jp 041efh
+	jp page_a000_0e
 sub_6faeh:
-	call 04162h
+	call page_pair_28
 	ld de,0bc6eh
 	ld hl,0fe00h
 l6fb7h:
 	xor a
-	call 0456eh
-	jp 0413fh
-	call 04162h
+	call unpack_vram
+	jp after_123_pair_04
+	call page_pair_28
 	ld de,0bd99h
 	ld hl,0fa00h
 	jr l6fb7h
 sub_6fc9h:
-	call 0418eh
+	call page_a000_38
 	ld hl,0a1d8h
-	call 0463fh
-	jp 040f0h
-	call 041bdh
-	call 051e0h
+	call l463fh
+	jp page_123
+	call page_a000_08
+	call unpack
 	jr l703fh
 sub_6fddh:
-	call 04171h
+	call page_pair_2e
 	ld hl,096abh
-	call 043f6h
+	call lookup_word
 	jr l703fh
 l6fe8h:
-	call 0418eh
+	call page_a000_38
 	ld hl,0a412h
 	ld de,00080h
 	ld bc,00820h
 	call 050f4h
 	jr l703fh
-	call 04171h
+	call page_pair_2e
 	ld hl,0965dh
 	ld de,008c0h
 	ld bc,00203h
@@ -2197,15 +2197,15 @@ l6fe8h:
 	jr l7033h
 	ld hl,096a3h
 l7033h:
-	call 04171h
+	call page_pair_2e
 	ld de,0d004h
 	ld bc,00204h
 l703ch:
 	call 0509ah
 l703fh:
-	jp 040f0h
+	jp page_123
 	call sub_7048h
-	jp 041cah
+	jp after_123_a000_0a
 sub_7048h:
 	ld a,(0cae2h)
 	or a
@@ -2214,7 +2214,7 @@ sub_7048h:
 l7050h:
 	jp 042a8h
 	call sub_7059h
-	jp 041cah
+	jp after_123_a000_0a
 sub_7059h:
 	ld a,(0cae2h)
 	or a
@@ -2222,17 +2222,17 @@ sub_7059h:
 	call sub_7064h
 	jp 042adh
 sub_7064h:
-	call 04171h
+	call page_pair_2e
 	ld hl,09663h
 	ld de,080c0h
 	ld bc,00202h
 	jr l703ch
 	call sub_708eh
-	jp 041bdh
+	jp page_a000_08
 	call sub_707eh
-	jp 041c5h
+	jp page_a000_09
 sub_707eh:
-	ld hl,0ca42h
+	ld hl,vram_page
 	ld a,(hl)
 	push hl
 	push af
@@ -2244,33 +2244,33 @@ sub_707eh:
 	ld (hl),a
 	ret
 sub_708eh:
-	call 04171h
+	call page_pair_2e
 	ld hl,0dd00h
 	ld de,096bfh
-	call 051e0h
-	call 040f0h
+	call unpack
+	call page_123
 	ld a,055h
 	ld hl,00706h
 	ld (0ca75h),a
-	ld (0ca4ch),hl
-	call 04d1ch
-	jp 057aeh
+	ld (idx0),hl
+	call sub_4d1ch
+	jp draw_map
 	ld hl,0d8e3h
 	ld (hl),b
 	push af
 	push de
-	call 0416ch
+	call page_pair_2c
 	ld hl,093fdh
-	call 043f6h
+	call lookup_word
 	ld bc,00604h
 	call sub_70f2h
 	pop de
 	pop af
 	or a
-	jp nz,040f0h
-	ld a,(0cb21h)
+	jp nz,page_123
+	ld a,(active_id)
 	dec a
-	jp nz,040f0h
+	jp nz,page_123
 	ld hl,095d1h
 	ld a,d
 	add a,008h
@@ -2281,20 +2281,20 @@ sub_708eh:
 	ld bc,00202h
 l70deh:
 	call sub_70f2h
-	jp 040f0h
+	jp page_123
 	push af
 	xor a
 	ld (0d8e3h),a
 	pop af
-	call 0416ch
-	call 043f6h
+	call page_pair_2c
+	call lookup_word
 	jr l70deh
 sub_70f2h:
 	ld a,(0d8e3h)
 	or a
-	jp z,050e8h
+	jp z,grid_copy
 	jp 050fah
-	call 04171h
+	call page_pair_2e
 	ld hl,0a719h
 	ld de,04000h
 	ld bc,01308h
@@ -2303,13 +2303,13 @@ sub_70f2h:
 	jr l7112h
 	ld hl,0a815h
 l7112h:
-	call 04171h
+	call page_pair_2e
 	ld de,l6040h
 	ld bc,00103h
 l711bh:
-	call 050e8h
+	call grid_copy
 l711eh:
-	jp 041c2h
+	jp after_123_a000_09
 	call sub_7131h
 	call 05106h
 	jr l711eh
@@ -2317,68 +2317,68 @@ l711eh:
 	call 05100h
 	jr l711eh
 sub_7131h:
-	call 0416ch
+	call page_pair_2c
 	ld hl,0b9d8h
 	ld de,08894h
 	ld bc,00303h
 	ret
-	call 0416ch
+	call page_pair_2c
 	ld hl,0b9e7h
 	ld de,06837h
 	ld bc,00202h
 	call 05106h
 	jr l711eh
-	call 0418eh
+	call page_a000_38
 	ld de,01068h
 	ld bc,00a02h
 	call 050a0h
-	jp 041d2h
-	call 04183h
+	jp after_123_a000_0b
+	call page_a000_36
 	ld de,0bb4ah
 	ld hl,0e900h
-	call 051e0h
+	call unpack
 	ld hl,0e900h
 	ld de,04041h
 	ld bc,00b10h
 	call 050e2h
-	jp 04179h
-	call 04183h
+	jp page_pair_0d
+	call page_a000_36
 	ld de,0bc95h
 	ld hl,0e900h
-	call 051e0h
+	call unpack
 	ld hl,0e900h
 	ld de,05050h
 	ld bc,0050ch
 	jr l719ch
-	call 04183h
+	call page_a000_36
 	ld hl,0bbd5h
 	ld de,04038h
 	ld bc,00c10h
 l719ch:
-	call 050e8h
-	jp 04179h
-	call 04158h
+	call grid_copy
+	jp page_pair_0d
+	call page_pair_24
 	ld de,0be74h
 	ld hl,0e2c0h
-	call 051e0h
+	call unpack
 	ld hl,0e2c0h
 	ld de,02818h
 	ld bc,0140eh
-	call 050e8h
-	call 0419dh
+	call grid_copy
+	call after_123_a000_06
 	call 0a0f9h
 	jr l71dah
-	call 04158h
+	call page_pair_24
 	ld a,(0d8cdh)
 	add a,003h
 	add a,a
 	ld hl,0bf3eh
-	call 0423eh
+	call add_hl_a
 	ld de,05820h
 	ld bc,00102h
-	call 050e8h
+	call grid_copy
 l71dah:
-	jp 041adh
+	jp after_123_a000_07
 	push hl
 	push de
 	push bc
@@ -2388,20 +2388,20 @@ l71dah:
 	pop hl
 	jp l62b1h
 sub_71e9h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 006h
 	jp z,050d6h
 	jp 050a0h
 	call sub_6fddh
-	jp 041cah
-	call 0418eh
+	jp after_123_a000_0a
+	call page_a000_38
 	ld hl,0bccfh
-	call 0463fh
-	jp 041b5h
+	call l463fh
+	jp page_04_08
 sub_7206h:
 	ld d,003h
-	call 04be4h
-	call 04171h
+	call clear_page
+	call page_pair_2e
 	ld e,000h
 	ld hl,097e2h
 	ld b,076h
@@ -2415,16 +2415,16 @@ sub_7206h:
 	ld b,00eh
 	call sub_723ch
 l722ch:
-	call 0416ch
+	call page_pair_2c
 	ld e,040h
 	ld hl,0badbh
 	ld b,080h
 	call sub_723ch
-	jp 040f0h
+	jp page_123
 sub_723ch:
 	ld c,007h
 	ld d,000h
-	jp 0489ch
+	jp l489ch
 	ld bc,00400h
 	ld hl,EXPTBL
 l7249h:
@@ -2481,7 +2481,7 @@ l728bh:
 	pop af
 	and a
 	ret
-	ld hl,0ca03h
+	ld hl,tick
 	inc (hl)
 	ld bc,(0ca00h)
 	ld a,c
@@ -2490,7 +2490,7 @@ l728bh:
 	ld hl,l7747h
 	push hl
 l729fh:
-	call 0424dh
+	call dispatch_a
 
 jt_72a2_start:
 	defw 072b2h
@@ -2507,14 +2507,14 @@ jt_72a2_end:
 	jr z,l72c8h
 	jr nc,l72dch
 	call 045fdh
-	call 04179h
+	call page_pair_0d
 	call 092d1h
-	call 040f0h
+	call page_123
 	jp l7348h
 l72c8h:
-	call 04179h
+	call page_pair_0d
 	call 0932fh
-	call 040f0h
+	call page_123
 	ld a,(0ca14h)
 	or a
 	ret z
@@ -2528,11 +2528,11 @@ l72dch:
 	call 045fdh
 	ld bc,00007h
 	call WRTVDP
-	call 045f6h
+	call sprites_off
 	call sub_7312h
-	call 04266h
-	call 045d7h
-	call 04609h
+	call clear_sprites
+	call clear_sat
+	call sprites_on
 	ld a,(0ca2ah)
 	and a
 	ld hl,00001h
@@ -2557,12 +2557,12 @@ sub_7312h:
 	ld a,(0ca2ch)
 	cp 080h
 	call c,sub_67cdh
-	call 04179h
+	call page_pair_0d
 	call 08000h
-	call 040f0h
+	call page_123
 	ld a,(0ca2ch)
 	cp 080h
-	call c,04f97h
+	call c,upload_sprites
 	ld a,(0ca2ch)
 	and a
 	ret nz
@@ -2571,13 +2571,13 @@ sub_7312h:
 l7345h:
 	ld (0ca04h),a
 l7348h:
-	ld hl,0ca01h
+	ld hl,seq_id
 	inc (hl)
 	ret
 l734dh:
-	call 04179h
+	call page_pair_0d
 	call 0a196h
-	call 040f0h
+	call page_123
 	ld a,(0cafah)
 	or a
 	ret nz
@@ -2594,9 +2594,9 @@ l734dh:
 	ld (0cafah),a
 	jp l7348h
 l7372h:
-	call 04179h
+	call page_pair_0d
 	call 0a299h
-	call 040f0h
+	call page_123
 	ld a,(0cafah)
 	or a
 	ret nz
@@ -2628,13 +2628,13 @@ l73a4h:
 l73abh:
 	xor a
 l73ach:
-	ld (0ca01h),a
+	ld (seq_id),a
 	ret
 sub_73b0h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	jr nz,l73bdh
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 002h
 	ret z
 l73bdh:
@@ -2678,7 +2678,7 @@ l73f2h:
 	call nz,sub_73cdh
 	pop bc
 	ld a,b
-	call 0424dh
+	call dispatch_a
 
 jt_7400_start:
 	defw 0741ah
@@ -2696,7 +2696,7 @@ jt_7400_start:
 	defw 07636h
 jt_7400_end:
 	call sub_7789h
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	and a
 	jp nz,l7348h
 	ld a,(0ca97h)
@@ -2706,10 +2706,10 @@ jt_7400_end:
 	and a
 	ld a,009h
 	jp nz,l73ach
-	ld a,(0cb3ch)
+	ld a,(busy)
 	and a
 	ret nz
-	ld a,(0ca09h)
+	ld a,(func_edge)
 	rra
 	rra
 	ld b,002h
@@ -2729,7 +2729,7 @@ jt_7400_end:
 	and a
 	ld a,00ah
 	jp nz,l73ach
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 014h
 	ld a,00bh
 	jp z,l73ach
@@ -2742,7 +2742,7 @@ jt_7400_end:
 	or a
 	jr z,l7485h
 	xor a
-	ld (0ca42h),a
+	ld (vram_page),a
 	ld a,007h
 	ld (0ca00h),a
 	jp l73abh
@@ -2775,12 +2775,12 @@ l74a1h:
 	or a
 	jr z,l7485h
 l74b6h:
-	ld a,(0ca01h)
+	ld a,(seq_id)
 	cp 004h
 	ret z
-	call 041c5h
+	call page_a000_09
 	call 0b68eh
-	call 040f0h
+	call page_123
 	ld a,004h
 	jp l73ach
 l74cah:
@@ -2804,7 +2804,7 @@ l74e5h:
 	jp l73ach
 	call 08096h
 	xor a
-	ld (0ca41h),a
+	ld (edge_id),a
 	jp l73abh
 	call 092f8h
 	call l7485h
@@ -2817,15 +2817,15 @@ l74e5h:
 	ld a,(0d706h)
 	or a
 	ret z
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 002h
 	jp nz,l73abh
 	ld a,00ch
-	ld (0ca01h),a
+	ld (seq_id),a
 	ret
-	call 041c5h
+	call page_a000_09
 	call 0b76dh
-	call 040f0h
+	call page_123
 	ld a,(0d7b4h)
 	or a
 	ret z
@@ -2834,30 +2834,30 @@ l74e5h:
 	jp z,l73abh
 	ld a,005h
 	jp l73ach
-	call 041c5h
+	call page_a000_09
 	call 0a5a9h
-	call 040f0h
+	call page_123
 	ld a,(0e040h)
 	or a
 	ret nz
 	jp l73abh
 	call sub_67cdh
-	call 041bdh
+	call page_a000_08
 	call 0bc53h
-	call 040f0h
+	call page_123
 	call 05dc3h
 	call sub_67f5h
-	call 040f0h
+	call page_123
 	ld a,(0e1f0h)
 	or a
 	ret nz
 	jp l73abh
 	call sub_67cdh
 	call 05dcbh
-	call 04650h
-	call 041bdh
+	call vdp_wait
+	call page_a000_08
 	call 0ab7dh
-	call 040f0h
+	call page_123
 	call 05dabh
 	call sub_67f5h
 	ld a,(0d434h)
@@ -2875,31 +2875,31 @@ l7595h:
 	call sub_6074h
 	call sub_605fh
 	call 0a1bbh
-	call 041efh
+	call page_a000_0e
 	call 0b06bh
-	call 040f0h
+	call page_123
 	call sub_6f78h
 	call 09e94h
 	call sub_6488h
-	call 04279h
-	call 041efh
+	call sub_4279h
+	call page_a000_0e
 	call 0afe1h
-	call 040f0h
-	call 059bbh
+	call page_123
+	call l59bbh
 	ld a,001h
 	ld (0ca18h),a
-	call 041a0h
+	call page_a000_06
 	call 0b3c9h
-	call 041efh
+	call page_a000_0e
 	call 0b06bh
 	call 0b03ah
-	jp 040f0h
+	jp page_123
 	call sub_67cdh
 	call 05dcbh
-	call 04650h
-	call 04142h
+	call vdp_wait
+	call page_pair_04
 	call 09cd5h
-	call 040f0h
+	call page_123
 	call 05dabh
 	call sub_67f5h
 	ld a,(0ca28h)
@@ -2908,13 +2908,13 @@ l7595h:
 	jp l73abh
 	call sub_67cdh
 	call 05dcbh
-	call 04650h
-	ld a,(0ca03h)
+	call vdp_wait
+	ld a,(tick)
 	and 003h
 	jp nz,sub_67f5h
-	call 041f7h
+	call page_a000_0f
 	call 0a354h
-	call 040f0h
+	call page_123
 	call sub_67f5h
 	ld a,(0cae7h)
 	and a
@@ -2922,7 +2922,7 @@ l7595h:
 	jp l73abh
 	call sub_67cdh
 	call 05dcbh
-	call 04650h
+	call vdp_wait
 	call 0b593h
 	call 0a1deh
 	call 0b4e0h
@@ -2930,7 +2930,7 @@ l7595h:
 	call sub_67f5h
 	jp l7485h
 	call sub_7fa7h
-	ld a,(0ca09h)
+	ld a,(func_edge)
 	rra
 	rra
 	rra
@@ -2947,7 +2947,7 @@ l7595h:
 	jp nz,l6a9bh
 	ret
 	ld a,b
-	call 0424dh
+	call dispatch_a
 
 jt_7659_start:
 	defw 07661h
@@ -2955,12 +2955,12 @@ jt_7659_start:
 	defw 076a5h
 	defw 076e0h
 jt_7659_end:
-	call 045f1h
+	call screen_off
 	call sub_6bc8h
 	xor a
 	ld (0ca1ch),a
 	ld (0ca29h),a
-	call 0542bh
+	call sub_542bh
 	call 08502h
 	ld bc,00f07h
 	call WRTVDP
@@ -2969,33 +2969,33 @@ jt_7659_end:
 	and a
 	call nz,sub_6074h
 	call sub_7714h
-	call 04606h
+	call screen_on
 	ld a,0c0h
 	jp l7345h
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	ret c
 	ld hl,0ca04h
 	dec (hl)
 	ret nz
 	ld hl,0a004h
-	call 04918h
+	call l4918h
 	call sub_770bh
 	jp l7348h
-	call 041a0h
+	call page_a000_06
 	call 0ae62h
-	call 040f0h
+	call page_123
 	ret nc
 	ld a,(0ca29h)
 	and a
 	jr z,l76cfh
 	dec a
 	jr z,l76dah
-	call 045f1h
+	call screen_off
 	call sub_6a0dh
 	xor a
-	ld (0ca42h),a
-	call 04879h
+	ld (vram_page),a
+	call l4879h
 	ld hl,0ca02h
 	ld a,(hl)
 	and 0bfh
@@ -3021,29 +3021,29 @@ l76ebh:
 	jp l7595h
 l76f4h:
 	ld a,002h
-	ld (0ca01h),a
-	call 045f1h
+	ld (seq_id),a
+	call screen_off
 	call sub_6de9h
 	call sub_7714h
 	ld hl,0a004h
-	call 04918h
-	call 04606h
+	call l4918h
+	call screen_on
 sub_770bh:
-	call 041a0h
+	call page_a000_06
 	call 0ae89h
-	jp 040f0h
+	jp page_123
 sub_7714h:
-	ld a,(0ca42h)
-	call 04452h
-	call 041a0h
+	ld a,(vram_page)
+	call l4452h
+	call page_a000_06
 	call 0a5d6h
-	call 040f0h
+	call page_123
 	jp l722ch
-	call 04179h
+	call page_pair_0d
 	call sub_67cdh
 	call 09555h
-	call 04f97h
-	call 040f0h
+	call upload_sprites
+	call page_123
 	ld a,(0caafh)
 	or a
 	ret nz
@@ -3054,11 +3054,11 @@ sub_7714h:
 	ld (hl),a
 	jp l7380h
 l7747h:
-	call 041a0h
+	call page_a000_06
 	call 0b0c8h
 	ld hl,0ca16h
 	call 0b0c1h
-	call 040f0h
+	call page_123
 	or a
 	ret z
 	ld hl,0ca04h
@@ -3083,23 +3083,23 @@ l7772h:
 	call sub_6a0dh
 	call sub_7206h
 	call 08427h
-	call 04179h
+	call page_pair_0d
 	call 0a187h
-	jp 040f0h
+	jp page_123
 sub_7789h:
 	call sub_67cdh
 	call 05dcbh
-	call 04650h
+	call vdp_wait
 	call 0b593h
-	call 04650h
+	call vdp_wait
 	ld hl,0cac0h
 	ld a,(0ca97h)
 	or a
 	jr nz,l77b6h
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	jr nz,l77b6h
-	ld a,(0ca09h)
+	ld a,(func_edge)
 	rra
 	jr nc,l77b6h
 	ld a,(hl)
@@ -3112,10 +3112,10 @@ l77b6h:
 	ld a,(hl)
 	or a
 	jp nz,l7905h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	jr nz,l77cah
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00ch
 	jp c,l7908h
 l77cah:
@@ -3125,7 +3125,7 @@ l77cah:
 	jr z,l77deh
 	dec (hl)
 	jr nz,l77deh
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	dec a
 	jr nz,l77deh
 	xor a
@@ -3137,103 +3137,103 @@ l77deh:
 	call 0bf14h
 	jp l7902h
 l77eah:
-	call 05f5fh
-	call 041b0h
+	call sub_5f5fh
+	call page_a000_07
 	call 0ab44h
-	call 041a0h
+	call page_a000_06
 	call 0a4e8h
-	call 04142h
+	call page_pair_04
 	call 0aa43h
 	call 089c3h
-	call 041f4h
+	call after_123_a000_0f
 	call 0a316h
-	call 040f0h
+	call page_123
 	call 0a1deh
 	xor a
 	ld (0d4f1h),a
 	call 0af18h
 	call 0b2bch
 	call 0b404h
-	call 041efh
+	call page_a000_0e
 	call 0b558h
 	call 0ba62h
-	call 041b5h
+	call page_04_08
 	call 0a842h
-	call 04142h
+	call page_pair_04
 	call 092c0h
 	call 0952ch
 	call 09372h
 	call 05f12h
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 002h
 	call nz,08000h
 	call 0827bh
 	call 09982h
-	call 040f0h
+	call page_123
 	call 08bf1h
-	call 041b0h
+	call page_a000_07
 	call 0ac38h
-	call 041a0h
+	call page_a000_06
 	call 0a000h
-	call 040f0h
+	call page_123
 	call 05f57h
-	call 041d5h
+	call page_a000_0b
 	call 0a6e1h
 	call 0bcd1h
-	call 040f0h
+	call page_123
 	call 0b329h
 	call 0b4e0h
 	call 05dabh
-	call 04142h
+	call page_pair_04
 	call 09a80h
-	call 040f0h
+	call page_123
 	call 0bc4bh
 	ld a,(0caa8h)
 	or a
 	jp nz,l7902h
 	call 08adfh
 	call 08acfh
-	call 041d5h
+	call page_a000_0b
 	call 0bb1eh
 	call 0bc0ch
-	call 040f0h
-	ld a,(0cb21h)
+	call page_123
+	ld a,(active_id)
 	cp 002h
 	jr z,l78f7h
 	call 08affh
 	call 0bb4ch
-	call 041efh
+	call page_a000_0e
 	call 0b761h
-	call 041cdh
+	call page_a000_0a
 	call 0a170h
 	call 0a067h
 	call 0a143h
 	call 0a4f1h
 	call 0a1d2h
 	call 0a24dh
-	call 041d2h
+	call after_123_a000_0b
 	call 0b8c2h
 	call 0bb49h
-	call 040f0h
+	call page_123
 	call 08ba8h
 	call 0b132h
 	call 08b0fh
 	call 08b17h
 	call 08b58h
-	call 041a0h
+	call page_a000_06
 	call 0a428h
 	call 0ace2h
-	call 041d5h
-	ld a,(0ca01h)
+	call page_a000_0b
+	ld a,(seq_id)
 	or a
 	jr nz,l78f4h
 	call 0aec9h
 	call 0a61eh
 l78f4h:
-	call 040f0h
+	call page_123
 l78f7h:
 	call 089aah
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 002h
 	call nz,0b5b5h
 l7902h:
@@ -3247,29 +3247,29 @@ l7908h:
 	call 0bf14h
 	jp l797eh
 l7914h:
-	call 05f5fh
-	call 04142h
+	call sub_5f5fh
+	call page_pair_04
 	call 089c3h
-	call 041f4h
+	call after_123_a000_0f
 	call 0a316h
-	call 040f0h
+	call page_123
 	call 0a1deh
 	xor a
 	ld (0d4f1h),a
 	call 0af18h
 	call 0b2bch
-	call 04142h
+	call page_pair_04
 	call 09a80h
-	call 041efh
+	call page_a000_0e
 	call 0aa5eh
-	call 041d2h
+	call after_123_a000_0b
 	call 0a6e1h
-	call 040f0h
+	call page_123
 	call 0b329h
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	jr nz,l7972h
-	call 041b0h
+	call page_a000_07
 	call 0ad57h
 	call 0ae57h
 	call 0b037h
@@ -3279,7 +3279,7 @@ l7914h:
 	call 0aff7h
 	call 0b338h
 	call 0be40h
-	call 040f0h
+	call page_123
 l7972h:
 	call 0bc4bh
 	call 0b132h
@@ -3293,26 +3293,26 @@ l797eh:
 	ld a,(0c383h)
 	push af
 	ld a,b
-	call 040f0h
+	call page_123
 	call 08656h
-	call 04142h
+	call page_pair_04
 	pop af
 	push af
-	jp 041a3h
-	call 04142h
+	jp page_a000
+	call page_pair_04
 	call 096bah
 	jr l79b1h
-	call 04142h
+	call page_pair_04
 	call 0924ch
 	jr l79b1h
-	call 04142h
+	call page_pair_04
 	call 09ceeh
 l79b1h:
-	jp 040f0h
-	call 04179h
+	jp page_123
+	call page_pair_0d
 	call 0b43dh
 	jr l79b1h
-	call 04142h
+	call page_pair_04
 	call 09949h
 	jr l79b1h
 	xor a
@@ -3320,210 +3320,210 @@ l79b1h:
 sub_79c7h:
 	ld a,001h
 l79c9h:
-	call 040f0h
+	call page_123
 	call sub_7a27h
 	jr l79f7h
-	call 041bah
+	call after_123_a000_08
 	call 086c3h
 	jr l79f7h
 sub_79d9h:
-	call 040f0h
+	call page_123
 	call 0b67dh
 	jr l79f7h
 sub_79e1h:
-	call 040f0h
+	call page_123
 	call 0b6c8h
 	jr l79f7h
-	call 040f0h
+	call page_123
 	call 0b11fh
 	jr l79f7h
-	call 040f0h
+	call page_123
 	call 0b132h
 l79f7h:
-	jp 04142h
-	call 040f0h
+	jp page_pair_04
+	call page_123
 	call 0b19ah
 	jr l79f7h
-	call 040f0h
+	call page_123
 	call 0b68eh
 	jr l79f7h
-	call 040f0h
+	call page_123
 	call 0b1a3h
 	jr l79f7h
 	call sub_7c77h
 	jr l79f7h
-	call 040f0h
+	call page_123
 	call 0b1bah
 	jr l79f7h
-	call 040f0h
+	call page_123
 	call 08475h
 	jr l79f7h
 sub_7a27h:
 	ld (0d8a8h),a
 	jp 0b63eh
 	call sub_79c7h
-	jp 041bdh
+	jp page_a000_08
 	call sub_79d9h
 	jr l7a3bh
 	call sub_79e1h
 l7a3bh:
-	jp 041cdh
+	jp page_a000_0a
 	call sub_79c7h
 	jr l7a3bh
 	call sub_7c77h
 	jr l7a4bh
 	call sub_7c85h
 l7a4bh:
-	jp 041f7h
-	call 040f0h
+	jp page_a000_0f
+	call page_123
 	call 08658h
-	call 0413fh
+	call after_123_pair_04
 	jr l7a4bh
 	call sub_79c7h
-	jp 041efh
-	call 040f0h
+	jp page_a000_0e
+	call page_123
 	call 08475h
-	jp 041b5h
-	call 040f0h
+	jp page_04_08
+	call page_123
 	call 0a8d8h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 0b108h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 09319h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 09db1h
 	jr l7a98h
 	call sub_7ce6h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 0bb38h
 	jr l7a98h
 	call 059a7h
 l7a98h:
-	jp 0413fh
+	jp after_123_pair_04
 	call sub_6e18h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 0b814h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 0b8ach
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 0b866h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 08507h
 	jr l7a98h
-	call 040f0h
+	call page_123
 	call 0905eh
 	jr l7a98h
-	call 04142h
+	call page_pair_04
 	call 09ca1h
 	jr l7af6h
-	call 04142h
+	call page_pair_04
 	call 0924ch
 	jr l7af6h
-	call 04142h
+	call page_pair_04
 	call 09949h
 	jr l7af6h
-	call 04142h
+	call page_pair_04
 	call 082fdh
 	jr l7af6h
-	call 04142h
+	call page_pair_04
 	call 0834ch
 	jr l7af6h
-	call 04142h
+	call page_pair_04
 	call 08326h
 l7af6h:
-	jp 041adh
-	call 04142h
+	jp after_123_a000_07
+	call page_pair_04
 	call 08ebeh
 	jr l7af6h
-	call 04142h
+	call page_pair_04
 	call 08c4ah
 	jr l7af6h
-	call 0413fh
-	call 041efh
+	call after_123_pair_04
+	call page_a000_0e
 	call 0ab01h
 	jr l7af6h
-	call 04176h
+	call after_123_pair_0d
 	call 09371h
 	jr l7b2ah
-	call 04176h
+	call after_123_pair_0d
 	call 09387h
 	jr l7b2ah
-	call 04176h
+	call after_123_pair_0d
 	call 093f7h
 l7b2ah:
-	jp 041d2h
-	call 04176h
+	jp after_123_a000_0b
+	call after_123_pair_0d
 	call 0941ah
 	jr l7b2ah
-	call 04142h
-	call 041bdh
+	call page_pair_04
+	call page_a000_08
 	call 081c5h
 	jr l7b2ah
-	call 04142h
+	call page_pair_04
 	call 08957h
 	jr l7b6bh
 	call sub_6e18h
 	jr l7b6bh
-	call 040f0h
+	call page_123
 	call 0b814h
 	jr l7b6bh
-	call 040f0h
+	call page_123
 	call 0b8ach
 	jr l7b6bh
-	call 040f0h
+	call page_123
 	call 0b866h
 	jr l7b6bh
-	call 041bdh
+	call page_a000_08
 	call 0a187h
 l7b6bh:
-	jp 04176h
-	call 041bdh
+	jp after_123_pair_0d
+	call page_a000_08
 	call 0a13bh
 	jr l7b6bh
 	call sub_7b98h
-	call 040f0h
-	jp 041efh
-	call 04142h
+	call page_123
+	jp page_a000_0e
+	call page_pair_04
 	call 092ebh
 	jr l7b8ah
 	call sub_7b98h
 l7b8ah:
-	jp 041c2h
-	call 04142h
-	call 041f7h
+	jp after_123_a000_09
+	call page_pair_04
+	call page_a000_0f
 	call 0bdb8h
 	jr l7b8ah
 sub_7b98h:
 	call sub_6a31h
-	call 04142h
+	call page_pair_04
 	jp 09955h
-	call 0413fh
+	call after_123_pair_04
 	call 0924ch
-	jp 041f4h
+	jp after_123_a000_0f
 	ld hl,0d400h
 	ld bc,00015h
-	call 04236h
+	call fill_byte
 	ld hl,0ce2eh
 	ld b,018h
 l7bb8h:
 	push hl
 	push bc
 	ld bc,00011h
-	call 04236h
+	call fill_byte
 	pop bc
 	pop hl
 	ld a,040h
-	call 0423eh
+	call add_hl_a
 	djnz l7bb8h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 010h
 	ld b,00ah
 	jr nc,l7bd8h
@@ -3536,13 +3536,13 @@ l7bd8h:
 	ld (0d420h),a
 	ld hl,0d460h
 	ld bc,0005fh
-	call 04236h
+	call fill_byte
 	ld hl,0d4c0h
 	ld bc,0001fh
-	jp 04236h
-	ld bc,(0ca50h)
+	jp fill_byte
+	ld bc,(cell0)
 	call sub_7bfch
-	ld (0ca4bh),a
+	ld (screen_id),a
 	ret
 sub_7bfch:
 	ld de,0d900h
@@ -3554,7 +3554,7 @@ sub_7bfch:
 	add hl,hl
 	add hl,hl
 	ld a,b
-	call 0423eh
+	call add_hl_a
 	add hl,de
 	ld a,(hl)
 	ret
@@ -3565,26 +3565,26 @@ sub_7c14h:
 	ldir
 	ret
 	call sub_7c20h
-	jp 041b5h
+	jp page_04_08
 sub_7c20h:
 	push ix
 	ld de,0dd00h
 	ld hl,0e2c0h
 	call sub_7c14h
 	call 05d4fh
-	ld hl,0ca42h
+	ld hl,vram_page
 	ld a,(hl)
 	push af
 	push hl
 	xor 001h
 	ld (hl),a
-	call 04142h
+	call page_pair_04
 	call 0bcf5h
-	call 0418eh
+	call page_a000_38
 	call 05fcah
-	call 041f7h
+	call page_a000_0f
 	call 0a008h
-	call 040f0h
+	call page_123
 	pop hl
 	pop af
 	ld (hl),a
@@ -3593,7 +3593,7 @@ sub_7c20h:
 	ld hl,0ca64h
 	ld c,(hl)
 	ld b,000h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	and a
 	ld d,005h
 	jr z,l7c66h
@@ -3601,7 +3601,7 @@ sub_7c20h:
 	ld d,002h
 	jr nz,l7c6fh
 l7c66h:
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp d
 	jr nz,l7c6fh
 	inc b
@@ -3623,12 +3623,14 @@ sub_7c77h:
 	ret nz
 l7c82h:
 	call sub_7ce6h
+; HL is a stub address. A change is stored and the F4h stub runs;
+; a match runs the F3h stub.
 sub_7c85h:
-	ld de,(0ca19h)
+	ld de,(stub_ptr)
 	call DCOMPR
 	jr z,l7c9fh
 	ld (0ca20h),hl
-	ld (0ca19h),hl
+	ld (stub_ptr),hl
 	ld hl,0ca18h
 	ld a,(hl)
 	and a
@@ -3645,33 +3647,33 @@ l7ca7h:
 	ld hl,l6a11h
 	jr sub_7c85h
 	call sub_7cbbh
-	jp 041b0h
+	jp page_a000_07
 	call sub_7cbbh
-	jp 041c5h
+	jp page_a000_09
 sub_7cbbh:
-	ld hl,0ca5fh
+	ld hl,phase
 	ld a,(hl)
 	and a
 	ret z
 	ld (hl),000h
-	call 04142h
+	call page_pair_04
 	call 09431h
 	call 094dah
-	call 040f0h
-	call 05f98h
-	call 0439dh
-	ld a,(0cb00h)
+	call page_123
+	call fill_ee
+	call draw_frame
+	ld a,(handler_index)
 	sub 011h
 	cp 002h
-	jp nc,0438ah
-	jp 0437eh
+	jp nc,strip_out
+	jp strip_in
 l7ce2h:
 	ld hl,l6b8dh
 	ret
 sub_7ce6h:
-	call 041a0h
+	call page_a000_06
 	call sub_7cefh
-	jp 040f0h
+	jp page_123
 sub_7cefh:
 	ld a,(0d433h)
 	and a
@@ -3680,7 +3682,7 @@ sub_7cefh:
 	dec a
 	jr z,l7ce2h
 l7cfbh:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	jr nz,l7d19h
 	ld a,(0d4e2h)
@@ -3698,14 +3700,14 @@ l7cfbh:
 l7d19h:
 	ld a,(0ca22h)
 	ld hl,0b40ch
-	call 043f6h
+	call lookup_word
 l7d22h:
 	ld a,(hl)
 	inc a
 	jr z,l7d39h
 	inc a
 	jr z,l7d32h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr z,l7d46h
 	inc hl
@@ -3737,7 +3739,7 @@ l7d46h:
 	ld a,(0ca22h)
 	cp 003h
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 009h
 	ret nz
 	ld a,(0d690h)
@@ -3791,8 +3793,8 @@ l7d9ch:
 	nop
 	jr l7dafh
 	djnz l7dd1h
-	ld b,(ix+00bh)
-	ld c,(ix+00ah)
+	ld b,(ix+actor.cell1)
+	ld c,(ix+actor.cell0)
 	jr l7db5h
 	ld b,a
 	ld a,(0d433h)
@@ -3800,10 +3802,10 @@ l7d9ch:
 	ld a,b
 l7dafh:
 	ret nz
-	ld bc,(0ca50h)
+	ld bc,(cell0)
 	dec a
 l7db5h:
-	call 0424dh
+	call dispatch_a
 
 jt_7db8_start:
 	defw 07dc0h
@@ -3827,37 +3829,37 @@ l7dcah:
 	add hl,hl
 l7dd1h:
 	ld a,b
-	call 0423eh
+	call add_hl_a
 	ld de,0d900h
 	add hl,de
 	ld a,(hl)
 	inc a
 	ret
 	call sub_7de2h
-	jp 041c2h
+	jp after_123_a000_09
 sub_7de2h:
 	call sub_7e0dh
-	call 041adh
+	call after_123_a000_07
 	call 0a4ebh
-	call 041d2h
+	call after_123_a000_0b
 	call 0a20dh
-	jp 040f0h
-	ld a,(0ca42h)
+	jp page_123
+	ld a,(vram_page)
 	push af
 	xor 001h
-	ld (0ca42h),a
+	ld (vram_page),a
 	call sub_7e0dh
-	call 041d2h
+	call after_123_a000_0b
 	call 0a20dh
 	pop af
-	ld (0ca42h),a
-	jp 040f0h
+	ld (vram_page),a
+	jp page_123
 sub_7e0dh:
 	call 08ba0h
 	call sub_7e22h
 	call sub_7e7eh
 	call sub_7e3ch
-	call 041a0h
+	call page_a000_06
 	call 0aac8h
 	jp 0ab21h
 sub_7e22h:
@@ -3865,10 +3867,10 @@ sub_7e22h:
 	ret nz
 	jp 08535h
 sub_7e29h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	ret nz
 	ld a,(0d7dah)
@@ -3876,14 +3878,14 @@ sub_7e29h:
 	bit 0,a
 	ret
 sub_7e3ch:
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
-	call 0418eh
+	call page_a000_38
 	call sub_7e4ah
-	jp 040f0h
+	jp page_123
 sub_7e4ah:
-	ld bc,(0ca50h)
+	ld bc,(cell0)
 	call sub_7bfch
 	ld c,a
 	ld hl,0a7cdh
@@ -3892,7 +3894,7 @@ l7e55h:
 	cp 0ffh
 	ret z
 	push hl
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,l7e6eh
 	inc hl
@@ -3917,22 +3919,22 @@ sub_7e75h:
 	jp 050c4h
 sub_7e7eh:
 	ld hl,0bd9bh
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 038h
 	jr z,l7e98h
 	ld hl,0bd7dh
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	jr z,l7e98h
 	ld hl,0bd8eh
 	cp 013h
 	ret nz
 l7e98h:
-	call 041a0h
+	call page_a000_06
 l7e9bh:
 	ld a,(hl)
 	cp 0ffh
-	jp z,040f0h
+	jp z,page_123
 	push hl
 	call sub_7each
 	pop hl
@@ -3940,7 +3942,7 @@ l7e9bh:
 	add hl,de
 	jr l7e9bh
 sub_7each:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret nz
 	inc hl
@@ -3948,9 +3950,9 @@ sub_7each:
 	and 00fh
 	add a,070h
 	push hl
-	call 040f0h
+	call page_123
 	call 0b0feh
-	call 041a0h
+	call page_a000_06
 	pop hl
 	ret z
 	ld a,(hl)
@@ -3964,31 +3966,32 @@ sub_7each:
 	inc hl
 	ld d,(hl)
 	ld hl,0bd1bh
-	call 043f6h
+	call lookup_word
 	ld b,(hl)
 	inc hl
 	ld c,(hl)
 	inc hl
 	jp 05094h
-	call sub_7ee5h
+	call load_pos
 	ld a,(0ca8fh)
 	or a
 	ret z
 	jr l7ef6h
-sub_7ee5h:
-	ld a,(0cb03h)
+; E = pos0, D = pos1
+load_pos:
+	ld a,(pos0)
 	ld e,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld d,a
 	ret
-	call sub_7ee5h
-	ld a,(0cb0eh)
+	call load_pos
+	ld a,(dir)
 	or a
 	ret z
 l7ef6h:
-	call 0418eh
+	call page_a000_38
 	call sub_7effh
-	jp 040f0h
+	jp page_123
 sub_7effh:
 	dec a
 	add a,a
@@ -3998,9 +4001,9 @@ sub_7effh:
 	ld c,a
 	ld a,b
 	ld hl,0a30ah
-	call 043f6h
+	call lookup_word
 	ld a,c
-	call 0423eh
+	call add_hl_a
 	ld b,003h
 l7f12h:
 	push bc
@@ -4014,7 +4017,7 @@ l7f12h:
 	ld h,a
 	ld l,b
 	push de
-	call sub_7f3dh
+	call map_blocked
 	pop de
 	pop hl
 	inc hl
@@ -4026,7 +4029,7 @@ l7f12h:
 	ld c,a
 	ld a,b
 	dec a
-	call 0423eh
+	call add_hl_a
 	ld (hl),c
 	pop bc
 	pop hl
@@ -4034,26 +4037,29 @@ l7f12h:
 	and a
 	ret
 	push hl
-	call sub_7f3dh
+	call map_blocked
 	pop hl
 	ret
-sub_7f3dh:
-	call sub_7f4fh
-	call 04411h
+; Carry when the tile at HL is at or above its limit.
+; Tiles below 81h use lim0. The rest use lim1.
+map_blocked:
+	call clamp_map
+	call map_addr
 	ld a,(hl)
-	ld hl,0ca4eh
+	ld hl,lim0
 	cp 081h
-	jr c,l7f4ch
+	jr c,map_cmp
 	inc hl
-l7f4ch:
+map_cmp:
 	cp (hl)
-l7f4dh:
+map_ret:
 	ccf
 	ret
-sub_7f4fh:
+; H and L at or above C0h become B8h when below E0h, and 0 otherwise.
+clamp_map:
 	ld a,h
 	cp 0c0h
-	call nc,sub_7f61h
+	call nc,clamp_h
 	ld a,l
 	cp 0c0h
 	ret c
@@ -4062,28 +4068,29 @@ sub_7f4fh:
 	ret c
 	ld l,000h
 	ret
-sub_7f61h:
+; H is at least C0h. Below E0h becomes B8h, otherwise 0.
+clamp_h:
 	cp 0e0h
 	ld h,0b8h
 	ret c
 	ld h,000h
 	ret
-	call sub_7f4fh
-	call 04411h
+	call clamp_map
+	call map_addr
 	ld a,(hl)
 	ret
 	ld a,h
 	cp 0c0h
-	jr nc,l7f4dh
+	jr nc,map_ret
 	ld a,l
 	cp 0c0h
-	jr nc,l7f4dh
-	call 04411h
+	jr nc,map_ret
+	call map_addr
 	ld a,(hl)
 	or a
-	jr z,l7f4dh
+	jr z,map_ret
 	cp 080h
-	jr z,l7f4dh
+	jr z,map_ret
 	and a
 	ret
 	call sub_7f9ch
@@ -4106,51 +4113,52 @@ sub_7f9ch:
 	ccf
 	ret c
 	push hl
-	call sub_7f3dh
+	call map_blocked
 	pop hl
 	ret
 sub_7fa7h:
 	call sub_67cdh
 	call 05dcbh
-	call 04650h
+	call vdp_wait
 	call 0b593h
-	call 04650h
+	call vdp_wait
 	call 0a1deh
-	call 04142h
+	call page_pair_04
 	call 089c3h
-	call 040f0h
+	call page_123
 	call 08bf1h
-	call 041d5h
+	call page_a000_0b
 	call 0a6e1h
 	call 0bcd1h
 	call 0a577h
 	call 0a427h
-	call 040f0h
+	call page_123
 	call 05dabh
 	call 05dc3h
 	ld a,(0caa0h)
 	or a
 	jr nz,l7fedh
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 026h
 	jr nz,l7fedh
 	call 0b5b5h
 l7fedh:
 	jp sub_67f5h
-	call 041d5h
+	call page_a000_0b
 	call 08001h
-	jp 040f0h
-	call 041d5h
+	jp page_123
+	call page_a000_0b
 	call 08028h
 	defb 018h
 
 ; --- bank 2 @ 8000h ---
 
+; held_id, index base 1, selects one of 24 handlers. IX is the CB80h actor.
 	push af
 	ld ix,0cb80h
-	ld a,(0cb20h)
+	ld a,(held_id)
 	dec a
-	call 0424dh
+	call dispatch_a
 
 jt_800c_start:
 	defw 0a97dh
@@ -4179,30 +4187,30 @@ jt_800c_start:
 	defw 0ab37h
 jt_800c_end:
 	ret
-	call 041a0h
+	call page_a000_06
 	call 0b066h
 	jr l804bh
-	call 041a0h
+	call page_a000_06
 	call 0b0adh
 l804bh:
-	jp 040f0h
+	jp page_123
 sub_804eh:
-	call 04206h
+	call page_a000_1e
 	ld hl,0d900h
 	ld bc,000ffh
 	ld a,0ffh
-	call 04237h
-	ld a,(0ca76h)
+	call l4237h
+	ld a,(gfx_id)
 	ld c,a
 	and a
 	ld hl,0b8a5h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	jr z,l806eh
 	ld hl,0ba18h
 	ld a,c
 	dec a
 l806eh:
-	call 043f6h
+	call lookup_word
 	ex de,hl
 	ld c,000h
 l8074h:
@@ -4211,7 +4219,7 @@ l8074h:
 	jr z,l8084h
 	ld a,(de)
 	ld hl,0d900h
-	call 0423eh
+	call add_hl_a
 	ld (hl),c
 	inc c
 	inc de
@@ -4220,10 +4228,10 @@ l8084h:
 	inc de
 	ld a,(de)
 	inc a
-	jp z,040f0h
+	jp z,page_123
 	ld a,(de)
 	ld hl,0d900h
-	call 0423eh
+	call add_hl_a
 	inc de
 	ld a,(de)
 	ld (hl),a
@@ -4236,10 +4244,10 @@ l8084h:
 	ld (0d451h),a
 	dec a
 	ld (0d44ah),a
-	ld de,0ca50h
-	ld a,(0ca41h)
+	ld de,cell0
+	ld a,(edge_id)
 	dec a
-	call 0424dh
+	call dispatch_a
 
 jt_80b4_start:
 	defw 080bch
@@ -4247,9 +4255,9 @@ jt_80b4_start:
 	defw 08169h
 	defw 08171h
 jt_80b4_end:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld c,a
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld b,a
 	cp 007h
 	jr z,l80d9h
@@ -4257,7 +4265,7 @@ jt_80b4_end:
 	jr z,l80edh
 	cp 00dh
 	jr nz,l80f8h
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp 004h
 	jr nz,l80f8h
 	jr l8109h
@@ -4293,18 +4301,18 @@ l8109h:
 	ld a,001h
 	ld (0d4e3h),a
 	push de
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
-	call z,07c77h
+	call z,sub_7c77h
 	pop de
 l8117h:
 	ex de,hl
 	inc (hl)
 	call sub_8181h
 	jr l8177h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld b,a
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00fh
 	jr z,l815ch
 	cp 00dh
@@ -4324,16 +4332,16 @@ l813ch:
 	and a
 	jr nz,l814fh
 	push de
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
-	call z,07c77h
+	call z,sub_7c77h
 	pop de
 l814fh:
 	ex de,hl
 	dec (hl)
 	jr l8177h
 l8153h:
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp 005h
 	jr z,l813ch
 	jr l814fh
@@ -4355,15 +4363,15 @@ l815ch:
 	inc (hl)
 	call sub_81d4h
 l8177h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	and a
 	jp nz,055cfh
 	jp 052cfh
 sub_8181h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	and a
 	ret nz
-	ld a,(0ca50h)
+	ld a,(cell0)
 	ld c,a
 	sub 003h
 	cp 002h
@@ -4386,12 +4394,12 @@ l8197h:
 	set 3,(hl)
 	ret
 sub_81a7h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld b,a
 	sub 00dh
 	cp 004h
 	ret nc
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld c,a
 	ld a,b
 	cp 010h
@@ -4407,17 +4415,17 @@ sub_81a7h:
 l81c6h:
 	ld hl,0cc80h
 	ld bc,0007fh
-	jp 04236h
+	jp fill_byte
 l81cfh:
 	ld hl,l8212h
 	jr l81f9h
 sub_81d4h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld b,a
 	sub 00ch
 	cp 005h
 	ret nc
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld c,a
 	ld a,b
 	cp 010h
@@ -4467,48 +4475,51 @@ l8217h:
 	sub b
 	ld c,002h
 	adc a,a
-	djnz l8220h
+	djnz clamp_pos0
 	adc a,l
 	rst 38h
-l8220h:
+; B = pos0 clamped to 11h..BFh
+clamp_pos0:
 	ld b,a
 	cp 011h
-	jr nc,l8228h
+	jr nc,clamp_pos0_max
 	ld b,012h
 	ret
-l8228h:
+clamp_pos0_max:
 	cp 0c0h
 	ret c
 	ld b,0bfh
 	ret
+; B = pos1 clamped to 09h..B7h
+clamp_pos1:
 	ld b,a
 	cp 009h
-	jr nc,l8236h
+	jr nc,clamp_pos1_max
 	ld b,009h
 	ret
-l8236h:
+clamp_pos1_max:
 	cp 0b8h
 	ret c
 	ld b,0b7h
 	ret
-	call 0418eh
-	ld a,(0ca4ah)
+	call page_a000_38
+	ld a,(pager_index)
 	ld hl,0a713h
-	call 04248h
+	call lookup_byte
 	ld (0ca75h),a
-	call 040f0h
-	ld a,(0ca76h)
+	call page_123
+	ld a,(gfx_id)
 	cp 002h
 	ret nz
 	ld a,05dh
 	ret
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	dec a
 	jr z,l8274h
 	cp 002h
 	ret nc
 	ld hl,l827ah
-	ld de,0ca50h
+	ld de,cell0
 l8266h:
 	ld a,(hl)
 	ld b,a
@@ -4523,7 +4534,7 @@ l8271h:
 	ldi
 	ret
 l8274h:
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),001h
 	ret
 l827ah:
@@ -4535,30 +4546,30 @@ l827ah:
 sub_8281h:
 	ld a,(0c383h)
 	push af
-	call 041a0h
+	call page_a000_06
 	call 0ab91h
 l828bh:
 	pop af
 	push af
-	jp 041a3h
+	jp page_a000
 	ld a,(0c383h)
 	push af
-	call 041a0h
+	call page_a000_06
 	call 0abbbh
 	jr l828bh
-	ld a,(0ca42h)
-	jp 04452h
+	ld a,(vram_page)
+	jp l4452h
 sub_82a2h:
 	call 06ddah
 	call sub_850ch
 	call sub_82bah
 	call 06dcfh
-	call 0418eh
+	call page_a000_38
 	call sub_831fh
-	call 040f0h
-	jp 0722ch
+	call page_123
+	jp l722ch
 sub_82bah:
-	call 0418eh
+	call page_a000_38
 	ld hl,0a03ch
 	ld de,03030h
 	ld bc,00a0ch
@@ -4569,7 +4580,7 @@ sub_82bah:
 l82d1h:
 	ld a,(hl)
 	cp 0ffh
-	jp z,040f0h
+	jp z,page_123
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
@@ -4609,19 +4620,19 @@ sub_82fbh:
 	cp 0f0h
 	jr z,l8315h
 l8309h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	rlca
 	rlca
 	or 0c8h
-	jp 047edh
+	jp lmmm
 l8315h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	or 003h
-	jp 04767h
+	jp hmmm
 sub_831fh:
 	ld hl,0a000h
 	ld de,068a8h
@@ -4649,41 +4660,42 @@ l8348h:
 	ld l,(hl)
 	ld h,a
 	ld bc,00808h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and 003h
 	rlca
 	rlca
 	rlca
 	rlca
 	or 0c8h
-	call 047edh
+	call lmmm
 	pop hl
 	ld de,00004h
 	add hl,de
 	pop bc
 	djnz l8348h
 	ret
-	call 0418eh
-	ld de,0ca4ch
-	call sub_838ah
-	ld de,0ca4dh
-	call sub_838ah
-	call 040f0h
-	ld a,(0ca76h)
+	call page_a000_38
+	ld de,idx0
+	call apply_idx
+	ld de,idx1
+	call apply_idx
+	call page_123
+	ld a,(gfx_id)
 	cp 002h
 	ret nz
 	ld a,001h
-	ld (0ca4eh),a
+	ld (lim0),a
 	ret
-sub_838ah:
-	ld a,(0ca4ah)
+; DE points at an index. Store the byte at 0A727h + pager_index*8 + (DE) to DE+2.
+apply_idx:
+	ld a,(pager_index)
 	add a,a
 	add a,a
 	add a,a
 	ld hl,0a727h
-	call 0423eh
+	call add_hl_a
 	ld a,(de)
-	call 0423eh
+	call add_hl_a
 	inc e
 	inc e
 	ld a,(hl)
@@ -4693,14 +4705,14 @@ sub_838ah:
 	ld a,(0d430h)
 	cp 002h
 	jr nc,l83c1h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	jr nz,l83c1h
-	ld a,(0ca50h)
+	ld a,(cell0)
 	dec a
 	cp 003h
 	jr nc,l83c1h
-	ld a,(0ca51h)
+	ld a,(cell1)
 	sub 005h
 	cp 002h
 	jr nc,l83c1h
@@ -4710,10 +4722,10 @@ l83c1h:
 	ld (0caa9h),a
 	ret
 	ld b,000h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 004h
 	jr nz,l83d7h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 009h
 	jr nz,l83d7h
 	inc b
@@ -4724,12 +4736,12 @@ l83d7h:
 	ld a,(0ca77h)
 	and a
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	dec a
 	ld d,a
 	cp 006h
 	ret nc
-	ld bc,(0ca50h)
+	ld bc,(cell0)
 	ld a,b
 	cp 007h
 	ret nz
@@ -4738,7 +4750,7 @@ l83d7h:
 	ret nz
 	ld a,d
 	ld hl,l8409h
-	call 043f6h
+	call lookup_word
 	ld de,05888h
 	ld a,l
 	call 04a8ch
@@ -4761,59 +4773,59 @@ l8409h:
 	ld a,(0cb80h)
 	ld hl,0cb80h
 	ld bc,0005fh
-	call 04236h
+	call fill_byte
 	cp 008h
 	ret nz
 	jp 06a6bh
 	xor a
-	ld (0ca42h),a
+	ld (vram_page),a
 	ld (0cafbh),a
 	call 045fdh
 	ld bc,00007h
-	call 04522h
-	call 04201h
+	call set_vreg
+	call page_a000_2f
 	ld de,0aad9h
 	ld hl,0aae7h
-	call 04d4ah
+	call sub_4d4ah
 	ld a,055h
 	ld (0ca75h),a
 	ld hl,00100h
-	ld (0ca4ch),hl
+	ld (idx0),hl
 	ld d,h
-	call 04be4h
+	call clear_page
 	ld d,l
 	ld e,l
 	ld hl,0bd48h
 	ld bc,00a1bh
-	call 06d8ah
+	call sub_6d8ah
 	call sub_8502h
-	call 0418eh
+	call page_a000_38
 	ld hl,0bc23h
-	call 0463fh
-	call 040f0h
-	jp 06dbbh
+	call l463fh
+	call page_123
+	jp sub_6dbbh
 	call sub_8475h
-	jp 041cah
+	jp after_123_a000_0a
 sub_8475h:
 	call sub_8502h
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	jp nz,l84fah
-	call 0418eh
-	ld a,(0ca76h)
+	call page_a000_38
+	ld a,(gfx_id)
 	and a
 	jr nz,l84c7h
 	ld hl,0e740h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld d,a
-	call 0423eh
+	call add_hl_a
 	ld b,(hl)
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld c,a
 	ld hl,0b76fh
-	call 043f6h
+	call lookup_word
 	ld a,b
-	call 043f6h
+	call lookup_word
 	ld a,c
 	and a
 	jr nz,l84b9h
@@ -4829,38 +4841,38 @@ l84a8h:
 	jr z,l84b9h
 	ld hl,0b9b7h
 l84b9h:
-	call 0463fh
-	call 040f0h
+	call l463fh
+	call page_123
 	ld a,(0cadfh)
 	or a
 	ret z
 	jp 06df4h
 l84c7h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	ld hl,0b8a0h
-	call 043f6h
-	call 0463fh
-	ld a,(0ca4bh)
+	call lookup_word
+	call l463fh
+	ld a,(screen_id)
 	dec a
-	jp nz,040f0h
-	ld a,(0ca76h)
+	jp nz,page_123
+	ld a,(gfx_id)
 	cp 018h
 	jr z,l84ebh
 	cp 039h
-	jp nz,040f0h
+	jp nz,page_123
 	ld hl,0bb35h
 	jr l84eeh
 l84ebh:
 	ld hl,0babeh
 l84eeh:
-	call 0463fh
-	jp 040f0h
+	call l463fh
+	jp page_123
 	call l84fah
-	jp 041bdh
+	jp page_a000_08
 l84fah:
 	ld hl,0b98ah
 l84fdh:
-	call 0418eh
+	call page_a000_38
 	jr l84eeh
 sub_8502h:
 	ld hl,0b945h
@@ -4874,7 +4886,7 @@ sub_850ch:
 	ld hl,0b97dh
 	jr l84fdh
 	ld hl,l851eh
-	call 043f6h
+	call lookup_word
 	jr l84fdh
 l851eh:
 	sbc a,(hl)
@@ -4887,131 +4899,131 @@ l851eh:
 	jr l852ch
 	ld hl,0bc9eh
 l852ch:
-	call 0418eh
-	call 0463fh
-	jp 041adh
+	call page_a000_38
+	call l463fh
+	jp after_123_a000_07
 	call sub_8559h
 	call 050a0h
 	call sub_8541h
-	jp 041c2h
+	jp after_123_a000_09
 sub_8541h:
 	call sub_8559h
-	jp 062b1h
+	jp l62b1h
 	call sub_854dh
-	jp 041c5h
+	jp page_a000_09
 sub_854dh:
 	call sub_8559h
 	call 050a6h
 	call sub_8541h
-	jp 040f0h
+	jp page_123
 sub_8559h:
-	call 0418eh
+	call page_a000_38
 	ld hl,0ae3bh
 	ld de,06040h
 	ld bc,00605h
 	ret
-	call 0418eh
+	call page_a000_38
 	ld hl,0ae59h
 	ld de,04800h
 	ld bc,0050ch
 	call 05100h
-	jp 041c2h
-	call 041fch
+	jp after_123_a000_09
+	call page_a000_25
 	ld de,0b809h
 	ld hl,0b845h
-	call 04d56h
-	jp 041adh
+	call draw_60
+	jp after_123_a000_07
 	call sub_8593h
-	jp 040f0h
+	jp page_123
 	call sub_8593h
-	jp 041c2h
+	jp after_123_a000_09
 sub_8593h:
-	call 041fch
+	call page_a000_25
 	ld de,0b34ah
 	ld hl,0e200h
 	jr l85eeh
 	call sub_85b0h
-	jp 041c5h
+	jp page_a000_09
 	call sub_85b0h
-	jp 041c2h
+	jp after_123_a000_09
 	call sub_85b0h
-	jp 041cah
+	jp after_123_a000_0a
 sub_85b0h:
 	ld de,0b007h
 	call sub_85b9h
 	ld de,0af4ch
 sub_85b9h:
-	call 041fch
-	call 04534h
-	jp 040f0h
+	call page_a000_25
+	call unpack_vram_hdr
+	jp page_123
 sub_85c2h:
 	ld de,0b7a1h
 	jr sub_85b9h
 	ld de,0b030h
 l85cah:
-	call 041fch
-	call 04534h
-	jp 041cah
+	call page_a000_25
+	call unpack_vram_hdr
+	jp after_123_a000_0a
 	ld de,0b04ah
 	jr l85cah
 	ld de,0b060h
 	jr l85cah
-	call 041fch
+	call page_a000_25
 	ld de,0b078h
 	jr l85ebh
-	call 041fch
+	call page_a000_25
 	ld de,0b159h
 l85ebh:
 	ld hl,0e000h
 l85eeh:
 	ld a,001h
-	call 0456eh
-	jp 041cah
-	call 041fch
+	call unpack_vram
+	jp after_123_a000_0a
+	call page_a000_25
 	ld de,0b1e6h
 	jr l85ebh
-	call 041fch
+	call page_a000_25
 	ld de,0b2d5h
-	call 04534h
-	call 041cah
+	call unpack_vram_hdr
+	call after_123_a000_0a
 	ld hl,0f800h
 	ld de,0f890h
 	ld c,004h
-	jp 0457ah
+	jp l457ah
 	call sub_8621h
-	jp 041cah
+	jp after_123_a000_0a
 	ld a,(0d7dah)
 	bit 6,a
 	ret z
 sub_8621h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00ch
 	ret nc
-	call 04201h
+	call page_a000_2f
 	ld de,0bf13h
-	call 04534h
+	call unpack_vram_hdr
 	ld de,0be56h
-	call 04534h
+	call unpack_vram_hdr
 	push ix
 	ld ix,0bf0ah
-	call 05223h
+	call walk_f800
 	pop ix
-	jp 040f0h
-	call 041fch
+	jp page_123
+	call page_a000_25
 	ld de,0b3a6h
-	call 04534h
-	jp 041c2h
+	call unpack_vram_hdr
+	jp after_123_a000_09
 	ld b,000h
 	push af
 	ld a,b
 	ld (0caceh),a
 	pop af
-	call 041bdh
+	call page_a000_08
 	call sub_8667h
-	jp 040f0h
+	jp page_123
 sub_8667h:
 	ld (0ca5eh),a
 	call sub_86c3h
@@ -5100,7 +5112,7 @@ l86deh:
 	and 00fh
 	add a,e
 	ld hl,0be7dh
-	call 04248h
+	call lookup_byte
 	ld (0ca5ch),a
 	ld c,a
 	ld hl,(0ca5ah)
@@ -5145,9 +5157,9 @@ l8722h:
 	djnz l871eh
 	ret
 sub_8725h:
-	call 041bdh
+	call page_a000_08
 	call sub_872eh
-	jp 040f0h
+	jp page_123
 sub_872eh:
 	cp 018h
 	jr c,l8734h
@@ -5173,30 +5185,30 @@ l874eh:
 	ex de,hl
 	pop hl
 	ret
-	call 041a0h
+	call page_a000_06
 	call 0aa49h
-	jp 040f0h
+	jp page_123
 	ld a,01eh
 	ld (0d417h),a
 	ld hl,0ce00h
 	ld bc,005ffh
-	jp 04236h
-	call 0418eh
+	jp fill_byte
+	call page_a000_38
 	call sub_877fh
 l8771h:
-	call 040f0h
-	jp 041efh
-	call 0418eh
+	call page_123
+	jp page_a000_0e
+	call page_a000_38
 	call sub_87adh
 	jr l8771h
 sub_877fh:
 	ld a,(hl)
 	cp 0ffh
 	ret z
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,l8795h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr z,l8795h
 	ld de,00006h
@@ -5218,7 +5230,7 @@ l8795h:
 	ld a,(hl)
 sub_87adh:
 	ld hl,0a53ah
-	call 043f6h
+	call lookup_word
 	ld ix,0e280h
 	ld b,001h
 l87b9h:
@@ -5228,7 +5240,7 @@ l87b9h:
 	ld de,0a62eh
 	add a,a
 	add a,a
-	call 04243h
+	call add_de_a
 	ld a,(de)
 	ld (ix+003h),a
 	inc de
@@ -5249,14 +5261,14 @@ l87b9h:
 	ld de,00008h
 	add ix,de
 	jr l87b9h
-	call 0418eh
+	call page_a000_38
 	ld hl,0a67eh
-	call 04248h
+	call lookup_byte
 	jr l8810h
 sub_87f4h:
-	call 0418eh
+	call page_a000_38
 	ld l,a
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 011h
 	ld a,l
 	jr nz,l880ah
@@ -5267,9 +5279,9 @@ sub_87f4h:
 	ld a,031h
 l880ah:
 	ld hl,0a6afh
-	call 043f6h
+	call lookup_word
 l8810h:
-	jp 040f0h
+	jp page_123
 	ld a,(0d708h)
 	ld hl,0a6afh
 	jr l8832h
@@ -5284,58 +5296,61 @@ l8810h:
 	jr nc,l8832h
 	ld a,024h
 l8832h:
-	call 0418eh
+	call page_a000_38
 	dec a
-	call 043f6h
-	jp 041cah
-	call 041a0h
+	call lookup_word
+	jp after_123_a000_0a
+	call page_a000_06
 	ld hl,0bdd2h
-	call 043f6h
+	call lookup_word
 	jr l884ah
-	call 041a0h
+	call page_a000_06
 l884ah:
 	ld a,(0cab5h)
-	call 043f6h
+	call lookup_word
 	jr l887bh
 sub_8852h:
 	ld hl,0beach
+; One byte pair per dir (index base 1).
+; actor.pos0 = pos0 + (0cb43h) + pair[0]; actor.pos1 = pos1 + pair[1].
+; actor.pos0_frac and actor.pos1_frac are cleared.
 sub_8855h:
-	call 041a0h
-	ld a,(0cb0eh)
+	call page_a000_06
+	ld a,(dir)
 	dec a
 	add a,a
-	call 0423eh
-	ld a,(0cb03h)
+	call add_hl_a
+	ld a,(pos0)
 	ld b,a
 	ld a,(0cb43h)
 	add a,b
 	add a,(hl)
-	ld (ix+003h),a
+	ld (ix+actor.pos0),a
 	inc hl
-	ld a,(0cb05h)
+	ld a,(pos1)
 	add a,(hl)
-	ld (ix+005h),a
+	ld (ix+actor.pos1),a
 	xor a
-	ld (ix+002h),a
-	ld (ix+004h),a
+	ld (ix+actor.pos0_frac),a
+	ld (ix+actor.pos1_frac),a
 l887bh:
-	jp 040f0h
+	jp page_123
 sub_887eh:
-	ld a,(0cb0eh)
+	ld a,(dir)
 sub_8881h:
-	call 041a0h
+	call page_a000_06
 	dec a
 	add a,a
 	add a,a
-	call 0423eh
+	call add_hl_a
 	call 06406h
 	ld bc,00004h
 	ldir
 	jr l887bh
-	call 041a0h
+	call page_a000_06
 	call 0aebbh
-	jp 040f0h
-	ld a,(0ca65h)
+	jp page_123
+	ld a,(near_id)
 	and a
 	jp nz,l8928h
 	ld hl,0cbe0h
@@ -5352,75 +5367,75 @@ l88a9h:
 	ret c
 l88b5h:
 	ld a,004h
-	call 0423eh
+	call add_hl_a
 	djnz l88a9h
 	ret
 sub_88bdh:
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 00ah
 	ret z
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
 	ld b,(hl)
 	inc l
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub (hl)
 	cp 008h
 	ret nc
 	inc l
-	ld a,(0cb05h)
+	ld a,(pos1)
 	sub (hl)
 	cp 010h
 	ret nc
 	ld a,b
-	ld (0ca65h),a
+	ld (near_id),a
 	push af
 	call sub_8982h
-	call 05488h
-	call 0708eh
-	ld a,(0cb03h)
+	call phase_refresh
+	call sub_708eh
+	ld a,(pos0)
 	sub 020h
 	ld (0e204h),a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld (0e205h),a
 	ld a,0aeh
-	ld (0cb03h),a
+	ld (pos0),a
 	ld a,060h
-	ld (0cb05h),a
+	ld (pos1),a
 	call 0b4d1h
 	ld a,012h
-	ld (0ca4eh),a
+	ld (lim0),a
 	call sub_8281h
 	call 059efh
 	call l84fah
-	call 05437h
-	call 054a4h
+	call sub_5437h
+	call phase_strip
 	call 05dbbh
 	pop af
-	call 041cdh
+	call page_a000_0a
 	call 0a0d3h
-	call 040f0h
+	call page_123
 	call sub_902ah
 	scf
 	ret
 l8928h:
-	ld a,(0cb0fh)
+	ld a,(moved)
 	and a
 	ret nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	dec a
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 0b0h
 	cp 008h
 	ret nc
-	ld a,(0cb05h)
+	ld a,(pos1)
 	sub 038h
 	cp 050h
 	ret nc
-	ld hl,0ca65h
+	ld hl,near_id
 	ld a,(hl)
 	ld (hl),000h
 	ld hl,0cbe0h
@@ -5437,12 +5452,12 @@ l8957h:
 	inc l
 	ld a,(hl)
 	add a,008h
-	ld (0cb03h),a
+	ld (pos0),a
 	ld d,a
 	inc l
 	ld a,(hl)
 	add a,00ch
-	ld (0cb05h),a
+	ld (pos1),a
 	ld e,a
 	ld a,(0d416h)
 	ld (0d451h),a
@@ -5450,7 +5465,7 @@ l8957h:
 	call sub_8982h
 	ld c,002h
 	call sub_8be8h
-	call 04ccch
+	call l4ccch
 	call 059efh
 	jp 052d2h
 sub_8982h:
@@ -5458,10 +5473,10 @@ sub_8982h:
 	ld (0dff8h),a
 	ld hl,0df80h
 	ld bc,0003fh
-	call 04236h
+	call fill_byte
 	ld hl,0cb80h
 	ld bc,0005fh
-	jp 04236h
+	jp fill_byte
 	ld a,(0d8a4h)
 	and a
 	ret nz
@@ -5483,7 +5498,7 @@ l89a0h:
 	ld a,(0cae7h)
 	and a
 	jr nz,l89c1h
-	ld a,(0cb3ch)
+	ld a,(busy)
 	and a
 	ret z
 l89c1h:
@@ -5530,18 +5545,18 @@ l89f4h:
 	call 06c33h
 l8a12h:
 	call sub_89c7h
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
 	jp nc,l8a9ah
 	dec a
 	jp z,079bch
-	call 07ce6h
+	call sub_7ce6h
 	ld a,(0ca64h)
 	and a
 	jr z,l8a2dh
 	ld hl,06b89h
 l8a2dh:
-	ld (0ca19h),hl
+	ld (stub_ptr),hl
 	jr l8a3dh
 l8a32h:
 	ld de,0ca18h
@@ -5554,14 +5569,14 @@ l8a32h:
 	and a
 	ret z
 l8a3dh:
-	ld hl,(0ca19h)
+	ld hl,(stub_ptr)
 	ld de,00000h
-	ld (0ca19h),de
+	ld (stub_ptr),de
 	ld de,06a11h
 	call DCOMPR
 	jr nz,l8a5bh
 	ld de,06b89h
-	ld (0ca19h),de
+	ld (stub_ptr),de
 	ld a,0b4h
 	ld (0ca18h),a
 l8a5bh:
@@ -5571,7 +5586,7 @@ l8a5bh:
 	ld a,(0ca64h)
 	and a
 	jr nz,l8a6fh
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02ah
 	call nz,06b12h
 l8a6fh:
@@ -5591,12 +5606,12 @@ l8a7bh:
 l8a80h:
 	dec a
 	jr z,l8a8bh
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
 	jp c,l89f4h
 l8a8bh:
 	ld hl,00000h
-	ld (0ca19h),hl
+	ld (stub_ptr),hl
 	call sub_89c7h
 	ld a,(0d430h)
 	dec a
@@ -5604,7 +5619,7 @@ l8a8bh:
 l8a9ah:
 	call 0799bh
 	jp c,06b7dh
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld hl,06b61h
 	cp 011h
 	jr c,l8a5bh
@@ -5618,466 +5633,466 @@ l8aafh:
 	jr z,l8a9ah
 	ld hl,06b3dh
 	jr l8a5bh
-	call 041cdh
+	call page_a000_0a
 	call 0bc27h
 	jr l8acch
 sub_8ac6h:
-	call 041b0h
+	call page_a000_07
 	call 0a000h
 l8acch:
-	jp 040f0h
-	call 041b0h
+	jp page_123
+	call page_a000_07
 	call 0a009h
 	jr l8b4dh
 sub_8ad7h:
-	call 041b0h
+	call page_a000_07
 	call 0a985h
 	jr l8b4dh
-	call 041b0h
+	call page_a000_07
 	call 0a996h
 	jr l8b4dh
 sub_8ae7h:
-	call 041b0h
+	call page_a000_07
 	call sub_9bdbh
 	jr l8b4dh
-	call 041cdh
+	call page_a000_0a
 	call 0a1c1h
 	jr l8b4dh
 l8af7h:
-	call 041cdh
+	call page_a000_0a
 	call 0a234h
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0a3c4h
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0a389h
 	jr l8b4dh
-	call 041c5h
+	call page_a000_09
 	call 0a000h
 	jr l8b4dh
-	call 041c5h
+	call page_a000_09
 	call 0a07bh
 	jr l8b4dh
-	call 041c5h
+	call page_a000_09
 	call 0b68eh
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0bbfbh
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0af47h
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0b056h
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0aee4h
 	jr l8b4dh
-	call 041c5h
+	call page_a000_09
 	call 0a163h
 l8b4dh:
-	jp 040f0h
-	call 041c5h
+	jp page_123
+	call page_a000_09
 	call 0a588h
 	jr l8b4dh
-	call 041c5h
+	call page_a000_09
 	call 0a1a1h
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0b23fh
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0bd31h
 	jr l8b4dh
-	call 041efh
+	call page_a000_0e
 	call 0b712h
 	jr l8b4dh
-	call 041cdh
+	call page_a000_0a
 	call 0a65eh
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0b494h
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0b66eh
 	jr l8b4dh
-	call 041d5h
+	call page_a000_0b
 	call 0a000h
 	jr l8b4dh
 sub_8b98h:
-	call 041d5h
+	call page_a000_0b
 	call 0a117h
 	jr l8b4dh
-	call 041b0h
+	call page_a000_07
 	call 0ab44h
 	jr l8b4dh
-	call 041d2h
+	call after_123_a000_0b
 	call 0b9c1h
 	jr l8b4dh
 sub_8bb0h:
-	call 041d2h
+	call after_123_a000_0b
 	call 0ba03h
 	jr l8b4dh
 sub_8bb8h:
-	call 041cdh
+	call page_a000_0a
 	call 0bfbch
 	jr l8b4dh
-	call 041b0h
+	call page_a000_07
 	call 0b5afh
 	jr l8b4dh
-	call 041adh
+	call after_123_a000_07
 	call 0aed1h
 	jr l8beeh
-	call 041adh
+	call after_123_a000_07
 	call 0af0dh
 	jr l8beeh
-	call 041adh
+	call after_123_a000_07
 	call 0b6cch
 	jr l8beeh
-	call 041adh
+	call after_123_a000_07
 	call 0b5cch
 	jr l8beeh
 sub_8be8h:
-	call 041d5h
+	call page_a000_0b
 	call 0bdbdh
 l8beeh:
-	jp 040f0h
-	call 041cdh
+	jp page_123
+	call page_a000_0a
 	call 0bed4h
 	call 0bc59h
 	jr l8beeh
-	call 041a0h
+	call page_a000_06
 	call 0a6f9h
 	jr l8beeh
 sub_8c04h:
-	call 041c5h
+	call page_a000_09
 	call 0b62fh
 	jr l8beeh
 sub_8c0ch:
-	call 041a0h
+	call page_a000_06
 	call 0a0abh
 	jr l8beeh
 l8c14h:
-	call 041a0h
+	call page_a000_06
 	call 0a598h
 	jr l8beeh
-	call 041cdh
+	call page_a000_0a
 	call 0ba03h
 	jr l8beeh
 	call l8a9ah
 	jr l8c2fh
-	call 040f0h
+	call page_123
 	call sub_8475h
 l8c2fh:
-	jp 041c2h
-	call 041cdh
+	jp after_123_a000_09
+	call page_a000_0a
 	call 0bed4h
 	call 0bc59h
 	jr l8cb0h
-	call 04e22h
+	call load_gfx
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call sub_9319h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b563h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b4e6h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b5b5h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b593h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b4e0h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b404h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b0dch
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b607h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b610h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b603h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b5ffh
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b601h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b63eh
 l8cb0h:
-	jp 041c5h
-	call 040f0h
+	jp page_a000_09
+	call page_123
 	call sub_9430h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b6c8h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b68eh
 	jr l8cb0h
 	call sub_8507h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b67dh
 	jr l8cb0h
-	call 041cah
+	call after_123_a000_0a
 	call 0a6a4h
 	jr l8cb0h
-	call 041cah
+	call after_123_a000_0a
 	call 0a6c2h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b65dh
 	jr l8cb0h
-	call 04cb8h
+	call sub_4cb8h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 0b0f6h
 	jr l8cb0h
-	call 040f0h
+	call page_123
 	call 07c0eh
 	jr l8cb0h
-	call 040f0h
-	call 07c20h
+	call page_123
+	call sub_7c20h
 	jr l8cb0h
-	call 040f0h
-	call 05b8bh
+	call page_123
+	call sub_5b8bh
 	jr l8cb0h
-	call 040f0h
-	call 057e5h
+	call page_123
+	call draw_map_page
 	jr l8cb0h
-	call 040f0h
-	call 057aeh
+	call page_123
+	call draw_map
 	jr l8cb0h
-	call 050e8h
+	call grid_copy
 	jr l8cb0h
-	call 041cah
+	call after_123_a000_0a
 	call 0bce4h
 	jr l8d53h
 	call 052d2h
 	jr l8d53h
 	call 052cfh
 	jr l8d53h
-	call 04ccch
+	call l4ccch
 	jr l8d53h
 	call 055d2h
 	jr l8d53h
-	call 05b78h
+	call sub_5b78h
 	jr l8d53h
 	call sub_804eh
 	jr l8d53h
-	call 05caeh
+	call sub_5caeh
 l8d53h:
-	jp 041f4h
-	call 04279h
+	jp after_123_a000_0f
+	call sub_4279h
 	jr l8d53h
 	call 059a7h
 	jr l8d53h
-	call 07c77h
+	call sub_7c77h
 	jr l8d53h
-	call 041d5h
+	call page_a000_0b
 	call 0bdbdh
 	jr l8d53h
-	call 041cdh
+	call page_a000_0a
 	call 0b9e5h
 	jr l8d53h
-	call 040f0h
+	call page_123
 	call 0b4d1h
 	jr l8d83h
-	call 040f0h
+	call page_123
 	call 0b0f6h
 l8d83h:
-	jp 041b0h
-	call 04cb8h
+	jp page_a000_07
+	call sub_4cb8h
 	jr l8d83h
-	call 07c77h
+	call sub_7c77h
 	jr l8dc3h
-	call 040f0h
+	call page_123
 	call 0bda5h
 	jr l8dc3h
 	call 059a7h
 	jr l8dc3h
-	call 041d5h
+	call page_a000_0b
 	call 0aee4h
 	jr l8dc3h
-	call 040f0h
+	call page_123
 	call 0be51h
 	jr l8dc3h
-	call 041cdh
+	call page_a000_0a
 	call 0bfbch
 	jr l8dc3h
-	call 040f0h
+	call page_123
 	call 0b1beh
 	jr l8dc3h
-	call 040f0h
+	call page_123
 	call 0ac02h
 l8dc3h:
-	jp 041adh
-	call 04288h
+	jp after_123_a000_07
+	call draw_bar
 	jr l8dc3h
-	call 040f0h
+	call page_123
 	call sub_9fe6h
 	jr l8dc3h
-	call 040f0h
+	call page_123
 	call 0bd82h
 	jr l8dc3h
-	call 041d5h
+	call page_a000_0b
 	call 0bdbdh
 	jr l8dc3h
 	call 059a7h
 	jr l8dfeh
-	call 040f0h
+	call page_123
 	call 06fd5h
 	jr l8dfeh
-	call 040f0h
+	call page_123
 	call 0b603h
 	jr l8dfeh
-	call 040f0h
+	call page_123
 	call 0b63eh
 l8dfeh:
-	jp 041bah
-	call 040f0h
+	jp after_123_a000_08
+	call page_123
 	call 0b67dh
 	jr l8dfeh
-	call 040f0h
+	call page_123
 	call 0b6c8h
 	jr l8dfeh
 	call 059a7h
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call 0b814h
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call 0b8ach
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call 0b866h
 	jr l8e6ch
-	call 06e18h
+	call sub_6e18h
 	jr l8e6ch
-	call 041f4h
+	call after_123_a000_0f
 	call 0a316h
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call 06fd5h
 	jr l8e6ch
-	call 041a0h
+	call page_a000_06
 	call 0aeffh
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call sub_924dh
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call 0be51h
 	jr l8e6ch
-	call 041d2h
+	call after_123_a000_0b
 	call 0a601h
 	jr l8e6ch
-	call 040f0h
-	call 05f5fh
+	call page_123
+	call sub_5f5fh
 	call 05f57h
 l8e6ch:
-	jp 041c2h
-	call 040f0h
+	jp after_123_a000_09
+	call page_123
 	call 0b3e8h
 	jr l8e6ch
-	call 067cdh
+	call sub_67cdh
 	jr l8e6ch
-	call 067f5h
+	call sub_67f5h
 	jr l8e6ch
-	call 07c77h
+	call sub_7c77h
 	jr l8e6ch
-	call 040f0h
+	call page_123
 	call l84fah
 	jr l8e6ch
-	call 041d5h
+	call page_a000_0b
 	call 0be0fh
 	jr l8e6ch
-	call 041d5h
+	call page_a000_0b
 	call 0be6bh
 	jr l8e6ch
-	call 041d5h
+	call page_a000_0b
 	call 0be94h
 	jr l8e6ch
-	call 041d5h
+	call page_a000_0b
 	call 0bea2h
 	jr l8e6ch
-	call 041d2h
+	call after_123_a000_0b
 	call 0bf0fh
 	jr l8e6ch
-	call 07ce6h
-	call 041c2h
+	call sub_7ce6h
+	call after_123_a000_09
 	ld (0ca20h),hl
 	jp (hl)
-	call 040f0h
+	call page_123
 	call 0b4e0h
 	jr l8ed5h
 	call 059a7h
 	jr l8ed5h
-	call 067cdh
+	call sub_67cdh
 	jr l8ed5h
-	call 067f5h
+	call sub_67f5h
 l8ed5h:
-	jp 041cah
-	call 04f97h
+	jp after_123_a000_0a
+	call upload_sprites
 	jr l8ed5h
-	call 040f0h
+	call page_123
 	call 0b1a3h
 	jr l8ed5h
 	call sub_89d2h
 	jr l8ed5h
-	call 040f0h
+	call page_123
 	call 0af05h
 l8ef0h:
-	jp 041a0h
-	call 07c77h
+	jp page_a000_06
+	call sub_7c77h
 	jr l8ef0h
-	call 040f0h
+	call page_123
 	call sub_9db1h
 	jr l8f0bh
-	call 04e22h
+	call load_gfx
 	jr l8f0bh
-	call 040f0h
+	call page_123
 	call 0af05h
 l8f0bh:
-	jp 041efh
-	call 040f0h
+	jp page_a000_0e
+	call page_123
 	call sub_9319h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 07f37h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b1beh
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b1f5h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b3a6h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b289h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b322h
 	jr l8f60h
-	call 040f0h
-	call 07f3dh
+	call page_123
+	call map_blocked
 	jr l8f60h
 	call sub_887eh
 	jr l8f60h
@@ -6087,44 +6102,44 @@ l8f0bh:
 	jr l8f60h
 	call sub_8852h
 l8f60h:
-	jp 041d2h
+	jp after_123_a000_0b
 	call sub_8725h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b1bah
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0af05h
 	jr l8f60h
-	call 05f88h
+	call sub_5f88h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b19ah
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b132h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b11fh
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0be60h
 	jr l8f60h
-	call 040f0h
+	call page_123
 	call 0b108h
 	jr l8f60h
-	call 041b0h
+	call page_a000_07
 	call 0bf5ch
 	jr l8f60h
 sub_8fadh:
-	call 041b0h
+	call page_a000_07
 	call 0bb10h
-	jp 040f0h
+	jp page_123
 sub_8fb6h:
 	ld hl,0d770h
 	ld bc,0000fh
 	ld a,0ffh
-	call 04237h
+	call l4237h
 	ld hl,0d771h
 	ld (hl),020h
 	ld hl,0d776h
@@ -6137,18 +6152,18 @@ sub_8fb6h:
 	ld hl,0d780h
 	ld bc,00003h
 	ld a,0ffh
-	jp 04237h
-	call 041a0h
+	jp l4237h
+	call page_a000_06
 	call sub_914eh
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 010h
 	jr z,l901eh
 	ld hl,0b6d7h
-	call 043f6h
+	call lookup_word
 	call sub_9009h
 	jp c,l9001h
 	ld hl,0b7f2h
-	call 043f6h
+	call lookup_word
 	call sub_9157h
 l9001h:
 	call sub_910ch
@@ -6161,7 +6176,7 @@ sub_9009h:
 	scf
 	ret
 l9010h:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr z,l901ah
 	inc hl
@@ -6177,24 +6192,24 @@ l901eh:
 	call sub_91bdh
 	call sub_924dh
 l9027h:
-	jp 040f0h
+	jp page_123
 sub_902ah:
-	call 041a0h
+	call page_a000_06
 	call sub_914eh
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret z
 	ld hl,0b6fdh
-	call 043f6h
+	call lookup_word
 	call sub_9157h
 	call sub_924dh
 	jr l9027h
-	call 041a0h
+	call page_a000_06
 	call sub_914eh
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	dec a
 	ld hl,0b719h
-	call 043f6h
+	call lookup_word
 	call sub_917dh
 	call sub_90ffh
 	call sub_924dh
@@ -6267,7 +6282,7 @@ l90b4h:
 	scf
 	ret
 sub_90b9h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 029h
 	jr z,l90e4h
 	ld a,c
@@ -6283,22 +6298,22 @@ l90d4h:
 	add a,080h
 	ld (hl),a
 	call sub_90f9h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld (bc),a
 	inc c
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld (bc),a
 	ret
 l90e4h:
 	ld hl,0d77ah
-	ld a,(0ca50h)
+	ld a,(cell0)
 	rlca
 	rlca
 	rlca
 	rlca
 	and 0f0h
 	ld b,a
-	ld a,(0ca51h)
+	ld a,(cell1)
 	and 00fh
 	or b
 	ld (hl),a
@@ -6344,11 +6359,11 @@ sub_9128h:
 	ld b,002h
 l9130h:
 	push hl
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,l9142h
 	inc l
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,l9142h
 	pop hl
@@ -6370,7 +6385,7 @@ l9142h:
 sub_914eh:
 	ld hl,0d7c0h
 	ld bc,0000fh
-	jp 04236h
+	jp fill_byte
 sub_9157h:
 	ld de,0d7c0h
 	ld b,000h
@@ -6428,13 +6443,13 @@ sub_919ah:
 	rra
 	and 00fh
 	ld b,a
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp b
 	jr nz,l91b5h
 	ld a,(hl)
 	and 00fh
 	ld b,a
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp b
 	jr nz,l91b5h
 	inc hl
@@ -6480,7 +6495,7 @@ sub_91d9h:
 	ld a,(hl)
 	and 00fh
 	ld b,a
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp b
 	jr nz,l91f4h
 	inc hl
@@ -6522,9 +6537,9 @@ sub_921ah:
 	inc hl
 	ld a,(hl)
 	push hl
-	call 040f0h
+	call page_123
 	call 0b0feh
-	call 041a0h
+	call page_a000_06
 	pop hl
 	scf
 	ret nz
@@ -6545,9 +6560,9 @@ sub_9237h:
 	inc hl
 	ld a,(hl)
 	push hl
-	call 040f0h
+	call page_123
 	call 0b103h
-	call 041a0h
+	call page_a000_06
 	pop hl
 	scf
 	ret nz
@@ -6603,7 +6618,7 @@ sub_9287h:
 	ld a,b
 	dec a
 	ld hl,l9292h
-	call 043f6h
+	call lookup_word
 	ld e,l
 	ld d,h
 	ret
@@ -6622,14 +6637,14 @@ l9292h:
 	ld bc,02010h
 	pop af
 	jr c,l92a8h
-	jp 0475ah
+	jp l475ah
 l92a8h:
 	ld h,d
 	ld l,e
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	xor a
-	jp 046ffh
+	jp hmmv
 l92b2h:
 	ld a,(hl)
 	inc hl
@@ -6644,78 +6659,81 @@ l92b2h:
 l92c2h:
 	dec a
 	call sub_87f4h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	rlca
 	rlca
 	or 0c8h
-	jp 047edh
-	call 040f0h
+	jp lmmm
+	call page_123
 	call 0beb7h
 l92d8h:
-	jp 041cah
-	call 040f0h
+	jp after_123_a000_0a
+	call page_123
 	call 0beb2h
 	jr l92d8h
-	call 040f0h
+	call page_123
 	call 0be60h
 	jr l92d8h
-	call 040f0h
+	call page_123
 	call 0be42h
 	jr l92d8h
-	call 05dfdh
+	call redraw
 	jr l92d8h
-	call 041cah
+	call after_123_a000_0a
 	call 0aed6h
 l92feh:
-	jp 040f0h
-	call 041cah
+	jp page_123
+	call after_123_a000_0a
 	call 0af30h
 	jr l92feh
-	call 041cah
+	call after_123_a000_0a
 	call 0aff3h
 	jr l92feh
-	call 041cah
+	call after_123_a000_0a
 	call 0b172h
 	jr l92feh
 sub_9319h:
-	call 041cah
+	call after_123_a000_0a
 	call 0b3e5h
 	jr l92feh
-	call 041cah
+	call after_123_a000_0a
 	call 0b8c4h
 	jr l92feh
-	call 041cah
+	call after_123_a000_0a
 	call 0b957h
 	jr l92feh
-	call 041cah
+	call after_123_a000_0a
 	call 0b960h
 	jr l92feh
-sub_9339h:
-	ld hl,(0cb02h)
+; (pos0_frac) += DE. pos0 is the high byte.
+add_pos0:
+	ld hl,(pos0_frac)
 	add hl,de
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	ret
-sub_9341h:
-	ld hl,(0cb04h)
+; (pos1_frac) += DE. pos1 is the high byte.
+add_pos1:
+	ld hl,(pos1_frac)
 	add hl,de
-	ld (0cb04h),hl
+	ld (pos1_frac),hl
 	ret
 sub_9349h:
 	ld hl,00000h
 	ld (0cb06h),hl
 	ld (0cb08h),hl
 	ret
-sub_9353h:
+; Clear the fraction bytes. pos0 and pos1 stay.
+clear_pos_frac:
 	xor a
-	ld (0cb02h),a
-	ld (0cb04h),a
+	ld (pos0_frac),a
+	ld (pos1_frac),a
 	ret
 sub_935bh:
-	ld a,(0cb03h)
+	ld a,(pos0)
 	ld l,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld h,a
 	ret
 sub_9364h:
@@ -6726,7 +6744,7 @@ l9367h:
 	inc hl
 	ld (hl),c
 	ret
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	jp nz,l93e5h
 	call sub_93f9h
@@ -6737,23 +6755,23 @@ l9367h:
 	ld a,(0cb37h)
 	or a
 	jr nz,l939bh
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,l939bh
 	ld a,(0cb28h)
 	or a
 	jr nz,l9399h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	jr nz,l939bh
 l9399h:
 	ld b,003h
 l939bh:
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and b
 	ret z
 	ld hl,0cb0dh
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld b,(hl)
 	cp b
 	ret z
@@ -6769,12 +6787,12 @@ l939bh:
 	or a
 	ret nz
 	inc a
-	ld (0cb16h),a
-	ld hl,0cb01h
+	ld (hold),a
+	ld hl,op_id
 	ld a,(hl)
 	ld (0cb12h),a
 	ld b,003h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 009h
 	jr z,l93d4h
 	ld b,001h
@@ -6786,7 +6804,7 @@ l93d4h:
 	ld (hl),a
 	ld a,002h
 	ld (0cb18h),a
-	ld hl,0cb0eh
+	ld hl,dir
 	ld a,005h
 	sub (hl)
 	ld (0cb17h),a
@@ -6802,20 +6820,20 @@ l93e5h:
 	dec hl
 	ld (hl),a
 	ld a,(0cb12h)
-	ld (0cb01h),a
+	ld (op_id),a
 	ret
 sub_93f9h:
-	call 041a0h
+	call page_a000_06
 	call 0a634h
-	jp 040f0h
-	ld a,(0cb16h)
+	jp page_123
+	ld a,(hold)
 	or a
 	ret nz
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr nz,l9439h
 	call sub_971bh
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr nz,l9439h
 	call sub_9471h
@@ -6823,11 +6841,11 @@ sub_93f9h:
 	call sub_8bb0h
 	jr nc,l9427h
 	ld a,001h
-	ld (0cb0fh),a
+	ld (moved),a
 	jr l9439h
 l9427h:
 	call jt_9588_end
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr nz,l9439h
 sub_9430h:
@@ -6845,11 +6863,11 @@ l9442h:
 	ld a,001h
 	ld (0cb14h),a
 	ret
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr nz,l9439h
 	call jt_9588_end
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr nz,l9439h
 	call sub_9471h
@@ -6857,7 +6875,7 @@ l9442h:
 	call sub_8bb0h
 	jr nc,l9468h
 	ld a,001h
-	ld (0cb0fh),a
+	ld (moved),a
 	jr l9439h
 l9468h:
 	call sub_94adh
@@ -6867,13 +6885,13 @@ sub_9471h:
 	ld a,(0d7d0h)
 	bit 4,a
 	jr z,l948ch
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 002h
 	jr z,l9481h
 	or a
 	ret
 l9481h:
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 0b4h
 	ccf
 	ret nc
@@ -6883,35 +6901,35 @@ l948ch:
 	ld a,(0cb57h)
 	or a
 	ret z
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	jr z,l9499h
 	or a
 	ret
 l9499h:
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 050h
 	ret nc
 	ld a,050h
 l94a1h:
-	ld (0cb03h),a
+	ld (pos0),a
 	xor a
-	ld (0cb02h),a
+	ld (pos0_frac),a
 	inc a
-	ld (0cb0fh),a
+	ld (moved),a
 	ret
 sub_94adh:
 	call sub_94d6h
 	ld a,(0cb0ah)
 	ld de,l9520h
 	call 04403h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	or a
 	ret z
 	rra
 	call c,04442h
 	call sub_9349h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld hl,0cb06h
 	cp 003h
 	jr c,l94d2h
@@ -6922,7 +6940,7 @@ l94d2h:
 	ld (hl),d
 	ret
 sub_94d6h:
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,l9508h
 	ld a,(0cb37h)
@@ -6952,7 +6970,7 @@ l9500h:
 	ret c
 	jr l950eh
 l9508h:
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	dec a
 	jr z,l9513h
 l950eh:
@@ -6994,7 +7012,7 @@ l952eh:
 	dec a
 	xor 001h
 	inc a
-	ld hl,0cb0eh
+	ld hl,dir
 	cp (hl)
 	ret z
 l9546h:
@@ -7006,32 +7024,32 @@ l9546h:
 	ret c
 l9552h:
 	ld de,(0cb06h)
-	call sub_9339h
+	call add_pos0
 	ld de,(0cb08h)
-	call sub_9341h
-	ld a,(0cb03h)
+	call add_pos1
+	ld a,(pos0)
 	ld e,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld d,a
 	jp l9be4h
 l956bh:
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
 	ld a,(0d4f1h)
 	or a
 	ret nz
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	ret z
 	ld a,(0ca8fh)
 	or a
 	ret z
 	dec a
-	call 0424dh
+	call dispatch_a
 
 jt_9588_start:
 	defw 095d9h
@@ -7039,21 +7057,21 @@ jt_9588_start:
 	defw 096dfh
 	defw 096fdh
 jt_9588_end:
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
 	ld a,(0d4f1h)
 	or a
 	ret nz
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	or a
 	ret z
 	call 07da9h
 	ret z
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr z,l95bdh
 	ld a,(0ca8fh)
@@ -7062,55 +7080,56 @@ jt_9588_end:
 	dec a
 	xor 001h
 	inc a
-	ld hl,0cb0eh
+	ld hl,dir
 	cp (hl)
 	ret z
 l95bdh:
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	call z,sub_9364h
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
-	ld a,(0cb0eh)
-	dec a
-	call 0424dh
+	ld a,(dir)
+	dec a                       ; dir is 1..4
+	call dispatch_a
 
 jt_95d1_start:
-	defw 095d9h
-	defw 09669h
-	defw 096dfh
-	defw 096fdh
+	defw edge_pos0_lo
+	defw edge_pos0_hi
+	defw edge_pos1_lo
+	defw edge_pos1_hi
 jt_95d1_end:
-	ld a,(0cb03h)
+edge_pos0_lo:
+	ld a,(pos0)
 	cp 010h
 	ret nc
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	jr nz,l95fah
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 012h
 	jr nz,l95fah
 	ld a,(0d880h)
 	cp 0ffh
 	jr z,l95fah
 	ld a,001h
-	ld (0cb0fh),a
+	ld (moved),a
 	ret
 l95fah:
 	call sub_9606h
 	call sub_9625h
 	ld a,001h
-	ld (0ca41h),a
+	ld (edge_id),a
 	ret
 sub_9606h:
 	ld hl,0bf00h
-	ld (0cb02h),hl
-	ld a,(0ca4ah)
+	ld (pos0_frac),hl
+	ld a,(pager_index)
 	or a
 	ret nz
 	ld h,054h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00ah
 	jr z,l961fh
 	ld h,034h
@@ -7118,38 +7137,40 @@ sub_9606h:
 	ret nz
 l961fh:
 	ld l,000h
-	ld (0cb04h),hl
+	ld (pos1_frac),hl
 	ret
 sub_9625h:
 	ld hl,0bf10h
 l9628h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 039h
 	jr nz,l9635h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	dec a
 	jr z,l965dh
 l9635h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ret nz
-	call 0418eh
+	call page_a000_38
 	call sub_9643h
-	jp 040f0h
+	jp page_123
+; Match (pager_index, screen_id, handler_index) against 3-byte records at HL.
+; 0FFh ends the list.
 sub_9643h:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,l9663h
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,l9663h
 	inc hl
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp (hl)
 	jr nz,l9663h
 	pop hl
@@ -7162,13 +7183,14 @@ l9663h:
 	inc hl
 	inc hl
 	jr sub_9643h
-	ld a,(0cb03h)
+edge_pos0_hi:
+	ld a,(pos0)
 	cp 0c0h
 	ret c
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	jr nz,l9691h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	jr nz,l9691h
 	ld a,(0d7d5h)
@@ -7178,37 +7200,37 @@ l9663h:
 	bit 0,a
 	jr nz,l9691h
 	ld a,001h
-	ld (0cb0fh),a
+	ld (moved),a
 	ret
 l9691h:
 	call sub_96a2h
 	call sub_969dh
 	ld a,002h
-	ld (0ca41h),a
+	ld (edge_id),a
 	ret
 sub_969dh:
 	ld hl,0bf2fh
 	jr l9628h
 sub_96a2h:
 	ld hl,01100h
-	ld (0cb02h),hl
-	ld a,(0ca4ah)
+	ld (pos0_frac),hl
+	ld a,(pager_index)
 	or a
 	jr z,l96c5h
 	cp 009h
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 003h
 	ret nz
 	ld bc,04038h
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp 070h
 	jr c,l96d4h
 	ld b,090h
 	jr l96d4h
 l96c5h:
 	ld bc,03808h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00ah
 	jr z,l96d4h
 	ld b,070h
@@ -7217,48 +7239,50 @@ l96c5h:
 l96d4h:
 	ld h,b
 	ld l,000h
-	ld (0cb04h),hl
+	ld (pos1_frac),hl
 	ld h,c
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	ret
+edge_pos1_lo:
 	ld b,009h
 	ld hl,0b800h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 002h
 	jr nz,l96efh
 	ld b,011h
 	ld h,0b7h
 l96efh:
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp b
 	ret nc
-	ld (0cb04h),hl
+	ld (pos1_frac),hl
 	ld a,003h
-	ld (0ca41h),a
+	ld (edge_id),a
 	ret
+edge_pos1_hi:
 	ld b,0b8h
 	ld hl,00800h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 002h
 	jr nz,l970dh
 	ld b,0b0h
 	ld h,008h
 l970dh:
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp b
 	ret c
-	ld (0cb04h),hl
+	ld (pos1_frac),hl
 	ld a,004h
-	ld (0ca41h),a
+	ld (edge_id),a
 	ret
 sub_971bh:
 	xor a
 	ld (0cb30h),a
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	ret z
 	ld b,000h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 002h
 	jr nz,l972fh
 	inc b
@@ -7270,7 +7294,7 @@ l972fh:
 	call sub_9804h
 	call sub_9756h
 	ld a,001h
-	ld (0cb0fh),a
+	ld (moved),a
 	ret
 	xor a
 	ld (0cb30h),a
@@ -7288,9 +7312,9 @@ sub_9756h:
 	ld (0cb30h),a
 	ret
 sub_975ch:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
-	call 0424dh
+	call dispatch_a
 
 jt_9763_start:
 	defw 0976bh
@@ -7347,13 +7371,13 @@ l979fh:
 	and a
 	ret
 l97bdh:
-	call sub_9353h
-	ld a,(0cb03h)
+	call clear_pos_frac
+	ld a,(pos0)
 	add a,e
-	ld (0cb03h),a
-	ld a,(0cb05h)
+	ld (pos0),a
+	ld a,(pos1)
 	add a,d
-	ld (0cb05h),a
+	ld (pos1),a
 	scf
 	ret
 sub_97d0h:
@@ -7362,28 +7386,28 @@ sub_97d0h:
 	pop de
 	ret
 sub_97d6h:
-	ld a,(0cb03h)
+	ld a,(pos0)
 	add a,e
 	ld e,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	add a,d
 	ld d,a
 	ld b,000h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 002h
 	jr nz,l97eah
 	inc b
 l97eah:
-	ld a,(0cb0eh)
-	jp 07ef6h
+	ld a,(dir)
+	jp l7ef6h
 sub_97f0h:
-	call sub_9353h
+	call clear_pos_frac
 	ld a,(0ca8fh)
 	or a
 	ret z
 l97f8h:
 	dec a
-	call 0424dh
+	call dispatch_a
 
 jt_97fc_start:
 	defw 0980ch
@@ -7394,40 +7418,40 @@ sub_9804h:
 	defw 053cdh
 jt_97fc_end:
 	sub e
-	ld a,(0cb0eh)
+	ld a,(dir)
 	jr l97f8h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 002h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	jr z,l981eh
 	and 0f8h
 	add a,007h
-	ld (0cb03h),a
+	ld (pos0),a
 	ret
 l981eh:
 	and 0f8h
 	add a,005h
 	jr l982dh
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 004h
 	and 0f8h
 	add a,007h
 l982dh:
-	ld (0cb03h),a
+	ld (pos0),a
 	ret
-	ld a,(0cb05h)
+	ld a,(pos1)
 	add a,006h
 	jr l983bh
-	ld a,(0cb05h)
+	ld a,(pos1)
 l983bh:
 	and 0f8h
-	ld (0cb05h),a
+	ld (pos1),a
 	ret
 l9841h:
 	ld hl,0cb1ah
 	ld (hl),004h
 	ld hl,0cb15h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 00fh
 	jr z,l9852h
 	ld (hl),001h
@@ -7436,7 +7460,7 @@ l9852h:
 	ret nz
 	ld a,(0cb0ah)
 	ld hl,0988ah
-	call 04248h
+	call lookup_byte
 	ld hl,0cb15h
 	ld (hl),a
 	ld a,(0cb13h)
@@ -7445,14 +7469,14 @@ l9852h:
 	ld (0cb13h),a
 	ld a,(0cb13h)
 	ld hl,l9888h
-	call 04248h
+	call lookup_byte
 	ld (0cb14h),a
 	or a
 	jr z,l987ch
 	cp 002h
 	ret nz
 l987ch:
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 009h
 	ret nz
 	call 0af05h
@@ -7468,7 +7492,7 @@ l9888h:
 	jp z,00fe6h
 	jr nz,l98a9h
 	ld hl,0cb18h
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr z,l98a5h
 	ld (hl),001h
@@ -7498,13 +7522,13 @@ l98c2h:
 	ld a,b
 	add a,a
 	add a,b
-	call 0423eh
-	ld de,0cb00h
+	call add_hl_a
+	ld de,handler_index
 	ldi
 	ldi
 	ld a,(hl)
 	ld (0cb0ah),a
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 00ah
 	jr z,l98ebh
 	cp 00bh
@@ -7512,19 +7536,19 @@ l98c2h:
 	cp 002h
 	ret nz
 	ld a,(0cb35h)
-	ld (0cb01h),a
+	ld (op_id),a
 	ret
 l98ebh:
 	xor a
-	ld (0cb16h),a
+	ld (hold),a
 	ret
 sub_98f0h:
 	ld b,006h
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 005h
 	ret z
 	dec b
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 002h
 	ret z
 	dec b
@@ -7564,7 +7588,7 @@ l9915h:
 	ld (0cb35h),a
 	ret
 	ld b,001h
-	ld a,(0cb20h)
+	ld a,(held_id)
 	dec a
 	ret z
 	dec a
@@ -7590,23 +7614,23 @@ l995bh:
 	jp 06a15h
 sub_995eh:
 	ld hl,l9980h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	add a,a
-	call 0423eh
-	ld a,(0cb03h)
+	call add_hl_a
+	ld a,(pos0)
 	add a,(hl)
 	ld e,a
 	inc hl
-	ld a,(0cb05h)
+	ld a,(pos1)
 	add a,(hl)
 	ld d,a
 	ex de,hl
 	ret
 sub_9976h:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
-	jp z,07f3dh
+	jp z,map_blocked
 	jp 07f88h
 l9980h:
 	jp po,00200h
@@ -7625,25 +7649,25 @@ l9997h:
 	ld a,(0d8c0h)
 	or a
 	ret nz
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
-	call 04206h
+	call page_a000_1e
 	call sub_99aah
-	jp 040f0h
+	jp page_123
 sub_99aah:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	ret nc
 	ld hl,0be4bh
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,l99c6h
 	call sub_9a5bh
 	ret c
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld hl,0baa8h
-	call 043f6h
+	call lookup_word
 l99c6h:
 	ld a,(hl)
 	cp 0ffh
@@ -7651,26 +7675,26 @@ l99c6h:
 	push hl
 	call sub_99e3h
 	pop hl
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	ret z
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ld a,006h
 	jr z,l99deh
 	inc a
 l99deh:
-	call 0423eh
+	call add_hl_a
 	jr l99c6h
 sub_99e3h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr z,l99ech
 	cp (hl)
 	ret nz
 	inc hl
 l99ech:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret nz
 	inc hl
@@ -7679,7 +7703,7 @@ l99ech:
 	inc hl
 	ld a,(hl)
 	or a
-	ld a,(0cb03h)
+	ld a,(pos0)
 	jr z,l9a00h
 	cp (hl)
 	ret c
@@ -7696,13 +7720,13 @@ l9a07h:
 	ld a,(0cb28h)
 	or a
 	jr nz,l9a25h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 020h
 	jr nc,l9a18h
 	xor a
 l9a18h:
 	cp e
-	ld a,(0cb0eh)
+	ld a,(dir)
 	jr c,l9a22h
 	dec a
 	ret nz
@@ -7716,32 +7740,32 @@ l9a25h:
 	inc hl
 	sub (hl)
 	ld b,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp b
 	ret c
 	ld a,b
 	add a,(hl)
 	add a,(hl)
 	ld b,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp b
 	ret nc
 	ld (0cb2ah),de
 	ld a,00bh
-	ld (0cb00h),a
+	ld (handler_index),a
 	ld a,002h
-	ld (0cb01h),a
+	ld (op_id),a
 	xor a
 	ld (0cb50h),a
-	ld (0cb16h),a
+	ld (hold),a
 	ld a,(hl)
 	cp 008h
 	ret nc
 	xor a
-	ld (0cb04h),a
+	ld (pos1_frac),a
 	dec hl
 	ld a,(hl)
-	ld (0cb05h),a
+	ld (pos1),a
 	ret
 sub_9a5bh:
 	ld hl,0be92h
@@ -7757,22 +7781,22 @@ l9a5eh:
 	add hl,de
 	jr l9a5eh
 sub_9a6fh:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,l9a94h
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,l9a94h
 	inc hl
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp (hl)
 	jr c,l9a94h
 	inc hl
 	cp (hl)
 	jr nc,l9a94h
 	inc hl
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp (hl)
 	jr c,l9a94h
 	inc hl
@@ -7783,12 +7807,12 @@ sub_9a6fh:
 l9a94h:
 	and a
 	ret
-	call 041a0h
+	call page_a000_06
 	call 0a14dh
 	call 0a2aah
 	call 0a139h
-	jp 040f0h
-	ld a,(0ca4ah)
+	jp page_123
+	ld a,(pager_index)
 	cp 006h
 	ret nz
 	call sub_9ab4h
@@ -7799,22 +7823,22 @@ sub_9ab4h:
 	ld a,(hl)
 	or a
 	jr z,l9ac4h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 030h
 	ret z
 	ld (hl),000h
 	ret
 l9ac4h:
-	ld a,(0ca08h)
+	ld a,(input)
 	and 020h
 	ret z
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 010h
 	ret z
 	ld (hl),001h
 	ret
 sub_9ad3h:
-	ld hl,0cb3fh
+	ld hl,tile_kind
 	ld a,(hl)
 	push af
 	call sub_9af3h
@@ -7822,7 +7846,7 @@ sub_9ad3h:
 	push bc
 	call sub_9b31h
 	pop bc
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr z,l9aedh
 	call sub_9ba4h
@@ -7832,26 +7856,28 @@ l9aedh:
 	or a
 	ret z
 	jp l98b8h
+; Tile at pos0/pos1. 90h..B3h -> 1, B8h..DBh -> 2, otherwise 0.
+; Incremented when CAAA is set.
 sub_9af3h:
 	xor a
 	ld (hl),a
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ret nz
 	ld a,(0d8c0h)
 	or a
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 007h
 	ret z
 	cp 010h
 	ret z
 	call sub_935bh
 	call 07f69h
-	ld hl,0cb3fh
+	ld hl,tile_kind
 	cp 090h
 	ret c
 	cp 0b4h
@@ -7872,7 +7898,7 @@ l9b29h:
 	inc (hl)
 	ret
 sub_9b31h:
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	cp 002h
 	jr c,l9b47h
 	cp b
@@ -7881,7 +7907,7 @@ sub_9b31h:
 	ret nc
 	ld a,001h
 	ld (0cae2h),a
-	call 07048h
+	call sub_7048h
 	jp 0431eh
 l9b47h:
 	dec b
@@ -7899,7 +7925,7 @@ l9b47h:
 	ret
 l9b60h:
 	ld hl,0ca98h
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	cp 002h
 	jr c,l9ba1h
 	dec (hl)
@@ -7914,9 +7940,9 @@ l9b60h:
 	jp 0431eh
 l9b7ah:
 	call sub_9b80h
-	jp 04288h
+	jp draw_bar
 sub_9b80h:
-	ld hl,0ca53h
+	ld hl,bar_level
 	dec (hl)
 	dec (hl)
 	ld a,(hl)
@@ -7925,29 +7951,29 @@ sub_9b80h:
 	xor a
 	ld (hl),a
 l9b8ch:
-	ld a,(0ca53h)
+	ld a,(bar_level)
 	or a
 	ret nz
 	call sub_8bb8h
-	ld a,(0ca53h)
+	ld a,(bar_level)
 	or a
 	ret nz
 	ld a,01bh
-	ld (0cb00h),a
-	jp 06ba0h
+	ld (handler_index),a
+	jp sub_6ba0h
 l9ba1h:
 	ld (hl),010h
 	ret
 sub_9ba4h:
 	call sub_8ae7h
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	ret z
 	ld de,00400h
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 006h
 	jr z,l9bbeh
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	dec a
 	jr nz,l9bbeh
 	ld d,002h
@@ -7956,7 +7982,7 @@ l9bbeh:
 	or a
 	ret z
 	dec a
-	call 0424dh
+	call dispatch_a
 
 jt_9bc7_start:
 	defw 09bcfh
@@ -7965,13 +7991,13 @@ jt_9bc7_start:
 	defw 09bd8h
 jt_9bc7_end:
 	call 04442h
-	jp sub_9339h
+	jp add_pos0
 	call 04442h
-	jp sub_9341h
+	jp add_pos1
 sub_9bdbh:
-	call 041a0h
+	call page_a000_06
 	call 0a387h
-	jp 040f0h
+	jp page_123
 l9be4h:
 	ld a,(0caa0h)
 	or a
@@ -7987,18 +8013,18 @@ l9be4h:
 	inc hl
 	ld (hl),d
 	inc hl
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld (hl),a
 	ret
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 038h
 	jr nz,l9c12h
 	ld hl,0bd9bh
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	dec a
 	jr z,l9c27h
 l9c12h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	ld hl,0bd7dh
 	jr z,l9c22h
@@ -8006,15 +8032,15 @@ l9c12h:
 	cp 013h
 	ret nz
 l9c22h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ret nz
 l9c27h:
 	xor a
 	ld (0e25eh),a
-	call 041a0h
+	call page_a000_06
 	call sub_9cf4h
-	call 040f0h
+	call page_123
 	ld a,(0e25eh)
 	or a
 	ret z
@@ -8023,7 +8049,7 @@ l9c27h:
 	ld a,(0e25eh)
 	rra
 	ret nc
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 020h
 	jr nz,l9c50h
 	ld a,(0cab6h)
@@ -8031,10 +8057,10 @@ l9c27h:
 	jr z,l9c65h
 l9c50h:
 	ld a,013h
-	ld (0cb00h),a
+	ld (handler_index),a
 	ld a,(0cb35h)
 	and 001h
-	ld (0cb01h),a
+	ld (op_id),a
 	ret
 sub_9c5eh:
 	xor a
@@ -8056,15 +8082,15 @@ sub_9c7ch:
 	or a
 	ret z
 	push hl
-	ld a,(0cb21h)
+	ld a,(active_id)
 	call 0beb7h
-	ld a,(0cb21h)
+	ld a,(active_id)
 	call 0beb2h
 	pop hl
 	ret nc
 	xor a
 	ld (hl),a
-	ld (0cb21h),a
+	ld (active_id),a
 	ld hl,0d8a4h
 	jp sub_9319h
 sub_9c9ch:
@@ -8078,9 +8104,9 @@ sub_9c9ch:
 	call sub_9cb8h
 	pop af
 	add a,070h
-	call 040f0h
+	call page_123
 	call 0b0d3h
-	call 041a0h
+	call page_a000_06
 	pop de
 	pop bc
 	ret
@@ -8115,20 +8141,20 @@ sub_9cdah:
 	rra
 	and 00fh
 	ld hl,0bd1bh
-	call 041a0h
-	call 043f6h
+	call page_a000_06
+	call lookup_word
 	ld b,(hl)
 	inc hl
 	ld c,(hl)
 	inc hl
 	call 05094h
-	jp 040f0h
+	jp page_123
 sub_9cf4h:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,l9d2fh
 	inc hl
@@ -8151,9 +8177,9 @@ sub_9cf4h:
 	add a,070h
 	push bc
 	push de
-	call 040f0h
+	call page_123
 	call 0b0feh
-	call 041a0h
+	call page_a000_06
 	pop de
 	pop bc
 	pop hl
@@ -8181,12 +8207,12 @@ sub_9d36h:
 l9d43h:
 	add a,a
 	ld hl,l9da2h
-	call 0423eh
+	call add_hl_a
 	push hl
 	push de
-	ld a,(0cb03h)
+	ld a,(pos0)
 	ld (0d8f0h),a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld (0d8f1h),a
 	ld b,001h
 	call sub_9d7ah
@@ -8236,14 +8262,14 @@ l9da2h:
 	jr nz,$+42
 	jr nz,l9dc6h
 	jr $+34
-	call 041a0h
+	call page_a000_06
 	call 0a330h
-	jp 040f0h
+	jp page_123
 sub_9db1h:
 	call 06e0dh
-	call 041a0h
+	call page_a000_06
 	call 0a3c8h
-	jp 040f0h
+	jp page_123
 	ld b,000h
 	ld a,(0ffa7h)
 	cp 0c9h
@@ -8313,43 +8339,43 @@ l9e26h:
 	and a
 	ret
 	ld d,001h
-	call 04be4h
-	call 07206h
+	call clear_page
+	call sub_7206h
 	call sub_8502h
-	call 04276h
-	call 04459h
-	call 04606h
+	call sub_4276h
+	call sub_4459h
+	call screen_on
 	call sub_82a2h
-	call 04bech
+	call l4bech
 	call 06ee9h
 	call sub_85c2h
 	ld hl,00701h
-	ld (0ca50h),hl
+	ld (cell0),hl
 	ld hl,0ca89h
 	ld (hl),002h
 	ld hl,0d7f1h
 	set 7,(hl)
 	ld hl,00000h
-	ld (0ca5fh),hl
+	ld (phase),hl
 	xor a
-	ld (0ca42h),a
-	ld (0ca4ah),a
+	ld (vram_page),a
+	ld (pager_index),a
 	ld (0caadh),a
 	ld (0ca22h),a
 	inc a
-	ld (0cabah),a
+	ld (frame_done),a
 	ld a,01ch
 	ld (0e20bh),a
 	ld a,005h
 	ld (0ca7ah),a
-	call 06f78h
+	call sub_6f78h
 	call sub_8c0ch
 	call 0b0adh
 	call sub_9e94h
 	call 052d2h
 	ld hl,l8a80h
 	ld (0c702h),hl
-	jp 04365h
+	jp sub_4365h
 sub_9e94h:
 	ld a,(0ca97h)
 	or a
@@ -8362,7 +8388,7 @@ sub_9e94h:
 	ld (0d44ah),a
 	ld hl,0d8d8h
 	ld bc,00007h
-	call 04236h
+	call fill_byte
 	call sub_8fb6h
 	call sub_8ac6h
 	call sub_8ad7h
@@ -8372,12 +8398,12 @@ sub_9e94h:
 	call sub_9f50h
 	call sub_9f65h
 	call sub_8c04h
-	call 04266h
-	call 051cah
-	call 05ba1h
+	call clear_sprites
+	call sub_51cah
+	call sub_5ba1h
 	call sub_804eh
 	call 05db3h
-	call 05d9dh
+	call sub_5d9dh
 	call 05afeh
 	jp l8c14h
 sub_9ee5h:
@@ -8469,11 +8495,11 @@ l9f78h:
 	ret nc
 	set 6,(hl)
 	ret
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
 	ld hl,0d4f5h
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	cp 002h
 	jr c,l9f8eh
 	ld a,002h
@@ -8485,16 +8511,16 @@ l9f8eh:
 	ld a,(0cb39h)
 	or a
 	ret z
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	ret z
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,l9fd6h
 	ld a,(0cb51h)
@@ -8510,9 +8536,9 @@ l9f8eh:
 	ld (0cb3ah),hl
 	ld hl,0cb51h
 	inc (hl)
-	ld a,(0cb03h)
+	ld a,(pos0)
 	ld e,a
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld d,a
 	call 079abh
 	jp 06a8fh
@@ -8526,7 +8552,7 @@ l9fddh:
 	ld (hl),000h
 	ret
 sub_9fe6h:
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 014h
 	ret z
 	ld hl,0cb3dh
@@ -8597,7 +8623,7 @@ la024h:
 	and a
 	ret z
 	ld c,h
-	ld a,(0ffe7h)
+	ld a,(RG8SAV)
 	and 0fdh
 	out (c),a
 	ld a,088h
@@ -8607,7 +8633,7 @@ la024h:
 	ld a,082h
 	out (c),a
 	ld c,h
-	ld a,(0ca01h)
+	ld a,(seq_id)
 	sub 002h
 	cp 003h
 	ld a,(0fff6h)
@@ -8648,7 +8674,7 @@ la089h:
 	bit 5,a
 	jr z,la089h
 	ld c,h
-	ld a,(0ffe7h)
+	ld a,(RG8SAV)
 	or 002h
 	out (c),a
 	ld a,088h
@@ -8798,7 +8824,7 @@ la146h:
 	ld (09000h),a
 	inc a
 	ld (laffeh+2),a
-	call 04000h
+	call rom_header
 	ld hl,0c380h
 	ld a,(hl)
 	ld (05000h),a
@@ -8833,12 +8859,12 @@ la146h:
 	ld (0cb26h),a
 	ret
 	call sub_a20bh
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 014h
 	ret z
 	cp 01bh
 	ret nc
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 002h
 	ret z
 	call 08bfch
@@ -8851,11 +8877,11 @@ la146h:
 	call sub_ae4ah
 	jp 09a96h
 sub_a20bh:
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
-	ld a,(0cb00h)
-	call 0424dh
+	ld a,(handler_index)
+	call dispatch_a
 
 jt_a216_start:
 	defw 0a276h
@@ -8892,7 +8918,7 @@ jt_a216_end:
 	ld (0dc10h),a
 	ld hl,0012ch
 	ld (0cb63h),hl
-	ld hl,0cb00h
+	ld hl,handler_index
 	inc (hl)
 	ret
 	ld a,0e0h
@@ -8905,19 +8931,19 @@ jt_a216_end:
 	ld hl,0cb58h
 	ld (hl),a
 	ld (0ca40h),a
-	jp 06a0dh
+	jp sub_6a0dh
 	ld a,(0ca58h)
 	or a
 	ret nz
 	call sub_a29bh
 	jp c,la388h
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	jp nz,la34ah
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 010h
 	jp nz,la56ch
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 020h
 	jp nz,la360h
 	jp la34ah
@@ -8925,17 +8951,17 @@ sub_a29bh:
 	ld a,(0d820h)
 	cp 008h
 	jr nz,la2b0h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 005h
 	jr nz,la2b0h
 	ld a,(0d821h)
 	cp 00fh
 	jr c,la2c8h
 la2b0h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	jr nz,la2cah
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00ch
 	jr z,la2c8h
 	cp 002h
@@ -8947,7 +8973,7 @@ la2c8h:
 	or a
 	ret
 la2cah:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 026h
 	jr nz,la2d3h
 	or a
@@ -8962,7 +8988,7 @@ la2d3h:
 	ccf
 	ret nc
 la2e0h:
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	ret nz
 	ld a,(0cb37h)
@@ -8974,27 +9000,27 @@ la2e0h:
 	ld a,(0cb4bh)
 	or a
 	ret nz
-	ld a,(0ca08h)
+	ld a,(input)
 	and 020h
 	ret z
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 010h
 	ret z
 	scf
 	ret
 	call sub_a29bh
 	jp c,la388h
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	jr nz,la33ch
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr z,la31ah
 	ld a,(0caaah)
 	or a
 	jr nz,la33ch
 la31ah:
-	ld a,(0ca08h)
+	ld a,(input)
 	and 010h
 	jr z,la33ch
 	ld a,(0cb37h)
@@ -9013,7 +9039,7 @@ la33ch:
 	xor a
 	ld (0d750h),a
 	ld (0d751h),a
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 020h
 	jr nz,la360h
 la34ah:
@@ -9027,10 +9053,10 @@ la34ah:
 la35dh:
 	jp 0ada6h
 la360h:
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 007h
 	ret z
-	ld a,(0cb0eh)
+	ld a,(dir)
 	add a,008h
 	ld (0cb17h),a
 	ld a,004h
@@ -9058,32 +9084,32 @@ la388h:
 	call sub_ae04h
 	jp 06a3ch
 sub_a3a8h:
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),a
 	inc l
 	ld (hl),a
 	ret
 sub_a3afh:
 	ld a,001h
-	ld (0cb16h),a
-	ld a,(0cb0eh)
+	ld (hold),a
+	ld a,(dir)
 	add a,004h
 	ld (0cb17h),a
 	ret
 	ld a,(0cb4bh)
 	or a
 	jp nz,la4c5h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	jr nz,la3d0h
 	cp 00ch
 	jp z,la4c5h
 la3d0h:
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 030h
 	jp nz,la4c5h
 	ld a,(0cb2eh)
-	call 0424dh
+	call dispatch_a
 
 jt_a3de_start:
 	defw 0a3e6h
@@ -9100,15 +9126,15 @@ sub_a3ebh:
 	ret
 	call 09375h
 	call sub_a3afh
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ld hl,la45ah
-	call 0423eh
-	ld a,(0ca08h)
+	call add_hl_a
+	ld a,(input)
 	and (hl)
 	ret z
 	call 09988h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	jr z,la453h
 	ld b,002h
@@ -9121,7 +9147,7 @@ sub_a3ebh:
 	ld b,004h
 	call sub_a45eh
 	jr c,la447h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	jr nc,la43bh
 	ld b,005h
@@ -9144,7 +9170,7 @@ la447h:
 	ret
 la453h:
 	xor a
-	ld (0cb16h),a
+	ld (hold),a
 	jp 0986ah
 la45ah:
 	ld bc,00402h
@@ -9154,14 +9180,14 @@ sub_a45eh:
 	ret c
 	jp 08bb0h
 	call 0936eh
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld hl,0cb0dh
 	cp (hl)
 	jr nz,la487h
 	call 09402h
 	call sub_a53ah
 	call 09988h
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
 	ld hl,0cb30h
@@ -9172,7 +9198,7 @@ sub_a45eh:
 la487h:
 	ld hl,0cb2eh
 	ld (hl),000h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	ret z
 	call sub_a3afh
@@ -9182,19 +9208,19 @@ la487h:
 la49bh:
 	ld hl,la4bdh
 	call 09353h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	add a,a
-	call 0423eh
-	ld a,(0cb03h)
+	call add_hl_a
+	ld a,(pos0)
 	add a,(hl)
 	and 0fch
-	ld (0cb03h),a
+	ld (pos0),a
 	inc hl
-	ld a,(0cb05h)
+	ld a,(pos1)
 	add a,(hl)
 	and 0fch
-	ld (0cb05h),a
+	ld (pos1),a
 	ret
 la4bdh:
 	nop
@@ -9219,10 +9245,10 @@ la4d6h:
 	ld a,(0ca64h)
 	or a
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 039h
 	jr nz,la4e7h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	or a
 	ret nz
 la4e7h:
@@ -9232,16 +9258,16 @@ la4e7h:
 	ld a,004h
 	ld (0cb1eh),a
 	ld a,005h
-	ld (0cb00h),a
+	ld (handler_index),a
 	dec a
-	ld (0cb01h),a
+	ld (op_id),a
 	xor a
 	ld (0cb28h),a
 	ld a,020h
 	ld (0cb29h),a
 	ret
 	call 09375h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld hl,0cb0dh
 	cp (hl)
 	jr z,la518h
@@ -9254,22 +9280,22 @@ la518h:
 	ld b,002h
 	call sub_a45eh
 	ret nc
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	jr nc,la537h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 002h
 	and 0f8h
 	add a,007h
-	ld (0cb03h),a
+	ld (pos0),a
 la537h:
 	jp la487h
 sub_a53ah:
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret z
 	ld b,0b0h
-	ld hl,0cb03h
+	ld hl,pos0
 	ld a,(hl)
 	cp b
 	ret c
@@ -9290,20 +9316,20 @@ la55ah:
 	dec (hl)
 	ret nz
 	xor a
-	ld (0cb16h),a
+	ld (hold),a
 	jp 098bfh
 la56ch:
 	ld a,(0e040h)
 	or a
 	ret nz
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
 	call lae63h
 	ld a,(0d752h)
 	or a
 	ret z
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 007h
 	jr z,la5ceh
 	cp 008h
@@ -9335,10 +9361,10 @@ la5adh:
 	ld (0cb25h),a
 	ret
 la5bdh:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	add a,008h
 	ld (0cb17h),a
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),018h
 	inc l
 	ld (hl),003h
@@ -9347,24 +9373,24 @@ la5ceh:
 	call sub_a3afh
 	ld a,004h
 	ld (0cb1eh),a
-	ld (0cb01h),a
+	ld (op_id),a
 	ld a,006h
-	ld (0cb00h),a
+	ld (handler_index),a
 	ret
 	ld hl,0cb1eh
 	dec (hl)
 	ret nz
 	xor a
 	ld hl,00000h
-	ld (0cb00h),hl
-	ld (0cb16h),a
+	ld (handler_index),hl
+	ld (hold),a
 	ld hl,0cb60h
 	ld (hl),a
 	inc hl
 	ld (hl),a
 	ret
 	xor a
-	ld (0cb16h),a
+	ld (hold),a
 	jp lae63h
 	ld hl,0cb25h
 	ld a,(hl)
@@ -9380,13 +9406,13 @@ la5ceh:
 	jp 06a29h
 la613h:
 	xor a
-	ld (0cb01h),a
-	ld (0cb00h),a
+	ld (op_id),a
+	ld (handler_index),a
 	ret
 	call sub_a68bh
 	call la34ah
 	ld hl,0cabch
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	jr z,la631h
 	ld a,(hl)
@@ -9399,7 +9425,7 @@ la631h:
 	ret
 	call sub_a68bh
 	call la34ah
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
 	call sub_a66ch
@@ -9411,24 +9437,24 @@ la631h:
 	ld (hl),000h
 	jr la65bh
 la64eh:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	jr nz,la65bh
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 009h
 	ret z
 la65bh:
 	call 09da8h
 	ret nc
-	ld hl,0cb04h
+	ld hl,pos1_frac
 	ld (hl),000h
 	inc hl
 	ld (hl),a
 	ld a,016h
-	ld (0cb00h),a
+	ld (handler_index),a
 	ret
 sub_a66ch:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 009h
 	jr nz,la67ch
 	ld a,(0d7dch)
@@ -9448,10 +9474,10 @@ la689h:
 	and a
 	ret
 sub_a68bh:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00bh
 	jr z,la6a3h
 	cp 00ch
@@ -9467,8 +9493,8 @@ la6a3h:
 	ld (0cb0ah),a
 	ret
 	xor a
-	ld (0cb16h),a
-	ld a,(0ca41h)
+	ld (hold),a
+	ld a,(edge_id)
 	or a
 	jr z,la6bdh
 	ld a,001h
@@ -9483,7 +9509,7 @@ la6bdh:
 	call 09364h
 	jp la7e0h
 la6cfh:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ld b,01ch
 	jr z,la6d8h
@@ -9492,16 +9518,16 @@ la6d8h:
 	ld a,(0cb29h)
 	cp b
 	jr c,la6ffh
-	ld a,(0ca08h)
+	ld a,(input)
 	and 030h
 	jr z,la6ffh
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	jr nz,la6f9h
 	ld a,(0cb29h)
 	cp 01fh
 	jr nc,la6f9h
-	ld hl,0cb03h
+	ld hl,pos0
 	ld a,(hl)
 	sub 003h
 	ld (hl),a
@@ -9518,20 +9544,20 @@ la6ffh:
 	jr la72ah
 sub_a713h:
 	call sub_a746h
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	jp nz,la7b8h
 	call sub_a76fh
 	ret c
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 00bh
 	ret nz
 	jp la7e9h
 la72ah:
-	ld a,(0ca08h)
+	ld a,(input)
 	and 003h
 	ret nz
-	ld a,(0ca08h)
+	ld a,(input)
 	and 00ch
 	ret z
 	ld hl,0cb28h
@@ -9545,37 +9571,37 @@ la72ah:
 	jp la7cdh
 sub_a746h:
 	ld b,009h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	or a
 	jr z,la753h
 	ld b,000h
 	cp 009h
 	ret nz
 la753h:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp b
 	ret nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 03ch
 	ret nc
 	ld a,001h
-	ld (0ca41h),a
+	ld (edge_id),a
 	ld hl,sub_beffh+1
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	ret
 sub_a76fh:
 	ld a,(0cb2fh)
-	call 0424dh
+	call dispatch_a
 
 jt_a775_start:
 	defw 0a779h
 	defw 0a787h
 jt_a775_end:
 	ld hl,(0cb2ah)
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp l
 	jr c,la7b8h
 	cp h
@@ -9583,14 +9609,14 @@ jt_a775_end:
 	and a
 	ret
 	ld hl,(0cb2ah)
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 01ah
 	jr nz,la792h
 	xor a
 la792h:
 	cp l
 	jr c,la79dh
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp h
 	jr nc,la7aeh
 	and a
@@ -9600,7 +9626,7 @@ la79dh:
 	add a,01ah
 	ld h,a
 	ld l,000h
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	ld bc,00200h
 	call 09367h
 	scf
@@ -9614,10 +9640,10 @@ la7aeh:
 	ret
 la7b8h:
 	call la7e0h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	or a
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	ret nz
 	ld hl,0d7d0h
@@ -9627,10 +9653,10 @@ la7b8h:
 la7cdh:
 	call 09364h
 	call la7e0h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
-	ld hl,0cb03h
+	ld hl,pos0
 	ld a,(hl)
 	sub 004h
 	ld (hl),a
@@ -9642,7 +9668,7 @@ la7e0h:
 	ret
 la7e9h:
 	ld hl,(0cb2ah)
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 020h
 	jr nc,la7f4h
 	xor a
@@ -9667,7 +9693,7 @@ la80fh:
 	ld a,h
 	sub 020h
 	ld b,a
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub b
 	jr c,la829h
 	jr z,la829h
@@ -9686,14 +9712,14 @@ la82ch:
 sub_a82fh:
 	call sub_a88ah
 	ret c
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
 	ld a,(0cb28h)
 	or a
 	jr z,la857h
 	dec a
-	ld a,(0cb0eh)
+	ld a,(dir)
 	jr nz,la84fh
 	cp 002h
 	ret nz
@@ -9712,17 +9738,17 @@ la857h:
 	call 07eeeh
 	ret nc
 	call 09804h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 001h
 	jr nz,la86fh
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 010h
-	ld (0cb03h),a
+	ld (pos0),a
 la86fh:
 	ld a,001h
-	ld (0cb0fh),a
+	ld (moved),a
 	inc a
-	ld (0cb00h),a
+	ld (handler_index),a
 	ld (0cb2eh),a
 	call sub_a881h
 	jp la487h
@@ -9735,10 +9761,10 @@ sub_a881h:
 	ld (hl),a
 	ret
 sub_a88ah:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	or a
 	jr nz,la899h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 007h
 	jr z,la8a2h
 la897h:
@@ -9747,14 +9773,14 @@ la897h:
 la899h:
 	cp 009h
 	jr nz,la897h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	or a
 	ret nz
 la8a2h:
 	scf
 	ret
 sub_a8a4h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 001h
 	jr z,la8b2h
 	cp 003h
@@ -9762,19 +9788,19 @@ sub_a8a4h:
 	cp 004h
 	ret nz
 la8b2h:
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp 005h
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 008h
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 038h
 	ret nc
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 001h
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 002h
 	ld a,001h
 	jr c,la8d5h
@@ -9790,14 +9816,14 @@ la8d5h:
 	ld (0e230h),a
 	ld hl,0ce00h
 	ld bc,005ffh
-	call 04236h
+	call fill_byte
 	call 059efh
 	call 04d2bh
-	ld a,(0ca42h)
-	call 04452h
+	ld a,(vram_page)
+	call l4452h
 	call 08511h
 	call 08281h
-	ld hl,0ca4ch
+	ld hl,idx0
 	ld (hl),000h
 	inc hl
 	ld (hl),001h
@@ -9805,7 +9831,7 @@ la8d5h:
 	ld de,08eb4h
 	call 055b1h
 	call 09364h
-	ld hl,0cb02h
+	ld hl,pos0_frac
 	xor a
 	ld (hl),a
 	inc hl
@@ -9814,16 +9840,16 @@ la8d5h:
 	ld (hl),a
 	inc hl
 	ld (hl),064h
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),011h
 	inc hl
 	ld (hl),002h
-	call 07cbbh
+	call sub_7cbbh
 	call 06b12h
 	jp 06ae2h
 	ld a,002h
-	ld (0cb01h),a
-	ld hl,0cb03h
+	ld (op_id),a
+	ld hl,pos0
 	ld a,(hl)
 	add a,004h
 	ld (hl),a
@@ -9840,17 +9866,17 @@ la94ch:
 	inc hl
 	inc hl
 	ld (hl),090h
-	ld hl,0cb00h
+	ld hl,handler_index
 	inc (hl)
 	inc hl
 	ld (hl),000h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 013h
 	jr z,la972h
 	ld a,005h
-	ld (0ca50h),a
+	ld (cell0),a
 	ld a,008h
-	ld (0ca51h),a
+	ld (cell1),a
 	ld a,006h
 	call 059a7h
 	jp 06a3ch
@@ -9861,41 +9887,41 @@ la972h:
 	ld (0cb31h),a
 	jp 098b8h
 sub_a97eh:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	or a
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 007h
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 01ah
 	ret c
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 002h
 	ret nz
 	ld a,00ch
-	ld (0cb00h),a
+	ld (handler_index),a
 	xor a
-	ld (0cb01h),a
-	ld (0cb02h),a
+	ld (op_id),a
+	ld (pos0_frac),a
 	jp 09364h
 	ld a,001h
 	ld (0cb14h),a
-	ld a,(0cb03h)
+	ld a,(pos0)
 	add a,006h
-	ld (0cb03h),a
+	ld (pos0),a
 	cp 04ch
 	ret c
 	ld a,04ch
-	ld (0cb03h),a
+	ld (pos0),a
 	ld a,00dh
-	ld (0cb00h),a
+	ld (handler_index),a
 	ld a,001h
-	ld (0cb16h),a
+	ld (hold),a
 	ld a,006h
 	ld (0cb17h),a
 	ld a,004h
-	ld (0cb01h),a
+	ld (op_id),a
 	ld a,008h
 	ld (0cb2ch),a
 	jp 06a3ch
@@ -9903,7 +9929,7 @@ sub_a97eh:
 	dec (hl)
 	ret nz
 	xor a
-	ld (0cb16h),a
+	ld (hold),a
 	ld (0cb17h),a
 	ld (0cb31h),a
 	ld (0cb0ah),a
@@ -9918,7 +9944,7 @@ sub_a97eh:
 	ret
 la9f9h:
 	ld hl,0e256h
-	ld a,(0ca08h)
+	ld a,(input)
 	and 00fh
 	ret z
 	ld b,a
@@ -9966,26 +9992,26 @@ laa28h:
 	call sub_ab20h
 	push bc
 	ld a,00dh
-	ld (0cb01h),a
-	call 04266h
-	call 045d7h
-	call 045f1h
+	ld (op_id),a
+	call clear_sprites
+	call clear_sat
+	call screen_off
 	call sub_ab10h
 	pop bc
 	call 057f2h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	push af
 	call 07bf1h
-	call 07de2h
+	call sub_7de2h
 	pop af
-	ld (0ca4bh),a
+	ld (screen_id),a
 	call sub_aa8eh
-	call 04606h
+	call screen_on
 	jp 06afah
 sub_aa76h:
 	and 001h
 	ret z
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	or a
 	jr z,laa85h
 	cp 009h
@@ -9993,7 +10019,7 @@ sub_aa76h:
 	or a
 	ret
 laa85h:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 007h
 	ccf
 	ret
@@ -10022,10 +10048,10 @@ sub_aa8eh:
 sub_aac3h:
 	ld bc,01802h
 sub_aac6h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,077h
-	jp 046ffh
+	jp hmmv
 laacfh:
 	ld hl,0e256h
 	ld a,(hl)
@@ -10035,10 +10061,10 @@ laacfh:
 	ld (hl),a
 	ld (0cb62h),a
 	ld hl,(0ca70h)
-	ld (0ca50h),hl
-	call 045f1h
-	call 04266h
-	call 045d7h
+	ld (cell0),hl
+	call screen_off
+	call clear_sprites
+	call clear_sat
 	call sub_ab10h
 	call 057e9h
 	call sub_b4e0h
@@ -10050,18 +10076,18 @@ laacfh:
 	inc b
 laafeh:
 	ld a,b
-	ld (0cb01h),a
+	ld (op_id),a
 	ld a,030h
 	ld (0cb53h),a
-	call 07de2h
-	call 04650h
-	jp 04606h
+	call sub_7de2h
+	call vdp_wait
+	jp screen_on
 sub_ab10h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 026h
 	ret nz
-	call 06f78h
-	ld a,(0cb21h)
+	call sub_6f78h
+	ld a,(active_id)
 	dec a
 	jp z,08587h
 sub_ab20h:
@@ -10073,14 +10099,14 @@ sub_ab20h:
 	ld b,a
 	ret
 	call 09430h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	ld h,078h
 	cp h
 	ret c
 	ld l,000h
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	jp 098bfh
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 00ah
 	jr z,lab49h
 	cp 00bh
@@ -10089,20 +10115,20 @@ lab49h:
 	call sub_ab4fh
 	jp lab65h
 sub_ab4fh:
-	ld hl,0cb03h
+	ld hl,pos0
 	inc (hl)
 	inc (hl)
-	ld hl,0cb05h
+	ld hl,pos1
 	dec (hl)
 	dec (hl)
 	ld a,(hl)
 	cp 010h
 	ret nc
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),01bh
-	jp 06ba0h
+	jp sub_6ba0h
 lab65h:
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 0d6h
 	jr nc,lab95h
 	sub 0b7h
@@ -10119,7 +10145,7 @@ lab74h:
 	ld b,002h
 	jp 09367h
 sub_ab81h:
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 00ah
 	jr z,lab90h
 	cp 00bh
@@ -10139,10 +10165,10 @@ lab95h:
 sub_ab9bh:
 	ld b,003h
 sub_ab9dh:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and b
 	ret nz
-	ld hl,0cb0eh
+	ld hl,dir
 	ld a,(hl)
 	inc a
 	cp 005h
@@ -10156,23 +10182,23 @@ labadh:
 	ld a,(0cb29h)
 	or a
 	jr z,labcch
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	ret c
 	ld hl,0cb28h
 	ld (hl),002h
 	inc hl
 	dec (hl)
-	ld hl,0cb03h
+	ld hl,pos0
 	inc (hl)
 	ret
 labcch:
 	ld hl,001e4h
 labcfh:
 	ld (0cb63h),hl
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),01ch
-	jp 06ba0h
+	jp sub_6ba0h
 	ld a,(0cb29h)
 	or a
 	jr z,labf3h
@@ -10185,19 +10211,19 @@ labcfh:
 	xor a
 labech:
 	ld (hl),a
-	ld hl,0cb03h
+	ld hl,pos0
 	inc (hl)
 	inc (hl)
 	ret
 labf3h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 011h
 	ld hl,00108h
 	jr nz,labcfh
 	ld hl,0018ch
 	jr labcfh
 lac02h:
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 014h
 	ret z
 	ld a,0e0h
@@ -10208,12 +10234,12 @@ lac02h:
 	xor a
 	ld (hl),a
 	ld (0cb28h),a
-	ld (0cb01h),a
-	ld (0cb16h),a
+	ld (op_id),a
+	ld (hold),a
 	ld a,014h
-	ld (0cb00h),a
+	ld (handler_index),a
 	ld a,002h
-	ld (0cb0eh),a
+	ld (dir),a
 	ld a,020h
 	ld (0cb29h),a
 	ld a,(0dfd8h)
@@ -10224,14 +10250,14 @@ lac02h:
 	ld hl,0dc58h
 	ld bc,0000fh
 	ld a,0e0h
-	call 04237h
+	call l4237h
 lac42h:
-	call 06f78h
-	jp 06ba0h
+	call sub_6f78h
+	jp sub_6ba0h
 	ld a,0e0h
 	ld (0dc10h),a
 	ld a,(0cb41h)
-	call 0424dh
+	call dispatch_a
 
 jt_ac53_start:
 	defw 0ac59h
@@ -10245,13 +10271,13 @@ jt_ac53_end:
 	ret nz
 	ld (hl),020h
 	ld a,004h
-	ld (0cb01h),a
+	ld (op_id),a
 	ld a,001h
-	ld (0cb16h),a
+	ld (hold),a
 	ld a,006h
 	ld (0cb17h),a
 	ld a,002h
-	ld (0cb0eh),a
+	ld (dir),a
 lac79h:
 	ld hl,0cb41h
 	inc (hl)
@@ -10261,13 +10287,13 @@ lac79h:
 	ret nz
 	ld (hl),010h
 	ld a,002h
-	ld (0cb01h),a
+	ld (op_id),a
 	xor a
-	ld (0cb16h),a
-	ld a,(0cb3fh)
+	ld (hold),a
+	ld a,(tile_kind)
 	or a
 	jr nz,lac9bh
-	ld hl,0cb03h
+	ld hl,pos0
 	ld a,(hl)
 	add a,010h
 	ld (hl),a
@@ -10278,21 +10304,21 @@ lac9bh:
 	ret nz
 	ld hl,00090h
 	ld (0cb63h),hl
-	ld hl,0cb00h
+	ld hl,handler_index
 	ld (hl),01ch
 	ret
 	call 09430h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 0b8h
 	jr nc,lacc8h
 	ld hl,0b800h
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	xor a
 	ld (0cb28h),a
 	call 098bfh
 	jp 05afeh
 lacc8h:
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 0c0h
 	ret c
 	ld b,a
@@ -10301,14 +10327,14 @@ lacc8h:
 	ld c,a
 	ld b,002h
 	jp 09367h
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	call nz,079a3h
-	ld hl,0cb03h
+	ld hl,pos0
 	dec (hl)
 	call sub_ad32h
 	ld hl,0caa7h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp (hl)
 	ret nc
 	ld a,(0caa5h)
@@ -10317,7 +10343,7 @@ lacc8h:
 	cp 004h
 	jr z,lad2ah
 	ld a,006h
-	ld (0ca01h),a
+	ld (seq_id),a
 	xor a
 	ld (0e1f1h),a
 	inc a
@@ -10325,23 +10351,23 @@ lacc8h:
 lad05h:
 	call 09364h
 	ld a,00ah
-	ld (0cb00h),a
+	ld (handler_index),a
 	jp 05afeh
 lad10h:
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),002h
 	inc hl
 	ld (hl),008h
 	ld a,00bh
 	call 059a7h
 	ld hl,09f00h
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	ld h,068h
-	ld (0cb04h),hl
+	ld (pos1_frac),hl
 	jr lad05h
 lad2ah:
 	ld hl,02f00h
-	ld (0cb02h),hl
+	ld (pos0_frac),hl
 	jr lad05h
 sub_ad32h:
 	ld a,(hl)
@@ -10375,7 +10401,7 @@ sub_ad60h:
 	ld a,(0cb80h)
 	or a
 	ret nz
-	ld a,(0cb20h)
+	ld a,(held_id)
 	or a
 	ret z
 	cp 003h
@@ -10387,15 +10413,15 @@ sub_ad60h:
 lad76h:
 	ld hl,lad96h
 lad79h:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	add a,a
-	call 0423eh
-	ld a,(0cb03h)
+	call add_hl_a
+	ld a,(pos0)
 	add a,(hl)
 	ld (0cb22h),a
 	inc hl
-	ld a,(0cb05h)
+	ld a,(pos1)
 	add a,(hl)
 	ld (0cb23h),a
 	ld a,001h
@@ -10421,16 +10447,16 @@ lad96h:
 	rst 18h
 	or a
 	ret nz
-	ld a,(0cb21h)
+	ld a,(active_id)
 	dec a
 	ret nz
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	ret nz
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 014h
 	jr z,sub_ae04h
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,sub_ae04h
 	ld a,(0cb37h)
@@ -10457,7 +10483,7 @@ lade9h:
 	ld a,001h
 	ld (0cb27h),a
 	ld a,009h
-	ld (0cb01h),a
+	ld (op_id),a
 	ret
 ladf4h:
 	ld a,002h
@@ -10466,33 +10492,33 @@ ladf8h:
 	ld a,003h
 ladfah:
 	ld (0cb27h),a
-	ld a,(0cb00h)
-	ld (0cb01h),a
+	ld a,(handler_index)
+	ld (op_id),a
 	ret
 sub_ae04h:
-	ld a,(0cb00h)
-	ld (0cb01h),a
+	ld a,(handler_index)
+	ld (op_id),a
 	ld a,080h
 	ld (0cb26h),a
 	xor a
 	ld (0cb27h),a
 	ret
 sub_ae14h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00eh
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 028h
 	ret c
 	cp 030h
 	ret nc
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
-	ld a,(0cb05h)
+	ld a,(pos1)
 	cp 0a8h
 	ret c
 	cp 0b0h
@@ -10532,7 +10558,7 @@ lae63h:
 	or a
 	ret z
 	call sub_ae8bh
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 00ch
 	ret z
 	cp 005h
@@ -10549,7 +10575,7 @@ lae63h:
 sub_ae8bh:
 	ld hl,0cb52h
 	ld (hl),000h
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 002h
 	ret c
 	cp 00ch
@@ -10557,23 +10583,23 @@ sub_ae8bh:
 	ld (hl),a
 	ret
 sub_ae9bh:
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	ret nz
-	ld a,(0cb20h)
+	ld a,(held_id)
 	or a
 	ret z
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 006h
 	jr nz,laeb2h
 	ld a,(0df80h)
 	and 07fh
 	ret nz
 laeb2h:
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	cp 002h
 	jp nc,06c77h
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 00ch
 	jr z,laee9h
 	ld b,a
@@ -10586,12 +10612,12 @@ laeb2h:
 	ld a,b
 	call sub_be42h
 	jr nc,laee9h
-	ld a,(0cb20h)
+	ld a,(held_id)
 	cp 003h
 	jp nc,06c77h
 	dec a
 	jr nz,laee6h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 010h
 	ret z
 laee6h:
@@ -10603,7 +10629,7 @@ laeech:
 	ld (0cb76h),a
 	jr laee6h
 	push ix
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	push af
 	call z,sub_af12h
@@ -10614,7 +10640,7 @@ laeech:
 	ret
 sub_af05h:
 	push ix
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
 	call c,sub_af12h
 	pop ix
@@ -10633,7 +10659,7 @@ sub_af27h:
 	ld b,006h
 laf2dh:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	or a
 	call nz,sub_af3eh
 	ld de,00010h
@@ -10645,7 +10671,7 @@ sub_af3eh:
 	call 07ff9h
 	call sub_af8ah
 	call sub_b007h
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	or a
 	ret z
 	cp 003h
@@ -10660,7 +10686,7 @@ sub_af5ch:
 	ld b,008h
 laf62h:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	or a
 	call nz,08b80h
 	ld de,00010h
@@ -10681,26 +10707,29 @@ laf79h:
 	pop bc
 	djnz laf79h
 	ret
+; Add dpos0 into the pos0 word, and dpos1 into the pos1 word.
+; sub_8855h stores pos0 in actor.pos0 and pos1 in actor.pos1, so the high
+; byte is the position and the low byte is the fraction.
 sub_af8ah:
 	call sub_afb5h
 	ret nc
-	ld e,(ix+002h)
-	ld d,(ix+003h)
-	ld l,(ix+006h)
-	ld h,(ix+007h)
+	ld e,(ix+actor.pos0_frac)
+	ld d,(ix+actor.pos0)
+	ld l,(ix+actor.dpos0_frac)
+	ld h,(ix+actor.dpos0)
 	add hl,de
-	ld (ix+002h),l
-	ld (ix+003h),h
-	ld e,(ix+004h)
-	ld d,(ix+005h)
-	ld l,(ix+008h)
-	ld h,(ix+009h)
+	ld (ix+actor.pos0_frac),l
+	ld (ix+actor.pos0),h
+	ld e,(ix+actor.pos1_frac)
+	ld d,(ix+actor.pos1)
+	ld l,(ix+actor.dpos1_frac)
+	ld h,(ix+actor.dpos1)
 	add hl,de
-	ld (ix+004h),l
-	ld (ix+005h),h
+	ld (ix+actor.pos1_frac),l
+	ld (ix+actor.pos1),h
 	ret
 sub_afb5h:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 003h
 	jr z,lafd6h
 	cp 004h
@@ -10712,25 +10741,25 @@ sub_afb5h:
 	scf
 	ret
 lafcah:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	or a
 	ccf
 	ret z
 	xor a
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	and a
 	ret
 lafd6h:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	or a
 	ret z
 	scf
 	ret
 lafddh:
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos0)
 	cp 0b8h
 	jp nc,lb096h
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos1)
 	cp 0b8h
 	jp nc,lb096h
 	ret
@@ -10738,29 +10767,29 @@ lafeeh:
 	ld a,(0cb22h)
 	cp 0b8h
 	jr c,laffeh
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos0)
 	cp 0b8h
 	jp nc,lb096h
 	ret
 laffeh:
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos1)
 	cp 0c0h
 	jp nc,lb096h
 	ret
 sub_b007h:
 	call 0b07fh
 	ret nc
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 003h
 	jr nz,lb029h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	jr nz,lb029h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	sub 026h
 	cp 084h
 	ret c
-	ld a,(0cb05h)
+	ld a,(pos1)
 	sub 010h
 	cp 098h
 	ret c
@@ -10768,29 +10797,29 @@ lb029h:
 	call sub_b045h
 	call 07f88h
 	ret nc
-	ld b,(ix+000h)
+	ld b,(ix+actor.kind)
 	call sub_b0a4h
 	ld a,b
 	cp 006h
 	ret nz
-	ld l,(ix+003h)
-	ld h,(ix+005h)
+	ld l,(ix+actor.pos0)
+	ld h,(ix+actor.pos1)
 	ld c,000h
 	jp lb1bah
 sub_b045h:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 006h
 	jr z,lb053h
-	ld l,(ix+003h)
-	ld h,(ix+005h)
+	ld l,(ix+actor.pos0)
+	ld h,(ix+actor.pos1)
 	ret
 lb053h:
 	ld hl,lb077h
-	ld a,(ix+00bh)
+	ld a,(ix+actor.cell1)
 	dec a
 	add a,a
-	call 0423eh
-	ld a,(ix+003h)
+	call add_hl_a
+	ld a,(ix+actor.pos0)
 	add a,(hl)
 	cp 0c0h
 	jr c,lb068h
@@ -10798,7 +10827,7 @@ lb053h:
 lb068h:
 	ld b,a
 	inc hl
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos1)
 	add a,(hl)
 	cp 0c0h
 	jr c,lb074h
@@ -10831,7 +10860,7 @@ lb094h:
 	or a
 	ret
 lb096h:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 008h
 	jr nz,sub_b0a4h
 	call 06a6bh
@@ -10839,7 +10868,7 @@ lb096h:
 	ld (0d44fh),a
 sub_b0a4h:
 	xor a
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	ld hl,0cb52h
 	ld (hl),a
 	ret
@@ -10941,7 +10970,7 @@ lb11fh:
 	ld a,(0ca97h)
 	or a
 	ret nz
-	ld a,(0ca09h)
+	ld a,(func_edge)
 	and 008h
 	ret z
 	ld hl,0d7bbh
@@ -10999,25 +11028,25 @@ lb19ah:
 	ld (hl),000h
 	ret
 sub_b1a3h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	call sub_b1b0h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	xor 001h
 	ld d,a
 sub_b1b0h:
 	ld hl,0d000h
 	ld bc,02014h
 	xor a
-	jp 046ffh
+	jp hmmv
 lb1bah:
-	ld de,(0ca50h)
-	ld a,(0ca4ah)
+	ld de,(cell0)
+	ld a,(pager_index)
 	cp 00ch
 	jr z,lb1fdh
 	cp 00fh
 	jr nz,lb1dfh
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	or a
 	jr nz,lb1dfh
 	ld a,h
@@ -11030,10 +11059,10 @@ lb1bah:
 	jr nc,lb1dfh
 	jr lb1f5h
 lb1dfh:
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp e
 	jr nz,lb1f5h
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp d
 	jr nz,lb1f5h
 	push bc
@@ -11050,7 +11079,7 @@ lb1f5h:
 	pop ix
 	ret
 lb1fdh:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	jr c,lb1dfh
 	jr lb1f5h
@@ -11062,7 +11091,7 @@ sub_b206h:
 	jr z,lb212h
 	ld b,008h
 lb212h:
-	ld a,(ix+000h)
+	ld a,(ix+mark.flags)
 	or a
 	jr z,lb222h
 	push de
@@ -11078,21 +11107,22 @@ lb222h:
 	call sub_af05h
 	pop ix
 	ret
+; Hit when cell0 is within 1 of mark.cell0 and cell1 is within 1 of mark.cell1.
 sub_b230h:
-	ld a,(0ca50h)
-	sub (ix+004h)
+	ld a,(cell0)
+	sub (ix+mark.cell0)
 	jr z,lb247h
 	jr nc,lb23ch
 	neg
 lb23ch:
 	cp 002h
 	ret nc
-	ld a,(0ca51h)
-	sub (ix+005h)
+	ld a,(cell1)
+	sub (ix+mark.cell1)
 	jr z,lb250h
 lb247h:
-	ld a,(0ca51h)
-	sub (ix+005h)
+	ld a,(cell1)
+	sub (ix+mark.cell1)
 	jp z,06a44h
 lb250h:
 	jr nc,lb254h
@@ -11105,20 +11135,20 @@ sub_b25ah:
 	call sub_b26dh
 	call sub_b2aeh
 	ret nz
-	ld a,(ix+007h)
+	ld a,(ix+mark.field_07)
 	and 00fh
 	ret z
 	call sub_b289h
 	jp lb3a6h
 sub_b26dh:
-	ld (ix+000h),001h
-	ld (ix+001h),000h
-	ld (ix+002h),l
-	ld (ix+003h),h
-	ld (ix+006h),003h
-	ld (ix+007h),c
-	ld (ix+004h),e
-	ld (ix+005h),d
+	ld (ix+mark.flags),001h
+	ld (ix+mark.step),000h
+	ld (ix+mark.origin_lo),l
+	ld (ix+mark.origin_hi),h
+	ld (ix+mark.delay),003h
+	ld (ix+mark.field_07),c
+	ld (ix+mark.cell0),e
+	ld (ix+mark.cell1),d
 	ret
 sub_b289h:
 	call sub_b28fh
@@ -11140,21 +11170,21 @@ lb29ah:
 	rlca
 	add a,0c0h
 	ld d,a
-	ld l,(ix+002h)
-	ld h,(ix+003h)
+	ld l,(ix+mark.origin_lo)
+	ld h,(ix+mark.origin_hi)
 	ld bc,01010h
 	ret
 sub_b2aeh:
-	ld a,(0ca50h)
-	cp (ix+004h)
+	ld a,(cell0)
+	cp (ix+mark.cell0)
 	ret nz
-	ld a,(0ca51h)
-	cp (ix+005h)
+	ld a,(cell1)
+	cp (ix+mark.cell1)
 	ret
 	ld ix,0df80h
 	ld b,008h
 lb2c2h:
-	ld a,(ix+000h)
+	ld a,(ix+mark.flags)
 	and 07fh
 	jr z,lb2ceh
 	push bc
@@ -11166,21 +11196,21 @@ lb2ceh:
 	djnz lb2c2h
 	ret
 sub_b2d6h:
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	jr z,lb2e1h
-	ld (ix+000h),000h
+	ld (ix+mark.flags),000h
 	ret
 lb2e1h:
-	dec (ix+006h)
+	dec (ix+mark.delay)
 	jr nz,lb307h
-	ld (ix+006h),003h
-	ld a,(ix+001h)
+	ld (ix+mark.delay),003h
+	ld a,(ix+mark.step)
 	inc a
 	cp 003h
 	jr nc,lb314h
-	ld (ix+001h),a
-	ld a,(ix+007h)
+	ld (ix+mark.step),a
+	ld a,(ix+mark.field_07)
 	and 00fh
 	ret z
 	call sub_b2aeh
@@ -11190,32 +11220,32 @@ lb2e1h:
 	pop bc
 	jp lb3a6h
 lb307h:
-	ld a,(ix+007h)
+	ld a,(ix+mark.field_07)
 	and 00fh
 	ret z
 	call sub_b2aeh
 	ret nz
 	jp lb3a6h
 lb314h:
-	ld (ix+000h),000h
+	ld (ix+mark.flags),000h
 	call sub_b2aeh
 	ret nz
-	ld a,(ix+007h)
+	ld a,(ix+mark.field_07)
 	and 00fh
 	ret z
 sub_b322h:
 	call sub_b28fh
 	ex de,hl
-	jp 0475ah
+	jp l475ah
 	ld ix,0df80h
 	ld hl,0dc20h
 	ld de,0da80h
 	ld b,008h
 lb335h:
-	ld a,(ix+000h)
+	ld a,(ix+mark.flags)
 	and 07fh
 	jr z,lb34dh
-	ld a,(ix+007h)
+	ld a,(ix+mark.field_07)
 	and 00fh
 	jr nz,lb34dh
 	call sub_b2aeh
@@ -11236,14 +11266,14 @@ sub_b357h:
 sub_b35ch:
 	push de
 	call sub_b36eh
-	ld e,(ix+002h)
-	ld d,(ix+003h)
+	ld e,(ix+mark.origin_lo)
+	ld d,(ix+mark.origin_hi)
 	call 05d41h
 	call 05d3dh
 	pop de
 	ret
 sub_b36eh:
-	ld a,(ix+001h)
+	ld a,(ix+mark.step)
 	rlca
 	rlca
 	rlca
@@ -11270,10 +11300,10 @@ lb378h:
 	pop hl
 	ret
 sub_b392h:
-	ld a,(ix+001h)
+	ld a,(ix+mark.step)
 	add a,a
 	ld hl,lb3a0h
-	call 0423eh
+	call add_hl_a
 	ld b,(hl)
 	inc hl
 	ld c,(hl)
@@ -11286,9 +11316,9 @@ lb3a0h:
 	inc bc
 	ld c,h
 lb3a6h:
-	ld e,(ix+002h)
-	ld d,(ix+003h)
-	ld a,(ix+001h)
+	ld e,(ix+mark.origin_lo)
+	ld d,(ix+mark.origin_hi)
+	ld a,(ix+mark.step)
 	rlca
 	rlca
 	rlca
@@ -11297,13 +11327,13 @@ lb3a6h:
 	ld h,a
 	ld l,0b0h
 	ld bc,01010h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	rlca
 	rlca
 	or 0c8h
-	jp 047edh
+	jp lmmm
 lb3c7h:
 	call sub_b3e8h
 	ld a,(0caa0h)
@@ -11323,13 +11353,13 @@ lb3e2h:
 	ret
 sub_b3e8h:
 	ld hl,0e080h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	ld (hl),a
 	inc l
-	ld a,(0cb05h)
+	ld a,(pos1)
 	ld (hl),a
 	inc l
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld (hl),a
 	ld e,l
 	ld d,h
@@ -11368,7 +11398,7 @@ lb42eh:
 	ret
 lb439h:
 	ld a,007h
-	call 0423eh
+	call add_hl_a
 	xor a
 	ld (hl),a
 	ret
@@ -11417,15 +11447,15 @@ lb457h:
 	ld a,004h
 lb473h:
 	push hl
-	call 0423eh
+	call add_hl_a
 	ld (hl),e
 	inc l
 	ld (hl),d
 	pop hl
 	ld a,007h
-	call 0423eh
+	call add_hl_a
 lb480h:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 007h
 	ret nz
 	ld a,(hl)
@@ -11459,10 +11489,10 @@ lb4aah:
 	pop af
 	ret
 lb4afh:
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	ret nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	ret nc
 	ld (0e24eh),a
@@ -11600,7 +11630,7 @@ sub_b581h:
 	ld d,001h
 	ld e,0feh
 	ld a,007h
-	jp 047abh
+	jp ymmm
 sub_b5b5h:
 	ld a,(0dfd8h)
 	or a
@@ -11639,7 +11669,7 @@ sub_b5d8h:
 	jr lb612h
 	ld l,00ch
 	jr lb612h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 080h
 	ld l,01ch
 	jr nc,lb612h
@@ -11659,8 +11689,8 @@ lb612h:
 	add a,e
 	ld e,a
 lb62dh:
-	ld a,(0ca42h)
-	jp 04767h
+	ld a,(vram_page)
+	jp hmmm
 sub_b633h:
 	ld a,(0d8a8h)
 	and a
@@ -11699,10 +11729,10 @@ lb655h:
 	ld d,0c2h
 	ld bc,02228h
 sub_b675h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
-	jp 04767h
+	jp hmmm
 	xor a
 	ld hl,0e270h
 	ld (hl),002h
@@ -11849,7 +11879,7 @@ lb756h:
 lb75ah:
 	ld b,002h
 lb75ch:
-	jp 0475ah
+	jp l475ah
 lb75fh:
 	ld a,(0e273h)
 	add a,d
@@ -11969,7 +11999,7 @@ lb81dh:
 	rlca
 	rlca
 	ld hl,0e260h
-	call 0423eh
+	call add_hl_a
 	ld (hl),c
 	ld b,000h
 	ld a,(0cad0h)
@@ -12023,7 +12053,7 @@ lb866h:
 	rlca
 	rlca
 	ld hl,0e260h
-	call 0423eh
+	call add_hl_a
 	ld a,(hl)
 	or a
 	ret z
@@ -12042,7 +12072,7 @@ lb866h:
 	jr z,lb887h
 	jp 046fah
 lb887h:
-	ld a,(0ca01h)
+	ld a,(seq_id)
 	cp 004h
 	jr z,lb898h
 	ld a,(0d8aah)
@@ -12056,7 +12086,7 @@ lb898h:
 	ld d,a
 	push bc
 	push hl
-	call 046ffh
+	call hmmv
 	pop hl
 	pop bc
 	ld a,(0ca2ch)
@@ -12064,8 +12094,8 @@ lb898h:
 	ret nz
 	xor a
 	ld d,001h
-	jp 046ffh
-	ld a,(0ca03h)
+	jp hmmv
+	ld a,(tick)
 	and 007h
 	jr nz,lb8b7h
 	ld hl,0cab9h
@@ -12177,7 +12207,7 @@ sub_b944h:
 	ld l,e
 	ld h,d
 	ld bc,02001h
-	jp 0475ah
+	jp l475ah
 lb94ch:
 	ld d,h
 	ld e,l
@@ -12233,11 +12263,11 @@ sub_b985h:
 	pop de
 	ld l,d
 sub_b995h:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	xor a
 	ld bc,02001h
-	jp 046ffh
+	jp hmmv
 sub_b9a0h:
 	ld a,(0e040h)
 	cp 003h
@@ -12308,7 +12338,7 @@ lb9eah:
 	pop af
 	push bc
 	ld b,a
-	ld a,(0cb21h)
+	ld a,(active_id)
 	dec a
 	ld a,b
 	ld b,000h
@@ -12334,7 +12364,7 @@ lba0dh:
 	xor a
 	jr lba34h
 lba2dh:
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	rra
 	and 001h
@@ -12360,16 +12390,16 @@ lba39h:
 	xor a
 	ld (0e1e8h),a
 	ld (0dff0h),a
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,lba64h
 	xor a
 	ld (0cae2h),a
 lba64h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02eh
 	jr nz,lba76h
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	jr z,lba76h
 	ld a,001h
@@ -12381,7 +12411,7 @@ lba79h:
 	cp 0ffh
 	jr z,lba97h
 	push hl
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,lba91h
 	inc hl
@@ -12396,14 +12426,14 @@ lba91h:
 	inc hl
 	jr lba79h
 lba97h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 031h
 	jr nz,lbaa3h
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
 lbaa3h:
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 004h
 	ld a,020h
 	jr nz,lbaaeh
@@ -12413,7 +12443,7 @@ lbaaeh:
 	ld a,040h
 	ld (0cae5h),a
 	call sub_b1a3h
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	ret nz
 	jp 04309h
@@ -12421,7 +12451,7 @@ sub_bac1h:
 	ld a,(hl)
 	and 00fh
 	ret z
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ccf
 	ret z
@@ -12433,11 +12463,11 @@ sub_bacdh:
 	and 0f0h
 	jr nz,lbad8h
 lbad3h:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret
 lbad8h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 029h
 	ret nz
 	ld a,(0cae0h)
@@ -12491,14 +12521,14 @@ lbb1bh:
 	ld (0dff1h),a
 	ld (0dff3h),a
 	call sub_bc07h
-	call 07059h
-	ld a,(0cb21h)
+	call sub_7059h
+	ld a,(active_id)
 	cp 004h
 	ld a,040h
 	jr z,lbb46h
 	ld a,020h
 lbb46h:
-	call 042b0h
+	call l42b0h
 	jp 04331h
 	ld a,(0dff0h)
 	or a
@@ -12511,7 +12541,7 @@ lbb46h:
 	or a
 lbb5fh:
 	jr z,lbb76h
-	ld a,(0ca5fh)
+	ld a,(phase)
 lbb64h:
 	or a
 	jr nz,lbb76h
@@ -12521,12 +12551,12 @@ lbb64h:
 	call sub_bbffh
 	jp sub_b1a3h
 lbb76h:
-	ld a,(0ca53h)
+	ld a,(bar_level)
 	or a
 	jr z,lbb87h
 	call 0bc29h
 lbb7fh:
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	jr nz,sub_bbffh
 	jr lbbc7h
@@ -12546,16 +12576,16 @@ lbb9ah:
 	call sub_b1a3h
 	jr sub_bbffh
 lbba2h:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
 	ret c
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,lbbb4h
 	ld hl,lbafdh
 	jp lba79h
 lbbb4h:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 00dh
 	jr z,lbbc2h
 	cp 02eh
@@ -12566,7 +12596,7 @@ lbbc2h:
 	ld a,001h
 	jp lbb1bh
 lbbc7h:
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
 	ld hl,0dff2h
@@ -12590,11 +12620,11 @@ lbbe9h:
 	ret
 lbbebh:
 	call sub_bbf1h
-	jp 04288h
+	jp draw_bar
 sub_bbf1h:
-	ld hl,0ca53h
+	ld hl,bar_level
 	call sub_bbe3h
-	ld a,(0ca53h)
+	ld a,(bar_level)
 	or a
 	ret nz
 	jp 08bb8h
@@ -12605,19 +12635,19 @@ sub_bbffh:
 	ret
 sub_bc07h:
 	ld b,000h
-	ld a,(0cb00h)
+	ld a,(handler_index)
 	cp 002h
 	jr nz,lbc12h
 	ld b,002h
 lbc12h:
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 004h
 	jr nz,lbc1ah
 	inc b
 lbc1ah:
 	ld a,b
 	ld hl,lbc25h
-	call 04248h
+	call lookup_byte
 	ld (0dff2h),a
 	ret
 lbc25h:
@@ -12646,10 +12676,10 @@ lbc38h:
 lbc47h:
 	ld a,b
 	jp 08516h
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 002h
 	ret z
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
 	call sub_bc7ch
@@ -12673,7 +12703,7 @@ lbc72h:
 	djnz lbc60h
 	ret
 sub_bc7ch:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	jr z,lbc9bh
 	ld hl,0d7c0h
@@ -12707,27 +12737,30 @@ lbca5h:
 lbcaeh:
 	scf
 	ret
+; Bit 0 of coord_l selects 08bd8h or 08be0h.
 sub_bcb0h:
-	ld a,(ix+001h)
+	ld a,(ix+pin.coord_l)
 	rra
 	jp nc,08bd8h
 	jp 08be0h
+; kind 0 is empty. Bit 0 of coord_h returns when CB31h is set.
+; The even bytes, plus 10h and 8, become L and H.
 sub_bcbah:
-	ld a,(ix+000h)
+	ld a,(ix+pin.kind)
 	and a
 	ret z
-	ld a,(ix+002h)
+	ld a,(ix+pin.coord_h)
 	rra
 	jr nc,lbccah
 	ld a,(0cb31h)
 	and a
 	ret nz
 lbccah:
-	ld a,(ix+001h)
+	ld a,(ix+pin.coord_l)
 	and 0feh
 	add a,010h
 	ld l,a
-	ld a,(ix+002h)
+	ld a,(ix+pin.coord_h)
 	and 0feh
 	add a,008h
 	ld h,a
@@ -12746,7 +12779,7 @@ sub_bcdfh:
 	inc de
 	inc de
 	ld a,(de)
-	rla
+	rla                     ; bit 7 set skips sub_bd7ah
 	push hl
 	call nc,sub_bd7ah
 	pop hl
@@ -12757,6 +12790,7 @@ sub_bcdfh:
 	ret
 sub_bcfah:
 	jp 06a38h
+; Byte 3: bit 6 selects the call, and the low 6 bits are the compare.
 sub_bcfdh:
 	ld e,l
 	ld d,h
@@ -12791,7 +12825,7 @@ lbd20h:
 	sub 01ch
 	cp 006h
 	ret nc
-	call 0424dh
+	call dispatch_a
 
 jt_bd33_start:
 	defw 08aefh
@@ -12818,15 +12852,15 @@ jt_bd33_end:
 	jr lbd6ch
 sub_bd66h:
 	ld bc,0000bh
-	jp 04236h
+	jp fill_byte
 lbd6ch:
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp b
 	ret c
 	cp c
 	ret nc
 	ld a,e
-	ld (0cb21h),a
+	ld (active_id),a
 	jp 08c1ch
 sub_bd7ah:
 	push hl
@@ -12920,14 +12954,14 @@ sub_be03h:
 	ld hl,0d600h
 	add a,a
 	add a,a
-	jp 0423eh
+	jp add_hl_a
 sub_be0bh:
 	call sub_be10h
 	jr lbe22h
 sub_be10h:
-	ld a,(0ca01h)
+	ld a,(seq_id)
 	or a
-	ld a,(0cb20h)
+	ld a,(held_id)
 	jr z,lbe1ch
 	ld a,(0d704h)
 lbe1ch:
@@ -12935,9 +12969,9 @@ lbe1ch:
 	ld de,0e088h
 	jr lbe39h
 lbe22h:
-	ld a,(0ca01h)
+	ld a,(seq_id)
 	or a
-	ld a,(0cb21h)
+	ld a,(active_id)
 	jr z,lbe2eh
 	ld a,(0d704h)
 lbe2eh:
@@ -12973,6 +13007,8 @@ lbe45h:
 	inc hl
 	call sub_bea7h
 	jr sub_be10h
+; Ids 1 and 2 stay selected. Any other id is cleared, with handler_index
+; and op_id, when the D600h count is 0.
 lbe60h:
 	push af
 	ld de,0d600h
@@ -12990,9 +13026,9 @@ lbe60h:
 	dec hl
 	xor a
 	ld (hl),a
-	ld (0cb20h),a
-	ld (0cb00h),a
-	ld (0cb01h),a
+	ld (held_id),a
+	ld (handler_index),a
+	ld (op_id),a
 	ld (0cb35h),a
 	ld a,(0d8a4h)
 	or a
@@ -13060,41 +13096,41 @@ lbed8h:
 sub_bee5h:
 	ld hl,0300ch
 	ld bc,06018h
-	ld a,(0cb03h)
+	ld a,(pos0)
 	cp 070h
 	ret nc
 	ld l,09ch
 	ret
 sub_bef4h:
 	ld de,030e0h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and 001h
-	jp 04767h
+	jp hmmm
 sub_beffh:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,099h
 	push hl
 	push bc
-	call 046ffh
+	call hmmv
 	pop de
 	pop hl
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld c,007h
-	jp 046bch
+	jp l46bch
 	ld hl,0cac7h
 	ld a,(hl)
 	cp 002h
 	jr nz,lbf24h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 03fh
 	ret z
 	jr lbf31h
 lbf24h:
-	ld a,(0ca08h)
+	ld a,(input)
 	and 030h
 	jr nz,lbf31h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and 03fh
 	ret z
 lbf31h:
@@ -13106,28 +13142,28 @@ lbf31h:
 	call sub_bee5h
 	ld de,030e0h
 	ex de,hl
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	and 00ch
-	jp 04767h
+	jp hmmm
 lbf4ah:
 	ld (hl),000h
 	call sub_bee5h
 	call sub_beffh
 	jp 0634ch
 sub_bf55h:
-	ld a,(0cb21h)
+	ld a,(active_id)
 	cp 003h
 	jr z,lbf86h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 003h
 	jr nz,lbf88h
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,lbf7fh
 	ld hl,0cac9h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	or a
 	jr z,lbfabh
 	cp 005h
@@ -13145,14 +13181,14 @@ lbf86h:
 	or a
 	ret
 lbf88h:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 004h
 	jr nz,lbf86h
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ret nz
 	ld hl,0cacch
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 005h
 	jr z,lbfabh
 	ld hl,0cacdh
@@ -13174,7 +13210,7 @@ lbfabh:
 	ld a,(0d8a4h)
 	or a
 	ret nz
-	call 06de9h
+	call sub_6de9h
 	ld hl,04c58h
 	ld de,0c000h
 	ld bc,02810h
@@ -13184,7 +13220,7 @@ lbfabh:
 	ld hl,lbfd8h
 	ld bc,00205h
 	call 050c4h
-	jp 0722ch
+	jp l722ch
 lbfd8h:
 	ld a,(de)
 	ld bc,01d0fh
@@ -13202,7 +13238,7 @@ lbfe2h:
 	ld de,04c58h
 	ld bc,02810h
 	push hl
-	call 0475ah
+	call l475ah
 	pop hl
 	ld e,l
 	ld d,h

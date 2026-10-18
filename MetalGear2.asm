@@ -13,6 +13,7 @@
 
     INCLUDE "banks/bios.inc"
     INCLUDE "banks/ram.inc"
+    INCLUDE "banks/ix.inc"
 
 ; --- bank 00 ---
     PHASE 0x4000
