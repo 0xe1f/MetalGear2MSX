@@ -254,7 +254,7 @@ c1_9:
 	ld a,(0d8a0h)
 	or a
 	ret nz
-	call sub_aba2h
+	call c2_d1
 	call copy_8
 	ld hl,0d8c3h
 	dec (hl)
@@ -314,7 +314,7 @@ b_18:
 	ret nz
 	ld hl,0d8c3h
 	ld (hl),008h
-	call sub_ab9bh
+	call c0_d1
 	jp inc_c1
 ; A248h. D8CDh of 13h, with D658h set and D8C2h of 5, stores 0Fh at D8C1h.
 id_13:
@@ -335,7 +335,7 @@ id_13:
 	call load_d2
 	ld a,00fh
 	ld (0d8c1h),a
-	call sub_ab96h
+	call clr_d1
 	ld hl,0d8c3h
 	ld (hl),010h
 	jp 06a58h
@@ -480,7 +480,7 @@ c1_g:
 	call 06caah
 do_39:
 	call odd_12
-	call sub_aba2h
+	call c2_d1
 	ld hl,0d8c3h
 	dec (hl)
 	ret nz
@@ -493,7 +493,7 @@ do_39:
 	cp (hl)
 	ret nz
 	call vdp_12
-	call sub_ab9bh
+	call c0_d1
 	ld hl,0d8c3h
 	ld (hl),008h
 	call 06c97h
@@ -580,7 +580,7 @@ arm_40:
 	call 0875dh
 	call 059efh
 	call flip_c0
-	call sub_ab96h
+	call clr_d1
 	ld hl,0ca4eh
 	ld (hl),040h
 	inc hl
@@ -1152,7 +1152,7 @@ blit_c0:
 	ld de,c1_2
 	call wide_c
 	ld hl,0c0f0h
-	ld de,lb0b0h
+	ld de,y_eq
 	call wide_c
 	ld hl,0f0e0h
 	ld de,0c0b0h
@@ -1174,7 +1174,7 @@ row_e0:
 	ld hl,c1_2
 	call row_3
 	ld de,0c0f0h
-	ld hl,lb0b0h
+	ld hl,y_eq
 	call row_3
 	ld de,0f0e0h
 	ld hl,0c0b0h
@@ -1449,7 +1449,7 @@ laa0fh:
 	ld (bc),a
 	xor h
 	ld b,b
-	ld bc,lac01h
+	ld bc,x_line
 	add a,b
 	ld (bc),a
 	ld (bc),a
@@ -1659,7 +1659,7 @@ lab07h:
 	jr nz,laacbh
 	ld c,005h
 	inc b
-	jr z,lab88h
+	jr z,lo_80
 	rra
 	ld b,b
 	ld c,b
@@ -1707,240 +1707,253 @@ grid_85:
 	ld a,(0dc85h)
 	or a
 	jr z,lab75h
-	call sub_ab86h
+	call band_80
 	ld de,0307ch
-	call sub_ab80h
+	call copy_14
 lab75h:
 	ld a,(0dc8dh)
 	or a
 	ret z
-	call sub_ab86h
+	call band_80
 	ld de,0707ch
-sub_ab80h:
+; AB80h. Copies a 1 by 4 grid at DE through grid_copy.
+copy_14:
 	ld bc,00104h
 	jp grid_copy
-sub_ab86h:
+; AB86h. Bit 7 of A selects 1 or 2, and HL is 8080h plus 4 times A plus that.
+band_80:
 	bit 7,a
-lab88h:
+lo_80:
 	ld b,001h
-	jr z,lab8dh
+	jr z,add_80
 	inc b
-lab8dh:
+add_80:
 	add a,b
 	ld hl,08080h
 	add a,a
 	add a,a
 	jp add_hl_a
-sub_ab96h:
+; AB96h. Stores 0 at D8D1h.
+clr_d1:
 	xor a
 	ld (0d8d1h),a
 	ret
-sub_ab9bh:
+; AB9Bh. Loads D8D1h with C of 0 and joins the page 39 draw.
+c0_d1:
 	ld a,(0d8d1h)
 	ld c,000h
-	jr lababh
-sub_aba2h:
-	call sub_ab9bh
-	call sub_ac0ch
+	jr page_d
+; ABA2h. Steps D8D1h, then draws that frame with C of 2.
+c2_d1:
+	call c0_d1
+	call step_d1
 	ld a,(hl)
 	ld c,002h
-lababh:
+page_d:
 	call page_8000_39
-	call sub_abb4h
+	call lines_50
 	jp after_123_a000_07
-sub_abb4h:
+; ABB4h. Draws three line pairs from the word at 8050h plus 8 times A.
+lines_50:
 	add a,a
 	add a,a
 	add a,a
 	ld hl,08050h
 	call add_hl_a
 	push hl
-	call sub_ac33h
+	call word_hl
 	ld b,018h
-	call lac01h
+	call x_line
 	ld b,02ch
-	call sub_abf7h
+	call y_line
 	pop hl
 	inc hl
 	inc hl
 	push hl
-	call sub_ac33h
+	call word_hl
 	ld b,018h
 	ld a,h
 	sub b
 	ld h,a
-	call lac01h
+	call x_line
 	ld b,02ch
 	ld a,h
 	add a,018h
 	ld h,a
-	call sub_abf7h
+	call y_line
 	pop hl
 	inc hl
 	inc hl
 	push hl
-	call sub_ac33h
+	call word_hl
 	ld b,020h
-	call sub_abf7h
+	call y_line
 	pop hl
 	inc hl
 	inc hl
-	call sub_ac33h
+	call word_hl
 	ld b,020h
-sub_abf7h:
+; ABF7h. Draws a horizontal line on vram_page. B is the length.
+y_line:
 	ld a,(0ca42h)
 	push bc
 	push hl
 	call line_y
-	jr lac09h
-lac01h:
+	jr pop_ln
+; AC01h. Draws a vertical line on vram_page. B is the length.
+x_line:
 	ld a,(0ca42h)
 	push bc
 	push hl
 	call line_x
-lac09h:
+pop_ln:
 	pop hl
 	pop bc
 	ret
-sub_ac0ch:
+; AC0Ch. Steps D8D1h up or down and wraps it through 0..5.
+step_d1:
 	ld hl,0d8d1h
 	ld a,(0d8c1h)
 	cp 00fh
-	jr c,lac19h
+	jr c,lo_c1
 	ld a,(hl)
-	jr lac22h
-lac19h:
+	jr up_d1
+lo_c1:
 	ld a,(0d8c4h)
 	or a
 	ret z
 	dec a
 	ld a,(hl)
-	jr z,lac2ah
-lac22h:
+	jr z,dn_d1
+up_d1:
 	inc a
 	cp 006h
-	jr c,lac28h
+	jr c,st_d1
 	xor a
-lac28h:
+st_d1:
 	ld (hl),a
 	ret
-lac2ah:
+dn_d1:
 	dec a
 	cp 0ffh
-	jr nz,lac28h
+	jr nz,st_d1
 	ld a,005h
 	ld (hl),a
 	ret
-sub_ac33h:
+; AC33h. Loads the word at HL into HL.
+word_hl:
 	ld a,(hl)
 	inc hl
 	ld h,(hl)
 	ld l,a
 	ret
+; AC38h. When edge_id is 0, runs the hit scans.
+scan_41:
 	ld a,(0ca41h)
 	or a
 	ret nz
-	call sub_ac6ah
-	call sub_ad57h
-	call sub_ad8ch
-	call sub_ae07h
-	call sub_ae57h
-	call sub_ae84h
-	call sub_af64h
-	call sub_af8ah
-	call sub_aff7h
-	call sub_b037h
-	call sub_b085h
-	call sub_b0e5h
-	call sub_b258h
-	call sub_b149h
-	jp lb1e0h
-sub_ac6ah:
+	call hit_ce
+	call hit_46
+	call hit_80
+	call clr_cf
+	call d8_4
+	call mix_80
+	call df_8
+	call df_ce
+	call df_d8
+	call cc_e1
+	call cc_ce
+	call cc_d8
+	call both_18
+	call on_f8
+	jp tail_41
+; AC6Ah. Walks the 18h actors at CE00h.
+hit_ce:
 	ld a,(0ca8dh)
 	or a
-	jp nz,lad1eh
+	jp nz,nz_8d
 	ld a,(0ca4ah)
 	cp 00fh
-	jr nz,lac7eh
-	call sub_b5cch
+	jr nz,not_0f
+	call ply_box
 	ret nz
-	jr lac82h
-lac7eh:
-	call sub_b670h
+	jr ce_18
+not_0f:
+	call wide_0a
 	ret nz
-lac82h:
+ce_18:
 	ld ix,0ce00h
 	ld b,018h
-lac88h:
+nxt_ce:
 	exx
-	call sub_b8c5h
+	call box_ce
 	exx
-	jr nz,lacd9h
-	call sub_b5afh
-	jr nc,lacd9h
+	jr nz,nxt_40
+	call box_hit
+	jr nc,nxt_40
 	ld a,(ix+000h)
 	and 07fh
 	ld c,a
 	cp 018h
-	jr z,lacd9h
+	jr z,nxt_40
 	cp 016h
-	jr z,lace3h
+	jr z,k_16
 	cp 00ah
-	jr z,lacd9h
+	jr z,nxt_40
 	sub 010h
 	cp 002h
-	jr c,lad08h
+	jr c,k_10
 	ld a,c
 	cp 013h
 	ld c,004h
-	jr nz,lacb9h
+	jr nz,set_c
 	ld (ix+001h),002h
 	ld c,00ch
-lacb9h:
+set_c:
 	xor a
-	call sub_b377h
+	call arm_e7
 	ld a,(ix+000h)
 	and 07fh
 	cp 010h
-	jr nc,lacd9h
+	jr nc,nxt_40
 	ld a,(0ca5fh)
 	cp 002h
-	jr nc,lacd9h
+	jr nc,nxt_40
 	ld a,(0cb21h)
 	sub 00ah
 	cp 002h
 	push bc
 	call nc,07ad8h
 	pop bc
-lacd9h:
+nxt_40:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz lac88h
+	djnz nxt_ce
 	ret
-lace3h:
+k_16:
 	ld a,(0cb21h)
 	cp 021h
-	jr nz,lacd9h
+	jr nz,nxt_40
 	ld a,(ix+001h)
 	cp 003h
-	jr nz,lacd9h
+	jr nz,nxt_40
 	ld a,(ix+021h)
 	and a
-	jr nz,lacd9h
+	jr nz,nxt_40
 	ld a,001h
 	ld (0d43fh),a
 	ld hl,0d7d4h
 	set 6,(hl)
 	ld hl,0d7e0h
 	res 5,(hl)
-	jr lad0eh
-lad08h:
+	jr arm_3c
+k_10:
 	ld a,(ix+021h)
 	and a
-	jr nz,lacd9h
-lad0eh:
+	jr nz,nxt_40
+arm_3c:
 	ld a,001h
 	ld (0d434h),a
 	push ix
@@ -1948,104 +1961,106 @@ lad0eh:
 	ld (0d435h),hl
 	ld (ix+021h),03ch
 	ret
-lad1eh:
-	call sub_b5cch
+nz_8d:
+	call ply_box
 	ret nz
 	ld ix,0ce00h
 	ld b,018h
-lad28h:
+nxt_28:
 	exx
-	call sub_b90ah
+	call box_10
 	exx
-	jr nz,lad4dh
-	call sub_b5afh
-	jr nc,lad4dh
+	jr nz,nxt_4d
+	call box_hit
+	jr nc,nxt_4d
 	ld a,(ix+000h)
 	and 07fh
 	cp 016h
-	jr z,lad4dh
+	jr z,nxt_4d
 	cp 00ah
-	jr z,lad4dh
+	jr z,nxt_4d
 	sub 010h
 	cp 002h
-	jr c,lad4dh
+	jr c,nxt_4d
 	ld c,004h
 	xor a
-	call sub_b377h
-lad4dh:
+	call arm_e7
+nxt_4d:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz lad28h
+	djnz nxt_28
 	ret
-sub_ad57h:
+; AD57h. Walks the six slots at D460h when CA8Dh and D445h are clear.
+hit_46:
 	ld a,(0ca8dh)
 	or a
 	ret nz
 	ld a,(0d445h)
 	and a
 	ret nz
-	call sub_b5cch
+	call ply_box
 	ret nz
 	ld ix,0d460h
 	ld b,006h
-lad6bh:
+nxt_6b:
 	exx
-	call sub_ba3ah
+	call kind_46
 	exx
-	jr nz,lad82h
-	call sub_b5afh
-	jr nc,lad82h
-	call sub_b53dh
+	jr nz,nxt_82
+	call box_hit
+	jr nc,nxt_82
+	call c_a0
 	ld a,001h
-	call sub_b377h
-	call sub_b44eh
-lad82h:
+	call arm_e7
+	call pop_c8
+nxt_82:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz lad6bh
+	djnz nxt_6b
 	ret
-sub_ad8ch:
+; AD8Ch. Walks the six actors at CB80h against the actors at CE00h.
+hit_80:
 	ld iy,0cb80h
 	exx
 	ld b,006h
-lad93h:
+nxt_93:
 	exx
-	call sub_b734h
-	jr nz,ladfdh
+	call box_iy
+	jr nz,nxt_fd
 	ld ix,0ce00h
 	ld b,018h
-lad9fh:
+nxt_9f:
 	ld a,(ix+000h)
 	cp 014h
-	jr z,ladadh
+	jr z,k_14
 	ld a,(iy+000h)
 	cp 008h
-	jr z,ladf4h
-ladadh:
+	jr z,nxt_f4
+k_14:
 	exx
-	call sub_b90ah
+	call box_10
 	exx
-	jr nz,ladf4h
-	call sub_b5afh
-	jr nc,ladf4h
+	jr nz,nxt_f4
+	call box_hit
+	jr nc,nxt_f4
 	ld a,(iy+000h)
 	cp 006h
-	jr nz,ladcch
+	jr nz,not_6
 	xor a
 	ld (iy+000h),a
 	ld (0cb52h),a
-	call sub_ae3dh
-	jr ladfdh
-ladcch:
+	call mark_db
+	jr nxt_fd
+not_6:
 	ld a,(ix+000h)
 	and 07fh
 	sub 016h
 	cp 002h
-	jr c,ladf4h
+	jr c,nxt_f4
 	xor a
 	ld (iy+000h),a
 	ld (0cb52h),a
@@ -2053,56 +2068,58 @@ ladcch:
 	and 07fh
 	sub 010h
 	cp 002h
-	jr nc,ladefh
+	jr nc,do_ef
 	ld c,010h
 	xor a
-	call sub_b377h
-ladefh:
-	call sub_b456h
-	jr ladfdh
-ladf4h:
+	call arm_e7
+do_ef:
+	call ix_10
+	jr nxt_fd
+nxt_f4:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz lad9fh
-ladfdh:
+	djnz nxt_9f
+nxt_fd:
 	ld de,00010h
 	add iy,de
 	exx
-	djnz lad93h
+	djnz nxt_93
 	exx
 	ret
-sub_ae07h:
+; AE07h. When CACFh is set, clears kind 6 of the actors at CB80h.
+clr_cf:
 	ld a,(0cacfh)
 	or a
 	ret z
-	call sub_b5cch
+	call ply_box
 	ret nz
 	ld iy,0cb80h
 	ld b,006h
-lae16h:
+nxt_16:
 	exx
-	call sub_b734h
+	call box_iy
 	exx
-	jr nz,lae33h
-	call sub_b5afh
-	jr nc,lae33h
+	jr nz,nxt_33
+	call box_hit
+	jr nc,nxt_33
 	ld a,(iy+000h)
 	cp 006h
-	jr nz,lae33h
+	jr nz,nxt_33
 	xor a
 	ld (iy+000h),a
 	ld (0cb52h),a
-	call sub_ae3dh
-lae33h:
+	call mark_db
+nxt_33:
 	exx
 	ld de,00010h
 	add iy,de
 	exx
-	djnz lae16h
+	djnz nxt_16
 	ret
-sub_ae3dh:
+; AE3Dh. Calls 08DB5h with cell0, cell1, and the IY pair.
+mark_db:
 	push de
 	push bc
 	push hl
@@ -2118,48 +2135,50 @@ sub_ae3dh:
 	pop bc
 	pop de
 	ret
-sub_ae57h:
-	call sub_b5cch
+; AE57h. Walks the four actors at D800h and skips kind 9.
+d8_4:
+	call ply_box
 	ret nz
 	ld ix,0d800h
 	ld b,004h
-lae61h:
+nxt_61:
 	exx
-	call sub_b97ah
+	call box_d8
 	exx
-	jr nz,lae7ah
+	jr nz,nxt_7a
 	ld a,(ix+000h)
 	cp 009h
-	jr z,lae7ah
-	call sub_b5afh
-	jr nc,lae7ah
+	jr z,nxt_7a
+	call box_hit
+	jr nc,nxt_7a
 	ld c,004h
 	xor a
-	call sub_b377h
-lae7ah:
+	call arm_e7
+nxt_7a:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz lae61h
+	djnz nxt_61
 	ret
-sub_ae84h:
+; AE84h. Walks the actors at CB80h against the actors at D800h.
+mix_80:
 	ld iy,0cb80h
 	exx
 	ld b,006h
-lae8bh:
+nxt_8b:
 	exx
-	call sub_b734h
-	jr nz,laec7h
+	call box_iy
+	jr nz,nxt_c7
 	ld ix,0d800h
 	ld b,020h
-lae97h:
+nxt_97:
 	exx
-	call sub_b9b5h
+	call cell_3
 	exx
-	jr nz,laebeh
-	call sub_b5afh
-	jr nc,laebeh
+	jr nz,nxt_be
+	call box_hit
+	jr nc,nxt_be
 	ld a,(iy+000h)
 	ld c,a
 	xor a
@@ -2167,250 +2186,260 @@ lae97h:
 	ld (0cb52h),a
 	ld a,c
 	cp 006h
-	jr nz,laeb8h
-	call sub_ae3dh
-	jr laebeh
-laeb8h:
+	jr nz,not_06
+	call mark_db
+	jr nxt_be
+not_06:
 	call 0b52ch
-	call sub_b469h
-laebeh:
+	call pop_71
+nxt_be:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz lae97h
-laec7h:
+	djnz nxt_97
+nxt_c7:
 	ld de,00010h
 	add iy,de
 	exx
-	djnz lae8bh
+	djnz nxt_8b
 	exx
 	ret
-	call sub_b70fh
+; AED1h. Walks CE00h when the direction box returns Z.
+ce_70:
+	call off_dir
 	ret nz
 	ld ix,0ce00h
 	ld b,018h
-laedbh:
+nxt_db:
 	exx
-	call sub_b90ah
+	call box_10
 	exx
-	jr nz,laf03h
-	call sub_b5afh
-	jr nc,laf03h
+	jr nz,nxt_03
+	call box_hit
+	jr nc,nxt_03
 	ld a,(ix+000h)
 	and 07fh
 	cp 00ah
-	jr z,laf03h
+	jr z,nxt_03
 	cp 010h
-	jr c,laf00h
+	jr c,do_00
 	sub 010h
 	cp 002h
-	jr nc,laf03h
+	jr nc,nxt_03
 	ld c,004h
 	xor a
-	call sub_b377h
-laf00h:
-	call sub_b3dah
-laf03h:
+	call arm_e7
+do_00:
+	call dec_10
+nxt_03:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz laedbh
+	djnz nxt_db
 	ret
-	call sub_b70fh
+; AF0Dh. Walks D800h when the direction box returns Z, and skips kind 0Ah.
+d8_70:
+	call off_dir
 	ret nz
 	ld ix,0d800h
 	ld b,004h
-laf17h:
+nxt_17:
 	ld a,(ix+000h)
 	cp 00ah
-	jr z,laf2fh
+	jr z,nxt_2f
 	exx
-	call sub_b9b5h
+	call cell_3
 	exx
-	jr nz,laf2fh
-	call sub_b5afh
-	jr nc,laf2fh
+	jr nz,nxt_2f
+	call box_hit
+	jr nc,nxt_2f
 	ld c,001h
-	call sub_b469h
-laf2fh:
+	call pop_71
+nxt_2f:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz laf17h
+	djnz nxt_17
 	ret
+; AF39h. Pager 12h walks the four actors at D800h when the CB44h box returns Z.
+pg_12:
 	ld a,(0ca4ah)
 	cp 012h
 	ret nz
-	call sub_b84ah
+	call cb_44
 	ret nz
 	ld ix,0d800h
 	ld b,004h
-laf49h:
+nxt_49:
 	exx
-	call sub_b9b5h
+	call cell_3
 	exx
-	jr nz,laf5ah
-	call sub_b5afh
-	jr nc,laf5ah
+	jr nz,nxt_5a
+	call box_hit
+	jr nc,nxt_5a
 	ld c,006h
-	call sub_b469h
-laf5ah:
+	call pop_71
+nxt_5a:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz laf49h
+	djnz nxt_49
 	ret
-sub_af64h:
-	call sub_b6cch
+; AF64h. Walks the eight marks at DF80h when the player box returns Z.
+df_8:
+	call add_43
 	ret nz
 	ld iy,0df80h
 	ld b,008h
-laf6eh:
+nxt_6e:
 	exx
-	call sub_b790h
+	call cell_iy
 	exx
-	jr nz,laf80h
-	call sub_b5afh
-	jr nc,laf80h
+	jr nz,nxt_80
+	call box_hit
+	jr nc,nxt_80
 	ld c,012h
 	xor a
-	call sub_b377h
-laf80h:
+	call arm_e7
+nxt_80:
 	exx
 	ld de,00008h
 	add iy,de
 	exx
-	djnz laf6eh
+	djnz nxt_6e
 	ret
-sub_af8ah:
+; AF8Ah. Walks the marks at DF80h against the actors at CE00h.
+df_ce:
 	ld iy,0df80h
 	exx
 	ld b,008h
-laf91h:
+nxt_91:
 	exx
-	call sub_b787h
-	jr nz,lafedh
+	call nz_iy
+	jr nz,nxt_ed
 	ld ix,0ce00h
 	ld b,018h
-laf9dh:
+nxt_9d:
 	exx
-	call sub_b8e4h
+	call iy_de
 	exx
-	jr nz,lafe4h
+	jr nz,nxt_e4
 	ld a,(0ca4ah)
 	cp 00ch
-	jr nz,lafc0h
+	jr nz,not_0c
 	ld a,(ix+00ah)
 	cp 003h
-	jr nz,lafc0h
+	jr nz,not_0c
 	ld a,(ix+00bh)
 	cp 006h
-	jr nz,lafc0h
+	jr nz,not_0c
 	ld a,(0ca4bh)
 	cp 003h
-	jr nz,lafe4h
-lafc0h:
-	call sub_b5afh
-	jr nc,lafe4h
+	jr nz,nxt_e4
+not_0c:
+	call box_hit
+	jr nc,nxt_e4
 	ld a,(ix+000h)
 	and 07fh
 	sub 016h
 	cp 002h
-	jr c,lafe4h
+	jr c,nxt_e4
 	ld a,(ix+000h)
 	and 07fh
 	sub 010h
 	cp 002h
-	jr nc,lafe1h
+	jr nc,do_e1
 	ld c,010h
 	xor a
-	call sub_b377h
-lafe1h:
-	call sub_b456h
-lafe4h:
+	call arm_e7
+do_e1:
+	call ix_10
+nxt_e4:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz laf9dh
-lafedh:
+	djnz nxt_9d
+nxt_ed:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz laf91h
+	djnz nxt_91
 	exx
 	ret
-sub_aff7h:
+; AFF7h. Walks the marks at DF80h against the actors at D800h.
+df_d8:
 	ld iy,0df80h
 	exx
 	ld b,008h
-laffeh:
+nxt_fe:
 	exx
-	call sub_b787h
-	jr nz,lb02dh
+	call nz_iy
+	jr nz,nxt_2d
 	ld ix,0d800h
 	ld b,004h
-lb00ah:
+nxt_0a:
 	exx
-	call sub_b991h
+	call iy_d8
 	exx
-	jr nz,lb024h
-	call sub_b5afh
-	jr nc,lb024h
+	jr nz,nxt_24
+	call box_hit
+	jr nc,nxt_24
 	ld a,(ix+007h)
 	ld c,003h
 	and 080h
-	jr nz,lb021h
+	jr nz,c_03
 	ld c,006h
-lb021h:
-	call sub_b469h
-lb024h:
+c_03:
+	call pop_71
+nxt_24:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz lb00ah
-lb02dh:
+	djnz nxt_0a
+nxt_2d:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz laffeh
+	djnz nxt_fe
 	exx
 	ret
-sub_b037h:
+; B037h. Walks CC80h when E1D0h is clear and the player box returns Z.
+cc_e1:
 	ld a,(0e1d0h)
 	or a
 	ret nz
-	call sub_b6cch
+	call add_43
 	ret nz
 	ld iy,0cc80h
 	ld b,030h
-lb046h:
+nxt_46:
 	exx
-	call sub_b7bfh
+	call gfx_iy
 	exx
-	jr nz,lb060h
-	call sub_b5afh
-	jr nc,lb060h
+	jr nz,nxt_60
+	call box_hit
+	jr nc,nxt_60
 	ld a,(0cb00h)
 	cp 002h
-	jr z,lb06ah
+	jr z,do_6a
 	cp 00bh
-	jr z,lb06ah
-	call sub_b563h
-lb060h:
+	jr z,do_6a
+	call clear_iy
+nxt_60:
 	exx
 	ld de,00008h
 	add iy,de
 	exx
-	djnz lb046h
+	djnz nxt_46
 	ret
-lb06ah:
-	call sub_b5a4h
+do_6a:
+	call drop_iy
 	xor a
 	ld (iy+000h),a
 	ld (0cb52h),a
@@ -2424,309 +2453,317 @@ lb06ah:
 	pop hl
 	pop bc
 	jp 06a38h
-sub_b085h:
+; B085h. Walks the 30h slots at CC80h against the actors at CE00h.
+cc_ce:
 	ld iy,0cc80h
 	exx
 	ld b,030h
-lb08ch:
+nxt_8c:
 	exx
-	call sub_b7b6h
-	jr nz,lb0dbh
+	call nz_cc
+	jr nz,step_db
 	ld ix,0ce00h
 	ld b,018h
-lb098h:
+nxt_98:
 	ld a,(iy+000h)
 	cp 001h
-	jr z,lb0a8h
+	jr z,k_01
 	cp 004h
-	jr z,lb0a8h
+	jr z,k_01
 	cp (ix+01bh)
-	jr z,lb0d2h
-lb0a8h:
+	jr z,nxt_d2
+k_01:
 	ld a,(ix+00ah)
 	cp (iy+004h)
-	jr nz,lb0d2h
-lb0b0h:
+	jr nz,nxt_d2
+y_eq:
 	ld a,(ix+00bh)
 	cp (iy+005h)
-	jr nz,lb0d2h
+	jr nz,nxt_d2
 	exx
-	call sub_b8ech
+	call box_14
 	exx
-	jr nz,lb0d2h
-	call sub_b5afh
-	jr nc,lb0d2h
+	jr nz,nxt_d2
+	call box_hit
+	jr nc,nxt_d2
 	ld a,(ix+000h)
 	and 07fh
 	sub 016h
 	cp 002h
-	jr c,lb0d2h
-	call sub_b563h
-lb0d2h:
+	jr c,nxt_d2
+	call clear_iy
+nxt_d2:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz lb098h
-lb0dbh:
+	djnz nxt_98
+step_db:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz lb08ch
+	djnz nxt_8c
 	exx
 	ret
-sub_b0e5h:
+; B0E5h. Walks 10h slots at CC80h against the actors at D800h.
+cc_d8:
 	ld iy,0cc80h
 	exx
 	ld b,010h
-lb0ech:
+nxt_ec:
 	exx
-	call sub_b7b6h
-	jr nz,lb13fh
+	call nz_cc
+	jr nz,nxt_3f
 	ld ix,0d800h
 	ld b,004h
-lb0f8h:
+nxt_f8:
 	exx
-	call sub_b999h
+	call iy_3
 	exx
-	jr nz,lb136h
+	jr nz,nxt_36
 	ld a,(iy+000h)
 	cp 001h
-	jr z,lb117h
+	jr z,k_04
 	cp 004h
-	jr z,lb117h
+	jr z,k_04
 	cp 002h
-	jr z,lb136h
+	jr z,nxt_36
 	ld a,(ix+000h)
 	cp 00bh
-	jr nz,lb136h
-	jr lb11eh
-lb117h:
+	jr nz,nxt_36
+	jr do_11
+k_04:
 	ld a,(ix+000h)
 	cp 00bh
-	jr z,lb136h
-lb11eh:
+	jr z,nxt_36
+do_11:
 	ld a,(ix+00ah)
 	cp (iy+004h)
-	jr nz,lb136h
+	jr nz,nxt_36
 	ld a,(ix+00bh)
 	cp (iy+005h)
-	jr nz,lb136h
-	call sub_b5afh
-	jr nc,lb136h
-	call sub_b563h
-lb136h:
+	jr nz,nxt_36
+	call box_hit
+	jr nc,nxt_36
+	call clear_iy
+nxt_36:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz lb0f8h
-lb13fh:
+	djnz nxt_f8
+nxt_3f:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz lb0ech
+	djnz nxt_ec
 	exx
 	ret
-sub_b149h:
+; B149h. When DFF8h is set, runs the three hit passes.
+on_f8:
 	ld a,(0dff8h)
 	or a
 	ret z
-	call sub_b156h
-	call sub_b170h
-	jr lb1b1h
-sub_b156h:
+	call id_04
+	call ce_37
+	jr d8_f8
+; B156h. Returns when active_id is 4. A hit uses C of 10h.
+id_04:
 	ld a,(0cb21h)
 	cp 004h
 	ret z
-	call sub_b5cch
+	call ply_box
 	ret nz
 	exx
 	call 0b889h
 	exx
 	ret nz
-	call sub_b5afh
+	call box_hit
 	ret nc
 	ld c,010h
 	xor a
-	jp sub_b377h
-sub_b170h:
+	jp arm_e7
+; B170h. Walks CE00h when D437h is clear. Kinds below 13h are the hits.
+ce_37:
 	ld a,(0d437h)
 	or a
 	ret nz
 	call 0b889h
 	ld ix,0ce00h
 	ld b,018h
-lb17eh:
+nxt_7e:
 	exx
-	call sub_b90ah
+	call box_10
 	exx
-	jr nz,lb1a7h
-	call sub_b5afh
-	jr nc,lb1a7h
+	jr nz,nxt_a7
+	call box_hit
+	jr nc,nxt_a7
 	ld a,(ix+000h)
 	and 07fh
 	cp 013h
-	jr nc,lb1a7h
+	jr nc,nxt_a7
 	ld a,(ix+000h)
 	and 07fh
 	sub 010h
 	cp 002h
-	jr nc,lb1a4h
+	jr nc,do_a4
 	ld c,006h
 	xor a
-	call sub_b377h
-lb1a4h:
-	call sub_b456h
-lb1a7h:
+	call arm_e7
+do_a4:
+	call ix_10
+nxt_a7:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz lb17eh
+	djnz nxt_7e
 	ret
-lb1b1h:
+d8_f8:
 	call 0b889h
 	ld ix,0d800h
 	ld b,004h
-lb1bah:
+nxt_ba:
 	exx
-	call sub_b9b5h
+	call cell_3
 	exx
-	jr nz,lb1d6h
+	jr nz,nxt_d6
 	ld a,(ix+000h)
 	cp 008h
-	jr z,lb1cch
+	jr z,do_cc
 	cp 005h
-	jr nz,lb1d6h
-lb1cch:
-	call sub_b5afh
-	jr nc,lb1d6h
+	jr nz,nxt_d6
+do_cc:
+	call box_hit
+	jr nc,nxt_d6
 	ld c,003h
-	call sub_b469h
-lb1d6h:
+	call pop_71
+nxt_d6:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz lb1bah
+	djnz nxt_ba
 	ret
-lb1e0h:
+tail_41:
 	ld a,(0d881h)
 	inc a
-	jr z,lb208h
+	jr z,do_08
 	ld a,(0d88ah)
 	inc a
-	jr nz,lb1f7h
+	jr nz,nz_83
 	ld a,(0d680h)
 	or a
-	jr nz,lb1f7h
+	jr nz,nz_83
 	ld a,(0d69ch)
 	or a
 	ret z
-lb1f7h:
+nz_83:
 	ld a,(0d883h)
 	inc a
-	jr nz,lb208h
+	jr nz,do_08
 	ld a,(0d678h)
 	or a
-	jr nz,lb208h
+	jr nz,do_08
 	ld a,(0d68ch)
 	or a
 	ret z
-lb208h:
+do_08:
 	ld a,(0ca8dh)
 	or a
 	ret nz
-	call sub_b23ah
+	call lim_c0
 	ret nz
 	ld a,(0cb00h)
 	cp 00bh
 	ret z
 	cp 002h
-	jr nz,lb221h
+	jr nz,not_02
 	ld a,(0cb0eh)
 	cp 003h
 	ret c
-lb221h:
-	call sub_b6cch
+not_02:
+	call add_43
 	ret nz
 	exx
-	call sub_b804h
+	call slot_76
 	exx
 	ret nz
-	call sub_b5afh
+	call box_hit
 	ret nc
 	call 06a38h
 	call 08d9dh
 	ld a,009h
 	jp 08da5h
-sub_b23ah:
+; B23Ah. Compares D760h with the limit from D8C0h, near_id, and gfx_id.
+lim_c0:
 	ld b,003h
 	ld a,(0d8c0h)
 	or a
-	jr nz,lb253h
+	jr nz,cmp_c0
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lb253h
+	jr nz,cmp_c0
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lb253h
+	jr nz,cmp_c0
 	ld b,001h
-lb253h:
+cmp_c0:
 	ld a,(0d760h)
 	cp b
 	ret
-sub_b258h:
-	call sub_b25dh
-	jr lb29ah
-sub_b25dh:
-	call sub_b6cch
+; B258h. Runs the kind 18h pass, then the E060h pass.
+both_18:
+	call kind_18
+	jr e0_60
+; B25Dh. Walks CE00h for kind 18h.
+kind_18:
+	call add_43
 	ret nz
 	ld ix,0ce00h
 	ld b,018h
-lb267h:
+nxt_67:
 	exx
-	call sub_b90ah
+	call box_10
 	exx
-	jr nz,lb290h
+	jr nz,nxt_90
 	ld a,(ix+000h)
 	and 07fh
 	cp 018h
-	jr nz,lb290h
-	call sub_b5afh
-	jr nc,lb290h
+	jr nz,nxt_90
+	call box_hit
+	jr nc,nxt_90
 	push ix
 	push de
 	push bc
 	push hl
 	call 06a38h
 	call 07ae8h
-	call sub_b2c0h
+	call pick_r
 	pop hl
 	pop bc
 	pop de
 	pop ix
 	ret
-lb290h:
+nxt_90:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz lb267h
+	djnz nxt_67
 	ret
-lb29ah:
+e0_60:
 	ld a,(0e060h)
 	or a
 	ret z
-	call sub_b6cch
+	call add_43
 	ret nz
 	exx
 	call 0b2f9h
 	exx
-	call sub_b5afh
+	call box_hit
 	ret nc
 	call 06a38h
 	xor a
@@ -2736,42 +2773,36 @@ lb29ah:
 	ld (hl),0e0h
 	ld bc,00007h
 	ldir
-sub_b2c0h:
+; B2C0h. Picks a byte from the 16-byte list and jumps to 08DD3h.
+pick_r:
 	ld l,00fh
 	ld a,(0cb73h)
 	cp 003h
-	jr c,lb2cbh
+	jr c,use_l
 	ld l,007h
-lb2cbh:
+use_l:
 	ld a,r
 	and l
-	ld hl,lb2e9h
+	ld hl,tab_r
 	call add_hl_a
 	ld a,(hl)
 	push af
 	cp 031h
-	jr nc,lb2e5h
+	jr nc,pop_r
 	ld a,(0cb73h)
 	cp 003h
-	jr nc,lb2e5h
+	jr nc,pop_r
 	inc a
 	ld (0cb73h),a
-lb2e5h:
+pop_r:
 	pop af
 	jp 08dd3h
-lb2e9h:
-	ld (03337h),a
-	inc (hl)
-	dec (hl)
-	dec sp
-	dec (hl)
-	ld (hl),02eh
-	ld l,038h
-	ld a,(0392fh)
-	cpl
-	jr nc,lb334h
-	ld h,e
-	ret po
+tab_r:
+	defb 032h,037h,033h,034h,035h,03bh,035h,036h
+	defb 02eh,02eh,038h,03ah,02fh,039h,02fh,030h
+; B2F9h. HL is E063h plus 10h and E065h plus 8. DE is 0810h.
+box_e0:
+	ld a,(0e063h)
 	add a,010h
 	ld l,a
 	ld a,(0e065h)
@@ -2779,20 +2810,22 @@ lb2e9h:
 	ld h,a
 	ld de,00810h
 	ret
-	call sub_b5cch
+; B309h. Walks the two slots at D4C0h. A hit calls 07B09h with C of 18h.
+d4_2:
+	call ply_box
 	ret nz
 	ld ix,0d4c0h
 	ld b,002h
-lb313h:
+nxt_13:
 	exx
-	call sub_ba1dh
+	call alive_4
 	exx
-	jr nz,lb32eh
-	call sub_b5afh
-	jr nc,lb32eh
+	jr nz,nxt_2e
+	call box_hit
+	jr nc,nxt_2e
 	ld c,018h
 	xor a
-	call sub_b393h
+	call do_dc
 	push hl
 	push de
 	push bc
@@ -2800,14 +2833,16 @@ lb313h:
 	pop bc
 	pop de
 	pop hl
-lb32eh:
+nxt_2e:
 	exx
 	ld de,00010h
 	add ix,de
-lb334h:
+step_2:
 	exx
-	djnz lb313h
+	djnz nxt_13
 	ret
+; B338h. Screen 2 and the kind 9 actor at D820h arm CB54h.
+scr_02:
 	ld a,(0ca4bh)
 	cp 002h
 	ret nz
@@ -2819,14 +2854,14 @@ lb334h:
 	sub 008h
 	cp 004h
 	ret nc
-	call sub_b5cch
+	call ply_box
 	exx
-	call sub_ba71h
+	call off_0d
 	exx
-	call sub_b5afh
+	call box_hit
 	ret nc
 	ld c,004h
-	call sub_b371h
+	call zero_e7
 	ld a,(0cb54h)
 	or a
 	ret nz
@@ -2835,11 +2870,13 @@ lb334h:
 	ld a,009h
 	ld (0cb56h),a
 	ret
-sub_b371h:
+; B371h. Stores 0 at D4E7h and joins the hit call.
+zero_e7:
 	xor a
 	ld (0d4e7h),a
-	jr sub_b393h
-sub_b377h:
+	jr do_dc
+; B377h. Stores A at D4E7h unless edge_id or busy is set.
+arm_e7:
 	ld (0d4e7h),a
 	ld a,(0ca41h)
 	and a
@@ -2853,18 +2890,20 @@ sub_b377h:
 	jp z,08dbdh
 	cp 012h
 	jp z,08dbdh
-sub_b393h:
+; B393h. Calls the gate, 08DC6h, 08DCBh, and 06B16h.
+do_dc:
 	push hl
 	push de
 	push bc
-	call sub_b3a5h
+	call gate_3d
 	call 08dc6h
 	call 08dcbh
 	pop bc
 	pop de
 	pop hl
 	jp 06b16h
-sub_b3a5h:
+; B3A5h. Returns when CB3Dh is set or handler_index is 14h.
+gate_3d:
 	ld a,(0cb3dh)
 	or a
 	ret nz
@@ -2873,49 +2912,52 @@ sub_b3a5h:
 	ret z
 	ld a,(0d4e7h)
 	or a
-	jr z,lb3c2h
+	jr z,no_3d
 	ld a,(0cb21h)
 	cp 005h
-	jr nz,lb3c2h
+	jr nz,no_3d
 	ld a,c
 	rra
 	and 07fh
 	ld c,a
-lb3c2h:
+no_3d:
 	ld hl,0ca53h
 	ld a,(hl)
 	sub c
-	jr z,lb3cdh
-	jr c,lb3cdh
+	jr z,clr_hl
+	jr c,clr_hl
 	ld (hl),a
 	ret
-lb3cdh:
+clr_hl:
 	ld (hl),000h
 	call 08dadh
 	ld a,(0ca53h)
 	or a
 	jp z,08dbdh
 	ret
-sub_b3dah:
+; B3DAh. Counts byte 10h down and pops the saved registers.
+dec_10:
 	push hl
 	push de
 	push bc
-	call sub_b3e3h
-	jp lb465h
-sub_b3e3h:
+	call step_10
+	jp pop_3
+; B3E3h. Counts byte 10h down when it is not FFh.
+step_10:
 	ld a,(ix+010h)
 	cp 0ffh
 	ret z
 	call 06a40h
 	ld (ix+01fh),004h
 	dec (ix+010h)
-	jr z,lb3f8h
+	jr z,hit_0
 	jp 07af9h
-lb3f8h:
-	call sub_b401h
+hit_0:
+	call phase_a
 	call 07af0h
 	jp 07ae0h
-sub_b401h:
+; B401h. When phase is 0 and the kind is below 0Ah, calls 07B01h.
+phase_a:
 	ld a,(0ca5fh)
 	and a
 	ret nz
@@ -2924,7 +2966,7 @@ sub_b401h:
 	cp 00ah
 	ret nc
 	ld a,(0cab5h)
-	ld hl,lb447h
+	ld hl,tab_47
 	call add_hl_a
 	ld a,(0ca03h)
 	ld b,a
@@ -2936,42 +2978,38 @@ sub_b401h:
 	and 00fh
 	ld c,000h
 	cp 004h
-	jr c,lb433h
+	jr c,band_c
 	inc c
 	cp 008h
-	jr c,lb433h
+	jr c,band_c
 	inc c
 	cp 00ch
-	jr c,lb433h
+	jr c,band_c
 	inc c
-lb433h:
+band_c:
 	ld a,c
 	add a,02eh
 	ld c,a
 	cp 031h
-	jr nz,lb444h
+	jr nz,do_44
 	ld a,(0d600h)
 	ld b,a
 	ld a,(0d604h)
 	or b
 	ret z
-lb444h:
+do_44:
 	jp 07b01h
-lb447h:
-	or b
-	cp b
-	ret z
-	ret nc
-	ret c
-	ret po
-	ret pe
-sub_b44eh:
+tab_47:
+	defb 0b0h,0b8h,0c8h,0d0h,0d8h,0e0h,0e8h
+; B44Eh. Calls 07AC8h and pops the saved registers.
+pop_c8:
 	push hl
 	push de
 	push bc
 	call 07ac8h
-	jr lb465h
-sub_b456h:
+	jr pop_3
+; B456h. Returns when byte 10h is FFh, then calls 07AF0h and 07AE0h.
+ix_10:
 	ld a,(ix+010h)
 	cp 0ffh
 	ret z
@@ -2980,70 +3018,74 @@ sub_b456h:
 	push bc
 	call 07af0h
 	call 07ae0h
-lb465h:
+pop_3:
 	pop bc
 	pop de
 	pop hl
 	ret
-sub_b469h:
+; B469h. Subtracts C from byte 10h and pops the saved registers.
+pop_71:
 	push hl
 	push de
 	push bc
-	call sub_b471h
-	jr lb465h
-sub_b471h:
+	call sub_10
+	jr pop_3
+; B471h. Subtracts C from byte 10h.
+sub_10:
 	push bc
-	call sub_b502h
+	call kind_5
 	pop bc
 	ld a,(ix+010h)
 	sub c
-	jr nc,lb47dh
+	jr nc,st_10
 	xor a
-lb47dh:
+st_10:
 	ld (ix+010h),a
 	and a
-	jr z,lb4c0h
+	jr z,end_10
 	push bc
-	call sub_b4a3h
+	call kind_c
 	pop bc
 	ld (ix+016h),000h
 	ld a,c
 	add a,a
 	add a,a
 	cp 00ah
-	jr nc,lb495h
+	jr nc,cap_a
 	ld a,00ah
-lb495h:
+cap_a:
 	ld (ix+017h),a
 	ld a,(ix+000h)
 	cp 009h
 	ret nz
 	ld (ix+013h),0fdh
 	ret
-sub_b4a3h:
+; B4A3h. Kinds 6, 8, and 0Ah use C of 18h. The others use 8.
+kind_c:
 	ld a,(ix+000h)
 	ld c,018h
 	cp 006h
-	jr z,lb4b6h
+	jr z,c_18
 	cp 00ah
-	jr z,lb4b6h
+	jr z,c_18
 	cp 008h
-	jr z,lb4b6h
+	jr z,c_18
 	ld c,008h
-lb4b6h:
+c_18:
 	ld a,(ix+010h)
 	cp c
 	jp nc,06c17h
 	jp 06c57h
-lb4c0h:
-	ld hl,lb520h
+end_10:
+	ld hl,st_20
 	ld a,(ix+000h)
 	call add_hl_a
 	ld a,(hl)
 	ld (ix+001h),a
 	ld (ix+016h),000h
 	ld (ix+017h),004h
-lb4d5h:
+; B4D5h. Clears D460h and D4C0h, then fills DC68h with E0h.
+clr_46:
 	ld hl,0d460h
 	ld bc,0005fh
 	call fill_byte
@@ -3061,7 +3103,8 @@ lb4d5h:
 	ld bc,0000fh
 	ld a,0e0h
 	jp fill_with
-sub_b502h:
+; B502h. Kind 5 copies the pair at bytes 0Ch and 0Dh and clears it.
+kind_5:
 	ld a,(ix+000h)
 	cp 005h
 	ret nz
@@ -3074,32 +3117,20 @@ sub_b502h:
 	ld (ix+00ch),a
 	ld (ix+016h),a
 	or a
-lb520h:
+st_20:
 	ret
-	nop
-	nop
-	dec c
-	rrca
-	jr nz,$+34
-	jr nz,lb538h
-	djnz lb537h
-	ld b,079h
-	ld hl,lb534h
+	defb 000h,000h,00dh,00fh,020h,020h,020h,00fh,010h,00ch,006h
+; B52Ch. C is the byte at tab_34 plus the kind in C.
+byte_34:
+	ld a,c
+	ld hl,tab_34
 	call add_hl_a
 	ld c,(hl)
-lb534h:
+tab_34:
 	ret
-	ld (bc),a
-	ld (bc),a
-lb537h:
-	inc b
-lb538h:
-	nop
-	inc b
-	inc b
-	nop
-	nop
-sub_b53dh:
+	defb 002h,002h,004h,000h,004h,004h,000h,000h
+; B53Dh. C is 0Ah when D8A0h is set, 10h for kind 0Ah at D840h, otherwise the kind byte.
+c_a0:
 	ld a,(0d8a0h)
 	and a
 	ld c,00ah
@@ -3111,18 +3142,14 @@ sub_b53dh:
 	ld a,001h
 	ret z
 	ld a,(ix+000h)
-	ld hl,lb55ah
+	ld hl,tab_5a
 	call add_hl_a
 	ld c,(hl)
-lb55ah:
+tab_5a:
 	ret
-	nop
-	nop
-	ld (de),a
-	ld b,006h
-	ld b,018h
-	ld a,(bc)
-sub_b563h:
+	defb 000h,000h,012h,006h,006h,006h,018h,00ah
+; B563h. Clears the IY slot through call_6e6c_07.
+clear_iy:
 	push hl
 	push de
 	push bc
@@ -3138,38 +3165,40 @@ sub_b563h:
 	ld c,001h
 	ld a,(iy+002h)
 	sub 004h
-	jr nc,lb584h
+	jr nc,y_ge
 	xor a
-lb584h:
+y_ge:
 	and 0feh
 	cp 0b0h
-	jr c,lb58ch
+	jr c,cap_b0
 	ld a,0b0h
-lb58ch:
+cap_b0:
 	ld l,a
 	ld a,(iy+003h)
 	sub 004h
-	jr nc,lb595h
+	jr nc,x_ge
 	xor a
-lb595h:
+x_ge:
 	and 0feh
 	cp 0b0h
-	jr c,lb59dh
+	jr c,cap_x
 	ld a,0b0h
-lb59dh:
+cap_x:
 	ld h,a
 	call 08db5h
-lb5a1h:
-	jp lb465h
-sub_b5a4h:
+pop_iy:
+	jp pop_3
+; B5A4h. Clears the IY slot and pops the saved registers.
+drop_iy:
 	push hl
 	push de
 	push bc
 	push iy
 	pop hl
 	call call_6e6c_07
-	jr lb5a1h
-sub_b5afh:
+	jr pop_iy
+; B5AFh. Returns carry when the box in HL and DE overlaps the alternate box.
+box_hit:
 	exx
 	ld a,d
 	exx
@@ -3179,65 +3208,67 @@ sub_b5afh:
 	ld a,h
 	exx
 	sub h
-	jr nc,lb5bch
+	jr nc,abs_h
 	neg
-lb5bch:
+abs_h:
 	cp c
 	ret nc
 	exx
 	ld a,l
 	exx
 	sub l
-	jr c,lb5c8h
+	jr c,abs_l
 	exx
 	cp e
 	exx
 	ret
-lb5c8h:
+abs_l:
 	neg
 	cp e
 	ret
-sub_b5cch:
+; B5CCh. Returns Z with the player box in HL and DE.
+ply_box:
 	ld a,(0ca4ah)
 	cp 00ah
-	jr nz,lb5e6h
+	jr nz,not_0a
 	ld a,(0ca4bh)
 	cp 00bh
-	jr z,lb5f2h
+	jr z,do_f2
 	cp 00ch
-	jr z,lb5f2h
+	jr z,do_f2
 	cp 010h
-	jr z,lb5f2h
+	jr z,do_f2
 	cp 011h
-	jr z,lb5f2h
-lb5e6h:
+	jr z,do_f2
+not_0a:
 	ld a,(0ca8dh)
 	or a
-	jr nz,lb5f2h
+	jr nz,do_f2
 	ld a,(0cb32h)
 	or a
-	jr nz,lb646h
-lb5f2h:
-	call sub_b624h
+	jr nz,ret_nz
+do_f2:
+	call de_op
 	ld a,(0ca8dh)
 	or a
-	jr z,lb5fdh
+	jr z,add_l
 	xor a
 	ret
-lb5fdh:
+add_l:
 	push af
 	ld a,(0cb43h)
 	add a,l
 	ld l,a
-	call sub_b608h
+	call cb_28
 	pop af
 	ret
-sub_b608h:
+; B608h. CB28h of 1 copies CB29h to E. Any other set value shifts L.
+cb_28:
 	ld a,(0cb28h)
 	or a
 	ret z
 	dec a
-	jr z,lb61fh
+	jr z,e_29
 	ld a,(0cb29h)
 	ld c,a
 	sub 004h
@@ -3249,114 +3280,83 @@ sub_b608h:
 	sub c
 	ld l,a
 	ret
-lb61fh:
+e_29:
 	ld a,(0cb29h)
 	ld e,a
 	ret
-sub_b624h:
+; B624h. op_id below 0Ch picks the player size.
+de_op:
 	ld a,(0cb01h)
 	cp 00ch
-	jr nc,lb646h
+	jr nc,ret_nz
 	call dispatch_a
-	ld c,c
-	or (hl)
-	ld c,c
-	or (hl)
-	ld d,b
-	or (hl)
-	ld c,c
-	or (hl)
-	ld h,d
-	or (hl)
-	ld c,c
-	or (hl)
-	ld c,c
-	or (hl)
-	ld h,d
-	or (hl)
-	ld c,c
-	or (hl)
-	ld c,c
-	or (hl)
-	ld c,c
-	or (hl)
-	ld l,c
-	or (hl)
-lb646h:
+	defw de_1c,de_1c,de_06,de_1c,de_14,de_1c
+	defw de_1c,de_14,de_1c,de_1c,de_1c,de_10
+ret_nz:
 	or 001h
 	ret
-	call sub_b8bbh
+; B649h. HL is the position and DE is 061Ch.
+de_1c:
+	call hl_pos
 	ld de,0061ch
 	ret
-	call sub_b8bbh
+; B650h. DE is 0E06h, or 080Dh when dir is below 3.
+de_06:
+	call hl_pos
 	ld de,00e06h
 	ld a,(0cb0eh)
 	cp 003h
-	jr nc,lb660h
+	jr nc,clr_a
 	ld de,0080dh
-lb660h:
+clr_a:
 	xor a
 	ret
-	call sub_b8bbh
+; B662h. HL is the position and DE is 0614h.
+de_14:
+	call hl_pos
 	ld de,00614h
 	ret
-	call sub_b8bbh
+; B669h. HL is the position and DE is 0810h.
+de_10:
+	call hl_pos
 	ld de,00810h
 	ret
-sub_b670h:
+; B670h. Pager 0Ah screens 0Bh, 0Ch, 10h, and 11h skip the CB32h test.
+wide_0a:
 	ld a,(0ca4ah)
 	cp 00ah
-	jr nz,lb68ah
+	jr nz,chk_32
 	ld a,(0ca4bh)
 	cp 00bh
-	jr z,lb690h
+	jr z,do_90
 	cp 00ch
-	jr z,lb690h
+	jr z,do_90
 	cp 010h
-	jr z,lb690h
+	jr z,do_90
 	cp 011h
-	jr z,lb690h
-lb68ah:
+	jr z,do_90
+chk_32:
 	ld a,(0cb32h)
 	or a
-	jr nz,lb646h
-lb690h:
-	call sub_b69bh
+	jr nz,ret_nz
+do_90:
+	call de_op2
 	push af
 	ld a,(0cb43h)
 	add a,l
 	ld l,a
 	pop af
 	ret
-sub_b69bh:
+; B69Bh. op_id below 0Ch picks the second size.
+de_op2:
 	ld a,(0cb01h)
 	cp 00ch
-	jr nc,lb646h
+	jr nc,ret_nz
 	call dispatch_a
-	cp l
-	or (hl)
-	cp l
-	or (hl)
-	ld d,b
-	or (hl)
-	cp l
-	or (hl)
-	ld h,d
-	or (hl)
-	cp l
-	or (hl)
-	cp l
-	or (hl)
-	ld h,d
-	or (hl)
-	cp l
-	or (hl)
-	cp l
-	or (hl)
-	cp l
-	or (hl)
-	ld l,c
-	or (hl)
+	defw de_08,de_08,de_06,de_08,de_14,de_08
+	defw de_08,de_14,de_08,de_08,de_08,de_10
+; B6BDh. L is pos0 minus 0Ch and DE is 0508h.
+de_08:
 	ld a,(0cb03h)
 	sub 00ch
 	ld l,a
@@ -3365,50 +3365,45 @@ sub_b69bh:
 	ld de,00508h
 	xor a
 	ret
-sub_b6cch:
+; B6CCh. Takes that size and adds CB43h to L.
+add_43:
 	ld a,(0cb32h)
 	or a
-	jp nz,lb646h
-	call sub_b6deh
+	jp nz,ret_nz
+	call de_op3
 	push af
 	ld a,(0cb43h)
 	add a,l
 	ld l,a
 	pop af
 	ret
-sub_b6deh:
+; B6DEh. op_id below 0Ch picks the third size.
+de_op3:
 	ld a,(0cb01h)
 	cp 00ch
-	jp nc,lb646h
+	jp nc,ret_nz
 	call dispatch_a
-	ld bc,001b7h
-	or a
-	ld d,b
-	or (hl)
-	ld bc,001b7h
-	or a
-	ld bc,001b7h
-	or a
-	ld bc,001b7h
-	or a
-	ld bc,001b7h
-	or a
-	ex af,af'
-	or a
-	call sub_b8bbh
+	defw de_04,de_04,de_06,de_04,de_04,de_04
+	defw de_04,de_04,de_04,de_04,de_04,de_88
+; B701h. HL is the position and DE is 0604h.
+de_04:
+	call hl_pos
 	ld de,00604h
 	ret
-	call sub_b8bbh
+; B708h. HL is the position and DE is 0808h.
+de_88:
+	call hl_pos
 	ld de,00808h
 	ret
-sub_b70fh:
+; B70Fh. dir picks a word at off_72 and adds it to the position. DE starts at 0204h.
+off_dir:
 	ld de,00204h
 	ld a,(0cb0eh)
 	dec a
-	ld hl,lb72ch
+	ld hl,off_72
 	add a,a
 	call add_hl_a
-	call sub_ac33h
+	call word_hl
 	ld a,(0cb03h)
 	add a,l
 	ld l,a
@@ -3417,36 +3412,16 @@ sub_b70fh:
 	ld h,a
 	xor a
 	ret
-lb72ch:
-	ret po
-	nop
-	nop
-	nop
-	call po,0e4f6h
-	ld a,(bc)
-sub_b734h:
+off_72:
+	defw 000e0h,00000h,0f6e4h,00ae4h
+; B734h. The IY kind picks the box.
+box_iy:
 	ld a,(iy+000h)
 	call dispatch_a
-	ld b,(hl)
-	or (hl)
-	ld c,(hl)
-	or a
-	ld c,(hl)
-	or a
-	ld b,(hl)
-	or (hl)
-	ld b,(hl)
-	or (hl)
-	ld b,(hl)
-	or (hl)
-	ld e,(hl)
-	or a
-	ld b,(hl)
-	or (hl)
-	ld b,(hl)
-	or (hl)
-	ld c,(hl)
-	or a
+	defw ret_nz,box_02,box_02,ret_nz,ret_nz,ret_nz
+	defw box_0b,ret_nz,ret_nz,box_02
+; B74Eh. L is IY byte 3 plus 2 and H is byte 5 plus 1. DE is 0102h.
+box_02:
 	ld a,(iy+003h)
 	add a,002h
 	ld l,a
@@ -3456,9 +3431,11 @@ sub_b734h:
 	ld de,00102h
 	xor a
 	ret
+; B75Eh. IY byte 0Bh below 2 uses DE of 0310h. Otherwise DE is 0806h.
+box_0b:
 	ld a,(iy+00bh)
 	cp 002h
-	jr c,lb776h
+	jr c,tall_b
 	ld de,00806h
 	ld a,(iy+003h)
 	add a,006h
@@ -3468,7 +3445,7 @@ sub_b734h:
 	ld h,a
 	xor a
 	ret
-lb776h:
+tall_b:
 	ld de,00310h
 	ld a,(iy+003h)
 	add a,010h
@@ -3478,22 +3455,24 @@ lb776h:
 	ld h,a
 	xor a
 	ret
-sub_b787h:
+; B787h. A set IY kind builds HL from bytes 2 and 3. DE is 1830h.
+nz_iy:
 	ld a,(iy+000h)
 	or a
-	jp z,lb646h
-	jr lb7a5h
-sub_b790h:
+	jp z,ret_nz
+	jr wide_30
+; B790h. Also requires cell0 and cell1 to match IY bytes 4 and 5.
+cell_iy:
 	ld a,(iy+000h)
 	or a
-	jp z,lb646h
+	jp z,ret_nz
 	ld a,(0ca50h)
 	cp (iy+004h)
 	ret nz
 	ld a,(0ca51h)
 	cp (iy+005h)
 	ret nz
-lb7a5h:
+wide_30:
 	ld a,(iy+002h)
 	add a,020h
 	ld l,a
@@ -3503,34 +3482,36 @@ lb7a5h:
 	ld de,01830h
 	xor a
 	ret
-sub_b7b6h:
+; B7B6h. A set IY kind builds the box with DE of 060Ch.
+nz_cc:
 	ld a,(iy+000h)
 	or a
-	jp z,lb646h
-	jr lb7f3h
-sub_b7bfh:
+	jp z,ret_nz
+	jr box_0c
+; B7BFh. The kind must match the gfx_id limit, and the cells must match.
+gfx_iy:
 	ld a,(iy+000h)
 	ld e,a
 	or a
-	jp z,lb646h
+	jp z,ret_nz
 	ld d,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lb7e0h
+	jr nz,cmp_d
 	dec d
 	ld a,(0ca77h)
 	and a
-	jr nz,lb7e0h
+	jr nz,cmp_d
 	dec d
 	ld a,(0ca65h)
 	ld d,002h
 	and a
-	jr nz,lb7e0h
+	jr nz,cmp_d
 	dec d
-lb7e0h:
+cmp_d:
 	ld a,e
 	cp d
-	jp nz,lb646h
+	jp nz,ret_nz
 	ld de,(0ca50h)
 	ld a,e
 	cp (iy+004h)
@@ -3538,7 +3519,7 @@ lb7e0h:
 	ld a,d
 	cp (iy+005h)
 	ret nz
-lb7f3h:
+box_0c:
 	ld a,(iy+002h)
 	add a,00ah
 	ld l,a
@@ -3548,25 +3529,26 @@ lb7f3h:
 	ld de,0060ch
 	xor a
 	ret
-sub_b804h:
+; B804h. The D760h kind must match the limit, and the cells must match.
+slot_76:
 	ld ix,0d760h
 	ld a,(ix+000h)
 	or a
-	jp z,lb646h
+	jp z,ret_nz
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lb826h
+	jr nz,cmp_b
 	dec b
 	ld a,(0d8c0h)
 	or a
-	jr nz,lb826h
+	jr nz,cmp_b
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lb826h
+	jr nz,cmp_b
 	dec b
-lb826h:
+cmp_b:
 	ld a,b
 	cp (ix+000h)
 	ret nz
@@ -3585,18 +3567,19 @@ lb826h:
 	ld de,00820h
 	xor a
 	ret
-sub_b84ah:
+; B84Ah. CB44h set and CB46h at least 4. dir picks the box.
+cb_44:
 	ld a,(0cb44h)
 	or a
-	jp z,lb646h
+	jp z,ret_nz
 	ld a,(0cb46h)
 	cp 004h
-	jp c,lb646h
+	jp c,ret_nz
 	ld a,(0cb0eh)
 	dec a
 	add a,a
 	add a,a
-	ld hl,lb879h
+	ld hl,tab_79
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -3609,49 +3592,36 @@ sub_b84ah:
 	ld a,(0cb03h)
 	add a,l
 	ld l,a
-lb872h:
+add_h:
 	ld a,(0cb05h)
 	add a,h
 	ld h,a
 	xor a
 	ret
-lb879h:
-	ld b,b
-	inc b
-	ret po
-	nop
-	ld b,b
-	inc b
-lb87fh:
-	jr nc,lb87fh
-	djnz lb8a3h
-	jp pe,010d8h
-	jr nz,lb872h
-	jr z,lb8c4h
-	ret m
-	rst 18h
+tab_79:
+	defb 040h,004h,0e0h,000h,040h,004h,030h,0feh
+	defb 010h,020h,0eah,0d8h,010h,020h,0eah,028h
+; B889h. DFF8h and CA61h pick one of the two boxes.
+at_f8:
+	ld a,(0dff8h)
 	or a
-	jp z,lb646h
+	jp z,ret_nz
 	ld a,(0ca61h)
 	or a
-	jp z,lb646h
+	jp z,ret_nz
 	dec a
 	call dispatch_a
-	and e
-	cp b
-	and e
-	cp b
-	xor (hl)
-	cp b
-	xor (hl)
-	cp b
-lb8a3h:
+	defw box_60,box_60,at_fe,at_fe
+; B8A3h. L is DFFDh and H is 60h. DE is 6010h.
+box_60:
 	ld a,(0dffdh)
 	ld l,a
 	ld h,060h
 	ld de,06010h
 	xor a
 	ret
+; B8AEh. H is DFFEh plus 8 and L is C0h. DE is 08C0h.
+at_fe:
 	ld a,(0dffeh)
 	add a,008h
 	ld h,a
@@ -3659,97 +3629,102 @@ lb8a3h:
 	ld de,008c0h
 	xor a
 	ret
-sub_b8bbh:
+; B8BBh. HL is pos0 and pos1, and A is 0.
+hl_pos:
 	ld a,(0cb03h)
 	ld l,a
 	ld a,(0cb05h)
 	ld h,a
 	xor a
-lb8c4h:
+ret_0:
 	ret
-sub_b8c5h:
+; B8C5h. Builds the CE00h box from the kind table.
+box_ce:
 	ld de,(0ca50h)
 	ld a,(ix+000h)
 	and 07fh
 	cp 010h
-	ld hl,0ba95h
-	jr nc,lb91dh
+	ld hl,t_95
+	jr nc,use_t
 	ld a,(ix+001h)
 	sub 008h
 	cp 002h
-	jp c,lb977h
-	ld hl,lba92h
-	jr lb91dh
-sub_b8e4h:
+	jp c,ret_1
+	ld hl,t_92
+	jr use_t
+; B8E4h. DE comes from IY bytes 4 and 5, then the CE00h box.
+iy_de:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
-	jr lb90eh
-sub_b8ech:
+	jr de_iy
+; B8ECh. The same box, and kind 14h uses the other table.
+box_14:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
 	ld a,(ix+000h)
 	and 07fh
 	cp 014h
-	ld hl,0babfh
-	jr z,lb91dh
+	ld hl,t_bf
+	jr z,use_t
 	cp 010h
-	ld hl,lbad1h
-	jr nc,lb91dh
-	ld hl,0baceh
-	jr lb91dh
-sub_b90ah:
+	ld hl,t_d1
+	jr nc,use_t
+	ld hl,t_ce
+	jr use_t
+; B90Ah. Kinds at least 10h use the second table.
+box_10:
 	ld de,(0ca50h)
-lb90eh:
+de_iy:
 	ld a,(ix+000h)
 	and 07fh
 	cp 010h
-	ld hl,0bab3h
-	jr nc,lb91dh
-	ld hl,lbab0h
-lb91dh:
+	ld hl,t_b3
+	jr nc,use_t
+	ld hl,t_b0
+use_t:
 	ld a,(ix+000h)
 	and 07fh
 	ld c,a
 	and a
-	jr z,lb977h
+	jr z,ret_1
 	cp 008h
-	jr nz,lb930h
+	jr nz,not_08
 	ld a,(0d441h)
 	and a
-	jr nz,lb977h
-lb930h:
+	jr nz,ret_1
+not_08:
 	call page_6000_0c
 	push de
 	call 07e35h
 	pop de
 	call after_123_a000_07
-	jr c,lb977h
+	jr c,ret_1
 	ld a,e
 	cp (ix+00ah)
-	jr nz,lb977h
+	jr nz,ret_1
 	ld a,d
 	cp (ix+00bh)
-	jr nz,lb977h
+	jr nz,ret_1
 	ld a,(ix+000h)
 	and 07fh
 	ld c,a
 	cp 013h
-	jr nz,lb95ah
+	jr nz,k_13
 	ld a,(ix+001h)
 	cp 002h
-	jr nc,lb977h
-lb95ah:
+	jr nc,ret_1
+k_13:
 	ld a,c
 	sub 010h
-	jr c,lb965h
+	jr c,add_3
 	ld c,a
 	add a,a
 	add a,c
 	call add_hl_a
-lb965h:
+add_3:
 	ld a,(hl)
 	and a
-	jr z,lb977h
+	jr z,ret_1
 	ld e,a
 	inc hl
 	ld d,(hl)
@@ -3760,80 +3735,84 @@ lb965h:
 	ld h,(ix+005h)
 	xor a
 	ret
-lb977h:
+ret_1:
 	or 001h
 	ret
-sub_b97ah:
+; B97Ah. Builds the D800h box for kinds 3 through 9.
+box_d8:
 	ld de,(0ca50h)
 	ld a,(ix+000h)
 	sub 003h
-	jr c,lb977h
+	jr c,ret_1
 	cp 007h
-	ld hl,lba92h
-	jr nz,lb9cah
-	ld hl,0ba95h
-	jr lb9cah
-sub_b991h:
+	ld hl,t_92
+	jr nz,have_t
+	ld hl,t_95
+	jr have_t
+; B991h. DE comes from IY bytes 4 and 5, then that D800h box.
+iy_d8:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
-	jr lb9b9h
-sub_b999h:
+	jr join_d
+; B999h. The D800h box from the IY cells, for a set kind.
+iy_3:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
 	ld a,(ix+000h)
 	and a
-	jr z,lb977h
+	jr z,ret_1
 	cp 003h
-	jr c,lb977h
+	jr c,ret_1
 	cp 007h
-	ld hl,0baceh
-	jr nz,lb9cah
-	ld hl,lbad1h
-	jr lb9cah
-sub_b9b5h:
+	ld hl,t_ce
+	jr nz,have_t
+	ld hl,t_d1
+	jr have_t
+; B9B5h. The cell box for kinds 3 through 6.
+cell_3:
 	ld de,(0ca50h)
-lb9b9h:
+join_d:
 	ld a,(ix+000h)
 	cp 003h
-	jr c,lb977h
+	jr c,ret_1
 	cp 007h
-	ld hl,lbab0h
-	jr nz,lb9cah
-	ld hl,0bab3h
-lb9cah:
+	ld hl,t_b0
+	jr nz,have_t
+	ld hl,t_b3
+have_t:
 	ld a,(ix+016h)
 	and a
-	jr z,lb977h
+	jr z,ret_1
 	ld a,(0ca76h)
 	and a
-	jr z,lb9ddh
+	jr z,xy_eq
 	ld a,(ix+012h)
 	cp 029h
-	jr nz,lb977h
-lb9ddh:
+	jr nz,ret_1
+xy_eq:
 	ld a,e
 	cp (ix+00ah)
-	jr nz,lb977h
+	jr nz,ret_1
 	ld a,d
 	cp (ix+00bh)
-	jr nz,lb977h
+	jr nz,ret_1
 	ld a,(ix+000h)
 	cp 007h
-	jr nz,lb9ffh
+	jr nz,k_07
 	ld a,(ix+014h)
 	and a
-	jp nz,lb977h
+	jp nz,ret_1
 	ld a,(ix+00dh)
 	cp 008h
-	jp z,lb977h
-lb9ffh:
+	jp z,ret_1
+k_07:
 	ld a,(ix+000h)
 	cp 00bh
-	jr z,lba0dh
+	jr z,take_d
 	ld a,(0ca77h)
 	and a
-	jp nz,lb977h
-lba0dh:
+	jp nz,ret_1
+take_d:
 	ld a,(hl)
 	ld e,a
 	inc hl
@@ -3846,34 +3825,36 @@ lba0dh:
 	ld l,c
 	xor a
 	ret
-sub_ba1dh:
+; BA1Dh. The D4C0h kind is set and its state is below 3.
+alive_4:
 	ld a,(ix+000h)
 	and a
-	jp z,lb977h
+	jp z,ret_1
 	ld a,(ix+001h)
 	cp 003h
-	jp nc,lb977h
+	jp nc,ret_1
 	ld a,(ix+00fh)
 	cp 003h
-	jr c,lba35h
+	jr c,idx_3
 	sub 003h
-lba35h:
-	ld hl,lbb04h
-	jr lba4dh
-sub_ba3ah:
+idx_3:
+	ld hl,t_04
+	jr add_4
+; BA3Ah. The D460h kind is at least 3.
+kind_46:
 	ld a,(ix+000h)
 	and a
-	jp z,lb977h
+	jp z,ret_1
 	cp 003h
-	jp c,lb977h
-	jr z,lba65h
+	jp c,ret_1
+	jr z,st_3
 	sub 004h
-	ld hl,lbaech
-lba4dh:
+	ld hl,t_ec
+add_4:
 	add a,a
 	add a,a
 	call add_hl_a
-lba52h:
+load_4:
 	ld a,(hl)
 	ld e,a
 	inc hl
@@ -3889,16 +3870,17 @@ lba52h:
 	ld l,c
 	xor a
 	ret
-lba65h:
+st_3:
 	ld a,(ix+001h)
 	and a
-	jp z,lb977h
-	ld hl,0bb00h
-	jr lba52h
-sub_ba71h:
+	jp z,ret_1
+	ld hl,t_00
+	jr load_4
+; BA71h. Adds the word for byte 0Dh minus 8. DE is 0204h.
+off_0d:
 	ld a,(ix+00dh)
 	sub 008h
-	ld hl,lba8ah
+	ld hl,w_0d
 	call lookup_word
 	ld a,(ix+005h)
 	add a,h
@@ -3908,268 +3890,205 @@ sub_ba71h:
 	ld l,a
 	ld de,00204h
 	ret
-lba8ah:
-	jp po,0f200h
-	nop
-	xor 0f5h
-	xor 00ah
-lba92h:
-	ex af,af'
-	dec b
-	call p,00506h
-	ei
-	ld b,005h
-	ei
-	ld b,005h
-	ei
-	ld b,005h
-	ei
-	jr nz,lbab7h
-	djnz lbaa5h
-lbaa5h:
-	nop
-	nop
-	ld b,005h
-	ei
-	nop
-	nop
-	nop
-	ld b,005h
-	ei
-lbab0h:
-	inc e
-	dec b
-	call m,00518h
-	cp 018h
-lbab7h:
-	dec b
-	cp 00eh
-	dec b
-	cp 00eh
-	dec b
-	cp 030h
-	jr lbadah
-	nop
-	nop
-	nop
-	jr $+7
-	cp 000h
-	nop
-	nop
-	ld c,005h
-	cp 004h
-	ld b,000h
-lbad1h:
-	inc b
-	dec b
-	nop
-	inc b
-	dec b
-	nop
-	inc b
-	dec b
-	nop
-lbadah:
-	inc b
-	dec b
-	nop
-	jr $+18
-	ret m
-	nop
-	nop
-	nop
-	inc b
-	dec b
-	nop
-	nop
-	nop
-	nop
-	inc b
-	dec b
-	nop
-lbaech:
-	ld (bc),a
-	ld bc,00102h
-	inc bc
-	inc bc
-	inc bc
-	ld bc,00102h
-	ld (bc),a
-	ld bc,00204h
-	inc b
-	ld bc,00102h
-	ld (bc),a
-	ld bc,00810h
-	djnz lbb08h
-lbb04h:
-	ex af,af'
-	ld (bc),a
-	inc c
-	ex af,af'
-lbb08h:
-	ex af,af'
-	ex af,af'
-	inc c
-	ex af,af'
-	inc b
-	inc b
-	ld b,008h
+w_0d:
+	defb 0e2h,000h,0f2h,000h,0eeh,0f5h,0eeh,00ah
+t_92:
+	defb 008h,005h,0f4h
+t_95:
+	defb 006h,005h,0fbh,006h,005h,0fbh,006h,005h
+	defb 0fbh,006h,005h,0fbh,020h,014h,010h,000h
+	defb 000h,000h,006h,005h,0fbh,000h,000h,000h
+	defb 006h,005h,0fbh
+t_b0:
+	defb 01ch,005h,0fch
+t_b3:
+	defb 018h,005h,0feh,018h,005h,0feh,00eh,005h
+	defb 0feh,00eh,005h,0feh
+t_bf:
+	defb 030h,018h,018h,000h,000h,000h,018h,005h
+	defb 0feh,000h,000h,000h,00eh,005h,0feh
+t_ce:
+	defb 004h,006h,000h
+t_d1:
+	defb 004h,005h,000h,004h,005h,000h,004h,005h
+	defb 000h,004h,005h,000h,018h,010h,0f8h,000h
+	defb 000h,000h,004h,005h,000h,000h,000h,000h
+	defb 004h,005h,000h
+t_ec:
+	defb 002h,001h,002h,001h,003h,003h,003h,001h
+	defb 002h,001h,002h,001h,004h,002h,004h,001h
+	defb 002h,001h,002h,001h
+t_00:
+	defb 010h,008h,010h,004h
+t_04:
+	defb 008h,002h,00ch,008h,008h,008h,00ch,008h
+	defb 004h,004h,006h,008h
+; BB10h. Tries each hit scan and returns carry on the first hit. gfx_id of 0 also tries E070h.
+scan_all:
 	push ix
-	call sub_bbc5h
-	jr c,lbb52h
-	call sub_bb55h
-	jr c,lbb52h
-	call sub_bb71h
-	jr c,lbb52h
-	call sub_bb8dh
-	jr c,lbb52h
-	call sub_bc03h
-	jr c,lbb52h
-	call sub_bc1ch
-	jr c,lbb52h
-	call sub_bc2ch
-	jr c,lbb52h
-	call sub_bc95h
-	jr c,lbb52h
-	call sub_bcd1h
-	jr c,lbb52h
-	call sub_bd08h
-	jr c,lbb52h
+	call pin_4
+	jr c,pop_ix
+	call scan_00
+	jr c,pop_ix
+	call scan_80
+	jr c,pop_ix
+	call scan_76
+	jr c,pop_ix
+	call pg_0e
+	jr c,pop_ix
+	call open_c0
+	jr c,pop_ix
+	call try_38
+	jr c,pop_ix
+	call scan_d5
+	jr c,pop_ix
+	call pg_134
+	jr c,pop_ix
+	call pg_04
+	jr c,pop_ix
 	ld a,(0ca76h)
 	or a
-	jr nz,lbb4fh
-	call sub_bbe1h
-	jr c,lbb52h
-lbb4fh:
-	call sub_bba9h
-lbb52h:
+	jr nz,no_76
+	call two_70
+	jr c,pop_ix
+no_76:
+	call scan_df
+pop_ix:
 	pop ix
 	ret
-sub_bb55h:
+; BB55h. Walks the eight slots at CC00h and returns carry on a hit.
+scan_00:
 	ld ix,0cc00h
 	ld b,008h
-lbb5bh:
+n_00:
 	exx
-	call sub_bd78h
+	call hit_78
 	exx
-	jr nc,lbb66h
-	call sub_b5afh
+	jr nc,sk_00
+	call box_hit
 	ret c
-lbb66h:
+sk_00:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz lbb5bh
+	djnz n_00
 	or a
 	ret
-sub_bb71h:
+; BB71h. Walks the 30h slots at CC80h and returns carry on a hit.
+scan_80:
 	ld ix,0cc80h
 	ld b,030h
-lbb77h:
+n_80:
 	exx
-	call sub_bda1h
+	call hit_a1
 	exx
-	jr nc,lbb82h
-	call sub_b5afh
+	jr nc,sk_80
+	call box_hit
 	ret c
-lbb82h:
+sk_80:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz lbb77h
+	djnz n_80
 	or a
 	ret
-sub_bb8dh:
+; BB8Dh. Tests the slot at D760h and returns carry on a hit.
+scan_76:
 	ld ix,0d760h
 	ld b,001h
-lbb93h:
+n_76:
 	exx
-	call sub_bdc8h
+	call hit_c8
 	exx
-	jr nc,lbb9eh
-	call sub_b5afh
+	jr nc,sk_76
+	call box_hit
 	ret c
-lbb9eh:
+sk_76:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz lbb93h
+	djnz n_76
 	or a
 	ret
-sub_bba9h:
+; BBA9h. Walks the eight marks at DF80h and returns carry on a hit.
+scan_df:
 	ld ix,0df80h
 	ld b,008h
-lbbafh:
+n_df:
 	exx
-	call sub_bdefh
+	call hit_df
 	exx
-	jr nc,lbbbah
-	call sub_b5afh
+	jr nc,sk_df
+	call box_hit
 	ret c
-lbbbah:
+sk_df:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz lbbafh
+	djnz n_df
 	or a
 	ret
-sub_bbc5h:
+; BBC5h. Walks the four pins at D7C0h. Carry when one hits the box.
+pin_4:
 	ld ix,0d7c0h
 	ld b,004h
-lbbcbh:
+n_pin:
 	exx
-	call sub_be16h
+	call hit_pin
 	exx
-	jr nc,lbbd6h
-	call sub_b5afh
+	jr nc,sk_pin
+	call box_hit
 	ret c
-lbbd6h:
+sk_pin:
 	exx
 	ld de,00004h
 	add ix,de
 	exx
-	djnz lbbcbh
+	djnz n_pin
 	or a
 	ret
-sub_bbe1h:
+; BBE1h. Walks the two slots at E070h and skips a zero first byte.
+two_70:
 	ld ix,0e070h
 	ld b,002h
-lbbe7h:
+n_70:
 	ld a,(ix+000h)
 	or a
-	jr z,lbbf8h
+	jr z,sk_70
 	exx
-	call sub_be2dh
+	call hit_e0
 	exx
-	jr nc,lbbf8h
-	call sub_b5afh
+	jr nc,sk_70
+	call box_hit
 	ret c
-lbbf8h:
+sk_70:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz lbbe7h
-lbc01h:
+	djnz n_70
+miss_e:
 	or a
 	ret
-sub_bc03h:
+; BC03h. Pager 0Ah and screen 0Eh use DE of 2018h and HL of 6080h.
+pg_0e:
 	ld a,(0ca4ah)
 	cp 00ah
-	jr nz,lbc01h
+	jr nz,miss_e
 	ld a,(0ca4bh)
 	cp 00eh
-	jr nz,lbc01h
+	jr nz,miss_e
 	exx
 	ld de,02018h
 	ld hl,06080h
 	exx
-	jp sub_b5afh
-sub_bc1ch:
+	jp box_hit
+; BC1Ch. When D8C0h is set, DE is 1218h and HL is 6046h.
+open_c0:
 	ld a,(0d8c0h)
 	or a
 	ret z
@@ -4177,48 +4096,50 @@ sub_bc1ch:
 	ld de,01218h
 	ld hl,06046h
 	exx
-	jp sub_b5afh
-sub_bc2ch:
+	jp box_hit
+; BC2Ch. When D8C0h is clear, a list hit goes to the box test.
+try_38:
 	ld a,(0d8c0h)
 	or a
 	ret nz
-	call sub_bc38h
+	call hit_83
 	ret nc
-	jp sub_b5afh
-sub_bc38h:
+	jp box_hit
+; BC38h. Walks the records at laa83h for pager_index. Carry on a match.
+hit_83:
 	exx
 	push bc
 	ld hl,laa83h
-lbc3dh:
+n_83:
 	push hl
 	ld a,(0ca4ah)
 	cp (hl)
-	jr nz,lbc87h
+	jr nz,nxt_83
 	inc hl
 	ld a,(hl)
 	cp 0d0h
-	jr z,lbc87h
+	jr z,nxt_83
 	cp 0ffh
-	jr nz,lbc5dh
+	jr nz,fe_83
 	ld a,(0ca76h)
 	cp 018h
-	jr nz,lbc87h
+	jr nz,nxt_83
 	ld a,(0ca4bh)
 	dec a
-	jr nz,lbc87h
-	jr lbc70h
-lbc5dh:
+	jr nz,nxt_83
+	jr got_83
+fe_83:
 	cp 0feh
-	jr nz,lbc6ah
+	jr nz,id_83
 	ld a,(0ca76h)
 	cp 02eh
-	jr nz,lbc87h
-	jr lbc70h
-lbc6ah:
+	jr nz,nxt_83
+	jr got_83
+id_83:
 	ld a,(0ca4bh)
 	cp (hl)
-	jr nz,lbc87h
-lbc70h:
+	jr nz,nxt_83
+got_83:
 	pop hl
 	inc hl
 	inc hl
@@ -4238,24 +4159,25 @@ lbc70h:
 	exx
 	scf
 	ret
-lbc87h:
+nxt_83:
 	pop hl
 	ld de,00008h
 	add hl,de
 	ld a,(hl)
 	cp 0ffh
-	jr nz,lbc3dh
+	jr nz,n_83
 	pop bc
 	exx
 	and a
 	ret
-sub_bc95h:
+; BC95h. Walks the eight slots at D500h. Carry when one hits the box.
+scan_d5:
 	ld ix,0d500h
 	ld b,008h
-lbc9bh:
+n_d5:
 	ld a,(ix+000h)
 	or a
-	jr z,lbcbah
+	jr z,sk_d5
 	exx
 	ld a,(ix+008h)
 	rra
@@ -4263,158 +4185,135 @@ lbc9bh:
 	ld d,a
 	add a,(ix+003h)
 	ld h,a
-	call sub_bcc5h
+	call y_08
 	ld e,a
 	add a,(ix+002h)
 	ld l,a
 	exx
-	call sub_b5afh
+	call box_hit
 	ret c
-lbcbah:
+sk_d5:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz lbc9bh
+	djnz n_d5
 	and a
 	ret
-sub_bcc5h:
+; BCC5h. When byte 8 is 8, A is byte 7 plus 12h. Otherwise A is byte 7.
+y_08:
 	ld a,(ix+008h)
 	cp 008h
 	ld a,(ix+007h)
 	ret nz
 	add a,012h
 	ret
-sub_bcd1h:
+; BCD1h. Pager 13h and screen 4 try three boxes from tab_fc.
+pg_134:
 	ld a,(0ca4ah)
 	cp 013h
-	jr nz,lbcfah
+	jr nz,miss_4
 	ld a,(0ca4bh)
 	cp 004h
-	jr nz,lbcfah
+	jr nz,miss_4
 	ld b,003h
-lbce1h:
+n_134:
 	ld a,b
 	exx
 	dec a
 	add a,a
 	add a,a
-	ld hl,lbcfch
+	ld hl,tab_fc
 	call add_hl_a
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	inc hl
-	call sub_ac33h
+	call word_hl
 	exx
-	call sub_b5afh
+	call box_hit
 	ret c
-	djnz lbce1h
-lbcfah:
+	djnz n_134
+miss_4:
 	and a
 	ret
-lbcfch:
-	inc h
-	ld (de),a
-	ld b,b
-	and d
-lbd00h:
-	inc h
-	djnz lbd63h
-	ld d,b
-	inc e
-	djnz $-70
-	ld c,h
-sub_bd08h:
+tab_fc:
+	defb 024h,012h,040h,0a2h,024h,010h,060h,050h,01ch,010h,0b8h,04ch
+; BD08h. Pager 4 uses the screen list and returns carry on a hit.
+pg_04:
 	ld a,(0ca4ah)
 	cp 004h
-	jr nz,lbcfah
-	call sub_bd2fh
-	jr nz,lbcfah
-lbd14h:
+	jr nz,miss_4
+	call list_sc
+	jr nz,miss_4
+n_04:
 	ld a,b
 	exx
 	dec a
 	add a,a
 	call add_hl_a
-	call sub_ac33h
+	call word_hl
 	ld de,00c38h
 	exx
-	call sub_b5afh
+	call box_hit
 	ret c
 	push bc
-	call sub_bd2fh
+	call list_sc
 	pop bc
-	djnz lbd14h
+	djnz n_04
 	and a
 	ret
-sub_bd2fh:
+; BD2Fh. Returns Z for screens 17h, 13h, 12h, 0Dh, and 0Eh, with the word list in HL'.
+list_sc:
 	ld b,002h
 	exx
-	ld hl,lbd62h
+	ld hl,w_62
 	exx
 	ld a,(0ca4bh)
 	cp 017h
 	ret z
 	exx
-	ld hl,lbd6ch
+	ld hl,w_6c
 	exx
 	cp 013h
 	ret z
 	ld b,004h
 	exx
-	ld hl,lbd66h
+	ld hl,w_66
 	exx
 	cp 012h
 	ret z
 	exx
-	ld hl,lbd5eh
+	ld hl,w_5e
 	exx
 	cp 00dh
 	ret z
 	exx
-	ld hl,lbd70h
+	ld hl,w_70
 	exx
 	cp 00eh
 	ret
-lbd5eh:
-	jr c,$+78
-	jr c,lbdd6h
-lbd62h:
-	sbc a,b
-lbd63h:
-	ld c,h
-	sbc a,b
-	ld (hl),h
-lbd66h:
-	ld e,b
-	ld c,h
-	ld e,b
-	ld (hl),h
-	ret z
-	ld (hl),h
-lbd6ch:
-	ret z
-	ld c,h
-	ret z
-	adc a,h
-lbd70h:
-	jr c,$+78
-	jr c,lbd00h
-	sbc a,b
-	ld c,h
-	sbc a,b
-	adc a,h
-sub_bd78h:
+w_5e:
+	defw 04c38h,07438h
+w_62:
+	defw 04c98h,07498h
+w_66:
+	defw 04c58h,07458h,074c8h
+w_6c:
+	defw 04cc8h,08cc8h
+w_70:
+	defw 04c38h,08c38h,04c98h,08c98h
+; BD78h. Carry when the cells match. HL adds 0Ch and 4 to bytes 2 and 3. DE is 0810h.
+hit_78:
 	ld a,(ix+000h)
 	or a
-	jr z,lbd9fh
+	jr z,miss_c
 	ld a,(0ca50h)
 	cp (ix+004h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(0ca51h)
 	cp (ix+005h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(ix+002h)
 	add a,00ch
 	ld l,a
@@ -4424,19 +4323,20 @@ sub_bd78h:
 	ld de,00810h
 	scf
 	ret
-lbd9fh:
+miss_c:
 	or a
 	ret
-sub_bda1h:
+; BDA1h. Carry when the cells match. HL adds 0Ch and 4 to bytes 2 and 3. DE is 0810h.
+hit_a1:
 	ld a,(ix+000h)
 	or a
-	jr z,lbd9fh
+	jr z,miss_c
 	ld a,(0ca50h)
 	cp (ix+004h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(0ca51h)
 	cp (ix+005h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(ix+002h)
 	add a,00ch
 	ld l,a
@@ -4446,17 +4346,18 @@ sub_bda1h:
 	ld de,00810h
 	scf
 	ret
-sub_bdc8h:
+; BDC8h. Carry when the cells match. HL adds 22h and 9. DE is 0A23h.
+hit_c8:
 	ld a,(ix+000h)
 	or a
-	jr z,lbd9fh
+	jr z,miss_c
 	ld a,(0ca50h)
 	cp (ix+004h)
-	jr nz,lbd9fh
-lbdd6h:
+	jr nz,miss_c
+y_c8:
 	ld a,(0ca51h)
 	cp (ix+005h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(ix+002h)
 	add a,022h
 	ld l,a
@@ -4466,16 +4367,17 @@ lbdd6h:
 	ld de,00a23h
 	scf
 	ret
-sub_bdefh:
+; BDEFh. Carry when the cells match. HL adds 10h and 8. DE is 0A12h.
+hit_df:
 	ld a,(ix+000h)
 	or a
-	jr z,lbd9fh
+	jr z,miss_c
 	ld a,(0ca50h)
 	cp (ix+004h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(0ca51h)
 	cp (ix+005h)
-	jr nz,lbd9fh
+	jr nz,miss_c
 	ld a,(ix+002h)
 	add a,010h
 	ld l,a
@@ -4485,10 +4387,11 @@ sub_bdefh:
 	ld de,00a12h
 	scf
 	ret
-sub_be16h:
+; BE16h. Carry when byte 0 is set. HL adds 10h and 8 to bytes 1 and 2. DE is 0A12h.
+hit_pin:
 	ld a,(ix+000h)
 	or a
-	jr z,lbd9fh
+	jr z,miss_c
 	ld a,(ix+001h)
 	add a,010h
 	ld l,a
@@ -4498,7 +4401,8 @@ sub_be16h:
 	ld de,00a12h
 	scf
 	ret
-sub_be2dh:
+; BE2Dh. HL adds 20h and 10h to bytes 2 and 3. DE is 1020h.
+hit_e0:
 	ld a,(ix+002h)
 	add a,020h
 	ld l,a
@@ -4508,8 +4412,12 @@ sub_be2dh:
 	ld de,01020h
 	scf
 	ret
+; BE3Eh. Returns with carry clear.
+nc_ret:
 	and a
 	ret
+; BE40h. Screen 8 clears matching actors at CB80h when D800h is kind 2, D816h is set, and D801h is below 0Ah.
+scr_8:
 	ld a,(0d800h)
 	cp 002h
 	ret nz
@@ -4522,43 +4430,46 @@ sub_be2dh:
 	ld a,(0d801h)
 	cp 00ah
 	ret nc
-	call sub_be8eh
-	call sub_bed8h
+	call near_y
+	call arm_16
 	ld ix,0cb80h
 	ld b,006h
-lbe63h:
+n_63:
 	push bc
 	ld a,(ix+000h)
 	and a
-	jr z,lbe79h
+	jr z,sk_63
 	ld b,(ix+005h)
 	ld c,(ix+003h)
-	call sub_be82h
-	jr nc,lbe79h
+	call pass_6
+	jr nc,sk_63
 	ld (ix+000h),000h
-lbe79h:
+sk_63:
 	ld bc,00010h
 	add ix,bc
 	pop bc
-	djnz lbe63h
+	djnz n_63
 	ret
-sub_be82h:
+; BE82h. Kinds below 3 and kind 6 take the distance test.
+pass_6:
 	ld a,(ix+000h)
 	cp 006h
-	jr z,lbe9fh
+	jr z,dist_c
 	cp 003h
-	jr c,lbe9fh
+	jr c,dist_c
 	ret
-sub_be8eh:
+; BE8Eh. B is pos1 minus 4 and C is pos0. A hit jumps to 08DBDh.
+near_y:
 	ld a,(0cb05h)
 	sub 004h
 	ld b,a
 	ld a,(0cb03h)
 	ld c,a
-	call lbe9fh
+	call dist_c
 	ret nc
 	jp 08dbdh
-lbe9fh:
+; BE9Fh. Measures D803h against C. Carry when B falls in the looked-up span.
+dist_c:
 	ld a,(0d803h)
 	sub c
 	cp 080h
@@ -4569,20 +4480,22 @@ lbe9fh:
 	sub 00fh
 	neg
 	cp 00ch
-	jr nc,lbebeh
-	ld hl,lbf2ch
+	jr nc,hi_c
+	ld hl,w_2c
 	call lookup_word
-sub_bebah:
+; BEBAh. Carry when B minus L is below H.
+cmp_bh:
 	ld a,b
 	sub l
 	cp h
 	ret
-lbebeh:
+hi_c:
 	sub 00ch
 	add a,a
 	add a,a
-	ld hl,0bf4ch
-sub_bec5h:
+	ld hl,rec_4c
+; BEC5h. Reads a 4-byte record into DE and HL, then compares B.
+rec_4:
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -4593,11 +4506,12 @@ sub_bec5h:
 	ld h,(hl)
 	ld l,a
 	push de
-	call sub_bebah
+	call cmp_bh
 	pop hl
 	ret c
-	jr sub_bebah
-sub_bed8h:
+	jr cmp_bh
+; BED8h. When D816h and DF80h are set and DF87h is clear, counts D810h down.
+arm_16:
 	ld a,(0d816h)
 	and a
 	ret z
@@ -4627,100 +4541,79 @@ sub_bed8h:
 	sub 00ah
 	add a,a
 	add a,a
-	ld hl,lbf44h
-	call sub_bec5h
+	ld hl,rec_44
+	call rec_4
 	pop bc
 	ret nc
 	call 06c17h
 	ld hl,0d810h
 	dec (hl)
-	jr nz,lbf22h
+	jr nz,zero_16
 	ld a,00ah
 	ld (0d801h),a
-	jp lb4d5h
-lbf22h:
+	jp clr_46
+zero_16:
 	xor a
 	ld (0d816h),a
 	ld a,010h
 	ld (0d817h),a
 	ret
-lbf2ch:
-	jr nc,$+87
-	jr nc,lbf85h
-	jr nc,lbf82h
-	jr nc,$+74
-	jr nc,$+87
-	jr nc,lbf98h
-	jr nc,$+87
-lbf3ah:
-	ld b,b
-	ld b,l
-	ld b,b
-	ld b,b
-	ld b,b
-	ld b,b
-	ld b,b
-	ld b,b
-	ld b,b
-	ld b,b
-lbf44h:
-	ld b,b
-	jr nz,$+114
-	jr $+66
-	jr nz,$+114
-	jr lbf8dh
-	jr nz,lbfbfh
-	jr $+58
-	jr nz,lbfc3h
-	jr lbf8dh
-	jr lbfc7h
-	jr nz,lbf99h
-	ex af,af'
-	ld a,b
-	jr lbf3ah
-	push hl
-	call sub_bf64h
+w_2c:
+	defw 05530h,05530h,05030h,04830h,05530h,06030h
+	defw 05530h,04540h,04040h,04040h,04040h,04040h
+rec_44:
+	defb 040h,020h,070h,018h,040h,020h,070h,018h
+rec_4c:
+	defb 040h,020h,070h,018h,038h,020h,070h,018h
+	defb 038h,018h,070h,020h,040h,008h,078h,018h
+; BF5Ch. Calls the E230h tests with IX saved.
+ix_64:
+	push ix
+	call both_23
 	pop ix
 	ret
-sub_bf64h:
+; BF64h. Tries the E230h box and the pager 0Ch box. Pages bank 0C for the third test.
+both_23:
 	push de
 	push hl
-	call sub_bf94h
+	call box_e2
 	pop hl
 	pop de
 	ret c
 	push de
 	push hl
-	call sub_bfaah
+	call pg_c6
 	pop hl
 	pop de
 	ret c
 	call page_6000_0c
-	call sub_bf7dh
+	call loop_74
 	jp after_123_a000_07
-sub_bf7dh:
+; BF7Dh. Clears CB74h, calls 07F25h, and returns carry when the box hits.
+loop_74:
 	ld hl,0cb74h
 	ld (hl),000h
-lbf82h:
+n_74:
 	call 07f25h
-lbf85h:
+chk_ff:
 	ld a,(0cb74h)
 	cp 0ffh
-	jr nz,lbf8eh
-lbf8ch:
+	jr nz,do_bx
+clr_a2:
 	or a
-lbf8dh:
+ret_a:
 	ret
-lbf8eh:
-	call sub_b5afh
-	jr nc,lbf82h
+do_bx:
+	call box_hit
+	jr nc,n_74
 	ret
-sub_bf94h:
+; BF94h. When E230h is set, HL and DE come from E233h and E234h.
+box_e2:
 	ld a,(0e230h)
 	or a
-lbf98h:
+z_30:
 	ret z
-lbf99h:
+do_33:
 	exx
 	ld a,(0e233h)
 	add a,032h
@@ -4729,20 +4622,21 @@ lbf99h:
 	ld a,(0e234h)
 	ld h,a
 	ld d,032h
-	jr lbfbfh
-sub_bfaah:
+	jr ex_bx
+; BFAAh. Pager 0Ch and screen 6 use DE of 30B0h and HL of 40B8h.
+pg_c6:
 	ld a,(0ca4ah)
 	cp 00ch
-	jr nz,lbf8ch
+	jr nz,clr_a2
 	ld a,(0ca4bh)
 	cp 006h
-	jr nz,lbf8ch
+	jr nz,clr_a2
 	exx
 	ld de,030b0h
 	ld hl,040b8h
-lbfbfh:
+ex_bx:
 	exx
-	jp sub_b5afh
+	jp box_hit
 lbfc3h:
 	or l
 	nop
@@ -4794,5 +4688,7 @@ lbfc7h:
 	ld b,d
 	nop
 	ret nz
+; BFFAh. HL is D8A4h and it jumps to step_10 plus 2.
+hl_d4:
 	ld hl,0d8a4h
-	jp sub_b3e3h+2
+	jp step_10+2

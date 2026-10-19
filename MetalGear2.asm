@@ -46,10 +46,12 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 08 ---
-    PHASE 0x4000
-    INCBIN "banks/bank08.bin"
+; --- bank 08 @ A000h ---
+    MODULE banks_8
+    PHASE 0xA000
+    INCLUDE "banks/banks_8.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 09 @ A000h ---
     MODULE banks_9
@@ -58,10 +60,12 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 10 ---
-    PHASE 0x8000
-    INCBIN "banks/bank10.bin"
+; --- bank 0A @ A000h ---
+    MODULE banks_a
+    PHASE 0xA000
+    INCLUDE "banks/banks_a.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 0B @ A000h ---
     MODULE banks_b
