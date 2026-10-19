@@ -39,7 +39,7 @@ h_stke:
 	ld a,0c9h               ; RET
 	ld (H_KEYI),a           ; hold key interrupt
 	ld (H_TIMI),a           ; hold timer interrupt
-	call sub_5ff1h          ; enable our slot in page 2
+	call enable_page2       ; enable our slot in page 2
 	call cart_slot          ; slot id -> A and cart_slot_id
 	call RSLREG
 	ld (0c388h),a           ; primary slot register
@@ -47,26 +47,26 @@ h_stke:
 	ld (0c386h),a
 	ld a,(0c388h)
 	call WSLREG             ; restore slot register
-	call 09dd4h
+	call find_slot
 	ld a,(0ffa7h)
 	cp 0c9h
 	call nz,0602dh
 	ld hl,0c400h
 	ld bc,02cffh
 	call fill_byte          ; zero C400h-F0FFh
-	ld hl,0a0b6h
+	ld hl,irq_src
 	ld de,irq_ram
 	ld bc,000a0h
 	ldir
-	ld hl,0a021h
+	ld hl,vdp_stat
 	ld de,0c2a0h
 	ld bc,000a0h
 	ldir
-	ld hl,0a14bh
+	ld hl,map_4003
 	ld de,0c340h
 	ld bc,00040h
 	ldir
-	ld hl,0a186h
+	ld hl,map_c000
 	ld de,0c000h
 	ld bc,00040h
 	ldir
@@ -359,9 +359,11 @@ page_8000:
 	pop af
 	ei
 	ret
+; Fill BC+1 bytes at HL with 0.
 fill_byte:
 	xor a
-l4237h:
+; Fill BC+1 bytes at HL with A.
+fill_with:
 	ld d,h
 	ld e,l
 	inc de
@@ -415,17 +417,22 @@ clear_sprites:
 	ld hl,sprite_attr
 	ld bc,0007fh
 	ld a,0e0h
-	jr l4237h
-	call sub_4279h
+	jr fill_with
+; Draw the frame, then return through pair 04.
+chrome_04:
+	call draw_chrome
 	jp after_123_pair_04
-sub_4276h:
+; Call 06DFFh, then draw the frame.
+frame_open:
 	call 06dffh
-sub_4279h:
+; Fill the EE square, draw the frame, copy the strip in, call 06FF9h,
+; then draw the bar-width rectangle in color 7.
+draw_chrome:
 	call fill_ee
 	call draw_frame
 	call strip_in
 	call 06ff9h
-	call sub_42bch
+	call bar_rect
 ; Clear the bar, then paint bar_level in AAh.
 ; phase 0 returns. Otherwise page pair 04 and call l9889h.
 ; That call continues when phase is at least 2.
@@ -438,32 +445,45 @@ draw_bar:
 	call page_pair_04
 	call 09889h
 	jp page_123
+; Draw the bar, then bank 0Ah at A000h.
+bar_0a:
 	call draw_bar
 	jp after_123_a000_0a
+; Draw the bar, then pair 04.
+bar_04:
 	call draw_bar
 	jp after_123_pair_04
+; A is CAC4h. Draw the color-7 rectangle at (87h, CAh) when CAE2h is set.
+rect_87_c4:
 	ld a,(0cac4h)
-	jr l42b0h
+	jr rect_87
+; A is CA54h. Same rectangle.
+rect_87_54:
 	ld a,(0ca54h)
-l42b0h:
+; A is the width. Return when CAE2h is 0. The rectangle is color 7 on vram_page,
+; at (87h, CAh), width A+2, height 5.
+rect_87:
 	ld b,a
 	ld a,(0cae2h)
 	or a
 	ret z
 	ld a,b
 	ld hl,087cah
-	jr l42c2h
-sub_42bch:
+	jr rect_wh
+; Draw the bar-width rectangle in color 7 on vram_page.
+; Height is 5. The width is bar_width plus 2. X is 0Fh and Y is CAh.
+bar_rect:
 	ld a,(bar_width)
 	ld hl,00fcah
-l42c2h:
+rect_wh:
 	ld e,005h
 	add a,002h
 	ld d,a
 	ld c,007h
 	ld a,(vram_page)
-	jp l46bch
-sub_42cfh:
+	jp rect
+; Height 3, color 0, at (88h, CBh). A is the width.
+fill3_88:
 	ld hl,088cbh
 	jr fill3
 ; Color 0 bar at (10h, CBh), height 3, width bar_width.
@@ -504,37 +524,46 @@ fill_page:
 	ret z
 	ld a,001h
 	ret
+; HMMV color 0, width 5Ah, height 10h, at (80h, C0h), on page 0 and page 1.
+clear_80c0:
 	ld hl,080c0h
-	ld bc,sub_5a0fh+1
+	ld bc,05a10h
 	push hl
 	push bc
 	ld d,000h
-	call sub_431ah
+	call hmmv_0
 	pop bc
 	pop hl
 	ld d,001h
-sub_431ah:
+hmmv_0:
 	xor a
 	jp hmmv
+; Return when CAE2h is 0. Clear the height-3 bar at (88h, CBh) to width CAC4h.
+; CAC5h, with bit 0 dropped, is painted in AAh when that width is not 0 and is below 80h.
+; When CAC4h is 40h, CAC5h is copied to CAE6h.
+meter_c4:
 	ld a,(0cae2h)
 	or a
 	ret z
 	ld a,(0cac4h)
-	call sub_42cfh
+	call fill3_88
 	ld hl,0cac5h
 	ld de,0cae6h
-	jr l4342h
+	jr meter_copy
+; Return when CAE2h is 0. Clear that bar to width CA54h.
+; CA55h is painted the same way. When CA54h is 40h, CA55h is copied to CAE5h.
+meter_54:
 	ld a,(0cae2h)
 	or a
 	ret z
 	ld a,(0ca54h)
-	call sub_42cfh
+	call fill3_88
 	ld hl,0ca55h
 	ld de,0cae5h
-l4342h:
+meter_copy:
 	push hl
 	push de
-	call sub_4352h
+	call paint_88
 	pop de
 	pop hl
 	dec hl
@@ -544,7 +573,9 @@ l4342h:
 	inc hl
 	ldi
 	ret
-sub_4352h:
+; Bit 0 of (HL) is dropped. 0 and values from 80h up return.
+; Any other value is painted in AAh at (88h, CBh), height 3.
+paint_88:
 	ld a,(hl)
 	and 0feh
 	or a
@@ -553,20 +584,22 @@ sub_4352h:
 	ret nc
 	ld hl,088cbh
 	jr fill3_aa
-	call sub_4365h
+	call show_frame
 	jp after_123_a000_07
-sub_4365h:
+; Fill the 38h square at (C4h, 17h) with EEh on the other page, then draw the frame.
+; Returns instead when pager_index is 12h, screen_id is 8, and D8A4h is set.
+show_frame:
 	ld a,(pager_index)
 	cp 012h
-	jr nz,l4378h
+	jr nz,show_frame_go
 	ld a,(screen_id)
 	cp 008h
-	jr nz,l4378h
+	jr nz,show_frame_go
 	ld a,(0d8a4h)
 	and a
 	ret nz
-l4378h:
-	call sub_5f90h
+show_frame_go:
+	call call_6ec8
 	jp draw_frame
 ; Copy the column at X C2h, Y 16h, height 3Ch, onto vram_page.
 strip_in:
@@ -640,7 +673,8 @@ frame_hline:
 	ret
 frame_y:
 	defb 016h, 04fh, 029h, 03ch
-l43e7h:
+; Swap BC bytes between HL and DE.
+swap_bc:
 	push bc
 	ld c,(hl)
 	ld a,(de)
@@ -653,7 +687,7 @@ l43e7h:
 	dec bc
 	ld a,b
 	or c
-	jr nz,l43e7h
+	jr nz,swap_bc
 	ret
 ; HL = word at (HL + 2*A). A is preserved.
 lookup_word:
@@ -670,6 +704,8 @@ l43fch:
 	ld l,a
 	pop af
 	ret
+; DE = word at (DE + 2*A). A is consumed.
+lookup_de:
 	add a,a
 	add a,e
 	ld e,a
@@ -735,38 +771,50 @@ map_base:
 	ld e,a
 	inc de
 	ret
+; HMMV at (0, 0), color 0. A is the page. The size is 256 by 256.
+hmmv_00:
 	ld bc,00000h
-	jr l4455h
+	jr hmmv_origin
+; C0h by C0h, color 0, on vram_page.
+clear_c0_page:
 	ld a,(vram_page)
-l4452h:
+; C0h by C0h, color 0. A is the page.
+clear_c0:
 	ld bc,0c0c0h
-l4455h:
+; HMMV at (0, 0), color 0. A is the page. BC is the size. 0 means 256.
+hmmv_origin:
 	ld d,a
 	xor a
-	jr l4462h
-sub_4459h:
+	jr hmmv_xy0
+; C0h by C0h, color 99h, on vram_page.
+fill_99:
 	ld bc,0c0c0h
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
-l4462h:
+hmmv_xy0:
 	ld hl,00000h
 	jp hmmv
-sub_4468h:
+; Copy BC bytes from VRAM at HL to DE. Bit 0 of A is address bit 16.
+; C is the first block. A 0 there means 256 bytes. When C is 0, B is how
+; many 256-byte blocks follow; otherwise B is how many of those follow.
+vram_read:
 	call vdp_wait
 	call vram_addr_r
-	call sub_447eh
+	call vram_blocks
 	ex af,af'
 	ld a,(00006h)
 	ld c,a
 	ex af,af'
-l4477h:
+vram_inir:
 	inir
 	dec a
-	jr nz,l4477h
+	jr nz,vram_inir
 	ex de,hl
 	ret
-sub_447eh:
+; Swap HL and DE. C is the first inir block, and 0 means 256.
+; A returns as the number of inir passes.
+vram_blocks:
 	ex de,hl
 	ld a,c
 	or a
@@ -782,7 +830,7 @@ vram_write:
 	call vdp_wait
 	ex de,hl
 	call vram_addr_w
-	call sub_447eh
+	call vram_blocks
 	ex af,af'
 	ld a,(00007h)
 	ld c,a
@@ -817,7 +865,8 @@ vram_fill_out:
 	djnz vram_fill_out
 	pop de
 	ret
-sub_44b9h:
+; Read one byte from VRAM at HL into A. Bit 0 of A is address bit 16.
+vram_read1:
 	call vdp_wait
 	push bc
 	call vram_addr_r
@@ -826,17 +875,20 @@ sub_44b9h:
 	in a,(c)
 	pop bc
 	ret
-sub_44c8h:
+; Write A to VRAM at HL. Address bit 16 is clear.
+vram_write1:
 	call vdp_wait
 	push bc
 	push af
 	xor a
-	jr l44d6h
+	jr vram_write1_go
+; Write A to VRAM at HL. Bit 0 of D is address bit 16.
+vram_write1_d:
 	call vdp_wait
 	push bc
 	push af
 	ld a,d
-l44d6h:
+vram_write1_go:
 	call vram_addr_w
 	ld a,(00007h)
 	ld c,a
@@ -970,32 +1022,36 @@ unpack_vram_hdr_rev:
 unpack_vram_rev:
 	ld c,001h
 	jr unpack_vram_go
-l457ah:
-	call sub_4586h
+; Copy C blocks from VRAM at HL to VRAM at DE, reversing the bits of each byte.
+; Each block is one or two rows of 10h. DE advances by 20h after a block.
+vram_rev:
+	call vram_rev_rows
 	ld a,020h
 	call add_de_a
 	dec c
-	jr nz,l457ah
+	jr nz,vram_rev
 	ret
-sub_4586h:
+; One block. A row is 10h bytes along E. E then drops by 20h, and another
+; row runs while bit 4 of E is clear. DE is restored. HL stays past the copy.
+vram_rev_rows:
 	push de
-l4587h:
+vram_rev_row:
 	ld b,010h
-l4589h:
+vram_rev_byte:
 	xor a
-	call sub_44b9h
+	call vram_read1
 	call rev_bits
 	ex de,hl
-	call sub_44c8h
+	call vram_write1
 	ex de,hl
 	inc e
 	inc hl
-	djnz l4589h
+	djnz vram_rev_byte
 	ld a,e
 	sub 020h
 	ld e,a
 	bit 4,e
-	jr z,l4587h
+	jr z,vram_rev_row
 	pop de
 	ret
 ; Next stream byte. Bit 0 of C reverses it.
@@ -1015,9 +1071,12 @@ rev_loop:
 	djnz rev_loop
 	pop bc
 	ret
+; Clear both sprite tables, blank the display, clear VRAM page 0, and set vertical scroll to 0.
+blank_0:
 	call clear_sat
 	call screen_off
-sub_45b9h:
+; Clear VRAM page 0 and set vertical scroll (R#23) to 0.
+clear_scroll:
 	ld d,000h
 	call clear_page
 	ld b,000h
@@ -1037,7 +1096,7 @@ write_r1:
 	ld c,001h
 	jp set_vreg
 ; Both sprite attribute tables: 128 bytes of E0 at F600h and at F200h.
-; sub_67cdh points CA0Eh at one of them. E0 marks an empty slot.
+; flip_sat points sat_attr at F200h or F600h. E0 marks an empty slot.
 clear_sat:
 	ld hl,0f600h
 	ld bc,00080h
@@ -1058,9 +1117,12 @@ sprites_off:
 	ld a,(RG8SAV)
 	or 002h
 	jr set_r8
+; Clear both sprite tables, blank the display, clear VRAM page 0, and set
+; vertical scroll to 0. Then show the screen and enable sprites.
+blank_on:
 	call clear_sat
 	call screen_off
-	call sub_45b9h
+	call clear_scroll
 ; Show the screen and enable sprites.
 screen_on:
 	call display_on
@@ -1072,7 +1134,9 @@ set_r8:
 	ld b,a
 	ld c,008h
 	jp set_vreg
-sub_4614h:
+; Palette entry A is set from D and E. Those two bytes are also written
+; at VRAM F680h + 2*A.
+set_color:
 	push bc
 	push hl
 	ld b,a
@@ -1103,7 +1167,8 @@ sub_4614h:
 	pop bc
 	ei
 	ret
-l463fh:
+; HL is the list. Each record is an index and the two palette bytes. FFh ends it.
+set_colors:
 	call vdp_wait
 	ld a,(hl)
 	inc hl
@@ -1114,8 +1179,8 @@ l463fh:
 	inc hl
 	ld e,(hl)
 	inc hl
-	call sub_4614h
-	jr l463fh
+	call set_color
+	jr set_colors
 ; Spin while VDP status register 2 bit 0 (command executing) is set.
 vdp_wait:
 	push af
@@ -1199,7 +1264,8 @@ line_nx:
 	out (c),a
 	ei
 	ret
-l46bch:
+; H is X, L is Y, D is the width, and E is the height. C is the color and A is the page.
+rect:
 	ld b,e
 	call vline
 	ld b,d
@@ -1295,16 +1361,22 @@ l472dh:
 	out (c),a
 	ei
 	ret
+; HMMM from page 3 onto vram_page. Registers match hmmm.
+hmmm_page3:
 	ld a,(vram_page)
 	rlca
 	rlca
 	or 003h
 	jr hmmm
+; HMMM from page 2 onto vram_page. Registers match hmmm.
+hmmm_page2:
 	ld a,(vram_page)
 	rlca
 	rlca
 	or 002h
 	jr hmmm
+; HMMM from vram_page onto the other page. Registers match hmmm.
+hmmm_to_other:
 	push bc
 	ld a,(vram_page)
 	ld b,a
@@ -1314,7 +1386,8 @@ l472dh:
 	or b
 	pop bc
 	jr hmmm
-l475ah:
+; HMMM from the other page onto vram_page. Registers match hmmm.
+hmmm_from_other:
 	push bc
 	ld a,(vram_page)
 	xor 001h
@@ -1469,13 +1542,11 @@ lmmm_nx:
 	ld a,e
 	rra
 	rra
-l4838h:
 	and 00fh
 	or 090h
 	out (c),a
 	ei
 	ret
-l4840h:
 	ex af,af'
 	call vdp_wait
 	ld a,(00007h)
@@ -1511,7 +1582,9 @@ l4840h:
 	out (c),a
 	ei
 	ret
-l4879h:
+; Show VRAM page A. Bit 5 of R#2 and bit 4 of R#4 follow A.
+; The other bits stay as RG2SAV and RG4SAV hold them.
+show_page:
 	ld (0faf5h),a
 	add a,a
 	add a,a
@@ -1520,61 +1593,68 @@ l4879h:
 	ld e,a
 	add a,a
 	ld h,a
-	ld a,(0f3e1h)
+	ld a,(RG2SAV)
 	and 01fh
 	or h
 	ld b,a
 	ld c,002h
 	call set_vreg
-	ld a,(0f3e3h)
+	ld a,(RG4SAV)
 	and 00fh
 	or e
 	ld b,a
 	ld c,004h
 	call set_vreg
 	ret
-l489ch:
-	call sub_48cbh
-	call sub_4af9h
-	djnz l489ch
+; B glyphs of 1bpp at HL. C is the color nibble. DE is the destination.
+; Each glyph is 8 bytes. B = 0 counts 256. X steps by 8, and Y steps by 8
+; when X wraps through 0.
+glyph_run:
+	call glyph_blit
+	call step_xy8
+	djnz glyph_run
 	ret
-sub_48a5h:
+; Expand 8 rows of 1bpp at HL into E7C0h. A set bit uses color C. A clear bit
+; is nibble 0. Two pixels per byte. HL advances by 8.
+glyph_expand:
 	ld b,008h
 	ld de,0e7c0h
-l48aah:
+glyph_row:
 	push bc
 	push hl
 	ex de,hl
 	ld a,(de)
 	ld d,a
 	ld b,004h
-l48b1h:
+glyph_pix:
 	ld a,c
 	rl d
-	jr c,l48b7h
+	jr c,glyph_hi
 	xor a
-l48b7h:
+glyph_hi:
 	rld
 	ld a,c
 	rl d
-	jr c,l48bfh
+	jr c,glyph_lo
 	xor a
-l48bfh:
+glyph_lo:
 	rld
 	inc hl
-	djnz l48b1h
+	djnz glyph_pix
 	ex de,hl
 	pop hl
 	inc hl
 	pop bc
-	djnz l48aah
+	djnz glyph_row
 	ret
-sub_48cbh:
+; Expand the glyph at HL and copy it to VRAM. HL advances by 8.
+; DE is swapped, shifted right, and 80h is added to the high byte.
+glyph_blit:
 	push bc
 	push de
 	push hl
 	push de
-	call sub_48a5h
+	call glyph_expand
 	pop de
 	ld b,d
 	ld d,e
@@ -1585,17 +1665,19 @@ sub_48cbh:
 	add a,080h
 	ld d,a
 	ld hl,0e7c0h
-	call sub_48ech
+	call vram_8x8
 	pop hl
 	ld bc,00008h
 	add hl,bc
 	pop de
 	pop bc
 	ret
-sub_48ech:
+; 8 by 8 pixels from HL to VRAM at DE. Address bit 16 is set.
+; Each row is 4 bytes, and the next row is 80h bytes later in VRAM.
+vram_8x8:
 	push de
 	ld b,008h
-l48efh:
+vram_row:
 	push bc
 	ld bc,00004h
 	ld a,001h
@@ -1605,135 +1687,154 @@ l48efh:
 	add hl,bc
 	ex de,hl
 	pop bc
-	djnz l48efh
+	djnz vram_row
 	pop de
 	ret
-l4903h:
+; Upload B tiles from HL to VRAM at DE. A tile is 8 rows of 4 bytes.
+; Address bit 16 is set. The next tile is 8 pixels to the right.
+; When the low address byte reaches 80h, it returns to 0 and the high byte adds 4.
+upload_tiles:
 	push bc
-	call sub_48ech
+	call vram_8x8
 	ld a,004h
 	add a,e
 	cp 080h
-	jr nz,l4913h
+	jr nz,upload_x
 	ld a,004h
 	add a,d
 	ld d,a
 	xor a
-l4913h:
+upload_x:
 	ld e,a
 	pop bc
-	djnz l4903h
+	djnz upload_tiles
 	ret
-l4918h:
+; Draw the list at HL. The first two bytes are X and Y. Then tile ids.
+; FFh ends it. FEh reads a new X and Y and keeps later ids.
+; list_lmmm0 forces every id to 0 until an FEh.
+list_lmmm:
 	ld c,0ffh
-	jr l491eh
+	jr list_pos
+list_lmmm0:
 	ld c,000h
-l491eh:
+list_pos:
 	ld d,(hl)
 	inc hl
 	ld e,(hl)
 	inc hl
-l4922h:
+list_tile:
 	ld a,(hl)
 	inc hl
 	ld b,a
 	inc b
 	ret z
 	inc b
-	jr z,l4918h
+	jr z,list_lmmm
 	and c
-	call sub_49c1h
+	call lmmm8_page3
 	ld a,d
 	add a,008h
 	ld d,a
-	jr l4922h
-l4934h:
+	jr list_tile
+; Same list as list_lmmm, drawn with hmmm8_page3.
+list_hmmm:
 	ld c,0ffh
-	jr l493ah
+	jr list_hmmm_pos
+list_hmmm0:
 	ld c,000h
-l493ah:
+list_hmmm_pos:
 	ld d,(hl)
 	inc hl
 	ld e,(hl)
 	inc hl
-l493eh:
+list_hmmm_tile:
 	ld a,(hl)
 	inc hl
 	ld b,a
 	inc b
 	ret z
 	inc b
-	jr z,l4934h
+	jr z,list_hmmm
 	and c
-	call sub_498dh
+	call hmmm8_page3
 	ld a,d
 	add a,008h
 	ld d,a
-	jr l493eh
-l4950h:
+	jr list_hmmm_tile
+; Draw tile ids at HL with tile_blit. DE is the destination, D the X and E the Y.
+; FFh ends the list and restores DE. FEh returns to the saved X and steps E by 9.
+list_blit:
 	push de
-l4951h:
+list_blit_tile:
 	ld a,(hl)
 	ld b,a
 	inc b
-	jr z,l4962h
+	jr z,list_blit_end
 	inc b
-	jr z,l4964h
+	jr z,list_blit_row
 	call tile_blit
 	ld a,d
 	add a,008h
 	ld d,a
-	jr l4951h
-l4962h:
+	jr list_blit_tile
+list_blit_end:
 	pop de
 	ret
-l4964h:
+list_blit_row:
 	pop de
 	ld a,e
 	add a,009h
 	ld e,a
 	inc hl
-	jr l4950h
+	jr list_blit
+; 8x8 HMMM from page 2 onto the other page. A is the tile. Y base is 0.
+; DE is the destination, D the X and E the Y.
+hmmm8_page2:
 	push af
 	ld a,(vram_page)
 	xor 001h
 	rlca
 	rlca
 	or 002h
-l4976h:
-	ld (0ca1bh),a
+hmmm8:
+	ld (blit_cmd),a
 	pop af
 	push bc
 	push hl
 	push de
-	call sub_4ae8h
+	call tile_y0
 	ld bc,00808h
-	ld a,(0ca1bh)
+	ld a,(blit_cmd)
 	call hmmm
 	pop de
 	pop hl
 	pop bc
 	ret
-sub_498dh:
+; Same copy from page 3.
+hmmm8_page3:
 	push af
 	ld a,(vram_page)
 	xor 001h
 	rlca
 	rlca
 	or 003h
-	jr l4976h
+	jr hmmm8
+; 8x8 HMMM from page 3 onto vram_page. A is the tile. Y base is 0.
+hmmm8_vram:
 	push af
 	ld a,(vram_page)
 	and a
 	ld a,003h
-	jr z,l49a4h
+	jr z,hmmm8_vram_3
 	ld a,007h
-l49a4h:
-	jr l4976h
+hmmm8_vram_3:
+	jr hmmm8
+; 8x8 HMMM from page 3 onto vram_page. Source Y is 60h past the tile row.
+hmmm8_60:
 	push bc
 	push hl
 	push de
-	call sub_4ae8h
+	call tile_y0
 	ld a,l
 	add a,060h
 	ld l,a
@@ -1747,11 +1848,12 @@ l49a4h:
 	pop hl
 	pop bc
 	ret
-sub_49c1h:
+; 8x8 transparent LMMM from page 3 onto vram_page. A is the tile. Y base is 0.
+lmmm8_page3:
 	push bc
 	push hl
 	push de
-	call sub_4ae8h
+	call tile_y0
 	ld bc,00808h
 	ld a,(vram_page)
 	rrca
@@ -1764,35 +1866,41 @@ sub_49c1h:
 	pop hl
 	pop bc
 	ret
+; 8x8 HMMM from page 2 onto the other page, via tile_y0_jr.
+hmmm8b_page2:
 	push af
 	ld a,(vram_page)
 	xor 001h
 	rlca
 	rlca
 	or 002h
-l49e4h:
-	ld (0ca1bh),a
+hmmm8b:
+	ld (blit_cmd),a
 	pop af
 	push bc
 	push hl
 	push de
-	call sub_4ae4h
+	call tile_y0_jr
 	ld bc,00808h
-	ld a,(0ca1bh)
+	ld a,(blit_cmd)
 	call hmmm
 	pop de
 	pop hl
 	pop bc
 	ret
+; 8x8 HMMM from page 3 onto page 3. A is the tile. Y base is 0.
+hmmm8_page33:
 	push af
 	ld a,00fh
-	ld (0ca1bh),a
-	jr l49e4h
-l4a03h:
+	ld (blit_cmd),a
+	jr hmmm8b
+; 8x8 HMMM from page 3 onto page 2. A is the tile.
+; Bits 1-0 of C, shifted to bits 7-6, are added to the source Y.
+tile_page2:
 	push af
 	ld a,00bh
-	ld (0ca1bh),a
-	jr l4a6dh
+	ld (blit_cmd),a
+	jr tile_hmmm
 ; 8x8 copy from page 2 onto the page that is not vram_page.
 ; A is the tile. DE is the destination, D the X and E the Y.
 blit8_other:
@@ -1803,14 +1911,14 @@ blit8_other:
 	rlca
 	or 002h
 blit8:
-	ld (0ca1bh),a
+	ld (blit_cmd),a
 	pop af
 	push bc
 	push hl
 	push de
 	call tile_src
 	ld bc,00808h
-	ld a,(0ca1bh)
+	ld a,(blit_cmd)
 	call hmmm
 	pop de
 	pop hl
@@ -1868,33 +1976,40 @@ tile_src_y:
 	add a,l
 	ld l,a
 	ret
-l4a67h:
+; 8x8 HMMM from page 2. A is the tile. B is the destination page.
+; DE is the destination, D the X and E the Y.
+; Bits 1-0 of C, shifted to bits 7-6, are added to the source Y.
+tile_hmmm2:
 	push af
 	ld a,b
 	rlca
 	rlca
 	or 002h
-l4a6dh:
-	ld (0ca1bh),a
+tile_hmmm:
+	ld (blit_cmd),a
 	pop af
 	push bc
 	push hl
 	push de
-	call sub_4ad2h
+	call tile_band
 	ld bc,00808h
-	ld a,(0ca1bh)
+	ld a,(blit_cmd)
 	call hmmm
 	pop de
 	pop hl
 	pop bc
 	ret
-sub_4a84h:
+; Same copy from page 3.
+tile_hmmm3:
 	push af
 	ld a,b
 	rlca
 	rlca
 	or 003h
-	jr l4a6dh
+	jr tile_hmmm
+; 8x8 transparent LMMM from page 2 onto the other page.
+; A is the tile. DE is the destination. Source Y follows tile_src.
+lmmm8_other:
 	push bc
 	push hl
 	push de
@@ -1912,7 +2027,10 @@ sub_4a84h:
 	pop hl
 	pop bc
 	ret
-l4aa7h:
+; 8x8 transparent LMMM from page 2. A is the tile. B is the destination page.
+; DE is the destination, D the X and E the Y.
+; Bits 1-0 of C, shifted to bits 7-6, are added to the source Y.
+tile_lmmm2:
 	push af
 	ld a,b
 	rlca
@@ -1920,22 +2038,23 @@ l4aa7h:
 	rlca
 	rlca
 	or 080h
-l4aafh:
+tile_lmmm:
 	or 008h
-	ld (0ca1bh),a
+	ld (blit_cmd),a
 	pop af
 	push bc
 	push hl
 	push de
-	call sub_4ad2h
+	call tile_band
 	ld bc,00808h
-	ld a,(0ca1bh)
+	ld a,(blit_cmd)
 	call lmmm
 	pop de
 	pop hl
 	pop bc
 	ret
-sub_4ac8h:
+; Same copy from page 3.
+tile_lmmm3:
 	push af
 	ld a,b
 	rlca
@@ -1943,8 +2062,10 @@ sub_4ac8h:
 	rlca
 	rlca
 	or 0c0h
-	jr l4aafh
-sub_4ad2h:
+	jr tile_lmmm
+; A is the tile. Bits 1-0 of C, shifted to bits 7-6, are added to the source Y.
+; Returns H = X and L = Y, in pixels.
+tile_band:
 	push bc
 	push af
 	ld a,c
@@ -1956,12 +2077,16 @@ sub_4ad2h:
 	call tile_pos
 	pop bc
 	ret
+; Tile A to pixels with source Y based at C0h.
+tile_y_c0:
 	ld c,0c0h
 	jr tile_pos
-sub_4ae4h:
+; Source Y base 0, reached by a jump.
+tile_y0_jr:
 	ld c,000h
 	jr tile_pos
-sub_4ae8h:
+; Source Y base 0. Falls into tile_pos.
+tile_y0:
 	ld c,000h
 ; Tile A to pixels. H = (A & 1Fh)*8. L = ((A >> 5)*8) + C.
 tile_pos:
@@ -1978,7 +2103,8 @@ tile_pos:
 	add a,c
 	ld l,a
 	ret
-sub_4af9h:
+; Step D by 8. When that wraps D through 0, step E by 8 too.
+step_xy8:
 	ld a,d
 	add a,008h
 	ld d,a
@@ -1987,34 +2113,39 @@ sub_4af9h:
 	add a,008h
 	ld e,a
 	ret
-l4b03h:
+; B tiles of 1 bit per pixel at HL. DE is the VRAM address.
+; A tile is 8 bytes. Each bit indexes the color at E800h.
+; The pixels land at E900h, then upload_tiles sends them.
+expand_1bpp:
 	push bc
 	push de
 	exx
 	ld hl,0e900h
 	exx
-l4b0ah:
+expand_1bpp_n:
 	push bc
-	call sub_4b19h
+	call rows_1bpp
 	pop bc
-	djnz l4b0ah
+	djnz expand_1bpp_n
 	pop de
 	pop bc
 	ld hl,0e900h
-	jp l4903h
-sub_4b19h:
+	jp upload_tiles
+; Eight rows. HL is the source. HL' receives the pixels.
+rows_1bpp:
 	ld b,008h
-l4b1bh:
+rows_1bpp_n:
 	ld e,(hl)
 	inc hl
 	push bc
-	call sub_4b25h
+	call row_1bpp
 	pop bc
-	djnz l4b1bh
+	djnz rows_1bpp_n
 	ret
-sub_4b25h:
+; One row. Eight bits become four bytes. The first bit is the high nibble.
+row_1bpp:
 	ld b,004h
-l4b27h:
+row_1bpp_n:
 	xor a
 	rl e
 	rla
@@ -2039,38 +2170,42 @@ l4b27h:
 	ld (hl),a
 	inc hl
 	exx
-	djnz l4b27h
+	djnz row_1bpp_n
 	ret
-l4b46h:
+; B tiles of two bitplanes at HL. DE is the VRAM address.
+; A tile is 8 rows of two bytes. The index is two bits.
+expand_2bpp:
 	push bc
 	push de
 	exx
 	ld hl,0e900h
 	exx
-l4b4dh:
+expand_2bpp_n:
 	push bc
-	call sub_4b5ch
+	call rows_2bpp
 	pop bc
-	djnz l4b4dh
+	djnz expand_2bpp_n
 	pop de
 	pop bc
 	ld hl,0e900h
-	jp l4903h
-sub_4b5ch:
+	jp upload_tiles
+; Eight rows. HL is the source. HL' receives the pixels.
+rows_2bpp:
 	ld b,008h
-l4b5eh:
+rows_2bpp_n:
 	push bc
-	call sub_4b66h
+	call row_2bpp
 	pop bc
-	djnz l4b5eh
+	djnz rows_2bpp_n
 	ret
-sub_4b66h:
+; One row. The second byte is bit 1 of the index. The first byte is bit 0.
+row_2bpp:
 	ld b,004h
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	inc hl
-l4b6ch:
+row_2bpp_n:
 	xor a
 	rl d
 	rla
@@ -2099,32 +2234,36 @@ l4b6ch:
 	ld (hl),a
 	inc hl
 	exx
-	djnz l4b6ch
+	djnz row_2bpp_n
 	ret
-l4b91h:
+; B tiles of three bitplanes at HL. DE is the VRAM address.
+; A tile is 8 rows of three bytes. The index is three bits.
+expand_3bpp:
 	push bc
 	push de
 	exx
 	ld hl,0e900h
 	exx
-l4b98h:
+expand_3bpp_n:
 	push bc
-	call sub_4ba7h
+	call rows_3bpp
 	pop bc
-	djnz l4b98h
+	djnz expand_3bpp_n
 	pop de
 	pop bc
 	ld hl,0e900h
-	jp l4903h
-sub_4ba7h:
+	jp upload_tiles
+; Eight rows. HL is the source. HL' receives the pixels.
+rows_3bpp:
 	ld b,008h
-l4ba9h:
+rows_3bpp_n:
 	push bc
-	call sub_4bb1h
+	call row_3bpp
 	pop bc
-	djnz l4ba9h
+	djnz rows_3bpp_n
 	ret
-sub_4bb1h:
+; One row. The third byte is bit 2, the second is bit 1, and the first is bit 0.
+row_3bpp:
 	ld b,004h
 	ld e,(hl)
 	inc hl
@@ -2132,7 +2271,7 @@ sub_4bb1h:
 	inc hl
 	ld c,(hl)
 	inc hl
-l4bb9h:
+row_3bpp_n:
 	xor a
 	rl c
 	rla
@@ -2165,7 +2304,7 @@ l4bb9h:
 	ld (hl),a
 	inc hl
 	exx
-	djnz l4bb9h
+	djnz row_3bpp_n
 	ret
 ; HMMV color 0 across 256 by 256 at DX 0, DY low 0. D is DY high.
 clear_page:
@@ -2175,35 +2314,42 @@ clear_page:
 	ld b,a
 	ld c,a
 	jp hmmv
-l4bech:
+; Clear VRAM page 2, draw every record at 6E4Dh, then the 6000h list with C = 0.
+full_list:
 	ld d,002h
 	call clear_page
 	call page_triplet_20
-	call sub_4c0fh
+	call draw_records
 	ld c,000h
-	call sub_4bffh
+	call draw_slots
 	jp page_123
-sub_4bffh:
-	call sub_4c58h
+; Draw the eight lists for this pager_index. The header word is at 6000h.
+; C = 0 draws all eight. Any other value draws the last two.
+draw_slots:
+	call page_gfx20
 	ld a,(pager_index)
 	ld hl,06000h
 	call lookup_word
 	ld a,c
-	jp l4d5ah
-sub_4c0fh:
+	jp slot_lists
+; Draw every record in the 6E4Dh list for pager_index. FFh ends the list.
+; Returns through page_123.
+draw_records:
 	call page_triplet_20
 	ld a,(pager_index)
 	ld hl,06e4dh
 	call lookup_word
-l4c1bh:
+draw_records_n:
 	ld a,(hl)
 	cp 0ffh
 	jp z,page_123
-	call sub_4c26h
-	jr l4c1bh
-sub_4c26h:
+	call draw_record
+	jr draw_records_n
+; One record. Byte 0 selects the gfx20 pager. The next word is the nibble map,
+; the word after that is the source, and the last byte is the VRAM base.
+draw_record:
 	push hl
-	call sub_4c65h
+	call page_gfx20_a
 	pop hl
 	inc hl
 	ld e,(hl)
@@ -2218,20 +2364,23 @@ sub_4c26h:
 	push hl
 	ld h,b
 	ld l,c
-	call sub_4c3eh
+	call record_base
 	pop hl
 	inc hl
 	ret
-sub_4c3eh:
+; A selects the VRAM high byte. The low 6 bits times 32.
+; Bit 7 adds 10h. Bit 6 adds F0h. Bit 7 is taken first.
+; DE is the nibble map. HL is the source. Continues at draw_list.
+record_base:
 	ld b,a
 	rla
 	ld c,010h
-	jr c,l4c4bh
+	jr c,record_base_go
 	rla
 	ld c,0f0h
-	jr c,l4c4bh
+	jr c,record_base_go
 	ld c,000h
-l4c4bh:
+record_base_go:
 	ld a,b
 	and 03fh
 	add a,a
@@ -2242,42 +2391,59 @@ l4c4bh:
 	add a,c
 	ld b,a
 	jp draw_list
-sub_4c58h:
+; Page the picture for pager_index. gfx20_map selects an entry in gfx20_pager.
+page_gfx20:
 	call page_triplet_20
 	ld a,(pager_index)
 	ld b,a
-	ld hl,l4c77h
-	call lookup_byte          ; A = l4c77h[(pager_index)]
-sub_4c65h:
-	ld hl,l4c6bh
-	call dispatch_a          ; pager from l4c6bh[A]
-l4c6bh:
+	ld hl,gfx20_map
+	call lookup_byte
+; A selects the gfx20 pager.
+page_gfx20_a:
+	ld hl,gfx20_pager
+	call dispatch_a
+; 0 triplet 20, 1 triplet 23, 2 pair 26, 3 pair 28, 4 pair 2A, 5 pair 2C.
+gfx20_pager:
 	defw page_triplet_20
 	defw page_triplet_23
 	defw page_pair_26
 	defw page_pair_28
 	defw page_pair_2a
 	defw page_pair_2c
-l4c77h:
+; One byte per pager_index.
+gfx20_map:
 	defb 000h, 002h, 002h, 003h, 003h, 004h, 004h, 004h, 005h, 000h
 	defb 000h, 003h, 003h, 003h, 003h, 003h, 003h, 004h, 000h, 005h
-	call sub_4c97h
+; Page gfx20 and draw the cell list at AE19h. The nibble map is at 6648h.
+; VRAM high byte is 60h. Returns through bank 09 at A000h.
+draw_ae19:
+	call draw_ae19_go
 	jp after_123_a000_09
-	call sub_4c97h
+; Same draw. The trailing jump is to bank 0Ah. draw_ae19_go already returns
+; through bank 09, so this entry matches draw_ae19.
+draw_ae19_0a:
+	call draw_ae19_go
 	jp after_123_a000_0a
-sub_4c97h:
-	call sub_4c58h
+draw_ae19_go:
+	call page_gfx20
 	ld hl,0ae19h
 	ld de,06648h
 	call draw_60
 	jp after_123_a000_09
+; Page triplet 20 and pair 2A. Draw the cell list at A34Bh into VRAM at 20xxh.
+; The nibble map is at 649Ch. Returns through pair 0D.
+draw_a34b:
 	call page_triplet_20
 	call page_pair_2a
 	ld hl,0a34bh
 	ld de,0649ch
-	call sub_4d4eh
+	call draw_20
 	jp after_123_pair_0d
-sub_4cb8h:
+; CA77h nonzero jumps to 08578h.
+; Pager 0Ah and screen 1Bh clears page 2 and draws every 6E4Dh record.
+; Otherwise the 6000h list runs with C = 1, an 8x8 at (0, E0h) on page 2
+; is cleared, and each 6E4Dh record whose last byte is 3 is drawn.
+show_list:
 	ld a,(0ca77h)
 	and a
 	jp nz,08578h
@@ -2287,29 +2453,31 @@ sub_4cb8h:
 	ld b,a
 	ld a,c
 	cp 004h
-	jr nz,l4ccch
-l4ccch:
+	jr nz,show_list_go
+show_list_go:
 	ld a,(pager_index)
 	cp 00ah
-	jr nz,l4cdbh
+	jr nz,show_list_draw
 	ld a,(screen_id)
 	cp 01bh
-	jp z,l4bech
-l4cdbh:
+	jp z,full_list
+show_list_draw:
 	ld c,001h
-	call sub_4bffh
+	call draw_slots
 	ld hl,000e0h
 	ld bc,00808h
 	ld d,002h
 	xor a
 	call hmmv
-	call sub_4cf2h
+	call draw_marked
 	jp page_123
-sub_4cf2h:
+; Draw 6E4Dh records whose last byte is 3. FFh ends the list.
+; Returns through page_123.
+draw_marked:
 	ld a,(pager_index)
 	ld hl,06e4dh
 	call lookup_word
-l4cfbh:
+draw_marked_n:
 	ld a,(hl)
 	cp 0ffh
 	jp z,page_123
@@ -2318,41 +2486,54 @@ l4cfbh:
 	ld a,005h
 	call lookup_byte
 	cp 003h
-	jr z,l4d0fh
+	jr z,draw_marked_hit
 	inc hl
-	jr l4cfbh
-l4d0fh:
+	jr draw_marked_n
+draw_marked_hit:
 	ex de,hl
 	ld a,(hl)
-	call sub_4c26h
-	jr l4cfbh
-	call sub_4d1ch
+	call draw_record
+	jr draw_marked_n
+; Draw the cell list at 7118h, then page bank 08 at A000h.
+draw_7118_08:
+	call draw_7118
 	jp page_a000_08
-sub_4d1ch:
+; Page triplet 20. Draw the cell list at 7118h into VRAM at 60xxh.
+; The nibble map is at 6112h. Returns through banks 1-3.
+draw_7118:
 	call page_triplet_20
 	ld de,06112h
 	ld hl,07118h
 	call draw_60
 	jp page_123
+; Page triplet 20. Draw the cell list at 70F9h into VRAM at 00xxh.
+; The nibble map is at 6112h. Returns through banks 1-3.
+draw_70f9:
 	call page_triplet_20
 	ld de,06112h
 	ld hl,070f9h
-	call sub_4d4ah
+	call draw_00
 	jp page_123
+; Same cell list as draw_60. The name is the VRAM high byte.
+draw_80:
 	ld b,080h
 	jr draw_list
+draw_a0:
 	ld b,0a0h
 	jr draw_list
+draw_c0:
 	ld b,0c0h
 	jr draw_list
+draw_e0:
 	ld b,0e0h
 	jr draw_list
-sub_4d4ah:
+draw_00:
 	ld b,000h
 	jr draw_list
-sub_4d4eh:
+draw_20:
 	ld b,020h
 	jr draw_list
+draw_40:
 	ld b,040h
 	jr draw_list
 ; Draw 8x8 cells from the list at HL into VRAM at 60xxh. Address bit 16 is set.
@@ -2360,28 +2541,31 @@ sub_4d4eh:
 draw_60:
 	ld b,060h
 	jr draw_list
-l4d5ah:
+; The first word is the nibble-map table. Eight list pointers follow.
+; A nonzero value skips the first six. Slots 0 and 1 use VRAM high byte 00h,
+; 2 and 3 use 20h, 4 and 5 use 40h, and 6 and 7 use 60h.
+slot_lists:
 	ld (0d8e0h),a
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	inc hl
 	ld bc,00800h
-l4d64h:
+slot_n:
 	ld a,(hl)
 	inc hl
 	or (hl)
-	jr z,l4d8dh
+	jr z,slot_step
 	dec hl
 	ld a,c
 	cp 006h
-	jr nc,l4d78h
+	jr nc,slot_draw
 	ld a,(0d8e0h)
 	and a
-	jr z,l4d78h
+	jr z,slot_draw
 	inc hl
-	jr l4d8dh
-l4d78h:
+	jr slot_step
+slot_draw:
 	ld a,(hl)
 	inc hl
 	push hl
@@ -2400,10 +2584,10 @@ l4d78h:
 	pop de
 	pop bc
 	pop hl
-l4d8dh:
+slot_step:
 	inc hl
 	inc c
-	djnz l4d64h
+	djnz slot_n
 	ret
 ; B is the high byte of the VRAM address. A record is five bytes: flags, map
 ; index, cell, and a source pointer. The cell's low 5 bits are the column
@@ -2482,29 +2666,40 @@ draw_nib:
 	push hl
 	ld h,(hl)
 	ld l,a
-	call sub_4df5h
+	call blit_depth
 	pop hl
 	pop de
 	inc hl
 	jr draw_rec
-sub_4df5h:
+; Bit 7 of C selects three bitplanes. Bit 6 selects two. Otherwise one.
+; B is the tile count. HL is the source. DE is the VRAM address.
+blit_depth:
 	ld a,c
 	rla
-	jp c,l4b91h
+	jp c,expand_3bpp
 	rla
-	jp c,l4b46h
-	jp l4b03h
+	jp c,expand_2bpp
+	jp expand_1bpp
+; Unpack 6517h to VRAM at FC00h. Address bit 16 is clear.
+; Returns through bank 09 at A000h.
+unpack_fc00:
 	call page_triplet_23
 	ld de,06517h
 	ld hl,0fc00h
-l4e0ah:
+unpack_23:
 	xor a
 	call unpack_vram
 	jp after_123_a000_09
+; Unpack 935Dh to VRAM at FF00h. Address bit 16 is clear.
+; Returns through bank 09 at A000h.
+unpack_ff00:
 	call page_triplet_23
 	ld de,0935dh
 	ld hl,0ff00h
-	jr l4e0ah
+	jr unpack_23
+; Unpack the graphics for this pager_index and screen_id.
+; Returns through bank 09 at A000h.
+reload_gfx:
 	call load_gfx
 	jp after_123_a000_09
 ; Unpack the graphics for this pager_index and screen_id.
@@ -2604,7 +2799,7 @@ gfx_e1:
 	cp 004h
 	jr c,gfx_store
 gfx_cell:
-	call sub_4f27h
+	call unpack_cell
 	ld c,001h
 gfx_store:
 	ld a,c
@@ -2617,7 +2812,7 @@ gfx_second:
 	ld de,0ff80h
 	call unpack_idx
 gfx_finish:
-	call sub_5023h
+	call unpack_screen6
 	call page_123
 	ld a,(pager_index)
 	cp 00ah
@@ -2653,7 +2848,8 @@ unpack_fd00:
 unpack_page:
 	call unpack_walk
 	jp page_123
-sub_4f27h:
+; Unpack 93E6h to FD00h, then three streams to FA00h, FAC0h, and FC40h.
+unpack_cell:
 	ld de,093e6h
 	ld hl,0fd00h
 	call unpack_walk
@@ -2688,7 +2884,9 @@ unpack_walk:
 	call walk_f800
 	pop ix
 	ret
-l4f65h:
+; Unpack 6517h to FA00h and walk 6113h from FB80h.
+; Returns through pair 04.
+unpack_intro:
 	call page_triplet_23
 	ld de,06517h
 	ld hl,0fa00h
@@ -2698,15 +2896,19 @@ l4f65h:
 	ld hl,0fb80h
 	call unpack_walk
 	jp after_123_pair_04
+; Blank sprite slots 10 through 31, then upload the sprite tables.
+hide_mid:
 	ld hl,0dc28h
 	ld bc,00057h
-	jr l4f8ch
+	jr hide_upload
+; Blank sprite slots 28 through 31, then upload the sprite tables.
+hide_tail:
 	ld hl,0dc70h
 	ld bc,0000fh
-l4f8ch:
+hide_upload:
 	push af
 	ld a,0e0h
-	call l4237h
+	call fill_with
 	call upload_sprites
 	pop af
 	ret
@@ -2718,76 +2920,78 @@ upload_sprites:
 	ld bc,00280h
 	xor a
 	jp vram_write
-sub_4fa5h:
-	call sub_4fabh
+; Run gfx_switch, then page banks 1-3.
+gfx_apply:
+	call gfx_switch
 	jp page_123
-; Switch on gfx_id.
-sub_4fabh:
+; Pick a stream from gfx_id.
+gfx_switch:
 	ld bc,(screen_id)
 	ld a,(gfx_id)
 	cp 02ah
 	jp z,unpack_pair
 	cp 029h
-	jr z,l5004h
+	jr z,gfx_29
 	cp 02dh
-	jr z,l4fffh
+	jr z,gfx_2d
 	cp 031h
-	jr z,l4fefh
+	jr z,gfx_31
 	cp 039h
-	jr z,l4ffah
+	jr z,gfx_39
 	cp 018h
-	jr nz,l4fd6h
+	jr nz,gfx_scan
 	ld a,(cell1)
 	cp 007h
-	jp z,l4f65h
+	jp z,unpack_intro
 	jp unpack_pair
-l4fd6h:
-	ld hl,l4fe2h
-l4fd9h:
+gfx_scan:
+	ld hl,gfx_7ec6
+gfx_scan_n:
 	ld b,(hl)
 	inc b
 	ret z
 	cp (hl)
-	jr z,l501eh
+	jr z,unpack_7ec6
 	inc hl
-	jr l4fd9h
-l4fe2h:
-	add hl,bc
-	rrca
-	djnz $+21
-	inc d
-	dec d
-	ld h,02bh
-	cpl
-	jr nc,sub_5023h
-	scf
-	rst 38h
-l4fefh:
+	jr gfx_scan_n
+; gfx_id values that unpack 7EC6h. FFh ends the list.
+gfx_7ec6:
+	defb 009h, 00fh, 010h, 013h, 014h, 015h, 026h, 02bh, 02fh, 030h, 036h, 037h, 0ffh
+; gfx_id 31h unpacks 64DBh to FF80h.
+gfx_31:
 	ld de,064dbh
 	ld hl,0ff80h
 	call vdp_wait
-	jr l5043h
-l4ffah:
+	jr unpack_hl
+; gfx_id 39h unpacks 7463h to FA00h.
+gfx_39:
 	ld de,07463h
-	jr l503dh
-l4fffh:
+	jr unpack_fa
+; gfx_id 2Dh unpacks 914Bh to FA00h.
+gfx_2d:
 	ld de,0914bh
-	jr l503dh
-l5004h:
+	jr unpack_fa
+; gfx_id 29h unpacks 7AD8h, or 7EC6h when screen_id is under 2.
+gfx_29:
 	ld a,(screen_id)
 	cp 002h
-	jr c,l501eh
+	jr c,unpack_7ec6
 	ld de,07ad8h
-	jr l503dh
+	jr unpack_fa
+; Unpack 7762h to FA00h. Returns through pair 04.
+unpack_7762:
 	ld de,07762h
-	call l503dh
+	call unpack_fa
 	jp after_123_pair_04
+; Unpack 8773h to FA00h, then page pair 04.
+unpack_8773:
 	ld de,08773h
-	jr l5037h
-l501eh:
+	jr unpack_pair04
+unpack_7ec6:
 	ld de,07ec6h
-	jr l503dh
-sub_5023h:
+	jr unpack_fa
+; Pager 3 and screen 6 unpack 6A5Dh, unless D882h is FFh.
+unpack_screen6:
 	ld a,(0d882h)
 	inc a
 	ret z
@@ -2798,18 +3002,24 @@ sub_5023h:
 	cp 006h
 	ret nz
 	ld de,06a5dh
-l5037h:
-	call l503dh
+unpack_pair04:
+	call unpack_fa
 	jp page_pair_04
-l503dh:
+; Unpack the stream at DE to FA00h. Address bit 16 is clear.
+; Returns through banks 1-3.
+unpack_fa:
 	call vdp_wait
 	ld hl,0fa00h
-l5043h:
+; Unpack the stream at DE to VRAM at HL. Address bit 16 is clear.
+unpack_hl:
 	call page_triplet_23
 	call unpack_walk
 	jp page_123
+; Unpack 670Eh to FA00h, then 6A29h to FF80h. Address bit 16 is clear.
+; Returns through bank 0Fh at A000h.
+unpack_670e:
 	ld de,0670eh
-	call l5037h
+	call unpack_pair04
 	call page_triplet_23
 	xor a
 	ld de,06a29h
@@ -2817,64 +3027,88 @@ l5043h:
 	call unpack_vram
 	call after_123_pair_04
 	jp page_a000_0f
+; Unpack 6860h to FA00h. Returns through bank 0Fh at A000h.
+unpack_6860:
 	ld de,06860h
-	call l5037h
+	call unpack_pair04
 	jp page_a000_0f
+; Unpack 858Dh to FC80h. Address bit 16 is clear. Returns through pair 04.
+unpack_fc80:
 	ld de,0858dh
 	ld hl,0fc80h
-	call l5043h
+	call unpack_hl
 	jp page_pair_04
+; Grid copy. The low byte of the style is the grid_draw index. The high byte
+; is the source band. HL, DE, and the caller's BC match grid_copy.
+grid_lmmm3_both_c0:
 	push bc
 	ld bc,0030ch
 	jp grid_go
+grid_page2_80:
 	push bc
 	ld bc,0020bh
 	jp grid_go
+grid_hmmm2_page_00:
 	push bc
 	ld bc,00002h
 	jr grid_go
+grid_lmmm2_other_00:
 	push bc
 	ld bc,00007h
 	jr grid_go
+grid_lmmm2_page_00:
 	push bc
 	ld bc,00008h
 	jr grid_go
+grid_hmmm3_both_40:
 	push bc
 	ld bc,00101h
 	jr grid_go
+grid_hmmm2_page_40:
 	push bc
 	ld bc,00102h
 	jr grid_go
+grid_hmmm2_other_40:
 	push bc
 	ld bc,00105h
 	jr grid_go
+grid_hmmm3_other_40:
 	push bc
 	ld bc,00106h
 	jr grid_go
+grid_lmmm2_other_40:
 	push bc
 	ld bc,00107h
 	jr grid_go
+grid_lmmm2_page_40:
 	push bc
 	ld bc,00108h
 	jr grid_go
+grid_lmmm3_other_40:
 	push bc
 	ld bc,00109h
 	jr grid_go
+grid_lmmm3_page_40:
 	push bc
 	ld bc,0010ah
 	jr grid_go
+grid_lmmm3_both_80:
 	push bc
 	ld bc,00200h
 	jr grid_go
+grid_hmmm3_both_80:
 	push bc
 	ld bc,00201h
 	jr grid_go
+grid_hmmm2_page_80:
 	push bc
 	ld bc,00202h
 	jr grid_go
+grid_hmmm2_other_80:
 	push bc
 	ld bc,00205h
 	jr grid_go
+grid_lmmm2_other_80:
 	push bc
 	ld bc,00207h
 	jr grid_go
@@ -2885,18 +3119,23 @@ grid_copy:
 	push bc
 	ld bc,00302h
 	jr grid_go
+grid_hmmm2_0_c0:
 	push bc
 	ld bc,00303h
 	jr grid_go
+grid_hmmm3_3_c0:
 	push bc
 	ld bc,00304h
 	jr grid_go
+grid_hmmm2_other_c0:
 	push bc
 	ld bc,00305h
 	jr grid_go
+grid_lmmm2_other_c0:
 	push bc
 	ld bc,00307h
 	jr grid_go
+grid_lmmm2_page_c0:
 	push bc
 	ld bc,00308h
 ; Style pair is in BC. Caller's B is the row count and C the column count.
@@ -2912,7 +3151,7 @@ grid_cell:
 	push hl
 	push bc
 	push de
-	call sub_512ch
+	call grid_draw
 	pop de
 	pop bc
 	pop hl
@@ -2928,109 +3167,121 @@ grid_cell:
 	pop bc
 	djnz grid_row
 	ret
-sub_512ch:
+; Draw one grid cell. A is the tile. DE is the destination.
+; The low byte of grid_style picks the copy. The high byte is C, the source band.
+; 0 copies with tile_lmmm3 onto pages 0 and 1. 1 is tile_hmmm3 onto those pages.
+; 2 is tile_hmmm2 onto vram_page. 3 is tile_hmmm2 onto page 0.
+; 4 is tile_hmmm3 onto page 3. 5 is tile_hmmm2 onto the other page.
+; 6 is tile_hmmm3 onto the other page. 7 is tile_lmmm2 onto the other page.
+; 8 is tile_lmmm2 onto vram_page. 9 is tile_lmmm3 onto the other page.
+; 10 is tile_lmmm3 onto vram_page. 11 is tile_page2.
+grid_draw:
 	push af
 	ld bc,(grid_style)
 	ld a,c
 	ld c,b
 	dec a
-	jr z,l5164h
+	jr z,grid_hmmm3_both
 	dec a
-	jr z,l5174h
+	jr z,grid_hmmm2_page
 	dec a
-	jr z,l517bh
+	jr z,grid_hmmm2_0
 	dec a
-	jr z,l5181h
+	jr z,grid_hmmm3_3
 	dec a
-	jr z,l5187h
+	jr z,grid_hmmm2_other
 	dec a
-	jr z,l518eh
+	jr z,grid_hmmm3_other
 	dec a
-	jr z,l5195h
+	jr z,grid_lmmm2_other
 	dec a
-	jr z,l519ch
+	jr z,grid_lmmm2_page
 	dec a
-	jr z,l51a3h
+	jr z,grid_lmmm3_other
 	dec a
-	jr z,l51aah
+	jr z,grid_lmmm3_page
 	dec a
-	jr z,l51b1h
+	jr z,grid_to_page2
 	pop af
 	ld b,000h
 	push de
 	push bc
 	push af
-	call sub_4ac8h
+	call tile_lmmm3
 	pop af
 	pop bc
 	pop de
 	inc b
-	jp sub_4ac8h
-l5164h:
+	jp tile_lmmm3
+grid_hmmm3_both:
 	pop af
 	ld b,000h
 	push de
 	push bc
 	push af
-	call sub_4a84h
+	call tile_hmmm3
 	pop af
 	pop bc
 	pop de
 	inc b
-	jp sub_4a84h
-l5174h:
-	call sub_51beh
+	jp tile_hmmm3
+grid_hmmm2_page:
+	call page_in_b
 	pop af
-	jp l4a67h
-l517bh:
+	jp tile_hmmm2
+grid_hmmm2_0:
 	pop af
 	ld b,000h
-	jp l4a67h
-l5181h:
+	jp tile_hmmm2
+grid_hmmm3_3:
 	pop af
 	ld b,003h
-	jp sub_4a84h
-l5187h:
-	call sub_51c3h
+	jp tile_hmmm3
+grid_hmmm2_other:
+	call other_in_b
 	pop af
-	jp l4a67h
-l518eh:
-	call sub_51c3h
+	jp tile_hmmm2
+grid_hmmm3_other:
+	call other_in_b
 	pop af
-	jp sub_4a84h
-l5195h:
-	call sub_51c3h
+	jp tile_hmmm3
+grid_lmmm2_other:
+	call other_in_b
 	pop af
-	jp l4aa7h
-l519ch:
-	call sub_51beh
+	jp tile_lmmm2
+grid_lmmm2_page:
+	call page_in_b
 	pop af
-	jp l4aa7h
-l51a3h:
-	call sub_51c3h
+	jp tile_lmmm2
+grid_lmmm3_other:
+	call other_in_b
 	pop af
-	jp sub_4ac8h
-l51aah:
-	call sub_51beh
+	jp tile_lmmm3
+grid_lmmm3_page:
+	call page_in_b
 	pop af
-	jp sub_4ac8h
-l51b1h:
-	call sub_51beh
+	jp tile_lmmm3
+grid_to_page2:
+	call page_in_b
 	pop af
-	jp l4a03h
+	jp tile_page2
 	pop af
 	ld b,000h
-	jp sub_4a84h
-sub_51beh:
+	jp tile_hmmm3
+; Destination page for a tile copy. B = vram_page.
+page_in_b:
 	ld a,(vram_page)
 	ld b,a
 	ret
-sub_51c3h:
+; B = the page that is not vram_page.
+other_in_b:
 	ld a,(vram_page)
 	xor 001h
 	ld b,a
 	ret
-sub_51cah:
+; Unpack the stream at B747h + pager_index*2 into E740h.
+; Returns through banks 1-3.
+unpack_e740:
 	call page_a000_38
 	ld a,(pager_index)
 	ld hl,0b747h
@@ -3069,35 +3320,39 @@ unpack_fill:
 	inc hl
 	djnz unpack_fill
 	jr unpack_next
+; Page pair 2E. A indexes both lists. Draw A7B1h as 6 by 1 at (48h, 38h)
+; and A7C5h as 2 by 1 at (48h, 40h). Returns through bank 09 at A000h.
+draw_a7:
 	call page_pair_2e
 	push af
 	ld hl,0a7b1h
 	call lookup_word
-	ld de,l4838h
+	ld de,04838h
 	ld bc,00106h
 	call grid_copy
 	pop af
 	ld hl,0a7c5h
 	call lookup_word
-	ld de,l4840h
+	ld de,04840h
 	ld bc,00102h
 	call grid_copy
 	jp after_123_a000_09
-; f800rec. kind 0 ends the walk, 1 calls sub_5238h, anything else calls sub_52abh.
+; f800rec. kind 0 ends the walk, 1 calls copy_f800, anything else calls rev_f800.
 walk_f800:
 	ld a,(ix+f800rec.kind)
 	and a
 	ret z
 	dec a
 	push af
-	call z,sub_5238h
+	call z,copy_f800
 	pop af
-	call nz,sub_52abh
+	call nz,rev_f800
 	ld bc,00004h
 	add ix,bc
 	jr walk_f800
-; idx_a and idx_b, times 8, are addresses in the F800h page. count is how many 20h-byte rows to copy.
-sub_5238h:
+; Copy count rows of 20h from VRAM at idx_a*8+F800h to idx_b*8+F800h.
+; Each 10h-byte half is reversed. Address bit 16 is clear.
+copy_f800:
 	ld a,(ix+f800rec.count)
 	or a
 	ret z
@@ -3117,13 +3372,13 @@ sub_5238h:
 	add hl,hl
 	add hl,bc
 	ld (0d8f4h),hl
-l525bh:
+copy_f800_n:
 	ld hl,(0d8f2h)
 	ld de,0e780h
 	ld bc,00020h
 	xor a
-	call sub_4468h
-	call sub_5291h
+	call vram_read
+	call rev_halves
 	ld de,(0d8f4h)
 	ld hl,0e7a0h
 	ld bc,00020h
@@ -3138,24 +3393,27 @@ l525bh:
 	ld (0d8f4h),hl
 	ld hl,0d8f0h
 	dec (hl)
-	jr nz,l525bh
+	jr nz,copy_f800_n
 	ret
-sub_5291h:
+; Reverse the two 10h-byte halves at E780h into E7A0h.
+rev_halves:
 	ld hl,0e780h
 	ld de,0e7afh
 	ld b,010h
-	call sub_52a4h
+	call rev_back
 	ld hl,0e790h
 	ld de,0e7bfh
 	ld b,010h
-sub_52a4h:
+; Copy B bytes from HL to DE, walking DE backward.
+rev_back:
 	ld a,(hl)
 	ld (de),a
 	inc hl
 	dec de
-	djnz sub_52a4h
+	djnz rev_back
 	ret
-sub_52abh:
+; Bit-reverse count blocks from VRAM at idx_a*8+F800h to idx_b*8+F810h.
+rev_f800:
 	ld a,(ix+f800rec.count)
 	or a
 	ret z
@@ -3175,45 +3433,51 @@ sub_52abh:
 	ld bc,0f800h
 	add hl,bc
 	ld c,(ix+f800rec.count)
-	jp l457ah
+	jp vram_rev
+; Store 0 in D440h, then rebuild the screen.
+rebuild_0:
 	xor a
-	jr l52d4h
+	jr rebuild
+; Store 1 in D440h, then rebuild the screen.
+rebuild_1:
 	ld a,001h
-l52d4h:
+; D8A4h takes the short path. Pager 7 in the cell window takes room_7.
+; Otherwise load the map, refresh, flip the page, and set the phase counts.
+rebuild:
 	ld (0d440h),a
 	ld a,(0d8a4h)
 	and a
-	jp nz,l54b4h
+	jp nz,rebuild_alt
 	ld a,(0d433h)
 	and a
-	jr nz,l52f0h
+	jr nz,rebuild_skip
 	call 07bf1h
 	cp 080h
-	jr c,l52f0h
-	call sub_5a25h
-	jr l5310h
-l52f0h:
+	jr c,rebuild_skip
+	call pager_from_screen
+	jr rebuild_go
+rebuild_skip:
 	ld a,(0d430h)
 	cp 002h
-	jr z,l5310h
+	jr z,rebuild_go
 	ld a,(pager_index)
 	cp 007h
-	jr nz,l5310h
+	jr nz,rebuild_go
 	ld bc,(cell0)
 	ld a,c
 	dec a
 	cp 004h
-	jr nc,l5310h
+	jr nc,rebuild_go
 	ld a,b
 	sub 005h
 	cp 003h
-	jp c,l551dh
-l5310h:
+	jp c,room_7
+rebuild_go:
 	call 07c52h
 	call 0839fh
 	call 083c6h
 	call 0823ch
-	call sub_5726h
+	call open_map
 	xor a
 	ld (0dff8h),a
 	call page_123
@@ -3228,7 +3492,7 @@ l5310h:
 	call page_pair_04_0c
 	call 0685ah
 	call 069cch
-	call sub_5fbfh
+	call call_746b
 	call after_123_pair_04
 	call 0bcf5h
 	call page_a000_08
@@ -3242,11 +3506,11 @@ l5310h:
 	call page_04_08
 	call 0a0e6h
 	call page_123
-	call sub_5437h
+	call flip_page
 	call 0ba53h
-	call 08b47h
+	call call_a163
 	call sprites_on
-	call sub_5777h
+	call redraw_12
 	ld a,(frame_done)
 	and a
 	call z,phase_strip
@@ -3267,37 +3531,39 @@ l5310h:
 	call 0a601h
 	call page_123
 	call 0b108h
-	call 08fdfh
+	call pins_pager
 	call page_a000_0e
 	call 0b4b9h
 	call 0b6c3h
 	call after_123_a000_0f
 	call 0bcb4h
 	call page_123
-	call 08b07h
-	call sub_53ffh
+	call call_a389
+	call save_pos
 	ld a,(phase)
 	and a
 	ld b,000h
-	jr z,l53dfh
+	jr z,rebuild_wait
 	ld b,002h
-l53dfh:
-	ld hl,0d41ah
+rebuild_wait:
+	ld hl,spawn_left
 	ld a,(hl)
 	cp 001h
-	jr nz,l53e8h
+	jr nz,rebuild_store
 	ld b,a
-l53e8h:
+rebuild_store:
 	ld (hl),b
 	ld a,b
-	ld (0d41fh),a
+	ld (phase_wait),a
 	call page_pair_04
 	call 0818bh
 	call after_123_a000_0a
 	call 0be6dh
 	call 0bc1eh
 	jp page_123
-sub_53ffh:
+; Clamp pos0 and pos1. Store dir at D4F4h.
+; D440h clear uses D418h and D41Eh. Any other value uses D447h and D449h.
+save_pos:
 	ld a,(pos0)
 	call clamp_pos0
 	ld d,b
@@ -3308,30 +3574,32 @@ sub_53ffh:
 	and a
 	ld a,(dir)
 	ld (0d4f4h),a
-	jr nz,l5421h
+	jr nz,save_pos_1
 	ld hl,0d418h
 	ld (0d41eh),a
-	jr l5427h
-l5421h:
+	jr save_pos_xy
+save_pos_1:
 	ld hl,0d447h
 	ld (0d449h),a
-l5427h:
+save_pos_xy:
 	ld (hl),d
 	inc hl
 	ld (hl),e
 	ret
-sub_542bh:
+; Sprites off, clear sprite_attr and both attribute tables, sprites on.
+reset_sprites:
 	call sprites_off
 	call clear_sprites
 	call clear_sat
 	jp sprites_on
-sub_5437h:
-	call sub_542bh
+; Clear the sprites, flip vram_page, and show that page.
+flip_page:
+	call reset_sprites
 	ld hl,vram_page
 	ld a,(hl)
 	xor 001h
 	ld (hl),a
-	jp l4879h
+	jp show_page
 ; Page triplet 18, then the pager for this pager_index.
 ; 0 leaves 18-1A mapped. 1 pages pair 1B, 2 pages pair 1D, 3 pages bank 1F at A000.
 page_gfx18:
@@ -3349,12 +3617,20 @@ page_gfx18:
 gfx18_map:
 	defb 000h, 001h, 000h, 002h, 001h, 002h, 002h, 000h, 003h, 000h
 	defb 000h, 003h, 002h, 002h, 002h, 002h, 002h, 000h, 001h, 003h
+; phase_refresh, then bank 07 at A000h.
+refresh_07:
 	call phase_refresh
 	jp after_123_a000_07
+; phase_refresh, then pair 04.
+refresh_04:
 	call phase_refresh
 	jp after_123_pair_04
+; phase_strip, then bank 07 at A000h.
+strip_07:
 	call phase_strip
 	jp after_123_a000_07
+; phase_strip, then pair 04.
+strip_04:
 	call phase_strip
 	jp after_123_pair_04
 ; phase 0 draws the frame when frame_done is 0, then refreshes both pages.
@@ -3365,12 +3641,12 @@ phase_refresh:
 	jr nz,phase_other
 	ld a,(frame_done)
 	and a
-	call z,sub_4365h
+	call z,show_frame
 	call refresh_both
-	jp l5f68h
+	jp call_6e3a
 phase_other:
 	call refresh_other
-	call l5f68h
+	call call_6e3a
 	jp on_other
 ; phase 0 copies the column from vram_page onto the other page.
 ; Any other phase draws the frame and refreshes the other page.
@@ -3378,26 +3654,31 @@ phase_strip:
 	ld a,(phase)
 	and a
 	jp z,strip_out
-	call sub_4365h
+	call show_frame
 	call refresh_other
-	jp l5f68h
-l54b4h:
+	jp call_6e3a
+; Short rebuild used when D8A4h is set.
+rebuild_alt:
 	call 07bf1h
 	call 0823ch
-	call sub_5726h
+	call open_map
 	call page_123
 	call 0836ch
-	call sub_576eh
+	call step_d500
 	call sprites_off
 	call load_gfx
 	call 08475h
-	call sub_5437h
+	call flip_page
 	call sprites_on
 	call page_pair_04
 	call 088b7h
 	jp page_123
+; fill_other on the other page, then bank 07 at A000h.
+on_other_07:
 	call on_other
 	jp page_a000_07
+; Same as on_other_07.
+on_other_07b:
 	call on_other
 	jp page_a000_07
 ; Run fill_other with vram_page flipped, then restore the page.
@@ -3432,21 +3713,24 @@ fill_other:
 	call page_123
 	exx
 	ret
-l551dh:
+; Pager 7. D433h set rejoins through room_7_back.
+; A matching edge with cell0 of 4 or more marks D430h and returns to the rebuild.
+; Anything else loads the 9EE4h map.
+room_7:
 	ld a,(0d433h)
 	and a
-	jp nz,l55b6h
+	jp nz,room_7_back
 	ld hl,0d431h
 	ld a,(hl)
 	and a
-	jr z,l5560h
+	jr z,map_9ee4
 	inc hl
 	ld a,(edge_id)
 	cp (hl)
-	jr nz,l5560h
+	jr nz,map_9ee4
 	ld a,(cell0)
 	cp 004h
-	jr c,l555ah
+	jr c,room_7_done
 	ld a,002h
 	ld (0d430h),a
 	push hl
@@ -3461,20 +3745,22 @@ l551dh:
 	ld (0ca18h),a
 	call l6be4h
 	pop hl
-l555ah:
+room_7_done:
 	dec hl
 	ld (hl),000h
-	jp l5310h
-l5560h:
+	jp rebuild_go
+; Clear D430h when D433h is 0, then fill CC00h, snap to 88h,
+; and draw the screen at 9EE4h.
+map_9ee4:
 	ld a,(0d433h)
 	and a
-	jr nz,l5570h
+	jr nz,map_9ee4_go
 	ld hl,0d430h
 	ld a,(hl)
 	and a
 	ld (hl),000h
 	call nz,sub_7c77h
-l5570h:
+map_9ee4_go:
 	xor a
 	ld (0d300h),a
 	inc a
@@ -3482,70 +3768,79 @@ l5570h:
 	ld hl,0cc00h
 	ld bc,0007fh
 	call fill_byte
-	call sub_55a0h
+	call snap_88
 	call 08281h
 	call page_gfx18
 	ld de,09ee4h
 	ld hl,07af8h
-l5590h:
+; DE is the tile pointer. HL is the screen list. Draw it and flip the page.
+map_draw:
 	ld (tile_ptr),de
 	call expand_dd00
 	call draw_map
 	call page_123
-	jp sub_5437h
-sub_55a0h:
+	jp flip_page
+; dir under 3 stores 88h in pos1. Any other dir stores it in pos0.
+snap_88:
 	ld a,(dir)
 	cp 003h
 	ld a,088h
-	jr c,l55adh
+	jr c,snap_88_1
 	ld (pos0),a
 	ret
-l55adh:
+snap_88_1:
 	ld (pos1),a
 	ret
+; Page triplet 18, then draw. DE and HL are the map_draw arguments.
+map_18:
 	call page_triplet_18
-	jr l5590h
-l55b6h:
+	jr map_draw
+; Clear D433h and screen_id, set cell0 to 0501h, and rejoin the rebuild.
+room_7_back:
 	ld a,(edge_id)
 	sub 002h
 	cp 002h
-	jr nc,l5560h
+	jr nc,map_9ee4
 	xor a
 	ld (0d433h),a
 	ld (screen_id),a
 	ld hl,00501h
 	ld (cell0),hl
-	jp l5310h
+	jp rebuild_go
+; Store 0 in D440h, then rebuild with gfx_apply.
+rebuild_gfx_0:
 	xor a
-	jr l55d4h
+	jr rebuild_gfx
+; Store 1 in D440h, then rebuild with gfx_apply.
+rebuild_gfx_1:
 	ld a,001h
-l55d4h:
+rebuild_gfx:
 	ld (0d440h),a
 	call 07bf1h
-l55dah:
+rebuild_gfx_go:
 	call phase_refresh
 	call 0823ch
-	call sub_565fh
+	call gfx_idx
 	ld (idx0),hl
-	call sub_5694h
-	call sub_576eh
+	call draw_screen
+	call step_d500
 	xor a
 	ld (0dff8h),a
 	call 07df4h
 	call 08415h
 	call sprites_off
-	call sub_4fa5h
-	call l5f68h
+	call gfx_apply
+	call call_6e3a
 	call 08281h
 	call 0836ch
 	call 08475h
 	call page_04_08
 	call 0a0e6h
 	call page_123
-	call sub_5437h
+	call flip_page
 	call phase_strip
 	call 0ba53h
-	call 08b47h
+	call call_a163
 	call sprites_on
 	call 0b4d1h
 	call page_a000_0a
@@ -3566,9 +3861,11 @@ l55dah:
 	call after_123_a000_0a
 	call 0be6dh
 	call page_123
-	call sub_53ffh
-	jp 09043h
-sub_565fh:
+	call save_pos
+	jp pins_gfx
+; Page bank 38, split the gfx_id byte at BE63h, and restore banks 1-3.
+; Returns idx0 in L and idx1 in H.
+gfx_idx:
 	call page_a000_38
 	call split_nibbles
 	jp page_123
@@ -3602,15 +3899,18 @@ split_nibbles:
 l5690h:
 	ld hl,00100h
 	ret
-sub_5694h:
+; Expand the gfx_id tile set for screen_id and draw that map.
+draw_screen:
 	ld a,(screen_id)
 	ld b,a
-	call sub_569eh
+	call expand_gfx
 	jp draw_map
-sub_569eh:
+; Unpack the tile set for gfx_id and expand screen B into DD00h.
+; The 36 tile ids are at E780h + B*36.
+expand_gfx:
 	call page_gfx18
 	push bc
-	call sub_56bbh
+	call tile_set
 	pop bc
 	ld (tile_ptr),hl
 	ld l,b
@@ -3626,7 +3926,10 @@ sub_569eh:
 	ld de,0e780h
 	add hl,de
 	jp expand_dd00
-sub_56bbh:
+; Unpack the gfx_id stream at 64B6h to E780h.
+; Returns the tile-set pointer for this pager_index.
+; Pager 4 with gfx_id 0Fh, 10h, or 12h..14h returns 89F9h.
+tile_set:
 	ld a,(gfx_id)
 	ld hl,064b6h
 	call lookup_word
@@ -3636,122 +3939,110 @@ sub_56bbh:
 	ld a,(pager_index)
 	ld b,a
 	cp 004h
-	jr z,l56dah
-l56d3h:
+	jr z,tile_set_p4
+tile_set_lookup:
 	ld a,b
-	ld hl,l56efh
+	ld hl,tile_sets
 	jp lookup_word
-l56dah:
+tile_set_p4:
 	ld a,(gfx_id)
 	cp 00fh
-	jr z,l56ebh
+	jr z,tile_set_fixed
 	cp 010h
-	jr z,l56ebh
+	jr z,tile_set_fixed
 	sub 012h
 	cp 003h
-	jr nc,l56d3h
-l56ebh:
+	jr nc,tile_set_lookup
+tile_set_fixed:
 	ld hl,089f9h
 	ret
-l56efh:
-	xor 056h
-	xor c
-	or b
-	ld d,c
-	ld l,e
-	dec b
-	adc a,(hl)
-	add hl,bc
-	sbc a,c
-	ld d,c
-	ld l,e
-	ld d,l
-	and (hl)
-	ld d,c
-	ld l,e
-	xor 056h
-	xor 056h
-	call nz,080b9h
-	xor e
-	dec b
-	adc a,(hl)
-	dec b
-	adc a,(hl)
-	xor 056h
-	xor 056h
-	xor 056h
-	xor 056h
-	cp c
-	or e
-	jr nc,$-75
+; One tile-set pointer per pager_index.
+tile_sets:
+	defw 056eeh, 0b0a9h, 06b51h, 08e05h, 09909h
+	defw 06b51h, 0a655h, 06b51h, 056eeh, 056eeh
+	defw 0b9c4h, 0ab80h, 08e05h, 08e05h, 056eeh
+	defw 056eeh, 056eeh, 056eeh, 0b3b9h, 0b330h
+; Draw the frame, load the map, and draw it on vram_page.
+; Returns through pair 04.
+show_room:
 	call page_123
-	call sub_4276h
+	call frame_open
 	call load_map
 	call draw_map_page
 	jp after_123_pair_04
-sub_5726h:
+; Load the map for screen_id. Pager 12h screen 2 clears the other page
+; when D888h is below FFh. Screen 3 clears it once, while CAAEh is 0.
+; Screen 8 calls 089A8h. Anything else draws the map and steps D500h.
+open_map:
 	ld a,(screen_id)
 	ld b,a
 	call load_map
 	ld a,(pager_index)
 	cp 012h
-	jr nz,l576bh
+	jr nz,open_map_draw
 	ld a,(0d888h)
 	inc a
-	jr z,l5741h
+	jr z,open_map_12
 	ld a,(screen_id)
 	cp 002h
-	jr z,l575ah
-l5741h:
+	jr z,open_map_clear
+open_map_12:
 	ld a,(0d881h)
 	inc a
-	jr z,l576bh
+	jr z,open_map_draw
 	ld a,(screen_id)
 	cp 008h
-	jr z,l5762h
+	jr z,open_map_8
 	cp 003h
-	jr nz,l576bh
+	jr nz,open_map_draw
 	ld hl,0caaeh
 	ld a,(hl)
 	and a
-	jr nz,l576bh
+	jr nz,open_map_draw
 	inc (hl)
-l575ah:
+; Clear C0h by C0h, color 0, on the page that is not vram_page.
+open_map_clear:
 	ld a,(vram_page)
 	xor 001h
-	jp l4452h
-l5762h:
+	jp clear_c0
+open_map_8:
 	call page_pair_04
 	call 089a8h
 	jp page_123
-l576bh:
+open_map_draw:
 	call draw_map
-sub_576eh:
+; Reload the 8 slots at D500h for this screen, then step each one.
+; CA1Ch nonzero reloads the slots and returns without stepping.
+; A slot is 10h bytes. Byte 0 clear means empty.
+step_d500:
 	call page_a000_0f
 	call 0a005h
 	jp page_123
-sub_5777h:
+; Pager 12h only. Screen 2 needs D888h below FFh. Screen 3 needs D881h
+; below FFh. Loads the map, draws it, and steps D500h. Screen 2 also
+; copies 40h by 20h at (40h, 50h) from the other page onto vram_page.
+redraw_12:
 	ld a,(pager_index)
 	cp 012h
 	ret nz
 	ld a,(screen_id)
 	ld b,a
 	cp 002h
-	jr z,l578fh
+	jr z,redraw_12_2
 	cp 003h
 	ret nz
 	ld a,(0d881h)
 	inc a
 	ret z
-	jr l5794h
-l578fh:
+	jr redraw_12_go
+redraw_12_2:
 	ld a,(0d888h)
 	inc a
 	ret z
-l5794h:
+redraw_12_go:
 	call load_map
 	call draw_map
-	call sub_576eh
+	call step_d500
 	ld a,(screen_id)
 	cp 002h
 	ret nz
@@ -3759,7 +4050,7 @@ l5794h:
 	ld d,h
 	ld e,l
 	ld bc,04020h
-	jp l475ah
+	jp hmmm_from_other
 ; Draw the 24 by 24 map at DD00h. Each cell is 8 by 8, from (0, 0),
 ; copied from page 2 onto the page that is not vram_page.
 draw_map:
@@ -3803,38 +4094,45 @@ draw_map_step:
 draw_map_page:
 	ld c,001h
 	jr draw_map_cells
+; Call 07BAAh, put cell0 in BC, and build the screen.
+screen_keep:
 	call 07baah
 	ld bc,(cell0)
-	jr l57feh
+	jr screen_go
+; Store BC in cell0, call 07C0Eh and 07BAAh, and build the screen.
+screen_set:
 	push bc
 	ld (cell0),bc
 	call 07c0eh
 	call 07baah
 	pop bc
-l57feh:
+; 07BF5h's A is the screen index. Pick the map, draw it on vram_page,
+; clear the sprites, and pick the graphics. screen_id is that index
+; only for finish_gfx. vram_page is flipped for the refresh, then restored.
+screen_go:
 	call 07bf5h
 	push af
 	call page_gfx18
 	pop bc
 	push bc
-	call sub_588ch
+	call pick_map
 	call draw_map_page
 	call page_123
 	call clear_sprites
-	call sub_5882h
+	call pick_gfx
 	call 08475h
 	pop bc
 	ld a,(screen_id)
 	push af
 	ld a,b
 	ld (screen_id),a
-	call sub_5878h
+	call finish_gfx
 	pop af
 	ld (screen_id),a
-	call 08b50h
+	call call_a588
 	ld a,(gfx_id)
 	or a
-	call nz,08b47h
+	call nz,call_a163
 	ld hl,vram_page
 	ld a,(hl)
 	push hl
@@ -3845,7 +4143,7 @@ l57feh:
 	call page_a000_0f
 	call 0a000h
 	call page_pair_04_0c
-	call sub_5fbfh
+	call call_746b
 	call after_123_pair_04
 	call 08986h
 	call page_04_08
@@ -3863,25 +4161,29 @@ l57feh:
 	call 0818bh
 	call page_123
 	jp sub_7c20h
-sub_5878h:
+; gfx_id 0 jumps to pins_pager. Any other value jumps to pins_gfx.
+finish_gfx:
 	ld a,(gfx_id)
 	or a
-	jp z,08fdfh
-	jp 09043h
-sub_5882h:
+	jp z,pins_pager
+	jp pins_gfx
+; gfx_id 0 unpacks through load_gfx. Any other value uses gfx_apply.
+pick_gfx:
 	ld a,(gfx_id)
 	or a
-	jp nz,sub_4fa5h
+	jp nz,gfx_apply
 	jp load_gfx
-sub_588ch:
+; B is the screen index. gfx_id 0 loads that map. Any other value
+; splits gfx_id into idx0 and idx1 and expands that tile set.
+pick_map:
 	ld a,(gfx_id)
 	or a
 	jr z,load_map
 	push bc
-	call sub_565fh
+	call gfx_idx
 	pop bc
 	ld (idx0),hl
-	jp sub_569eh
+	jp expand_gfx
 ; Fill the 24 by 24 map at DD00h. B is the screen index.
 ; The byte at BD28h for this pager_index splits into idx0 and idx1.
 ; Its record is 37 bytes in the gfx bank: one tile-set byte, then 36 tile ids.
@@ -3971,17 +4273,23 @@ expand_wrap:
 	dec a
 	jp nz,map_band
 	ret
+; Expand the actor cell into E500h from list 77EFh and tiles 9EE4h.
+; Returns through pair 04 and bank 08 at A000h.
+expand_77ef:
 	ld hl,077efh
 	ld de,09ee4h
-	call sub_5978h
+	call expand_e500
 	jp page_04_08
+; Actor cell0 and cell1 pick the screen. Expand its 36 tile ids
+; from the gfx_id tile set into E500h. Returns through pair 04.
+expand_actor:
 	ld c,(ix+actor.cell0)
 	ld b,(ix+actor.cell1)
 	call sub_7bfch
 	ld l,a
 	push hl
 	call page_gfx18
-	call sub_56bbh
+	call tile_set
 	ld (tile_ptr),hl
 	pop hl
 	ld h,000h
@@ -3998,21 +4306,27 @@ expand_wrap:
 	ld de,0e500h
 	call expand_map
 	jp after_123_pair_04
+; Pager 12h uses 86CBh and B3B9h. Pager 0Ah uses 7BD5h and A994h.
+; Any other pager uses A3C2h and B330h. Expands into E500h.
+; Returns through pair 04.
+expand_pager:
 	ld a,(pager_index)
 	cp 012h
 	ld hl,086cbh
 	ld de,0b3b9h
-	jr z,l5972h
+	jr z,expand_e500_go
 	cp 00ah
 	ld hl,07bd5h
 	ld de,0a994h
-	jr z,l5972h
+	jr z,expand_e500_go
 	ld hl,0a3c2h
 	ld de,0b330h
-l5972h:
-	call sub_5978h
+expand_e500_go:
+	call expand_e500
 	jp after_123_pair_04
-sub_5978h:
+; HL is the list base and DE is the tile pointer. The actor's cell0 and
+; cell1 pick a 37-byte record through 07BFCh. Expands it into E500h.
+expand_e500:
 	push de
 	push hl
 	ld c,(ix+actor.cell0)
@@ -4045,35 +4359,42 @@ times_37:
 	ld d,a
 	add hl,de
 	ret
+; A is the new pager_index. Clear the play state first.
+; The same pager refreshes and copies the strip. A pager in 0Bh-10h
+; keeps the old index in C. Any other pager passes the new index.
+; gfx_id 0 rebuilds. Any other gfx_id calls 05CAEh and the gfx rebuild.
+set_pager:
 	push af
-	call sub_59ddh
+	call reset_play
 	pop af
 	ld hl,pager_index
 	ld c,(hl)
 	cp (hl)
-	jr z,l59c0h
+	jr z,set_pager_same
 	ld (hl),a
 	sub 00bh
 	cp 006h
-	jr c,l59bbh
+	jr c,set_pager_open
 	ld c,(hl)
-l59bbh:
-	call sub_5a52h
-	jr l59cch
-l59c0h:
+set_pager_open:
+	call open_pager
+	jr set_pager_go
+set_pager_same:
 	call phase_refresh
-	call sub_4cb8h
-	call sub_5a7bh
+	call show_list
+	call pager_arm
 	call phase_strip
-l59cch:
+set_pager_go:
 	xor a
 	ld (0cb73h),a
 	ld a,(gfx_id)
 	and a
-	jp z,l5310h
-	call sub_5caeh
-	jp l55dah
-sub_59ddh:
+	jp z,rebuild_go
+	call pack_screens
+	jp rebuild_gfx_go
+; Zero 8 bytes at D8D8h. Blank the sprite tables and slots 4 through 31.
+; Zero 256 bytes at D300h, set the phase counts, and turn sprites on.
+reset_play:
 	ld hl,0d8d8h
 	ld bc,00007h
 	call fill_byte
@@ -4084,26 +4405,33 @@ sub_59ddh:
 	ld hl,0dc10h
 	ld bc,0006fh
 	ld a,0e0h
-	call l4237h
+	call fill_with
 	call 07baah
 	ld hl,0d300h
 	ld bc,000ffh
 	call fill_byte
-	call sub_5a0fh
+	call set_counts
 	jp sprites_on
-sub_5a0fh:
+; spawn_left and phase_wait become 2. D416h and D426h become C.
+; scan_empty is cleared. This entry clears C first.
+; set_counts_c keeps the caller's C.
+set_counts:
 	ld c,000h
+set_counts_c:
 	ld a,002h
-	ld (0d41ah),a
-	ld (0d41fh),a
+	ld (spawn_left),a
+	ld (phase_wait),a
 	ld a,c
 	ld (0d416h),a
 	ld (0d426h),a
 	xor a
-	ld (0ca60h),a
+	ld (scan_empty),a
 	ret
-sub_5a25h:
-	call sub_59ddh
+; Clear the play state. pager_index becomes screen_id with bit 7 cleared.
+; Pager 1 clears D430h, and pager 7 clears phase, unless D430h is 2 or more.
+; C is the old pager for open_pager.
+pager_from_screen:
+	call reset_play
 	ld hl,pager_index
 	ld c,(hl)
 	ld a,(screen_id)
@@ -4112,42 +4440,51 @@ sub_5a25h:
 	ld b,a
 	ld a,(0d430h)
 	cp 002h
-	jr nc,l5a4dh
+	jr nc,pager_from_go
 	ld a,b
 	dec a
-	jr nz,l5a44h
+	jr nz,pager_from_7
 	xor a
 	ld (0d430h),a
-	jr l5a4dh
-l5a44h:
+	jr pager_from_go
+pager_from_7:
 	ld a,b
 	cp 007h
-	jr nz,l5a4dh
+	jr nz,pager_from_go
 	xor a
 	ld (phase),a
-l5a4dh:
+pager_from_go:
 	push bc
 	call 08257h
 	pop bc
-sub_5a52h:
+; C is the pager. Outside 0Bh-10h, fill color 99h, frame the other page,
+; draw the full list, and walk the screen counts. CA64h also calls 06A6Bh.
+; Then unpack E740h and call 0A2EBh in bank 0Fh.
+open_pager:
 	ld a,c
 	sub 00bh
 	cp 006h
-	jr c,l5a6fh
-	call sub_4459h
-	call sub_5b78h
+	jr c,open_pager_go
+	call fill_99
+	call frame_other
 	call 082a2h
-	call l4bech
-	call sub_5ba1h
+	call full_list
+	call walk_pagers
 	ld a,(0ca64h)
 	and a
 	call nz,06a6bh
-l5a6fh:
-	call sub_51cah
+open_pager_go:
+	call unpack_e740
 	call page_a000_0f
 	call 0a2ebh
 	call page_123
-sub_5a7bh:
+; Call 0804Eh. CAC9h is 0. CACBh, CACCh, and CACDh are 1. D44Ah is FFh.
+; Pager 1 with CA22h clear sets CA22h to 0Ah. Pager 0Ch clears CA43h.
+; Pager 0Dh sets CA43h to 8. Pager 12h with D881h below FFh sets D8A4h,
+; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
+; Pager 10h returns after that. Any other pager saves the pager, gfx_id,
+; position, and cell at C700h. Pager 1 on screen 0 or 2 stores 95h at C702h.
+pager_arm:
 	call 0804eh
 	ld hl,00000h
 	ld (0cac9h),hl
@@ -4185,7 +4522,7 @@ l5ab4h:
 	call 0bc0fh
 	call page_pair_04_0c
 	call l68e3h
-	call sub_5d9dh
+	call call_6ba5
 	call page_123
 	call 063ebh
 	ld a,(pager_index)
@@ -4202,10 +4539,10 @@ l5ab4h:
 	ld (pos0),a
 	ld (pos1),a
 	ld a,(vram_page)
-	call l4452h
+	call clear_c0
 l5af8h:
 	call 07bf1h
-	call sub_5b33h
+	call clear_flags
 	ld a,(pager_index)
 	cp 010h
 	ret z
@@ -4238,7 +4575,9 @@ l5b2dh:
 	ld a,095h
 	ld (0c702h),a
 	ret
-sub_5b33h:
+; Zero D4E2h, D4E3h, and D4E4h. CA64h or a nonzero phase returns.
+; Otherwise install the stub from 07CE6h.
+clear_flags:
 	xor a
 	ld (0d4e2h),a
 	ld (0d4e3h),a
@@ -4249,14 +4588,18 @@ sub_5b33h:
 	ld a,(phase)
 	and a
 	ret nz
-sub_5b47h:
+; Return when C697h is set. 07CE6h returns the new stub in HL.
+; CA20h keeps the previous one. An unchanged stub returns.
+; A new stub is stored. D4EBh clear sets CA18h to B4h. D4EBh set
+; clears that byte and sets CA18h to 1. Then jump to l6BE4h.
+set_stub:
 	ld a,(0c697h)
 	and a
 	ret nz
 	call sub_7ce6h
 	push hl
 	ld de,(0ca20h)
-	call 00020h
+	call DCOMPR
 	pop hl
 	ld (0ca20h),hl
 	ret z
@@ -4271,9 +4614,12 @@ sub_5b47h:
 l5b6ch:
 	ld (0ca18h),a
 	jp l6be4h
-	call sub_5b47h
+; Install the stub, then bank 09 at A000h.
+stub_09:
+	call set_stub
 	jp after_123_a000_09
-sub_5b78h:
+; Fill the EE square and draw the frame on the page that is not vram_page.
+frame_other:
 	ld hl,vram_page
 	push hl
 	ld a,(hl)
@@ -4286,7 +4632,9 @@ sub_5b78h:
 	pop hl
 	ld (hl),a
 	ret
-sub_5b8bh:
+; B is the screen. gfx_id 0 loads that map. Any other value expands
+; the gfx_id tile set. Returns through banks 1-3.
+map_123:
 	ld a,(screen_id)
 	ld b,a
 	ld a,(gfx_id)
@@ -4295,31 +4643,35 @@ sub_5b8bh:
 	call load_map
 	jp page_123
 l5b9bh:
-	call sub_569eh
+	call expand_gfx
 	jp page_123
-sub_5ba1h:
+; DE enters as 8000h. Pagers 0Bh-10h walk screens for 0Bh through 10h.
+; Any other pager walks its own screens once.
+walk_pagers:
 	ld de,08000h
 	ld hl,pager_index
 	ld a,(hl)
 	sub 00bh
 	cp 006h
-	jr nc,l5bbfh
+	jr nc,walk_screens
 	ld c,(hl)
 	ld (hl),00bh
 	ld b,006h
 l5bb3h:
 	push hl
 	push bc
-	call l5bbfh
+	call walk_screens
 	pop bc
 	pop hl
 	inc (hl)
 	djnz l5bb3h
 	ld (hl),c
 	ret
-l5bbfh:
+; Load each screen from 0 up to this pager's screen_counts byte.
+; Set screen_id, then call 0836Ch and 05C12h.
+walk_screens:
 	ld a,(pager_index)
-	ld hl,l5bfeh
+	ld hl,screen_counts
 	call add_hl_a
 	ld b,(hl)
 	ld c,000h
@@ -4334,7 +4686,7 @@ l5bcbh:
 	ld a,c
 	ld (screen_id),a
 	call 0836ch
-	call 05c12h
+	call pack_blocked
 	ld a,(0c386h)
 	ld h,080h
 	call 00024h
@@ -4350,23 +4702,19 @@ l5bcbh:
 	inc c
 	djnz l5bcbh
 	ret
-l5bfeh:
-	dec c
-	rla
-	add hl,bc
-	dec d
-	jr $+11
-	inc h
-	dec d
-	djnz $+7
-	add hl,de
-	add hl,bc
-	add hl,bc
-	rlca
-	ld b,005h
-	inc b
-	ld b,014h
-	ld b,0d9h
+; One screen count per pager_index, pagers 0 through 13h.
+screen_counts:
+	defb 00dh, 017h, 009h, 015h, 018h, 009h, 024h, 015h, 010h, 005h
+	defb 019h, 009h, 009h, 007h, 006h, 005h, 004h, 006h, 014h, 006h
+; Pack the 24 by 24 map at DD00h. A cell below 81h uses lim0.
+; Any other cell uses lim1. The bit is set when the cell is at or above
+; that limit, and the bits are packed into E900h.
+; Then 24 groups are written at E980h. Each group copies 3 bytes, stores
+; the AND of the next 3 bytes with the byte 3 ahead, skips 3, and copies 3.
+; The first 37h bytes there are packed back into E900h. Each byte is tested
+; with bit_masks from the last byte back to the first.
+pack_blocked:
+	exx
 	ld hl,0e900h
 	ld de,(lim0)
 	exx
@@ -4374,34 +4722,34 @@ l5bfeh:
 	xor a
 	ld (0e207h),a
 	ld b,018h
-l5c24h:
+pack_row:
 	ld c,018h
-l5c26h:
+pack_col:
 	ld a,(de)
 	exx
 	cp 081h
 	ld c,e
-	jr c,l5c2eh
+	jr c,pack_lim
 	ld c,d
-l5c2eh:
+pack_lim:
 	cp c
 	ccf
-	call sub_5c9bh
+	call pack_bit
 	exx
 	inc de
 	dec c
-	jr nz,l5c26h
-	djnz l5c24h
+	jr nz,pack_col
+	djnz pack_row
 	ld hl,0e900h
 	ld de,0e980h
 	ld b,018h
-l5c42h:
+fold_row:
 	push bc
 	ldi
 	ldi
 	ldi
 	ld a,003h
-l5c4bh:
+fold_and:
 	ex af,af'
 	ld b,h
 	ld a,l
@@ -4414,7 +4762,7 @@ l5c4bh:
 	inc de
 	ex af,af'
 	dec a
-	jr nz,l5c4bh
+	jr nz,fold_and
 	inc hl
 	inc hl
 	inc hl
@@ -4422,7 +4770,7 @@ l5c4bh:
 	ldi
 	ldi
 	pop bc
-	djnz l5c42h
+	djnz fold_row
 	exx
 	ld hl,0e900h
 	ld de,0e980h
@@ -4430,39 +4778,41 @@ l5c4bh:
 	xor a
 	ld (0e207h),a
 	ld b,037h
-l5c74h:
+repack_byte:
 	ld a,006h
-l5c76h:
+repack_mask:
 	dec a
 	push af
 	exx
-	ld bc,l5c8fh
+	ld bc,bit_masks
 	add a,c
 	ld c,a
-	jr nc,l5c81h
+	jr nc,repack_go
 	inc b
-l5c81h:
+repack_go:
 	ld a,(bc)
-	call sub_5c95h
+	call pack_mask
 	exx
 	pop af
-	jr nz,l5c76h
+	jr nz,repack_mask
 	exx
 	inc de
 	exx
-	djnz l5c74h
+	djnz repack_byte
 	ret
-l5c8fh:
-	ld bc,00806h
-	djnz l5cf4h
-	add a,b
-sub_5c95h:
+; Masks for the repack. The caller indexes from the last byte back to the first.
+bit_masks:
+	defb 001h, 006h, 008h, 010h, 060h, 080h
+; Pack a set bit when A masked with (HL) is nonzero.
+pack_mask:
 	ex de,hl
 	and (hl)
 	ex de,hl
-	jr z,sub_5c9bh
+	jr z,pack_bit
 	scf
-sub_5c9bh:
+; Pack the carry into the byte at HL. E207h counts the bits.
+; Eight bits advance HL.
+pack_bit:
 	rl (hl)
 	push hl
 	ld hl,0e207h
@@ -4477,11 +4827,15 @@ sub_5c9bh:
 l5cach:
 	pop hl
 	ret
-sub_5caeh:
-	call sub_5cefh
+; B is the screen count from gfx_count. DE starts at 8C00h.
+; Each screen is expanded, packed, and copied as 29h bytes.
+; The slot in C386h is enabled at 8000h for the copy. C388h is written
+; with WSLREG after it.
+pack_screens:
+	call gfx_count
 	ld c,000h
 	ld de,08c00h
-l5cb6h:
+pack_screen:
 	push bc
 	push de
 	push bc
@@ -4489,61 +4843,58 @@ l5cb6h:
 	ld a,c
 	ld (screen_id),a
 	push bc
-	call sub_565fh
+	call gfx_idx
 	pop bc
 	ld (idx0),hl
-	call sub_569eh
+	call expand_gfx
 	call page_123
 	pop bc
 	call 0836ch
-	call 05c12h
+	call pack_blocked
 	ld a,(0c386h)
 	ld h,080h
-	call 00024h
+	call ENASLT
 	pop de
 	ld hl,0e900h
 	ld bc,00029h
 	ldir
 	ld a,(0c388h)
-	call 0013bh
+	call WSLREG
 	pop bc
 	inc c
-	djnz l5cb6h
+	djnz pack_screen
 	ret
-sub_5cefh:
+; B is the screen count for gfx_id. An id that is not in gfx_counts
+; returns 1.
+gfx_count:
 	ld a,(gfx_id)
 	ld b,001h
-l5cf4h:
-	ld hl,l5d03h
-l5cf7h:
+	ld hl,gfx_counts
+gfx_count_n:
 	ld c,(hl)
 	inc c
 	ret z
 	cp (hl)
 	inc hl
-	jr z,l5d01h
+	jr z,gfx_count_hit
 	inc hl
-	jr l5cf7h
-l5d01h:
+	jr gfx_count_n
+gfx_count_hit:
 	ld b,(hl)
 	ret
-l5d03h:
-	inc b
-	inc bc
-	ld b,002h
-	jr l5d0bh
-	ld h,003h
-l5d0bh:
-	add hl,hl
-	ld b,02ah
-	ld (bc),a
-	dec l
-	ld (bc),a
-	ld sp,03804h
-	ld (bc),a
-	add hl,sp
-	ld (bc),a
-	rst 38h
+; gfx_id, screen count. FFh ends the list.
+gfx_counts:
+	defb 004h, 003h
+	defb 006h, 002h
+	defb 018h, 002h
+	defb 026h, 003h
+	defb 029h, 006h
+	defb 02ah, 002h
+	defb 02dh, 002h
+	defb 031h, 004h
+	defb 038h, 002h
+	defb 039h, 002h
+	defb 0ffh
 ; 8x8 transparent copy from the tile sheet on page 3 onto vram_page.
 ; A is the tile: bits 0-4 the column, bits 5-7 the row, both times 8.
 ; DE is the destination, D the X and E the Y. F8h takes the tile from the
@@ -4574,6 +4925,8 @@ tile_copy:
 	pop de
 	pop hl
 	ret
+; Store E, D, and C+4 at HL. The byte after C is skipped. HL returns at +4.
+put_edc:
 	ld a,c
 	add a,004h
 	ld c,a
@@ -4585,71 +4938,112 @@ tile_copy:
 	inc l
 	inc l
 	ret
-sub_5d49h:
+; Bank 06 at A000h and bank 0C at 6000h.
+page_06_0c:
 	call page_a000_06
 	jp page_6000_0c
+; Page pair 04 and bank 0C at 6000h, call 06B42h, and return through pair 04.
+call_6b42:
 	call page_pair_04_0c
 	call 06b42h
 	call after_123_pair_04
+; Zero 16h bytes at D400h, call 0818Bh, and return through banks 1-3.
+clear_d400:
 	ld hl,0d400h
 	ld bc,00015h
 	call fill_byte
 	call 0818bh
-	jr l5d82h
+	jr back_123
+; Page bank 0C at 6000h, call 06BE6h, and return through banks 1-3.
+call_6be6:
 	call page_6000_0c
 	call 06be6h
-	jr l5d82h
-	call sub_5d49h
+	jr back_123
+; Page banks 06 and 0C, call 06BE6h and 08502h, and return through banks 1-3.
+call_6be6_slot:
+	call page_06_0c
 	call 06be6h
 	call slot_page2
 	call 08502h
-	jr l5d82h
-	call sub_5d49h
+	jr back_123
+; Page banks 06 and 0C, call 06055h, and return through banks 1-3.
+call_6055:
+	call page_06_0c
 	call 06055h
-l5d82h:
+back_123:
 	jp page_123
-	call sub_5d49h
+; Page banks 06 and 0C, call 061F8h, and return through banks 1-3.
+call_61f8:
+	call page_06_0c
 	call 061f8h
-	jr l5d82h
-	call sub_5d49h
+	jr back_123
+; Page banks 06 and 0C, call 06327h, and return through banks 1-3.
+call_6327:
+	call page_06_0c
 	call 06327h
-	jr l5d82h
-l5d95h:
+	jr back_123
+; Page bank 07 at A000h, call 0A4A6h, and return through banks 1-3.
+call_a4a6:
 	call page_a000_07
 	call 0a4a6h
-	jr l5d82h
-sub_5d9dh:
+	jr back_123
+; Page pair 04, bank 38 at A000h, and bank 0C at 6000h. Call 06BA5h.
+; Returns through banks 1-3.
+call_6ba5:
 	call page_pair_04
 	call page_a000_38
 	call page_6000_0c
 	call 06ba5h
-	jr l5d82h
+	jr back_123
+; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
+; Call 07DDCh and return through banks 1-3.
+call_7ddc:
 	call page_pair_04_0c
 	call 07ddch
-	jr l5d82h
+	jr back_123
+; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
+; Call 68E3h and return through banks 1-3.
+call_68e3:
 	call page_pair_04_0c
-	call l68e3h
-	jr l5d82h
+	call 068e3h
+	jr back_123
+; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
+; Call 06AB3h and return through banks 1-3.
+call_6ab3:
 	call page_pair_04_0c
 	call 06ab3h
-	jr l5d82h
+	jr back_123
+; Page banks 1-3, then bank 0C at 6000h. Call 07688h and return through banks 1-3.
+call_7688:
 	call after_123_6000_0c
 	call 07688h
-	jr l5d82h
+	jr back_123
+; Page banks 1-3, then bank 0C at 6000h. Call 076E9h and return through banks 1-3.
+call_76e9:
 	call after_123_6000_0c
 	call 076e9h
-	jr l5d82h
+	jr back_123
+; Page banks 1-3, then bank 0C at 6000h. Call 076E9h, wait for the VDP,
+; call 07688h, and return through pair 04.
+call_76e9_7688:
 	call after_123_6000_0c
 	call 076e9h
 	call vdp_wait
 	call 07688h
 	jp after_123_pair_04
+; Rebuild the screen with banks 1-3 mapped, then return through bank 0C at 6000h.
+redraw_0c:
 	call page_123
 	call redraw
 	jp page_6000_0c
+; Rebuild the screen with banks 1-3 mapped, then return through pair 04
+; and bank 08 at A000h.
+redraw_0408:
 	call page_123
 	call redraw
 	jp page_04_08
+; Rebuild the screen with banks 1-3 mapped, then return through pair 04.
+redraw_pair04:
 	call page_123
 	call redraw
 	jp after_123_pair_04
@@ -4668,7 +5062,7 @@ redraw_go:
 	call clear_sprites
 	call clear_sat
 	call 07c0eh
-	call sub_5b8bh
+	call map_123
 	ld a,(0d8a4h)
 	and a
 	jr nz,redraw_alt
@@ -4676,7 +5070,7 @@ redraw_go:
 	ld a,(0d433h)
 	and a
 	jp nz,redraw_fixed
-	call sub_5ef0h
+	call redraw_map
 	call sub_7de2h
 	ld a,(0d8c0h)
 	and a
@@ -4707,13 +5101,13 @@ redraw_go:
 	pop hl
 	ld (hl),a
 redraw_rest:
-	call sub_5ed4h
+	call active_6e4
 	ld a,(0d8c0h)
 	or a
 	call z,sub_7c20h
 	ld a,(active_id)
 	dec a
-	call z,08b70h
+	call z,call_b712
 	call 0924dh
 	call page_a000_0b
 	call 0a601h
@@ -4753,7 +5147,10 @@ redraw_fixed:
 	call draw_map_page
 	call page_123
 	jr redraw_on
-sub_5ed4h:
+; Return when pager_index is 12h, gfx_id is 29h, or D433h is set.
+; active_id 8 calls 06E4Fh. Any other active_id calls 06E4Bh.
+; Both calls run in bank 0C and return through banks 1-3.
+active_6e4:
 	ld a,(pager_index)
 	cp 012h
 	ret z
@@ -4765,89 +5162,132 @@ sub_5ed4h:
 	ret nz
 	ld a,(active_id)
 	cp 008h
-	jp nz,l5f70h
-	jp l5f78h
-sub_5ef0h:
+	jp nz,call_6e4b
+	jp call_6e4f
+; D8C0h takes call_a4a6. near_id jumps to 0707Eh.
+; Otherwise the map is drawn on vram_page.
+redraw_map:
 	ld a,(0d8c0h)
 	and a
-	jp nz,l5d95h
+	jp nz,call_a4a6
 	ld a,(near_id)
 	and a
 	jp nz,sub_707eh
 	jp draw_map_page
+; Page bank 0C at 6000h, call 067E1h, and return through bank 0F at A000h.
+call_67e1:
 	call page_6000_0c
 	call 067e1h
-l5f07h:
+back_0f:
 	jp after_123_a000_0f
+; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
+; Call 069E0h and return through bank 0F at A000h.
+call_69e0:
 	call page_pair_04_0c
 	call 069e0h
-	jr l5f07h
+	jr back_0f
+; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
+; Call 06AD4h and return through pair 04.
+call_6ad4:
 	call page_pair_04_0c
 	call 06ad4h
 	jp after_123_pair_04
+; Page banks 1-3 and enter redraw_map. redraw_map jumps away,
+; so the return through bank 09 is not reached.
+redraw_map_09:
 	call page_123
-	call sub_5ef0h
-	jr l5f31h
+	call redraw_map
+	jr back_09
+; Rebuild the screen and return through bank 09 at A000h.
+redraw_09:
 	call page_123
 	call redraw
-	jr l5f31h
+	jr back_09
+; Page banks 1-3, then bank 0C at 6000h. Call 07688h and return through bank 09.
+call_7688_09:
 	call after_123_6000_0c
 	call 07688h
-l5f31h:
+back_09:
 	jp after_123_a000_09
+; Page banks 1-3, then bank 0C at 6000h. Call 076E9h and return through bank 09.
+call_76e9_09:
 	call after_123_6000_0c
 	call 076e9h
-	jr l5f31h
+	jr back_09
+; A is 08h. C340h maps banks 10h-13h, calls 4003h, and restores the mapper.
+stub_08:
 	ld a,008h
-l5f3eh:
+stub_go:
 	jp 0c340h
+; A is FAh. Jump to the same RAM routine.
+stub_fa:
 	ld a,0fah
-	jr l5f3eh
+	jr stub_go
+; A is FBh.
+stub_fb:
 	ld a,0fbh
-	jr l5f3eh
+	jr stub_go
+; A is 11h.
+stub_11:
 	ld a,011h
-	jr l5f3eh
+	jr stub_go
+; A is 3Fh.
+stub_3f:
 	ld a,03fh
-	jr l5f3eh
-	call sub_5f5fh
+	jr stub_go
+; Step the frame column, then return through bank 09 at A000h.
+sweep_09:
+	call sweep_frame
 	jp page_a000_09
+; Page bank 0C at 6000h, call 06CE0h, and return through banks 1-3.
+call_6ce0:
 	call page_6000_0c
 	call 06ce0h
-	jr l5f65h
-sub_5f5fh:
+	jr back_123b
+; When phase is 0, active_id is not 2, and CA1Ch is 0, step a 2-pixel
+; column across the frame. Y is 17h and the height is 3Ch. X starts at
+; C3h and steps by 2, up to 1Ch columns and back. The column is copied
+; from the other page onto vram_page. frame_done or CA7Ah being 0 skips it.
+sweep_frame:
 	call page_6000_0c
 	call 06d78h
-l5f65h:
+back_123b:
 	jp page_123
-l5f68h:
+; Page bank 0C at 6000h, call 06E3Ah, and return through banks 1-3.
+call_6e3a:
 	call page_6000_0c
 	call 06e3ah
-	jr l5f65h
-l5f70h:
+	jr back_123b
+; Page bank 0C at 6000h, call 06E4Bh, and return through banks 1-3.
+call_6e4b:
 	call page_6000_0c
 	call 06e4bh
-	jr l5f65h
-l5f78h:
+	jr back_123b
+; Page bank 0C at 6000h, call 06E4Fh, and return through banks 1-3.
+call_6e4f:
 	call page_6000_0c
 	call 06e4fh
-	jr l5f65h
-sub_5f80h:
+	jr back_123b
+; Page bank 0C at 6000h, call 06E6Ch, and return through banks 1-3.
+call_6e6c:
 	call page_6000_0c
 	call 06e6ch
-	jr l5f65h
-sub_5f88h:
+	jr back_123b
+; Page bank 0C at 6000h, call 06E70h, and return through banks 1-3.
+call_6e70:
 	call page_6000_0c
 	call 06e70h
-	jr l5f65h
-sub_5f90h:
+	jr back_123b
+; Page bank 0C at 6000h, call 06EC8h, and return through banks 1-3.
+call_6ec8:
 	call page_6000_0c
 	call 06ec8h
-	jr l5f65h
+	jr back_123b
 ; HMMV color EEh, 38h by 38h at (C4h, 17h), on the page that is not vram_page.
 fill_ee:
 	call page_6000_0c
 	call 06f41h
-	jr l5f65h
+	jr back_123b
 ; Bank 0C at 072A1h, with page_span 0 so the refresh hits both pages.
 refresh_both:
 	call page_a000_38
@@ -4855,7 +5295,7 @@ refresh_both:
 	xor a
 	ld (page_span),a
 	call 072a1h
-	jr l5f65h
+	jr back_123b
 ; Bank 0C at 072A1h, with page_span 1 so the refresh hits the other page.
 refresh_other:
 	call page_a000_38
@@ -4863,29 +5303,43 @@ refresh_other:
 	ld a,001h
 	ld (page_span),a
 	call 072a1h
-	jr l5f65h
-sub_5fbfh:
+	jr back_123b
+; Page bank 0C at 6000h and bank 38 at A000h. Call 0746Bh and return through banks 1-3.
+call_746b:
 	call page_6000_0c
 	call page_a000_38
 	call 0746bh
-	jr l5f65h
+	jr back_123b
+; Page bank 0C at 6000h and bank 38 at A000h. Call 07462h and return through banks 1-3.
+call_7462:
 	call page_6000_0c
 	call page_a000_38
 	call 07462h
-	jr l5f65h
-	call sub_5f88h
-	jr l5fddh
-	call sub_5f80h
-l5fddh:
+	jr back_123b
+; Page bank 0C, call 06E70h, and return through pair 04.
+call_6e70_04:
+	call call_6e70
+	jr back_04
+; Page bank 0C, call 06E6Ch, and return through pair 04.
+call_6e6c_04:
+	call call_6e6c
+back_04:
 	jp page_pair_04
-	call sub_5f80h
-l5fe3h:
+; Page bank 0C, call 06E6Ch, and return through bank 07 at A000h.
+call_6e6c_07:
+	call call_6e6c
+back_07:
 	jp page_a000_07
+; Paint the EE square and return through bank 07 at A000h.
+fill_ee_07:
 	call fill_ee
-	jr l5fe3h
+	jr back_07
+; Paint the EE square and return through bank 08 at A000h.
+fill_ee_08:
 	call fill_ee
 	jp page_a000_08
-sub_5ff1h:
+; Read the page-1 slot and enable it in page 2. slot_page2 calls ENASLT.
+enable_page2:
 	call RSLREG                     ; primary slot register
 	rrca                            ; page 1 slot is bits 2-3
 	rrca

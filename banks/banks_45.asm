@@ -476,7 +476,7 @@ sub_82fdh:
 	ld a,(0d42bh)
 	and a
 	jr z,sub_831bh
-	ld hl,0d41fh
+	ld hl,phase_wait
 	ld a,(hl)
 	and a
 	jr z,sub_831bh
@@ -522,7 +522,7 @@ sub_834ch:
 	ret z
 	xor a
 	ld (0ca67h),a
-	jp l4f65h
+	jp unpack_intro
 l836ah:
 	push ix
 	pop hl
@@ -1080,7 +1080,7 @@ sub_8728h:
 l872bh:
 	ld hl,0dc28h
 	ld a,0e0h
-	jp l4237h
+	jp fill_with
 	call sub_8739h
 	jp page_a000_0e
 sub_8739h:
@@ -1375,7 +1375,7 @@ l8947h:
 	ld hl,04800h
 	ld de,00000h
 	ld bc,03060h
-	call 0474dh
+	call hmmm_to_other
 	ld de,03000h
 l895ah:
 	call page_a000_38
@@ -1851,8 +1851,8 @@ sub_8c77h:
 	ld d,001h
 	call clear_page
 	call 07a80h
-	call 05df4h
-	call 04270h
+	call redraw_pair04
+	call chrome_04
 	ld a,001h
 	call l8d48h
 	ld a,060h
@@ -1861,7 +1861,7 @@ sub_8c77h:
 	ld a,002h
 	ld (dir),a
 	call 05010h
-	call 05476h
+	call refresh_04
 	call strip_in
 	call vdp_wait
 	ld bc,00600h
@@ -2481,16 +2481,16 @@ l9174h:
 	add hl,bc
 	ld a,(0caa0h)
 	cp 004h
-	jp z,sub_5a0fh
+	jp z,set_counts
 	ld a,(pager_index)
 	cp 010h
-	jp nc,sub_5a0fh
+	jp nc,set_counts
 	cp 00ch
 	jr nz,l919bh
 	ld a,(screen_id)
 	cp 003h
-	jp c,sub_5a0fh
-	call sub_5a0fh
+	jp c,set_counts
+	call set_counts
 l919bh:
 	ld a,(phase)
 	and a
@@ -2545,11 +2545,11 @@ l91fdh:
 	djnz l91c6h
 	call sub_96bah
 	ret c
-	call 05a11h
+	call set_counts_c
 	ld a,c
 	and a
 	ret nz
-	ld hl,0ca60h
+	ld hl,scan_empty
 	inc (hl)
 	ret
 l9210h:
@@ -2728,8 +2728,8 @@ l933bh:
 	ld a,01eh
 	ld (0d417h),a
 	ld a,002h
-	ld (0d41ah),a
-	ld (0d41fh),a
+	ld (spawn_left),a
+	ld (phase_wait),a
 l934ch:
 	call sub_9961h
 	xor a
@@ -2816,7 +2816,7 @@ l93dah:
 	ld b,a
 	ld c,000h
 l93f9h:
-	ld hl,0d41ah
+	ld hl,spawn_left
 	ld a,(hl)
 	and a
 	ret z
@@ -3010,7 +3010,7 @@ l954ch:
 	dec (hl)
 	ret nz
 	call sub_9431h
-	ld hl,0ca60h
+	ld hl,scan_empty
 	ld a,(hl)
 	and a
 	ld (hl),000h
@@ -3144,7 +3144,7 @@ l9654h:
 	ld a,(0d416h)
 	rra
 	jr c,l968ah
-	ld hl,0d41ah
+	ld hl,spawn_left
 	ld a,(hl)
 	and a
 	jr z,l968ah
@@ -3157,7 +3157,7 @@ l966fh:
 	call sub_92b4h
 	jr c,l968ah
 l967fh:
-	ld hl,0d41ah
+	ld hl,spawn_left
 	dec (hl)
 	dec hl
 	ld e,(hl)
@@ -3371,7 +3371,7 @@ sub_97adh:
 	ld hl,0df48h
 	ld bc,0000bh
 	ld a,081h
-	jp l4237h
+	jp fill_with
 	ld hl,0df28h
 	ld de,0df40h
 	ld bc,00018h
@@ -3975,7 +3975,7 @@ sub_9c5bh:
 	add hl,hl
 	add hl,bc
 	ld bc,0000fh
-	jp l4237h
+	jp fill_with
 sub_9c6ch:
 	ld a,(0d8e8h)
 	cp 004h
@@ -4856,7 +4856,7 @@ la396h:
 	ld de,0580ch
 	ld c,007h
 	ld a,(vram_page)
-	jp l46bch
+	jp rect
 sub_a3c0h:
 	ld a,(0d42bh)
 	and a
@@ -5354,7 +5354,7 @@ sub_a6f0h:
 la6f3h:
 	ld bc,0001fh
 	ld a,0e0h
-	jp l4237h
+	jp fill_with
 	ld c,000h
 	call sub_a675h
 	ret nc
@@ -5812,7 +5812,7 @@ jt_aa4d_end:
 	ld (hl),010h
 	dec hl
 	inc (hl)
-	jp 08b90h
+	jp call_a000_0b
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -6247,7 +6247,7 @@ lad4ch:
 	ld (ix+actor.field_16),001h
 	ld a,003h
 	call sub_aecbh
-	call 05929h
+	call expand_actor
 lad80h:
 	inc (ix+actor.state)
 	ret
@@ -6375,7 +6375,7 @@ sub_ae5ch:
 	ld hl,008b9h
 	call sub_ae6bh
 	ret c
-	call 05929h
+	call expand_actor
 	or a
 	ret
 sub_ae6bh:
@@ -7430,9 +7430,9 @@ lb659h:
 	ld hl,00000h
 	ld de,00000h
 	ld bc,0c0c0h
-	call 0474dh
+	call hmmm_to_other
 	ld a,(vram_page)
-	call l4452h
+	call clear_c0
 	call vdp_wait
 	call 07ab8h
 	ld de,02020h
@@ -7461,7 +7461,7 @@ lb659h:
 	ld hl,00000h
 	ld de,00000h
 	ld bc,0c0c0h
-	call l475ah
+	call hmmm_from_other
 	call vdp_wait
 	call screen_on
 	call 05955h
@@ -7619,12 +7619,12 @@ lb7dah:
 	ld hl,0dc10h
 	ld bc,00010h
 	ld a,0e0h
-	call l4237h
+	call fill_with
 	jp lb5dfh
 	call sub_6faeh
 	call 06a44h
 	call lb5dfh
-	jp 05dd3h
+	jp call_76e9_7688
 	dec (ix+actor.timer)
 	jr z,lb82ch
 	ld a,(ix+actor.timer)
@@ -7634,7 +7634,7 @@ lb7dah:
 	ret
 lb82ch:
 	push ix
-	call 0506eh
+	call unpack_fc80
 	pop ix
 	call 090c8h
 	call sub_b84eh
@@ -8121,7 +8121,7 @@ lbb9eh:
 	ld d,h
 	ld e,h
 	ld bc,0c0c0h
-	call 0474dh
+	call hmmm_to_other
 	ld de,06060h
 	call 07a02h
 	jp lba54h
@@ -8153,13 +8153,13 @@ lbb9eh:
 	ld hl,0dbe0h
 	ld bc,0001fh
 	ld a,00ah
-	call l4237h
+	call fill_with
 	xor a
 	call 07a9bh
 	ld a,008h
 	call 07a9bh
 	ld a,(vram_page)
-	call l4452h
+	call clear_c0
 	call vdp_wait
 	call 07ab8h
 	call sprites_on
@@ -8192,19 +8192,19 @@ lbb9eh:
 	ld (hold),a
 	inc a
 	ld (0cb14h),a
-	call 05dd3h
+	call call_76e9_7688
 	call 07ab0h
 	ld a,001h
 	call 07ab0h
 	call 07a1fh
-	call 0444fh
+	call clear_c0_page
 	ld de,06060h
 	call sub_79d9h
 	call display_on
 	ld hl,0dc70h
 	ld bc,0000fh
 	ld a,0e0h
-	call l4237h
+	call fill_with
 	jp lba54h
 sub_bc9fh:
 	ld d,a

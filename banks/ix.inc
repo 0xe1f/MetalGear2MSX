@@ -99,7 +99,7 @@ field_03    BYTE
 ; bytes 3..6 are the table entry. Neither has a second use in this window.
 
 ; 4-byte records walked by walk_f800, base BF0Ah.
-; kind 0 ends the walk, 1 calls sub_5238h, anything else calls sub_52abh.
+; kind 0 ends the walk, 1 calls copy_f800, anything else calls rev_f800.
 ; idx_a and idx_b, times 8, are addresses in the F800h page.
     STRUCT f800rec
 kind        BYTE

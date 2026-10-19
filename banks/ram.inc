@@ -15,7 +15,7 @@ bank_6000:           equ 0xC381  ; mirror of the bank at 6000h
 bank_8000:           equ 0xC382  ; mirror of the bank at 8000h
 bank_a000:           equ 0xC383  ; mirror of the bank at A000h
 
-pager_index:         equ 0xCA4A  ; index into l4c77h and gfx18_map; the byte selects a pager
+pager_index:         equ 0xCA4A  ; index into gfx20_map and gfx18_map; the byte selects a pager
 screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, handler_index) key
 handler_index:       equ 0xCB00  ; selects a handler in jt_a216; also compared as that id
 ; Two axes of one position. load_pos returns pos0 in E and pos1 in D.
@@ -32,7 +32,8 @@ dir:                 equ 0xCB0E
 ; 0, or 1..4 in the same order as dir, once that edge is crossed.
 edge_id:             equ 0xCA41
 ; Indexes added to 0A727h + pager_index*8 by apply_idx.
-; split_nibbles stores the high nibble in idx0 and the low nibble in idx1.
+; split_nibbles returns the high nibble in L and the low nibble in H.
+; gfx_idx stores that pair at idx0.
 ; load_map stores the same split of the BD28h byte for this screen.
 idx0:                equ 0xCA4C
 idx1:                equ 0xCA4D
@@ -41,15 +42,18 @@ moved:               equ 0xCB0F
 ; Nonzero makes the step and handler paths return early.
 hold:                equ 0xCB16
 ; 0, 1, and >=2 take different paths. Bank 4's opening call runs only when this is 1.
-; A word store here also zeros CA60h.
+; A word store here also zeros scan_empty.
 phase:               equ 0xCA5F
+; Set when the phase-2 actor scan retags nothing. The later path clears it
+; and continues; zero returns.
+scan_empty:          equ 0xCA60
 ; DY high byte in hmmv. Writers store 0 or flip bit 0, so this is the VRAM page.
 vram_page:           equ 0xCA42
 ; Index for the word table at 64B6h and the byte at 0BE63h. Loaded from a packed byte with AND 3Fh.
 ; Saved beside pager_index.
 gfx_id:              equ 0xCA76
 ; Small coordinate pair. sub_8100h matches it to ix+0Ah/ix+0Bh.
-; sub_b230h treats a difference under 2 against ix+4/ix+5 as a hit.
+; mark_near treats a difference under 2 against ix+4/ix+5 as a hit.
 cell0:               equ 0xCA50
 cell1:               equ 0xCA51
 ; 0/1 flag on actor steps. Handler dispatch returns when it is set.
@@ -103,12 +107,16 @@ sprite_color:        equ 0xDA00
 ; clear_sprites fills all 128 bytes with E0.
 sprite_attr:         equ 0xDC00
 ; VRAM address of the sprite color table. F000h or F400h.
-; sub_67cdh stores it with sat_attr, which is 200h later.
+; flip_sat stores it with sat_attr, which is 200h later.
 sat_color:           equ 0xCA0C
 ; VRAM address of the sprite attribute table. F200h or F600h.
 sat_attr:            equ 0xCA0E
 ; BIOS copy of VDP register 1. Bit 6 enables the display.
 RG1SAV:              equ 0xF3E0
+; BIOS copy of VDP register 2. show_page keeps bits 4-0.
+RG2SAV:              equ 0xF3E1
+; BIOS copy of VDP register 4. show_page keeps bits 3-0.
+RG4SAV:              equ 0xF3E3
 ; BIOS copy of VDP register 8. Bit 1 disables sprites.
 RG8SAV:              equ 0xFFE7
 ; Tile-grid style. The low byte picks the drawer. The high byte is passed to
@@ -127,3 +135,11 @@ tile_ptr:            equ 0xCA44
 frame_done:          equ 0xCABA
 ; Passed to the bank 0C refresh. 0 hits both VRAM pages. 1 hits the other page.
 page_span:           equ 0xD455
+; HMMM or LMMM command byte, saved across the tile-address call.
+blit_cmd:            equ 0xCA1B
+; Counted down before a spawn at D418h. Zero skips the spawn.
+; Set to 2, or to 0 when phase is 0. A value of 1 is kept.
+spawn_left:          equ 0xD41A
+; Starts equal to spawn_left. Counted down while phase is 1.
+; Hitting 0 clears phase.
+phase_wait:          equ 0xD41F
