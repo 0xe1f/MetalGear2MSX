@@ -1,0 +1,4429 @@
+; Bank 09 at A000h. page_a000_09 maps this window.
+
+; A000h. active_id 9, pager 0Dh, and screen 5. E1D5h must be set, CA61h must be 1, pos0 must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
+up_9:
+	ld a,(0cb21h)
+	cp 009h
+	ret nz
+	ld a,(0ca4ah)
+	cp 00dh
+	ret nz
+	ld a,(0ca4bh)
+	cp 005h
+	ret nz
+	ld a,(0e1d5h)
+	or a
+	ret z
+	ld a,(0ca61h)
+	dec a
+	ret nz
+	ld a,(0cb03h)
+	cp 028h
+	ret nc
+	ld a,(0ca08h)
+	and 001h
+	ret z
+	call 07cb5h
+	call 06cc6h
+	ld hl,0ca50h
+	ld (hl),001h
+	inc hl
+	ld (hl),006h
+	ld hl,0d7ddh
+	res 2,(hl)
+	xor a
+	ld (0cb39h),a
+	ld a,00ah
+	call 08e11h
+	ld a,001h
+la046h:
+	ld (0ca18h),a
+	ld hl,06b45h
+	ld (0ca19h),hl
+	ld a,004h
+	ld (0cb00h),a
+	xor a
+	ld (0d4eah),a
+	call clr_dc0
+	call set_d0
+	jp 06f56h
+; A061h. Stores 1, 0, C4h, and 40h at E1D0h.
+set_d0:
+	ld hl,0e1d0h
+	ld (hl),001h
+	inc hl
+	ld (hl),000h
+	inc hl
+	ld (hl),0c4h
+	inc hl
+	ld (hl),040h
+sub_a06fh:
+	ret
+; A070h. Fills 10h bytes at DC00h with E0h.
+clr_dc0:
+	ld hl,0dc00h
+	ld a,0e0h
+	ld bc,0000fh
+	jp fill_with
+; A07Bh. Pager 0Ah only. E1D0h clear returns. Otherwise steps that record and jumps to 8EAEh.
+tick_d0:
+	ld a,(0ca4ah)
+	cp 00ah
+	ret nz
+	ld a,(0e1d0h)
+	or a
+	ret z
+	call go_d1
+	ld a,(0e1d0h)
+	or a
+	call nz,sub_a06fh
+	jp 08eaeh
+; A093h. Increments D4EAh. E1D1h selects one of four steps.
+go_d1:
+	ld hl,0d4eah
+	inc (hl)
+	ld a,(0e1d1h)
+	call dispatch_a
+	defw d1_0
+	defw d1_1
+	defw d1_2
+	defw arm_96
+; A0A5h. Screen 7 advances E1D1h. Otherwise steps E1D2h and E1D3h, and a byte in CCh..D0h becomes C8h with edge_id set.
+d1_0:
+	ld a,(0ca4bh)
+	cp 007h
+	jr z,la0c1h
+	call sub_a0c6h
+	call sub_a0e4h
+	ld a,(hl)
+	cp 0cch
+	ret c
+	cp 0d1h
+	ret nc
+	ld (hl),0c8h
+	ld a,001h
+	ld (0ca41h),a
+	ret
+la0c1h:
+	ld hl,0e1d1h
+	inc (hl)
+	ret
+sub_a0c6h:
+	ld hl,0e1d3h
+	ld a,(0d4eah)
+	rla
+	rla
+	rla
+	jr c,la0d5h
+	ld b,004h
+	jr la0e9h
+la0d5h:
+	ld b,0fch
+	jr la0e9h
+sub_a0d9h:
+	ld b,0feh
+	ld hl,0e1d3h
+	jr la0e9h
+sub_a0e0h:
+	ld b,003h
+	jr la0e6h
+sub_a0e4h:
+	ld b,0fdh
+la0e6h:
+	ld hl,0e1d2h
+la0e9h:
+	ld a,(0d4eah)
+	rra
+	ret c
+	ld a,(hl)
+	add a,b
+	ld (hl),a
+	ret
+; A0F2h. Steps E1D2h and E1D3h. Below 78h, E1D1h advances.
+d1_1:
+	call sub_a0c6h
+	call sub_a0e4h
+	ld a,(hl)
+	cp 078h
+	ret nc
+	jr la0c1h
+; A0FEh. Steps the other way. E1D2h below C0h returns. Otherwise E1D1h advances and it jumps to 6B5Dh.
+d1_2:
+	call sub_a0e0h
+	call sub_a0d9h
+	ld a,(0e1d2h)
+	cp 0c0h
+	ret c
+	call la0c1h
+	jp 06b5dh
+; A110h. C696h clear returns. Otherwise clears that byte and the D658h trio, sets handler 15h, and jumps to 6B85h.
+arm_96:
+	ld hl,0c696h
+	ld a,(hl)
+	or a
+	ret z
+	xor a
+	ld (hl),a
+	ld hl,0d658h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld hl,0e1d0h
+	ld (hl),a
+	ld hl,0cb02h
+	ld (hl),a
+	inc hl
+	ld (hl),0ffh
+	ld hl,0cb00h
+	ld (hl),015h
+	ld hl,0cb0dh
+	ld a,001h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld hl,0d7d5h
+	set 2,(hl)
+	inc hl
+	set 2,(hl)
+	ld hl,0d7dbh
+	res 3,(hl)
+	ld hl,0d7e0h
+	res 6,(hl)
+	ld hl,0d7ddh
+	set 2,(hl)
+	call reload_gfx
+	call 085a4h
+	ld hl,0d8a4h
+	call 08c42h
+	ld hl,0ca22h
+	ld (hl),007h
+	jp 06b85h
+; A163h. E040h set returns. Runs the active_id 2 steps. Bits 5 and 6 of D7D3h return. Otherwise clears DFD8h and may arm the record at 6070h.
+scan_a:
+	ld a,(0e040h)
+	or a
+	ret nz
+	call id2_a
+	call id2_b
+	ld a,(0d7d3h)
+	and 060h
+	ret nz
+	ld a,(0dfd8h)
+	or a
+	call nz,on_d8
+	ld hl,0dfd8h
+	ld (hl),000h
+	call z_26
+	ret nz
+	ld hl,0dfd8h
+	ld de,06070h
+	ld bc,00201h
+	call rec_8
+	call 0864ah
+	jp 08c5ah
+; A196h. Calls 6F72h. active_id 1 jumps to 858Dh.
+on_d8:
+	call 06f72h
+	ld a,(0cb21h)
+	dec a
+	jp z,0858dh
+	ret
+; A1A1h. E040h set returns. Runs the room steps. On pager 11h screen 5, CAD8h counts down.
+scan_b:
+	ld a,(0e040h)
+	or a
+	ret nz
+	call open_7
+	call room_8
+	call in_94
+	call room_a
+	call low_a0
+	call in_60
+	call scr_12
+	call no_edge
+	ld a,(0d7d0h)
+	bit 4,a
+	ret z
+	ld a,(0e040h)
+	or a
+	ret nz
+	ld a,(0d7d1h)
+	bit 5,a
+	ret nz
+	ld a,(0ca4ah)
+	cp 011h
+	ret nz
+	ld a,(0ca4bh)
+	cp 005h
+	ret nz
+	ld hl,(0cad8h)
+	ld a,h
+	or l
+	jr z,la1e7h
+	dec hl
+	ld (0cad8h),hl
+	ret
+la1e7h:
+	ld hl,0cb75h
+	ld a,(hl)
+	or a
+	jr nz,la1f0h
+	ld (hl),001h
+la1f0h:
+	call 07b7fh
+	ld hl,0cb75h
+	ld a,(hl)
+	cp 002h
+	jr nz,la1ffh
+	xor a
+	ld (0cb55h),a
+la1ffh:
+	ld a,(0cb76h)
+	or a
+	ret z
+	call any_6
+	ret c
+	xor a
+	ld (0cb16h),a
+	inc a
+	ld (0cb14h),a
+	ld (0d8a8h),a
+	ld hl,0cb00h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld a,00ah
+	call 08c7ah
+	ld c,009h
+	call arm_40
+	ld hl,0dc68h
+	ld a,0e0h
+	ld bc,00017h
+	call fill_with
+	ld hl,0e043h
+	ld (hl),020h
+	call 06b12h
+	jp 08c92h
+; A239h. Calls kind_6 and keeps IX.
+any_6:
+	push ix
+	call kind_6
+	pop ix
+	ret
+; A241h. Carry when any of the six CB80h kinds is set.
+kind_6:
+	ld ix,0cb80h
+	ld b,006h
+la247h:
+	ld a,(ix+000h)
+	or a
+	jr z,la24fh
+	scf
+	ret
+la24fh:
+	ld de,00010h
+	add ix,de
+	djnz la247h
+	or a
+	ret
+; A258h. active_id must be 2. D7D5h bit 7 returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
+id2_a:
+	ld a,(0cb21h)
+	cp 002h
+	ret nz
+	ld a,(0d7d5h)
+	bit 7,a
+	ret nz
+	ld hl,0e248h
+	ld (hl),000h
+	call z_2a
+	ret nz
+	ld hl,0e248h
+	ld de,01060h
+	ld bc,00301h
+	call rec_8
+	jp 08c4ah
+; A27Ch. D7D5h bit 7 returns. The same gfx test arms that record, sets dir 2, and jumps to 8C82h.
+open_7:
+	ld a,(0d7d5h)
+	bit 7,a
+	ret nz
+	call z_2a
+	ret nz
+	ld a,028h
+	call 08c7ah
+	ld hl,0d7deh
+	res 3,(hl)
+	ld hl,0e248h
+	ld de,01060h
+	ld bc,00301h
+	call rec_8
+	call 08c4ah
+	ld a,002h
+	ld (0cb0eh),a
+	dec a
+	ld hl,0d8a8h
+	ld (hl),a
+	ld c,a
+	call arm_40
+	jp 08c82h
+; A2B0h. Returns Z for gfx_id 2Ah and cell1 of 8.
+z_2a:
+	ld a,(0ca76h)
+	cp 02ah
+	ret nz
+	ld a,(0ca51h)
+	cp 008h
+	ret
+; A2BCh. Pager 8 screen 0Ch with CAA0h of 2. Sets dir 1 and jumps to 8C8Ah.
+room_8:
+	ld a,(0d7d5h)
+	rla
+	rla
+	ret c
+	ld a,(0caa0h)
+	cp 002h
+	ret nz
+	ld a,(0ca4ah)
+	cp 008h
+	ret nz
+	ld a,(0ca4bh)
+	cp 00ch
+	ret nz
+	ld a,029h
+	call 08c7ah
+	ld a,001h
+	ld (0cb0eh),a
+	ld c,002h
+	call arm_40
+	ld a,001h
+	ld (0d8a8h),a
+	jp 08c8ah
+; A2EBh. active_id 2 returns. Otherwise arms the record at E240h from 4D9Dh.
+id2_b:
+	ld a,(0cb21h)
+	cp 002h
+	ret z
+	call gfx_18
+	ret nz
+	ld hl,0e240h
+	ld de,04d9dh
+	ld bc,00201h
+	call rec_8
+	jp 08c52h
+; A304h. pos0 in 94h..A3h and pos1 in 3Ch..64h arms E246h and jumps to A571h, which clears the six CB80h slots and the sprites.
+in_94:
+	ld a,(0d4f3h)
+	or a
+	ret nz
+	call gfx_18
+	ret nz
+	ld a,(0cb03h)
+	cp 094h
+	ret c
+	cp 0a4h
+	ret nc
+	ld a,(0cb05h)
+	cp 03ch
+	ret c
+	cp 065h
+	ret nc
+	xor a
+	ld (0d4e4h),a
+	ld c,003h
+	call arm_40
+	ld a,(0cb0eh)
+	dec a
+	xor 001h
+	inc a
+	ld hl,0e246h
+	ld (hl),a
+	ld a,001h
+	ld (0d4f3h),a
+	call 08c9ah
+	call clr_60
+	jp la571h
+; A341h. Returns Z for gfx_id 18h and cell1 of 8, unless D7D4h bit 1 is set.
+gfx_18:
+	ld a,(0d7d4h)
+	bit 1,a
+	ret nz
+	ld a,(0ca76h)
+	cp 018h
+	ret nz
+	ld a,(0ca51h)
+	cp 008h
+	ret
+; A353h. Pager 0Ah screen 4. Copies two records, sets the position, and jumps to 6A11h.
+room_a:
+	ld a,(0d7d5h)
+	bit 6,a
+	ret z
+	bit 4,a
+	ret nz
+	ld a,(0ca4ah)
+	cp 00ah
+	ret nz
+	ld a,(0ca4bh)
+	cp 004h
+	ret nz
+	ld hl,0e240h
+	ld de,064bch
+	ld bc,00101h
+	call rec_8
+	ld hl,0e248h
+	ld d,084h
+	call rec_8
+	ld a,e
+	push af
+	call sweep_09
+	pop af
+	ld (0cb03h),a
+	ld a,074h
+	ld (0cb05h),a
+	ld a,001h
+	ld (0cb0eh),a
+	ld (0cb14h),a
+	ld (0d8a8h),a
+	call call_7688_09
+	call 08c52h
+	call 08c4ah
+	ld a,02bh
+	call 08c7ah
+	ld c,004h
+	call arm_40
+	call 08c92h
+	call clr_60
+	jp 06a11h
+; A3B1h. pos0 below A0h and pos1 in 68h..7Fh on pager 0Ah screen 4. Stores 3 at E246h and jumps to 6A6Bh.
+low_a0:
+	ld a,(0d7d5h)
+	bit 4,a
+	ret z
+	ld a,(0d7dah)
+	bit 0,a
+	ret nz
+	ld a,(0ca4ah)
+	cp 00ah
+	ret nz
+	ld a,(0ca4bh)
+	cp 004h
+	ret nz
+	ld a,(0cb03h)
+	cp 0a0h
+	ret nc
+	ld a,(0cb05h)
+	cp 068h
+	ret c
+	cp 080h
+	ret nc
+	ld a,057h
+	call 08c7ah
+	ld c,005h
+	call arm_40
+	ld a,003h
+	ld (0e246h),a
+	ld hl,0cb5bh
+	ld (hl),000h
+	call clr_60
+	jp 06a6bh
+; A3F2h. pos0 in 60h..8Fh and pos1 in 50h..6Fh. Stores a dir bit at DFDE and jumps to 8C9Ah.
+in_60:
+	ld a,(0d7d3h)
+	and 060h
+	ret nz
+	bit 6,a
+	ret nz
+	bit 5,a
+	ret nz
+	call z_26
+	ret nz
+	ld a,(0cb03h)
+	cp 060h
+	ret c
+	cp 090h
+	ret nc
+	ld a,(0cb05h)
+	cp 050h
+	ret c
+	cp 070h
+	ret nc
+	ld a,01ah
+	call 08c7ah
+	ld hl,0d7e0h
+	res 3,(hl)
+	ld c,006h
+	call arm_40
+	ld a,(0cb0eh)
+	dec a
+	xor 001h
+	inc a
+	ld hl,0dfdeh
+	ld (hl),a
+	call clr_60
+	jp 08c9ah
+; A434h. Returns Z for gfx_id 26h and screen 2.
+z_26:
+	ld a,(0ca76h)
+	cp 026h
+	ret nz
+	ld a,(0ca4bh)
+	cp 002h
+	ret
+; A440h. Pager 12h screen 0Ch with pos0 below 91h. Fills DFD0h and calls arm_40 with C = 7.
+scr_12:
+	ld a,(0d7dah)
+	bit 3,a
+	ret nz
+	ld a,(0ca4ah)
+	cp 012h
+	ret nz
+	ld a,(0ca4bh)
+	cp 00ch
+	ret nz
+	ld a,(0cb03h)
+	cp 091h
+	ret nc
+	ld a,001h
+	ld (0cb14h),a
+	call unpack_fc00
+	ld hl,0dfd0h
+	ld (hl),0beh
+	inc l
+	ld a,(0cb05h)
+	ld (hl),a
+	inc l
+	ld (hl),000h
+	inc l
+	ld (hl),001h
+	ld a,054h
+	call 08c7ah
+	call clr_60
+	ld c,007h
+	jp arm_40
+; A47Dh. edge_id set returns. Pager 11h screen 5 with pos0 below 9Eh sets CB14h and calls arm_40 with C = 8.
+no_edge:
+	ld a,(0ca41h)
+	or a
+	ret nz
+	ld a,(0d7d0h)
+	bit 4,a
+	ret nz
+	ld a,(0ca4ah)
+	cp 011h
+	ret nz
+	ld a,(0ca4bh)
+	cp 005h
+	ret nz
+	ld a,(0cb03h)
+	cp 09eh
+	ret nc
+	ld a,001h
+	ld (0cb14h),a
+	ld a,003h
+	call 08c7ah
+	ld c,008h
+; A4A6h. Stores C at E040h, clears the next four bytes, and sets seq_id to 5.
+arm_40:
+	xor a
+	ld hl,0e040h
+	ld (hl),c
+	inc hl
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld a,005h
+	ld (0ca01h),a
+	ret
+; A4B9h. Clears the six CB80h slots and 18h sprite bytes at DC04h.
+clr_60:
+	ld hl,0cb80h
+	ld bc,0005fh
+	call fill_byte
+	ld hl,0dc04h
+	ld bc,00017h
+	ld a,0e0h
+	jp fill_with
+; A4CDh. Writes C, 1, E, D, and B into the eight bytes at HL.
+rec_8:
+	xor a
+	ld (hl),c
+	inc l
+	ld (hl),001h
+	inc l
+	ld (hl),a
+	inc l
+	ld (hl),e
+	inc l
+	ld (hl),a
+	inc l
+	ld (hl),d
+	inc l
+	ld (hl),b
+	inc hl
+	ld (hl),a
+	ret
+; A4DFh. Steps the E042h record. At 4 it clears that byte and advances E041h.
+run_42:
+	call go_42
+	ld hl,0e042h
+	ld a,(hl)
+	cp 004h
+	ret c
+	ld (hl),000h
+	ld hl,0e041h
+	inc (hl)
+	ret
+; A4F0h. E042h selects the step. 4 returns. 2 and 3 count E043h down. The rest index a table in bank 32.
+go_42:
+	ld a,(0e042h)
+	dec a
+	jr z,la51ch
+	dec a
+	jr z,la557h
+	dec a
+	jr z,la562h
+	dec a
+	ret z
+	ld a,(0e044h)
+	ld b,a
+	add a,a
+	add a,b
+	call page_8000_32
+	call l43fch
+	call add_hl_a
+	ld a,(hl)
+	inc hl
+	ld h,(hl)
+	ld l,a
+	call after_123_a000_09
+	call 064feh
+; A517h. Increments E042h.
+inc_42:
+	ld hl,0e042h
+	inc (hl)
+	ret
+la51ch:
+	push hl
+	call 0657fh
+	pop hl
+	ld a,(0e220h)
+	or a
+	ret nz
+	ld a,(0e044h)
+	ld b,a
+	add a,a
+	add a,b
+	call page_8000_32
+	call l43fch
+	call add_hl_a
+	inc hl
+	inc hl
+	ld a,(hl)
+	cp 0ffh
+	jr z,la549h
+	ld (0e043h),a
+	ld hl,0e044h
+	inc (hl)
+	call after_123_a000_09
+	jp inc_42
+la549h:
+	inc hl
+	ld a,(hl)
+	ld (0e043h),a
+	call after_123_a000_09
+	call inc_42
+	jp inc_42
+la557h:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld hl,0e042h
+	ld (hl),000h
+	ret
+la562h:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	xor a
+	ld (0e044h),a
+	ld a,004h
+	ld (0e042h),a
+	ret
+la571h:
+	ld hl,0cb80h
+	ld bc,0005fh
+	call fill_byte
+	jp clear_sprites
+; A57Dh. Copies a C0h square from (0, 0) onto the other page.
+save_c0:
+	ld h,000h
+	ld l,h
+	ld d,h
+	ld e,l
+	ld bc,0c0c0h
+	jp hmmm_to_other
+; A588h. Clears the DFD8h record. D7D5h bit 7 returns. Otherwise clears the eight bytes at E248h.
+wipe_48:
+	call clr_df
+	ld a,(0d7d5h)
+	bit 7,a
+	ret nz
+	ld hl,0e248h
+	ld bc,00007h
+	jp fill_byte
+; A59Ah. D7D3h bits 5 or 6 return. Otherwise clears the eight bytes at DFD8h.
+clr_df:
+	ld a,(0d7d3h)
+	and 060h
+	ret nz
+	ld hl,0dfd8h
+	ld bc,00007h
+	jp fill_byte
+; A5A9h. Waits on the VDP, runs the E040h step, and jumps to 67F5h.
+frame_a:
+	call 067cdh
+	call call_76e9_09
+	call vdp_wait
+	call 08c62h
+	call vdp_wait
+	call step_c1
+	call 08c5ah
+	jp 067f5h
+; A5C1h. Runs the E040h step between the two 8C calls.
+step_c1:
+	call go_40
+	call 08c72h
+	call call_7688_09
+	jp 08c6ah
+; A5CDh. E040h minus 1 selects the step. The first step is the E041h dispatch.
+go_40:
+	ld a,(0e040h)
+	dec a
+	call dispatch_a
+	defw go_41
+	defw go_41b
+	defw go_3
+	defw go_4
+	defw go_5
+	defw go_6
+	defw go_7
+	defw go_8
+	defw go_9
+; A5E6h. E041h selects one of eight steps.
+go_41:
+	ld a,(0e041h)
+	call dispatch_a
+	defw h41_0
+	defw h41_1
+	defw h41_2
+	defw h41_3
+	defw h41_4
+	defw h41_5
+	defw h41_6
+	defw h41_7
+; A5FCh. Sets dir to 2, calls 6BE4h, and advances E041h.
+h41_0:
+	ld a,002h
+	ld (0cb0eh),a
+	call 06be4h
+	jr inc_41
+; A606h. On even ticks, pos0 at or above 60h is pulled down and dir becomes 3.
+h41_1:
+	ld a,(0ca03h)
+	rra
+	ret c
+	call 08cb3h
+	ld b,060h
+	ld hl,0cb03h
+	ld a,(hl)
+	cp b
+	ret c
+	ld (hl),b
+	ld a,003h
+	ld (0cb0eh),a
+	jr inc_41
+; A61Eh. On even ticks, pos1 below 20h is pushed up, E24Eh becomes 4, and 6A0Dh is called.
+h41_2:
+	ld a,(0ca03h)
+	rra
+	ret c
+	call 08cb3h
+	ld b,020h
+	ld hl,0cb05h
+	ld a,(hl)
+	cp b
+	ret nc
+	ld (hl),b
+	ld a,004h
+	ld (0e24eh),a
+	call 06a0dh
+	jr inc_41
+; A639h. Calls 6BB4h and advances E041h.
+h41_3:
+	call 06bb4h
+	jr inc_41
+; A63Eh. HL is 800Ch. Jumps to run_42.
+h41_4:
+	ld hl,0800ch
+	jp run_42
+; A644h. Calls 8CAAh, stores 1 at D694h and D695h, stores 2 at E248h, and advances E041h.
+h41_5:
+	call 08caah
+	ld a,001h
+	ld hl,0d694h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	inc a
+	ld (0e248h),a
+inc_41:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; A658h. pos1 plus 20h below E24Dh stores 3 at E24Eh and E248h.
+h41_6:
+	ld a,(0e24dh)
+	ld b,a
+	ld a,(0cb05h)
+	add a,020h
+	cp b
+	ret nc
+	ld a,003h
+	ld (0e24eh),a
+	ld (0e248h),a
+	jr inc_41
+; A66Dh. Clears E040h and D8A8h, stores 2 at CAA0h, and fills the block at C0D4h.
+h41_7:
+	xor a
+	ld (0e040h),a
+	ld (0d8a8h),a
+	ld a,002h
+	ld (0caa0h),a
+	ld hl,0c0d4h
+	ld bc,0402ch
+	xor a
+	ld d,a
+	call hmmv
+	call 06b12h
+	call 08e81h
+	ld hl,06b41h
+	ld (0ca19h),hl
+	ld hl,0ca18h
+	ld (hl),0ffh
+	ret
+; A696h. E041h selects one of fifteen steps.
+go_41b:
+	ld a,(0e041h)
+	call dispatch_a
+	defw s6_0
+	defw s6_1
+	defw s6_2
+	defw s6_3
+	defw s6_4
+	defw s6_5
+	defw s6_6
+	defw s6_7
+	defw s6_8
+	defw s6_9
+	defw s6_a
+	defw s6_b
+	defw s6_c
+	defw s6_d
+	defw s6_e
+; A6BAh. Sets dir to 1. On even ticks, pos0 below 3Eh advances E041h.
+s6_0:
+	ld a,001h
+	ld (0cb0eh),a
+	ld a,(0ca03h)
+	rra
+	ret c
+	call 08cb3h
+	ld a,(0cb03h)
+	cp 03eh
+	ret nc
+; A6CDh. Increments E041h.
+inc_e1:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; A6D2h. HL is 8014h. Jumps to run_42.
+s6_1:
+	ld hl,08014h
+	jp run_42
+; A6D8h. Stores 2 at E240h, E248h, and E24Eh, dir 3, and 4 at E246h, then calls 8CAAh.
+s6_2:
+	ld a,002h
+	ld (0e240h),a
+	ld (0e248h),a
+	ld (0e24eh),a
+	inc a
+	ld (0cb0eh),a
+	inc a
+	ld (0e246h),a
+	call inc_e1
+	jp 08caah
+; A6F1h. Steps pos1 toward 50h. E24Bh of E0h clears E248h and advances E041h.
+s6_3:
+	call lift_50
+	ld a,(0e245h)
+	cp 070h
+	jr c,la705h
+	ld a,001h
+	ld (0e240h),a
+	ld hl,0e246h
+	ld (hl),003h
+la705h:
+	ld a,(0e24bh)
+	cp 0e0h
+	ret nz
+	xor a
+	ld (0e248h),a
+	ld (0e249h),a
+	jr inc_e1
+; A714h. pos1 other than 50h, on every fourth tick, is pushed up to 50h and dir becomes 4.
+lift_50:
+	ld a,(0cb05h)
+	cp 050h
+	ret z
+	ld a,(0ca03h)
+	and 003h
+	ret nz
+	call 08cb3h
+	ld a,(0cb05h)
+	cp 051h
+	ret nc
+	ld hl,05000h
+	ld (0cb04h),hl
+	ld a,001h
+	ld (0cb14h),a
+	ld a,004h
+	ld (0cb0eh),a
+	jp 06be8h
+; A73Ch. Stores 80h at E043h, clears E241h, and advances E041h.
+s6_4:
+	ld hl,0e043h
+	ld (hl),080h
+	xor a
+	ld (0e241h),a
+	call save_10
+	call 06fa3h
+	call 0713eh
+	call hold_8
+	jp inc_e1
+; A754h. Stores 4 at op_id, 1 at hold, and 8 at CB17h.
+hold_8:
+	ld a,004h
+	ld (0cb01h),a
+	ld a,001h
+	ld (0cb16h),a
+	ld a,008h
+	ld (0cb17h),a
+	ret
+; A764h. Copies the 10h square at (68h, 37h) to (DCh, C0h) on the other page.
+save_10:
+	call box_10
+	jp hmmm_to_other
+; A76Ah. Copies that square back.
+load_10:
+	call box_10
+	ex de,hl
+	jp hmmm_from_other
+; A771h. HL is (68h, 37h), DE is (DCh, C0h), and BC is 10h by 10h.
+box_10:
+	ld hl,06837h
+	ld de,0dcc0h
+	ld bc,01010h
+	ret
+; A77Bh. Counts E043h down. At 0 it clears E241h, copies the C0h square to the other page, and clears that square.
+s6_5:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call inc_e1
+	call clr_41
+	call save_c0
+	jp clear_c0_page
+; A78Ch. Draws the two rectangles and advances E041h.
+s6_6:
+	call 08ccbh
+	xor a
+	call 08e2eh
+	ld a,009h
+	call 08e2eh
+	xor a
+	ld b,a
+	ld de,01018h
+	call 08e16h
+	ld a,009h
+	ld b,001h
+	ld de,09018h
+	call 08e16h
+	call 06bb0h
+	call 08c82h
+	jp inc_e1
+; A7B3h. Calls 8E1Eh and jumps to run_42 with HL = 800Eh.
+s6_7:
+	call 08e1eh
+	ld hl,0800eh
+	jp run_42
+; A7BCh. Calls 8E1Eh, stores 1 at D8A8h, and advances E041h.
+s6_8:
+	call 08e1eh
+	call 08ce8h
+	ld a,001h
+	ld (0d8a8h),a
+	jp inc_e1
+; A7CAh. Calls 8E1Eh and jumps to run_42 with HL = 8012h.
+s6_9:
+	call 08e1eh
+	ld hl,08012h
+	jp run_42
+; A7D3h. Calls 8E26h for 0 and 1, restores the block, and advances E041h.
+s6_a:
+	xor a
+	call 08e26h
+	ld a,001h
+	call 08e26h
+	call 08ce8h
+	call 08c29h
+	call hold_8
+	call load_c0
+	jp inc_e1
+; A7EBh. Copies the C0h square at (0, 0) back from the other page.
+load_c0:
+	ld hl,00000h
+	ld e,l
+	ld d,h
+	ld bc,0c0c0h
+	jp hmmm_from_other
+; A7F6h. Stores the E24Bh record and advances E041h.
+s6_b:
+	ld a,001h
+	ld (0d8a8h),a
+	ld (0e249h),a
+	ld (0e24eh),a
+	inc a
+	ld (0e248h),a
+	ld hl,0e24bh
+	ld (hl),0beh
+	inc l
+	inc l
+	ld (hl),060h
+	jp inc_e1
+; A811h. E24Bh below 60h copies CB35h into handler_index and op_id and advances E041h.
+s6_c:
+	ld a,(0e24bh)
+	cp 060h
+	ret nc
+	ld a,001h
+	ld (0e248h),a
+	call load_10
+	ld a,(0cb35h)
+	ld (0cb00h),a
+	ld (0cb01h),a
+	xor a
+	ld (0cb16h),a
+	inc a
+	ld (0cb14h),a
+	ld (0e241h),a
+	inc a
+	ld (0cb0eh),a
+	ld hl,0d7d5h
+	set 5,(hl)
+	call 08c82h
+	jp inc_e1
+; A842h. HL is 8010h. Jumps to run_42.
+s6_d:
+	ld hl,08010h
+	jp run_42
+; A848h. Clears E040h and D8A8h, stores 3 at CAA0h, and jumps to 6BE8h.
+s6_e:
+	call 08caah
+	xor a
+	ld (0e040h),a
+	ld (0d8a8h),a
+	ld a,003h
+	ld (0caa0h),a
+	call 098bfh
+	call 08cf0h
+	call 08e81h
+	jp 06be8h
+; A863h. E041h selects one of thirteen steps.
+go_3:
+	ld a,(0e041h)
+	call dispatch_a
+	defw g3_0
+	defw g3_1
+	defw g3_2
+	defw g3_3
+	defw g3_4
+	defw g3_5
+	defw g3_6
+	defw g3_7
+	defw g3_8
+	defw g3_9
+	defw g3_a
+	defw g3_b
+	defw g3_c
+; A883h. HL is 8016h. Jumps to run_42.
+g3_0:
+	ld hl,08016h
+	jp run_42
+; A889h. Copies the C0h square, clears it, and clears E241h.
+g3_1:
+	call 08caah
+	call save_c0
+	call clear_c0_page
+	call clr_41
+; A895h. Increments E041h.
+inc_3:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; A89Ah. Clears E241h, saves op_id at E254h, and stores 0Dh.
+clr_41:
+	xor a
+	ld (0e241h),a
+; A89Eh. Saves op_id at E254h and stores 0Dh.
+op_0d:
+	ld hl,0cb01h
+	ld a,(hl)
+	ld (0e254h),a
+	ld (hl),00dh
+	ret
+; A8A8h. Sets E241h and restores op_id from E254h.
+set_41:
+	ld a,001h
+	ld (0e241h),a
+; A8ADh. Stores E254h at op_id.
+op_was:
+	ld a,(0e254h)
+	ld hl,0cb01h
+	ld (hl),a
+	ret
+; A8B5h. Draws the two rectangles and calls 6BACh.
+g3_2:
+	call 08ccbh
+	xor a
+	call 08e2eh
+	ld a,009h
+	call 08e2eh
+	xor a
+	ld b,a
+	ld de,01018h
+	call 08e16h
+	ld a,009h
+	ld b,001h
+	ld de,09018h
+	call 08e16h
+	call 06bach
+	jr inc_3
+; A8D8h. Calls 8E1Eh and jumps to run_42 with HL = 8018h.
+g3_3:
+	call 08e1eh
+	ld hl,08018h
+	jp run_42
+; A8E1h. Stores 1 at D7BBh and 4 at seq_id, then advances E041h.
+g3_4:
+	xor a
+	call 08e26h
+	ld a,001h
+	call 08e26h
+	call 08ce8h
+	call 063ddh
+	ld a,001h
+	ld (0d7bbh),a
+	call wipe_68
+	ld a,004h
+	ld (0ca01h),a
+	jr inc_3
+; A8FFh. Sets E241h, calls 8C9Ah, and advances E041h.
+g3_5:
+	call set_41
+	call 08c9ah
+	jr inc_3
+; A907h. HL is 801Ah. Jumps to run_42.
+g3_6:
+	ld hl,0801ah
+	jp run_42
+; A90Dh. Sets dir to 4, stores 4 at E246h and 2 at E240h, and advances E041h.
+g3_7:
+	call 08caah
+	ld a,004h
+	ld (0cb0eh),a
+	ld (0e246h),a
+	ld a,001h
+	ld (0cb14h),a
+	inc a
+	ld (0e240h),a
+	jp inc_3
+; A924h. E245h at or above ADh stores 1 at E246h and advances E041h.
+g3_8:
+	ld a,(0e245h)
+	cp 0adh
+	ret c
+	ld a,001h
+	ld (0e246h),a
+	jp inc_3
+; A932h. E243h below 4Dh stores 1 at E240h and advances E041h.
+g3_9:
+	ld a,(0e243h)
+	cp 04dh
+	ret nc
+	ld a,001h
+	ld (0e240h),a
+	jp inc_3
+; A940h. Stores 2 at E246h and advances E041h.
+g3_a:
+	ld a,002h
+	ld (0e246h),a
+	jp inc_3
+; A948h. HL is 801Ch. Jumps to run_42.
+g3_b:
+	ld hl,0801ch
+	jp run_42
+; A94Eh. Clears E040h, calls 6B12h and 8E81h, and stores FFh at CA18h.
+g3_c:
+	call 08caah
+	xor a
+	ld (0e040h),a
+	call 06b12h
+	call 08e81h
+	ld hl,0ca18h
+	ld (hl),0ffh
+	ret
+; A961h. E041h selects one of sixteen steps.
+go_4:
+	ld a,(0e041h)
+	call dispatch_a
+	defw g4_0
+	defw g4_1
+	defw g4_2
+	defw g4_3
+	defw g4_4
+	defw g4_5
+	defw g4_6
+	defw g4_7
+	defw g4_8
+	defw g4_9
+	defw g4_a
+	defw g4_b
+	defw g4_c
+	defw g4_d
+	defw g4_e
+	defw g4_f
+; A987h. Calls 6BE4h, stores B4h at E043h, and advances E041h.
+g4_0:
+	call 06be4h
+	ld hl,0e043h
+	ld (hl),0b4h
+	jr inc_4
+; A991h. Counts E043h down. At 0 it calls 6B85h and advances E041h.
+g4_1:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call 06b85h
+	jr inc_4
+; A99Bh. HL is 8022h. Jumps to run_42.
+g4_2:
+	ld hl,08022h
+	jp run_42
+; A9A1h. Calls 8CAAh, stores 2 at E248h, and advances E041h.
+g4_3:
+	call 08caah
+	ld a,002h
+	ld (0e248h),a
+; A9A9h. Increments E041h.
+inc_4:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; A9AEh. E24Bh below A1h stores 3 at E24Eh and advances E041h.
+g4_4:
+	ld a,(0e24bh)
+	cp 0a1h
+	ret nc
+	ld a,003h
+	ld (0e24eh),a
+	jr inc_4
+; A9BBh. E24Dh below 75h stores 1 at E24Eh and advances E041h.
+g4_5:
+	ld a,(0e24dh)
+	cp 075h
+	ret nc
+	ld a,001h
+	ld (0e24eh),a
+	jr inc_4
+; A9C8h. E24Bh below 68h stores 2 at E24Eh, 1 at E248h, and 30h at E043h.
+g4_6:
+	ld a,(0e24bh)
+	cp 068h
+	ret nc
+	ld a,002h
+	ld (0e24eh),a
+	dec a
+	ld (0e248h),a
+	ld hl,0e043h
+	ld (hl),030h
+	jr inc_4
+; A9DEh. Counts E043h down. At 0 it stores 1 at E24Eh and 2 at E248h.
+g4_7:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld a,001h
+	ld (0e24eh),a
+	inc a
+	ld (0e248h),a
+	jr inc_4
+; A9EEh. E24Bh below 25h stores 2 at E24Eh and 1 at E248h and D8A8h, then calls 8C9Ah.
+g4_8:
+	ld a,(0e24bh)
+	cp 025h
+	ret nc
+	ld a,002h
+	ld (0e24eh),a
+	dec a
+	ld (0e248h),a
+	ld (0d8a8h),a
+	call inc_4
+	jp 08c9ah
+; AA06h. HL is 801Eh. Jumps to run_42.
+g4_9:
+	ld hl,0801eh
+	jp run_42
+; AA0Ch. Calls 8CAAh, stores 2 at E240h, and advances E041h.
+g4_a:
+	call 08caah
+	ld a,002h
+	ld (0e240h),a
+	jr inc_4
+; AA16h. E243h below A1h stores 4 at E246h and advances E041h.
+g4_b:
+	ld a,(0e243h)
+	cp 0a1h
+	ret nc
+	ld a,004h
+	ld (0e246h),a
+	jr inc_4
+; AA23h. E245h at or above 74h stores 1 at E246h and advances E041h.
+g4_c:
+	ld a,(0e245h)
+	cp 074h
+	ret c
+	ld a,001h
+	ld (0e246h),a
+	jp inc_4
+; AA31h. E243h below 68h stores 2 at E246h and 1 at E240h, clears E249h, and calls 8C92h.
+g4_d:
+	ld a,(0e243h)
+	cp 068h
+	ret nc
+	ld a,002h
+	ld (0e246h),a
+	dec a
+	ld (0e240h),a
+	xor a
+	ld (0e249h),a
+	call inc_4
+	ld a,001h
+	ld (0d8a8h),a
+	jp 08c92h
+; AA4Fh. HL is 8020h. Jumps to run_42.
+g4_e:
+	ld hl,08020h
+	jp run_42
+; AA55h. Clears CAA0h, E040h, and D8A8h, stores 1 at E249h, and jumps to 98BFh.
+g4_f:
+	call 08caah
+	xor a
+	ld (0caa0h),a
+	ld (0e040h),a
+	ld (0d8a8h),a
+	inc a
+	ld (0e249h),a
+	jp 098bfh
+; AA69h. Every eighth tick increments CB5Bh. E041h then selects one of thirty-two steps.
+go_5:
+	ld a,(0ca03h)
+	and 007h
+	jr nz,nz_5b
+	ld hl,0cb5bh
+	inc (hl)
+nz_5b:
+	ld a,(0e041h)
+	call dispatch_a
+	defw g5_0
+	defw g5_1
+	defw g5_2
+	defw g5_3
+	defw g5_4
+	defw g5_5
+	defw g5_6
+	defw g5_7
+	defw g5_8
+	defw g5_9
+	defw g5_a
+	defw g5_b
+	defw g5_c
+	defw g5_d
+	defw g5_e
+	defw g5_f
+	defw g5_g
+	defw g5_h
+	defw g5_i
+	defw g5_j
+	defw g5_k
+	defw g5_l
+	defw g5_m
+	defw g5_n
+	defw g5_o
+	defw g5_p
+	defw g5_q
+	defw g5_r
+	defw g5_s
+	defw g5_t
+	defw g5_u
+	defw g5_v
+; AABAh. Clears E25Bh, calls 6A6Fh, and advances E041h.
+g5_0:
+	call unpack_ff00
+	xor a
+	ld (0e25bh),a
+	call 06a6fh
+	jr inc_5
+; AAC6h. Adds 4 to E25Bh. Below E243h minus 10h it advances E041h, and otherwise jumps to spr_25.
+g5_1:
+	ld hl,0e25bh
+	inc (hl)
+	inc (hl)
+	inc (hl)
+	inc (hl)
+	ld a,(0e243h)
+	sub 010h
+	cp (hl)
+	jr c,inc_5
+	jp spr_25
+; AAD8h. Calls 6F94h and 6F4Ah, stores FC00h at E250h, and advances E041h.
+g5_2:
+	call 06f94h
+	call 06f4ah
+	ld de,06050h
+	call 08cd8h
+	call 06c43h
+	call 08535h
+	call 08c9ah
+	ld a,001h
+	ld (0d8a8h),a
+	ld (0cb14h),a
+	ld hl,0fc00h
+	ld (0e250h),hl
+	ld h,001h
+	ld (0e252h),hl
+; AB00h. Increments E041h.
+inc_5:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; AB05h. Adds 80h into the words at E242h and E244h. At A8h it clears E241h and sets dir to 4.
+g5_3:
+	ld c,007h
+	ld a,(0ca03h)
+	ld b,000h
+	rra
+	rra
+	jr c,reg_7
+	ld b,007h
+reg_7:
+	call WRTVDP
+	call 08ce0h
+	ld bc,00080h
+	ld hl,(0e250h)
+	add hl,bc
+	ld (0e250h),hl
+	ld de,(0e242h)
+	add hl,de
+	ld (0e242h),hl
+	ld a,h
+	ld de,(0e252h)
+	ld hl,(0e244h)
+	add hl,de
+	ld (0e244h),hl
+	cp 0a8h
+	ret c
+	xor a
+	ld (0e241h),a
+	ld a,004h
+	ld (0cb0eh),a
+	ld bc,00007h
+	call WRTVDP
+	call 07121h
+	jr inc_5
+; AB4Dh. E1F8h set returns. Otherwise stores 80h at E043h and advances E041h.
+g5_4:
+	call 08ce0h
+	ld a,(0e1f8h)
+	or a
+	ret nz
+	ld hl,0e043h
+	ld (hl),080h
+	jr inc_5
+; AB5Ch. Counts E043h down. At 0 it calls 6BD4h and advances E041h.
+g5_5:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call 06bd4h
+	jr inc_5
+; AB66h. HL is 8024h. Jumps to run_42.
+g5_6:
+	ld hl,08024h
+	jp run_42
+; AB6Ch. Calls 8CAAh, clears D8A8h, and advances E041h.
+g5_7:
+	call 08caah
+	xor a
+	ld (0d8a8h),a
+	jr inc_5
+; AB75h. On even ticks, pos1 at or above 88h sets op_id to 4 and stores F0h at E043h.
+g5_8:
+	ld a,(0ca03h)
+	rra
+	ret c
+	ld hl,0cae4h
+	ld (hl),03ch
+	call 08cb3h
+	ld a,(0cb05h)
+	cp 088h
+	ret c
+	ld a,004h
+	ld (0cb01h),a
+	ld a,001h
+	ld (0cb16h),a
+	ld a,008h
+	ld (0cb17h),a
+	ld hl,0e043h
+	ld (hl),0f0h
+	call unpack_fc00
+	jp inc_5
+; ABA2h. Counts E043h down. At 0 it copies the C0h square and clears the sprites.
+g5_9:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call save_c0
+	call clear_sprites
+	call clear_sat
+	jp inc_5
+; ABB3h. Clears the C0h square, clears E249h, and draws the two rectangles.
+g5_a:
+	call clear_c0_page
+	call clr_41
+	xor a
+	ld (0e249h),a
+	call 08ccbh
+	xor a
+	call 08e2eh
+	ld a,009h
+	call 08e2eh
+	xor a
+	ld (0d4ech),a
+	ld b,a
+	ld de,01018h
+	call 08e16h
+	ld a,009h
+	ld b,001h
+	ld de,09018h
+	call 08e16h
+	jp inc_5
+; ABE1h. Counts CAE4h down. E044h of 9 or 0Ah is stored at D4ECh.
+g5_b:
+	ld hl,0cae4h
+	ld a,(hl)
+	or a
+	jr z,e4_0
+	dec (hl)
+	call z,06bb8h
+e4_0:
+	call 08e1eh
+	ld hl,08026h
+	call run_42
+	ld b,001h
+	ld a,(0e044h)
+	cp 009h
+	jr z,set_ec
+	inc b
+	cp 00ah
+	ret nz
+set_ec:
+	ld a,b
+	ld (0d4ech),a
+	ret
+; AC07h. Restores the C0h square, stores 1 at D698h and D674h, and stores 2 at CA89h.
+g5_c:
+	xor a
+	call 08e26h
+	ld a,001h
+	call 08e26h
+	call 08ce8h
+	call 08c29h
+	call load_c0
+	xor a
+	ld (0cab6h),a
+	ld (0ca8eh),a
+	inc a
+	ld hl,0d698h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld hl,0d674h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld hl,0ca89h
+	ld (hl),002h
+	jp inc_5
+; AC35h. Copies CB35h into handler_index and op_id, sets dir to 1, and advances E041h.
+g5_d:
+	ld a,(0cb35h)
+	ld (0cb00h),a
+	ld (0cb01h),a
+	xor a
+	ld (0cb16h),a
+	inc a
+	ld (0e249h),a
+	ld (0cb0eh),a
+	ld (0cb14h),a
+	jp inc_5
+; AC4Fh. HL is 8028h. Jumps to run_42.
+g5_e:
+	ld hl,08028h
+	jp run_42
+; AC55h. Calls 8CAAh, stores 10h at DFD0h and 2 at DFD3h, and advances E041h.
+g5_f:
+	call 08caah
+	ld a,010h
+	ld (0dfd0h),a
+	xor a
+	ld (0dfd2h),a
+	ld a,002h
+	ld (0dfd3h),a
+	jp inc_5
+; AC69h. Every fourth tick, DFD0h counts up. When it matches E24Bh, E043h becomes 40h.
+g5_g:
+	ld a,(0ca03h)
+	and 003h
+	ret nz
+	ld hl,0dfd0h
+	inc (hl)
+	call flip_d2
+	call mid_40
+	ld a,(0dfd0h)
+	ld hl,0e24bh
+	cp (hl)
+	ret nz
+	ld hl,0e043h
+	ld (hl),040h
+	jp inc_5
+; AC89h. When bits 2 and 3 of tick are clear, flips bit 0 of DFD2h.
+flip_d2:
+	ld a,(0ca03h)
+	rra
+	rra
+	and 003h
+	ret nz
+	ld a,(0dfd2h)
+	xor 001h
+	ld (0dfd2h),a
+	ret
+; AC9Ah. Counts E043h down. At 0 it stores 1 at DFD3h and advances E041h.
+g5_h:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld a,001h
+	ld (0dfd3h),a
+	jp inc_5
+; ACA7h. Every fourth tick, DFD0h and E24Bh count down. Below 0 it clears E249h and copies the column.
+g5_i:
+	ld a,(0ca03h)
+	and 003h
+	ret nz
+	ld hl,0dfd0h
+	dec (hl)
+	call flip_d2
+	call mid_40
+	ld hl,0e24bh
+	dec (hl)
+	ld a,(hl)
+	rla
+	ret nc
+	xor a
+	ld (0e249h),a
+	call copy_62
+	jp inc_5
+; ACC8h. Fills a column at X = E044h. At 61h it draws the AE19h list and jumps to 6C23h.
+g5_j:
+	ld a,(0e044h)
+	ld l,a
+	ld h,000h
+	ld bc,0c001h
+	ld a,(0ca42h)
+	ld d,a
+	xor a
+	call hmmv
+	ld hl,0e044h
+	inc (hl)
+	ld a,(hl)
+	cp 061h
+	ret c
+	dec (hl)
+	call draw_ae19
+	call 08566h
+	call inc_5
+	jp 06c23h
+; ACEEh. Counts E044h down. At FFh it stores 0, calls 6B75h, and advances E041h.
+g5_k:
+	call col_44
+	ld hl,0e044h
+	dec (hl)
+	ld a,(hl)
+	cp 0ffh
+	ret nz
+	ld (hl),000h
+	call 06b75h
+	jp inc_5
+; AD01h. Copies one column at X = E044h between the two pages.
+col_44:
+	ld a,(0e044h)
+	ld l,a
+	ld e,a
+	ld h,000h
+	ld d,h
+	ld a,(0ca42h)
+	xor 001h
+	ld b,a
+	xor 001h
+	rlca
+	rlca
+	or b
+	ld bc,0c001h
+	jp hmmm
+; AD1Ah. C692h clear returns. Otherwise clears it, calls 6BCCh, and advances E041h.
+g5_l:
+	ld hl,0c692h
+	ld a,(hl)
+	or a
+	ret z
+	ld (hl),000h
+	call 06bcch
+	jp inc_5
+; AD28h. HL is 802Ah. Jumps to run_42.
+g5_m:
+	ld hl,0802ah
+	jp run_42
+; AD2Eh. Calls 8CAAh, clears the C0h square, and advances E041h.
+g5_n:
+	call 08caah
+	call clear_c0_page
+	jp inc_5
+; AD37h. Clears E241h and draws the two rectangles with 8.
+g5_o:
+	call clr_41
+	call 08ccbh
+	xor a
+	call 08e2eh
+	ld a,008h
+	call 08e2eh
+	xor a
+	ld b,a
+	ld de,01018h
+	call 08e16h
+	ld a,008h
+	ld b,001h
+	ld de,09018h
+	call 08e16h
+	jp inc_5
+; AD5Bh. Calls 8E1Eh and jumps to run_42 with HL = 802Ch.
+g5_p:
+	call 08e1eh
+	ld hl,0802ch
+	jp run_42
+; AD64h. Restores the C0h square and advances E041h.
+g5_q:
+	xor a
+	call 08e26h
+	ld a,001h
+	call 08e26h
+	call 08ce8h
+	call 08c29h
+	call 08d1dh
+	call 08547h
+	call 07129h
+	call load_c0
+	jp inc_5
+; AD82h. Restores op_id, sets dir to 3, and jumps to sweep_09.
+g5_r:
+	call 08c92h
+	ld a,(0e254h)
+	ld hl,0cb01h
+	ld (hl),a
+	ld a,003h
+	ld (0cb0eh),a
+	call inc_5
+	call 06cbeh
+	jp sweep_09
+; AD9Ah. On even ticks, pos1 below 74h sets dir to 1 and advances E041h.
+g5_s:
+	ld a,(0ca03h)
+	rra
+	ret c
+	call 08cb3h
+	ld a,(0cb05h)
+	cp 074h
+	ret nc
+	ld a,001h
+	ld (0cb0eh),a
+	jp inc_5
+; ADB0h. On even ticks, pos0 below 80h advances E041h.
+g5_t:
+	ld a,(0ca03h)
+	rra
+	ret c
+	call 08cb3h
+	ld a,(0cb03h)
+	cp 080h
+	ret nc
+	jp inc_5
+; ADC1h. HL is 802Eh. Jumps to run_42.
+g5_u:
+	ld hl,0802eh
+	jp run_42
+; ADC7h. Clears E040h, CAA0h, E248h, and E240h, stores 5 at CA22h, and jumps to 8E81h.
+g5_v:
+	call 08caah
+	call 08cf0h
+	xor a
+	ld (0e040h),a
+	ld (0caa0h),a
+	ld (0e248h),a
+	ld (0e240h),a
+	ld a,005h
+	ld (0ca22h),a
+	ld hl,0d7dah
+	set 0,(hl)
+	call 098bfh
+	jp 08e81h
+; ADEAh. Copies a C0h by 62h rectangle at (0, 0) through hmmm.
+copy_62:
+	ld a,(0ca42h)
+	ld b,a
+	xor 001h
+	rlca
+	rlca
+	or b
+	ld hl,00000h
+	ld d,h
+	ld e,l
+	ld bc,0c062h
+	jp hmmm
+; ADFEh. Copies three records from E050h and the pattern blocks into DAA0h.
+pat_dc:
+	ld bc,0dc28h
+	ld hl,0e050h
+	call blit_4
+	ld bc,0dc38h
+	ld hl,0e054h
+	call blit_4
+	ld bc,0dc48h
+	ld hl,0e058h
+	call blit_4
+	ld de,inc_93+1
+	ld hl,0daa0h
+	call 08e3bh
+	ld de,st_3
+	ld hl,0dab0h
+	call 08e3bh
+	ld de,0bab2h
+	ld hl,0dac0h
+	call 08e3bh
+	ld de,0bab5h
+	ld hl,0dad0h
+	call 08e3bh
+	ld de,inc_93+1
+	ld hl,0dae0h
+	call 08e3bh
+	ld de,st_3
+	ld hl,0daf0h
+	call 08e3bh
+	ld de,0bab2h
+	ld hl,0db00h
+	call 08e3bh
+	ld de,0bab5h
+	ld hl,0db10h
+	call 08e3bh
+	ld de,inc_93+1
+	ld hl,0db20h
+	call 08e3bh
+	ld de,st_3
+	ld hl,0db30h
+	call 08e3bh
+	ld de,0bab2h
+	ld hl,0db40h
+	call 08e3bh
+	ld de,0bab5h
+	ld hl,0db50h
+	jp 08e3bh
+; AE85h. Draws the sprite at DC50h and jumps to low_db.
+top_50:
+	ld hl,0dc50h
+	call spr_d0
+	jp low_db
+; AE8Eh. Draws the sprites at DC40h and DC50h, then copies the pattern blocks.
+mid_40:
+	ld hl,0dc40h
+	ld a,068h
+	ld (0dfd1h),a
+	call spr_d0
+	ld hl,0dc50h
+	ld a,080h
+	ld (0dfd1h),a
+	call spr_d0
+	jr pat_04
+; AEA6h. Copies four bytes from HL to DFD0h and draws that sprite at BC.
+blit_4:
+	push bc
+	ld de,0dfd0h
+	ld bc,00004h
+	ldir
+	pop hl
+	ld a,(0dfd0h)
+	sub 020h
+	ld e,a
+	ld a,(0dfd1h)
+	sub 008h
+	ld d,a
+	ld a,(0dfd3h)
+	dec a
+	ld c,040h
+	jr z,put_c
+	dec a
+	ld c,058h
+	jr z,put_c
+	dec a
+	ld c,070h
+	jr z,put_c
+	dec a
+	ld c,088h
+	jr z,put_c
+	ret
+; AED4h. Draws the DFD0h sprite at HL, then again 10h to the right.
+spr_d0:
+	ld a,(0dfd0h)
+	sub 020h
+	ld e,a
+	ld a,(0dfd1h)
+	sub 008h
+	ld d,a
+	ld a,(0dfd3h)
+	dec a
+	ld c,080h
+	jr z,put_c
+	ld c,098h
+put_c:
+	call 05d41h
+	call put_edc
+	ld a,e
+	add a,010h
+	ld e,a
+	ld a,(0dfd2h)
+	or a
+	jr z,add_c
+	ld a,008h
+add_c:
+	add a,c
+	ld c,a
+	call put_edc
+	jp put_edc
+pat_04:
+	ld de,inc_93+1
+	ld hl,0db00h
+	call 08e3bh
+	ld de,st_3
+	ld hl,0db10h
+	call 08e3bh
+	ld de,0bab2h
+	ld hl,0db20h
+	call 08e3bh
+	ld de,0bab5h
+	ld hl,0db30h
+	call 08e3bh
+; AF28h. Copies four pattern blocks into DB40h.
+low_db:
+	ld de,inc_93+1
+	ld hl,0db40h
+	call 08e3bh
+	ld de,st_3
+	ld hl,0db50h
+	call 08e3bh
+	ld de,0bab2h
+	ld hl,0db60h
+	call 08e3bh
+	ld de,0bab5h
+	ld hl,0db70h
+	jp 08e3bh
+; AF4Ch. Draws the E25Bh sprite and fills the pattern at DAA0h.
+spr_25:
+	call put_28
+	jr fill_4a
+; AF51h. Draws one sprite at DC28h from E25Bh, pattern E0h.
+put_28:
+	ld hl,0dc28h
+	ld a,(0e25bh)
+	ld e,a
+	ld d,06ch
+	ld c,0e0h
+	call 05d41h
+	jp put_edc
+fill_4a:
+	ld hl,0daa0h
+	ld a,008h
+	ld bc,0000fh
+	call fill_with
+	inc hl
+	ld a,04ah
+	ld bc,0000fh
+	jp fill_with
+; AF76h. E041h selects one of fourteen steps.
+go_6:
+	ld a,(0e041h)
+	call dispatch_a
+	defw g6_0
+	defw g6_1
+	defw g6_2
+	defw g6_3
+	defw g6_4
+	defw g6_5
+	defw g6_6
+	defw g6_7
+	defw g6_8
+	defw g6_9
+	defw g6_a
+	defw g6_b
+	defw 0b088h
+	defw 0b095h
+; AF98h. Sets CB14h, stores 80h at E043h, advances E041h, and jumps to 6BE4h.
+g6_0:
+	ld a,001h
+	ld (0cb14h),a
+	ld hl,0e043h
+	ld (hl),080h
+	call inc_6
+	jp 06be4h
+; AFA8h. Counts E043h down. At 0 it copies the C0h square, clears DFD9h, and stores 0Dh at op_id.
+g6_1:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call save_c0
+	call clear_c0_page
+	xor a
+	ld (0dfd9h),a
+	call op_0d
+; AFBAh. Increments E041h.
+inc_6:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; AFBFh. Draws the two rectangles and calls 6BB4h.
+g6_2:
+	call 08ccbh
+	xor a
+	call 08e2eh
+	ld a,004h
+	call 08e2eh
+	xor a
+	ld b,a
+	ld de,01018h
+	call 08e16h
+	ld a,004h
+	ld b,001h
+	ld de,09018h
+	call 08e16h
+	call 06bb4h
+	jr inc_6
+; AFE2h. Calls 8E1Eh and jumps to run_42 with HL = 8034h.
+g6_3:
+	call 08e1eh
+	ld hl,08034h
+	jp run_42
+; AFEBh. Restores the C0h square and advances E041h.
+g6_4:
+	xor a
+	call 08e26h
+	ld a,001h
+	call 08e26h
+	call 08ce8h
+	call 08c29h
+	call load_c0
+	jr inc_6
+; AFFFh. Sets pos0 to 70h and pos1 to 50h, restores op_id, and advances E041h.
+g6_5:
+	call sweep_09
+	ld a,070h
+	ld (0cb03h),a
+	ld a,050h
+	ld (0cb05h),a
+	ld a,004h
+	ld (0cb0eh),a
+	ld a,003h
+	ld (0dfdeh),a
+	ld a,001h
+	ld (0dfd9h),a
+	call op_was
+	call 08c92h
+	jr inc_6
+; B023h. HL is 8030h. Jumps to run_42.
+g6_6:
+	ld hl,08030h
+	jp run_42
+; B029h. Calls 8CAAh, stores 1 at D690h, and stores 2 at DFD8h.
+g6_7:
+	call 08caah
+	ld a,001h
+	ld hl,0d690h
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	ld a,002h
+	ld (0dfdeh),a
+	ld (0dfd8h),a
+	jp inc_6
+; B03Fh. DFDBh at or above 98h stores 3 at DFDEh and advances E041h.
+g6_8:
+	ld a,(0dfdbh)
+	cp 098h
+	ret c
+	ld a,003h
+	ld (0dfdeh),a
+	jp inc_6
+; B04Dh. DFDDh below 19h stores 1 at DFD8h. From 19h to 4Fh it sets dir.
+g6_9:
+	ld a,(0dfddh)
+	cp 019h
+	jr c,lo_19
+	cp 050h
+	ret nc
+	ld b,002h
+	cp 020h
+	jr nc,hi_19
+	ld b,003h
+hi_19:
+	ld a,b
+	ld (0cb0eh),a
+	ret
+lo_19:
+	ld a,001h
+	ld (0dfd8h),a
+	jp inc_6
+; B06Ch. HL is 8032h. Calls run_42 and stores 4 at DFDEh.
+g6_a:
+	ld hl,08032h
+	call run_42
+	ld a,004h
+	ld (0dfdeh),a
+	ret
+; B078h. Calls 8CAAh, stores 3 at DFDEh and 2 at DFD8h, and advances E041h.
+g6_b:
+	call 08caah
+	ld a,003h
+	ld (0dfdeh),a
+	ld a,002h
+	ld (0dfd8h),a
+	jp inc_6
+; B088h. DFDDh below 0Ah clears DFD9h and advances E041h.
+g6_c:
+	ld a,(0dfddh)
+	cp 00ah
+	ret nc
+	xor a
+	ld (0dfd9h),a
+	jp inc_6
+; B095h. Clears DFD8h and E040h, sets bit 4 of D7E4h, and jumps to 6BE8h.
+g6_d:
+	xor a
+	ld (0dfd8h),a
+	ld (0e040h),a
+	call on_d8
+	ld hl,0d7e4h
+	set 4,(hl)
+	ld hl,0d7a3h
+	ld (hl),076h
+	call 08e81h
+	ld hl,0ca18h
+	ld (hl),0ffh
+	jp 06be8h
+; B0B4h. E041h selects one of fourteen steps.
+go_7:
+	call 08e33h
+	ld a,(0e041h)
+	call dispatch_a
+	defw h7_0
+	defw h7_1
+	defw h7_2
+	defw h7_3
+	defw h7_4
+	defw h7_5
+	defw h7_6
+	defw h7_7
+	defw h7_8
+	defw h7_9
+	defw h7_a
+	defw h7_b
+	defw h7_c
+	defw h7_d
+; B0D9h. Stores 1 at D509h and advances E041h.
+h7_0:
+	ld a,001h
+	ld (0d509h),a
+	jr inc_7
+; B0E0h. D501h must be 2. Every eighth tick flips DFD2h and counts DFD0h down.
+h7_1:
+	ld a,(0d501h)
+	cp 002h
+	ret nz
+	ld a,(0ca03h)
+	and 007h
+	jr nz,skip_f
+	ld a,(0dfd2h)
+	xor 001h
+	ld (0dfd2h),a
+skip_f:
+	ld hl,0dfd0h
+	dec (hl)
+	ld a,(hl)
+	cp 0b0h
+	jp nc,top_50
+	call 06b99h
+	call open_44
+	ld hl,0e043h
+	ld (hl),080h
+; B10Ah. Increments E041h.
+inc_7:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; B10Fh. Copies the 38h by 10h block at (44h, 48h) and paints it.
+open_44:
+	ld hl,04448h
+	ld bc,03810h
+	push hl
+	push bc
+	call to_same
+	pop bc
+	pop hl
+	call paint_99
+	ld hl,list_44
+	ld de,0484ch
+	jp list_blit
+; B128h. Copies HL, size BC, onto the other page.
+to_same:
+	ld d,h
+	ld e,l
+	jp hmmm_to_other
+; B12Dh. Copies that 38h by 10h block back from the other page.
+back_44:
+	ld hl,04448h
+	ld d,h
+	ld e,l
+	ld bc,03810h
+	jp hmmm_from_other
+; B138h. Fills HL, size BC, with 99h on vram_page, then draws it in color 7.
+paint_99:
+	ld a,(0ca42h)
+	ld d,a
+	ld a,099h
+	push hl
+	push bc
+	call hmmv
+	pop de
+	pop hl
+	ld a,(0ca42h)
+	ld c,007h
+	jp rect
+list_44:
+	defb 027h,057h,02ch,039h,0e0h,0ffh
+; B153h. Counts E043h down, then rebuilds the E080h rows and copies the block back.
+h7_2:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call row_80
+	call back_44
+	call 08c92h
+	jr inc_7
+; B163h. Runs the list at 8036h.
+h7_3:
+	ld hl,08036h
+	jp run_42
+; B169h. Stores 2 at dir and 8 at E043h.
+h7_4:
+	call 08caah
+	call 08c9ah
+	ld a,002h
+	ld (0cb0eh),a
+	ld hl,0e043h
+	ld (hl),008h
+	jr inc_7
+; B17Bh. Counts E043h down, then fills DC50h and records the DFD0h pair.
+h7_5:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld (hl),030h
+	ld hl,0dc50h
+	ld a,0e0h
+	ld bc,0000fh
+	call fill_with
+	ld hl,0dfd0h
+	ld e,(hl)
+	inc l
+	ld d,(hl)
+	ld hl,0dfd8h
+	ld bc,00101h
+	call rec_8
+	call 0864ah
+	jp inc_7
+; B1A2h. Counts E043h down, then saves the C0 page and stores 0Dh at op_id.
+h7_6:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	call save_c0
+	call clear_c0_page
+	xor a
+	ld (0dfd9h),a
+	call op_0d
+	jp inc_7
+; B1B7h. Calls 8E2Eh with 0 and 4, then draws two 10h by 18h blocks.
+h7_7:
+	call 08ccbh
+	xor a
+	call 08e2eh
+	ld a,004h
+	call 08e2eh
+	xor a
+	ld b,a
+	ld de,01018h
+	call 08e16h
+	ld a,004h
+	ld b,001h
+	ld de,09018h
+	call 08e16h
+	call 06bb4h
+	jp inc_7
+; B1DBh. Runs the list at 8038h.
+h7_8:
+	call 08e1eh
+	ld hl,08038h
+	jp run_42
+; B1E4h. Calls 8E26h with 0 and 1, stores 1 at D7BBh, and wipes the frame.
+h7_9:
+	xor a
+	call 08e26h
+	ld a,001h
+	call 08e26h
+	call 08ce8h
+	call 063d8h
+	ld a,001h
+	ld (0d7bbh),a
+	call wipe_68
+	xor a
+	ld (0c68eh),a
+	ld (0d501h),a
+	ld (0d595h),a
+	ld a,004h
+	ld (0ca01h),a
+	jp inc_7
+; B20Dh. Stores 96h at CAE4h, sets DFD9h, and restores op_id.
+h7_a:
+	call 06be8h
+	ld hl,0cae4h
+	ld (hl),096h
+	ld a,001h
+	ld (0dfd9h),a
+	call op_was
+	call 08c92h
+	jp inc_7
+; B223h. Runs the list at 803Ah.
+h7_b:
+	call dec_e4
+	ld hl,0803ah
+	jp run_42
+; B22Ch. Stores 1 at dir and at handler_index, then copies an 18h by 10h block.
+h7_c:
+	call dec_e4
+	call 08caah
+	ld a,001h
+	ld (0cb0eh),a
+	ld (0cb00h),a
+	ld (0cb01h),a
+	ld (0cb35h),a
+	ld a,003h
+	ld (0dfd8h),a
+	inc a
+	ld (0caa0h),a
+	ld de,0e088h
+	ex de,hl
+	ld bc,01810h
+	call 046fah
+	jp inc_7
+; B256h. CAE4h clear stores 1 at held_id and fills three records.
+h7_d:
+	call dec_e4
+	ld a,(0cae4h)
+	or a
+	ret nz
+	ld a,001h
+	ld (0cb20h),a
+	ld hl,0d874h
+	call box_99
+	ld hl,0d8a4h
+	ld a,(0cb21h)
+	cp 01dh
+	call z,box_99
+	ld hl,00080h
+	ld de,0d074h
+	ld bc,02010h
+	ld a,(0ca42h)
+	rlca
+	rlca
+	rlca
+	rlca
+	and 030h
+	or 0c8h
+	call lmmm
+	ld hl,0df30h
+	ld bc,00003h
+	ld a,080h
+	call fill_with
+	call 06a83h
+	xor a
+	ld (0e040h),a
+	inc a
+	ld (0cb55h),a
+	ld hl,0d600h
+	ld bc,00000h
+	call put_3
+	ld hl,0d6a8h
+	xor a
+	call put_3
+	ld hl,0d62ch
+; B2B4h. Stores A, C, and B at HL.
+put_3:
+	ld (hl),a
+	inc hl
+	ld (hl),c
+	inc hl
+	ld (hl),b
+	ret
+; B2BAh. Fills a 10h square at HL with 99h on vram_page.
+box_99:
+	ld bc,01010h
+	ld a,(0ca42h)
+	ld d,a
+	ld a,099h
+	jp hmmv
+; B2C6h. CAE4h clear returns. At 0 it calls 6B12h and jumps to 6B41h.
+dec_e4:
+	ld hl,0cae4h
+	ld a,(hl)
+	or a
+	ret z
+	dec (hl)
+	ret nz
+	call 06b12h
+	jp 06b41h
+; B2D4h. Writes sixteen triples at E080h, stepping the first byte by 2 from 8Fh.
+row_80:
+	ld hl,0e080h
+	ld b,010h
+	ld a,08fh
+nxt_80:
+	ld (hl),a
+	inc a
+	inc a
+	inc hl
+	ld (hl),050h
+	inc hl
+	ld (hl),001h
+	inc hl
+	djnz nxt_80
+	ret
+; B2E8h. E041h selects one of two steps.
+go_8:
+	ld a,(0e041h)
+	call dispatch_a
+	defw h8_0
+	defw h8_1
+; B2F2h. Calls 63CEh, stores 1 at D7BBh, and advances E041h.
+h8_0:
+	call 063ceh
+	ld a,001h
+	ld (0d7bbh),a
+	call wipe_68
+	ld a,004h
+	ld (0ca01h),a
+	ld hl,0e041h
+	inc (hl)
+	ret
+; B307h. Stores 0384h at CAD8h and clears E040h and CB76h.
+h8_1:
+	ld hl,00384h
+	ld (0cad8h),hl
+	xor a
+	ld (0e040h),a
+	ld (0cb76h),a
+	ret
+; B315h. E041h selects one of fourteen steps.
+go_9:
+	ld a,(0e041h)
+	call dispatch_a
+	defw h9_0
+	defw h9_1
+	defw h9_2
+	defw h9_3
+	defw h9_4
+	defw h9_5
+	defw h9_6
+	defw h9_7
+	defw h9_8
+	defw h9_9
+	defw h9_a
+	defw h9_b
+	defw h9_c
+	defw h9_d
+; B337h. Counts E043h down. A multiple of 8 calls 6AFAh.
+h9_0:
+	ld hl,0e043h
+	dec (hl)
+	jr z,inc_9
+	ld a,(hl)
+	and 007h
+	jp z,06afah
+	ret
+; B344h. Runs the list at 803Ch.
+h9_1:
+	ld hl,0803ch
+	jp run_42
+; B34Ah. Stores 10h at E043h and advances E041h.
+h9_2:
+	call 08caah
+	ld hl,0e043h
+	ld (hl),010h
+; B352h. Increments E041h.
+inc_9:
+	ld hl,0e041h
+	inc (hl)
+	ret
+; B357h. Clears CB7Eh, stores 2 at DFD8h, and aims the E050h record.
+h9_3:
+	xor a
+	ld (0cb7eh),a
+	inc a
+	inc a
+	ld (0dfd8h),a
+	call load_50
+	call aim_db
+	jr inc_9
+; B368h. DFDBh against 58h and DFDDh against 60h pick DFDEh.
+aim_db:
+	ld a,(0dfdbh)
+	cp 058h
+	jr z,eq_58
+	ld a,001h
+	jr nc,hi_db
+	inc a
+hi_db:
+	ld (0dfdeh),a
+	ret
+eq_58:
+	ld a,(0dfddh)
+	cp 060h
+	jp z,both_60
+	ld a,003h
+	jr nc,lo_db
+	inc a
+lo_db:
+	ld (0dfdeh),a
+	ret
+; B389h. Copies the twelve-byte record to E050h and draws it.
+load_50:
+	ld de,0e050h
+	ld hl,rec_50
+	ld bc,0000ch
+	ldir
+	jp pat_dc
+rec_50:
+	defb 0bfh,050h,000h,001h,000h,050h,000h,001h,000h,050h,000h,001h
+; B3A3h. Steps the four gates. CB7Eh of 1Fh stores 20h at E043h.
+h9_4:
+	call step_58
+	call hold_1
+	call hold_2
+	call hold_3
+	call hold_4
+	call pat_dc
+	ld a,(0cb7eh)
+	and 01fh
+	cp 01fh
+	ret nz
+	ld hl,0e043h
+	ld (hl),020h
+	jr inc_9
+; B3C4h. Every fourth tick walks pos0 toward 58h and pos1 toward 50h.
+step_58:
+	ld a,(0cb7eh)
+	rra
+	ret c
+	ld a,(0ca03h)
+	and 003h
+	ret nz
+	ld a,(0cb03h)
+	cp 058h
+	jr z,y_50
+	ld a,001h
+	jr nc,hi_58
+	inc a
+	ld (0cb0eh),a
+	call 08cb3h
+	ld a,(0cb03h)
+	cp 058h
+	ret c
+	jr at_58
+hi_58:
+	ld (0cb0eh),a
+	call 08cb3h
+	ld a,(0cb03h)
+	cp 059h
+	ret nc
+at_58:
+	ld a,058h
+	ld (0cb03h),a
+	ret
+y_50:
+	ld a,(0cb05h)
+	cp 050h
+	jr z,got_50
+	ld a,003h
+	jr nc,hi_50
+	inc a
+	ld (0cb0eh),a
+	call 08cb3h
+	ld a,(0cb05h)
+	cp 050h
+	ret c
+	jr at_50
+hi_50:
+	ld (0cb0eh),a
+	call 08cb3h
+	ld a,(0cb05h)
+	cp 051h
+	ret nc
+at_50:
+	ld a,050h
+	ld (0cb05h),a
+got_50:
+	ld hl,0cb7eh
+	set 0,(hl)
+	ld a,002h
+	ld (0cb0eh),a
+	ld a,001h
+	ld (0cb14h),a
+	ret
+; B436h. CB7Eh bit 1 returns. Otherwise it clamps DFDBh to 58h and DFDDh to 60h.
+hold_1:
+	ld a,(0cb7eh)
+	bit 1,a
+	ret nz
+	ld a,(0dfdbh)
+	cp 058h
+	jr nz,x_58
+	ld a,(0dfddh)
+	cp 060h
+	jr nz,y_60
+both_60:
+	ld hl,0cb7eh
+	set 1,(hl)
+	ld a,001h
+	ld (0dfd8h),a
+	inc a
+	ld (0dfdeh),a
+	ret
+x_58:
+	ld a,(0dfdeh)
+	dec a
+	ld a,(0dfdbh)
+	jr z,lo_59
+	cp 058h
+	ret c
+set_58:
+	ld a,058h
+	ld (0dfdbh),a
+	jp eq_58
+lo_59:
+	cp 059h
+	ret nc
+	jr set_58
+y_60:
+	ld a,(0dfdeh)
+	cp 003h
+	ld a,(0dfddh)
+	jr z,lo_61
+	cp 060h
+	ret c
+set_60:
+	ld a,060h
+	ld (0dfddh),a
+	ld a,001h
+	ld (0dfd8h),a
+	ret
+lo_61:
+	cp 061h
+	ret nc
+	jr set_60
+; B48Fh. CB7Eh bit 2 returns. It steps the E050h record toward 80h, 34h.
+hold_2:
+	ld a,(0cb7eh)
+	bit 2,a
+	ret nz
+	ld ix,0e050h
+	call call_fa
+	ld a,(0e050h)
+	cp 080h
+	jr z,x_80
+	jr c,x_80
+	ret
+x_80:
+	ld a,(0e051h)
+	cp 050h
+	jr nz,y_34
+	ld a,080h
+	ld (0e050h),a
+	ld a,003h
+	ld (0e053h),a
+	ld a,0bfh
+	ld (0e054h),a
+y_34:
+	ld a,(0e051h)
+	cp 034h
+	jr z,set_34
+	jr c,set_34
+	ret
+set_34:
+	ld a,034h
+	ld (0e051h),a
+	ld a,001h
+	ld (0e053h),a
+	ld a,(0e050h)
+	cp 058h
+	ret nc
+	ld a,058h
+	ld (0e050h),a
+	ld a,004h
+	ld (0e053h),a
+	ld hl,0cb7eh
+	set 2,(hl)
+	ret
+; B4E6h. Pages bank 0C at 6000h, calls 7FA0h, and returns through bank 09.
+call_fa:
+	call page_6000_0c
+	call 07fa0h
+	jp after_123_a000_09
+; B4EFh. CB7Eh bit 3 returns. It steps the E054h record toward Y 88h.
+hold_3:
+	ld a,(0cb7eh)
+	bit 3,a
+	ret nz
+	ld a,(0e054h)
+	or a
+	ret z
+	ld ix,0e054h
+	call call_fa
+	ld a,(0e054h)
+	cp 070h
+	jr z,x_70
+	jr c,x_70
+	ret
+x_70:
+	ld a,(0e055h)
+	cp 050h
+	jr nz,y_88
+	ld a,070h
+	ld (0e054h),a
+	ld a,004h
+	ld (0e057h),a
+	ld a,0bfh
+	ld (0e058h),a
+y_88:
+	ld a,(0e055h)
+	cp 088h
+	jr nc,set_88
+	ret
+set_88:
+	ld a,088h
+	ld (0e055h),a
+	ld a,001h
+	ld (0e057h),a
+	ld a,(0e054h)
+	cp 058h
+	ret nc
+	ld a,058h
+	ld (0e054h),a
+	ld a,003h
+	ld (0e057h),a
+	ld hl,0cb7eh
+	set 3,(hl)
+	ret
+; B549h. CB7Eh bit 4 returns. E058h below 91h stores 90h and sets the bit.
+hold_4:
+	ld a,(0cb7eh)
+	bit 4,a
+	ret nz
+	ld a,(0e058h)
+	or a
+	ret z
+	ld ix,0e058h
+	call call_fa
+	ld a,(0e058h)
+	cp 091h
+	ret nc
+	ld a,090h
+	ld (0e058h),a
+	ld hl,0cb7eh
+	set 4,(hl)
+	ret
+; B56Ch. Counts E043h down, then clears CB7Bh and stores 1 at CB7Ch.
+h9_5:
+	call pat_dc
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld hl,0cb7bh
+	ld (hl),000h
+	inc hl
+	ld (hl),001h
+	jp inc_9
+; B57Fh. CB78h clear fills DC10h with E0h and jumps to 6AEEh.
+h9_6:
+	call pat_dc
+	call 08e8eh
+	call 08e96h
+	call pick_7b
+	ld a,(0cb78h)
+	or a
+	ret nz
+	ld hl,0dc10h
+	ld (hl),0e0h
+	ld hl,0e043h
+	ld (hl),000h
+	ld a,001h
+	ld (0dfdeh),a
+	call inc_9
+	jp 06aeeh
+; B5A5h. CB7Bh of 4, 0Ah, or 11h clears E050h, E058h, or E054h.
+pick_7b:
+	ld a,(0cb7bh)
+	ld hl,0e050h
+	cp 004h
+	jr z,clr_sl
+	ld hl,0e058h
+	cp 00ah
+	jr z,clr_sl
+	ld hl,0e054h
+	cp 011h
+	ret nz
+clr_sl:
+	ld (hl),000h
+	jp 06a2dh
+; B5C1h. Counts E043h down, stores 3 at DFDEh, and jumps to 6BE8h.
+h9_7:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld a,003h
+	ld (0dfdeh),a
+	call inc_9
+	ld a,001h
+	ld (0d8a8h),a
+	jp 06be8h
+; B5D6h. Runs the list at 803Eh.
+h9_8:
+	ld hl,0803eh
+	jp run_42
+; B5DCh. Stores 4 at dir and jumps to 6BBCh.
+h9_9:
+	call 08caah
+	ld a,004h
+	ld (0cb0eh),a
+	call inc_9
+	jp 06bbch
+; B5EAh. Stores 1 at D7BBh, wipes the frame, and stores B4h at E043h.
+h9_a:
+	call 063d3h
+	ld a,001h
+	ld (0d7bbh),a
+	call wipe_68
+	ld a,004h
+	ld (0ca01h),a
+	ld hl,0e043h
+	ld (hl),0b4h
+	jp inc_9
+; B602h. Counts E043h down, then stores 1 at D8A8h.
+h9_b:
+	ld hl,0e043h
+	dec (hl)
+	ret nz
+	ld a,001h
+	ld (0d8a8h),a
+	call 08c92h
+	jp inc_9
+; B612h. Runs the list at 8040h.
+h9_c:
+	ld hl,08040h
+	jp run_42
+; B618h. Clears E040h and D8A8h, stores 1 at CAAFh, and fills D700h.
+h9_d:
+	call 08caah
+	xor a
+	ld (0e040h),a
+	ld (0d8a8h),a
+	inc a
+	ld (0caafh),a
+	ld hl,0d700h
+	ld bc,0001fh
+	jp fill_byte
+; B62Fh. Fills D790h with 00, 40, 01 and copies the pattern to D7A0h.
+lay_90:
+	ld hl,0d790h
+	ld (hl),000h
+	inc hl
+	ld (hl),040h
+	inc hl
+	ld (hl),001h
+	ld hl,pat_a0
+	ld de,0d7a0h
+	ld bc,00010h
+	ldir
+	ld hl,0d79ch
+	ld bc,00003h
+	call fill_byte
+	ld a,(0d7e4h)
+	and 078h
+	ret z
+	ld hl,0d7a0h
+	ld b,066h
+	bit 3,a
+	call nz,put_b
+	bit 6,a
+	jr z,bit_5
+	ld hl,0d7a0h
+	ld b,024h
+	call put_b
+bit_5:
+	ld hl,0d7a1h
+	ld b,098h
+	bit 5,a
+	call nz,put_b
+	ld hl,0d7a3h
+	ld b,076h
+	bit 4,a
+	ret z
+; B67Ch. Stores B at HL.
+put_b:
+	ld (hl),b
+	ret
+pat_a0:
+	defb 085h,038h,040h,015h,093h,082h,051h,027h,0a0h,007h,0a1h,0a2h,000h,0ffh,0ffh,0ffh
+; B68Eh. Clears the frame bytes, the sprites, and a strip at Y D8h.
+wipe_68:
+	call 06f3ch
+	call e2_0b
+	ld bc,00f07h
+	call WRTVDP
+	ld hl,0df80h
+	ld bc,0003fh
+	call fill_byte
+	xor a
+	ld (0d793h),a
+	ld (0dfech),a
+	ld (0d79ah),a
+	ld (0d79bh),a
+	ld (0d7b4h),a
+	ld (0d7b5h),a
+	ld (0cabeh),a
+	ld (0caddh),a
+	ld (0ca86h),a
+	ld (0cb71h),a
+	ld (0cb77h),a
+	ld (0cb52h),a
+	inc a
+	ld (0cabdh),a
+	ld (0e255h),a
+	ld (0d8a8h),a
+	ld a,(0ca22h)
+	ld (0cb7fh),a
+	ld hl,0cb5dh
+	ld b,000h
+	ld a,(0e040h)
+	cp 009h
+	jr nz,e0_9
+	ld a,0c0h
+	ld (0cb5eh),a
+	ld b,001h
+e0_9:
+	ld (hl),b
+	ld a,003h
+	ld (0d795h),a
+	ld (0d7b6h),a
+	ld de,0d797h
+	ld hl,0d796h
+	ld bc,00003h
+	ld (hl),000h
+	ldir
+	ld a,(0d7bbh)
+	or a
+	call nz,map_d0
+	call clear_sprites
+	call clear_sat
+	ld a,(0ca42h)
+	call clear_c0
+	ld hl,000d8h
+	ld bc,0c028h
+	xor a
+	ld d,a
+	call hmmv
+	ld a,(0ca42h)
+	xor 001h
+	call clr_90
+	ld a,(0ca42h)
+	call clr_90
+	call 070fch
+	call show_91
+	call off_97
+	call 08ccbh
+	call two_0d
+	call band_18
+	call 08e1eh
+	ld a,(0ca97h)
+	or a
+	ret z
+	jp 06a0dh
+; B74Ah. CA97h clear turns sprites off. Otherwise it clears the sprite tables.
+off_97:
+	ld a,(0ca97h)
+	or a
+	jp z,sprites_off
+	jp clear_sprites
+; B754h. Page A is in D. Clears a 20h by 30h block at (90h, 18h).
+clr_90:
+	ld d,a
+	ld hl,09018h
+	ld bc,02030h
+	xor a
+	jp hmmv
+; B75Fh. E040h of 3 calls 8E2Eh with 0Bh. Otherwise it calls it with 0.
+e2_0b:
+	ld a,(0e040h)
+	cp 003h
+	ld a,00bh
+	jp z,08e2eh
+	xor a
+	jp 08e2eh
+; B76Dh. CA97h clear walks the frame. Otherwise it brackets that walk with 8E77h and 8E7Ch.
+frame_97:
+	ld a,(0ca97h)
+	or a
+	jr z,walk_82
+	call 08e77h
+	call clear_sprites
+	call walk_82
+	call 08ea6h
+	jp 08e7ch
+; B782h. Runs the D793h step and the checks that follow it.
+walk_82:
+	call go_93
+	call chk_be
+	call chk_70
+	call show_90
+	call chg_9a
+	call chk_77
+	ld a,(0d79ah)
+	cp 009h
+	jr c,past_9
+	ld a,(0cad0h)
+	or a
+	jr nz,past_9
+	call pull_bc
+	call inc_bc
+past_9:
+	call 08e1eh
+	call id_a3
+	ld a,(0d79ah)
+	cp 009h
+	jr c,draw_b
+	ld a,(0cad0h)
+	or a
+	jr nz,draw_b
+	call push_bc
+draw_b:
+	call arm_b4
+	ld a,(0d7bbh)
+	or a
+	ret nz
+	ld a,(0e220h)
+	or a
+	ret nz
+	ld a,(0d793h)
+	or a
+	ret nz
+	ld a,(0e25ah)
+	or a
+	jr nz,hit_e1
+	ld a,(0ca97h)
+	or a
+	jr nz,hit_e1
+	ld a,(0e040h)
+	or a
+	jr z,ca_97
+; B7E1h. E255h clear runs the reset. Otherwise it tests CA97h.
+hit_e1:
+	ld a,(0e255h)
+	or a
+	jr z,rst_f2
+ca_97:
+	ld a,(0ca97h)
+	or a
+	ret nz
+	ld a,(0ca09h)
+	and 01fh
+	ret z
+rst_f2:
+	xor a
+	ld (0e260h),a
+	ld (0e268h),a
+	ld (0d8a8h),a
+	ld (0cad0h),a
+	ld (0e25ah),a
+	ld (0c696h),a
+	inc a
+	ld (0d7b4h),a
+	ld (0cabbh),a
+	ld (0ca69h),a
+	ld (0e236h),a
+	call 08cf0h
+	call redraw_09
+	call try_64
+	ld hl,0ca22h
+	ld a,(0cb7fh)
+	cp (hl)
+	jp nz,end_8b
+	ld hl,0cabeh
+	ld a,(hl)
+	or a
+	ld (hl),000h
+	jp nz,end_8b
+	ld hl,0ca97h
+	ld a,(hl)
+	or a
+	ret z
+	ld (hl),000h
+	call 08e9eh
+	call 0859eh
+	call 06b12h
+	jp 06b1eh
+; B843h. CA64h set jumps to 6A11h.
+try_64:
+	ld a,(0ca64h)
+	or a
+	ret z
+	jp 06a11h
+; B84Bh. CABBh or CABAh set returns. Otherwise it stores 1 at CAB4h and jumps to 8E63h.
+arm_b4:
+	ld a,(0cabbh)
+	or a
+	ret nz
+	ld a,(0cabah)
+	or a
+	ret nz
+	ld hl,0cab4h
+	ld (hl),001h
+	jp 08e63h
+; B85Dh. Stores CAA3h at D7BFh. 76h or 7Ch sets CA86h and jumps to 710Fh.
+id_a3:
+	ld hl,0d7bfh
+	ld a,(0d79ah)
+	cp 009h
+	ld a,(0caa3h)
+	jr c,st_a3
+	cp (hl)
+	ret z
+st_a3:
+	ld (hl),a
+	ld hl,0ca86h
+	cp 076h
+	jr z,use_76
+	cp 07ch
+	jr z,use_76
+	ld a,(hl)
+	or a
+	ret z
+	ld (hl),000h
+	jp 0710ah
+; B880h. CA86h of 1 returns. Otherwise it stores 1 and jumps to 710Fh.
+use_76:
+	ld a,(hl)
+	dec a
+	ret z
+	ld (hl),001h
+	jp 0710fh
+; B888h. Calls BE60h. D793h selects one of thirteen steps.
+go_93:
+	call read_key
+	ld a,(0d793h)
+	call dispatch_a
+	defw h93_0
+	defw h93_1
+	defw h93_2
+	defw h93_3
+	defw h93_4
+	defw h93_5
+	defw h93_6
+	defw h93_7
+	defw h93_8
+	defw h93_9
+	defw h93_a
+	defw h93_b
+	defw h93_c
+; B8ABh. D7BBh set counts D7B6h down and stores 2. Up or down stores 5.
+h93_0:
+	ld a,(0d7bbh)
+	or a
+	jr nz,bb_set
+	ld hl,0d796h
+	ld a,(hl)
+	inc hl
+	or (hl)
+	jr nz,has_96
+	call tick_95
+	ld a,(0ca08h)
+	and 003h
+	jr z,no_dir
+	call copy_88
+	ld hl,0d793h
+	ld (hl),005h
+	ret
+no_dir:
+	ld a,(0d79ah)
+	cp 009h
+	ret c
+	ld a,(0cabeh)
+	or a
+	ret nz
+	ld a,(0ca08h)
+	and 00ch
+	ret nz
+	jr set_2
+bb_set:
+	ld hl,0d7b6h
+	dec (hl)
+	ret nz
+	ld (hl),003h
+	ld a,(0ca97h)
+	or a
+	call nz,06bfbh
+set_2:
+	call copy_88
+	ld hl,0d793h
+	ld (hl),002h
+	ret
+; B8F6h. Copies a 40h by 20h block from (40h, 88h) to (0, D8h).
+copy_88:
+	ld hl,04088h
+	ld de,000d8h
+	ld bc,04020h
+	ld a,(0ca42h)
+	call hmmm
+	ld de,0d7b0h
+	ld hl,nyb_b0
+	ld bc,00004h
+	ldir
+	ret
+nyb_b0:
+	defb 093h,05ch,000h,008h
+has_96:
+	call bit_96
+	ld a,0a0h
+	or b
+	ld (0d790h),a
+	ld hl,0d79ah
+	xor a
+	ld (hl),a
+	inc hl
+	ld (hl),a
+	call draw_a7
+	xor a
+	ld (0d7b5h),a
+	ld hl,0d793h
+	inc (hl)
+	ret
+; B931h. Returns the lowest set bit of the D796h word in B.
+bit_96:
+	ld b,000h
+	ld a,(0d796h)
+	or a
+	jr nz,sh_96
+	ld b,008h
+	ld a,(0d797h)
+sh_96:
+	rra
+	jr c,got_b
+	inc b
+	jr sh_96
+got_b:
+	push bc
+	call mix_b
+	pop bc
+	ret
+; B94Ah. B selects one of the ten routines at 6AA7h, 6AABh, and 6AAFh.
+mix_b:
+	ld a,b
+	call dispatch_a
+	defw 06aa7h
+	defw 06aa7h
+	defw 06aabh
+	defw 06aafh
+	defw 06aa7h
+	defw 06aabh
+	defw 06aafh
+	defw 06aa7h
+	defw 06aabh
+	defw 06aafh
+; B962h. The D796h word clear returns. Otherwise it merges B into D790h and decrements D793h.
+h93_1:
+	ld hl,0d796h
+	ld a,(hl)
+	inc hl
+	or (hl)
+	ret z
+	call bit_96
+	ld hl,0d790h
+	ld a,(hl)
+	rla
+	rla
+	rla
+	rla
+	and 0f0h
+	or b
+	ld (hl),a
+	ld hl,0d793h
+	dec (hl)
+	ret
+; B97Dh. D793h must be 2. D7B2h below 2Ah returns. Otherwise it stores 9 and jumps to BE53h.
+h93_2:
+	call arm_0c
+	ld a,(0d793h)
+	cp 002h
+	ret nz
+	call grow_b2
+	ld a,(0d7b2h)
+	cp 02ah
+	ret c
+	ld hl,0d793h
+	ld (hl),009h
+	ld hl,(0d7b7h)
+	jp run_53
+; B99Ah. DFECh set returns. 76h returns. Otherwise it saves D793h and stores 0Ch.
+arm_0c:
+	ld hl,0dfech
+	ld a,(hl)
+	or a
+	ret nz
+	ld hl,(0d7b7h)
+	call 063afh
+	ld b,a
+	cp 076h
+	ret z
+	ld a,(0e040h)
+	cp 003h
+	jr nz,not_7c
+	ld a,b
+	cp 07ch
+	ret z
+not_7c:
+	ld a,(0d793h)
+	ld (0dfedh),a
+	ld a,00ch
+	ld (0d793h),a
+	ret
+; B9C1h. Paints the D7B0h strip and steps D7B1h.
+grow_b2:
+	call paint_b2
+	jr step_b1
+; B9C6h. D7B2h clear returns. Otherwise it fills the strip with 99h.
+paint_b2:
+	ld a,(0d7b2h)
+	or a
+	ret z
+	call rect_b0
+	dec l
+	ld a,099h
+	jp hmmv
+; B9D4h. Fills that strip with color 0.
+wipe_2:
+	call rect_b0
+	xor a
+	jp hmmv
+; B9DBh. Builds the strip rectangle. C is 2 on return.
+rect_b0:
+	call xy_b0
+	ld b,d
+	ld d,a
+	ld a,l
+	add a,e
+	ld l,a
+	ld c,002h
+	ret
+step_b1:
+	ld hl,0d7b1h
+	ld a,(hl)
+	cp 004h
+	jr c,step_y
+	ld a,(hl)
+	sub 004h
+	ld (hl),a
+	inc hl
+	inc hl
+	ld a,(hl)
+	add a,008h
+	ld (hl),a
+	call xy_b0
+	ld b,d
+	ld c,007h
+	jp line_x
+step_y:
+	inc hl
+	ld a,(hl)
+	add a,002h
+	ld (hl),a
+	call xy_b0
+	ld c,007h
+	jp rect
+; BA0Eh. Loads the D7B0h record into HL and DE. A is vram_page.
+xy_b0:
+	ld hl,0d7b0h
+	ld c,(hl)
+	inc hl
+	ld b,(hl)
+	inc hl
+	ld e,(hl)
+	inc hl
+	ld d,(hl)
+	ld l,c
+	ld h,b
+	ld a,(0ca42h)
+	ret
+; BA1Eh. Draws color-0Dh rectangles at (0Eh, 16h) and (8Eh, 16h).
+two_0d:
+	ld hl,00e16h
+	ld de,02434h
+	call rect_0d
+	ld hl,08e16h
+	ld de,02434h
+; BA2Dh. Draws a color-0Dh rectangle at HL, size DE, on vram_page.
+rect_0d:
+	ld a,(0ca42h)
+	ld c,00dh
+	jp rect
+; BA35h. E040h of 3 uses A of 0Bh. Otherwise A is 0. DE is 1018h.
+band_18:
+	ld a,(0e040h)
+	cp 003h
+	ld a,00bh
+	jr z,a_0b
+	xor a
+a_0b:
+	ld b,000h
+	ld de,01018h
+	jp 08e16h
+; BA47h. The D7A0h scan clear returns. A hit stores 1 at CAD0h and draws at (90h, 18h).
+open_d0:
+	call scan_a0
+	ret nc
+	ld hl,0cad0h
+	ld (hl),001h
+	inc a
+	push af
+	call 08e2eh
+	pop af
+	ld de,09018h
+	ld b,001h
+	call 08e16h
+	xor a
+	ld hl,0d7bch
+	ld (hl),a
+	inc a
+	ld (hl),a
+	ret
+; BA66h. CAD0h of 1 returns. A trigger or the key row advances D793h.
+h93_3:
+	ld a,(0cad0h)
+	cp 001h
+	ret z
+	call 0657fh
+	ld a,(0caddh)
+	cp 002h
+	jr z,do_9b
+	ld a,(0e220h)
+	or a
+	ret nz
+do_9b:
+	call set_dd
+	ld a,(0caddh)
+	cp 003h
+	jr nc,do_a8
+	ld a,(0ca07h)
+	and 030h
+	jr nz,inc_93
+	ld a,007h
+	call SNSMAT
+	rla
+	ret c
+do_a8:
+	call clr_dd
+; BA96h. Increments D793h.
+inc_93:
+	ld hl,0d793h
+	inc (hl)
+	ret
+; BA9Bh. CADDh of 2 stores 3. Otherwise it clears CADDh and E220h.
+set_dd:
+	ld a,(0caddh)
+	cp 002h
+	jr nz,clr_dd
+	ld a,003h
+st_3:
+	ld (0caddh),a
+	ret
+; BAA8h. Clears CADDh and E220h.
+clr_dd:
+	xor a
+	ld (0caddh),a
+	ld (0e220h),a
+	ret
+; BAB0h. CB70h set calls 6B12h. D7B1h of 5Ch clears D793h, D7BBh, and E255h.
+h93_4:
+	xor a
+	ld (0cb71h),a
+	ld a,(0cb70h)
+	or a
+	jr z,do_27
+	xor a
+	ld (0cb70h),a
+	call 06b12h
+do_27:
+	call wipe_b2
+	ld a,(0d7b1h)
+	cp 05ch
+	ret nz
+	call arm_68
+	call row_e3
+	xor a
+	ld (0d793h),a
+	ld (0d7bbh),a
+	ld (0e255h),a
+	inc a
+	ld (0d7b5h),a
+	ld (0d795h),a
+	ld hl,0cb7dh
+	ld a,(hl)
+	or a
+	ret z
+	ld (hl),000h
+	ld a,(0d790h)
+	cp 051h
+	jr z,end_fe
+	cp 082h
+	jr z,end_fe
+; BAF4h. phase set jumps to 8C24h. Otherwise it jumps to 8E81h.
+end_f4:
+	ld a,(0ca5fh)
+	or a
+	jp nz,08c24h
+	jp 08e81h
+end_fe:
+	call 06b12h
+	call end_f4
+	call cell_50
+	ld a,(0ca5fh)
+	or a
+	ret nz
+	ld hl,0ca18h
+	ld (hl),0ffh
+	ret
+; BB12h. D800h of 1 and cell0 of 7 or 8 stores 6B6Dh at CA19h.
+cell_50:
+	ld a,(0d800h)
+	cp 001h
+	ret nz
+	ld a,(0ca50h)
+	sub 007h
+	cp 002h
+	ret nc
+	ld hl,06b6dh
+	ld (0ca19h),hl
+	ret
+; BB27h. Opens the strip. D7B2h set fills it with color 0.
+wipe_b2:
+	call open_b2
+	ld a,(0d7b2h)
+	or a
+	ret z
+	jp wipe_2
+; BB32h. D7B2h clear draws the strip and steps the D7B0h record.
+open_b2:
+	ld a,(0d7b2h)
+	or a
+	jr nz,shrink_2
+	call xy_b0
+	ld b,d
+	ld c,000h
+	call line_x
+	ld hl,0d7b0h
+	inc hl
+	ld a,(hl)
+	add a,004h
+	ld (hl),a
+	inc hl
+	inc hl
+	ld a,(hl)
+	sub 008h
+	ld (hl),a
+	call row_e3
+	call xy_b0
+	ld b,d
+	ld c,007h
+	jp line_x
+; BB5Bh. Copies one row of the strip with hmmm.
+row_e3:
+	xor a
+	ld c,002h
+	jr row_c
+row_h:
+	ld a,(0d7b2h)
+	cp 016h
+	ret nc
+	inc a
+	ld c,004h
+row_c:
+	add a,0e3h
+	ld l,a
+	sub 050h
+	ld e,a
+	ld h,000h
+	ld d,040h
+	ld b,d
+	ld a,(0ca42h)
+	rla
+	rla
+	and 00ch
+	jp hmmm
+shrink_2:
+	ld hl,0d7b2h
+	ld a,(hl)
+	sub 002h
+	ld (hl),a
+	ld a,(hl)
+	or a
+	jp z,wipe_2
+	call xy_b0
+	ld c,007h
+	call rect
+	jp row_h
+; BB95h. E268h set stores 2 at CAD0h and E269h.
+arm_68:
+	ld a,(0e268h)
+	or a
+	ret z
+	ld a,002h
+	ld (0cad0h),a
+	ld (0e269h),a
+	ret
+; BBA3h. D7B2h below 2Ah returns. Otherwise it advances D793h and jumps to 64E8h.
+h93_5:
+	call grow_b2
+	ld a,(0d7b2h)
+	cp 02ah
+	ret c
+	ld hl,0d793h
+	inc (hl)
+	call id_24
+	jp 064e8h
+; BBB6h. D790h of 24h, with CB72h set, sets bit 6 of D7E4h and stores 24h at D7A0h.
+id_24:
+	ld a,(0d790h)
+	cp 024h
+	ret nz
+	ld hl,0d7e4h
+	bit 6,(hl)
+	ret nz
+	ld a,(0cb72h)
+	or a
+	ret z
+	set 6,(hl)
+	res 2,(hl)
+	ld hl,0d7a0h
+	ld (hl),024h
+	ret
+; BBD1h. E220h set returns. Otherwise it stores 30h at D7B6h and advances D793h.
+h93_6:
+	call 0657fh
+	ld a,(0e220h)
+	or a
+	ret nz
+	ld hl,0d7b6h
+	ld (hl),030h
+	jp inc_93
+; BBE1h. Counts D7B6h down. CA9Ch clear stores 4 at D793h.
+h93_7:
+	ld hl,0d7b6h
+	dec (hl)
+	ret nz
+	call clr_9c
+	ld a,(0ca9ch)
+	or a
+	jr z,set_4
+	call box_98
+	ld hl,0d7b6h
+	ld (hl),003h
+	jp inc_93
+set_4:
+	ld hl,0d793h
+	ld (hl),004h
+	ret
+; BC00h. Clears CA9Ch. A hit in the D7A0h scan jumps to 63C0h.
+clr_9c:
+	xor a
+	ld (0ca9ch),a
+	call scan_a0
+	ret nc
+	jp 063c0h
+; BC0Bh. E040h of 8 or 9 returns clear. Otherwise it searches D7A0h for D790h and returns carry.
+scan_a0:
+	ld a,(0e040h)
+	cp 008h
+	jr z,miss_a0
+	ld a,(0e040h)
+	cp 009h
+	jr z,miss_a0
+	ld a,(0d790h)
+	ld c,a
+	ld b,010h
+	ld hl,0d7a0h
+scan_22:
+	ld a,(hl)
+	cp c
+	jr z,hit_a0
+	inc hl
+	djnz scan_22
+miss_a0:
+	or a
+	ret
+hit_a0:
+	or a
+	ret z
+	ld a,010h
+	sub b
+	ld (0d7beh),a
+	scf
+	ret
+; BC35h. Counts D7B6h down. D79Ah below 9 returns. Otherwise it sets DFECh and jumps to open_d0.
+h93_8:
+	ld hl,0d7b6h
+	dec (hl)
+	ret nz
+	ld (hl),003h
+	call cap_9a
+	ld a,(0d79ah)
+	cp 009h
+	ret c
+	inc a
+	ld (0cb71h),a
+	ld hl,(0d7b7h)
+	call run_53
+	call inc_93
+	ld hl,0dfech
+	ld (hl),001h
+	jp open_d0
+; BC5Ah. D793h must be 9. CAD0h of 1 returns. Otherwise it jumps to 6182h.
+h93_9:
+	call arm_0c
+	ld a,(0d793h)
+	cp 009h
+	ret nz
+	ld a,(0cad0h)
+	cp 001h
+	ret z
+	call 0657fh
+	ld a,(0caddh)
+	cp 002h
+	jr z,skip_20
+	ld a,(0e220h)
+	or a
+	ret nz
+skip_20:
+	call set_dd
+	jp 06182h
+; BC7Eh. Counts D7B6h down. At 0 it stores 9 at D793h.
+h93_a:
+	ld hl,0d7b6h
+	dec (hl)
+	ret nz
+	call box_98
+	ld hl,(0d7b7h)
+	call run_53
+	ld hl,0d793h
+	ld (hl),009h
+	ret
+; BC92h. CADDh of 3, CB5Eh hitting 0, or a trigger stores 4 at D793h.
+h93_b:
+	ld a,(0caddh)
+	cp 003h
+	jr z,to_4b
+	ld a,(0cb5dh)
+	or a
+	jr z,key_a6
+	ld hl,0cb5eh
+	dec (hl)
+	jr z,to_4b
+	ret
+key_a6:
+	ld a,(0ca07h)
+	and 030h
+	jr nz,to_4b
+	ld a,007h
+	call SNSMAT
+	rla
+	ret c
+to_4b:
+	call clr_dd
+	ld a,(0ca97h)
+	or a
+	call nz,06be8h
+	ld hl,0d793h
+	ld (hl),004h
+	ret
+; BCC4h. DFECh set restores D793h from DFEDh. Otherwise it sets DFECh and jumps to open_d0.
+h93_c:
+	ld hl,0dfech
+	ld a,(hl)
+	or a
+	jr z,arm_ec
+	call cap_9a
+	ld a,(0cad0h)
+	cp 001h
+	ret z
+	ld a,(0d79ah)
+	cp 009h
+	ret c
+	ld a,(0dfedh)
+	ld (0d793h),a
+	ret
+arm_ec:
+	ld (hl),001h
+	jp open_d0
+; BCE6h. Counts D795h down. At 0 it reloads 3 and steps D790h and D79Ah.
+tick_95:
+	ld hl,0d795h
+	dec (hl)
+	ret nz
+	ld (hl),003h
+	call step_90
+	jr adj_9a
+; BCF2h. Left and right together, or neither, returns. Right adds 1 to D790h as BCD.
+step_90:
+	ld a,(0ca08h)
+	and 00ch
+	or a
+	ret z
+	cp 00ch
+	ret z
+	xor a
+	ld (0d7b5h),a
+	ld a,(0ca08h)
+	bit 3,a
+	ld hl,0d790h
+	ld a,(hl)
+	jr nz,add_90
+	sub 001h
+store_da:
+	daa
+	ld (hl),a
+	ret
+add_90:
+	add a,001h
+	jr store_da
+adj_9a:
+	ld hl,0d79ah
+	ld a,(hl)
+	ld (0d79bh),a
+	call bit_9a
+	ld hl,0d79ah
+	jr nc,dec_9a
+	ld a,(0d7b5h)
+	or a
+	jr nz,dec_9a
+	ld a,(hl)
+	cp 009h
+	ret nc
+	inc a
+	ld (hl),a
+	ret
+dec_9a:
+	ld a,(hl)
+	or a
+	ret z
+	dec a
+	ld (hl),a
+	ret
+; BD36h. Scans D7A0h for D790h and returns carry from that slot's bit.
+bit_9a:
+	ld a,(0d790h)
+	ld c,a
+	ld b,010h
+	ld hl,0d7a0h
+scan_3f:
+	ld a,(hl)
+	cp c
+	jr z,hit_3f
+	inc hl
+	djnz scan_3f
+	or a
+	ret
+hit_3f:
+	ld a,010h
+	sub b
+	inc a
+	cp 009h
+	ld hl,0d79ch
+	jr c,hi_bit
+	sub 008h
+	inc hl
+hi_bit:
+	ld b,a
+	ld a,(hl)
+rot_c:
+	rra
+	rr c
+	djnz rot_c
+	rl c
+	ret
+; BD60h. D79Ah at least 9 returns. E040h clear increments it. Otherwise it stores 9.
+cap_9a:
+	ld hl,0d79ah
+	ld a,(hl)
+	cp 009h
+	ret nc
+	ld (0d79bh),a
+	ld a,(0e040h)
+	or a
+	ld a,009h
+	jr nz,cap_77
+	ld hl,0d79ah
+	ld a,(hl)
+	inc a
+cap_77:
+	cp 009h
+	jr c,store_9
+	ld a,009h
+store_9:
+	ld (hl),a
+	ld hl,0cb77h
+	ld a,(hl)
+	or a
+	ret nz
+	ld (hl),001h
+	jp 06aa3h
+; BD89h. Draws the D790h byte at (70h, 48h).
+show_90:
+	ld hl,0d790h
+	ld de,07048h
+	jr one_nyb
+; BD91h. Draws D790h and the next two bytes, stepping X left by 8.
+show_91:
+	call show_90
+	inc hl
+	ld a,d
+	sub 008h
+	ld d,a
+	call one_nyb
+	inc hl
+	ld a,(hl)
+	jr glyph_f
+; BDA0h. Draws both nibbles of the byte at HL, at DE.
+one_nyb:
+	ld a,(hl)
+	call glyph_f
+	ld a,(hl)
+	rra
+	rra
+	rra
+	rra
+; BDA9h. Draws the low nibble of A at DE and steps X left by 8.
+glyph_f:
+	push hl
+	push de
+	and 00fh
+	add a,a
+	ld hl,nyb_w
+	call add_hl_a
+	ld bc,00201h
+	call 08d25h
+	pop de
+	pop hl
+	ld a,d
+	sub 008h
+	ld d,a
+	ret
+nyb_w:
+	defb 008h,009h,00ah,00bh,00ch,00dh,00eh,00fh,010h,011h,012h,013h,014h,015h,016h,017h,018h,019h,018h,013h,01bh,01bh
+; BDD7h. D79Ah equal to D79Bh returns. Otherwise it jumps to draw_a7.
+chg_9a:
+	ld a,(0d79bh)
+	ld b,a
+	ld a,(0d79ah)
+	cp b
+	ret z
+	cp 009h
+	jp c,draw_a7
+	ld (0d79bh),a
+dr_a7:
+	jp draw_a7
+; BDEBh. Fills the B0h by 20h block at (8, 98h) with 99h on vram_page.
+box_98:
+	ld hl,00898h
+	ld bc,0b020h
+	ld a,(0ca42h)
+	ld d,a
+	ld a,099h
+	jp hmmv
+; BDFAh. CABEh set returns. On even ticks it copies a 20h by 1 row from the other page.
+pull_bc:
+	ld a,(0cabeh)
+	or a
+	ret nz
+	ld a,(0ca03h)
+	rra
+	ret c
+	ld a,(0d7bch)
+	ld de,09018h
+	add a,e
+	ld e,a
+	ld h,d
+	ld l,e
+	ld bc,02001h
+	jp hmmm_from_other
+; BE14h. CABEh set returns. On even ticks it increments D7BCh and wraps at 30h.
+inc_bc:
+	ld a,(0cabeh)
+	or a
+	ret nz
+	ld a,(0ca03h)
+	rra
+	ret c
+	ld hl,0d7bch
+	inc (hl)
+	ld a,(hl)
+	cp 030h
+	ret c
+	ld (hl),000h
+	ret
+; BE29h. CABEh set returns. On even ticks it copies a 20h by 1 row onto vram_page.
+push_bc:
+	ld a,(0cabeh)
+	or a
+	ret nz
+	ld a,(0ca03h)
+	rra
+	ret c
+	ld a,(0d7bch)
+	ld de,09018h
+	add a,e
+	ld e,a
+	ld a,(0d7bch)
+	ld hl,0d0d0h
+	add a,l
+	ld l,a
+	ld a,(0ca42h)
+	rlca
+	rlca
+	or 003h
+	ld bc,02001h
+	jp hmmm
+	call run_53
+; BE53h. Calls 6383h. Carry calls 8E43h. Then it jumps to 64F4h.
+run_53:
+	push hl
+	call 06383h
+	jr nc,no_43
+	call 08e43h
+no_43:
+	pop hl
+	jp 064f4h
+; BE60h. Samples keyboard rows into D798h and D799h and stores the new bits.
+read_key:
+	call rows_09
+	call put_edge
+	call rows_1a
+	jr row_99
+; BE6Bh. Stores A at HL and the newly set bits two bytes before it.
+put_edge:
+	ld hl,0d798h
+	jr edge_75
+row_99:
+	ld hl,0d799h
+	jr edge_75
+edge_75:
+	ld c,(hl)
+	ld (hl),a
+	xor c
+	and (hl)
+	dec hl
+	dec hl
+	ld (hl),a
+	ret
+; BE7Dh. Returns keyboard rows 0, 9, and 10 in A.
+rows_09:
+	xor a
+	call SNSMAT
+	cpl
+	push af
+	ld a,009h
+	call SNSMAT
+	cpl
+	push af
+	ld a,00ah
+	call SNSMAT
+	cpl
+	pop bc
+	rra
+	rr b
+	rra
+	rr b
+	rra
+	rr b
+	ld a,b
+	pop bc
+	or b
+	ret
+; BE9Eh. Returns row 1 bits 0-1 and row 10 bits 3-4 in A.
+rows_1a:
+	ld a,001h
+	call SNSMAT
+	cpl
+	and 003h
+	push af
+	ld a,00ah
+	call SNSMAT
+	cpl
+	rra
+	rra
+	rra
+	and 003h
+	pop bc
+	or b
+	ret
+; BEB5h. E040h at least 7 clears D790h. Otherwise it copies a D7A0h byte chosen from the table.
+map_d0:
+	ld a,(0e040h)
+	cp 007h
+	jr nc,clr_d0
+	call 063b6h
+	cp 0d0h
+	ld b,076h
+	jr c,sub_b
+	ld b,0cah
+sub_b:
+	sub b
+	ld hl,off_d0
+	call add_hl_a
+	ld a,(hl)
+	ld hl,0d7a0h
+	call add_hl_a
+	ld a,(hl)
+	ld (0d790h),a
+	ret
+clr_d0:
+	xor a
+	ld (0d790h),a
+	ret
+; BEDFh. CB70h or CABEh set returns. D79Ah of 1 or 8 stores 1 at CB77h.
+chk_77:
+	ld a,(0cb70h)
+	or a
+	ret nz
+	ld a,(0cabeh)
+	or a
+	ret nz
+	ld hl,0cb77h
+	ld a,(0d79ah)
+	or a
+	jr z,zero_77
+	cp 009h
+	jr z,zero_77
+	cp 001h
+	jr z,one_77
+	cp 008h
+	ret nz
+	ld a,(hl)
+	or a
+	ret nz
+	ld (hl),001h
+	jp 06ab3h
+one_77:
+	ld a,(hl)
+	or a
+	ret nz
+	ld (hl),001h
+	jp 06aa3h
+zero_77:
+	ld (hl),000h
+	ret
+; BF10h. D790h of 66h sets CB70h and jumps to 6A9Fh. 7 returns.
+chk_70:
+	ld a,(0d7e4h)
+	bit 3,a
+	ret z
+	ld a,(0d7d6h)
+	bit 2,a
+	ret z
+	ld a,(0cb71h)
+	or a
+	ret z
+	ld hl,0cb70h
+	ld a,(0d790h)
+	cp 066h
+	jr z,set_70
+	cp 007h
+	ret z
+	ld a,(hl)
+	or a
+	ret z
+	ld (hl),000h
+	jp 06b12h
+set_70:
+	ld a,(hl)
+	or a
+	ret nz
+	ld a,001h
+	ld (hl),a
+	ld (0cb72h),a
+	jp 06a9fh
+; BF42h. D790h of 7 sets CABEh and runs the tick dispatch. 66h returns.
+chk_be:
+	call 07b8dh
+	ld hl,0cabeh
+	ld a,b
+	or a
+	jr nz,clr_be
+	ld a,(0ca64h)
+	or a
+	jr nz,clr_be
+	ld a,(0ca76h)
+	cp 02ah
+	jr z,clr_be
+	cp 002h
+	jr z,clr_be
+	ld a,(0cb21h)
+	dec a
+	jr nz,clr_be
+	ld a,(0ca5fh)
+	or a
+	jr nz,clr_be
+	ld a,(0d8c0h)
+	or a
+	jr nz,clr_be
+	ld a,(0d790h)
+	cp 007h
+	jr z,arm_7
+	cp 066h
+	jr nz,clr_be
+	ret
+arm_7:
+	ld a,(hl)
+	or a
+	jr nz,pick_9a
+	ld (hl),001h
+	call go_tick
+	jr pick_9a
+clr_be:
+	ld a,(hl)
+	or a
+	ret z
+	ld (hl),000h
+; BF8Bh. Calls 6C0Fh. phase set jumps to 8C24h. Otherwise it jumps to 8EB6h.
+end_8b:
+	call 06c0fh
+	ld a,(0ca5fh)
+	or a
+	jp nz,08c24h
+	jp 08eb6h
+pick_9a:
+	ld a,(0c58eh)
+	ld hl,tab_9a
+	call lookup_byte
+	ld (0d79ah),a
+	ret
+tab_9a:
+	defb 001h,001h,001h,001h,001h,001h,002h,002h,003h,003h,004h,005h,006h,007h,008h,009h
+; BFB5h. Shifts tick right and selects one of sixteen routines from the low nibble.
+go_tick:
+	call 06c0fh
+	ld a,(0ca03h)
+	rra
+	and 00fh
+	call dispatch_a
+	defw 06c03h
+	defw 06c07h
+	defw 06ba4h
+	defw 06c27h
+	defw 06bach
+	defw 06bb0h
+	defw 06bb4h
+	defw 06bb8h
+	defw 06bbch
+	defw 06bc0h
+	defw 06bc4h
+	defw 06cc2h
+	defw 06b45h
+	defw 06b79h
+	defw 06b7dh
+	defw 06b95h
+off_d0:
+	defb 000h,000h,003h,001h,002h,004h,006h,006h,005h,007h
+	defb 00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch
+	defb 000h,000h,000h,0c0h
+; BFFAh. Loads HL with D8A4h and jumps to B3E5h.
+hl_a4:
+	ld hl,0d8a4h
+	jp 0b3e5h
+
+

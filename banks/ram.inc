@@ -53,7 +53,7 @@ vram_page:           equ 0xCA42
 ; Saved beside pager_index.
 gfx_id:              equ 0xCA76
 ; Small coordinate pair. sub_8100h matches it to ix+0Ah/ix+0Bh.
-; mark_near treats a difference under 2 against ix+4/ix+5 as a hit.
+; near_mark treats a difference under 2 against ix+4/ix+5 as a hit.
 cell0:               equ 0xCA50
 cell1:               equ 0xCA51
 ; 0/1 flag on actor steps. Handler dispatch returns when it is set.

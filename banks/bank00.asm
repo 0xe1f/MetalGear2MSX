@@ -43,7 +43,7 @@ h_stke:
 	call cart_slot          ; slot id -> A and cart_slot_id
 	call RSLREG
 	ld (0c388h),a           ; primary slot register
-	call 07243h
+	call scan_ram
 	ld (0c386h),a
 	ld a,(0c388h)
 	call WSLREG             ; restore slot register
@@ -424,7 +424,7 @@ chrome_04:
 	jp after_123_pair_04
 ; Call 06DFFh, then draw the frame.
 frame_open:
-	call 06dffh
+	call list_8037
 ; Fill the EE square, draw the frame, copy the strip in, call 06FF9h,
 ; then draw the bar-width rectangle in color 7.
 draw_chrome:
@@ -3451,7 +3451,7 @@ rebuild:
 	ld a,(0d433h)
 	and a
 	jr nz,rebuild_skip
-	call 07bf1h
+	call set_screen
 	cp 080h
 	jr c,rebuild_skip
 	call pager_from_screen
@@ -3659,7 +3659,7 @@ phase_strip:
 	jp call_6e3a
 ; Short rebuild used when D8A4h is set.
 rebuild_alt:
-	call 07bf1h
+	call set_screen
 	call 0823ch
 	call open_map
 	call page_123
@@ -3739,11 +3739,11 @@ room_7:
 	res 3,(hl)
 	ld a,001h
 	ld (0d4e3h),a
-	ld hl,06b85h
+	ld hl,stub_7d
 	ld (stub_ptr),hl
 	ld a,0b4h
 	ld (0ca18h),a
-	call l6be4h
+	call stub_f4
 	pop hl
 room_7_done:
 	dec hl
@@ -3759,7 +3759,7 @@ map_9ee4:
 	ld a,(hl)
 	and a
 	ld (hl),000h
-	call nz,sub_7c77h
+	call nz,run_stub
 map_9ee4_go:
 	xor a
 	ld (0d300h),a
@@ -3816,7 +3816,7 @@ rebuild_gfx_1:
 	ld a,001h
 rebuild_gfx:
 	ld (0d440h),a
-	call 07bf1h
+	call set_screen
 rebuild_gfx_go:
 	call phase_refresh
 	call 0823ch
@@ -3958,8 +3958,8 @@ tile_set_fixed:
 	ret
 ; One tile-set pointer per pager_index.
 tile_sets:
-	defw 056eeh, 0b0a9h, 06b51h, 08e05h, 09909h
-	defw 06b51h, 0a655h, 06b51h, 056eeh, 056eeh
+	defw 056eeh, 0b0a9h, stub_58, 08e05h, 09909h
+	defw stub_58, 0a655h, stub_58, 056eeh, 056eeh
 	defw 0b9c4h, 0ab80h, 08e05h, 08e05h, 056eeh
 	defw 056eeh, 056eeh, 056eeh, 0b3b9h, 0b330h
 ; Draw the frame, load the map, and draw it on vram_page.
@@ -4096,7 +4096,7 @@ draw_map_page:
 	jr draw_map_cells
 ; Call 07BAAh, put cell0 in BC, and build the screen.
 screen_keep:
-	call 07baah
+	call wipe_slots
 	ld bc,(cell0)
 	jr screen_go
 ; Store BC in cell0, call 07C0Eh and 07BAAh, and build the screen.
@@ -4104,7 +4104,7 @@ screen_set:
 	push bc
 	ld (cell0),bc
 	call 07c0eh
-	call 07baah
+	call wipe_slots
 	pop bc
 ; 07BF5h's A is the screen index. Pick the map, draw it on vram_page,
 ; clear the sprites, and pick the graphics. screen_id is that index
@@ -4160,7 +4160,7 @@ screen_go:
 	call page_pair_04
 	call 0818bh
 	call page_123
-	jp sub_7c20h
+	jp reload_map
 ; gfx_id 0 jumps to pins_pager. Any other value jumps to pins_gfx.
 finish_gfx:
 	ld a,(gfx_id)
@@ -4285,7 +4285,7 @@ expand_77ef:
 expand_actor:
 	ld c,(ix+actor.cell0)
 	ld b,(ix+actor.cell1)
-	call sub_7bfch
+	call cell_byte
 	ld l,a
 	push hl
 	call page_gfx18
@@ -4331,7 +4331,7 @@ expand_e500:
 	push hl
 	ld c,(ix+actor.cell0)
 	ld b,(ix+actor.cell1)
-	call sub_7bfch
+	call cell_byte
 	ld b,a
 	call page_gfx18
 	call times_37
@@ -4406,7 +4406,7 @@ reset_play:
 	ld bc,0006fh
 	ld a,0e0h
 	call fill_with
-	call 07baah
+	call wipe_slots
 	ld hl,0d300h
 	ld bc,000ffh
 	call fill_byte
@@ -4521,7 +4521,7 @@ l5ab4h:
 	call 0bca2h
 	call 0bc0fh
 	call page_pair_04_0c
-	call l68e3h
+	call y_out
 	call call_6ba5
 	call page_123
 	call 063ebh
@@ -4541,7 +4541,7 @@ l5ab4h:
 	ld a,(vram_page)
 	call clear_c0
 l5af8h:
-	call 07bf1h
+	call set_screen
 	call clear_flags
 	ld a,(pager_index)
 	cp 010h
@@ -4596,7 +4596,7 @@ set_stub:
 	ld a,(0c697h)
 	and a
 	ret nz
-	call sub_7ce6h
+	call stub_hl
 	push hl
 	ld de,(0ca20h)
 	call DCOMPR
@@ -4613,7 +4613,7 @@ set_stub:
 	inc a
 l5b6ch:
 	ld (0ca18h),a
-	jp l6be4h
+	jp stub_f4
 ; Install the stub, then bank 09 at A000h.
 stub_09:
 	call set_stub
@@ -5071,7 +5071,7 @@ redraw_go:
 	and a
 	jp nz,redraw_fixed
 	call redraw_map
-	call sub_7de2h
+	call draw_7e
 	ld a,(0d8c0h)
 	and a
 	jr nz,redraw_rest
@@ -5104,7 +5104,7 @@ redraw_rest:
 	call active_6e4
 	ld a,(0d8c0h)
 	or a
-	call z,sub_7c20h
+	call z,reload_map
 	ld a,(active_id)
 	dec a
 	call z,call_b712
@@ -5134,7 +5134,7 @@ redraw_alt:
 	pop hl
 	ld a,l
 	call page_pair_in_a
-	call sub_7c20h
+	call reload_map
 redraw_on:
 	call vdp_wait
 	jp screen_on
@@ -5172,7 +5172,7 @@ redraw_map:
 	jp nz,call_a4a6
 	ld a,(near_id)
 	and a
-	jp nz,sub_707eh
+	jp nz,map_flip
 	jp draw_map_page
 ; Page bank 0C at 6000h, call 067E1h, and return through bank 0F at A000h.
 call_67e1:

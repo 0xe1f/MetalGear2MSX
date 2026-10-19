@@ -1,66 +1,76 @@
 ; Banks 4 and 5 at 8000h / A000h. page_pair_04 maps this window.
 
 ; --- bank 4 @ 8000h ---
+; 8000h. Phase 1 with D42Bh clear calls 831Bh. Then each of the 18h actors
+; at CE00h is stepped. Kind 0 and kind 2 are skipped. Kind 1 only runs the
+; per-actor step. A kind below 10h that returns carry from the D443h mark is
+; skipped. The others call B842h and 83CFh, then the step. A nonzero move
+; calls BA36h.
+step_ce:
 	ld a,(phase)
 	dec a
-	jr nz,l800dh
+	jr nz,ce_ix
 	ld a,(0d42bh)
 	and a
-	call z,sub_831bh
-l800dh:
+	call z,phase_off
+ce_ix:
 	ld ix,0ce00h
 	ld b,018h
-l8013h:
+act_lp:
 	push bc
 	ld a,(ix+actor.kind)
 	ld b,a
 	and a
-	jr z,l8041h
-	call sub_8061h
+	jr z,ce_next
+	call b_phase
 	dec b
-	jr z,l8037h
+	jr z,ce_move
 	dec b
-	jr z,l8041h
+	jr z,ce_next
 	ld a,(ix+actor.kind)
 	cp 010h
-	jr nc,l8030h
-	call sub_804ah
-	jr c,l8041h
-l8030h:
-	call sub_80c8h
+	jr nc,ce_hi
+	call hit_d443
+	jr c,ce_next
+ce_hi:
+	call bank_b842
 	ld b,a
-	call sub_83cfh
-l8037h:
-	call sub_810eh
+	call near_hold
+ce_move:
+	call kind_step
 	ld a,(ix+actor.move)
 	and a
-	call nz,sub_8085h
-l8041h:
+	call nz,call_ba36
+ce_next:
 	ld de,00040h
 	add ix,de
 	pop bc
-	djnz l8013h
+	djnz act_lp
 	ret
-sub_804ah:
+; 804Ah. D443h clear returns with carry clear. A cell mismatch does too.
+; Otherwise D443h is incremented when it is 1, 9D12h is called, and the
+; return has carry set.
+hit_d443:
 	ld hl,0d443h
 	ld a,(hl)
 	ld c,a
 	and a
 	ret z
-	call sub_8100h
-	jr nz,l805fh
+	call actor_cell
+	jr nz,d443_nc
 	dec c
-	jr nz,l805dh
+	jr nz,d443_sc
 	inc (hl)
-	call sub_9d12h
-l805dh:
+	call cell_0730
+d443_sc:
 	scf
 	ret
-l805fh:
+d443_nc:
 	or a
 	ret
-sub_8061h:
-	call sub_806fh
+; 8061h. B is 0 when B9DCh returns clear, 1 when phase is 0, and 2 otherwise.
+b_phase:
+	call save_b9dc
 	ld b,000h
 	ret nc
 	inc b
@@ -69,135 +79,160 @@ sub_8061h:
 	ret z
 	inc b
 	ret
-sub_806fh:
+; 806Fh. Call B9DCh with HL, DE, and BC kept.
+save_b9dc:
 	push hl
 	push de
 	push bc
-	call sub_80bbh
+	call bank_b9dc
 	pop bc
 	pop de
 	pop hl
 	ret
-sub_8079h:
+; 8079h. L is pos0 and H is pos1.
+pos_pair:
 	ld a,(pos0)
 	ld l,a
 	ld a,(pos1)
 	ld h,a
 	ret
+; 8082h. A is the actor's move. Falls into the BA36h call, which keeps BC.
+move_ld:
 	ld a,(ix+actor.move)
-sub_8085h:
+; 8085h. Call BA36h and return with BC kept.
+call_ba36:
 	push bc
-	call sub_80aeh
+	call bank_ba36
 	pop bc
 	ret
-	call sub_809eh
-sub_808eh:
+; 808Bh. Negate the dpos0 word, then the dpos1 word, through 4442h.
+neg_both:
+	call neg_dpos0
+; 808Eh. Negate the dpos1 word through 4442h.
+neg_dpos1:
 	ld d,(ix+actor.dpos1)
 	ld e,(ix+actor.dpos1_frac)
 	call 04442h
+; 8097h. DE is stored in the dpos1 word.
+st_dpos1:
 	ld (ix+actor.dpos1),d
 	ld (ix+actor.dpos1_frac),e
 	ret
-sub_809eh:
+; 809Eh. Negate the dpos0 word through 4442h.
+neg_dpos0:
 	ld d,(ix+actor.dpos0)
 	ld e,(ix+actor.dpos0_frac)
 	call 04442h
+; 80A7h. DE is stored in the dpos0 word.
+st_dpos0:
 	ld (ix+actor.dpos0),d
 	ld (ix+actor.dpos0_frac),e
 	ret
-sub_80aeh:
+; 80AEh. Page bank 0E, call BA36h, and restore the A000 bank.
+bank_ba36:
 	ld bc,(0c383h)
 	push bc
 	call page_a000_0e
 	call 0ba36h
-	jr l80e0h
-sub_80bbh:
+	jr rest_bank
+; 80BBh. Page bank 0E, call B9DCh, and restore the A000 bank.
+bank_b9dc:
 	ld bc,(0c383h)
 	push bc
 	call page_a000_0e
 	call 0b9dch
-	jr l80e0h
-sub_80c8h:
+	jr rest_bank
+; 80C8h. Page bank 0E, call B842h, and restore the A000 bank. A is kept.
+bank_b842:
 	ld bc,(0c383h)
 	push bc
 	call page_a000_0e
 	call 0b842h
-	jr l80e0h
-sub_80d5h:
+	jr rest_bank
+; 80D5h. Page bank 0E, call B931h, and restore the A000 bank.
+bank_b931:
 	ld bc,(0c383h)
 	push bc
 	call page_a000_0e
 	call 0b931h
-l80e0h:
+; 80E0h. The bank number saved in C is written back to the A000 slot.
+rest_bank:
 	pop bc
 	push af
 	ld a,c
 	jp page_a000
-sub_80e6h:
+; 80E6h. Page bank 0E, call B88Fh, and restore the A000 bank.
+bank_b88f:
 	ld bc,(0c383h)
 	push bc
 	call page_a000_0e
 	call 0b88fh
-	jr l80e0h
-sub_80f3h:
+	jr rest_bank
+; 80F3h. Page bank 0E, call BA17h, and restore the A000 bank.
+bank_ba17:
 	ld bc,(0c383h)
 	push bc
 	call page_a000_0e
 	call 0ba17h
-	jr l80e0h
-; Match cell0/cell1 to ix+0Ah/ix+0Bh.
-sub_8100h:
+	jr rest_bank
+; 8100h. Z when cell0 and cell1 both match the actor.
+actor_cell:
 	ld a,(cell0)
 	cp (ix+actor.cell0)
 	ret nz
 	ld a,(cell1)
 	cp (ix+actor.cell1)
 	ret
-sub_810eh:
+; 810Eh. Phase set and B9DCh returning carry leaves without dispatching.
+; Kind 10h or above, phase 0, a cell match, or kind 0Ah dispatches. Any other
+; kind clears move and state. Kind bit 7 is cleared before the dispatch.
+kind_step:
 	ld a,(phase)
 	ld b,a
 	and a
-	jr z,l8119h
-	call sub_806fh
+	jr z,kind_ph
+	call save_b9dc
 	ret c
-l8119h:
+kind_ph:
 	ld a,(ix+actor.kind)
 	ld c,a
 	cp 010h
-	jr nc,l8137h
+	jr nc,kind_disp
 	ld a,b
 	and a
-	jr z,l8137h
-	call sub_8100h
-	jr z,l8137h
+	jr z,kind_disp
+	call actor_cell
+	jr z,kind_disp
 	ld a,c
 	cp 00ah
-	jr z,l8137h
+	jr z,kind_disp
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.state),a
 	ret
-l8137h:
+kind_disp:
 	ld a,c
 	and 07fh
 	ld c,a
-	call sub_8148h
+	call page_kind
 	ld a,c
-	ld hl,l8159h
+	ld hl,pat_ret
 	call 0424eh
-l8145h:
+pat_pair:
 	jp page_pair_04
-sub_8148h:
+; 8148h. Kind 3, or a kind of 0Ah or above, pages bank 08 and does not return.
+page_kind:
 	cp 003h
 	jp z,page_a000_08
 	cp 00ah
 	jp nc,page_a000_08
 	ret
-sub_8153h:
+; 8153h. Page bank 08, unpack the pattern, and return through pair 04.
+pat_08:
 	call page_a000_08
-	call sub_81c5h
-l8159h:
-	jr l8145h
+	call unpack_2e
+pat_ret:
+	jr pat_pair
 	add hl,sp
 	sbc a,l
 	add hl,sp
@@ -239,54 +274,62 @@ l8159h:
 	and h
 	push hl
 	xor e
+; 818Bh. Walk the 18h actors at CE00h. Kind 0, kind 0Ah, and a cell mismatch
+; are skipped. Kind 15h with state 3 calls 9976h. Any other hit unpacks.
+hit_ce:
 	ld ix,0ce00h
 	ld b,018h
-l8191h:
+hit_lp:
 	push bc
 	ld a,(ix+actor.kind)
 	ld c,a
 	and a
-	jr z,l81b6h
+	jr z,hit_next
 	cp 00ah
-	jr z,l81b6h
-	call sub_8100h
-	jr nz,l81b6h
+	jr z,hit_next
+	call actor_cell
+	jr nz,hit_next
 	ld a,c
 	cp 015h
-	jr nz,l81b3h
+	jr nz,hit_pat
 	ld a,(ix+actor.state)
 	cp 003h
-	jr nz,l81b3h
-	call sub_9976h
-	jr l81b6h
-l81b3h:
-	call sub_8153h
-l81b6h:
+	jr nz,hit_pat
+	call call_b34f
+	jr hit_next
+hit_pat:
+	call pat_08
+hit_next:
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	djnz l8191h
+	djnz hit_lp
 	ret
-	call sub_8153h
+; 81BFh. Unpack the pattern and return through bank 0E.
+pat_0e:
+	call pat_08
 	jp page_a000_0e
-sub_81c5h:
-	call sub_820ah
+; 81C5h. Kind selects the word list at B9FBh. Kind 1 with D437h set uses BA2Fh.
+; Each nonzero byte at IX+2Eh unpacks the next word's stream into
+; DAA0h+(byte-1)*16. A zero byte ends the list. At most 12h bytes are read.
+unpack_2e:
+	call claim_2e
 	ld a,(ix+actor.kind)
 	ld c,a
 	ld hl,0b9fbh
 	call lookup_word
 	ld a,c
 	cp 001h
-	jr nz,l81e0h
+	jr nz,use_ba2f
 	ld a,(0d437h)
 	and a
-	jr z,l81e0h
+	jr z,use_ba2f
 	ld hl,0ba2fh
-l81e0h:
-	call sub_8273h
+use_ba2f:
+	call ix_2e
 	ex de,hl
 	ld b,012h
-l81e6h:
+pat_lp:
 	ld a,(hl)
 	and a
 	ret z
@@ -315,31 +358,35 @@ l81e6h:
 	inc hl
 	inc de
 	inc de
-	djnz l81e6h
+	djnz pat_lp
 	ret
-sub_820ah:
-	call sub_8273h
+; 820Ah. Zero 12h bytes at IX+2Eh. C from count_2e is how many D400h slots to
+; claim. An even count takes an even address. An odd count takes any free
+; byte. The stored value is the 1-based index. Kind 0Bh also claims the
+; first free byte.
+claim_2e:
+	call ix_2e
 	ex de,hl
 	push hl
 	ld bc,00011h
 	call fill_byte
 	pop de
-	call sub_825dh
+	call count_2e
 	ld a,c
 	ex af,af'
 	ld hl,0d400h
 	ld bc,01600h
-l8221h:
+take_lp:
 	ld a,(hl)
 	and a
-	jr nz,l823dh
+	jr nz,slot_skip
 	ld a,c
 	rra
-	jr c,l822dh
+	jr c,slot_take
 	ld a,l
 	rra
-	jr c,l823dh
-l822dh:
+	jr c,slot_skip
+slot_take:
 	ld (hl),001h
 	ld a,b
 	sub 016h
@@ -350,21 +397,21 @@ l822dh:
 	inc c
 	ex af,af'
 	cp c
-	jr z,l8240h
+	jr z,kind_0b
 	ex af,af'
-l823dh:
+slot_skip:
 	inc hl
-	djnz l8221h
-l8240h:
+	djnz take_lp
+kind_0b:
 	ld a,(ix+actor.kind)
 	cp 00bh
 	ret nz
 	ld hl,0d400h
 	ld b,016h
-l824bh:
+free_lp:
 	ld a,(hl)
 	and a
-	jr nz,l8259h
+	jr nz,free_sk
 	ld (hl),001h
 	ld a,b
 	sub 016h
@@ -372,11 +419,13 @@ l824bh:
 	inc a
 	ld (de),a
 	ret
-l8259h:
+free_sk:
 	inc hl
-	djnz l824bh
+	djnz free_lp
 	ret
-sub_825dh:
+; 825Dh. Kind bit 7 is ignored. C is 4 below kind 10h, 1 for kind 17h,
+; 12h for kind 14h, and 2 otherwise.
+count_2e:
 	ld a,(ix+actor.kind)
 	and 07fh
 	ld c,004h
@@ -390,81 +439,94 @@ sub_825dh:
 	ret nz
 	ld c,012h
 	ret
-sub_8273h:
+; 8273h. DE is IX+2Eh.
+ix_2e:
 	push ix
 	pop de
 	ld a,02eh
 	jp add_de_a
+; 827Bh. Pager 4 and screen 9 skip the phase test. Phase 0 returns.
+; Each of the 18h actors at CE00h is considered. Kind 0, bit 7, and kind
+; 0Bh are skipped. field_1b of 2 uses A7h, and any other value uses AFh.
+; When pos0-10h is below that and pos1-8h is below B5h, B931h is called,
+; and carry clear skips the rest. Phase 0, kind 0Ah, and kind 15h also
+; skip it. The others call phase_tick, ix_2e, and zero_kind. E steps by 8.
+; Afterwards, phase below 3 returns. gfx_id set returns. Otherwise 929Ah
+; returning carry returns, and the rest jumps to 924Ch.
+drop_ce:
 	ld a,(pager_index)
 	cp 004h
-	jr nz,l8289h
+	jr nz,phase_nz
 	ld a,(screen_id)
 	cp 009h
-	jr z,l828eh
-l8289h:
+	jr z,drop_ix
+phase_nz:
 	ld a,(phase)
 	and a
 	ret z
-l828eh:
+drop_ix:
 	ld ix,0ce00h
 	ld b,018h
-l8294h:
+drop_lp:
 	push bc
 	ld a,(ix+actor.kind)
 	ld b,a
 	and a
-	jr z,l82dfh
+	jr z,drop_nx
 	rla
-	jr c,l82dfh
+	jr c,drop_nx
 	ld a,b
 	cp 00bh
-	jr z,l82dfh
+	jr z,drop_nx
 	ld a,(ix+actor.field_1b)
 	cp 002h
 	ld c,0afh
-	jr nz,l82afh
+	jr nz,lim_af
 	ld c,0a7h
-l82afh:
+lim_af:
 	ld a,(ix+actor.pos0)
 	sub 010h
 	cp c
-	jr nc,l82c5h
+	jr nc,drop_ph
 	ld a,(ix+actor.pos1)
 	sub 008h
 	cp 0b5h
-	jr nc,l82c5h
-	call sub_80d5h
-	jr nc,l82dfh
-l82c5h:
+	jr nc,drop_ph
+	call bank_b931
+	jr nc,drop_nx
+drop_ph:
 	ld a,(phase)
 	and a
-	jr z,l82dfh
+	jr z,drop_nx
 	ld a,(ix+actor.kind)
 	cp 00ah
-	jr z,l82dfh
+	jr z,drop_nx
 	cp 015h
-	jr z,l82dfh
-	call sub_82fdh
-	call sub_8273h
-	call sub_8387h
-l82dfh:
+	jr z,drop_nx
+	call phase_tick
+	call ix_2e
+	call tick_d426
+drop_nx:
 	ld bc,00040h
 	add ix,bc
 	pop bc
 	ld a,e
 	add a,008h
 	ld e,a
-	djnz l8294h
+	djnz drop_lp
 	ld a,(phase)
 	cp 003h
 	ret c
 	ld a,(gfx_id)
 	and a
 	ret nz
-	call sub_929ah
+	call call_b55a
 	ret c
-	jp l924ch
-sub_82fdh:
+	jp phase_end
+; 82FDh. IX below D300h returns. Only phase 1 continues. D42Bh clear falls
+; into phase_off. phase_wait of 0 does too. Any other value counts down
+; and returns until it hits 0.
+phase_tick:
 	push ix
 	pop hl
 	ld de,0d300h
@@ -475,24 +537,30 @@ sub_82fdh:
 	ret nz
 	ld a,(0d42bh)
 	and a
-	jr z,sub_831bh
+	jr z,phase_off
 	ld hl,phase_wait
 	ld a,(hl)
 	and a
-	jr z,sub_831bh
+	jr z,phase_off
 	dec (hl)
 	ret nz
-sub_831bh:
-	call sub_929ah
+; 831Bh. 929Ah returning carry returns. Otherwise phase is cleared and the
+; jump is to 94B2h.
+phase_off:
+	call call_b55a
 	ret c
 	xor a
 	ld (phase),a
-	jp l94b2h
+	jp arm_f4
+; 8326h. The kind is saved. 6A2Dh, drop_13, and 92F4h run. A kind other
+; than 3 returns. D430h of 2 or more returns. Otherwise D430h and D431h
+; are cleared. field_19 of 5 returns. Any other value jumps to 7A12h.
+clear_k3:
 	ld a,(ix+actor.kind)
 	push af
 	call 06a2dh
-	call sub_834ch
-	call sub_92f4h
+	call drop_13
+	call phase_up
 	pop af
 	cp 003h
 	ret nz
@@ -507,14 +575,17 @@ sub_831bh:
 	cp 005h
 	ret z
 	jp 07a12h
-sub_834ch:
-	call sub_8273h
+; 834Ch. DE is IX+2Eh. zero_kind runs. Kind 13h marks one byte at D4F8h
+; from the slot index. Kind 0Bh with phase set clears CA67h and jumps to
+; unpack_intro. Any other kind returns.
+drop_13:
+	call ix_2e
 	ld a,(ix+actor.kind)
 	push af
-	call sub_838fh
+	call zero_kind
 	pop af
 	cp 013h
-	jr z,l836ah
+	jr z,slot_13
 	cp 00bh
 	ret nz
 	ld a,(phase)
@@ -523,7 +594,7 @@ sub_834ch:
 	xor a
 	ld (0ca67h),a
 	jp unpack_intro
-l836ah:
+slot_13:
 	push ix
 	pop hl
 	ld de,0d200h
@@ -540,36 +611,42 @@ l8375h:
 	call add_hl_a
 	ld (hl),001h
 	ret
-sub_8387h:
+; 8387h. D426h clear falls into zero_kind. Otherwise it counts down and
+; falls into zero_kind.
+tick_d426:
 	ld hl,0d426h
 	ld a,(hl)
 	and a
-	jr z,sub_838fh
+	jr z,zero_kind
 	dec (hl)
-sub_838fh:
+; 838Fh. Kind 0Ah calls frame_05 first. Kind is cleared. D416h counts down
+; when it is set. BA17h runs, and a kind of 3 after that jumps to 7A12h.
+zero_kind:
 	push de
 	push bc
 	ld a,(ix+actor.kind)
 	cp 00ah
 	push de
-	call z,sub_83b5h
+	call z,frame_05
 	pop de
 	ld (ix+actor.kind),000h
 	ld hl,0d416h
 	ld a,(hl)
 	and a
-	jr z,l83a7h
+	jr z,dec_416
 	dec (hl)
-l83a7h:
-	call sub_80f3h
+dec_416:
+	call bank_ba17
 	pop bc
 	pop de
 	ld a,(ix+actor.kind)
 	cp 003h
 	ret nz
 	jp 07a12h
-sub_83b5h:
-	call sub_8100h
+; 83B5h. A cell mismatch returns. Frame is set to 5. Bank 08 is paged,
+; DE is 0001h, AEBFh is called, and the A000 bank is restored.
+frame_05:
+	call actor_cell
 	ret nz
 	ld (ix+actor.frame),005h
 	ld a,(0c383h)
@@ -580,11 +657,23 @@ sub_83b5h:
 	pop af
 	push af
 	jp page_a000
-sub_83cfh:
+; 83CFh. CB80h of 8 calls held_ray. CA3Ch set returns. B of FFh returns.
+; Kind 15h with state 3 returns. A kind of 10h or above returns. Kind 3
+; with field_19 set returns. edge_id set returns. Phase of 2 or more
+; returns. near_id other than 0 or 0Dh returns unless phase is 1. CB32h
+; set returns, except when near_id is 0Dh. A cell mismatch returns.
+; D450h is cleared. Kind 15h takes the ray path. State 8 returns. range_z
+; returning carry returns. Phase of 2 or more, or 96BAh returning carry,
+; calls 9CE6h and jumps to 9949h. active_id 0Bh does that when moved is
+; clear. active_id 0Ah holds the actor when both axes are within 30h:
+; D42Eh is set, move and state are saved, move is cleared, and state
+; becomes 25h. Kind 0Ah or above, or a state of 25h or 26h, uses the
+; moved test instead.
+near_hold:
 	push bc
 	ld a,(0cb80h)
 	cp 008h
-	call z,sub_8630h
+	call z,held_ray
 	pop bc
 	ld a,(0ca3ch)
 	and a
@@ -595,20 +684,20 @@ sub_83cfh:
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 015h
-	jr z,l83f8h
+	jr z,hold_15
 	cp 010h
 	ret nc
 	cp 003h
-	jr nz,l83feh
+	jr nz,hold_go
 	ld a,(ix+actor.field_19)
 	and a
 	ret nz
-	jr l83feh
-l83f8h:
+	jr hold_go
+hold_15:
 	ld a,(ix+actor.state)
 	cp 003h
 	ret z
-l83feh:
+hold_go:
 	ld a,(edge_id)
 	and a
 	ret nz
@@ -617,69 +706,69 @@ l83feh:
 	ret nc
 	ld a,(near_id)
 	cp 00dh
-	jr z,l841dh
+	jr z,hold_cell
 	and a
-	jr z,l8418h
+	jr z,hold_32
 	ld a,(phase)
 	dec a
 	ret nz
-l8418h:
+hold_32:
 	ld a,(0cb32h)
 	and a
 	ret nz
-l841dh:
-	call sub_8100h
+hold_cell:
+	call actor_cell
 	ret nz
 	xor a
 	ld (0d450h),a
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 015h
-	jp z,l84b2h
+	jp z,ray_15
 	ld a,(ix+actor.state)
 	cp 008h
 	ret z
-	call sub_84a4h
+	call range_z
 	ret c
 	ld a,(phase)
 	cp 002h
-	jr nc,l8455h
-	call sub_96bah
-	jr c,l8455h
+	jr nc,hold_far
+	call spawn_block
+	jr c,hold_far
 	ld a,(active_id)
 	cp 00ah
-	jr z,l845bh
+	jr z,hold_0a
 	cp 00bh
-	jr nz,l8455h
-l8450h:
+	jr nz,hold_far
+hold_mov:
 	ld a,(moved)
 	and a
 	ret nz
-l8455h:
-	call sub_9ce6h
-	jp l9949h
-l845bh:
+hold_far:
+	call call_758d
+	jp call_b128
+hold_0a:
 	ld a,(ix+actor.kind)
 	cp 00ah
-	jr nc,l8450h
+	jr nc,hold_mov
 	ld a,(ix+actor.state)
 	sub 025h
 	cp 002h
-	jr c,l8450h
+	jr c,hold_mov
 	ld a,(pos0)
 	sub (ix+actor.pos0)
-	jr nc,l8475h
+	jr nc,hold_dx
 	neg
-l8475h:
+hold_dx:
 	cp 030h
-	jr nc,l8450h
+	jr nc,hold_mov
 	ld a,(pos1)
 	sub (ix+actor.pos1)
-	jr nc,l8483h
+	jr nc,hold_dy
 	neg
-l8483h:
+hold_dy:
 	cp 030h
-	jr nc,l8450h
+	jr nc,hold_mov
 	ld hl,0d42eh
 	ld a,(hl)
 	and a
@@ -692,21 +781,23 @@ l8483h:
 	ld (ix+actor.kept_state),a
 	ld (ix+actor.state),025h
 	ret
-sub_84a4h:
+; 84A4h. D450h is cleared. cmp_cell returning Z continues from the player
+; position. Any other result returns carry.
+range_z:
 	xor a
 	ld (0d450h),a
 	push bc
-	call sub_84f5h
+	call cmp_cell
 	pop bc
-	jp z,l8518h
+	jp z,z_aim
 	scf
 	ret
-l84b2h:
+ray_15:
 	ld a,(ix+actor.state)
 	cp 003h
 	ret nc
 	ld a,b
-	ld hl,l84edh
+	ld hl,ray_words
 	call lookup_word
 	ld a,l
 	exx
@@ -721,88 +812,92 @@ l84b2h:
 	ld e,000h
 	ld h,(ix+actor.pos1)
 	ld l,(ix+actor.pos1_frac)
-	call sub_8571h
+	call step_ray
 	ret c
 	ld a,(active_id)
 	sub 00ah
 	cp 002h
-	jp nc,l9949h
+	jp nc,call_b128
 	ld a,(moved)
 	and a
 	ret nz
-	jp l9949h
-l84edh:
-	ret m
-	nop
-	ex af,af'
-	nop
-	nop
-	ret m
-	nop
-	ex af,af'
-sub_84f5h:
+	jp call_b128
+; Four words. The kind-15 ray uses the low byte, index in B.
+ray_words:
+	defw 00f8h
+	defw 0008h
+	defw 0f800h
+	defw 0800h
+; 84F5h. A is the CA5Dh band. Z when it equals B.
+cmp_cell:
 	push bc
-	call sub_84fch
+	call pos_cell
 	pop bc
 	cp b
 	ret
-sub_84fch:
-	call sub_8079h
-sub_84ffh:
+; 84FCh. HL is pos0 and pos1. Falls into actor_de.
+pos_cell:
+	call pos_pair
+; 84FFh. DE is the actor position. 79D1h runs, then div_20 returns the band.
+actor_de:
 	ld d,(ix+actor.pos1)
 	ld e,(ix+actor.pos0)
 	call 079d1h
-sub_8508h:
+; 8508h. A is how many times 20h fits in CA5Dh+10h.
+div_20:
 	ld a,(0ca5dh)
 	add a,010h
 	ld c,000h
-l850fh:
+div_lp:
 	sub 020h
-	jr c,l8516h
+	jr c,div_c
 	inc c
-	jr l850fh
-l8516h:
+	jr div_lp
+div_c:
 	ld a,c
 	ret
-l8518h:
-	call sub_8079h
+z_aim:
+	call pos_pair
 	ex de,hl
-sub_851ch:
+; 851Ch. DE is a position. The deltas to the actor are halved until the
+; larger one is below 8. Bit 0 of B calls 443Ah and bit 1 calls 4442h.
+; Falls into step_ray.
+aim_step:
 	ld b,000h
 	ld a,e
 	sub (ix+actor.pos0)
-	jr nc,l8528h
+	jr nc,aim_x
 	neg
 	set 0,b
-l8528h:
+aim_x:
 	ld h,a
 	ld l,000h
 	ld a,d
 	sub (ix+actor.pos1)
-	jr nc,l8535h
+	jr nc,aim_y
 	neg
 	set 1,b
-l8535h:
+aim_y:
 	ld d,a
 	ld e,000h
 	call DCOMPR
 	ld c,000h
-	jr nc,l8542h
+	jr nc,aim_sw
 	ld c,001h
 	ex de,hl
-l8542h:
+aim_sw:
 	srl h
 	rr l
 	srl d
 	rr e
 	ld a,h
 	cp 008h
-	jr nc,l8542h
+	jr nc,aim_sw
 	ld a,c
 	and a
-	jr z,l8554h
+	jr z,aim_neg
 	ex de,hl
-l8554h:
+aim_neg:
 	rr b
 	call c,0443ah
 	rr b
@@ -817,10 +912,14 @@ l8554h:
 	exx
 	ld h,(ix+actor.pos1)
 	ld l,(ix+actor.pos1_frac)
-sub_8571h:
+; 8571h. D8BDh is cleared. HL and the alternate pair each add DE until H
+; reaches C0h, which returns carry. B is 1 or 3 from CA5Dh. ray_span
+; returning carry returns. ray_hit returning carry clears carry and
+; returns. Carry clear increments D8BDh and steps again.
+step_ray:
 	xor a
 	ld (0d8bdh),a
-l8575h:
+ray_lp:
 	ld c,000h
 	add hl,de
 	ld a,h
@@ -847,25 +946,28 @@ l8575h:
 	sub 008h
 	and 01fh
 	cp 010h
-	jr nc,l859fh
+	jr nc,ray_b1
 	ld b,001h
-l859fh:
-	call sub_85dfh
+ray_b1:
+	call ray_span
 	pop hl
 	ret c
 	push hl
 	ld hl,(0d8bbh)
-	call sub_85b4h
+	call ray_hit
 	ld hl,0d8bdh
 	inc (hl)
 	pop hl
-	jr nc,l8575h
+	jr nc,ray_lp
 	or a
 	ret
-sub_85b4h:
+; 85B4h. D450h clear compares L with pos0-4, within 18h, and H with
+; pos1-6, within 0Ch. Otherwise both axes are compared with CB83h and
+; CB85h through span_8.
+ray_hit:
 	ld a,(0d450h)
 	and a
-	jr nz,l85ceh
+	jr nz,hit_cb
 	ld a,(pos0)
 	sub 004h
 	sub l
@@ -877,61 +979,69 @@ sub_85b4h:
 	neg
 	cp 00ch
 	ret
-l85ceh:
+hit_cb:
 	ld a,(0cb83h)
 	sub l
-	call sub_85dah
+	call span_8
 	ret nc
 	ld a,(0cb85h)
 	sub h
-sub_85dah:
+; 85DAh. Carry when A+8 is below 10h.
+span_8:
 	add a,008h
 	cp 010h
 	ret
-sub_85dfh:
+; 85DFh. D840h of 0Ah, kind 15h, or kind 0Ah calls ray_lim first, and
+; carry clear returns. 7F37h is then called B times, adding 8 to L.
+; Carry means every call hit.
+ray_span:
 	ld a,(0d840h)
 	cp 00ah
-	jr z,l85f9h
+	jr z,span_lp
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 015h
-	jr z,l85f3h
+	jr z,span_ka
 	cp 00ah
-	jr nz,l85f9h
-l85f3h:
+	jr nz,span_lp
+span_ka:
 	push bc
-	call sub_860fh
+	call ray_lim
 	pop bc
 	ret nc
-l85f9h:
+span_lp:
 	push bc
-	call sub_8607h
+	call above_c0
 	pop bc
 	ret nc
 	ld a,l
 	add a,008h
 	ld l,a
-	djnz l85f9h
+	djnz span_lp
 	scf
 	ret
-sub_8607h:
+; 8607h. L at or above C0h returns carry. Otherwise the jump is to 7F37h.
+above_c0:
 	ld a,l
 	cp 0c0h
 	ccf
 	ret c
 	jp 07f37h
-sub_860fh:
+; 860Fh. Kind 0Ah uses a limit of 3. Frame 1 uses 5. Any other frame uses
+; 1. field_11 bit 7 set returns with carry clear. Carry is set when
+; D8BDh is at or above the limit.
+ray_lim:
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 00ah
 	ld b,003h
-	jr z,l8624h
+	jr z,lim_b
 	ld a,(ix+actor.frame)
 	ld b,001h
 	dec a
-	jr nz,l8624h
+	jr nz,lim_b
 	ld b,005h
-l8624h:
+lim_b:
 	ld a,(ix+actor.field_11)
 	rla
 	ccf
@@ -940,7 +1050,11 @@ l8624h:
 	cp b
 	ccf
 	ret
-sub_8630h:
+; 8630h. D44Fh set returns. Phase of 2 or more returns. Kind of 10h or
+; above returns. A cell mismatch returns. The actor band must equal B.
+; D and E each increase by 8, D450h is set, and aim_step returning carry
+; returns. D44Fh is set and the jump is to 9CFEh.
+held_ray:
 	ld a,(0d44fh)
 	and a
 	ret nz
@@ -951,7 +1065,7 @@ sub_8630h:
 	and 07fh
 	cp 010h
 	ret nc
-	call sub_8100h
+	call actor_cell
 	ret nz
 	push bc
 	ld a,(0cb83h)
@@ -959,7 +1073,7 @@ sub_8630h:
 	ld a,(0cb85h)
 	ld h,a
 	push hl
-	call sub_84ffh
+	call actor_de
 	pop de
 	pop bc
 	cp b
@@ -972,11 +1086,14 @@ sub_8630h:
 	ld e,a
 	ld a,001h
 	ld (0d450h),a
-	call sub_851ch
+	call aim_step
 	ret c
 	ld a,001h
 	ld (0d44fh),a
-	jp l9cfeh
+	jp bc_8318
+; 8671h. CA26h set returns. CA18h is cleared, CA26h is set, and stub_ptr
+; is cleared. The kind byte at 8698h selects stub_76 through stub_79.
+arm_ca26:
 	ld hl,0ca26h
 	ld a,(hl)
 	and a
@@ -987,16 +1104,18 @@ sub_8630h:
 	ld (0ca26h),a
 	ld hl,00000h
 	ld (stub_ptr),hl
+; 8685h. CA26h is already set. The kind lookup starts here.
+kind_ld:
 	ld a,(ix+actor.kind)
 	ld hl,08698h
 	call lookup_byte
 	call dispatch_a          ; word table follows
 
 jt_8691_start:
-	defw 06b69h
-	defw 06b6dh
-	defw 06b71h
-	defw 06c0bh
+	defw stub_76
+	defw stub_77
+	defw stub_78
+	defw stub_79
 jt_8691_end:
 	ld bc,00301h
 	nop
@@ -1007,12 +1126,15 @@ jt_8691_end:
 	inc bc
 	nop
 	inc bc
+; 86A4h. CA26h clear returns. It is cleared and 7A12h runs. Kind 1 returns
+; through bank 0F. Kind 2 or 6 returns through bank 0A.
+clr_ca26:
 	ld hl,0ca26h
 	ld a,(hl)
 	and a
 	ret z
 	ld (hl),000h
-	call 07a12h
+	call call_7c77_04
 	ld a,(ix+actor.kind)
 	cp 001h
 	jp z,page_a000_0f
@@ -1021,38 +1143,49 @@ jt_8691_end:
 	cp 006h
 	jp z,page_a000_0a
 	ret
+; 86C2h. CA26h is set, stub_ptr is cleared, and the jump is to stub_a6.
+set_ca26:
 	ld a,001h
 	ld (0ca26h),a
 	ld hl,00000h
 	ld (stub_ptr),hl
-	jp 06bd0h
+	jp stub_a6
+; 86D0h. DE is C692h. A set byte is cleared and HL is called.
+go_c692:
 	ld de,0c692h
-	jr l86d8h
+	jr jp_de
+; 86D5h. DE is C693h.
+go_c693:
 	ld de,0c693h
-l86d8h:
+jp_de:
 	ld a,(de)
 	and a
 	ret z
 	xor a
 	ld (de),a
 	jp (hl)
+; 86DEh. field_11 increments. Bit 0 set returns. Otherwise 902Eh runs and A is 0.
+tick_f11:
 	ld b,001h
 	inc (ix+actor.field_11)
 	ld a,(ix+actor.field_11)
 	and b
 	ret nz
-	call sub_902eh
+	call flip_fr
 	xor a
 	ret
-sub_86edh:
+; 86EDh. Kind must be 0Bh. D8A0h below 2 returns. The frame words are
+; loaded, the record is written at DC28h plus half the distance from
+; D800h, and the pattern is unpacked at DAA0h plus twice that distance.
+pat_0b:
 	ld a,(ix+actor.kind)
 	cp 00bh
 	ret nz
 	ld a,(0d8a0h)
 	cp 002h
 	ret c
-	call sub_87c1h
-	call sub_87e1h
+	call word_abe5
+	call word_ab35
 	push hl
 	push ix
 	pop hl
@@ -1064,7 +1197,7 @@ sub_86edh:
 	ld de,0dc28h
 	call add_de_a
 	pop hl
-	call sub_8764h
+	call spr_rec
 	push ix
 	pop hl
 	ld de,0d800h
@@ -1074,35 +1207,48 @@ sub_86edh:
 	ld de,0daa0h
 	add hl,de
 	ex de,hl
-	jp l880ah
-sub_8728h:
+	jp unpack_fr
+; 8728h. 10h bytes at DC28h are filled with E0h.
+fill_dc28:
 	ld bc,0000fh
-l872bh:
+e0_row:
 	ld hl,0dc28h
 	ld a,0e0h
 	jp fill_with
-	call sub_8739h
+; 8733h. spr_kind runs and the return is through bank 0E.
+spr_0e:
+	call spr_kind
 	jp page_a000_0e
-sub_8739h:
-	call sub_8728h
+; 8739h. DC28h is filled with E0h. Kind 0 returns. A cell mismatch
+; returns. The frame words are loaded and the pattern is unpacked at DAA0h.
+spr_kind:
+	call fill_dc28
 	ld a,(ix+actor.kind)
 	and a
 	ret z
-	call sub_8100h
+	call actor_cell
 	ret nz
-	call sub_87c1h
-	call sub_87e1h
-	call sub_8761h
-	jp l8807h
+	call word_abe5
+	call word_ab35
+	call de_dc28
+	jp de_daa0
+; 8751h. Bank 0E calls AF96h and the return is through pair 04.
+af96_04:
 	call page_a000_0e
 	call 0af96h
-	jr l87beh
+	jr back_38
+; 8759h. Bank 0E calls AE76h and the return is through pair 04.
+ae76_04:
 	call page_a000_0e
 	call 0ae76h
-	jr l87beh
-sub_8761h:
+	jr back_38
+; 8761h. DE is DC28h. Falls into spr_rec.
+de_dc28:
 	ld de,0dc28h
-sub_8764h:
+; 8764h. Bank 38 is paged. The record at HL is expanded by 4 into D8E0h
+; and into DE. Two rows store pos0+field_13 and pos1 plus the record
+; offsets. The return is through pair 04.
+spr_rec:
 	call page_a000_38
 	exx
 	push de
@@ -1130,17 +1276,17 @@ sub_8764h:
 	ld e,a
 	exx
 	ld b,002h
-l8789h:
+rec_row:
 	ld a,(ix+actor.pos0)
 	add a,(ix+actor.field_13)
 	ld c,a
 	ld a,(hl)
 	add a,a
 	ld a,0e0h
-	jr z,l8798h
+	jr z,rec_y
 	ld a,(hl)
 	add a,c
-l8798h:
+rec_y:
 	ld (de),a
 	exx
 	ld (de),a
@@ -1173,10 +1319,14 @@ l8798h:
 	ld a,e
 	add a,006h
 	ld e,a
-	djnz l8789h
-l87beh:
+	djnz rec_row
+back_38:
 	jp page_pair_04
-sub_87c1h:
+; 87C1h. Bank 38 is paged. The kind word at ABE5h is the base. Frame
+; below 80h adds twice the frame. A higher frame uses ACDDh plus twice
+; the frame with bit 7 cleared. That address is left in HL'. The return
+; is through pair 04.
+word_abe5:
 	call page_a000_38
 	exx
 	ld a,(ix+actor.kind)
@@ -1184,24 +1334,27 @@ sub_87c1h:
 	call lookup_word
 	ld a,(ix+actor.frame)
 	cp 080h
-	jr c,l87d8h
+	jr c,abe5_lo
 	ld hl,0acddh
-l87d8h:
+abe5_lo:
 	and 07fh
 	add a,a
 	call add_hl_a
 	exx
-	jr l87beh
-sub_87e1h:
+	jr back_38
+; 87E1h. Bank 38 is paged. Frame below 80h indexes the kind word from
+; AB35h. A higher frame indexes AB9Ch. The byte there selects a 4-byte
+; record at AB9Fh. HL is that record. The return is through pair 04.
+word_ab35:
 	call page_a000_38
 	ld a,(ix+actor.kind)
 	ld hl,0ab35h
 	call lookup_word
 	ld a,(ix+actor.frame)
 	cp 080h
-	jr c,l87f7h
+	jr c,ab35_lo
 	ld hl,0ab9ch
-l87f7h:
+ab35_lo:
 	and 07fh
 	call add_hl_a
 	ld a,(hl)
@@ -1209,78 +1362,88 @@ l87f7h:
 	add a,a
 	add a,a
 	call add_hl_a
-	jr l87beh
-l8807h:
+	jr back_38
+; 8807h. DE is DAA0h. Falls into unpack_fr.
+de_daa0:
 	ld de,0daa0h
-l880ah:
+; 880Ah. Bank 38 is paged. Frame below 82h uses AE23h, and any higher
+; frame uses AE2Ch. Frame below 80h instead uses the kind word at ACE1h.
+; Kind 4 with frame at or above 8 uses AD6Ch. Kind 3 with frame 12h uses
+; AD89h. Kind 0Ah with frame at or above 14h uses the timer low bits at
+; ADE2h. field_17 clear, kind 5, or field_17 odd keeps that list. Kind
+; 6, 0Ah, or 8 compares field_10 with 18h. Any other kind compares it
+; with 8. Below the limit uses AE38h, and at or above it uses AE35h.
+; The stream is unpacked at DE. Kind 7 with frame 8 also zeros 8 bytes
+; at DAA8h and 28h bytes at DAB8h.
+unpack_fr:
 	call page_a000_38
 	ld a,(ix+actor.frame)
 	ld b,a
 	cp 082h
 	ld hl,0ae23h
-	jr c,l881bh
+	jr c,fr_lo
 	ld hl,0ae2ch
-l881bh:
+fr_lo:
 	ld a,b
 	cp 080h
-	jr nc,l8861h
+	jr nc,fr_use
 	ld a,(ix+actor.kind)
 	ld b,a
 	ld hl,0ace1h
 	call lookup_word
 	ld a,b
 	cp 003h
-	jr z,l8857h
+	jr z,fr_k3
 	cp 004h
-	jr z,l884bh
+	jr z,fr_k4
 	cp 00ah
-	jr nz,l8861h
+	jr nz,fr_use
 	ld a,(ix+actor.frame)
 	cp 014h
-	jr c,l8861h
+	jr c,fr_use
 	ld a,(ix+actor.timer)
 	and 003h
 	ld hl,0ade2h
 	call lookup_word
-	jr l8861h
-l884bh:
+	jr fr_use
+fr_k4:
 	ld a,(ix+actor.frame)
 	cp 008h
-	jr c,l8861h
+	jr c,fr_use
 	ld hl,0ad6ch
-	jr l8861h
-l8857h:
+	jr fr_use
+fr_k3:
 	ld a,(ix+actor.frame)
 	cp 012h
-	jr nz,l8861h
+	jr nz,fr_use
 	ld hl,0ad89h
-l8861h:
+fr_use:
 	ld a,(ix+actor.field_17)
 	ld b,a
 	and a
-	jr z,l8892h
+	jr z,fr_unp
 	ld a,(ix+actor.kind)
 	cp 005h
-	jr z,l8892h
+	jr z,fr_unp
 	ld a,b
 	rra
-	jr c,l8892h
+	jr c,fr_unp
 	ld a,(ix+actor.kind)
 	ld c,018h
 	cp 006h
-	jr z,l8886h
+	jr z,fr_c18
 	cp 00ah
-	jr z,l8886h
+	jr z,fr_c18
 	cp 008h
-	jr z,l8886h
+	jr z,fr_c18
 	ld c,008h
-l8886h:
+fr_c18:
 	ld a,(ix+actor.field_10)
 	cp c
 	ld hl,0ae35h
-	jr nc,l8892h
+	jr nc,fr_unp
 	ld hl,0ae38h
-l8892h:
+fr_unp:
 	ex de,hl
 	call unpack
 	call page_pair_04
@@ -1296,17 +1459,24 @@ l8892h:
 	ld hl,0dab8h
 	ld bc,00027h
 	jp fill_byte
+; 88B7h. D800h of 1 draws the page-38 block. Any value other than 2 returns.
+; A cell mismatch returns. D8A6h set skips the first draw. Otherwise it is
+; set, an 80h by 1 HMMV is issued on page 1, AA35h is unpacked to E900h,
+; and the bytes are blitted until FFh. A 40h by 80h copy follows. D801h
+; below 6 returns. Otherwise a second copy runs and AB7Dh is called twice
+; under bank 0A.
+draw_d8:
 	ld a,(0d800h)
 	dec a
-	jp z,l8947h
+	jp z,d8_alt
 	dec a
 	ret nz
-	call sub_8940h
+	call cell_d800
 	ret nz
 	ld hl,0d8a6h
 	ld a,(hl)
 	and a
-	jr nz,l8915h
+	jr nz,d8_more
 	inc (hl)
 	xor a
 	ld h,a
@@ -1322,22 +1492,22 @@ l8892h:
 	call unpack
 	ld hl,0e900h
 	ld de,00000h
-l88efh:
+d8_blit:
 	ld a,(hl)
 	ld b,a
 	inc b
-	jr z,l8904h
+	jr z,d8_copy
 	call blit8_other
 	inc hl
 	ld a,d
 	add a,008h
 	ld d,a
-	jr nc,l88efh
+	jr nc,d8_blit
 	ld a,e
 	add a,008h
 	ld e,a
-	jr l88efh
-l8904h:
+	jr d8_blit
+d8_copy:
 	call page_pair_04
 	ld h,000h
 	ld l,h
@@ -1347,8 +1517,8 @@ l8904h:
 	ld c,080h
 	ld a,009h
 	call hmmm
-l8915h:
-	call sub_89b4h
+d8_more:
+	call call_b1fd
 	ld a,(0d801h)
 	cp 006h
 	ret c
@@ -1366,44 +1536,50 @@ l8915h:
 	and 003h
 	call 0ab7dh
 	jp page_pair_04
-sub_8940h:
+; 8940h. IX is D800h. Z when the cells match.
+cell_d800:
 	ld ix,0d800h
-	jp sub_8100h
-l8947h:
-	call sub_8940h
+	jp actor_cell
+d8_alt:
+	call cell_d800
 	ret nz
 	ld hl,04800h
 	ld de,00000h
 	ld bc,03060h
 	call hmmm_to_other
 	ld de,03000h
-l895ah:
+d8_page:
 	call page_a000_38
 	ld hl,00303h
 	ld (idx0),hl
 	ld hl,0a9edh
 	ld bc,00c06h
-	call sub_896fh
+	call blit_rc
 	jp page_pair_04
-sub_896fh:
+; 896Fh. C is the row length and B is the row count. Each byte is blitted
+; 8 pixels to the right, and each row steps Y by 8.
+blit_rc:
 	push bc
 	push de
 	ld b,c
-l8972h:
+blit_col:
 	ld a,(hl)
 	call blit8_other
 	inc hl
 	ld a,d
 	add a,008h
 	ld d,a
-	djnz l8972h
+	djnz blit_col
 	pop de
 	ld a,e
 	add a,008h
 	ld e,a
 	pop bc
-	djnz sub_896fh
+	djnz blit_rc
 	ret
+; 8986h. Pager 7, cell0 of 8, and cell1 of 7 are required. D800h must be 1.
+; D801h clear draws the page-38 block. Any other value returns.
+cell_0708:
 	ld a,(pager_index)
 	cp 007h
 	ret nz
@@ -1422,98 +1598,113 @@ l8972h:
 	ld a,(hl)
 	and a
 	ld de,04800h
-	jp z,l895ah
+	jp z,d8_page
 	ret
+; 89A8h. Bank 06 calls B239h and the A000 bank is restored.
+call_b239:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b239h
-	jr l89beh
-sub_89b4h:
+	jr pop_a6
+; 89B4h. Bank 06 calls B1FDh and the A000 bank is restored.
+call_b1fd:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b1fdh
-l89beh:
+pop_a6:
 	pop af
 	push af
 	jp page_a000
-	call sub_8c77h
+; 89C3h. B1DAh runs. IX is D800h. D8A0h set walks four slots. Otherwise
+; kind 5 or 6, or CA77h clear, continues. gfx_id clear walks three slots
+; from D800h. gfx_id set runs the one actor at D860h. Kind 0Bh also calls pat_0b.
+step_d8:
+	call call_b1da
 	ld ix,0d800h
 	ld a,(0d8a0h)
 	and a
-	jr nz,l8a34h
+	jr nz,walk_4
 	ld a,(ix+actor.kind)
 	cp 006h
-	jr z,l89e0h
+	jr z,k56_go
 	cp 005h
-	jr z,l89e0h
+	jr z,k56_go
 	ld a,(0ca77h)
 	and a
 	ret nz
-l89e0h:
+k56_go:
 	ld a,(gfx_id)
 	and a
 	ld b,003h
-	jr z,l8a36h
+	jr z,walk_n
 	ld ix,0d860h
-sub_89ech:
+; 89ECh. Kind 0 returns. disp_kind runs. field_17 clear returns. It
+; counts down. Kind 2 or 4, while it is still set, jumps to the color
+; write with that value. At 0, kind 5 returns. Kind 9 clears field_13.
+; field_10 clear returns. Kind 0Bh returns when state-3 is 4 or more.
+; Otherwise field_16 is set.
+tick_f17:
 	ld a,(ix+actor.kind)
 	and a
 	ret z
-	call sub_8a4bh
+	call disp_kind
 	ld a,(ix+actor.field_17)
 	and a
 	ret z
 	dec (ix+actor.field_17)
-	jr nz,l8a24h
+	jr nz,f17_nz
 	ld a,(ix+actor.kind)
 	ld c,a
 	cp 005h
 	ret z
 	cp 009h
-	jr nz,l8a0dh
+	jr nz,f17_09
 	ld (ix+actor.field_13),000h
-l8a0dh:
+f17_09:
 	ld a,(ix+actor.field_10)
 	and a
 	ret z
 	ld a,c
 	cp 00bh
-	jr nz,l8a1fh
+	jr nz,f17_on
 	ld a,(ix+actor.state)
 	sub 003h
 	cp 004h
 	ret nc
-l8a1fh:
+f17_on:
 	ld (ix+actor.field_16),001h
 	ret
-l8a24h:
+f17_nz:
 	ld a,(ix+actor.kind)
 	cp 002h
-	jr z,l8a2eh
+	jr z,f17_col
 	cp 004h
 	ret nz
-l8a2eh:
+f17_col:
 	ld a,(ix+actor.field_17)
-	jp l8d48h
-l8a34h:
+	jp vdp_bit
+walk_4:
 	ld b,004h
-l8a36h:
+walk_n:
 	push bc
-	call sub_89ech
+	call tick_f17
 	ld a,(ix+actor.kind)
 	cp 00bh
-	call z,sub_86edh
+	call z,pat_0b
 	ld bc,00020h
 	add ix,bc
 	pop bc
-	djnz l8a36h
+	djnz walk_n
 	ret
-sub_8a4bh:
+; 8A4Bh. Handler 0Eh with state at or above 20h returns. A higher state
+; jumps through the word table at 8AD8h. Otherwise kind-1 jumps through
+; the table at 8A8Dh, and the kind then selects one of the twelve handlers.
+disp_kind:
 	ld a,(handler_index)
 	cp 00eh
-	jr z,l8a69h
+	jr z,st_0e
 	ld a,(ix+actor.state)
 	sub 020h
 	ld hl,l8ad8h
@@ -1522,63 +1713,77 @@ sub_8a4bh:
 	dec a
 	ld hl,l8a8dh
 	call 0424eh
-	jr l8a6fh
-l8a69h:
+	jr kind_tab
+st_0e:
 	ld a,(ix+actor.state)
 	cp 020h
 	ret nc
-l8a6fh:
+kind_tab:
 	ld a,(ix+actor.kind)
 	call dispatch_a          ; word table follows
 
 jt_8a75_start:
 	defw 08bdfh
-	defw 08ad0h
+	defw b800_04
 	defw 08bdfh
-	defw 08739h
-	defw 08739h
+	defw spr_kind
+	defw spr_kind
 	defw 08bdfh
-	defw 08ac8h
+	defw skip_77
 	defw 0b2cdh
 	defw 0bd3bh
-	defw 08739h
+	defw spr_kind
 	defw 0b56ah
 	defw 08bdfh
 l8a8dh:
-	defw 08aabh
-	defw 08aa3h
+	defw b8ec_04
+	defw aa78_04
 	defw 0a5f3h
 	defw 0ac1fh
 	defw 0afa4h
-	defw 08ab3h
+	defw ab9e_04
 	defw 0b2b2h
 	defw 0bd46h
 	defw 0b923h
 	defw 0b573h
-	defw 08abch
+	defw ad0f_04
 jt_8a75_end:
+; 8AA3h. Bank 0A calls AA78h and the return is through pair 04.
+aa78_04:
 	call page_a000_0a
 	call 0aa78h
-	jr l8ab9h
+	jr back_k
+; 8AABh. Bank 0F calls B8ECh and the return is through pair 04.
+b8ec_04:
 	call page_a000_0f
 	call 0b8ech
-	jr l8ab9h
+	jr back_k
+; 8AB3h. Bank 0E calls AB9Eh and the return is through pair 04.
+ab9e_04:
 	call page_a000_0e
 	call 0ab9eh
-l8ab9h:
+back_k:
 	jp page_pair_04
+; 8ABCh. Bank 0E calls AD0Fh and the return is through pair 04.
+ad0f_04:
 	call page_a000_0e
 	call 0ad0fh
-	jr l8ab9h
+	jr back_k
+; 8AC4h. 7A88h runs and HL is called.
+go_7a88:
 	call 07a88h
 	jp (hl)
+; 8AC8h. CA77h set returns. Otherwise spr_kind runs.
+skip_77:
 	ld a,(0ca77h)
 	and a
 	ret nz
-	jp sub_8739h
+	jp spr_kind
+; 8AD0h. Bank 0F calls B800h and the return is through pair 04.
+b800_04:
 	call page_a000_0f
 	call 0b800h
-	jr l8ab9h
+	jr back_k
 l8ad8h:
 	call p,0528ah
 	adc a,e
@@ -1606,7 +1811,14 @@ l8ad8h:
 	adc a,e
 	ld l,(hl)
 	adc a,l
-	call sub_8c59h
+; 8AF4h. field_0f and move are cleared. D8AEh and busy are set. Kind 2
+; sets the timer to 48h and the state to 26h. Kind 1 sets the timer to 18h
+; and the state to 2Ah. Kind 8 stores 3 at CB5Ah, calls 7A68h, and sets
+; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
+; unpacks FE00h, and calls mark_ff, call_b14e, and inc_state. 6B12h runs
+; and the jump is to stub_86, except for kind 2 and kind 8.
+freeze_20:
+	call mark_ff
 	xor a
 	ld (ix+actor.field_0f),a
 	ld (ix+actor.move),a
@@ -1615,74 +1827,85 @@ l8ad8h:
 	ld (busy),a
 	ld a,(ix+actor.kind)
 	cp 001h
-	jr z,l8b30h
+	jr z,k1_fr
 	cp 002h
-	jr z,l8b27h
+	jr z,k2_fr
 	cp 008h
-	jr z,l8b41h
+	jr z,k8_fr
 	ld (ix+actor.timer),00ch
 	ld (ix+actor.frame),080h
-	call sub_6faeh
-	call sub_8c68h
-	call sub_8bdch
-	jr l8b3bh
-l8b27h:
+	call unpack_fe00
+	call call_b14e
+	call inc_state
+	jr fr_86
+k2_fr:
 	ld (ix+actor.timer),048h
 	ld (ix+actor.state),026h
 	ret
-l8b30h:
+k1_fr:
 	ld (ix+actor.timer),018h
 	ld (ix+actor.state),02ah
-	call sub_8100h
-l8b3bh:
+	call actor_cell
+fr_86:
 	call 06b12h
-	jp 06c3fh
-l8b41h:
-	call sub_8d78h
+	jp stub_86
+k8_fr:
+	call join_c14
 	ld a,003h
 	ld (0cb5ah),a
 	call 07a68h
 	ld a,00dh
 	ld (op_id),a
 	ret
+; 8B52h. The timer counts down. While it is set, bits 0 and 1 both clear
+; increments the frame, and spr_kind runs. At 0, D8AEh is cleared, DC28h
+; is filled with E0h, the timer becomes 18h, and the state increments.
+timer_80:
 	dec (ix+actor.timer)
-	jr z,l8b64h
+	jr z,t80_z
 	ld a,(ix+actor.timer)
 	and 003h
-	jr nz,l8b61h
+	jr nz,t80_nz
 	inc (ix+actor.frame)
-l8b61h:
-	jp sub_8739h
-l8b64h:
+t80_nz:
+	jp spr_kind
+t80_z:
 	xor a
 	ld (0d8aeh),a
-	call sub_8728h
-l8b6bh:
+	call fill_dc28
+t18_ld:
 	ld (ix+actor.timer),018h
-	jp sub_8bdch
+	jp inc_state
+; 8B72h. The timer counts down and returns until it hits 0. bar_kind runs
+; and DC28h is filled. Kind 5, 0Ah, or 6 sets the state to 24h. Any other
+; kind reloads the timer with 18h and increments the state.
+timer_18:
 	dec (ix+actor.timer)
 	ret nz
-	call sub_8b90h
-	call sub_8728h
+	call bar_kind
+	call fill_dc28
 	ld a,(ix+actor.kind)
 	cp 005h
-	jr z,l8b8bh
+	jr z,st_24
 	cp 00ah
-	jr z,l8b8bh
+	jr z,st_24
 	cp 006h
-	jr nz,l8b6bh
-l8b8bh:
+	jr nz,t18_ld
+st_24:
 	ld (ix+actor.state),024h
 	ret
-sub_8b90h:
+; 8B90h. The kind byte at 8BAAh selects the path. A zero byte calls
+; 6278h and stub_4d. bar_level is set from bar_width, and the jump is
+; to 42A2h.
+bar_kind:
 	ld a,(ix+actor.kind)
 	ld hl,08baah
 	call lookup_byte
 	and a
-	jr nz,l8ba2h
+	jr nz,bar_set
 	call 06278h
-	call 06c53h
-l8ba2h:
+	call stub_4d
+bar_set:
 	ld a,(bar_width)
 	ld (bar_level),a
 	jp 042a2h
@@ -1693,71 +1916,83 @@ l8ba2h:
 	nop
 	ld bc,00101h
 	nop
+; 8BB6h. busy and field_16 are cleared. Kind 0Ah compares screen_id
+; with 0Ah, kind 9 with 2, kind 6 with 4, and any other kind with 3. A
+; match stores 1 at busy. The state increments.
+busy_off:
 	xor a
 	ld (busy),a
 	ld (ix+actor.field_16),a
 	ld a,(ix+actor.kind)
 	cp 00ah
 	ld b,00ah
-	jr z,l8bd2h
+	jr z,scr_cp
 	cp 009h
 	ld b,002h
-	jr z,l8bd2h
+	jr z,scr_cp
 	inc b
 	cp 006h
-	jr nz,l8bd2h
+	jr nz,scr_cp
 	inc b
-l8bd2h:
+scr_cp:
 	ld a,(screen_id)
 	cp b
 	ret nz
 	ld a,001h
 	ld (busy),a
-sub_8bdch:
+; 8BDCh. The state increments.
+inc_state:
 	inc (ix+actor.state)
 	ret
+; 8BE0h. Kind 0Ah stores 1 at D529h. Any other kind stores it at D509h.
+; The kind is then cleared.
+mark_0a:
 	ld a,(ix+actor.kind)
 	cp 00ah
 	ld hl,0d509h
-	jr nz,l8bedh
+	jr nz,mark_st
 	ld hl,0d529h
-l8bedh:
+mark_st:
 	ld (hl),001h
-	jr l8c14h
+	jr clr_kind
+; 8BF1h. The timer counts down and returns until it hits 0. Kind 3 uses
+; 23h, kind 4 uses 24h, kind 7 uses 29h, and kind 9 uses 2Dh. Any other
+; kind returns. stub_42 and pos_m8 run, then the kind is cleared.
+timer_42:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,(ix+actor.kind)
 	cp 003h
 	ld c,023h
-	jr z,l8c0eh
+	jr z,stub_c
 	inc c
 	cp 004h
-	jr z,l8c0eh
+	jr z,stub_c
 	cp 007h
 	ld c,029h
-	jr z,l8c0eh
+	jr z,stub_c
 	cp 009h
 	ld c,02dh
 	ret nz
-l8c0eh:
-	call 06c3bh
-	call sub_8c4ah
-l8c14h:
+stub_c:
+	call stub_42
+	call pos_m8
+clr_kind:
 	ld a,(ix+actor.kind)
 	ld b,a
 	cp 009h
-	jr nz,l8c26h
+	jr nz,k9_clr
 	ld a,001h
 	ld (0d8a9h),a
 	ld a,00ah
 	ld (0d840h),a
-l8c26h:
+k9_clr:
 	ld a,b
 	cp 005h
-	jr nz,l8c30h
+	jr nz,k5_clr
 	ld a,008h
 	ld (0d820h),a
-l8c30h:
+k5_clr:
 	xor a
 	ld (0ca26h),a
 	ld (ix+actor.kind),a
@@ -1769,8 +2004,9 @@ l8c30h:
 	cp 008h
 	ret z
 	ld bc,0000fh
-	jp l872bh
-sub_8c4ah:
+	jp e0_row
+; 8C4Ah. D is pos1-8 and E is pos0-8. The jump is to 7AC0h.
+pos_m8:
 	ld a,(ix+actor.pos1)
 	sub 008h
 	ld d,a
@@ -1778,52 +2014,70 @@ sub_8c4ah:
 	sub 008h
 	ld e,a
 	jp 07ac0h
-sub_8c59h:
+; 8C59h. The byte at D87Fh plus the kind is set to FFh.
+mark_ff:
 	ld a,(ix+actor.kind)
 	ld hl,0d87fh
 	call add_hl_a
 	ld (hl),0ffh
 	ret
-	call sub_8c59h
-sub_8c68h:
+; 8C65h. mark_ff runs and falls into call_b14e.
+ff_b14e:
+	call mark_ff
+; 8C68h. Bank 06 calls B14Eh and the A000 bank is restored.
+call_b14e:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b14eh
-l8c72h:
+pop_06:
 	pop af
 	push af
 	jp page_a000
-sub_8c77h:
+; 8C77h. Bank 06 calls B1DAh and the A000 bank is restored.
+call_b1da:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b1dah
-	jr l8c72h
+	jr pop_06
+; 8C83h. Bank 0A calls AD12h. The timer counts down and returns until it
+; hits 0. hdr_a81b_04 runs, the timer becomes 60h, field_0f is cleared,
+; D8BAh is set, and the state increments.
+ad12_04:
 	call page_a000_0a
 	call 0ad12h
 	call page_pair_04
 	dec (ix+actor.timer)
 	ret nz
-	call 06f5eh
+	call hdr_a81b_04
 	ld (ix+actor.timer),060h
 	xor a
 	ld (ix+actor.field_0f),a
 	inc a
 	ld (0d8bah),a
-	jp sub_8bdch
+	jp inc_state
+; 8CA2h. Bank 0A calls ADC3h and AE9Ch. While the timer is set, bit 0 of
+; it selects the R#7 color. At 0 the color write runs with A clear, 6B12h
+; and stub_86 run, the screen turns off, the timer becomes 30h, and the
+; state increments.
+adc3_04:
 	call page_a000_0a
 	call 0adc3h
 	call 0ae9ch
 	call page_pair_04
 	dec (ix+actor.timer)
-	jp nz,l8d45h
+	jp nz,col_a
 	xor a
-	call l8d48h
-	call l8b3bh
+	call vdp_bit
+	call fr_86
 	call screen_off
 	ld (ix+actor.timer),030h
-	jp sub_8bdch
+	jp inc_state
+; 8CC5h. IX is saved. The play bytes are cleared, busy is set, 80h bytes
+; at CC80h are zeroed, and both pages are cleared. The screen is rebuilt
+; with pos0 and pos1 at 60h and dir 2. stub_64 runs and the screen turns on.
+wipe_play:
 	push ix
 	call 045beh
 	xor a
@@ -1845,7 +2099,7 @@ sub_8c77h:
 	call fill_byte
 	ld a,009h
 	ld (0d820h),a
-	call sub_8d78h
+	call join_c14
 	ld d,000h
 	call clear_page
 	ld d,001h
@@ -1854,7 +2108,7 @@ sub_8c77h:
 	call redraw_pair04
 	call chrome_04
 	ld a,001h
-	call l8d48h
+	call vdp_bit
 	ld a,060h
 	ld (pos0),a
 	ld (pos1),a
@@ -1866,83 +2120,108 @@ sub_8c77h:
 	call vdp_wait
 	ld bc,00600h
 	call WRTVDP
-	call 06caeh
+	call stub_64
 	pop ix
 	jp screen_on
+; 8D40h. The timer counts down. Until it hits 0, bit 0 picks R#7 color
+; 0Fh or 07h. At 0, 20h bytes at DC28h are filled with E0h and the state
+; increments.
+timer_vdp:
 	dec (ix+actor.timer)
-	jr z,l8d52h
-l8d45h:
+	jr z,t_e0
+col_a:
 	ld a,(ix+actor.timer)
-l8d48h:
+vdp_bit:
 	rra
 	ld bc,00f07h
-	jr c,l8d4fh
+	jr c,vdp_wr
 	ld b,c
-l8d4fh:
+vdp_wr:
 	jp WRTVDP
-l8d52h:
+t_e0:
 	ld bc,0001fh
-	call l872bh
-	jp sub_8bdch
+	call e0_row
+	jp inc_state
+; 8D5Bh. D8AEh is cleared, FA00h is unpacked, bank 06 calls B2D6h, and
+; the timer reload runs.
+fa00_06:
 	xor a
 	ld (0d8aeh),a
-	call 06fbeh
+	call unpack_fa00
 	call page_a000_06
 	call 0b2d6h
 	call page_pair_04
-	jp l8b6bh
+	jp t18_ld
+; 8D6Eh. Bank 06 calls B31Dh. Carry returns. Otherwise mark_ff runs and
+; the kind is cleared.
+b31d_04:
 	call page_a000_06
 	call 0b31dh
 	call page_pair_04
 	ret c
-sub_8d78h:
-	call sub_8c68h
-	jp l8c14h
+; 8D78h. call_b14e runs and the kind is cleared.
+join_c14:
+	call call_b14e
+	jp clr_kind
+; 8D7Eh. Bank 08 loads the kind word, then bit_1a, mask_03, and split_12
+; run. field_0f becomes 3 and the state increments. The return is through
+; pair 04.
+seq_08:
 	call page_a000_08
-	call sub_8d99h
-	call sub_8e19h
-	call sub_8e33h
-	call sub_8e65h
+	call word_b050
+	call bit_1a
+	call mask_03
+	call split_12
 	call page_pair_04
 	ld a,003h
 	ld (ix+actor.field_0f),a
-l8d95h:
+st_inc:
 	inc (ix+actor.state)
 	ret
-sub_8d99h:
+; 8D99h. The pager word at B050h is the list. field_11 selects the word
+; returned in HL.
+word_b050:
 	ld a,(pager_index)
 	ld hl,0b050h
 	call lookup_word
 	ld a,(ix+actor.field_11)
 	jp lookup_word
+; 8DA8h. Bank 08 calls A13Bh and the return is through pair 04.
+a13b_04:
 	call page_a000_08
 	call 0a13bh
-	jr l8ddbh
+	jr back_08
+; 8DB0h. Bank 08 loads the kind word. field_0f selects the byte. A byte
+; of FFh clears field_0f. Bit 7 set takes the frame path. Otherwise bit_1a,
+; mask_03, and split_12 run, field_0f increases by 3, and the state becomes
+; 1. The return is through pair 04.
+seq_0f:
 	call page_a000_08
-	call sub_8d99h
+	call word_b050
 	ld d,h
 	ld e,l
 	ld a,(ix+actor.field_0f)
 	call lookup_byte
 	inc a
-	call z,sub_8ddeh
+	call z,clr_0f
 	ld a,(hl)
 	rla
-	jr c,l8de4h
-	call sub_8e19h
-	call sub_8e33h
-	call sub_8e65h
+	jr c,bit7_fr
+	call bit_1a
+	call mask_03
+	call split_12
 	ld a,(ix+actor.field_0f)
 	add a,003h
 	ld (ix+actor.field_0f),a
 	ld (ix+actor.state),001h
-l8ddbh:
+back_08:
 	jp page_pair_04
-sub_8ddeh:
+; 8DDEh. field_0f is cleared and HL is exchanged with DE.
+clr_0f:
 	ld (ix+actor.field_0f),000h
 	ex de,hl
 	ret
-l8de4h:
+bit7_fr:
 	ld a,(hl)
 	and 003h
 	add a,a
@@ -1954,41 +2233,52 @@ l8de4h:
 	inc (ix+actor.field_0f)
 	ld a,(ix+actor.kind)
 	cp 006h
-	jp nz,l8d95h
+	jp nz,st_inc
 	ld (ix+actor.timer),020h
 	ld a,(ix+actor.field_2d)
 	inc (ix+actor.field_2d)
 	rra
 	ld a,010h
-	jr nc,l8e15h
+	jr nc,st_13
 	ld a,013h
-l8e15h:
+st_13:
 	ld (ix+actor.state),a
 	ret
-sub_8e19h:
+; 8E19h. field_1a is 1 when bit 6 of the byte at HL is set.
+bit_1a:
 	ld a,(hl)
 	rla
 	rla
 	ld a,000h
-	jr nc,l8e21h
+	jr nc,f1a_st
 	inc a
-l8e21h:
+f1a_st:
 	ld (ix+actor.field_1a),a
 	ret
-sub_8e25h:
-	call sub_8e37h
-	jr l8ddbh
-	call sub_8e37h
+; 8E25h. call_b592 runs and the return is through pair 04.
+b592_04:
+	call call_b592
+	jr back_08
+; 8E2Ah. call_b592 runs. The return goes through banks 1-3 and pair 04,
+; then through bank 0E.
+b592_0e:
+	call call_b592
 	call after_123_pair_04
 	jp page_a000_0e
-sub_8e33h:
+; 8E33h. A is the low 2 bits of the byte at HL, and HL steps. Falls into
+; call_b592.
+mask_03:
 	ld a,(hl)
 	and 003h
 	inc hl
-sub_8e37h:
+; 8E37h. Bank 06 calls B592h with A, and bank 08 is left mapped.
+call_b592:
 	call page_a000_06
 	call 0b592h
 	jp page_a000_08
+; 8E40h. C selects a 4-byte record at DE. The bytes fill the dpos0 and
+; dpos1 words. C below 2 sets move to 1. Any other C sets move to 2.
+load_dpos:
 	ld a,c
 	add a,a
 	add a,a
@@ -2007,21 +2297,25 @@ sub_8e37h:
 	ld a,c
 	cp 002h
 	ld a,001h
-	jr c,l8e61h
+	jr c,mv_st
 	inc a
-l8e61h:
+mv_st:
 	ld (ix+actor.move),a
 	ret
-sub_8e65h:
+; 8E65h. The byte at HL is split into nibbles. field_12 is the high
+; nibble and field_13 is the low nibble. The next byte is stored at
+; field_14.
+split_12:
 	ld a,(hl)
-	call sub_8e75h
+	call split_nib
 	ld (ix+actor.field_12),e
 	ld (ix+actor.field_13),d
 	inc hl
 	ld a,(hl)
 	ld (ix+actor.field_14),a
 	ret
-sub_8e75h:
+; 8E75h. E is the high nibble of A and D is the low nibble.
+split_nib:
 	push af
 	rrca
 	rrca
@@ -2033,12 +2327,17 @@ sub_8e75h:
 	and 00fh
 	ld d,a
 	ret
+; 8E82h. A cell match with field_12 and field_13 compares the axis chosen
+; by move bit 0 with field_14. Bit 7 of that delta clear negates both values
+; first. Carry means the adjusted position is below the adjusted limit. A mismatch,
+; or a miss, calls B88Fh and returns with carry clear.
+cell_step:
 	ld a,(ix+actor.cell0)
 	cp (ix+actor.field_12)
-	jr nz,l8eb9h
+	jr nz,step_b8
 	ld a,(ix+actor.cell1)
 	cp (ix+actor.field_13)
-	jr nz,l8eb9h
+	jr nz,step_b8
 	ld a,(ix+actor.move)
 	rra
 	ld a,(ix+actor.pos0)
@@ -2049,7 +2348,7 @@ sub_8e75h:
 l8ea4h:
 	ld c,(ix+actor.field_14)
 	rl b
-	jr c,l8eb7h
+	jr c,step_cp
 	neg
 	sub 040h
 	ld b,a
@@ -2058,41 +2357,48 @@ l8ea4h:
 	sub 040h
 	ld c,a
 	ld a,b
-l8eb7h:
+step_cp:
 	cp c
 	ret c
-l8eb9h:
-	call sub_80e6h
+step_b8:
+	call bank_b88f
 	or a
 	ret
+; 8EBEh. Bank 06 calls B5FBh and the A000 bank is restored.
+call_b5fb:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b5fbh
-l8ec8h:
+pop_b5:
 	pop af
 	push af
 	jp page_a000
-l8ecdh:
+; 8ECDh. Bank 06 calls B626h and the A000 bank is restored.
+call_b626:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b626h
-	jr l8ec8h
-l8ed9h:
+	jr pop_b5
+; 8ED9h. Kind 0Bh or 0Ch, or a timer that hits 0, restores move, state,
+; and frame from the saved bytes. field_10 becomes 3 and the timer
+; becomes 10h. Otherwise, when tick is a multiple of 8, bank 06 calls
+; B5E2h and the return is through pair 04.
+kept_wait:
 	ld a,(ix+actor.kind)
 	cp 00bh
-	jr z,l8ef2h
+	jr z,kept_ld
 	cp 00ch
-	jr z,l8ef2h
+	jr z,kept_ld
 	dec (ix+actor.timer)
-	jr z,l8ef2h
-l8ee9h:
+	jr z,kept_ld
+tick_8:
 	ld a,(tick)
 	and 007h
 	ret nz
-	jp l8f0dh
-l8ef2h:
+	jp b5e2_04
+kept_ld:
 	ld a,(ix+actor.kept_move)
 	ld (ix+actor.move),a
 	ld a,(ix+actor.kept_state)
@@ -2102,93 +2408,109 @@ l8ef2h:
 	ld (ix+actor.field_10),003h
 	ld (ix+actor.timer),010h
 	ret
-l8f0dh:
+b5e2_04:
 	call page_a000_06
 	call 0b5e2h
 	jp page_pair_04
-l8f16h:
-	call sub_806fh
+; 8F16h. B9DCh returning carry returns. State 8 calls B626h. State 9
+; restores the saved bytes. Any other state selects one of four handlers.
+state_go:
+	call save_b9dc
 	ret c
 	ld a,(ix+actor.state)
 	cp 008h
-	jp z,l8ecdh
+	jp z,call_b626
 	cp 009h
-	jp z,l8ed9h
+	jp z,kept_wait
 	call dispatch_a          ; word table follows
 
 jt_8f2a_start:
-	defw 08f32h
-	defw 08f56h
-	defw 08fadh
-	defw 08fbbh
+	defw wait_go
+	defw frame_bit
+	defw timer_2
+	defw reload_mv
 jt_8f2a_end:
+; 8F32h. wait counts down and returns until it hits 0. The direction
+; bits are resolved, B592h runs, and the timer becomes the low nibble from
+; 4256h plus 8. The state increments.
+wait_go:
 	ld a,(ix+actor.wait)
 	and a
-	jr z,l8f3ch
+	jr z,wait_z
 	dec (ix+actor.wait)
 	ret nz
-l8f3ch:
-	call sub_90a9h
-	call sub_908ch
+wait_z:
+	call side_bits
+	call axis_3c
 	and b
-	call sub_907ah
-	call sub_8e37h
+	call low_bit
+	call call_b592
 	call 04256h
 	and 00fh
 	add a,008h
 	ld (ix+actor.timer),a
-	jp l8d95h
-	call sub_90c8h
+	jp st_inc
+; 8F56h. 90C8h runs. The frame's low two bits, taken after a rotate,
+; select a bit. That bit set in C, or the timer hitting 0, saves move,
+; clears it, sets the timer to 4, and increments the state. While the timer
+; is set and the bit is clear, B is 4 and 9022h runs.
+frame_bit:
+	call probe_4
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
 	ld b,001h
-	jr z,l8f70h
+	jr z,bit_b
 	dec a
 	ld b,002h
-	jr z,l8f70h
+	jr z,bit_b
 	dec a
 	ld b,004h
-	jr z,l8f70h
+	jr z,bit_b
 	dec a
 	ld b,008h
-l8f70h:
+bit_b:
 	ld a,b
 	and c
-	jr nz,l8f79h
+	jr nz,bit_hit
 	dec (ix+actor.timer)
-	jr nz,l8f95h
-l8f79h:
-	call sub_8fd4h
+	jr nz,bit_miss
+bit_hit:
+	call pick_bit
 	push af
-	call sub_8f9ah
+	call flip_move
 	pop af
-	call sub_8e37h
+	call call_b592
 	ld (ix+actor.timer),004h
 	ld a,(ix+actor.move)
 	ld (ix+actor.field_16),a
 	ld (ix+actor.move),000h
-	jp l8d95h
-l8f95h:
+	jp st_inc
+bit_miss:
 	ld b,004h
-	jp l9022h
-sub_8f9ah:
+	jp fr_inc
+; 8F9Ah. Move bit 0 negates the dpos0 word. Any other move negates the dpos1 word. A is restored to the move and BA36h runs.
+flip_move:
 	ld a,(ix+actor.move)
 	ld b,a
 	rra
-	jr nc,l8fa6h
-	call sub_809eh
-	jr l8fa9h
-l8fa6h:
-	call sub_808eh
-l8fa9h:
+	jr nc,neg_y
+	call neg_dpos0
+	jr ba_go
+neg_y:
+	call neg_dpos1
+ba_go:
 	ld a,b
-	jp sub_8085h
+	jp call_ba36
+; 8FADh. The timer counts down and returns until it hits 0. open_slot runs, the timer becomes 2, and the state increments.
+timer_2:
 	dec (ix+actor.timer)
 	ret nz
-	call sub_9b4dh
+	call open_slot
 	ld (ix+actor.timer),002h
-	jp l8d95h
+	jp st_inc
+; 8FBBh. The timer counts down and returns until it hits 0. The new timer is 4256h masked with 1Fh, with bit 4 set. field_16 is copied to move and the state becomes 1.
+reload_mv:
 	dec (ix+actor.timer)
 	ret nz
 	call 04256h
@@ -2199,28 +2521,29 @@ l8fa9h:
 	ld (ix+actor.move),a
 	ld (ix+actor.state),001h
 	ret
-sub_8fd4h:
-	call sub_90c8h
-	call sub_90a9h
-	call sub_908ch
+; 8FD4h. probe_4, side_bits, and axis_3c run. The first of bits 0..3 whose side bit is set and whose probe bit is clear is returned. If none match, 4256h picks the first or second clear probe bit.
+pick_bit:
+	call probe_4
+	call side_bits
+	call axis_3c
 	and b
 	ld d,a
 	ld e,c
 	ld hl,00400h
-l8fe3h:
+bit_lp:
 	xor a
 	rr e
 	rla
 	rr d
-	jr nc,l8ff0h
+	jr nc,bit_nx
 	and a
-	jr nz,l8ff0h
+	jr nz,bit_nx
 	ld a,l
 	ret
-l8ff0h:
+bit_nx:
 	dec h
 	inc l
-	jr nz,l8fe3h
+	jr nz,bit_lp
 	call 04256h
 	and 001h
 	inc a
@@ -2228,54 +2551,60 @@ l8ff0h:
 	ld a,c
 	ld b,003h
 	ld e,000h
-l9000h:
+bit_sk:
 	rra
-	jr c,l9006h
+	jr c,bit_c
 	dec d
-	jr z,l9009h
-l9006h:
+	jr z,bit_e
+bit_c:
 	inc e
-	djnz l9000h
-l9009h:
+	djnz bit_sk
+bit_e:
 	ld a,e
 	ret
-sub_900bh:
+; 900Bh. field_19 of 0, 1, or 2 uses a limit of 4, 3, or 2. Any other value uses 1 when the kind is 3, and returns otherwise. field_18 increments and returns below the limit. At the limit it is cleared and the frame bit toggles.
+pace_fr:
 	ld a,(ix+actor.field_19)
 	and a
 	ld b,004h
-	jr z,l9022h
+	jr z,fr_inc
 	dec b
 	dec a
-	jr z,l9022h
+	jr z,fr_inc
 	dec b
 	dec a
-	jr z,l9022h
+	jr z,fr_inc
 	dec b
 	ld a,(ix+actor.kind)
 	cp 003h
 	ret nz
-l9022h:
+fr_inc:
 	inc (ix+actor.field_18)
 	ld a,(ix+actor.field_18)
 	cp b
 	ret c
 	ld (ix+actor.field_18),000h
-sub_902eh:
+; 902Eh. Bit 0 of the frame toggles.
+flip_fr:
 	ld a,(ix+actor.frame)
 	rra
 	ccf
 	rla
 	ld (ix+actor.frame),a
 	ret
-	call sub_90c8h
+; 9038h. probe_4 runs. Move bit 0 selects 3, and any other move selects 0Ch. A is that value masked with C.
+move_mask:
+	call probe_4
 	ld a,(ix+actor.move)
 	rra
 	ld a,003h
-	jr c,l9045h
+	jr c,mask_c
 	ld a,00ch
-l9045h:
+mask_c:
 	and c
 	ret
+; 9047h. Move bit 0 uses pos0, dpos0, and D41Ch, inside A0h..BFh. Any other move uses pos1, dpos1, and D41Dh, inside B0h..B7h. Outside that window the return is carry clear. Inside it, dpos bit 7 set returns carry when the saved byte is below the position. Bit 7 clear returns carry when the saved byte is at or above it.
+edge_cmp:
 	exx
 	ld hl,0d41ch
 	ld de,0d41dh
@@ -2285,14 +2614,14 @@ l9045h:
 	ld bc,020a0h
 	ld d,(ix+actor.dpos0)
 	ld e,(ix+actor.pos0)
-	jr c,l906ah
+	jr c,edge_in
 	ld bc,008b0h
 	ld d,(ix+actor.dpos1)
 	ld e,(ix+actor.pos1)
 	exx
 	ex de,hl
 	exx
-l906ah:
+edge_in:
 	ld a,e
 	sub b
 	cp c
@@ -2301,94 +2630,103 @@ l906ah:
 	exx
 	ld a,(hl)
 	exx
-	jr c,l9078h
+	jr c,edge_ge
 	cp e
 	ccf
 	ret
-l9078h:
+edge_ge:
 	cp e
 	ret
-sub_907ah:
+; 907Ah. A is the index of the lowest set bit in the low 3 bits. None set returns 3.
+low_bit:
 	ld bc,00300h
-l907dh:
+bit_sh:
 	rra
-	jr c,l9083h
+	jr c,bit_ix
 	inc c
-	djnz l907dh
-l9083h:
+	djnz bit_sh
+bit_ix:
 	ld a,c
 	ret
-sub_9085h:
-	call sub_8079h
+; 9085h. H is pos0 and L is pos1.
+swap_pos:
+	call pos_pair
 	ld a,h
 	ld h,l
 	ld l,a
 	ret
-sub_908ch:
-	call sub_9085h
-sub_908fh:
+; 908Ch. A is 3 when the pos1 distance is below the pos0 distance, and 0Ch otherwise.
+axis_3c:
+	call swap_pos
+; 908Fh. DE is the actor pos0 and pos1. A is 3 when the pos1 distance is below the pos0 distance, and 0Ch otherwise.
+axis_de:
 	ld d,(ix+actor.pos0)
 	ld e,(ix+actor.pos1)
-sub_9095h:
+; 9095h. H and L are the distances from D and E. A is 3 when L is below H, and 0Ch otherwise.
+axis_cmp:
 	ld a,h
 	sub d
-	jr nc,l909bh
+	jr nc,ax_y
 	neg
-l909bh:
+ax_y:
 	ld h,a
 	ld a,l
 	sub e
-	jr nc,l90a2h
+	jr nc,ax_3
 	neg
-l90a2h:
+ax_3:
 	cp h
 	ld a,003h
 	ret c
 	ld a,00ch
 	ret
-sub_90a9h:
-	call sub_9085h
-sub_90ach:
+; 90A9h. Bit 0 of B is set when pos0 is below the actor, and bit 1 when it is not. Bit 2 is set when pos1 is below the actor, and bit 3 when it is not.
+side_bits:
+	call swap_pos
+; 90ACh. H is pos0 and L is pos1. The side bits are the same as side_bits.
+side_de:
 	ld d,(ix+actor.pos0)
 	ld e,(ix+actor.pos1)
-sub_90b2h:
+; 90B2h. D and E are the actor axes. The side bits are the same as side_bits.
+side_hl:
 	ld b,000h
 	ld a,h
 	sub d
-	jr nc,l90bch
+	jr nc,sd_lo
 	set 0,b
-	jr l90beh
-l90bch:
+	jr sd_y
+sd_lo:
 	set 1,b
-l90beh:
+sd_y:
 	ld a,l
 	sub e
-	jr nc,l90c5h
+	jr nc,sd_ge
 	set 2,b
 	ret
-l90c5h:
+sd_ge:
 	set 3,b
 	ret
-sub_90c8h:
+; 90C8h. H is the actor pos1 and L is the actor pos0. Four offset pairs are tested with try_cell. D4E6h is cleared. IX below D800h uses off_ce, and any other IX uses off_d8. A blocked cell sets one bit of C.
+probe_4:
 	ld h,(ix+actor.pos1)
 	ld l,(ix+actor.pos0)
 	ld c,000h
-	call sub_9120h
+	call probe_alt
 	push hl
 	push ix
 	pop hl
 	ld de,0d800h
 	call DCOMPR
-	ld de,l915ch
-	jr c,l90e5h
-	ld de,l9164h
-l90e5h:
+	ld de,off_ce
+	jr c,pr_de
+	ld de,off_d8
+pr_de:
 	pop hl
 	xor a
 	ld (0d4e6h),a
-l90eah:
+pr_lp:
 	ld b,004h
-l90ech:
+pr_4:
 	push hl
 	push bc
 	ld a,(de)
@@ -2400,85 +2738,80 @@ l90ech:
 	ld h,a
 	inc de
 	push de
-	call sub_913ah
+	call try_cell
 	pop de
 	pop bc
 	pop hl
-	call c,sub_9104h
-	djnz l90ech
+	call c,probe_bit
+	djnz pr_4
 	or a
 	ret
-sub_9104h:
+; 9104h. D4E6h clear uses bits 0 and 1. Set uses bits 2 and 3. B of 3 or more sets the first of the pair.
+probe_bit:
 	ld a,(0d4e6h)
 	and a
-	jr nz,l9115h
+	jr nz,bit_hi
 	ld a,b
 	cp 003h
-	jr c,l9112h
+	jr c,bit_1
 	set 0,c
 	ret
-l9112h:
+bit_1:
 	set 1,c
 	ret
-l9115h:
+bit_hi:
 	ld a,b
 	cp 003h
-	jr c,l911dh
+	jr c,bit_3
 	set 2,c
 	ret
-l911dh:
+bit_3:
 	set 3,c
 	ret
-sub_9120h:
+; 9120h. The same four tests as probe_4, with D4E6h set. IX below D800h uses alt_ce, and any other IX uses alt_d8.
+probe_alt:
 	push hl
 	push ix
 	pop hl
 	ld de,0d800h
 	call DCOMPR
-	ld de,l916ch
-	jr c,l9132h
-	ld de,l9174h
-l9132h:
+	ld de,alt_ce
+	jr c,alt_de
+	ld de,alt_d8
+alt_de:
 	pop hl
 	ld a,001h
 	ld (0d4e6h),a
-	jr l90eah
-sub_913ah:
+	jr pr_lp
+; 913Ah. lim0 is saved. Pager 7 and screen 9 force its low byte to 30h. map_blocked runs at HL, and lim0 is restored. Carry means the cell is at or above the limit.
+try_cell:
 	ld de,(lim0)
 	push de
 	ld a,(pager_index)
 	cp 007h
-	jr nz,l914fh
+	jr nz,lim_30
 	ld a,(screen_id)
 	cp 009h
-	jr nz,l914fh
+	jr nz,lim_30
 	ld e,030h
-l914fh:
+lim_30:
 	ld (lim0),de
 	call map_blocked
 	pop de
 	ld (lim0),de
 	ret
-l915ch:
-	ret m
-	call m,003f8h
-	ld (bc),a
-	call m,00302h
-l9164h:
-	or 0fch
-	or 003h
-	inc b
-	call m,00304h
-l916ch:
-	jp m,0fef8h
-	ret m
-	jp m,0fe07h
-	rlca
-l9174h:
-	jp m,000f5h
-	push af
-	jp m,00009h
-	add hl,bc
+; Four pairs added to actor pos0 then pos1. IX below D800h uses the first list.
+off_ce:
+	defb 0f8h, 0fch, 0f8h, 003h, 002h, 0fch, 002h, 003h
+off_d8:
+	defb 0f6h, 0fch, 0f6h, 003h, 004h, 0fch, 004h, 003h
+; Same layout, used when D4E6h is set.
+alt_ce:
+	defb 0fah, 0f8h, 0feh, 0f8h, 0fah, 007h, 0feh, 007h
+alt_d8:
+	defb 0fah, 0f5h, 000h, 0f5h, 0fah, 009h, 000h, 009h
+; 917Ch. CAA0h of 4 calls set_counts. A pager of 10h or above does too, and so does pager 0Ch. Phase 0 returns. Phase 1 compares the cell with D428h. Phase 2 retags the actors at CE00h. Any other phase returns when gfx_id is 31h, and otherwise jumps to phase_end.
+phase_gate:
 	ld a,(0caa0h)
 	cp 004h
 	jp z,set_counts
@@ -2486,64 +2819,64 @@ l9174h:
 	cp 010h
 	jp nc,set_counts
 	cp 00ch
-	jr nz,l919bh
+	jr nz,ph_nz
 	ld a,(screen_id)
 	cp 003h
 	jp c,set_counts
 	call set_counts
-l919bh:
+ph_nz:
 	ld a,(phase)
 	and a
 	ret z
 	dec a
-	jr z,l921dh
+	jr z,ph_1
 	dec a
-	jr z,l91afh
+	jr z,ph_2
 	ld a,(gfx_id)
 	cp 031h
 	ret z
-	jp l924ch
-l91afh:
-	call sub_9278h
+	jp phase_end
+ph_2:
+	call bdb8_go
 	ret z
-	call sub_926ch
-	jp z,l924ch
-	call sub_9256h
+	call call_b532
+	jp z,phase_end
+	call force_ph3
 	ld ix,0ce00h
 	ld bc,01800h
 	ld de,00040h
-l91c6h:
+ce_act:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,l91fdh
-	call sub_806fh
-	jr c,l91fdh
-	call sub_8100h
-	jr nz,l91fdh
+	jr z,act_nx
+	call save_b9dc
+	jr c,act_nx
+	call actor_cell
+	jr nz,act_nx
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 015h
-	jr z,l9210h
+	jr z,k_15
 	cp 010h
-	jr nc,l91fdh
+	jr nc,act_nx
 	cp 00ch
-	jr z,l91f5h
+	jr z,k_one
 	cp 00ah
-	jr z,l91f9h
+	jr z,k_st
 	sub 002h
 	cp 002h
 	ld a,001h
-	jr nc,l91f5h
+	jr nc,k_one
 	ld a,002h
-l91f5h:
+k_one:
 	ld (ix+actor.state),000h
-l91f9h:
+k_st:
 	ld (ix+actor.kind),a
 	inc c
-l91fdh:
+act_nx:
 	add ix,de
-	djnz l91c6h
-	call sub_96bah
+	djnz ce_act
+	call spawn_block
 	ret c
 	call set_counts_c
 	ld a,c
@@ -2552,49 +2885,51 @@ l91fdh:
 	ld hl,scan_empty
 	inc (hl)
 	ret
-l9210h:
+k_15:
 	push ix
 	push bc
 	push de
-	call sub_9976h
+	call call_b34f
 	pop de
 	pop bc
 	pop ix
-	jr l91fdh
-l921dh:
-	call sub_9278h
+	jr act_nx
+ph_1:
+	call bdb8_go
 	ret z
-	call sub_926ch
-	jp z,l924ch
+	call call_b532
+	jp z,phase_end
 	ld hl,0d42ah
 	ld a,(hl)
 	and a
-	jr z,l9232h
+	jr z,clr_d42a
 	ld (hl),000h
-	jr l924ch
-l9232h:
+	jr phase_end
+clr_d42a:
 	ld hl,(cell0)
 	ld de,(0d428h)
 	ld a,h
 	sub d
-	jr nc,l923fh
+	jr nc,dy_2
 	neg
-l923fh:
+dy_2:
 	cp 002h
-	jr nc,l924ch
+	jr nc,phase_end
 	ld a,l
 	sub e
-	jr nc,l9249h
+	jr nc,dx_2
 	neg
-l9249h:
+dx_2:
 	cp 002h
 	ret c
-l924ch:
-	call sub_9431h
+; 924Ch. clear_far runs, phase is cleared, and the jump is to arm_f4.
+phase_end:
+	call clear_far
 	xor a
 	ld (phase),a
-	jp l94b2h
-sub_9256h:
+	jp arm_f4
+; 9256h. Pager 4 and screen 6 store 3 at phase when it is below 3.
+force_ph3:
 	ld a,(pager_index)
 	cp 004h
 	ret nz
@@ -2607,107 +2942,121 @@ sub_9256h:
 	ret nc
 	ld (hl),003h
 	ret
-sub_926ch:
+; 926Ch. Bank 06 calls B532h. The flags come back and the A000 bank is restored.
+call_b532:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b532h
-	jr l92a4h
-sub_9278h:
-	call sub_928bh
+	jr pop_flags
+; 9278h. B from BDB8h selects the jump. 1 jumps to phase_end, 2 to phase_0ix, and 3 to both_frames. Any other B returns with bit 0 set in A.
+bdb8_go:
+	call call_bdb8
 	ld a,b
 	dec b
-	jp z,l924ch
+	jp z,phase_end
 	dec b
-	jp z,l94a2h
+	jp z,phase_0ix
 	dec b
-	jp z,l9488h
+	jp z,both_frames
 	or 001h
 	ret
-sub_928bh:
+; 928Bh. Bank 0F calls BDB8h and the A000 bank is restored.
+call_bdb8:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
 	call 0bdb8h
-l9295h:
+pop_af:
 	pop af
-l9296h:
+push_bank:
 	push af
 	jp page_a000
-sub_929ah:
+; 929Ah. Bank 06 calls B55Ah. The flags come back and the A000 bank is restored.
+call_b55a:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0b55ah
-l92a4h:
+pop_flags:
 	pop bc
 	ld a,b
-	jr l9296h
-sub_92a8h:
+	jr push_bank
+; 92A8h. Bank 0F calls BE48h and the A000 bank is restored.
+call_be48:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
 	call 0be48h
-	jr l9295h
-sub_92b4h:
+	jr pop_af
+; 92B4h. Bank 0F calls BE64h. The flags come back and the A000 bank is restored.
+call_be64:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
 	call 0be64h
-	jr l92a4h
-	call sub_92c7h
+	jr pop_flags
+; 92C0h. call_bed7 returning Z jumps to phase_end.
+bed7_end:
+	call call_bed7
 	ret nz
-	jp l924ch
-sub_92c7h:
+	jp phase_end
+; 92C7h. Bank 0F calls BED7h. The flags come back and the A000 bank is restored.
+call_bed7:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
 	call 0bed7h
-	jr l92a4h
-sub_92d3h:
+	jr pop_flags
+; 92D3h. Bank 0F calls BF5Bh and the A000 bank is restored.
+call_bf5b:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
 	call 0bf5bh
-	jr l9295h
-sub_92dfh:
+	jr pop_af
+; 92DFh. Bank 0F calls BF0Dh and the A000 bank is restored.
+call_bf0d:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
 	call 0bf0dh
-	jr l9295h
+	jr pop_af
+; 92EBh. HL is kept. call_b55a returning carry returns. Otherwise 2 is stored at HL.
+store_02:
 	push hl
-	call sub_929ah
+	call call_b55a
 	pop hl
 	ret c
 	ld (hl),002h
 	ret
-sub_92f4h:
+; 92F4h. CAA0h of 4 returns. spawn_block returning carry returns. Phase below 2 returns. Phase 2 counts D425h and may start phase 1. A higher phase calls call_b55a and jumps to phase_end when that returns clear.
+phase_up:
 	ld a,(0caa0h)
 	cp 004h
 	ret z
-	call sub_96bah
+	call spawn_block
 	ret c
 	ld a,(phase)
 	cp 002h
 	ret c
-	jr z,l930dh
-l9306h:
-	call sub_929ah
+	jr z,up_ph2
+up_b55:
+	call call_b55a
 	ret c
-	jp l924ch
-l930dh:
-	call sub_96bah
+	jp phase_end
+up_ph2:
+	call spawn_block
 	ret c
 	ld a,(pager_index)
 	cp 011h
 	ret z
 	cp 004h
-	jr nz,l9322h
+	jr nz,up_cnt
 	ld a,(screen_id)
 	cp 009h
-	jr z,l9306h
-l9322h:
+	jr z,up_b55
+up_cnt:
 	ld hl,0d425h
 	inc (hl)
 	ld a,(hl)
@@ -2715,14 +3064,14 @@ l9322h:
 	inc hl
 	cp (hl)
 	ret c
-	call sub_929ah
+	call call_b55a
 	ret c
 	ld a,(gfx_id)
 	and a
 	ld hl,0d41eh
-	jr z,l933bh
+	jr z,up_gfx
 	ld hl,0d449h
-l933bh:
+up_gfx:
 	ld a,(0d4f4h)
 	ld (hl),a
 	ld a,01eh
@@ -2730,43 +3079,47 @@ l933bh:
 	ld a,002h
 	ld (spawn_left),a
 	ld (phase_wait),a
-l934ch:
-	call sub_9961h
+; 934Ch. D43Eh becomes FFh. D416h and D42Ah are cleared, phase becomes 1, and the cell is saved. call_be48 and show_pair run. C697h clear jumps to stub_f7.
+to_phase1:
+	call set_d43e
 	xor a
 	ld (0d416h),a
 	ld (0d42ah),a
 	inc a
 	ld (phase),a
-	call sub_92a8h
-	call sub_936bh
-	call sub_982fh
+	call call_be48
+	call save_cell
+	call show_pair
 	ld a,(0c697h)
 	and a
 	ret nz
-	jp 06bech
-sub_936bh:
+	jp stub_f7
+; 936Bh. The cell0 word is stored at D428h.
+save_cell:
 	ld hl,(cell0)
 	ld (0d428h),hl
 	ret
+; 9372h. Only phase 1 continues. D42Bh of 0 jumps to call_b55a. dec_wait returning Z returns. D417h counts down to clear_far. D443h set returns. D43Eh masked with 3Fh must be 0. CA77h of 1 spawns with C = 3. near_id set spawns with C = 2. gfx_id set uses the cell at D447h. gfx_id clear uses call_be64 and the cell at D418h. spawn_left counts down, and the chosen axis is aligned to 8 pixels.
+spawn_ph:
 	ld a,(phase)
 	dec a
 	ret nz
 	ld hl,(0d42bh)
 	ld a,h
 	or l
-	jp z,l9306h
-	call sub_946fh
+	jp z,up_b55
+	call dec_wait
 	ret z
 	ld hl,0d417h
 	ld a,(hl)
 	and a
-	jr z,l9393h
+	jr z,sp_0
 	dec (hl)
 	ret nz
 	xor a
 	ld (0d416h),a
-	jp sub_9431h
-l9393h:
+	jp clear_far
+sp_0:
 	ld a,(0d443h)
 	and a
 	ret nz
@@ -2777,45 +3130,45 @@ l9393h:
 	ret nz
 	ld a,(0ca77h)
 	and a
-	jr z,l93b2h
+	jr z,sp_near
 	dec a
 	ret nz
 	ld b,001h
 	ld c,003h
 	ld de,05460h
-	jp l9786h
-l93b2h:
+	jp spawn_go
+sp_near:
 	ld a,(near_id)
 	and a
-	jr z,l93c2h
+	jr z,sp_gfx
 	ld b,000h
 	ld c,002h
 	ld de,0b060h
-	jp l9786h
-l93c2h:
+	jp spawn_go
+sp_gfx:
 	ld a,(gfx_id)
 	and a
-	jr z,l93dah
-	call sub_941eh
-	jp z,l9306h
+	jr z,sp_map
+	call kind_ff
+	jp z,up_b55
 	ld de,(0d447h)
 	ld a,(0d449h)
 	ld b,a
 	ld c,001h
-	jr l93f9h
-l93dah:
-	call sub_92b4h
-	jp c,l9306h
-	call sub_941eh
-	jp z,l924ch
+	jr sp_dec
+sp_map:
+	call call_be64
+	jp c,up_b55
+	call kind_ff
+	jp z,phase_end
 	ld hl,(0d418h)
 	call map_blocked
-	jp c,l9306h
+	jp c,up_b55
 	ld de,(0d418h)
 	ld a,(0d41eh)
 	ld b,a
 	ld c,000h
-l93f9h:
+sp_dec:
 	ld hl,spawn_left
 	ld a,(hl)
 	and a
@@ -2827,71 +3180,74 @@ l93f9h:
 	ld a,b
 	cp 003h
 	ld b,e
-	jr c,l940ah
+	jr c,sp_ax
 	ld b,d
-l940ah:
+sp_ax:
 	push af
 	ld a,b
 	add a,004h
 	and 0f8h
 	ld b,a
 	pop af
-	jr c,l9417h
+	jr c,sp_e
 	ld d,b
-	jr l9418h
-l9417h:
+	jr sp_sv
+sp_e:
 	ld e,b
-l9418h:
-	call sub_936bh
-	jp l9786h
-sub_941eh:
+sp_sv:
+	call save_cell
+	jp spawn_go
+; 941Eh. D44Ah of FFh returns with bit 0 set. Otherwise A is the byte at D580h plus that value, and Z means the byte is 0.
+kind_ff:
 	ld a,(0d44ah)
 	cp 0ffh
-	jp z,l942eh
+	jp z,ff_nz
 	ld hl,0d580h
 	call lookup_byte
 	and a
 	ret
-l942eh:
+ff_nz:
 	or 001h
 	ret
-sub_9431h:
+; 9431h. The 18h actors at CE00h are walked. Kind 0 and a kind of 10h or above stay. Kind 0Ah with phase below 2 and a state outside 1..3 has its state cleared. Any other kind with a cell mismatch is cleared.
+clear_far:
 	push ix
 	ld ix,0ce00h
 	ld b,018h
-l9439h:
+far_lp:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,l9465h
+	jr z,far_nx
 	cp 010h
-	jr nc,l9465h
+	jr nc,far_nx
 	cp 00ah
-	jr nz,l945ch
+	jr nz,far_k
 	ld a,(phase)
 	cp 002h
-	jr nc,l9465h
+	jr nc,far_nx
 	ld a,(ix+actor.state)
 	dec a
 	cp 003h
-	jr c,l9465h
+	jr c,far_nx
 	ld (ix+actor.state),000h
-	jr l9465h
-l945ch:
-	call sub_8100h
-	jr z,l9465h
+	jr far_nx
+far_k:
+	call actor_cell
+	jr z,far_nx
 	ld (ix+actor.kind),000h
-l9465h:
+far_nx:
 	ld de,00040h
 	add ix,de
-	djnz l9439h
+	djnz far_lp
 	pop ix
 	ret
-sub_946fh:
+; 946Fh. The word at D42Bh counts down. Hitting 0 sets D42Ah, calls 6A60h, and returns Z.
+dec_wait:
 	ld hl,(0d42bh)
 	dec hl
 	ld (0d42bh),hl
 	push hl
-	call sub_9877h
+	call bar_d42b
 	pop hl
 	ld a,h
 	or l
@@ -2901,9 +3257,10 @@ sub_946fh:
 	call 06a60h
 	xor a
 	ret
-l9488h:
+; 9488h. strip_in runs, phase is cleared, and the frame is drawn on both pages.
+both_frames:
 	call strip_in
-	call l94a2h
+	call phase_0ix
 	call draw_frame
 	ld hl,vram_page
 	ld a,(hl)
@@ -2917,75 +3274,82 @@ l9488h:
 	ld (hl),a
 	xor a
 	ret
-l94a2h:
-	call sub_9431h
+; 94A2h. clear_far runs, phase is cleared, and each actor's move and frame are restored.
+phase_0ix:
+	call clear_far
 	xor a
 	ld (phase),a
 	push ix
-	call sub_94dah
+	call restore_mv
 	pop ix
 	xor a
 	ret
-l94b2h:
+; 94B2h. C697h clear stores the word from 7A88h at stub_ptr, stores B4h at CA18h, and calls stub_f4. CA7Ah becomes 5.
+arm_f4:
 	push ix
-	call sub_94dah
+	call restore_mv
 	ld a,(0c697h)
 	and a
-	jr nz,l94cbh
+	jr nz,f4_sk
 	call 07a88h
 	ld (stub_ptr),hl
 	ld a,0b4h
 	ld (0ca18h),a
-	call l6be4h
-l94cbh:
-	call sub_94d2h
+	call stub_f4
+f4_sk:
+	call set_ca7a
 	pop ix
 	xor a
 	ret
-sub_94d2h:
+; 94D2h. CA7Ah becomes 5 and the frame whose base is E202h is drawn.
+set_ca7a:
 	ld a,005h
 	ld (0ca7ah),a
-	jp l983eh
-sub_94dah:
+	jp frame_e2
+; 94DAh. Each actor below kind 10h loses bit 7 of kind. field_17 is copied to the frame and field_16 to the move. D444h is cleared and D44Ah becomes FFh. Kinds below 10h in the four D300h slots are cleared, and 685Fh runs under pair 04 and bank 0C.
+restore_mv:
 	ld ix,0ce00h
 	ld b,018h
-l94e0h:
+mv_lp:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,l94fdh
+	jr z,mv_nx
 	res 7,(ix+actor.kind)
 	ld a,(ix+actor.kind)
 	cp 010h
-	jr nc,l94fdh
+	jr nc,mv_nx
 	ld a,(ix+actor.field_17)
 	ld (ix+actor.frame),a
 	ld a,(ix+actor.field_16)
 	ld (ix+actor.move),a
-l94fdh:
+mv_nx:
 	ld de,00040h
 	add ix,de
-	djnz l94e0h
+	djnz mv_lp
 	xor a
 	ld (0d444h),a
 	dec a
 	ld (0d44ah),a
-	call sub_9518h
+	call clr_d300
 	call page_pair_04_0c
 	call 0685fh
 	jp after_123_pair_04
-sub_9518h:
+; 9518h. In each of the four slots at D300h, a kind below 10h is cleared.
+clr_d300:
 	ld hl,0d300h
 	ld b,004h
-l951dh:
+low_lp:
 	ld a,(hl)
 	cp 010h
-	jr nc,l9524h
+	jr nc,low_nx
 	ld (hl),000h
-l9524h:
+low_nx:
 	ld a,040h
 	call add_hl_a
-	djnz l951dh
+	djnz low_lp
 	ret
+; 952Ch. CB75h set returns. Phase must be 2. CA67h set returns. gfx_id set and a D300h kind in 10h..11h jumps to phase_end. D417h counts down. At 0, clear_far runs. scan_empty of 0 returns after being cleared. A kind in 10h..11h, kind_ff returning Z, or D456h set jumps to phase_end. Otherwise phase becomes 1.
+phase2_tick:
 	ld a,(0cb75h)
 	and a
 	ret nz
@@ -2997,19 +3361,19 @@ l9524h:
 	ret nz
 	ld a,(gfx_id)
 	and a
-	jr z,l954ch
+	jr z,p2_gfx
 	ld a,(0d300h)
 	sub 010h
 	cp 002h
-	jp c,l924ch
-l954ch:
+	jp c,phase_end
+p2_gfx:
 	ld hl,0d417h
 	ld a,(hl)
 	and a
-	jr z,l957ah
+	jr z,p2_sp
 	dec (hl)
 	ret nz
-	call sub_9431h
+	call clear_far
 	ld hl,scan_empty
 	ld a,(hl)
 	and a
@@ -3018,23 +3382,23 @@ l954ch:
 	ld a,(0d300h)
 	sub 010h
 	cp 002h
-	jp c,l924ch
-	call sub_941eh
-	jp z,l924ch
+	jp c,phase_end
+	call kind_ff
+	jp z,phase_end
 	ld a,(0d456h)
 	and a
-	jp nz,l924ch
-	jp l934ch
-l957ah:
+	jp nz,phase_end
+	jp to_phase1
+p2_sp:
 	ld a,(0d443h)
 	and a
 	ret nz
 	ld a,(0d7dah)
 	and 008h
 	ld b,004h
-	jr z,l9589h
+	jr z,p2_b
 	dec b
-l9589h:
+p2_b:
 	ld a,(0d416h)
 	cp b
 	ret nc
@@ -3043,80 +3407,80 @@ l9589h:
 	ld a,(hl)
 	and 00fh
 	ret nz
-	call sub_96bah
-	jp c,l96e0h
+	call spawn_block
+	jp c,spawn_d3
 	ld a,(pager_index)
 	ld b,a
 	cp 011h
-	jr c,l95d9h
+	jr c,pg_lo
 	ld a,(screen_id)
 	and a
 	ld de,078b8h
-	jp z,l9784h
+	jp z,spawn_c0
 	cp 005h
-	jr nz,l95c1h
+	jr nz,scr_13
 	ld a,(0d43eh)
 	and 010h
 	ld de,0be48h
-	jr z,l95beh
+	jr z,scr_e
 	ld e,058h
-l95beh:
-	jp l9784h
-l95c1h:
+scr_e:
+	jp spawn_c0
+scr_13:
 	cp 013h
-	jp nz,l967fh
+	jp nz,g_spawn
 	ld a,(0ca77h)
 	ld c,003h
 	cp 001h
 	ld de,05460h
-	jp z,l9786h
+	jp z,spawn_go
 	ld de,0be70h
-	jp l9784h
-l95d9h:
+	jp spawn_c0
+pg_lo:
 	ld a,b
 	cp 004h
-	jr nz,l95e9h
+	jr nz,pg_4
 	ld a,(screen_id)
 	cp 009h
 	ld de,020a0h
-	jp z,l9784h
-l95e9h:
-	call sub_980dh
+	jp z,spawn_c0
+pg_4:
+	call cmp_d426
 	ret nc
 	ld a,(near_id)
 	and a
-	jr nz,l9602h
+	jr nz,rnd_de
 	ld hl,0d451h
 	ld a,(hl)
 	and a
-	jr z,l9602h
+	jr z,rnd_de
 	dec (hl)
 	ld de,(0d452h)
-	jp l9784h
-l9602h:
+	jp spawn_c0
+rnd_de:
 	call 04256h
 	rra
 	ld de,0b050h
-	jr c,l960dh
+	jr c,near_c
 	ld e,070h
-l960dh:
+near_c:
 	ld a,(near_id)
 	and a
 	ld c,002h
-	jp nz,l9786h
+	jp nz,spawn_go
 	ld a,(0ca77h)
 	inc c
 	cp 001h
 	ld de,05460h
-	jp z,l9786h
+	jp z,spawn_go
 	ret nc
 	ld a,(gfx_id)
 	and a
-	jr z,l9648h
-	call sub_929ah
+	jr z,g_id0
+	call call_b55a
 	ret c
-	call sub_96e6h
-	jp nz,l924ch
+	call slot_02
+	jp nz,phase_end
 	ld de,(0d447h)
 	push de
 	ex de,hl
@@ -3126,53 +3490,53 @@ l960dh:
 	ld a,d
 	ld d,e
 	ld e,a
-	jp nc,l9786h
-	jp l924ch
-l9648h:
+	jp nc,spawn_go
+	jp phase_end
+g_id0:
 	ld a,(0d444h)
 	and a
-	jr z,l9654h
-	call sub_96e6h
-	jp nz,l924ch
-l9654h:
+	jr z,g_44
+	call slot_02
+	jp nz,phase_end
+g_44:
 	ld hl,(0d418h)
 	call map_blocked
-	jr c,l968ah
+	jr c,g_rnd
 	ld a,(0d444h)
 	and a
-	jr nz,l966fh
+	jr nz,g_left
 	ld a,(0d416h)
 	rra
-	jr c,l968ah
+	jr c,g_rnd
 	ld hl,spawn_left
 	ld a,(hl)
 	and a
-	jr z,l968ah
-l966fh:
-	call sub_941eh
-	jr z,l968ah
+	jr z,g_rnd
+g_left:
+	call kind_ff
+	jr z,g_rnd
 	ld a,(0d456h)
 	and a
-	jr nz,l968ah
-	call sub_92b4h
-	jr c,l968ah
-l967fh:
+	jr nz,g_rnd
+	call call_be64
+	jr c,g_rnd
+g_spawn:
 	ld hl,spawn_left
 	dec (hl)
 	dec hl
 	ld e,(hl)
 	dec hl
 	ld d,(hl)
-	jp l9784h
-l968ah:
+	jp spawn_c0
+g_rnd:
 	ld a,(0d444h)
 	and a
-	jp nz,l9306h
+	jp nz,up_b55
 	call 04256h
 	and 003h
 	ld c,a
 	ld b,004h
-l9699h:
+try_4:
 	push bc
 	ld a,c
 	inc a
@@ -3180,145 +3544,149 @@ l9699h:
 	call 07da9h
 	pop bc
 	scf
-	jr z,l96abh
+	jr z,try_c
 	ld a,c
-	ld hl,l96ffh
+	ld hl,dir_tab
 	call 0424eh
-l96abh:
+try_c:
 	pop bc
 	ret nc
 	ld a,c
 	inc a
 	and 003h
 	ld c,a
-	djnz l9699h
+	djnz try_4
 	ld a,001h
 	ld (0d444h),a
 	ret
-sub_96bah:
+; 96BAh. gfx_id set returns with carry clear. Pager 10h returns carry. Pager 0Ch returns carry when the screen is below 4. Pager 0Dh returns carry when the screen is 0. Any other pager returns with carry clear.
+spawn_block:
 	ld a,(gfx_id)
 	and a
 	ret nz
 	ld a,(pager_index)
 	cp 010h
-	jr z,l96dch
+	jr z,blk_c
 	cp 00ch
-	jr z,l96d6h
+	jr z,blk_0c
 	cp 00dh
-	jr nz,l96deh
+	jr nz,blk_nc
 	ld a,(screen_id)
 	and a
-	jr nz,l96deh
-	jr l96dch
-l96d6h:
+	jr nz,blk_nc
+	jr blk_c
+blk_0c:
 	ld a,(screen_id)
 	cp 004h
 	ret nc
-l96dch:
+blk_c:
 	scf
 	ret
-l96deh:
+blk_nc:
 	or a
 	ret
-l96e0h:
-	call sub_92d3h
-	jp l9784h
-sub_96e6h:
+spawn_d3:
+	call call_bf5b
+	jp spawn_c0
+; 96E6h. Eight records at D500h, stride 10h. Z when a set record's next byte is 2.
+slot_02:
 	ld hl,0d500h
 	ld b,008h
-l96ebh:
+s02_lp:
 	ld a,(hl)
 	and a
-	jr z,l96f5h
+	jr z,s02_nx
 	inc hl
 	ld a,(hl)
 	cp 002h
 	ret z
 	dec hl
-l96f5h:
+s02_nx:
 	ld a,010h
 	call add_hl_a
-	djnz l96ebh
+	djnz s02_lp
 	or 001h
 	ret
-l96ffh:
-	rlca
-	sub a
-	res 2,a
-	pop hl
-	sub a
-	rst 38h
-	sub a
+; 96FFh. Four cell searches, index in C.
+dir_tab:
+	defw seek_dd
+	defw seek_28
+	defw seek_col
+	defw seek_17
+; 9707h. 18h bytes are copied from DD00h to DF40h. Pager 1 may fill DF48h. DE is 1200h and A is 2. Falls into the cell search.
+seek_dd:
 	ld hl,0dd00h
 	ld de,0df40h
 	ld bc,00018h
 	ldir
-	call sub_97adh
+	call fill_df48
 	ld de,01200h
 	ld a,002h
-l971ah:
+; 971Ah. A is stored at D41Eh. Rows of the copy at DF40h are counted against lim0 or lim1. Fewer than 2 open cells returns carry. 4256h picks a column below 17h, and the first open cell becomes a pixel coordinate. D clear uses D, and any other D uses E. C is cleared and the spawn runs.
+seek_cell:
 	ld (0d41eh),a
 	ld hl,0df40h
 	ld bc,01800h
-l9723h:
+row_sc:
 	ld a,(hl)
 	cp 081h
 	exx
 	ld hl,lim0
-	jr c,l972dh
+	jr c,lim_lo
 	inc hl
-l972dh:
+lim_lo:
 	cp (hl)
 	exx
-	jr nc,l9732h
+	jr nc,row_c
 	inc c
-l9732h:
+row_c:
 	inc hl
-	djnz l9723h
+	djnz row_sc
 	ld a,c
 	cp 002h
 	ret c
 	call 04256h
 	and 01fh
 	cp 017h
-	jr c,l9743h
+	jr c,pick_c
 	xor a
-l9743h:
+pick_c:
 	ld c,a
 	ld hl,0df40h
 	call add_hl_a
 	ld b,017h
-l974ch:
-	call sub_9768h
-	jr nc,l9758h
+scan_c:
+	call cell_lim
+	jr nc,scan_nx
 	inc hl
-	call sub_9768h
-	jr c,l9775h
+	call cell_lim
+	jr c,got_xy
 	dec hl
-l9758h:
+scan_nx:
 	inc hl
 	inc c
 	ld a,c
 	cp 017h
-	jr c,l9764h
+	jr c,scan_w
 	ld hl,0df40h
 	ld c,000h
-l9764h:
-	djnz l974ch
+scan_w:
+	djnz scan_c
 	scf
 	ret
-sub_9768h:
+; 9768h. Carry when the byte at HL is below lim0, or below lim1 when the byte is 81h or above.
+cell_lim:
 	ld a,(hl)
 	cp 081h
 	exx
 	ld hl,lim0
-	jr c,l9772h
+	jr c,lim_c2
 	inc hl
-l9772h:
+lim_c2:
 	cp (hl)
 	exx
 	ret
-l9775h:
+got_xy:
 	ld a,c
 	add a,a
 	add a,a
@@ -3327,37 +3695,40 @@ l9775h:
 	ld b,a
 	ld a,d
 	and a
-	jr z,l9783h
+	jr z,got_d
 	ld e,b
-	jr l9784h
-l9783h:
+	jr spawn_c0
+got_d:
 	ld d,b
-l9784h:
+; 9784h. C is 0. Falls into the spawn.
+spawn_c0:
 	ld c,000h
-l9786h:
+; 9786h. D416h and D426h increment. The first empty kind in the four D300h slots is used. BF0Dh runs and the pattern is unpacked. No empty slot returns with carry clear.
+spawn_go:
 	ld hl,0d416h
 	inc (hl)
 	ld hl,0d426h
 	inc (hl)
 	ld ix,0d300h
 	ld b,004h
-l9794h:
+empty_lp:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,l97a5h
+	jr z,empty_ok
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz l9794h
+	djnz empty_lp
 	or a
 	ret
-l97a5h:
-	call sub_92dfh
-	call sub_8153h
+empty_ok:
+	call call_bf0d
+	call pat_08
 	or a
 	ret
-sub_97adh:
+; 97ADh. Pager 1, cell1 of 5, and cell0 in 2..4 fill 0Ch bytes at DF48h with 81h.
+fill_df48:
 	ld a,(pager_index)
 	dec a
 	ret nz
@@ -3372,44 +3743,55 @@ sub_97adh:
 	ld bc,0000bh
 	ld a,081h
 	jp fill_with
+; 97CBh. 18h bytes are copied from DF28h to DF40h. DE is C000h and A is 1.
+seek_28:
 	ld hl,0df28h
 	ld de,0df40h
 	ld bc,00018h
 	ldir
-	call sub_97adh
+	call fill_df48
 	ld de,0c000h
 	ld a,001h
-	jp l971ah
+	jp seek_cell
+; 97E1h. One byte from each row at DD00h is copied to DF40h. DE is 0008h and A is 4.
+seek_col:
 	ld hl,0dd00h
-	call sub_97efh
+	call col_stride
 	ld de,00008h
 	ld a,004h
-	jp l971ah
-sub_97efh:
+	jp seek_cell
+; 97EFh. B is 18h. Each byte at HL is stored at DF40h, and HL steps by 18h.
+col_stride:
 	ld de,0df40h
 	ld b,018h
-l97f4h:
+col_byte:
 	ld a,(hl)
 	ld (de),a
 	inc de
 	ld a,018h
 	call add_hl_a
-	djnz l97f4h
+	djnz col_byte
 	ret
+; 97FFh. The column copy starts at DD17h. DE is 00B8h and A is 3.
+seek_17:
 	ld hl,0dd17h
-	call sub_97efh
+	call col_stride
 	ld de,000b8h
 	ld a,003h
-	jp l971ah
-sub_980dh:
+	jp seek_cell
+; 980Dh. Carry when D426h is below the next byte.
+cmp_d426:
 	ld hl,0d426h
 	ld a,(hl)
 	inc hl
 	cp (hl)
 	ret
-	call sub_981ah
+; 9814h. call_6f49 runs and the return is through bank 0E.
+page_6f49:
+	call call_6f49
 	jp page_a000_0e
-sub_981ah:
+; 981Ah. E208h becomes 0800h. 6F49h runs on vram_page with A of FFh, under bank 0C at 6000h. Falls into show_pair.
+call_6f49:
 	ld hl,00800h
 	ld (0e208h),hl
 	ld a,(vram_page)
@@ -3418,40 +3800,44 @@ sub_981ah:
 	call page_6000_0c
 	call 06f49h
 	call after_123_pair_04
-sub_982fh:
-	call sub_984ch
-	call sub_98fbh
+; 982Fh. The phase text is drawn, 6FFEh runs under bank 0C at 6000h, and the return is through banks 1-3 and pair 04.
+show_pair:
+	call draw_phase
+	call phase_gfx
 	call page_6000_0c
 	call 06ffeh
 	jp after_123_pair_04
-l983eh:
+; 983Eh. E202h is cleared, E20Bh becomes 1Ch, and the frame is drawn.
+frame_e2:
 	ld hl,00000h
 	ld (0e202h),hl
 	ld a,01ch
 	ld (0e20bh),a
 	jp draw_frame
-sub_984ch:
-	ld hl,l98e0h
-	call sub_98beh
+; 984Ch. Three HUD records are copied onto vram_page. Phase is capped at 3 and drawn through BFBFh. Phase 1 continues into bar_d42b.
+draw_phase:
+	ld hl,hud_0
+	call blit_3
 	ld a,(phase)
 	dec a
-	ld hl,098e9h
-	jr nz,l985eh
-	ld hl,l98f2h
-l985eh:
-	call sub_98beh
+	ld hl,hud_1
+	jr nz,ph_hl
+	ld hl,hud_2
+ph_hl:
+	call blit_3
 	ld a,(phase)
 	inc a
 	cp 003h
-	jr c,l986bh
+	jr c,ph_cap
 	ld a,003h
-l986bh:
+ph_cap:
 	ld de,0e62bh
-	call sub_98b1h
+	call text_bfbf
 	ld a,(phase)
 	dec a
-	jr nz,l9889h
-sub_9877h:
+	jr nz,bar_ph
+; 9877h. The D42Bh word is shifted right 3. The bar is cleared and BF98h draws that value.
+bar_d42b:
 	ld hl,(0d42bh)
 	srl h
 	rr l
@@ -3460,13 +3846,13 @@ sub_9877h:
 	srl h
 	rr l
 	ld a,l
-	jr l9892h
-l9889h:
+	jr bar_a
+bar_ph:
 	ld a,(phase)
 	cp 002h
 	ret c
 	ld a,(bar_level)
-l9892h:
+bar_a:
 	push af
 	ld hl,0ce3fh
 	ld bc,01008h
@@ -3479,22 +3865,24 @@ l9892h:
 	push bc
 	call page_a000_0f
 	call 0bf98h
-l98aeh:
-	jp l9295h
-sub_98b1h:
+pop_bf:
+	jp pop_af
+; 98B1h. Bank 0F calls BFBFh with DE and the A000 bank is restored.
+text_bfbf:
 	ld bc,(0c382h)
 	push bc
 	call page_a000_0f
 	call 0bfbfh
-	jr l98aeh
-sub_98beh:
+	jr pop_bf
+; 98BEh. B is 3. Each record at HL supplies D, E, and the source X. L is 70h. The copy is 18h by 8, in color 3 on page 0 and color 7 on any other page.
+blit_3:
 	ld b,003h
 	ld a,(vram_page)
 	and a
 	ld c,003h
-	jr z,l98cah
+	jr z,blit_n
 	ld c,007h
-l98cah:
+blit_n:
 	push bc
 	ld d,(hl)
 	inc hl
@@ -3509,65 +3897,47 @@ l98cah:
 	pop hl
 	inc hl
 	pop bc
-	djnz l98cah
+	djnz blit_n
 	ret
-l98e0h:
-	ret po
-	inc e
-	nop
-	ret po
-	inc h
-	jr $-30
-	inc l
-	jr nc,$-54
-	inc sp
-	ld c,b
-	ret z
-	dec sp
-	ld h,b
-	ret z
-	ld b,e
-	ld a,b
-l98f2h:
-	ret z
-	inc sp
-	sub b
-	ret z
-	dec sp
-	xor b
-	ret z
-	ld b,e
-	ld a,b
-sub_98fbh:
+; Three records of D, E, and the source X. blit_3 reads three of them.
+hud_0:
+	defb 0e0h, 01ch, 000h, 0e0h, 024h, 018h, 0e0h, 02ch, 030h
+hud_1:
+	defb 0c8h, 033h, 048h, 0c8h, 03bh, 060h, 0c8h, 043h, 078h
+hud_2:
+	defb 0c8h, 033h, 090h, 0c8h, 03bh, 0a8h, 0c8h, 043h, 078h
+; 98FBh. Phase 1 uses A242h. Any other phase uses A2A6h. 6FC4h runs, two 14h-row spans are cleared, and the return is through banks 1-3 and pair 04.
+phase_gfx:
 	call page_6000_0c
 	call page_a000_38
 	ld a,(phase)
 	dec a
 	ld hl,0a242h
-	jr z,l990eh
+	jr z,gfx_a2
 	dec a
 	ld hl,0a2a6h
-l990eh:
+gfx_a2:
 	ld bc,06407h
 	call 06fc4h
 	ld de,0ea00h
 	ld hl,00fe6h
-	call sub_9929h
+	call vram_rows
 	ld de,0eac8h
 	ld hl,019f0h
-	call sub_9929h
+	call vram_rows
 	jp after_123_pair_04
-sub_9929h:
+; 9929h. Page 0 uses X 0. Any other page uses X 80h. 14h rows of 0Ah zero bytes are written at DE, and DE steps by 80h.
+vram_rows:
 	ld a,(vram_page)
 	and a
 	ld bc,00000h
-	jr z,l9934h
+	jr z,row_80
 	ld b,080h
-l9934h:
+row_80:
 	add hl,bc
 	ex de,hl
 	ld b,014h
-l9938h:
+row_wr:
 	push bc
 	xor a
 	ld bc,0000ah
@@ -3575,37 +3945,46 @@ l9938h:
 	ld a,080h
 	call add_de_a
 	pop bc
-	djnz l9938h
+	djnz row_wr
 	ret
-l9949h:
+; 9949h. Bank 0E calls B128h and the A000 bank is restored.
+call_b128:
 	ld a,(0c383h)
 	push af
 	call page_a000_0e
 	call 0b128h
-	jr l9971h
+	jr pop_0e
+; 9955h. Bank 0E calls B176h and the A000 bank is restored.
+call_b176:
 	ld a,(0c383h)
 	push af
 	call page_a000_0e
 	call 0b176h
-	jr l9971h
-sub_9961h:
+	jr pop_0e
+; 9961h. D43Eh becomes FFh.
+set_d43e:
 	ld a,0ffh
 	ld (0d43eh),a
 	ret
+; 9967h. Bank 0E calls B284h and the A000 bank is restored.
+call_b284:
 	ld a,(0c383h)
 	push af
 	call page_a000_0e
 	call 0b284h
-l9971h:
+pop_0e:
 	pop af
 	push af
 	jp page_a000
-sub_9976h:
+; 9976h. Bank 0E calls B34Fh and the A000 bank is restored.
+call_b34f:
 	ld a,(0c383h)
 	push af
 	call page_a000_0e
 	call 0b34fh
-	jr l9971h
+	jr pop_0e
+; 9982h. D446h clear returns. It counts down and returns until it hits 0. Phase of 2 or more returns. The player position is stored at D41Ch, and each actor at CE00h other than kind 4 or 5 may be held.
+tick_d446:
 	ld hl,0d446h
 	ld a,(hl)
 	and a
@@ -3615,7 +3994,7 @@ sub_9976h:
 	ld a,(phase)
 	cp 002h
 	ret nc
-	call sub_8079h
+	call pos_pair
 	ex de,hl
 	ld hl,0d41ch
 	ld (hl),e
@@ -3623,49 +4002,50 @@ sub_9976h:
 	ld (hl),d
 	ld ix,0ce00h
 	ld b,018h
-l99a0h:
+hold_lp:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,l99b6h
+	jr z,hold_nx
 	cp 004h
-	jr z,l99b6h
+	jr z,hold_nx
 	cp 005h
-	jr z,l99b6h
-	call sub_806fh
+	jr z,hold_nx
+	call save_b9dc
 	push bc
-	call nc,sub_99beh
+	call nc,hold_kind
 	pop bc
-l99b6h:
+hold_nx:
 	ld de,00040h
 	add ix,de
-	djnz l99a0h
+	djnz hold_lp
 	ret
-sub_99beh:
+; 99BEh. Kind 3 with a cell match, field_19 below 5, and state 1 saves the state and sets it to 4. Kind 0Ah with a cell match and state 0 sets the state to 1. A kind below 0Ch with a cell match, field_1f clear, and state below 6 or equal to 21h saves the state, position, frame bits, and move. Phase 0 uses state 0Ah, and any other phase uses 6.
+hold_kind:
 	ld a,(ix+actor.kind)
 	cp 003h
-	jp z,l9a11h
+	jp z,k3_hold
 	cp 00ah
-	jp z,l9a2bh
+	jp z,k0a_hold
 	cp 00ch
 	ret nc
-	call sub_8100h
+	call actor_cell
 	ret nz
 	ld a,(ix+actor.field_1f)
 	and a
 	ret nz
 	ld a,(ix+actor.state)
 	cp 021h
-	jr z,l99e1h
+	jr z,st_ok
 	cp 006h
 	ret nc
-l99e1h:
+st_ok:
 	ld (ix+actor.saved_state),a
 	ld a,(phase)
 	and a
 	ld a,00ah
-	jr z,l99eeh
+	jr z,st_a
 	ld a,006h
-l99eeh:
+st_a:
 	ld (ix+actor.state),a
 	ld a,(ix+actor.pos0)
 	ld (ix+actor.saved0),a
@@ -3677,10 +4057,10 @@ l99eeh:
 	ld (ix+actor.field_1e),a
 	ld a,(ix+actor.move)
 	ld (ix+actor.saved_move),a
-	call sub_9a3ah
-	jr l9a28h
-l9a11h:
-	call sub_8100h
+	call save_pair
+	jr hold_jp
+k3_hold:
+	call actor_cell
 	ret nz
 	ld a,(ix+actor.field_19)
 	cp 005h
@@ -3690,29 +4070,31 @@ l9a11h:
 	ret nz
 	ld (ix+actor.saved_state),a
 	ld (ix+actor.state),004h
-l9a28h:
-	jp l9b02h
-l9a2bh:
-	call sub_8100h
+hold_jp:
+	jp b1_go
+k0a_hold:
+	call actor_cell
 	ret nz
 	ld a,(ix+actor.state)
 	and a
 	ret nz
 	ld (ix+actor.state),001h
-	jr l9a28h
-sub_9a3ah:
+	jr hold_jp
+; 9A3Ah. saved0 and saved1 take pos0 and pos1. Two steps through B256h are stored at field_26 and field_28.
+save_pair:
 	ld l,(ix+actor.pos1)
 	ld h,(ix+actor.pos0)
 	ld (ix+actor.saved0),h
 	ld (ix+actor.saved1),l
-	call sub_9a59h
+	call step_b256
 	ld (ix+actor.field_26),h
 	ld (ix+actor.field_27),l
-	call sub_9a59h
+	call step_b256
 	ld (ix+actor.field_28),h
 	ld (ix+actor.field_29),l
 	ret
-sub_9a59h:
+; 9A59h. HL is swapped with the D41Ch word. side_hl, axis_cmp, and low_bit run. Bank 06 calls B256h and the A000 bank is restored. H and L come back from that call.
+step_b256:
 	ex de,hl
 	push de
 	ld hl,(0d41ch)
@@ -3720,13 +4102,13 @@ sub_9a59h:
 	ld h,l
 	ld l,a
 	push hl
-	call sub_90b2h
+	call side_hl
 	pop hl
 	pop de
 	push de
-	call sub_9095h
+	call axis_cmp
 	and b
-	call sub_907ah
+	call low_bit
 	pop de
 	ld bc,(0c382h)
 	push bc
@@ -3735,146 +4117,176 @@ sub_9a59h:
 	pop af
 	push af
 	jp page_a000
+; 9A80h. D445h set returns. Each of the six slots at D460h with a kind calls A7E9h, BA36h with A = 3, 9C82h, and A979h.
+walk_d460:
 	ld a,(0d445h)
 	and a
 	ret nz
 	ld ix,0d460h
 	ld b,006h
-l9a8bh:
+d4_lp:
 	push bc
 	ld a,(ix+actor.kind)
 	and a
-	jr z,l9aa0h
-	call sub_9ac4h
+	jr z,d4_nx
+	call call_a7e9
 	ld a,003h
-	call sub_8085h
-	call sub_9c82h
-	call sub_9adch
-l9aa0h:
+	call call_ba36
+	call box_kind
+	call call_a979
+d4_nx:
 	ld bc,00010h
 	add ix,bc
 	pop bc
-	djnz l9a8bh
+	djnz d4_lp
 	ret
-l9aa9h:
+; 9AA9h. Bank 06 calls A8E8h and the A000 bank is restored.
+call_a8e8:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0a8e8h
-	jr l9abfh
-l9ab5h:
+	jr pop_a06
+; 9AB5h. Bank 06 calls A924h and the A000 bank is restored.
+call_a924:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0a924h
-l9abfh:
+pop_a06:
 	pop af
 	push af
 	jp page_a000
-sub_9ac4h:
+; 9AC4h. Bank 06 calls A7E9h and the A000 bank is restored.
+call_a7e9:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0a7e9h
-	jr l9abfh
-sub_9ad0h:
+	jr pop_a06
+; 9AD0h. Bank 06 calls A942h and the A000 bank is restored.
+call_a942:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0a942h
-	jr l9abfh
-sub_9adch:
+	jr pop_a06
+; 9ADCh. Bank 06 calls A979h and the A000 bank is restored.
+call_a979:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0a979h
-	jr l9abfh
-sub_9ae8h:
+	jr pop_a06
+; 9AE8h. Bank 06 calls A95Ah and the A000 bank is restored.
+call_a95a:
 	ld a,(0c383h)
 	push af
 	call page_a000_06
 	call 0a95ah
-	jr l9abfh
+	jr pop_a06
+; 9AF4h. B is 7. The slot is filled from the position already in HL.
+b7_go:
 	ld b,007h
-	jr l9b55h
+	jr place_slot
+; 9AF8h. B is 3. The player position is loaded and the slot is filled.
+b3_go:
 	ld b,003h
-	jr l9b52h
-	call l9b02h
+	jr place_pos
+; 9AFCh. B is 1 and the slot is filled. The return is through bank 08.
+b1_08:
+	call b1_go
 	jp page_a000_08
-l9b02h:
+; 9B02h. B is 1. The player position is loaded and the slot is filled.
+b1_go:
 	ld b,001h
-	jr l9b52h
-	call sub_9ad0h
+	jr place_pos
+; 9B06h. A942h runs. B is 5 and the player position is loaded.
+b5_go:
+	call call_a942
 	ld b,005h
-	jr l9b52h
+	jr place_pos
+; 9B0Dh. A is compared with 0Ah. A942h runs, HL is stored at D43Ch, and B is 8.
+b8_ad:
 	cp 00ah
-	call sub_9ad0h
+	call call_a942
 	ld (0d43ch),hl
 	ld b,008h
-	jr l9b52h
+	jr place_pos
+; 9B19h. B is 8. A95Ah runs, then field_19 and field_18 are stored as the position.
+b8_ae:
 	ld b,008h
-	call sub_9ae8h
-	jr l9b28h
+	call call_a95a
+	jr f0_hl
+; 9B20h. D43Ch becomes 00F0h and B is 6. field_19 and field_18 become the position.
+b6_f0:
 	ld hl,000f0h
 	ld (0d43ch),hl
 	ld b,006h
-l9b28h:
+f0_hl:
 	ld h,(ix+actor.field_19)
 	ld l,(ix+actor.field_18)
-	jr l9b55h
+	jr place_slot
+; 9B30h. D43Ch becomes 00E0h and B is 6. The position already in HL is used.
+b6_e0:
 	ld bc,000e0h
 	ld (0d43ch),bc
 	ld b,006h
-	jr l9b55h
-	call sub_9ad0h
-	jr l9b49h
+	jr place_slot
+; 9B3Bh. A942h runs. B is 6 and the player position is loaded.
+b6_ad:
+	call call_a942
+	jr b6_st
+; 9B40h. D43Ch becomes 00F0h. B is 6 and the player position is loaded.
+b6_k:
 	ld a,(ix+actor.kind)
 	ld hl,000f0h
 	ld (0d43ch),hl
-l9b49h:
+b6_st:
 	ld b,006h
-	jr l9b52h
-sub_9b4dh:
-	call sub_9ad0h
+	jr place_pos
+; 9B4Dh. A942h runs and B is 4. The player position and B are saved. The first empty slot of the six at D460h is used, then an empty byte at D410h. Kind 3 steps by 2. The slot is cleared. Kind 3 calls A8E8h and kind 7 calls A924h. A kind below 4 stores the short record. Any other kind adds D43Ch to the actor position.
+open_slot:
+	call call_a942
 	ld b,004h
-l9b52h:
-	call sub_8079h
-l9b55h:
+place_pos:
+	call pos_pair
+place_slot:
 	ld (0d8e6h),hl
 	ld a,b
 	ld (0d8e8h),a
 	ld iy,0d460h
 	ld b,006h
-l9b62h:
+iy_lp:
 	ld a,(iy+000h)
 	and a
-	jr z,l9b70h
+	jr z,iy_free
 	ld de,00010h
 	add iy,de
-	djnz l9b62h
+	djnz iy_lp
 	ret
-l9b70h:
+iy_free:
 	ld hl,0d410h
 	ld a,(0d8e8h)
 	cp 003h
 	ld bc,00610h
 	ld d,001h
-	jr nz,l9b82h
+	jr nz,byte_lp
 	ld b,003h
 	inc d
-l9b82h:
+byte_lp:
 	ld a,(hl)
 	and a
-	jr z,l9b8fh
+	jr z,iy_new
 	ld a,l
 	add a,d
 	ld l,a
 	ld a,c
 	add a,d
 	ld c,a
-	djnz l9b82h
+	djnz byte_lp
 	ret
-l9b8fh:
+iy_new:
 	exx
 	push iy
 	pop hl
@@ -3885,11 +4297,11 @@ l9b8fh:
 	ex af,af'
 	ld a,(0d8e8h)
 	cp 003h
-	jp z,l9aa9h
+	jp z,call_a8e8
 	cp 007h
-	jp z,l9ab5h
+	jp z,call_a924
 	cp 004h
-	jp c,l9c3eh
+	jp c,iy_short
 	push hl
 	push bc
 	ld hl,(0d43ch)
@@ -3907,17 +4319,17 @@ l9b8fh:
 	ld a,(0d8e8h)
 	cp 008h
 	ld b,0f0h
-	jr z,l9bd9h
+	jr z,off_b
 	cp 006h
 	ld b,0e0h
-	jr nz,l9bd9h
+	jr nz,off_b
 	ld b,0c0h
-l9bd9h:
+off_b:
 	ld a,b
 	call 07987h
 	ld (0d8e0h),hl
 	ld (0d8e2h),de
-	call sub_9c6ch
+	call band_4
 	pop bc
 	pop hl
 	ret z
@@ -3940,20 +4352,20 @@ l9bd9h:
 	ld a,(0d8e8h)
 	cp 005h
 	ld a,00fh
-	jr z,l9c23h
+	jr z,pat_a
 	ld a,007h
-l9c23h:
-	call sub_9c5bh
+pat_a:
+	call fill_pat
 	ld a,(0d800h)
 	cp 005h
-	jp z,06c4fh
+	jp z,stub_4c
 	cp 002h
 	jp z,06a6fh
 	ld a,(0d8e8h)
 	cp 005h
-	jp z,06c1fh
+	jp z,stub_49
 	jp 06a5ch
-l9c3eh:
+iy_short:
 	ld (hl),001h
 	ld a,(0d8e8h)
 	ld (iy+000h),a
@@ -3965,7 +4377,8 @@ l9c3eh:
 	ld (iy+00ch),002h
 	inc (iy+001h)
 	ld a,007h
-sub_9c5bh:
+; 9C5Bh. A fills 10h bytes at DAA0h plus C times 16.
+fill_pat:
 	ld l,c
 	ld h,000h
 	ld bc,0daa0h
@@ -3976,38 +4389,40 @@ sub_9c5bh:
 	add hl,bc
 	ld bc,0000fh
 	jp fill_with
-sub_9c6ch:
+; 9C6Ch. D8E8h must be 4. The value left by B842h is compared with the CA5Dh band. A match returns that band with bit 0 set. A mismatch returns 0.
+band_4:
 	ld a,(0d8e8h)
 	cp 004h
 	ret nz
-	call sub_80c8h
+	call bank_b842
 	push af
-	call sub_8508h
+	call div_20
 	pop bc
 	cp b
-	jr z,l9c7fh
+	jr z,band_eq
 	xor a
 	ret
-l9c7fh:
+band_eq:
 	or 001h
 	ret
-sub_9c82h:
+; 9C82h. A kind below 4 returns. Kind 5 calls AA18h unless pos0 is in 18h..B7h and pos1 is in 08h..B7h. Any other kind calls AA18h when pos0 or pos1 is at or above C0h, or when col_3 returns carry, except kind 3 and kind 7.
+box_kind:
 	ld a,(ix+actor.kind)
 	cp 004h
 	ret c
 	cp 005h
-	jp z,l9cc2h
+	jp z,box_5
 	ld a,(ix+actor.pos0)
 	ld l,a
 	cp 0c0h
-	jr nc,l9ca1h
+	jr nc,box_out
 	ld a,(ix+actor.pos1)
 	ld h,a
 	cp 0c0h
-	jr nc,l9ca1h
-	call 07f88h
+	jr nc,box_out
+	call col_3
 	ret nc
-l9ca1h:
+box_out:
 	ld a,(ix+actor.kind)
 	cp 003h
 	ret z
@@ -4017,225 +4432,269 @@ l9ca1h:
 	push af
 	call page_a000_06
 	call 0aa18h
-	jp l9abfh
+	jp pop_a06
+; 9CB7h. HL is DC28h plus the timer times 4.
+timer_dc:
 	ld a,(ix+actor.timer)
 	add a,a
 	add a,a
 	ld hl,0dc28h
 	jp add_hl_a
-l9cc2h:
+box_5:
 	ld a,(ix+actor.pos0)
 	sub 018h
 	cp 0a0h
-	jr nc,l9ca1h
+	jr nc,box_out
 	ld a,(ix+actor.pos1)
 	sub 008h
 	cp 0b0h
-	jr nc,l9ca1h
+	jr nc,box_out
 	ret
+; 9CD5h. Bank 0C at 6000h calls 74BCh. The return is through bank 01.
+call_74bc:
 	call page_6000_0c
 	call 074bch
 	jr l9ce3h
+; 9CDDh. Bank 0C at 6000h calls 74CBh. The return is through bank 01.
+call_74cb:
 	call page_6000_0c
 	call 074cbh
 l9ce3h:
 	jp page_6000_01
-sub_9ce6h:
+; 9CE6h. Bank 0C at 6000h calls 758Dh. The return is through bank 01.
+call_758d:
 	call page_6000_0c
 	call 0758dh
 	jr l9ce3h
+; 9CEEh. B is 08h and C is 20h. CA28h becomes 1, 75C3h runs under bank 0C, and the return is through bank 01.
+bc_0820:
 	ld bc,00820h
-l9cf1h:
+bc_go:
 	ld a,001h
 	ld (0ca28h),a
 	call page_6000_0c
 	call 075c3h
 	jr l9ce3h
-l9cfeh:
+; 9CFEh. B is 83h and C is 18h. The call is the same as bc_0820.
+bc_8318:
 	ld bc,08318h
-	jr l9cf1h
-	ld bc,l8418h
-	jr l9cf1h
-sub_9d08h:
+	jr bc_go
+; 9D03h. B is 84h and C is 18h. The call is the same as bc_0820.
+bc_8418:
+	ld bc,08418h
+	jr bc_go
+; 9D08h. B is 05h and C is 20h. The call is the same as bc_0820.
+bc_0520:
 	ld bc,00520h
-	jr l9cf1h
-l9d0dh:
+	jr bc_go
+; 9D0Dh. B is 06h and C is 20h. The call is the same as bc_0820.
+bc_0620:
 	ld bc,00620h
-	jr l9cf1h
-sub_9d12h:
-	call sub_8100h
+	jr bc_go
+; 9D12h. actor_cell returning NZ returns. Otherwise B is 07h and C is 30h, and the call is the same as bc_0820.
+cell_0730:
+	call actor_cell
 	ret nz
 	ld bc,00730h
-	jr l9cf1h
+	jr bc_go
+; 9D1Bh. B is 82h and C is 20h. The call is the same as bc_0820.
+bc_8220:
 	ld bc,08220h
-	jr l9cf1h
+	jr bc_go
+; 9D20h. B is 09h and C is 18h. The call is the same as bc_0820.
+bc_0918:
 	ld bc,00918h
-	jr l9cf1h
+	jr bc_go
+; 9D25h. B is 8Bh and C is 20h. The call is the same as bc_0820.
+bc_8b20:
 	ld bc,08b20h
-	jr l9cf1h
+	jr bc_go
+; 9D2Ah. B is 0Ah and C is 30h. The call is the same as bc_0820.
+bc_0a30:
 	ld bc,00a30h
-	jr l9cf1h
-	ld bc,l8c30h
-	jr l9cf1h
+	jr bc_go
+; 9D2Fh. B is 8Ch and C is 30h. The call is the same as bc_0820.
+bc_8c30:
+	ld bc,08c30h
+	jr bc_go
+; 9D34h. B is 8Dh and C is 30h. The call is the same as bc_0820.
+bc_8d30:
 	ld bc,08d30h
-	jr l9cf1h
+	jr bc_go
+; 9D39h. Kind bit 7 jumps to tick_8. Phase 0 calls scr_0e and dispatches the state. Phase 1 jumps to st_hi. Any other phase with a state below 15h jumps to state_go, and a higher state takes the scr_0e dispatch.
+kind_go:
 	ld a,(ix+actor.kind)
 	rla
-	jp c,l8ee9h
+	jp c,tick_8
 	ld a,(phase)
 	and a
-	jr z,l9d53h
+	jr z,st_lo
 	cp 001h
-	jp z,0a2adh
+	jp z,st_hi
 	ld a,(ix+actor.state)
 	cp 015h
-	jp c,l8f16h
-l9d53h:
+	jp c,state_go
+st_lo:
 	call 0a019h
 	ld a,(ix+actor.state)
 	call dispatch_a          ; word table follows
 
 jt_9d5c_start:
-	defw 08d7eh
-	defw 0a250h
-	defw 0a265h
-	defw 0a27fh
-	defw 08db0h
-	defw 0a2a6h
-	defw 0a0e1h
-	defw 0a118h
-	defw 08ecdh
-	defw 08ed9h
-	defw 09db0h
-	defw 09dc2h
-	defw 09e05h
-	defw 09e31h
-	defw 09e5ah
-	defw 09e6fh
-	defw 0a1c5h
-	defw 0a1e5h
-	defw 0a20ch
-	defw 0a23fh
-	defw 0a236h
-	defw 0a14bh
-	defw 0a161h
-	defw 0a188h
-	defw 0a1a7h
-	defw 0a1a0h
-	defw 0a1b6h
-	defw 0a12fh
-	defw 0a062h
-	defw 0a080h
-	defw 0a09ah
-	defw 0a0aah
-	defw 0a0bch
-	defw 0a0dbh
-	defw 09fa7h
-	defw 09febh
-	defw 0a001h
-	defw 09e9ah
-	defw 09ea4h
-	defw 09ec1h
-	defw 09efdh
-	defw 0a071h
+	defw seq_08
+	defw chase
+	defw freeze_1a
+	defw blink
+	defw seq_0f
+	defw blink_4
+	defw x_30
+	defw y_90
+	defw call_b626
+	defw kept_wait
+	defw aim_26
+	defw hold_26
+	defw walk_26
+	defw walk_28
+	defw pace_26
+	defw restore_sv
+	defw mark_d521
+	defw fill_d2c0
+	defw wipe_d521
+	defw drop_d2
+	defw state_4w
+	defw y_70
+	defw y_48
+	defw x_b0
+	defw y_50
+	defw x_b0b
+	defw y_b0
+	defw x_18
+	defw call_9d25
+	defw y_98
+	defw x_2a
+	defw y_aa
+	defw arm_e1c
+	defw timer_9e
+	defw timer_c0
+	defw mark_d519
+	defw pat_ff
+	defw arm_0520
+	defw wait_kept
+	defw place_b4
+	defw place_68
+	defw state_20
 jt_9d5c_end:
+; 9DB0h. HL is field_26 and field_27. The jump is to aim_go.
+aim_26:
 	ld h,(ix+actor.field_26)
 	ld l,(ix+actor.field_27)
-	jp l9e41h
-sub_9db9h:
+	jp aim_go
+; 9DB9h. D44Fh counts down. At 0 it becomes 2 and the return is Z.
+tick_d44f:
 	ld hl,0d44fh
 	ld a,(hl)
 	dec a
 	ret nz
 	ld (hl),002h
 	ret
-	call sub_9db9h
-	jr nz,l9dceh
+; 9DC2h. tick_d44f returning Z sets the state to 0Eh and aims at the saved position. NZ uses field_26 and field_27. A carry from that compare runs pace_fr. Otherwise field_28 and field_29 go through aim_go and the return is carry.
+hold_26:
+	call tick_d44f
+	jr nz,hold_d
 	ld (ix+actor.state),00eh
-	jp l9e66h
-l9dceh:
+	jp aim_sv
+hold_d:
 	ld d,(ix+actor.field_26)
 	ld e,(ix+actor.field_27)
-	call sub_9de9h
-	jr nc,l9ddeh
-	call sub_900bh
+	call cmp_axis
+	jr nc,hold_alt
+	call pace_fr
 	or a
 	ret
-l9ddeh:
+hold_alt:
 	ld h,(ix+actor.field_28)
 	ld l,(ix+actor.field_29)
-	call l9e41h
+	call aim_go
 	scf
 	ret
-sub_9de9h:
+; 9DE9h. Move bit 0 compares D with pos0. Any other move compares E with pos1. dpos bit 7 clear returns carry when the position is below the saved byte. Bit 7 set swaps the pair first, so carry means the saved byte is below the position.
+cmp_axis:
 	ld a,(ix+actor.move)
 	rra
 	ld b,(ix+actor.dpos0)
 	ld a,(ix+actor.pos0)
-	jr c,l9dfch
+	jr c,ax_1
 	ld b,(ix+actor.dpos1)
 	ld a,(ix+actor.pos1)
 	ld d,e
-l9dfch:
+ax_1:
 	rl b
-	jr nc,l9e03h
+	jr nc,ax_ge
 	ld e,a
 	ld a,d
 	ld d,e
-l9e03h:
+ax_ge:
 	cp d
 	ret
-	call sub_9db9h
-	jr nz,l9e1ah
+; 9E05h. tick_d44f returning Z sets the state to 0Dh when phase is 0, and to 1 otherwise. NZ uses field_28 and field_29. Carry runs pace_fr. Otherwise the move is cleared, the timer becomes 7Fh, and the state increments.
+walk_26:
+	call tick_d44f
+	jr nz,mv_clr
 	ld a,(phase)
 	and a
 	ld a,00dh
-	jr z,l9e14h
+	jr z,st_ph
 	ld a,001h
-l9e14h:
+st_ph:
 	ld (ix+actor.state),a
-	jp l9e3bh
-l9e1ah:
+	jp aim_ld
+mv_clr:
 	ld d,(ix+actor.field_28)
 	ld e,(ix+actor.field_29)
-	call sub_9de9h
-	jp c,sub_900bh
+	call cmp_axis
+	jp c,pace_fr
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),07fh
-	jp 0a27bh
-	call sub_9db9h
-	jr z,l9e3bh
+	jp state_up
+; 9E31h. tick_d44f returning Z aims through field_26 and field_27. NZ counts the timer down. At 0 it aims the same way. A timer whose low nibble is 0 calls b5e2_04.
+walk_28:
+	call tick_d44f
+	jr z,aim_ld
 	dec (ix+actor.timer)
-	jr nz,l9e51h
-l9e3bh:
+	jr nz,tmr_0f
+aim_ld:
 	ld h,(ix+actor.field_26)
 	ld l,(ix+actor.field_27)
-l9e41h:
-	call sub_90ach
-	call sub_908fh
+; 9E41h. side_de, axis_de, and low_bit pick a bit. b592_04 runs with that bit and the state increments.
+aim_go:
+	call side_de
+	call axis_de
 	and b
-	call sub_907ah
-	call sub_8e25h
-	jp 0a27bh
-l9e51h:
+	call low_bit
+	call b592_04
+	jp state_up
+tmr_0f:
 	ld a,(ix+actor.timer)
 	and 00fh
 	ret nz
-	jp l8f0dh
+	jp b5e2_04
+; 9E5Ah. field_26 and field_27 are compared with the position. Carry runs pace_fr. Otherwise the saved position goes through aim_go.
+pace_26:
 	ld d,(ix+actor.field_26)
 	ld e,(ix+actor.field_27)
-	call sub_9de9h
-	jp c,sub_900bh
-l9e66h:
+	call cmp_axis
+	jp c,pace_fr
+aim_sv:
 	ld h,(ix+actor.saved0)
 	ld l,(ix+actor.saved1)
-	jp l9e41h
+	jp aim_go
+; 9E6Fh. The saved position is compared with the actor. Carry runs pace_fr. Otherwise field_1e goes through b592_04, and pos0, pos1, state, and move are restored from the saved copies.
+restore_sv:
 	ld d,(ix+actor.saved0)
 	ld e,(ix+actor.saved1)
-	call sub_9de9h
-	jp c,sub_900bh
+	call cmp_axis
+	jp c,pace_fr
 	ld a,(ix+actor.field_1e)
-	call sub_8e25h
+	call b592_04
 	ld a,(ix+actor.saved0)
 	ld (ix+actor.pos0),a
 	ld a,(ix+actor.saved1)
@@ -4245,21 +4704,27 @@ l9e66h:
 	ld a,(ix+actor.saved_move)
 	ld (ix+actor.move),a
 	ret
-	call sub_9d08h
+; 9E9Ah. bc_0520 runs, wait becomes 20h, and the state increments.
+arm_0520:
+	call bc_0520
 	ld (ix+actor.wait),020h
-	jp 0a27bh
+	jp state_up
+; 9EA4h. wait counts down. Until it hits 0, a wait whose low 2 bits are 0 calls open_slot. At 0, kept_move and kept_state are restored and bc_0620 runs.
+wait_kept:
 	dec (ix+actor.wait)
-	jr z,l9eb2h
+	jr z,kept_on
 	ld a,(ix+actor.wait)
 	and 003h
 	ret nz
-	jp sub_9b4dh
-l9eb2h:
+	jp open_slot
+kept_on:
 	ld a,(ix+actor.kept_move)
 	ld (ix+actor.move),a
 	ld a,(ix+actor.kept_state)
 	ld (ix+actor.state),a
-	jp l9d0dh
+	jp bc_0620
+; 9EC1h. The timer counts down. field_1b becomes 1, pos0 becomes B4h, and pos1 becomes 70h. gfx_id of 18h stores the cell and calls pat_08 when actor_cell returns Z. Any other gfx_id stores the cell and calls drop_2e when actor_cell returns Z. The state becomes 4.
+place_b4:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.field_1b),001h
@@ -4268,23 +4733,25 @@ l9eb2h:
 	ld bc,00107h
 	ld a,(gfx_id)
 	cp 018h
-	jr z,l9eeeh
-l9edbh:
-	call sub_8100h
+	jr z,cell_18
+cell_z:
+	call actor_cell
 	ld (ix+actor.cell0),b
 	ld (ix+actor.cell1),c
-	jp nz,0a23ah
+	jp nz,state_4
 	push bc
-	call sub_9fc0h
+	call drop_2e
 	pop bc
-	jr l9efah
-l9eeeh:
+	jr st4_jp
+cell_18:
 	ld (ix+actor.cell0),b
 	ld (ix+actor.cell1),c
-	call sub_8100h
-	call z,sub_8153h
-l9efah:
-	jp 0a23ah
+	call actor_cell
+	call z,pat_08
+st4_jp:
+	jp state_4
+; 9EFDh. field_1b becomes 0, the position becomes 68h,30h, and the frame becomes 2. gfx_id of 18h uses the B4h cell path. gfx_id of 0 uses the pat_08 path. Any other gfx_id stores the cell and sets the state to 4.
+place_68:
 	ld (ix+actor.field_1b),000h
 	ld (ix+actor.pos0),068h
 	ld (ix+actor.pos1),030h
@@ -4292,20 +4759,22 @@ l9efah:
 	ld bc,00109h
 	ld a,(gfx_id)
 	cp 018h
-	jr z,l9edbh
+	jr z,cell_z
 	and a
-	jr z,l9eeeh
+	jr z,cell_18
 	ld (ix+actor.cell0),b
 	ld (ix+actor.cell1),c
-	jr l9efah
+	jr st4_jp
+; 9F22h. field_1b set requires kind 9, cell 1,7, and tests pos0 against B4h. Below B4h returns with bit 0 set. At or above it, the move is cleared and the state becomes the value in C. gfx_id 18h with screen 0, or any other gfx_id with screen 4, stores 1 nine bytes after HL.
+gate_b4:
 	ld bc,00927h
 	ld hl,0d500h
 	ld a,(ix+actor.field_1b)
 	and a
-	jr nz,l9f32h
+	jr nz,gate_on
 	ld d,00bh
-	jr l9f73h
-l9f32h:
+	jr gate_8
+gate_on:
 	inc c
 	ld a,(ix+actor.kind)
 	cp b
@@ -4318,30 +4787,32 @@ l9f32h:
 	ret nz
 	ld a,(ix+actor.pos0)
 	cp 0b4h
-	jr c,l9f68h
+	jr c,bit_on
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.state),c
 	ld a,(gfx_id)
 	cp 018h
-	jr z,l9f61h
+	jr z,scr_z
 	ld a,(screen_id)
 	cp 004h
-	jr z,l9f9eh
+	jr z,mark_9
 	xor a
 	ret
-l9f61h:
+scr_z:
 	ld a,(screen_id)
 	and a
-	jr z,l9f9eh
+	jr z,mark_9
 	ret
-l9f68h:
+bit_on:
 	or 001h
 	ret
+; 9F6Bh. Kind must be 8, the cell must be 1,9, and pos0 must be below 64h. The move is cleared, the timer becomes 8, and the state becomes the value in C. actor_cell returning Z and the byte at HL equal to 0Ch stores 1 nine bytes later.
+gate_64:
 	ld bc,00822h
 	ld hl,0d510h
 	ld d,00ch
-l9f73h:
+gate_8:
 	ld a,(ix+actor.kind)
 	cp b
 	ret nz
@@ -4353,23 +4824,25 @@ l9f73h:
 	ret nz
 	ld a,(ix+actor.pos0)
 	cp 064h
-	jr nc,l9f68h
+	jr nc,bit_on
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),008h
 	ld (ix+actor.state),c
-	call sub_8100h
-	jr nz,l9fa5h
+	call actor_cell
+	jr nz,z_ret
 	ld a,(hl)
 	cp d
-	jr nz,l9fa5h
-l9f9eh:
+	jr nz,z_ret
+mark_9:
 	ld a,009h
 	call add_hl_a
 	ld (hl),001h
-l9fa5h:
+z_ret:
 	xor a
 	ret
+; 9FA7h. The timer counts down, becomes C0h, D514h is cleared, and D441h is set. actor_cell returning Z calls drop_2e. The state increments.
+timer_c0:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),0c0h
@@ -4377,18 +4850,20 @@ l9fa5h:
 	ld (0d514h),a
 	inc a
 	ld (0d441h),a
-	call sub_8100h
-	call z,sub_9fc0h
-	jp 0a27bh
-sub_9fc0h:
+	call actor_cell
+	call z,drop_2e
+	jp state_up
+; 9FC0h. The four bytes at field_2e through field_31 are passed to free_slot.
+drop_2e:
 	ld a,(ix+actor.field_2e)
-	call sub_9fd5h
+	call free_slot
 	ld a,(ix+actor.field_2f)
-	call sub_9fd5h
+	call free_slot
 	ld a,(ix+actor.field_30)
-	call sub_9fd5h
+	call free_slot
 	ld a,(ix+actor.field_31)
-sub_9fd5h:
+; 9FD5h. A is a 1-based index. The byte at D400h plus that index minus 1 is cleared, and the byte at DC28h plus 4 times that index becomes E0h.
+free_slot:
 	dec a
 	ld b,a
 	ld de,0d400h
@@ -4402,29 +4877,35 @@ sub_9fd5h:
 	call add_hl_a
 	ld (hl),0e0h
 	ret
+; 9FEBh. HL is D519h. The timer counts down and becomes 8. actor_cell returning NZ increments the state. Z stores 1 at HL and jumps to state_up.
+mark_d519:
 	ld hl,0d519h
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),008h
-	call sub_8100h
+	call actor_cell
 	jp nz,0a27bh
 	ld (hl),001h
-	defb 0c3h,07bh
+	defb 0c3h,07bh		; low bytes of jp state_up; the high byte is the first byte of bank 5
 
 ; --- bank 5 @ A000h ---
 
 	and d
+; A001h. The timer counts down. D441h is cleared. actor_cell returning NZ sets the state to 4. Z calls pat_08, stores FFh at D514h, and sets the state to 4.
+pat_ff:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
 	ld (0d441h),a
-	call 08100h
-	jr nz,la016h
-	call 08153h
+	call actor_cell
+	jr nz,st4_b
+	call pat_08
 	ld a,0ffh
 	ld (0d514h),a
-la016h:
-	jp la23ah
+st4_b:
+	jp state_4
+; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. active_id of 0Fh and CA90h of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
+scr_0e:
 	ld a,(screen_id)
 	cp 00eh
 	ret nz
@@ -4455,53 +4936,66 @@ la016h:
 	ld a,(ix+actor.state)
 	cp 021h
 	ld a,01ch
-	jr nz,la05eh
+	jr nz,st_1c
 	ld (ix+actor.frame),000h
 	ld a,029h
-la05eh:
+st_1c:
 	ld (ix+actor.state),a
 	ret
+; A062h. The timer counts down. bc_8b20 runs, b592_04 runs with A of 3, and the state increments.
+call_9d25:
 	dec (ix+actor.timer)
 	ret nz
-	call 09d25h
+	call bc_8b20
 	ld a,003h
-	call 08e25h
-	jp la27bh
+	call b592_04
+	jp state_up
+; A071h. The timer counts down, becomes 10h, the state becomes 20h, and bc_8b20 runs.
+state_20:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),010h
 	ld (ix+actor.state),020h
-	jp 09d25h
+	jp bc_8b20
+; A080h. B is 98h. y_lim returning carry calls pace_fr. Otherwise A is 0 and b592_04 runs.
+y_98:
 	ld b,098h
-	call sub_a08ah
+	call y_lim
 	ret c
 	xor a
-	jp 08e25h
-sub_a08ah:
+	jp b592_04
+; A08Ah. pos1 below B returns carry after pace_fr. Otherwise the state increments and the return is carry clear.
+y_lim:
 	ld a,(ix+actor.pos1)
 	cp b
-	jr c,la095h
-	call la27bh
+	jr c,y_lo
+	call state_up
 	or a
 	ret
-la095h:
-	call 0900bh
+y_lo:
+	call pace_fr
 	scf
 	ret
+; A09Ah. pos0 below 2Ah calls b592_04 with A of 3 and increments the state. Otherwise pace_fr runs.
+x_2a:
 	ld a,(ix+actor.pos0)
 	cp 02ah
-	jp nc,0900bh
+	jp nc,pace_fr
 	ld a,003h
-	call 08e25h
-	jp la27bh
+	call b592_04
+	jp state_up
+; A0AAh. B is AAh. y_lim returning carry returns. Otherwise the frame and the move are cleared and the timer becomes 10h.
+y_aa:
 	ld b,0aah
-	call sub_a08ah
+	call y_lim
 	ret c
 	xor a
 	ld (ix+actor.frame),a
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),010h
 	ret
+; A0BCh. The timer counts down. E1C0h becomes 2. CA22h below 8 becomes 8 and call_7c77_04 runs. stub_46 runs and the state increments.
+arm_e1c:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,002h
@@ -4509,48 +5003,55 @@ la095h:
 	ld hl,0ca22h
 	ld a,(hl)
 	cp 008h
-	jr nc,la0d5h
+	jr nc,ca_8
 	ld a,008h
 	ld (0ca22h),a
-	call 07a12h
-la0d5h:
-	call 06c33h
-	jp la27bh
+	call call_7c77_04
+ca_8:
+	call stub_46
+	jp state_up
+; A0DBh. The timer increments and the jump is to the low-nibble test in walk_28.
+timer_9e:
 	inc (ix+actor.timer)
-	jp 09e51h
-	call 0900bh
+	jp tmr_0f
+; A0E1h. pace_fr runs. pos0 below 30h sets the state through B of 2 and C of 7. Otherwise it returns.
+x_30:
+	call pace_fr
 	ld a,(ix+actor.pos0)
 	cp 030h
 	ret nc
-	jr la10ah
-la0ech:
+	jr bc_27
+k2_nc:
 	and a
 	ret
-sub_a0eeh:
+; A0EEh. D430h of 2 returns carry clear. The kind must be 2 and actor_cell must return Z. dpos0 set uses B of 0 and C of 6. Otherwise B is 2 and C is 7. b592_04 runs with B, the state becomes C, and the return is carry.
+kind2_go:
 	ld a,(0d430h)
 	cp 002h
-	jr z,la0ech
+	jr z,k2_nc
 	ld a,(ix+actor.kind)
 	cp 002h
-	jr nz,la0ech
-	call 08100h
-	jr nz,la0ech
+	jr nz,k2_nc
+	call actor_cell
+	jr nz,k2_nc
 	ld a,(ix+actor.dpos0)
 	and a
 	ld bc,00006h
-	jr nz,la10dh
-la10ah:
+	jr nz,set_st
+bc_27:
 	ld bc,00207h
-la10dh:
+set_st:
 	ld a,b
 	push bc
-	call 08e25h
+	call b592_04
 	pop bc
 	ld (ix+actor.state),c
 	scf
 	ret
-	call 0900bh
-	call 080e6h
+; A118h. pace_fr runs. cell1 must be 5 and pos1 must be below 90h. The state is set through B of 0 and C of 1Bh.
+y_90:
+	call pace_fr
+	call bank_b88f
 	ld a,(ix+actor.cell1)
 	cp 005h
 	ret nz
@@ -4558,8 +5059,10 @@ la10dh:
 	cp 090h
 	ret nc
 	ld bc,0001bh
-	jr la10dh
-	call 0900bh
+	jr set_st
+; A12Fh. pace_fr runs. pos0 below 18h clears the kind, sets D430h to 1 and D431h to 40h, then calls ix_2e and bank_ba17.
+x_18:
+	call pace_fr
 	ld a,(ix+actor.pos0)
 	cp 018h
 	ret nc
@@ -4569,23 +5072,28 @@ la10dh:
 	ld (0d430h),a
 	ld a,040h
 	ld (0d431h),a
-	call 08273h
-	jp 080f3h
-	call 0900bh
+	call ix_2e
+	jp bank_ba17
+; A14Bh. pace_fr runs. pos1 below 70h sets the state to 17h and the frame to 2, then b592_04 runs with A of 1.
+y_70:
+	call pace_fr
 	ld a,(ix+actor.pos1)
 	cp 070h
 	ret nc
 	ld (ix+actor.state),017h
-sub_a158h:
+; A158h. The frame becomes 2 and b592_04 runs with A of 1.
+fr_02:
 	ld (ix+actor.frame),002h
 	ld a,001h
-	jp 08e25h
-	call 0900bh
+	jp b592_04
+; A161h. pace_fr runs. pos1 below 48h clears the state, the frame, and the move, stores 1 at CAC9h, and sets wait to 8. actor_cell returning Z calls stub_46 and a13b_04.
+y_48:
+	call pace_fr
 	ld a,(ix+actor.pos1)
 	cp 048h
 	ret nc
 	ld hl,0cac9h
-la16dh:
+clr_ca:
 	xor a
 	ld (ix+actor.state),a
 	ld (ix+actor.frame),a
@@ -4594,51 +5102,63 @@ la16dh:
 	ld (hl),a
 	ld a,008h
 	ld (ix+actor.wait),a
-	call 08100h
+	call actor_cell
 	ret nz
-	call 06c33h
-	jp 08da8h
+	call stub_46
+	jp a13b_04
+; A188h. pace_fr runs. pos0 at or above B0h sets the state to 16h, the frame to 4, and calls b592_04 with A of 2.
+x_b0:
 	ld de,01604h
 	ld c,002h
-la18dh:
-	call 0900bh
+x_hi:
+	call pace_fr
 	ld a,(ix+actor.pos0)
 	cp 0b0h
 	ret c
 	ld (ix+actor.state),d
 	ld (ix+actor.frame),e
 	ld a,c
-	jp 08e25h
+	jp b592_04
+; A1A0h. pace_fr runs. pos0 at or above B0h sets the state to 1Ah, the frame to 6, and calls b592_04 with A of 3.
+x_b0b:
 	ld de,01a06h
 	ld c,003h
-	jr la18dh
-	call 0900bh
+	jr x_hi
+; A1A7h. pace_fr runs. pos1 below 50h sets the frame to 2, calls b592_04 with A of 1, and increments the state.
+y_50:
+	call pace_fr
 	ld a,(ix+actor.pos1)
 	cp 050h
 	ret nc
-	call sub_a158h
-	jp la27bh
-	call 0900bh
+	call fr_02
+	jp state_up
+; A1B6h. pace_fr runs. pos1 at or above B0h clears the state, the frame, and the move, stores 1 at CACAh, and takes the same tail as y_48.
+y_b0:
+	call pace_fr
 	ld a,(ix+actor.pos1)
 	cp 0b0h
 	ret c
 	ld hl,0cacah
-	jp la16dh
+	jp clr_ca
+; A1C5h. The timer counts down. D521h clear and actor_cell returning Z stores 1 at D529h. actor_cell returning NZ stores 1 at D599h. The timer becomes 8 and the state increments.
+mark_d521:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,(0d521h)
 	and a
-	jr nz,la1deh
-	call 08100h
+	jr nz,t_8
+	call actor_cell
 	ld a,001h
-	jr nz,la1dbh
+	jr nz,mark_99
 	ld (0d529h),a
-	jr la1deh
-la1dbh:
+	jr t_8
+mark_99:
 	ld (0d599h),a
-la1deh:
+t_8:
 	ld (ix+actor.timer),008h
-	jp la27bh
+	jp state_up
+; A1E5h. The timer counts down. 40h bytes at D2C0h are cleared, kind 18h and field_10 of FFh are stored, and pat_08 runs. The timer becomes 8 and the state increments.
+fill_d2c0:
 	dec (ix+actor.timer)
 	ret nz
 	ld hl,0d2c0h
@@ -4648,18 +5168,20 @@ la1deh:
 	ld ix,0d2c0h
 	ld (ix+actor.kind),018h
 	ld (ix+actor.field_10),0ffh
-	call 08153h
+	call pat_08
 	pop ix
 	ld (ix+actor.timer),008h
-	jp la27bh
+	jp state_up
+; A20Ch. The timer counts down and the state becomes 4. D521h, D529h, and D599h are cleared. actor_cell returning NZ returns. Z copies an 18h by 20h rectangle from (40h, 48h) to (40h, 28h). Page 0 uses color 0, and any other page uses color 5.
+wipe_d521:
 	dec (ix+actor.timer)
 	ret nz
-	call la23ah
+	call state_4
 	xor a
 	ld (0d521h),a
 	ld (0d529h),a
 	ld (0d599h),a
-	call 08100h
+	call actor_cell
 	ret nz
 	ld hl,04840h
 	ld de,02840h
@@ -4667,30 +5189,39 @@ la1deh:
 	ld a,(vram_page)
 	and a
 	ld a,005h
-	jr nz,la233h
+	jr nz,page_c
 	xor a
-la233h:
+page_c:
 	jp hmmm
+; A236h. The timer counts down. At 0 the state becomes 4.
+state_4w:
 	dec (ix+actor.timer)
 	ret nz
-la23ah:
+; A23Ah. The state becomes 4.
+state_4:
 	ld (ix+actor.state),004h
 	ret
+; A23Fh. The actor at D2C0h has its kind cleared and drop_13 runs. The state then increments.
+drop_d2:
 	push ix
 	ld ix,0d2c0h
 	ld (ix+actor.kind),000h
-	call 0834ch
+	call drop_13
 	pop ix
-	jr la27bh
-	call sub_a0eeh
+	jr state_up
+; A250h. kind2_go returning carry returns. gate_64 or gate_b4 returning Z returns. cell_step returning carry increments the state. Otherwise pace_fr runs.
+chase:
+	call kind2_go
 	ret c
-	call 09f6bh
+	call gate_64
 	ret z
-	call 09f22h
+	call gate_b4
 	ret z
-	call 08e82h
-	jp c,la27bh
-	jp 0900bh
+	call cell_step
+	jp c,state_up
+	jp pace_fr
+; A265h. field_1a clear sets the state to 4. Otherwise the frame without bit 0 is saved in field_15, the move is cleared, the timer becomes 80h, and the state increments.
+freeze_1a:
 	ld a,(ix+actor.field_1a)
 	and a
 	jr z,la2aah
@@ -4699,13 +5230,17 @@ la23ah:
 	ld (ix+actor.field_15),a
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),080h
-la27bh:
+; A27Bh. The state increments.
+state_up:
 	inc (ix+actor.state)
 	ret
-	call sub_a285h
-	jr z,la27bh
+; A27Fh. frame_t returning Z increments the state.
+blink:
+	call frame_t
+	jr z,state_up
 	ret
-sub_a285h:
+; A285h. The timer counts down and returns Z at 0. Bit 4 clear uses an offset of 0. Bit 4 set and bit 5 clear uses 8. Both set uses 9. field_15 without bit 0 plus that offset is stored in the frame, and the return is NZ.
+frame_t:
 	dec (ix+actor.timer)
 	ret z
 	ld b,000h
@@ -4722,123 +5257,134 @@ la29ah:
 	ld (ix+actor.frame),a
 	or 001h
 	ret
-	call sub_a285h
+; A2A6h. frame_t returning NZ returns. Z sets the state to 4.
+blink_4:
+	call frame_t
 	ret nz
 la2aah:
-	jp la23ah
+	jp state_4
+; A2ADh. State 25h jumps to arm_0520. State 26h jumps to wait_kept. Any other state dispatches through the word table that follows.
+st_hi:
 	ld a,(ix+actor.state)
 	cp 025h
-	jp z,09e9ah
+	jp z,arm_0520
 	cp 026h
-	jp z,09ea4h
+	jp z,wait_kept
 	call dispatch_a          ; word table follows
 
 jt_a2bd_start:
-	defw 0a2d5h
-	defw 0a309h
-	defw 0a47bh
-	defw 0a49dh
-	defw 0a4a9h
-	defw 0900bh
-	defw 09db0h
-	defw 0a5eah
-	defw 08ecdh
-	defw 08ed9h
-	defw 09e05h
-	defw 0a490h
+	defw arm_spawn
+	defw roam
+	defw roam_2
+	defw move_z
+	defw step_dir
+	defw pace_fr
+	defw aim_26
+	defw state_0a
+	defw call_b626
+	defw kept_wait
+	defw walk_26
+	defw turn_1
 jt_a2bd_end:
-	call la27bh
+; A2D5h. The state increments. field_0f and field_2a are cleared. gfx_id of 0 uses D41Eh, and any other gfx_id uses D449h. That value minus 1 is stored in field_1d and passed to b592_04. The timer is 4256h masked with 3Fh or 1Fh, plus 20h or 18h, from bit 4 of IX.
+arm_spawn:
+	call state_up
 	xor a
 	ld (ix+actor.field_0f),a
 	ld (ix+actor.field_2a),a
 	ld a,(gfx_id)
 	and a
 	ld a,(0d41eh)
-	jr z,la2ebh
+	jr z,id_0
 	ld a,(0d449h)
-la2ebh:
+id_0:
 	dec a
-la2ech:
+id_st:
 	ld (ix+actor.field_1d),a
-	call 08e25h
+	call b592_04
 	push ix
 	pop hl
 	ld a,l
 	and 010h
 	ld bc,03f20h
-	jr z,la300h
+	jr z,t_mask
 	ld bc,01f18h
-la300h:
+t_mask:
 	call 04256h
 	and b
 	add a,c
 	ld (ix+actor.timer),a
 	ret
+; A309h. D42Ah set jumps to roam_on. Inside the edge_mv window, with move_mask returning Z and span_y not blocked, the timer counts down through pace_fr. At 0, field_0f increments. Its low 2 bits clear the move and set the timer to C0h. Otherwise field_1d bit 1 is toggled and ix_bit supplies bit 0. Outside that window, flip_move runs and the same field_0f test either waits or picks span_x or span_y.
+roam:
 	ld a,(0d42ah)
 	and a
-	jr nz,la367h
-	call sub_a45dh
-	jr nc,la33eh
-	call 09038h
-	jr nz,la33eh
-	call sub_a3c0h
-	jr c,la33eh
+	jr nz,roam_on
+	call edge_mv
+	jr nc,mv_go
+	call move_mask
+	jr nz,mv_go
+	call slot_near
+	jr c,mv_go
 	dec (ix+actor.timer)
-	jp nz,0900bh
+	jp nz,pace_fr
 	inc (ix+actor.field_0f)
 	ld a,(ix+actor.field_0f)
 	and 003h
-	jr z,la35ch
-la32eh:
+	jr z,mv_c0
+tog_1d:
 	ld a,(ix+actor.field_1d)
 	xor 002h
 	and 002h
 	ld b,a
-	call sub_a3eah
+	call ix_bit
 	and 001h
 	or b
-	jr la2ech
-la33eh:
-	call 08f9ah
+	jr id_st
+mv_go:
+	call flip_move
 	inc (ix+actor.field_0f)
 	ld a,(ix+actor.field_0f)
 	and 003h
-	jr z,la35ch
+	jr z,mv_c0
 	ld a,(ix+actor.field_1d)
 	cp 002h
-	jr nc,la357h
-	call sub_a3f3h
-	jr la2ech
-la357h:
-	call sub_a442h
-	jr la2ech
-la35ch:
+	jr nc,sp_x
+	call span_y
+	jr id_st
+sp_x:
+	call span_x
+	jr id_st
+mv_c0:
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),0c0h
-	jp la27bh
-la367h:
-	call 09d1bh
+	jp state_up
+; A367h. bc_8220 runs, the state becomes 3, and b592_04 runs with the low 2 bits of 4256h.
+roam_on:
+	call bc_8220
 	ld (ix+actor.state),003h
 	call 04256h
 	and 003h
-	jp 08e25h
+	jp b592_04
+; A376h. The move is cleared and the state becomes 0Bh. pos0 and pos1 below 30h are raised to 30h, and pos1 is capped at 68h. The pair is stored at D439h. A 58h by 10h rectangle is copied, a 58h by 0Ch block is filled with 99h, and rect draws it in color 7.
+paint_box:
 	ld (ix+actor.move),000h
 	ld (ix+actor.state),00bh
 	ld a,(ix+actor.pos0)
 	sub 030h
-	jr nc,la386h
+	jr nc,y_30
 	xor a
-la386h:
+y_30:
 	ld l,a
 	ld a,(ix+actor.pos1)
 	sub 030h
 	ld h,000h
-	jr c,la396h
+	jr c,box_hl
 	ld h,068h
 	cp h
-	jr nc,la396h
+	jr nc,box_hl
 	ld h,a
-la396h:
+box_hl:
 	ld (0d439h),hl
 	ld de,000e0h
 	ld bc,05810h
@@ -4857,7 +5403,8 @@ la396h:
 	ld c,007h
 	ld a,(vram_page)
 	jp rect
-sub_a3c0h:
+; A3C0h. D42Bh of 0 returns Z. The kinds at D300h and D340h must both be set. Carry when their pos0 bytes are within 10h and their pos1 bytes are within 0Ch.
+slot_near:
 	ld a,(0d42bh)
 	and a
 	ret z
@@ -4874,9 +5421,9 @@ sub_a3c0h:
 	inc de
 	ld a,(de)
 	sub (hl)
-	jr nc,la3dah
+	jr nc,d_pos0
 	neg
-la3dah:
+d_pos0:
 	cp 010h
 	ret nc
 	inc hl
@@ -4885,12 +5432,13 @@ la3dah:
 	inc de
 	ld a,(de)
 	sub (hl)
-	jr nc,la3e7h
+	jr nc,d_pos1
 	neg
-la3e7h:
+d_pos1:
 	cp 00ch
 	ret
-sub_a3eah:
+; A3EAh. A is bit 4 of the low byte of IX, moved into bit 0.
+ix_bit:
 	push ix
 	pop hl
 	ld a,l
@@ -4899,42 +5447,45 @@ sub_a3eah:
 	rrca
 	rrca
 	ret
-sub_a3f3h:
+; A3F3h. Eight-pixel steps up and down from pos1 are counted until the cell is blocked. Four or more open cells returns 2 or 3 from which side is longer. Fewer than 4 toggles bit 0 of field_1d.
+span_y:
 	ld c,008h
-	call sub_a419h
+	call step_y
 	push bc
 	ld c,0f8h
-	call sub_a419h
+	call step_y
 	ld a,b
 	ld d,b
 	pop bc
 	add a,b
 	cp 004h
-	jr c,la40eh
+	jr c,tog_0
 	ld a,d
 	cp b
 	ld a,002h
 	ret nc
 	ld a,003h
 	ret
-la40eh:
+tog_0:
 	ld a,(ix+actor.field_1d)
 	rra
 	ccf
 	rla
 	ret
-sub_a415h:
+; A415h. The step in C is added to pos0. B counts cells until one is blocked or the coordinate reaches C0h.
+step_x:
 	ld d,001h
-	jr la41bh
-sub_a419h:
+	jr step_hl
+; A419h. The step in C is added to pos1. B counts cells until one is blocked or the coordinate reaches C0h.
+step_y:
 	ld d,000h
-la41bh:
+step_hl:
 	ld h,(ix+actor.pos1)
 	ld a,(ix+actor.pos0)
 	sub 006h
 	ld l,a
 	ld b,000h
-la426h:
+step_lp:
 	push hl
 	push de
 	push bc
@@ -4945,141 +5496,151 @@ la426h:
 	ret c
 	ld a,d
 	and a
-	jr nz,la439h
+	jr nz,step_l
 	ld a,h
 	add a,c
 	ld h,a
-	jr la43ch
-la439h:
+	jr step_c0
+step_l:
 	ld a,l
 	add a,c
 	ld l,a
-la43ch:
+step_c0:
 	cp 0c0h
 	ret nc
 	inc b
-	jr la426h
-sub_a442h:
+	jr step_lp
+; A442h. Eight-pixel steps left and right from pos0 are counted until the cell is blocked. Four or more open cells returns 0 or 1 from which side is longer. Fewer than 4 toggles bit 0 of field_1d.
+span_x:
 	ld c,008h
-	call sub_a415h
+	call step_x
 	push bc
 	ld c,0f8h
-	call sub_a415h
+	call step_x
 	ld a,b
 	ld d,b
 	pop bc
 	add a,b
 	cp 004h
-	jr c,la40eh
+	jr c,tog_0
 	ld a,d
 	cp b
 	ld a,000h
 	ret nc
 	ld a,001h
 	ret
-sub_a45dh:
+; A45Dh. Move bit 0 returns carry when pos0 is in B0h..BFh. Otherwise dpos1 bit 7 set uses that window on pos1, and bit 7 clear returns carry when pos1 is below B4h.
+edge_mv:
 	ld a,(ix+actor.move)
 	rra
 	ld bc,010b0h
 	ld a,(ix+actor.pos0)
-	jr c,la478h
+	jr c,win_cp
 	ld a,(ix+actor.dpos1)
 	rla
 	ld a,(ix+actor.pos1)
 	ld bc,000b4h
-	jr nc,la478h
+	jr nc,win_cp
 	ld bc,010b0h
-la478h:
+win_cp:
 	sub b
 	cp c
 	ret
+; A47Bh. D42Ah set jumps to roam_on. The timer counts down. A timer whose low nibble is 0 calls b5e2_04. At 0 the state becomes 1 and field_1d is toggled.
+roam_2:
 	ld a,(0d42ah)
 	and a
-	jp nz,la367h
+	jp nz,roam_on
 	dec (ix+actor.timer)
-	jr z,la496h
+	jr z,st_one
 	ld a,(ix+actor.timer)
 	and 00fh
 	ret nz
-	jp 08f0dh
+	jp b5e2_04
+; A490h. The timer counts down. Until it hits 0 the jump is to the low-nibble test in walk_28. At 0 the state becomes 1 and field_1d is toggled.
+turn_1:
 	dec (ix+actor.timer)
-	jp nz,09e51h
-la496h:
+	jp nz,tmr_0f
+st_one:
 	ld (ix+actor.state),001h
-	jp la32eh
-	call 09038h
-	jp z,0900bh
-	call la27bh
-	jp la57ch
+	jp tog_1d
+; A49Dh. move_mask returning Z runs pace_fr. Otherwise the state increments and field_1d is replaced from the byte table.
+move_z:
+	call move_mask
+	jp z,pace_fr
+	call state_up
+	jp byte_lo
+; A4A9h. Move bit 0 uses dpos0 to pick field_1d of 0 or 1. Any other move uses dpos1 to pick 2 or 3. The scan table probes five cells. A hit in the forward mask steps by 8 until the cell is blocked or the coordinate reaches C0h, then field_1d is replaced from the byte table. Otherwise field_2a counts up to 5, or to 3 when the pager is 0Ah and cell0 is below 4, and then pace_fr runs.
+step_dir:
 	ld a,(ix+actor.move)
 	rra
-	jr nc,la4c0h
+	jr nc,dir_1
 	ld a,(ix+actor.dpos0)
 	rla
 	ld a,000h
 	ld de,00101h
-	jr c,la4cfh
+	jr c,dir_a
 	inc a
 	ld de,01002h
-	jr la4cfh
-la4c0h:
+	jr dir_a
+dir_1:
 	ld a,(ix+actor.dpos1)
 	rla
 	ld a,002h
 	ld de,00104h
-	jr c,la4cfh
+	jr c,dir_a
 	inc a
 	ld de,01008h
-la4cfh:
+dir_a:
 	push de
 	ld (ix+actor.field_1d),a
-	ld hl,la59bh
+	ld hl,scan_tab
 	call 0424eh
 	pop de
 	ld a,c
 	and 00eh
-	jr nz,la4e3h
+	jr nz,dir_e
 	ld a,c
 	and d
-	jr nz,la4f4h
-la4e3h:
+	jr nz,dir_d
+dir_e:
 	push de
-	call 090c8h
+	call probe_4
 	pop de
 	ld a,e
 	and c
-	jp z,0900bh
+	jp z,pace_fr
 	xor a
 	ld (ix+actor.field_2a),a
-	jp la57ch
-la4f4h:
+	jp byte_lo
+dir_d:
 	inc (ix+actor.field_2a)
 	ld a,(pager_index)
 	cp 00ah
 	ld b,005h
-	jr nz,la509h
+	jr nz,dir_lim
 	ld a,(cell0)
 	cp 004h
-	jr nc,la509h
+	jr nc,dir_lim
 	ld b,003h
-la509h:
+dir_lim:
 	ld a,(ix+actor.field_2a)
 	cp b
-	jp nc,0900bh
+	jp nc,pace_fr
 	ld h,(ix+actor.pos1)
 	ld l,(ix+actor.pos0)
 	ld a,(ix+actor.move)
 	rra
-	jr nc,la54bh
+	jr nc,y_walk
 	ld a,(ix+actor.dpos0)
 	rla
 	ld b,008h
-	jr nc,la526h
+	jr nc,x_walk
 	ld b,0f8h
-la526h:
+x_walk:
 	ld a,l
 	cp 0c0h
-	jp nc,la27bh
+	jp nc,state_up
 	push hl
 	push bc
 	ld a,h
@@ -5088,7 +5649,7 @@ la526h:
 	call map_blocked
 	pop bc
 	pop hl
-	jr c,la577h
+	jr c,byte_hi
 	push hl
 	push bc
 	ld a,h
@@ -5097,28 +5658,28 @@ la526h:
 	call map_blocked
 	pop bc
 	pop hl
-	jr c,la577h
+	jr c,byte_hi
 	ld a,l
 	add a,b
 	ld l,a
-	jr la526h
-la54bh:
+	jr x_walk
+y_walk:
 	ld a,(ix+actor.dpos1)
 	rla
 	ld b,008h
-	jr nc,la555h
+	jr nc,y_st
 	ld b,0f8h
-la555h:
+y_st:
 	ld a,h
 	cp 0c0h
-	jp nc,la27bh
+	jp nc,state_up
 	push hl
 	push bc
 	dec l
 	call map_blocked
 	pop bc
 	pop hl
-	jr c,la577h
+	jr c,byte_hi
 	push hl
 	push bc
 	ld a,l
@@ -5127,41 +5688,43 @@ la555h:
 	call map_blocked
 	pop bc
 	pop hl
-	jr c,la577h
+	jr c,byte_hi
 	ld a,h
 	add a,b
 	ld h,a
-	jr la555h
-la577h:
-	ld hl,0a5e6h
-	jr la57fh
-la57ch:
-	ld hl,la5e2h
-la57fh:
+	jr y_st
+byte_hi:
+	ld hl,byte_2
+	jr byte_a
+byte_lo:
+	ld hl,byte_tab
+byte_a:
 	ld a,(ix+actor.field_1d)
 	call lookup_byte
 	ld (ix+actor.field_1d),a
 	push af
-	call 090c8h
+	call probe_4
 	pop af
 	ld b,a
 	inc b
 	ld a,c
-la590h:
+bit_n:
 	rra
-	djnz la590h
-	jr c,la57ch
+	djnz bit_n
+	jr c,byte_lo
 	ld a,(ix+actor.field_1d)
-	jp 08e25h
-la59bh:
-	and e
-	and l
-	jp z,0d2a5h
-	and l
-	jp c,011a5h
-	ld b,000h
+	jp b592_04
+; Four five-cell probes. field_1d picks the step and the mask.
+scan_tab:
+	defw scan_06
+	defw scan_f3
+	defw scan_60
+	defw scan_64
+; A5A3h. DE is 0006h and BC is 0BEEh.
+scan_06:
+	ld de,00006h
 	ld bc,00beeh
-la5a9h:
+scan_hl:
 	ld a,(ix+actor.pos0)
 	add a,c
 	ld l,a
@@ -5169,12 +5732,12 @@ la5a9h:
 	add a,b
 	ld h,a
 	ld bc,00500h
-la5b6h:
+scan_5:
 	push hl
 	push de
 	push bc
 	call map_blocked
-la5bch:
+scan_bit:
 	pop bc
 	pop de
 	pop hl
@@ -5185,74 +5748,75 @@ la5bch:
 	ld a,l
 	add a,e
 	ld l,a
-	djnz la5b6h
+	djnz scan_5
 	ret
+; A5CAh. DE is 0006h and BC is 0F3EEh. Five cells are probed.
+scan_f3:
 	ld de,00006h
 	ld bc,0f3eeh
-	jr la5a9h
+	jr scan_hl
+; A5D2h. DE is 0600h and BC is 0F3EEh. Five cells are probed.
+scan_60:
 	ld de,00600h
 	ld bc,0f3eeh
-	jr la5a9h
+	jr scan_hl
+; A5DAh. DE is 0600h and BC is 0F406h. Five cells are probed.
+scan_64:
 	ld de,00600h
 	ld bc,0f406h
-	jr la5a9h
-la5e2h:
-	ld (bc),a
-	inc bc
-	ld bc,00300h
-	ld (bc),a
-	nop
-	ld bc,0cecdh
-	sbc a,l
+	jr scan_hl
+; field_1d picks one byte. byte_2 is the same list shifted by 4.
+byte_tab:
+	defb 002h, 003h, 001h, 000h
+byte_2:
+	defb 003h, 002h, 000h, 001h
+; A5EAh. hold_d returning carry sets the state to 0Ah.
+state_0a:
+	call hold_d
 	ret nc
 	ld (ix+actor.state),00ah
 	ret
-	call 08100h
-	jp nz,086a4h
-	ld hl,06bcch
-	call 086d5h
+; A5F3h. actor_cell returning NZ jumps to clr_ca26. Z stores stub_84 through go_c693, dispatches the state, and calls move_ld. A state below 6 returns. Otherwise arm_ca26 runs.
+go_84:
+	call actor_cell
+	jp nz,clr_ca26
+	ld hl,stub_84
+	call go_c693
 	ld a,(ix+actor.state)
-	ld hl,la614h
+	ld hl,st_tab
 	call 0424eh
-	call 08082h
+	call move_ld
 	ld a,(ix+actor.state)
 	cp 006h
 	ret c
-	jp 08671h
-la614h:
-	jr c,la5bch
-	inc a
-	and (hl)
-	ld e,a
-	and (hl)
-	ld l,h
-	and (hl)
-	adc a,d
-	and (hl)
-	ei
-	and (hl)
-	inc b
-	and a
-	jr $-87
-	jp 0dea7h
-	xor b
-	ld a,(bc)
-	xor c
-	add hl,de
-	xor c
-	add hl,de
-	xor c
-	ld b,e
-	xor c
-	sbc a,b
-	xor c
-	call po,026a9h
-	xor d
-	ld (hl),0aah
-sub_a638h:
+	jp arm_ca26
+; State picks one handler.
+st_tab:
+	defw st_up
+	defw near_box
+	defw arm_10
+	defw c_40
+	defw anim_1d
+	defw open_00
+	defw clr_11
+	defw f17_go
+	defw f17_90
+	defw st_08
+	defw st_07
+	defw tmr_0b
+	defw tmr_0b
+	defw aim_18
+	defw tmr_20
+	defw blit_9c
+	defw open_20
+	defw st_20a
+; A638h. The state increments.
+st_up:
 	inc (ix+actor.state)
 	ret
-	call 08079h
+; A63Ch. pos0 in 50h..7Fh and pos1 in 78h..7Fh sets bit 7 of D7D1h and sets busy. The timer becomes 20h, the state increments, and set_ca26 runs.
+near_box:
+	call pos_pair
 	ld a,l
 	sub 050h
 	cp 030h
@@ -5266,51 +5830,60 @@ sub_a638h:
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.timer),020h
-	call sub_a638h
-	jp 086c2h
+	call st_up
+	jp set_ca26
+; A65Fh. The timer counts down. DE is 0010h, arm_blit runs, and the state increments.
+arm_10:
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00010h
-la666h:
-	call sub_61ceh
-	jp sub_a638h
+blit_de:
+	call arm_blit
+	jp st_up
+; A66Ch. C is 40h. open_40 returning carry jumps to stub_4a.
+c_40:
 	ld c,040h
-	call sub_a675h
+	call open_40
 	ret nc
-	jp 06c47h
-sub_a675h:
+	jp stub_4a
+; A675h. e220_04 returning NZ returns carry clear. Z clears wait, stores C in the timer, calls d8_one, increments the state, and returns carry.
+open_40:
 	push bc
-	call sub_6247h
+	call e220_04
 	pop bc
 	ret nz
 	ld (ix+actor.wait),000h
 	ld (ix+actor.timer),c
-	call sub_79c7h
-	call sub_a638h
+	call d8_one
+	call st_up
 	scf
 	ret
-	call sub_a6afh
+; A68Ah. rows_3 runs. The timer counts down. At 1Dh the frame becomes 2. At 10h the frame becomes 7. At 0 the DC60h bytes are filled with E0h and arm_blit runs with DE of 0110h.
+anim_1d:
+	call rows_3
 	dec (ix+actor.timer)
 	jr z,la6a7h
 	ld a,(ix+actor.timer)
 	cp 01dh
-	call z,sub_a6a2h
+	call z,fr_set
 	cp 010h
 	ret nz
 	ld (ix+actor.frame),007h
 	ret
-sub_a6a2h:
+; A6A2h. The frame becomes 2.
+fr_set:
 	ld (ix+actor.frame),002h
 	ret
 la6a7h:
-	call sub_a6f0h
+	call fill_e0
 	ld de,00110h
-	jr la666h
-sub_a6afh:
+	jr blit_de
+; A6AFh. Three records are written at DC60h, with Y stepping down by 0Ah from 60h. Timer bit 0 picks X of 28h and 2Ch. Bit 0 clear picks 30h and 34h. The stream at rows_pat is unpacked to DB80h.
+rows_3:
 	ld hl,0dc60h
 	ld b,003h
 	ld d,060h
-la6b6h:
+row_3:
 	ld (hl),d
 	inc hl
 	ld (hl),058h
@@ -5319,10 +5892,10 @@ la6b6h:
 	rra
 	ld a,028h
 	ld e,02ch
-	jr c,la6c9h
+	jr c,row_x
 	ld a,030h
 	ld e,034h
-la6c9h:
+row_x:
 	ld (hl),a
 	inc hl
 	inc hl
@@ -5336,59 +5909,61 @@ la6c9h:
 	ld a,d
 	sub 00ah
 	ld d,a
-	djnz la6b6h
+	djnz row_3
 	ld hl,0db80h
-	ld de,la6e3h
+	ld de,rows_pat
 	jp unpack
-la6e3h:
-	djnz $+9
-	djnz la6efh
-	djnz sub_a6f0h
-	djnz la6f3h
-	djnz $+9
-	djnz $+10
-la6efh:
-	nop
-sub_a6f0h:
+rows_pat:
+	defb 010h, 007h, 010h, 008h, 010h, 007h, 010h, 008h
+	defb 010h, 007h, 010h, 008h, 000h
+; A6F0h. HL is DC60h. 20h bytes there are filled with E0h.
+fill_e0:
 	ld hl,0dc60h
-la6f3h:
+e0_hl:
 	ld bc,0001fh
 	ld a,0e0h
 	jp fill_with
+; A6FBh. C is 0. open_40 returning carry enters arm_ca26 at the kind lookup.
+open_00:
 	ld c,000h
-	call sub_a675h
+	call open_40
 	ret nc
-	jp 08685h
+	jp kind_ld
+; A704h. busy, field_11, and the timer are cleared. The frame becomes 0, field_16 becomes 1, and the state increments.
+clr_11:
 	xor a
 	ld (busy),a
 	ld (ix+actor.field_11),a
 	ld (ix+actor.timer),a
-la70eh:
+fr_a:
 	ld (ix+actor.frame),a
 	inc a
 	ld (ix+actor.field_16),a
-	jp sub_a638h
+	jp st_up
+; A718h. field_17 of 1, or in_box returning carry, sets state 9 and picks a word. Otherwise dpos0 of 0 and pos1 at or above 80h jumps to fr_46b. box_tick then runs, and a timer of 0 jumps to fr_0b.
+f17_go:
 	ld a,(ix+actor.field_17)
 	dec a
-	jr z,la73ch
-	call sub_a767h
-	jr c,la73ch
+	jr z,st_9
+	call in_box
+	jr c,st_9
 	ld a,(ix+actor.dpos0)
 	and a
-	jr nz,la731h
+	jr nz,d0_on
 	ld a,(ix+actor.pos1)
 	cp 080h
-	jp nc,la8bfh
-la731h:
-	call sub_a803h
+	jp nc,fr_46b
+d0_on:
+	call box_tick
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-	jp la7e6h
-la73ch:
+	jp fr_0b
+st_9:
 	ld (ix+actor.state),009h
-	ld hl,la75fh
-sub_a743h:
+	ld hl,xy_75
+; A743h. The low 2 bits of 4256h pick a word from HL into field_18 and field_19. Move and field_16 are cleared, the timer becomes 8, and the jump is to stub_4b.
+pick_18:
 	call 04256h
 	and 003h
 	call lookup_word
@@ -5398,15 +5973,12 @@ sub_a743h:
 	ld (ix+actor.move),a
 	ld (ix+actor.field_16),a
 	ld (ix+actor.timer),008h
-	jp 06c4bh
-la75fh:
-	jr nc,$+26
-	jr nc,la7d3h
-	xor b
-	jr la70eh
-	ld (hl),b
-sub_a767h:
-	call 08079h
+	jp stub_4b
+xy_75:
+	defw 1830h, 7030h, 18a8h, 70a8h
+; A767h. Carry when pos1 is in 38h..C7h and pos0 is in 50h..7Fh.
+in_box:
+	call pos_pair
 	ex de,hl
 	ld a,d
 	sub 038h
@@ -5416,77 +5988,73 @@ sub_a767h:
 	sub 050h
 	cp 030h
 	ret
-sub_a777h:
+; A777h. A is the frame rotated right and masked to 3. Falls into kind_b.
+fr_3:
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
-sub_a77dh:
+; A77Dh. B keeps A, and A becomes the kind. Falls into dpos_3.
+kind_b:
 	ld b,a
 	ld a,(ix+actor.kind)
-sub_a781h:
+; A781h. The kind selects a word at A7ADh. B selects a tail that splits that word across the two dpos words. Move becomes 3.
+dpos_3:
 	ld hl,0a7adh
 	call lookup_word
 	ex de,hl
 	ld a,b
-	ld hl,la79ch
+	ld hl,words_79
 	call 0424eh
-	call 08097h
+	call st_dpos1
 	ex de,hl
-	call 080a7h
+	call st_dpos0
 	ld a,003h
 	ld (ix+actor.move),a
 	ret
-la79ch:
-	and h
-	and a
-	and a
-	and a
-	xor h
-	and a
-	xor a
-	and a
+words_79:
+	defw neg_de, clr_de, neg_hl, clr_hl
+; A7A4h. DE is negated. HL keeps that word and DE becomes 0.
+neg_de:
 	call 04442h
+; A7A7h. HL keeps DE and DE becomes 0.
+clr_de:
 	ex de,hl
 	ld de,00000h
 	ret
+; A7ACh. DE is negated and HL becomes 0.
+neg_hl:
 	call 04442h
+; A7AFh. HL becomes 0. DE is unchanged.
+clr_hl:
 	ld hl,00000h
 	ret
-	nop
-	inc b
-	nop
-	inc b
-	nop
-	ld (bc),a
-	nop
-	inc bc
-	add a,b
-	inc bc
-	add a,b
-	ld bc,00380h
-	add a,b
-	ld (bc),a
+; Words for the kind. lookup_word indexes them from A7ADh, two bytes before this list.
+	defb 000h, 004h, 000h, 004h, 000h, 002h, 000h, 003h
+	defb 080h, 003h, 080h, 001h, 080h, 003h, 080h, 002h
+; A7C3h. field_17 of 1, or in_box returning carry clear, jumps to st_0a. Otherwise dpos0 of 0 and pos1 at or above 90h jumps to fr_46b. box_tick then runs, and a timer of 0 falls into fr_0b.
+f17_90:
 	ld a,(ix+actor.field_17)
 	dec a
-	jp z,la862h
-	call sub_a767h
-	jp nc,la862h
+	jp z,st_0a
+	call in_box
+	jp nc,st_0a
 	ld a,(ix+actor.dpos0)
-la7d3h:
+d0_nz:
 	and a
-	jr nz,la7deh
+	jr nz,tick_90
 	ld a,(ix+actor.pos1)
 	cp 090h
-	jp nc,la8bfh
-la7deh:
-	call sub_a803h
+	jp nc,fr_46b
+tick_90:
+	call box_tick
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-la7e6h:
+; A7E6h. The frame is saved in field_1b. fr_b2 runs. The timer becomes 0Ch, move is cleared, the old state is saved in field_1a, and the state becomes 0Bh.
+fr_0b:
 	ld a,(ix+actor.frame)
 	ld (ix+actor.field_1b),a
-	call sub_a8d2h
+	call fr_b2
 	ld bc,00c0bh
 	ld (ix+actor.timer),b
 	ld (ix+actor.move),000h
@@ -5494,41 +6062,44 @@ la7e6h:
 	ld (ix+actor.field_1a),a
 	ld (ix+actor.state),c
 	ret
-sub_a803h:
-	call 086deh
+; A803h. tick_f11 runs and field_0f is cleared. A timer of 0 returns. Inside the window, move bit 0 keeps mask 3 and bit 0 clear keeps 0Ch, and a zero result returns. A hit, or a position outside 20h..BFh by 08h..B7h, clears the timer, sets field_0f, negates both dpos words, and calls BA36h with A of 3.
+box_tick:
+	call tick_f11
 	ld (ix+actor.field_0f),000h
 	dec (ix+actor.timer)
 	ret z
 	ld a,(ix+actor.pos0)
 	sub 020h
 	cp 0a0h
-	jr nc,la82fh
+	jr nc,out_box
 	ld a,(ix+actor.pos1)
 	sub 008h
 	cp 0b0h
-	jr nc,la82fh
-	call 090c8h
+	jr nc,out_box
+	call probe_4
 	ld a,(ix+actor.move)
 	rra
 	ld a,003h
-	jr c,la82dh
+	jr c,msk_3
 	ld a,00ch
-la82dh:
+msk_3:
 	and c
 	ret z
-la82fh:
+out_box:
 	ld (ix+actor.timer),000h
 	ld (ix+actor.field_0f),001h
-	call 0808bh
+	call neg_both
 	ld a,003h
-	jp 08085h
-la83fh:
-	call sub_a875h
-	jr la847h
-la844h:
-	call sub_a894h
-la847h:
-	call sub_a777h
+	jp call_ba36
+; A83Fh. fr_46 runs, then the timer is loaded.
+fr_pick:
+	call fr_46
+	jr tmr_k5
+; A844h. fr_26 runs, then the timer is loaded.
+fr_hi:
+	call fr_26
+tmr_k5:
+	call fr_3
 	call 04256h
 	and 007h
 	add a,008h
@@ -5541,96 +6112,96 @@ la847h:
 	add a,010h
 	ld (ix+actor.timer),a
 	ret
-la862h:
-	ld hl,la86dh
-	call sub_a743h
+; A862h. A word from xy_86 is stored through pick_18, and the state becomes 0Ah.
+st_0a:
+	ld hl,xy_86
+	call pick_18
 	ld (ix+actor.state),00ah
 	ret
-la86dh:
-	ld h,b
-	ld c,b
-	ld h,b
-	ld l,b
-	ld a,b
-	ld c,b
-	ld a,b
-	ld l,b
-sub_a875h:
+xy_86:
+	defw 4860h, 6860h, 4878h, 6878h
+; A875h. 4256h bit 0 picks 4 or 6 when the frame is below 4, and 0 or 2 otherwise. bit_d may replace that value from the 4-byte list.
+fr_46:
 	call 04256h
 	ld d,a
 	ld a,(ix+actor.frame)
 	cp 004h
-	jr nc,la88ah
+	jr nc,hi_fr
 	ld a,d
 	rra
 	ld d,004h
-	jr c,la89ch
+	jr c,apply_d
 	ld d,006h
-	jr la89ch
-la88ah:
+	jr apply_d
+hi_fr:
 	ld a,d
 	rra
 	ld d,000h
-	jr c,la89ch
+	jr c,apply_d
 	ld d,002h
-	jr la89ch
-sub_a894h:
+	jr apply_d
+; A894h. The frame candidate is bits 2 and 1 of 4256h. bit_d may replace it.
+fr_26:
 	call 04256h
 	rlca
 	rlca
 	and 006h
 	ld d,a
-la89ch:
-	call sub_a8b0h
-	jr nc,la8ach
+apply_d:
+	call bit_d
+	jr nc,st_fr
 	ld a,d
 	rrca
 	and 003h
-	ld hl,la8bbh
+	ld hl,fr_4b
 	call add_hl_a
 	ld d,(hl)
-la8ach:
+st_fr:
 	ld (ix+actor.frame),d
 	ret
-sub_a8b0h:
+; A8B0h. Carry is the bit of C selected by D rotated right and masked to 3.
+bit_d:
 	ld a,d
 	rrca
 	and 003h
 	ld b,a
 	inc b
 	ld a,c
-la8b7h:
+bit_r:
 	rra
-	djnz la8b7h
+	djnz bit_r
 	ret
-la8bbh:
-	ld (bc),a
-	nop
-	ld b,004h
-la8bfh:
+fr_4b:
+	defb 002h, 000h, 006h, 004h
+; A8BFh. A frame of 4 with bit 0 clear becomes 6. Any other value becomes 4. Then fr_3 runs.
+fr_46b:
 	ld a,(ix+actor.frame)
 	and 0feh
 	cp 004h
 	ld a,006h
-	jr z,la8cch
+	jr z,st_46
 	ld a,004h
-la8cch:
+st_46:
 	ld (ix+actor.frame),a
-	jp sub_a777h
-sub_a8d2h:
-	call sub_b4e1h
+	jp fr_3
+; A8D2h. B comes back from band_b. The frame becomes B*2+9.
+fr_b2:
+	call band_b
 	ld a,b
 	add a,a
 	add a,008h
 	inc a
 	ld (ix+actor.frame),a
 	ret
-	call sub_a8edh
+; A8DEh. swap_18 returning Z sets field_16, sets the state to 8, and runs fr_3.
+st_08:
+	call swap_18
 	ret nz
 	ld (ix+actor.field_16),001h
 	ld (ix+actor.state),008h
-	jp sub_a777h
-sub_a8edh:
+	jp fr_3
+; A8EDh. The timer counts down, and 0 returns Z. Otherwise pos0 swaps with field_18 and pos1 swaps with field_19.
+swap_18:
 	dec (ix+actor.timer)
 	ret z
 	ld a,(ix+actor.pos0)
@@ -5642,78 +6213,87 @@ sub_a8edh:
 	ld (ix+actor.pos1),b
 	ld (ix+actor.field_19),a
 	ret
-	call sub_a8edh
+; A90Ah. swap_18 returning Z sets field_16, sets the state to 7, and runs fr_3.
+st_07:
+	call swap_18
 	ret nz
 	ld (ix+actor.field_16),001h
 	ld (ix+actor.state),007h
-	jp sub_a777h
+	jp fr_3
+; A919h. The timer counts down. Low 2 bits of 0 return, and low 2 bits of 2 jump to b5_go. At 0 the state is restored from field_1a. field_0f of 0 jumps to fr_hi. Otherwise the frame is restored from field_1b and the jump is to fr_pick.
+tmr_0b:
 	dec (ix+actor.timer)
-	jr z,la92ah
+	jr z,rst_st
 	ld a,(ix+actor.timer)
 	and 003h
 	ret z
 	cp 002h
 	ret nz
-	jp 09b06h
-la92ah:
+	jp b5_go
+rst_st:
 	ld a,(ix+actor.field_1a)
 	ld (ix+actor.state),a
-	call 090c8h
+	call probe_4
 	ld a,(ix+actor.field_0f)
 	and a
-	jp z,la844h
+	jp z,fr_hi
 	ld a,(ix+actor.field_1b)
 	ld (ix+actor.frame),a
-	jp la83fh
-	call sub_a638h
+	jp fr_pick
+; A943h. The state increments, busy is set, and the timer becomes 18h. pos0 outside 40h..8Fh, or pos1 inside 28h..97h, sets move 2 and stores DE in the dpos1 word. pos0 inside that range with pos1 outside it sets move 1 and stores DE in the dpos0 word. pos1 at or above 80h, or pos0 at or above 60h, negates DE first.
+aim_18:
+	call st_up
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.timer),018h
 	ld de,00100h
 	ld a,(ix+actor.pos0)
 	cp 040h
-	jr c,la968h
+	jr c,mv_2
 	cp 090h
-	jr nc,la968h
+	jr nc,mv_2
 	ld a,(ix+actor.pos1)
 	cp 028h
-	jr c,la980h
+	jr c,mv_1
 	cp 098h
-	jr nc,la980h
-la968h:
+	jr nc,mv_1
+mv_2:
 	ld (ix+actor.move),002h
 	ld b,006h
 	ld a,(ix+actor.pos1)
 	cp 080h
-	jr c,la97ah
+	jr c,fr_b
 	call nc,04442h
 	ld b,004h
-la97ah:
+fr_b:
 	ld (ix+actor.frame),b
-	jp 08097h
-la980h:
+	jp st_dpos1
+mv_1:
 	ld (ix+actor.move),001h
 	ld b,002h
 	ld a,(ix+actor.pos0)
 	cp 060h
-	jr c,la992h
+	jr c,fr_b0
 	call 04442h
 	ld b,000h
-la992h:
+fr_b0:
 	ld (ix+actor.frame),b
-	jp 080a7h
+	jp st_dpos0
+; A998h. A nonzero timer jumps to tick_f11. At 0, move is cleared, the timer becomes 20h, the frame becomes 10h, snap_y and stub_93 run, stub_03 is compared, and the state increments.
+tmr_20:
 	dec (ix+actor.timer)
-	jp nz,086deh
+	jp nz,tick_f11
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),020h
 	ld (ix+actor.frame),010h
-	call sub_a9b9h
-	call 06c1bh
-	ld hl,06c37h
-	call sub_7c85h
-	jp sub_a638h
-sub_a9b9h:
+	call snap_y
+	call stub_93
+	ld hl,stub_03
+	call cmp_stub
+	jp st_up
+; A9B9h. pos0 outside 40h..97h returns. pos1 below 30h becomes 18h, below 48h becomes 48h, and at or above 98h becomes A8h. pos1 in 78h..97h with pos0 in 70h..7Fh stores C.
+snap_y:
 	ld a,(ix+actor.pos0)
 	ld b,a
 	sub 040h
@@ -5722,74 +6302,75 @@ sub_a9b9h:
 	ld a,(ix+actor.pos1)
 	cp 030h
 	ld c,018h
-	jr c,la9e0h
+	jr c,st_c
 	cp 048h
 	ld c,048h
-	jr c,la9e0h
+	jr c,st_c
 	cp 098h
 	ld c,0a8h
-	jr nc,la9e0h
+	jr nc,st_c
 	cp 078h
 	ret c
 	ld a,b
 	sub 070h
 	cp 010h
 	ret nc
-la9e0h:
+st_c:
 	ld (ix+actor.pos1),c
 	ret
+; A9E4h. The timer counts down. stub_9c runs and field_11 is cleared. pos0 and the actor pos0 are each scored 0, 1, or 2 at 40h and 80h. B*3+C indexes the 9-byte list. D is 2, and blit_de runs.
+blit_9c:
 	dec (ix+actor.timer)
 	ret nz
-	call 06bach
+	call stub_9c
 	ld (ix+actor.field_11),000h
 	ld b,000h
 	ld a,(pos0)
 	cp 040h
-	jr c,la9feh
+	jr c,b_sc
 	inc b
 	cp 080h
-	jr c,la9feh
+	jr c,b_sc
 	inc b
-la9feh:
+b_sc:
 	ld a,(ix+actor.pos0)
 	ld c,000h
 	cp 040h
-	jr c,laa0dh
+	jr c,c_sc
 	inc c
 	cp 080h
-	jr c,laa0dh
+	jr c,c_sc
 	inc c
-laa0dh:
+c_sc:
 	ld a,b
 	add a,a
 	add a,b
 	add a,c
-	ld hl,laa1dh
+	ld hl,x9
 	call add_hl_a
 	ld e,(hl)
 	ld d,002h
-	jp la666h
-laa1dh:
-	ld d,b
-	sub b
-	ld d,b
-	sub b
-	djnz laa33h
-	ld d,b
-	djnz $+82
+	jp blit_de
+x9:
+	defb 050h, 090h, 050h, 090h, 010h, 010h, 050h, 010h, 050h
+; AA26h. C is 20h. open_40 returning carry sets the timer to 10h, increments the frame, and jumps to stub_93.
+open_20:
 	ld c,020h
-	call sub_a675h
+	call open_40
 	ret nc
 	ld (ix+actor.timer),010h
 	inc (ix+actor.frame)
-laa33h:
-	jp 06c1bh
+	jp stub_93
+; AA36h. The timer counts down. busy is cleared and the state becomes 20h.
+st_20a:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
 	ld (busy),a
 	ld (ix+actor.state),020h
 	ret
+; AA43h. The byte at D8A0h of 0 returns. Otherwise it is decremented and dispatched.
+d8_step:
 	ld de,0d8a0h
 	ld a,(de)
 	and a
@@ -5798,13 +6379,15 @@ laa33h:
 	call dispatch_a          ; word table follows
 
 jt_aa4d_start:
-	defw 0aa90h
-	defw 0aafbh
-	defw 0ab95h
-	defw 0aa7bh
-	defw 0aa59h
-	defw 0aa64h
+	defw fill_4
+	defw go_84b
+	defw scan_4
+	defw k0b_d8
+	defw byte_10
+	defw byte_42
 jt_aa4d_end:
+; AA59h. The next byte counts down. At 0 it becomes 10h, the first byte increments, and the jump is to call_a000_0b.
+byte_10:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -5813,6 +6396,8 @@ jt_aa4d_end:
 	dec hl
 	inc (hl)
 	jp call_a000_0b
+; AA64h. The next byte counts down. At 0 the first byte is cleared, 7AC0h runs with C of 28h and DE of 6070h, D4EBh becomes 1, and the jump is to stub_42.
+byte_42:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -5824,16 +6409,20 @@ jt_aa4d_end:
 	call 07ac0h
 	ld a,001h
 	ld (0d4ebh),a
-	jp 06c3bh
+	jp stub_42
+; AA7Bh. The first byte increments and the next becomes 10h. Kind 0Bh is stored at D800h, ff_b14e runs, and the kind is cleared.
+k0b_d8:
 	ex de,hl
 	inc (hl)
 	inc hl
 	ld (hl),010h
 	ld ix,0d800h
 	ld (ix+actor.kind),00bh
-	call 08c65h
+	call ff_b14e
 	ld (ix+actor.kind),000h
 	ret
+; AA90h. The first byte increments, the next becomes 40h, and the third byte and D8ACh are cleared. 80h bytes at D800h are cleared and D7D6h bit 5 is set. Four kind-0Bh slots are filled from the 12-byte list, those kinds are cleared, and the jump is to 5019h.
+fill_4:
 	ex de,hl
 	inc (hl)
 	inc hl
@@ -5847,10 +6436,10 @@ jt_aa4d_end:
 	call fill_byte
 	ld hl,0d7d6h
 	set 5,(hl)
-	ld hl,laaefh
+	ld hl,pos4
 	ld ix,0d800h
 	ld bc,00400h
-laab3h:
+fill_lp:
 	ld (ix+actor.kind),00bh
 	ld a,(hl)
 	ld (ix+actor.pos0),a
@@ -5869,42 +6458,36 @@ laab3h:
 	ld de,00020h
 	add ix,de
 	inc c
-	djnz laab3h
+	djnz fill_lp
 	xor a
 	ld (0d800h),a
 	ld (0d820h),a
 	ld (0d840h),a
 	ld (0d860h),a
 	jp 05019h
-laaefh:
-	inc e
-	ld h,b
-	add hl,bc
-	or b
-	ld h,b
-	ex af,af'
-	ld (hl),b
-	inc h
-	dec bc
-	ld (hl),b
-	sbc a,h
-	ld a,(bc)
-	ld hl,06bcch
-	call 086d5h
+pos4:
+	defb 01ch, 060h, 009h, 0b0h, 060h, 008h
+	defb 070h, 024h, 00bh, 070h, 09ch, 00ah
+; AAFBh. stub_84 is stored through go_c693, and the byte at D8ACh is dispatched.
+go_84b:
+	ld hl,stub_84
+	call go_c693
 	ld de,0d8ach
 	ld a,(de)
 	call dispatch_a          ; word table follows
 
 jt_ab08_start:
-	defw 0ab18h
-	defw 0ab23h
-	defw 0ab32h
-	defw 0ab4ah
-	defw 0ab53h
-	defw 0ab68h
-	defw 0ab74h
-	defw 0ab80h
+	defw busy_20a
+	defw tmr_40
+	defw tmr_20b
+	defw go_a6
+	defw kinds_3
+	defw blit_10
+	defw e220_inc
+	defw kind_d8
 jt_ab08_end:
+; AB18h. busy becomes 1, the byte increments, and the next byte becomes 20h.
+busy_20a:
 	ex de,hl
 	ld a,001h
 	ld (busy),a
@@ -5912,6 +6495,8 @@ jt_ab08_end:
 	inc hl
 	ld (hl),020h
 	ret
+; AB23h. The next byte counts down to 40h, the first byte increments, stub_81 runs, and the jump is to 79E9h with A of 0.
+tmr_40:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -5919,9 +6504,11 @@ jt_ab08_end:
 	ld (hl),040h
 	dec hl
 	inc (hl)
-	call 06b95h
+	call stub_81
 	xor a
 	jp 079e9h
+; AB32h. 79F1h runs. The next byte counts down to 20h, the first byte increments, E25Ah becomes 1, 79FAh runs, and the jump is to 6250h with A of 0.
+tmr_20b:
 	push de
 	call 079f1h
 	pop hl
@@ -5936,13 +6523,17 @@ jt_ab08_end:
 	call 079fah
 	xor a
 	jp 06250h
+; AB4Ah. The next byte counts down, the first byte increments, and the jump is to stub_a6.
+go_a6:
 	ex de,hl
 	inc hl
 	dec (hl)
 	ret nz
 	dec hl
 	inc (hl)
-	jp 06bd0h
+	jp stub_a6
+; AB53h. E25Ah is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at D820h, D840h, and D860h.
+kinds_3:
 	xor a
 	ld (0e25ah),a
 	ex de,hl
@@ -5954,6 +6545,8 @@ jt_ab08_end:
 	ld (0d840h),a
 	ld (0d860h),a
 	ret
+; AB68h. The next byte counts down, the first byte increments, and arm_blit runs with DE of 0810h.
+blit_10:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -5961,13 +6554,17 @@ jt_ab08_end:
 	dec hl
 	inc (hl)
 	ld de,00810h
-	jp sub_61ceh
-	call sub_6247h
+	jp arm_blit
+; AB74h. e220_04 returning NZ returns. Z calls d8_one and increments D8ACh.
+e220_inc:
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	ld hl,0d8ach
 	inc (hl)
 	ret
+; AB80h. D8A0h becomes 3, busy is cleared, D800h becomes kind 0Bh, and the jump is to the kind lookup.
+kind_d8:
 	ld a,003h
 	ld (0d8a0h),a
 	xor a
@@ -5975,18 +6572,20 @@ jt_ab08_end:
 	ld a,00bh
 	ld (0d800h),a
 	ld ix,0d800h
-	jp 08685h
+	jp kind_ld
+; AB95h. mark_4 returning Z returns. The four D800h slots are scanned, and an empty second byte is set to 1 when cmp_4 returns carry. The timer counts down to 4. The following byte, masked with 1Fh, jumps to st_34 when it is 0.
+scan_4:
 	push de
-	call sub_abd6h
+	call mark_4
 	pop hl
 	ret z
 	dec c
-	jr nz,laba2h
+	jr nz,tmr_4
 	inc de
 	ld a,(de)
 	and a
 	ret nz
-laba2h:
+tmr_4:
 	inc hl
 	dec (hl)
 	ret nz
@@ -5995,36 +6594,37 @@ laba2h:
 	inc (hl)
 	ld a,(hl)
 	and 01fh
-	jr z,lac01h
-	call 08079h
+	jr z,st_34
+	call pos_pair
 	ex de,hl
 	ld hl,0d800h
 	ld bc,00400h
-labb8h:
+scan_lp:
 	push bc
 	push hl
 	ld a,(hl)
 	and a
-	jr z,labcch
+	jr z,scan_sk
 	inc hl
 	ld a,(hl)
 	and a
-	jr nz,labcch
+	jr nz,scan_sk
 	push hl
-	call sub_abe3h
+	call cmp_4
 	pop hl
-	jr nc,labcch
+	jr nc,scan_sk
 	ld (hl),001h
-labcch:
+scan_sk:
 	pop hl
 	ld bc,00020h
 	add hl,bc
 	pop bc
 	inc c
-	djnz labb8h
+	djnz scan_lp
 	ret
-sub_abd6h:
-	call 08751h
+; ABD6h. af96_04 runs. C of 0 sets D8A0h to 4 and returns Z.
+mark_4:
+	call af96_04
 	ld a,c
 	and a
 	ret nz
@@ -6032,208 +6632,210 @@ sub_abd6h:
 	ld (0d8a0h),a
 	xor a
 	ret
-sub_abe3h:
+; ABE3h. C selects one of four compares of D or E.
+cmp_4:
 	ld a,c
 	call dispatch_a          ; word table follows
 
 jt_abe7_start:
-	defw 0abefh
-	defw 0abf4h
-	defw 0abf8h
-	defw 0abfdh
+	defw e_60
+	defw e_80
+	defw d_50
+	defw d_70
 jt_abe7_end:
+; ABEFh. Carry when E is at or above 60h.
+e_60:
 	ld a,e
 	cp 060h
 	ccf
 	ret
+; ABF4h. Carry when E is below 80h.
+e_80:
 	ld a,e
 	cp 080h
 	ret
+; ABF8h. Carry when D is at or above 50h.
+d_50:
 	ld a,d
 	cp 050h
 	ccf
 	ret
+; ABFDh. Carry when D is below 70h.
+d_70:
 	ld a,d
 	cp 070h
 	ret
-lac01h:
+; AC01h. A kind at D800h whose state is 3 or 4 calls ae76_04. Four slots are walked.
+st_34:
 	ld ix,0d800h
 	ld b,004h
-lac07h:
+k4_lp:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,lac17h
+	jr z,k4_sk
 	ld a,(ix+actor.state)
 	sub 003h
 	cp 002h
-	call c,08759h
-lac17h:
+	call c,ae76_04
+k4_sk:
 	ld de,00020h
 	add ix,de
-	djnz lac07h
+	djnz k4_lp
 	ret
+; AC1Fh. gfx_id must be 29h, or clr_ca26 runs. stub_84 is stored, the state dispatches, and move_ld runs. A screen below 2 returns. A state below 0Fh calls arm_ca26.
+id_29:
 	ld a,(gfx_id)
 	cp 029h
-	jp nz,086a4h
-	ld hl,06bcch
-	call 086d5h
+	jp nz,clr_ca26
+	ld hl,stub_84
+	call go_c693
 	ld a,(ix+actor.state)
-	ld hl,lac48h
+	ld hl,st_ac
 	call 0424eh
-	call 08082h
+	call move_ld
 	ld a,(screen_id)
 	cp 002h
 	ret c
 	ld a,(ix+actor.state)
 	cp 00fh
 	ret nc
-	jp 08671h
-lac48h:
-	ld l,(hl)
-	xor h
-	sub l
-	xor h
-	pop bc
-	xor h
-	rst 18h
-	xor h
-	defb 0fdh,0ach ;xor iyh
-	dec c
-	xor l
-	add hl,de
-	xor l
-	sub l
-	xor h
-	pop bc
-	xor h
-	cpl
-	xor l
-	ld d,d
-	xor l
-	ld (hl),h
-	xor l
-	add a,h
-	xor l
-	exx
-	xor l
-	call p,032aeh
-	xor a
-	ld e,c
-	xor a
-	add a,(hl)
-	xor a
-	sub b
-	xor a
+	jp arm_ca26
+st_ac:
+	defw scr_2, cell_7, cell_2, blit_350, x_70, cell_8, cell_3
+	defw cell_7, cell_2, blit_450, room_10, exp_16, cell_b
+	defw edge_nc, aim_nc, fr_08, near_ply, e220_ad, st_20b
+; AC6Eh. A screen below 2 returns. busy becomes 1, dpos_1b runs with A of 2, D7D1h bit 0 is set, set_ca26 runs, and the state increments.
+scr_2:
 	ld a,(screen_id)
 	cp 002h
 	ret c
 	ld a,001h
 	ld (busy),a
 	inc a
-	call sub_aecbh
+	call dpos_1b
 	ld hl,0d7d1h
 	set 0,(hl)
-	call 086c2h
-	jp lad80h
-sub_ac88h:
-	call 086deh
+	call set_ca26
+	jp st_next
+; AC88h. tick_f11 returning NZ returns. actor_cell Z jumps to stub_51, and any other result jumps to stub_52.
+tick_52:
+	call tick_f11
 	ret nz
-	call 08100h
-	jp z,06c63h
-	jp 06c67h
-	call sub_ac88h
+	call actor_cell
+	jp z,stub_51
+	jp stub_52
+; AC95h. tick_52 runs. cell1 is compared with 7 and pos1 with 64h. B is 1. A hit increments the state.
+cell_7:
+	call tick_52
 	ld l,007h
 	ld e,064h
 	ld b,001h
-lac9eh:
+; AC9Eh. H is cell1 and D is pos1. near_e returning carry increments the state.
+hit_y:
 	ld h,(ix+actor.cell1)
 	ld d,(ix+actor.pos1)
-	call sub_acabh
+	call near_e
 	ret nc
-	jp lad80h
-sub_acabh:
+	jp st_next
+; ACABh. edge_de runs. H must match L, and D within 8 of E calls dpos_1b with A equal to B and returns carry. Otherwise carry is clear.
+near_e:
 	exx
-	call sub_ae5ch
+	call edge_de
 	exx
 	ld a,h
 	cp l
-	jr nz,lacbfh
+	jr nz,no_hit
 	ld a,d
 	sub e
 	cp 008h
 	ret nc
 	ld a,b
-	call sub_aecbh
+	call dpos_1b
 	scf
 	ret
-lacbfh:
+no_hit:
 	or a
 	ret
-	call sub_ac88h
+; ACC1h. tick_52 runs. cell0 is compared with 2 and pos0 with 38h. B is 1. A hit clears move, sets the timer to 10h, and increments the state.
+cell_2:
+	call tick_52
 	ld h,(ix+actor.cell0)
 	ld l,002h
 	ld d,(ix+actor.pos0)
 	ld e,038h
 	ld b,001h
-	call sub_acabh
+	call near_e
 	ret nc
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),010h
-	jp lad80h
+	jp st_next
+; ACDFh. A timer of 0 takes the e220 path. Otherwise it counts down and arm_blit runs with DE of 0350h. e220_04 returning Z calls d8_one, sets move to 3, and increments the state.
+blit_350:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,lacefh
+	jr z,e220_3
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00350h
-	jp sub_61ceh
-lacefh:
-	call sub_6247h
+	jp arm_blit
+e220_3:
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	ld (ix+actor.move),003h
-	jp lad80h
-	call sub_ac88h
+	jp st_next
+; ACFDh. tick_52 runs. pos0 at or above 70h calls dpos_1b with A of 3 and increments the state.
+x_70:
+	call tick_52
 	ld a,(ix+actor.pos0)
 	cp 070h
 	ret c
 	ld a,003h
-	call sub_aecbh
-	jr lad80h
-	call sub_ac88h
+	call dpos_1b
+	jr st_next
+; AD0Dh. tick_52 runs, then hit_y compares cell1 with 8 and pos1 with 64h. B is 0.
+cell_8:
+	call tick_52
 	ld l,008h
 	ld e,064h
 	ld b,000h
-	jp lac9eh
-	call sub_ac88h
+	jp hit_y
+; AD19h. tick_52 runs. cell0 is compared with 3 and pos0 with 64h. B is 2. A hit increments the state.
+cell_3:
+	call tick_52
 	ld l,003h
 	ld e,064h
 	ld b,002h
 	ld h,(ix+actor.cell0)
 	ld d,(ix+actor.pos0)
-	call sub_acabh
+	call near_e
 	ret nc
-	jp lad80h
+	jp st_next
+; AD2Fh. A timer of 0 takes the e220 path. Otherwise arm_blit runs with DE of 0450h. e220_04 returning Z calls d8_one and 6A87h, then arm_blit with DE of 0550h, and the state increments.
+blit_450:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,lad3fh
+	jr z,e220_4
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00450h
-	jp sub_61ceh
-lad3fh:
-	call sub_6247h
+	jp arm_blit
+e220_4:
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	call 06a87h
 	ld de,00550h
-lad4ch:
-	call sub_61ceh
-	jp lad80h
-	call sub_6247h
+; AD4Ch. arm_blit runs and the state increments.
+blit_55:
+	call arm_blit
+	jp st_next
+; AD52h. e220_04 returning Z calls d8_one and the kind lookup. CAC8h is cleared. DFF0h, CAE0h, and CAE2h are set. DFF2h becomes 10h. 7A8Dh runs and the state increments.
+room_10:
+	call e220_04
 	ret nz
-	call sub_79c7h
-	call 08685h
+	call d8_one
+	call kind_ld
 	xor a
 	ld (0cac8h),a
 	inc a
@@ -6243,109 +6845,113 @@ lad4ch:
 	ld a,010h
 	ld (0dff2h),a
 	call 07a8dh
-	jr lad80h
+	jr st_next
+; AD74h. field_16 becomes 1, dpos_1b runs with A of 3, expand_actor runs, and the state increments.
+exp_16:
 	ld (ix+actor.field_16),001h
 	ld a,003h
-	call sub_aecbh
+	call dpos_1b
 	call expand_actor
-lad80h:
+; AD80h. The state increments.
+st_next:
 	inc (ix+actor.state)
 	ret
-	call sub_adb2h
+; AD84h. which_b runs. B of 0 sets D8A3h, calls arm_b125, and clears D8A3h. Any other B stores a word from b_inc in field_19 and field_1a, sets the state to 0Dh, and jumps to axis_d.
+cell_b:
+	call which_b
 	ld a,b
 	and a
-	jr nz,lad98h
+	jr nz,b_nz
 	ld hl,0d8a3h
 	ld (hl),001h
 	push hl
-	call sub_adach
+	call arm_b125
 	pop hl
 	ld (hl),000h
 	ret
-lad98h:
+b_nz:
 	ld a,b
-	ld hl,ladcfh
+	ld hl,b_inc
 	call lookup_word
 	ld (ix+actor.field_19),l
 	ld (ix+actor.field_1a),h
 	ld (ix+actor.state),00dh
-	jp lae9eh
-sub_adach:
-	call sub_ac88h
-	jp lb125h
-sub_adb2h:
+	jp axis_d
+; ADACh. tick_52 runs, then the jump is to B125h.
+arm_b125:
+	call tick_52
+	jp k5_box
+; ADB2h. A cell1 match sets B to 3 when the cell is 8 and to 4 otherwise. A cell0 match sets B to 1 when the cell is 2 and to 2 otherwise. No match leaves B at 0.
+which_b:
 	ld b,000h
 	ld a,(cell1)
 	cp (ix+actor.cell1)
-	jr nz,ladc3h
+	jr nz,c0_hit
 	cp 008h
 	ld b,003h
 	ret z
 	inc b
 	ret
-ladc3h:
+c0_hit:
 	ld a,(cell0)
 	cp (ix+actor.cell0)
 	ret nz
 	cp 002h
 	ld b,001h
 	ret z
-ladcfh:
+b_inc:
 	inc b
 	ret
-	nop
-	ld l,(hl)
-	ret nz
-	ld l,(hl)
-	ld l,(hl)
-	nop
-	ld l,(hl)
-	ret nz
-	call sub_ae5ch
-	jp nc,lad80h
-	call sub_ac88h
+b_w:
+	defw 06e00h, 06ec0h, 0006eh, 0c06eh
+; ADD9h. edge_de returning carry clear increments the state. Otherwise tick_52 runs. field_1b below 2, or off_map returning carry, tests pos0 against 6Eh. field_1b of 2 or more tests pos1 against 3Ch when cell0 is 7 and against 6Ch otherwise. A difference below 8 jumps to axis_d.
+edge_nc:
+	call edge_de
+	jp nc,st_next
+	call tick_52
 	ld a,(ix+actor.field_1b)
-	call sub_ae36h
-	jr c,lae11h
+	call off_map
+	jr c,y_1b
 	ld a,(ix+actor.field_1b)
 	cp 002h
-	jr c,lae06h
+	jr c,x_6e
 	ld a,(ix+actor.cell0)
 	cp 007h
 	ld b,03ch
-	jr z,ladfch
+	jr z,y_sub
 	ld b,06ch
-ladfch:
+y_sub:
 	ld a,(ix+actor.pos1)
 	sub b
 	cp 008h
 	ret nc
-	jp lae9eh
-lae06h:
+	jp axis_d
+x_6e:
 	ld a,(ix+actor.pos0)
 	sub 06eh
 	cp 008h
 	ret nc
-	jp lae9eh
-lae11h:
+	jp axis_d
+y_1b:
 	ld a,(ix+actor.field_1b)
 	cp 002h
-	jr c,lae27h
+	jr c,x_1b
 	ld a,(ix+actor.pos0)
 	sub (ix+actor.field_19)
 	ld a,000h
-	jp nc,sub_aecbh
+	jp nc,dpos_1b
 	inc a
-	jp sub_aecbh
-lae27h:
+	jp dpos_1b
+x_1b:
 	ld a,(ix+actor.pos1)
 	sub (ix+actor.field_1a)
 	ld a,002h
-	jp nc,sub_aecbh
+	jp nc,dpos_1b
 	inc a
-	jp sub_aecbh
-sub_ae36h:
-	ld de,lae54h
+	jp dpos_1b
+; AE36h. D8A3h is set. The word for field_1b is added to pos0 and pos1, and map_blocked tests that cell. D8A3h is cleared.
+off_map:
+	ld de,off_w
 	ld hl,0d8a3h
 	ld (hl),001h
 	push hl
@@ -6361,89 +6967,86 @@ sub_ae36h:
 	pop hl
 	ld (hl),000h
 	ret
-lae54h:
-	ret p
-	nop
-	ex af,af'
-	nop
-	nop
-	push af
-	nop
-	inc c
-sub_ae5ch:
+off_w:
+	defw 00f0h, 0008h, 0f500h, 0c00h
+; AE5Ch. pos0 outside 20h..C0h or pos1 outside 08h..B8h is nudged and returns carry clear. Inside both windows returns carry. Carry clear also calls expand_actor.
+edge_de:
 	ld de,020c1h
 	ld hl,008b9h
-	call sub_ae6bh
+	call nudge_xy
 	ret c
 	call expand_actor
 	or a
 	ret
-sub_ae6bh:
+; AE6Bh. pos0 below D increments cell0 and stores E-1. pos0 at or above E decrements cell0 and stores D. pos1 below H decrements cell1 and stores L-1. pos1 at or above L increments cell1 and stores H. A position inside both windows returns carry.
+nudge_xy:
 	ld a,(ix+actor.pos0)
 	cp d
-	jr c,lae84h
+	jr c,x_lo
 	cp e
-	jr nc,lae8dh
+	jr nc,x_hi2
 	ld a,(ix+actor.pos1)
 	cp h
-	jr c,lae95h
+	jr c,y_lo2
 	cp l
 	ret c
 	inc (ix+actor.cell1)
 	ld (ix+actor.pos1),h
-	jr lae9ch
-lae84h:
+	jr nudged
+x_lo:
 	inc (ix+actor.cell0)
 	dec e
 	ld (ix+actor.pos0),e
-	jr lae9ch
-lae8dh:
+	jr nudged
+x_hi2:
 	dec (ix+actor.cell0)
 	ld (ix+actor.pos0),d
-	jr lae9ch
-lae95h:
+	jr nudged
+y_lo2:
 	dec (ix+actor.cell1)
 	dec l
 	ld (ix+actor.pos1),l
-lae9ch:
+nudged:
 	or a
 	ret
-lae9eh:
+; AE9Eh. The larger gap, from pos0 to field_19 or from pos1 to field_1a, selects the axis. The side that was below the field becomes A of 0..3, and dpos_1b runs.
+axis_d:
 	ld de,00000h
 	ld a,(ix+actor.pos0)
 	sub (ix+actor.field_19)
-	jr nc,laeach
+	jr nc,dx_ok
 	inc d
 	neg
-laeach:
+dx_ok:
 	ld b,a
 	ld a,(ix+actor.pos1)
 	sub (ix+actor.field_1a)
-	jr nc,laeb8h
+	jr nc,dy_ok
 	inc e
 	neg
-laeb8h:
+dy_ok:
 	cp b
-	jr nc,laec4h
+	jr nc,use_y
 	ld a,d
 	and a
 	ld a,000h
-	jr z,sub_aecbh
+	jr z,dpos_1b
 	inc a
-	jr sub_aecbh
-laec4h:
+	jr dpos_1b
+use_y:
 	ld a,e
 	and a
 	ld a,002h
-	jr z,sub_aecbh
+	jr z,dpos_1b
 	inc a
-sub_aecbh:
+; AECBh. field_1b becomes A and the frame becomes A*2. The word for A is stored in the two dpos words, with zero fractions. Move becomes 3.
+dpos_1b:
 	ld (ix+actor.field_1b),a
 	ld b,a
 	add a,a
 	ld (ix+actor.frame),a
 	ld a,b
-	ld hl,laeech
+	ld hl,dpos_w
 	call lookup_word
 	xor a
 	ld (ix+actor.dpos0),l
@@ -6452,48 +7055,51 @@ sub_aecbh:
 	ld (ix+actor.dpos1_frac),a
 	ld (ix+actor.move),003h
 	ret
-laeech:
-	jp m,00600h
-	nop
-	nop
-	jp m,00600h
-	call sub_ac88h
-	call sub_adb2h
+dpos_w:
+	defw 00fah, 0006h, 0fa00h, 0600h
+; AEF4h. tick_52 and which_b run. B nonzero jumps to the word path in cell_b. Otherwise field_1b selects a compare of the actor position with 70h. Carry clear returns. Carry clears busy and sets the state to 0Ch.
+aim_nc:
+	call tick_52
+	call which_b
 	ld a,b
 	and a
-	jp nz,lad98h
+	jp nz,b_nz
 	ld d,(ix+actor.pos0)
 	ld e,(ix+actor.pos1)
 	ld a,(ix+actor.field_1b)
-	ld hl,laf18h
+	ld hl,cmp_w
 	call 0424eh
 	ret nc
 	xor a
 	ld (busy),a
 	ld (ix+actor.state),00ch
 	ret
-laf18h:
-	jr nz,$-79
-	inc h
-	xor a
-	add hl,hl
-	xor a
-	dec l
-	xor a
+cmp_w:
+	defw d_lo, d_hi, e_lo, e_hi
+; AF20h. Carry when D is below 70h.
+d_lo:
 	ld a,d
 	cp 070h
 	ret
+; AF24h. Carry when D is at or above 70h.
+d_hi:
 	ld a,d
 	cp 070h
 	ccf
 	ret
+; AF29h. Carry when E is below 70h.
+e_lo:
 	ld a,e
 	cp 070h
 	ret
+; AF2Dh. Carry when E is at or above 70h.
+e_hi:
 	ld a,e
 	cp 070h
 	ccf
 	ret
+; AF32h. The frame becomes 8 and move is cleared. DFF0h is cleared. E258h and D4F2h are set. CAE0h becomes 2. 7A0Ah and stub_93 run. pos0 becomes 80h and pos1 becomes 60h, and the state increments.
+fr_08:
 	ld (ix+actor.frame),008h
 	xor a
 	ld (ix+actor.move),a
@@ -6504,17 +7110,19 @@ laf18h:
 	inc a
 	ld (0cae0h),a
 	call 07a0ah
-	call 06c1bh
+	call stub_93
 	ld (ix+actor.pos0),080h
 	ld (ix+actor.pos1),060h
-	jp lad80h
-	call 08100h
+	jp st_next
+; AF59h. actor_cell returning NZ returns. pos1 within 20h, and pos0 within 50h of the player pos0 plus 28h, sets busy, compares stub_9c, and jumps to blit_55 with DE of 0610h.
+near_ply:
+	call actor_cell
 	ret nz
 	ld a,(pos1)
 	sub (ix+actor.pos1)
-	jr nc,laf67h
+	jr nc,dy_abs
 	neg
-laf67h:
+dy_abs:
 	cp 020h
 	ret nc
 	ld a,(pos0)
@@ -6524,14 +7132,18 @@ laf67h:
 	ret nc
 	ld a,001h
 	ld (busy),a
-	ld hl,06bach
-	call sub_7c85h
+	ld hl,stub_9c
+	call cmp_stub
 	ld de,00610h
-	jp lad4ch
-	call sub_6247h
+	jp blit_55
+; AF86h. e220_04 returning Z calls d8_one and increments the state.
+e220_ad:
+	call e220_04
 	ret nz
-	call sub_79c7h
-	jp lad80h
+	call d8_one
+	jp st_next
+; AF90h. The state becomes 20h and D4F2h is cleared. screen_id of 2 stores 2 at D500h.
+st_20b:
 	ld (ix+actor.state),020h
 	xor a
 	ld (0d4f2h),a
@@ -6541,55 +7153,58 @@ laf67h:
 	ld a,002h
 	ld (0d500h),a
 	ret
+; AF9Eh. CA77h set jumps to clr_ca26. The byte at D8A7h of 2 decrements and calls side_h. Another nonzero value stores 2 when edge_id is set. field_18 nonzero skips the dispatch. field_1f counts down and sets field_16 at 0. The state dispatches, then move_ld. State 3 through 6 calls arm_ca26. A state below 9 with field_18 of 0 jumps to 8728h. Otherwise field_18 counts down, fr_1d runs, a zero calls rel_fr, and the jump is to spr_kind.
+ca77_go:
 	ld a,(0ca77h)
 	and a
-	jp nz,086a4h
+	jp nz,clr_ca26
 	ld hl,0d8a7h
 	ld a,(hl)
 	and a
-	jp z,lafcbh
+	jp z,f1f_go
 	cp 002h
-	jr nz,lafbdh
+	jr nz,d8_2
 	dec (hl)
-	call sub_b161h
-	jr lafc5h
-lafbdh:
+	call side_h
+	jr f18_go
+d8_2:
 	ld a,(edge_id)
 	and a
-	jr z,lafc5h
+	jr z,f18_go
 	ld (hl),002h
-lafc5h:
+f18_go:
 	ld a,(ix+actor.field_18)
 	and a
-	jr nz,lafe6h
-lafcbh:
+	jr nz,f18_on
+f1f_go:
 	ld a,(ix+actor.field_1f)
 	and a
-	jr z,lafdah
+	jr z,st_disp
 	dec (ix+actor.field_1f)
-	jr nz,lafdah
+	jr nz,st_disp
 	ld (ix+actor.field_16),001h
-lafdah:
+st_disp:
 	ld a,(ix+actor.state)
-	ld hl,lb032h
+	ld hl,st_b32
 	call 0424eh
-	call 08082h
-lafe6h:
+	call move_ld
+f18_on:
 	ld a,(ix+actor.state)
 	sub 003h
 	cp 004h
-	call c,08671h
+	call c,arm_ca26
 	ld a,(ix+actor.state)
 	cp 009h
 	jp nc,08728h
 	ld a,(ix+actor.field_18)
 	and a
 	jp z,08728h
-	call sub_b020h
+	call fr_1d
 	dec (ix+actor.field_18)
-	call z,sub_b00bh
-	jp 08739h
-sub_b00bh:
+	call z,rel_fr
+	jp spr_kind
+; B00Bh. field_1f becomes 8 and field_16 becomes 0. Move is copied from field_15 and the frame from field_1d.
+rel_fr:
 	ld (ix+actor.field_1f),008h
 	ld (ix+actor.field_16),000h
 	ld a,(ix+actor.field_15)
@@ -6597,32 +7212,22 @@ sub_b00bh:
 	ld a,(ix+actor.field_1d)
 	ld (ix+actor.frame),a
 	ret
-sub_b020h:
+; B020h. The frame is field_1d, plus 1 when field_18 is 2, 3, or 4.
+fr_1d:
 	ld b,(ix+actor.field_1d)
 	ld a,(ix+actor.field_18)
 	sub 002h
 	cp 003h
-	jr nc,lb02dh
+	jr nc,st_1d
 	inc b
-lb02dh:
+st_1d:
 	ld a,b
 	ld (ix+actor.frame),a
 	ret
-lb032h:
-	ld b,b
-	or b
-	ld e,e
-	or b
-	add a,b
-	or b
-	adc a,l
-	or b
-	ld (bc),a
-	or c
-	sbc a,a
-	or c
-	ld a,l
-	or d
+st_b32:
+	defw tmr_30, tmr_20c, clr_e25, arm_16, cell_wait, cell_fr, ply_wait
+; B040h. The timer becomes 30h and busy becomes 1. D7D7h bit 1 is set and stub_ptr is cleared. 79E9h runs with A of 0, and the state increments.
+tmr_30:
 	ld (ix+actor.timer),030h
 	ld a,001h
 	ld (busy),a
@@ -6632,7 +7237,9 @@ lb032h:
 	ld (stub_ptr),hl
 	xor a
 	call 079e9h
-	jp lb0b5h
+	jp st_b0
+; B05Bh. The timer counts down. At or above 20h it returns. Below that, 79F1h runs. A timer of 0 calls 79FAh and stub_81, sets D8A7h and E25Ah, calls 6250h, and increments the state.
+tmr_20c:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	cp 020h
@@ -6642,37 +7249,43 @@ lb032h:
 	and a
 	ret nz
 	call 079fah
-	call 06b95h
+	call stub_81
 	ld a,001h
 	ld (0d8a7h),a
 	ld (0e25ah),a
 	call 06250h
-	jp lb0b5h
+	jp st_b0
+; B080h. E25Ah and busy are cleared, the kind lookup runs, and the state increments.
+clr_e25:
 	xor a
 	ld (0e25ah),a
 	ld (busy),a
-	call 08685h
-	jp lb0b5h
-	call sub_b0cbh
+	call kind_ld
+	jp st_b0
+; B08Dh. field_1e is reloaded. field_1f of 0 sets field_16. wait becomes 10h and side_h runs. field_1b of 0 sets the frame from the low 3 bits of 4256h, runs fr_3 and wait_r, and increments the state. Otherwise 5955h runs and the state becomes 5.
+arm_16:
+	call rnd_1e
 	ld a,(ix+actor.field_1f)
 	and a
-	jr nz,lb09ah
+	jr nz,f16_nz
 	ld (ix+actor.field_16),001h
-lb09ah:
+f16_nz:
 	ld (ix+actor.wait),010h
-	call sub_b161h
+	call side_h
 	ld a,(ix+actor.field_1b)
 	and a
-	jr nz,lb0b9h
+	jr nz,fr_05
 	call 04256h
 	and 007h
 	ld (ix+actor.frame),a
-	call sub_a777h
-	call sub_b29dh
-lb0b5h:
+	call fr_3
+	call wait_r
+; B0B5h. The state increments.
+st_b0:
 	inc (ix+actor.state)
 	ret
-lb0b9h:
+; B0B9h. 5955h runs. The frame becomes (field_1b-1)*2, the state becomes 5, and fr_3 runs.
+fr_05:
 	call 05955h
 lb0bch:
 	ld a,(ix+actor.field_1b)
@@ -6680,16 +7293,18 @@ lb0bch:
 	add a,a
 	ld (ix+actor.frame),a
 	ld (ix+actor.state),005h
-	jp sub_a777h
-sub_b0cbh:
+	jp fr_3
+; B0CBh. field_1e becomes 30h plus the low 6 bits of 4256h.
+rnd_1e:
 	call 04256h
 	and 03fh
 	add a,030h
 	ld (ix+actor.field_1e),a
 	ret
-sub_b0d6h:
+; B0D6h. field_1e counts down, and 0 reloads it. At or above 18h, every fourth tick jumps to the word for (cell0-1)*2+(cell1-7).
+cell_jp:
 	dec (ix+actor.field_1e)
-	jr z,sub_b0cbh
+	jr z,rnd_1e
 	ld a,(ix+actor.field_1e)
 	cp 018h
 	ret c
@@ -6703,162 +7318,167 @@ sub_b0d6h:
 	ld a,(ix+actor.cell1)
 	sub 007h
 	add a,b
-	ld hl,lb0fah
+	ld hl,jp_w
 	call lookup_word
 	jp (hl)
-lb0fah:
-	ld b,06bh
-	ld c,06bh
-	sub e
-	ld l,h
-	ld a,(bc)
-	ld l,e
-	call sub_b0d6h
+jp_w:
+	defw 06b06h, 06b0eh, 06c93h, 06b0ah
+; B102h. cell_jp runs. field_1b set jumps to the frame update. Otherwise k5_box runs and wait counts down. actor_cell returning NZ sets state 3. A hit clears move, sets wait to 18h, and sets state 6.
+cell_wait:
+	call cell_jp
 	ld a,(ix+actor.field_1b)
 	and a
 	jr nz,lb0bch
-	call lb125h
+	call k5_box
 	dec (ix+actor.wait)
 	ret nz
-	call 08100h
-	jp nz,lb295h
+	call actor_cell
+	jp nz,st_3
 	ld (ix+actor.move),000h
 	ld (ix+actor.wait),018h
 	ld (ix+actor.state),006h
 	ret
-lb125h:
-	call sub_a803h
+; B125h. box_tick runs. Kind 5 clears frame bit 0. Outside 18h..B7h by 08h..B7h, both dpos words are negated and the timer becomes 10h. A probe hit jumps to fr_hi. A timer of 0 jumps to fr_pick.
+k5_box:
+	call box_tick
 	ld a,(ix+actor.kind)
 	cp 005h
-	jr nz,lb137h
+	jr nz,k5_fr
 	ld a,(ix+actor.frame)
 	and 0feh
 	ld (ix+actor.frame),a
-lb137h:
+k5_fr:
 	ld a,(ix+actor.pos0)
 	sub 018h
 	cp 0a0h
-	jr nc,lb159h
+	jr nc,out_win
 	ld a,(ix+actor.pos1)
 	sub 008h
 	cp 0b0h
-	jr nc,lb159h
-	call 090c8h
+	jr nc,out_win
+	call probe_4
 	ld a,c
 	and a
-	jp nz,la844h
+	jp nz,fr_hi
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-	jp la83fh
-lb159h:
-	call 0808bh
+	jp fr_pick
+out_win:
+	call neg_both
 	ld (ix+actor.timer),010h
 	ret
-sub_b161h:
+; B161h. field_1b is 0 when both cells match. Otherwise it is 1 plus the lowest set side bit: bit 0 cell0 is not to the left, bit 1 it is, bit 2 cell1 is above, bit 3 it is not.
+side_h:
 	ld h,000h
 	ld c,(ix+actor.cell0)
 	ld b,(ix+actor.cell1)
 	ld de,(cell0)
 	ld a,e
 	cp c
-	jr z,lb177h
-	call nc,sub_b196h
-	call c,sub_b199h
-lb177h:
+	jr z,y_side
+	call nc,h_0
+	call c,h_1
+y_side:
 	ld a,d
 	cp b
-	jr z,lb181h
-	call c,sub_b19ch
-	call nc,sub_b193h
-lb181h:
+	jr z,x_side
+	call c,h_2
+	call nc,h_3
+x_side:
 	ld a,h
 	and a
 	ld bc,00300h
-	jr z,lb18fh
+	jr z,st_1b
 	inc c
-lb189h:
+sh_lp:
 	rra
-	jr c,lb18fh
+	jr c,st_1b
 	inc c
-	djnz lb189h
-lb18fh:
+	djnz sh_lp
+st_1b:
 	ld (ix+actor.field_1b),c
 	ret
-sub_b193h:
+; B193h. Bit 3 of H is set.
+h_3:
 	set 3,h
 	ret
-sub_b196h:
+; B196h. Bit 0 of H is set.
+h_0:
 	set 0,h
 	ret
-sub_b199h:
+; B199h. Bit 1 of H is set.
+h_1:
 	set 1,h
 	ret
-sub_b19ch:
+; B19Ch. Bit 2 of H is set.
+h_2:
 	set 2,h
 	ret
-	call sub_b0d6h
+; B19Fh. cell_jp runs. field_1b of 0 sets state 3. Otherwise a position inside the window picks a frame from the cell and field_1b, and a probe hit does the same. Outside the window the cell and the position are nudged and the timer becomes 20h.
+cell_fr:
+	call cell_jp
 	ld a,(ix+actor.field_1b)
 	and a
-	jp z,lb295h
+	jp z,st_3
 	ld a,(ix+actor.pos0)
 	sub 018h
 	cp 0a7h
-	jp nc,lb247h
+	jp nc,x_edge
 	ld a,(ix+actor.pos1)
 	sub 008h
 	cp 0b0h
-	jp nc,lb25eh
+	jp nc,y_edge
 	ld a,(ix+actor.dpos0)
 	and a
 	ld a,(ix+actor.field_1b)
-	jr z,lb1edh
+	jr z,y_fr
 	cp 003h
-	jr c,lb213h
+	jr c,probe_m
 	ld a,(ix+actor.cell0)
 	dec a
 	ld c,048h
-	jr z,lb1d4h
+	jr z,x_48
 	ld c,068h
-lb1d4h:
+x_48:
 	ld a,(ix+actor.pos0)
 	sub c
 	cp 010h
-	jr nc,lb213h
+	jr nc,probe_m
 	ld a,(ix+actor.cell1)
 	cp 007h
 	ld a,006h
-	jr z,lb1e7h
+	jr z,fr_46c
 	ld a,004h
-lb1e7h:
+fr_46c:
 	ld (ix+actor.frame),a
-	jp sub_a777h
-lb1edh:
+	jp fr_3
+y_fr:
 	cp 003h
-	jr nc,lb213h
+	jr nc,probe_m
 	ld a,(ix+actor.cell1)
 	cp 007h
 	ld bc,08c08h
-	jr z,lb1fdh
+	jr z,y_8c
 	ld b,02ch
-lb1fdh:
+y_8c:
 	ld a,(ix+actor.pos1)
 	sub b
 	cp c
-	jr nc,lb213h
+	jr nc,probe_m
 	ld a,(ix+actor.cell0)
 	dec a
 	ld a,002h
-	jr nz,lb20dh
+	jr nz,fr_2z
 	xor a
-lb20dh:
+fr_2z:
 	ld (ix+actor.frame),a
-	jp sub_a777h
-lb213h:
+	jp fr_3
+probe_m:
 	ld hl,0d8a3h
 	ld (hl),001h
 	push hl
-	call 090c8h
+	call probe_4
 	pop hl
 	ld (hl),000h
 	ld a,c
@@ -6869,92 +7489,102 @@ lb213h:
 	ld a,003h
 	ld d,(ix+actor.pos1)
 	ld e,003h
-	jr nz,lb236h
+	jr nz,msk_c
 	ld a,00ch
 	ld d,(ix+actor.pos0)
 	ld e,001h
-lb236h:
+msk_c:
 	and c
 	ret z
 	ld a,d
 	cp 060h
-	jr nc,lb23eh
+	jr nc,fr_e
 	inc e
-lb23eh:
+fr_e:
 	ld a,e
 	dec a
 	add a,a
 	ld (ix+actor.frame),a
-	jp sub_a777h
-lb247h:
+	jp fr_3
+x_edge:
 	ld a,(ix+actor.dpos0)
 	rla
-	jr c,lb254h
+	jr c,x_bf
 	dec (ix+actor.cell0)
 	ld a,021h
-	jr lb259h
-lb254h:
+	jr st_x
+x_bf:
 	inc (ix+actor.cell0)
 	ld a,0bfh
-lb259h:
+st_x:
 	ld (ix+actor.pos0),a
-	jr lb273h
-lb25eh:
+	jr tmr_55
+y_edge:
 	ld a,(ix+actor.dpos1)
 	rla
-	jr c,lb26bh
+	jr c,y_b6
 	inc (ix+actor.cell1)
 	ld a,00ah
-	jr lb270h
-lb26bh:
+	jr st_y
+y_b6:
 	dec (ix+actor.cell1)
 	ld a,0b6h
-lb270h:
+st_y:
 	ld (ix+actor.pos1),a
-lb273h:
+tmr_55:
 	ld (ix+actor.timer),020h
 	call 05955h
-	jp sub_b161h
+	jp side_h
+; B27Dh. field_18 set returns. actor_cell returning NZ, or wait hitting 0, sets state 3. Every fourth count jumps to 9B40h.
+ply_wait:
 	ld a,(ix+actor.field_18)
 	and a
 	ret nz
-	call 08100h
-	jr nz,lb295h
+	call actor_cell
+	jr nz,st_3
 	ld a,(ix+actor.wait)
 	dec (ix+actor.wait)
-	jr z,lb295h
+	jr z,st_3
 	and 003h
 	ret nz
 	jp 09b40h
-lb295h:
+; B295h. The state becomes 3 and move becomes 3. wait_r then loads wait.
+st_3:
 	ld (ix+actor.state),003h
 	ld (ix+actor.move),003h
-sub_b29dh:
+; B29Dh. wait becomes 10h plus the low 5 bits of 4256h.
+wait_r:
 	call 04256h
 	and 01fh
 	add a,010h
 	ld (ix+actor.wait),a
 	ret
-sub_b2a8h:
-	call 08079h
+; B2A8h. field_18 and field_19 copy the player position.
+save_ph:
+	call pos_pair
 	ld (ix+actor.field_18),l
 	ld (ix+actor.field_19),h
 	ret
-	call sub_b2d8h
+; B2B2h. in_44 returning carry clear jumps to clr_ca26. Otherwise stub_84 is stored, the state dispatches, move_ld runs, and arm_ca26 runs.
+box_ok:
+	call in_44
 	jp nc,086a4h
-	ld hl,06bcch
-	call 086d5h
+	ld hl,stub_84
+	call go_c693
 	ld a,(ix+actor.state)
-	ld hl,lb2e8h
+	ld hl,jt_b2
 	call 0424eh
-	call 08082h
-	jp 08671h
+	call move_ld
+	jp arm_ca26
+; B2CDh. 8728h runs. field_14 of 0 jumps to 873Ch.
+f14_z:
 	call 08728h
 	ld a,(ix+actor.field_14)
 	and a
 	jp z,0873ch
 	ret
-sub_b2d8h:
+; B2D8h. Carry clear when cell0 or cell1 is outside 4..5.
+in_44:
 	ld a,(cell0)
 	sub 004h
 	cp 002h
@@ -6963,23 +7593,10 @@ sub_b2d8h:
 	sub 004h
 	cp 002h
 	ret
-lb2e8h:
-	ret m
-	or d
-	inc d
-	or e
-	ld c,(hl)
-	or e
-	ld e,a
-	or e
-	adc a,c
-	or e
-	inc b
-	or l
-	dec (hl)
-	or l
-	ld b,(hl)
-	or l
+jt_b2:
+	defw busy_8, x_step, e220_0, mv_1b, roam_b, cell_tmr, cell_tmr2, fr_back
+; B2F8h. busy becomes 1 and the frame becomes 8. D7D6h bit 1 is set, move becomes 1, dpos0 becomes 2, set_ca26 runs, and the state increments.
+busy_8:
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.frame),008h
@@ -6987,90 +7604,102 @@ lb2e8h:
 	set 1,(hl)
 	ld (ix+actor.move),a
 	ld (ix+actor.dpos0),002h
-	call 086c2h
-lb310h:
+	call set_ca26
+; B310h. The state increments.
+st_b3:
 	inc (ix+actor.state)
 	ret
-	call sub_b3e3h
-	call sub_b341h
+; B314h. cell_3t and nudge_10 run. cell0 must match. pos0 at or above 18h clears field_14, and pos0 at or above 30h clears move, sets the frame to 1, blits DE of 0C50h, and increments the state.
+x_step:
+	call cell_3t
+	call nudge_10
 	ld a,(cell0)
 	cp (ix+actor.cell0)
 	ret nz
 	ld a,(ix+actor.pos0)
 	cp 018h
-	call nc,sub_b33ch
+	call nc,clr_14
 	cp 030h
 	ret c
 	ld (ix+actor.move),000h
 	ld (ix+actor.frame),001h
 	ld de,00c50h
-	call sub_61ceh
-	jr lb310h
-sub_b33ch:
+	call arm_blit
+	jr st_b3
+; B33Ch. field_14 is cleared.
+clr_14:
 	ld (ix+actor.field_14),000h
 	ret
-sub_b341h:
+; B341h. pos0 outside 10h..C0h or pos1 outside 0Ch..B4h is nudged. Inside both windows returns carry. Carry clear jumps to 5955h.
+nudge_10:
 	ld de,010c1h
 	ld hl,00cb5h
-lb347h:
-	call sub_ae6bh
+nudge_go:
+	call nudge_xy
 	ret c
 	jp 05955h
-	call sub_6247h
+; B34Eh. The byte after E220h set returns. Otherwise busy is cleared, d8_one runs, and the state increments.
+e220_0:
+	call e220_04
 	ld a,(0e220h)
 	and a
 	ret nz
 	xor a
 	ld (busy),a
-	call sub_79c7h
-	jr lb310h
+	call d8_one
+	jr st_b3
+; B35Fh. field_16 becomes 1. kind_b runs, move becomes 1, the state increments, 5955h runs, and the kind lookup runs.
+mv_1b:
 	ld a,001h
 	ld (ix+actor.field_16),a
-	call sub_a77dh
+	call kind_b
 	ld (ix+actor.move),001h
-	call lb310h
+	call st_b3
 	call 05955h
-	call 08685h
-sub_b374h:
+	call kind_ld
+; B374h. The timer becomes the low 4 bits of 4256h plus 4 when the kind is 0Ah, and plus 10h otherwise.
+tmr_k:
 	ld a,(ix+actor.kind)
 	cp 00ah
 	ld b,010h
-	jr nz,lb37fh
+	jr nz,tmr_add
 	ld b,004h
-lb37fh:
+tmr_add:
 	call 04256h
 	and 00fh
 	add a,b
 	ld (ix+actor.timer),a
 	ret
-	call sub_b46ch
-	jp c,lb43bh
-	call sub_b3e3h
-	call sub_b49ch
+; B389h. near_60 returning carry clears move, sets the timer to 20h, and increments the state. Otherwise the actor walks until a probe hit or the timer expires, then reloads the timer and may arm field_1e.
+roam_b:
+	call near_60
+	jp c,still_b
+	call cell_3t
+	call probe_on
 	ld a,(ix+actor.frame)
 	cp 002h
 	ld a,003h
-	jr c,lb3a0h
+	jr c,hit_c
 	ld a,00ch
-lb3a0h:
+hit_c:
 	and c
-	jr nz,lb407h
+	jr nz,hit_tm
 	dec (ix+actor.timer)
-	jr z,lb407h
-	call sub_b42dh
-	call sub_b341h
+	jr z,hit_tm
+	call tog_13
+	call nudge_10
 	dec (ix+actor.wait)
-	jr z,lb3f5h
+	jr z,wait_10
 	ld a,(ix+actor.wait)
 	cp 010h
 	ret nz
 	ld a,(ix+actor.field_14)
 	and a
 	ret z
-lb3beh:
-	call sub_b563h
+arm_1:
+	call cell_68
 	ld a,001h
-lb3c3h:
+st_7:
 	ld (ix+actor.field_1e),a
 	ld a,(ix+actor.frame)
 	ld (ix+actor.field_1d),a
@@ -7079,12 +7708,13 @@ lb3c3h:
 	ld (ix+actor.timer),004h
 	ld (ix+actor.state),007h
 	ret
-lb3ddh:
+clr_14b:
 	xor a
 	ld (ix+actor.field_14),a
-	jr lb3c3h
-sub_b3e3h:
-	call 08100h
+	jr st_7
+; B3E3h. actor_cell returning NZ returns. field_14 set returns. Every fourth tick jumps to 6A73h.
+cell_3t:
+	call actor_cell
 	ret nz
 	ld a,(ix+actor.field_14)
 	and a
@@ -7093,122 +7723,125 @@ sub_b3e3h:
 	and 003h
 	ret nz
 	jp 06a73h
-lb3f5h:
+wait_10:
 	call 04256h
 	and 01fh
 	add a,010h
 	ld (ix+actor.wait),a
-lb3ffh:
+f14_on:
 	ld a,(ix+actor.field_14)
 	and a
-	jr z,lb3beh
-	jr lb3ddh
-lb407h:
-	call sub_b374h
+	jr z,arm_1
+	jr clr_14b
+hit_tm:
+	call tmr_k
 	ld a,(0cb31h)
 	and a
-	jr z,lb41eh
+	jr z,no_31
 	call 04256h
 	and 003h
 	ld b,a
-	call sub_b4ach
-	call sub_b426h
-	jr lb3beh
-lb41eh:
-	call sub_b4a9h
-	call sub_b426h
-	jr lb3ffh
-sub_b426h:
+	call rot_c
+	call fr_c
+	jr arm_1
+no_31:
+	call dir_b
+	call fr_c
+	jr f14_on
+; B426h. The frame becomes C, and kind_b runs with that value.
+fr_c:
 	ld (ix+actor.frame),c
 	ld a,c
-	jp sub_a77dh
-sub_b42dh:
+	jp kind_b
+; B42Dh. field_13 is FFh when tick bit 2 is clear, and 0 otherwise.
+tog_13:
 	ld a,(tick)
 	and 004h
 	ld a,0ffh
-	jr z,lb437h
+	jr z,fld_0
 	xor a
-lb437h:
+fld_0:
 	ld (ix+actor.field_13),a
 	ret
-lb43bh:
+; B43Bh. Move is cleared, the timer becomes 20h, and the state increments. field_14 set clears it and arms field_1e.
+still_b:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),020h
-	call lb310h
-	call sub_b450h
+	call st_b3
+	call fr_ang
 	ld a,(ix+actor.field_14)
 	and a
 	ret z
-	jr lb3ddh
-sub_b450h:
-	call sub_b4f8h
+	jr clr_14b
+; B450h. The byte from pair_dy, plus 10h and shifted, indexes eight frame bytes.
+fr_ang:
+	call pair_dy
 	add a,010h
 	rlca
 	rlca
 	rlca
 	and 007h
-	ld hl,lb464h
+	ld hl,fr8
 	call lookup_byte
 	ld (ix+actor.frame),a
 	ret
-lb464h:
-	inc bc
-	rlca
-	ld bc,00206h
-	inc b
-	nop
-	dec b
-sub_b46ch:
+fr8:
+	defb 003h, 007h, 001h, 006h, 002h, 004h, 000h, 005h
+; B46Ch. field_1b set counts down and returns carry clear. Otherwise carry means the player is within 60h on both axes, actor_cell matched, and CB31h is 0.
+near_60:
 	ld a,(ix+actor.field_1b)
 	and a
-	jr z,lb477h
+	jr z,cell_nz
 	dec (ix+actor.field_1b)
-	jr lb49ah
-lb477h:
-	call 08100h
-	jr nz,lb49ah
+	jr nc_ret
+cell_nz:
+	call actor_cell
+	jr nz,nc_ret
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call 08079h
+	call pos_pair
 	ld a,l
 	sub (ix+actor.pos0)
-	jr nc,lb48ch
+	jr nc,dx_60
 	neg
-lb48ch:
+dx_60:
 	cp 060h
 	ret nc
 	ld a,h
 	sub (ix+actor.pos1)
-	jr nc,lb497h
+	jr nc,dy_60
 	neg
-lb497h:
+dy_60:
 	cp 060h
 	ret
-lb49ah:
+nc_ret:
 	or a
 	ret
-sub_b49ch:
+; B49Ch. D8A3h is set, probe_4 runs, and D8A3h is cleared.
+probe_on:
 	ld hl,0d8a3h
 	ld (hl),001h
 	push hl
-	call 090c8h
+	call probe_4
 	pop hl
 	ld (hl),000h
 	ret
-sub_b4a9h:
-	call sub_b4cah
-sub_b4ach:
+; B4A9h. B is the cell0 side, then rot_c runs.
+dir_b:
+	call cell_dir
+; B4ACh. Probe bits are shifted by B. Carry reloads B from the low 2 bits of C, flipped by R bit 0, and shifts again.
+rot_c:
 	push bc
-	call sub_b49ch
+	call probe_on
 	ld a,c
 	pop bc
 	ld c,b
 	inc b
-lb4b4h:
+sh_bit:
 	rra
-	djnz lb4b4h
+	djnz sh_bit
 	ret nc
 	ld a,c
 	add a,002h
@@ -7216,28 +7849,30 @@ lb4b4h:
 	ld b,a
 	ld a,r
 	rra
-	jr c,sub_b4ach
+	jr c,rot_c
 	rr b
 	ccf
 	rl b
-	jr sub_b4ach
-sub_b4cah:
+	jr rot_c
+; B4CAh. B is 0 or 1 from cell0 against the player cell. When the cells match, 8107h returning Z uses band_b, and carry returns 2 or else 3.
+cell_dir:
 	ld a,(cell0)
 	cp (ix+actor.cell0)
-	jr z,lb4d7h
+	jr z,cell_eq
 	ld b,001h
 	ret c
 	dec b
 	ret
-lb4d7h:
+cell_eq:
 	call 08107h
-	jr z,sub_b4e1h
+	jr z,band_b
 	ld b,002h
 	ret c
 	inc b
 	ret
-sub_b4e1h:
-	call sub_b4f8h
+; B4E1h. B is 3 below 20h, 0 at or above E0h, 1 below 60h, 2 below A0h, and 0 otherwise, from the byte pair_dy returns.
+band_b:
+	call pair_dy
 	ld b,003h
 	cp 020h
 	ret c
@@ -7251,40 +7886,47 @@ sub_b4e1h:
 	ret c
 	ld b,000h
 	ret
-sub_b4f8h:
+; B4F8h. D is pos1 and E is pos0. The player position is loaded and the jump is to 79D1h.
+pair_dy:
 	ld d,(ix+actor.pos1)
 	ld e,(ix+actor.pos0)
-	call 08079h
+	call pos_pair
 	jp 079d1h
-	call 08100h
-	jr nz,lb53fh
+; B504h. actor_cell returning NZ sets state 4. The timer counts down. near_60 returning carry reloads the timer to 20h and increments the state. Otherwise the frame is refreshed and every fourth tick jumps to 9B19h. The timer hitting 0 sets field_1b to 10h and state 4.
+cell_tmr:
+	call actor_cell
+	jr nz,st_4b
 	dec (ix+actor.timer)
-	jr z,lb52fh
-	call sub_b46ch
-	jr nc,lb528h
+	jr z,f1b_10
+	call near_60
+	jr nc,tmr_20g
 	ld a,(ix+actor.field_17)
 	and a
-	jr nz,lb52fh
-	call sub_b450h
-	call sub_b2a8h
-lb51fh:
+	jr nz,f1b_10
+	call fr_ang
+	call save_ph
+tick_4:
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp 09b19h
-lb528h:
+tmr_20g:
 	ld (ix+actor.timer),020h
-	jp lb310h
-lb52fh:
+	jp st_b3
+f1b_10:
 	ld (ix+actor.field_1b),010h
-	jr lb53fh
-	call 08100h
-	jr nz,lb53fh
+	jr st_4b
+; B535h. actor_cell returning NZ sets state 4. The timer counts down through the fourth-tick jump, and 0 sets state 4.
+cell_tmr2:
+	call actor_cell
+	jr nz,st_4b
 	dec (ix+actor.timer)
-	jr nz,lb51fh
-lb53fh:
+	jr nz,tick_4
+st_4b:
 	ld (ix+actor.state),004h
-	jp lb41eh
+	jp no_31
+; B546h. The timer counts down. Move becomes 3, the frame is restored from field_1d, and the state becomes 4. field_1e set stores 1 in field_14. Otherwise cell_68 runs.
+fr_back:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.move),003h
@@ -7293,105 +7935,94 @@ lb53fh:
 	ld (ix+actor.state),004h
 	ld a,(ix+actor.field_1e)
 	and a
-	jr z,sub_b563h
+	jr z,cell_68
 	ld (ix+actor.field_14),001h
 	ret
-sub_b563h:
-	call 08100h
+; B563h. actor_cell returning NZ returns. Otherwise the jump is to stub_68.
+cell_68:
+	call actor_cell
 	ret nz
-	jp 06cd2h
+	jp stub_68
+; B56Ah. A state below 5 returns. Otherwise spr_kind runs.
+st_spr:
 	ld a,(ix+actor.state)
 	cp 005h
 	ret c
-	jp 08739h
+	jp spr_kind
+; B573h. D8A9h of 0 returns. stub_84 is stored. gfx_id set returns. Otherwise the state dispatches and move_ld runs.
+run_d8:
 	ld a,(0d8a9h)
 	and a
 	ret z
-	ld hl,06bcch
-	call 086d5h
+	ld hl,stub_84
+	call go_c693
 	ld a,(gfx_id)
 	and a
 	ret nz
 	ld a,(ix+actor.state)
-	ld hl,lb58fh
+	ld hl,jt_b58
 	call 0424eh
-	jp 08082h
-lb58fh:
-	or l
-	or l
-	ret z
-	or l
-	ex (sp),hl
-	or l
-	call nc,008b5h
-	or (hl)
-	inc (hl)
-	or (hl)
-	ld c,c
-	or (hl)
-	sbc a,e
-	or (hl)
-	ret c
-	or (hl)
-	ld h,c
-	or a
-	sub a
-	or a
-	add a,0b7h
-	pop hl
-	or a
-	ld de,01db8h
-	cp b
-	add a,d
-	cp b
-	jp pe,00ab8h
-	cp c
-	ld a,(de)
-	cp c
+	jp move_ld
+jt_b58:
+	defw d6_go, tmr_1110, scr_1, e220_s, scr_6, tick_tmr, wipe_big, wipe_back
+	defw roam_bit, fr_pick2, tmr_f18, tmr_f18b, hold_clr, fe_go, fc_go, tick_win
+	defw tog_fr, tmr_20f, busy_20c
+; B5B5h. D6B0h of 0 returns. stub_89 runs, the timer becomes 8, busy becomes 1, and the state increments.
+d6_go:
 	ld a,(0d6b0h)
 	and a
 	ret z
-	call l6ca6h
+	call stub_89
 	ld (ix+actor.timer),008h
 	ld a,001h
 	ld (busy),a
-	jr lb5dfh
+	jr st_b5
+; B5C8h. A timer of 0 runs e220_z. Z clears busy, sets D509h, and increments the state. Otherwise the timer counts down and arm_blit runs with DE of 1110h.
+tmr_1110:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,lb5d4h
+	jr z,e220_s
 	dec (ix+actor.timer)
 	ret nz
-	jr lb5f0h
-lb5d4h:
-	call sub_b5f6h
+	jr blit_11
+; B5D4h. e220_z returning Z clears busy, sets D509h, and increments the state.
+e220_s:
+	call e220_z
 	ret nz
 	ld (busy),a
 	inc a
 	ld (0d509h),a
-lb5dfh:
+; B5DFh. The state increments.
+st_b5:
 	inc (ix+actor.state)
 	ret
+; B5E3h. screen_id must be 1. busy becomes 1 and the state increments.
+scr_1:
 	ld a,(screen_id)
 	dec a
 	ret nz
 	ld a,001h
 	ld (busy),a
-	call lb5dfh
-lb5f0h:
+	call st_b5
+blit_11:
 	ld de,01110h
-	jp sub_61ceh
-sub_b5f6h:
-	call sub_6247h
+	jp arm_blit
+; B5F6h. e220_04 returning NZ returns. Z calls d8_one and returns A of 0.
+e220_z:
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	xor a
 	ret
-sub_b5ffh:
-	call sub_6247h
+; B5FFh. e220_04 returning NZ returns. Z calls 79C4h and returns A of 0.
+e220_q:
+	call e220_04
 	ret nz
 	call 079c4h
 	xor a
 	ret
+; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, D7DAh bit 7 is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, stub_a6 runs, and the state increments.
+scr_6:
 	ld a,(screen_id)
 	cp 006h
 	ret nz
@@ -7405,24 +8036,28 @@ sub_b5ffh:
 	ld (ix+actor.move),002h
 	ld (ix+actor.dpos1),0ffh
 	ld (ix+actor.dpos1_frac),000h
-	call 06bd0h
-	jr lb5dfh
-	call 086deh
+	call stub_a6
+	jr st_b5
+; B634h. tick_f11 runs. The timer counts down, then move is cleared, the frame becomes 2, the timer becomes 20h, and the state increments.
+tick_tmr:
+	call tick_f11
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.move),000h
 	ld (ix+actor.frame),002h
 	ld (ix+actor.timer),020h
-	jr lb5dfh
+	jr st_b5
+; B649h. The timer counts down and 61D3h runs with DE of 126Ch. At 0, e220_q returning Z copies the screen aside, clears it, and draws two strips.
+wipe_big:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,lb659h
+	jr z,e220_w
 	dec (ix+actor.timer)
 	ret nz
 	ld de,0126ch
 	jp 061d3h
-lb659h:
-	call sub_b5ffh
+e220_w:
+	call e220_q
 	ret nz
 	call 07a9bh
 	ld a,00ah
@@ -7446,9 +8081,11 @@ lb659h:
 	call sprites_off
 	ld de,00770h
 	call 061d3h
-	jp lb5dfh
+	jp st_b5
+; B69Bh. 7AA8h runs. e220_q returning Z turns the screen off, copies the other page back, turns the screen on, and returns to the walk.
+wipe_back:
 	call 07aa8h
-	call sub_b5ffh
+	call e220_q
 	ret nz
 	call screen_off
 	xor a
@@ -7465,31 +8102,33 @@ lb659h:
 	call vdp_wait
 	call screen_on
 	call 05955h
-	call sub_b374h
-	call sub_a777h
-	call 08685h
-	jp lb5dfh
-	call sub_b73dh
-	jp nc,lb736h
-	call 086deh
-	call sub_b49ch
+	call tmr_k
+	call fr_3
+	call kind_ld
+	jp st_b5
+; B6D8h. hit_b returning carry clear clears move and increments the state. Otherwise a probe bit or a timer of 0 reloads the frame, and the actor is nudged while the timer counts.
+roam_bit:
+	call hit_b
+	jp nc,mv_0
+	call tick_f11
+	call probe_on
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
 	inc a
 	ld b,a
-lb6ech:
+bit_rr:
 	rr c
-	djnz lb6ech
-	jr c,lb700h
+	djnz bit_rr
+	jr c,hit_f
 	dec (ix+actor.timer)
-	jr z,lb700h
+	jr z,hit_f
 	ld de,020c1h
 	ld hl,008b9h
-	jp lb347h
-lb700h:
-	call sub_b728h
-	call 08100h
+	jp nudge_go
+hit_f:
+	call fr_c2
+	call actor_cell
 	ret nz
 	inc (ix+actor.field_0f)
 	ld a,(ix+actor.field_0f)
@@ -7504,77 +8143,73 @@ lb700h:
 	and 0feh
 	ld (ix+actor.field_1b),a
 	ret
-sub_b728h:
-	call sub_b4a9h
+; B728h. dir_b runs and the frame becomes C*2. The timer is then reloaded.
+fr_c2:
+	call dir_b
 	ld a,c
 	add a,a
 	ld (ix+actor.frame),a
-sub_b730h:
-	call sub_b374h
-	jp sub_a777h
-lb736h:
+; B730h. The timer is reloaded and fr_3 runs.
+fr_tmr:
+	call tmr_k
+	jp fr_3
+mv_0:
 	ld (ix+actor.move),000h
-	jp lb5dfh
-sub_b73dh:
-	call 08100h
-	jr nz,lb74fh
+	jp st_b5
+; B73Dh. actor_cell returning NZ returns carry. Otherwise B is the byte at the frame index and the jump is to 84A4h.
+hit_b:
+	call actor_cell
+	jr nz,scf_ret
 	ld a,(ix+actor.frame)
-	ld hl,lb751h
+	ld hl,fr16
 	call add_hl_a
 	ld b,(hl)
 	jp 084a4h
-lb74fh:
+scf_ret:
 	scf
 	ret
-lb751h:
-	ld b,006h
-	ld (bc),a
-	ld (bc),a
-	inc b
-	inc b
-	nop
-	nop
-	dec b
-	rlca
-	inc bc
-	ld bc,00305h
-	ld bc,0dd07h
-	ld a,(hl)
-	rla
+fr16:
+	defb 006h, 006h, 002h, 002h, 004h, 004h, 000h, 000h
+	defb 005h, 007h, 003h, 001h, 005h, 003h, 001h, 007h
+; B761h. field_17 set picks a random frame. Otherwise hit_b returning carry sets move to 3 and decrements the state. Carry clear jumps to 9B0Dh every fourth tick.
+fr_pick2:
+	ld a,(ix+actor.field_17)
 	and a
-	jr z,lb781h
-lb767h:
+	jr z,hit_c2
+fr_rnd:
 	ld a,(ix+actor.frame)
 	and 007h
 	ld b,004h
 	cp b
-	jr c,lb773h
+	jr c,fr_add0
 	ld b,000h
-lb773h:
+fr_add0:
 	call 04256h
 	and 002h
 	add a,b
 	ld (ix+actor.frame),a
-	call sub_b730h
-	jr lb78fh
-lb781h:
-	call sub_b73dh
-	jr c,lb78fh
+	call fr_tmr
+	jr mv_3
+hit_c2:
+	call hit_b
+	jr c,mv_3
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp 09b0dh
-lb78fh:
+mv_3:
 	ld (ix+actor.move),003h
 	dec (ix+actor.state)
 	ret
+; B797h. field_17 set picks a random frame. hit_b returning carry clear clears move and increments the state. The timer counts down and updates the frame from field_18 and field_1b.
+tmr_f18:
 	ld a,(ix+actor.field_17)
 	and a
-	jr nz,lb767h
-	call sub_b73dh
-	jr nc,lb736h
+	jr nz,fr_rnd
+	call hit_b
+	jr nc,mv_0
 	dec (ix+actor.timer)
-	jr z,lb7dah
+	jr z,st_8b
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
@@ -7582,28 +8217,32 @@ lb78fh:
 	inc (ix+actor.field_18)
 	rra
 	ld b,000h
-	jr nc,lb7beh
+	jr nc,fr_addb
 	rra
 	ld b,008h
-	jr nc,lb7beh
+	jr nc,fr_addb
 	inc b
-lb7beh:
+fr_addb:
 	ld a,(ix+actor.field_1b)
 	add a,b
 	ld (ix+actor.frame),a
 	ret
+; B7C6h. field_17 set picks a random frame. hit_b returning carry sets state 8. Carry clear jumps to 9B0Dh every fourth tick.
+tmr_f18b:
 	ld a,(ix+actor.field_17)
 	and a
-	jr nz,lb767h
-	call sub_b73dh
-	jr c,lb7dah
+	jr nz,fr_rnd
+	call hit_b
+	jr c,st_8b
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp 09b0dh
-lb7dah:
+st_8b:
 	ld (ix+actor.state),008h
-	jp sub_b728h
+	jp fr_c2
+; B7E1h. Move, field_16, op_id, handler_index, and hold are cleared. busy and CB14h are set, the timer becomes 0Ch, the frame becomes 80h, 11h bytes at DC10h are filled with E0h, and the state increments.
+hold_clr:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.field_16),a
@@ -7620,52 +8259,57 @@ lb7dah:
 	ld bc,00010h
 	ld a,0e0h
 	call fill_with
-	jp lb5dfh
-	call sub_6faeh
+	jp st_b5
+; B811h. unpack_fe00 and 6A44h run, the state increments, and the jump is to call_76e9_7688.
+fe_go:
+	call unpack_fe00
 	call 06a44h
-	call lb5dfh
+	call st_b5
 	jp call_76e9_7688
+; B81Dh. The timer counts down. Every fourth tick increments the frame. At 0, unpack_fc80 runs, a dpos word is stored, move becomes 3, the frame becomes 14h, the timer becomes C0h, the state increments, stub_64 runs, and the jump is to 9D2Ah.
+fc_go:
 	dec (ix+actor.timer)
-	jr z,lb82ch
+	jr z,fc_arm
 	ld a,(ix+actor.timer)
 	and 003h
 	ret nz
 	inc (ix+actor.frame)
 	ret
-lb82ch:
+fc_arm:
 	push ix
 	call unpack_fc80
 	pop ix
-	call 090c8h
-	call sub_b84eh
+	call probe_4
+	call dpos_r
 	ld (ix+actor.move),003h
 	ld (ix+actor.frame),014h
 	ld (ix+actor.timer),0c0h
-	call lb5dfh
-	call 06caeh
+	call st_b5
+	call stub_64
 	jp 09d2ah
-sub_b84eh:
+; B84Eh. C's bits pick one of four dpos words. The fractions are cleared.
+dpos_r:
 	call 04256h
 	rrca
 	rrca
 	and 003h
 	ld d,a
-lb856h:
+d_lp:
 	ld b,a
 	inc b
 	ld a,c
-lb859h:
+d_rra:
 	rra
-	djnz lb859h
-	jr nc,lb865h
+	djnz d_rra
+	jr nc,st_dw
 	ld a,d
 	inc a
 	and 003h
 	ld d,a
-	jr lb856h
-lb865h:
+	jr d_lp
+st_dw:
 	ld a,d
-	ld hl,lb87ah
+	ld hl,dpos4
 	call lookup_word
 	xor a
 	ld (ix+actor.dpos1_frac),a
@@ -7673,59 +8317,56 @@ lb865h:
 	ld (ix+actor.dpos0_frac),a
 	ld (ix+actor.dpos0),h
 	ret
-lb87ah:
-	rst 38h
-	nop
-	ld bc,00000h
-	rst 38h
-	nop
-	ld bc,0decdh
-	add a,(hl)
+dpos4:
+	defw 00ffh, 0001h, 0ff00h, 0100h
+; B882h. tick_f11 runs. dpos0 set and pos0 outside 18h..BBh jumps to neg_dpos0. dpos0 clear and pos1 outside 0Ch..B3h jumps to neg_dpos1. A probe hit negates both dpos words. Otherwise a timer low 5 bits of 0 reloads the dpos word.
+tick_win:
+	call tick_f11
 	ld a,(ix+actor.dpos0)
 	and a
-	jr z,lb897h
+	jr z,y_win
 	ld a,(ix+actor.pos0)
 	sub 018h
 	cp 0a4h
 	jp nc,0809eh
-	jr lb8a1h
-lb897h:
+	jr pr_d
+y_win:
 	ld a,(ix+actor.pos1)
 	sub 00ch
 	cp 0a8h
 	jp nc,0808eh
-lb8a1h:
-	call 090c8h
+pr_d:
+	call probe_4
 	ld a,(ix+actor.dpos0)
 	and a
-	jr z,lb8b5h
+	jr z,m_03
 	rla
 	ld a,001h
-	jr c,lb8b1h
+	jr c,m_0c
 	ld a,002h
-lb8b1h:
+m_0c:
 	ld b,00ch
-	jr lb8c1h
-lb8b5h:
+	jr and_c
+m_03:
 	ld a,(ix+actor.dpos1)
 	rla
 	ld a,004h
-	jr c,lb8bfh
+	jr c,m_8
 	ld a,008h
-lb8bfh:
+m_8:
 	ld b,003h
-lb8c1h:
+and_c:
 	and c
-	jr nz,lb8d1h
+	jr nz,neg_mv
 	ld a,(ix+actor.timer)
 	and 01fh
-	jr nz,lb8d4h
+	jr nz,tmr_60
 	ld c,b
-	call sub_b84eh
-	jr lb8d4h
-lb8d1h:
-	call 0808bh
-lb8d4h:
+	call dpos_r
+	jr tmr_60
+neg_mv:
+	call neg_both
+tmr_60:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	cp 060h
@@ -7734,9 +8375,11 @@ lb8d4h:
 	ret nz
 	call 09d2fh
 	ld (ix+actor.move),000h
-	jr lb8ffh
+	jr fr_16
+; B8EAh. The timer counts down. Every eighth tick toggles frame bit 0. At 0 the frame becomes 16h, the timer becomes 40h, and the state increments.
+tog_fr:
 	dec (ix+actor.timer)
-	jr z,lb8ffh
+	jr z,fr_16
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
@@ -7746,95 +8389,69 @@ lb8d4h:
 	rla
 	ld (ix+actor.frame),a
 	ret
-lb8ffh:
+fr_16:
 	ld (ix+actor.frame),016h
 	ld (ix+actor.timer),040h
-lb907h:
-	jp lb5dfh
+st_jp:
+	jp st_b5
+; B90Ah. The timer counts down. At 20h the jump is to 9D34h. At 0 the state increments.
+tmr_20f:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	cp 020h
 	jp z,09d34h
 	and a
 	ret nz
-	jp lb5dfh
+	jp st_b5
+; B91Ah. busy is cleared and the state becomes 20h.
+busy_20c:
 	xor a
 	ld (busy),a
 	ld (ix+actor.state),020h
 	ret
+; B923h. D8AAh of 0 returns. Otherwise the state dispatches and move_ld runs.
+d8_aa:
 	ld a,(0d8aah)
 	and a
 	ret z
 	ld a,(ix+actor.state)
-	ld hl,lb934h
+	ld hl,jt_b934
 	call 0424eh
-	jp 08082h
-lb934h:
-	ld h,b
-	cp c
-	ld l,a
-	cp c
-	ld a,b
-	cp c
-	sub b
-	cp c
-	cp b
-	cp c
-	di
-	cp c
-	inc c
-	cp d
-	dec h
-	cp d
-	ld b,l
-	cp d
-	ld e,b
-	cp d
-	sub b
-	cp d
-	jr c,lb907h
-	ld h,e
-	cp e
-	ld d,a
-	cp d
-	ld d,a
-	cp d
-	ld d,a
-	cp d
-	and d
-	cp e
-	pop bc
-	cp e
-	exx
-	cp e
-	ld c,d
-	cp h
-	or l
-	cp h
-	ret pe
-	cp h
+	jp move_ld
+jt_b934:
+	defw fr_18, tmr_d, e220_fr, x_5e, y_8, scr_3, scr_2d, blit_f10
+	defw box_e, clr_k, probe_mv, tmr_f0, tick_fr, st_nop, st_nop, st_nop
+	defw busy_c, copy_60, sat_d8, page_cd, ply_68, aa_20
+; B960h. The frame is cleared, busy becomes 1, the timer becomes 18h, and the state increments.
+fr_18:
 	xor a
 	ld (ix+actor.frame),a
 	inc a
 	ld (busy),a
 	ld (ix+actor.timer),018h
-	jp lba54h
+	jp st_upb
+; B96Fh. The timer counts down. At 0, arm_blit runs with D of 9 and E of 10h.
+tmr_d:
 	dec (ix+actor.timer)
 	ret nz
 	ld d,009h
-	jp lba4fh
-	call sub_b5f6h
+	jp blit_e
+; B978h. e220_z returning Z clears the timer, sets D509h and busy, sets the frame to 2, runs fr_3, and increments the state.
+e220_fr:
+	call e220_z
 	ret nz
 	ld (ix+actor.timer),a
 	inc a
 	ld (0d509h),a
 	ld (busy),a
 	ld (ix+actor.frame),002h
-	call sub_a777h
-	jp lba54h
-	call sub_b9dah
-	call 086deh
-	call sub_b9afh
+	call fr_3
+	jp st_upb
+; B990h. vdp_7, tick_f11, and nudge_20 run. cell0 of 2 and pos0 at or above 5Eh set the frame to 4, run fr_3, and increment the state.
+x_5e:
+	call vdp_7
+	call tick_f11
+	call nudge_20
 	ld a,(ix+actor.cell0)
 	cp 002h
 	ret nz
@@ -7842,14 +8459,17 @@ lb934h:
 	cp 05eh
 	ret c
 	ld (ix+actor.frame),004h
-	call sub_a777h
-	jp lba54h
-sub_b9afh:
+	call fr_3
+	jp st_upb
+; B9AFh. Nudge pos0 to 20h..C0h and pos1 to 08h..B8h.
+nudge_20:
 	ld de,020c1h
 	ld hl,008b9h
-	jp sub_ae6bh
-	call sub_b9dah
-	call sub_b9afh
+	jp nudge_xy
+; B9B8h. vdp_7 and nudge_20 run. cell1 of 8 and pos1 below 50h clear move and busy, set the frame to 6, call 7A70h, and increment the state.
+y_8:
+	call vdp_7
+	call nudge_20
 	ld a,(ix+actor.cell1)
 	cp 008h
 	ret nz
@@ -7861,21 +8481,24 @@ sub_b9afh:
 	ld (busy),a
 	ld (ix+actor.frame),006h
 	call 07a70h
-	jr lba54h
-sub_b9dah:
+	jr st_upb
+; B9DAh. D88Ch of FFh writes VDP register 7 with 0Fh. Otherwise the timer increments, and every eighth tick writes 0Ah.
+vdp_7:
 	ld a,(0d88ch)
 	inc a
-	jr z,lb9edh
+	jr z,bc_f
 	inc (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	and 007h
 	ld bc,00a07h
-	jr z,lb9f0h
-lb9edh:
+	jr z,vdp_jp
+bc_f:
 	ld bc,00f07h
-lb9f0h:
+vdp_jp:
 	jp WRTVDP
-	call sub_b9dah
+; B9F3h. vdp_7 runs. D88Ch must be FFh and screen_id must be 3. D509h becomes 1, the frame becomes 6, and the state increments.
+scr_3:
+	call vdp_7
 	ld a,(0d88ch)
 	inc a
 	ret nz
@@ -7885,7 +8508,9 @@ lb9f0h:
 	ld a,001h
 	ld (0d509h),a
 	ld (ix+actor.frame),006h
-	jr lba54h
+	jr st_upb
+; BA0Ch. screen_id must be 2. busy is set, D7D9h bit 1 is set, stub_81 runs, the timer becomes 10h, and the state increments.
+scr_2d:
 	ld a,(screen_id)
 	cp 002h
 	ret nz
@@ -7893,216 +8518,237 @@ lb9f0h:
 	ld (busy),a
 	ld hl,0d7d9h
 	set 1,(hl)
-	call 06b95h
+	call stub_81
 	ld (ix+actor.timer),010h
-	jr lba54h
+	jr st_upb
+; BA25h. The timer counts down and arm_blit runs with DE of 0F10h. At 0, e220_z returning Z sets field_16, runs arm_04 with DE of 6060h, and increments the state.
+blit_f10:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,lba35h
+	jr z,e220_f
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00f10h
-	jp sub_61ceh
-lba35h:
-	call sub_b5f6h
+	jp arm_blit
+e220_f:
+	call e220_z
 	ret nz
 	ld (ix+actor.field_16),001h
 	ld de,06060h
-	call sub_79d9h
-	jr lba54h
-	call sub_79e1h
+	call arm_04
+	jr st_upb
+; BA45h. tick_04 runs. E270h set returns. Otherwise arm_blit runs with D of 13h and E of 10h, and the state increments.
+box_e:
+	call tick_04
 	ld a,(0e270h)
 	and a
 	ret nz
 	ld d,013h
-lba4fh:
+blit_e:
 	ld e,010h
-	call sub_61ceh
-lba54h:
+	call arm_blit
+; BA54h. The state increments.
+st_upb:
 	inc (ix+actor.state)
+; BA57h. Return without changing the state.
+st_nop:
 	ret
-	call sub_b5f6h
+; BA58h. e220_z returning Z clears busy, field_11, and field_0f. The kind lookup and 7A70h run, and the state increments.
+clr_k:
+	call e220_z
 	ret nz
 	ld (busy),a
 	ld (ix+actor.field_11),a
 	ld (ix+actor.field_0f),a
-	call 08685h
+	call kind_ld
 	call 07a70h
-	call lba54h
-lba6eh:
+	call st_upb
+zero_fr:
 	xor a
-	jr lba73h
-sub_ba71h:
+	jr both_fr
+; BA71h. A is 1. band_fr stores the frame and kind_b runs.
+one_fr:
 	ld a,001h
-lba73h:
-	call sub_ba7ah
+both_fr:
+	call band_fr
 	ld a,b
-	jp sub_a77dh
-sub_ba7ah:
+	jp kind_b
+; BA7Ah. band_b runs. A set flips bit 0 of B. field_18 and the frame become that value.
+band_fr:
 	push af
-	call sub_b4e1h
+	call band_b
 	pop af
 	and a
-	jr z,lba87h
+	jr z,st_18
 	rr b
 	ccf
 	rl b
-lba87h:
+st_18:
 	ld (ix+actor.field_18),b
 	ld a,b
 	add a,a
 	ld (ix+actor.frame),a
 	ret
-	call sub_bb08h
+; BA90h. f17_c returning NZ returns. A probe hit clears the frame path. Otherwise the actor walks until it is close, then move is cleared, the timer becomes 18h, and the state increments.
+probe_mv:
+	call f17_c
 	ret nz
-	call 090c8h
+	call probe_4
 	ld a,(ix+actor.dpos0)
 	and a
 	ld a,003h
-	jr nz,lbaa1h
+	jr nz,msk_d
 	ld a,00ch
-lbaa1h:
+msk_d:
 	and c
-	jr nz,lba6eh
-	call 086deh
-	call sub_baf1h
+	jr nz,zero_fr
+	call tick_f11
+	call pos_de
 	ld a,(ix+actor.dpos0)
 	and a
 	ld bc,00c06h
-	jr nz,lbab7h
+	jr nz,bc_sw
 	ex de,hl
 	ld bc,0060ch
-lbab7h:
+bc_sw:
 	ld a,h
 	sub l
-	jr nc,lbabdh
+	jr nc,gap_h
 	neg
-lbabdh:
+gap_h:
 	cp b
-	jr nc,lbac9h
+	jr nc,far_ax
 	ld a,d
 	sub e
-	jr nc,lbac6h
+	jr nc,gap_d
 	neg
-lbac6h:
+gap_d:
 	cp c
-	jr c,lbae3h
-lbac9h:
-	call sub_baf1h
+	jr c,still_18
+far_ax:
+	call pos_de
 	ld a,(ix+actor.field_18)
 	cp 002h
-	jr c,lbad7h
+	jr c,sub_e
 	ld a,h
 	sub l
-	jr lbad9h
-lbad7h:
+	jr sub_l
+sub_e:
 	ld a,d
 	sub e
-lbad9h:
-	jr nc,lbaddh
+sub_l:
+	jr nc,gap_4
 	neg
-lbaddh:
+gap_4:
 	cp 004h
 	ret nc
-	jp lba6eh
-lbae3h:
+	jp zero_fr
+still_18:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.field_0f),a
 	ld (ix+actor.timer),018h
-	jp lba54h
-sub_baf1h:
-	call 08079h
+	jp st_upb
+; BAF1h. D is the player pos0, E is the actor pos0, L is the actor pos1, and H is the player pos1.
+pos_de:
+	call pos_pair
 	ld d,l
 	ld l,(ix+actor.pos1)
 	ld e,(ix+actor.pos0)
 	ret
-lbafch:
-	call sub_b4e1h
+fr_8b:
+	call band_b
 	ld a,008h
 	add a,b
 	ld (ix+actor.frame),a
 	jp 06a15h
-sub_bb08h:
+; BB08h. field_17 of 0 returns Z. Otherwise the state becomes 0Ch and the frame is stepped.
+f17_c:
 	ld a,(ix+actor.field_17)
 	and a
 	ret z
 	ld (ix+actor.state),00ch
-	call sub_bb2eh
+	call f0_rnd
 	ld a,(ix+actor.frame)
 	cp 008h
-	jr nc,lbb2ah
+	jr nc,fr_sub8
 	srl a
-lbb1dh:
+fr_add2:
 	add a,002h
 	and 003h
 	ld b,a
 	add a,a
 	ld (ix+actor.frame),a
 	ld a,b
-	jp sub_a77dh
-lbb2ah:
+	jp kind_b
+fr_sub8:
 	sub 008h
-	jr lbb1dh
-sub_bb2eh:
+	jr fr_add2
+; BB2Eh. field_0f becomes 1 plus the low 2 bits of 4256h.
+f0_rnd:
 	call 04256h
 	and 003h
 	inc a
 	ld (ix+actor.field_0f),a
 	ret
-	call sub_bb08h
+; BB38h. f17_c returning NZ returns. The timer counts down. Every fourth tick updates the frame. At 0 the state increments, unless 4256h bit 0 jumps to state 0Ah.
+tmr_f0:
+	call f17_c
 	ret nz
 	dec (ix+actor.timer)
-	jr z,lbb54h
+	jr z,tmr_z
 	ld a,(ix+actor.timer)
 	and 003h
 	ret nz
 	ld a,(ix+actor.field_0f)
 	inc (ix+actor.field_0f)
 	rra
-	jr nc,lbafch
+	jr nc,fr_8b
 	xor a
-	jp sub_ba7ah
-lbb54h:
+	jp band_fr
+tmr_z:
 	call 04256h
 	rra
 	jr c,$+47
-	call sub_ba71h
-	call sub_bb2eh
-	jp lba54h
-	call 086deh
-	call sub_bb8eh
+	call one_fr
+	call f0_rnd
+	jp st_upb
+; BB63h. tick_f11 runs. axis_30 returning carry returns. field_0f counts down to the zero-frame path. Otherwise the frame indexes four bytes and kind_b runs.
+tick_fr:
+	call tick_f11
+	call axis_30
 	ret c
 	dec (ix+actor.field_0f)
 	jr z,$+26
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
-	ld hl,lbb83h
+	ld hl,fr4
 	call lookup_byte
 	add a,a
 	ld (ix+actor.frame),a
 	ld a,(hl)
-	jp sub_a77dh
-lbb83h:
-	ld (bc),a
-	inc bc
-	ld bc,0dd00h
-	ld (hl),001h
-	ld a,(bc)
-	jp lba6eh
-sub_bb8eh:
+	jp kind_b
+fr4:
+	defb 002h, 003h, 001h, 000h
+st_0ab:
+	ld (ix+actor.state),00ah
+	jp zero_fr
+; BB8Eh. dpos0 set tests pos0 against 58h. dpos0 clear tests pos1 against 48h. Carry when the position is within 30h above that base.
+axis_30:
 	ld a,(ix+actor.dpos0)
 	and a
 	ld a,(ix+actor.pos0)
 	ld b,058h
-	jr nz,lbb9eh
+	jr nz,cp_30
 	ld b,048h
 	ld a,(ix+actor.pos1)
-lbb9eh:
+cp_30:
 	sub b
 	cp 030h
 	ret
+; BBA2h. Move, E1E8h, and D7BBh are cleared. busy is set, the frame becomes 0Ch, the timer becomes 20h, 7A0Ah and stub_93 run, and the state increments.
+busy_c:
 	xor a
 	ld (ix+actor.move),a
 	ld (0e1e8h),a
@@ -8112,8 +8758,10 @@ lbb9eh:
 	ld (ix+actor.frame),00ch
 	ld (ix+actor.timer),020h
 	call 07a0ah
-	call 06c1bh
-	jp lba54h
+	call stub_93
+	jp st_upb
+; BBC1h. The timer counts down. The other page is copied, 7A02h runs with DE of 6060h, and the state increments.
+copy_60:
 	dec (ix+actor.timer)
 	ret nz
 	ld h,000h
@@ -8124,17 +8772,19 @@ lbb9eh:
 	call hmmm_to_other
 	ld de,06060h
 	call 07a02h
-	jp lba54h
-	call sub_79e1h
+	jp st_upb
+; BBD9h. tick_04 runs. E270h set returns. Otherwise the sprites are rebuilt, D8AAh becomes 2, and the state increments.
+sat_d8:
+	call tick_04
 	ld a,(0e270h)
 	and a
 	ret nz
-	call 06cc2h
+	call stub_a0
 	call sprites_off
 	ld a,002h
 	ld (0d8aah),a
 	call clear_sat
-	call 06f6ah
+	call hdr_be79
 	ld a,0d8h
 	ld (0dc70h),a
 	ld hl,0dc78h
@@ -8173,18 +8823,20 @@ lbb9eh:
 	call 07aa0h
 	ld de,01070h
 	call 061d3h
-	jp lba54h
+	jp st_upb
+; BC4Ah. 7AA8h runs. e220_q returning Z turns the screen off, fills CD00h, and copies the page back on.
+page_cd:
 	call 07aa8h
-	call sub_b5ffh
+	call e220_q
 	ret nz
 	call screen_off
 	ld hl,0cd00h
 	ld bc,000ffh
 	call fill_byte
 	xor a
-	call sub_bc9fh
+	call row_a
 	ld a,001h
-	call sub_bc9fh
+	call row_a
 	xor a
 	ld (ix+actor.field_0f),a
 	ld (op_id),a
@@ -8199,14 +8851,16 @@ lbb9eh:
 	call 07a1fh
 	call clear_c0_page
 	ld de,06060h
-	call sub_79d9h
+	call arm_04
 	call display_on
 	ld hl,0dc70h
 	ld bc,0000fh
 	ld a,0e0h
 	call fill_with
-	jp lba54h
-sub_bc9fh:
+	jp st_upb
+; BC9Fh. A is passed to line_y. An HMMV of 0Ah by 08h clears DC30h, then line_y runs at DB30h.
+row_a:
+
 	ld d,a
 	push af
 	ld hl,0dc30h
@@ -8217,7 +8871,9 @@ sub_bc9fh:
 	ld hl,0db30h
 	ld bc,00800h
 	jp line_y
-	call sub_79e1h
+; BCB5h. tick_04 runs. E270h set returns. Otherwise the player is placed at 68h,70h facing 3, the actor pos1 becomes 50h, the timer becomes 10h, D8AAh becomes 1, and the sprites are cleared.
+ply_68:
+	call tick_04
 	ld a,(0e270h)
 	and a
 	ret nz
@@ -8235,13 +8891,17 @@ sub_bc9fh:
 	call clear_sat
 	call clear_sprites
 	call sprites_on
-	jp lba54h
+	jp st_upb
+; BCE8h. The timer counts down. At 0, D8AAh is cleared and the state becomes 20h.
+aa_20:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
 	ld (0d8aah),a
 	ld (ix+actor.state),020h
 	ret
+; BCF5h. pager_index must be 13h and screen_id must be 5. Bank 0C is mapped, idx0 becomes 0706h, and 741Bh runs. D821h at or above 0Fh calls pos_10 on the slot at D820h. The return is through pair 04.
+pg_13:
 	ld a,(pager_index)
 	cp 013h
 	ret nz
@@ -8258,10 +8918,11 @@ sub_bc9fh:
 	cp 00fh
 	push ix
 	ld ix,0d820h
-	call nc,sub_bd26h
+	call nc,pos_10
 	pop ix
 	jp after_123_pair_04
-sub_bd26h:
+; BD26h. pos0 and pos1 minus 10h are passed to 741Eh with HL of 743Dh and BC of 0402h.
+pos_10:
 	ld a,(ix+actor.pos1)
 	sub 010h
 	ld d,a
@@ -8271,57 +8932,27 @@ sub_bd26h:
 	ld hl,0743dh
 	ld bc,00402h
 	jp 0741eh
+; BD3Bh. A state at or above 0Fh jumps to 8728h. Any other state jumps to spr_kind.
+hi_st:
 	ld a,(ix+actor.state)
 	cp 00fh
 	jp nc,08728h
-	jp 08739h
+	jp spr_kind
+; BD46h. screen_id must be 5. The state dispatches and move_ld runs.
+scr_5b:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
 	ld a,(ix+actor.state)
-	ld hl,lbd58h
+	ld hl,jt_bd58
 	call 0424eh
-	jp 08082h
-lbd58h:
-	add a,h
-	cp l
-	xor h
-	cp l
-	cp d
-	cp l
-	exx
-	cp l
-	defb 0fdh,0bdh ;cp iyl
-	ld a,(bc)
-	cp (hl)
-	inc e
-	cp (hl)
-	jr z,sub_bd26h
-	dec sp
-	cp (hl)
-	ld c,a
-	cp (hl)
-	ld h,h
-	cp (hl)
-	ld l,h
-	cp (hl)
-	add a,0beh
-	ex af,af'
-	cp a
-	ld b,c
-	cp a
-	ld c,b
-	cp a
-	add a,(hl)
-	cp a
-	sbc a,h
-	cp a
-	cp b
-	cp a
-	call nc,0dabfh
-	cp a
-	ex de,hl
-	cp a
+	jp move_ld
+jt_bd58:
+	defw clr_room, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
+	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, mark_7
+	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
+; BD84h. E070h, D500h, and D510h are cleared. busy is set, D7D8h bit 3 is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and CA18h becomes B4h.
+clr_room:
 	xor a
 	ld (0e070h),a
 	ld (0d500h),a
@@ -8332,18 +8963,22 @@ lbd58h:
 	set 3,(hl)
 	ld (ix+actor.timer),010h
 	ld (ix+actor.frame),004h
-	ld hl,06bb8h
-	call sub_7c85h
+	ld hl,stub_9f
+	call cmp_stub
 	ld a,0b4h
 	ld (0ca18h),a
-	jr lbdf9h
+	jr st_bdf
+; BDACh. The timer counts down. At 0 it becomes 9, field_0f is cleared, and the state increments.
+tmr_09:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),009h
 	ld (ix+actor.field_0f),000h
-	jr lbdf9h
+	jr st_bdf
+; BDBAh. The timer counts down. Every eighth tick steps the frame by 2. At 0, arm_blit runs with DE of 1460h and the state increments.
+fr_step:
 	dec (ix+actor.timer)
-	jr z,lbdd0h
+	jr z,d_14
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
@@ -8352,16 +8987,21 @@ lbd58h:
 	add a,a
 	ld (ix+actor.frame),a
 	ret
-lbdd0h:
+; BDD0h. D is 14h. Falls into the blit with E of 60h.
+d_14:
 	ld d,014h
-lbdd2h:
+; BDD2h. E is 60h. arm_blit runs and the state increments.
+blit_60:
 	ld e,060h
-lbdd4h:
-	call sub_61ceh
-	jr lbdf9h
-	call sub_6247h
+; BDD4h. arm_blit runs and the state increments.
+blit_arm:
+	call arm_blit
+	jr st_bdf
+; BDD9h. e220_04 returning Z calls d8_one, sets handler 17h, clears busy, sets the frame to 2, runs fr_3, stores 4 in dir, and increments the state.
+arm_17:
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	ld a,017h
 	ld (handler_index),a
 	xor a
@@ -8370,47 +9010,61 @@ lbdd4h:
 	ld (0d8abh),a
 	inc a
 	ld (ix+actor.frame),a
-	call sub_a777h
+	call fr_3
 	ld a,004h
-lbdf6h:
+; BDF6h. dir becomes A and the state increments.
+set_dir:
 	ld (dir),a
-lbdf9h:
+; BDF9h. The state increments.
+st_bdf:
 	inc (ix+actor.state)
 	ret
-	call sub_be95h
+; BDFDh. step_ab runs. pos1 at or above 98h stores 1 in dir and increments the state.
+y_98b:
+	call step_ab
 	ld a,(pos1)
 	cp 098h
 	ret c
 	ld a,001h
-	jr lbdf6h
-	call sub_be95h
+	jr set_dir
+; BE0Ah. step_ab runs. pos0 below 38h sets CB42h, stores 3 in dir, and increments the state.
+x_38b:
+	call step_ab
 	ld a,(pos0)
 	cp 038h
 	ret nc
 	ld a,001h
 	ld (0cb42h),a
 	ld a,003h
-	jr lbdf6h
-	call sub_be95h
+	jr set_dir
+; BE1Ch. step_ab runs, busy is set, and arm_blit runs with DE of 1560h.
+blit_15b:
+	call step_ab
 	ld a,001h
 	ld (busy),a
 	ld d,015h
-	jr lbdd2h
-	call sub_be95h
-	call sub_6247h
+	jr blit_60
+; BE28h. step_ab runs. e220_04 returning Z calls d8_one, sets the timer to 5Ah, calls stub_f6, and increments the state.
+arm_5a:
+	call step_ab
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	ld (ix+actor.timer),05ah
-	call 06be8h
-	jr lbdf9h
+	call stub_f6
+	jr st_bdf
+; BE3Bh. The timer counts down. At 0, 79E9h runs with A of 0, 6B12h and stub_81 run, the timer becomes 20h, and the state increments.
+go_81:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
 	call 079e9h
 	call 06b12h
-	call 06b95h
+	call stub_81
 	ld (ix+actor.timer),020h
-	jr lbdf9h
+	jr st_bdf
+; BE4Fh. 79F1h runs. The timer counts down. At 0, 79FAh runs, E25Ah becomes 1, 6250h runs with A of 2, and the state increments.
+go_250:
 	call 079f1h
 	dec (ix+actor.timer)
 	ret nz
@@ -8419,13 +9073,17 @@ lbdf9h:
 	ld (0e25ah),a
 	inc a
 	call 06250h
-	jr lbdf9h
-	call 06bcch
+	jr st_bdf
+; BE64h. stub_84 runs and arm_blit runs with DE of 1660h.
+blit_16b:
+	call stub_84
 	ld d,016h
-	jp lbdd2h
-	call sub_6247h
+	jp blit_60
+; BE6Ch. e220_04 returning Z calls d8_one. The timer becomes 20h, handler 17h is set, busy is cleared, the frame becomes 6, dpos_3 runs with A and B of 3, dir becomes 2, 6B12h runs, and the kind lookup runs.
+arm_dpos:
+	call e220_04
 	ret nz
-	call sub_79c7h
+	call d8_one
 	ld (ix+actor.timer),020h
 	ld a,017h
 	ld (handler_index),a
@@ -8434,27 +9092,28 @@ lbdf9h:
 	ld (ix+actor.frame),006h
 	ld a,003h
 	ld b,a
-	call sub_a781h
+	call dpos_3
 	ld a,002h
-	call lbdf6h
+	call set_dir
 	call 06b12h
-	jp 08685h
-sub_be95h:
+	jp kind_ld
+; BE95h. D8ABh of 0 returns. A value of 1 runs tick_f11 until pos0 reaches 50h, then D8ABh increments and the frame becomes 4. Any other value runs tick_f11 until pos1 is below 70h, then the frame becomes 6 and move and D8ABh are cleared.
+step_ab:
 	ld a,(0d8abh)
 	and a
 	ret z
 	dec a
-	jr nz,lbeb1h
-	call 086deh
+	jr nz,y_70b
+	call tick_f11
 	ld a,(ix+actor.pos0)
 	cp 050h
 	ret c
 	ld hl,0d8abh
 	inc (hl)
 	ld (ix+actor.frame),004h
-	jp sub_a777h
-lbeb1h:
-	call 086deh
+	jp fr_3
+y_70b:
+	call tick_f11
 	ld a,(ix+actor.pos1)
 	cp 070h
 	ret nc
@@ -8463,11 +9122,13 @@ lbeb1h:
 	ld (ix+actor.move),a
 	ld (0d8abh),a
 	ret
+; BEC6h. pos1 within 5 of the actor returns past the check. A hit clears field_11 and busy, sets CB42h and field_16, runs drop_id, and increments the state.
+near_dy:
 	ld a,(pos1)
 	sub (ix+actor.pos1)
-	jr nc,lbed0h
+	jr nc,dy_5
 	neg
-lbed0h:
+dy_5:
 	cp 005h
 	ret nc
 	xor a
@@ -8476,9 +9137,10 @@ lbed0h:
 	inc a
 	ld (0cb42h),a
 	ld (ix+actor.field_16),a
-	call sub_bee7h
-	jp lbdf9h
-sub_bee7h:
+	call drop_id
+	jp st_bdf
+; BEE7h. active_id outside 0Ah..0Bh returns. Otherwise it is cleared. CB35h bit 0 is stored in handler_index and op_id, and 46F2h paints 99h.
+drop_id:
 	ld hl,active_id
 	ld a,(hl)
 	sub 00ah
@@ -8493,20 +9155,22 @@ sub_bee7h:
 	ld bc,01810h
 	ld a,099h
 	jp 046f2h
+; BF08h. field_11 counts up. Every 40h counts, bar_level set calls 9D20h. dir selects a word that is added to the player position, and the frame becomes dir+7.
+walk_dir:
 	ld a,(ix+actor.field_11)
 	inc (ix+actor.field_11)
 	and 03fh
-	jr nz,lbf19h
+	jr nz,dir_add
 	ld a,(bar_level)
 	and a
 	call nz,09d20h
-lbf19h:
+dir_add:
 	ld a,(dir)
 	ld b,a
 	ld hl,0bf37h
 	call lookup_word
 	ex de,hl
-	call 08079h
+	call pos_pair
 	ld a,e
 	add a,l
 	ld (ix+actor.pos0),a
@@ -8518,13 +9182,15 @@ lbf19h:
 	add a,008h
 	ld (ix+actor.frame),a
 	ret
-	nop
-	jp m,RIGHTC
-	cp 003h
-	cp 0f6h
-	call 08100h
+; The dir word starts on the frame offset above. Dir 1 reads that byte with the ret.
+	defb 000h, 0fah, 0fch, 000h, 0feh, 003h, 0feh, 0f6h
+; BF41h. actor_cell returning NZ returns. A match increments the state.
+cell_inc:
+	call actor_cell
 	ret nz
-	jp lbdf9h
+	jp st_bdf
+; BF48h. Move and field_16 are cleared, the timer becomes 18h, D500h becomes 2, D510h becomes 0Dh, D7D6h bit 7 is set, and the state increments.
+mark_7:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.field_16),a
@@ -8535,8 +9201,9 @@ lbf19h:
 	ld (0d510h),a
 	ld hl,0d7d6h
 	set 7,(hl)
-	jp lbdf9h
-sub_bf65h:
+	jp st_bdf
+; BF65h. idx0 becomes 0706h. vram_page is flipped, pos_10 runs under bank 0C, and the page is restored. D88Bh becomes FFh.
+page_flip:
 	ld hl,00706h
 	ld (idx0),hl
 	ld hl,vram_page
@@ -8546,7 +9213,7 @@ sub_bf65h:
 	xor 001h
 	ld (hl),a
 	call page_6000_0c
-	call sub_bd26h
+	call pos_10
 	call after_123_pair_04
 	pop af
 	pop hl
@@ -8554,14 +9221,18 @@ sub_bf65h:
 	ld a,0ffh
 	ld (0d88bh),a
 	ret
+; BF86h. The timer counts down. stub_93, 7A88h, cmp_stub, and 8728h run, page_flip runs, and the state increments.
+tmr_page:
 	dec (ix+actor.timer)
 	ret nz
-	call 06c1bh
+	call stub_93
 	call 07a88h
-	call sub_7c85h
+	call cmp_stub
 	call 08728h
-	call sub_bf65h
-	jp lbdf9h
+	call page_flip
+	jp st_bdf
+; BF9Ch. E070h is cleared. D7D9h bit 5 clear returns. Otherwise bit 4 is set, dir becomes 2, handler 17h is set, and the state increments.
+bit5_go:
 	xor a
 	ld (0e070h),a
 	ld a,(0d7d9h)
@@ -8573,7 +9244,9 @@ sub_bf65h:
 	ld (dir),a
 	ld a,017h
 	ld (handler_index),a
-	jp lbdf9h
+	jp st_bdf
+; BFB8h. pos0 below 80h returns. Otherwise busy and CB42h are set, dir becomes 4, stub_9d is compared, and the state increments.
+x_80b:
 	ld a,(pos0)
 	cp 080h
 	ret c
@@ -8582,24 +9255,31 @@ sub_bf65h:
 	ld (0cb42h),a
 	ld a,004h
 	ld (dir),a
-	ld hl,06bb0h
-	call sub_7c85h
-	jp lbdf9h
+	ld hl,stub_9d
+	call cmp_stub
+	jp st_bdf
+; BFD4h. arm_blit runs with DE of 1718h and the state increments.
+blit_17:
 	ld de,01718h
-	jp lbdd4h
-	call sub_6247h
+	jp blit_arm
+; BFDAh. e220_04 returning Z calls d8_one and stub_f6, sets the timer to 20h, and increments the state.
+arm_f6:
+	call e220_04
 	ret nz
-	call sub_79c7h
-	call 06be8h
+	call d8_one
+	call stub_f6
 	ld (ix+actor.timer),020h
-	jp lbdf9h
+	jp st_bdf
+; BFEBh. A timer of 0 sets E070h and jumps to ff_b14e. Otherwise it counts down and the jump is to 6B12h.
+tmr_b12:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,lbff8h
+	jr z,e0_on
 	dec (ix+actor.timer)
 	ret nz
 	jp 06b12h
-lbff8h:
+; BFF8h. E070h becomes 1 and the jump is to ff_b14e.
+e0_on:
 	ld a,001h
 	ld (0e070h),a
-	jp 08c65h
+	jp ff_b14e
