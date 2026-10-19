@@ -1976,9 +1976,13 @@ sub_abe6h:
 	ld a,(ix+003h)
 	cp (ix+00fh)
 	ret
+; ABFEh. Calls AC04h and returns when that is NC.
+nc_04:
 	call sub_ac04h
 	ret nc
 	jr labd8h
+; AC04h. BC is 04FFh, then byte 3 steps down.
+bc_4ff:
 sub_ac04h:
 	ld bc,004ffh
 	call lab58h
@@ -1988,6 +1992,8 @@ sub_ac04h:
 	ld a,(ix+003h)
 	cp (ix+00fh)
 	ret
+; AC18h. Counts byte 0Eh down. A zero count joins the other path.
+dn_18:
 	dec (ix+00eh)
 	jr z,lac4bh
 	ld a,(ix+00eh)
@@ -2042,6 +2048,8 @@ lac6eh:
 	ld (ix+00fh),a
 	ld (ix+001h),006h
 	ret
+; AC88h. Counts byte 0Eh down. Otherwise A is the count plus 4.
+dn_88:
 	dec (ix+00eh)
 	jr z,lac4bh
 	ld a,(ix+00eh)
@@ -2106,6 +2114,8 @@ lace1h:
 	ld l,a
 	ld (hl),c
 	jp 06a6fh
+; ACEAh. Stores 1 at busy and 88h in byte 0Fh.
+set_busy:
 	ld a,001h
 	ld (0cb3ch),a
 	ld (ix+00fh),088h
@@ -2116,20 +2126,28 @@ lace1h:
 	jp c,lab22h
 	ld (ix+001h),a
 	ret
+; AD03h. Calls the 0201h check and returns on carry.
+c_201b:
 	call sub_abe6h
 	ret c
 lad07h:
 	ld (ix+001h),020h
 	ret
+; AD0Ch. Calls the 04FFh check and returns when that is NC.
+nc_04b:
 	call sub_ac04h
 	ret nc
 	jr lad07h
+; AD12h. Calls the nibble step, then increments byte 0Fh.
+c_nib:
 	call sub_ad21h
 	inc (ix+00fh)
 	ld a,(ix+00fh)
 	and 007h
 	ret nz
 	jp 06a48h
+; AD21h. Masks byte 0Fh to 0Ch and doubles it.
+nib_0c:
 sub_ad21h:
 	ld a,(ix+00fh)
 	and 00ch
@@ -2416,6 +2434,8 @@ lae91h:
 	ld c,b
 	ld d,b
 	jr laec8h
+; AE98h. Sets HL to 3080h and sums byte 0Eh.
+hl_3080:
 	jr nz,$+90
 	jr nc,laedch
 	ld hl,03080h
@@ -2459,6 +2479,8 @@ laed2h:
 	ld h,a
 	djnz laeb9h
 	ret
+; AED6h. Calls 0642Ch, then the CB4Bh check.
+c_642:
 	call 0642ch
 	call sub_bbddh
 laedch:
@@ -2490,10 +2512,14 @@ laef6h:
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
+; AF27h. Fills 40h bytes at DF80h with 0.
+clr_df:
 sub_af27h:
 	ld hl,0df80h
 	ld bc,0003fh
 	jp fill_byte
+; AF30h. Calls 0642Ch, then the CB4Bh check.
+c_642b:
 	call 0642ch
 	call sub_bbddh
 	ld a,(0d701h)
@@ -2525,6 +2551,8 @@ sub_af27h:
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
+; AF88h. Calls B161h, B002h, and B36Fh.
+trio_02:
 sub_af88h:
 	call sub_b161h
 	call sub_b002h
@@ -2534,6 +2562,8 @@ sub_af88h:
 	call sub_b145h
 	call sub_b38fh
 	jp lb150h
+; AFA0h. Calls B161h, B008h, and B374h.
+trio_08:
 sub_afa0h:
 	call sub_b161h
 	call sub_b008h
@@ -2541,6 +2571,8 @@ sub_afa0h:
 	call sub_b042h
 	call sub_b13ah
 	jp lb3c1h
+; AFB2h. Copies 0Bh bytes from AFC2h to D700h.
+cp_0b:
 sub_afb2h:
 	ld de,0d700h
 	ld hl,lafc2h
@@ -2558,6 +2590,8 @@ lafc2h:
 	nop
 	nop
 	nop
+; AFCDh. Copies 8 bytes from AFEBh to D700h.
+cp_08b:
 sub_afcdh:
 	ld de,0d700h
 	ld hl,lafebh
@@ -2578,6 +2612,8 @@ lafebh:
 	nop
 	nop
 	nop
+; AFF3h. Walks 23h bytes at D710h.
+scan_23:
 sub_aff3h:
 	ld hl,0d710h
 	ld b,023h
@@ -2590,12 +2626,18 @@ laff8h:
 lafffh:
 	ld (hl),000h
 	ret
+; B002h. HL is 8044h and it jumps to 064B7h.
+hl_44:
 sub_b002h:
 	ld hl,08044h
 	jp 064b7h
+; B008h. HL is 804Ah and it jumps to 064B7h.
+hl_4a:
 sub_b008h:
 	ld hl,0804ah
 	jp 064b7h
+; B00Eh. IX is D600h. B is 0Dh. A starts at 1.
+ix_600:
 sub_b00eh:
 	ld ix,0d600h
 	ld b,00dh
@@ -2613,6 +2655,8 @@ lb019h:
 	pop bc
 	djnz lb019h
 	ret
+; B02Eh. DE is 1818h and HL is 3807h.
+de_1818:
 sub_b02eh:
 	ld de,01818h
 	ld hl,03807h
@@ -2622,6 +2666,8 @@ sub_b02eh:
 	ld hl,0d705h
 	inc (hl)
 	ret
+; B042h. IX is D638h. B is 22h. A starts at 1.
+ix_638:
 sub_b042h:
 	ld ix,0d638h
 	ld b,022h
@@ -2639,6 +2685,8 @@ lb04dh:
 	pop bc
 	djnz lb04dh
 	ret
+; B062h. DE is 1818h and HL is 2007h.
+de_2007:
 sub_b062h:
 	ld de,01818h
 	ld hl,02007h
@@ -2668,6 +2716,8 @@ lb095h:
 	ld (hl),d
 lb098h:
 	ret
+; B099h. Indexes D710h by the byte at D705h.
+idx_05:
 sub_b099h:
 	ld a,(0d705h)
 	ld hl,0d710h
@@ -2675,6 +2725,8 @@ sub_b099h:
 	ld a,(0d708h)
 	ld (hl),a
 	ret
+; B0A7h. Subtracts L from the byte at D705h.
+sub_05:
 sub_b0a7h:
 	ld a,(0d705h)
 lb0aah:
@@ -2696,6 +2748,8 @@ lb0b4h:
 	add a,e
 	ld e,a
 	ret
+; B0BEh. Calls 08813h.
+c_813:
 sub_b0beh:
 	call 08813h
 	push hl
@@ -2715,6 +2769,8 @@ lb0cfh:
 lb0d8h:
 	pop hl
 	jp hmmm_page3
+; B0DCh. Compares the byte at D708h with 0Eh.
+cp_0e:
 sub_b0dch:
 	ld a,(0d708h)
 	cp 00eh
@@ -2730,6 +2786,8 @@ lb0eeh:
 lb0f4h:
 	call sub_b0f9h
 	jr lb0eeh
+; B0F9h. HL is B090h. CA7Bh of 0 takes the other path.
+z_7b2:
 sub_b0f9h:
 	ld hl,0b090h
 	ld a,(0ca7bh)
@@ -2746,6 +2804,8 @@ sub_b0f9h:
 lb10bh:
 	call sub_b110h
 	jr lb0eeh
+; B110h. Looks up a word from CA90h.
+word_90:
 sub_b110h:
 	ld a,(0ca90h)
 	ld hl,lb119h
@@ -2778,11 +2838,15 @@ lb130h:
 	ret p
 	and b
 	nop
+; B13Ah. Calls B16Ah. HL is 068Eh.
+c_16a:
 sub_b13ah:
 	call sub_b16ah
 	ld hl,0068eh
 	ld de,lb42ch
 	jr lb14bh
+; B145h. HL is 886Ah. DE is 3020h. C is 7.
+hl_886a:
 sub_b145h:
 	ld hl,0886ah
 	ld de,03020h
@@ -2797,20 +2861,28 @@ lb150h:
 	ld de,09872h
 	ld bc,01010h
 	jp hmmm_page3
+; B161h. HL is 0. BC is C0C2h. Jumps to 046FAh.
+box_c2:
 sub_b161h:
 	ld hl,00000h
 	ld bc,0c0c2h
 	jp 046fah
+; B16Ah. HL is 068Eh.
+hl_68e:
 sub_b16ah:
 	ld hl,0068eh
 	ld bc,lb42ch
 	jr lb178h
+; B172h. HL is 0890h. A is 99h.
+hl_890:
 sub_b172h:
 	ld hl,00890h
 	ld bc,0b028h
 lb178h:
 	ld a,099h
 	jp 046f2h
+; B17Dh. Returns when E1D8h is 0.
+z_e1:
 sub_b17dh:
 	ld a,(0e1d8h)
 	and a
@@ -2821,6 +2893,8 @@ lb185h:
 	call sub_ba51h
 	call sub_b191h
 	jp 08ed2h
+; B191h. Masks CA09h to 1Fh.
+m_09a:
 sub_b191h:
 	ld a,(0ca09h)
 	and 01fh
@@ -2871,6 +2945,8 @@ lb1f2h:
 	call sub_a28fh
 lb201h:
 	jp 08ed2h
+; B204h. Masks CA09h to 1Fh and jumps to B57Bh when that is NZ.
+m_09b:
 sub_b204h:
 	ld a,(0ca09h)
 	and 01fh
@@ -2940,6 +3016,8 @@ lb28eh:
 	ret nz
 lb293h:
 	jp 06c77h
+; B296h. Stores 0 at HL. DE is 0E1Ch. BC is 2010h.
+st_zero:
 sub_b296h:
 	ld (hl),000h
 	ld de,00e1ch
@@ -2982,6 +3060,8 @@ lb2cbh:
 	ld hl,0d7e0h
 	res 6,(hl)
 	jp 06a83h
+; B2F4h. Clears D707h, then reads input_edge.
+clr_707:
 sub_b2f4h:
 	xor a
 	ld (0d707h),a
@@ -3021,9 +3101,13 @@ lb32eh:
 	ld a,003h
 	ld (0d707h),a
 	jp stub_11
+; B33Bh. BC is 3810h.
+bc_3810:
 sub_b33bh:
 	ld bc,03810h
 	jr lb343h
+; B340h. BC is 2010h. DE is 0E1Ch.
+bc_2010:
 sub_b340h:
 	ld bc,02010h
 lb343h:
@@ -3037,6 +3121,8 @@ lb343h:
 	or b
 	ld bc,00808h
 	jp hmmm
+; B359h. Steps the byte at D707h down. HL is D702h.
+dec_707:
 sub_b359h:
 	ld hl,0d702h
 	ld a,(0d707h)
@@ -3053,9 +3139,13 @@ lb36bh:
 lb36dh:
 	dec (hl)
 	ret
+; B36Fh. BC is 3810h.
+bc_3810b:
 sub_b36fh:
 	ld bc,03810h
 	jr lb377h
+; B374h. BC is 2010h. DE is 0E1Ch.
+bc_2010b:
 sub_b374h:
 	ld bc,02010h
 lb377h:
@@ -3071,6 +3161,8 @@ lb37dh:
 	ld bc,00808h
 	ld hl,05038h
 	jp lmmm
+; B38Fh. Returns when D8A4h is set.
+nz_a4b:
 sub_b38fh:
 	ld a,(0d8a4h)
 	or a
@@ -3118,6 +3210,8 @@ lb3c1h:
 	ld de,0d8a4h
 	ld bc,01010h
 	jr lb3b1h
+; B3E5h. Saves HL. BC is 1810h.
+sav_hl:
 sub_b3e5h:
 	push hl
 	ld bc,01810h
@@ -3127,13 +3221,19 @@ sub_b3e5h:
 	sub 008h
 	ld h,a
 	ld bc,00810h
+; B3F4h. A is 99h and it jumps to 046F2h.
+a_99:
 sub_b3f4h:
 	ld a,099h
 	jp 046f2h
+; B3F9h. Copies D600h toward E088h.
+to_088:
 sub_b3f9h:
 	ld hl,0d600h
 	ld de,0e088h
 	jr lb414h
+; B401h. DE is E0B8h. Compares D704h with 20h.
+to_0b8:
 sub_b401h:
 	ld de,0e0b8h
 	ld a,(0d704h)
@@ -3144,6 +3244,8 @@ sub_b401h:
 	ld hl,0d638h
 lb414h:
 	ld a,(0d704h)
+; B417h. Decrements A and shifts it left twice.
+shl2:
 sub_b417h:
 	dec a
 	add a,a
@@ -3165,6 +3267,8 @@ lb42ch:
 	ld h,a
 	call sub_b439h
 	jr lb443h
+; B439h. Returns when H is 0.
+z_horg:
 sub_b439h:
 	ld a,h
 	or a
@@ -3210,6 +3314,8 @@ lb44dh:
 	call sub_b48ch
 	ld a,(0cb20h)
 	jp lb897h
+; B48Ch. Dispatches held_id.
+go_held:
 sub_b48ch:
 	ld a,(0cb20h)
 	call dispatch_a
@@ -3241,6 +3347,8 @@ sub_b48ch:
 	or b
 	or h
 	ret
+; B4B1h. CB4Bh set takes the other path.
+nz_4b:
 sub_b4b1h:
 	ld a,(0cb4bh)
 	or a
@@ -3281,6 +3389,8 @@ sub_b4b1h:
 lb4ffh:
 	and a
 	ret
+; B501h. active_id of 0Ah takes the other path.
+id_0a:
 sub_b501h:
 	ld a,(0cb21h)
 	cp 00ah
@@ -3338,6 +3448,8 @@ lb54fh:
 	jr c,lb54bh
 	scf
 	ret
+; B558h. CB31h set takes the other path.
+nz_31:
 sub_b558h:
 	ld a,(0cb31h)
 	or a
@@ -3387,11 +3499,15 @@ lb57bh:
 	call nz,085aah
 	ld a,(0cb21h)
 	jp lb897h
+; B5C8h. Returns when handler_index is 0Bh.
+h_0b:
 sub_b5c8h:
 	ld a,(0cb00h)
 	cp 00bh
 	ret z
 	jp 098bfh
+; B5D1h. D704h of 9 jumps to B6AFh.
+cp_9d:
 sub_b5d1h:
 	ld a,(0d704h)
 	cp 009h
@@ -3450,6 +3566,8 @@ lb635h:
 lb647h:
 	and a
 	ret
+; B649h. held_id other than 5 takes the other path.
+held_05:
 sub_b649h:
 	ld a,(0cb20h)
 	cp 005h
@@ -3539,6 +3657,8 @@ lb6bfh:
 	ld (0caf1h),a
 	and a
 	ret
+; B6DFh. CAF1h set takes the other path.
+nz_f1:
 sub_b6dfh:
 	ld a,(0caf1h)
 	or a
@@ -3588,6 +3708,8 @@ lb726h:
 	jr c,lb6bdh
 	cp 012h
 	ret
+; B737h. Calls B6A4h and returns when that is NC.
+nc_6a4:
 sub_b737h:
 	call lb6a4h
 	ret nc
@@ -3608,6 +3730,8 @@ lb756h:
 	ld a,(0ca4bh)
 	cp b
 	ret
+; B75Bh. D704h other than 2 takes the other path.
+cp_02d:
 sub_b75bh:
 	ld a,(0d704h)
 	cp 002h
@@ -3624,6 +3748,8 @@ lb76fh:
 lb771h:
 	and a
 	ret
+; B773h. Bit 4 of D7D5h clear takes the other path.
+bit4:
 sub_b773h:
 	ld a,(0d7d5h)
 	bit 4,a
@@ -3639,6 +3765,8 @@ sub_b773h:
 	jr z,lb76fh
 	and a
 	ret
+; B78Dh. active_id of 4 jumps to B839h.
+id_04b:
 sub_b78dh:
 	ld a,(0cb21h)
 	cp 004h
@@ -3665,6 +3793,8 @@ lb7b0h:
 	cp 006h
 	jp nz,meter_54
 	ret
+; B7C8h. Returns when the byte at HL is 20h.
+cp_20h:
 sub_b7c8h:
 	ld a,(hl)
 	cp 020h
@@ -3682,11 +3812,15 @@ sub_b7c8h:
 lb7dbh:
 	ld (hl),a
 	ret
+; B7DDh. Calls clear_80c0, then the pager check.
+clr_c0b:
 sub_b7ddh:
 	call clear_80c0
 	call sub_b7e8h
 	ld a,020h
 	jp rect_87
+; B7E8h. A pager other than 6 jumps to 07053h.
+pg_06b:
 sub_b7e8h:
 	ld a,(0ca4ah)
 	cp 006h
@@ -3721,6 +3855,8 @@ lb823h:
 	call sub_b7c8h
 	call sub_b7ddh
 	jp meter_54
+; B82Ch. Returns when the byte at HL is 40h.
+cp_40h:
 sub_b82ch:
 	ld a,(hl)
 	cp 040h
@@ -3761,15 +3897,21 @@ lb869h:
 	call sub_b7c8h
 	call sub_b7ddh
 	jp meter_c4
+; B872h. active_id of 1 jumps to 08593h.
+id_01b:
 sub_b872h:
 	ld a,(0cb21h)
 	cp 001h
 	jp z,08593h
 	ret
+; B87Bh. Stores the byte at D704h through DE.
+st_d4:
 sub_b87bh:
 	ld a,(0d704h)
 	ld (de),a
 	ret
+; B880h. D703h of 0 takes the short path.
+z_d3:
 sub_b880h:
 	ld a,(0d703h)
 	or a
@@ -3809,9 +3951,13 @@ lb8beh:
 lb8c4h:
 	xor a
 	jr lb8cfh
+; B8C7h. Calls the 8046h store.
+c_46:
 sub_b8c7h:
 	call sub_b8cch
 	jr lb8d5h
+; B8CCh. Stores D704h through HL of 8046h and jumps to 064C3h.
+hl_46:
 sub_b8cch:
 	ld a,(0d704h)
 lb8cfh:
@@ -3831,6 +3977,8 @@ lb8d5h:
 	ld hl,lb920h
 	ld de,080a6h
 	call list_blit
+; B8F8h. B is vram_page.
+page_rl:
 sub_b8f8h:
 	ld a,(0ca42h)
 	ld b,a
@@ -3860,9 +4008,13 @@ lb920h:
 	rrca
 	inc e
 	rst 38h
+; B926h. Calls the 8048h store.
+c_48:
 sub_b926h:
 	call sub_b92bh
 	jr lb934h
+; B92Bh. Stores D704h through HL of 8048h and jumps to 064C3h.
+hl_48:
 sub_b92bh:
 	ld a,(0d704h)
 	ld hl,08048h
@@ -3888,10 +4040,14 @@ lb934h:
 	ld bc,00808h
 	ld de,03c94h
 	jp lmmm
+; B957h. Fills 60h bytes at CB80h with 0.
+clr_cb:
 sub_b957h:
 	ld hl,0cb80h
 	ld bc,0005fh
 	jp fill_byte
+; B960h. Saves HL and DE, then steps HL back.
+pop2:
 sub_b960h:
 	push hl
 	push de
@@ -3968,12 +4124,16 @@ lb9bbh:
 	add a,008h
 	ld d,a
 	ret
+; B9C7h. Saves DE and calls 071F4h.
+c_71f4:
 sub_b9c7h:
 	push de
 	call 071f4h
 	call sub_b9d0h
 	pop de
 	ret
+; B9D0h. H becomes L.
+h_from_l:
 sub_b9d0h:
 	push hl
 	ld h,l
@@ -3982,6 +4142,8 @@ sub_b9d0h:
 	ld a,e
 	add a,008h
 	ld e,a
+; B9DAh. L is 68h. BC is 0808h.
+box_88:
 sub_b9dah:
 	push de
 	ld l,068h
@@ -3989,6 +4151,8 @@ sub_b9dah:
 	call hmmm_page3
 	pop de
 	ret
+; B9E5h. held_id of 0 takes the other path.
+z_held:
 	ld a,(0cb20h)
 	or a
 	jr z,lba09h
@@ -4001,6 +4165,8 @@ sub_b9dah:
 	ld de,0e088h
 	call sub_b417h
 	jr lba09h
+; BA03h. HL is D8A4h and it calls B3E5h.
+hl_a4c:
 	ld hl,0d8a4h
 	call sub_b3e5h
 lba09h:
@@ -4019,10 +4185,14 @@ lba09h:
 	ret nc
 	ld hl,0d638h
 	jp sub_b417h
+; BA2Ah. DE is D8A4h. BC is 1010h.
+box_1010:
 sub_ba2ah:
 	ld de,0d8a4h
 	ld bc,01010h
 	jr lba43h
+; BA32h. DE is D074h. BC is 2010h.
+box_2010:
 sub_ba32h:
 	ld de,0d074h
 	ld bc,02010h
@@ -4040,6 +4210,8 @@ lba43h:
 	and 030h
 	or 0c8h
 	jp lmmm
+; BA51h. Returns when CB4Bh is 0.
+z_4b0:
 sub_ba51h:
 	ld hl,0cb4bh
 	ld a,(hl)
@@ -4066,6 +4238,8 @@ lba65h:
 	ld e,a
 	djnz lba65h
 	ret
+; BA78h. Returns unless A is 9.
+a_09:
 sub_ba78h:
 	cp 009h
 	ret nz
@@ -4073,6 +4247,8 @@ sub_ba78h:
 	call sub_ba86h
 	ld hl,0da00h
 	jr lba96h
+; BA86h. C becomes F0h. CB4Dh selects the path.
+c_f0b:
 sub_ba86h:
 	ld a,(0cb4dh)
 	or a
@@ -4091,6 +4267,8 @@ lba96h:
 	ld a,00bh
 	ld bc,0000fh
 	jp fill_with
+; BAA8h. Counts the byte at HL down.
+dn_hl:
 sub_baa8h:
 	inc l
 	dec (hl)
@@ -4101,6 +4279,8 @@ sub_baa8h:
 	xor 001h
 	ld (hl),a
 	ret
+; BAB3h. Returns when CB4Bh is 0.
+z_4b1:
 sub_bab3h:
 	ld hl,0cb4bh
 	ld a,(hl)
@@ -4132,6 +4312,8 @@ lbacfh:
 	cp 023h
 	jr c,lbacfh
 	ret
+; BAE5h. Adds 10h to E.
+e_plus:
 sub_bae5h:
 	ld a,e
 	add a,010h
@@ -4151,6 +4333,8 @@ lbaf9h:
 	ld d,a
 	ld e,010h
 	ret
+; BB00h. Returns when A is 2.
+cp_2:
 sub_bb00h:
 	cp 002h
 	ret z
@@ -4184,6 +4368,8 @@ sub_bb00h:
 	pop de
 	exx
 	ret
+; BB2Bh. Returns when CB4Bh is 0.
+z_4b2:
 sub_bb2bh:
 	ld a,(0cb4bh)
 	or a
@@ -4203,6 +4389,8 @@ lbb48h:
 	call 06a83h
 	ld hl,0d621h
 	jr lbb7dh
+; BB50h. Returns when CB4Bh is 0.
+z_4b3:
 sub_bb50h:
 	ld a,(0cb4bh)
 	or a
@@ -4273,6 +4461,8 @@ lbbb4h:
 	ld (0d704h),a
 	call sub_b172h
 	jp lb8c4h
+; BBDDh. Returns when CB4Bh is 0.
+z_4b4:
 sub_bbddh:
 	ld a,(0cb4bh)
 	or a
@@ -4298,6 +4488,8 @@ lbbeah:
 	ld (hl),0ffh
 	call clear_sprites
 	jp 08eddh
+; BC0Fh. Returns unless the pager is 0Ah.
+pg_0a:
 	ld a,(0ca4ah)
 	cp 00ah
 	ret nz
@@ -4306,6 +4498,8 @@ lbbeah:
 	inc hl
 	ld (hl),001h
 	ret
+; BC1Eh. Calls the pager check and returns when that is NZ.
+nz_pg:
 	call sub_bc4dh
 	ret nz
 	ld a,(0e1c0h)
@@ -4326,6 +4520,8 @@ lbbeah:
 	call hmmm_to_other
 	ld c,00eh
 	jp lbc8ah
+; BC4Dh. Returns unless the pager is 0Ah.
+pg_0ab:
 sub_bc4dh:
 	ld a,(0ca4ah)
 	cp 00ah
@@ -4333,6 +4529,8 @@ sub_bc4dh:
 	ld a,(0ca4bh)
 	cp 00eh
 	ret
+; BC59h. Calls the pager check and returns when that is NZ. HL is E1C0h.
+nz_pgb:
 	call sub_bc4dh
 	ret nz
 	ld hl,0e1c0h
@@ -4365,6 +4563,8 @@ lbc8ah:
 	ld l,074h
 	call sub_bc96h
 	ld l,07ch
+; BC96h. H and B are 40h. A is vram_page, and it calls line_x.
+line_40:
 sub_bc96h:
 	ld h,040h
 	ld b,h
@@ -4373,6 +4573,8 @@ sub_bc96h:
 	call line_x
 	pop bc
 	ret
+; BCA2h. Fills C0h bytes at E100h with 0. The pager picks which list is copied in.
+fill_e1:
 	ld hl,0e100h
 	ld bc,000bfh
 	call fill_byte
@@ -4400,7 +4602,7 @@ lbcc9h:
 	ret z
 lbcceh:
 	ld a,c
-	ld hl,lbcfdh
+	ld hl,rec_fd
 	call lookup_word
 	ld de,0e100h
 lbcd8h:
@@ -4412,6 +4614,8 @@ lbcd8h:
 	inc de
 	inc de
 	jr lbcd8h
+; BCE4h. Returns unless the pager is 0Ah. gfx_id of 31h copies list 5.
+pg_31:
 	ld a,(0ca4ah)
 	cp 00ah
 	ret nz
@@ -4423,299 +4627,58 @@ lbcd8h:
 	ret nz
 	ld c,005h
 	jr lbcceh
-lbcfdh:
-	add hl,bc
-	cp l
-	ld d,b
-	cp l
-	add a,e
-	cp l
-	djnz lbcc3h
-	add hl,sp
-	cp (hl)
-	ld c,(hl)
-	cp (hl)
-	ld bc,09098h
-	ld (bc),a
-	ld b,020h
-	inc b
-	inc b
-	nop
-	nop
-	ld bc,05018h
-	inc bc
-	ld b,028h
-	inc b
-	inc b
-	nop
-	nop
-	ld bc,09058h
-	inc bc
-	ld b,028h
-	inc b
-	inc b
-	nop
-	ld (bc),a
-	ld bc,05018h
-	inc b
-	ld b,028h
-	inc b
-	inc b
-	nop
-	nop
-	ld (bc),a
-	ld (hl),b
-	xor b
-	inc b
-	ld b,018h
-	inc b
-	inc b
-	nop
-	ld (bc),a
-	ld (bc),a
-	add a,b
-	xor b
-	inc b
-	ld b,018h
-	inc b
-	inc b
-	ld (bc),a
-	ld (bc),a
-	ld (bc),a
-	sub b
-	xor b
-	inc b
-	ld b,018h
-	inc b
-	inc b
-	inc b
-	ld (bc),a
-	rst 38h
-	ld bc,06038h
-	inc bc
-	rlca
-	jr z,$+6
-	inc b
-	nop
-	ld (bc),a
-	ld bc,05018h
-	inc b
-	ld b,028h
-	inc b
-	inc b
-	nop
-	ld (bc),a
-	ld bc,05898h
-	inc b
-	ld b,020h
-	inc b
-	inc b
-	nop
-	ex af,af'
-	ld bc,05898h
-	inc b
-	rlca
-	jr nz,$+6
-	inc b
-	nop
-	inc b
-	ld bc,03038h
-	inc b
-	ex af,af'
-	jr z,lbd83h
-	inc b
-	nop
-	ld (bc),a
-	rst 38h
-lbd83h:
-	ld bc,01838h
-	inc bc
-	rlca
-	jr z,$+6
-	inc b
-	nop
-	nop
-	ld bc,07038h
-	inc bc
-	rlca
-	jr z,$+6
-	inc b
-	nop
-	ld (bc),a
-	ld bc,0b038h
-	inc bc
-	rlca
-	jr z,$+6
-	inc b
-	nop
-	inc b
-	ld bc,01898h
-	inc bc
-	rlca
-	jr nz,lbdach
-	inc b
-	nop
-	ld b,001h
-lbdach:
-	sbc a,b
-	ld h,b
-	inc bc
-	rlca
-	jr nz,$+6
-	inc b
-	nop
-	ex af,af'
-	ld bc,lb098h
-	inc bc
-	rlca
-	jr nz,lbdc0h
-	inc b
-	nop
-	ld a,(bc)
-	ld (bc),a
-lbdc0h:
-	add a,b
-	inc h
-	inc bc
-	rlca
-	jr lbdcah
-	inc b
-	ld (bc),a
-	djnz lbdcch
-lbdcah:
-	add a,b
-	add a,h
-lbdcch:
-	inc bc
-	rlca
-	jr lbdd4h
-	inc b
-	inc b
-	djnz $+3
-lbdd4h:
-	jr c,$+66
-	inc bc
-	ld b,028h
-	inc b
-	inc b
-	nop
-	nop
-	ld bc,0b038h
-	inc bc
-	ld b,028h
-	inc b
-	inc b
-	nop
-	ld (bc),a
-	ld bc,04098h
-	inc bc
-	ld b,020h
-	inc b
-	inc b
-	nop
-	inc b
-	ld bc,lb098h
-	inc bc
-	ld b,020h
-	inc b
-	inc b
-	nop
-	ld b,002h
-	add a,b
-	inc b
-	inc bc
-	ld b,018h
-	inc b
-	inc b
-	ld (bc),a
-	djnz lbe08h
-	add a,b
-	ld h,h
-lbe08h:
-	inc bc
-	ld b,038h
-	inc b
-	inc b
-	inc b
-	djnz $+1
-	ld (bc),a
-	jr nz,$+94
-	ld (bc),a
-	rlca
-	jr z,lbe1bh
-	inc b
-	nop
-	nop
-	ld (bc),a
-lbe1bh:
-	jr z,$+94
-	inc bc
-	rlca
-	jr z,lbe25h
-	inc b
-	ld (bc),a
-	nop
-	ld (bc),a
-lbe25h:
-	ld (hl),b
-	ld a,h
-	inc bc
-	rlca
-	jr z,lbe2fh
-	inc b
-	inc b
-	nop
-	ld (bc),a
-lbe2fh:
-	ld c,b
-	inc a
-	inc b
-	rlca
-	jr z,lbe39h
-	inc b
-	ld b,000h
-	rst 38h
-lbe39h:
-	ld bc,06838h
-	ld (bc),a
-	dec b
-	ld e,b
-	inc b
-	inc b
-	nop
-	nop
-	ld (bc),a
-	ld d,b
-	ld b,b
-	ld (bc),a
-	ld b,060h
-	inc b
-	inc b
-	ld (bc),a
-	nop
-	rst 38h
-	ld bc,03018h
-	ld (bc),a
-	rlca
-	jr z,$+6
-	inc b
-	nop
-	nop
-	ld bc,06018h
-	ld (bc),a
-	rlca
-	jr z,$+6
-	inc b
-	nop
-	ld (bc),a
-	ld bc,09018h
-	ld (bc),a
-	rlca
-	jr z,lbe6dh
-	inc b
-	nop
-	inc b
-	rst 38h
+; BCFDh. C selects a list of 0Ah-byte records. FFh ends the list.
+rec_fd:
+	defw rec_09,rec_50,rec_83,rec_10,rec_39,rec_4e
+rec_09:
+	defb 001h,098h,090h,002h,006h,020h,004h,004h,000h,000h
+	defb 001h,018h,050h,003h,006h,028h,004h,004h,000h,000h
+	defb 001h,058h,090h,003h,006h,028h,004h,004h,000h,002h
+	defb 001h,018h,050h,004h,006h,028h,004h,004h,000h,000h
+	defb 002h,070h,0a8h,004h,006h,018h,004h,004h,000h,002h
+	defb 002h,080h,0a8h,004h,006h,018h,004h,004h,002h,002h
+	defb 002h,090h,0a8h,004h,006h,018h,004h,004h,004h,002h
+	defb 0ffh
+rec_50:
+	defb 001h,038h,060h,003h,007h,028h,004h,004h,000h,002h
+	defb 001h,018h,050h,004h,006h,028h,004h,004h,000h,002h
+	defb 001h,098h,058h,004h,006h,020h,004h,004h,000h,008h
+	defb 001h,098h,058h,004h,007h,020h,004h,004h,000h,004h
+	defb 001h,038h,030h,004h,008h,028h,004h,004h,000h,002h
+	defb 0ffh
+rec_83:
+	defb 001h,038h,018h,003h,007h,028h,004h,004h,000h,000h
+	defb 001h,038h,070h,003h,007h,028h,004h,004h,000h,002h
+	defb 001h,038h,0b0h,003h,007h,028h,004h,004h,000h,004h
+	defb 001h,098h,018h,003h,007h,020h,004h,004h,000h,006h
+	defb 001h,098h,060h,003h,007h,020h,004h,004h,000h,008h
+	defb 001h,098h,0b0h,003h,007h,020h,004h,004h,000h,00ah
+	defb 002h,080h,024h,003h,007h,018h,004h,004h,002h,010h
+	defb 002h,080h,084h,003h,007h,018h,004h,004h,004h,010h
+	defb 001h,038h,040h,003h,006h,028h,004h,004h,000h,000h
+	defb 001h,038h,0b0h,003h,006h,028h,004h,004h,000h,002h
+	defb 001h,098h,040h,003h,006h,020h,004h,004h,000h,004h
+	defb 001h,098h,0b0h,003h,006h,020h,004h,004h,000h,006h
+	defb 002h,080h,004h,003h,006h,018h,004h,004h,002h,010h
+	defb 002h,080h,064h,003h,006h,038h,004h,004h,004h,010h
+	defb 0ffh
+rec_10:
+	defb 002h,020h,05ch,002h,007h,028h,004h,004h,000h,000h
+	defb 002h,028h,05ch,003h,007h,028h,004h,004h,002h,000h
+	defb 002h,070h,07ch,003h,007h,028h,004h,004h,004h,000h
+	defb 002h,048h,03ch,004h,007h,028h,004h,004h,006h,000h
+	defb 0ffh
+rec_39:
+	defb 001h,038h,068h,002h,005h,058h,004h,004h,000h,000h
+	defb 002h,050h,040h,002h,006h,060h,004h,004h,002h,000h
+	defb 0ffh
+rec_4e:
+	defb 001h,018h,030h,002h,007h,028h,004h,004h,000h,000h
+	defb 001h,018h,060h,002h,007h,028h,004h,004h,000h,002h
+	defb 001h,018h,090h,002h,007h,028h,004h,004h,000h,004h
+	defb 0ffh
+; BE6Dh. Returns when CA77h is set or handler_index is 1Ah. Walks the slots at E100h.
+nz_77:
 lbe6dh:
 	ld a,(0ca77h)
 	and a
@@ -4742,6 +4705,8 @@ lbe8bh:
 	pop bc
 	djnz lbe8bh
 	ret
+; BE9Ch. Returns unless byte 4 is cell1 and byte 3 is cell0.
+hit_cell:
 sub_be9ch:
 	ld bc,(0ca50h)
 	ld a,(ix+004h)
@@ -4770,6 +4735,8 @@ lbeb9h:
 	ld a,(0ca42h)
 	jp z,line_y
 	jp line_x
+; BED4h. Returns when edge_id is set. Walks the slots at E100h for this cell.
+nz_edge:
 	ld a,(0ca41h)
 	and a
 	ret nz
@@ -4804,6 +4771,8 @@ lbf0bh:
 	pop bc
 	djnz lbef1h
 	ret
+; BF14h. A kind other than 1 jumps to the pos0 path. Kind 1 may store a new pos1.
+knd_1:
 sub_bf14h:
 	ld a,(ix+000h)
 	dec a
@@ -4859,6 +4828,8 @@ lbf5eh:
 	ld c,a
 lbf77h:
 	jp hmmm_from_other
+; BF7Ah. D is byte 2, E is byte 1, H is byte 9, L is byte 8, and C is byte 5.
+xy_ix:
 sub_bf7ah:
 	ld d,(ix+002h)
 	ld e,(ix+001h)
@@ -4866,6 +4837,8 @@ sub_bf7ah:
 	ld l,(ix+008h)
 	ld c,(ix+005h)
 	ret
+; BF8Ah. Returns when pos1 is past the span. Otherwise it may store a new pos0.
+y_span:
 lbf8ah:
 	ld a,(0cb05h)
 	sub (ix+002h)
@@ -4894,6 +4867,8 @@ lbfb1h:
 lbfb7h:
 	ld (0cb03h),a
 	jr lbf47h
+; BFBCh. Returns when CAB6h is set. active_id of 20h, 21h, or 22h selects a word at D6B4h.
+nz_b6:
 	ld a,(0cab6h)
 	or a
 	ret nz

@@ -93,10 +93,12 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 15 ---
+; --- bank 0F @ A000h ---
+    MODULE banks_f
     PHASE 0xA000
-    INCBIN "banks/bank15.bin"
+    INCLUDE "banks/banks_f.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 16 ---
     PHASE 0x4000
