@@ -176,9 +176,9 @@ c_17b:
 	cp 002h
 	ret nc
 	and a
-	ld hl,la16dh
+	ld hl,src_x_a
 	jr z,la140h
-	ld hl,la174h
+	ld hl,src_x_b
 la140h:
 	ld e,(ix+002h)
 	ld a,(ix+003h)
@@ -209,22 +209,10 @@ la14bh:
 	ld e,a
 	djnz la14bh
 	ret
-la16dh:
-	adc a,b
-	sbc a,b
-	ret pe
-	ret c
-	xor b
-	cp b
-	ret z
-la174h:
-	add a,b
-	sub b
-	ret po
-	ret nc
-	and b
-	or b
-	ret nz
+src_x_a:
+	defb 088h,098h,0e8h,0d8h,0a8h,0b8h,0c8h
+src_x_b:
+	defb 080h,090h,0e0h,0d0h,0a0h,0b0h,0c0h
 ; A17Bh. active_id of 3 takes the other path.
 id_03f:
 	ld a,(0cb21h)
@@ -263,45 +251,35 @@ ret_nc:
 ; A1A8h. Looks up a word from byte 0 into bytes 7 and 8.
 word_08:
 	ld a,(ix+000h)
-	ld hl,la1b4h+2
+	ld hl,prop_size_tab-2
 la1aeh:
 	call lookup_word
 	ld (ix+007h),l
 la1b4h:
 	ld (ix+008h),h
 	ret
-	jr nz,$+26
-la1bah:
-	ex af,af'
-	jr la1ddh
-	ex af,af'
-la1beh:
-	jr nz,$+10
-la1c0h:
-	jr nz,la1f2h
-la1c2h:
-	ex af,af'
-	jr nc,la1dfh
-	jr la1cfh
-	jr nz,la1e7h
-	jr la1e7h
-	jr nz,$+34
-	jr la1efh
-la1cfh:
-	jr $+34
-	jr la1dbh
-	ld d,b
-	ex af,af'
-	jr z,la1dfh
-	jr nz,$+34
-	jr nz,la1ebh
-la1dbh:
-	jr nz,$+34
-la1ddh:
-	jr la1e7h
-la1dfh:
-	ld (hl),b
-	ld e,019h
+prop_size_tab:
+	defb 020h,018h
+	defb 008h,018h
+	defb 020h,008h
+	defb 020h,008h
+	defb 020h,030h
+	defb 008h,030h
+	defb 01ah,018h
+	defb 008h,020h
+	defb 01eh,018h
+	defb 01ch,020h
+	defb 020h,018h
+	defb 020h,018h
+	defb 020h,018h
+	defb 008h,050h
+	defb 008h,028h
+	defb 008h,020h
+	defb 020h,020h
+	defb 010h,020h
+	defb 020h,018h
+	defb 008h,070h
+	defb 01eh,019h
 ; A1E2h. Walks 80h bytes at D580h.
 walk_80:
 	ld hl,0d580h
@@ -324,33 +302,10 @@ go_k0:
 	ld a,(ix+000h)
 	dec a
 	call dispatch_a
-	jr c,la19eh
-	jr c,$-92
-	ld l,d
-	and d
-	xor l
-	and d
-	jr c,ret_nc
-	jr c,word_08
-	cp d
-	and d
-	jr c,$-92
-	jr c,la1aeh
-	jr c,$-92
-	jr c,$-92
-	jr c,la1b4h
-	inc h
-	and d
-	and h
-	and d
-	jr c,la1bah
-	jr c,$-92
-	jr c,la1beh
-	jr c,la1c0h
-	jr c,la1c2h
-	and h
-	and d
-	jr c,$-92
+	defw bc_78,bc_78,e_01,la2adh,bc_78,bc_78,h_plus3,bc_78
+	defw bc_78,bc_78,bc_78,bc_78,la224h,la2a4h,bc_78,bc_78
+	defw bc_78,bc_78,bc_78,la2a4h,bc_78
+la224h:
 	ld hl,0ca42h
 	ld a,(hl)
 	push hl
@@ -413,7 +368,7 @@ la27dh:
 	push bc
 	ld a,d
 	dec a
-	ld de,inc_xy
+	ld de,box_step_tab
 	call add_de_a
 	ld a,(de)
 	ld b,a
@@ -436,15 +391,12 @@ la27dh:
 la2a1h:
 	dec d
 	jr nz,la27dh
+la2a4h:
 	ret
 ; A2A5h. Steps H, then steps L.
-inc_xy:
-	inc h
-	jr z,$+46
-	inc l
-	inc l
-	inc l
-	jr z,la2d1h
+box_step_tab:
+	defb 024h,028h,02ch,02ch,02ch,02ch,028h,024h
+la2adh:
 	ld e,0ffh
 	call box_0f
 	call xy_23
@@ -555,41 +507,9 @@ go_k0b:
 	ld a,(ix+000h)
 	dec a
 	call dispatch_a
-	inc e
-	and h
-	and c
-	and l
-	ld d,c
-	and (hl)
-	inc e
-	and a
-	call nc,sla2b
-	xor b
-	jr nz,$-85
-	cp a
-	xor b
-	inc e
-	and h
-	inc e
-	and h
-	inc e
-	and h
-	inc e
-	and h
-	call nz,082a3h
-	and l
-	and c
-	and l
-	and c
-	and l
-	call nc,0d4a7h
-	and a
-	inc e
-	and h
-	add a,d
-	and l
-	inc e
-	and h
+	defw go_st1b,go_st1c,go_st1d,go_st1e,go_st1f,go_fea,go_a9,go_fea
+	defw go_st1b,go_st1b,go_st1b,go_st1b,go_st1,la582h,go_st1c,go_st1c
+	defw go_st1f,go_st1f,go_st1b,la582h,go_st1b
 ; A399h. Returns when CB4Bh is set.
 nz_4bf:
 	ld a,(discard_mode)
@@ -631,10 +551,8 @@ inc_ab:
 go_st1:
 	ld a,(ix+001h)
 	call dispatch_a
-	jp nc,00fa3h
-	and h
-	call p,hl_12c
-	xor c
+	defw la3d2h,to_d66,nz_dir,clr_444
+la3d2h:
 	call z_09
 	ret nc
 	ld a,(0ca4ah)
@@ -678,15 +596,8 @@ to_d66:
 go_st1b:
 	ld a,(ix+001h)
 	call dispatch_a
-	inc l
-la423h:
-	and h
-	adc a,b
-	and h
-	jp hl_12c
-	xor c
-	add a,e
-	and h
+	defw la42ch,la488h,cp_0bf,clr_444,nz_97
+la42ch:
 	call z_09
 	ret nc
 	ld (ix+00ah),014h
@@ -738,6 +649,7 @@ nz_97:
 	ld a,(0c697h)
 	and a
 	ret nz
+la488h:
 	ld a,(ix+006h)
 	add a,a
 	ld b,a
@@ -876,25 +788,13 @@ la55ch:
 	djnz la559h
 	jp after_123_a000_0f
 la572h:
-	ret c
-	sbc a,a
-	and b
-	exx
-	jp c,0dfdeh
-	call c,0cfdah
-	sub b
-	call c,0addbh
-	xor (hl)
-	defb 0ddh,0ddh,07eh ;illegal sequence
-	ld bc,04dcdh
-	ld b,d
-	sub b
-	and l
-	jr z,bc_0408
-	dec (hl)
-	and (hl)
-	xor e
-	xor c
+tile_ids_a572:
+	defb 0d8h,09fh,0a0h,0d9h,0dah,0deh,0dfh,0dch,0dah,0cfh,090h,0dch,0dbh,0adh,0aeh,0ddh
+la582h:
+	ld a,(ix+001h)
+	call dispatch_a
+	defw la590h,rr_08,nz_22,clr_444
+la590h:
 	call bc_0202
 	ret nz
 	call sub_pos
@@ -906,14 +806,8 @@ la572h:
 go_st1c:
 	ld a,(ix+001h)
 	call dispatch_a
-	xor a
-	and l
-	nop
-	and (hl)
-	dec (hl)
-	and (hl)
-	xor e
-	xor c
+	defw la5afh,cp_68,nz_22,clr_444
+la5afh:
 	ld a,(ix+009h)
 	and a
 	jr nz,c_cde
@@ -1008,14 +902,8 @@ nz_22:
 go_st1d:
 	ld a,(ix+001h)
 	call dispatch_a
-	ld e,a
-	and (hl)
-	or c
-	and (hl)
-	ld (bc),a
-	and a
-	xor e
-	xor c
+	defw la65fh,dbl_06,nz_34,clr_444
+la65fh:
 	ld a,(ix+009h)
 	and a
 	jr nz,la687h
@@ -1141,12 +1029,8 @@ nz_34:
 go_st1e:
 	ld a,(ix+001h)
 	call dispatch_a
-	ld hl,(07ca7h)
-	and a
-	cp b
-	and a
-	xor e
-	xor c
+	defw la72ah,dbl_06b,nz_48,clr_444
+la72ah:
 	ld a,(ix+009h)
 	and a
 	jr nz,la752h
@@ -1259,10 +1143,8 @@ nz_48:
 go_st1f:
 	ld a,(ix+001h)
 	call dispatch_a
-	jp po,007a7h
-	xor b
-	call p,hl_12c
-	xor c
+	defw la7e2h,srl_08,nz_dir,clr_444
+la7e2h:
 	call z_09
 	ret nc
 	call c_cde
@@ -1405,12 +1287,8 @@ la8bah:
 go_fea:
 	ld a,(ix+001h)
 	call dispatch_a
-	call 0fea8h
-	xor b
-	dec (hl)
-	and (hl)
-	xor e
-	xor c
+	defw la8cdh,srl_b8,nz_22,clr_444
+la8cdh:
 	ld a,(ix+009h)
 	and a
 	jp nz,c_cde
@@ -1457,10 +1335,8 @@ srl_b8:
 go_a9:
 	ld a,(ix+001h)
 	call dispatch_a
-	ld l,0a9h
-	jr c,$-85
-	call p,hl_12c
-	xor c
+	defw la92eh,srl_c8,nz_dir,clr_444
+la92eh:
 	call z_09
 	ret nc
 	call c_cde
@@ -1572,15 +1448,9 @@ clr_444:
 	inc hl
 	ex de,hl
 	call dispatch_a
-	cpd
-	ld c,a
-	xor e
-	ld e,(hl)
-	xor h
-	call 021ach
-	nop
-	call c,00f01h
-	nop
+	defw c_af6,mask_3f,mask_pg,to_d41
+	ld hl,0dc00h
+	ld bc,0000fh
 	ld a,0e0h
 	call fill_with
 	call 067efh
@@ -3669,21 +3539,9 @@ z_kind:
 	jr z,lbe0ch
 	dec a
 	call dispatch_a
-	rrca
-	cp (hl)
-	defb 0fdh,0bdh ;cp iyl
-	xor 0bdh
-	dec b
-	cp (hl)
-	ld (02bbeh),hl
-	cp (hl)
-	dec (hl)
-	cp (hl)
-	defb 0fdh,0bdh ;cp iyl
-	defb 0fdh,0bdh ;cp iyl
-	defb 0fdh,0bdh ;cp iyl
-	inc c
-	cp (hl)
+	defw scr_m10b,nz_100b,lbdeeh,id_29,pg_0e2,pg_0e1,near_4,nz_100b
+	defw nz_100b,nz_100b,lbe0ch
+lbdeeh:
 	call 08100h
 	jr nz,lbe0ch
 	ld a,(ix+001h)
