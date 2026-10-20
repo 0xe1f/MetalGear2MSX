@@ -1,72 +1,72 @@
 ; Bank 08 at A000h. page_a000_08 maps this window.
 
 ; A000h. Increments D422h and dispatches the actor state.
-step_22:
+step_d422:
 	ld hl,0d422h
 	inc (hl)
 	ld a,(ix+001h)
 	call dispatch_a
-	defw k0,k1,k2,k3,k4,k5,k6,k7
-	defw 08ecdh,08ed9h,k8,k3,k9,ka
+	defw st00_start,st01_unpack,st02_below_y,st03_blink,st04_gate,st05_advance,st06_probe,st07_back
+	defw 08ecdh,08ed9h,st0a_arm,st03_blink,st0c_restore,st0d_clear
 ; A026h. Clears D422h, calls 08E37h with A of 1, and advances the state.
-k0:
+st00_start:
 	xor a
 	ld (0d422h),a
 	inc a
 	call bank_04_05.call_b592
-adv_st:
+st_advance:
 	inc (ix+001h)
 	ret
 ; A032h. Sets byte 0Ch to 1, calls 081C5h, and advances the state.
-k1:
+st01_unpack:
 	ld (ix+00ch),001h
 	call bank_04_05.unpack_2e
-	jp adv_st
+	jp st_advance
 ; A03Ch. Byte 3 below 70h takes the 09022h path.
-k2:
+st02_below_y:
 	ld a,(ix+003h)
 	cp 070h
-	jp c,to_22
+	jp c,st_to_9022
 ; A044h. Sets byte 0Dh to 4 and byte 0Eh to 30h, then advances the state.
-k8:
+st0a_arm:
 	ld (ix+00dh),004h
 	ld (ix+00eh),030h
 	xor a
 	ld (ix+00ch),a
 	ld (ix+00fh),a
-	jr adv_st
+	jr st_advance
 ; A055h. Screen 9 sets D509h when byte 3 is under the phase limit.
-k4:
+st04_gate:
 	ld a,(0ca5fh)
 	and a
 	ld b,02ch
-	jr z,chk_7
+	jr z,st04_check_y
 	ld b,030h
-chk_7:
+st04_check_y:
 	ld a,(ix+007h)
 	rla
-	jr nc,to_22
+	jr nc,st_to_9022
 	ld a,(ix+003h)
 	cp b
-	jr nc,to_22
+	jr nc,st_to_9022
 	ld a,(0ca4bh)
 	cp 009h
-	jr nz,adv_st
+	jr nz,st_advance
 	ld a,001h
 	ld (0d509h),a
-	jr adv_st
-to_22:
+	jr st_advance
+st_to_9022:
 	ld b,006h
 	jp bank_04_05.fr_inc
 ; A07Eh. Sets the state to 4 and calls 08E37h with A of 0.
-k7:
+st07_back:
 	ld (ix+001h),004h
 	xor a
 	jp bank_04_05.call_b592
 ; A086h. Counts byte 0Eh down and reloads byte 0Dh from four bytes.
-k3:
+st03_blink:
 	dec (ix+00eh)
-	jr z,end_e
+	jr z,st03_end
 	ld a,(ix+00eh)
 	and 007h
 	ret nz
@@ -74,34 +74,34 @@ k3:
 	inc a
 	and 003h
 	ld (ix+00fh),a
-	ld hl,tab_ac
+	ld hl,blink_frames
 	call add_hl_a
 	ld a,(hl)
 	ld (ix+00dh),a
 	ret
-end_e:
+st03_end:
 	xor a
 	call bank_04_05.call_b592
 ; A0A9h. Jumps to the state advance.
-k5:
-	jp adv_st
-tab_ac:
+st05_advance:
+	jp st_advance
+blink_frames:
 	defb 004h,005h,004h,006h
 ; A0B0h. Calls 08273h and 080F3h, then sets the state to 0Dh.
-k6:
+st06_probe:
 	defb 0cdh,073h,082h
 	call bank_04_05.bank_ba17
 	ld (ix+001h),00dh
 	ret
 ; A0BBh. Clears D416h, stores 20h at D417h, and jumps to 0834Ch.
-ka:
+st0d_clear:
 	xor a
 	ld (0d416h),a
 	ld a,020h
 	ld (0d417h),a
 	jp bank_04_05.drop_13
 ; A0C7h. Calls 08E37h with byte 1Eh and restores the saved bytes.
-k9:
+st0c_restore:
 	ld a,(ix+01eh)
 	call bank_04_05.call_b592
 	ld a,(ix+024h)
@@ -114,7 +114,7 @@ k9:
 	ld (ix+00ch),a
 	ret
 ; A0E6h. Flips vram_page around the screen check, then restores it.
-flip_42:
+page_flip_check:
 	ld hl,0d7e1h
 	res 3,(hl)
 	ld hl,0ca42h
@@ -123,47 +123,47 @@ flip_42:
 	push hl
 	xor 001h
 	ld (hl),a
-	call scr_34
+	call screen_gate
 	pop hl
 	pop af
 	ld (hl),a
 	ret
 ; A0FBh. Pager 3 or 4 selects one byte at CAC9h through CACDh.
-scr_34:
+screen_gate:
 	ld a,(0ca4bh)
 	ld b,a
 	ld a,(0ca4ah)
 	cp 003h
-	jr z,la11bh
+	jr z,screen_gate_p3
 	cp 004h
 	ret nz
 	ld a,b
 	ld hl,0cacch
 	cp 005h
-	jr z,la136h
+	jr z,screen_gate_test
 	inc hl
 	cp 00eh
-	jr z,la136h
+	jr z,screen_gate_test
 	cp 013h
 	ret nz
-	jr la136h
-la11bh:
+	jr screen_gate_test
+screen_gate_p3:
 	ld hl,0cacbh
 	ld a,(0ca76h)
 	cp 00ch
-	jr z,la136h
+	jr z,screen_gate_test
 	and a
 	ret nz
 	ld a,b
 	ld hl,0cac9h
 	and a
-	jr z,la136h
+	jr z,screen_gate_test
 	cp 005h
-	jr z,la136h
+	jr z,screen_gate_test
 	cp 010h
 	ret nz
 	inc hl
-la136h:
+screen_gate_test:
 	ld a,(hl)
 	and a
 	jp z,c8475_08
@@ -174,9 +174,9 @@ la136h:
 	ld b,a
 	ld a,(0cb21h)
 	cp 003h
-	jr nz,la14eh
+	jr nz,screen_gate_draw
 	jp colors_bccf
-la14eh:
+screen_gate_draw:
 	ld a,(0ca42h)
 	push bc
 	call clear_c0
@@ -185,29 +185,29 @@ la14eh:
 	set 3,(hl)
 	ld a,b
 	and a
-	jr nz,la17ch
+	jr nz,screen_gate_alt
 	ld a,(0ca76h)
 	cp 00ch
 	ld de,08828h
-	jr z,la177h
+	jr z,screen_gate_blit
 	ld a,(0ca4bh)
 	and a
 	ld de,04888h
-	jr z,la177h
+	jr z,screen_gate_blit
 	cp 010h
 	ld d,0a8h
 	ret nz
-la177h:
+screen_gate_blit:
 	ld a,053h
 	jp blit8_page
-la17ch:
+screen_gate_alt:
 	ld a,(0ca4bh)
 	cp 00eh
 	ld de,01048h
-	jr z,la177h
+	jr z,screen_gate_blit
 	ret
 ; A187h. Clears bit 3 of D7E1h, then blanks the display, redraws, and shows it again.
-reshow:
+screen_reshow:
 	ld hl,0d7e1h
 	res 3,(hl)
 	call save_map
@@ -215,13 +215,13 @@ reshow:
 	call redraw_0408
 	call display_on
 	call reload_08
-	call wait_10
+	call wait_1000
 	call display_off
-	call wait_10
+	call wait_1000
 	call display_on
-	call wait_10
+	call wait_1000
 	call display_off
-	call wait_10
+	call wait_1000
 	call display_on
 	ld a,(0ca4ah)
 	cp 004h
@@ -236,18 +236,18 @@ reshow:
 	ret nc
 	jp bank_04_05.call_b128
 ; A1CBh. Counts BC down from 1000h.
-wait_10:
+wait_1000:
 	ld bc,01000h
-la1ceh:
+wait_1000_loop:
 	push bc
 	pop bc
 	dec bc
 	ld a,b
 	or c
-	jr nz,la1ceh
+	jr nz,wait_1000_loop
 	ret
 ; A1D6h. State 8 jumps to 08ECDh.
-st_8:
+hook_state8:
 	ld a,(ix+001h)
 	sub 008h
 	jp z,flip_sat_0a
@@ -261,16 +261,16 @@ st_8:
 	ld c,(ix+001h)
 	jp call_7f37
 ; A1F2h. State 8 jumps to 08ECDh. State 9 jumps to 08ED9h.
-st_9:
+step_b_run:
 	ld a,(ix+001h)
 	cp 008h
 	jp z,flip_sat_0a
 	cp 009h
 	jp z,bank_04_05.kept_wait
 	call dispatch_a
-	defw set_3,gate_00,dec_0e,tick_e,save_c,tick_c
+	defw b00_init,b01_gate,b02_wait,b03_wait,b04_save,b05_restore
 ; A20Eh. Calls 08E37h with 3, clears byte 0Fh and D431h, and sets byte 2Ch.
-set_3:
+b00_init:
 	ld a,003h
 	call bank_04_05.call_b592
 	xor a
@@ -279,19 +279,19 @@ set_3:
 	inc a
 	ld (ix+02ch),a
 	call expand_77ef
-la221h:
+b_advance:
 	inc (ix+001h)
 	ret
 ; A225h. Calls 08100h. Z, or D431h set, continues into the position check.
-gate_00:
+b01_gate:
 	call bank_04_05.actor_cell
-	jr z,la230h
+	jr z,b01_probe
 	ld a,(0d431h)
 	and a
-	jr z,la27ch
-la230h:
+	jr z,b01_clear_d300
+b01_probe:
 	call bank_04_05.pace_fr
-	call tmr_19
+	call b_tick_19
 	ld c,(ix+003h)
 	ld b,(ix+005h)
 	ld a,(ix+00dh)
@@ -299,16 +299,16 @@ la230h:
 	and 00ch
 	ld hl,probe_off_tab
 	call add_hl_a
-	call set_a3
-	jr c,la281h
-	call set_a3
-	jr c,la281h
+	call probe_cell_08
+	jr c,b01_blocked
+	call probe_cell_08
+	jr c,b01_blocked
 	ld a,(ix+02bh)
 	and a
-	jr z,la25dh
-	call go_de
-	jr nc,la281h
-la25dh:
+	jr z,b01_hit
+	call edge_check
+	jr nc,b01_blocked
+b01_hit:
 	call bank_04_05.bank_b88f
 	ret c
 	ld a,(ix+00dh)
@@ -319,26 +319,26 @@ la25dh:
 	ld a,(ix+019h)
 	cp 005h
 	ld a,02dh
-	jr nz,la276h
+	jr nz,b01_set_d431
 	ld a,001h
-la276h:
+b01_set_d431:
 	ld (0d431h),a
 	jp expand_77ef
-la27ch:
+b01_clear_d300:
 	xor a
 	ld (0d300h),a
 	ret
-la281h:
+b01_blocked:
 	ld a,(ix+019h)
 	cp 005h
-	jp nc,la355h
+	jp nc,b03_next_seq
 	ld a,(ix+02ch)
 	and a
-	jp nz,la355h
+	jp nz,b03_next_seq
 	ld (ix+00ch),000h
-	jp la33eh
+	jp b02_reload
 ; A297h. Sets the low bits of byte 3 to 0Ah and of byte 5 to 8.
-snap_a:
+snap_to_cell:
 	ld a,(ix+003h)
 	and 0f8h
 	or 00ah
@@ -349,7 +349,7 @@ snap_a:
 	ld (ix+005h),a
 	ret
 ; A2ACh. Sets D8A3h, adds the word at HL to BC, calls 07F3Dh, and clears D8A3h.
-set_a3:
+probe_cell_08:
 	ld a,001h
 	ld (0d8a3h),a
 	ld a,c
@@ -370,7 +370,7 @@ set_a3:
 	ld (0d8a3h),a
 	ret
 ; A2C7h. Returns unless byte 19h is 4.
-tmr_19:
+b_tick_19:
 	ld a,(ix+019h)
 	cp 004h
 	ret nz
@@ -379,40 +379,40 @@ tmr_19:
 	ret nc
 	jp stub_51
 ; A2D5h. The position bytes pick a compare. The index is one-based.
-go_de:
+edge_check:
 	ld d,(ix+005h)
 	ld e,(ix+003h)
 	dec a
 	call dispatch_a
-	defw cp_a4,cp_5c,cp_84,cp_44,cp_8c,cp_e
+	defw edge_x_a4,edge_y_5c,edge_x_84,edge_x_44,edge_y_8c,edge_y_44
 ; A2EBh. Returns the flags of D compared with A4h.
-cp_a4:
+edge_x_a4:
 	ld a,d
 	cp 0a4h
 	ret
 ; A2EFh. Carry when E is at least 5Ch.
-cp_5c:
+edge_y_5c:
 	ld a,e
 	cp 05ch
 	ccf
 	ret
 ; A2F4h. Returns the flags of D compared with 84h.
-cp_84:
+edge_x_84:
 	ld a,d
 	cp 084h
 	ret
 ; A2F8h. Returns the flags of D compared with 44h.
-cp_44:
+edge_x_44:
 	ld a,d
 	cp 044h
 	ret
 ; A2FCh. Returns the flags of E compared with 8Ch.
-cp_8c:
+edge_y_8c:
 	ld a,e
 	cp 08ch
 	ret
 ; A300h. Carry when E is at least 44h.
-cp_e:
+edge_y_44:
 	ld a,e
 	cp 044h
 	ccf
@@ -420,13 +420,13 @@ cp_e:
 probe_off_tab:
 	defb 0f4h,0fch,0f4h,003h,004h,0fch,004h,003h,0fah,0f8h,003h,0f8h,0fah,007h,003h,007h
 ; A315h. Counts byte 0Eh down. At 0, when byte 19h is below 5, it snaps bytes 3 and 5.
-dec_0e:
+b02_wait:
 	dec (ix+00eh)
 	ret nz
 	ld a,(ix+019h)
 	cp 005h
-	jp nc,la355h
-	call bit_d
+	jp nc,b03_next_seq
+	call rotate_dir
 	ld a,(ix+003h)
 	or 00ch
 	and 0fch
@@ -437,11 +437,11 @@ dec_0e:
 	ld (ix+005h),a
 	call bank_04_05.actor_cell
 	call z,stub_50
-la33eh:
+b02_reload:
 	ld (ix+00eh),010h
-	jp la221h
+	jp b_advance
 ; A345h. Rotates byte 0Dh and returns its carry.
-bit_d:
+rotate_dir:
 	ld a,(ix+00dh)
 	rra
 	rra
@@ -451,19 +451,19 @@ bit_d:
 	ld (ix+00dh),a
 	ret
 ; A351h. Counts byte 0Eh down, then snaps byte 3 and sets the state to 1.
-tick_e:
+b03_wait:
 	dec (ix+00eh)
 	ret nz
-la355h:
-	call snap_a
+b03_next_seq:
+	call snap_to_cell
 	ld (ix+001h),001h
 	ld b,(ix+00fh)
 	inc (ix+00fh)
 	ld a,(ix+00fh)
 	cp 034h
-	jr c,la36dh
+	jr c,b03_seq_lookup
 	ld (ix+00fh),032h
-la36dh:
+b03_seq_lookup:
 	ld a,b
 	ld hl,aim_tab
 	call add_hl_a
@@ -481,15 +481,15 @@ la36dh:
 	ld (ix+02ch),a
 	ld a,(ix+019h)
 	cp 005h
-	jr z,la397h
+	jr z,b03_set_dir
 	ld a,b
 	rlca
 	ld a,004h
-	jr c,la394h
+	jr c,b03_set_19
 	xor a
-la394h:
+b03_set_19:
 	ld (ix+019h),a
-la397h:
+b03_set_dir:
 	ld a,(hl)
 	and 003h
 	jp bank_04_05.call_b592
@@ -499,34 +499,33 @@ aim_tab:
 	defb 000h,003h,009h,003h,008h,002h,010h,012h,000h,012h,011h,002h,000h,003h,010h,002h
 	defb 0c8h,010h,013h,012h
 ; A3D1h. Copies byte 0Ch to byte 23h, clears byte 0Ch, sets byte 0Eh to 20h, and advances the state.
-save_c:
-	call bit_d
+b04_save:
+	call rotate_dir
 	ld a,(ix+00ch)
-la3d7h:
 	ld (ix+023h),a
 	ld (ix+00ch),000h
 	ld (ix+00eh),020h
-	jp la221h
+	jp b_advance
 ; A3E5h. Counts byte 0Eh down, then copies byte 23h to byte 0Ch.
-tick_c:
+b05_restore:
 	dec (ix+00eh)
 	ret nz
 	ld a,(ix+023h)
 	ld (ix+00ch),a
 	ld a,(ix+021h)
 	ld (ix+001h),a
-	call bit_d
+	call rotate_dir
 	ld a,(ix+00dh)
 	rrca
 	and 003h
 	jp bank_04_05.call_b592
 ; A401h. Dispatches the actor state.
-go_st:
+step_c_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw clr_ix,knd_17,tick_23,k_18,knd_16,tick_17
-; A413h. Clears D43Fh and the countdown bytes, then calls rnd_3.
-clr_ix:
+	defw c0_init,c1_aim,c2_walk,c3_launch,c4_aim_vel,c5_fly
+; A413h. Clears D43Fh and the countdown bytes, then calls rand_2_to_5.
+c0_init:
 	xor a
 	ld (0d43fh),a
 	ld (ix+00eh),a
@@ -537,26 +536,26 @@ clr_ix:
 	ld (ix+018h),a
 	ld (ix+025h),a
 	ld (ix+027h),a
-	call rnd_3
+	call rand_2_to_5
 	ld a,(ix+000h)
 	cp 017h
-	jr nz,la441h
+	jr nz,c0_cell
 	ld (ix+025h),020h
 	ld (ix+027h),010h
-la441h:
-	call cell_4
-la444h:
+c0_cell:
+	call cell_target
+c_advance:
 	inc (ix+001h)
 	ret
 ; A448h. Calls 08100h, then compares pos1 with byte 5.
-aim_y:
+aim_range_y:
 	call bank_04_05.actor_cell
-	jr nz,la469h
+	jr nz,aim_out
 	ld a,(0cb05h)
 	sub (ix+005h)
-	jr nc,la457h
+	jr nc,aim_abs_x
 	neg
-la457h:
+aim_abs_x:
 	cp b
 	ret nc
 	ld a,010h
@@ -564,27 +563,27 @@ la457h:
 	ld b,a
 	ld a,(0cb03h)
 	sub (ix+003h)
-	jr nc,la467h
+	jr nc,aim_abs_y
 	neg
-la467h:
+aim_abs_y:
 	cp b
 	ret
-la469h:
+aim_out:
 	or a
 	ret
 ; A46Bh. Kind 17h takes its own countdown.
-knd_17:
+c1_aim:
 	ld a,(ix+000h)
 	cp 017h
-	jr z,la499h
+	jr z,c1_walk
 	ld a,(ix+00eh)
 	cp 020h
-	jr nz,la499h
+	jr nz,c1_walk
 	ld b,030h
-	call aim_y
-	jr c,la499h
+	call aim_range_y
+	jr c,c1_walk
 	dec (ix+029h)
-	jr nz,la499h
+	jr nz,c1_walk
 	ld a,(0d43fh)
 	and a
 	ret nz
@@ -593,28 +592,28 @@ knd_17:
 	ld a,020h
 	ld (ix+023h),a
 	ld (0ce63h),a
-	jp la444h
-la499h:
+	jp c_advance
+c1_walk:
 	ld a,(0ca03h)
 	ld b,a
 	ld a,(ix+000h)
 	cp 017h
-	jr z,la4bfh
-	call wide_e
+	jr z,c1_path
+	call wide_dir
 	ld a,(ix+001h)
 	dec a
 	ld c,004h
-	jr z,la4b1h
+	jr z,c1_dir_mask
 	ld c,002h
-la4b1h:
+c1_dir_mask:
 	ld a,b
 	and c
-	jr nz,la4bfh
+	jr nz,c1_path
 	call bank_04_05.flip_fr
 	ld a,(0ca4bh)
 	and a
-	call nz,both_0
-la4bfh:
+	call nz,probe_step
+c1_path:
 	rr b
 	ret c
 	ld a,(ix+00eh)
@@ -628,9 +627,9 @@ la4bfh:
 	ld c,a
 	cp 002h
 	ld a,b
-	jr nc,la4dch
+	jr nc,c1_neg_x
 	neg
-la4dch:
+c1_neg_x:
 	add a,(ix+012h)
 	ld (ix+003h),a
 	ld hl,0bf7dh
@@ -644,44 +643,44 @@ la4dch:
 	dec a
 	cp 002h
 	ld a,b
-	jr c,la4fah
+	jr c,c1_neg_y
 	neg
-la4fah:
+c1_neg_y:
 	add a,(ix+013h)
 	ld (ix+005h),a
 	ld a,c
 	rra
-	jr c,la510h
+	jr c,c1_back
 	inc (ix+00eh)
 	ld a,(ix+00eh)
 	cp 03fh
-	jr c,la518h
-	jr la515h
-la510h:
+	jr c,c1_cell
+	jr c1_wrap
+c1_back:
 	dec (ix+00eh)
-	jr nz,la518h
-la515h:
+	jr nz,c1_cell
+c1_wrap:
 	inc (ix+00fh)
-la518h:
+c1_cell:
 	call bank_04_05.bank_b88f
 	ret c
 ; A51Ch. Byte 0Ah of 4 selects B from byte 0Bh.
-cell_4:
+cell_target:
 	ld a,(ix+00ah)
 	cp 004h
 	ld b,000h
 	ld a,(ix+00bh)
-	jr nc,la530h
+	jr nc,cell_hi
 	ld b,002h
 	cp 007h
-	jr nc,la535h
-	jr la534h
-la530h:
+	jr nc,cell_store
+	jr cell_inc_08
+cell_hi:
 	cp 007h
-	jr c,la535h
-la534h:
+	jr c,cell_store
+cell_inc_08:
 	inc b
-la535h:
+cell_store:
 	ld (ix+022h),b
 	ld a,b
 	and 003h
@@ -699,7 +698,7 @@ la535h:
 adj_tab:
 	defb 09fh,098h,09fh,0e9h,0f0h,0e9h,0f0h,098h
 ; A55Ah. Calls 08100h and jumps to 06C7Bh or 06B02h.
-both_0:
+probe_step:
 	dec c
 	ld a,b
 	and c
@@ -708,54 +707,54 @@ both_0:
 	jp nz,stub_5d
 	jp stub_3b
 ; A567h. Byte 0Eh below 20h takes the short path.
-wide_e:
+wide_dir:
 	ld a,(ix+00eh)
 	cp 020h
-	jr c,la57bh
+	jr c,wide_short
 	ld c,004h
 	ld a,(ix+00ah)
 	cp 004h
-	jr z,la586h
+	jr z,wide_store
 	ld c,006h
-	jr la586h
-la57bh:
+	jr wide_store
+wide_short:
 	ld c,000h
 	ld a,(ix+00bh)
 	cp 006h
-	jr z,la586h
+	jr z,wide_store
 	ld c,002h
-la586h:
+wide_store:
 	ld (ix+00dh),c
 	ret
 ; A58Ah. Counts byte 23h down.
-tick_23:
+c2_walk:
 	dec (ix+023h)
-	jr z,la5a9h
+	jr z,c2_end
 	ld a,(ix+000h)
 	cp 017h
-	jp z,la5fbh
+	jp z,c2_proj_frame
 	inc (ix+025h)
 	ld a,(ix+023h)
 	rra
-	jr nc,la5a3h
+	jr nc,c2_cell
 	inc (ix+027h)
-la5a3h:
-	call cell_4
-	jp la499h
-la5a9h:
-	call la444h
+c2_cell:
+	call cell_target
+	jp c1_walk
+c2_end:
+	call c_advance
 	ld (ix+023h),000h
-la5b0h:
+c2_turn:
 	call bank_04_05.actor_cell
 	call z,stub_57
 	ld a,(ix+000h)
 	cp 017h
-	jr z,la5e9h
+	jr z,c2_kill
 	ld (ix+00ch),003h
 	call 04256h
 	and 003h
 	ld b,a
-	ld hl,la610h
+	ld hl,dir_step1_tab
 	call lookup_word
 	ld (ix+007h),l
 	ld (ix+009h),h
@@ -763,14 +762,14 @@ la5b0h:
 	ld (ix+006h),a
 	ld (ix+008h),a
 	ld a,b
-la5dbh:
+c2_set_dir:
 	ld (ix+01dh),a
 	add a,a
 	add a,008h
 	ld (ix+00dh),a
 	ld (ix+028h),010h
 	ret
-la5e9h:
+c2_kill:
 	ld (ix+000h),000h
 	ld a,(ix+02eh)
 	add a,a
@@ -779,90 +778,90 @@ la5e9h:
 	call add_hl_a
 	ld (hl),0e0h
 	ret
-la5fbh:
+c2_proj_frame:
 	ld a,(ix+023h)
 	ld b,000h
 	cp 016h
-	jr nc,la60ah
+	jr nc,c2_proj_store
 	cp 00ch
 	inc b
-	jr nc,la60ah
+	jr nc,c2_proj_store
 	inc b
-la60ah:
+c2_proj_store:
 	ld (ix+00dh),b
-	jp la499h
-la610h:
+	jp c1_walk
+dir_step1_tab:
 	defb 0ffh,000h,001h,000h,000h,0ffh,000h,001h
 ; A618h. Kind 17h advances the state. Any other kind counts byte 23h down.
-k_18:
+c3_launch:
 	ld a,(ix+000h)
 	cp 017h
-	jp z,la444h
+	jp z,c_advance
 	ld a,(0d43fh)
 	and a
-	jr nz,la6a0h
+	jr nz,c3_spawn
 	dec (ix+023h)
-	jr z,la6a0h
+	jr z,c3_spawn
 	ld a,(0cab6h)
 	and a
-	jr nz,la638h
+	jr nz,c3_aim
 	ld a,(0cb21h)
 	cp 021h
-	jr z,la63fh
-la638h:
+	jr z,c3_range
+c3_aim:
 	ld b,020h
-	call aim_y
-	jr c,la6a0h
-la63fh:
+	call aim_range_y
+	jr c,c3_spawn
+c3_range:
 	ld a,(ix+007h)
 	and a
-	jr nz,la64dh
+	jr nz,c3_range_alt
 	ld c,(ix+005h)
 	ld de,020a0h
-	jr la667h
-la64dh:
+	jr c3_check
+c3_range_alt:
 	ld a,(ix+00bh)
 	cp 007h
 	ld de,038b0h
 	ld c,(ix+003h)
-	jr nz,la667h
+	jr nz,c3_check
 	ld a,(ix+00ah)
 	cp 003h
 	ld de,06050h
-	jr z,la667h
+	jr z,c3_check
 	ld de,03860h
-la667h:
+c3_check:
 	ld a,c
 	sub d
 	cp e
-	jr nc,la690h
+	jr nc,c3_move
 	call bank_04_05.actor_cell
-	jr nz,la681h
+	jr nz,c3_wait
 	call bank_04_05.probe_4
 	ld a,(ix+007h)
 	and a
 	ld a,003h
-	jr nz,la67eh
+	jr nz,c3_mask
 	ld a,00ch
-la67eh:
+c3_mask:
 	and c
-	jr nz,la690h
-la681h:
+	jr nz,c3_move
+c3_wait:
 	dec (ix+028h)
-	jp z,la5b0h
+	jp z,c2_turn
 	ld a,(ix+028h)
 	and 003h
 	ret nz
 	jp bank_04_05.flip_fr
-la690h:
+c3_move:
 	call bank_04_05.neg_both
 	ld (ix+028h),008h
 	ld a,(ix+01dh)
 	rra
 	ccf
 	rla
-	jp la5dbh
-la6a0h:
+	jp c2_set_dir
+c3_spawn:
 	ld iy,0ce40h
 	ld (iy+000h),017h
 	ld (iy+001h),003h
@@ -894,7 +893,7 @@ la6a0h:
 	ld (ix+00ch),a
 	ld a,(iy+02eh)
 	and a
-	jr nz,la70bh
+	jr nz,c3_done
 	ld (iy+02eh),003h
 	ld a,001h
 	ld (0d402h),a
@@ -902,77 +901,76 @@ la6a0h:
 	ld bc,0000fh
 	ld a,00fh
 	call fill_with
-la70bh:
-	jp la444h
+c3_done:
+	jp c_advance
 ; A70Eh. Kind 16h uses a zero BC.
-knd_16:
+c4_aim_vel:
 	ld a,(ix+000h)
 	cp 016h
 	ld bc,00000h
-	jr z,la71bh
+	jr z,c4_offset
 	ld bc,02010h
-la71bh:
+c4_offset:
 	ld a,(ix+025h)
 	sub b
 	push bc
-la720h:
-	call five_b
+	call vel_scale
 	pop bc
 	ld (ix+007h),d
 	ld (ix+006h),e
 	ld a,(ix+027h)
 	sub c
-	call five_b
+	call vel_scale
 	ld (ix+009h),d
 	ld (ix+008h),e
 	ld (ix+023h),020h
 	ld (ix+00ch),000h
-	jp la444h
+	jp c_advance
 ; A742h. B is 5. A of 0 returns.
-five_b:
+vel_scale:
 	ld b,005h
 	ld de,00000h
 	and a
 	ret z
 	ld c,e
 	bit 7,a
-	jr z,la752h
+	jr z,vel_pos
 	neg
 	ld c,001h
-la752h:
+vel_pos:
 	ld d,a
-la753h:
+vel_shift:
 	srl d
 	rr e
-	djnz la753h
+	djnz vel_shift
 	ld a,c
 	and a
 	call z,04442h
 	ret
 ; A75Fh. Counts byte 23h down. Kind 17h is separate.
-tick_17:
+c5_fly:
 	dec (ix+023h)
-	jr z,la7b1h
+	jr z,c5_end
 	ld a,(ix+000h)
 	cp 017h
-	jr z,la774h
+	jr z,c5_proj_frame
 	ld a,(0ca03h)
 	rra
 	call c,bank_04_05.flip_fr
-	jr la786h
-la774h:
+	jr c5_move
+c5_proj_frame:
 	ld a,(ix+023h)
 	ld b,002h
 	cp 016h
-	jr nc,la783h
+	jr nc,c5_store
 	cp 00ch
 	dec b
-	jr nc,la783h
+	jr nc,c5_store
 	dec b
-la783h:
+c5_store:
 	ld (ix+00dh),b
-la786h:
-	call la5a3h
+c5_move:
+	call c2_cell
 	ld l,(ix+024h)
 	ld h,(ix+025h)
 	ld e,(ix+006h)
@@ -989,13 +987,13 @@ la786h:
 	ld (ix+026h),l
 	ld (ix+027h),h
 	ret
-la7b1h:
+c5_end:
 	ld a,(ix+000h)
 	cp 016h
 	ld bc,00000h
-	jr z,la7beh
+	jr z,c5_reset
 	ld bc,02010h
-la7beh:
+c5_reset:
 	xor a
 	ld (ix+025h),b
 	ld (ix+024h),a
@@ -1003,14 +1001,14 @@ la7beh:
 	ld (ix+026h),a
 	ld (ix+001h),001h
 ; A7CFh. Stores a value from 04256h, masked to 3 and plus 2, in byte 29h.
-rnd_3:
+rand_2_to_5:
 	call 04256h
 	and 003h
 	add a,002h
 	ld (ix+029h),a
 	ret
 ; A7DAh. Returns unless gfx_id is 39h.
-id_39:
+room_39_flag:
 	ld a,(0ca76h)
 	cp 039h
 	ret nz
@@ -1021,22 +1019,22 @@ id_39:
 	ld (hl),001h
 	ret
 ; A7EBh. Walks the actors at CE00h for kind 12h.
-find_12:
+find_kind_12:
 	ld ix,0ce00h
 	ld b,018h
-la7f1h:
+find_12_loop:
 	ld a,(ix+000h)
 	cp 012h
-	jr nz,la7feh
+	jr nz,find_12_next
 	call bank_04_05.actor_cell
 	jp z,stub_24
-la7feh:
+find_12_next:
 	ld de,00040h
 	add ix,de
-	djnz la7f1h
+	djnz find_12_loop
 	ret
 ; A806h. Returns unless the screen is 0.
-scr_0:
+kind12_trigger:
 	ld a,(0ca4bh)
 	and a
 	ret nz
@@ -1047,7 +1045,6 @@ scr_0:
 	and a
 	ret nz
 	ld a,(0cb21h)
-la818h:
 	cp 022h
 	ret nz
 	ld hl,0d43bh
@@ -1057,30 +1054,28 @@ la818h:
 	inc (hl)
 	xor a
 	ld (0d44ch),a
-la826h:
 	ld (0d44dh),a
 	ld (0d44eh),a
 	ld hl,0ce00h
 	ld b,018h
-la831h:
+kind12_loop:
 	ld a,(hl)
 	cp 012h
-	jr nz,la83ah
+	jr nz,kind12_next
 	inc hl
-la837h:
 	ld (hl),004h
 	dec hl
-la83ah:
+kind12_next:
 	ld a,040h
 	call add_hl_a
-	djnz la831h
+	djnz kind12_loop
 	ret
 ; A842h. gfx_id 39h runs the kind 12h walk.
-same_39:
+room_39_tick:
 	ld a,(0ca76h)
 	cp 039h
 	ret nz
-	call find_12
+	call find_kind_12
 	ld a,(0d43bh)
 	and a
 	ret z
@@ -1090,7 +1085,7 @@ same_39:
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call walk_ce8
+	call scan_actors
 	ld a,(0d44ch)
 	cp 00bh
 	ret c
@@ -1131,52 +1126,52 @@ same_39:
 	call bank_04_05.unpack_2e
 	ld bc,0100fh
 ; A8B2h. Masks 04256h with C, adds B, and stores the sum in byte 0Eh.
-add_rnd:
+rand_delay:
 	call 04256h
 	and c
 	add a,b
 	ld (ix+00eh),a
 	ret
 ; A8BBh. Walks the 18h actors at CE00h.
-walk_ce8:
+scan_actors:
 	ld hl,0ce00h
 	ld b,018h
-la8c0h:
+scan_actors_loop:
 	ld a,(hl)
 	and a
 	ret nz
 	ld a,040h
 	call add_hl_a
-	djnz la8c0h
+	djnz scan_actors_loop
 	ld hl,0d7d9h
 	res 6,(hl)
 	ret
 ; A8D0h. Calls the screen-0 check, then dispatches the state.
-go_st2:
-	call scr_0
+step_d_run:
+	call kind12_trigger
 	ld a,(ix+001h)
 	call dispatch_a
-	defw gap_10,aim_x,tick_0e,stay,y_60,near_5c,hi_b8,stay,tick_0e
+	defw d0_start,d1_aim,d2_wait,d_stay,d4_start,d5_wait,d6_wait,d_stay,d2_wait
 ; A8EBh. Byte 5 below 60h stores DE of 0400h and B of 6.
-y_60:
+d4_start:
 	ld a,(ix+005h)
 	cp 060h
 	ld de,00400h
 	ld b,006h
-	jr c,la8fch
+	jr c,d4_store
 	call 04442h
 	ld b,004h
-la8fch:
+d4_store:
 	ld (ix+009h),d
 	ld (ix+008h),e
 	ld (ix+00dh),b
 	ld (ix+00ch),002h
-adv_1:
+d_advance:
 	inc (ix+001h)
-stay:
+d_stay:
 	ret
 ; A90Dh. Continues when byte 5 is within 7 of 5Ch.
-near_5c:
+d5_wait:
 	ld a,(ix+005h)
 	sub 05ch
 	cp 008h
@@ -1185,18 +1180,18 @@ near_5c:
 	ld (ix+006h),000h
 	ld (ix+00dh),002h
 	ld (ix+00ch),001h
-	jr adv_1
+	jr d_advance
 ; A927h. Returns when byte 3 is below B8h. Otherwise it clears byte 0Ch and increments D44Ch.
-hi_b8:
+d6_wait:
 	ld a,(ix+003h)
 	cp 0b8h
 	ret c
 	ld (ix+00ch),000h
 	ld hl,0d44ch
 	inc (hl)
-	jr adv_1
+	jr d_advance
 ; A937h. Advances the state and stores byte 3 minus 10h and byte 5 minus 14h.
-gap_10:
+d0_start:
 	inc (ix+001h)
 	ld a,(ix+003h)
 	sub 010h
@@ -1204,7 +1199,7 @@ gap_10:
 	ld a,(ix+005h)
 	sub 014h
 	ld (ix+021h),a
-la94ah:
+d0_pick_dir:
 	call 04256h
 	and 006h
 	ld (ix+00dh),a
@@ -1216,66 +1211,66 @@ la94ah:
 	ld (ix+019h),001h
 	call 04256h
 	rra
-	jr c,la967h
+	jr c,d0_scale
 	add hl,hl
-la967h:
-	call de_0
+d0_scale:
+	call dpos_set
 	ld (ix+00ch),003h
 	ld bc,00407h
-	call add_rnd
+	call rand_delay
 ; A974h. Copies byte 19h to byte 18h.
-copy_19:
+copy_19_to_18:
 	ld a,(ix+019h)
 	ld (ix+018h),a
 	ret
 ; A97Bh. C below 2 leaves DE at 0.
-de_0:
+dpos_set:
 	ld de,00000h
 	ld a,c
 	cp 002h
-	jr c,la984h
+	jr c,dpos_store
 	ex de,hl
-la984h:
+dpos_store:
 	ld (ix+006h),l
 	ld (ix+007h),h
 	ld (ix+008h),e
 	ld (ix+009h),d
 	ret
 ; A991h. Calls 08100h and compares pos0 minus 20h.
-aim_x:
+d1_aim:
 	call bank_04_05.actor_cell
-	jr nz,la9aeh
+	jr nz,d1_turn
 	ld a,(0cb03h)
 	sub 020h
 	cp 070h
-	jp c,la9fch
+	jp c,d2_start
 	ld a,(0cab6h)
 	and a
-	jr nz,la9aeh
+	jr nz,d1_turn
 	ld a,(0cb21h)
 	cp 022h
-	jp z,la9fch
-la9aeh:
-	call tick_18
+	jp z,d2_start
+d1_turn:
+	call tick_18_flip
 	ld bc,02028h
 	ld a,(ix+007h)
 	or (ix+006h)
-	jr z,la9c7h
+	jr z,d1_y_cmp
 	ld a,(ix+003h)
 	sub (ix+020h)
 	cp b
-	jr nc,la9d7h
-	jr la9d0h
-la9c7h:
+	jr nc,d1_bounce
+	jr d1_wait
+d1_y_cmp:
 	ld a,(ix+005h)
 	sub (ix+021h)
 	cp c
-	jr nc,la9d7h
-la9d0h:
+	jr nc,d1_bounce
+d1_wait:
 	dec (ix+00eh)
 	ret nz
-	jp la94ah
-la9d7h:
+	jp d0_pick_dir
+d1_bounce:
 	call bank_04_05.neg_both
 	ld a,(ix+00dh)
 	rra
@@ -1285,28 +1280,28 @@ la9d7h:
 	rla
 	ld (ix+00dh),a
 	ld bc,00407h
-	jp add_rnd
+	jp rand_delay
 ; A9EBh. Counts byte 18h down, reloads it, and jumps to 0902Eh.
-tick_18:
+tick_18_flip:
 	dec (ix+018h)
 	ret nz
-	call copy_19
-la9f2h:
+	call copy_19_to_18
+flip_frame:
 	jp bank_04_05.flip_fr
 ; A9F5h. Counts byte 0Eh down.
-tick_0e:
+d2_wait:
 	dec (ix+00eh)
-	jr nz,la9f2h
-	jr laa07h
-la9fch:
+	jr nz,flip_frame
+	jr d2_restart
+d2_start:
 	push ix
 	pop hl
 	ld a,l
 	and a
-	jp nz,la9aeh
+	jp nz,d1_turn
 	inc (ix+001h)
-laa07h:
-	call call_a9
+d2_restart:
+	call probe_two
 	ld (ix+00eh),004h
 	ld (ix+018h),001h
 	ld a,(ix+00dh)
@@ -1316,64 +1311,63 @@ laa07h:
 	ld hl,00400h
 	rra
 	call nc,0443ah
-	jp de_0
+	jp dpos_set
 ; AA24h. Calls 090A9h and 0908Ch.
-call_a9:
+probe_two:
 	call bank_04_05.side_bits
 	call bank_04_05.axis_3c
 	and b
 	ld bc,00400h
-laa2eh:
+probe_dir_loop:
 	rra
-	jr c,laa37h
+	jr c,probe_dir_store
 	inc c
 	inc c
-	djnz laa2eh
+	djnz probe_dir_loop
 	ld c,002h
-laa37h:
+probe_dir_store:
 	ld (ix+00dh),c
 	ret
 ; AA3Bh. Counts byte 21h down.
-tick_21:
+seq_actor_run:
 	ld a,(ix+021h)
 	and a
-	jr z,laa44h
+	jr z,seq_run_id
 	dec (ix+021h)
-laa44h:
+seq_run_id:
 	ld a,(ix+011h)
-laa47h:
 	cp 010h
-	jp nc,laaa4h
+	jp nc,seq2_run
 	ld a,(ix+001h)
 	call dispatch_a
-	defw seq_aa56,odd_t
-seq_aa56:
-	call word_11
-	call low_3
+	defw seq_first,seq_step
+seq_first:
+	call seq_word
+	call seq_dir
 	inc hl
 	call bank_04_05.split_12
 	xor a
 	ld a,(ix+021h)
 	inc a
 	ld (ix+00fh),a
-laa68h:
+seq_advance:
 	inc (ix+001h)
 	ret
 ; AA6Ch. Looks up a word from byte 11h.
-word_11:
+seq_word:
 	ld a,(ix+011h)
 	ld hl,seq_tab_b976
 	jp lookup_word
 ; AA75h. Calls 08E82h, and on no carry uses bit 0 of tick.
-odd_t:
+seq_step:
 	call bank_04_05.cell_step
-	jr c,laa82h
+	jr c,seq_read
 	ld a,(0ca03h)
 	rra
 	ret c
 	jp bank_04_05.flip_fr
-laa82h:
-	call word_11
+seq_read:
+	call seq_word
 	ld a,(ix+00fh)
 	ld b,a
 	inc (ix+00fh)
@@ -1382,59 +1376,59 @@ laa82h:
 	call add_hl_a
 	ld a,(hl)
 	inc a
-	call z,set_f
-	call low_3
+	call z,seq_restart
+	call seq_dir
 	inc hl
 	jp bank_04_05.split_12
 ; AA9Dh. Sets byte 0Fh to 1 and jumps to the word lookup.
-set_f:
+seq_restart:
 	ld (ix+00fh),001h
-	jp word_11
-laaa4h:
+	jp seq_word
+seq2_run:
 	call bank_04_05.actor_cell
-	jr nz,laab5h
+	jr nz,seq2_stop
 	ld a,(ix+001h)
 	call dispatch_a
-	defw rnd_r,seq_ab09,done_e
-laab5h:
+	defw seq2_turn,seq2_walk,seq2_end
+seq2_stop:
 	ld (ix+00ch),000h
 	ret
 ; AABAh. Calls 090C8h and keeps two bits of 04256h.
-rnd_r:
+seq2_turn:
 	call bank_04_05.probe_4
 	call 04256h
 	rra
 	and 003h
-laac3h:
-	call rot_c
-	jr nc,laacdh
+seq2_dir_loop:
+	call dir_rotate
+	jr nc,seq2_go
 	inc a
 	and 003h
-	jr laac3h
-laacdh:
-	call play_c
+	jr seq2_dir_loop
+seq2_go:
+	call dir_set
 	call 04256h
 	res 7,a
 	set 6,a
 	ld (ix+00eh),a
 	xor a
 	ld a,(ix+021h)
-	jp laa68h
+	jp seq_advance
 ; AAE1h. Shifts C into B.
-rot_c:
+dir_rotate:
 	ld d,c
 	ld b,a
 	inc b
-laae4h:
+dir_rotate_loop:
 	rr d
-	djnz laae4h
+	djnz dir_rotate_loop
 	ret
 ; AAE9h. Masks the byte at HL to two bits.
-low_3:
+seq_dir:
 	ld a,(hl)
 	and 003h
 ; AAECh. Plays the pattern selected by C.
-play_c:
+dir_set:
 	ld c,a
 	ld de,dpos_tab
 	call bank_04_05.load_dpos
@@ -1444,55 +1438,54 @@ play_c:
 	ret
 dpos_tab:
 	defb 0e0h,0feh,000h,000h,020h,001h,000h,000h,000h,000h,0e0h,0feh,000h,000h,020h,001h
-seq_ab09:
+seq2_walk:
 	call bank_04_05.probe_4
 	ld a,(ix+00ch)
 	rra
 	ld a,003h
-	jr c,lab16h
+	jr c,seq2_check
 	ld a,00ch
-lab16h:
+seq2_check:
 	and c
-	jr nz,lab39h
+	jr nz,seq2_rand_wait
 	ld a,(ix+003h)
 	sub 020h
 	cp 0a0h
-	jr nc,lab50h
+	jr nc,seq2_flip_x
 	ld a,(ix+005h)
 	sub 008h
 	cp 0b0h
-	jr nc,lab55h
+	jr nc,seq2_flip_y
 	dec (ix+00eh)
-	jr z,lab39h
+	jr z,seq2_rand_wait
 	ld a,(0ca03h)
 	and 007h
-lab35h:
 	ret nz
 	jp bank_04_05.flip_fr
-lab39h:
+seq2_rand_wait:
 	call 04256h
 	srl a
 	srl a
 	cp 010h
-	jr nc,lab46h
+	jr nc,seq2_wait_store
 	ld a,010h
-lab46h:
+seq2_wait_store:
 	ld (ix+00eh),a
 	ld (ix+00ch),000h
-	jp laa68h
-lab50h:
+	jp seq_advance
+seq2_flip_x:
 	call bank_04_05.neg_dpos0
-	jr lab58h
-lab55h:
+	jr seq2_new_wait
+seq2_flip_y:
 	call bank_04_05.neg_dpos1
-lab58h:
+seq2_new_wait:
 	call 04256h
 	srl a
 	srl a
 	cp 010h
-	jr nc,lab65h
+	jr nc,seq2_new_wait_store
 	ld a,010h
-lab65h:
+seq2_new_wait_store:
 	ld (ix+00eh),a
 	ld a,(ix+00dh)
 	rra
@@ -1503,37 +1496,37 @@ lab65h:
 	ld (ix+00dh),a
 	ret
 ; AB74h. Counts byte 0Eh down and clears the state.
-done_e:
+seq2_end:
 	dec (ix+00eh)
 	ret nz
 	ld (ix+001h),000h
 	ret
 ; AB7Dh. IX comes from D435h. D434h minus 1 picks the handler.
-go_34:
+hold_run:
 	ld ix,(0d435h)
 	ld a,(0d434h)
 	dec a
 	call dispatch_a
-	defw copy_d,arm_34,edge_7
-; AB8Eh. Copies byte 0Dh to byte 15h. A kind other than 16h calls side_2.
-copy_d:
+	defw hold_start,hold_wait_08,hold_release
+; AB8Eh. Copies byte 0Dh to byte 15h. A kind other than 16h calls face_player.
+hold_start:
 	ld a,(ix+00dh)
 	ld (ix+015h),a
 	ld a,(ix+000h)
 	cp 016h
-	call nz,side_2
+	call nz,face_player
 	call blit_16
-lab9fh:
+hold_next:
 	ld hl,0d434h
 	inc (hl)
 	ret
 ; ABA4h. Calls 0620Bh and returns when that is NZ.
-arm_34:
+hold_wait_08:
 	call run_08
 	ret nz
-	jr lab9fh
+	jr hold_next
 ; ABAAh. Returns unless input_edge is set, then restores byte 0Dh from byte 15h and clears D434h.
-edge_7:
+hold_release:
 	ld a,(0ca07h)
 	and a
 	ret z
@@ -1544,32 +1537,32 @@ edge_7:
 	ld (0d434h),a
 	ret
 ; ABBDh. BC starts at 0202h and shrinks toward pos0 and pos1.
-side_2:
+face_player:
 	ld bc,00202h
 	ld a,(0cb03h)
 	sub (ix+003h)
-	jr nc,labcch
+	jr nc,face_x
 	ld b,000h
 	neg
-labcch:
+face_x:
 	ld d,a
 	ld a,(0cb05h)
 	sub (ix+005h)
-	jr nc,labd9h
+	jr nc,face_y
 	ld c,000h
 	neg
-labd9h:
+face_y:
 	cp d
 	ld a,004h
-	jr nc,labe0h
+	jr nc,face_pick
 	xor a
 	ld c,b
-labe0h:
+face_pick:
 	add a,c
 	ld (ix+00dh),a
 	ret
 ; ABE5h. Returns when phase is set. Otherwise it reads the record at CFC1h.
-ph_c0:
+copy_cfc0:
 	ld a,(0ca5fh)
 	and a
 	ret nz
@@ -1589,9 +1582,9 @@ ph_c0:
 	ld a,(hl)
 	add a,010h
 	cp 0b8h
-	jr c,lac07h
+	jr c,copy_cfc0_pos
 	ld a,0b8h
-lac07h:
+copy_cfc0_pos:
 	ld (ix+005h),a
 	ld a,005h
 	add a,l
@@ -1601,36 +1594,34 @@ lac07h:
 	inc hl
 	ld a,(hl)
 	ld (ix+00bh),a
-lac17h:
 	call bank_04_05.actor_cell
-	jr nz,lac24h
+	jr nz,copy_cfc0_alt
 	ld a,(ix+02eh)
 	and a
 	ret nz
 	jp bank_04_05.unpack_2e
-lac24h:
+copy_cfc0_alt:
 	call bank_04_05.ix_2e
 	jp bank_04_05.bank_ba17
 ; AC2Ah. Calls 08100h and, when that returns Z, calls 06ADAh.
-z_ada:
+patrol_run:
 	call bank_04_05.actor_cell
-	jr nz,lac32h
+	jr nz,patrol_state
 	call stub_32
-lac32h:
+patrol_state:
 	ld a,(ix+001h)
 	cp 001h
-lac37h:
-	jr z,lac41h
-	jr nc,laca5h
+	jr z,patrol_next_step
+	jr nc,patrol_walk
 	ld (ix+00fh),000h
-	jr laca1h
-lac41h:
+	jr patrol_advance
+patrol_next_step:
 	ld a,(ix+020h)
 	and a
-	jr z,lac4dh
+	jr z,patrol_lookup
 	call bank_04_05.actor_cell
 	call z,stub_55
-lac4dh:
+patrol_lookup:
 	ld a,(ix+011h)
 	ld hl,step_list_tab
 	call lookup_word
@@ -1641,22 +1632,21 @@ lac4dh:
 	call add_hl_a
 	ld a,(hl)
 	cp 0ffh
-	jr nz,lac6ah
+	jr nz,patrol_entry
 	ld (ix+00fh),000h
-	jr lac41h
-lac6ah:
+	jr patrol_next_step
+patrol_entry:
 	ld a,(hl)
 	and 07fh
 	ld (ix+01dh),a
 	ld a,(hl)
 	rla
 	ld a,001h
-	jr c,lac77h
+	jr c,patrol_dir_flag
 	xor a
-lac77h:
+patrol_dir_flag:
 	ld (ix+020h),a
 	inc hl
-lac7bh:
 	ld a,(ix+01dh)
 	push af
 	call bank_04_05.split_12
@@ -1671,14 +1661,14 @@ lac7bh:
 	ld a,l
 	and a
 	ld a,001h
-	jr nz,lac9eh
+	jr nz,patrol_move_flag
 	ld a,002h
-lac9eh:
+patrol_move_flag:
 	ld (ix+00ch),a
-laca1h:
+patrol_advance:
 	inc (ix+001h)
 	ret
-laca5h:
+patrol_walk:
 	call bank_04_05.bank_b88f
 	ld a,(ix+00ah)
 	cp (ix+012h)
@@ -1690,20 +1680,20 @@ laca5h:
 	rra
 	ld b,(ix+003h)
 	ld a,(ix+007h)
-	jr c,lacc8h
+	jr c,patrol_axis
 	ld b,(ix+005h)
 	ld a,(ix+009h)
-lacc8h:
+patrol_axis:
 	rla
 	ld a,(ix+014h)
-	jr c,lacd2h
+	jr c,patrol_axis_neg
 	cp b
 	ret nc
-	jr lacd4h
-lacd2h:
+	jr patrol_step_done
+patrol_axis_neg:
 	cp b
 	ret c
-lacd4h:
+patrol_step_done:
 	inc (ix+00fh)
 	dec (ix+001h)
 	ret
@@ -1724,34 +1714,34 @@ step_list_ad26:
 step_list_ad3c:
 	defb 081h,017h,094h,080h,027h,040h,0ffh
 ; AD43h. Byte 19h set jumps to the other state dispatch.
-nz_19:
+rec_run_a:
 	ld a,(ix+019h)
 	and a
-	jp nz,go_52
+	jp nz,rec_run_b
 	ld a,(ix+001h)
 	call dispatch_a
-	defw adv_21,adv_82,set_09,clr_0c
+	defw rec_advance,rec_wait_cell,rec_turn_a,rec_resume
 ; AD58h. Walks the actors at CE00h for kind 15h. State 0 copies the record.
-scan_15:
+rec_scan:
 	ld ix,0ce00h
 	ld b,018h
-lad5eh:
+rec_scan_loop:
 	ld a,(ix+000h)
 	and 07fh
 	cp 015h
 	push bc
-	jr nz,lad6fh
+	jr nz,rec_scan_next
 	ld a,(ix+001h)
 	and a
-	call z,rec_11
-lad6fh:
+	call z,rec_load
+rec_scan_next:
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	djnz lad5eh
+	djnz rec_scan_loop
 	ret
 ; AD78h. Copies the record the pager word at BBA9h selects with byte 11h.
-rec_11:
+rec_load:
 	ld (ix+00fh),000h
 	ld a,(0ca4ah)
 	ld hl,rec_tab_bba9
@@ -1800,9 +1790,9 @@ rec_11:
 	ld c,a
 	cp 002h
 	ld b,(ix+024h)
-	jr c,lade0h
+	jr c,rec_dir
 	ld b,(ix+025h)
-lade0h:
+rec_dir:
 	ld (ix+014h),b
 	ld de,dir_vel_tab
 	push hl
@@ -1820,7 +1810,7 @@ lade0h:
 	ld (ix+001h),003h
 	ret
 ; AE03h. Clears byte 0Ch and returns when phase is set.
-clr_0c:
+rec_resume:
 	ld (ix+00ch),000h
 	ld a,(0ca5fh)
 	and a
@@ -1833,112 +1823,112 @@ clr_0c:
 	ld (ix+00ch),a
 	ret
 ; AE1Dh. Calls 08E82h and advances the state on carry.
-adv_82:
+rec_wait_cell:
 	call bank_04_05.cell_step
 	ret nc
-adv_21:
+rec_advance:
 	inc (ix+001h)
 	ret
 ; AE25h. Calls 0809Eh and sets the state to 1.
-set_09:
+rec_turn_a:
 	call bank_04_05.neg_dpos0
 	ld b,(ix+020h)
 	ld c,(ix+024h)
-lae2eh:
+rec_turn:
 	ld (ix+001h),001h
 	ld a,(ix+00fh)
 	inc (ix+00fh)
 	rra
 	ld d,(ix+022h)
 	ld e,(ix+023h)
-	jr nc,lae48h
+	jr nc,rec_turn_store
 	ld b,c
 	ld d,(ix+026h)
 	ld e,(ix+027h)
-lae48h:
+rec_turn_store:
 	ld (ix+014h),b
 	ld (ix+012h),d
 	ld (ix+013h),e
 	ret
 ; AE52h. Dispatches the state.
-go_52:
+rec_run_b:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw adv_21,adv_82,set_08,clr_0c
+	defw rec_advance,rec_wait_cell,rec_turn_b,rec_resume
 ; AE60h. Calls 0808Eh and sets the state to 1.
-set_08:
+rec_turn_b:
 	call bank_04_05.neg_dpos1
 	ld b,(ix+021h)
 	ld c,(ix+025h)
-	jr lae2eh
+	jr rec_turn
 dir_vel_tab:
 	defb 000h,0ffh,000h,000h,000h,001h,000h,000h,000h,000h,000h,0ffh,000h,000h,000h,001h
-scan_0a_p4:
+kind0a_blit_p4:
 	ld a,(pager_index)
 	cp 004h
 	ret nz
 ; AE81h. Walks the actors at CE00h for kind 0Ah.
-scan_0a:
+kind0a_blit_all:
 	ld ix,0ce00h
 	ld b,018h
-lae87h:
+kind0a_blit_loop:
 	push bc
 	ld a,(ix+000h)
 	cp 00ah
-	jr nz,laeafh
+	jr nz,kind0a_blit_next
 	call bank_04_05.actor_cell
-	jr nz,laeafh
+	jr nz,kind0a_blit_next
 	ld a,(ix+00bh)
 	cp 009h
-	jr nz,laea8h
+	jr nz,kind0a_blit_one
 	ld a,(0cb21h)
 	cp 003h
-	jr z,laea8h
+	jr z,kind0a_blit_one
 	ld a,(0cacdh)
 	and a
-	jr nz,laeafh
-laea8h:
+	jr nz,kind0a_blit_next
+kind0a_blit_one:
 	ld (ix+00dh),000h
-	call de_06
-laeafh:
+	call blit_de_0706
+kind0a_blit_next:
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	djnz lae87h
+	djnz kind0a_blit_loop
 	ret
 ; AEB8h. DE is 0706h, then it checks 08100h.
-de_76:
+blit_flip_76:
 	ld de,00706h
 ; AEBBh. Calls 08100h and returns when that is NZ.
-nz_00:
+blit_other_page:
 	call bank_04_05.actor_cell
 	ret nz
 	ld a,(ix+00bh)
 	cp 009h
-	jr nz,laed2h
+	jr nz,blit_other_page_go
 	ld a,(0cb21h)
 	cp 003h
-	jr z,laed2h
+	jr z,blit_other_page_go
 	ld a,(0cacdh)
 	and a
 	ret nz
-laed2h:
+blit_other_page_go:
 	ld hl,0ca42h
 	ld a,(hl)
 	push af
 	xor 001h
 	ld (hl),a
 	push hl
-	call blit_ix
+	call blit_sprite_ix
 	pop hl
 	pop af
 	ld (hl),a
 	ret
 ; AEE2h. DE is 0706h, then it blits.
-de_06:
+blit_de_0706:
 	ld de,00706h
 ; AEE5h. Stores DE in idx0 and idx1 and calls 0741Eh.
-blit_ix:
+blit_sprite_ix:
 	ld (0ca4ch),de
 	ld a,(ix+00dh)
 	ld hl,blit_tab
@@ -1959,72 +1949,69 @@ blit_ix:
 	call 0741eh
 	jp page_04_08
 ; AF0Bh. Dispatches the state.
-go_af:
+kind0a_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw ret_af,arm_38,dn_22,dn_43,ph_6f,mov_7f
+	defw kind0a_00_none,kind0a_01_arm,kind0a_02_wait,kind0a_03_wait,kind0a_04_phase,kind0a_05_fall
 ; AF1Dh. Reloads byte 0Eh and joins the state advance.
-arm_38:
-	call rnd_e
-	jr laf31h
+kind0a_01_arm:
+	call kind0a_rand_wait
+	jr kind0a_rand_next
 ; AF22h. Counts byte 0Eh down, then runs the 0706h check.
-dn_22:
+kind0a_02_wait:
 	dec (ix+00eh)
 	ret nz
 	ld (ix+00dh),001h
-	call de_76
+	call blit_flip_76
 	ld (ix+00fh),008h
-laf31h:
-	call rnd_e
-laf34h:
+kind0a_rand_next:
+	call kind0a_rand_wait
+kind0a_advance:
 	inc (ix+001h)
-ret_af:
+kind0a_00_none:
 	ret
 ; AF38h. Stores a value from 04256h, masked to 7 and plus 4, in byte 0Eh.
-rnd_e:
+kind0a_rand_wait:
 	call 04256h
 	and 007h
 	add a,004h
 	ld (ix+00eh),a
 	ret
 ; AF43h. Counts byte 0Eh down, then steps byte 0Fh.
-dn_43:
+kind0a_03_wait:
 	dec (ix+00eh)
-laf46h:
 	ret nz
-laf47h:
 	dec (ix+00fh)
-	jr z,laf61h
-	call rnd_e
+	jr z,kind0a_done
+	call kind0a_rand_wait
 	ld a,(ix+00fh)
 	and 003h
 	ld hl,dir_frame_tab
-laf57h:
 	call add_hl_a
 	ld a,(hl)
 	ld (ix+00dh),a
-	jp de_76
-laf61h:
+	jp blit_flip_76
+kind0a_done:
 	xor a
 	ld (ix+001h),a
 	ld (ix+00dh),a
-	jp de_76
+	jp blit_flip_76
 dir_frame_tab:
 	defb 002h,003h,002h,004h
 ; AF6Fh. Calls 08100h. Phase of 2 or more advances the state.
-ph_6f:
+kind0a_04_phase:
 	call bank_04_05.actor_cell
 	ret nz
 	ld a,(0ca5fh)
 	cp 002h
-	jr nc,laf34h
+	jr nc,kind0a_advance
 	ld (ix+001h),000h
 	ret
 ; AF7Fh. Sets byte 0Dh to 5 and shifts bytes 3 and 5.
-mov_7f:
+kind0a_05_fall:
 	ld (ix+00dh),005h
 	ld de,00100h
-	call nz_00
+	call blit_other_page
 	ld a,(ix+003h)
 	add a,008h
 	ld (ix+003h),a
@@ -2051,58 +2038,56 @@ blit_afd7:
 blit_afdc:
 	defb 003h,004h,00ch,00fh,0bch,0bdh,0beh,095h,087h,096h,086h,086h,088h,086h,086h,088h
 ; AFECh. Dispatches the state.
-go_b0:
+step_i_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw rnd_b3,dn_fa,set_2e,dn_32
+	defw i0_wait,i1_wait,i2_arm,i3_end
 ; AFFAh. Counts byte 0Eh down, then calls 0902Eh.
-dn_fa:
+i1_wait:
 	dec (ix+00eh)
 	ret nz
 	call bank_04_05.flip_fr
-	jr lb006h
+	jr i_rand_wait
 ; B003h. Advances the state, then reloads byte 0Eh from 04256h.
-rnd_b3:
-	call inc_st
-lb006h:
+i0_wait:
+	call st_inc_08
+i_rand_wait:
 	call 04256h
 	and 007h
 	add a,004h
 	ld (ix+00eh),a
 	ret
 ; B011h. Sets byte 0Dh to 2 and byte 0Eh to 10h.
-set_2e:
+i2_arm:
 	ld (ix+00dh),002h
 	ld (ix+00eh),010h
 	call stub_15
 ; B01Ch. Advances the state.
-inc_st:
+st_inc_08:
 	inc (ix+001h)
 	ret
 ; B020h. Fills 10h bytes of the pattern at DAA0h.
-pat_a0:
+fill_pat_08:
 	dec a
 	ld hl,0daa0h
 	add a,a
 	add a,a
-lb026h:
 	add a,a
-lb027h:
 	add a,a
 	call add_hl_a
 	ld a,c
 	ld bc,0000fh
 	jp fill_with
 ; B032h. Counts byte 0Eh down and fills two patterns.
-dn_32:
+i3_end:
 	dec (ix+00eh)
 	jp z,bank_04_05.drop_13
 	ld a,(ix+02eh)
 	ld c,007h
-	call pat_a0
+	call fill_pat_08
 	ld a,(ix+02fh)
 	ld c,00ah
-	call pat_a0
+	call fill_pat_08
 	ld a,(ix+00eh)
 	rra
 	jp c,bank_04_05.flip_fr
@@ -2594,7 +2579,7 @@ cutscene_box_a:
 	pop bc
 	pop hl
 	call cutscene_box_draw
-	ld hl,lbd14h
+	ld hl,cutscene_text_a
 	ld de,03828h
 	call list_blit
 	ld hl,cutscene_wait
@@ -2631,7 +2616,6 @@ cutscene_box_draw:
 	ld a,(0ca42h)
 	ld c,007h
 	jp rect
-lbd14h:
 ; BD14h. Text list for cutscene_box_a.
 cutscene_text_a:
 	defb 026h,026h,05ch,0e6h,026h,071h,037h,02ch,04eh,0e0h,0ffh
@@ -2677,13 +2661,12 @@ cutscene_box_b:
 	pop bc
 	pop hl
 	call cutscene_box_draw
-	ld hl,lbd74h
+	ld hl,cutscene_text_b
 	ld de,04828h
 	call list_blit
 	ld hl,cutscene_wait
 	ld (hl),040h
 	jp cutscene_next
-lbd74h:
 ; BD74h. Text list for cutscene_box_b.
 cutscene_text_b:
 	defb 036h,026h,034h,05ch,0e0h,0ffh
