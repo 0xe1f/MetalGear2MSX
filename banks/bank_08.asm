@@ -2729,22 +2729,12 @@ lbc53h:
 	or a
 	ret z
 	jp lbe09h
+cutscene_step:
 	ld a,(0e1f1h)
 	call dispatch_a
-	halt
-	cp h
-	cp e
-	cp h
-	jp nz,01fbch
-	cp l
-	ld (053bdh),a
-	cp l
-	ld a,d
-	cp l
-	add a,l
-	cp l
-	and a
-	cp l
+	defw cutscene_init,0bcbbh,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
+	defw cutscene_end
+cutscene_init:
 	ld a,0ffh
 	ld (0e1f3h),a
 	ld hl,0caf0h
@@ -2778,6 +2768,7 @@ lbcb6h:
 	ld a,070h
 	ld (0e1f3h),a
 	jr lbcb6h
+cutscene_box_a:
 	ld hl,03024h
 	ld bc,06010h
 	push hl
@@ -2820,15 +2811,9 @@ sub_bcffh:
 	ld c,007h
 	jp rect
 lbd14h:
-	ld h,026h
-	ld e,h
-	and 026h
-	ld (hl),c
-	scf
-	inc l
-	ld c,(hl)
-	ret po
-	rst 38h
+cutscene_text_a:
+	defb 026h,026h,05ch,0e6h,026h,071h,037h,02ch,04eh,0e0h,0ffh
+cutscene_box_a_end:
 	ld hl,0e1f2h
 	dec (hl)
 	ret nz
@@ -2837,6 +2822,7 @@ lbd14h:
 	call sub_bcedh
 	call 06ab7h
 	jp lbcb6h
+cutscene_shake:
 	call sub_bd45h
 	ld hl,0e1f2h
 	dec (hl)
@@ -2855,6 +2841,7 @@ sub_bd45h:
 sub_bd4eh:
 	ld c,012h
 	jp WRTVDP
+cutscene_box_b:
 	ld hl,03024h
 	ld bc,06010h
 	push hl
@@ -2870,16 +2857,15 @@ sub_bd4eh:
 	ld (hl),040h
 	jp lbcb6h
 lbd74h:
-	ld (hl),026h
-	inc (hl)
-	ld e,h
-	ret po
-	rst 38h
+cutscene_text_b:
+	defb 036h,026h,034h,05ch,0e0h,0ffh
+cutscene_box_b_end:
 	ld hl,0e1f2h
 	dec (hl)
 	ret nz
 	call sub_bcedh
 	jp lbcb6h
+cutscene_scroll:
 	call sub_bdfah
 	ld hl,0e1f3h
 	inc (hl)
@@ -2898,6 +2884,7 @@ sub_bd9bh:
 	ld hl,0cb03h
 	inc (hl)
 	ret
+cutscene_end:
 	ld hl,0e1f2h
 	dec (hl)
 	ret nz
@@ -2993,297 +2980,31 @@ lbe35h:
 	ld de,list_bab5
 	ld hl,0db70h
 	jp 08de8h
-	jr nz,lbe8ch
-	ex af,af'
-	ld b,004h
-	inc b
-	inc bc
-	inc bc
-	ld (bc),a
-	ld (bc),a
-	ld (bc),a
-	ld (bc),a
-	ld bc,00101h
-lbe8ch:
-	ld bc,02033h
-	ld d,010h
-	dec c
-	dec bc
-	add hl,bc
-	ex af,af'
-	rlca
-	ld b,006h
-	dec b
-	dec b
-	inc b
-	inc b
-	inc b
-	jr c,lbec9h
-	jr nz,lbebah
-	dec d
-	ld de,00d0fh
-	inc c
-	ld a,(bc)
-	add hl,bc
-	add hl,bc
-	ex af,af'
-	rlca
-	rlca
-	ld b,03ah
-	cpl
-	daa
-	jr nz,lbecdh
-	rla
-	inc d
-	ld (de),a
-	djnz $+16
-	dec c
-	inc c
-	dec bc
-lbebah:
-	ld a,(bc)
-	ld a,(bc)
-	add hl,bc
-	dec sp
-	inc sp
-	dec hl
-	dec h
-	jr nz,lbedfh
-	add hl,de
-	ld d,014h
-	ld (de),a
-	djnz lbed8h
-lbec9h:
-	ld c,00dh
-	inc c
-	dec bc
-lbecdh:
-	inc a
-	dec (hl)
-	ld l,029h
-	inc h
-	jr nz,lbef0h
-	ld a,(de)
-	rla
-	dec d
-	inc d
-lbed8h:
-	ld (de),a
-	ld de,00f10h
-	ld c,03dh
-	scf
-lbedfh:
-	ld sp,0272ch
-	inc hl
-	jr nz,lbf02h
-	ld a,(de)
-	jr lbefeh
-	dec d
-	inc de
-	ld (de),a
-	ld de,03d10h
-	jr c,lbf23h
-lbef0h:
-	ld l,02ah
-	ld h,023h
-	jr nz,lbf13h
-	dec de
-	add hl,de
-	rla
-	ld d,015h
-	inc de
-	ld (de),a
-	dec a
-lbefeh:
-	add hl,sp
-	inc (hl)
-	jr nc,lbf2eh
-lbf02h:
-	jr z,lbf29h
-	ld (01e20h),hl
-	inc e
-	ld a,(de)
-	jr lbf22h
-	dec d
-	inc d
-	ld a,039h
-	dec (hl)
-	ld sp,02a2eh
-lbf13h:
-	daa
-	dec h
-	ld (01e20h),hl
-	inc e
-	ld a,(de)
-	add hl,de
-	rla
-	ld d,03eh
-	ld a,(03336h)
-	cpl
-lbf22h:
-	inc l
-lbf23h:
-	add hl,hl
-	daa
-	inc h
-	ld (01e20h),hl
-lbf29h:
-	inc e
-	dec de
-	add hl,de
-	jr $+64
-lbf2eh:
-	dec sp
-	scf
-	inc (hl)
-	ld sp,02b2eh
-	jr z,lbf5ch
-	inc h
-	ld (01e20h),hl
-	dec e
-	dec de
-	ld a,(de)
-	ld a,03bh
-	jr c,lbf76h
-	ld (02c2fh),a
-	ld hl,(02528h)
-	inc hl
-	ld (01e20h),hl
-	dec e
-	inc e
-	ld a,03bh
-	jr c,$+56
-	inc sp
-	jr nc,lbf82h
-	dec hl
-	add hl,hl
-	daa
-	dec h
-	inc hl
-	ld hl,01e20h
-lbf5ch:
-	dec e
-	ld a,03ch
-	add hl,sp
-	ld (hl),034h
-	ld sp,02c2fh
-	ld hl,(02628h)
-	dec h
-	inc hl
-	ld hl,01e20h
-	ccf
-	inc a
-	add hl,sp
-	scf
-	inc (hl)
-	ld (02d30h),a
-	dec hl
-lbf76h:
-	add hl,hl
-	jr z,lbf9fh
-	inc h
-	inc hl
-	ld hl,00020h
-	ld b,00ch
-	ld (de),a
-	add hl,de
-lbf82h:
-	rra
-	ld h,02ch
-	ld (03e38h),a
-	ld b,h
-	ld c,d
-	ld d,b
-	ld d,(hl)
-	ld e,h
-	ld h,d
-	ld l,b
-	ld l,l
-	ld (hl),e
-	ld a,c
-	ld a,(hl)
-	add a,h
-	adc a,c
-	adc a,(hl)
-	sub e
-	sbc a,c
-	sbc a,(hl)
-	and d
-	and a
-	xor h
-	or c
-	or l
-	cp c
-lbf9fh:
-	cp (hl)
-	jp nz,0cac6h
-	adc a,0d1h
-	push de
-	ret c
-	call c,0e2dfh
-	push hl
-	rst 20h
-	jp pe,0efedh
-	pop af
-	di
-	push af
-	rst 30h
-	ret m
-	jp m,0fcfbh
-	defb 0fdh,0feh,0feh ;illegal sequence
-	rst 38h
-	rst 38h
-	rst 38h
-	nop
-	ld bc,000f7h
-	defb 0ddh,000h,0b5h ;illegal sequence
-	nop
-	add a,b
-	nop
-	ld b,d
-	nop
-	nop
-	nop
-	cp (hl)
-	rst 38h
-	add a,b
-	rst 38h
-	ld c,e
-	rst 38h
-	inc hl
-	rst 38h
-	add hl,bc
-	rst 38h
-	nop
-	rst 38h
-	add hl,bc
-	rst 38h
-	inc hl
-	rst 38h
-	ld c,e
-	rst 38h
-	add a,b
-	rst 38h
-	cp (hl)
-	rst 38h
-	nop
-	nop
-	ld b,d
-	nop
-	add a,b
-	nop
-	or l
-	nop
-	defb 0ddh,000h,0f7h ;illegal sequence
-	nop
-	nop
-	ld bc,000f7h
-	defb 0ddh,000h,0b5h ;illegal sequence
-	nop
-	add a,b
-	nop
-	ld b,d
-	nop
+	defb 020h,00dh,008h,006h,004h,004h,003h,003h,002h,002h,002h,002h,001h,001h,001h,001h
+	defb 033h,020h,016h,010h,00dh,00bh,009h,008h,007h,006h,006h,005h,005h,004h,004h,004h
+	defb 038h,02ah,020h,019h,015h,011h,00fh,00dh,00ch,00ah,009h,009h,008h,007h,007h,006h
+	defb 03ah,02fh,027h,020h,01bh,017h,014h,012h,010h,00eh,00dh,00ch,00bh,00ah,00ah,009h
+	defb 03bh,033h,02bh,025h,020h,01ch,019h,016h,014h,012h,010h,00fh,00eh,00dh,00ch,00bh
+	defb 03ch,035h,02eh,029h,024h,020h,01ch,01ah,017h,015h,014h,012h,011h,010h,00fh,00eh
+	defb 03dh,037h,031h,02ch,027h,023h,020h,01dh,01ah,018h,016h,015h,013h,012h,011h,010h
+	defb 03dh,038h,033h,02eh,02ah,026h,023h,020h,01dh,01bh,019h,017h,016h,015h,013h,012h
+	defb 03dh,039h,034h,030h,02ch,028h,025h,022h,020h,01eh,01ch,01ah,018h,017h,015h,014h
+	defb 03eh,039h,035h,031h,02eh,02ah,027h,025h,022h,020h,01eh,01ch,01ah,019h,017h,016h
+	defb 03eh,03ah,036h,033h,02fh,02ch,029h,027h,024h,022h,020h,01eh,01ch,01bh,019h,018h
+	defb 03eh,03bh,037h,034h,031h,02eh,02bh,028h,026h,024h,022h,020h,01eh,01dh,01bh,01ah
+	defb 03eh,03bh,038h,035h,032h,02fh,02ch,02ah,028h,025h,023h,022h,020h,01eh,01dh,01ch
+	defb 03eh,03bh,038h,036h,033h,030h,02eh,02bh,029h,027h,025h,023h,021h,020h,01eh,01dh
+	defb 03eh,03ch,039h,036h,034h,031h,02fh,02ch,02ah,028h,026h,025h,023h,021h,020h,01eh
+	defb 03fh,03ch,039h,037h,034h,032h,030h,02dh,02bh,029h,028h,026h,024h,023h,021h,020h
+curve_bf7d:
+	defb 000h,006h,00ch,012h,019h,01fh,026h,02ch,032h,038h,03eh,044h,04ah,050h,056h,05ch
+	defb 062h,068h,06dh,073h,079h,07eh,084h,089h,08eh,093h,099h,09eh,0a2h,0a7h,0ach,0b1h
+	defb 0b5h,0b9h,0beh,0c2h,0c6h,0cah,0ceh,0d1h,0d5h,0d8h,0dch,0dfh,0e2h,0e5h,0e7h,0eah
+	defb 0edh,0efh,0f1h,0f3h,0f5h,0f7h,0f8h,0fah,0fbh,0fch,0fdh,0feh,0feh,0ffh,0ffh,0ffh
+	defb 000h,001h,0f7h,000h,0ddh,000h,0b5h,000h,080h,000h,042h,000h,000h,000h,0beh,0ffh
+	defb 080h,0ffh,04bh,0ffh,023h,0ffh,009h,0ffh,000h,0ffh,009h,0ffh,023h,0ffh,04bh,0ffh
+	defb 080h,0ffh,0beh,0ffh,000h,000h,042h,000h,080h,000h,0b5h,000h,0ddh,000h,0f7h,000h
+	defb 000h,001h,0f7h,000h,0ddh,000h,0b5h,000h,080h,000h,042h,000h
 	ret nz
 	ld hl,0d8a4h
 	jp 0b3e5h
