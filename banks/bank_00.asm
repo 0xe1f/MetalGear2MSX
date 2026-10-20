@@ -434,7 +434,7 @@ draw_chrome:
 	call 06ff9h
 	call bar_rect
 ; Clear the bar, then paint bar_level in AAh.
-; phase 0 returns. Otherwise page pair 04 and call l9889h.
+; phase 0 returns. Otherwise page pair 04 and call 9889h.
 ; That call continues when phase is at least 2.
 draw_bar:
 	call bar_clear

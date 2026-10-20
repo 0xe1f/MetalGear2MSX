@@ -15226,7 +15226,7 @@ apply_id:
 	call box_open
 	pop af
 	ret
-; BD9Bh. Pass A-1 to sub_beceh and store 1 at CAC7h.
+; BD9Bh. Pass A-1 to box_open and store 1 at CAC7h.
 id_32:
 	dec a
 	call box_open
