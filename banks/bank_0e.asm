@@ -418,7 +418,7 @@ la223h:
 ; A22Eh. Draws the list at HL. FFh ends it. Each pair is an 8 by 8 LMMM with A = 80h, and the next byte is added to D.
 row_8:
 	ld de,060a0h
-	ld hl,la24eh
+	ld hl,row_list
 la234h:
 	ld a,(hl)
 	inc a
@@ -440,38 +440,19 @@ la234h:
 	ld d,a
 	inc hl
 	jr la234h
-la24eh:
-	jr la260h
-	inc c
-	ret pe
-	ex af,af'
-	ld b,090h
-	ex af,af'
-	dec b
-	adc a,b
-	ex af,af'
-	ld b,030h
-	ex af,af'
-	dec b
-	add a,b
-	ex af,af'
-	rlca
-la260h:
-	ld (hl),b
-	ex af,af'
-	ld b,0d0h
-	ex af,af'
-	inc b
-	ret c
-	ex af,af'
-	dec b
-	ret c
-	ex af,af'
-	dec b
-	ret po
-	ex af,af'
-	ex af,af'
-	rst 38h
+row_list:
+	defb 018h,010h,00ch
+	defb 0e8h,008h,006h
+	defb 090h,008h,005h
+	defb 088h,008h,006h
+	defb 030h,008h,005h
+	defb 080h,008h,007h
+	defb 070h,008h,006h
+	defb 0d0h,008h,004h
+	defb 0d8h,008h,005h
+	defb 0d8h,008h,005h
+	defb 0e0h,008h,008h
+	defb 0ffh
 ; A270h. HL, DE, and C are a copy from the other page. The height becomes C minus CAFCh, then a second copy uses twice the original C.
 band_c:
 	push bc
@@ -549,7 +530,7 @@ go_2c:
 ; A323h. Blacks the first colors, arms the list at A7DEh, clears page 0, and calls 06C27h.
 open_0:
 	call black_f
-	ld hl,la7deh
+	ld hl,list_a7de
 	ld a,00ch
 	ld de,02840h
 	call arm_list
@@ -570,11 +551,11 @@ step_65:
 	call tick_f
 	ret c
 	call copy_70a
-	ld hl,la800h
+	ld hl,list_a800
 	ld a,008h
 	ld de,00820h
 	call arm_list
-	ld de,la766h
+	ld de,fade_pal_0
 	call arm_pal
 	call vdp_wait
 	call color_f
@@ -591,7 +572,7 @@ y_38:
 	ld a,(0ca33h)
 	cp 038h
 	ret c
-	ld de,la766h
+	ld de,fade_pal_0
 	jp fade_pal
 la384h:
 	ld hl,00080h
@@ -608,7 +589,7 @@ step_80:
 	jp copy_70
 la39dh:
 	call clear_a
-	ld hl,la847h
+	ld hl,list_a847
 	ld a,00ch
 	ld de,00850h
 	call arm_list
@@ -621,7 +602,7 @@ clr_64:
 	ret c
 	ld d,000h
 	call clear_page
-	ld hl,la85dh
+	ld hl,list_a85d
 	ld a,008h
 	ld de,03840h
 	call arm_list
@@ -633,11 +614,11 @@ step_6b:
 	call tick_f
 	ret c
 	call copy_18a
-	ld hl,la870h
+	ld hl,list_a870
 	ld a,008h
 	ld de,00840h
 	call arm_list
-	ld de,la784h
+	ld de,fade_pal_1
 	call arm_pal
 	call color_f
 ; A3EAh. Advances CA2Ch.
@@ -648,7 +629,7 @@ next_2c:
 ; A3EFh. Carry fades the palette at 7840h. Then CA2Eh becomes 0080h and CA38h becomes 41h.
 step_78:
 	call blit_10
-	ld de,la784h
+	ld de,fade_pal_1
 	jp c,fade_pal
 	ld hl,00080h
 	ld (0ca2eh),hl
@@ -664,7 +645,7 @@ step_6a:
 	jp copy_18
 la411h:
 	call clear_b
-	ld hl,la895h
+	ld hl,list_a895
 	ld a,008h
 	ld de,00820h
 	call arm_list
@@ -677,7 +658,7 @@ clr_6c:
 	ret c
 	ld d,000h
 	call clear_page
-	ld hl,la8eah
+	ld hl,list_a8ea
 	ld a,00ch
 	ld de,01838h
 	call arm_list
@@ -689,11 +670,11 @@ step_6f:
 	call tick_f
 	ret c
 	call copy_68a
-	ld hl,la90ch
+	ld hl,list_a90c
 	ld a,008h
 	ld de,00820h
 	call arm_list
-	ld de,la7a2h
+	ld de,fade_pal_2
 	call arm_pal
 	call vdp_wait
 	call color_f
@@ -701,7 +682,7 @@ step_6f:
 ; A464h. Carry fades the palette at 7A20h. Then CA38h becomes 41h and CA2Eh becomes 0080h.
 step_7a:
 	call blit_10
-	ld de,la7a2h
+	ld de,fade_pal_2
 	jp c,fade_pal
 	call arm_41
 	ld hl,00080h
@@ -717,7 +698,7 @@ step_6e:
 	jp copy_68
 la487h:
 	call clear_c
-	ld hl,la962h
+	ld hl,list_a962
 	ld a,008h
 	ld de,00838h
 	call arm_list
@@ -729,11 +710,11 @@ clr_6d:
 	call tick_38
 	ret c
 	call copy_a0a
-	ld hl,la9a1h
+	ld hl,list_a9a1
 	ld a,008h
 	ld de,00820h
 	call arm_list
-	ld de,la7c0h
+	ld de,fade_pal_3
 	call arm_pal
 	call vdp_wait
 	call color_f
@@ -745,7 +726,7 @@ step_73:
 	ld a,(0ca33h)
 	cp 038h
 	ret c
-	ld de,la7c0h
+	ld de,fade_pal_3
 	jp fade_pal
 la4d0h:
 	call arm_41
@@ -762,7 +743,7 @@ step_72:
 	jp copy_a0
 la4eah:
 	call clear_d
-	ld hl,la9f9h
+	ld hl,list_a9f9
 	ld a,008h
 	ld de,00838h
 	call arm_list
@@ -775,7 +756,7 @@ clr_73:
 	ret c
 	ld d,000h
 	call clear_page
-	ld hl,laa28h
+	ld hl,list_aa28
 	ld a,00ch
 	ld de,01050h
 la512h:
@@ -1152,642 +1133,80 @@ clear_d:
 	xor a
 	ld d,a
 	jp hmmv
-la766h:
-	nop
-	nop
-	nop
-	nop
-	ld bc,01201h
-	ld (bc),a
-	inc hl
-	inc bc
-	inc (hl)
-	inc b
-	ld b,l
-	dec b
-	ld d,(hl)
-	ld b,030h
-	ld bc,00350h
-	ld h,b
-	ld b,074h
-	rlca
-	ld d,b
-	nop
-	ld (hl),a
-	rlca
-	nop
-	nop
-la784h:
-	nop
-	nop
-	jr nz,$+3
-	ld sp,04102h
-	inc bc
-	ld d,c
-	inc b
-	ld (hl),e
-	ld b,010h
-	ld (bc),a
-	ld hl,03002h
-	nop
-	ld b,b
-	nop
-	ld d,c
-	ld (bc),a
-	inc bc
-	ld bc,00204h
-	ld b,h
-	inc b
-	halt
-	rlca
-la7a2h:
-	nop
-	nop
-	ld bc,01201h
-	ld (bc),a
-	inc hl
-	inc bc
-	inc (hl)
-	inc b
-	ld b,l
-	dec b
-	ld d,(hl)
-	ld b,065h
-	ld b,030h
-	ld bc,00120h
-	halt
-	rlca
-	ld h,l
-	ld b,000h
-	nop
-	ld b,b
-	ld (bc),a
-	jr nc,la7c2h
-la7c0h:
-	nop
-	nop
-la7c2h:
-	ld (hl),a
-	rlca
-	jr nc,$+4
-	ld bc,00203h
-	dec b
-	inc bc
-	ld (bc),a
-	ld b,005h
-	ld (hl),a
-	rlca
-	ld bc,05202h
-	inc bc
-	ld h,e
-	inc b
-	ld (hl),h
-	dec b
-	ld (hl),l
-	ld b,075h
-	rlca
-	ld b,h
-la7ddh:
-	inc b
-la7deh:
-	pop de
-	jp nc,0d3d2h
-	nop
-	ld bc,00302h
-	set 1,e
-	set 7,(hl)
-	inc b
-	dec b
-	adc a,l
-	ld b,007h
-	ex af,af'
-	adc a,(hl)
-	add hl,bc
-	ld bc,00a8fh
-	cp 091h
-	sub d
-	sub e
-	sub h
-	sub l
-	sub (hl)
-	sub a
-	sbc a,b
-	sbc a,0ffh
-la800h:
-	dec bc
-	or (hl)
-	rst 18h
-	inc c
-	or (hl)
-	sbc a,c
-	sbc a,d
-	adc a,(hl)
-	dec c
-	ld c,00fh
-	adc a,(hl)
-	djnz la81fh
-	sbc a,e
-	cp 09ch
-	ld (de),a
-	sbc a,l
-	sbc a,(hl)
-	rst 18h
-	inc de
-	inc d
-	adc a,(hl)
-	inc d
-	dec d
-	ld d,017h
-	sbc a,a
-	jr $+19
-la81fh:
-	cp 019h
-	jr $-98
-	jp po,0df97h
-	sbc a,a
-	adc a,l
-	and c
-	ld a,(de)
-	inc b
-	dec de
-	adc a,a
-	inc e
-	sbc a,l
-	cp 0a2h
-	sbc a,b
-	ret po
-	dec e
-	adc a,(hl)
-	ld e,01fh
-	pop hl
-	sbc a,a
-	jr nz,$+35
-	adc a,(hl)
-	ld (09423h),hl
-	cp 008h
-	sub l
-	sub (hl)
-	sub a
-	sbc a,b
-	sbc a,0ffh
-la847h:
-	sub l
-	sub b
-	sub l
-	rst 18h
-	inc h
-	jr la7ddh
-	dec h
-	sbc a,l
-	sbc a,c
-	sub a
-	ld h,098h
-	and e
-	sbc a,a
-	cp 097h
-	sbc a,b
-	set 1,e
-	set 7,a
-la85dh:
-	inc c
-	daa
-	and h
-	jr z,la88bh
-	sbc a,c
-	ld hl,(zero_2c)
-	defb 0fdh,048h,02ch ;illegal sequence
-	sbc a,l
-	and (hl)
-	sub (hl)
-	sub a
-	sbc a,b
-	sbc a,0ffh
-la870h:
-	or (hl)
-	dec l
-	rst 18h
-	inc c
-	ld c,0dfh
-	inc c
-	ld l,027h
-	sbc a,h
-	cpl
-	jr nc,$-87
-	xor b
-	ld sp,00efeh
-	rst 18h
-	or a
-	cp b
-	cp c
-	cp d
-	cp e
-	cp h
-	cp b
-	cp l
-	sbc a,h
-la88bh:
-	ld (03433h),a
-	dec (hl)
-	cp 0a5h
-	ld (hl),037h
-	sbc a,0ffh
-la895h:
-	or a
-	cp b
-	cp c
-	cp d
-	cp e
-	cp h
-	cp b
-	cp l
-	adc a,l
-	inc b
-	dec b
-	inc de
-	ld c,08eh
-	ret po
-	cp 038h
-	add hl,sp
-	ld a,(03b1dh)
-	inc a
-	dec a
-	ld a,03fh
-	pop hl
-	adc a,a
-	ld b,b
-	ld b,c
-	rst 18h
-	ld b,d
-	cp 038h
-	add hl,sp
-	and h
-	xor c
-	and (hl)
-	sbc a,b
-	dec e
-	dec sp
-	inc a
-	adc a,a
-	ld b,e
-	sub a
-	rst 18h
-	inc b
-	dec b
-	cp 0a4h
-	ld b,h
-	ld b,l
-	adc a,(hl)
-	dec e
-	ld b,(hl)
-	ld b,a
-	adc a,a
-	ld c,b
-	xor d
-	sbc a,b
-	ld (bc),a
-	rst 18h
-	cpl
-	ld c,0feh
-	sbc a,h
-	ld c,c
-	sub l
-	sub (hl)
-	ld c,d
-	ld c,e
-	ld c,h
-	ld c,l
-	ld c,(hl)
-	adc a,a
-	ld c,a
-	ld (de),a
-	sub l
-	sbc a,b
-	adc a,(hl)
-	cp 0a4h
-	xor c
-	xor b
-	sbc a,0ffh
-la8eah:
-	dec e
-	ld d,b
-	ld d,c
-	adc a,a
-	ld d,d
-	add hl,sp
-	sub l
-	sbc a,b
-	inc b
-	dec b
-	sbc a,h
-	ld d,e
-	xor e
-	cp 0e0h
-	dec e
-	adc a,(hl)
-	ld e,01fh
-	pop hl
-	and l
-	ld d,h
-	adc a,a
-	ld d,l
-	xor h
-	sub e
-	sub h
-	cp 095h
-	sub (hl)
-	sub a
-	sbc a,b
-	sbc a,0ffh
-la90ch:
-	ld b,l
-	ld d,(hl)
-	rst 18h
-	call nc,000d3h
-	adc a,l
-	and b
-	xor l
-	sub h
-	ld d,a
-	xor (hl)
-	xor a
-	sbc a,b
-	inc d
-	cp 058h
-	adc a,(hl)
-	ld e,c
-	ld e,d
-	ld e,e
-	ld e,h
-	adc a,(hl)
-	ld e,l
-	ld e,(hl)
-	and l
-	ld e,a
-	ld h,b
-	ld h,c
-	ld h,d
-	sbc a,h
-	cp 063h
-	or b
-	ld h,h
-	xor a
-	rst 18h
-	ld e,c
-	ld e,d
-	sbc a,h
-	ld h,l
-	xor (hl)
-	xor b
-	ld b,066h
-	sbc a,c
-	ld bc,067feh
-	cp (hl)
-	cp a
-	ret nz
-	pop bc
-	cp e
-	and l
-	ld l,b
-	or c
-	xor a
-	sbc a,c
-	sub a
-	sbc a,l
-	sbc a,l
-	inc b
-	cp 005h
-	adc a,l
-	ld l,c
-	ld l,d
-	sbc a,c
-	cp (hl)
-	cp a
-	ret nz
-	pop bc
-	cp e
-	ld l,e
-	ld l,h
-	sbc a,h
-	ld l,l
-	ld l,(hl)
-	cp 095h
-	sub (hl)
-	sub a
-	sbc a,b
-	sbc a,0ffh
-la962h:
-	xor h
-	or d
-	sbc a,c
-	inc c
-	rst 18h
-	jp nz,0c4c3h
-	adc a,(hl)
-	ld l,a
-	inc hl
-	ld (hl),b
-	ld h,0dfh
-	cp 0d5h
-	sub 0d7h
-	ret p
-	ret c
-	exx
-	jp c,071dbh
-	ld (hl),d
-	sbc a,h
-	sub d
-	and (hl)
-	sub (hl)
-	inc l
-	cp 073h
-	ld (hl),h
-	adc a,(hl)
-	ld e,c
-	ld e,d
-	adc a,a
-	ld (hl),l
-	halt
-	and a
-	xor b
-	sub h
-	sub a
-	sub e
-	ld (hl),a
-	ld l,a
-	cp 023h
-	ret po
-	rst 10h
-	sub 0dch
-	sub 0ddh
-	pop hl
-	and l
-	ld a,b
-	ld a,c
-	or e
-	xor a
-	sbc a,b
-	sbc a,0ffh
-la9a1h:
-	ret po
-	rst 10h
-	sub 0dch
-	sub 0ddh
-	pop hl
-	adc a,a
-	ld a,d
-	and (hl)
-	sub (hl)
-	inc b
-	dec b
-	adc a,l
-	ld d,e
-	cp 0abh
-	rst 18h
-	ld a,e
-	ld a,h
-	ld a,l
-	ld a,(hl)
-	sbc a,h
-	ld a,a
-	add a,b
-	sbc a,0c5h
-	add a,0c7h
-	ret z
-	adc a,(hl)
-	cp 070h
-	add a,c
-	sbc a,h
-	ld d,l
-	add a,d
-	and a
-	xor b
-	sbc a,b
-	or h
-	sbc a,h
-	rst 18h
-	jp nz,0c4c3h
-	adc a,a
-	cp 083h
-	xor a
-	sbc a,b
-	ret
-	jp z,0cccbh
-	ret nz
-	call 0848dh
-	dec bc
-	add a,l
-	inc c
-	rst 18h
-	cp 0b7h
-	cp b
-	cp c
-	cp d
-	cp e
-	cp h
-	cp b
-	cp l
-	sbc a,h
-	sub d
-	and (hl)
-	sub (hl)
-	add a,(hl)
-	add a,a
-	or e
-	cp 0afh
-	sub (hl)
-	sub l
-	sbc a,l
-	and (hl)
-	sbc a,b
-	sbc a,0ffh
-la9f9h:
-	or a
-	cp b
-	cp c
-	cp d
-	cp e
-	cp h
-	cp b
-	cp l
-	adc a,l
-	dec e
-	dec sp
-	inc a
-	sub h
-	ret po
-	rst 10h
-	cp 0d6h
-	call c,0ddd6h
-	pop hl
-	sbc a,h
-	sub d
-	and (hl)
-	sub (hl)
-	ld (08833h),a
-	adc a,c
-	adc a,a
-	adc a,d
-	cp 050h
-	sub l
-	sub d
-	sub e
-	sub h
-	sub l
-	sub (hl)
-	sub a
-	xor b
-	adc a,(hl)
-	and h
-	xor c
-	xor b
-	sbc a,0ffh
-laa28h:
-	xor (hl)
-	or l
-	sub b
-	adc a,e
-	adc a,0cfh
-	ret nc
-	cp b
-	adc a,(hl)
-	ld (hl),a
-	ld l,a
-	inc hl
-	and l
-	cp 004h
-	dec b
-	adc a,a
-	adc a,h
-	sub b
-	xor h
-	sub e
-	sub h
-	sub l
-	sub (hl)
-	sub a
-	xor b
-	sbc a,0ffh
-	inc b
-	nop
-	nop
-	dec b
-	nop
-	nop
-	ld b,000h
-	nop
-	ex af,af'
-	nop
-	nop
-	rst 38h
-	inc b
-	ld de,00501h
-	ld (00602h),hl
-	inc sp
-	inc bc
-	ex af,af'
-	inc sp
-	inc bc
-	rst 38h
+fade_pal_0:
+	defb 000h,000h,000h,000h,001h,001h,012h,002h,023h,003h,034h,004h,045h,005h,056h
+	defb 006h,030h,001h,050h,003h,060h,006h,074h,007h,050h,000h,077h,007h,000h,000h
+fade_pal_1:
+	defb 000h,000h,020h,001h,031h,002h,041h,003h,051h,004h,073h,006h,010h,002h,021h
+	defb 002h,030h,000h,040h,000h,051h,002h,003h,001h,004h,002h,044h,004h,076h,007h
+fade_pal_2:
+	defb 000h,000h,001h,001h,012h,002h,023h,003h,034h,004h,045h,005h,056h,006h,065h
+	defb 006h,030h,001h,020h,001h,076h,007h,065h,006h,000h,000h,040h,002h,030h,002h
+fade_pal_3:
+	defb 000h,000h,077h,007h,030h,002h,001h,003h,002h,005h,003h,002h,006h,005h,077h
+	defb 007h,001h,002h,052h,003h,063h,004h,074h,005h,075h,006h,075h,007h,044h,004h
+list_a7de:
+	defb 0d1h,0d2h,0d2h,0d3h,000h,001h,002h,003h,0cbh,0cbh,0cbh,0feh
+	defb 004h,005h,08dh,006h,007h,008h,08eh,009h,001h,08fh,00ah,0feh
+	defb 091h,092h,093h,094h,095h,096h,097h,098h,0deh,0ffh
+list_a800:
+	defb 00bh,0b6h,0dfh,00ch,0b6h,099h,09ah,08eh,00dh,00eh,00fh,08eh,010h,011h,09bh,0feh
+	defb 09ch,012h,09dh,09eh,0dfh,013h,014h,08eh,014h,015h,016h,017h,09fh,018h,011h,0feh
+	defb 019h,018h,09ch,0e2h,097h,0dfh,09fh,08dh,0a1h,01ah,004h,01bh,08fh,01ch,09dh,0feh
+	defb 0a2h,098h,0e0h,01dh,08eh,01eh,01fh,0e1h,09fh,020h,021h,08eh,022h,023h,094h,0feh
+	defb 008h,095h,096h,097h,098h,0deh,0ffh
+list_a847:
+	defb 095h,090h,095h,0dfh,024h,018h,08fh,025h,09dh,099h,097h,026h,098h,0a3h,09fh,0feh
+	defb 097h,098h,0cbh,0cbh,0cbh,0ffh
+list_a85d:
+	defb 00ch,027h,0a4h,028h,029h,099h,02ah,02bh,0a5h,0fdh,048h,02ch,09dh,0a6h,096h,097h
+	defb 098h,0deh,0ffh
+list_a870:
+	defb 0b6h,02dh,0dfh,00ch,00eh,0dfh,00ch,02eh,027h,09ch,02fh,030h,0a7h,0a8h,031h,0feh
+	defb 00eh,0dfh,0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,09ch,032h,033h,034h,035h,0feh
+	defb 0a5h,036h,037h,0deh,0ffh
+list_a895:
+	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,08dh,004h,005h,013h,00eh,08eh,0e0h,0feh
+	defb 038h,039h,03ah,01dh,03bh,03ch,03dh,03eh,03fh,0e1h,08fh,040h,041h,0dfh,042h,0feh
+	defb 038h,039h,0a4h,0a9h,0a6h,098h,01dh,03bh,03ch,08fh,043h,097h,0dfh,004h,005h,0feh
+	defb 0a4h,044h,045h,08eh,01dh,046h,047h,08fh,048h,0aah,098h,002h,0dfh,02fh,00eh,0feh
+	defb 09ch,049h,095h,096h,04ah,04bh,04ch,04dh,04eh,08fh,04fh,012h,095h,098h,08eh,0feh
+	defb 0a4h,0a9h,0a8h,0deh,0ffh
+list_a8ea:
+	defb 01dh,050h,051h,08fh,052h,039h,095h,098h,004h,005h,09ch,053h,0abh,0feh
+	defb 0e0h,01dh,08eh,01eh,01fh,0e1h,0a5h,054h,08fh,055h,0ach,093h,094h,0feh
+	defb 095h,096h,097h,098h,0deh,0ffh
+list_a90c:
+	defb 045h,056h,0dfh,0d4h,0d3h,000h,08dh,0a0h,0adh,094h,057h,0aeh,0afh,098h,014h,0feh
+	defb 058h,08eh,059h,05ah,05bh,05ch,08eh,05dh,05eh,0a5h,05fh,060h,061h,062h,09ch,0feh
+	defb 063h,0b0h,064h,0afh,0dfh,059h,05ah,09ch,065h,0aeh,0a8h,006h,066h,099h,001h,0feh
+	defb 067h,0beh,0bfh,0c0h,0c1h,0bbh,0a5h,068h,0b1h,0afh,099h,097h,09dh,09dh,004h,0feh
+	defb 005h,08dh,069h,06ah,099h,0beh,0bfh,0c0h,0c1h,0bbh,06bh,06ch,09ch,06dh,06eh,0feh
+	defb 095h,096h,097h,098h,0deh,0ffh
+list_a962:
+	defb 0ach,0b2h,099h,00ch,0dfh,0c2h,0c3h,0c4h,08eh,06fh,023h,070h,026h,0dfh,0feh
+	defb 0d5h,0d6h,0d7h,0f0h,0d8h,0d9h,0dah,0dbh,071h,072h,09ch,092h,0a6h,096h,02ch,0feh
+	defb 073h,074h,08eh,059h,05ah,08fh,075h,076h,0a7h,0a8h,094h,097h,093h,077h,06fh,0feh
+	defb 023h,0e0h,0d7h,0d6h,0dch,0d6h,0ddh,0e1h,0a5h,078h,079h,0b3h,0afh,098h,0deh,0ffh
+list_a9a1:
+	defb 0e0h,0d7h,0d6h,0dch,0d6h,0ddh,0e1h,08fh,07ah,0a6h,096h,004h,005h,08dh,053h,0feh
+	defb 0abh,0dfh,07bh,07ch,07dh,07eh,09ch,07fh,080h,0deh,0c5h,0c6h,0c7h,0c8h,08eh,0feh
+	defb 070h,081h,09ch,055h,082h,0a7h,0a8h,098h,0b4h,09ch,0dfh,0c2h,0c3h,0c4h,08fh,0feh
+	defb 083h,0afh,098h,0c9h,0cah,0cbh,0cch,0c0h,0cdh,08dh,084h,00bh,085h,00ch,0dfh,0feh
+	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,09ch,092h,0a6h,096h,086h,087h,0b3h,0feh
+	defb 0afh,096h,095h,09dh,0a6h,098h,0deh,0ffh
+list_a9f9:
+	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,08dh,01dh,03bh,03ch,094h,0e0h,0d7h,0feh
+	defb 0d6h,0dch,0d6h,0ddh,0e1h,09ch,092h,0a6h,096h,032h,033h,088h,089h,08fh,08ah,0feh
+	defb 050h,095h,092h,093h,094h,095h,096h,097h,0a8h,08eh,0a4h,0a9h,0a8h,0deh,0ffh
+list_aa28:
+	defb 0aeh,0b5h,090h,08bh,0ceh,0cfh,0d0h,0b8h,08eh,077h,06fh,023h,0a5h,0feh
+list_aa36:
+	defb 004h,005h,08fh,08ch,090h,0ach,093h,094h,095h,096h,097h,0a8h,0deh,0ffh
+pal_set_a:
+	defb 004h,000h,000h,005h,000h,000h,006h,000h,000h,008h,000h,000h,0ffh
+pal_set_b:
+	defb 004h,011h,001h,005h,022h,002h,006h,033h,003h,008h,033h,003h,0ffh
 ; AA5Eh. Pager 12h and screen 8 step the two slots at D4C0h.
 walk_d4:
 	ld a,(0ca4ah)
@@ -1934,7 +1353,7 @@ put_d4:
 	inc l
 	inc c
 	ld a,(ix+00fh)
-	ld de,lab96h
+	ld de,step_77_tab
 	call add_de_a
 	ld a,(de)
 	ld (hl),a
@@ -1963,14 +1382,8 @@ lab7ch:
 fill_f:
 	ld bc,0000fh
 	jp fill_with
-lab96h:
-	ld b,b
-	ld c,b
-	ld d,b
-	ld e,b
-	ld h,b
-	ld l,b
-	jr nc,$+58
+step_77_tab:
+	defb 040h,048h,050h,058h,060h,068h,030h,038h
 ; AB9Eh. CA77h set jumps to 086A4h. Otherwise it dispatches the state through the word table that follows the call.
 step_77:
 	ld a,(0ca77h)
@@ -1979,7 +1392,7 @@ step_77:
 	ld hl,06bcch
 	call 086d5h
 	ld a,(ix+001h)
-	ld hl,labc5h
+	ld hl,step_77_jt
 	call 0424eh
 	ld a,(ix+00ch)
 	call 08085h
@@ -1988,21 +1401,10 @@ step_77:
 	cp 004h
 	ret nc
 	jp 08671h
-labc5h:
-	rst 10h
-	xor e
-	xor 0abh
-	rst 38h
-	xor e
-	ex af,af'
-	xor h
-	ld h,0ach
-	jr nc,$-82
-	ld l,e
-	xor h
-	defb 0edh ;next byte illegal after ed
-	xor h
-	cp 0ach
+step_77_jt:
+	defw labd7h,dec_e,nz_f8,y_60,nz_26,clr_3c,tick_11,wait_ed
+	defw wait_fe
+labd7h:
 	ld a,(0ca50h)
 	cp (ix+00ah)
 	ret nz
@@ -2182,25 +1584,13 @@ lad27h:
 lad28h:
 	ld (ix+016h),a
 	ld a,b
-	ld hl,lad38h
+	ld hl,kind_jt_ad38
 	call 0424eh
 	ld a,(ix+00ch)
 	jp 08085h
-lad38h:
-	ld c,b
-	xor l
-	ld c,l
-	xor l
-	sub (hl)
-	xor l
-	ld (00faeh),a
-	xor a
-	scf
-	xor a
-	ld (hl),a
-	xor a
-	xor e
-	xor a
+kind_jt_ad38:
+	defw lad48h,load_4,drift,turn_a,tick_f0,pick_3,laf77h,tick_e
+lad48h:
 	ld (ix+016h),000h
 	ret
 ; AD4Dh. field 1Ah selects four bytes at AD86h for the two dpos words and the timer. move becomes 3.
@@ -2208,7 +1598,7 @@ load_4:
 	ld a,(ix+01ah)
 	add a,a
 	add a,a
-	ld hl,lad86h
+	ld hl,load_4_tab
 	call add_hl_a
 	ld a,(hl)
 	ld (ix+007h),a
@@ -2230,16 +1620,9 @@ load_4:
 	ld (ix+00ch),003h
 	call 06b59h
 	jp adv_st
-lad86h:
-	cp 000h
-	nop
-	inc d
-	defb 0fdh,000h,000h ;illegal sequence
-	ex af,af'
-	cp 080h
-	ld bc,0fe0fh
-	add a,b
-	cp 00fh
+load_4_tab:
+	defb 0feh,000h,000h,014h,0fdh,000h,000h,008h
+	defb 0feh,080h,001h,00fh,0feh,080h,0feh,00fh
 ; AD96h. Counts the timer down. Zero saves the dpos words, clamps pos0 to 4Ah..A8h, and stores a new timer of 0..1Fh.
 drift:
 	dec (ix+00eh)
@@ -2368,7 +1751,7 @@ lae76h:
 	inc a
 	add a,a
 	add a,a
-	ld hl,lad86h
+	ld hl,load_4_tab
 	call add_hl_a
 	dec hl
 	ld a,(hl)
@@ -2376,7 +1759,7 @@ lae76h:
 	ld (ix+00ch),003h
 	ld (ix+001h),005h
 	call 06b59h
-	ld hl,laf6fh
+	ld hl,frame_tab_af6f
 ; AEB3h. field 1Ah selects the byte at HL, and that byte is stored as frame.
 byte_1a:
 	ld a,(ix+01ah)
@@ -2387,7 +1770,7 @@ byte_1a:
 laebeh:
 	call near_d8
 	jr c,lae76h
-	ld hl,laf73h
+	ld hl,frame_tab_af73
 	call byte_1a
 	ld (ix+00ch),000h
 	ld (ix+00eh),018h
@@ -2455,7 +1838,7 @@ pick_3:
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,lafd5h
+	ld hl,byte_1a_tab
 	call add_hl_a
 	ld a,(ix+01ah)
 	cp 002h
@@ -2478,15 +1861,11 @@ laf5ch:
 	ld (ix+00ch),a
 	ld (ix+001h),a
 	ret
-laf6fh:
-	ex af,af'
-	add hl,bc
-	ld a,(bc)
-	dec bc
-laf73h:
-	ld (bc),a
-	nop
-	ld b,004h
+frame_tab_af6f:
+	defb 008h,009h,00ah,00bh
+frame_tab_af73:
+	defb 002h,000h,006h,004h
+laf77h:
 	ld (ix+00eh),00ch
 	ld (ix+00dh),080h
 	ld (ix+00ch),000h
@@ -2535,19 +1914,8 @@ hide_8:
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-lafd5h:
-	inc e
-	ld h,b
-	add hl,bc
-	or b
-	ld h,b
-	ex af,af'
-	ld (hl),b
-	inc h
-	dec bc
-	ld (hl),b
-	sbc a,h
-	ld a,(bc)
+byte_1a_tab:
+	defb 01ch,060h,009h,0b0h,060h,008h,070h,024h,00bh,070h,09ch,00ah
 	ld a,003h
 	ld (0caadh),a
 	ld a,(0ca4ah)
@@ -2861,7 +2229,7 @@ lb22ah:
 count_ce:
 	ld a,(0cab5h)
 	and 007h
-	ld hl,lb261h
+	ld hl,count_base_tab
 	call add_hl_a
 	ld c,(hl)
 	push ix
@@ -2882,14 +2250,8 @@ lb253h:
 	ld a,c
 	ld (0d427h),a
 	ret
-lb261h:
-	inc bc
-	inc bc
-	inc b
-	dec b
-	ld b,007h
-	ex af,af'
-	ex af,af'
+count_base_tab:
+	defb 003h,003h,004h,005h,006h,007h,008h,008h
 ; B269h. Calls 09CA1h for each live slot of the six at D460h.
 step_46:
 	ld ix,0d460h
@@ -4863,97 +4225,19 @@ pg_0b:
 	ret nz
 	ld hl,0d69ch
 	jr both_1
-	ret po
-	jr z,pg_0b
-	ld sp,hl
-	ld h,080h
-	ei
-	inc b
-lbf9bh:
-	ret po
-	ld d,b
-	push af
-	ld sp,hl
-	ld h,080h
-	ei
-	rlca
-	ret po
-	jr z,lbf9bh
-	ld sp,hl
-	ld h,080h
-	ei
-	dec b
-lbfabh:
-	ret po
-	ld d,b
-	push af
-	ld sp,hl
-	ld h,080h
-	ei
-	ld b,0e0h
-	jr z,lbfabh
-	ld sp,hl
-	ld h,080h
-	ei
-	ld (bc),a
-lbfbbh:
-	ret po
-	ld d,b
-	push af
-	ld sp,hl
-	ld h,080h
-	ei
-	ld b,0e0h
-	jr z,lbfbbh
-	ld sp,hl
-	ld h,080h
-	ei
-	inc b
-	ret po
-	ret nz
-	ret po
-	ret nz
-	ld a,(iy+07fh)
-	cp 002h
-	push af
-	ld sp,hl
-lbfd6h:
-	ld b,a
-	add a,b
-	ei
-	ld b,0e0h
-	jr z,lbfd6h
-	ld b,a
-	add a,b
-lbfdfh:
-	ret po
-	ld d,b
-	push af
-	ld sp,hl
-	ld b,a
-	add a,b
-	ei
-	ld b,0e0h
-	jr z,lbfdfh
-	ld sp,hl
-	ld b,a
-	add a,b
-	ei
-	inc b
-lbfefh:
-	ret po
-	ld d,b
-	push af
-	ld sp,hl
-	ld b,a
-	add a,b
-	ei
-	rlca
-	ret po
-	jr z,lbfefh
-	ld sp,hl
-	ld b,a
-	add a,b
-	ei
-	dec b
-	ret po
+; BF93h. Records of 8 bytes to the end of the bank, no reader found yet.
+tail_recs:
+	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h
+	defb 0e0h,050h,0f5h,0f9h,026h,080h,0fbh,007h
+	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,005h
+	defb 0e0h,050h,0f5h,0f9h,026h,080h,0fbh,006h
+	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,002h
+	defb 0e0h,050h,0f5h,0f9h,026h,080h,0fbh,006h
+	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h
+	defb 0e0h,0c0h,0e0h,0c0h,0fdh,07eh,07fh,0feh
+	defb 002h,0f5h,0f9h,047h,080h,0fbh,006h,0e0h
+	defb 028h,0f9h,047h,080h,0e0h,050h,0f5h,0f9h
+	defb 047h,080h,0fbh,006h,0e0h,028h,0f5h,0f9h
+	defb 047h,080h,0fbh,004h,0e0h,050h,0f5h,0f9h
+	defb 047h,080h,0fbh,007h,0e0h,028h,0f5h,0f9h
+	defb 047h,080h,0fbh,005h,0e0h
