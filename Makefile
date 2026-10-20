@@ -4,6 +4,8 @@
 #   make verify     SHA-1 check against MetalGear2.sha1
 #   make coverage   Shields.io JSON under generated/badges/ (does not edit README)
 #   make banks      extract leftover 8 KiB bins / drop migrated ones
+#   make music      BGM Ogg files in music/ (runs the game's sound driver)
+#   make sfx        SFX Ogg files in sfx/
 #
 # Prerequisite: tools/sjasmplus (tools/workbench/bin/install-sjasmplus)
 
@@ -13,6 +15,13 @@ SRC      := MetalGear2.asm
 OUT      := MetalGear2.rom
 SHA1FILE := MetalGear2.sha1
 
-.PHONY: banks
+# Needs MetalGear2.rom (make) and ffmpeg.
+.PHONY: banks music sfx
 banks:
 	tools/workbench/msx/split-rom.sh
+
+music:
+	python3 tools/psgplay.py
+
+sfx:
+	python3 tools/psgplay.py --sfx
