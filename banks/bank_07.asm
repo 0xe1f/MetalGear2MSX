@@ -782,14 +782,14 @@ hit_sc:
 	ld (0d8c2h),a
 	ld a,(0d7e2h)
 	bit 5,a
-	jr z,la5b8h
+	jr z,hit_sc_skip
 	ld a,b
 	cp 005h
-	jr nz,la5b8h
+	jr nz,hit_sc_skip
 	xor a
 	ld (0d8c2h),a
 	ret
-la5b8h:
+hit_sc_skip:
 	inc hl
 	ld de,0d8c6h
 	ldi
@@ -1000,60 +1000,60 @@ cells_50:
 	pop bc
 	ld a,(0d8c2h)
 	cp 003h
-	jp z,la7d6h
+	jp z,cells_50_skip9
 	cp 005h
-	jr z,la782h
+	jr z,cells_50_skip3
 	cp 007h
-	jr z,la771h
+	jr z,cells_50_skip2
 	cp 008h
-	jr z,la794h
+	jr z,cells_50_skip5
 	cp 009h
-	jr z,la7b5h
+	jr z,cells_50_skip7
 	cp 00ah
-	jp nz,la7e1h
+	jp nz,cells_50_skip10
 	ld hl,0ca50h
 	push bc
 	ld a,(0d8cdh)
 	cp 001h
 	ld bc,00106h
-	jr z,la76bh
+	jr z,cells_50_skip
 	ld bc,00c07h
-la76bh:
+cells_50_skip:
 	ld (hl),b
 	inc hl
 	ld (hl),c
 	pop bc
-	jr la7e1h
-la771h:
+	jr cells_50_skip10
+cells_50_skip2:
 	ld a,(0d8cdh)
 	cp 001h
-	jr nz,la7e1h
+	jr nz,cells_50_skip10
 	ld hl,0ca50h
 	ld (hl),001h
 	inc hl
 	ld (hl),009h
-	jr la7e1h
-la782h:
+	jr cells_50_skip10
+cells_50_skip3:
 	ld hl,0ca50h
 	ld (hl),004h
 	ld a,(0d8cdh)
 	rla
-	jr nc,la78fh
+	jr nc,cells_50_skip4
 	ld (hl),00ch
-la78fh:
+cells_50_skip4:
 	inc hl
 	ld (hl),007h
-	jr la7e1h
-la794h:
+	jr cells_50_skip10
+cells_50_skip5:
 	ld a,(0d8cdh)
 	rla
-	jr nc,la7a4h
+	jr nc,cells_50_skip6
 	ld hl,0ca50h
 	ld (hl),005h
 	inc hl
 	ld (hl),005h
-	jr la7e1h
-la7a4h:
+	jr cells_50_skip10
+cells_50_skip6:
 	ld hl,0ca50h
 	ld (hl),001h
 	inc hl
@@ -1062,16 +1062,16 @@ la7a4h:
 	ld (0ca76h),a
 	ld a,b
 	jp 08d98h
-la7b5h:
+cells_50_skip7:
 	ld a,(0d8cdh)
 	rla
-	jr nc,la7c5h
+	jr nc,cells_50_skip8
 	ld hl,0ca50h
 	ld (hl),002h
 	inc hl
 	ld (hl),007h
-	jr la7e1h
-la7c5h:
+	jr cells_50_skip10
+cells_50_skip8:
 	ld hl,0ca50h
 	ld (hl),001h
 	inc hl
@@ -1080,19 +1080,19 @@ la7c5h:
 	ld (0ca76h),a
 	ld a,b
 	jp 08d98h
-la7d6h:
+cells_50_skip9:
 	ld a,(0d8cdh)
 	rla
-	jr nc,la7fdh
+	jr nc,cells_50_skip12
 	ld a,007h
 	ld (0ca51h),a
-la7e1h:
+cells_50_skip10:
 	xor a
 	ld (0ca76h),a
 	ld a,(0ca5fh)
 	and a
 	ld a,b
-	jr z,la7fah
+	jr z,cells_50_skip11
 	push af
 	cp 00ch
 	call z,07ad0h
@@ -1101,9 +1101,9 @@ la7e1h:
 	cp 006h
 	call z,07ad0h
 	pop af
-la7fah:
+cells_50_skip11:
 	jp 08d98h
-la7fdh:
+cells_50_skip12:
 	ld a,008h
 	ld (0ca51h),a
 	ld a,018h
@@ -1501,11 +1501,11 @@ pager_recs:
 grid_85:
 	ld a,(0dc85h)
 	or a
-	jr z,lab75h
+	jr z,grid_85_skip
 	call band_80
 	ld de,0307ch
 	call copy_14
-lab75h:
+grid_85_skip:
 	ld a,(0dc8dh)
 	or a
 	ret z
@@ -4432,7 +4432,7 @@ pg_c6:
 ex_bx:
 	exx
 	jp box_hit
-lbfc3h:
+ex_bx_tab:
 sine_07:
 	defw 000b5h
 	defw 00080h
