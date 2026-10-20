@@ -524,69 +524,65 @@ note_length_loop3:
 	djnz note_length_loop3
 note_length_skip4:
 	bit 4,(ix+chan.slide_flags)
-	jp z,bit2_3a_skip3
+	jp z,slide_cmp_end_skip3
 	bit 3,(ix+chan.slide_flags)
-	jp z,de_1112_skip
+	jp z,slide_cmp
 	res 3,(ix+chan.slide_flags)
-	jp bit2_3a_skip3
+	jp slide_cmp_end_skip3
 ; 444Ah. E is byte 11h and D is byte 12h.
-de_1112:
-de_1112_skip:
+slide_cmp:
 	ld e,(ix+chan.period_lo)
 	ld d,(ix+chan.period_hi)
 	ld a,h
 	cp d
-	jp c,bit2_3a_skip2
-	jp z,cp_le_skip
-de_1112_loop:
+	jp c,slide_cmp_end_skip2
+	jp z,slide_cmp_lo
+slide_cmp_loop:
 	set 7,(ix+chan.slide_flags)
-	jp bit2_3a_skip3
+	jp slide_cmp_end_skip3
 ; 445Fh. Compares L with E.
-cp_le:
-cp_le_skip:
+slide_cmp_lo:
 	ld a,l
 	cp e
-	jp c,bit2_3a_skip2
-	jp z,bit2_3a_skip
-	jp de_1112_loop
+	jp c,slide_cmp_end_skip2
+	jp z,slide_cmp_end
+	jp slide_cmp_loop
 ; 446Ah. Bit 2 of byte 3Ah set jumps to 4458h.
-bit2_3a:
-bit2_3a_skip:
+slide_cmp_end:
 	bit 2,(ix+chan.slide_flags)
-	jp nz,de_1112_loop
-bit2_3a_skip2:
+	jp nz,slide_cmp_loop
+slide_cmp_end_skip2:
 	res 7,(ix+chan.slide_flags)
-bit2_3a_skip3:
+slide_cmp_end_skip3:
 	ld (ix+chan.period_lo),l
 	ld (ix+chan.period_hi),h
 	bit 1,(ix+chan.flags_10)
-	jp z,res7_a_skip2
+	jp z,detune_sub_skip2
 	ld a,(ix+chan.detune)
 	bit 7,a
-	jp nz,res7_a_skip
+	jp nz,detune_sub
 	add a,(ix+chan.period_lo)
 	ld (ix+chan.period_lo),a
-	jp nc,res7_a_skip2
+	jp nc,detune_sub_skip2
 	inc (ix+chan.period_hi)
-	jp res7_a_skip2
+	jp detune_sub_skip2
 ; 4499h. Clears bit 7 of A.
-res7_a:
-res7_a_skip:
+detune_sub:
 	res 7,a
 	ld c,a
 	ld a,(ix+chan.period_lo)
 	sub c
 	ld (ix+chan.period_lo),a
-	jp nc,res7_a_skip2
+	jp nc,detune_sub_skip2
 	dec (ix+chan.period_hi)
-res7_a_skip2:
+detune_sub_skip2:
 	set 1,(ix+chan.flags_0f)
 	ld e,(ix+chan.period_lo)
 	ld d,(ix+chan.period_hi)
 	ld (ix+chan.out_period_lo),e
 	ld (ix+chan.out_period_hi),d
 	bit 5,(ix+chan.slide_flags)
-	jp z,sub_de_skip2
+	jp z,slide_mul_sub_skip2
 	res 6,(ix+chan.slide_flags)
 	ld l,(ix+chan.period_lo)
 	ld h,(ix+chan.period_hi)
@@ -594,23 +590,22 @@ res7_a_skip2:
 	ld d,000h
 	ld e,(ix+chan.slide_step)
 	bit 7,(ix+chan.slide_flags)
-	jp nz,sub_de_loop
-res7_a_loop:
+	jp nz,slide_mul_sub
+detune_sub_loop:
 	add hl,de
-	djnz res7_a_loop
-	jp sub_de_skip
+	djnz detune_sub_loop
+	jp slide_mul_sub_skip
 ; 44DFh. Subtracts DE from HL, B times.
-sub_de:
-sub_de_loop:
+slide_mul_sub:
 	sbc hl,de
-	djnz sub_de_loop
-sub_de_skip:
+	djnz slide_mul_sub
+slide_mul_sub_skip:
 	ld (ix+chan.out_period_lo),l
 	ld (ix+chan.out_period_hi),h
-sub_de_skip2:
+slide_mul_sub_skip2:
 	res 0,(ix+chan.slide_flags)
 	bit 7,(ix+chan.pitch_id)
-	jp z,sub_de_skip3
+	jp z,slide_mul_sub_skip3
 	ld a,(ix+chan.field_32)
 	inc a
 	ld (ix+chan.pitch_timer),a
@@ -621,20 +616,20 @@ sub_de_skip2:
 	ld a,(ix+chan.field_32)
 	or a
 	call z,pitch_env_step
-sub_de_skip3:
+slide_mul_sub_skip3:
 	ld a,(0c644h)
 	cp 010h
-	jp nz,sub_de_skip5
+	jp nz,slide_mul_sub_skip5
 	ld a,(0c68bh)
 	bit 0,a
-	jp z,sub_de_skip5
+	jp z,slide_mul_sub_skip5
 	ld a,(0c68bh)
 	bit 6,a
-	jp z,sub_de_skip4
+	jp z,slide_mul_sub_skip4
 	bit 7,a
-	jp nz,sub_de_skip5
+	jp nz,slide_mul_sub_skip5
 	set 7,a
-sub_de_skip4:
+slide_mul_sub_skip4:
 	res 1,a
 	res 5,a
 	ld (0c68bh),a
@@ -651,22 +646,22 @@ sub_de_skip4:
 	ld de,0c663h
 	ld bc,00020h
 	ldir
-sub_de_skip5:
+slide_mul_sub_skip5:
 	ld a,(ix+chan.wave_seq_flags)
 	bit 4,a
-	jp z,sub_de_skip7
+	jp z,slide_mul_sub_skip7
 	and 01fh
 	ld (ix+chan.wave_seq_flags),a
 	ld a,(ix+chan.env_id)
 	or a
-sub_de_skip6:
-	jp nz,sub_de_skip7
+slide_mul_sub_skip6:
+	jp nz,slide_mul_sub_skip7
 	ld a,(ix+chan.wave_seq0)
 	call wave_select
-sub_de_skip7:
+slide_mul_sub_skip7:
 	ld a,(ix+chan.env_id)
 	or a
-	jp z,res_2b_skip
+	jp z,venv_phase_reset
 	ld (ix+chan.field_22),000h
 	ld (ix+chan.field_23),000h
 	ld (ix+chan.field_24),000h
@@ -674,8 +669,7 @@ sub_de_skip7:
 	res 7,(ix+chan.env_id)
 	ret
 ; 4586h. Clears bits 2 and 3 of byte 2Bh.
-res_2b:
-res_2b_skip:
+venv_phase_reset:
 	res 2,(ix+chan.flags_2b)
 	res 3,(ix+chan.flags_2b)
 	ld (ix+chan.phase_time),000h
@@ -761,19 +755,18 @@ drum_start:
 	ld b,a
 	ld a,(0c580h)
 	cp 074h
-	jp nz,c_4674_skip
+	jp nz,drum_index
 	ld a,(0ca5fh)
 	cp 001h
-	jp nz,c_4674_skip
+	jp nz,drum_index
 	xor a
 	ld hl,drum_tab_a
-	jp c_4674_skip2
+	jp drum_index_skip2
 ; 4645h. Calls 4674h and doubles B.
-c_4674:
-c_4674_skip:
+drum_index:
 	call drum_table
 	ld a,b
-c_4674_skip2:
+drum_index_skip2:
 	add a,a
 	ld e,a
 	ld d,000h
@@ -799,43 +792,38 @@ drum_run:
 ; 4674h. Returns in HL the table of drum streams for the mode: bit 3 drum_tab_c, bit 4 drum_tab_d, otherwise drum_tab_a for octave 0 and drum_tab_b above it.
 drum_table:
 	bit 3,(ix+chan.mode)
-	jp nz,nz_17_skip
+	jp nz,drum_sel_c0
 	bit 4,(ix+chan.mode)
-	jp nz,nz_17b_skip
+	jp nz,drum_sel_d0
 	ld a,(ix+chan.octave)
 	or a
-	jp nz,hl_549e_skip
+	jp nz,drum_sel_b
 	ld hl,drum_tab_a
 	ret
 ; 468Dh. HL is 549Eh.
-hl_549e:
-hl_549e_skip:
+drum_sel_b:
 	ld hl,drum_tab_b
 	ret
 ; 4691h. Byte 17h set jumps to 469Ch.
-nz_17:
-nz_17_skip:
+drum_sel_c0:
 	ld a,(ix+chan.octave)
 	or a
-	jp nz,hl_54b6_skip
+	jp nz,drum_sel_c1
 	ld hl,drum_tab_c
 	ret
 ; 469Ch. HL is 54B6h.
-hl_54b6:
-hl_54b6_skip:
+drum_sel_c1:
 	ld hl,drum_tab_c
 	ret
 ; 46A0h. Byte 17h set jumps to 46ABh.
-nz_17b:
-nz_17b_skip:
+drum_sel_d0:
 	ld a,(ix+chan.octave)
 	or a
-	jp nz,hl_54ce_skip
+	jp nz,drum_sel_d1
 	ld hl,drum_tab_d
 	ret
 ; 46ABh. HL is 54CEh.
-hl_54ce:
-hl_54ce_skip:
+drum_sel_d1:
 	ld hl,drum_tab_d
 	ret
 ; 46AFh. The per-frame step of a channel, between commands. A drum stream in progress does only that. Otherwise slides, the pitch envelope, the volume envelope or ADSR, and the morph step on SCC 2.
@@ -892,23 +880,22 @@ slide_step:
 	bit 6,(ix+chan.slide_flags)
 	ret nz
 	bit 7,(ix+chan.slide_flags)
-	jp nz,hl_0c_skip
+	jp nz,slide_up_add
 	ld a,(ix+chan.out_period_lo)
 	ld h,(ix+chan.out_period_hi)
 	sbc a,(ix+chan.slide_step)
 	ld l,a
-	jp nc,hl_0c_skip2
+	jp nc,slide_up_add_skip2
 	dec h
-	jp hl_0c_skip2
+	jp slide_up_add_skip2
 ; 473Ah. L is byte 0Ch and H is byte 0Dh.
-hl_0c:
-hl_0c_skip:
+slide_up_add:
 	ld l,(ix+chan.out_period_lo)
 	ld h,(ix+chan.out_period_hi)
 	ld d,000h
 	ld e,(ix+chan.slide_step)
 	add hl,de
-hl_0c_skip2:
+slide_up_add_skip2:
 	ld (ix+chan.out_period_lo),l
 	ld (ix+chan.out_period_hi),h
 	dec (ix+chan.slide_count)
@@ -924,23 +911,22 @@ hl_0c_skip2:
 ; 4767h. Same move, for slide_flags bit 0: without the count.
 slide_step_b:
 	bit 7,(ix+chan.slide_flags)
-	jp nz,hl_0cb_skip
+	jp nz,slide_up_b_add
 	ld a,(ix+chan.out_period_lo)
 	ld h,(ix+chan.out_period_hi)
 	sbc a,(ix+chan.slide_step)
 	ld l,a
-	jp nc,hl_0cb_skip2
+	jp nc,slide_up_b_add_skip2
 	dec h
-	jp hl_0cb_skip2
+	jp slide_up_b_add_skip2
 ; 477Fh. L is byte 0Ch and H is byte 0Dh.
-hl_0cb:
-hl_0cb_skip:
+slide_up_b_add:
 	ld l,(ix+chan.out_period_lo)
 	ld h,(ix+chan.out_period_hi)
 	ld d,000h
 	ld e,(ix+chan.slide_step)
 	add hl,de
-hl_0cb_skip2:
+slide_up_b_add_skip2:
 	ld (ix+chan.out_period_lo),l
 	ld (ix+chan.out_period_hi),h
 	ret
@@ -1003,12 +989,11 @@ pitch_env_scale:
 	ld d,a
 pitch_env_scale_loop:
 	dec c
-	jp z,d_12_skip
+	jp z,pitch_env_scale_end
 	add a,d
 	jp pitch_env_scale_loop
 ; 47FAh. C is A and D is byte 12h.
-d_12:
-d_12_skip:
+pitch_env_scale_end:
 	ld c,a
 	ld d,(ix+chan.period_hi)
 	ret
@@ -1088,12 +1073,12 @@ adsr_calc:
 	jp z,adsr_calc_skip
 	ld a,(ix+chan.gate_ticks)
 	cp (ix+chan.delay)
-	jp nc,c_49f2_skip
+	jp nc,venv_release_call
 adsr_calc_skip:
 	bit 3,(ix+chan.flags_2b)
-	jp nz,dn_e_skip2
+	jp nz,venv_down_skip2
 	bit 1,(ix+chan.flags_2b)
-	jp z,dn_e_skip
+	jp z,venv_down
 	dec (ix+chan.field_2d)
 	ret nz
 	ld a,(ix+chan.field_2e)
@@ -1112,8 +1097,7 @@ adsr_calc_skip:
 	ld (ix+chan.phase_time),000h
 	ret
 ; 48B7h. Steps E down and calls 4923h.
-dn_e:
-dn_e_skip:
+venv_down:
 	dec e
 	call volume_clamp
 	ld a,(ix+chan.field_2c)
@@ -1122,47 +1106,45 @@ dn_e_skip:
 	ld (ix+chan.phase_time),001h
 	ld b,001h
 	set 3,(ix+chan.flags_2b)
-dn_e_skip2:
+venv_down_skip2:
 	bit 2,(ix+chan.flags_2b)
-	jp nz,bit4_3b_skip
+	jp nz,wave_seq_tick
 	ld a,(ix+chan.field_22)
 	or a
-	jp z,dn_e_skip4
+	jp z,venv_down_skip4
 	bit 4,(ix+chan.wave_seq_flags)
-	jp z,dn_e_skip3
+	jp z,venv_down_skip3
 	bit 5,(ix+chan.wave_seq_flags)
-	jp nz,dn_e_skip3
+	jp nz,venv_down_skip3
 	set 5,(ix+chan.wave_seq_flags)
 	ld a,(ix+chan.wave_seq1)
 	call wave_select
-dn_e_skip3:
+venv_down_skip3:
 	bit 4,(ix+chan.flags_2b)
-	jp nz,sub_22_skip
+	jp nz,venv_down_sub
 	ld a,b
 	cp (ix+chan.field_22)
 	ret nz
 	dec e
-dn_e_loop:
+venv_down_loop:
 	call volume_clamp
 	ld (ix+chan.phase_time),000h
 	inc (ix+chan.field_24)
 	ld a,(ix+chan.field_24)
 	cp (ix+chan.field_23)
 	ret nz
-dn_e_skip4:
+venv_down_skip4:
 	set 2,(ix+chan.flags_2b)
 	ret
 ; 4913h. D is byte 22h. A is E minus D.
-sub_22:
-sub_22_skip:
+venv_down_sub:
 	ld d,(ix+chan.field_22)
 	ld a,e
 	sub d
 	ld e,a
-	jp dn_e_loop
+	jp venv_down_loop
 ; 491Ch. Calls 49F2h. E is byte 0Eh.
-c_49f2:
-c_49f2_skip:
+venv_release_call:
 	call release_start
 	ld e,(ix+chan.out_volume)
 	ret
@@ -1176,8 +1158,7 @@ volume_clamp_skip:
 	ld e,(ix+chan.min_volume)
 	ret
 ; 492Fh. Returns when bit 4 of byte 3Bh is clear.
-bit4_3b:
-bit4_3b_skip:
+wave_seq_tick:
 	bit 4,(ix+chan.wave_seq_flags)
 	ret z
 	bit 6,(ix+chan.wave_seq_flags)
@@ -1333,46 +1314,43 @@ morph_tick:
 	set 7,(ix+chan.flags_2b)
 	ld a,(0c688h)
 	or a
-	jp z,set1_8b_skip
+	jp z,morph_mark_a
 	cp 00fh
-	jp z,set1_8bb_skip
+	jp z,morph_mark_b
 	ld a,(0c687h)
 	inc a
 	ld (0c687h),a
 	cp 010h
-	jp z,bit2_8b_skip
+	jp z,morph_check
 	ld a,(0c68bh)
 	bit 2,a
-	jp z,hl_c685_skip
+	jp z,morph_use_b
 	bit 5,a
-	jp z,hl_c685_skip
+	jp z,morph_use_b
 	ld hl,0c683h
 	jp morph_blend
 ; 4A86h. HL is C685h.
-hl_c685:
-hl_c685_skip:
+morph_use_b:
 	ld hl,0c685h
 	jp morph_blend
 ; 4A8Ch. Bit 2 of C68Bh clear jumps to 4B3Eh.
-bit2_8b:
-bit2_8b_skip:
+morph_check:
 	ld a,(0c68bh)
 	bit 2,a
-bit2_8b_skip2:
-	jp z,set1_8bb_skip
+morph_check_skip2:
+	jp z,morph_mark_b
 	ld a,(0c688h)
 	ld (0c687h),a
 	ld a,(0c68bh)
 	bit 5,a
-	jp z,c_4b46_skip
+	jp z,morph_to_b
 	call morph_copy_a
 	ld hl,0c685h
 	res 5,a
 	ld (0c68bh),a
 	jp morph_blend
 ; 4AB0h. Calls 4B46h. HL is C683h.
-c_4b46:
-c_4b46_skip:
+morph_to_b:
 	call morph_copy_b
 	ld hl,0c683h
 	set 5,a
@@ -1393,9 +1371,9 @@ morph_blend_loop:
 	ld a,(de)
 	add a,080h
 	cp c
-	jp z,sub_c_skip2
+	jp z,morph_sub_skip2
 	ld (ix+000h),c
-	jp c,sub_c_skip
+	jp c,morph_sub
 	sub c
 	call morph_step
 	push bc
@@ -1411,10 +1389,9 @@ morph_blend_loop2:
 	ld c,080h
 	sub c
 	ld (ix+000h),a
-	jp sub_c_skip2
+	jp morph_sub_skip2
 ; 4AF5h. Subtracts C from A.
-sub_c:
-sub_c_skip:
+morph_sub:
 	sub c
 	ld c,a
 	xor a
@@ -1425,9 +1402,9 @@ sub_c_skip:
 	ld a,(0c688h)
 	ld b,a
 	ld a,c
-sub_c_loop:
+morph_sub_loop:
 	add a,a
-	djnz sub_c_loop
+	djnz morph_sub_loop
 	pop bc
 	ld c,a
 	ld a,(ix+000h)
@@ -1435,7 +1412,7 @@ sub_c_loop:
 	ld c,080h
 	sub c
 	ld (ix+000h),a
-sub_c_skip2:
+morph_sub_skip2:
 	inc hl
 	inc de
 	inc ix
@@ -1454,8 +1431,7 @@ morph_step:
 	ld a,001h
 	ret
 ; 4B26h. Sets bit 1 of C68Bh.
-set1_8b:
-set1_8b_skip:
+morph_mark_a:
 	ld a,(0c68bh)
 	set 1,a
 	ld (0c68bh),a
@@ -1471,8 +1447,7 @@ morph_copy_a:
 	ldir
 	ret
 ; 4B3Eh. Sets bit 1 of C68Bh.
-set1_8bb:
-set1_8bb_skip:
+morph_mark_b:
 	ld a,(0c68bh)
 	set 1,a
 	ld (0c68bh),a
@@ -1502,11 +1477,11 @@ fade_tick:
 	ret nz
 	ld a,(0c640h)
 	bit 7,a
-	jp nz,ix_480_skip
+	jp nz,end_chans_480
 	bit 6,a
 	jp nz,fade_tick_skip2
 	bit 3,a
-	jp nz,ix_580_skip
+	jp nz,end_chans_580
 	bit 4,a
 	jp nz,fade_tick_skip
 	ld ix,0c480h
@@ -1531,8 +1506,7 @@ fade_tick_loop:
 	call fade_cancel
 	ret
 ; 4BB9h. IX is C480h, then it calls 4C19h.
-ix_480:
-ix_480_skip:
+end_chans_480:
 	ld ix,0c480h
 	call chan_end
 	ld ix,0c4c0h
@@ -1540,8 +1514,7 @@ ix_480_skip:
 	call fade_cancel
 	ret
 ; 4BCBh. IX is C580h, then it calls 4C19h.
-ix_580:
-ix_580_skip:
+end_chans_580:
 	ld ix,0c580h
 	call chan_end
 	jp fade_tick_loop
@@ -1552,35 +1525,32 @@ fade_volume:
 	jp nz,fade_subtract
 	ld a,(0c644h)
 	bit 7,(hl)
-	jp nz,z_0c_skip
+	jp nz,fade_test_0c
 	bit 6,(hl)
-	jp nz,z_b2_skip
+	jp nz,fade_test_b2
 	bit 3,(hl)
-	jp nz,z_d3_skip
+	jp nz,fade_test_d3
 	and 0f3h
 	ret z
 	jp fade_subtract
 ; 4BF5h. Returns when bits 2 and 3 of A are clear.
-z_0c:
-z_0c_skip:
+fade_test_0c:
 	and 00ch
 	ret z
 	jp fade_subtract
 ; 4BFBh. Returns when A masked with B2h is 0.
-z_b2:
-z_b2_skip:
+fade_test_b2:
 	and 0b2h
 	ret z
 	jp fade_subtract
 ; 4C01h. Returns when A masked with D3h is 0.
-z_d3:
-z_d3_skip:
+fade_test_d3:
 	and 0d3h
 	ret z
 ; 4C04h. E is E minus C642h, or 0. A muted channel (flags_0f bit 2) gets 0.
 fade_subtract:
 	bit 2,(ix+chan.flags_0f)
-	jp nz,e_00_skip
+	jp nz,fade_e_zero
 	ld a,(0c642h)
 	ld b,a
 	ld a,e
@@ -1590,8 +1560,7 @@ fade_subtract:
 	ld e,a
 	ret
 ; 4C16h. E is 0.
-e_00:
-e_00_skip:
+fade_e_zero:
 	ld e,000h
 	ret
 ; 4C19h. FFh in a stream: the channel is over. The song ids that end on PSG A (C644h is 1) tell the game: 82h and 88h set C690h, A6h C693h, A1h C692h, 86h C694h, 94h C695h, 73h C696h, 8Dh CB58h. On the channel at C580h (SCC 4), 8Ch and 8Eh set C68Eh. Then chan_clear.
@@ -1683,7 +1652,7 @@ chan_clear:
 	ret nc
 	cp 004h
 	ld hl,0c647h
-	jp nz,res_hl_skip
+	jp nz,flags_res23
 	res 0,(hl)
 	res 1,(hl)
 	bit 3,(hl)
@@ -1694,8 +1663,7 @@ chan_clear:
 	res 3,(hl)
 	ret
 ; 4CDEh. Clears bits 2 and 3 of the byte at HL.
-res_hl:
-res_hl_skip:
+flags_res23:
 	res 2,(hl)
 	res 3,(hl)
 	ret
@@ -1824,12 +1792,11 @@ cmd_glide:
 	inc de
 	ld a,(de)
 	cp 0d7h
-	jp z,st_bc_skip
+	jp z,cmd_slide_flags_bc
 	ld (ix+chan.slide_flags),038h
 	jp slide_params
 ; 4DE3h. Stores BCh in byte 3Ah.
-st_bc:
-st_bc_skip:
+cmd_slide_flags_bc:
 	ld (ix+chan.slide_flags),0bch
 	jp slide_params
 ; 4DEAh. Command DAh. slide_flags 2, with bit 7 set unless the next byte is D6h; reads slide_step.
@@ -1916,14 +1883,13 @@ cmd_drum_fmt_noise:
 	ld a,(0c644h)
 	cp 004h
 	ld a,(0c647h)
-	jp nz,set2_47_skip
+	jp nz,drum_fmt_set2
 	set 0,a
 	res 1,a
 	ld (0c647h),a
 	jp cmd_drum_fmt
 ; 4E66h. Sets bit 2 of A, clears bit 3, and stores it at C647h.
-set2_47:
-set2_47_skip:
+drum_fmt_set2:
 	set 2,a
 	res 3,a
 	ld (0c647h),a
@@ -1937,7 +1903,7 @@ cmd_noise_period:
 	ld a,(0c644h)
 	cp 004h
 	ld a,b
-	jp nz,st_46_skip
+	jp nz,drum_fmt_store_46
 	ld (0c645h),a
 	ld a,(0c647h)
 	set 0,a
@@ -1945,8 +1911,7 @@ cmd_noise_period:
 	ld (0c647h),a
 	ret
 ; 4E8Ch. Stores A at C646h and sets bit 2 of C647h.
-st_46:
-st_46_skip:
+drum_fmt_store_46:
 	ld (0c646h),a
 	ld a,(0c647h)
 	set 2,a
@@ -2091,7 +2056,7 @@ cmd_pitch_env:
 	or a
 	jp z,cmd_pitch_env_loop2
 	dec a
-	jp z,jp_7d_skip
+	jp z,cmd_pitch_env_tempo
 	ld c,a
 	ld a,(ix+chan.out_volume)
 cmd_pitch_env_loop:
@@ -2105,8 +2070,7 @@ cmd_pitch_env_loop2:
 	ld (ix+chan.pitch_mul),a
 	ret
 ; 4F87h. Jumps to 4F7Dh with byte 15h in A.
-jp_7d:
-jp_7d_skip:
+cmd_pitch_env_tempo:
 	ld a,(ix+chan.tempo)
 	jp cmd_pitch_env_loop2
 ; 4F8Dh. Command F1h. Clears bit 4 of wave_seq_flags and sets C68Bh to 1 (5 when bit 7 of the first byte is set). Loads C683h to C68Ah: two wave addresses (wave_addr), the step C688h and the rate C68Ah.
@@ -2161,13 +2125,12 @@ cmd_morph_bit3:
 	ld a,(de)
 	or a
 	ld a,(0c68bh)
-	jp z,res3_8b_skip
+	jp z,morph_bit3_clear
 	set 3,a
 	ld (0c68bh),a
 	ret
 ; 4FE5h. Clears bit 3 of A and stores it at C68Bh.
-res3_8b:
-res3_8b_skip:
+morph_bit3_clear:
 	res 3,a
 	ld (0c68bh),a
 	ret
@@ -2177,13 +2140,12 @@ cmd_morph_bit6:
 	ld a,(de)
 	or a
 	ld a,(0c68bh)
-	jp z,res6_8b_skip
+	jp z,morph_bit6_clear
 	set 6,a
 	ld (0c68bh),a
 	ret
 ; 4FFAh. Clears bit 6 of A and stores it at C68Bh.
-res6_8b:
-res6_8b_skip:
+morph_bit6_clear:
 	res 6,a
 	ld (0c68bh),a
 	ret
@@ -2259,14 +2221,13 @@ cmd_repeat:
 	inc b
 	ld a,(de)
 	cp b
-	jp z,clr_05_skip
+	jp z,repeat_a_clear
 	ld (ix+chan.repeat_a),b
 	ld e,(ix+chan.mark_lo)
 	ld d,(ix+chan.mark_hi)
 	ret
 ; 5072h. Clears byte 5.
-clr_05:
-clr_05_skip:
+repeat_a_clear:
 	ld (ix+chan.repeat_a),000h
 	ret
 ; 5077h. Command FCh. The next byte is a count, a word is the target. Counts repeat_b up and jumps to the target until the count, then skips it.
@@ -2276,7 +2237,7 @@ cmd_loop_to:
 	inc b
 	ld a,(de)
 	cp b
-	jp z,clr_06_skip
+	jp z,repeat_b_clear
 	ld (ix+chan.repeat_b),b
 ; 5084h. DE is the stream. Takes the address word after it as the new position (minus one).
 stream_jump:
@@ -2290,8 +2251,7 @@ stream_jump:
 	dec de
 	ret
 ; 508Dh. Clears byte 6.
-clr_06:
-clr_06_skip:
+repeat_b_clear:
 	inc de
 	inc de
 	ld (ix+chan.repeat_b),000h
@@ -2307,7 +2267,7 @@ cmd_mode:
 	ld (ix+chan.mode),a
 	cp 001h
 	ld a,b
-	jp z,a_01_skip
+	jp z,flags_restore
 	cp 001h
 	ret nz
 	ld a,(ix+chan.flags_10)
@@ -2319,8 +2279,7 @@ cmd_mode:
 	ld (ix+chan.flags_2b),a
 	ret
 ; 50BCh. Returns when A is 1.
-a_01:
-a_01_skip:
+flags_restore:
 	cp 001h
 	ret z
 	ld a,(ix+chan.kept_10)
@@ -2330,7 +2289,7 @@ a_01_skip:
 	ret
 ; 50CCh. The output stage of every frame: PSG flags, tone, noise, envelope and mixer writes, then the SCC scan, gate, flush and wave steps.
 tick_output:
-	call bit0_0f
+	call scc_gate_both
 	call psg_tone_out
 	call psg_noise_out
 	call psg_env_out
@@ -2340,7 +2299,7 @@ tick_output:
 	call scc_flush
 	jp scc_waves
 ; 50E7h. Returns when bit 0 of C40Fh is clear.
-bit0_0f:
+scc_gate_both:
 	ld a,(0c40fh)
 	bit 0,a
 	ret z
@@ -2387,16 +2346,15 @@ psg_chan_out:
 psg_noise_out:
 	ld hl,0c647h
 	bit 0,(hl)
-	jp z,bit1_hl_skip
+	jp z,psg_env_test
 	res 0,(hl)
 	set 1,(hl)
 	ld a,(0c645h)
 	ld e,a
 	ld a,006h
-	jp bit1_hl_skip2
+	jp psg_env_test_skip2
 ; 5141h. Returns when bit 1 of the byte at HL is set.
-bit1_hl:
-bit1_hl_skip:
+psg_env_test:
 	bit 1,(hl)
 	ret nz
 	bit 2,(hl)
@@ -2406,7 +2364,7 @@ bit1_hl_skip:
 	ld a,(0c646h)
 	ld e,a
 	ld a,006h
-bit1_hl_skip2:
+psg_env_test_skip2:
 	jp psg_write
 ; 5154h. Writes the envelope registers 11, 12 and 13 from C649h, C64Ah and C648h when flagged in C647h.
 psg_env_out:
@@ -2685,14 +2643,13 @@ scc_gate_scan_skip5:
 	ld hl,0c65ch
 	ld a,(hl)
 	cp e
-	jp z,res7_4c_skip
+	jp z,scc_gate_clear
 	ld (hl),e
 	ld hl,0c64ch
 	set 7,(hl)
 	ret
 ; 5326h. Clears bit 7 of C64Ch.
-res7_4c:
-res7_4c_skip:
+scc_gate_clear:
 	ld hl,0c64ch
 	res 7,(hl)
 	ret
@@ -2788,43 +2745,41 @@ scc_waves_skip:
 	ld (0c68bh),a
 	ld ix,0c500h
 	bit 7,(ix+chan.flags_2b)
-	jp z,de_9820_skip3
+	jp z,scc_wave_load_skip3
 	res 7,(ix+chan.flags_2b)
 	bit 0,a
-	jp z,de_9820_skip
+	jp z,scc_wave_load
 	set 4,a
 	ld (0c68bh),a
 	ld hl,0c663h
-	jp de_9820_skip2
+	jp scc_wave_load_skip2
 ; 5411h. L and H are bytes 1Bh and 1Ch. DE is 9820h.
-de_9820:
-de_9820_skip:
+scc_wave_load:
 	ld l,(ix+chan.wave_lo)
 	ld h,(ix+chan.wave_hi)
-de_9820_skip2:
+scc_wave_load_skip2:
 	ld de,09820h
 	call scc_wave_copy
-de_9820_skip3:
+scc_wave_load_skip3:
 	ld a,(0c68bh)
 	bit 3,a
-	jp z,z_2b4_skip
+	jp z,scc_wave_ch4
 	bit 4,a
-	jp z,z_2b4_skip3
+	jp z,scc_wave_ch4_skip3
 	ld hl,0c663h
-	jp z_2b4_skip2
+	jp scc_wave_ch4_skip2
 ; 5430h. IX is C540h. Bit 7 of byte 2Bh clear jumps to 544Bh.
-z_2b4:
-z_2b4_skip:
+scc_wave_ch4:
 	ld ix,0c540h
 	bit 7,(ix+chan.flags_2b)
-	jp z,z_2b4_skip3
+	jp z,scc_wave_ch4_skip3
 	res 7,(ix+chan.flags_2b)
 	ld l,(ix+chan.wave_lo)
 	ld h,(ix+chan.wave_hi)
-z_2b4_skip2:
+scc_wave_ch4_skip2:
 	ld de,09840h
 	call scc_wave_copy
-z_2b4_skip3:
+scc_wave_ch4_skip3:
 	ld ix,0c580h
 	bit 7,(ix+chan.flags_2b)
 	ret z
