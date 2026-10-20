@@ -109,234 +109,234 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 17 ---
+; --- bank 11 ---
     PHASE 0x6000
-    INCBIN "banks/bank17.bin"
+    INCBIN "banks/bank_11.bin"
+    DEPHASE
+
+; --- bank 12 ---
+    PHASE 0x8000
+    INCBIN "banks/bank_12.bin"
+    DEPHASE
+
+; --- bank 13 ---
+    PHASE 0xA000
+    INCBIN "banks/bank_13.bin"
+    DEPHASE
+
+; --- bank 14 ---
+    PHASE 0x4000
+    INCBIN "banks/bank_14.bin"
+    DEPHASE
+
+; --- bank 15 ---
+    PHASE 0x6000
+    INCBIN "banks/bank_15.bin"
+    DEPHASE
+
+; --- bank 16 ---
+    PHASE 0x8000
+    INCBIN "banks/bank_16.bin"
+    DEPHASE
+
+; --- bank 17 ---
+    PHASE 0xA000
+    INCBIN "banks/bank_17.bin"
     DEPHASE
 
 ; --- bank 18 ---
-    PHASE 0x8000
-    INCBIN "banks/bank18.bin"
+    PHASE 0x4000
+    INCBIN "banks/bank_18.bin"
     DEPHASE
 
 ; --- bank 19 ---
+    PHASE 0x6000
+    INCBIN "banks/bank_19.bin"
+    DEPHASE
+
+; --- bank 1A ---
+    PHASE 0x8000
+    INCBIN "banks/bank_1a.bin"
+    DEPHASE
+
+; --- bank 1B ---
     PHASE 0xA000
-    INCBIN "banks/bank19.bin"
+    INCBIN "banks/bank_1b.bin"
+    DEPHASE
+
+; --- bank 1C ---
+    PHASE 0x4000
+    INCBIN "banks/bank_1c.bin"
+    DEPHASE
+
+; --- bank 1D ---
+    PHASE 0x6000
+    INCBIN "banks/bank_1d.bin"
+    DEPHASE
+
+; --- bank 1E ---
+    PHASE 0x8000
+    INCBIN "banks/bank_1e.bin"
+    DEPHASE
+
+; --- bank 1F ---
+    PHASE 0xA000
+    INCBIN "banks/bank_1f.bin"
     DEPHASE
 
 ; --- bank 20 ---
     PHASE 0x4000
-    INCBIN "banks/bank20.bin"
+    INCBIN "banks/bank_20.bin"
     DEPHASE
 
 ; --- bank 21 ---
     PHASE 0x6000
-    INCBIN "banks/bank21.bin"
+    INCBIN "banks/bank_21.bin"
     DEPHASE
 
 ; --- bank 22 ---
     PHASE 0x8000
-    INCBIN "banks/bank22.bin"
+    INCBIN "banks/bank_22.bin"
     DEPHASE
 
 ; --- bank 23 ---
     PHASE 0xA000
-    INCBIN "banks/bank23.bin"
+    INCBIN "banks/bank_23.bin"
     DEPHASE
 
 ; --- bank 24 ---
     PHASE 0x4000
-    INCBIN "banks/bank24.bin"
+    INCBIN "banks/bank_24.bin"
     DEPHASE
 
 ; --- bank 25 ---
     PHASE 0x6000
-    INCBIN "banks/bank25.bin"
+    INCBIN "banks/bank_25.bin"
     DEPHASE
 
 ; --- bank 26 ---
     PHASE 0x8000
-    INCBIN "banks/bank26.bin"
+    INCBIN "banks/bank_26.bin"
     DEPHASE
 
 ; --- bank 27 ---
     PHASE 0xA000
-    INCBIN "banks/bank27.bin"
+    INCBIN "banks/bank_27.bin"
     DEPHASE
 
 ; --- bank 28 ---
     PHASE 0x4000
-    INCBIN "banks/bank28.bin"
+    INCBIN "banks/bank_28.bin"
     DEPHASE
 
 ; --- bank 29 ---
     PHASE 0x6000
-    INCBIN "banks/bank29.bin"
+    INCBIN "banks/bank_29.bin"
+    DEPHASE
+
+; --- bank 2A ---
+    PHASE 0x8000
+    INCBIN "banks/bank_2a.bin"
+    DEPHASE
+
+; --- bank 2B ---
+    PHASE 0xA000
+    INCBIN "banks/bank_2b.bin"
+    DEPHASE
+
+; --- bank 2C ---
+    PHASE 0x4000
+    INCBIN "banks/bank_2c.bin"
+    DEPHASE
+
+; --- bank 2D ---
+    PHASE 0x6000
+    INCBIN "banks/bank_2d.bin"
+    DEPHASE
+
+; --- bank 2E ---
+    PHASE 0x8000
+    INCBIN "banks/bank_2e.bin"
+    DEPHASE
+
+; --- bank 2F ---
+    PHASE 0xA000
+    INCBIN "banks/bank_2f.bin"
     DEPHASE
 
 ; --- bank 30 ---
-    PHASE 0x8000
-    INCBIN "banks/bank30.bin"
+    PHASE 0x4000
+    INCBIN "banks/bank_30.bin"
     DEPHASE
 
 ; --- bank 31 ---
-    PHASE 0xA000
-    INCBIN "banks/bank31.bin"
+    PHASE 0x6000
+    INCBIN "banks/bank_31.bin"
     DEPHASE
 
 ; --- bank 32 ---
-    PHASE 0x4000
-    INCBIN "banks/bank32.bin"
+    PHASE 0x8000
+    INCBIN "banks/bank_32.bin"
     DEPHASE
 
 ; --- bank 33 ---
-    PHASE 0x6000
-    INCBIN "banks/bank33.bin"
+    PHASE 0xA000
+    INCBIN "banks/bank_33.bin"
     DEPHASE
 
 ; --- bank 34 ---
-    PHASE 0x8000
-    INCBIN "banks/bank34.bin"
+    PHASE 0x4000
+    INCBIN "banks/bank_34.bin"
     DEPHASE
 
 ; --- bank 35 ---
-    PHASE 0xA000
-    INCBIN "banks/bank35.bin"
+    PHASE 0x6000
+    INCBIN "banks/bank_35.bin"
     DEPHASE
 
 ; --- bank 36 ---
-    PHASE 0x4000
-    INCBIN "banks/bank36.bin"
+    PHASE 0x8000
+    INCBIN "banks/bank_36.bin"
     DEPHASE
 
 ; --- bank 37 ---
-    PHASE 0x6000
-    INCBIN "banks/bank37.bin"
+    PHASE 0xA000
+    INCBIN "banks/bank_37.bin"
     DEPHASE
 
 ; --- bank 38 ---
-    PHASE 0x8000
-    INCBIN "banks/bank38.bin"
+    PHASE 0x4000
+    INCBIN "banks/bank_38.bin"
     DEPHASE
 
 ; --- bank 39 ---
-    PHASE 0xA000
-    INCBIN "banks/bank39.bin"
-    DEPHASE
-
-; --- bank 40 ---
-    PHASE 0x4000
-    INCBIN "banks/bank40.bin"
-    DEPHASE
-
-; --- bank 41 ---
     PHASE 0x6000
-    INCBIN "banks/bank41.bin"
+    INCBIN "banks/bank_39.bin"
     DEPHASE
 
-; --- bank 42 ---
+; --- bank 3A ---
     PHASE 0x8000
-    INCBIN "banks/bank42.bin"
+    INCBIN "banks/bank_3a.bin"
     DEPHASE
 
-; --- bank 43 ---
+; --- bank 3B ---
     PHASE 0xA000
-    INCBIN "banks/bank43.bin"
+    INCBIN "banks/bank_3b.bin"
     DEPHASE
 
-; --- bank 44 ---
+; --- bank 3C ---
     PHASE 0x4000
-    INCBIN "banks/bank44.bin"
+    INCBIN "banks/bank_3c.bin"
     DEPHASE
 
-; --- bank 45 ---
+; --- bank 3D ---
     PHASE 0x6000
-    INCBIN "banks/bank45.bin"
+    INCBIN "banks/bank_3d.bin"
     DEPHASE
 
-; --- bank 46 ---
+; --- bank 3E ---
     PHASE 0x8000
-    INCBIN "banks/bank46.bin"
-    DEPHASE
-
-; --- bank 47 ---
-    PHASE 0xA000
-    INCBIN "banks/bank47.bin"
-    DEPHASE
-
-; --- bank 48 ---
-    PHASE 0x4000
-    INCBIN "banks/bank48.bin"
-    DEPHASE
-
-; --- bank 49 ---
-    PHASE 0x6000
-    INCBIN "banks/bank49.bin"
-    DEPHASE
-
-; --- bank 50 ---
-    PHASE 0x8000
-    INCBIN "banks/bank50.bin"
-    DEPHASE
-
-; --- bank 51 ---
-    PHASE 0xA000
-    INCBIN "banks/bank51.bin"
-    DEPHASE
-
-; --- bank 52 ---
-    PHASE 0x4000
-    INCBIN "banks/bank52.bin"
-    DEPHASE
-
-; --- bank 53 ---
-    PHASE 0x6000
-    INCBIN "banks/bank53.bin"
-    DEPHASE
-
-; --- bank 54 ---
-    PHASE 0x8000
-    INCBIN "banks/bank54.bin"
-    DEPHASE
-
-; --- bank 55 ---
-    PHASE 0xA000
-    INCBIN "banks/bank55.bin"
-    DEPHASE
-
-; --- bank 56 ---
-    PHASE 0x4000
-    INCBIN "banks/bank56.bin"
-    DEPHASE
-
-; --- bank 57 ---
-    PHASE 0x6000
-    INCBIN "banks/bank57.bin"
-    DEPHASE
-
-; --- bank 58 ---
-    PHASE 0x8000
-    INCBIN "banks/bank58.bin"
-    DEPHASE
-
-; --- bank 59 ---
-    PHASE 0xA000
-    INCBIN "banks/bank59.bin"
-    DEPHASE
-
-; --- bank 60 ---
-    PHASE 0x4000
-    INCBIN "banks/bank60.bin"
-    DEPHASE
-
-; --- bank 61 ---
-    PHASE 0x6000
-    INCBIN "banks/bank61.bin"
-    DEPHASE
-
-; --- bank 62 ---
-    PHASE 0x8000
-    INCBIN "banks/bank62.bin"
+    INCBIN "banks/bank_3e.bin"
     DEPHASE
 
 ; --- bank 3F @ A000h ---
