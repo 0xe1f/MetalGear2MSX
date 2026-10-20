@@ -2723,20 +2723,23 @@ rec_bc2b:
 rec_bc3f:
 	defb 01eh,089h,004h,006h,01eh,039h,004h,007h,003h,001h,07eh,020h,004h,008h,07eh,0a9h
 	defb 004h,007h,002h,001h
-lbc53h:
-	call 0bc5eh
-	ld a,(0e1f0h)
+; BC53h. Seq_id 6 runs this once a frame. Runs cutscene_step. While cutscene_on is set it draws the sprites and lists with cutscene_draw.
+cutscene_tick:
+	call cutscene_step
+	ld a,(cutscene_on)
 	or a
 	ret z
-	jp lbe09h
+	jp cutscene_draw
+; BC5Eh. Dispatches cutscene_state.
 cutscene_step:
-	ld a,(0e1f1h)
+	ld a,(cutscene_state)
 	call dispatch_a
-	defw cutscene_init,0bcbbh,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
+	defw cutscene_init,cutscene_set_y,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
 	defw cutscene_end
+; BC76h. Step 0. Sets cutscene_y to FFh and CAF0h to 1, redraws the picture, draws the frame and sets pos0 to A8h and pos1 to 60h.
 cutscene_init:
 	ld a,0ffh
-	ld (0e1f3h),a
+	ld (cutscene_y),a
 	ld hl,0caf0h
 	ld (hl),001h
 	call screen_off
@@ -2761,35 +2764,42 @@ cutscene_init:
 	call strip_in
 	call vdp_wait
 	call screen_on
-lbcb6h:
-	ld hl,0e1f1h
+; BCB6h. Adds 1 to cutscene_state.
+cutscene_next:
+	ld hl,cutscene_state
 	inc (hl)
 	ret
+; BCBBh. Step 1. Sets cutscene_y to 70h and goes to the next step.
+cutscene_set_y:
 	ld a,070h
-	ld (0e1f3h),a
-	jr lbcb6h
+	ld (cutscene_y),a
+	jr cutscene_next
+; BCC2h. Step 2. Saves the 60h by 10h strip at (30h, 24h), draws the box there, blits cutscene_text_a at (28h, 38h), sets cutscene_wait to 40h and goes to the next step.
 cutscene_box_a:
 	ld hl,03024h
 	ld bc,06010h
 	push hl
 	push bc
-	call sub_bce2h
+	call cutscene_box_save
 	pop bc
 	pop hl
-	call sub_bcffh
+	call cutscene_box_draw
 	ld hl,lbd14h
 	ld de,03828h
 	call list_blit
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	ld (hl),040h
-	jr lbcb6h
-sub_bce2h:
+	jr cutscene_next
+; BCE2h. Copies the box strip at HL to (30h, E0h), on vram_page bit 0.
+cutscene_box_save:
 	ld de,030e0h
 	ld a,(0ca42h)
 	and 001h
-lbceah:
+; BCEAh. Runs the HMMM for cutscene_box_save and cutscene_box_restore.
+cutscene_box_copy:
 	jp hmmm
-sub_bcedh:
+; BCEDh. Copies the saved strip at (30h, E0h) back to (30h, 24h) on the other page.
+cutscene_box_restore:
 	ld de,03024h
 	ld hl,030e0h
 	ld bc,06010h
@@ -2797,8 +2807,9 @@ sub_bcedh:
 	rlca
 	rlca
 	and 00ch
-	jr lbceah
-sub_bcffh:
+	jr cutscene_box_copy
+; BCFFh. Fills the box HL, BC with 99h and outlines it in color 7.
+cutscene_box_draw:
 	ld a,(0ca42h)
 	ld d,a
 	ld a,099h
@@ -2811,72 +2822,82 @@ sub_bcffh:
 	ld c,007h
 	jp rect
 lbd14h:
+; BD14h. Text list for cutscene_box_a.
 cutscene_text_a:
 	defb 026h,026h,05ch,0e6h,026h,071h,037h,02ch,04eh,0e0h,0ffh
+; BD1Fh. Step 3. Counts cutscene_wait down. At 0 it restores the strip, calls 06AB7h, reloads cutscene_wait with F0h and goes to the next step.
 cutscene_box_a_end:
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	dec (hl)
 	ret nz
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	ld (hl),0f0h
-	call sub_bcedh
+	call cutscene_box_restore
 	call 06ab7h
-	jp lbcb6h
+	jp cutscene_next
+; BD32h. Step 4. Writes cutscene_shake_value to R#18 each frame. When cutscene_wait runs out it clears R#18, calls 06ABBh and goes to the next step.
 cutscene_shake:
-	call sub_bd45h
-	ld hl,0e1f2h
+	call cutscene_shake_value
+	ld hl,cutscene_wait
 	dec (hl)
 	ret nz
 	ld b,000h
-	call sub_bd4eh
+	call cutscene_set_r18
 	call 06abbh
-	jp lbcb6h
-sub_bd45h:
+	jp cutscene_next
+; BD45h. B is bit 0 of tick, moved to bit 6.
+cutscene_shake_value:
 	ld a,(0ca03h)
 	rra
 	and 001h
 	rrca
 	rrca
 	ld b,a
-sub_bd4eh:
+; BD4Eh. Writes B to R#18.
+cutscene_set_r18:
 	ld c,012h
 	jp WRTVDP
+; BD53h. Step 5. Like cutscene_box_a with cutscene_text_b at (48h, 28h).
 cutscene_box_b:
 	ld hl,03024h
 	ld bc,06010h
 	push hl
 	push bc
-	call sub_bce2h
+	call cutscene_box_save
 	pop bc
 	pop hl
-	call sub_bcffh
+	call cutscene_box_draw
 	ld hl,lbd74h
 	ld de,04828h
 	call list_blit
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	ld (hl),040h
-	jp lbcb6h
+	jp cutscene_next
 lbd74h:
+; BD74h. Text list for cutscene_box_b.
 cutscene_text_b:
 	defb 036h,026h,034h,05ch,0e0h,0ffh
+; BD7Ah. Step 6. Counts cutscene_wait down, restores the strip and goes to the next step.
 cutscene_box_b_end:
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	dec (hl)
 	ret nz
-	call sub_bcedh
-	jp lbcb6h
+	call cutscene_box_restore
+	jp cutscene_next
+; BD85h. Step 7. Flips the frame every 8 ticks, adds 1 to cutscene_y and cutscene_follow. At B8h it sets cutscene_wait to 40h and goes to the next step.
 cutscene_scroll:
-	call sub_bdfah
-	ld hl,0e1f3h
+	call cutscene_flip_frame
+	ld hl,cutscene_y
 	inc (hl)
-	call sub_bd9bh
+	call cutscene_follow
 	ld a,(hl)
 	cp 0b8h
 	ret c
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	ld (hl),040h
-	jp lbcb6h
-sub_bd9bh:
+	jp cutscene_next
+; BD9Bh. Adds 1 to pos0 when it is more than 16h below cutscene_y.
+cutscene_follow:
 	ld a,(0cb03h)
 	sub 016h
 	cp (hl)
@@ -2884,17 +2905,18 @@ sub_bd9bh:
 	ld hl,0cb03h
 	inc (hl)
 	ret
+; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on, sets cutscene_y to FFh and starts the next room: gfx_id 32h goes to cutscene_end_gfx32, any other room sets pos0 to 5Fh and pos1 to 80h with CA50h 1 and CA51h 8 and calls 08DE3h with 9.
 cutscene_end:
-	ld hl,0e1f2h
+	ld hl,cutscene_wait
 	dec (hl)
 	ret nz
 	xor a
-	ld (0e1f0h),a
+	ld (cutscene_on),a
 	ld a,0ffh
-	ld (0e1f3h),a
+	ld (cutscene_y),a
 	ld a,(0ca76h)
 	cp 032h
-	jr z,lbdd3h
+	jr z,cutscene_end_gfx32
 	ld hl,0ca50h
 	ld (hl),001h
 	inc l
@@ -2905,7 +2927,8 @@ cutscene_end:
 	ld (0cb05h),a
 	ld a,009h
 	jp 08de3h
-lbdd3h:
+; BDD3h. Clears gfx_id, sets pos0 to 40h and pos1 to 90h with CA50h 3 and CA51h 8, calls 08DE3h with 0Ah and stores 0C30h at D418h and 4 at D41Eh.
+cutscene_end_gfx32:
 	xor a
 	ld (0ca76h),a
 	ld hl,0ca50h
@@ -2923,7 +2946,8 @@ lbdd3h:
 	ld a,004h
 	ld (0d41eh),a
 	ret
-sub_bdfah:
+; BDFAh. Flips bit 0 of DFD2h every 8 ticks.
+cutscene_flip_frame:
 	ld a,(0ca03h)
 	and 007h
 	ret nz
@@ -2931,12 +2955,14 @@ sub_bdfah:
 	xor 001h
 	ld (0dfd2h),a
 	ret
-lbe09h:
-	call sub_be0eh
-	jr lbe35h
-sub_be0eh:
+; BE09h. Draws the cutscene sprites with cutscene_sprites, then falls into cutscene_lists.
+cutscene_draw:
+	call cutscene_sprites
+	jr cutscene_lists
+; BE0Eh. Puts the sprite pair at X 58h, Y cutscene_y minus 20h, and one 10h lower, offset by 8 in X when DFD2h is set.
+cutscene_sprites:
 	ld hl,0dc40h
-	ld a,(0e1f3h)
+	ld a,(cutscene_y)
 	sub 020h
 	ld e,a
 	ld d,058h
@@ -2948,14 +2974,15 @@ sub_be0eh:
 	ld e,a
 	ld a,(0dfd2h)
 	or a
-	jr z,lbe2dh
+	jr z,cutscene_sprite_x
 	ld a,008h
-lbe2dh:
+cutscene_sprite_x:
 	add a,c
 	ld c,a
 	call put_edc
 	jp put_edc
-lbe35h:
+; BE35h. Blits list_ba97, list_baa4, list_bab2 and list_bab5 to the tables at DB00h to DB30h, then again to DB40h to DB70h with call 08DE8h.
+cutscene_lists:
 	ld de,list_ba97
 	ld hl,0db00h
 	call 08de8h

@@ -1543,7 +1543,7 @@ laa87h:
 	ld a,(0e1d0h)
 	or a
 	ret nz
-	ld a,(0e1f0h)
+	ld a,(cutscene_on)
 	or a
 	ret nz
 	ld a,(0e256h)

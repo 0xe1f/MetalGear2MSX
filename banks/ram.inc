@@ -147,3 +147,12 @@ phase_wait:          equ 0xD41F
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
 ; bar_tick drains bar_level. discard_check clears it once every record at D600h..D6C4h is empty.
 discard_mode:        equ 0xCB4B
+; Cutscene (seq_id 6, bank 08 at BC53h). cutscene_on is 1 while it runs. The bank 06 trigger
+; stores 1 there and 0 in cutscene_state.
+cutscene_on:         equ 0xE1F0
+; Step of the cutscene, dispatched by cutscene_step.
+cutscene_state:      equ 0xE1F1
+; Frames to wait in the current step.
+cutscene_wait:       equ 0xE1F2
+; Y of the cutscene sprite pair, 0FFh at the start. cutscene_scroll counts it up.
+cutscene_y:          equ 0xE1F3

@@ -3606,7 +3606,7 @@ b06:
 	call call_7688
 	call upload_sat
 	call page_123
-	ld a,(0e1f0h)
+	ld a,(cutscene_on)
 	or a
 	ret nz
 	jp seq_clr
@@ -12436,9 +12436,9 @@ retreat:
 	ld a,006h
 	ld (seq_id),a
 	xor a
-	ld (0e1f1h),a
+	ld (cutscene_state),a
 	inc a
-	ld (0e1f0h),a
+	ld (cutscene_on),a
 ret_go:
 	call reset_cb28
 	ld a,00ah
