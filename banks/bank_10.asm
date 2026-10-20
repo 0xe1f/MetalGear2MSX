@@ -1,19 +1,14 @@
-; Bank 10h at 4000h. The three opening jumps select the fill, the range check, and 428Fh.
-
-
-; 4000h. Jumps to the fill at C64Bh.
-jp_09:
-l4000h:
-	jp l4009h
-; 4003h. Jumps to the range check.
-jp_24:
-	jp l4024h
-; 4006h. Jumps to 428Fh.
-jp_8f:
-	jp l428fh
-; 4009h. Stores FFFFh at C64Bh and fills the next 0Fh bytes with 1.
-fill_4b:
-l4009h:
+; 4000h. Entry point. Jumps to sound_reset.
+entry_reset:
+	jp sound_reset
+; 4003h. Entry point. Jumps to sound_play. A is the song id; the stubs through C340h load it.
+entry_play:
+	jp sound_play
+; 4006h. Entry point. Jumps to sound_tick, the once-a-frame step.
+entry_tick:
+	jp sound_tick
+; 4009h. Marks every SCC register as changed (C64Bh is FFFFh), sets the register shadows C64Dh to 1, flushes them, and writes BFh to the PSG mixer.
+sound_reset:
 	ld hl,0ffffh
 	ld (0c64bh),hl
 	ld hl,0c64dh
@@ -21,39 +16,39 @@ l4009h:
 	ld (hl),001h
 	ld bc,0000eh
 	ldir
-	call sub_532ch
+	call scc_flush
 	ld a,0bfh
-	jp l51a4h
-; 4024h. Saves A at C661h. Values from F0h upward take the bit paths.
-save_c:
-l4024h:
+	jp psg_mixer_set
+; 4024h. A is a song id. F0h to FBh are control codes (fade, stash, pause). Other ids find their header in the table at 65A9h and start its channels, unless a playing song has a higher priority.
+sound_play:
 	ld c,a
 	ld (0c661h),a
-	call sub_4ce3h
+	call song_bank_select
 	ld a,c
 	cp 0f0h
-	jp c,l4063h
+	jp c,song_lookup
 	cp 0f3h
-	jp z,l4146h
+	jp z,fade_cancel
 	cp 0f4h
-	jp z,l4151h
+	jp z,fade_start_f4
 	cp 0f6h
-	jp z,l4159h
+	jp z,fade_start_f6
 	cp 0f7h
-	jp z,l4161h
+	jp z,fade_start_f7
 	cp 0f8h
-	jp z,l4169h
+	jp z,fade_start_f8
 	cp 0f9h
-	jp z,l4171h
+	jp z,fade_start_f9
 	cp 0fbh
-	jp z,l4270h
+	jp z,sound_resume
 	cp 0fah
-	jp z,l421fh
+	jp z,sound_pause
 	cp 0f1h
-	jp z,l417fh
+	jp z,sfx_unstash
 	cp 0f2h
-	call z,sub_41b8h
-l4063h:
+	call z,sfx_stash
+; 4063h. Reads the song header: the type byte, the priority (into C) and the stream pointers. Type 10h starts only SCC 1, 30h starts PSG C and SCC 1, anything else goes on to song_check_prio.
+song_lookup:
 	ld hl,065a9h
 	add a,c
 	ld e,a
@@ -73,82 +68,81 @@ l406fh:
 	ex de,hl
 	inc de
 	cp 010h
-	jp z,l413dh
+	jp z,song_start_one
 	cp 030h
-	jp nz,l40a1h
+	jp nz,song_check_prio
 	ld a,(0c661h)
 	cp 040h
-	jp nz,l4092h
+	jp nz,song_start_pair
 	ld a,(0c480h)
 	cp 040h
 	ret z
-l4092h:
+; 4092h. Type 30h. Starts PSG C (C481h) and SCC 1 (C4C1h) if C481h does not have a lower priority. Song 40h is not restarted while C480h already plays it.
+song_start_pair:
 	ld a,c
 	ld hl,0c481h
 	cp (hl)
 	ret c
-	call sub_411ah
+	call chan_start
 	ld hl,0c4c1h
-	jp sub_411ah
-; 40A1h. Compares C with the byte at C401h.
-cp_401:
-l40a1h:
+	jp chan_start
+; 40A1h. Types other than 10h and 30h. Returns when the priority in C is below the one of channel C401h.
+song_check_prio:
 	ld a,c
 	ld hl,0c401h
 	cp (hl)
 	ret c
 	ld a,(0c661h)
 	cp 082h
-	jp z,l40b4h
+	jp z,song_flag_set
 	cp 088h
-	jp nz,l40bch
-l40b4h:
+	jp nz,song_flag_clr
+; 40B4h. Songs 82h and 88h set C697h to 1.
+song_flag_set:
 	ld a,001h
 	ld (0c697h),a
-	jp l40c0h
-; 40BCh. Clears C697h and calls 4146h.
-clr_97b:
-l40bch:
+	jp song_begin
+; 40BCh. Other songs clear C697h.
+song_flag_clr:
 	xor a
 	ld (0c697h),a
-l40c0h:
-	call l4146h
+; 40C0h. Cancels a fade, then starts the channels of the song: type CFh takes six of them (not PSG C or SCC 1), anything else all eight.
+song_begin:
+	call fade_cancel
 	ld a,b
 	cp 0cfh
-	jp nz,l40edh
+	jp nz,song_begin_all
 	ld hl,0c401h
-	call sub_411ah
+	call chan_start
 	ld hl,0c441h
-	call sub_411ah
+	call chan_start
 	ld hl,0c501h
-	call sub_411ah
+	call chan_start
 	ld hl,0c541h
-	call sub_411ah
+	call chan_start
 	ld hl,0c581h
-	call sub_411ah
+	call chan_start
 	ld hl,0c5c1h
-	jp sub_411ah
-; 40EDh. Calls 411Ah for C401h, then uses C441h.
-c_11a:
-l40edh:
+	jp chan_start
+; 40EDh. Starts the eight channels with chan_start.
+song_begin_all:
 	ld hl,0c401h
-	call sub_411ah
+	call chan_start
 	ld hl,0c441h
-	call sub_411ah
+	call chan_start
 	ld hl,0c481h
-	call sub_411ah
+	call chan_start
 	ld hl,0c4c1h
-	call sub_411ah
+	call chan_start
 	ld hl,0c501h
-	call sub_411ah
+	call chan_start
 	ld hl,0c541h
-	call sub_411ah
+	call chan_start
 	ld hl,0c581h
-	call sub_411ah
+	call chan_start
 	ld hl,0c5c1h
-; 411Ah. Stores C at HL and steps HL back.
-st_c:
-sub_411ah:
+; 411Ah. HL is the priority byte of a channel record, C the priority, DE the stream pointer in the header. Stores the song id and the priority, the stream pointer and a delay of 1, then clears the rest of the 40h-byte record.
+chan_start:
 	ld (hl),c
 	dec hl
 	ld a,(0c661h)
@@ -177,59 +171,53 @@ sub_411ah:
 	pop de
 	pop bc
 	ret
-; 413Dh. Compares C with the byte at C4C1h.
-cp_c1:
-l413dh:
+; 413Dh. Type 10h. Starts SCC 1 (C4C1h) if its priority is not above C.
+song_start_one:
 	ld a,c
 	ld hl,0c4c1h
 	cp (hl)
 	ret c
-	jp sub_411ah
-; 4146h. Masks C640h to bits 1 and 2.
-msk_06:
-l4146h:
+	jp chan_start
+; 4146h. Keeps bits 1 and 2 of C640h (the stash state) and restarts the fade count.
+fade_cancel:
 	ld a,(0c640h)
 	and 006h
 	ld (0c640h),a
-	jp l4178h
-; 4151h. Sets bit 4 of C640h.
-set_b4:
-l4151h:
+	jp fade_restart
+; 4151h. Control code F4h. Sets bit 4 of C640h, which picks the group of channels fade_tick cuts at the end, and starts the fade.
+fade_start_f4:
 	ld hl,0c640h
 	set 4,(hl)
-	jp l4176h
-; 4159h. Sets bit 5 of C640h.
-set_b5:
-l4159h:
+	jp fade_begin
+; 4159h. Control code F6h. Sets bit 5 of C640h and starts the fade.
+fade_start_f6:
 	ld hl,0c640h
 	set 5,(hl)
-	jp l4176h
-; 4161h. Sets bit 6 of C640h.
-set_b6:
-l4161h:
+	jp fade_begin
+; 4161h. Control code F7h. Sets bit 6 of C640h and starts the fade.
+fade_start_f7:
 	ld hl,0c640h
 	set 6,(hl)
-	jp l4176h
-; 4169h. Sets bit 3 of C640h.
-set_b3:
-l4169h:
+	jp fade_begin
+; 4169h. Control code F8h. Sets bit 3 of C640h and starts the fade.
+fade_start_f8:
 	ld hl,0c640h
 	set 3,(hl)
-	jp l4176h
-; 4171h. Sets bit 7 and bit 0 of C640h.
-set_b7:
-l4171h:
+	jp fade_begin
+; 4171h. Control code F9h. Sets bit 7 of C640h and starts the fade.
+fade_start_f9:
 	ld hl,0c640h
 	set 7,(hl)
-l4176h:
+; 4176h. Sets bit 0 of C640h: a fade is running.
+fade_begin:
 	set 0,(hl)
-l4178h:
+; 4178h. Clears the fade count in C641h and C642h.
+fade_restart:
 	ld hl,00000h
 	ld (0c641h),hl
 	ret
-; 417Fh. Clears bit 1 of C640h.
-res_b1:
-l417fh:
+; 417Fh. Control code F1h. Undoes sfx_stash: copies C600h back over the SCC 1 record, restores the PSG flags and flushes the SCC registers.
+sfx_unstash:
 	ld hl,0c640h
 	res 1,(hl)
 	bit 2,(hl)
@@ -251,10 +239,9 @@ l418dh:
 	ld (0c48fh),a
 	ld hl,0ffffh
 	ld (0c64bh),hl
-	jp sub_532ch
-; 41B8h. Sets bit 1 of C640h.
-set_b1:
-sub_41b8h:
+	jp scc_flush
+; 41B8h. Control code F2h. Copies the SCC 1 record (C4C0h) to C600h, saves and clears the PSG flags, silences the SCC, and goes on to play song 6.
+sfx_stash:
 	ld hl,0c640h
 	set 1,(hl)
 	bit 0,(hl)
@@ -296,9 +283,8 @@ l41c6h:
 	ld (0c661h),a
 	ld c,a
 	ret
-; 421Fh. Stores 1 at C698h.
-set_98:
-l421fh:
+; 421Fh. Control code FAh. Sets C698h, saves the PSG flags, silences the PSG and the SCC. sound_tick then only runs the output stage.
+sound_pause:
 	ld a,001h
 	ld (0c698h),a
 	ld a,(0c40fh)
@@ -330,9 +316,8 @@ l421fh:
 	ld a,012h
 	ld (09000h),a
 	ret
-; 4270h. Clears C698h.
-clr_98:
-l4270h:
+; 4270h. Control code FBh. Clears C698h, restores the PSG flags and flushes the SCC registers.
+sound_resume:
 	xor a
 	ld (0c698h),a
 	ld a,(0c65dh)
@@ -343,25 +328,24 @@ l4270h:
 	ld (0c48fh),a
 	ld hl,0ffffh
 	ld (0c64bh),hl
-	jp sub_532ch
-; 428Fh. Calls 51A4h with the byte at C643h.
-rd_43:
-l428fh:
+	jp scc_flush
+; 428Fh. Once a frame. Writes the PSG mixer, selects the song bank, then runs chan_tick on the eight channels (C644h is the channel bit, IX the record) and the output stage tick_output. While paused only the output stage runs.
+sound_tick:
 	ld a,(0c643h)
-	call l51a4h
-	call sub_4d3ah
+	call psg_mixer_set
+	call bank_a000_select
 	ld a,(0fda2h)
 	ld hl,0c660h
 	cp (hl)
 	jp z,l42c6h
 	ld ix,0c4c0h
-	set 7,(ix+02bh)
+	set 7,(ix+chan.flags_2b)
 	ld ix,0c500h
-	set 7,(ix+02bh)
+	set 7,(ix+chan.flags_2b)
 	ld ix,0c540h
-	set 7,(ix+02bh)
+	set 7,(ix+chan.flags_2b)
 	ld ix,0c580h
-	set 7,(ix+02bh)
+	set 7,(ix+chan.flags_2b)
 	ld a,(0fda2h)
 	ld (hl),a
 l42c6h:
@@ -370,141 +354,136 @@ l42c6h:
 	ld (0fda2h),a
 	ld a,(0c698h)
 	or a
-	jp nz,l50cch
+	jp nz,tick_output
 	ld hl,0c640h
 	bit 1,(hl)
-	jp nz,l435ah
+	jp nz,tick_scc1_only
 	bit 0,(hl)
-	call nz,sub_4b56h
+	call nz,fade_tick
 	ld a,001h
 	ld (0c644h),a
 	ld ix,0c400h
-	call sub_4369h
+	call chan_tick
 	ld a,002h
 	ld (0c644h),a
 	ld ix,0c440h
-	call sub_4369h
+	call chan_tick
 	ld a,004h
 	ld (0c644h),a
 	ld ix,0c480h
-	call sub_4369h
+	call chan_tick
 	ld a,008h
 	ld (0c644h),a
 	ld ix,0c4c0h
-	call sub_4369h
+	call chan_tick
 	ld a,010h
 	ld (0c644h),a
 	ld ix,0c500h
-	call sub_4369h
+	call chan_tick
 	ld a,020h
 	ld (0c644h),a
 	ld ix,0c540h
-	call sub_4369h
+	call chan_tick
 	ld a,040h
 	ld (0c644h),a
 	ld ix,0c580h
-	call sub_4369h
+	call chan_tick
 	ld a,(0ca5fh)
 	cp 001h
 	jp nz,l434bh
-	ld (ix+03ch),009h
-	ld (ix+03dh),01ch
-	ld (ix+03eh),009h
-	ld (ix+03fh),009h
+	ld (ix+chan.wave_seq0),009h
+	ld (ix+chan.wave_seq1),01ch
+	ld (ix+chan.wave_seq2),009h
+	ld (ix+chan.wave_seq3),009h
 l434bh:
 	ld a,080h
 	ld (0c644h),a
 	ld ix,0c5c0h
-	call sub_4369h
-	jp l50cch
-; 435Ah. Stores 8 at C644h. IX is C4C0h.
-st_08b:
-l435ah:
+	call chan_tick
+	jp tick_output
+; 435Ah. Bit 1 of C640h (stash active): runs chan_tick on SCC 1 (C4C0h) only, then the output stage.
+tick_scc1_only:
 	ld a,008h
 	ld (0c644h),a
 	ld ix,0c4c0h
-	call sub_4369h
-	jp l50cch
-; 4369h. Returns when byte 0 is 0.
-z_byte0:
-sub_4369h:
-	ld a,(ix+000h)
+	call chan_tick
+	jp tick_output
+; 4369h. IX is a channel record. Returns when song_id is 0. Counts delay down: at 0 it reads stream commands, otherwise it runs the per-frame effects.
+chan_tick:
+	ld a,(ix+chan.song_id)
 	or a
 	ret z
-	dec (ix+004h)
-	ld a,(ix+004h)
+	dec (ix+chan.delay)
+	ld a,(ix+chan.delay)
 	cp 0ffh
-	jp z,l4380h
+	jp z,chan_delay_wrap
 	or a
-	jp z,l4386h
-	jp l46afh
-; 4380h. Counts byte 1Fh down and jumps to 46AFh.
-dn_1fb:
-l4380h:
-	dec (ix+01fh)
-	jp l46afh
-; 4386h. Jumps to 46AFh when byte 1Fh is set.
-nz_1f:
-l4386h:
-	or (ix+01fh)
-	jp nz,l46afh
-	ld l,(ix+002h)
-	ld h,(ix+003h)
-l4392h:
+	jp z,chan_delay_zero
+	jp chan_effects
+; 4380h. delay went from 0 to FFh: counts delay_hi down, then runs the per-frame effects.
+chan_delay_wrap:
+	dec (ix+chan.delay_hi)
+	jp chan_effects
+; 4386h. delay is 0. Reads the next stream command unless delay_hi is still set.
+chan_delay_zero:
+	or (ix+chan.delay_hi)
+	jp nz,chan_effects
+	ld l,(ix+chan.stream_lo)
+	ld h,(ix+chan.stream_hi)
+; 4392h. HL is the stream. FFh ends the channel (chan_end), D0h and up is a command (cmd_dispatch), anything else is a note.
+stream_next:
 	ld a,(hl)
 	cp 0ffh
-	jp z,l4c19h
+	jp z,chan_end
 	cp 0d0h
-	jp c,l43a6h
+	jp c,stream_note
 	ex de,hl
-	call sub_4d41h
+	call cmd_dispatch
 	ex de,hl
 	inc hl
-	jp l4392h
-; 43A6h. Bit 1 of byte 0Bh jumps to 45CBh.
-bit1_0b:
-l43a6h:
-	ld a,(ix+00bh)
+	jp stream_next
+; 43A6h. A note byte: the high nibble is the note (0 to 0Bh, from 0Ch a rest), the low nibble the length. Mode bit 1 handles it as part of a drum stream; mode bits 2 to 4 start a drum stream.
+stream_note:
+	ld a,(ix+chan.mode)
 	bit 1,a
-	jp nz,l45cbh
+	jp nz,drum_note
 	and 01ch
-	jp nz,l4626h
-; 43B3h. Masks the byte at HL to 0Fh.
-lo_nibl:
-sub_43b3h:
+	jp nz,drum_start
+; 43B3h. Length is the low nibble of (HL) times tempo; carries count in delay_hi. Also sets gate_ticks, gate_ratio/16 of the length.
+note_length:
 	ld a,(hl)
 	and 00fh
 	ld b,a
-	ld a,(ix+015h)
+	ld a,(ix+chan.tempo)
 	jp z,l43c7h
 	ld e,a
 l43beh:
 	add a,e
 	jp nc,l43c5h
-	inc (ix+01fh)
+	inc (ix+chan.delay_hi)
 l43c5h:
 	djnz l43beh
 l43c7h:
-	ld (ix+004h),a
+	ld (ix+chan.delay),a
 	ld c,a
 	push bc
-	ld (ix+029h),004h
+	ld (ix+chan.gate_ticks),004h
 	ld bc,00000h
 	ld e,000h
-	ld d,(ix+026h)
+	ld d,(ix+chan.gate_ratio)
 l43d8h:
 	srl d
 	jp nc,l43e5h
-	ld a,(ix+004h)
+	ld a,(ix+chan.delay)
 	add a,b
 	ld b,a
 	ld a,e
 	adc a,c
 	ld c,a
 l43e5h:
-	sla (ix+004h)
+	sla (ix+chan.delay)
 	rl e
-	dec (ix+029h)
+	dec (ix+chan.gate_ticks)
 	jp nz,l43d8h
 	srl c
 	rr b
@@ -514,9 +493,9 @@ l43e5h:
 	rr b
 	srl c
 	rr b
-	ld (ix+029h),b
+	ld (ix+chan.gate_ticks),b
 	pop bc
-	ld (ix+004h),c
+	ld (ix+chan.delay),c
 	ld a,(hl)
 	and 0f0h
 	rrca
@@ -524,19 +503,19 @@ l43e5h:
 	rrca
 	rrca
 	inc hl
-	ld (ix+002h),l
-	ld (ix+003h),h
-	bit 7,(ix+00bh)
+	ld (ix+chan.stream_lo),l
+	ld (ix+chan.stream_hi),h
+	bit 7,(ix+chan.mode)
 	ret nz
 	cp 00ch
-	jp nc,l45b9h
-	ld hl,l45beh
+	jp nc,note_rest
+	ld hl,note_periods
 	ld e,a
 	ld d,000h
 	add hl,de
 	ld l,(hl)
 	ld h,000h
-	ld a,(ix+017h)
+	ld a,(ix+chan.octave)
 	or a
 	jp z,l4435h
 	ld b,a
@@ -544,23 +523,23 @@ l4432h:
 	add hl,hl
 	djnz l4432h
 l4435h:
-	bit 4,(ix+03ah)
+	bit 4,(ix+chan.slide_flags)
 	jp z,l4475h
-	bit 3,(ix+03ah)
+	bit 3,(ix+chan.slide_flags)
 	jp z,l444ah
-	res 3,(ix+03ah)
+	res 3,(ix+chan.slide_flags)
 	jp l4475h
 ; 444Ah. E is byte 11h and D is byte 12h.
 de_1112:
 l444ah:
-	ld e,(ix+011h)
-	ld d,(ix+012h)
+	ld e,(ix+chan.period_lo)
+	ld d,(ix+chan.period_hi)
 	ld a,h
 	cp d
 	jp c,l4471h
 	jp z,l445fh
 l4458h:
-	set 7,(ix+03ah)
+	set 7,(ix+chan.slide_flags)
 	jp l4475h
 ; 445Fh. Compares L with E.
 cp_le:
@@ -573,48 +552,48 @@ l445fh:
 ; 446Ah. Bit 2 of byte 3Ah set jumps to 4458h.
 bit2_3a:
 l446ah:
-	bit 2,(ix+03ah)
+	bit 2,(ix+chan.slide_flags)
 	jp nz,l4458h
 l4471h:
-	res 7,(ix+03ah)
+	res 7,(ix+chan.slide_flags)
 l4475h:
-	ld (ix+011h),l
-	ld (ix+012h),h
-	bit 1,(ix+010h)
+	ld (ix+chan.period_lo),l
+	ld (ix+chan.period_hi),h
+	bit 1,(ix+chan.flags_10)
 	jp z,l44a9h
-	ld a,(ix+036h)
+	ld a,(ix+chan.detune)
 	bit 7,a
 	jp nz,l4499h
-	add a,(ix+011h)
-	ld (ix+011h),a
+	add a,(ix+chan.period_lo)
+	ld (ix+chan.period_lo),a
 	jp nc,l44a9h
-	inc (ix+012h)
+	inc (ix+chan.period_hi)
 	jp l44a9h
 ; 4499h. Clears bit 7 of A.
 res7_a:
 l4499h:
 	res 7,a
 	ld c,a
-	ld a,(ix+011h)
+	ld a,(ix+chan.period_lo)
 	sub c
-	ld (ix+011h),a
+	ld (ix+chan.period_lo),a
 	jp nc,l44a9h
-	dec (ix+012h)
+	dec (ix+chan.period_hi)
 l44a9h:
-	set 1,(ix+00fh)
-	ld e,(ix+011h)
-	ld d,(ix+012h)
-	ld (ix+00ch),e
-	ld (ix+00dh),d
-	bit 5,(ix+03ah)
+	set 1,(ix+chan.flags_0f)
+	ld e,(ix+chan.period_lo)
+	ld d,(ix+chan.period_hi)
+	ld (ix+chan.out_period_lo),e
+	ld (ix+chan.out_period_hi),d
+	bit 5,(ix+chan.slide_flags)
 	jp z,l44e9h
-	res 6,(ix+03ah)
-	ld l,(ix+011h)
-	ld h,(ix+012h)
-	ld b,(ix+038h)
+	res 6,(ix+chan.slide_flags)
+	ld l,(ix+chan.period_lo)
+	ld h,(ix+chan.period_hi)
+	ld b,(ix+chan.slide_count)
 	ld d,000h
-	ld e,(ix+037h)
-	bit 7,(ix+03ah)
+	ld e,(ix+chan.slide_step)
+	bit 7,(ix+chan.slide_flags)
 	jp nz,l44dfh
 l44d9h:
 	add hl,de
@@ -626,22 +605,22 @@ l44dfh:
 	sbc hl,de
 	djnz l44dfh
 l44e3h:
-	ld (ix+00ch),l
-	ld (ix+00dh),h
+	ld (ix+chan.out_period_lo),l
+	ld (ix+chan.out_period_hi),h
 l44e9h:
-	res 0,(ix+03ah)
-	bit 7,(ix+031h)
+	res 0,(ix+chan.slide_flags)
+	bit 7,(ix+chan.pitch_id)
 	jp z,l450ch
-	ld a,(ix+032h)
+	ld a,(ix+chan.field_32)
 	inc a
-	ld (ix+030h),a
+	ld (ix+chan.pitch_timer),a
 	xor a
-	ld (ix+02fh),a
-	ld (ix+034h),a
-	ld (ix+035h),a
-	ld a,(ix+032h)
+	ld (ix+chan.pitch_pos),a
+	ld (ix+chan.pitch_loop_pos),a
+	ld (ix+chan.pitch_loop_cnt),a
+	ld a,(ix+chan.field_32)
 	or a
-	call z,sub_4799h
+	call z,pitch_env_step
 l450ch:
 	ld a,(0c644h)
 	cp 010h
@@ -663,7 +642,7 @@ l452bh:
 	ld (0c689h),a
 	ld a,(0c688h)
 	ld (0c687h),a
-	set 7,(ix+02bh)
+	set 7,(ix+chan.flags_2b)
 	ld hl,0c683h
 	ld e,(hl)
 	inc hl
@@ -673,71 +652,61 @@ l452bh:
 	ld bc,00020h
 	ldir
 l4551h:
-	ld a,(ix+03bh)
+	ld a,(ix+chan.wave_seq_flags)
 	bit 4,a
 	jp z,l456bh
 	and 01fh
-	ld (ix+03bh),a
-	ld a,(ix+02ah)
+	ld (ix+chan.wave_seq_flags),a
+	ld a,(ix+chan.env_id)
 	or a
 l4562h:
 	jp nz,l456bh
-	ld a,(ix+03ch)
-	call sub_5035h
+	ld a,(ix+chan.wave_seq0)
+	call wave_select
 l456bh:
-	ld a,(ix+02ah)
+	ld a,(ix+chan.env_id)
 	or a
 	jp z,l4586h
-	ld (ix+022h),000h
-	ld (ix+023h),000h
-	ld (ix+024h),000h
-	call sub_4961h
-	res 7,(ix+02ah)
+	ld (ix+chan.field_22),000h
+	ld (ix+chan.field_23),000h
+	ld (ix+chan.field_24),000h
+	call venv_read
+	res 7,(ix+chan.env_id)
 	ret
 ; 4586h. Clears bits 2 and 3 of byte 2Bh.
 res_2b:
 l4586h:
-	res 2,(ix+02bh)
-	res 3,(ix+02bh)
-	ld (ix+025h),000h
-	ld (ix+024h),000h
-	ld e,(ix+016h)
+	res 2,(ix+chan.flags_2b)
+	res 3,(ix+chan.flags_2b)
+	ld (ix+chan.phase_time),000h
+	ld (ix+chan.field_24),000h
+	ld e,(ix+chan.volume)
 	ld a,(0c640h)
 	and 001h
-	call nz,sub_4bd5h
-	ld (ix+013h),e
-	ld (ix+00eh),e
-	bit 5,(ix+02bh)
+	call nz,fade_volume
+	ld (ix+chan.peak_volume),e
+	ld (ix+chan.out_volume),e
+	bit 5,(ix+chan.flags_2b)
 	ret z
-	set 1,(ix+02bh)
-	ld a,(ix+02eh)
+	set 1,(ix+chan.flags_2b)
+	ld a,(ix+chan.field_2e)
 	and 00fh
-	ld (ix+00eh),a
+	ld (ix+chan.out_volume),a
 	ret
-; 45B9h. Clears bit 1 of byte 0Fh.
-res1_0f:
-l45b9h:
-	res 1,(ix+00fh)
+; 45B9h. Note 0Ch and up is a rest. Clears the tone bit of flags_0f.
+note_rest:
+	res 1,(ix+chan.flags_0f)
 	ret
-l45beh:
-	ld l,d
-	ld h,h
-	ld e,(hl)
-	ld e,c
-	ld d,h
-	ld c,a
-	ld c,d
-	ld b,(hl)
-	ld b,d
-	ccf
-	dec sp
-	jr c,$+55
-l45cbh:
-	ld a,(ix+00fh)
+; 45BEh. Twelve base periods, one per note 0 to 0Bh, for octave 0. Each octave doubles them (add hl,hl). The 13th byte, 33h, is never read: notes from 0Ch on are rests.
+note_periods:
+	defb 06ah,064h,05eh,059h,054h,04fh,04ah,046h,042h,03fh,03bh,038h,035h
+; 45CBh. A note byte inside a drum stream. The low 2 bits of flags_0f pick its layout: none, the low nibble is the volume, or the byte sets the period and the volume.
+drum_note:
+	ld a,(ix+chan.flags_0f)
 	and 003h
-	jp z,l4613h
+	jp z,drum_next
 	cp 001h
-	jp z,l45efh
+	jp z,drum_volume
 	ld a,(hl)
 	and 0f0h
 	ld e,a
@@ -745,8 +714,8 @@ l45cbh:
 	ld d,a
 	inc hl
 	ld a,(hl)
-	ld (ix+00ch),a
-	ld (ix+00dh),d
+	ld (ix+chan.out_period_lo),a
+	ld (ix+chan.out_period_hi),d
 	ld a,e
 	rrca
 	rrca
@@ -754,9 +723,8 @@ l45cbh:
 	rrca
 	ld e,a
 	jp l45f3h
-; 45EFh. Masks the byte at HL to 0Fh into E.
-lo_e:
-l45efh:
+; 45EFh. Layout 1: the low nibble of the byte is the volume.
+drum_volume:
 	ld a,(hl)
 	and 00fh
 	ld e,a
@@ -764,7 +732,7 @@ l45f3h:
 	ld a,(0c644h)
 	cp 008h
 	jp nc,l4604h
-	bit 2,(ix+00fh)
+	bit 2,(ix+chan.flags_0f)
 	jp z,l4604h
 	ld e,010h
 l4604h:
@@ -773,23 +741,23 @@ l4604h:
 	ld a,(0c640h)
 	and 001h
 	push hl
-	call nz,sub_4bd5h
+	call nz,fade_volume
 	pop hl
-	ld (ix+00eh),e
-l4613h:
-	bit 7,(ix+00bh)
+	ld (ix+chan.out_volume),e
+; 4613h. Advances the stream pointer and sets the delay to fixed_len, unless a drum stream is only starting.
+drum_next:
+	bit 7,(ix+chan.mode)
 	ret nz
 	inc hl
-	ld (ix+002h),l
-	ld (ix+003h),h
-	ld a,(ix+014h)
-	ld (ix+004h),a
+	ld (ix+chan.stream_lo),l
+	ld (ix+chan.stream_hi),h
+	ld a,(ix+chan.fixed_len)
+	ld (ix+chan.delay),a
 	ret
-; 4626h. Sets bit 7 of byte 0Bh and calls 43B3h.
-set7_0b:
-l4626h:
-	set 7,(ix+00bh)
-	call sub_43b3h
+; 4626h. Mode bits 2 to 4: a rhythm note. Takes the length, picks the stream of the note from the drum table (drum_table) and runs it. Song 74h on SCC 4 with CA5Fh at 1 always uses entry 0 of drum_tab_a.
+drum_start:
+	set 7,(ix+chan.mode)
+	call note_length
 	ld b,a
 	ld a,(0c580h)
 	cp 074h
@@ -798,12 +766,12 @@ l4626h:
 	cp 001h
 	jp nz,l4645h
 	xor a
-	ld hl,l5486h
+	ld hl,drum_tab_a
 	jp l4649h
 ; 4645h. Calls 4674h and doubles B.
 c_4674:
 l4645h:
-	call sub_4674h
+	call drum_table
 	ld a,b
 l4649h:
 	add a,a
@@ -815,125 +783,119 @@ l4649h:
 	ld d,(hl)
 	ex de,hl
 	ld a,(hl)
-; 4653h. Sets bit 1 of byte 0Bh and calls 4392h.
-set1_0b:
-sub_4653h:
-	set 1,(ix+00bh)
-	call l4392h
-	res 1,(ix+00bh)
-	res 7,(ix+00bh)
-	ld a,(ix+014h)
-	ld (ix+01ah),a
+; 4653h. Runs the stream at HL with mode bit 1 set, up to its next note. Saves the pointer in drum_lo/hi, fixed_len in drum_delay, and sets bit 0 of flags_10.
+drum_run:
+	set 1,(ix+chan.mode)
+	call stream_next
+	res 1,(ix+chan.mode)
+	res 7,(ix+chan.mode)
+	ld a,(ix+chan.fixed_len)
+	ld (ix+chan.drum_delay),a
 	inc hl
-	ld (ix+018h),l
-	ld (ix+019h),h
-	set 0,(ix+010h)
+	ld (ix+chan.drum_lo),l
+	ld (ix+chan.drum_hi),h
+	set 0,(ix+chan.flags_10)
 	ret
-; 4674h. Bit 3 of byte 0Bh set jumps to 4691h.
-bit3_0b:
-sub_4674h:
-	bit 3,(ix+00bh)
+; 4674h. Returns in HL the table of drum streams for the mode: bit 3 drum_tab_c, bit 4 drum_tab_d, otherwise drum_tab_a for octave 0 and drum_tab_b above it.
+drum_table:
+	bit 3,(ix+chan.mode)
 	jp nz,l4691h
-	bit 4,(ix+00bh)
+	bit 4,(ix+chan.mode)
 	jp nz,l46a0h
-	ld a,(ix+017h)
+	ld a,(ix+chan.octave)
 	or a
 	jp nz,l468dh
-	ld hl,l5486h
+	ld hl,drum_tab_a
 	ret
 ; 468Dh. HL is 549Eh.
 hl_549e:
 l468dh:
-	ld hl,l549eh
+	ld hl,drum_tab_b
 	ret
 ; 4691h. Byte 17h set jumps to 469Ch.
 nz_17:
 l4691h:
-	ld a,(ix+017h)
+	ld a,(ix+chan.octave)
 	or a
 	jp nz,l469ch
-	ld hl,l54b6h
+	ld hl,drum_tab_c
 	ret
 ; 469Ch. HL is 54B6h.
 hl_54b6:
 l469ch:
-	ld hl,l54b6h
+	ld hl,drum_tab_c
 	ret
 ; 46A0h. Byte 17h set jumps to 46ABh.
 nz_17b:
 l46a0h:
-	ld a,(ix+017h)
+	ld a,(ix+chan.octave)
 	or a
 	jp nz,l46abh
-	ld hl,l54ceh
+	ld hl,drum_tab_d
 	ret
 ; 46ABh. HL is 54CEh.
 hl_54ce:
 l46abh:
-	ld hl,l54ceh
+	ld hl,drum_tab_d
 	ret
-; 46AFh. Returns when bit 1 of byte 0Bh is set.
-bit1_ret:
-l46afh:
-	bit 1,(ix+00bh)
+; 46AFh. The per-frame step of a channel, between commands. A drum stream in progress does only that. Otherwise slides, the pitch envelope, the volume envelope or ADSR, and the morph step on SCC 2.
+chan_effects:
+	bit 1,(ix+chan.mode)
 	ret nz
-	bit 0,(ix+010h)
-	jp nz,l46f4h
-	bit 5,(ix+03ah)
-	call nz,sub_471dh
-	bit 0,(ix+03ah)
-	call nz,sub_4767h
-	bit 7,(ix+031h)
-	call nz,sub_4792h
-	ld a,(ix+02ah)
+	bit 0,(ix+chan.flags_10)
+	jp nz,drum_step
+	bit 5,(ix+chan.slide_flags)
+	call nz,slide_step
+	bit 0,(ix+chan.slide_flags)
+	call nz,slide_step_b
+	bit 7,(ix+chan.pitch_id)
+	call nz,pitch_env_tick
+	ld a,(ix+chan.env_id)
 	or a
-	call nz,sub_4944h
-	ld a,(ix+02ah)
+	call nz,venv_tick
+	ld a,(ix+chan.env_id)
 	or a
 	jp nz,l46e5h
-	bit 0,(ix+02bh)
-	call nz,sub_4862h
+	bit 0,(ix+chan.flags_2b)
+	call nz,adsr_tick
 l46e5h:
 	ld a,(0c644h)
 	cp 010h
 	ret nz
 	ld a,(0c68bh)
 	bit 0,a
-	call nz,sub_4a43h
+	call nz,morph_tick
 	ret
-; 46F4h. Counts byte 1Ah down.
-dn_1a:
-l46f4h:
-	dec (ix+01ah)
+; 46F4h. Counts drum_delay down. At 0 runs the next note of the drum stream, or ends it at FFh.
+drum_step:
+	dec (ix+chan.drum_delay)
 	ret nz
-	ld l,(ix+018h)
-	ld h,(ix+019h)
+	ld l,(ix+chan.drum_lo)
+	ld h,(ix+chan.drum_hi)
 	ld a,(hl)
 	cp 0ffh
-	jp z,l470ch
-	set 7,(ix+00bh)
-	call sub_4653h
+	jp z,drum_end
+	set 7,(ix+chan.mode)
+	call drum_run
 	ret
-; 470Ch. Clears bit 0 of byte 10h and clears byte 0Eh.
-res0_10:
-l470ch:
-	res 0,(ix+010h)
+; 470Ch. End of a drum stream: clears bit 0 of flags_10 and out_volume, and the low nibble of flags_0f.
+drum_end:
+	res 0,(ix+chan.flags_10)
 	xor a
-	ld (ix+00eh),a
-	ld a,(ix+00fh)
+	ld (ix+chan.out_volume),a
+	ld a,(ix+chan.flags_0f)
 	and 0f0h
-	ld (ix+00fh),a
+	ld (ix+chan.flags_0f),a
 	ret
-; 471Dh. Returns when bit 6 of byte 3Ah is set.
-bit6_3a:
-sub_471dh:
-	bit 6,(ix+03ah)
+; 471Dh. Per frame while slide_flags bit 5 is set: moves out_period by slide_step (up when bit 7 is clear) for slide_count frames, then snaps it to period.
+slide_step:
+	bit 6,(ix+chan.slide_flags)
 	ret nz
-	bit 7,(ix+03ah)
+	bit 7,(ix+chan.slide_flags)
 	jp nz,l473ah
-	ld a,(ix+00ch)
-	ld h,(ix+00dh)
-	sbc a,(ix+037h)
+	ld a,(ix+chan.out_period_lo)
+	ld h,(ix+chan.out_period_hi)
+	sbc a,(ix+chan.slide_step)
 	ld l,a
 	jp nc,l4746h
 	dec h
@@ -941,32 +903,31 @@ sub_471dh:
 ; 473Ah. L is byte 0Ch and H is byte 0Dh.
 hl_0c:
 l473ah:
-	ld l,(ix+00ch)
-	ld h,(ix+00dh)
+	ld l,(ix+chan.out_period_lo)
+	ld h,(ix+chan.out_period_hi)
 	ld d,000h
-	ld e,(ix+037h)
+	ld e,(ix+chan.slide_step)
 	add hl,de
 l4746h:
-	ld (ix+00ch),l
-	ld (ix+00dh),h
-	dec (ix+038h)
+	ld (ix+chan.out_period_lo),l
+	ld (ix+chan.out_period_hi),h
+	dec (ix+chan.slide_count)
 	ret nz
-	set 6,(ix+03ah)
-	ld l,(ix+011h)
-	ld h,(ix+012h)
-	ld (ix+00ch),l
-	ld (ix+00dh),h
-	ld a,(ix+039h)
-	ld (ix+038h),a
+	set 6,(ix+chan.slide_flags)
+	ld l,(ix+chan.period_lo)
+	ld h,(ix+chan.period_hi)
+	ld (ix+chan.out_period_lo),l
+	ld (ix+chan.out_period_hi),h
+	ld a,(ix+chan.slide_reload)
+	ld (ix+chan.slide_count),a
 	ret
-; 4767h. Bit 7 of byte 3Ah set jumps to 477Fh.
-bit7_3a:
-sub_4767h:
-	bit 7,(ix+03ah)
+; 4767h. Same move, for slide_flags bit 0: without the count.
+slide_step_b:
+	bit 7,(ix+chan.slide_flags)
 	jp nz,l477fh
-	ld a,(ix+00ch)
-	ld h,(ix+00dh)
-	sbc a,(ix+037h)
+	ld a,(ix+chan.out_period_lo)
+	ld h,(ix+chan.out_period_hi)
+	sbc a,(ix+chan.slide_step)
 	ld l,a
 	jp nc,l478bh
 	dec h
@@ -974,26 +935,24 @@ sub_4767h:
 ; 477Fh. L is byte 0Ch and H is byte 0Dh.
 hl_0cb:
 l477fh:
-	ld l,(ix+00ch)
-	ld h,(ix+00dh)
+	ld l,(ix+chan.out_period_lo)
+	ld h,(ix+chan.out_period_hi)
 	ld d,000h
-	ld e,(ix+037h)
+	ld e,(ix+chan.slide_step)
 	add hl,de
 l478bh:
-	ld (ix+00ch),l
-	ld (ix+00dh),h
+	ld (ix+chan.out_period_lo),l
+	ld (ix+chan.out_period_hi),h
 	ret
-; 4792h. Counts byte 30h down.
-dn_30:
-sub_4792h:
-	dec (ix+030h)
+; 4792h. Counts pitch_timer down; at 0 reads the next step of the pitch envelope.
+pitch_env_tick:
+	dec (ix+chan.pitch_timer)
 	ret nz
-	inc (ix+030h)
-; 4799h. Saves HL and masks byte 31h to 7Fh.
-msk_31:
-sub_4799h:
+	inc (ix+chan.pitch_timer)
+; 4799h. Reads the next byte of the pitch envelope pitch_id (table at 6475h, indexed by pitch_pos). The high nibble is the time, the low nibble the offset: bit 3 set means 10h minus it, downward. F5h and up are controls.
+pitch_env_step:
 	push hl
-	ld a,(ix+031h)
+	ld a,(ix+chan.pitch_id)
 	and 07fh
 	add a,a
 	ld hl,06475h
@@ -1006,7 +965,7 @@ l47a9h:
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld e,(ix+02fh)
+	ld e,(ix+chan.pitch_pos)
 	ld d,000h
 	add hl,de
 	ld a,(hl)
@@ -1014,35 +973,33 @@ l47a9h:
 	ex de,hl
 	pop hl
 	cp 0f5h
-	jp nc,l4824h
+	jp nc,pitch_env_ctrl
 	srl a
 	srl a
 	srl a
 	srl a
-	ld (ix+030h),a
-	inc (ix+02fh)
+	ld (ix+chan.pitch_timer),a
+	inc (ix+chan.pitch_pos)
 	ld a,(0c662h)
 	and 00fh
 	bit 3,a
-	jp nz,l47e0h
-	call sub_47eeh
-	call sub_47ffh
-	call sub_480fh
+	jp nz,pitch_env_down
+	call pitch_env_scale
+	call pitch_env_add
+	call pitch_env_apply
 	ret
-; 47E0h. C becomes A. A becomes 10h minus C.
-sub_10:
-l47e0h:
+; 47E0h. Offset with bit 3 set: C is it, A becomes 10h minus C; subtracts the scaled value from period.
+pitch_env_down:
 	ld c,a
 	ld a,010h
 	sub c
-	call sub_47eeh
-	call sub_4807h
-	call sub_480fh
+	call pitch_env_scale
+	call pitch_env_sub
+	call pitch_env_apply
 	ret
-; 47EEh. C is byte 33h.
-c_33:
-sub_47eeh:
-	ld c,(ix+033h)
+; 47EEh. Multiplies A by pitch_mul. C is the result, D is period_hi.
+pitch_env_scale:
+	ld c,(ix+chan.pitch_mul)
 	ld d,a
 l47f2h:
 	dec c
@@ -1053,30 +1010,27 @@ l47f2h:
 d_12:
 l47fah:
 	ld c,a
-	ld d,(ix+012h)
+	ld d,(ix+chan.period_hi)
 	ret
-; 47FFh. Adds byte 11h to C.
-add_11:
-sub_47ffh:
+; 47FFh. E and D are period plus C.
+pitch_env_add:
 	ld a,c
-	add a,(ix+011h)
+	add a,(ix+chan.period_lo)
 	ld e,a
 	ret nc
 	inc d
 	ret
-; 4807h. Subtracts C from byte 11h.
-sub_11:
-sub_4807h:
-	ld a,(ix+011h)
+; 4807h. E and D are period minus C.
+pitch_env_sub:
+	ld a,(ix+chan.period_lo)
 	sub c
 	ld e,a
 	ret nc
 	dec d
 	ret
-; 480Fh. Returns when bit 0 of byte 3Ah is set.
-bit0_3a:
-sub_480fh:
-	ld a,(ix+03ah)
+; 480Fh. Stores E and D in out_period, unless a slide owns it.
+pitch_env_apply:
+	ld a,(ix+chan.slide_flags)
 	bit 0,a
 	ret nz
 	bit 5,a
@@ -1084,130 +1038,124 @@ sub_480fh:
 	bit 6,a
 	ret z
 l481dh:
-	ld (ix+00ch),e
-	ld (ix+00dh),d
+	ld (ix+chan.out_period_lo),e
+	ld (ix+chan.out_period_hi),d
 	ret
-; 4824h. FBh jumps to 4838h.
-cp_fb:
-l4824h:
+; 4824h. Envelope byte F5h or more: FBh loops, FCh and up hold, the others set the loop position.
+pitch_env_ctrl:
 	cp 0fbh
-	jp z,l4838h
-	jp nc,l485dh
-	inc (ix+02fh)
-	ld a,(ix+02fh)
-	ld (ix+034h),a
-	jp sub_4799h
-; 4838h. Steps DE and counts byte 24h up.
-inc_24:
-l4838h:
+	jp z,pitch_env_loop
+	jp nc,pitch_env_hold
+	inc (ix+chan.pitch_pos)
+	ld a,(ix+chan.pitch_pos)
+	ld (ix+chan.pitch_loop_pos),a
+	jp pitch_env_step
+; 4838h. Counts the loops; at the count in the next byte moves on, otherwise returns to the loop position.
+pitch_env_loop:
 	inc de
-	inc (ix+024h)
+	inc (ix+chan.field_24)
 	ld a,(de)
-	cp (ix+035h)
-	jp nz,l4854h
-	ld (ix+035h),000h
-	ld (ix+034h),000h
-	inc (ix+02fh)
-	inc (ix+02fh)
-	jp sub_4799h
-; 4854h. Copies byte 34h to byte 2Fh.
-cp_34:
-l4854h:
-	ld a,(ix+034h)
-	ld (ix+02fh),a
-	jp sub_4799h
-; 485Dh. Stores FFh in byte 30h.
-st_ff30:
-l485dh:
-	ld (ix+030h),0ffh
+	cp (ix+chan.pitch_loop_cnt)
+	jp nz,pitch_env_back
+	ld (ix+chan.pitch_loop_cnt),000h
+	ld (ix+chan.pitch_loop_pos),000h
+	inc (ix+chan.pitch_pos)
+	inc (ix+chan.pitch_pos)
+	jp pitch_env_step
+; 4854h. Back to the loop position pitch_loop_pos.
+pitch_env_back:
+	ld a,(ix+chan.pitch_loop_pos)
+	ld (ix+chan.pitch_pos),a
+	jp pitch_env_step
+; 485Dh. Holds the last step: pitch_timer is FFh.
+pitch_env_hold:
+	ld (ix+chan.pitch_timer),0ffh
 	ret
-; 4862h. Returns when bit 2 of byte 0Fh is set.
-bit2_0f:
-sub_4862h:
-	bit 2,(ix+00fh)
+; 4862h. Per frame volume step when flags_2b bit 0 is set (and flags_0f bit 2 is clear): out_volume becomes the E of adsr_calc.
+adsr_tick:
+	bit 2,(ix+chan.flags_0f)
 	ret nz
-	call sub_486eh
-	ld (ix+00eh),e
+	call adsr_calc
+	ld (ix+chan.out_volume),e
 	ret
-; 486Eh. E is byte 0Eh. Counts byte 25h up.
-e_0e:
-sub_486eh:
-	ld e,(ix+00eh)
-	inc (ix+025h)
-	ld b,(ix+025h)
-	ld a,(ix+026h)
+; 486Eh. E is out_volume. Counts phase_time. Attack raises E by one at the rate of field_2d up to peak_volume; then it falls by the decay, holds, and releases once the gate time is over.
+adsr_calc:
+	ld e,(ix+chan.out_volume)
+	inc (ix+chan.phase_time)
+	ld b,(ix+chan.phase_time)
+	ld a,(ix+chan.gate_ratio)
 	or a
 	jp z,l4887h
-	ld a,(ix+029h)
-	cp (ix+004h)
+	ld a,(ix+chan.gate_ticks)
+	cp (ix+chan.delay)
 	jp nc,l491ch
 l4887h:
-	bit 3,(ix+02bh)
+	bit 3,(ix+chan.flags_2b)
 	jp nz,l48cah
-	bit 1,(ix+02bh)
+	bit 1,(ix+chan.flags_2b)
 	jp z,l48b7h
-	dec (ix+02dh)
+	dec (ix+chan.field_2d)
 	ret nz
-	ld a,(ix+02eh)
+	ld a,(ix+chan.field_2e)
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+02dh),a
+	ld (ix+chan.field_2d),a
 	inc e
 	ld a,e
-	cp (ix+013h)
+	cp (ix+chan.peak_volume)
 	ret c
-	res 1,(ix+02bh)
-	ld e,(ix+013h)
-	ld (ix+025h),000h
+	res 1,(ix+chan.flags_2b)
+	ld e,(ix+chan.peak_volume)
+	ld (ix+chan.phase_time),000h
 	ret
 ; 48B7h. Steps E down and calls 4923h.
 dn_e:
 l48b7h:
 	dec e
-	call sub_4923h
-	ld a,(ix+02ch)
+	call volume_clamp
+	ld a,(ix+chan.field_2c)
 	cp b
 	ret nc
-	ld (ix+025h),001h
+	ld (ix+chan.phase_time),001h
 	ld b,001h
-	set 3,(ix+02bh)
+	set 3,(ix+chan.flags_2b)
 l48cah:
-	bit 2,(ix+02bh)
+	bit 2,(ix+chan.flags_2b)
 	jp nz,l492fh
-	ld a,(ix+022h)
+	ld a,(ix+chan.field_22)
 	or a
 	jp z,l490eh
-	bit 4,(ix+03bh)
+	bit 4,(ix+chan.wave_seq_flags)
 	jp z,l48f0h
-	bit 5,(ix+03bh)
+	bit 5,(ix+chan.wave_seq_flags)
 	jp nz,l48f0h
-	set 5,(ix+03bh)
-	ld a,(ix+03dh)
-	call sub_5035h
+	set 5,(ix+chan.wave_seq_flags)
+	ld a,(ix+chan.wave_seq1)
+	call wave_select
 l48f0h:
-	bit 4,(ix+02bh)
+	bit 4,(ix+chan.flags_2b)
 	jp nz,l4913h
 	ld a,b
-	cp (ix+022h)
+	cp (ix+chan.field_22)
 	ret nz
 	dec e
 l48fdh:
-	call sub_4923h
-	ld (ix+025h),000h
-	inc (ix+024h)
-	ld a,(ix+024h)
-	cp (ix+023h)
+	call volume_clamp
+	ld (ix+chan.phase_time),000h
+	inc (ix+chan.field_24)
+	ld a,(ix+chan.field_24)
+	cp (ix+chan.field_23)
 	ret nz
 l490eh:
-	set 2,(ix+02bh)
+	set 2,(ix+chan.flags_2b)
 	ret
 ; 4913h. D is byte 22h. A is E minus D.
 sub_22:
 l4913h:
-	ld d,(ix+022h)
+	ld d,(ix+chan.field_22)
 	ld a,e
 	sub d
 	ld e,a
@@ -1215,50 +1163,47 @@ l4913h:
 ; 491Ch. Calls 49F2h. E is byte 0Eh.
 c_49f2:
 l491ch:
-	call sub_49f2h
-	ld e,(ix+00eh)
+	call release_start
+	ld e,(ix+chan.out_volume)
 	ret
-; 4923h. A negative value jumps to 492Bh.
-jp_m:
-sub_4923h:
+; 4923h. E is at least min_volume.
+volume_clamp:
 	jp m,l492bh
 	ld a,e
-	cp (ix+021h)
+	cp (ix+chan.min_volume)
 	ret nc
 l492bh:
-	ld e,(ix+021h)
+	ld e,(ix+chan.min_volume)
 	ret
 ; 492Fh. Returns when bit 4 of byte 3Bh is clear.
 bit4_3b:
 l492fh:
-	bit 4,(ix+03bh)
+	bit 4,(ix+chan.wave_seq_flags)
 	ret z
-	bit 6,(ix+03bh)
+	bit 6,(ix+chan.wave_seq_flags)
 	ret nz
-	set 6,(ix+03bh)
-	ld a,(ix+03eh)
-	call sub_5035h
+	set 6,(ix+chan.wave_seq_flags)
+	ld a,(ix+chan.wave_seq2)
+	call wave_select
 	ret
-; 4944h. Byte 26h of 0 jumps to 4954h.
-z_26:
-sub_4944h:
-	ld a,(ix+026h)
+; 4944h. Per frame volume step when env_id is set. Releases once the gate time is over; otherwise counts phase_time down and reads the next step with venv_read.
+venv_tick:
+	ld a,(ix+chan.gate_ratio)
 	or a
 	jp z,l4954h
-	ld a,(ix+029h)
-	cp (ix+004h)
-	jp nc,l49eeh
+	ld a,(ix+chan.gate_ticks)
+	cp (ix+chan.delay)
+	jp nc,venv_release
 l4954h:
-	bit 7,(ix+02ah)
+	bit 7,(ix+chan.env_id)
 	ret nz
-	dec (ix+025h)
+	dec (ix+chan.phase_time)
 	ret nz
-	res 7,(ix+02ah)
-; 4961h. Saves HL and masks byte 2Ah to 7Fh.
-msk_2a:
-sub_4961h:
+	res 7,(ix+chan.env_id)
+; 4961h. Reads the next byte of the volume envelope env_id (table at 6430h, indexed by field_22). The high nibble is the time, the low nibble the level; the volume is that level minus volume, never below min_volume. F5h and up are controls.
+venv_read:
 	push hl
-	ld a,(ix+02ah)
+	ld a,(ix+chan.env_id)
 	and 07fh
 	add a,a
 	ld hl,06430h
@@ -1271,7 +1216,7 @@ l4971h:
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld e,(ix+022h)
+	ld e,(ix+chan.field_22)
 	ld d,000h
 	add hl,de
 	ld a,(hl)
@@ -1279,112 +1224,103 @@ l4971h:
 	ex de,hl
 	pop hl
 	cp 0f5h
-	jp nc,l49b0h
+	jp nc,venv_ctrl
 	srl a
 	srl a
 	srl a
 	srl a
-	ld (ix+025h),a
-	inc (ix+022h)
+	ld (ix+chan.phase_time),a
+	inc (ix+chan.field_22)
 	ld a,(0c662h)
 	and 00fh
 	or a
-	sbc a,(ix+016h)
+	sbc a,(ix+chan.volume)
 l499dh:
-	jp c,l49abh
-	ld b,(ix+021h)
+	jp c,volume_zero
+	ld b,(ix+chan.min_volume)
 	cp b
 	jp nc,l49ach
-	ld (ix+00eh),b
+	ld (ix+chan.out_volume),b
 	ret
-; 49ABh. Clears byte 0Eh.
-clr_0e:
-l49abh:
+; 49ABh. Level below volume: out_volume is 0.
+volume_zero:
 	xor a
 l49ach:
-	ld (ix+00eh),a
+	ld (ix+chan.out_volume),a
 	ret
-; 49B0h. FBh jumps to 49C4h.
-cp_fbb:
-l49b0h:
+; 49B0h. Envelope byte F5h or more: FBh loops, FCh and up hold, the others set the loop position.
+venv_ctrl:
 	cp 0fbh
-	jp z,l49c4h
-	jp nc,l49e9h
-	inc (ix+022h)
-	ld a,(ix+022h)
-	ld (ix+023h),a
-	jp sub_4961h
-; 49C4h. Steps DE and counts byte 24h up.
-inc_24b:
-l49c4h:
+	jp z,venv_loop
+	jp nc,venv_hold
+	inc (ix+chan.field_22)
+	ld a,(ix+chan.field_22)
+	ld (ix+chan.field_23),a
+	jp venv_read
+; 49C4h. Counts the loops; at the count in the next byte moves on, otherwise returns to the loop position.
+venv_loop:
 	inc de
-	inc (ix+024h)
+	inc (ix+chan.field_24)
 	ld a,(de)
-	cp (ix+024h)
-	jp nz,l49e0h
-	ld (ix+024h),000h
-	ld (ix+023h),000h
-	inc (ix+022h)
-	inc (ix+022h)
-	jp sub_4961h
-; 49E0h. Copies byte 23h to byte 22h.
-cp_23:
-l49e0h:
-	ld a,(ix+023h)
-	ld (ix+022h),a
-	jp sub_4961h
-; 49E9h. Sets bit 7 of byte 2Ah.
-set7_2a:
-l49e9h:
-	set 7,(ix+02ah)
+	cp (ix+chan.field_24)
+	jp nz,venv_back
+	ld (ix+chan.field_24),000h
+	ld (ix+chan.field_23),000h
+	inc (ix+chan.field_22)
+	inc (ix+chan.field_22)
+	jp venv_read
+; 49E0h. Back to the loop position field_23.
+venv_back:
+	ld a,(ix+chan.field_23)
+	ld (ix+chan.field_22),a
+	jp venv_read
+; 49E9h. Sets bit 7 of env_id: holds the level until the gate time ends.
+venv_hold:
+	set 7,(ix+chan.env_id)
 	ret
-; 49EEh. Clears bit 7 of byte 2Ah.
-res7_2a:
-l49eeh:
-	res 7,(ix+02ah)
-; 49F2h. Bit 1 of byte 3Ah clear jumps to 49FDh.
-bit1_3a:
-sub_49f2h:
-	bit 1,(ix+03ah)
+; 49EEh. Clears bit 7 of env_id, then starts the release.
+venv_release:
+	res 7,(ix+chan.env_id)
+; 49F2h. The note ends. Freezes the pitch envelope if bit 1 of slide_flags is set, switches to wave_seq3 if wave_seq_flags allow it, then lowers out_volume by the low nibble of field_28 every high-nibble frames, or sets it at once.
+release_start:
+	bit 1,(ix+chan.slide_flags)
 	jp z,l49fdh
-	set 0,(ix+03ah)
+	set 0,(ix+chan.slide_flags)
 l49fdh:
-	bit 4,(ix+03bh)
+	bit 4,(ix+chan.wave_seq_flags)
 	jp z,l4a15h
-	bit 7,(ix+03bh)
+	bit 7,(ix+chan.wave_seq_flags)
 	jp nz,l4a15h
-	set 7,(ix+03bh)
-	ld a,(ix+03fh)
-	call sub_5035h
+	set 7,(ix+chan.wave_seq_flags)
+	ld a,(ix+chan.wave_seq3)
+	call wave_select
 l4a15h:
-	ld a,(ix+028h)
+	ld a,(ix+chan.field_28)
 	and 0f0h
-	jp nz,l4a26h
-	ld a,(ix+028h)
+	jp nz,release_tick
+	ld a,(ix+chan.field_28)
 	and 00fh
-	ld (ix+00eh),a
+	ld (ix+chan.out_volume),a
 	ret
-; 4A26h. Counts byte 27h down.
-dn_27:
-l4a26h:
-	dec (ix+027h)
+; 4A26h. Counts field_27 down. At 0 reloads it and lowers out_volume by the low nibble of field_28.
+release_tick:
+	dec (ix+chan.field_27)
 	ret nz
-	ld a,(ix+028h)
+	ld a,(ix+chan.field_28)
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+027h),a
-	ld a,(ix+028h)
+	ld (ix+chan.field_27),a
+	ld a,(ix+chan.field_28)
 	and 00fh
 	ld b,a
-	ld a,(ix+00eh)
+	ld a,(ix+chan.out_volume)
 	sub b
 	jp l499dh
-; 4A43h. Returns when bit 1 of C68Bh is set.
-bit1_8b:
-sub_4a43h:
+; 4A43h. Per frame while a wave morph runs (C68Bh bit 0, SCC 2 only). Counts C689h down; at 0 reloads it from C68Ah and blends the working wave C663h one step toward the target wave.
+morph_tick:
 	ld a,(0c68bh)
 	bit 1,a
 	ret nz
@@ -1394,7 +1330,7 @@ sub_4a43h:
 	ret nz
 	ld a,(0c68ah)
 	ld (0c689h),a
-	set 7,(ix+02bh)
+	set 7,(ix+chan.flags_2b)
 	ld a,(0c688h)
 	or a
 	jp z,l4b26h
@@ -1411,12 +1347,12 @@ sub_4a43h:
 	bit 5,a
 	jp z,l4a86h
 	ld hl,0c683h
-	jp l4abbh
+	jp morph_blend
 ; 4A86h. HL is C685h.
 hl_c685:
 l4a86h:
 	ld hl,0c685h
-	jp l4abbh
+	jp morph_blend
 ; 4A8Ch. Bit 2 of C68Bh clear jumps to 4B3Eh.
 bit2_8b:
 l4a8ch:
@@ -1429,19 +1365,20 @@ l4a91h:
 	ld a,(0c68bh)
 	bit 5,a
 	jp z,l4ab0h
-	call sub_4b2eh
+	call morph_copy_a
 	ld hl,0c685h
 	res 5,a
 	ld (0c68bh),a
-	jp l4abbh
+	jp morph_blend
 ; 4AB0h. Calls 4B46h. HL is C683h.
 c_4b46:
 l4ab0h:
-	call sub_4b46h
+	call morph_copy_b
 	ld hl,0c683h
 	set 5,a
 	ld (0c68bh),a
-l4abbh:
+; 4ABBh. HL is the address of a wave address. Moves each of the 32 samples of C663h toward the sample of that wave by a step scaled by C688h.
+morph_blend:
 	push ix
 	ld ix,0c663h
 	ld e,(hl)
@@ -1460,7 +1397,7 @@ l4ac9h:
 	ld (ix+000h),c
 	jp c,l4af5h
 	sub c
-	call sub_4b1bh
+	call morph_step
 	push bc
 	ld c,a
 	ld a,(0c688h)
@@ -1482,7 +1419,7 @@ l4af5h:
 	ld c,a
 	xor a
 	sub c
-	call sub_4b1bh
+	call morph_step
 	push bc
 	ld c,a
 	ld a,(0c688h)
@@ -1505,9 +1442,8 @@ l4b12h:
 	djnz l4ac9h
 	pop ix
 	ret
-; 4B1Bh. Masks A to F0h and shifts it right twice.
-hi_nib:
-sub_4b1bh:
+; 4B1Bh. A is a sample difference: its high nibble shifted down, at least 1.
+morph_step:
 	and 0f0h
 	rrca
 	rrca
@@ -1523,9 +1459,8 @@ l4b26h:
 	ld a,(0c68bh)
 	set 1,a
 	ld (0c68bh),a
-; 4B2Eh. E is the byte at C683h.
-e_c683:
-sub_4b2eh:
+; 4B2Eh. Copies the wave at the address in C683h to the working wave C663h.
+morph_copy_a:
 	ld hl,0c683h
 	ld e,(hl)
 	inc hl
@@ -1541,9 +1476,8 @@ l4b3eh:
 	ld a,(0c68bh)
 	set 1,a
 	ld (0c68bh),a
-; 4B46h. E is the byte at C685h.
-e_c685:
-sub_4b46h:
+; 4B46h. Copies the wave at the address in C685h to the working wave C663h.
+morph_copy_b:
 	ld hl,0c685h
 	ld e,(hl)
 	inc hl
@@ -1553,9 +1487,8 @@ sub_4b46h:
 	ld bc,00020h
 	ldir
 	ret
-; 4B56h. Counts C641h up.
-inc_41:
-sub_4b56h:
+; 4B56h. Per frame while C640h bit 0 is set. C641h counts to 25h, then C642h counts to 0Fh. At 0Fh it cuts the channel group chosen by the other bits of C640h and cancels the fade.
+fade_tick:
 	ld hl,0c641h
 	inc (hl)
 	ld a,(hl)
@@ -1577,47 +1510,46 @@ sub_4b56h:
 	bit 4,a
 	jp nz,l4b8bh
 	ld ix,0c480h
-	call l4c19h
+	call chan_end
 	ld ix,0c4c0h
-	call l4c19h
+	call chan_end
 l4b8bh:
 	ld ix,0c400h
-	call l4c19h
+	call chan_end
 	ld ix,0c580h
-	call l4c19h
+	call chan_end
 l4b99h:
 	ld ix,0c540h
-	call l4c19h
+	call chan_end
 l4ba0h:
 	ld ix,0c440h
-	call l4c19h
+	call chan_end
 	ld ix,0c500h
-	call l4c19h
+	call chan_end
 	ld ix,0c5c0h
-	call l4c19h
-	call l4146h
+	call chan_end
+	call fade_cancel
 	ret
 ; 4BB9h. IX is C480h, then it calls 4C19h.
 ix_480:
 l4bb9h:
 	ld ix,0c480h
-	call l4c19h
+	call chan_end
 	ld ix,0c4c0h
-	call l4c19h
-	call l4146h
+	call chan_end
+	call fade_cancel
 	ret
 ; 4BCBh. IX is C580h, then it calls 4C19h.
 ix_580:
 l4bcbh:
 	ld ix,0c580h
-	call l4c19h
+	call chan_end
 	jp l4ba0h
-; 4BD5h. Bit 5 of C640h set jumps to 4C04h.
-bit5_40:
-sub_4bd5h:
+; 4BD5h. E is a volume. If this channel (C644h) is in the fading group, E drops by the fade step C642h, never below 0.
+fade_volume:
 	ld hl,0c640h
 	bit 5,(hl)
-	jp nz,l4c04h
+	jp nz,fade_subtract
 	ld a,(0c644h)
 	bit 7,(hl)
 	jp nz,l4bf5h
@@ -1627,26 +1559,27 @@ sub_4bd5h:
 	jp nz,l4c01h
 	and 0f3h
 	ret z
-	jp l4c04h
+	jp fade_subtract
 ; 4BF5h. Returns when bits 2 and 3 of A are clear.
 z_0c:
 l4bf5h:
 	and 00ch
 	ret z
-	jp l4c04h
+	jp fade_subtract
 ; 4BFBh. Returns when A masked with B2h is 0.
 z_b2:
 l4bfbh:
 	and 0b2h
 	ret z
-	jp l4c04h
+	jp fade_subtract
 ; 4C01h. Returns when A masked with D3h is 0.
 z_d3:
 l4c01h:
 	and 0d3h
 	ret z
-l4c04h:
-	bit 2,(ix+00fh)
+; 4C04h. E is E minus C642h, or 0. A muted channel (flags_0f bit 2) gets 0.
+fade_subtract:
+	bit 2,(ix+chan.flags_0f)
 	jp nz,l4c16h
 	ld a,(0c642h)
 	ld b,a
@@ -1661,97 +1594,90 @@ e_00:
 l4c16h:
 	ld e,000h
 	ret
-; 4C19h. C644h other than 1 jumps to 4C88h.
-cp_01b:
-l4c19h:
+; 4C19h. FFh in a stream: the channel is over. The song ids that end on PSG A (C644h is 1) tell the game: 82h and 88h set C690h, A6h C693h, A1h C692h, 86h C694h, 94h C695h, 73h C696h, 8Dh CB58h. On the channel at C580h (SCC 4), 8Ch and 8Eh set C68Eh. Then chan_clear.
+chan_end:
 	ld a,(0c644h)
 	cp 001h
-	jp nz,l4c88h
-	ld a,(ix+000h)
+	jp nz,end_test_scc4
+	ld a,(ix+chan.song_id)
 	cp 082h
 	jp z,l4c2eh
 	cp 088h
-	jp nz,l4c3ah
+	jp nz,end_test_a6
 l4c2eh:
 	ld a,001h
 	ld (0c690h),a
 	xor a
 	ld (0c697h),a
-	jp l4ca2h
-; 4C3Ah. A other than A6h takes the other path.
-cp_a6:
-l4c3ah:
+	jp chan_clear
+; 4C3Ah. Not 82h or 88h. A6h sets C693h.
+end_test_a6:
 	cp 0a6h
-	jp nz,l4c47h
+	jp nz,end_test_a1
 	ld a,001h
 	ld (0c693h),a
-	jp l4ca2h
-; 4C47h. A other than A1h takes the other path.
-cp_a1:
-l4c47h:
+	jp chan_clear
+; 4C47h. Not A6h. A1h sets C692h.
+end_test_a1:
 	cp 0a1h
-	jp nz,l4c54h
+	jp nz,end_test_86
 	ld a,001h
 	ld (0c692h),a
-	jp l4ca2h
-; 4C54h. A other than 86h takes the other path.
-cp_86:
-l4c54h:
+	jp chan_clear
+; 4C54h. Not A1h. 86h sets C694h.
+end_test_86:
 	cp 086h
-	jp nz,l4c61h
+	jp nz,end_test_94
 	ld a,001h
 	ld (0c694h),a
-	jp l4ca2h
-; 4C61h. A other than 94h takes the other path.
-cp_94:
-l4c61h:
+	jp chan_clear
+; 4C61h. Not 86h. 94h sets C695h.
+end_test_94:
 	cp 094h
-	jp nz,l4c6eh
+	jp nz,end_test_73
 	ld a,001h
 	ld (0c695h),a
-	jp l4ca2h
-; 4C6Eh. A other than 73h takes the other path.
-cp_73:
-l4c6eh:
+	jp chan_clear
+; 4C6Eh. Not 94h. 73h sets C696h.
+end_test_73:
 	cp 073h
-	jp nz,l4c7bh
+	jp nz,end_test_8d
 	ld a,001h
 	ld (0c696h),a
-	jp l4ca2h
-; 4C7Bh. A other than 8Dh takes the other path.
-cp_8d:
-l4c7bh:
+	jp chan_clear
+; 4C7Bh. Not 73h. 8Dh sets CB58h.
+end_test_8d:
 	cp 08dh
-	jp nz,l4ca2h
+	jp nz,chan_clear
 	ld a,001h
 	ld (0cb58h),a
-	jp l4ca2h
-; 4C88h. C644h other than 40h jumps to 4CA2h.
-cp_40c:
-l4c88h:
+	jp chan_clear
+; 4C88h. Not PSG A. On SCC 4 (C644h is 40h), 8Ch and 8Eh set C68Eh.
+end_test_scc4:
 	ld a,(0c644h)
 	cp 040h
-	jp nz,l4ca2h
-	ld a,(ix+000h)
+	jp nz,chan_clear
+	ld a,(ix+chan.song_id)
 	cp 08ch
 	jp z,l4c9dh
 	cp 08eh
-	jp nz,l4ca2h
+	jp nz,chan_clear
 l4c9dh:
 	ld a,001h
 	ld (0c68eh),a
-l4ca2h:
+; 4CA2h. Clears the song id, priority, loop counters, outputs and flags of the channel (and the noise flags of PSG A to C).
+chan_clear:
 	xor a
-	ld (ix+000h),a
-	ld (ix+001h),a
-	ld (ix+005h),a
-	ld (ix+006h),a
-	ld (ix+00ch),a
-	ld (ix+00dh),a
-	ld (ix+00eh),a
-	ld (ix+00fh),a
-	ld (ix+010h),a
-	ld (ix+02bh),a
+	ld (ix+chan.song_id),a
+	ld (ix+chan.priority),a
+	ld (ix+chan.repeat_a),a
+	ld (ix+chan.repeat_b),a
+	ld (ix+chan.out_period_lo),a
+	ld (ix+chan.out_period_hi),a
+	ld (ix+chan.out_volume),a
+	ld (ix+chan.flags_0f),a
+	ld (ix+chan.flags_10),a
+	ld (ix+chan.flags_2b),a
 	ld a,(0c644h)
 	cp 008h
 	ret nc
@@ -1773,15 +1699,14 @@ l4cdeh:
 	res 2,(hl)
 	res 3,(hl)
 	ret
-; 4CE3h. Returns when A is below 6Ah.
-cp_6a:
-sub_4ce3h:
+; 4CE3h. A is a song id. Ids 6Ah to EFh load C68Fh from song_banks (index id minus 6Ah).
+song_bank_select:
 	cp 06ah
 	ret c
 	cp 0f0h
 	ret nc
 	sub 06ah
-	ld hl,l4cf9h
+	ld hl,song_banks
 	add a,l
 	ld l,a
 	jp nc,l4cf4h
@@ -1790,83 +1715,22 @@ l4cf4h:
 	ld a,(hl)
 	ld (0c68fh),a
 	ret
-; 4CF9h. Steps D twice and sets carry.
-inc_d:
-l4cf9h:
-	inc d
-	inc d
-	scf
-	scf
-	scf
-	scf
-	scf
-	scf
-	scf
-	scf
-	inc de
-	inc d
-	dec sp
-	ld d,03bh
-	inc d
-	rla
-	inc d
-	inc de
-	inc de
-	scf
-	dec sp
-	dec d
-	inc de
-	inc d
-	inc de
-	dec d
-	inc de
-	inc de
-	inc de
-	inc de
-	dec d
-	inc d
-	inc de
-	dec sp
-	inc d
-	dec d
-	dec d
-	dec d
-	dec d
-	dec d
-	inc d
-	inc de
-	inc de
-	dec d
-	dec d
-	inc d
-	dec d
-	dec sp
-	dec d
-	dec d
-	inc de
-	dec sp
-	dec d
-	inc d
-	dec d
-	ld d,016h
-	rla
-	inc d
-	inc de
-	rla
-	rla
-	rla
-	inc de
-; 4D3Ah. Stores the byte at C68Fh at B000h.
-st_b000:
-sub_4d3ah:
+; 4CF9h. One byte per song id from 6Ah to AAh: the bank that sound_play selects at A000h (through B000h) for that song data.
+song_banks:
+	defb 014h,014h,037h,037h,037h,037h,037h,037h,037h,037h,013h,014h,03bh,016h,03bh,014h
+	defb 017h,014h,013h,013h,037h,03bh,015h,013h,014h,013h,015h,013h,013h,013h,013h,015h
+	defb 014h,013h,03bh,014h,015h,015h,015h,015h,015h,014h,013h,013h,015h,015h,014h,015h
+	defb 03bh,015h,015h,013h,03bh,015h,014h,015h,016h,016h,017h,014h,013h,017h,017h,017h
+	defb 013h
+; 4D3Ah. Selects the bank in C68Fh at A000h.
+bank_a000_select:
 	ld a,(0c68fh)
 	ld (0b000h),a
 	ret
-; 4D41h. Indexes the word table at 4D52h by A minus D0h and jumps there.
-go_d0:
-sub_4d41h:
+; 4D41h. A is a command D0h or more. Jumps through the table jt_cmd (47 words) at A minus D0h; DE is the stream position.
+cmd_dispatch:
 	sub 0d0h
-	ld hl,l4d52h
+	ld hl,jt_cmd
 	add a,a
 	add a,l
 	ld l,a
@@ -1878,173 +1742,133 @@ l4d4dh:
 	ld h,(hl)
 	ld l,a
 	jp (hl)
-l4d52h:
-	or b
-	ld c,l
-	or b
-	ld c,l
-	or b
-	ld c,l
-	or b
-	ld c,l
-	or b
-	ld c,l
-	or b
-	ld c,l
-	or a
-	ld c,l
-	ret
-	ld c,l
-	ret nc
-	ld c,l
-	push de
-	ld c,l
-	jp pe,0ff4dh
-	ld c,l
-	dec b
-	ld c,(hl)
-	ld a,(bc)
-	ld c,(hl)
-	ld (de),a
-	ld c,(hl)
-	scf
-	ld c,(hl)
-	inc a
-	ld c,(hl)
-	ld d,c
-	ld c,(hl)
-	inc a
-	ld c,(hl)
-	ld d,c
-	ld c,(hl)
-	ld (hl),b
-	ld c,(hl)
-	sbc a,d
-	ld c,(hl)
-	xor d
-	ld c,(hl)
-	or (hl)
-	ld c,(hl)
-	rst 0
-	ld c,(hl)
-	push de
-	ld c,(hl)
-	rst 18h
-	ld c,(hl)
-	rst 20h
-	ld c,(hl)
-	ld l,04fh
-	scf
-	ld c,a
-	ld b,(hl)
-	ld c,a
-	ld d,b
-	ld c,a
-	ld d,l
-	ld c,a
-	adc a,l
-	ld c,a
-	sub 04fh
-	ex de,hl
-	ld c,a
-	nop
-	ld d,b
-	add hl,de
-	ld d,b
-	jr nz,l4df0h
-	dec h
-	ld d,b
-	cpl
-	ld d,b
-	ld c,l
-	ld d,b
-	ld d,a
-	ld d,b
-	ld e,(hl)
-	ld d,b
-	ld (hl),a
-	ld d,b
-	sub h
-	ld d,b
-	sub a
-	ld d,b
-; 4DB0h. Masks the byte at DE to 0Fh and stores it in byte 17h.
-lo_de:
+; 4D52h. Commands D0h to FEh, one word each. See cmd_dispatch.
+jt_cmd:
+	defw cmd_octave
+	defw cmd_octave
+	defw cmd_octave
+	defw cmd_octave
+	defw cmd_octave
+	defw cmd_octave
+	defw cmd_slide_up
+	defw cmd_slide_down
+	defw cmd_slide_off
+	defw cmd_glide
+	defw cmd_bend
+	defw cmd_min_volume
+	defw cmd_min_volume_off
+	defw cmd_event_d7d1
+	defw cmd_vol_env
+	defw cmd_flags10_res7
+	defw cmd_drum_fmt
+	defw cmd_drum_fmt_noise
+	defw cmd_drum_fmt
+	defw cmd_drum_fmt_noise
+	defw cmd_noise_period
+	defw cmd_hw_env
+	defw cmd_hw_env_period
+	defw cmd_hw_env_fine
+	defw cmd_hw_env_off
+	defw cmd_tempo
+	defw cmd_volume
+	defw cmd_adsr
+	defw cmd_adsr_off
+	defw cmd_adsr_attack
+	defw cmd_detune
+	defw cmd_detune_off
+	defw cmd_pitch_env
+	defw cmd_wave_morph
+	defw cmd_morph_bit3
+	defw cmd_morph_bit6
+	defw cmd_wave_seq
+	defw cmd_mark
+	defw cmd_morph_off
+	defw cmd_flags10_set7
+	defw cmd_wave
+	defw cmd_call
+	defw cmd_return
+	defw cmd_repeat
+	defw cmd_loop_to
+	defw cmd_jump
+	defw cmd_mode
+; 4DB0h. Commands D0h to D5h. The octave is the low nibble of the command.
+cmd_octave:
 	ld a,(de)
 	and 00fh
-	ld (ix+017h),a
+	ld (ix+chan.octave),a
 	ret
-; 4DB7h. Stores 20h in byte 3Ah.
-st_20:
-	ld (ix+03ah),020h
-l4dbbh:
+; 4DB7h. Command D6h. slide_flags 20h (up), then slide_params.
+cmd_slide_up:
+	ld (ix+chan.slide_flags),020h
+; 4DBBh. Reads slide_step, then slide_count (also slide_reload).
+slide_params:
 	inc de
 	ld a,(de)
-	ld (ix+037h),a
+	ld (ix+chan.slide_step),a
 	inc de
 	ld a,(de)
-	ld (ix+038h),a
-	ld (ix+039h),a
+	ld (ix+chan.slide_count),a
+	ld (ix+chan.slide_reload),a
 	ret
-; 4DC9h. Stores A0h in byte 3Ah.
-st_a0:
-	ld (ix+03ah),0a0h
-	jp l4dbbh
-; 4DD0h. Clears byte 3Ah.
-clr_3a:
+; 4DC9h. Command D7h. slide_flags A0h (down), then slide_params.
+cmd_slide_down:
+	ld (ix+chan.slide_flags),0a0h
+	jp slide_params
+; 4DD0h. Command D8h. Clears slide_flags.
+cmd_slide_off:
 	xor a
-	ld (ix+03ah),a
+	ld (ix+chan.slide_flags),a
 	ret
-; 4DD5h. The byte after DE compared with D7h.
-cp_d7:
+; 4DD5h. Command D9h. slide_flags 38h, or BCh when the next byte is D7h; then slide_params.
+cmd_glide:
 	inc de
 	ld a,(de)
 	cp 0d7h
 	jp z,l4de3h
-	ld (ix+03ah),038h
-	jp l4dbbh
+	ld (ix+chan.slide_flags),038h
+	jp slide_params
 ; 4DE3h. Stores BCh in byte 3Ah.
 st_bc:
 l4de3h:
-	ld (ix+03ah),0bch
-	jp l4dbbh
-; 4DEAh. Stores 2 in byte 3Ah.
-st_02:
-	ld (ix+03ah),002h
+	ld (ix+chan.slide_flags),0bch
+	jp slide_params
+; 4DEAh. Command DAh. slide_flags 2, with bit 7 set unless the next byte is D6h; reads slide_step.
+cmd_bend:
+	ld (ix+chan.slide_flags),002h
 	inc de
 	ld a,(de)
 l4df0h:
 	cp 0d6h
 	jp z,l4df9h
-	set 7,(ix+03ah)
+	set 7,(ix+chan.slide_flags)
 l4df9h:
 	inc de
 	ld a,(de)
-	ld (ix+037h),a
+	ld (ix+chan.slide_step),a
 	ret
-; 4DFFh. Stores the next byte in byte 21h.
-st_21:
+; 4DFFh. Command DBh. min_volume is the next byte.
+cmd_min_volume:
 	inc de
 	ld a,(de)
-	ld (ix+021h),a
+	ld (ix+chan.min_volume),a
 	ret
-; 4E05h. Clears byte 21h.
-clr_21:
+; 4E05h. Command DCh. Clears min_volume.
+cmd_min_volume_off:
 	xor a
-	ld (ix+021h),a
+	ld (ix+chan.min_volume),a
 	ret
-; 4E0Ah. Sets bit 2 of D7D1h.
-set2_d1:
+; 4E0Ah. Command DDh. Sets bit 2 of D7D1h, a flag the game reads (see area_flags).
+cmd_event_d7d1:
 	push hl
 	ld hl,0d7d1h
 	set 2,(hl)
 	pop hl
 	ret
-; 4E12h. Stores the next byte in byte 2Ah.
-st_2a:
+; 4E12h. Command DEh. env_id is the next byte, then volume is the high nibble of the one after, with env_gate_params. A volume envelope of the table at 6430h.
+cmd_vol_env:
 	inc de
 	ld a,(de)
-	ld (ix+02ah),a
+	ld (ix+chan.env_id),a
 	inc de
 	ld a,(de)
 	and 0f0h
@@ -2052,43 +1876,43 @@ st_2a:
 	rrca
 	rrca
 	rrca
-	ld (ix+016h),a
-l4e22h:
+	ld (ix+chan.volume),a
+; 4E22h. gate_ratio is the low nibble of the byte, then field_28 and field_27 (its high nibble) come from the next.
+env_gate_params:
 	ld a,(de)
 	and 00fh
-	ld (ix+026h),a
+	ld (ix+chan.gate_ratio),a
 	inc de
 	ld a,(de)
-	ld (ix+028h),a
+	ld (ix+chan.field_28),a
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+027h),a
+	ld (ix+chan.field_27),a
 	ret
-; 4E37h. Clears bit 7 of byte 10h.
-res7_10:
-	res 7,(ix+010h)
+; 4E37h. Command DFh. Clears bit 7 of flags_10.
+cmd_flags10_res7:
+	res 7,(ix+chan.flags_10)
 	ret
-; 4E3Ch. Clears bit 7 of byte 10h, then masks the byte at DE to 3.
-res7_10b:
-l4e3ch:
-	res 7,(ix+010h)
+; 4E3Ch. Commands E0h and E2h. Clears bit 7 of flags_10, flags_0f is the low 2 bits of the command byte (the drum note layout), and fixed_len is the next byte. A layout of 0 does not consume it.
+cmd_drum_fmt:
+	res 7,(ix+chan.flags_10)
 	ld a,(de)
 	and 003h
-	ld (ix+00fh),a
+	ld (ix+chan.flags_0f),a
 	ld b,a
 	inc de
 	ld a,(de)
-	ld (ix+014h),a
+	ld (ix+chan.fixed_len),a
 	ld a,b
 	or a
 	ret nz
 	dec de
 	ret
-; 4E51h. Compares C644h with 4.
-cp_04c:
+; 4E51h. Commands E1h and E3h. As cmd_drum_fmt; on PSG C (C644h is 4) it also turns the noise on in C647h.
+cmd_drum_fmt_noise:
 	ld a,(0c644h)
 	cp 004h
 	ld a,(0c647h)
@@ -2096,16 +1920,16 @@ cp_04c:
 	set 0,a
 	res 1,a
 	ld (0c647h),a
-	jp l4e3ch
+	jp cmd_drum_fmt
 ; 4E66h. Sets bit 2 of A, clears bit 3, and stores it at C647h.
 set2_47:
 l4e66h:
 	set 2,a
 	res 3,a
 	ld (0c647h),a
-	jp l4e3ch
-; 4E70h. Masks the next byte to 1Fh.
-and_1f:
+	jp cmd_drum_fmt
+; 4E70h. Command E4h. The next byte and 1Fh is the PSG noise period (register 6): stored in C645h on PSG C, otherwise in C646h, with a flag in C647h so that the output stage writes it.
+cmd_noise_period:
 	inc de
 	ld a,(de)
 	and 01fh
@@ -2129,16 +1953,18 @@ l4e8ch:
 	res 3,a
 	ld (0c647h),a
 	ret
-; 4E9Ah. Clears bit 3 of byte 0Fh.
-res3_0f:
+; 4E9Ah. Command E5h. Clears bit 3 and sets bit 2 of flags_0f. The three bytes after it are the PSG envelope shape (register 13) and period high and low (registers 12 and 11); C647h flags them for the output stage.
+cmd_hw_env:
 	inc de
-	res 3,(ix+00fh)
+	res 3,(ix+chan.flags_0f)
 	ld a,(de)
 	ld (0c648h),a
 	ld hl,0c647h
 	ld a,(hl)
 	set 5,a
 	ld (hl),a
+; 4EAAh. Command E6h. As cmd_hw_env without the shape: period high and low.
+cmd_hw_env_period:
 	inc de
 	ld a,(de)
 	ld (0c64ah),a
@@ -2146,6 +1972,8 @@ res3_0f:
 	ld a,(hl)
 	set 6,a
 	ld (hl),a
+; 4EB6h. Command E7h. As cmd_hw_env with only the low period byte.
+cmd_hw_env_fine:
 	inc de
 	ld a,(de)
 	ld (0c649h),a
@@ -2153,40 +1981,40 @@ res3_0f:
 	ld a,(hl)
 	set 7,a
 	ld (hl),a
-	set 2,(ix+00fh)
+	set 2,(ix+chan.flags_0f)
 	ret
-; 4EC7h. Clears C647h.
-clr_47:
+; 4EC7h. Command E8h. Clears C647h and bits 2 and 3 of flags_0f.
+cmd_hw_env_off:
 	ld hl,0c647h
 	xor a
 	ld (hl),a
-	ld a,(ix+00fh)
+	ld a,(ix+chan.flags_0f)
 	and 0f3h
-	ld (ix+00fh),a
+	ld (ix+chan.flags_0f),a
 	ret
-; 4ED5h. Stores the next byte in byte 15h.
-st_15:
+; 4ED5h. Command E9h. tempo is the next byte; clears delay_hi.
+cmd_tempo:
 	inc de
 	ld a,(de)
-	ld (ix+015h),a
+	ld (ix+chan.tempo),a
 	xor a
-	ld (ix+01fh),a
+	ld (ix+chan.delay_hi),a
 	ret
-; 4EDFh. Masks the next byte to 0Fh.
-and_0f:
+; 4EDFh. Command EAh. volume is the low nibble of the next byte.
+cmd_volume:
 	inc de
 	ld a,(de)
 	and 00fh
-	ld (ix+016h),a
+	ld (ix+chan.volume),a
 	ret
-; 4EE7h. Clears byte 2Ah.
-clr_2a:
+; 4EE7h. Command EBh. Turns env_id off and sets up ADSR: flags_2b gets bit 0, the high nibble of the next byte starts field_2c (a value of 8 or more sets bits 1 and 5), the low nibble field_22 (8 or more sets bit 4), then field_23 and env_gate_params.
+cmd_adsr:
 	inc de
-	ld (ix+02ah),000h
-	ld a,(ix+02bh)
+	ld (ix+chan.env_id),000h
+	ld a,(ix+chan.flags_2b)
 	and 080h
 	or 001h
-	ld (ix+02bh),a
+	ld (ix+chan.flags_2b),a
 	ld a,(de)
 	and 0f0h
 	rrca
@@ -2195,19 +2023,19 @@ clr_2a:
 	rrca
 	cp 008h
 	jp c,l4f0ch
-	set 1,(ix+02bh)
-	set 5,(ix+02bh)
+	set 1,(ix+chan.flags_2b)
+	set 5,(ix+chan.flags_2b)
 	res 3,a
 l4f0ch:
-	ld (ix+02ch),a
+	ld (ix+chan.field_2c),a
 	ld a,(de)
 	and 00fh
 	cp 008h
 	jp c,l4f1dh
-	set 4,(ix+02bh)
+	set 4,(ix+chan.flags_2b)
 	res 3,a
 l4f1dh:
-	ld (ix+022h),a
+	ld (ix+chan.field_22),a
 	inc de
 	ld a,(de)
 	and 0f0h
@@ -2215,45 +2043,45 @@ l4f1dh:
 	rrca
 	rrca
 	rrca
-	ld (ix+023h),a
-	jp l4e22h
-; 4F2Eh. Masks byte 2Bh to C0h.
-and_c0:
-	ld a,(ix+02bh)
+	ld (ix+chan.field_23),a
+	jp env_gate_params
+; 4F2Eh. Command ECh. Keeps only bits 6 and 7 of flags_2b: ends ADSR.
+cmd_adsr_off:
+	ld a,(ix+chan.flags_2b)
 	and 0c0h
-	ld (ix+02bh),a
+	ld (ix+chan.flags_2b),a
 	ret
-; 4F37h. Stores the next byte in byte 2Eh.
-st_2e:
+; 4F37h. Command EDh. field_2e is the next byte, field_2d its high nibble.
+cmd_adsr_attack:
 	inc de
 	ld a,(de)
-	ld (ix+02eh),a
+	ld (ix+chan.field_2e),a
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+02dh),a
+	ld (ix+chan.field_2d),a
 	ret
-; 4F46h. Stores the next byte in byte 36h.
-st_36:
+; 4F46h. Command EEh. detune is the next byte (bit 7 set subtracts); sets bit 1 of flags_10.
+cmd_detune:
 	inc de
 	ld a,(de)
-	ld (ix+036h),a
-	set 1,(ix+010h)
+	ld (ix+chan.detune),a
+	set 1,(ix+chan.flags_10)
 	ret
-; 4F50h. Clears bit 1 of byte 10h.
-res1_10:
-	res 1,(ix+010h)
+; 4F50h. Command EFh. Clears bit 1 of flags_10.
+cmd_detune_off:
+	res 1,(ix+chan.flags_10)
 	ret
-; 4F55h. Stores the next byte in byte 31h.
-st_31:
+; 4F55h. Command F0h. pitch_id is the next byte (0 turns it off, otherwise bit 7 is set). Then a byte: its high nibble n sets field_32 (0 for 0, tempo for 1, otherwise out_volume plus tempo times n minus 1) and its low nibble is pitch_mul.
+cmd_pitch_env:
 	inc de
 	ld a,(de)
-	ld (ix+031h),a
+	ld (ix+chan.pitch_id),a
 	or a
 	ret z
-	set 7,(ix+031h)
+	set 7,(ix+chan.pitch_id)
 	inc de
 	ld a,(de)
 	srl a
@@ -2265,25 +2093,25 @@ st_31:
 	dec a
 	jp z,l4f87h
 	ld c,a
-	ld a,(ix+00eh)
+	ld a,(ix+chan.out_volume)
 l4f76h:
-	add a,(ix+015h)
+	add a,(ix+chan.tempo)
 	dec c
 	jp nz,l4f76h
 l4f7dh:
-	ld (ix+032h),a
+	ld (ix+chan.field_32),a
 	ld a,(de)
 	and 00fh
-	ld (ix+033h),a
+	ld (ix+chan.pitch_mul),a
 	ret
 ; 4F87h. Jumps to 4F7Dh with byte 15h in A.
 jp_7d:
 l4f87h:
-	ld a,(ix+015h)
+	ld a,(ix+chan.tempo)
 	jp l4f7dh
-; 4F8Dh. Clears bit 4 of byte 3Bh and stores 1 at C68Bh.
-res4_3b:
-	res 4,(ix+03bh)
+; 4F8Dh. Command F1h. Clears bit 4 of wave_seq_flags and sets C68Bh to 1 (5 when bit 7 of the first byte is set). Loads C683h to C68Ah: two wave addresses (wave_addr), the step C688h and the rate C68Ah.
+cmd_wave_morph:
+	res 4,(ix+chan.wave_seq_flags)
 	ld a,001h
 	ld (0c68bh),a
 	inc de
@@ -2296,7 +2124,7 @@ res4_3b:
 	ld (0c68bh),a
 	ld a,c
 l4fa6h:
-	call sub_4fcdh
+	call wave_addr
 	ld a,(hl)
 	ld (0c683h),a
 	inc hl
@@ -2304,7 +2132,7 @@ l4fa6h:
 	ld (0c684h),a
 	inc de
 	ld a,(de)
-	call sub_4fcdh
+	call wave_addr
 	ld a,(hl)
 	ld (0c685h),a
 	inc hl
@@ -2318,18 +2146,17 @@ l4fa6h:
 	ld a,(de)
 	ld (0c68ah),a
 	ret
-; 4FCDh. HL is 583Eh plus twice A.
-hl_583e:
-sub_4fcdh:
-	ld hl,l583eh
+; 4FCDh. HL is wave_ptrs plus twice A.
+wave_addr:
+	ld hl,wave_ptrs
 	add a,a
 	add a,l
 	ld l,a
 	ret nc
 	inc h
 	ret
-; 4FD6h. The next byte of 0 takes the other path.
-z_de:
+; 4FD6h. Command F2h. A next byte of 0 clears bit 3 of C68Bh, anything else sets it.
+cmd_morph_bit3:
 	inc de
 	ld a,(de)
 	or a
@@ -2344,8 +2171,8 @@ l4fe5h:
 	res 3,a
 	ld (0c68bh),a
 	ret
-; 4FEBh. The next byte of 0 takes the other path.
-z_deb:
+; 4FEBh. Command F3h. A next byte of 0 clears bit 6 of C68Bh, anything else sets it.
+cmd_morph_bit6:
 	inc de
 	ld a,(de)
 	or a
@@ -2360,49 +2187,48 @@ l4ffah:
 	res 6,a
 	ld (0c68bh),a
 	ret
-; 5000h. Sets bit 4 of byte 3Bh.
-set4_3b:
-	set 4,(ix+03bh)
+; 5000h. Command F4h. Sets bit 4 of wave_seq_flags and reads four wave ids into wave_seq0 to wave_seq3: the waves wave_select uses at the start of the note, at the end of the decay, after the envelope and at the release.
+cmd_wave_seq:
+	set 4,(ix+chan.wave_seq_flags)
 	inc de
 	ld a,(de)
-	ld (ix+03ch),a
+	ld (ix+chan.wave_seq0),a
 	inc de
 	ld a,(de)
-	ld (ix+03dh),a
+	ld (ix+chan.wave_seq1),a
 	inc de
 	ld a,(de)
-	ld (ix+03eh),a
+	ld (ix+chan.wave_seq2),a
 	inc de
 	ld a,(de)
-	ld (ix+03fh),a
+	ld (ix+chan.wave_seq3),a
 	ret
-; 5019h. Stores DE in bytes 7 and 8.
-st_de78:
-	ld (ix+007h),e
-	ld (ix+008h),d
+; 5019h. Command F5h. Stores the stream position in mark_lo/hi: where cmd_repeat returns to.
+cmd_mark:
+	ld (ix+chan.mark_lo),e
+	ld (ix+chan.mark_hi),d
 	ret
-; 5020h. Clears C68Bh.
-clr_8b:
+; 5020h. Command F6h. Clears C68Bh.
+cmd_morph_off:
 	xor a
 	ld (0c68bh),a
 	ret
-; 5025h. Sets bit 7 of byte 10h.
-set7_10:
-	set 7,(ix+010h)
+; 5025h. Command F7h. Sets bit 7 of flags_10 and stores the next byte in field_20.
+cmd_flags10_set7:
+	set 7,(ix+chan.flags_10)
 	inc de
 	ld a,(de)
-	ld (ix+020h),a
+	ld (ix+chan.field_20),a
 	ret
-; 502Fh. Clears bit 4 of byte 3Bh.
-res4_3bb:
-	res 4,(ix+03bh)
+; 502Fh. Command F8h. Clears bit 4 of wave_seq_flags and selects the wave of the next byte (wave_select).
+cmd_wave:
+	res 4,(ix+chan.wave_seq_flags)
 	inc de
 	ld a,(de)
-; 5035h. Sets bit 7 of byte 2Bh. HL is 583Eh plus twice A.
-set7_2b:
-sub_5035h:
-	set 7,(ix+02bh)
-	ld hl,l583eh
+; 5035h. A is a wave id. Sets bit 7 of flags_2b (the SCC stage reloads the wave) and wave_lo/hi to the address in wave_ptrs.
+wave_select:
+	set 7,(ix+chan.flags_2b)
+	ld hl,wave_ptrs
 	add a,a
 	add a,l
 	ld l,a
@@ -2410,51 +2236,50 @@ sub_5035h:
 	inc h
 l5043h:
 	ld a,(hl)
-	ld (ix+01bh),a
+	ld (ix+chan.wave_lo),a
 	inc hl
 	ld a,(hl)
-	ld (ix+01ch),a
+	ld (ix+chan.wave_hi),a
 	ret
-; 504Dh. Calls 5084h and stores HL in bytes 9 and 0Ah.
-c_5084:
-	call sub_5084h
-	ld (ix+009h),l
-	ld (ix+00ah),h
+; 504Dh. Command F9h. Jumps to the address after it (stream_jump) and stores the return position in return_lo/hi.
+cmd_call:
+	call stream_jump
+	ld (ix+chan.return_lo),l
+	ld (ix+chan.return_hi),h
 	ret
-; 5057h. E is byte 9 and D is byte 0Ah.
-de_090a:
-	ld e,(ix+009h)
-	ld d,(ix+00ah)
+; 5057h. Command FAh. Returns to the position in return_lo/hi.
+cmd_return:
+	ld e,(ix+chan.return_lo)
+	ld d,(ix+chan.return_hi)
 	ret
-; 505Eh. B is byte 5 plus 1.
-b_05:
+; 505Eh. Command FBh. The next byte is a count. Counts repeat_a up; until the count returns to mark, then clears repeat_a.
+cmd_repeat:
 	inc de
-	ld b,(ix+005h)
+	ld b,(ix+chan.repeat_a)
 	inc b
 	ld a,(de)
 	cp b
 	jp z,l5072h
-	ld (ix+005h),b
-	ld e,(ix+007h)
-	ld d,(ix+008h)
+	ld (ix+chan.repeat_a),b
+	ld e,(ix+chan.mark_lo)
+	ld d,(ix+chan.mark_hi)
 	ret
 ; 5072h. Clears byte 5.
 clr_05:
 l5072h:
-	ld (ix+005h),000h
+	ld (ix+chan.repeat_a),000h
 	ret
-; 5077h. B is byte 6 plus 1.
-b_06:
+; 5077h. Command FCh. The next byte is a count, a word is the target. Counts repeat_b up and jumps to the target until the count, then skips it.
+cmd_loop_to:
 	inc de
-	ld b,(ix+006h)
+	ld b,(ix+chan.repeat_b)
 	inc b
 	ld a,(de)
 	cp b
 	jp z,l508dh
-	ld (ix+006h),b
-; 5084h. L is the next byte.
-ld_l:
-sub_5084h:
+	ld (ix+chan.repeat_b),b
+; 5084h. DE is the stream. Takes the address word after it as the new position (minus one).
+stream_jump:
 	inc de
 	ld a,(de)
 	ld l,a
@@ -2469,52 +2294,51 @@ clr_06:
 l508dh:
 	inc de
 	inc de
-	ld (ix+006h),000h
+	ld (ix+chan.repeat_b),000h
 	ret
-; 5094h. Jumps to 5084h.
-jp_84:
-	jp sub_5084h
-; 5097h. B is byte 0Bh.
-b_0b:
+; 5094h. Command FDh. Jumps to the address after it.
+cmd_jump:
+	jp stream_jump
+; 5097h. Command FEh. mode is the next byte. Mode 1 restores flags_10 and flags_2b from kept_10 and kept_2b; leaving mode 1 saves them and clears both.
+cmd_mode:
 	inc de
-	ld b,(ix+00bh)
+	ld b,(ix+chan.mode)
 	ld a,(de)
-	ld (ix+00bh),a
+	ld (ix+chan.mode),a
 	cp 001h
 	ld a,b
 	jp z,l50bch
 	cp 001h
 	ret nz
-	ld a,(ix+010h)
-	ld (ix+01dh),a
-	ld a,(ix+02bh)
-	ld (ix+01eh),a
+	ld a,(ix+chan.flags_10)
+	ld (ix+chan.kept_10),a
+	ld a,(ix+chan.flags_2b)
+	ld (ix+chan.kept_2b),a
 	xor a
-	ld (ix+010h),a
-	ld (ix+02bh),a
+	ld (ix+chan.flags_10),a
+	ld (ix+chan.flags_2b),a
 	ret
 ; 50BCh. Returns when A is 1.
 a_01:
 l50bch:
 	cp 001h
 	ret z
-	ld a,(ix+01dh)
-	ld (ix+010h),a
-	ld a,(ix+01eh)
-	ld (ix+02bh),a
+	ld a,(ix+chan.kept_10)
+	ld (ix+chan.flags_10),a
+	ld a,(ix+chan.kept_2b)
+	ld (ix+chan.flags_2b),a
 	ret
-; 50CCh. Calls 50E7h, 50FBh, and 512Ch.
-trio_e7:
-l50cch:
+; 50CCh. The output stage of every frame: PSG flags, tone, noise, envelope and mixer writes, then the SCC scan, gate, flush and wave steps.
+tick_output:
 	call sub_50e7h
-	call sub_50fbh
-	call sub_512ch
-	call sub_5154h
-	call sub_5181h
-	call sub_51c0h
-	call sub_52d4h
-	call sub_532ch
-	jp l53cfh
+	call psg_tone_out
+	call psg_noise_out
+	call psg_env_out
+	call psg_mixer_out
+	call scc_scan
+	call scc_gate_scan
+	call scc_flush
+	jp scc_waves
 ; 50E7h. Returns when bit 0 of C40Fh is clear.
 bit0_0f:
 sub_50e7h:
@@ -2528,27 +2352,25 @@ sub_50e7h:
 	res 1,(hl)
 	res 0,(hl)
 	ret
-; 50FBh. B is 0 and C is 8. HL is C40Ch.
-bc_0008:
-sub_50fbh:
+; 50FBh. Writes the PSG tone period (registers 0 to 5) and volume (8 to 10) of the three PSG channels from out_period and out_volume.
+psg_tone_out:
 	ld b,000h
 	ld c,008h
 	ld hl,0c40ch
-	call sub_510eh
+	call psg_chan_out
 	ld hl,0c44ch
-	call sub_510eh
+	call psg_chan_out
 	ld hl,0c48ch
-; 510Eh. Calls 547Eh with B in A.
-c_547e:
-sub_510eh:
+; 510Eh. HL is a PSG channel record at out_period_lo, B the first register, C the volume register. Writes the period and the volume.
+psg_chan_out:
 	ld e,(hl)
 	ld a,b
-	call sub_547eh
+	call psg_write
 	inc hl
 	inc b
 	ld e,(hl)
 	ld a,b
-	call sub_547eh
+	call psg_write
 	inc hl
 	ld e,(hl)
 	ld a,c
@@ -2557,14 +2379,13 @@ sub_510eh:
 	inc hl
 	bit 3,(hl)
 	ret nz
-	call sub_547eh
+	call psg_write
 	bit 2,(hl)
 	ret z
 	set 3,(hl)
 	ret
-; 512Ch. Bit 0 of C647h clear jumps to 5141h.
-bit0_47:
-sub_512ch:
+; 512Ch. Writes the noise period (register 6) from C645h or C646h when flagged in C647h.
+psg_noise_out:
 	ld hl,0c647h
 	bit 0,(hl)
 	jp z,l5141h
@@ -2587,10 +2408,9 @@ l5141h:
 	ld e,a
 	ld a,006h
 l5151h:
-	jp sub_547eh
-; 5154h. Returns when bit 7 of C647h is clear.
-bit7_47:
-sub_5154h:
+	jp psg_write
+; 5154h. Writes the envelope registers 11, 12 and 13 from C649h, C64Ah and C648h when flagged in C647h.
+psg_env_out:
 	ld hl,0c647h
 	bit 7,(hl)
 	ret z
@@ -2598,72 +2418,64 @@ sub_5154h:
 	ld a,(0c649h)
 	ld e,a
 	ld a,00bh
-	call sub_547eh
+	call psg_write
 	bit 6,(hl)
 	ret z
 	res 6,(hl)
 	ld a,(0c64ah)
 	ld e,a
 	ld a,00ch
-	call sub_547eh
+	call psg_write
 	bit 5,(hl)
 	ret z
 	res 5,(hl)
 	ld a,(0c648h)
 	ld e,a
 	ld a,00dh
-	jp sub_547eh
-; 5181h. Reads C40Fh and indexes the byte list at 51B4h.
-idx_b4:
-sub_5181h:
+	jp psg_write
+; 5181h. Builds the mixer value from the flags_0f of the three channels with mixer_bits_a to c and writes register 7.
+psg_mixer_out:
 	ld hl,0c40fh
 	ld a,(hl)
-	ld hl,l51b4h
-	call sub_51adh
+	ld hl,mixer_bits_a
+	call mixer_index
 	ld b,(hl)
 	ld hl,0c44fh
 	ld a,(hl)
-	ld hl,l51b8h
-	call sub_51adh
+	ld hl,mixer_bits_b
+	call mixer_index
 	ld c,(hl)
 	ld hl,0c48fh
 	ld a,(hl)
-	ld hl,l51bch
-	call sub_51adh
+	ld hl,mixer_bits_c
+	call mixer_index
 	ld a,(hl)
 	or b
 	or c
-l51a4h:
+; 51A4h. A is the mixer value. Stores it in C643h and writes it to register 7.
+psg_mixer_set:
 	ld e,a
 	ld (0c643h),a
 	ld a,007h
-	jp sub_547eh
-; 51ADh. Masks A to 3 and adds it to HL.
-add_3:
-sub_51adh:
+	jp psg_write
+; 51ADh. HL plus A and 3.
+mixer_index:
 	and 003h
 	ld e,a
 	ld d,000h
 	add hl,de
 	ret
-l51b4h:
-	adc a,c
-	add a,c
-	adc a,b
-	add a,b
-l51b8h:
-	sub d
-	add a,d
-	sub b
-	add a,b
-l51bch:
-	and h
-	add a,h
-	and b
-	add a,b
-; 51C0h. IX is C64Bh. BC is C657h. DE is C64Dh.
-ix_64b:
-sub_51c0h:
+; 51B4h. PSG mixer bits for channel A, indexed by flags_0f and 3: bit 0 is noise on, bit 1 is tone on. 80h is both, 89h is neither.
+mixer_bits_a:
+	defb 089h,081h,088h,080h
+; 51B8h. As mixer_bits_a, for channel B.
+mixer_bits_b:
+	defb 092h,082h,090h,080h
+; 51BCh. As mixer_bits_a, for channel C.
+mixer_bits_c:
+	defb 0a4h,084h,0a0h,080h
+; 51C0h. Compares the periods and volumes of the five SCC channels with the register shadow at C64Dh. Changed ones are copied and marked in the bit set at C64Bh and C64Ch.
+scc_scan:
 	ld ix,0c64bh
 	ld bc,0c657h
 	ld de,0c64dh
@@ -2823,9 +2635,8 @@ l52c1h:
 l52d2h:
 	inc bc
 	ret
-; 52D4h. E is 0. HL is C4CFh. C is 1.
-e_00b:
-sub_52d4h:
+; 52D4h. Builds a bit for each SCC channel whose flags_0f is non-zero and, when it differs from C65Ch, stores it and marks bit 7 of C64Ch. C65Ch is the SCC channel enable (988Fh).
+scc_gate_scan:
 	ld e,000h
 	ld hl,0c4cfh
 	ld c,001h
@@ -2886,77 +2697,75 @@ l5326h:
 	ld hl,0c64ch
 	res 7,(hl)
 	ret
-; 532Ch. IX is C64Bh. The source is 9880h.
-cp_9880:
-sub_532ch:
+; 532Ch. Writes the registers marked in C64Bh and C64Ch from the shadow C64Dh to the SCC at 9880h (period, volume, enable) with scc_store.
+scc_flush:
 	ld ix,0c64bh
 	ld hl,0c64dh
 	ld de,09880h
 	bit 0,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 1,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 2,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 3,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 4,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 5,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 6,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 7,(ix+000h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 0,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 1,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 2,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 3,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 4,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 5,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 6,(ix+001h)
-	call nz,sub_53c2h
+	call nz,scc_store
 	inc hl
 	inc de
 	bit 7,(ix+001h)
 	ret z
-; 53C2h. Stores 3Fh at 9000h, which enables the SCC.
-scc_on:
-sub_53c2h:
+; 53C2h. Stores 3Fh at 9000h, which enables the SCC; copies (HL) to (DE); then sets 12h at 9000h.
+scc_store:
 	ld a,03fh
 	ld (09000h),a
 	ld a,(hl)
@@ -2964,25 +2773,24 @@ sub_53c2h:
 	ld a,012h
 	ld (09000h),a
 	ret
-; 53CFh. IX is C4C0h. Bit 7 of byte 2Bh clear jumps to 53EAh.
-z_2bc:
-l53cfh:
+; 53CFh. Copies the waveform of each SCC channel whose flags_2b bit 7 is set (wave_lo/hi) to its wave RAM, 9800h, 9820h, 9840h and 9860h. While a morph runs SCC 2, and SCC 3 with bit 3 of C68Bh, take the buffer C663h instead.
+scc_waves:
 	ld ix,0c4c0h
-	bit 7,(ix+02bh)
+	bit 7,(ix+chan.flags_2b)
 	jp z,l53eah
-	res 7,(ix+02bh)
-	ld l,(ix+01bh)
-	ld h,(ix+01ch)
+	res 7,(ix+chan.flags_2b)
+	ld l,(ix+chan.wave_lo)
+	ld h,(ix+chan.wave_hi)
 	ld de,09800h
-	call sub_5461h
+	call scc_wave_copy
 l53eah:
 	ld a,(0c68bh)
 	res 4,a
 	ld (0c68bh),a
 	ld ix,0c500h
-	bit 7,(ix+02bh)
+	bit 7,(ix+chan.flags_2b)
 	jp z,l541dh
-	res 7,(ix+02bh)
+	res 7,(ix+chan.flags_2b)
 	bit 0,a
 	jp z,l5411h
 	set 4,a
@@ -2992,11 +2800,11 @@ l53eah:
 ; 5411h. L and H are bytes 1Bh and 1Ch. DE is 9820h.
 de_9820:
 l5411h:
-	ld l,(ix+01bh)
-	ld h,(ix+01ch)
+	ld l,(ix+chan.wave_lo)
+	ld h,(ix+chan.wave_hi)
 l5417h:
 	ld de,09820h
-	call sub_5461h
+	call scc_wave_copy
 l541dh:
 	ld a,(0c68bh)
 	bit 3,a
@@ -3009,25 +2817,24 @@ l541dh:
 z_2b4:
 l5430h:
 	ld ix,0c540h
-	bit 7,(ix+02bh)
+	bit 7,(ix+chan.flags_2b)
 	jp z,l544bh
-	res 7,(ix+02bh)
-	ld l,(ix+01bh)
-	ld h,(ix+01ch)
+	res 7,(ix+chan.flags_2b)
+	ld l,(ix+chan.wave_lo)
+	ld h,(ix+chan.wave_hi)
 l5445h:
 	ld de,09840h
-	call sub_5461h
+	call scc_wave_copy
 l544bh:
 	ld ix,0c580h
-	bit 7,(ix+02bh)
+	bit 7,(ix+chan.flags_2b)
 	ret z
-	res 7,(ix+02bh)
-	ld l,(ix+01bh)
-	ld h,(ix+01ch)
+	res 7,(ix+chan.flags_2b)
+	ld l,(ix+chan.wave_lo)
+	ld h,(ix+chan.wave_hi)
 	ld de,09860h
-; 5461h. Stores 3Fh at 9000h and clears A.
-scc_onb:
-sub_5461h:
+; 5461h. HL is a wave, DE the wave RAM. Mutes the SCC enable (988Fh), copies 32 bytes, restores it from C65Ch.
+scc_wave_copy:
 	ld a,03fh
 	ld (09000h),a
 	xor a
@@ -3044,2513 +2851,407 @@ l546ch:
 	ld a,012h
 	ld (09000h),a
 	ret
-; 547Eh. Writes A to port A0h and E to port A1h.
-out_a0:
-sub_547eh:
+; 547Eh. Writes E to PSG register A (ports A0h and A1h).
+psg_write:
 	out (0a0h),a
 	ex af,af'
 	ld a,e
 	out (0a1h),a
 	ex af,af'
 	ret
-l5486h:
-	and 054h
-	rst 28h
-	ld d,h
-	ex af,af'
-	ld d,l
-	dec e
-	ld d,l
-	ld (04755h),a
-	ld d,l
-	ld h,b
-	ld d,l
-	add a,h
-	ld d,l
-	sub l
-	ld d,l
-	cp (hl)
-	ld d,l
-	call nc,0f255h
-	ld d,l
-l549eh:
-	inc d
-	ld d,(hl)
-	dec (hl)
-	ld d,(hl)
-	ld d,e
-	ld d,(hl)
-	ld l,h
-	ld d,(hl)
-	add a,l
-	ld d,(hl)
-	and b
-	ld d,(hl)
-	cp l
-	ld d,(hl)
-	sbc a,056h
-	rst 38h
-	ld d,(hl)
-	jr nz,l5509h
-	ld b,c
-	ld d,a
-	ld b,c
-	ld d,a
-l54b6h:
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-	ld b,d
-	ld d,a
-l54ceh:
-	ld b,e
-	ld d,a
-	ld c,c
-	ld d,a
-	ld c,a
-	ld d,a
-	ld h,e
-	ld d,a
-	add a,d
-	ld d,a
-	sub l
-	ld d,a
-	xor b
-	ld d,a
-	cp l
-	ld d,a
-	jp nc,0ee57h
-	ld d,a
-	ld a,(bc)
-	ld e,b
-	add hl,de
-	ld e,b
-	ex (sp),hl
-	ld bc,000e4h
-	ld (hl),b
-	dec bc
-	ld d,b
-	ld a,(bc)
-	rst 38h
-	ex (sp),hl
-	ld bc,000e4h
-	ld (hl),b
-	ld a,(bc)
-	ld d,b
-	add hl,bc
-	jp po,00008h
-	nop
-	ex (sp),hl
-	ld bc,00910h
-	jp po,00008h
-	nop
-	ex (sp),hl
-	ld bc,00900h
-	rst 38h
-	ex (sp),hl
-l5509h:
-	ld bc,003e4h
-	add a,b
-	dec bc
-	ex (sp),hl
-	inc b
-	call po,06001h
-	ld a,(bc)
-	ld d,b
-	ld a,(bc)
-	ld b,b
-	ld a,(bc)
-	jr nc,l5524h
-	jr nz,l5525h
-	rst 38h
-	jp po,0e501h
-	inc b
-	nop
-	ld (hl),b
-	nop
-l5524h:
-	nop
-l5525h:
-	ret pe
-	pop hl
-	ld bc,001e4h
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0e2ffh
-	ld bc,00ae5h
-	nop
-	ld (hl),b
-	nop
-	nop
-	ret pe
-	pop hl
-	ld bc,004e4h
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0e2ffh
-	ld bc,00ae5h
-	nop
-	ld b,d
-	pop bc
-	or b
-	ret pe
-	pop hl
-	ld bc,008e4h
-	ex af,af'
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	ld (bc),a
-	ld bc,00001h
-	rst 38h
-	jp po,0e501h
-	ld a,(bc)
-	nop
-	ld (de),a
-	call nz,0e800h
-	pop hl
-	ld bc,008e4h
-	add hl,bc
-	ex af,af'
-	rlca
-	ld b,005h
-	call po,0e10ah
-	ld (bc),a
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0e100h
-	ld b,0e4h
-	dec bc
-	ld bc,0ff00h
-	jp po,0a101h
-	add a,b
-	pop hl
-	ld bc,004e4h
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0ff00h
-	jp po,0e501h
-	ld a,(bc)
-	nop
-	ld h,b
-	nop
-	nop
-	ret pe
-	pop hl
-	ld bc,008e4h
-	add hl,bc
-	ex (sp),hl
-	ld (bc),a
-	call po,07005h
-	ld c,060h
-	dec c
-	ld d,b
-	inc c
-	ld b,b
-	dec bc
-	jr nc,l55bbh
-	jr nz,l55bch
-	djnz l55bdh
-	call po,02002h
-	dec bc
-	djnz l55c5h
-l55bbh:
-	nop
-l55bch:
-	add hl,bc
-l55bdh:
-	rst 38h
-	jp po,0e502h
-	add hl,bc
-	nop
-	and b
-	and d
-l55c5h:
-	add a,b
-	pop hl
-	ld bc,008e4h
-	ld b,0e4h
-	inc bc
-	dec b
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0ff00h
-	jp po,0e501h
-	ex af,af'
-	ld bc,00000h
-	ld bc,064e8h
-	nop
-	ld d,h
-	add a,b
-	ld b,l
-	nop
-	jp po,00503h
-	nop
-	jp po,00401h
-	nop
-	inc b
-	add a,b
-	dec b
-	nop
-	ld b,000h
-	rst 38h
-	jp po,0e501h
-	ex af,af'
-	ld bc,09780h
-	nop
-	sbc a,b
-	nop
-	ret pe
-	jp po,06401h
-	nop
-	ld d,h
-	add a,b
-	ld b,l
-	nop
-	jp po,00503h
-	nop
-	jp po,00401h
-	nop
-	inc b
-	add a,b
-	dec b
-	nop
-	ld b,000h
-	rst 38h
-	jp po,09101h
-	ret nz
-	pop hl
-	ld bc,004e4h
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	pop hl
-	ld (bc),a
-	call po,00403h
-	inc bc
-	ld (bc),a
-	ld bc,002e4h
-	ld (bc),a
-	ld bc,0e100h
-	inc bc
-	call po,00101h
-	nop
-	rst 38h
-	jp po,08001h
-	ld b,(hl)
-	pop hl
-	ld bc,001e4h
-	add hl,bc
-	ex af,af'
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,003e1h
-	inc b
-l5649h:
-	inc bc
-	ld (bc),a
-	ld bc,00ae1h
-	call po,00100h
-	nop
-	rst 38h
-	jp po,0a101h
-	ld hl,(l4a91h)
-	add a,c
-	ld d,l
-	ld (hl),c
-	ld h,b
-	ld h,c
-	ld l,d
-	ld d,c
-	ld (hl),l
-	ld b,c
-	add a,b
-	ld sp,0218ah
-	sub l
-	ld de,001a0h
-	or b
-	rst 38h
-	jp po,0b101h
-	ld e,d
-	sub c
-	add a,b
-	add a,c
-	adc a,d
-	ld (hl),c
-	sub l
-	ld h,c
-	and b
-	ld d,c
-	xor d
-	ld b,c
-	or l
-	ld sp,021c0h
-	jp z,0d511h
-	ld bc,0ffe0h
-	jp po,0b101h
-	sub l
-	and c
-	ret nz
-	sub c
-	jp z,0d5b1h
-	ld (hl),c
-	ret po
-	ld h,c
-	jp pe,0f551h
-	ld b,d
-	nop
-	ld (0220ah),a
-	dec d
-	ld (de),a
-	jr nz,l56a0h
-	jr nc,$+1
-l56a0h:
-	jp po,0c101h
-	ret po
-	or d
-	djnz l5649h
-	ld a,(de)
-	sub d
-	dec h
-	add a,d
-	jr nc,l571fh
-	ld a,(l4562h)
-	ld d,d
-	ld d,b
-	ld b,d
-	ld e,d
-	ld (02265h),a
-	ld (hl),b
-	ld (de),a
-	ld a,d
-	ld (bc),a
-	add a,l
-	rst 38h
-	jp po,06101h
-	ret m
-	pop hl
-	ld bc,004e4h
-	dec b
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,002e1h
-	call po,00203h
-	ld bc,00000h
-	call po,00002h
-	nop
-	nop
-	pop hl
-	inc bc
-	call po,00001h
-	nop
-	rst 38h
-	jp po,07101h
-	ret m
-	pop hl
-	ld bc,004e4h
-	dec b
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,002e1h
-	call po,00203h
-	ld bc,00001h
-	call po,00102h
-	nop
-	nop
-	pop hl
-	inc bc
-	call po,00001h
-	nop
-	rst 38h
-	jp po,08101h
-	ret m
-	pop hl
-	ld bc,004e4h
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	pop hl
-	ld (bc),a
-	call po,00303h
-	ld (bc),a
-	ld bc,0e400h
-	ld (bc),a
-	ld bc,00000h
-	pop hl
-	inc bc
-	call po,00001h
-	nop
-l571fh:
-	rst 38h
-	jp po,09101h
-	ret m
-	pop hl
-	ld bc,004e4h
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	pop hl
-	ld (bc),a
-	call po,00403h
-	inc bc
-	ld (bc),a
-	ld bc,002e4h
-	ld (bc),a
-	ld bc,0e100h
-	inc bc
-	call po,00101h
-	nop
-	rst 38h
-	rst 38h
-	rst 38h
-	pop hl
-	ld bc,001e4h
-	add hl,bc
-	rst 38h
-	pop hl
-	ld bc,001e4h
-	rlca
-	rst 38h
-	pop hl
-	ld bc,005e4h
-	dec b
-	call po,00702h
-	call po,00800h
-	pop hl
-	inc b
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	rst 38h
-	ex (sp),hl
-	ld bc,005e4h
-	ld (hl),b
-	dec c
-	call po,08002h
-	dec bc
-	call po,09000h
-	add hl,bc
-	ex (sp),hl
-	inc b
-	add a,b
-	dec bc
-	ld (hl),b
-	dec bc
-	ld h,b
-	dec bc
-	ld d,b
-	dec bc
-	ld b,b
-	dec bc
-	jr nc,l578ah
-	jr nz,l578ch
-	rst 38h
-	pop hl
-	ld bc,014e4h
-	dec b
-	jp po,05201h
-l578ah:
-	nop
-	pop hl
-l578ch:
-	ld bc,010e4h
-	inc b
-	inc bc
-	call po,00206h
-	rst 38h
-	pop hl
-	ld bc,014e4h
-	ld b,0e2h
-	ld bc,00062h
-	pop hl
-	ld bc,010e4h
-	dec b
-l57a3h:
-	inc b
-	call po,00206h
-	rst 38h
-	jp po,07201h
-	jr nc,$-29
-	ld (bc),a
-	call po,00705h
-	pop hl
-	ld (bc),a
-	call po,00706h
-	call po,00508h
-	call po,00404h
-	rst 38h
-	jp po,08201h
-	jr nc,l57a3h
-	ld (bc),a
-	call po,00805h
-	pop hl
-	ld (bc),a
-	call po,00806h
-	call po,00608h
-	call po,00504h
-	rst 38h
-	jp po,09201h
-	jr nc,$-29
-	ld bc,005e4h
-	ld a,(bc)
-	call po,00806h
-	call po,00708h
-	call po,00604h
-	pop hl
-	dec b
-	call po,0050ah
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0e2ffh
-	ld bc,030a2h
-	pop hl
-	ld bc,005e4h
-	ld a,(bc)
-	call po,00906h
-	call po,00808h
-	call po,00704h
-	pop hl
-	dec b
-	call po,0050ah
-	inc b
-	inc bc
-	ld (bc),a
-	ld bc,0e2ffh
-	ld bc,009e5h
-	ld bc,094a0h
-	ld d,b
-	sub (hl)
-	nop
-	sub a
-	nop
-	sbc a,b
-	nop
-	rst 38h
-	pop hl
-	ld bc,008e4h
-	dec b
-	call po,00807h
-	call po,00706h
-	call po,00805h
-	call po,00804h
-	call po,00804h
-	call po,00803h
-	call po,00802h
-	pop hl
-	ld bc,001e4h
-	rlca
-	ld b,005h
-	inc b
-	inc bc
-	ld (bc),a
-	rst 38h
-l583eh:
-	jp p,01258h
-	ld e,c
-	ld (l5259h),a
-	ld e,c
-	ld (hl),d
-	ld e,c
-	sub d
-	ld e,c
-	or d
-	ld e,c
-	jp nc,0f259h
-	ld e,c
-	ld (de),a
-	ld e,d
-	ld (l5259h+1),a
-	ld e,d
-	ld (hl),d
-	ld e,d
-	sub d
-	ld e,d
-	or d
-	ld e,d
-	jp nc,0f25ah
-	ld e,d
-	ld (de),a
-	ld e,e
-	ld (l5259h+2),a
-	ld e,e
-	ld (hl),d
-	ld e,e
-	sub d
-	ld e,e
-	or d
-	ld e,e
-	jp nc,0f25bh
-	ld e,e
-	ld (de),a
-	ld e,h
-	ld (l5259h+3),a
-	ld e,h
-	ld (hl),d
-	ld e,h
-	sub d
-	ld e,h
-	or d
-	ld e,h
-	jp nc,0f25ch
-	ld e,h
-	ld (de),a
-	ld e,l
-	ld (l525dh),a
-	ld e,l
-	ld (hl),d
-	ld e,l
-	sub d
-	ld e,l
-	or d
-	ld e,l
-	jp nc,0f25dh
-	ld e,l
-	ld (de),a
-	ld e,(hl)
-	ld (l525eh),a
-	ld e,(hl)
-	ld (hl),d
-	ld e,(hl)
-	sub d
-	ld e,(hl)
-	or d
-	ld e,(hl)
-	jp nc,0f25eh
-	ld e,(hl)
-	ld (de),a
-	ld e,a
-	ld (l525fh),a
-	ld e,a
-	ld (hl),d
-	ld e,a
-	sub d
-	ld e,a
-	or d
-	ld e,a
-	jp nc,0f25fh
-	ld e,a
-	ld (de),a
-	ld h,b
-	ld (l525fh+1),a
-	ld h,b
-	ld (hl),d
-	ld h,b
-	sub d
-	ld h,b
-	or d
-	ld h,b
-	jp nc,0f260h
-	ld h,b
-	ld (de),a
-	ld h,c
-	ld (l525fh+2),a
-	ld h,c
-	ld (hl),d
-	ld h,c
-	sub d
-	ld h,c
-	or d
-	ld h,c
-	jp nc,0f261h
-	ld h,c
-	ld (de),a
-	ld h,d
-	ld (l5262h),a
-	ld h,d
-	ld (hl),d
-	ld h,d
-	sub d
-	ld h,d
-	or d
-	ld h,d
-	jp nc,0f262h
-	ld h,d
-	ld (de),a
-	ld h,e
-	ld (l5262h+1),a
-	ld h,e
-	ld (hl),d
-	ld h,e
-	sub d
-	ld h,e
-	or d
-	ld h,e
-	jp nc,0f263h
-	ld h,e
-	ld (de),a
-	ld h,h
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	nop
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	nop
-	ret m
-	ret p
-	ret pe
-	ret po
-	ret c
-	ret nc
-	ret z
-	ret nz
-	cp b
-	or b
-	xor b
-	and b
-	sbc a,b
-	sub b
-	adc a,b
-	add a,b
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-	ld e,b
-	ld d,b
-	ld c,b
-	ld b,b
-	jr c,l597dh
-	jr z,l596fh
-	jr l5961h
-	ex af,af'
-	nop
-	ret p
-	ret po
-	ret nc
-	ret nz
-	or b
-	and b
-	sub b
-	add a,b
-	ld (hl),b
-	ld h,b
-	ld d,b
-	ld b,b
-	jr nc,l5981h
-l5961h:
-	djnz l5963h
-l5963h:
-	ret p
-	ret po
-	ret nc
-	ret nz
-	or b
-	and b
-	sub b
-	add a,b
-	ld (hl),b
-	ld h,b
-	ld d,b
-	ld b,b
-l596fh:
-	jr nc,l5991h
-	djnz l5973h
-l5973h:
-	ld c,(hl)
-	ld h,d
-	ld l,l
-	ld (hl),l
-	ld a,d
-	ld a,l
-	ld a,(hl)
-	ld a,a
-	ld a,(hl)
-	ld a,l
-l597dh:
-	ld a,d
-	ld (hl),l
-	ld l,l
-	ld h,d
-l5981h:
-	ld c,(hl)
-	nop
-	or c
-	sbc a,l
-	sub d
-	adc a,d
-	add a,l
-	add a,d
-	add a,c
-	add a,b
-	add a,c
-	add a,d
-	add a,l
-	adc a,d
-	sub d
-	sbc a,l
-l5991h:
-	or c
-	nop
-	add hl,de
-	ld sp,l5a47h
-	ld l,d
-	ld (hl),l
-	ld a,l
-	ld a,a
-	ld a,l
-	ld (hl),l
-	ld l,d
-	ld e,d
-	ld b,a
-	ld sp,00019h
-	rst 20h
-	rst 8
-	cp c
-	and (hl)
-	sub (hl)
-	adc a,e
-	add a,e
-	add a,b
-	add a,e
-	adc a,e
-	sub (hl)
-	and (hl)
-	cp c
-	rst 8
-	rst 20h
-	nop
-	ret p
-	ret po
-	ret nc
-	ret nz
-	or b
-	and b
-	sub b
-	add a,b
-	sub b
-	and b
-	or b
-	ret nz
-	ret nc
-	ret po
-	ret p
-	nop
-	djnz l59e5h
-	jr nc,l5a07h
-	ld d,b
-	ld h,b
-	ld (hl),b
-	ld a,a
-	ld (hl),b
-	ld h,b
-	ld d,b
-	ld b,b
-	jr nc,l59f1h
-	djnz l59d3h
-l59d3h:
-	ret po
-	ret nz
-	and b
-	add a,b
-	and b
-	ret nz
-	ret po
-	nop
-	jr nz,l5a1dh
-	ld h,b
-	ld a,a
-	ld h,b
-	ld b,b
-	jr nz,l59e3h
-l59e3h:
-	ret po
-	ret nz
-l59e5h:
-	and b
-	add a,b
-	and b
-	ret nz
-	ret po
-	nop
-	jr nz,l5a2dh
-	ld h,b
-	ld a,a
-	ld h,b
-	ld b,b
-l59f1h:
-	jr nz,l59f3h
-l59f3h:
-	add hl,de
-	ld sp,l5a47h
-	ld l,d
-	ld (hl),l
-	ld a,l
-	ld a,a
-	ld a,l
-	ld (hl),l
-	ld l,d
-	ld e,d
-	ld b,a
-	ld sp,00019h
-	ret p
-	ret po
-	ret nc
-	ret nz
-l5a07h:
-	or b
-	and b
-	sub b
-	add a,b
-	sub b
-	and b
-	or b
-	ret nz
-	ret nc
-	ret po
-	ret p
-	nop
-	add hl,de
-	ld sp,l5a47h
-	ld l,d
-	ld (hl),l
-	ld a,l
-	ld a,a
-	ld a,l
-	ld (hl),l
-l5a1dh:
-	ld l,d
-	ld e,d
-	ld b,a
-	ld sp,00019h
-	ret po
-	ret nz
-	and b
-	add a,b
-	and b
-	ret nz
-	ret po
-	nop
-	jr nz,l5a6dh
-l5a2dh:
-	ld h,b
-	ld a,a
-	ld h,b
-	ld b,b
-	jr nz,l5a33h
-l5a33h:
-	add hl,de
-	ld sp,l5a47h
-	ld l,d
-	ld (hl),l
-	ld a,l
-	ld a,a
-	ld a,l
-	ld (hl),l
-	ld l,d
-	ld e,d
-	ld b,a
-	ld sp,08019h
-	sub b
-	and b
-	or b
-	ret nz
-l5a47h:
-	ret nc
-	ret po
-	ret p
-	nop
-	djnz l5a6dh
-	jr nc,l5a8fh
-	ld d,b
-	ld h,b
-	ld (hl),b
-	nop
-	add hl,de
-	ld sp,l5a47h
-	ld l,d
-	ld (hl),l
-	ld a,l
-	ld a,a
-	ld a,l
-	ld (hl),l
-	ld l,d
-	ld e,d
-	ld b,a
-	ld sp,08019h
-	and b
-	ret nz
-	ret po
-	nop
-	jr nz,$+66
-	ld h,b
-	add a,b
-	and b
-	ret nz
-l5a6dh:
-	ret po
-	nop
-	jr nz,l5ab1h
-	ld h,b
-	ld bc,0402ah
-	ld d,b
-	ld e,h
-	ld l,b
-	ld (hl),b
-	ld a,b
-	ld a,a
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld e,h
-	ld d,b
-	ld b,b
-	ld hl,(0d6ffh)
-	ret nz
-	or b
-	and h
-	sbc a,b
-	sub b
-	adc a,b
-	add a,c
-	adc a,b
-	sub b
-	sbc a,b
-	and h
-l5a8fh:
-	or b
-	ret nz
-	sub 000h
-	ld b,b
-	ld a,a
-	ld b,b
-	ld bc,081c0h
-	ret nz
-	ld bc,07f40h
-	ld b,b
-	ld bc,001c0h
-	ld b,b
-	ld bc,001e0h
-	jr nz,l5aa8h
-	ret p
-l5aa8h:
-	ld bc,00110h
-	rst 38h
-	rst 38h
-	rst 38h
-	rst 38h
-	ld b,b
-	ld b,b
-l5ab1h:
-	ld b,b
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-	ld e,b
-	ld d,b
-	ld c,b
-	ld b,b
-	jr c,l5aech
-	jr z,l5adeh
-	jr l5ad0h
-	ex af,af'
-	nop
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-	ld e,b
-	ld d,b
-	ld c,b
-	ld b,b
-	jr c,l5afch
-	jr z,l5aeeh
-	jr l5ae0h
-l5ad0h:
-	ex af,af'
-	nop
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-l5adeh:
-	add a,b
-	add a,b
-l5ae0h:
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-l5aech:
-	nop
-	nop
-l5aeeh:
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld b,b
-	ld a,a
-	ld b,b
-	ld bc,02010h
-	dec l
-	scf
-	ld b,h
-l5afch:
-	ld c,(hl)
-	ld e,c
-	ld h,e
-	ld l,h
-	ld (hl),e
-	ld a,b
-	ld a,h
-	ld a,a
-	ld a,h
-	ld a,b
-	ld (hl),e
-	ld l,h
-	ld e,c
-	ld c,(hl)
-	ld b,h
-	scf
-	dec l
-	jr nz,l5b1fh
-	inc bc
-	ld (bc),a
-	ld bc,l4000h
-	ld a,a
-	ld b,b
-	djnz $+3
-	jp pe,0c3d6h
-	cp c
-	xor a
-	and h
-	sbc a,h
-l5b1fh:
-	sub l
-	adc a,a
-	adc a,d
-	add a,(hl)
-	add a,e
-	add a,c
-	add a,e
-	add a,(hl)
-	adc a,d
-	adc a,a
-	sub l
-	sbc a,h
-	and h
-	xor a
-	cp c
-	jp 0ead6h
-	rst 38h
-	nop
-	ld b,b
-	ld a,a
-	ld b,b
-	nop
-	ret nz
-	rst 38h
-	ret nz
-	dec b
-	ex de,hl
-	sub 0c3h
-	cp c
-	xor a
-	and h
-	sbc a,h
-	sub l
-	adc a,a
-	adc a,c
-	add a,h
-	add a,c
-	add a,h
-	adc a,c
-	adc a,a
-	sub l
-	sbc a,h
-	and h
-	xor a
-	cp c
-	jp 0ead6h
-	nop
-	ret p
-	ret po
-	ret nc
-	ret nz
-	or b
-	and b
-	sub b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-l5b66h:
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	ld a,a
-	ld (hl),b
-	ld h,b
-	ld d,b
-	ld b,b
-	jr nc,l5b91h
-	djnz l5b73h
-l5b73h:
-	jr nc,$+82
-	ld h,b
-	ld (hl),b
-	ld h,b
-	ld d,b
-	jr nc,l5b7bh
-l5b7bh:
-	ret nc
-	or b
-	and b
-	sub b
-	and b
-	or b
-	ret nc
-	nop
-	ld b,b
-	ld h,b
-	ld (hl),b
-	ld h,b
-	ld b,b
-	nop
-	ret nz
-	and b
-	sub b
-	and b
-	ret nz
-	nop
-l5b8fh:
-	ld (hl),b
-	nop
-l5b91h:
-	sub b
-	jr nc,l5be4h
-	ld d,b
-	jr nc,l5b97h
-l5b97h:
-	nop
-	djnz l5bdah
-	ld h,b
-	ld (hl),b
-	ld h,b
-	jr nc,l5b8fh
-	ret po
-	ret po
-	nop
-	jr nz,l5bc4h
-	djnz l5b66h
-	and b
-	sub b
-	and b
-	ret nz
-	nop
-	nop
-	ret nc
-	or b
-	or b
-	ret nc
-	nop
-	nop
-	and b
-	sub b
-	sub b
-	and b
-	and b
-	or b
-	or b
-	or b
-	ret nz
-	ret nz
-	ret nc
-	ret nc
-	ret po
-	ret po
-	ret p
-	ret p
-	nop
-	nop
-l5bc4h:
-	djnz l5bd6h
-	jr nz,l5be8h
-	jr nc,l5bfah
-	ld b,b
-	ld b,b
-	ld d,b
-	ld d,b
-	ld h,b
-	ld h,b
-	ld h,b
-	ld d,b
-	nop
-	ld a,a
-	nop
-	add a,b
-l5bd6h:
-	and b
-	ret nz
-	ret c
-	ret p
-l5bdah:
-	ex af,af'
-	jr nz,l5c0dh
-	ld b,b
-	ld d,b
-	ld h,b
-	ld (hl),b
-	ld a,b
-	ld a,h
-	ld a,a
-l5be4h:
-	ld a,h
-	ld a,b
-	ld (hl),b
-	ld h,b
-l5be8h:
-	ld d,b
-	ld b,b
-	jr nc,l5c0ch
-	ex af,af'
-	ret p
-	ret c
-	ret nz
-	and b
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-l5bfah:
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-l5c0ch:
-	ld a,a
-l5c0dh:
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	nop
-	nop
-l5c6ch:
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	add a,b
-	adc a,(hl)
-	and b
-	ret nz
-	ret po
-	nop
-	jr nz,l5cb9h
-	ld a,03ch
-	ld a,(03137h)
-	add hl,hl
-	jr nz,$+30
-	djnz l5c84h
-l5c84h:
-	and 0c0h
-	ret nc
-	nop
-	jr nz,$+65
-	djnz l5c6ch
-	add a,b
-l5c8dh:
-	ret nz
-	nop
-	jr nz,l5c91h
-l5c91h:
-	sub b
-	nop
-	ld (hl),b
-	ld d,b
-	jr nz,l5ce7h
-	ld (hl),b
-	jr nc,l5c9ah
-l5c9ah:
-	ld d,b
-	ld a,a
-	ld h,b
-	djnz l5ccfh
-	ld b,b
-	nop
-	or b
-	djnz l5d04h
-	nop
-	ret po
-	ret p
-	nop
-	or b
-	sub b
-	ret nz
-	djnz l5c8dh
-	and b
-	ret nz
-	ret p
-	ret nz
-	and b
-	add a,b
-	adc a,b
-	sub b
-	sbc a,b
-	and b
-	or b
-	or b
-l5cb9h:
-	cp b
-	ret nz
-	ret z
-	ret nc
-	ret c
-	ret po
-	ret pe
-	ret p
-	ret m
-	nop
-	ex af,af'
-	djnz l5cdeh
-	jr nz,l5cf0h
-	jr nc,l5d02h
-	ld b,b
-	ld c,b
-	ld d,b
-	ld e,b
-	ld h,b
-l5ccfh:
-	ld l,b
-	ld (hl),b
-	ld a,b
-	nop
-	jr nz,l5d05h
-	ld b,b
-	ld d,b
-	ld h,b
-	ld l,b
-	ld (hl),b
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-l5cdeh:
-	ld d,b
-	ld b,b
-	jr nc,l5d02h
-	nop
-	ret po
-	ret nc
-	ret nz
-	or b
-l5ce7h:
-	and b
-	sbc a,b
-	sub b
-	adc a,b
-	sub b
-	sbc a,b
-	and b
-	or b
-	ret nz
-l5cf0h:
-	ret nc
-	ret po
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld a,b
-	ld a,b
-	nop
-	nop
-	add a,b
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	nop
-l5d02h:
-	ld a,b
-	ld a,b
-l5d04h:
-	ld a,b
-l5d05h:
-	nop
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	ld a,b
-	ld a,b
-	nop
-	nop
-	add a,b
-	add a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	ld a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	or b
-	ret nz
-	djnz l5d71h
-	ld hl,(01a2ch)
-	nop
-	ret po
-	ret nc
-	ret po
-	ld (07053h),hl
-	ld (hl),l
-	ld (hl),b
-	ld sp,080eah
-	adc a,b
-	adc a,d
-	adc a,h
-	adc a,(hl)
-	nop
-	ld a,a
-	ld (hl),l
-	ld (hl),e
-	ld h,d
-	nop
-	ret nz
-l5d71h:
-	sub b
-	nop
-	jr nz,l5da5h
-	ld b,b
-	ld d,b
-	ld e,b
-	ld h,b
-	ld l,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-	ld e,b
-	ld d,b
-	ld b,b
-	jr nc,l5da2h
-	nop
-	ret po
-	ret nc
-	ret nz
-	or b
-	and b
-	sbc a,b
-	sub b
-	adc a,b
-	sub b
-	sbc a,b
-	and b
-	or b
-	ret nz
-	ret nc
-	ret po
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld (hl),b
-	ld (hl),b
-	nop
-	nop
-	add a,b
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	nop
-l5da2h:
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-l5da5h:
-	nop
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	ld (hl),b
-	ld (hl),b
-	nop
-	nop
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	add a,b
-	nop
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	nop
-	nop
-	nop
-	add a,b
-l5dbeh:
-	nop
-	nop
-	nop
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-l5dc5h:
-	nop
-l5dc6h:
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	add a,b
-	add a,b
-	add a,b
-	nop
-	add a,b
-	add a,b
-	add a,b
-	nop
-	jr nc,l5dc5h
-	jr nc,l5e17h
-	ld d,b
-	ld h,b
-	ld h,b
-	ld (hl),b
-	ld a,c
-	ld (hl),b
-	ld a,b
-	ld b,b
-	nop
-	nop
-	ld c,070h
-	add a,e
-	ld h,b
-	ld d,b
-	nop
-	nop
-	nop
-	ld h,074h
-	add a,d
-	add a,h
-	ld h,l
-	ld h,h
-	call po,08493h
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	add a,b
-	add a,b
-	add a,b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	ld (hl),b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	and b
-	sub b
-	sub b
-	sub b
-	and b
-l5e17h:
-	and b
-	or b
-	or b
-	ret nz
-	ret nz
-	ret nc
-	ret nc
-	ret po
-	ret po
-	ret p
-	ret p
-	nop
-	nop
-	djnz l5e36h
-	jr nz,l5e48h
-	jr nc,l5e5ah
-	ld b,b
-	ld b,b
-	ld d,b
-	ld d,b
-	ld h,b
-	ld h,b
-	ld h,b
-	ld d,b
-	ld (hl),b
-	ld (hl),b
-	ld h,b
-	add a,b
-l5e36h:
-	sub b
-	sub b
-	add a,b
-	add a,b
-	ld b,b
-	ld b,b
-	jr nc,l5dbeh
-	sub b
-	sub b
-	add a,b
-	add a,b
-	jr nz,l5e64h
-	djnz l5dc6h
-	sub b
-	sub b
-l5e48h:
-	add a,b
-	add a,b
-	nop
-	nop
-	ret p
-	add a,b
-	sub b
-	sub b
-	add a,b
-	add a,b
-	nop
-l5e53h:
-	ret m
-	ret p
-	ret pe
-	ret po
-	ret c
-	ret nc
-	ret z
-l5e5ah:
-	ret nz
-	cp b
-	or b
-	xor b
-	and b
-	sbc a,b
-	sub b
-	adc a,b
-	add a,b
-	adc a,b
-l5e64h:
-	sub b
-	sbc a,b
-	and b
-	xor b
-	or b
-	cp b
-	ret nz
-	ret z
-	ret nc
-	ret c
-	ret po
-	ret pe
-	ret p
-	ret m
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-	ld e,b
-	ld d,b
-	ld b,b
-	ld b,b
-	jr c,l5each
-	jr z,l5e9eh
-	jr l5e90h
-	ex af,af'
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-l5e90h:
-	nop
-	nop
-	ret m
-	ret p
-	ret pe
-	ret po
-	ret c
-	ret nc
-	ret z
-	ret nz
-	cp b
-	or b
-	xor b
-	and b
-l5e9eh:
-	sbc a,b
-	sub b
-	adc a,b
-	add a,b
-	ld a,b
-	ld (hl),b
-	ld l,b
-	ld h,b
-	ld e,b
-	ld d,b
-	ld c,b
-	ld b,b
-	jr c,l5edch
-l5each:
-	jr z,l5eceh
-	jr l5ec0h
-	ex af,af'
-	nop
-	nop
-	dec b
-	ld a,(bc)
-	djnz l5ecch
-	ld a,(de)
-	jr nz,l5edfh
-	jr nc,l5ef1h
-	ld a,(04540h)
-	ld c,d
-l5ec0h:
-	ld d,b
-	ld d,l
-	ld h,b
-	ld h,l
-	ld l,d
-	ld h,l
-	ld l,d
-	ld (hl),b
-	ld (hl),l
-	ld a,d
-	ld a,a
-	ld (hl),b
-l5ecch:
-	ld h,b
-	ld d,b
-l5eceh:
-	ld b,b
-	jr nc,l5ef1h
-	djnz l5e53h
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	nop
-	nop
-l5edch:
-	nop
-	nop
-	nop
-l5edfh:
-	nop
-	nop
-	nop
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-l5ef1h:
-	nop
-	nop
-	ld a,(bc)
-	dec d
-	jr nz,l5f21h
-	dec (hl)
-	ld b,b
-	ld c,d
-	ld d,l
-	ld h,b
-	ld l,d
-	ld (hl),l
-	ld a,a
-	ld h,b
-	ld b,b
-	jr nz,l5f03h
-l5f03h:
-	ret po
-	ret nz
-	and b
-	add a,b
-	adc a,d
-	sub l
-	and b
-	xor d
-	or l
-	ret nz
-	jp z,0e0d5h
-	jp pe,080f5h
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-l5f1fh:
-	add a,b
-	add a,b
-l5f21h:
-	add a,b
-	ld a,a
-l5f23h:
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	ld a,a
-	add a,b
-l5f4bh:
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	nop
-	ld a,a
-	nop
-	add a,b
-l5f56h:
-	and b
-	ret nz
-	ret c
-	ret p
-	ex af,af'
-	jr nz,l5f8dh
-	ld b,b
-	ld d,b
-	ld h,b
-	ld (hl),b
-	ld a,b
-l5f62h:
-	ld a,h
-	ld a,a
-	ld a,h
-	ld a,b
-	ld (hl),b
-	ld h,b
-	ld d,b
-	ld b,b
-	jr nc,l5f8ch
-	ex af,af'
-	ret p
-	ret c
-	ret nz
-	and b
-	add a,b
-	nop
-	ld a,a
-	ld (hl),b
-	ld (hl),b
-	ld h,b
-	ld h,b
-	ld b,b
-	jr nz,l5f7bh
-l5f7bh:
-	ret po
-	ret nz
-	and b
-	and b
-	sub b
-	sub b
-	add a,b
-	nop
-	ld a,a
-	ld (hl),b
-	ld (hl),b
-	ld h,b
-	ld h,b
-	ld b,b
-	jr nz,l5f8bh
-l5f8bh:
-	ret po
-l5f8ch:
-	ret nz
-l5f8dh:
-	and b
-	and b
-	sub b
-	sub b
-	nop
-	add a,b
-	ld a,a
-	add a,b
-	ld (hl),b
-	add a,b
-	ld h,b
-	add a,b
-	ld d,b
-	add a,b
-	ld b,b
-	add a,b
-	jr nc,l5f1fh
-	jr nz,l5f21h
-	djnz l5f23h
-	nop
-	add a,b
-	ret p
-	add a,b
-	ret po
-	add a,b
-	ret nc
-	add a,b
-	ret nz
-	add a,b
-	or b
-	add a,b
-	and b
-	add a,b
-	sub b
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld a,a
-	add a,b
-	ld h,b
-	add a,b
-	ld b,b
-	add a,b
-	djnz l5f4bh
-	ret p
-	add a,b
-	ret nc
-	add a,b
-	or b
-	add a,b
-	sub b
-	nop
-	add a,b
-	jr nz,l5f56h
-	ld b,b
-	add a,b
-	ld h,b
-	add a,b
-	ld a,a
-	add a,b
-	ld h,b
-	add a,b
-	ld b,b
-	add a,b
-	jr nz,l5f62h
-	nop
-	add a,b
-	ret po
-	add a,b
-	ret nz
-	add a,b
-	and b
-	add a,b
-	and b
-	add a,b
-	ret nz
-	add a,b
-	ret po
-	add a,b
-	nop
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	djnz $-126
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
+; 5486h. Twelve words, one per note 0 to 0Bh: the drum stream a rhythm note runs when mode 0, octave 0 is set in the channel mode.
+drum_tab_a:
+	defw 054e6h,054efh,05508h,0551dh,05532h,05547h,05560h,05584h,05595h,055beh,055d4h,055f2h
+; 549Eh. Twelve words, one per note 0 to 0Bh: the drum stream a rhythm note runs when mode 0, octave 1 or more is set in the channel mode.
+drum_tab_b:
+	defw 05614h,05635h,05653h,0566ch,05685h,056a0h,056bdh,056deh,056ffh,05720h,05741h,05741h
+; 54B6h. Twelve words, one per note 0 to 0Bh: the drum stream a rhythm note runs when mode bit 3 is set in the channel mode.
+drum_tab_c:
+	defw 05742h,05742h,05742h,05742h,05742h,05742h,05742h,05742h,05742h,05742h,05742h,05742h
+; 54CEh. Twelve words, one per note 0 to 0Bh: the drum stream a rhythm note runs when mode bit 4 is set in the channel mode.
+drum_tab_d:
+	defw 05743h,05749h,0574fh,05763h,05782h,05795h,057a8h,057bdh,057d2h,057eeh,0580ah,05819h
+; 54E6h. Drum stream a0: ordinary stream commands, FFh ends.
+drum_a0:
+	defb 0e3h,001h,0e4h,000h,070h,00bh,050h,00ah,0ffh
+; 54EFh. Drum stream a1: ordinary stream commands, FFh ends.
+drum_a1:
+	defb 0e3h,001h,0e4h,000h,070h,00ah,050h,009h,0e2h,008h,000h,000h,0e3h,001h,010h,009h
+	defb 0e2h,008h,000h,000h,0e3h,001h,000h,009h,0ffh
+; 5508h. Drum stream a2: ordinary stream commands, FFh ends.
+drum_a2:
+	defb 0e3h,001h,0e4h,003h,080h,00bh,0e3h,004h,0e4h,001h,060h,00ah,050h,00ah,040h,00ah
+	defb 030h,00ah,020h,009h,0ffh
+; 551Dh. Drum stream a3: ordinary stream commands, FFh ends.
+drum_a3:
+	defb 0e2h,001h,0e5h,004h,000h,070h,000h,000h,0e8h,0e1h,001h,0e4h,001h,007h,006h,005h
+	defb 004h,003h,002h,001h,0ffh
+; 5532h. Drum stream a4: ordinary stream commands, FFh ends.
+drum_a4:
+	defb 0e2h,001h,0e5h,00ah,000h,070h,000h,000h,0e8h,0e1h,001h,0e4h,004h,007h,006h,005h
+	defb 004h,003h,002h,001h,0ffh
+; 5547h. Drum stream a5: ordinary stream commands, FFh ends.
+drum_a5:
+	defb 0e2h,001h,0e5h,00ah,000h,042h,0c1h,0b0h,0e8h,0e1h,001h,0e4h,008h,008h,007h,006h
+	defb 005h,004h,003h,002h,002h,001h,001h,000h,0ffh
+; 5560h. Drum stream a6: ordinary stream commands, FFh ends.
+drum_a6:
+	defb 0e2h,001h,0e5h,00ah,000h,012h,0c4h,000h,0e8h,0e1h,001h,0e4h,008h,009h,008h,007h
+	defb 006h,005h,0e4h,00ah,0e1h,002h,006h,005h,004h,003h,002h,001h,000h,0e1h,006h,0e4h
+	defb 00bh,001h,000h,0ffh
+; 5584h. Drum stream a7: ordinary stream commands, FFh ends.
+drum_a7:
+	defb 0e2h,001h,0a1h,080h,0e1h,001h,0e4h,004h,007h,006h,005h,004h,003h,002h,001h,000h
+	defb 0ffh
+; 5595h. Drum stream a8: ordinary stream commands, FFh ends.
+drum_a8:
+	defb 0e2h,001h,0e5h,00ah,000h,060h,000h,000h,0e8h,0e1h,001h,0e4h,008h,009h,0e3h,002h
+	defb 0e4h,005h,070h,00eh,060h,00dh,050h,00ch,040h,00bh,030h,00ah,020h,009h,010h,008h
+	defb 0e4h,002h,020h,00bh,010h,00ah,000h,009h,0ffh
+; 55BEh. Drum stream a9: ordinary stream commands, FFh ends.
+drum_a9:
+	defb 0e2h,002h,0e5h,009h,000h,0a0h,0a2h,080h,0e1h,001h,0e4h,008h,006h,0e4h,003h,005h
+	defb 004h,003h,002h,001h,000h,0ffh
+; 55D4h. Drum stream aa: ordinary stream commands, FFh ends.
+drum_aa:
+	defb 0e2h,001h,0e5h,008h,001h,000h,000h,001h,0e8h,064h,000h,054h,080h,045h,000h,0e2h
+	defb 003h,005h,000h,0e2h,001h,004h,000h,004h,080h,005h,000h,006h,000h,0ffh
+; 55F2h. Drum stream ab: ordinary stream commands, FFh ends.
+drum_ab:
+	defb 0e2h,001h,0e5h,008h,001h,080h,097h,000h,098h,000h,0e8h,0e2h,001h,064h,000h,054h
+	defb 080h,045h,000h,0e2h,003h,005h,000h,0e2h,001h,004h,000h,004h,080h,005h,000h,006h
+	defb 000h,0ffh
+; 5614h. Drum stream b0: ordinary stream commands, FFh ends.
+drum_b0:
+	defb 0e2h,001h,091h,0c0h,0e1h,001h,0e4h,004h,007h,006h,005h,004h,003h,0e1h,002h,0e4h
+	defb 003h,004h,003h,002h,001h,0e4h,002h,002h,001h,000h,0e1h,003h,0e4h,001h,001h,000h
+	defb 0ffh
+; 5635h. Drum stream b1: ordinary stream commands, FFh ends.
+drum_b1:
+	defb 0e2h,001h,080h,046h,0e1h,001h,0e4h,001h,009h,008h,007h,006h,005h,004h,003h,002h
+	defb 001h,0e1h,003h,004h,003h,002h,001h,0e1h,00ah,0e4h,000h,001h,000h,0ffh
+; 5653h. Drum stream b2: ordinary stream commands, FFh ends.
+drum_b2:
+	defb 0e2h,001h,0a1h,02ah,091h,04ah,081h,055h,071h,060h,061h,06ah,051h,075h,041h,080h
+	defb 031h,08ah,021h,095h,011h,0a0h,001h,0b0h,0ffh
+; 566Ch. Drum stream b3: ordinary stream commands, FFh ends.
+drum_b3:
+	defb 0e2h,001h,0b1h,05ah,091h,080h,081h,08ah,071h,095h,061h,0a0h,051h,0aah,041h,0b5h
+	defb 031h,0c0h,021h,0cah,011h,0d5h,001h,0e0h,0ffh
+; 5685h. Drum stream b4: ordinary stream commands, FFh ends.
+drum_b4:
+	defb 0e2h,001h,0b1h,095h,0a1h,0c0h,091h,0cah,0b1h,0d5h,071h,0e0h,061h,0eah,051h,0f5h
+	defb 042h,000h,032h,00ah,022h,015h,012h,020h,002h,030h,0ffh
+; 56A0h. Drum stream b5: ordinary stream commands, FFh ends.
+drum_b5:
+	defb 0e2h,001h,0c1h,0e0h,0b2h,010h,0a2h,01ah,092h,025h,082h,030h,072h,03ah,062h,045h
+	defb 052h,050h,042h,05ah,032h,065h,022h,070h,012h,07ah,002h,085h,0ffh
+; 56BDh. Drum stream b6: ordinary stream commands, FFh ends.
+drum_b6:
+	defb 0e2h,001h,061h,0f8h,0e1h,001h,0e4h,004h,005h,004h,003h,002h,001h,0e1h,002h,0e4h
+	defb 003h,002h,001h,000h,000h,0e4h,002h,000h,000h,000h,0e1h,003h,0e4h,001h,000h,000h
+	defb 0ffh
+; 56DEh. Drum stream b7: ordinary stream commands, FFh ends.
+drum_b7:
+	defb 0e2h,001h,071h,0f8h,0e1h,001h,0e4h,004h,005h,004h,003h,002h,001h,0e1h,002h,0e4h
+	defb 003h,002h,001h,001h,000h,0e4h,002h,001h,000h,000h,0e1h,003h,0e4h,001h,000h,000h
+	defb 0ffh
+; 56FFh. Drum stream b8: ordinary stream commands, FFh ends.
+drum_b8:
+	defb 0e2h,001h,081h,0f8h,0e1h,001h,0e4h,004h,006h,005h,004h,003h,002h,0e1h,002h,0e4h
+	defb 003h,003h,002h,001h,000h,0e4h,002h,001h,000h,000h,0e1h,003h,0e4h,001h,000h,000h
+	defb 0ffh
+; 5720h. Drum stream b9: ordinary stream commands, FFh ends.
+drum_b9:
+	defb 0e2h,001h,091h,0f8h,0e1h,001h,0e4h,004h,007h,006h,005h,004h,003h,0e1h,002h,0e4h
+	defb 003h,004h,003h,002h,001h,0e4h,002h,002h,001h,000h,0e1h,003h,0e4h,001h,001h,000h
+	defb 0ffh
+; 5741h. Drum stream ba: ordinary stream commands, FFh ends.
+drum_ba:
+	defb 0ffh
+; 5742h. Drum stream c0: ordinary stream commands, FFh ends.
+drum_c0:
+	defb 0ffh
+; 5743h. Drum stream d0: ordinary stream commands, FFh ends.
+drum_d0:
+	defb 0e1h,001h,0e4h,001h,009h,0ffh
+; 5749h. Drum stream d1: ordinary stream commands, FFh ends.
+drum_d1:
+	defb 0e1h,001h,0e4h,001h,007h,0ffh
+; 574Fh. Drum stream d2: ordinary stream commands, FFh ends.
+drum_d2:
+	defb 0e1h,001h,0e4h,005h,005h,0e4h,002h,007h,0e4h,000h,008h,0e1h,004h,007h,006h,005h
+	defb 004h,003h,002h,0ffh
+; 5763h. Drum stream d3: ordinary stream commands, FFh ends.
+drum_d3:
+	defb 0e3h,001h,0e4h,005h,070h,00dh,0e4h,002h,080h,00bh,0e4h,000h,090h,009h,0e3h,004h
+	defb 080h,00bh,070h,00bh,060h,00bh,050h,00bh,040h,00bh,030h,00bh,020h,00bh,0ffh
+; 5782h. Drum stream d4: ordinary stream commands, FFh ends.
+drum_d4:
+	defb 0e1h,001h,0e4h,014h,005h,0e2h,001h,052h,000h,0e1h,001h,0e4h,010h,004h,003h,0e4h
+	defb 006h,002h,0ffh
+; 5795h. Drum stream d5: ordinary stream commands, FFh ends.
+drum_d5:
+	defb 0e1h,001h,0e4h,014h,006h,0e2h,001h,062h,000h,0e1h,001h,0e4h,010h,005h,004h,0e4h
+	defb 006h,002h,0ffh
+; 57A8h. Drum stream d6: ordinary stream commands, FFh ends.
+drum_d6:
+	defb 0e2h,001h,072h,030h,0e1h,002h,0e4h,005h,007h,0e1h,002h,0e4h,006h,007h,0e4h,008h
+	defb 005h,0e4h,004h,004h,0ffh
+; 57BDh. Drum stream d7: ordinary stream commands, FFh ends.
+drum_d7:
+	defb 0e2h,001h,082h,030h,0e1h,002h,0e4h,005h,008h,0e1h,002h,0e4h,006h,008h,0e4h,008h
+	defb 006h,0e4h,004h,005h,0ffh
+; 57D2h. Drum stream d8: ordinary stream commands, FFh ends.
+drum_d8:
+	defb 0e2h,001h,092h,030h,0e1h,001h,0e4h,005h,00ah,0e4h,006h,008h,0e4h,008h,007h,0e4h
+	defb 004h,006h,0e1h,005h,0e4h,00ah,005h,004h,003h,002h,001h,0ffh
+; 57EEh. Drum stream d9: ordinary stream commands, FFh ends.
+drum_d9:
+	defb 0e2h,001h,0a2h,030h,0e1h,001h,0e4h,005h,00ah,0e4h,006h,009h,0e4h,008h,008h,0e4h
+	defb 004h,007h,0e1h,005h,0e4h,00ah,005h,004h,003h,002h,001h,0ffh
+; 580Ah. Drum stream da: ordinary stream commands, FFh ends.
+drum_da:
+	defb 0e2h,001h,0e5h,009h,001h,0a0h,094h,050h,096h,000h,097h,000h,098h,000h,0ffh
+; 5819h. Drum stream db: ordinary stream commands, FFh ends.
+drum_db:
+	defb 0e1h,001h,0e4h,008h,005h,0e4h,007h,008h,0e4h,006h,007h,0e4h,005h,008h,0e4h,004h
+	defb 008h,0e4h,004h,008h,0e4h,003h,008h,0e4h,002h,008h,0e1h,001h,0e4h,001h,007h,006h
+	defb 005h,004h,003h,002h,0ffh
+; 583Eh. Ninety words: the SCC waveform address for each wave id (A of wave_select). Waves 0 to 37h are in this bank, the rest in bank 11h.
+wave_ptrs:
+	defw 058f2h,05912h,05932h,05952h,05972h,05992h,059b2h,059d2h,059f2h,05a12h,05a32h,05a52h
+	defw 05a72h,05a92h,05ab2h,05ad2h,05af2h,05b12h,05b32h,05b52h,05b72h,05b92h,05bb2h,05bd2h
+	defw 05bf2h,05c12h,05c32h,05c52h,05c72h,05c92h,05cb2h,05cd2h,05cf2h,05d12h,05d32h,05d52h
+	defw 05d72h,05d92h,05db2h,05dd2h,05df2h,05e12h,05e32h,05e52h,05e72h,05e92h,05eb2h,05ed2h
+	defw 05ef2h,05f12h,05f32h,05f52h,05f72h,05f92h,05fb2h,05fd2h,05ff2h,06012h,06032h,06052h
+	defw 06072h,06092h,060b2h,060d2h,060f2h,06112h,06132h,06152h,06172h,06192h,061b2h,061d2h
+	defw 061f2h,06212h,06232h,06252h,06272h,06292h,062b2h,062d2h,062f2h,06312h,06332h,06352h
+	defw 06372h,06392h,063b2h,063d2h,063f2h,06412h
+; 58F2h. SCC waveform 00h: 32 signed samples.
+wave_00:
+	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,000h
+; 5912h. SCC waveform 01h: 32 signed samples.
+wave_01:
+	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,080h,080h,080h,080h,080h,080h,080h,080h
+; 5932h. SCC waveform 02h: 32 signed samples.
+wave_02:
+	defb 000h,0f8h,0f0h,0e8h,0e0h,0d8h,0d0h,0c8h,0c0h,0b8h,0b0h,0a8h,0a0h,098h,090h,088h
+	defb 080h,078h,070h,068h,060h,058h,050h,048h,040h,038h,030h,028h,020h,018h,010h,008h
+; 5952h. SCC waveform 03h: 32 signed samples.
+wave_03:
+	defb 000h,0f0h,0e0h,0d0h,0c0h,0b0h,0a0h,090h,080h,070h,060h,050h,040h,030h,020h,010h
+	defb 000h,0f0h,0e0h,0d0h,0c0h,0b0h,0a0h,090h,080h,070h,060h,050h,040h,030h,020h,010h
+; 5972h. SCC waveform 04h: 32 signed samples.
+wave_04:
+	defb 000h,04eh,062h,06dh,075h,07ah,07dh,07eh,07fh,07eh,07dh,07ah,075h,06dh,062h,04eh
+	defb 000h,0b1h,09dh,092h,08ah,085h,082h,081h,080h,081h,082h,085h,08ah,092h,09dh,0b1h
+; 5992h. SCC waveform 05h: 32 signed samples.
+wave_05:
+	defb 000h,019h,031h,047h,05ah,06ah,075h,07dh,07fh,07dh,075h,06ah,05ah,047h,031h,019h
+	defb 000h,0e7h,0cfh,0b9h,0a6h,096h,08bh,083h,080h,083h,08bh,096h,0a6h,0b9h,0cfh,0e7h
+; 59B2h. SCC waveform 06h: 32 signed samples.
+wave_06:
+	defb 000h,0f0h,0e0h,0d0h,0c0h,0b0h,0a0h,090h,080h,090h,0a0h,0b0h,0c0h,0d0h,0e0h,0f0h
+	defb 000h,010h,020h,030h,040h,050h,060h,070h,07fh,070h,060h,050h,040h,030h,020h,010h
+; 59D2h. SCC waveform 07h: 32 signed samples.
+wave_07:
+	defb 000h,0e0h,0c0h,0a0h,080h,0a0h,0c0h,0e0h,000h,020h,040h,060h,07fh,060h,040h,020h
+	defb 000h,0e0h,0c0h,0a0h,080h,0a0h,0c0h,0e0h,000h,020h,040h,060h,07fh,060h,040h,020h
+; 59F2h. SCC waveform 08h: 32 signed samples.
+wave_08:
+	defb 000h,019h,031h,047h,05ah,06ah,075h,07dh,07fh,07dh,075h,06ah,05ah,047h,031h,019h
+	defb 000h,0f0h,0e0h,0d0h,0c0h,0b0h,0a0h,090h,080h,090h,0a0h,0b0h,0c0h,0d0h,0e0h,0f0h
+; 5A12h. SCC waveform 09h: 32 signed samples.
+wave_09:
+	defb 000h,019h,031h,047h,05ah,06ah,075h,07dh,07fh,07dh,075h,06ah,05ah,047h,031h,019h
+	defb 000h,0e0h,0c0h,0a0h,080h,0a0h,0c0h,0e0h,000h,020h,040h,060h,07fh,060h,040h,020h
+; 5A32h. SCC waveform 0Ah: 32 signed samples.
+wave_0a:
+	defb 000h,019h,031h,047h,05ah,06ah,075h,07dh,07fh,07dh,075h,06ah,05ah,047h,031h,019h
+	defb 080h,090h,0a0h,0b0h,0c0h,0d0h,0e0h,0f0h,000h,010h,020h,030h,040h,050h,060h,070h
+; 5A52h. SCC waveform 0Bh: 32 signed samples.
+wave_0b:
+	defb 000h,019h,031h,047h,05ah,06ah,075h,07dh,07fh,07dh,075h,06ah,05ah,047h,031h,019h
+	defb 080h,0a0h,0c0h,0e0h,000h,020h,040h,060h,080h,0a0h,0c0h,0e0h,000h,020h,040h,060h
+; 5A72h. SCC waveform 0Ch: 32 signed samples.
+wave_0c:
+	defb 001h,02ah,040h,050h,05ch,068h,070h,078h,07fh,078h,070h,068h,05ch,050h,040h,02ah
+	defb 0ffh,0d6h,0c0h,0b0h,0a4h,098h,090h,088h,081h,088h,090h,098h,0a4h,0b0h,0c0h,0d6h
+; 5A92h. SCC waveform 0Dh: 32 signed samples.
+wave_0d:
+	defb 000h,040h,07fh,040h,001h,0c0h,081h,0c0h,001h,040h,07fh,040h,001h,0c0h,001h,040h
+	defb 001h,0e0h,001h,020h,001h,0f0h,001h,010h,001h,0ffh,0ffh,0ffh,0ffh,040h,040h,040h
+; 5AB2h. SCC waveform 0Eh: 32 signed samples.
+wave_0e:
+	defb 078h,070h,068h,060h,058h,050h,048h,040h,038h,030h,028h,020h,018h,010h,008h,000h
+	defb 078h,070h,068h,060h,058h,050h,048h,040h,038h,030h,028h,020h,018h,010h,008h,000h
+; 5AD2h. SCC waveform 0Fh: 32 signed samples.
+wave_0f:
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+; 5AF2h. SCC waveform 10h: 32 signed samples.
+wave_10:
+	defb 000h,040h,07fh,040h,001h,010h,020h,02dh,037h,044h,04eh,059h,063h,06ch,073h,078h
+	defb 07ch,07fh,07ch,078h,073h,06ch,059h,04eh,044h,037h,02dh,020h,010h,003h,002h,001h
+; 5B12h. SCC waveform 11h: 32 signed samples.
+wave_11:
+	defb 000h,040h,07fh,040h,010h,001h,0eah,0d6h,0c3h,0b9h,0afh,0a4h,09ch,095h,08fh,08ah
+	defb 086h,083h,081h,083h,086h,08ah,08fh,095h,09ch,0a4h,0afh,0b9h,0c3h,0d6h,0eah,0ffh
+; 5B32h. SCC waveform 12h: 32 signed samples.
+wave_12:
+	defb 000h,040h,07fh,040h,000h,0c0h,0ffh,0c0h,005h,0ebh,0d6h,0c3h,0b9h,0afh,0a4h,09ch
+	defb 095h,08fh,089h,084h,081h,084h,089h,08fh,095h,09ch,0a4h,0afh,0b9h,0c3h,0d6h,0eah
+; 5B52h. SCC waveform 13h: 32 signed samples.
+wave_13:
+	defb 000h,0f0h,0e0h,0d0h,0c0h,0b0h,0a0h,090h,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,07fh,070h,060h,050h,040h,030h,020h,010h
+; 5B72h. SCC waveform 14h: 32 signed samples.
+wave_14:
+	defb 000h,030h,050h,060h,070h,060h,050h,030h,000h,0d0h,0b0h,0a0h,090h,0a0h,0b0h,0d0h
+	defb 000h,040h,060h,070h,060h,040h,000h,0c0h,0a0h,090h,0a0h,0c0h,000h,070h,000h,090h
+; 5B92h. SCC waveform 15h: 32 signed samples.
+wave_15:
+	defb 030h,050h,050h,030h,000h,000h,010h,040h,060h,070h,060h,030h,0f0h,0e0h,0e0h,000h
+	defb 020h,020h,010h,0c0h,0a0h,090h,0a0h,0c0h,000h,000h,0d0h,0b0h,0b0h,0d0h,000h,000h
+; 5BB2h. SCC waveform 16h: 32 signed samples.
+wave_16:
+	defb 0a0h,090h,090h,0a0h,0a0h,0b0h,0b0h,0b0h,0c0h,0c0h,0d0h,0d0h,0e0h,0e0h,0f0h,0f0h
+	defb 000h,000h,010h,010h,020h,020h,030h,030h,040h,040h,050h,050h,060h,060h,060h,050h
+; 5BD2h. SCC waveform 17h: 32 signed samples.
+wave_17:
+	defb 000h,07fh,000h,080h,0a0h,0c0h,0d8h,0f0h,008h,020h,030h,040h,050h,060h,070h,078h
+	defb 07ch,07fh,07ch,078h,070h,060h,050h,040h,030h,020h,008h,0f0h,0d8h,0c0h,0a0h,080h
+; 5BF2h. SCC waveform 18h: 32 signed samples.
+wave_18:
+	defb 07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h
+	defb 07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h
+; 5C12h. SCC waveform 19h: 32 signed samples.
+wave_19:
+	defb 07fh,080h,07fh,080h,07fh,080h,07fh,080h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,07fh,080h,07fh,080h,07fh,080h,07fh,080h
+; 5C32h. SCC waveform 1Ah: 32 signed samples.
+wave_1a:
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,07fh,080h,07fh,080h,07fh,080h,07fh,080h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+; 5C52h. SCC waveform 1Bh: 32 signed samples.
+wave_1b:
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,07fh,080h,07fh,080h,07fh,080h,07fh,080h
+	defb 07fh,080h,07fh,080h,07fh,080h,07fh,080h,000h,000h,000h,000h,000h,000h,000h,000h
+; 5C72h. SCC waveform 1Ch: 32 signed samples.
+wave_1c:
+	defb 080h,08eh,0a0h,0c0h,0e0h,000h,020h,03fh,03eh,03ch,03ah,037h,031h,029h,020h,01ch
+	defb 010h,000h,0e6h,0c0h,0d0h,000h,020h,03fh,010h,0e0h,080h,0c0h,000h,020h,000h,090h
+; 5C92h. SCC waveform 1Dh: 32 signed samples.
+wave_1d:
+	defb 000h,070h,050h,020h,050h,070h,030h,000h,050h,07fh,060h,010h,030h,040h,000h,0b0h
+	defb 010h,060h,000h,0e0h,0f0h,000h,0b0h,090h,0c0h,010h,0e0h,0a0h,0c0h,0f0h,0c0h,0a0h
+; 5CB2h. SCC waveform 1Eh: 32 signed samples.
+wave_1e:
+	defb 080h,088h,090h,098h,0a0h,0b0h,0b0h,0b8h,0c0h,0c8h,0d0h,0d8h,0e0h,0e8h,0f0h,0f8h
+	defb 000h,008h,010h,018h,020h,028h,030h,038h,040h,048h,050h,058h,060h,068h,070h,078h
+; 5CD2h. SCC waveform 1Fh: 32 signed samples.
+wave_1f:
+	defb 000h,020h,030h,040h,050h,060h,068h,070h,078h,070h,068h,060h,050h,040h,030h,020h
+	defb 000h,0e0h,0d0h,0c0h,0b0h,0a0h,098h,090h,088h,090h,098h,0a0h,0b0h,0c0h,0d0h,0e0h
+; 5CF2h. SCC waveform 20h: 32 signed samples.
+wave_20:
+	defb 000h,000h,000h,000h,000h,078h,078h,000h,000h,080h,080h,080h,000h,000h,000h,000h
+	defb 078h,078h,078h,000h,080h,080h,000h,000h,000h,000h,078h,078h,000h,000h,080h,080h
+; 5D12h. SCC waveform 21h: 32 signed samples.
+wave_21:
+	defb 078h,078h,078h,078h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h
+; 5D32h. SCC waveform 22h: 32 signed samples.
+wave_22:
+	defb 078h,078h,078h,078h,078h,078h,078h,078h,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h
+; 5D52h. SCC waveform 23h: 32 signed samples.
+wave_23:
+	defb 080h,0b0h,0c0h,010h,01ah,02ah,02ch,01ah,000h,0e0h,0d0h,0e0h,022h,053h,070h,075h
+	defb 070h,031h,0eah,080h,088h,08ah,08ch,08eh,000h,07fh,075h,073h,062h,000h,0c0h,090h
+; 5D72h. SCC waveform 24h: 32 signed samples.
+wave_24:
+	defb 000h,020h,030h,040h,050h,058h,060h,068h,070h,068h,060h,058h,050h,040h,030h,020h
+	defb 000h,0e0h,0d0h,0c0h,0b0h,0a0h,098h,090h,088h,090h,098h,0a0h,0b0h,0c0h,0d0h,0e0h
+; 5D92h. SCC waveform 25h: 32 signed samples.
+wave_25:
+	defb 000h,000h,000h,000h,000h,070h,070h,000h,000h,080h,080h,080h,000h,000h,000h,000h
+	defb 070h,070h,070h,000h,080h,080h,000h,000h,000h,000h,070h,070h,000h,000h,080h,080h
+; 5DB2h. SCC waveform 26h: 32 signed samples.
+wave_26:
+	defb 000h,000h,000h,080h,000h,070h,070h,070h,000h,000h,000h,080h,000h,000h,000h,080h
+	defb 080h,080h,080h,000h,080h,000h,000h,000h,000h,080h,080h,080h,000h,080h,080h,080h
+; 5DD2h. SCC waveform 27h: 32 signed samples.
+wave_27:
+	defb 000h,030h,0f0h,030h,040h,050h,060h,060h,070h,079h,070h,078h,040h,000h,000h,00eh
+	defb 070h,083h,060h,050h,000h,000h,000h,026h,074h,082h,084h,065h,064h,0e4h,093h,084h
+; 5DF2h. SCC waveform 28h: 32 signed samples.
+wave_28:
+	defb 070h,070h,070h,070h,070h,070h,070h,070h,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 070h,070h,070h,080h,080h,080h,070h,070h,070h,070h,080h,080h,080h,080h,080h,080h
+; 5E12h. SCC waveform 29h: 32 signed samples.
+wave_29:
+	defb 0a0h,090h,090h,090h,0a0h,0a0h,0b0h,0b0h,0c0h,0c0h,0d0h,0d0h,0e0h,0e0h,0f0h,0f0h
+	defb 000h,000h,010h,010h,020h,020h,030h,030h,040h,040h,050h,050h,060h,060h,060h,050h
+; 5E32h. SCC waveform 2Ah: 32 signed samples.
+wave_2a:
+	defb 070h,070h,060h,080h,090h,090h,080h,080h,040h,040h,030h,080h,090h,090h,080h,080h
+	defb 020h,020h,010h,080h,090h,090h,080h,080h,000h,000h,0f0h,080h,090h,090h,080h,080h
+; 5E52h. SCC waveform 2Bh: 32 signed samples.
+wave_2b:
+	defb 000h,0f8h,0f0h,0e8h,0e0h,0d8h,0d0h,0c8h,0c0h,0b8h,0b0h,0a8h,0a0h,098h,090h,088h
+	defb 080h,088h,090h,098h,0a0h,0a8h,0b0h,0b8h,0c0h,0c8h,0d0h,0d8h,0e0h,0e8h,0f0h,0f8h
+; 5E72h. SCC waveform 2Ch: 32 signed samples.
+wave_2c:
+	defb 078h,070h,068h,060h,058h,050h,040h,040h,038h,030h,028h,020h,018h,010h,008h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+; 5E92h. SCC waveform 2Dh: 32 signed samples.
+wave_2d:
+	defb 0f8h,0f0h,0e8h,0e0h,0d8h,0d0h,0c8h,0c0h,0b8h,0b0h,0a8h,0a0h,098h,090h,088h,080h
+	defb 078h,070h,068h,060h,058h,050h,048h,040h,038h,030h,028h,020h,018h,010h,008h,000h
+; 5EB2h. SCC waveform 2Eh: 32 signed samples.
+wave_2e:
+	defb 000h,005h,00ah,010h,015h,01ah,020h,025h,030h,035h,03ah,040h,045h,04ah,050h,055h
+	defb 060h,065h,06ah,065h,06ah,070h,075h,07ah,07fh,070h,060h,050h,040h,030h,020h,010h
+; 5ED2h. SCC waveform 2Fh: 32 signed samples.
+wave_2f:
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,000h,000h,000h,000h,000h,000h,000h,000h
+; 5EF2h. SCC waveform 30h: 32 signed samples.
+wave_30:
+	defb 000h,00ah,015h,020h,02ah,035h,040h,04ah,055h,060h,06ah,075h,07fh,060h,040h,020h
+	defb 000h,0e0h,0c0h,0a0h,080h,08ah,095h,0a0h,0aah,0b5h,0c0h,0cah,0d5h,0e0h,0eah,0f5h
+; 5F12h. SCC waveform 31h: 32 signed samples.
+wave_31:
+	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh
+; 5F32h. SCC waveform 32h: 32 signed samples.
+wave_32:
+	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,080h,080h,080h,080h,080h,080h,080h,080h
+	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh,080h,080h,080h,080h,080h,080h,080h,080h
+; 5F52h. SCC waveform 33h: 32 signed samples.
+wave_33:
+	defb 000h,07fh,000h,080h,0a0h,0c0h,0d8h,0f0h,008h,020h,030h,040h,050h,060h,070h,078h
+	defb 07ch,07fh,07ch,078h,070h,060h,050h,040h,030h,020h,008h,0f0h,0d8h,0c0h,0a0h,080h
+; 5F72h. SCC waveform 34h: 32 signed samples.
+wave_34:
+	defb 000h,07fh,070h,070h,060h,060h,040h,020h,000h,0e0h,0c0h,0a0h,0a0h,090h,090h,080h
+	defb 000h,07fh,070h,070h,060h,060h,040h,020h,000h,0e0h,0c0h,0a0h,0a0h,090h,090h,000h
+; 5F92h. SCC waveform 35h: 32 signed samples.
+wave_35:
+	defb 080h,07fh,080h,070h,080h,060h,080h,050h,080h,040h,080h,030h,080h,020h,080h,010h
+	defb 080h,000h,080h,0f0h,080h,0e0h,080h,0d0h,080h,0c0h,080h,0b0h,080h,0a0h,080h,090h
+; 5FB2h. SCC waveform 36h: 32 signed samples.
+wave_36:
+	defb 080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh,080h,07fh
+	defb 080h,07fh,080h,060h,080h,040h,080h,010h,080h,0f0h,080h,0d0h,080h,0b0h,080h,090h
+; 5FD2h. SCC waveform 37h: 32 signed samples.
+wave_37:
+	defb 000h,080h,020h,080h,040h,080h,060h,080h,07fh,080h,060h,080h,040h,080h,020h,080h
+	defb 000h,080h,0e0h,080h,0c0h,080h,0a0h,080h,0a0h,080h,0c0h,080h,0e0h,080h,000h,080h
+; 5FF2h. The first 14 bytes of SCC waveform 38h. The other 18 are in bank 11h at 6000h.
+wave_38:
+	defb 080h,080h,080h,080h,080h,080h,010h,080h,080h,080h,080h,080h,080h,080h

@@ -107,3 +107,85 @@ count       BYTE
 idx_a       BYTE
 idx_b       BYTE
     ENDS
+
+; C400h, 8 channel records of 40h (C400h, C440h, C480h = PSG A, B, C;
+; C4C0h, C500h, C540h, C580h, C5C0h = SCC 1 to 5). IX is the record; C644h
+; holds the matching channel bit. Used only by the sound driver in bank 10h.
+; song_id 0 means the channel is free; priority is the id's priority from
+; the song header. stream is the read pointer into the command stream and
+; delay counts frames to the next command (delay_hi extends it). repeat_a/
+; mark and repeat_b are the two stream loops; return is the call return.
+; out_* are the values written to the chip. period is the note period before
+; slides; volume is the channel level set by the stream, and peak_volume the
+; level a note starts at. tempo scales the 4-bit length of a note. drum_* is
+; the sub-stream a rhythm note runs. wave is the SCC waveform address.
+; kept_* hold flags_10 and flags_2b while mode is not 1. env_id picks a
+; volume envelope (6430h) and pitch_id a pitch envelope (6475h). field_NN is
+; a byte whose two uses (volume envelope or ADSR, set by flags_2b) have not
+; agreed on a name yet.
+    STRUCT chan
+song_id         BYTE
+priority        BYTE
+stream_lo       BYTE
+stream_hi       BYTE
+delay           BYTE
+repeat_a        BYTE
+repeat_b        BYTE
+mark_lo         BYTE
+mark_hi         BYTE
+return_lo       BYTE
+return_hi       BYTE
+mode            BYTE
+out_period_lo   BYTE
+out_period_hi   BYTE
+out_volume      BYTE
+flags_0f        BYTE
+flags_10        BYTE
+period_lo       BYTE
+period_hi       BYTE
+peak_volume     BYTE
+fixed_len       BYTE
+tempo           BYTE
+volume          BYTE
+octave          BYTE
+drum_lo         BYTE
+drum_hi         BYTE
+drum_delay      BYTE
+wave_lo         BYTE
+wave_hi         BYTE
+kept_10         BYTE
+kept_2b         BYTE
+delay_hi        BYTE
+field_20        BYTE
+min_volume      BYTE
+field_22        BYTE
+field_23        BYTE
+field_24        BYTE
+phase_time      BYTE
+gate_ratio      BYTE
+field_27        BYTE
+field_28        BYTE
+gate_ticks      BYTE
+env_id          BYTE
+flags_2b        BYTE
+field_2c        BYTE
+field_2d        BYTE
+field_2e        BYTE
+pitch_pos       BYTE
+pitch_timer     BYTE
+pitch_id        BYTE
+field_32        BYTE
+pitch_mul       BYTE
+pitch_loop_pos  BYTE
+pitch_loop_cnt  BYTE
+detune          BYTE
+slide_step      BYTE
+slide_count     BYTE
+slide_reload    BYTE
+slide_flags     BYTE
+wave_seq_flags  BYTE
+wave_seq0       BYTE
+wave_seq1       BYTE
+wave_seq2       BYTE
+wave_seq3       BYTE
+    ENDS
