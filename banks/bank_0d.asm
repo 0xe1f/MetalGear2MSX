@@ -3481,10 +3481,11 @@ gray_up_a_skip:
 gray_up_a_skip2:
 	cp 007h
 	push af
-	call z,sub_9a17h
+	call z,set_d703_80
 	pop af
 	jp set_gray_07
-sub_9a17h:
+; 9A17h. Stores 80h at D703h and goes to the next step.
+set_d703_80:
 	ld hl,0d703h
 	ld (hl),080h
 	jp next_step

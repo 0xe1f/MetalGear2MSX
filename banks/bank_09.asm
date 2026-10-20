@@ -57,7 +57,8 @@ set_d0:
 	ld (hl),0c4h
 	inc hl
 	ld (hl),040h
-sub_a06fh:
+; A06Fh. Returns.
+ret_09:
 	ret
 ; A070h. Fills 10h bytes at DC00h with E0h.
 clr_dc0:
@@ -76,7 +77,7 @@ tick_d0:
 	call go_d1
 	ld a,(0e1d0h)
 	or a
-	call nz,sub_a06fh
+	call nz,ret_09
 	jp 08eaeh
 ; A093h. Increments D4EAh. E1D1h selects one of four steps.
 go_d1:
@@ -93,8 +94,8 @@ d1_0:
 	ld a,(0ca4bh)
 	cp 007h
 	jr z,d1_0_loop
-	call sub_a0c6h
-	call sub_a0e4h
+	call step_d3_flag
+	call step_d2_m3
 	ld a,(hl)
 	cp 0cch
 	ret c
@@ -108,30 +109,34 @@ d1_0_loop:
 	ld hl,0e1d1h
 	inc (hl)
 	ret
-sub_a0c6h:
+; A0C6h. Bit 5 of D4EAh picks B: FCh when set, 4 otherwise. HL is E1D3h.
+step_d3_flag:
 	ld hl,0e1d3h
 	ld a,(0d4eah)
 	rla
 	rla
 	rla
-	jr c,sub_a0c6h_skip
+	jr c,step_d3_flag_m4
 	ld b,004h
-	jr sub_a0e4h_skip2
-sub_a0c6h_skip:
+	jr step_add
+step_d3_flag_m4:
 	ld b,0fch
-	jr sub_a0e4h_skip2
-sub_a0d9h:
+	jr step_add
+; A0D9h. B is FEh and HL is E1D3h.
+step_d3_m2:
 	ld b,0feh
 	ld hl,0e1d3h
-	jr sub_a0e4h_skip2
-sub_a0e0h:
+	jr step_add
+; A0E0h. B is 3 and HL is E1D2h.
+step_d2_p3:
 	ld b,003h
-	jr sub_a0e4h_skip
-sub_a0e4h:
+	jr step_d2_set
+; A0E4h. B is FDh and HL is E1D2h. A set bit 0 of D4EAh returns; otherwise B is added to the byte at HL.
+step_d2_m3:
 	ld b,0fdh
-sub_a0e4h_skip:
+step_d2_set:
 	ld hl,0e1d2h
-sub_a0e4h_skip2:
+step_add:
 	ld a,(0d4eah)
 	rra
 	ret c
@@ -141,16 +146,16 @@ sub_a0e4h_skip2:
 	ret
 ; A0F2h. Steps E1D2h and E1D3h. Below 78h, E1D1h advances.
 d1_1:
-	call sub_a0c6h
-	call sub_a0e4h
+	call step_d3_flag
+	call step_d2_m3
 	ld a,(hl)
 	cp 078h
 	ret nc
 	jr d1_0_loop
 ; A0FEh. Steps the other way. E1D2h below C0h returns. Otherwise E1D1h advances and it jumps to 6B5Dh.
 d1_2:
-	call sub_a0e0h
-	call sub_a0d9h
+	call step_d2_p3
+	call step_d3_m2
 	ld a,(0e1d2h)
 	cp 0c0h
 	ret c

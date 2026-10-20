@@ -1406,11 +1406,12 @@ key_z:
 	cpl
 	and 080h
 	ret z
-	call sub_be11h
+	call copy_d600
 	ld a,001h
 	ld (0ca61h),a
 	ret
-sub_be11h:
+; BE11h. Copies the C4h bytes of tab_d600 to D600h.
+copy_d600:
 	ld hl,tab_d600
 	ld de,0d600h
 	ld bc,000c4h

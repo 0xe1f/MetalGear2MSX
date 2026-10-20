@@ -993,7 +993,7 @@ six_lp:
 	push bc
 	ld a,(ix+000h)
 	or a
-	call nz,sub_a748h
+	call nz,fill_ix_row
 	push de
 	ld de,00010h
 	add ix,de
@@ -1002,7 +1002,8 @@ six_lp:
 	djnz six_lp
 cb_ret:
 	ret
-sub_a748h:
+; A748h. Places the sprite for the actor at IX (position bytes 3 and 5, C = 18h) and fills 10h bytes at DE with 7.
+fill_ix_row:
 	push de
 	ld e,(ix+003h)
 	ld d,(ix+005h)

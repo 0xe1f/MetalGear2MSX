@@ -2169,7 +2169,7 @@ cc_ok:
 	xor a
 a_0b:
 	push af
-	call sub_6ec3h
+	call jp_4840_e0
 	pop bc
 	ld a,(0d4e5h)
 	and a
@@ -2180,7 +2180,8 @@ a_0b:
 	ld a,(0ca42h)
 	ld d,a
 	ld a,b
-sub_6ec3h:
+; 6EC3h. Clears E and jumps to 4840h with D and A as set.
+jp_4840_e0:
 	ld e,000h
 	jp 04840h
 	call hmmv_ee
