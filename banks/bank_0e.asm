@@ -1,7 +1,7 @@
 ; Bank 0E at A000h. page_a000_0e maps this window.
-la000h:
+None_loop:
 	inc b
-la001h:
+None_loop2:
 	ld b,030h
 	ld (bc),a
 	rlca
@@ -99,7 +99,7 @@ la001h:
 	ld bc,000ffh
 	nop
 	nop
-la070h:
+None_loop3:
 	ld bc,00777h
 	ld (bc),a
 	ld (de),a
@@ -358,12 +358,12 @@ wipe_fd:
 	dec (hl)
 	ld a,(hl)
 	inc a
-	jr z,la1d3h
+	jr z,wipe_fd_skip
 	ld hl,00000h
 	ld de,01440h
 	ld bc,ov_ce+1
 	jp band_c
-la1d3h:
+wipe_fd_skip:
 	ld a,010h
 	ld (0cafch),a
 	jr next_fb
@@ -385,12 +385,12 @@ wipe_e:
 	dec (hl)
 	ld a,(hl)
 	inc a
-	jr z,la201h
+	jr z,wipe_e_skip
 	ld hl,0bc00h
 	ld de,0d040h
 	ld bc,0180dh
 	jp band_c
-la201h:
+wipe_e_skip:
 	ld a,01ch
 	ld (0cafch),a
 	jr next_fb
@@ -404,12 +404,12 @@ wipe_end:
 	dec (hl)
 	ld a,(hl)
 	inc a
-	jr z,la223h
+	jr z,wipe_end_skip
 	ld hl,0001ah
 	ld de,01469h
 	ld bc,0d81ch
 	jp band_c
-la223h:
+wipe_end_skip:
 	call 06ad6h
 	call row_8
 	xor a
@@ -419,7 +419,7 @@ la223h:
 row_8:
 	ld de,060a0h
 	ld hl,row_list
-la234h:
+row_8_loop:
 	ld a,(hl)
 	inc a
 	ret z
@@ -439,7 +439,7 @@ la234h:
 	add a,d
 	ld d,a
 	inc hl
-	jr la234h
+	jr row_8_loop
 row_list:
 	defb 018h,010h,00ch
 	defb 0e8h,008h,006h
@@ -568,13 +568,13 @@ nz_2e:
 ; A373h. While the blit is running and the Y at CA33h is below 38h, it fades the palette. Then CA2Eh becomes 0080h.
 y_38:
 	call blit_10
-	jr nc,la384h
+	jr nc,y_38_skip
 	ld a,(0ca33h)
 	cp 038h
 	ret c
 	ld de,fade_pal_0
 	jp fade_pal
-la384h:
+y_38_skip:
 	ld hl,00080h
 	ld (0ca2eh),hl
 	call arm_41
@@ -582,12 +582,12 @@ la384h:
 ; A38Fh. While CA38h is above 20h it stays, and at 20h it copies 8070h. Then it clears four rectangles and arms the next list.
 step_80:
 	call tick_f
-	jr nc,la39dh
+	jr nc,step_80_skip
 	ld a,(0ca38h)
 	cp 020h
 	ret nz
 	jp copy_70
-la39dh:
+step_80_skip:
 	call clear_a
 	ld hl,list_a847
 	ld a,00ch
@@ -638,12 +638,12 @@ step_78:
 ; A403h. While CA38h is above 20h it stays, and at 20h it copies 0018h. Then it clears four rectangles and arms the next list.
 step_6a:
 	call tick_f
-	jr nc,la411h
+	jr nc,step_6a_skip
 	ld a,(0ca38h)
 	cp 020h
 	ret nz
 	jp copy_18
-la411h:
+step_6a_skip:
 	call clear_b
 	ld hl,list_a895
 	ld a,008h
@@ -691,12 +691,12 @@ step_7a:
 ; A479h. While CA38h is above 20h it stays, and at 20h it copies 0070h. Then it clears four rectangles and arms the next list.
 step_6e:
 	call tick_f
-	jr nc,la487h
+	jr nc,step_6e_skip
 	ld a,(0ca38h)
 	cp 020h
 	ret nz
 	jp copy_68
-la487h:
+step_6e_skip:
 	call clear_c
 	ld hl,list_a962
 	ld a,008h
@@ -722,13 +722,13 @@ clr_6d:
 ; A4BFh. While the blit is running and the Y at CA33h is below 38h, it fades the palette. Then CA2Eh becomes 0080h.
 step_73:
 	call blit_10
-	jr nc,la4d0h
+	jr nc,step_73_skip
 	ld a,(0ca33h)
 	cp 038h
 	ret c
 	ld de,fade_pal_3
 	jp fade_pal
-la4d0h:
+step_73_skip:
 	call arm_41
 	ld hl,00080h
 	ld (0ca2eh),hl
@@ -736,12 +736,12 @@ la4d0h:
 ; A4DCh. While CA38h is above 20h it stays, and at 20h it copies A000h. Then it clears four rectangles and arms the next list.
 step_72:
 	call tick_f
-	jr nc,la4eah
+	jr nc,step_72_skip
 	ld a,(0ca38h)
 	cp 020h
 	ret nz
 	jp copy_a0
-la4eah:
+step_72_skip:
 	call clear_d
 	ld hl,list_a9f9
 	ld a,008h
@@ -759,7 +759,7 @@ clr_73:
 	ld hl,list_aa28
 	ld a,00ch
 	ld de,01050h
-la512h:
+clr_73_loop:
 	call arm_list
 	call arm_41
 	call vdp_wait
@@ -769,13 +769,13 @@ la512h:
 clr_28:
 	call tick_38
 	ret c
-la525h:
+clr_28_loop:
 	call 06be8h
 	jp next_2c
 ; A52Bh. Stores 0 at CA2Ch.
 zero_2c:
 	xor a
-la52ch:
+zero_2c_loop:
 	ld (0ca2ch),a
 	ret
 ; A530h. Counts the word at CA2Eh down. Zero is set when it hits 0.
@@ -789,12 +789,12 @@ dec_2e:
 ; A53Ch. Writes colors 0 through 0Eh as black, then color 0Fh as 7707h.
 black_f:
 	ld bc,00f00h
-la53fh:
+black_f_loop:
 	ld a,c
 	ld de,00000h
 	call set_color
 	inc c
-	djnz la53fh
+	djnz black_f_loop
 ; A549h. Sets color 0Fh to 7707h.
 color_f:
 	ld a,00fh
@@ -826,11 +826,11 @@ blit_10:
 	ld (0ca31h),hl
 	ld c,a
 	inc a
-	jr z,la5c3h
+	jr z,blit_10_clear
 	inc a
-	jr z,la5b1h
+	jr z,blit_10_skip2
 	inc a
-	jr z,la5a9h
+	jr z,blit_10_skip
 	ld a,c
 	and 0f0h
 	ld l,a
@@ -856,12 +856,12 @@ blit_10:
 	inc (hl)
 	scf
 	ret
-la5a9h:
+blit_10_skip:
 	ld a,(hl)
 	ld (0ca34h),a
 	inc hl
 	ld (0ca31h),hl
-la5b1h:
+blit_10_skip2:
 	xor a
 	ld (0ca37h),a
 	ld de,(0ca33h)
@@ -871,7 +871,7 @@ la5b1h:
 	ld (0ca33h),de
 	scf
 	ret
-la5c3h:
+blit_10_clear:
 	or a
 	ret
 ; A5C5h. CA38h becomes 81h. E900h is cleared and then filled with 0 through 0Eh.
@@ -886,13 +886,13 @@ arm_pal:
 	xor a
 	ld b,00fh
 	ld hl,0e900h
-la5ddh:
+arm_pal_loop:
 	ld (hl),a
 	inc hl
 	inc hl
 	inc hl
 	inc a
-	djnz la5ddh
+	djnz arm_pal_loop
 	ld (hl),0ffh
 	ret
 ; A5E7h. Counts CA38h down. Every 10h steps the palette at E901h toward the bytes at DE and sends it with set_colors.
@@ -908,7 +908,7 @@ fade_pal:
 	push de
 	ld hl,0e901h
 	ld b,00fh
-la5f8h:
+fade_pal_loop:
 	push bc
 	ld a,(de)
 	and 0f0h
@@ -916,9 +916,9 @@ la5f8h:
 	ld a,(hl)
 	and 0f0h
 	cp b
-	jr z,la605h
+	jr z,fade_pal_skip
 	add a,010h
-la605h:
+fade_pal_skip:
 	ld c,a
 	ld a,(de)
 	and 00fh
@@ -926,9 +926,9 @@ la605h:
 	ld a,(hl)
 	and 00fh
 	cp b
-	jr z,la611h
+	jr z,fade_pal_skip2
 	inc a
-la611h:
+fade_pal_skip2:
 	or c
 	ld (hl),a
 	inc hl
@@ -939,32 +939,32 @@ la611h:
 	ld a,(hl)
 	and 00fh
 	cp b
-	jr z,la620h
+	jr z,fade_pal_skip3
 	inc a
-la620h:
+fade_pal_skip3:
 	ld (hl),a
 	inc hl
 	inc hl
 	inc de
 	pop bc
-	djnz la5f8h
+	djnz fade_pal_loop
 	pop de
 	ld hl,0e901h
 	ld b,00fh
-la62dh:
+fade_pal_loop2:
 	ld a,(de)
 	cp (hl)
-	jr nz,la63ch
+	jr nz,fade_pal_skip4
 	inc de
 	inc hl
 	ld a,(de)
 	cp (hl)
-	jr nz,la63ch
+	jr nz,fade_pal_skip4
 	inc hl
 	inc hl
 	inc de
-	djnz la62dh
-la63ch:
+	djnz fade_pal_loop2
+fade_pal_skip4:
 	push af
 	ld hl,0e900h
 	call set_colors
@@ -1041,7 +1041,7 @@ clear_a:
 copy_18:
 	ld hl,00000h
 	ld de,01818h
-	ld bc,la070h
+	ld bc,None_loop3
 	ld a,002h
 	jp hmmm
 ; A6BDh. That copy, then four color-0 HMMVs.
@@ -1103,7 +1103,7 @@ clear_c:
 	jp hmmv
 ; A729h. HMMM of 5870h from (0, A0h) to (40h, 18h), source page 2.
 copy_a0:
-	ld hl,la000h
+	ld hl,None_loop
 	ld de,01840h
 	ld bc,05870h
 	ld a,002h
@@ -1217,21 +1217,21 @@ walk_d4:
 	ret nz
 	ld ix,0d4c0h
 	ld b,002h
-laa70h:
+walk_d4_loop:
 	push bc
 	ld a,(ix+000h)
 	and a
-	jr z,laa85h
+	jr z,walk_d4_skip
 	call step_d4
 	ld a,003h
 	call 08085h
 	call out_3
 	call put_d4
-laa85h:
+walk_d4_skip:
 	ld bc,00010h
 	add ix,bc
 	pop bc
-	djnz laa70h
+	djnz walk_d4_loop
 	ret
 ; AA8Eh. Dispatches the state. Four handlers.
 step_d4:
@@ -1248,10 +1248,10 @@ near_p:
 	cp (ix+005h)
 	ld b,001h
 	ld de,00303h
-	jr nc,laab6h
+	jr nc,near_p_skip
 	ld d,0fdh
 	ld b,004h
-laab6h:
+near_p_skip:
 	ld (ix+00fh),b
 	ld (ix+007h),e
 	ld (ix+009h),d
@@ -1278,9 +1278,9 @@ flick_f:
 	rra
 	rra
 	ld a,006h
-	jr c,laae7h
+	jr c,flick_f_skip
 	inc a
-laae7h:
+flick_f_skip:
 	ld (ix+00fh),a
 	ret
 ; AAEBh. State 3 returns. pos0 of C0h or more, or pos1 outside 10h..AFh, sets state 3, clears both dpos words, and calls 06A48h.
@@ -1291,12 +1291,12 @@ out_3:
 	ld a,(ix+003h)
 	ld l,a
 	cp 0c0h
-	jr nc,lab01h
+	jr nc,out_3_skip
 	ld a,(ix+005h)
 	sub 010h
 	cp 0a0h
 	ret c
-lab01h:
+out_3_skip:
 	ld (ix+001h),003h
 	ld (ix+00ch),010h
 	xor a
@@ -1362,9 +1362,9 @@ put_d4:
 	ld a,(ix+001h)
 	cp 003h
 	ld bc,00d47h
-	jr nz,lab7ch
+	jr nz,put_d4_skip
 	ld bc,0074ah
-lab7ch:
+put_d4_skip:
 	ld l,(ix+00eh)
 	ld h,000h
 	add hl,hl
@@ -1402,9 +1402,9 @@ step_77:
 	ret nc
 	jp 08671h
 step_77_jt:
-	defw labd7h,dec_e,nz_f8,y_60,nz_26,clr_3c,tick_11,wait_ed
+	defw step_77_s0,dec_e,nz_f8,y_60,nz_26,clr_3c,tick_11,wait_ed
 	defw wait_fe
-labd7h:
+step_77_s0:
 	ld a,(0ca50h)
 	cp (ix+00ah)
 	ret nz
@@ -1413,7 +1413,7 @@ labd7h:
 	ld hl,0d7d3h
 	set 4,(hl)
 	ld (ix+00eh),01eh
-	jr labfbh
+	jr dec_e_loop
 ; ABEEh. Counts the timer down. Zero calls 086C2h and 061C0h with DE = 0A80h, then advances the state.
 dec_e:
 	dec (ix+00eh)
@@ -1421,7 +1421,7 @@ dec_e:
 	call 086c2h
 	ld de,00a80h
 	call 061c0h
-labfbh:
+dec_e_loop:
 	inc (ix+001h)
 	ret
 ; ABFFh. 061F8h returning nonzero returns. Otherwise it aims and advances the state.
@@ -1429,7 +1429,7 @@ nz_f8:
 	call 061f8h
 	ret nz
 	call aim_2
-	jr labfbh
+	jr dec_e_loop
 ; AC08h. pos1 of 60h or more clears move and frame, calls 061C9h with D = 0Bh, and advances the state.
 y_60:
 	call clamp_y
@@ -1444,13 +1444,13 @@ y_60:
 	ld (ix+00dh),a
 	ld d,00bh
 	call 061c9h
-	jr labfbh
+	jr dec_e_loop
 ; AC26h. 061F8h returning nonzero returns. Otherwise it calls 07A59h and advances the state.
 nz_26:
 	call 061f8h
 	ret nz
 	call 07a59h
-	jp labfbh
+	jp dec_e_loop
 ; AC30h. Clears busy and field 11h, sets field 16h, stores a timer of 20h, and aims.
 clr_3c:
 	call 08685h
@@ -1461,25 +1461,25 @@ clr_3c:
 	ld (ix+016h),a
 	ld (ix+00eh),020h
 	call aim_2
-	jp labfbh
+	jp dec_e_loop
 ; AC48h. Calls 08107h with DE = 0200h. The sign picks the dpos1 word, and move becomes 2.
 aim_2:
 	ld de,00200h
 	call 08107h
-	jr z,lac54h
-	jr nc,lac5fh
-	jr lac5ch
-lac54h:
+	jr z,aim_2_skip
+	jr nc,aim_2_skip3
+	jr aim_2_skip2
+aim_2_skip:
 	ld a,(0cb05h)
 	cp (ix+005h)
-	jr nc,lac5fh
-lac5ch:
+	jr nc,aim_2_skip3
+aim_2_skip2:
 	call 04442h
-lac5fh:
+aim_2_skip3:
 	ld (ix+009h),d
 	ld (ix+008h),e
 	ld (ix+00ch),002h
-	jr lacd8h
+	jr dir_b_loop2
 ; AC6Bh. Clamps pos1, steps field 11h, and re-aims while the timer lasts. Within 8 of pos1 it advances the state.
 tick_11:
 	call clamp_y
@@ -1490,36 +1490,36 @@ tick_11:
 	call z,0902eh
 	ld a,(ix+00eh)
 	and a
-	jr nz,lac87h
+	jr nz,tick_11_skip
 	call 08107h
-	jr z,lac8eh
-lac87h:
+	jr z,tick_11_skip2
+tick_11_skip:
 	dec (ix+00eh)
 	ret nz
 	jp aim_2
-lac8eh:
+tick_11_skip2:
 	ld a,(0cb05h)
 	sub (ix+005h)
-	jr nc,lac98h
+	jr nc,tick_11_skip3
 	neg
-lac98h:
+tick_11_skip3:
 	cp 008h
 	ret nc
 	ld (ix+00ch),000h
 	ld (ix+00dh),002h
 	ld (ix+00eh),004h
-	jp labfbh
+	jp dec_e_loop
 ; ACAAh. pos1 below 10h becomes B0h and field 0Bh decreases. pos1 of B1h or more becomes 10h and field 0Bh increases.
 clamp_y:
 	ld a,(ix+005h)
 	cp 010h
-	jr c,lacbch
+	jr c,clamp_y_skip
 	cp 0b1h
 	ret c
 	ld (ix+005h),010h
 	inc (ix+00bh)
 	ret
-lacbch:
+clamp_y_skip:
 	ld (ix+005h),0b0h
 	dec (ix+00bh)
 	ret
@@ -1527,27 +1527,27 @@ lacbch:
 dir_b:
 	ld a,(ix+00bh)
 	cp 006h
-	jr z,lace5h
+	jr z,dir_b_skip2
 	ld a,(ix+005h)
 	cp 0ach
 	ret c
-lacd1h:
+dir_b_loop:
 	ld (ix+00eh),010h
 	call 0808eh
-lacd8h:
+dir_b_loop2:
 	ld a,(ix+009h)
 	rla
 	ld a,004h
-	jr c,lace1h
+	jr c,dir_b_skip
 	xor a
-lace1h:
+dir_b_skip:
 	ld (ix+00dh),a
 	ret
-lace5h:
+dir_b_skip2:
 	ld a,(ix+005h)
 	cp 014h
 	ret nc
-	jr lacd1h
+	jr dir_b_loop
 ; ACEDh. Counts the timer down. Zero increments frame, reloads 4, calls 09AF8h, and advances the state.
 wait_ed:
 	dec (ix+00eh)
@@ -1555,7 +1555,7 @@ wait_ed:
 	inc (ix+00dh)
 	ld (ix+00eh),004h
 	call 09af8h
-	jp labfbh
+	jp dec_e_loop
 ; ACFEh. Counts the timer down. Zero stores 8, sets the state to 6, and aims.
 wait_fe:
 	dec (ix+00eh)
@@ -1563,7 +1563,7 @@ wait_fe:
 	ld (ix+00eh),008h
 	ld (ix+001h),006h
 	call aim_2
-	jr lacd8h
+	jr dir_b_loop2
 ; AD0Fh. D8A0h set returns. field 17h clear and a state of 3 or 4 stores 0 at field 16h. Any other state stores 1. Then it dispatches the state.
 gate_a0:
 	ld a,(0d8a0h)
@@ -1573,15 +1573,15 @@ gate_a0:
 	ld b,a
 	ld a,(ix+017h)
 	and a
-	jr nz,lad27h
+	jr nz,gate_a0_skip
 	ld a,b
 	sub 003h
 	cp 002h
 	ld a,001h
-	jr c,lad28h
-lad27h:
+	jr c,gate_a0_skip2
+gate_a0_skip:
 	xor a
-lad28h:
+gate_a0_skip2:
 	ld (ix+016h),a
 	ld a,b
 	ld hl,kind_jt_ad38
@@ -1589,8 +1589,8 @@ lad28h:
 	ld a,(ix+00ch)
 	jp 08085h
 kind_jt_ad38:
-	defw lad48h,load_4,drift,turn_a,tick_f0,pick_3,laf77h,tick_e
-lad48h:
+	defw kind_s0,load_4,drift,turn_a,tick_f0,pick_3,kind_s6,tick_e
+kind_s0:
 	ld (ix+016h),000h
 	ret
 ; AD4Dh. field 1Ah selects four bytes at AD86h for the two dpos words and the timer. move becomes 3.
@@ -1626,8 +1626,8 @@ load_4_tab:
 ; AD96h. Counts the timer down. Zero saves the dpos words, clamps pos0 to 4Ah..A8h, and stores a new timer of 0..1Fh.
 drift:
 	dec (ix+00eh)
-	jr z,ladafh
-lad9bh:
+	jr z,drift_skip
+drift_loop:
 	ld h,(ix+007h)
 	ld l,(ix+006h)
 	ld d,(ix+019h)
@@ -1636,7 +1636,7 @@ lad9bh:
 	ld (ix+007h),h
 	ld (ix+006h),l
 	ret
-ladafh:
+drift_skip:
 	ld a,(ix+006h)
 	ld (ix+01bh),a
 	ld a,(ix+007h)
@@ -1649,14 +1649,14 @@ ladafh:
 	ld a,(ix+003h)
 	ld b,0a8h
 	cp b
-	jr c,ladd3h
+	jr c,drift_skip2
 	ld a,b
-ladd3h:
+drift_skip2:
 	ld b,04ah
 	cp b
-	jr nc,ladd9h
+	jr nc,drift_skip3
 	ld a,b
-ladd9h:
+drift_skip3:
 	ld (ix+003h),a
 	call 04256h
 	and 01fh
@@ -1670,29 +1670,29 @@ adv_st:
 kind_1a:
 	ld a,(ix+01ah)
 	cp 002h
-	jr c,lae12h
+	jr c,kind_1a_skip2
 	ld a,(0cb03h)
 	cp (ix+003h)
 	ld de,00400h
 	ld b,002h
-	jr nc,lae04h
+	jr nc,kind_1a_skip
 	call 04442h
 	ld b,000h
-lae04h:
+kind_1a_skip:
 	ld (ix+00dh),b
 	ld (ix+006h),e
 	ld (ix+007h),d
 	ld (ix+00ch),001h
 	ret
-lae12h:
+kind_1a_skip2:
 	ld a,(0cb05h)
 	cp (ix+005h)
 	ld de,00400h
 	ld b,006h
-	jr nc,lae24h
+	jr nc,kind_1a_skip3
 	call 04442h
 	ld b,004h
-lae24h:
+kind_1a_skip3:
 	ld (ix+00dh),b
 	ld (ix+008h),e
 	ld (ix+009h),d
@@ -1702,32 +1702,32 @@ lae24h:
 turn_a:
 	call 086deh
 	call near_d8
-	jr c,lae76h
+	jr c,turn_a_loop
 	ld a,(ix+00eh)
 	and a
-	jr z,lae45h
+	jr z,turn_a_skip
 	dec (ix+00eh)
-	jr lae4bh
-lae45h:
+	jr turn_a_skip2
+turn_a_skip:
 	call near_8
-	jp c,laebeh
-lae4bh:
+	jp c,byte_1a_skip
+turn_a_skip2:
 	ld a,(ix+01ah)
 	cp 002h
-	jr c,lae5fh
+	jr c,turn_a_skip3
 	ld a,(ix+003h)
 	sub 050h
 	cp 058h
 	ret c
 	call 0809eh
-	jr lae6ah
-lae5fh:
+	jr turn_a_skip4
+turn_a_skip3:
 	ld a,(ix+005h)
 	sub 038h
 	cp 050h
 	ret c
 	call 0808eh
-lae6ah:
+turn_a_skip4:
 	ld a,(ix+00dh)
 	rra
 	rra
@@ -1736,7 +1736,7 @@ lae6ah:
 	rla
 	ld (ix+00dh),a
 	ret
-lae76h:
+turn_a_loop:
 	ld e,(ix+01bh)
 	ld d,(ix+01ch)
 	call 04442h
@@ -1767,9 +1767,9 @@ byte_1a:
 	ld a,(hl)
 	ld (ix+00dh),a
 	ret
-laebeh:
+byte_1a_skip:
 	call near_d8
-	jr c,lae76h
+	jr c,turn_a_loop
 	ld hl,frame_tab_af73
 	call byte_1a
 	ld (ix+00ch),000h
@@ -1779,14 +1779,14 @@ laebeh:
 near_8:
 	ld a,(ix+01ah)
 	cp 002h
-	jr c,laee3h
+	jr c,near_8_skip
 	ld a,(0cb03h)
 	sub (ix+003h)
-	jr laee9h
-laee3h:
+	jr near_8_skip2
+near_8_skip:
 	ld a,(0cb05h)
 	sub (ix+005h)
-laee9h:
+near_8_skip2:
 	sub 0fch
 	cp 008h
 	ret
@@ -1814,16 +1814,16 @@ near_d8:
 ; AF0Fh. Counts the timer down. Every 8 it calls 09B3Bh. At 0, field 0Fh of 2 or more reverses the chase. Otherwise it reloads a timer of 0..1Fh.
 tick_f0:
 	dec (ix+00eh)
-	jr z,laf1dh
+	jr z,tick_f0_skip
 	ld a,(ix+00eh)
 	and 007h
 	jp z,09b3bh
 	ret
-laf1dh:
+tick_f0_skip:
 	inc (ix+00fh)
 	ld a,(ix+00fh)
 	cp 002h
-	jp nc,lae76h
+	jp nc,turn_a_loop
 	call kind_1a
 	call 04256h
 	and 01fh
@@ -1833,7 +1833,7 @@ laf1dh:
 ; AF37h. Counts the timer down and keeps adding the saved delta. At 0, field 1Ah selects a 3-byte record and the state returns to 0.
 pick_3:
 	dec (ix+00eh)
-	jp nz,lad9bh
+	jp nz,drift_loop
 	ld a,(ix+01ah)
 	ld b,a
 	add a,a
@@ -1842,16 +1842,16 @@ pick_3:
 	call add_hl_a
 	ld a,(ix+01ah)
 	cp 002h
-	jr nc,laf57h
+	jr nc,pick_3_skip
 	ld a,(hl)
 	ld (ix+003h),a
 	inc hl
-	jr laf5ch
-laf57h:
+	jr pick_3_skip2
+pick_3_skip:
 	inc hl
 	ld a,(hl)
 	ld (ix+005h),a
-laf5ch:
+pick_3_skip2:
 	inc hl
 	ld a,(hl)
 	ld (ix+00dh),a
@@ -1865,7 +1865,7 @@ frame_tab_af6f:
 	defb 008h,009h,00ah,00bh
 frame_tab_af73:
 	defb 002h,000h,006h,004h
-laf77h:
+kind_s6:
 	ld (ix+00eh),00ch
 	ld (ix+00dh),080h
 	ld (ix+00ch),000h
@@ -1879,17 +1879,17 @@ laf77h:
 count_d8:
 	ld hl,0d800h
 	ld bc,00400h
-laf9ch:
+count_d8_loop:
 	ld a,(hl)
 	and a
-	jr z,lafa3h
+	jr z,count_d8_skip
 	inc c
 	ld d,h
 	ld e,l
-lafa3h:
+count_d8_skip:
 	ld a,020h
 	call add_hl_a
-	djnz laf9ch
+	djnz count_d8_loop
 	ret
 ; AFABh. Counts the timer down. Every 4 it increments frame. At 0 the slot is cleared and its sprite is filled with E0h.
 tick_e:
@@ -1921,17 +1921,17 @@ byte_1a_tab:
 	ld a,(0ca4ah)
 	ld b,a
 	and a
-	jr nz,lb012h
+	jr nz,byte_1a_tab_skip2
 	ld a,(0ca50h)
 	ld c,a
 	dec a
-	jr nz,laff8h
+	jr nz,byte_1a_tab_skip
 	xor a
 	ld (0caadh),a
-laff8h:
+byte_1a_tab_skip:
 	ld a,c
 	cp 005h
-	jr c,lb012h
+	jr c,byte_1a_tab_skip2
 	xor a
 	ld (0cb2eh),a
 	inc a
@@ -1941,15 +1941,15 @@ laff8h:
 	inc a
 	ld (0cb00h),a
 	ld (0cb01h),a
-lb012h:
+byte_1a_tab_skip2:
 	ld a,002h
 	ld (0cb0eh),a
 	ld a,b
 	cp 013h
-	jr nz,lb038h
+	jr nz,byte_1a_tab_skip3
 	ld a,(0d7d9h)
 	and 020h
-	jr z,lb038h
+	jr z,byte_1a_tab_skip3
 	ld a,032h
 	ld (0cb03h),a
 	ld a,052h
@@ -1958,20 +1958,20 @@ lb012h:
 	ld (0ca50h),hl
 	ld a,005h
 	ld (0ca4bh),a
-lb038h:
+byte_1a_tab_skip3:
 	ld a,b
 	ret
 	ld a,(0ca4ah)
 	cp 00ah
-	jr nz,lb053h
+	jr nz,byte_1a_tab_skip4
 	ld a,(0ca4bh)
 	cp 009h
-	jr nz,lb053h
+	jr nz,byte_1a_tab_skip4
 	ld hl,00c30h
 	ld (0d418h),hl
 	ld a,004h
 	ld (0d41eh),a
-lb053h:
+byte_1a_tab_skip4:
 	ld hl,0d820h
 	ld a,(hl)
 	cp 008h
@@ -1990,12 +1990,12 @@ lb053h:
 	ret
 	ld a,(0ca4ah)
 	cp 011h
-	jr nz,lb07ch
+	jr nz,byte_1a_tab_skip5
 	ld a,012h
 	ld (0c700h),a
 	ld (0ca4ah),a
-	jr lb090h
-lb07ch:
+	jr byte_1a_tab_skip6
+byte_1a_tab_skip5:
 	cp 012h
 	ret nz
 	ld a,(0d881h)
@@ -2003,11 +2003,11 @@ lb07ch:
 	ret nz
 	ld a,(0d888h)
 	inc a
-	jr nz,lb0bah
+	jr nz,byte_1a_tab_skip7
 	ld a,(0d889h)
 	inc a
-	jr nz,lb104h
-lb090h:
+	jr nz,byte_1a_tab_skip11
+byte_1a_tab_skip6:
 	ld hl,0d7d0h
 	res 4,(hl)
 	inc hl
@@ -2024,9 +2024,9 @@ lb090h:
 	inc hl
 	ld (hl),0ffh
 	ld hl,00704h
-	ld bc,la001h
-	jr lb0f3h
-lb0bah:
+	ld bc,None_loop2
+	jr byte_1a_tab_skip10
+byte_1a_tab_skip7:
 	ld a,001h
 	ld (0d8aah),a
 	ld (0d4f0h),a
@@ -2034,12 +2034,12 @@ lb0bah:
 	ld (0d820h),a
 	ld a,(0d88ch)
 	inc a
-	jr z,lb0d7h
+	jr z,byte_1a_tab_skip8
 	call 08ef8h
 	ld hl,00903h
 	ld c,002h
-	jr lb0f1h
-lb0d7h:
+	jr byte_1a_tab_skip9
+byte_1a_tab_skip8:
 	ld a,005h
 	ld (0d821h),a
 	ld hl,00802h
@@ -2049,11 +2049,11 @@ lb0d7h:
 	ld a,050h
 	ld (0d825h),a
 	ld hl,00902h
-lb0efh:
+byte_1a_tab_loop:
 	ld c,003h
-lb0f1h:
+byte_1a_tab_skip9:
 	ld b,068h
-lb0f3h:
+byte_1a_tab_skip10:
 	ld (0ca50h),hl
 	ld a,b
 	ld (0cb03h),a
@@ -2062,7 +2062,7 @@ lb0f3h:
 	ld a,c
 	ld (0cb0eh),a
 	ret
-lb104h:
+byte_1a_tab_skip11:
 	ld hl,0d600h
 	ld bc,000ffh
 	call fill_byte
@@ -2075,7 +2075,7 @@ lb104h:
 	ld a,00ah
 	ld (0d840h),a
 	ld hl,00802h
-	jr lb0efh
+	jr byte_1a_tab_loop
 	ld a,(0cb00h)
 	cp 014h
 	ret z
@@ -2088,9 +2088,9 @@ lb104h:
 	ld a,(0ca76h)
 	and a
 	ld a,(0d41eh)
-	jr z,lb147h
+	jr z,byte_1a_tab_skip12
 	ld a,(0d449h)
-lb147h:
+byte_1a_tab_skip12:
 	ld (0d4f4h),a
 	ld a,(ix+000h)
 	cp 003h
@@ -2099,7 +2099,7 @@ lb147h:
 	jp z,k_04
 	cp 005h
 	jp z,k_05
-lb15ch:
+byte_1a_tab_loop2:
 	ld a,(0cb00h)
 	cp 014h
 	ret z
@@ -2107,20 +2107,20 @@ lb15ch:
 	ret nc
 	ld a,(ix+000h)
 	cp 015h
-	jr z,lb171h
+	jr z,byte_1a_tab_skip13
 	call 06b99h
-	jr lb185h
-lb171h:
+	jr byte_1a_tab_skip15
+byte_1a_tab_skip13:
 	call 06a31h
-	jr lb185h
+	jr byte_1a_tab_skip15
 	ld a,(0ca76h)
 	and a
 	ld a,(0d41eh)
-	jr z,lb182h
+	jr z,byte_1a_tab_skip14
 	ld a,(0d449h)
-lb182h:
+byte_1a_tab_skip14:
 	ld (0d4f4h),a
-lb185h:
+byte_1a_tab_skip15:
 	call walk_ce
 	xor a
 	ld (0ca18h),a
@@ -2135,71 +2135,71 @@ lb185h:
 	ld a,(0ca4ah)
 	ld b,a
 	cp 007h
-	jr nz,lb1afh
+	jr nz,byte_1a_tab_skip16
 	ld a,c
 	cp 009h
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 00ch
-	jr z,lb208h
-lb1afh:
+	jr z,byte_1a_tab_skip22
+byte_1a_tab_skip16:
 	ld a,b
 	cp 00ah
-	jr nz,lb1b9h
+	jr nz,byte_1a_tab_skip17
 	ld a,c
 	cp 015h
-	jr z,lb208h
-lb1b9h:
+	jr z,byte_1a_tab_skip22
+byte_1a_tab_skip17:
 	ld a,b
 	dec a
-	jr nz,lb1c2h
+	jr nz,byte_1a_tab_skip18
 	ld a,c
 	cp 016h
-	jr z,lb208h
-lb1c2h:
+	jr z,byte_1a_tab_skip22
+byte_1a_tab_skip18:
 	ld a,b
 	cp 003h
-	jr nz,lb1d7h
+	jr nz,byte_1a_tab_skip19
 	ld a,c
 	and a
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 005h
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 00ch
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 010h
-	jr z,lb208h
-lb1d7h:
+	jr z,byte_1a_tab_skip22
+byte_1a_tab_skip19:
 	ld a,b
 	cp 004h
-	jr nz,lb1e1h
+	jr nz,byte_1a_tab_skip20
 	ld a,c
 	cp 006h
-	jr z,lb208h
-lb1e1h:
+	jr z,byte_1a_tab_skip22
+byte_1a_tab_skip20:
 	ld a,b
 	cp 00bh
-	jr nz,lb1ebh
+	jr nz,byte_1a_tab_skip21
 	ld a,c
 	cp 002h
-	jr z,lb208h
-lb1ebh:
+	jr z,byte_1a_tab_skip22
+byte_1a_tab_skip21:
 	ld b,002h
 	ld a,(0ca76h)
 	cp 002h
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 00dh
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 018h
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 02eh
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 031h
-	jr z,lb208h
+	jr z,byte_1a_tab_skip22
 	cp 032h
-	jr nz,lb20ah
-lb208h:
+	jr nz,byte_1a_tab_skip23
+byte_1a_tab_skip22:
 	ld b,003h
-lb20ah:
+byte_1a_tab_skip23:
 	ld a,b
 	ld (0ca5fh),a
 	call count_ce
@@ -2208,22 +2208,22 @@ lb20ah:
 clr_slot:
 	ld hl,0d300h
 	ld b,004h
-lb219h:
+clr_slot_loop:
 	push bc
 	push hl
 	ld a,(hl)
 	cp 015h
-	jr z,lb22ah
+	jr z,clr_slot_skip
 	cp 010h
-	jr c,lb22ah
+	jr c,clr_slot_skip
 	ld bc,0003fh
 	call fill_byte
-lb22ah:
+clr_slot_skip:
 	pop hl
 	ld bc,00040h
 	add hl,bc
 	pop bc
-	djnz lb219h
+	djnz clr_slot_loop
 	ret
 ; B233h. CAB5h masked to 3 bits selects a base count. Each live actor at CE00h that 08100h matches adds one. The total is stored at D427h.
 count_ce:
@@ -2235,17 +2235,17 @@ count_ce:
 	push ix
 	ld ix,0ce00h
 	ld b,018h
-lb247h:
+count_ce_loop:
 	ld a,(ix+000h)
 	and a
-	jr z,lb253h
+	jr z,count_ce_skip
 	call 08100h
-	jr nz,lb253h
+	jr nz,count_ce_skip
 	inc c
-lb253h:
+count_ce_skip:
 	ld de,00040h
 	add ix,de
-	djnz lb247h
+	djnz count_ce_loop
 	pop ix
 	ld a,c
 	ld (0d427h),a
@@ -2256,19 +2256,19 @@ count_base_tab:
 step_46:
 	ld ix,0d460h
 	ld b,006h
-lb26fh:
+step_46_loop:
 	ld a,(ix+000h)
 	and a
-	jr z,lb27ch
+	jr z,step_46_skip
 	push bc
 	push bc
 	call 09ca1h
 	pop bc
 	pop bc
-lb27ch:
+step_46_skip:
 	ld de,00010h
 	add ix,de
-	djnz lb26fh
+	djnz step_46_loop
 	ret
 ; B284h. Clears D416h and D451h, steps the six D460h slots, then steps each live actor at CE00h.
 walk_ce:
@@ -2279,7 +2279,7 @@ walk_ce:
 	call step_46
 	ld ix,0ce00h
 	ld b,018h
-lb296h:
+walk_ce_loop:
 	ld a,(ix+000h)
 	and a
 	push hl
@@ -2289,7 +2289,7 @@ lb296h:
 	pop hl
 	ld de,00040h
 	add ix,de
-	djnz lb296h
+	djnz walk_ce_loop
 	pop ix
 	ret
 ; B2ABh. Masks the kind with 7Fh. Kind 0Ah jumps to k_0a, kind 0Bh sets state 7, and a kind below 10h goes to mark_lo. A kind from 10h dispatches on kind minus 10h.
@@ -2446,12 +2446,12 @@ id_0c:
 	ld a,001h
 st_k:
 	ld (ix+000h),a
-	jp lb15ch
+	jp byte_1a_tab_loop2
 ; B3E3h. Kind 4. Jumps to B15Ch when CAC9h is set. Otherwise aims with HL 1504h, DE 1604h, and B 17h.
 k_04:
 	ld a,(0cac9h)
 	and a
-	jp nz,lb15ch
+	jp nz,byte_1a_tab_loop2
 	ld hl,01504h
 	ld de,01604h
 	ld b,017h
@@ -2460,7 +2460,7 @@ k_04:
 k_05:
 	ld a,(0cacah)
 	and a
-	jp nz,lb15ch
+	jp nz,byte_1a_tab_loop2
 	ld hl,01804h
 	ld de,01a06h
 	ld b,019h
@@ -2895,7 +2895,7 @@ arm_68:
 	or a
 	jr nz,id_31
 	ld a,(0ca4ah)
-	ld hl,la512h
+	ld hl,clr_73_loop
 	cp 003h
 	ret nz
 set_b1:
@@ -2913,9 +2913,9 @@ id_31:
 	cp 007h
 	ret z
 	cp 006h
-	ld hl,la525h
+	ld hl,clr_28_loop
 	jr z,set_b1
-	ld hl,la52ch
+	ld hl,zero_2c_loop
 	jr set_b1
 ; B709h. Clears 40h bytes at E280h.
 clr_e28:
