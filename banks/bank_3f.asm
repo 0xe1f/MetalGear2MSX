@@ -1,8 +1,8 @@
-; Bank 3Fh at A000h. page_a000_3f maps this window. The bytes through B7FFh are 4bpp picture data (pic_4bpp).
+; Bank 3Fh at A000h. page_pair_3e maps 3Eh at 8000h and this bank at A000h. A000h-B7FFh is picture data for screen_e48.
 
 
-; A000h. Looks like 4bpp bitmap rows (one palette index per nibble), 6 KiB to B7FFh. No reader found yet.
-pic_4bpp:
+; A000h. The last raw rows (4bpp, one palette index per nibble) of the picture that rows_80 copies from 8000h to VRAM in screen_e48.
+pic_e48_raw_tail:
 	defb 026h,066h,066h,066h,066h,066h,066h,067h,071h,011h,011h,012h,022h,022h,023h,022h
 	defb 023h,033h,022h,022h,022h,022h,021h,000h,011h,000h,000h,000h,006h,011h,042h,020h
 	defb 000h,000h,066h,066h,066h,000h,012h,011h,031h,022h,022h,022h,022h,011h,011h,011h
@@ -51,6 +51,8 @@ pic_4bpp:
 	defb 033h,033h,033h,077h,077h,077h,077h,077h,077h,066h,066h,066h,066h,022h,023h,033h
 	defb 033h,033h,033h,022h,010h,000h,000h,000h,006h,066h,066h,060h,000h,011h,010h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,000h,003h,000h,000h,001h
+; A300h. Packed stream that screen_e48 unpacks into 80h rows of 40h bytes with unpack_rows.
+pic_e48_packed:
 	defb 07fh,0cch,02ah,0cch,084h,0c4h,045h,055h,054h,03bh,0cch,086h,0c3h,044h,056h,066h
 	defb 065h,05ch,03ah,0cch,086h,035h,055h,066h,065h,055h,045h,039h,0cch,088h,0c3h,054h
 	defb 011h,033h,036h,065h,054h,03ch,038h,0cch,088h,0c4h,011h,022h,044h,043h,036h,044h
