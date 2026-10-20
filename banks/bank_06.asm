@@ -8,7 +8,6 @@ hit_d8:
 	sub 007h
 	cp 002h
 	ret nc
-la00eh:
 	ld a,(0d801h)
 	cp 003h
 	ret c
@@ -75,7 +74,7 @@ go_17:
 band_hi:
 	ld b,0ffh
 	cp 005h
-	jr c,la090h
+	jr c,band_hi_skip
 	sub 005h
 	inc b
 	cp 006h
@@ -83,7 +82,7 @@ band_hi:
 	sub 006h
 	inc b
 	jr mul_20
-la090h:
+band_hi_skip:
 	inc a
 	jr mul_20
 ; A093h. B starts at 1 and counts down across those same bands. The byte is shifted left by 5 and 10h is subtracted.
@@ -147,20 +146,20 @@ copy_e2:
 	ld hl,0e2c0h
 	ld de,0dd4dh
 	ld bc,0140eh
-la102h:
+copy_e2_row:
 	push bc
 	ld b,c
-la104h:
+copy_e2_col:
 	ld a,(hl)
 	ld (de),a
 	inc hl
 	inc de
-	djnz la104h
+	djnz copy_e2_col
 	ld a,018h
 	sub c
 	call add_de_a
 	pop bc
-	djnz la102h
+	djnz copy_e2_row
 	ld hl,0def8h
 	ld bc,0047h
 	ld a,045h
@@ -184,12 +183,12 @@ arm_b:
 	ld b,006h
 	ld a,(0ca9bh)
 	or a
-	jr nz,la147h
+	jr nz,arm_b_skip
 	dec b
 	ld a,(0cb37h)
 	or a
 	ret z
-la147h:
+arm_b_skip:
 	ld a,b
 	ld (0cb33h),a
 	jr bit_go
@@ -221,12 +220,12 @@ bit_go:
 	ld hl,0cb34h
 	ld a,(0cb14h)
 	or a
-	jr z,la185h
+	jr z,bit_go_skip
 	cp 002h
-	jr z,la185h
+	jr z,bit_go_skip
 	ld (hl),000h
 	ret
-la185h:
+bit_go_skip:
 	ld a,(hl)
 	or a
 	ret nz
@@ -251,58 +250,58 @@ zone_c:
 	ld b,a
 	ld a,(0ca76h)
 	or a
-	jr nz,la1f8h
+	jr nz,zone_c_none
 	ld a,(0ca4ah)
 	dec a
-	jr z,la1fah
+	jr z,zone_c_01
 	dec a
-	jp z,la261h
+	jp z,zone_c_02
 	cp 002h
-	jr z,la20bh
+	jr z,zone_c_04
 	cp 005h
-	jr z,la223h
+	jr z,zone_c_07
 	cp 008h
-	jr z,la243h
+	jr z,zone_c_0a
 	cp 009h
-	jr z,la22fh
+	jr z,zone_c_0b
 	cp 00ah
-	jr z,la23ah
+	jr z,zone_c_0c
 	cp 00bh
-	jp z,la288h
+	jp z,zone_c_0d
 	cp 00ch
-	jp z,la296h
+	jp z,zone_c_0e
 	cp 00dh
-	jp z,la29fh
+	jp z,zone_c_0f
 	cp 00eh
-	jp z,la292h
+	jp z,zone_c_10
 	cp 010h
-	jr z,la268h
+	jr z,zone_c_12
 	cp 011h
-	jr z,la26fh
-la1f8h:
+	jr z,zone_c_13
+zone_c_none:
 	and a
 	ret
-la1fah:
+zone_c_01:
 	ld c,000h
 	ld de,08189h
 	ld a,(0ca4bh)
 	cp 00bh
-	jr nz,la22fh
+	jr nz,zone_c_0b
 	ld de,0010dh
-	jr la234h
-la20bh:
+	jr zone_c_range
+zone_c_04:
 	ld c,001h
 	ld de,00810h
 	ld a,(0ca4bh)
 	cp 017h
-	jr z,la234h
+	jr z,zone_c_range
 	cp 00dh
-	jp z,la2a8h
+	jp z,zone_c_carry
 	cp 012h
-	jp z,la2a8h
+	jp z,zone_c_carry
 	and a
 	ret
-la223h:
+zone_c_07:
 	ld c,004h
 	ld a,(0ca4bh)
 	cp 00eh
@@ -310,22 +309,22 @@ la223h:
 	ret nc
 	cp 010h
 	ret
-la22fh:
+zone_c_0b:
 	ld c,000h
 	ld de,08189h
-la234h:
+zone_c_range:
 	ld a,b
 	cp d
-	jr c,la1f8h
+	jr c,zone_c_none
 	cp e
 	ret
-la23ah:
+zone_c_0c:
 	ld a,(0ca4bh)
 	cp 004h
 	ret nc
 	ld c,000h
 	ret
-la243h:
+zone_c_0a:
 	ld a,(0ca50h)
 	cp 004h
 	ccf
@@ -336,61 +335,61 @@ la243h:
 	ret nc
 	ld c,004h
 	ld de,01119h
-	call la234h
+	call zone_c_range
 	ret c
 	ld c,004h
 	ld de,00103h
-	jr la234h
-la261h:
+	jr zone_c_range
+zone_c_02:
 	ld c,000h
 	ld de,0150h
-	jr la234h
-la268h:
+	jr zone_c_range
+zone_c_12:
 	ld c,000h
 	ld de,0818dh
-	jr la234h
-la26fh:
+	jr zone_c_range
+zone_c_13:
 	ld a,(0ca4bh)
 	cp 004h
 	ret nc
 	ld c,001h
 	or a
-	jr z,la286h
+	jr z,zone_c_13_carry
 	ld c,003h
 	dec a
-	jr z,la286h
+	jr z,zone_c_13_carry
 	ld c,007h
 	dec a
-	jr z,la286h
+	jr z,zone_c_13_carry
 	ld c,002h
-la286h:
+zone_c_13_carry:
 	scf
 	ret
-la288h:
+zone_c_0d:
 	ld a,(0ca4bh)
 	or a
-	jr z,la292h
+	jr z,zone_c_10
 	cp 005h
 	ccf
 	ret nc
-la292h:
+zone_c_10:
 	ld c,000h
 	scf
 	ret
-la296h:
+zone_c_0e:
 	ld a,(0ca4bh)
 	cp 004h
 	ret nc
 	ld c,000h
 	ret
-la29fh:
+zone_c_0f:
 	ld a,(0ca4bh)
 	or a
 	ret nz
 	scf
 	ld c,000h
 	ret
-la2a8h:
+zone_c_carry:
 	scf
 	ret
 ; A2AAh. Handler 10h returns. A live DFE8h pulls pos1 and sets the handler to 10h when pos1 is in 20h..3Fh.
@@ -418,22 +417,22 @@ pull_y:
 	add a,008h
 	ld hl,0cb05h
 	cp (hl)
-	jr nc,la304h
+	jr nc,pull_y_skip2
 	ld a,(0dfe9h)
 	dec a
 	ret z
 	ld b,018h
 	ld a,(0cb01h)
 	cp 002h
-	jr nz,la2f4h
+	jr nz,pull_y_skip
 	ld a,(0cb16h)
 	or a
-	jr nz,la2f4h
+	jr nz,pull_y_skip
 	ld a,(0cb0eh)
 	cp 003h
-	jr c,la2f4h
+	jr c,pull_y_skip
 	ld b,020h
-la2f4h:
+pull_y_skip:
 	ld a,(0dfeah)
 	sub (hl)
 	neg
@@ -443,22 +442,22 @@ la2f4h:
 	add a,b
 	ld (0cb05h),a
 	ret
-la304h:
+pull_y_skip2:
 	ld a,(0dfe9h)
 	cp 002h
 	ret z
 	ld b,006h
 	ld a,(0cb01h)
 	cp 002h
-	jr nz,la322h
+	jr nz,pull_y_skip3
 	ld a,(0cb16h)
 	or a
-	jr nz,la322h
+	jr nz,pull_y_skip3
 	ld a,(0cb0eh)
 	cp 003h
-	jr c,la322h
+	jr c,pull_y_skip3
 	ld b,00eh
-la322h:
+pull_y_skip3:
 	ld a,(0dfeah)
 	sub (hl)
 	cp b
@@ -470,41 +469,41 @@ la322h:
 ; A330h. Walks the 9-byte records at BDA4h. Carry means both axes hit one.
 span_9:
 	ld hl,rec9_list
-la333h:
+span_9_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,la385h
+	jr z,span_9_none
 	push hl
 	cp 032h
-	jr nz,la347h
+	jr nz,span_9_skip
 	ld a,(0ca76h)
 	cp 032h
-	jr nz,la37eh
+	jr nz,span_9_next
 	inc hl
-	jr la354h
-la347h:
+	jr span_9_skip2
+span_9_skip:
 	ld a,(0ca4ah)
 	cp (hl)
-	jr nz,la37eh
+	jr nz,span_9_next
 	inc hl
 	ld a,(0ca4bh)
 	cp (hl)
-	jr nz,la37eh
-la354h:
+	jr nz,span_9_next
+span_9_skip2:
 	inc hl
 	ld a,(0cb03h)
 	cp (hl)
-	jr c,la37eh
+	jr c,span_9_next
 	inc hl
 	cp (hl)
-	jr nc,la37eh
+	jr nc,span_9_next
 	inc hl
 	ld a,(0cb05h)
 	cp (hl)
-	jr c,la37eh
+	jr c,span_9_next
 	inc hl
 	cp (hl)
-	jr nc,la37eh
+	jr nc,span_9_next
 	ld a,(hl)
 	sub 010h
 	and 0f8h
@@ -518,12 +517,12 @@ la354h:
 	pop hl
 	scf
 	ret
-la37eh:
+span_9_next:
 	pop hl
 	ld de,00009h
 	add hl,de
-	jr la333h
-la385h:
+	jr span_9_loop
+span_9_none:
 	and a
 	ret
 ; A387h. Both axes below C0h walk the 6-byte screen records at BB76h.
@@ -538,7 +537,7 @@ span_6:
 	ld de,0ca8fh
 	ld (de),a
 	ld hl,span_recs
-la39bh:
+span_6_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
@@ -553,7 +552,7 @@ la39bh:
 	ret nz
 	ld bc,00006h
 	add hl,bc
-	jr la39bh
+	jr span_6_loop
 ; A3B2h. Stores the record byte when both axes sit inside the four limits.
 span_st:
 	inc hl
@@ -615,7 +614,7 @@ clr_bcd:
 	ld hl,0d6c0h
 	ld bc,00003h
 	jp 04236h
-; A428h. near_id or phase set returns. Otherwise the 9-byte list at la4bah is walked.
+; A428h. near_id or phase set returns. Otherwise the 9-byte list at anim_list is walked.
 anim_9:
 	ld a,(0ca65h)
 	or a
@@ -625,40 +624,40 @@ anim_9:
 	ret nz
 	ld a,(0ca4ah)
 	cp 009h
-	jr z,la445h
+	jr z,anim_9_skip
 	cp 00bh
-	jr nz,la44bh
+	jr nz,anim_9_start
 	ld a,(0d7d6h)
 	bit 2,a
 	ret z
-	jr la44bh
-la445h:
+	jr anim_9_start
+anim_9_skip:
 	ld a,(0d7dch)
 	bit 1,a
 	ret nz
-la44bh:
-	ld hl,la4bah
-la44eh:
+anim_9_start:
+	ld hl,anim_list
+anim_9_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
 	cp 032h
-	jr nz,la461h
+	jr nz,anim_9_skip2
 	ld a,(0ca76h)
 	cp 032h
-	jr nz,la497h
+	jr nz,anim_9_next
 	inc hl
-	jr la46eh
-la461h:
+	jr anim_9_hit
+anim_9_skip2:
 	ld a,(0ca4ah)
 	cp (hl)
-	jr nz,la497h
+	jr nz,anim_9_next
 	inc hl
 	ld a,(0ca4bh)
 	cp (hl)
-	jr nz,la497h
-la46eh:
+	jr nz,anim_9_next
+anim_9_hit:
 	push hl
 	call 06a97h
 	pop hl
@@ -680,19 +679,19 @@ la46eh:
 	inc hl
 	ld a,(0ca03h)
 	and 007h
-	jr nz,la4abh
+	jr nz,anim_9_skip3
 	ld a,(0ca03h)
 	bit 3,a
-	jr z,la49eh
+	jr z,anim_9_rows
 	inc hl
 	inc hl
-	jr la49eh
-la497h:
+	jr anim_9_rows
+anim_9_next:
 	pop hl
 	ld de,00009h
 	add hl,de
-	jr la44eh
-la49eh:
+	jr anim_9_loop
+anim_9_rows:
 	push bc
 	push hl
 	ld a,c
@@ -700,8 +699,8 @@ la49eh:
 	call mode_a
 	pop hl
 	pop bc
-	djnz la49eh
-la4abh:
+	djnz anim_9_rows
+anim_9_skip3:
 	pop hl
 	ret
 ; A4ADh. A of 0, 1, or 2 jumps to the page-0, page-40h, or page-80h grid copy.
@@ -713,7 +712,7 @@ mode_a:
 	dec a
 	jp z,050d6h
 	ret
-la4bah:
+anim_list:
 	defb 009h,002h,030h,078h,006h,0fch,0fdh,0feh
 	defb 0ffh,001h,016h,078h,068h,015h,0c0h,0c1h
 	defb 0c2h,0c3h,00ah,005h,060h,028h,014h,07ah
@@ -741,42 +740,42 @@ tick_gate:
 	rra
 	and 00fh
 	or a
-	jr z,la51ch
+	jr z,tick_gate_skip
 	cp 001h
-	jr z,la51ch
+	jr z,tick_gate_skip
 	cp 004h
-	jr z,la51ch
+	jr z,tick_gate_skip
 	cp 009h
-	jr z,la51ch
+	jr z,tick_gate_skip
 	cp 00ah
-	jr z,la51ch
+	jr z,tick_gate_skip
 	cp 00bh
 	ret nz
-la51ch:
+tick_gate_skip:
 	jp 06c7fh
 ; A51Fh. Pager 6 or 8 can return carry clear. Any other pager returns carry.
 page_scf:
 	ld a,(0ca4ah)
 	cp 006h
-	jr z,la536h
+	jr z,page_scf_skip2
 	cp 008h
-	jr z,la52ch
-la52ah:
+	jr z,page_scf_skip
+page_scf_loop:
 	scf
 	ret
-la52ch:
+page_scf_skip:
 	ld a,(0ca4bh)
 	cp 00ah
 	ret c
 	cp 010h
 	ccf
 	ret
-la536h:
+page_scf_skip2:
 	ld a,(0ca4bh)
 	cp 007h
-	jr z,la52ah
+	jr z,page_scf_loop
 	cp 010h
-	jr z,la52ah
+	jr z,page_scf_loop
 	and a
 	ret
 ; A543h. Packs A into a bit index and returns those two bits of the selected byte.
@@ -784,7 +783,7 @@ nib_rot:
 	ld c,a
 	ld b,000h
 	or a
-	jr z,la565h
+	jr z,nib_rot_go
 	ld b,020h
 	rlca
 	rlca
@@ -794,17 +793,17 @@ nib_rot:
 	ld b,a
 	ld a,c
 	cp 009h
-	jr nz,la565h
+	jr nz,nib_rot_go
 	ld a,(0e040h)
 	cp 005h
-	jr nz,la565h
+	jr nz,nib_rot_go
 	ld a,(0cb5bh)
 	ld hl,tile_rows_bf30
-	jr la56bh
-la565h:
+	jr nib_rot_loop
+nib_rot_go:
 	ld a,(0cab9h)
 	ld hl,tile_rows_beec
-la56bh:
+nib_rot_loop:
 	add a,b
 	ld b,a
 	rra
@@ -816,10 +815,10 @@ la56bh:
 	inc a
 	ld b,a
 	ld a,(hl)
-la57ah:
+nib_rot_bits:
 	rlca
 	rlca
-	djnz la57ah
+	djnz nib_rot_bits
 	and 003h
 	ld b,a
 	ld a,c
@@ -848,16 +847,16 @@ pat_go:
 ; A5A9h. Fills the record at HL from the position and dir. The first use is E240h.
 rec_240:
 	ld hl,0e240h
-	jr la5b9h
+	jr rec_dfd_skip
 ; A5AEh. Fills E240h, then fills the E248h record from the position.
 rec_248:
 	call rec_240
 	ld hl,0e248h
-	jr la5b9h
+	jr rec_dfd_skip
 ; A5B6h. Fills the DFD8h record from the position.
 rec_dfd:
 	ld hl,0dfd8h
-la5b9h:
+rec_dfd_skip:
 	ld b,000h
 	ld (hl),003h
 	inc l
@@ -878,26 +877,26 @@ la5b9h:
 	inc hl
 	ld (hl),b
 	ret
-; A5D6h. Walks la61ch. FEh starts a row and FFh ends it. Each cell is drawn twice, 10h apart.
+; A5D6h. Walks rows_list. FEh starts a row and FFh ends it. Each cell is drawn twice, 10h apart.
 rows_fe:
-	ld hl,la61ch
-la5d9h:
+	ld hl,rows_list
+rows_fe_loop:
 	ld d,(hl)
 	inc hl
 	ld e,(hl)
 	inc hl
-la5ddh:
+rows_fe_loop2:
 	ld a,(hl)
 	ld c,a
 	inc a
 	ret z
 	inc a
-	jr z,la60ch
+	jr z,rows_fe_skip2
 	push hl
 	ld a,c
 	and a
 	ld hl,0000h
-	jr z,la5fah
+	jr z,rows_fe_skip
 	and 01fh
 	add a,a
 	add a,a
@@ -909,7 +908,7 @@ la5ddh:
 	rrca
 	add a,040h
 	ld l,a
-la5fah:
+rows_fe_skip:
 	ld a,0c0h
 	call box_lmmm
 	ld a,0d0h
@@ -919,10 +918,10 @@ la5fah:
 	ld d,a
 	pop hl
 	inc hl
-	jr la5ddh
-la60ch:
+	jr rows_fe_loop2
+rows_fe_skip2:
 	inc hl
-	jr la5d9h
+	jr rows_fe_loop
 ; A60Fh. LMMM of 8 by 8. A is passed through.
 box_lmmm:
 	push hl
@@ -934,7 +933,7 @@ box_lmmm:
 	pop de
 	pop hl
 	ret
-la61ch:
+rows_list:
 	defb 03ch,038h,00ch,001h,014h,009h,000h,018h
 	defb 021h,009h,01ah,0feh,03ch,040h,00dh,002h
 	defb 015h,00ah,000h,019h,022h,00ah,01ch,0ffh
@@ -945,67 +944,66 @@ read_pad:
 	ld c,00fh
 	ld a,(0ca9bh)
 	or a
-	jr nz,la65ch
+	jr nz,read_pad_b
 	ld a,(0cb37h)
 	or a
-	jr nz,la65ch
+	jr nz,read_pad_b
 	ld a,(0cb3fh)
 	or a
-	jr nz,la65ch
+	jr nz,read_pad_b
 	ld a,(0cb28h)
 	or a
-	jr nz,la65ah
+	jr nz,read_pad_a
 	ld a,(0cb00h)
 	cp 00bh
-	jr nz,la65ch
-la65ah:
+	jr nz,read_pad_b
+read_pad_a:
 	ld c,003h
-la65ch:
+read_pad_b:
 	ld a,(0ca07h)
 	and c
-	jr nz,la67eh
+	jr nz,read_pad_skip
 	ld hl,0cb10h
 	ld a,(0ca08h)
 	and c
 	ld b,a
 	and (hl)
 	ld a,b
-	jr nz,la69dh
+	jr nz,read_pad_skip3
 	ld hl,0cb11h
 	ld a,(0ca08h)
 	and c
 	and (hl)
 	ld a,b
-	jr z,la69dh
+	jr z,read_pad_skip3
 	ld a,(hl)
 	ld (hl),000h
-	jr la69ah
-la67eh:
+	jr read_pad_skip2
+read_pad_skip:
 	ld a,(0cb10h)
 	ld (0cb11h),a
 	ld a,(0ca07h)
 	and c
-la688h:
 	ld c,a
 	and 001h
-	jr nz,la69ah
+	jr nz,read_pad_skip2
 	ld a,c
 	and 002h
-	jr nz,la69ah
+	jr nz,read_pad_skip2
 	ld a,c
 	and 004h
-	jr nz,la69ah
+	jr nz,read_pad_skip2
 	ld a,c
 	and 008h
-la69ah:
+read_pad_skip2:
 	ld (0cb10h),a
-la69dh:
-	ld hl,la6a8h
+read_pad_skip3:
+	ld hl,pad_dir_tab
 	call add_hl_a
 	ld a,(hl)
 	ld (0cb0ch),a
 	ret
-la6a8h:
+pad_dir_tab:
 	defb 000h,001h,002h,000h,003h,000h,000h,000h
 	defb 004h,000h,000h,000h,000h,000h,000h,000h
 ; A6B8h. Copies dir. Input outside the mask sets moved. Otherwise moved is cleared and dir becomes CB0Ch.
@@ -1015,29 +1013,29 @@ set_moved:
 	ld b,00fh
 	ld a,(0ca9bh)
 	or a
-	jr nz,la6e1h
+	jr nz,set_moved_skip2
 	ld a,(0cb37h)
 	or a
-	jr nz,la6e1h
+	jr nz,set_moved_skip2
 	ld a,(0cb3fh)
 	or a
-	jr nz,la6e1h
+	jr nz,set_moved_skip2
 	ld a,(0cb28h)
 	or a
-	jr nz,la6dfh
+	jr nz,set_moved_skip
 	ld a,(0cb00h)
 	cp 00bh
-	jr nz,la6e1h
-la6dfh:
+	jr nz,set_moved_skip2
+set_moved_skip:
 	ld b,003h
-la6e1h:
+set_moved_skip2:
 	ld a,(0ca08h)
 	and b
-	jr nz,la6ech
+	jr nz,set_moved_skip3
 	inc a
 	ld (0cb0fh),a
 	ret
-la6ech:
+set_moved_skip3:
 	xor a
 	ld (0cb0fh),a
 	ld a,(0cb0ch)
@@ -1080,20 +1078,20 @@ class_tile:
 	ld h,a
 	call 07f69h
 	or a
-	jr z,la780h
+	jr z,class_tile_skip3
 	cp 001h
-	jr z,la748h
+	jr z,class_tile_skip
 	cp 004h
-	jr c,la748h
+	jr c,class_tile_skip
 	cp 006h
-	jr c,la792h
+	jr c,class_tile_skip4
 	cp 010h
-	jr c,la748h
+	jr c,class_tile_skip
 	cp 017h
-	jr c,la792h
+	jr c,class_tile_skip4
 	cp 02bh
-	jr nc,la792h
-la748h:
+	jr nc,class_tile_skip4
+class_tile_skip:
 	ld a,001h
 	ld (0cb37h),a
 	ld a,002h
@@ -1102,7 +1100,7 @@ la748h:
 	or a
 	ret z
 	cp 011h
-	jr nc,la773h
+	jr nc,class_tile_skip2
 	ld hl,0cb38h
 	dec (hl)
 	ret nz
@@ -1115,13 +1113,13 @@ la748h:
 	ld hl,0cb00h
 	ld (hl),01bh
 	jp 06ba0h
-la773h:
+class_tile_skip2:
 	ld hl,0cb38h
 	ld (hl),001h
 	ld a,010h
 	ld (0cb29h),a
 	jp 06c6bh
-la780h:
+class_tile_skip3:
 	ld a,001h
 	ld (0cb37h),a
 	ld c,01ah
@@ -1130,7 +1128,7 @@ la780h:
 	ld hl,0cb38h
 	ld (hl),001h
 	ret
-la792h:
+class_tile_skip4:
 	ld bc,0020h
 	jp 09367h
 ; A798h. Stores 0 or 1 at HL from gfx_id, the pager, the screen, and the position.
@@ -1138,31 +1136,31 @@ allow_1:
 	ld (hl),000h
 	ld a,(0ca76h)
 	or a
-	jr nz,la7c7h
+	jr nz,allow_1_skip
 	ld a,(0ca4ah)
 	cp 007h
-	jr nz,la7c7h
+	jr nz,allow_1_skip
 	ld a,(0ca4bh)
 	cp 002h
 	ret z
 	cp 003h
 	ret z
 	cp 004h
-	jr z,la7cah
+	jr z,allow_1_skip2
 	cp 008h
 	ret z
 	cp 009h
-	jr nz,la7c7h
+	jr nz,allow_1_skip
 	ld a,(0cb03h)
 	cp 0a0h
 	ret nc
 	ld a,(0cb05h)
 	cp 020h
 	ret c
-la7c7h:
+allow_1_skip:
 	ld (hl),001h
 	ret
-la7cah:
+allow_1_skip2:
 	ld a,(0cb03h)
 	cp 08fh
 	ret c
@@ -1199,22 +1197,22 @@ step_0:
 	cp 003h
 	ld a,(de)
 	ld c,a
-	jr z,la840h
+	jr z,step_0_skip2
 	sub 00ah
 	cp 004h
-	jr c,la847h
+	jr c,step_0_loop
 	ld a,(0ca5fh)
 	dec a
-	jr nz,la82ah
+	jr nz,step_0_skip
 	ld a,c
 	sub 006h
 	cp 002h
-	jr c,la847h
+	jr c,step_0_loop
 	ld a,c
 	sub 00ah
 	cp 002h
-	jr c,la847h
-la82ah:
+	jr c,step_0_loop
+step_0_skip:
 	ld a,c
 	sub 008h
 	cp 002h
@@ -1226,11 +1224,11 @@ la82ah:
 	cp 006h
 	ret nc
 	jp 09ca1h
-la840h:
+step_0_skip2:
 	sub 004h
 	cp 002h
 	jp nc,09ca1h
-la847h:
+step_0_loop:
 	dec (ix+00ch)
 	ret nz
 	ld (ix+00ch),002h
@@ -1254,7 +1252,7 @@ step_0a:
 	ld a,(de)
 	and a
 	jp z,09ca1h
-	jr la847h
+	jr step_0_loop
 ; A877h. Kind 0 at the slot in ix+0Ah calls 9CA1h and returns zero.
 slot_z:
 	ld e,(ix+00ah)
@@ -1269,12 +1267,12 @@ slot_z:
 step_1:
 	ld a,(ix+001h)
 	and a
-	jr nz,la8c4h
+	jr nz,step_1_skip2
 	call tog_0f
 	ld a,(ix+003h)
 	sub (ix+00dh)
 	cp 010h
-	jr c,la8a9h
+	jr c,step_1_skip
 	ld h,(ix+007h)
 	ld l,(ix+006h)
 	ld de,00c0h
@@ -1282,7 +1280,7 @@ step_1:
 	ld (ix+007h),h
 	ld (ix+006h),l
 	ret
-la8a9h:
+step_1_skip:
 	inc (ix+001h)
 	ld (ix+00ch),010h
 	ld (ix+00fh),002h
@@ -1292,7 +1290,7 @@ la8a9h:
 	ld (ix+009h),a
 	ld (ix+008h),a
 	jp 06a44h
-la8c4h:
+step_1_skip2:
 	call tog_0f
 	ret nz
 	jp 09caah
@@ -1358,29 +1356,29 @@ word_43:
 	ld a,(ix+00dh)
 	rrca
 	and 003h
-	ld hl,la952h
+	ld hl,word_43_tab
 	call lookup_word
 	ld (0d43ch),hl
 	ret
-la952h:
+word_43_tab:
 	defw 00e8h, 00f0h, 0fae8h, 05eah
 ; A95Ah. The low three bits of ix+0Dh select the word stored at D43Ch.
 word_7:
 	ld a,(ix+00dh)
 	and 007h
-	ld hl,la969h
+	ld hl,word_7_tab
 	call lookup_word
 	ld (0d43ch),hl
 	ret
-la969h:
+word_7_tab:
 	defw 04eah, 0fc06h, 0f2feh, 0efeh, 0f2f8h, 0ef8h, 0f202h, 0e02h
 ; A979h. Kind 3, 1, 5, and 7 each place a sprite. Other kinds use 9CB7h.
 spr_ix:
 	ld a,(ix+000h)
 	cp 003h
-	jr z,la9aah
+	jr z,spr_ix_skip
 	dec a
-	jp z,la9dah
+	jp z,spr_de_skip2
 	call 09cb7h
 	ld a,(ix+000h)
 	cp 005h
@@ -1393,30 +1391,30 @@ spr_ix:
 	ld a,(ix+00ch)
 	cp 004h
 	ld c,0f0h
-	jp nc,la9cah
+	jp nc,spr_de_skip
 	ld c,0f4h
-	jp la9cah
-la9aah:
+	jp spr_de_skip
+spr_ix_skip:
 	ld a,(ix+00fh)
-	ld hl,la9c3h
+	ld hl,spr_ix_offs
 	call add_hl_a
 	ld c,(hl)
 	call 09cb7h
 	ld b,002h
-la9b9h:
+spr_ix_loop:
 	call spr_de
 	inc c
 	inc c
 	inc c
 	inc c
-	djnz la9b9h
+	djnz spr_ix_loop
 	ret
-la9c3h:
+spr_ix_offs:
 	defb 080h,088h,030h,038h
 ; A9C7h. Adds D to pos0 and E to pos1 and stores C in the sprite record.
 spr_de:
 	ld de,0000h
-la9cah:
+spr_de_skip:
 	ld a,(ix+003h)
 	add a,d
 	ld (hl),a
@@ -1429,16 +1427,16 @@ la9cah:
 	inc hl
 	inc hl
 	ret
-la9dah:
+spr_de_skip2:
 	ld a,(ix+00dh)
 	and 003h
 	ld bc,0f0e0h
-	jr z,la9ech
+	jr z,spr_de_skip3
 	ld b,008h
 	rra
-	jr nc,la9ech
+	jr nc,spr_de_skip3
 	ld bc,0fcd8h
-la9ech:
+spr_de_skip3:
 	ld d,0e0h
 	push de
 	call 09cb7h
@@ -1452,9 +1450,9 @@ la9ech:
 	ld c,a
 	add a,008h
 	cp 0b8h
-	jr c,laa06h
+	jr c,spr_de_skip4
 	ld c,0e0h
-laa06h:
+spr_de_skip4:
 	ld (hl),c
 	inc de
 	inc de
@@ -1462,9 +1460,9 @@ laa06h:
 	add a,b
 	ld b,a
 	cp 0b8h
-	jr c,laa12h
+	jr c,spr_de_skip5
 	ld (hl),0e0h
-laa12h:
+spr_de_skip5:
 	inc hl
 	ld (hl),b
 	inc hl
@@ -1506,37 +1504,37 @@ hide_e0:
 can_go:
 	ld a,(0d881h)
 	inc a
-	jr z,laa73h
+	jr z,can_go_b
 	ld a,(0d88ah)
 	inc a
-	jr nz,laa61h
+	jr nz,can_go_skip
 	ld a,(0d680h)
 	or a
-	jr nz,laa61h
+	jr nz,can_go_skip
 	ld a,(0d69ch)
 	or a
-	jr z,laac6h
-laa61h:
+	jr z,can_go_clear
+can_go_skip:
 	ld a,(0d883h)
 	inc a
-	jr nz,laa73h
+	jr nz,can_go_b
 	ld a,(0d678h)
 	or a
-	jr nz,laa73h
+	jr nz,can_go_b
 	ld a,(0d68ch)
 	or a
-	jr z,laac6h
-laa73h:
+	jr z,can_go_clear
+can_go_b:
 	ld a,(0d8c1h)
 	cp 013h
-	jr z,laac6h
+	jr z,can_go_clear
 	ld a,(0d8c2h)
 	cp 005h
-	jr nz,laa87h
+	jr nz,can_go_skip2
 	ld a,(0cb5fh)
 	or a
-	jr nz,laac6h
-laa87h:
+	jr nz,can_go_clear
+can_go_skip2:
 	ld a,(0caa8h)
 	or a
 	ret nz
@@ -1554,26 +1552,26 @@ laa87h:
 	ret nz
 	ld a,(0cb00h)
 	cp 010h
-	jr z,laac6h
+	jr z,can_go_clear
 	cp 011h
-	jr z,laac6h
+	jr z,can_go_clear
 	cp 018h
-	jr z,laac4h
+	jr z,can_go_carry
 	cp 019h
-	jr z,laac4h
+	jr z,can_go_carry
 	cp 013h
-	jr nc,laac6h
+	jr nc,can_go_clear
 	ld a,(0cb37h)
 	or a
-	jr z,laac4h
+	jr z,can_go_carry
 	ld a,(0cb28h)
 	cp 002h
 	ccf
 	ret
-laac4h:
+can_go_carry:
 	scf
 	ret
-laac6h:
+can_go_clear:
 	and a
 	ret
 ; AAC8h. D8C0h clear and D7E2h bit 5 set draws the 2 by 2 grid when scr_z matches.
@@ -1591,15 +1589,15 @@ grid_02:
 	ret nz
 	ld de,02888h
 	ld bc,00202h
-	ld hl,lab19h
+	ld hl,scr_z_tiles_a
 	jp grid_hmmm2_page_40
 ; AAE9h. Pager 0Bh, 0Dh, or 6 checks the screen. Pager 6 and screen 23h also copies a 2 by 2 grid.
 scr_z:
 	ld a,(0ca4ah)
 	cp 00bh
-	jr z,lab13h
+	jr z,scr_z_skip2
 	cp 00dh
-	jr z,lab0dh
+	jr z,scr_z_skip
 	cp 006h
 	ret nz
 	ld a,(0ca4bh)
@@ -1607,22 +1605,22 @@ scr_z:
 	ret nz
 	ld de,02888h
 	ld bc,00202h
-	ld hl,lab1dh
+	ld hl,scr_z_tiles_b
 	call grid_copy
 	xor a
 	sub 0a0h
 	ret
-lab0dh:
+scr_z_skip:
 	ld a,(0ca4bh)
 	cp 003h
 	ret
-lab13h:
+scr_z_skip2:
 	ld a,(0ca4bh)
 	cp 007h
 	ret
-lab19h:
+scr_z_tiles_a:
 	defb 0f5h,0f6h,0f7h,0f8h
-lab1dh:
+scr_z_tiles_b:
 	defb 0d5h,0d6h,0d7h,0d8h
 ; AB21h. Pager 0Ah and screen 1 fill four bytes at DE88h after grid_54.
 fill_15:
@@ -1646,7 +1644,7 @@ fill_15:
 	ld b,004h
 	ld a,001h
 	ld de,00015h
-lab48h:
+fill_15_loop:
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -1655,11 +1653,11 @@ lab48h:
 	inc hl
 	ld (hl),a
 	add hl,de
-	djnz lab48h
+	djnz fill_15_loop
 	ret
-; AB53h. Draws the 5 by 4 grid at lab7dh and copies two 8 by 8 blocks.
+; AB53h. Draws the 5 by 4 grid at page_cmd_grid and copies two 8 by 8 blocks.
 grid_54:
-	ld hl,lab7dh
+	ld hl,page_cmd_grid
 	ld de,04080h
 	ld bc,00504h
 	call grid_hmmm2_page_40
@@ -1677,7 +1675,7 @@ page_cmd:
 	and 00ch
 	or 002h
 	jp hmmm
-lab7dh:
+page_cmd_grid:
 	defb 003h,003h,001h,002h,003h,002h,003h,003h
 	defb 002h,001h,002h,002h,003h,002h,003h,001h
 	defb 000h,003h,002h,001h
@@ -1696,9 +1694,9 @@ y_page:
 	ld a,(0ca42h)
 	and a
 	ld a,001h
-	jr nz,labadh
+	jr nz,y_page_skip
 	ld a,004h
-labadh:
+y_page_skip:
 	jp ymmm
 ; ABB0h. HMMM of 58h by 10h from 80C0h onto the other page.
 blk_c0:
@@ -1707,7 +1705,7 @@ blk_c0:
 	ld e,l
 	ld bc,05810h
 	jp hmmm_to_other
-; ABBBh. Pager 10h and a screen of at least 2 draw a 2 by 2 block from labfeh.
+; ABBBh. Pager 10h and a screen of at least 2 draw a 2 by 2 block from scr_10_grid.
 scr_10:
 	ld a,(0ca4ah)
 	cp 010h
@@ -1717,23 +1715,23 @@ scr_10:
 	ret c
 	ld b,004h
 	ld de,04840h
-	jr z,labd2h
+	jr z,scr_10_skip
 	ld b,000h
 	ld d,068h
-labd2h:
+scr_10_skip:
 	ld hl,00100h
 	ld (0ca4ch),hl
 	ld a,(0ca43h)
 	add a,a
 	add a,a
 	add a,b
-	ld hl,labfeh
+	ld hl,scr_10_grid
 	call add_hl_a
 	ld bc,00202h
-labe7h:
+scr_10_loop:
 	push bc
 	push de
-labe9h:
+scr_10_loop2:
 	ld a,(hl)
 	call hmmm8b_page2
 	inc hl
@@ -1741,15 +1739,15 @@ labe9h:
 	add a,008h
 	ld d,a
 	dec c
-	jr nz,labe9h
+	jr nz,scr_10_loop2
 	pop de
 	ld a,e
 	add a,008h
 	ld e,a
 	pop bc
-	djnz labe7h
+	djnz scr_10_loop
 	ret
-labfeh:
+scr_10_grid:
 	defb 0a1h,0a1h,0a4h,0a4h,0a1h,0a2h,0a4h,0a5h
 	defb 0a1h,0a2h,0a4h,0a6h,0a1h,0a9h,0a4h,0a8h
 	defb 0a1h,0aah,0a4h,0a6h,0a1h,0aah,0a4h,0a7h
@@ -1763,27 +1761,27 @@ slots_8:
 	ld a,(0ca4ah)
 	cp 007h
 	ret nz
-	ld hl,lac82h
+	ld hl,ix_fill_0
 	ld a,(0ca4bh)
 	cp 002h
-	jr z,lac53h
-	ld hl,lac9ah
+	jr z,slots_8_go
+	ld hl,ix_fill_1
 	cp 003h
-	jr z,lac53h
-	ld hl,lacb2h
+	jr z,slots_8_go
+	ld hl,ix_fill_2
 	cp 004h
-	jr z,lac53h
-	ld hl,laccah
+	jr z,slots_8_go
+	ld hl,ix_fill_3
 	cp 008h
 	ret nz
-lac53h:
+slots_8_go:
 	ld ix,0e000h
 	ld b,008h
 	ld de,0008h
-lac5ch:
+slots_8_loop:
 	call fill_ix
 	add ix,de
-	djnz lac5ch
+	djnz slots_8_loop
 	ret
 ; AC64h. Clears the slot, sets kind to 1, and copies three bytes from HL.
 fill_ix:
@@ -1803,19 +1801,19 @@ fill_ix:
 	ld (ix+006h),a
 	inc hl
 	ret
-lac82h:
+ix_fill_0:
 	defb 006h,05ah,084h,002h,0a8h,08ch,001h,09ch
 	defb 042h,009h,048h,030h,010h,030h,0b2h,004h
 	defb 064h,018h,008h,09ch,020h,00ch,070h,094h
-lac9ah:
+ix_fill_1:
 	defb 006h,09ah,064h,002h,020h,088h,001h,068h
 	defb 094h,009h,042h,062h,010h,0a4h,02ch,004h
 	defb 096h,006h,008h,062h,02ah,00ch,04ch,06eh
-lacb2h:
+ix_fill_2:
 	defb 006h,028h,052h,002h,030h,060h,001h,048h
 	defb 090h,009h,030h,076h,010h,088h,030h,004h
 	defb 06ch,00ch,008h,0a0h,020h,00ch,018h,02ch
-laccah:
+ix_fill_3:
 	defb 004h,038h,06ch,002h,048h,094h,006h,09ah
 	defb 086h,007h,098h,038h,003h,028h,050h,010h
 	defb 028h,0b4h,008h,058h,032h,00ch,08ah,0b2h
@@ -1826,51 +1824,50 @@ walk_e0:
 	ret nz
 	ld ix,0e000h
 	ld b,008h
-laceeh:
+walk_e0_loop:
 	ld a,(ix+000h)
 	or a
-	jr z,lacf9h
+	jr z,walk_e0_next
 	push bc
 	call step_ix
 	pop bc
-lacf9h:
+walk_e0_next:
 	ld de,0008h
 	add ix,de
-	djnz laceeh
+	djnz walk_e0_loop
 	ret
 ; AD01h. Counts the slot down and draws an 8 by 8 HMMM from its frame.
 step_ix:
 	ld a,(ix+001h)
 	dec a
-	jr z,lad4eh
+	jr z,step_ix_skip4
 	dec (ix+003h)
 	ret nz
 	inc (ix+004h)
 	ld a,(ix+004h)
 	cp 005h
-	jr c,lad24h
+	jr c,step_ix_skip
 	ld (ix+004h),000h
 	inc (ix+001h)
 	ld a,(ix+002h)
 	ld (ix+003h),a
-	jr lad28h
-lad24h:
+	jr step_ix_skip2
+step_ix_skip:
 	ld (ix+003h),002h
-lad28h:
+step_ix_skip2:
 	ld a,(ix+004h)
 	ld e,(ix+005h)
 	ld d,(ix+006h)
 	ld hl,00800h
-lad34h:
 	rlca
 	rlca
 	rlca
 	or a
-	jr z,lad3fh
+	jr z,step_ix_skip3
 	add a,0d0h
 	ld h,a
 	ld l,018h
-lad3fh:
+step_ix_skip3:
 	ld a,(0ca42h)
 	rlca
 	rlca
@@ -1878,7 +1875,7 @@ lad3fh:
 	or 002h
 	ld bc,00808h
 	jp hmmm
-lad4eh:
+step_ix_skip4:
 	dec (ix+003h)
 	ret nz
 	ld (ix+003h),002h
@@ -1904,30 +1901,29 @@ msg_go:
 	and 00eh
 	rrca
 	cp 002h
-	jr c,lad84h
+	jr c,msg_c4
 	cp 006h
-	jr c,lad8dh
-	jr lad89h
-lad84h:
+	jr c,msg_c0
+	jr msg_c3
+msg_c4:
 	ld c,004h
 	rrca
-	jr nc,lad8fh
-lad89h:
+	jr nc,msg_have_c
+msg_c3:
 	ld c,003h
-	jr lad8fh
-lad8dh:
+	jr msg_have_c
+msg_c0:
 	ld c,000h
-lad8fh:
-	jp lad99h
+msg_have_c:
+	jp msg_draw
 	ld c,006h
 	push bc
 	call 065c1h
 	pop bc
-lad99h:
+msg_draw:
 	ld a,c
 	ld hl,msg_tab
 	call lookup_word
-lada0h:
 	call list_lmmm
 	ld hl,msg_head
 	call list_lmmm
@@ -1981,26 +1977,26 @@ edge_29:
 	ret nz
 	ld a,b
 	rra
-	jr c,lae7dh
+	jr c,edge_29_down
 	rra
 	ret nc
 	ld a,(hl)
 	inc a
 	cp 003h
-	jr c,lae7ah
+	jr c,edge_29_store
 	xor a
-lae7ah:
+edge_29_store:
 	ld (hl),a
-	jr lae86h
-lae7dh:
+	jr edge_29_draw
+edge_29_down:
 	ld a,(hl)
 	dec a
 	cp 0ffh
-	jr nz,lae85h
+	jr nz,edge_29_put
 	ld a,002h
-lae85h:
+edge_29_put:
 	ld (hl),a
-lae86h:
+edge_29_draw:
 	call 05f49h
 	xor a
 	call mark_38
@@ -2044,7 +2040,7 @@ fill_cbe:
 	call lookup_word
 	ld a,(0ca4bh)
 	ld c,a
-laed1h:
+fill_cbe_loop:
 	ld a,(hl)
 	ld b,a
 	inc b
@@ -2058,9 +2054,8 @@ laed1h:
 	pop hl
 	inc hl
 	inc hl
-laee0h:
 	inc hl
-	jr laed1h
+	jr fill_cbe_loop
 ; AEE3h. Copies three bytes into the first empty slot at CBE0h.
 put_cbe:
 	ld c,(hl)
@@ -2070,15 +2065,15 @@ put_cbe:
 	ld e,(hl)
 	ld hl,0cbe0h
 	ld b,008h
-laeedh:
+put_cbe_loop:
 	ld a,(hl)
 	and a
-	jr z,laef9h
+	jr z,put_cbe_found
 	ld a,004h
 	call add_hl_a
-	djnz laeedh
+	djnz put_cbe_loop
 	ret
-laef9h:
+put_cbe_found:
 	ld (hl),c
 	inc l
 	ld (hl),d
