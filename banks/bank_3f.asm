@@ -393,30 +393,29 @@ clr_cy:
 	ret
 ; B802h. Calls BDFFh, BEE1h, BF2Fh, BEF8h, BF0Eh, BF21h, BF50h, and BAD0h.
 eight:
-	call sub_bdffh
-	call sub_bee1h
-	call sub_bf2fh
-	call sub_bef8h
-	call sub_bf0eh
-	call sub_bf21h
-	call sub_bf50h
-	call sub_bad0h
-	call sub_b94dh
+	call key_z
+	call key_x
+	call key_r
+	call ins_del
+	call key_bs
+	call key_t
+	call key_eq
+	call z_e25f
+	call row_0a
 	ld a,(0ca3eh)
 	and a
-	jp nz,lb95bh
+	jp nz,row_07
 	ld a,007h
 	call SNSMAT
 	cpl
 	and 010h
-	jp z,lb837h
+	jp z,hl_edge
 	ld hl,00001h
 	ld (0ca3eh),hl
 	scf
 	ret
 ; B837h. HL is edge_id. DE is D900h. BC is cell0 and cell1.
 hl_edge:
-lb837h:
 	ld hl,0ca41h
 	ld de,0d900h
 	ld bc,(0ca50h)
@@ -426,50 +425,50 @@ lb837h:
 	pop bc
 	cpl
 	and a
-	jp nz,lb8f9h
+	jp nz,b_07
 	ld a,001h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and 003h
-	jp nz,lb91bh
+	jp nz,rra_8
 	ld a,002h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and 0c0h
-	jp nz,lb924h
+	jp nz,rla_b
 	ld a,003h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and a
-	jp nz,lb92dh
+	jp nz,b_07c
 	ld a,001h
 	push bc
 	call SNSMAT
 	pop bc
 	rla
-	jp nc,lb8cbh
+	jp nc,cp_08g
 	ld a,002h
 	push bc
 	call SNSMAT
 	pop bc
 	rra
-	jp nc,lb8d4h
+	jp nc,z_22
 	ld a,009h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	rla
-	jr c,lb8b9h
+	jr c,dec_bg
 	rla
 	rla
-	jr c,lb8b0h
+	jr c,dec_cg
 	ld a,00ah
 	push bc
 	call SNSMAT
@@ -477,46 +476,42 @@ lb837h:
 	cpl
 	rra
 	rra
-	jr c,lb8c2h
+	jr c,inc_bg
 	rra
 	rra
 	ret nc
 	inc c
-	call sub_b93ch
+	call shl_c
 	ret z
 	ld (hl),001h
 	or a
 	ret
 ; B8B0h. Counts C down and calls B93Ch. Returns when that is Z.
 dec_cg:
-lb8b0h:
 	dec c
-	call sub_b93ch
+	call shl_c
 	ret z
 	ld (hl),002h
 	or a
 	ret
 ; B8B9h. Counts B down and calls B93Ch. Returns when that is Z.
 dec_bg:
-lb8b9h:
 	dec b
-	call sub_b93ch
+	call shl_c
 	ret z
 	ld (hl),003h
 	or a
 	ret
 ; B8C2h. Counts B up and calls B93Ch. Returns when that is Z.
 inc_bg:
-lb8c2h:
 	inc b
-	call sub_b93ch
+	call shl_c
 	ret z
 	ld (hl),004h
 	or a
 	ret
 ; B8CBh. The byte at CA22h compared with 8.
 cp_08g:
-lb8cbh:
 	ld hl,0ca22h
 	ld a,(hl)
 	cp 008h
@@ -525,7 +520,6 @@ lb8cbh:
 	ret
 ; B8D4h. The byte at CA22h of 0 takes the other path.
 z_22:
-lb8d4h:
 	ld hl,0ca22h
 	ld a,(hl)
 	and a
@@ -534,36 +528,34 @@ lb8d4h:
 	ret
 ; B8DCh. The byte at DE compared with 87h.
 cp_87:
-lb8dch:
 	ld a,(de)
 	cp 087h
 	ld hl,00501h
-	jr z,lb8f5h
+	jr z,cp_87_skip
 	cp 086h
 	ld hl,00702h
-	jr z,lb8f5h
+	jr z,cp_87_skip
 	cp 08fh
 	ld hl,00602h
-	jr z,lb8f5h
+	jr z,cp_87_skip
 	ld hl,00701h
-lb8f5h:
+cp_87_skip:
 	ld (0ca50h),hl
 	ret
 ; B8F9h. B is 7 and C is 0.
 b_07:
-lb8f9h:
 	push bc
 	ld b,007h
 	ld c,000h
-lb8feh:
+b_07_loop:
 	rra
-	jr c,lb904h
+	jr c,b_07_loop2
 	inc c
-	djnz lb8feh
-lb904h:
+	djnz b_07_loop
+b_07_loop2:
 	ld a,c
 	pop bc
-lb906h:
+b_07_loop3:
 	push af
 	ld a,c
 	inc a
@@ -572,60 +564,55 @@ lb906h:
 	add a,a
 	add a,a
 	add a,b
-	call sub_b948h
+	call add_eg
 	pop af
 	set 7,a
 	ld (de),a
 	ld a,001h
 	ld (hl),a
-	jp lb8dch
+	jp cp_87
 ; B91Bh. Rotates A right. Carry selects A of 8.
 rra_8:
-lb91bh:
 	rra
 	ld a,008h
-	jr c,lb922h
+	jr c,rra_8_skip
 	ld a,009h
-lb922h:
-	jr lb906h
+rra_8_skip:
+	jr b_07_loop3
 ; B924h. Rotates A left. Carry selects A of 0Bh.
 rla_b:
-lb924h:
 	rla
 	ld a,00bh
-	jr c,lb92bh
+	jr c,rla_b_skip
 	ld a,00ah
-lb92bh:
-	jr lb906h
+rla_b_skip:
+	jr b_07_loop3
 ; B92Dh. B is 7 and C is 0Ch.
 b_07c:
-lb92dh:
 	push bc
 	ld b,007h
 	ld c,00ch
 	rra
-	jr c,lb904h
+	jr c,b_07_loop2
 	inc c
-	djnz lb8feh
+	djnz b_07_loop
 	ld a,c
 	pop bc
-	jr lb906h
+	jr b_07_loop3
 ; B93Ch. Shifts C left twice into A.
 shl_c:
-sub_b93ch:
 	ld a,c
 	add a,a
 	add a,a
 	add a,a
 	add a,a
 	add a,b
-	call sub_b948h
+	call add_eg
 	ld a,(de)
 	inc a
 	ret
 ; B948h. Adds A to E.
 add_eg:
-sub_b948h:
 	add a,e
 	ld e,a
 	ret nc
@@ -633,7 +620,6 @@ sub_b948h:
 	ret
 ; B94Dh. Reads keyboard row 0Ah and tests bit 7.
 row_0a:
-sub_b94dh:
 	ld a,00ah
 	call SNSMAT
 	bit 7,a
@@ -643,80 +629,74 @@ sub_b94dh:
 	ret
 ; B95Bh. Reads keyboard row 7 and complements it.
 row_07:
-lb95bh:
 	ld a,007h
 	call SNSMAT
 	cpl
 	and 004h
-	jp nz,lb9c4h
+	jp nz,vdp_17
 	ld a,(0ca3eh)
 	cp 002h
-	jp z,lba92h
+	jp z,c_dc02
 	cp 003h
-	jp z,lbaf0h
+	jp z,st_dc12
 	ld a,007h
 	call SNSMAT
 	cpl
 	and 008h
-	jp nz,lba12h
+	jp nz,st_3e
 	ld a,008h
 	call SNSMAT
 	bit 1,a
-	jp z,lba80h
+	jp z,sat_init_skip
 	xor a
 	call SNSMAT
 	cpl
 	rra
-	jp c,lb9b4h
+	jp c,a_00g
 	rra
-	jp c,lb9b8h
+	jp c,a_01g
 	rra
-	jp c,lb9bdh
+	jp c,a_02g
 	rra
-	jp c,lb9afh
+	jp c,a_03g
 	ld a,008h
 	call SNSMAT
 	cpl
 	rla
 	rla
 	ld hl,0ca3fh
-	jr c,lba09h
+	jr c,up_hlg
 	rla
-	jr c,lba06h
+	jr c,dn_hlg
 	scf
 	ret
 ; B9AFh. A is 3 and it jumps to B9BFh.
 a_03g:
-lb9afh:
 	ld a,003h
-	jp lb9bfh
+	jp a_02g_skip
 ; B9B4h. A is 0 and it jumps to B9BFh.
 a_00g:
-lb9b4h:
 	xor a
-	jp lb9bfh
+	jp a_02g_skip
 ; B9B8h. A is 1 and it jumps to B9BFh.
 a_01g:
-lb9b8h:
 	ld a,001h
-	jp lb9bfh
+	jp a_02g_skip
 ; B9BDh. A is 2 and it calls BB4Bh.
 a_02g:
-lb9bdh:
 	ld a,002h
-lb9bfh:
-	call sub_bb4bh
+a_02g_skip:
+	call st_faf5
 	scf
 	ret
 ; B9C4h. Writes VDP register 17h with B of 0.
 vdp_17:
-lb9c4h:
 	ld b,000h
 	ld c,017h
 	call WRTVDP
 	ld a,(0ca3eh)
 	cp 002h
-	jr nz,lb9fah
+	jr nz,vdp_17_skip
 	ld bc,06201h
 	call WRTVDP
 	ld de,0da00h
@@ -730,24 +710,22 @@ lb9c4h:
 	ld hl,0c060h
 	ld de,0c060h
 	ld bc,04060h
-	call sub_bb8ch
-lb9fah:
+	call flip_pg
+vdp_17_skip:
 	xor a
 	ld (0ca3eh),a
 	ld a,(0ca42h)
-	call sub_bb4bh
+	call st_faf5
 	or a
 	ret
 ; BA06h. Counts the byte at HL down.
 dn_hlg:
-lba06h:
 	dec (hl)
-	jr lba0ah
+	jr up_hlg_skip
 ; BA09h. Counts the byte at HL up. C is 17h.
 up_hlg:
-lba09h:
 	inc (hl)
-lba0ah:
+up_hlg_skip:
 	ld b,(hl)
 	ld c,017h
 	call WRTVDP
@@ -755,7 +733,6 @@ lba0ah:
 	ret
 ; BA12h. Stores 2 at CA3Eh. BC is 6301h.
 st_3e:
-lba12h:
 	ld a,002h
 	ld (0ca3eh),a
 	ld bc,06301h
@@ -782,24 +759,23 @@ lba12h:
 	ld a,(0ca42h)
 	ld d,a
 	ld a,0ffh
-	call sub_bbddh
+	call c_b80b
 	ld hl,0c868h
-	call sub_ba6bh
+	call de_2020
 	ld hl,0c890h
-	call sub_ba6bh
+	call de_2020
 	ld hl,0dc03h
-	jr lbab9h
+	jr add_08g_loop
 ; BA6Bh. DE is 2020h and C is 0Dh. A is vram_page.
 de_2020:
-sub_ba6bh:
 	ld de,02020h
 	ld c,00dh
 	ld a,(0ca42h)
-	call sub_bc8ah
+	call b_frome
 	ret
 sat_init:
 	defb 068h,0c8h,000h,000h,090h,0c8h,004h,000h,0d8h
-lba80h:
+sat_init_skip:
 	ld a,003h
 	ld (0ca3eh),a
 	ld a,060h
@@ -810,58 +786,54 @@ lba80h:
 	ret
 ; BA92h. Calls BCBEh and BD41h. HL is DC02h.
 c_dc02:
-lba92h:
-	call sub_bcbeh
-	call sub_bd41h
+	call sat_flip
+	call read_keys
 	ld hl,0dc02h
 	ld de,0dc06h
 	ld a,(0ca07h)
 	rra
-	jr c,lbab1h
+	jr c,add_08g
 	rra
-	jr nc,lbacbh
+	jr nc,add_08g_skip
 	ld a,(hl)
 	sub 008h
 	ld (hl),a
 	ld a,(de)
 	sub 008h
 	ld (de),a
-	jr lbab9h
+	jr add_08g_loop
 ; BAB1h. Adds 8 to the byte at HL.
 add_08g:
-lbab1h:
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
 	ld a,(de)
 	add a,008h
 	ld (de),a
-lbab9h:
+add_08g_loop:
 	ld b,001h
 	push de
 	ld de,0ec74h
-	call sub_bceeh
+	call two_nib
 	pop hl
 	ld b,001h
 	ld de,0ec9ch
-	call sub_bceeh
-lbacbh:
-	call sub_bce0h
+	call two_nib
+add_08g_skip:
+	call spr_280
 	scf
 	ret
 ; BAD0h. E25Fh of 0 takes the other path.
 z_e25f:
-sub_bad0h:
 	ld a,(0e25fh)
 	or a
-	jr z,lbae2h
-	call sub_bcbeh
+	jr z,row_04
+	call sat_flip
 	ld hl,0cb03h
 	ld de,0cb05h
-	jp lbab9h
+	jp add_08g_loop
 ; BAE2h. Reads keyboard row 4 and tests bit 5.
 row_04:
-lbae2h:
 	ld a,004h
 	call SNSMAT
 	bit 5,a
@@ -871,22 +843,20 @@ lbae2h:
 	ret
 ; BAF0h. Calls BCBEh and stores 18h at DC12h.
 st_dc12:
-lbaf0h:
-	call sub_bcbeh
+	call sat_flip
 	ld a,018h
 	ld (0dc12h),a
-	call sub_bb23h
-	call sub_bb0dh
+	call row_08
+	call msk_13
 	ld hl,0dc10h
 	inc (hl)
 	ld de,0dc11h
-	call lbab9h
+	call add_08g_loop
 	ld hl,0dc10h
 	dec (hl)
 	ret
 ; BB0Dh. Counts DC13h up and masks it to 0Fh.
 msk_13:
-sub_bb0dh:
 	ld a,(0dc13h)
 	inc a
 	and 00fh
@@ -899,20 +869,18 @@ sub_bb0dh:
 	ret
 ; BB23h. Reads keyboard row 8 and complements it.
 row_08:
-sub_bb23h:
 	ld a,008h
 	call SNSMAT
 	cpl
 	and 0f0h
 	ret z
-	call sub_bb33h
+	call hl_dc10
 	ld a,(hl)
 	add a,b
 	ld (hl),a
 	ret
 ; BB33h. HL is DC10h. B is FFh.
 hl_dc10:
-sub_bb33h:
 	ld hl,0dc10h
 	ld b,0ffh
 	bit 5,a
@@ -928,7 +896,6 @@ sub_bb33h:
 	ret
 ; BB4Bh. Stores A at FAF5h and shifts it left twice.
 st_faf5:
-sub_bb4bh:
 	ld (0faf5h),a
 	add a,a
 	add a,a
@@ -942,17 +909,16 @@ sub_bb4bh:
 	or h
 	ld b,a
 	ld c,002h
-	call sub_bb6eh
+	call out_port
 	ld a,(0f3e3h)
 	and 00fh
 	or e
 	ld b,a
 	ld c,004h
-	call sub_bb6eh
+	call out_port
 	ret
 ; BB6Eh. A is C. The byte at 0007h plus 1 becomes the port.
 out_port:
-sub_bb6eh:
 	ld a,c
 	ex af,af'
 	ld a,(00007h)
@@ -968,18 +934,16 @@ sub_bb6eh:
 	ret
 ; BB80h. A is 2 and it calls BDDFh.
 a_02p:
-sub_bb80h:
 	push af
-lbb81h:
+sub_bb80h_loop:
 	ld a,002h
-	call sub_bddfh
+	call rd_st
 	rra
-	jp c,lbb81h
+	jp c,sub_bb80h_loop
 	pop af
 	ret
 ; BB8Ch. Saves BC and flips bit 0 of vram_page.
 flip_pg:
-sub_bb8ch:
 	push bc
 	ld a,(0ca42h)
 	xor 001h
@@ -991,9 +955,8 @@ sub_bb8ch:
 	pop bc
 ; BB99h. Saves AF' and calls BB80h.
 c_b80:
-sub_bb99h:
 	ex af,af'
-	call sub_bb80h
+	call a_02p
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1036,9 +999,8 @@ sub_bb99h:
 	ret
 ; BBDDh. Saves AF' and calls BB80h.
 c_b80b:
-sub_bbddh:
 	ex af,af'
-	call sub_bb80h
+	call a_02p
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1058,16 +1020,16 @@ sub_bbddh:
 	pop hl
 	out (c),h
 	cp h
-	jr nz,lbc02h
+	jr nz,sub_bbddh_skip
 	inc a
-lbc02h:
+sub_bbddh_skip:
 	out (c),a
 	xor a
 	out (c),l
 	cp l
-	jr nz,lbc0bh
+	jr nz,sub_bbddh_skip2
 	inc a
-lbc0bh:
+sub_bbddh_skip2:
 	out (c),a
 	ex af,af'
 	out (c),a
@@ -1079,9 +1041,8 @@ lbc0bh:
 	ret
 ; BC19h. Saves AF' and calls BB80h.
 c_b80c:
-sub_bc19h:
 	ex af,af'
-	call sub_bb80h
+	call a_02p
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1103,9 +1064,9 @@ sub_bc19h:
 	out (c),h
 	xor a
 	cp h
-	jr nz,lbc40h
+	jr nz,sub_bc19h_skip
 	inc a
-lbc40h:
+sub_bc19h_skip:
 	out (c),a
 	xor a
 	out (c),a
@@ -1118,9 +1079,8 @@ lbc40h:
 	ret
 ; BC51h. Saves AF' and calls BB80h.
 c_b80d:
-sub_bc51h:
 	ex af,af'
-	call sub_bb80h
+	call a_02p
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1142,9 +1102,9 @@ sub_bc51h:
 	out (c),h
 	xor a
 	cp h
-	jr nz,lbc78h
+	jr nz,sub_bc51h_skip
 	inc a
-lbc78h:
+sub_bc51h_skip:
 	out (c),a
 	xor a
 	out (c),a
@@ -1158,11 +1118,10 @@ lbc78h:
 	ret
 ; BC8Ah. B is E and it calls BCA6h.
 b_frome:
-sub_bc8ah:
 	ld b,e
-	call sub_bca6h
+	call sav_4
 	ld b,d
-	call sub_bcb2h
+	call sav_19
 	push hl
 	push af
 	ld a,l
@@ -1170,7 +1129,7 @@ sub_bc8ah:
 	ld l,a
 	ld b,d
 	pop af
-	call sub_bcb2h
+	call sav_19
 	pop hl
 	push af
 	ld a,h
@@ -1178,15 +1137,14 @@ sub_bc8ah:
 	ld h,a
 	ld b,e
 	pop af
-	jp sub_bca6h
+	jp sav_4
 ; BCA6h. Saves AF, HL, DE, and BC, then calls BC51h.
 sav_4:
-sub_bca6h:
 	push af
 	push hl
 	push de
 	push bc
-	call sub_bc51h
+	call c_b80d
 	pop bc
 	pop de
 	pop hl
@@ -1194,12 +1152,11 @@ sub_bca6h:
 	ret
 ; BCB2h. Saves AF, HL, DE, and BC, then calls BC19h.
 sav_19:
-sub_bcb2h:
 	push af
 	push hl
 	push de
 	push bc
-	call sub_bc19h
+	call c_b80c
 	pop bc
 	pop de
 	pop hl
@@ -1207,85 +1164,79 @@ sub_bcb2h:
 	ret
 ; BCBEh. Bit 2 of sat_color selects the F000h or F400h sprite tables.
 sat_flip:
-sub_bcbeh:
 	ld hl,(0ca0ch)
 	bit 2,h
 	ld hl,0f600h
 	ld de,0f400h
 	ld bc,0e705h
-	jr z,lbcd6h
+	jr z,sub_bcbeh_skip
 	ld hl,0f200h
 	ld de,0f000h
 	ld b,0efh
-lbcd6h:
+sub_bcbeh_skip:
 	ld (0ca0eh),hl
 	ld (0ca0ch),de
-	jp sub_bb6eh
+	jp out_port
 ; BCE0h. Copies 280h bytes from sprite_color to sat_color.
 spr_280:
-sub_bce0h:
 	ld hl,0da00h
 	ld de,(0ca0ch)
 	ld bc,00280h
 	xor a
-	jp lbda0h
+	jp vram_ot
 ; BCEEh. Walks B bytes. Each nibble is passed to BD06h.
 two_nib:
-sub_bceeh:
 	ld c,000h
-lbcf0h:
+sub_bceeh_loop:
 	dec b
-	jr nz,lbcf5h
+	jr nz,sub_bceeh_skip
 	ld c,0ffh
-lbcf5h:
+sub_bceeh_skip:
 	inc b
 	ld a,(hl)
 	rra
 	rra
 	rra
 	rra
-	call sub_bd06h
+	call nib_d
 	ld a,(hl)
-	call sub_bd06h
+	call nib_d
 	dec hl
-	djnz lbcf0h
+	djnz sub_bceeh_loop
 	ret
 ; BD06h. A zero nibble leaves C. Any other sets C to FFh, then calls BD16h and adds 8 to D.
 nib_d:
-sub_bd06h:
 	and 00fh
-	jr z,lbd0ch
+	jr z,sub_bd06h_skip
 	ld c,0ffh
-lbd0ch:
+sub_bd06h_skip:
 	inc a
 	and c
-	call sub_bd16h
+	call box_pg
 	ld a,d
 	add a,008h
 	ld d,a
 	ret
 ; BD16h. BC is 0808h. vram_page of 0 selects A of 3, otherwise 7.
 box_pg:
-sub_bd16h:
 	push bc
 	push hl
 	push de
-	call sub_bd30h
+	call xy_a
 	ld bc,00808h
 	ld a,(0ca42h)
 	and a
 	ld a,003h
-	jr z,lbd29h
+	jr z,sub_bd16h_skip
 	ld a,007h
-lbd29h:
-	call sub_bb99h
+sub_bd16h_skip:
+	call c_b80
 	pop de
 	pop hl
 	pop bc
 	ret
 ; BD30h. The low 5 bits of A times 8 are H. The high 3 bits shifted right twice are L.
 xy_a:
-sub_bd30h:
 	ld c,000h
 	ld b,a
 	and 01fh
@@ -1302,17 +1253,15 @@ sub_bd30h:
 	ret
 ; BD41h. Reads the direction keys into input and the function keys into func.
 read_keys:
-sub_bd41h:
-	call sub_bd59h
-	call sub_bd4fh
-	call sub_bd80h
+	call key_dir
+	call st_edge
+	call key_fn
 	ld hl,0ca0ah
-	jr lbd52h
+	jr sub_bd4fh_skip
 ; BD4Fh. HL is input. Stores A there and the rising edge at input_edge.
 st_edge:
-sub_bd4fh:
 	ld hl,0ca08h
-lbd52h:
+sub_bd4fh_skip:
 	ld c,(hl)
 	ld (hl),a
 	xor c
@@ -1322,7 +1271,6 @@ lbd52h:
 	ret
 ; BD59h. Builds input from keyboard rows 4 and 8: directions, space, and M.
 key_dir:
-sub_bd59h:
 	ld a,004h
 	call SNSMAT
 	cpl
@@ -1354,7 +1302,6 @@ sub_bd59h:
 	ret
 ; BD80h. Builds func from rows 6 and 7: F1 through F5, and Return.
 key_fn:
-sub_bd80h:
 	ld a,006h
 	call SNSMAT
 	cpl
@@ -1379,23 +1326,21 @@ sub_bd80h:
 	ret
 ; BDA0h. Sets the VDP write address and sends BC bytes to the data port.
 vram_ot:
-lbda0h:
-	call sub_bb80h
+	call a_02p
 	ex de,hl
-	call sub_bdb6h
-	call sub_bdd7h
+	call set_vram
+	call bc_adj
 	ex af,af'
 	ld a,(00007h)
 	ld c,a
 	ex af,af'
-lbdb0h:
+vram_ot_loop:
 	otir
 	dec a
-	jr nz,lbdb0h
+	jr nz,vram_ot_loop
 	ret
 ; BDB6h. Sets the VDP write address from HL.
 set_vram:
-sub_bdb6h:
 	push bc
 	rra
 	ld a,(00007h)
@@ -1421,7 +1366,6 @@ sub_bdb6h:
 	ret
 ; BDD7h. When C is 0, A is B. Otherwise A is B plus 1 and B becomes C.
 bc_adj:
-sub_bdd7h:
 	ex de,hl
 	ld a,c
 	or a
@@ -1432,7 +1376,6 @@ sub_bdd7h:
 	ret
 ; BDDFh. Reads VDP status register A, then selects status register 0.
 rd_st:
-sub_bddfh:
 	push bc
 	push hl
 	ld hl,(00006h)
@@ -1458,7 +1401,6 @@ sub_bddfh:
 	ret
 ; BDFFh. The Z key copies C4h bytes to D600h and stores 1 at CA61h.
 key_z:
-sub_bdffh:
 	ld a,005h
 	call SNSMAT
 	cpl
@@ -1490,7 +1432,6 @@ tab_d600:
 	defb 001h,099h,000h,000h
 ; BEE1h. The X key fills 30h bytes at D678h with 1.
 key_x:
-sub_bee1h:
 	ld a,005h
 	call SNSMAT
 	cpl
@@ -1504,7 +1445,6 @@ sub_bee1h:
 	ret
 ; BEF8h. INS stores 1 at CA3Ch. DEL stores 0.
 ins_del:
-sub_bef8h:
 	ld a,008h
 	call SNSMAT
 	cpl
@@ -1512,17 +1452,16 @@ sub_bef8h:
 	rra
 	rra
 	ld c,001h
-	jr c,lbf09h
+	jr c,sub_bef8h_skip
 	rra
 	ret nc
 	ld c,000h
-lbf09h:
+sub_bef8h_skip:
 	ld a,c
 	ld (0ca3ch),a
 	ret
 ; BF0Eh. Backspace stores 2 at D430h and sets bit 4 of D7D1h.
 key_bs:
-sub_bf0eh:
 	ld a,007h
 	call SNSMAT
 	bit 5,a
@@ -1534,7 +1473,6 @@ sub_bf0eh:
 	ret
 ; BF21h. The T key stores 1 at CA8Eh.
 key_t:
-sub_bf21h:
 	ld a,005h
 	call SNSMAT
 	bit 1,a
@@ -1544,7 +1482,6 @@ sub_bf21h:
 	ret
 ; BF2Fh. The R key writes the three pairs at D6B4h, D6B8h, and D6BCh.
 key_r:
-sub_bf2fh:
 	ld a,004h
 	call SNSMAT
 	bit 7,a
@@ -1564,7 +1501,6 @@ sub_bf2fh:
 	ret
 ; BF50h. The = key clears 20h bytes at D700h and stores 1 at CAAFh.
 key_eq:
-sub_bf50h:
 	ld a,001h
 	call SNSMAT
 	bit 3,a

@@ -2330,7 +2330,7 @@ a_01_skip:
 	ret
 ; 50CCh. The output stage of every frame: PSG flags, tone, noise, envelope and mixer writes, then the SCC scan, gate, flush and wave steps.
 tick_output:
-	call sub_50e7h
+	call bit0_0f
 	call psg_tone_out
 	call psg_noise_out
 	call psg_env_out
@@ -2341,7 +2341,6 @@ tick_output:
 	jp scc_waves
 ; 50E7h. Returns when bit 0 of C40Fh is clear.
 bit0_0f:
-sub_50e7h:
 	ld a,(0c40fh)
 	bit 0,a
 	ret z
