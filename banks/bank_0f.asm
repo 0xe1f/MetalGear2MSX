@@ -1668,7 +1668,7 @@ mask_3f:
 	pop bc
 	call pg_12
 	pop de
-	call 0ac3bh
+	call gfx_gate
 	call call_69e0
 	call 08d2ah
 	call 08d41h
@@ -1745,7 +1745,7 @@ add_pos:
 	ld d,(hl)
 	dec hl
 	ld a,(hl)
-	ld hl,0ac0fh
+	ld hl,prop_offset_tab-2
 	call lookup_word
 	ld a,h
 	add a,d
@@ -1754,42 +1754,32 @@ add_pos:
 	add a,e
 	ld (0cb05h),a
 	ret
-	inc c
-	inc h
-	inc c
-	nop
-	inc c
-	inc l
-	call p,0182ch
-	inc h
-	jr lac1dh
-lac1dh:
-	inc c
-	jr nz,$+18
-	nop
-	inc c
-	ld (02410h),hl
-	inc c
-	inc h
-	inc c
-	inc h
-	inc c
-	inc h
-	jr z,lac2dh
-lac2dh:
-	inc d
-	nop
-	djnz lac31h
-lac31h:
-	djnz $+34
-	djnz lac45h
-	inc c
-	inc h
-	jr c,lac39h
-lac39h:
-	dec c
-	ld (05f3ah),hl
-	jp z,0c8a7h
+prop_offset_tab:
+	defb 00ch,024h
+	defb 00ch,000h
+	defb 00ch,02ch
+	defb 0f4h,02ch
+	defb 018h,024h
+	defb 018h,000h
+	defb 00ch,020h
+	defb 010h,000h
+	defb 00ch,022h
+	defb 010h,024h
+	defb 00ch,024h
+	defb 00ch,024h
+	defb 00ch,024h
+	defb 028h,000h
+	defb 014h,000h
+	defb 010h,000h
+	defb 010h,020h
+	defb 010h,010h
+	defb 00ch,024h
+	defb 038h,000h
+	defb 00dh,022h
+gfx_gate:
+	ld a,(0ca5fh)
+	and a
+	ret z
 	ld a,(0ca76h)
 	cp 002h
 lac45h:
@@ -2684,7 +2674,7 @@ lb80dh:
 	ld bc,00040h
 	call 0872bh
 	ld a,(ix+00dh)
-	ld hl,0bc0ah
+	ld hl,parts_tab
 	call lookup_word
 	exx
 	ld a,(ix+00fh)
@@ -2758,7 +2748,7 @@ cell_m7:
 	call 08100h
 	ret nz
 	ld a,(ix+00dh)
-	ld hl,lbc40h
+	ld hl,chunk_tab
 	call lookup_word
 	exx
 	ld de,00000h
@@ -2767,13 +2757,13 @@ cell_m7:
 	call de_dc28
 	ld a,(ix+018h)
 	and a
-	ld hl,0bca0h
+	ld hl,chunk_bca0
 	jr z,lb8a0h
-	ld hl,lbcaah
+	ld hl,chunk_bcaa
 lb8a0h:
 	exx
 	ld a,(ix+00dh)
-	ld hl,lbbfah
+	ld hl,step8_tab
 	call lookup_word
 	ex de,hl
 	ld c,0c0h
@@ -3023,7 +3013,7 @@ trio_b:
 	ld c,(ix+005h)
 	ld d,(ix+00ah)
 	ld e,(ix+00bh)
-	ld hl,lbaa4h
+	ld hl,hl_tab
 	call 0424eh
 	call c,msk_0d
 	ld a,(ix+018h)
@@ -3036,36 +3026,18 @@ msk_0d:
 	inc a
 	and 007h
 	ld (ix+00dh),a
-	ld hl,lba94h
+	ld hl,step8_pairs_tab
 	call lookup_word
 	ld (ix+009h),h
 	ld (ix+007h),l
 	ret
 lba94h:
-	inc b
-	nop
-	inc b
-	inc b
-	nop
-	inc b
-	call m,0fc04h
-	nop
-	call m,000fch
-	call m,0fc04h
-lbaa4h:
-	or h
-	cp d
-	pop bc
-	cp d
-	add a,0bah
-	call 0d4bah
-	cp d
-	sbc a,0bah
-	ex (sp),hl
-	cp d
-	jp pe,021bah
-	ld b,b
-	rlca
+step8_pairs_tab:
+	defb 004h,000h,004h,004h,000h,004h,0fch,004h,0fch,000h,0fch,0fch,000h,0fch,004h,0fch
+hl_tab:
+	defw hl_740_entry,hl_780,hl_840,hl_880,hl_880b,hl_840b,hl_780b,hl_740
+hl_740_entry:
+	ld hl,00740h
 lbab7h:
 	ld a,d
 	cp h
@@ -3265,151 +3237,41 @@ lbbf5h:
 	pop de
 	ret
 lbbfah:
-	nop
-	inc b
-	inc b
-lbbfdh:
-	inc b
-	inc b
-lbbffh:
-	nop
-	inc b
-	call m,0fc00h
-	call m,0fcfch
-	nop
-	call m,01004h
-	cp h
-	ld (032bch),hl
-	cp h
-	ld b,b
-	ex af,af'
-	ret m
-lbc13h:
-	jr z,lbbfdh
-	jr nz,lbbffh
-	jr nc,lbbf1h
-	jr c,lbc13h
-	adc a,b
-	ret pe
-	ld a,b
-	ret pe
-	adc a,b
-	ret c
-	ld a,b
-	ld h,b
-	rlca
-	nop
-	ld b,b
-	nop
-	ld d,b
-	ret p
-	ld c,b
-	ret po
-	ld d,b
-	ret po
-	adc a,d
-	ret nc
-	adc a,d
-	ret nc
-	ld a,d
-	ld a,h
-	ld b,0c8h
-	jr nz,lbc37h
-lbc37h:
-	ld c,d
-	nop
-	ld e,d
-	ret p
-	ld d,d
-	ret po
-	ld d,d
-	ret z
-	sub b
-lbc40h:
-	ld d,b
-	cp h
-	ld e,d
-	cp h
-	ld h,h
-	cp h
-	ld l,(hl)
-	cp h
-	ld a,b
-	cp h
-	add a,d
-	cp h
-	adc a,h
-	cp h
-	sub (hl)
-	cp h
-	sub b
-	inc b
-	inc b
-	ret m
-	call p,0f4f0h
-	nop
-	call po,080f8h
-	inc b
-	call m,0fc04h
-	call p,0fcech
-	call pe,060ech
-	inc b
-	ld sp,hl
-	inc b
-	pop af
-	call p,0f401h
-	ld sp,hl
-	call po,00450h
-	push af
-	inc b
-	push af
-	call p,0fc05h
-	dec b
-	call pe,00440h
-	call pe,0fcf9h
-	pop af
-	call m,00c01h
-	ld sp,hl
-	ret nz
-	inc b
-	push af
-	defb 0edh ;next byte illegal after ed
-	push af
-	defb 0fdh,005h,0f5h ;illegal sequence
-	dec b
-	dec b
-	or b
-	inc b
-	ld sp,hl
-	defb 0edh ;next byte illegal after ed
-	pop af
-	defb 0fdh,001h,0fdh ;illegal sequence
-	ld sp,hl
-	dec c
-	and b
-	inc b
-	call m,0fcedh
-	defb 0fdh,0ech,0f5h ;illegal sequence
-	call pe,0d005h
-	inc b
-	jp (hl)
-	ret m
-	ld sp,hl
-	ret pe
-	add hl,bc
-	ret m
-	ld sp,hl
-	ex af,af'
-lbcaah:
-	ret po
-	inc b
-	pop af
-	pop af
-	ld bc,0f1f1h
-	nop
-	ld bc,03a01h
-	ld c,d
-	jp z,007feh
+step8_tab:
+	defb 000h,004h,004h,004h,004h,000h,004h,0fch,000h,0fch,0fch,0fch,0fch,000h,0fch,004h
+parts_tab:
+	defw parts_bc10,parts_bc22,parts_bc32
+parts_bc10:
+	defb 040h,008h,0f8h,028h,0e8h,020h,0e8h,030h,0d8h,038h,0f8h,088h,0e8h,078h,0e8h,088h,0d8h,078h
+parts_bc22:
+	defb 060h,007h,000h,040h,000h,050h,0f0h,048h,0e0h,050h,0e0h,08ah,0d0h,08ah,0d0h,07ah
+parts_bc32:
+	defb 07ch,006h,0c8h,020h,000h,04ah,000h,05ah,0f0h,052h,0e0h,052h,0c8h,090h
+chunk_tab:
+	defw chunk_bc50,chunk_bc5a,chunk_bc64,chunk_bc6e,chunk_bc78,chunk_bc82,chunk_bc8c,chunk_bc96
+chunk_bc50:
+	defb 090h,004h,004h,0f8h,0f4h,0f0h,0f4h,000h,0e4h,0f8h
+chunk_bc5a:
+	defb 080h,004h,0fch,004h,0fch,0f4h,0ech,0fch,0ech,0ech
+chunk_bc64:
+	defb 060h,004h,0f9h,004h,0f1h,0f4h,001h,0f4h,0f9h,0e4h
+chunk_bc6e:
+	defb 050h,004h,0f5h,004h,0f5h,0f4h,005h,0fch,005h,0ech
+chunk_bc78:
+	defb 040h,004h,0ech,0f9h,0fch,0f1h,0fch,001h,00ch,0f9h
+chunk_bc82:
+	defb 0c0h,004h,0f5h,0edh,0f5h,0fdh,005h,0f5h,005h,005h
+chunk_bc8c:
+	defb 0b0h,004h,0f9h,0edh,0f1h,0fdh,001h,0fdh,0f9h,00dh
+chunk_bc96:
+	defb 0a0h,004h,0fch,0edh,0fch,0fdh,0ech,0f5h,0ech,005h
+chunk_bca0:
+	defb 0d0h,004h,0e9h,0f8h,0f9h,0e8h,009h,0f8h,0f9h,008h
+chunk_bcaa:
+	defb 0e0h,004h,0f1h,0f1h,001h,0f1h,0f1h,000h,001h,001h
+pager7_gate:
+	ld a,(0ca4ah)
+	cp 007h
 	ret nz
 ; BCBAh. screen_id of 2, 3, 4, 8, or 9 picks a placement list.
 scr_pick:
@@ -3667,52 +3529,22 @@ clr_cf:
 	or a
 	ret
 lbe9eh:
-	nop
-	ex af,af'
-	cpl
-	ld d,b
-	ld bc,09f0bh
-	ld (hl),b
-	ld bc,01f16h
-	ld h,b
-	ld (bc),a
-	inc b
-	sbc a,a
-	jr nc,lbeb1h
-	inc b
-	sbc a,a
-lbeb1h:
-	ld (hl),b
-	rlca
-	inc b
-	and a
-	ld h,b
-	add hl,bc
-	ld bc,0502fh
-	ld a,(bc)
-	nop
-	and a
-	ld b,b
-	dec bc
-	ld bc,050a7h
-	dec bc
-	inc b
-	ccf
-	ld b,b
-	dec bc
-	rlca
-	sbc a,a
-	jr nz,$+13
-	ld b,01fh
-	ld b,b
-	dec bc
-	rlca
-	ccf
-	add a,b
-	dec c
-	inc bc
-	sbc a,a
-	jr nz,$+1
+guard_list:
+	defb 000h,008h,02fh,050h
+	defb 001h,00bh,09fh,070h
+	defb 001h,016h,01fh,060h
+	defb 002h,004h,09fh,030h
+	defb 002h,004h,09fh,070h
+	defb 007h,004h,0a7h,060h
+	defb 009h,001h,02fh,050h
+	defb 00ah,000h,0a7h,040h
+	defb 00bh,001h,0a7h,050h
+	defb 00bh,004h,03fh,040h
+	defb 00bh,007h,09fh,020h
+	defb 00bh,006h,01fh,040h
+	defb 00bh,007h,03fh,080h
+	defb 00dh,003h,09fh,020h
+	defb 0ffh
 ; BED7h. CAA0h of 4, or phase of 0, returns with bit 0 set.
 ph_or:
 	ld a,(0caa0h)
@@ -3811,7 +3643,7 @@ lbf77h:
 	add a,a
 	add a,c
 lbf7ah:
-	ld hl,lbf89h
+	ld hl,spot_tab
 	call add_hl_a
 	ld d,(hl)
 	inc hl
@@ -3821,18 +3653,13 @@ lbf7ah:
 	ld (0d41eh),a
 	ret
 lbf89h:
-	ld l,h
-	cp b
-	inc bc
-	jr lbffeh
-	ld (bc),a
-	ret nz
-	ld d,b
-	ld bc,00848h
-	inc b
-	ret nz
-	ld (hl),b
-	ld bc,00006h
+spot_tab:
+	defb 06ch,0b8h,003h
+	defb 018h,070h,002h
+	defb 0c0h,050h,001h
+	defb 048h,008h,004h
+	defb 0c0h,070h,001h
+	defb 006h,000h
 ; BF9Ah. Counts how many times 0Ah fits in A.
 div_0a:
 	cp 00ah
@@ -3876,43 +3703,7 @@ row_68:
 	ld a,0d8h
 lbfd4h:
 	jp lmmm
-	add a,b
-	ld h,b
-	add a,b
-	ld a,a
-	add a,b
-	ld h,b
-	add a,b
-	ld b,b
-	add a,b
-	jr nz,lbf62h
-	nop
-	add a,b
-	ret po
-	add a,b
-	ret nz
-	add a,b
-	and b
-	add a,b
-	and b
-	add a,b
-	ret nz
-	add a,b
-	ret po
-	add a,b
-	nop
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-	djnz lbf7ah
-	add a,b
-	add a,b
-	add a,b
-	add a,b
-lbffeh:
-	add a,b
-	add a,b
+tail_bfd7:
+	defb 080h,060h,080h,07fh,080h,060h,080h,040h,080h,020h,080h,000h,080h,0e0h,080h,0c0h
+	defb 080h,0a0h,080h,0a0h,080h,0c0h,080h,0e0h,080h,000h,080h,080h,080h,080h,080h,080h
+	defb 080h,010h,080h,080h,080h,080h,080h,080h,080h
