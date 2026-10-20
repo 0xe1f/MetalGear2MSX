@@ -688,7 +688,7 @@ scan_ff:
 	ld a,(0cb0eh)
 	dec a
 	ret nz
-	ld hl,laa83h
+	ld hl,pager_recs
 next_8:
 	ld a,(hl)
 	cp 0ffh
@@ -928,7 +928,7 @@ reset_pos:
 	xor a
 	ld (0d8c0h),a
 	call clr_df
-	ld hl,laa0fh
+	ld hl,kind_list_tab
 	ld a,(0d8c2h)
 	dec a
 	call lookup_word
@@ -1112,7 +1112,7 @@ la7fdh:
 	jp 08d98h
 ; A80Bh. Walks the FFh-ended list and copies a hit into D8C6h.
 walk_list:
-	ld hl,laa83h
+	ld hl,pager_recs
 next_ff:
 	ld a,(hl)
 	cp 0ffh
@@ -1276,7 +1276,7 @@ at_28:
 ; A918h. Steps D8CCh and stores the looked-up byte at D8D2h.
 load_d2:
 	call step_cc
-	ld hl,laa0fh
+	ld hl,kind_list_tab
 	ld a,(0d8c2h)
 	dec a
 	call lookup_word
@@ -1306,7 +1306,7 @@ load_cd:
 	or a
 	ret z
 	dec a
-	ld hl,laa0fh
+	ld hl,kind_list_tab
 	call lookup_word
 	ld a,(0d8cch)
 	add a,a
@@ -1409,7 +1409,7 @@ inc_4:
 kind_0:
 	ld a,(ix+000h)
 	dec a
-	ld hl,laa0fh
+	ld hl,kind_list_tab
 	call lookup_word
 	ld a,(ix+004h)
 	add a,a
@@ -1417,274 +1417,69 @@ kind_0:
 	call lookup_byte
 	ld (ix+005h),a
 	ret
-laa0fh:
-	inc hl
-	xor d
-	cpl
-	xor d
-	ccf
-	xor d
-	ld b,a
-	xor d
-	ld c,a
-	xor d
-	ld e,e
-	xor d
-	ld h,e
-	xor d
-	ld l,e
-	xor d
-	ld (hl),e
-	xor d
-	ld a,e
-	xor d
-	cp 006h
-	xor h
-	ld b,b
-	rst 38h
-	dec b
-	xor h
-	ld b,b
-	ld (bc),a
-	ld (bc),a
-	xor h
-	ld b,b
-	ld bc,x_line
-	add a,b
-	ld (bc),a
-	ld (bc),a
-	xor h
-	add a,b
-	inc bc
-	inc bc
-	xor h
-	add a,b
-laa3bh:
-	inc b
-	inc b
-	xor h
-	add a,b
-	defb 0fdh,008h,06ch ;illegal sequence
-	add a,b
-	inc b
-	inc b
-	ld c,h
-	sub b
-	ld bc,04c0bh
-	ld d,b
-	ld e,00eh
-	ld c,h
-	ld d,b
-	rst 38h
-laa50h:
-	ld b,0ach
-	jr nc,laa55h
-	dec bc
-laa55h:
-	xor h
-	jr nc,$+22
-	dec c
-	xor h
-	jr nc,laa5dh
-	dec bc
-laa5dh:
-	ld c,h
-	sub b
-	ld a,(bc)
-	inc c
-	ld c,h
-	sub b
-laa63h:
-	defb 0fdh,008h,06ch ;illegal sequence
-	ld h,b
-	ld bc,08c0ah
-	ld h,b
-laa6bh:
-	defb 0fdh,008h,06ch ;illegal sequence
-	ld h,b
-	ld bc,02907h
-	ld (hl),b
-laa73h:
-	rst 38h
-	inc de
-	inc l
-	ld h,b
-	ld bc,02c0ah
-	ld h,b
-	defb 0fdh,012h,070h ;illegal sequence
-	ld d,b
-	ld bc,07011h
-	ld d,b
-laa83h:
-	ld bc,0020bh
-	adc a,b
-	sub b
-	ld a,a
-	ld (hl),b
-	xor b
-	ld (bc),a
-	inc b
-	ld bc,02888h
-	ld a,a
-	jr nc,laa3bh
-	ld (bc),a
-	inc b
-	ld (bc),a
-	adc a,b
-	sub b
-	ld a,a
-	ld (hl),b
-	xor b
-	inc bc
-	ld a,(bc)
-	ld (bc),a
-	adc a,b
-	sub b
-	ld a,a
-	ld (hl),b
-	xor b
-	inc b
-	inc c
-	ld (bc),a
-	adc a,b
-	sub b
-	ld a,a
-	ld (hl),b
-	xor b
-	inc b
-	rst 38h
-	inc bc
-	jr z,laa50h
-	rra
-	add a,b
-	ld c,b
-laab3h:
-	dec b
-	inc b
-	ld bc,02888h
-	ld a,a
-	jr nc,laa63h
-	ld b,007h
-	ld bc,02888h
-	ld a,a
-	jr nc,laa6bh
-	ld b,023h
-	dec b
-	adc a,b
-	ld b,b
-	ld a,a
-	jr nz,laa73h
-laacbh:
-	rlca
-	ret nc
-	ex af,af'
-	ret po
-	ret po
-	nop
-	ld h,b
-	add hl,hl
-	ex af,af'
-	rlca
-	ex af,af'
-	ld c,b
-	ld b,b
-	ccf
-	ld d,b
-	ld l,b
-	ex af,af'
-	rrca
-	rlca
-	ld c,b
-	ld b,b
-	ccf
-	ld d,b
-	ld l,b
-	ex af,af'
-	nop
-	inc bc
-	ld c,b
-	ld h,b
-	ccf
-	ld (hl),b
-	ld l,b
-	ld a,(bc)
-	ret nc
-	rlca
-	ret po
-	ret po
-	ld e,a
-	ld d,b
-	adc a,b
-	ld a,(bc)
-	cp 009h
-	ex af,af'
-	ld (hl),b
-	nop
-	ld d,b
-	jr z,lab07h
-	inc b
-	inc b
-	jr z,$+106
-	rra
-	ld b,b
-	ld c,b
-	dec bc
-	rlca
-	dec b
-	adc a,b
-lab07h:
-	ld c,b
-	ld a,a
-	jr nz,laab3h
-	dec bc
-	rlca
-	ld b,028h
-	xor b
-	rra
-	add a,b
-	ld c,b
-	inc c
-	rlca
-	ld b,028h
-	and b
-	rra
-	add a,b
-	ld c,b
-	dec c
-	inc bc
-	dec b
-	adc a,b
-	ld b,b
-	ld a,a
-	jr nz,laacbh
-	ld c,005h
-	inc b
-	jr z,lo_80
-	rra
-	ld b,b
-	ld c,b
-	ld de,00ad0h
-	ret po
-	ret po
-	ccf
-	ld b,b
-	ld l,b
-	ld (de),a
-	inc de
-	ld a,(bc)
-	ld c,b
-	ld a,b
-	ccf
-	ld d,b
-	ld l,b
-	inc de
-	ld (bc),a
-	add hl,bc
-	ex af,af'
-	ld a,b
-	nop
-	ld d,b
-	jr z,$+1
+kind_list_tab:
+	defw kind_list_aa23,kind_list_aa2f,kind_list_aa3f,kind_list_aa47,kind_list_aa4f
+	defw kind_list_aa5b,kind_list_aa63,kind_list_aa6b,kind_list_aa73,kind_list_aa7b
+kind_list_aa23:
+	defb 0feh,006h,0ach,040h
+	defb 0ffh,005h,0ach,040h
+	defb 002h,002h,0ach,040h
+kind_list_aa2f:
+	defb 001h,001h,0ach,080h
+	defb 002h,002h,0ach,080h
+	defb 003h,003h,0ach,080h
+	defb 004h,004h,0ach,080h
+kind_list_aa3f:
+	defb 0fdh,008h,06ch,080h
+	defb 004h,004h,04ch,090h
+kind_list_aa47:
+	defb 001h,00bh,04ch,050h
+	defb 01eh,00eh,04ch,050h
+kind_list_aa4f:
+	defb 0ffh,006h,0ach,030h
+	defb 001h,00bh,0ach,030h
+	defb 014h,00dh,0ach,030h
+kind_list_aa5b:
+	defb 001h,00bh,04ch,090h
+	defb 00ah,00ch,04ch,090h
+kind_list_aa63:
+	defb 0fdh,008h,06ch,060h
+	defb 001h,00ah,08ch,060h
+kind_list_aa6b:
+	defb 0fdh,008h,06ch,060h
+	defb 001h,007h,029h,070h
+kind_list_aa73:
+	defb 0ffh,013h,02ch,060h
+	defb 001h,00ah,02ch,060h
+kind_list_aa7b:
+	defb 0fdh,012h,070h,050h
+	defb 001h,011h,070h,050h
+pager_recs:
+	defb 001h,00bh,002h,088h,090h,07fh,070h,0a8h
+	defb 002h,004h,001h,088h,028h,07fh,030h,0a8h
+	defb 002h,004h,002h,088h,090h,07fh,070h,0a8h
+	defb 003h,00ah,002h,088h,090h,07fh,070h,0a8h
+	defb 004h,00ch,002h,088h,090h,07fh,070h,0a8h
+	defb 004h,0ffh,003h,028h,0a0h,01fh,080h,048h
+	defb 005h,004h,001h,088h,028h,07fh,030h,0a8h
+	defb 006h,007h,001h,088h,028h,07fh,030h,0a8h
+	defb 006h,023h,005h,088h,040h,07fh,020h,0a8h
+	defb 007h,0d0h,008h,0e0h,0e0h,000h,060h,029h
+	defb 008h,007h,008h,048h,040h,03fh,050h,068h
+	defb 008h,00fh,007h,048h,040h,03fh,050h,068h
+	defb 008h,000h,003h,048h,060h,03fh,070h,068h
+	defb 00ah,0d0h,007h,0e0h,0e0h,05fh,050h,088h
+	defb 00ah,0feh,009h,008h,070h,000h,050h,028h
+	defb 00bh,004h,004h,028h,068h,01fh,040h,048h
+	defb 00bh,007h,005h,088h,048h,07fh,020h,0a8h
+	defb 00bh,007h,006h,028h,0a8h,01fh,080h,048h
+	defb 00ch,007h,006h,028h,0a0h,01fh,080h,048h
+	defb 00dh,003h,005h,088h,040h,07fh,020h,0a8h
+	defb 00eh,005h,004h,028h,060h,01fh,040h,048h
+	defb 011h,0d0h,00ah,0e0h,0e0h,03fh,040h,068h
+	defb 012h,013h,00ah,048h,078h,03fh,050h,068h
+	defb 013h,002h,009h,008h,078h,000h,050h,028h
+	defb 0ffh
 	ld a,(0d8c0h)
 	or a
 	ret nz
@@ -4105,11 +3900,11 @@ try_38:
 	call hit_83
 	ret nc
 	jp box_hit
-; BC38h. Walks the records at laa83h for pager_index. Carry on a match.
+; BC38h. Walks the records at pager_recs for pager_index. Carry on a match.
 hit_83:
 	exx
 	push bc
-	ld hl,laa83h
+	ld hl,pager_recs
 n_83:
 	push hl
 	ld a,(0ca4ah)
@@ -4638,55 +4433,35 @@ ex_bx:
 	exx
 	jp box_hit
 lbfc3h:
-	or l
-	nop
-	add a,b
-	nop
-lbfc7h:
-	ld b,d
-	nop
-	nop
-	nop
-	cp (hl)
-	rst 38h
-	add a,b
-	rst 38h
-	ld c,e
-	rst 38h
-	inc hl
-	rst 38h
-	add hl,bc
-	rst 38h
-	nop
-	rst 38h
-	add hl,bc
-	rst 38h
-	inc hl
-	rst 38h
-	ld c,e
-	rst 38h
-	add a,b
-	rst 38h
-	cp (hl)
-	rst 38h
-	nop
-	nop
-	ld b,d
-	nop
-	add a,b
-	nop
-	or l
-	nop
-	defb 0ddh,000h,0f7h ;illegal sequence
-	nop
-	nop
-	ld bc,000f7h
-	defb 0ddh,000h,0b5h ;illegal sequence
-	nop
-	add a,b
-	nop
-	ld b,d
-	nop
+sine_07:
+	defw 000b5h
+	defw 00080h
+sine_07_b:
+	defw 00042h
+	defw 00000h
+	defw 0ffbeh
+	defw 0ff80h
+	defw 0ff4bh
+	defw 0ff23h
+	defw 0ff09h
+	defw 0ff00h
+	defw 0ff09h
+	defw 0ff23h
+	defw 0ff4bh
+	defw 0ff80h
+	defw 0ffbeh
+	defw 00000h
+	defw 00042h
+	defw 00080h
+	defw 000b5h
+	defw 000ddh
+	defw 000f7h
+	defw 00100h
+	defw 000f7h
+	defw 000ddh
+	defw 000b5h
+	defw 00080h
+	defw 00042h
 	ret nz
 ; BFFAh. HL is D8A4h and it jumps to step_10 plus 2.
 hl_d4:
