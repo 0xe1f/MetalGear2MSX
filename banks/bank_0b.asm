@@ -1579,7 +1579,7 @@ kind_6:
 	jr nz,set_6
 	ld a,(0ca4bh)
 	cp 008h
-	jp z,06c77h
+	jp z,stub_5c
 set_6:
 	ld a,(ix+000h)
 	cp 006h
@@ -1626,7 +1626,7 @@ kind_8:
 	jr nz,set_8
 	ld a,(0ca4bh)
 	cp 008h
-	jp z,06c77h
+	jp z,stub_5c
 set_8:
 	ld ix,0cb80h
 	ld a,(ix+000h)
@@ -1866,7 +1866,7 @@ arm_7:
 	jr nz,laca2h
 	ld a,(0ca4bh)
 	cp 008h
-	jp z,06c77h
+	jp z,stub_5c
 laca2h:
 	ld a,(0dff8h)
 	or a
@@ -2016,17 +2016,17 @@ try_76:
 	jr z,d4_ok
 	ld a,(0d7dah)
 	rra
-	jp nc,06c77h
+	jp nc,stub_5c
 d4_ok:
 	ld a,(0cb0eh)
 	cp 003h
-	jp nc,06c77h
+	jp nc,stub_5c
 	ld ix,0d760h
 	ld a,(ix+000h)
 	or a
 	ret nz
 	call arm_76
-	jp c,06c77h
+	jp c,stub_5c
 	call rect_76
 	ld a,001h
 	ld (0d752h),a
@@ -2862,14 +2862,14 @@ lb386h:
 	ld de,00010h
 	add ix,de
 	djnz lb386h
-	jp 06c77h
+	jp stub_5c
 lb396h:
 	push bc
 	call make_cc
 	pop bc
 	ld a,(0d752h)
 	or a
-	jp z,06c77h
+	jp z,stub_5c
 	ld hl,0cb60h
 	ld (hl),001h
 	call away_8
@@ -3147,12 +3147,12 @@ lb57ah:
 	ld de,00008h
 	add ix,de
 	djnz lb57ah
-	jp 06c77h
+	jp stub_5c
 lb58ah:
 	call make_80
 	ld a,(0d752h)
 	or a
-	jp z,06c77h
+	jp z,stub_5c
 	push ix
 	pop hl
 	call 08f78h

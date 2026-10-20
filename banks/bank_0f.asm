@@ -614,7 +614,7 @@ sub_a368h:
 ; A399h. Returns when CB4Bh is set.
 nz_4bf:
 sub_a399h:
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	and a
 	ret nz
 	ld a,(ix+004h)

@@ -4387,7 +4387,7 @@ blink_da:
 	ld a,(0caa8h)
 	or a
 	ret nz
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	or a
 	jr z,no_4b
 	ld a,(0ca03h)
@@ -4430,7 +4430,7 @@ bc_10:
 	ret
 ; 7DA0h. When CB4Bh is set, places the sprite at DC78h and paints 0Ah and 0Bh at DBE0h.
 spr_78:
-	ld hl,0cb4bh
+	ld hl,discard_mode
 	ld a,(hl)
 	or a
 	ret z

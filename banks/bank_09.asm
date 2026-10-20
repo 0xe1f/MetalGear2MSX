@@ -1151,7 +1151,7 @@ s6_e:
 	ld (0d8a8h),a
 	ld a,003h
 	ld (0caa0h),a
-	call 098bfh
+	call load_by_id
 	call 08cf0h
 	call 08e81h
 	jp 06be8h
@@ -1450,7 +1450,7 @@ g4_f:
 	ld (0d8a8h),a
 	inc a
 	ld (0e249h),a
-	jp 098bfh
+	jp load_by_id
 ; AA69h. Every eighth tick increments CB5Bh. E041h then selects one of thirty-two steps.
 go_5:
 	ld a,(0ca03h)
@@ -1920,7 +1920,7 @@ g5_v:
 	ld (0ca22h),a
 	ld hl,0d7dah
 	set 0,(hl)
-	call 098bfh
+	call load_by_id
 	jp 08e81h
 ; ADEAh. Copies a C0h by 62h rectangle at (0, 0) through hmmm.
 copy_62:
@@ -2484,7 +2484,7 @@ h7_c:
 	ld de,0e088h
 	ex de,hl
 	ld bc,01810h
-	call 046fah
+	call hmmv_clear
 	jp inc_7
 ; B256h. CAE4h clear stores 1 at held_id and fills three records.
 h7_d:
@@ -2515,7 +2515,7 @@ h7_d:
 	ld bc,00003h
 	ld a,080h
 	call fill_with
-	call 06a83h
+	call stub_22
 	xor a
 	ld (0e040h),a
 	inc a

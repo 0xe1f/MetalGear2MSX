@@ -9154,7 +9154,7 @@ drop_id:
 	ld hl,0d8a4h
 	ld bc,01810h
 	ld a,099h
-	jp 046f2h
+	jp hmmv_color
 ; BF08h. field_11 counts up. Every 40h counts, bar_level set calls 9D20h. dir selects a word that is added to the player position, and the frame becomes dir+7.
 walk_dir:
 	ld a,(ix+actor.field_11)

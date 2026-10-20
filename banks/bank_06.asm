@@ -577,7 +577,7 @@ span_st:
 ; A3C8h. Sets the CB4Bh pair, sets busy, and clears the BCD slots at D600h.
 clr_bcd:
 	xor a
-	ld hl,0cb4bh
+	ld hl,discard_mode
 	ld (hl),001h
 	inc l
 	ld (hl),004h
@@ -1049,7 +1049,7 @@ la6ech:
 tog_4:
 	call class_tile
 	call dec_54
-	ld hl,0cb4bh
+	ld hl,discard_mode
 	ld a,(hl)
 	or a
 	ret z

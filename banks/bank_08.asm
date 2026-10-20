@@ -250,7 +250,7 @@ la1ceh:
 st_8:
 	ld a,(ix+001h)
 	sub 008h
-	jp z,08ecdh
+	jp z,flip_sat_0a
 	jp z,08ed9h
 	ld a,(ix+000h)
 	rla
@@ -264,7 +264,7 @@ st_8:
 st_9:
 	ld a,(ix+001h)
 	cp 008h
-	jp z,08ecdh
+	jp z,flip_sat_0a
 	cp 009h
 	jp z,08ed9h
 	call dispatch_a

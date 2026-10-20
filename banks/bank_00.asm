@@ -1310,11 +1310,15 @@ hline:
 	pop hl
 	pop af
 	ret
+; HMMV on vram_page. H = DX, L = DY low, BC = size, A = color.
+hmmv_color:
 	push af
 	ld a,(vram_page)
 	ld d,a
 	pop af
 	jr hmmv
+; HMMV on vram_page in color 0. H = DX, L = DY low, BC = size.
+hmmv_clear:
 	ld a,(vram_page)
 	ld d,a
 	xor a
@@ -2711,7 +2715,7 @@ load_gfx:
 	ld a,(0e1d0h)
 	or a
 	ret nz
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	or a
 	ret nz
 	ld a,(0caa0h)

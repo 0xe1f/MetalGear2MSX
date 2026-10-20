@@ -143,3 +143,7 @@ spawn_left:          equ 0xD41A
 ; Starts equal to spawn_left. Counted down while phase is 1.
 ; Hitting 0 clears phase.
 phase_wait:          equ 0xD41F
+; Nonzero while the pack is being emptied. clr_bcd (bank 06) sets it to 1 and clears most item records.
+; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
+; bar_tick drains bar_level. discard_check clears it once every record at D600h..D6C4h is empty.
+discard_mode:        equ 0xCB4B

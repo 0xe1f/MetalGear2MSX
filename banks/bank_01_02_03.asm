@@ -704,7 +704,7 @@ bb10_0b:
 	jr back_0b
 ; 6414h. CB4Bh clear returns. busy set returns. CB4Eh counts down from 10h, then bar_level. At 0, seq_id 0 sets handler 1Ch. Otherwise CA40h is cleared. Then draw_bar.
 bar_tick:
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	or a
 	ret z
 	ld a,(busy)
@@ -1294,7 +1294,7 @@ upload_sat:
 	call arm_e270
 	jp page_123
 sat_main:
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	or a
 	jp nz,sat_cb4b
 	ld a,(0ca67h)
@@ -3549,19 +3549,19 @@ b01:
 	xor a
 	ld (edge_id),a
 	jp seq_clr
-; 74F7h. B is 2. call_aed6, then the list draw. D706h of 0 returns.
+; 74F7h. B is 2. call_weapon_menu_open, then the list draw. D706h of 0 returns.
 ; Otherwise clear seq_id.
 b02:
-	call call_aed6
+	call call_weapon_menu_open
 	call try40
 	ld a,(0d706h)
 	or a
 	ret z
 	jp seq_clr
-; 7505h. B is 3. call_af30, then the list draw. D706h of 0 returns.
+; 7505h. B is 3. call_equip_menu_open, then the list draw. D706h of 0 returns.
 ; active_id of 2 stores 0Ch at seq_id. Any other id clears seq_id.
 b03:
-	call call_af30
+	call call_equip_menu_open
 	call try40
 	ld a,(0d706h)
 	or a
@@ -3986,7 +3986,7 @@ cac8_0:
 	call 0827bh
 	call 09982h
 	call page_123
-	call call_bed4
+	call call_barrier_hit
 	call page_a000_07
 	call 0ac38h
 	call page_a000_06
@@ -5199,7 +5199,7 @@ frame_fa7:
 	call page_pair_04
 	call 089c3h
 	call page_123
-	call call_bed4
+	call call_barrier_hit
 	call page_a000_0b
 	call 0a6e1h
 	call 0bcd1h
@@ -6819,7 +6819,7 @@ c690_tst:
 	ld hl,00000h
 	ld (0d668h),hl
 	ld hl,0d8a4h
-	call call_b3e5
+	call call_hud_slot_clear
 	call stub_46
 phase_stub:
 	call clear_caf
@@ -6913,7 +6913,7 @@ caa9_71:
 	ld hl,stub_71
 	jr gfx_2a
 ; Page bank 0A at A000h, call 0BC27h, and return through banks 1-3.
-call_bc27:
+call_cycle_save_now:
 	call page_a000_0a
 	call 0bc27h
 	jr ret_123a
@@ -7070,7 +7070,7 @@ call_ba03:
 	call 0ba03h
 	jr ret_123
 ; Page bank 0A at A000h, call 0BFBCh, and return through banks 1-3.
-call_bfbc:
+call_heal_auto:
 	call page_a000_0a
 	call 0bfbch
 	jr ret_123
@@ -7108,7 +7108,7 @@ call_bdbd:
 ret_123b:
 	jp page_123
 ; Page bank 0A at A000h, call 0BED4h and 0BC59h, and return through banks 1-3.
-call_bed4:
+call_barrier_hit:
 	call page_a000_0a
 	call 0bed4h
 	call 0bc59h
@@ -7134,7 +7134,7 @@ call_a598:
 	call 0a598h
 	jr ret_123b
 ; Page bank 0A at A000h, call 0BA03h, and return through banks 1-3.
-call_ba03_0a:
+call_hud_equip_redraw:
 	call page_a000_0a
 	call 0ba03h
 	jr ret_123b
@@ -7149,7 +7149,7 @@ call_8475:
 back_09a:
 	jp after_123_a000_09
 ; Page bank 0A at A000h, call 0BED4h and 0BC59h, and return through bank 09.
-call_bed4_09:
+call_barrier_hit_09:
 	call page_a000_0a
 	call 0bed4h
 	call 0bc59h
@@ -7158,10 +7158,10 @@ call_bed4_09:
 load_gfx_09:
 	call load_gfx
 	jr ret_09
-; Call call_b3e5 with banks 1-3 mapped, and return through bank 09.
+; Call call_hud_slot_clear with banks 1-3 mapped, and return through bank 09.
 call_9319:
 	call page_123
-	call call_b3e5
+	call call_hud_slot_clear
 	jr ret_09
 ; Call 0B563h with banks 1-3 mapped, and return through bank 09.
 call_b563:
@@ -7307,7 +7307,7 @@ grid_copy_09:
 	call grid_copy
 	jr ret_09
 ; Page banks 1-3, then bank 0A at A000h, call 0BCE4h, and return through banks 1-3 and bank 0F.
-call_bce4:
+call_barrier_load_0a:
 	call after_123_a000_0a
 	call 0bce4h
 	jr ret_0f
@@ -7358,7 +7358,7 @@ call_bdbd_0f:
 	call 0bdbdh
 	jr ret_0f
 ; Page bank 0A at A000h, call 0B9E5h, and return through banks 1-3 and bank 0F.
-call_b9e5:
+call_hud_weapon_draw:
 	call page_a000_0a
 	call 0b9e5h
 	jr ret_0f
@@ -7401,7 +7401,7 @@ call_be51_07:
 	call 0be51h
 	jr ret_07a
 ; Page bank 0A at A000h, call 0BFBCh, then page banks 1-3 and return through bank 07.
-call_bfbc_07:
+call_heal_auto_07:
 	call page_a000_0a
 	call 0bfbch
 	jr ret_07a
@@ -7634,10 +7634,10 @@ call_af05_0e:
 	call 0af05h
 ret_0e:
 	jp page_a000_0e
-; Call call_b3e5 with banks 1-3 mapped, then page them again and return through bank 0B.
+; Call call_hud_slot_clear with banks 1-3 mapped, then page them again and return through bank 0B.
 call_9319_0b:
 	call page_123
-	call call_b3e5
+	call call_hud_slot_clear
 	jr ret_0b
 ; Call 07F37h with banks 1-3 mapped, then page them again and return through bank 0B.
 call_7f37:
@@ -8355,43 +8355,43 @@ redraw_0a:
 	call redraw
 	jr ret_0ab
 ; Page banks 1-3, then bank 0A at A000h, call 0AED6h, and return through banks 1-3.
-call_aed6:
+call_weapon_menu_open:
 	call after_123_a000_0a
 	call 0aed6h
 ret_123c:
 	jp page_123
 ; Page banks 1-3, then bank 0A at A000h, call 0AF30h, and return through banks 1-3.
-call_af30:
+call_equip_menu_open:
 	call after_123_a000_0a
 	call 0af30h
 	jr ret_123c
 ; Page banks 1-3, then bank 0A at A000h, call 0AFF3h, and return through banks 1-3.
-call_aff3:
+call_owned_remove:
 	call after_123_a000_0a
 	call 0aff3h
 	jr ret_123c
 ; Page banks 1-3, then bank 0A at A000h, call 0B172h, and return through banks 1-3.
-call_b172:
+call_caption_blank:
 	call after_123_a000_0a
 	call 0b172h
 	jr ret_123c
 ; Page banks 1-3, then bank 0A at A000h, call 0B3E5h, and return through banks 1-3.
-call_b3e5:
+call_hud_slot_clear:
 	call after_123_a000_0a
 	call 0b3e5h
 	jr ret_123c
 ; Page banks 1-3, then bank 0A at A000h, call 0B8C4h, and return through banks 1-3.
-call_b8c4:
+call_caption_blank_item:
 	call after_123_a000_0a
 	call 0b8c4h
 	jr ret_123c
 ; Page banks 1-3, then bank 0A at A000h, call 0B957h, and return through banks 1-3.
-call_b957:
+call_actors_clear:
 	call after_123_a000_0a
 	call 0b957h
 	jr ret_123c
 ; Page banks 1-3, then bank 0A at A000h, call 0B960h, and return through banks 1-3.
-call_b960:
+call_bcd_draw:
 	call after_123_a000_0a
 	call 0b960h
 	jr ret_123c
@@ -9752,7 +9752,7 @@ meter_bar:
 	call drop_bar
 	jp draw_bar
 ; 9B80h. Subtract 2 from bar_level. F0h or above stores 0. A remaining
-; level returns. call_bfbc leaving it 0 sets handler_index to 1Bh and
+; level returns. call_heal_auto leaving it 0 sets handler_index to 1Bh and
 ; jumps to stub_8d.
 drop_bar:
 	ld hl,bar_level
@@ -9767,7 +9767,7 @@ bar_empty:
 	ld a,(bar_level)
 	or a
 	ret nz
-	call call_bfbc
+	call call_heal_auto
 	ld a,(bar_level)
 	or a
 	ret nz
@@ -9909,7 +9909,7 @@ zone_take:
 	res 3,(hl)
 	ret
 ; 9C7Ch. D6B4h 0 returns. 0BEB7h and 0BEB2h take active_id. Carry clears
-; D6B4h and active_id and jumps to call_b3e5 with HL = D8A4h.
+; D6B4h and active_id and jumps to call_hud_slot_clear with HL = D8A4h.
 drop_held:
 	ld hl,0d6b4h
 	ld a,(hl)
@@ -9926,7 +9926,7 @@ drop_held:
 	ld (hl),a
 	ld (active_id),a
 	ld hl,0d8a4h
-	jp call_b3e5
+	jp call_hud_slot_clear
 ; 9C9Ch. B's low nibble. 0 calls mark_d7. The nibble selects a D7xxh bit,
 ; then nibble + 70h calls 0B0D3h with banks 1–3 mapped.
 flag_nibble:
@@ -10768,7 +10768,7 @@ live_step:
 	cp 002h
 	ret z
 	call call_a6f9
-	call 0642ch
+	call bar_tick
 	call pager_06
 	call store_kind
 	call tick_cb39
@@ -10912,7 +10912,7 @@ trig_free:
 	ld a,(0caa0h)
 	or a
 	ret nz
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	or a
 	ret nz
 	ld a,(input)
@@ -11026,7 +11026,7 @@ set_hold:
 ; A3BDh. CB4Bh set, or a trigger edge, jumps to hold_end. CB2Eh then selects
 ; one of four steps.
 hold_input:
-	ld a,(0cb4bh)
+	ld a,(discard_mode)
 	or a
 	jp nz,hold_end
 	ld a,(pager_index)
@@ -12607,7 +12607,7 @@ arm_cb26:
 	ld (0cb27h),a
 	ret
 ; AE14h. Pager 0Ah, screen 0Eh, pos0 in 28h..2Fh, dir 1, and pos1 in
-; A8h..AFh. E1C0h 0 stores 1 and calls call_bc27. A set value stores 2.
+; A8h..AFh. E1C0h 0 stores 1 and calls call_cycle_save_now. A set value stores 2.
 ; Then jump to 06C33h.
 zone_0e:
 	ld a,(pager_index)
@@ -12637,7 +12637,7 @@ zone_0e:
 	jr zone_jp
 zone_1:
 	ld (hl),001h
-	call call_bc27
+	call call_cycle_save_now
 zone_jp:
 	jp stub_46
 ; AE4Ah. Clear CB32h. CB28h 0 returns. CB28h 1 compares CB29h with 7,
@@ -13970,7 +13970,7 @@ copy_bed8:
 	ld h,d
 	ld l,e
 	ld bc,0c028h
-	call 046fah
+	call hmmv_clear
 	pop de
 	ld hl,lbed8h
 	ld d,0c2h
@@ -14264,7 +14264,7 @@ wipe_colb:
 	ld l,000h
 	ld bc,002c0h
 wipe_0:
-	jp 046fah
+	jp hmmv_clear
 ; B814h. B selects an 8-byte record at E260h. A of 4 clears bit 1 of
 ; D7D2h. Store A+1, then 1 when CAD0h is set and D is at least 60h, then
 ; E and D, then four zeros. That case also writes CAD1h through CAD6h.
@@ -14357,7 +14357,7 @@ clear_e260:
 	ld a,(0e040h)
 	or a
 	jr z,clear_p0
-	jp 046fah
+	jp hmmv_clear
 clear_p0:
 	ld a,(seq_id)
 	cp 004h
@@ -14938,14 +14938,14 @@ drop_ok:
 bar_drop:
 	call drop_level
 	jp draw_bar
-; BBF1h. Subtract 2 from bar_level. Zero jumps to call_bfbc.
+; BBF1h. Subtract 2 from bar_level. Zero jumps to call_heal_auto.
 drop_level:
 	ld hl,bar_level
 	call drop_2
 	ld a,(bar_level)
 	or a
 	ret nz
-	jp call_bfbc
+	jp call_heal_auto
 ; BBFFh. Clear DFF0h and E1E8h.
 clear_dff0:
 	xor a
@@ -15190,7 +15190,7 @@ id_1a:
 fill_0c:
 	ld bc,0000bh
 	jp fill_byte
-; BD6Ch. active_id in B..C-1 is replaced with E. Then call_ba03_0a.
+; BD6Ch. active_id in B..C-1 is replaced with E. Then call_hud_equip_redraw.
 set_active:
 	ld a,(active_id)
 	cp b
@@ -15199,7 +15199,7 @@ set_active:
 	ret nc
 	ld a,e
 	ld (active_id),a
-	jp call_ba03_0a
+	jp call_hud_equip_redraw
 ; BD7Ah. Call screen_bit, then pin_box.
 open_pin:
 	push hl
@@ -15340,12 +15340,12 @@ note_actid:
 	ret nc
 	add a,00dh
 	ld de,0e0b8h
-; HL is byte 2 of slot A. call_b960.
+; HL is byte 2 of slot A. call_bcd_draw.
 note_de:
 	call slot_hl
 	inc hl
 	inc hl
-	call call_b960
+	call call_bcd_draw
 	ret
 ; BE42h. Carry when both BCD bytes of slot A-1 at D600h are 0.
 slot_empty:
