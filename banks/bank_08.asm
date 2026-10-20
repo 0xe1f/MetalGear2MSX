@@ -1409,7 +1409,7 @@ laa68h:
 ; AA6Ch. Looks up a word from byte 11h.
 word_11:
 	ld a,(ix+011h)
-	ld hl,lb976h
+	ld hl,seq_tab_b976
 	jp lookup_word
 ; AA75h. Calls 08E82h, and on no carry uses bit 0 of tick.
 odd_t:
@@ -1890,7 +1890,7 @@ lad6fh:
 rec_11:
 	ld (ix+00fh),000h
 	ld a,(0ca4ah)
-	ld hl,lbba9h
+	ld hl,rec_tab_bba9
 	call lookup_word
 	ld a,(ix+011h)
 	and 03fh
@@ -2298,2482 +2298,433 @@ dn_32:
 	jp c,0902eh
 	ret
 ; B050h. pager_index selects a list. Byte 11h selects the record.
-pg_50:
-	defw ls_6c,ls_80,ls_a0,ls_aa,ls_be,ls_ce,ls_e2,ls_e2
-	defw ls_6c,ls_ec,ls_f6,ls_14,ls_6c,ls_1e
-ls_6c:
-	defw 0b126h,0b147h,0b161h,0b19dh,0b1c7h,0b1dah,0b1f2h,0b205h
-	defw 0b20ch,0b21fh
-ls_80:
-	defw 0b235h,0b24eh,0b25fh,0b27ch,0b2abh,0b2e2h,0b307h,0b307h
-	defw 0b314h,0b32ah,0b332h,0b33fh,0b353h,0b353h,0b35ch,0b365h
-ls_a0:
-	defw 0b37eh,0b39ch,0b3b0h,0b3cah,0b3e3h
-ls_aa:
-	defw 0b407h,0b41ch,0b42bh,0b43ah,0b447h,0b454h,0b461h,0b474h
-	defw 0b47bh,0b482h
-ls_be:
-	defw 0b489h,0b4a5h,0b4a5h,0b4b8h,0b4cdh,0b4ffh,0b555h,0b563h
-ls_ce:
-	defw 0b58ah,0b5a7h,0b5b7h,0b5beh,0b5d5h,0b5e0h,0b5f8h,0b60dh
-	defw 0b61eh,0b628h
-ls_e2:
-	defw 0b63eh,0b655h,0b666h,0b67eh,0b68fh
-ls_ec:
-	defw 0b6a3h,0b6b4h
-lb0f0h:
-	defw 0b6c2h,0b6d6h,0b6edh
-ls_f6:
-	defw 0b6f5h,0b702h,0b70bh,0b716h,0b72bh
-	defb 03fh
-lb101h:
-	defb 0b7h
-	defw 0b750h,0b760h
-	defw 0b776h,0b793h,0b7a8h,0b7bfh,0b7c7h,0b7ceh,0b7e2h
-ls_14:
-	defw 0b7ebh,0b801h,0b85ch,0b8b1h,0b900h
-ls_1e:
-	defw 0b921h,0b92ch,0b945h,0b964h
-	ld bc,0a428h
-	ld (bc),a
-	daa
-	ld (hl),h
-	add a,b
-	ld b,d
-	daa
-	rla
-	nop
-	daa
-	ld l,a
-	inc bc
-	daa
-	ld l,h
-	add a,c
-	inc bc
-	jr z,lb16ah
-	ld bc,08028h
-	ld b,e
-	jr z,lb1a9h
-	ld b,b
-	jr c,lb0f0h
-	ld (bc),a
-	jr c,lb171h
-	rst 38h
-	ld b,c
-	ld h,07ah
-	ld b,e
-	daa
-	ld (hl),e
-	ld b,c
-	daa
-	xor c
-	ld (bc),a
-	ld h,09ch
-	nop
-	ld (hl),0adh
-	ld (bc),a
-	ld (hl),06ah
-	ld bc,02b26h
-	add a,e
-	ld b,d
-	ld h,029h
-	rst 38h
-	ld bc,0b036h
-	inc bc
-	ld (hl),04ch
-lb167h:
-	nop
-	ld (hl),07bh
-lb16ah:
-	inc bc
-	ld (hl),0abh
-	ld bc,03826h
-	inc bc
-lb171h:
-	jr z,$+13
-	nop
-	jr c,lb1e6h
-	inc bc
-	jr c,lb101h
-	nop
-	jr c,lb1ach
-	ld bc,06938h
-	ld (bc),a
-	jr c,$+24
-	ld bc,03628h
-	ld (bc),a
-	ld h,0b5h
-	nop
-	ld (hl),080h
-	ld (bc),a
-	ld (hl),050h
-	add a,e
-	ld bc,0b036h
-	ld (bc),a
-	ld (hl),030h
-	add a,b
-	ld (bc),a
-	ld (hl),017h
-	nop
-	ld (hl),060h
-	rst 38h
-	ld (bc),a
-	scf
-	xor a
-	ld bc,0ae37h
-	ld (bc),a
-	scf
-	ld l,a
-	add a,b
-	ld (bc),a
-	scf
-lb1a9h:
-	dec d
-	nop
-	scf
-lb1ach:
-	ld a,(03602h)
-	ld (hl),041h
-	ld (hl),060h
-	nop
-	ld (hl),03ah
-	inc bc
-	scf
-	ld (de),a
-	ld bc,gap_10
-	inc bc
-	scf
-	xor d
-	nop
-	scf
-	inc l
-	inc bc
-	jr c,lb231h
-	add a,c
-	rst 38h
-	ld (bc),a
-	scf
-	ld (hl),083h
-	ld bc,07437h
-	inc bc
-	scf
-	ld (hl),h
-	add a,c
-	inc bc
-	scf
-	adc a,d
-	add a,d
-	nop
-	scf
-	inc sp
-	rst 38h
-	ld (bc),a
-	ld c,b
-	ld (hl),b
-	add a,b
-	ld (bc),a
-	ld c,b
-	inc de
-	ld bc,0ac48h
-	inc bc
-	ld c,b
-lb1e6h:
-	and l
-	add a,b
-	ld (bc),a
-	ld c,b
-	inc de
-	nop
-	ld c,b
-lb1edh:
-	ld d,h
-	inc bc
-	ld c,b
-	adc a,h
-	rst 38h
-	ld b,d
-	ld b,a
-	ld e,a
-	inc bc
-	ld b,a
-	and a
-	ld bc,laa47h
-	ld (bc),a
-	ld b,a
-	ld l,a
-	inc bc
-	ld b,a
-	and (hl)
-	nop
-	ld b,a
-	ld a,c
-	rst 38h
-	ld b,e
-	ld b,a
-	add a,e
-	ld b,d
-	ld b,a
-	inc (hl)
-	rst 38h
-	ld (bc),a
-	ld b,(hl)
-	ld a,e
-	ld b,b
-	ld b,(hl)
-	ld e,b
-	ld b,e
-	ld b,a
-	ld e,b
-	ld (bc),a
-	ld b,(hl)
-	sbc a,d
-	ld b,c
-	ld b,(hl)
-	xor e
-	inc bc
-	ld b,(hl)
-	and e
-	rst 38h
-	nop
-	ld b,(hl)
-	ld e,d
-	add a,c
-	ld (bc),a
-	ld b,(hl)
-	ld d,083h
-	ld b,c
-	ld b,(hl)
-	sbc a,c
-	nop
-	ld b,(hl)
-	ld e,d
-	inc bc
-	ld b,(hl)
-	ld b,e
-	add a,d
-lb231h:
-	ld b,c
-	ld b,(hl)
-	and l
-	rst 38h
-	ld (bc),a
-	ld d,020h
-	nop
-	ld d,020h
-	inc bc
-	ld d,0a0h
-	add a,c
-	inc bc
-	rla
-	sbc a,(hl)
-	add a,c
-	inc bc
-	jr lb1edh
-	ld bc,07618h
-	ld (bc),a
-	rla
-	ld e,c
-	add a,b
-	rst 38h
-	ld b,c
-	ld d,093h
-	ld b,e
-	rla
-	sbc a,h
-	nop
-	rla
-	jr nz,lb25ah
-	rla
-	ld e,d
-lb25ah:
-	add a,c
-	ld b,d
-	ld d,09dh
-	rst 38h
-	nop
-	dec h
-	ld a,(00082h)
-	dec (hl)
-	inc (hl)
-	ld b,d
-	dec (hl)
-	ld h,003h
-	dec (hl)
-	xor c
-	ld b,b
-	ld b,l
-	sbc a,c
-	ld bc,02e25h
-	ld (bc),a
-	dec h
-lb274h:
-	ld l,e
-	inc bc
-	dec h
-	xor c
-	ld b,c
-	dec h
-	ld e,l
-	rst 38h
-	nop
-	ld b,l
-	ld sp,04502h
-	dec (hl)
-	ld bc,laa44h+1
-	ld (bc),a
-	ld b,l
-	ld d,001h
-	dec (hl)
-	halt
-	inc bc
-	dec (hl)
-	inc l
-	ld b,c
-	dec h
-	ld l,l
-	nop
-	dec (hl)
-	ld a,c
-	ld (bc),a
-	dec (hl)
-	dec d
-	nop
-	dec (hl)
-	ld (hl),083h
-lb29bh:
-	nop
-	ld b,l
-	or b
-	inc bc
-	ld b,l
-	dec hl
-	nop
-	ld b,l
-	ld sp,04503h
-	xor b
-	ld b,c
-	ld b,l
-	ld e,l
-	rst 38h
-	ld (bc),a
-	daa
-	sub d
-	ld b,b
-	daa
-	and b
-	ld (bc),a
-	ld h,0b5h
-	ld bc,lb626h
-	ld (bc),a
-	ld h,04ch
-	nop
-	ld h,080h
-	ld (bc),a
-	ld h,013h
-	nop
-	ld b,(hl)
-	ld h,c
-	inc bc
-	ld b,a
-	djnz lb2c8h
-	ld b,a
-lb2c8h:
-	ld (hl),a
-	inc bc
-	ld b,a
-	ld l,d
-	nop
-	ld b,a
-	ld h,c
-	inc bc
-	ld c,b
-	dec bc
-	nop
-	ld c,b
-	ld a,003h
-	ld c,b
-	xor h
-	ld bc,05828h
-	ld (bc),a
-	jr z,lb274h
-	ld bc,0b528h
-	rst 38h
-	inc bc
-	daa
-	xor e
-	ld bc,08f27h
-	inc bc
-	jr z,lb357h
-	nop
-	jr z,lb307h
-	ld (bc),a
-	jr z,lb346h
-	ld b,b
-	ld c,b
-	sbc a,c
-	ld (bc),a
-	ld b,(hl)
-	or h
-	nop
-	ld b,(hl)
-	ld a,e
-	ld (bc),a
-	ld b,(hl)
-	ld d,(hl)
-	ld bc,03536h
-	inc bc
-	ld (hl),069h
-	ld b,c
-	ld h,070h
-	rst 38h
-lb307h:
-	ld (bc),a
-	ld c,b
-	ld e,c
-	ld bc,05c38h
-	inc bc
-	jr c,lb29bh
-	nop
-	ld c,b
-	ld e,c
-	rst 38h
-	ld (bc),a
-	scf
-	or h
-	nop
-	scf
-	inc sp
-	ld (bc),a
-	scf
-	dec d
-	ld bc,lac37h
-	inc bc
-	scf
-	xor d
-	nop
-	scf
-	ld (hl),e
-lb326h:
-	ld b,e
-	jr c,lb379h
-	rst 38h
-	ld b,d
-	ld b,(hl)
-	ld hl,(04603h)
-	sub e
-	add a,b
-	rst 38h
-	ld b,d
-	ld b,a
-	ld sp,04741h
-	ld e,l
-	nop
-	ld b,a
-	ld l,043h
-	ld b,a
-	adc a,a
-	rst 38h
-	ld bc,0a659h
-	ld b,d
-	ld e,c
-	ld d,e
-	ld b,b
-lb346h:
-	ld e,c
-	ld b,(hl)
-	ld bc,0a659h
-	inc bc
-	ld e,c
-	adc a,b
-	add a,d
-	nop
-	ld e,c
-	ld e,c
-	rst 38h
-	ld b,e
-	rla
-	ld d,a
-	add a,b
-lb357h:
-	ld b,d
-	rla
-	dec de
-	add a,b
-	rst 38h
-	ld b,d
-	rla
-	ld l,e
-	add a,b
-	ld b,e
-	rla
-	xor d
-	add a,b
-	rst 38h
-	ld (bc),a
-	ld d,(hl)
-	ld e,e
-	ld bc,09056h
-	ld (bc),a
-	ld d,l
-	sbc a,b
-	nop
-	ld d,l
-	jr nc,$+5
-	ld d,(hl)
-	ld d,(hl)
-	ld bc,09056h
-	inc bc
-	ld d,(hl)
-lb379h:
-	sbc a,b
-	nop
-	ld d,(hl)
-	jr nc,$+1
-	nop
-	jr c,$-82
-	ld (bc),a
-	jr c,$+122
-	nop
-	jr c,$+79
-	add a,e
-	ld (bc),a
-	scf
-	or (hl)
-	ld bc,la837h
-	ld b,d
-	scf
-	adc a,a
-	ld bc,08127h
-	inc bc
-	jr z,lb400h
-	add a,b
-	inc bc
-	jr z,lb326h
-	rst 38h
-	ld b,e
-	daa
-	ld hl,(03700h)
-	xor h
-	add a,e
-	ld (bc),a
-	scf
-	ld c,040h
-	scf
-	adc a,d
-	ld b,d
-	ld (hl),053h
-	ld b,c
-	ld h,070h
-	rst 38h
-	ld bc,03436h
-	inc bc
-	ld (hl),050h
-	ld b,c
-	ld (hl),086h
-	inc bc
-	scf
-	add hl,bc
-	nop
-	scf
-	cpl
-	ld b,e
-	scf
-	jr z,lb3c3h
-lb3c3h:
-	ld b,a
-	adc a,l
-	add a,e
-	ld (bc),a
-	ld b,(hl)
-	ld sp,042ffh
-	ld b,a
-	ld c,a
-	ld bc,08547h
-	ld (bc),a
-	ld b,a
-	inc sp
-	ld bc,02c37h
-	inc bc
-	scf
-	xor d
-	ld bc,04737h
-	ld b,e
-	jr c,lb449h
-	nop
-	ld c,b
-	ld c,l
-	rst 38h
-	inc bc
-	ld b,a
-lb3e5h:
-	ld d,b
-	add a,c
-	inc bc
-	ld c,b
-	ld l,c
-	add a,b
-	ld bc,01828h
-	inc bc
-	jr z,$-122
-	ld bc,08228h
-	ld (bc),a
-	ld h,056h
-	nop
-	ld (hl),033h
-	ld (bc),a
-	ld (hl),032h
-	ld b,b
-	ld b,(hl)
-	ld a,(hl)
-lb400h:
-	inc bc
-	ld b,(hl)
-	ld c,d
-	nop
-	ld b,(hl)
-	ld c,l
-	rst 38h
-	ld bc,lab35h
-	add a,e
-	ld bc,09325h
-	inc bc
-	ld h,089h
-	nop
-	ld (hl),0b2h
-	add a,d
-	nop
-	ld (hl),032h
-	ld (bc),a
-	dec (hl)
-	dec (hl)
-	rst 38h
-	nop
-	dec (hl)
-	or d
-	add a,d
-	ld b,b
-	dec (hl)
-	ccf
-	ld bc,laf34h+1
-	jp 02501h
-	ld a,h
-	rst 38h
-	ld bc,0ae36h
-	add a,e
-	ld b,c
-	ld h,079h
-	nop
-	ld (hl),0b2h
-	add a,d
-	ld b,b
-	ld (hl),03dh
-	rst 38h
-	ld b,c
-	ld d,(hl)
-	xor d
-	ld b,d
-	ld d,(hl)
-	ld (hl),e
-	ld b,b
-	ld d,(hl)
-	ld c,a
-	ld b,e
-	ld d,(hl)
-	xor e
-	rst 38h
-	nop
-	ld d,a
-lb449h:
-	ld (05602h),a
-	cpl
-	ld bc,09346h
-	inc bc
-	ld b,a
-	adc a,(hl)
-	rst 38h
-	inc bc
-	rla
-	xor d
-	nop
-	rla
-	ld (01702h),a
-	halt
-	ld bc,lac17h
-	rst 38h
-	ld (bc),a
-	ld c,c
-	ld d,h
-	ld bc,0ac49h
-	inc bc
-	ld c,c
-	add a,b
-	ld (bc),a
-	ld c,c
-	ld d,h
-	nop
-	ld c,c
-	inc (hl)
-lb470h:
-	inc bc
-	ld c,c
-	xor h
-	rst 38h
-	ld b,c
-	add hl,sp
-	ld h,b
-	ld b,b
-	add hl,sp
-	ld d,b
-	rst 38h
-	ld b,c
-	add hl,sp
-	add a,b
-	ld b,b
-	add hl,sp
-	ld (hl),b
-lb481h:
-	rst 38h
-	ld b,c
-	add hl,sp
-	and b
-	ld b,b
-	add hl,sp
-	sub b
-	rst 38h
-	nop
-	ld d,l
-	ld d,b
-	inc bc
-	ld d,(hl)
-	ld l,e
-	ld bc,09156h
-	add a,e
-	ld b,c
-	ld b,(hl)
-	dec sp
-	nop
-	ld d,(hl)
-	ld d,b
-	ld (bc),a
-	ld d,l
-	dec d
-	ld bc,03335h
-	add a,e
-	ld bc,08b35h
-	add a,e
-	rst 38h
-lb4a5h:
-	ld bc,lad36h
-	ld (bc),a
-	ld (hl),073h
-	ld b,b
-	ld b,(hl)
-	ld h,a
-	ld bc,lad36h
-	inc bc
-	ld (hl),0adh
-	nop
-	ld (hl),049h
-	rst 38h
-	inc bc
-	ld b,a
-	xor d
-	add a,d
-	ld b,b
-	ld b,a
-	ld d,b
-	ld b,d
-	ld b,(hl)
-	ld a,e
-	inc bc
-	ld b,a
-	xor d
-	add a,b
-	ld bc,0ae47h
-	ld (bc),a
-	ld b,a
-	ld de,003ffh
-	rla
-	sub b
-	nop
-	daa
-	cpl
-	inc bc
-	jr z,lb505h
-	ld bc,09218h
-	inc bc
-	jr lb470h
-	ld bc,la818h
-	inc bc
-	add hl,de
-	ld d,b
-	nop
-	add hl,de
-	ld (hl),b
-	ld (bc),a
-	add hl,de
-	ld l,080h
-	inc bc
-	add hl,de
-	ld l,a
-	nop
-	add hl,de
-	ld e,a
-	ld bc,07219h
-	ld (bc),a
-	jr lb481h
-	nop
-	jr z,$+50
-	ld (bc),a
-	daa
-	ld l,001h
-	rla
-	adc a,(hl)
-	rst 38h
-	ld (bc),a
-	jr z,$+50
-	add a,c
-	ld (bc),a
-	daa
-lb505h:
-	sub b
-	add a,c
-	ld (bc),a
-	daa
-	jr nc,lb50ch
-	daa
-lb50ch:
-	and b
-	ld (bc),a
-	daa
-	dec sp
-	add a,d
-	ld bc,08d17h
-	inc bc
-	rla
-	adc a,a
-	add a,b
-	inc bc
-	jr lb4a5h
-	add a,b
-	nop
-	jr $+115
-	inc bc
-	add hl,de
-	ld l,a
-	add a,b
-	inc bc
-	add hl,de
-	xor h
-	ld bc,la818h+1
-	ld (bc),a
-	add hl,de
-	ld c,l
-	nop
-	add hl,de
-	ld (hl),h
-	ld (bc),a
-	add hl,de
-	jr nc,lb533h
-lb533h:
-	add hl,de
-	ld h,b
-	nop
-	rla
-	sub b
-	ld (bc),a
-	rla
-	rla
-	nop
-	rla
-	inc (hl)
-	inc bc
-	rla
-	xor b
-	ld bc,09817h
-	ld (bc),a
-	rla
-	ld (hl),h
-	ld bc,0b817h
-	ld bc,06e19h
-	ld (bc),a
-	jr $-112
-	nop
-	jr z,lb587h
-	add a,c
-	rst 38h
-	ld b,c
-	jr lb5c2h
-	ld (bc),a
-	jr lb596h
-	add a,c
-	nop
-	jr z,$+127
-	inc bc
-	jr z,$+55
-	rst 38h
-	inc bc
-	ld d,a
-	xor d
-	nop
-	ld d,a
-	ld l,002h
-	ld d,a
-	ld d,001h
-	ld d,a
-	ld h,h
-	inc bc
-	ld d,a
-	inc l
-	add a,b
-	inc bc
-	ld e,b
-	jr nz,lb577h
-lb577h:
-	ld e,b
-	ld c,h
-	inc bc
-	ld e,b
-	ld a,e
-	add a,b
-	ld (bc),a
-	ld d,a
-	or b
-	nop
-	ld d,a
-	dec l
-	ld (bc),a
-	ld d,a
-	ld d,001h
-lb587h:
-	ld d,a
-	xor h
-	rst 38h
-	ld bc,03636h
-	add a,d
-	add a,e
-	ld bc,02726h
-	inc bc
-	ld h,06ch
-	nop
-lb596h:
-	ld (hl),078h
-	add a,e
-	nop
-	ld b,(hl)
-	ld (hl),082h
-	ld bc,05926h
-	ld (bc),a
-	ld h,034h
-	nop
-	ld b,(hl)
-	ld (hl),0ffh
-	ld b,c
-	daa
-	ld d,e
-	ld bc,lb027h
-	ld b,e
-lb5aeh:
-	daa
-	jr nc,lb5b3h
-	daa
-	dec d
-lb5b3h:
-	nop
-	daa
-	add hl,hl
-	rst 38h
-	ld b,d
-	scf
-	ld h,b
-	ld b,e
-lb5bbh:
-	scf
-	ld a,c
-lb5bdh:
-	rst 38h
-	ld (bc),a
-	daa
-	ld (hl),h
-	nop
-lb5c2h:
-	daa
-	ld e,c
-	add a,d
-	nop
-	daa
-	ld sp,02703h
-	xor l
-	ld (bc),a
-	daa
-	ld (hl),h
-	ld b,c
-	daa
-	adc a,(hl)
-	inc bc
-	daa
-	or b
-	rst 38h
-	ld (bc),a
-	ld b,a
-	ld h,h
-	add a,c
-	ld (bc),a
-	ld b,a
-	jr lb620h
-	ld b,a
-	adc a,l
-	rst 38h
-	inc bc
-	jr z,lb64eh
-	nop
-	jr z,lb646h
-	add a,d
-	ld bc,09328h
-	inc bc
-	jr z,$-95
-	add a,b
-	ld (bc),a
-	jr z,lb667h
-	ld bc,0ac28h
-	ld (bc),a
-	jr z,lb60ch
-	rst 38h
-	ld (bc),a
-	jr z,lb670h
-	ld b,c
-	jr z,lb655h
-	ld (bc),a
-	jr z,$+24
-	add a,c
-	inc bc
-	jr z,$+110
-	add a,c
-	nop
-	jr z,$+51
-	inc bc
-	jr z,lb5bdh
-lb60ch:
-	rst 38h
-	inc bc
-	jr c,lb5bbh
-	nop
-	jr c,lb644h
-	ld b,d
-	jr c,lb66ah
-	ld bc,0ab38h
-	add a,d
-	nop
-	jr c,lb5aeh
-	rst 38h
-	ld (bc),a
-	ld c,b
-lb620h:
-	ld (hl),c
-	ld b,d
-	ld c,b
-	dec h
-	inc bc
-	ld c,b
-lb626h:
-	xor d
-	rst 38h
-	inc bc
-	ld c,b
-	ld c,d
-	ld b,c
-	ld c,b
-	ld b,a
-	inc bc
-	ld c,b
-	xor e
-	add a,b
-	add a,c
-	ld (bc),a
-	ld c,b
-	ld d,(hl)
-	add a,c
-	nop
-	ld c,b
-	ld sp,04802h
-	ld d,0ffh
-	ld b,c
-	add hl,hl
-	ld l,b
-	ld (bc),a
-	add hl,hl
-	sub b
-lb644h:
-	add a,c
-	ld (bc),a
-lb646h:
-	add hl,hl
-	ld (02900h),a
-	cpl
-	ld b,c
-	add hl,hl
-	ld l,b
-lb64eh:
-	inc bc
-	add hl,hl
-	xor (hl)
-	nop
-	add hl,hl
-	inc sp
-	rst 38h
-lb655h:
-	ld b,d
-	ld d,a
-	ld l,(hl)
-	ld bc,lab55h+2
-	add a,e
-	ld (bc),a
-	ld d,a
-	dec sp
-	ld b,b
-	ld d,a
-	jr c,lb666h
-	ld d,a
-	xor d
-	rst 38h
-lb666h:
-	inc bc
-lb667h:
-	ld d,a
-	dec (hl)
-	add a,c
-lb66ah:
-	nop
-	ld d,a
-	inc l
-	ld b,e
-	ld d,a
-	ld h,(hl)
-lb670h:
-	ld bc,laf57h
-	add a,e
-	ld (bc),a
-	ld d,a
-	scf
-	nop
-	ld d,a
-	ld (hl),a
-	ld (bc),a
-	ld d,a
-	rla
-	rst 38h
-	nop
-	ld h,a
-	sub b
-	add a,d
-	add a,e
-	ld b,b
-	ld h,a
-	ld hl,06701h
-	ld (hl),d
-	add a,e
-	add a,d
-	ld b,c
-	ld h,a
-	and a
-	rst 38h
-lb68fh:
-	ld bc,07367h
-	add a,d
-	ld b,c
-	ld h,a
-	adc a,(hl)
-	inc bc
-	ld h,a
-	ld h,(hl)
-	ld (bc),a
-	ld h,a
-	dec a
-	ld bc,lb167h
-	nop
-	ld h,a
-	jr nz,$+1
-	nop
-	ld d,05dh
-	inc bc
-	ld d,03eh
-	add a,b
-	inc bc
-	ld d,071h
-	ld b,c
-	ld d,09ch
-	ld (bc),a
-	ld d,017h
-	rst 38h
-	inc bc
-	rla
-	ld c,a
-	ld b,c
-	rla
-	ld (hl),h
-	nop
-	rla
-	ld e,c
-	add a,e
-	ld (bc),a
-	ld d,0a7h
-	rst 38h
-	ld b,c
-	jr lb738h
-	nop
-	jr lb722h
-	add a,e
-	ld b,d
-	rla
-	ld (hl),a
-	ld b,c
-	rla
-	ld a,b
-	nop
-	rla
-	ld e,d
-	inc bc
-	jr lb707h
-	rst 38h
-	ld bc,0ae18h
-	ld b,d
-	jr lb747h
-	nop
-	jr lb667h
-	ld bc,0ae18h
-	ld b,d
-	jr $+56
-	inc bc
-	jr lb68fh
-	nop
-	jr lb74ah
-	add a,d
-	rst 38h
-	ld b,c
-	jr lb751h
-	nop
-	jr $+94
-	add a,e
-	rst 38h
-	ld (bc),a
-	scf
-	ld e,h
-	ld b,b
-	scf
-	ld a,041h
-	scf
-	ld a,e
-	ld b,e
-	scf
-	sbc a,b
-	rst 38h
-	inc bc
-	scf
-	ld d,l
-	add a,b
-	ld (bc),a
-lb707h:
-	scf
-	inc hl
-	add a,b
-	rst 38h
-	inc bc
-	ld c,c
-	ld d,(hl)
-	add a,b
-	ld b,e
-	ld c,d
-	add a,l
-	ld b,d
-	ld c,b
-	dec e
-	rst 38h
-	ld bc,06c5ah
-	add a,d
-	ld bc,0914ah
-	ld b,d
-	ld c,d
-	ld l,e
-	inc bc
-	ld c,d
-lb722h:
-	xor c
-	nop
-	ld e,d
-	inc sp
-	add a,d
-	nop
-	ld l,d
-	add hl,sp
-	rst 38h
-	inc bc
-	ld l,b
-	ld (05801h),a
-	ld d,(hl)
-	inc bc
-	ld e,b
-	ld d,d
-	ld bc,05348h
-	add a,e
-lb738h:
-	ld (bc),a
-	ld c,b
-	rla
-	nop
-	ld l,b
-	ld e,a
-	rst 38h
-	ld bc,02649h
-	ld (bc),a
-	ld c,c
-	ld h,081h
-	ld (bc),a
-lb747h:
-	ld c,b
-	ld (hl),d
-	ld b,b
-lb74ah:
-	ld e,b
-	ld (hl),l
-	inc bc
-	ld e,c
-	ld l,0ffh
-	ld (bc),a
-lb751h:
-	ld e,c
-	ld (hl),d
-	add a,c
-	nop
-	ld l,c
-	sub d
-	add a,d
-	inc bc
-	ld l,d
-	ld l,a
-	add a,b
-	ld b,c
-	ld e,d
-	ld (hl),e
-	rst 38h
-	ld (bc),a
-	ld l,c
-	sub h
-	ld b,c
-	ld e,c
-	ld c,b
-	inc bc
-	ld e,d
-	ld b,c
-	ld b,c
-	ld e,d
-	ld (hl),e
-	nop
-	ld e,d
-	ld d,b
-	inc bc
-	ld e,d
-	ld c,(hl)
-	nop
-	ld l,d
-	or h
-	rst 38h
-	ld bc,02859h
-	ld (bc),a
-	ld e,b
-	ld (hl),d
-lb77ch:
-	add a,c
-	ld (bc),a
-	ld e,b
-	ld d,b
-	nop
-	ld l,b
-	inc l
-lb783h:
-	ld (bc),a
-	ld l,b
-	dec e
-	inc bc
-	ld l,b
-	ld c,l
-	ld bc,02758h
-	inc bc
-	ld e,c
-	dec c
-	nop
-	ld l,c
-	ld a,c
-	rst 38h
-	ld bc,06869h
-	inc bc
-	ld l,d
-	ld l,000h
-	ld l,d
-	dec a
-	add a,e
-	ld bc,0686ah
-	ld (bc),a
-	ld l,c
-	ld d,c
-	nop
-	ld l,c
-	inc l
-	add a,d
-	rst 38h
-	ld bc,06864h
-	ld (bc),a
-	ld h,h
-	add hl,hl
-	add a,c
-	ld (bc),a
-	ld h,h
-	inc de
-	nop
-	ld h,h
-	ld l,001h
-	ld h,h
-	ld l,b
-	inc bc
-	ld h,h
-	adc a,a
-	nop
-	ld h,h
-	jr nz,$+1
-	inc bc
-	ld h,h
-	and e
-	add a,b
-	ld (bc),a
-	ld h,h
-	add hl,de
-	rst 38h
-	ld b,e
-	rla
-	and b
-	ld b,d
-	rla
-	jr nz,$+1
-	ld bc,07917h
-	add a,b
-	ld (bc),a
-	rla
-	add hl,de
-	ld b,c
-	rla
-	and b
-	nop
-	rla
-	ld a,c
-	inc bc
-	rla
-	xor l
-	nop
-	rla
-	ld d,b
-	rst 38h
-	inc bc
-	ld c,c
-	add a,b
-	add a,c
-	ld (bc),a
-	ld c,c
-	ld d,b
-	add a,c
-	rst 38h
-	nop
-	jr c,lb783h
-	inc bc
-	jr c,lb77ch
-	nop
-	ld c,b
-	ld (hl),l
-	ld b,d
-	ld c,b
-	inc (hl)
-	ld bc,09538h
-	inc bc
-	jr c,lb861h
-	ld b,c
-	jr z,lb83ah
-	rst 38h
-	ld (bc),a
-	ld c,b
-	inc sp
-	nop
-	ld c,b
-	ld d,c
-	ld (bc),a
-	ld b,(hl)
-	rla
-	ld bc,la826h
-	inc bc
-	daa
-	xor d
-	nop
-	ld b,a
-	xor a
-	ld (bc),a
-	ld b,(hl)
-	ld d,a
-	ld bc,04726h
-	inc bc
-	daa
-	ld l,e
-	nop
-	scf
-	xor a
-	ld (bc),a
-	ld (hl),093h
-	nop
-	ld (hl),030h
-	inc bc
-	scf
-	ld a,(bc)
-	ld bc,04737h
-	inc bc
-	scf
-	ld l,d
-	ld (bc),a
-	scf
-	dec d
-	nop
-	scf
-	ld l,002h
-	ld (hl),095h
-	ld bc,0a336h
-lb83ah:
-	inc bc
-	scf
-	ld l,e
-	ld bc,04727h
-	ld (bc),a
-	ld h,054h
-	nop
-	ld b,(hl)
-	xor (hl)
-	inc bc
-	ld b,a
-	xor h
-	ld bc,la826h+1
-	ld (bc),a
-	ld h,015h
-	nop
-	ld b,(hl)
-	ld c,(hl)
-	inc bc
-	ld c,b
-	inc l
-	ld bc,06348h
-	inc bc
-	ld c,b
-	adc a,a
-	rst 38h
-	ld bc,04f47h
-	ld (bc),a
-	ld b,(hl)
-lb861h:
-	ld d,001h
-	ld h,0adh
-	inc bc
-	daa
-	xor d
-	nop
-	ld b,a
-	or b
-	ld (bc),a
-	ld b,(hl)
-	ld d,(hl)
-	ld bc,05226h
-	inc bc
-	daa
-	ld l,e
-	nop
-	scf
-	or d
-	ld (bc),a
-	ld (hl),094h
-	nop
-	ld (hl),032h
-	inc bc
-	scf
-	dec bc
-	ld bc,05037h
-	inc bc
-	scf
-	ld e,(hl)
-	ld (bc),a
-	scf
-	dec d
-	nop
-	scf
-	inc (hl)
-	ld (bc),a
-	ld (hl),096h
-	ld bc,0ae36h
-	inc bc
-	scf
-	ld l,e
-	ld bc,05227h
-	ld (bc),a
-	ld h,055h
-	nop
-	ld b,(hl)
-	xor a
-	inc bc
-	ld b,a
-	xor h
-	ld bc,lad27h
-	ld (bc),a
-	ld h,013h
-	nop
-	ld b,(hl)
-	ld d,e
-	inc bc
-	ld b,a
-	ld l,000h
-	ld b,a
-	inc l
-	rst 38h
-	ld (bc),a
-	ld b,(hl)
-	rla
-	ld bc,lb026h
-	inc bc
-	daa
-	xor h
-	nop
-	ld b,a
-	or l
-	ld (bc),a
-	ld b,(hl)
-	ld d,(hl)
-	ld bc,04d26h
-	inc bc
-	daa
-	ld l,e
-	nop
-	scf
-	or a
-	ld (bc),a
-	ld (hl),096h
-	nop
-	ld (hl),03ch
-	inc bc
-	scf
-	ld a,(bc)
-	ld bc,05737h
-	inc bc
-	scf
-	ld b,c
-	ld (bc),a
-	scf
-	inc de
-	nop
-	scf
-	inc a
-	ld (bc),a
-	ld (hl),096h
-	ld bc,laf34h+2
-	inc bc
-	scf
-	ld l,e
-	ld bc,04827h
-	ld (bc),a
-	ld h,055h
-	nop
-	ld b,(hl)
-	or l
-	inc bc
-	ld b,a
-	xor e
-	ld bc,0af27h
-	ld (bc),a
-	ld h,015h
-	nop
-	ld b,(hl)
-	ld e,e
-	inc bc
-	ld b,(hl)
-	ld b,b
-	rst 38h
-	inc bc
-	rla
-	xor l
-	add a,b
-	ld bc,0b017h
-	ld (bc),a
-	rla
-	inc de
-	nop
-	rla
-	ld a,c
-	ld b,e
-	rla
-	ld d,b
-	ld (bc),a
-	rla
-	inc de
-	add a,b
-	ld bc,0b017h
-	inc bc
-	rla
-	xor a
-	nop
-	rla
-	ld a,c
-	ld b,d
-	rla
-	adc a,b
-	rst 38h
-	ld (bc),a
-	scf
-	inc d
-	add a,b
-	inc bc
-	scf
-	xor (hl)
-	ld (bc),a
-	scf
-	ld (hl),b
-	rst 38h
-	ld bc,05447h
-	add a,d
-	ld b,e
-	ld b,a
-	adc a,h
-	ld bc,laf47h
-	add a,d
-	ld bc,05337h
-	add a,d
-	nop
-	ld b,a
-	ld d,h
-	ld (bc),a
-	ld b,a
-	ld d,e
-	ld b,b
-	ld d,a
-	xor d
-	rst 38h
-	nop
-	ld d,a
-	ld c,a
-	inc bc
-	ld e,b
-	ld d,h
-	ld b,c
-	ld e,b
-	adc a,c
-	ld (bc),a
-	ld e,b
-	sub a
-	ld bc,scan_15
-	ld (bc),a
-	ld e,b
-	ld l,000h
-	ld e,b
-	ld h,l
-	ld (bc),a
-	ld d,a
-	add hl,de
-	ld bc,08957h
-	ld (bc),a
-	ld d,a
-	djnz $+1
-	ld bc,0ac48h
-	add a,b
-	ld b,d
-	ld b,a
-	and d
-	inc bc
-	ld c,b
-	ld l,h
-	nop
-	ld c,b
-	ld e,e
-	add a,d
-	ld bc,08048h
-	rst 38h
-lb976h:
-	sub l
-lb977h:
-	cp c
-	xor b
-	cp c
-	or l
-	cp c
-	push bc
-	cp c
-	call z,0d3b9h
-	cp c
-	jp c,0e1b9h
-	cp c
-	ret pe
-	cp c
-	rst 28h
-	cp c
-	or 0b9h
-	adc a,(hl)
-	cp c
-	ld (bc),a
-	dec h
-lb990h:
-	ld l,c
-	inc bc
-	dec h
-	and (hl)
-	rst 38h
-	ld bc,05527h
-	ld (bc),a
-	ld h,0abh
-	nop
-	ld (hl),04bh
-	ld bc,05526h
-	inc bc
-	daa
-	dec d
-	nop
-	daa
-	inc l
-	rst 38h
-	ld (bc),a
-	ld b,(hl)
-	halt
-	ld bc,laf46h
-	nop
-	ld b,(hl)
-	ld l,(hl)
-	inc bc
-	ld b,a
-	ld c,(hl)
-	rst 38h
-	ld (bc),a
-	or l
-	ld a,(hl)
-	nop
-	or l
-	dec h
-	inc bc
-	or l
-	and l
-	ld bc,04db5h
-	inc bc
-	or (hl)
-	ld e,l
-	rst 38h
-	ld bc,0acc7h
-	nop
-	rst 0
-	add hl,hl
-	rst 38h
-	ld (bc),a
-	cp c
-	inc de
-	inc bc
-	cp c
-	adc a,h
-	rst 38h
-	ld bc,05628h
-	nop
-	jr z,lba23h
-	rst 38h
-	ld (bc),a
-	add hl,de
-	ld a,h
-	inc bc
-	add hl,de
-	and c
-	rst 38h
-	ld (bc),a
-	jr c,lb9fdh
-	inc bc
-	jr c,lb990h
-	rst 38h
-	inc bc
-	jr c,lb977h
-	ld (bc),a
-	scf
-	djnz $+1
-	ld (bc),a
-	ld b,a
-	djnz lb9f6h
-	ld c,b
-	xor h
-	rst 38h
-lb9f6h:
-	inc bc
-	ld c,b
-	xor b
-	ld (bc),a
-	ld b,a
-	djnz $+1
-lb9fdh:
-	scf
-	cp d
-	ld b,a
-	cp d
-	ld b,a
-	cp d
-	ccf
-	cp d
-	ccf
-	cp d
-	scf
-	cp d
-	ccf
-	cp d
-	scf
-	cp d
-	scf
-	cp d
-	scf
-	cp d
-	ld e,a
-	cp d
-	scf
-	cp d
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld d,a
-	cp d
-	ld e,e
-	cp d
-	ld l,a
-	cp d
-	ld d,e
-	cp d
-lba23h:
-	ld (hl),e
-	cp d
-	ld l,e
-	cp d
-	ld l,e
-	cp d
-	ld l,c
-	cp d
-	ld c,a
-	cp d
-	ld c,a
-	cp d
-	dec (hl)
-	cp e
-	ld a,0bbh
-	or d
-	cp d
-	or l
-	cp d
-	sub a
-	cp d
-	and h
-	cp d
-	or d
-	cp d
-	or l
-	cp d
-	dec (hl)
-	cp e
-	ld a,0bbh
-	or d
-	cp d
-	or l
-	cp d
-	sub a
-	cp d
-	xor e
-	cp d
-	or d
-	cp d
-	or l
-	cp d
-	cp b
-	cp d
-	rla
-	cp e
-	cp b
-	cp d
-	cp e
-	cp d
-	pop bc
-	cp d
-	jp nc,0e4bah
-	cp d
-	jp p,0ffbah
-	cp d
-	ld a,(bc)
-	cp e
-	inc d
-	cp e
-	or l
-	cp d
-	cp (hl)
-	cp d
-	cp (hl)
-	cp d
-	cp b
-	cp d
-	rla
-	cp e
-	or d
-	cp d
-	or l
-	cp d
-	cp b
-	cp d
-	rla
-	cp e
-	cp b
-	cp d
-	rla
-	cp e
-	cp b
-	cp d
-	rla
-	cp e
-	inc d
-	cp e
-	or l
-	cp d
-	inc d
-	cp e
-	or l
-	cp d
-	inc d
-	cp e
-	or l
-	cp d
-	inc d
-	cp e
-	or l
-	cp d
-	inc d
-	cp e
-	or l
-	cp d
-	inc d
-	cp e
-	or l
-	cp d
-lba97h:
-	add a,c
-	inc bc
-	inc bc
-	rlca
-	ld (bc),a
-	dec bc
-	inc b
-	inc bc
-	inc bc
-	dec bc
-	inc bc
-	inc bc
-	nop
-lbaa4h:
-	add a,c
-	ld c,h
-	inc bc
-	ld c,d
-	inc c
-	ld c,h
-	nop
-	add a,c
-	ld c,h
-	inc bc
-	ld c,(hl)
-	inc c
-	ld c,h
-	nop
-lbab2h:
-	djnz lbab7h
-	nop
-lbab5h:
-	djnz lbb03h
-lbab7h:
-	nop
-	djnz lbac1h
-	nop
-	djnz lbb06h
-	nop
-	djnz lbacfh
-	nop
-lbac1h:
-	inc bc
-	dec c
-	adc a,l
-	inc bc
-	dec bc
-	inc bc
-	rlca
-	rlca
-	dec bc
-	add hl,bc
-	inc c
-	inc c
-	dec bc
-	dec c
-lbacfh:
-	dec c
-	nop
-	nop
-	add a,e
-	ld c,(hl)
-	ld c,d
-	ld c,d
-	inc bc
-	ld c,h
-	ld (bc),a
-	ld c,e
-	add a,h
-	ld c,h
-	ld c,(hl)
-	ld c,e
-	ld c,e
-	inc bc
-	ld c,(hl)
-	add a,c
-	ld b,b
-	nop
-	dec b
-	dec bc
-	inc bc
-	rlca
-	ld (bc),a
-	ld a,(bc)
-	add a,(hl)
-	inc bc
-	dec bc
-	dec bc
-	ld a,(bc)
-	dec bc
-	nop
-	nop
-	ld b,04ch
-	ld (bc),a
-	ld c,d
-	ld (bc),a
-	ld b,a
-	inc bc
-	ld c,h
-	add a,e
-	ld c,l
-	ld c,h
-	ld b,b
-	nop
-	add a,c
-	dec bc
-	inc bc
-	rlca
-lbb03h:
-	ld (bc),a
-	dec bc
-	ld (bc),a
-lbb06h:
-	rlca
-	ex af,af'
-	dec bc
-	nop
-	add a,c
-	ld c,h
-	inc bc
-	ld c,d
-	add a,d
-	ld c,h
-	ld b,a
-	ld a,(bc)
-	ld c,h
-	nop
-	djnz lbb21h
-	nop
-	djnz lbb61h
-	nop
-	add a,l
-	rlca
-	dec bc
-	rlca
-	rlca
-	dec bc
-	dec bc
-lbb21h:
-	rlca
-	add a,(hl)
-	ld c,b
-	ld c,h
-	ld c,e
-	ld c,h
-	ld c,h
-	ld c,e
-	ld a,(bc)
-	ld c,b
-	nop
-	ld a,(bc)
-	rlca
-	ld b,003h
-	ld a,(bc)
-	ld c,b
-	ld b,04ch
-	nop
-	ex af,af'
-	rlca
-	ld (bc),a
-	inc bc
-	inc bc
-	dec bc
-	inc bc
-	inc bc
-	nop
-	inc b
-	ld c,b
-	add a,c
-	ld c,d
-	inc bc
-	ld c,b
-	ex af,af'
-	ld c,h
-	nop
-	ex af,af'
-	dec bc
-	add a,e
-	rlca
-	dec bc
-	rlca
-	inc bc
-	dec bc
-	ld (bc),a
-	inc bc
-	inc b
-	ld c,h
-	add a,c
-	ld c,(hl)
-	inc b
-	ld c,h
-	add a,h
-	ld b,a
-	ld c,b
-	ld b,a
-	ld b,a
-	inc bc
-	ld c,h
-	nop
-	djnz lbb64h
-lbb61h:
-	djnz lbbafh
-	nop
-lbb64h:
-	inc bc
-	nop
-	ld b,00bh
-	ld (bc),a
-	rlca
-	add a,l
-	dec bc
-	rlca
-	dec bc
-	rlca
-	rlca
-	inc bc
-	ld b,b
-	inc bc
-	ld c,h
-	add a,c
-	ld c,(hl)
-	inc b
-	ld c,h
-	add a,l
-	ld b,a
-	ld c,h
-	ld c,h
-	ld c,b
-	ld c,b
-	nop
-	adc a,b
-	dec c
-	dec bc
-	dec bc
-	dec c
-	dec c
-	dec bc
-	inc bc
-	dec bc
-	inc bc
-	dec c
-	inc b
-	dec bc
-	adc a,d
-	dec c
-	ld c,(hl)
-	ld c,h
-	ld c,h
-	ld c,e
-	ld c,e
-	ld c,h
-	ld c,h
-	ld c,(hl)
-	ld c,e
-	inc b
-	ld c,(hl)
-	add a,e
-	ld c,h
-	ld c,(hl)
-	ld c,e
-	nop
-	ex af,af'
-	dec c
-	ex af,af'
-	inc bc
-	inc bc
-	ld b,e
-	ld b,04eh
-	rlca
-	ld c,h
-	nop
-lbba9h:
-	pop de
-	cp e
-	pop de
-	cp e
-	push hl
-	cp e
-lbbafh:
-	push hl
-	cp e
-	ld sp,hl
-	cp e
-	dec c
-	cp h
-	dec hl
-	cp h
-	dec hl
-	cp h
-	dec hl
-	cp h
-	dec hl
-	cp h
-	dec hl
-	cp h
-	ccf
-	cp h
-	ccf
-	cp h
-	ccf
-	cp h
-	ld d,e
-	cp h
-	ld d,e
-	cp h
-	ld d,e
-	cp h
-	ld d,e
-	cp h
-	ld d,e
-	cp h
-	ld d,e
-	cp h
-	ld a,c
-	inc e
-	inc b
-	dec b
-	ld b,b
-	inc e
-	inc b
-	dec b
-	nop
-	inc bc
-	add hl,hl
-	add a,e
-	inc bc
-	ld b,03ah
-	add a,e
-	ld (bc),a
-	ld b,001h
-	ld (bc),a
-	ld e,010h
-	ld (bc),a
-	add hl,bc
-	ld e,0b0h
-	ld (bc),a
-	add hl,bc
-	inc bc
-	ld bc,la720h
-	dec b
-	add hl,bc
-	or b
-	and a
-	dec b
-	add hl,bc
-	ld bc,05002h
-	add a,a
-	dec b
-	ld b,018h
-	add a,a
-	dec b
-	ld b,000h
-	ld (bc),a
-	or b
-	dec de
-	inc bc
-	ex af,af'
-	jr lbc24h
-	inc b
-	ex af,af'
-	nop
-	inc bc
-	dec de
-	sbc a,e
-	inc b
-	ld b,03bh
-	sbc a,e
-	inc bc
-	ld b,001h
-	inc bc
-	ld (de),a
-	dec de
-	ld (bc),a
-	ld b,079h
-	dec de
-	ld (bc),a
-	ld b,001h
-	inc bc
-	sub b
-	sbc a,e
-	inc bc
-lbc24h:
-	ld b,070h
-	sbc a,e
-	ld (bc),a
-	ld b,001h
-	inc bc
-	dec d
-	ld a,(de)
-	ld bc,07a07h
-	ld a,(de)
-	ld bc,00107h
-	inc bc
-	ld e,d
-	xor c
-	ld bc,01507h
-	xor c
-	ld bc,00007h
-	ld (bc),a
-	ld e,089h
-	inc b
-	ld b,01eh
-	add hl,sp
-	inc b
-	rlca
-	inc bc
-	ld bc,0207eh
-	inc b
-	ex af,af'
-	ld a,(hl)
-	xor c
-	inc b
-	rlca
-	ld (bc),a
-	ld bc,05ecdh
-	cp h
+seq_pager_tab:
+	defw seq_tab_6c,seq_tab_80,seq_tab_a0,seq_tab_aa,seq_tab_be,seq_tab_ce,seq_tab_e2,seq_tab_e2
+	defw seq_tab_6c,seq_tab_ec,seq_tab_f6,seq_tab_14,seq_tab_6c,seq_tab_1e
+seq_tab_6c:
+	defw seq_b126,seq_b147,seq_b161,seq_b19d,seq_b1c7,seq_b1da,seq_b1f2,seq_b205
+	defw seq_b20c,seq_b21f
+seq_tab_80:
+	defw seq_b235,seq_b24e,seq_b25f,seq_b27c,seq_b2ab,seq_b2e2,seq_b307,seq_b307
+	defw seq_b314,seq_b32a,seq_b332,seq_b33f,seq_b353,seq_b353,seq_b35c,seq_b365
+seq_tab_a0:
+	defw seq_b37e,seq_b39c,seq_b3b0,seq_b3ca,seq_b3e3
+seq_tab_aa:
+	defw seq_b407,seq_b41c,seq_b42b,seq_b43a,seq_b447,seq_b454,seq_b461,seq_b474
+	defw seq_b47b,seq_b482
+seq_tab_be:
+	defw seq_b489,seq_b4a5,seq_b4a5,seq_b4b8,seq_b4cd,seq_b4ff,seq_b555,seq_b563
+seq_tab_ce:
+	defw seq_b58a,seq_b5a7,seq_b5b7,seq_b5be,seq_b5d5,seq_b5e0,seq_b5f8,seq_b60d
+	defw seq_b61e,seq_b628
+seq_tab_e2:
+	defw seq_b63e,seq_b655,seq_b666,seq_b67e,seq_b68f
+seq_tab_ec:
+	defw seq_b6a3,seq_b6b4,seq_b6c2,seq_b6d6,seq_b6ed
+seq_tab_f6:
+	defw seq_b6f5,seq_b702,seq_b70b,seq_b716,seq_b72b,seq_b73f,seq_b750,seq_b760
+	defw seq_b776,seq_b793,seq_b7a8,seq_b7bf,seq_b7c7,seq_b7ce,seq_b7e2
+seq_tab_14:
+	defw seq_b7eb,seq_b801,seq_b85c,seq_b8b1,seq_b900
+seq_tab_1e:
+	defw seq_b921,seq_b92c,seq_b945,seq_b964
+seq_b126:
+	defb 001h,028h,0a4h,002h,027h,074h,080h,042h,027h,017h,000h,027h,06fh,003h,027h,06ch
+	defb 081h,003h,028h,030h,001h,028h,080h,043h,028h,069h,040h,038h,0adh,002h,038h,02bh
+	defb 0ffh
+seq_b147:
+	defb 041h,026h,07ah,043h,027h,073h,041h,027h,0a9h,002h,026h,09ch,000h,036h,0adh,002h
+	defb 036h,06ah,001h,026h,02bh,083h,042h,026h,029h,0ffh
+seq_b161:
+	defb 001h,036h,0b0h,003h,036h,04ch,000h,036h,07bh,003h,036h,0abh,001h,026h,038h,003h
+	defb 028h,00bh,000h,038h,070h,003h,038h,088h,000h,038h,030h,001h,038h,069h,002h,038h
+	defb 016h,001h,028h,036h,002h,026h,0b5h,000h,036h,080h,002h,036h,050h,083h,001h,036h
+	defb 0b0h,002h,036h,030h,080h,002h,036h,017h,000h,036h,060h,0ffh
+seq_b19d:
+	defb 002h,037h,0afh,001h,037h,0aeh,002h,037h,06fh,080h,002h,037h,015h,000h,037h,03ah
+	defb 002h,036h,036h,041h,036h,060h,000h,036h,03ah,003h,037h,012h,001h,037h,0a9h,003h
+	defb 037h,0aah,000h,037h,02ch,003h,038h,06ch,081h,0ffh
+seq_b1c7:
+	defb 002h,037h,036h,083h,001h,037h,074h,003h,037h,074h,081h,003h,037h,08ah,082h,000h
+	defb 037h,033h,0ffh
+seq_b1da:
+	defb 002h,048h,070h,080h,002h,048h,013h,001h,048h,0ach,003h,048h,0a5h,080h,002h,048h
+	defb 013h,000h,048h,054h,003h,048h,08ch,0ffh
+seq_b1f2:
+	defb 042h,047h,05fh,003h,047h,0a7h,001h,047h,0aah,002h,047h,06fh,003h,047h,0a6h,000h
+	defb 047h,079h,0ffh
+seq_b205:
+	defb 043h,047h,083h,042h,047h,034h,0ffh
+seq_b20c:
+	defb 002h,046h,07bh,040h,046h,058h,043h,047h,058h,002h,046h,09ah,041h,046h,0abh,003h
+	defb 046h,0a3h,0ffh
+seq_b21f:
+	defb 000h,046h,05ah,081h,002h,046h,016h,083h,041h,046h,099h,000h,046h,05ah,003h,046h
+	defb 043h,082h,041h,046h,0a5h,0ffh
+seq_b235:
+	defb 002h,016h,020h,000h,016h,020h,003h,016h,0a0h,081h,003h,017h,09eh,081h,003h,018h
+	defb 0a7h,001h,018h,076h,002h,017h,059h,080h,0ffh
+seq_b24e:
+	defb 041h,016h,093h,043h,017h,09ch,000h,017h,020h,002h,017h,05ah,081h,042h,016h,09dh
+	defb 0ffh
+seq_b25f:
+	defb 000h,025h,03ah,082h,000h,035h,034h,042h,035h,026h,003h,035h,0a9h,040h,045h,099h
+	defb 001h,025h,02eh,002h,025h,06bh,003h,025h,0a9h,041h,025h,05dh,0ffh
+seq_b27c:
+	defb 000h,045h,031h,002h,045h,035h,001h,045h,0aah,002h,045h,016h,001h,035h,076h,003h
+	defb 035h,02ch,041h,025h,06dh,000h,035h,079h,002h,035h,015h,000h,035h,036h,083h,000h
+	defb 045h,0b0h,003h,045h,02bh,000h,045h,031h,003h,045h,0a8h,041h,045h,05dh,0ffh
+seq_b2ab:
+	defb 002h,027h,092h,040h,027h,0a0h,002h,026h,0b5h,001h,026h,0b6h,002h,026h,04ch,000h
+	defb 026h,080h,002h,026h,013h,000h,046h,061h,003h,047h,010h,001h,047h,077h,003h,047h
+	defb 06ah,000h,047h,061h,003h,048h,00bh,000h,048h,03eh,003h,048h,0ach,001h,028h,058h
+	defb 002h,028h,096h,001h,028h,0b5h,0ffh
+seq_b2e2:
+	defb 003h,027h,0abh,001h,027h,08fh,003h,028h,06ch,000h,028h,019h,002h,028h,055h,040h
+	defb 048h,099h,002h,046h,0b4h,000h,046h,07bh,002h,046h,056h,001h,036h,035h,003h,036h
+	defb 069h,041h,026h,070h,0ffh
+seq_b307:
+	defb 002h,048h,059h,001h,038h,05ch,003h,038h,08bh,000h,048h,059h,0ffh
+seq_b314:
+	defb 002h,037h,0b4h,000h,037h,033h,002h,037h,015h,001h,037h,0ach,003h,037h,0aah,000h
+	defb 037h,073h,043h,038h,050h,0ffh
+seq_b32a:
+	defb 042h,046h,02ah,003h,046h,093h,080h,0ffh
+seq_b332:
+	defb 042h,047h,031h,041h,047h,05dh,000h,047h,02eh,043h,047h,08fh,0ffh
+seq_b33f:
+	defb 001h,059h,0a6h,042h,059h,053h,040h,059h,046h,001h,059h,0a6h,003h,059h,088h,082h
+	defb 000h,059h,059h,0ffh
+seq_b353:
+	defb 043h,017h,057h,080h,042h,017h,01bh,080h,0ffh
+seq_b35c:
+	defb 042h,017h,06bh,080h,043h,017h,0aah,080h,0ffh
+seq_b365:
+	defb 002h,056h,05bh,001h,056h,090h,002h,055h,098h,000h,055h,030h,003h,056h,056h,001h
+	defb 056h,090h,003h,056h,098h,000h,056h,030h,0ffh
+seq_b37e:
+	defb 000h,038h,0ach,002h,038h,078h,000h,038h,04dh,083h,002h,037h,0b6h,001h,037h,0a8h
+	defb 042h,037h,08fh,001h,027h,081h,003h,028h,069h,080h,003h,028h,08bh,0ffh
+seq_b39c:
+	defb 043h,027h,02ah,000h,037h,0ach,083h,002h,037h,00eh,040h,037h,08ah,042h,036h,053h
+	defb 041h,026h,070h,0ffh
+seq_b3b0:
+	defb 001h,036h,034h,003h,036h,050h,041h,036h,086h,003h,037h,009h,000h,037h,02fh,043h
+	defb 037h,028h,000h,047h,08dh,083h,002h,046h,031h,0ffh
+seq_b3ca:
+	defb 042h,047h,04fh,001h,047h,085h,002h,047h,033h,001h,037h,02ch,003h,037h,0aah,001h
+	defb 037h,047h,043h,038h,06ah,000h,048h,04dh,0ffh
+seq_b3e3:
+	defb 003h,047h,050h,081h,003h,048h,069h,080h,001h,028h,018h,003h,028h,084h,001h,028h
+	defb 082h,002h,026h,056h,000h,036h,033h,002h,036h,032h,040h,046h,07eh,003h,046h,04ah
+	defb 000h,046h,04dh,0ffh
+seq_b407:
+	defb 001h,035h,0abh,083h,001h,025h,093h,003h,026h,089h,000h,036h,0b2h,082h,000h,036h
+	defb 032h,002h,035h,035h,0ffh
+seq_b41c:
+	defb 000h,035h,0b2h,082h,040h,035h,03fh,001h,035h,0afh,0c3h,001h,025h,07ch,0ffh
+seq_b42b:
+	defb 001h,036h,0aeh,083h,041h,026h,079h,000h,036h,0b2h,082h,040h,036h,03dh,0ffh
+seq_b43a:
+	defb 041h,056h,0aah,042h,056h,073h,040h,056h,04fh,043h,056h,0abh,0ffh
+seq_b447:
+	defb 000h,057h,032h,002h,056h,02fh,001h,046h,093h,003h,047h,08eh,0ffh
+seq_b454:
+	defb 003h,017h,0aah,000h,017h,032h,002h,017h,076h,001h,017h,0ach,0ffh
+seq_b461:
+	defb 002h,049h,054h,001h,049h,0ach,003h,049h,080h,002h,049h,054h,000h,049h,034h,003h
+	defb 049h,0ach,0ffh
+seq_b474:
+	defb 041h,039h,060h,040h,039h,050h,0ffh
+seq_b47b:
+	defb 041h,039h,080h,040h,039h,070h,0ffh
+seq_b482:
+	defb 041h,039h,0a0h,040h,039h,090h,0ffh
+seq_b489:
+	defb 000h,055h,050h,003h,056h,06bh,001h,056h,091h,083h,041h,046h,03bh,000h,056h,050h
+	defb 002h,055h,015h,001h,035h,033h,083h,001h,035h,08bh,083h,0ffh
+seq_b4a5:
+	defb 001h,036h,0adh,002h,036h,073h,040h,046h,067h,001h,036h,0adh,003h,036h,0adh,000h
+	defb 036h,049h,0ffh
+seq_b4b8:
+	defb 003h,047h,0aah,082h,040h,047h,050h,042h,046h,07bh,003h,047h,0aah,080h,001h,047h
+	defb 0aeh,002h,047h,011h,0ffh
+seq_b4cd:
+	defb 003h,017h,090h,000h,027h,02fh,003h,028h,02fh,001h,018h,092h,003h,018h,094h,001h
+	defb 018h,0a8h,003h,019h,050h,000h,019h,070h,002h,019h,02eh,080h,003h,019h,06fh,000h
+	defb 019h,05fh,001h,019h,072h,002h,018h,08ch,000h,028h,030h,002h,027h,02eh,001h,017h
+	defb 08eh,0ffh
+seq_b4ff:
+	defb 002h,028h,030h,081h,002h,027h,090h,081h,002h,027h,030h,001h,027h,0a0h,002h,027h
+	defb 03bh,082h,001h,017h,08dh,003h,017h,08fh,080h,003h,018h,08ah,080h,000h,018h,071h
+	defb 003h,019h,06fh,080h,003h,019h,0ach,001h,019h,0a8h,002h,019h,04dh,000h,019h,074h
+	defb 002h,019h,030h,000h,019h,060h,000h,017h,090h,002h,017h,017h,000h,017h,034h,003h
+	defb 017h,0a8h,001h,017h,098h,002h,017h,074h,001h,017h,0b8h,001h,019h,06eh,002h,018h
+	defb 08eh,000h,028h,034h,081h,0ffh
+seq_b555:
+	defb 041h,018h,06ah,002h,018h,03bh,081h,000h,028h,07dh,003h,028h,035h,0ffh
+seq_b563:
+	defb 003h,057h,0aah,000h,057h,02eh,002h,057h,016h,001h,057h,064h,003h,057h,02ch,080h
+	defb 003h,058h,020h,000h,058h,04ch,003h,058h,07bh,080h,002h,057h,0b0h,000h,057h,02dh
+	defb 002h,057h,016h,001h,057h,0ach,0ffh
+seq_b58a:
+	defb 001h,036h,036h,082h,083h,001h,026h,027h,003h,026h,06ch,000h,036h,078h,083h,000h
+	defb 046h,036h,082h,001h,026h,059h,002h,026h,034h,000h,046h,036h,0ffh
+seq_b5a7:
+	defb 041h,027h,053h,001h,027h,0b0h,043h,027h,030h,002h,027h,015h,000h,027h,029h,0ffh
+seq_b5b7:
+	defb 042h,037h,060h,043h,037h,079h,0ffh
+seq_b5be:
+	defb 002h,027h,074h,000h,027h,059h,082h,000h,027h,031h,003h,027h,0adh,002h,027h,074h
+	defb 041h,027h,08eh,003h,027h,0b0h,0ffh
+seq_b5d5:
+	defb 002h,047h,064h,081h,002h,047h,018h,043h,047h,08dh,0ffh
+seq_b5e0:
+	defb 003h,028h,06bh,000h,028h,060h,082h,001h,028h,093h,003h,028h,09fh,080h,002h,028h
+	defb 076h,001h,028h,0ach,002h,028h,015h,0ffh
+seq_b5f8:
+	defb 002h,028h,075h,041h,028h,057h,002h,028h,016h,081h,003h,028h,06ch,081h,000h,028h
+	defb 031h,003h,028h,0b1h,0ffh
+seq_b60d:
+	defb 003h,038h,0abh,000h,038h,031h,042h,038h,054h,001h,038h,0abh,082h,000h,038h,091h
+	defb 0ffh
+seq_b61e:
+	defb 002h,048h,071h,042h,048h,025h,003h,048h,0aah,0ffh
+seq_b628:
+	defb 003h,048h,04ah,041h,048h,047h,003h,048h,0abh,080h,081h,002h,048h,056h,081h,000h
+	defb 048h,031h,002h,048h,016h,0ffh
+seq_b63e:
+	defb 041h,029h,068h,002h,029h,090h,081h,002h,029h,032h,000h,029h,02fh,041h,029h,068h
+	defb 003h,029h,0aeh,000h,029h,033h,0ffh
+seq_b655:
+	defb 042h,057h,06eh,001h,057h,0abh,083h,002h,057h,03bh,040h,057h,038h,003h,057h,0aah
+	defb 0ffh
+seq_b666:
+	defb 003h,057h,035h,081h,000h,057h,02ch,043h,057h,066h,001h,057h,0afh,083h,002h,057h
+	defb 037h,000h,057h,077h,002h,057h,017h,0ffh
+seq_b67e:
+	defb 000h,067h,090h,082h,083h,040h,067h,021h,001h,067h,072h,083h,082h,041h,067h,0a7h
+	defb 0ffh
+seq_b68f:
+	defb 001h,067h,073h,082h,041h,067h,08eh,003h,067h,066h,002h,067h,03dh,001h,067h,0b1h
+	defb 000h,067h,020h,0ffh
+seq_b6a3:
+	defb 000h,016h,05dh,003h,016h,03eh,080h,003h,016h,071h,041h,016h,09ch,002h,016h,017h
+	defb 0ffh
+seq_b6b4:
+	defb 003h,017h,04fh,041h,017h,074h,000h,017h,059h,083h,002h,016h,0a7h,0ffh
+seq_b6c2:
+	defb 041h,018h,073h,000h,018h,05ah,083h,042h,017h,077h,041h,017h,078h,000h,017h,05ah
+	defb 003h,018h,032h,0ffh
+seq_b6d6:
+	defb 001h,018h,0aeh,042h,018h,06bh,000h,018h,088h,001h,018h,0aeh,042h,018h,036h,003h
+	defb 018h,0a7h,000h,018h,05fh,082h,0ffh
+seq_b6ed:
+	defb 041h,018h,061h,000h,018h,05ch,083h,0ffh
+seq_b6f5:
+	defb 002h,037h,05ch,040h,037h,03eh,041h,037h,07bh,043h,037h,098h,0ffh
+seq_b702:
+	defb 003h,037h,055h,080h,002h,037h,023h,080h,0ffh
+seq_b70b:
+	defb 003h,049h,056h,080h,043h,04ah,085h,042h,048h,01dh,0ffh
+seq_b716:
+	defb 001h,05ah,06ch,082h,001h,04ah,091h,042h,04ah,06bh,003h,04ah,0a9h,000h,05ah,033h
+	defb 082h,000h,06ah,039h,0ffh
+seq_b72b:
+	defb 003h,068h,032h,001h,058h,056h,003h,058h,052h,001h,048h,053h,083h,002h,048h,017h
+	defb 000h,068h,05fh,0ffh
+seq_b73f:
+	defb 001h,049h,026h,002h,049h,026h,081h,002h,048h,072h,040h,058h,075h,003h,059h,02eh
+	defb 0ffh
+seq_b750:
+	defb 002h,059h,072h,081h,000h,069h,092h,082h,003h,06ah,06fh,080h,041h,05ah,073h,0ffh
+seq_b760:
+	defb 002h,069h,094h,041h,059h,048h,003h,05ah,041h,041h,05ah,073h,000h,05ah,050h,003h
+	defb 05ah,04eh,000h,06ah,0b4h,0ffh
+seq_b776:
+	defb 001h,059h,028h,002h,058h,072h,081h,002h,058h,050h,000h,068h,02ch,002h,068h,01dh
+	defb 003h,068h,04dh,001h,058h,027h,003h,059h,00dh,000h,069h,079h,0ffh
+seq_b793:
+	defb 001h,069h,068h,003h,06ah,02eh,000h,06ah,03dh,083h,001h,06ah,068h,002h,069h,051h
+	defb 000h,069h,02ch,082h,0ffh
+seq_b7a8:
+	defb 001h,064h,068h,002h,064h,029h,081h,002h,064h,013h,000h,064h,02eh,001h,064h,068h
+	defb 003h,064h,08fh,000h,064h,020h,0ffh
+seq_b7bf:
+	defb 003h,064h,0a3h,080h,002h,064h,019h,0ffh
+seq_b7c7:
+	defb 043h,017h,0a0h,042h,017h,020h,0ffh
+seq_b7ce:
+	defb 001h,017h,079h,080h,002h,017h,019h,041h,017h,0a0h,000h,017h,079h,003h,017h,0adh
+	defb 000h,017h,050h,0ffh
+seq_b7e2:
+	defb 003h,049h,080h,081h,002h,049h,050h,081h,0ffh
+seq_b7eb:
+	defb 000h,038h,095h,003h,038h,08bh,000h,048h,075h,042h,048h,034h,001h,038h,095h,003h
+	defb 038h,064h,041h,028h,03ah,0ffh
+seq_b801:
+	defb 002h,048h,033h,000h,048h,051h,002h,046h,017h,001h,026h,0a8h,003h,027h,0aah,000h
+	defb 047h,0afh,002h,046h,057h,001h,026h,047h,003h,027h,06bh,000h,037h,0afh,002h,036h
+	defb 093h,000h,036h,030h,003h,037h,00ah,001h,037h,047h,003h,037h,06ah,002h,037h,015h
+	defb 000h,037h,02eh,002h,036h,095h,001h,036h,0a3h,003h,037h,06bh,001h,027h,047h,002h
+	defb 026h,054h,000h,046h,0aeh,003h,047h,0ach,001h,027h,0a8h,002h,026h,015h,000h,046h
+	defb 04eh,003h,048h,02ch,001h,048h,063h,003h,048h,08fh,0ffh
+seq_b85c:
+	defb 001h,047h,04fh,002h,046h,016h,001h,026h,0adh,003h,027h,0aah,000h,047h,0b0h,002h
+	defb 046h,056h,001h,026h,052h,003h,027h,06bh,000h,037h,0b2h,002h,036h,094h,000h,036h
+	defb 032h,003h,037h,00bh,001h,037h,050h,003h,037h,05eh,002h,037h,015h,000h,037h,034h
+	defb 002h,036h,096h,001h,036h,0aeh,003h,037h,06bh,001h,027h,052h,002h,026h,055h,000h
+	defb 046h,0afh,003h,047h,0ach,001h,027h,0adh,002h,026h,013h,000h,046h,053h,003h,047h
+	defb 02eh,000h,047h,02ch,0ffh
+seq_b8b1:
+	defb 002h,046h,017h,001h,026h,0b0h,003h,027h,0ach,000h,047h,0b5h,002h,046h,056h,001h
+	defb 026h,04dh,003h,027h,06bh,000h,037h,0b7h,002h,036h,096h,000h,036h,03ch,003h,037h
+	defb 00ah,001h,037h,057h,003h,037h,041h,002h,037h,013h,000h,037h,03ch,002h,036h,096h
+	defb 001h,036h,0afh,003h,037h,06bh,001h,027h,048h,002h,026h,055h,000h,046h,0b5h,003h
+	defb 047h,0abh,001h,027h,0afh,002h,026h,015h,000h,046h,05bh,003h,046h,040h,0ffh
+seq_b900:
+	defb 003h,017h,0adh,080h,001h,017h,0b0h,002h,017h,013h,000h,017h,079h,043h,017h,050h
+	defb 002h,017h,013h,080h,001h,017h,0b0h,003h,017h,0afh,000h,017h,079h,042h,017h,088h
+	defb 0ffh
+seq_b921:
+	defb 002h,037h,014h,080h,003h,037h,0aeh,002h,037h,070h,0ffh
+seq_b92c:
+	defb 001h,047h,054h,082h,043h,047h,08ch,001h,047h,0afh,082h,001h,037h,053h,082h,000h
+	defb 047h,054h,002h,047h,053h,040h,057h,0aah,0ffh
+seq_b945:
+	defb 000h,057h,04fh,003h,058h,054h,041h,058h,089h,002h,058h,097h,001h,058h,0adh,002h
+	defb 058h,02eh,000h,058h,065h,002h,057h,019h,001h,057h,089h,002h,057h,010h,0ffh
+seq_b964:
+	defb 001h,048h,0ach,080h,042h,047h,0a2h,003h,048h,06ch,000h,048h,05bh,082h,001h,048h
+	defb 080h,0ffh
+seq_tab_b976:
+	defw seq_b995,seq_b9a8,seq_b9b5,seq_b9c5,seq_b9cc,seq_b9d3,seq_b9da,seq_b9e1
+	defw seq_b9e8,seq_b9ef,seq_b9f6,seq_b98e
+seq_b98e:
+	defb 002h,025h,069h,003h,025h,0a6h,0ffh
+seq_b995:
+	defb 001h,027h,055h,002h,026h,0abh,000h,036h,04bh,001h,026h,055h,003h,027h,015h,000h
+	defb 027h,02ch,0ffh
+seq_b9a8:
+	defb 002h,046h,076h,001h,046h,0afh,000h,046h,06eh,003h,047h,04eh,0ffh
+seq_b9b5:
+	defb 002h,0b5h,07eh,000h,0b5h,025h,003h,0b5h,0a5h,001h,0b5h,04dh,003h,0b6h,05dh,0ffh
+seq_b9c5:
+	defb 001h,0c7h,0ach,000h,0c7h,029h,0ffh
+seq_b9cc:
+	defb 002h,0b9h,013h,003h,0b9h,08ch,0ffh
+seq_b9d3:
+	defb 001h,028h,056h,000h,028h,04ah,0ffh
+seq_b9da:
+	defb 002h,019h,07ch,003h,019h,0a1h,0ffh
+seq_b9e1:
+	defb 002h,038h,019h,003h,038h,0a9h,0ffh
+seq_b9e8:
+	defb 003h,038h,08ch,002h,037h,010h,0ffh
+seq_b9ef:
+	defb 002h,047h,010h,003h,048h,0ach,0ffh
+seq_b9f6:
+	defb 003h,048h,0a8h,002h,047h,010h,0ffh
+list_tab_b9fd:
+	defw list_tab_ba37,list_tab_ba47,list_tab_ba47,list_tab_ba3f,list_tab_ba3f,list_tab_ba37,list_tab_ba3f,list_tab_ba37
+	defw list_tab_ba37,list_tab_ba37,list_tab_ba5f,list_tab_ba37,00000h,00000h,00000h,list_tab_ba57
+	defw list_tab_ba5b,list_tab_ba6f,list_tab_ba53,list_tab_ba73,list_tab_ba6b,list_tab_ba6b,list_tab_ba69,list_tab_ba4f
+	defw list_tab_ba4f,list_bb35,list_bb3e,list_bab2,list_bab5
+list_tab_ba37:
+	defw list_ba97,list_baa4,list_bab2,list_bab5
+list_tab_ba3f:
+	defw list_bb35,list_bb3e,list_bab2,list_bab5
+list_tab_ba47:
+	defw list_ba97,list_baab,list_bab2,list_bab5
+list_tab_ba4f:
+	defw list_bab8,list_bb17
+list_tab_ba53:
+	defw list_bab8,list_babb
+list_tab_ba57:
+	defw list_bac1,list_bad2
+list_tab_ba5b:
+	defw list_bae4,list_baf2
+list_tab_ba5f:
+	defw list_baff,list_bb0a,list_bb14,list_bab5,list_babe
+list_tab_ba69:
+	defw list_babe
+list_tab_ba6b:
+	defw list_bab8,list_bb17
+list_tab_ba6f:
+	defw list_bab2,list_bab5
+list_tab_ba73:
+	defw list_bab8,list_bb17,list_bab8,list_bb17,list_bab8,list_bb17,list_bb14,list_bab5
+	defw list_bb14,list_bab5,list_bb14,list_bab5,list_bb14,list_bab5,list_bb14,list_bab5
+	defw list_bb14,list_bab5
+list_ba97:
+	defb 081h,003h,003h,007h,002h,00bh,004h,003h,003h,00bh,003h,003h,000h
+list_baa4:
+	defb 081h,04ch,003h,04ah,00ch,04ch,000h
+list_baab:
+	defb 081h,04ch,003h,04eh,00ch,04ch,000h
+list_bab2:
+	defb 010h,003h,000h
+list_bab5:
+	defb 010h,04ch,000h
+list_bab8:
+	defb 010h,007h,000h
+list_babb:
+	defb 010h,049h,000h
+list_babe:
+	defb 010h,00fh,000h
+list_bac1:
+	defb 003h,00dh,08dh,003h,00bh,003h,007h,007h,00bh,009h,00ch,00ch,00bh,00dh,00dh,000h
+	defb 000h
+list_bad2:
+	defb 083h,04eh,04ah,04ah,003h,04ch,002h,04bh,084h,04ch,04eh,04bh,04bh,003h,04eh,081h
+	defb 040h,000h
+list_bae4:
+	defb 005h,00bh,003h,007h,002h,00ah,086h,003h,00bh,00bh,00ah,00bh,000h,000h
+list_baf2:
+	defb 006h,04ch,002h,04ah,002h,047h,003h,04ch,083h,04dh,04ch,040h,000h
+list_baff:
+	defb 081h,00bh,003h,007h,002h,00bh,002h,007h,008h,00bh,000h
+list_bb0a:
+	defb 081h,04ch,003h,04ah,082h,04ch,047h,00ah,04ch,000h
+list_bb14:
+	defb 010h,00bh,000h
+list_bb17:
+	defb 010h,048h,000h,085h,007h,00bh,007h,007h,00bh,00bh,007h,086h,048h,04ch,04bh,04ch
+	defb 04ch,04bh,00ah,048h,000h,00ah,007h,006h,003h,00ah,048h,006h,04ch,000h
+list_bb35:
+	defb 008h,007h,002h,003h,003h,00bh,003h,003h,000h
+list_bb3e:
+	defb 004h,048h,081h,04ah,003h,048h,008h,04ch,000h,008h,00bh,083h,007h,00bh,007h,003h
+	defb 00bh,002h,003h,004h,04ch,081h,04eh,004h,04ch,084h,047h,048h,047h,047h,003h,04ch
+	defb 000h,010h,003h,010h,04ch,000h,003h,000h,006h,00bh,002h,007h,085h,00bh,007h,00bh
+	defb 007h,007h,003h,040h,003h,04ch,081h,04eh,004h,04ch,085h,047h,04ch,04ch,048h,048h
+	defb 000h,088h,00dh,00bh,00bh,00dh,00dh,00bh,003h,00bh,003h,00dh,004h,00bh,08ah,00dh
+	defb 04eh,04ch,04ch,04bh,04bh,04ch,04ch,04eh,04bh,004h,04eh,083h,04ch,04eh,04bh,000h
+	defb 008h,00dh,008h,003h,003h,043h,006h,04eh,007h,04ch,000h
+rec_tab_bba9:
+	defw rec_bbd1,rec_bbd1,rec_bbe5,rec_bbe5,rec_bbf9,rec_bc0d,rec_bc2b,rec_bc2b
+	defw rec_bc2b,rec_bc2b,rec_bc2b,rec_bc3f,rec_bc3f,rec_bc3f,0bc53h,0bc53h
+	defw 0bc53h,0bc53h,0bc53h,0bc53h
+rec_bbd1:
+	defb 079h,01ch,004h,005h,040h,01ch,004h,005h,000h,003h,029h,083h,003h,006h,03ah,083h
+	defb 002h,006h,001h,002h
+rec_bbe5:
+	defb 01eh,010h,002h,009h,01eh,0b0h,002h,009h,003h,001h,020h,0a7h,005h,009h,0b0h,0a7h
+	defb 005h,009h,001h,002h
+rec_bbf9:
+	defb 050h,087h,005h,006h,018h,087h,005h,006h,000h,002h,0b0h,01bh,003h,008h,018h,01bh
+	defb 004h,008h,000h,003h
+rec_bc0d:
+	defb 01bh,09bh,004h,006h,03bh,09bh,003h,006h,001h,003h,012h,01bh,002h,006h,079h,01bh
+	defb 002h,006h,001h,003h,090h,09bh,003h,006h,070h,09bh,002h,006h,001h,003h
+rec_bc2b:
+	defb 015h,01ah,001h,007h,07ah,01ah,001h,007h,001h,003h,05ah,0a9h,001h,007h,015h,0a9h
+	defb 001h,007h,000h,002h
+rec_bc3f:
+	defb 01eh,089h,004h,006h,01eh,039h,004h,007h,003h,001h,07eh,020h,004h,008h,07eh,0a9h
+	defb 004h,007h,002h,001h
+lbc53h:
+	call 0bc5eh
 	ld a,(0e1f0h)
 	or a
 	ret z
@@ -5018,28 +2969,28 @@ lbe2dh:
 	call put_edc
 	jp put_edc
 lbe35h:
-	ld de,lba97h
+	ld de,list_ba97
 	ld hl,0db00h
 	call 08de8h
-	ld de,lbaa4h
+	ld de,list_baa4
 	ld hl,0db10h
 	call 08de8h
-	ld de,lbab2h
+	ld de,list_bab2
 	ld hl,0db20h
 	call 08de8h
-	ld de,lbab5h
+	ld de,list_bab5
 	ld hl,0db30h
 	call 08de8h
-	ld de,lba97h
+	ld de,list_ba97
 	ld hl,0db40h
 	call 08de8h
-	ld de,lbaa4h
+	ld de,list_baa4
 	ld hl,0db50h
 	call 08de8h
-	ld de,lbab2h
+	ld de,list_bab2
 	ld hl,0db60h
 	call 08de8h
-	ld de,lbab5h
+	ld de,list_bab5
 	ld hl,0db70h
 	jp 08de8h
 	jr nz,lbe8ch
@@ -5335,4 +3286,4 @@ lbf9fh:
 	nop
 	ret nz
 	ld hl,0d8a4h
-	jp lb3e5h
+	jp 0b3e5h
