@@ -351,22 +351,22 @@ list_kind2:
 	cp 002h
 	ret nz
 	jp page_a000_0a
-; 61EDh. Run the E220h handler and page bank 0E.
+; 61F8h.. Run the E220h handler and page bank 0E.
 run_0e:
 	call e220_04
 	jp page_a000_0e
-; 61F3h. Run the E220h handler and page bank 0A. A is the byte at E220h.
+; 61FEh.. Run the E220h handler and page bank 0A. A is the byte at E220h.
 run_0a:
 	call dispatch_e220
 	ld a,(0e220h)
 	and a
 	call after_123_pair_04
 	jp page_a000_0a
-; 61FFh. Run the E220h handler and page bank 08.
+; 620Bh.. Run the E220h handler and page bank 08.
 run_08:
 	call e220_04
 	jp page_a000_08
-; 6205h. Store 1 at D8A8h. pos0 below 60h uses L of 90h, otherwise 10h. Kind 16h forces A to 0Fh. Then the box at the 8002h list, and page pair 04 with bank 08.
+; 6211h.. Store 1 at D8A8h. pos0 below 60h uses L of 90h, otherwise 10h. Kind 16h forces A to 0Fh. Then the box at the 8002h list, and page pair 04 with bank 08.
 blit_16:
 	ld a,001h
 	ld (0d8a8h),a
@@ -398,7 +398,7 @@ e220_04:
 	ld a,(0e220h)
 	and a
 	jr back_04p
-; 6258h. A below 1 uses the list at 8010h, A of 1 uses 8012h, and any other A uses 8014h. seq_id becomes 4. Return through pair 04.
+; 6250h.. A below 1 uses the list at 8010h, A of 1 uses 8012h, and any other A uses 8014h. seq_id becomes 4. Return through pair 04.
 seq_pick:
 	cp 001h
 	ld hl,08010h
@@ -434,14 +434,14 @@ bar_step:
 	call draw_bar
 	call bar_rect
 	jr back_04p
-; 628Ch. D8E1h is 70h and D8E2h is 1. Copy the rows into the map.
+; 6299h.. D8E1h is 70h and D8E2h is 1. Copy the rows into the map.
 row_70:
 	ld hl,0d8e1h
 	ld (hl),070h
 	ld a,001h
 	ld (0d8e2h),a
 	jr map_rows
-; 6294h. D8E1h is 0 and D8E2h is 1. Copy the rows into the map.
+; 62A5h.. D8E1h is 0 and D8E2h is 1. Copy the rows into the map.
 row_00:
 	ld hl,0d8e1h
 	ld (hl),000h
@@ -512,7 +512,7 @@ row_byte:
 	dec c
 	jr nz,row_byte
 	ret
-; 62FEh. Page pair 2C. Add the next two bytes to DE, take B and C, and take HL from the following word. Return through banks 1-3.
+; 6302h.. Page pair 2C. Add the next two bytes to DE, take B and C, and take HL from the following word. Return through banks 1-3.
 add_2c:
 	call page_pair_2c
 	call lookup_word
@@ -533,7 +533,7 @@ add_2c:
 	ld h,(hl)
 	ld l,a
 	jr page_done
-; 6314h. Page pair 32. Blit the list at 8006h, then the list at 800Ah selected by A, eight pixels above. Return through banks 1-3.
+; 631Ah.. Page pair 32. Blit the list at 8006h, then the list at 800Ah selected by A, eight pixels above. Return through banks 1-3.
 blit_two:
 	push af
 	call page_pair_32
@@ -561,7 +561,7 @@ de_pos0:
 	ret nc
 	ld e,0a8h
 	ret
-; 633Eh. Page pair 32. Blit the list at 8008h, eight pixels above DE. Return through banks 1-3.
+; 634Ch.. Page pair 32. Blit the list at 8008h, eight pixels above DE. Return through banks 1-3.
 blit_08:
 	call page_pair_32
 	call de_pos0
@@ -572,7 +572,7 @@ blit_08:
 	call lookup_word_skip
 	call list_blit
 	jr page_done
-; 634Ch. Page pair 30 and return the word at 800Eh through banks 1-3.
+; 6361h.. Page pair 30 and return the word at 800Eh through banks 1-3.
 word_800e:
 	call page_pair_30
 	ld hl,0800eh
@@ -591,7 +591,7 @@ page_97:
 	or a
 	jp z,page_pair_30
 	jp page_pair_32
-; 6381h. Page pair 30. HL is the word to find in the 24h words at 800Ch. Carry and B are the index. Return through bank 09.
+; 6383h.. Page pair 30. HL is the word to find in the 24h words at 800Ch. Carry and B are the index. Return through bank 09.
 find_24:
 	call page_pair_30
 	push hl
@@ -626,20 +626,20 @@ find_miss:
 	jr nz,find_lp
 	and a
 	jr back_09c
-; 63A6h. Page from CA97h, step HL, and return A through bank 09.
+; 63AFh.. Page from CA97h, step HL, and return A through bank 09.
 byte_97:
 	call page_97
 	inc hl
 	ld a,(hl)
 	jr back_09c
-; 63ACh. Page from CA97h. A is the byte after the word at D7B7h. Return through bank 09.
+; 63B6h.. Page from CA97h. A is the byte after the word at D7B7h. Return through bank 09.
 byte_b7:
 	call page_ca97
 	ld hl,(0d7b7h)
 	inc hl
 	ld a,(hl)
 	jr back_09c
-; 63B4h. Page pair 30, walk the 8000h list, and return through bank 09.
+; 63C0h.. Page pair 30, walk the 8000h list, and return through bank 09.
 walk_09:
 	call page_pair_30
 	call walk_8000
@@ -669,7 +669,7 @@ list_30:
 	call lookup_word_skip
 	call walk_30
 	jr back_09c
-; 63E9h. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at D760h.
+; 63EBh.. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at D760h.
 clear_slots:
 	ld hl,0cc80h
 	ld bc,0007fh
@@ -680,13 +680,13 @@ clear_slots:
 	ld hl,0d760h
 	ld bc,0000fh
 	jp fill_byte
-; 63FAh. DE is IX+6.
+; 6406h.. DE is IX+6.
 ix_6:
 	push ix
 	pop de
 	ld a,006h
 	jp add_de_a
-; 6400h. Walk the 8008h list, store 1 at D7BBh, arm the span, and set seq_id to 4. Return through bank 0B.
+; 640Eh.. Walk the 8008h list, store 1 at D7BBh, arm the span, and set seq_id to 4. Return through bank 0B.
 span_seq:
 	call after_123_a000_09
 	call list_8008
@@ -697,12 +697,12 @@ span_seq:
 	ld (seq_id),a
 back_0b:
 	jp after_123_a000_0b
-; 640Eh. Call 0BB10h under bank 07 and return through bank 0B.
+; 6424h.. Call 0BB10h under bank 07 and return through bank 0B.
 bb10_0b:
 	call after_123_a000_07
 	call 0bb10h
 	jr back_0b
-; 6414h. CB4Bh clear returns. busy set returns. CB4Eh counts down from 10h, then bar_level. At 0, seq_id 0 sets handler 1Ch. Otherwise CA40h is cleared. Then draw_bar.
+; 642Ch.. CB4Bh clear returns. busy set returns. CB4Eh counts down from 10h, then bar_level. At 0, seq_id 0 sets handler 1Ch. Otherwise CA40h is cleared. Then draw_bar.
 bar_tick:
 	ld a,(discard_mode)
 	or a
@@ -731,7 +731,7 @@ bar_seq:
 	ld (0ca40h),a
 bar_draw:
 	jp draw_bar
-; 643Ah. Page pair 39 and copy the grid at (0, F0h), size 1 by 12h. Return through pair 0D.
+; 6460h.. Page pair 39 and copy the grid at (0, F0h), size 1 by 12h. Return through pair 0D.
 grid_f0:
 	call page_pair_39
 	ld de,000f0h
@@ -739,19 +739,19 @@ grid_f0:
 	call grid_page2_80
 back_0dp:
 	jp after_123_pair_0d
-; 6445h. Page pair 39. A is (HL), compared with FFh. Return through pair 0D.
+; 646Fh.. Page pair 39. A is (HL), compared with FFh. Return through pair 0D.
 cmp_39:
 	call page_pair_39
 	ld a,(hl)
 	cp 0ffh
 	jr back_0dp
-; 644Ch. Page bank 36 and copy a 2 by 1 grid. Return through pair 0D.
+; 6477h.. Page bank 36 and copy a 2 by 1 grid. Return through pair 0D.
 grid_36:
 	ld bc,00201h
 	call page_a000_36
 	call grid_lmmm3_both_c0
 	jr back_0dp
-; 6454h. Page bank 36. A is (HL). Return through pair 0D.
+; 6482h.. Page bank 36. A is (HL). Return through pair 0D.
 byte_36:
 	call page_a000_36
 	ld a,(hl)
@@ -772,12 +772,12 @@ bar_add:
 	inc hl
 	ld (hl),a
 	ret
-; 6498h. Page bank 38 and return the selected word through bank 0A.
+; 649Ch.. Page bank 38 and return the selected word through bank 0A.
 word_38:
 	call page_a000_38
 	call lookup_word
 	jp after_123_a000_0a
-; 649Fh. Page pair 32. D706h selects a word from the list at 8042h. Return through pair 0D.
+; 64A5h.. Page pair 32. D706h selects a word from the list at 8042h. Return through pair 0D.
 word_d706:
 	call page_pair_32
 	ld hl,08042h
@@ -785,14 +785,14 @@ word_d706:
 	ld a,(0d706h)
 	call lookup_word
 	jp after_123_pair_0d
-; 64AAh. Page pair 32, draw the list at HL, and return through bank 0A.
+; 64B7h.. Page pair 32, draw the list at HL, and return through bank 0A.
 lmmm_32:
 	call page_pair_32
 	call lookup_word_skip
 	call list_lmmm
 back_0a2:
 	jp after_123_a000_0a
-; 64B1h. Page pair 32. A selects a list and it is blitted at (0Ch, 94h). Return through bank 0A.
+; 64C3h.. Page pair 32. A selects a list and it is blitted at (0Ch, 94h). Return through bank 0A.
 blit_c94:
 	call page_pair_32
 	call lookup_word_skip
@@ -800,18 +800,18 @@ blit_c94:
 	ld de,00c94h
 	call list_blit
 	jr back_0a2
-; 64BEh. Page bank 06, call 0A543h, and return through banks 1-3.
+; 64D4h.. Page bank 06, call 0A543h, and return through banks 1-3.
 call_a543:
 	call page_a000_06
 	call 0a543h
 	jp page_123
-; 64C4h. Fill the E220h record at (10h, 98h) with B of 4, and page pair 0D.
+; 64DDh.. Fill the E220h record at (10h, 98h) with B of 4, and page pair 0D.
 rows_0d:
 	ld de,01098h
 	ld b,004h
 	call arm_box
 	jp page_pair_0d
-; 64CDh. Page pair 30, walk the list at 8016h, then fill the same record. Return through bank 09.
+; 64E8h.. Page pair 30, walk the list at 8016h, then fill the same record. Return through bank 09.
 rows_09:
 	call page_pair_30
 	ld hl,08016h
@@ -830,7 +830,7 @@ box_caa1:
 	add a,004h
 	ld e,a
 	jr box_draw
-; 650Ah. pos0 below 80h uses E of 80h, otherwise 20h. Draw the 99h box and outline it.
+; 650Ch.. pos0 below 80h uses E of 80h, otherwise 20h. Draw the 99h box and outline it.
 box_pos:
 	ld a,(pos0)
 	cp 080h
@@ -895,11 +895,11 @@ e220_st:
 	inc a
 	ld (0e222h),a
 	ret
-; 657Ch. Run the E220h handler and page bank 09.
+; 657Fh.. Run the E220h handler and page bank 09.
 e220_09:
 	call dispatch_e220
 	jp page_a000_09
-; 6582h. Run the E220h handler and page pair 0D.
+; 6585h.. Run the E220h handler and page pair 0D.
 e220_0d:
 	call dispatch_e220
 	jp page_pair_0d
@@ -1059,7 +1059,7 @@ page_seq:
 	cp 004h
 	jp z,page_pair_30
 	jp page_pair_32
-; 6680h. E22Dh set steps the record. A trigger edge stores 1 and returns. Otherwise C is 2 and E222h counts down into the step.
+; 6683h.. E22Dh set steps the record. A trigger edge stores 1 and returns. Otherwise C is 2 and E222h counts down into the step.
 wait_2:
 	ld hl,0e22dh
 	ld a,(hl)
@@ -1073,7 +1073,7 @@ wait_2:
 trig_ret:
 	ld (hl),001h
 	ret
-; 6690h. The same wait, with C of 1.
+; 6698h.. The same wait, with C of 1.
 wait_1:
 	ld hl,0e22dh
 	ld a,(hl)
@@ -1084,7 +1084,7 @@ wait_1:
 	jr nz,trig_ret
 	ld c,001h
 	jr wait_dec
-; 66A0h. The same wait, with C of 4.
+; 66AAh.. The same wait, with C of 4.
 wait_4:
 	ld hl,0e22dh
 	ld a,(hl)
@@ -5096,7 +5096,7 @@ probe_lp:
 	djnz probe_lp
 	and a
 	ret
-; 7F36h. HL is preserved. Carry when the tile at HL is blocked.
+; 7F37h.. HL is preserved. Carry when the tile at HL is blocked.
 blocked_hl:
 	push hl
 	call map_blocked
@@ -5326,7 +5326,7 @@ d900_ff:
 	ld a,(de)
 	ld (hl),a
 	jr d900_ff
-; 808Ch. Clear the slot bytes, then edge_id, index base 1, selects one of
+; 8096h.. Clear the slot bytes, then edge_id, index base 1, selects one of
 ; four handlers. DE is cell0.
 edge_set:
 	call wipe_slots
@@ -5610,7 +5610,7 @@ clamp_pos1_max:
 	ret c
 	ld b,0b7h
 	ret
-; 8254h. Page bank 38 and store the A713h byte for this pager at CA75h.
+; 823Ch.. Page bank 38 and store the A713h byte for this pager at CA75h.
 ; gfx_id 2 returns with A = 5Dh.
 ca75_38:
 	call page_a000_38
@@ -5624,7 +5624,7 @@ ca75_38:
 	ret nz
 	ld a,05dh
 	ret
-; 8268h. edge_id 1 stores 1 at cell0. edge_id 2 walks cell_fix: the first
+; 8257h.. edge_id 1 stores 1 at cell0. edge_id 2 walks cell_fix: the first
 ; byte is compared with C, and a match copies the next byte to cell0.
 ; FFh ends the list. Any other edge_id returns.
 fix_cell:
@@ -5666,7 +5666,7 @@ rest_a0:
 	pop af
 	push af
 	jp page_a000
-; 8294h. Save the bank at A000h, page bank 06, call 0ABBBh, and page the
+; 8290h.. Save the bank at A000h, page bank 06, call 0ABBBh, and page the
 ; saved bank back.
 bank_abbb:
 	ld a,(bank_a000)
@@ -5674,7 +5674,7 @@ bank_abbb:
 	call page_a000_06
 	call 0abbbh
 	jr rest_a0
-; 82A0h. A is vram_page. Clear that page.
+; 829Ch.. A is vram_page. Clear that page.
 clear_vp:
 	ld a,(vram_page)
 	jp clear_c0
@@ -5803,7 +5803,7 @@ grid_lp:
 	pop bc
 	djnz grid_lp
 	ret
-; 8365h. Page bank 38 and apply both indexes. gfx_id 2 stores 1 at lim0.
+; 836Ch.. Page bank 38 and apply both indexes. gfx_id 2 stores 1 at lim0.
 both_idx:
 	call page_a000_38
 	ld de,idx0
@@ -5832,7 +5832,7 @@ apply_idx:
 	ld a,(hl)
 	ld (de),a
 	ret
-; 8391h. D430h below 2, pager 7, cell0 of 1 through 3, and cell1 of 5 or 6
+; 839Fh.. D430h below 2, pager 7, cell0 of 1 through 3, and cell1 of 5 or 6
 ; stores 1 at CAA9h. Otherwise it stores 0.
 mark_caa9:
 	ld c,000h
@@ -5855,7 +5855,7 @@ caa9_st:
 	ld a,c
 	ld (0caa9h),a
 	ret
-; 83C4h. Pager 4 and screen 9 stores 1 at CA67h. Otherwise it stores 0.
+; 83C6h.. Pager 4 and screen 9 stores 1 at CA67h. Otherwise it stores 0.
 mark_ca67:
 	ld b,000h
 	ld a,(pager_index)
@@ -5910,7 +5910,7 @@ clear_cb80:
 	cp 008h
 	ret nz
 	jp 06a6bh
-; 8424h. Clear vram_page and CAFB. Blank the display, set register 0 to 7,
+; 8427h.. Clear vram_page and CAFB. Blank the display, set register 0 to 7,
 ; draw the list at AAE7h, and build the opening grids and colors.
 open_55:
 	xor a
@@ -6031,11 +6031,11 @@ colors_914:
 colors_c3c:
 	ld hl,0bc3ch
 	jr colors_hl
-; 850Fh. Set the colors at B97Dh.
+; 8511h.. Set the colors at B97Dh.
 colors_97d:
 	ld hl,0b97dh
 	jr colors_hl
-; 8512h. A selects a color list from the three words below.
+; 8516h.. A selects a color list from the three words below.
 colors_idx:
 	ld hl,color_3
 	call lookup_word
@@ -6147,20 +6147,20 @@ hdr_0a:
 	call page_a000_25
 	call unpack_vram_hdr
 	jp after_123_a000_0a
-; 85CFh. Unpack the header at B04Ah and return through bank 0A.
+; 85D3h.. Unpack the header at B04Ah and return through bank 0A.
 hdr_b04a:
 	ld de,0b04ah
 	jr hdr_0a
-; 85D4h. Unpack the header at B060h and return through bank 0A.
+; 85D8h.. Unpack the header at B060h and return through bank 0A.
 hdr_b060:
 	ld de,0b060h
 	jr hdr_0a
-; 85D9h. Page bank 25 and unpack B078h to E000h with address bit 16 set.
+; 85DDh.. Page bank 25 and unpack B078h to E000h with address bit 16 set.
 raw_b078:
 	call page_a000_25
 	ld de,0b078h
 	jr raw_e0
-; 85E1h. Page bank 25 and unpack B159h to E000h with address bit 16 set.
+; 85E5h.. Page bank 25 and unpack B159h to E000h with address bit 16 set.
 raw_b159:
 	call page_a000_25
 	ld de,0b159h
@@ -6170,12 +6170,12 @@ unpack_e0:
 	ld a,001h
 	call unpack_vram
 	jp after_123_a000_0a
-; 85F1h. Page bank 25 and unpack B1E6h to E000h with address bit 16 set.
+; 85F6h.. Page bank 25 and unpack B1E6h to E000h with address bit 16 set.
 raw_b1e6:
 	call page_a000_25
 	ld de,0b1e6h
 	jr raw_e0
-; 85F9h. Unpack the header at B2D5h, then reverse four bytes from F800h
+; 85FEh.. Unpack the header at B2D5h, then reverse four bytes from F800h
 ; to F890h, and return through bank 0A.
 rev_pair:
 	call page_a000_25
@@ -6186,11 +6186,11 @@ rev_pair:
 	ld de,0f890h
 	ld c,004h
 	jp vram_rev
-; 860Ch. Unpack the pager-12 room and return through bank 0A.
+; 8615h.. Unpack the pager-12 room and return through bank 0A.
 room_0a:
 	call unpack_12c
 	jp after_123_a000_0a
-; 8612h. Bit 6 of D7DAh clear returns. Otherwise unpack the pager-12 room.
+; 861Bh.. Bit 6 of D7DAh clear returns. Otherwise unpack the pager-12 room.
 door_bit:
 	ld a,(0d7dah)
 	bit 6,a
@@ -6492,7 +6492,7 @@ fill_e280_loop:
 	ld de,00008h
 	add ix,de
 	jr fill_e280_loop
-; 87E5h. Page bank 38, return the byte at A67Eh + A, and return through
+; 87E9h.. Page bank 38, return the byte at A67Eh + A, and return through
 ; banks 1-3.
 byte_67e:
 	call page_a000_38
@@ -6742,7 +6742,7 @@ clear_marks:
 	ld hl,0cb80h
 	ld bc,0005fh
 	jp fill_byte
-; 8997h. D8A4h set returns. Otherwise wait 200h iterations.
+; 8998h.. D8A4h set returns. Otherwise wait 200h iterations.
 spin_d8:
 	ld a,(0d8a4h)
 	and a
@@ -12744,7 +12744,7 @@ held_flag:
 	ld a,001h
 	ld (0cb76h),a
 	jr held_go
-; AEF4h. Save IX. phase 0 calls set_d446. phase 1 calls 079BCh.
+; AEF3h.. Save IX. phase 0 calls set_d446. phase 1 calls 079BCh.
 phase_call:
 	push ix
 	ld a,(phase)
@@ -13009,7 +13009,7 @@ drop_kind:
 	ld hl,0cb52h
 	ld (hl),a
 	ret
-; B0ACh. Copy 15h bytes from d7d0_src to D7D0h.
+; B0ADh.. Copy 15h bytes from d7d0_src to D7D0h.
 load_d7d0:
 	ld de,0d7d0h
 	ld hl,d7d0_src
@@ -13066,11 +13066,11 @@ test_bit:
 test_d7f0:
 	ld hl,0d7f0h
 	jr test_bit
-; B104h. Return bit A of the bytes at D8D8h.
+; B103h.. Return bit A of the bytes at D8D8h.
 test_d8d8:
 	ld hl,0d8d8h
 	jr test_bit
-; B10Ah. CA97h 0 stores 0 at D7BBh. Call 06361h. CA9Ch 0 returns.
+; B108h.. CA97h 0 stores 0 at D7BBh. Call 06361h. CA9Ch 0 returns.
 ; Otherwise store the E1E8h record with A = 0 and the last byte 0Eh.
 open_e1:
 	ld a,(0ca97h)
@@ -13100,7 +13100,7 @@ arm_e1:
 	inc l
 	ld (hl),00eh
 	ret
-; B12Eh. E1E8h 0 returns. E1E9h 0 counts E1EAh. CA97h set returns.
+; B132h.. E1E8h 0 returns. E1E9h 0 counts E1EAh. CA97h set returns.
 ; func_edge bit 3 stores 1 at D7BBh and clears the record.
 tick_e1:
 	ld hl,0e1e8h
@@ -15496,7 +15496,7 @@ box_99:
 	ld a,(vram_page)
 	ld c,007h
 	jp rect
-; BF0Eh. CAC7h of 2 waits for an edge. Otherwise bits 4 or 5 of input,
+; BF14h.. CAC7h of 2 waits for an edge. Otherwise bits 4 or 5 of input,
 ; or any edge, continue. Zero clears CAA8h and copies the saved rectangle
 ; back. A set byte clears it, fills 99h, and jumps to 0634Ch.
 box_input:

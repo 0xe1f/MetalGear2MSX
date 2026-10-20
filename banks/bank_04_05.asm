@@ -7153,7 +7153,7 @@ st_20b:
 	ld a,002h
 	ld (0d500h),a
 	ret
-; AF9Eh. CA77h set jumps to clr_ca26. The byte at D8A7h of 2 decrements and calls side_h. Another nonzero value stores 2 when edge_id is set. field_18 nonzero skips the dispatch. field_1f counts down and sets field_16 at 0. The state dispatches, then move_ld. State 3 through 6 calls arm_ca26. A state below 9 with field_18 of 0 jumps to 8728h. Otherwise field_18 counts down, fr_1d runs, a zero calls rel_fr, and the jump is to spr_kind.
+; AFA4h. CA77h set jumps to clr_ca26. The byte at D8A7h of 2 decrements and calls side_h. Another nonzero value stores 2 when edge_id is set. field_18 nonzero skips the dispatch. field_1f counts down and sets field_16 at 0. The state dispatches, then move_ld. State 3 through 6 calls arm_ca26. A state below 9 with field_18 of 0 jumps to 8728h. Otherwise field_18 counts down, fr_1d runs, a zero calls rel_fr, and the jump is to spr_kind.
 ca77_go:
 	ld a,(0ca77h)
 	and a

@@ -939,7 +939,7 @@ rows_list:
 	defb 015h,00ah,000h,019h,022h,00ah,01ch,0ffh
 	call read_pad
 	jr set_moved
-; A634h. Masks input and input_edge. The direction is stored at CB0Ch and the held bits at CB10h.
+; A639h.. Masks input and input_edge. The direction is stored at CB0Ch and the held bits at CB10h.
 read_pad:
 	ld c,00fh
 	ld a,(0ca9bh)
@@ -1247,7 +1247,7 @@ step_0_loop:
 	call z,09d03h
 	pop ix
 	ret
-; A86Fh. A zero byte jumps to 9CA1h. Any other byte joins the frame step.
+; A870h.. A zero byte jumps to 9CA1h. Any other byte joins the frame step.
 step_0a:
 	ld a,(de)
 	and a
@@ -2171,29 +2171,29 @@ res_dc7:
 	ld hl,0d7dch
 	res 7,(hl)
 	ret
-; AFD5h. Clears D7DCh bit 6.
+; AFCFh.. Clears D7DCh bit 6.
 res_dc6:
 	ld hl,0d7dch
 	res 6,(hl)
 	ret
-; AFE0h. Clears D7DCh bit 4 and D7E2h bit 6.
+; AFD5h.. Clears D7DCh bit 4 and D7E2h bit 6.
 res_dc4:
 	ld hl,0d7dch
 	res 4,(hl)
 	ld hl,0d7e2h
 	res 6,(hl)
 	ret
-; AFE6h. Clears D7DCh bit 3.
+; AFE0h.. Clears D7DCh bit 3.
 res_dc3:
 	ld hl,0d7dch
 	res 3,(hl)
 	ret
-; AFECh. Clears D7DCh bit 2.
+; AFE6h.. Clears D7DCh bit 2.
 res_dc2:
 	ld hl,0d7dch
 	res 2,(hl)
 	ret
-; AFFCh. Clears D7DCh bit 1, sets D7E4h bit 3, and stores 66h at D7A0h.
+; AFECh.. Clears D7DCh bit 1, sets D7E4h bit 3, and stores 66h at D7A0h.
 st_66:
 	ld hl,0d7dch
 	res 1,(hl)
@@ -2202,72 +2202,72 @@ st_66:
 	ld hl,0d7a0h
 	ld (hl),066h
 	ret
-; B002h. Clears D7DDh bit 7.
+; AFFCh.. Clears D7DDh bit 7.
 res_dd7:
 	ld hl,0d7ddh
 	res 7,(hl)
 	ret
-; B008h. Clears D7DDh bit 6.
+; B002h.. Clears D7DDh bit 6.
 res_dd6:
 	ld hl,0d7ddh
 	res 6,(hl)
 	ret
-; B00Eh. Clears D7DDh bit 4.
+; B008h.. Clears D7DDh bit 4.
 res_dd4:
 	ld hl,0d7ddh
 	res 4,(hl)
 	ret
-; B014h. Clears D7DEh bit 7.
+; B00Eh.. Clears D7DEh bit 7.
 res_de7:
 	ld hl,0d7deh
 	res 7,(hl)
 	ret
-; B01Ah. Clears D7DEh bit 5.
+; B014h.. Clears D7DEh bit 5.
 res_de5:
 	ld hl,0d7deh
 	res 5,(hl)
 	ret
-; B020h. Clears D7DEh bit 1.
+; B01Ah.. Clears D7DEh bit 1.
 res_de1:
 	ld hl,0d7deh
 	res 1,(hl)
 	ret
-; B028h. Sets D7DFh bit 2 and clears bit 1.
+; B020h.. Sets D7DFh bit 2 and clears bit 1.
 set_df:
 	ld hl,0d7dfh
 	set 2,(hl)
 	res 1,(hl)
 	ret
-; B031h. Clears D7DFh bit 0 and sets D7E0h bit 7.
+; B028h.. Clears D7DFh bit 0 and sets D7E0h bit 7.
 res_df0:
 	ld hl,0d7dfh
 	res 0,(hl)
 	inc hl
 	set 7,(hl)
 	ret
-; B037h. Clears D7E1h bit 0.
+; B031h.. Clears D7E1h bit 0.
 res_e1:
 	ld hl,0d7e1h
 	res 0,(hl)
 	ret
-; B03Dh. Clears D7E2h bit 7.
+; B037h.. Clears D7E2h bit 7.
 res_e2:
 	ld hl,0d7e2h
 	res 7,(hl)
 	ret
-; B043h. Sets D7E3h bit 3.
+; B03Dh.. Sets D7E3h bit 3.
 set_e3:
 	ld hl,0d7e3h
 	set 3,(hl)
 	ret
-; B04Eh. Sets CAACh and clears CABAh.
+; B043h.. Sets CAACh and clears CABAh.
 st_aac:
 	ld hl,0caach
 	ld (hl),001h
 	ld hl,0cabah
 	ld (hl),000h
 	ret
-; B054h. Sets D7D4h bit 7.
+; B04Eh.. Sets D7D4h bit 7.
 set_d4b:
 	ld hl,0d7d4h
 	set 7,(hl)
