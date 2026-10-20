@@ -1883,11 +1883,15 @@ sub_aba4h:
 	ld a,001h
 	ld (0caf6h),a
 	ret
+; ABB0h. Returns unless cell1 is 7, then jumps to 06AEAh.
+cell_7:
 labb0h:
 	ld a,(0ca51h)
 	cp 007h
 	ret nz
 	jp 06aeah
+; ABB9h. Pager 12h with cell 2,8 stores pos0 60h and pos1 70h.
+pg_12:
 sub_abb9h:
 	ld a,(0ca4ah)
 	ld c,a
@@ -1905,6 +1909,8 @@ sub_abb9h:
 	ld a,070h
 	ld (0cb05h),a
 	ret
+; ABD9h. gfx_id of 0 uses the list at AD0Ch. Any other value uses B1FEh.
+pick_list:
 labd9h:
 	ld a,(0ca76h)
 	and a
@@ -1923,6 +1929,8 @@ labeeh:
 	ld a,006h
 	call add_hl_a
 	jr labeeh
+; ABF9h. Adds the looked-up pair to pos0 and pos1.
+add_pos:
 labf9h:
 	dec hl
 	dec hl
@@ -1990,6 +1998,8 @@ lac45h:
 	cp 00ch
 	ret nz
 	jp 07ba1h
+; AC5Eh. The stream byte's low 6 bits become the pager.
+mask_pg:
 	call sub_aaf6h
 	ld a,(hl)
 	and 03fh
@@ -2032,6 +2042,8 @@ lacb2h:
 	xor a
 	ld (0d4e2h),a
 	jp 07a43h
+; ACB9h. CAF6h minus 2. Zero jumps to 06BE0h.
+dn_f6:
 lacb9h:
 	ld a,(0caf6h)
 	dec a
@@ -2043,6 +2055,8 @@ lacb9h:
 	ld (0c690h),a
 	ld (0d443h),a
 	jp 08d60h
+; ACCDh. Calls the stream reader, then the pager check, and jumps to 08D41h.
+to_d41:
 	call sub_aaf6h
 	push bc
 	call 07baah
@@ -2050,6 +2064,8 @@ lacb9h:
 	pop bc
 	call sub_abb9h
 	jp 08d41h
+; ACDEh. Bit 7 of A returns carry. Otherwise the pager selects a D580h byte.
+bit7_a:
 sub_acdeh:
 	ld b,a
 	rla
@@ -2069,6 +2085,8 @@ lacf1h:
 	jr z,lacfeh
 	inc hl
 	jr lacf1h
+; ACFEh. Bit 7 of the matched byte stores FFh. A clear bit stores 4.
+bit7_hl:
 lacfeh:
 	ld a,(hl)
 	rla
@@ -2078,6 +2096,8 @@ lacfeh:
 lad06h:
 	ld (de),a
 	ret
+; AD08h. Stores 1 through DE.
+st_one:
 lad08h:
 	ld a,001h
 	ld (de),a
@@ -4373,6 +4393,8 @@ lb7fbh:
 	ld c,b
 	inc b
 	rst 38h
+; B800h. Byte 1 below 2 returns carry. 4 or more jumps to the cell check.
+cp2_st:
 	ld a,(ix+001h)
 	cp 002h
 	ret c
@@ -4397,8 +4419,12 @@ lb80dh:
 	exx
 	call sub_b833h
 	jp lb8b9h
+; B833h. DE is DC28h, then it copies the record at HL.
+de_dc28:
 sub_b833h:
 	ld de,0dc28h
+; B836h. C is the count at HL. Each step writes a pair.
+cp_pairs:
 sub_b836h:
 	ld c,(hl)
 	inc hl
@@ -4443,10 +4469,14 @@ lb858h:
 	inc c
 	djnz lb83ah
 	ret
+; B867h. Fills 80h bytes at DAA0h with A.
+fill_a0:
 sub_b867h:
 	ld hl,0daa0h
 	ld bc,0007fh
 	jp fill_with
+; B870h. cell0 minus 7, compared with 2.
+cell_m7:
 lb870h:
 	ld a,(0ca50h)
 	sub 007h
@@ -4513,6 +4543,8 @@ lb8dch:
 	pop bc
 	djnz lb8c1h
 	ret
+; B8ECh. The screen check returning NC jumps to 086A4h.
+nc_a4:
 	call sub_b925h
 	jp nc,086a4h
 	ld hl,06aeeh
@@ -4543,11 +4575,15 @@ lb919h:
 	cp c
 	ld d,c
 	cp d
+; B925h. Returns the carry of screen_id minus 10h compared with 4.
+scr_m10:
 sub_b925h:
 	ld a,(0ca4bh)
 	sub 010h
 	cp 004h
 	ret
+; B92Dh. Returns when 08100h is NZ. Sets bit 3 of D7D2h and stores 1 at busy.
+nz_100:
 	call 08100h
 	ret nz
 	ld hl,0d7d2h
@@ -4565,6 +4601,8 @@ sub_b925h:
 	call sub_b867h
 	ld (ix+00eh),010h
 	jp lb968h
+; B959h. Counts byte 0Eh down.
+dn_0e:
 	dec (ix+00eh)
 	ret nz
 	call 086c2h
@@ -4573,6 +4611,8 @@ sub_b925h:
 lb968h:
 	inc (ix+001h)
 	ret
+; B96Ch. vram_page of 0 uses 48h, otherwise 18h, then issues lmmm.
+page_lm:
 	ld a,(0ca42h)
 	and a
 	ld a,048h
@@ -4583,6 +4623,8 @@ lb976h:
 	ld h,b
 	ld de,04800h
 	jp lmmm
+; B97Fh. Byte 1Fh clear skips the countdown.
+z_1f:
 	ld a,(ix+01fh)
 	and a
 	jr z,lb989h
@@ -4595,6 +4637,8 @@ lb989h:
 	cp 040h
 	ret c
 	jp lb968h
+; B997h. Byte 0Fh compared with 50h.
+cp_50f:
 	ld a,(ix+00fh)
 	cp 050h
 	ld c,001h
@@ -4617,16 +4661,22 @@ lb9a1h:
 	ld a,060h
 	sub c
 	ld l,a
+; B9C1h. DE is 4800h. H and B are 30h. Copies from the other page.
+from_48:
 sub_b9c1h:
 	ld de,04800h
 	ld h,030h
 	ld b,030h
 	jp hmmm_from_other
+; B9CBh. Clears busy and unpacks 670Eh.
+clr_busy2:
 lb9cbh:
 	xor a
 	ld (0cb3ch),a
 	call unpack_670e
 	jp lb968h
+; B9D5h. Clears bytes 0Fh, 0Dh, 18h, and 9.
+clr_ix4:
 	xor a
 	ld (ix+00fh),a
 	ld (ix+00dh),a
@@ -4640,6 +4690,8 @@ lb9cbh:
 	call 06b6dh
 	call 06b12h
 	jp lb968h
+; B9FAh. Saves BC and calls the 8 by 8 copy.
+c_a14:
 sub_b9fah:
 	push bc
 	call sub_ba14h
@@ -4656,6 +4708,8 @@ sub_b9fah:
 lba10h:
 	ld (ix+00dh),a
 	ret
+; BA14h. Bit 3 of byte 0Eh selects 2038h or 5058h.
+bit3_0e:
 sub_ba14h:
 	ld a,(ix+00eh)
 	and 008h
@@ -4669,6 +4723,8 @@ lba21h:
 	pop hl
 	ld h,l
 	ld e,030h
+; BA2Bh. L is 70h and BC is 0808h.
+l_70:
 sub_ba2bh:
 	ld l,070h
 	ld bc,00808h
@@ -4682,6 +4738,8 @@ sub_ba2bh:
 	rlca
 	or 002h
 	jp hmmm
+; BA45h. D is 58h. vram_page is shifted left twice.
+d_58:
 lba45h:
 	ld d,058h
 	ld a,(0ca42h)
@@ -4689,6 +4747,8 @@ lba45h:
 	rlca
 	or 002h
 	jp hmmm
+; BA51h. Calls the screen check, the countdown, and the 08100h path.
+trio_b:
 	call sub_bb33h
 	call sub_bb42h
 	call sub_bba4h
@@ -4705,6 +4765,8 @@ lba45h:
 	xor 001h
 	ld (ix+018h),a
 	ret
+; BA7Eh. Byte 0Dh increments and is masked to 7.
+msk_0d:
 sub_ba7eh:
 	ld a,(ix+00dh)
 	inc a
@@ -4748,19 +4810,29 @@ lbab7h:
 	cp l
 	ccf
 	ret
+; BABFh. Clears carry and returns.
+clr_c:
 lbabfh:
 	or a
 	ret
+; BAC1h. HL is 0780h.
+hl_780:
 	ld hl,00780h
 	jr lbab7h
+; BAC6h. HL is 0840h.
+hl_840:
 	ld hl,00840h
 	ld d,e
 	ld b,c
 	jr lbab7h
+; BACDh. HL is 0880h.
+hl_880:
 	ld hl,00880h
 	ld d,e
 	ld b,c
 	jr lbab7h
+; BAD4h. HL is 0880h, then D is compared with H.
+hl_880b:
 	ld hl,00880h
 lbad7h:
 	ld a,d
@@ -4769,16 +4841,24 @@ lbad7h:
 	ld a,b
 	cp l
 	ret
+; BADEh. HL is 0840h.
+hl_840b:
 	ld hl,00840h
 	jr lbad7h
+; BAE3h. HL is 0780h.
+hl_780b:
 	ld hl,00780h
 	ld d,e
 	ld b,c
 	jr lbad7h
+; BAEAh. HL is 0740h.
+hl_740:
 	ld hl,00740h
 	ld d,e
 	ld b,c
 	jr lbad7h
+; BAF1h. Byte 7 clear tests byte 5 against C0h.
+z_07:
 sub_baf1h:
 	ld a,(ix+007h)
 	and a
@@ -4793,10 +4873,14 @@ sub_baf1h:
 	inc (ix+00bh)
 	ld (ix+005h),000h
 	ret
+; BB0Dh. Counts byte 0Bh down and stores C0h in byte 5.
+dn_0b:
 lbb0dh:
 	dec (ix+00bh)
 	ld (ix+005h),0c0h
 	ret
+; BB15h. Byte 3 minus C0h, compared with 40h.
+cp_c0:
 lbb15h:
 	ld a,(ix+003h)
 	sub 0c0h
@@ -4808,10 +4892,14 @@ lbb15h:
 	dec (ix+00ah)
 	ld (ix+003h),000h
 	ret
+; BB2Bh. Counts byte 0Ah up and stores C0h in byte 3.
+up_0a:
 lbb2bh:
 	inc (ix+00ah)
 	ld (ix+003h),0c0h
 	ret
+; BB33h. Returns carry when screen_id is below 10h.
+scr_c10:
 sub_bb33h:
 	ld a,(0ca4bh)
 	cp 010h
@@ -4819,6 +4907,8 @@ sub_bb33h:
 	call 08100h
 	jp z,06af2h
 	jp 06c13h
+; BB42h. Counts D8B7h down and writes the VDP register.
+dn_b7:
 sub_bb42h:
 	ld hl,0d8b7h
 	ld a,(hl)
@@ -4831,6 +4921,8 @@ sub_bb42h:
 	ld b,007h
 lbb51h:
 	jp WRTVDP
+; BB54h. Counts byte 1Fh down.
+dn_1f:
 lbb54h:
 	dec (ix+01fh)
 	ret nz
@@ -4859,12 +4951,16 @@ lbb54h:
 	ld h,(ix+003h)
 	ld l,(ix+002h)
 	ld (0d8b3h),hl
+; BB99h. Stores a value from 4 to 11 in byte 1Fh.
+rnd_1f:
 sub_bb99h:
 	call 04256h
 	and 007h
 	add a,004h
 	ld (ix+01fh),a
 	ret
+; BBA4h. 08100h returning NZ clears byte 0Fh.
+nz_0f:
 sub_bba4h:
 	call 08100h
 	jr z,lbbadh
@@ -4897,6 +4993,8 @@ lbbadh:
 lbbe3h:
 	ld (ix+00fh),000h
 	ret
+; BBE8h. Returns when byte 0Fh is 0Ch.
+eq_0c:
 sub_bbe8h:
 	ld a,(ix+00fh)
 	sub 00ch
@@ -5060,6 +5158,8 @@ lbcaah:
 	ld c,d
 	jp z,007feh
 	ret nz
+; BCBAh. screen_id of 2, 3, 4, 8, or 9 picks a placement list.
+scr_pick:
 	ld a,(0ca4bh)
 	cp 002h
 	jr z,lbcd5h
@@ -5072,6 +5172,8 @@ lbcaah:
 	cp 009h
 	jp z,lbdaah
 	ret
+; BCD5h. DE is 3040h and BC is 0206h.
+de_3040:
 lbcd5h:
 	ld de,03040h
 	ld bc,00206h
@@ -5091,6 +5193,8 @@ lbcd5h:
 	ld de,05090h
 	ld bc,0020eh
 	jr lbd40h
+; BD0Ah. DE is 0040h and BC is 0206h.
+de_0040:
 lbd0ah:
 	ld de,00040h
 	ld bc,00206h
@@ -5112,6 +5216,8 @@ lbd0ah:
 	ld bc,00218h
 lbd40h:
 	jp 062a5h
+; BD43h. DE is 6030h and BC is 0206h.
+de_6030:
 lbd43h:
 	ld de,06030h
 	ld bc,00206h
@@ -5134,6 +5240,8 @@ lbd43h:
 	ld bc,00202h
 	ld de,00090h
 	jr lbd40h
+; BD81h. DE is 4050h and BC is 0206h.
+de_4050:
 lbd81h:
 	ld de,04050h
 	ld bc,00206h
@@ -5149,15 +5257,21 @@ lbd81h:
 	ld de,02080h
 	ld bc,00408h
 	jr lbd40h
+; BDAAh. DE is 0020h and BC is 0204h.
+de_0020:
 lbdaah:
 	ld de,00020h
 	ld bc,00204h
 	jr lbd40h
+; BDB2h. Saves BC and calls 062A5h.
+c_2a5:
 sub_bdb2h:
 	push bc
 	call 062a5h
 	pop bc
 	ret
+; BDB8h. IX is D800h. B is 4.
+ix_800:
 	ld ix,0d800h
 	ld b,004h
 lbdbeh:
@@ -5171,6 +5285,8 @@ lbdbeh:
 lbdcch:
 	ld b,c
 	ret
+; BDCEh. Byte 0 clear leaves C at 0.
+z_kind:
 sub_bdceh:
 	ld a,(ix+000h)
 	and a
@@ -5199,17 +5315,23 @@ sub_bdceh:
 	ld c,001h
 	ret c
 	jr lbe1fh
+; BDFDh. 08100h returning NZ leaves C at 0.
+nz_100b:
 	call 08100h
 	jr nz,lbe0ch
 lbe02h:
 	ld c,002h
 	ret
+; BE05h. gfx_id of 29h returns C of 2.
+id_29:
 	ld a,(0ca76h)
 	cp 029h
 	jr z,lbe02h
 lbe0ch:
 	ld c,000h
 	ret
+; BE0Fh. screen_id minus 10h, compared with 4.
+scr_m10b:
 	ld a,(0ca4bh)
 	sub 010h
 	cp 004h
@@ -5222,15 +5344,21 @@ lbe18h:
 lbe1fh:
 	ld c,003h
 	ret
+; BE22h. Pager 0Eh returns C of 2.
+pg_0e2:
 	ld a,(0ca4ah)
 	cp 00eh
 	jr z,lbe02h
 	jr lbe0ch
+; BE2Bh. A pager other than 0Eh leaves C at 0.
+pg_0e1:
 	ld a,(0ca4ah)
 	cp 00eh
 	jr nz,lbe0ch
 	ld c,001h
 	ret
+; BE35h. Both cells within 4 of the low nibble take C of 1.
+near_4:
 	ld hl,(0ca50h)
 	ld a,l
 	sub 004h
@@ -5241,6 +5369,8 @@ lbe1fh:
 	cp 002h
 	jr nc,lbe0ch
 	jr lbe18h
+; BE48h. Looks up CAB5h and stores the word at D42Bh.
+word_b5:
 	ld a,(0cab5h)
 	ld hl,lbe54h
 	call lookup_word
@@ -5262,6 +5392,8 @@ lbe54h:
 	nop
 	ret z
 	nop
+; BE64h. Returns when CA77h or gfx_id is set.
+nz_77b:
 	ld a,(0ca77h)
 	and a
 	ret nz
@@ -5296,6 +5428,8 @@ lbe95h:
 	ld a,004h
 	call add_de_a
 	jr lbe71h
+; BE9Ch. Clears carry and returns.
+clr_cf:
 lbe9ch:
 	or a
 	ret
@@ -5346,6 +5480,8 @@ lbeb1h:
 	inc bc
 	sbc a,a
 	jr nz,$+1
+; BED7h. CAA0h of 4, or phase of 0, returns with bit 0 set.
+ph_or:
 	ld a,(0caa0h)
 	cp 004h
 	jr z,lbf0ah
@@ -5373,9 +5509,13 @@ lbefch:
 	djnz lbefch
 	xor a
 	ret
+; BF0Ah. Sets bit 0 of A and returns.
+set_bit0:
 lbf0ah:
 	or 001h
 	ret
+; BF0Dh. Clears 40h bytes at IX and stores 1 in byte 0.
+clr_40:
 	exx
 	push ix
 	pop hl
@@ -5406,6 +5546,8 @@ lbf0ah:
 	jr z,lbf57h
 	ld c,002h
 	jr lbf57h
+; BF53h. The byte at HL, minus 1, is doubled into C.
+dbl_hl:
 lbf53h:
 	ld a,(hl)
 	dec a
@@ -5414,6 +5556,8 @@ lbf53h:
 lbf57h:
 	ld (ix+00dh),c
 	ret
+; BF5Bh. cell0 minus 2, doubled, plus cell1 minus 5.
+cell_sum:
 	ld bc,(0ca50h)
 	ld a,c
 	sub 002h
@@ -5458,15 +5602,21 @@ lbf89h:
 	ret nz
 	ld (hl),b
 	ld bc,00006h
+; BF9Ah. Counts how many times 0Ah fits in A.
+div_0a:
 lbf9ah:
 	cp 00ah
 	jr c,lbfa3h
 	sub 00ah
 	inc b
 	jr lbf9ah
+; BFA3h. Shifts B left twice.
+sla2:
 lbfa3h:
 	sla b
 	sla b
+; BFA7h. Shifts B left twice more and ORs it into A.
+sla2b:
 sub_bfa7h:
 	sla b
 	sla b
@@ -5482,6 +5632,8 @@ sub_bfa7h:
 	pop af
 	and 00fh
 	ld de,0d540h
+; BFBFh. A times 8, plus 68h, is the row passed to lmmm.
+row_68:
 sub_bfbfh:
 	add a,a
 	add a,a
