@@ -2825,18 +2825,7 @@ nc_a4:
 	ret c
 	jp 08671h
 lb919h:
-	dec l
-	cp c
-	ld e,c
-	cp c
-	ld a,a
-	cp c
-	sub a
-	cp c
-	push de
-	cp c
-	ld d,c
-	cp d
+	defw nz_100,dn_0e,z_1f,cp_50f,clr_ix4,trio_b
 ; B925h. Returns the carry of screen_id minus 10h compared with 4.
 scr_m10:
 	ld a,(0ca4bh)
@@ -3472,22 +3461,7 @@ word_b5:
 	call lookup_word
 	ld (0d42bh),hl
 lbe54h:
-	ld a,b
-	nop
-	ld a,b
-	nop
-	sub b
-	nop
-	and b
-	nop
-	and b
-	nop
-	and b
-	nop
-	ret z
-	nop
-	ret z
-	nop
+	defw 00078h,00078h,00090h,000a0h,000a0h,000a0h,000c8h,000c8h
 ; BE64h. Returns when CA77h or gfx_id is set.
 nz_77b:
 	ld a,(0ca77h)
