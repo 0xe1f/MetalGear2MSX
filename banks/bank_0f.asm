@@ -2,74 +2,74 @@
 
 
 ; A000h. Clears the slots at D500h and walks the eight that remain.
-walk_d5:
-	call clr_500
-	jr la008h
+doors_load_step:
+	call doors_load
+	jr doors_step
 ; A005h. Calls the D580h walk and the D500h clear.
-c_049:
-	call clr_both
-la008h:
+doors_update:
+	call doors_clear_all
+doors_step:
 	ld a,(0ca1ch)
 	and a
 	ret nz
 	ld ix,0d500h
 	ld b,008h
-la013h:
+doors_loop:
 	push bc
 	ld a,(ix+000h)
 	and a
-	jr z,st_01
+	jr z,door_closed
 	ld a,(ix+001h)
 	cp 002h
-	jr z,la02eh
+	jr z,door_open_now
 	ld a,(ix+005h)
 	ld hl,0d580h
 	call add_hl_a
 	ld a,(hl)
 	and a
-	jr z,st_01
-la02eh:
-	call go_k0
+	jr z,door_closed
+door_open_now:
+	call door_open_draw
 	ld a,002h
-	jr st_01b
+	jr door_set_state
 ; A035h. Stores A in byte 1 and calls the carry check.
-st_01:
+door_closed:
 	ld (ix+001h),a
-	call c_17b
-	jr la040h
+	call door_draw_closed
+	jr doors_next
 ; A03Dh. Stores A in byte 1. BC is 10h.
-st_01b:
+door_set_state:
 	ld (ix+001h),a
-la040h:
+doors_next:
 	ld bc,00010h
 	add ix,bc
 	pop bc
-	djnz la013h
+	djnz doors_loop
 	ret
 ; A049h. Walks D580h, then fills 80h bytes at D500h with 0.
-clr_both:
-	call walk_80
+doors_clear_all:
+	call flags_tick
 ; A04Ch. Fills 80h bytes at D500h with 0.
-clr_500:
+doors_load:
 	ld hl,0d500h
 	ld bc,0007fh
 	call fill_byte
 	ld a,(0ca76h)
 	and a
 	ld hl,spawn_gfx_tab-2
-	jr nz,la064h
+	jr nz,doors_list_pick
 	ld hl,spawn_tab
 	ld a,(0ca4ah)
-la064h:
+doors_list_pick:
 	call lookup_word
 	ld ix,0d500h
-la06bh:
+doors_load_loop:
 	ld a,(hl)
 	inc a
 	ret z
 	ld a,(0ca4bh)
 	cp (hl)
-	jp nz,la123h
+	jp nz,door_load_skip
 	push hl
 	inc hl
 	push ix
@@ -80,96 +80,96 @@ la06bh:
 	ldi
 	ldi
 	ldi
-	call word_08
+	call door_size_set
 	pop hl
 	ld a,(0ca4ah)
 	cp 008h
-	jr nz,la0a1h
+	jr nz,door_load_special
 	ld a,(ix+005h)
 	and a
-	jr nz,la0a1h
+	jr nz,door_load_special
 	ld a,(0d7dah)
 	and 001h
-	jr nz,la0a1h
+	jr nz,door_load_special
 	ld (ix+001h),002h
-la0a1h:
+door_load_special:
 	ld a,(0ca76h)
 	ld b,a
 	cp 018h
-	jr nz,la0b7h
+	jr nz,door_load_kind_0c
 	ld a,(ix+005h)
 	cp 01ch
-	jr nz,la0b7h
+	jr nz,door_load_kind_0c
 	ld a,(0d7dah)
 	and 001h
-	jr nz,la0cbh
-la0b7h:
+	jr nz,door_unlock_a
+door_load_kind_0c:
 	ld a,(ix+000h)
 	cp 00ch
-	jr nz,la0cfh
+	jr nz,door_load_gfx_29
 	ld a,(0d7dah)
 	and 001h
-	jr nz,la0cbh
+	jr nz,door_unlock_a
 	ld a,(0d441h)
 	and a
-	jr z,la0cfh
-la0cbh:
+	jr z,door_load_gfx_29
+door_unlock_a:
 	ld (ix+004h),000h
-la0cfh:
+door_load_gfx_29:
 	ld a,b
 	cp 029h
-	jr nz,la0e5h
+	jr nz,door_load_pager
 	ld a,(0ca4bh)
 	cp 002h
-	jr nz,la0e5h
+	jr nz,door_load_pager
 	ld a,(0d4f2h)
 	and a
-	jr z,la0e5h
+	jr z,door_load_pager
 	ld (ix+000h),000h
-la0e5h:
+door_load_pager:
 	ld a,(0ca4ah)
 	cp 00eh
-	jr z,nz_85
+	jr z,door_load_p0e
 	cp 013h
-	jr z,nz_84
+	jr z,door_load_p13
 	cp 012h
-	jr z,nz_89
-	jr la11eh
+	jr z,door_load_p12
+	jr door_load_next
 ; A0F6h. D885h other than FFh takes the other path.
-nz_85:
+door_load_p0e:
 	ld a,(0d885h)
 	inc a
-	jr nz,la11eh
-	jr la11ah
+	jr nz,door_load_next
+	jr door_unlock_b
 ; A0FEh. D884h other than FFh takes the other path.
-nz_84:
+door_load_p13:
 	ld a,(0d884h)
 	inc a
-	jr nz,la11eh
+	jr nz,door_load_next
 	ld a,(ix+005h)
 	cp 002h
-	jr nc,la11eh
-	jr la11ah
+	jr nc,door_load_next
+	jr door_unlock_b
 ; A10Dh. D889h other than FFh takes the other path.
-nz_89:
+door_load_p12:
 	ld a,(0d889h)
 	inc a
-	jr nz,la11eh
+	jr nz,door_load_next
 	ld a,(ix+005h)
 	cp 013h
-	jr nz,la11eh
-la11ah:
+	jr nz,door_load_next
+door_unlock_b:
 	ld (ix+004h),000h
-la11eh:
+door_load_next:
 	ld de,00010h
 	add ix,de
-la123h:
+door_load_skip:
 	ld a,006h
 	call add_hl_a
-	jp la06bh
+	jp doors_load_loop
 ; A12Bh. Calls the active_id check and returns on carry.
-c_17b:
-	call id_03f
+door_draw_closed:
+	call door_draw_gate
 	ret c
 	ld a,(ix+000h)
 	sub 003h
@@ -177,15 +177,15 @@ c_17b:
 	ret nc
 	and a
 	ld hl,src_x_a
-	jr z,la140h
+	jr z,door_draw_pick
 	ld hl,src_x_b
-la140h:
+door_draw_pick:
 	ld e,(ix+002h)
 	ld a,(ix+003h)
 	and 0f8h
 	ld d,a
 	ld b,007h
-la14bh:
+door_draw_loop:
 	push hl
 	push de
 	push bc
@@ -207,37 +207,37 @@ la14bh:
 	ld a,e
 	add a,008h
 	ld e,a
-	djnz la14bh
+	djnz door_draw_loop
 	ret
+; A16Dh. Source X of the 7 pieces that door_draw_closed copies for kind 3 (the other list is for kind 4).
 src_x_a:
 	defb 088h,098h,0e8h,0d8h,0a8h,0b8h,0c8h
 src_x_b:
 	defb 080h,090h,0e0h,0d0h,0a0h,0b0h,0c0h
 ; A17Bh. active_id of 3 takes the other path.
-id_03f:
+door_draw_gate:
 	ld a,(0cb21h)
 	cp 003h
-	jr z,ret_nc
+	jr z,carry_clear
 	ld a,(0ca4bh)
 	ld b,a
 	ld a,(0ca4ah)
 	sub 003h
-	jr z,nz_regb
+	jr z,door_draw_gate_b
 	dec a
-	jr nz,ret_nc
+	jr nz,carry_clear
 	ld a,b
 	cp 00eh
-	jr nz,ret_nc
+	jr nz,carry_clear
 	ld a,(0cacdh)
 	and a
 	ret z
 	scf
 	ret
 ; A19Ch. Returns when B is set.
-nz_regb:
+door_draw_gate_b:
 	ld a,b
 	and a
-la19eh:
 	ret nz
 	ld a,(0cac9h)
 	and a
@@ -245,19 +245,18 @@ la19eh:
 	scf
 	ret
 ; A1A6h. Clears carry and returns.
-ret_nc:
+carry_clear:
 	or a
 	ret
 ; A1A8h. Looks up a word from byte 0 into bytes 7 and 8.
-word_08:
+door_size_set:
 	ld a,(ix+000h)
 	ld hl,prop_size_tab-2
-la1aeh:
 	call lookup_word
 	ld (ix+007h),l
-la1b4h:
 	ld (ix+008h),h
 	ret
+; A1B8h. Width and height in pixels of each door kind, one pair per kind, index base 1 (loaded into bytes 7 and 8).
 prop_size_tab:
 	defb 020h,018h
 	defb 008h,018h
@@ -281,38 +280,36 @@ prop_size_tab:
 	defb 008h,070h
 	defb 01eh,019h
 ; A1E2h. Walks 80h bytes at D580h.
-walk_80:
+flags_tick:
 	ld hl,0d580h
 	ld b,080h
-la1e7h:
+flags_tick_loop:
 	ld a,(hl)
 	and a
-	jr z,la1efh
-la1ebh:
+	jr z,flags_tick_next
 	inc a
-	jr z,la1efh
+	jr z,flags_tick_next
 	dec (hl)
-la1efh:
+flags_tick_next:
 	inc hl
-	djnz la1e7h
-la1f2h:
+	djnz flags_tick_loop
 	ret
 ; A1F3h. Dispatches byte 0, index base 1.
-go_k0:
+door_open_draw:
 	ld a,(ix+000h)
 	dec a
 	call dispatch_a
-	defw bc_78,bc_78,e_01,la2adh,bc_78,bc_78,h_plus3,bc_78
-	defw bc_78,bc_78,bc_78,bc_78,la224h,la2a4h,bc_78,bc_78
-	defw bc_78,bc_78,bc_78,la2a4h,bc_78
-la224h:
+	defw door_erase,door_erase,door_frame_1,door_frame_ff,door_erase,door_erase,door_bar_draw,door_erase
+	defw door_erase,door_erase,door_erase,door_erase,door_flip_draw,door_none,door_erase,door_erase
+	defw door_erase,door_erase,door_erase,door_none,door_erase
+door_flip_draw:
 	ld hl,0ca42h
 	ld a,(hl)
 	push hl
 	push af
 	xor 001h
 	ld (hl),a
-	call xy_23
+	call door_xy
 	ex de,hl
 	call 07d66h
 	pop af
@@ -320,12 +317,12 @@ la224h:
 	ld (hl),a
 	ret
 ; A238h. C is byte 7 and B is byte 8.
-bc_78:
+door_erase:
 	ld c,(ix+007h)
 	ld b,(ix+008h)
-	call both_pg
-la241h:
-	call xy_23
+	call rect_fill_other
+door_erase_map:
+	call door_xy
 	ld a,(ix+008h)
 	rrca
 	rrca
@@ -334,35 +331,35 @@ la241h:
 	ld b,a
 	ld a,(ix+007h)
 	sub 008h
-	jp l_sub8
+	jp door_map_fill
 ; A255h. Loads bytes 2 and 3, then uses the other page.
-both_pg:
-	call xy_23
+rect_fill_other:
+	call door_xy
 ; A258h. D is vram_page with bit 0 flipped.
-page_x:
+rect_fill_other_hl:
 	ld a,(0ca42h)
 	xor 001h
 	ld d,a
 	ld a,0ffh
 	jp hmmv
 ; A263h. L is byte 2 and H is byte 3.
-xy_23:
+door_xy:
 	ld l,(ix+002h)
 	ld h,(ix+003h)
 	ret
 ; A26Ah. E is 1, then it draws from bytes 2 and 3.
-e_01:
+door_frame_1:
 	ld e,001h
-	call box_0f
-	call xy_23
+	call door_frame_box
+	call door_xy
 	xor a
-	jp add_hgt
+	jp door_hgt_clear
 ; A276h. C is 0Fh and D is 8. The position is bytes 2 and 3.
-box_0f:
-	call xy_23
+door_frame_box:
+	call door_xy
 	ld c,00fh
 	ld d,008h
-la27dh:
+door_frame_loop:
 	push hl
 	push de
 	push bc
@@ -383,28 +380,28 @@ la27dh:
 	ld h,a
 	ld a,d
 	cp 007h
-	jr nc,la2a1h
+	jr nc,door_frame_next
 	inc l
 	inc l
 	inc l
 	inc l
-la2a1h:
+door_frame_next:
 	dec d
-	jr nz,la27dh
-la2a4h:
+	jr nz,door_frame_loop
+door_none:
 	ret
-; A2A5h. Steps H, then steps L.
+; A2A5h. Step of H for each line of door_frame_box.
 box_step_tab:
 	defb 024h,028h,02ch,02ch,02ch,02ch,028h,024h
-la2adh:
+door_frame_ff:
 	ld e,0ffh
-	call box_0f
-	call xy_23
+	call door_frame_box
+	call door_xy
 	ld a,0ffh
-	jp add_hgt
+	jp door_hgt_clear
 ; A2BAh. Adds 3 to H after loading bytes 2 and 3.
-h_plus3:
-	call xy_23
+door_bar_draw:
+	call door_xy
 	ld a,h
 	add a,003h
 	ld h,a
@@ -412,27 +409,26 @@ h_plus3:
 	ld d,004h
 	ld a,(0ca42h)
 	xor 001h
-la2cbh:
+door_bar_loop:
 	call hline
 	inc l
 	dec h
 	inc b
-la2d1h:
 	inc b
 	dec d
-	jr nz,la2cbh
+	jr nz,door_bar_loop
 	ld a,(ix+007h)
 	sub 003h
 	ld c,a
 	ld b,(ix+008h)
-	call xy_23
+	call door_xy
 	ld a,l
 	add a,003h
 	ld l,a
-	call page_x
-	jp la241h
+	call rect_fill_other_hl
+	jp door_erase_map
 ; A2EBh. Fills 80h bytes at D580h with 0.
-clr_580:
+flags_reset:
 	ld hl,0d580h
 	ld bc,0007fh
 	call fill_byte
@@ -440,21 +436,21 @@ clr_580:
 	cp 002h
 	ld hl,0d584h
 	ld de,0d581h
-	jr z,la311h
+	jr z,flags_set_pair
 	cp 003h
 	ld de,0d5a5h
-	jr z,la311h
+	jr z,flags_set_pair
 	cp 005h
 	ld hl,0d58eh
 	ld de,0d59bh
 	ret nz
-la311h:
+flags_set_pair:
 	ld a,0ffh
 	ld (hl),a
 	ld (de),a
 	ret
 ; A316h. Returns when D4E9h is set.
-nz_e9:
+doors_scan_active:
 	ld a,(0d4e9h)
 	and a
 	ret nz
@@ -463,27 +459,27 @@ nz_e9:
 	ret nz
 	ld ix,0d500h
 	ld bc,00800h
-la327h:
+doors_scan_loop:
 	ld a,(ix+000h)
 	and a
-	jr z,la340h
+	jr z,doors_scan_next
 	push bc
 	push ix
-	call go_k0b
+	call door_run_kind
 	pop ix
 	pop bc
 	ld a,(ix+001h)
 	dec a
-	jr z,set_e7
+	jr z,door_active_set
 	cp 003h
-	jr z,set_e7
-la340h:
+	jr z,door_active_set
+doors_scan_next:
 	ld de,00010h
 	add ix,de
-	djnz la327h
+	djnz doors_scan_loop
 	ret
 ; A348h. Stores 1 at CAE7h.
-set_e7:
+door_active_set:
 	ld a,001h
 	ld (0cae7h),a
 	push ix
@@ -491,9 +487,9 @@ set_e7:
 	ld (0cae8h),hl
 	ret
 ; A354h. IX is the word at CAE8h.
-ix_e8:
+door_active_step:
 	ld ix,(0cae8h)
-	call go_k0b
+	call door_run_kind
 	ld a,(ix+001h)
 	dec a
 	ret z
@@ -503,43 +499,43 @@ ix_e8:
 	ld (0cae7h),a
 	ret
 ; A368h. Dispatches byte 0, index base 1.
-go_k0b:
+door_run_kind:
 	ld a,(ix+000h)
 	dec a
 	call dispatch_a
-	defw go_st1b,go_st1c,go_st1d,go_st1e,go_st1f,go_fea,go_a9,go_fea
-	defw go_st1b,go_st1b,go_st1b,go_st1b,go_st1,la582h,go_st1c,go_st1c
-	defw go_st1f,go_st1f,go_st1b,la582h,go_st1b
+	defw door_up_run,door_down_run,door_left_run,door_right_run,door_split_up_run,door_split_down_run,door_split_up_b_run,door_split_down_run
+	defw door_up_run,door_up_run,door_up_run,door_up_run,door_trigger_run,door_down_b_run,door_down_run,door_down_run
+	defw door_split_up_run,door_split_up_run,door_up_run,door_down_b_run,door_up_run
 ; A399h. Returns when CB4Bh is set.
-nz_4bf:
+door_card_ok:
 	ld a,(discard_mode)
 	and a
 	ret nz
 	ld a,(ix+004h)
 	ld c,a
 	and a
-	jr nz,id_11
+	jr nz,door_card_test
 	scf
 	ret
 ; A3A7h. Subtracts 11h from active_id and compares it with 0Ch.
-id_11:
+door_card_test:
 	ld a,(0cb21h)
 	sub 011h
 	cp 00ch
 	ret nc
 	cp 003h
-	jr c,inc_ab
+	jr c,door_card_range
 	sub 002h
 	cp c
-	jr nz,ret_ncb
+	jr nz,door_card_no
 	scf
 	ret
 ; A3BAh. Clears carry and returns.
-ret_ncb:
+door_card_no:
 	or a
 	ret
 ; A3BCh. Increments A and doubles it.
-inc_ab:
+door_card_range:
 	inc a
 	ld b,a
 	add a,a
@@ -548,71 +544,71 @@ inc_ab:
 	cp 003h
 	ret
 ; A3C4h. Dispatches byte 1.
-go_st1:
+door_trigger_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la3d2h,to_d66,nz_dir,clr_444
-la3d2h:
-	call z_09
+	defw door_trigger_wait,door_trigger_draw,door_up_enter,door_enter
+door_trigger_wait:
+	call door_up_touch
 	ret nc
 	ld a,(0ca4ah)
 	ld b,01ah
 	cp 004h
-	jr z,la3e1h
+	jr z,door_trigger_card
 	ld b,004h
-la3e1h:
+door_trigger_card:
 	ld a,(ix+005h)
 	cp b
-	jr nz,la406h
+	jr nz,door_trigger_open
 	ld a,(0cb21h)
 	cp 010h
 	ret nz
 	ld a,(0ca4ah)
 	cp 004h
 	ld b,004h
-	jr z,la3f8h
+	jr z,door_trigger_item
 	ld b,000h
-la3f8h:
+door_trigger_item:
 	ld a,(0ca89h)
 	cp b
 	ret nz
 	ld a,b
 	and a
-	jr nz,la406h
+	jr nz,door_trigger_open
 	ld hl,0d7ddh
 	res 0,(hl)
-la406h:
+door_trigger_open:
 	ld a,(ix+005h)
-	call bit7_a
-	jp la887h
+	call door_flag_set
+	jp door_next_state
 ; A40Fh. Loads bytes 2 and 3 into DE and calls 07D66h.
-to_d66:
-	call xy_23
+door_trigger_draw:
+	call door_xy
 	ex de,hl
 	call 07d66h
 	call 06c33h
-	jp rr_08b
+	jp door_up_done
 ; A41Ch. Dispatches byte 1.
-go_st1b:
+door_up_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la42ch,la488h,cp_0bf,clr_444,nz_97
-la42ch:
-	call z_09
+	defw door_up_wait,door_up_grow,door_timed,door_enter,door_up_close
+door_up_wait:
+	call door_up_touch
 	ret nc
 	ld (ix+00ah),014h
-	call c_cde
-	call xy_23
+	call door_flag_open
+	call door_xy
 	ld c,(ix+007h)
 	ld b,(ix+008h)
 	ld de,0c8d8h
 ; A443h. Masks vram_page to 3 and jumps to 04767h.
-page_03:
+copy_rect_page:
 	ld a,(0ca42h)
 	and 003h
 	jp hmmm
 ; A44Bh. Byte 9 clear sets carry.
-z_09:
+door_up_touch:
 	ld a,(ix+009h)
 	and a
 	scf
@@ -620,17 +616,17 @@ z_09:
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call nz_4bf
+	call door_card_ok
 	ret nc
-	call bc_0101
+	call pushing_up
 	ret nz
-	call xy_23
+	call door_xy
 	ld a,(ix+000h)
 	cp 00ah
 	ld b,00ah
-	jr nz,la46ch
+	jr nz,door_up_touch_x
 	ld b,00eh
-la46ch:
+door_up_touch_x:
 	ld a,(0cb03h)
 	sub l
 	sub (ix+007h)
@@ -645,27 +641,27 @@ la46ch:
 	cp b
 	ret
 ; A483h. Returns when C697h is set.
-nz_97:
+door_up_close:
 	ld a,(0c697h)
 	and a
 	ret nz
-la488h:
+door_up_grow:
 	ld a,(ix+006h)
 	add a,a
 	ld b,a
 	cp (ix+008h)
-	jp nc,rr_08b
+	jp nc,door_up_done
 	inc (ix+006h)
 	ld a,(ix+001h)
 	cp 004h
 	ld a,b
-	jr nz,la4a2h
+	jr nz,door_up_grow_rest
 	sub 018h
 	neg
-la4a2h:
+door_up_grow_rest:
 	ld b,a
 	ret z
-	call xy_23
+	call door_xy
 	add a,h
 	ld d,a
 	ld e,l
@@ -684,22 +680,22 @@ la4a2h:
 	and 030h
 	jp lmmm
 ; A4C3h. Byte 0 of 0Bh takes the other path.
-cp_0bf:
+door_timed:
 	ld a,(ix+000h)
 	cp 00bh
-	jr z,la4d8h
+	jr z,door_timed_count
 	cp 00ch
-	jr z,la4d8h
+	jr z,door_timed_count
 	cp 013h
-	jr nz,nz_dir
+	jr nz,door_up_enter
 	ld a,(0ca5fh)
 	and a
-	jr nz,nz_dir
-la4d8h:
+	jr nz,door_up_enter
+door_timed_count:
 	dec (ix+00ah)
-	jr nz,nz_dir
+	jr nz,door_up_enter
 	ld (ix+006h),000h
-	call c_229
+	call door_tiles_draw
 	ld (ix+001h),004h
 	ld a,(ix+005h)
 	ld hl,0d580h
@@ -707,10 +703,10 @@ la4d8h:
 	ld (hl),000h
 	ret
 ; A4F4h. Calls the dir step and returns when that is NZ.
-nz_dir:
-	call bc_0101
+door_up_enter:
+	call pushing_up
 	ret nz
-	call xy_23
+	call door_xy
 	ld a,(ix+007h)
 	sub 008h
 	ld b,a
@@ -723,56 +719,56 @@ nz_dir:
 	sub h
 	cp (ix+008h)
 	ret nc
-	jp la887h
+	jp door_next_state
 ; A514h. BC is 0101h. A is dir minus B.
-bc_0101:
+pushing_up:
 	ld bc,00101h
-la517h:
+pushing_dir:
 	ld a,(0cb0eh)
 	sub b
 	ret nz
 	ld a,(0ca08h)
 	and c
-	jr z,a_one
+	jr z,not_pushing
 	xor a
 	ret
 ; A524h. A is 1 and it returns.
-a_one:
+not_pushing:
 	ld a,001h
 	and a
 	ret
 ; A528h. BC is 0202h.
-bc_0202:
+pushing_down:
 	ld bc,00202h
-	jr la517h
+	jr pushing_dir
 ; A52Dh. BC is 0304h.
-bc_0304:
+pushing_left:
 	ld bc,00304h
-	jr la517h
+	jr pushing_dir
 ; A532h. BC is 0408h.
-bc_0408:
+pushing_right:
 	ld bc,00408h
-	jr la517h
+	jr pushing_dir
 ; A537h. Calls 04229h. Byte 0 of 0Bh takes the other path.
-c_229:
+door_tiles_draw:
 	call page_8000_1b
 	ld a,(ix+000h)
 	cp 00bh
 	ld hl,092b9h
-	jr z,la54eh
+	jr z,door_tiles_start
 	cp 00ch
 	ld hl,092c9h
-	jr z,la54eh
-	ld hl,la572h
-la54eh:
+	jr z,door_tiles_start
+	ld hl,tile_ids_a572
+door_tiles_start:
 	ld bc,00404h
 	ld a,002h
 	ld (0ca1bh),a
 	ld de,0c0d8h
-la559h:
+door_tiles_row:
 	push de
 	ld c,004h
-la55ch:
+door_tiles_col:
 	ld a,(hl)
 	call 04a19h
 	ld a,d
@@ -780,65 +776,65 @@ la55ch:
 	ld d,a
 	inc hl
 	dec c
-	jr nz,la55ch
+	jr nz,door_tiles_col
 	pop de
 	ld a,e
 	add a,008h
 	ld e,a
-	djnz la559h
+	djnz door_tiles_row
 	jp after_123_a000_0f
-la572h:
+; A572h. Tile ids that door_tiles_draw uses for kinds other than 0Bh and 0Ch.
 tile_ids_a572:
 	defb 0d8h,09fh,0a0h,0d9h,0dah,0deh,0dfh,0dch,0dah,0cfh,090h,0dch,0dbh,0adh,0aeh,0ddh
-la582h:
+door_down_b_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la590h,rr_08,nz_22,clr_444
-la590h:
-	call bc_0202
+	defw door_down_b_wait,door_down_close,door_down_enter,door_enter
+door_down_b_wait:
+	call pushing_down
 	ret nz
-	call sub_pos
+	call door_down_near
 	ret nc
 	ld a,(ix+005h)
-	call bit7_a
-	jp la887h
+	call door_flag_set
+	jp door_next_state
 ; A5A1h. Dispatches byte 1.
-go_st1c:
+door_down_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la5afh,cp_68,nz_22,clr_444
-la5afh:
+	defw door_down_wait,door_down_open,door_down_enter,door_enter
+door_down_wait:
 	ld a,(ix+009h)
 	and a
-	jr nz,c_cde
+	jr nz,door_flag_open
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call bc_0202
+	call pushing_down
 	ret nz
-	call nz_4bf
+	call door_card_ok
 	ret nc
-	call sub_pos
+	call door_down_near
 	ret nc
 ; A5C6h. Byte 5 selects the routine at ACDEh.
-c_cde:
+door_flag_open:
 	ld a,(ix+005h)
-	call bit7_a
+	call door_flag_set
 	xor a
 	ld (ix+006h),a
 	ld (ix+009h),a
-	call hl_c0d4
-	call la887h
+	call door_gap_clear
+	call door_next_state
 	jp 06a4ch
 ; A5DCh. HL is C0D4h. BC is 402Ch.
-hl_c0d4:
+door_gap_clear:
 	ld hl,0c0d4h
 	ld bc,0402ch
 	ld d,000h
-	jr la624h
+	jr door_fill_hmmv
 ; A5E6h. Compares pos0 with L from bytes 2 and 3.
-sub_pos:
-	call xy_23
+door_down_near:
+	call door_xy
 	ld a,(0cb03h)
 	sub l
 	neg
@@ -853,28 +849,28 @@ sub_pos:
 	cp b
 	ret
 ; A600h. Compares byte 6 with byte 8.
-cp_68:
+door_down_open:
 	ld a,(ix+006h)
 	cp (ix+008h)
-	jr nc,rr_08
+	jr nc,door_down_close
 	inc (ix+006h)
 	inc (ix+006h)
-	call xy_23
+	call door_xy
 	ld a,(ix+006h)
-la614h:
+door_fill_black:
 	ld b,a
 	ld c,(ix+007h)
 	ld a,(0ca1ch)
 	and a
 	ld d,001h
-	jr nz,la624h
+	jr nz,door_fill_hmmv
 	ld a,(0ca42h)
 	ld d,a
-la624h:
+door_fill_hmmv:
 	xor a
 	jp hmmv
 ; A628h. Rotates byte 8 right twice.
-rr_08:
+door_down_close:
 	ld a,(ix+008h)
 	rrca
 	rrca
@@ -882,12 +878,12 @@ rr_08:
 	and 01fh
 	ld b,a
 	xor a
-	jp la86dh
+	jp door_map_unblock
 ; A635h. Calls the 0202h step and returns when that is NZ.
-nz_22:
-	call bc_0202
+door_down_enter:
+	call pushing_down
 	ret nz
-	call xy_23
+	call door_xy
 	ld a,(0cb03h)
 	sub 002h
 	sub l
@@ -897,24 +893,24 @@ nz_22:
 	sub h
 	cp (ix+008h)
 	ret nc
-	jp la887h
+	jp door_next_state
 ; A651h. Dispatches byte 1.
-go_st1d:
+door_left_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la65fh,dbl_06,nz_34,clr_444
-la65fh:
+	defw door_left_wait,door_left_open,door_left_enter,door_enter
+door_left_wait:
 	ld a,(ix+009h)
 	and a
-	jr nz,la687h
+	jr nz,door_left_draw
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call bc_0304
+	call pushing_left
 	ret nz
-	call nz_4bf
+	call door_card_ok
 	ret nc
-	call xy_23
+	call door_xy
 	ld a,(0cb03h)
 	sub l
 	sub 020h
@@ -925,17 +921,17 @@ la65fh:
 	sub 00ch
 	cp 008h
 	ret nc
-la687h:
-	call c_cde
+door_left_draw:
+	call door_flag_open
 	ld b,006h
 	ld de,0c8d8h
-	call xy_23
+	call door_xy
 	inc h
 	ld a,(0ca42h)
 	and 003h
 	rrca
 	rrca
-la69ah:
+door_left_draw_loop:
 	push af
 	push bc
 	push de
@@ -952,24 +948,24 @@ la69ah:
 	inc l
 	inc l
 	inc l
-	djnz la69ah
+	djnz door_left_draw_loop
 	ret
 ; A6B1h. Doubles byte 6 into C.
-dbl_06:
+door_left_open:
 	ld a,(ix+006h)
 	add a,a
 	ld c,a
 	cp 020h
-	jr nc,z_add
+	jr nc,door_left_done
 	inc (ix+006h)
-	call xy_23
+	call door_xy
 	ld d,h
 	inc d
 	add a,l
 	ld e,a
 	ld hl,0c8d6h
 	ld b,006h
-la6c9h:
+door_left_open_loop:
 	push bc
 	push de
 	push hl
@@ -977,7 +973,7 @@ la6c9h:
 	ld a,020h
 	sub c
 	ld c,a
-	call page_sh
+	call blit_page_shift
 	pop hl
 	pop de
 	pop bc
@@ -987,16 +983,16 @@ la6c9h:
 	inc e
 	inc e
 	inc e
-	djnz la6c9h
+	djnz door_left_open_loop
 	ret
 ; A6E1h. Loads bytes 2 and 3 and adds A of 0.
-z_add:
-	call xy_23
+door_left_done:
+	call door_xy
 	xor a
-	call add_hgt
-	jp la887h
+	call door_hgt_clear
+	jp door_next_state
 ; A6EBh. Adds A to H.
-add_hgt:
+door_hgt_clear:
 	add a,h
 	ld h,a
 	ld a,l
@@ -1004,17 +1000,17 @@ add_hgt:
 	ld l,a
 	call map_addr
 	ld b,003h
-la6f6h:
+door_hgt_loop:
 	ld (hl),000h
 	ld a,018h
 	call add_hl_a
-	djnz la6f6h
-	jp la8a6h
+	djnz door_hgt_loop
+	jp door_map_done
 ; A702h. Calls the 0304h step and returns when that is NZ.
-nz_34:
-	call bc_0304
+door_left_enter:
+	call pushing_left
 	ret nz
-	call xy_23
+	call door_xy
 	ld a,(0cb03h)
 	sub l
 	sub 020h
@@ -1024,24 +1020,24 @@ nz_34:
 	sub h
 	cp 00fh
 	ret nc
-	jp la887h
+	jp door_next_state
 ; A71Ch. Dispatches byte 1.
-go_st1e:
+door_right_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la72ah,dbl_06b,nz_48,clr_444
-la72ah:
+	defw door_right_wait,door_right_open,door_right_enter,door_enter
+door_right_wait:
 	ld a,(ix+009h)
 	and a
-	jr nz,la752h
+	jr nz,door_right_draw
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call bc_0408
+	call pushing_right
 	ret nz
-	call nz_4bf
+	call door_card_ok
 	ret nc
-	call xy_23
+	call door_xy
 	ld a,(0cb03h)
 	sub l
 	sub 020h
@@ -1052,9 +1048,9 @@ la72ah:
 	add a,010h
 	cp 008h
 	ret nc
-la752h:
-	call c_cde
-	call xy_23
+door_right_draw:
+	call door_flag_open
+	call door_xy
 	dec h
 	ld a,(0ca42h)
 	and 003h
@@ -1062,7 +1058,7 @@ la752h:
 	rrca
 	ld b,006h
 	ld de,0c8d8h
-la765h:
+door_right_draw_loop:
 	push af
 	push bc
 	push de
@@ -1079,24 +1075,24 @@ la765h:
 	inc l
 	inc l
 	inc l
-	djnz la765h
+	djnz door_right_draw_loop
 	ret
 ; A77Ch. Doubles byte 6 into C.
-dbl_06b:
+door_right_open:
 	ld a,(ix+006h)
 	add a,a
 	ld c,a
 	cp 020h
-	jr nc,dec_hgt
+	jr nc,door_right_done
 	inc (ix+006h)
-	call xy_23
+	call door_xy
 	ld d,h
 	dec d
 	add a,l
 	ld e,a
 	ld hl,0c8d6h
 	ld b,006h
-la794h:
+door_right_open_loop:
 	push bc
 	push de
 	push hl
@@ -1104,7 +1100,7 @@ la794h:
 	ld a,020h
 	sub c
 	ld c,a
-	call page_sh
+	call blit_page_shift
 	pop hl
 	pop de
 	pop bc
@@ -1114,20 +1110,20 @@ la794h:
 	inc e
 	inc e
 	inc e
-	djnz la794h
+	djnz door_right_open_loop
 	ret
 ; A7ACh. Steps H down after loading bytes 2 and 3.
-dec_hgt:
-	call xy_23
+door_right_done:
+	call door_xy
 	dec h
 	ld a,0ffh
-	call add_hgt
-	jp la887h
+	call door_hgt_clear
+	jp door_next_state
 ; A7B8h. Calls the 0408h step and returns when that is NZ.
-nz_48:
-	call bc_0408
+door_right_enter:
+	call pushing_right
 	ret nz
-	call xy_23
+	call door_xy
 	ld a,(0cb03h)
 	sub l
 	sub 020h
@@ -1138,34 +1134,34 @@ nz_48:
 	add a,00ch
 	cp 008h
 	ret nc
-	jp la887h
+	jp door_next_state
 ; A7D4h. Dispatches byte 1.
-go_st1f:
+door_split_up_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la7e2h,srl_08,nz_dir,clr_444
-la7e2h:
-	call z_09
+	defw door_split_up_wait,door_split_up_open,door_up_enter,door_enter
+door_split_up_wait:
+	call door_up_touch
 	ret nc
-	call c_cde
-la7e9h:
-	call xy_23
+	call door_flag_open
+door_split_draw:
+	call door_xy
 	ld b,(ix+008h)
 	srl b
 	ld c,(ix+007h)
 	push hl
 	push bc
 	ld de,0c8d8h
-	call page_03
+	call copy_rect_page
 	pop bc
 	pop hl
 	ld a,h
 	add a,b
 	ld h,a
 	ld de,0e8d8h
-	jp page_03
+	jp copy_rect_page
 ; A807h. Shifts byte 8 right into C.
-srl_08:
+door_split_up_open:
 	ld a,(ix+008h)
 	srl a
 	ld c,a
@@ -1173,13 +1169,13 @@ srl_08:
 	add a,a
 	ld b,a
 	cp c
-	jr nc,rr_08b
+	jr nc,door_up_done
 	inc (ix+006h)
 	ld h,0d8h
 	ld l,(ix+007h)
 	ld e,(ix+002h)
 	ld a,0cah
-la822h:
+door_split_step:
 	ld (0d8e0h),hl
 	ld (0d8e2h),a
 	ld d,(ix+003h)
@@ -1192,12 +1188,12 @@ la822h:
 	ld a,(0d8e2h)
 	rra
 	ld h,0e6h
-	jr nc,la83ah
+	jr nc,door_split_page
 	inc h
-la83ah:
+door_split_page:
 	ld a,(0d8e1h)
 	ld l,a
-	call sub_cb
+	call door_split_blit
 	pop bc
 	pop de
 	ld a,(0d8e1h)
@@ -1206,14 +1202,14 @@ la83ah:
 	add a,b
 	ld h,a
 ; A84Ch. B becomes C minus B.
-sub_cb:
+door_split_blit:
 	ld a,c
 	sub b
 	ld b,a
 	ld a,(0d8e0h)
 	ld c,a
 ; A853h. Masks vram_page to 3 and shifts it left.
-page_sh:
+blit_page_shift:
 	ld a,(0ca42h)
 	and 003h
 	rlca
@@ -1222,7 +1218,7 @@ page_sh:
 	rlca
 	jp lmmm
 ; A85Fh. Rotates byte 8 right twice.
-rr_08b:
+door_up_done:
 	ld a,(ix+008h)
 	rrca
 	rrca
@@ -1231,40 +1227,40 @@ rr_08b:
 	ld b,a
 	ld a,(ix+007h)
 	sub 004h
-la86dh:
-	call xy_23
-	call l_sub8
+door_map_unblock:
+	call door_xy
+	call door_map_fill
 	ld a,(ix+001h)
 	cp 004h
-	jr nz,la887h
+	jr nz,door_next_state
 	ld a,(ix+000h)
 	cp 013h
-	jr z,clr_st1
+	jr z,door_reset_state
 	sub 00bh
 	cp 002h
-	jr c,clr_st1
-la887h:
+	jr c,door_reset_state
+door_next_state:
 	inc (ix+001h)
 	ret
 ; A88Bh. Clears byte 1 and returns.
-clr_st1:
+door_reset_state:
 	ld (ix+001h),000h
 	ret
 ; A890h. L becomes L plus A, minus 8.
-l_sub8:
+door_map_fill:
 	add a,l
 	sub 008h
 	ld l,a
 	call map_addr
 	push hl
 	push bc
-	call cp_04f
+	call door_map_row
 	pop bc
 	pop hl
 	ld a,018h
 	call add_hl_a
-	call cp_04f
-la8a6h:
+	call door_map_row
+door_map_done:
 	ld a,(ix+009h)
 	and a
 	ret z
@@ -1272,34 +1268,34 @@ la8a6h:
 	ld (0cb3ch),a
 	ret
 ; A8B0h. Byte 1 of 4 selects A of 80h.
-cp_04f:
+door_map_row:
 	ld a,(ix+001h)
 	cp 004h
 	ld a,080h
-	jr z,la8bah
+	jr z,door_map_store
 	xor a
-la8bah:
+door_map_store:
 	ld (hl),a
 	inc hl
-	djnz cp_04f
+	djnz door_map_row
 	ret
 ; A8BFh. Dispatches byte 1, then calls 0FEA8h.
-go_fea:
+door_split_down_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la8cdh,srl_b8,nz_22,clr_444
-la8cdh:
+	defw door_split_down_wait,door_split_down_open,door_down_enter,door_enter
+door_split_down_wait:
 	ld a,(ix+009h)
 	and a
-	jp nz,c_cde
+	jp nz,door_flag_open
 	ld a,(0cb31h)
 	and a
 	ret nz
-	call bc_0202
+	call pushing_down
 	ret nz
-	call nz_4bf
+	call door_card_ok
 	ret nc
-	call xy_23
+	call door_xy
 	ld a,(0cb03h)
 	sub l
 	neg
@@ -1313,46 +1309,46 @@ la8cdh:
 	sub 008h
 	cp b
 	ret nc
-	jp c_cde
+	jp door_flag_open
 ; A8FEh. Shifts byte 8 right into B.
-srl_b8:
+door_split_down_open:
 	ld b,(ix+008h)
 	srl b
 	ld a,(ix+006h)
 	cp b
-	jp nc,rr_08
+	jp nc,door_down_close
 	inc (ix+006h)
 	inc (ix+006h)
 	ld a,b
 	sub (ix+006h)
-	call xy_23
+	call door_xy
 	add a,h
 	ld h,a
 	ld a,(ix+006h)
 	add a,a
-	jp la614h
+	jp door_fill_black
 ; A920h. Dispatches byte 1. L is A9h.
-go_a9:
+door_split_up_b_run:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw la92eh,srl_c8,nz_dir,clr_444
-la92eh:
-	call z_09
+	defw door_split_up_b_wait,door_split_up_b_open,door_up_enter,door_enter
+door_split_up_b_wait:
+	call door_up_touch
 	ret nc
-	call c_cde
-	jp la7e9h
+	call door_flag_open
+	jp door_split_draw
 ; A938h. Shifts byte 8 right into C.
-srl_c8:
+door_split_up_b_open:
 	ld a,(ix+008h)
 	srl a
 	ld c,a
 	ld a,(ix+006h)
 	ld b,a
 	cp c
-	jp nc,rr_08b
+	jp nc,door_up_done
 	inc (ix+006h)
 	push bc
-	call sav_xy
+	call door_split_save
 	pop bc
 	ld a,(ix+002h)
 	add a,003h
@@ -1362,11 +1358,11 @@ srl_c8:
 	ld l,a
 	ld h,0dbh
 	ld a,0c9h
-	jp la822h
+	jp door_split_step
 ; A961h. Saves BC and bytes 2 and 3.
-sav_xy:
+door_split_save:
 	push bc
-	call xy_23
+	call door_xy
 	push hl
 	ld e,l
 	ld a,h
@@ -1378,15 +1374,15 @@ sav_xy:
 	ld l,0d8h
 	ld b,008h
 	ld c,003h
-la975h:
-	call z_breg
+door_split_save_loop:
+	call blit_if_b
 	inc b
 	dec h
 	inc l
 	dec d
 	inc e
 	dec c
-	jr nz,la975h
+	jr nz,door_split_save_loop
 	pop hl
 	pop bc
 	ld e,l
@@ -1399,16 +1395,16 @@ la975h:
 	sub b
 	ld b,a
 	ld c,003h
-la990h:
-	call z_breg
+door_split_restore_loop:
+	call blit_if_b
 	inc b
 	inc l
 	inc e
 	dec c
-	jr nz,la990h
+	jr nz,door_split_restore_loop
 	ret
 ; A99Ah. Returns when B is 0.
-z_breg:
+blit_if_b:
 	ld a,b
 	and a
 	ret z
@@ -1418,13 +1414,13 @@ z_breg:
 	push de
 	push bc
 	ld c,001h
-	call page_sh
+	call blit_page_shift
 	pop bc
 	pop de
 	pop hl
 	ret
 ; A9ABh. Clears D444h.
-clr_444:
+door_enter:
 	xor a
 	ld (0d444h),a
 	inc a
@@ -1448,7 +1444,7 @@ clr_444:
 	inc hl
 	ex de,hl
 	call dispatch_a
-	defw c_af6,mask_3f,mask_pg,to_d41
+	defw enter_pager,enter_gfx,enter_pager_set,enter_plain
 	ld hl,0dc00h
 	ld bc,0000fh
 	ld a,0e0h
@@ -1456,55 +1452,55 @@ clr_444:
 	call 067efh
 	jp 067cdh
 ; A9EDh. Calls the stream reader and saves AF and BC.
-c_af6:
-	call ex_dehl
+enter_pager:
+	call scene_read
 	push af
 	push bc
 	ld a,(hl)
 	and 03fh
 	ld hl,0ca4ah
 	cp (hl)
-	jr z,c_bb9
+	jr z,enter_place
 	push bc
 	call 08d5bh
 	pop bc
-	call pg_12
+	call place_player
 	call 05afeh
-	jr laa0bh
+	jr enter_finish
 ; AA08h. Calls the pager check, then 07BAAh and 08D4Bh.
-c_bb9:
-	call pg_12
-laa0bh:
+enter_place:
+	call place_player
+enter_finish:
 	call 07baah
 	call 08d4bh
 	pop bc
 	pop af
-	call b_froma
+	call enter_prep
 	call 08d37h
 	ld a,(0ca4ah)
 	cp 00ch
-	jr z,scr_06f
+	jr z,enter_pager_0c
 	cp 00dh
-	jr z,scr_02f
+	jr z,enter_pager_0d
 	cp 004h
-	jr nz,laa5ch
+	jr nz,enter_screen_on
 	ld a,(0ca4bh)
 	cp 009h
-	jr z,z_phase
+	jr z,enter_phase_gate
 	ld bc,00000h
 	cp 011h
-	jr z,laa4dh
+	jr z,enter_set_flags
 	cp 006h
-	jr z,nz_8c
+	jr z,enter_screen_6
 	ld bc,00001h
 	cp 016h
-	jr z,laa4dh
+	jr z,enter_set_flags
 	ld bc,00100h
 	cp 007h
-	jr nz,laa5ch
-	call nz_94
-	jr nz,laa5ch
-laa4dh:
+	jr nz,enter_screen_on
+	call enter_flags_clear
+	jr nz,enter_screen_on
+enter_set_flags:
 	ld a,b
 	ld (0d4e4h),a
 	ld a,c
@@ -1512,38 +1508,38 @@ laa4dh:
 	ld a,(0ca5fh)
 	and a
 	call z,07a43h
-laa5ch:
+enter_screen_on:
 	jp screen_on
 ; AA5Fh. Returns when phase is 0.
-z_phase:
+enter_phase_gate:
 	ld a,(0ca5fh)
 	and a
 	ret z
 	call 059efh
 	call 07ba1h
-	jr laa5ch
+	jr enter_screen_on
 ; AA6Ch. screen_id of 6 joins the phase check.
-scr_06f:
+enter_pager_0c:
 	ld a,(0ca4bh)
 	cp 006h
-	jr z,z_phase
+	jr z,enter_phase_gate
 	cp 003h
-	jr nz,laa5ch
+	jr nz,enter_screen_on
 	call 06b99h
-	jr laa5ch
+	jr enter_screen_on
 ; AA7Ch. screen_id other than 2 takes the other path.
-scr_02f:
+enter_pager_0d:
 	ld a,(0ca4bh)
 	cp 002h
-	jr nz,laa5ch
-	jr z_phase
+	jr nz,enter_screen_on
+	jr enter_phase_gate
 ; AA85h. Calls the D694h check and leaves when that is NZ.
-nz_8c:
-	call nz_94
-	jr nz,laa5ch
-	jr laa4dh
+enter_screen_6:
+	call enter_flags_clear
+	jr nz,enter_screen_on
+	jr enter_set_flags
 ; AA8Ch. Returns when D694h is set.
-nz_94:
+enter_flags_clear:
 	ld a,(0d694h)
 	and a
 	ret nz
@@ -1552,15 +1548,15 @@ nz_94:
 	ret nz
 	ld a,(0d7d4h)
 	and 010h
-	jr z,or_bit0
+	jr z,flag_or_bit0
 	xor a
 	ret
 ; AA9Fh. Sets bit 0 of A and returns.
-or_bit0:
+flag_or_bit0:
 	or 001h
 	ret
 ; AAA2h. B becomes A. D881h of FFh takes the other path.
-b_froma:
+enter_prep:
 	ld b,a
 	ld a,(0d881h)
 	inc a
@@ -1570,7 +1566,7 @@ b_froma:
 	ret nz
 	ld a,b
 	cp 005h
-	jr z,set_a4f
+	jr z,enter_pager_12_on
 	cp 006h
 	ret nz
 	call screen_off
@@ -1590,7 +1586,7 @@ b_froma:
 	ld bc,00017h
 	jp WRTVDP
 ; AADFh. Stores 1 at D8A4h and at vram_page.
-set_a4f:
+enter_pager_12_on:
 	ld a,001h
 	ld (0d8a4h),a
 	ld (0ca42h),a
@@ -1600,7 +1596,7 @@ set_a4f:
 	call WRTVDP
 	jp screen_off
 ; AAF6h. Swaps DE with HL and reads the byte there.
-ex_dehl:
+scene_read:
 	ex de,hl
 	push hl
 	ld a,(hl)
@@ -1617,7 +1613,7 @@ ex_dehl:
 	ld a,(hl)
 	ld (0d44ah),a
 	push af
-	call bit7_a
+	call door_flag_set
 	pop bc
 	pop hl
 	dec hl
@@ -1628,11 +1624,11 @@ ex_dehl:
 	ld (ix+000h),000h
 	ld a,(0cb00h)
 	cp 002h
-	jr z,lab2eh
+	jr z,scene_read_player
 	cp 00bh
 	ld a,d
 	ret nz
-lab2eh:
+scene_read_player:
 	ld a,(0cb35h)
 	ld (0cb00h),a
 	ld (0cb01h),a
@@ -1648,8 +1644,8 @@ lab2eh:
 	ld a,d
 	ret
 ; AB4Fh. Calls the stream reader and masks the byte to 3Fh.
-mask_3f:
-	call ex_dehl
+enter_gfx:
+	call scene_read
 	ld a,(hl)
 	and 03fh
 	ld (0ca76h),a
@@ -1666,7 +1662,7 @@ mask_3f:
 	ld (0e070h),a
 	ld (0e078h),a
 	pop bc
-	call pg_12
+	call place_player
 	pop de
 	call gfx_gate
 	call call_69e0
@@ -1675,69 +1671,69 @@ mask_3f:
 	call call_67e1
 	ld a,(0ca76h)
 	cp 002h
-	jr z,hl_12c
+	jr z,timer_set_12c
 	cp 026h
-	jr z,cell_7
+	jr z,cell1_7_gate
 	cp 031h
-	jr z,lab9ch
+	jr z,enter_gfx_flag
 	cp 039h
 	ret nz
-lab9ch:
+enter_gfx_flag:
 	ld a,001h
 	ld (0d4e2h),a
 	jp 08d60h
 ; ABA4h. HL is 012Ch. It is stored at CAF7h, then A is 1.
-hl_12c:
+timer_set_12c:
 	ld hl,0012ch
 	ld (0caf7h),hl
 	ld a,001h
 	ld (0caf6h),a
 	ret
 ; ABB0h. Returns unless cell1 is 7, then jumps to 06AEAh.
-cell_7:
+cell1_7_gate:
 	ld a,(0ca51h)
 	cp 007h
 	ret nz
 	jp 06aeah
 ; ABB9h. Pager 12h with cell 2,8 stores pos0 60h and pos1 70h.
-pg_12:
+place_player:
 	ld a,(0ca4ah)
 	ld c,a
 	cp 012h
-	jr nz,pick_list
+	jr nz,place_from_list
 	ld hl,(0ca50h)
 	ld a,l
 	cp 002h
-	jr nz,pick_list
+	jr nz,place_from_list
 	ld a,h
 	cp 008h
-	jr nz,pick_list
+	jr nz,place_from_list
 	ld a,060h
 	ld (0cb03h),a
 	ld a,070h
 	ld (0cb05h),a
 	ret
 ; ABD9h. gfx_id of 0 uses the list at AD0Ch. Any other value uses B1FEh.
-pick_list:
+place_from_list:
 	ld a,(0ca76h)
 	and a
 	ld hl,spawn_gfx_tab-2
-	jr nz,labe6h
+	jr nz,place_lookup
 	ld a,c
 	ld hl,spawn_tab
-labe6h:
+place_lookup:
 	call lookup_word
 	ld a,005h
 	call add_hl_a
-labeeh:
+place_find:
 	ld a,(hl)
 	cp b
-	jr z,add_pos
+	jr z,place_apply
 	ld a,006h
 	call add_hl_a
-	jr labeeh
+	jr place_find
 ; ABF9h. Adds the looked-up pair to pos0 and pos1.
-add_pos:
+place_apply:
 	dec hl
 	dec hl
 	ld e,(hl)
@@ -1754,6 +1750,7 @@ add_pos:
 	add a,e
 	ld (0cb05h),a
 	ret
+; AC11h. Where the player is placed relative to a door of each kind, one pair of offsets per kind, index base 1.
 prop_offset_tab:
 	defb 00ch,024h
 	defb 00ch,000h
@@ -1782,7 +1779,6 @@ gfx_gate:
 	ret z
 	ld a,(0ca76h)
 	cp 002h
-lac45h:
 	jp z,07ba1h
 	cp 029h
 	jp z,07ba1h
@@ -1795,8 +1791,8 @@ lac45h:
 	ret nz
 	jp 07ba1h
 ; AC5Eh. The stream byte's low 6 bits become the pager.
-mask_pg:
-	call ex_dehl
+enter_pager_set:
+	call scene_read
 	ld a,(hl)
 	and 03fh
 	ld (0ca4ah),a
@@ -1809,37 +1805,37 @@ mask_pg:
 	call 07baah
 	call 08d4bh
 	pop bc
-	call pg_12
+	call place_player
 	ld hl,0d300h
 	ld bc,000ffh
 	call fill_byte
 	ld a,(0d820h)
 	cp 008h
-	jr nz,lac97h
+	jr nz,enter_pager_set_end
 	ld a,080h
 	ld (0d823h),a
 	ld a,078h
 	ld (0d825h),a
-lac97h:
+enter_pager_set_end:
 	call 08d37h
 	call call_67e1
 	ld c,004h
 	call 08d65h
 	pop af
 	cp 002h
-	jr z,dn_f6
+	jr z,enter_check_f6
 	cp 031h
-	jr z,lacb2h
+	jr z,enter_clear_4e2
 	cp 039h
 	ret nz
 	xor a
 	ld (0d43bh),a
-lacb2h:
+enter_clear_4e2:
 	xor a
 	ld (0d4e2h),a
 	jp 07a43h
 ; ACB9h. CAF6h minus 2. Zero jumps to 06BE0h.
-dn_f6:
+enter_check_f6:
 	ld a,(0caf6h)
 	dec a
 	dec a
@@ -1851,16 +1847,16 @@ dn_f6:
 	ld (0d443h),a
 	jp 08d60h
 ; ACCDh. Calls the stream reader, then the pager check, and jumps to 08D41h.
-to_d41:
-	call ex_dehl
+enter_plain:
+	call scene_read
 	push bc
 	call 07baah
 	call 08d4bh
 	pop bc
-	call pg_12
+	call place_player
 	jp 08d41h
 ; ACDEh. Bit 7 of A returns carry. Otherwise the pager selects a D580h byte.
-bit7_a:
+door_flag_set:
 	ld b,a
 	rla
 	ret c
@@ -1870,31 +1866,31 @@ bit7_a:
 	ld a,b
 	ld de,0d580h
 	call add_de_a
-lacf1h:
+door_flag_find:
 	ld a,(hl)
 	cp 0ffh
-	jr z,st_one
+	jr z,door_flag_one
 	and 07fh
 	cp b
-	jr z,bit7_hl
+	jr z,door_flag_apply
 	inc hl
-	jr lacf1h
+	jr door_flag_find
 ; ACFEh. Bit 7 of the matched byte stores FFh. A clear bit stores 4.
-bit7_hl:
+door_flag_apply:
 	ld a,(hl)
 	rla
 	ld a,0ffh
-	jr c,lad06h
+	jr c,door_flag_store
 	ld a,004h
-lad06h:
+door_flag_store:
 	ld (de),a
 	ret
 ; AD08h. Stores 1 through DE.
-st_one:
+door_flag_one:
 	ld a,001h
 	ld (de),a
 	ret
-lad0ch:
+; AD0Ch. One word per pager_index: the list of 6-byte door records for that pager. Record: +0 screen, +1 door kind (1-21), +2 and +3 position, +4 card level that opens it (0 is open), +5 door id. FFh ends a list. Only used when gfx_id is 0.
 spawn_tab:
 	defw spawn_ad34,spawn_ad3b,spawn_ad8a,spawn_ad9d,spawn_ae88,spawn_af2b,spawn_af92,spawn_afcf
 	defw spawn_afe2,spawn_affb,spawn_b002,spawn_b057,spawn_b06a,spawn_b083,spawn_b0a2,spawn_ad89
@@ -2107,6 +2103,7 @@ spawn_b134:
 	defb 005h,002h,0b8h,094h,009h,003h
 	defb 005h,00dh,010h,048h,000h,004h
 	defb 0ffh
+; B153h. One word per pager_index: a list of door ids that door_flag_set matches. Bit 7 of an id makes the door flag FFh, otherwise 4. FFh ends a list.
 flag_ids_tab:
 	defw flag_ids_b180,flag_ids_b17b,flag_ids_b181,flag_ids_b188,flag_ids_b1a0,flag_ids_b1a7,flag_ids_b1c6,flag_ids_b180
 	defw flag_ids_b1cb,flag_ids_b1cf,flag_ids_b1d0,flag_ids_b1d9,flag_ids_b1dc,flag_ids_b1e1,flag_ids_b1e4,flag_ids_b1e6
@@ -2148,6 +2145,7 @@ flag_ids_b1e7:
 flag_ids_b1ea:
 	defb 080h,085h,086h,087h,089h,08ah,08ch,08dh,08eh,090h,091h,092h,094h,096h,097h,098h
 	defb 099h,09ah,09bh,09ch,09dh,0ffh
+; B200h. One word per gfx_id (1 to 39h): the door records for that gfx_id, in the same 6-byte layout as spawn_tab.
 spawn_gfx_tab:
 	defw spawn_b272,spawn_b279,spawn_b280,spawn_b287,spawn_b2ac,spawn_b2b3,spawn_b2c0,spawn_b2c7
 	defw spawn_b2ce,spawn_b2d5,spawn_b2dc,spawn_b2e3,spawn_b2f0,spawn_b2f7,spawn_b2fe,spawn_b311
@@ -2358,6 +2356,7 @@ spawn_b47d:
 spawn_b4ae:
 	defb 000h,014h,098h,028h,000h,005h
 	defb 0ffh
+; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new pager or gfx_id. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to D44Ah and, through door_flag_set, to the door flags.
 scene_tab:
 	defw scene_b4dd,scene_b4e1,scene_b524,scene_b537,scene_b5c8,scene_b647,scene_b6a2,scene_b6cd
 	defw scene_b6e9,scene_b6f6,scene_b6fa,scene_b752,scene_b75f,scene_b772,scene_b78b,scene_b523
@@ -2660,17 +2659,17 @@ scene_b7ed:
 	defb 093h,048h,004h
 	defb 0ffh
 ; B800h. Byte 1 below 2 returns carry. 4 or more jumps to the cell check.
-cp2_st:
+comp_step:
 	ld a,(ix+001h)
 	cp 002h
 	ret c
-	jr nz,lb80dh
+	jr nz,comp_state_2
 	ld a,(ix+01fh)
 	and a
 	ret nz
-lb80dh:
+comp_state_2:
 	cp 004h
-	jp nc,cell_m7
+	jp nc,comp_cell_step
 	ld bc,00040h
 	call 0872bh
 	ld a,(ix+00dh)
@@ -2683,28 +2682,27 @@ lb80dh:
 	ld e,0c0h
 	ld c,080h
 	exx
-	call de_dc28
-	jp lb8b9h
+	call comp_parts_load
+	jp comp_clear_rows
 ; B833h. DE is DC28h, then it copies the record at HL.
-de_dc28:
+comp_parts_load:
 	ld de,0dc28h
 ; B836h. C is the count at HL. Each step writes a pair.
-cp_pairs:
+comp_parts_pairs:
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
 	inc hl
-lb83ah:
+comp_pair_loop:
 	ld a,(hl)
 	add a,(ix+003h)
-lb83eh:
 	exx
 	add a,d
 	cp c
 	exx
-	jr c,lb846h
+	jr c,comp_y_store
 	ld a,0e0h
-lb846h:
+comp_y_store:
 	ld (de),a
 	inc hl
 	ld a,(hl)
@@ -2713,12 +2711,12 @@ lb846h:
 	add a,e
 	exx
 	cp 0b0h
-	jr c,lb858h
+	jr c,comp_x_store
 	push af
 	ld a,0e0h
 	ld (de),a
 	pop af
-lb858h:
+comp_x_store:
 	inc de
 	ld (de),a
 	inc hl
@@ -2731,15 +2729,15 @@ lb858h:
 	inc c
 	inc c
 	inc c
-	djnz lb83ah
+	djnz comp_pair_loop
 	ret
 ; B867h. Fills 80h bytes at DAA0h with A.
-fill_a0:
+fill_daa0:
 	ld hl,0daa0h
 	ld bc,0007fh
 	jp fill_with
 ; B870h. cell0 minus 7, compared with 2.
-cell_m7:
+comp_cell_step:
 	ld a,(0ca50h)
 	sub 007h
 	cp 002h
@@ -2754,13 +2752,13 @@ cell_m7:
 	ld de,00000h
 	ld c,0c0h
 	exx
-	call de_dc28
+	call comp_parts_load
 	ld a,(ix+018h)
 	and a
 	ld hl,chunk_bca0
-	jr z,lb8a0h
+	jr z,comp_chunk_pick
 	ld hl,chunk_bcaa
-lb8a0h:
+comp_chunk_pick:
 	exx
 	ld a,(ix+00dh)
 	ld hl,step8_tab
@@ -2769,21 +2767,21 @@ lb8a0h:
 	ld c,0c0h
 	exx
 	ld de,0dc38h
-	call cp_pairs
+	call comp_parts_pairs
 	ld a,00fh
-	call fill_a0
-lb8b9h:
+	call fill_daa0
+comp_clear_rows:
 	ld hl,0dc28h
 	ld de,0daa0h
 	ld b,008h
-lb8c1h:
+comp_row_loop:
 	push bc
 	push hl
 	push de
 	ld a,(hl)
 	sub 0b0h
 	cp 010h
-	jr nc,lb8dch
+	jr nc,comp_row_next
 	inc a
 	ld c,a
 	sub 010h
@@ -2795,7 +2793,7 @@ lb8c1h:
 	ld b,000h
 	ld (hl),b
 	ldir
-lb8dch:
+comp_row_next:
 	pop de
 	pop hl
 	ld a,004h
@@ -2803,37 +2801,38 @@ lb8dch:
 	ld a,010h
 	call add_de_a
 	pop bc
-	djnz lb8c1h
+	djnz comp_row_loop
 	ret
 ; B8ECh. The screen check returning NC jumps to 086A4h.
-nc_a4:
-	call scr_m10
+comp_run:
+	call screen_near_10
 	jp nc,086a4h
 	ld hl,06aeeh
 	call 086d5h
 	ld a,(ix+001h)
-	ld hl,lb919h
+	ld hl,comp_state_tab
 	call 0424eh
 	ld a,(ix+001h)
 	cp 004h
 	ret c
-	call scr_m10
+	call screen_near_10
 	ld a,(ix+00ch)
 	call 08085h
 	ld a,(ix+001h)
 	cp 004h
 	ret c
 	jp 08671h
-lb919h:
-	defw nz_100,dn_0e,z_1f,cp_50f,clr_ix4,trio_b
+; B919h. Six states of the composite actor, selected by byte 1.
+comp_state_tab:
+	defw comp_s0_start,comp_s1_wait,comp_s2_anim,comp_s3_shrink,comp_s4_reset,comp_s5_move
 ; B925h. Returns the carry of screen_id minus 10h compared with 4.
-scr_m10:
+screen_near_10:
 	ld a,(0ca4bh)
 	sub 010h
 	cp 004h
 	ret
 ; B92Dh. Returns when 08100h is NZ. Sets bit 3 of D7D2h and stores 1 at busy.
-nz_100:
+comp_s0_start:
 	call 08100h
 	ret nz
 	ld hl,0d7d2h
@@ -2842,60 +2841,60 @@ nz_100:
 	ld (0cb3ch),a
 	ld l,000h
 	ld c,060h
-	call from_48
+	call comp_from_other
 	xor a
 	ld (ix+00dh),a
 	ld (ix+00fh),060h
 	call unpack_6860
 	ld a,007h
-	call fill_a0
+	call fill_daa0
 	ld (ix+00eh),010h
-	jp lb968h
+	jp comp_next_state
 ; B959h. Counts byte 0Eh down.
-dn_0e:
+comp_s1_wait:
 	dec (ix+00eh)
 	ret nz
 	call 086c2h
 	ld (ix+00eh),000h
 	ld (ix+01fh),014h
-lb968h:
+comp_next_state:
 	inc (ix+001h)
 	ret
 ; B96Ch. vram_page of 0 uses 48h, otherwise 18h, then issues lmmm.
-page_lm:
+comp_copy_pic:
 	ld a,(0ca42h)
 	and a
 	ld a,048h
-	jr z,lb976h
+	jr z,comp_copy_go
 	ld a,018h
-lb976h:
+comp_copy_go:
 	ld b,030h
 	ld h,b
 	ld de,04800h
 	jp lmmm
 ; B97Fh. Byte 1Fh clear skips the countdown.
-z_1f:
+comp_s2_anim:
 	ld a,(ix+01fh)
 	and a
-	jr z,lb989h
+	jr z,comp_s2_step
 	dec (ix+01fh)
 	ret nz
-lb989h:
+comp_s2_step:
 	ld c,003h
-	call c_a14
+	call comp_s2_frame
 	ld a,(ix+00eh)
 	cp 040h
 	ret c
-	jp lb968h
+	jp comp_next_state
 ; B997h. Byte 0Fh compared with 50h.
-cp_50f:
+comp_s3_shrink:
 	ld a,(ix+00fh)
 	cp 050h
 	ld c,001h
-	jr nc,lb9a1h
+	jr nc,comp_s3_step
 	dec c
-lb9a1h:
-	call c_a14
+comp_s3_step:
+	call comp_s2_frame
 	dec (ix+00fh)
 	ld a,(ix+00fh)
 	ld l,a
@@ -2906,25 +2905,25 @@ lb9a1h:
 	ld bc,03001h
 	call hmmm_from_other
 	pop af
-	jr z,clr_busy2
+	jr z,comp_s3_end
 	ld c,(ix+00fh)
 	ld a,060h
 	sub c
 	ld l,a
 ; B9C1h. DE is 4800h. H and B are 30h. Copies from the other page.
-from_48:
+comp_from_other:
 	ld de,04800h
 	ld h,030h
 	ld b,030h
 	jp hmmm_from_other
 ; B9CBh. Clears busy and unpacks 670Eh.
-clr_busy2:
+comp_s3_end:
 	xor a
 	ld (0cb3ch),a
 	call unpack_670e
-	jp lb968h
+	jp comp_next_state
 ; B9D5h. Clears bytes 0Fh, 0Dh, 18h, and 9.
-clr_ix4:
+comp_s4_reset:
 	xor a
 	ld (ix+00fh),a
 	ld (ix+00dh),a
@@ -2934,14 +2933,14 @@ clr_ix4:
 	ld (ix+016h),a
 	ld (ix+007h),004h
 	ld (ix+00ch),003h
-	call rnd_1f
+	call comp_shot_delay
 	call 06b6dh
 	call 06b12h
-	jp lb968h
+	jp comp_next_state
 ; B9FAh. Saves BC and calls the 8 by 8 copy.
-c_a14:
+comp_s2_frame:
 	push bc
-	call bit3_0e
+	call comp_blink
 	pop bc
 	inc (ix+00eh)
 	ld a,(ix+00eh)
@@ -2950,32 +2949,32 @@ c_a14:
 	ld a,(ix+00dh)
 	inc a
 	cp 003h
-	jr c,lba10h
+	jr c,comp_frame_store
 	xor a
-lba10h:
+comp_frame_store:
 	ld (ix+00dh),a
 	ret
 ; BA14h. Bit 3 of byte 0Eh selects 2038h or 5058h.
-bit3_0e:
+comp_blink:
 	ld a,(ix+00eh)
 	and 008h
 	ld hl,02038h
-	jr z,lba21h
+	jr z,comp_blink_go
 	ld hl,05058h
-lba21h:
+comp_blink_go:
 	push hl
 	ld e,018h
-	call l_70
+	call comp_blit
 	pop hl
 	ld h,l
 	ld e,030h
 ; BA2Bh. L is 70h and BC is 0808h.
-l_70:
+comp_blit:
 	ld l,070h
 	ld bc,00808h
 	ld a,(ix+001h)
 	cp 002h
-	jr z,d_58
+	jr z,comp_blit_alt
 	ld d,040h
 	ld a,(0ca42h)
 	xor 001h
@@ -2984,7 +2983,7 @@ l_70:
 	or 002h
 	jp hmmm
 ; BA45h. D is 58h. vram_page is shifted left twice.
-d_58:
+comp_blit_alt:
 	ld d,058h
 	ld a,(0ca42h)
 	rlca
@@ -2992,25 +2991,25 @@ d_58:
 	or 002h
 	jp hmmm
 ; BA51h. Calls the screen check, the countdown, and the 08100h path.
-trio_b:
-	call scr_c10
-	call dn_b7
-	call nz_0f
-	call z_07
+comp_s5_move:
+	call comp_screen_hit
+	call comp_flash_tick
+	call comp_hit_check
+	call comp_edge_check
 	ld a,(ix+00dh)
 	ld b,(ix+003h)
 	ld c,(ix+005h)
 	ld d,(ix+00ah)
 	ld e,(ix+00bh)
-	ld hl,hl_tab
+	ld hl,edge_tab
 	call 0424eh
-	call c,msk_0d
+	call c,comp_dir_next
 	ld a,(ix+018h)
 	xor 001h
 	ld (ix+018h),a
 	ret
 ; BA7Eh. Byte 0Dh increments and is masked to 7.
-msk_0d:
+comp_dir_next:
 	ld a,(ix+00dh)
 	inc a
 	and 007h
@@ -3020,106 +3019,106 @@ msk_0d:
 	ld (ix+009h),h
 	ld (ix+007h),l
 	ret
-lba94h:
 step8_pairs_tab:
 	defb 004h,000h,004h,004h,000h,004h,0fch,004h,0fch,000h,0fch,0fch,000h,0fch,004h,0fch
-hl_tab:
-	defw hl_740_entry,hl_780,hl_840,hl_880,hl_880b,hl_840b,hl_780b,hl_740
-hl_740_entry:
+; BAA4h. Eight edge tests, one per direction of byte 0Dh. Each compares D and B with a screen edge and returns the carry.
+edge_tab:
+	defw edge_dir0,edge_dir1,edge_dir2,edge_dir3,edge_dir4,edge_dir5,edge_dir6,edge_dir7
+edge_dir0:
 	ld hl,00740h
-lbab7h:
+comp_edge_cmp:
 	ld a,d
 	cp h
-	jr nz,clr_c
+	jr nz,edge_none
 	ld a,b
 	cp l
 	ccf
 	ret
 ; BABFh. Clears carry and returns.
-clr_c:
+edge_none:
 	or a
 	ret
 ; BAC1h. HL is 0780h.
-hl_780:
+edge_dir1:
 	ld hl,00780h
-	jr lbab7h
+	jr comp_edge_cmp
 ; BAC6h. HL is 0840h.
-hl_840:
+edge_dir2:
 	ld hl,00840h
 	ld d,e
 	ld b,c
-	jr lbab7h
+	jr comp_edge_cmp
 ; BACDh. HL is 0880h.
-hl_880:
+edge_dir3:
 	ld hl,00880h
 	ld d,e
 	ld b,c
-	jr lbab7h
+	jr comp_edge_cmp
 ; BAD4h. HL is 0880h, then D is compared with H.
-hl_880b:
+edge_dir4:
 	ld hl,00880h
-lbad7h:
+edge_cmp_b:
 	ld a,d
 	cp h
-	jr nz,clr_c
+	jr nz,edge_none
 	ld a,b
 	cp l
 	ret
 ; BADEh. HL is 0840h.
-hl_840b:
+edge_dir5:
 	ld hl,00840h
-	jr lbad7h
+	jr edge_cmp_b
 ; BAE3h. HL is 0780h.
-hl_780b:
+edge_dir6:
 	ld hl,00780h
 	ld d,e
 	ld b,c
-	jr lbad7h
+	jr edge_cmp_b
 ; BAEAh. HL is 0740h.
-hl_740:
+edge_dir7:
 	ld hl,00740h
 	ld d,e
 	ld b,c
-	jr lbad7h
+	jr edge_cmp_b
 ; BAF1h. Byte 7 clear tests byte 5 against C0h.
-z_07:
+comp_edge_check:
 	ld a,(ix+007h)
 	and a
-	jr nz,cp_c0
+	jr nz,comp_edge_x
 	ld a,(ix+005h)
 	sub 0c0h
 	cp 040h
 	ret nc
 	ld a,(ix+009h)
 	rla
-	jr c,dn_0b
+	jr c,comp_wrap_y_dec
 	inc (ix+00bh)
 	ld (ix+005h),000h
 	ret
 ; BB0Dh. Counts byte 0Bh down and stores C0h in byte 5.
-dn_0b:
+comp_wrap_y_dec:
 	dec (ix+00bh)
 	ld (ix+005h),0c0h
 	ret
 ; BB15h. Byte 3 minus C0h, compared with 40h.
-cp_c0:
+comp_edge_x:
 	ld a,(ix+003h)
 	sub 0c0h
 	cp 040h
 	ret nc
 	ld a,(ix+007h)
 	rla
-	jr c,up_0a
+	jr c,comp_wrap_x_inc
 	dec (ix+00ah)
 	ld (ix+003h),000h
 	ret
 ; BB2Bh. Counts byte 0Ah up and stores C0h in byte 3.
-up_0a:
+comp_wrap_x_inc:
 	inc (ix+00ah)
 	ld (ix+003h),0c0h
 	ret
 ; BB33h. Returns carry when screen_id is below 10h.
-scr_c10:
+comp_screen_hit:
 	ld a,(0ca4bh)
 	cp 010h
 	ret c
@@ -3127,7 +3126,7 @@ scr_c10:
 	jp z,06af2h
 	jp 06c13h
 ; BB42h. Counts D8B7h down and writes the VDP register.
-dn_b7:
+comp_flash_tick:
 	ld hl,0d8b7h
 	ld a,(hl)
 	and a
@@ -3135,19 +3134,19 @@ dn_b7:
 	dec (hl)
 	rra
 	ld bc,00f07h
-	jr c,lbb51h
+	jr c,comp_flash_vdp
 	ld b,007h
-lbb51h:
+comp_flash_vdp:
 	jp WRTVDP
 ; BB54h. Counts byte 1Fh down.
-dn_1f:
+comp_shot_start:
 	dec (ix+01fh)
 	ret nz
 	call 08100h
-	jr nz,rnd_1f
+	jr nz,comp_shot_delay
 	ld a,(ix+00fh)
 	and a
-	jr nz,rnd_1f
+	jr nz,comp_shot_delay
 	ld (ix+00fh),00ch
 	call 08079h
 	ld a,l
@@ -3169,65 +3168,65 @@ dn_1f:
 	ld l,(ix+002h)
 	ld (0d8b3h),hl
 ; BB99h. Stores a value from 4 to 11 in byte 1Fh.
-rnd_1f:
+comp_shot_delay:
 	call 04256h
 	and 007h
 	add a,004h
 	ld (ix+01fh),a
 	ret
 ; BBA4h. 08100h returning NZ clears byte 0Fh.
-nz_0f:
+comp_hit_check:
 	call 08100h
-	jr z,lbbadh
+	jr z,comp_shot_step
 	ld (ix+00fh),000h
-lbbadh:
+comp_shot_step:
 	ld a,(ix+00fh)
 	and a
-	jr z,dn_1f
+	jr z,comp_shot_start
 	dec (ix+00fh)
 	ld h,(ix+01eh)
 	ld l,(ix+01dh)
-	call eq_0c
+	call scale_by_0f
 	ld bc,(0d8b5h)
 	add hl,bc
 	ex de,hl
 	ld h,(ix+01ch)
 	ld l,(ix+01bh)
-	call eq_0c
+	call scale_by_0f
 	ld bc,(0d8b3h)
 	add hl,bc
 	ld l,d
 	ld a,h
 	sub 008h
 	cp 0a8h
-	jr nc,lbbe3h
+	jr nc,comp_shot_end
 	ld a,l
 	sub 008h
 	cp 0a8h
 	jp c,09af4h
-lbbe3h:
+comp_shot_end:
 	ld (ix+00fh),000h
 	ret
 ; BBE8h. Returns when byte 0Fh is 0Ch.
-eq_0c:
+scale_by_0f:
 	ld a,(ix+00fh)
 	sub 00ch
 	ret z
 	neg
 	ld b,a
-lbbf1h:
 	add hl,hl
 	push de
 	ld d,h
 	ld e,l
-lbbf5h:
+scale_loop:
 	add hl,de
-	djnz lbbf5h
+	djnz scale_loop
 	pop de
 	ret
-lbbfah:
+; BBFAh. dx, dy for the 8 directions of byte 0Dh, read with lookup_word.
 step8_tab:
 	defb 000h,004h,004h,004h,004h,000h,004h,0fch,000h,0fch,0fch,0fch,0fch,000h,0fch,004h
+; BC0Ah. Three sprite part lists for comp_parts_load, selected by byte 0Dh.
 parts_tab:
 	defw parts_bc10,parts_bc22,parts_bc32
 parts_bc10:
@@ -3236,6 +3235,7 @@ parts_bc22:
 	defb 060h,007h,000h,040h,000h,050h,0f0h,048h,0e0h,050h,0e0h,08ah,0d0h,08ah,0d0h,07ah
 parts_bc32:
 	defb 07ch,006h,0c8h,020h,000h,04ah,000h,05ah,0f0h,052h,0e0h,052h,0c8h,090h
+; BC40h. Eight sprite chunk lists, one per direction. Each is a header pair and four y, x pairs.
 chunk_tab:
 	defw chunk_bc50,chunk_bc5a,chunk_bc64,chunk_bc6e,chunk_bc78,chunk_bc82,chunk_bc8c,chunk_bc96
 chunk_bc50:
@@ -3263,31 +3263,31 @@ pager7_gate:
 	cp 007h
 	ret nz
 ; BCBAh. screen_id of 2, 3, 4, 8, or 9 picks a placement list.
-scr_pick:
+rects_pick:
 	ld a,(0ca4bh)
 	cp 002h
-	jr z,de_3040
+	jr z,rects_screen_2
 	cp 003h
-	jr z,de_0040
+	jr z,rects_screen_3
 	cp 004h
-	jp z,de_6030
+	jp z,rects_screen_4
 	cp 008h
-	jp z,de_4050
+	jp z,rects_screen_8
 	cp 009h
-	jp z,de_0020
+	jp z,rects_screen_9
 	ret
 ; BCD5h. DE is 3040h and BC is 0206h.
-de_3040:
+rects_screen_2:
 	ld de,03040h
 	ld bc,00206h
-	call c_2a5
+	call rect_call
 	ld de,05030h
-	call c_2a5
+	call rect_call
 	ld de,09040h
 	call 062a5h
 	ld de,03050h
 	ld bc,00602h
-	call c_2a5
+	call rect_call
 	ld de,04070h
 	call 062a5h
 	ld de,08030h
@@ -3295,17 +3295,17 @@ de_3040:
 	call 062a5h
 	ld de,05090h
 	ld bc,0020eh
-	jr lbd40h
+	jr rects_last
 ; BD0Ah. DE is 0040h and BC is 0206h.
-de_0040:
+rects_screen_3:
 	ld de,00040h
 	ld bc,00206h
-	call c_2a5
+	call rect_call
 	ld de,09060h
 	call 062a5h
 	ld de,09000h
 	ld bc,00402h
-	call c_2a5
+	call rect_call
 	ld de,09070h
 	call 062a5h
 	ld de,03020h
@@ -3316,20 +3316,20 @@ de_0040:
 	call 062a5h
 	ld de,00090h
 	ld bc,00218h
-lbd40h:
+rects_last:
 	jp 062a5h
 ; BD43h. DE is 6030h and BC is 0206h.
-de_6030:
+rects_screen_4:
 	ld de,06030h
 	ld bc,00206h
-	call c_2a5
+	call rect_call
 	ld de,00060h
 	call 062a5h
 	ld de,03060h
 	ld bc,00602h
-	call c_2a5
+	call rect_call
 	ld de,06050h
-	call c_2a5
+	call rect_call
 	ld de,09030h
 	call 062a5h
 	ld de,04000h
@@ -3340,12 +3340,12 @@ de_6030:
 	call 062a5h
 	ld bc,00202h
 	ld de,00090h
-	jr lbd40h
+	jr rects_last
 ; BD81h. DE is 4050h and BC is 0206h.
-de_4050:
+rects_screen_8:
 	ld de,04050h
 	ld bc,00206h
-	call c_2a5
+	call rect_call
 	ld de,06080h
 	call 062a5h
 	ld bc,00802h
@@ -3356,153 +3356,154 @@ de_4050:
 	call 062a5h
 	ld de,02080h
 	ld bc,00408h
-	jr lbd40h
+	jr rects_last
 ; BDAAh. DE is 0020h and BC is 0204h.
-de_0020:
+rects_screen_9:
 	ld de,00020h
 	ld bc,00204h
-	jr lbd40h
+	jr rects_last
 ; BDB2h. Saves BC and calls 062A5h.
-c_2a5:
+rect_call:
 	push bc
 	call 062a5h
 	pop bc
 	ret
 ; BDB8h. IX is D800h. B is 4.
-ix_800:
+probe_actors:
 	ld ix,0d800h
 	ld b,004h
-lbdbeh:
-	call z_kind
+probe_loop:
+	call probe_actor
 	ld a,c
 	and a
-	jr nz,lbdcch
+	jr nz,probe_actors_done
 	ld de,00020h
 	add ix,de
-	djnz lbdbeh
-lbdcch:
+	djnz probe_loop
+probe_actors_done:
 	ld b,c
 	ret
 ; BDCEh. Byte 0 clear leaves C at 0.
-z_kind:
+probe_actor:
 	ld a,(ix+000h)
 	and a
-	jr z,lbe0ch
+	jr z,probe_0
 	dec a
 	call dispatch_a
-	defw scr_m10b,nz_100b,lbdeeh,id_29,pg_0e2,pg_0e1,near_4,nz_100b
-	defw nz_100b,nz_100b,lbe0ch
-lbdeeh:
+	defw probe_screen_10,probe_cell_hit,probe_cell_state,probe_gfx_29,probe_pager_0e,probe_pager_other,probe_near_cell,probe_cell_hit
+	defw probe_cell_hit,probe_cell_hit,probe_0
+probe_cell_state:
 	call 08100h
-	jr nz,lbe0ch
+	jr nz,probe_0
 	ld a,(ix+001h)
 	cp 002h
 	ld c,001h
 	ret c
-	jr lbe1fh
+	jr probe_three
 ; BDFDh. 08100h returning NZ leaves C at 0.
-nz_100b:
+probe_cell_hit:
 	call 08100h
-	jr nz,lbe0ch
-lbe02h:
+	jr nz,probe_0
+probe_2:
 	ld c,002h
 	ret
 ; BE05h. gfx_id of 29h returns C of 2.
-id_29:
+probe_gfx_29:
 	ld a,(0ca76h)
 	cp 029h
-	jr z,lbe02h
-lbe0ch:
+	jr z,probe_2
+probe_0:
 	ld c,000h
 	ret
 ; BE0Fh. screen_id minus 10h, compared with 4.
-scr_m10b:
+probe_screen_10:
 	ld a,(0ca4bh)
 	sub 010h
 	cp 004h
-	jr nc,lbe0ch
-lbe18h:
+	jr nc,probe_0
+probe_state:
 	ld a,(ix+001h)
 	and a
 	ld c,001h
 	ret z
-lbe1fh:
+probe_three:
 	ld c,003h
 	ret
 ; BE22h. Pager 0Eh returns C of 2.
-pg_0e2:
+probe_pager_0e:
 	ld a,(0ca4ah)
 	cp 00eh
-	jr z,lbe02h
-	jr lbe0ch
+	jr z,probe_2
+	jr probe_0
 ; BE2Bh. A pager other than 0Eh leaves C at 0.
-pg_0e1:
+probe_pager_other:
 	ld a,(0ca4ah)
 	cp 00eh
-	jr nz,lbe0ch
+	jr nz,probe_0
 	ld c,001h
 	ret
 ; BE35h. Both cells within 4 of the low nibble take C of 1.
-near_4:
+probe_near_cell:
 	ld hl,(0ca50h)
 	ld a,l
 	sub 004h
 	cp 002h
-	jr nc,lbe0ch
+	jr nc,probe_0
 	ld a,h
 	sub 004h
 	cp 002h
-	jr nc,lbe0ch
-	jr lbe18h
+	jr nc,probe_0
+	jr probe_state
 ; BE48h. Looks up CAB5h and stores the word at D42Bh.
-word_b5:
+limit_b5_set:
 	ld a,(0cab5h)
-	ld hl,lbe54h
+	ld hl,limit_b5_tab
 	call lookup_word
 	ld (0d42bh),hl
-lbe54h:
+; BE54h. Eight words for limit_b5_set, indexed by CAB5h.
+limit_b5_tab:
 	defw 00078h,00078h,00090h,000a0h,000a0h,000a0h,000c8h,000c8h
 ; BE64h. Returns when CA77h or gfx_id is set.
-nz_77b:
+guard_check:
 	ld a,(0ca77h)
 	and a
 	ret nz
 	ld a,(0ca76h)
 	and a
 	ret nz
-	ld de,lbe9eh
-lbe71h:
+	ld de,guard_list
+guard_loop:
 	ld h,d
 	ld l,e
 	ld a,(hl)
 	inc a
-	jr z,clr_cf
+	jr z,guard_none
 	ld a,(0ca4ah)
 	cp (hl)
-	jr nz,lbe95h
+	jr nz,guard_next
 	inc hl
 	ld a,(0ca4bh)
 	cp (hl)
-	jr nz,lbe95h
+	jr nz,guard_next
 	inc hl
 	ld a,(0d418h)
 	sub (hl)
 	cp 010h
-	jr nc,lbe95h
+	jr nc,guard_next
 	inc hl
 	ld a,(0d419h)
 	sub (hl)
 	cp 020h
 	ret c
-lbe95h:
+guard_next:
 	ld a,004h
 	call add_de_a
-	jr lbe71h
+	jr guard_loop
 ; BE9Ch. Clears carry and returns.
-clr_cf:
+guard_none:
 	or a
 	ret
-lbe9eh:
+; BE9Eh. 4-byte records: pager, screen, Y and X of a spot guard_check compares with the player. FFh ends the list.
 guard_list:
 	defb 000h,008h,02fh,050h
 	defb 001h,00bh,09fh,070h
@@ -3520,40 +3521,40 @@ guard_list:
 	defb 00dh,003h,09fh,020h
 	defb 0ffh
 ; BED7h. CAA0h of 4, or phase of 0, returns with bit 0 set.
-ph_or:
+phase_or_gate:
 	ld a,(0caa0h)
 	cp 004h
-	jr z,set_bit0
+	jr z,slot_or_bit0
 	ld a,(0ca5fh)
 	and a
-	jr z,set_bit0
+	jr z,slot_or_bit0
 	ld hl,0d7dah
 	and 008h
 	ret nz
 	ld a,(0d444h)
 	and a
-	jr nz,lbef6h
+	jr nz,slot_find
 	ld a,(0ca77h)
 	cp 002h
 	ret nz
-lbef6h:
+slot_find:
 	ld ix,0d300h
 	ld b,004h
-lbefch:
+slot_find_loop:
 	ld a,(ix+000h)
 	and a
 	ret nz
 	ld de,00040h
 	add ix,de
-	djnz lbefch
+	djnz slot_find_loop
 	xor a
 	ret
 ; BF0Ah. Sets bit 0 of A and returns.
-set_bit0:
+slot_or_bit0:
 	or 001h
 	ret
 ; BF0Dh. Clears 40h bytes at IX and stores 1 in byte 0.
-clr_40:
+slot_init:
 	exx
 	push ix
 	pop hl
@@ -3575,30 +3576,29 @@ clr_40:
 	ld hl,0d41eh
 	ld a,c
 	and a
-	jr z,dbl_hl
+	jr z,slot_dir_from_hl
 	dec a
 	ld hl,0d449h
-	jr z,dbl_hl
+	jr z,slot_dir_from_hl
 	dec a
 	ld c,000h
-	jr z,lbf57h
+	jr z,slot_dir_store
 	ld c,002h
-	jr lbf57h
+	jr slot_dir_store
 ; BF53h. The byte at HL, minus 1, is doubled into C.
-dbl_hl:
+slot_dir_from_hl:
 	ld a,(hl)
 	dec a
 	add a,a
 	ld c,a
-lbf57h:
+slot_dir_store:
 	ld (ix+00dh),c
 	ret
 ; BF5Bh. cell0 minus 2, doubled, plus cell1 minus 5.
-cell_sum:
+slot_pick_spot:
 	ld bc,(0ca50h)
 	ld a,c
 	sub 002h
-lbf62h:
 	add a,a
 	ld c,a
 	ld a,b
@@ -3606,17 +3606,16 @@ lbf62h:
 	add a,c
 	ld c,a
 	cp 003h
-	jr c,lbf77h
+	jr c,slot_pick_store
 	ld a,(0ca4ah)
 	cp 00ch
 	ld a,c
-	jr nz,lbf77h
+	jr nz,slot_pick_store
 	ld a,004h
-lbf77h:
+slot_pick_store:
 	ld c,a
 	add a,a
 	add a,c
-lbf7ah:
 	ld hl,spot_tab
 	call add_hl_a
 	ld d,(hl)
@@ -3626,7 +3625,7 @@ lbf7ah:
 	ld a,(hl)
 	ld (0d41eh),a
 	ret
-lbf89h:
+; BF89h. Five 3-byte records for slot_pick_spot (Y, X and the byte stored at D41Eh), then two more bytes.
 spot_tab:
 	defb 06ch,0b8h,003h
 	defb 018h,070h,002h
@@ -3635,18 +3634,18 @@ spot_tab:
 	defb 0c0h,070h,001h
 	defb 006h,000h
 ; BF9Ah. Counts how many times 0Ah fits in A.
-div_0a:
+bcd_div_10:
 	cp 00ah
-	jr c,sla2
+	jr c,bcd_pack
 	sub 00ah
 	inc b
-	jr div_0a
+	jr bcd_div_10
 ; BFA3h. Shifts B left twice.
-sla2:
+bcd_pack:
 	sla b
 	sla b
 ; BFA7h. Shifts B left twice more and ORs it into A.
-sla2b:
+bcd_pack_b:
 	sla b
 	sla b
 	or b
@@ -3657,12 +3656,12 @@ sla2b:
 	rrca
 	and 00fh
 	ld de,0cf40h
-	call row_68
+	call digit_blit
 	pop af
 	and 00fh
 	ld de,0d540h
 ; BFBFh. A times 8, plus 68h, is the row passed to lmmm.
-row_68:
+digit_blit:
 	add a,a
 	add a,a
 	add a,a
@@ -3673,9 +3672,9 @@ row_68:
 	ld a,(0ca42h)
 	and a
 	ld a,0c8h
-	jr z,lbfd4h
+	jr z,digit_blit_go
 	ld a,0d8h
-lbfd4h:
+digit_blit_go:
 	jp lmmm
 tail_bfd7:
 	defb 080h,060h,080h,07fh,080h,060h,080h,040h,080h,020h,080h,000h,080h,0e0h,080h,0c0h
