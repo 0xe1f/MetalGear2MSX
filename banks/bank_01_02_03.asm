@@ -45,11 +45,11 @@ cart_slot:
 	di
 	ld a,(0c38ah)
 	inc a
-l6040h:
+cart_slot_skip:
 	ld bc,002ffh
-	jr nz,l6048h
+	jr nz,cart_slot_skip2
 	ld bc,01680h
-l6048h:
+cart_slot_skip2:
 	ld hl,0dd00h
 	ld de,09600h
 	ldir
@@ -87,7 +87,7 @@ wipe_c0:
 ; 6082h. The word at 8000h is a record list. FFh ends it. FEh skips five bytes. A hit falls into take_rec.
 walk_8000:
 	ld hl,08000h
-	call l43fch
+	call lookup_word_skip
 	call lookup_word
 w8000_lp:
 	ld a,(hl)
@@ -343,7 +343,7 @@ list_kind2:
 	call page_pair_32
 	ld a,d
 	ld hl,08000h
-	call l43fch
+	call lookup_word_skip
 	call lookup_word
 	call box_caa1
 	call after_123_pair_04
@@ -388,7 +388,7 @@ blit_l:
 	ld a,00fh
 kind_16:
 	ld hl,08002h
-	call l43fch
+	call lookup_word_skip
 	call lookup_word
 	call box_caa1
 	jp page_04_08
@@ -408,7 +408,7 @@ seq_pick:
 	ld hl,08014h
 seq_hl:
 	call page_pair_30
-	call l43fch
+	call lookup_word_skip
 	call walk_30
 	ld a,001h
 	ld (0d7bbh),a
@@ -539,7 +539,7 @@ blit_two:
 	call page_pair_32
 	call de_pos0
 	ld hl,08006h
-	call l43fch
+	call lookup_word_skip
 	push de
 	call list_blit
 	pop de
@@ -548,7 +548,7 @@ blit_two:
 	ld e,a
 	pop af
 	ld hl,0800ah
-	call l43fch
+	call lookup_word_skip
 	call lookup_word
 	call list_blit
 page_done:
@@ -569,14 +569,14 @@ blit_08:
 	sub 008h
 	ld e,a
 	ld hl,08008h
-	call l43fch
+	call lookup_word_skip
 	call list_blit
 	jr page_done
 ; 634Ch. Page pair 30 and return the word at 800Eh through banks 1-3.
 word_800e:
 	call page_pair_30
 	ld hl,0800eh
-	call l43fch
+	call lookup_word_skip
 	call page_123
 ; 636Dh. Clear CA9Ch, page pair 30, walk the 8000h list, and return through banks 1-3.
 walk_30:
@@ -600,7 +600,7 @@ find_24:
 	ld b,000h
 	exx
 	ld hl,0800ch
-	call l43fch
+	call lookup_word_skip
 find_lp:
 	ld e,(hl)
 	inc hl
@@ -666,7 +666,7 @@ list_8002:
 	ld hl,08002h
 list_30:
 	call page_pair_30
-	call l43fch
+	call lookup_word_skip
 	call walk_30
 	jr back_09c
 ; 63E9h. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at D760h.
@@ -781,21 +781,21 @@ word_38:
 word_d706:
 	call page_pair_32
 	ld hl,08042h
-	call l43fch
+	call lookup_word_skip
 	ld a,(0d706h)
 	call lookup_word
 	jp after_123_pair_0d
 ; 64AAh. Page pair 32, draw the list at HL, and return through bank 0A.
 lmmm_32:
 	call page_pair_32
-	call l43fch
+	call lookup_word_skip
 	call list_lmmm
 back_0a2:
 	jp after_123_a000_0a
 ; 64B1h. Page pair 32. A selects a list and it is blitted at (0Ch, 94h). Return through bank 0A.
 blit_c94:
 	call page_pair_32
-	call l43fch
+	call lookup_word_skip
 	call lookup_word
 	ld de,00c94h
 	call list_blit
@@ -815,7 +815,7 @@ rows_0d:
 rows_09:
 	call page_pair_30
 	ld hl,08016h
-	call l43fch
+	call lookup_word_skip
 	call after_123_a000_09
 	ld de,01098h
 	ld b,004h
@@ -1164,7 +1164,7 @@ blit_caa3:
 	pop af
 	ld d,008h
 	ld hl,08004h
-	call l43fch
+	call lookup_word_skip
 	call lookup_word
 caa3_blit:
 	ld a,(hl)
@@ -6240,28 +6240,28 @@ spread:
 	ld e,a
 	ld a,(0caceh)
 	and a
-	jr nz,l8691h
+	jr nz,spread_skip4
 	ld a,r
 	ld b,a
 	and 007h
 	bit 6,b
-	jr z,l8689h
+	jr z,spread_skip2
 	ld b,a
 	ld a,c
 	sub b
-	jr nc,l8686h
+	jr nc,spread_skip
 	xor a
-l8686h:
+spread_skip:
 	ld e,a
-	jr l8691h
-l8689h:
+	jr spread_skip4
+spread_skip2:
 	add a,e
 	cp 03fh
-	jr c,l8690h
+	jr c,spread_skip3
 	ld a,03fh
-l8690h:
+spread_skip3:
 	ld e,a
-l8691h:
+spread_skip4:
 	ld d,000h
 	ld a,e
 	sub 03fh
@@ -6301,20 +6301,20 @@ delta_xy:
 	ld hl,0ca5ah
 	ld (hl),000h
 	sub e
-	jr nc,l86d1h
+	jr nc,delta_xy_skip
 	neg
 	inc (hl)
-l86d1h:
+delta_xy_skip:
 	inc hl
 	ld (hl),000h
 	and 0f0h
 	ld e,a
 	pop af
 	sub d
-	jr nc,l86deh
+	jr nc,delta_xy_skip2
 	neg
 	inc (hl)
-l86deh:
+delta_xy_skip2:
 	ld d,a
 	ld a,d
 	rra
@@ -6331,14 +6331,14 @@ l86deh:
 	ld a,h
 	ld b,000h
 	and a
-	jr z,l86fch
+	jr z,delta_xy_skip3
 	ld b,080h
-l86fch:
+delta_xy_skip3:
 	cp l
 	ld a,c
-	jr z,l8702h
+	jr z,delta_xy_skip4
 	neg
-l8702h:
+delta_xy_skip4:
 	add a,b
 	ld (0ca5dh),a
 	ret
@@ -6363,12 +6363,12 @@ mul_b:
 	ld b,008h
 	ld l,000h
 	ld d,l
-l871eh:
+mul_b_loop:
 	add hl,hl
-	jr nc,l8722h
+	jr nc,mul_b_skip
 	add hl,de
-l8722h:
-	djnz l871eh
+mul_b_skip:
+	djnz mul_b_loop
 	ret
 ; 8725h. Page bank 08, scale A, and return through banks 1-3.
 scale_08:
@@ -6379,26 +6379,26 @@ scale_08:
 ; DE is B times the word at BFC9h + 2*A.
 scale_de:
 	cp 018h
-	jr c,l8734h
+	jr c,scale_de_skip
 	sub 018h
-l8734h:
+scale_de_skip:
 	push af
 	ld de,0bfbdh
 	call lookup_de
 	ld hl,00000h
 	push bc
-l873fh:
+scale_de_loop:
 	add hl,de
-	djnz l873fh
+	djnz scale_de_loop
 	pop bc
 	pop af
 	push hl
 	ld de,0bfc9h
 	call lookup_de
 	ld hl,00000h
-l874eh:
+scale_de_loop2:
 	add hl,de
-	djnz l874eh
+	djnz scale_de_loop2
 	ex de,hl
 	pop hl
 	ret
@@ -6436,14 +6436,14 @@ walk_6:
 	ret z
 	ld a,(gfx_id)
 	or a
-	jr nz,l8795h
+	jr nz,walk_6_skip
 	ld a,(screen_id)
 	cp (hl)
-	jr z,l8795h
+	jr z,walk_6_skip
 	ld de,00006h
 	add hl,de
 	jr walk_6
-l8795h:
+walk_6_skip:
 	xor a
 	ld (0ca6ah),a
 	inc a
@@ -6464,7 +6464,7 @@ fill_e280:
 	call lookup_word
 	ld ix,0e280h
 	ld b,001h
-l87b9h:
+fill_e280_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
@@ -6491,7 +6491,7 @@ l87b9h:
 	inc b
 	ld de,00008h
 	add ix,de
-	jr l87b9h
+	jr fill_e280_loop
 ; 87E5h. Page bank 38, return the byte at A67Eh + A, and return through
 ; banks 1-3.
 byte_67e:
@@ -7846,16 +7846,16 @@ try_pin:
 	ld e,a
 	ld a,c
 	cp 023h
-	jr c,l906fh
+	jr c,try_pin_skip
 	cp 02ah
-	jr c,l9076h
-l906fh:
+	jr c,try_pin_skip2
+try_pin_skip:
 	push de
 	push bc
 	call call_bb10
 	pop bc
 	pop de
-l9076h:
+try_pin_skip2:
 	push bc
 	push de
 	call note_pin
@@ -7870,18 +7870,18 @@ l9076h:
 place_pin:
 	ld hl,0d7c0h
 	ld b,004h
-l9089h:
+place_pin_loop:
 	ld a,(hl)
 	or a
-	jr z,l9097h
+	jr z,place_pin_skip
 	push de
 	ld de,00004h
 	add hl,de
 	pop de
-	djnz l9089h
+	djnz place_pin_loop
 	and a
 	ret
-l9097h:
+place_pin_skip:
 	push hl
 	push bc
 	ld (hl),c
@@ -7893,16 +7893,16 @@ l9097h:
 	ld a,c
 	ld b,060h
 	cp 023h
-	jr z,l90b4h
+	jr z,place_pin_skip3
 	ld b,061h
-l90a8h:
+place_pin_skip2:
 	cp 024h
-	jr z,l90b4h
+	jr z,place_pin_skip3
 	ld b,062h
 	cp 029h
-	jr z,l90b4h
+	jr z,place_pin_skip3
 	ld b,03fh
-l90b4h:
+place_pin_skip3:
 	ld (hl),b
 	pop bc
 	pop hl
@@ -7914,17 +7914,17 @@ l90b4h:
 note_pin:
 	ld a,(gfx_id)
 	cp 029h
-	jr z,l90e4h
+	jr z,note_pin_skip2
 	ld a,c
 	ld hl,0d770h
 	ld bc,0d780h
 	cp 023h
-	jr z,l90d4h
+	jr z,note_pin_skip
 	ld hl,0d775h
 	ld bc,0d782h
 	cp 029h
 	ret nz
-l90d4h:
+note_pin_skip:
 	add a,080h
 	ld (hl),a
 	call store_ed
@@ -7934,7 +7934,7 @@ l90d4h:
 	ld a,(screen_id)
 	ld (bc),a
 	ret
-l90e4h:
+note_pin_skip2:
 	ld hl,0d77ah
 	ld a,(cell0)
 	rlca
@@ -8028,7 +8028,7 @@ clear_pins:
 list_pins:
 	ld de,0d7c0h
 	ld b,000h
-l915ch:
+list_pins_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
@@ -8036,7 +8036,7 @@ l915ch:
 	call write_pin
 	pop bc
 	inc b
-	jr l915ch
+	jr list_pins_loop
 write_pin:
 	call pin_kind
 	jr c,skip_rec
@@ -11031,10 +11031,10 @@ hold_input:
 	jp nz,hold_end
 	ld a,(pager_index)
 	cp 012h
-	jr nz,la3d0h
+	jr nz,hold_input_skip
 	cp 00ch
 	jp z,hold_end
-la3d0h:
+hold_input_skip:
 	ld a,(input_edge)
 	and 030h
 	jp nz,hold_end
@@ -13786,19 +13786,19 @@ spr_c:
 	ld c,a
 	djnz spr_two
 	ret
-; B53Ch. E040h of 5 selects lbb64h. Otherwise DE is the byte after
-; lbb46h. Copy that list to DBC0h, then lbb5fh to DBE0h, through unpack_08.
+; B53Ch. E040h of 5 selects tick_alert_skip2. Otherwise DE is the byte after
+; arm_alert_skip. Copy that list to DBC0h, then tick_alert_skip to DBE0h, through unpack_08.
 pat_e240:
-	ld de,lbb46h+1
+	ld de,arm_alert_skip+1
 	ld a,(0e040h)
 	cp 005h
 	jr nz,pat_keep
-	ld de,lbb64h
+	ld de,tick_alert_skip2
 pat_keep:
 	ld hl,0dbc0h
 	call unpack_08
 	ld hl,0dbe0h
-	ld de,lbb5fh
+	ld de,tick_alert_skip
 	jp unpack_08
 ; B558h. Fill 10h bytes at DE with E0h.
 sat_e0:
@@ -13867,7 +13867,7 @@ draw_dfd8:
 	or a
 	jr z,sat_e0
 	call place_df
-	ld de,lbb7fh
+	ld de,alert_bar_skip
 	ld hl,0db60h
 	call unpack_08
 	ld de,0bb9eh
@@ -13960,7 +13960,7 @@ rest_copy:
 	ld (0d8a8h),a
 	ret
 ; B65Dh. Call 046FAh with the saved coordinate and BC = C028h. Then copy
-; from lbed8h, size 22h by 28h, to X C2h and the saved Y.
+; from box_open_skip, size 22h by 28h, to X C2h and the saved Y.
 copy_bed8:
 	ld hl,0caa1h
 	ld e,(hl)
@@ -13972,7 +13972,7 @@ copy_bed8:
 	ld bc,0c028h
 	call hmmv_clear
 	pop de
-	ld hl,lbed8h
+	ld hl,box_open_skip
 	ld d,0c2h
 	ld bc,02228h
 ; B675h. A is vram_page shifted into the source-page bits.
@@ -14579,17 +14579,17 @@ row_zero:
 caa3_id:
 	ld a,(0e040h)
 	cp 003h
-	jr nz,lb9b8h
+	jr nz,caa3_id_skip
 	ld a,(0e255h)
 	or a
-	jr z,lb9b8h
+	jr z,caa3_id_skip
 	ld a,(0caa3h)
 	cp 07ch
 	ld a,00ch
 	ret z
 	ld a,008h
 	ret
-lb9b8h:
+caa3_id_skip:
 	ld a,(0caa3h)
 	ld b,000h
 	ld hl,caa3_ids
@@ -14776,18 +14776,18 @@ match_rec:
 	ld a,(hl)
 	inc hl
 	and 0f0h
-	jr nz,lbad8h
-lbad3h:
+	jr nz,match_rec_skip
+match_rec_loop:
 	ld a,(screen_id)
 	cp (hl)
 	ret
-lbad8h:
+match_rec_skip:
 	ld a,(gfx_id)
 	cp 029h
 	ret nz
 	ld a,(0cae0h)
 	dec a
-	jr z,lbad3h
+	jr z,match_rec_loop
 	xor a
 	sub 0a0h
 	ret
@@ -14834,9 +14834,9 @@ arm_alert:
 	ld a,(active_id)
 	cp 004h
 	ld a,040h
-	jr z,lbb46h
+	jr z,arm_alert_skip
 	ld a,020h
-lbb46h:
+arm_alert_skip:
 	call rect_87
 	jp meter_54
 ; BB4Ch. DFF0h 0 clears E258h, or restarts the alert when phase is at
@@ -14854,10 +14854,10 @@ tick_alert:
 	jr nz,alert_clr
 	ld a,(0cac8h)
 	or a
-lbb5fh:
+tick_alert_skip:
 	jr z,alert_bar
 	ld a,(phase)
-lbb64h:
+tick_alert_skip2:
 	or a
 	jr nz,alert_bar
 	ld (0cae2h),a
@@ -14870,7 +14870,7 @@ alert_bar:
 	or a
 	jr z,alert_h14
 	call tick_step
-lbb7fh:
+alert_bar_skip:
 	ld a,(edge_id)
 	or a
 	jr nz,clear_dff0
@@ -14958,14 +14958,14 @@ load_dff2:
 	ld b,000h
 	ld a,(handler_index)
 	cp 002h
-	jr nz,lbc12h
+	jr nz,load_dff2_skip
 	ld b,002h
-lbc12h:
+load_dff2_skip:
 	ld a,(active_id)
 	cp 004h
-	jr nz,lbc1ah
+	jr nz,load_dff2_skip2
 	inc b
-lbc1ah:
+load_dff2_skip2:
 	ld a,b
 	ld hl,dff2_n
 	call lookup_byte
@@ -15077,11 +15077,11 @@ pin_xy:
 	ret z
 	ld a,(ix+pin.coord_h)
 	rra
-	jr nc,lbccah
+	jr nc,pin_xy_skip
 	ld a,(0cb31h)
 	and a
 	ret nz
-lbccah:
+pin_xy_skip:
 	ld a,(ix+pin.coord_l)
 	and 0feh
 	add a,010h
@@ -15130,22 +15130,22 @@ pin_bit:
 	ld a,(hl)
 	ex de,hl
 	bit 6,a
-	jr nz,lbd15h
+	jr nz,pin_bit_skip
 	and 03fh
 	cp 03fh
-	jr z,lbd20h
+	jr z,pin_bit_skip2
 	push hl
 	call set_d8d8
 	pop hl
-	jr lbd20h
-lbd15h:
+	jr pin_bit_skip2
+pin_bit_skip:
 	and 03fh
 	cp 009h
-	jr z,lbd20h
+	jr z,pin_bit_skip2
 	push hl
 	call set_d7f0
 	pop hl
-lbd20h:
+pin_bit_skip2:
 	ld a,(hl)
 	ld (hl),000h
 	call apply_id
@@ -15280,7 +15280,7 @@ sum_pair:
 	ret c
 	cp 030h
 	ret nc
-	ld hl,lbe8ch
+	ld hl,clear_held_skip
 	call 08847h
 	jr sum_cmp
 sum_lo:
@@ -15395,7 +15395,7 @@ clear_held:
 	ld (0cb35h),a
 	ld a,(0d8a4h)
 	or a
-lbe8ch:
+clear_held_skip:
 	ret nz
 	ld hl,0d874h
 	jp 09319h
@@ -15459,7 +15459,7 @@ box_open:
 	ld (hl),001h
 	call box_rect
 	push hl
-lbed8h:
+box_open_skip:
 	push bc
 	call box_save
 	pop bc
@@ -15540,50 +15540,50 @@ box_fill:
 screen_bit:
 	ld a,(active_id)
 	cp 003h
-	jr z,lbf86h
+	jr z,screen_bit_loop
 	ld a,(pager_index)
 	cp 003h
-	jr nz,lbf88h
+	jr nz,screen_bit_skip2
 	ld a,(gfx_id)
 	or a
-	jr nz,lbf7fh
+	jr nz,screen_bit_skip
 	ld hl,0cac9h
 	ld a,(screen_id)
 	or a
-	jr z,lbfabh
+	jr z,screen_bit_skip3
 	cp 005h
-	jr z,lbfabh
+	jr z,screen_bit_skip3
 	ld hl,0cacah
 	cp 010h
-	jr z,lbfabh
+	jr z,screen_bit_skip3
 	or a
 	ret
-lbf7fh:
+screen_bit_skip:
 	ld hl,0cacbh
 	cp 00ch
-	jr z,lbfabh
-lbf86h:
+	jr z,screen_bit_skip3
+screen_bit_loop:
 	or a
 	ret
-lbf88h:
+screen_bit_skip2:
 	ld a,(pager_index)
 	cp 004h
-	jr nz,lbf86h
+	jr nz,screen_bit_loop
 	ld a,(gfx_id)
 	or a
 	ret nz
 	ld hl,0cacch
 	ld a,(screen_id)
 	cp 005h
-	jr z,lbfabh
+	jr z,screen_bit_skip3
 	ld hl,0cacdh
 	cp 00eh
-	jr z,lbfabh
+	jr z,screen_bit_skip3
 	cp 013h
-	jr z,lbfabh
+	jr z,screen_bit_skip3
 	or a
 	ret
-lbfabh:
+screen_bit_skip3:
 	ld a,(hl)
 	or a
 	ret z

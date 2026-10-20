@@ -36,7 +36,7 @@ up_9:
 	ld a,00ah
 	call 08e11h
 	ld a,001h
-la046h:
+up_9_skip:
 	ld (0ca18h),a
 	ld hl,06b45h
 	ld (0ca19h),hl
@@ -92,7 +92,7 @@ go_d1:
 d1_0:
 	ld a,(0ca4bh)
 	cp 007h
-	jr z,la0c1h
+	jr z,d1_0_loop
 	call sub_a0c6h
 	call sub_a0e4h
 	ld a,(hl)
@@ -104,7 +104,7 @@ d1_0:
 	ld a,001h
 	ld (0ca41h),a
 	ret
-la0c1h:
+d1_0_loop:
 	ld hl,0e1d1h
 	inc (hl)
 	ret
@@ -114,24 +114,24 @@ sub_a0c6h:
 	rla
 	rla
 	rla
-	jr c,la0d5h
+	jr c,sub_a0c6h_skip
 	ld b,004h
-	jr la0e9h
-la0d5h:
+	jr sub_a0e4h_skip2
+sub_a0c6h_skip:
 	ld b,0fch
-	jr la0e9h
+	jr sub_a0e4h_skip2
 sub_a0d9h:
 	ld b,0feh
 	ld hl,0e1d3h
-	jr la0e9h
+	jr sub_a0e4h_skip2
 sub_a0e0h:
 	ld b,003h
-	jr la0e6h
+	jr sub_a0e4h_skip
 sub_a0e4h:
 	ld b,0fdh
-la0e6h:
+sub_a0e4h_skip:
 	ld hl,0e1d2h
-la0e9h:
+sub_a0e4h_skip2:
 	ld a,(0d4eah)
 	rra
 	ret c
@@ -146,7 +146,7 @@ d1_1:
 	ld a,(hl)
 	cp 078h
 	ret nc
-	jr la0c1h
+	jr d1_0_loop
 ; A0FEh. Steps the other way. E1D2h below C0h returns. Otherwise E1D1h advances and it jumps to 6B5Dh.
 d1_2:
 	call sub_a0e0h
@@ -154,7 +154,7 @@ d1_2:
 	ld a,(0e1d2h)
 	cp 0c0h
 	ret c
-	call la0c1h
+	call d1_0_loop
 	jp 06b5dh
 ; A110h. C696h clear returns. Otherwise clears that byte and the D658h trio, sets handler 15h, and jumps to 6B85h.
 arm_96:
@@ -261,25 +261,25 @@ scan_b:
 	ld hl,(0cad8h)
 	ld a,h
 	or l
-	jr z,la1e7h
+	jr z,scan_b_skip
 	dec hl
 	ld (0cad8h),hl
 	ret
-la1e7h:
+scan_b_skip:
 	ld hl,0cb75h
 	ld a,(hl)
 	or a
-	jr nz,la1f0h
+	jr nz,scan_b_skip2
 	ld (hl),001h
-la1f0h:
+scan_b_skip2:
 	call 07b7fh
 	ld hl,0cb75h
 	ld a,(hl)
 	cp 002h
-	jr nz,la1ffh
+	jr nz,scan_b_skip3
 	xor a
 	ld (0cb55h),a
-la1ffh:
+scan_b_skip3:
 	ld a,(0cb76h)
 	or a
 	ret z
@@ -316,16 +316,16 @@ any_6:
 kind_6:
 	ld ix,0cb80h
 	ld b,006h
-la247h:
+kind_6_loop:
 	ld a,(ix+000h)
 	or a
-	jr z,la24fh
+	jr z,kind_6_skip
 	scf
 	ret
-la24fh:
+kind_6_skip:
 	ld de,00010h
 	add ix,de
-	djnz la247h
+	djnz kind_6_loop
 	or a
 	ret
 ; A258h. active_id must be 2. D7D5h bit 7 returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
@@ -444,7 +444,7 @@ in_94:
 	ld (0d4f3h),a
 	call 08c9ah
 	call clr_60
-	jp la571h
+	jp inc_42_skip5
 ; A341h. Returns Z for gfx_id 18h and cell1 of 8, unless D7D4h bit 1 is set.
 gfx_18:
 	ld a,(0d7d4h)
@@ -684,11 +684,11 @@ run_42:
 go_42:
 	ld a,(0e042h)
 	dec a
-	jr z,la51ch
+	jr z,inc_42_skip
 	dec a
-	jr z,la557h
+	jr z,inc_42_skip3
 	dec a
-	jr z,la562h
+	jr z,inc_42_skip4
 	dec a
 	ret z
 	ld a,(0e044h)
@@ -696,7 +696,7 @@ go_42:
 	add a,a
 	add a,b
 	call page_8000_32
-	call l43fch
+	call lookup_word_skip
 	call add_hl_a
 	ld a,(hl)
 	inc hl
@@ -709,7 +709,7 @@ inc_42:
 	ld hl,0e042h
 	inc (hl)
 	ret
-la51ch:
+inc_42_skip:
 	push hl
 	call 0657fh
 	pop hl
@@ -721,33 +721,33 @@ la51ch:
 	add a,a
 	add a,b
 	call page_8000_32
-	call l43fch
+	call lookup_word_skip
 	call add_hl_a
 	inc hl
 	inc hl
 	ld a,(hl)
 	cp 0ffh
-	jr z,la549h
+	jr z,inc_42_skip2
 	ld (0e043h),a
 	ld hl,0e044h
 	inc (hl)
 	call after_123_a000_09
 	jp inc_42
-la549h:
+inc_42_skip2:
 	inc hl
 	ld a,(hl)
 	ld (0e043h),a
 	call after_123_a000_09
 	call inc_42
 	jp inc_42
-la557h:
+inc_42_skip3:
 	ld hl,0e043h
 	dec (hl)
 	ret nz
 	ld hl,0e042h
 	ld (hl),000h
 	ret
-la562h:
+inc_42_skip4:
 	ld hl,0e043h
 	dec (hl)
 	ret nz
@@ -756,7 +756,7 @@ la562h:
 	ld a,004h
 	ld (0e042h),a
 	ret
-la571h:
+inc_42_skip5:
 	ld hl,0cb80h
 	ld bc,0005fh
 	call fill_byte
@@ -974,12 +974,12 @@ s6_3:
 	call lift_50
 	ld a,(0e245h)
 	cp 070h
-	jr c,la705h
+	jr c,s6_3_skip
 	ld a,001h
 	ld (0e240h),a
 	ld hl,0e246h
 	ld (hl),003h
-la705h:
+s6_3_skip:
 	ld a,(0e24bh)
 	cp 0e0h
 	ret nz

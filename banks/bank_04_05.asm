@@ -601,10 +601,10 @@ slot_13:
 	or a
 	sbc hl,de
 	ld b,006h
-l8375h:
+slot_13_loop:
 	srl h
 	rr l
-	djnz l8375h
+	djnz slot_13_loop
 	ld a,l
 	and 007h
 	ld hl,0d4f8h
@@ -1707,11 +1707,11 @@ disp_kind:
 	jr z,st_0e
 	ld a,(ix+actor.state)
 	sub 020h
-	ld hl,l8ad8h
+	ld hl,b800_04_skip
 	jp nc,0424eh
 	ld a,(ix+actor.kind)
 	dec a
-	ld hl,l8a8dh
+	ld hl,jt_8a75_start_tab
 	call 0424eh
 	jr kind_tab
 st_0e:
@@ -1735,7 +1735,7 @@ jt_8a75_start:
 	defw spr_kind
 	defw 0b56ah
 	defw 08bdfh
-l8a8dh:
+jt_8a75_start_tab:
 	defw b8ec_04
 	defw aa78_04
 	defw 0a5f3h
@@ -1784,7 +1784,7 @@ b800_04:
 	call page_a000_0f
 	call 0b800h
 	jr back_k
-l8ad8h:
+b800_04_skip:
 	call p,0528ah
 	adc a,e
 	ld (hl),d
@@ -2342,10 +2342,10 @@ cell_step:
 	rra
 	ld a,(ix+actor.pos0)
 	ld b,(ix+actor.dpos0)
-	jr c,l8ea4h
+	jr c,cell_step_skip
 	ld a,(ix+actor.pos1)
 	ld b,(ix+actor.dpos1)
-l8ea4h:
+cell_step_skip:
 	ld c,(ix+actor.field_14)
 	rl b
 	jr c,step_cp
@@ -4454,18 +4454,18 @@ box_5:
 call_74bc:
 	call page_6000_0c
 	call 074bch
-	jr l9ce3h
+	jr call_74cb_loop
 ; 9CDDh. Bank 0C at 6000h calls 74CBh. The return is through bank 01.
 call_74cb:
 	call page_6000_0c
 	call 074cbh
-l9ce3h:
+call_74cb_loop:
 	jp page_6000_01
 ; 9CE6h. Bank 0C at 6000h calls 758Dh. The return is through bank 01.
 call_758d:
 	call page_6000_0c
 	call 0758dh
-	jr l9ce3h
+	jr call_74cb_loop
 ; 9CEEh. B is 08h and C is 20h. CA28h becomes 1, 75C3h runs under bank 0C, and the return is through bank 01.
 bc_0820:
 	ld bc,00820h
@@ -4474,7 +4474,7 @@ bc_go:
 	ld (0ca28h),a
 	call page_6000_0c
 	call 075c3h
-	jr l9ce3h
+	jr call_74cb_loop
 ; 9CFEh. B is 83h and C is 18h. The call is the same as bc_0820.
 bc_8318:
 	ld bc,08318h
@@ -5224,7 +5224,7 @@ chase:
 freeze_1a:
 	ld a,(ix+actor.field_1a)
 	and a
-	jr z,la2aah
+	jr z,blink_4_skip
 	ld a,(ix+actor.frame)
 	and 0feh
 	ld (ix+actor.field_15),a
@@ -5245,12 +5245,12 @@ frame_t:
 	ret z
 	ld b,000h
 	bit 4,(ix+actor.timer)
-	jr z,la29ah
+	jr z,frame_t_skip
 	ld b,008h
 	bit 5,(ix+actor.timer)
-	jr z,la29ah
+	jr z,frame_t_skip
 	inc b
-la29ah:
+frame_t_skip:
 	ld a,(ix+actor.field_15)
 	and 0feh
 	add a,b
@@ -5261,7 +5261,7 @@ la29ah:
 blink_4:
 	call frame_t
 	ret nz
-la2aah:
+blink_4_skip:
 	jp state_4
 ; A2ADh. State 25h jumps to arm_0520. State 26h jumps to wait_kept. Any other state dispatches through the word table that follows.
 st_hi:
@@ -5862,7 +5862,7 @@ open_40:
 anim_1d:
 	call rows_3
 	dec (ix+actor.timer)
-	jr z,la6a7h
+	jr z,fr_set_skip
 	ld a,(ix+actor.timer)
 	cp 01dh
 	call z,fr_set
@@ -5874,7 +5874,7 @@ anim_1d:
 fr_set:
 	ld (ix+actor.frame),002h
 	ret
-la6a7h:
+fr_set_skip:
 	call fill_e0
 	ld de,00110h
 	jr blit_de
@@ -7287,7 +7287,7 @@ st_b0:
 ; B0B9h. 5955h runs. The frame becomes (field_1b-1)*2, the state becomes 5, and fr_3 runs.
 fr_05:
 	call 05955h
-lb0bch:
+fr_05_loop:
 	ld a,(ix+actor.field_1b)
 	dec a
 	add a,a
@@ -7328,7 +7328,7 @@ cell_wait:
 	call cell_jp
 	ld a,(ix+actor.field_1b)
 	and a
-	jr nz,lb0bch
+	jr nz,fr_05_loop
 	call k5_box
 	dec (ix+actor.wait)
 	ret nz

@@ -976,10 +976,10 @@ err_lm:
 	call call_80
 	pop af
 	cp 001h
-	ld hl,l674bh
+	ld hl,show_e_skip2
 	jr z,show_e
 	sub 0f6h
-	ld hl,l672ah
+	ld hl,show_e_skip
 	call lookup_word
 show_e:
 	call list_lmmm
@@ -992,7 +992,7 @@ show_e:
 	ld sp,(0c392h)
 	ei
 	ret
-l672ah:
+show_e_skip:
 	ld h,b
 	ld h,a
 	ld (bc),a
@@ -1024,13 +1024,13 @@ l672ah:
 	add hl,de
 	inc e
 	rst 38h
-l674bh:
+show_e_skip2:
 	jr nz,$-98
-	djnz l6762h
+	djnz show_e_skip3
 	ld d,00fh
 	nop
 	dec bc
-l6753h:
+show_e_loop:
 	ld d,01ch
 	rrca
 	dec bc
@@ -1040,25 +1040,25 @@ l6753h:
 	ld (01d13h),hl
 	ld e,0ffh
 	jr c,$-98
-l6762h:
+show_e_skip3:
 	inc c
 	dec bc
 	ld c,000h
-	djnz l677bh
+	djnz show_e_skip4
 	ld d,00fh
 	nop
 	jr $+13
 	rla
 	rrca
 	rst 38h
-l6770h:
+show_e_loop2:
 	jr c,$-98
-	djnz l6787h
+	djnz show_e_skip5
 	ld d,00fh
 	nop
 	jr $+27
 	ld e,000h
-l677bh:
+show_e_skip4:
 	add hl,de
 	ld a,(de)
 	rrca
@@ -1070,8 +1070,8 @@ l677bh:
 	dec bc
 	rla
 	nop
-l6787h:
-	djnz l67a8h
+show_e_skip5:
+	djnz show_e_skip6
 	ld d,016h
 	rst 38h
 	ld b,b
@@ -1098,19 +1098,19 @@ l6787h:
 	inc e
 	rst 38h
 	ld b,b
-l67a8h:
+show_e_skip6:
 	sbc a,h
 	add hl,de
 	rra
 	ld e,000h
 	add hl,de
-	djnz l67b0h
-l67b0h:
+	djnz show_e_skip7
+show_e_skip7:
 	ld c,00bh
 	ld e,00bh
 	rst 38h
-	jr nc,l6753h
-	djnz l67cfh
+	jr nc,show_e_loop
+	djnz show_e_skip8
 	ld d,00fh
 	nop
 	dec c
@@ -1118,20 +1118,20 @@ l67b0h:
 	dec e
 	rrca
 	nop
-	djnz l67cfh
+	djnz show_e_skip8
 	inc de
 	ld d,0ffh
 	ld c,b
 	sbc a,h
 	rra
-	jr l67dch
+	jr show_e_skip9
 	add hl,de
 	inc e
 	rla
-l67cfh:
+show_e_skip8:
 	dec bc
 	ld e,0ffh
-	jr c,l6770h
+	jr c,show_e_loop2
 	dec e
 	inc hl
 	dec e
@@ -1139,7 +1139,7 @@ l67cfh:
 	rla
 	nop
 	rrca
-l67dch:
+show_e_skip9:
 	inc e
 	inc e
 	add hl,de
@@ -2053,7 +2053,7 @@ cell_n:
 	ret c
 	inc b
 	ret
-l6e05h:
+cell_n_loop:
 	rla
 	call nz,0d717h
 	rla
@@ -2294,7 +2294,7 @@ bc_8c:
 	call slot_pg
 	pop de
 	ld a,e
-	ld hl,l6e05h
+	ld hl,cell_n_loop
 	call lookup_word
 	ex de,hl
 	ld hl,000e0h
@@ -2651,7 +2651,7 @@ b_set:
 b_y:
 	ex de,hl
 	ld a,b
-	ld hl,l6e05h
+	ld hl,cell_n_loop
 	call lookup_word
 	ld a,h
 	add a,d
@@ -2856,28 +2856,28 @@ nz_b:
 put_grid:
 	ld a,(0ca4ah)
 	dec a
-	jr z,l7330h
+	jr z,put_grid_skip
 	ld a,(hl)
 	dec a
 	ld hl,0b492h
-	jr z,l733ah
+	jr z,put_grid_skip2
 	dec a
 	ld hl,0b510h
 	jr nz,col_d8
-	jr l733ah
-l7330h:
+	jr put_grid_skip2
+put_grid_skip:
 	ld a,(hl)
 	dec a
 	ld hl,0b60ch
-	jr z,l733ah
+	jr z,put_grid_skip2
 	ld hl,0b58eh
-l733ah:
+put_grid_skip2:
 	push de
 	call clr_70
 	pop de
 	ld a,d
 	ex de,hl
-	ld hl,l6e05h
+	ld hl,cell_n_loop
 	call lookup_word
 	ex de,hl
 	inc e
@@ -2912,7 +2912,7 @@ blit_e0:
 clr_70:
 	ld de,07000h
 	ld b,00eh
-l7377h:
+clr_70_loop:
 	push bc
 	ld bc,00009h
 	xor a
@@ -2922,7 +2922,7 @@ l7377h:
 	add hl,bc
 	ex de,hl
 	pop bc
-	djnz l7377h
+	djnz clr_70_loop
 	ret
 ; 7389h. Stores D at D8E0h and walks the 16 cells at B709h, skipping the three indexes in the record. page_span 0 draws both pages.
 col_d8:
@@ -2965,7 +2965,7 @@ cell_i:
 	call xy_cell
 	ex de,hl
 	ld a,(0d8e0h)
-	ld hl,l6e05h
+	ld hl,cell_n_loop
 	call lookup_word
 	add hl,de
 	ld a,(0ca42h)

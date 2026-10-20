@@ -100,8 +100,8 @@ h_stke:
 	ld (CLIKSW),a           ; key click off
 	call RDVDP
 	ei
-l40eeh:
-	jr l40eeh               ; spin; interrupts run the frame
+h_stke_loop:
+	jr h_stke_loop               ; spin; interrupts run the frame
 
 ; Pagers. A is the first bank. Mirrors: bank_6000 / bank_8000 / bank_a000.
 ; page_triplet writes A, A+1, A+2 to 6000h / 8000h / A000h.
@@ -694,9 +694,9 @@ lookup_word:
 	add a,a
 	add a,l
 	ld l,a
-	jr nc,l43fch
+	jr nc,lookup_word_skip
 	inc h
-l43fch:
+lookup_word_skip:
 	push af
 	ld a,(hl)
 	inc hl
@@ -709,9 +709,9 @@ lookup_de:
 	add a,a
 	add a,e
 	ld e,a
-	jr nc,l4409h
+	jr nc,lookup_de_skip
 	inc d
-l4409h:
+lookup_de_skip:
 	ld a,(de)
 	inc de
 	push af
@@ -1346,16 +1346,16 @@ hmmv:
 	pop hl
 	out (c),h
 	cp h
-	jr nz,l4724h
+	jr nz,hmmv_skip
 	inc a
-l4724h:
+hmmv_skip:
 	out (c),a
 	xor a
 	out (c),l
 	cp l
-	jr nz,l472dh
+	jr nz,hmmv_skip2
 	inc a
-l472dh:
+hmmv_skip2:
 	out (c),a
 	ex af,af'
 	out (c),a
@@ -3895,12 +3895,12 @@ split_nibbles:
 	ret nz
 	ld a,c
 	cp 00fh
-	jr z,l5690h
+	jr z,split_nibbles_skip
 	cp 039h
 	ret nz
 	ld hl,00504h
 	ret
-l5690h:
+split_nibbles_skip:
 	ld hl,00100h
 	ret
 ; Expand the gfx_id tile set for screen_id and draw that map.
@@ -4501,24 +4501,24 @@ pager_arm:
 	ld a,(pager_index)
 	ld b,a
 	dec a
-	jr nz,l5aa4h
+	jr nz,pager_arm_skip
 	ld hl,0ca22h
 	ld a,(hl)
 	and a
-	jr nz,l5aa4h
+	jr nz,pager_arm_skip
 	ld (hl),00ah
-l5aa4h:
+pager_arm_skip:
 	ld a,b
 	sub 00ch
 	ld c,000h
-	jr z,l5ab0h
+	jr z,pager_arm_skip2
 	dec a
 	ld c,008h
-	jr nz,l5ab4h
-l5ab0h:
+	jr nz,pager_arm_skip3
+pager_arm_skip2:
 	ld a,c
 	ld (0ca43h),a
-l5ab4h:
+pager_arm_skip3:
 	call page_6000_0c
 	call 067e1h
 	call after_123_a000_0a
@@ -4531,10 +4531,10 @@ l5ab4h:
 	call 063ebh
 	ld a,(pager_index)
 	cp 012h
-	jr nz,l5af8h
+	jr nz,pager_arm_skip4
 	ld a,(0d881h)
 	inc a
-	jr z,l5af8h
+	jr z,pager_arm_skip4
 	ld a,001h
 	ld (0d8a4h),a
 	ld hl,00902h
@@ -4544,7 +4544,7 @@ l5ab4h:
 	ld (pos1),a
 	ld a,(vram_page)
 	call clear_c0
-l5af8h:
+pager_arm_skip4:
 	call set_screen
 	call clear_flags
 	ld a,(pager_index)
@@ -4571,11 +4571,11 @@ l5af8h:
 	ret nz
 	ld a,(screen_id)
 	and a
-	jr z,l5b2dh
+	jr z,pager_arm_skip5
 	dec a
 	dec a
 	ret nz
-l5b2dh:
+pager_arm_skip5:
 	ld a,095h
 	ld (0c702h),a
 	ret
@@ -4611,11 +4611,11 @@ set_stub:
 	ld a,(0d4ebh)
 	and a
 	ld a,0b4h
-	jr z,l5b6ch
+	jr z,set_stub_skip
 	xor a
 	ld (0d4ebh),a
 	inc a
-l5b6ch:
+set_stub_skip:
 	ld (0ca18h),a
 	jp stub_f4
 ; Install the stub, then bank 09 at A000h.
@@ -4643,10 +4643,10 @@ map_123:
 	ld b,a
 	ld a,(gfx_id)
 	and a
-	jr nz,l5b9bh
+	jr nz,map_123_skip
 	call load_map
 	jp page_123
-l5b9bh:
+map_123_skip:
 	call expand_gfx
 	jp page_123
 ; DE enters as 8000h. Pagers 0Bh-10h walk screens for 0Bh through 10h.
@@ -4661,14 +4661,14 @@ walk_pagers:
 	ld c,(hl)
 	ld (hl),00bh
 	ld b,006h
-l5bb3h:
+walk_pagers_loop:
 	push hl
 	push bc
 	call walk_screens
 	pop bc
 	pop hl
 	inc (hl)
-	djnz l5bb3h
+	djnz walk_pagers_loop
 	ld (hl),c
 	ret
 ; Load each screen from 0 up to this pager's screen_counts byte.
@@ -4679,7 +4679,7 @@ walk_screens:
 	call add_hl_a
 	ld b,(hl)
 	ld c,000h
-l5bcbh:
+walk_screens_loop:
 	push bc
 	push de
 	push bc
@@ -4704,7 +4704,7 @@ l5bcbh:
 	ei
 	pop bc
 	inc c
-	djnz l5bcbh
+	djnz walk_screens_loop
 	ret
 ; One screen count per pager_index, pagers 0 through 13h.
 screen_counts:
@@ -4823,12 +4823,12 @@ pack_bit:
 	inc (hl)
 	ld a,(hl)
 	cp 008h
-	jr c,l5cach
+	jr c,pack_bit_skip
 	ld (hl),000h
 	pop hl
 	inc hl
 	ret
-l5cach:
+pack_bit_skip:
 	pop hl
 	ret
 ; B is the screen count from gfx_count. DE starts at 8C00h.
