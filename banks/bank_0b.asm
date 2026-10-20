@@ -408,154 +408,28 @@ rec_9:
 	defb 006h, 082h, 060h, 000h, 058h, 010h, 00ah, 073h, 0a3h
 	defb 0ffh
 
-la2c1h:
-	ld b,c
-	inc b
-	ld bc,07834h
-	ld b,c
-	inc b
-la2c8h:
-	ld bc,07834h
-la2cbh:
-	ld b,c
-	inc b
-	ld bc,07834h
-	ld b,c
-	inc b
-	ld bc,07a34h
-	ld b,c
-	inc b
-	ld bc,03035h
-	ld b,c
-	inc b
-	ld bc,03236h
-	ld b,c
-	inc b
-	ld bc,03237h
-	ld b,c
-	inc b
-	ld bc,05052h
-	ld b,c
-	inc b
-	ld bc,00403h
-	ld (hl),a
-	ld l,001h
-	ld bc,0752fh
-	ld a,c
-	ld b,c
-	inc de
-	ld bc,07834h
-	ld a,c
-	ld b,c
-	inc b
-	ld bc,07834h
-	ld a,e
-	ld b,c
-	inc b
-	ld bc,07a34h
-	ld d,c
-	ld b,l
-	inc b
-	ld bc,03035h
-	ld b,b
-	ld b,e
-	inc b
-	ld bc,03236h
-	ld b,b
-	ld b,h
-	inc b
-	ld bc,03237h
-	ld c,h
-	ld c,l
-	inc b
-	ld bc,05052h
-	inc b
-	inc b
-	inc b
-	ld bc,00403h
-	jr nc,la377h
-	jr nc,la379h
-	ld (03240h),a
-	ld b,b
-	ld (03240h),a
-	ld b,b
-	ld d,b
-	ld c,h
-	ld d,b
-	ld c,h
-	inc b
-	inc b
-	inc b
-	inc b
-	ld bc,00101h
-	ld bc,00101h
-	ld bc,00101h
-	ld bc,00101h
-	ld b,c
-	inc b
-	inc b
-	inc b
-	inc b
-	ld b,c
-	inc b
-	ld bc,00101h
-	ld b,c
-	inc b
-	ld bc,00101h
-	ld b,c
-	inc b
-	ld bc,0752fh
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	ld d,(hl)
-	ld d,a
-	ld e,b
-	ld e,c
-	adc a,d
-	add a,c
-	adc a,b
-	add a,c
-	pop af
-	ld h,d
-	ld h,d
-	ld c,c
-	add a,d
-	ld c,d
-	add a,l
-la377h:
-	ld c,e
-	add a,d
-la379h:
-	ld c,h
-	add a,d
-	add a,l
-	add a,l
-	add a,c
-	add a,c
-	add a,c
-	add a,c
-	adc a,b
-	adc a,b
-	ret p
-	add a,c
-	dec hl
-	add a,e
-	dec hl
-	add a,l
+rec_9_tab:
+rec9_tiles_0:
+	defb 041h,004h,001h,034h,078h,041h,004h,001h,034h,078h,041h,004h,001h,034h,078h,041h
+	defb 004h,001h,034h,07ah,041h,004h,001h,035h,030h,041h,004h,001h,036h,032h,041h,004h
+	defb 001h,037h,032h,041h,004h,001h,052h,050h,041h,004h,001h,003h,004h
+rec9_tiles_1:
+	defb 077h,02eh,001h,001h,02fh,075h,079h,041h,013h,001h,034h,078h,079h,041h,004h,001h
+	defb 034h,078h,07bh,041h,004h,001h,034h,07ah,051h,045h,004h,001h,035h,030h,040h,043h
+	defb 004h,001h,036h,032h,040h,044h,004h,001h,037h,032h,04ch,04dh,004h,001h,052h,050h
+	defb 004h,004h,004h,001h,003h,004h
+rec9_tiles_2:
+	defb 030h,051h,030h,051h,032h,040h,032h,040h,032h,040h,032h,040h,050h,04ch,050h,04ch
+	defb 004h,004h,004h,004h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
+rec9_tiles_3:
+	defb 041h,004h,004h,004h,004h,041h,004h,001h,001h,001h,041h,004h,001h,001h,001h,041h
+	defb 004h,001h,02fh,075h
+rec9_tiles_4:
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 056h,057h,058h,059h,08ah,081h,088h,081h,0f1h,062h,062h
+rec9_tiles_5:
+	defb 049h,082h,04ah,085h,04bh,082h,04ch,082h,085h,085h,081h,081h,081h,081h,088h,088h
+	defb 0f0h,081h,02bh,083h,02bh,085h
 ; A389h. Clears DFE8h and E060h. On pager 6, screen 10h, starts the lift at DFEAh = A8h and draws it.
 arm_a8:
 	xor a
@@ -1086,14 +960,14 @@ spr_cb:
 	call z,clr_18
 	ld a,(0cb20h)
 	or a
-	jr nz,la70bh
+	jr nz,spr_cb_skip
 	ld a,(0cb80h)
 	cp 005h
 	jp z,ix_5
 	ld a,(0cb52h)
 	or a
 	ret z
-la70bh:
+spr_cb_skip:
 	dec a
 	call dispatch_a
 	defw six_cb
@@ -1863,11 +1737,11 @@ arm_7:
 	ld (hl),000h
 	ld a,(0ca4ah)
 	cp 012h
-	jr nz,laca2h
+	jr nz,arm_7_skip
 	ld a,(0ca4bh)
 	cp 008h
 	jp z,stub_5c
-laca2h:
+arm_7_skip:
 	ld a,(0dff8h)
 	or a
 	ret nz
@@ -2071,17 +1945,17 @@ arm_76:
 	ld b,003h
 	ld a,(0d8c0h)
 	or a
-	jr nz,lae52h
+	jr nz,arm_76_skip
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lae52h
+	jr nz,arm_76_skip
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lae52h
+	jr nz,arm_76_skip
 	ld b,001h
-lae52h:
+arm_76_skip:
 	ld (ix+000h),b
 nc_ret:
 	and a
@@ -2103,17 +1977,17 @@ pg13_c:
 blk_n:
 	ld a,(0cb3fh)
 	or a
-	jr nz,lae85h
+	jr nz,blk_n_carry
 	ld a,(0d8a4h)
 	or a
-	jr nz,lae85h
+	jr nz,blk_n_carry
 	ld a,(0cb37h)
 	or a
-	jr nz,lae85h
+	jr nz,blk_n_carry
 	ld a,(0ca9bh)
 	or a
 	ret z
-lae85h:
+blk_n_carry:
 	scf
 	ret
 ; AE87h. Adds the dir word at off_2 to pos0 and pos1 and stores the pair at bytes 2 and 3.
@@ -2190,7 +2064,7 @@ eq_cell:
 	ld ix,0d760h
 	ld a,(ix+000h)
 	or a
-	jr z,laf1bh
+	jr z,eq_cell_skip
 	call eq_cls
 	ret nz
 	ld a,(0ca50h)
@@ -2199,7 +2073,7 @@ eq_cell:
 	ld a,(0ca51h)
 	cp (ix+005h)
 	ret
-laf1bh:
+eq_cell_skip:
 	ld a,0ffh
 	sub 050h
 	ret
@@ -2221,7 +2095,7 @@ probe_h:
 ; AF37h. Probes three points, stepping Y by 8. Carry returns.
 probe_y:
 	ld b,003h
-laf39h:
+probe_y_loop:
 	ld a,l
 	add a,008h
 	ld l,a
@@ -2229,7 +2103,7 @@ laf39h:
 	call 08f16h
 	pop bc
 	ret c
-	djnz laf39h
+	djnz probe_y_loop
 	and a
 	ret
 ; AF47h. Kind 0 returns. A class mismatch returns. Cells more than 1 apart clear the kind. Handler 0Bh returns. Handler 2 with matching cells stores a gap at CB29h and 1 or 2 at CB28h and CA8Dh. Anything else clears those and stores 20h at CB29h.
@@ -2248,7 +2122,7 @@ run_76:
 	cp 00bh
 	ret z
 	cp 002h
-	jr nz,lafb6h
+	jr nz,run_76_skip3
 	ld a,(0ca50h)
 	cp (ix+004h)
 	ret nz
@@ -2258,37 +2132,37 @@ run_76:
 	ld a,(0cb05h)
 	sub 008h
 	sub (ix+003h)
-	jr nc,laf80h
+	jr nc,run_76_skip
 	neg
-laf80h:
+run_76_skip:
 	cp 004h
-	jr nc,lafb6h
+	jr nc,run_76_skip3
 	ld a,(0cb03h)
 	inc a
 	sub (ix+002h)
 	ret c
 	cp 020h
-	jr nc,lafa4h
+	jr nc,run_76_skip2
 	ld b,a
 	ld a,020h
 	sub b
 	cp 020h
-	jr nc,lafb6h
+	jr nc,run_76_skip3
 	ld (0cb29h),a
 	ld a,002h
 	ld (0cb28h),a
 	ld (0ca8dh),a
 	ret
-lafa4h:
+run_76_skip2:
 	sub 020h
 	cp 020h
-	jr nc,lafb6h
+	jr nc,run_76_skip3
 	ld (0cb29h),a
 	ld a,001h
 	ld (0cb28h),a
 	ld (0ca8dh),a
 	ret
-lafb6h:
+run_76_skip3:
 	xor a
 	ld (0ca8dh),a
 	ld (0cb28h),a
@@ -2300,17 +2174,17 @@ eq_cls:
 	ld b,003h
 	ld a,(0d8c0h)
 	or a
-	jr nz,lafdch
+	jr nz,eq_cls_skip
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lafdch
+	jr nz,eq_cls_skip
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lafdch
+	jr nz,eq_cls_skip
 	ld b,001h
-lafdch:
+eq_cls_skip:
 	ld a,b
 	cp (ix+000h)
 	ret
@@ -2318,19 +2192,19 @@ lafdch:
 near_2:
 	ld a,(0ca50h)
 	sub (ix+004h)
-	jr nc,lafebh
+	jr nc,near_2_skip
 	neg
-lafebh:
+near_2_skip:
 	cp 002h
-	jr nc,laffch
+	jr nc,near_2_skip3
 	ld a,(0ca51h)
 	sub (ix+005h)
-	jr nc,laff9h
+	jr nc,near_2_skip2
 	neg
-laff9h:
+near_2_skip2:
 	cp 002h
 	ret c
-laffch:
+near_2_skip3:
 	xor a
 	ld (ix+000h),a
 	ld (0cb52h),a
@@ -2380,14 +2254,14 @@ st_5:
 st0:
 	ld a,(0ca07h)
 	bit 4,a
-	jr nz,lb078h
+	jr nz,st0_skip
 	ld a,(0ca08h)
 	and 00fh
 	ret z
 	call key_ab
 	call pix_ab
 	ret
-lb078h:
+st0_skip:
 	inc (ix+001h)
 	xor a
 	ld (ix+006h),a
@@ -2417,11 +2291,11 @@ st1:
 	cp 010h
 	ret c
 	cp 020h
-	jr nc,lb0c0h
+	jr nc,st1_skip
 	ld a,002h
 	ld (ix+00fh),a
 	ret
-lb0c0h:
+st1_skip:
 	ld (ix+00eh),008h
 	inc (ix+001h)
 	xor a
@@ -2448,27 +2322,27 @@ st2:
 pack_ab:
 	ld a,(ix+00ah)
 	cp 006h
-	jr c,lb102h
+	jr c,pack_ab_skip
 	sub 006h
 	cp 006h
-	jr c,lb102h
+	jr c,pack_ab_skip
 	sub 006h
-lb102h:
+pack_ab_skip:
 	call mul32
 	ld (ix+00eh),a
 	sub 040h
-	jr nc,lb10dh
+	jr nc,pack_ab_skip2
 	xor a
-lb10dh:
+pack_ab_skip2:
 	ld (ix+003h),a
 	ld a,(ix+00bh)
 	cp 006h
-	jr c,lb11fh
+	jr c,pack_ab_skip3
 	sub 006h
 	cp 006h
-	jr c,lb11fh
+	jr c,pack_ab_skip3
 	sub 006h
-lb11fh:
+pack_ab_skip3:
 	call mul32
 	ld (ix+005h),a
 	ret
@@ -2486,12 +2360,12 @@ on_cell:
 	ld b,000h
 	ld a,(0ca50h)
 	cp (ix+00ah)
-	jr nz,lb142h
+	jr nz,on_cell_skip
 	ld a,(0ca51h)
 	cp (ix+00bh)
-	jr nz,lb142h
+	jr nz,on_cell_skip
 	ld b,003h
-lb142h:
+on_cell_skip:
 	ld (ix+00fh),b
 	ret
 ; B146h. Byte 0Ah picks -1, 0, or 1 and adds it to cell0. Byte 0Bh picks the other way and adds it to cell1.
@@ -2499,24 +2373,24 @@ step_ab:
 	ld b,001h
 	ld a,(ix+00ah)
 	cp 006h
-	jr c,lb155h
+	jr c,step_ab_skip
 	dec b
 	cp 00ch
-	jr c,lb155h
+	jr c,step_ab_skip
 	dec b
-lb155h:
+step_ab_skip:
 	ld a,(0ca50h)
 	add a,b
 	ld (ix+00ah),a
 	ld b,0ffh
 	ld a,(ix+00bh)
 	cp 006h
-	jr c,lb16bh
+	jr c,step_ab_skip2
 	inc b
 	cp 00ch
-	jr c,lb16bh
+	jr c,step_ab_skip2
 	inc b
-lb16bh:
+step_ab_skip2:
 	ld a,(0ca51h)
 	add a,b
 	ld (ix+00bh),a
@@ -2526,7 +2400,7 @@ st3:
 	ld a,(ix+00eh)
 	sub 008h
 	sub (ix+003h)
-	jr c,lb18bh
+	jr c,st3_skip
 	cp 010h
 	ret nc
 	ld a,(ix+00fh)
@@ -2535,7 +2409,7 @@ st3:
 	ld a,004h
 	ld (ix+00fh),a
 	ret
-lb18bh:
+st3_skip:
 	xor a
 	ld (ix+000h),a
 	ld (0cb52h),a
@@ -2554,29 +2428,29 @@ lb18bh:
 ; B1B1h. The direction nibble steps byte 0Ah or byte 0Bh, clamped to 0..11h.
 key_ab:
 	rra
-	jr c,lb1c4h
+	jr c,key_ab_skip
 	rra
-	jr c,lb1cdh
+	jr c,key_ab_skip2
 	rra
-	jr c,lb1d7h
+	jr c,key_ab_skip3
 	ld a,(ix+00bh)
 	cp 011h
 	ret nc
 	inc (ix+00bh)
 	ret
-lb1c4h:
+key_ab_skip:
 	ld a,(ix+00ah)
 	or a
 	ret z
 	dec (ix+00ah)
 	ret
-lb1cdh:
+key_ab_skip2:
 	ld a,(ix+00ah)
 	cp 011h
 	ret nc
 	inc (ix+00ah)
 	ret
-lb1d7h:
+key_ab_skip3:
 	ld a,(ix+00bh)
 	or a
 	ret z
@@ -2607,7 +2481,7 @@ set_44:
 	bit 4,a
 	ret nz
 	ld hl,0cb44h
-lb21ah:
+set_44_skip:
 	ld a,(hl)
 	or a
 	ret nz
@@ -2615,15 +2489,15 @@ lb21ah:
 	cp 01dh
 	ld a,002h
 	ld b,a
-	jr z,lb22ah
+	jr z,set_44_skip2
 	dec a
 	ld b,00ch
-lb22ah:
+set_44_skip2:
 	ld (hl),a
 	ld c,a
 	inc l
 	xor a
-lb22eh:
+set_44_skip3:
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -2645,14 +2519,14 @@ run_44:
 	dec a
 	jp z,die_44
 	call ph_45
-	jr lb29bh
+	jr bump_46_skip
 ; B256h. CB45h selects the phase. The count at CB47h steps CB46h up, holds, then steps it down until CB44h clears.
 ph_45:
 	ld a,(0cb45h)
 	dec a
-	jr z,lb277h
+	jr z,ph_45_skip
 	dec a
-	jr z,lb282h
+	jr z,ph_45_skip2
 	ld hl,0cb47h
 	dec (hl)
 	ret nz
@@ -2667,7 +2541,7 @@ ph_45:
 	inc l
 	ld (hl),004h
 	ret
-lb277h:
+ph_45_skip:
 	ld hl,0cb47h
 	dec (hl)
 	ret nz
@@ -2676,7 +2550,7 @@ lb277h:
 	dec l
 	inc (hl)
 	ret
-lb282h:
+ph_45_skip2:
 	ld hl,0cb47h
 	dec (hl)
 	ret nz
@@ -2694,7 +2568,7 @@ bump_46:
 	add a,(hl)
 	ld (hl),a
 	ret
-lb29bh:
+bump_46_skip:
 	ld a,(0cb46h)
 	or a
 	ret z
@@ -2708,13 +2582,13 @@ lb29bh:
 	ret nc
 	call pat_d
 	ld hl,0dc10h
-lb2b2h:
+bump_46_loop:
 	call put_sat
 	ld a,c
 	add a,004h
 	ld c,a
 	call move_10
-	djnz lb2b2h
+	djnz bump_46_loop
 	ret
 ; B2BFh. C is the pat_c byte for dir.
 pat_d:
@@ -2728,11 +2602,11 @@ pat_d:
 move_10:
 	ld a,(0cb0eh)
 	dec a
-	jr z,lb2e1h
+	jr z,move_10_skip
 	dec a
-	jr z,lb2eeh
+	jr z,move_10_skip2
 	dec a
-	jr z,lb2fbh
+	jr z,move_10_skip3
 	ld a,d
 	add a,010h
 	ld d,a
@@ -2740,7 +2614,7 @@ move_10:
 	ret c
 	ld e,0e0h
 	ret
-lb2e1h:
+move_10_skip:
 	ld a,e
 	cp 0e0h
 	ret z
@@ -2750,7 +2624,7 @@ lb2e1h:
 	ret c
 	ld e,0e0h
 	ret
-lb2eeh:
+move_10_skip2:
 	ld a,e
 	cp 0e0h
 	ret z
@@ -2760,7 +2634,7 @@ lb2eeh:
 	ret c
 	ld e,0e0h
 	ret
-lb2fbh:
+move_10_skip3:
 	ld a,d
 	sub 010h
 	ld d,a
@@ -2772,10 +2646,10 @@ lb2fbh:
 die_44:
 	ld hl,0cb47h
 	dec (hl)
-	jr z,lb310h
+	jr z,die_44_skip
 	call pat_14
-	jr lb320h
-lb310h:
+	jr pat_14_skip
+die_44_skip:
 	xor a
 	ld (0cb44h),a
 	ret
@@ -2788,7 +2662,7 @@ pat_14:
 	ret z
 	ld c,014h
 	ret
-lb320h:
+pat_14_skip:
 	call xy_370
 	ld hl,0dc10h
 ; B326h. Y at or above C0h forces X to E0h, then places the sprite.
@@ -2801,11 +2675,11 @@ put_sat:
 ; B331h. DE is pos0 and pos1 plus the xy_w word for dir.
 xy_370:
 	ld hl,xy_w
-	jr lb339h
+	jr xy_378_skip
 ; B336h. DE is pos0 and pos1 plus the xy_x word for dir. Both must be below B1h.
 xy_378:
 	ld hl,xy_x
-lb339h:
+xy_378_skip:
 	ld a,(0cb0eh)
 	dec a
 	add a,a
@@ -2819,7 +2693,7 @@ lb339h:
 	ld a,(0cb05h)
 	add a,d
 	ld d,a
-lb34eh:
+xy_378_ret:
 	ret
 ; B34Fh. Fills 10h bytes at DC10h with E0h.
 wipe_10:
@@ -2832,10 +2706,10 @@ fill_0a:
 	ld a,(0ca03h)
 	rra
 	ld a,00ah
-lb360h:
-	jr c,lb363h
+fill_0a_skip:
+	jr c,fill_0a_skip2
 	dec a
-lb363h:
+fill_0a_skip2:
 	ld hl,0da40h
 	ld bc,0003fh
 	jp fill_with
@@ -2855,15 +2729,15 @@ xy_x:
 hunt_cc:
 	ld ix,0cc00h
 	ld b,008h
-lb386h:
+hunt_cc_loop:
 	ld a,(ix+000h)
 	or a
-	jr z,lb396h
+	jr z,hunt_cc_skip
 	ld de,00010h
 	add ix,de
-	djnz lb386h
+	djnz hunt_cc_loop
 	jp stub_5c
-lb396h:
+hunt_cc_skip:
 	push bc
 	call make_cc
 	pop bc
@@ -2921,11 +2795,11 @@ make_cc:
 	call cls_ix
 	ld a,(0cb24h)
 	or a
-	jr z,lb40ah
+	jr z,make_cc_skip
 	ld a,(ix+000h)
 	add a,080h
 	ld (ix+000h),a
-lb40ah:
+make_cc_skip:
 	ld a,(0ca50h)
 	ld (ix+004h),a
 	ld a,(0ca51h)
@@ -2937,26 +2811,26 @@ cls_ix:
 	ld b,003h
 	ld a,(0d8c0h)
 	or a
-	jr nz,lb434h
+	jr nz,cls_ix_skip
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lb434h
+	jr nz,cls_ix_skip
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lb434h
+	jr nz,cls_ix_skip
 	ld b,001h
-lb434h:
+cls_ix_skip:
 	ld (ix+000h),b
 	ret
 ; B438h. Both coordinates are forced to at least 4.
 min_ed:
 	ld a,e
 	cp 004h
-	jr nc,lb43fh
+	jr nc,min_ed_skip
 	ld e,004h
-lb43fh:
+min_ed_skip:
 	ld a,d
 	cp 004h
 	ret nc
@@ -2972,18 +2846,18 @@ even_pd:
 	ld a,(0cb03h)
 	add a,(hl)
 	cp 0e0h
-	jr c,lb45bh
+	jr c,even_pd_skip
 	ld a,002h
-lb45bh:
+even_pd_skip:
 	and 0feh
 	ld e,a
 	inc hl
 	ld a,(0cb05h)
 	add a,(hl)
 	cp 0e0h
-	jr c,lb469h
+	jr c,even_pd_skip2
 	ld a,002h
-lb469h:
+even_pd_skip2:
 	and 0feh
 	ld d,a
 	ret
@@ -2996,46 +2870,46 @@ off_e:
 c_0a04:
 	ld a,(0ca4ah)
 	cp 00ah
-	jr nz,lb492h
+	jr nz,c_0a04_clear
 	ld a,(0ca4bh)
 	cp 004h
-	jr nz,lb492h
+	jr nz,c_0a04_clear
 	ld a,(0d7dah)
 	rra
-	jr c,lb492h
+	jr c,c_0a04_clear
 	ld a,(0d7d5h)
 	bit 4,a
-	jr z,lb492h
+	jr z,c_0a04_clear
 	scf
 	ret
-lb492h:
+c_0a04_clear:
 	or a
 	ret
 ; B494h. Walks the D880h and D680h bytes. E040h or busy returns. Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when the class matches. State 1 clears the slot and opens the cell.
 scan_cc:
 	ld a,(0d881h)
 	inc a
-	jr z,lb4bch
+	jr z,scan_cc_skip2
 	ld a,(0d88ah)
 	inc a
-	jr nz,lb4abh
+	jr nz,scan_cc_skip
 	ld a,(0d680h)
 	or a
-	jr nz,lb4abh
+	jr nz,scan_cc_skip
 	ld a,(0d69ch)
 	or a
 	ret z
-lb4abh:
+scan_cc_skip:
 	ld a,(0d883h)
 	inc a
-	jr nz,lb4bch
+	jr nz,scan_cc_skip2
 	ld a,(0d678h)
 	or a
-	jr nz,lb4bch
+	jr nz,scan_cc_skip2
 	ld a,(0d68ch)
 	or a
 	ret z
-lb4bch:
+scan_cc_skip2:
 	ld a,(0e040h)
 	or a
 	ret nz
@@ -3044,20 +2918,20 @@ lb4bch:
 	ret nz
 	ld a,(ix+000h)
 	bit 7,a
-	jr z,lb4dfh
+	jr z,scan_cc_skip3
 	ld a,(ix+001h)
 	dec a
-	jr z,lb513h
+	jr z,cls_lo_skip2
 	call cls_lo
 	ret nz
 	dec (ix+006h)
 	ret nz
 	inc (ix+001h)
 	ret
-lb4dfh:
+scan_cc_skip3:
 	ld a,(ix+001h)
 	dec a
-	jr z,lb513h
+	jr z,cls_lo_skip2
 	ld a,(0ca07h)
 	and 020h
 	ret z
@@ -3070,22 +2944,22 @@ cls_lo:
 	ld b,003h
 	ld a,(0d8c0h)
 	or a
-	jr nz,lb50ch
+	jr nz,cls_lo_skip
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lb50ch
+	jr nz,cls_lo_skip
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lb50ch
+	jr nz,cls_lo_skip
 	ld b,001h
-lb50ch:
+cls_lo_skip:
 	ld a,(ix+000h)
 	and 007h
 	cp b
 	ret
-lb513h:
+cls_lo_skip2:
 	xor a
 	ld (ix+000h),a
 	ld (0cb52h),a
@@ -3105,23 +2979,23 @@ lb513h:
 	pop ix
 	ld a,(ix+002h)
 	sub 004h
-	jr nc,lb542h
+	jr nc,cls_lo_skip3
 	xor a
-lb542h:
+cls_lo_skip3:
 	cp 0b0h
-	jr c,lb548h
+	jr c,cls_lo_skip4
 	ld a,0b0h
-lb548h:
+cls_lo_skip4:
 	ld l,a
 	ld a,(ix+003h)
 	sub 004h
-	jr nc,lb551h
+	jr nc,cls_lo_skip5
 	xor a
-lb551h:
+cls_lo_skip5:
 	cp 0b0h
-	jr c,lb557h
+	jr c,cls_lo_skip6
 	ld a,0b0h
-lb557h:
+cls_lo_skip6:
 	ld h,a
 	ld e,(ix+004h)
 	ld d,(ix+005h)
@@ -3140,15 +3014,15 @@ same_c:
 hunt_80:
 	ld ix,0cc80h
 	ld b,010h
-lb57ah:
+hunt_80_loop:
 	ld a,(ix+000h)
 	or a
-	jr z,lb58ah
+	jr z,hunt_80_skip
 	ld de,00008h
 	add ix,de
-	djnz lb57ah
+	djnz hunt_80_loop
 	jp stub_5c
-lb58ah:
+hunt_80_skip:
 	call make_80
 	ld a,(0d752h)
 	or a
@@ -3227,17 +3101,17 @@ make_80:
 	ld b,004h
 	ld a,(0ca76h)
 	or a
-	jr nz,lb637h
+	jr nz,make_80_skip
 	dec b
 	ld a,(0d8c0h)
 	or a
-	jr nz,lb637h
+	jr nz,make_80_skip
 	dec b
 	ld a,(0ca65h)
 	or a
-	jr nz,lb637h
+	jr nz,make_80_skip
 	dec b
-lb637h:
+make_80_skip:
 	ld (ix+000h),b
 	ld (ix+001h),000h
 	ld a,(0ca50h)
@@ -3290,19 +3164,19 @@ a0_0:
 	ld hl,0e243h
 	ld a,(0cb03h)
 	cp (hl)
-	jr nc,lb699h
+	jr nc,a0_0_skip
 	ld b,001h
-lb699h:
+a0_0_skip:
 	ld hl,0cae3h
 	inc (hl)
 	ld a,(hl)
 	rra
-	jr c,lb6a8h
+	jr c,a0_0_skip2
 	ld a,b
 	or a
-	jr z,lb715h
+	jr z,a0_3_skip3
 	jp lay_9b
-lb6a8h:
+a0_0_skip2:
 	ld a,b
 	or a
 	jp z,lay_d5
@@ -3312,22 +3186,22 @@ a0_1:
 	ld a,(0cb03h)
 	ld hl,0e243h
 	cp (hl)
-	jr nc,lb6c8h
+	jr nc,a0_1_skip
 	ld a,(0e248h)
 	cp (hl)
-	jr nc,lb6e5h
+	jr nc,a0_3_skip
 	ld hl,0cb03h
 	cp (hl)
-	jr nc,lb6fdh
+	jr nc,a0_3_skip2
 	jp lay_9b
-lb6c8h:
+a0_1_skip:
 	ld hl,0e24bh
 	cp (hl)
 	jp c,lay_47
 	ld a,(0e243h)
 	cp (hl)
 	jp c,upload_sprites
-	jr lb715h
+	jr a0_3_skip3
 ; B6D8h. pos0 below DFDB jumps to lay_9b. Otherwise jumps to upload_sprites.
 a0_3:
 	ld hl,0dfdbh
@@ -3335,7 +3209,7 @@ a0_3:
 	cp (hl)
 	jp c,lay_9b
 	jp upload_sprites
-lb6e5h:
+a0_3_skip:
 	ld de,00080h
 	ld bc,00480h
 	ld hl,0da00h
@@ -3344,7 +3218,7 @@ lb6e5h:
 	ld bc,00420h
 	ld hl,0dc00h
 	jp rows_at
-lb6fdh:
+a0_3_skip2:
 	ld de,00040h
 	ld bc,00840h
 	ld hl,0da00h
@@ -3353,7 +3227,7 @@ lb6fdh:
 	ld bc,00810h
 	ld hl,0dc00h
 	jp rows_at
-lb715h:
+a0_3_skip3:
 	ld de,00200h
 	ld hl,0da00h
 	call de_sat
@@ -3477,7 +3351,7 @@ lay_07:
 ; B841h. Writes B color rows, stepping the destination back by the row length.
 rows_da:
 	call de_sat
-lb844h:
+rows_da_loop:
 	push bc
 	ld b,000h
 	push bc
@@ -3489,7 +3363,7 @@ lb844h:
 	sbc hl,bc
 	ex de,hl
 	pop bc
-	djnz lb844h
+	djnz rows_da_loop
 	ret
 ; B856h. DE becomes the word at CA0Ch plus 200h minus the old DE.
 de_sat:
@@ -3505,7 +3379,7 @@ de_sat:
 ; B865h. Writes B attribute rows, stepping E back by C.
 rows_at:
 	call de_attr
-lb868h:
+rows_at_loop:
 	push bc
 	ld b,000h
 	xor a
@@ -3514,7 +3388,7 @@ lb868h:
 	pop bc
 	sub c
 	ld e,a
-	djnz lb868h
+	djnz rows_at_loop
 	ret
 ; B876h. DE becomes the word at CA0Eh plus 80h minus the old DE.
 de_attr:
@@ -3573,16 +3447,16 @@ edge_f8:
 	jr z,f8_on
 	ld hl,0dff8h
 	ld (hl),000h
-lb8cdh:
+edge_f8_ret:
 	ret
 f8_on:
 	ld hl,0dff8h
-lb8d1h:
+f8_on_skip:
 	ld a,(hl)
 	or a
 	ret z
 	call step_f8
-	jr lb938h
+	jr y_p4_skip
 ; B8D9h. A limit hit clears DFF8h. Otherwise DFF9h counts down, and every other tick DFFAh advances until 3.
 step_f8:
 	call lim_f8
@@ -3608,13 +3482,13 @@ lim_f8:
 	ld hl,0dffdh
 	ld a,(hl)
 	cp 0c0h
-	jr nc,lb901h
+	jr nc,lim_f8_skip2
 	inc hl
-lb8fdh:
+lim_f8_skip:
 	ld a,(hl)
 	cp 0c0h
 	ret c
-lb901h:
+lim_f8_skip2:
 	ld hl,0dff8h
 	ld (hl),000h
 	ret
@@ -3657,7 +3531,7 @@ y_p4:
 	add a,004h
 	ld (hl),a
 	ret
-lb938h:
+y_p4_skip:
 	ld hl,0dc10h
 	ld de,0dc11h
 	ld (hl),0e0h
@@ -3672,7 +3546,7 @@ lb938h:
 	or a
 	ret z
 	call spr_fd
-	jr lb9ach
+	jr spr_fd_skip
 ; B95Ah. Places one sprite from DFFAh, DFFBh, and DFFCh.
 spr_fa:
 	ld hl,0dc10h
@@ -3692,7 +3566,7 @@ spr_fa:
 col_fa:
 	ld a,(0dffah)
 	add a,a
-	ld hl,lb998h
+	ld hl,col_fa_tab
 	call add_hl_a
 	ld b,(hl)
 	inc hl
@@ -3712,13 +3586,8 @@ col_fa:
 	ld bc,0000fh
 	ldir
 	ret
-lb998h:
-	rlca
-	ld c,e
-	ld a,(bc)
-	ld c,e
-	inc bc
-	ld c,h
+col_fa_tab:
+	defb 007h,04bh,00ah,04bh,003h,04ch
 ; B99Eh. Places the sprite at DC18h from DFFDh and DFFEh.
 spr_fd:
 	ld hl,0dffdh
@@ -3728,7 +3597,7 @@ spr_fd:
 	ld hl,0dc18h
 	ld c,010h
 	jp 05d41h
-lb9ach:
+spr_fd_skip:
 	ld a,(0ca03h)
 	rra
 	and 007h
@@ -3743,23 +3612,23 @@ lb9ach:
 gate_de:
 	ld a,(0d7d1h)
 	bit 1,a
-	jr nz,lb9fbh
+	jr nz,set_bf_skip
 	ld a,(0ca41h)
 	or a
-	jr nz,lb9e6h
+	jr nz,gate_de_skip
 	ld a,(0ca76h)
 	cp 02ah
-	jr nz,lb9e6h
+	jr nz,gate_de_skip
 	ld a,(0ca4bh)
 	or a
-	jr nz,lb9e6h
+	jr nz,gate_de_skip
 	ld hl,0cadeh
 	ld a,(hl)
 	or a
 	ret nz
 	ld (hl),001h
 	jp 06a9bh
-lb9e6h:
+gate_de_skip:
 	ld hl,0cadeh
 	ld a,(hl)
 	or a
@@ -3774,7 +3643,7 @@ set_bf:
 	ld hl,0cabfh
 	ld (hl),001h
 	ret
-lb9fbh:
+set_bf_skip:
 	xor a
 	ld (0cadeh),a
 	ld (0cabfh),a
@@ -3784,38 +3653,38 @@ scan_ed:
 	ld hl,0caedh
 	ld a,(0cb00h)
 	cp 002h
-	jr z,lba2ch
+	jr z,scan_ed_skip2
 	cp 00bh
-	jr z,lba2ah
+	jr z,scan_ed_clear
 	ld a,(0ca4ah)
 	cp 006h
-	jr nz,lba1fh
+	jr nz,scan_ed_skip
 	ld a,(0ca4bh)
 	cp 010h
-	jr z,lba2ah
-lba1fh:
+	jr z,scan_ed_clear
+scan_ed_skip:
 	ld a,(0cb21h)
 	cp 00ah
-	jr z,lba32h
+	jr z,scan_ed_skip3
 	cp 00bh
-	jr z,lba3ch
-lba2ah:
+	jr z,scan_ed_skip4
+scan_ed_clear:
 	or a
 	ret
-lba2ch:
+scan_ed_skip2:
 	call rng_3
 	ret c
-	jr lbaa0h
-lba32h:
+	jr pg_rng_skip9
+scan_ed_skip3:
 	call rng_3
 	ret c
 	call pg6_w
 	ret c
-	jr lbaa0h
-lba3ch:
+	jr pg_rng_skip9
+scan_ed_skip4:
 	call pg6_w
 	ret c
-	jr lbaa0h
+	jr pg_rng_skip9
 ; BA42h. Calls pg_rng and keeps HL.
 rng_3:
 	push hl
@@ -3826,72 +3695,72 @@ rng_3:
 pg_rng:
 	ld a,(0ca4ah)
 	cp 001h
-	jr z,lba5dh
+	jr z,pg_rng_skip
 	cp 006h
-	jr z,lba6ch
+	jr z,pg_rng_skip3
 	cp 007h
-	jr z,lba7bh
+	jr z,pg_rng_skip5
 	cp 00ah
-	jr z,lba91h
+	jr z,pg_rng_skip7
 	or a
 	ret
-lba5dh:
+pg_rng_skip:
 	ld b,003h
-lba5fh:
+pg_rng_loop:
 	ld a,(hl)
 	cp 02ch
-	jr c,lba67h
+	jr c,pg_rng_skip2
 	cp 032h
 	ret c
-lba67h:
+pg_rng_skip2:
 	inc hl
-	djnz lba5fh
+	djnz pg_rng_loop
 	or a
 	ret
-lba6ch:
+pg_rng_skip3:
 	ld b,003h
-lba6eh:
+pg_rng_loop2:
 	ld a,(hl)
 	cp 012h
-	jr c,lba76h
+	jr c,pg_rng_skip4
 	cp 014h
 	ret c
-lba76h:
+pg_rng_skip4:
 	inc hl
-	djnz lba6eh
+	djnz pg_rng_loop2
 	or a
 	ret
-lba7bh:
+pg_rng_skip5:
 	ld b,003h
-lba7dh:
+pg_rng_loop3:
 	ld a,(hl)
 	cp 096h
-	jr c,lba8ch
+	jr c,pg_rng_skip6
 	cp 098h
 	ret c
 	cp 09ch
-	jr c,lba8ch
+	jr c,pg_rng_skip6
 	cp 0a2h
 	ret c
-lba8ch:
+pg_rng_skip6:
 	inc hl
-	djnz lba7dh
+	djnz pg_rng_loop3
 	or a
 	ret
-lba91h:
+pg_rng_skip7:
 	ld b,003h
-lba93h:
+pg_rng_loop4:
 	ld a,(hl)
 	cp 098h
-	jr c,lba9bh
+	jr c,pg_rng_skip8
 	cp 0a0h
 	ret c
-lba9bh:
+pg_rng_skip8:
 	inc hl
-	djnz lba93h
+	djnz pg_rng_loop4
 	or a
 	ret
-lbaa0h:
+pg_rng_skip9:
 	push hl
 	call hit_7
 	pop hl
@@ -3900,54 +3769,54 @@ lbaa0h:
 hit_7:
 	ld a,(0ca4ah)
 	cp 007h
-	jr nz,lbac6h
+	jr nz,hit_7_clear
 	ld a,(0ca76h)
 	or a
-	jr nz,lbac6h
+	jr nz,hit_7_clear
 	ld a,(0ca4bh)
 	cp 002h
-	jr c,lbac6h
+	jr c,hit_7_clear
 	cp 005h
-	jr c,lbac8h
+	jr c,hit_7_skip
 	cp 008h
-	jr z,lbac8h
+	jr z,hit_7_skip
 	cp 009h
-	jr z,lbac8h
-lbac6h:
+	jr z,hit_7_skip
+hit_7_clear:
 	or a
 	ret
-lbac8h:
+hit_7_skip:
 	ld b,003h
-lbacah:
+hit_7_loop:
 	ld a,(hl)
 	or a
-	jr z,lbaf7h
+	jr z,hit_7_carry
 	cp 004h
 	ret c
 	cp 006h
-	jr c,lbaf2h
+	jr c,hit_7_skip2
 	cp 010h
 	ret c
 	cp 017h
-	jr c,lbaf2h
+	jr c,hit_7_skip2
 	cp 020h
 	ret c
 	cp 02ah
-	jr z,lbaf7h
+	jr z,hit_7_carry
 	cp 030h
-	jr c,lbaf2h
+	jr c,hit_7_skip2
 	cp 037h
-	jr c,lbaf7h
+	jr c,hit_7_carry
 	cp 043h
-	jr c,lbaf2h
+	jr c,hit_7_skip2
 	cp 04bh
 	ret c
-lbaf2h:
+hit_7_skip2:
 	inc hl
-	djnz lbacah
+	djnz hit_7_loop
 	or a
 	ret
-lbaf7h:
+hit_7_carry:
 	scf
 	ret
 ; BAF9h. Calls pg6_rng and keeps HL.
@@ -3960,24 +3829,24 @@ pg6_w:
 pg6_rng:
 	ld a,(0ca4ah)
 	cp 006h
-	jr z,lbb08h
+	jr z,pg6_rng_skip
 	or a
 	ret
-lbb08h:
+pg6_rng_skip:
 	ld b,003h
-lbb0ah:
+pg6_rng_loop:
 	ld a,(hl)
 	cp 090h
-	jr c,lbb19h
+	jr c,pg6_rng_skip2
 	cp 0b4h
 	ret c
 	cp 0b8h
-	jr c,lbb19h
+	jr c,pg6_rng_skip2
 	cp 0dch
 	ret c
-lbb19h:
+pg6_rng_skip2:
 	inc hl
-	djnz lbb0ah
+	djnz pg6_rng_loop
 	or a
 	ret
 ; BB1Eh. CAF1h clear returns. CAF2h of 1 stores 1 at D443h and jumps to 6C33h, then to 6C9Bh or 6ABFh from CAF5h. CAF2h of 2 returns. Any other value calls 6A0Dh and increments CAF2h.
@@ -3989,7 +3858,7 @@ step_f1:
 	inc hl
 	ld a,(hl)
 	dec a
-	jr z,lbb33h
+	jr z,inc_f2_skip
 	dec a
 	ret z
 	call 06a0dh
@@ -3998,7 +3867,7 @@ inc_f2:
 	ld hl,0caf2h
 	inc (hl)
 	ret
-lbb33h:
+inc_f2_skip:
 	call inc_f2
 	ld hl,0d443h
 	ld (hl),001h
@@ -4014,50 +3883,50 @@ run_89:
 	ret z
 	ld a,(0ca8eh)
 	or a
-	jr nz,lbb8eh
+	jr nz,run_89_skip4
 	ld a,(0ca89h)
 	cp 002h
-	jr z,lbb6ch
+	jr z,run_89_loop
 	ld hl,(0ca8ah)
 	ld a,h
 	or l
-	jr z,lbb74h
+	jr z,run_89_skip
 	ld a,(0cb3ch)
 	or a
 	ret nz
 	dec hl
 	ld (0ca8ah),hl
 	ret
-lbb6ch:
+run_89_loop:
 	ld hl,0d7d4h
 	ld a,(hl)
 	and 0f3h
 	ld (hl),a
 	ret
-lbb74h:
-	call lbb6ch
+run_89_skip:
+	call run_89_loop
 	ld hl,0ca8ch
 	dec (hl)
 	ret nz
 	ld (hl),008h
-lbb7eh:
+run_89_skip2:
 	ld hl,0ca89h
 	ld a,(hl)
 	cp 002h
 	ld b,0ffh
-	jr nc,lbb8ah
+	jr nc,run_89_skip3
 	ld b,001h
-lbb8ah:
+run_89_skip3:
 	add a,b
 	ld (hl),a
-	jr lbbc7h
-lbb8eh:
+	jr run_89_skip7
+run_89_skip4:
 	ld bc,000ffh
 	ld a,(0ca8eh)
 	dec a
-	jr z,lbb9ah
+	jr z,run_89_skip5
 	ld bc,00401h
-lbb9ah:
+run_89_skip5:
 	ld a,(0ca89h)
 	cp b
 	ret z
@@ -4070,19 +3939,19 @@ lbb9ah:
 	add a,c
 	ld (hl),a
 	cp b
-	jr nz,lbbc7h
+	jr nz,run_89_skip7
 	ld hl,0d7d4h
 	or a
-	jr z,lbbbfh
+	jr z,run_89_skip6
 	set 2,(hl)
 	ld hl,00400h
 	ld (0ca8ah),hl
-	jr lbbc7h
-lbbbfh:
+	jr run_89_skip7
+run_89_skip6:
 	set 3,(hl)
 	ld hl,08000h
 	ld (0ca8ah),hl
-lbbc7h:
+run_89_skip7:
 	ld a,(0cb21h)
 	cp 010h
 	ret nz
@@ -4286,12 +4155,12 @@ free_6:
 	ld hl,0cb80h
 	ld de,00010h
 	ld b,006h
-lbd3eh:
+free_6_loop:
 	ld a,(hl)
 	or a
 	ret nz
 	add hl,de
-	djnz lbd3eh
+	djnz free_6_loop
 	scf
 	ret
 ; BD46h. Copies a 40h by 1 strip. org_61 chooses the source.
@@ -4306,14 +4175,14 @@ org_61:
 	ld l,0c4h
 	ld a,(0ca61h)
 	cp 003h
-	jr c,lbd5eh
+	jr c,org_61_skip
 	inc l
-lbd5eh:
+org_61_skip:
 	ld h,000h
 	rra
-	jr c,lbd65h
+	jr c,org_61_skip2
 	ld h,080h
-lbd65h:
+org_61_skip2:
 	ld a,(0cb27h)
 	cp 003h
 	ret nz
@@ -4368,33 +4237,33 @@ clr_c:
 clr_cc:
 	ld ix,0cc00h
 	ld b,008h
-lbdd1h:
+clr_cc_loop:
 	ld a,(ix+000h)
 	and 07fh
-	jr z,lbddfh
+	jr z,clr_cc_skip
 	cp c
-	jr nz,lbddfh
+	jr nz,clr_cc_skip
 	ld (ix+000h),000h
-lbddfh:
+clr_cc_skip:
 	ld de,00010h
 	add ix,de
-	djnz lbdd1h
+	djnz clr_cc_loop
 	ret
 ; BDE7h. Clears a CC80h kind whose low 7 bits equal C.
 clr_80:
 	ld ix,0cc80h
 	ld b,010h
-lbdedh:
+clr_80_loop:
 	ld a,(ix+000h)
 	and 07fh
-	jr z,lbdfbh
+	jr z,clr_80_skip
 	cp c
-	jr nz,lbdfbh
+	jr nz,clr_80_skip
 	ld (ix+000h),000h
-lbdfbh:
+clr_80_skip:
 	ld de,00008h
 	add ix,de
-	djnz lbdedh
+	djnz clr_80_loop
 	ret
 ; BE03h. Clears D760h when its low 7 bits equal C.
 clr_76:
@@ -4473,9 +4342,9 @@ spr_78:
 	ld a,(0cb7ch)
 	cp 002h
 	ld c,0f0h
-	jr z,lbe88h
+	jr z,spr_78_skip
 	ld c,0f4h
-lbe88h:
+spr_78_skip:
 	ld (hl),c
 	ld hl,0da40h
 	ld bc,0000fh
@@ -4486,7 +4355,7 @@ hide_10:
 	ld hl,0dc10h
 	ld de,0dc11h
 	ld (hl),0e0h
-lbe9ch:
+hide_10_skip:
 	ld bc,0000fh
 	ldir
 	ret
@@ -4499,7 +4368,7 @@ spr_97:
 	or a
 	jr z,hide_10
 	ld hl,0dc10h
-lbeb0h:
+spr_97_skip:
 	ld de,0dc11h
 	ld (hl),0e0h
 	ld bc,0000fh
@@ -4560,7 +4429,7 @@ lay_xy:
 	ld c,00ch
 	exx
 	ld b,007h
-lbf20h:
+lay_xy_loop:
 	push bc
 	ld a,(0e1d2h)
 	ld b,a
@@ -4599,7 +4468,7 @@ lbf20h:
 	inc hl
 	inc hl
 	pop bc
-	djnz lbf20h
+	djnz lay_xy_loop
 	ret
 xy_7:
 	defb 000h,010h,000h,020h,010h,000h,010h,010h
@@ -4607,15 +4476,15 @@ xy_7:
 clip_c0:
 	ld a,(0e1d2h)
 	cp 0c0h
-	jr c,lbf73h
-lbf64h:
+	jr c,clip_c0_skip2
+clip_c0_skip:
 	cp 0d0h
-	jr nc,lbf73h
+	jr nc,clip_c0_skip2
 	ld hl,0dc10h
 	ld bc,00037h
 	ld a,0e0h
 	jp fill_with
-lbf73h:
+clip_c0_skip2:
 	call col_43
 	jr band_d2
 ; BF78h. Fills six rows of color 0Ch and 43h, then one row of 03h and 4Eh.
@@ -4648,9 +4517,9 @@ band_d2:
 	cp 090h
 	ret c
 	cp 0a0h
-	jr c,lbfd1h
+	jr c,band_d2_skip2
 	cp 0b0h
-	jr c,lbfc1h
+	jr c,band_d2_skip
 	cp 0c0h
 	ret nc
 	ld hl,0da80h
@@ -4658,18 +4527,18 @@ band_d2:
 	call fill_byte
 	ld hl,0da40h
 	ld c,004h
-	jr lbfd6h
-lbfc1h:
+	jr band_d2_skip3
+band_d2_skip:
 	ld hl,0db00h
 	ld bc,0001fh
 	call fill_byte
 	ld hl,0da80h
 	ld c,008h
-	jr lbfd6h
-lbfd1h:
+	jr band_d2_skip3
+band_d2_skip2:
 	ld hl,0db00h
 	ld c,002h
-lbfd6h:
+band_d2_skip3:
 	ld a,(0e1d2h)
 	and 00fh
 	or a
@@ -4678,19 +4547,19 @@ lbfd6h:
 	ld a,010h
 	sub b
 	call add_hl_a
-lbfe4h:
+band_d2_loop:
 	push hl
 	push bc
-lbfe6h:
+band_d2_loop2:
 	ld (hl),000h
 	inc hl
-	djnz lbfe6h
+	djnz band_d2_loop2
 	pop bc
 	pop hl
 	ld de,00010h
 	add hl,de
 	dec c
-	jr nz,lbfe4h
+	jr nz,band_d2_loop
 	ret
 	defb 002h,001h,002h,003h,001h,003h,004h,002h,004h,005h,073h
 
