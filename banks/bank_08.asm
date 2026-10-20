@@ -297,7 +297,7 @@ la230h:
 	ld a,(ix+00dh)
 	add a,a
 	and 00ch
-	ld hl,la305h
+	ld hl,probe_off_tab
 	call add_hl_a
 	call set_a3
 	jr c,la281h
@@ -417,15 +417,8 @@ cp_e:
 	cp 044h
 	ccf
 	ret
-la305h:
-	call p,0f4fch
-	inc bc
-	inc b
-	call m,00304h
-	jp m,003f8h
-	ret m
-	jp m,00307h
-	rlca
+probe_off_tab:
+	defb 0f4h,0fch,0f4h,003h,004h,0fch,004h,003h,0fah,0f8h,003h,0f8h,0fah,007h,003h,007h
 ; A315h. Counts byte 0Eh down. At 0, when byte 19h is below 5, it snaps bytes 3 and 5.
 dec_0e:
 	dec (ix+00eh)
@@ -472,7 +465,7 @@ la355h:
 	ld (ix+00fh),032h
 la36dh:
 	ld a,b
-	ld hl,la39dh
+	ld hl,aim_tab
 	call add_hl_a
 	ld a,(hl)
 	rlca
@@ -500,42 +493,11 @@ la397h:
 	ld a,(hl)
 	and 003h
 	jp bank_04_05.call_b592
-la39dh:
-	djnz la3a2h
-	ld bc,01003h
-la3a2h:
-	ld (bc),a
-	djnz $+53
-	nop
-	ld (bc),a
-	nop
-	ld (bc),a
-	ld bc,05012h
-	ld (bc),a
-	nop
-	ld (bc),a
-	ld bc,00113h
-	inc bc
-	ld de,01163h
-	ld (de),a
-	djnz $+4
-	ld bc,0a183h
-	inc de
-	nop
-	inc bc
-	add hl,bc
-	inc bc
-	ex af,af'
-	ld (bc),a
-	djnz la3d7h
-	nop
-	ld (de),a
-	ld de,00002h
-	inc bc
-	djnz $+4
-	ret z
-	djnz $+21
-	ld (de),a
+aim_tab:
+	defb 010h,003h,001h,003h,010h,002h,010h,033h,000h,002h,000h,002h,001h,012h,050h,002h
+	defb 000h,002h,001h,013h,001h,003h,011h,063h,011h,012h,010h,002h,001h,083h,0a1h,013h
+	defb 000h,003h,009h,003h,008h,002h,010h,012h,000h,012h,011h,002h,000h,003h,010h,002h
+	defb 0c8h,010h,013h,012h
 ; A3D1h. Copies byte 0Ch to byte 23h, clears byte 0Ch, sets byte 0Eh to 20h, and advances the state.
 save_c:
 	call bit_d
@@ -724,7 +686,7 @@ la535h:
 	ld a,b
 	and 003h
 	add a,a
-	ld hl,la552h
+	ld hl,adj_tab
 	call add_hl_a
 	ld a,(hl)
 	add a,(ix+025h)
@@ -734,15 +696,8 @@ la535h:
 	add a,(ix+027h)
 	ld (ix+013h),a
 	ret
-la552h:
-	sbc a,a
-	sbc a,b
-	sbc a,a
-	jp (hl)
-	ret p
-	jp (hl)
-	ret p
-	sbc a,b
+adj_tab:
+	defb 09fh,098h,09fh,0e9h,0f0h,0e9h,0f0h,098h
 ; A55Ah. Calls 08100h and jumps to 06C7Bh or 06B02h.
 both_0:
 	dec c
@@ -1391,10 +1346,8 @@ laa47h:
 	jp nc,laaa4h
 	ld a,(ix+001h)
 	call dispatch_a
-	ld d,(hl)
-	xor d
-	ld (hl),l
-	xor d
+	defw seq_aa56,odd_t
+seq_aa56:
 	call word_11
 	call low_3
 	inc hl
@@ -1442,12 +1395,7 @@ laaa4h:
 	jr nz,laab5h
 	ld a,(ix+001h)
 	call dispatch_a
-	cp d
-	xor d
-	add hl,bc
-	xor e
-	ld (hl),h
-	xor e
+	defw rnd_r,seq_ab09,done_e
 laab5h:
 	ld (ix+00ch),000h
 	ret
@@ -1488,26 +1436,15 @@ low_3:
 ; AAECh. Plays the pattern selected by C.
 play_c:
 	ld c,a
-	ld de,laaf9h
+	ld de,dpos_tab
 	call bank_04_05.load_dpos
 	ld a,c
 	add a,a
 	ld (ix+00dh),a
 	ret
-laaf9h:
-	ret po
-	cp 000h
-	nop
-	jr nz,lab00h
-	nop
-lab00h:
-	nop
-	nop
-	nop
-	ret po
-	cp 000h
-	nop
-	jr nz,$+3
+dpos_tab:
+	defb 0e0h,0feh,000h,000h,020h,001h,000h,000h,000h,000h,0e0h,0feh,000h,000h,020h,001h
+seq_ab09:
 	call bank_04_05.probe_4
 	ld a,(ix+00ch)
 	rra
@@ -1695,7 +1632,7 @@ lac41h:
 	call z,stub_55
 lac4dh:
 	ld a,(ix+011h)
-	ld hl,lace3h
+	ld hl,step_list_tab
 	call lookup_word
 	ld a,(ix+00fh)
 	ld b,a
@@ -1724,7 +1661,7 @@ lac7bh:
 	push af
 	call bank_04_05.split_12
 	pop af
-	ld hl,lacdbh
+	ld hl,dir_step_tab
 	call lookup_word
 	ld (ix+007h),l
 	ld (ix+009h),h
@@ -1770,95 +1707,22 @@ lacd4h:
 	inc (ix+00fh)
 	dec (ix+001h)
 	ret
-lacdbh:
-	call m,00400h
-	nop
-	nop
-	call m,00400h
-lace3h:
-	ex de,hl
-	xor h
-	inc de
-	xor l
-	ld h,0adh
-	inc a
-	xor l
-	add a,e
-	ld d,a
-	ld e,b
-	ld (bc),a
-	ld d,(hl)
-	and h
-	ld bc,05446h
-	add a,d
-	ld b,(hl)
-	jr z,lac7bh
-	ld b,(hl)
-	sbc a,b
-	ld bc,09046h
-	add a,e
-	ld b,a
-	sbc a,b
-	add a,d
-	ld b,(hl)
-	and (hl)
-	nop
-	ld b,(hl)
-	ld e,b
-	add a,d
-	ld b,(hl)
-	inc h
-	add a,e
-	ld b,(hl)
-	sbc a,b
-	nop
-	ld d,(hl)
-	add a,b
-	add a,d
-	ld d,l
-	ld h,0ffh
-	add a,c
-	ld (hl),094h
-	add a,e
-	ld (hl),038h
-	add a,c
-	ld h,094h
-	add a,b
-	ld (hl),0a0h
-	add a,d
-	ld (hl),026h
-	nop
-	ld (hl),020h
-	rst 38h
-	add a,c
-lad27h:
-	scf
-	sub h
-	add a,e
-	scf
-	sbc a,b
-	add a,c
-	daa
-	sub h
-	add a,d
-	daa
-	ld h,080h
-	scf
-	sbc a,b
-	inc bc
-lad36h:
-	scf
-	ld e,b
-	nop
-	scf
-	jr nz,$+1
-	add a,c
-	rla
-	sub h
-	add a,b
-	daa
-	ld b,b
-	rst 38h
+dir_step_tab:
+	defb 0fch,000h,004h,000h,000h,0fch,000h,004h
+step_list_tab:
+	defw step_list_aceb,step_list_ad13,step_list_ad26,step_list_ad3c
+step_list_aceb:
+	defb 083h,057h,058h,002h,056h,0a4h,001h,046h,054h,082h,046h,028h,083h,046h,098h,001h
+	defb 046h,090h,083h,047h,098h,082h,046h,0a6h,000h,046h,058h,082h,046h,024h,083h,046h
+	defb 098h,000h,056h,080h,082h,055h,026h,0ffh
+step_list_ad13:
+	defb 081h,036h,094h,083h,036h,038h,081h,026h,094h,080h,036h,0a0h,082h,036h,026h,000h
+	defb 036h,020h,0ffh
+step_list_ad26:
+	defb 081h,037h,094h,083h,037h,098h,081h,027h,094h,082h,027h,026h,080h,037h,098h,003h
+	defb 037h,058h,000h,037h,020h,0ffh
+step_list_ad3c:
+	defb 081h,017h,094h,080h,027h,040h,0ffh
 ; AD43h. Byte 19h set jumps to the other state dispatch.
 nz_19:
 	ld a,(ix+019h)
@@ -1940,7 +1804,7 @@ rec_11:
 	ld b,(ix+025h)
 lade0h:
 	ld (ix+014h),b
-	ld de,lae6bh
+	ld de,dir_vel_tab
 	push hl
 	call bank_04_05.load_dpos
 	pop hl
@@ -2007,22 +1871,11 @@ set_08:
 	ld b,(ix+021h)
 	ld c,(ix+025h)
 	jr lae2eh
-lae6bh:
-	nop
-	rst 38h
-	nop
-	nop
-	nop
-	ld bc,00000h
-	nop
-	nop
-	nop
-	rst 38h
-	nop
-	nop
-	nop
-	ld bc,04a3ah
-	jp z,004feh
+dir_vel_tab:
+	defb 000h,0ffh,000h,000h,000h,001h,000h,000h,000h,000h,000h,0ffh,000h,000h,000h,001h
+scan_0a_p4:
+	ld a,(pager_index)
+	cp 004h
 	ret nz
 ; AE81h. Walks the actors at CE00h for kind 0Ah.
 scan_0a:
@@ -2088,7 +1941,7 @@ de_06:
 blit_ix:
 	ld (0ca4ch),de
 	ld a,(ix+00dh)
-	ld hl,lafa7h
+	ld hl,blit_tab
 	call lookup_word
 	ld b,(hl)
 	inc hl
@@ -2145,7 +1998,7 @@ laf47h:
 	call rnd_e
 	ld a,(ix+00fh)
 	and 003h
-	ld hl,laf6bh
+	ld hl,dir_frame_tab
 laf57h:
 	call add_hl_a
 	ld a,(hl)
@@ -2156,11 +2009,8 @@ laf61h:
 	ld (ix+001h),a
 	ld (ix+00dh),a
 	jp de_76
-laf6bh:
-	ld (bc),a
-	inc bc
-	ld (bc),a
-	inc b
+dir_frame_tab:
+	defb 002h,003h,002h,004h
 ; AF6Fh. Calls 08100h. Phase of 2 or more advances the state.
 ph_6f:
 	call bank_04_05.actor_cell
@@ -2186,60 +2036,20 @@ mov_7f:
 	ld (ix+001h),a
 	ld (ix+00dh),a
 	jp bank_04_05.unpack_2e
-lafa7h:
-	or e
-	xor a
-	jp 0cdafh
-	xor a
-	jp nc,0d7afh
-	xor a
-	call c,003afh
-	inc b
-	inc c
-	rrca
-	rrca
-	ld de,00110h
-	ld (bc),a
-	inc bc
-	inc b
-	dec b
-	ld b,007h
-	ex af,af'
-	add hl,bc
-	inc bc
-	ld (bc),a
-	inc c
-	rrca
-	dec c
-	ld (de),a
-	ld c,00ah
-	dec bc
-	inc c
-	ld bc,00401h
-	rrca
-	ld (de),a
-	ld bc,00401h
-	rrca
-	inc d
-	ld bc,00401h
-	rrca
-	inc de
-	inc bc
-	inc b
-	inc c
-	rrca
-	cp h
-	cp l
-	cp (hl)
-	sub l
-	add a,a
-	sub (hl)
-	add a,(hl)
-	add a,(hl)
-	adc a,b
-	add a,(hl)
-	add a,(hl)
-	adc a,b
+blit_tab:
+	defw blit_afb3,blit_afc3,blit_afcd,blit_afd2,blit_afd7,blit_afdc
+blit_afb3:
+	defb 003h,004h,00ch,00fh,00fh,011h,010h,001h,002h,003h,004h,005h,006h,007h,008h,009h
+blit_afc3:
+	defb 003h,002h,00ch,00fh,00dh,012h,00eh,00ah,00bh,00ch
+blit_afcd:
+	defb 001h,001h,004h,00fh,012h
+blit_afd2:
+	defb 001h,001h,004h,00fh,014h
+blit_afd7:
+	defb 001h,001h,004h,00fh,013h
+blit_afdc:
+	defb 003h,004h,00ch,00fh,0bch,0bdh,0beh,095h,087h,096h,086h,086h,088h,086h,086h,088h
 ; AFECh. Dispatches the state.
 go_b0:
 	ld a,(ix+001h)
