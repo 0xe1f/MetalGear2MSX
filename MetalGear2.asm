@@ -3,8 +3,8 @@
 ;  512 KiB Konami SCC MegaROM, 64 x 8 KiB banks.
 ;  Switch ports: 5000h (4000-5FFF), 7000h (6000-7FFF), 9000h (8000-9FFF),
 ;  B000h (A000-BFFF). Writing 3Fh to 9000h enables the SCC at 9800h.
-;  Boot maps banks 0, 1, 2, 3 onto those four pages. banks_123 is that
-;  window at 6000h. banks_45 is the 8000h pair. Confirmed origins are bank_org
+;  Boot maps banks 0, 1, 2, 3 onto those four pages. bank_01_02_03 is that
+;  window at 6000h. bank_04_05 is the 8000h pair. Confirmed origins are bank_org
 ;  in workbench.cfg. An INCBIN bank stays PHASE'd at 4000h+(n%4)*2000h.
 ; ===========================================================================
 
@@ -17,95 +17,95 @@
 
 ; --- bank 00 ---
     PHASE 0x4000
-    INCLUDE "banks/bank00.asm"
+    INCLUDE "banks/bank_00.asm"
     DEPHASE
 
 ; --- banks 1-3 @ 6000h ---
     PHASE 0x6000
-    INCLUDE "banks/banks_123.asm"
+    INCLUDE "banks/bank_01_02_03.asm"
     DEPHASE
 
 ; --- banks 4-5 @ 8000h ---
-    MODULE banks_45
+    MODULE bank_04_05
     PHASE 0x8000
-    INCLUDE "banks/banks_45.asm"
+    INCLUDE "banks/bank_04_05.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 06 @ A000h ---
-    MODULE banks_6
+    MODULE bank_06
     PHASE 0xA000
-    INCLUDE "banks/banks_6.asm"
+    INCLUDE "banks/bank_06.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 07 @ A000h ---
-    MODULE banks_7
+    MODULE bank_07
     PHASE 0xA000
-    INCLUDE "banks/banks_7.asm"
+    INCLUDE "banks/bank_07.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 08 @ A000h ---
-    MODULE banks_8
+    MODULE bank_08
     PHASE 0xA000
-    INCLUDE "banks/banks_8.asm"
+    INCLUDE "banks/bank_08.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 09 @ A000h ---
-    MODULE banks_9
+    MODULE bank_09
     PHASE 0xA000
-    INCLUDE "banks/banks_9.asm"
+    INCLUDE "banks/bank_09.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 0A @ A000h ---
-    MODULE banks_a
+    MODULE bank_0a
     PHASE 0xA000
-    INCLUDE "banks/banks_a.asm"
+    INCLUDE "banks/bank_0a.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 0B @ A000h ---
-    MODULE banks_b
+    MODULE bank_0b
     PHASE 0xA000
-    INCLUDE "banks/banks_b.asm"
+    INCLUDE "banks/bank_0b.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 0C @ 6000h ---
-    MODULE banks_c
+    MODULE bank_0c
     PHASE 0x6000
-    INCLUDE "banks/banks_c.asm"
+    INCLUDE "banks/bank_0c.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 0D @ 8000h ---
-    MODULE banks_d
+    MODULE bank_0d
     PHASE 0x8000
-    INCLUDE "banks/banks_d.asm"
+    INCLUDE "banks/bank_0d.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 0E @ A000h ---
-    MODULE banks_e
+    MODULE bank_0e
     PHASE 0xA000
-    INCLUDE "banks/banks_e.asm"
+    INCLUDE "banks/bank_0e.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 0F @ A000h ---
-    MODULE banks_f
+    MODULE bank_0f
     PHASE 0xA000
-    INCLUDE "banks/banks_f.asm"
+    INCLUDE "banks/bank_0f.asm"
     DEPHASE
     ENDMODULE
 
 ; --- bank 10h @ 4000h ---
-    MODULE banks_10
+    MODULE bank_10
     PHASE 0x4000
-    INCLUDE "banks/banks_10.asm"
+    INCLUDE "banks/bank_10.asm"
     DEPHASE
     ENDMODULE
 
@@ -340,9 +340,9 @@
     DEPHASE
 
 ; --- bank 3F @ A000h ---
-    MODULE banks_3f
+    MODULE bank_3f
     PHASE 0xA000
-    INCLUDE "banks/banks_3f.asm"
+    INCLUDE "banks/bank_3f.asm"
     DEPHASE
     ENDMODULE
 
