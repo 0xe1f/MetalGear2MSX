@@ -1,7 +1,5 @@
-; Bank 0A at A000h. page_a000_0a maps this window.
-
-; A000h. Clears E1D5h. near_id set stores 1 at CA61h.
-clr_d5:
+; A000h. Clears E1D5h. A nonzero near_id sets CA61h to 1 and a nonzero D8C0h sets it to 2. Otherwise it sets CAB2h to F0h and looks the room up in variant_rooms: a hit stores the third byte at CAB0h and returns, a miss stores 2 at CAB0h and sets CA61h to 1.
+variant_select:
 	xor a
 	ld (0e1d5h),a
 	ld a,(0ca65h)
@@ -12,7 +10,7 @@ clr_d5:
 	jr nz,la04eh
 	ld hl,0cab2h
 	ld (hl),0f0h
-	ld hl,la054h
+	ld hl,variant_rooms
 la018h:
 	push hl
 	ld a,(hl)
@@ -52,15 +50,17 @@ la04eh:
 	ld hl,0ca61h
 	ld (hl),002h
 	ret
-la054h:
-	ld c,004h
-	ld bc,0050eh
-	ld bc,03913h
-	ld bc,00812h
-	ld bc,00801h
-	ld bc,0050dh
-	nop
-	rst 38h
+; A054h. Records of (pager_index, screen_id, CAB0h). A second byte of 39h compares gfx_id with 39h instead. FFh ends.
+variant_rooms:
+	defb 00eh,004h,001h
+	defb 00eh,005h,001h
+	defb 013h,039h,001h
+	defb 012h,008h,001h
+	defb 001h,008h,001h
+	defb 00dh,005h,000h
+	defb 0ffh
+; A067h. Returns when near_id, D8C0h or DFF8h is set. Dispatches CAB0h through jt_variant.
+variant_tick:
 	ld a,(0ca65h)
 	or a
 	ret nz
@@ -72,25 +72,29 @@ la054h:
 	ret nz
 	ld a,(0cab0h)
 	call dispatch_a
-	adc a,b
-	and b
-	add a,d
-	and b
-	cp e
-	and b
+
+jt_variant_start:
+	defw variant_script
+	defw variant_two
+	defw variant_random
+jt_variant_end:
+; A082h. Sets CA61h to 2.
+variant_two:
 	ld hl,0ca61h
 	ld (hl),002h
 	ret
-; A088h. Dispatches the byte at CAB1h.
-go_b1:
+; A088h. Dispatches CAB1h through jt_variant_script.
+variant_script:
 	ld a,(0cab1h)
 	call dispatch_a
-	sub h
-	and b
-	and c
-	and b
-	or b
-	and b
+
+jt_variant_script_start:
+	defw variant_start
+	defw variant_wait
+	defw variant_mark
+jt_variant_script_end:
+; A094h. Sets CA61h to 2, adds 1 to CAB1h and sets CAB2h to FFh.
+variant_start:
 	ld hl,0ca61h
 	ld (hl),002h
 	ld hl,0cab1h
@@ -98,8 +102,8 @@ go_b1:
 	inc hl
 	ld (hl),0ffh
 	ret
-; A0A1h. Counts CAB2h down, then clears CAB1h.
-dec_b2:
+; A0A1h. Counts CAB2h down. At 0 it adds 1 to CAB1h and sets CA61h to 1.
+variant_wait:
 	ld hl,0cab2h
 	dec (hl)
 	ret nz
@@ -108,16 +112,16 @@ dec_b2:
 	ld hl,0ca61h
 	ld (hl),001h
 	ret
-; A0B0h. Returns unless active_id is 1.
-id_one:
+; A0B0h. Returns unless active_id is 1. Then sets E1D5h.
+variant_mark:
 	ld a,(0cb21h)
 	dec a
 	ret nz
 	ld hl,0e1d5h
 	ld (hl),001h
 	ret
-; A0BBh. Counts CAB2h down, then stores F0h.
-dec_f0:
+; A0BBh. Counts CAB2h down. At 0 it reloads F0h and sets CA61h to a random value from 1 to 4 made from tick and R.
+variant_random:
 	ld hl,0cab2h
 	dec (hl)
 	ret nz
@@ -133,15 +137,14 @@ dec_f0:
 	inc a
 	ld (0ca61h),a
 	ret
-; A0D3h. Calls the CA9Bh clear.
-call_9b:
-	call sub_a10fh
+; A0D3h. Calls room_init_9b. When CAB6h is clear it falls into room_init_8e.
+room_init:
+	call room_init_9b
 	ld a,(0cab6h)
 	or a
 	ret nz
-; A0DBh. Clears CA8Eh and compares the pager with 4.
-clr_8e:
-sub_a0dbh:
+; A0DBh. Clears CA8Eh. On pager 4 only: screen 9 stores 2 there. gfx_id 11h stores 1, sets CAB6h, calls start_timer_b7 and icon_restore with HL 90A0h. Either way it stores 40h at CA8Ch.
+room_init_8e:
 	ld hl,0ca8eh
 	ld (hl),000h
 	ld a,(0ca4ah)
@@ -158,10 +161,10 @@ sub_a0dbh:
 	ld a,001h
 	ld (0cab6h),a
 	push bc
-	call sub_a168h
+	call start_timer_b7
 	push hl
 	ld hl,090a0h
-	call sub_a19eh
+	call icon_restore
 	pop hl
 	pop bc
 la108h:
@@ -169,9 +172,8 @@ la108h:
 	ld a,040h
 	ld (0ca8ch),a
 	ret
-; A10Fh. Clears CA9Bh and compares the pager with 0Ah.
-clr_9b:
-sub_a10fh:
+; A10Fh. Clears CA9Bh. On pager 0Ah only: screens 10h, 11h, 0Bh and 0Ch store 1 there. Otherwise cell0 of 3 or 6 stores 0 at CB28h and 20h at CB29h.
+room_init_9b:
 	ld hl,0ca9bh
 	ld (hl),000h
 	ld a,(0ca4ah)
@@ -200,8 +202,8 @@ la137h:
 la140h:
 	ld (hl),001h
 	ret
-; A143h. Returns when bit 2 of D7D5h is set.
-bit2_d5:
+; A143h. Returns when bit 2 of D7D5h is set, bit 4 is clear, tile_kind is 0 or CB39h is set. Otherwise it sets CB39h and bit 3 of D7D5h and stores 1000h at CB3Ah.
+arm_cb39:
 	ld a,(0d7d5h)
 	and 004h
 	ret nz
@@ -222,16 +224,15 @@ bit2_d5:
 	ld (0cb3ah),hl
 	ret
 ; A168h. Stores 1000h at CAB7h.
-st_1000:
-sub_a168h:
+start_timer_b7:
 	ld de,01000h
 	ld (0cab7h),de
 	ret
-; A170h. gfx_id of 11h stores 1000h at CAB7h.
-gfx_11:
+; A170h. gfx_id 11h stores 1000h at CAB7h. Otherwise, when CAB6h is set (and it is not pager 4, screen 9), it counts the word CAB7h down. At 0 it clears CAB6h, calls room_init_8e and falls into icon_restore with HL 80A0h.
+tick_timer_b7:
 	ld a,(0ca76h)
 	cp 011h
-	jr z,sub_a168h
+	jr z,start_timer_b7
 	ld a,(0cab6h)
 	or a
 	ret z
@@ -251,11 +252,10 @@ la18ah:
 la194h:
 	xor a
 	ld (0cab6h),a
-	call sub_a0dbh
+	call room_init_8e
 	ld hl,080a0h
-; A19Eh. Returns when active_id is below 20h.
-id_20:
-sub_a19eh:
+; A19Eh. Returns unless active_id is 20h to 22h. Calls slot_d8a4, then copies a 10h by 10h block from HL to D8A4h with lmmm, taking the page from vram_page.
+icon_restore:
 	ld a,(0cb21h)
 	cp 020h
 	ret c
@@ -274,8 +274,8 @@ sub_a19eh:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; A1C1h. Stores 1 at CA7Bh and 0 in the next byte.
-set_7b:
+; A1C1h. Sets CA7Bh to 1, CA7Ch to 0, CA7Dh to 2 and bit 7 of D7D7h.
+timer_7b_start:
 	ld hl,0ca7bh
 	ld (hl),001h
 	inc hl
@@ -285,8 +285,8 @@ set_7b:
 	ld hl,0d7d7h
 	set 7,(hl)
 	ret
-; A1D2h. Returns when CA7Bh is 0.
-nz_7b:
+; A1D2h. Returns when CA7Bh is 0 or 3. State 1 counts the word CA7Ch down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to path_begin.
+timer_7b_tick:
 	ld a,(0ca7bh)
 	or a
 	ret z
@@ -302,8 +302,8 @@ nz_7b:
 	ret nz
 	ld hl,0ca7bh
 	inc (hl)
-	call sub_a204h
-	jr la234h
+	call icon_0e_draw
+	jr path_begin
 la1f0h:
 	ld hl,(0ca7ch)
 	dec hl
@@ -317,13 +317,12 @@ la1f0h:
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-; A204h. Returns unless active_id is 0Eh.
-id_0e:
-sub_a204h:
+; A204h. Returns unless active_id is 0Eh. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of CA7Bh, (90h, C0h) in state 2 and (90h, D0h) in state 3.
+icon_0e_draw:
 	ld a,(0cb21h)
 	cp 00eh
 	ret nz
-	call sub_a286h
+	call slot_d8a4
 	ld hl,0b090h
 	ld a,(0ca7bh)
 	or a
@@ -345,7 +344,8 @@ la220h:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-la234h:
+; A234h. Stores 1 at E1D8h, 80h at E1D9h and 18h at E1DAh and E1DBh. Sets bit 5 of D7D7h and clears bit 0 of D7E2h.
+path_begin:
 	ld hl,0e1d8h
 	ld (hl),001h
 	inc hl
@@ -359,8 +359,8 @@ la234h:
 	ld hl,0d7e2h
 	res 0,(hl)
 	ret
-; A24Dh. Returns when E1D8h is 0.
-nz_d8:
+; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when active_id equals the id, falls into slot_d8a4.
+path_slots:
 	ld a,(0e1d8h)
 	or a
 	ret z
@@ -399,25 +399,22 @@ la26eh:
 	cp b
 	ret nz
 ; A286h. HL is D8A4h and it jumps to B3E5h.
-hl_a4b:
-sub_a286h:
+slot_d8a4:
 	ld hl,0d8a4h
 	jp sub_b3e5h
 la28ch:
 	ld (hl),080h
 	ret
-; A28Fh. Returns when E1D8h is 0.
-z_d8b:
-sub_a28fh:
+; A28Fh. Returns when E1D8h is 0. Calls path_step and path_check, then jumps to path_draw.
+path_run:
 	ld a,(0e1d8h)
 	or a
 	ret z
-	call sub_a29dh
-	call sub_a376h
-	jp la31bh
-; A29Dh. Returns to the short path when E1DCh is 0.
-z_dc:
-sub_a29dh:
+	call path_step
+	call path_check
+	jp path_draw
+; A29Dh. When E1DCh is set it counts E1D9h down and clears E1DCh at 0, and does not return until then. Dispatches E1D8h minus 1 through jt_path.
+path_step:
 	ld a,(0e1dch)
 	or a
 	jr z,la2ach
@@ -430,72 +427,71 @@ la2ach:
 	ld a,(0e1d8h)
 	dec a
 	call dispatch_a
-	in a,(0a2h)
-	ret pe
-	and d
-	ret po
-	and d
-	ini
-	in a,(0a2h)
-	jp p,0e0a2h
-	and d
-	rst 30h
-	and d
-	in a,(0a2h)
-	call m,0e0a2h
-	and d
-	ld bc,0dba3h
-	and d
-	ld b,0a3h
-	ret po
-	and d
-	dec bc
-	and e
-	push de
-	and d
+
+jt_path_start:
+	defw walk_x_inc_78
+	defw walk_y_inc_38
+	defw walk_x_dec_18
+	defw walk_y_inc_58
+	defw walk_x_inc_78
+	defw walk_y_inc_78
+	defw walk_x_dec_18
+	defw walk_y_inc_98
+	defw walk_x_inc_78
+	defw walk_y_dec_78
+	defw walk_x_dec_18
+	defw walk_y_dec_58
+	defw walk_x_inc_78
+	defw walk_y_dec_38
+	defw walk_x_dec_18
+	defw walk_y_dec_18
+	defw path_restart
+jt_path_end:
+; A2D5h. Sets E1D8h to 1.
+path_restart:
 	ld hl,0e1d8h
 	ld (hl),001h
 	ret
-; A2DBh. BC is 0178h.
-bc_178:
+; A2DBh. Adds 1 to X at E1DAh until it is 78h, then adds 1 to E1D8h.
+walk_x_inc_78:
 	ld bc,00178h
 	jr la2e3h
-; A2E0h. BC is FF18h and HL is E1DAh.
-bc_n18:
+; A2E0h. Adds FFh to X at E1DAh until it is 18h, then adds 1 to E1D8h.
+walk_x_dec_18:
 	ld bc,0ff18h
 la2e3h:
 	ld hl,0e1dah
 	jr la311h
-; A2E8h. BC is 0138h.
-bc_138:
+; A2E8h. Adds 1 to Y at E1DBh until it is 38h, then adds 1 to E1D8h.
+walk_y_inc_38:
 	ld bc,00138h
 	jr la30eh
-; A2EDh. BC is 0158h.
-bc_158:
+; A2EDh. Adds 1 to Y at E1DBh until it is 58h, then adds 1 to E1D8h.
+walk_y_inc_58:
 	ld bc,00158h
 	jr la30eh
-; A2F2h. BC is 0178h.
-bc_178b:
+; A2F2h. Adds 1 to Y at E1DBh until it is 78h, then adds 1 to E1D8h.
+walk_y_inc_78:
 	ld bc,00178h
 	jr la30eh
-; A2F7h. BC is 0198h.
-bc_198:
+; A2F7h. Adds 1 to Y at E1DBh until it is 98h, then adds 1 to E1D8h.
+walk_y_inc_98:
 	ld bc,00198h
 	jr la30eh
-; A2FCh. BC is FF78h.
-bc_n78:
+; A2FCh. Adds FFh to Y at E1DBh until it is 78h, then adds 1 to E1D8h.
+walk_y_dec_78:
 	ld bc,0ff78h
 	jr la30eh
-; A301h. BC is FF58h.
-bc_n58:
+; A301h. Adds FFh to Y at E1DBh until it is 58h, then adds 1 to E1D8h.
+walk_y_dec_58:
 	ld bc,0ff58h
 	jr la30eh
-; A306h. BC is FF38h.
-bc_n38:
+; A306h. Adds FFh to Y at E1DBh until it is 38h, then adds 1 to E1D8h.
+walk_y_dec_38:
 	ld bc,0ff38h
 	jr la30eh
-; A30Bh. BC is FF18h and HL is E1DBh.
-bc_n18b:
+; A30Bh. Adds FFh to Y at E1DBh until it is 18h, then adds 1 to E1D8h.
+walk_y_dec_18:
 	ld bc,0ff18h
 la30eh:
 	ld hl,0e1dbh
@@ -508,15 +504,15 @@ la311h:
 	ld hl,0e1d8h
 	inc (hl)
 	ret
-la31bh:
+; A31Bh. Returns when E1D8h is 0. Calls path_sprite, then fills the colour rows at DA00h with 0Dh and DA10h with 4Eh.
+path_draw:
 	ld a,(0e1d8h)
 	or a
 	ret z
-	call sub_a325h
+	call path_sprite
 	jr la361h
-; A325h. Shifts tick twice. C starts at 0.
-sh_tick:
-sub_a325h:
+; A325h. Builds the sprite at DC00h at X E1DAh, Y E1DBh. C is 0 when bit 2 of tick is set, else 8, plus 10h from E1D8h of 9. While E1DCh is set Y is offset by +2 or -2 from bit 2 of E1D9h.
+path_sprite:
 	ld a,(0ca03h)
 	ld c,000h
 	rra
@@ -563,15 +559,14 @@ la361h:
 	ld bc,0000fh
 	ld a,04eh
 	jp fill_with
-; A376h. Returns when E1DCh is set.
-nz_dc:
-sub_a376h:
+; A376h. Returns when E1DCh is set. Runs the three slot checks. When D704h is 0Eh and a trigger edge is set, it tests path_near against the pair at CA84h. On a hit it clears CA7Bh, E1D8h and D66Ch to D66Eh, sets bit 4 of D7D7h, clears bit 7 of D7DFh, clears the 10h block at CA84h with hmmv, calls owned_remove, call_b172_b8c4, clears DC00h and jumps to slot_d8a4.
+path_check:
 	ld a,(0e1dch)
 	or a
 	ret nz
-	call sub_a401h
-	call sub_a45dh
-	call sub_a467h
+	call path_slot_20
+	call path_slot_21
+	call path_slot_22
 	ld a,(0d704h)
 	cp 00eh
 	ret nz
@@ -579,7 +574,7 @@ sub_a376h:
 	and 030h
 	ret z
 	ld hl,0ca84h
-	call sub_a3d4h
+	call path_near
 	ret nc
 	xor a
 	ld (0ca7bh),a
@@ -601,16 +596,15 @@ sub_a376h:
 	xor a
 	call hmmv
 	ld a,00eh
-	call sub_aff3h
-	call sub_a471h
+	call owned_remove
+	call call_b172_b8c4
 	ld hl,0dc00h
 	ld a,0e0h
 	ld bc,0000fh
 	call fill_with
-	jp sub_a286h
-; A3D4h. Compares E1DBh with the byte at HL.
-cmp_db:
-sub_a3d4h:
+	jp slot_d8a4
+; A3D4h. HL points at a (X, Y) pair. Carry when E1DBh equals Y and E1DAh is from X-8 up to X+17h.
+path_near:
 	inc hl
 	ld a,(0e1dbh)
 	cp (hl)
@@ -631,9 +625,8 @@ sub_a3d4h:
 la3efh:
 	and a
 	ret
-; A3F1h. Compares E1DBh with the next byte at HL.
-cmp_db2:
-sub_a3f1h:
+; A3F1h. HL points at a (X, Y) pair. Carry when E1DAh equals X and E1DBh equals Y.
+path_at:
 	inc hl
 	ld a,(0e1dbh)
 	cp (hl)
@@ -644,13 +637,13 @@ sub_a3f1h:
 	jr nz,la3efh
 	scf
 	ret
-; A401h. Copies 20h bytes between CA7Eh and D6B4h.
-cp_7e:
-sub_a401h:
+; A401h. Checks the slot at D6B4h (id 20h) against the pair at CA7Eh.
+path_slot_20:
 	ld hl,0ca7eh
 	ld de,0d6b4h
 	ld b,020h
-la409h:
+; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at D8E5h and HL at D8E1h and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and call_b172_b8c4, and runs slot_d8a4 when D704h is the id.
+path_slot_check:
 	ld a,(de)
 	or a
 	ret z
@@ -658,7 +651,7 @@ la409h:
 	ld (0d8e5h),a
 	ld (0d8e1h),hl
 	push de
-	call sub_a3f1h
+	call path_at
 	pop hl
 	ret nc
 	ld a,001h
@@ -687,39 +680,36 @@ la409h:
 	xor a
 	call hmmv
 	ld a,(0d8e5h)
-	call sub_aff3h
-	call sub_a471h
+	call owned_remove
+	call call_b172_b8c4
 	ld a,(0d8e5h)
 	ld b,a
 	ld a,(0d704h)
 	cp b
 	ret nz
-	jp sub_a286h
-; A45Dh. B is 21h. The copy is CA80h and D6B8h.
-cp_80:
-sub_a45dh:
+	jp slot_d8a4
+; A45Dh. Checks the slot at D6B8h (id 21h) against the pair at CA80h.
+path_slot_21:
 	ld hl,0ca80h
 	ld de,0d6b8h
 	ld b,021h
-	jr la409h
-; A467h. B is 22h. The copy is CA82h and D6BCh.
-cp_82:
-sub_a467h:
+	jr path_slot_check
+; A467h. Checks the slot at D6BCh (id 22h) against the pair at CA82h.
+path_slot_22:
 	ld hl,0ca82h
 	ld de,0d6bch
 	ld b,022h
-	jr la409h
+	jr path_slot_check
 ; A471h. Calls B172h and jumps to B8C4h.
-jp_c4:
-sub_a471h:
+call_b172_b8c4:
 	call sub_b172h
 	jp lb8c4h
-; A477h. Fills 10h bytes at E070h with 0.
-fill_70:
+; A477h. Clears E070h to E07Fh. Pager 10h returns unless CA43h is 6. Each spot_rooms record that matches pager_index and screen_id fills the next 8-byte slot at E070h, then E078h, with 1, 0, the high nibble plus 1, the low nibble times 16 and 10h.
+spots_init:
 	ld hl,0e070h
 	ld bc,0000fh
 	call fill_byte
-	ld hl,la61bh
+	ld hl,spot_rooms
 	ld de,0e070h
 	ld a,(0ca4ah)
 	cp 010h
@@ -770,14 +760,13 @@ la4aah:
 	ld de,0e078h
 	inc hl
 	jr la493h
-; A4C9h. Checks the byte at E070h, then reads E078h.
-rd_78:
+; A4C9h. Calls spot_restore for the slots at E070h and E078h.
+spots_restore:
 	ld hl,0e070h
-	call sub_a4d2h
+	call spot_restore
 	ld hl,0e078h
-; A4D2h. Returns when the byte at HL is 0.
-z_byte:
-sub_a4d2h:
+; A4D2h. Returns when the slot at HL is empty or its state is below 2. Copies the 20h by 20h block at E0A0h back to the slot position (bytes 2 and 3) with hmmm.
+spot_restore:
 	ld a,(hl)
 	and a
 	ret z
@@ -798,18 +787,17 @@ sub_a4d2h:
 	ld a,007h
 la4eeh:
 	jp hmmm
-; A4F1h. Compares the bytes at E070h and E078h.
-cmp_70:
+; A4F1h. Calls spot_update for the slots at E070h and E078h, each with the other slot in DE.
+spots_update:
 	ld hl,0e070h
 	ld de,0e078h
 	push hl
 	push de
-	call sub_a4feh
+	call spot_update
 	pop hl
 	pop de
-; A4FEh. Returns when the byte at HL is 0.
-z_pair:
-sub_a4feh:
+; A4FEh. Updates the slot at HL; DE is the other slot. State 0 waits for in_box, copies a 20h by 20h block and advances. State 1 counts byte 3 down by 2 and redraws. A state of 2 or more tests in_box with BC 0418h and on a hit sets handler_index to 1Ah (pager 13h stores 20h at D821h instead) and clears the slot.
+spot_update:
 	ld a,(hl)
 	and a
 	ret z
@@ -825,11 +813,11 @@ la509h:
 	ld a,(hl)
 	inc hl
 	cp 001h
-	jr z,la535h
-	jp nc,la5c2h
+	jr z,spot_state_1
+	jp nc,spot_state_2
 	ld bc,00020h
 	push hl
-	call sub_a5ech
+	call in_box
 	pop hl
 	ret nc
 	push hl
@@ -842,19 +830,19 @@ la509h:
 	call hmmm_to_other
 	pop hl
 	call 06c2fh
-la52eh:
+spot_next_state:
 	ld a,l
 	and 0f8h
 	inc a
 	ld l,a
 	inc (hl)
 	ret
-la535h:
+spot_state_1:
 	inc hl
 	inc hl
 	dec (hl)
 	dec (hl)
-	jr z,la5a7h
+	jr z,spot_state_1_end
 	push hl
 	ld hl,0e0a0h
 	ld de,02090h
@@ -872,7 +860,7 @@ la54ch:
 	sub (hl)
 	ld h,a
 	ld d,0e0h
-	call sub_a5aeh
+	call strip_lmmm
 	pop hl
 	ld b,(hl)
 	push hl
@@ -880,21 +868,20 @@ la54ch:
 	sub (hl)
 	ld d,a
 	ld h,0d0h
-	call sub_a5aeh
-	call sub_a578h
+	call strip_lmmm
+	call room_flag_carry
 	pop hl
 	ret c
 	dec hl
-la56ch:
+spot_copy_pos:
 	ld d,(hl)
 	dec hl
 	ld e,(hl)
 	ld hl,0e090h
 	ld bc,0201fh
 	jp hmmm_from_other
-; A578h. active_id of 3 takes the short path.
-id_03:
-sub_a578h:
+; A578h. Returns carry when pager 3, screen 10h has CACAh set, or pager 4, screen 5 has CACCh set. active_id of 3 never sets it.
+room_flag_carry:
 	ld a,(0cb21h)
 	cp 003h
 	jr z,la589h
@@ -925,16 +912,15 @@ la5a3h:
 	or a
 	ret z
 	jr la597h
-la5a7h:
-	jp la52eh
-; A5AAh. Steps HL by 2.
-hl_2:
+spot_state_1_end:
+	jp spot_next_state
+; A5AAh. Steps HL by 2 and copies the 20h by 20h block at E090h with hmmm_from_other.
+spot_copy_back:
 	inc hl
 	inc hl
-	jr la56ch
-; A5AEh. Returns when B is 0. E becomes 90h.
-z_b90:
-sub_a5aeh:
+	jr spot_copy_pos
+; A5AEh. Returns when B is 0. Copies a strip from L of 90h with lmmm. The page flag from vram_page picks the source Y.
+strip_lmmm:
 	ld a,b
 	and a
 	ret z
@@ -948,9 +934,9 @@ sub_a5aeh:
 	xor a
 la5bfh:
 	jp lmmm
-la5c2h:
+spot_state_2:
 	ld bc,00418h
-	call sub_a5ech
+	call in_box
 	ret nc
 	ld a,d
 	and a
@@ -972,11 +958,10 @@ la5e6h:
 	ld a,020h
 	ld (0d821h),a
 	ret
-; A5ECh. Calls the CB80h kind check.
-push_09:
-sub_a5ech:
+; A5ECh. HL points at (X, Y), B is an offset and C the range. Calls in_box_actor first; when that does not return carry it tests the player position at CB03h and CB05h.
+in_box:
 	push hl
-	call sub_a609h
+	call in_box_actor
 	pop hl
 	ld d,001h
 	ret c
@@ -984,7 +969,8 @@ sub_a5ech:
 	ld e,a
 	ld a,(0cb03h)
 	ld d,a
-la5fch:
+; A5FCh. D and E are the position. Carry when both axes minus B minus the byte at HL are below C.
+box_compare:
 	ld a,d
 	sub b
 	sub (hl)
@@ -997,9 +983,8 @@ la5fch:
 	sub (hl)
 	cp c
 	ret
-; A609h. Jumps away unless the byte at CB80h is 8.
-knd_08:
-sub_a609h:
+; A609h. Returns NC unless the actor kind at CB80h is 8. Otherwise tests the actor position at CB83h and CB85h against the box.
+in_box_actor:
 	ld a,(0cb80h)
 	cp 008h
 	jp nz,la589h
@@ -1007,103 +992,77 @@ sub_a609h:
 	ld d,a
 	ld a,(0cb85h)
 	ld e,a
-	jr la5fch
-la61bh:
-	inc bc
-	djnz la660h
-	inc bc
-	djnz la5a3h
-	inc bc
-	ld de,00468h
-	dec b
-	sub h
-	inc b
-	dec b
-	sbc a,c
-	dec b
-	nop
-	inc (hl)
-	dec b
-	ld bc,00542h
-	inc bc
-	sub c
-	dec b
-	dec b
-	inc sp
-	dec b
-	rlca
-	ld hl,00805h
-	ld h,(hl)
-	dec b
-	ex af,af'
-	ld l,b
-	ex af,af'
-	ld bc,00817h
-	inc bc
-	add hl,de
-	ex af,af'
-	inc b
-	sub l
-	ex af,af'
-	ld b,098h
-	ld c,004h
-	ld d,a
-	djnz la650h
-la650h:
-	ld d,h
-	djnz la654h
-	ld d,(hl)
-la654h:
-	ld de,07705h
-	ld (de),a
-	djnz $+56
-	inc de
-	dec b
-	ld (hl),h
-	rst 38h
+	jr box_compare
+; A61Bh. Records of (pager_index, screen_id, packed position). Position nibbles are X and Y in 16-pixel units. FFh ends.
+spot_rooms:
+	defb 003h,010h,042h
+	defb 003h,010h,082h
+	defb 003h,011h,068h
+	defb 004h,005h,094h
+	defb 004h,005h,099h
+	defb 005h,000h,034h
+	defb 005h,001h,042h
+	defb 005h,003h,091h
+	defb 005h,005h,033h
+	defb 005h,007h,021h
+	defb 005h,008h,066h
+	defb 005h,008h,068h
+	defb 008h,001h,017h
+	defb 008h,003h,019h
+	defb 008h,004h,095h
+	defb 008h,006h,098h
+	defb 00eh,004h,057h
+	defb 010h,000h,054h
+	defb 010h,001h,056h
+	defb 011h,005h,077h
+	defb 012h,010h,036h
+	defb 013h,005h,074h
+	defb 0ffh
+; A65Eh. A is an id. 17h sets bit 6 of D7D6h. 2Ah sets bit 4 of D7D8h and clears bit 6 of D7D2h. 2Dh sets bit 5 of D7D9h. 0Ch sets bit 6 of D7DAh and clears bit 4 of D7DFh. 2Bh sets bit 5 of D7DAh and clears bit 4 of D7DFh. 16h clears bit 6 of D7E1h.
+item_flags:
 	cp 017h
 la660h:
-	jr z,la67bh
+	jr z,flag_17
 	cp 02ah
-	jr z,la681h
+	jr z,flag_2a
 	cp 02dh
-	jr z,la68ch
+	jr z,flag_2d
 	cp 00ch
-	jr z,la692h
+	jr z,flag_0c
 	cp 02bh
-	jr z,la69dh
+	jr z,flag_2b
 	cp 016h
 	ret nz
 	ld hl,0d7e1h
 	res 6,(hl)
 	ret
-la67bh:
+flag_17:
 	ld hl,0d7d6h
 	set 6,(hl)
 	ret
-la681h:
+flag_2a:
 	ld hl,0d7d8h
 	set 4,(hl)
 	ld hl,0d7d2h
 	res 6,(hl)
 	ret
-la68ch:
+flag_2d:
 	ld hl,0d7d9h
 	set 5,(hl)
 	ret
-la692h:
+flag_0c:
 	ld hl,0d7dah
 	set 6,(hl)
-la697h:
+flag_clr_df4:
 	ld hl,0d7dfh
 	res 4,(hl)
 	ret
-la69dh:
+flag_2b:
 	ld hl,0d7dah
 	set 5,(hl)
-	jr la697h
-; A6A4h. Stores 1 at E1F8h.
-set_f8:
+	jr flag_clr_df4
+; A6A4h. Stores 1 at E1F8h, 0 at E1F9h, 4 at E1FAh and 0 at E1FBh. Stores E and D at E1FCh and E1FDh and E0h at E1FEh and E1FFh. Stores E and D at E25Ch and E25Dh.
+burst_start:
 	xor a
 	ld hl,0e1f8h
 	ld (hl),001h
@@ -1127,13 +1086,12 @@ la6afh:
 	inc l
 	ld (hl),d
 	ret
-; A6C2h. Calls the E1F8h check and jumps to A72Eh.
-run_f8:
-	call sub_a6c8h
-	jp la72eh
-; A6C8h. Returns when E1F8h is 0.
-z_f8:
-sub_a6c8h:
+; A6C2h. Calls burst_step and jumps to burst_draw.
+burst_run:
+	call burst_step
+	jp burst_draw
+; A6C8h. Returns when E1F8h is 0. Counts E1FAh down and reloads 4. Each reload adds 1 to E1F9h. At 2 it fills E1FEh from burst_offsets_b. At 4 it clears E1F9h, adds 1 to E1FBh, ends at 6 and otherwise fills E1FCh from burst_offsets_a. Each point is E25Ch and E25Dh plus the offset word picked by E1FBh; at 5 it is E0h.
+burst_step:
 	ld a,(0e1f8h)
 la6cbh:
 	or a
@@ -1155,7 +1113,7 @@ la6cbh:
 	ld a,(hl)
 	cp 006h
 	jr z,la6f3h
-	ld hl,la71ah
+	ld hl,burst_offsets_a
 	ld de,0e1fch
 	jr la6feh
 la6f3h:
@@ -1163,7 +1121,7 @@ la6f3h:
 	ld (0e1f8h),a
 	ret
 la6f8h:
-	ld hl,0a724h
+	ld hl,burst_offsets_b
 	ld de,0e1feh
 la6feh:
 	ld a,(0e1fbh)
@@ -1185,25 +1143,14 @@ la717h:
 	inc de
 	ld (de),a
 	ret
-la71ah:
-	nop
-	nop
-	ex af,af'
-la71dh:
-	djnz $+26
-	ret p
-	djnz la71ah
-	ex af,af'
-	djnz la71dh
-	jr la717h
-	ret p
-	nop
-	inc b
-	dec d
-	ex af,af'
-	ex af,af'
-	ret p
-la72eh:
+; A71Ah. Five (Y, X) offset words added to the burst point E25Ch/E25Dh for E1FCh/E1FDh by E1FBh.
+burst_offsets_a:
+	defw 00000h,01008h,0f018h,0f810h,01008h
+; A724h. Five (Y, X) offset words for E1FEh/E1FFh.
+burst_offsets_b:
+	defw 018f8h,0f0f0h,00400h,00815h,0f008h
+; A72Eh. Fills DC28h to DC5Fh with E0h. When E1F8h is set it calls burst_sprites and burst_colors.
+burst_draw:
 	ld de,0dc29h
 	ld hl,0dc28h
 	ld (hl),0e0h
@@ -1212,12 +1159,11 @@ la72eh:
 	ld a,(0e1f8h)
 	or a
 	ret z
-	call sub_a747h
-	call sub_a793h
+	call burst_sprites
+	call burst_colors
 	ret
-; A747h. DE is DC28h.
-de_28:
-sub_a747h:
+; A747h. Draws the point at E1FCh and E1FDh with burst_points at DC28h, using E1F9h as the frame. Then the point at E1FEh and E1FFh at DC44h with the frame E1F9h plus 2, masked to 3.
+burst_sprites:
 	ld de,0dc28h
 	exx
 	ld a,(0e1fch)
@@ -1226,7 +1172,7 @@ sub_a747h:
 	ld d,a
 	exx
 	ld a,(0e1f9h)
-	call sub_a76eh
+	call burst_points
 	ld de,0dc44h
 	exx
 	ld a,(0e1feh)
@@ -1237,10 +1183,9 @@ sub_a747h:
 	ld a,(0e1f9h)
 	add a,002h
 	and 003h
-; A76Eh. Looks up a word at A7B5h.
-word_b5:
-sub_a76eh:
-	ld hl,la7b5h
+; A76Eh. A selects a list from burst_sprite_ptrs. The first byte is the first pattern. Each (dy, dx) pair added to the point in the shadow registers is stored at DE as a sprite attribute. The pattern goes up by 4 each time. FFh ends.
+burst_points:
+	ld hl,burst_sprite_ptrs
 	call lookup_word
 	ld c,(hl)
 	inc hl
@@ -1271,11 +1216,10 @@ la776h:
 	inc de
 	inc de
 	jr la776h
-; A793h. Looks up a word from the byte at E1F9h.
-word_f9:
-sub_a793h:
+; A793h. Takes a list from burst_color_ptrs by E1F9h and fills a 10h-byte colour row at DAA0h for each byte until FFh.
+burst_colors:
 	ld a,(0e1f9h)
-	ld hl,la7f1h
+	ld hl,burst_color_ptrs
 	call lookup_word
 	ld b,h
 	ld c,l
@@ -1295,134 +1239,44 @@ la7a4h:
 	pop bc
 	inc bc
 	jr la7a4h
-la7b5h:
-	cp l
-	and a
-	push bc
-	and a
-	push de
-	and a
-	push hl
-	and a
-	ld a,b
-	ex af,af'
-	ld sp,hl
-	ex af,af'
-	add hl,bc
-	ex af,af'
-	add hl,bc
-	rst 38h
-	add a,h
-	nop
-	nop
-	nop
-	djnz la7dbh
-	nop
-	djnz la7deh
-	inc b
-	ld b,010h
-	ld (bc),a
-	add hl,bc
-	djnz $+1
-	and b
-	nop
-	nop
-	nop
-	djnz la7ebh
-la7dbh:
-	nop
-	djnz la7eeh
-la7deh:
-	djnz la7e0h
-la7e0h:
-	djnz la7f2h
-	nop
-	ex af,af'
-	rst 38h
-	cp h
-	ld a,(bc)
-	inc bc
-	nop
-	ex af,af'
-	dec bc
-la7ebh:
-	djnz la7f6h
-	inc b
-la7eeh:
-	inc b
-	inc c
-	rst 38h
-la7f1h:
-	ld sp,hl
-la7f2h:
-	and a
-	ex af,af'
-	xor b
-	dec d
-la7f6h:
-	xor b
-	jr nz,la7a1h
-	ld a,(bc)
-	ld a,(bc)
-	rlca
-	nop
-	nop
-	nop
-	nop
-	inc bc
-	inc bc
-	inc bc
-	inc bc
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	rst 38h
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	rlca
-	rlca
-	rlca
-	inc bc
-	inc bc
-	inc bc
-	ld a,(bc)
-	ld a,(bc)
-	rst 38h
-	inc bc
-	inc bc
-	inc bc
-	inc bc
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	rlca
-	rst 38h
-	inc bc
-	inc bc
-	inc bc
-	ld a,(bc)
-	ld a,(bc)
-	nop
-	nop
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	ld a,(bc)
-	rlca
-	rlca
-	rlca
-	rst 38h
-	call sub_a83bh
-	call sub_a877h
-	call sub_a8afh
-	jp laa56h
-; A83Bh. Clears bit 4 of D7D2h.
-clr_bit4:
-sub_a83bh:
+; A7B5h. Four lists for burst_points, one per frame.
+burst_sprite_ptrs:
+	defw burst_sprites_0,burst_sprites_1,burst_sprites_2,burst_sprites_3
+; A7BDh. First pattern, then (dy, dx) pairs. FFh ends.
+burst_sprites_0:
+	defb 078h,008h,0f9h,008h,009h,008h,009h,0ffh
+; A7C5h. First pattern, then (dy, dx) pairs. FFh ends.
+burst_sprites_1:
+	defb 084h,000h,000h,000h,010h,010h,000h,010h,010h,004h,006h,010h,002h,009h,010h,0ffh
+; A7D5h. First pattern, then (dy, dx) pairs. FFh ends.
+burst_sprites_2:
+	defb 0a0h,000h,000h,000h,010h,010h,000h,010h,010h,010h,000h,010h,010h,000h,008h,0ffh
+; A7E5h. First pattern, then (dy, dx) pairs. FFh ends.
+burst_sprites_3:
+	defb 0bch,00ah,003h,000h,008h,00bh,010h,009h,004h,004h,00ch,0ffh
+; A7F1h. Four lists of colour bytes for burst_colors, one per frame.
+burst_color_ptrs:
+	defw burst_colors_0,burst_colors_1,burst_colors_2,burst_colors_3
+; A7F9h. One colour byte per 10h-byte row at DAA0h. FFh ends.
+burst_colors_0:
+	defb 00ah,00ah,007h,000h,000h,000h,000h,003h,003h,003h,003h,00ah,00ah,00ah,0ffh
+; A808h. One colour byte per row. FFh ends.
+burst_colors_1:
+	defb 00ah,00ah,00ah,00ah,007h,007h,007h,003h,003h,003h,00ah,00ah,0ffh
+; A815h. One colour byte per row. FFh ends.
+burst_colors_2:
+	defb 003h,003h,003h,003h,00ah,00ah,00ah,00ah,00ah,007h,0ffh
+; A820h. One colour byte per row. FFh ends.
+burst_colors_3:
+	defb 003h,003h,003h,00ah,00ah,000h,000h,00ah,00ah,00ah,00ah,007h,007h,007h,0ffh
+; A82Fh. Calls area_flags_clear, area_flags_db and area_flags_pager, then jumps to area_flags_gfx.
+area_flags:
+	call area_flags_clear
+	call area_flags_db
+	call area_flags_pager
+	jp area_flags_gfx
+; A83Bh. ANDs the flag bytes: D7D2h with EFh, D7D5h FDh, D7D6h F7h, D7D8h 7Fh, D7DBh 1Ch, D7DCh DFh, D7E0h EAh, D7E1h 5Dh and D7E3h ABh.
+area_flags_clear:
 	ld hl,0d7d2h
 	ld a,(hl)
 	and 0efh
@@ -1460,9 +1314,8 @@ sub_a83bh:
 	and 0abh
 	ld (hl),a
 	ret
-; A877h. Returns when the pager is 0. HL is D7DBh.
-pg_low:
-sub_a877h:
+; A877h. Sets bit 6 or bit 5 of D7DBh from pager_index. Pagers 1 to 5 and 10h up set bit 6, 0Bh to 0Fh set bit 5. Pager 6 and 8 also read screen_id and gfx_id. Pagers 0, 7, 9 and 0Ah set nothing.
+area_flags_db:
 	ld hl,0d7dbh
 	ld a,(0ca4ah)
 	cp 001h
@@ -1495,38 +1348,38 @@ la8a6h:
 	cp 00fh
 	jr z,la8a3h
 	jr la893h
-; A8AFh. Pager 0 takes the long path.
-pg_zero:
-sub_a8afh:
+; A8AFh. Jumps to the per-pager routine for pager_index. Pagers 2 to 6, 9 and 0Ch return.
+area_flags_pager:
 	ld a,(0ca4ah)
 	or a
-	jr z,la8f1h
+	jr z,area_flags_00
 	cp 001h
-	jr z,la905h
+	jr z,area_flags_01
 	cp 007h
-	jp z,la986h
+	jp z,area_flags_07
 	cp 008h
-	jp z,la9e8h
+	jp z,area_flags_08
 	cp 00ah
-	jp z,la910h
+	jp z,area_flags_0a
 	cp 00bh
-	jp z,la949h
+	jp z,area_flags_0b
 	cp 00dh
-	jp z,la9dch
+	jp z,area_flags_0d
 	cp 00eh
-	jp z,la95fh
+	jp z,area_flags_0e
 	cp 00fh
-	jp z,la96fh
+	jp z,area_flags_0f
 	cp 010h
-	jp z,la9eeh
+	jp z,area_flags_10
 	cp 011h
-	jp z,la9f4h
+	jp z,area_flags_11
 	cp 012h
-	jp z,laa00h
+	jp z,area_flags_12
 	cp 013h
-	jp z,laa28h
+	jp z,area_flags_13
 	ret
-la8f1h:
+; A8F1h. Pager 0. Screens 0Ah to 0Ch set bit 2 of D7D0h and clear bit 3 of D7DDh.
+area_flags_00:
 	ld a,(0ca4bh)
 	cp 00ah
 	ret c
@@ -1537,14 +1390,16 @@ la8f1h:
 	ld hl,0d7ddh
 	res 3,(hl)
 	ret
-la905h:
+; A905h. Pager 1. Clears bit 0 of D7D0h and sets bit 3 of D7E2h.
+area_flags_01:
 	ld hl,0d7d0h
 	res 0,(hl)
 	ld hl,0d7e2h
 	set 3,(hl)
 	ret
-la910h:
-	call sub_a931h
+; A910h. Pager 0Ah. Calls set_e3_bit2. Screens 9 to 18h except 0Bh, 0Ch, 10h, 11h and 15h set bit 2 of D7E0h.
+area_flags_0a:
+	call set_e3_bit2
 	ld hl,0d7e0h
 	ld a,(0ca4bh)
 	cp 009h
@@ -1563,9 +1418,8 @@ la910h:
 	ret nc
 	set 2,(hl)
 	ret
-; A931h. Screen 0Bh is the short path. HL is D7E3h.
-scr_0b:
-sub_a931h:
+; A931h. Sets bit 2 of D7E3h when screen_id is 0Bh, 0Ch, 10h or 11h.
+set_e3_bit2:
 	ld hl,0d7e3h
 	ld a,(0ca4bh)
 	cp 00bh
@@ -1579,7 +1433,8 @@ sub_a931h:
 la946h:
 	set 2,(hl)
 	ret
-la949h:
+; A949h. Pager 0Bh. Sets bit 0 of D7D2h and clears bit 0 of D7DCh. Screen 5 also sets bit 7 of D7D3h.
+area_flags_0b:
 	ld hl,0d7d2h
 	set 0,(hl)
 	ld hl,0d7dch
@@ -1590,7 +1445,8 @@ la949h:
 	ld hl,0d7d3h
 	set 7,(hl)
 	ret
-la95fh:
+; A95Fh. Pager 0Eh. Screens 4 and 5 set bit 0 of D7E0h.
+area_flags_0e:
 	ld hl,0d7e0h
 	ld a,(0ca4bh)
 	cp 004h
@@ -1600,7 +1456,8 @@ la95fh:
 la96ch:
 	set 0,(hl)
 	ret
-la96fh:
+; A96Fh. Pager 0Fh. Screen 0 sets bit 2 of D7D3h. Other screens set bit 6 of D7E3h and bit 0 of D7D3h.
+area_flags_0f:
 	ld a,(0ca4bh)
 	or a
 	jr z,la980h
@@ -1613,11 +1470,12 @@ la980h:
 	ld hl,0d7d3h
 	set 2,(hl)
 	ret
-la986h:
+; A986h. Pager 7. Sets bit 4 of D7E3h and calls set_e1_bit7 and set_e1_bit5. Screens 0Bh and 0Dh set bit 7 of D7DBh, screens 0Eh and 0Fh set bit 4 of D7D2h, and all four set bit 4 of D7E0h.
+area_flags_07:
 	ld hl,0d7e3h
 	set 4,(hl)
-	call sub_a9b5h
-	call sub_a9c4h
+	call set_e1_bit7
+	call set_e1_bit5
 	ld hl,0d7dbh
 	ld a,(0ca4bh)
 	cp 00bh
@@ -1638,9 +1496,8 @@ la9afh:
 	ld hl,0d7e0h
 	set 4,(hl)
 	ret
-; A9B5h. Returns when the screen is below 10h.
-scr_10:
-sub_a9b5h:
+; A9B5h. Sets bit 7 of D7E1h when screen_id is 10h to 13h.
+set_e1_bit7:
 	ld hl,0d7e1h
 	ld a,(0ca4bh)
 	cp 010h
@@ -1649,9 +1506,8 @@ sub_a9b5h:
 	ret nc
 	set 7,(hl)
 	ret
-; A9C4h. Screen below 2 and screen 5 take different paths.
-scr_lo:
-sub_a9c4h:
+; A9C4h. Sets bit 5 of D7E1h when screen_id is 0, 1, 5, 6 or 0Ah.
+set_e1_bit5:
 	ld a,(0ca4bh)
 	cp 002h
 	jr c,la9d6h
@@ -1665,30 +1521,35 @@ la9d6h:
 	ld hl,0d7e1h
 	set 5,(hl)
 	ret
-la9dch:
+; A9DCh. Pager 0Dh. Screen 5 sets bit 3 of D7D6h.
+area_flags_0d:
 	ld a,(0ca4bh)
 	cp 005h
 	ret nz
 	ld hl,0d7d6h
 	set 3,(hl)
 	ret
-la9e8h:
+; A9E8h. Pager 8. Sets bit 0 of D7D4h.
+area_flags_08:
 	ld hl,0d7d4h
 	set 0,(hl)
 	ret
-la9eeh:
+; A9EEh. Pager 10h. Clears bit 1 of D8E0h.
+area_flags_10:
 	ld hl,0d8e0h
 	res 1,(hl)
 	ret
-la9f4h:
+; A9F4h. Pager 11h. Screen 5 sets bit 1 of D7DAh.
+area_flags_11:
 	ld a,(0ca4bh)
 	cp 005h
 	ret nz
 	ld hl,0d7dah
 	set 1,(hl)
 	ret
-laa00h:
-	call sub_aa14h
+; AA00h. Pager 12h. Calls set_d8_bit7. Screen 0Eh sets bit 2 of D7DAh, other screens set bit 1 of D7DBh.
+area_flags_12:
+	call set_d8_bit7
 	ld hl,0d7dbh
 	ld a,(0ca4bh)
 	cp 00eh
@@ -1699,25 +1560,25 @@ laa00h:
 laa11h:
 	set 1,(hl)
 	ret
-; AA14h. Screen 5 and screen 7 are special.
-scr_57:
-sub_aa14h:
+; AA14h. Sets bit 7 of D7D8h when screen_id is 5, 7 or 9.
+set_d8_bit7:
 	ld a,(0ca4bh)
 	cp 005h
-	jr z,laa22h
+	jr z,set_d8_bit7_hl
 	cp 007h
-	jr z,laa22h
+	jr z,set_d8_bit7_hl
 	cp 009h
 	ret nz
-laa22h:
+set_d8_bit7_hl:
 	ld hl,0d7d8h
 	set 7,(hl)
 	ret
-laa28h:
+; AA28h. Pager 13h. Sets bit 2 of D7E0h, calls set_d5_bit1 and set_d8_bit7_s4 and sets bit 0 of D7DBh. Screens below 4 set bit 5 of D7DCh.
+area_flags_13:
 	ld hl,0d7e0h
 	set 2,(hl)
-	call sub_aa42h
-	call sub_aa4eh
+	call set_d5_bit1
+	call set_d8_bit7_s4
 	ld hl,0d7dbh
 	set 0,(hl)
 	inc hl
@@ -1726,23 +1587,22 @@ laa28h:
 	ret nc
 	set 5,(hl)
 	ret
-; AA42h. Returns unless the screen is 5.
-scr_05:
-sub_aa42h:
+; AA42h. Sets bit 1 of D7D5h when screen_id is 5.
+set_d5_bit1:
 	ld a,(0ca4bh)
 	cp 005h
 	ret nz
 	ld hl,0d7d5h
 	set 1,(hl)
 	ret
-; AA4Eh. Screen 4 joins the screen-5 path.
-scr_04:
-sub_aa4eh:
+; AA4Eh. Sets bit 7 of D7D8h when screen_id is 4.
+set_d8_bit7_s4:
 	ld a,(0ca4bh)
 	cp 004h
-	jr z,laa22h
+	jr z,set_d8_bit7_hl
 	ret
-laa56h:
+; AA56h. gfx_id 39h: screen 1 sets bit 1 of D7D8h. gfx_id 29h: screen 2 or more sets bit 1 of D7E1h.
+area_flags_gfx:
 	ld a,(0ca76h)
 	cp 039h
 	jr z,laa6ch
@@ -1761,39 +1621,33 @@ laa6ch:
 	ld hl,0d7d8h
 	set 1,(hl)
 	ret
-; AA78h. Returns when D8A4h is 0.
-z_a4:
+; AA78h. Returns when D8A4h is 0. Calls 086D0h with HL 06BCCh and scroll_apply, then dispatches ix+1 through jt_scroll.
+scroll_actor_run:
 	ld a,(0d8a4h)
 	and a
 	ret z
 	ld hl,06bcch
 	call 086d0h
-	call sub_aaa9h
+	call scroll_apply
 	ld a,(ix+001h)
-	ld hl,laa8fh
+	ld hl,jt_scroll_start
 	call dispatch_a
-laa8fh:
-	cp b
-	xor d
-	in a,(0aah)
-	ex de,hl
-	xor d
-	call m,026aah
-	xor e
-	and l
-	xor e
-	call nc,018abh
-	xor h
-	cp 0abh
-	adc a,b
-	xor h
-	jp pe,003ach
-	xor l
-	inc c
-	xor l
-; AAA9h. CA1Ch set reads D8A5h.
-nz_1c:
-sub_aaa9h:
+jt_scroll_start:
+	defw scroll_00_start
+	defw scroll_01_wait
+	defw scroll_02_end
+	defw scroll_03_enter
+	defw scroll_04_run
+	defw scroll_05_end
+	defw scroll_06_down
+	defw scroll_07_hold
+	defw scroll_08_up
+	defw scroll_09_wait
+	defw scroll_0a_hold
+	defw scroll_0b_down
+	defw scroll_0c_up
+; AAA9h. Writes R#23 with D8A5h when CA1Ch is set, otherwise with 0.
+scroll_apply:
 	ld a,(0ca1ch)
 	and a
 	jr z,laab2h
@@ -1802,8 +1656,8 @@ laab2h:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Clears CB39h and stub_ptr.
-clr_39:
+; AAB8h. Step 0. Clears CB39h and stub_ptr, sets bit 2 of D7D5h, clears bit 6 of D7E0h and sets busy to 1. Calls 07A33h with DE 6060h and 06B75h, then goes to the next step.
+scroll_00_start:
 	xor a
 	ld (0cb39h),a
 	ld hl,00000h
@@ -1817,31 +1671,30 @@ clr_39:
 	ld de,06060h
 	call 07a33h
 	call 06b75h
-	jr lab22h
-; AADBh. Calls 07A38h and returns when E270h is set.
-nz_270:
+	jr scroll_next
+; AADBh. Step 1. Calls 07A38h and returns while E270h is set. Then calls 061CEh with DE 0D10h and goes to the next step.
+scroll_01_wait:
 	call 07a38h
 	ld a,(0e270h)
 	and a
 	ret nz
 	ld de,00d10h
 	call 061ceh
-	jr lab22h
-; AAEBh. Calls 061FEh and returns when that is NZ.
-z_1fe:
+	jr scroll_next
+; AAEBh. Step 2. Calls 061FEh and returns while that is NZ. Then calls 07A3Eh, clears D8A4h and falls into clear_busy.
+scroll_02_end:
 	call 061feh
 	ret nz
 	call 07a3eh
 	xor a
 	ld (0d8a4h),a
-; AAF6h. Clears busy.
-clr_busy:
-sub_aaf6h:
+; AAF6h. Clears busy and goes to the next step.
+clear_busy:
 	xor a
 	ld (0cb3ch),a
-	jr lab22h
-; AAFCh. Returns unless the screen is 8.
-scr_08:
+	jr scroll_next
+; AAFCh. Step 3. Returns unless screen_id is 8. Sets busy and CA1Ch to 1 and clears D8A5h. Sets ix+0Dh to 0, ix+11h to 1, ix+0Eh to 80h, ix+3 to 0 and ix+5 to 60h, then goes to the next step.
+scroll_03_enter:
 	ld a,(0ca4bh)
 	cp 008h
 	ret nz
@@ -1857,11 +1710,12 @@ scr_08:
 	ld (ix+003h),000h
 	ld a,060h
 	ld (ix+005h),a
-lab22h:
+; AB22h. Adds 1 to ix+1.
+scroll_next:
 	inc (ix+001h)
 	ret
-; AB26h. Counts byte 0Eh down and steps byte 3.
-dn_e3:
+; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from D8A5h, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls 06B75h and 061CEh with DE 0EC0h and goes to the next step.
+scroll_04_run:
 	dec (ix+00eh)
 	jr z,lab4dh
 	inc (ix+003h)
@@ -1879,14 +1733,15 @@ dn_e3:
 	ld a,002h
 	call hmmm
 	ld bc,00501h
-	jr lab58h
+	jr scroll_anim
 lab4dh:
 	call 06b75h
 	ld de,00ec0h
 lab53h:
 	call 061ceh
-	jr lab22h
-lab58h:
+	jr scroll_next
+; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls 06CBAh when bit 0 of the frame is set in step 4 and 06CB6h otherwise, then draws 38h rows from scroll_src with hmmm.
+scroll_anim:
 	dec (ix+011h)
 	ret nz
 	ld (ix+011h),b
@@ -1906,7 +1761,7 @@ lab79h:
 	call 06cb6h
 lab7ch:
 	pop af
-	ld hl,lab9dh
+	ld hl,scroll_src
 	call lookup_word
 	ld d,l
 	ld l,040h
@@ -1926,13 +1781,11 @@ lab8ah:
 	inc e
 	djnz lab8ah
 	ret
-lab9dh:
-	jr nc,$+98
-	ld l,b
-	adc a,b
-	jr nc,lab53h
-	ld l,b
-	ret c
+; AB9Dh. Four source words for scroll_anim. The low byte is the source X.
+scroll_src:
+	defw 06030h,08868h,0b030h,0d868h
+; ABA5h. Step 5. Calls 061FEh and returns while that is NZ. Then calls 07A3Eh, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and 06B12h and jumps to 08685h.
+scroll_05_end:
 	call 061feh
 	ret nz
 	call 07a3eh
@@ -1950,24 +1803,24 @@ lab9dh:
 	ld (ix+011h),a
 	ld (ix+016h),a
 	ld (ix+016h),a
-	call sub_aaf6h
+	call clear_busy
 	call 06b12h
 	jp 08685h
-; ABD4h. Calls the BC check and returns on carry.
-c_e6:
-	call sub_abe6h
+; ABD4h. Step 6. Calls scroll_down_2 and returns on carry. Then falls into scroll_06_tail.
+scroll_06_down:
+	call scroll_down_2
 	ret c
-labd8h:
+; ABD8h. Sets ix+0Eh to 31h, clears ix+0Fh and ix+18h and goes to the next step.
+scroll_06_tail:
 	ld (ix+00eh),031h
 	xor a
 	ld (ix+00fh),a
 	ld (ix+018h),a
-	jp lab22h
-; ABE6h. BC is 0201h.
-bc_201:
-sub_abe6h:
+	jp scroll_next
+; ABE6h. Calls scroll_anim with BC 0201h, adds 2 to ix+3, takes 2 from D8A5h and compares ix+3 with ix+0Fh.
+scroll_down_2:
 	ld bc,00201h
-	call lab58h
+	call scroll_anim
 	inc (ix+003h)
 	inc (ix+003h)
 	ld hl,0d8a5h
@@ -1976,26 +1829,25 @@ sub_abe6h:
 	ld a,(ix+003h)
 	cp (ix+00fh)
 	ret
-; ABFEh. Calls AC04h and returns when that is NC.
-nc_04:
-	call sub_ac04h
+; ABFEh. Step 8. Calls scroll_up_1 and returns while that is NC, then jumps to scroll_06_tail.
+scroll_08_up:
+	call scroll_up_1
 	ret nc
-	jr labd8h
-; AC04h. BC is 04FFh, then byte 3 steps down.
-bc_4ff:
-sub_ac04h:
+	jr scroll_06_tail
+; AC04h. Calls scroll_anim with BC 04FFh, takes 1 from ix+3, adds 1 to D8A5h and compares ix+3 with ix+0Fh.
+scroll_up_1:
 	ld bc,004ffh
-	call lab58h
+	call scroll_anim
 	dec (ix+003h)
 	ld hl,0d8a5h
 	inc (hl)
 	ld a,(ix+003h)
 	cp (ix+00fh)
 	ret
-; AC18h. Counts byte 0Eh down. A zero count joins the other path.
-dn_18:
+; AC18h. Step 7. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 8th count, unless the player is inside the box around ix+3, it adds 1 to ix+0Fh and calls 09B30h.
+scroll_07_hold:
 	dec (ix+00eh)
-	jr z,lac4bh
+	jr z,scroll_turn
 	ld a,(ix+00eh)
 	and 007h
 	ret nz
@@ -2021,7 +1873,8 @@ lac3ah:
 	sub 010h
 	ld h,a
 	jp 09b30h
-lac4bh:
+; AC4Bh. Sets ix+11h to 1. From step 7 it takes 1 off ix+0Dh, sets ix+0Fh to 60h plus a random 0 to 1Fh and goes to step 8. Otherwise it adds 1 to ix+0Dh, sets ix+0Fh to B4h minus a random 0 to 1Fh and goes to step 6.
+scroll_turn:
 	ld (ix+011h),001h
 	ld a,(ix+001h)
 	cp 007h
@@ -2048,10 +1901,10 @@ lac6eh:
 	ld (ix+00fh),a
 	ld (ix+001h),006h
 	ret
-; AC88h. Counts byte 0Eh down. Otherwise A is the count plus 4.
-dn_88:
+; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at D4C0h, then jumps to 06A6Fh. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
+scroll_09_wait:
 	dec (ix+00eh)
-	jr z,lac4bh
+	jr z,scroll_turn
 	ld a,(ix+00eh)
 	add a,004h
 	and 00fh
@@ -2114,45 +1967,45 @@ lace1h:
 	ld l,a
 	ld (hl),c
 	jp 06a6fh
-; ACEAh. Stores 1 at busy and 88h in byte 0Fh.
-set_busy:
+; ACEAh. Step 0Ah. Sets busy and ix+0Fh to 88h. ix+3 of 88h goes to step 20h, below 88h to step 0Bh and above to step 0Ch.
+scroll_0a_hold:
 	ld a,001h
 	ld (0cb3ch),a
 	ld (ix+00fh),088h
 	ld a,(ix+003h)
 	cp 088h
-	jr z,lad07h
+	jr z,scroll_to_20
 	ld a,00ch
-	jp c,lab22h
+	jp c,scroll_next
 	ld (ix+001h),a
 	ret
-; AD03h. Calls the 0201h check and returns on carry.
-c_201b:
-	call sub_abe6h
+; AD03h. Step 0Bh. Calls scroll_down_2 and returns on carry. Then goes to step 20h.
+scroll_0b_down:
+	call scroll_down_2
 	ret c
-lad07h:
+; AD07h. Stores 20h in ix+1.
+scroll_to_20:
 	ld (ix+001h),020h
 	ret
-; AD0Ch. Calls the 04FFh check and returns when that is NC.
-nc_04b:
-	call sub_ac04h
+; AD0Ch. Step 0Ch. Calls scroll_up_1 and returns while that is NC, then goes to step 20h.
+scroll_0c_up:
+	call scroll_up_1
 	ret nc
-	jr lad07h
-; AD12h. Calls the nibble step, then increments byte 0Fh.
-c_nib:
-	call sub_ad21h
+	jr scroll_to_20
+; AD12h. Calls blast_pos and adds 1 to ix+0Fh. Every 8th count it jumps to 06A48h.
+blast_step_a:
+	call blast_pos
 	inc (ix+00fh)
 	ld a,(ix+00fh)
 	and 007h
 	ret nz
 	jp 06a48h
-; AD21h. Masks byte 0Fh to 0Ch and doubles it.
-nib_0c:
-sub_ad21h:
+; AD21h. Takes ix+0Fh and 0Ch, doubled, as the group in blast_offsets and copies its 4 (Y, X) pairs to DC28h at a stride of 4. Stores the pattern from blast_patterns by ix+0Fh and 3, and 4 more on every other sprite, at DC2Ah. Unpacks blast_colors to DAA0h.
+blast_pos:
 	ld a,(ix+00fh)
 	and 00ch
 	add a,a
-	ld hl,lad8eh
+	ld hl,blast_offsets
 	call add_hl_a
 	ld de,0dc28h
 	ldi
@@ -2195,7 +2048,7 @@ sub_ad21h:
 	ldi
 	ld a,(ix+00fh)
 	and 003h
-	ld hl,ladaeh
+	ld hl,blast_patterns
 	call add_hl_a
 	ld de,0dc2ah
 	ld b,004h
@@ -2214,68 +2067,38 @@ lad76h:
 	inc de
 	djnz lad76h
 	ld hl,0daa0h
-	ld de,ladb2h
+	ld de,blast_colors
 	jp unpack
-lad8eh:
-	ld a,b
-	jr nc,ladf9h
-	ld b,b
-	ld l,b
-	ld (hl),b
-	ld c,b
-	ld (hl),b
-	ld a,b
-	ld b,b
-	ld e,b
-	ld b,b
-	ld a,b
-	ld (hl),b
-	ld h,b
-	ld (hl),b
-	ld (hl),b
-	ld b,b
-	ld d,b
-	ld b,b
-	ld a,b
-	add a,b
-	ld e,b
-	ld (hl),b
-	ld l,b
-	jr c,$+74
-	ld b,b
-	ld l,b
-	ld a,b
-	ld d,b
-	ld (hl),b
-ladaeh:
-	jr z,lade0h
-	jr c,$+62
-ladb2h:
-	djnz $+9
-	djnz $+76
-	djnz $+9
-	djnz lae04h
-	djnz ladc3h
-	djnz lae08h
-	djnz ladc7h
-	djnz lae0ch
-	nop
-ladc3h:
+; AD8Eh. Four groups of four (Y, X) pairs. blast_pos copies one group by ix+0Fh and 0Ch.
+blast_offsets:
+	defb 078h,030h,068h,040h,068h,070h,048h,070h
+	defb 078h,040h,058h,040h,078h,070h,060h,070h
+	defb 070h,040h,050h,040h,078h,080h,058h,070h
+	defb 068h,038h,048h,040h,068h,078h,050h,070h
+; ADAEh. Four sprite patterns for blast_pos, 28h to 3Ch.
+blast_patterns:
+	defb 028h,030h,038h,03ch
+; ADB2h. Unpack stream for the colour rows at DAA0h.
+blast_colors:
+	defb 010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,000h
+; ADC3h. Takes bits 2 to 4 of ix+0Fh to pick a word of blast_ring and calls blast_sprites with it. Adds 1 to ix+0Fh and, every 8th count, jumps to 06A44h.
+blast_step_b:
 	ld a,(ix+00fh)
 	rrca
 ladc7h:
 	rrca
 	and 007h
-	ld hl,lae8ch
+	ld hl,blast_ring
 	call lookup_word
 	ex de,hl
-	call lade0h
+	call blast_sprites
 	ld a,(ix+00fh)
 	inc (ix+00fh)
 	and 007h
 	jp z,06a44h
 	ret
-lade0h:
+; ADE0h. DE is a (dy, dx) offset. Fills DC28h with E0h for 20h bytes. Picks a list from blast_list_ptrs by ix+0Fh and 3. For each entry it stores Y, X and pattern in the sprite table and fills a colour row of 10h bytes at DAA0h.
+blast_sprites:
 	push de
 	ld hl,0dc28h
 	ld bc,0001fh
@@ -2284,7 +2107,7 @@ lade0h:
 	pop de
 	ld a,(ix+00fh)
 	and 003h
-	ld hl,lae28h
+	ld hl,blast_list_ptrs
 	call lookup_word
 	ld b,(hl)
 ladf9h:
@@ -2331,113 +2154,29 @@ lae16h:
 	inc hl
 	djnz lae02h
 	ret
-lae28h:
-	jr nc,$-80
-	dec a
-	xor (hl)
-	ld e,d
-	xor (hl)
-	ld (hl),a
-	xor (hl)
-	inc bc
-	ex af,af'
-	add hl,bc
-	add a,b
-	rlca
-	ex af,af'
-	add hl,bc
-	ld a,h
-	ld a,(bc)
-	ex af,af'
-	nop
-	ld a,b
-	ld a,(bc)
-	rlca
-	add hl,bc
-	djnz $-98
-	rlca
-	djnz lae46h
-	sbc a,b
-	rlca
-lae46h:
-	inc bc
-lae47h:
-	ld b,094h
-	rlca
-	djnz lae5ch
-	sub b
-	ld a,(bc)
-	djnz lae50h
-lae50h:
-	adc a,h
-	ld a,(bc)
-	nop
-	djnz $-118
-	ld a,(bc)
-	nop
-	nop
-	add a,h
-	ld a,(bc)
-	rlca
-	nop
-lae5ch:
-	ex af,af'
-	cp b
-	ld a,(bc)
-	djnz $+18
-	or h
-	ld a,(bc)
-	djnz lae65h
-lae65h:
-	or b
-	ld a,(bc)
-	djnz lae79h
-	xor h
-	inc bc
-	djnz lae6dh
-lae6dh:
-	xor b
-	inc bc
-	nop
-	djnz lae16h
-	inc bc
-	nop
-	nop
-	and b
-	inc bc
-	dec b
-	add hl,bc
-lae79h:
-	inc b
-	call z,0040ah
-	inc c
-	ret z
-	ld a,(bc)
-	dec bc
-	djnz lae47h
-	inc bc
-	nop
-	ex af,af'
-	ret nz
-	inc bc
-	ld a,(bc)
-	inc bc
-	cp h
-	inc bc
-lae8ch:
-	jr z,laef6h
-	nop
-	jr z,lae91h
-lae91h:
-	ld e,b
-	jr nz,$+66
-	ld c,b
-	ld d,b
-	jr laec8h
-; AE98h. Sets HL to 3080h and sums byte 0Eh.
-hl_3080:
-	jr nz,$+90
-	jr nc,laedch
+; AE28h. Four lists for blast_sprites, picked by ix+0Fh and 3.
+blast_list_ptrs:
+	defw blast_list_0,blast_list_1,blast_list_2,blast_list_3
+; AE30h. Count, then (dy, dx, pattern, colour) entries.
+blast_list_0:
+	defb 003h,008h,009h,080h,007h,008h,009h,07ch,00ah,008h,000h,078h,00ah
+; AE3Dh. Count, then (dy, dx, pattern, colour) entries.
+blast_list_1:
+	defb 007h,009h,010h,09ch,007h,010h,002h,098h,007h,003h,006h,094h,007h,010h,010h,090h
+	defb 00ah,010h,000h,08ch,00ah,000h,010h,088h,00ah,000h,000h,084h,00ah
+; AE5Ah. Count, then (dy, dx, pattern, colour) entries.
+blast_list_2:
+	defb 007h,000h,008h,0b8h,00ah,010h,010h,0b4h,00ah,010h,000h,0b0h,00ah,010h,010h,0ach
+	defb 003h,010h,000h,0a8h,003h,000h,010h,0a4h,003h,000h,000h,0a0h,003h
+; AE77h. Count, then (dy, dx, pattern, colour) entries.
+blast_list_3:
+	defb 005h,009h,004h,0cch,00ah,004h,00ch,0c8h,00ah,00bh,010h,0c4h,003h,000h,008h,0c0h
+	defb 003h,00ah,003h,0bch,003h
+; AE8Ch. Eight (dy, dx) offset words for blast_step_b, picked by bits 2 to 4 of ix+0Fh.
+blast_ring:
+	defw 06828h,02800h,05800h,04020h,05048h,03018h,05820h,04030h
+; AE9Ch. Walks 44h positions from (80h, 30h), stepped by ix+0Eh divided by 2 times 11 modulo 60h, and clears a 2 by 2 block with hmmv on each.
+blast_wipe:
 	ld hl,03080h
 	ld c,(ix+00eh)
 	srl c
@@ -2479,8 +2218,8 @@ laed2h:
 	ld h,a
 	djnz laeb9h
 	ret
-; AED6h. Calls 0642Ch, then the CB4Bh check.
-c_642:
+; AED6h. Calls 0642Ch and the CB4Bh check. D701h of 1 jumps to B185h. Otherwise it clears CB52h and CB5Ch, blanks the screen, calls clear_marks, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. Stores the result of B880h with C 7 at D704h, calls B3F9h and B8C7h, sets CABDh and shows the screen.
+weapon_menu_open:
 	call 0642ch
 	call sub_bbddh
 laedch:
@@ -2493,7 +2232,7 @@ laedch:
 	ld (hl),000h
 	call vdp_wait
 	call screen_off
-	call sub_af27h
+	call clear_marks
 laef6h:
 	call 045beh
 	ld bc,00f07h
@@ -2501,8 +2240,8 @@ laef6h:
 	call 0846fh
 	call clear_sprites
 	call clear_sat
-	call sub_afb2h
-	call sub_af88h
+	call weapon_menu_reset
+	call weapon_menu_draw
 	ld c,007h
 	call sub_b880h
 	ld (0d704h),a
@@ -2513,13 +2252,12 @@ laef6h:
 	call vdp_wait
 	jp screen_on
 ; AF27h. Fills 40h bytes at DF80h with 0.
-clr_df:
-sub_af27h:
+clear_marks:
 	ld hl,0df80h
 	ld bc,0003fh
 	jp fill_byte
-; AF30h. Calls 0642Ch, then the CB4Bh check.
-c_642b:
+; AF30h. Like weapon_menu_open for the second menu. D701h of 1 jumps to B1DFh. It clears CB52h, calls equip_menu_reset and equip_menu_draw, B401h, B926h, B17Dh and 08ED8h, copies cell0 and cell1 to CA70h and shows the screen.
+equip_menu_open:
 	call 0642ch
 	call sub_bbddh
 	ld a,(0d701h)
@@ -2529,15 +2267,15 @@ c_642b:
 	ld (hl),000h
 	call vdp_wait
 	call screen_off
-	call sub_af27h
+	call clear_marks
 	call 045beh
 	ld bc,00f07h
 	call WRTVDP
 	call 0846fh
 	call clear_sprites
 	call clear_sat
-	call sub_afcdh
-	call sub_afa0h
+	call equip_menu_reset
+	call equip_menu_draw
 	ld c,007h
 	call sub_b880h
 	ld (0d704h),a
@@ -2551,9 +2289,8 @@ c_642b:
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
-; AF88h. Calls B161h, B002h, and B36Fh.
-trio_02:
-sub_af88h:
+; AF88h. Calls B161h, B002h, B36Fh, B00Eh, B13Ah, B145h and B38Fh, then jumps to B150h.
+weapon_menu_draw:
 	call sub_b161h
 	call sub_b002h
 	call sub_b36fh
@@ -2562,39 +2299,29 @@ sub_af88h:
 	call sub_b145h
 	call sub_b38fh
 	jp lb150h
-; AFA0h. Calls B161h, B008h, and B374h.
-trio_08:
-sub_afa0h:
+; AFA0h. Calls B161h, B008h, B374h, B042h and B13Ah, then jumps to B3C1h.
+equip_menu_draw:
 	call sub_b161h
 	call sub_b008h
 	call sub_b374h
 	call sub_b042h
 	call sub_b13ah
 	jp lb3c1h
-; AFB2h. Copies 0Bh bytes from AFC2h to D700h.
-cp_0b:
-sub_afb2h:
+; AFB2h. Copies 0Bh bytes from weapon_menu_init to D700h, copies D70Bh and D70Ch to D702h and D703h, and clears 40h bytes at D710h.
+weapon_menu_reset:
 	ld de,0d700h
-	ld hl,lafc2h
+	ld hl,weapon_menu_init
 	ld bc,0000bh
 	ldir
 	ld hl,0d70bh
 	jr lafdbh
-lafc2h:
-	nop
-	ld bc,00000h
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-; AFCDh. Copies 8 bytes from AFEBh to D700h.
-cp_08b:
-sub_afcdh:
+; AFC2h. Initial D700h block for weapon_menu_reset.
+weapon_menu_init:
+	defb 000h,001h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+; AFCDh. Copies 8 bytes from equip_menu_init to D700h, copies D70Dh and D70Eh to D702h and D703h, and clears 40h bytes at D710h.
+equip_menu_reset:
 	ld de,0d700h
-	ld hl,lafebh
+	ld hl,equip_menu_init
 	ld bc,00008h
 	ldir
 	ld hl,0d70dh
@@ -2605,16 +2332,11 @@ lafdbh:
 	ld hl,0d710h
 	ld bc,0003fh
 	jp fill_byte
-lafebh:
-	ld bc,00001h
-	nop
-	nop
-	nop
-	nop
-	nop
-; AFF3h. Walks 23h bytes at D710h.
-scan_23:
-sub_aff3h:
+; AFEBh. Initial D700h block for equip_menu_reset.
+equip_menu_init:
+	defb 001h,001h,000h,000h,000h,000h,000h,000h
+; AFF3h. Walks 23h bytes at D710h and clears the first one equal to A.
+owned_remove:
 	ld hl,0d710h
 	ld b,023h
 laff8h:
@@ -2942,7 +2664,7 @@ lb1f2h:
 	ld a,(0d706h)
 	or a
 	jr nz,lb201h
-	call sub_a28fh
+	call path_run
 lb201h:
 	jp 08ed2h
 ; B204h. Masks CA09h to 1Fh and jumps to B57Bh when that is NZ.
@@ -3038,7 +2760,7 @@ sub_b296h:
 	call sub_b3e5h
 lb2bbh:
 	ld a,(0d704h)
-	call sub_aff3h
+	call owned_remove
 	xor a
 	ld (0d704h),a
 	call sub_b172h
@@ -4456,7 +4178,7 @@ lbbb4h:
 	pop hl
 	call sub_b3e5h
 	ld a,(0d704h)
-	call sub_aff3h
+	call owned_remove
 	xor a
 	ld (0d704h),a
 	call sub_b172h
