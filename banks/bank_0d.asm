@@ -1,9 +1,5 @@
-; Bank 0Dh at 8000h. page_pair_0d maps this window with bank 0E at A000h.
-
-
-; 8000h. CA2Ch of 80h or more jumps to A2CFh. One less than that byte selects a handler.
-cp_2c:
-l8000h:
+; 8000h. CA2Ch of 80h or more jumps to A2CFh. One less than that byte selects a step of jt_800d. The steps carry on from CA2Ch, CA2Dh (substep), CA2Eh (delay word), and CA30h to CA32h (counters).
+intro_run:
 	ld de,0ca2ch
 	ld a,(de)
 	cp 080h
@@ -12,136 +8,135 @@ l8000h:
 	call dispatch_a
 
 jt_800d_start:
-	defw c_99
-	defw de_218
-	defw nz_f5
-	defw nz_f7
-	defw up_28
-	defw up_28b
-	defw up_01
-	defw st_38
-	defw c_99e
-	defw b_05s
-	defw hl_38
-	defw up_4e
-	defw de_44
-	defw c_d8
-	defw up_14
-	defw hl_3e
-	defw c_c5
-	defw up_4a
-	defw a_00c
-	defw nz_f5b
-	defw a_00d
-	defw nz_off
-	defw b_02s
-	defw nz_f5c
-	defw a_01d
-	defw nz_clr
-	defw cp_60
-	defw a_02c
-	defw nz_f5d
-	defw a_02d
-	defw nz_offb
-	defw c_ae
-	defw c_b55
-	defw c_b5d
-	defw c_f6
-	defw b_02b
-	defw a_03c
-	defw nz_f5e
-	defw a_03d
-	defw nz_f5f
-	defw hl_46
-	defw b_01h
-	defw b_01s
-	defw b_02t
-	defw hl_3eb
-	defw c_a14
-	defw b_02u
-	defw a_04c
-	defw nz_f5g
-	defw a_04d
-	defw nz_clrb
-	defw nz_bc
-	defw cp_ff2
-	defw de_40
-	defw clr_30
-	defw msk_2e
-	defw nz_f5h
-	defw nz_f7b
-	defw c_152
-	defw de_238
-	defw b_0cs
-	defw bit0_tk
-	defw bit_07t
-	defw c_be8
-	defw bit_03t
-jt_800d_end:
-; 808Fh. Calls stub_99 and 9152h. HL is E900h.
-c_99:
+	defw intro_01_init
+	defw intro_02_fade_up
+	defw intro_03_wait
+	defw intro_04_fade_out
+	defw intro_05_fade_pic
+	defw intro_06_hold_pic
+	defw intro_07_talk0
+	defw intro_08_frame_a
+	defw intro_09_reveal_1
+	defw intro_0a_talk1
+	defw intro_0b_setup_2
+	defw intro_0c_talk2
+	defw intro_0d_frame_b
+	defw intro_0e_reveal_3
+	defw intro_0f_talk3
+	defw intro_10_frame_c
+	defw intro_11_reveal_4
+	defw intro_12_talk4
+	defw intro_13_pose_0
+	defw intro_14_wait
+	defw intro_15_pose_0_move
+	defw intro_16_frame_d
+	defw intro_17_blink_2
+	defw intro_18_wait
+	defw intro_19_pose_1_move
+	defw intro_1a_pic_5
+	defw intro_1b_talk5
+	defw intro_1c_pose_2
+	defw intro_1d_wait
+	defw intro_1e_pose_2_move
+	defw intro_1f_frame_e
+	defw intro_20_wobble_wait
+	defw intro_21_talk6
+	defw intro_22_frame_f
+	defw intro_23_reveal_7
+	defw intro_24_talk7
+	defw intro_25_pose_3
+	defw intro_26_wait
+	defw intro_27_pose_3_move
+	defw intro_28_wait
+	defw intro_29_frame_g
+	defw intro_2a_choose
+	defw intro_2b_choose
+	defw intro_2c_talk8
+	defw intro_2d_frame_h
+	defw intro_2e_reveal_9
+	defw intro_2f_talk9
+	defw intro_30_pose_4
+	defw intro_31_wait
+	defw intro_32_pose_4_move
+	defw intro_33_frame_i
+	defw intro_34_faces
+	defw intro_35_talkA
+	defw intro_36_pause
+	defw intro_37_wait_clear
+	defw intro_38_frames
+	defw intro_39_wait
+	defw intro_3a_fade_out
+	defw intro_3b_reload
+	defw intro_3c_fade_up
+	defw intro_3d_final
+	defw intro_3e_fade_white
+	defw intro_3f_fade_back
+	defw intro_40_wait_be8
+	defw intro_41_end
+; 808Fh. Step 01h. Calls 6BA4h and pal_clear, sets the palette at E900h, draws the list at 92B8h with list_lmmm, and sets the delay to 0.
+intro_01_init:
 	call 06ba4h
-	call sub_9152h
+	call pal_clear
 	ld hl,0e900h
 	call set_colors
-	ld hl,l92b8h
+	ld hl,intro_lmmm_list
 	call list_lmmm
 	ld de,00000h
-	jp l8144h
-; 80A7h. Calls 87F5h. DE is 9218h.
-de_218:
-	call sub_87f5h
-	ld de,l9218h
-	call sub_916fh
+	jp step_set_delay
+; 80A7h. Step 02h. Counts the delay down. Raises E900h towards pal_fade_a every 8 ticks. While it differs it returns. Then it sets the delay to 100h.
+intro_02_fade_up:
+	call delay_tick
+	ld de,pal_fade_a
+	call pal_step_up_8
 	ret nz
 	ld de,00100h
-	jp l8144h
-; 80B7h. Calls 87F5h and returns when that is NZ.
-nz_f5:
-	call sub_87f5h
+	jp step_set_delay
+; 80B7h. Step 03h. Waits for the delay, then goes to the next step.
+intro_03_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 80BEh. Calls 90F7h and returns when that is NZ.
-nz_f7:
-	call sub_90f7h
+	jp step_next
+; 80BEh. Step 04h. Dims the VRAM palette with fade_vram_step. When it is black it blanks the screen, clears E900h, copies a 30h by 40h block from 8068h to A040h, clears CA30h and CA31h and goes to the next step.
+intro_04_fade_out:
+	call fade_vram_step
 	ret nz
 	call blank_on
-	call sub_9152h
+	call pal_clear
 	ld hl,0e900h
 	call set_colors
 	ld hl,08068h
 	ld de,0a040h
 	ld bc,03040h
-	call sub_880fh
+	call blit_p1
 	xor a
 	ld (0ca30h),a
 	ld (0ca31h),a
-	jp l8148h
-; 80E4h. Counts CA30h up, calls 8B28h, then calls 87F5h with DE of 9218h.
-up_28:
+	jp step_next
+; 80E4h. Step 05h. Adds 1 to CA30h, calls fx_put and the delay, and raises E900h towards pal_fade_a. Then it sets the delay to 40h.
+intro_05_fade_pic:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_8b28h
-	call sub_87f5h
-	ld de,l9218h
-	call sub_916fh
+	call fx_put
+	call delay_tick
+	ld de,pal_fade_a
+	call pal_step_up_8
 	ret nz
 	ld de,00040h
-	jp l8144h
-; 80FBh. Counts CA30h up and calls 8B28h. Returns when 87F5h is NZ.
-up_28b:
+	jp step_set_delay
+; 80FBh. Step 06h. Adds 1 to CA30h, calls fx_put and the delay. At 0 it goes to the next step.
+intro_06_hold_pic:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_8b28h
-	call sub_87f5h
+	call fx_put
+	call delay_tick
 	ret nz
-	jp l8148h
-; 8109h. Counts CA30h up, calls 8B28h, then calls 8801h.
-up_01:
+	jp step_next
+; 8109h. Step 07h. Adds 1 to CA30h, calls fx_put and blit_pic_a. Every 8 ticks CA31h steps by 4 and wraps at 18h. Runs text_run with message 0.
+intro_07_talk0:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_8b28h
-	call sub_8801h
+	call fx_put
+	call blit_pic_a
 	ld a,(0ca30h)
 	and 007h
 	jr nz,l8126h
@@ -155,9 +150,9 @@ l8125h:
 	ld (hl),a
 l8126h:
 	xor a
-	jp l8e2fh
-; 812Ah. Calls clear_sprites and blank_on, then stores 38h at CA31h.
-st_38:
+	jp text_run
+; 812Ah. Step 08h. Clears the sprites, blanks the screen, sets CA31h to 38h, draws a rect at 6C44h (H,L 0E3Eh, colour 6) and sets the delay to 100h.
+intro_08_frame_a:
 	call clear_sprites
 	call blank_on
 	ld a,038h
@@ -168,24 +163,26 @@ st_38:
 	xor a
 	call rect
 	ld de,00100h
-l8144h:
+; 8144h. Stores DE in CA2Eh, then falls into step_next.
+step_set_delay:
 	ld (0ca2eh),de
-l8148h:
+; 8148h. Adds 1 to CA2Ch (the step) and clears CA2Dh (the substep).
+step_next:
 	ld hl,0ca2ch
 	inc (hl)
 	inc hl
 	ld (hl),000h
 	ret
-; 8150h. Calls 899Eh. CA31h set returns.
-c_99e:
-	call sub_899eh
+; 8150h. Step 09h. Calls reveal_a. When CA31h is 0 it puts the 5 sprites of spr_msg1_a, fills 50h bytes at DA00h with 7, clears CA30h and goes to the next step.
+intro_09_reveal_1:
+	call reveal_a
 	ld a,(0ca31h)
 	and a
 	ret nz
 	ld b,005h
-	ld hl,l8b9eh
+	ld hl,spr_msg1_a
 	ld de,0dc00h
-	call sub_8b92h
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0004fh
@@ -193,9 +190,9 @@ c_99e:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 8177h. DE is sprite_attr and B is 5. Counts CA30h up.
-b_05s:
+	jp step_next
+; 8177h. Step 0Ah. Adds 1 to CA30h. While bit 3 is set it puts spr_msg1_a or spr_msg1_b (bits 4 and 5 pick), otherwise it hides the 5 sprites. Runs text_run with message 1.
+intro_0a_talk1:
 	ld de,0dc00h
 	ld b,005h
 	ld hl,0ca30h
@@ -204,59 +201,59 @@ b_05s:
 	jr z,l8194h
 	ld a,(hl)
 	and 030h
-	ld hl,l8b9eh
+	ld hl,spr_msg1_a
 	jr nz,l818fh
-	ld hl,l8badh
+	ld hl,spr_msg1_b
 l818fh:
-	call sub_8b92h
+	call sprites_put
 	jr l8197h
 ; 8194h. Calls 8B88h with A of 1 and jumps to 8E2Fh.
 a_01j:
 l8194h:
-	call sub_8b88h
+	call sprites_hide
 l8197h:
 	ld a,001h
-	jp l8e2fh
-; 819Ch. Calls clear_sprites and blank_on. HL is 8038h and DE is 2050h.
-hl_38:
+	jp text_run
+; 819Ch. Step 0Bh. Clears the sprites, blanks the screen, copies a 38h by 30h block from 8038h to 2050h, clears CA30h, calls bars_init and goes to the next step.
+intro_0b_setup_2:
 	call clear_sprites
 	call blank_on
 	ld hl,08038h
 	ld de,02050h
 	ld bc,03830h
-	call sub_880fh
+	call blit_p1
 	xor a
 	ld (0ca30h),a
-	call sub_8a3bh
-	jp l8148h
-; 81B8h. Counts CA30h up and calls 8A4Eh. A is 2.
-up_4e:
+	call bars_init
+	jp step_next
+; 81B8h. Step 0Ch. Adds 1 to CA30h and calls bars_step. Runs text_run with message 2.
+intro_0c_talk2:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_8a4eh
+	call bars_step
 	ld a,002h
-	jp l8e2fh
-; 81C4h. Calls blank_on. HL is 8646h and DE is 6C44h.
-de_44:
+	jp text_run
+; 81C4h. Step 0Dh. Blanks the screen, draws a rect at 6C44h (H,L 8646h, colour 6), sets CA31h to 28h and goes to the next step.
+intro_0d_frame_b:
 	call blank_on
-	ld hl,l8646h
+	ld hl,08646h
 	ld de,06c44h
 	ld c,006h
 	xor a
 	call rect
 	ld a,028h
 	ld (0ca31h),a
-	jp l8148h
-; 81DBh. Calls 89D8h. CA31h set returns.
-c_d8:
-	call sub_89d8h
+	jp step_next
+; 81DBh. Step 0Eh. Calls reveal_c. When CA31h is 0 it puts the 5 sprites of spr_msg3_a, fills 50h bytes at DA00h with 7, clears CA30h and goes to the next step.
+intro_0e_reveal_3:
+	call reveal_c
 	ld a,(0ca31h)
 	and a
 	ret nz
 	ld b,005h
 	ld de,0dc00h
-	ld hl,l8bbch
-	call sub_8b92h
+	ld hl,spr_msg3_a
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0004fh
@@ -264,12 +261,12 @@ c_d8:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 8202h. Counts CA30h up and calls 8814h. DE is sprite_attr.
-up_14:
+	jp step_next
+; 8202h. Step 0Fh. Adds 1 to CA30h and calls pic_anim_a. While bit 3 is set it puts spr_msg3_a or spr_msg3_b, otherwise it hides the 5 sprites. Runs text_run with message 3.
+intro_0f_talk3:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_8814h
+	call pic_anim_a
 	ld de,0dc00h
 	ld b,005h
 	ld hl,0ca30h
@@ -277,21 +274,21 @@ up_14:
 	jr z,l8225h
 	ld a,(hl)
 	and 030h
-	ld hl,l8bbch
+	ld hl,spr_msg3_a
 	jr nz,l8220h
-	ld hl,l8bcbh
+	ld hl,spr_msg3_b
 l8220h:
-	call sub_8b92h
+	call sprites_put
 	jr l8228h
 ; 8225h. Calls 8B88h with A of 3 and jumps to 8E2Fh.
 a_03j:
 l8225h:
-	call sub_8b88h
+	call sprites_hide
 l8228h:
 	ld a,003h
-	jp l8e2fh
-; 822Dh. Calls clear_sprites and blank_on. HL is 0E3Eh and DE is 6444h.
-hl_3e:
+	jp text_run
+; 822Dh. Step 10h. Clears the sprites, blanks the screen, draws a rect at 6444h (H,L 0E3Eh, colour 6), sets CA31h to 20h and goes to the next step.
+intro_10_frame_c:
 	call clear_sprites
 	call blank_on
 	ld hl,00e3eh
@@ -301,17 +298,17 @@ hl_3e:
 	call rect
 	ld a,020h
 	ld (0ca31h),a
-	jp l8148h
-; 8247h. Calls 89C5h. CA31h set returns.
-c_c5:
-	call sub_89c5h
+	jp step_next
+; 8247h. Step 11h. Calls reveal_b. When CA31h is 0 it puts the 5 sprites of spr_msg4_a, fills 50h bytes at DA00h with 7, clears CA30h and goes to the next step.
+intro_11_reveal_4:
+	call reveal_b
 	ld a,(0ca31h)
 	and a
 	ret nz
 	ld b,005h
 	ld de,0dc00h
-	ld hl,l8bdah
-	call sub_8b92h
+	ld hl,spr_msg4_a
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0004fh
@@ -319,12 +316,12 @@ c_c5:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 826Eh. Counts CA30h up and calls 884Ah. DE is sprite_attr.
-up_4a:
+	jp step_next
+; 826Eh. Step 12h. Adds 1 to CA30h and calls pic_anim_b. While bit 3 is set it puts spr_msg4_a or spr_msg4_b, otherwise it hides the 5 sprites. Runs text_run with message 4.
+intro_12_talk4:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_884ah
+	call pic_anim_b
 	ld de,0dc00h
 	ld b,005h
 	ld hl,0ca30h
@@ -332,43 +329,43 @@ up_4a:
 	jr z,l8291h
 	ld a,(hl)
 	and 030h
-	ld hl,l8bdah
+	ld hl,spr_msg4_a
 	jr nz,l828ch
-	ld hl,l8be9h
+	ld hl,spr_msg4_b
 l828ch:
-	call sub_8b92h
+	call sprites_put
 	jr l8294h
 ; 8291h. Calls 8B88h with A of 4 and jumps to 8E2Fh.
 a_04j:
 l8291h:
-	call sub_8b88h
+	call sprites_hide
 l8294h:
 	ld a,004h
-	jp l8e2fh
-; 8299h. Calls clear_sprites. A is 0 and it calls 8CE0h.
-a_00c:
+	jp text_run
+; 8299h. Step 13h. Clears the sprites, calls pose_load with 0 and sets the delay to 20h.
+intro_13_pose_0:
 	call clear_sprites
 	xor a
-	call sub_8ce0h
+	call pose_load
 	ld de,00020h
-	jp l8144h
-; 82A6h. Calls 87F5h and returns when that is NZ.
-nz_f5b:
-	call sub_87f5h
+	jp step_set_delay
+; 82A6h. Step 14h. Waits for the delay, then goes to the next step.
+intro_14_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 82ADh. A is 0 and it calls 8DAAh. CA30h set returns.
-a_00d:
+	jp step_next
+; 82ADh. Step 15h. Calls pose_move with 0. When CA30h is 0 it sets the delay to 20h.
+intro_15_pose_0_move:
 	xor a
-	call sub_8daah
+	call pose_move
 	ld a,(0ca30h)
 	and a
 	ret nz
 	ld de,00020h
-	jp l8144h
-; 82BCh. Calls 87F5h and returns when that is NZ, then calls screen_off.
-nz_off:
-	call sub_87f5h
+	jp step_set_delay
+; 82BCh. Step 16h. Waits for the delay. Blanks the screen, clears the sprites and the scroll, sets colour 0Eh, puts the 2 sprites of spr_frame_d, calls frame_draw, copies a 30h by 30h block with lmmm, clears CA30h and sets the delay to 80h.
+intro_16_frame_d:
+	call delay_tick
 	ret nz
 	call screen_off
 	call clear_sprites
@@ -378,15 +375,15 @@ nz_off:
 	call set_color
 	ld b,002h
 	ld de,0dc00h
-	ld hl,l8c40h
-	call sub_8b92h
+	ld hl,spr_frame_d
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
 	ld hl,00e3eh
-	call sub_900ch
+	call frame_draw
 	ld hl,090d0h
 	ld de,03050h
 	ld bc,03030h
@@ -396,9 +393,9 @@ nz_off:
 	xor a
 	ld (0ca30h),a
 	ld de,00080h
-	jp l8144h
-; 830Ah. Counts CA30h up. DE is sprite_attr and B is 2.
-b_02s:
+	jp step_set_delay
+; 830Ah. Step 17h. Adds 1 to CA30h. While bit 3 is clear it puts spr_frame_d, otherwise it hides the 2 sprites. When the delay ends it clears the sprites, calls pose_load with 1 and sets the delay to 20h.
+intro_17_blink_2:
 	ld hl,0ca30h
 	inc (hl)
 	ld de,0dc00h
@@ -406,46 +403,46 @@ b_02s:
 	ld hl,0ca30h
 	bit 3,(hl)
 	jr nz,l8322h
-	ld hl,l8c40h
-	call sub_8b92h
+	ld hl,spr_frame_d
+	call sprites_put
 	jr l8325h
 ; 8322h. Calls 8B88h. Returns when 87F5h is NZ.
 c_88a:
 l8322h:
-	call sub_8b88h
+	call sprites_hide
 l8325h:
-	call sub_87f5h
+	call delay_tick
 	ret nz
 	call clear_sprites
 	ld a,001h
-	call sub_8ce0h
+	call pose_load
 	ld de,00020h
-	jp l8144h
-; 8337h. Calls 87F5h and returns when that is NZ.
-nz_f5c:
-	call sub_87f5h
+	jp step_set_delay
+; 8337h. Step 18h. Waits for the delay, then goes to the next step.
+intro_18_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 833Eh. A is 1 and it calls 8DAAh. CA30h set returns.
-a_01d:
+	jp step_next
+; 833Eh. Step 19h. Calls pose_move with 1. When CA30h is 0 it sets the delay to 20h.
+intro_19_pose_1_move:
 	ld a,001h
-	call sub_8daah
+	call pose_move
 	ld a,(0ca30h)
 	and a
 	ret nz
 	ld de,00020h
-	jp l8144h
-; 834Eh. Calls 87F5h and returns when that is NZ, then calls clear_sprites.
-nz_clr:
-	call sub_87f5h
+	jp step_set_delay
+; 834Eh. Step 1Ah. Waits for the delay. Clears the sprites, copies a block with lmmm_1050 from C0C0h, puts the 2 sprites of spr_msg5, clears CA30h and goes to the next step.
+intro_1a_pic_5:
+	call delay_tick
 	ret nz
 	call clear_sprites
 	ld hl,0c0c0h
-	call sub_887eh
+	call lmmm_1050
 	ld b,002h
 	ld de,0dc00h
-	ld hl,l8c61h
-	call sub_8b92h
+	ld hl,spr_msg5
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0001fh
@@ -453,9 +450,9 @@ nz_clr:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 837Ah. Counts CA30h up. That byte compared with 60h.
-cp_60:
+	jp step_next
+; 837Ah. Step 1Bh. CA30h counts up and wraps at 60h. Calls pic_anim_c. While bit 3 is clear it puts spr_msg5, otherwise it hides the 2 sprites. Runs text_run with message 5.
+intro_1b_talk5:
 	ld hl,0ca30h
 	inc (hl)
 	ld a,(hl)
@@ -463,52 +460,52 @@ cp_60:
 	jr nz,l8385h
 	ld (hl),000h
 l8385h:
-	call sub_8871h
+	call pic_anim_c
 	ld de,0dc00h
 	ld b,002h
 	ld hl,0ca30h
 	bit 3,(hl)
 	jr nz,l839ch
-	ld hl,l8c61h
-	call sub_8b92h
+	ld hl,spr_msg5
+	call sprites_put
 	jr l839fh
 ; 839Ch. Calls 8B88h with A of 5 and jumps to 8E2Fh.
 a_05j:
 l839ch:
-	call sub_8b88h
+	call sprites_hide
 l839fh:
 	ld a,005h
-	jp l8e2fh
-; 83A4h. A is 2 and it calls 8CE0h.
-a_02c:
+	jp text_run
+; 83A4h. Step 1Ch. Calls pose_load with 2 and sets the delay to 20h.
+intro_1c_pose_2:
 	ld a,002h
-	call sub_8ce0h
+	call pose_load
 	ld de,00020h
-	jp l8144h
-; 83AFh. Calls 87F5h and returns when that is NZ.
-nz_f5d:
-	call sub_87f5h
+	jp step_set_delay
+; 83AFh. Step 1Dh. Waits for the delay, then goes to the next step.
+intro_1d_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 83B6h. A is 2 and it calls 8DAAh. CA30h set returns.
-a_02d:
+	jp step_next
+; 83B6h. Step 1Eh. Calls pose_move with 2. When CA30h is 0 it sets the delay to 20h.
+intro_1e_pose_2_move:
 	ld a,002h
-	call sub_8daah
+	call pose_move
 	ld a,(0ca30h)
 	and a
 	ret nz
 	ld de,00020h
-	jp l8144h
-; 83C6h. Calls 87F5h and returns when that is NZ, then calls screen_off.
-nz_offb:
-	call sub_87f5h
+	jp step_set_delay
+; 83C6h. Step 1Fh. Waits for the delay. Blanks the screen, clears the sprites and the scroll, sets the palette pal_msg6, copies a block, calls call_7b48_pair twice, draws a line, puts the 6 sprites of spr_msg6_full, fills 60h bytes at DA00h with 5, clears CA30h and sets the delay to 20h.
+intro_1f_frame_e:
+	call delay_tick
 	ret nz
 	call screen_off
 	call clear_sprites
 	call clear_scroll
-	ld hl,l8f5eh
+	ld hl,pal_msg6
 	call set_colors
-	ld hl,l8000h
+	ld hl,08000h
 	ld de,01050h
 	ld bc,05838h
 	ld a,001h
@@ -528,8 +525,8 @@ nz_offb:
 	call line_x
 	ld b,006h
 	ld de,0dc00h
-	ld hl,l8cc8h
-	call sub_8b92h
+	ld hl,spr_msg6_full
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0005fh
@@ -539,48 +536,48 @@ nz_offb:
 	xor a
 	ld (0ca30h),a
 	ld de,00020h
-	jp l8144h
-; 842Ah. Calls 90AEh, then 87F5h, and returns when that is NZ.
-c_ae:
-	call sub_90aeh
-	call sub_87f5h
+	jp step_set_delay
+; 842Ah. Step 20h. Calls sprites_wobble and the delay. At 0 it goes to the next step.
+intro_20_wobble_wait:
+	call sprites_wobble
+	call delay_tick
 	ret nz
-	jp l8148h
-; 8434h. Calls 87F5h, then 90AEh, then tick_0d.
-c_b55:
-	call sub_87f5h
-	call sub_90aeh
+	jp step_next
+; 8434h. Step 21h. Calls the delay and sprites_wobble, then 7B55h. Runs text_run with message 6.
+intro_21_talk6:
+	call delay_tick
+	call sprites_wobble
 	call 07b55h
 	ld a,006h
-	jp l8e2fh
-; 8442h. Calls clear_sprites and blank_on, then calls 7B5Dh with A of 0.
-c_b5d:
+	jp text_run
+; 8442h. Step 22h. Clears the sprites, blanks the screen, calls 7B5Dh with 0 and 1, sets the palette pal_msg7, draws a rect at 6C44h (H,L 8646h, colour 6), sets CA31h to 28h and goes to the next step.
+intro_22_frame_f:
 	call clear_sprites
 	call blank_on
 	xor a
 	call 07b5dh
 	ld a,001h
 	call 07b5dh
-	ld hl,l8f83h
+	ld hl,pal_msg7
 	call set_colors
-	ld hl,l8646h
+	ld hl,08646h
 	ld de,06c44h
 	ld c,006h
 	xor a
 	call rect
 	ld a,028h
 	ld (0ca31h),a
-	jp l8148h
-; 846Bh. Calls 89F6h. CA31h set returns.
-c_f6:
-	call sub_89f6h
+	jp step_next
+; 846Bh. Step 23h. Calls reveal_d. When CA31h is 0 it puts the 2 sprites of spr_msg7_a, fills 20h bytes at DA00h with 7, clears CA30h and goes to the next step.
+intro_23_reveal_7:
+	call reveal_d
 	ld a,(0ca31h)
 	and a
 	ret nz
 	ld b,002h
 	ld de,0dc00h
-	ld hl,l8c55h
-	call sub_8b92h
+	ld hl,spr_msg7_a
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0001fh
@@ -588,9 +585,9 @@ c_f6:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 8492h. DE is sprite_attr and B is 2. Counts CA30h up.
-b_02b:
+	jp step_next
+; 8492h. Step 24h. Adds 1 to CA30h. While bit 3 is set it puts spr_msg7_a or spr_msg7_b (bits 4 and 5 pick), otherwise it hides the 2 sprites. Runs text_run with message 7.
+intro_24_talk7:
 	ld de,0dc00h
 	ld b,002h
 	ld hl,0ca30h
@@ -599,78 +596,78 @@ b_02b:
 	jr z,l84afh
 	ld a,(hl)
 	and 030h
-	ld hl,l8c55h
+	ld hl,spr_msg7_a
 	jr nz,l84aah
-	ld hl,l8c5bh
+	ld hl,spr_msg7_b
 l84aah:
-	call sub_8b92h
+	call sprites_put
 	jr l84b2h
 ; 84AFh. Calls 8B88h with A of 7 and jumps to 8E2Fh.
 a_07j:
 l84afh:
-	call sub_8b88h
+	call sprites_hide
 l84b2h:
 	ld a,007h
-	jp l8e2fh
-; 84B7h. A is 3 and it calls 8CE0h.
-a_03c:
+	jp text_run
+; 84B7h. Step 25h. Calls pose_load with 3 and sets the delay to 20h.
+intro_25_pose_3:
 	ld a,003h
-	call sub_8ce0h
+	call pose_load
 	ld de,00020h
-	jp l8144h
-; 84C2h. Calls 87F5h and returns when that is NZ.
-nz_f5e:
-	call sub_87f5h
+	jp step_set_delay
+; 84C2h. Step 26h. Waits for the delay, then goes to the next step.
+intro_26_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 84C9h. A is 3 and it calls 8DAAh. CA30h set returns.
-a_03d:
+	jp step_next
+; 84C9h. Step 27h. Calls pose_move with 3. When CA30h is 0 it sets the delay to 20h.
+intro_27_pose_3_move:
 	ld a,003h
-	call sub_8daah
+	call pose_move
 	ld a,(0ca30h)
 	and a
 	ret nz
 	ld de,00020h
-	jp l8144h
-; 84D9h. Calls 87F5h and returns when that is NZ.
-nz_f5f:
-	call sub_87f5h
+	jp step_set_delay
+; 84D9h. Step 28h. Waits for the delay, then goes to the next step.
+intro_28_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 84E0h. Calls clear_sprites and blank_on. HL is 8646h.
-hl_46:
+	jp step_next
+; 84E0h. Step 29h. Clears the sprites, blanks the screen, calls frame_draw with HL 8646h, copies a 50h by 40h block with lmmm from A8h,0 to the 9848h position and sets the delay to 20h.
+intro_29_frame_g:
 	call clear_sprites
 	call blank_on
-	ld hl,l8646h
-	call sub_900ch
+	ld hl,08646h
+	call frame_draw
 	ld hl,000a8h
 	ld de,l9848h
 	ld bc,05040h
 	ld a,0c8h
 	call lmmm
 	ld de,00020h
-	jp l8144h
-; 8500h. B is 1 and DE is sprite_attr. HL is 8C46h.
-b_01h:
+	jp step_set_delay
+; 8500h. Step 2Ah. Puts the sprite of spr_choice_a, fills 10h bytes at DA00h with 7 and calls the delay. At 0 it clears CA30h and E900h, sets CA32h to FFh and goes to the next step.
+intro_2a_choose:
 	ld b,001h
 	ld de,0dc00h
-	ld hl,l8c46h
-	call sub_8b92h
+	ld hl,spr_choice_a
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0000fh
 	ld (hl),007h
 	ldir
-	call sub_87f5h
+	call delay_tick
 	ret nz
 	xor a
 	ld (0ca30h),a
 	ld (0e900h),a
 	dec a
 	ld (0ca32h),a
-	jp l8148h
-; 852Ah. DE is sprite_attr and B is 1. Bit 3 of CA30h set jumps to 854Dh.
-b_01s:
+	jp step_next
+; 852Ah. Step 2Bh. While bit 3 of CA30h is clear it puts spr_choice_a, spr_choice_b or spr_choice_c by E900h, otherwise it hides the sprite. Adds 1 to CA30h and calls strip_step. When that ends it puts the 2 sprites of spr_msg8, clears CA30h and goes to the next step.
+intro_2b_choose:
 	ld de,0dc00h
 	ld b,001h
 	ld hl,0ca30h
@@ -678,28 +675,28 @@ b_01s:
 	jr nz,l854dh
 	ld a,(0e900h)
 	and a
-	ld hl,l8c46h
+	ld hl,spr_choice_a
 	jr z,l8548h
 	dec a
-	ld hl,l8c49h
+	ld hl,spr_choice_b
 	jr z,l8548h
-	ld hl,l8c4ch
+	ld hl,spr_choice_c
 l8548h:
-	call sub_8b92h
+	call sprites_put
 	jr l8550h
 ; 854Dh. Calls 8B88h and counts CA30h up.
 up_a9:
 l854dh:
-	call sub_8b88h
+	call sprites_hide
 l8550h:
 	ld hl,0ca30h
 	inc (hl)
-	call sub_88a9h
+	call strip_step
 	ret nz
 	ld b,002h
 	ld de,0dc00h
-	ld hl,l8c67h
-	call sub_8b92h
+	ld hl,spr_msg8
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0001fh
@@ -707,28 +704,28 @@ l8550h:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 8577h. DE is sprite_attr and B is 2. Bit 3 of CA30h set jumps to 858Bh.
-b_02t:
+	jp step_next
+; 8577h. Step 2Ch. While bit 3 of CA30h is clear it puts spr_msg8, otherwise it hides the 2 sprites. Counts CA30h down. Runs text_run with message 8.
+intro_2c_talk8:
 	ld de,0dc00h
 	ld b,002h
 	ld hl,0ca30h
 	bit 3,(hl)
 	jr nz,l858bh
-	ld hl,l8c67h
-	call sub_8b92h
+	ld hl,spr_msg8
+	call sprites_put
 	jr l858eh
 ; 858Bh. Calls 8B88h and counts CA30h down. A is 8.
 dn_30:
 l858bh:
-	call sub_8b88h
+	call sprites_hide
 l858eh:
 	ld hl,0ca30h
 	dec (hl)
 	ld a,008h
-	jp l8e2fh
-; 8597h. Calls clear_sprites and blank_on. HL is 0E3Eh and DE is 6444h.
-hl_3eb:
+	jp text_run
+; 8597h. Step 2Dh. Clears the sprites, blanks the screen, draws a rect at 6444h (H,L 0E3Eh, colour 6), sets CA31h to 28h and goes to the next step.
+intro_2d_frame_h:
 	call clear_sprites
 	call blank_on
 	ld hl,00e3eh
@@ -738,17 +735,17 @@ hl_3eb:
 	call rect
 	ld a,028h
 	ld (0ca31h),a
-	jp l8148h
-; 85B1h. Calls 8A14h. CA31h set returns.
-c_a14:
-	call sub_8a14h
+	jp step_next
+; 85B1h. Step 2Eh. Calls reveal_e. When CA31h is 0 it puts the 2 sprites of spr_msg9_a, fills 20h bytes at DA00h with 7, clears CA30h and goes to the next step.
+intro_2e_reveal_9:
+	call reveal_e
 	ld a,(0ca31h)
 	and a
 	ret nz
 	ld b,002h
-	ld hl,l8bf8h
+	ld hl,spr_msg9_a
 	ld de,0dc00h
-	call sub_8b92h
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0001fh
@@ -756,9 +753,9 @@ c_a14:
 	ldir
 	xor a
 	ld (0ca30h),a
-	jp l8148h
-; 85D8h. DE is sprite_attr and B is 2. Counts CA30h up.
-b_02u:
+	jp step_next
+; 85D8h. Step 2Fh. Adds 1 to CA30h. While bit 3 is set it puts spr_msg9_a or spr_msg9_b (bits 4 and 5 pick), otherwise it hides the 2 sprites. Runs text_run with message 9.
+intro_2f_talk9:
 	ld de,0dc00h
 	ld b,002h
 	ld hl,0ca30h
@@ -767,71 +764,70 @@ b_02u:
 	jr z,l85f5h
 	ld a,(hl)
 	and 030h
-	ld hl,l8bf8h
+	ld hl,spr_msg9_a
 	jr nz,l85f0h
-	ld hl,l8bfeh
+	ld hl,spr_msg9_b
 l85f0h:
-	call sub_8b92h
+	call sprites_put
 	jr l85f8h
 ; 85F5h. Calls 8B88h with A of 9 and jumps to 8E2Fh.
 a_09j:
 l85f5h:
-	call sub_8b88h
+	call sprites_hide
 l85f8h:
 	ld a,009h
-	jp l8e2fh
-; 85FDh. Calls clear_sprites. A is 4 and it calls 8CE0h.
-a_04c:
+	jp text_run
+; 85FDh. Step 30h. Clears the sprites, calls pose_load with 4 and sets the delay to 20h.
+intro_30_pose_4:
 	call clear_sprites
 	ld a,004h
-	call sub_8ce0h
+	call pose_load
 	ld de,00020h
-	jp l8144h
-; 860Bh. Calls 87F5h and returns when that is NZ.
-nz_f5g:
-	call sub_87f5h
+	jp step_set_delay
+; 860Bh. Step 31h. Waits for the delay, then goes to the next step.
+intro_31_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 8612h. A is 4 and it calls 8DAAh. CA30h set returns.
-a_04d:
+	jp step_next
+; 8612h. Step 32h. Calls pose_move with 4. When CA30h is 0 it sets the delay to 20h.
+intro_32_pose_4_move:
 	ld a,004h
-	call sub_8daah
+	call pose_move
 	ld a,(0ca30h)
 	and a
 	ret nz
 	ld de,00020h
-	jp l8144h
-; 8622h. Calls 87F5h and returns when that is NZ, then calls clear_sprites.
-nz_clrb:
-	call sub_87f5h
+	jp step_set_delay
+; 8622h. Step 33h. Waits for the delay. Clears the sprites, blanks the screen, calls frame_draw with HL 0E3Eh, copies a 48h by 28h block with lmmm and sets the delay to 20h.
+intro_33_frame_i:
+	call delay_tick
 	ret nz
 	call clear_sprites
 	call blank_on
 	ld hl,00e3eh
-	call sub_900ch
+	call frame_draw
 	ld hl,050a8h
 	ld de,02848h
 	ld bc,04828h
 	ld a,0c8h
 	call lmmm
 	ld de,00020h
-	jp l8144h
-; 8646h. Calls 87F5h and returns when that is NZ. BC is 0014h.
-nz_bc:
-l8646h:
-	call sub_87f5h
+	jp step_set_delay
+; 8646h. Step 34h. Waits for the delay. Copies spr_msgA_0 to DC08h, unpacks col_msgA_0 to DA20h, puts the 2 sprites of spr_msgA_row, fills 20h bytes at DA00h with 7, clears CA30h and sets the delay to 0.
+intro_34_faces:
+	call delay_tick
 	ret nz
 	ld bc,00014h
-	ld hl,l8c04h
+	ld hl,spr_msgA_0
 	ld de,0dc08h
 	ldir
 	ld hl,0da20h
-	ld de,l8cb5h
+	ld de,col_msgA_0
 	call unpack
 	ld b,002h
-	ld hl,l8c4fh
+	ld hl,spr_msgA_row
 	ld de,0dc00h
-	call sub_8b92h
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0001fh
@@ -840,10 +836,10 @@ l8646h:
 	xor a
 	ld (0ca30h),a
 	ld de,00000h
-	jp l8144h
-; 8680h. Calls 87F5h. CA2Fh compared with FFh.
-cp_ff2:
-	call sub_87f5h
+	jp step_set_delay
+; 8680h. Step 35h. Calls the delay. Every 4 or 8 ticks (CA2Fh picks) CA30h cycles 0 to 2 and pic_anim_d runs. Puts the matching spr_msgA frame and its col_msgA colours, and the 2 sprites of spr_msgA_row. Runs text_run with message 0Ah.
+intro_35_talkA:
+	call delay_tick
 	ld a,(0ca2fh)
 	cp 0ffh
 	ld c,003h
@@ -860,22 +856,22 @@ l868eh:
 	jr nz,l869fh
 	ld (hl),000h
 l869fh:
-	call sub_8984h
+	call pic_anim_d
 l86a2h:
 	ld a,(0ca2fh)
 	cp 0ffh
 	jr c,l86d6h
 	ld a,(0ca30h)
-	ld hl,l8c04h
-	ld de,l8cb5h
+	ld hl,spr_msgA_0
+	ld de,col_msgA_0
 	and a
 	jr z,l86c4h
-	ld hl,l8c18h
-	ld de,l8cbeh
+	ld hl,spr_msgA_1
+	ld de,col_msgA_1
 	dec a
 	jr z,l86c4h
-	ld hl,l8c2ch
-	ld de,l8cc3h
+	ld hl,spr_msgA_2
+	ld de,col_msgA_2
 l86c4h:
 	push de
 	ld de,0dc08h
@@ -890,40 +886,40 @@ de_08:
 l86d6h:
 	ld de,0dc08h
 	ld b,005h
-	call sub_8b88h
+	call sprites_hide
 l86deh:
 	ld de,0dc00h
 	ld b,002h
 	ld hl,0ca2eh
 	bit 3,(hl)
 	jr nz,l86f2h
-	ld hl,l8c4fh
-	call sub_8b92h
+	ld hl,spr_msgA_row
+	call sprites_put
 	jr l86f5h
 ; 86F2h. Calls 8B88h with A of 0Ah and jumps to 8E2Fh.
 a_0aj:
 l86f2h:
-	call sub_8b88h
+	call sprites_hide
 l86f5h:
 	ld a,00ah
-	jp l8e2fh
-; 86FAh. Calls clear_sprites and blank_on. DE is 0040h.
-de_40:
+	jp text_run
+; 86FAh. Step 36h. Clears the sprites, blanks the screen and sets the delay to 40h.
+intro_36_pause:
 	call clear_sprites
 	call blank_on
 	ld de,00040h
-	jp l8144h
-; 8706h. Calls 87F5h and returns when that is NZ. Otherwise clears CA30h.
-clr_30:
-	call sub_87f5h
+	jp step_set_delay
+; 8706h. Step 37h. Waits for the delay. Clears CA30h and sets the delay to 0.
+intro_37_wait_clear:
+	call delay_tick
 	ret nz
 	xor a
 	ld (0ca30h),a
 	ld de,00000h
-	jp l8144h
-; 8714h. Calls 87F5h. CA2Eh masked to 0Fh set returns.
-msk_2e:
-	call sub_87f5h
+	jp step_set_delay
+; 8714h. Step 38h. Calls the delay. Every 16 ticks: CA30h of 9 sets the delay to 80h and goes to the next step. Otherwise it calls rect_step and blit_step and adds 1 to CA30h.
+intro_38_frames:
+	call delay_tick
 	ld a,(0ca2eh)
 	and 00fh
 	ret nz
@@ -931,40 +927,40 @@ msk_2e:
 	ld a,(hl)
 	cp 009h
 	ld de,00080h
-	jp z,l8144h
-	call sub_9046h
-	call sub_906fh
+	jp z,step_set_delay
+	call rect_step
+	call blit_step
 	ld hl,0ca30h
 	inc (hl)
 	ret
-; 8734h. Calls 87F5h and returns when that is NZ.
-nz_f5h:
-	call sub_87f5h
+; 8734h. Step 39h. Waits for the delay, then goes to the next step.
+intro_39_wait:
+	call delay_tick
 	ret nz
-	jp l8148h
-; 873Bh. Calls 90F7h and returns when that is NZ.
-nz_f7b:
-	call sub_90f7h
+	jp step_next
+; 873Bh. Step 3Ah. Dims the VRAM palette with fade_vram_step. When it is black it goes to the next step.
+intro_3a_fade_out:
+	call fade_vram_step
 	ret nz
-	jp l8148h
-; 8742h. Calls blank_on and 9152h. HL is E900h.
-c_152:
+	jp step_next
+; 8742h. Step 3Bh. Blanks the screen, clears E900h, sets the palette, calls copy_pic_a and goes to the next step.
+intro_3b_reload:
 	call blank_on
-	call sub_9152h
+	call pal_clear
 	ld hl,0e900h
 	call set_colors
-	call sub_8a2dh
-	jp l8148h
-; 8754h. Calls 87F5h. DE is 9238h.
-de_238:
-	call sub_87f5h
-	ld de,l9238h
-	call sub_916fh
+	call copy_pic_a
+	jp step_next
+; 8754h. Step 3Ch. Calls the delay and raises E900h towards pal_fade_b every 8 ticks. While it differs it returns. Then it puts the 12 sprites of spr_final_a, fills C0h bytes at DA00h with 7, clears CA30h and sets the delay to FFh.
+intro_3c_fade_up:
+	call delay_tick
+	ld de,pal_fade_b
+	call pal_step_up_8
 	ret nz
 	ld b,00ch
-	ld hl,08c6dh
+	ld hl,spr_final_a
 	ld de,0dc00h
-	call sub_8b92h
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,000bfh
@@ -973,9 +969,9 @@ de_238:
 	xor a
 	ld (0ca30h),a
 	ld de,000ffh
-	jp l8144h
-; 8780h. DE is sprite_attr and B is 0Ch. CA2Eh compared with 40h.
-b_0cs:
+	jp step_set_delay
+; 8780h. Step 3Dh. While the low byte of CA2Eh is 40h or more and bit 3 of CA30h is set, it puts spr_final_a or spr_final_b (bits 4 and 5 pick); otherwise it hides the 12 sprites. Calls the delay. At 0 it calls pal_load_init and goes to the next step.
+intro_3d_final:
 	ld de,0dc00h
 	ld b,00ch
 	ld a,(0ca2eh)
@@ -987,133 +983,97 @@ b_0cs:
 	jr z,l87a4h
 	ld a,(hl)
 	and 030h
-	ld hl,08c6dh
+	ld hl,spr_final_a
 	jr nz,l879fh
-	ld hl,l8c91h
+	ld hl,spr_final_b
 l879fh:
-	call sub_8b92h
+	call sprites_put
 	jr l87a7h
 ; 87A4h. Calls 8B88h. Returns when 87F5h is NZ.
 c_f0:
 l87a4h:
-	call sub_8b88h
+	call sprites_hide
 l87a7h:
-	call sub_87f5h
+	call delay_tick
 	ret nz
-	call sub_91f0h
-	jp l8148h
-; 87B1h. Returns when bit 0 of tick is set.
-bit0_tk:
+	call pal_load_init
+	jp step_next
+; 87B1h. Step 3Eh. Only when bit 0 of CA03h is clear: raises E900h towards pal_white. When it matches it clears the sprites, calls 6E29h and goes to the next step.
+intro_3e_fade_white:
 	ld a,(0ca03h)
 	and 001h
 	ret nz
-	ld de,l9278h
-	call sub_9175h
+	ld de,pal_white
+	call pal_step_up
 	ret nz
 	call clear_sprites
 	call 06e29h
-	jp l8148h
-; 87C7h. Returns when the low 3 bits of tick are set.
-bit_07t:
+	jp step_next
+; 87C7h. Step 3Fh. Only when the low 3 bits of CA03h are 0: lowers E900h towards pal_fade_d. When it matches it sets the delay to 100h.
+intro_3f_fade_back:
 	ld a,(0ca03h)
 	and 007h
 	ret nz
-	ld de,l9298h
+	ld de,pal_fade_d
 	ld a,001h
-	call sub_9177h
+	call pal_step
 	ret nz
 	ld de,00100h
-	jp l8144h
-; 87DCh. Calls 87F5h and returns when that is NZ, then calls stub_f6.
-c_be8:
-	call sub_87f5h
+	jp step_set_delay
+; 87DCh. Step 40h. Waits for the delay, calls 6BE8h and goes to the next step.
+intro_40_wait_be8:
+	call delay_tick
 	ret nz
 	call 06be8h
-	jp l8148h
-; 87E6h. Returns when the low 2 bits of tick are set.
-bit_03t:
+	jp step_next
+; 87E6h. Step 41h. Only when the low 2 bits of CA03h are 0: calls fade_vram_step. When it is black it clears CA2Ch.
+intro_41_end:
 	ld a,(0ca03h)
 	and 003h
 	ret nz
-	call sub_90f7h
+	call fade_vram_step
 	ret nz
 	xor a
 	ld (0ca2ch),a
 	ret
-; 87F5h. Counts the word at CA2Eh down. Returns when it is 0.
-dn_2e:
-sub_87f5h:
+; 87F5h. Counts the word at CA2Eh down. Z when it reaches 0.
+delay_tick:
 	ld bc,(0ca2eh)
 	dec bc
 	ld (0ca2eh),bc
 	ld a,b
 	or c
 	ret
-; 8801h. L is CA31h plus 38h. H is B8h. DE is C870h. BC is 1010h.
-hl_b8:
-sub_8801h:
+; 8801h. HL is B8h and CA31h plus 38h, DE is C870h and BC is 1010h. Falls into blit_p1.
+blit_pic_a:
 	ld a,(0ca31h)
 	add a,038h
 	ld l,a
 	ld h,0b8h
 	ld de,0c870h
 	ld bc,01010h
-; 880Fh. A is 1 and it jumps to hmmm.
-a_hmm:
-sub_880fh:
+; 880Fh. Copies a block on page 1 (hmmm with A of 1).
+blit_p1:
 	ld a,001h
 	jp hmmm
-; 8814h. CA30h masked to 78h selects a word at 882Ah. DE is C85Fh. BC is 2028h.
-msk_78:
-sub_8814h:
+; 8814h. A word of anim_src_a picked by (CA30h and 78h) / 8 is the source. Copies a block to C85Fh with blit_p1 (BC is 2028h).
+pic_anim_a:
 	ld a,(0ca30h)
 	and 078h
 	rra
 	rra
 	rra
-	ld hl,l882ah
+	ld hl,anim_src_a
 	call lookup_word
 	ld de,0c85fh
 	ld bc,02028h
-	jr sub_880fh
-l882ah:
-	ld c,b
-	ret po
-	ld c,b
-	ret po
-	ld c,b
-	ret po
-	ld c,b
-	ret po
-	ld c,b
-	ret po
-	ld c,b
-	ret po
-	ld c,b
-	ret po
-	ld (hl),b
-	ret po
-	ld (hl),b
-	ret nz
-	ld (hl),b
-	ret nz
-	ld (hl),b
-	ret nz
-l8840h:
-	ld (hl),b
-	ret nz
-	ld (hl),b
-	ret nz
-	ld (hl),b
-	ret nz
-	ld (hl),b
-	ret nz
-l8848h:
-	ld (hl),b
-	ret po
-; 884Ah. CA30h masked to 70h selects a word at 8861h. DE is 2850h. BC is 2020h.
-msk_70:
-sub_884ah:
+	jr blit_p1
+; 882Ah. Sixteen words picked by (CA30h and 78h) / 8: the (X, Y) source of the copy in pic_anim_a.
+anim_src_a:
+	defw 0e048h,0e048h,0e048h,0e048h,0e048h,0e048h,0e048h,0e070h
+	defw 0c070h,0c070h,0c070h,0c070h,0c070h,0c070h,0c070h,0e070h
+; 884Ah. A word of anim_src_b picked by (CA30h and 70h) / 16 is the source. Copies a block to 2850h with blit_p1 (BC is 2020h).
+pic_anim_b:
 	ld a,(0ca30h)
 l884dh:
 	and 070h
@@ -1122,103 +1082,62 @@ l884fh:
 	rra
 	rra
 	rra
-	ld hl,l8861h
+	ld hl,anim_src_b
 	call lookup_word
 	ld de,02850h
 	ld bc,02020h
-	jr sub_880fh
-l8861h:
-	jr nz,l887bh
-	jr nz,$+26
-	jr nz,$+26
-	nop
-	ret po
-	jr nz,$-30
-	jr nz,l884dh
-	jr nz,l884fh
-	nop
-	ret po
-; 8871h. CA30h masked to 3Ch selects a word at 8889h.
-msk_3c:
-sub_8871h:
+	jr blit_p1
+; 8861h. Eight words picked by (CA30h and 70h) / 16: the (X, Y) source of the copy in pic_anim_b.
+anim_src_b:
+	defw 01820h,01820h,01820h,0e000h,0e020h,0e020h,0e020h,0e000h
+; 8871h. A word of anim_src_c picked by (CA30h and 3Ch) / 4 is the source. Falls into lmmm_1050.
+pic_anim_c:
 	ld a,(0ca30h)
 	and 03ch
 	rra
 	rra
-	ld hl,l8889h
+	ld hl,anim_src_c
 l887bh:
 	call lookup_word
-; 887Eh. DE is 1050h, BC is 2020h, and A is C8h. Jumps to lmmm.
-de_1050:
-sub_887eh:
+; 887Eh. DE is 1050h and BC is 2020h. lmmm with A of C8h.
+lmmm_1050:
 	ld de,01050h
 	ld bc,02020h
 	ld a,0c8h
 	jp lmmm
-l8889h:
-	ret nz
-	ret nz
-	ret po
-	ret nz
-	ret nz
-	ret po
-	ret po
-	ret po
-	ret nz
-	ret po
-	ret po
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-	ret nz
-; 88A9h. CA30h masked to 7 set returns. Otherwise counts CA32h up and indexes 8903h.
-msk_07:
-sub_88a9h:
+; 8889h. Sixteen words picked by (CA30h and 3Ch) / 4: the (X, Y) source of the copy in pic_anim_c.
+anim_src_c:
+	defw 0c0c0h,0c0e0h,0e0c0h,0e0e0h,0e0c0h,0c0e0h,0c0c0h,0c0c0h
+	defw 0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h
+; 88A9h. Every 8 ticks of CA30h it adds 1 to CA32h and reads the frame from strip_seq (FFh ends and returns Z). Frames 5, 6 and 8 add 1 to E900h. Looks up the 6-byte record in strip_recs and calls strip_blit.
+strip_step:
 	ld a,(0ca30h)
 	and 007h
 	ret nz
 	ld hl,0ca32h
 	inc (hl)
 	ld a,(hl)
-	ld hl,l8903h
+	ld hl,strip_seq
 	call add_hl_a
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	cp 005h
-	call z,sub_88feh
+	call z,inc_e900
 	cp 006h
-	call z,sub_88feh
+	call z,inc_e900
 	cp 008h
-	call z,sub_88feh
+	call z,inc_e900
 	add a,a
 	add a,a
 	ld c,a
 	add a,a
 	add a,c
-	ld hl,l8918h
+	ld hl,strip_recs
 	call add_hl_a
-	call sub_88dbh
-; 88DBh. A zero byte at HL jumps to 88F6h. Otherwise the record supplies B, C, D, E, and HL.
-ld_rec:
-sub_88dbh:
+	call strip_blit
+; 88DBh. A record with a first byte of 0 skips 6 bytes. Otherwise it does a hmmm on page 3 with C, B, E, D and HL read from the record. Returns NZ.
+strip_blit:
 	ld a,(hl)
 	and a
 	jr z,l88f6h
@@ -1250,150 +1169,49 @@ l88f6h:
 	xor a
 	inc a
 	ret
-; 88FEh. Counts the byte at E900h up.
-inc_e9:
-sub_88feh:
+; 88FEh. Adds 1 to the byte at E900h.
+inc_e900:
 	ld hl,0e900h
 	inc (hl)
 	ret
-l8903h:
-	nop
-	ld bc,00302h
-	inc b
-	inc b
-	inc b
-	dec b
-	nop
-	ld bc,00302h
-	inc b
-	dec b
-	ld b,000h
-	ld bc,00702h
-	ex af,af'
-	rst 38h
-l8918h:
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	jr nz,$+66
-	ld c,b
-	and b
-	ret nc
-	ld d,b
-	jr nz,l8966h
-	ld c,b
-	and b
-	xor b
-	ex af,af'
-	ex af,af'
-	ld b,b
-	ld d,b
-	and b
-	sbc a,b
-	ret nz
-	ex af,af'
-	ld b,b
-	ld d,b
-	and b
-	or b
-	ex af,af'
-	jr nz,l8968h
-	ld c,b
-	or b
-	and b
-	ret z
-	ex af,af'
-	jr z,$+90
-	or b
-	ret po
-	ld h,b
-	ex af,af'
-	jr z,l89a5h
-	or b
-	ret nz
-	sbc a,b
-	ex af,af'
-	jr z,$+98
-	or b
-	cp b
-	ret z
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	djnz l8964h
-	ld (hl),b
-	and b
-	ret p
-	jr nc,l8961h
-l8961h:
-	nop
-	nop
-	nop
-l8964h:
-	nop
-	nop
-l8966h:
-	jr l8970h
-l8968h:
-	ld l,b
-	and b
-	ret pe
-	jr nc,l896dh
-l896dh:
-	nop
-	nop
-	nop
-l8970h:
-	nop
-	nop
-	ex af,af'
-	jr z,l89cdh
-	or b
-	ret z
-	sbc a,b
-	nop
-	nop
-	nop
-	nop
-	nop
-	nop
-	djnz l89b8h
-	ld e,b
-	and b
-	ret p
-	ld e,b
-; 8984h. CA30h selects a word at 8998h. DE is 2850h, BC is 3018h, and A is 3.
-word_98:
-sub_8984h:
+; 8903h. Frame numbers for strip_step, read one per step. FFh ends.
+strip_seq:
+	defb 000h,001h,002h,003h,004h,004h,004h,005h,000h,001h,002h
+	defb 003h,004h,005h,006h,000h,001h,002h,007h,008h,0ffh
+; 8918h. Eighteen 6-byte records for strip_blit: C, B, E, D, L, H of a hmmm on page 3. A first byte of 0 is an empty record.
+strip_recs:
+	defb 000h,000h,000h,000h,000h,000h
+	defb 020h,040h,048h,0a0h,0d0h,050h
+	defb 020h,040h,048h,0a0h,0a8h,008h
+	defb 008h,040h,050h,0a0h,098h,0c0h
+	defb 008h,040h,050h,0a0h,0b0h,008h
+	defb 020h,030h,048h,0b0h,0a0h,0c8h
+	defb 008h,028h,058h,0b0h,0e0h,060h
+	defb 008h,028h,060h,0b0h,0c0h,098h
+	defb 008h,028h,060h,0b0h,0b8h,0c8h
+	defb 000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h
+	defb 010h,008h,070h,0a0h,0f0h,030h
+	defb 000h,000h,000h,000h,000h,000h
+	defb 018h,008h,068h,0a0h,0e8h,030h
+	defb 000h,000h,000h,000h,000h,000h
+	defb 008h,028h,058h,0b0h,0c8h,098h
+	defb 000h,000h,000h,000h,000h,000h
+	defb 010h,038h,058h,0a0h,0f0h,058h
+; 8984h. A word of anim_src_d picked by CA30h is the source. hmmm on page 3 to 2850h with BC of 3018h.
+pic_anim_d:
 	ld a,(0ca30h)
-	ld hl,l8998h
+	ld hl,anim_src_d
 	call lookup_word
 	ld de,02850h
 	ld bc,03018h
 	ld a,003h
 	jp hmmm
-l8998h:
-	or b
-	ld d,b
-	ret pe
-	nop
-	xor b
-	sbc a,b
-; 899Eh. CA31h of 0 returns. Otherwise counts it down.
-z_31:
-sub_899eh:
+; 8998h. Three words picked by CA30h: the (X, Y) source of the copy in pic_anim_d.
+anim_src_d:
+	defw 050b0h,000e8h,098a8h
+; 899Eh. CA31h of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose position and size follow CA31h.
+reveal_a:
 	ld hl,0ca31h
 	ld a,(hl)
 	and a
@@ -1420,10 +1238,9 @@ l89b8h:
 l89bfh:
 	ld b,a
 	ld c,040h
-	jp sub_880fh
-; 89C5h. CA31h of 0 returns. Otherwise counts it down. H is that byte and L is 10h.
-z_31b:
-sub_89c5h:
+	jp blit_p1
+; 89C5h. CA31h of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose rows follow CA31h.
+reveal_b:
 	ld hl,0ca31h
 	ld a,(hl)
 	and a
@@ -1434,10 +1251,9 @@ l89cdh:
 	ld l,010h
 	ld de,01040h
 	ld bc,06040h
-	jp sub_880fh
-; 89D8h. CA31h of 0 returns. Otherwise counts it down and subtracts it from 28h.
-z_31c:
-sub_89d8h:
+	jp blit_p1
+; 89D8h. CA31h of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose position follows CA31h.
+reveal_c:
 	ld hl,0ca31h
 	ld a,(hl)
 	and a
@@ -1453,12 +1269,11 @@ sub_89d8h:
 l89eah:
 	ld l,a
 	ld h,018h
-	ld de,l8848h
+	ld de,08848h
 	ld bc,06840h
-	jp sub_880fh
-; 89F6h. CA31h of 0 returns. Otherwise counts it down and subtracts it from 28h.
-z_31d:
-sub_89f6h:
+	jp blit_p1
+; 89F6h. CA31h of 0 returns. Otherwise subtracts 1 from it and copies a block to B048h with blit_p1.
+reveal_d:
 	ld hl,0ca31h
 	ld a,(hl)
 	and a
@@ -1476,10 +1291,9 @@ l8a08h:
 	ld h,000h
 	ld de,0b048h
 	ld bc,04040h
-	jp sub_880fh
-; 8A14h. CA31h of 0 returns. Otherwise counts it down. L is 28h minus that byte, plus 30h.
-z_31e:
-sub_8a14h:
+	jp blit_p1
+; 8A14h. CA31h of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose position follows CA31h.
+reveal_e:
 	ld hl,0ca31h
 	ld a,(hl)
 	and a
@@ -1493,19 +1307,17 @@ sub_8a14h:
 	ld h,010h
 	ld de,01040h
 	ld bc,06040h
-	jp sub_880fh
-; 8A2Dh. HL is 0. DE is 4010h. BC is 80A8h. A is 1 and it jumps to hmmm.
-hl_0:
-sub_8a2dh:
+	jp blit_p1
+; 8A2Dh. hmmm on page 1 from 0,0 to 4010h with BC of 80A8h.
+copy_pic_a:
 	ld hl,00000h
 	ld de,04010h
 	ld bc,080a8h
 	ld a,001h
 	jp hmmm
-; 8A3Bh. Copies 14h byte pairs from 8B00h to E900h.
-cp_14b:
-sub_8a3bh:
-	ld de,l8b00h
+; 8A3Bh. Copies 14h pairs from bars_init_tab to E900h.
+bars_init:
+	ld de,bars_init_tab
 	ld hl,0e900h
 	ld b,014h
 l8a43h:
@@ -1519,9 +1331,8 @@ l8a43h:
 	inc hl
 	djnz l8a43h
 	ret
-; 8A4Eh. Walks 0Ah pairs at E900h, then 0Ah more.
-walk_0a:
-sub_8a4eh:
+; 8A4Eh. Steps 14h (state, length) pairs at E900h. Then draws 10 bars on each side with hmmv.
+bars_step:
 	ld hl,0e900h
 	push hl
 	ld b,00ah
@@ -1653,31 +1464,14 @@ l8ad1h:
 	pop bc
 	djnz l8ad1h
 	ret
-l8b00h:
-	ld bc,00104h
-	ld (bc),a
-	ld bc,00106h
-	ex af,af'
-	ld bc,0010ah
-	ex af,af'
-	ld bc,00102h
-	ld b,001h
-	inc b
-	ld bc,00106h
-	inc c
-	ld bc,0010ah
-	djnz l8b1ch
-	inc c
-l8b1ch:
-	ld bc,00114h
-	ld b,001h
-	inc c
-	ld bc,00108h
-	ld b,001h
-	ex af,af'
-; 8B28h. CA30h masked to 18h selects bytes at 8B53h and copies them to sprite_attr.
-msk_18:
-sub_8b28h:
+; 8B00h. Fourteen hex pairs (state, length) that bars_init copies to E900h.
+bars_init_tab:
+	defb 001h,004h,001h,002h,001h,006h,001h,008h,001h,00ah
+	defb 001h,008h,001h,002h,001h,006h,001h,004h,001h,006h
+	defb 001h,00ch,001h,00ah,001h,010h,001h,00ch,001h,014h
+	defb 001h,006h,001h,00ch,001h,008h,001h,006h,001h,008h
+; 8B28h. Picks a 12-byte frame of fx_frames by (CA30h and 18h) / 8, puts its 4 sprites at DC00h and unpacks fx_colors to DA00h.
+fx_put:
 	ld a,(0ca30h)
 	and 018h
 	rra
@@ -1688,7 +1482,7 @@ sub_8b28h:
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,l8b53h
+	ld hl,fx_frames
 	call add_hl_a
 	ld de,0dc00h
 	ld bc,004ffh
@@ -1699,58 +1493,19 @@ l8b41h:
 	inc de
 	djnz l8b41h
 	ld hl,0da00h
-	ld de,l8b83h
+	ld de,fx_colors
 	jp unpack
-l8b53h:
-	ld c,a
-	cp l
-	ld c,b
-l8b56h:
-	ld e,d
-	or d
-	ld c,b
-	ld h,l
-	call nz,06d78h
-	xor c
-	ld a,h
-	ld d,d
-	xor (hl)
-	ld c,h
-	ld e,b
-	jp 06550h
-	add a,070h
-	ld l,d
-l8b69h:
-	or l
-	ld (hl),h
-	ld c,h
-	xor a
-	ld d,h
-	ld e,(hl)
-	jp nz,06458h
-	jp nz,06a68h
-	cp l
-	ld l,h
-l8b77h:
-	ld c,e
-	or l
-	ld h,b
-	ld e,(hl)
-	cp e
-	ld e,h
-	ld h,h
-l8b7eh:
-	jp nz,0e064h
-	nop
-	nop
-l8b83h:
-	djnz $+6
-l8b85h:
-	jr nc,l8b8ah
-	nop
-; 8B88h. Stores E0h at DE and steps DE by 4, B times.
-st_e0:
-sub_8b88h:
+; 8B53h. Four frames of 12 bytes: 4 sprites of (Y, X, pattern) for fx_put.
+fx_frames:
+	defb 04fh,0bdh,048h,05ah,0b2h,048h,065h,0c4h,078h,06dh,0a9h,07ch
+	defb 052h,0aeh,04ch,058h,0c3h,050h,065h,0c6h,070h,06ah,0b5h,074h
+	defb 04ch,0afh,054h,05eh,0c2h,058h,064h,0c2h,068h,06ah,0bdh,06ch
+	defb 04bh,0b5h,060h,05eh,0bbh,05ch,064h,0c2h,064h,0e0h,000h,000h
+; 8B83h. Unpack stream that fx_put expands to DA00h.
+fx_colors:
+	defb 010h,004h,030h,003h,000h
+; 8B88h. Writes E0h to the Y of B sprite attributes at DE (4-byte stride).
+sprites_hide:
 	ld a,0e0h
 l8b8ah:
 	ld (de),a
@@ -1761,354 +1516,172 @@ l8b8dh:
 	inc de
 	djnz l8b8ah
 	ret
-; 8B92h. Copies 3 bytes to DE and steps DE once more, B times.
-ldi_3:
-sub_8b92h:
+; 8B92h. Copies B 3-byte records (Y, X, pattern) from HL to the attributes at DE, and skips each colour byte.
+sprites_put:
 	push bc
 	ldi
 	ldi
 	ldi
 	inc de
 	pop bc
-	djnz sub_8b92h
+	djnz sprites_put
 	ret
-l8b9eh:
-	ccf
-	ld c,b
-	and h
-	ccf
-	ld e,b
-	xor b
-	ld d,a
-	ld l,b
-	sub h
-	ld h,a
-	ld e,b
-	sbc a,b
-	ld h,a
-	ld l,b
-	sbc a,h
-l8badh:
-	ld c,b
-	jr $-114
-	ld b,a
-	ld d,b
-	sub b
-	ld e,a
-	jr z,l8b56h
-	ret po
-	nop
-	nop
-	ret po
-	nop
-	nop
-l8bbch:
-	ld b,a
-	ret nc
-	and h
-	ld b,a
-	ret po
-	xor b
-	ret po
-	nop
-	nop
-	ret po
-	nop
-	nop
-	ret po
-	nop
-	nop
-l8bcbh:
-	ld b,a
-	or b
-	and h
-	ld b,a
-l8bcfh:
-	ret nz
-	xor b
-	ld l,a
-	sub b
-	and b
-	ld h,a
-	or b
-	adc a,h
-	ld h,a
-	ret po
-	and b
-l8bdah:
-	ld c,a
-	jr z,l8b69h
-	ld e,a
-	jr nz,$-110
-	ld e,a
-	jr nc,l8b77h
-	ld l,a
-	jr nz,l8b7eh
-	ld l,a
-	jr nc,l8b85h
-l8be9h:
-	ld (hl),c
-	rrca
-	inc (hl)
-	ld b,a
-	ld d,b
-	and h
-	ld b,a
-	ld h,b
-	xor b
-	ld h,a
-	ld d,b
-	adc a,h
-	ret po
-	nop
-	nop
-l8bf8h:
-	ld c,a
-	ld b,b
-	and h
-	ld c,a
-	ld d,b
-	xor b
-l8bfeh:
-	ld d,a
-	djnz l8b8dh
-	ld e,a
-	ld c,b
-	sub b
-l8c04h:
-	ld c,l
-	ld a,(de)
-	nop
-	nop
-	ld c,e
-	jr nz,l8c0fh
-	nop
-	ld c,l
-	jr nz,l8c17h
-l8c0fh:
-	nop
-	ld (hl),b
-	ld h,c
-	djnz l8c14h
-l8c14h:
-	ld (hl),b
-	ld h,c
-	inc d
-l8c17h:
-	nop
-l8c18h:
-	ld c,l
-	dec e
-	inc c
-	nop
-	ld (hl),h
-	ld e,a
-	jr l8c20h
-l8c20h:
-	ld (hl),h
-	ld e,a
-	inc e
-	nop
-	ret po
-	nop
-	nop
-	nop
-	ret po
-	nop
-	nop
-	nop
-l8c2ch:
-	ld a,d
-	ld e,l
-	jr nz,l8c30h
-l8c30h:
-	ld a,d
-	ld e,l
-	inc h
-	nop
-	ret po
-	nop
-	nop
-	nop
-	ret po
-	nop
-	nop
-	nop
-	ret po
-	nop
-	nop
-	nop
-l8c40h:
-	ld d,a
-	jr nc,l8bcfh
-	ld c,a
-	ld c,b
-	xor b
-l8c46h:
-	ld h,(hl)
-	sub b
-	adc a,h
-l8c49h:
-	ld e,h
-	sub b
-	adc a,h
-l8c4ch:
-	ld d,b
-	sub b
-	adc a,h
-l8c4fh:
-	ld h,(hl)
-	djnz l8c82h
-	halt
-	djnz l8c89h
-l8c55h:
-	ld c,a
-	ret nz
-	and b
-	ret po
-	nop
-	nop
-l8c5bh:
-	ld l,c
-	add a,a
-	jr nc,l8cd8h
-	add a,a
-	inc (hl)
-l8c61h:
-	ld h,(hl)
-	ld h,l
-	jr nc,l8cdbh
-	ld h,l
-	inc (hl)
-l8c67h:
-	ld l,l
-	defb 0ddh,030h,07dh ;illegal sequence
-	inc (ix+027h)
-	xor b
-	inc (hl)
-	cpl
-	ld e,b
-	adc a,h
-	ccf
-	ld d,b
-	sub b
-	ccf
-	ld h,b
-	sub h
-	ld c,a
-	ld d,b
-	sbc a,b
-	ld c,a
-	ld h,b
-	sbc a,h
-	ld d,a
-	add a,b
-	and b
-l8c82h:
-	ld (hl),a
-	add a,b
-	and h
-	ld (hl),a
-	sub b
-	xor b
-	adc a,a
-l8c89h:
-	and b
-	sub h
-	sbc a,a
-	sub b
-	sbc a,b
-	sbc a,a
-	and b
-	sbc a,h
-l8c91h:
-	rla
-	ld d,b
-l8c93h:
-	and b
-	daa
-	add a,b
-l8c96h:
-	and h
-	daa
-	sub b
-l8c99h:
-	xor b
-	ld b,a
-	add a,b
-l8c9ch:
-	adc a,h
-	ld b,a
-	or b
-	and b
-	ld c,a
-	ld b,b
-	inc (hl)
-	ld (hl),a
-	and b
-	and b
-	add a,b
-	ld d,b
-	adc a,h
-	adc a,b
-	adc a,b
-	sub b
-	sbc a,b
-	ld c,b
-	sub b
-l8cafh:
-	sbc a,b
-	xor b
-	and b
-	ret po
-	nop
-	nop
-l8cb5h:
-	jr nz,l8cc2h
-	djnz l8cc0h
-	djnz $+13
-	djnz l8d04h
-	nop
-l8cbeh:
-	jr nz,$+13
-l8cc0h:
-	djnz l8d09h
-l8cc2h:
-	nop
-l8cc3h:
-	djnz l8cd0h
-	djnz l8d0eh
-	nop
-l8cc8h:
-	ld d,d
-	dec sp
-	jr nc,l8d2ch
-	dec sp
-	inc (hl)
-	ld c,b
-	ld c,b
-l8cd0h:
-	jr c,$+72
-	ld d,h
-	inc a
-	ld d,l
-	ld c,b
-	ld b,b
-	ld d,l
-l8cd8h:
-	ld d,h
-	ld b,h
-l8cdah:
-	ld (hl),a
-l8cdbh:
-	djnz l8d11h
-	ret po
-	nop
-	nop
-; 8CE0h. A selects a word at 8D05h. Clears CA31h and stores the next byte at CA30h.
-word_05:
-sub_8ce0h:
-	ld hl,l8d05h
+; 8B9Eh. Five sprites of (Y, X, pattern) for sprites_put. Message 1, first frame.
+spr_msg1_a:
+	defb 03fh,048h,0a4h
+	defb 03fh,058h,0a8h
+	defb 057h,068h,094h
+	defb 067h,058h,098h
+	defb 067h,068h,09ch
+; 8BADh. Five sprites of (Y, X, pattern) for sprites_put. Message 1, second frame.
+spr_msg1_b:
+	defb 048h,018h,08ch
+	defb 047h,050h,090h
+	defb 05fh,028h,0a0h
+	defb 0e0h,000h,000h
+	defb 0e0h,000h,000h
+; 8BBCh. Five sprites of (Y, X, pattern) for sprites_put. Message 3, first frame.
+spr_msg3_a:
+	defb 047h,0d0h,0a4h
+	defb 047h,0e0h,0a8h
+	defb 0e0h,000h,000h
+	defb 0e0h,000h,000h
+	defb 0e0h,000h,000h
+; 8BCBh. Five sprites of (Y, X, pattern) for sprites_put. Message 3, second frame.
+spr_msg3_b:
+	defb 047h,0b0h,0a4h
+	defb 047h,0c0h,0a8h
+	defb 06fh,090h,0a0h
+	defb 067h,0b0h,08ch
+	defb 067h,0e0h,0a0h
+; 8BDAh. Five sprites of (Y, X, pattern) for sprites_put. Message 4, first frame.
+spr_msg4_a:
+	defb 04fh,028h,08ch
+	defb 05fh,020h,090h
+	defb 05fh,030h,094h
+	defb 06fh,020h,098h
+	defb 06fh,030h,09ch
+; 8BE9h. Five sprites of (Y, X, pattern) for sprites_put. Message 4, second frame.
+spr_msg4_b:
+	defb 071h,00fh,034h
+	defb 047h,050h,0a4h
+	defb 047h,060h,0a8h
+	defb 067h,050h,08ch
+	defb 0e0h,000h,000h
+; 8BF8h. Two sprites of (Y, X, pattern) for sprites_put. Message 9, first frame.
+spr_msg9_a:
+	defb 04fh,040h,0a4h
+	defb 04fh,050h,0a8h
+; 8BFEh. Two sprites of (Y, X, pattern) for sprites_put. Message 9, second frame.
+spr_msg9_b:
+	defb 057h,010h,08ch
+	defb 05fh,048h,090h
+; 8C04h. Five sprite attributes of (Y, X, pattern, colour) that intro_34_faces copies to DC08h. Message 0Ah, frame 0.
+spr_msgA_0:
+	defb 04dh,01ah,000h,000h
+	defb 04bh,020h,004h,000h
+	defb 04dh,020h,008h,000h
+	defb 070h,061h,010h,000h
+	defb 070h,061h,014h,000h
+; 8C18h. Five sprite attributes of (Y, X, pattern, colour). Message 0Ah, frame 1.
+spr_msgA_1:
+	defb 04dh,01dh,00ch,000h
+	defb 074h,05fh,018h,000h
+	defb 074h,05fh,01ch,000h
+	defb 0e0h,000h,000h,000h
+	defb 0e0h,000h,000h,000h
+; 8C2Ch. Five sprite attributes of (Y, X, pattern, colour). Message 0Ah, frame 2.
+spr_msgA_2:
+	defb 07ah,05dh,020h,000h
+	defb 07ah,05dh,024h,000h
+	defb 0e0h,000h,000h,000h
+	defb 0e0h,000h,000h,000h
+	defb 0e0h,000h,000h,000h
+; 8C40h. Two sprites of (Y, X, pattern) for intro_16_frame_d and intro_17_blink_2.
+spr_frame_d:
+	defb 057h,030h,08ch
+	defb 04fh,048h,0a8h
+; 8C46h. One sprite of (Y, X, pattern). intro_2a_choose and intro_2b_choose pick one of three by E900h.
+spr_choice_a:
+	defb 066h,090h,08ch
+; 8C49h. One sprite of (Y, X, pattern). See spr_choice_a.
+spr_choice_b:
+	defb 05ch,090h,08ch
+; 8C4Ch. One sprite of (Y, X, pattern). See spr_choice_a.
+spr_choice_c:
+	defb 050h,090h,08ch
+; 8C4Fh. Two sprites of (Y, X, pattern) for sprites_put. Message 0Ah, static part.
+spr_msgA_row:
+	defb 066h,010h,030h
+	defb 076h,010h,034h
+; 8C55h. Two sprites of (Y, X, pattern) for sprites_put. Message 7, first frame.
+spr_msg7_a:
+	defb 04fh,0c0h,0a0h
+	defb 0e0h,000h,000h
+; 8C5Bh. Two sprites of (Y, X, pattern) for sprites_put. Message 7, second frame.
+spr_msg7_b:
+	defb 069h,087h,030h
+	defb 079h,087h,034h
+; 8C61h. Two sprites of (Y, X, pattern) for sprites_put. Message 5.
+spr_msg5:
+	defb 066h,065h,030h
+	defb 076h,065h,034h
+; 8C67h. Two sprites of (Y, X, pattern) for sprites_put. Message 8.
+spr_msg8:
+	defb 06dh,0ddh,030h
+	defb 07dh,0ddh,034h
+; 8C6Dh. Twelve sprites of (Y, X, pattern) for sprites_put. intro_3c_fade_up and intro_3d_final, first frame.
+spr_final_a:
+	defb 027h,0a8h,034h
+	defb 02fh,058h,08ch
+	defb 03fh,050h,090h
+	defb 03fh,060h,094h
+	defb 04fh,050h,098h
+	defb 04fh,060h,09ch
+	defb 057h,080h,0a0h
+	defb 077h,080h,0a4h
+	defb 077h,090h,0a8h
+	defb 08fh,0a0h,094h
+	defb 09fh,090h,098h
+	defb 09fh,0a0h,09ch
+; 8C91h. Twelve sprites of (Y, X, pattern) for sprites_put. intro_3d_final, second frame.
+spr_final_b:
+	defb 017h,050h,0a0h
+	defb 027h,080h,0a4h
+	defb 027h,090h,0a8h
+	defb 047h,080h,08ch
+	defb 047h,0b0h,0a0h
+	defb 04fh,040h,034h
+	defb 077h,0a0h,0a0h
+	defb 080h,050h,08ch
+	defb 088h,088h,090h
+	defb 098h,048h,090h
+	defb 098h,0a8h,0a0h
+	defb 0e0h,000h,000h
+; 8CB5h. Unpack stream for the colours of spr_msgA_0.
+col_msgA_0:
+	defb 020h,00bh,010h,007h,010h,00bh,010h,047h,000h
+; 8CBEh. Unpack stream for the colours of spr_msgA_1.
+col_msgA_1:
+	defb 020h,00bh,010h,047h,000h
+; 8CC3h. Unpack stream for the colours of spr_msgA_2.
+col_msgA_2:
+	defb 010h,00bh,010h,047h,000h
+; 8CC8h. Six sprites of (Y, X, pattern) for sprites_put. Message 6. sprites_wobble puts the first 2 of them.
+spr_msg6_full:
+	defb 052h,03bh,030h
+	defb 060h,03bh,034h
+	defb 048h,048h,038h
+	defb 046h,054h,03ch
+	defb 055h,048h,040h
+	defb 055h,054h,044h
+; 8CDAh. Two sprites of (Y, X, pattern) that sprites_wobble puts when bit 2 of CA2Eh is clear.
+spr_msg6_alt:
+	defb 077h,010h,034h
+	defb 0e0h,000h,000h
+; 8CE0h. A indexes pose_ptrs. Clears CA31h, loads CA30h from the first byte of the pose, puts its 10 sprites at DC00h and fills A0h bytes at DA00h with 7.
+pose_load:
+	ld hl,pose_ptrs
 	call lookup_word
 	xor a
 	ld (0ca31h),a
@@ -2118,7 +1691,7 @@ sub_8ce0h:
 	ld de,0dc00h
 	ld b,00ah
 l8cf4h:
-	call sub_8b92h
+	call sprites_put
 	ld hl,0da00h
 	ld de,0da01h
 	ld bc,0009fh
@@ -2126,170 +1699,18 @@ l8cf4h:
 	ldir
 l8d04h:
 	ret
-l8d05h:
-	rrca
-	adc a,l
-	ld l,08dh
-l8d09h:
-	ld c,l
-	adc a,l
-	ld l,h
-	adc a,l
-	adc a,e
-l8d0eh:
-	adc a,l
-	ex af,af'
-	ccf
-l8d11h:
-	jr l8c93h
-	ld c,a
-	jr l8c96h
-	ld e,a
-	jr l8c99h
-	ld l,a
-	jr l8c9ch
-	ccf
-	ld e,b
-	add a,b
-	ld c,a
-	ld e,b
-	add a,b
-	ld e,a
-	ld e,b
-	add a,b
-	ld l,a
-	ld e,b
-	add a,b
-	ccf
-	jr nc,l8cafh
-	ld l,a
-l8d2ch:
-	jr nc,$-118
-	ex af,af'
-	ld c,a
-	inc e
-	add a,b
-	ld e,a
-	inc e
-	add a,b
-	ld l,a
-	inc e
-	add a,b
-	ld a,a
-	inc e
-	add a,b
-	ld c,a
-	ld e,h
-	add a,b
-	ld e,a
-	ld e,h
-	add a,b
-	ld l,a
-	ld e,h
-	add a,b
-	ld a,a
-	ld e,h
-	add a,b
-	ld c,a
-	inc (hl)
-	add a,h
-	ld a,a
-	inc (hl)
-	adc a,b
-	rlca
-	ccf
-	nop
-	add a,b
-	ld c,a
-	nop
-	add a,b
-	ld e,a
-	nop
-	add a,b
-	ld l,a
-	nop
-	add a,b
-	ccf
-	ld b,b
-	add a,b
-	ld c,a
-	ld b,b
-	add a,b
-	ld e,a
-	ld b,b
-	add a,b
-	ld l,a
-	ld b,b
-	add a,b
-	ccf
-	jr $-122
-	ld l,a
-	jr l8cf4h
-	ex af,af'
-	ccf
-	sbc a,b
-	add a,b
-	ld c,a
-	sbc a,b
-	add a,b
-	ld e,a
-	sbc a,b
-	add a,b
-	ld l,a
-	sbc a,b
-	add a,b
-	ccf
-	ret pe
-	add a,b
-	ld c,a
-	ret pe
-	add a,b
-	ld e,a
-	ret pe
-	add a,b
-	ld l,a
-	ret pe
-	add a,b
-	cpl
-	cp b
-	add a,h
-	ld a,a
-	cp b
-	adc a,b
-	rlca
-	ccf
-	add hl,de
-	add a,b
-	ld c,a
-	add hl,de
-	add a,b
-	ld e,a
-	add hl,de
-	add a,b
-	ld l,a
-	add hl,de
-	add a,b
-	ccf
-	ld h,c
-	add a,b
-	ld c,a
-	ld h,c
-	add a,b
-	ld e,a
-	ld h,c
-	add a,b
-	ld l,a
-	ld h,c
-	add a,b
-	ccf
-	dec (hl)
-	add a,h
-	ld l,a
-	dec (hl)
-	adc a,b
-; 8DAAh. Counts CA31h down. Bit 2 clear fills A0h bytes of sprite_color with 0, otherwise with 7.
-dn_31g:
-sub_8daah:
+; 8D05h. Five words: the pose_sprites record for each pose of pose_load.
+pose_ptrs:
+	defw 08d0fh,08d2eh,08d4dh,08d6ch,08d8bh
+; 8D0Fh. Five poses of 31 bytes: the CA30h start value, then 10 sprites of (Y, X, pattern).
+pose_sprites:
+	defb 008h,03fh,018h,080h,04fh,018h,080h,05fh,018h,080h,06fh,018h,080h,03fh,058h,080h,04fh,058h,080h,05fh,058h,080h,06fh,058h,080h,03fh,030h,084h,06fh,030h,088h
+	defb 008h,04fh,01ch,080h,05fh,01ch,080h,06fh,01ch,080h,07fh,01ch,080h,04fh,05ch,080h,05fh,05ch,080h,06fh,05ch,080h,07fh,05ch,080h,04fh,034h,084h,07fh,034h,088h
+	defb 007h,03fh,000h,080h,04fh,000h,080h,05fh,000h,080h,06fh,000h,080h,03fh,040h,080h,04fh,040h,080h,05fh,040h,080h,06fh,040h,080h,03fh,018h,084h,06fh,018h,088h
+	defb 008h,03fh,098h,080h,04fh,098h,080h,05fh,098h,080h,06fh,098h,080h,03fh,0e8h,080h,04fh,0e8h,080h,05fh,0e8h,080h,06fh,0e8h,080h,02fh,0b8h,084h,07fh,0b8h,088h
+	defb 007h,03fh,019h,080h,04fh,019h,080h,05fh,019h,080h,06fh,019h,080h,03fh,061h,080h,04fh,061h,080h,05fh,061h,080h,06fh,061h,080h,03fh,035h,084h,06fh,035h,088h
+; 8DAAh. A is the pose. Counts CA31h down and fills DA00h with 7 or 0 by bit 2. Every 20h ticks it counts CA30h down. While that is 4 or more it adds the pose_deltas for A to the 10 sprites.
+pose_move:
 	ld c,a
 	ld hl,0ca31h
 	dec (hl)
@@ -2313,7 +1734,7 @@ l8db7h:
 	cp 004h
 	ret c
 	ld a,c
-	ld hl,l8dedh
+	ld hl,pose_delta_ptrs
 	call lookup_word
 	ld de,0dc00h
 	ld b,00ah
@@ -2333,71 +1754,37 @@ l8dddh:
 	dec b
 	jr nz,l8dddh
 	ret
-l8dedh:
-	rst 30h
-	adc a,l
-	dec bc
-	adc a,(hl)
-	rst 30h
-	adc a,l
-	dec de
-	adc a,(hl)
-	dec bc
-	adc a,(hl)
-	inc b
-	inc b
-	ld (bc),a
-	inc b
-	cp 004h
-	call m,00404h
-	call m,0fc02h
-	cp 0fch
-	call m,004fch
-	nop
-	call m,00400h
-	ex af,af'
-	nop
-	ex af,af'
-	call m,00408h
-	ret m
-	nop
-	ret m
-	call m,004f8h
-	nop
-	call m,00200h
-	ld (bc),a
-	ld bc,0ff02h
-	ld (bc),a
-	cp 002h
-	ld (bc),a
-	cp 001h
-	cp 0ffh
-	cp 0feh
-	cp 002h
-	nop
-	cp 000h
-; 8E2Fh. Stores A at CA3Bh and dispatches on CA2Dh.
-st_3b:
-l8e2fh:
+; 8DEDh. Five words: the pose_deltas list for each pose of pose_move.
+pose_delta_ptrs:
+	defw 08df7h,08e0bh,08df7h,08e1bh,08e0bh
+; 8DF7h. Lists of (dY, dX) pairs that pose_move adds to the 10 pose sprites. The lists overlap.
+pose_deltas:
+	defb 004h,004h,002h,004h,0feh,004h,0fch,004h,004h,0fch
+	defb 002h,0fch,0feh,0fch,0fch,0fch,004h,000h,0fch,000h
+	defb 004h,008h,000h,008h,0fch,008h,004h,0f8h,000h,0f8h
+	defb 0fch,0f8h,004h,000h,0fch,000h,002h,002h,001h,002h
+	defb 0ffh,002h,0feh,002h,002h,0feh,001h,0feh,0ffh,0feh
+	defb 0feh,0feh,002h,000h,0feh,000h
+; 8E2Fh. A is the message and goes to CA3Bh. Dispatches on CA2Dh through jt_8e38.
+text_run:
 	ld (0ca3bh),a
 	ld a,(0ca2dh)
 	call dispatch_a
 
 jt_8e38_start:
-	defw c_88
-	defw dn_32
-	defw up_32
-	defw up_32b
-	defw dn_32b
-	defw c_f2
-jt_8e38_end:
-; 8E44h. Calls 8E88h. A is 40h.
-c_88:
-	call sub_8e88h
+	defw text_init
+	defw text_wait
+	defw text_row1
+	defw text_row2
+	defw text_pause
+	defw text_done
+; 8E44h. Calls text_setup, sets CA32h to 40h and goes to the next substep.
+text_init:
+	call text_setup
 	ld a,040h
 	jr l8e51h
-; 8E4Bh. Counts CA32h down. Returns when it is not 0.
-dn_32:
+; 8E4Bh. Counts CA32h down. At 0 it goes to the next substep.
+text_wait:
 	ld hl,0ca32h
 	dec (hl)
 	ret nz
@@ -2408,66 +1795,64 @@ l8e54h:
 	ld hl,0ca2dh
 	inc (hl)
 	ret
-; 8E59h. Counts CA32h up. The low 2 bits set returns.
-up_32:
+; 8E59h. Every 4 ticks it calls text_put1. While that has not reached FFh it returns. Then it clears CA32h and goes to the next substep.
+text_row1:
 	ld hl,0ca32h
 	inc (hl)
 	ld a,(hl)
 	and 003h
 	ret nz
-	call sub_8eb9h
+	call text_put1
 	ret nz
 	xor a
 	jp l8e51h
-; 8E69h. Counts CA32h up. The low 3 bits set returns.
-up_32b:
+; 8E69h. Every 8 ticks it calls text_put2. While that has not reached FFh it returns. Then it clears CA32h and goes to the next substep.
+text_row2:
 	ld hl,0ca32h
 	inc (hl)
 	ld a,(hl)
 	and 007h
 	ret nz
-	call sub_8ed6h
+	call text_put2
 	ret nz
 	xor a
 	jp l8e51h
-; 8E79h. Counts CA32h down and jumps to 8E54h when it hits 0.
-dn_32b:
+; 8E79h. Counts CA32h down. At 0 it goes to the next substep.
+text_pause:
 	ld hl,0ca32h
 	dec (hl)
 	ret nz
 	jp l8e54h
-; 8E81h. Calls 8EF2h and returns when that is carry.
-c_f2:
-	call sub_8ef2h
+; 8E81h. Calls clear_a_ret. Then goes to the next step.
+text_done:
+	call clear_a_ret
 	ret c
-	jp l8148h
-; 8E88h. CA3Bh selects the words at 8FB4h and 8FE0h.
-word_b4:
-sub_8e88h:
+	jp step_next
+; 8E88h. Message CA3Bh picks a word from each of text_pos1, text_ptr1, text_pos2 and text_ptr2 and stores them at CA33h, CA35h, CA37h and CA39h.
+text_setup:
 	ld a,(0ca3bh)
-	ld hl,l8fb4h
+	ld hl,text_pos1
 	call lookup_word
 	ld (0ca33h),hl
 	ld a,(0ca3bh)
-	ld hl,l8fe0h
+	ld hl,text_ptr1
 	call lookup_word
 	ld (0ca35h),hl
 	ld a,(0ca3bh)
-	ld hl,l8fcah
+	ld hl,text_pos2
 	call lookup_word
 	ld (0ca37h),hl
 	ld a,(0ca3bh)
-	ld hl,l8ff6h
+	ld hl,text_ptr2
 	call lookup_word
 	ld (0ca39h),hl
 	ret
-; 8EB9h. DE is the word at CA33h and HL is the word at CA35h. Pages bank 35h.
-de_33:
-sub_8eb9h:
+; 8EB9h. Pages bank 35h. Draws one glyph of row 1 at CA33h from the list at CA35h with glyph_blit. FFh ends the list. Restores the 0D window.
+text_put1:
 	ld de,(0ca33h)
 	ld hl,(0ca35h)
 	call page_a000_35
-	call sub_8ef4h
+	call glyph_blit
 	ld a,(hl)
 	inc a
 	jp z,page_pair_0d
@@ -2475,13 +1860,12 @@ sub_8eb9h:
 	ld (0ca35h),hl
 	ld (0ca33h),de
 	jp page_pair_0d
-; 8ED6h. DE is the word at CA37h and HL is the word at CA39h. Pages bank 35h.
-de_37:
-sub_8ed6h:
+; 8ED6h. Pages bank 35h. Draws one glyph pair of row 2 at CA37h from the list at CA39h with glyph_blit2. FFh ends the list. Restores the 0D window.
+text_put2:
 	ld de,(0ca37h)
 	ld hl,(0ca39h)
 	call page_a000_35
-	call sub_8f22h
+	call glyph_blit2
 	ld a,(hl)
 	inc a
 	jp z,page_pair_0d
@@ -2489,16 +1873,14 @@ sub_8ed6h:
 	ld (0ca37h),de
 	jp page_pair_0d
 ; 8EF2h. Clears A and returns.
-a_0:
-sub_8ef2h:
+clear_a_ret:
 	xor a
 	ret
-; 8EF4h. BC is 0808h and A is 2. Calls hmmm.
-box_2:
-sub_8ef4h:
+; 8EF4h. Copies one 8 by 8 glyph with hmmm on page 2 to DE. The glyph comes from glyph_src. Steps HL, and adds the byte at HL to D.
+glyph_blit:
 	push hl
 	push de
-	call sub_8f0ah
+	call glyph_src
 	pop de
 	push de
 	ld bc,00808h
@@ -2511,9 +1893,8 @@ sub_8ef4h:
 	add a,d
 	ld d,a
 	ret
-; 8F0Ah. The high 3 bits of the byte at HL, shifted right twice, are D. CA2Ch of 21h subtracts 40h.
-msk_e0:
-sub_8f0ah:
+; 8F0Ah. The glyph code at HL gives the source in HL: its high 3 bits (times 4, less 40h when CA2Ch is 21h) are the X and its low 5 bits times 8 are the Y.
+glyph_src:
 	ld a,(hl)
 	and 0e0h
 	rra
@@ -2533,13 +1914,12 @@ l8f1ah:
 	ld d,a
 	ex de,hl
 	ret
-; 8F22h. Draws two 0808h blocks with A of 2.
-two_8:
-sub_8f22h:
+; 8F22h. Copies two glyphs, the second 8 to the right, with hmmm on page 2. Then steps D by 8 or by the byte with bit 7 set (FFh adds 0).
+glyph_blit2:
 	push de
 	push hl
 	push de
-	call sub_8f0ah
+	call glyph_src
 	pop de
 	push de
 	ld bc,00808h
@@ -2553,7 +1933,7 @@ sub_8f22h:
 	ld e,a
 	push hl
 	push de
-	call sub_8f0ah
+	call glyph_src
 	pop de
 	push de
 	ld bc,00808h
@@ -2576,171 +1956,54 @@ l8f5bh:
 	add a,d
 	ld d,a
 	ret
-l8f5eh:
-	ld (bc),a
-	ld b,b
-	nop
-	inc bc
-	jr nz,l8f64h
-l8f64h:
-	inc b
-	ld h,b
-	nop
-	dec b
-	ld (hl),a
-	rlca
-	rlca
-	ld (hl),b
-	nop
-	ex af,af'
-	ld b,b
-	nop
-	ld a,(bc)
-	ld (hl),b
-	nop
-	dec bc
-	ld d,b
-	nop
-	inc c
-	jr nc,l8f79h
-l8f79h:
-	dec c
-	jr nc,l8f7ch
-l8f7ch:
-	ld c,020h
-	nop
-	rrca
-	nop
-	nop
-	rst 38h
-l8f83h:
-	nop
-	nop
-	nop
-	ld bc,00403h
-	ld (bc),a
-	inc b
-	dec b
-	inc bc
-	ld b,007h
-	inc b
-	ld b,a
-	ld b,005h
-	nop
-	dec b
-	ld b,000h
-	inc bc
-	rlca
-	ld (hl),a
-	rlca
-	ex af,af'
-	ld (de),a
-	ld (bc),a
-	add hl,bc
-	ld b,000h
-	ld a,(bc)
-	ld (hl),b
-	nop
-	dec bc
-	ld (hl),b
-	rlca
-	inc c
-	ld (hl),b
-	inc bc
-	dec c
-	ld b,h
-	inc b
-	ld c,033h
-	inc bc
-	rrca
-	nop
-	nop
-	rst 38h
-l8fb4h:
-	ld d,h
-	ld l,054h
-	sbc a,l
-	ld d,h
-	sbc a,h
-	ld d,h
-	ld hl,0a054h
-	ld d,h
-	sbc a,h
-	ld d,h
-	xor c
-	ld d,h
-	ld hl,03154h
-	ld d,h
-	sbc a,a
-	ld d,h
-	and b
-l8fcah:
-	ld l,b
-	ld hl,(l9068h)
-	ld l,b
-	adc a,d
-	ld l,b
-	inc c
-	ld l,b
-	and b
-	ld l,b
-	adc a,h
-	ld l,b
-	adc a,h
-	ld l,b
-	inc c
-	ld l,b
-	inc c
-	ld l,b
-	add a,b
-	ld l,b
-	adc a,b
-l8fe0h:
-	dec (hl)
-	cp a
-	dec (hl)
-	cp a
-	ld d,e
-	cp a
-	adc a,c
-	cp a
-	adc a,c
-	cp a
-	and a
-	cp a
-	dec h
-	cp a
-	in a,(0bfh)
-	ld (hl),c
-	cp a
-	rrca
-	cp a
-	rst 0
-	cp a
-l8ff6h:
-	ld (de),a
-	cp (hl)
-	daa
-	cp (hl)
-	ld b,d
-	cp (hl)
-	ld e,a
-	cp (hl)
-	cp h
-	cp (hl)
-	ld a,h
-	cp (hl)
-	rst 30h
-	cp l
-	sbc a,d
-	cp (hl)
-	ex de,hl
-	cp (hl)
-	call z,0f7beh
-	cp l
-; 900Ch. Saves HL and DE. Calls rect with DE of 6848h, C of 6, and A of 0.
-rect_48:
-sub_900ch:
+; 8F5Eh. Palette records (index, R<<4|B, G) for message 6. FFh ends.
+pal_msg6:
+	defb 002h,040h,000h
+	defb 003h,020h,000h
+	defb 004h,060h,000h
+	defb 005h,077h,007h
+	defb 007h,070h,000h
+	defb 008h,040h,000h
+	defb 00ah,070h,000h
+	defb 00bh,050h,000h
+	defb 00ch,030h,000h
+	defb 00dh,030h,000h
+	defb 00eh,020h,000h
+	defb 00fh,000h,000h
+	defb 0ffh
+; 8F83h. Palette of 16 records (index, R<<4|B, G) for message 7. FFh ends.
+pal_msg7:
+	defb 000h,000h,000h
+	defb 001h,003h,004h
+	defb 002h,004h,005h
+	defb 003h,006h,007h
+	defb 004h,047h,006h
+	defb 005h,000h,005h
+	defb 006h,000h,003h
+	defb 007h,077h,007h
+	defb 008h,012h,002h
+	defb 009h,006h,000h
+	defb 00ah,070h,000h
+	defb 00bh,070h,007h
+	defb 00ch,070h,003h
+	defb 00dh,044h,004h
+	defb 00eh,033h,003h
+	defb 00fh,000h,000h
+	defb 0ffh
+; 8FB4h. Eleven words picked by the message: where row 1 starts.
+text_pos1:
+	defw 02e54h,09d54h,09c54h,02154h,0a054h,09c54h,0a954h,02154h,03154h,09f54h,0a054h
+; 8FCAh. Eleven words picked by the message: where row 2 starts.
+text_pos2:
+	defw 02a68h,09068h,08a68h,00c68h,0a068h,08c68h,08c68h,00c68h,00c68h,08068h,08868h
+; 8FE0h. Eleven words picked by the message: the glyph list of row 1 in bank 35h.
+text_ptr1:
+	defw 0bf35h,0bf35h,0bf53h,0bf89h,0bf89h,0bfa7h,0bf25h,0bfdbh,0bf71h,0bf0fh,0bfc7h
+; 8FF6h. Eleven words picked by the message: the glyph list of row 2 in bank 35h.
+text_ptr2:
+	defw 0be12h,0be27h,0be42h,0be5fh,0bebch,0be7ch,0bdf7h,0be9ah,0beebh,0becch,0bdf7h
+; 900Ch. Draws a rect at 6848h and then 8 horizontal lines of 68h and 12 vertical lines of 48h, spaced 8 apart from HL, colour 6.
+frame_draw:
 	push hl
 	push de
 	ld de,06848h
@@ -2781,12 +2044,11 @@ l903ch:
 	pop bc
 	djnz l9032h
 	ret
-; 9046h. Twice CA30h selects a byte pair at 905Dh.
-dbl_30:
-sub_9046h:
+; 9046h. The word of rect_pos picked by CA30h is the position. Draws a rect at 4434h, colour 6.
+rect_step:
 	ld a,(0ca30h)
 	add a,a
-	ld hl,l905dh
+	ld hl,rect_pos
 	call add_hl_a
 	ld a,(hl)
 	inc hl
@@ -2796,30 +2058,23 @@ sub_9046h:
 	ld c,006h
 	xor a
 	jp rect
-l905dh:
-	ld d,00eh
-	ld e,(hl)
-l9060h:
-	ld c,0a6h
-	ld c,016h
-	ld c,(hl)
-	ld e,(hl)
-	ld c,(hl)
-	and (hl)
-l9068h:
-	ld c,(hl)
-	ld d,08eh
-	ld e,(hl)
-	adc a,(hl)
-	and (hl)
-	adc a,(hl)
-; 906Fh. Four times CA30h selects a record at 908Ah. BC is 4030h and A is 1.
-quad_30:
-sub_906fh:
+; 905Dh. Nine (X, Y) pairs that rect_step picks by CA30h.
+rect_pos:
+	defb 016h,00eh
+	defb 05eh,00eh
+	defb 0a6h,00eh
+	defb 016h,04eh
+	defb 05eh,04eh
+	defb 0a6h,04eh
+	defb 016h,08eh
+	defb 05eh,08eh
+	defb 0a6h,08eh
+; 906Fh. The record of blit_recs picked by CA30h gives E, D, L and H. hmmm on page 1 with BC of 4030h.
+blit_step:
 	ld a,(0ca30h)
 	add a,a
 	add a,a
-	ld hl,l908ah
+	ld hl,blit_recs
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -2832,38 +2087,19 @@ sub_906fh:
 	ld bc,04030h
 	ld a,001h
 	jp hmmm
-l908ah:
-	djnz $+26
-	nop
-	nop
-	djnz $+98
-	djnz $+66
-	djnz l903ch
-	nop
-	jr nc,l90e7h
-	jr l90d9h
-	jr nc,l90ebh
-	ld h,b
-	jr nc,l90a6h
-	ld d,b
-	xor b
-l90a0h:
-	ld b,b
-	ld b,b
-	sub b
-	jr l9105h
-	nop
-l90a6h:
-	sub b
-	ld h,b
-	ld l,b
-	jr nz,$-110
-	xor b
-	ld h,b
-	ld b,b
-; 90AEh. The top 3 bits of CA2Eh select a pair at 90E7h and add it into sprite_attr.
-msk_e0b:
-sub_90aeh:
+; 908Ah. Nine 4-byte records that blit_step picks by CA30h: E, D, L, H.
+blit_recs:
+	defb 010h,018h,000h,000h
+	defb 010h,060h,010h,040h
+	defb 010h,0a8h,000h,030h
+	defb 050h,018h,040h,030h
+	defb 050h,060h,030h,008h
+	defb 050h,0a8h,040h,040h
+	defb 090h,018h,060h,000h
+	defb 090h,060h,068h,020h
+	defb 090h,0a8h,060h,040h
+; 90AEh. Adds the pair of wobble_deltas picked by (CA2Eh and E0h) / 16 to 4 sprite attributes at DC08h. Then puts 2 sprites of spr_msg6_full or spr_msg6_alt by bit 2 of CA2Eh.
+sprites_wobble:
 	ld hl,(0ca2eh)
 	ld a,l
 	and 0e0h
@@ -2871,7 +2107,7 @@ sub_90aeh:
 	rra
 	rra
 	rra
-	ld de,l90e7h
+	ld de,wobble_deltas
 	call add_de_a
 	ld b,004h
 	ld hl,0dc08h
@@ -2894,27 +2130,22 @@ l90c3h:
 	ld hl,0ca2eh
 l90d9h:
 	bit 2,(hl)
-	ld hl,l8cc8h
-	jp nz,sub_8b92h
-	ld hl,l8cdah
-	jp sub_8b92h
-l90e7h:
-	ld (bc),a
-	cp 000h
-	ld (bc),a
-l90ebh:
-	cp 0feh
-	ld (bc),a
-	nop
-	cp 002h
-	ld (bc),a
-	nop
-	nop
-	cp 0feh
-	ld (bc),a
-; 90F7h. CA2Eh masked to 3 set returns. Otherwise walks 10h words at F680h.
-msk_03:
-sub_90f7h:
+	ld hl,spr_msg6_full
+	jp nz,sprites_put
+	ld hl,spr_msg6_alt
+	jp sprites_put
+; 90E7h. Eight (dY, dX) pairs that sprites_wobble picks by (CA2Eh and E0h) / 16.
+wobble_deltas:
+	defb 002h,0feh
+	defb 000h,002h
+	defb 0feh,0feh
+	defb 002h,000h
+	defb 0feh,002h
+	defb 002h,000h
+	defb 000h,0feh
+	defb 0feh,002h
+; 90F7h. Every 4 ticks of CA2Eh it dims the 16 colours at VRAM F680h one step with fade_vram_one. Returns NZ while any colour is left.
+fade_vram_step:
 	ld a,(0ca2eh)
 	and 003h
 	ret nz
@@ -2926,7 +2157,7 @@ l9104h:
 l9105h:
 	push de
 	push bc
-	call sub_9135h
+	call fade_vram_one
 	ld a,e
 	or d
 	pop bc
@@ -2943,9 +2174,8 @@ l9105h:
 	ld a,e
 	and a
 	ret
-; 911Ch. The high nibble of E, minus 10h when it is set, becomes D.
-hi_e:
-sub_911ch:
+; 911Ch. The high and low nibbles of E each lose 1 (0 stays). The result is in D.
+dim_rb:
 	ld a,e
 	and 0f0h
 	jr z,l9123h
@@ -2960,9 +2190,8 @@ l912ah:
 	or d
 	ld d,a
 	ret
-; 912Dh. The low nibble of E, minus 1 when it is set, becomes E.
-lo_ed:
-sub_912dh:
+; 912Dh. The low nibble of E loses 1 (0 stays).
+dim_g:
 	ld a,e
 	and 00fh
 	jr z,l9133h
@@ -2970,9 +2199,8 @@ sub_912dh:
 l9133h:
 	ld e,a
 	ret
-; 9135h. Saves BC. Reads two VRAM bytes into E and B.
-rd_2:
-sub_9135h:
+; 9135h. Reads a colour pair from VRAM at HL, dims it with dim_rb and dim_g and writes it with set_color for the index B.
+fade_vram_one:
 	push bc
 	xor a
 	call vram_read1
@@ -2981,9 +2209,9 @@ sub_9135h:
 	xor a
 	call vram_read1
 	ld b,a
-	call sub_911ch
+	call dim_rb
 	ld e,b
-	call sub_912dh
+	call dim_g
 	pop bc
 	push bc
 	ld a,b
@@ -2992,9 +2220,8 @@ sub_9135h:
 	pop de
 	pop bc
 	ret
-; 9152h. Clears 30h bytes at E900h, then writes 10h index bytes and an FFh.
-clr_e9:
-sub_9152h:
+; 9152h. Clears the 16 records of E900h to (index, 0, 0) and ends with FFh.
+pal_clear:
 	ld hl,0e900h
 	ld de,0e901h
 	ld bc,00030h
@@ -3012,19 +2239,16 @@ l9165h:
 	djnz l9165h
 	ld (hl),0ffh
 	ret
-; 916Fh. CA2Eh masked to 7 set returns.
-msk_07b:
-sub_916fh:
+; 916Fh. Only when CA2Eh and 7 is 0: falls into pal_step_up.
+pal_step_up_8:
 	ld a,(0ca2eh)
 	and 007h
 	ret nz
-; 9175h. Clears CA2Bh and walks the 10h nibbles at E901h.
-clr_2b:
-sub_9175h:
+; 9175h. A is 0. Falls into pal_step.
+pal_step_up:
 	ld a,000h
-; 9177h. Stores A at CA2Bh and walks the 10h nibbles at E901h.
-st_2b:
-sub_9177h:
+; 9177h. A (0 raises, otherwise lowers) goes to CA2Bh. Moves each nibble of the 16 records at E900h by 1 unless it equals the one at DE. Writes the palette. Returns Z when all records match DE.
+pal_step:
 	ld (0ca2bh),a
 	push de
 	ld hl,0e901h
@@ -3115,9 +2339,8 @@ l91e7h:
 	call set_colors
 	pop af
 	ret
-; 91F0h. Clears 30h bytes at E900h, then fills 10h records from 9258h.
-fill_58:
-sub_91f0h:
+; 91F0h. Clears E900h and fills its 16 records with index and the pairs of pal_init_f. FFh ends.
+pal_load_init:
 	ld hl,0e900h
 	ld de,0e901h
 	ld bc,00030h
@@ -3126,7 +2349,7 @@ sub_91f0h:
 	xor a
 	ld b,010h
 	ld hl,0e900h
-	ld de,l9258h
+	ld de,pal_init_f
 l9206h:
 	ld (hl),a
 	push af
@@ -3144,180 +2367,33 @@ l9206h:
 	djnz l9206h
 	ld (hl),0ffh
 	ret
-l9218h:
-	nop
-	nop
-	inc bc
-	inc b
-	inc b
-	dec b
-	ld b,007h
-	ld b,a
-	ld b,000h
-	dec b
-	nop
-	inc bc
-	ld (hl),a
-	rlca
-	ld (de),a
-	ld (bc),a
-	ld b,000h
-	ld (hl),b
-	nop
-	ld (hl),b
-	rlca
-	ld (hl),b
-	inc bc
-	ld b,h
-	inc b
-	inc sp
-	inc bc
-	nop
-	nop
-l9238h:
-	nop
-	nop
-	inc bc
-	inc b
-	inc b
-	dec b
-	ld b,007h
-	ld b,a
-	ld b,000h
-	dec b
-	nop
-	inc bc
-	ld (hl),a
-	rlca
-	ld (de),a
-	ld (bc),a
-	ld b,000h
-	ld (hl),b
-	nop
-	ld (hl),b
-	rlca
-	ld (hl),b
-	inc bc
-	ld b,h
-	inc b
-	inc sp
-	inc bc
-	nop
-	nop
-l9258h:
-	nop
-	nop
-	ld de,06001h
-	inc b
-	jr nc,l9262h
-	nop
-	nop
-l9262h:
-	nop
-	nop
-	ld h,a
-	rlca
-	nop
-	nop
-	daa
-	dec b
-	rlca
-	inc bc
-	ld (hl),b
-	nop
-	ld h,h
-	dec b
-	ld d,b
-	inc bc
-	ld (bc),a
-	inc b
-	ld bc,00002h
-	nop
-l9278h:
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-	ld (hl),a
-	rlca
-l9298h:
-	nop
-	nop
-	ld bc,00101h
-	ld (bc),a
-	ld (bc),a
-	inc bc
-	inc bc
-	inc b
-	inc b
-	ld b,055h
-	rlca
-	ld h,(hl)
-	ld b,044h
-	inc b
-	nop
-	ld b,070h
-	nop
-	ld (hl),b
-	rlca
-	ld h,b
-	inc b
-	ld h,b
-	inc bc
-	jr nc,l92b8h
-	nop
-	nop
-l92b8h:
-	ld b,h
-	ld d,b
-	dec d
-	add hl,de
-	jr l92c9h
-	rla
-	inc de
-	ret p
-	ld a,(de)
-	inc e
-	rrca
-	dec e
-	rrca
-	jr $+32
-	dec e
-l92c9h:
-	cp 070h
-	ld h,b
-	ld (bc),a
-	ld a,(bc)
-	ld a,(bc)
-	ld bc,0cdffh
-	pop af
-	ld b,l
+; 9218h. Palette of 16 pairs (R<<4|B, G). The fade in of intro_02_fade_up and intro_05_fade_pic aims at it.
+pal_fade_a:
+	defb 000h,000h,003h,004h,004h,005h,006h,007h,047h,006h,000h,005h,000h,003h,077h,007h
+	defb 012h,002h,006h,000h,070h,000h,070h,007h,070h,003h,044h,004h,033h,003h,000h,000h
+; 9238h. Palette of 16 pairs (R<<4|B, G). The fade in of intro_3c_fade_up aims at it.
+pal_fade_b:
+	defb 000h,000h,003h,004h,004h,005h,006h,007h,047h,006h,000h,005h,000h,003h,077h,007h
+	defb 012h,002h,006h,000h,070h,000h,070h,007h,070h,003h,044h,004h,033h,003h,000h,000h
+; 9258h. Palette of 16 pairs (R<<4|B, G) that pal_load_init copies to E900h.
+pal_init_f:
+	defb 000h,000h,011h,001h,060h,004h,030h,002h,000h,000h,000h,000h,067h,007h,000h,000h
+	defb 027h,005h,007h,003h,070h,000h,064h,005h,050h,003h,002h,004h,001h,002h,000h,000h
+; 9278h. Sixteen pairs of 77h, 07h: every colour white. intro_3e_fade_white aims at it.
+pal_white:
+	defb 077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h
+	defb 077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h
+; 9298h. Palette of 16 pairs (R<<4|B, G). intro_3f_fade_back aims at it.
+pal_fade_d:
+	defb 000h,000h,001h,001h,001h,002h,002h,003h,003h,004h,004h,006h,055h,007h,066h,006h
+	defb 044h,004h,000h,006h,070h,000h,070h,007h,060h,004h,060h,003h,030h,002h,000h,000h
+; 92B8h. List for list_lmmm that intro_01_init draws. FFh ends.
+intro_lmmm_list:
+	defb 044h,050h,015h,019h,018h,00bh,017h,013h,0f0h,01ah,01ch,00fh,01dh
+	defb 00fh,018h,01eh,01dh,0feh,070h,060h,002h,00ah,00ah,001h,0ffh
+; 92D1h. Called by mode 0, step 0 (ca0). Blanks the screen, pages bank 38h in, loads the palette at AE95h, sets VDP register 7 to 0Fh, fills a box with hmmv, draws three glyph_run texts and a glyph list, pages bank 0Eh back and shows the screen. Sets CA12h to 3Ch, CA13h to 31h and CA14h to 0.
+mode0_init:
+	call screen_off
 	call page_a000_38
 	ld hl,0ae95h
 	call set_colors
@@ -3353,8 +2429,8 @@ l92c9h:
 	inc hl
 	ld (hl),000h
 	ret
-; 932Fh. Counts CA12h down. Bit 0 set returns.
-dn_12:
+; 932Fh. Mode 0, step 1. Counts CA12h down. Bit 0 set returns.
+mode0_tick:
 	ld hl,0ca12h
 	dec (hl)
 	ld a,(hl)
@@ -3362,13 +2438,12 @@ dn_12:
 	ret nz
 	inc hl
 	dec (hl)
-	jr nz,l9341h
+	jr nz,mode0_box_blit
 	ld a,001h
 	ld (0ca14h),a
 	ret
-; 9341h. A is 31h minus the byte at HL. B is A8h. A is 3 and it jumps to hmmm.
-sub_31:
-l9341h:
+; 9341h. Mode 0. A is 31h minus the byte at HL. B is A8h. A is 3 and it jumps to hmmm.
+mode0_box_blit:
 	ld a,031h
 	sub (hl)
 	ld c,a
@@ -4143,7 +3218,7 @@ strip_setup:
 	call hmmm
 	ld hl,00060h
 	ld d,002h
-	ld bc,l90a0h
+	ld bc,090a0h
 	xor a
 	call hmmv
 	xor a
@@ -4170,7 +3245,7 @@ strip_frame:
 	xor 001h
 	ld (0d710h),a
 	ld hl,03838h
-	ld bc,l9060h
+	ld bc,09060h
 	ld d,a
 	push af
 	xor a
@@ -4195,7 +3270,7 @@ l9848h:
 	rlca
 	rlca
 	or 088h
-	ld bc,l9060h
+	ld bc,09060h
 	call lmmm
 	call vdp_wait
 	ld a,(0d710h)
@@ -4205,7 +3280,7 @@ strip_advance:
 	ld (hl),000h
 	ld hl,000a0h
 	ld de,00090h
-	ld bc,l9060h
+	ld bc,09060h
 	ld a,00ah
 	call hmmm
 	ld hl,(0d711h)
@@ -4509,7 +3584,7 @@ l9a9eh:
 	jp fade_in_begin
 l9aach:
 	ld hl,02000h
-	ld de,l8840h
+	ld de,08840h
 	ld bc,04058h
 	ld a,001h
 	call hmmm
@@ -4644,7 +3719,7 @@ slide_next:
 	call draw_a34b
 	jp 07b40h
 l9bb5h:
-	ld de,l8000h
+	ld de,08000h
 	jp 06e2ch
 ; 9BBBh. Calls 7B55h and steps the fade to black. When CADAh is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with 7B5Dh and shows the screen. Slides before 0Ch clear D702h and start over. Slide 0Ch sets colour 7 to 0, clears D717h, draws the glyph list at BCDBh at 7458h and adds 1 to D702h.
 slide_swap:
@@ -4930,7 +4005,7 @@ l9df6h:
 	xor a
 	ld (ix+000h),a
 	ret
-; 9DFBh. Clears 58h bytes at DC28h, then puts every slot in use as a sprite with particle_put and fills 15Fh bytes at DAA0h with 0Fh.
+; 9DFBh. Clears 59h bytes at DC28h, then puts every slot in use as a sprite with particle_put and fills 160h bytes at DAA0h with 0Fh.
 particles_put:
 	ld hl,0dc28h
 	ld bc,00058h
@@ -5031,7 +4106,7 @@ particle_templates:
 	defb 000h,0ffh,000h,0f8h,04ch
 	defb 000h,0fdh,000h,008h,044h
 	defb 000h,0fch,000h,0fch,048h
-; 9EC8h. Puts the 10 sprites of sprlist_a or sprlist_b (CA03h bit 1 picks) at DC00h with put_edc and fills 9Fh bytes at DA00h with 0Fh.
+; 9EC8h. Puts the 10 sprites of sprlist_a or sprlist_b (CA03h bit 1 picks) at DC00h with put_edc and fills A0h bytes at DA00h with 0Fh.
 put_sprites_10:
 	ld hl,0dc00h
 	ld (0d707h),hl
@@ -5083,7 +4158,7 @@ put_pair:
 	add a,010h
 	ld d,a
 	jp put_edc
-; 9F1Eh. Fills 1Fh bytes at DA00h with 0Fh.
+; 9F1Eh. Fills 20h bytes at DA00h with 0Fh.
 clear_attr_da00:
 	ld hl,0da00h
 	ld a,00fh
@@ -5110,7 +4185,7 @@ l9f45h:
 	add a,010h
 	ld d,a
 	jp 05d41h
-; 9F4Ch. Puts a pair of sprites at 70h,87h with pattern 98h or A0h (CA03h bit 1 picks) and fills 1Fh bytes at DA20h with 7.
+; 9F4Ch. Puts a pair of sprites at 70h,87h with pattern 98h or A0h (CA03h bit 1 picks) and fills 20h bytes at DA20h with 7.
 put_pair_static:
 	ld a,(0ca03h)
 	rra
