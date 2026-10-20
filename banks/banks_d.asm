@@ -10,118 +10,74 @@ l8000h:
 	jp nc,0a2cfh
 	dec a
 	call dispatch_a
-	adc a,a
-	add a,b
-	and a
-	add a,b
-	or a
-	add a,b
-	cp (hl)
-	add a,b
-	call po,0fb80h
-	add a,b
-	add hl,bc
-	add a,c
-	ld hl,(05081h)
-	add a,c
-	ld (hl),a
-	add a,c
-	sbc a,h
-	add a,c
-	cp b
-	add a,c
-	call nz,0db81h
-	add a,c
-	ld (bc),a
-	add a,d
-	dec l
-	add a,d
-	ld b,a
-	add a,d
-	ld l,(hl)
-	add a,d
-	sbc a,c
-	add a,d
-	and (hl)
-	add a,d
-	xor l
-	add a,d
-	cp h
-l8038h:
-	add a,d
-	ld a,(bc)
-	add a,e
-	scf
-	add a,e
-	ld a,083h
-	ld c,(hl)
-	add a,e
-	ld a,d
-	add a,e
-	and h
-	add a,e
-	xor a
-	add a,e
-	or (hl)
-	add a,e
-	add a,083h
-	ld hl,(03484h)
-	add a,h
-	ld b,d
-	add a,h
-	ld l,e
-	add a,h
-	sub d
-	add a,h
-	or a
-	add a,h
-	jp nz,0c984h
-	add a,h
-	exx
-	add a,h
-	ret po
-	add a,h
-	nop
-l8060h:
-	add a,l
-	ld hl,(07785h)
-	add a,l
-	sub a
-	add a,l
-	or c
-l8068h:
-	add a,l
-	ret c
-	add a,l
-	defb 0fdh,085h ;add a,iyl
-	dec bc
-	add a,(hl)
-	ld (de),a
-	add a,(hl)
-	ld (04686h),hl
-	add a,(hl)
-	add a,b
-	add a,(hl)
-	jp m,00686h
-	add a,a
-	inc d
-	add a,a
-	inc (hl)
-	add a,a
-	dec sp
-	add a,a
-	ld b,d
-	add a,a
-	ld d,h
-	add a,a
-	add a,b
-	add a,a
-	or c
-	add a,a
-	rst 0
-	add a,a
-	call c,0e687h
-	add a,a
+
+jt_800d_start:
+	defw c_99
+	defw de_218
+	defw nz_f5
+	defw nz_f7
+	defw up_28
+	defw up_28b
+	defw up_01
+	defw st_38
+	defw c_99e
+	defw b_05s
+	defw hl_38
+	defw up_4e
+	defw de_44
+	defw c_d8
+	defw up_14
+	defw hl_3e
+	defw c_c5
+	defw up_4a
+	defw a_00c
+	defw nz_f5b
+	defw a_00d
+	defw nz_off
+	defw b_02s
+	defw nz_f5c
+	defw a_01d
+	defw nz_clr
+	defw cp_60
+	defw a_02c
+	defw nz_f5d
+	defw a_02d
+	defw nz_offb
+	defw c_ae
+	defw c_b55
+	defw c_b5d
+	defw c_f6
+	defw b_02b
+	defw a_03c
+	defw nz_f5e
+	defw a_03d
+	defw nz_f5f
+	defw hl_46
+	defw b_01h
+	defw b_01s
+	defw b_02t
+	defw hl_3eb
+	defw c_a14
+	defw b_02u
+	defw a_04c
+	defw nz_f5g
+	defw a_04d
+	defw nz_clrb
+	defw nz_bc
+	defw cp_ff2
+	defw de_40
+	defw clr_30
+	defw msk_2e
+	defw nz_f5h
+	defw nz_f7b
+	defw c_152
+	defw de_238
+	defw b_0cs
+	defw bit0_tk
+	defw bit_07t
+	defw c_be8
+	defw bit_03t
+jt_800d_end:
 ; 808Fh. Calls stub_99 and 9152h. HL is E900h.
 c_99:
 	call 06ba4h
@@ -153,7 +109,7 @@ nz_f7:
 	call sub_9152h
 	ld hl,0e900h
 	call set_colors
-	ld hl,l8068h
+	ld hl,08068h
 	ld de,0a040h
 	ld bc,03040h
 	call sub_880fh
@@ -265,7 +221,7 @@ l8197h:
 hl_38:
 	call clear_sprites
 	call blank_on
-	ld hl,l8038h
+	ld hl,08038h
 	ld de,02050h
 	ld bc,03830h
 	call sub_880fh
@@ -560,11 +516,11 @@ nz_offb:
 	ld de,01850h
 	xor a
 	ld b,a
-	call sub_9d01h
+	call call_7b48_pair
 	ld de,04050h
 	ld a,004h
 	ld b,001h
-	call sub_9d01h
+	call call_7b48_pair
 	ld hl,01850h
 	ld b,048h
 	ld c,007h
@@ -2426,18 +2382,15 @@ l8e2fh:
 	ld (0ca3bh),a
 	ld a,(0ca2dh)
 	call dispatch_a
-	ld b,h
-	adc a,(hl)
-	ld c,e
-	adc a,(hl)
-	ld e,c
-	adc a,(hl)
-	ld l,c
-	adc a,(hl)
-	ld a,c
-	adc a,(hl)
-	add a,c
-	adc a,(hl)
+
+jt_8e38_start:
+	defw c_88
+	defw dn_32
+	defw up_32
+	defw up_32b
+	defw dn_32b
+	defw c_f2
+jt_8e38_end:
 ; 8E44h. Calls 8E88h. A is 40h.
 c_88:
 	call sub_8e88h
@@ -3390,7 +3343,7 @@ l92c9h:
 	call glyph_run
 	ld de,04040h
 	ld hl,0aea5h
-	call sub_9351h
+	call draw_glyph_list
 	call page_a000_0e
 	call screen_on
 	ld hl,0ca12h
@@ -3425,9 +3378,8 @@ l9341h:
 	ld e,l
 	ld a,003h
 	jp hmmm
-; 9351h. Saves DE. A byte of FFh at HL pops DE and returns.
-walk_ff:
-sub_9351h:
+; 9351h. Draws the glyph codes at HL, starting at DE. FFh ends. FEh restores DE, adds the next byte to D and 8 to E, and carries on.
+draw_glyph_list:
 	push de
 l9352h:
 	ld a,(hl)
@@ -3445,7 +3397,7 @@ l9352h:
 	ld a,008h
 	add a,e
 	ld e,a
-	jr sub_9351h
+	jr draw_glyph_list
 l9366h:
 	ld a,c
 	call hmmm8_page33
@@ -3456,9 +3408,8 @@ pop_de:
 l936fh:
 	pop de
 	ret
-; 9371h. Stores 1 at CADAh and C at CADBh. Copies 31h bytes to E900h.
-st_01da:
-sub_9371h:
+; 9371h. Starts a fade to black. CADAh is 1, CADBh is the delay C, CADCh is 0. Copies the 31h-byte palette at HL to E900h.
+fade_out_begin:
 	ld a,001h
 	ld (0cadah),a
 	ld a,c
@@ -3469,9 +3420,8 @@ sub_9371h:
 	ld bc,00031h
 	ldir
 	ret
-; 9387h. CADAh of 0 returns. Otherwise counts CADBh down.
-z_da:
-sub_9387h:
+; 9387h. One tick of the fade to black. C is the delay. CADAh of 0 returns. Counts CADBh down, reloads it with C, lowers each colour of the E900h palette one step with set_colors, then checks for the end.
+fade_out_step:
 	ld a,(0cadah)
 	or a
 	ret z
@@ -3488,7 +3438,7 @@ l9397h:
 	inc hl
 	push hl
 	push bc
-	call sub_93bch
+	call dim_color
 	ld hl,0e900h
 	call set_colors
 	pop bc
@@ -3497,7 +3447,7 @@ l9397h:
 	inc hl
 	djnz l9397h
 l93aeh:
-	call sub_93ddh
+	call fade_out_done
 	ld hl,0cadch
 	inc (hl)
 	ld a,(hl)
@@ -3505,15 +3455,13 @@ l93aeh:
 	ret c
 	ld (hl),000h
 	ret
-; 93BCh. Calls 93C4h and 93D2h.
-nib_both:
-sub_93bch:
-	call sub_93c4h
-	call sub_93d2h
-	jr l93dah
-; 93C4h. The high nibble of the byte at HL of 0 returns. Otherwise subtracts 10h.
-hi_10:
-sub_93c4h:
+; 93BCh. Lowers the colour at HL one step: the red nibble, then the blue nibble, then the green nibble.
+dim_color:
+	call dim_red
+	call dim_low
+	jr dim_green
+; 93C4h. The high nibble of the byte at HL of 0 returns. Otherwise subtracts 1 from it.
+dim_red:
 	ld a,(hl)
 	and 0f0h
 	ret z
@@ -3525,9 +3473,8 @@ sub_93c4h:
 	or b
 	ld (hl),a
 	ret
-; 93D2h. The low nibble of the byte at HL of 0 returns. Otherwise counts it down.
-lo_1:
-sub_93d2h:
+; 93D2h. The low nibble of the byte at HL of 0 returns. Otherwise subtracts 1 from it.
+dim_low:
 	ld a,(hl)
 	and 00fh
 	ret z
@@ -3535,14 +3482,12 @@ sub_93d2h:
 	dec a
 	ld (hl),a
 	ret
-; 93DAh. Steps HL and jumps to 93D2h.
-step_d2:
-l93dah:
+; 93DAh. Steps HL and jumps to dim_low.
+dim_green:
 	inc hl
-	jr sub_93d2h
-; 93DDh. Walks 11h records at E900h. A zero pair clears CADAh.
-scan_11:
-sub_93ddh:
+	jr dim_low
+; 93DDh. Walks 11h records at E900h. Any colour above 0 returns. When all are 0 it clears CADAh.
+fade_out_done:
 	ld hl,0e900h
 	ld b,011h
 l93e2h:
@@ -3563,9 +3508,8 @@ l93f2h:
 	xor a
 	ld (0cadah),a
 	ret
-; 93F7h. Stores 2 at CADAh and C at CADBh. Copies 31h bytes to E900h.
-st_02da:
-l93f7h:
+; 93F7h. Starts a fade up from black. CADAh is 2, CADBh is the delay C, CADCh is 0. Copies the 31h-byte palette at HL to E900h and zeroes every colour there.
+fade_in_begin:
 	ld a,002h
 	ld (0cadah),a
 	ld a,c
@@ -3586,9 +3530,8 @@ l9412h:
 	inc hl
 	djnz l9412h
 	ret
-; 941Ah. Returns unless CADAh is 2. Counts CADBh down.
-cp_02da:
-sub_941ah:
+; 941Ah. One tick of the fade up. C is the delay and DE is the target palette. Returns unless CADAh is 2. Counts CADBh down, then raises each colour of E900h one step towards DE and writes it with set_colors.
+fade_in_step:
 	ld a,(0cadah)
 	cp 002h
 	ret nz
@@ -3608,7 +3551,7 @@ l942ch:
 	push hl
 	push de
 	push bc
-	call sub_9457h
+	call approach_color
 	ld hl,0e900h
 	call set_colors
 	pop bc
@@ -3621,7 +3564,7 @@ l942ch:
 	djnz l942ch
 l9448h:
 	pop de
-	call sub_948eh
+	call fade_in_done
 	ld hl,0cadch
 	inc (hl)
 	ld a,(hl)
@@ -3629,15 +3572,13 @@ l9448h:
 	ret c
 	ld (hl),000h
 	ret
-; 9457h. Calls 945Fh and 9475h.
-both_nib:
-sub_9457h:
-	call sub_945fh
-	call sub_9475h
-	jr l948ah
-; 945Fh. Compares the high nibbles at DE and HL. The byte at HL steps toward DE.
-hi_cmp:
-sub_945fh:
+; 9457h. Moves the colour at HL one step towards the colour at DE: the red nibble, the blue nibble, then the green nibble.
+approach_color:
+	call approach_red
+	call approach_low
+	jr approach_green
+; 945Fh. Compares the high nibbles at DE and HL. The byte at HL moves one step towards DE.
+approach_red:
 	ld a,(de)
 	and 0f0h
 	ld b,a
@@ -3656,9 +3597,8 @@ l946eh:
 	or b
 	ld (hl),a
 	ret
-; 9475h. Compares the low nibbles at DE and HL. The byte at HL steps toward DE.
-lo_cmp:
-sub_9475h:
+; 9475h. Compares the low nibbles at DE and HL. The byte at HL moves one step towards DE.
+approach_low:
 	ld a,(de)
 	and 00fh
 	ld b,a
@@ -3677,15 +3617,13 @@ l9483h:
 	or b
 	ld (hl),a
 	ret
-; 948Ah. Steps HL and DE and jumps to 9475h.
-step_75:
-l948ah:
+; 948Ah. Steps HL and DE and jumps to approach_low.
+approach_green:
 	inc hl
 	inc de
-	jr sub_9475h
+	jr approach_low
 ; 948Eh. Compares 31h bytes at E900h with DE. A match clears CADAh.
-scan_31:
-sub_948eh:
+fade_in_done:
 	ld hl,0e900h
 	ld b,031h
 l9493h:
@@ -3701,9 +3639,8 @@ l949eh:
 	xor a
 	ld (0cadah),a
 	ret
-; 94A3h. Stores 3 at CADAh and C at CADBh. Copies 31h bytes to E900h.
-st_03da:
-sub_94a3h:
+; 94A3h. Starts a fade to white. CADAh is 3, CADBh is the delay C. Copies the 31h-byte palette at HL to E900h.
+fade_white_begin:
 	ld a,003h
 	ld (0cadah),a
 	ld a,c
@@ -3712,9 +3649,8 @@ sub_94a3h:
 	ld bc,00031h
 	ldir
 	ret
-; 94B5h. Returns unless CADAh is 3. Counts CADBh down.
-cp_03da:
-sub_94b5h:
+; 94B5h. One tick of the fade to white. C is the delay. Returns unless CADAh is 3. Counts CADBh down, then raises each colour of E900h one step towards 7 and writes it with set_colors.
+fade_white_step:
 	ld a,(0cadah)
 	cp 003h
 	ret nz
@@ -3731,7 +3667,7 @@ l94c6h:
 	inc hl
 	push hl
 	push bc
-	call sub_94e1h
+	call lighten_color
 	ld hl,0e900h
 	call set_colors
 	pop bc
@@ -3740,17 +3676,15 @@ l94c6h:
 	inc hl
 	djnz l94c6h
 l94ddh:
-	call sub_9506h
+	call fade_white_done
 	ret
-; 94E1h. Calls 94E9h and 94F9h.
-both_79:
-sub_94e1h:
-	call sub_94e9h
-	call sub_94f9h
-	jr l9503h
-; 94E9h. The high nibble of 7 returns. Otherwise adds 10h to the byte at HL.
-hi_70:
-sub_94e9h:
+; 94E1h. Raises the colour at HL one step: the red nibble, the blue nibble, then the green nibble.
+lighten_color:
+	call lighten_red
+	call lighten_low
+	jr lighten_green
+; 94E9h. The high nibble of 7 returns. Otherwise adds 1 to it.
+lighten_red:
 	ld a,(hl)
 	and 0f0h
 	cp 070h
@@ -3763,9 +3697,8 @@ sub_94e9h:
 	or b
 	ld (hl),a
 	ret
-; 94F9h. The low nibble of 7 returns. Otherwise counts the byte at HL up.
-lo_7:
-sub_94f9h:
+; 94F9h. The low nibble of 7 returns. Otherwise adds 1 to it.
+lighten_low:
 	ld a,(hl)
 	and 00fh
 	cp 007h
@@ -3774,14 +3707,12 @@ sub_94f9h:
 	inc a
 	ld (hl),a
 	ret
-; 9503h. Steps HL and jumps to 94F9h.
-step_f9:
-l9503h:
+; 9503h. Steps HL and jumps to lighten_low.
+lighten_green:
 	inc hl
-	jr sub_94f9h
-; 9506h. Walks 11h records at E900h. Bytes 77h and 07h clear CADAh.
-scan_77:
-sub_9506h:
+	jr lighten_low
+; 9506h. Walks 11h records at E900h. Bytes of 77h and 07h in every record clear CADAh.
+fade_white_done:
 	ld hl,0e900h
 	ld b,011h
 l950bh:
@@ -3803,9 +3734,8 @@ l951dh:
 l951eh:
 	ld (0cadah),a
 	ret
-; 9522h. Pages bank 36h. Draws the lists at BF21h and BF8Bh.
-pg_36:
-sub_9522h:
+; 9522h. Pages bank 36h. Draws the lists at BF21h and BF8Bh, then restores the 0D window.
+draw_bf21_bf8b:
 	call page_a000_36
 	ld de,0bea0h
 	ld hl,0bf21h
@@ -3814,90 +3744,71 @@ sub_9522h:
 	ld hl,0bf8bh
 	call draw_60
 	jp page_pair_0d
-; 953Ah. Pages bank 36h and draws the list at BFCDh.
-pg_36b:
-sub_953ah:
+; 953Ah. Pages bank 36h and draws the list at BFCDh, then restores the 0D window.
+draw_bfcd:
 	call page_a000_36
 	ld de,0bea0h
 	ld hl,0bfcdh
 	call draw_60
 	jp page_pair_0d
-; 9549h. Pages bank 36h and unpacks the header at A188h.
-pg_36c:
-sub_9549h:
+; 9549h. Pages bank 36h and unpacks the VRAM header at A188h, then restores the 0D window.
+unpack_a188:
 	call page_a000_36
 	ld de,0a188h
 	call unpack_vram_hdr
 	jp page_pair_0d
-; 9555h. Counts D705h up and dispatches on D701h.
-up_05:
+; 9555h. Counts D705h up and dispatches on D701h. This is the mode 7 script. It ends by clearing CA00h, so the game returns to mode 0.
+scene_tick:
 	ld hl,0d705h
 	inc (hl)
 	ld a,(0d701h)
 	call dispatch_a
-	sbc a,l
-	sub l
-	or b
-	sub l
-	sub 095h
-	ld b,b
-	sub (hl)
-	and e
-	sub (hl)
-	cp c
-	sub (hl)
-	rst 20h
-	sub (hl)
-	ld sp,hl
-	sub (hl)
-	dec d
-	sub a
-	ld b,c
-	sub a
-	ld c,(hl)
-	sub a
-	ld l,e
-	sub a
-	add a,097h
-	adc a,097h
-	sbc a,097h
-	rra
-	sbc a,b
-	and c
-	sbc a,b
-	or h
-	sbc a,b
-	djnz l951eh
-	ld a,(de)
-	sbc a,c
-	ld (0ce99h),hl
-	sbc a,c
-	ex (sp),hl
-	sbc a,c
-	ld bc,01f9ah
-	sbc a,d
-	add hl,hl
-	sbc a,d
-	ld b,(hl)
-	sbc a,d
-	ld e,e
-	sbc a,d
-	adc a,09ch
-	call c,0ee9ch
-	sbc a,h
-; 959Dh. Writes VDP register 1 with B of 6. C is 1.
-vdp_01:
+
+jt_955f_start:
+	defw scene_start
+	defw scene_fade_wait
+	defw scene_hold
+	defw scroll_up_a
+	defw fill_box_wait
+	defw scroll_up_b
+	defw gray_arm
+	defw gray_down
+	defw scene_reset
+	defw sprites_hold
+	defw pair_slide_in
+	defw pair_walk
+	defw pause_80
+	defw pair_hold
+	defw strip_setup
+	defw strip_frame
+	defw strip_fade_start
+	defw stage_setup
+	defw wait_f0
+	defw wait_next
+	defw substep_run
+	defw fade_wait_clear
+	defw text_draw_a
+	defw gray_up_a
+	defw delay_6
+	defw gray_down_b
+	defw color7_set
+	defw slide_run
+	defw white_start
+	defw white_wait
+	defw scene_end
+; 959Dh. Writes VDP register 0 with 06h. Starts a fade to black from scene_pal_a with delay 1, calls 6BE8h, and goes to the next step.
+scene_start:
 	ld bc,00600h
 	call WRTVDP
 	ld c,001h
-	ld hl,l9fc1h
-	call sub_9371h
+	ld hl,scene_pal_a
+	call fade_out_begin
 	call 06be8h
-	jr l960eh
-; 95B0h. C is 1 and it calls 9387h. CADAh set returns.
-c_01da:
+	jr next_step
+; 95B0h. Steps the fade to black with delay 1. While CADAh is set it returns. Then it loads D713h with 01A4h, blanks the screen, clears pages 2, 1 and 0, clears the sprites and the sprite attribute table, and goes to the next step.
+scene_fade_wait:
 	ld c,001h
-	call sub_9387h
+	call fade_out_step
 	ld a,(0cadah)
 	or a
 	ret nz
@@ -3908,13 +3819,13 @@ c_01da:
 	ld hl,0ca42h
 	ld (hl),a
 	call show_page
-	call sub_9620h
+	call clear_pages_210
 	call clear_sprites
 	call clear_sat
-	jr l960eh
-; 95D6h. Calls 9613h and counts the word at D713h down.
-dn_13:
-	call sub_9613h
+	jr next_step
+; 95D6h. Calls event_b4 and counts the word at D713h down. At 0 it blanks the screen, fills pages 0 and 1, sets scene_pal_b, draws the bank 36h lists, sets D703h to 6 and D70Bh to 1, and goes to the next step.
+scene_hold:
+	call event_b4
 	ld hl,(0d713h)
 	dec hl
 	ld (0d713h),hl
@@ -3922,78 +3833,72 @@ dn_13:
 	or l
 	ret nz
 	call screen_off
-	call sub_962eh
-	ld hl,l9ff2h
+	call fill_pages_01
+	ld hl,scene_pal_b
 	call set_colors
 	call screen_on
 	call 06f07h
 	call 06f19h
-	call sub_9522h
+	call draw_bf21_bf8b
 	call 0715eh
-	call sub_9549h
+	call unpack_a188
 	ld hl,0d703h
 	ld (hl),006h
 	ld hl,0d70bh
 	ld (hl),001h
 	inc l
 	ld (hl),000h
-l960eh:
+; 960Eh. Adds 1 to D701h.
+next_step:
 	ld hl,0d701h
 	inc (hl)
 	ret
 ; 9613h. The word at D713h equal to 00B4h jumps to 6CB2h.
-cp_b4:
-sub_9613h:
+event_b4:
 	ld hl,(0d713h)
 	ld de,000b4h
 	and a
 	sbc hl,de
 	jp z,06cb2h
 	ret
-; 9620h. A is 2 and it calls hmmv_00.
-a_02hm:
-sub_9620h:
+; 9620h. Clears page 2, then falls into clear_pages_10.
+clear_pages_210:
 	ld a,002h
 	call hmmv_00
-; 9625h. A is 1 and it calls hmmv_00.
-a_01hm:
-sub_9625h:
+; 9625h. Clears page 1, then falls into clear_page_0.
+clear_pages_10:
 	ld a,001h
 	call hmmv_00
-; 962Ah. A is 0 and it jumps to hmmv_00.
-a_00hm:
-sub_962ah:
+; 962Ah. Clears page 0 (hmmv_00 with A of 0).
+clear_page_0:
 	xor a
 	jp hmmv_00
-; 962Eh. A is 0 and it calls 9634h.
-a_00r:
-sub_962eh:
+; 962Eh. Fills the 80h by 58h box at 40h,40h with 77h on page 0, then falls into fill_page_1.
+fill_pages_01:
 	xor a
-	call sub_9634h
-; 9632h. A is 1. HL is 4040h and BC is 8058h.
-a_01r:
-sub_9632h:
+	call fill_page_a
+; 9632h. A is 1. Falls into fill_page_a.
+fill_page_1:
 	ld a,001h
-; 9634h. HL is 4040h, BC is 8058h, and D is A. A is 77h and it jumps to hmmv.
-hl_4040:
-sub_9634h:
+; 9634h. Fills the 80h by 58h box at 40h,40h with 77h on page A.
+fill_page_a:
 	ld hl,04040h
 	ld bc,08058h
 	ld d,a
 	ld a,077h
 	jp hmmv
-; 9640h. Calls 9EC8h, 9DA7h, and 9D0Dh. Counts D703h down.
-dn_03:
-	call sub_9ec8h
-	call sub_9da7h
-	call sub_9d0dh
+; 9640h. Calls put_sprites_10, particles_tick and blink_tiles. Every 4 frames it sets the scroll, copies two rows and adds 1 to D706h. At 58h it goes to the next step.
+scroll_up_a:
+	call put_sprites_10
+	call particles_tick
+	call blink_tiles
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),004h
-	call sub_9668h
-	call sub_9674h
-	call sub_9685h
+	call set_scroll
+	call scroll_feed_a
+	call scroll_feed_b
 	ld hl,0d706h
 	inc (hl)
 	ld a,(hl)
@@ -4001,18 +3906,16 @@ dn_03:
 	ret c
 	ld hl,0d703h
 	ld (hl),000h
-	jr l960eh
-; 9668h. Writes VDP register 17h. B is D706h.
-vdp_17b:
-sub_9668h:
+	jr next_step
+; 9668h. Writes VDP register 23 (17h, the display offset) with D706h.
+set_scroll:
 	call vdp_wait
 	ld a,(0d706h)
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; 9674h. E is D706h plus 40h. D is 1 and A is 1.
-e_40:
-sub_9674h:
+; 9674h. Copies a line of the source at 4000h on page 1 to row D706h plus 40h (ymmm).
+scroll_feed_a:
 	ld a,040h
 	ld hl,0d706h
 	add a,(hl)
@@ -4021,9 +3924,8 @@ sub_9674h:
 	ld d,001h
 	ld a,001h
 	jp ymmm
-; 9685h. E is D706h. D is 1 and A is 1.
-e_06:
-sub_9685h:
+; 9685h. Copies a line of the source at 4000h on page 1 to row D706h plus 98h, wrapping the source row at 58h (ymmm).
+scroll_feed_b:
 	ld hl,0d706h
 	ld e,(hl)
 	ld a,e
@@ -4043,29 +3945,29 @@ l9692h:
 	ld e,a
 	ld a,001h
 	jp ymmm
-; 96A3h. Calls 9EC8h, 9DA7h, and 9D0Dh. Counts D703h down and reloads it with 2.
-dn_03b:
-	call sub_9ec8h
-	call sub_9da7h
-	call sub_9d0dh
+; 96A3h. Calls put_sprites_10, particles_tick and blink_tiles. Every 2 frames it calls fill_page_1 and goes to the next step.
+fill_box_wait:
+	call put_sprites_10
+	call particles_tick
+	call blink_tiles
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),002h
-	call sub_9632h
-	jp l960eh
-; 96B9h. Calls 9EC8h, 9DA7h, and 9D0Dh. Counts D703h down.
-dn_03c:
-	call sub_9ec8h
-	call sub_9da7h
-	call sub_9d0dh
+	call fill_page_1
+	jp next_step
+; 96B9h. Calls put_sprites_10, particles_tick and blink_tiles. Every 2 frames it scrolls like scroll_up_a. D706h of 84h calls 6BE8h. At B0h it sets D703h to 40h and goes to the next step.
+scroll_up_b:
+	call put_sprites_10
+	call particles_tick
+	call blink_tiles
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),002h
-	call sub_9668h
-	call sub_9674h
-	call sub_9685h
+	call set_scroll
+	call scroll_feed_a
+	call scroll_feed_b
 	ld hl,0d706h
 	inc (hl)
 	ld a,(hl)
@@ -4075,19 +3977,19 @@ dn_03c:
 	ret c
 	ld hl,0d703h
 	ld (hl),040h
-	jp l960eh
-; 96E7h. Calls 9DA7h. Counts D703h down and reloads it with 8.
-dn_03d:
-	call sub_9da7h
+	jp next_step
+; 96E7h. Calls particles_tick. Counts D703h down. Reloads it with 8, sets D706h to 7 and goes to the next step.
+gray_arm:
+	call particles_tick
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),008h
 	ld hl,0d706h
 	ld (hl),007h
-	jp l960eh
-; 96F9h. Counts D703h down. Reloads it with 6 and counts D706h down.
-dn_03e:
+	jp next_step
+; 96F9h. Every 6 frames subtracts 1 from D706h and sets colour 7 to that grey. At 0 it goes to the next step.
+gray_down:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4095,8 +3997,9 @@ dn_03e:
 	ld hl,0d706h
 	dec (hl)
 	ld a,(hl)
-	call z,l960eh
-l9708h:
+	call z,next_step
+; 9708h. Sets palette colour 7 to the grey with all three channels equal to A.
+set_gray_07:
 	ld e,a
 	ld d,a
 	rlca
@@ -4107,10 +4010,10 @@ l9708h:
 	ld d,a
 	ld a,007h
 	jp set_color
-; 9715h. Calls screen_off and 962Ah. Writes VDP register 17h with B of 0.
-off_00:
+; 9715h. Blanks the screen, clears page 0, writes VDP register 23 with 0, clears the sprites, sets the palette at A01Dh, calls 7190h and 6BC0h, shows the screen, sets D709h to C0h and D703h to 80h, and goes to the next step.
+scene_reset:
 	call screen_off
-	call sub_962ah
+	call clear_page_0
 	ld b,000h
 	ld c,017h
 	call WRTVDP
@@ -4124,15 +4027,19 @@ off_00:
 	ld (0d709h),a
 	ld hl,0d703h
 	ld (hl),080h
-	jp l960eh
-	call sub_9f4ch
+	jp next_step
+; 9741h. Calls put_pair_static. Counts D703h down. Reloads it with 4 and goes to the next step.
+sprites_hold:
+	call put_pair_static
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),004h
-	jp l960eh
-	call sub_9efdh
-	call sub_9f4ch
+	jp next_step
+; 974Eh. Calls put_pair_move and put_pair_static. Every 4 frames subtracts 1 from D709h. Once it is below 80h it clears D70Ah and goes to the next step.
+pair_slide_in:
+	call put_pair_move
+	call put_pair_static
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4144,9 +4051,11 @@ off_00:
 	ret nc
 	ld hl,0d70ah
 	ld (hl),000h
-	jp l960eh
-	call sub_9f29h
-	call sub_9f4ch
+	jp next_step
+; 976Bh. Calls put_pair_walk and put_pair_static. Every 6 frames (12h once D70Ah is 6 or more) it calls walk_frame_next. C below 6 subtracts 1 from D709h. C of 9 or more sets D70Ah to 9 and goes to the next step.
+pair_walk:
+	call put_pair_walk
+	call put_pair_static
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4157,7 +4066,7 @@ off_00:
 	ld a,006h
 l9781h:
 	ld (hl),a
-	call sub_9799h
+	call walk_frame_next
 	ld a,c
 	cp 006h
 	jr nc,l978eh
@@ -4168,9 +4077,10 @@ l978eh:
 	ret c
 	ld hl,0d70ah
 	ld (hl),009h
-	jp l960eh
-sub_9799h:
-	call sub_97a9h
+	jp next_step
+; 9799h. Sets C and D70Ah from the position in D709h: below 6 it is the frame, otherwise D70Ah counts up.
+walk_frame_next:
+	call walk_frame_by_x
 	ld hl,0d70ah
 	ld a,c
 	cp 006h
@@ -4181,7 +4091,8 @@ l97a6h:
 	inc (hl)
 	ld c,(hl)
 	ret
-sub_97a9h:
+; 97A9h. C is 0 for D709h of 7Ch or more, then 1 to 6 as D709h falls through 78h, 74h, 70h, 6Eh and 6Ch.
+walk_frame_by_x:
 	ld a,(0d709h)
 	cp 07ch
 	ret nc
@@ -4202,17 +4113,23 @@ sub_97a9h:
 	ret nc
 	inc c
 	ret
+; 97C6h. Sets D703h to 80h and goes to the next step.
+pause_80:
 	ld hl,0d703h
 	ld (hl),080h
-	jp l960eh
-	call sub_9f29h
-	call sub_9f4ch
+	jp next_step
+; 97CEh. Calls put_pair_walk and put_pair_static. Counts D703h down. Reloads it with 80h and goes to the next step.
+pair_hold:
+	call put_pair_walk
+	call put_pair_static
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),080h
-	jp l960eh
-	call sub_9f4ch
+	jp next_step
+; 97DEh. Calls put_pair_static. Counts D703h down. Then clears the sprites, copies and fills two areas, sets D70Fh, D710h and the pointer D711h to AA98h, calls 6460h and goes to the next step.
+strip_setup:
+	call put_pair_static
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4221,7 +4138,7 @@ sub_97a9h:
 	ld (hl),000h
 	ld hl,04038h
 	ld de,00000h
-	ld bc,l8060h
+	ld bc,08060h
 	ld a,008h
 	call hmmm
 	ld hl,00060h
@@ -4241,12 +4158,14 @@ sub_97a9h:
 	ld (hl),d
 	ld hl,0aa98h
 	call 06460h
-	jp l960eh
+	jp next_step
+; 981Fh. Adds 1 to D70Fh and flips the page in D710h. Every 16 frames it calls strip_advance. Redraws a 60h-wide area with hmmv, hmmm and lmmm and shows page D710h.
+strip_frame:
 	ld hl,0d70fh
 	inc (hl)
 	ld a,(hl)
 	and 00fh
-	call z,sub_9871h
+	call z,strip_advance
 	ld a,(0d710h)
 	xor 001h
 	ld (0d710h),a
@@ -4259,7 +4178,7 @@ sub_97a9h:
 	pop af
 	ld hl,00000h
 	ld de,04038h
-	ld bc,l8060h
+	ld bc,08060h
 	rlca
 l9848h:
 	rlca
@@ -4281,7 +4200,8 @@ l9848h:
 	call vdp_wait
 	ld a,(0d710h)
 	jp show_page
-sub_9871h:
+; 9871h. Clears D70Fh, copies a block, adds 12h to D711h and calls 646Fh. When that reports the end it sets D703h to FFh, calls draw_bfcd and goes to the next step. Otherwise it calls 6460h.
+strip_advance:
 	ld (hl),000h
 	ld hl,000a0h
 	ld de,00090h
@@ -4299,31 +4219,35 @@ sub_9871h:
 l9896h:
 	ld hl,0d703h
 	ld (hl),0ffh
-	call sub_953ah
-	jp l960eh
+	call draw_bfcd
+	jp next_step
+; 98A1h. Counts D703h down. Then starts a fade to black from the palette at A01Dh with delay 1, calls 6BE8h and goes to the next step.
+strip_fade_start:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld c,001h
 	ld hl,0a01dh
-	call sub_9371h
+	call fade_out_begin
 	call 06be8h
-	jp l960eh
+	jp next_step
+; 98B4h. Steps the fade to black. When CADAh is 0 it blanks the screen, clears the sprites and page 1, shows page 0, sets the palette at A01Dh, calls stage_boxes, clears D706h, D702h and D703h and goes to the next step.
+stage_setup:
 	ld c,001h
-	call sub_9387h
+	call fade_out_step
 	ld a,(0cadah)
 	or a
 	ret nz
 	call screen_off
 	call clear_sprites
-	call sub_9625h
+	call clear_pages_10
 	xor a
 	ld (0ca42h),a
 	call show_page
 	call screen_on
 	ld hl,0a01dh
 	call set_colors
-	call sub_98eah
+	call stage_boxes
 	xor a
 	ld hl,0d706h
 	ld (hl),a
@@ -4331,8 +4255,9 @@ l9896h:
 	ld (hl),a
 	xor a
 	ld (0d703h),a
-	jp l960eh
-sub_98eah:
+	jp next_step
+; 98EAh. Fills two boxes on page 1 (BBh at 50h,30h and 0 at C0h,30h), then calls 7179h with CA42h set.
+stage_boxes:
 	ld hl,05030h
 	ld bc,07040h
 	ld a,0bbh
@@ -4349,37 +4274,49 @@ sub_98eah:
 	xor a
 	ld (0ca42h),a
 	ret
+; 9910h. Counts D703h down. Reloads it with F0h and goes to the next step.
+wait_f0:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),0f0h
-	jp l960eh
+	jp next_step
+; 991Ah. Counts D703h down, then goes to the next step.
+wait_next:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
-	jp l960eh
+	jp next_step
+; 9922h. Dispatches on D702h through jt_9928.
+substep_run:
 	ld a,(0d702h)
 	call dispatch_a
-	jr nc,$-101
-	dec sp
-	sbc a,c
-	ld c,d
-	sbc a,c
-	and h
-	sbc a,c
+
+jt_9928_start:
+	defw ssub_init
+	defw ssub_wait
+	defw ssub_next
+	defw ssub_reveal
+; 9930h. Calls 64A5h and 64DDh, then adds 1 to D702h.
+ssub_init:
 	call 064a5h
 	call 064ddh
-l9936h:
+; 9936h. Adds 1 to D702h.
+ssub_advance:
 	ld hl,0d702h
 	inc (hl)
 	ret
+; 993Bh. Calls 6585h. While E220h is non-zero it returns. Then it sets D703h to C0h and adds 1 to D702h.
+ssub_wait:
 	call 06585h
 	ld a,(0e220h)
 	or a
 	ret nz
 	ld hl,0d703h
 	ld (hl),0c0h
-	jr l9936h
+	jr ssub_advance
+; 994Ah. Counts D703h down. Then adds 1 to D706h and clears D702h. D706h of 6 calls ssub_clear. At 13h it clears a box, starts a fade to black from the palette at A01Dh and goes to the next step.
+ssub_next:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4390,7 +4327,7 @@ l9936h:
 	ld (hl),000h
 	cp 006h
 	push af
-	call z,sub_998ah
+	call z,ssub_clear
 	ld hl,00898h
 	ld bc,0e828h
 	xor a
@@ -4406,22 +4343,25 @@ l9936h:
 	call hmmv
 	ld hl,0a01dh
 	ld c,001h
-	call sub_9371h
+	call fade_out_begin
 	ld hl,0d702h
 	xor a
 	ld (hl),a
-	jp l960eh
-sub_998ah:
+	jp next_step
+; 998Ah. Sets D702h to 3, clears D717h, fills the box at 40h,30h with BBh on page 0 and jumps to stub_3f.
+ssub_clear:
 	ld hl,0d702h
 	ld (hl),003h
 	ld hl,0d717h
 	ld (hl),000h
 	ld hl,04030h
-	ld bc,l8060h
+	ld bc,08060h
 	ld a,0bbh
 	ld d,000h
 	call hmmv
 	jp stub_3f
+; 99A4h. Adds 1 to D717h. Up to 20h it copies one row to 20h,48h (ymmm). After that it copies a 48h by 08h block and clears D702h.
+ssub_reveal:
 	ld hl,0d717h
 	inc (hl)
 	ld a,(hl)
@@ -4442,15 +4382,19 @@ l99bah:
 	ld hl,0d702h
 	ld (hl),000h
 	ret
+; 99CEh. Steps the fade to black with delay 1. When CADAh is 0 it clears page 0, sets D703h to 40h and goes to the next step.
+fade_wait_clear:
 	ld c,001h
-	call sub_9387h
+	call fade_out_step
 	ld a,(0cadah)
 	or a
 	ret nz
-	call sub_962ah
+	call clear_page_0
 	ld hl,0d703h
 	ld (hl),040h
-	jp l960eh
+	jp next_step
+; 99E3h. Counts D703h down. Reloads it with 6, clears D706h, draws the glyph list at BCD3h at 7055h through 647Ah, calls 6BC4h and goes to the next step.
+text_draw_a:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4461,8 +4405,10 @@ l99bah:
 	ld de,07055h
 	ld bc,00204h
 	call 0647ah
-	call l960eh
+	call next_step
 	jp 06bc4h
+; 9A01h. Every 6 frames adds 1 to D706h and sets colour 7 to that grey. At 7 it sets D703h to 80h and goes to the next step.
+gray_up_a:
 	ld hl,0d703h
 l9a04h:
 	dec (hl)
@@ -4476,16 +4422,20 @@ l9a0dh:
 	push af
 	call z,sub_9a17h
 	pop af
-	jp l9708h
+	jp set_gray_07
 sub_9a17h:
 	ld hl,0d703h
 	ld (hl),080h
-	jp l960eh
+	jp next_step
+; 9A1Fh. Counts D703h down. Reloads it with 6 and goes to the next step.
+delay_6:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	jp l960eh
+	jp next_step
+; 9A29h. Every 6 frames subtracts 1 from D706h and sets colour 7 to that grey. At 0 it clears page 1, sets D703h to 40h and goes to the next step.
+gray_down_b:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4495,12 +4445,14 @@ sub_9a17h:
 	ld a,(hl)
 	or a
 	jr z,l9a3bh
-	jp l9708h
+	jp set_gray_07
 l9a3bh:
-	call sub_9625h
+	call clear_pages_10
 	ld hl,0d703h
 	ld (hl),040h
-	jp l960eh
+	jp next_step
+; 9A46h. Counts D703h down. Sets colour 7 to 6706h, clears D71Dh and goes to the next step.
+color7_set:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4509,23 +4461,25 @@ l9a3bh:
 	call set_color
 	ld hl,0d71dh
 	ld (hl),000h
-	jp l960eh
+	jp next_step
+; 9A5Bh. Dispatches on D702h through jt_9a61. D706h selects the slide (0 to 0Ch).
+slide_run:
 	ld a,(0d702h)
 	call dispatch_a
-	ld (hl),e
-	sbc a,d
-	call c,0fb9ah
-	sbc a,d
-	jr z,l9a04h
-	ld a,h
-	sbc a,e
-	cp e
-	sbc a,e
-	ld (bc),a
-	sbc a,h
-	jr nz,l9a0dh
-	ld hl,(0cd9ch)
-	ld (hl),099h
+
+jt_9a61_start:
+	defw slide_load
+	defw slide_fade_in
+	defw slide_text_arm
+	defw slide_type
+	defw slide_fade_out
+	defw slide_swap
+	defw last_gray_up
+	defw last_hold
+	defw last_gray_down
+; 9A73h. Adds 1 to D702h and sets the palette at A156h. Loads the picture of slide D706h (slide_pics, or a hmmm copy for slides 0Ah to 0Ch), then starts a fade up to the slide palette with delay 1.
+slide_load:
+	call ssub_advance
 	ld hl,0a156h
 	call set_colors
 	ld a,(0d706h)
@@ -4538,7 +4492,7 @@ l9a3bh:
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,l9c59h
+	ld hl,slide_pics
 	call add_hl_a
 	ld a,(hl)
 	inc hl
@@ -4546,13 +4500,13 @@ l9a3bh:
 	inc hl
 	ld d,(hl)
 	ld b,000h
-	call sub_9d01h
+	call call_7b48_pair
 l9a9eh:
 	ld a,(0d706h)
-	ld hl,l9cb4h
+	ld hl,slide_palettes
 	call lookup_word
 	ld c,001h
-	jp l93f7h
+	jp fade_in_begin
 l9aach:
 	ld hl,02000h
 	ld de,l8840h
@@ -4574,29 +4528,33 @@ l9acch:
 	ld a,002h
 	call hmmm
 	jr l9a9eh
+; 9ADCh. Calls 7B55h and steps the fade up to the slide palette with delay 1. When CADAh is 0 it sets D703h to 20h and adds 1 to D702h.
+slide_fade_in:
 	call 07b55h
 	ld a,(0d706h)
-	ld de,l9cb4h
+	ld de,slide_palettes
 	call lookup_de
 	ld c,001h
-	call sub_941ah
+	call fade_in_step
 	ld a,(0cadah)
 	or a
 	ret nz
-	call l9936h
+	call ssub_advance
 	ld hl,0d703h
 	ld (hl),020h
 	ret
+; 9AFBh. Calls 7B55h and counts D703h down. Then it loads D718h with the text of the slide and D71Bh with its position, and adds 1 to D702h.
+slide_text_arm:
 	call 07b55h
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),008h
 	ld a,(0d706h)
-	ld hl,l9c80h
+	ld hl,slide_text_ptr
 	call lookup_word
 	ld (0d718h),hl
-	ld hl,l9c9ah
+	ld hl,slide_text_pos
 	ld a,(0d706h)
 	add a,a
 	ld e,a
@@ -4609,7 +4567,9 @@ l9acch:
 	ld (hl),e
 	inc l
 	ld (hl),d
-	jp l9936h
+	jp ssub_advance
+; 9B28h. Calls 7B55h. Every 8 frames it prints one more glyph of the slide text with 6477h and 6482h. The list ends with FFh. Slide 7 prints the list at BE19h a second time. At the end it sets D703h to FFh and adds 1 to D702h.
+slide_type:
 	call 07b55h
 	ld hl,0d703h
 	dec (hl)
@@ -4653,7 +4613,9 @@ l9b54h:
 l9b74h:
 	ld hl,0d703h
 	ld (hl),0ffh
-	jp l9936h
+	jp ssub_advance
+; 9B7Ch. Calls 7B55h and counts D703h down. Then adds 1 to D702h, calls slide_next and starts a fade to black from the previous slide palette. D706h of 0Ch or more goes to the next step instead.
+slide_fade_out:
 	call 07b55h
 	ld hl,0d703h
 	dec (hl)
@@ -4662,15 +4624,16 @@ l9b74h:
 	ld a,(0d706h)
 	cp 00ch
 	jp nc,l9c56h
-	call l9936h
-	call sub_9ba3h
+	call ssub_advance
+	call slide_next
 	ld a,(0d706h)
 	dec a
-	ld hl,l9cb4h
+	ld hl,slide_palettes
 	call lookup_word
 	ld c,001h
-	jp sub_9371h
-sub_9ba3h:
+	jp fade_out_begin
+; 9BA3h. Adds 1 to D706h. Slide 0Ah calls draw_a34b and 7B40h. Slide 0Bh calls 6E2Ch with DE of 8000h.
+slide_next:
 	ld hl,0d706h
 	inc (hl)
 	ld a,(hl)
@@ -4683,14 +4646,16 @@ sub_9ba3h:
 l9bb5h:
 	ld de,l8000h
 	jp 06e2ch
+; 9BBBh. Calls 7B55h and steps the fade to black. When CADAh is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with 7B5Dh and shows the screen. Slides before 0Ch clear D702h and start over. Slide 0Ch sets colour 7 to 0, clears D717h, draws the glyph list at BCDBh at 7458h and adds 1 to D702h.
+slide_swap:
 	call 07b55h
 	ld c,001h
-	call sub_9387h
+	call fade_out_step
 	ld a,(0cadah)
 	or a
 	ret nz
 	call screen_off
-	call sub_962ah
+	call clear_page_0
 	xor a
 	call 07b5dh
 	ld a,001h
@@ -4712,7 +4677,9 @@ l9be6h:
 	ld de,07458h
 	ld bc,00203h
 	call 0647ah
-	jp l9936h
+	jp ssub_advance
+; 9C02h. Every 6 frames adds 1 to D717h and sets colour 7 to that grey. At 7 it calls last_hold_arm.
+last_gray_up:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4722,18 +4689,23 @@ l9be6h:
 	ld a,(hl)
 	cp 007h
 	push af
-	call z,sub_9c18h
+	call z,last_hold_arm
 	pop af
-	jp l9708h
-sub_9c18h:
+	jp set_gray_07
+; 9C18h. Sets D703h to 80h and adds 1 to D702h.
+last_hold_arm:
 	ld hl,0d703h
 	ld (hl),080h
-	jp l9936h
+	jp ssub_advance
+; 9C20h. Counts D703h down. Reloads it with 6 and adds 1 to D702h.
+last_hold:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	jp l9936h
+	jp ssub_advance
+; 9C2Ah. Every 6 frames subtracts 1 from D717h and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls 6EC0h, shows the screen, clears D702h and sets the palette at A06Dh.
+last_gray_down:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4744,10 +4716,10 @@ sub_9c18h:
 	or a
 l9c37h:
 	jr z,l9c3ch
-	jp l9708h
+	jp set_gray_07
 l9c3ch:
 	call screen_off
-	call sub_9625h
+	call clear_pages_10
 	call 06ec0h
 	call screen_on
 	call vdp_wait
@@ -4757,124 +4729,50 @@ l9c3ch:
 l9c53h:
 	jp set_colors
 l9c56h:
-	jp l960eh
-l9c59h:
-	ld bc,01020h
-	inc b
-	add a,b
-	ret nc
-	dec b
-	jr nz,$-46
-	ld b,080h
-	djnz l9c69h
-	sub b
-l9c67h:
-	ret nc
-	ld (bc),a
-l9c69h:
-	jr nz,l9c7bh
-	rlca
-	jr nz,$-46
-	ex af,af'
-	jr nz,l9c81h
-	dec bc
-	sub b
-	ret nc
-	ld a,(bc)
-	add a,b
-	djnz l9c78h
-l9c78h:
-	nop
-	nop
-	nop
-l9c7bh:
-	nop
-	nop
-	nop
-	nop
-	nop
-l9c80h:
-	ld h,d
-l9c81h:
-	cp l
-	ld b,h
-	cp l
-	ld e,(hl)
-	cp (hl)
-	ld l,0beh
-	inc d
-	cp l
-	xor d
-	cp l
-	pop hl
-	cp h
-	ret m
-	cp l
-	adc a,0bdh
-	sub l
-	cp l
-	dec (hl)
-	cp l
-	or 0bch
-	add a,d
-	cp (hl)
-l9c9ah:
-	ld b,b
-	jr c,$-94
-	ld (hl),b
-	ld b,b
-	ld h,b
-	and b
-	jr c,l9c53h
-	ld l,b
-	ld b,b
-	jr c,$+66
-	adc a,b
-	jr nz,$+58
-	or b
-	ld d,b
-	and b
-	jr c,l9c37h
-	ld e,b
-	adc a,b
-	sub b
-	add a,b
-	adc a,b
-l9cb4h:
-	sbc a,(hl)
-	and b
-	call z,sub_9ea0h
-	and b
-	sbc a,(hl)
-	and b
-	sbc a,(hl)
-	and b
-	sbc a,(hl)
-	and b
-	jp m,sub_9ea0h
-	and b
-	jr z,l9c67h
-	sbc a,(hl)
-	and b
-	sbc a,(hl)
-	and b
-	ccf
-	and b
-	ld l,l
-	and b
+	jp next_step
+; 9C59h. Thirteen 3-byte records indexed by D706h: A, E, D for call_7b48_pair (B is 0).
+slide_pics:
+	defb 001h,020h,010h
+	defb 004h,080h,0d0h
+	defb 005h,020h,0d0h
+	defb 006h,080h,010h
+	defb 003h,090h,0d0h
+	defb 002h,020h,010h
+	defb 007h,020h,0d0h
+	defb 008h,020h,010h
+	defb 00bh,090h,0d0h
+	defb 00ah,080h,010h
+	defb 000h,000h,000h
+	defb 000h,000h,000h
+	defb 000h,000h,000h
+; 9C80h. Thirteen words indexed by D706h: the glyph list slide_type prints (bank 36h).
+slide_text_ptr:
+	defw 0bd62h,0bd44h,0be5eh,0be2eh,0bd14h,0bdaah,0bce1h,0bdf8h,0bdceh,0bd95h,0bd35h,0bcf6h,0be82h
+; 9C9Ah. Thirteen words indexed by D706h: the VRAM position where slide_type starts printing.
+slide_text_pos:
+	defw 03840h,070a0h,06040h,038a0h,068b0h,03840h,08840h,03820h,050b0h,038a0h,05888h,09088h,08880h
+; 9CB4h. Thirteen words indexed by D706h: the palette that slide_load fades in (bank 0Eh at A000h).
+slide_palettes:
+	defw 0a09eh,0a0cch,0a09eh,0a09eh,0a09eh,0a09eh,0a0fah,0a09eh,0a128h,0a09eh,0a09eh,0a03fh,0a06dh
+; 9CCEh. C is 2. Starts a fade to white from the palette at A06Dh, calls 6BE8h and goes to the next step.
+white_start:
 	ld c,002h
 	ld hl,0a06dh
-	call sub_94a3h
+	call fade_white_begin
 	call 06be8h
-	jp l960eh
+	jp next_step
+; 9CDCh. C is 2. Steps the fade to white. While CADAh is set it returns. Then it sets D703h to FFh and goes to the next step.
+white_wait:
 	ld c,002h
-	call sub_94b5h
+	call fade_white_step
 	ld a,(0cadah)
 	or a
 	ret nz
 	ld hl,0d703h
 	ld (hl),0ffh
-	jp l960eh
+	jp next_step
+; 9CEEh. Counts D703h down. At 0 it clears CA00h, CA01h, CAAFh and D700h, which returns the game to mode 0.
+scene_end:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -4884,7 +4782,8 @@ l9cb4h:
 	ld (0caafh),a
 	ld (0d700h),a
 	ret
-sub_9d01h:
+; 9D01h. Saves BC, DE and AF, calls 7B48h, restores them and jumps to 7B4D.
+call_7b48_pair:
 	push bc
 	push de
 	push af
@@ -4893,12 +4792,14 @@ sub_9d01h:
 	pop de
 	pop bc
 	jp 07b4dh
-sub_9d0dh:
-	call sub_9d18h
-	call sub_9d3ah
-	call sub_9d5dh
-	jr l9d85h
-sub_9d18h:
+; 9D0Dh. Calls blink_tile_a, blink_tile_b and blink_tile_c, then falls into blink_tile_d.
+blink_tiles:
+	call blink_tile_a
+	call blink_tile_b
+	call blink_tile_c
+	jr blink_tile_d
+; 9D18h. For D706h from 10h to 5Fh, draws tile 55h or 56h at A0,A1 (bit 3 of D705h picks it) with grid_hmmm2_page_80.
+blink_tile_a:
 	ld a,(0d706h)
 	cp 010h
 	ret c
@@ -4918,7 +4819,8 @@ l9d2dh:
 	ld de,0a0a1h
 	ld bc,00101h
 	jp grid_hmmm2_page_80
-sub_9d3ah:
+; 9D3Ah. For D706h from 38h to 87h, draws tile 5Ch or 5Fh at 48,C9 with grid_hmmm2_page_80.
+blink_tile_b:
 	ld a,(0d706h)
 	cp 038h
 	ret c
@@ -4938,7 +4840,8 @@ l9d50h:
 	ld de,048c9h
 	ld bc,00101h
 	jp grid_hmmm2_page_80
-sub_9d5dh:
+; 9D5Dh. For D706h from 38h to 87h, draws the tile pair 5D,5E or 60,61 at A8,C9 (1 by 2) with grid_hmmm2_page_80.
+blink_tile_c:
 	ld a,(0d706h)
 	cp 038h
 	ret c
@@ -4961,7 +4864,8 @@ l9d75h:
 	ld de,0a8c9h
 	ld bc,00102h
 	jp grid_hmmm2_page_80
-l9d85h:
+; 9D85h. For D706h from 40h to 8Fh, draws tile 57h or 58h at 58,D1 with grid_hmmm2_page_80.
+blink_tile_d:
 	ld a,(0d706h)
 	cp 040h
 	ret c
@@ -4981,25 +4885,28 @@ l9d9ah:
 	ld de,058d1h
 	ld bc,00101h
 	jp grid_hmmm2_page_80
-sub_9da7h:
-	call sub_9e3bh
-	call sub_9db1h
-	call sub_9dfbh
+; 9DA7h. Calls particle_spawn, particles_move and particles_put.
+particles_tick:
+	call particle_spawn
+	call particles_move
+	call particles_put
 	ret
-sub_9db1h:
+; 9DB1h. Walks the 16 slots of 16h bytes at CB00h and calls particle_move for each one that is in use.
+particles_move:
 	ld ix,0cb00h
 	ld b,016h
 l9db7h:
 	ld a,(ix+000h)
 	or a
 	jr z,l9dc0h
-	call sub_9dc8h
+	call particle_move
 l9dc0h:
 	ld de,00010h
 	add ix,de
 	djnz l9db7h
 	ret
-sub_9dc8h:
+; 9DC8h. Adds the word at +5 to the word at +1 and the word at +7 to the word at +3. A byte at +4 outside 40h to BFh clears the slot.
+particle_move:
 	ld l,(ix+005h)
 	ld h,(ix+006h)
 	ld e,(ix+001h)
@@ -5023,7 +4930,8 @@ l9df6h:
 	xor a
 	ld (ix+000h),a
 	ret
-sub_9dfbh:
+; 9DFBh. Clears 58h bytes at DC28h, then puts every slot in use as a sprite with particle_put and fills 15Fh bytes at DAA0h with 0Fh.
+particles_put:
 	ld hl,0dc28h
 	ld bc,00058h
 	call fill_byte
@@ -5035,7 +4943,7 @@ l9e0dh:
 	or a
 	jr z,l9e18h
 	push bc
-	call sub_9e2ah
+	call particle_put
 	pop bc
 l9e18h:
 	ld de,00010h
@@ -5045,7 +4953,8 @@ l9e18h:
 	ld a,00fh
 	ld bc,0015fh
 	jp fill_with
-sub_9e2ah:
+; 9E2Ah. E is the byte at +2 plus D706h. D is the byte at +4. C is the pattern at +9. Puts the sprite at HL.
+particle_put:
 	ld e,(ix+002h)
 	ld a,(0d706h)
 	add a,e
@@ -5053,7 +4962,8 @@ sub_9e2ah:
 	ld d,(ix+004h)
 	ld c,(ix+009h)
 	jp 05d41h
-sub_9e3bh:
+; 9E3Bh. Adds 1 to D70Ch (mod 8). Finds a free slot among 16h at CB00h, initialises it with particle_init and copies the template D70Ch into it.
+particle_spawn:
 	ld a,(0d70ch)
 	inc a
 	and 007h
@@ -5069,9 +4979,10 @@ l9e4ah:
 	djnz l9e4ah
 	ret
 l9e58h:
-	call sub_9e5dh
-	jr l9e7ah
-sub_9e5dh:
+	call particle_init
+	jr particle_template
+; 9E5Dh. Marks the slot in use. Clears +1 and +3, sets +2 to 90h and +4 to 30h plus 8 times the low bits of D705h.
+particle_init:
 	xor a
 	ld (ix+001h),a
 	ld (ix+003h),a
@@ -5086,13 +4997,14 @@ sub_9e5dh:
 	add a,030h
 	ld (ix+004h),a
 	ret
-l9e7ah:
+; 9E7Ah. Copies the 5-byte template D70Ch of particle_templates into +5 to +9 of the slot.
+particle_template:
 	ld a,(0d70ch)
 	ld b,a
 	add a,a
 	add a,a
 	add a,b
-	ld hl,sub_9ea0h
+	ld hl,particle_templates
 	call add_hl_a
 	ld a,(hl)
 	ld (ix+005h),a
@@ -5109,44 +5021,26 @@ l9e7ah:
 	ld a,(hl)
 	ld (ix+009h),a
 	ret
-sub_9ea0h:
-	nop
-	defb 0fdh,000h,0fch ;illegal sequence
-	ld c,b
-	nop
-	rst 38h
-	nop
-	ex af,af'
-	ld c,h
-	nop
-	defb 0fdh,000h,004h ;illegal sequence
-	inc a
-	nop
-	defb 0fdh,000h,0f8h ;illegal sequence
-	ld b,b
-	nop
-	call m,00400h
-	ld c,b
-	nop
-	rst 38h
-	nop
-	ret m
-	ld c,h
-	nop
-	defb 0fdh,000h,008h ;illegal sequence
-	ld b,h
-	nop
-	call m,0fc00h
-	ld c,b
-sub_9ec8h:
+; 9EA0h. Eight particle templates of 5 bytes: Y velocity word, X velocity word, sprite pattern. particle_template copies one into a slot.
+particle_templates:
+	defb 000h,0fdh,000h,0fch,048h
+	defb 000h,0ffh,000h,008h,04ch
+	defb 000h,0fdh,000h,004h,03ch
+	defb 000h,0fdh,000h,0f8h,040h
+	defb 000h,0fch,000h,004h,048h
+	defb 000h,0ffh,000h,0f8h,04ch
+	defb 000h,0fdh,000h,008h,044h
+	defb 000h,0fch,000h,0fch,048h
+; 9EC8h. Puts the 10 sprites of sprlist_a or sprlist_b (CA03h bit 1 picks) at DC00h with put_edc and fills 9Fh bytes at DA00h with 0Fh.
+put_sprites_10:
 	ld hl,0dc00h
 	ld (0d707h),hl
 	ld a,(0ca03h)
 	rra
 	rra
-	ld hl,l9f85h
+	ld hl,sprlist_a
 	jr c,l9edbh
-	ld hl,l9fa3h
+	ld hl,sprlist_b
 l9edbh:
 	ld b,00ah
 l9eddh:
@@ -5168,8 +5062,9 @@ l9eddh:
 	ld a,00fh
 	ld bc,0009fh
 	jp fill_with
-sub_9efdh:
-	call sub_9f1eh
+; 9EFDh. Calls clear_attr_da00. Puts a pair of sprites at X D709h, Y 68h with pattern 50h or 58h (CA03h bit 1 picks).
+put_pair_move:
+	call clear_attr_da00
 	ld a,(0ca03h)
 	rra
 	rra
@@ -5181,20 +5076,23 @@ l9f0bh:
 	ld d,a
 	ld e,068h
 	ld hl,0dc00h
-sub_9f14h:
+; 9F14h. Puts the sprite at DE with pattern C at HL, then the second sprite 10h to the right.
+put_pair:
 	call 05d41h
 	ld a,d
 	add a,010h
 	ld d,a
 	jp put_edc
-sub_9f1eh:
+; 9F1Eh. Fills 1Fh bytes at DA00h with 0Fh.
+clear_attr_da00:
 	ld hl,0da00h
 	ld a,00fh
 	ld bc,0001fh
 	jp fill_with
-sub_9f29h:
-	call sub_9f1eh
-	call sub_9f6bh
+; 9F29h. Calls clear_attr_da00 and walk_pattern. Puts a sprite at X D709h, Y 68h with pattern C, then one 10h to the right with pattern C plus 4 (0 once that reaches 80h).
+put_pair_walk:
+	call clear_attr_da00
+	call walk_pattern
 	ld a,(0d709h)
 	ld d,a
 l9f33h:
@@ -5212,7 +5110,8 @@ l9f45h:
 	add a,010h
 	ld d,a
 	jp 05d41h
-sub_9f4ch:
+; 9F4Ch. Puts a pair of sprites at 70h,87h with pattern 98h or A0h (CA03h bit 1 picks) and fills 1Fh bytes at DA20h with 7.
+put_pair_static:
 	ld a,(0ca03h)
 	rra
 	rra
@@ -5222,12 +5121,13 @@ sub_9f4ch:
 l9f57h:
 	ld hl,0dc08h
 	ld de,07087h
-	call sub_9f14h
+	call put_pair
 	ld hl,0da20h
 	ld a,007h
 	ld bc,0001fh
 	jp fill_with
-sub_9f6bh:
+; 9F6Bh. C is the walk pattern for D70Ah: 60h plus 8 per frame for frames 0 to 3, then 80h plus 4 per frame.
+walk_pattern:
 	ld a,(0d70ah)
 	cp 004h
 	jr nc,l9f7bh
@@ -5246,111 +5146,53 @@ l9f7bh:
 	add a,080h
 	ld c,a
 	ret
-l9f85h:
-	sbc a,b
-	ld b,b
-	inc b
-	sbc a,b
-	ld d,b
-	inc b
-	sbc a,b
-	ld h,b
-	ex af,af'
-	sbc a,b
-	ld (hl),b
-	inc c
-	sbc a,b
-	add a,b
-	djnz $-102
-	sub b
-	inc d
-	sbc a,b
-	and b
-	jr l9f33h
-	or b
-l9f9ch:
-	inc b
-	xor b
-	and b
-	jr nc,$-70
-	and b
-	inc (hl)
-l9fa3h:
-	sbc a,b
-	ld b,b
-	inc e
-	sbc a,b
-	ld d,b
-	inc b
-	sbc a,b
-	ld h,b
-	jr nz,l9f45h
-	ld (hl),b
-	inc h
-	sbc a,b
-	add a,b
-	jr z,$-102
-	sub b
-	inc b
-	sbc a,b
-	and b
-	inc l
-	xor b
-	and b
-	jr c,l9f9ch
-	ret po
-	nop
-	ret po
-	ret po
-	nop
-l9fc1h:
-	nop
-	nop
-	nop
-	ld bc,00101h
-	ld (bc),a
-	inc sp
-	inc bc
-	inc bc
-	jr nc,$+4
-	inc b
-	jr nc,$+5
-	dec b
-	ld (00603h),hl
-	inc hl
-	inc b
-	rlca
-	ld (hl),a
-	rlca
-	ex af,af'
-	ld b,h
-	inc b
-	add hl,bc
-	ld b,002h
-	ld a,(bc)
-	ld (hl),b
-	nop
-	dec bc
-	ld h,h
-	dec b
-	inc c
-	ld d,b
-	inc bc
-	dec c
-	ld (bc),a
-	inc b
-	ld c,001h
-	ld (bc),a
-	rrca
-	nop
-	nop
-	rst 38h
-l9ff2h:
-	ld bc,00100h
-	ld (bc),a
-	ld bc,00302h
-	ld bc,00403h
-	ld (bc),a
-	inc b
-	dec b
-	ld (hl),e
+; 9F85h. Ten sprites of 3 bytes: Y, X, pattern. put_sprites_10 uses this list when CA03h bit 1 is set.
+sprlist_a:
+	defb 098h,040h,004h
+	defb 098h,050h,004h
+	defb 098h,060h,008h
+	defb 098h,070h,00ch
+	defb 098h,080h,010h
+	defb 098h,090h,014h
+	defb 098h,0a0h,018h
+	defb 098h,0b0h,004h
+	defb 0a8h,0a0h,030h
+	defb 0b8h,0a0h,034h
+; 9FA3h. Ten sprites of 3 bytes: Y, X, pattern. put_sprites_10 uses this list when CA03h bit 1 is clear.
+sprlist_b:
+	defb 098h,040h,01ch
+	defb 098h,050h,004h
+	defb 098h,060h,020h
+	defb 098h,070h,024h
+	defb 098h,080h,028h
+	defb 098h,090h,004h
+	defb 098h,0a0h,02ch
+	defb 0a8h,0a0h,038h
+	defb 0e0h,0e0h,000h
+	defb 0e0h,0e0h,000h
+; 9FC1h. Palette of 16 records (index, R<<4|B, G) and an FFh end. The fade out at the start of the scene starts from it.
+scene_pal_a:
+	defb 000h,000h,000h
+	defb 001h,001h,001h
+	defb 002h,033h,003h
+	defb 003h,030h,002h
+	defb 004h,030h,003h
+	defb 005h,022h,003h
+	defb 006h,023h,004h
+	defb 007h,077h,007h
+	defb 008h,044h,004h
+	defb 009h,006h,002h
+	defb 00ah,070h,000h
+	defb 00bh,064h,005h
+	defb 00ch,050h,003h
+	defb 00dh,002h,004h
+	defb 00eh,001h,002h
+	defb 00fh,000h,000h
+	defb 0ffh
+; 9FF2h. Palette (index, R<<4|B, G records). It runs on into bank 0Eh at A000h. The scene loads it after the first hold.
+scene_pal_b:
+	defb 001h,000h,001h
+	defb 002h,001h,002h
+	defb 003h,001h,003h
+	defb 004h,002h,004h
+	defb 005h,073h
