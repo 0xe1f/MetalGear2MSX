@@ -1884,10 +1884,11 @@ lad4eh:
 	ld (ix+003h),002h
 	dec (ix+001h)
 	ret
-; AD5Ah. Switches in the cartridge slot, calls 65C1h, restores the slot, and draws the list C selects.
+; AD5Ah. Vector word that points at msg_go (callers load AD5Ah; was a fake ld e,h / xor l).
+msg_vec_a:
+	defw msg_go
+; AD5Ch. Switches in the cartridge slot, calls 65C1h, restores the slot, and draws the list C selects.
 msg_go:
-	ld e,h
-	xor l
 	push bc
 	ld a,(0c399h)
 	ld h,040h
@@ -1924,11 +1925,11 @@ lad8fh:
 	pop bc
 lad99h:
 	ld a,c
-	ld hl,ladd7h
+	ld hl,msg_tab
 	call lookup_word
 lada0h:
 	call list_lmmm
-	ld hl,lade5h
+	ld hl,msg_head
 	call list_lmmm
 	call 065c6h
 	ld a,(0c394h)
@@ -1937,9 +1938,11 @@ lada0h:
 	ld (0c3a1h),a
 	ld sp,(0c392h)
 	ret
-	cp (hl)
-ladbdh:
-	xor l
+; ADBCh. Vector word that points at msg_wait (was a fake cp (hl) / xor l).
+msg_vec_b:
+	defw msg_wait
+; ADBEh. Swaps the page back and spins C39Ah, restores the slot, SP and FD9Ah, and returns.
+msg_wait:
 	call 065c1h
 	ld a,(0c399h)
 	ld h,040h
@@ -1949,118 +1952,25 @@ ladbdh:
 	ld (0fd9ah),a
 	ld sp,(0c392h)
 	ret
-ladd7h:
-	jp p,002adh
-	xor (hl)
-	inc de
-	xor (hl)
-	rra
-laddeh:
-	xor (hl)
-	jr nc,lad8fh
-	ld b,b
-	xor (hl)
-	ld d,d
-	xor (hl)
-lade5h:
-	ld b,b
-	adc a,h
-	ld c,013h
-	dec e
-	dec d
-	nop
-	rrca
-	inc e
-	inc e
-	add hl,de
-ladf0h:
-	inc e
-	rst 38h
-	jr c,$-98
-	ld c,013h
-	dec e
-	dec d
-	nop
-	inc de
-	add hl,de
-	nop
-	rrca
-	inc e
-	inc e
-	add hl,de
-	inc e
-	rst 38h
-	jr c,lada0h
-	djnz lae19h
-	ld d,00fh
-	nop
-	jr lae24h
-	ld e,000h
-	djnz lae28h
-	rra
-	jr $+16
-	rst 38h
-	ld c,b
-	sbc a,h
-	ld c,013h
-	dec e
-	dec d
-lae19h:
-	nop
-	djnz lae3bh
-	ld d,016h
-	rst 38h
-	jr nc,ladbdh
-	ld c,013h
-	dec e
-lae24h:
-	dec d
-	nop
-	jr $+27
-lae28h:
-	ld e,000h
-	inc e
-	rrca
-	dec bc
-	ld c,023h
-	rst 38h
-	jr c,$-98
-	ld hl,0131ch
-	ld e,00fh
-	nop
-	ld a,(de)
-	inc e
-	add hl,de
-lae3bh:
-	ld e,00fh
-	dec c
-	ld e,0ffh
-	jr c,laddeh
-	ld e,019h
-	add hl,de
-	nop
-	rla
-	dec bc
-	jr edge_29
-	inc hl
-	nop
-	djnz lae61h
-	ld d,00fh
-	dec e
-	rst 38h
-	jr c,ladf0h
-	ld c,00bh
-	ld e,00bh
-	ld e,023h
-	ld a,(de)
-	rrca
-	rrca
-	inc e
-	inc e
-	add hl,de
-	inc e
-lae61h:
-	rst 38h
+; ADD7h. Seven list pointers indexed by C; the lists are position and tile bytes for list_lmmm.
+msg_tab:
+	defw msg_adf2,msg_ae02,msg_ae13,msg_ae1f,msg_ae30,msg_ae40,msg_ae52
+msg_head:
+	defb 040h,08ch,00eh,013h,01dh,015h,000h,00fh,01ch,01ch,019h,01ch,0ffh
+msg_adf2:
+	defb 038h,09ch,00eh,013h,01dh,015h,000h,013h,019h,000h,00fh,01ch,01ch,019h,01ch,0ffh
+msg_ae02:
+	defb 038h,09ch,010h,013h,016h,00fh,000h,018h,019h,01eh,000h,010h,019h,01fh,018h,00eh,0ffh
+msg_ae13:
+	defb 048h,09ch,00eh,013h,01dh,015h,000h,010h,01fh,016h,016h,0ffh
+msg_ae1f:
+	defb 030h,09ch,00eh,013h,01dh,015h,000h,018h,019h,01eh,000h,01ch,00fh,00bh,00eh,023h,0ffh
+msg_ae30:
+	defb 038h,09ch,021h,01ch,013h,01eh,00fh,000h,01ah,01ch,019h,01eh,00fh,00dh,01eh,0ffh
+msg_ae40:
+	defb 038h,09ch,01eh,019h,019h,000h,017h,00bh,018h,018h,023h,000h,010h,013h,016h,00fh,01dh,0ffh
+msg_ae52:
+	defb 038h,09ch,00eh,00bh,01eh,00bh,01eh,023h,01ah,00fh,00fh,01ch,01ch,019h,01ch,0ffh
 ; AE62h. input_edge bit 4 or 5 returns carry. Bit 0 steps CA29h up and bit 1 steps it down, then mark_38 draws it.
 edge_29:
 	ld hl,0ca29h
