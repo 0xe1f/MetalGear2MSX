@@ -2536,22 +2536,22 @@ screen_e48:
 	call page_pair_3c
 	call block_9c58
 	ld de,03840h
-	ld hl,0af99h
+	ld hl,bank_3c_3d.pic_af99_packed
 	ld bc,08040h
 	call unpack_rows
-	ld hl,08000h
+	ld hl,bank_3c_3d.glyphs_8000
 	ld e,000h
 	ld b,e
 	call glyphs_0f
-	ld hl,08800h
+	ld hl,bank_3c_3d.glyphs_8800
 	ld e,040h
 	ld b,000h
 	call glyphs_0f
-	ld hl,09000h
+	ld hl,bank_3c_3d.glyphs_9000
 	ld e,080h
 	ld b,000h
 	call glyphs_0f
-	ld hl,09800h
+	ld hl,bank_3c_3d.glyphs_9800
 	ld e,0c0h
 	ld b,08bh
 	call glyphs_0f
@@ -2570,7 +2570,7 @@ glyphs_0f:
 ; Each row steps the destination by 80h. Address bit 16 is set.
 block_9c58:
 	ld de,00050h
-	ld hl,09c58h
+	ld hl,bank_3c_3d.pic_9c58
 	ld bc,0702ch
 	jp rows_80
 ; 6EC0h. Page pair 3C and copy the 9C58h block. Return through pair 0D.

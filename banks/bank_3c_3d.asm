@@ -1,0 +1,8662 @@
+; Banks 3Ch and 3Dh at 8000h and A000h. page_pair_3c maps them (screen_e48, copy_3c). Everything in them is picture data screen_e48 sends to VRAM:
+; 1bpp glyph sheets drawn with glyph_run, raw 4bpp rows copied with rows_80, and the packed stream unpack_rows expands.
+
+; 8000h. 256 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y 0, color 0Fh.
+glyphs_8000:
+	defb %00000100			; glyph 00h
+	defb %00000100
+	defb %00001111
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %00001111
+	defb %00001000
+	defb %00000000			; glyph 01h
+	defb %00000000
+	defb %11111110
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %11111100
+	defb %01000000
+	defb %00000100			; glyph 02h
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00010011
+	defb %00101000
+	defb %01001000
+	defb %01000000			; glyph 03h
+	defb %01001000
+	defb %01000100
+	defb %01000100
+	defb %01000000
+	defb %11111111
+	defb %01000000
+	defb %01000000
+	defb %00001000			; glyph 04h
+	defb %00001000
+	defb %00010010
+	defb %00010001
+	defb %00100000
+	defb %01001000
+	defb %00001000
+	defb %00010011
+	defb %00100000			; glyph 05h
+	defb %01000000
+	defb %10000100
+	defb %00001000
+	defb %10010000
+	defb %01100100
+	defb %01000010
+	defb %11111101
+	defb %00000000			; glyph 06h
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %10000000			; glyph 07h
+	defb %10000100
+	defb %10000100
+	defb %10001000
+	defb %10010000
+	defb %10000000
+	defb %11111110
+	defb %10000000
+	defb %00001000			; glyph 08h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %10001000			; glyph 09h
+	defb %10001000
+	defb %10001000
+	defb %10001000
+	defb %10001000
+	defb %11111111
+	defb %10001000
+	defb %10001000
+	defb %00000000			; glyph 0Ah
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00000000			; glyph 0Bh
+	defb %11111100
+	defb %10000100
+	defb %10000100
+	defb %11111100
+	defb %10000100
+	defb %10000100
+	defb %11111100
+	defb %00000000			; glyph 0Ch
+	defb %00000000
+	defb %01111111
+	defb %01000000
+	defb %01000010
+	defb %00000010
+	defb %01111111
+	defb %00000100
+	defb %10000000			; glyph 0Dh
+	defb %10000000
+	defb %11111111
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %11111111
+	defb %00010000
+	defb %00000000			; glyph 0Eh
+	defb %00000000
+	defb %01111111
+	defb %01000000
+	defb %01000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %10000000			; glyph 0Fh
+	defb %10000000
+	defb %11111111
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %11111110
+	defb %10000000
+	defb %00000010			; glyph 10h
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00011000
+	defb %01101000
+	defb %01000000			; glyph 11h
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000011
+	defb %01001100
+	defb %01110000
+	defb %01000000
+	defb %00000000			; glyph 12h
+	defb %00000000
+	defb %01111100
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01000101
+	defb %01111100
+	defb %00010000			; glyph 13h
+	defb %00010000
+	defb %11111110
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00000100
+	defb %00000000			; glyph 14h
+	defb %01000000
+	defb %00100011
+	defb %00010010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %01110010
+	defb %01000000			; glyph 15h
+	defb %10011111
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00000000			; glyph 16h
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00000100
+	defb %00000000
+	defb %01111111
+	defb %00000001
+	defb %10000000			; glyph 17h
+	defb %10000100
+	defb %10001000
+	defb %10001000
+	defb %10010000
+	defb %10000000
+	defb %11111111
+	defb %11000000
+	defb %00000000			; glyph 18h
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %10000000			; glyph 19h
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %00000000			; glyph 1Ah
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000001
+	defb %10000000			; glyph 1Bh
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %01000000
+	defb %00000000			; glyph 1Ch
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00101111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00000000			; glyph 1Dh
+	defb %11111110
+	defb %00000010
+	defb %00000010
+	defb %11111010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %00000000			; glyph 1Eh
+	defb %00111111
+	defb %00100001
+	defb %00111111
+	defb %00100001
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00000000			; glyph 1Fh
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %00000010
+	defb %00000010
+	defb %00001000			; glyph 20h
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01000000			; glyph 21h
+	defb %01000000
+	defb %01000000
+	defb %11111111
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %00001000			; glyph 22h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00100000			; glyph 23h
+	defb %00100000
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00001001
+	defb %00000101
+	defb %00000011
+	defb %00010000			; glyph 24h
+	defb %00110000
+	defb %01010000
+	defb %00010001
+	defb %00010110
+	defb %00010000
+	defb %00010001
+	defb %00010110
+	defb %10000001			; glyph 25h
+	defb %10000000
+	defb %11111100
+	defb %10000100
+	defb %01001000
+	defb %00110000
+	defb %11001100
+	defb %00000011
+	defb %00000000			; glyph 26h
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 27h
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00001000			; glyph 28h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %10001000			; glyph 29h
+	defb %10001000
+	defb %10001000
+	defb %11111000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00000010			; glyph 2Ah
+	defb %00000100
+	defb %00011100
+	defb %01100100
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00110000
+	defb %00100000			; glyph 2Bh
+	defb %00010000
+	defb %00011100
+	defb %00010011
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00000100			; glyph 2Ch
+	defb %00001000
+	defb %00001000
+	defb %00011111
+	defb %00000000
+	defb %00000001
+	defb %00000110
+	defb %00111000
+	defb %00010000			; glyph 2Dh
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %11000000
+	defb %00110000
+	defb %00001100
+	defb %00000010
+	defb %00000000			; glyph 2Eh
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %10000000			; glyph 2Fh
+	defb %10000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00001000			; glyph 30h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01000000			; glyph 31h
+	defb %01000000
+	defb %01000000
+	defb %01000001
+	defb %01000001
+	defb %01000001
+	defb %01000001
+	defb %00111110
+	defb %01000100			; glyph 32h
+	defb %01000101
+	defb %01000100
+	defb %01000100
+	defb %01111100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph 33h
+	defb %11111111
+	defb %00000100
+	defb %10000100
+	defb %01000100
+	defb %00100100
+	defb %00000100
+	defb %00011100
+	defb %00010010			; glyph 34h
+	defb %00010010
+	defb %00010010
+	defb %00010011
+	defb %00010110
+	defb %00010000
+	defb %00101100
+	defb %01000011
+	defb %00010001			; glyph 35h
+	defb %00010001
+	defb %01010111
+	defb %10010000
+	defb %00010000
+	defb %00010000
+	defb %00000000
+	defb %11111111
+	defb %00000010			; glyph 36h
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %00000000
+	defb %00000000
+	defb %10100000			; glyph 37h
+	defb %10100000
+	defb %10010000
+	defb %10001000
+	defb %10000100
+	defb %10000011
+	defb %10000000
+	defb %10000000
+	defb %00100000			; glyph 38h
+	defb %00100000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000010			; glyph 39h
+	defb %10000010
+	defb %11111110
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000001			; glyph 3Ah
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %01000000			; glyph 3Bh
+	defb %01000000
+	defb %00100000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %00000011
+	defb %00100111			; glyph 3Ch
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00101111
+	defb %00100000
+	defb %00100000
+	defb %00111111
+	defb %11110010			; glyph 3Dh
+	defb %10000010
+	defb %10100010
+	defb %10010010
+	defb %11111010
+	defb %00000010
+	defb %00000010
+	defb %11111110
+	defb %00100111			; glyph 3Eh
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %00100000
+	defb %11110010			; glyph 3Fh
+	defb %00010010
+	defb %00010010
+	defb %11110010
+	defb %00010010
+	defb %00010010
+	defb %11110010
+	defb %00000110
+	defb %00000000			; glyph 40h
+	defb %00011111
+	defb %00000000
+	defb %01111111
+	defb %01000000
+	defb %01011110
+	defb %00000000
+	defb %00011110
+	defb %00000000			; glyph 41h
+	defb %11111100
+	defb %10000000
+	defb %11111111
+	defb %10000001
+	defb %10111101
+	defb %10000000
+	defb %10111100
+	defb %00010000			; glyph 42h
+	defb %00011111
+	defb %00100001
+	defb %01000010
+	defb %00111111
+	defb %00100100
+	defb %00100100
+	defb %00111111
+	defb %00000000			; glyph 43h
+	defb %00111111
+	defb %00001001
+	defb %00010001
+	defb %10010001
+	defb %10100111
+	defb %10000000
+	defb %10010100
+	defb %00010000			; glyph 44h
+	defb %00010000
+	defb %00010000
+	defb %01111110
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00001000			; glyph 45h
+	defb %00010000
+	defb %00010000
+	defb %00100100
+	defb %00100010
+	defb %01000010
+	defb %11111101
+	defb %00000001
+	defb %00000001			; glyph 46h
+	defb %00000010
+	defb %00000011
+	defb %00000100
+	defb %00011010
+	defb %01100010
+	defb %00000001
+	defb %00000000
+	defb %00000000			; glyph 47h
+	defb %00000000
+	defb %11111000
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00010000			; glyph 48h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01111100
+	defb %00010000
+	defb %00010011
+	defb %00010000			; glyph 49h
+	defb %00010000
+	defb %10010000
+	defb %10010000
+	defb %10010000
+	defb %10011110
+	defb %11110010
+	defb %10010010
+	defb %00010000			; glyph 4Ah
+	defb %00010000
+	defb %00010000
+	defb %00010011
+	defb %00010000
+	defb %01111100
+	defb %00010001
+	defb %00010001
+	defb %00001010			; glyph 4Bh
+	defb %00001001
+	defb %00001000
+	defb %11111111
+	defb %00001000
+	defb %00001000
+	defb %11101001
+	defb %00101001
+	defb %00010000			; glyph 4Ch
+	defb %00010000
+	defb %00100000
+	defb %01000100
+	defb %00101001
+	defb %00010001
+	defb %00100110
+	defb %01000100
+	defb %01001000			; glyph 4Dh
+	defb %01001000
+	defb %10000100
+	defb %10000100
+	defb %00000010
+	defb %00000010
+	defb %00000001
+	defb %11111100
+	defb %00000010			; glyph 4Eh
+	defb %00000011
+	defb %00001100
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 4Fh
+	defb %11110000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %11111100
+	defb %10000100
+	defb %10000100
+	defb %00000010			; glyph 50h
+	defb %00111100
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00011000
+	defb %00000000			; glyph 51h
+	defb %01111110
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %00010000			; glyph 52h
+	defb %00010001
+	defb %00100000
+	defb %01000100
+	defb %00101001
+	defb %00010000
+	defb %00100100
+	defb %01000101
+	defb %00000110			; glyph 53h
+	defb %11111001
+	defb %10010001
+	defb %01001010
+	defb %11111111
+	defb %00100000
+	defb %00100000
+	defb %11111111
+	defb %00000000			; glyph 54h
+	defb %00000001
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00010111
+	defb %00100000
+	defb %01000000
+	defb %10000000			; glyph 55h
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %11110100
+	defb %00000010
+	defb %00000001
+	defb %00001000			; glyph 56h
+	defb %00001000
+	defb %00010000
+	defb %00100010
+	defb %01000100
+	defb %00101000
+	defb %00010010
+	defb %00100001
+	defb %00000000			; glyph 57h
+	defb %01111110
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %01111110
+	defb %00010000			; glyph 58h
+	defb %00010001
+	defb %00010000
+	defb %00010000
+	defb %01010100
+	defb %01010100
+	defb %01010101
+	defb %01010101
+	defb %00000001			; glyph 59h
+	defb %00100001
+	defb %10010010
+	defb %10010010
+	defb %10010010
+	defb %00000100
+	defb %00000001
+	defb %00000101
+	defb %00001000			; glyph 5Ah
+	defb %00001000
+	defb %00001000
+	defb %01111110
+	defb %00001000
+	defb %00011000
+	defb %00011100
+	defb %00101010
+	defb %00010000			; glyph 5Bh
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00010000
+	defb %10010010
+	defb %01100010
+	defb %00100100
+	defb %00000000			; glyph 5Ch
+	defb %00011111
+	defb %00000000
+	defb %00000001
+	defb %00001110
+	defb %01111111
+	defb %00001001
+	defb %00010001
+	defb %10000000			; glyph 5Dh
+	defb %11111100
+	defb %10000100
+	defb %00000100
+	defb %00011100
+	defb %01111111
+	defb %00010001
+	defb %00100001
+	defb %00000000			; glyph 5Eh
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00010000
+	defb %00010111
+	defb %00010010
+	defb %00010010
+	defb %00100100			; glyph 5Fh
+	defb %00100010
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %10010000
+	defb %00010010
+	defb %00010010
+	defb %00000000			; glyph 60h
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000			; glyph 61h
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00100100			; glyph 62h
+	defb %00100100
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %01000001
+	defb %10010100			; glyph 63h
+	defb %10111111
+	defb %10100100
+	defb %11000100
+	defb %10000100
+	defb %10111111
+	defb %10000100
+	defb %10000100
+	defb %00100010			; glyph 64h
+	defb %00100100
+	defb %00100100
+	defb %00010100
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %01000000
+	defb %00000000			; glyph 65h
+	defb %01111110
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01111110
+	defb %00000001			; glyph 66h
+	defb %00000010
+	defb %00011111
+	defb %01101000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %01000000			; glyph 67h
+	defb %00100000
+	defb %11111100
+	defb %00001011
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %00010000			; glyph 68h
+	defb %00010000
+	defb %00010100
+	defb %00011000
+	defb %00110000
+	defb %01000000
+	defb %00000000
+	defb %00000000
+	defb %10010010			; glyph 69h
+	defb %10010010
+	defb %10010110
+	defb %10010000
+	defb %10010001
+	defb %10000001
+	defb %10000001
+	defb %01111110
+	defb %00010001			; glyph 6Ah
+	defb %00010001
+	defb %00010101
+	defb %00011000
+	defb %00110000
+	defb %01000011
+	defb %00000000
+	defb %00000001
+	defb %00101010			; glyph 6Bh
+	defb %00101010
+	defb %11101010
+	defb %00000100
+	defb %11000101
+	defb %00001101
+	defb %00010011
+	defb %11100001
+	defb %01111100			; glyph 6Ch
+	defb %00010100
+	defb %00010000
+	defb %01010100
+	defb %01010100
+	defb %01010100
+	defb %01010001
+	defb %00010010
+	defb %01000100			; glyph 6Dh
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %10000100
+	defb %10000100
+	defb %00000100
+	defb %00011000
+	defb %01111111			; glyph 6Eh
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %11111111			; glyph 6Fh
+	defb %10000100
+	defb %10000100
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00011100			; glyph 70h
+	defb %00101010
+	defb %00101000
+	defb %01001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01000010			; glyph 71h
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %01111110
+	defb %01111100			; glyph 72h
+	defb %00010000
+	defb %00010000
+	defb %01010100
+	defb %01010100
+	defb %01010101
+	defb %01010001
+	defb %00010010
+	defb %01000000			; glyph 73h
+	defb %01000000
+	defb %01111110
+	defb %10000010
+	defb %10100100
+	defb %00010100
+	defb %00001000
+	defb %01110111
+	defb %00011111			; glyph 74h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %11111100			; glyph 75h
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %10000000
+	defb %01111111			; glyph 76h
+	defb %00001001
+	defb %00001000
+	defb %00101010
+	defb %00101001
+	defb %01001001
+	defb %01001000
+	defb %00001000
+	defb %01000000			; glyph 77h
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000001
+	defb %01000001
+	defb %01000001
+	defb %01111110
+	defb %01010001			; glyph 78h
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00000101			; glyph 79h
+	defb %01001001
+	defb %00101001
+	defb %00010001
+	defb %00101001
+	defb %01000101
+	defb %00000001
+	defb %11111111
+	defb %00101000			; glyph 7Ah
+	defb %00101000
+	defb %01001000
+	defb %00001001
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001001
+	defb %00011000			; glyph 7Bh
+	defb %00010001
+	defb %01100001
+	defb %10000010
+	defb %00000100
+	defb %00001010
+	defb %00110001
+	defb %11000001
+	defb %00100011			; glyph 7Ch
+	defb %01011111
+	defb %00010000
+	defb %00011111
+	defb %00010000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %01000011			; glyph 7Dh
+	defb %11111100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %00011100
+	defb %00011111			; glyph 7Eh
+	defb %00010100
+	defb %00010100
+	defb %00010101
+	defb %00100101
+	defb %00100010
+	defb %01000101
+	defb %00001000
+	defb %11010100			; glyph 7Fh
+	defb %10010100
+	defb %10001000
+	defb %00001000
+	defb %00010101
+	defb %00010101
+	defb %00100011
+	defb %11000001
+	defb %00000000			; glyph 80h
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %01110010
+	defb %11111100			; glyph 81h
+	defb %10000100
+	defb %10000100
+	defb %10111100
+	defb %10100100
+	defb %10100100
+	defb %11111111
+	defb %00000001
+	defb %00000000			; glyph 82h
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %10000000			; glyph 83h
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00000000			; glyph 84h
+	defb %00000000
+	defb %01111111
+	defb %00000100
+	defb %00000010
+	defb %00111111
+	defb %00100000
+	defb %00100010
+	defb %10000000			; glyph 85h
+	defb %10000000
+	defb %11111111
+	defb %00010000
+	defb %00100000
+	defb %11111111
+	defb %00000000
+	defb %01000000
+	defb %00000100			; glyph 86h
+	defb %00000100
+	defb %00100100
+	defb %00100100
+	defb %00111111
+	defb %00100100
+	defb %01000100
+	defb %00000101
+	defb %00100000			; glyph 87h
+	defb %00100000
+	defb %00100000
+	defb %01111111
+	defb %01010101
+	defb %01010101
+	defb %10010101
+	defb %00100101
+	defb %00000000			; glyph 88h
+	defb %00111111
+	defb %00000000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00000000
+	defb %00000000			; glyph 89h
+	defb %11111110
+	defb %10000000
+	defb %10000100
+	defb %10000100
+	defb %10001000
+	defb %10010000
+	defb %10000000
+	defb %00010000			; glyph 8Ah
+	defb %00010000
+	defb %00010000
+	defb %01111110
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00000000			; glyph 8Bh
+	defb %11111110
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00000001			; glyph 8Ch
+	defb %00000001
+	defb %00011111
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %01111111
+	defb %00000000
+	defb %00000000			; glyph 8Dh
+	defb %00000001
+	defb %11110010
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %11111111
+	defb %10000000
+	defb %00000000			; glyph 8Eh
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %10000000			; glyph 8Fh
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %11111100
+	defb %10000100
+	defb %10000100
+	defb %11111100
+	defb %00000000			; glyph 90h
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000000			; glyph 91h
+	defb %11111111
+	defb %01000000
+	defb %10000000
+	defb %10000000
+	defb %10010000
+	defb %10001000
+	defb %10000100
+	defb %00001100			; glyph 92h
+	defb %01110001
+	defb %00010000
+	defb %00010001
+	defb %00010000
+	defb %01111101
+	defb %00010000
+	defb %00010000
+	defb %00000111			; glyph 93h
+	defb %11111000
+	defb %00000010
+	defb %00100010
+	defb %10010100
+	defb %11111110
+	defb %00000010
+	defb %11111110
+	defb %00000000			; glyph 94h
+	defb %00000000
+	defb %01111111
+	defb %01000010
+	defb %01000010
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %10000000			; glyph 95h
+	defb %10000000
+	defb %11111111
+	defb %01000001
+	defb %01000001
+	defb %01000000
+	defb %01000010
+	defb %00111100
+	defb %00001000			; glyph 96h
+	defb %00001111
+	defb %00010000
+	defb %00010000
+	defb %00101111
+	defb %01000000
+	defb %00000000
+	defb %00111111
+	defb %00000000			; glyph 97h
+	defb %11111110
+	defb %00000000
+	defb %00000000
+	defb %11111000
+	defb %00000000
+	defb %00000000
+	defb %11111000
+	defb %00000000			; glyph 98h
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00001111
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %10000000			; glyph 99h
+	defb %10000000
+	defb %11111111
+	defb %00000000
+	defb %11111000
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %00000000			; glyph 9Ah
+	defb %01000000
+	defb %00100111
+	defb %00010000
+	defb %00000011
+	defb %00000010
+	defb %00000010
+	defb %01110011
+	defb %00100000			; glyph 9Bh
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %11111110
+	defb %00100010
+	defb %00100010
+	defb %11111110
+	defb %00000000			; glyph 9Ch
+	defb %01000001
+	defb %00100001
+	defb %00010001
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %01110001
+	defb %00000110			; glyph 9Dh
+	defb %11111000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 9Eh
+	defb %01111100
+	defb %01000100
+	defb %01000101
+	defb %01001000
+	defb %01001000
+	defb %01010001
+	defb %01001000
+	defb %10010010			; glyph 9Fh
+	defb %01010100
+	defb %00010000
+	defb %11111111
+	defb %00111000
+	defb %01010100
+	defb %10010011
+	defb %00010000
+	defb %00010010			; glyph A0h
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00010000
+	defb %00101100
+	defb %01000011
+	defb %01111001			; glyph A1h
+	defb %01001001
+	defb %01001001
+	defb %01111001
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00000001			; glyph A2h
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00111111
+	defb %00000000
+	defb %00000000			; glyph A3h
+	defb %00000000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %01111010
+	defb %10000010
+	defb %00000010
+	defb %00100010			; glyph A4h
+	defb %00100111
+	defb %00100100
+	defb %00101000
+	defb %00100011
+	defb %00100000
+	defb %01000000
+	defb %01001111
+	defb %01000000			; glyph A5h
+	defb %11111110
+	defb %01000000
+	defb %01000000
+	defb %11111100
+	defb %01000000
+	defb %01000000
+	defb %11111111
+	defb %00000100			; glyph A6h
+	defb %00000101
+	defb %00001110
+	defb %00110100
+	defb %00000101
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00100101			; glyph A7h
+	defb %00101001
+	defb %01001001
+	defb %10001001
+	defb %00010001
+	defb %00100001
+	defb %01000001
+	defb %10000110
+	defb %00000000			; glyph A8h
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph A9h
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00100010			; glyph AAh
+	defb %00100100
+	defb %00100100
+	defb %00010100
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %01000000
+	defb %11111111			; glyph ABh
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01110000
+	defb %00000001			; glyph ACh
+	defb %00000011
+	defb %00011110
+	defb %01100010
+	defb %00000011
+	defb %00000010
+	defb %00000010
+	defb %00000011
+	defb %00000000			; glyph ADh
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00010000			; glyph AEh
+	defb %00010000
+	defb %00011111
+	defb %00000010
+	defb %00000100
+	defb %00011000
+	defb %01100000
+	defb %00000000
+	defb %10000100			; glyph AFh
+	defb %10000100
+	defb %11111100
+	defb %10100000
+	defb %10010000
+	defb %10001100
+	defb %10000011
+	defb %10000000
+	defb %00001000			; glyph B0h
+	defb %00010000
+	defb %01100000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000010			; glyph B1h
+	defb %10000001
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00111000			; glyph B2h
+	defb %00110101
+	defb %01010000
+	defb %01010000
+	defb %00010001
+	defb %00010001
+	defb %00010010
+	defb %00010010
+	defb %00000010			; glyph B3h
+	defb %11111110
+	defb %00000000
+	defb %01010010
+	defb %01001001
+	defb %01000001
+	defb %01000101
+	defb %00111000
+	defb %00110000			; glyph B4h
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000			; glyph B5h
+	defb %00000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00000000			; glyph B6h
+	defb %00000000
+	defb %00011000
+	defb %00000110
+	defb %00000001
+	defb %00000010
+	defb %00001100
+	defb %00110000
+	defb %00001000			; glyph B7h
+	defb %01001000
+	defb %10001000
+	defb %10001000
+	defb %00000101
+	defb %11000101
+	defb %00100011
+	defb %00000001
+	defb %00000000			; glyph B8h
+	defb %00111111
+	defb %00100000
+	defb %00100111
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %00100000
+	defb %00000000			; glyph B9h
+	defb %11111110
+	defb %00000010
+	defb %11110010
+	defb %00010010
+	defb %00010010
+	defb %11110010
+	defb %00000110
+	defb %00010010			; glyph BAh
+	defb %00010010
+	defb %00010011
+	defb %00010000
+	defb %00010111
+	defb %00010000
+	defb %00101100
+	defb %01000011
+	defb %00100010			; glyph BBh
+	defb %00100010
+	defb %11111110
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %00100000
+	defb %11111111
+	defb %00010001			; glyph BCh
+	defb %00010001
+	defb %00010001
+	defb %00010010
+	defb %00010010
+	defb %00010100
+	defb %00101100
+	defb %01000011
+	defb %00001000			; glyph BDh
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000
+	defb %11111111
+	defb %01000101			; glyph BEh
+	defb %01000101
+	defb %01000110
+	defb %01000100
+	defb %01011001
+	defb %01000000
+	defb %01000000
+	defb %01000011
+	defb %00000010			; glyph BFh
+	defb %11100010
+	defb %00101111
+	defb %00101010
+	defb %01001010
+	defb %11011111
+	defb %10000010
+	defb %00000010
+	defb %00010000			; glyph C0h
+	defb %00010000
+	defb %00010001
+	defb %00010000
+	defb %01111100
+	defb %00010000
+	defb %00010001
+	defb %00010000
+	defb %00010000			; glyph C1h
+	defb %00010000
+	defb %11111111
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %11111111
+	defb %00010000
+	defb %00000000			; glyph C2h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %10000000			; glyph C3h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10001000
+	defb %10001000
+	defb %10000100
+	defb %00000000			; glyph C4h
+	defb %01111111
+	defb %01000000
+	defb %01000000
+	defb %00011111
+	defb %00000000
+	defb %00011111
+	defb %00010000
+	defb %00000000			; glyph C5h
+	defb %11111111
+	defb %00000001
+	defb %10000001
+	defb %11111100
+	defb %10000000
+	defb %11111100
+	defb %10000100
+	defb %00000000			; glyph C6h
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00001111
+	defb %00001000
+	defb %00001111
+	defb %00000000
+	defb %10000000			; glyph C7h
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %11111000
+	defb %10001000
+	defb %11111000
+	defb %10000000
+	defb %00000000			; glyph C8h
+	defb %01111111
+	defb %00000100
+	defb %00000100
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %00010000			; glyph C9h
+	defb %10010000
+	defb %00010000
+	defb %00111111
+	defb %00100010
+	defb %00100010
+	defb %01000010
+	defb %00100010
+	defb %00010000			; glyph CAh
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01111101
+	defb %00010000
+	defb %00010001
+	defb %00111000
+	defb %01000000			; glyph CBh
+	defb %01000000
+	defb %11111110
+	defb %10100000
+	defb %00100000
+	defb %00100000
+	defb %11111111
+	defb %01000100
+	defb %00010000			; glyph CCh
+	defb %00010000
+	defb %00010011
+	defb %00010000
+	defb %01111100
+	defb %00010011
+	defb %00010000
+	defb %00111000
+	defb %10000010			; glyph CDh
+	defb %10000010
+	defb %11100010
+	defb %10001111
+	defb %10000010
+	defb %11110010
+	defb %00000010
+	defb %00001010
+	defb %00000000			; glyph CEh
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00010000
+	defb %00001000
+	defb %10000000			; glyph CFh
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %00000000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph D0h
+	defb %00000000
+	defb %00111111
+	defb %00100000
+	defb %00100111
+	defb %00100000
+	defb %00101001
+	defb %00100110
+	defb %10000000			; glyph D1h
+	defb %10000000
+	defb %11111111
+	defb %00000000
+	defb %11001000
+	defb %10110000
+	defb %00010010
+	defb %00001100
+	defb %00000000			; glyph D2h
+	defb %01111111
+	defb %00000100
+	defb %00001001
+	defb %00111110
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %10000000			; glyph D3h
+	defb %11111111
+	defb %00001000
+	defb %11110100
+	defb %00000010
+	defb %10001000
+	defb %11111111
+	defb %10001000
+	defb %00000000			; glyph D4h
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph D5h
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %00000000			; glyph D6h
+	defb %00001111
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %00001000
+	defb %00001000
+	defb %00001100			; glyph D7h
+	defb %11110000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111110
+	defb %00010000
+	defb %00010000
+	defb %00111110			; glyph D8h
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00111110
+	defb %00000000
+	defb %00000001
+	defb %01111111
+	defb %00111110			; glyph D9h
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %10111110
+	defb %10000000
+	defb %00000000
+	defb %11111111
+	defb %00000000			; glyph DAh
+	defb %00000000
+	defb %00111101
+	defb %00100101
+	defb %00100101
+	defb %00111100
+	defb %00100100
+	defb %00100101
+	defb %00010000			; glyph DBh
+	defb %00010000
+	defb %11111111
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00000010			; glyph DCh
+	defb %01111111
+	defb %00000010
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00100000
+	defb %00101111
+	defb %00100000			; glyph DDh
+	defb %11111111
+	defb %00100000
+	defb %00001000
+	defb %00100100
+	defb %11111111
+	defb %00100000
+	defb %11010010
+	defb %00000000			; glyph DEh
+	defb %00011111
+	defb %00010000
+	defb %00010111
+	defb %00010000
+	defb %00010011
+	defb %00010010
+	defb %00010010
+	defb %01000000			; glyph DFh
+	defb %11111111
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %11111110
+	defb %00100010
+	defb %00100010
+	defb %00010100			; glyph E0h
+	defb %00011001
+	defb %01110000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00110001
+	defb %00100000			; glyph E1h
+	defb %11111111
+	defb %01000010
+	defb %01000010
+	defb %11100100
+	defb %00011000
+	defb %01100110
+	defb %10000001
+	defb %00010000			; glyph E2h
+	defb %00100000
+	defb %01000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %10000100			; glyph E3h
+	defb %10000010
+	defb %10000001
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00011111			; glyph E4h
+	defb %00010000
+	defb %00011111
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111100			; glyph E5h
+	defb %10000100
+	defb %11111100
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00011111			; glyph E6h
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %11111100			; glyph E7h
+	defb %10000100
+	defb %11111111
+	defb %10000100
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00100100			; glyph E8h
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %01111100
+	defb %00000000
+	defb %00100100			; glyph E9h
+	defb %00010100
+	defb %00010100
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %11000001
+	defb %00110100			; glyph EAh
+	defb %01010000
+	defb %01010001
+	defb %00010010
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01001000			; glyph EBh
+	defb %11111111
+	defb %10001000
+	defb %11111110
+	defb %10001000
+	defb %11111110
+	defb %10001000
+	defb %11111111
+	defb %00110111			; glyph ECh
+	defb %01010010
+	defb %01010010
+	defb %00010011
+	defb %00010000
+	defb %00010010
+	defb %00010001
+	defb %00010111
+	defb %11100110			; glyph EDh
+	defb %00100010
+	defb %00100010
+	defb %11100010
+	defb %00000010
+	defb %00100010
+	defb %01000010
+	defb %11110110
+	defb %00001000			; glyph EEh
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000
+	defb %01111111
+	defb %00001000			; glyph EFh
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %11111111
+	defb %00100111			; glyph F0h
+	defb %00101001
+	defb %00100001
+	defb %00101111
+	defb %00100010
+	defb %00100010
+	defb %01000100
+	defb %01001000
+	defb %11111100			; glyph F1h
+	defb %00100011
+	defb %00100000
+	defb %11111110
+	defb %00100000
+	defb %00100001
+	defb %00100001
+	defb %00011110
+	defb %00001000			; glyph F2h
+	defb %00001111
+	defb %00000000
+	defb %01111111
+	defb %00000010
+	defb %00001100
+	defb %01110000
+	defb %00000000
+	defb %10001000			; glyph F3h
+	defb %11111000
+	defb %10000000
+	defb %11111111
+	defb %10100000
+	defb %10011000
+	defb %10000111
+	defb %10000000
+	defb %00010000			; glyph F4h
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %10000010			; glyph F5h
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10001110
+	defb %00001000			; glyph F6h
+	defb %00001000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %00010000			; glyph F7h
+	defb %00010000
+	defb %11111111
+	defb %00000000
+	defb %00000000
+	defb %00001000
+	defb %00000100
+	defb %00000011
+	defb %00000100			; glyph F8h
+	defb %00011000
+	defb %00100000
+	defb %01011111
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00011111
+	defb %00010000			; glyph F9h
+	defb %00001100
+	defb %00000010
+	defb %01111101
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01111100
+	defb %00111100			; glyph FAh
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00111100
+	defb %00000000
+	defb %00100100
+	defb %01000010
+	defb %00010000			; glyph FBh
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01110000
+	defb %00101001			; glyph FCh
+	defb %00101111
+	defb %00101000
+	defb %00101111
+	defb %00101001
+	defb %00101111
+	defb %01000000
+	defb %01000001
+	defb %00010010			; glyph FDh
+	defb %11010100
+	defb %01010100
+	defb %11001000
+	defb %00001000
+	defb %11010101
+	defb %00100011
+	defb %11000001
+	defb %00010011			; glyph FEh
+	defb %00010010
+	defb %00010010
+	defb %00100011
+	defb %00100000
+	defb %00100111
+	defb %01000000
+	defb %00000000
+	defb %11111110			; glyph FFh
+	defb %00100010
+	defb %00100010
+	defb %11111110
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %00100000
+; 8800h. 256 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y 40h, color 0Fh.
+glyphs_8800:
+	defb %00000100			; glyph 00h
+	defb %00111111
+	defb %00001010
+	defb %01111111
+	defb %00000000
+	defb %00011111
+	defb %00010001
+	defb %00011111
+	defb %00100000			; glyph 01h
+	defb %10111111
+	defb %00100000
+	defb %10111110
+	defb %00000010
+	defb %00111110
+	defb %00100000
+	defb %00111110
+	defb %00001000			; glyph 02h
+	defb %01111111
+	defb %00001000
+	defb %01111111
+	defb %01001001
+	defb %01111111
+	defb %00001000
+	defb %01111111
+	defb %00111100			; glyph 03h
+	defb %00100101
+	defb %01000111
+	defb %00000000
+	defb %01111110
+	defb %00100010
+	defb %00011100
+	defb %01100011
+	defb %00000000			; glyph 04h
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %10000000			; glyph 05h
+	defb %10000000
+	defb %10000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00000001			; glyph 06h
+	defb %01111111
+	defb %00000100
+	defb %00001010
+	defb %00010111
+	defb %01100100
+	defb %00001111
+	defb %00010100
+	defb %00000000			; glyph 07h
+	defb %11111111
+	defb %00010000
+	defb %01001000
+	defb %11111100
+	defb %01000011
+	defb %11111000
+	defb %01000000
+	defb %00000000			; glyph 08h
+	defb %00000000
+	defb %01111000
+	defb %01001001
+	defb %01001001
+	defb %01001011
+	defb %01001101
+	defb %01001001
+	defb %10000100			; glyph 09h
+	defb %10000100
+	defb %10001000
+	defb %11111111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111110
+	defb %00000000			; glyph 0Ah
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000			; glyph 0Bh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00000000			; glyph 0Ch
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000010
+	defb %00000010
+	defb %00100000			; glyph 0Dh
+	defb %00100100
+	defb %00100010
+	defb %00100000
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %00100000
+	defb %00000100			; glyph 0Eh
+	defb %00100100
+	defb %00010101
+	defb %00000100
+	defb %00001100
+	defb %00010100
+	defb %01100100
+	defb %00000100
+	defb %00010000			; glyph 0Fh
+	defb %00010000
+	defb %11111111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111110
+	defb %00000000
+	defb %00000000			; glyph 10h
+	defb %01000000
+	defb %00100011
+	defb %00010000
+	defb %00000000
+	defb %00000011
+	defb %00000000
+	defb %01110000
+	defb %10000100			; glyph 11h
+	defb %01001000
+	defb %11111111
+	defb %00100000
+	defb %11000010
+	defb %00100100
+	defb %00111000
+	defb %11010000
+	defb %00001000			; glyph 12h
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %01100100
+	defb %00000100			; glyph 13h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %11111111
+	defb %00000100
+	defb %00000100
+	defb %00001000			; glyph 14h
+	defb %00001000
+	defb %00011111
+	defb %00011001
+	defb %00101001
+	defb %01001001
+	defb %00001001
+	defb %01111111
+	defb %00000000			; glyph 15h
+	defb %00000000
+	defb %11111111
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %11111111
+	defb %00000100			; glyph 16h
+	defb %00000010
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 17h
+	defb %00100000
+	defb %11111110
+	defb %10000000
+	defb %10000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 18h
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00111111
+	defb %00001000
+	defb %00000010			; glyph 19h
+	defb %10000010
+	defb %10010010
+	defb %10010010
+	defb %10010010
+	defb %10010010
+	defb %10010010
+	defb %00010010
+	defb %00001000			; glyph 1Ah
+	defb %00001001
+	defb %00001000
+	defb %00010001
+	defb %00010000
+	defb %00100001
+	defb %01010000
+	defb %00010111
+	defb %00000000			; glyph 1Bh
+	defb %11111100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %11111100
+	defb %00000000
+	defb %11111111
+	defb %00000000			; glyph 1Ch
+	defb %00000000
+	defb %00000000
+	defb %01111110
+	defb %00001000
+	defb %00001001
+	defb %00001001
+	defb %00001010
+	defb %10000000			; glyph 1Dh
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %10000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 1Eh
+	defb %00111111
+	defb %00100001
+	defb %00111111
+	defb %00100001
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00000000			; glyph 1Fh
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %00000010
+	defb %00000010
+	defb %00010001			; glyph 20h
+	defb %00010011
+	defb %00000000
+	defb %01111111
+	defb %00000110
+	defb %00011010
+	defb %01100011
+	defb %00001110
+	defb %00100001			; glyph 21h
+	defb %00111111
+	defb %10000000
+	defb %11111111
+	defb %01000100
+	defb %00101000
+	defb %10011000
+	defb %00000111
+	defb %00001000			; glyph 22h
+	defb %00011111
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000011
+	defb %00001000			; glyph 23h
+	defb %11110000
+	defb %10000000
+	defb %11111110
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 24h
+	defb %00000001
+	defb %00000010
+	defb %00000100
+	defb %00011000
+	defb %01100000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 25h
+	defb %11000000
+	defb %10100000
+	defb %10010000
+	defb %10001100
+	defb %10000011
+	defb %10000000
+	defb %10000000
+	defb %00000111			; glyph 26h
+	defb %00000100
+	defb %00000111
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00001000
+	defb %00000100
+	defb %11111000			; glyph 27h
+	defb %01000000
+	defb %11111000
+	defb %00010000
+	defb %11111111
+	defb %00010000
+	defb %00010000
+	defb %01110000
+	defb %01001001			; glyph 28h
+	defb %01001001
+	defb %01001001
+	defb %01001001
+	defb %01111001
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00010000			; glyph 29h
+	defb %00010000
+	defb %00010000
+	defb %11111110
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00000000			; glyph 2Ah
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 2Bh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00010010			; glyph 2Ch
+	defb %00010011
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00010011
+	defb %01111110
+	defb %00000000
+	defb %00010000			; glyph 2Dh
+	defb %11010000
+	defb %00010000
+	defb %00010000
+	defb %00001000
+	defb %11001001
+	defb %00000101
+	defb %00000011
+	defb %00000000			; glyph 2Eh
+	defb %01111111
+	defb %00000010
+	defb %00000100
+	defb %00011100
+	defb %01100100
+	defb %00000111
+	defb %00011100
+	defb %10000000			; glyph 2Fh
+	defb %11111111
+	defb %01000000
+	defb %00100100
+	defb %00101000
+	defb %00010000
+	defb %11001100
+	defb %00000011
+	defb %00010011			; glyph 30h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010011
+	defb %00010000
+	defb %00101100
+	defb %01000011
+	defb %00011000			; glyph 31h
+	defb %00010100
+	defb %00110100
+	defb %11010010
+	defb %00010001
+	defb %01100000
+	defb %00000000
+	defb %11111111
+	defb %00010100			; glyph 32h
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00010010
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %10000100			; glyph 33h
+	defb %01000100
+	defb %00100100
+	defb %00100100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00011100
+	defb %00001001			; glyph 34h
+	defb %00001001
+	defb %00001001
+	defb %01111111
+	defb %00000000
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %00100100			; glyph 35h
+	defb %00100100
+	defb %00100100
+	defb %11111111
+	defb %00000000
+	defb %01000100
+	defb %00100010
+	defb %00010001
+	defb %01111111			; glyph 36h
+	defb %00000100
+	defb %00000100
+	defb %00001011
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %00001111
+	defb %11111111			; glyph 37h
+	defb %00000000
+	defb %00000000
+	defb %11111110
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %11111111
+	defb %00001000			; glyph 38h
+	defb %00001111
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %01000011
+	defb %00010010			; glyph 39h
+	defb %10010010
+	defb %10010010
+	defb %10010010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %00001110
+	defb %00010100			; glyph 3Ah
+	defb %00010101
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010111
+	defb %00000001			; glyph 3Bh
+	defb %11111101
+	defb %10000100
+	defb %10000100
+	defb %01001000
+	defb %00110000
+	defb %11001100
+	defb %00000011
+	defb %00001000			; glyph 3Ch
+	defb %00001000
+	defb %00001000
+	defb %00001110
+	defb %00011000
+	defb %01100000
+	defb %00000000
+	defb %00000011
+	defb %10000100			; glyph 3Dh
+	defb %10001000
+	defb %10001000
+	defb %01010000
+	defb %00100000
+	defb %01010000
+	defb %10001100
+	defb %00000011
+	defb %00100111			; glyph 3Eh
+	defb %00100010
+	defb %00100010
+	defb %00101111
+	defb %00100010
+	defb %00100100
+	defb %00100100
+	defb %00101000
+	defb %11110010			; glyph 3Fh
+	defb %00100010
+	defb %00100010
+	defb %11111010
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00101110
+	defb %00001000			; glyph 40h
+	defb %00001001
+	defb %00001001
+	defb %00010001
+	defb %00010001
+	defb %00100001
+	defb %01010000
+	defb %00010000
+	defb %00000000			; glyph 41h
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00100000
+	defb %00100000
+	defb %00000001			; glyph 42h
+	defb %00000001
+	defb %01111111
+	defb %00000010
+	defb %00000010
+	defb %00000111
+	defb %00000100
+	defb %00001100
+	defb %00000000			; glyph 43h
+	defb %00000000
+	defb %11111111
+	defb %00000000
+	defb %00000000
+	defb %11111000
+	defb %00001000
+	defb %00001000
+	defb %00001000			; glyph 44h
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00011110
+	defb %00100000			; glyph 45h
+	defb %00100000
+	defb %00100000
+	defb %01111111
+	defb %01000010
+	defb %10100010
+	defb %00100010
+	defb %00100010
+	defb %00000000			; glyph 46h
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00000000			; glyph 47h
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %11111100
+	defb %10000100
+	defb %10000100
+	defb %11111100
+	defb %00000010			; glyph 48h
+	defb %00000010
+	defb %01111111
+	defb %00000010
+	defb %00000000
+	defb %00001111
+	defb %00001000
+	defb %00001000
+	defb %00100000			; glyph 49h
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %00000000
+	defb %11111110
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph 4Ah
+	defb %00000000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %10000000			; glyph 4Bh
+	defb %10000000
+	defb %10000100
+	defb %10000100
+	defb %10000100
+	defb %10000100
+	defb %10000100
+	defb %11111100
+	defb %00000000			; glyph 4Ch
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000011
+	defb %10000000			; glyph 4Dh
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00001111			; glyph 4Eh
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00001111
+	defb %00000000
+	defb %11111000			; glyph 4Fh
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00000000
+	defb %00000000
+	defb %11111000
+	defb %00000000
+	defb %00000000			; glyph 50h
+	defb %00000000
+	defb %01111100
+	defb %00010000
+	defb %00010011
+	defb %00010000
+	defb %00010001
+	defb %01111100
+	defb %00100000			; glyph 51h
+	defb %00101100
+	defb %00100010
+	defb %00100000
+	defb %11111111
+	defb %00100000
+	defb %00100010
+	defb %10110100
+	defb %00000000			; glyph 52h
+	defb %01111111
+	defb %00000001
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 53h
+	defb %11111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph 54h
+	defb %00010000
+	defb %00001000
+	defb %00000001
+	defb %00000001
+	defb %01000001
+	defb %00100001
+	defb %00010001
+	defb %00010000			; glyph 55h
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %01100000			; glyph 56h
+	defb %00011000
+	defb %00000000
+	defb %00000101
+	defb %00011000
+	defb %01100001
+	defb %00000000
+	defb %00001111
+	defb %10000000			; glyph 57h
+	defb %11111111
+	defb %10010010
+	defb %00101000
+	defb %01000100
+	defb %10000011
+	defb %00000000
+	defb %11111000
+	defb %00100000			; glyph 58h
+	defb %00010011
+	defb %00001010
+	defb %00000010
+	defb %01000010
+	defb %00100010
+	defb %00010010
+	defb %00000010
+	defb %00000000			; glyph 59h
+	defb %11111111
+	defb %00001000
+	defb %00010000
+	defb %01111110
+	defb %01000010
+	defb %01000010
+	defb %01111110
+	defb %00001000			; glyph 5Ah
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01111110
+	defb %00001000
+	defb %00011000
+	defb %00011100
+	defb %00010000			; glyph 5Bh
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100001			; glyph 5Ch
+	defb %00010001
+	defb %00001001
+	defb %00000001
+	defb %01000001
+	defb %00100001
+	defb %00010001
+	defb %00000000
+	defb %11111110			; glyph 5Dh
+	defb %00000010
+	defb %00000010
+	defb %11111110
+	defb %00000010
+	defb %00000010
+	defb %11111110
+	defb %10000000
+	defb %00000000			; glyph 5Eh
+	defb %00111111
+	defb %00000000
+	defb %00000010
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000			; glyph 5Fh
+	defb %11111000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %01000000
+	defb %11111111
+	defb %00010111			; glyph 60h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010001
+	defb %00010010
+	defb %00010100
+	defb %00010000
+	defb %11111111			; glyph 61h
+	defb %00100000
+	defb %01110000
+	defb %10101000
+	defb %00100100
+	defb %00100010
+	defb %00100001
+	defb %00100000
+	defb %00010111			; glyph 62h
+	defb %00100100
+	defb %01000100
+	defb %00000111
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %11111000			; glyph 63h
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00011000
+	defb %00010010			; glyph 64h
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %01001100
+	defb %00010100			; glyph 65h
+	defb %00010100
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00100100
+	defb %01000010
+	defb %10000001
+	defb %00010000			; glyph 66h
+	defb %00010000
+	defb %01111111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %10000100			; glyph 67h
+	defb %10000100
+	defb %11111111
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00011100
+	defb %00001000			; glyph 68h
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00001100
+	defb %01110000
+	defb %00000000
+	defb %00010000			; glyph 69h
+	defb %11111111
+	defb %01010000
+	defb %10010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11110000
+	defb %00000000			; glyph 6Ah
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00111111
+	defb %10000000			; glyph 6Bh
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %11111110
+	defb %00000010			; glyph 6Ch
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %00000100			; glyph 6Dh
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00110000
+	defb %00000000			; glyph 6Eh
+	defb %00001111
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00000000			; glyph 6Fh
+	defb %11111000
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00010000			; glyph 70h
+	defb %00010000
+	defb %00010100
+	defb %00011001
+	defb %01110010
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00101000			; glyph 71h
+	defb %01101000
+	defb %10100100
+	defb %00100100
+	defb %00100010
+	defb %00100001
+	defb %00100000
+	defb %11100000
+	defb %00001111			; glyph 72h
+	defb %00010100
+	defb %00100100
+	defb %01000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000111
+	defb %11111110			; glyph 73h
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %11111110
+	defb %00000001			; glyph 74h
+	defb %00001001
+	defb %00001001
+	defb %00010001
+	defb %00010001
+	defb %00100001
+	defb %00100001
+	defb %01000001
+	defb %00010001			; glyph 75h
+	defb %11111111
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %11111111
+	defb %00001000			; glyph 76h
+	defb %00001111
+	defb %00001000
+	defb %00001111
+	defb %00001000
+	defb %00001111
+	defb %00000100
+	defb %00111000
+	defb %00001000			; glyph 77h
+	defb %11111000
+	defb %00001000
+	defb %11111000
+	defb %00001000
+	defb %11111000
+	defb %00010000
+	defb %00001110
+	defb %00000010			; glyph 78h
+	defb %00001010
+	defb %00001010
+	defb %00010010
+	defb %00010010
+	defb %00100100
+	defb %00100100
+	defb %01000000
+	defb %01000010			; glyph 79h
+	defb %01000010
+	defb %01111110
+	defb %00001000
+	defb %01001010
+	defb %01001001
+	defb %10001001
+	defb %00011000
+	defb %00101010			; glyph 7Ah
+	defb %00101000
+	defb %00101000
+	defb %01001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010000			; glyph 7Bh
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %11111110
+	defb %00000001			; glyph 7Ch
+	defb %00001001
+	defb %00001011
+	defb %00010101
+	defb %00010001
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %11111111			; glyph 7Dh
+	defb %00000001
+	defb %00010001
+	defb %11100001
+	defb %00001001
+	defb %11110001
+	defb %00000010
+	defb %00011100
+	defb %00000000			; glyph 7Eh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %10000010			; glyph 7Fh
+	defb %10000100
+	defb %10001000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00001000			; glyph 80h
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00011100
+	defb %00101010
+	defb %01001001
+	defb %00001000
+	defb %00000000			; glyph 81h
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %01000010
+	defb %01000010
+	defb %00010000			; glyph 82h
+	defb %00010000
+	defb %00010001
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00001000			; glyph 83h
+	defb %00001000
+	defb %00001000
+	defb %10001000
+	defb %10001000
+	defb %01001000
+	defb %01001000
+	defb %00001000
+	defb %00000000			; glyph 84h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 85h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %10000000
+	defb %00000000			; glyph 86h
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00000000			; glyph 87h
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00111100			; glyph 88h
+	defb %00000000
+	defb %00000000
+	defb %01111110
+	defb %00000000
+	defb %00000000
+	defb %00111100
+	defb %00000000
+	defb %00010000			; glyph 89h
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00111110
+	defb %00000000			; glyph 8Ah
+	defb %00000000
+	defb %01111111
+	defb %00000010
+	defb %00010010
+	defb %00100100
+	defb %01000100
+	defb %00001000
+	defb %10000000			; glyph 8Bh
+	defb %10000000
+	defb %11111111
+	defb %00100000
+	defb %00100100
+	defb %00100010
+	defb %00100001
+	defb %01100000
+	defb %00000000			; glyph 8Ch
+	defb %00000001
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %00011111
+	defb %10000000			; glyph 8Dh
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %00000011
+	defb %11111100
+	defb %00001000			; glyph 8Eh
+	defb %00001000
+	defb %00111110
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00010100
+	defb %00010010
+	defb %00001000			; glyph 8Fh
+	defb %00001000
+	defb %00111110
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00010100
+	defb %00010010
+	defb %00001001			; glyph 90h
+	defb %00010001
+	defb %00100001
+	defb %01000001
+	defb %00000001
+	defb %00001001
+	defb %00010001
+	defb %00100000
+	defb %11111100			; glyph 91h
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000000
+	defb %00100000			; glyph 92h
+	defb %00010011
+	defb %00001010
+	defb %00000010
+	defb %01000000
+	defb %00100001
+	defb %00010010
+	defb %00000000
+	defb %00000000			; glyph 93h
+	defb %11111111
+	defb %01010001
+	defb %10010001
+	defb %10010000
+	defb %00010001
+	defb %00011111
+	defb %00100000
+	defb %00000100			; glyph 94h
+	defb %00000100
+	defb %00000100
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %01010001
+	defb %00100010
+	defb %00000010			; glyph 95h
+	defb %00000010
+	defb %00010010
+	defb %11010010
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00000010			; glyph 96h
+	defb %00000100
+	defb %00000111
+	defb %00001000
+	defb %00010000
+	defb %00111111
+	defb %01010000
+	defb %00010000
+	defb %00000000			; glyph 97h
+	defb %00000000
+	defb %11110000
+	defb %00010000
+	defb %00100000
+	defb %11111110
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 98h
+	defb %00010001
+	defb %00010010
+	defb %00010001
+	defb %01111101
+	defb %00010010
+	defb %00010011
+	defb %00111000
+	defb %10100010			; glyph 99h
+	defb %00100100
+	defb %00101001
+	defb %10100110
+	defb %00100100
+	defb %00101001
+	defb %10101111
+	defb %00100000
+	defb %00000000			; glyph 9Ah
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000111
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %10000000			; glyph 9Bh
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000000			; glyph 9Ch
+	defb %01111111
+	defb %00000001
+	defb %00000001
+	defb %00000010
+	defb %00111111
+	defb %00100010
+	defb %00100010
+	defb %00000000			; glyph 9Dh
+	defb %11111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111110
+	defb %00100010
+	defb %00100010
+	defb %00000000			; glyph 9Eh
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00011111
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %10000000			; glyph 9Fh
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00001000			; glyph A0h
+	defb %00000000
+	defb %00000010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00100010
+	defb %01000001
+	defb %01111110			; glyph A1h
+	defb %00000000
+	defb %10000100
+	defb %01000010
+	defb %00100010
+	defb %00001001
+	defb %00001001
+	defb %11110000
+	defb %00010000			; glyph A2h
+	defb %00010000
+	defb %00010001
+	defb %00010110
+	defb %00011000
+	defb %01110000
+	defb %00000000
+	defb %00000011
+	defb %00001000			; glyph A3h
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00010010
+	defb %00100010
+	defb %11000001
+	defb %00000001
+	defb %00000000			; glyph A4h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %10000000			; glyph A5h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00000000
+	defb %00000000			; glyph A6h
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph A7h
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph A8h
+	defb %00111100
+	defb %00000000
+	defb %00000000
+	defb %00111110
+	defb %00100010
+	defb %00100010
+	defb %00111110
+	defb %00100010			; glyph A9h
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %10001100
+	defb %00110001			; glyph AAh
+	defb %00000001
+	defb %00000011
+	defb %00001101
+	defb %00110000
+	defb %00000000
+	defb %00000011
+	defb %01111100
+	defb %00000000			; glyph ABh
+	defb %00000000
+	defb %11111000
+	defb %00001000
+	defb %10010000
+	defb %01100000
+	defb %10011000
+	defb %00000111
+	defb %00000000			; glyph ACh
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %10000000			; glyph ADh
+	defb %10000000
+	defb %10000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00100000			; glyph AEh
+	defb %01001111
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %00100001			; glyph AFh
+	defb %11111000
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %01010011			; glyph B0h
+	defb %00010000
+	defb %00010000
+	defb %00010111
+	defb %00010000
+	defb %00010001
+	defb %00010000
+	defb %00010000
+	defb %11111110			; glyph B1h
+	defb %00001000
+	defb %00001000
+	defb %11111111
+	defb %00001000
+	defb %00001000
+	defb %10001000
+	defb %00111000
+	defb %00000000			; glyph B2h
+	defb %00001011
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100001
+	defb %00100110
+	defb %01000000
+	defb %00100000			; glyph B3h
+	defb %11111111
+	defb %00100000
+	defb %01110000
+	defb %10101000
+	defb %00100100
+	defb %00100011
+	defb %00100000
+	defb %00010100			; glyph B4h
+	defb %00001000
+	defb %00010000
+	defb %01100001
+	defb %00000010
+	defb %00000101
+	defb %00011000
+	defb %01100000
+	defb %00010010			; glyph B5h
+	defb %01010010
+	defb %10010010
+	defb %00010010
+	defb %00000010
+	defb %00000010
+	defb %10000010
+	defb %01001110
+	defb %00010011			; glyph B6h
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00100010
+	defb %01000001
+	defb %11111000			; glyph B7h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01110001
+	defb %00000001
+	defb %00000001
+	defb %11111110
+	defb %00110100			; glyph B8h
+	defb %01010011
+	defb %01010001
+	defb %00010001
+	defb %00010010
+	defb %00010010
+	defb %00010100
+	defb %00010000
+	defb %00100100			; glyph B9h
+	defb %11111111
+	defb %00010000
+	defb %00010010
+	defb %10010100
+	defb %01001001
+	defb %00010101
+	defb %11100011
+	defb %00100100			; glyph BAh
+	defb %00100100
+	defb %00100111
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %00100000
+	defb %00111111
+	defb %00000100			; glyph BBh
+	defb %00000100
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000000
+	defb %11111111
+	defb %00100011			; glyph BCh
+	defb %00100010
+	defb %00100010
+	defb %00100011
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00111111
+	defb %11100010			; glyph BDh
+	defb %00100010
+	defb %00100010
+	defb %11100010
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %11111110
+	defb %01000000			; glyph BEh
+	defb %00001111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %10000000			; glyph BFh
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %00010001			; glyph C0h
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %01000000
+	defb %01000000
+	defb %00001111
+	defb %00000000
+	defb %00000100			; glyph C1h
+	defb %10000100
+	defb %10001000
+	defb %11111111
+	defb %00000001
+	defb %00000001
+	defb %11111000
+	defb %00010000
+	defb %00010000			; glyph C2h
+	defb %00010000
+	defb %00010011
+	defb %00010000
+	defb %01111100
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010110			; glyph C3h
+	defb %00010000
+	defb %11111111
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00010001
+	defb %11111111
+	defb %00000000			; glyph C4h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %10000000			; glyph C5h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %00010000			; glyph C6h
+	defb %00010000
+	defb %00100000
+	defb %01000101
+	defb %00101000
+	defb %00010000
+	defb %00100100
+	defb %01000010
+	defb %00010000			; glyph C7h
+	defb %00010001
+	defb %00011110
+	defb %11110000
+	defb %00010000
+	defb %10010010
+	defb %10010010
+	defb %10010010
+	defb %00000000			; glyph C8h
+	defb %00000000
+	defb %00011111
+	defb %00010001
+	defb %00010001
+	defb %00010111
+	defb %00010001
+	defb %00010001
+	defb %01000000			; glyph C9h
+	defb %01000000
+	defb %11111111
+	defb %00001000
+	defb %00001000
+	defb %11111110
+	defb %00001000
+	defb %00001000
+	defb %00010000			; glyph CAh
+	defb %01010100
+	defb %01010100
+	defb %01010100
+	defb %00010000
+	defb %00010000
+	defb %01111101
+	defb %00010000
+	defb %00010000			; glyph CBh
+	defb %00010000
+	defb %11111110
+	defb %00010000
+	defb %01111100
+	defb %00010000
+	defb %11111111
+	defb %00000000
+	defb %00100100			; glyph CCh
+	defb %00111111
+	defb %01000100
+	defb %00000100
+	defb %01111111
+	defb %00000100
+	defb %00111111
+	defb %00100100
+	defb %00000010			; glyph CDh
+	defb %10010010
+	defb %00010010
+	defb %00010010
+	defb %10010010
+	defb %00010010
+	defb %10010010
+	defb %10010010
+	defb %00010001			; glyph CEh
+	defb %00100101
+	defb %01000101
+	defb %00000101
+	defb %00000111
+	defb %00010000
+	defb %00100000
+	defb %01100111
+	defb %00001000			; glyph CFh
+	defb %01001000
+	defb %01001000
+	defb %01001111
+	defb %11010010
+	defb %00010010
+	defb %00100010
+	defb %11000010
+	defb %00001111			; glyph D0h
+	defb %00000001
+	defb %00100010
+	defb %00010100
+	defb %00001000
+	defb %00010000
+	defb %01101111
+	defb %00000010
+	defb %10001000			; glyph D1h
+	defb %01010000
+	defb %00100010
+	defb %00010100
+	defb %00001000
+	defb %00000100
+	defb %11111011
+	defb %01000000
+	defb %00000000			; glyph D2h
+	defb %00000000
+	defb %01111100
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01111100
+	defb %00000000			; glyph D3h
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %10000010
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %00000000			; glyph D4h
+	defb %01000001
+	defb %00100001
+	defb %00010001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %01110100
+	defb %00000000			; glyph D5h
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00100010
+	defb %00100010
+	defb %01000100
+	defb %01000100
+	defb %00111111			; glyph D6h
+	defb %00100100
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00100100
+	defb %00111111
+	defb %00000000
+	defb %01111110			; glyph D7h
+	defb %00000010
+	defb %00100100
+	defb %00010100
+	defb %00001000
+	defb %00010100
+	defb %01100011
+	defb %00000000
+	defb %00000000			; glyph D8h
+	defb %01111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00111100
+	defb %00100000
+	defb %00100000
+	defb %00000000			; glyph D9h
+	defb %11111110
+	defb %10000000
+	defb %10000000
+	defb %11111100
+	defb %10000000
+	defb %11111100
+	defb %10000000
+	defb %00000100			; glyph DAh
+	defb %00000100
+	defb %00000100
+	defb %01000100
+	defb %00100100
+	defb %00010101
+	defb %00000100
+	defb %00000100
+	defb %00010000			; glyph DBh
+	defb %00010100
+	defb %00010010
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00010000
+	defb %00101000
+	defb %00001000			; glyph DCh
+	defb %00010001
+	defb %01111111
+	defb %00000000
+	defb %00111111
+	defb %00100001
+	defb %00111111
+	defb %00100001
+	defb %00100010			; glyph DDh
+	defb %00111100
+	defb %10100001
+	defb %10100001
+	defb %00111111
+	defb %00000000
+	defb %00100010
+	defb %00111100
+	defb %00001100			; glyph DEh
+	defb %01110000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01111101
+	defb %00010000
+	defb %00010000
+	defb %00100000			; glyph DFh
+	defb %00100000
+	defb %00111100
+	defb %01000100
+	defb %11000100
+	defb %00101000
+	defb %00010000
+	defb %01101000
+	defb %00000000			; glyph E0h
+	defb %00000000
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %01100000			; glyph E1h
+	defb %10000000
+	defb %10000000
+	defb %11111111
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00010001			; glyph E2h
+	defb %00010001
+	defb %00010000
+	defb %00010000
+	defb %00010011
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010001			; glyph E3h
+	defb %11111111
+	defb %00000100
+	defb %00000100
+	defb %11111111
+	defb %00000100
+	defb %10000100
+	defb %01001100
+	defb %00000000			; glyph E4h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %10000000			; glyph E5h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %01111110			; glyph E6h
+	defb %00001010
+	defb %00001000
+	defb %00101010
+	defb %00101010
+	defb %01001010
+	defb %01001000
+	defb %00001000
+	defb %10010010			; glyph E7h
+	defb %10010010
+	defb %11111110
+	defb %00010000
+	defb %00010000
+	defb %00010001
+	defb %00010001
+	defb %00011111
+	defb %00010001			; glyph E8h
+	defb %00010000
+	defb %00010111
+	defb %00010010
+	defb %00100001
+	defb %00100000
+	defb %00100001
+	defb %01001110
+	defb %11111000			; glyph E9h
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %10011000
+	defb %01100000
+	defb %10011000
+	defb %00000111
+	defb %00111000			; glyph EAh
+	defb %00110100
+	defb %01010000
+	defb %01010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111110			; glyph EBh
+	defb %10000010
+	defb %11111110
+	defb %10000010
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %10001110
+	defb %00100101			; glyph ECh
+	defb %00000000
+	defb %01111111
+	defb %00000010
+	defb %00000110
+	defb %00011010
+	defb %01100011
+	defb %00001110
+	defb %10000110			; glyph EDh
+	defb %10000000
+	defb %11111111
+	defb %00100000
+	defb %00101000
+	defb %00010000
+	defb %11001100
+	defb %00000011
+	defb %00100010			; glyph EEh
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00100100
+	defb %00100101
+	defb %00101000
+	defb %00100000
+	defb %10010100			; glyph EFh
+	defb %10010100
+	defb %10010100
+	defb %10001000
+	defb %11001000
+	defb %10010100
+	defb %00100010
+	defb %01000001
+	defb %00000010			; glyph F0h
+	defb %00000010
+	defb %00111111
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %01000000			; glyph F1h
+	defb %01000000
+	defb %11111111
+	defb %01000000
+	defb %01000000
+	defb %01000001
+	defb %01000001
+	defb %00111110
+	defb %01000100			; glyph F2h
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01111101
+	defb %00000001
+	defb %00000010
+	defb %00000100
+	defb %10000010			; glyph F3h
+	defb %11111110
+	defb %10000010
+	defb %10000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00001110
+	defb %00010010			; glyph F4h
+	defb %00010010
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00010000
+	defb %00101100
+	defb %01000011
+	defb %00100010			; glyph F5h
+	defb %00100010
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00001001			; glyph F6h
+	defb %00000110
+	defb %00000010
+	defb %00000001
+	defb %01111111
+	defb %00000000
+	defb %00001000
+	defb %00110000
+	defb %00100000			; glyph F7h
+	defb %01000000
+	defb %10000100
+	defb %00000010
+	defb %11111101
+	defb %10000001
+	defb %10001000
+	defb %10000110
+	defb %01000000			; glyph F8h
+	defb %01111111
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00110011
+	defb %10000000			; glyph F9h
+	defb %11111111
+	defb %10010000
+	defb %10010001
+	defb %10001010
+	defb %10000100
+	defb %11100010
+	defb %10000001
+	defb %00000100			; glyph FAh
+	defb %00001100
+	defb %00010100
+	defb %01100100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000101
+	defb %00101000			; glyph FBh
+	defb %00101000
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %10000010
+	defb %10000010
+	defb %00000001
+	defb %00111111			; glyph FCh
+	defb %00100001
+	defb %00100011
+	defb %00000000
+	defb %00000100
+	defb %00100100
+	defb %00100100
+	defb %01000011
+	defb %00100001			; glyph FDh
+	defb %00100001
+	defb %00111111
+	defb %00000000
+	defb %10000010
+	defb %01001001
+	defb %00001001
+	defb %11110001
+	defb %00111001			; glyph FEh
+	defb %00110100
+	defb %01010000
+	defb %01010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010001
+	defb %10001111			; glyph FFh
+	defb %00010001
+	defb %00100001
+	defb %11010010
+	defb %00001010
+	defb %00001100
+	defb %00110000
+	defb %11000000
+; 9000h. 256 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y 80h, color 0Fh.
+glyphs_9000:
+	defb %00000100			; glyph 00h
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %00000100
+	defb %00000101
+	defb %00001000
+	defb %00000000			; glyph 01h
+	defb %11111110
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111111
+	defb %00001000
+	defb %00000000			; glyph 02h
+	defb %00000001
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %00100111
+	defb %01000000
+	defb %10000000			; glyph 03h
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %11100010
+	defb %00000001
+	defb %00000000			; glyph 04h
+	defb %00000000
+	defb %00111111
+	defb %00100010
+	defb %00101111
+	defb %00100010
+	defb %00100010
+	defb %00100011
+	defb %01000000			; glyph 05h
+	defb %01000000
+	defb %11111111
+	defb %00001000
+	defb %11111110
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %00000100			; glyph 06h
+	defb %00000100
+	defb %01111111
+	defb %00000000
+	defb %00101011
+	defb %00100101
+	defb %00101011
+	defb %00100001
+	defb %00010010			; glyph 07h
+	defb %00010010
+	defb %10010100
+	defb %00111111
+	defb %00100100
+	defb %01100100
+	defb %10100100
+	defb %00111111
+	defb %00100000			; glyph 08h
+	defb %00010000
+	defb %00001011
+	defb %00000010
+	defb %01000010
+	defb %00100011
+	defb %00010010
+	defb %00000010
+	defb %00010000			; glyph 09h
+	defb %00010000
+	defb %11111111
+	defb %01000100
+	defb %01000100
+	defb %11111111
+	defb %01000100
+	defb %01000100
+	defb %00000000			; glyph 0Ah
+	defb %01000000
+	defb %00100000
+	defb %00010001
+	defb %00000010
+	defb %00000100
+	defb %00000000
+	defb %01110000
+	defb %00100000			; glyph 0Bh
+	defb %01010000
+	defb %10001000
+	defb %00000100
+	defb %00000010
+	defb %11111001
+	defb %00100000
+	defb %00100000
+	defb %00001000			; glyph 0Ch
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01111110
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010000			; glyph 0Dh
+	defb %00010000
+	defb %00010000
+	defb %11111110
+	defb %00000000
+	defb %00000010
+	defb %10000010
+	defb %01000010
+	defb %00000000			; glyph 0Eh
+	defb %01111111
+	defb %00001000
+	defb %00010010
+	defb %00010001
+	defb %00100111
+	defb %01111000
+	defb %00000000
+	defb %00010000			; glyph 0Fh
+	defb %00010000
+	defb %00010000
+	defb %00111111
+	defb %00100010
+	defb %00100010
+	defb %11000010
+	defb %00000010
+	defb %00001011			; glyph 10h
+	defb %00001000
+	defb %00001001
+	defb %00010001
+	defb %00010001
+	defb %00100001
+	defb %01010111
+	defb %00010100
+	defb %11111111			; glyph 11h
+	defb %01000000
+	defb %11111110
+	defb %00000010
+	defb %11111110
+	defb %00000010
+	defb %11111111
+	defb %10100001
+	defb %00000100			; glyph 12h
+	defb %00000100
+	defb %00001001
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00101000
+	defb %01001000
+	defb %00010000			; glyph 13h
+	defb %00010000
+	defb %11111110
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %10000100
+	defb %10000100
+	defb %00000000			; glyph 14h
+	defb %01111110
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %00010000			; glyph 15h
+	defb %00010000
+	defb %11111111
+	defb %10010000
+	defb %10100100
+	defb %01001000
+	defb %11111111
+	defb %10001000
+	defb %01001001			; glyph 16h
+	defb %00101010
+	defb %00001000
+	defb %01111111
+	defb %00011100
+	defb %00101010
+	defb %01001000
+	defb %00001000
+	defb %00100000			; glyph 17h
+	defb %00100000
+	defb %00100000
+	defb %00111111
+	defb %01000010
+	defb %01000010
+	defb %01000010
+	defb %10100010
+	defb %00000011			; glyph 18h
+	defb %00111100
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %01111111
+	defb %01001001
+	defb %01001001
+	defb %00001000			; glyph 19h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00001001
+	defb %00001001
+	defb %00010001
+	defb %00000000			; glyph 1Ah
+	defb %00000000
+	defb %00100000
+	defb %00010000
+	defb %00010010
+	defb %00010001
+	defb %00010000
+	defb %00100000
+	defb %00000000			; glyph 1Bh
+	defb %00100000
+	defb %00010000
+	defb %00010010
+	defb %00011100
+	defb %11110000
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph 1Ch
+	defb %00000000
+	defb %00000001
+	defb %00000110
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100001
+	defb %00000000			; glyph 1Dh
+	defb %00000000
+	defb %11100000
+	defb %10011000
+	defb %10000100
+	defb %10000010
+	defb %10000010
+	defb %00000010
+	defb %00000000			; glyph 1Eh
+	defb %00000011
+	defb %00000001
+	defb %00100001
+	defb %00011111
+	defb %00000100
+	defb %00001001
+	defb %00001110
+	defb %00000000			; glyph 1Fh
+	defb %00000000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00001000
+	defb %10000100
+	defb %01011000
+	defb %00010000			; glyph 20h
+	defb %01101000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000			; glyph 21h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00111000
+	defb %00000000			; glyph 22h
+	defb %00000000
+	defb %00111111
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00111111
+	defb %00000000			; glyph 23h
+	defb %00000000
+	defb %11111110
+	defb %00000000
+	defb %00001000
+	defb %00000100
+	defb %01111010
+	defb %10000010
+	defb %00100000			; glyph 24h
+	defb %00100111
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %01000100
+	defb %01000000
+	defb %01000000			; glyph 25h
+	defb %11111100
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01000100
+	defb %01001100
+	defb %01000000
+	defb %00111111			; glyph 26h
+	defb %00001000
+	defb %01111111
+	defb %01001000
+	defb %01010010
+	defb %01010110
+	defb %01111010
+	defb %01000001
+	defb %00100100			; glyph 27h
+	defb %00100100
+	defb %10100100
+	defb %10111111
+	defb %10100100
+	defb %10100100
+	defb %10100100
+	defb %10111111
+	defb %00000010			; glyph 28h
+	defb %00001010
+	defb %00001010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00100100
+	defb %01000101
+	defb %01111100			; glyph 29h
+	defb %00000000
+	defb %11111110
+	defb %01000010
+	defb %00100100
+	defb %00011000
+	defb %01100100
+	defb %10000011
+	defb %00010011			; glyph 2Ah
+	defb %00010000
+	defb %00010000
+	defb %00010001
+	defb %00010010
+	defb %00010000
+	defb %00101100
+	defb %01000011
+	defb %11111110			; glyph 2Bh
+	defb %00100000
+	defb %10101000
+	defb %00100100
+	defb %00100010
+	defb %01100000
+	defb %00000000
+	defb %11111111
+	defb %00001110			; glyph 2Ch
+	defb %00011000
+	defb %01101000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00111001
+	defb %01000010			; glyph 2Dh
+	defb %00100100
+	defb %00100100
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %11111111
+	defb %00001000			; glyph 2Eh
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %01111000
+	defb %00000000
+	defb %00100010			; glyph 2Fh
+	defb %00010100
+	defb %00010100
+	defb %00001000
+	defb %00011000
+	defb %00100100
+	defb %01000010
+	defb %10000001
+	defb %00010010			; glyph 30h
+	defb %00010100
+	defb %00010000
+	defb %00010001
+	defb %00010111
+	defb %00010000
+	defb %00010000
+	defb %00010111
+	defb %10011010			; glyph 31h
+	defb %11111001
+	defb %10000000
+	defb %11111100
+	defb %00000100
+	defb %10001000
+	defb %01110000
+	defb %10001111
+	defb %00001000			; glyph 32h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001011
+	defb %10000100			; glyph 33h
+	defb %01001000
+	defb %01001000
+	defb %01001000
+	defb %01001000
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00111101			; glyph 34h
+	defb %01100100
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00111100
+	defb %00000000
+	defb %10001000			; glyph 35h
+	defb %11111111
+	defb %10001000
+	defb %10001000
+	defb %11111111
+	defb %10001000
+	defb %10001000
+	defb %11111111
+	defb %00010000			; glyph 36h
+	defb %00010000
+	defb %01111111
+	defb %00100010
+	defb %00110010
+	defb %00001100
+	defb %00010010
+	defb %01100001
+	defb %00100100			; glyph 37h
+	defb %00010100
+	defb %00010100
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %01111111			; glyph 38h
+	defb %01001001
+	defb %01001001
+	defb %01111111
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %01111111
+	defb %00010001			; glyph 39h
+	defb %00010001
+	defb %00010001
+	defb %00010001
+	defb %00100001
+	defb %00100001
+	defb %00100001
+	defb %01000110
+	defb %00100000			; glyph 3Ah
+	defb %00100000
+	defb %00100000
+	defb %00101000
+	defb %00101001
+	defb %00110001
+	defb %00010000
+	defb %00000000
+	defb %00010000			; glyph 3Bh
+	defb %00001000
+	defb %00001000
+	defb %11111000
+	defb %00001100
+	defb %00001010
+	defb %11110000
+	defb %00000000
+	defb %00100001			; glyph 3Ch
+	defb %00100001
+	defb %00100010
+	defb %00010010
+	defb %00001100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph 3Dh
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 3Eh
+	defb %00100001
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000011
+	defb %00000000
+	defb %01100000			; glyph 3Fh
+	defb %11000000
+	defb %01000000
+	defb %01000000
+	defb %00000000
+	defb %00001000
+	defb %11110000
+	defb %00000000
+	defb %00000000			; glyph 40h
+	defb %00000100
+	defb %00000010
+	defb %00000100
+	defb %00000101
+	defb %01001110
+	defb %00110100
+	defb %00000100
+	defb %00000000			; glyph 41h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10010000
+	defb %01001000
+	defb %01000100
+	defb %01000100
+	defb %00000010			; glyph 42h
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00010001
+	defb %00001110
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 43h
+	defb %11100000
+	defb %01000000
+	defb %00000000
+	defb %11110000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000			; glyph 44h
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 45h
+	defb %00000000
+	defb %10000000
+	defb %10000000
+	defb %10000100
+	defb %11111000
+	defb %10000000
+	defb %10000000
+	defb %00000010			; glyph 46h
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00010110
+	defb %00001000
+	defb %00000000
+	defb %00000000			; glyph 47h
+	defb %11100000
+	defb %01000000
+	defb %00000000
+	defb %11100000
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 48h
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000001
+	defb %00000000			; glyph 49h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001000
+	defb %01110000
+	defb %10000000
+	defb %00000000			; glyph 4Ah
+	defb %00010000
+	defb %00001000
+	defb %00001100
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 4Bh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 4Ch
+	defb %00000000
+	defb %00000000
+	defb %00100011
+	defb %00011100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 4Dh
+	defb %00000000
+	defb %01111110
+	defb %10011000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 4Eh
+	defb %00000000
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00000000			; glyph 4Fh
+	defb %00000000
+	defb %00000000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00000010
+	defb %00000000			; glyph 50h
+	defb %00001100
+	defb %00000100
+	defb %00000100
+	defb %01000111
+	defb %00111100
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 51h
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %01111000
+	defb %10001100
+	defb %00000000			; glyph 52h
+	defb %00001100
+	defb %00000100
+	defb %01000111
+	defb %00111100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00000000			; glyph 53h
+	defb %00000000
+	defb %10000000
+	defb %00000000
+	defb %00111100
+	defb %00000110
+	defb %00001000
+	defb %00100000
+	defb %00000000			; glyph 54h
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000001
+	defb %00000100			; glyph 55h
+	defb %00100010
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00001000
+	defb %01110000
+	defb %10000000
+	defb %00000000			; glyph 56h
+	defb %00000000
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00010010
+	defb %00100001
+	defb %00100000
+	defb %00000000			; glyph 57h
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00010010
+	defb %00011100
+	defb %11110000
+	defb %00010000
+	defb %00000000			; glyph 58h
+	defb %00000000
+	defb %00100000
+	defb %00010001
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00000000			; glyph 59h
+	defb %00000000
+	defb %00000000
+	defb %00111100
+	defb %11001000
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 5Ah
+	defb %00000000
+	defb %00000000
+	defb %00010000
+	defb %00001111
+	defb %00000000
+	defb %00000100
+	defb %00001000
+	defb %00000000			; glyph 5Bh
+	defb %11000000
+	defb %01000000
+	defb %01001100
+	defb %11110000
+	defb %01000000
+	defb %01000100
+	defb %01011000
+	defb %00000000			; glyph 5Ch
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00001001
+	defb %00001001
+	defb %00001010
+	defb %00001010
+	defb %00000000			; glyph 5Dh
+	defb %00000000
+	defb %01100000
+	defb %10010000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 5Eh
+	defb %00000010
+	defb %00000001
+	defb %00000001
+	defb %00010001
+	defb %00001111
+	defb %00000010
+	defb %00010010
+	defb %00000000			; glyph 5Fh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11000000
+	defb %00001000
+	defb %00000100
+	defb %00000100			; glyph 60h
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00010100
+	defb %00100010
+	defb %01000011
+	defb %00000000
+	defb %01000010			; glyph 61h
+	defb %01001110
+	defb %01000010
+	defb %01000000
+	defb %10000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000001			; glyph 62h
+	defb %00000001
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %00100000
+	defb %00000000
+	defb %00000000			; glyph 63h
+	defb %11000000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00011110
+	defb %00000000
+	defb %00000000			; glyph 64h
+	defb %00000000
+	defb %00011111
+	defb %00100000
+	defb %00100000
+	defb %00011000
+	defb %00000111
+	defb %00000000
+	defb %01000000			; glyph 65h
+	defb %01000000
+	defb %11000000
+	defb %01110000
+	defb %01001100
+	defb %10000010
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 66h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00000000
+	defb %00001000			; glyph 67h
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00000110			; glyph 68h
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00001100
+	defb %00000011
+	defb %00000000
+	defb %00000000			; glyph 69h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %11111000
+	defb %00000000
+	defb %00001000			; glyph 6Ah
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000100
+	defb %00000011
+	defb %00000000
+	defb %00000000			; glyph 6Bh
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %10000000
+	defb %00000000
+	defb %00000001			; glyph 6Ch
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 6Dh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %01111100
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph 6Eh
+	defb %00100010
+	defb %00100100
+	defb %00010100
+	defb %00011000
+	defb %00001100
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph 6Fh
+	defb %00011010
+	defb %00000110
+	defb %00000010
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph 70h
+	defb %00010000
+	defb %00010000
+	defb %00010001
+	defb %00100001
+	defb %00100000
+	defb %01000000
+	defb %00000000
+	defb %00010000			; glyph 71h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %01111100
+	defb %00000000
+	defb %00010000			; glyph 72h
+	defb %00100000
+	defb %00100000
+	defb %01000001
+	defb %00000010
+	defb %00000010
+	defb %00000001
+	defb %00000000
+	defb %00100000			; glyph 73h
+	defb %00010000
+	defb %00010000
+	defb %11110000
+	defb %00011100
+	defb %00010010
+	defb %11100000
+	defb %00000000
+	defb %00000110			; glyph 74h
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00001100
+	defb %00000011
+	defb %00000000
+	defb %00000000			; glyph 75h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %11111000
+	defb %00000000
+	defb %00100000			; glyph 76h
+	defb %00100000
+	defb %00101000
+	defb %00101000
+	defb %00110000
+	defb %00010000
+	defb %00000011
+	defb %00000000
+	defb %00010000			; glyph 77h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph 78h
+	defb %00100001
+	defb %00100001
+	defb %00101001
+	defb %00101000
+	defb %00110000
+	defb %00010000
+	defb %00000000
+	defb %00000000			; glyph 79h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %01111100
+	defb %00000000
+	defb %00000000
+	defb %00000111			; glyph 7Ah
+	defb %00000000
+	defb %00000000
+	defb %00000111
+	defb %00001000
+	defb %00001000
+	defb %00000111
+	defb %00000000
+	defb %11100000			; glyph 7Bh
+	defb %01000000
+	defb %00100000
+	defb %11100000
+	defb %00111000
+	defb %00100100
+	defb %11000000
+	defb %00000000
+	defb %00001010			; glyph 7Ch
+	defb %00001100
+	defb %00000100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00000000
+	defb %00001000			; glyph 7Dh
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00100010			; glyph 7Eh
+	defb %00011111
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000010
+	defb %00000001
+	defb %00000000
+	defb %00000010			; glyph 7Fh
+	defb %10000010
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %11110000
+	defb %00000000
+	defb %00010000			; glyph 80h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01111100
+	defb %00010000
+	defb %00010001
+	defb %00010000
+	defb %00010000			; glyph 81h
+	defb %00010000
+	defb %11111110
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %11111111
+	defb %00000100
+	defb %00000000			; glyph 82h
+	defb %00000001
+	defb %00000000
+	defb %00010000
+	defb %00001000
+	defb %00001001
+	defb %01001110
+	defb %00111000
+	defb %00000000			; glyph 83h
+	defb %10000000
+	defb %01000000
+	defb %00000000
+	defb %01111000
+	defb %10000100
+	defb %00000010
+	defb %00000010
+	defb %00000000			; glyph 84h
+	defb %00000000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00100111
+	defb %00011100
+	defb %00000000			; glyph 85h
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00011110
+	defb %11110000
+	defb %00010000
+	defb %00000000			; glyph 86h
+	defb %00000110
+	defb %00000010
+	defb %00000010
+	defb %00100011
+	defb %00011110
+	defb %00000010
+	defb %00000100
+	defb %00000000			; glyph 87h
+	defb %00000000
+	defb %00000000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %01111000
+	defb %00000000			; glyph 88h
+	defb %00000000
+	defb %00000000
+	defb %00100011
+	defb %00011100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 89h
+	defb %00000000
+	defb %01111110
+	defb %10011000
+	defb %00100010
+	defb %01000001
+	defb %10001000
+	defb %10000100
+	defb %00000000			; glyph 8Ah
+	defb %00000100
+	defb %00000010
+	defb %00000100
+	defb %00000101
+	defb %01001110
+	defb %00110100
+	defb %00000100
+	defb %00000010			; glyph 8Bh
+	defb %00010001
+	defb %00001000
+	defb %00000000
+	defb %10010000
+	defb %01001000
+	defb %01000100
+	defb %01000100
+	defb %00000000			; glyph 8Ch
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00001100
+	defb %00000000			; glyph 8Dh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11000000
+	defb %00100000
+	defb %00000000			; glyph 8Eh
+	defb %00000001
+	defb %00000000
+	defb %01000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000111
+	defb %00000000			; glyph 8Fh
+	defb %10000000
+	defb %01000000
+	defb %01111110
+	defb %11000000
+	defb %01000000
+	defb %01000000
+	defb %11000000
+	defb %00000000			; glyph 90h
+	defb %00000000
+	defb %00001000
+	defb %00000111
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000011
+	defb %00000000			; glyph 91h
+	defb %00000000
+	defb %11110000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %11110000
+	defb %00000000			; glyph 92h
+	defb %00000010
+	defb %00000001
+	defb %00010001
+	defb %00001111
+	defb %00000010
+	defb %00000010
+	defb %00000111
+	defb %00000000			; glyph 93h
+	defb %00000000
+	defb %00001000
+	defb %01110000
+	defb %10000000
+	defb %00000000
+	defb %11110000
+	defb %01001100
+	defb %00000000			; glyph 94h
+	defb %00000000
+	defb %01000000
+	defb %00100000
+	defb %00100000
+	defb %00100100
+	defb %01000011
+	defb %01000000
+	defb %00000010			; glyph 95h
+	defb %01000001
+	defb %00101000
+	defb %00100100
+	defb %00100000
+	defb %00111100
+	defb %11100000
+	defb %00100000
+	defb %00000000			; glyph 96h
+	defb %00000000
+	defb %00000010
+	defb %01000100
+	defb %00111000
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00000010			; glyph 97h
+	defb %00000001
+	defb %00100100
+	defb %00100010
+	defb %00110000
+	defb %00110000
+	defb %00101000
+	defb %00100110
+	defb %00000000			; glyph 98h
+	defb %00001001
+	defb %00000110
+	defb %00000000
+	defb %00000001
+	defb %00000010
+	defb %00001100
+	defb %00010001
+	defb %00000000			; glyph 99h
+	defb %11110000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00111110
+	defb %11000000
+	defb %00000000			; glyph 9Ah
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000110
+	defb %01011000
+	defb %00100000
+	defb %00000000
+	defb %00000000			; glyph 9Bh
+	defb %00000000
+	defb %00000000
+	defb %11100000
+	defb %00011000
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000000			; glyph 9Ch
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00001100
+	defb %01011001
+	defb %00101010
+	defb %00001100
+	defb %00000000			; glyph 9Dh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01110000
+	defb %10001100
+	defb %00000010
+	defb %00000010
+	defb %00000000			; glyph 9Eh
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00001100
+	defb %01011001
+	defb %00101010
+	defb %00001100
+	defb %00000000			; glyph 9Fh
+	defb %00000000
+	defb %00000000
+	defb %00110000
+	defb %11001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010100			; glyph A0h
+	defb %00011001
+	defb %01110000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00110000
+	defb %00000100			; glyph A1h
+	defb %11111111
+	defb %00000100
+	defb %10000100
+	defb %01000100
+	defb %00100100
+	defb %00000100
+	defb %00001100
+	defb %00000100			; glyph A2h
+	defb %00000100
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000000
+	defb %00000010			; glyph A3h
+	defb %10000100
+	defb %01111000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph A4h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000011
+	defb %00000000
+	defb %00010000			; glyph A5h
+	defb %00010000
+	defb %01010000
+	defb %00100000
+	defb %00000000
+	defb %00000000
+	defb %11111000
+	defb %00000000
+	defb %00000101			; glyph A6h
+	defb %00001110
+	defb %00001000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00000000
+	defb %10000100			; glyph A7h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00110000
+	defb %11000000
+	defb %00000000
+	defb %00000001			; glyph A8h
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph A9h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %01111100
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph AAh
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00010100
+	defb %00100010
+	defb %01000011
+	defb %00000000
+	defb %01000010			; glyph ABh
+	defb %01001110
+	defb %01000010
+	defb %01000000
+	defb %10000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00110000			; glyph ACh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000111
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph ADh
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph AEh
+	defb %00001000
+	defb %00000111
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00001100
+	defb %00000000
+	defb %01000000			; glyph AFh
+	defb %01000000
+	defb %11000000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000110			; glyph B0h
+	defb %00001000
+	defb %00010000
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000001
+	defb %00000000
+	defb %00001000			; glyph B1h
+	defb %00000100
+	defb %00000100
+	defb %11000100
+	defb %00100100
+	defb %00101000
+	defb %11110000
+	defb %00000000
+	defb %00001010			; glyph B2h
+	defb %00010010
+	defb %00010001
+	defb %00100001
+	defb %00100110
+	defb %00011000
+	defb %00000000
+	defb %00000000
+	defb %01000010			; glyph B3h
+	defb %01000010
+	defb %10000010
+	defb %10000010
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000
+	defb %01000000			; glyph B4h
+	defb %01000000
+	defb %01010000
+	defb %01010000
+	defb %01100000
+	defb %00100001
+	defb %00000110
+	defb %00000000
+	defb %00100000			; glyph B5h
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph B6h
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00010000
+	defb %00001111
+	defb %00000000
+	defb %00100000			; glyph B7h
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00111110			; glyph B8h
+	defb %00000000
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph B9h
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %01111000
+	defb %00000000
+	defb %00000000			; glyph BAh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph BBh
+	defb %00000010
+	defb %00000100
+	defb %00011000
+	defb %01100000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00011000			; glyph BCh
+	defb %00011000
+	defb %00101000
+	defb %01001000
+	defb %00001000
+	defb %00011000
+	defb %00001000
+	defb %00000000
+	defb %00000010			; glyph BDh
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000
+	defb %00000000
+	defb %00011000			; glyph BEh
+	defb %00011000
+	defb %00101000
+	defb %01001000
+	defb %00001000
+	defb %00011000
+	defb %00001000
+	defb %00000000
+	defb %00010000			; glyph BFh
+	defb %00010000
+	defb %00010000
+	defb %00010001
+	defb %00010010
+	defb %00001100
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph C0h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000110
+	defb %00001000
+	defb %00000000			; glyph C1h
+	defb %00100000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph C2h
+	defb %00000100
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph C3h
+	defb %00000000
+	defb %11000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11110000
+	defb %00000000			; glyph C4h
+	defb %00000001
+	defb %00000000
+	defb %00000001
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000000			; glyph C5h
+	defb %00000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph C6h
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00010000
+	defb %00001111
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph C7h
+	defb %00000000
+	defb %10000000
+	defb %10000100
+	defb %01111000
+	defb %11000000
+	defb %01000000
+	defb %00100000
+	defb %00000000			; glyph C8h
+	defb %00000000
+	defb %00010000
+	defb %00001000
+	defb %00001001
+	defb %00001110
+	defb %00001000
+	defb %00010100
+	defb %00000000			; glyph C9h
+	defb %01000000
+	defb %00100000
+	defb %01000000
+	defb %11110000
+	defb %01001000
+	defb %10000100
+	defb %10000010
+	defb %00000000			; glyph CAh
+	defb %00000001
+	defb %00000000
+	defb %01000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000111
+	defb %00010010			; glyph CBh
+	defb %10001001
+	defb %01000000
+	defb %01111110
+	defb %11000000
+	defb %01000000
+	defb %01000000
+	defb %11000000
+	defb %00000000			; glyph CCh
+	defb %00000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00000100
+	defb %00000000
+	defb %00000000			; glyph CDh
+	defb %00000000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00000000			; glyph CEh
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %01111111
+	defb %00010000
+	defb %00010000
+	defb %00000010			; glyph CFh
+	defb %00010001
+	defb %00010100
+	defb %00010010
+	defb %00010000
+	defb %11111100
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph D0h
+	defb %00000000
+	defb %00011000
+	defb %00000110
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph D1h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000000			; glyph D2h
+	defb %00000000
+	defb %00011100
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00011100
+	defb %00000011
+	defb %00000010			; glyph D3h
+	defb %00000001
+	defb %00001000
+	defb %00000100
+	defb %00000000
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000000			; glyph D4h
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00000010			; glyph D5h
+	defb %00001001
+	defb %01000100
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph D6h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000			; glyph D7h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111110
+	defb %00000000			; glyph D8h
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000			; glyph D9h
+	defb %00000000
+	defb %11111100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111110
+	defb %00000010
+	defb %00000000			; glyph DAh
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000110
+	defb %00000101
+	defb %00000100
+	defb %00000000			; glyph DBh
+	defb %00001000
+	defb %00000100
+	defb %00100000
+	defb %00010000
+	defb %00000000
+	defb %10000000
+	defb %01100000
+	defb %00000000			; glyph DCh
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph DDh
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph DEh
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph DFh
+	defb %00000000
+	defb %11000000
+	defb %00000000
+	defb %11111000
+	defb %00001000
+	defb %00010000
+	defb %00100000
+	defb %00001000			; glyph E0h
+	defb %00000110
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph E1h
+	defb %00000000
+	defb %10000000
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00001011			; glyph E2h
+	defb %00001100
+	defb %00001000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00000000
+	defb %00001000			; glyph E3h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %01110000
+	defb %10000000
+	defb %00000000
+	defb %00000101			; glyph E4h
+	defb %00001110
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %00000000
+	defb %10000000			; glyph E5h
+	defb %01000000
+	defb %01000010
+	defb %01000010
+	defb %01000100
+	defb %01000100
+	defb %00111000
+	defb %00000000
+	defb %00000000			; glyph E6h
+	defb %00001111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00001100
+	defb %00000011
+	defb %00000000
+	defb %00100000			; glyph E7h
+	defb %11110000
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11100000
+	defb %00000000
+	defb %00100101			; glyph E8h
+	defb %00100010
+	defb %00100011
+	defb %00100100
+	defb %00011000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph E9h
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph EAh
+	defb %00001000
+	defb %00000111
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00001100
+	defb %00000000
+	defb %01000000			; glyph EBh
+	defb %01000000
+	defb %11000000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph ECh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00001110
+	defb %00000000
+	defb %00001000			; glyph EDh
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph EEh
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00001110
+	defb %00000000
+	defb %00010000			; glyph EFh
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph F0h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00001110
+	defb %00000000
+	defb %00000100			; glyph F1h
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph F2h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00011110
+	defb %00000000
+	defb %00000100			; glyph F3h
+	defb %00000100
+	defb %00001000
+	defb %00010000
+	defb %01100000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph F4h
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph F5h
+	defb %00000100
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph F6h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph F7h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph F8h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000111
+	defb %00000000
+	defb %00000010			; glyph F9h
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00110000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph FAh
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000
+	defb %00010000			; glyph FBh
+	defb %00001000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph FCh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph FDh
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph FEh
+	defb %00000001
+	defb %00000110
+	defb %00111000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %01000000			; glyph FFh
+	defb %10110000
+	defb %10001100
+	defb %10000010
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000
+; 9800h. 139 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y C0h, color 0Fh.
+glyphs_9800:
+	defb %00000000			; glyph 00h
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 01h
+	defb %00000000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100001
+	defb %00100001
+	defb %00000000			; glyph 02h
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph 03h
+	defb %00010010
+	defb %00001000
+	defb %00000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 04h
+	defb %00000000
+	defb %00000000
+	defb %00001111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000			; glyph 05h
+	defb %00001000
+	defb %01110000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11111110
+	defb %00000000			; glyph 06h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000010
+	defb %00000000			; glyph 07h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11000000
+	defb %00000000
+	defb %00000000			; glyph 08h
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 09h
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 0Ah
+	defb %00000000
+	defb %01111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 0Bh
+	defb %00000000
+	defb %11111110
+	defb %00000010
+	defb %00000010
+	defb %10000100
+	defb %10001000
+	defb %10110000
+	defb %00000000			; glyph 0Ch
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000110
+	defb %00000001
+	defb %00000000
+	defb %00000000			; glyph 0Dh
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %10010000
+	defb %01100000
+	defb %00000000			; glyph 0Eh
+	defb %00000000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 0Fh
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 10h
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00111111
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00000000			; glyph 11h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 12h
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 13h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 14h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 15h
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %11111110
+	defb %00100000
+	defb %01100000
+	defb %10100000
+	defb %00000000			; glyph 16h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000000			; glyph 17h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000
+	defb %00000000			; glyph 18h
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 19h
+	defb %00000000
+	defb %11111110
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00000000			; glyph 1Ah
+	defb %00000000
+	defb %00000000
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 1Bh
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00000000			; glyph 1Ch
+	defb %00001111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001111
+	defb %00000000
+	defb %00000000			; glyph 1Dh
+	defb %10000000
+	defb %01110000
+	defb %00001000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11100000
+	defb %00000000			; glyph 1Eh
+	defb %00000001
+	defb %00000001
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00011000
+	defb %00000000			; glyph 1Fh
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00000100			; glyph 20h
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %00000000
+	defb %00100001			; glyph 21h
+	defb %00100010
+	defb %00100010
+	defb %00100100
+	defb %00101000
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 22h
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 23h
+	defb %11111110
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %00000000
+	defb %00000000			; glyph 24h
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000001
+	defb %00000010
+	defb %00011100
+	defb %00000000
+	defb %10000000			; glyph 25h
+	defb %10000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph 26h
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 27h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11100000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 28h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph 29h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 2Ah
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000001
+	defb %00000110
+	defb %00011000
+	defb %00000000
+	defb %11000000			; glyph 2Bh
+	defb %10000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 2Ch
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000010
+	defb %00001100
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph 2Dh
+	defb %01010000
+	defb %10001000
+	defb %00000100
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph 2Eh
+	defb %00001000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000111
+	defb %00000000
+	defb %00001000			; glyph 2Fh
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph 30h
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00110000
+	defb %00000000
+	defb %00000100			; glyph 31h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00111000
+	defb %00000000
+	defb %00000000			; glyph 32h
+	defb %00111111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 33h
+	defb %11111110
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %01000000
+	defb %00000000
+	defb %00000000			; glyph 34h
+	defb %00000001
+	defb %00000010
+	defb %00001100
+	defb %00110000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10100000			; glyph 35h
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %11100000
+	defb %00000000
+	defb %00000001			; glyph 36h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 37h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00001100			; glyph 38h
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 39h
+	defb %01100000
+	defb %10000000
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 3Ah
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00011100
+	defb %00000000
+	defb %00001000			; glyph 3Bh
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 3Ch
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 3Dh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11100000
+	defb %00011000
+	defb %00000100
+	defb %00000000
+	defb %00000000			; glyph 3Eh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00001110
+	defb %00000000
+	defb %00001000			; glyph 3Fh
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 40h
+	defb %00000000
+	defb %00000000
+	defb %00011111
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph 41h
+	defb %00000000
+	defb %00000000
+	defb %11111100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 42h
+	defb %00000000
+	defb %00000001
+	defb %00000010
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 43h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 44h
+	defb %00000001
+	defb %00000110
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00001000
+	defb %00000000			; glyph 45h
+	defb %11000000
+	defb %00110000
+	defb %00001000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 46h
+	defb %00000111
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph 47h
+	defb %11100000
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 48h
+	defb %00000011
+	defb %00001100
+	defb %00010000
+	defb %00010000
+	defb %00000000
+	defb %00000000
+	defb %00000011
+	defb %00000000			; glyph 49h
+	defb %11100000
+	defb %00011000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000			; glyph 4Ah
+	defb %00011100
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001001
+	defb %00001010
+	defb %00000000			; glyph 4Bh
+	defb %00011100
+	defb %00010000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000
+	defb %10000000
+	defb %00000000			; glyph 4Ch
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 4Dh
+	defb %11000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %00000000			; glyph 4Eh
+	defb %00000011
+	defb %00001100
+	defb %00010000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00000000			; glyph 4Fh
+	defb %11100000
+	defb %00011000
+	defb %00000100
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %00000000			; glyph 50h
+	defb %01110000
+	defb %00101000
+	defb %00101000
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100010
+	defb %00000000			; glyph 51h
+	defb %00000111
+	defb %00001010
+	defb %00001010
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %00100010
+	defb %00000000			; glyph 52h
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000001
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00000000			; glyph 53h
+	defb %10000000
+	defb %10000000
+	defb %01000000
+	defb %01000000
+	defb %00100000
+	defb %00100000
+	defb %00010000
+	defb %00000000			; glyph 54h
+	defb %00011111
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001111
+	defb %00000000			; glyph 55h
+	defb %11100000
+	defb %00011000
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000			; glyph 56h
+	defb %00111000
+	defb %00010000
+	defb %00010000
+	defb %00001000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00000000			; glyph 57h
+	defb %00001110
+	defb %00000100
+	defb %00000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00000000			; glyph 58h
+	defb %00011100
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; glyph 59h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 5Ah
+	defb %00111000
+	defb %00001000
+	defb %00000100
+	defb %00000010
+	defb %00000010
+	defb %00000001
+	defb %00000000
+	defb %00000000			; glyph 5Bh
+	defb %00001110
+	defb %00001000
+	defb %00010000
+	defb %00100000
+	defb %00100000
+	defb %01000000
+	defb %10000000
+	defb %00000000			; glyph 5Ch
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 5Dh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 5Eh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 5Fh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 60h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph 61h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 62h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000000
+	defb %10000000			; glyph 63h
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11000000
+	defb %00000000
+	defb %00001000			; glyph 64h
+	defb %00000110
+	defb %00000001
+	defb %00000000
+	defb %00001000
+	defb %00000100
+	defb %00000011
+	defb %00000000
+	defb %00001100			; glyph 65h
+	defb %00110100
+	defb %11000100
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %11100000
+	defb %00000000
+	defb %00010000			; glyph 66h
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00010000
+	defb %00001000
+	defb %00000111
+	defb %00000000
+	defb %00001000			; glyph 67h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010000
+	defb %11100000
+	defb %00000000
+	defb %00000000			; glyph 68h
+	defb %00000000
+	defb %00000000
+	defb %00010000
+	defb %00010000
+	defb %00001100
+	defb %00000011
+	defb %00000000
+	defb %00011000			; glyph 69h
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000
+	defb %00001100			; glyph 6Ah
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00011100
+	defb %00000000
+	defb %00000000
+	defb %01000000			; glyph 6Bh
+	defb %01000000
+	defb %00100000
+	defb %00100000
+	defb %00010000
+	defb %00001100
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 6Ch
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 6Dh
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %10000000
+	defb %11000000
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph 6Eh
+	defb %00100000
+	defb %00010000
+	defb %00010000
+	defb %00001100
+	defb %00000011
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph 6Fh
+	defb %00000010
+	defb %00000100
+	defb %00000100
+	defb %00011000
+	defb %11100000
+	defb %00000000
+	defb %00000000
+	defb %00100010			; glyph 70h
+	defb %00100001
+	defb %00100001
+	defb %00100000
+	defb %00100000
+	defb %01110000
+	defb %00000000
+	defb %00000000
+	defb %00100010			; glyph 71h
+	defb %01000010
+	defb %01000010
+	defb %10000010
+	defb %10000010
+	defb %00000111
+	defb %00000000
+	defb %00000000
+	defb %00000100			; glyph 72h
+	defb %00001111
+	defb %00001000
+	defb %00010000
+	defb %00010000
+	defb %00111000
+	defb %00000000
+	defb %00000000
+	defb %00010000			; glyph 73h
+	defb %11111000
+	defb %00001000
+	defb %00000100
+	defb %00000100
+	defb %00001110
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph 74h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00011100
+	defb %00000000
+	defb %00000000
+	defb %10000000			; glyph 75h
+	defb %01000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00000110
+	defb %00000000
+	defb %00000000
+	defb %00000010			; glyph 76h
+	defb %00000010
+	defb %00000001
+	defb %00000001
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00100000			; glyph 77h
+	defb %00100000
+	defb %01000000
+	defb %01000000
+	defb %10000000
+	defb %10000000
+	defb %00000000
+	defb %00000000
+	defb %00001000			; glyph 78h
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00011111
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 79h
+	defb %00000000
+	defb %00000000
+	defb %00000100
+	defb %00000100
+	defb %11111100
+	defb %00000000
+	defb %00000000
+	defb %00000001			; glyph 7Ah
+	defb %00000010
+	defb %00000010
+	defb %00000100
+	defb %00001000
+	defb %00111000
+	defb %00000000
+	defb %00000000
+	defb %01000000			; glyph 7Bh
+	defb %00100000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00001110
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 7Ch
+	defb %00000000
+	defb %00000000
+	defb %00011100
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00011100
+	defb %00000000			; glyph 7Dh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 7Eh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00100000
+	defb %00010000
+	defb %00001000
+	defb %00000100
+	defb %00000000			; glyph 7Fh
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000			; glyph 80h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %11111000			; glyph 81h
+	defb %10001000
+	defb %10111000
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %00000111			; glyph 82h
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00000000			; glyph 83h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000001			; glyph 84h
+	defb %00000010
+	defb %00000100
+	defb %00111111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00100111
+	defb %00000000			; glyph 85h
+	defb %00000000
+	defb %00000000
+	defb %11111110
+	defb %00000010
+	defb %00000010
+	defb %00000010
+	defb %11110010
+	defb %10100000			; glyph 86h
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %10100000
+	defb %11100000
+	defb %00000101			; glyph 87h
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00000101
+	defb %00011101
+	defb %00010001
+	defb %00011111
+	defb %00000000			; glyph 88h
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00000000
+	defb %00100100			; glyph 89h
+	defb %00100100
+	defb %00100100
+	defb %00100100
+	defb %00100111
+	defb %00100000
+	defb %00100000
+	defb %00100000
+	defb %00010010			; glyph 8Ah
+	defb %00010010
+	defb %00010010
+	defb %00010010
+	defb %11110010
+	defb %00000010
+	defb %00000010
+	defb %00001110
+; 9C58h. Raw 4bpp picture rows, 2Ch bytes per row, 70h rows. block_9c58 copies them to VRAM at 0050h, stepping the destination by 80h with address bit 16 set.
+pic_9c58:
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,008h,080h,008h
+	defb 000h,008h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,020h,000h,000h,000h,000h,000h,000h,008h,003h,080h,008h,080h,000h,080h,000h
+	defb 000h,000h,080h,000h,008h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,002h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,080h,034h,033h,008h,088h,008h,048h,080h,080h,000h,084h,080h
+	defb 000h,080h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,022h,000h,000h,000h,000h,000h,000h,000h,008h
+	defb 080h,034h,043h,003h,088h,004h,038h,030h,088h,000h,088h,048h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,002h,000h,000h,020h,000h,000h,000h,000h,000h,088h,030h,034h,044h,000h
+	defb 084h,038h,088h,083h,088h,000h,088h,088h,000h,000h,000h,080h,000h,000h,008h,008h
+	defb 000h,080h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,002h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,088h,043h,034h,043h,030h,084h,033h,088h,088h
+	defb 088h,030h,083h,088h,008h,080h,080h,080h,000h,000h,008h,008h,080h,088h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,020h,022h,002h,000h,000h,000h
+	defb 000h,000h,000h,038h,043h,043h,084h,040h,034h,043h,033h,038h,088h,080h,083h,048h
+	defb 008h,080h,000h,080h,000h,000h,008h,008h,000h,008h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,002h,020h,002h,000h,000h,000h,000h,000h,008h,038h
+	defb 083h,043h,034h,040h,034h,043h,043h,043h,084h,080h,033h,048h,008h,008h,008h,000h
+	defb 000h,000h,008h,083h,008h,008h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,022h,000h,000h,000h,000h,000h,000h,000h,003h,043h,088h,034h,043h,038h
+	defb 004h,033h,033h,043h,003h,088h,048h,038h,008h,008h,000h,000h,000h,000h,088h,083h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,002h,000h,020h
+	defb 000h,000h,000h,000h,000h,008h,008h,034h,038h,033h,033h,033h,084h,043h,033h,033h
+	defb 000h,083h,038h,080h,000h,000h,000h,000h,000h,000h,088h,030h,000h,080h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,009h,020h,022h,000h,000h,000h,000h
+	defb 000h,000h,008h,084h,033h,043h,033h,043h,088h,043h,043h,038h,088h,008h,088h,080h
+	defb 080h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,002h,002h,000h,002h,000h,000h,000h,000h,008h,000h,033h
+	defb 034h,044h,038h,033h,038h,088h,088h,088h,088h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,002h,092h,022h,000h,020h,000h,000h,000h,008h,000h,003h,044h,043h,088h,088h
+	defb 088h,000h,000h,000h,000h,022h,099h,002h,020h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,022h,022h,022h
+	defb 020h,000h,000h,000h,000h,008h,008h,003h,083h,083h,080h,000h,000h,000h,000h,002h
+	defb 029h,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,09ah,022h,000h,000h,000h,000h,000h
+	defb 000h,000h,008h,038h,083h,080h,009h,09ah,022h,022h,022h,000h,000h,000h,002h,092h
+	defb 000h,022h,022h,099h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,02bh,090h,090h,000h,020h,000h,000h,000h,000h,080h,083h
+	defb 088h,099h,0ach,099h,099h,099h,099h,022h,022h,022h,022h,020h,002h,029h,029h,092h
+	defb 022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,09ah,029h,092h,020h,022h,000h,000h,000h,000h,000h,088h,09ah,0bbh,0cbh,0aah
+	defb 0aah,0aah,0aah,0aah,099h,099h,092h,022h,022h,022h,022h,022h,029h,022h,020h,020h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0a9h,0cah,022h
+	defb 020h,000h,000h,000h,000h,000h,000h,09ah,09bh,0aah,099h,09ah,0a9h,099h,099h,099h
+	defb 022h,022h,009h,099h,092h,022h,022h,029h,099h,029h,020h,022h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,0ach,0a9h,099h,000h,000h,000h,000h
+	defb 000h,000h,02ah,0bbh,0ach,09ch,0cch,0bbh,0bah,0aah,0a2h,029h,099h,099h,022h,000h
+	defb 099h,020h,029h,099h,09ah,029h,092h,092h,020h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,009h,0c2h,0a0h,000h,000h,000h,000h,000h,000h,09bh,0cch
+	defb 0cbh,0cbh,0bah,0aah,0abh,0abh,0aah,0aah,0aah,0b9h,099h,022h,029h,0a9h,009h,099h
+	defb 0aah,02ah,099h,092h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,00bh,099h,092h,020h,092h,000h,000h,000h,002h,0abh,0cdh,0cch,0bbh,092h,022h
+	defb 099h,09bh,0bbh,0bah,0aah,0aah,0b9h,092h,09ah,0a9h,092h,0a9h,0aah,09ah,0a9h,099h
+	defb 022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,09bh,09ah,029h
+	defb 022h,0a0h,022h,000h,000h,029h,0ach,0d1h,0dch,0cah,0aah,0aah,0aah,0a9h,022h,0bbh
+	defb 0aah,0aah,0aah,0abh,0aah,09ah,092h,0bch,0cbh,099h,0aah,099h,022h,020h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,0aah,0c2h,0bbh,0bah,000h,002h,000h
+	defb 002h,02ah,0bch,0d1h,01dh,0cah,0bbh,0bch,0cch,0aah,0aah,09ah,0abh,09ah,0aah,0a9h
+	defb 0bah,09bh,0b2h,0bdh,0cch,0aah,0aah,0a9h,092h,022h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,09bh,09ch,092h,022h,029h,000h,000h,002h,09ah,0bdh,0d1h
+	defb 011h,0ddh,0cah,0abh,0bbh,0cch,0bah,0abh,0bch,0b2h,09ah,09ah,0b9h,09ch,0b2h,0bdh
+	defb 0dch,0abh,0bah,0aah,092h,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,0aah,0b9h,092h,000h,002h,020h,000h,022h,09bh,0cdh,011h,0dch,0b9h,099h,099h
+	defb 0bbh,0bbh,0bbh,0cbh,0bch,0bbh,0b9h,0bch,0bah,09dh,0b0h,0a1h,0dah,0cbh,0bbh,0abh
+	defb 092h,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0ach,092h,0bbh
+	defb 0a0h,000h,000h,000h,029h,09bh,0cdh,011h,0cah,099h,099h,099h,09ah,0bch,0bbh,0cah
+	defb 0bch,0cdh,0dch,0cah,0c9h,021h,0cah,00ch,0dah,0dch,0bah,0bch,092h,020h,020h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,099h,0cah,0b9h,02ah,009h,020h,000h
+	defb 029h,0abh,0ddh,01dh,0a9h,092h,022h,0b9h,029h,0aah,0abh,0cch,0ach,0dch,0bbh,0cah
+	defb 0a2h,09dh,0c9h,00ah,0cah,01dh,0c9h,0cch,092h,020h,020h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,0c2h,0dah,099h,022h,090h,000h,002h,029h,0bch,0d1h,0dch
+	defb 090h,002h,099h,002h,0cbh,09ah,0aah,0bch,09bh,0bch,0bah,0bch,0b2h,09dh,0c9h,02bh
+	defb 0b9h,0cdh,0c2h,0c9h,022h,020h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,00ch,0bch,09ah,090h,000h,000h,002h,09ah,0bdh,0d1h,0c9h,009h,020h,000h,000h
+	defb 002h,0b9h,090h,0bch,09bh,0bbh,0bbh,0bbh,0d2h,0bch,0d9h,02ah,099h,0bch,0b9h,0b9h
+	defb 020h,002h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00bh,019h,0bbh
+	defb 092h,00ah,000h,002h,09bh,0cdh,0dch,0b0h,092h,000h,022h,000h,000h,002h,0b0h,0b1h
+	defb 0bah,0cch,0bbh,0cdh,0b9h,0cch,0d9h,02ah,022h,09bh,0bah,092h,020h,002h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,00dh,0cah,092h,0c2h,020h,090h,002h
+	defb 09bh,0cdh,0cch,099h,020h,002h,000h,000h,000h,000h,002h,02dh,0d0h,00dh,0dbh,0cah
+	defb 0aah,0bch,0d9h,029h,020h,02bh,0a9h,022h,020h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,0cdh,0a9h,092h,00bh,020h,020h,002h,09bh,0cdh,0cbh,090h
+	defb 002h,000h,000h,020h,000h,000h,000h,020h,002h,002h,0cch,0b9h,0a9h,0bdh,0c9h,009h
+	defb 000h,02bh,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,0cah,0c0h,090h,000h,0a0h,020h,002h,09ch,0ddh,0dbh,022h,029h,022h,020h,002h
+	defb 000h,000h,000h,000h,002h,020h,009h,09bh,092h,0ach,0b9h,000h,000h,029h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00bh,0c2h,000h
+	defb 000h,090h,002h,000h,09dh,011h,0cah,0b2h,09ah,09ah,092h,022h,020h,002h,000h,000h
+	defb 000h,092h,09ch,0a2h,022h,0abh,0a2h,000h,020h,022h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,022h,022h,000h,002h,000h,000h
+	defb 0adh,01dh,0a9h,09ah,0cbh,0a2h,000h,000h,000h,000h,000h,000h,002h,0aah,02ch,0bah
+	defb 002h,09ah,092h,000h,022h,092h,002h,020h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,00dh,002h,020h,000h,022h,000h,000h,0c1h,0dch,0a9h,0ach
+	defb 0cbh,020h,002h,005h,000h,000h,000h,029h,022h,0cbh,09ah,0bbh,020h,029h,020h,000h
+	defb 002h,092h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,00ch,022h,029h,020h,020h,000h,000h,0cdh,0cbh,0a9h,0abh,0b8h,009h,0ceh,000h
+	defb 000h,000h,050h,0e2h,0cbh,09ah,0abh,0abh,020h,092h,020h,000h,000h,022h,000h,0bah
+	defb 000h,000h,000h,020h,022h,022h,020h,000h,000h,000h,000h,000h,000h,000h,0c0h,099h
+	defb 0cah,020h,020h,000h,0cch,0bah,099h,0aah,080h,0ach,0cdh,0e0h,000h,005h,065h,0deh
+	defb 00ch,0a9h,0bch,092h,002h,000h,000h,000h,000h,000h,00bh,092h,0e2h,0e0h,000h,000h
+	defb 000h,002h,092h,000h,000h,000h,000h,000h,000h,000h,0c0h,0bah,0ach,020h,020h,00ah
+	defb 0cch,0bah,099h,099h,092h,02ah,0bdh,055h,010h,055h,065h,0e9h,0a0h,0bch,099h,029h
+	defb 029h,020h,000h,000h,000h,000h,002h,0bch,0d2h,010h,000h,000h,000h,000h,0b9h,022h
+	defb 000h,000h,000h,000h,000h,000h,0dch,099h,09ah,020h,020h,00ah,0cbh,0aah,099h,092h
+	defb 099h,092h,0cdh,015h,055h,065h,05ch,0b0h,029h,0aah,0b2h,099h,02ah,092h,000h,000h
+	defb 000h,000h,029h,0dch,010h,000h,005h,00eh,020h,000h,02ah,090h,000h,000h,000h,000h
+	defb 000h,000h,0c1h,09ah,099h,0c0h,022h,00bh,0cbh,0a9h,09ah,029h,099h,0abh,029h,0d1h
+	defb 005h,050h,0e0h,029h,092h,09ch,022h,092h,092h,000h,000h,000h,000h,000h,000h,00ah
+	defb 0c1h,005h,050h,0e2h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,099h
+	defb 029h,00ch,002h,0abh,0cbh,0a9h,09ah,0b9h,09bh,0abh,0a9h,022h,000h,022h,099h,0bah
+	defb 092h,0a2h,022h,029h,020h,022h,000h,000h,000h,000h,09bh,090h,002h,000h,000h,002h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00dh,099h,029h,02ch,009h,0cah
+	defb 0cbh,0bah,099h,0abh,09bh,0abh,0bch,01dh,0dch,0dbh,0bah,0abh,092h,022h,092h,09ah
+	defb 022h,022h,020h,000h,000h,000h,09ch,0bch,0dch,0b2h,000h,022h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,001h,022h,0a9h,020h,0c9h,0cdh,0dch,0bah,099h,099h
+	defb 09ah,0aah,0bbh,0cch,0ddh,0cch,0cbh,0bbh,0a9h,020h,092h,0a9h,0b2h,002h,020h,000h
+	defb 000h,000h,099h,0bbh,0bah,099h,092h,022h,020h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,001h,02ah,0a9h,029h,0c9h,0ddh,01ch,0bah,099h,092h,09ah,0bah,0bch,0d1h
+	defb 0dch,0dch,0cch,0bah,099h,009h,022h,099h,029h,002h,020h,000h,000h,000h,02ch,09bh
+	defb 0cch,0a9h,09ah,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,02ah
+	defb 0a9h,009h,009h,0d1h,01dh,0cbh,099h,092h,09ah,0bah,0abh,0cch,0cdh,0dbh,0cbh,0a9h
+	defb 092h,092h,02ah,09ah,0b0h,000h,020h,000h,000h,000h,002h,0cbh,0bbh,0bah,0a9h,092h
+	defb 022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,09bh,0a9h,009h,02bh,0d1h
+	defb 011h,0dbh,0a9h,099h,029h,0abh,0aah,0cdh,01dh,0cch,0cah,099h,029h,029h,02ah,0b9h
+	defb 092h,000h,000h,000h,000h,000h,002h,0dch,0bah,0a9h,099h,092h,020h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,001h,09bh,0b9h,009h,02bh,011h,011h,01dh,0a9h,099h
+	defb 099h,0aah,0bbh,0bch,0cbh,0cch,0bah,092h,099h,099h,02bh,099h,022h,000h,020h,000h
+	defb 000h,000h,000h,02ch,0cbh,0aah,099h,022h,000h,020h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,001h,0abh,0aah,000h,09bh,011h,011h,01dh,029h,099h,0a9h,09ah,0abh,0bbh
+	defb 0bch,0bah,0a9h,099h,099h,092h,0abh,0a9h,022h,000h,000h,000h,000h,000h,000h,002h
+	defb 0cah,0bah,0a9h,092h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,0cah
+	defb 0bbh,090h,09bh,011h,011h,0d9h,029h,099h,09ah,099h,0aah,0abh,0bbh,0aah,099h,09ah
+	defb 099h,09ah,0ach,0a9h,022h,020h,000h,000h,000h,000h,000h,000h,02bh,0aah,0bah,092h
+	defb 020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,0dah,0bch,0a0h,00bh,011h
+	defb 011h,0d2h,099h,099h,099h,0b9h,099h,0aah,0aah,0a9h,09ah,0aah,0a9h,0abh,0ach,0a9h
+	defb 092h,020h,000h,000h,000h,000h,000h,000h,002h,0b9h,099h,099h,022h,020h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,001h,0dah,0bch,0a9h,02bh,0d1h,011h,0d2h,099h,099h
+	defb 099h,0abh,099h,099h,099h,09ah,0aah,0aah,0aah,0bah,0abh,0b9h,092h,020h,000h,000h
+	defb 000h,000h,000h,000h,000h,022h,099h,099h,092h,022h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,00dh,01ah,0bch,0bah,09bh,0d1h,011h,0a2h,099h,09ah,0aah,0aah,0aah,0b9h
+	defb 0aah,0aah,0aah,0aah,0bbh,0aah,0bbh,0aah,099h,020h,000h,000h,000h,000h,000h,002h
+	defb 020h,022h,029h,09ah,099h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,01bh
+	defb 0bch,0cbh,0abh,0d1h,011h,029h,099h,09bh,0aah,0aah,0aah,0bbh,0bah,0aah,0aah,0abh
+	defb 0bbh,09ah,0ach,0a9h,092h,020h,000h,000h,000h,000h,000h,002h,022h,029h,099h,0aah
+	defb 092h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,01dh,0cch,0cch,0bbh,0d1h
+	defb 011h,029h,099h,09ah,0aah,0aah,0aah,0abh,0bbh,0aah,0aah,0bbh,0c9h,029h,0ach,0a9h
+	defb 092h,020h,000h,000h,000h,000h,000h,022h,022h,09ah,099h,099h,092h,020h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,001h,0dch,0cch,0bbh,0d1h,011h,029h,099h,099h
+	defb 0abh,0aah,0aah,0aah,0bbh,0bah,0abh,0bch,0a2h,09ah,0bbh,099h,022h,000h,000h,000h
+	defb 000h,000h,000h,022h,022h,09ah,0a9h,099h,022h,020h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,0ddh,0cbh,0abh,0d1h,011h,0a9h,099h,099h,0abh,0bah,0aah,0aah
+	defb 0abh,0aah,0bbh,0cdh,0a2h,09ah,0abh,099h,092h,020h,000h,000h,000h,000h,000h,022h
+	defb 022h,029h,0a9h,092h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 01dh,0dch,0abh,0d1h,011h,0d9h,099h,099h,0aah,0bah,0aah,0bah,0bbh,0bbh,0bch,0cah
+	defb 029h,0abh,0aah,0a9h,099h,022h,000h,000h,000h,000h,000h,022h,022h,029h,099h,022h
+	defb 000h,000h,002h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,0b9h,09bh,0d1h
+	defb 011h,0d9h,099h,0a9h,0aah,0bbh,0aah,0bbh,0bbh,0bbh,0bch,0d9h,09ah,0bch,0bah,0bah
+	defb 099h,092h,000h,000h,000h,000h,000h,022h,022h,022h,092h,020h,000h,000h,022h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,01ah,09bh,0d1h,011h,0d9h,09ah,0a9h
+	defb 09ah,0abh,0aah,0cbh,0bbh,0cbh,0cdh,0a2h,0bbh,0dch,0abh,0bch,0bah,092h,020h,000h
+	defb 000h,000h,000h,009h,022h,022h,022h,020h,000h,002h,020h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,01bh,0abh,0d1h,011h,0d9h,099h,0a9h,09ah,0abh,0aah,0bch
+	defb 0bch,0bbh,0cdh,09bh,0bch,0cbh,0abh,0cdh,0dbh,0a9h,020h,000h,000h,000h,000h,0a9h
+	defb 092h,022h,022h,000h,000h,029h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,001h,0cbh,0d1h,011h,0d2h,099h,099h,099h,0abh,0aah,0ach,0cch,0bch,0cbh,0abh
+	defb 0bbh,0cbh,0ach,0d1h,0cbh,0a9h,020h,000h,000h,000h,000h,0dah,099h,022h,000h,000h
+	defb 002h,092h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,01bh,0d1h
+	defb 011h,0d2h,099h,099h,0a9h,099h,0bbh,0ach,0cbh,0dch,0cbh,0ach,0ach,0cch,0cbh,0cch
+	defb 0cbh,0a9h,020h,002h,020h,000h,00dh,0cch,0b9h,022h,020h,000h,022h,022h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0c1h,011h,0dah,099h,09ah
+	defb 0aah,09ah,0bbh,0abh,0cbh,0dch,0c9h,0aah,0cch,000h,00bh,0abh,0bah,092h,020h,009h
+	defb 020h,000h,09dh,0cch,0bbh,092h,022h,000h,002h,022h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,0c1h,011h,0dch,029h,09ah,0aah,0aah,0bbh,0abh
+	defb 0cdh,0dch,0b9h,0aah,0aah,029h,0a0h,009h,099h,022h,000h,000h,0bah,000h,0bch,0dch
+	defb 0bbh,092h,022h,020h,000h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,0c1h,011h,0ddh,029h,09ah,0aah,0aah,0bah,0bbh,0cdh,0cch,09bh,0abh
+	defb 099h,092h,02bh,09ah,092h,020h,000h,020h,099h,009h,0abh,0cch,0cah,0a9h,022h,022h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0c1h
+	defb 011h,01dh,0a9h,09ah,0aah,0aah,0abh,0abh,0cch,0c9h,0bah,0b9h,0aah,099h,02bh,0bch
+	defb 0bah,09ah,020h,000h,000h,002h,090h,0bch,0cbh,0a9h,022h,022h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0cdh,01dh,0ddh,0c2h,099h
+	defb 0aah,0aah,0abh,0abh,0bch,0c9h,0bah,099h,0aah,092h,0bbh,0bch,0abh,0bah,092h,000h
+	defb 000h,000h,029h,02bh,0cbh,0a9h,022h,022h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,0cdh,01dh,0dch,0cch,029h,0aah,0abh,0bbh,0bbh
+	defb 0bch,0c2h,0abh,09ah,0a9h,099h,0aah,0bch,099h,0cbh,0a2h,000h,000h,000h,002h,009h
+	defb 0bbh,0a9h,022h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,00dh,011h,0dch,0cch,029h,09ah,0bbh,0cch,0bbh,0bch,09bh,0abh,09ah
+	defb 0a9h,099h,0aah,0bdh,099h,0ach,092h,020h,000h,000h,000h,020h,09ah,092h,022h,020h
+	defb 020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00dh
+	defb 011h,0dch,0cdh,0c9h,09bh,0bbh,0bch,0cbh,0cch,02bh,0a9h,09ah,099h,09ah,09ah,0bdh
+	defb 02bh,0ach,099h,020h,000h,000h,020h,002h,002h,092h,020h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00ch,011h,0dch,0bch,0cah
+	defb 09bh,0bbh,0bch,0cch,0c9h,0bah,0b9h,099h,099h,09ah,09ah,0bch,029h,0abh,099h,029h
+	defb 000h,000h,002h,000h,022h,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,009h,0d1h,0dbh,0bch,0ddh,0abh,0bah,0bbh,0cch
+	defb 0c9h,0aah,099h,099h,099h,0a9h,09ah,0bch,022h,09ah,099h,022h,092h,000h,000h,020h
+	defb 009h,002h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,009h,0d1h,0dbh,0bbh,0c1h,0abh,0cdh,0bbh,0bbh,09bh,0bah,022h,029h
+	defb 099h,099h,0abh,0bch,002h,029h,0a9h,092h,029h,020h,000h,002h,000h,090h,022h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,009h
+	defb 0c1h,0dch,0abh,0cdh,01ch,01dh,0bbh,0bbh,09ah,0aah,0aah,092h,022h,09ah,0bbh,0cch
+	defb 090h,009h,09ah,099h,092h,022h,000h,002h,020h,020h,002h,020h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00bh,02dh,01ch,0aah,0bch
+	defb 0d1h,0dch,0abh,0bah,09ah,0abh,0bbh,0a9h,0abh,0bbh,0bch,0ddh,0a9h,02bh,0cbh,0bah
+	defb 099h,022h,020h,029h,020h,002h,020h,020h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,00ch,09dh,01dh,0bah,0bbh,0ddh,01ah,0bbh,0bah
+	defb 09ah,0bbh,0cbh,0abh,0bch,0cch,022h,022h,0dbh,0c9h,022h,029h,0aah,099h,022h,022h
+	defb 022h,002h,020h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,00dh,092h,0ddh,0cah,0abh,0ddh,01ah,0bah,0abh,09ah,0bch,0cdh,0bbh
+	defb 0c2h,029h,09ah,0a9h,092h,090h,099h,022h,022h,022h,002h,02ah,0b2h,000h,022h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00dh
+	defb 0b2h,01ch,0dbh,0abh,0cdh,01ah,09ah,0bbh,09ah,0aah,0bbh,0c2h,090h,000h,000h,000h
+	defb 000h,000h,000h,002h,099h,022h,002h,092h,099h,020h,022h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00dh,0d9h,02dh,0cbh,0bah
+	defb 0bch,011h,09ah,0bch,09ah,0aah,022h,029h,000h,022h,022h,022h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,02ah,020h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,0c1h,0c9h,021h,0dch,0bbh,0bch,011h,099h,0ach
+	defb 0aah,099h,009h,090h,009h,099h,0a9h,092h,022h,022h,022h,000h,000h,000h,000h,000h
+	defb 009h,020h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,00ch,0c1h,0dah,020h,0ddh,0cbh,0bch,0d1h,099h,0ach,0aah,0a9h,09ah,0bbh
+	defb 0bah,0a9h,099h,022h,022h,022h,022h,022h,000h,000h,020h,000h,029h,092h,022h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,0e1h
+	defb 0dah,022h,01dh,0cbh,0bbh,0d1h,099h,0abh,0bah,0aah,0aah,0aah,0bbh,0bch,0cch,0ddh
+	defb 0cbh,0bbh,0a9h,022h,022h,002h,022h,000h,002h,092h,002h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0ddh,0e1h,0dah,092h,00dh,0dch
+	defb 0bbh,0d1h,029h,0aah,0aah,0bah,0aah,0bah,0aah,0bah,0a9h,099h,092h,029h,099h,099h
+	defb 020h,022h,022h,020h,022h,092h,002h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,00dh,01eh,081h,0dbh,092h,021h,0dch,0bbh,0c1h,019h,09ah
+	defb 0aah,099h,0aah,0abh,0bbh,0bch,0bah,092h,0bah,000h,022h,099h,022h,099h,020h,022h
+	defb 002h,022h,002h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,001h,0e4h,03dh,0dch,0a9h,020h,0ddh,0cbh,0cdh,012h,099h,0a9h,099h,09ah,0aah
+	defb 0bbh,0bch,0cbh,0aah,092h,020h,099h,099h,099h,0a9h,022h,002h,000h,022h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0ddh,043h,08ch
+	defb 0dch,0a9h,020h,01dh,0dbh,0bdh,011h,029h,099h,099h,09ah,0aah,0abh,0bbh,0cch,0cbh
+	defb 0bbh,0bbh,0a9h,09ah,0bbh,092h,022h,002h,000h,020h,020h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,00dh,01eh,043h,08ah,0dch,0bah,092h,00dh
+	defb 0ddh,0bch,0d1h,029h,02ah,099h,099h,0aah,0aah,0bbh,0bch,0bbh,0aah,0a9h,099h,099h
+	defb 0a9h,092h,000h,022h,000h,002h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,001h,0e4h,033h,08ah,0cdh,0bbh,092h,020h,0ddh,01ch,0d1h,012h
+	defb 099h,0a9h,099h,09ah,0aah,0abh,0bbh,0bah,0aah,099h,099h,099h,092h,022h,022h,020h
+	defb 000h,002h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 01eh,043h,038h,089h,0ach,0bbh,0a9h,022h,00dh,0d1h,01dh,012h,099h,0aah,099h,099h
+	defb 0aah,0abh,0bbh,099h,099h,092h,099h,099h,022h,022h,022h,020h,000h,002h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00dh,014h,043h,088h,002h
+	defb 09ah,0cbh,0a9h,022h,020h,0cch,011h,012h,099h,09ah,099h,099h,099h,0aah,0a9h,099h
+	defb 099h,022h,022h,022h,020h,022h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,0d1h,0d4h,033h,080h,008h,099h,0bch,0a9h,092h
+	defb 022h,00ch,0c1h,012h,029h,09bh,0a9h,099h,099h,099h,0a9h,099h,022h,022h,022h,000h
+	defb 000h,002h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,00dh,0e1h,044h,038h,000h,088h,029h,09ah,0a2h,092h,022h,020h,09ch,019h
+	defb 022h,099h,0bah,099h,099h,099h,099h,022h,020h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00eh,0d1h,0edh
+	defb 0e4h,038h,000h,008h,022h,09ah,0a9h,029h,022h,002h,009h,01ch,092h,099h,09ah,0a9h
+	defb 099h,099h,092h,022h,022h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,00eh,011h,01eh,04dh,0e4h,038h,000h,008h
+	defb 022h,029h,0a9h,029h,020h,002h,000h,091h,0c2h,029h,099h,0aah,099h,099h,099h,099h
+	defb 022h,092h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,00eh,0e1h,0eeh,04eh,04dh,0e4h,038h,000h,008h,082h,002h,0aah,029h
+	defb 092h,000h,020h,009h,01ch,029h,099h,099h,099h,099h,029h,029h,099h,099h,020h,020h
+	defb 000h,000h,000h,002h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,00eh,0d1h
+	defb 01eh,044h,01eh,034h,0d4h,038h,000h,000h,030h,000h,09ah,092h,092h,000h,022h,000h
+	defb 0a1h,092h,029h,09ah,099h,0abh,0a9h,002h,099h,099h,092h,020h,000h,000h,000h,020h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,00eh,0d8h,03eh,014h,038h,013h,080h
+	defb 0d4h,038h,000h,000h,030h,020h,029h,0a2h,092h,020h,002h,020h,009h,01dh,022h,09ah
+	defb 099h,0abh,0bbh,0a0h,022h,0abh,0aah,092h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,0e8h,083h,043h,014h,088h,013h,080h,0c4h,038h,000h,000h
+	defb 033h,002h,002h,099h,029h,020h,000h,022h,000h,091h,0d2h,099h,0a9h,0a9h,0bch,0bah
+	defb 099h,0abh,0aah,092h,020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 008h,083h,083h,031h,048h,040h,0eeh,080h,044h,048h,000h,000h,004h,000h,000h,029h
+	defb 029h,020h,000h,002h,000h,009h,0d2h,029h,099h,099h,0bdh,0cbh,0aah,0bbh,0a9h,092h
+	defb 020h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,008h,030h,003h,0e4h
+	defb 088h,030h,03eh,080h,004h,048h,080h,000h,003h,040h,020h,002h,092h,020h,000h,000h
+	defb 000h,000h,09dh,022h,099h,092h,09bh,0dch,0bbh,0bbh,0a9h,022h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,0eeh,048h,088h,030h,084h,088h
+	defb 008h,043h,080h,000h,000h,080h,002h,000h,020h,000h,000h,000h,000h,000h,00ch,002h
+	defb 022h,022h,029h,09ah,0abh,0aah,092h,022h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,008h,088h,080h,000h,030h,004h,040h,008h,043h,080h,000h
+	defb 000h,008h,000h,020h,000h,000h,000h,000h,000h,000h,000h,0cbh,022h,022h,022h,099h
+	defb 099h,099h,022h,022h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,008h,088h,080h,000h,088h,008h,040h,008h,043h,080h,000h,000h,008h,080h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,009h,022h,022h,022h,022h,022h,022h,022h,020h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,008h,000h
+	defb 000h,008h,000h,080h,008h,033h,080h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,022h,022h,020h,002h,022h,022h,020h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,008h,000h,000h
+	defb 000h,083h,038h,000h,000h,000h,000h,080h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,008h,080h,008h,030h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,080h,000h,030h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,008h,000h,038h,000h,008h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 008h,080h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+; AF98h. 1 byte that no traced table reaches.
+unrefd_af98:
+	defb 000h
+; AF99h. Packed picture stream: 3272 bytes that unpack expands to 7680 bytes at D000h. screen_e48 copies them to VRAM at 3840h through unpack_rows (80h rows of 40h bytes). Control byte 0 ends it, below 80h runs (count, value), 80h and above copy that many following bytes (low 7 bits).
+pic_af99_packed:
+	defb 07fh,000h			; 127 x 00h
+	defb 006h,000h			; 6 x 00h
+	defb 082h			; copy 2
+	defb 001h,014h
+	defb 02ah,000h			; 42 x 00h
+	defb 082h			; copy 2
+	defb 00eh,024h
+	defb 011h,000h			; 17 x 00h
+	defb 084h			; copy 4
+	defb 001h,011h,011h,060h
+	defb 029h,000h			; 41 x 00h
+	defb 082h			; copy 2
+	defb 00eh,023h
+	defb 011h,000h			; 17 x 00h
+	defb 084h			; copy 4
+	defb 012h,022h,022h,010h
+	defb 029h,000h			; 41 x 00h
+	defb 083h			; copy 3
+	defb 0e1h,022h,040h
+	defb 010h,000h			; 16 x 00h
+	defb 085h			; copy 5
+	defb 021h,011h,011h,015h,020h
+	defb 01bh,000h			; 27 x 00h
+	defb 081h			; copy 1
+	defb 021h
+	defb 00bh,011h			; 11 x 11h
+	defb 086h			; copy 6
+	defb 012h,011h,011h,022h,012h,020h
+	defb 00bh,000h			; 11 x 00h
+	defb 088h			; copy 8
+	defb 001h,0eeh,0eeh,022h,022h,023h,024h,0e1h
+	defb 01ah,011h			; 26 x 11h
+	defb 082h			; copy 2
+	defb 01eh,032h
+	defb 008h,022h			; 8 x 22h
+	defb 083h			; copy 3
+	defb 012h,0e1h,012h
+	defb 006h,022h			; 6 x 22h
+	defb 085h			; copy 5
+	defb 020h,000h,001h,033h,050h
+	defb 006h,000h			; 6 x 00h
+	defb 088h			; copy 8
+	defb 01eh,0eeh,0eeh,033h,033h,032h,022h,0e1h
+	defb 012h,011h			; 18 x 11h
+	defb 081h			; copy 1
+	defb 012h
+	defb 007h,022h			; 7 x 22h
+	defb 081h			; copy 1
+	defb 01eh
+	defb 009h,033h			; 9 x 33h
+	defb 085h			; copy 5
+	defb 015h,0e3h,013h,034h,045h
+	defb 003h,055h			; 3 x 55h
+	defb 086h			; copy 6
+	defb 044h,023h,0e3h,033h,031h,0e6h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 01eh,0eeh,0eeh
+	defb 004h,022h			; 4 x 22h
+	defb 081h			; copy 1
+	defb 02eh
+	defb 008h,011h			; 8 x 11h
+	defb 006h,022h			; 6 x 22h
+	defb 007h,033h			; 7 x 33h
+	defb 086h			; copy 6
+	defb 034h,044h,055h,055h,043h,01eh
+	defb 009h,033h			; 9 x 33h
+	defb 08eh			; copy 14
+	defb 031h,051h,033h,044h,055h,052h,0eeh,0eeh
+	defb 011h,032h,04eh,033h,030h,016h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 021h,011h,01eh
+	defb 005h,011h			; 5 x 11h
+	defb 081h			; copy 1
+	defb 0e2h
+	defb 018h,022h			; 24 x 22h
+	defb 083h			; copy 3
+	defb 033h,01eh,032h
+	defb 00ch,022h			; 12 x 22h
+	defb 08ah			; copy 10
+	defb 025h,0eeh,011h,015h,054h,023h,024h,0e3h
+	defb 033h,035h
+	defb 006h,000h			; 6 x 00h
+	defb 002h,022h			; 2 x 22h
+	defb 087h			; copy 7
+	defb 02eh,022h,022h,021h,011h,011h,01eh
+	defb 012h,0eeh			; 18 x EEh
+	defb 082h			; copy 2
+	defb 0e1h,011h
+	defb 004h,022h			; 4 x 22h
+	defb 082h			; copy 2
+	defb 021h,0eeh
+	defb 00dh,011h			; 13 x 11h
+	defb 08ah			; copy 10
+	defb 01eh,0e1h,012h,022h,066h,011h,02eh,04eh
+	defb 033h,050h
+	defb 006h,000h			; 6 x 00h
+	defb 088h			; copy 8
+	defb 025h,033h,05eh,011h,012h,023h,043h,021h
+	defb 013h,011h			; 19 x 11h
+	defb 081h			; copy 1
+	defb 01eh
+	defb 006h,0eeh			; 6 x EEh
+	defb 081h			; copy 1
+	defb 0e1h
+	defb 00ch,011h			; 12 x 11h
+	defb 002h,0eeh			; 2 x EEh
+	defb 088h			; copy 8
+	defb 011h,012h,022h,076h,011h,01eh,054h,0e3h
+	defb 007h,000h			; 7 x 00h
+	defb 088h			; copy 8
+	defb 027h,066h,07eh,011h,012h,023h,045h,052h
+	defb 026h,022h			; 38 x 22h
+	defb 08bh			; copy 11
+	defb 021h,013h,033h,067h,065h,0eeh,076h,013h
+	defb 032h,064h,0e0h
+	defb 007h,000h			; 7 x 00h
+	defb 088h			; copy 8
+	defb 024h,033h,04eh,011h,022h,033h,045h,062h
+	defb 01bh,022h			; 27 x 22h
+	defb 081h			; copy 1
+	defb 024h
+	defb 007h,0e4h			; 7 x E4h
+	defb 002h,0e3h			; 2 x E3h
+	defb 08ch			; copy 12
+	defb 0e2h,02eh,0eeh,0eeh,0e7h,065h,0eeh,071h
+	defb 033h,022h,055h,040h
+	defb 007h,000h			; 7 x 00h
+	defb 08eh			; copy 14
+	defb 002h,022h,02eh,011h,022h,033h,045h,062h
+	defb 022h,022h,025h,042h,052h,054h
+	defb 003h,024h			; 3 x 24h
+	defb 081h			; copy 1
+	defb 064h
+	defb 005h,022h			; 5 x 22h
+	defb 081h			; copy 1
+	defb 065h
+	defb 008h,022h			; 8 x 22h
+	defb 084h			; copy 4
+	defb 032h,042h,022h,024h
+	defb 007h,0e4h			; 7 x E4h
+	defb 002h,0e3h			; 2 x E3h
+	defb 082h			; copy 2
+	defb 0e2h,02eh
+	defb 005h,0eeh			; 5 x EEh
+	defb 085h			; copy 5
+	defb 0e1h,032h,022h,046h,050h
+	defb 009h,000h			; 9 x 00h
+	defb 08dh			; copy 13
+	defb 00eh,012h,022h,034h,045h,052h,022h,022h
+	defb 024h,022h,042h,043h,043h
+	defb 004h,042h			; 4 x 42h
+	defb 091h			; copy 17
+	defb 025h,062h,052h,042h,044h,052h,045h,024h
+	defb 054h,042h,052h,042h,026h,025h,024h,022h
+	defb 022h
+	defb 009h,04eh			; 9 x 4Eh
+	defb 082h			; copy 2
+	defb 05eh,022h
+	defb 004h,011h			; 4 x 11h
+	defb 086h			; copy 6
+	defb 0eeh,0e3h,022h,022h,026h,050h
+	defb 009h,000h			; 9 x 00h
+	defb 086h			; copy 6
+	defb 00eh,012h,022h,034h,055h,052h
+	defb 017h,022h			; 23 x 22h
+	defb 002h,024h			; 2 x 24h
+	defb 083h			; copy 3
+	defb 054h,022h,022h
+	defb 005h,04eh			; 5 x 4Eh
+	defb 005h,05eh			; 5 x 5Eh
+	defb 002h,022h			; 2 x 22h
+	defb 089h			; copy 9
+	defb 064h,032h,01eh,0eeh,0e3h,022h,022h,026h
+	defb 065h
+	defb 009h,000h			; 9 x 00h
+	defb 086h			; copy 6
+	defb 00eh,012h,023h,044h,055h,062h
+	defb 018h,022h			; 24 x 22h
+	defb 086h			; copy 6
+	defb 033h,032h,022h,022h,04eh,04eh
+	defb 008h,05eh			; 8 x 5Eh
+	defb 002h,022h			; 2 x 22h
+	defb 089h			; copy 9
+	defb 026h,043h,02ch,0eeh,032h,022h,022h,026h
+	defb 075h
+	defb 009h,000h			; 9 x 00h
+	defb 086h			; copy 6
+	defb 001h,033h,035h,055h,055h,062h
+	defb 01ch,022h			; 28 x 22h
+	defb 081h			; copy 1
+	defb 025h
+	defb 009h,0e5h			; 9 x E5h
+	defb 08bh			; copy 11
+	defb 0e2h,022h,022h,045h,03eh,0eeh,032h,022h
+	defb 022h,026h,075h
+	defb 009h,000h			; 9 x 00h
+	defb 081h			; copy 1
+	defb 001h
+	defb 003h,044h			; 3 x 44h
+	defb 082h			; copy 2
+	defb 033h,031h
+	defb 01ch,011h			; 28 x 11h
+	defb 081h			; copy 1
+	defb 015h
+	defb 009h,0e5h			; 9 x E5h
+	defb 081h			; copy 1
+	defb 0e2h
+	defb 003h,022h			; 3 x 22h
+	defb 082h			; copy 2
+	defb 011h,012h
+	defb 003h,022h			; 3 x 22h
+	defb 083h			; copy 3
+	defb 026h,075h,050h
+	defb 008h,000h			; 8 x 00h
+	defb 081h			; copy 1
+	defb 00eh
+	defb 036h,0eeh			; 54 x EEh
+	defb 081h			; copy 1
+	defb 050h
+	defb 009h,000h			; 9 x 00h
+	defb 018h,0eeh			; 24 x EEh
+	defb 081h			; copy 1
+	defb 042h
+	defb 003h,022h			; 3 x 22h
+	defb 085h			; copy 5
+	defb 02eh,022h,0eeh,0eeh,01eh
+	defb 003h,0eeh			; 3 x EEh
+	defb 081h			; copy 1
+	defb 045h
+	defb 005h,055h			; 5 x 55h
+	defb 081h			; copy 1
+	defb 01eh
+	defb 009h,0eeh			; 9 x EEh
+	defb 083h			; copy 3
+	defb 0e1h,022h,065h
+	defb 009h,000h			; 9 x 00h
+	defb 085h			; copy 5
+	defb 0e1h,011h,011h,01eh,032h
+	defb 012h,022h			; 18 x 22h
+	defb 08ah			; copy 10
+	defb 025h,033h,033h,034h,056h,06eh,043h,0e3h
+	defb 0e1h,054h
+	defb 005h,044h			; 5 x 44h
+	defb 086h			; copy 6
+	defb 04eh,064h,056h,066h,04eh,033h
+	defb 003h,044h			; 3 x 44h
+	defb 089h			; copy 9
+	defb 051h,034h,044h,043h,035h,042h,033h,036h
+	defb 044h
+	defb 008h,000h			; 8 x 00h
+	defb 003h,044h			; 3 x 44h
+	defb 082h			; copy 2
+	defb 03eh,043h
+	defb 012h,033h			; 18 x 33h
+	defb 08ah			; copy 10
+	defb 035h,033h,033h,032h,022h,02eh,043h,0e3h
+	defb 0e5h,054h
+	defb 005h,044h			; 5 x 44h
+	defb 08bh			; copy 11
+	defb 03eh,021h,011h,011h,02eh,034h,044h,044h
+	defb 036h,013h,043h
+	defb 003h,033h			; 3 x 33h
+	defb 086h			; copy 6
+	defb 054h,033h,033h,065h,022h,02eh
+	defb 006h,000h			; 6 x 00h
+	defb 085h			; copy 5
+	defb 044h,043h,033h,031h,043h
+	defb 012h,033h			; 18 x 33h
+	defb 089h			; copy 9
+	defb 035h,033h,033h,031h,011h,014h,043h,0e4h
+	defb 0e5h
+	defb 006h,022h			; 6 x 22h
+	defb 081h			; copy 1
+	defb 01eh
+	defb 004h,0eeh			; 4 x EEh
+	defb 086h			; copy 6
+	defb 034h,044h,043h,061h,023h,043h
+	defb 003h,033h			; 3 x 33h
+	defb 087h			; copy 7
+	defb 055h,023h,033h,046h,066h,066h,050h
+	defb 005h,000h			; 5 x 00h
+	defb 004h,011h			; 4 x 11h
+	defb 081h			; copy 1
+	defb 042h
+	defb 00eh,022h			; 14 x 22h
+	defb 081h			; copy 1
+	defb 023h
+	defb 003h,033h			; 3 x 33h
+	defb 089h			; copy 9
+	defb 035h,033h,033h,031h,033h,034h,043h,0e4h
+	defb 0e2h
+	defb 005h,033h			; 5 x 33h
+	defb 086h			; copy 6
+	defb 031h,0eeh,0e2h,023h,044h,045h
+	defb 003h,055h			; 3 x 55h
+	defb 083h			; copy 3
+	defb 061h,023h,043h
+	defb 003h,033h			; 3 x 33h
+	defb 083h			; copy 3
+	defb 055h,023h,033h
+	defb 003h,055h			; 3 x 55h
+	defb 081h			; copy 1
+	defb 040h
+	defb 005h,000h			; 5 x 00h
+	defb 081h			; copy 1
+	defb 001h
+	defb 003h,011h			; 3 x 11h
+	defb 081h			; copy 1
+	defb 041h
+	defb 00eh,011h			; 14 x 11h
+	defb 08dh			; copy 13
+	defb 012h,023h,033h,033h,031h,022h,033h,02eh
+	defb 033h,034h,043h,0e4h,01eh
+	defb 005h,033h			; 5 x 33h
+	defb 096h			; copy 22
+	defb 031h,0e1h,011h,023h,033h,034h,044h,044h
+	defb 043h,061h,012h,034h,033h,033h,034h,065h
+	defb 023h,035h,033h,0eeh,0eeh,0e0h
+	defb 009h,000h			; 9 x 00h
+	defb 081h			; copy 1
+	defb 041h
+	defb 00dh,011h			; 13 x 11h
+	defb 08eh			; copy 14
+	defb 022h,011h,012h,023h,033h,035h,06eh,022h
+	defb 0e3h,033h,034h,043h,0e3h,031h
+	defb 006h,0eeh			; 6 x EEh
+	defb 085h			; copy 5
+	defb 0e1h,031h,023h,033h,033h
+	defb 003h,044h			; 3 x 44h
+	defb 089h			; copy 9
+	defb 056h,012h,034h,033h,033h,046h,043h,024h
+	defb 02eh
+	defb 003h,0eeh			; 3 x EEh
+	defb 019h,000h			; 25 x 00h
+	defb 086h			; copy 6
+	defb 022h,011h,012h,033h,032h,0e2h
+	defb 003h,033h			; 3 x 33h
+	defb 084h			; copy 4
+	defb 034h,05eh,0eeh,0e2h
+	defb 006h,033h			; 6 x 33h
+	defb 092h			; copy 18
+	defb 031h,032h,012h,033h,034h,04eh,0eeh,0e6h
+	defb 045h,051h,023h,043h,044h,054h,032h,042h
+	defb 0eeh,0e0h
+	defb 01ch,000h			; 28 x 00h
+	defb 083h			; copy 3
+	defb 022h,011h,023h
+	defb 005h,033h			; 5 x 33h
+	defb 09bh			; copy 27
+	defb 034h,02eh,035h,0eeh,011h,011h,012h,022h
+	defb 022h,033h,031h,034h,012h,033h,034h,0eeh
+	defb 0e5h,02eh,065h,055h,012h,034h,045h,043h
+	defb 024h,02eh,0e0h
+	defb 01eh,000h			; 30 x 00h
+	defb 082h			; copy 2
+	defb 031h,051h
+	defb 006h,011h			; 6 x 11h
+	defb 084h			; copy 4
+	defb 01eh,03eh,03eh,012h
+	defb 003h,022h			; 3 x 22h
+	defb 092h			; copy 18
+	defb 033h,032h,033h,014h,031h,012h,025h,0e2h
+	defb 07eh,03eh,053h,035h,051h,033h,065h,042h
+	defb 042h,0eeh
+	defb 01fh,000h			; 31 x 00h
+	defb 082h			; copy 2
+	defb 003h,03eh
+	defb 00ch,0eeh			; 12 x EEh
+	defb 093h			; copy 19
+	defb 012h,022h,033h,023h,014h,04eh,0eeh,0eeh
+	defb 0e3h,026h,0eeh,0eeh,013h,035h,055h,053h
+	defb 032h,042h,0e0h
+	defb 020h,000h			; 32 x 00h
+	defb 003h,033h			; 3 x 33h
+	defb 082h			; copy 2
+	defb 032h,0e0h
+	defb 003h,000h			; 3 x 00h
+	defb 097h			; copy 23
+	defb 00eh,0e4h,022h,023h,020h,0eeh,012h,023h
+	defb 032h,015h,04eh,024h,015h,0eeh,032h,0e5h
+	defb 024h,0e1h,043h,046h,053h,024h,02eh
+	defb 021h,000h			; 33 x 00h
+	defb 084h			; copy 4
+	defb 003h,033h,033h,020h
+	defb 005h,000h			; 5 x 00h
+	defb 096h			; copy 22
+	defb 0e3h,054h,032h,000h,000h,0e1h,022h,033h
+	defb 021h,054h,0e1h,041h,05eh,0eeh,0e2h,054h
+	defb 06eh,014h,055h,033h,024h,02eh
+	defb 021h,000h			; 33 x 00h
+	defb 083h			; copy 3
+	defb 002h,033h,032h
+	defb 006h,000h			; 6 x 00h
+	defb 096h			; copy 22
+	defb 0e2h,064h,020h,000h,000h,00eh,012h,023h
+	defb 021h,054h,0e4h,014h,015h,045h,027h,017h
+	defb 017h,0e1h,065h,032h,024h,0e0h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,03eh
+	defb 006h,000h			; 6 x 00h
+	defb 08ch			; copy 12
+	defb 0e2h,064h,030h,000h,000h,00eh,011h,023h
+	defb 021h,054h,0e1h,041h
+	defb 003h,051h			; 3 x 51h
+	defb 087h			; copy 7
+	defb 061h,071h,07eh,015h,032h,024h,020h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,020h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 0e2h,054h,040h
+	defb 003h,000h			; 3 x 00h
+	defb 090h			; copy 16
+	defb 0e1h,023h,032h,015h,04eh,014h,015h,015h
+	defb 016h,016h,017h,016h,0e6h,032h,042h,020h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,0e0h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 0e3h,054h,020h
+	defb 003h,000h			; 3 x 00h
+	defb 090h			; copy 16
+	defb 0e1h,012h,032h,015h,04eh,041h,041h,051h
+	defb 051h,061h,061h,073h,0e6h,032h,042h,020h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,0e0h
+	defb 006h,000h			; 6 x 00h
+	defb 082h			; copy 2
+	defb 0e5h,043h
+	defb 004h,000h			; 4 x 00h
+	defb 086h			; copy 6
+	defb 0e1h,012h,032h,015h,04eh,014h
+	defb 003h,015h			; 3 x 15h
+	defb 003h,016h			; 3 x 16h
+	defb 084h			; copy 4
+	defb 0e5h,03eh,042h,020h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,0e0h
+	defb 005h,000h			; 5 x 00h
+	defb 083h			; copy 3
+	defb 00eh,034h,040h
+	defb 004h,000h			; 4 x 00h
+	defb 090h			; copy 16
+	defb 0e1h,012h,032h,01eh,054h,0e1h,041h,051h
+	defb 051h,061h,061h,071h,0e5h,052h,0e4h,022h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,0e0h
+	defb 005h,000h			; 5 x 00h
+	defb 083h			; copy 3
+	defb 00eh,064h,030h
+	defb 004h,000h			; 4 x 00h
+	defb 090h			; copy 16
+	defb 0e1h,013h,012h,021h,053h,0e2h,014h,015h
+	defb 015h,016h,016h,017h,03eh,061h,0e4h,022h
+	defb 022h,000h			; 34 x 00h
+	defb 082h			; copy 2
+	defb 033h,020h
+	defb 005h,000h			; 5 x 00h
+	defb 082h			; copy 2
+	defb 0e6h,043h
+	defb 005h,000h			; 5 x 00h
+	defb 090h			; copy 16
+	defb 0e1h,021h,0e2h,03eh,055h,065h,0e1h,041h
+	defb 051h,051h,061h,061h,06eh,065h,0e4h,024h
+	defb 017h,000h			; 23 x 00h
+	defb 081h			; copy 1
+	defb 09ah
+	defb 009h,000h			; 9 x 00h
+	defb 083h			; copy 3
+	defb 002h,033h,03eh
+	defb 004h,000h			; 4 x 00h
+	defb 083h			; copy 3
+	defb 00eh,054h,030h
+	defb 004h,000h			; 4 x 00h
+	defb 092h			; copy 18
+	defb 00eh,012h,0eeh,023h,0e2h,02eh,046h,042h
+	defb 015h,015h,036h,036h,017h,01eh,046h,01eh
+	defb 042h,020h
+	defb 014h,000h			; 20 x 00h
+	defb 084h			; copy 4
+	defb 008h,098h,09bh,0a0h
+	defb 008h,000h			; 8 x 00h
+	defb 083h			; copy 3
+	defb 003h,033h,05eh
+	defb 004h,000h			; 4 x 00h
+	defb 082h			; copy 2
+	defb 0e5h,043h
+	defb 005h,000h			; 5 x 00h
+	defb 092h			; copy 18
+	defb 00eh,01eh,03eh,054h,073h,051h,0e6h,042h
+	defb 041h,052h,033h,011h,061h,073h,0e6h,05eh
+	defb 042h,020h
+	defb 013h,000h			; 19 x 00h
+	defb 085h			; copy 5
+	defb 089h,0abh,0a9h,0beh,090h
+	defb 008h,000h			; 8 x 00h
+	defb 088h			; copy 8
+	defb 043h,033h,036h,0e0h,000h,000h,004h,043h
+	defb 005h,000h			; 5 x 00h
+	defb 093h			; copy 19
+	defb 00eh,0e1h,0e3h,03eh,065h,0e6h,021h,0e4h
+	defb 022h,015h,0eeh,045h,067h,015h,017h,0e4h
+	defb 06eh,042h,040h
+	defb 011h,000h			; 17 x 00h
+	defb 087h			; copy 7
+	defb 008h,09ah,0bah,088h,0eeh,0e8h,09ah
+	defb 008h,000h			; 8 x 00h
+	defb 085h			; copy 5
+	defb 003h,033h,033h,04eh,0e0h
+	defb 008h,000h			; 8 x 00h
+	defb 093h			; copy 19
+	defb 0e2h,023h,035h,05eh,0e5h,052h,01eh,0e2h
+	defb 0e1h,042h,0e1h,022h,034h,071h,061h,06eh
+	defb 065h,0e4h,024h
+	defb 010h,000h			; 16 x 00h
+	defb 088h			; copy 8
+	defb 088h,09ah,0a9h,088h,0eeh,088h,089h,09dh
+	defb 009h,000h			; 9 x 00h
+	defb 085h			; copy 5
+	defb 003h,033h,034h,02eh,0eeh
+	defb 005h,000h			; 5 x 00h
+	defb 086h			; copy 6
+	defb 00eh,0e2h,023h,031h,011h,036h
+	defb 003h,0eeh			; 3 x EEh
+	defb 08ch			; copy 12
+	defb 022h,0e4h,024h,017h,037h,027h,037h,027h
+	defb 03eh,056h,0e4h,024h
+	defb 00fh,000h			; 15 x 00h
+	defb 089h			; copy 9
+	defb 089h,0eah,098h,08eh,0eeh,089h,098h,0bdh
+	defb 08bh
+	defb 00bh,000h			; 11 x 00h
+	defb 002h,033h			; 2 x 33h
+	defb 082h			; copy 2
+	defb 032h,02eh
+	defb 004h,0eeh			; 4 x EEh
+	defb 096h			; copy 22
+	defb 0e2h,023h,033h,000h,000h,013h,066h,055h
+	defb 011h,054h,0e1h,04eh,052h,036h,026h,037h
+	defb 024h,07eh,036h,05eh,042h,040h
+	defb 00dh,000h			; 13 x 00h
+	defb 08ah			; copy 10
+	defb 089h,0a8h,08eh,08eh,0e8h,089h,08ah,0bdh
+	defb 0b8h,089h
+	defb 00ch,000h			; 12 x 00h
+	defb 083h			; copy 3
+	defb 003h,033h,033h
+	defb 004h,022h			; 4 x 22h
+	defb 002h,033h			; 2 x 33h
+	defb 003h,000h			; 3 x 00h
+	defb 091h			; copy 17
+	defb 001h,023h,035h,061h,015h,04eh,02eh,062h
+	defb 036h,027h,026h,026h,017h,0e5h,06eh,042h
+	defb 040h
+	defb 00ch,000h			; 12 x 00h
+	defb 08ah			; copy 10
+	defb 008h,099h,089h,0eeh,0e8h,099h,09ah,0bbh
+	defb 099h,098h
+	defb 00fh,000h			; 15 x 00h
+	defb 005h,033h			; 5 x 33h
+	defb 081h			; copy 1
+	defb 030h
+	defb 004h,000h			; 4 x 00h
+	defb 091h			; copy 17
+	defb 001h,022h,033h,051h,015h,04eh,04eh,062h
+	defb 052h,072h,065h,024h,071h,06eh,064h,0e4h
+	defb 024h
+	defb 00ch,000h			; 12 x 00h
+	defb 089h			; copy 9
+	defb 008h,0a8h,0eeh,088h,079h,0aah,0bah,099h
+	defb 080h
+	defb 01bh,000h			; 27 x 00h
+	defb 090h			; copy 16
+	defb 012h,023h,051h,015h,04eh,011h,0e7h,037h
+	defb 027h,051h,046h,017h,03eh,056h,0e4h,024h
+	defb 00ch,000h			; 12 x 00h
+	defb 087h			; copy 7
+	defb 008h,088h,0e8h,09ah,0edh,0b9h,098h
+	defb 01dh,000h			; 29 x 00h
+	defb 091h			; copy 17
+	defb 012h,023h,033h,011h,054h,0e4h,01eh,063h
+	defb 055h,012h,061h,061h,071h,0e6h,04eh,042h
+	defb 040h
+	defb 00bh,000h			; 11 x 00h
+	defb 086h			; copy 6
+	defb 008h,0e8h,08ah,0bbh,0e9h,080h
+	defb 01eh,000h			; 30 x 00h
+	defb 091h			; copy 17
+	defb 001h,022h,035h,011h,054h,0e5h,014h,01eh
+	defb 0eeh,046h,016h,017h,016h,0e5h,06eh,042h
+	defb 040h
+	defb 00ch,000h			; 12 x 00h
+	defb 083h			; copy 3
+	defb 089h,099h,088h
+	defb 008h,000h			; 8 x 00h
+	defb 081h			; copy 1
+	defb 00ah
+	defb 017h,000h			; 23 x 00h
+	defb 089h			; copy 9
+	defb 001h,011h,035h,011h,054h,0e1h,041h,042h
+	defb 042h
+	defb 003h,061h			; 3 x 61h
+	defb 085h			; copy 5
+	defb 071h,06eh,064h,0e4h,024h
+	defb 016h,000h			; 22 x 00h
+	defb 084h			; copy 4
+	defb 009h,089h,0a2h,010h
+	defb 016h,000h			; 22 x 00h
+	defb 086h			; copy 6
+	defb 032h,013h,031h,015h,04eh,014h
+	defb 003h,015h			; 3 x 15h
+	defb 002h,016h			; 2 x 16h
+	defb 085h			; copy 5
+	defb 017h,03eh,056h,0e4h,024h
+	defb 016h,000h			; 22 x 00h
+	defb 084h			; copy 4
+	defb 0aah,0e2h,021h,011h
+	defb 016h,000h			; 22 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,051h,015h,04eh,041h,041h,051h
+	defb 051h,061h,061h,071h,071h,0e6h,04eh,052h
+	defb 040h
+	defb 014h,000h			; 20 x 00h
+	defb 086h			; copy 6
+	defb 0abh,092h,021h,013h,043h,010h
+	defb 015h,000h			; 21 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,051h,015h,04eh,014h,014h,015h
+	defb 015h,016h,016h,017h,016h,0e5h,06eh,052h
+	defb 040h
+	defb 013h,000h			; 19 x 00h
+	defb 087h			; copy 7
+	defb 0abh,092h,021h,013h,033h,054h,031h
+	defb 015h,000h			; 21 x 00h
+	defb 089h			; copy 9
+	defb 003h,021h,033h,011h,054h,0e1h,041h,051h
+	defb 051h
+	defb 003h,061h			; 3 x 61h
+	defb 085h			; copy 5
+	defb 07eh,03eh,064h,0e5h,024h
+	defb 012h,000h			; 18 x 00h
+	defb 089h			; copy 9
+	defb 09ah,092h,021h,013h,033h,036h,033h,043h
+	defb 010h
+	defb 014h,000h			; 20 x 00h
+	defb 091h			; copy 17
+	defb 003h,021h,035h,011h,054h,0e4h,014h,015h
+	defb 015h,016h,016h,017h,017h,01eh,065h,0e5h
+	defb 024h
+	defb 011h,000h			; 17 x 00h
+	defb 08ah			; copy 10
+	defb 088h,099h,081h,013h,033h,033h,053h,032h
+	defb 024h,031h
+	defb 014h,000h			; 20 x 00h
+	defb 091h			; copy 17
+	defb 003h,021h,035h,011h,054h,0e1h,041h,041h
+	defb 051h,051h,061h,061h,071h,07eh,056h,0e5h
+	defb 024h
+	defb 010h,000h			; 16 x 00h
+	defb 086h			; copy 6
+	defb 008h,09eh,089h,09eh,012h,066h
+	defb 003h,033h			; 3 x 33h
+	defb 083h			; copy 3
+	defb 022h,043h,010h
+	defb 014h,000h			; 20 x 00h
+	defb 088h			; copy 8
+	defb 032h,013h,031h,015h,04eh,014h,015h,015h
+	defb 003h,016h			; 3 x 16h
+	defb 086h			; copy 6
+	defb 017h,016h,0e6h,04eh,052h,040h
+	defb 00fh,000h			; 15 x 00h
+	defb 08ch			; copy 12
+	defb 089h,0a9h,0eeh,0e8h,015h,026h,066h,033h
+	defb 033h,022h,024h,031h
+	defb 014h,000h			; 20 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,051h,015h,04eh,041h,041h,051h
+	defb 051h,061h,061h,071h,071h,0e6h,05eh,052h
+	defb 040h
+	defb 00eh,000h			; 14 x 00h
+	defb 08eh			; copy 14
+	defb 008h,09dh,0a8h,08eh,081h,015h,052h,066h
+	defb 066h,033h,033h,035h,063h,010h
+	defb 013h,000h			; 19 x 00h
+	defb 086h			; copy 6
+	defb 032h,013h,051h,015h,04eh,014h
+	defb 003h,015h			; 3 x 15h
+	defb 002h,016h			; 2 x 16h
+	defb 086h			; copy 6
+	defb 017h,016h,0e5h,06eh,042h,040h
+	defb 00eh,000h			; 14 x 00h
+	defb 08eh			; copy 14
+	defb 088h,0abh,08eh,0e8h,0e1h,033h,055h,026h
+	defb 066h,066h,033h,036h,0d5h,031h
+	defb 013h,000h			; 19 x 00h
+	defb 089h			; copy 9
+	defb 032h,013h,051h,011h,054h,0e1h,041h,041h
+	defb 051h
+	defb 003h,061h			; 3 x 61h
+	defb 085h			; copy 5
+	defb 071h,06eh,06eh,042h,040h
+	defb 00eh,000h			; 14 x 00h
+	defb 08fh			; copy 15
+	defb 089h,0aeh,0e8h,08eh,013h,033h,054h,052h
+	defb 066h,077h,066h,054h,027h,053h,010h
+	defb 012h,000h			; 18 x 00h
+	defb 091h			; copy 17
+	defb 003h,021h,033h,011h,054h,0e4h,014h,015h
+	defb 015h,046h,046h,016h,017h,03eh,054h,0e4h
+	defb 024h
+	defb 00eh,000h			; 14 x 00h
+	defb 08fh			; copy 15
+	defb 008h,089h,08eh,0eeh,013h,033h,034h,044h
+	defb 026h,067h,076h,064h,044h,045h,031h
+	defb 012h,000h			; 18 x 00h
+	defb 091h			; copy 17
+	defb 003h,021h,035h,011h,054h,0e1h,041h,041h
+	defb 054h,0eeh,024h,061h,071h,06eh,054h,0e4h
+	defb 024h
+	defb 00fh,000h			; 15 x 00h
+	defb 08fh			; copy 15
+	defb 00eh,0eeh,0e8h,081h,033h,035h,044h,052h
+	defb 066h,066h,064h,044h,044h,053h,010h
+	defb 011h,000h			; 17 x 00h
+	defb 091h			; copy 17
+	defb 003h,021h,035h,031h,015h,04eh,014h,014h
+	defb 04eh,0e4h,0e2h,046h,017h,016h,0e5h,0e3h
+	defb 024h
+	defb 010h,000h			; 16 x 00h
+	defb 08eh			; copy 14
+	defb 011h,089h,08eh,013h,033h,054h,045h,026h
+	defb 067h,076h,044h,044h,035h,031h
+	defb 011h,000h			; 17 x 00h
+	defb 091h			; copy 17
+	defb 003h,021h,035h,031h,015h,04eh,041h,041h
+	defb 05eh,04eh,07eh,061h,071h,073h,0e5h,0e3h
+	defb 024h
+	defb 00fh,000h			; 15 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,018h,0eeh,012h,033h,055h,044h
+	defb 052h,067h,076h,044h,043h,033h,053h,010h
+	defb 010h,000h			; 16 x 00h
+	defb 092h			; copy 18
+	defb 003h,021h,035h,051h,015h,04eh,014h,014h
+	defb 04eh,0e6h,02eh,046h,017h,016h,0e5h,04eh
+	defb 032h,040h
+	defb 00fh,000h			; 15 x 00h
+	defb 08fh			; copy 15
+	defb 012h,041h,011h,052h,023h,035h,055h,054h
+	defb 026h,077h,064h,044h,043h,035h,031h
+	defb 011h,000h			; 17 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,051h,011h,054h,0e1h,041h,054h
+	defb 0eeh,0e4h,061h,071h,073h,0e3h,04eh,032h
+	defb 040h
+	defb 00fh,000h			; 15 x 00h
+	defb 08bh			; copy 11
+	defb 001h,024h,056h,065h,022h,04dh,055h,054h
+	defb 043h,067h,064h
+	defb 003h,044h			; 3 x 44h
+	defb 082h			; copy 2
+	defb 063h,010h
+	defb 010h,000h			; 16 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,053h,011h,054h,0e4h,014h,015h
+	defb 045h,046h,016h,017h,016h,0e3h,03eh,022h
+	defb 030h
+	defb 010h,000h			; 16 x 00h
+	defb 08ah			; copy 10
+	defb 012h,045h,066h,052h,076h,065h,044h,044h
+	defb 036h,076h
+	defb 003h,044h			; 3 x 44h
+	defb 082h			; copy 2
+	defb 036h,031h
+	defb 010h,000h			; 16 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,053h,011h,054h,0e1h,041h,041h
+	defb 051h,051h,061h,061h,073h,0e3h,03eh,022h
+	defb 030h
+	defb 010h,000h			; 16 x 00h
+	defb 08ah			; copy 10
+	defb 001h,024h,056h,065h,027h,031h,054h,054h
+	defb 043h,066h
+	defb 003h,044h			; 3 x 44h
+	defb 083h			; copy 3
+	defb 043h,063h,010h
+	defb 00fh,000h			; 15 x 00h
+	defb 091h			; copy 17
+	defb 032h,013h,055h,011h,015h,04eh,014h,014h
+	defb 015h,015h,016h,017h,016h,0e3h,02eh,021h
+	defb 030h
+	defb 011h,000h			; 17 x 00h
+	defb 08ah			; copy 10
+	defb 012h,045h,066h,052h,023h,014h,055h,045h
+	defb 036h,064h
+	defb 003h,044h			; 3 x 44h
+	defb 082h			; copy 2
+	defb 036h,031h
+	defb 00fh,000h			; 15 x 00h
+	defb 088h			; copy 8
+	defb 032h,013h,056h,011h,015h,04eh,041h,041h
+	defb 004h,051h			; 4 x 51h
+	defb 085h			; copy 5
+	defb 05eh,0e3h,02eh,021h,020h
+	defb 011h,000h			; 17 x 00h
+	defb 08ah			; copy 10
+	defb 001h,024h,056h,065h,022h,022h,044h,054h
+	defb 053h,064h
+	defb 003h,044h			; 3 x 44h
+	defb 083h			; copy 3
+	defb 043h,053h,010h
+	defb 00eh,000h			; 14 x 00h
+	defb 086h			; copy 6
+	defb 032h,013h,056h,011h,015h,04eh
+	defb 003h,0e3h			; 3 x E3h
+	defb 002h,013h			; 2 x 13h
+	defb 086h			; copy 6
+	defb 015h,013h,0e2h,02eh,021h,020h
+	defb 012h,000h			; 18 x 00h
+	defb 088h			; copy 8
+	defb 012h,045h,066h,052h,022h,024h,034h,055h
+	defb 004h,044h			; 4 x 44h
+	defb 083h			; copy 3
+	defb 043h,025h,031h
+	defb 00eh,000h			; 14 x 00h
+	defb 086h			; copy 6
+	defb 032h,013h,056h,011h,011h,054h
+	defb 006h,011h			; 6 x 11h
+	defb 084h			; copy 4
+	defb 01eh,022h,0e2h,021h
+	defb 013h,000h			; 19 x 00h
+	defb 088h			; copy 8
+	defb 001h,024h,056h,065h,022h,024h,044h,043h
+	defb 005h,044h			; 5 x 44h
+	defb 083h			; copy 3
+	defb 032h,053h,010h
+	defb 00dh,000h			; 13 x 00h
+	defb 087h			; copy 7
+	defb 032h,023h,066h,011h,011h,054h,042h
+	defb 006h,022h			; 6 x 22h
+	defb 083h			; copy 3
+	defb 02eh,0e2h,021h
+	defb 014h,000h			; 20 x 00h
+	defb 086h			; copy 6
+	defb 012h,045h,066h,072h,024h,043h
+	defb 006h,044h			; 6 x 44h
+	defb 083h			; copy 3
+	defb 033h,025h,031h
+	defb 00dh,000h			; 13 x 00h
+	defb 086h			; copy 6
+	defb 033h,056h,076h,011h,011h,044h
+	defb 007h,011h			; 7 x 11h
+	defb 083h			; copy 3
+	defb 0eeh,022h,011h
+	defb 014h,000h			; 20 x 00h
+	defb 087h			; copy 7
+	defb 001h,024h,056h,06dh,022h,042h,023h
+	defb 006h,044h			; 6 x 44h
+	defb 083h			; copy 3
+	defb 022h,053h,010h
+	defb 00ch,000h			; 12 x 00h
+	defb 083h			; copy 3
+	defb 011h,012h,022h
+	defb 00ch,0eeh			; 12 x EEh
+	defb 081h			; copy 1
+	defb 0e0h
+	defb 015h,000h			; 21 x 00h
+	defb 087h			; copy 7
+	defb 012h,045h,066h,0deh,074h,022h,034h
+	defb 005h,044h			; 5 x 44h
+	defb 083h			; copy 3
+	defb 032h,025h,031h
+	defb 00ch,000h			; 12 x 00h
+	defb 085h			; copy 5
+	defb 012h,034h,044h,022h,022h
+	defb 008h,0eeh			; 8 x EEh
+	defb 083h			; copy 3
+	defb 000h,002h,0e0h
+	defb 015h,000h			; 21 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,056h,0eeh,0e7h,024h,024h,044h
+	defb 044h,034h,044h,044h,043h,032h,053h,010h
+	defb 00bh,000h			; 11 x 00h
+	defb 085h			; copy 5
+	defb 022h,035h,076h,022h,02eh
+	defb 008h,0eeh			; 8 x EEh
+	defb 083h			; copy 3
+	defb 000h,004h,0e0h
+	defb 016h,000h			; 22 x 00h
+	defb 086h			; copy 6
+	defb 012h,04eh,0eeh,072h,022h,023h
+	defb 006h,044h			; 6 x 44h
+	defb 083h			; copy 3
+	defb 043h,025h,031h
+	defb 00bh,000h			; 11 x 00h
+	defb 085h			; copy 5
+	defb 022h,036h,076h,022h,02eh
+	defb 004h,0eeh			; 4 x EEh
+	defb 003h,011h			; 3 x 11h
+	defb 084h			; copy 4
+	defb 014h,012h,04eh,0e0h
+	defb 016h,000h			; 22 x 00h
+	defb 087h			; copy 7
+	defb 002h,0eeh,0e7h,0d5h,022h,022h,023h
+	defb 004h,044h			; 4 x 44h
+	defb 085h			; copy 5
+	defb 043h,044h,032h,063h,010h
+	defb 00ah,000h			; 10 x 00h
+	defb 085h			; copy 5
+	defb 001h,057h,0d6h,022h,0eeh
+	defb 004h,011h			; 4 x 11h
+	defb 003h,000h			; 3 x 00h
+	defb 083h			; copy 3
+	defb 001h,02eh,0eeh
+	defb 018h,000h			; 24 x 00h
+	defb 087h			; copy 7
+	defb 0eeh,065h,067h,052h,022h,023h,034h
+	defb 005h,044h			; 5 x 44h
+	defb 083h			; copy 3
+	defb 043h,025h,031h
+	defb 00bh,000h			; 11 x 00h
+	defb 004h,011h			; 4 x 11h
+	defb 022h,000h			; 34 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,055h,065h,022h,022h,043h,044h
+	defb 033h,033h,035h,044h,042h,022h,063h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 085h			; copy 5
+	defb 012h,045h,056h,052h,022h
+	defb 004h,033h			; 4 x 33h
+	defb 086h			; copy 6
+	defb 045h,043h,044h,042h,026h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,055h,065h,022h,023h,023h,033h
+	defb 033h,044h,053h,044h,024h,022h,063h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,045h,056h,052h,022h,032h,034h,033h
+	defb 044h,033h,033h,032h,042h,026h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,055h,065h,022h,032h,043h,033h
+	defb 033h,034h,033h,033h,034h,042h,063h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 088h			; copy 8
+	defb 012h,044h,056h,052h,022h,043h,033h,034h
+	defb 004h,033h			; 4 x 33h
+	defb 083h			; copy 3
+	defb 044h,026h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 089h			; copy 9
+	defb 001h,024h,045h,065h,022h,023h,034h,044h
+	defb 043h
+	defb 003h,033h			; 3 x 33h
+	defb 084h			; copy 4
+	defb 034h,042h,053h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,044h,055h,052h,024h,044h,044h,043h
+	defb 033h,021h,043h,033h,042h,035h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,045h,065h,022h,034h,044h,043h
+	defb 032h,0eeh,0e4h,033h,044h,022h,053h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,044h,055h,052h,022h,044h,043h,031h
+	defb 0e2h,022h,043h,034h,042h,026h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,045h,054h,022h,044h,044h,035h
+	defb 0e4h,022h,024h,033h,044h,042h,063h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,044h,055h,052h,023h,033h,033h,052h
+	defb 042h,042h,053h,034h,042h,026h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,054h,055h,022h,043h,033h,035h
+	defb 024h,024h,026h,033h,044h,022h,063h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,045h,045h,052h,034h,033h,033h,053h
+	defb 052h,022h,053h,034h,042h,016h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 090h			; copy 16
+	defb 001h,024h,055h,044h,022h,033h,033h,035h
+	defb 025h,02eh,063h,034h,044h,011h,063h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,045h,054h,042h,023h,033h,033h,052h
+	defb 0eeh,043h,033h,045h,021h,016h,031h
+	defb 031h,000h			; 49 x 00h
+	defb 089h			; copy 9
+	defb 001h,024h,054h,055h,022h,033h,033h,034h
+	defb 022h
+	defb 003h,033h			; 3 x 33h
+	defb 084h			; copy 4
+	defb 051h,011h,06eh,010h
+	defb 031h,000h			; 49 x 00h
+	defb 085h			; copy 5
+	defb 012h,045h,055h,042h,023h
+	defb 005h,033h			; 5 x 33h
+	defb 085h			; copy 5
+	defb 032h,054h,01eh,0e4h,041h
+	defb 031h,000h			; 49 x 00h
+	defb 085h			; copy 5
+	defb 001h,024h,055h,045h,022h
+	defb 004h,033h			; 4 x 33h
+	defb 087h			; copy 7
+	defb 032h,021h,04eh,0e5h,043h,022h,010h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 012h,045h,044h,052h,023h,033h,033h,032h
+	defb 031h,01eh,0e5h,053h,022h,011h,0e0h
+	defb 031h,000h			; 49 x 00h
+	defb 08fh			; copy 15
+	defb 001h,024h,054h,044h,022h,033h,033h,021h
+	defb 01eh,0e5h,063h,032h,021h,0eeh,0e0h
+	defb 032h,000h			; 50 x 00h
+	defb 08dh			; copy 13
+	defb 012h,045h,044h,042h,022h,021h,01eh,0e5h
+	defb 063h,032h,021h,01eh,0eeh
+	defb 033h,000h			; 51 x 00h
+	defb 08dh			; copy 13
+	defb 001h,024h,054h,044h,011h,01eh,0e5h,063h
+	defb 032h,022h,01eh,0eeh,0e0h
+	defb 034h,000h			; 52 x 00h
+	defb 08bh			; copy 11
+	defb 012h,044h,044h,04eh,0e4h,053h,032h,022h
+	defb 011h,0eeh,0eeh
+	defb 035h,000h			; 53 x 00h
+	defb 08ah			; copy 10
+	defb 001h,024h,04eh,0e4h,043h,032h,022h,011h
+	defb 0eeh,0eeh
+	defb 037h,000h			; 55 x 00h
+	defb 089h			; copy 9
+	defb 01eh,0e4h,043h,032h,022h,011h,0eeh,0eeh
+	defb 0e0h
+	defb 037h,000h			; 55 x 00h
+	defb 088h			; copy 8
+	defb 002h,033h,032h,022h,021h,01eh,0eeh,0eeh
+	defb 037h,000h			; 55 x 00h
+	defb 089h			; copy 9
+	defb 004h,052h,032h,022h,021h,011h,0eeh,0eeh
+	defb 0e0h
+	defb 037h,000h			; 55 x 00h
+	defb 088h			; copy 8
+	defb 047h,065h,022h,021h,011h,0eeh,0eeh,0e0h
+	defb 037h,000h			; 55 x 00h
+	defb 088h			; copy 8
+	defb 003h,067h,0d6h,054h,011h,01eh,0eeh,0eeh
+	defb 038h,000h			; 56 x 00h
+	defb 087h			; copy 7
+	defb 003h,056h,077h,062h,01eh,0eeh,0eeh
+	defb 03ah,000h			; 58 x 00h
+	defb 086h			; copy 6
+	defb 034h,066h,021h,0eeh,0eeh,0e0h
+	defb 03ah,000h			; 58 x 00h
+	defb 085h			; copy 5
+	defb 001h,052h,01eh,0eeh,0e0h
+	defb 03ch,000h			; 60 x 00h
+	defb 083h			; copy 3
+	defb 011h,0eeh,0eeh
+	defb 03dh,000h			; 61 x 00h
+	defb 082h			; copy 2
+	defb 00eh,0eeh
+	defb 05ch,000h			; 92 x 00h
+	defb 000h				; end
+; BC61h. 927 bytes of FFh padding.
+	defs 927,0ffh
