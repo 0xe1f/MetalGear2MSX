@@ -86,7 +86,7 @@ wipe_c0:
 	jp hmmv
 ; 6082h. The word at 8000h is a record list. FFh ends it. FEh skips five bytes. A hit falls into take_rec.
 walk_8000:
-	ld hl,08000h
+	ld hl,bank_30_31.slots_8000
 	call lookup_word_skip
 	call lookup_word
 w8000_lp:
@@ -401,11 +401,11 @@ e220_04:
 ; 6250h.. A below 1 uses the list at 8010h, A of 1 uses 8012h, and any other A uses 8014h. seq_id becomes 4. Return through pair 04.
 seq_pick:
 	cp 001h
-	ld hl,08010h
+	ld hl,bank_30_31.slots_8000+16
 	jr c,seq_hl
-	ld hl,08012h
+	ld hl,bank_30_31.slots_8000+18
 	jr z,seq_hl
-	ld hl,08014h
+	ld hl,bank_30_31.slots_8000+20
 seq_hl:
 	call page_pair_30
 	call lookup_word_skip
@@ -575,7 +575,7 @@ blit_08:
 ; 6361h.. Page pair 30 and return the word at 800Eh through banks 1-3.
 word_800e:
 	call page_pair_30
-	ld hl,0800eh
+	ld hl,bank_30_31.slots_8000+14
 	call lookup_word_skip
 	call page_123
 ; 636Dh. Clear CA9Ch, page pair 30, walk the 8000h list, and return through banks 1-3.
@@ -599,7 +599,7 @@ find_24:
 	exx
 	ld b,000h
 	exx
-	ld hl,0800ch
+	ld hl,bank_30_31.slots_8000+12
 	call lookup_word_skip
 find_lp:
 	ld e,(hl)
@@ -647,23 +647,23 @@ back_09c:
 	jp after_123_a000_09
 ; 63C9h. Page pair 30, walk the list at the word at 8008h, and return through bank 09.
 list_8008:
-	ld hl,08008h
+	ld hl,bank_30_31.slots_8000+8
 	jr list_30
 ; 63CEh. Walk the list at 8004h and return through bank 09.
 list_8004:
-	ld hl,08004h
+	ld hl,bank_30_31.slots_8000+4
 	jr list_30
 ; 63D3h. Walk the list at 8006h and return through bank 09.
 list_8006:
-	ld hl,08006h
+	ld hl,bank_30_31.slots_8000+6
 	jr list_30
 ; 63D8h. Walk the list at 800Ah and return through bank 09.
 list_800a:
-	ld hl,0800ah
+	ld hl,bank_30_31.slots_8000+10
 	jr list_30
 ; 63DDh. Walk the list at 8002h and return through bank 09.
 list_8002:
-	ld hl,08002h
+	ld hl,bank_30_31.slots_8000+2
 list_30:
 	call page_pair_30
 	call lookup_word_skip
@@ -814,7 +814,7 @@ rows_0d:
 ; 64E8h.. Page pair 30, walk the list at 8016h, then fill the same record. Return through bank 09.
 rows_09:
 	call page_pair_30
-	ld hl,08016h
+	ld hl,bank_30_31.slots_8000+22
 	call lookup_word_skip
 	call after_123_a000_09
 	ld de,01098h
