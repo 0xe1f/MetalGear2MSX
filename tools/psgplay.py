@@ -55,7 +55,7 @@ BANK_SIZE = 0x2000
 SONG_TABLE = 0x65A9  # word per id, bank 11h; id 0 is not a song
 LAST_ID = 0xAA
 
-# Driver entries (bank_10.asm).
+# Driver entries (bank_10_11_12_13.asm).
 ENTRY_RESET = 0x4000
 ENTRY_PLAY = 0x4003
 ENTRY_TICK = 0x4006

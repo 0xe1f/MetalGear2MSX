@@ -1722,7 +1722,7 @@ stub_27:
 stub_28:
 	ld a,028h
 	jr stub_jp1
-; 6A9Fh. A is 29h.
+; 6A9Fh. A is 29h. chk_70 plays this when D790h is 66h.
 stub_29:
 	ld a,029h
 	jr stub_jp1

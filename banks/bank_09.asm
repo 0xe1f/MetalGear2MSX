@@ -4312,7 +4312,7 @@ one_77:
 zero_77:
 	ld (hl),000h
 	ret
-; BF10h. D790h of 66h sets CB70h and jumps to 6A9Fh. 7 returns.
+; BF10h. D790h of 66h sets CB70h and plays song 29h through stub_29. 7 returns.
 chk_70:
 	ld a,(0d7e4h)
 	bit 3,a
@@ -4341,7 +4341,7 @@ set_70:
 	ld a,001h
 	ld (hl),a
 	ld (0cb72h),a
-	jp 06a9fh
+	jp stub_29
 ; BF42h. D790h of 7 sets CABEh and runs the tick dispatch. 66h returns.
 chk_be:
 	call 07b8dh

@@ -4225,8 +4225,13 @@ pg_0b:
 	ret nz
 	ld hl,0d69ch
 	jr both_1
-; BF93h. Records of 8 bytes to the end of the bank, no reader found yet.
-tail_recs:
+; BF93h. Copy of the tail of song 29h. The driver reads that song from bank 11h
+; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
+; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at
+; 7FD2h. Both are mode 2 and call the drum bytes at 8026h and 8047h in bank
+; 12h. chk_70 plays it, through stub_29, when D790h is 66h. No word in the
+; ROM is BF93h, so this copy is not the one stream_next reads. Was tail_recs.
+song_29_tail:
 	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h
 	defb 0e0h,050h,0f5h,0f9h,026h,080h,0fbh,007h
 	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,005h
