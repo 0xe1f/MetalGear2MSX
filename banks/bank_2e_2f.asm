@@ -1125,228 +1125,228 @@ ram_stream_96bf:
 	defb 006h,052h,024h
 	defb 01dh,000h			; 29 x 00h
 	defb 000h
-; 97E2h. 118 glyphs of 1 bitplane (8 bytes each). glyph_run draws them.
+; 97E2h. 118 glyphs of 1 bitplane (8 bytes each), tiles 00h-75h. glyph_rows draws them at Y 0. 00h is blank, 01h-0Ah the digits, 0Bh-24h A-Z, 25h-75h hiragana.
 glyphs_97e2:
-	defb 000h,000h,000h,000h,000h,000h,000h,000h			; glyph 00h
-	defb 000h,03ch,042h,042h,042h,042h,042h,03ch			; glyph 01h
-	defb 000h,008h,018h,008h,008h,008h,008h,008h			; glyph 02h
-	defb 000h,03ch,042h,002h,01ch,020h,040h,07eh			; glyph 03h
-	defb 000h,03ch,042h,002h,01ch,002h,042h,03ch			; glyph 04h
-	defb 000h,00ch,014h,024h,044h,07eh,004h,004h			; glyph 05h
-	defb 000h,07eh,040h,07ch,002h,002h,042h,03ch			; glyph 06h
-	defb 000h,03ch,042h,040h,07ch,042h,042h,03ch			; glyph 07h
-	defb 000h,07eh,042h,044h,008h,010h,010h,010h			; glyph 08h
-	defb 000h,03ch,042h,042h,03ch,042h,042h,03ch			; glyph 09h
-	defb 000h,03ch,042h,042h,03eh,002h,042h,03ch			; glyph 0Ah
-	defb 000h,018h,024h,042h,042h,07eh,042h,042h			; glyph 0Bh
-	defb 000h,07ch,042h,042h,07ch,042h,042h,07ch			; glyph 0Ch
-	defb 000h,01ch,022h,040h,040h,040h,022h,01ch			; glyph 0Dh
-	defb 000h,078h,044h,042h,042h,042h,044h,078h			; glyph 0Eh
-	defb 000h,07eh,040h,040h,07ch,040h,040h,07eh			; glyph 0Fh
-	defb 000h,07eh,040h,040h,07ch,040h,040h,040h			; glyph 10h
-	defb 000h,01ch,022h,040h,046h,042h,022h,01ch			; glyph 11h
-	defb 000h,042h,042h,042h,07eh,042h,042h,042h			; glyph 12h
-	defb 000h,038h,010h,010h,010h,010h,010h,038h			; glyph 13h
-	defb 000h,002h,002h,002h,002h,002h,042h,03ch			; glyph 14h
-	defb 000h,042h,044h,048h,070h,048h,044h,042h			; glyph 15h
-	defb 000h,040h,040h,040h,040h,040h,040h,07eh			; glyph 16h
-	defb 000h,041h,063h,055h,049h,041h,041h,041h			; glyph 17h
-	defb 000h,042h,062h,052h,04ah,046h,042h,042h			; glyph 18h
-	defb 000h,03ch,042h,042h,042h,042h,042h,03ch			; glyph 19h
-	defb 000h,07ch,042h,042h,042h,07ch,040h,040h			; glyph 1Ah
-	defb 000h,03ch,042h,042h,042h,04ah,044h,03ah			; glyph 1Bh
-	defb 000h,07ch,042h,042h,042h,07ch,044h,042h			; glyph 1Ch
-	defb 000h,03ch,042h,040h,03ch,002h,042h,03ch			; glyph 1Dh
-	defb 000h,07fh,008h,008h,008h,008h,008h,008h			; glyph 1Eh
-	defb 000h,042h,042h,042h,042h,042h,042h,03ch			; glyph 1Fh
-	defb 000h,042h,042h,042h,042h,042h,024h,018h			; glyph 20h
-	defb 000h,049h,049h,049h,049h,049h,036h,022h			; glyph 21h
-	defb 000h,042h,042h,024h,018h,024h,042h,042h			; glyph 22h
-	defb 000h,041h,041h,022h,01ch,008h,008h,008h			; glyph 23h
-	defb 000h,07eh,002h,004h,008h,010h,020h,07eh			; glyph 24h
-	defb 000h,010h,078h,020h,03ch,06ah,0b2h,064h			; glyph 25h
-	defb 000h,000h,080h,084h,082h,082h,0a0h,040h			; glyph 26h
-	defb 020h,01ch,000h,01ch,062h,002h,004h,018h			; glyph 27h
-	defb 000h,03ch,000h,01ch,064h,008h,018h,06eh			; glyph 28h
-	defb 000h,024h,07ah,020h,03ch,062h,0a2h,06ch			; glyph 29h
-	defb 000h,008h,044h,072h,0cah,048h,048h,050h			; glyph 2Ah
-	defb 000h,010h,07ch,008h,07eh,004h,040h,03ch			; glyph 2Bh
-	defb 000h,008h,010h,020h,040h,020h,010h,008h			; glyph 2Ch
-	defb 000h,084h,0beh,084h,084h,084h,084h,048h			; glyph 2Dh
-	defb 000h,078h,004h,008h,000h,000h,040h,03ch			; glyph 2Eh
-	defb 000h,010h,07ch,008h,004h,000h,040h,03ch			; glyph 2Fh
-	defb 000h,040h,020h,020h,020h,020h,022h,01ch			; glyph 30h
-	defb 000h,008h,0feh,018h,028h,018h,008h,030h			; glyph 31h
-	defb 000h,048h,048h,0feh,048h,048h,040h,03ch			; glyph 32h
-	defb 000h,04ch,034h,008h,0feh,010h,020h,01ch			; glyph 33h
-	defb 000h,040h,060h,0ceh,040h,040h,050h,08eh			; glyph 34h
-	defb 000h,010h,07eh,010h,03ch,062h,002h,01ch			; glyph 35h
-	defb 000h,000h,01ch,0e2h,002h,002h,004h,018h			; glyph 36h
-	defb 000h,000h,0feh,008h,010h,020h,020h,01ch			; glyph 37h
-	defb 000h,040h,026h,038h,020h,040h,040h,03eh			; glyph 38h
-	defb 000h,044h,0f2h,044h,044h,09ch,026h,018h			; glyph 39h
-	defb 000h,040h,04eh,050h,040h,040h,050h,04eh			; glyph 3Ah
-	defb 000h,050h,05ch,072h,052h,0d6h,0aah,064h			; glyph 3Bh
-	defb 000h,020h,02ch,0f2h,022h,066h,06ah,0a4h			; glyph 3Ch
-	defb 000h,038h,054h,092h,092h,0a2h,0a2h,044h			; glyph 3Dh
-	defb 000h,084h,0beh,084h,084h,09ch,0a6h,058h			; glyph 3Eh
-	defb 000h,000h,0e4h,026h,044h,084h,088h,070h			; glyph 3Fh
-	defb 000h,030h,008h,010h,054h,08ah,08ah,030h			; glyph 40h
-	defb 000h,000h,000h,060h,050h,088h,006h,000h			; glyph 41h
-	defb 000h,0beh,084h,0beh,084h,09ch,0a6h,058h			; glyph 42h
-	defb 008h,07ch,008h,07ch,008h,038h,04ch,030h			; glyph 43h
-	defb 000h,070h,014h,014h,07eh,094h,0a4h,048h			; glyph 44h
-	defb 000h,020h,0f4h,022h,060h,0a4h,044h,038h			; glyph 45h
-	defb 000h,050h,05ch,072h,052h,0d2h,0a2h,064h			; glyph 46h
-	defb 000h,020h,078h,020h,078h,020h,022h,01ch			; glyph 47h
-	defb 000h,010h,04ch,052h,0e2h,024h,010h,008h			; glyph 48h
-	defb 000h,020h,0bch,0d2h,092h,092h,094h,020h			; glyph 49h
-	defb 000h,008h,00eh,008h,008h,038h,04ch,032h			; glyph 4Ah
-	defb 000h,030h,00ch,040h,05ch,062h,002h,03ch			; glyph 4Bh
-	defb 000h,024h,042h,042h,052h,022h,004h,038h			; glyph 4Ch
-	defb 000h,03ch,008h,01ch,062h,012h,02ah,03ch			; glyph 4Dh
-	defb 000h,024h,02ch,0f4h,024h,064h,064h,0a2h			; glyph 4Eh
-	defb 000h,03ch,008h,010h,03ch,042h,002h,03ch			; glyph 4Fh
-	defb 000h,020h,02ch,0f2h,022h,062h,062h,0a4h			; glyph 50h
-	defb 000h,010h,07ch,020h,03ch,048h,040h,03ch			; glyph 51h
-	defb 000h,010h,020h,020h,070h,052h,092h,08ch			; glyph 52h
-	defb 001h,00ah,044h,072h,0cah,048h,048h,050h			; glyph 53h
-	defb 001h,012h,07ch,008h,07eh,004h,040h,03ch			; glyph 54h
-	defb 000h,010h,024h,04ah,084h,040h,020h,010h			; glyph 55h
-	defb 002h,085h,0beh,084h,084h,084h,084h,048h			; glyph 56h
-	defb 002h,075h,00ah,000h,000h,000h,080h,078h			; glyph 57h
-	defb 002h,015h,07eh,008h,004h,000h,040h,03ch			; glyph 58h
-	defb 002h,045h,022h,020h,020h,020h,022h,01ch			; glyph 59h
-	defb 002h,009h,0feh,018h,028h,018h,008h,030h			; glyph 5Ah
-	defb 002h,049h,048h,0feh,048h,048h,040h,03ch			; glyph 5Bh
-	defb 002h,04dh,034h,008h,0feh,010h,020h,01ch			; glyph 5Ch
-	defb 002h,045h,062h,0ceh,040h,040h,050h,08eh			; glyph 5Dh
-	defb 002h,011h,07eh,010h,03ch,062h,002h,01ch			; glyph 5Eh
-	defb 002h,005h,01eh,0e2h,002h,002h,004h,018h			; glyph 5Fh
-	defb 002h,005h,0feh,008h,010h,020h,020h,01ch			; glyph 60h
-	defb 002h,045h,022h,024h,038h,040h,040h,03eh			; glyph 61h
-	defb 001h,08ah,0bdh,088h,088h,098h,0ach,050h			; glyph 62h
-	defb 001h,002h,0e4h,026h,044h,084h,088h,070h			; glyph 63h
-	defb 000h,031h,00ah,010h,054h,08ah,08ah,030h			; glyph 64h
-	defb 000h,002h,001h,064h,052h,088h,006h,000h			; glyph 65h
-	defb 002h,0bdh,088h,0bch,088h,098h,0ach,058h			; glyph 66h
-	defb 002h,08dh,0beh,088h,088h,098h,0ach,050h			; glyph 67h
-	defb 002h,005h,0e2h,026h,044h,084h,088h,070h			; glyph 68h
-	defb 002h,035h,00ah,010h,054h,08ah,08ah,030h			; glyph 69h
-	defb 000h,004h,00ah,064h,050h,088h,006h,000h			; glyph 6Ah
-	defb 002h,0bdh,08ah,0bch,088h,098h,0ach,058h			; glyph 6Bh
-	defb 000h,000h,010h,03ch,010h,03ch,05ah,034h			; glyph 6Ch
-	defb 000h,000h,000h,000h,044h,042h,052h,020h			; glyph 6Dh
-	defb 000h,000h,018h,000h,018h,024h,004h,008h			; glyph 6Eh
-	defb 000h,000h,010h,008h,03eh,004h,01ch,026h			; glyph 6Fh
-	defb 000h,000h,000h,03ah,010h,01ch,032h,076h			; glyph 70h
-	defb 000h,000h,000h,000h,01ch,062h,002h,00ch			; glyph 71h
-	defb 000h,000h,000h,048h,02eh,072h,014h,008h			; glyph 72h
-	defb 000h,000h,000h,050h,05ch,06ah,04ch,010h			; glyph 73h
-	defb 000h,000h,008h,00eh,008h,018h,02eh,010h			; glyph 74h
-	defb 000h,000h,010h,014h,07ah,032h,052h,014h			; glyph 75h
-; 9B92h. 84 glyphs of 1 bitplane (8 bytes each). glyph_run draws them.
+	defb 000h,000h,000h,000h,000h,000h,000h,000h			; blank
+	defb 000h,03ch,042h,042h,042h,042h,042h,03ch			; 0
+	defb 000h,008h,018h,008h,008h,008h,008h,008h			; 1
+	defb 000h,03ch,042h,002h,01ch,020h,040h,07eh			; 2
+	defb 000h,03ch,042h,002h,01ch,002h,042h,03ch			; 3
+	defb 000h,00ch,014h,024h,044h,07eh,004h,004h			; 4
+	defb 000h,07eh,040h,07ch,002h,002h,042h,03ch			; 5
+	defb 000h,03ch,042h,040h,07ch,042h,042h,03ch			; 6
+	defb 000h,07eh,042h,044h,008h,010h,010h,010h			; 7
+	defb 000h,03ch,042h,042h,03ch,042h,042h,03ch			; 8
+	defb 000h,03ch,042h,042h,03eh,002h,042h,03ch			; 9
+	defb 000h,018h,024h,042h,042h,07eh,042h,042h			; A
+	defb 000h,07ch,042h,042h,07ch,042h,042h,07ch			; B
+	defb 000h,01ch,022h,040h,040h,040h,022h,01ch			; C
+	defb 000h,078h,044h,042h,042h,042h,044h,078h			; D
+	defb 000h,07eh,040h,040h,07ch,040h,040h,07eh			; E
+	defb 000h,07eh,040h,040h,07ch,040h,040h,040h			; F
+	defb 000h,01ch,022h,040h,046h,042h,022h,01ch			; G
+	defb 000h,042h,042h,042h,07eh,042h,042h,042h			; H
+	defb 000h,038h,010h,010h,010h,010h,010h,038h			; I
+	defb 000h,002h,002h,002h,002h,002h,042h,03ch			; J
+	defb 000h,042h,044h,048h,070h,048h,044h,042h			; K
+	defb 000h,040h,040h,040h,040h,040h,040h,07eh			; L
+	defb 000h,041h,063h,055h,049h,041h,041h,041h			; M
+	defb 000h,042h,062h,052h,04ah,046h,042h,042h			; N
+	defb 000h,03ch,042h,042h,042h,042h,042h,03ch			; O
+	defb 000h,07ch,042h,042h,042h,07ch,040h,040h			; P
+	defb 000h,03ch,042h,042h,042h,04ah,044h,03ah			; Q
+	defb 000h,07ch,042h,042h,042h,07ch,044h,042h			; R
+	defb 000h,03ch,042h,040h,03ch,002h,042h,03ch			; S
+	defb 000h,07fh,008h,008h,008h,008h,008h,008h			; T
+	defb 000h,042h,042h,042h,042h,042h,042h,03ch			; U
+	defb 000h,042h,042h,042h,042h,042h,024h,018h			; V
+	defb 000h,049h,049h,049h,049h,049h,036h,022h			; W
+	defb 000h,042h,042h,024h,018h,024h,042h,042h			; X
+	defb 000h,041h,041h,022h,01ch,008h,008h,008h			; Y
+	defb 000h,07eh,002h,004h,008h,010h,020h,07eh			; Z
+	defb 000h,010h,078h,020h,03ch,06ah,0b2h,064h			; あ
+	defb 000h,000h,080h,084h,082h,082h,0a0h,040h			; い
+	defb 020h,01ch,000h,01ch,062h,002h,004h,018h			; う
+	defb 000h,03ch,000h,01ch,064h,008h,018h,06eh			; え
+	defb 000h,024h,07ah,020h,03ch,062h,0a2h,06ch			; お
+	defb 000h,008h,044h,072h,0cah,048h,048h,050h			; か
+	defb 000h,010h,07ch,008h,07eh,004h,040h,03ch			; き
+	defb 000h,008h,010h,020h,040h,020h,010h,008h			; く
+	defb 000h,084h,0beh,084h,084h,084h,084h,048h			; け
+	defb 000h,078h,004h,008h,000h,000h,040h,03ch			; こ
+	defb 000h,010h,07ch,008h,004h,000h,040h,03ch			; さ
+	defb 000h,040h,020h,020h,020h,020h,022h,01ch			; し
+	defb 000h,008h,0feh,018h,028h,018h,008h,030h			; す
+	defb 000h,048h,048h,0feh,048h,048h,040h,03ch			; せ
+	defb 000h,04ch,034h,008h,0feh,010h,020h,01ch			; そ
+	defb 000h,040h,060h,0ceh,040h,040h,050h,08eh			; た
+	defb 000h,010h,07eh,010h,03ch,062h,002h,01ch			; ち
+	defb 000h,000h,01ch,0e2h,002h,002h,004h,018h			; つ
+	defb 000h,000h,0feh,008h,010h,020h,020h,01ch			; て
+	defb 000h,040h,026h,038h,020h,040h,040h,03eh			; と
+	defb 000h,044h,0f2h,044h,044h,09ch,026h,018h			; な
+	defb 000h,040h,04eh,050h,040h,040h,050h,04eh			; に
+	defb 000h,050h,05ch,072h,052h,0d6h,0aah,064h			; ぬ
+	defb 000h,020h,02ch,0f2h,022h,066h,06ah,0a4h			; ね
+	defb 000h,038h,054h,092h,092h,0a2h,0a2h,044h			; の
+	defb 000h,084h,0beh,084h,084h,09ch,0a6h,058h			; は
+	defb 000h,000h,0e4h,026h,044h,084h,088h,070h			; ひ
+	defb 000h,030h,008h,010h,054h,08ah,08ah,030h			; ふ
+	defb 000h,000h,000h,060h,050h,088h,006h,000h			; へ
+	defb 000h,0beh,084h,0beh,084h,09ch,0a6h,058h			; ほ
+	defb 008h,07ch,008h,07ch,008h,038h,04ch,030h			; ま
+	defb 000h,070h,014h,014h,07eh,094h,0a4h,048h			; み
+	defb 000h,020h,0f4h,022h,060h,0a4h,044h,038h			; む
+	defb 000h,050h,05ch,072h,052h,0d2h,0a2h,064h			; め
+	defb 000h,020h,078h,020h,078h,020h,022h,01ch			; も
+	defb 000h,010h,04ch,052h,0e2h,024h,010h,008h			; や
+	defb 000h,020h,0bch,0d2h,092h,092h,094h,020h			; ゆ
+	defb 000h,008h,00eh,008h,008h,038h,04ch,032h			; よ
+	defb 000h,030h,00ch,040h,05ch,062h,002h,03ch			; ら
+	defb 000h,024h,042h,042h,052h,022h,004h,038h			; り
+	defb 000h,03ch,008h,01ch,062h,012h,02ah,03ch			; る
+	defb 000h,024h,02ch,0f4h,024h,064h,064h,0a2h			; れ
+	defb 000h,03ch,008h,010h,03ch,042h,002h,03ch			; ろ
+	defb 000h,020h,02ch,0f2h,022h,062h,062h,0a4h			; わ
+	defb 000h,010h,07ch,020h,03ch,048h,040h,03ch			; を
+	defb 000h,010h,020h,020h,070h,052h,092h,08ch			; ん
+	defb 001h,00ah,044h,072h,0cah,048h,048h,050h			; が
+	defb 001h,012h,07ch,008h,07eh,004h,040h,03ch			; ぎ
+	defb 000h,010h,024h,04ah,084h,040h,020h,010h			; ぐ
+	defb 002h,085h,0beh,084h,084h,084h,084h,048h			; げ
+	defb 002h,075h,00ah,000h,000h,000h,080h,078h			; ご
+	defb 002h,015h,07eh,008h,004h,000h,040h,03ch			; ざ
+	defb 002h,045h,022h,020h,020h,020h,022h,01ch			; じ
+	defb 002h,009h,0feh,018h,028h,018h,008h,030h			; ず
+	defb 002h,049h,048h,0feh,048h,048h,040h,03ch			; ぜ
+	defb 002h,04dh,034h,008h,0feh,010h,020h,01ch			; ぞ
+	defb 002h,045h,062h,0ceh,040h,040h,050h,08eh			; だ
+	defb 002h,011h,07eh,010h,03ch,062h,002h,01ch			; ぢ
+	defb 002h,005h,01eh,0e2h,002h,002h,004h,018h			; づ
+	defb 002h,005h,0feh,008h,010h,020h,020h,01ch			; で
+	defb 002h,045h,022h,024h,038h,040h,040h,03eh			; ど
+	defb 001h,08ah,0bdh,088h,088h,098h,0ach,050h			; ば
+	defb 001h,002h,0e4h,026h,044h,084h,088h,070h			; び
+	defb 000h,031h,00ah,010h,054h,08ah,08ah,030h			; ぶ
+	defb 000h,002h,001h,064h,052h,088h,006h,000h			; べ
+	defb 002h,0bdh,088h,0bch,088h,098h,0ach,058h			; ぼ
+	defb 002h,08dh,0beh,088h,088h,098h,0ach,050h			; ぱ
+	defb 002h,005h,0e2h,026h,044h,084h,088h,070h			; ぴ
+	defb 002h,035h,00ah,010h,054h,08ah,08ah,030h			; ぷ
+	defb 000h,004h,00ah,064h,050h,088h,006h,000h			; ぺ
+	defb 002h,0bdh,08ah,0bch,088h,098h,0ach,058h			; ぽ
+	defb 000h,000h,010h,03ch,010h,03ch,05ah,034h			; ぁ
+	defb 000h,000h,000h,000h,044h,042h,052h,020h			; ぃ
+	defb 000h,000h,018h,000h,018h,024h,004h,008h			; ぅ
+	defb 000h,000h,010h,008h,03eh,004h,01ch,026h			; ぇ
+	defb 000h,000h,000h,03ah,010h,01ch,032h,076h			; ぉ
+	defb 000h,000h,000h,000h,01ch,062h,002h,00ch			; っ
+	defb 000h,000h,000h,048h,02eh,072h,014h,008h			; ゃ
+	defb 000h,000h,000h,050h,05ch,06ah,04ch,010h			; ゅ
+	defb 000h,000h,008h,00eh,008h,018h,02eh,010h			; ょ
+	defb 000h,000h,010h,014h,07ah,032h,052h,014h			; ゎ
+; 9B92h. 84 glyphs of 1 bitplane (8 bytes each), tiles 80h-D3h. glyph_rows draws them at Y 20h. 80h-C7h are katakana and C8h-D3h the small katakana.
 glyphs_9b92:
-	defb 000h,0feh,012h,014h,010h,010h,020h,040h			; glyph 00h
-	defb 000h,006h,018h,030h,0d0h,010h,010h,010h			; glyph 01h
-	defb 000h,010h,0feh,082h,082h,002h,004h,038h			; glyph 02h
-	defb 000h,000h,0feh,010h,010h,010h,010h,0feh			; glyph 03h
-	defb 000h,008h,0feh,008h,018h,028h,048h,088h			; glyph 04h
-	defb 000h,010h,07eh,012h,012h,022h,022h,044h			; glyph 05h
-	defb 000h,020h,0fch,010h,010h,07eh,008h,008h			; glyph 06h
-	defb 000h,03eh,042h,082h,002h,004h,008h,030h			; glyph 07h
-	defb 000h,040h,07eh,044h,084h,004h,008h,030h			; glyph 08h
-	defb 000h,000h,0feh,002h,002h,002h,002h,0feh			; glyph 09h
-	defb 000h,044h,0feh,044h,044h,044h,008h,030h			; glyph 0Ah
-	defb 000h,0c0h,020h,0c2h,022h,004h,018h,0e0h			; glyph 0Bh
-	defb 000h,0feh,002h,004h,008h,018h,024h,0c2h			; glyph 0Ch
-	defb 000h,040h,0feh,042h,044h,044h,040h,03eh			; glyph 0Dh
-	defb 000h,082h,042h,042h,022h,004h,008h,030h			; glyph 0Eh
-	defb 000h,03eh,022h,0e2h,012h,00ch,008h,070h			; glyph 0Fh
-	defb 000h,00ch,0f0h,010h,0feh,010h,010h,0e0h			; glyph 10h
-	defb 000h,0a2h,0a2h,0a2h,052h,004h,008h,070h			; glyph 11h
-	defb 000h,07ch,000h,0feh,008h,008h,010h,060h			; glyph 12h
-	defb 000h,040h,040h,070h,048h,044h,040h,040h			; glyph 13h
-	defb 000h,008h,0feh,008h,008h,008h,010h,060h			; glyph 14h
-	defb 000h,000h,07ch,000h,000h,000h,000h,0feh			; glyph 15h
-	defb 000h,0feh,002h,022h,014h,008h,034h,0c2h			; glyph 16h
-	defb 000h,07ch,000h,0feh,004h,038h,054h,092h			; glyph 17h
-	defb 000h,004h,004h,004h,004h,008h,010h,0e0h			; glyph 18h
-	defb 000h,048h,048h,044h,044h,044h,082h,082h			; glyph 19h
-	defb 000h,080h,086h,0f8h,080h,080h,080h,07eh			; glyph 1Ah
-	defb 000h,0feh,002h,002h,002h,004h,008h,030h			; glyph 1Bh
-	defb 000h,020h,050h,048h,088h,004h,002h,002h			; glyph 1Ch
-	defb 000h,010h,0feh,010h,054h,054h,054h,092h			; glyph 1Dh
-	defb 000h,0feh,002h,002h,004h,028h,010h,008h			; glyph 1Eh
-	defb 000h,078h,006h,070h,00ch,000h,078h,006h			; glyph 1Fh
-	defb 000h,020h,020h,040h,044h,084h,082h,0feh			; glyph 20h
-	defb 000h,004h,044h,024h,018h,018h,024h,0c0h			; glyph 21h
-	defb 000h,0feh,020h,020h,0feh,020h,020h,01eh			; glyph 22h
-	defb 000h,040h,0feh,042h,044h,028h,020h,020h			; glyph 23h
-	defb 000h,000h,0f8h,008h,008h,008h,008h,0feh			; glyph 24h
-	defb 000h,000h,0feh,002h,0feh,002h,002h,0feh			; glyph 25h
-	defb 000h,0feh,000h,0feh,002h,004h,008h,030h			; glyph 26h
-	defb 000h,042h,042h,042h,042h,002h,004h,008h			; glyph 27h
-	defb 000h,010h,050h,050h,052h,052h,094h,098h			; glyph 28h
-	defb 000h,080h,080h,080h,080h,084h,098h,0e0h			; glyph 29h
-	defb 000h,000h,0feh,082h,082h,082h,082h,0feh			; glyph 2Ah
-	defb 000h,0feh,082h,082h,002h,004h,008h,030h			; glyph 2Bh
-	defb 000h,0feh,002h,0feh,002h,004h,008h,070h			; glyph 2Ch
-	defb 000h,0c0h,022h,002h,002h,004h,008h,0f0h			; glyph 2Dh
-	defb 001h,012h,07eh,012h,012h,022h,022h,044h			; glyph 2Eh
-	defb 001h,022h,0fch,010h,010h,07eh,008h,008h			; glyph 2Fh
-	defb 001h,03eh,044h,084h,004h,008h,010h,060h			; glyph 30h
-	defb 001h,042h,07eh,044h,084h,004h,008h,030h			; glyph 31h
-	defb 001h,002h,0fch,004h,004h,004h,004h,0fch			; glyph 32h
-	defb 001h,046h,0feh,044h,044h,044h,008h,030h			; glyph 33h
-	defb 000h,0c5h,020h,0c2h,022h,004h,018h,0e0h			; glyph 34h
-	defb 005h,005h,07eh,004h,008h,018h,024h,0c2h			; glyph 35h
-	defb 005h,045h,0feh,042h,044h,044h,040h,03eh			; glyph 36h
-	defb 005h,080h,042h,042h,022h,004h,008h,030h			; glyph 37h
-	defb 005h,03eh,022h,0e2h,012h,00ch,008h,070h			; glyph 38h
-	defb 005h,00ch,0f0h,010h,0feh,010h,010h,0e0h			; glyph 39h
-	defb 000h,0a5h,0a0h,0a2h,052h,004h,008h,070h			; glyph 3Ah
-	defb 005h,07ch,000h,0feh,008h,008h,010h,060h			; glyph 3Bh
-	defb 000h,045h,045h,070h,048h,044h,040h,040h			; glyph 3Ch
-	defb 005h,04dh,048h,044h,044h,044h,082h,082h			; glyph 3Dh
-	defb 005h,085h,086h,0f8h,080h,080h,080h,07eh			; glyph 3Eh
-	defb 005h,005h,0feh,002h,002h,004h,008h,030h			; glyph 3Fh
-	defb 000h,025h,055h,048h,088h,004h,002h,002h			; glyph 40h
-	defb 005h,015h,0feh,010h,054h,054h,054h,092h			; glyph 41h
-	defb 005h,015h,0feh,082h,082h,002h,004h,038h			; glyph 42h
-	defb 002h,04dh,04ah,044h,044h,044h,082h,082h			; glyph 43h
-	defb 002h,085h,086h,0f8h,080h,080h,080h,07eh			; glyph 44h
-	defb 002h,005h,0feh,002h,002h,004h,008h,030h			; glyph 45h
-	defb 000h,022h,055h,04ah,088h,004h,002h,002h			; glyph 46h
-	defb 002h,015h,0feh,010h,054h,054h,054h,092h			; glyph 47h
-	defb 000h,000h,000h,03eh,002h,00ch,008h,010h			; glyph 48h
-	defb 000h,000h,000h,006h,008h,038h,008h,008h			; glyph 49h
-	defb 000h,000h,000h,008h,03eh,022h,002h,01ch			; glyph 4Ah
-	defb 000h,000h,000h,000h,03eh,008h,008h,03eh			; glyph 4Bh
-	defb 000h,000h,000h,004h,03eh,00ch,014h,024h			; glyph 4Ch
-	defb 000h,000h,000h,010h,07ch,014h,024h,048h			; glyph 4Dh
-	defb 000h,000h,000h,020h,03eh,064h,004h,008h			; glyph 4Eh
-	defb 000h,000h,000h,000h,02ah,02ah,002h,01ch			; glyph 4Fh
-	defb 000h,000h,000h,020h,07eh,014h,008h,008h			; glyph 50h
-	defb 000h,000h,000h,000h,03ch,004h,004h,07eh			; glyph 51h
-	defb 000h,000h,000h,07ch,004h,07ch,004h,07ch			; glyph 52h
-	defb 000h,000h,000h,07ch,044h,004h,008h,030h			; glyph 53h
-; 9E32h. 14 glyphs of 1 bitplane (8 bytes each). glyph_run draws them.
+	defb 000h,0feh,012h,014h,010h,010h,020h,040h			; ア
+	defb 000h,006h,018h,030h,0d0h,010h,010h,010h			; イ
+	defb 000h,010h,0feh,082h,082h,002h,004h,038h			; ウ
+	defb 000h,000h,0feh,010h,010h,010h,010h,0feh			; エ
+	defb 000h,008h,0feh,008h,018h,028h,048h,088h			; オ
+	defb 000h,010h,07eh,012h,012h,022h,022h,044h			; カ
+	defb 000h,020h,0fch,010h,010h,07eh,008h,008h			; キ
+	defb 000h,03eh,042h,082h,002h,004h,008h,030h			; ク
+	defb 000h,040h,07eh,044h,084h,004h,008h,030h			; ケ
+	defb 000h,000h,0feh,002h,002h,002h,002h,0feh			; コ
+	defb 000h,044h,0feh,044h,044h,044h,008h,030h			; サ
+	defb 000h,0c0h,020h,0c2h,022h,004h,018h,0e0h			; シ
+	defb 000h,0feh,002h,004h,008h,018h,024h,0c2h			; ス
+	defb 000h,040h,0feh,042h,044h,044h,040h,03eh			; セ
+	defb 000h,082h,042h,042h,022h,004h,008h,030h			; ソ
+	defb 000h,03eh,022h,0e2h,012h,00ch,008h,070h			; タ
+	defb 000h,00ch,0f0h,010h,0feh,010h,010h,0e0h			; チ
+	defb 000h,0a2h,0a2h,0a2h,052h,004h,008h,070h			; ツ
+	defb 000h,07ch,000h,0feh,008h,008h,010h,060h			; テ
+	defb 000h,040h,040h,070h,048h,044h,040h,040h			; ト
+	defb 000h,008h,0feh,008h,008h,008h,010h,060h			; ナ
+	defb 000h,000h,07ch,000h,000h,000h,000h,0feh			; ニ
+	defb 000h,0feh,002h,022h,014h,008h,034h,0c2h			; ヌ
+	defb 000h,07ch,000h,0feh,004h,038h,054h,092h			; ネ
+	defb 000h,004h,004h,004h,004h,008h,010h,0e0h			; ノ
+	defb 000h,048h,048h,044h,044h,044h,082h,082h			; ハ
+	defb 000h,080h,086h,0f8h,080h,080h,080h,07eh			; ヒ
+	defb 000h,0feh,002h,002h,002h,004h,008h,030h			; フ
+	defb 000h,020h,050h,048h,088h,004h,002h,002h			; ヘ
+	defb 000h,010h,0feh,010h,054h,054h,054h,092h			; ホ
+	defb 000h,0feh,002h,002h,004h,028h,010h,008h			; マ
+	defb 000h,078h,006h,070h,00ch,000h,078h,006h			; ミ
+	defb 000h,020h,020h,040h,044h,084h,082h,0feh			; ム
+	defb 000h,004h,044h,024h,018h,018h,024h,0c0h			; メ
+	defb 000h,0feh,020h,020h,0feh,020h,020h,01eh			; モ
+	defb 000h,040h,0feh,042h,044h,028h,020h,020h			; ヤ
+	defb 000h,000h,0f8h,008h,008h,008h,008h,0feh			; ユ
+	defb 000h,000h,0feh,002h,0feh,002h,002h,0feh			; ヨ
+	defb 000h,0feh,000h,0feh,002h,004h,008h,030h			; ラ
+	defb 000h,042h,042h,042h,042h,002h,004h,008h			; リ
+	defb 000h,010h,050h,050h,052h,052h,094h,098h			; ル
+	defb 000h,080h,080h,080h,080h,084h,098h,0e0h			; レ
+	defb 000h,000h,0feh,082h,082h,082h,082h,0feh			; ロ
+	defb 000h,0feh,082h,082h,002h,004h,008h,030h			; ワ
+	defb 000h,0feh,002h,0feh,002h,004h,008h,070h			; ヲ
+	defb 000h,0c0h,022h,002h,002h,004h,008h,0f0h			; ン
+	defb 001h,012h,07eh,012h,012h,022h,022h,044h			; ガ
+	defb 001h,022h,0fch,010h,010h,07eh,008h,008h			; ギ
+	defb 001h,03eh,044h,084h,004h,008h,010h,060h			; グ
+	defb 001h,042h,07eh,044h,084h,004h,008h,030h			; ゲ
+	defb 001h,002h,0fch,004h,004h,004h,004h,0fch			; ゴ
+	defb 001h,046h,0feh,044h,044h,044h,008h,030h			; ザ
+	defb 000h,0c5h,020h,0c2h,022h,004h,018h,0e0h			; ジ
+	defb 005h,005h,07eh,004h,008h,018h,024h,0c2h			; ズ
+	defb 005h,045h,0feh,042h,044h,044h,040h,03eh			; ゼ
+	defb 005h,080h,042h,042h,022h,004h,008h,030h			; ゾ
+	defb 005h,03eh,022h,0e2h,012h,00ch,008h,070h			; ダ
+	defb 005h,00ch,0f0h,010h,0feh,010h,010h,0e0h			; ヂ
+	defb 000h,0a5h,0a0h,0a2h,052h,004h,008h,070h			; ヅ
+	defb 005h,07ch,000h,0feh,008h,008h,010h,060h			; デ
+	defb 000h,045h,045h,070h,048h,044h,040h,040h			; ド
+	defb 005h,04dh,048h,044h,044h,044h,082h,082h			; バ
+	defb 005h,085h,086h,0f8h,080h,080h,080h,07eh			; ビ
+	defb 005h,005h,0feh,002h,002h,004h,008h,030h			; ブ
+	defb 000h,025h,055h,048h,088h,004h,002h,002h			; ベ
+	defb 005h,015h,0feh,010h,054h,054h,054h,092h			; ボ
+	defb 005h,015h,0feh,082h,082h,002h,004h,038h			; ヴ
+	defb 002h,04dh,04ah,044h,044h,044h,082h,082h			; パ
+	defb 002h,085h,086h,0f8h,080h,080h,080h,07eh			; ピ
+	defb 002h,005h,0feh,002h,002h,004h,008h,030h			; プ
+	defb 000h,022h,055h,04ah,088h,004h,002h,002h			; ペ
+	defb 002h,015h,0feh,010h,054h,054h,054h,092h			; ポ
+	defb 000h,000h,000h,03eh,002h,00ch,008h,010h			; ァ
+	defb 000h,000h,000h,006h,008h,038h,008h,008h			; ィ
+	defb 000h,000h,000h,008h,03eh,022h,002h,01ch			; ゥ
+	defb 000h,000h,000h,000h,03eh,008h,008h,03eh			; ェ
+	defb 000h,000h,000h,004h,03eh,00ch,014h,024h			; ォ
+	defb 000h,000h,000h,010h,07ch,014h,024h,048h			; ヵ
+	defb 000h,000h,000h,020h,03eh,064h,004h,008h			; ヶ
+	defb 000h,000h,000h,000h,02ah,02ah,002h,01ch			; ッ
+	defb 000h,000h,000h,020h,07eh,014h,008h,008h			; ャ
+	defb 000h,000h,000h,000h,03ch,004h,004h,07eh			; ュ
+	defb 000h,000h,000h,07ch,004h,07ch,004h,07ch			; ョ
+	defb 000h,000h,000h,07ch,044h,004h,008h,030h			; ヮ
+; 9E32h. 14 glyphs of 1 bitplane (8 bytes each), tiles E0h-EDh. glyph_rows draws them at Y 38h. Punctuation.
 glyphs_9e32:
-	defb 018h,018h,018h,018h,018h,000h,018h,000h			; glyph 00h
-	defb 000h,03eh,063h,063h,00eh,008h,000h,008h			; glyph 01h
-	defb 000h,07ch,044h,05ch,050h,050h,050h,070h			; glyph 02h
-	defb 000h,00eh,00ah,00ah,00ah,03ah,022h,03eh			; glyph 03h
-	defb 000h,000h,000h,000h,000h,018h,018h,000h			; glyph 04h
-	defb 000h,000h,000h,000h,000h,000h,020h,010h			; glyph 05h
-	defb 000h,000h,000h,000h,000h,060h,090h,060h			; glyph 06h
-	defb 000h,060h,020h,040h,000h,000h,000h,000h			; glyph 07h
-	defb 000h,070h,060h,040h,040h,040h,060h,070h			; glyph 08h
-	defb 000h,00eh,006h,002h,002h,002h,006h,00eh			; glyph 09h
-	defb 000h,008h,00ch,0feh,0ffh,0feh,00ch,008h			; glyph 0Ah
-	defb 000h,000h,000h,000h,07fh,000h,000h,000h			; glyph 0Bh
-	defb 07eh,081h,085h,095h,0bdh,091h,081h,07eh			; glyph 0Ch
-	defb 000h,010h,01eh,022h,054h,008h,004h,000h			; glyph 0Dh
+	defb 018h,018h,018h,018h,018h,000h,018h,000h			; ！
+	defb 000h,03eh,063h,063h,00eh,008h,000h,008h			; ？
+	defb 000h,07ch,044h,05ch,050h,050h,050h,070h			; 「
+	defb 000h,00eh,00ah,00ah,00ah,03ah,022h,03eh			; 」
+	defb 000h,000h,000h,000h,000h,018h,018h,000h			; 。
+	defb 000h,000h,000h,000h,000h,000h,020h,010h			; 、
+	defb 000h,000h,000h,000h,000h,060h,090h,060h			; ・
+	defb 000h,060h,020h,040h,000h,000h,000h,000h			; glyph E7h
+	defb 000h,070h,060h,040h,040h,040h,060h,070h			; （
+	defb 000h,00eh,006h,002h,002h,002h,006h,00eh			; ）
+	defb 000h,008h,00ch,0feh,0ffh,0feh,00ch,008h			; glyph EAh
+	defb 000h,000h,000h,000h,07fh,000h,000h,000h			; ー
+	defb 07eh,081h,085h,095h,0bdh,091h,081h,07eh			; glyph ECh
+	defb 000h,010h,01eh,022h,054h,008h,004h,000h			; glyph EDh
 ; 9EA2h. Color-set table, 3 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
 color_sets_9ea2:
 	defw colors_9ea8,colors_9eaa,colors_9eae

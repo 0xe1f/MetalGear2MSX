@@ -3078,12 +3078,12 @@ glyph_rows:
 	ld hl,bank_2e_2f.glyphs_9e32
 	ld b,00eh
 	call glyph_7
-; 722Ch. Page pair 2C. Draw 80h glyphs from BADBh at Y 40h.
+; 722Ch. Page pair 2C. Draw 80h kanji from glyphs_badb at Y 40h.
 ; Return through banks 1-3.
 glyphs_y40:
 	call page_pair_2c
 	ld e,040h
-	ld hl,0badbh
+	ld hl,bank_2c_2d.glyphs_badb
 	ld b,080h
 	call glyph_7
 	jp page_123

@@ -5,8 +5,6 @@
 ; str_XXXX   list_blit strings: tile ids, FEh new row, F8h escape, FFh end.
 ; lmmm_XXXX  list_lmmm lists: X, Y, tile ids, FEh then a new X, Y, FFh end.
 
-tile_ascii	equ 256-36h		; ABYTE offset: a letter tile is its ASCII code minus 36h (A is 0Bh)
-
 ; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table blit_16 indexes by actor.field_11, 8004h a table blit_caa3 indexes by A, 8006h and 8008h two texts (blit_two, blit_08), 800Ah a table blit_two and blit_c94 index by A.
 slots_8000:
 	defw table_877c
@@ -425,220 +423,404 @@ table_81e1:
 	defw text_8403
 ; 8227h. Box text.
 text_8227:
-	defb 0dch,08ch,081h,089h,082h,03dh,0f8h,034h,03eh,036h,046h,034h,026h,02ah,04bh,039h			; no type byte, default speed
-	defb 053h,02ch,0feh			; newline
-	defb 0f8h,049h,071h,037h,026h,04dh,038h,085h,0b6h,03fh,02ch,04ah,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "スイコウの"
+	defb kanji,034h
+	text "はつめたいからながく"
+	defb newline                    ; next row
+	defb kanji,049h
+	text "っているとカゼひくよ"
+	defb end_delay                  ; close the box after a delay
 ; 8247h. Box text.
 text_8247:
-	defb 0dch,029h,03ah,026h,035h,072h,052h,0e5h,025h,03dh,0bfh,0aah,0adh,0bch,03dh,029h			; no type byte, default speed
-	defb 03ch,0feh			; newline
-	defb 06fh,035h,072h,052h,038h,093h,0a2h,0b8h,090h,0e1h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "おにいちゃん、あのブロンドのおね"
+	defb newline                    ; next row
+	text "ぇちゃんとトモダチ？"
+	defb end_delay                  ; close the box after a delay
 ; 8264h. Box text.
 text_8264:
-	defb 0dch,02eh,03dh,08ch,081h,089h,082h,03eh,0b4h,0cbh,0cfh,093h,0f8h,034h,0a7h,0d1h			; no type byte, default speed
-	defb 082h,060h,0feh			; newline
-	defb 045h,02eh,027h,03dh,0beh,0a8h,038h,036h,039h,053h,071h,037h,04dh,052h,05dh,071h
-	defb 0feh			; newline
-	defb 037h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "このスイコウはジェット"
+	defb kanji,034h
+	text "リュウで"
+	defb newline                    ; next row
+	text "むこうのビルとつながってるんだっ"
+	defb newline                    ; next row
+	text "て"
+	defb end_delay                  ; close the box after a delay
 ; 828Ah. Box text.
 text_828a:
-	defb 0dch,02ah,034h,0f8h,067h,03dh,029h,059h,035h,072h,052h,03ah,09fh,0bch,0a7h,03dh			; no type byte, default speed
-	defb 09bh,087h,0feh			; newline
-	defb 03dh,0f8h,052h,053h,02bh,034h,04bh,036h,034h,028h,037h,02ch,04eh,071h,037h,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 029h,03ch,028h,035h,072h,052h,03eh,02eh,02eh,03ah,03eh,026h,039h,026h,0feh			; newline
-	defb 071h,037h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "かた"
+	defb kanji,067h
+	text "のおじちゃんにミドリのフク"
+	defb newline                    ; next row
+	text "の"
+	defb kanji,052h
+	text "がきたらつたえてくれって・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "おねえちゃんはここにはいない"
+	defb newline                    ; next row
+	text "って"
+	defb end_delay                  ; close the box after a delay
 ; 82C0h. Box text.
 text_82c0:
-	defb 003h,0dch,08ch,081h,089h,082h,03dh,0f8h,007h,03ah,03ch,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 040h,04dh,026h,0f8h,045h,0f8h,007h,0f8h,034h,0f8h,04bh,053h,025h,04dh,052h,05dh
-	defb 071h,037h,02fh,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 0dch
+	text "スイコウの"
+	defb kanji,007h
+	text "にね。。。"
+	defb newline                    ; next row
+	text "ふるい"
+	defb kanji,045h
+	defb kanji,007h
+	defb kanji,034h
+	defb kanji,04bh
+	text "があるんだってさ"
+	defb end_delay                  ; close the box after a delay
 ; 82E3h. Box text.
 text_82e3:
-	defb 0dch,039h,053h,04eh,03ah,02fh,02ah,04bh,071h,037h,03eh,026h,02dh,039h,026h,0feh			; no type byte, default speed; newline
-	defb 071h,037h,0e5h,02ah,034h,0f8h,067h,03dh,029h,059h,035h,072h,052h,053h,0e6h,0fdh			; wait for a key, clear the box
-	defb 039h,053h,04eh,03ah,0f8h,033h,051h,043h,02ah,032h,04dh,038h,0f8h,018h,028h,039h
-	defb 02ah,0feh			; newline
-	defb 071h,034h,047h,03dh,053h,0f8h,018h,028h,037h,02ch,04dh,071h,037h,0e4h,0e4h,0e4h
-	defb 0feh			; newline
-	defb 039h,052h,03dh,02eh,038h,02ah,050h,02ah,04dh,0e1h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ながれにさからってはいけない"
+	defb newline                    ; next row
+	text "って、かた"
+	defb kanji,067h
+	text "のおじちゃんが・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ながれに"
+	defb kanji,033h
+	text "をまかせると"
+	defb kanji,018h
+	text "えなか"
+	defb newline                    ; next row
+	text "ったものが"
+	defb kanji,018h
+	text "えてくるって。。。"
+	defb newline                    ; next row
+	text "なんのことかわかる？"
+	defb end_delay                  ; close the box after a delay
 ; 8331h. Box text that no traced table points at. It follows the text before it.
 unrefd_8331:
-	defb 039h,052h,03dh,02eh,038h,02ah,050h,02ah,04dh,0e1h,0ffh			; no type byte, default speed; end, the box closes after a delay
+	text "なんのことかわかる？"
+	defb end_delay                  ; close the box after a delay
 ; 833Ch. Box text that no traced table points at. It follows the text before it.
 unrefd_833c:
-	defb 039h,052h,03dh,02eh,038h,02ah,050h,02ah,04dh,0e1h,0ffh			; no type byte, default speed; end, the box closes after a delay
+	text "なんのことかわかる？"
+	defb end_delay                  ; close the box after a delay
 ; 8347h. Box text.
 text_8347:
-	defb 0dch,02eh,02eh,02ah,04bh,0e5h,0f8h,036h,0f8h,062h,03dh,038h,02eh,04fh,03ah,0f8h,057h,0f8h,05ch,03dh			; no type byte, default speed
-	defb 08bh,0feh			; newline
-	defb 081h,087h,0f8h,02dh,053h,025h,04dh,03dh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ここから、"
+	defb kanji,036h
+	defb kanji,062h
+	text "のところに"
+	defb kanji,057h
+	defb kanji,05ch
+	text "のシ"
+	defb newline                    ; next row
+	text "イク"
+	defb kanji,02dh
+	text "があるの"
+	defb end_delay                  ; close the box after a delay
 ; 8366h. Box text.
 text_8366:
-	defb 0dch,02eh,02eh,03eh,03ch,0e5h,0f8h,06bh,03ah,039h,04dh,038h,0b4h,085h,099h,091h			; no type byte, default speed
-	defb 0bbh,0adh,0feh			; newline
-	defb 039h,052h,05dh,0e6h,05dh,02ah,04bh,0bbh,0adh,0a7h,0d2h,087h,03dh,026h,04dh,0a9h
-	defb 0feh			; newline
-	defb 0ebh,0b3h,0ebh,09bh,0cbh,0adh,08ch,03eh,02bh,028h,04dh,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 033h,027h,039h,071h,034h,04bh,0c1h,087h,04bh,047h,0f8h,046h,060h,025h,033h,065h
-	defb 04dh,0feh			; newline
-	defb 052h,05dh,0e6h,0f8h,018h,036h,02ah,04dh,038h,029h,02eh,04bh,04eh,04dh,02dh,061h
-	defb 0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ここはね、"
+	defb kanji,06bh
+	text "になるとジカハツデン"
+	defb newline                    ; next row
+	text "なんだ・だからデンリョクのいるレ"
+	defb newline                    ; next row
+	text "ーザーフェンスはきえるんだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "そうなったらボクらも"
+	defb kanji,046h
+	text "であそべる"
+	defb newline                    ; next row
+	text "んだ・"
+	defb kanji,018h
+	text "つかるとおこられるけど"
+	defb end_delay                  ; close the box after a delay
 ; 83BCh. Box text.
 text_83bc:
-	defb 0dch,02ah,034h,0f8h,067h,03dh,029h,059h,035h,072h,052h,03eh,0c1h,087h,04bh,03dh			; no type byte, default speed
-	defb 029h,048h,0feh			; newline
-	defb 053h,050h,04ch,02fh,0e6h,029h,059h,035h,072h,052h,03eh,0f8h,044h,0f8h,052h,053h
-	defb 02bh,04bh,0feh			; newline
-	defb 026h,039h,052h,05dh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "かた"
+	defb kanji,067h
+	text "のおじちゃんはボクらのおや"
+	defb newline                    ; next row
+	text "がわりさ・おじちゃんは"
+	defb kanji,044h
+	defb kanji,052h
+	text "がきら"
+	defb newline                    ; next row
+	text "いなんだ"
+	defb end_delay                  ; close the box after a delay
 ; 83E7h. Box text.
 text_83e7:
-	defb 0dch,0f8h,06bh,0e5h,040h,02ch,04fh,027h,053h,039h,02ch,02ah,04bh,0e4h,0e4h,0e4h			; no type byte, default speed
-	defb 0feh			; newline
-	defb 02eh,050h,02ch,037h,03ch,045h,04eh,039h,026h,03dh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	defb kanji,06bh
+	text "、ふくろうがなくから。。。"
+	defb newline                    ; next row
+	text "こわくてねむれないの"
+	defb end_delay                  ; close the box after a delay
 ; 8403h. Box text.
 text_8403:
-	defb 0dch,033h,02eh,03dh,0c0h,0a6h,0adh,0b8h,03eh,0c3h,0a6h,08bh,0d1h,0ebh,093h,02eh			; no type byte, default speed
-	defb 027h,0feh			; newline
-	defb 02ah,0f8h,06fh,03ah,036h,02ch,04bh,04eh,034h,052h,05dh,04ah,0e6h,0fdh			; wait for a key, clear the box
-	defb 060h,047h,099h,0adh,0b0h,0a6h,081h,0b8h,0ebh,05dh,071h,034h,04bh,0e4h,0e4h,0e4h
-	defb 0feh			; newline
-	defb 047h,071h,038h,038h,029h,02ch,041h,026h,02dh,04dh,05dh,04fh,027h,039h,06ch,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "そこのベランダはパラシュートこう"
+	defb newline                    ; next row
+	text "か"
+	defb kanji,06fh
+	text "につくられたんだよ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "でもハングライダーだったら。。。"
+	defb newline                    ; next row
+	text "もっととおくへいけるだろうなぁ"
+	defb end_delay                  ; close the box after a delay
 ; 8444h. Box text.
 text_8444:
-	defb 0dch,02eh,03dh,0f8h,03eh,043h,060h,02eh,03dh,0f8h,050h,03ah,0c0h,0a6h,0adh,0b8h			; no type byte, default speed
-	defb 053h,025h,071h,0feh			; newline
-	defb 034h,052h,05dh,02dh,061h,0f8h,07dh,0f8h,07ch,053h,027h,046h,04bh,04eh,034h,052h
-	defb 05dh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "この"
+	defb kanji,03eh
+	text "までこの"
+	defb kanji,050h
+	text "にベランダがあっ"
+	defb newline                    ; next row
+	text "たんだけど"
+	defb kanji,07dh
+	defb kanji,07ch
+	text "がうめられたんだ"
+	defb end_delay                  ; close the box after a delay
 ; 846Ah. Box text.
 text_846a:
-	defb 0dch,02eh,03dh,0f8h,050h,03ah,09fh,0bch,0a7h,03dh,0c3h,081h,094h,0cfh,0c5h,0a8h			; no type byte, default speed
-	defb 044h,0feh			; newline
-	defb 034h,026h,039h,047h,03dh,053h,026h,071h,067h,026h,025h,071h,034h,052h,05dh,02dh
-	defb 0feh			; newline
-	defb 061h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "この"
+	defb kanji,050h
+	text "にミドリのパイナップルみ"
+	defb newline                    ; next row
+	text "たいなものがいっぱいあったんだけ"
+	defb newline                    ; next row
+	text "ど"
+	defb end_delay                  ; close the box after a delay
 ; 848Fh. Box text.
 text_848f:
-	defb 0dch,0afh,0bfh,0e4h,09fh,0ebh,0e4h,086h,0d2h,089h,0a9h,0ebh,093h,0e0h,0feh			; no type byte, default speed; newline
-	defb 03ah,026h,035h,072h,052h,0e5h
-	abyte tile_ascii "B"
-	defb 002h,0a9h,0ebh,08bh,0d2h,0adh,047h,071h,037h
-	defb 0feh			; newline
-	defb 039h,026h,0e1h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "B"
-	defb 002h,0a9h,0ebh,08bh,0d2h,0adh,03ah,090h,0d2h,089h,0a9h,0ebh,093h,053h,03eh
-	defb 0feh			; newline
-	defb 026h,071h,037h,04dh,052h,05dh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ギブ。ミー。キョコレート！"
+	defb newline                    ; next row
+	text "にいちゃん、B1レーションもって"
+	defb newline                    ; next row
+	text "ない？"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "B1レーションにチョコレートがは"
+	defb newline                    ; next row
+	text "いってるんだ"
+	defb end_delay                  ; close the box after a delay
 ; 84CBh. Box text that no traced table points at. It follows the text before it.
 unrefd_84cb:
-	defb 026h,071h,037h,04dh,052h,05dh,0ffh			; no type byte, default speed; end, the box closes after a delay
+	text "いってるんだ"
+	defb end_delay                  ; close the box after a delay
 ; 84D2h. Box text.
 text_84d2:
-	defb 0dch,0f8h,02ch,0f8h,06eh,0f8h,02dh,03dh,0f8h,046h,03eh,097h,0b5h,09fh,053h,029h			; no type byte, default speed
-	defb 029h,026h,052h,05dh,0e6h,0feh			; newline
-	defb 097h,0b5h,09fh,03eh,08ch,03ah,039h,052h,060h,047h,047h,035h,02eh,052h,059h,072h
-	defb 0feh			; newline
-	defb 027h,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 05dh,02ah,04bh,097h,0b5h,09fh,04ah,02dh,03ah,098h,082h,0a7h,0d1h,082h,08ah,0adh
-	defb 0feh			; newline
-	defb 051h,029h,026h,037h,025h,04dh,052h,05dh,071h,037h,02fh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	defb kanji,02ch
+	defb kanji,06eh
+	defb kanji,02dh
+	text "の"
+	defb kanji,046h
+	text "はネズミがおおいんだ・"
+	defb newline                    ; next row
+	text "ネズミはスになんでももちこんじゃ"
+	defb newline                    ; next row
+	text "うんだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "だからネズミよけにノウリュウサン"
+	defb newline                    ; next row
+	text "をおいてあるんだってさ"
+	defb end_delay                  ; close the box after a delay
 ; 851Bh. Box text.
 text_851b:
-	defb 0dch,02eh,02eh,03eh,033h,02eh,039h,030h,03bh,043h,05dh,02ah,04bh,035h,02ah,05fh			; no type byte, default speed
-	defb 02ch,0feh			; newline
-	defb 038h,0f8h,011h,039h,026h,052h,05dh,071h,037h,0e6h,0feh			; newline
-	defb 02dh,061h,0e4h,0e4h,0c1h,087h,034h,030h,02ah,03ah,0f8h,018h,034h,052h,05dh,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 0f8h,044h,02bh,039h,093h,0a6h,0cfh,087h,053h,02eh,03dh,0f8h,02eh,051h,0f8h,07dh,071h
-	defb 037h,026h,0feh			; newline
-	defb 02ch,03dh,051h,0e6h,030h,052h,059h,037h,02ch,04eh,04dh,0e1h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ここはそこなしぬまだからちかづく"
+	defb newline                    ; next row
+	text "と"
+	defb kanji,011h
+	text "ないんだって・"
+	defb newline                    ; next row
+	text "けど。。ボクたしかに"
+	defb kanji,018h
+	text "たんだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,044h
+	text "きなトラックがこの"
+	defb kanji,02eh
+	text "を"
+	defb kanji,07dh
+	text "ってい"
+	defb newline                    ; next row
+	text "くのを・しんじてくれる？"
+	defb end_delay                  ; close the box after a delay
 ; 856Ah. Box text.
 text_856a:
-	defb 0dch,02eh,02eh,02ah,04bh,04ah,02ch,093h,0a6h,0cfh,087h,053h,060h,03eh,026h,04ch			; no type byte, default speed
-	defb 030h,0feh			; newline
-	defb 037h,04dh,04ah,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ここからよくトラックがではいりし"
+	defb newline                    ; next row
+	text "てるよ"
+	defb end_delay                  ; close the box after a delay
 ; 8580h. Box text.
 text_8580:
-	defb 0dch,08fh,081h,087h,082h,09fh,08ah,081h,0a8h,0e5h,08ch,092h,0c9h,0adh,0aeh,0ebh			; no type byte, default speed
-	defb 0feh			; newline
-	defb 05dh,04fh,071h,0e1h,0fdh			; wait for a key, clear the box
-	defb 02eh,03dh,0f8h,03eh,0e5h,0f8h,03ah,08bh,0d0h,03ah,08eh,082h,0beh,031h,04dh,038h
-	defb 02ah,039h,0feh			; newline
-	defb 052h,02ah,060h,0e5h,0b3h,0adh,0b4h,0bdh,0ebh,0beh,0a8h,03dh,002h
-	abyte tile_ascii "F"
-	defb 03dh,0f8h,036h,0feh			; newline
-	defb 0aeh,0abh,03dh,089h,082h,0b4h,0d2h,082h,03ah,047h,071h,037h,071h,034h,04ah,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "タイクウミサイル、スティンガー"
+	defb newline                    ; next row
+	text "だろっ？"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "この"
+	defb kanji,03eh
+	text "、"
+	defb kanji,03ah
+	text "シャにソウビするとかな"
+	defb newline                    ; next row
+	text "んかで、ザンジバービルの1Fの"
+	defb kanji,036h
+	defb newline                    ; next row
+	text "ガワのコウジョウにもってったよ"
+	defb end_delay                  ; close the box after a delay
 ; 85CBh. Box text.
 text_85cb:
-	defb 002h,0dch,050h,034h,030h,0e5h,0b4h,0d1h,082h,051h,047h,071h,034h,0f8h,052h,0e5h			; type 2 (fast)
-	defb 0feh			; newline
-	defb 0f8h,044h,02bh,04bh,026h,0e0h,0e0h,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 0dch
+	text "わたし、ジュウをもった"
+	defb kanji,052h
+	text "、"
+	defb newline                    ; next row
+	defb kanji,044h
+	text "きらい！！"
+	defb end_delay                  ; close the box after a delay
 ; 85E4h. Box text.
 text_85e4:
-	defb 0dch,09ah,09fh,091h,051h,029h,030h,028h,037h,025h,056h,04dh,0e1h,0fdh			; no type byte, default speed; wait for a key, clear the box
-	defb 094h,08fh,0ebh,08bh,0d0h,03ch,06fh,035h,072h,052h,03dh,03ch,0e6h,0feh			; newline
-	defb 0bfh,0aah,0ebh,090h,03ch,0e4h,0e4h,08ah,082h,094h,048h,0a9h,081h,093h,082h,089h
-	defb 0feh			; newline
-	defb 03ah,0f8h,049h,04dh,038h,02ah,034h,035h,053h,02ah,050h,04dh,03dh,04ah,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ヒミツをおしえてあげる？"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ナターシャねぇちゃんのね・"
+	defb newline                    ; next row
+	text "ブローチね。。サウナやレイトウコ"
+	defb newline                    ; next row
+	text "に"
+	defb kanji,049h
+	text "るとかたちがかわるのよ"
+	defb end_delay                  ; close the box after a delay
 ; 8620h. Box text.
 text_8620:
-	defb 002h,0dch,025h,071h,0e5h,044h,036h,02ah,071h,035h,072h,071h,034h,0e0h,0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,02ah,02ch,04eh,052h,066h,030h,037h,034h,03dh,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 0dch
+	text "あっ、みつかっちゃった！"
+	defb newline                    ; next row
+	text "。。。かくれんぼしてたの"
+	defb end_delay                  ; close the box after a delay
 ; 863Ch. Box text.
 text_863c:
-	defb 0dch,094h,08fh,0ebh,08bh,0d0h,03ch,028h,035h,072h,052h,03dh,0aah,0cfh,085h,0ebh			; no type byte, default speed
-	defb 03eh,0feh			; newline
-	defb 026h,035h,062h,052h,0f8h,004h,0f8h,02eh,04ah,0e6h,08ah,082h,094h,02ah,04bh,0f8h,02eh,053h
-	defb 071h,0feh			; newline
-	defb 037h,02bh,034h,0f8h,028h,03ah,04ah,02ch,0f8h,018h,034h,050h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ナターシャねえちゃんのロッカーは"
+	defb newline                    ; next row
+	text "いちばん"
+	defb kanji,004h
+	defb kanji,02eh
+	text "よ・サウナから"
+	defb kanji,02eh
+	text "がっ"
+	defb newline                    ; next row
+	text "てきた"
+	defb kanji,028h
+	text "によく"
+	defb kanji,018h
+	text "たわ"
+	defb end_delay                  ; close the box after a delay
 ; 866Fh. Box text.
 text_866f:
-	defb 0dch,02eh,02eh,03ah,03eh,093h,081h,0a9h,053h,03fh,038h,036h,030h,02ah,039h,026h			; no type byte, default speed
-	defb 03dh,0feh			; newline
-	defb 0e6h,02eh,03dh,02ah,026h,03dh,0f8h,050h,0f8h,04ah,03ah,025h,04dh,052h,05dh,02dh
-	defb 061h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,0f8h,06bh,0e5h,02eh,050h,02ch,037h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ここにはトイレがひとつしかないの"
+	defb newline                    ; next row
+	text "・このかいの"
+	defb kanji,050h
+	defb kanji,04ah
+	text "にあるんだけど"
+	defb newline                    ; next row
+	text "。。。"
+	defb kanji,06bh
+	text "、こわくて"
+	defb end_delay                  ; close the box after a delay
 ; 869Eh. Box text.
 text_869e:
-	defb 0dch,02eh,03dh,084h,087h,03ah,09eh,097h,086h,0adh,03dh,0f8h,012h,08fh,081h,02fh			; no type byte, default speed
-	defb 052h,053h,0feh			; newline
-	defb 026h,071h,067h,026h,025h,04dh,04ah,0e6h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "このオクにマネキンの"
+	defb kanji,012h
+	text "タイさんが"
+	defb newline                    ; next row
+	text "いっぱいあるよ・"
+	defb end_delay                  ; close the box after a delay
 ; 86BAh. Box text.
 text_86ba:
-	defb 0dch,02eh,02eh,03dh,0f8h,044h,0f8h,052h,034h,035h,03eh,089h,0cfh,085h,053h,02ah			; no type byte, default speed
-	defb 02ah,04dh,038h,0feh			; newline
-	defb 086h,0a7h,091h,030h,037h,030h,043h,027h,052h,05dh,0e6h,0feh			; newline
-	defb 033h,04eh,053h,02bh,043h,04ch,039h,052h,05dh,071h,037h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "ここの"
+	defb kanji,044h
+	defb kanji,052h
+	text "たちはコッカがかかると"
+	defb newline                    ; next row
+	text "キリツしてしまうんだ・"
+	defb newline                    ; next row
+	text "それがきまりなんだって"
+	defb end_delay                  ; close the box after a delay
 ; 86E6h. Box text.
 text_86e6:
-	defb 0dch,085h,0b6h,051h,03fh,026h,034h,0f8h,028h,03eh,081h,0a0h,0f8h,02ah,03ah,026h			; no type byte, default speed
-	defb 071h,037h,087h,0feh			; newline
-	defb 08ch,0a7h,051h,047h,04bh,028h,062h,026h,026h,052h,05dh,0ffh			; end, the box closes after a delay
+	defb 0dch
+	text "カゼをひいた"
+	defb kanji,028h
+	text "はイム"
+	defb kanji,02ah
+	text "にいってク"
+	defb newline                    ; next row
+	text "スリをもらえばいいんだ"
+	defb end_delay                  ; close the box after a delay
 ; 8706h. Box text that no traced table points at. It follows the text before it.
 unrefd_8706:
-	defb 0dch,0f8h,06bh,060h,047h,0f8h,018h,028h,04dh,08eh,082h,0aeh,0adh,086h,0d2h,082h			; no type byte, default speed
-	defb 071h,037h,030h,0feh			; newline
-	defb 071h,037h,04dh,0e1h,0ffh			; end, the box closes after a delay
+	defb 0dch
+	defb kanji,06bh
+	text "でも"
+	defb kanji,018h
+	text "えるソウガンキョウってし"
+	defb newline                    ; next row
+	text "ってる？"
+	defb end_delay                  ; close the box after a delay
 ; 871Fh. Box text.
 text_871f:
-	defb 003h,076h,052h,0e1h,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 099h,093h,03dh,0f8h,041h,03ah,085h,09fh,053h,030h,062h,071h,037h,025h,04dh,05ch
-	defb 0fdh			; wait for a key, clear the box
-	abyte tile_ascii "HELP"
-	defb 0e0h,000h
-	abyte tile_ascii "WIS"
-	defb 0e5h,001h
-	abyte tile_ascii "HI"
-	defb 001h,0feh			; newline
-	abyte tile_ascii "KIO"
-	defb 000h
-	abyte tile_ascii "MARV"
-	defb 0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "H"
-	defb 05dh,02dh,053h,0f8h,055h,0f8h,05dh,059h,0e1h,0feh			; newline
-	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,060h,052h,0f8h,019h,039h,03dh,02ah,0e1h
-	defb 0feh			; newline
-	defb 039h,052h,03dh,0f8h,002h,0f8h,063h,05dh,04fh,027h,02ah,0e1h,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "ん？。。。"
+	defb newline                    ; next row
+	text "ハトの"
+	defb kanji,041h
+	text "にカミがしばってあるぞ"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "HELP！ WIS、0HI0"
+	defb newline                    ; next row
+	text "KIO MARV。。。"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "Hだけが"
+	defb kanji,055h
+	defb kanji,05dh
+	text "じ？"
+	defb newline                    ; next row
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のでん"
+	defb kanji,019h
+	text "なのか？"
+	defb newline                    ; next row
+	text "なんの"
+	defb kanji,002h
+	defb kanji,063h
+	text "だろうか？"
+	defb end_delay                  ; close the box after a delay
 ; 877Ch. 24 words, each a text or script in this pair.
 table_877c:
 	defw text_87ac
@@ -667,1713 +849,2926 @@ table_877c:
 	defw text_9182
 ; 87ACh. Box text.
 text_87ac:
-	defb 003h,07dh,040h,040h,0e4h,0e4h,0e4h,029h,04fh,02ah,039h,0e5h,0feh			; type 3 (slow); newline
-	abyte tile_ascii "FOX"
-	defb 000h
-	abyte tile_ascii "HOUNDER"
-	defb 0e0h,0fch			; wait for a key, clear the box, new type
-	defb 07dh,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03eh,02eh,02eh,03ah,03eh,026h,039h,026h
-	defb 071h,0e0h,0feh			; newline
-	defb 02eh,052h,039h,0f8h,07fh,071h,06bh,026h,099h,0cfh,08bh,0adh,086h,060h,05dh,043h
-	defb 033h,0feh			; newline
-	defb 027h,038h,03eh
-	abyte tile_ascii "FOX"
-	defb 000h
-	abyte tile_ascii "HOUND"
-	defb 047h,08eh,082h,093h
-	defb 0feh			; newline
-	defb 082h,0e5h,0b4h,0b8h,081h,029h,02ch,04eh,05dh,039h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07dh
+	text "ふふ。。。おろかな、"
+	defb newline                    ; next row
+	text "FOX HOUNDER！"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07dh
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "はここにはいないっ！"
+	defb newline                    ; next row
+	text "こんな"
+	defb kanji,07fh
+	text "っぽいハッシンキでだまそ"
+	defb newline                    ; next row
+	text "うとはFOX HOUNDもソウト"
+	defb newline                    ; next row
+	text "ウ、ジダイおくれだな"
+	defb end_key                    ; wait for a key, then close the box
 ; 8807h. Box text.
 text_8807:
-	defb 0d5h,084h,0a9h,03eh
-	abyte tile_ascii "BLACK"
-	defb 000h
-	abyte tile_ascii "COLOR"
-	defb 0feh			; no type byte, default speed; newline
-	abyte tile_ascii "NASA"
-	defb 03dh,08fh,081h,090h,086h,0d1h,082h,0f8h,00dh,085h,0adh,086h
-	defb 0d2h,0feh			; newline
-	defb 082h,093h,087h,08bh,0d1h,0bfh,08fh,081h,0f8h,030h,0f8h,033h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,035h,0f8h,00ch,0ebh,03dh,099h,081h,092h,087h,09bh,08dh,081h,086h,0f8h,03ah,0bfh
-	defb 08fh,081h,0feh			; newline
-	defb 0e5h
-	abyte tile_ascii "FOX"
-	defb 000h
-	abyte tile_ascii "HOUND"
-	defb 038h,048h,04bh,03dh,0b4h,091h
-	defb 0feh			; newline
-	defb 0a7h,0d2h,087h,051h,0f8h,018h,032h,037h,047h,04bh,029h,027h,02ah,0e0h,0fdh			; wait for a key, clear the box
-	defb 02eh,026h,071h,0e0h
-	abyte tile_ascii "FOX"
-	defb 000h
-	abyte tile_ascii "HOUNDER"
-	defb 0fbh			; end, wait for a key
+	defb 0d5h
+	text "オレはBLACK COLOR"
+	defb newline                    ; next row
+	text "NASAのタイチキュウ"
+	defb kanji,00dh
+	text "カンキョ"
+	defb newline                    ; next row
+	text "ウトクシュブタイ"
+	defb kanji,030h
+	defb kanji,033h
+	text "・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,035h
+	defb kanji,00ch
+	text "ーのハイテクフセイキ"
+	defb kanji,03ah
+	text "ブタイ"
+	defb newline                    ; next row
+	text "、FOX HOUNDとやらのジツ"
+	defb newline                    ; next row
+	text "リョクを"
+	defb kanji,018h
+	text "せてもらおうか！"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "こいっ！FOX HOUNDER"
+	defb end_key                    ; wait for a key, then close the box
 ; 887Bh. Box text.
 text_887b:
-	defb 003h,0d5h,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0fch,003h			; type 3 (slow); wait for a key, clear the box, new type
-	defb 076h,05dh,04eh,05dh,0e1h,0e4h,0e4h,039h,05bh,0e5h,0f8h,066h,0f8h,03eh,051h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,084h,0e5h,084h,0a9h,05dh,0e4h,0e4h,0e4h,08bh,0d1h,094h,081h,0b8h,0ebh,0e6h
-	defb 0feh			; newline
-	defb 085h,081h,0a8h,0e4h,08bh,0d1h,094h,081h,0b8h,0ebh,05dh,0e6h,0feh			; newline
-	defb 029h,066h,028h,037h,026h,04dh,02ah,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 076h,08bh,0d1h,094h,081h,0b8h,0ebh,0e1h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,025h,03dh
-	abyte tile_ascii "OUTER"
-	defb 000h
-	abyte tile_ascii "HEAVE"
-	defb 0feh			; newline
-	abyte tile_ascii "N"
-	defb 03dh,0a9h,0b4h,08ch,08fh,0adh,08ch,05dh,071h,034h,0e1h,0fdh			; wait for a key, clear the box
-	defb 030h,02ah,030h,0e5h,025h,03dh,0f8h,028h,0e4h,0e4h,0e4h,0a3h,091h,04bh,03ah,02eh
-	defb 04fh,0feh			; newline
-	defb 02fh,04eh,034h,03eh,05ah,0fch			; wait for a key, clear the box, new type
+	defb 003h                       ; type 3 (slow)
 	defb 0d5h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,0feh			; newline
-	defb 029h,0f8h,03eh,047h,043h,05dh,025h,043h,026h,039h,0e6h,0fdh			; wait for a key, clear the box
-	defb 084h,0a9h,053h,02eh,04fh,02fh,04eh,02ah,02dh,034h,03dh,03eh,0a3h,091h,04bh,0feh			; newline
-	defb 03ah,060h,03eh,039h,026h,0e5h,029h,0f8h,03eh,04bh,038h,029h,0f8h,03eh,04bh,03dh
-	defb 0feh			; newline
-	defb 087h,095h,03ah,05dh,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,08bh,0d1h,094h,081h,0b8h,0ebh,0e1h,081h,09fh,053h,050h,02ah,04bh,052h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,029h,0f8h,03eh,053h,0a1h,08fh
-	defb 0a8h,0e4h,0feh			; newline
-	defb 0afh,080h,051h,099h,085h,081h,030h,034h,025h,038h,0e5h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "NATO"
-	defb 0f8h,016h,03ah,04ah,04dh,0f8h,044h,086h,0c1h,039h
-	abyte tile_ascii "OUTE"
-	defb 0feh			; newline
-	abyte tile_ascii "R"
-	defb 000h
-	abyte tile_ascii "HEAVEN"
-	defb 0bdh,087h,0b1h,086h,053h,029h,02eh,039h
-	defb 0feh			; newline
-	defb 050h,04eh,034h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0a9h,0b4h,08ch,08fh,0adh,08ch,060h,025h,071h,034h,050h,04eh,050h,04eh,047h,0feh			; newline
-	abyte tile_ascii "OUTER"
-	defb 000h
-	abyte tile_ascii "HEAVEN"
-	defb 03dh,0f8h,051h,089h
-	defb 0bch,0feh			; newline
-	defb 0a2h,047h,0e4h,0e4h,0e4h,044h,052h,039h,0f8h,018h,031h,037h,04bh,04eh,034h,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 085h,0a9h,04bh,03eh,0a2h,082h,085h,03dh,0f8h,046h,060h,03ah,056h,043h,038h,026h
-	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,03dh,034h,04eh,0f8h,024h,052h,060h,026h,071h,034h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,033h,052h,039h,0e5h,062h,02ah,039h,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,047h,038h,047h,038h
-	abyte tile_ascii "OUTER"
-	defb 000h
-	abyte tile_ascii "HEAVEN"
-	defb 0feh			; newline
-	defb 03dh,089h,0bch,0a2h,034h,035h,03eh,0f8h,035h,0f8h,00ch,085h,0cfh,089h,087h,02ah
-	defb 04bh,025h,0feh			; newline
-	defb 036h,046h,04bh,04eh,034h,0f8h,03ah,08eh,082h,089h,0b4h,048h,094h,0adh,09fh,0adh
-	defb 05dh,0feh			; newline
-	defb 0e6h,0fdh			; wait for a key, clear the box
-	defb 0a3h,091h,04bh,03ah,038h,071h,037h,085h,0a9h,04bh,03dh,04ah,027h,039h,089h,0bch
-	defb 0feh			; newline
-	defb 0a2h,034h,035h,03eh,040h,04eh,034h,02ch,03eh,039h,026h,08eh,0adh,0b3h,081h,05dh
-	defb 0feh			; newline
-	defb 071h,034h,0e4h,0e4h,0e4h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,0e4h,0e4h,0e4h,043h,02fh,02ah,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,029h,0f8h,03eh,04bh,047h,0f8h,059h,059h,05dh,0e6h,0feh			; newline
-	defb 026h,05ah,04eh,050h,031h,04eh,04bh,04eh,04dh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 030h,02ah,030h,0e5h,025h,03dh,0f8h,052h,03eh,0e4h,0e4h,0e4h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,025h,0e4h,03dh,0e4h,0f8h,052h,0e4h,0e4h,0e4h,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,03ah,056h,043h,038h,027h,050h,04eh,050h,04eh,051h,0f8h,014h,071h,037h,02ch
-	defb 04eh,034h,0feh			; newline
-	defb 03dh,03eh,0e4h,0e4h,0e4h,025h,03dh,029h,0f8h,060h,0e6h,0fdh			; wait for a key, clear the box
-	defb 025h,03dh,0f8h,052h,03eh,050h,04eh,050h,04eh,03dh,030h,034h,02eh,038h,051h,049h
-	defb 04dh,0feh			; newline
-	defb 030h,037h,02ch,04eh,034h,0f8h,02eh,0e5h,050h,04eh,050h,04eh,03ah,025h,034h,04bh
-	defb 030h,0feh			; newline
-	defb 026h,093h,090h,048h,085h,0b7h,087h,051h,025h,034h,028h,037h,02ch,04eh,034h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 076h,025h,03dh,0f8h,052h,0e4h,0e4h,0e4h,047h,030h,048h,0e1h,0fch			; wait for a key, clear the box, new type
+	text "。。。SNAKE"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "だれだ？。。なぜ、"
+	defb kanji,066h
+	defb kanji,03eh
+	text "を"
+	defb wait_type                  ; wait for a key, clear the box, continue
 	defb 0d5h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,0f8h,01ch,03ah,029h,0f8h,03eh,047h,050h,02ah
-	defb 04dh,0e6h,0feh			; newline
-	defb 025h,03dh,0f8h,052h,03dh,031h,062h,04bh,030h,02fh,053h,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
+	text "オ、オレだ。。。シュナイダー・"
+	defb newline                    ; next row
+	text "カイル。シュナイダーだ・"
+	defb newline                    ; next row
+	text "おぼえているか？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 076h
+	text "シュナイダー？"
+	defb newline                    ; next row
+	text "。。。あのOUTER HEAVE"
+	defb newline                    ; next row
+	text "Nのレジスタンスだった？"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "しかし、あの"
+	defb kanji,028h
+	text "。。。ヤツらにころ"
+	defb newline                    ; next row
+	text "されたはず"
+	defb wait_type                  ; wait for a key, clear the box, continue
 	defb 0d5h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,029h,0f8h,03eh,03ah,03eh,02ah,04ch
-	defb 03eh,025h,0feh			; newline
-	defb 071h,037h,02eh,033h,027h,04bh,044h,03eh,039h,026h,0e6h,0feh			; newline
-	defb 0f8h,054h,0f8h,023h,03dh,0f8h,02fh,0f8h,02dh,051h,029h,030h,028h,037h,048h,04fh
-	defb 027h,0e6h,0fdh			; wait for a key, clear the box
-	defb 025h,03dh,0f8h,052h,03dh,081h,08bh,03ah,02fh,02ah,04bh,027h,02eh,038h,060h,03eh
-	defb 039h,0feh			; newline
-	defb 026h,0e4h,0e4h,0e4h,0f8h,054h,0f8h,023h,03dh,085h,0adh,086h,0adh,02fh,04eh,037h
-	defb 026h,04dh,0feh			; newline
-	defb 0bch,087h,0c1h,082h,03dh,044h,03eh,04ch,051h,02fh,053h,031h,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 033h,03dh,0f8h,04fh,051h,0beh,089h,082h,031h,04eh,062h,0e4h,0e4h,0e4h,0bch,087h
-	defb 0c1h,0feh			; newline
-	defb 082h,041h,034h,061h,04ch,036h,02dh,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,04fh,03dh,093h,087h,090h,0d2h,082h,03eh,0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh
-	defb 051h,0feh			; newline
-	defb 02ah,064h,071h,037h,026h,04dh,0e6h,002h
-	abyte tile_ascii "F"
-	defb 03ah,026h,04dh,03eh,05ah,05dh,0e6h
-	defb 0feh			; newline
-	defb 026h,026h,02ah,0e4h,0e4h,0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh,03dh,0f8h,04fh,051h,0beh,089h,082h,030h,04fh
-	defb 0e0h,0feh			; newline
-	defb 0fbh			; end, wait for a key
+	text "SNAKE、"
+	defb newline                    ; next row
+	text "お"
+	defb kanji,03eh
+	text "もまだあまいな・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "オレがころされかけたのはヤツら"
+	defb newline                    ; next row
+	text "にではない、お"
+	defb kanji,03eh
+	text "らとお"
+	defb kanji,03eh
+	text "らの"
+	defb newline                    ; next row
+	text "クニにだ"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "シュナイダー？イミがわからん"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d5h
+	text "。。。SNAKE、お"
+	defb kanji,03eh
+	text "がメタル。"
+	defb newline                    ; next row
+	text "ギアをハカイしたあと、"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "NATO"
+	defb kanji,016h
+	text "による"
+	defb kanji,044h
+	text "キボなOUTE"
+	defb newline                    ; next row
+	text "R HEAVENバクゲキがおこな"
+	defb newline                    ; next row
+	text "われた・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "レジスタンスであったわれわれも"
+	defb newline                    ; next row
+	text "OUTER HEAVENの"
+	defb kanji,051h
+	text "コド"
+	defb newline                    ; next row
+	text "モも。。。みんな"
+	defb kanji,018h
+	text "すてられた・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "カレらはモウカの"
+	defb kanji,046h
+	text "でにげまとい"
+	defb newline                    ; next row
+	text "。。。のたれ"
+	defb kanji,024h
+	text "んでいった"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "そんな、ばかな。。。"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d5h
+	text "もともとOUTER HEAVEN"
+	defb newline                    ; next row
+	text "のコドモたちは"
+	defb kanji,035h
+	defb kanji,00ch
+	text "カッコクからあ"
+	defb newline                    ; next row
+	text "つめられた"
+	defb kanji,03ah
+	text "ソウコジやナンミンだ"
+	defb newline                    ; next row
+	text "・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ヤツらにとってカレらのようなコド"
+	defb newline                    ; next row
+	text "モたちはふれたくはないソンザイだ"
+	defb newline                    ; next row
+	text "った。。。"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "。。。まさか"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d5h
+	text "お"
+	defb kanji,03eh
+	text "らも"
+	defb kanji,059h
+	text "じだ・"
+	defb newline                    ; next row
+	text "いずれわすれられる。。。"
+	defb newline                    ; next row
+	text "しかし、あの"
+	defb kanji,052h
+	text "は。。。"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "あ。の。"
+	defb kanji,052h
+	text "。。。？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d5h
+	text "にげまとうわれわれを"
+	defb kanji,014h
+	text "ってくれた"
+	defb newline                    ; next row
+	text "のは。。。あのお"
+	defb kanji,060h
+	text "・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "あの"
+	defb kanji,052h
+	text "はわれわれのしたことをゆる"
+	defb newline                    ; next row
+	text "してくれた"
+	defb kanji,02eh
+	text "、われわれにあたらし"
+	defb newline                    ; next row
+	text "いトチやカゾクをあたえてくれた"
+	defb newline                    ; next row
+	text "。。。"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 076h
+	text "あの"
+	defb kanji,052h
+	text "。。。もしや？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d5h
+	text "SNAKE、"
+	defb kanji,01ch
+	text "にお"
+	defb kanji,03eh
+	text "もわかる・"
+	defb newline                    ; next row
+	text "あの"
+	defb kanji,052h
+	text "のすばらしさが。。。"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d5h
+	text "SNAKE。。。お"
+	defb kanji,03eh
+	text "にはかりはあ"
+	defb newline                    ; next row
+	text "ってこそうらみはない・"
+	defb newline                    ; next row
+	defb kanji,054h
+	defb kanji,023h
+	text "の"
+	defb kanji,02fh
+	defb kanji,02dh
+	text "をおしえてやろう・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "あの"
+	defb kanji,052h
+	text "のイシにさからうことではな"
+	defb newline                    ; next row
+	text "い。。。"
+	defb kanji,054h
+	defb kanji,023h
+	text "のカンキンされている"
+	defb newline                    ; next row
+	text "ドクボウのみはりをさがすんだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "その"
+	defb kanji,04fh
+	text "をビコウすれば。。。ドクボ"
+	defb newline                    ; next row
+	text "ウへたどりつける・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,04fh
+	text "のトクチョウはグリーンベレーを"
+	defb newline                    ; next row
+	text "かぶっている・1Fにいるはずだ・"
+	defb newline                    ; next row
+	text "いいか。。グリーンベレーだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "グリーンベレーの"
+	defb kanji,04fh
+	text "をビコウしろ！"
+	defb newline                    ; next row
+	defb end_key                    ; wait for a key, then close the box
 ; 8BDAh. Box text.
 text_8bda:
-	defb 0d7h,03fh,02fh,030h,064h,04ch,03dh,086h,0d0h,087h,0b4h,0adh,02ah,0e1h,0feh			; no type byte, default speed; newline
-	defb 0e4h,0e4h,0e4h,026h,026h,038h,02eh,04fh,03ah,0f8h,070h,034h,05bh,0e6h,0fdh			; wait for a key, clear the box
-	defb 02eh,04eh,02ah,04bh,03fh,038h,071h,067h,030h,04ch,030h,04ah,027h,038h,029h,047h
-	defb 0feh			; newline
-	defb 071h,037h,026h,034h,038h,02eh,04fh,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 084h,0a9h,03eh
-	abyte tile_ascii "RUNNING"
-	defb 000h
-	abyte tile_ascii "MAN"
-	defb 0feh			; newline
-	defb 0f8h,035h,0f8h,00ch,0ebh,08bh,0d1h,0adh,0f8h,041h,039h,0a5h,082h,09ch,081h,05dh
-	defb 0e6h,0feh			; newline
-	defb 084h,0a9h,03dh,0f8h,041h,03ah,036h,026h,037h,02eh,04eh,04dh,02ah,039h,0e1h,0fch,002h			; wait for a key, clear the box, new type
-	defb 0d7h,0f8h,018h,037h,04fh,071h,0e0h,0e0h,0ffh			; end, the box closes after a delay
+	defb 0d7h
+	text "ひさしぶりのキャクジンか？"
+	defb newline                    ; next row
+	text "。。。いいところに"
+	defb kanji,070h
+	text "たぜ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "これからひとっぱしりしようとおも"
+	defb newline                    ; next row
+	text "っていたところだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "オレはRUNNING MAN"
+	defb newline                    ; next row
+	defb kanji,035h
+	defb kanji,00ch
+	text "ーシュン"
+	defb kanji,041h
+	text "なヨウヘイだ・"
+	defb newline                    ; next row
+	text "オレの"
+	defb kanji,041h
+	text "についてこれるかな？"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 0d7h
+	defb kanji,018h
+	text "てろっ！！"
+	defb end_delay                  ; close the box after a delay
 ; 8C4Eh. Box text.
 text_8c4e:
-	defb 003h,0d7h,0e4h,0e4h,0e4h,099h,0c8h,0e4h,0e4h,099h,0c8h,0e4h,0e4h,0e4h,061h,027h			; type 3 (slow)
-	defb 05dh,0e1h,0feh			; newline
-	defb 03eh,048h,026h,05dh,04fh,027h,0e1h,0feh			; newline
-	defb 033h,04fh,033h,04fh,09dh,0adh,0bdh,0adh,038h,026h,02eh,027h,02ah,071h,0e0h,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 0d7h
+	text "。。。ハァ。。ハァ。。。どうだ？"
+	defb newline                    ; next row
+	text "はやいだろう？"
+	defb newline                    ; next row
+	text "そろそろホンバンといこうかっ！"
+	defb end_delay                  ; close the box after a delay
 ; 8C79h. Box text.
 text_8c79:
-	defb 0d7h,02bh,02eh,028h,04dh,02ah,0e4h,0e4h,0e4h,02eh,03dh,0f8h,006h,0e6h,0feh			; no type byte, default speed; newline
-	defb 08bh,0adh,088h,081h,0aeh,08ch,05dh,0e6h,0feh			; newline
-	defb 0aeh,08ch,03ah,029h,02ah,02fh,04eh,04dh,0f8h,03eh,03ah,029h,04eh,051h,0feh			; newline
-	defb 034h,029h,032h,062h,029h,0f8h,03eh,03eh,034h,031h,02ah,04dh,0fdh			; wait for a key, clear the box
-	defb 0f8h,028h,0f8h,069h,03dh,08bh,0d2h,082h,0bfh,05dh,0e4h,0e4h,026h,02ch,05ch,071h
-	defb 0e0h,0ffh			; end, the box closes after a delay
+	defb 0d7h
+	text "きこえるか。。。この"
+	defb kanji,006h
+	text "・"
+	defb newline                    ; next row
+	text "シンケイガスだ・"
+	defb newline                    ; next row
+	text "ガスにおかされる"
+	defb kanji,03eh
+	text "におれを"
+	defb newline                    ; next row
+	text "たおせばお"
+	defb kanji,03eh
+	text "はたすかる"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,028h
+	defb kanji,069h
+	text "のショウブだ。。いくぞっ！"
+	defb end_delay                  ; close the box after a delay
 ; 8CBFh. Box text.
 text_8cbf:
-	defb 003h,0d7h,0e4h,0e4h,084h,0a9h,03dh,0e4h,0e4h,084h,0a9h,03dh,03eh,048h,02fh,051h			; type 3 (slow)
-	defb 08ah,085h,0feh			; newline
-	defb 092h,03ah,038h,04dh,038h,03eh,0e1h,0feh			; newline
-	defb 029h,0f8h,03eh,03dh,0f8h,066h,03eh,0e1h,0fch,003h			; wait for a key, clear the box, new type
+	defb 003h                       ; type 3 (slow)
+	defb 0d7h
+	text "。。オレの。。オレのはやさをサカ"
+	defb newline                    ; next row
+	text "テにとるとは？"
+	defb newline                    ; next row
+	text "お"
+	defb kanji,03eh
+	text "の"
+	defb kanji,066h
+	text "は？"
+	defb wait_type,003h             ; type 3 (slow)
 	defb 076h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,0feh			; newline
-	abyte tile_ascii "SOLID"
-	defb 000h
-	abyte tile_ascii "SNAKE"
-	defb 0fch			; wait for a key, clear the box, new type
-	defb 0d7h,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,0feh			; newline
-	defb 090h,0ebh,08fh,053h,09ch,0beh,03ah,043h,02dh,034h,0e4h,0e4h,0feh			; newline
-	defb 039h,05bh,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 076h,0e4h,0e4h,0e4h,0f8h,024h,03ah,026h,033h,026h,05dh,052h,05dh,04fh,027h,0e1h
-	defb 0ffh			; end, the box closes after a delay
+	text "SNAKE。。。"
+	defb newline                    ; next row
+	text "SOLID SNAKE"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d7h
+	text "。。。SNAKE？"
+	defb newline                    ; next row
+	text "チータがヘビにまけた。。"
+	defb newline                    ; next row
+	text "なぜ？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 076h
+	text "。。。"
+	defb kanji,024h
+	text "にいそいだんだろう？"
+	defb end_delay                  ; close the box after a delay
 ; 8D27h. Box text.
 text_8d27:
-	defb 003h,076h,02eh,0e5h,02eh,04eh,03eh,0e1h,0feh			; type 3 (slow); newline
-	defb 0e4h,0e4h,0e4h,0bfh,0ebh,0beh,0ebh,0e4h,093h,0a6h,0cfh,0c5h,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 0d8h,033h,03dh,0f8h,07dh,04ch,05dh,0e6h,0feh			; newline
-	defb 086h,091h,097h,051h,0f8h,038h,02dh,061h,04dh,093h,0a6h,0cfh,0c5h,02fh,0e6h,0feh			; newline
-	abyte tile_ascii "FOX"
-	defb 000h
-	abyte tile_ascii "HOUNDER"
-	defb 0e0h,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "こ、これは？"
+	defb newline                    ; next row
+	text "。。。ブービー。トラップ？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d8h
+	text "その"
+	defb kanji,07dh
+	text "りだ・"
+	defb newline                    ; next row
+	text "キツネを"
+	defb kanji,038h
+	text "けどるトラップさ・"
+	defb newline                    ; next row
+	text "FOX HOUNDER！"
+	defb end_delay                  ; close the box after a delay
 ; 8D64h. Box text.
 text_8d64:
-	defb 0d8h,029h,04eh,03eh
-	abyte tile_ascii "RED"
-	defb 000h
-	abyte tile_ascii "BLASTER"
-	defb 0feh			; no type byte, default speed; newline
-	defb 02eh,04eh,060h,0f8h,057h,02dh,043h,026h,0e6h,029h,04eh,03dh,0b0h,0a9h,097h,0ebh
-	defb 0bch,0feh			; newline
-	defb 060h,049h,071h,02ch,04ch,0a7h,0d2h,082h,0a7h,030h,037h,048h,04fh,027h,0ffh			; end, the box closes after a delay
+	defb 0d8h
+	text "おれはRED BLASTER"
+	defb newline                    ; next row
+	text "これで"
+	defb kanji,057h
+	text "けまい・おれのグレネード"
+	defb newline                    ; next row
+	text "でゆっくりリョウリしてやろう"
+	defb end_delay                  ; close the box after a delay
 ; 8D95h. Box text.
 text_8d95:
-	defb 0dah,043h,071h,037h,034h,05ch,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0feh			; no type byte, default speed; newline
-	defb 029h,04eh,03eh
-	abyte tile_ascii "PREDATOR"
-	defb 0e6h,0feh			; newline
-	defb 0b4h,0d0h,0adh,0b0h,0a8h,0f8h,04eh,060h,03dh,080h,0adh,0bfh,0cfh,08bh,0d1h,060h
-	defb 03eh,0feh			; newline
-	defb 029h,04eh,03dh,0f8h,004h,03ah,060h,04dh,047h,03dh,03eh,026h,039h,026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,072h,0f8h,05ch,03dh,09ch,0beh,02ah,061h,027h,02ah,034h,046h,030h,037h,048h
-	defb 04dh,0ffh			; end, the box closes after a delay
+	defb 0dah
+	text "まってたぞ・SNAKE！"
+	defb newline                    ; next row
+	text "おれはPREDATOR・"
+	defb newline                    ; next row
+	text "ジャングル"
+	defb kanji,04eh
+	text "でのアンブッシュでは"
+	defb newline                    ; next row
+	text "おれの"
+	defb kanji,004h
+	text "にでるものはいない・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,072h
+	defb kanji,05ch
+	text "のヘビかどうかためしてやる"
+	defb end_delay                  ; close the box after a delay
 ; 8DE4h. Box text.
 text_8de4:
-	defb 0d9h,029h,04eh,034h,035h,03eh,044h,071h,0f8h,02ah,0f8h,03ch,0f8h,06ah,03dh,080h			; no type byte, default speed
-	defb 0adh,08ah,0feh			; newline
-	defb 091h,0bfh,08fh,081h
-	abyte tile_ascii "ULTRABOX"
-	defb 0feh			; newline
-	defb 05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,044h,093h,082h,0a7h,0d2h,082h,029h,02ah,02ah,028h,03dh,0b2h,087h,09ah,0feh			; newline
-	defb 090h,0ebh,0a0h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 029h,04eh,034h,035h,03ah,0a7h,0d2h,082h,0a7h,02fh,04eh,04dh,02eh,038h,0feh			; newline
-	defb 051h,09dh,089h,0a7h,03ah,029h,047h,028h,0ffh			; end, the box closes after a delay
+	defb 0d9h
+	text "おれたちはみっ"
+	defb kanji,02ah
+	defb kanji,03ch
+	defb kanji,06ah
+	text "のアンサ"
+	defb newline                    ; next row
+	text "ツブタイULTRABOX"
+	defb newline                    ; next row
+	text "だ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,044h
+	text "トウリョウおかかえのゴクヒ"
+	defb newline                    ; next row
+	text "チームだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "おれたちにリョウリされること"
+	defb newline                    ; next row
+	text "をホコリにおもえ"
+	defb end_delay                  ; close the box after a delay
 ; 8E35h. Box text.
 text_8e35:
-	defb 07eh,025h,071h,0e0h,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0e6h,0feh			; no type byte, default speed; newline
-	defb 037h,029h,02ch,04eh,059h,072h,0e4h,0e4h,0e4h,034h,071h,034h,0f8h,01ch,0e5h,081h
-	defb 086h,0feh			; newline
-	defb 051h,03fh,02bh,038h,071h,034h,04ah,0e6h,0fdh			; wait for a key, clear the box
-	defb 08bh,0adh,0b7h,082h,053h,047h,034h,052h,02ah,071h,034h,052h,059h,072h,0ffh			; end, the box closes after a delay
+	defb 07eh
+	text "あっ！。。。SNAKE・"
+	defb newline                    ; next row
+	text "ておくれじゃ。。。たった"
+	defb kanji,01ch
+	text "、イキ"
+	defb newline                    ; next row
+	text "をひきとったよ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "シンゾウがもたんかったんじゃ"
+	defb end_delay                  ; close the box after a delay
 ; 8E6Dh. Box text.
 text_8e6d:
-	defb 076h,052h,0e1h,087h,0beh,08ch,0b4h,03ah,080h,0b3h,053h,0e1h,0fch			; no type byte, default speed; wait for a key, clear the box, new type
-	defb 07eh,08bh,0adh,0c3h,081h,032h,052h,060h,047h,026h,026h,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0feh			; newline
-	defb 09eh,0a8h,09bh,053h,0f8h,024h,052h,060h,047h
-	abyte tile_ascii "OILIX"
-	defb 03dh,0feh			; newline
-	defb 08dh,0cfh,088h,081h,0b5h,03eh,0f8h,044h,0b4h,0d2h,082h,0bfh,059h,072h,0e6h,0fdh			; wait for a key, clear the box
-	defb 09eh,0a8h,09bh,03eh,0f8h,06fh,0f8h,031h,064h,02ah,026h,0f8h,04fh,0e5h,09eh,0adh
-	defb 081h,090h,0feh			; newline
-	defb 03dh,0f8h,028h,03dh,034h,046h,03ah,08dh,0cfh,088h,081h,0b5h,051h,03dh,02eh,030h
-	defb 038h,0feh			; newline
-	defb 04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0a3h,091h,03eh,0b1h,0ebh,0a0h,0e4h,09eh,095h,080h,038h,030h,037h,047h,0f8h,06dh,0f8h,066h,0feh			; newline
-	defb 059h,072h,071h,034h,0e6h,0feh			; newline
-	defb 0f8h,036h,053h,050h,02ah,04bh,09eh,081h,091h,086h,0e5h,089h,0b4h,0adh,0a4h,095h
-	defb 0d1h,0feh			; newline
-	defb 082h,030h,038h,071h,034h,09dh,0bch,059h,072h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0a3h,091h,03eh,08ch,082h,0b4h,091h,0f8h,03eh,0e5h,0b1h,0ebh,0a0h,03dh,085h,0ebh
-	defb 093h,0feh			; newline
-	defb 0a7h,0cfh,0b4h,03dh,086h,0bdh,0adh,03ah,09eh,081h,087h,0aah,09bh,0c9h,0a8h,0a0h
-	defb 0feh			; newline
-	defb 051h,02ah,02ch,030h,034h,04bh,030h,026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 089h,094h,09fh,038h,026h,027h,095h,09dh,0adh,03dh,0b1h,0ebh,0a0h,0a1h,0ebh,085h
-	defb 0feh			; newline
-	defb 0ebh,03dh
-	abyte tile_ascii "MSX"
-	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,04bh,030h,026h,0fch,002h			; wait for a key, clear the box, new type
 	defb 076h
-	abyte tile_ascii "MSX"
-	defb 038h,026h,028h,062h,0f8h,035h,0f8h,00ch,0ebh,03dh,099h,0ebh
-	defb 0bch,031h,027h,0feh			; newline
-	defb 051h,042h,02eh,04dh,0c3h,08eh,089h,0adh,0e4h,099h,0ebh,0bch,059h,072h,039h,026h
-	defb 0feh			; newline
-	defb 02ah,0fch			; wait for a key, clear the box, new type
-	defb 07eh,033h,03dh,085h,0ebh,093h,0a7h,0cfh,0b4h,051h,033h,02eh,03dh,0aah,0cfh,085h
-	defb 0ebh,0feh			; newline
-	defb 03ah,030h,043h,071h,034h,04bh,030h,026h,03dh,059h,072h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,085h,0afh,03eh,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 07eh,039h,026h,0e4h,0e4h,0e4h,0aah,051h,050h,04bh,039h,02ah,071h,034h,0e6h,0feh			; newline
-	defb 026h,048h,0e4h,0e4h,0e4h,039h,03ah,047h,02bh,026h,037h,029h,04bh,052h,0e0h,0ffh			; end, the box closes after a delay
+	text "ん？クビスジにアザが？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07eh
+	text "シンパイせんでもいい、SNAKE"
+	defb newline                    ; next row
+	text "マルフが"
+	defb kanji,024h
+	text "んでもOILIXの"
+	defb newline                    ; next row
+	text "セッケイズは"
+	defb kanji,044h
+	text "ジョウブじゃ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "マルフは"
+	defb kanji,06fh
+	defb kanji,031h
+	text "ぶかい"
+	defb kanji,04fh
+	text "、マンイチ"
+	defb newline                    ; next row
+	text "の"
+	defb kanji,028h
+	text "のためにセッケイズをのこしと"
+	defb newline                    ; next row
+	text "る・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ヤツはゲーム。マニアとしても"
+	defb kanji,06dh
+	defb kanji,066h
+	defb newline                    ; next row
+	text "じゃった・"
+	defb newline                    ; next row
+	defb kanji,036h
+	text "がわからマイツキ、コジンユニュ"
+	defb newline                    ; next row
+	text "ウしとったホドじゃ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ヤツはスウジツ"
+	defb kanji,03eh
+	text "、ゲームのカート"
+	defb newline                    ; next row
+	text "リッジのキバンにマイクロフィルム"
+	defb newline                    ; next row
+	text "をかくしたらしい・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "コナミというニホンのゲームメーカ"
+	defb newline                    ; next row
+	text "ーのMSXカートリッジらしい"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "MSXといえば"
+	defb kanji,035h
+	defb kanji,00ch
+	text "ーのハードすう"
+	defb newline                    ; next row
+	text "をほこるパソコン。ハードじゃない"
+	defb newline                    ; next row
+	text "か"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07eh
+	text "そのカートリッジをそこのロッカー"
+	defb newline                    ; next row
+	text "にしまったらしいのじゃ"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "カギは？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07eh
+	text "ない。。。ロをわらなかった・"
+	defb newline                    ; next row
+	text "いや。。。なにもきいておらん！"
+	defb end_delay                  ; close the box after a delay
 ; 8FC4h. Box text.
 text_8fc4:
-	defb 002h,07eh,033h,052h,039h,038h,02eh,04fh,02ah,03dh,027h,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0fch			; type 2 (fast); wait for a key, clear the box, new type
-	defb 07eh,050h,030h,03eh,0e4h,0e4h,0e4h,02bh,044h,04bh,03dh,0f8h,035h,0f8h,00ch,03ah
-	defb 050h,030h,03dh,0feh			; newline
-	defb 031h,065h,037h,051h,02ah,02dh,037h,026h,034h,052h,059h,072h,0e6h,0feh			; newline
-	defb 033h,03dh,034h,046h,03ah,031h,044h,039h,04eh,034h,087h,095h,051h,031h,037h,0fdh			; wait for a key, clear the box
-	defb 059h,072h,053h,02bh,044h,04bh,03eh,050h,030h,051h,0bdh,093h,082h,030h,0e5h,02eh
-	defb 0feh			; newline
-	defb 038h,057h,038h,02ch,09ah,094h,0adh,030h,034h,0e6h,0fdh			; wait for a key, clear the box
-	defb 050h,030h,03eh,0e4h,0e4h,0e4h
-	abyte tile_ascii "METAL"
-	defb 000h
-	abyte tile_ascii "GEAR"
-	defb 0feh			; newline
-	defb 051h,085h,0adh,08dh,081h,02fh,032h,034h,02ah,071h,034h,03dh,059h,072h,0e0h,0fdh			; wait for a key, clear the box
-	defb 050h,030h,03dh,0aah,0c1h,0cfh,093h,0aah,0b4h,0ebh,03dh,031h,065h,037h,051h,02eh
-	defb 0feh			; newline
-	defb 026h,036h,03ah,0e6h,0fdh			; wait for a key, clear the box
-	defb 059h,072h,053h,02bh,044h,04bh,03dh,0f8h,039h,0f8h,029h,02ah,034h,035h,03eh
-	abyte tile_ascii "SDI"
-	defb 0feh			; newline
-	defb 048h
-	abyte tile_ascii "NEDW"
-	defb 0e5h,0bfh,0a9h,081h,0adh,0c1h,0a0h,039h,052h,05ch,03ah
-	defb 0feh			; newline
-	defb 030h,02ah,086h,0d2h,082h,09fh,051h,030h,046h,02fh,039h,02ah,071h,034h,0e0h,0fdh			; wait for a key, clear the box
-	defb 050h,030h,03eh,0f8h,04ah,0f8h,036h,03dh,085h,0aeh,087h,0b4h,0d2h,082h,09dh,082h
-	defb 051h,039h,0feh			; newline
-	defb 053h,030h,039h,053h,04bh,0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "METAL"
-	defb 000h
-	abyte tile_ascii "GEAR"
-	defb 03dh,085h,081h,0a7h,0d2h,082h
-	defb 0feh			; newline
-	defb 051h,036h,05fh,02dh,034h,0e6h,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,03dh,083h
-	defb 0feh			; newline
-	defb 0adh,0b4h,0d2h,051h,027h,02dh,039h,053h,04bh,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,0c6h,093h,0aah,0beh,0cfh,090h,0e6h,0feh			; newline
-	defb 029h,0f8h,03eh,053h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,051h,0e1h,0fch,002h			; wait for a key, clear the box, new type
-	defb 07eh,033h,027h,059h,072h,0e6h,061h,027h,030h,037h,047h
-	abyte tile_ascii "OILIX"
-	defb 03dh
-	defb 0feh			; newline
-	defb 08dh,0cfh,088h,081h,0b5h,051h,050h,034h,033h,027h,038h,032h,052h,02ah,04bh,059h
-	defb 0feh			; newline
-	defb 072h,0e0h,0fdh			; wait for a key, clear the box
-	defb 094h,08fh,0ebh,08bh,0d0h,053h,099h,08bh,060h,0f8h,024h,052h,05dh,03dh,047h,0e4h
-	defb 0e4h,0feh			; newline
-	defb 050h,030h,053h,0f8h,045h,0f8h,007h,0f8h,034h,0f8h,04bh,060h
-	abyte tile_ascii "FOX"
-	defb 03ah
-	defb 0f8h,07bh,0f8h,071h,030h,034h,0feh			; newline
-	defb 02ah,04bh,059h,072h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,025h,03dh,0f8h,028h,03dh,093h,081h,0a9h,0e0h,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
+	defb 002h                       ; type 2 (fast)
 	defb 07eh
-	abyte tile_ascii "SNAKE"
-	defb 0e6h,09eh,0a8h,09bh,02ah,04bh,0e5h,026h,048h,094h
-	defb 08fh,0feh			; newline
-	defb 0ebh,08bh,0d0h,02ah,04bh,025h,05ah,02ah,071h,034h,09eh,0a8h,09bh,03dh,0aah,0cfh
-	defb 0feh			; newline
-	defb 085h,0ebh,03dh,085h,0afh,051h,050h,034h,032h,0e0h,0e0h,0ffh			; end, the box closes after a delay
+	text "そんなところかのう・SNAKE"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07eh
+	text "わしは。。。きみらの"
+	defb kanji,035h
+	defb kanji,00ch
+	text "にわしの"
+	defb newline                    ; next row
+	text "すべてをかけていたんじゃ・"
+	defb newline                    ; next row
+	text "そのためにすみなれたクニをすて"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "じゃがきみらはわしをバトウし、こ"
+	defb newline                    ; next row
+	text "とごとくヒナンした・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わしは。。。METAL GEAR"
+	defb newline                    ; next row
+	text "をカンセイさせたかったのじゃ！"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わしのロボットロジーのすべてをこ"
+	defb newline                    ; next row
+	text "いつに・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "じゃがきみらの"
+	defb kanji,039h
+	defb kanji,029h
+	text "かたちはSDI"
+	defb newline                    ; next row
+	text "やNEDW、ブレインボムなんぞに"
+	defb newline                    ; next row
+	text "しかキョウミをしめさなかった！"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わしは"
+	defb kanji,04ah
+	defb kanji,036h
+	text "のカガクジョウホウをな"
+	defb newline                    ; next row
+	text "がしながら。。。"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "METAL GEARのカイリョウ"
+	defb newline                    ; next row
+	text "をつづけた・ザンジバーランドのエ"
+	defb newline                    ; next row
+	text "ンジョをうけながら"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "ペトロビッチ・"
+	defb newline                    ; next row
+	text "お"
+	defb kanji,03eh
+	text "がマルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "を？"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 07eh
+	text "そうじゃ・どうしてもOILIXの"
+	defb newline                    ; next row
+	text "セッケイズをわたそうとせんからじ"
+	defb newline                    ; next row
+	text "ゃ！"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ナターシャがハシで"
+	defb kanji,024h
+	text "んだのも。。"
+	defb newline                    ; next row
+	text "わしが"
+	defb kanji,045h
+	defb kanji,007h
+	defb kanji,034h
+	defb kanji,04bh
+	text "でFOXに"
+	defb kanji,07bh
+	defb kanji,071h
+	text "した"
+	defb newline                    ; next row
+	text "からじゃ"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "あの"
+	defb kanji,028h
+	text "のトイレ！。。。"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07eh
+	text "SNAKE・マルフから、いやナタ"
+	defb newline                    ; next row
+	text "ーシャからあずかったマルフのロッ"
+	defb newline                    ; next row
+	text "カーのカギをわたせ！！"
+	defb end_delay                  ; close the box after a delay
 ; 9182h. Box text.
 text_9182:
-	defb 07eh,08ch,0e5h,08ch,097h,0ebh,087h,0e4h,0e4h,0e4h,0e4h,0fch,003h			; no type byte, default speed; wait for a key, clear the box, new type
 	defb 07eh
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0a3h,091h,053h,02eh,03dh,043h,043h,029h
-	defb 0f8h,03eh,0feh			; newline
-	defb 051h,0f8h,018h,03dh,053h,031h,03eh,05ah,03eh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 025h,04eh,051h,0e4h,0e4h
-	abyte tile_ascii "METAL"
-	defb 051h,036h,02ah,027h,03eh,05ah
-	defb 0feh			; newline
-	defb 059h,072h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0a0h,0e5h,0a0h,08ch,0a1h,03dh,083h,0a9h,0adh,041h,03dh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 0c5h,0a9h,0b6h,0adh,093h,059h,072h,0e6h,0fdh			; wait for a key, clear the box
-	defb 025h,04eh,03dh,099h,085h,081h,0f8h,060h,0f8h,061h,051h,0e4h,0e4h,029h,030h,028h
-	defb 037h,048h,0feh			; newline
-	defb 04dh,0fch			; wait for a key, clear the box, new type
-	defb 076h,08bh,0adh,0aeh,08fh
-	abyte tile_ascii "METAL"
-	defb 000h
-	abyte tile_ascii "GEAR"
-	defb 03dh
-	defb 099h,0feh			; newline
-	defb 085h,081h,0f8h,060h,0f8h,061h,05dh,039h,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 07eh,050h,030h,03eh,0f8h,031h,03dh,0f8h,046h,03dh,0f8h,04ah,0f8h,036h,03dh,085h
-	defb 0c0h,051h,02eh,028h,04dh,0feh			; newline
-	defb 02eh,038h,03eh,060h,02bh,052h,02ah,071h,034h,0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
-	defb 059h,072h,053h,0e5h,0a0h,08ch,0a1h,03eh,035h,053h,027h,0e6h,0feh			; newline
-	defb 0f8h,04ah,053h,050h,03ah,03dh,02eh,030h,037h,02bh,034h,083h,0a9h,0adh,03dh,034h
-	defb 046h,0feh			; newline
-	defb 03ah,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0fch,002h			; wait for a key, clear the box, new type
+	text "ス、スネーク。。。。"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 07eh
+	text "SNAKE。。ヤツがこのままお"
+	defb kanji,03eh
+	defb newline                    ; next row
+	text "を"
+	defb kanji,018h
+	text "のがすはずはない・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "あれを。。METALをつかうはず"
+	defb newline                    ; next row
+	text "じゃ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ム、ムスメのエレンへの。。。"
+	defb newline                    ; next row
+	text "プレゼントじゃ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "あれのハカイ"
+	defb kanji,060h
+	defb kanji,061h
+	text "を。。おしえてや"
+	defb newline                    ; next row
+	text "る"
+	defb wait_type                  ; wait for a key, clear the box, continue
 	defb 076h
-	abyte tile_ascii "METAL"
-	defb 000h
-	abyte tile_ascii "GEAR"
-	defb 03dh,099h,085h,081h,0f8h,060h,0f8h,061h,0feh			; newline
-	defb 03eh,0e1h,0fch,003h			; wait for a key, clear the box, new type
-	defb 07eh,08eh,082h,089h,082h,03dh,027h,031h,026h,086h,0d0h,087h,0bfh,03ah,0b0h,0a9h
-	defb 097h,0feh			; newline
-	defb 0ebh,0bch,051h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 02eh,04eh,0f8h,003h,0f8h,00dh,03dh,0f8h,060h,0f8h,061h,060h,03eh,099h,085h,081h
-	defb 060h,02bh,052h,0e6h,0feh			; newline
-	defb 0f8h,041h,03ah,0e4h,0e4h,0e4h,0b0h,0a9h,097h,0ebh,0bch,051h,0e6h,0fbh			; end, wait for a key
+	text "シンガタMETAL GEARのハ"
+	defb newline                    ; next row
+	text "カイ"
+	defb kanji,060h
+	defb kanji,061h
+	text "だな？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07eh
+	text "わしは"
+	defb kanji,031h
+	text "の"
+	defb kanji,046h
+	text "の"
+	defb kanji,04ah
+	defb kanji,036h
+	text "のカベをこえる"
+	defb newline                    ; next row
+	text "ことはできんかった。。。"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "じゃが、ムスメはちがう・"
+	defb newline                    ; next row
+	defb kanji,04ah
+	text "がわにのこしてきたエレンのため"
+	defb newline                    ; next row
+	text "に。。。SNAKE"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "METAL GEARのハカイ"
+	defb kanji,060h
+	defb kanji,061h
+	defb newline                    ; next row
+	text "は？"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 07eh
+	text "ソウコウのうすいキャクブにグレネ"
+	defb newline                    ; next row
+	text "ードを。。。"
+	defb newline                    ; next row
+	text "これ"
+	defb kanji,003h
+	defb kanji,00dh
+	text "の"
+	defb kanji,060h
+	defb kanji,061h
+	text "ではハカイできん・"
+	defb newline                    ; next row
+	defb kanji,041h
+	text "に。。。グレネードを・"
+	defb end_key                    ; wait for a key, then close the box
 ; 92AEh. Box text.
 text_92ae:
-	defb 0deh,02eh,071h,035h,05dh,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0fbh			; no type byte, default speed; end, wait for a key
+	defb 0deh
+	text "こっちだ、SNAKE！"
+	defb end_key                    ; wait for a key, then close the box
 ; 92BBh. Box text.
 text_92bb:
-	defb 003h,076h
-	abyte tile_ascii "BIG"
-	defb 000h
-	abyte tile_ascii "BOSS"
-	defb 0e4h,0e4h,0e4h,0f8h,038h,02bh			; type 3 (slow)
-	defb 037h,026h,034h,03dh,02ah,0fch			; wait for a key, clear the box, new type
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "BIG BOSS。。。"
+	defb kanji,038h
+	text "きていたのか"
+	defb wait_type                  ; wait for a key, clear the box, continue
 	defb 0d4h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,0feh			; newline
-	defb 04ah,027h,02eh,033h,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,041h,0e4h,0e4h,0e4h
-	defb 0feh			; newline
-	defb 048h,03eh,04ch,047h,061h,071h,037h,02bh,034h,039h,0e6h,050h,034h,030h,03dh,047h
-	defb 038h,041h,0fbh			; end, wait for a key
+	text "SNAKE。。。"
+	defb newline                    ; next row
+	text "ようこそザンジバーランドへ。。。"
+	defb newline                    ; next row
+	text "やはりもどってきたな・わたしのもとへ"
+	defb end_key                    ; wait for a key, then close the box
 ; 92FFh. Box text.
 text_92ff:
-	defb 076h,084h,0a9h,03eh,004h,0f8h,053h,0f8h,069h,038h,04ch,036h,026h,037h,026h,04dh			; no type byte, default speed
-	defb 080h,087h,0a0h,051h,03eh,04bh,026h,03ah,0feh			; newline
-	defb 02bh,034h,0e6h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,080h,087h,0a0h,0e1h,03eh,04bh,028h,048h,032h,052h,04ah,0e6h,000h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h
-	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,026h,035h,061h,0e5h,0f8h,03ah,093h,082h,03dh,085h,081h,085h,0adh
-	defb 0e5h,092h,0adh,08bh,0d2h,0adh,0feh			; newline
-	defb 051h,0f8h,063h,050h,071h,034h,047h,03dh,03eh,0ebh,0f8h,038h,0e4h,0e4h,0e4h,0f8h,03ah,0f8h,02fh,03ah
-	defb 0f8h,033h,051h,029h,02ch,02eh,0feh			; newline
-	defb 038h,03ah,039h,04dh,0e6h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,026h,035h,061h,0e5h,09ah,0d2h,082h,08bh,0d1h,091h,030h,034h,0f8h,03ah,093h
-	defb 082h,09dh,0adh,098h,082h,03eh,003h,0feh			; newline
-	defb 0bch,038h,03ch,045h,04dh,02eh,038h,03eh,039h,026h,03dh,05dh,0e6h,04ah,04ch,086h
-	defb 0d2h,082h,0a9h,091h,039h,0feh			; newline
-	defb 092h,0adh,08bh,0d2h,0adh,053h,042h,030h,02ch,039h,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 02eh,03dh,061h,027h,030h,04ah,027h,047h,039h,026h,085h,0adh,085h,087h,0e4h,0e4h
-	defb 0e4h,0a5h,082h,09ch,081h,0feh			; newline
-	defb 060h,025h,04dh,029h,0f8h,03eh,039h,04bh,04ah,02ch,050h,02ah,04dh,03eh,05ah,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 029h,043h,028h,034h,035h,03dh,0a5h,0cfh,086h,0d1h,082h,051h,0a4h,081h,081h,091h
-	defb 0e5h,044h,034h,030h,037h,0feh			; newline
-	defb 02ch,04eh,04dh,047h,03dh,03eh,088h,0adh,0a7h,0d2h,087h,060h,047h,085h,097h,060h
-	defb 047h,0e5h
-	abyte tile_ascii "SEX"
-	defb 0feh			; newline
-	defb 060h,047h,039h,026h,0e6h,0feh			; newline
-	defb 034h,05dh,03fh,038h,036h,0e4h,0e4h,0e4h
-	abyte tile_ascii "WAR"
-	defb 0e8h,0f8h,03ah,08eh,082h
-	defb 0e9h,05dh,0e0h,0fdh			; wait for a key, clear the box
-	defb 050h,034h,030h,03eh,029h,0f8h,03eh,04bh,03ah,033h,03dh,0f8h,02fh,051h,025h,034h
-	defb 028h,037h,026h,04dh,03dh,05dh,04ah,0feh			; newline
-	defb 029h,0f8h,03eh,04bh,03dh,0f8h,038h,02bh,053h,026h,051h,039h,0e6h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,0afh,0b6h,0adh,0f8h,01ah,02bh,061h,04ch,02ah,0e1h,000h
-	abyte tile_ascii "BIG"
-	defb 000h
-	abyte tile_ascii "BOSS"
-	defb 0fch			; wait for a key, clear the box, new type
-	defb 0d4h,029h,0f8h,03eh,047h,025h,03dh,02eh,061h,047h,034h,035h,051h,0f8h,018h,034h
-	defb 05dh,04fh,027h,0e1h,0feh			; newline
-	defb 0f8h,035h,0f8h,00ch,085h,0cfh,089h,087h,060h,0f8h,038h,043h,04eh,034h,0f8h,03ah,08eh
-	defb 082h,0afh,08dh,081h,0f8h,01ah,0e6h,0feh			; newline
-	defb 033h,030h,037h,0f8h,025h,03dh,0f8h,03ah,08eh,082h,051h,03ah,039h,027h,0f8h,03ah,0f8h,023h,03dh
-	defb 034h,043h,057h,034h,035h,0fdh			; wait for a key, clear the box
-	defb 0f8h,03ah,08eh,082h,051h,0a4h,082h,099h,091h,02fh,032h,0e5h,08bh,083h,0adh,030h
-	defb 0e5h,0afh,08dh,081h,0f8h,01ah,051h,0feh			; newline
-	defb 0f8h,038h,044h,0e4h,0e4h,0e4h,086h,0d1h,082h,0b2h,0e5h,087h,0adh,0a9h,0adh,030h
-	defb 037h,0e4h,0e4h,0e4h,040h,034h,0feh			; newline
-	defb 034h,063h,0f8h,03ah,0f8h,02fh,03ah,09bh,0c9h,0ebh,0bch,0bdh,0cfh,087h,02fh,032h
-	defb 04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 059h,036h,03ah,0f8h,01bh,0f8h,073h,0f8h,048h,039h,08bh,08ch,092h,0a0h,05dh,0e6h
-	defb 02eh,03dh,0f8h,035h,03ah,025h,04bh,033h,026h,0feh			; newline
-	defb 03eh,034h,028h,04dh,02eh,038h,03eh,039h,026h,0e6h,000h,050h,04eh,050h,04eh,03dh
-	defb 0a2h,087h,09ah,0d2h,082h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,0f8h,038h,02bh,053h,026h,047h,0e6h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,08bh,0d2h,087h,03ah,025h,064h,04eh,04dh,02eh,038h,03eh,039h,026h,0e4h,0e4h
-	defb 038h,060h,047h,026h,026h,034h,0feh			; newline
-	defb 026h,03dh,02ah,0e0h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,050h,034h,030h,047h,029h,0f8h,03eh,047h,0e5h,0f8h,03ah,0f8h,02fh,060h,02eh
-	defb 033h,086h,08bh,0d2h,082h,085h,090h,05dh,053h,0feh			; newline
-	defb 087h,095h,041h,02ah,028h,04eh,062h,0bfh,086h,0a5h,082h,039h,0bbh,087h,05dh,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 050h,04eh,050h,04eh,03dh,086h,0b1h,0adh,051h,038h,04ch,03ah,02ch,04dh,03dh,03eh
-	defb 0e5h,032h,026h,05bh,026h,0feh			; newline
-	defb 0f8h,07fh,071h,06bh,026h,08bh,0d1h,082h,085h,0adh,08bh,03dh,0b4h,0d0h,0ebh,094h
-	defb 0a7h,08ch,093h,02ch,04bh,026h,0feh			; newline
-	defb 05dh,04fh,027h,037h,0e6h,0fdh			; wait for a key, clear the box
-	defb 029h,0f8h,03eh,047h,050h,034h,030h,047h,0f8h,03ah,0f8h,02fh,060h,0e5h,03dh,034h
-	defb 04eh,0f8h,024h,03bh,043h,060h,02eh,02eh,03ah,0feh			; newline
-	defb 03dh,02eh,04dh,030h,02ah,039h,026h,03dh,05dh,0e6h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,0e4h,0e4h,0e4h,084h,0a9h,03dh,0f8h,03ah,026h,03eh,0e5h,034h,05dh,03fh,038h
-	defb 036h,0e6h,086h,08ah,09eh,02ah,04bh,0feh			; newline
-	defb 0b4h,0a4h,082h,03ah,039h,04dh,034h,046h,03ah,0e5h,080h,087h,0a0h,051h,03eh,04bh
-	defb 027h,034h,046h,03ah,0e5h,0feh			; newline
-	defb 0e4h,0e4h,0e4h
-	abyte tile_ascii "BIG"
-	defb 000h
-	abyte tile_ascii "BOSS"
-	defb 0e5h,086h,08ah,09eh,051h
-	defb 034h,029h,031h,0e0h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,061h,035h,04bh,053h,02ah,071h,037h,047h,050h,04eh,050h,04eh,03dh,034h,034h
-	defb 02ah,026h,03eh,029h,050h,04bh,0feh			; newline
-	defb 039h,026h,0e6h,000h,099h,081h,0f8h,01ah,03eh,0f8h,03ah,0f8h,02fh,02ah,04bh,085h
-	defb 081h,09dh,082h,02fh,04eh,04dh,053h,0e5h,0feh			; newline
-	defb 08bh,0d2h,082h,0f8h,01ah,03eh,0f8h,03ah,0f8h,02fh,03ah,03dh,02eh,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 033h,030h,037h,0e5h,0f8h,038h,02bh,03dh,02eh,071h,034h,0f8h,01ah,03eh,0f8h,024h,03bh
-	defb 043h,060h,0f8h,03ah,0f8h,023h,038h,030h,037h,0feh			; newline
-	defb 0f8h,052h,0f8h,038h,051h,043h,071h,038h,027h,031h,04dh,03dh,05dh,0e6h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,0a9h,081h,0aeh,081h,047h,025h,04dh,0e6h,0feh			; newline
-	defb 084h,0a9h,03eh,0e4h,0e4h,0f8h,052h,0f8h,038h,051h,025h,026h,030h,037h,026h,04dh
-	defb 0e6h,0fch			; wait for a key, clear the box, new type
+	defb 076h
+	text "オレは3"
+	defb kanji,053h
+	defb kanji,069h
+	text "とりついているアクムをはらいに"
+	defb newline                    ; next row
+	text "きた・"
+	defb wait_type                  ; wait for a key, clear the box, continue
 	defb 0d4h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,050h,02ah,071h,034h,0e6h,0feh			; newline
-	defb 050h,034h,030h,053h,086h,08ah,09eh,051h,087h,098h,082h,02ah,04bh,085h,081h,09dh
-	defb 082h,030h,037h,048h,04fh,0feh			; newline
-	defb 027h,0e6h,047h,038h,0b4h,0d2h,082h,085h,0adh,03dh,04ah,030h,044h,05dh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,04bh,02ch,03ah,030h,037h,048h,04dh,0e6h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,047h,027h,025h,052h,034h,03dh,032h,050h,03ah,03eh,039h,04bh,052h,0e0h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,042h,027h,0e1h,0e4h,0e4h,0e4h,033h,03dh,0f8h,043h,060h,0e5h,0bfh,086h,047h
-	defb 039h,030h,03ah,0e4h,0e4h,0e4h,0feh			; newline
-	defb 02eh,03dh,050h,034h,030h,03ah,0e1h,0feh			; newline
-	defb 08bh,0d2h,082h,08ah,0adh,053h,025h,04dh,038h,026h,027h,03dh,02ah,0e0h,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 076h,02fh,026h,057h,043h,060h,02dh,071h,030h,037h,025h,02bh,04bh,046h,039h,026h
-	defb 0e6h,000h,026h,02ah,039h,04dh,0feh			; newline
-	defb 086h,0d1h,082h,090h,060h,047h,08dh,081h,089h,082h,051h,081h,0a1h,0ebh,0b4h,031h
-	defb 04dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,025h,052h,034h,03dh,02eh,038h,062h,05dh,0e6h,0fch,002h			; wait for a key, clear the box, new type
-	defb 0d4h,050h,034h,030h,047h,0f8h,028h,03ah,03eh,025h,048h,043h,04ch,051h,029h,02ah
-	defb 031h,0e6h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "SNAKE"
-	defb 071h,0e0h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,02eh,052h,061h,02eh,033h,02fh,026h,057h,03dh,034h,034h,02ah,026h
-	defb 05dh,0e6h,0feh			; newline
-	defb 081h,0cfh,085h,081h,02bh,04ch,03dh,0e4h,0e4h,0e4h,02eh,026h,071h,0e0h,0e0h,0fbh			; end, wait for a key
+	text "アクム？はらえやせんよ・ SNAKE、"
+	defb newline                    ; next row
+	text "。。。いちど、"
+	defb kanji,03ah
+	text "トウのカイカン、テンション"
+	defb newline                    ; next row
+	text "を"
+	defb kanji,063h
+	text "わったものはー"
+	defb kanji,038h
+	text "。。。"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "に"
+	defb kanji,033h
+	text "をおくこ"
+	defb newline                    ; next row
+	text "とになる・"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d4h
+	text "いちど、ヒョウシュツした"
+	defb kanji,03ah
+	text "トウホンノウは2"
+	defb newline                    ; next row
+	text "ドとねむることはないのだ・よりキョウレツな"
+	defb newline                    ; next row
+	text "テンションがほしくなる・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "このどうしようもないカンカク。。。ヨウヘイ"
+	defb newline                    ; next row
+	text "であるお"
+	defb kanji,03eh
+	text "ならよくわかるはず・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "おまえたちのヨッキュウをユイイツ、みたして"
+	defb newline                    ; next row
+	text "くれるものはケンリョクでもカネでも、SEX"
+	defb newline                    ; next row
+	text "でもない・"
+	defb newline                    ; next row
+	text "ただひとつ。。。WAR（"
+	defb kanji,03ah
+	text "ソウ）だ！"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わたしはお"
+	defb kanji,03eh
+	text "らにその"
+	defb kanji,02fh
+	text "をあたえているのだよ"
+	defb newline                    ; next row
+	text "お"
+	defb kanji,03eh
+	text "らの"
+	defb kanji,038h
+	text "きがいをな・"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "ギゼン"
+	defb kanji,01ah
+	text "きどりか？ BIG BOSS"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d4h
+	text "お"
+	defb kanji,03eh
+	text "もあのこどもたちを"
+	defb kanji,018h
+	text "ただろう？"
+	defb newline                    ; next row
+	defb kanji,035h
+	defb kanji,00ch
+	text "カッコクで"
+	defb kanji,038h
+	text "まれた"
+	defb kanji,03ah
+	text "ソウギセイ"
+	defb kanji,01ah
+	text "・"
+	defb newline                    ; next row
+	text "そして"
+	defb kanji,025h
+	text "の"
+	defb kanji,03ah
+	text "ソウをになう"
+	defb kanji,03ah
+	defb kanji,023h
+	text "のたまごたち"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,03ah
+	text "ソウをユウハツさせ、シエンし、ギセイ"
+	defb kanji,01ah
+	text "を"
+	defb newline                    ; next row
+	defb kanji,038h
+	text "み。。。キュウゴ、クンレンして。。。ふた"
+	defb newline                    ; next row
+	text "たび"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "にフィードバックさせる・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "じつに"
+	defb kanji,01bh
+	defb kanji,073h
+	defb kanji,048h
+	text "なシステムだ・この"
+	defb kanji,035h
+	text "にあらそい"
+	defb newline                    ; next row
+	text "はたえることはない・ われわれのモクヒョウ"
+	defb newline                    ; next row
+	text "。。。"
+	defb kanji,038h
+	text "きがいも・"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "ショクにあぶれることはない。。とでもいいた"
+	defb newline                    ; next row
+	text "いのか！"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d4h
+	text "わたしもお"
+	defb kanji,03eh
+	text "も、"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "でこそキショウカチだが"
+	defb newline                    ; next row
+	text "クニへかえればブキヨウなデクだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "われわれのキゲンをとりにくるのは、せいぜい"
+	defb newline                    ; next row
+	defb kanji,07fh
+	text "っぽいシュウカンシのジャーナリストくらい"
+	defb newline                    ; next row
+	text "だろうて・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "お"
+	defb kanji,03eh
+	text "もわたしも"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "で、のたれ"
+	defb kanji,024h
+	text "ぬまでここに"
+	defb newline                    ; next row
+	text "のこるしかないのだ・"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "。。。オレの"
+	defb kanji,03ah
+	text "いは、ただひとつ・キサマから"
+	defb newline                    ; next row
+	text "ジユウになるために、アクムをはらうために、"
+	defb newline                    ; next row
+	text "。。。BIG BOSS、キサマをたおす！"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d4h
+	text "どちらがかってもわれわれのたたかいはおわら"
+	defb newline                    ; next row
+	text "ない・ ハイ"
+	defb kanji,01ah
+	text "は"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "からカイホウされるが、"
+	defb newline                    ; next row
+	text "ショウ"
+	defb kanji,01ah
+	text "は"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "にのこる・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "そして、"
+	defb kanji,038h
+	text "きのこった"
+	defb kanji,01ah
+	text "は"
+	defb kanji,024h
+	text "ぬまで"
+	defb kanji,03ah
+	defb kanji,023h
+	text "として"
+	defb newline                    ; next row
+	defb kanji,052h
+	defb kanji,038h
+	text "をまっとうするのだ・"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "レイガイもある・"
+	defb newline                    ; next row
+	text "オレは。。"
+	defb kanji,052h
+	defb kanji,038h
+	text "をあいしている・"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d4h
+	text "SNAKE、わかった・"
+	defb newline                    ; next row
+	text "わたしがキサマをクノウからカイホウしてやろ"
+	defb newline                    ; next row
+	text "う・もとジョウカンのよしみだ"
+	defb newline                    ; next row
+	text "。。。らくにしてやる・"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "もうあんたのせわにはならん！"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 0d4h
+	text "ほう？。。。その"
+	defb kanji,043h
+	text "で、ブキもなしに。。。"
+	defb newline                    ; next row
+	text "このわたしに？"
+	defb newline                    ; next row
+	text "ショウサンがあるというのか！？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 076h
+	text "さいごまでけっしてあきらめない・ いかなる"
+	defb newline                    ; next row
+	text "キュウチでもセイコウをイメージする・"
+	defb newline                    ; next row
+	text "。。。あんたのことばだ・"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 0d4h
+	text "わたしも"
+	defb kanji,028h
+	text "にはあやまりをおかす・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "SNAKEっ！"
+	defb newline                    ; next row
+	text "。。。こんどこそさいごのたたかいだ・"
+	defb newline                    ; next row
+	text "イッカイきりの。。。こいっ！！"
+	defb end_key                    ; wait for a key, then close the box
 ; 9770h. Box text that no traced table points at. It follows the text before it.
 unrefd_9770:
-	defb 003h,0d4h
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0e0h,0ffh			; type 3 (slow); end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 0d4h
+	text "SNAKE！！"
+	defb end_delay                  ; close the box after a delay
 ; 977Ah. Box text that no traced table points at. It follows the text before it.
 unrefd_977a:
-	defb 003h,0d4h,043h,05dh,05dh,0e4h,0e4h,0e4h,043h,05dh,043h,05dh,0e4h,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 0d4h
+	text "まだだ。。。まだまだ。。。"
+	defb end_delay                  ; close the box after a delay
 ; 978Ah. Box text that no traced table points at. It follows the text before it.
 unrefd_978a:
-	defb 003h,0d4h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,043h,05dh,05dh,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 0d4h
+	text "SNAKE。。。まだだ。。"
+	defb end_delay                  ; close the box after a delay
 ; 979Ah. Box text.
 text_979a:
-	defb 002h,07fh
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,02eh,03dh
-	abyte tile_ascii "METAL"
-	defb 000h			; type 2 (fast)
-	abyte tile_ascii "GE"
-	defb 0feh			; newline
-	abyte tile_ascii "AR"
-	defb 03ah,099h,085h,081h,0f8h,060h,0f8h,061h,039h,05ch,039h,026h,050h,0e6h
-	defb 0feh			; newline
-	defb 029h,026h,066h,04eh,0f8h,00fh,0f8h,01ah,03dh,03fh,038h,04ch,04ah,053h,04ch,05dh
-	defb 0e0h,0fch,002h			; wait for a key, clear the box, new type
+	defb 002h                       ; type 2 (fast)
+	defb 07fh
+	text "SNAKE！このMETAL GE"
+	defb newline                    ; next row
+	text "ARにハカイ"
+	defb kanji,060h
+	defb kanji,061h
+	text "なぞないわ・"
+	defb newline                    ; next row
+	text "おいぼれ"
+	defb kanji,00fh
+	defb kanji,01ah
+	text "のひとりよがりだ！"
+	defb wait_type,002h             ; type 2 (fast)
 	defb 076h
-	abyte tile_ascii "FOX"
-	defb 02ah,0e1h,0e4h,0e4h,0e4h,061h,02eh,03ah,026h,04dh,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 07fh,031h,055h,0f8h,00bh,028h,04dh,02fh,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e6h,0feh			; newline
-	defb 08bh,0d2h,082h,0a1h,0adh,03dh,0bch,080h,051h,0f8h,07dh,071h,037h,02eh,026h,0e0h
-	defb 0ffh			; end, the box closes after a delay
+	text "FOXか？。。。どこにいる？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07fh
+	text "すぐ"
+	defb kanji,00bh
+	text "えるさ、SNAKE・"
+	defb newline                    ; next row
+	text "ショウメンのドアを"
+	defb kanji,07dh
+	text "ってこい！"
+	defb end_delay                  ; close the box after a delay
 ; 9802h. Box text.
 text_9802:
-	defb 002h,07fh
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0feh			; type 2 (fast); newline
-	defb 084h,0a9h,047h,0e4h,0e4h,02eh,03dh
-	abyte tile_ascii "METAL"
-	defb 000h
-	abyte tile_ascii "GEA"
-	defb 0feh			; newline
-	abyte tile_ascii "R"
-	defb 047h,0a0h,085h,08bh,038h,03eh,035h,053h,027h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,072h,0f8h,05ch,03dh,086h,0d2h,082h,09bh,038h,099h,081h,0c1h,087h,085h,0adh
-	defb 051h,0f8h,063h,0feh			; newline
-	defb 025h,050h,032h,037h,048h,04dh,0e0h,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 07fh
+	text "SNAKE！"
+	defb newline                    ; next row
+	text "オレも。。このMETAL GEA"
+	defb newline                    ; next row
+	text "Rもムカシとはちがう・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,072h
+	defb kanji,05ch
+	text "のキョウフとハイボクカンを"
+	defb kanji,063h
+	defb newline                    ; next row
+	text "あわせてやる！"
+	defb end_delay                  ; close the box after a delay
 ; 9844h. Box text.
 text_9844:
-	defb 003h,076h,02eh,02eh,03eh,0e1h,0fch			; type 3 (slow); wait for a key, clear the box, new type
-	defb 07fh,088h,0cfh,090h,0d0h,087h,051h,036h,02dh,04dh,03ah,03eh,08ah,081h,089h,082h
-	defb 03dh,0feh			; newline
-	defb 0a7h,0adh,0b0h,059h,072h,039h,026h,02ah,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "ここは？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07fh
+	text "ケッチャクをつけるにはサイコウの"
+	defb newline                    ; next row
+	text "リングじゃないか"
+	defb end_delay                  ; close the box after a delay
 ; 9866h. Box text.
 text_9866:
 	defb 07fh
-	abyte tile_ascii "SNAKE"
-	defb 0e6h,03fh,02fh,030h,064h,04ch,05dh,039h,0e4h,0e4h			; no type byte, default speed
-	defb 0e4h,0feh			; newline
-	defb 02eh,03dh,0b4h,0a6h,081h,0b1h,0adh,03dh,0f8h,046h,060h,0e4h,0e4h,0e4h,08ch,0bbh
-	defb 060h,0feh			; newline
-	defb 061h,027h,05dh,0e1h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,090h,086h,0adh,0e4h,09bh,0c8h,081h,093h,02ah,0fch			; wait for a key, clear the box, new type
-	defb 07fh
-	abyte tile_ascii "FOX"
-	defb 000h
-	abyte tile_ascii "HOUND"
-	defb 08ah,081h,089h,082h,03dh,0a6h
-	defb 081h,0feh			; newline
-	defb 0bdh,0a8h,0e6h,084h,0a9h,03eh,029h,043h,028h,038h,048h,04eh,04dh,0f8h,028h,051h
-	defb 0f8h,031h,0feh			; newline
-	defb 043h,035h,03ah,030h,037h,026h,034h,0e0h,0fch,002h			; wait for a key, clear the box, new type
+	text "SNAKE・ひさしぶりだな。。。"
+	defb newline                    ; next row
+	text "このジライゲンの"
+	defb kanji,046h
+	text "で。。。スデで"
+	defb newline                    ; next row
+	text "どうだ？"
+	defb wait_type,003h             ; type 3 (slow)
 	defb 076h
-	abyte tile_ascii "FOX"
-	defb 0e0h,086h,08ah,09eh,03dh,02ch,02fh,04ch,02bh,071h,034h,08bh
-	defb 0d2h,0feh			; newline
-	defb 082h,097h,051h,034h,034h,02bh,02bh,039h,029h,030h,037h,048h,04dh,071h,0e0h,0fch,002h			; wait for a key, clear the box, new type
+	text "チキン。ファイトか"
+	defb wait_type                  ; wait for a key, clear the box, continue
 	defb 07fh
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0feh			; newline
-	abyte tile_ascii "FOX"
-	defb 03dh,08bh,0d2h,082h,0b2h,082h,03dh,038h,027h,038h,02fh,051h,029h
-	defb 0feh			; newline
-	defb 047h,026h,030h,04eh,0e0h,0fbh			; end, wait for a key
+	text "FOX HOUNDサイコウのライ"
+	defb newline                    ; next row
+	text "バル・オレはおまえとやれる"
+	defb kanji,028h
+	text "を"
+	defb kanji,031h
+	defb newline                    ; next row
+	text "まちにしていた！"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "FOX！キサマのくさりきったショ"
+	defb newline                    ; next row
+	text "ウネをたたききなおしてやるっ！"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 07fh
+	text "SNAKE！"
+	defb newline                    ; next row
+	text "FOXのショウゴウのとうとさをお"
+	defb newline                    ; next row
+	text "もいしれ！"
+	defb end_key                    ; wait for a key, then close the box
 ; 990Ch. Box text.
 text_990c:
 	defb 07fh
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
-	defb 061h,027h,048h,04bh
-	abyte tile_ascii "FOX"
-	defb 03dh,08bh,0d2h,082h,0b2h,082h,051h,049h,05ah
-	defb 04dh,0f8h,028h,053h,02bh,034h,0feh			; newline
-	defb 04bh,030h,026h,039h,0fch,003h			; wait for a key, clear the box, new type
+	text "SNAKE。。。"
+	defb newline                    ; next row
+	text "どうやらFOXのショウゴウをゆずる"
+	defb kanji,028h
+	text "がきた"
+	defb newline                    ; next row
+	text "らしいな"
+	defb wait_type,003h             ; type 3 (slow)
 	defb 076h
-	abyte tile_ascii "FOX"
-	defb 0e4h,0e4h,0e4h,039h,05bh,05dh,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 07fh,084h,0a9h,03eh,0e4h,0e4h,029h,0f8h,03eh,038h,035h,053h,071h,037h,0e5h,09bh
-	defb 087h,0b3h,091h,039h,0f8h,076h,0f8h,02fh,03ah,0feh			; newline
-	defb 025h,04dh,0e6h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "BIG"
-	defb 000h
-	abyte tile_ascii "BOSS"
-	defb 03eh,029h,0f8h,03eh,03ah,038h,071h,037h
-	defb 03eh,034h,052h,039h,04dh,0b4h,0feh			; newline
-	defb 0d2h,082h,085h,0adh,03ah,031h,054h,039h,02ah,036h,034h,02ah,047h,030h,04eh,052h
-	defb 053h,0e6h,0feh			; newline
-	defb 084h,0a9h,03eh,085h,0a9h,03ah,003h,0bch,0e5h,0f8h,065h,051h,0f8h,014h,050h,04eh
-	defb 034h,0e6h,0feh			; newline
-	defb 0bfh,08fh,081h,03ah,0f8h,049h,04dh,05ah,071h,038h,0f8h,003h,0f8h,03eh,03dh,02eh
-	defb 038h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 084h,0a9h,03eh,0c0h,093h,094h,0a0h,060h,03dh,003h,0f8h,035h,05dh,071h,034h,0e4h
-	defb 0e4h,0e4h,0feh			; newline
-	defb 0f8h,075h,0f8h,028h,0e5h,099h,087h,0f8h,052h,038h,03dh,003h,0f8h,035h,03eh,08bh
-	defb 0d1h,082h,0f8h,03ah,0b2h,047h,099h,087h,0aeh,081h,0feh			; newline
-	defb 02fh,04eh,086h,0d2h,082h,08dh,081h,0aah,082h,0bch,082h,051h,030h,026h,04bh,04eh
-	defb 037h,026h,034h,03dh,0feh			; newline
-	defb 05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 025h,03dh,0f8h,052h,03eh,025h,03dh,0b4h,0b2h,087h,02ah,04bh,084h,0a9h,051h,0f8h,014h,071h
-	defb 037h,02ch,04eh,034h,0e6h,0feh			; newline
-	defb 02eh,02eh,03dh,0f8h,03dh,0f8h,001h,034h,035h,03dh,04ah,027h,03ah,0e4h,0e4h,0e4h
-	defb 0fdh			; wait for a key, clear the box
-	defb 003h,0bch,0f8h,067h,03eh,0a2h,0b3h,0adh,0beh,0ebh,087h,0e6h,0feh			; newline
-	defb 0a9h,0a2h,094h,0f8h,012h,038h,030h,037h,0b2h,082h,0a2h,0adh,02fh,04eh,037h,026h
-	defb 034h,038h,02eh,04fh,051h,034h,0feh			; newline
-	defb 031h,02dh,04bh,04eh,034h,0e6h,033h,03dh,0f8h,028h,0e5h,084h,0a9h,03eh,044h,044h
-	defb 047h,03eh,039h,047h,033h,053h,0feh			; newline
-	defb 04eh,0e4h,0e4h,0e4h,03fh,061h,026h,0b4h,0d2h,082h,08fh,081h,05dh,071h,034h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,084h,0adh,0aeh,083h,08bh,03dh,036h,047h,04ch,02ah,0e0h,0e0h,02eh,04eh,053h
-	defb 0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 07fh,033h,027h,060h,03eh,039h,026h,0e6h,084h,0a9h,03eh,0f8h,03ah,08eh,082h,053h
-	defb 03ah,02ch,026h,0e6h,0feh			; newline
-	defb 02eh,02eh,03dh,02eh,061h,047h,034h,035h,03dh,04ah,027h,03ah,0e6h,0feh			; newline
-	defb 05dh,053h,0e4h,0e4h,0e4h,084h,0a9h,03ah,03eh,0f8h,03ah,08eh,082h,053h,09ah,091h
-	defb 0a5h,082h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 084h,0a9h,034h,035h,03dh,04ah,027h,039h,0f8h,03ah,08eh,082h,048h,03eh,081h,0cfh
-	defb 0c3h,0adh,0f8h,02bh,0f8h,00bh,060h,03eh,0feh			; newline
-	defb 0f8h,038h,02bh,037h,03eh,026h,02dh,039h,026h,0e6h,084h,0a9h,034h,035h,0e5h,0f8h,03ah,08eh
-	defb 082h,048h,03ah,03eh,0f8h,03ah,0feh			; newline
-	defb 0f8h,02fh,053h,09ah,091h,0a5h,082h,039h,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "BOSS"
-	defb 03eh,084h,0a9h,034h,035h,03ah,034h,034h,02ah,027h,0f8h,02fh,051h
-	defb 025h,034h,028h,037h,02ch,0feh			; newline
-	defb 04eh,04dh,0e6h,047h,071h,037h,0f8h,038h,043h,04eh,034h,093h,082h,08eh,082h,09dh
-	defb 0adh,098h,082h,051h,057h,043h,0feh			; newline
-	defb 02ah,031h,02eh,038h,03eh,060h,02bh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0e4h,0e4h,0e4h,084h,0a9h,03eh,0f8h,03ah,0f8h,02fh,060h,0f8h,038h,043h,04eh,037h
-	defb 0e4h,0e4h,0f8h,03ah,0f8h,02fh,060h,0f8h,024h,03bh,0e6h,0feh			; newline
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,084h,0a9h,034h,035h,03eh,034h,034h,02ah
-	defb 027h,030h,02ah,0e4h,0e4h,0feh			; newline
-	defb 034h,034h,02ah,027h,030h,02ah,039h,026h,0e6h,0f8h,052h,051h,0e4h,0e4h,043h,030h
-	defb 037h,0e5h,0f8h,051h,051h,030h,025h,0feh			; newline
-	defb 050h,032h,03ah,031h,04dh,02eh,038h,039h,052h,05ch,0e4h,0e4h,0e4h,060h,02bh,048h
-	defb 030h,03ch,06fh,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,085h,098h,0b4h,0d2h,03dh,02eh,038h,02ah,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 07fh,084h,0a9h,03ah,03eh,0b8h,081h,081h,0adh,0b0h,0e4h,081h,0adh,0e4h,080h,087h
-	defb 08bh,0d2h,0adh,053h,03ah,0f8h,01bh,0feh			; newline
-	defb 026h,05dh,0fch			; wait for a key, clear the box, new type
+	text "FOX。。。なぜだ？"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07fh
+	text "オレは。。お"
+	defb kanji,03eh
+	text "とちがって、フクザツな"
+	defb kanji,076h
+	defb kanji,02fh
+	text "に"
+	defb newline                    ; next row
+	text "ある・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "BIG BOSSはお"
+	defb kanji,03eh
+	text "にとってはたんなるジ"
+	defb newline                    ; next row
+	text "ョウカンにすぎなかつたかもしれんが・"
+	defb newline                    ; next row
+	text "オレはカレに2ド、"
+	defb kanji,065h
+	text "を"
+	defb kanji,014h
+	text "われた・"
+	defb newline                    ; next row
+	text "ブタイに"
+	defb kanji,049h
+	text "るずっと"
+	defb kanji,003h
+	defb kanji,03eh
+	text "のことだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "オレはベトナムでの2"
+	defb kanji,035h
+	text "だった。。。"
+	defb newline                    ; next row
+	defb kanji,075h
+	defb kanji,028h
+	text "、ハク"
+	defb kanji,052h
+	text "との2"
+	defb kanji,035h
+	text "はシュウ"
+	defb kanji,03ah
+	text "ゴもハクガイ"
+	defb newline                    ; next row
+	text "されキョウセイロウドウをしいられていたの"
+	defb newline                    ; next row
+	text "だ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "あの"
+	defb kanji,052h
+	text "はあのジゴクからオレを"
+	defb kanji,014h
+	text "ってくれた・"
+	defb newline                    ; next row
+	text "ここの"
+	defb kanji,03dh
+	defb kanji,001h
+	text "たちのように。。。"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "2ド"
+	defb kanji,067h
+	text "はモザンビーク・"
+	defb newline                    ; next row
+	text "レモナ"
+	defb kanji,012h
+	text "としてゴウモンされていたところをた"
+	defb newline                    ; next row
+	text "すけられた・その"
+	defb kanji,028h
+	text "、オレはみみもはなもそが"
+	defb newline                    ; next row
+	text "れ。。。ひどいジョウタイだった"
+	defb wait_type,002h             ; type 2 (fast)
 	defb 076h
-	abyte tile_ascii "FOX"
-	defb 0e5h,0f8h,07fh,0f8h,031h,030h,04fh,0e6h,084h,0a9h,03eh,02dh
-	defb 071h,030h,037h,029h,0f8h,03eh,03dh,04ah,027h,0feh			; newline
-	defb 03ah,03eh,039h,04bh,052h,0fch,003h			; wait for a key, clear the box, new type
-	defb 07fh,033h,03dh,02eh,038h,062h,0e4h,0e4h,0e4h,025h,03dh,0f8h,035h,041h,044h,048h
-	defb 056h,03ah,047h,071h,037h,026h,02ch,0feh			; newline
-	defb 0e4h,0e4h,0e4h,027h,043h,02ch,048h,04eh,04ah,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e6h
-	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,09bh,0c8h,0adh,03dh,086h,08fh,081h,051h,027h,04bh,054h,04dh,039h
-	defb 04ah,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,09bh,0c8h,0adh,03dh,086h,08fh,081h,0e1h,0e0h,0e4h,0e4h,033h,027h,02ah,0e0h
-	defb 0feh			; newline
-	abyte tile_ascii "FOX"
-	defb 05dh,071h,034h,03dh,02ah,0e4h,0e4h,025h,03dh,0a0h,08dh,0adh,03eh
-	defb 0fch			; wait for a key, clear the box, new type
-	defb 07fh,084h,0a9h,03dh,050h,053h,043h,043h,03dh,0b8h,081h,08bh,0d2h,082h,02fh,0e4h
-	defb 0e4h,0e4h,0feh			; newline
-	defb 02fh,02bh,03ah,026h,02ch,05bh,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0fch			; wait for a key, clear the box, new type
-	defb 076h,03fh,038h,04ch,059h,072h,039h,026h,05bh,0e5h,09bh,0a6h,0adh,087h,0e6h,0feh			; newline
-	defb 045h,02eh,027h,060h,094h,08fh,0ebh,08bh,0d0h,053h,043h,071h,037h,026h,04dh,0fch,003h			; wait for a key, clear the box, new type
-	defb 07fh,0e4h,0e4h,0e4h,094h,08fh,0ebh,08bh,0d0h,0e4h,0e4h,0e4h,0fch,003h			; wait for a key, clear the box, new type
-	defb 07fh,0e4h,0e4h,0e4h,025h,04ch,053h,038h,027h,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; end, wait for a key
+	text "オンガエシのつもりか！！これが。。。"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07fh
+	text "そうではない・オレは"
+	defb kanji,03ah
+	text "ソウがにくい・"
+	defb newline                    ; next row
+	text "ここのこどもたちのように・"
+	defb newline                    ; next row
+	text "だが。。。オレには"
+	defb kanji,03ah
+	text "ソウがヒツヨウだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "オレたちのような"
+	defb kanji,03ah
+	text "ソウやはイッパン"
+	defb kanji,02bh
+	defb kanji,00bh
+	text "では"
+	defb newline                    ; next row
+	defb kanji,038h
+	text "きてはいけない・オレたち、"
+	defb kanji,03ah
+	text "ソウやには"
+	defb kanji,03ah
+	defb newline                    ; next row
+	defb kanji,02fh
+	text "がヒツヨウなんだ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "BOSSはオレたちにたたかう"
+	defb kanji,02fh
+	text "をあたえてく"
+	defb newline                    ; next row
+	text "れる・もって"
+	defb kanji,038h
+	text "まれたトウソウホンノウをごま"
+	defb newline                    ; next row
+	text "かすことはできない・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "。。。オレは"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "で"
+	defb kanji,038h
+	text "まれて。。"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "で"
+	defb kanji,024h
+	text "ぬ・"
+	defb newline                    ; next row
+	text "SNAKE。。。オレたちはたたかうしか。。"
+	defb newline                    ; next row
+	text "たたかうしかない・"
+	defb kanji,052h
+	text "を。。まして、"
+	defb kanji,051h
+	text "をしあ"
+	defb newline                    ; next row
+	text "わせにすることなんぞ。。。できやしねぇ"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 076h
+	text "カノジョのことか。。。"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07fh
+	text "オレにはダイイング。イン。アクションがに"
+	defb kanji,01bh
+	defb newline                    ; next row
+	text "いだ"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 076h
+	text "FOX、"
+	defb kanji,07fh
+	defb kanji,031h
+	text "しろ・オレはけっしてお"
+	defb kanji,03eh
+	text "のよう"
+	defb newline                    ; next row
+	text "にはならん"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 07fh
+	text "そのことば。。。あの"
+	defb kanji,035h
+	text "へみやげにもっていく"
+	defb newline                    ; next row
+	text "。。。うまくやれよ、SNAKE・"
+	defb newline                    ; next row
+	text "。。。ファンのキタイをうらぎるなよ"
+	defb wait_type,002h             ; type 2 (fast)
+	defb 076h
+	text "ファンのキタイ？！。。そうか！"
+	defb newline                    ; next row
+	text "FOXだったのか。。あのムセンは"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 07fh
+	text "オレのわがままのダイショウさ。。。"
+	defb newline                    ; next row
+	text "さきにいくぜ・SNAKE"
+	defb wait_type                  ; wait for a key, clear the box, continue
+	defb 076h
+	text "ひとりじゃないぜ、フランク・"
+	defb newline                    ; next row
+	text "むこうでナターシャがまっている"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 07fh
+	text "。。。ナターシャ。。。"
+	defb wait_type,003h             ; type 3 (slow)
+	defb 07fh
+	text "。。。ありがとう。。。SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; 9C93h. Box text.
 text_9c93:
-	defb 002h,07fh
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0feh			; type 2 (fast); newline
-	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,03eh,047h,04bh,071h,037h,026h,02ch,05ch,0e5h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,048h,02dh,0f8h,024h,03bh,053h,026h,026h,0e0h,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 07fh
+	text "SNAKE！"
+	defb newline                    ; next row
+	text "カートリッジはもらっていくぞ、"
+	defb newline                    ; next row
+	text "。。。やけ"
+	defb kanji,024h
+	text "ぬがいい！"
+	defb end_delay                  ; close the box after a delay
 ; 9CB9h. Box text.
 text_9cb9:
-	defb 076h,030h,0e5h,030h,043h,071h,034h,0e0h,0e0h,0feh			; no type byte, default speed; newline
-	defb 0e4h,0e4h,0e4h,08fh,09eh,053h,02bh,04eh,034h,071h,0e0h,0ffh			; end, the box closes after a delay
+	defb 076h
+	text "し、しまった！！"
+	defb newline                    ; next row
+	text "。。。タマがきれたっ！"
+	defb end_delay                  ; close the box after a delay
 ; 9CCFh. Box text.
 text_9ccf:
-	defb 002h,078h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,0e0h,0ffh			; type 2 (fast); end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "SNAKE？！"
+	defb end_delay                  ; close the box after a delay
 ; 9CD9h. Box text.
 text_9cd9:
-	defb 002h,078h,09ch,0a7h,05dh,050h,071h,0e4h,0e4h,034h,031h,02ah,071h,034h,03dh,04ah			; type 2 (fast)
-	defb 0e0h,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "ヘリだわっ。。たすかったのよ！"
+	defb end_delay                  ; close the box after a delay
 ; 9CEBh. Box text.
 text_9ceb:
-	defb 003h,076h,087h,0a7h,08ch,09eh,08ch,03ah,0f8h,069h,03ah,0f8h,01bh,027h,02ah,039h			; type 3 (slow)
-	defb 0e1h,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "クリスマスに"
+	defb kanji,069h
+	text "に"
+	defb kanji,01bh
+	text "うかな？"
+	defb end_delay                  ; close the box after a delay
 ; 9CFDh. Box text.
 text_9cfd:
-	defb 003h,078h,043h,05dh,0a4h,082h,08bh,0d2h,087h,03ah,03eh,0f8h,069h,03ah,0f8h,01bh,027h			; type 3 (slow)
-	defb 050h,0e6h,0feh			; newline
-	abyte tile_ascii "SNAKE"
-	defb 0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "まだユウショクには"
+	defb kanji,069h
+	text "に"
+	defb kanji,01bh
+	text "うわ・"
+	defb newline                    ; next row
+	text "SNAKE"
+	defb end_delay                  ; close the box after a delay
 ; 9D17h. Box text.
 text_9d17:
-	defb 003h,076h,026h,02eh,027h,02ah,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 086h,0a7h,08ch,093h,03eh,03ah,056h,039h,026h,02fh,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "いこうか。。。"
+	defb newline                    ; next row
+	text "キリストはにげないさ"
+	defb end_delay                  ; close the box after a delay
 ; 9D2Ch. Box text.
 text_9d2c:
-	defb 077h,057h,02ch,04fh,027h,05dh,071h,034h,039h,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h			; no type byte, default speed
-	defb 0e4h,0e4h,0feh			; newline
-	defb 061h,027h,05dh,0e1h,0feh			; newline
-	defb 047h,027h,026h,035h,061h,0e4h,0e4h,0bfh,08fh,081h,041h,047h,061h,04bh,039h,026h
-	defb 02ah,0e1h,0ffh			; end, the box closes after a delay
+	defb 077h
+	text "ごくろうだったな、SNAKE。。。"
+	defb newline                    ; next row
+	text "どうだ？"
+	defb newline                    ; next row
+	text "もういちど。。ブタイへもどらないか？"
+	defb end_delay                  ; close the box after a delay
 ; 9D57h. Box text.
 text_9d57:
-	defb 003h,076h,0e4h,0e4h,0e4h,080h,087h,0a0h,03eh,03eh,04eh,034h,0e6h,084h,0a9h,03eh			; type 3 (slow)
-	defb 0b4h,0a4h,082h,05dh,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。アクムははれた・オレはジユウだ"
+	defb end_delay                  ; close the box after a delay
 ; 9D6Ch. Box text.
 text_9d6c:
-	defb 077h,033h,027h,02ah,0e4h,0e4h,0e4h,0b3h,0adh,097h,0adh,05dh,0e6h,0feh			; no type byte, default speed; newline
-	defb 038h,02eh,04fh,060h,025h,03dh,085h,0ebh,093h,0a7h,0cfh,0b4h,05dh,053h,0e4h,0e4h
-	defb 0e4h,0f8h,072h,0f8h,075h,03ah,09eh,0feh			; newline
-	defb 0a8h,09bh,0f8h,054h,0f8h,023h,03dh,03dh,02eh,030h,034h,047h,03dh,039h,03dh,02ah
-	defb 0e1h,0e1h,0ffh			; end, the box closes after a delay
+	defb 077h
+	text "そうか。。。ザンネンだ・"
+	defb newline                    ; next row
+	text "ところであのカートリッジだが。。。"
+	defb kanji,072h
+	defb kanji,075h
+	text "にマ"
+	defb newline                    ; next row
+	text "ルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "ののこしたものなのか？？"
+	defb end_delay                  ; close the box after a delay
 ; 9DA5h. Box text.
 text_9da5:
-	defb 078h,085h,0ebh,093h,0a7h,0cfh,0b4h,051h,025h,02dh,037h,044h,034h,04bh,0e1h,0ffh			; no type byte, default speed; end, the box closes after a delay
+	defb 078h
+	text "カートリッジをあけてみたら？"
+	defb end_delay                  ; close the box after a delay
 ; 9DB5h. Box text.
 text_9db5:
-	defb 076h,033h,03dh,09ah,091h,0a5h,082h,03eh,039h,026h,0e6h,084h,0a9h,053h,047h,035h			; no type byte, default speed
-	defb 02ah,028h,071h,034h,03dh,03eh,0feh			; newline
-	defb 043h,035h,053h,026h,039h,02ch,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,03dh,02eh
-	defb 030h,034h,085h,0ebh,093h,0a7h,0cfh,0feh			; newline
-	defb 0b4h,05dh,0e6h,0feh			; newline
-	defb 033h,03dh,043h,043h
-	abyte tile_ascii "MSX"
-	defb 03ah,02fh,030h,02eh,052h,060h,044h,04fh,0ffh			; end, the box closes after a delay
+	defb 076h
+	text "そのヒツヨウはない・オレがもちかえったのは"
+	defb newline                    ; next row
+	text "まちがいなくマルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "ののこしたカートリッ"
+	defb newline                    ; next row
+	text "ジだ・"
+	defb newline                    ; next row
+	text "そのままMSXにさしこんでみろ"
+	defb end_delay                  ; close the box after a delay
 ; 9DF8h. Box text.
 text_9df8:
-	defb 077h,050h,02ah,071h,034h,0e4h,0e4h,0e4h,04ah,030h,071h,0ffh			; no type byte, default speed; end, the box closes after a delay
+	defb 077h
+	text "わかった。。。よしっ"
+	defb end_delay                  ; close the box after a delay
 ; 9E04h. Box text.
 text_9e04:
-	defb 003h,078h,0e4h,0e4h,0e4h,039h,03ah,0e1h,0e4h,0e4h,0e4h,039h,03ah,047h,02ah,050h			; type 3 (slow)
-	defb 04bh,039h,026h,050h,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "。。。なに？。。。なにもかわらないわ"
+	defb end_delay                  ; close the box after a delay
 ; 9E19h. Box text.
 text_9e19:
-	defb 077h,02eh,0e5h,02eh,04eh,03eh,0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
-	defb 033h,027h,02ah,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 03dh,0f8h,019h,027h,0f8h,07dh,04ch
-	defb 05dh,071h,0e0h,0feh			; newline
-	defb 02eh,04eh,03eh,043h,054h,04eh,047h,039h,02ch,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh
-	defb 03dh,02eh,030h,034h,085h,0ebh,0feh			; newline
-	defb 093h,0a7h,0cfh,0b4h,0ffh			; end, the box closes after a delay
+	defb 077h
+	text "こ、これは。。。"
+	defb newline                    ; next row
+	text "そうか、SNAKEの"
+	defb kanji,019h
+	text "う"
+	defb kanji,07dh
+	text "りだっ！"
+	defb newline                    ; next row
+	text "これはまぎれもなくマルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "ののこしたカー"
+	defb newline                    ; next row
+	text "トリッジ"
+	defb end_delay                  ; close the box after a delay
 ; 9E54h. Box text.
 text_9e54:
-	defb 078h,039h,052h,03dh,0f8h,026h,0e1h,0e4h,0e4h,050h,034h,030h,03ah,03eh,039h,03ah			; no type byte, default speed
-	defb 047h,0f8h,018h,028h,039h,026h,050h,0ffh			; end, the box closes after a delay
+	defb 078h
+	text "なんの"
+	defb kanji,026h
+	text "？。。わたしにはなにも"
+	defb kanji,018h
+	text "えないわ"
+	defb end_delay                  ; close the box after a delay
 ; 9E6Ch. Box text.
 text_9e6c:
-	defb 076h,042h,04bh,071h,0e5h,04ah,02ch,0f8h,018h,04dh,052h,05dh,0e4h,0e4h,0e4h,09eh			; no type byte, default speed
-	defb 0a8h,09bh,0f8h,054h,0f8h,023h,03dh,08ah,081h,0feh			; newline
-	defb 0adh,053h,030h,04dh,02fh,04eh,037h,026h,04dh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 02eh,02eh,0e5h
-	abyte tile_ascii "KIO"
-	defb 000h
-	abyte tile_ascii "MARV"
-	defb 03dh,09bh,0a8h,097h,0ebh
-	defb 0a0h,053h,0ffh			; end, the box closes after a delay
+	defb 076h
+	text "ほらっ、よく"
+	defb kanji,018h
+	text "るんだ。。。マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のサイ"
+	defb newline                    ; next row
+	text "ンがしるされている。。。"
+	defb newline                    ; next row
+	text "ここ、KIO MARVのフルネームが"
+	defb end_delay                  ; close the box after a delay
 ; 9EA6h. Box text.
 text_9ea6:
-	defb 078h,025h,071h,0e5h,042h,052h,038h,0e4h,0e4h,02fh,02ah,02fh,043h,03ah,039h,071h			; no type byte, default speed
-	defb 037h,026h,04dh,03dh,03ch,0ffh			; end, the box closes after a delay
+	defb 078h
+	text "あっ、ほんと。。さかさまになっているのね"
+	defb end_delay                  ; close the box after a delay
 ; 9EBCh. Box text.
 text_9ebc:
-	defb 077h,02eh,04eh,060h,0f8h,035h,0f8h,00ch,03eh,0f8h,014h,050h,04eh,04dh,0e4h,0e4h			; no type byte, default speed
-	defb 0e4h,0ffh			; end, the box closes after a delay
+	defb 077h
+	text "これで"
+	defb kanji,035h
+	defb kanji,00ch
+	text "は"
+	defb kanji,014h
+	text "われる。。。"
+	defb end_delay                  ; close the box after a delay
 ; 9ECEh. Box text.
 text_9ece:
-	defb 003h,076h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,02fh,026h,057h,03dh,0c3h,09bh			; type 3 (slow)
-	defb 0cch,0ebh,09eh,0adh,08ch,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のさいごのパフォーマンス"
+	defb end_delay                  ; close the box after a delay
 ; 9EE4h. Box text.
 text_9ee4:
-	defb 078h,085h,0a9h,03eh,0f8h,031h,02ah,04bh,0b1h,0ebh,0a0h,051h,025h,026h,030h,037h			; no type byte, default speed
-	defb 026h,034h,03dh,04ah,0e4h,0e4h,0e4h,0feh			; newline
-	defb 02bh,071h,038h,0ffh			; end, the box closes after a delay
+	defb 078h
+	text "カレは"
+	defb kanji,031h
+	text "からゲームをあいしていたのよ。。。"
+	defb newline                    ; next row
+	text "きっと"
+	defb end_delay                  ; close the box after a delay
 ; 9F00h. Box text.
 text_9f00:
-	defb 077h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03eh,0bdh,085h,056h,034h,0f8h,039h,0f8h,029h,0b1h			; no type byte, default speed
-	defb 0ebh,0a0h,03ah,043h,02bh,02eh,0feh			; newline
-	defb 043h,04eh,037h,0f8h,024h,052h,05dh,0ffh			; end, the box closes after a delay
+	defb 077h
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "はバカげた"
+	defb kanji,039h
+	defb kanji,029h
+	text "ゲームにまきこ"
+	defb newline                    ; next row
+	text "まれて"
+	defb kanji,024h
+	text "んだ"
+	defb end_delay                  ; close the box after a delay
 ; 9F21h. Box text.
 text_9f21:
-	defb 078h,060h,047h,0e4h,0e4h,0e4h,085h,0a9h,03dh,03dh,02eh,030h,034h,0b1h,0ebh,0a0h			; no type byte, default speed
-	defb 03eh,044h,052h,039h,051h,0f8h,014h,0feh			; newline
-	defb 071h,034h,050h,0e6h,03ch,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,0ffh			; end, the box closes after a delay
+	defb 078h
+	text "でも。。。カレののこしたゲームはみんなを"
+	defb kanji,014h
+	defb newline                    ; next row
+	text "ったわ・ね、SNAKE？"
+	defb end_delay                  ; close the box after a delay
 ; 9F46h. Box text.
 text_9f46:
-	defb 002h,078h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,0e4h,0e4h,0e4h,061h,02eh,026h,071h,034h			; type 2 (fast)
-	defb 03dh,0e1h,0feh			; newline
-	defb 03ch,06fh,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 053h,026h,039h,026h,050h,0e0h,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "SNAKE？。。。どこいったの？"
+	defb newline                    ; next row
+	text "ねぇ、SNAKEがいないわ！"
+	defb end_delay                  ; close the box after a delay
 ; 9F68h. Box text.
 text_9f68:
-	defb 077h,0e4h,0e4h,0e4h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,0e4h,0e4h,0e4h,03ah,056h,04bh			; no type byte, default speed
-	defb 04eh,034h,02ah,0e1h,0ffh			; end, the box closes after a delay
+	defb 077h
+	text "。。。SNAKE？。。。にげられたか？"
+	defb end_delay                  ; close the box after a delay
 ; 9F7Dh. Box text.
 text_9f7d:
-	defb 002h,078h
-	abyte tile_ascii "SNAKE"
-	defb 0e0h
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,0a4h,082h,08bh,0d2h,087h,03dh,0a3h,087h,08eh,087h,051h,030h,037h
-	defb 034h,03dh,03ah,03fh,061h,0feh			; newline
-	defb 026h,050h,0e4h,0e4h,0e4h,0e4h,0ffh			; end, the box closes after a delay
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "SNAKE！SNAKE！"
+	defb newline                    ; next row
+	text "。。。ユウショクのヤクソクをしてたのにひど"
+	defb newline                    ; next row
+	text "いわ。。。。"
+	defb end_delay                  ; close the box after a delay
 ; 9FA9h. Box text.
 text_9fa9:
-	defb 002h,076h,099h,08bh,05dh,071h,0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ハシだっ！！"
+	defb end_key                    ; wait for a key, then close the box
 ; 9FB2h. Box text.
 text_9fb2:
-	defb 002h,07ch,0ebh,0f8h,052h,05ah,036h,030h,02ah,050h,034h,04eh,039h,026h,050h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "ー"
+	defb kanji,052h
+	text "ずつしかわたれないわ"
+	defb end_key                    ; wait for a key, then close the box
 ; 9FC2h. Box text.
 text_9fc2:
-	defb 002h,07eh,050h,030h,02ah,04bh,026h,02eh,027h,0e6h,084h,081h,08ah,086h,044h,059h			; type 2 (fast)
-	defb 02ah,026h,0feh			; newline
-	defb 047h,03dh,0e5h,061h,027h,039h,071h,037h,047h,0b8h,0a9h,047h,02ah,039h,030h,043h
-	defb 0feh			; newline
-	defb 052h,050h,026h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "わしからいこう・オイサキみじかい"
+	defb newline                    ; next row
+	text "もの、どうなってもダレもかなしま"
+	defb newline                    ; next row
+	text "んわい"
+	defb end_key                    ; wait for a key, then close the box
 ; 9FEAh. Box text.
 text_9fea:
-	defb 002h,07eh,0f8h,044h,0b4h,0d2h,082h,0bfh,059h,072h,0e0h,050h,034h,071h,037h,02eh			; type 2 (fast)
-	defb 026h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	defb kanji,044h
+	text "ジョウブじゃ！わたってこい"
+	defb end_key                    ; wait for a key, then close the box
 ; 9FFCh. Box text.
 text_9ffc:
-	defb 002h,07ch,059h,072h,0e5h,0f8h,025h,03eh,050h,034h,030h,03ch,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	defb 029h,02fh,02bh,03ah,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "じゃ、"
+	defb kanji,025h
+	text "はわたしね。。。"
+	defb newline                    ; next row
+	text "おさきに、SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; A017h. Box text.
 text_a017:
-	defb 002h,07ch,0f8h,044h,0b4h,0d2h,082h,0bfh,044h,034h,026h,04ah,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h			; type 2 (fast)
-	defb 0feh			; newline
-	defb 03eh,048h,02ch,050h,034h,071h,037h,02bh,037h,0e0h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	defb kanji,044h
+	text "ジョウブみたいよ・SNAKE、"
+	defb newline                    ; next row
+	text "はやくわたってきて！"
+	defb end_key                    ; wait for a key, then close the box
 ; A036h. Box text.
 text_a036:
-	defb 002h,076h,094h,08fh,0ebh,08bh,0d0h,071h,0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ナターシャっ！！"
+	defb end_key                    ; wait for a key, then close the box
 ; A041h. Box text.
 text_a041:
-	defb 003h,076h,0e4h,0e4h,0e4h,094h,0e5h,094h,08fh,0ebh,08bh,0d0h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。ナ、ナターシャ"
+	defb end_key                    ; wait for a key, then close the box
 ; A04Eh. Box text.
 text_a04e:
-	defb 003h,07ch,0e4h,0e4h,0e4h,025h,0e5h,050h,034h,030h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "。。。あ、わたし"
+	defb end_key                    ; wait for a key, then close the box
 ; A059h. Box text.
 text_a059:
-	defb 003h,07ch,050h,034h,030h,0e5h,048h,071h,067h,04ch,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 0f8h,07eh,03dh,0f8h,02eh,030h,02ah,025h,04dh,02dh,039h,02ah,071h,034h,044h,034h
-	defb 026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 031h,065h,04dh,02eh,038h,062h,02ah,04ch,060h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 0a7h,0d2h,082h,080h,08bh,060h,0e5h,035h,072h,052h,038h,0a7h,0d2h,082h,080h,08bh
-	defb 060h,0b4h,0a1h,0adh,051h,0feh			; newline
-	defb 040h,044h,030h,046h,037h,025h,04dh,02ch,02eh,038h,051h,030h,039h,02ah,071h,034h
-	defb 050h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "わたし、やっぱり。。。"
+	defb newline                    ; next row
+	defb kanji,07eh
+	text "の"
+	defb kanji,02eh
+	text "しかあるけなかったみたい・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "すべることばかりで。。。"
+	defb newline                    ; next row
+	text "リョウアシで、ちゃんとリョウアシでジメンを"
+	defb newline                    ; next row
+	text "ふみしめてあるくことをしなかったわ。。。"
+	defb newline                    ; next row
+	defb end_key                    ; wait for a key, then close the box
 ; A0B3h. Box text.
 text_a0b3:
-	defb 003h,076h,0f8h,04ah,0f8h,036h,03dh,0f8h,07eh,03eh,038h,02dh,03eh,059h,046h,037h			; type 3 (slow)
-	defb 026h,04dh,052h,05dh,0e6h,0feh			; newline
-	defb 094h,08fh,0ebh,08bh,0d0h,0e1h,0feh			; newline
-	defb 02eh,052h,061h,02eh,033h,0b4h,0a1h,0adh,03dh,0f8h,02eh,051h,030h,071h,02ah,04ch
-	defb 038h,0e4h,0e4h,0feh			; newline
-	defb 0f8h,027h,0f8h,010h,03dh,0f8h,052h,0f8h,038h,03dh,0f8h,02eh,051h,040h,044h,030h
-	defb 046h,037h,0f8h,063h,050h,027h,0f8h,028h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 094h,08fh,0ebh,08bh,0d0h,0e1h,0feh			; newline
-	defb 043h,05dh,05dh,0e5h,043h,05dh,05dh,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	defb kanji,04ah
+	defb kanji,036h
+	text "の"
+	defb kanji,07eh
+	text "はとけはじめているんだ・"
+	defb newline                    ; next row
+	text "ナターシャ？"
+	defb newline                    ; next row
+	text "こんどこそジメンの"
+	defb kanji,02eh
+	text "をしっかりと。。"
+	defb newline                    ; next row
+	defb kanji,027h
+	defb kanji,010h
+	text "の"
+	defb kanji,052h
+	defb kanji,038h
+	text "の"
+	defb kanji,02eh
+	text "をふみしめて"
+	defb kanji,063h
+	text "わう"
+	defb kanji,028h
+	text "だ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ナターシャ？"
+	defb newline                    ; next row
+	text "まだだ、まだだ。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A111h. Box text.
 text_a111:
-	defb 003h,07ch,047h,027h,026h,026h,03dh,04ah,0e4h,0e4h,0e4h,050h,034h,030h,0e5h,039h			; type 3 (slow)
-	defb 052h,0f8h,052h,047h,03dh,0f8h,024h,051h,0f8h,018h,0feh			; newline
-	defb 037h,02bh,037h,026h,04dh,050h,0e6h,0feh			; newline
-	defb 0f8h,027h,0f8h,010h,053h,061h,052h,039h,0b4h,0d2h,082h,08fh,081h,02ah,0e4h,0e4h
-	defb 0e4h,050h,02ah,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0e4h,0e4h,0e4h,0b3h,0adh,097h,0adh,05dh,050h,0e6h,0feh			; newline
-	defb 043h,034h,026h,026h,0f8h,052h,03ah,046h,055h,04ch,025h,028h,034h,03dh,03ah,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "もういいのよ。。。わたし、なん"
+	defb kanji,052h
+	text "もの"
+	defb kanji,024h
+	text "を"
+	defb kanji,018h
+	defb newline                    ; next row
+	text "てきているわ・"
+	defb newline                    ; next row
+	defb kanji,027h
+	defb kanji,010h
+	text "がどんなジョウタイか。。。わかる・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "。。。ザンネンだわ・"
+	defb newline                    ; next row
+	text "またいい"
+	defb kanji,052h
+	text "にめぐりあえたのに"
+	defb end_key                    ; wait for a key, then close the box
 ; A165h. Box text.
 text_a165:
-	defb 003h,076h,086h,09fh,03dh,08ch,088h,0ebh,093h,051h,047h,027h,026h,035h,061h,0e5h			; type 3 (slow)
-	defb 0f8h,018h,034h,02ah,071h,034h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "キミのスケートをもういちど、"
+	defb kanji,018h
+	text "たかった"
+	defb end_key                    ; wait for a key, then close the box
 ; A17Ch. Box text.
 text_a17c:
-	defb 003h,07ch,025h,0e5h,025h,04ch,053h,038h,027h,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 02eh,04eh,0e4h,0e4h,0bch,080h,051h,025h,02dh,04dh,085h,0ebh,0bch,007h,04ah,0e6h
-	defb 033h,04eh,02ah,04bh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,0bfh,0aah,0ebh,090h,0e5h,036h,02ah,026h,0f8h,060h,03eh,0e4h,0e4h
-	defb 0e4h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "あ、ありがとう。。。"
+	defb newline                    ; next row
+	text "これ。。ドアをあけるカード6よ・それから"
+	defb newline                    ; next row
+	text "。。。ブローチ、つかい"
+	defb kanji,060h
+	text "は。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A1B0h. Box text.
 text_a1b0:
-	defb 002h,076h,036h,02ah,026h,0f8h,060h,03eh,0e1h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "つかい"
+	defb kanji,060h
+	text "は？"
+	defb end_key                    ; wait for a key, then close the box
 ; A1BAh. Box text.
 text_a1ba:
-	defb 003h,07ch,0e4h,0e4h,0e4h,025h,0e5h,047h,027h,05dh,046h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "。。。あ、もうだめ"
+	defb end_key                    ; wait for a key, then close the box
 ; A1C6h. Box text.
 text_a1c6:
-	defb 003h,07ch,0e4h,0e4h,0e4h,09bh,0a6h,0adh,087h,0e4h,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "。。。フランク。。。"
+	defb end_delay                  ; close the box after a delay
 ; A1D3h. Box text.
 text_a1d3:
-	defb 002h,07eh
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "SNAKE！！"
+	defb end_key                    ; wait for a key, then close the box
 ; A1DDh. Box text.
 text_a1dd:
-	defb 003h,076h,0e4h,0e4h,0e4h,0e4h,0a1h,08fh,0a8h,0e4h,0e4h,0afh,080h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。。メタル。。ギア？"
+	defb end_key                    ; wait for a key, then close the box
 ; A1ECh. Box text.
 text_a1ec:
-	defb 002h,07fh
-	abyte tile_ascii "SNAKE"
-	defb 071h,0e0h,0e0h,084h,0a9h,05dh,0e6h,0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,0e4h
-	abyte tile_ascii "GREY"
-	defb 000h
-	abyte tile_ascii "FOX"
-	defb 05dh,0e0h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07fh
+	text "SNAKEっ！！オレだ・"
+	defb newline                    ; next row
+	text "。。。。GREY FOXだ！"
+	defb end_key                    ; wait for a key, then close the box
 ; A20Ah. Box text.
 text_a20a:
-	defb 003h,076h
-	abyte tile_ascii "GREY"
-	defb 0e4h,0e4h,000h
-	abyte tile_ascii "FOX"
-	defb 0e4h,0e4h,0e4h,0e4h			; type 3 (slow)
-	defb 0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "GREY。。 FOX。。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A21Bh. Box text.
 text_a21b:
-	defb 07fh,02bh,02fh,043h,03ah,02eh,03dh,099h,08bh,03eh,050h,034h,04bh,032h,052h,0e0h			; no type byte, default speed
-	defb 0e0h,0feh			; newline
-	defb 0c6h,093h,0aah,0beh,0cfh,090h,03eh,0f8h,07bh,04eh,037h,026h,02ch,0e6h,0fdh			; wait for a key, clear the box
-	defb 061h,027h,05dh,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,0a0h,085h,08bh,03dh,04ah,030h
-	defb 044h,05dh,0e6h,0feh			; newline
-	defb 02eh,02eh,03eh,0f8h,018h,03dh,053h,030h,037h,048h,071h,037h,047h,026h,026h,0e6h
-	defb 0feh			; newline
-	defb 02fh,071h,02fh,038h,02eh,02eh,02ah,04bh,0f8h,076h,035h,02fh,04eh,071h,0e0h,0feh			; newline
-	defb 026h,026h,02ah,0e4h,0e4h,026h,043h,031h,055h,03ah,0e4h,0e4h,02ch,03ah,041h,02ah
-	defb 028h,04eh,0e0h,0fdh			; wait for a key, clear the box
-	defb 050h,02ah,071h,034h,039h,0e4h,0e4h,0e4h,099h,099h,099h,0c8h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 07fh
+	text "きさまにこのハシはわたらせん！！"
+	defb newline                    ; next row
+	text "ペトロビッチは"
+	defb kanji,07bh
+	text "れていく・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "どうだ、SNAKE？ムカシのよしみだ・"
+	defb newline                    ; next row
+	text "ここは"
+	defb kanji,018h
+	text "のがしてやってもいい・"
+	defb newline                    ; next row
+	text "さっさとここから"
+	defb kanji,076h
+	text "ちされっ！"
+	defb newline                    ; next row
+	text "いいか。。いますぐに。。くにへかえれ！"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わかったな。。。ハハハァ。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A295h. Box text.
 text_a295:
-	defb 003h,076h
-	abyte tile_ascii "FOX"
-	defb 0e0h,0e4h,0e4h,0e4h,0e4h,084h,0a9h,03eh,025h,02bh,04bh			; type 3 (slow)
-	defb 046h,052h,05ch,071h,0e0h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "FOX！。。。。オレはあきらめんぞっ！"
+	defb end_key                    ; wait for a key, then close the box
 ; A2ABh. Box text.
 text_a2ab:
-	defb 002h,07eh,029h,0ebh,026h,0e0h
-	abyte tile_ascii "SNAKE"
-	defb 0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,047h,027h,05dh,046h,059h,072h,0e0h,0feh			; newline
-	defb 031h,02eh,030h,048h,031h,043h,032h,037h,02ch,04eh,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "おーい！SNAKE"
+	defb newline                    ; next row
+	text "。。。もうだめじゃ！"
+	defb newline                    ; next row
+	text "すこしやすませてくれ"
+	defb end_key                    ; wait for a key, then close the box
 ; A2CDh. Box text.
 text_a2cd:
-	defb 003h,07ch
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "SNAKE。。。？"
+	defb end_key                    ; wait for a key, then close the box
 ; A2D9h. Box text.
 text_a2d9:
-	defb 003h,076h,050h,02ah,071h,034h,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 031h,02eh,030h,086h,0d1h,082h,088h,081h,030h,04ah,027h,02ah,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "わかった。。。"
+	defb newline                    ; next row
+	text "すこしキュウケイしようか"
+	defb end_key                    ; wait for a key, then close the box
 ; A2F0h. Box text.
 text_a2f0:
-	defb 002h,07eh,050h,030h,03eh,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	defb 035h,074h,071h,038h,0f8h,06fh,051h,0f8h,041h,030h,037h,02ch,04dh,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "わしは。。。"
+	defb newline                    ; next row
+	text "ちょっと"
+	defb kanji,06fh
+	text "を"
+	defb kanji,041h
+	text "してくる"
+	defb end_key                    ; wait for a key, then close the box
 ; A307h. Box text.
 text_a307:
-	defb 003h,07ch,0e4h,0e4h,0e4h,029h,02ah,030h,026h,050h,03ch,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "。。。おかしいわね"
+	defb end_key                    ; wait for a key, then close the box
 ; A313h. Box text.
 text_a313:
-	defb 002h,076h,08bh,085h,08fh,039h,026h,0e5h,0feh			; type 2 (fast); newline
-	defb 0c6h,093h,0aah,0c2h,0c9h,0cfh,090h,03eh,025h,025h,0f8h,018h,028h,037h,047h,0f8h,053h,05dh
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "シカタない、"
+	defb newline                    ; next row
+	text "ペトロヴィッチはああ"
+	defb kanji,018h
+	text "えても"
+	defb kanji,053h
+	text "だ"
+	defb end_key                    ; wait for a key, then close the box
 ; A32Fh. Box text.
 text_a32f:
-	defb 002h,07ch,035h,053h,027h,050h,04ah,0e6h,050h,034h,030h,034h,035h,0e4h,0e4h,0e4h			; type 2 (fast)
-	defb 0feh			; newline
-	defb 0f8h,035h,0f8h,00ch,0f8h,048h,039h,092h,0adh,08ah,081h,0f8h,00fh,0f8h,01ah,0e5h
-	defb 047h,038h,084h,0a7h,0adh,0c4h,0cfh,087h,08dh,0feh			; newline
-	defb 0adh,08bh,0d1h,0e5h,047h,038h,093h,087h,08bh,0d1h,0bfh,08fh,081h,08fh,081h,081h
-	defb 0adh,053h,02eh,052h,0feh			; newline
-	defb 039h,0f8h,007h,0f8h,034h,0f8h,04bh,060h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "ちがうわよ・わたしたち。。。"
+	defb newline                    ; next row
+	defb kanji,035h
+	defb kanji,00ch
+	defb kanji,048h
+	text "なテンサイ"
+	defb kanji,00fh
+	defb kanji,01ah
+	text "、もとオリンピックセ"
+	defb newline                    ; next row
+	text "ンシュ、もとトクシュブタイタイインがこん"
+	defb newline                    ; next row
+	text "な"
+	defb kanji,007h
+	defb kanji,034h
+	defb kanji,04bh
+	text "で。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A37Bh. Box text.
 text_a37b:
-	defb 003h,076h,0e4h,0e4h,0e4h,082h,0adh,0a1h,081h,02fh,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。ウンメイさ"
+	defb end_key                    ; wait for a key, then close the box
 ; A386h. Box text.
 text_a386:
-	defb 002h,07ch,082h,0adh,0a1h,081h,0e1h,033h,027h,03ch,0e5h,033h,027h,02ah,047h,030h			; type 2 (fast)
-	defb 04eh,039h,026h,050h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 050h,034h,030h,03ch,0e5h,089h,0bch,0a2h,03dh,02eh,04fh,0e4h,0e4h,0feh			; newline
-	defb 04ah,02ch,02bh,02ah,02fh,04eh,034h,03dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 050h,034h,030h,03dh,099h,099h,03ah,0e4h,0e4h,0e4h,05dh,026h,003h,0f8h,025h,0f8h,035h,0f8h,00ch,0f8h,044h,0f8h,03ah,0f8h,046h,03dh
-	defb 0c7h,0feh			; newline
-	defb 0ebh,0a6h,0adh,0bch,0e5h,0abh,0a8h,08bh,0d0h,0abh,042h,027h,02bh,03dh,099h,094h
-	defb 08bh,0e6h,0feh			; newline
-	defb 050h,034h,030h,03dh,099h,099h,03eh,0f8h,045h,0f8h,007h,0f8h,034h,0f8h,04bh,051h
-	defb 094h,0adh,095h,090h,047h,03eh,030h,071h,037h,0feh			; newline
-	defb 094h,090h,08ch,03dh,037h,02ah,04bh,03ah,056h,03dh,063h,034h,03dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0bch,0aah,043h,044h,04eh,03ah,039h,071h,037h,0e4h,0e4h,0f8h,032h,071h,087h,0aah
-	defb 03ah,039h,071h,037h,0e4h,0e4h,0feh			; newline
-	defb 085h,084h,047h,0f8h,018h,050h,02dh,053h,036h,02ah,039h,026h,02ch,04bh,026h,03ah
-	defb 03ch,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,084h,0a3h,089h,03ch,0e6h,050h,034h,030h,047h,099h,099h,047h,0e4h
-	defb 0e4h,0e4h,0feh			; newline
-	defb 0f8h,03ah,033h,027h,03ah,038h,04ch,036h,02ah,04eh,037h,026h,04dh,03dh,04ah,0e6h
-	defb 02bh,071h,038h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "ウンメイ？そうね、そうかもしれないわ。。。"
+	defb newline                    ; next row
+	text "わたしね、コドモのころ。。"
+	defb newline                    ; next row
+	text "よくきかされたの・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わたしのハハに。。。だい2"
+	defb kanji,025h
+	defb kanji,035h
+	defb kanji,00ch
+	defb kanji,044h
+	defb kanji,03ah
+	defb kanji,046h
+	text "のポ"
+	defb newline                    ; next row
+	text "ーランド、ワルシャワほうきのハナシ・"
+	defb newline                    ; next row
+	text "わたしのハハは"
+	defb kanji,045h
+	defb kanji,007h
+	defb kanji,034h
+	defb kanji,04bh
+	text "をナンニチもはしって"
+	defb newline                    ; next row
+	text "ナチスのてからにげのびたの・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "ドロまみれになって。。"
+	defb kanji,032h
+	text "っクロになって。。"
+	defb newline                    ; next row
+	text "カオも"
+	defb kanji,018h
+	text "わけがつかないくらいにね・"
+	defb newline                    ; next row
+	text "。。。オヤコね・わたしもハハも。。。"
+	defb newline                    ; next row
+	defb kanji,03ah
+	text "そうにとりつかれているのよ・きっと"
+	defb end_key                    ; wait for a key, then close the box
 ; A45Fh. Box text.
 text_a45f:
-	defb 002h,076h,0e4h,0e4h,0e4h,094h,08fh,0ebh,08bh,0d0h,0e6h,08ch,088h,0ebh,093h,051h			; type 2 (fast)
-	defb 048h,046h,037h,061h,027h,030h,037h,0feh			; newline
-	abyte tile_ascii "STB"
-	defb 039h,052h,02ah,03ah,0e1h,0feh			; newline
-	defb 026h,02ch,04bh,0f8h,04ah,053h,050h,060h,047h,084h,0a7h,0adh,0c4h,0cfh,087h,08dh
-	defb 0adh,08bh,0d1h,038h,047h,039h,0feh			; newline
-	defb 04dh,038h,08fh,081h,0b0h,082h,053h,026h,026h,052h,059h,072h,039h,026h,03dh,02ah
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "。。。ナターシャ・スケートをやめてどうして"
+	defb newline                    ; next row
+	text "STBなんかに？"
+	defb newline                    ; next row
+	text "いくら"
+	defb kanji,04ah
+	text "がわでもオリンピックセンシュともな"
+	defb newline                    ; next row
+	text "るとタイグウがいいんじゃないのか"
+	defb end_key                    ; wait for a key, then close the box
 ; A4A8h. Box text.
 text_a4a8:
-	defb 003h,07ch,0e4h,0e4h,0e4h,033h,027h,060h,047h,039h,026h,050h,0e6h,0feh			; type 3 (slow); newline
-	defb 039h,052h,037h,026h,027h,02ah,0e4h,0e4h,0e4h,033h,027h,0e5h,0f8h,07eh,053h,0e4h
-	defb 0e4h,0f8h,07eh,053h,0f8h,079h,034h,02ch,0feh			; newline
-	defb 02ah,052h,059h,034h,02ah,04bh,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "。。。そうでもないわ・"
+	defb newline                    ; next row
+	text "なんていうか。。。そう、"
+	defb kanji,07eh
+	text "が。。"
+	defb kanji,07eh
+	text "が"
+	defb kanji,079h
+	text "たく"
+	defb newline                    ; next row
+	text "かんじたから"
+	defb end_key                    ; wait for a key, then close the box
 ; A4D6h. Box text.
 text_a4d6:
-	defb 003h,076h,0f8h,07eh,0e4h,0e4h,0e4h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	defb kanji,07eh
+	text "。。。？"
+	defb end_key                    ; wait for a key, then close the box
 ; A4DFh. Box text.
 text_a4df:
-	defb 002h,07ch
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,029h,02ch,02fh,052h,03eh,026h,04dh,03dh			; type 2 (fast)
-	defb 0e1h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "SNAKE、おくさんはいるの？"
+	defb end_key                    ; wait for a key, then close the box
 ; A4F1h. Box text.
 text_a4f1:
-	defb 003h,076h,0e4h,0e4h,0e4h,026h,048h,0e5h,085h,0b7h,087h,03eh,026h,039h,026h,0e6h			; type 3 (slow)
-	defb 086h,09fh,03eh,0e1h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。いや、カゾクはいない・キミは？"
+	defb end_key                    ; wait for a key, then close the box
 ; A506h. Box text.
 text_a506:
-	defb 003h,07ch,03fh,038h,04ch,04ah,0e4h,0e4h,0e4h,065h,036h,03ah,0bch,087h,08bh,0adh			; type 3 (slow)
-	defb 08bh,0d1h,0afh,08bh,0d0h,0feh			; newline
-	defb 060h,047h,039h,026h,050h,0e6h,090h,0d0h,0adh,08ch,053h,039h,02ah,071h,034h,03dh
-	defb 02ah,030h,04bh,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "ひとりよ。。。べつにドクシンシュギシャ"
+	defb newline                    ; next row
+	text "でもないわ・チャンスがなかったのかしら"
+	defb end_key                    ; wait for a key, then close the box
 ; A530h. Box text.
 text_a530:
-	defb 002h,076h,0f8h,07ah,0f8h,052h,03eh,0e1h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	defb kanji,07ah
+	defb kanji,052h
+	text "は？"
+	defb end_key                    ; wait for a key, then close the box
 ; A539h. Box text.
 text_a539:
-	defb 002h,07ch,0e4h,0e4h,0e4h,026h,035h,061h,05dh,02dh,0e5h,0feh			; type 2 (fast); newline
-	defb 026h,035h,061h,05dh,02dh,088h,0cfh,089h,0adh,051h,02ah,052h,053h,028h,034h,02eh
-	defb 038h,053h,025h,071h,034h,0feh			; newline
-	defb 0e6h,050h,034h,030h,053h,043h,05dh,0f8h,07eh,03dh,0f8h,02eh,051h,03eh,030h,071h
-	defb 037h,026h,034h,02eh,04fh,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,01ch,060h,047h,02ch,04dh,030h,02ch,039h,04dh,04ah,027h,039h,0f8h,044h,0f8h,07ah,025h
-	defb 026h,05dh,071h,034h,0e4h,0e4h,0feh			; newline
-	defb 09bh,0a6h,0adh,087h,0e4h,099h,0adh,08fh,0ebh,071h,037h,026h,027h,0f8h,036h,053h
-	defb 050h,03dh,0f8h,04fh,0e6h,0feh			; newline
-	defb 099h,0adh,08ah,0a0h,060h,08bh,0adh,08bh,060h,0e4h,0e4h,0e4h,081h,0adh,092h,0a7h
-	defb 060h,0e6h,0feh			; newline
-	defb 060h,047h,026h,036h,047h,039h,03ah,02ah,03ah,029h,063h,028h,037h,026h,034h,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 050h,034h,030h,0e5h,085h,0b7h,087h,047h,08ch,088h,0ebh,093h,047h,039h,03ah,047h
-	defb 02ah,047h,031h,037h,037h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,061h,02eh,043h,060h,047h,029h,026h,02ah,02dh,037h,026h,02bh,034h
-	defb 02ah,071h,034h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "。。。いちどだけ、"
+	defb newline                    ; next row
+	text "いちどだけケッコンをかんがえたことがあった"
+	defb newline                    ; next row
+	text "・わたしがまだ"
+	defb kanji,07eh
+	text "の"
+	defb kanji,02eh
+	text "をはしっていたころ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	defb kanji,01ch
+	text "でもくるしくなるような"
+	defb kanji,044h
+	defb kanji,07ah
+	text "あいだった。。"
+	defb newline                    ; next row
+	text "フランク。ハンターっていう"
+	defb kanji,036h
+	text "がわの"
+	defb kanji,04fh
+	text "・"
+	defb newline                    ; next row
+	text "ハンサムでシンシで。。。インテリで・"
+	defb newline                    ; next row
+	text "でもいつもなにかにおびえていた・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わたし、カゾクもスケートもなにもかもすてて"
+	defb newline                    ; next row
+	text "。。。どこまでもおいかけていきたかった"
+	defb end_key                    ; wait for a key, then close the box
 ; A5EFh. Box text.
 text_a5ef:
-	defb 002h,076h,0c1h,082h,0a1h,081h,051h,0e1h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ボウメイを？"
+	defb end_key                    ; wait for a key, then close the box
 ; A5F8h. Box text.
 text_a5f8:
-	defb 002h,07ch,033h,027h,0e4h,0e4h,0e4h,060h,047h,05dh,046h,05dh,071h,034h,0e6h,0feh			; type 2 (fast); newline
-	defb 0f8h,036h,053h,050h,03eh,050h,034h,030h,03dh,027h,02dh,0f8h,049h,04eh,051h,08ah
-	defb 081h,0b2h,03ah,039h,071h,037h,0feh			; newline
-	defb 086h,0d2h,09ah,030h,034h,03dh,0e6h,0feh			; newline
-	defb 04ah,02ch,050h,02ah,04bh,039h,026h,02dh,061h,0e5h,0f8h,039h,0f8h,029h,0f8h,048h,039h
-	defb 0a7h,0a4h,082h,060h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "そう。。。でもだめだった・"
+	defb newline                    ; next row
+	defb kanji,036h
+	text "がわはわたしのうけ"
+	defb kanji,049h
+	text "れをサイゴになって"
+	defb newline                    ; next row
+	text "キョヒしたの・"
+	defb newline                    ; next row
+	text "よくわからないけど、"
+	defb kanji,039h
+	defb kanji,029h
+	defb kanji,048h
+	text "なリユウで。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A63Fh. Box text.
 text_a63f:
-	defb 002h,076h,0a9h,08dh,0c5h,08bh,0d2h,0adh,0e4h,089h,09fh,0d1h,095h,092h,0c9h,0ebh			; type 2 (fast)
-	defb 053h,038h,038h,03dh,071h,037h,026h,0feh			; newline
-	defb 039h,02ah,071h,034h,052h,05dh,0e6h,04ah,02ch,025h,04dh,02eh,038h,05dh,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "レセプション。コミュニティーがととのってい"
+	defb newline                    ; next row
+	text "なかったんだ・よくあることだ"
+	defb end_key                    ; wait for a key, then close the box
 ; A666h. Box text.
 text_a666:
-	defb 002h,07ch,033h,04eh,0f8h,003h,0f8h,070h,0e5h,050h,034h,030h,048h,085h,0b7h,087h			; type 2 (fast)
-	defb 03eh,03fh,061h,026h,08dh,081h,085h,091h,051h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,050h,034h,030h,034h,035h,03eh,08dh,0adh,08bh,0d1h,088h,0adh,051h
-	defb 027h,062h,050h,04eh,0e5h,0feh			; newline
-	defb 0a7h,09bh,0d1h,0ebh,0b5h,095h,087h,03ah,02fh,04eh,0e4h,0e4h,0e4h,0feh			; newline
-	abyte tile_ascii "STB"
-	defb 03ah,0f8h,049h,04dh,030h,02ah,039h,02ah,071h,034h,03dh,04ah,0e6h
-	defb 0fdh			; wait for a key, clear the box
-	defb 060h,047h,0e5h,089h,082h,085h,081h,03eh,030h,037h,039h,026h,050h,0e6h,0feh			; newline
-	defb 0f8h,003h,0f8h,03eh,03dh,0f8h,07eh,03dh,0f8h,02eh,030h,02ah,030h,04bh,039h,02ah
-	defb 071h,034h,050h,034h,030h,038h,035h,053h,071h,0feh			; newline
-	defb 037h,0f8h,01ch,060h,03eh,026h,04fh,052h,039h,0f8h,026h,051h,030h,071h,034h,050h
-	defb 0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,0f8h,052h,047h,02eh,04fh,030h,034h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "それ"
+	defb kanji,003h
+	defb kanji,070h
+	text "、わたしやカゾクはひどいセイカツを"
+	defb newline                    ; next row
+	text "。。。わたしたちはセンシュケンをうばわれ、"
+	defb newline                    ; next row
+	text "リフューズニクにされ。。。"
+	defb newline                    ; next row
+	text "STBに"
+	defb kanji,049h
+	text "るしかなかったのよ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "でも、コウカイはしてないわ・"
+	defb newline                    ; next row
+	defb kanji,003h
+	defb kanji,03eh
+	text "の"
+	defb kanji,07eh
+	text "の"
+	defb kanji,02eh
+	text "しかしらなかったわたしとちがっ"
+	defb newline                    ; next row
+	text "て"
+	defb kanji,01ch
+	text "ではいろんな"
+	defb kanji,026h
+	text "をしったわ・"
+	defb newline                    ; next row
+	text "。。。"
+	defb kanji,052h
+	text "もころした"
+	defb end_key                    ; wait for a key, then close the box
 ; A6FBh. Box text.
 text_a6fb:
-	defb 002h,076h,085h,0a9h,03ah,03eh,0e4h,0e4h,0e4h,033h,04eh,0f8h,003h,0f8h,070h,0e1h			; type 2 (fast)
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "カレには。。。それ"
+	defb kanji,003h
+	defb kanji,070h
+	text "？"
+	defb end_key                    ; wait for a key, then close the box
 ; A70Ch. Box text.
 text_a70c:
-	defb 002h,07ch,0f8h,00bh,071h,037h,039h,026h,050h,0e6h,0e4h,0e4h,0e4h,050h,034h,030h			; type 2 (fast)
-	defb 034h,035h,03dh,0f8h,046h,03dh,0c0h,0a8h,0a7h,0feh			; newline
-	defb 0adh,03dh,085h,065h,03eh,026h,036h,043h,060h,047h,03dh,02eh,071h,037h,026h,034h
-	defb 03dh,03ch,0e6h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	defb kanji,00bh
+	text "ってないわ・。。。わたしたちの"
+	defb kanji,046h
+	text "のベルリ"
+	defb newline                    ; next row
+	text "ンのカべはいつまでものこっていたのね・"
+	defb end_key                    ; wait for a key, then close the box
 ; A73Ah. Box text.
 text_a73a:
-	defb 002h,07eh,029h,0ebh,026h,0e0h,0e0h,029h,043h,034h,032h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "おーい！！おまたせ"
+	defb end_key                    ; wait for a key, then close the box
 ; A746h. Box text.
 text_a746:
-	defb 003h,076h,0e4h,0e4h,0e4h,039h,053h,026h,093h,081h,0a9h,05dh,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。ながいトイレだ"
+	defb end_key                    ; wait for a key, then close the box
 ; A753h. Box text.
 text_a753:
-	defb 002h,07ch,0e4h,0e4h,0e4h,026h,02bh,043h,030h,074h,027h,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "。。。いきましょう・SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; A765h. Box text.
 text_a765:
-	defb 002h,07eh,029h,027h,0e0h,0e4h,0e4h,0e4h,094h,08fh,0ebh,08bh,0d0h,0e5h,0feh			; type 2 (fast); newline
-	abyte tile_ascii "SNAKE"
-	defb 0e0h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "おう！。。。ナターシャ、"
+	defb newline                    ; next row
+	text "SNAKE！"
+	defb end_key                    ; wait for a key, then close the box
 ; A77Bh. Box text.
 text_a77b:
-	defb 003h,07ch,04ah,02ch,0b2h,0bfh,0b4h,060h,0e4h,0e4h,0e4h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 07ch
+	text "よくゴブジで。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A787h. Box text.
 text_a787:
-	defb 002h,076h,0e4h,0e4h,0e4h,031h,02eh,030h,048h,032h,034h,039h,0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,0c6h,093h,0aah,0c2h,0c9h,0cfh,090h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "。。。すこしやせたな"
+	defb newline                    ; next row
+	text "。。。ペトロヴィッチ"
+	defb end_key                    ; wait for a key, then close the box
 ; A79Fh. Box text.
 text_a79f:
-	defb 002h,07eh,02bh,044h,03eh,02ah,050h,04bh,052h,039h,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "きみはかわらんな、SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; A7B0h. Box text.
 text_a7b0:
-	defb 002h,07ch
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,026h,033h,054h,043h,030h,074h,027h,0e0h			; type 2 (fast)
-	defb 0feh			; newline
-	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,038h,02eh,04fh,041h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "SNAKE、いそぎましょう！"
+	defb newline                    ; next row
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のところへ"
+	defb end_key                    ; wait for a key, then close the box
 ; A7CEh. Box text.
 text_a7ce:
-	defb 002h,07eh,039h,03ah,071h,0e5h,09eh,0a8h,09bh,03eh,0bfh,0b4h,02ah,0e6h,0fdh			; type 2 (fast); wait for a key, clear the box
-	defb 050h,030h,047h,02eh,02eh,02ah,04bh,039h,052h,038h,02ah,0b8h,0cfh,08bh,0d1h,091h
-	defb 0feh			; newline
-	defb 030h,04ah,027h,038h,030h,034h,052h,059h,072h,053h,02eh,03dh,083h,0a9h,0c0h,0ebh
-	defb 0feh			; newline
-	defb 08fh,0ebh,03eh,0f8h,04eh,053h,050h,02ah,04bh,03fh,04bh,02ah,052h,03dh,059h,072h
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "なにっ、マルフはブジか・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "わしもここからなんとかダッシュツ"
+	defb newline                    ; next row
+	text "しようとしたんじゃがこのエレベー"
+	defb newline                    ; next row
+	text "ターは"
+	defb kanji,04eh
+	text "がわからひらかんのじゃ"
+	defb end_key                    ; wait for a key, then close the box
 ; A810h. Box text.
 text_a810:
-	defb 002h,076h,094h,08fh,0ebh,08bh,0d0h,0e5h,004h,0f8h,052h,060h,026h,035h,04eh,036h			; type 2 (fast)
-	defb 03ah,039h,071h,0feh			; newline
-	defb 037h,031h,031h,047h,027h,0e0h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ナターシャ、3"
+	defb kanji,052h
+	text "でいちれつになっ"
+	defb newline                    ; next row
+	text "てすすもう！"
+	defb end_key                    ; wait for a key, then close the box
 ; A82Bh. Box text.
 text_a82b:
-	defb 002h,07eh,043h,071h,037h,02ch,04eh,0e0h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,0feh			; type 2 (fast); newline
-	defb 025h,052h,034h,03ah,050h,034h,031h,047h,052h,053h,025h,04dh,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "まってくれ！SNAKE、"
+	defb newline                    ; next row
+	text "あんたにわたすもんがある"
+	defb end_key                    ; wait for a key, then close the box
 ; A847h. Box text.
 text_a847:
-	defb 002h,07eh,09fh,099h,0a7h,02ah,04bh,02ch,031h,03ch,037h,029h,026h,034h,052h,059h			; type 2 (fast)
-	defb 072h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,085h,0ebh,0bch,006h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07eh
+	text "ミハリからくすねておいたんじゃ"
+	defb newline                    ; next row
+	text "。。。カード5"
+	defb end_key                    ; wait for a key, then close the box
 ; A861h. Box text.
 text_a861:
-	defb 002h,07ch,025h,039h,034h,03dh,025h,038h,03ah,036h,026h,037h,026h,02ch,050h,0e5h			; type 2 (fast)
-	defb 0feh			; newline
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "あなたのあとについていくわ、"
+	defb newline                    ; next row
+	text "SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; A878h. Box text.
 text_a878:
-	defb 003h,076h,094h,08fh,0ebh,08bh,0d0h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "ナターシャ？"
+	defb end_key                    ; wait for a key, then close the box
 ; A881h. Box text.
 text_a881:
-	defb 002h,07ch,0e4h,0e4h,0e4h,033h,027h,04ah,0e5h,0f8h,021h,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	abyte tile_ascii "STB"
-	defb 086h,0d2h,087h,081h,0adh,03dh,094h,08fh,0ebh,08bh,0d0h,0e4h,09eh
-	defb 0a8h,089h,0c2h,0c8h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "。。。そうよ、"
+	defb kanji,021h
+	text "。。。"
+	defb newline                    ; next row
+	text "STBキョクインのナターシャ。マルコヴァ"
+	defb end_key                    ; wait for a key, then close the box
 ; A8A5h. Box text.
 text_a8a5:
-	defb 002h,07ch
-	abyte tile_ascii "SOLID"
-	defb 000h
-	abyte tile_ascii "SNAKE"
-	defb 03ch,0e4h,0e4h			; type 2 (fast)
-	defb 0e4h,0feh			; newline
-	defb 029h,034h,053h,026h,029h,027h,047h,03dh,03eh,0f8h,059h,059h,0e6h,086h,0d2h,082h
-	defb 0a7h,0d2h,087h,030h,037h,0feh			; newline
-	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,051h,034h,031h,02dh,043h,030h,074h,027h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "SOLID SNAKEね。。。"
+	defb newline                    ; next row
+	text "おたがいおうものは"
+	defb kanji,059h
+	text "じ・キョウリョクして"
+	defb newline                    ; next row
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "をたすけましょう"
+	defb end_key                    ; wait for a key, then close the box
 ; A8DDh. Box text.
 text_a8dd:
-	defb 003h,076h,0e4h,0e4h,0e4h,061h,02eh,02ah,060h,025h,071h,034h,02eh,038h,053h,025h			; type 3 (slow)
-	defb 04dh,0e1h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。どこかであったことがある？"
+	defb end_key                    ; wait for a key, then close the box
 ; A8F0h. Box text.
 text_a8f0:
-	defb 002h,07ch,033h,04eh,071h,0e1h,0f8h,036h,053h,050h,03dh,0f8h,04fh,034h,035h,03dh			; type 2 (fast)
-	defb 0b8h,081h,09ah,0d2h,082h,0f8h,048h,039h,0feh			; newline
-	defb 02ch,061h,02bh,0a2h,0adh,087h,060h,030h,074h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "それっ？"
+	defb kanji,036h
+	text "がわの"
+	defb kanji,04fh
+	text "たちのダイヒョウ"
+	defb kanji,048h
+	text "な"
+	defb newline                    ; next row
+	text "くどきモンクでしょ"
+	defb end_key                    ; wait for a key, then close the box
 ; A913h. Box text.
 text_a913:
-	defb 002h,076h,033h,027h,05dh,071h,0e0h,0e4h,0e4h,0e4h,029h,047h,026h,05dh,030h,034h			; type 2 (fast)
-	defb 05ch,0e6h,0feh			; newline
-	defb 094h,08fh,0ebh,08bh,0d0h,0e4h,09eh,0a8h,089h,0c2h,0c8h,0e5h,0f8h,07eh,03dh,0a5h
-	defb 082h,08dh,081h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 085h,0a8h,0aeh,0a7h,0ebh,0e4h,084h,0a7h,0adh,0c4h,0cfh,087h,03dh,0b2h,0ebh,0a8h
-	defb 0bch,0a1h,0b8h,0a7h,08ch,0feh			; newline
-	defb 093h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "そうだっ！。。。おもいだしたぞ・"
+	defb newline                    ; next row
+	text "ナターシャ。マルコヴァ、"
+	defb kanji,07eh
+	text "のヨウセイ。。。"
+	defb newline                    ; next row
+	text "カルガリー。オリンピックのゴールドメダリス"
+	defb newline                    ; next row
+	text "ト"
+	defb end_key                    ; wait for a key, then close the box
 ; A955h. Box text.
 text_a955:
-	defb 002h,07ch,0e4h,0e4h,0e4h,0f8h,052h,035h,053h,026h,05dh,050h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "。。。"
+	defb kanji,052h
+	text "ちがいだわ"
+	defb end_key                    ; wait for a key, then close the box
 ; A962h. Box text.
 text_a962:
-	defb 003h,076h,033h,052h,039h,03eh,05ah,03eh,039h,026h,0e6h,034h,030h,02ah,03ah,0e4h			; type 3 (slow)
-	defb 0e4h,0e4h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "そんなはずはない・たしかに。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A975h. Box text.
 text_a975:
-	defb 002h,07ch,033h,052h,039h,02eh,038h,04ah,04ch,0e5h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03eh			; type 2 (fast)
-	defb 0e1h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "そんなことより、マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "は？"
+	defb end_key                    ; wait for a key, then close the box
 ; A989h. Box text.
 text_a989:
-	defb 002h,076h,0a0h,08dh,0adh,086h,060h,089h,0adh,08fh,087h,093h,030h,034h,052h,05dh			; type 2 (fast)
-	defb 053h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 089h,093h,0bdh,053h,0f8h,07dh,059h,039h,026h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ムセンキでコンタクトしたんだが。。。"
+	defb newline                    ; next row
+	text "コトバが"
+	defb kanji,07dh
+	text "じない"
+	defb end_key                    ; wait for a key, then close the box
 ; A9A8h. Box text.
 text_a9a8:
-	defb 002h,07ch,0bfh,0b4h,039h,03dh,03ch,0e4h,0e4h,0e4h,04ah,02ah,071h,034h,0e6h,0feh			; type 2 (fast); newline
-	defb 089h,0aeh,08fh,0a0h,08dh,0adh,086h,03dh,027h,046h,02eh,044h,08bh,0d1h,0b4h,0d1h
-	defb 091h,051h,030h,037h,0feh			; newline
-	defb 029h,026h,037h,04ah,02ah,071h,034h,050h,0e6h,0feh			; newline
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,0a0h,08dh,0adh,086h,02ah,030h,037h,0e4h,0e4h,0e4h
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "ブジなのね。。。よかった・"
+	defb newline                    ; next row
+	text "コガタムセンキのうめこみシュジュツをして"
+	defb newline                    ; next row
+	text "おいてよかったわ・"
+	defb newline                    ; next row
+	text "SNAKE、ムセンキかして。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; A9E8h. Box text.
 text_a9e8:
-	defb 002h,076h,08bh,0d1h,082h,099h,08ch,082h,03eh,002h,005h,001h,0e4h,006h,002h,05dh			; type 2 (fast)
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "シュウハスウは140。51だ"
+	defb end_key                    ; wait for a key, then close the box
 ; A9F9h. Box text.
 text_a9f9:
-	defb 002h,07ch
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,0f8h,01ch,03dh,038h,02eh,04fh,09eh,0a8h			; type 2 (fast)
-	defb 09bh,03eh,0bfh,0b4h,04ah,0e6h,0feh			; newline
-	defb 08fh,0abh,0ebh,0beh,0a8h,03dh,0f8h,062h,03ah,0f8h,044h,02bh,039h,087h,0a9h,0bdh
-	defb 08ch,053h,025h,04dh,052h,05dh,02dh,0feh			; newline
-	defb 061h,0e4h,0e4h,0e4h,033h,03dh,02fh,02bh,03dh,0f8h,02ch,0f8h,06eh,0f8h,02dh,03ah
-	defb 026h,04dh,04bh,030h,026h,050h,0e6h,0fdh			; wait for a key, clear the box
-	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03eh,0c6h,093h,0aah,0c2h,0c9h,0cfh,090h,0f8h,054h,0f8h,023h,03dh
-	defb 02eh,038h,051h,0feh			; newline
-	defb 08bh,0adh,0c3h,081h,030h,037h,026h,034h,050h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "SNAKE、"
+	defb kanji,01ch
+	text "のところマルフはブジよ・"
+	defb newline                    ; next row
+	text "タワービルの"
+	defb kanji,062h
+	text "に"
+	defb kanji,044h
+	text "きなクレバスがあるんだけ"
+	defb newline                    ; next row
+	text "ど。。。そのさきの"
+	defb kanji,02ch
+	defb kanji,06eh
+	defb kanji,02dh
+	text "にいるらしいわ・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "はペトロヴィッチ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のことを"
+	defb newline                    ; next row
+	text "シンパイしていたわ"
+	defb end_key                    ; wait for a key, then close the box
 ; AA62h. Box text.
 text_aa62:
-	defb 002h,076h,0c6h,093h,0aah,0c2h,0c9h,0cfh,090h,03eh,0bfh,0b4h,05dh,0e6h,08bh,0adh			; type 2 (fast)
-	defb 0c3h,081h,039h,026h,0e6h,0feh			; newline
-	defb 02fh,02bh,03ah,09eh,0a8h,09bh,051h,0f8h,014h,0f8h,030h,031h,04dh,0e6h,0e4h,0e4h
-	defb 0e4h,026h,026h,039h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ペトロヴィッチはブジだ・シンパイない・"
+	defb newline                    ; next row
+	text "さきにマルフを"
+	defb kanji,014h
+	defb kanji,030h
+	text "する・。。。いいな"
+	defb end_key                    ; wait for a key, then close the box
 ; AA8Dh. Box text.
 text_aa8d:
-	defb 002h,07ch,087h,0a9h,0bdh,08ch,041h,039h,04bh,090h,085h,09fh,090h,053h,025h,04dh			; type 2 (fast)
-	defb 050h,0e6h,0feh			; newline
-	defb 02eh,03dh,0f8h,007h,03ah,040h,04dh,026h,0f8h,045h,0f8h,007h,0f8h,034h,0f8h,04bh,053h
-	defb 025h,04dh,03dh,0e6h,0feh			; newline
-	defb 033h,03dh,083h,0a9h,0c0h,0ebh,08fh,0ebh,060h,029h,04ch,04eh,04dh,050h,0e4h,0e4h
-	defb 0e4h,0feh			; newline
-	defb 026h,02bh,043h,030h,074h,027h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 07ch
+	text "クレバスへならチカミチがあるわ・"
+	defb newline                    ; next row
+	text "この"
+	defb kanji,007h
+	text "にふるい"
+	defb kanji,045h
+	defb kanji,007h
+	defb kanji,034h
+	defb kanji,04bh
+	text "があるの・"
+	defb newline                    ; next row
+	text "そのエレベーターでおりれるわ。。。"
+	defb newline                    ; next row
+	text "いきましょう"
+	defb end_key                    ; wait for a key, then close the box
 ; AACFh. Box text.
 text_aacf:
-	defb 002h,076h,09ah,0d1h,0ebh,0cfh,0e0h,02eh,052h,039h,038h,02eh,04fh,03ah,0e4h,0e4h			; type 2 (fast)
-	defb 0e4h,0feh			; newline
-	defb 083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ヒューッ！こんなところに。。。"
+	defb newline                    ; next row
+	text "エレベーターが"
+	defb end_key                    ; wait for a key, then close the box
 ; AAE9h. Box text.
 text_aae9:
-	defb 003h,078h,0e4h,0e4h,0e4h,057h,046h,052h,0e6h,0feh			; type 3 (slow); newline
-	defb 0f8h,044h,0b4h,0d2h,082h,0bfh,0e4h,0e4h,0e4h,050h,0e4h,034h,0e4h,030h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "。。。ごめん・"
+	defb newline                    ; next row
+	defb kanji,044h
+	text "ジョウブ。。。わ。た。し"
+	defb end_key                    ; wait for a key, then close the box
 ; AB02h. Box text.
 text_ab02:
-	defb 002h,076h,09dh,0ebh,0a7h,0ebh,0e0h,0e1h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ホーリー！？"
+	defb end_key                    ; wait for a key, then close the box
 ; AB0Bh. Box text.
 text_ab0b:
-	defb 003h,078h,029h,061h,04fh,026h,034h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "おどろいた？"
+	defb end_key                    ; wait for a key, then close the box
 ; AB14h. Box text.
 text_ab14:
-	defb 003h,076h,09bh,082h,0ebh,0cfh,0e4h,0e4h,0e4h,0f8h,065h,063h,04fh,026h,030h,034h			; type 3 (slow)
-	defb 0e6h,0feh			; newline
-	defb 060h,0e5h,061h,027h,030h,034h,0e1h,0e4h,0e4h,0e4h,02eh,052h,039h,038h,02eh,04fh
-	defb 043h,060h,0e1h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "フウーッ。。。"
+	defb kanji,065h
+	text "びろいした・"
+	defb newline                    ; next row
+	text "で、どうした？。。。こんなところまで？"
+	defb end_key                    ; wait for a key, then close the box
 ; AB3Ah. Box text.
 text_ab3a:
-	defb 078h,0a3h,087h,08eh,087h,030h,034h,060h,030h,074h,0e1h,0feh			; no type byte, default speed; newline
-	defb 0f8h,038h,02bh,037h,026h,034h,04bh,026h,036h,060h,047h,0f8h,00bh,028h,04dh,0fbh			; end, wait for a key
+	defb 078h
+	text "ヤクソクしたでしょ？"
+	defb newline                    ; next row
+	defb kanji,038h
+	text "きていたらいつでも"
+	defb kanji,00bh
+	text "える"
+	defb end_key                    ; wait for a key, then close the box
 ; AB56h. Box text.
 text_ab56:
-	defb 003h,076h,0e4h,0e4h,0e4h,033h,027h,02ah,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。そうか"
+	defb end_key                    ; wait for a key, then close the box
 ; AB5Fh. Box text.
 text_ab5f:
-	defb 078h,025h,06ch,0ebh,0e4h,0e4h,0e4h,02eh,03dh,08dh,081h,09bh,087h,0e5h,0feh			; no type byte, default speed; newline
-	defb 0a0h,097h,03dh,0f8h,02dh,053h,02ch,04dh,030h,02ch,037h,0e4h,0e4h,0e4h,031h,071h
-	defb 038h,030h,034h,050h,0fbh			; end, wait for a key
+	defb 078h
+	text "あぁー。。。このセイフク、"
+	defb newline                    ; next row
+	text "ムネの"
+	defb kanji,02dh
+	text "がくるしくて。。。すっとしたわ"
+	defb end_key                    ; wait for a key, then close the box
 ; AB83h. Box text.
 text_ab83:
-	defb 078h,02eh,04eh,0e5h,092h,086h,02ah,04bh,027h,062h,071h,034h,0b4h,0d1h,082h,04ah			; no type byte, default speed
-	defb 0e6h,0feh			; newline
-	defb 036h,02ah,071h,037h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 078h
+	text "これ、テキからうばったジュウよ・"
+	defb newline                    ; next row
+	text "つかって。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; AB9Dh. Box text.
 text_ab9d:
-	defb 076h,034h,030h,02ah,03ah,0e4h,0e4h,0e4h,0f8h,051h,03ah,03eh,036h,02ah,026h,03ah			; no type byte, default speed
-	defb 02ch,026h,0b4h,0d1h,082h,05dh,0e6h,0feh			; newline
-	defb 034h,031h,02ah,04dh,0fbh			; end, wait for a key
+	defb 076h
+	text "たしかに。。。"
+	defb kanji,051h
+	text "にはつかいにくいジュウだ・"
+	defb newline                    ; next row
+	text "たすかる"
+	defb end_key                    ; wait for a key, then close the box
 ; ABBAh. Box text.
 text_abba:
-	defb 078h,0e4h,0e4h,0e4h,044h,052h,039h,0e5h,031h,052h,05dh,03dh,03ch,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h			; no type byte, default speed
-	defb 0fbh			; end, wait for a key
+	defb 078h
+	text "。。。みんな、すんだのね・SNAKE？"
+	defb end_key                    ; wait for a key, then close the box
 ; ABCFh. Box text.
 text_abcf:
-	defb 076h,026h,048h,0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
-	defb 043h,05dh,048h,04bh,039h,02dh,04eh,062h,026h,02dh,039h,026h,02eh,038h,053h,025h
-	defb 04dh,0fbh			; end, wait for a key
+	defb 076h
+	text "いや。。。"
+	defb newline                    ; next row
+	text "まだやらなければいけないことがある"
+	defb end_key                    ; wait for a key, then close the box
 ; ABE8h. Box text.
 text_abe8:
-	defb 003h,078h,0e4h,0e4h,0e4h,043h,0e4h,02fh,0e4h,02ah,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "。。。ま。さ。か"
+	defb end_key                    ; wait for a key, then close the box
 ; ABF3h. Box text.
 text_abf3:
-	defb 003h,076h,033h,027h,05dh,0e4h,0e4h,0e4h,09dh,0ebh,0a7h,0ebh,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "そうだ。。。ホーリー？"
+	defb end_key                    ; wait for a key, then close the box
 ; AC01h. Box text.
 text_ac01:
-	defb 002h,078h
-	abyte tile_ascii "SNAKE"
-	defb 0e1h,043h,02fh,02ah,0e4h,0e4h,0e4h,050h,034h			; type 2 (fast)
-	defb 030h,051h,0e1h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "SNAKE？まさか。。。わたしを？"
+	defb end_key                    ; wait for a key, then close the box
 ; AC15h. Box text.
 text_ac15:
-	defb 003h,076h,0e4h,0e4h,0e4h,09bh,09bh,09bh,0feh			; type 3 (slow); newline
-	defb 0e4h,0e4h,0e4h,045h,02ah,028h,03dh,087h,0a8h,09eh,051h,04ah,066h,027h,02ah,0e1h
-	defb 0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。フフフ"
+	defb newline                    ; next row
+	text "。。。むかえのクルマをよぼうか？"
+	defb end_key                    ; wait for a key, then close the box
 ; AC2Fh. Box text.
 text_ac2f:
-	defb 002h,078h,0e4h,0e4h,0e4h,039h,052h,05dh,06ch,0e4h,0e4h,0e4h,0b4h,0d2h,082h,0b8h			; type 2 (fast)
-	defb 0adh,02bh,036h,026h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "。。。なんだぁ。。。ジョウダンきつい"
+	defb end_key                    ; wait for a key, then close the box
 ; AC44h. Box text.
 text_ac44:
-	defb 002h,076h,09dh,0ebh,0a7h,0ebh,0e5h,0f8h,014h,0f8h,030h,0f8h,045h,092h,0adh,043h			; type 2 (fast)
-	defb 060h,0ebh,0f8h,013h,03ah,03eh,030h,04dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,036h,026h,037h,02eh,04eh,04dh,02ah,0e1h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ホーリー、"
+	defb kanji,014h
+	defb kanji,030h
+	defb kanji,045h
+	text "テンまでー"
+	defb kanji,013h
+	text "にはしる・"
+	defb newline                    ; next row
+	text "。。。ついてこれるか？"
+	defb end_key                    ; wait for a key, then close the box
 ; AC6Ah. Box text.
 text_ac6a:
-	defb 003h,078h,0e4h,0e4h,0e4h,033h,04eh,071h,0e5h,0c5h,0aah,0c7h,0ebh,0b5h,039h,03dh			; type 3 (slow)
-	defb 0e1h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "。。。それっ、プロポーズなの？"
+	defb end_key                    ; wait for a key, then close the box
 ; AC7Ch. Box text.
 text_ac7c:
-	defb 076h,033h,03dh,0a5h,082h,08ch,05dh,038h,0f8h,044h,0b4h,0d2h,082h,0bfh,05dh,039h			; no type byte, default speed
-	defb 0fbh			; end, wait for a key
+	defb 076h
+	text "そのヨウスだと"
+	defb kanji,044h
+	text "ジョウブだな"
+	defb end_key                    ; wait for a key, then close the box
 ; AC8Dh. Box text.
 text_ac8d:
-	defb 002h,078h,034h,031h,02ah,071h,034h,050h,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 078h
+	text "たすかったわ、SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; AC9Ch. Box text.
 text_ac9c:
-	defb 003h,076h,0e4h,0e4h,0e4h,0e4h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "。。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; ACA3h. Box text.
 text_aca3:
-	defb 078h,061h,027h,030h,034h,03dh,0e1h,0fbh			; no type byte, default speed; end, wait for a key
+	defb 078h
+	text "どうしたの？"
+	defb end_key                    ; wait for a key, then close the box
 ; ACABh. Box text.
 text_acab:
-	defb 076h,026h,048h,0e5h,086h,09fh,053h,02eh,052h,039h,03ah,0beh,0b4h,0adh,05dh,038h			; no type byte, default speed
-	defb 03eh,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 076h
+	text "いや、キミがこんなにビジンだとは。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; ACC0h. Box text.
 text_acc0:
-	defb 078h,043h,06ch,0e5h,081h,0a1h,0ebh,0b4h,053h,035h,053h,071h,037h,0e1h,0fbh			; no type byte, default speed; end, wait for a key
+	defb 078h
+	text "まぁ、イメージがちがって？"
+	defb end_key                    ; wait for a key, then close the box
 ; ACCFh. Box text.
 text_accf:
-	defb 003h,076h,047h,071h,038h,03eh,048h,02ch,0b2h,082h,0a7h,0d1h,082h,031h,04eh,062h			; type 3 (slow)
-	defb 04ah,02ah,071h,034h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "もっとはやくゴウリュウすればよかった"
+	defb end_key                    ; wait for a key, then close the box
 ; ACE4h. Box text.
 text_ace4:
 	defb 078h
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,02eh			; no type byte, default speed
-	defb 038h,05dh,02dh,061h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 0bfh,0b4h,04bh,030h,026h,050h,0fbh			; end, wait for a key
+	text "SNAKE、マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のことだけど。。。"
+	defb newline                    ; next row
+	text "ブジらしいわ"
+	defb end_key                    ; wait for a key, then close the box
 ; AD03h. Box text.
 text_ad03:
-	defb 002h,076h,04bh,030h,026h,0e1h,0feh			; type 2 (fast); newline
-	defb 08dh,0cfh,08bh,0d2h,087h,053h,038h,04eh,034h,071h,037h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "らしい？"
+	defb newline                    ; next row
+	text "セッショクがとれたって。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; AD19h. Box text.
 text_ad19:
-	defb 078h,025h,071h,034h,050h,02dh,059h,072h,039h,026h,03dh,04ah,0e6h,0feh			; no type byte, default speed; newline
-	defb 0e4h,0e4h,0e4h,085h,0a9h,061h,02eh,02ah,03ah,085h,0adh,086h,0adh,02fh,04eh,037h
-	defb 04dh,052h,05dh,02dh,061h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,0bbh,0adh,08bh,0d2h,0bdh,093h,051h,038h,062h,030h,034h,04bh,030h
-	defb 026h,03dh,0e6h,0feh			; newline
-	defb 039h,03ah,02ah,037h,053h,02ah,04ch,053h,02ah,02ah,04eh,037h,026h,04dh,03eh,05ah
-	defb 04ah,0fbh			; end, wait for a key
+	defb 078h
+	text "あったわけじゃないのよ・"
+	defb newline                    ; next row
+	text "。。。カレどこかにカンキンされてるんだけど"
+	defb newline                    ; next row
+	text "。。。デンショバトをとばしたらしいの・"
+	defb newline                    ; next row
+	text "なにかてがかりがかかれているはずよ"
+	defb end_key                    ; wait for a key, then close the box
 ; AD63h. Box text.
 text_ad63:
-	defb 003h,076h,099h,093h,0e1h,0e4h,0e4h,0e4h,0f8h,01ch,061h,02eh,03ah,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "ハト？。。。"
+	defb kanji,01ch
+	text "どこに？"
+	defb end_key                    ; wait for a key, then close the box
 ; AD72h. Box text.
 text_ad72:
-	defb 078h,033h,04eh,053h,0f8h,018h,036h,02dh,034h,052h,05dh,02dh,061h,047h,027h,035h			; no type byte, default speed
-	defb 074h,071h,038h,03dh,038h,02eh,04fh,0feh			; newline
-	defb 060h,03ah,056h,04bh,04eh,035h,072h,071h,037h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 08fh,0abh,0ebh,0beh,0a8h,03dh,083h,0a9h,0c0h,0ebh,08fh,0ebh,02eh,027h,051h,03dh
-	defb 066h,071h,037h,026h,071h,0feh			; newline
-	defb 034h,050h,0fbh			; end, wait for a key
+	defb 078h
+	text "それが"
+	defb kanji,018h
+	text "つけたんだけどもうちょっとのところ"
+	defb newline                    ; next row
+	text "でにげられちゃって。。。"
+	defb newline                    ; next row
+	text "タワービルのエレベーターこうをのぼっていっ"
+	defb newline                    ; next row
+	text "たわ"
+	defb end_key                    ; wait for a key, then close the box
 ; ADB0h. Box text.
 text_adb0:
-	defb 002h,076h,084h,087h,0b4h,0d2h,082h,02ah,0e1h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "オクジョウか？！"
+	defb end_key                    ; wait for a key, then close the box
 ; ADBBh. Box text.
 text_adbb:
-	defb 078h,02eh,02eh,03dh,0f8h,07bh,0f8h,046h,047h,09ah,0cfh,08bh,03ah,039h,071h,037h			; no type byte, default speed
-	defb 02fh,053h,030h,037h,026h,04dh,050h,0e6h,0feh			; newline
-	defb 085h,0a9h,04bh,04ah,04ch,03eh,048h,02ch,036h,02ah,043h,028h,039h,026h,038h,0e5h
-	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,0feh			; newline
-	defb 03dh,0a4h,081h,081h,091h,03dh,037h,053h,02ah,04ch,04ah,0fbh			; end, wait for a key
+	defb 078h
+	text "ここの"
+	defb kanji,07bh
+	defb kanji,046h
+	text "もヒッシになってさがしているわ・"
+	defb newline                    ; next row
+	text "カレらよりはやくつかまえないと、マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	defb newline                    ; next row
+	text "のユイイツのてがかりよ"
+	defb end_key                    ; wait for a key, then close the box
 ; ADF8h. Box text.
 text_adf8:
-	defb 076h,099h,093h,02fh,053h,030h,02ah,0e1h,0e4h,0e4h,0e4h,086h,09fh,03eh,061h,027h			; no type byte, default speed
-	defb 031h,04dh,0e1h,0fbh			; end, wait for a key
+	defb 076h
+	text "ハトさがしか？。。。キミはどうする？"
+	defb end_key                    ; wait for a key, then close the box
 ; AE0Ch. Box text.
 text_ae0c:
-	defb 078h,050h,034h,030h,0e5h,0f8h,041h,060h,043h,038h,026h,03ah,039h,04dh,050h,0e6h			; no type byte, default speed
-	defb 0feh			; newline
-	defb 047h,027h,031h,02eh,030h,0b4h,0d2h,082h,09dh,082h,051h,025h,036h,046h,034h,026h
-	defb 030h,03ch,0e6h,0feh			; newline
-	defb 09ah,0d2h,082h,085h,0f8h,007h,053h,071h,037h,04dh,03dh,04ah,0e6h,02eh,02eh,052h
-	defb 038h,02eh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 033h,04eh,03ah,0e5h,02eh,052h,039h,0f8h,067h,03ah,025h,071h,034h,052h,060h,031h
-	defb 047h,03dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 02eh,03dh,043h,043h,060h,03eh,029h,02fh,043h,04bh,039h,026h,050h,0e0h,0fbh			; end, wait for a key
+	defb 078h
+	text "わたし、"
+	defb kanji,041h
+	text "でまといになるわ・"
+	defb newline                    ; next row
+	text "もうすこしジョウホウをあつめたいしね・"
+	defb newline                    ; next row
+	text "ヒョウカ"
+	defb kanji,007h
+	text "がってるのよ・ここんとこ。。。"
+	defb newline                    ; next row
+	text "それに、こんな"
+	defb kanji,067h
+	text "にあったんですもの・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "このままではおさまらないわ！"
+	defb end_key                    ; wait for a key, then close the box
 ; AE6Ah. Box text.
 text_ae6a:
-	defb 076h,02eh,02eh,04fh,05fh,04ah,026h,039h,0e4h,0e4h,0e4h,0a0h,0a7h,03eh,031h,04dh			; no type byte, default speed
-	defb 039h,04ah,0fbh			; end, wait for a key
+	defb 076h
+	text "こころづよいな。。。ムリはするなよ"
+	defb end_key                    ; wait for a key, then close the box
 ; AE7Dh. Box text.
 text_ae7d:
-	defb 078h,093h,082h,090h,0d2h,082h,02fh,04eh,04dh,038h,026h,02dh,039h,026h,02ah,04bh			; no type byte, default speed
-	defb 08bh,0d1h,082h,099h,08ch,082h,0feh			; newline
-	defb 02ah,028h,04dh,050h,03ch,0e6h,0feh			; newline
-	defb 002h,005h,001h,0e4h,008h,007h,03ch,0e6h
-	abyte tile_ascii "SNAKE"
-	defb 0fbh			; end, wait for a key
+	defb 078h
+	text "トウチョウされるといけないからシュウハスウ"
+	defb newline                    ; next row
+	text "かえるわね・"
+	defb newline                    ; next row
+	text "140。76ね・SNAKE"
+	defb end_key                    ; wait for a key, then close the box
 ; AEA9h. Box text.
 text_aea9:
-	defb 078h,033h,04eh,02ah,04bh,0e5h,085h,0ebh,0bch,051h,089h,0c4h,0ebh,030h,037h,029h			; no type byte, default speed
-	defb 026h,034h,050h,0e6h,0feh			; newline
-	defb 085h,0ebh,0bch,005h,0e5h,036h,02ah,071h,037h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 078h
+	text "それから、カードをコピーしておいたわ・"
+	defb newline                    ; next row
+	text "カード4、つかって。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; AECBh. Box text.
 text_aecb:
-	defb 078h,059h,072h,025h,03ch,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,043h,034h			; no type byte, default speed
-	defb 025h,038h,060h,0fbh			; end, wait for a key
+	defb 078h
+	text "じゃあね、SNAKE。。。またあとで"
+	defb end_key                    ; wait for a key, then close the box
 ; AEDFh. Box text.
 text_aedf:
-	defb 002h,076h,09dh,0ebh,0a7h,0ebh,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "ホーリー！"
+	defb end_key                    ; wait for a key, then close the box
 ; AEE7h. Box text.
 text_aee7:
-	defb 003h,078h,028h,071h,0e1h,0e4h,0e4h,0e4h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "えっ？。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; AEF0h. Box text.
 text_aef0:
-	defb 076h,0f8h,01ch,03dh,03eh,0e5h,0f8h,07ah,0f8h,052h,0f8h,059h,0f8h,023h,03dh,050h			; no type byte, default speed
-	defb 02ah,04eh,03dh,089h,093h,0bdh,05dh,0fbh			; end, wait for a key
+	defb 076h
+	defb kanji,01ch
+	text "のは、"
+	defb kanji,07ah
+	defb kanji,052h
+	defb kanji,059h
+	defb kanji,023h
+	text "のわかれのコトバだ"
+	defb end_key                    ; wait for a key, then close the box
 ; AF08h. Box text.
 text_af08:
-	defb 078h,0e4h,0e4h,0e4h,059h,072h,025h,0e5h,0f8h,021h,034h,035h,03eh,0e1h,0feh			; no type byte, default speed; newline
-	defb 0e4h,0e4h,0e4h,039h,052h,037h,0f8h,019h,027h,03dh,0e1h,0fbh			; end, wait for a key
+	defb 078h
+	text "。。。じゃあ、"
+	defb kanji,021h
+	text "たちは？"
+	defb newline                    ; next row
+	text "。。。なんて"
+	defb kanji,019h
+	text "うの？"
+	defb end_key                    ; wait for a key, then close the box
 ; AF23h. Box text.
 text_af23:
-	defb 003h,076h,026h,02bh,037h,026h,04eh,062h,026h,036h,060h,047h,025h,028h,04dh,0e4h			; type 3 (slow)
-	defb 0e4h,0e4h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "いきていればいつでもあえる。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; AF36h. Box text.
 text_af36:
-	defb 003h,078h,0e4h,0e4h,0e4h,0e4h,050h,02ah,071h,034h,050h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 078h
+	text "。。。。わかったわ"
+	defb end_key                    ; wait for a key, then close the box
 ; AF42h. Box text.
 text_af42:
-	defb 003h,076h,02eh,035h,04bh
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 0f8h,03bh,0f8h,049h,0c7h,081h,0adh,093h,03ah,093h,082h,090h,0d0h,087h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "こちらSNAKE。。。"
+	defb newline                    ; next row
+	defb kanji,03bh
+	defb kanji,049h
+	text "ポイントにトウチャク"
+	defb end_key                    ; wait for a key, then close the box
 ; AF5Fh. Box text.
 text_af5f:
-	defb 003h,077h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,025h,026h,02ah,050h,04bh,05ah			; type 3 (slow)
-	defb 0e5h,0feh			; newline
-	defb 0f8h,028h,0f8h,069h,0f8h,07dh,04ch,05dh,039h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	text "SNAKE。。。あいかわらず、"
+	defb newline                    ; next row
+	defb kanji,028h
+	defb kanji,069h
+	defb kanji,07dh
+	text "りだな"
+	defb end_key                    ; wait for a key, then close the box
 ; AF7Bh. Box text.
 text_af7b:
-	defb 003h,077h,04ah,030h,0e4h,0e4h,0e4h
-	abyte tile_ascii "OPERATION"
-	defb 0feh			; type 3 (slow); newline
-	abyte tile_ascii "INTRUDE"
-	defb 000h
-	abyte tile_ascii "F"
-	defb 001h,002h,005h,085h,081h,08bh,0fdh			; wait for a key, clear the box
-	defb 047h,027h,026h,035h,061h,0e5h,085h,087h,095h,0adh,031h,04dh,0e6h,02bh,044h,03dh
-	defb 0feh			; newline
-	defb 095h,0adh,0a0h,03eh,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,03ah,0f8h,03bh,0f8h,049h,0e5h
-	defb 0feh			; newline
-	defb 0a6h,090h,02fh,04eh,037h,026h,04dh,090h,0cbh,089h,03dh,0f8h,038h,0f8h,05ch,0f8h,00fh,0f8h,01ah,086h
-	defb 0feh			; newline
-	defb 084h,0e4h,09eh,0a8h,09bh,051h,0b8h,0cfh,08bh,0d1h,031h,04dh,02eh,038h,0fdh			; wait for a key, clear the box
-	abyte tile_ascii "SNAKE"
-	defb 0e5h,089h,0adh,085h,081h,03dh,08bh,0adh,09ch,081h,086h
-	defb 0feh			; newline
-	defb 0f8h,057h,0f8h,043h,03eh,052h,03dh,027h,08dh,0adh,08ah,0ebh,03dh,08ch,081h,0cfh
-	defb 090h,051h,0feh			; newline
-	defb 0f8h,049h,04eh,037h,044h,04fh,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	text "よし。。。OPERATION"
+	defb newline                    ; next row
+	text "INTRUDE F014カイシ"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "もういちど、カクニンする・きみの"
+	defb newline                    ; next row
+	text "ニンムはザンジバーランドに"
+	defb kanji,03bh
+	defb kanji,049h
+	text "、"
+	defb newline                    ; next row
+	text "ラチされているチェコの"
+	defb kanji,038h
+	defb kanji,05ch
+	defb kanji,00fh
+	defb kanji,01ah
+	text "キ"
+	defb newline                    ; next row
+	text "オ。マルフをダッシュすること"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "SNAKE、コンカイのシンヘイキ"
+	defb newline                    ; next row
+	defb kanji,057h
+	defb kanji,043h
+	text "はんのうセンサーのスイッチを"
+	defb newline                    ; next row
+	defb kanji,049h
+	text "れてみろ"
+	defb end_key                    ; wait for a key, then close the box
 ; B00Fh. Box text.
 text_b00f:
-	defb 003h,076h,0a6h,0b4h,0d0h,0ebh,0e4h,0e4h,0e4h,08ch,081h,0cfh,090h,051h,026h,04eh			; type 3 (slow)
-	defb 04dh,0ffh			; end, the box closes after a delay
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "ラジャー。。。スイッチをいれる"
+	defb end_delay                  ; close the box after a delay
 ; B021h. Box text.
 text_b021:
-	defb 003h,077h,02eh,03dh,0a9h,0ebh,0b8h,0ebh,0f8h,02eh,03dh,030h,04fh,026h,089h,082h			; type 3 (slow)
-	defb 092h,0adh,053h,0feh			; newline
-	defb 092h,086h,03dh,081h,0adh,083h,081h,0e6h,025h,02ah,026h,089h,082h,092h,0adh,053h
-	defb 0feh			; newline
-	defb 02bh,044h,03dh,081h,090h,05dh,0e6h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	text "このレーダー"
+	defb kanji,02eh
+	text "のしろいコウテンが"
+	defb newline                    ; next row
+	text "テキのインエイ・あかいコウテンが"
+	defb newline                    ; next row
+	text "きみのイチだ・"
+	defb end_key                    ; wait for a key, then close the box
 ; B04Eh. Box text.
 text_b04e:
-	defb 003h,077h,02eh,03dh,0a9h,0ebh,0b8h,0ebh,03eh,0f8h,057h,0f8h,043h,03eh,052h,03dh			; type 3 (slow)
-	defb 027h,03dh,042h,02ah,0feh			; newline
-	defb 0e5h,0f8h,00eh,030h,073h,08dh,0adh,08ah,0ebh,053h,094h,081h,0b7h,082h,02fh,04eh
-	defb 037h,0feh			; newline
-	defb 026h,04dh,0e6h,09fh,090h,03dh,086h,088h,0adh,03ah,034h,026h,030h,037h,088h,081h
-	defb 0feh			; newline
-	defb 089h,087h,030h,037h,02ch,04eh,04dh,03eh,05ah,05dh,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	text "このレーダーは"
+	defb kanji,057h
+	defb kanji,043h
+	text "はんのうのほか"
+	defb newline                    ; next row
+	text "、"
+	defb kanji,00eh
+	text "しゅセンサーがナイゾウされて"
+	defb newline                    ; next row
+	text "いる・ミチのキケンにたいしてケイ"
+	defb newline                    ; next row
+	text "コクしてくれるはずだ"
+	defb end_key                    ; wait for a key, then close the box
 ; B091h. Box text.
 text_b091:
-	defb 002h,076h,0a9h,0ebh,0b8h,0ebh,03dh,0f8h,06dh,02eh,027h,0a9h,0adh,0b4h,03eh,0e1h			; type 2 (fast)
-	defb 0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "レーダーの"
+	defb kanji,06dh
+	text "こうレンジは？"
+	defb end_key                    ; wait for a key, then close the box
 ; B0A2h. Box text.
 text_b0a2:
-	defb 003h,077h,0f8h,01ch,0e5h,02bh,044h,053h,0f8h,018h,037h,026h,04dh,033h,03dh,043h			; type 3 (slow)
-	defb 043h,0e4h,0e4h,0e4h,0feh			; newline
-	defb 0f8h,027h,0f8h,010h,051h,0f8h,046h,0f8h,031h,038h,030h,034h,00ah,0f8h,00ah,046h
-	defb 052h,0f8h,010h,0e6h,0feh			; newline
-	defb 034h,05dh,030h,0e5h,032h,043h,026h,0f8h,02ah,0f8h,04eh,060h,03eh,02bh,02ah,039h
-	defb 026h,02ah,0feh			; newline
-	defb 047h,030h,04eh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 02fh,04bh,03ah,092h,086h,03ah,0f8h,056h,0f8h,018h,02fh,04eh,034h,0f8h,02fh,0f8h,01bh,047h
-	defb 0a9h,0ebh,0feh			; newline
-	defb 0b8h,0ebh,03eh,036h,02ah,028h,039h,026h,0e6h,092h,086h,051h,09fh,098h,09bh,08ch
-	defb 0feh			; newline
-	defb 086h,0ebh,0e4h,0a7h,0d1h,082h,08bh,060h,085h,087h,0a6h,0adh,031h,04dh,034h,046h
-	defb 0feh			; newline
-	defb 05dh,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	defb kanji,01ch
+	text "、きみが"
+	defb kanji,018h
+	text "ているそのまま。。。"
+	defb newline                    ; next row
+	defb kanji,027h
+	defb kanji,010h
+	text "を"
+	defb kanji,046h
+	defb kanji,031h
+	text "とした9"
+	defb kanji,00ah
+	text "めん"
+	defb kanji,010h
+	text "・"
+	defb newline                    ; next row
+	text "ただし、せまい"
+	defb kanji,02ah
+	defb kanji,04eh
+	text "ではきかないか"
+	defb newline                    ; next row
+	text "もしれない・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "さらにテキに"
+	defb kanji,056h
+	defb kanji,018h
+	text "された"
+	defb kanji,02fh
+	defb kanji,01bh
+	text "もレー"
+	defb newline                    ; next row
+	text "ダーはつかえない・テキをミノフス"
+	defb newline                    ; next row
+	text "キー。リュウシでカクランするため"
+	defb newline                    ; next row
+	text "だ"
+	defb end_key                    ; wait for a key, then close the box
 ; B11Fh. Box text.
 text_b11f:
-	defb 003h,076h,050h,02ah,071h,034h,0e6h,0feh			; type 3 (slow); newline
-	defb 0e4h,0e4h,0e4h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,081h,090h,03eh,0e1h,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 076h
+	text "わかった・"
+	defb newline                    ; next row
+	text "。。。マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のイチは？"
+	defb end_key                    ; wait for a key, then close the box
 ; B137h. Box text.
 text_b137:
-	defb 003h,077h,027h,045h,0e4h,0e4h,0e4h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,029h			; type 3 (slow)
-	defb 02ch,062h,03ah,0f8h,056h,0feh			; newline
-	defb 030h,052h,02bh,053h,027h,046h,02eh,043h,04eh,037h,026h,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 08dh,0cfh,086h,0adh,031h,04eh,062h,02bh,044h,03dh,0a9h,0ebh,0b8h,0ebh,0f8h,02eh,03ah
-	defb 0feh			; newline
-	defb 093h,082h,083h,081h,02fh,04eh,04dh,03eh,05ah,05dh,0e6h,0feh			; newline
-	defb 025h,02ah,026h,089h,082h,092h,0adh,05dh,0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	text "うむ。。。マルフ"
+	defb kanji,054h
+	defb kanji,023h
+	text "のおくばに"
+	defb kanji,056h
+	defb newline                    ; next row
+	text "しんきがうめこまれている・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "セッキンすればきみのレーダー"
+	defb kanji,02eh
+	text "に"
+	defb newline                    ; next row
+	text "トウエイされるはずだ・"
+	defb newline                    ; next row
+	text "あかいコウテンだ"
+	defb end_key                    ; wait for a key, then close the box
 ; B182h. Box text.
 text_b182:
-	defb 002h,076h,036h,043h,04ch,025h,02ah,026h,089h,082h,092h,0adh,051h,02fh,053h,032h			; type 2 (fast)
-	defb 062h,026h,0feh			; newline
-	defb 026h,052h,05dh,039h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 002h                       ; type 2 (fast)
+	defb 076h
+	text "つまりあかいコウテンをさがせばい"
+	defb newline                    ; next row
+	text "いんだな。。。"
+	defb end_key                    ; wait for a key, then close the box
 ; B19Dh. Box text.
 text_b19d:
-	defb 003h,077h
-	abyte tile_ascii "SNAKE"
-	defb 0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
-	defb 0f8h,01ch,057h,03dh,091h,082h,08bh,0adh,03eh,08bh,0d1h,082h,099h,08ch,082h,0feh			; newline
-	defb 002h,005h,001h,0e4h,009h,006h,060h,029h,02eh,039h,027h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0e4h,0e4h,0e4h,089h,082h,082h,0adh,051h,026h,03dh,04dh,0feh			; newline
-	defb 0e4h,0e4h,0e4h
-	abyte tile_ascii "OVER"
-	defb 0fbh			; end, wait for a key
+	defb 003h                       ; type 3 (slow)
+	defb 077h
+	text "SNAKE。。。"
+	defb newline                    ; next row
+	defb kanji,01ch
+	text "ごのツウシンはシュウハスウ"
+	defb newline                    ; next row
+	text "140。85でおこなう・"
+	defb wait_key                   ; wait for a key, clear the box, continue
+	text "。。。コウウンをいのる"
+	defb newline                    ; next row
+	text "。。。OVER"
+	defb end_key                    ; wait for a key, then close the box
 ; B1D9h. Tile string.
 str_b1d9:
-	defb 051h,0e5h,095h,0d1h,082h,08bh,0d1h,030h,034h,0e6h,0ffh			; end
+	text "を、ニュウシュした・"
+	defb 0ffh                       ; end
 ; B1E4h. Tile string.
 str_b1e4:
-	defb 030h,02ah,030h,0e5h,036h,02ah,026h,044h,035h,053h,0feh			; next row
-	defb 039h,026h,03dh,060h,031h,037h,04ah,027h,0e0h,0ffh			; end
+	text "しかし、つかいみちが"
+	defb 0feh                       ; next row
+	text "ないのですてよう！"
+	defb 0ffh                       ; end
 ; B1F9h. Tile string.
 str_b1f9:
-	defb 08ah,085h,094h,03dh,09dh,097h,0ffh			; end
+	text "サカナのホネ"
+	defb 0ffh                       ; end
 ; B200h. Tile string.
 str_b200:
-	defb 099h,093h,03dh,09bh,0adh,0ffh			; end
+	text "ハトのフン"
+	defb 0ffh                       ; end
 ; B206h. Tile string.
 str_b206:
-	defb 09ch,0beh,03dh,096h,088h,0aeh,0a6h,0ffh			; end
+	text "ヘビのヌケガラ"
+	defb 0ffh                       ; end
 ; B20Eh. Tile string.
 str_b20e:
-	defb 09eh,097h,086h,0adh,03dh,044h,054h,027h,060h,0ffh			; end
+	text "マネキンのみぎうで"
+	defb 0ffh                       ; end
 ; B218h. Tile string.
 str_b218:
-	defb 097h,0b5h,09fh,03dh,030h,053h,026h,0ffh			; end
+	text "ネズミのしがい"
+	defb 0ffh                       ; end
 ; B220h. Tile string.
 str_b220:
-	defb 0bdh,0b0h,090h,0cbh,0cfh,087h,0a7h,08ch,093h,0ffh			; end
+	text "バグチェックリスト"
+	defb 0ffh                       ; end
 ; B22Ah. Tile string.
 str_b22a:
-	defb 08fh,0bdh,089h,03dh,031h,026h,053h,04bh,0ffh			; end
+	text "タバコのすいがら"
+	defb 0ffh                       ; end
 ; B233h. Tile string.
 str_b233:
-	defb 0bdh,094h,094h,03dh,02ah,050h,0ffh			; end
+	text "バナナのかわ"
+	defb 0ffh                       ; end
 ; B23Ah. Tile string.
 str_b23a:
-	defb 089h,094h,09fh,000h,0c3h,0a6h,0b8h,081h,0a0h,0ffh			; end
+	text "コナミ パラダイム"
+	defb 0ffh                       ; end
 ; B244h. Tile string.
 str_b244:
-	defb 0bch,0a7h,0adh,087h,03dh,080h,086h,0beh,0adh,0ffh			; end
+	text "ドリンクのアキビン"
+	defb 0ffh                       ; end
 ; B24Eh. 59 words, each a text or script in this pair.
 table_b24e:
 	defw str_b2c4
@@ -2437,142 +3832,184 @@ table_b24e:
 	defw str_b244
 ; B2C4h. Tile string.
 str_b2c4:
-	defb 099h,0adh,0bch,0aeh,0adh,0ffh			; end
+	text "ハンドガン"
+	defb 0ffh                       ; end
 ; B2CAh. Tile string.
 str_b2ca:
-	defb 08ah,0bfh,09eh,08bh,0adh,0aeh,0adh,0ffh			; end
+	text "サブマシンガン"
+	defb 0ffh                       ; end
 ; B2D2h. Tile string.
 str_b2d2:
-	defb 0b0h,0a9h,097h,0ebh,0bch,0ffh			; end
+	text "グレネード"
+	defb 0ffh                       ; end
 ; B2D8h. Tile string.
 str_b2d8:
-	defb 08fh,081h,087h,082h,09fh,08ah,081h,0a8h,0ffh			; end
+	text "タイクウミサイル"
+	defb 0ffh                       ; end
 ; B2E1h. Tile string.
 str_b2e1:
-	defb 0a7h,0a2h,089h,0adh,09fh,08ah,081h,0a8h,0ffh			; end
+	text "リモコンミサイル"
+	defb 0ffh                       ; end
 ; B2EAh. Tile string.
 str_b2ea:
-	defb 0c5h,0a6h,08ch,090h,0cfh,087h,0e4h,0bdh,087h,0b8h,0adh,0ffh			; end
+	text "プラスチック。バクダン"
+	defb 0ffh                       ; end
 ; B2F6h. Tile string.
 str_b2f6:
-	defb 0b4h,0a6h,081h,0ffh			; end
+	text "ジライ"
+	defb 0ffh                       ; end
 ; B2FAh. Tile string.
 str_b2fa:
-	defb 085h,0a2h,09bh,0a6h,0ebh,0b4h,0d1h,0e4h,09eh,0cfh,093h,0ffh			; end
+	text "カモフラージュ。マット"
+	defb 0ffh                       ; end
 ; B306h. Tile string.
 str_b306:
-	defb 0a0h,0a7h,0d2h,087h,085h,0aeh,08ch,0ffh			; end
+	text "ムリョクカガス"
+	defb 0ffh                       ; end
 ; B30Eh. Tile string.
 str_b30e:
-	defb 09eh,082h,08ch,0ffh			; end
+	text "マウス"
+	defb 0ffh                       ; end
 ; B312h. Tile string.
 str_b312:
-	defb 0a6h,081h,08fh,0ebh,0ffh			; end
+	text "ライター"
+	defb 0ffh                       ; end
 ; B317h. Tile string.
 str_b317:
-	defb 0abh,081h,0a3h,0ebh,0ffh			; end
+	text "ワイヤー"
+	defb 0ffh                       ; end
 ; B31Ch. Tile string.
 str_b31c:
-	defb 08ah,081h,0a9h,0adh,08ah,0ebh,0ffh			; end
+	text "サイレンサー"
+	defb 0ffh                       ; end
 ; B323h. Tile string.
 str_b323:
-	defb 08fh,0bdh,089h,0ffh			; end
+	text "タバコ"
+	defb 0ffh                       ; end
 ; B327h. Tile string.
 str_b327:
-	defb 08eh,082h,0aeh,0adh,086h,0d2h,082h,0ffh			; end
+	text "ソウガンキョウ"
+	defb 0ffh                       ; end
 ; B32Fh. Tile string.
 str_b32f:
-	defb 094h,081h,093h,0beh,0d1h,080h,0ffh			; end
+	text "ナイトビュア"
+	defb 0ffh                       ; end
 ; B336h. Tile string.
 str_b336:
-	defb 0aeh,08ch,09eh,08ch,087h,0ffh			; end
+	text "ガスマスク"
+	defb 0ffh                       ; end
 ; B33Ch. Tile string.
 str_b33c:
-	defb 0c1h,0bbh,081h,0e4h,080h,0ebh,09eh,0ebh,0ffh			; end
+	text "ボデイ。アーマー"
+	defb 0ffh                       ; end
 ; B345h. Tile string.
 str_b345:
-	defb 08ah,0adh,08eh,0c1h,0adh,0c0h,0ffh			; end
+	text "サンソボンベ"
+	defb 0ffh                       ; end
 ; B34Ch. Tile string.
 str_b34c:
-	defb 0b4h,0a6h,081h,08fh,0adh,090h,086h,0ffh			; end
+	text "ジライタンチキ"
+	defb 0ffh                       ; end
 ; B354h. Tile string.
 str_b354:
-	defb 099h,0adh,0b0h,0a6h,081h,0b8h,0ebh,0ffh			; end
+	text "ハングライダー"
+	defb 0ffh                       ; end
 ; B35Ch. Tile string.
 str_b35c:
-	defb 0b8h,0adh,0c1h,0ebh,0a8h,0ffh			; end
+	text "ダンボール"
+	defb 0ffh                       ; end
 ; B362h. Tile string.
 str_b362:
-	defb 0bdh,088h,091h,0ffh			; end
+	text "バケツ"
+	defb 0ffh                       ; end
 ; B366h. Tile string.
 str_b366:
-	defb 085h,0b6h,0b0h,08ch,0a7h,0ffh			; end
+	text "カゼグスリ"
+	defb 0ffh                       ; end
 ; B36Ch. Tile string.
 str_b36c:
-	defb 085h,08dh,0cfh,093h,092h,0ebh,0c5h,0ffh			; end
+	text "カセットテープ"
+	defb 0ffh                       ; end
 ; B374h. Tile string.
 str_b374:
-	defb 08fh,09eh,0b2h,000h,0e1h,0ffh			; end
+	text "タマゴ ？"
+	defb 0ffh                       ; end
 ; B37Ah. Tile string.
 str_b37a:
-	defb 0bfh,0aah,0ebh,090h,0ffh			; end
+	text "ブローチ"
+	defb 0ffh                       ; end
 ; B37Fh. Tile string.
 str_b37f:
-	defb 0a9h,0cfh,0bch,000h,085h,0ebh,0bch,0ffh			; end
+	text "レッド カード"
+	defb 0ffh                       ; end
 ; B387h. Tile string.
 str_b387:
-	defb 0bfh,0a8h,0ebh,000h,085h,0ebh,0bch,0ffh			; end
+	text "ブルー カード"
+	defb 0ffh                       ; end
 ; B38Fh. Tile string.
 str_b38f:
-	defb 0b0h,0a9h,0ebh,0adh,000h,085h,0ebh,0bch,0ffh			; end
+	text "グレーン カード"
+	defb 0ffh                       ; end
 ; B398h. Tile string.
 str_b398:
-	defb 085h,0ebh,0bch,000h,002h,0ffh			; end
+	text "カード 1"
+	defb 0ffh                       ; end
 ; B39Eh. Tile string.
 str_b39e:
-	defb 085h,0ebh,0bch,000h,003h,0ffh			; end
+	text "カード 2"
+	defb 0ffh                       ; end
 ; B3A4h. Tile string.
 str_b3a4:
-	defb 085h,0ebh,0bch,000h,004h,0ffh			; end
+	text "カード 3"
+	defb 0ffh                       ; end
 ; B3AAh. Tile string.
 str_b3aa:
-	defb 085h,0ebh,0bch,000h,005h,0ffh			; end
+	text "カード 4"
+	defb 0ffh                       ; end
 ; B3B0h. Tile string.
 str_b3b0:
-	defb 085h,0ebh,0bch,000h,006h,0ffh			; end
+	text "カード 5"
+	defb 0ffh                       ; end
 ; B3B6h. Tile string.
 str_b3b6:
-	defb 085h,0ebh,0bch,000h,007h,0ffh			; end
+	text "カード 6"
+	defb 0ffh                       ; end
 ; B3BCh. Tile string.
 str_b3bc:
-	defb 085h,0ebh,0bch,000h,008h,0ffh			; end
+	text "カード 7"
+	defb 0ffh                       ; end
 ; B3C2h. Tile string.
 str_b3c2:
-	defb 085h,0ebh,0bch,000h,009h,0ffh			; end
+	text "カード 8"
+	defb 0ffh                       ; end
 ; B3C8h. Tile string.
 str_b3c8:
-	defb 085h,0ebh,0bch,000h,00ah,0ffh			; end
+	text "カード 9"
+	defb 0ffh                       ; end
 ; B3CEh. Tile string.
 str_b3ce:
-	defb 08ch,0c5h,0a9h,0ebh,0ffh			; end
+	text "スプレー"
+	defb 0ffh                       ; end
 ; B3D3h. Tile string.
 str_b3d3:
-	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,0ffh			; end
+	text "カートリッジ"
+	defb 0ffh                       ; end
 ; B3DAh. Tile string.
 str_b3da:
-	abyte tile_ascii "B"
-	defb 002h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
+	text "B1 レーション"
+	defb 0ffh                       ; end
 ; B3E3h. Tile string.
 str_b3e3:
-	abyte tile_ascii "B"
-	defb 003h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
+	text "B2 レーション"
+	defb 0ffh                       ; end
 ; B3ECh. Tile string.
 str_b3ec:
-	abyte tile_ascii "B"
-	defb 004h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
+	text "B3 レーション"
+	defb 0ffh                       ; end
 ; B3F5h. Tile string.
 str_b3f5:
-	defb 0b8h,0adh,0a3h,087h,0ffh			; end
+	text "ダンヤク"
+	defb 0ffh                       ; end
 ; B3FAh. 21 words, each a text or script in this pair.
 table_b3fa:
 	defw word_b424
@@ -2598,72 +4035,85 @@ table_b3fa:
 	defw 0b429h
 ; B424h. Dictionary string (macro code).
 word_b424:
-	abyte tile_ascii "SNAKE"
+	text "SNAKE"
 word_b429:
-	defb 0ffh			; end
+	defb 0ffh                       ; end
 ; B42Ah. Dictionary string (macro code).
 word_b42a:
-	defb 086h,0d0h,0adh,0c0h,0a8h,0ffh			; end
+	text "キャンベル"
+	defb 0ffh                       ; end
 ; B430h. Dictionary string (macro code).
 word_b430:
-	defb 09dh,0ebh,0a7h,0ebh,0ffh			; end
+	text "ホーリー"
+	defb 0ffh                       ; end
 ; B435h. Dictionary string (macro code).
 word_b435:
-	defb 09eh,08ch,08fh,0ebh,0ffh			; end
+	text "マスター"
+	defb 0ffh                       ; end
 ; B43Ah. Dictionary string (macro code).
 word_b43a:
-	defb 098h,0a8h,0bbh,0adh,0ffh			; end
+	text "ノルデン"
+	defb 0ffh                       ; end
 ; B43Fh. Dictionary string (macro code).
 word_b43f:
-	defb 088h,08ch,0a6h,0ebh,0ffh			; end
+	text "ケスラー"
+	defb 0ffh                       ; end
 ; B444h. Dictionary string (macro code).
 word_b444:
-	defb 094h,08fh,0ebh,08bh,0d0h,0ffh			; end
+	text "ナターシャ"
+	defb 0ffh                       ; end
 ; B44Ah. Dictionary string (macro code).
 word_b44a:
-	defb 09eh,0a8h,09bh,0ffh			; end
+	text "マルフ"
+	defb 0ffh                       ; end
 ; B44Eh. Dictionary string (macro code).
 word_b44e:
-	defb 0c6h,093h,0aah,0ffh			; end
+	text "ペトロ"
+	defb 0ffh                       ; end
 ; B452h. Dictionary string (macro code).
 word_b452:
-	abyte tile_ascii "FOX"
-	defb 0ffh			; end
+	text "FOX"
+	defb 0ffh                       ; end
 ; B456h. Dictionary string (macro code).
 word_b456:
-	abyte tile_ascii "BOSS"
-	defb 0ffh			; end
+	text "BOSS"
+	defb 0ffh                       ; end
 ; B45Bh. Dictionary string (macro code).
 word_b45b:
-	abyte tile_ascii "BLACK"
-	defb 0ffh			; end
+	text "BLACK"
+	defb 0ffh                       ; end
 ; B461h. Dictionary string (macro code).
 word_b461:
-	abyte tile_ascii "COP"
-	defb 0ffh			; end
+	text "COP"
+	defb 0ffh                       ; end
 ; B465h. Dictionary string (macro code).
 word_b465:
-	defb 0a6h,0adh,095h,0adh,0b0h,0ffh			; end
+	text "ランニング"
+	defb 0ffh                       ; end
 ; B46Bh. Dictionary string (macro code).
 word_b46b:
-	abyte tile_ascii "RED"
-	defb 0ffh			; end
+	text "RED"
+	defb 0ffh                       ; end
 ; B46Fh. Dictionary string (macro code).
 word_b46f:
-	abyte tile_ascii "BOX"
-	defb 0ffh			; end
+	text "BOX"
+	defb 0ffh                       ; end
 ; B473h. Dictionary string (macro code).
 word_b473:
-	defb 0c5h,0a9h,0bbh,08fh,0ebh,0ffh			; end
+	text "プレデター"
+	defb 0ffh                       ; end
 ; B479h. Dictionary string (macro code).
 word_b479:
-	defb 0c3h,081h,0aah,0cfh,093h,0ffh			; end
+	text "パイロット"
+	defb 0ffh                       ; end
 ; B47Fh. Dictionary string (macro code).
 word_b47f:
-	defb 02eh,061h,047h,0ffh			; end
+	text "こども"
+	defb 0ffh                       ; end
 ; B483h. Dictionary string (macro code).
 word_b483:
-	defb 041h,026h,030h,0ffh			; end
+	text "へいし"
+	defb 0ffh                       ; end
 ; B487h. 19 words, each a text or script in this pair.
 table_b487:
 	defw text_9d2c
@@ -2688,20 +4138,16 @@ table_b487:
 ; B4ADh. Tile list.
 lmmm_b4ad:
 	defb 030h,008h
-	abyte tile_ascii "WEAPON"
-	defb 000h
-	abyte tile_ascii "SELECT"
-	defb 0feh			; row at the next X, Y
+	text "WEAPON SELECT"
+	defb 0feh                       ; row at the next X, Y
 	defb 088h,060h
-	abyte tile_ascii "OPTION"
-	defb 0ffh			; end
+	text "OPTION"
+	defb 0ffh                       ; end
 ; B4C6h. Tile list.
 lmmm_b4c6:
 	defb 020h,008h
-	abyte tile_ascii "EQUIPMENT"
-	defb 000h
-	abyte tile_ascii "SELECT"
-	defb 0ffh			; end
+	text "EQUIPMENT SELECT"
+	defb 0ffh                       ; end
 ; B4D9h. 14 words, each a text or script in this pair.
 table_b4d9:
 	defw str_b4f5
@@ -2720,7 +4166,8 @@ table_b4d9:
 	defw str_b4f5
 ; B4F5h. Tile string.
 str_b4f5:
-	defb 039h,03ah,047h,039h,026h,000h,0e0h,0e0h,0ffh			; end
+	text "なにもない ！！"
+	defb 0ffh                       ; end
 ; B4FEh. 36 words, each a text or script in this pair.
 table_b4fe:
 	defw str_b4f5
@@ -2761,355 +4208,442 @@ table_b4fe:
 	defw str_b4f5
 ; B546h. Tile string.
 str_b546:
-	defb 099h,0adh,0bch,0aeh,0adh,000h,000h,0e8h,0c0h,0a9h,0cfh,08fh
-	abyte tile_ascii "M"
-	defb 00ah,003h
-	abyte tile_ascii "F"
-	defb 0e9h
-	defb 0feh			; next row
-	defb 080h,0a1h,0a7h,085h,0f8h,016h,0f8h,06fh,08dh,081h,08bh,086h,0c4h,08ch,093h,0a8h
-	defb 038h,030h,037h,08ah,081h,0a5h,082h,0feh			; next row
-	defb 02fh,04eh,037h,026h,04dh,08dh,09fh,084h,0ebh,093h,09eh,090h,0cfh,087h,0c4h,08ch
-	defb 093h,0a8h,0e6h,08ah,081h,0feh			; next row
-	defb 0a9h,0adh,08ah,0ebh,08eh,082h,090h,0d0h,087h,085h,0e6h,08fh,09eh,09dh,086h,0d1h
-	defb 082h,085h,0e6h,0ffh			; end
+	text "ハンドガン  （ベレッタM92F）"
+	defb 0feh                       ; next row
+	text "アメリカ"
+	defb kanji,016h
+	defb kanji,06fh
+	text "セイシキピストルとしてサイヨウ"
+	defb 0feh                       ; next row
+	text "されているセミオートマチックピストル・サイ"
+	defb 0feh                       ; next row
+	text "レンサーソウチャクカ・タマホキュウカ・"
+	defb 0ffh                       ; end
 ; B59Ah. Tile string.
 str_b59a:
-	defb 08ah,0bfh,09eh,08bh,0adh,0aeh,0adh,000h,0e8h,081h,0adh,0b0h,0a6h,0a0h
-	abyte tile_ascii "M"
-	defb 002h
-	defb 002h,0e9h,0feh			; next row
-	defb 080h,0a1h,0a7h,085h,03dh,089h,0aeh,08fh,088h,081h,0a7h,0d2h,082h
-	abyte tile_ascii "SMG"
-	defb 0e6h
-	defb 08bh,0d2h,0cfh,093h,0feh			; next row
-	defb 086h,0ebh,051h,029h,030h,036h,05fh,02dh,04dh,038h,09bh,0a8h,084h,0ebh,093h,03ah
-	defb 039h,04dh,0e6h,08ah,081h,0feh			; next row
-	defb 0a9h,0adh,08ah,0ebh,08eh,082h,090h,0d0h,087h,085h,0e6h,08fh,09eh,09dh,086h,0d1h
-	defb 082h,085h,0e6h,0ffh			; end
+	text "サブマシンガン （イングラムM11）"
+	defb 0feh                       ; next row
+	text "アメリカのコガタケイリョウSMG・ショット"
+	defb 0feh                       ; next row
+	text "キーをおしつづけるとフルオートになる・サイ"
+	defb 0feh                       ; next row
+	text "レンサーソウチャクカ・タマホキュウカ・"
+	defb 0ffh                       ; end
 ; B5EDh. Tile string.
 str_b5ed:
-	defb 0b0h,0a9h,097h,0ebh,0bch,000h,000h,0e8h
-	abyte tile_ascii "M"
-	defb 007h,009h,0e9h,0feh			; next row
-	defb 080h,0a1h,0a7h,085h,08dh,081h,0e5h,090h,0d0h,087h,099h,091h,08bh,0adh,085h,0adh
-	defb 08bh,086h,099h,09ch,0adh,0feh			; next row
-	defb 08bh,0d1h,0a7h,0d1h,082h,0b8h,0adh,0e6h,0b4h,0a1h,0adh,03ah,093h,082h,08fh,091h
-	defb 031h,04dh,038h,0bdh,087h,0feh			; next row
-	defb 099h,091h,031h,04dh,0e6h,0a6h,0cfh,085h,090h,092h,0adh,03eh,08fh,0ebh,0b1h,0cfh
-	defb 093h,0f8h,02eh,0e6h,0ffh			; end
+	text "グレネード  （M68）"
+	defb 0feh                       ; next row
+	text "アメリカセイ、チャクハツシンカンシキハヘン"
+	defb 0feh                       ; next row
+	text "シュリュウダン・ジメンにトウタツするとバク"
+	defb 0feh                       ; next row
+	text "ハツする・ラッカチテンはターゲット"
+	defb kanji,02eh
+	text "・"
+	defb 0ffh                       ; end
 ; B63Bh. Tile string.
 str_b63b:
-	defb 08fh,081h,087h,082h,09fh,08ah,081h,0a8h,000h,0e8h,08ch,092h,0c9h,0adh,0aeh,0ebh
-	defb 0e9h,0feh			; next row
-	defb 088h,081h,08fh,081h,08bh,086h,0e5h,08fh,081h,087h,082h,09fh,08ah,081h,0a8h,0e6h
-	defb 0a9h,0ebh,0b8h,0ebh,0f8h,04eh,0feh			; next row
-	defb 03dh,08bh,0d2h,082h,0b4h,0d1h,0adh,051h,085h,0ebh,08eh,0a8h,081h,0bch,082h,02fh
-	defb 032h,0e5h,08bh,0d2h,0cfh,0feh			; next row
-	defb 093h,086h,0ebh,060h,099h,0cfh,08bh,0d0h,031h,04dh,0e6h,0a9h,0ebh,0b8h,0ebh,0f8h,04eh,085h
-	defb 098h,082h,0e6h,0ffh			; end
+	text "タイクウミサイル （スティンガー）"
+	defb 0feh                       ; next row
+	text "ケイタイシキ、タイクウミサイル・レーダー"
+	defb kanji,04eh
+	defb 0feh                       ; next row
+	text "のショウジュンをカーソルイドウさせ、ショッ"
+	defb 0feh                       ; next row
+	text "トキーでハッシャする・レーダー"
+	defb kanji,04eh
+	text "カノウ・"
+	defb 0ffh                       ; end
 ; B690h. Tile string.
 str_b690:
-	defb 0a7h,0a2h,089h,0adh,09fh,08ah,081h,0a8h,000h,0e8h
-	abyte tile_ascii "M"
-	defb 005h,008h,0bch,0a6h,0b2h
-	defb 0adh,0e9h,0feh			; next row
-	defb 08bh,0d1h,0f8h,057h,0a2h,087h,08bh,08dh,0adh,0f8h,022h,0f8h,078h,09dh,082h,08bh
-	defb 086h,03ah,04ah,04ch,099h,0cfh,08bh,0d0h,0feh			; next row
-	defb 0b2h,03dh,09fh,08ah,081h,0a8h,038h,0a2h,087h,09ah,0d2h,082h,051h,0a2h,087h,08bh
-	defb 03ah,04ah,04dh,085h,0ebh,0feh			; next row
-	defb 08eh,0a8h,08eh,082h,08ah,060h,09dh,082h,089h,082h,051h,08bh,0d1h,082h,08dh,081h
-	defb 060h,02bh,04dh,0e6h,0ffh			; end
+	text "リモコンミサイル （M47ドラゴン）"
+	defb 0feh                       ; next row
+	text "シュ"
+	defb kanji,057h
+	text "モクシセン"
+	defb kanji,022h
+	defb kanji,078h
+	text "ホウシキによりハッシャ"
+	defb 0feh                       ; next row
+	text "ゴのミサイルとモクヒョウをモクシによるカー"
+	defb 0feh                       ; next row
+	text "ソルソウサでホウコウをシュウセイできる・"
+	defb 0ffh                       ; end
 ; B6E7h. Tile string.
 str_b6e7:
-	defb 0c5h,0a6h,08ch,090h,0cfh,087h,0e4h,0bdh,087h,0b8h,0adh,0feh			; next row
-	defb 09ch,0adh,088h,081h,085h,098h,082h,039h,088h,081h,0feh			; next row
-	defb 0a7h,0d2h,082h,089h,082h,08dh,081h,098h,082h,0bdh,0feh			; next row
-	defb 087h,0a3h,087h,0e6h,0ffh			; end
+	text "プラスチック。バクダン"
+	defb 0feh                       ; next row
+	text "ヘンケイカノウなケイ"
+	defb 0feh                       ; next row
+	text "リョウコウセイノウバ"
+	defb 0feh                       ; next row
+	text "クヤク・"
+	defb 0ffh                       ; end
 ; B70Eh. Tile string.
 str_b70e:
-	defb 0b4h,0a6h,081h,000h,000h,0e8h
-	abyte tile_ascii "M"
-	defb 000h,008h,009h,0e9h,0feh			; next row
-	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08dh,0cfh,093h,0e5h,09dh,09bh,087h,060h,0f8h,032h,0f8h,02eh,051h
-	defb 0f8h,07dh,04dh,038h,0feh			; next row
-	defb 085h,081h,08bh,0d1h,082h,0e6h,08fh,0adh,090h,086h,053h,025h,04eh,062h,0a9h,0ebh
-	defb 0b8h,0ebh,0f8h,02eh,03ah,027h,0feh			; next row
-	defb 036h,04dh,0e6h,0a9h,0ebh,0b8h,0ebh,0f8h,04eh,03ah,08ah,081h,0b8h,081h,002h,007h
-	defb 089h,08dh,0cfh,093h,085h,0e6h,0ffh			; end
+	text "ジライ  （M 78）"
+	defb 0feh                       ; next row
+	text "ショットキーでセット、ホフクで"
+	defb kanji,032h
+	defb kanji,02eh
+	text "を"
+	defb kanji,07dh
+	text "ると"
+	defb 0feh                       ; next row
+	text "カイシュウ・タンチキがあればレーダー"
+	defb kanji,02eh
+	text "にう"
+	defb 0feh                       ; next row
+	text "つる・レーダー"
+	defb kanji,04eh
+	text "にサイダイ16コセットカ・"
+	defb 0ffh                       ; end
 ; B761h. Tile string.
 str_b761:
-	defb 0a0h,0a7h,0d2h,087h,0f8h,008h,0aeh,08ch,000h,0e8h
-	abyte tile_ascii "ABC"
-	defb 000h
-	abyte tile_ascii "M"
-	defb 003h
-	defb 006h
-	abyte tile_ascii "A"
-	defb 003h,0e9h,0feh			; next row
-	defb 0c1h,082h,0bch,082h,090h,0adh,080h,091h,0f8h,06fh,08bh,0d1h,0a7h,0d1h,082h,0b8h
-	defb 0adh,0e6h,0bdh,087h,099h,091h,0feh			; next row
-	defb 031h,04dh,038h
-	abyte tile_ascii "CN"
-	defb 002h,0aeh,08ch,051h,02ah,058h,0f8h,007h,03ah,09bh,0adh
-	defb 08bh,0d1h,091h,031h,04dh,0e6h,0feh			; next row
-	defb 02ah,058h,0f8h,02eh,060h,03dh,08bh,0a5h,082h,03eh,086h,088h,0adh,0e6h,0ffh			; end
+	text "ムリョク"
+	defb kanji,008h
+	text "ガス （ABC M25A2）"
+	defb 0feh                       ; next row
+	text "ボウドウチンアツ"
+	defb kanji,06fh
+	text "シュリュウダン・バクハツ"
+	defb 0feh                       ; next row
+	text "するとCN1ガスをかざ"
+	defb kanji,007h
+	text "にフンシュツする・"
+	defb 0feh                       ; next row
+	text "かざ"
+	defb kanji,02eh
+	text "でのシヨウはキケン・"
+	defb 0ffh                       ; end
 ; B7B3h. Tile string.
 str_b7b3:
-	defb 09eh,082h,08ch,000h,000h,0e8h,0b4h,0cbh,0a7h,0ebh,003h,0e9h,0feh			; next row
-	defb 08bh,085h,088h,048h,08dh,0adh,08ah,0ebh,051h,0f8h,056h,0f8h,018h,031h,04dh,03dh
-	defb 03ah,036h,02ah,027h,0b8h,09fh,0ebh,0feh			; next row
-	defb 0aah,0c1h,0cfh,093h,0e6h,0f8h,05ch,0f8h,006h,0a2h,0ebh,0bch,03dh,085h,081h,0b4h
-	defb 0d2h,03ah,047h,036h,02ah,028h,04dh,0feh			; next row
-	defb 0e6h,08bh,0d2h,0cfh,093h,086h,0ebh,060h,0c5h,0a9h,081h,0a3h,0ebh,03dh,0f8h,03eh,0f8h,060h,041h
-	defb 03eh,030h,04dh,0e6h,0ffh			; end
+	text "マウス  （ジェリー2）"
+	defb 0feh                       ; next row
+	text "シカケやセンサーを"
+	defb kanji,056h
+	defb kanji,018h
+	text "するのにつかうダミー"
+	defb 0feh                       ; next row
+	text "ロボット・"
+	defb kanji,05ch
+	defb kanji,006h
+	text "モードのカイジョにもつかえる"
+	defb 0feh                       ; next row
+	text "・ショットキーでプレイヤーの"
+	defb kanji,03eh
+	defb kanji,060h
+	text "へはしる・"
+	defb 0ffh                       ; end
 ; B808h. Tile string.
 str_b808:
-	defb 085h,0a2h,09bh,0a6h,0ebh,0b4h,0d1h,0e4h,09eh,0cfh,093h,000h,0e8h,09bh,0c8h,0adh
-	defb 093h,0a0h,001h,008h,0e9h,0feh			; next row
-	defb 025h,04bh,049h,04dh
-	abyte tile_ascii "VRAM"
-	defb 03ah,08fh,081h,084h,082h,060h,02bh,04dh
-	defb 085h,0a2h,09bh,0a6h,0ebh,0feh			; next row
-	defb 0b4h,0d1h,0e4h,09eh,0cfh,093h,0e6h,08bh,0d2h,0cfh,093h,086h,0ebh,060h,08dh,0cfh
-	defb 093h,0e5h,0f8h,032h,0f8h,02eh,051h,0feh			; next row
-	defb 0f8h,07dh,04dh,038h,085h,081h,08bh,0d1h,082h,0e6h,0f8h,007h,03ah,0f8h,03bh,04eh
-	defb 062h,0f8h,018h,028h,039h,02ch,039h,04dh,0e6h,0ffh			; end
+	text "カモフラージュ。マット （ファントム07）"
+	defb 0feh                       ; next row
+	text "あらゆるVRAMにタイオウできるカモフラー"
+	defb 0feh                       ; next row
+	text "ジュ。マット・ショットキーでセット、"
+	defb kanji,032h
+	defb kanji,02eh
+	text "を"
+	defb 0feh                       ; next row
+	defb kanji,07dh
+	text "るとカイシュウ・"
+	defb kanji,007h
+	text "に"
+	defb kanji,03bh
+	text "れば"
+	defb kanji,018h
+	text "えなくなる・"
+	defb 0ffh                       ; end
 ; B866h. Tile string.
 str_b866:
-	defb 0a6h,081h,08fh,0ebh,000h,000h,0e8h
-	abyte tile_ascii "JR"
-	defb 000h
-	abyte tile_ascii "TOKAI"
-	defb 0e9h
-	defb 0e6h,0feh			; next row
-	defb 061h,02eh,03ah,060h,047h,027h,071h,037h,026h,04dh,002h,001h,001h,083h,0adh,0a6h
-	defb 081h,08fh,0ebh,0e6h,0feh			; next row
-	defb 08bh,0a5h,082h,09dh,082h,09dh,082h,03eh,09bh,0a1h,081h,0e6h,0ffh			; end
+	text "ライター  （JR TOKAI）・"
+	defb 0feh                       ; next row
+	text "どこにでもうっている100エンライター・"
+	defb 0feh                       ; next row
+	text "シヨウホウホウはフメイ・"
+	defb 0ffh                       ; end
 ; B89Ah. Tile string.
 str_b89a:
-	defb 08fh,0bdh,089h,000h,000h,0e8h,0a6h,0cfh,086h,0ebh,0e4h,08ch,093h,0a6h,081h,085h
-	defb 0ebh,0e9h,0feh			; next row
-	defb 0b6h,0adh,085h,081h,03ah,03fh,02bh,036h,05fh,02bh,0e5h
-	abyte tile_ascii "SNAKE"
-	defb 080h
-	defb 081h,0a5h,082h,03dh,0feh			; next row
-	defb 08fh,0bdh,089h,0e6h,089h,0bch,087h,039h,0f8h,03ah,0f8h,02fh,03ah,03eh,081h,086h
-	defb 096h,086h,047h,09ah,091h,0a5h,082h,0feh			; next row
-	defb 0e6h,030h,02ah,030h,0e4h,0e4h,0e4h,0f8h,032h,03dh,08bh,0a5h,082h,09dh,082h,09dh
-	defb 082h,03eh,09bh,0a1h,081h,0e6h,0ffh			; end
+	text "タバコ  （ラッキー。ストライカー）"
+	defb 0feh                       ; next row
+	text "ゼンカイにひきつづき、SNAKEアイヨウの"
+	defb 0feh                       ; next row
+	text "タバコ・コドクな"
+	defb kanji,03ah
+	defb kanji,02fh
+	text "にはイキヌキもヒツヨウ"
+	defb 0feh                       ; next row
+	text "・しかし。。。"
+	defb kanji,032h
+	text "のシヨウホウホウはフメイ・"
+	defb 0ffh                       ; end
 ; B8F2h. Tile string.
 str_b8f2:
-	defb 0c1h,0bbh,0c9h,0e4h,080h,0ebh,09eh,0ebh,000h,000h,0e8h
-	abyte tile_ascii "S"
-	defb 0e4h
-	abyte tile_ascii "P"
-	defb 0e4h
-	abyte tile_ascii "S"
-	defb 0e9h
-	defb 0feh			; next row
-	defb 092h,086h,02ah,04bh,03dh,0b8h,0a1h,0ebh,0b4h,053h,099h,0adh,0b1h,0adh,031h,04dh
-	defb 0c1h,082h,0b8h,0adh,090h,0feh			; next row
-	defb 0d2h,0cfh,086h,0e6h,08ah,081h,0a9h,0adh,093h,0e4h,0c3h,0ebh,093h,094h,0ebh,0e4h
-	defb 08ch,0c6h,08bh,0d0h,0a8h,0feh			; next row
-	defb 038h,026h,050h,04eh,0e5h,0b4h,0d1h,082h,0b8h,0adh,03ah,03dh,044h,0a4h,082h,089h
-	defb 082h,0e6h,0ffh			; end
+	text "ボディ。アーマー  （S。P。S）"
+	defb 0feh                       ; next row
+	text "テキからのダメージがハンゲンするボウダンチ"
+	defb 0feh                       ; next row
+	text "ョッキ・サイレント。パートナー。スペシャル"
+	defb 0feh                       ; next row
+	text "といわれ、ジュウダンにのみユウコウ・"
+	defb 0ffh                       ; end
 ; B943h. Tile string.
 str_b943:
-	defb 0aeh,08ch,09eh,08ch,087h,0e8h,0a6h,081h,080h,0cfh,093h,0e4h,09bh,0cbh,081h,08ch
-	defb 0e4h,09eh,08ch,087h,0e9h,0feh			; next row
-	defb 02eh,04eh,051h,08eh,082h,0beh,031h,04dh,038h,0bch,087h,0aeh,08ch,0e4h,083h,0a7h
-	defb 080h,060h
-	abyte tile_ascii "O"
-	defb 003h,0b1h,0feh			; next row
-	defb 0ebh,0b4h,053h,003h,0bdh,081h,03ah,039h,04ch,0e5h,041h,04ch,0f8h,060h,047h,029h
-	defb 033h,02ch,039h,04ch,08fh,081h,0feh			; next row
-	defb 086h,0d1h,082h,0f8h,028h,0f8h,069h,053h,03dh,063h,04dh,0e6h,0a0h,0a7h,0d2h,087h
-	defb 0f8h,008h,0aeh,08ch,03ah,047h,085h,0e6h,0ffh			; end
+	text "ガスマスク（ライアット。フェイス。マスク）"
+	defb 0feh                       ; next row
+	text "これをソウビするとドクガス。エリアでO2ゲ"
+	defb 0feh                       ; next row
+	text "ージが2バイになり、へり"
+	defb kanji,060h
+	text "もおそくなりタイ"
+	defb 0feh                       ; next row
+	text "キュウ"
+	defb kanji,028h
+	defb kanji,069h
+	text "がのびる・ムリョク"
+	defb kanji,008h
+	text "ガスにもカ・"
+	defb 0ffh                       ; end
 ; B99Fh. Tile string.
 str_b99f:
-	defb 0b4h,0a6h,081h,08fh,0adh,090h,086h,0feh			; next row
-	defb 02eh,04eh,051h,08eh,082h,0beh,031h,04dh,038h,0b4h,0a6h,081h,053h,0a9h,0ebh,0b8h
-	defb 0ebh,0f8h,02eh,03ah,030h,04fh,0feh			; next row
-	defb 026h,089h,082h,092h,0adh,038h,039h,071h,037h,027h,036h,04dh,0e6h,0c5h,0a9h,081h
-	defb 0a3h,0ebh,03dh,030h,02ah,0feh			; next row
-	defb 02dh,034h,0b4h,0a6h,081h,047h,0bch,082h,0a5h,082h,03ah,099h,0adh,098h,082h,031h
-	defb 04dh,0e6h,0ffh			; end
+	text "ジライタンチキ"
+	defb 0feh                       ; next row
+	text "これをソウビするとジライがレーダー"
+	defb kanji,02eh
+	text "にしろ"
+	defb 0feh                       ; next row
+	text "いコウテンとなってうつる・プレイヤーのしか"
+	defb 0feh                       ; next row
+	text "けたジライもドウヨウにハンノウする・"
+	defb 0ffh                       ; end
 ; B9E7h. Tile string.
 str_b9e7:
-	defb 08ah,0adh,08eh,0c1h,0adh,0c0h,0feh			; next row
-	defb 02eh,04eh,051h,08eh,082h,0beh,031h,04dh,038h,0f8h,034h,0f8h,046h,060h,03dh
-	abyte tile_ascii "O"
-	defb 003h
-	defb 0b1h,0ebh,0b4h,053h,003h,0bdh,0feh			; next row
-	defb 081h,03ah,039h,04ch,0e5h,041h,04ch,0f8h,060h,047h,029h,033h,02ch,039h,04ch,0f8h,03bh,0f8h,034h,0f8h,028h,0f8h,069h,053h
-	defb 039h,053h,0feh			; next row
-	defb 02ch,039h,04dh,0e6h,0f8h,034h,0f8h,02eh,03ah,0f8h,02eh,053h,04eh,062h,09eh,0adh
-	defb 08fh,0adh,03ah,047h,061h,04dh,0e6h,0ffh			; end
+	text "サンソボンベ"
+	defb 0feh                       ; next row
+	text "これをソウビすると"
+	defb kanji,034h
+	defb kanji,046h
+	text "でのO2ゲージが2バ"
+	defb 0feh                       ; next row
+	text "イになり、へり"
+	defb kanji,060h
+	text "もおそくなり"
+	defb kanji,03bh
+	defb kanji,034h
+	defb kanji,028h
+	defb kanji,069h
+	text "がなが"
+	defb 0feh                       ; next row
+	text "くなる・"
+	defb kanji,034h
+	defb kanji,02eh
+	text "に"
+	defb kanji,02eh
+	text "がればマンタンにもどる・"
+	defb 0ffh                       ; end
 ; BA39h. Tile string.
 str_ba39:
-	defb 08eh,082h,0aeh,0adh,086h,0d2h,082h,000h,0e8h,095h,089h,08ch,000h
-	abyte tile_ascii "F"
-	defb 006h,001h
-	defb 001h,0e9h,0feh			; next row
-	defb 02eh,04eh,051h,036h,02ah,027h,038h,0c5h,0a9h,081h,0a3h,0ebh,051h,0f8h,046h,0f8h,031h,03ah
-	defb 0f8h,02eh,0f8h,007h,0f8h,000h,0f8h,004h,03dh,0feh			; next row
-	defb 0aeh,0a1h,0adh,051h,0f8h,018h,04dh,02eh,038h,053h,060h,02bh,04dh,0e6h,0ffh			; end
+	text "ソウガンキョウ （ニコス F500）"
+	defb 0feh                       ; next row
+	text "これをつかうとプレイヤーを"
+	defb kanji,046h
+	defb kanji,031h
+	text "に"
+	defb kanji,02eh
+	defb kanji,007h
+	defb kanji,000h
+	defb kanji,004h
+	text "の"
+	defb 0feh                       ; next row
+	text "ガメンを"
+	defb kanji,018h
+	text "ることができる・"
+	defb 0ffh                       ; end
 ; BA77h. Tile string.
 str_ba77:
-	defb 0b8h,0adh,0c1h,0ebh,0a8h,0feh			; next row
-	defb 08fh,0cfh,086h,0d1h,082h,0beh,0adh,03dh,061h,02eh,03ah,060h,047h,025h,04dh,04ah
-	defb 027h,039h,0b8h,0adh,0c1h,0feh			; next row
-	defb 0ebh,0a8h,03dh,099h,089h,0e6h,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,026h,02bh
-	defb 03dh,0bbh,0adh,0c4h,0d2h,0feh			; next row
-	defb 082h,053h,03eh,04bh,04eh,037h,026h,04dh,0e6h,08bh,0a5h,082h,09dh,082h,09dh,082h
-	defb 03eh,09bh,0a1h,081h,0e6h,0ffh			; end
+	text "ダンボール"
+	defb 0feh                       ; next row
+	text "タッキュウビンのどこにでもあるようなダンボ"
+	defb 0feh                       ; next row
+	text "ールのハコ・ザンジバーランドいきのデンピョ"
+	defb 0feh                       ; next row
+	text "ウがはられている・シヨウホウホウはフメイ・"
+	defb 0ffh                       ; end
 ; BABFh. Tile string.
 str_babf:
-	defb 0bdh,088h,091h,0feh			; next row
-	defb 093h,081h,0a9h,033h,027h,059h,0f8h,06fh,03dh,085h,097h,08dh,081h,03dh,0b2h,09fh
-	defb 0bdh,088h,091h,0e6h,02ah,039h,0feh			; next row
-	defb 04ch,059h,074h,027h,064h,039h,08bh,0aah,0a2h,098h,05dh,0e6h,0feh			; next row
-	defb 08bh,0a5h,082h,09dh,082h,09dh,082h,03eh,09bh,0a1h,081h,0e6h,0ffh			; end
+	text "バケツ"
+	defb 0feh                       ; next row
+	text "トイレそうじ"
+	defb kanji,06fh
+	text "のカネセイのゴミバケツ・かな"
+	defb 0feh                       ; next row
+	text "りじょうぶなシロモノだ・"
+	defb 0feh                       ; next row
+	text "シヨウホウホウはフメイ・"
+	defb 0ffh                       ; end
 ; BAF4h. Tile string.
 str_baf4:
-	defb 099h,0adh,0b0h,0a6h,081h,0b8h,0ebh,0feh			; next row
-	defb 0f8h,03ah,0f8h,02fh,060h,03dh,0a7h,0a5h,082h,085h,090h,03eh,039h,030h,0e6h,08bh
-	defb 0a5h,082h,09dh,082h,09dh,082h,03eh,0feh			; next row
-	defb 09bh,0a1h,081h,0e6h,0ffh			; end
+	text "ハングライダー"
+	defb 0feh                       ; next row
+	defb kanji,03ah
+	defb kanji,02fh
+	text "でのリヨウカチはなし・シヨウホウホウは"
+	defb 0feh                       ; next row
+	text "フメイ・"
+	defb 0ffh                       ; end
 ; BB19h. Tile string.
 str_bb19:
-	defb 094h,081h,093h,0beh,0d1h,080h,0feh			; next row
-	defb 087h,0a6h,0a3h,09fh,060h,047h,0f8h,032h,09ah,0a8h,03dh,04ah,027h,03ah,0f8h,018h,028h
-	defb 04dh,080h,0adh,08bh,0b2h,0ebh,0feh			; next row
-	defb 0b0h,0a8h,0e6h,02eh,04eh,051h,08eh,082h,0beh,031h,04eh,062h,026h,02ah,039h,04dh
-	defb 087h,0a6h,0a3h,09fh,060h,0feh			; next row
-	defb 047h,0f8h,018h,028h,04dh,04ah,027h,03ah,039h,04dh,0e6h,0ffh			; end
+	text "ナイトビュア"
+	defb 0feh                       ; next row
+	text "クラヤミでも"
+	defb kanji,032h
+	text "ヒルのように"
+	defb kanji,018h
+	text "えるアンシゴー"
+	defb 0feh                       ; next row
+	text "グル・これをソウビすればいかなるクラヤミで"
+	defb 0feh                       ; next row
+	text "も"
+	defb kanji,018h
+	text "えるようになる・"
+	defb 0ffh                       ; end
 ; BB5Ah. Tile string.
 str_bb5a:
-	defb 08fh,09eh,0b2h,0feh			; next row
-	defb 0bdh,081h,084h,0a6h,0c1h,03ah,025h,071h,034h,08fh,09eh,0b2h,0e6h,034h,065h,04bh
-	defb 04eh,033h,027h,03ah,03eh,0feh			; next row
-	defb 039h,026h,0e6h,08bh,0a5h,082h,09dh,082h,09dh,082h,03eh,09bh,0a1h,081h,0e6h,0ffh			; end
+	text "タマゴ"
+	defb 0feh                       ; next row
+	text "バイオラボにあったタマゴ・たべられそうには"
+	defb 0feh                       ; next row
+	text "ない・シヨウホウホウはフメイ・"
+	defb 0ffh                       ; end
 ; BB84h. Tile string.
 str_bb84:
-	defb 085h,08dh,0cfh,093h,092h,0ebh,0c5h,0feh			; next row
-	defb 094h,08fh,0ebh,08bh,0d0h,03dh,0aah,0cfh,085h,0ebh,03ah,025h,071h,034h,085h,08dh
-	defb 0cfh,093h,092h,0ebh,0c5h,0feh			; next row
-	defb 0e6h,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,03dh,089h,0cfh,085h,053h,0aah,087h
-	defb 084h,0adh,02fh,04eh,037h,0feh			; next row
-	defb 026h,04dh,0e6h,0ffh			; end
+	text "カセットテープ"
+	defb 0feh                       ; next row
+	text "ナターシャのロッカーにあったカセットテープ"
+	defb 0feh                       ; next row
+	text "・ザンジバーランドのコッカがロクオンされて"
+	defb 0feh                       ; next row
+	text "いる・"
+	defb 0ffh                       ; end
 ; BBBCh. Tile string.
 str_bbbc:
-	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,0feh			; next row
-	defb 09eh,0a8h,09bh,03dh,03dh,02eh,030h,034h,0b1h,0ebh,0a0h,085h,0ebh,093h,0a7h,0cfh
-	defb 0b4h,0e6h,02eh,03dh,0f8h,046h,0feh			; next row
-	defb 03ah
-	abyte tile_ascii "OILIX"
-	defb 03dh,09eh,081h,087h,0aah,09bh,0c9h,0a8h,0a0h,053h
-	defb 02ah,02ch,02fh,04eh,037h,0feh			; next row
-	defb 026h,04dh,0e6h,0ffh			; end
+	text "カートリッジ"
+	defb 0feh                       ; next row
+	text "マルフののこしたゲームカートリッジ・この"
+	defb kanji,046h
+	defb 0feh                       ; next row
+	text "にOILIXのマイクロフィルムがかくされて"
+	defb 0feh                       ; next row
+	text "いる・"
+	defb 0ffh                       ; end
 ; BBF4h. Tile string.
 str_bbf4:
-	defb 085h,0b6h,0b0h,08ch,0a7h,000h,0e8h
-	abyte tile_ascii "PL"
-	defb 085h,0a8h,000h,09dh,0abh,081h,093h
-	defb 0e9h,0feh			; next row
-	defb 083h,0adh,0f8h,008h,0a7h,0b7h,090h,0ebh,0a0h,099h,081h,0b2h,082h,03dh,0beh,083h
-	defb 0adh,0f8h,06fh,085h,0b6h,0b0h,08ch,0feh			; next row
-	defb 0a7h,0e6h,02ch,030h,072h,044h,0e5h,03eh,039h,0f8h,034h,0e5h,03eh,039h,05fh,043h
-	defb 04ch,0e5h,039h,044h,05dh,0f8h,067h,0feh			; next row
-	defb 03ah,02bh,02ch,0e6h,002h,006h,08ah,081h,0f8h,003h,0f8h,02eh,0e5h,002h,02ah,026h
-	defb 0e5h,002h,085h,0c5h,08dh,0a8h,0e6h,0ffh			; end
+	text "カゼグスリ （PLカル ホワイト）"
+	defb 0feh                       ; next row
+	text "エン"
+	defb kanji,008h
+	text "リゾチームハイゴウのビエン"
+	defb kanji,06fh
+	text "カゼグス"
+	defb 0feh                       ; next row
+	text "リ・くしゃみ、はな"
+	defb kanji,034h
+	text "、はなづまり、なみだ"
+	defb kanji,067h
+	defb 0feh                       ; next row
+	text "にきく・15サイ"
+	defb kanji,003h
+	defb kanji,02eh
+	text "、1かい、1カプセル・"
+	defb 0ffh                       ; end
 ; BC4Eh. Tile string.
 str_bc4e:
-	defb 0bfh,0aah,0ebh,090h,0feh			; next row
-	defb 094h,08fh,0ebh,08bh,0d0h,053h,02ch,04eh,034h,0bfh,0aah,0ebh,090h,0e6h,0b3h,0adh
-	defb 0b4h,0bdh,0ebh,0a6h,0adh,0feh			; next row
-	defb 0bch,03dh,09eh,0ebh,087h,053h,0a2h,090h,0ebh,09bh,02fh,04eh,037h,026h,04dh,0e6h
-	defb 08bh,0a5h,082h,09dh,082h,0feh			; next row
-	defb 09dh,082h,03eh,09bh,0a1h,081h,0e6h,094h,08fh,0ebh,08bh,0d0h,03dh,03ah,029h,026h
-	defb 053h,031h,04dh,0e6h,0ffh			; end
+	text "ブローチ"
+	defb 0feh                       ; next row
+	text "ナターシャがくれたブローチ・ザンジバーラン"
+	defb 0feh                       ; next row
+	text "ドのマークがモチーフされている・シヨウホウ"
+	defb 0feh                       ; next row
+	text "ホウはフメイ・ナターシャのにおいがする・"
+	defb 0ffh                       ; end
 ; BC94h. Tile string.
 str_bc94:
-	defb 08ch,0c5h,0a9h,0ebh,000h,000h,0e8h,09fh,08dh,08ch,0e4h,08ch,0c5h,0a9h,0ebh,0e9h
-	defb 0feh			; next row
-	defb 0b4h,0a1h,090h,083h,0ebh,092h,0a8h,0e5h
-	abyte tile_ascii "LP"
-	defb 0aeh,08ch,051h,036h,02ah,071h
-	defb 034h,086h,0d2h,082h,097h,0feh			; next row
-	defb 0adh,08dh,081h,03dh,0a6h,0cfh,085h,0ebh,0f8h,06fh,08ch,0c5h,0a9h,0ebh,0e6h,085h
-	defb 086h,0b1h,0adh,086h,0adh,038h,0feh			; next row
-	defb 02ah,02ah,04eh,037h,026h,04dh,0e6h,081h,0aah,03eh,0a1h,08fh,0a7h,0cfh,087h,0b0h
-	defb 0a9h,081h,05dh,0e6h,0ffh			; end
+	text "スプレー  （ミセス。スプレー）"
+	defb 0feh                       ; next row
+	text "ジメチエーテル、LPガスをつかったキョウネ"
+	defb 0feh                       ; next row
+	text "ンセイのラッカー"
+	defb kanji,06fh
+	text "スプレー・カキゲンキンと"
+	defb 0feh                       ; next row
+	text "かかれている・イロはメタリックグレイだ・"
+	defb 0ffh                       ; end
 ; BCE7h. Tile string.
 str_bce7:
-	defb 085h,0ebh,0bch,0feh			; next row
-	defb 0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,060h,08bh,0a5h,082h,02fh,04eh,037h,026h
-	defb 04dh
-	abyte tile_ascii "IC"
-	defb 085h,0ebh,0feh			; next row
-	defb 0bch,0e6h,0ffh			; end
+	text "カード"
+	defb 0feh                       ; next row
+	text "ザンジバーランドでシヨウされているICカー"
+	defb 0feh                       ; next row
+	text "ド・"
+	defb 0ffh                       ; end
 ; BD04h. Tile string.
 str_bd04:
-	defb 0a9h,0cfh,0bch,0e4h,085h,0ebh,0bch,0feh			; next row
-	defb 085h,0ebh,0bch,002h,02ah,04bh,004h,051h,0b8h,081h,0a5h,082h,031h,04dh,09eh,08ch
-	defb 08fh,0ebh,0e4h,085h,0ebh,0feh			; next row
-	defb 0bch,0e6h,0ffh			; end
+	text "レッド。カード"
+	defb 0feh                       ; next row
+	text "カード1から3をダイヨウするマスター。カー"
+	defb 0feh                       ; next row
+	text "ド・"
+	defb 0ffh                       ; end
 ; BD25h. Tile string.
 str_bd25:
-	defb 0bfh,0a8h,0ebh,0e4h,085h,0ebh,0bch,0feh			; next row
-	defb 085h,0ebh,0bch,005h,02ah,04bh,007h,051h,0b8h,081h,0a5h,082h,031h,04dh,09eh,08ch
-	defb 08fh,0ebh,0e4h,085h,0ebh,0feh			; next row
-	defb 0bch,0e6h,0ffh			; end
+	text "ブルー。カード"
+	defb 0feh                       ; next row
+	text "カード4から6をダイヨウするマスター。カー"
+	defb 0feh                       ; next row
+	text "ド・"
+	defb 0ffh                       ; end
 ; BD46h. Tile string.
 str_bd46:
-	defb 0b0h,0a7h,0ebh,0adh,0e4h,085h,0ebh,0bch,0feh			; next row
-	defb 085h,0ebh,0bch,008h,02ah,04bh,00ah,051h,0b8h,081h,0a5h,082h,031h,04dh,09eh,08ch
-	defb 08fh,0ebh,0e4h,085h,0ebh,0feh			; next row
-	defb 0bch,0e6h,0ffh			; end
+	text "グリーン。カード"
+	defb 0feh                       ; next row
+	text "カード7から9をダイヨウするマスター。カー"
+	defb 0feh                       ; next row
+	text "ド・"
+	defb 0ffh                       ; end
 ; BD68h. Tile string.
 str_bd68:
-	abyte tile_ascii "C"
-	defb 0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h
-	abyte tile_ascii "B"
-	defb 002h,0a4h,095h,0cfh,093h,0e9h
-	defb 0feh			; next row
-	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08fh,081h,0a7h,0d2h,087h,03dh,085h,081h,09bh
-	defb 087h,053h,060h,02bh,04dh,0feh			; next row
-	defb 0afh,0d1h,082h,095h,087h,0e5h,0bfh,08fh,095h,087h,0e5h,099h,0a0h,083h,0cfh,0b0h
-	defb 0e5h,091h,094h,09bh,0c9h,0feh			; next row
-	defb 0cfh,08bh,0d1h,0e5h,090h,0d2h,089h,0a9h,0ebh,093h,0e5h,087h,0a6h,0cfh,085h,0ebh
-	defb 051h,040h,02ch,045h,0e6h,0ffh			; end
+	text "Cレーション  （B1ユニット）"
+	defb 0feh                       ; next row
+	text "ショットキーでタイリョクのカイフクができる"
+	defb 0feh                       ; next row
+	text "ギュウニク、ブタニク、ハムエッグ、ツナフィ"
+	defb 0feh                       ; next row
+	text "ッシュ、チョコレート、クラッカーをふくむ・"
+	defb 0ffh                       ; end
 ; BDBBh. Tile string.
 str_bdbb:
-	abyte tile_ascii "C"
-	defb 0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h
-	abyte tile_ascii "B"
-	defb 003h,0a4h,095h,0cfh,093h,0e9h
-	defb 0feh			; next row
-	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08fh,081h,0a7h,0d2h,087h,03dh,085h,081h,09bh
-	defb 087h,053h,060h,02bh,04dh,0feh			; next row
-	defb 09eh,0a1h,038h,09fh,0ebh,093h,0c1h,0ebh,0a8h,03dh,093h,09eh,093h,095h,0e5h,09eh
-	defb 0a1h,038h,09bh,0a6h,0adh,0feh			; next row
-	defb 087h,09bh,0a8h,093h,0e5h,0afh,0d1h,082h,095h,087h,03dh,0c7h,092h,093h,095h,051h
-	defb 040h,02ch,045h,0e6h,0ffh			; end
+	text "Cレーション  （B2ユニット）"
+	defb 0feh                       ; next row
+	text "ショットキーでタイリョクのカイフクができる"
+	defb 0feh                       ; next row
+	text "マメとミートボールのトマトニ、マメとフラン"
+	defb 0feh                       ; next row
+	text "クフルト、ギュウニクのポテトニをふくむ・"
+	defb 0ffh                       ; end
 ; BE0Dh. Tile string.
 str_be0d:
-	abyte tile_ascii "C"
-	defb 0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h
-	abyte tile_ascii "B"
-	defb 004h,0a4h,095h,0cfh,093h,0e9h
-	defb 0feh			; next row
-	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08fh,081h,0a7h,0d2h,087h,03dh,085h,081h,09bh
-	defb 087h,053h,060h,02bh,04dh,0feh			; next row
-	defb 08ch,0a6h,081h,08ch,099h,0a0h,0e5h,095h,0abh,093h,0a7h,038h,08bh,090h,0a1h,0adh
-	defb 090h,0d2h,082h,0e5h,08ch,0feh			; next row
-	defb 0c3h,0b1h,0cfh,092h,0c9h,0e5h,090h,0ebh,0b5h,0e5h,089h,0ebh,09ah,0ebh,051h,040h
-	defb 02ch,045h,0e6h,0ffh			; end
+	text "Cレーション  （B3ユニット）"
+	defb 0feh                       ; next row
+	text "ショットキーでタイリョクのカイフクができる"
+	defb 0feh                       ; next row
+	text "スライスハム、ニワトリとシチメンチョウ、ス"
+	defb 0feh                       ; next row
+	text "パゲッティ、チーズ、コーヒーをふくむ・"
+	defb 0ffh                       ; end
 ; BE5Eh. Box text that no traced table points at. It follows the text before it.
 unrefd_be5e:
-	defb 0ffh			; no type byte, default speed; end, the box closes after a delay
+	defb end_delay                  ; close the box after a delay
 ; BE5Fh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. text_put2 reads bank 35h, so no traced code reaches this copy.
 unrefd_be5f:
 	defb 01dh,01eh,00eh,00fh,00fh,019h,012h,013h,018h,019h,090h,00bh,00bh,084h,023h,024h
