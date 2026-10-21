@@ -928,12 +928,7 @@ e220_a:
 	ld hl,065aah
 	call 0424eh
 	jp page_123
-	sbc a,b
-	ld h,(hl)
-	xor d
-	ld h,(hl)
-	add a,e
-	ld h,(hl)
+	defw wait_1,wait_4,wait_2			; the type byte 2, 3, 4 picks the wait
 ; 65B4h. Carry from the edge test returns. Otherwise blit tile E2h at E227h and store 38h at E228h.
 e220_b:
 	call box_30
