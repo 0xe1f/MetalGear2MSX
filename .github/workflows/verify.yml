@@ -9,6 +9,9 @@ permissions:
 
 jobs:
   verify:
+    # A GITHUB_TOKEN push does not start a new run. The marker covers a
+    # push made with a token that does.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +35,7 @@ jobs:
         run: rm -f MetalGear2.rom
 
   coverage:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -79,3 +83,60 @@ jobs:
           git add .
           git commit -m "coverage"
           git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:badges
+
+      # Shields.io cannot read this private repo, so the numbers are in
+      # the image URL. [skip ci] keeps the follow-up push from running again.
+      - name: Update coverage shields
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - << 'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          def badge_part(text: str) -> str:
+              text = text.replace("%", "%25")
+              text = text.replace("_", "__")
+              text = text.replace("-", "--")
+              text = text.replace(" ", "_")
+              return text.replace("/", "%2F")
+
+          badges = Path(os.environ["RUNNER_TEMP"]) / "badges"
+          readme = Path("README.md")
+          text = readme.read_text()
+          original = text
+          for name in (
+              "in-source.json",
+              "named.json",
+              "op-comments.json",
+              "sub-comments.json",
+          ):
+              payload = json.loads((badges / name).read_text())
+              label = payload["label"]
+              url = (
+                  "https://img.shields.io/badge/"
+                  f"{badge_part(label)}-{badge_part(payload['message'])}-{payload['color']}?style=flat"
+              )
+              pattern = re.compile(
+                  r"(\[!\[)" + re.escape(label) + r"(\]\()[^)]+(\)\])"
+              )
+              text, n = pattern.subn(
+                  r"\1" + label + r"\2" + url + r"\3", text, count=1
+              )
+              if n != 1:
+                  raise SystemExit(f"README is missing the {label} shield")
+          if text != original:
+              readme.write_text(text)
+          PY
+          if git diff --quiet -- README.md; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "Update coverage shields [skip ci]"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"

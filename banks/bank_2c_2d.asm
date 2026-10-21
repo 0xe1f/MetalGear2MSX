@@ -1355,136 +1355,136 @@ unrefd_92b8:
 	defb 05bh,0ffh,061h,06dh,0ffh,073h,073h,0ffh,07fh,07fh,0feh,0feh,0feh,0e0h,0e0h,0e0h
 	defb 080h,080h,080h
 ; BADBh. 128 kanji of 1 bitplane (8 bytes each). glyphs_y40 draws them at Y 40h.
-; An F8h text byte takes the next byte as the index into this sheet.
+; An F8h text byte takes the next byte as the index. The character is the comment.
 glyphs_badb:
-	defb 010h,010h,07fh,010h,02eh,024h,044h,05fh			; kanji 00h
-	defb 02ah,02ah,05fh,0cah,05fh,048h,04ah,051h			; kanji 01h
-	defb 008h,03eh,014h,07fh,01ch,01dh,050h,04fh			; kanji 02h
-	defb 000h,044h,054h,04ch,064h,04ch,092h,021h			; kanji 03h
-	defb 010h,010h,07fh,010h,03fh,031h,051h,05fh			; kanji 04h
-	defb 008h,008h,03eh,02ah,07fh,014h,022h,041h			; kanji 05h
-	defb 008h,03eh,014h,07fh,022h,03eh,022h,03eh			; kanji 06h
-	defb 000h,07fh,008h,00ch,00ah,008h,008h,008h			; kanji 07h
-	defb 000h,028h,02bh,04eh,0a8h,028h,029h,027h			; kanji 08h
-	defb 008h,049h,02ah,008h,008h,014h,022h,041h			; kanji 09h
-	defb 07eh,008h,0bdh,0bdh,0bdh,0bdh,081h,0ffh			; kanji 0Ah
-	defb 008h,014h,03eh,041h,03eh,010h,022h,03eh			; kanji 0Bh
-	defb 03eh,03eh,03eh,01ch,036h,055h,014h,02ch			; kanji 0Ch
-	defb 024h,03ch,04ch,036h,015h,024h,024h,044h			; kanji 0Dh
-	defb 03ch,024h,068h,018h,066h,0bdh,024h,03ch			; kanji 0Eh
-	defb 02ah,07fh,041h,03eh,00ch,07fh,008h,018h			; kanji 0Fh
-	defb 000h,018h,024h,042h,0bdh,014h,024h,04ch			; kanji 10h
-	defb 01ch,024h,07fh,05eh,052h,054h,051h,08fh			; kanji 11h
-	defb 008h,010h,03eh,024h,024h,07fh,014h,022h			; kanji 12h
-	defb 020h,03eh,040h,03eh,002h,02ah,012h,069h			; kanji 13h
-	defb 048h,05fh,0f2h,06ah,0dah,064h,0d6h,049h			; kanji 14h
-	defb 014h,03eh,01ch,01ch,07fh,02ah,05dh,03eh			; kanji 15h
-	defb 07fh,049h,07fh,03eh,03eh,008h,07fh,008h			; kanji 16h
-	defb 022h,002h,072h,027h,062h,002h,072h,072h			; kanji 17h
-	defb 03eh,022h,03eh,022h,03eh,03eh,015h,067h			; kanji 18h
-	defb 008h,07fh,01ch,01ch,000h,03eh,022h,03eh			; kanji 19h
-	defb 009h,03eh,00ch,07fh,018h,02eh,04eh,00eh			; kanji 1Ah
-	defb 018h,024h,042h,0bdh,000h,07eh,042h,07eh			; kanji 1Bh
-	defb 018h,024h,05ah,081h,07eh,002h,004h,038h			; kanji 1Ch
-	defb 07fh,049h,07fh,049h,05dh,06bh,049h,07fh			; kanji 1Dh
-	defb 008h,07fh,055h,024h,043h,03eh,008h,07fh			; kanji 1Eh
-	defb 028h,028h,05fh,0e4h,046h,044h,046h,044h			; kanji 1Fh
-	defb 000h,008h,008h,008h,02eh,028h,028h,07fh			; kanji 20h
-	defb 000h,074h,024h,0f4h,028h,07ah,0a9h,02fh			; kanji 21h
-	defb 028h,02fh,078h,02fh,030h,06fh,02fh,02fh			; kanji 22h
-	defb 000h,008h,008h,07fh,008h,008h,008h,03eh			; kanji 23h
-	defb 000h,07fh,014h,03dh,06eh,014h,025h,043h			; kanji 24h
-	defb 000h,008h,04fh,015h,004h,02ch,04ah,011h			; kanji 25h
-	defb 008h,07fh,02ah,03eh,07fh,03eh,008h,018h			; kanji 26h
-	defb 008h,03eh,022h,03eh,022h,03eh,022h,03eh			; kanji 27h
-	defb 004h,0ffh,0a4h,0ffh,0a2h,0bfh,0eah,006h			; kanji 28h
-	defb 084h,048h,011h,0dfh,000h,01eh,052h,09eh			; kanji 29h
-	defb 008h,07fh,05dh,010h,03eh,03eh,008h,07fh			; kanji 2Ah
-	defb 022h,072h,012h,027h,072h,022h,022h,02fh			; kanji 2Bh
-	defb 02eh,0a2h,0aah,0aah,0eah,0a4h,02ah,031h			; kanji 2Ch
-	defb 072h,004h,07fh,07ah,04ah,04ah,04ah,092h			; kanji 2Dh
-	defb 008h,008h,008h,00eh,008h,008h,008h,07fh			; kanji 2Eh
-	defb 00eh,04eh,0ffh,068h,05fh,08bh,015h,02bh			; kanji 2Fh
-	defb 008h,02ah,02ah,03eh,008h,049h,049h,07fh			; kanji 30h
-	defb 000h,010h,01ah,055h,050h,050h,091h,00eh			; kanji 31h
-	defb 008h,07fh,03eh,03eh,03eh,000h,07fh,022h			; kanji 32h
-	defb 008h,03ch,025h,03eh,024h,07fh,014h,06ch			; kanji 33h
-	defb 008h,008h,009h,07eh,01ch,02ah,049h,018h			; kanji 34h
-	defb 000h,02ah,02ah,07fh,02ah,02eh,020h,03fh			; kanji 35h
-	defb 000h,03eh,014h,07fh,055h,067h,041h,07fh			; kanji 36h
-	defb 0a1h,0f9h,0a5h,075h,025h,0fdh,0a9h,0abh			; kanji 37h
-	defb 028h,03eh,048h,008h,03eh,008h,008h,07fh			; kanji 38h
-	defb 0f8h,04fh,05ah,06ah,0cah,0d4h,0e6h,089h			; kanji 39h
-	defb 055h,024h,07fh,074h,075h,022h,072h,025h			; kanji 3Ah
-	defb 08ah,05fh,01fh,0d2h,02dh,05eh,092h,09eh			; kanji 3Bh
-	defb 008h,03eh,008h,03eh,03eh,004h,07fh,014h			; kanji 3Ch
-	defb 03eh,004h,008h,07fh,008h,008h,018h,008h			; kanji 3Dh
-	defb 022h,07fh,000h,075h,075h,075h,075h,053h			; kanji 3Eh
-	defb 008h,014h,022h,07fh,008h,03eh,008h,07fh			; kanji 3Fh
-	defb 000h,05eh,06ah,0aeh,06ah,0aeh,02ah,0dfh			; kanji 40h
-	defb 03eh,022h,03eh,008h,02eh,028h,058h,047h			; kanji 41h
-	defb 01ch,024h,068h,017h,069h,01ah,004h,038h			; kanji 42h
-	defb 024h,024h,05fh,0c4h,04eh,055h,04eh,044h			; kanji 43h
-	defb 000h,008h,008h,07fh,008h,014h,022h,041h			; kanji 44h
-	defb 000h,004h,057h,0fdh,055h,076h,051h,08fh			; kanji 45h
-	defb 000h,008h,07fh,049h,07fh,008h,008h,008h			; kanji 46h
-	defb 084h,05fh,004h,0c4h,00eh,004h,044h,09fh			; kanji 47h
-	defb 008h,028h,07fh,051h,075h,053h,071h,006h			; kanji 48h
-	defb 000h,038h,008h,008h,014h,014h,022h,041h			; kanji 49h
-	defb 008h,07fh,03eh,03eh,03eh,01ch,02ah,049h			; kanji 4Ah
-	defb 08ah,05fh,004h,0ceh,04eh,04eh,060h,09fh			; kanji 4Bh
-	defb 044h,06eh,074h,0afh,022h,06fh,0aah,026h			; kanji 4Ch
-	defb 02eh,04eh,0bfh,042h,0bfh,032h,02ah,026h			; kanji 4Dh
-	defb 008h,07fh,049h,055h,063h,041h,041h,043h			; kanji 4Eh
-	defb 03eh,02ah,03eh,02ah,07fh,011h,021h,04eh			; kanji 4Fh
-	defb 008h,07fh,008h,07fh,055h,05dh,05dh,04bh			; kanji 50h
-	defb 010h,010h,07fh,014h,024h,07ch,00eh,032h			; kanji 51h
-	defb 000h,008h,008h,008h,008h,014h,022h,041h			; kanji 52h
-	defb 020h,03eh,048h,03eh,028h,07fh,008h,008h			; kanji 53h
-	defb 045h,05fh,0e4h,05fh,05fh,05fh,04ah,046h			; kanji 54h
-	defb 000h,008h,008h,02ah,02ah,049h,008h,018h			; kanji 55h
-	defb 07ah,02dh,036h,063h,01ch,03eh,015h,067h			; kanji 56h
-	defb 010h,064h,0ffh,075h,075h,075h,029h,072h			; kanji 57h
-	defb 008h,07fh,01ch,07fh,029h,066h,02ah,031h			; kanji 58h
-	defb 000h,07fh,05dh,041h,05dh,055h,05dh,043h			; kanji 59h
-	defb 075h,004h,0ffh,024h,034h,0a5h,0b3h,0c1h			; kanji 5Ah
-	defb 020h,077h,055h,0feh,005h,075h,057h,074h			; kanji 5Bh
-	defb 048h,07fh,0adh,025h,077h,0ebh,025h,022h			; kanji 5Ch
-	defb 000h,008h,07fh,014h,014h,008h,014h,063h			; kanji 5Dh
-	defb 008h,02eh,028h,07fh,02ah,049h,006h,038h			; kanji 5Eh
-	defb 02eh,02ah,04eh,0c4h,05fh,04eh,055h,055h			; kanji 5Fh
-	defb 008h,07fh,010h,01eh,012h,012h,02ah,044h			; kanji 60h
-	defb 084h,05fh,004h,0dfh,004h,00ah,053h,09dh			; kanji 61h
-	defb 014h,014h,015h,076h,014h,014h,035h,057h			; kanji 62h
-	defb 008h,0feh,0c8h,0ffh,0c8h,0dch,02ah,049h			; kanji 63h
-	defb 07eh,042h,07eh,048h,07eh,044h,055h,062h			; kanji 64h
-	defb 018h,024h,07eh,081h,07eh,05ah,06ah,008h			; kanji 65h
-	defb 00fh,011h,02ah,004h,01fh,071h,011h,01fh			; kanji 66h
-	defb 000h,07eh,042h,07eh,042h,07eh,042h,07eh			; kanji 67h
-	defb 008h,07fh,020h,03eh,022h,03eh,03eh,03eh			; kanji 68h
-	defb 008h,07fh,049h,05dh,055h,05dh,05dh,043h			; kanji 69h
-	defb 077h,055h,077h,041h,041h,041h,041h,043h			; kanji 6Ah
-	defb 010h,0ffh,028h,04eh,0d6h,04ah,044h,05bh			; kanji 6Bh
-	defb 07fh,055h,052h,07fh,023h,072h,022h,076h			; kanji 6Ch
-	defb 020h,0feh,020h,03ch,07ch,0bch,024h,02ch			; kanji 6Dh
-	defb 008h,07fh,041h,02ah,014h,03eh,055h,01ch			; kanji 6Eh
-	defb 03fh,029h,03fh,029h,03fh,029h,029h,04bh			; kanji 6Fh
-	defb 008h,07fh,02ah,02ah,07fh,01ch,02ah,049h			; kanji 70h
-	defb 046h,0aah,054h,0aah,0f1h,04eh,0eah,0eeh			; kanji 71h
-	defb 000h,008h,07fh,008h,01ch,02ah,05dh,008h			; kanji 72h
-	defb 00eh,0eeh,04eh,0eeh,044h,06eh,084h,01fh			; kanji 73h
-	defb 010h,010h,07fh,011h,011h,021h,021h,046h			; kanji 74h
-	defb 008h,02ah,01ch,03fh,001h,03fh,001h,03fh			; kanji 75h
-	defb 008h,07fh,022h,022h,022h,022h,024h,07fh			; kanji 76h
-	defb 00eh,0eah,0feh,0e4h,0eah,0ffh,0eah,00eh			; kanji 77h
-	defb 008h,014h,03eh,041h,03eh,00ah,00ch,008h			; kanji 78h
-	defb 004h,04ah,01fh,000h,01fh,025h,046h,004h			; kanji 79h
-	defb 008h,03eh,014h,055h,000h,02ah,029h,046h			; kanji 7Ah
-	defb 084h,05fh,004h,0dfh,05fh,04eh,064h,09fh			; kanji 7Bh
-	defb 0e7h,0a9h,0f6h,046h,079h,0cfh,0e9h,08fh			; kanji 7Ch
-	defb 09eh,044h,01eh,0deh,05eh,05eh,072h,0bfh			; kanji 7Dh
-	defb 008h,068h,009h,07eh,01ch,02ah,049h,018h			; kanji 7Eh
-	defb 008h,07fh,041h,014h,07fh,024h,018h,036h			; kanji 7Fh
+	defb 010h,010h,07fh,010h,02eh,024h,044h,05fh			; 左
+	defb 02ah,02ah,05fh,0cah,05fh,048h,04ah,051h			; 供
+	defb 008h,03eh,014h,07fh,01ch,01dh,050h,04fh			; 意
+	defb 000h,044h,054h,04ch,064h,04ch,092h,021h			; 以
+	defb 010h,010h,07fh,010h,03fh,031h,051h,05fh			; 右
+	defb 008h,008h,03eh,02ah,07fh,014h,022h,041h			; 央
+	defb 008h,03eh,014h,07fh,022h,03eh,022h,03eh			; 音
+	defb 000h,07fh,008h,00ch,00ah,008h,008h,008h			; 下
+	defb 000h,028h,02bh,04eh,0a8h,028h,029h,027h			; 化
+	defb 008h,049h,02ah,008h,008h,014h,022h,041h			; 火
+	defb 07eh,008h,0bdh,0bdh,0bdh,0bdh,081h,0ffh			; 画
+	defb 008h,014h,03eh,041h,03eh,010h,022h,03eh			; 会
+	defb 03eh,03eh,03eh,01ch,036h,055h,014h,02ch			; 界
+	defb 024h,03ch,04ch,036h,015h,024h,024h,044h			; 外
+	defb 03ch,024h,068h,018h,066h,0bdh,024h,03ch			; 各
+	defb 02ah,07fh,041h,03eh,00ch,07fh,008h,018h			; 学
+	defb 000h,018h,024h,042h,0bdh,014h,024h,04ch			; 分
+	defb 01ch,024h,07fh,05eh,052h,054h,051h,08fh			; 危
+	defb 008h,010h,03eh,024h,024h,07fh,014h,022h			; 兵
+	defb 020h,03eh,040h,03eh,002h,02ah,012h,069h			; 気
+	defb 048h,05fh,0f2h,06ah,0dah,064h,0d6h,049h			; 救
+	defb 014h,03eh,01ch,01ch,07fh,02ah,05dh,03eh			; 基
+	defb 07fh,049h,07fh,03eh,03eh,008h,07fh,008h			; 軍
+	defb 022h,002h,072h,027h,062h,002h,072h,072h			; 計
+	defb 03eh,022h,03eh,022h,03eh,03eh,015h,067h			; 見
+	defb 008h,07fh,01ch,01ch,000h,03eh,022h,03eh			; 言
+	defb 009h,03eh,00ch,07fh,018h,02eh,04eh,00eh			; 者
+	defb 018h,024h,042h,0bdh,000h,07eh,042h,07eh			; 合
+	defb 018h,024h,05ah,081h,07eh,002h,004h,038h			; 今
+	defb 07fh,049h,07fh,049h,05dh,06bh,049h,07fh			; 園
+	defb 008h,07fh,055h,024h,043h,03eh,008h,07fh			; 空
+	defb 028h,028h,05fh,0e4h,046h,044h,046h,044h			; 作
+	defb 000h,008h,008h,008h,02eh,028h,028h,07fh			; 止
+	defb 000h,074h,024h,0f4h,028h,07ah,0a9h,02fh			; 私
+	defb 028h,02fh,078h,02fh,030h,06fh,02fh,02fh			; 司
+	defb 000h,008h,008h,07fh,008h,008h,008h,03eh			; 士
+	defb 000h,07fh,014h,03dh,06eh,014h,025h,043h			; 死
+	defb 000h,008h,04fh,015h,004h,02ch,04ah,011h			; 次
+	defb 008h,07fh,02ah,03eh,07fh,03eh,008h,018h			; 事
+	defb 008h,03eh,022h,03eh,022h,03eh,022h,03eh			; 自
+	defb 004h,0ffh,0a4h,0ffh,0a2h,0bfh,0eah,006h			; 時
+	defb 084h,048h,011h,0dfh,000h,01eh,052h,09eh			; 治
+	defb 008h,07fh,05dh,010h,03eh,03eh,008h,07fh			; 室
+	defb 022h,072h,012h,027h,072h,022h,022h,02fh			; 社
+	defb 02eh,0a2h,0aah,0aah,0eah,0a4h,02ah,031h			; 収
+	defb 072h,004h,07fh,07ah,04ah,04ah,04ah,092h			; 所
+	defb 008h,008h,008h,00eh,008h,008h,008h,07fh			; 上
+	defb 00eh,04eh,0ffh,068h,05fh,08bh,015h,02bh			; 場
+	defb 008h,02ah,02ah,03eh,008h,049h,049h,07fh			; 出
+	defb 000h,010h,01ah,055h,050h,050h,091h,00eh			; 心
+	defb 008h,07fh,03eh,03eh,03eh,000h,07fh,022h			; 真
+	defb 008h,03ch,025h,03eh,024h,07fh,014h,06ch			; 身
+	defb 008h,008h,009h,07eh,01ch,02ah,049h,018h			; 水
+	defb 000h,02ah,02ah,07fh,02ah,02eh,020h,03fh			; 世
+	defb 000h,03eh,014h,07fh,055h,067h,041h,07fh			; 西
+	defb 0a1h,0f9h,0a5h,075h,025h,0fdh,0a9h,0abh			; 制
+	defb 028h,03eh,048h,008h,03eh,008h,008h,07fh			; 生
+	defb 0f8h,04fh,05ah,06ah,0cah,0d4h,0e6h,089h			; 政
+	defb 055h,024h,07fh,074h,075h,022h,072h,025h			; 戦
+	defb 08ah,05fh,01fh,0d2h,02dh,05eh,092h,09eh			; 潜
+	defb 008h,03eh,008h,03eh,03eh,004h,07fh,014h			; 専
+	defb 03eh,004h,008h,07fh,008h,008h,018h,008h			; 子
+	defb 022h,07fh,000h,075h,075h,075h,075h,053h			; 前
+	defb 008h,014h,022h,07fh,008h,03eh,008h,07fh			; 全
+	defb 000h,05eh,06ah,0aeh,06ah,0aeh,02ah,0dfh			; 狙
+	defb 03eh,022h,03eh,008h,02eh,028h,058h,047h			; 足
+	defb 01ch,024h,068h,017h,069h,01ah,004h,038h			; 多
+	defb 024h,024h,05fh,0c4h,04eh,055h,04eh,044h			; 体
+	defb 000h,008h,008h,07fh,008h,014h,022h,041h			; 大
+	defb 000h,004h,057h,0fdh,055h,076h,051h,08fh			; 地
+	defb 000h,008h,07fh,049h,07fh,008h,008h,008h			; 中
+	defb 084h,05fh,004h,0c4h,00eh,004h,044h,09fh			; 注
+	defb 008h,028h,07fh,051h,075h,053h,071h,006h			; 的
+	defb 000h,038h,008h,008h,014h,014h,022h,041h			; 入
+	defb 008h,07fh,03eh,03eh,03eh,01ch,02ah,049h			; 東
+	defb 08ah,05fh,004h,0ceh,04eh,04eh,060h,09fh			; 道
+	defb 044h,06eh,074h,0afh,022h,06fh,0aah,026h			; 将
+	defb 02eh,04eh,0bfh,042h,0bfh,032h,02ah,026h			; 得
+	defb 008h,07fh,049h,055h,063h,041h,041h,043h			; 内
+	defb 03eh,02ah,03eh,02ah,07fh,011h,021h,04eh			; 男
+	defb 008h,07fh,008h,07fh,055h,05dh,05dh,04bh			; 南
+	defb 010h,010h,07fh,014h,024h,07ch,00eh,032h			; 女
+	defb 000h,008h,008h,008h,008h,014h,022h,041h			; 人
+	defb 020h,03eh,048h,03eh,028h,07fh,008h,008h			; 年
+	defb 045h,05fh,0e4h,05fh,05fh,05fh,04ah,046h			; 博
+	defb 000h,008h,008h,02ah,02ah,049h,008h,018h			; 小
+	defb 07ah,02dh,036h,063h,01ch,03eh,015h,067h			; 発
+	defb 010h,064h,0ffh,075h,075h,075h,029h,072h			; 動
+	defb 008h,07fh,01ch,07fh,029h,066h,02ah,031h			; 表
+	defb 000h,07fh,05dh,041h,05dh,055h,05dh,043h			; 同
+	defb 075h,004h,0ffh,024h,034h,0a5h,0b3h,0c1h			; 武
+	defb 020h,077h,055h,0feh,005h,075h,057h,074h			; 部
+	defb 048h,07fh,0adh,025h,077h,0ebh,025h,022h			; 物
+	defb 000h,008h,07fh,014h,014h,008h,014h,063h			; 文
+	defb 008h,02eh,028h,07fh,02ah,049h,006h,038h			; 歩
+	defb 02eh,02ah,04eh,0c4h,05fh,04eh,055h,055h			; 保
+	defb 008h,07fh,010h,01eh,012h,012h,02ah,044h			; 方
+	defb 084h,05fh,004h,0dfh,004h,00ah,053h,09dh			; 法
+	defb 014h,014h,015h,076h,014h,014h,035h,057h			; 北
+	defb 008h,0feh,0c8h,0ffh,0c8h,0dch,02ah,049h			; 味
+	defb 07eh,042h,07eh,048h,07eh,044h,055h,062h			; 民
+	defb 018h,024h,07eh,081h,07eh,05ah,06ah,008h			; 命
+	defb 00fh,011h,02ah,004h,01fh,071h,011h,01fh			; 名
+	defb 000h,07eh,042h,07eh,042h,07eh,042h,07eh			; 目
+	defb 008h,07fh,020h,03eh,022h,03eh,03eh,03eh			; 直
+	defb 008h,07fh,049h,05dh,055h,05dh,05dh,043h			; 間
+	defb 077h,055h,077h,041h,041h,041h,041h,043h			; 門
+	defb 010h,0ffh,028h,04eh,0d6h,04ah,044h,05bh			; 夜
+	defb 07fh,055h,052h,07fh,023h,072h,022h,076h			; 野
+	defb 020h,0feh,020h,03ch,07ch,0bch,024h,02ch			; 有
+	defb 008h,07fh,041h,02ah,014h,03eh,055h,01ch			; 容
+	defb 03fh,029h,03fh,029h,03fh,029h,029h,04bh			; 用
+	defb 008h,07fh,02ah,02ah,07fh,01ch,02ah,049h			; 来
+	defb 046h,0aah,054h,0aah,0f1h,04eh,0eah,0eeh			; 絡
+	defb 000h,008h,07fh,008h,01ch,02ah,05dh,008h			; 本
+	defb 00eh,0eeh,04eh,0eeh,044h,06eh,084h,01fh			; 理
+	defb 010h,010h,07fh,011h,011h,021h,021h,046h			; 力
+	defb 008h,02ah,01ch,03fh,001h,03fh,001h,03fh			; 当
+	defb 008h,07fh,022h,022h,022h,022h,024h,07fh			; 立
+	defb 00eh,0eah,0feh,0e4h,0eah,0ffh,0eah,00eh			; 略
+	defb 008h,014h,03eh,041h,03eh,00ah,00ch,008h			; 令
+	defb 004h,04ah,01fh,000h,01fh,025h,046h,004h			; 冷
+	defb 008h,03eh,014h,055h,000h,02ah,029h,046h			; 恋
+	defb 084h,05fh,004h,0dfh,05fh,04eh,064h,09fh			; 連
+	defb 0e7h,0a9h,0f6h,046h,079h,0cfh,0e9h,08fh			; 路
+	defb 09eh,044h,01eh,0deh,05eh,05eh,072h,0bfh			; 通
+	defb 008h,068h,009h,07eh,01ch,02ah,049h,018h			; 氷
+	defb 008h,07fh,041h,014h,07fh,024h,018h,036h			; 安
 ; BEDBh. 293 bytes that no traced table reaches.
 unrefd_bedb:
 	defb 020h,0feh,0ffh,0ffh,05dh,009h,000h,082h,028h,07fh,003h,0ffh,082h,03fh,01ah,009h

@@ -1,10 +1,10 @@
 # Metal Gear 2: Solid Snake (MSX2) — disassembly
 
 [![verify](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml/badge.svg)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
-[![in source](https://img.shields.io/endpoint?style=flat&url=https://raw.githubusercontent.com/0xe1f/MetalGear2MSX/badges/in-source.json)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
-[![named](https://img.shields.io/endpoint?style=flat&url=https://raw.githubusercontent.com/0xe1f/MetalGear2MSX/badges/named.json)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
-[![op comments](https://img.shields.io/endpoint?style=flat&url=https://raw.githubusercontent.com/0xe1f/MetalGear2MSX/badges/op-comments.json)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
-[![sub comments](https://img.shields.io/endpoint?style=flat&url=https://raw.githubusercontent.com/0xe1f/MetalGear2MSX/badges/sub-comments.json)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
+[![in source](https://img.shields.io/badge/in_source-512_%2F_512_KiB-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
+[![named](https://img.shields.io/badge/named-0_left-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
+[![op comments](https://img.shields.io/badge/op_comments-0.1%25-lightgrey?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
+[![sub comments](https://img.shields.io/badge/sub_comments-2051_%2F_2167-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
 
 > This project is a human-guided, largely AI-executed workflow.
 
@@ -32,7 +32,7 @@ banks/              one file per paging window
 tools/              game-specific helpers
   psgplay.py        plays the ROM's BGM and SFX
   workbench/        MSXDAW submodule (regen, romscan, coverage)
-docs/               reverse-engineering notes (game-notes.md, progress.md, probe.md)
+docs/               reverse-engineering notes (game-notes.md, progress.md, UNUSED.md, probe.md)
 music/              BGM catalogue (Ogg; `make music`)
 sfx/                SFX catalogue (Ogg; `make sfx`)
 Makefile            build / verify
@@ -63,9 +63,7 @@ make sfx        # SFX Ogg files in sfx/
 `MetalGear2.sha1` is the SHA-1 of the original 512 KiB ROM; `make verify`
 rebuilds and confirms the output matches it.
 
-The coverage badges above read JSON from the `badges` branch, which CI
-publishes on a push to the default branch. Until that branch exists they
-show as invalid.
+The coverage badges above are updated by CI on a push to the default branch.
 
 ## How it works
 
@@ -78,11 +76,10 @@ and SHA-1 checked so it stays byte-for-byte identical.
 
 Dialogue tiles are digits, A–Z, hiragana, katakana, and punctuation. The
 `text` macro in `banks/font.inc` writes those as readable strings and emits
-the original tile bytes (a space is tile `00h`). The box controls are
-`newline`, `wait_key`, `wait_type`, `end_key`, and `end_delay`. A `kanji`
-byte plus the next byte indexes the 128 glyphs at `glyphs_badb`; those
-glyphs are labelled and not yet read. `76h`–`7Fh` and `D4h`–`DFh` are
-dictionary macros, so they stay `defb`.
+the original tile bytes (a space is tile `00h`). The same macro writes the
+128 kanji at `glyphs_badb` (an `F8h` byte plus the index). The box controls
+are `newline`, `wait_key`, `wait_type`, `end_key`, and `end_delay`.
+`76h`–`7Fh` and `D4h`–`DFh` are dictionary macros, so they stay `defb`.
 
 See `docs/game-notes.md` for reverse-engineering notes and `docs/progress.md`
 for current status and next steps.

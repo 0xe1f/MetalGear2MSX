@@ -17,6 +17,34 @@ That is the retail Japanese cartridge, not a hack. The same SHA-1 is the base th
 
 `AB` init is `0x402E`. Mapper stores are Konami SCC (`5000` / `7000` / `9000` / `B000`). See `docs/probe.md`.
 
+## Speakers
+
+The byte after a text's type is the speaker (`banks/font.inc`). That byte also prints the short name from `table_b3fa`. The comment on the id is who it is. `speaker_cop` and `speaker_soldier` are never selected (`docs/UNUSED.md`). `speaker_nameless` prints no name.
+
+| id | prints | who |
+|---|---|---|
+| `speaker_snake` | SNAKE | SNAKE |
+| `speaker_campbell` | キャンベル | Roy Kyanbel (Campbell) |
+| `speaker_holly` | ホーリー | Horry (Holly) White |
+| `speaker_miller` | マスター | McDonnell Miller |
+| `speaker_norden` | ノルデン | Yozev Norden |
+| `speaker_kessler` | ケスラー | George Kessler |
+| `speaker_natasha` | ナターシャ | Natasha Marcova |
+| `speaker_marv` | マルフ | Kio Marv |
+| `speaker_petro` | ペトロ | Dr. Pettrovich |
+| `speaker_grey_fox` | FOX | Grey Fox |
+| `speaker_big_boss` | BOSS | Big Boss |
+| `speaker_black_color` | BLACK | Black Color |
+| `speaker_cop` | COP | unused |
+| `speaker_running_man` | ランニング | Running Man |
+| `speaker_red_blaster` | RED | Red Blaster |
+| `speaker_ultrabox` | BOX | Ultrabox |
+| `speaker_predator` | プレデター | Predator |
+| `speaker_pilot` | パイロット | Helicopter pilot |
+| `speaker_child` | こども | a child |
+| `speaker_soldier` | へいし | unused |
+| `speaker_nameless` | | no name is printed |
+
 ## Boot
 
 Bank 0 is mapped at `4000h`. `init` returns to the BIOS after installing `H.STKE` as an inter-slot call to `h_stke`. That routine saves the BIOS `H.TIMI` hook, leaves both `H.KEYI` and `H.TIMI` as `RET` while it starts up, then points `H.KEYI` at a RAM copy and spins.
@@ -43,7 +71,7 @@ Pair `3C`/`3D` is `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`page_pair_3c`). 
 
 Pair `30`/`31` is `banks/bank_30_31.asm` at `8000h` (`page_pair_30`) and is the event database. `8000h` holds twelve words: the index table `8037h` (`walk_8000`, A picks one of eight trigger lists), the trigger lists `8002h`–`800Ah`, `800Eh` and `8010h`–`8014h` (`walk_30`, `seq_pick`), the table of 24 script words at `BE76h` (`find_24`, 36 words) and the script `8016h`. A trigger-list record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes tested by `b0f6_30`, with bit 7 two more bytes (pager and screen, or a gfx_id marker of at least `14h` and the gfx_id), an action byte and a word. Action `0` stores the word at `D7B7h` (a script), action `1` points at a roll table (`rec_roll`: a count, that many script words, that many thresholds, and a draw below `64h`). A record that starts with `FEh` (counter, `0`, script word) continues the hit, and `FFh` ends the list. `take_rec` keeps the position in `D7B9h`; `resume_d7` steps to the next record with `fe_mark`. Every script starts after an `FBh` byte; `FBh` also appears inside the scripts, so an entry point is only known to end at the next one.
 
-Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`page_pair_32`; `page_8000_32` in bank 09) and holds texts. `8000h` has six words read from banks 1–3: a table `list_kind2` indexes by D, a table `blit_16` indexes by `actor.field_11` (`0Fh` for kind `16h`), a table `blit_caa3` indexes by A, the texts `blit_two` and `blit_08` blit, and a table `blit_two` and `blit_c94` index by A. `800Ch`–`8040h` are 27 words, each the base of an array of 3-byte records (a text word and a byte: `01h` more follow, `FFh` the last); bank 09 `go_42` indexes the array by `E044h` times 3 (`run_42`). A tag byte (`01h`, `02h`, `20h`, `60h`, `C0h`) sits in front of each array. `8042h` is the table `word_d706` indexes by `D706h`; `8044h`–`804Ah` are two texts and two tables. Texts here use the box grammar of the text engine (`fill_e220`, `step_e22` in bank 01): an optional type byte below 4 (2 fast, 3 slow, none medium), glyph tile ids (`00h` blank, `01h`–`0Ah` digits, `0Bh`–`24h` A–Z, `25h`–`75h` hiragana, `80h`–`D3h` katakana, punctuation at `E0h`–`E9h` and `EBh`; `banks/font.inc` turns those into `text "..."`). `kanji` plus the next byte indexes `glyphs_badb`. The box controls are `newline`, `wait_key`, `wait_type`, `end_delay` and `end_key`; `76h`–`7Fh` and `D4h`–`DFh` draw dictionary string 0–15h from the table at `8004h`. Pair `30`/`31` trigger lists can also point into this pair (the `AF42h` family). Bank `33h` from `BE5Fh` repeats the glyph lists of bank `35h` byte for byte (bank `31h` from `BEBEh` too), which `text_put1` and `text_put2` read from bank `35h`.
+Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`page_pair_32`; `page_8000_32` in bank 09) and holds texts. `8000h` has six words read from banks 1–3: a table `list_kind2` indexes by D, a table `blit_16` indexes by `actor.field_11` (`0Fh` for kind `16h`), a table `blit_caa3` indexes by A, the texts `blit_two` and `blit_08` blit, and a table `blit_two` and `blit_c94` index by A. `800Ch`–`8040h` are 27 words, each the base of an array of 3-byte records (a text word and a byte: `01h` more follow, `FFh` the last); bank 09 `go_42` indexes the array by `E044h` times 3 (`run_42`). A tag byte (`01h`, `02h`, `20h`, `60h`, `C0h`) sits in front of each array. `8042h` is the table `word_d706` indexes by `D706h`; `8044h`–`804Ah` are two texts and two tables. Texts here use the box grammar of the text engine (`fill_e220`, `step_e22` in bank 01): an optional type byte below 4 (2 fast, 3 slow, none medium), glyph tile ids (`00h` blank, `01h`–`0Ah` digits, `0Bh`–`24h` A–Z, `25h`–`75h` hiragana, `80h`–`D3h` katakana, punctuation at `E0h`–`E9h` and `EBh`; `banks/font.inc` turns those into `text "..."`). The 128 kanji at `glyphs_badb` are in that same `text` macro. The box controls are `newline`, `wait_key`, `wait_type`, `end_delay` and `end_key`; `76h`–`7Fh` and `D4h`–`DFh` draw dictionary string 0–15h from the table at `8004h`. Slots that table holds and no script selects are in `docs/UNUSED.md`. Pair `30`/`31` trigger lists can also point into this pair (the `AF42h` family). Bank `33h` from `BE5Fh` repeats the glyph lists of bank `35h` byte for byte (bank `31h` from `BEBEh` too), which `text_put1` and `text_put2` read from bank `35h`.
 
 Bank `36` is `banks/bank_36.asm` at `A000h` (`page_a000_36`). It is `draw_list` data: three tile lists (`BF21h` and `BF8Bh` through `draw_40` and `draw_60` in `draw_bf21_bf8b`, `BFCDh` through `draw_bfcd`), all with the color sets at `BEA0h`. The tile data fills `A000h`–`BB49h`, interrupted only by the VRAM stream at `A188h` (header `00h`, `F820h`; `unpack_a188`). `BB4Ah` and `BC95h` are `unpack` streams that expand into the `E900h` cell lists `unpack_bb4a` (11 by 16) and `unpack_bc95` (5 by 12) draw with `grid_lmmm2_other_80` and `grid_copy`, and `BBD5h` is a raw 12 by 16 cell list `grid_bbd5` draws. The slide texts from `BCE1h` on are lists of 3-byte records (two cell codes and an X step): `slide_type` draws one every 8 frames through `grid_36` and ends at a step of `FFh`. `slide_text_ptr` picks the list by `D706h`; `BE19h` is the second line of slide 7.
 
