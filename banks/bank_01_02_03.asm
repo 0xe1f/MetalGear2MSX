@@ -2306,12 +2306,12 @@ clear_stub:
 draw_page1:
 	call lists_00
 	call page_pair_34
-	ld hl,082b8h
-	ld de,08000h
+	ld hl,bank_34_35.tile_list_82b8
+	ld de,bank_34_35.color_sets_8000
 	call draw_00
-	ld hl,08135h
+	ld hl,bank_34_35.tile_list_8135
 	call draw_20
-	ld hl,08195h
+	ld hl,bank_34_35.tile_list_8195
 	call draw_40
 	ld a,055h
 	ld (0ca75h),a
@@ -2319,7 +2319,7 @@ draw_page1:
 	ld (vram_page),a
 	ld d,001h
 	call clear_page
-	ld hl,08336h
+	ld hl,bank_34_35.cell_recs_8336
 	ld de,00100h
 	call walk_recs
 	inc hl
@@ -2356,7 +2356,7 @@ vline_lp:
 	ld bc,00068h
 	ld a,078h
 	call lmmm
-	ld de,0bbcah
+	ld de,bank_34_35.stream_bbca
 	ld hl,0f800h
 	xor a
 	call unpack_vram
@@ -2441,17 +2441,17 @@ exp_fill:
 ; Return through banks 1-3.
 lists_00:
 	call page_pair_34
-	ld hl,08114h
-	ld de,08000h
+	ld hl,bank_34_35.tile_list_8114
+	ld de,bank_34_35.color_sets_8000
 	call draw_00
-	ld hl,0811fh
+	ld hl,bank_34_35.tile_list_811f
 	call draw_60
 	jr page_back
 ; 6DCFh. Page pair 34. draw_a0 of 812Ah at map 8000h. Return through banks 1-3.
 list_812a:
 	call page_pair_34
-	ld hl,0812ah
-	ld de,08000h
+	ld hl,bank_34_35.tile_list_812a
+	ld de,bank_34_35.color_sets_8000
 	jr draw_a0_back
 ; 6DDAh. Page bank 3A at A000h. draw_a0 of B58Bh with map B567h.
 ; Return through banks 1-3.
@@ -2466,8 +2466,8 @@ page_back:
 ; 6DE9h. Page pair 34. draw_a0 of 8114h at map 8000h. Return through banks 1-3.
 list_a0:
 	call page_pair_34
-	ld hl,08114h
-	ld de,08000h
+	ld hl,bank_34_35.tile_list_8114
+	ld de,bank_34_35.color_sets_8000
 	jr draw_a0_back
 ; 6DF4h. Page pair 0D and set the colors at AA44h. Return through banks 1-3.
 colors_aa44:
@@ -2630,8 +2630,8 @@ back_0d:
 ; 6F19h. Page pair 34. draw_e0 of 8114h at map 8000h. Return through pair 0D.
 draw_e014:
 	call page_pair_34
-	ld hl,08114h
-	ld de,08000h
+	ld hl,bank_34_35.tile_list_8114
+	ld de,bank_34_35.color_sets_8000
 	call draw_e0
 	jr back_0d
 ; 6F27h. CA61h of 0 returns. A-1 selects a header from the words at BC04h.

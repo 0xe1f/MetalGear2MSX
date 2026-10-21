@@ -1985,10 +1985,10 @@ text_pos2:
 	defw 02a68h,09068h,08a68h,00c68h,0a068h,08c68h,08c68h,00c68h,00c68h,08068h,08868h
 ; 8FE0h. Eleven words picked by the message: the glyph list of row 1 in bank 35h.
 text_ptr1:
-	defw 0bf35h,0bf35h,0bf53h,0bf89h,0bf89h,0bfa7h,0bf25h,0bfdbh,0bf71h,0bf0fh,0bfc7h
+	defw bank_34_35.glyphs_row1_bf35,bank_34_35.glyphs_row1_bf35,bank_34_35.glyphs_row1_bf53,bank_34_35.glyphs_row1_bf89,bank_34_35.glyphs_row1_bf89,bank_34_35.glyphs_row1_bfa7,bank_34_35.glyphs_row1_bf25,bank_34_35.glyphs_row1_bfdb,bank_34_35.glyphs_row1_bf71,bank_34_35.glyphs_row1_bf0f,bank_34_35.glyphs_row1_bfc7
 ; 8FF6h. Eleven words picked by the message: the glyph list of row 2 in bank 35h.
 text_ptr2:
-	defw 0be12h,0be27h,0be42h,0be5fh,0bebch,0be7ch,0bdf7h,0be9ah,0beebh,0becch,0bdf7h
+	defw bank_34_35.glyphs_row2_be12,bank_34_35.glyphs_row2_be27,bank_34_35.glyphs_row2_be42,bank_34_35.glyphs_row2_be5f,bank_34_35.glyphs_row2_bebc,bank_34_35.glyphs_row2_be7c,bank_34_35.glyphs_row2_bdf7,bank_34_35.glyphs_row2_be9a,bank_34_35.glyphs_row2_beeb,bank_34_35.glyphs_row2_becc,bank_34_35.glyphs_row2_bdf7
 ; 900Ch. Draws a rect at 6848h and then 8 horizontal lines of 68h and 12 vertical lines of 48h, spaced 8 apart from HL, colour 6.
 frame_draw:
 	push hl
