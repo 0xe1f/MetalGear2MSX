@@ -2978,7 +2978,7 @@ grid_1068:
 ; Return through page pair 0D.
 unpack_bb4a:
 	call page_a000_36
-	ld de,0bb4ah
+	ld de,bank_36.stream_bb4a
 	ld hl,0e900h
 	call unpack
 	ld hl,0e900h
@@ -2990,7 +2990,7 @@ unpack_bb4a:
 ; 5 by 0Ch list at (50h, 50h). Return through page pair 0D.
 unpack_bc95:
 	call page_a000_36
-	ld de,0bc95h
+	ld de,bank_36.stream_bc95
 	ld hl,0e900h
 	call unpack
 	ld hl,0e900h
@@ -3001,7 +3001,7 @@ unpack_bc95:
 ; onto (40h, 38h). Return through page pair 0D.
 grid_bbd5:
 	call page_a000_36
-	ld hl,0bbd5h
+	ld hl,bank_36.grid_bbd5
 	ld de,04038h
 	ld bc,00c10h
 copy_0d:

@@ -241,10 +241,12 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 36 ---
-    PHASE 0x8000
-    INCBIN "banks/bank_36.bin"
+; --- bank 36h @ A000h ---
+    MODULE bank_36
+    PHASE 0xA000
+    INCLUDE "banks/bank_36.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 37h @ A000h ---
     MODULE bank_37

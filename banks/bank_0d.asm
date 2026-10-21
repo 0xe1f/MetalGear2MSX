@@ -2798,24 +2798,24 @@ fade_white_done_skip2:
 ; 9522h. Pages bank 36h. Draws the lists at BF21h and BF8Bh, then restores the 0D window.
 draw_bf21_bf8b:
 	call page_a000_36
-	ld de,0bea0h
-	ld hl,0bf21h
+	ld de,bank_36.color_sets_bea0
+	ld hl,bank_36.tile_list_bf21
 	call draw_40
-	ld de,0bea0h
-	ld hl,0bf8bh
+	ld de,bank_36.color_sets_bea0
+	ld hl,bank_36.tile_list_bf8b
 	call draw_60
 	jp page_pair_0d
 ; 953Ah. Pages bank 36h and draws the list at BFCDh, then restores the 0D window.
 draw_bfcd:
 	call page_a000_36
-	ld de,0bea0h
-	ld hl,0bfcdh
+	ld de,bank_36.color_sets_bea0
+	ld hl,bank_36.tile_list_bfcd
 	call draw_60
 	jp page_pair_0d
 ; 9549h. Pages bank 36h and unpacks the VRAM header at A188h, then restores the 0D window.
 unpack_a188:
 	call page_a000_36
-	ld de,0a188h
+	ld de,bank_36.stream_a188
 	call unpack_vram_hdr
 	jp page_pair_0d
 ; 9555h. Counts D705h up and dispatches on D701h. This is the mode 7 script. It ends by clearing CA00h, so the game returns to mode 0.
@@ -3664,7 +3664,7 @@ slide_type_skip:
 	ld a,(hl)
 	cp 002h
 	jr nc,slide_type_skip2
-	ld hl,0be19h
+	ld hl,bank_36.glyphs_be19
 	ld de,03840h
 	ld (0d718h),hl
 	ld hl,0d71bh
@@ -3809,7 +3809,7 @@ slide_pics:
 	defb 000h,000h,000h
 ; 9C80h. Thirteen words indexed by D706h: the glyph list slide_type prints (bank 36h).
 slide_text_ptr:
-	defw 0bd62h,0bd44h,0be5eh,0be2eh,0bd14h,0bdaah,0bce1h,0bdf8h,0bdceh,0bd95h,0bd35h,0bcf6h,0be82h
+	defw bank_36.glyphs_bd62,bank_36.glyphs_bd44,bank_36.glyphs_be5e,bank_36.glyphs_be2e,bank_36.glyphs_bd14,bank_36.glyphs_bdaa,bank_36.glyphs_bce1,bank_36.glyphs_bdf8,bank_36.glyphs_bdce,bank_36.glyphs_bd95,bank_36.glyphs_bd35,bank_36.glyphs_bcf6,bank_36.glyphs_be82
 ; 9C9Ah. Thirteen words indexed by D706h: the VRAM position where slide_type starts printing.
 slide_text_pos:
 	defw 03840h,070a0h,06040h,038a0h,068b0h,03840h,08840h,03820h,050b0h,038a0h,05888h,09088h,08880h
