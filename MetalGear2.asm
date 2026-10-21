@@ -288,15 +288,9 @@
     INCBIN "banks/bank_3d.bin"
     DEPHASE
 
-; --- bank 3E ---
+; --- banks 3Eh-3Fh @ 8000h / A000h ---
+    MODULE bank_3e_3f
     PHASE 0x8000
-    INCBIN "banks/bank_3e.bin"
-    DEPHASE
-
-; --- bank 3F @ A000h ---
-    MODULE bank_3f
-    PHASE 0xA000
-    INCLUDE "banks/bank_3f.asm"
+    INCLUDE "banks/bank_3e_3f.asm"
     DEPHASE
     ENDMODULE
-
