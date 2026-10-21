@@ -342,7 +342,7 @@ arm_blit:
 list_kind2:
 	call page_pair_32
 	ld a,d
-	ld hl,08000h
+	ld hl,bank_32_33.slots_8000
 	call lookup_word_skip
 	call lookup_word
 	call box_caa1
@@ -387,7 +387,7 @@ blit_l:
 	jr nz,kind_16
 	ld a,00fh
 kind_16:
-	ld hl,08002h
+	ld hl,bank_32_33.slots_8000+2
 	call lookup_word_skip
 	call lookup_word
 	call box_caa1
@@ -538,7 +538,7 @@ blit_two:
 	push af
 	call page_pair_32
 	call de_pos0
-	ld hl,08006h
+	ld hl,bank_32_33.slots_8000+6
 	call lookup_word_skip
 	push de
 	call list_blit
@@ -547,7 +547,7 @@ blit_two:
 	sub 008h
 	ld e,a
 	pop af
-	ld hl,0800ah
+	ld hl,bank_32_33.slots_8000+10
 	call lookup_word_skip
 	call lookup_word
 	call list_blit
@@ -568,7 +568,7 @@ blit_08:
 	ld a,e
 	sub 008h
 	ld e,a
-	ld hl,08008h
+	ld hl,bank_32_33.slots_8000+8
 	call lookup_word_skip
 	call list_blit
 	jr page_done
@@ -780,7 +780,7 @@ word_38:
 ; 64A5h.. Page pair 32. D706h selects a word from the list at 8042h. Return through pair 0D.
 word_d706:
 	call page_pair_32
-	ld hl,08042h
+	ld hl,bank_32_33.slots_8042
 	call lookup_word_skip
 	ld a,(0d706h)
 	call lookup_word
@@ -1163,7 +1163,7 @@ blit_caa3:
 	ld (0e228h),a
 	pop af
 	ld d,008h
-	ld hl,08004h
+	ld hl,bank_32_33.slots_8000+4
 	call lookup_word_skip
 	call lookup_word
 caa3_blit:

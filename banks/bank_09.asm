@@ -876,7 +876,7 @@ h41_3:
 	jr inc_41
 ; A63Eh. HL is 800Ch. Jumps to run_42.
 h41_4:
-	ld hl,0800ch
+	ld hl,bank_32_33.slots_800c
 	jp run_42
 ; A644h. Calls 8CAAh, stores 1 at D694h and D695h, stores 2 at E248h, and advances E041h.
 h41_5:
@@ -960,7 +960,7 @@ inc_e1:
 	ret
 ; A6D2h. HL is 8014h. Jumps to run_42.
 s6_1:
-	ld hl,08014h
+	ld hl,bank_32_33.slots_800c+8
 	jp run_42
 ; A6D8h. Stores 2 at E240h, E248h, and E24Eh, dir 3, and 4 at E246h, then calls 8CAAh.
 s6_2:
@@ -1076,7 +1076,7 @@ s6_6:
 ; A7B3h. Calls 8E1Eh and jumps to run_42 with HL = 800Eh.
 s6_7:
 	call 08e1eh
-	ld hl,0800eh
+	ld hl,bank_32_33.slots_800c+2
 	jp run_42
 ; A7BCh. Calls 8E1Eh, stores 1 at D8A8h, and advances E041h.
 s6_8:
@@ -1088,7 +1088,7 @@ s6_8:
 ; A7CAh. Calls 8E1Eh and jumps to run_42 with HL = 8012h.
 s6_9:
 	call 08e1eh
-	ld hl,08012h
+	ld hl,bank_32_33.slots_800c+6
 	jp run_42
 ; A7D3h. Calls 8E26h for 0 and 1, restores the block, and advances E041h.
 s6_a:
@@ -1146,7 +1146,7 @@ s6_c:
 	jp inc_e1
 ; A842h. HL is 8010h. Jumps to run_42.
 s6_d:
-	ld hl,08010h
+	ld hl,bank_32_33.slots_800c+4
 	jp run_42
 ; A848h. Clears E040h and D8A8h, stores 3 at CAA0h, and jumps to 6BE8h.
 s6_e:
@@ -1179,7 +1179,7 @@ go_3:
 	defw g3_c
 ; A883h. HL is 8016h. Jumps to run_42.
 g3_0:
-	ld hl,08016h
+	ld hl,bank_32_33.slots_800c+10
 	jp run_42
 ; A889h. Copies the C0h square, clears it, and clears E241h.
 g3_1:
@@ -1233,7 +1233,7 @@ g3_2:
 ; A8D8h. Calls 8E1Eh and jumps to run_42 with HL = 8018h.
 g3_3:
 	call 08e1eh
-	ld hl,08018h
+	ld hl,bank_32_33.slots_800c+12
 	jp run_42
 ; A8E1h. Stores 1 at D7BBh and 4 at seq_id, then advances E041h.
 g3_4:
@@ -1256,7 +1256,7 @@ g3_5:
 	jr inc_3
 ; A907h. HL is 801Ah. Jumps to run_42.
 g3_6:
-	ld hl,0801ah
+	ld hl,bank_32_33.slots_800c+14
 	jp run_42
 ; A90Dh. Sets dir to 4, stores 4 at E246h and 2 at E240h, and advances E041h.
 g3_7:
@@ -1292,7 +1292,7 @@ g3_a:
 	jp inc_3
 ; A948h. HL is 801Ch. Jumps to run_42.
 g3_b:
-	ld hl,0801ch
+	ld hl,bank_32_33.slots_800c+16
 	jp run_42
 ; A94Eh. Clears E040h, calls 6B12h and 8E81h, and stores FFh at CA18h.
 g3_c:
@@ -1339,7 +1339,7 @@ g4_1:
 	jr inc_4
 ; A99Bh. HL is 8022h. Jumps to run_42.
 g4_2:
-	ld hl,08022h
+	ld hl,bank_32_33.slots_800c+22
 	jp run_42
 ; A9A1h. Calls 8CAAh, stores 2 at E248h, and advances E041h.
 g4_3:
@@ -1403,7 +1403,7 @@ g4_8:
 	jp 08c9ah
 ; AA06h. HL is 801Eh. Jumps to run_42.
 g4_9:
-	ld hl,0801eh
+	ld hl,bank_32_33.slots_800c+18
 	jp run_42
 ; AA0Ch. Calls 8CAAh, stores 2 at E240h, and advances E041h.
 g4_a:
@@ -1444,7 +1444,7 @@ g4_d:
 	jp 08c92h
 ; AA4Fh. HL is 8020h. Jumps to run_42.
 g4_e:
-	ld hl,08020h
+	ld hl,bank_32_33.slots_800c+20
 	jp run_42
 ; AA55h. Clears CAA0h, E040h, and D8A8h, stores 1 at E249h, and jumps to 98BFh.
 g4_f:
@@ -1590,7 +1590,7 @@ g5_5:
 	jr inc_5
 ; AB66h. HL is 8024h. Jumps to run_42.
 g5_6:
-	ld hl,08024h
+	ld hl,bank_32_33.slots_800c+24
 	jp run_42
 ; AB6Ch. Calls 8CAAh, clears D8A8h, and advances E041h.
 g5_7:
@@ -1659,7 +1659,7 @@ g5_b:
 	call z,06bb8h
 e4_0:
 	call 08e1eh
-	ld hl,08026h
+	ld hl,bank_32_33.slots_800c+26
 	call run_42
 	ld b,001h
 	ld a,(0e044h)
@@ -1710,7 +1710,7 @@ g5_d:
 	jp inc_5
 ; AC4Fh. HL is 8028h. Jumps to run_42.
 g5_e:
-	ld hl,08028h
+	ld hl,bank_32_33.slots_800c+28
 	jp run_42
 ; AC55h. Calls 8CAAh, stores 10h at DFD0h and 2 at DFD3h, and advances E041h.
 g5_f:
@@ -1833,7 +1833,7 @@ g5_l:
 	jp inc_5
 ; AD28h. HL is 802Ah. Jumps to run_42.
 g5_m:
-	ld hl,0802ah
+	ld hl,bank_32_33.slots_800c+30
 	jp run_42
 ; AD2Eh. Calls 8CAAh, clears the C0h square, and advances E041h.
 g5_n:
@@ -1860,7 +1860,7 @@ g5_o:
 ; AD5Bh. Calls 8E1Eh and jumps to run_42 with HL = 802Ch.
 g5_p:
 	call 08e1eh
-	ld hl,0802ch
+	ld hl,bank_32_33.slots_800c+32
 	jp run_42
 ; AD64h. Restores the C0h square and advances E041h.
 g5_q:
@@ -1910,7 +1910,7 @@ g5_t:
 	jp inc_5
 ; ADC1h. HL is 802Eh. Jumps to run_42.
 g5_u:
-	ld hl,0802eh
+	ld hl,bank_32_33.slots_800c+34
 	jp run_42
 ; ADC7h. Clears E040h, CAA0h, E248h, and E240h, stores 5 at CA22h, and jumps to 8E81h.
 g5_v:
@@ -2168,7 +2168,7 @@ g6_2:
 ; AFE2h. Calls 8E1Eh and jumps to run_42 with HL = 8034h.
 g6_3:
 	call 08e1eh
-	ld hl,08034h
+	ld hl,bank_32_33.slots_800c+40
 	jp run_42
 ; AFEBh. Restores the C0h square and advances E041h.
 g6_4:
@@ -2198,7 +2198,7 @@ g6_5:
 	jr inc_6
 ; B023h. HL is 8030h. Jumps to run_42.
 g6_6:
-	ld hl,08030h
+	ld hl,bank_32_33.slots_800c+36
 	jp run_42
 ; B029h. Calls 8CAAh, stores 1 at D690h, and stores 2 at DFD8h.
 g6_7:
@@ -2241,7 +2241,7 @@ lo_19:
 	jp inc_6
 ; B06Ch. HL is 8032h. Calls run_42 and stores 4 at DFDEh.
 g6_a:
-	ld hl,08032h
+	ld hl,bank_32_33.slots_800c+38
 	call run_42
 	ld a,004h
 	ld (0dfdeh),a
@@ -2377,7 +2377,7 @@ h7_2:
 	jr inc_7
 ; B163h. Runs the list at 8036h.
 h7_3:
-	ld hl,08036h
+	ld hl,bank_32_33.slots_800c+42
 	jp run_42
 ; B169h. Stores 2 at dir and 8 at E043h.
 h7_4:
@@ -2438,7 +2438,7 @@ h7_7:
 ; B1DBh. Runs the list at 8038h.
 h7_8:
 	call 08e1eh
-	ld hl,08038h
+	ld hl,bank_32_33.slots_800c+44
 	jp run_42
 ; B1E4h. Calls 8E26h with 0 and 1, stores 1 at D7BBh, and wipes the frame.
 h7_9:
@@ -2471,7 +2471,7 @@ h7_a:
 ; B223h. Runs the list at 803Ah.
 h7_b:
 	call dec_e4
-	ld hl,0803ah
+	ld hl,bank_32_33.slots_800c+46
 	jp run_42
 ; B22Ch. Stores 1 at dir and at handler_index, then copies an 18h by 10h block.
 h7_c:
@@ -2627,7 +2627,7 @@ h9_0:
 	ret
 ; B344h. Runs the list at 803Ch.
 h9_1:
-	ld hl,0803ch
+	ld hl,bank_32_33.slots_800c+48
 	jp run_42
 ; B34Ah. Stores 10h at E043h and advances E041h.
 h9_2:
@@ -2972,7 +2972,7 @@ h9_7:
 	jp 06be8h
 ; B5D6h. Runs the list at 803Eh.
 h9_8:
-	ld hl,0803eh
+	ld hl,bank_32_33.slots_800c+50
 	jp run_42
 ; B5DCh. Stores 4 at dir and jumps to 6BBCh.
 h9_9:
@@ -3003,7 +3003,7 @@ h9_b:
 	jp inc_9
 ; B612h. Runs the list at 8040h.
 h9_c:
-	ld hl,08040h
+	ld hl,bank_32_33.slots_800c+52
 	jp run_42
 ; B618h. Clears E040h and D8A8h, stores 1 at CAAFh, and fills D700h.
 h9_d:
