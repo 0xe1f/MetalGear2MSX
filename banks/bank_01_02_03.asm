@@ -2478,14 +2478,14 @@ colors_aa44:
 ; 6DFFh. Page pair 2E. draw_a0 of 8037h with map 8000h. Return through banks 1-3.
 list_8037:
 	call page_pair_2e
-	ld de,08000h
-	ld hl,08037h
+	ld de,bank_2e_2f.color_sets_8000
+	ld hl,bank_2e_2f.tile_list_8037
 	call draw_a0
 	jr page_back
 ; 6E0Dh. Page pair 28 and unpack the header at BBA0h. Return through banks 1-3.
 unpack_bba0:
 	call page_pair_28
-	ld de,0bba0h
+	ld de,bank_28_29.stream_bba0
 	call unpack_vram_hdr
 	jr page_back
 ; 6E18h. A selects a list from the words at 93E5h. draw_60 uses map 92B8h.
@@ -2608,12 +2608,12 @@ rows_80:
 ; and draw_e0 of B909h with map B905h. Restore banks 1-3 and jump to grid_a412.
 draws_e0:
 	call page_pair_2e
-	ld de,0863dh
-	ld hl,086a1h
+	ld de,bank_2e_2f.color_sets_863d
+	ld hl,bank_2e_2f.tile_list_86a1
 	call draw_e0
 	call page_pair_28
-	ld de,0b905h
-	ld hl,0b909h
+	ld de,bank_28_29.color_sets_b905
+	ld hl,bank_28_29.tile_list_b909
 	call draw_e0
 	call page_123
 	jp grid_a412
@@ -2642,7 +2642,7 @@ unpack_61:
 	ret z
 	call page_pair_28
 	dec a
-	ld de,0bc04h
+	ld de,bank_28_29.stream_table_bc04
 	call lookup_de
 	call unpack_vram_hdr
 	jp after_123_a000_0b
@@ -2650,14 +2650,14 @@ unpack_61:
 ; Return through bank 09 at A000h.
 list_9eb2:
 	call page_pair_2e
-	ld de,09ea2h
-	ld hl,09eb2h
+	ld de,bank_2e_2f.color_sets_9ea2
+	ld hl,bank_2e_2f.tile_list_9eb2
 	call draw_60
 	jr back_a09
 ; 6F4Ah. Page pair 2E and unpack the header at A81Bh.
 ; Return through bank 09 at A000h.
 hdr_a81b:
-	ld de,0a81bh
+	ld de,bank_2e_2f.stream_a81b
 	call page_pair_2e
 hdr_go:
 	call unpack_vram_hdr
@@ -2666,19 +2666,19 @@ back_a09:
 ; 6F56h. Page pair 28 and unpack the header at BA0Fh.
 ; Return through bank 09 at A000h.
 hdr_ba0f:
-	ld de,0ba0fh
+	ld de,bank_28_29.stream_ba0f
 	call page_pair_28
 	jr hdr_go
 ; 6F5Eh. Page pair 2E and unpack the header at A81Bh. Return through pair 04.
 hdr_a81b_04:
-	ld de,0a81bh
+	ld de,bank_2e_2f.stream_a81b
 	call page_pair_2e
 hdr_04:
 	call unpack_vram_hdr
 	jp after_123_pair_04
 ; 6F6Ah. Page pair 2A and unpack the header at BE79h. Return through pair 04.
 hdr_be79:
-	ld de,0be79h
+	ld de,bank_2a_2b.stream_be79
 	call page_pair_2a
 	jr hdr_04
 ; 6F72h. Unpack 9638h and copy the column, then return through bank 09 at A000h.
@@ -2689,7 +2689,7 @@ yymm_09:
 ; Restore banks 1-3. YMMM X 80h from Y D6h to Y E2h, height 6, both on page 3.
 yymm_9638:
 	call page_pair_24
-	ld de,09638h
+	ld de,bank_23_24_25.stream_9638
 	ld hl,0e280h
 	ld a,001h
 	call unpack_vram
@@ -2718,7 +2718,7 @@ fe00_0e:
 ; Return through pair 04.
 unpack_fe00:
 	call page_pair_28
-	ld de,0bc6eh
+	ld de,bank_28_29.stream_bc6e
 	ld hl,0fe00h
 unpack_a0:
 	xor a
@@ -2728,7 +2728,7 @@ unpack_a0:
 ; Return through pair 04.
 unpack_fa00:
 	call page_pair_28
-	ld de,0bd99h
+	ld de,bank_28_29.stream_bd99
 	ld hl,0fa00h
 	jr unpack_a0
 ; 6FC9h. Page bank 38 at A000h and set the colors at A1D8h.
@@ -2748,7 +2748,7 @@ unpack_08:
 ; Return through banks 1-3.
 word_96ab:
 	call page_pair_2e
-	ld hl,096abh
+	ld hl,bank_2e_2f.digit_glyph_words
 	call lookup_word
 	jr page_ret
 ; 6FE8h. Page bank 38 at A000h. Draw the 8 by 20h grid at A412h
@@ -2766,29 +2766,29 @@ grid_a412:
 ; Return through banks 1-3.
 grids_40:
 	call page_pair_2e
-	ld hl,0965dh
+	ld hl,bank_2e_2f.grid_965d
 	ld de,008c0h
 	ld bc,00203h
 	call grid_hmmm3_both_40
-	ld hl,09667h
+	ld hl,bank_2e_2f.grid_9667
 	ld de,0c050h
 	ld bc,00208h
 	call grid_hmmm3_both_40
-	ld hl,09677h
+	ld hl,bank_2e_2f.grid_9677
 	ld de,0c868h
 	ld bc,00606h
 	call grid_hmmm3_both_40
-	ld hl,09677h
+	ld hl,bank_2e_2f.grid_9677
 	ld de,0c898h
 	ld bc,00606h
 	jr both_40
 ; 702Bh. Draw 969Bh at (D0h, 4) as 2 by 4. Return through banks 1-3.
 grid_969b:
-	ld hl,0969bh
+	ld hl,bank_2e_2f.grid_969b
 	jr grid_d004
 ; 7030h. Draw 96A3h at (D0h, 4) as 2 by 4. Return through banks 1-3.
 grid_96a3:
-	ld hl,096a3h
+	ld hl,bank_2e_2f.grid_96a3
 grid_d004:
 	call page_pair_2e
 	ld de,0d004h
@@ -2825,7 +2825,7 @@ rect_54:
 ; Return through banks 1-3.
 grid_9663:
 	call page_pair_2e
-	ld hl,09663h
+	ld hl,bank_2e_2f.grid_9663
 	ld de,080c0h
 	ld bc,00202h
 	jr both_40
@@ -2855,7 +2855,7 @@ map_flip:
 draw_dd00:
 	call page_pair_2e
 	ld hl,0dd00h
-	ld de,096bfh
+	ld de,bank_2e_2f.ram_stream_96bf
 	call unpack
 	call page_123
 	ld a,055h
@@ -2917,19 +2917,19 @@ pick_grid:
 ; Return through bank 09 at A000h.
 grid_a719:
 	call page_pair_2e
-	ld hl,0a719h
+	ld hl,bank_2e_2f.grid_a719
 	ld de,04000h
 	ld bc,01308h
 	jr copy_09
 ; 710Ah. Draw the 1 by 3 grid at A818h onto (60h, 40h).
 ; Return through bank 09 at A000h.
 grid_a818:
-	ld hl,0a818h
+	ld hl,bank_2e_2f.grid_a818
 	jr grid_6040
 ; 710Fh. Page pair 2E. Draw the 1 by 3 grid at A815h onto (60h, 40h).
 ; Return through bank 09 at A000h.
 grid_a815:
-	ld hl,0a815h
+	ld hl,bank_2e_2f.grid_a815
 grid_6040:
 	call page_pair_2e
 	ld de,06040h
@@ -3012,7 +3012,7 @@ copy_0d:
 ; through bank 07 at A000h.
 grid_be74:
 	call page_pair_24
-	ld de,0be74h
+	ld de,bank_23_24_25.ram_stream_be74
 	ld hl,0e2c0h
 	call unpack
 	ld hl,0e2c0h
@@ -3029,7 +3029,7 @@ grid_d8cd:
 	ld a,(0d8cdh)
 	add a,003h
 	add a,a
-	ld hl,0bf3eh
+	ld hl,bank_23_24_25.grid_list_bf3e
 	call add_hl_a
 	ld de,05820h
 	ld bc,00102h
@@ -3072,15 +3072,15 @@ glyph_rows:
 	call clear_page
 	call page_pair_2e
 	ld e,000h
-	ld hl,097e2h
+	ld hl,bank_2e_2f.glyphs_97e2
 	ld b,076h
 	call glyph_7
 	ld e,020h
-	ld hl,09b92h
+	ld hl,bank_2e_2f.glyphs_9b92
 	ld b,054h
 	call glyph_7
 	ld e,038h
-	ld hl,09e32h
+	ld hl,bank_2e_2f.glyphs_9e32
 	ld b,00eh
 	call glyph_7
 ; 722Ch. Page pair 2C. Draw 80h glyphs from BADBh at Y 40h.
@@ -5920,8 +5920,8 @@ open_55:
 	ld bc,00007h
 	call set_vreg
 	call page_a000_2f
-	ld de,0aad9h
-	ld hl,0aae7h
+	ld de,bank_2e_2f.color_sets_aad9
+	ld hl,bank_2e_2f.tile_list_aae7
 	call draw_00
 	ld a,055h
 	ld (0ca75h),a
@@ -6096,8 +6096,8 @@ grid_ae59:
 ; 8578h. Page bank 25, draw the B845h list, and return through bank 07.
 draw_b809:
 	call page_a000_25
-	ld de,0b809h
-	ld hl,0b845h
+	ld de,bank_23_24_25.color_sets_b809
+	ld hl,bank_23_24_25.tile_list_b845
 	call draw_60
 	jp after_123_a000_07
 ; 8587h. Unpack B34Ah to E200h and return through banks 1-3.
@@ -6111,7 +6111,7 @@ list_09a:
 ; 8593h. Page bank 25 and unpack B34Ah to E200h with address bit 16 set.
 unpack_e200:
 	call page_a000_25
-	ld de,0b34ah
+	ld de,bank_23_24_25.stream_b34a
 	ld hl,0e200h
 	jr unpack_e0
 ; 859Eh. Unpack two headers and page bank 09.
@@ -6128,9 +6128,9 @@ two_0a:
 	jp after_123_a000_0a
 ; 85B0h. Unpack the header at B007h, then the one at AF4Ch.
 two_hdr:
-	ld de,0b007h
+	ld de,bank_23_24_25.stream_b007
 	call one_hdr
-	ld de,0af4ch
+	ld de,bank_23_24_25.stream_af4c
 ; 85B9h. Page bank 25, unpack the header at DE, and return through banks 1-3.
 one_hdr:
 	call page_a000_25
@@ -6138,32 +6138,32 @@ one_hdr:
 	jp page_123
 ; 85C2h. Unpack the header at B7A1h.
 hdr_b7a1:
-	ld de,0b7a1h
+	ld de,bank_23_24_25.stream_b7a1
 	jr one_hdr
 ; 85C7h. Unpack the header at B030h and return through bank 0A.
 hdr_b030:
-	ld de,0b030h
+	ld de,bank_23_24_25.stream_b030
 hdr_0a:
 	call page_a000_25
 	call unpack_vram_hdr
 	jp after_123_a000_0a
 ; 85D3h.. Unpack the header at B04Ah and return through bank 0A.
 hdr_b04a:
-	ld de,0b04ah
+	ld de,bank_23_24_25.stream_b04a
 	jr hdr_0a
 ; 85D8h.. Unpack the header at B060h and return through bank 0A.
 hdr_b060:
-	ld de,0b060h
+	ld de,bank_23_24_25.stream_b060
 	jr hdr_0a
 ; 85DDh.. Page bank 25 and unpack B078h to E000h with address bit 16 set.
 raw_b078:
 	call page_a000_25
-	ld de,0b078h
+	ld de,bank_23_24_25.stream_b078
 	jr raw_e0
 ; 85E5h.. Page bank 25 and unpack B159h to E000h with address bit 16 set.
 raw_b159:
 	call page_a000_25
-	ld de,0b159h
+	ld de,bank_23_24_25.stream_b159
 raw_e0:
 	ld hl,0e000h
 unpack_e0:
@@ -6173,13 +6173,13 @@ unpack_e0:
 ; 85F6h.. Page bank 25 and unpack B1E6h to E000h with address bit 16 set.
 raw_b1e6:
 	call page_a000_25
-	ld de,0b1e6h
+	ld de,bank_23_24_25.stream_b1e6
 	jr raw_e0
 ; 85FEh.. Unpack the header at B2D5h, then reverse four bytes from F800h
 ; to F890h, and return through bank 0A.
 rev_pair:
 	call page_a000_25
-	ld de,0b2d5h
+	ld de,bank_23_24_25.stream_b2d5
 	call unpack_vram_hdr
 	call after_123_a000_0a
 	ld hl,0f800h
@@ -6205,19 +6205,19 @@ unpack_12c:
 	cp 00ch
 	ret nc
 	call page_a000_2f
-	ld de,0bf13h
+	ld de,bank_2e_2f.stream_bf13
 	call unpack_vram_hdr
-	ld de,0be56h
+	ld de,bank_2e_2f.stream_be56
 	call unpack_vram_hdr
 	push ix
-	ld ix,0bf0ah
+	ld ix,bank_2e_2f.f800_list_bf0a
 	call walk_f800
 	pop ix
 	jp page_123
 ; 864Ah. Unpack the header at B3A6h and return through bank 09.
 hdr_b3a6:
 	call page_a000_25
-	ld de,0b3a6h
+	ld de,bank_23_24_25.stream_b3a6
 	call unpack_vram_hdr
 	jp after_123_a000_09
 ; 8656h. B is 0 and is stored at CACE. A is passed to spread under bank 08.

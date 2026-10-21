@@ -2332,7 +2332,7 @@ full_list:
 draw_slots:
 	call page_gfx20
 	ld a,(pager_index)
-	ld hl,06000h
+	ld hl,bank_20_21_22.slot_heads
 	call lookup_word
 	ld a,c
 	jp slot_lists
@@ -2341,7 +2341,7 @@ draw_slots:
 draw_records:
 	call page_triplet_20
 	ld a,(pager_index)
-	ld hl,06e4dh
+	ld hl,bank_20_21_22.record_heads
 	call lookup_word
 draw_records_n:
 	ld a,(hl)
@@ -2430,8 +2430,8 @@ draw_ae19_0a:
 	jp after_123_a000_0a
 draw_ae19_go:
 	call page_gfx20
-	ld hl,0ae19h
-	ld de,06648h
+	ld hl,bank_20_21_22.tile_list_ae19
+	ld de,bank_20_21_22.color_sets_6648
 	call draw_60
 	jp after_123_a000_09
 ; Page triplet 20 and pair 2A. Draw the cell list at A34Bh into VRAM at 20xxh.
@@ -2439,8 +2439,8 @@ draw_ae19_go:
 draw_a34b:
 	call page_triplet_20
 	call page_pair_2a
-	ld hl,0a34bh
-	ld de,0649ch
+	ld hl,bank_2a_2b.tile_list_a34b
+	ld de,bank_20_21_22.color_sets_649c
 	call draw_20
 	jp after_123_pair_0d
 ; CA77h nonzero jumps to 08578h.
@@ -2479,7 +2479,7 @@ show_list_draw:
 ; Returns through page_123.
 draw_marked:
 	ld a,(pager_index)
-	ld hl,06e4dh
+	ld hl,bank_20_21_22.record_heads
 	call lookup_word
 draw_marked_n:
 	ld a,(hl)
@@ -2506,16 +2506,16 @@ draw_7118_08:
 ; The nibble map is at 6112h. Returns through banks 1-3.
 draw_7118:
 	call page_triplet_20
-	ld de,06112h
-	ld hl,07118h
+	ld de,bank_20_21_22.color_sets_6112
+	ld hl,bank_20_21_22.tile_list_7118
 	call draw_60
 	jp page_123
 ; Page triplet 20. Draw the cell list at 70F9h into VRAM at 00xxh.
 ; The nibble map is at 6112h. Returns through banks 1-3.
 draw_70f9:
 	call page_triplet_20
-	ld de,06112h
-	ld hl,070f9h
+	ld de,bank_20_21_22.color_sets_6112
+	ld hl,bank_20_21_22.tile_list_70f9
 	call draw_00
 	jp page_123
 ; Same cell list as draw_60. The name is the VRAM high byte.
@@ -2688,7 +2688,7 @@ blit_depth:
 ; Returns through bank 09 at A000h.
 unpack_fc00:
 	call page_triplet_23
-	ld de,06517h
+	ld de,bank_23_24_25.stream_6517
 	ld hl,0fc00h
 unpack_23:
 	xor a
@@ -2698,7 +2698,7 @@ unpack_23:
 ; Returns through bank 09 at A000h.
 unpack_ff00:
 	call page_triplet_23
-	ld de,0935dh
+	ld de,bank_23_24_25.stream_935d
 	ld hl,0ff00h
 	jr unpack_23
 ; Unpack the graphics for this pager_index and screen_id.
@@ -2731,7 +2731,7 @@ load_gfx:
 gfx_list:
 	call page_triplet_23
 	ld a,(pager_index)
-	ld hl,06000h
+	ld hl,bank_23_24_25.gfx_heads
 	call lookup_word
 	ld c,000h
 gfx_next:
@@ -2749,7 +2749,7 @@ gfx_match:
 	inc hl
 	ld c,(hl)
 	ld a,c
-	ld hl,060b7h
+	ld hl,bank_23_24_25.gfx_entries
 	call lookup_word
 	ex de,hl
 gfx_use:
@@ -2783,14 +2783,14 @@ gfx_e1a:
 	cp 004h
 	jr nz,gfx_second
 	push de
-	ld de,0668fh
+	ld de,bank_23_24_25.stream_668f
 	ld hl,0ff00h
 	call unpack_walk
 	pop de
 	jr gfx_second
 gfx_e1:
 	push de
-	ld de,06113h
+	ld de,bank_23_24_25.stream_6113
 	ld hl,0fb80h
 	call unpack_walk
 	ld c,000h
@@ -2832,7 +2832,7 @@ unpack_pair:
 	call unpack_fd00
 gfx_fa00:
 	call page_triplet_23
-	ld de,08a5dh
+	ld de,bank_23_24_25.stream_8a5d
 	ld hl,0fa00h
 	jr unpack_page
 gfx_bank3a:
@@ -2847,25 +2847,25 @@ gfx_bank3a:
 ; Unpack 08C91h to FD00h.
 unpack_fd00:
 	call page_triplet_23
-	ld de,08c91h
+	ld de,bank_23_24_25.stream_8c91
 	ld hl,0fd00h
 unpack_page:
 	call unpack_walk
 	jp page_123
 ; Unpack 93E6h to FD00h, then three streams to FA00h, FAC0h, and FC40h.
 unpack_cell:
-	ld de,093e6h
+	ld de,bank_23_24_25.stream_93e6
 	ld hl,0fd00h
 	call unpack_walk
-	ld de,0956fh
+	ld de,bank_23_24_25.stream_956f
 	ld hl,0fa00h
 	xor a
 	call unpack_vram
-	ld de,095b0h
+	ld de,bank_23_24_25.stream_95b0
 	ld hl,0fac0h
 	xor a
 	call unpack_vram
-	ld de,095f2h
+	ld de,bank_23_24_25.stream_95f2
 	ld hl,0fc40h
 	jr unpack_walk
 ; A is the stream index. The caller's DE is the VRAM address.
@@ -2873,7 +2873,7 @@ unpack_cell:
 unpack_idx:
 	and a
 	ret z
-	ld hl,060dbh
+	ld hl,bank_23_24_25.gfx_stream_table
 	call lookup_word
 	ex de,hl
 ; Unpack the stream at DE to VRAM at HL. Address bit 16 is clear.
@@ -2892,11 +2892,11 @@ unpack_walk:
 ; Returns through pair 04.
 unpack_intro:
 	call page_triplet_23
-	ld de,06517h
+	ld de,bank_23_24_25.stream_6517
 	ld hl,0fa00h
 	xor a
 	call unpack_vram
-	ld de,06113h
+	ld de,bank_23_24_25.stream_6113
 	ld hl,0fb80h
 	call unpack_walk
 	jp after_123_pair_04
@@ -2963,36 +2963,36 @@ gfx_7ec6:
 	defb 009h, 00fh, 010h, 013h, 014h, 015h, 026h, 02bh, 02fh, 030h, 036h, 037h, 0ffh
 ; gfx_id 31h unpacks 64DBh to FF80h.
 gfx_31:
-	ld de,064dbh
+	ld de,bank_23_24_25.stream_64db
 	ld hl,0ff80h
 	call vdp_wait
 	jr unpack_hl
 ; gfx_id 39h unpacks 7463h to FA00h.
 gfx_39:
-	ld de,07463h
+	ld de,bank_23_24_25.stream_7463
 	jr unpack_fa
 ; gfx_id 2Dh unpacks 914Bh to FA00h.
 gfx_2d:
-	ld de,0914bh
+	ld de,bank_23_24_25.stream_914b
 	jr unpack_fa
 ; gfx_id 29h unpacks 7AD8h, or 7EC6h when screen_id is under 2.
 gfx_29:
 	ld a,(screen_id)
 	cp 002h
 	jr c,unpack_7ec6
-	ld de,07ad8h
+	ld de,bank_23_24_25.stream_7ad8
 	jr unpack_fa
 ; Unpack 7762h to FA00h. Returns through pair 04.
 unpack_7762:
-	ld de,07762h
+	ld de,bank_23_24_25.stream_7762
 	call unpack_fa
 	jp after_123_pair_04
 ; Unpack 8773h to FA00h, then page pair 04.
 unpack_8773:
-	ld de,08773h
+	ld de,bank_23_24_25.stream_8773
 	jr unpack_pair04
 unpack_7ec6:
-	ld de,07ec6h
+	ld de,bank_23_24_25.stream_7ec6
 	jr unpack_fa
 ; Pager 3 and screen 6 unpack 6A5Dh, unless D882h is FFh.
 unpack_screen6:
@@ -3005,7 +3005,7 @@ unpack_screen6:
 	ld a,(screen_id)
 	cp 006h
 	ret nz
-	ld de,06a5dh
+	ld de,bank_23_24_25.stream_6a5d
 unpack_pair04:
 	call unpack_fa
 	jp page_pair_04
@@ -3022,23 +3022,23 @@ unpack_hl:
 ; Unpack 670Eh to FA00h, then 6A29h to FF80h. Address bit 16 is clear.
 ; Returns through bank 0Fh at A000h.
 unpack_670e:
-	ld de,0670eh
+	ld de,bank_23_24_25.stream_670e
 	call unpack_pair04
 	call page_triplet_23
 	xor a
-	ld de,06a29h
+	ld de,bank_23_24_25.stream_6a29
 	ld hl,0ff80h
 	call unpack_vram
 	call after_123_pair_04
 	jp page_a000_0f
 ; Unpack 6860h to FA00h. Returns through bank 0Fh at A000h.
 unpack_6860:
-	ld de,06860h
+	ld de,bank_23_24_25.stream_6860
 	call unpack_pair04
 	jp page_a000_0f
 ; Unpack 858Dh to FC80h. Address bit 16 is clear. Returns through pair 04.
 unpack_fc80:
-	ld de,0858dh
+	ld de,bank_23_24_25.stream_858d
 	ld hl,0fc80h
 	call unpack_hl
 	jp page_pair_04
@@ -3329,13 +3329,13 @@ unpack_fill:
 draw_a7:
 	call page_pair_2e
 	push af
-	ld hl,0a7b1h
+	ld hl,bank_2e_2f.grid_table_a7b1
 	call lookup_word
 	ld de,04838h
 	ld bc,00106h
 	call grid_copy
 	pop af
-	ld hl,0a7c5h
+	ld hl,bank_2e_2f.grid_table_a7c5
 	call lookup_word
 	ld de,04840h
 	ld bc,00102h

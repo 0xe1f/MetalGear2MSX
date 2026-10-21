@@ -165,85 +165,54 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 20 ---
-    PHASE 0x4000
-    INCBIN "banks/bank_20.bin"
-    DEPHASE
-
-; --- bank 21 ---
+; --- banks 20h-22h @ 6000h / 8000h / A000h ---
+    MODULE bank_20_21_22
     PHASE 0x6000
-    INCBIN "banks/bank_21.bin"
+    INCLUDE "banks/bank_20_21_22.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 22 ---
-    PHASE 0x8000
-    INCBIN "banks/bank_22.bin"
-    DEPHASE
-
-; --- bank 23 ---
-    PHASE 0xA000
-    INCBIN "banks/bank_23.bin"
-    DEPHASE
-
-; --- bank 24 ---
-    PHASE 0x4000
-    INCBIN "banks/bank_24.bin"
-    DEPHASE
-
-; --- bank 25 ---
+; --- banks 23h-25h @ 6000h / 8000h / A000h ---
+    MODULE bank_23_24_25
     PHASE 0x6000
-    INCBIN "banks/bank_25.bin"
+    INCLUDE "banks/bank_23_24_25.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 26 ---
+; --- banks 26h-27h @ 8000h / A000h ---
+    MODULE bank_26_27
     PHASE 0x8000
-    INCBIN "banks/bank_26.bin"
+    INCLUDE "banks/bank_26_27.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 27 ---
-    PHASE 0xA000
-    INCBIN "banks/bank_27.bin"
-    DEPHASE
-
-; --- bank 28 ---
-    PHASE 0x4000
-    INCBIN "banks/bank_28.bin"
-    DEPHASE
-
-; --- bank 29 ---
-    PHASE 0x6000
-    INCBIN "banks/bank_29.bin"
-    DEPHASE
-
-; --- bank 2A ---
+; --- banks 28h-29h @ 8000h / A000h ---
+    MODULE bank_28_29
     PHASE 0x8000
-    INCBIN "banks/bank_2a.bin"
+    INCLUDE "banks/bank_28_29.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 2B ---
-    PHASE 0xA000
-    INCBIN "banks/bank_2b.bin"
-    DEPHASE
-
-; --- bank 2C ---
-    PHASE 0x4000
-    INCBIN "banks/bank_2c.bin"
-    DEPHASE
-
-; --- bank 2D ---
-    PHASE 0x6000
-    INCBIN "banks/bank_2d.bin"
-    DEPHASE
-
-; --- bank 2E ---
+; --- banks 2Ah-2Bh @ 8000h / A000h ---
+    MODULE bank_2a_2b
     PHASE 0x8000
-    INCBIN "banks/bank_2e.bin"
+    INCLUDE "banks/bank_2a_2b.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 2F ---
-    PHASE 0xA000
-    INCBIN "banks/bank_2f.bin"
+; --- banks 2Ch-2Dh @ 8000h / A000h ---
+    MODULE bank_2c_2d
+    PHASE 0x8000
+    INCLUDE "banks/bank_2c_2d.asm"
     DEPHASE
+    ENDMODULE
+
+; --- banks 2Eh-2Fh @ 8000h / A000h ---
+    MODULE bank_2e_2f
+    PHASE 0x8000
+    INCLUDE "banks/bank_2e_2f.asm"
+    DEPHASE
+    ENDMODULE
 
 ; --- bank 30 ---
     PHASE 0x4000
