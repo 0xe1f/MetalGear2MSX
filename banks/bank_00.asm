@@ -3775,8 +3775,8 @@ map_9ee4_go:
 	call snap_88
 	call 08281h
 	call page_gfx18
-	ld de,09ee4h
-	ld hl,07af8h
+	ld de,bank_18_19_1a.tileset_9ee4
+	ld hl,bank_18_19_1a.screen_7af8
 ; DE is the tile pointer. HL is the screen list. Draw it and flip the page.
 map_draw:
 	ld (tile_ptr),de
@@ -3935,7 +3935,7 @@ expand_gfx:
 ; Pager 4 with gfx_id 0Fh, 10h, or 12h..14h returns 89F9h.
 tile_set:
 	ld a,(gfx_id)
-	ld hl,064b6h
+	ld hl,bank_18_19_1a.gfx_streams-2
 	call lookup_word
 	ld de,0e780h
 	ex de,hl
@@ -3958,14 +3958,14 @@ tile_set_p4:
 	cp 003h
 	jr nc,tile_set_lookup
 tile_set_fixed:
-	ld hl,089f9h
+	ld hl,bank_1b_1c.tileset_89f9
 	ret
 ; One tile-set pointer per pager_index.
 tile_sets:
-	defw 056eeh, 0b0a9h, stub_58, 08e05h, 09909h
-	defw stub_58, 0a655h, stub_58, 056eeh, 056eeh
-	defw 0b9c4h, 0ab80h, 08e05h, 08e05h, 056eeh
-	defw 056eeh, 056eeh, 056eeh, 0b3b9h, 0b330h
+	defw 056eeh, bank_1b_1c.tileset_b0a9, stub_58, bank_1d_1e.tileset_8e05, bank_1b_1c.tileset_9909
+	defw stub_58, bank_1d_1e.tileset_a655, stub_58, 056eeh, 056eeh
+	defw bank_18_19_1a.tileset_b9c4, bank_1f.tileset_ab80, bank_1d_1e.tileset_8e05, bank_1d_1e.tileset_8e05, 056eeh
+	defw 056eeh, 056eeh, 056eeh, bank_1b_1c.tileset_b3b9, bank_1f.tileset_b330
 ; Draw the frame, load the map, and draw it on vram_page.
 ; Returns through pair 04.
 show_room:
@@ -4214,12 +4214,12 @@ load_map:
 	call times_37
 	ex de,hl
 	ld a,c
-	ld hl,06000h
+	ld hl,bank_18_19_1a.screen_lists
 	call lookup_word
 	add hl,de
 	ex de,hl
 	ld a,c
-	ld hl,06028h
+	ld hl,bank_18_19_1a.tile_set_lists
 	call lookup_word
 	ld a,(de)
 	call lookup_word
@@ -4280,8 +4280,8 @@ expand_wrap:
 ; Expand the actor cell into E500h from list 77EFh and tiles 9EE4h.
 ; Returns through pair 04 and bank 08 at A000h.
 expand_77ef:
-	ld hl,077efh
-	ld de,09ee4h
+	ld hl,bank_18_19_1a.screens_pager_07
+	ld de,bank_18_19_1a.tileset_9ee4
 	call expand_e500
 	jp page_04_08
 ; Actor cell0 and cell1 pick the screen. Expand its 36 tile ids
@@ -4316,15 +4316,15 @@ expand_actor:
 expand_pager:
 	ld a,(pager_index)
 	cp 012h
-	ld hl,086cbh
-	ld de,0b3b9h
+	ld hl,bank_1b_1c.screens_pager_12
+	ld de,bank_1b_1c.tileset_b3b9
 	jr z,expand_e500_go
 	cp 00ah
-	ld hl,07bd5h
-	ld de,0a994h
+	ld hl,bank_18_19_1a.screens_pager_0a
+	ld de,bank_18_19_1a.tileset_a994
 	jr z,expand_e500_go
-	ld hl,0a3c2h
-	ld de,0b330h
+	ld hl,bank_1f.screens_pager_13
+	ld de,bank_1f.tileset_b330
 expand_e500_go:
 	call expand_e500
 	jp after_123_pair_04
@@ -5144,8 +5144,8 @@ redraw_on:
 	jp screen_on
 redraw_fixed:
 	call page_gfx18
-	ld de,09ee4h
-	ld hl,07af8h
+	ld de,bank_18_19_1a.tileset_9ee4
+	ld hl,bank_18_19_1a.screen_7af8
 	ld (tile_ptr),de
 	call expand_dd00
 	call draw_map_page

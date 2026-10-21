@@ -116,10 +116,12 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 15 ---
-    PHASE 0x6000
-    INCBIN "banks/bank_15.bin"
+; --- bank 15h @ A000h ---
+    MODULE bank_15
+    PHASE 0xA000
+    INCLUDE "banks/bank_15.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 16h @ A000h ---
     MODULE bank_16
@@ -128,50 +130,40 @@
     DEPHASE
     ENDMODULE
 
-; --- bank 17 ---
+; --- bank 17h @ A000h ---
+    MODULE bank_17
     PHASE 0xA000
-    INCBIN "banks/bank_17.bin"
+    INCLUDE "banks/bank_17.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 18 ---
-    PHASE 0x4000
-    INCBIN "banks/bank_18.bin"
-    DEPHASE
-
-; --- bank 19 ---
+; --- banks 18h-1Ah @ 6000h / 8000h / A000h ---
+    MODULE bank_18_19_1a
     PHASE 0x6000
-    INCBIN "banks/bank_19.bin"
+    INCLUDE "banks/bank_18_19_1a.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 1A ---
+; --- banks 1Bh-1Ch @ 8000h / A000h ---
+    MODULE bank_1b_1c
     PHASE 0x8000
-    INCBIN "banks/bank_1a.bin"
+    INCLUDE "banks/bank_1b_1c.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 1B ---
-    PHASE 0xA000
-    INCBIN "banks/bank_1b.bin"
-    DEPHASE
-
-; --- bank 1C ---
-    PHASE 0x4000
-    INCBIN "banks/bank_1c.bin"
-    DEPHASE
-
-; --- bank 1D ---
-    PHASE 0x6000
-    INCBIN "banks/bank_1d.bin"
-    DEPHASE
-
-; --- bank 1E ---
+; --- banks 1Dh-1Eh @ 8000h / A000h ---
+    MODULE bank_1d_1e
     PHASE 0x8000
-    INCBIN "banks/bank_1e.bin"
+    INCLUDE "banks/bank_1d_1e.asm"
     DEPHASE
+    ENDMODULE
 
-; --- bank 1F ---
+; --- bank 1Fh @ A000h ---
+    MODULE bank_1f
     PHASE 0xA000
-    INCBIN "banks/bank_1f.bin"
+    INCLUDE "banks/bank_1f.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 20 ---
     PHASE 0x4000
@@ -288,10 +280,12 @@
     INCBIN "banks/bank_36.bin"
     DEPHASE
 
-; --- bank 37 ---
+; --- bank 37h @ A000h ---
+    MODULE bank_37
     PHASE 0xA000
-    INCBIN "banks/bank_37.bin"
+    INCLUDE "banks/bank_37.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 38 ---
     PHASE 0x4000
@@ -308,10 +302,12 @@
     INCBIN "banks/bank_3a.bin"
     DEPHASE
 
-; --- bank 3B ---
+; --- bank 3Bh @ A000h ---
+    MODULE bank_3b
     PHASE 0xA000
-    INCBIN "banks/bank_3b.bin"
+    INCLUDE "banks/bank_3b.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 3C ---
     PHASE 0x4000

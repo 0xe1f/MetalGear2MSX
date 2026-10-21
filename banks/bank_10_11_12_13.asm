@@ -1,7 +1,7 @@
 ; Banks 10h to 13h at 4000h, 6000h, 8000h, and A000h. The C340h stub (map_4003) maps them together before it calls the sound driver
-; at 4003h. Bank 10h is the driver, bank 11h to 12h hold the waveforms' tail, envelopes, song table, headers, and channel streams,
-; and bank 13h is the A000h bank for song ids below 6Ah. song_banks swaps another bank into A000h for some higher ids: banks 14h and
-; 16h are their own modules (bank_14, bank_16), and banks 15h, 17h, 37h, and 3Bh are not folded yet.
+; at 4003h. Bank 10h is the driver, banks 11h and 12h hold the waveforms' tail, envelopes, song table, headers, and channel streams,
+; and bank 13h is the A000h bank for song ids below 6Ah. song_banks swaps another bank into A000h for some higher ids: banks 14h to
+; 17h, 37h, and 3Bh are their own modules (bank_14 and so on).
 
 
 ; ==== Bank 10h @ 4000h ====
@@ -3225,7 +3225,7 @@ wave_38:
 ; song headers. The rest of both banks is channel streams. A byte below D0h is a note (high
 ; nibble the note, low nibble the length), D0h to FEh is a command from jt_cmd in bank 10h, and
 ; FFh ends the stream. The headers also point into banks 13h to 17h, 37h, and 3Bh, which map at
-; A000h; pointers into the banks that are not folded yet stay numeric.
+; A000h and are labelled in their own modules.
 
 ; 6000h. The last 18 bytes of SCC waveform 38h. The first 14 are in bank 10h at 5FF2h.
 wave_38_tail:
@@ -3898,35 +3898,35 @@ song_6b:
 ; 69AFh. Song 6Ch header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_6c:
 	defb 0cfh,0e0h
-	defw 0a000h,0a02fh,0a05eh,0a09dh,0a0f3h,0a13bh
+	defw bank_37.song_6c_psg_a,bank_37.song_6c_psg_b,bank_37.song_6c_scc_2,bank_37.song_6c_scc_3,bank_37.song_6c_scc_4,bank_37.song_6c_scc_5
 ; 69BDh. Song 6Dh header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_6d:
 	defb 0cfh,0e0h
-	defw 0a277h,0a2c9h,0a39dh,0a4b5h,0a560h,0a6ffh
+	defw bank_37.song_6d_psg_a,bank_37.song_6d_psg_b,bank_37.song_6d_scc_2,bank_37.song_6d_scc_3,bank_37.song_6d_scc_4,bank_37.song_6d_scc_5
 ; 69CBh. Song 6Eh header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_6e:
 	defb 0cfh,0e0h
-	defw 0a291h,0a2f5h,0a3c0h,0a4dch,0a580h,0a717h
+	defw bank_37.song_6e_psg_a,bank_37.song_6e_psg_b,bank_37.song_6e_scc_2,bank_37.song_6e_scc_3,bank_37.song_6e_scc_4,bank_37.song_6e_scc_5
 ; 69D9h. Song 6Fh header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_6f:
 	defb 0cfh,0e0h
-	defw 0a8d9h,0a952h,0a977h,0a9f7h,0aa39h,0aadch
+	defw bank_37.song_6f_psg_a,bank_37.song_6f_psg_b,bank_37.song_6f_scc_2,bank_37.song_6f_scc_3,bank_37.song_6f_scc_4,bank_37.song_6f_scc_5
 ; 69E7h. Song 70h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_70:
 	defb 0cfh,0e0h
-	defw 0ab75h,0ac0fh,0ad37h,0adfch,0aeedh,0b025h
+	defw bank_37.song_70_psg_a,bank_37.song_70_psg_b,bank_37.song_70_scc_2,bank_37.song_70_scc_3,bank_37.song_70_scc_4,bank_37.song_70_scc_5
 ; 69F5h. Song 71h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_71:
 	defb 0cfh,0e0h
-	defw 0b165h,0b1f7h,0b27ah,0b306h,0b3a5h,0b41bh
+	defw bank_37.song_71_psg_a,bank_37.song_71_psg_b,bank_37.song_71_scc_2,bank_37.song_71_scc_3,bank_37.song_71_scc_4,bank_37.song_71_scc_5
 ; 6A03h. Song 72h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_72:
 	defb 0cfh,0e0h
-	defw 0b4d9h,0b512h,0b5e0h,0b65ch,0b733h,0b839h
+	defw bank_37.song_72_psg_a,bank_37.song_72_psg_b,bank_37.song_72_scc_2,bank_37.song_72_scc_3,bank_37.song_72_scc_4,bank_37.song_72_scc_5
 ; 6A11h. Song 73h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_73:
 	defb 0cfh,0e0h
-	defw 0b930h,0b9d6h,0baadh,0bb73h,0bcb7h,0bda7h
+	defw bank_37.song_73_psg_a,bank_37.song_73_psg_b,bank_37.song_73_scc_2,bank_37.song_73_scc_3,bank_37.song_73_scc_4,bank_37.song_73_scc_5
 ; 6A1Fh. Song 74h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_74:
 	defb 0cfh,0e0h
@@ -3938,7 +3938,7 @@ song_75:
 ; 6A3Bh. Song 76h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_76:
 	defb 0cfh,0e0h
-	defw 0a10dh,0a1c6h,0a31dh,0a3e8h,0a4e7h,0a630h
+	defw bank_3b.song_76_psg_a,bank_3b.song_76_psg_b,bank_3b.song_76_scc_2,bank_3b.song_76_scc_3,bank_3b.song_76_scc_4,bank_3b.song_76_scc_5
 ; 6A49h. Song 77h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_77:
 	defb 0cfh,0e0h
@@ -3946,7 +3946,7 @@ song_77:
 ; 6A57h. Song 78h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_78:
 	defb 0cfh,0e0h
-	defw 0a6c1h,0a79bh,0a8cbh,0a9feh,0ab70h,0ac46h
+	defw bank_3b.song_78_psg_a,bank_3b.song_78_psg_b,bank_3b.song_78_scc_2,bank_3b.song_78_scc_3,bank_3b.song_78_scc_4,bank_3b.song_78_scc_5
 ; 6A65h. Song 79h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_79:
 	defb 0cfh,0e0h
@@ -3954,7 +3954,7 @@ song_79:
 ; 6A73h. Song 7Ah header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_7a:
 	defb 0cfh,0e0h
-	defw 0a000h,0a051h,0a19fh,0a2bch,0a3a8h,0a57ah
+	defw bank_17.song_7a_psg_a,bank_17.song_7a_psg_b,bank_17.song_7a_scc_2,bank_17.song_7a_scc_3,bank_17.song_7a_scc_4,bank_17.song_7a_scc_5
 ; 6A81h. Song 7Bh header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_7b:
 	defb 0cfh,0e0h
@@ -3970,15 +3970,15 @@ song_7d:
 ; 6AABh. Song 7Eh header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_7e:
 	defb 0cfh,0e0h
-	defw 0bef2h,0bf12h,0bf34h,0bf51h,0bf79h,0bfa0h
+	defw bank_37.song_7e_psg_a,bank_37.song_7e_psg_b,bank_37.song_7e_scc_2,bank_37.song_7e_scc_3,bank_37.song_7e_scc_4,bank_37.song_7e_scc_5
 ; 6AB9h. Song 7Fh header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_7f:
 	defb 0cfh,0e0h
-	defw 0ad33h,0ad67h,0ad8bh,0adbeh,0adf4h,0ae12h
+	defw bank_3b.song_7f_psg_a,bank_3b.song_7f_psg_b,bank_3b.song_7f_scc_2,bank_3b.song_7f_scc_3,bank_3b.song_7f_scc_4,bank_3b.song_7f_scc_5
 ; 6AC7h. Song 80h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_80:
 	defb 0cfh,0e0h
-	defw 0ba19h,0ba34h,0babeh,0bae9h,0bbc3h,0bc95h
+	defw bank_15.song_80_psg_a,bank_15.song_80_psg_b,bank_15.song_80_scc_2,bank_15.song_80_scc_3,bank_15.song_80_scc_4,bank_15.song_80_scc_5
 ; 6AD5h. Song 81h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_81:
 	defb 0cfh,0e0h
@@ -3994,7 +3994,7 @@ song_83:
 ; 6AFFh. Song 84h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_84:
 	defb 0cfh,0e0h
-	defw 0bec7h,0bedah,0bef2h,0bf0fh,0bf35h,0bf4ch
+	defw bank_15.song_84_psg_a,bank_15.song_84_psg_b,bank_15.song_84_scc_2,bank_15.song_84_scc_3,bank_15.song_84_scc_4,bank_15.song_84_scc_5
 ; 6B0Dh. Song 85h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_85:
 	defb 0cfh,0e0h
@@ -4014,7 +4014,7 @@ song_88:
 ; 6B45h. Song 89h header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_89:
 	defb 0cfh,0e0h
-	defw 0b708h,0b77fh,0b848h,0b888h,0b95dh,0b9beh
+	defw bank_15.song_89_psg_a,bank_15.song_89_psg_b,bank_15.song_89_scc_2,bank_15.song_89_scc_3,bank_15.song_89_scc_4,bank_15.song_89_scc_5
 ; 6B53h. Song 8Ah header: type CFh (six channels (not PSG C or SCC 1)), priority E0h, then one stream pointer per channel.
 song_8a:
 	defb 0cfh,0e0h
@@ -4026,7 +4026,7 @@ song_8b:
 ; 6B6Fh. Song 8Ch header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_8c:
 	defb 0ffh,0e0h
-	defw 0a000h,0a020h,0a040h,0a060h,0a082h,0a0a5h,0a0c7h,0a0e9h
+	defw bank_3b.song_8c_psg_a,bank_3b.song_8c_psg_b,bank_3b.song_8c_psg_c,bank_3b.song_8c_scc_1,bank_3b.song_8c_scc_2,bank_3b.song_8c_scc_3,bank_3b.song_8c_scc_4,bank_3b.song_8c_scc_5
 ; 6B81h. Song 8Dh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_8d:
 	defb 0ffh,0e0h
@@ -4034,23 +4034,23 @@ song_8d:
 ; 6B93h. Song 8Eh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_8e:
 	defb 0ffh,0e0h
-	defw 0a000h,0a016h,0a02eh,0a046h,0a08fh,0a0dbh,0a11dh,0a16ah
+	defw bank_15.song_8e_psg_a,bank_15.song_8e_psg_b,bank_15.song_8e_psg_c,bank_15.song_8e_scc_1,bank_15.song_8e_scc_2,bank_15.song_8e_scc_3,bank_15.song_8e_scc_4,bank_15.song_8e_scc_5
 ; 6BA5h. Song 8Fh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_8f:
 	defb 0ffh,0e0h
-	defw 0a1b2h,0a1b2h,0a1b2h,0a1b2h,0a1b2h,0a1b2h,0a1b2h,0a1b2h
+	defw bank_15.song_8f_psg_a,bank_15.song_8f_psg_a,bank_15.song_8f_psg_a,bank_15.song_8f_psg_a,bank_15.song_8f_psg_a,bank_15.song_8f_psg_a,bank_15.song_8f_psg_a,bank_15.song_8f_psg_a
 ; 6BB7h. Song 90h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_90:
 	defb 0ffh,0e0h
-	defw 0a1b3h,0a1c3h,0a1d3h,0a1e3h,0a1f5h,0a20ch,0a222h,0a234h
+	defw bank_15.song_90_psg_a,bank_15.song_90_psg_b,bank_15.song_90_psg_c,bank_15.song_90_scc_1,bank_15.song_90_scc_2,bank_15.song_90_scc_3,bank_15.song_90_scc_4,bank_15.song_90_scc_5
 ; 6BC9h. Song 91h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_91:
 	defb 0ffh,0e0h
-	defw 0a246h,0a2a2h,0a2bbh,0a2c4h,0a2d1h,0a2dch,0a2e7h,0a2f2h
+	defw bank_15.song_91_psg_a,bank_15.song_91_psg_b,bank_15.song_91_psg_c,bank_15.song_91_scc_1,bank_15.song_91_scc_2,bank_15.song_91_scc_3,bank_15.song_91_scc_4,bank_15.song_91_scc_5
 ; 6BDBh. Song 92h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_92:
 	defb 0ffh,0e0h
-	defw 0a2fdh,0a305h,0a305h,0a306h,0a30eh,0a316h,0a31eh,0a326h
+	defw bank_15.song_92_psg_a,bank_15.song_92_psg_b,bank_15.song_92_psg_b,bank_15.song_92_scc_1,bank_15.song_92_scc_2,bank_15.song_92_scc_3,bank_15.song_92_scc_4,bank_15.song_92_scc_5
 ; 6BEDh. Song 93h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_93:
 	defb 0ffh,0e0h
@@ -4066,11 +4066,11 @@ song_95:
 ; 6C23h. Song 96h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_96:
 	defb 0ffh,0e0h
-	defw 0a4f3h,0a4fbh,0a4fch,0a4fdh,0a505h,0a50dh,0a515h,0a51dh
+	defw bank_15.song_96_psg_a,bank_15.song_96_psg_b,bank_15.song_96_psg_c,bank_15.song_96_scc_1,bank_15.song_96_scc_2,bank_15.song_96_scc_3,bank_15.song_96_scc_4,bank_15.song_96_scc_5
 ; 6C35h. Song 97h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_97:
 	defb 0ffh,0e0h
-	defw 0a525h,0a52dh,0a52eh,0a52fh,0a537h,0a53fh,0a547h,0a54fh
+	defw bank_15.song_97_psg_a,bank_15.song_97_psg_b,bank_15.song_97_psg_c,bank_15.song_97_scc_1,bank_15.song_97_scc_2,bank_15.song_97_scc_3,bank_15.song_97_scc_4,bank_15.song_97_scc_5
 ; 6C47h. Song 98h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_98:
 	defb 0ffh,0e0h
@@ -4078,19 +4078,19 @@ song_98:
 ; 6C59h. Song 99h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_99:
 	defb 0ffh,0e0h
-	defw 0a557h,0a56ch,0a593h,0a5bdh,0a5e7h,0a617h,0a654h,0a67dh
+	defw bank_15.song_99_psg_a,bank_15.song_99_psg_b,bank_15.song_99_psg_c,bank_15.song_99_scc_1,bank_15.song_99_scc_2,bank_15.song_99_scc_3,bank_15.song_99_scc_4,bank_15.song_99_scc_5
 ; 6C6Bh. Song 9Ah header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_9a:
 	defb 0ffh,0e0h
-	defw 0ae33h,0af94h,0b0c8h,0b233h,0b3dch,0b5adh,0b6efh,0b832h
+	defw bank_3b.song_9a_psg_a,bank_3b.song_9a_psg_b,bank_3b.song_9a_psg_c,bank_3b.song_9a_scc_1,bank_3b.song_9a_scc_2,bank_3b.song_9a_scc_3,bank_3b.song_9a_scc_4,bank_3b.song_9a_scc_5
 ; 6C7Dh. Song 9Bh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_9b:
 	defb 0ffh,0e0h
-	defw 0af6ch,0af88h,0afabh,0afcah,0afeeh,0b016h,0b02fh,0b048h
+	defw bank_15.song_9b_psg_a,bank_15.song_9b_psg_b,bank_15.song_9b_psg_c,bank_15.song_9b_scc_1,bank_15.song_9b_scc_2,bank_15.song_9b_scc_3,bank_15.song_9b_scc_4,bank_15.song_9b_scc_5
 ; 6C8Fh. Song 9Ch header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_9c:
 	defb 0ffh,0e0h
-	defw 0b066h,0b0b8h,0b12ch,0b1a0h,0b21bh,0b260h,0b2a9h,0b331h
+	defw bank_15.song_9c_psg_a,bank_15.song_9c_psg_b,bank_15.song_9c_psg_c,bank_15.song_9c_scc_1,bank_15.song_9c_scc_2,bank_15.song_9c_scc_3,bank_15.song_9c_scc_4,bank_15.song_9c_scc_5
 ; 6CA1h. Song 9Dh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_9d:
 	defb 0ffh,0e0h
@@ -4098,11 +4098,11 @@ song_9d:
 ; 6CB3h. Song 9Eh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_9e:
 	defb 0ffh,0e0h
-	defw 0bb14h,0bb15h,0bb9bh,0bc1ch,0bcd4h,0bd99h,0be4eh,0beaeh
+	defw bank_3b.song_9e_psg_a,bank_3b.song_9e_psg_b,bank_3b.song_9e_psg_c,bank_3b.song_9e_scc_1,bank_3b.song_9e_scc_2,bank_3b.song_9e_scc_3,bank_3b.song_9e_scc_4,bank_3b.song_9e_scc_5
 ; 6CC5h. Song 9Fh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_9f:
 	defb 0ffh,0e0h
-	defw 0b3beh,0b3dch,0b3fdh,0b41fh,0b4b3h,0b58bh,0b5e9h,0b674h
+	defw bank_15.song_9f_psg_a,bank_15.song_9f_psg_b,bank_15.song_9f_psg_c,bank_15.song_9f_scc_1,bank_15.song_9f_scc_2,bank_15.song_9f_scc_3,bank_15.song_9f_scc_4,bank_15.song_9f_scc_5
 ; 6CD7h. Song A0h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a0:
 	defb 0ffh,0e0h
@@ -4110,7 +4110,7 @@ song_a0:
 ; 6CE9h. Song A1h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a1:
 	defb 0ffh,0e0h
-	defw 0bd76h,0bda2h,0bdc8h,0bdedh,0be1bh,0be4bh,0be83h,0bea6h
+	defw bank_15.song_a1_psg_a,bank_15.song_a1_psg_b,bank_15.song_a1_psg_c,bank_15.song_a1_scc_1,bank_15.song_a1_scc_2,bank_15.song_a1_scc_3,bank_15.song_a1_scc_4,bank_15.song_a1_scc_5
 ; 6CFBh. Song A2h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a2:
 	defb 0ffh,0e0h
@@ -4122,7 +4122,7 @@ song_a3:
 ; 6D1Fh. Song A4h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a4:
 	defb 0ffh,0e0h
-	defw 0a77ah,0a8b6h,0aa42h,0ac42h,0ae53h,0afd1h,0b137h,0b391h
+	defw bank_17.song_a4_psg_a,bank_17.song_a4_psg_b,bank_17.song_a4_psg_c,bank_17.song_a4_scc_1,bank_17.song_a4_scc_2,bank_17.song_a4_scc_3,bank_17.song_a4_scc_4,bank_17.song_a4_scc_5
 ; 6D31h. Song A5h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a5:
 	defb 0ffh,0e0h
@@ -4134,15 +4134,15 @@ song_a6:
 ; 6D55h. Song A7h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a7:
 	defb 0ffh,0e0h
-	defw 0b5dch,0b61bh,0b667h,0b6a2h,0b6c4h,0b728h,0b778h,0b7d3h
+	defw bank_17.song_a7_psg_a,bank_17.song_a7_psg_b,bank_17.song_a7_psg_c,bank_17.song_a7_scc_1,bank_17.song_a7_scc_2,bank_17.song_a7_scc_3,bank_17.song_a7_scc_4,bank_17.song_a7_scc_5
 ; 6D67h. Song A8h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a8:
 	defb 0ffh,0e0h
-	defw 0b833h,0b844h,0b859h,0b880h,0b896h,0b8ach,0b8d2h,0b8f5h
+	defw bank_17.song_a8_psg_a,bank_17.song_a8_psg_b,bank_17.song_a8_psg_c,bank_17.song_a8_scc_1,bank_17.song_a8_scc_2,bank_17.song_a8_scc_3,bank_17.song_a8_scc_4,bank_17.song_a8_scc_5
 ; 6D79h. Song A9h header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_a9:
 	defb 0ffh,0e0h
-	defw 0b91bh,0b9e7h,0ba8ah,0bb49h,0bbf4h,0bcd1h,0bdb0h,0beceh
+	defw bank_17.song_a9_psg_a,bank_17.song_a9_psg_b,bank_17.song_a9_psg_c,bank_17.song_a9_scc_1,bank_17.song_a9_scc_2,bank_17.song_a9_scc_3,bank_17.song_a9_scc_4,bank_17.song_a9_scc_5
 ; 6D8Bh. Song AAh header: type FFh (eight channels), priority E0h, then one stream pointer per channel.
 song_aa:
 	defb 0ffh,0e0h
