@@ -2735,7 +2735,7 @@ unpack_fa00:
 ; Return through banks 1-3.
 colors_38:
 	call page_a000_38
-	ld hl,0a1d8h
+	ld hl,bank_38.colors_a1d8
 	call set_colors
 	jp page_123
 ; 6FD5h. Page bank 08 at A000h. Unpack the stream at DE into HL.
@@ -2755,7 +2755,7 @@ word_96ab:
 ; onto (0, 80h) with grid_hmmm3_3_c0. Return through banks 1-3.
 grid_a412:
 	call page_a000_38
-	ld hl,0a412h
+	ld hl,bank_38.grid_a412
 	ld de,00080h
 	ld bc,00820h
 	call grid_hmmm3_3_c0
@@ -3062,7 +3062,7 @@ word_0a:
 ; Return through pair 04 and bank 08 at A000h.
 colors_bccf:
 	call page_a000_38
-	ld hl,0bccfh
+	ld hl,bank_38.colors_bccf
 	call set_colors
 	jp page_04_08
 ; 7206h. Clear page 3. Draw 76h glyphs from 97E2h at Y 0, 54h from 9B92h
@@ -5615,7 +5615,7 @@ clamp_pos1_max:
 ca75_38:
 	call page_a000_38
 	ld a,(pager_index)
-	ld hl,0a713h
+	ld hl,bank_38.bytes_a713
 	call lookup_byte
 	ld (0ca75h),a
 	call page_123
@@ -5694,13 +5694,13 @@ chrome_82:
 ; LMMM unless the source is (E8h, 50h) or (F0h, 50h), which uses HMMM.
 blit_delay:
 	call page_a000_38
-	ld hl,0a03ch
+	ld hl,bank_38.grid_a03c
 	ld de,03030h
 	ld bc,00a0ch
 	call grid_lmmm3_page_40
 	ld b,0ffh
 	call spin_b
-	ld hl,0a0b4h
+	ld hl,bank_38.blit_recs_a0b4
 blit_lp:
 	ld a,(hl)
 	cp 0ffh
@@ -5936,7 +5936,7 @@ open_55:
 	call blit_rows
 	call colors_945
 	call page_a000_38
-	ld hl,0bc23h
+	ld hl,bank_38.colors_bc23
 	call set_colors
 	call page_123
 	jp lists_00
@@ -5963,7 +5963,7 @@ colors_id:
 	ld b,(hl)
 	ld a,(pager_index)
 	ld c,a
-	ld hl,0b76fh
+	ld hl,bank_38.palette_tables_b76f
 	call lookup_word
 	ld a,b
 	call lookup_word
@@ -5977,10 +5977,10 @@ scr_0a:
 	ld a,(0caadh)
 	and a
 	jr z,colors_set
-	ld hl,0b9a4h
+	ld hl,bank_38.colors_b9a4
 	dec a
 	jr z,colors_set
-	ld hl,0b9b7h
+	ld hl,bank_38.colors_b9b7
 colors_set:
 	call set_colors
 	call page_123
@@ -6021,19 +6021,19 @@ colors_hl:
 	jr colors_go
 ; 8502h. Set the colors at B945h.
 colors_945:
-	ld hl,0b945h
+	ld hl,bank_38.colors_b945
 	jr colors_hl
 ; 8507h. Set the colors at B914h.
 colors_914:
-	ld hl,0b914h
+	ld hl,bank_38.colors_b914
 	jr colors_hl
 ; 850Ch. Set the colors at BC3Ch.
 colors_c3c:
-	ld hl,0bc3ch
+	ld hl,bank_38.colors_bc3c
 	jr colors_hl
 ; 8511h.. Set the colors at B97Dh.
 colors_97d:
-	ld hl,0b97dh
+	ld hl,bank_38.colors_b97d
 	jr colors_hl
 ; 8516h.. A selects a color list from the three words below.
 colors_idx:
@@ -6045,11 +6045,11 @@ color_3:
 	defw 0bc9eh, 0bc6dh, 0bc9eh
 ; 8524h. Set the colors at BBF2h and return through bank 07.
 colors_bf2:
-	ld hl,0bbf2h
+	ld hl,bank_38.colors_bbf2
 	jr colors_07
 ; 8529h. Set the colors at BC9Eh and return through bank 07.
 colors_c9e:
-	ld hl,0bc9eh
+	ld hl,bank_38.colors_bc9e
 ; 852Ch. Page bank 38, set the colors at HL, and return through bank 07.
 colors_07:
 	call page_a000_38
@@ -6080,7 +6080,7 @@ grid_oth:
 ; 8559h. Page bank 38. HL is AE3Bh, DE is (60h, 40h), and BC is 6 by 5.
 grid_hl:
 	call page_a000_38
-	ld hl,0ae3bh
+	ld hl,bank_38.grid_ae3b
 	ld de,06040h
 	ld bc,00605h
 	ret
@@ -6088,7 +6088,7 @@ grid_hl:
 ; bank 09.
 grid_ae59:
 	call page_a000_38
-	ld hl,0ae59h
+	ld hl,bank_38.grid_ae59
 	ld de,04800h
 	ld bc,0050ch
 	call grid_lmmm2_other_c0
@@ -6460,7 +6460,7 @@ walk_6_skip:
 ; 87ADh. The word at A53Ah is a list of indexes. Each index copies four
 ; bytes from A62Eh into an 8-byte record at E280h. FFh ends the list.
 fill_e280:
-	ld hl,0a53ah
+	ld hl,bank_38.idx_lists_a53a
 	call lookup_word
 	ld ix,0e280h
 	ld b,001h
@@ -6496,7 +6496,7 @@ fill_e280_loop:
 ; banks 1-3.
 byte_67e:
 	call page_a000_38
-	ld hl,0a67eh
+	ld hl,bank_38.bytes_a67e
 	call lookup_byte
 	jr word_ret
 ; 87F4h. Page bank 38. gfx_id 11h and A in 2Dh..2Fh forces A to 31h.
@@ -6514,7 +6514,7 @@ word_gfx:
 	jr nc,gfx_keep
 	ld a,031h
 gfx_keep:
-	ld hl,0a6afh
+	ld hl,bank_38.words_a6af
 	call lookup_word
 word_ret:
 	jp page_123

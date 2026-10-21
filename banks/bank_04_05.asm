@@ -1335,7 +1335,7 @@ word_abe5:
 	ld a,(ix+actor.frame)
 	cp 080h
 	jr c,abe5_lo
-	ld hl,0acddh
+	ld hl,bank_38.offsets_acdd
 abe5_lo:
 	and 07fh
 	add a,a
@@ -1353,12 +1353,12 @@ word_ab35:
 	ld a,(ix+actor.frame)
 	cp 080h
 	jr c,ab35_lo
-	ld hl,0ab9ch
+	ld hl,bank_38.bytes_ab9c
 ab35_lo:
 	and 07fh
 	call add_hl_a
 	ld a,(hl)
-	ld hl,0ab9fh
+	ld hl,bank_38.recs_ab9f
 	add a,a
 	add a,a
 	call add_hl_a
@@ -1380,9 +1380,9 @@ unpack_fr:
 	ld a,(ix+actor.frame)
 	ld b,a
 	cp 082h
-	ld hl,0ae23h
+	ld hl,bank_38.stream_ae23
 	jr c,fr_lo
-	ld hl,0ae2ch
+	ld hl,bank_38.stream_ae2c
 fr_lo:
 	ld a,b
 	cp 080h
@@ -1403,14 +1403,14 @@ fr_lo:
 	jr c,fr_use
 	ld a,(ix+actor.timer)
 	and 003h
-	ld hl,0ade2h
+	ld hl,bank_38.streams_ade2
 	call lookup_word
 	jr fr_use
 fr_k4:
 	ld a,(ix+actor.frame)
 	cp 008h
 	jr c,fr_use
-	ld hl,0ad6ch
+	ld hl,bank_38.stream_ad6c
 	jr fr_use
 fr_k3:
 	ld a,(ix+actor.frame)
@@ -1487,7 +1487,7 @@ draw_d8:
 	call page_a000_38
 	ld hl,00302h
 	ld (idx0),hl
-	ld de,0aa35h
+	ld de,bank_38.stream_aa35
 	ld hl,0e900h
 	call unpack
 	ld hl,0e900h
@@ -1552,7 +1552,7 @@ d8_page:
 	call page_a000_38
 	ld hl,00303h
 	ld (idx0),hl
-	ld hl,0a9edh
+	ld hl,bank_38.grid_a9ed
 	ld bc,00c06h
 	call blit_rc
 	jp page_pair_04
@@ -3912,10 +3912,10 @@ phase_gfx:
 	call page_a000_38
 	ld a,(phase)
 	dec a
-	ld hl,0a242h
+	ld hl,bank_38.gfx_a242
 	jr z,gfx_a2
 	dec a
-	ld hl,0a2a6h
+	ld hl,bank_38.gfx_a2a6
 gfx_a2:
 	ld bc,06407h
 	call 06fc4h

@@ -3288,7 +3288,7 @@ other_in_b:
 unpack_e740:
 	call page_a000_38
 	ld a,(pager_index)
-	ld hl,0b747h
+	ld hl,bank_38.streams_b747
 	call lookup_word
 	ex de,hl
 	ld hl,0e740h
@@ -4195,7 +4195,7 @@ load_map:
 	call page_a000_38
 	ld a,(pager_index)
 	ld c,a
-	ld hl,0bd28h
+	ld hl,bank_38.bytes_tables_bd28
 	call lookup_word
 	ld a,b
 	call lookup_byte

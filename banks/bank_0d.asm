@@ -2382,7 +2382,7 @@ intro_lmmm_list:
 mode0_init:
 	call screen_off
 	call page_a000_38
-	ld hl,0ae95h
+	ld hl,bank_38.colors_ae95
 	call set_colors
 	ld b,00fh
 	ld c,007h
@@ -2392,20 +2392,20 @@ mode0_init:
 	xor a
 	ld d,003h
 	call hmmv
-	ld hl,0aee6h
+	ld hl,bank_38.glyphs_aee6
 	ld de,00800h
 	ld bc,00d01h
 	call glyph_run
-	ld hl,0af4eh
+	ld hl,bank_38.glyphs_af4e
 	ld de,07000h
 	ld bc,00d02h
 	call glyph_run
-	ld hl,0afb6h
+	ld hl,bank_38.glyphs_afb6
 	ld de,0d800h
 	ld bc,01a03h
 	call glyph_run
 	ld de,04040h
-	ld hl,0aea5h
+	ld hl,bank_38.glyph_list_aea5
 	call draw_glyph_list
 	call page_a000_0e
 	call screen_on
