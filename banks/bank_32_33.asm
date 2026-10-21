@@ -5,6 +5,8 @@
 ; str_XXXX   list_blit strings: tile ids, FEh new row, F8h escape, FFh end.
 ; lmmm_XXXX  list_lmmm lists: X, Y, tile ids, FEh then a new X, Y, FFh end.
 
+tile_ascii	equ 256-36h		; ABYTE offset: a letter tile is its ASCII code minus 36h (A is 0Bh)
+
 ; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table blit_16 indexes by actor.field_11, 8004h a table blit_caa3 indexes by A, 8006h and 8008h two texts (blit_two, blit_08), 800Ah a table blit_two and blit_c94 index by A.
 slots_8000:
 	defw table_877c
@@ -518,10 +520,13 @@ text_846a:
 ; 848Fh. Box text.
 text_848f:
 	defb 0dch,0afh,0bfh,0e4h,09fh,0ebh,0e4h,086h,0d2h,089h,0a9h,0ebh,093h,0e0h,0feh			; no type byte, default speed; newline
-	defb 03ah,026h,035h,072h,052h,0e5h,00ch,002h,0a9h,0ebh,08bh,0d2h,0adh,047h,071h,037h
+	defb 03ah,026h,035h,072h,052h,0e5h
+	abyte tile_ascii "B"
+	defb 002h,0a9h,0ebh,08bh,0d2h,0adh,047h,071h,037h
 	defb 0feh			; newline
 	defb 039h,026h,0e1h,0fdh			; wait for a key, clear the box
-	defb 00ch,002h,0a9h,0ebh,08bh,0d2h,0adh,03ah,090h,0d2h,089h,0a9h,0ebh,093h,053h,03eh
+	abyte tile_ascii "B"
+	defb 002h,0a9h,0ebh,08bh,0d2h,0adh,03ah,090h,0d2h,089h,0a9h,0ebh,093h,053h,03eh
 	defb 0feh			; newline
 	defb 026h,071h,037h,04dh,052h,05dh,0ffh			; end, the box closes after a delay
 ; 84CBh. Box text that no traced table points at. It follows the text before it.
@@ -559,7 +564,9 @@ text_8580:
 	defb 05dh,04fh,071h,0e1h,0fdh			; wait for a key, clear the box
 	defb 02eh,03dh,0f8h,03eh,0e5h,0f8h,03ah,08bh,0d0h,03ah,08eh,082h,0beh,031h,04dh,038h
 	defb 02ah,039h,0feh			; newline
-	defb 052h,02ah,060h,0e5h,0b3h,0adh,0b4h,0bdh,0ebh,0beh,0a8h,03dh,002h,010h,03dh,0f8h,036h,0feh			; newline
+	defb 052h,02ah,060h,0e5h,0b3h,0adh,0b4h,0bdh,0ebh,0beh,0a8h,03dh,002h
+	abyte tile_ascii "F"
+	defb 03dh,0f8h,036h,0feh			; newline
 	defb 0aeh,0abh,03dh,089h,082h,0b4h,0d2h,082h,03ah,047h,071h,037h,071h,034h,04ah,0ffh			; end, the box closes after a delay
 ; 85CBh. Box text.
 text_85cb:
@@ -617,9 +624,18 @@ text_871f:
 	defb 003h,076h,052h,0e1h,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
 	defb 099h,093h,03dh,0f8h,041h,03ah,085h,09fh,053h,030h,062h,071h,037h,025h,04dh,05ch
 	defb 0fdh			; wait for a key, clear the box
-	defb 012h,00fh,016h,01ah,0e0h,000h,021h,013h,01dh,0e5h,001h,012h,013h,001h,0feh			; newline
-	defb 015h,013h,019h,000h,017h,00bh,01ch,020h,0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
-	defb 012h,05dh,02dh,053h,0f8h,055h,0f8h,05dh,059h,0e1h,0feh			; newline
+	abyte tile_ascii "HELP"
+	defb 0e0h,000h
+	abyte tile_ascii "WIS"
+	defb 0e5h,001h
+	abyte tile_ascii "HI"
+	defb 001h,0feh			; newline
+	abyte tile_ascii "KIO"
+	defb 000h
+	abyte tile_ascii "MARV"
+	defb 0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
+	abyte tile_ascii "H"
+	defb 05dh,02dh,053h,0f8h,055h,0f8h,05dh,059h,0e1h,0feh			; newline
 	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,060h,052h,0f8h,019h,039h,03dh,02ah,0e1h
 	defb 0feh			; newline
 	defb 039h,052h,03dh,0f8h,002h,0f8h,063h,05dh,04fh,027h,02ah,0e1h,0ffh			; end, the box closes after a delay
@@ -652,58 +668,96 @@ table_877c:
 ; 87ACh. Box text.
 text_87ac:
 	defb 003h,07dh,040h,040h,0e4h,0e4h,0e4h,029h,04fh,02ah,039h,0e5h,0feh			; type 3 (slow); newline
-	defb 010h,019h,022h,000h,012h,019h,01fh,018h,00eh,00fh,01ch,0e0h,0fch			; wait for a key, clear the box, new type
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUNDER"
+	defb 0e0h,0fch			; wait for a key, clear the box, new type
 	defb 07dh,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03eh,02eh,02eh,03ah,03eh,026h,039h,026h
 	defb 071h,0e0h,0feh			; newline
 	defb 02eh,052h,039h,0f8h,07fh,071h,06bh,026h,099h,0cfh,08bh,0adh,086h,060h,05dh,043h
 	defb 033h,0feh			; newline
-	defb 027h,038h,03eh,010h,019h,022h,000h,012h,019h,01fh,018h,00eh,047h,08eh,082h,093h
+	defb 027h,038h,03eh
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUND"
+	defb 047h,08eh,082h,093h
 	defb 0feh			; newline
 	defb 082h,0e5h,0b4h,0b8h,081h,029h,02ch,04eh,05dh,039h,0fbh			; end, wait for a key
 ; 8807h. Box text.
 text_8807:
-	defb 0d5h,084h,0a9h,03eh,00ch,016h,00bh,00dh,015h,000h,00dh,019h,016h,019h,01ch,0feh			; no type byte, default speed; newline
-	defb 018h,00bh,01dh,00bh,03dh,08fh,081h,090h,086h,0d1h,082h,0f8h,00dh,085h,0adh,086h
+	defb 0d5h,084h,0a9h,03eh
+	abyte tile_ascii "BLACK"
+	defb 000h
+	abyte tile_ascii "COLOR"
+	defb 0feh			; no type byte, default speed; newline
+	abyte tile_ascii "NASA"
+	defb 03dh,08fh,081h,090h,086h,0d1h,082h,0f8h,00dh,085h,0adh,086h
 	defb 0d2h,0feh			; newline
 	defb 082h,093h,087h,08bh,0d1h,0bfh,08fh,081h,0f8h,030h,0f8h,033h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,035h,0f8h,00ch,0ebh,03dh,099h,081h,092h,087h,09bh,08dh,081h,086h,0f8h,03ah,0bfh
 	defb 08fh,081h,0feh			; newline
-	defb 0e5h,010h,019h,022h,000h,012h,019h,01fh,018h,00eh,038h,048h,04bh,03dh,0b4h,091h
+	defb 0e5h
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUND"
+	defb 038h,048h,04bh,03dh,0b4h,091h
 	defb 0feh			; newline
 	defb 0a7h,0d2h,087h,051h,0f8h,018h,032h,037h,047h,04bh,029h,027h,02ah,0e0h,0fdh			; wait for a key, clear the box
-	defb 02eh,026h,071h,0e0h,010h,019h,022h,000h,012h,019h,01fh,018h,00eh,00fh,01ch,0fbh			; end, wait for a key
+	defb 02eh,026h,071h,0e0h
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUNDER"
+	defb 0fbh			; end, wait for a key
 ; 887Bh. Box text.
 text_887b:
-	defb 003h,0d5h,0e4h,0e4h,0e4h,01dh,018h,00bh,015h,00fh,0fch,003h			; type 3 (slow); wait for a key, clear the box, new type
+	defb 003h,0d5h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0fch,003h			; type 3 (slow); wait for a key, clear the box, new type
 	defb 076h,05dh,04eh,05dh,0e1h,0e4h,0e4h,039h,05bh,0e5h,0f8h,066h,0f8h,03eh,051h,0fch			; wait for a key, clear the box, new type
 	defb 0d5h,084h,0e5h,084h,0a9h,05dh,0e4h,0e4h,0e4h,08bh,0d1h,094h,081h,0b8h,0ebh,0e6h
 	defb 0feh			; newline
 	defb 085h,081h,0a8h,0e4h,08bh,0d1h,094h,081h,0b8h,0ebh,05dh,0e6h,0feh			; newline
 	defb 029h,066h,028h,037h,026h,04dh,02ah,0e1h,0fch			; wait for a key, clear the box, new type
 	defb 076h,08bh,0d1h,094h,081h,0b8h,0ebh,0e1h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,025h,03dh,019h,01fh,01eh,00fh,01ch,000h,012h,00fh,00bh,020h,00fh
+	defb 0e4h,0e4h,0e4h,025h,03dh
+	abyte tile_ascii "OUTER"
+	defb 000h
+	abyte tile_ascii "HEAVE"
 	defb 0feh			; newline
-	defb 018h,03dh,0a9h,0b4h,08ch,08fh,0adh,08ch,05dh,071h,034h,0e1h,0fdh			; wait for a key, clear the box
+	abyte tile_ascii "N"
+	defb 03dh,0a9h,0b4h,08ch,08fh,0adh,08ch,05dh,071h,034h,0e1h,0fdh			; wait for a key, clear the box
 	defb 030h,02ah,030h,0e5h,025h,03dh,0f8h,028h,0e4h,0e4h,0e4h,0a3h,091h,04bh,03ah,02eh
 	defb 04fh,0feh			; newline
 	defb 02fh,04eh,034h,03eh,05ah,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,01dh,018h,00bh,015h,00fh,0e5h,0feh			; newline
+	defb 0d5h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0feh			; newline
 	defb 029h,0f8h,03eh,047h,043h,05dh,025h,043h,026h,039h,0e6h,0fdh			; wait for a key, clear the box
 	defb 084h,0a9h,053h,02eh,04fh,02fh,04eh,02ah,02dh,034h,03dh,03eh,0a3h,091h,04bh,0feh			; newline
 	defb 03ah,060h,03eh,039h,026h,0e5h,029h,0f8h,03eh,04bh,038h,029h,0f8h,03eh,04bh,03dh
 	defb 0feh			; newline
 	defb 087h,095h,03ah,05dh,0fch,003h			; wait for a key, clear the box, new type
 	defb 076h,08bh,0d1h,094h,081h,0b8h,0ebh,0e1h,081h,09fh,053h,050h,02ah,04bh,052h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,0e4h,0e4h,0e4h,01dh,018h,00bh,015h,00fh,0e5h,029h,0f8h,03eh,053h,0a1h,08fh
+	defb 0d5h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,029h,0f8h,03eh,053h,0a1h,08fh
 	defb 0a8h,0e4h,0feh			; newline
 	defb 0afh,080h,051h,099h,085h,081h,030h,034h,025h,038h,0e5h,0fdh			; wait for a key, clear the box
-	defb 018h,00bh,01eh,019h,0f8h,016h,03ah,04ah,04dh,0f8h,044h,086h,0c1h,039h,019h,01fh
-	defb 01eh,00fh,0feh			; newline
-	defb 01ch,000h,012h,00fh,00bh,020h,00fh,018h,0bdh,087h,0b1h,086h,053h,029h,02eh,039h
+	abyte tile_ascii "NATO"
+	defb 0f8h,016h,03ah,04ah,04dh,0f8h,044h,086h,0c1h,039h
+	abyte tile_ascii "OUTE"
+	defb 0feh			; newline
+	abyte tile_ascii "R"
+	defb 000h
+	abyte tile_ascii "HEAVEN"
+	defb 0bdh,087h,0b1h,086h,053h,029h,02eh,039h
 	defb 0feh			; newline
 	defb 050h,04eh,034h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0a9h,0b4h,08ch,08fh,0adh,08ch,060h,025h,071h,034h,050h,04eh,050h,04eh,047h,0feh			; newline
-	defb 019h,01fh,01eh,00fh,01ch,000h,012h,00fh,00bh,020h,00fh,018h,03dh,0f8h,051h,089h
+	abyte tile_ascii "OUTER"
+	defb 000h
+	abyte tile_ascii "HEAVEN"
+	defb 03dh,0f8h,051h,089h
 	defb 0bch,0feh			; newline
 	defb 0a2h,047h,0e4h,0e4h,0e4h,044h,052h,039h,0f8h,018h,031h,037h,04bh,04eh,034h,0e6h
 	defb 0fdh			; wait for a key, clear the box
@@ -711,8 +765,11 @@ text_887b:
 	defb 0feh			; newline
 	defb 0e4h,0e4h,0e4h,03dh,034h,04eh,0f8h,024h,052h,060h,026h,071h,034h,0fch,003h			; wait for a key, clear the box, new type
 	defb 076h,033h,052h,039h,0e5h,062h,02ah,039h,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,047h,038h,047h,038h,019h,01fh,01eh,00fh,01ch,000h,012h,00fh,00bh,020h,00fh
-	defb 018h,0feh			; newline
+	defb 0d5h,047h,038h,047h,038h
+	abyte tile_ascii "OUTER"
+	defb 000h
+	abyte tile_ascii "HEAVEN"
+	defb 0feh			; newline
 	defb 03dh,089h,0bch,0a2h,034h,035h,03eh,0f8h,035h,0f8h,00ch,085h,0cfh,089h,087h,02ah
 	defb 04bh,025h,0feh			; newline
 	defb 036h,046h,04bh,04eh,034h,0f8h,03ah,08eh,082h,089h,0b4h,048h,094h,0adh,09fh,0adh
@@ -738,10 +795,14 @@ text_887b:
 	defb 026h,093h,090h,048h,085h,0b7h,087h,051h,025h,034h,028h,037h,02ch,04eh,034h,0feh			; newline
 	defb 0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
 	defb 076h,025h,03dh,0f8h,052h,0e4h,0e4h,0e4h,047h,030h,048h,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,01dh,018h,00bh,015h,00fh,0e5h,0f8h,01ch,03ah,029h,0f8h,03eh,047h,050h,02ah
+	defb 0d5h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0f8h,01ch,03ah,029h,0f8h,03eh,047h,050h,02ah
 	defb 04dh,0e6h,0feh			; newline
 	defb 025h,03dh,0f8h,052h,03dh,031h,062h,04bh,030h,02fh,053h,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 0d5h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,029h,0f8h,03eh,03ah,03eh,02ah,04ch
+	defb 0d5h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,029h,0f8h,03eh,03ah,03eh,02ah,04ch
 	defb 03eh,025h,0feh			; newline
 	defb 071h,037h,02eh,033h,027h,04bh,044h,03eh,039h,026h,0e6h,0feh			; newline
 	defb 0f8h,054h,0f8h,023h,03dh,0f8h,02fh,0f8h,02dh,051h,029h,030h,028h,037h,048h,04fh
@@ -756,7 +817,9 @@ text_887b:
 	defb 082h,041h,034h,061h,04ch,036h,02dh,04dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,04fh,03dh,093h,087h,090h,0d2h,082h,03eh,0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh
 	defb 051h,0feh			; newline
-	defb 02ah,064h,071h,037h,026h,04dh,0e6h,002h,010h,03ah,026h,04dh,03eh,05ah,05dh,0e6h
+	defb 02ah,064h,071h,037h,026h,04dh,0e6h,002h
+	abyte tile_ascii "F"
+	defb 03ah,026h,04dh,03eh,05ah,05dh,0e6h
 	defb 0feh			; newline
 	defb 026h,026h,02ah,0e4h,0e4h,0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh,05dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh,03dh,0f8h,04fh,051h,0beh,089h,082h,030h,04fh
@@ -769,7 +832,11 @@ text_8bda:
 	defb 02eh,04eh,02ah,04bh,03fh,038h,071h,067h,030h,04ch,030h,04ah,027h,038h,029h,047h
 	defb 0feh			; newline
 	defb 071h,037h,026h,034h,038h,02eh,04fh,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 084h,0a9h,03eh,01ch,01fh,018h,018h,013h,018h,011h,000h,017h,00bh,018h,0feh			; newline
+	defb 084h,0a9h,03eh
+	abyte tile_ascii "RUNNING"
+	defb 000h
+	abyte tile_ascii "MAN"
+	defb 0feh			; newline
 	defb 0f8h,035h,0f8h,00ch,0ebh,08bh,0d1h,0adh,0f8h,041h,039h,0a5h,082h,09ch,081h,05dh
 	defb 0e6h,0feh			; newline
 	defb 084h,0a9h,03dh,0f8h,041h,03ah,036h,026h,037h,02eh,04eh,04dh,02ah,039h,0e1h,0fch,002h			; wait for a key, clear the box, new type
@@ -794,9 +861,16 @@ text_8cbf:
 	defb 08ah,085h,0feh			; newline
 	defb 092h,03ah,038h,04dh,038h,03eh,0e1h,0feh			; newline
 	defb 029h,0f8h,03eh,03dh,0f8h,066h,03eh,0e1h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 01dh,019h,016h,013h,00eh,000h,01dh,018h,00bh,015h,00fh,0fch			; wait for a key, clear the box, new type
-	defb 0d7h,0e4h,0e4h,0e4h,01dh,018h,00bh,015h,00fh,0e1h,0feh			; newline
+	defb 076h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0feh			; newline
+	abyte tile_ascii "SOLID"
+	defb 000h
+	abyte tile_ascii "SNAKE"
+	defb 0fch			; wait for a key, clear the box, new type
+	defb 0d7h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0feh			; newline
 	defb 090h,0ebh,08fh,053h,09ch,0beh,03ah,043h,02dh,034h,0e4h,0e4h,0feh			; newline
 	defb 039h,05bh,0e1h,0fch			; wait for a key, clear the box, new type
 	defb 076h,0e4h,0e4h,0e4h,0f8h,024h,03ah,026h,033h,026h,05dh,052h,05dh,04fh,027h,0e1h
@@ -807,17 +881,28 @@ text_8d27:
 	defb 0e4h,0e4h,0e4h,0bfh,0ebh,0beh,0ebh,0e4h,093h,0a6h,0cfh,0c5h,0e1h,0fch			; wait for a key, clear the box, new type
 	defb 0d8h,033h,03dh,0f8h,07dh,04ch,05dh,0e6h,0feh			; newline
 	defb 086h,091h,097h,051h,0f8h,038h,02dh,061h,04dh,093h,0a6h,0cfh,0c5h,02fh,0e6h,0feh			; newline
-	defb 010h,019h,022h,000h,012h,019h,01fh,018h,00eh,00fh,01ch,0e0h,0ffh			; end, the box closes after a delay
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUNDER"
+	defb 0e0h,0ffh			; end, the box closes after a delay
 ; 8D64h. Box text.
 text_8d64:
-	defb 0d8h,029h,04eh,03eh,01ch,00fh,00eh,000h,00ch,016h,00bh,01dh,01eh,00fh,01ch,0feh			; no type byte, default speed; newline
+	defb 0d8h,029h,04eh,03eh
+	abyte tile_ascii "RED"
+	defb 000h
+	abyte tile_ascii "BLASTER"
+	defb 0feh			; no type byte, default speed; newline
 	defb 02eh,04eh,060h,0f8h,057h,02dh,043h,026h,0e6h,029h,04eh,03dh,0b0h,0a9h,097h,0ebh
 	defb 0bch,0feh			; newline
 	defb 060h,049h,071h,02ch,04ch,0a7h,0d2h,082h,0a7h,030h,037h,048h,04fh,027h,0ffh			; end, the box closes after a delay
 ; 8D95h. Box text.
 text_8d95:
-	defb 0dah,043h,071h,037h,034h,05ch,0e6h,01dh,018h,00bh,015h,00fh,0e0h,0feh			; no type byte, default speed; newline
-	defb 029h,04eh,03eh,01ah,01ch,00fh,00eh,00bh,01eh,019h,01ch,0e6h,0feh			; newline
+	defb 0dah,043h,071h,037h,034h,05ch,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0feh			; no type byte, default speed; newline
+	defb 029h,04eh,03eh
+	abyte tile_ascii "PREDATOR"
+	defb 0e6h,0feh			; newline
 	defb 0b4h,0d0h,0adh,0b0h,0a8h,0f8h,04eh,060h,03dh,080h,0adh,0bfh,0cfh,08bh,0d1h,060h
 	defb 03eh,0feh			; newline
 	defb 029h,04eh,03dh,0f8h,004h,03ah,060h,04dh,047h,03dh,03eh,026h,039h,026h,0e6h,0fdh			; wait for a key, clear the box
@@ -827,7 +912,9 @@ text_8d95:
 text_8de4:
 	defb 0d9h,029h,04eh,034h,035h,03eh,044h,071h,0f8h,02ah,0f8h,03ch,0f8h,06ah,03dh,080h			; no type byte, default speed
 	defb 0adh,08ah,0feh			; newline
-	defb 091h,0bfh,08fh,081h,01fh,016h,01eh,01ch,00bh,00ch,019h,022h,0feh			; newline
+	defb 091h,0bfh,08fh,081h
+	abyte tile_ascii "ULTRABOX"
+	defb 0feh			; newline
 	defb 05dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,044h,093h,082h,0a7h,0d2h,082h,029h,02ah,02ah,028h,03dh,0b2h,087h,09ah,0feh			; newline
 	defb 090h,0ebh,0a0h,05dh,0e6h,0fdh			; wait for a key, clear the box
@@ -835,7 +922,9 @@ text_8de4:
 	defb 051h,09dh,089h,0a7h,03ah,029h,047h,028h,0ffh			; end, the box closes after a delay
 ; 8E35h. Box text.
 text_8e35:
-	defb 07eh,025h,071h,0e0h,0e4h,0e4h,0e4h,01dh,018h,00bh,015h,00fh,0e6h,0feh			; no type byte, default speed; newline
+	defb 07eh,025h,071h,0e0h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,0feh			; no type byte, default speed; newline
 	defb 037h,029h,02ch,04eh,059h,072h,0e4h,0e4h,0e4h,034h,071h,034h,0f8h,01ch,0e5h,081h
 	defb 086h,0feh			; newline
 	defb 051h,03fh,02bh,038h,071h,034h,04ah,0e6h,0fdh			; wait for a key, clear the box
@@ -843,9 +932,12 @@ text_8e35:
 ; 8E6Dh. Box text.
 text_8e6d:
 	defb 076h,052h,0e1h,087h,0beh,08ch,0b4h,03ah,080h,0b3h,053h,0e1h,0fch			; no type byte, default speed; wait for a key, clear the box, new type
-	defb 07eh,08bh,0adh,0c3h,081h,032h,052h,060h,047h,026h,026h,0e5h,01dh,018h,00bh,015h
-	defb 00fh,0feh			; newline
-	defb 09eh,0a8h,09bh,053h,0f8h,024h,052h,060h,047h,019h,013h,016h,013h,022h,03dh,0feh			; newline
+	defb 07eh,08bh,0adh,0c3h,081h,032h,052h,060h,047h,026h,026h,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0feh			; newline
+	defb 09eh,0a8h,09bh,053h,0f8h,024h,052h,060h,047h
+	abyte tile_ascii "OILIX"
+	defb 03dh,0feh			; newline
 	defb 08dh,0cfh,088h,081h,0b5h,03eh,0f8h,044h,0b4h,0d2h,082h,0bfh,059h,072h,0e6h,0fdh			; wait for a key, clear the box
 	defb 09eh,0a8h,09bh,03eh,0f8h,06fh,0f8h,031h,064h,02ah,026h,0f8h,04fh,0e5h,09eh,0adh
 	defb 081h,090h,0feh			; newline
@@ -864,8 +956,12 @@ text_8e6d:
 	defb 051h,02ah,02ch,030h,034h,04bh,030h,026h,0e6h,0fdh			; wait for a key, clear the box
 	defb 089h,094h,09fh,038h,026h,027h,095h,09dh,0adh,03dh,0b1h,0ebh,0a0h,0a1h,0ebh,085h
 	defb 0feh			; newline
-	defb 0ebh,03dh,017h,01dh,022h,085h,0ebh,093h,0a7h,0cfh,0b4h,04bh,030h,026h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,017h,01dh,022h,038h,026h,028h,062h,0f8h,035h,0f8h,00ch,0ebh,03dh,099h,0ebh
+	defb 0ebh,03dh
+	abyte tile_ascii "MSX"
+	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,04bh,030h,026h,0fch,002h			; wait for a key, clear the box, new type
+	defb 076h
+	abyte tile_ascii "MSX"
+	defb 038h,026h,028h,062h,0f8h,035h,0f8h,00ch,0ebh,03dh,099h,0ebh
 	defb 0bch,031h,027h,0feh			; newline
 	defb 051h,042h,02eh,04dh,0c3h,08eh,089h,0adh,0e4h,099h,0ebh,0bch,059h,072h,039h,026h
 	defb 0feh			; newline
@@ -878,8 +974,9 @@ text_8e6d:
 	defb 026h,048h,0e4h,0e4h,0e4h,039h,03ah,047h,02bh,026h,037h,029h,04bh,052h,0e0h,0ffh			; end, the box closes after a delay
 ; 8FC4h. Box text.
 text_8fc4:
-	defb 002h,07eh,033h,052h,039h,038h,02eh,04fh,02ah,03dh,027h,0e6h,01dh,018h,00bh,015h			; type 2 (fast)
-	defb 00fh,0fch			; wait for a key, clear the box, new type
+	defb 002h,07eh,033h,052h,039h,038h,02eh,04fh,02ah,03dh,027h,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0fch			; type 2 (fast); wait for a key, clear the box, new type
 	defb 07eh,050h,030h,03eh,0e4h,0e4h,0e4h,02bh,044h,04bh,03dh,0f8h,035h,0f8h,00ch,03ah
 	defb 050h,030h,03dh,0feh			; newline
 	defb 031h,065h,037h,051h,02ah,02dh,037h,026h,034h,052h,059h,072h,0e6h,0feh			; newline
@@ -887,39 +984,54 @@ text_8fc4:
 	defb 059h,072h,053h,02bh,044h,04bh,03eh,050h,030h,051h,0bdh,093h,082h,030h,0e5h,02eh
 	defb 0feh			; newline
 	defb 038h,057h,038h,02ch,09ah,094h,0adh,030h,034h,0e6h,0fdh			; wait for a key, clear the box
-	defb 050h,030h,03eh,0e4h,0e4h,0e4h,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh,01ch
+	defb 050h,030h,03eh,0e4h,0e4h,0e4h
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
 	defb 0feh			; newline
 	defb 051h,085h,0adh,08dh,081h,02fh,032h,034h,02ah,071h,034h,03dh,059h,072h,0e0h,0fdh			; wait for a key, clear the box
 	defb 050h,030h,03dh,0aah,0c1h,0cfh,093h,0aah,0b4h,0ebh,03dh,031h,065h,037h,051h,02eh
 	defb 0feh			; newline
 	defb 026h,036h,03ah,0e6h,0fdh			; wait for a key, clear the box
-	defb 059h,072h,053h,02bh,044h,04bh,03dh,0f8h,039h,0f8h,029h,02ah,034h,035h,03eh,01dh
-	defb 00eh,013h,0feh			; newline
-	defb 048h,018h,00fh,00eh,021h,0e5h,0bfh,0a9h,081h,0adh,0c1h,0a0h,039h,052h,05ch,03ah
+	defb 059h,072h,053h,02bh,044h,04bh,03dh,0f8h,039h,0f8h,029h,02ah,034h,035h,03eh
+	abyte tile_ascii "SDI"
+	defb 0feh			; newline
+	defb 048h
+	abyte tile_ascii "NEDW"
+	defb 0e5h,0bfh,0a9h,081h,0adh,0c1h,0a0h,039h,052h,05ch,03ah
 	defb 0feh			; newline
 	defb 030h,02ah,086h,0d2h,082h,09fh,051h,030h,046h,02fh,039h,02ah,071h,034h,0e0h,0fdh			; wait for a key, clear the box
 	defb 050h,030h,03eh,0f8h,04ah,0f8h,036h,03dh,085h,0aeh,087h,0b4h,0d2h,082h,09dh,082h
 	defb 051h,039h,0feh			; newline
 	defb 053h,030h,039h,053h,04bh,0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
-	defb 017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh,01ch,03dh,085h,081h,0a7h,0d2h,082h
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
+	defb 03dh,085h,081h,0a7h,0d2h,082h
 	defb 0feh			; newline
 	defb 051h,036h,05fh,02dh,034h,0e6h,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,03dh,083h
 	defb 0feh			; newline
 	defb 0adh,0b4h,0d2h,051h,027h,02dh,039h,053h,04bh,0fch,002h			; wait for a key, clear the box, new type
 	defb 076h,0c6h,093h,0aah,0beh,0cfh,090h,0e6h,0feh			; newline
 	defb 029h,0f8h,03eh,053h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,051h,0e1h,0fch,002h			; wait for a key, clear the box, new type
-	defb 07eh,033h,027h,059h,072h,0e6h,061h,027h,030h,037h,047h,019h,013h,016h,013h,022h
-	defb 03dh,0feh			; newline
+	defb 07eh,033h,027h,059h,072h,0e6h,061h,027h,030h,037h,047h
+	abyte tile_ascii "OILIX"
+	defb 03dh
+	defb 0feh			; newline
 	defb 08dh,0cfh,088h,081h,0b5h,051h,050h,034h,033h,027h,038h,032h,052h,02ah,04bh,059h
 	defb 0feh			; newline
 	defb 072h,0e0h,0fdh			; wait for a key, clear the box
 	defb 094h,08fh,0ebh,08bh,0d0h,053h,099h,08bh,060h,0f8h,024h,052h,05dh,03dh,047h,0e4h
 	defb 0e4h,0feh			; newline
-	defb 050h,030h,053h,0f8h,045h,0f8h,007h,0f8h,034h,0f8h,04bh,060h,010h,019h,022h,03ah
+	defb 050h,030h,053h,0f8h,045h,0f8h,007h,0f8h,034h,0f8h,04bh,060h
+	abyte tile_ascii "FOX"
+	defb 03ah
 	defb 0f8h,07bh,0f8h,071h,030h,034h,0feh			; newline
 	defb 02ah,04bh,059h,072h,0fch,002h			; wait for a key, clear the box, new type
 	defb 076h,025h,03dh,0f8h,028h,03dh,093h,081h,0a9h,0e0h,0e4h,0e4h,0e4h,0fch			; wait for a key, clear the box, new type
-	defb 07eh,01dh,018h,00bh,015h,00fh,0e6h,09eh,0a8h,09bh,02ah,04bh,0e5h,026h,048h,094h
+	defb 07eh
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,09eh,0a8h,09bh,02ah,04bh,0e5h,026h,048h,094h
 	defb 08fh,0feh			; newline
 	defb 0ebh,08bh,0d0h,02ah,04bh,025h,05ah,02ah,071h,034h,09eh,0a8h,09bh,03dh,0aah,0cfh
 	defb 0feh			; newline
@@ -927,10 +1039,14 @@ text_8fc4:
 ; 9182h. Box text.
 text_9182:
 	defb 07eh,08ch,0e5h,08ch,097h,0ebh,087h,0e4h,0e4h,0e4h,0e4h,0fch,003h			; no type byte, default speed; wait for a key, clear the box, new type
-	defb 07eh,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0a3h,091h,053h,02eh,03dh,043h,043h,029h
+	defb 07eh
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0a3h,091h,053h,02eh,03dh,043h,043h,029h
 	defb 0f8h,03eh,0feh			; newline
 	defb 051h,0f8h,018h,03dh,053h,031h,03eh,05ah,03eh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
-	defb 025h,04eh,051h,0e4h,0e4h,017h,00fh,01eh,00bh,016h,051h,036h,02ah,027h,03eh,05ah
+	defb 025h,04eh,051h,0e4h,0e4h
+	abyte tile_ascii "METAL"
+	defb 051h,036h,02ah,027h,03eh,05ah
 	defb 0feh			; newline
 	defb 059h,072h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0a0h,0e5h,0a0h,08ch,0a1h,03dh,083h,0a9h,0adh,041h,03dh,0e4h,0e4h,0e4h,0feh			; newline
@@ -938,7 +1054,11 @@ text_9182:
 	defb 025h,04eh,03dh,099h,085h,081h,0f8h,060h,0f8h,061h,051h,0e4h,0e4h,029h,030h,028h
 	defb 037h,048h,0feh			; newline
 	defb 04dh,0fch			; wait for a key, clear the box, new type
-	defb 076h,08bh,0adh,0aeh,08fh,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh,01ch,03dh
+	defb 076h,08bh,0adh,0aeh,08fh
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
+	defb 03dh
 	defb 099h,0feh			; newline
 	defb 085h,081h,0f8h,060h,0f8h,061h,05dh,039h,0e1h,0fch			; wait for a key, clear the box, new type
 	defb 07eh,050h,030h,03eh,0f8h,031h,03dh,0f8h,046h,03dh,0f8h,04ah,0f8h,036h,03dh,085h
@@ -947,8 +1067,14 @@ text_9182:
 	defb 059h,072h,053h,0e5h,0a0h,08ch,0a1h,03eh,035h,053h,027h,0e6h,0feh			; newline
 	defb 0f8h,04ah,053h,050h,03ah,03dh,02eh,030h,037h,02bh,034h,083h,0a9h,0adh,03dh,034h
 	defb 046h,0feh			; newline
-	defb 03ah,0e4h,0e4h,0e4h,01dh,018h,00bh,015h,00fh,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh,01ch,03dh,099h,085h,081h,0f8h,060h,0f8h,061h,0feh			; newline
+	defb 03ah,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0fch,002h			; wait for a key, clear the box, new type
+	defb 076h
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
+	defb 03dh,099h,085h,081h,0f8h,060h,0f8h,061h,0feh			; newline
 	defb 03eh,0e1h,0fch,003h			; wait for a key, clear the box, new type
 	defb 07eh,08eh,082h,089h,082h,03dh,027h,031h,026h,086h,0d0h,087h,0bfh,03ah,0b0h,0a9h
 	defb 097h,0feh			; newline
@@ -958,12 +1084,20 @@ text_9182:
 	defb 0f8h,041h,03ah,0e4h,0e4h,0e4h,0b0h,0a9h,097h,0ebh,0bch,051h,0e6h,0fbh			; end, wait for a key
 ; 92AEh. Box text.
 text_92ae:
-	defb 0deh,02eh,071h,035h,05dh,0e5h,01dh,018h,00bh,015h,00fh,0e0h,0fbh			; no type byte, default speed; end, wait for a key
+	defb 0deh,02eh,071h,035h,05dh,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0fbh			; no type byte, default speed; end, wait for a key
 ; 92BBh. Box text.
 text_92bb:
-	defb 003h,076h,00ch,013h,011h,000h,00ch,019h,01dh,01dh,0e4h,0e4h,0e4h,0f8h,038h,02bh			; type 3 (slow)
+	defb 003h,076h
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 0e4h,0e4h,0e4h,0f8h,038h,02bh			; type 3 (slow)
 	defb 037h,026h,034h,03dh,02ah,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0feh			; newline
+	defb 0d4h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0feh			; newline
 	defb 04ah,027h,02eh,033h,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,041h,0e4h,0e4h,0e4h
 	defb 0feh			; newline
 	defb 048h,03eh,04ch,047h,061h,071h,037h,02bh,034h,039h,0e6h,050h,034h,030h,03dh,047h
@@ -973,8 +1107,10 @@ text_92ff:
 	defb 076h,084h,0a9h,03eh,004h,0f8h,053h,0f8h,069h,038h,04ch,036h,026h,037h,026h,04dh			; no type byte, default speed
 	defb 080h,087h,0a0h,051h,03eh,04bh,026h,03ah,0feh			; newline
 	defb 02bh,034h,0e6h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,080h,087h,0a0h,0e1h,03eh,04bh,028h,048h,032h,052h,04ah,0e6h,000h,01dh,018h
-	defb 00bh,015h,00fh,0e5h,0feh			; newline
+	defb 0d4h,080h,087h,0a0h,0e1h,03eh,04bh,028h,048h,032h,052h,04ah,0e6h,000h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h
+	defb 0feh			; newline
 	defb 0e4h,0e4h,0e4h,026h,035h,061h,0e5h,0f8h,03ah,093h,082h,03dh,085h,081h,085h,0adh
 	defb 0e5h,092h,0adh,08bh,0d2h,0adh,0feh			; newline
 	defb 051h,0f8h,063h,050h,071h,034h,047h,03dh,03eh,0ebh,0f8h,038h,0e4h,0e4h,0e4h,0f8h,03ah,0f8h,02fh,03ah
@@ -992,15 +1128,22 @@ text_92ff:
 	defb 029h,043h,028h,034h,035h,03dh,0a5h,0cfh,086h,0d1h,082h,051h,0a4h,081h,081h,091h
 	defb 0e5h,044h,034h,030h,037h,0feh			; newline
 	defb 02ch,04eh,04dh,047h,03dh,03eh,088h,0adh,0a7h,0d2h,087h,060h,047h,085h,097h,060h
-	defb 047h,0e5h,01dh,00fh,022h,0feh			; newline
+	defb 047h,0e5h
+	abyte tile_ascii "SEX"
+	defb 0feh			; newline
 	defb 060h,047h,039h,026h,0e6h,0feh			; newline
-	defb 034h,05dh,03fh,038h,036h,0e4h,0e4h,0e4h,021h,00bh,01ch,0e8h,0f8h,03ah,08eh,082h
+	defb 034h,05dh,03fh,038h,036h,0e4h,0e4h,0e4h
+	abyte tile_ascii "WAR"
+	defb 0e8h,0f8h,03ah,08eh,082h
 	defb 0e9h,05dh,0e0h,0fdh			; wait for a key, clear the box
 	defb 050h,034h,030h,03eh,029h,0f8h,03eh,04bh,03ah,033h,03dh,0f8h,02fh,051h,025h,034h
 	defb 028h,037h,026h,04dh,03dh,05dh,04ah,0feh			; newline
 	defb 029h,0f8h,03eh,04bh,03dh,0f8h,038h,02bh,053h,026h,051h,039h,0e6h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,0afh,0b6h,0adh,0f8h,01ah,02bh,061h,04ch,02ah,0e1h,000h,00ch,013h,011h,000h
-	defb 00ch,019h,01dh,01dh,0fch			; wait for a key, clear the box, new type
+	defb 076h,0afh,0b6h,0adh,0f8h,01ah,02bh,061h,04ch,02ah,0e1h,000h
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 0fch			; wait for a key, clear the box, new type
 	defb 0d4h,029h,0f8h,03eh,047h,025h,03dh,02eh,061h,047h,034h,035h,051h,0f8h,018h,034h
 	defb 05dh,04fh,027h,0e1h,0feh			; newline
 	defb 0f8h,035h,0f8h,00ch,085h,0cfh,089h,087h,060h,0f8h,038h,043h,04eh,034h,0f8h,03ah,08eh
@@ -1037,7 +1180,11 @@ text_92ff:
 	defb 036h,0e6h,086h,08ah,09eh,02ah,04bh,0feh			; newline
 	defb 0b4h,0a4h,082h,03ah,039h,04dh,034h,046h,03ah,0e5h,080h,087h,0a0h,051h,03eh,04bh
 	defb 027h,034h,046h,03ah,0e5h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,00ch,013h,011h,000h,00ch,019h,01dh,01dh,0e5h,086h,08ah,09eh,051h
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 0e5h,086h,08ah,09eh,051h
 	defb 034h,029h,031h,0e0h,0fch			; wait for a key, clear the box, new type
 	defb 0d4h,061h,035h,04bh,053h,02ah,071h,037h,047h,050h,04eh,050h,04eh,03dh,034h,034h
 	defb 02ah,026h,03eh,029h,050h,04bh,0feh			; newline
@@ -1050,7 +1197,9 @@ text_92ff:
 	defb 076h,0a9h,081h,0aeh,081h,047h,025h,04dh,0e6h,0feh			; newline
 	defb 084h,0a9h,03eh,0e4h,0e4h,0f8h,052h,0f8h,038h,051h,025h,026h,030h,037h,026h,04dh
 	defb 0e6h,0fch			; wait for a key, clear the box, new type
-	defb 0d4h,01dh,018h,00bh,015h,00fh,0e5h,050h,02ah,071h,034h,0e6h,0feh			; newline
+	defb 0d4h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,050h,02ah,071h,034h,0e6h,0feh			; newline
 	defb 050h,034h,030h,053h,086h,08ah,09eh,051h,087h,098h,082h,02ah,04bh,085h,081h,09dh
 	defb 082h,030h,037h,048h,04fh,0feh			; newline
 	defb 027h,0e6h,047h,038h,0b4h,0d2h,082h,085h,0adh,03dh,04ah,030h,044h,05dh,0feh			; newline
@@ -1067,37 +1216,58 @@ text_92ff:
 	defb 0e4h,0e4h,0e4h,025h,052h,034h,03dh,02eh,038h,062h,05dh,0e6h,0fch,002h			; wait for a key, clear the box, new type
 	defb 0d4h,050h,034h,030h,047h,0f8h,028h,03ah,03eh,025h,048h,043h,04ch,051h,029h,02ah
 	defb 031h,0e6h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,071h,0e0h,0feh			; newline
+	abyte tile_ascii "SNAKE"
+	defb 071h,0e0h,0feh			; newline
 	defb 0e4h,0e4h,0e4h,02eh,052h,061h,02eh,033h,02fh,026h,057h,03dh,034h,034h,02ah,026h
 	defb 05dh,0e6h,0feh			; newline
 	defb 081h,0cfh,085h,081h,02bh,04ch,03dh,0e4h,0e4h,0e4h,02eh,026h,071h,0e0h,0e0h,0fbh			; end, wait for a key
 ; 9770h. Box text that no traced table points at. It follows the text before it.
 unrefd_9770:
-	defb 003h,0d4h,01dh,018h,00bh,015h,00fh,0e0h,0e0h,0ffh			; type 3 (slow); end, the box closes after a delay
+	defb 003h,0d4h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0e0h,0ffh			; type 3 (slow); end, the box closes after a delay
 ; 977Ah. Box text that no traced table points at. It follows the text before it.
 unrefd_977a:
 	defb 003h,0d4h,043h,05dh,05dh,0e4h,0e4h,0e4h,043h,05dh,043h,05dh,0e4h,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
 ; 978Ah. Box text that no traced table points at. It follows the text before it.
 unrefd_978a:
-	defb 003h,0d4h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,043h,05dh,05dh,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
+	defb 003h,0d4h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,043h,05dh,05dh,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
 ; 979Ah. Box text.
 text_979a:
-	defb 002h,07fh,01dh,018h,00bh,015h,00fh,0e0h,02eh,03dh,017h,00fh,01eh,00bh,016h,000h			; type 2 (fast)
-	defb 011h,00fh,0feh			; newline
-	defb 00bh,01ch,03ah,099h,085h,081h,0f8h,060h,0f8h,061h,039h,05ch,039h,026h,050h,0e6h
+	defb 002h,07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,02eh,03dh
+	abyte tile_ascii "METAL"
+	defb 000h			; type 2 (fast)
+	abyte tile_ascii "GE"
+	defb 0feh			; newline
+	abyte tile_ascii "AR"
+	defb 03ah,099h,085h,081h,0f8h,060h,0f8h,061h,039h,05ch,039h,026h,050h,0e6h
 	defb 0feh			; newline
 	defb 029h,026h,066h,04eh,0f8h,00fh,0f8h,01ah,03dh,03fh,038h,04ch,04ah,053h,04ch,05dh
 	defb 0e0h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,010h,019h,022h,02ah,0e1h,0e4h,0e4h,0e4h,061h,02eh,03ah,026h,04dh,0e1h,0fch			; wait for a key, clear the box, new type
-	defb 07fh,031h,055h,0f8h,00bh,028h,04dh,02fh,0e5h,01dh,018h,00bh,015h,00fh,0e6h,0feh			; newline
+	defb 076h
+	abyte tile_ascii "FOX"
+	defb 02ah,0e1h,0e4h,0e4h,0e4h,061h,02eh,03ah,026h,04dh,0e1h,0fch			; wait for a key, clear the box, new type
+	defb 07fh,031h,055h,0f8h,00bh,028h,04dh,02fh,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,0feh			; newline
 	defb 08bh,0d2h,082h,0a1h,0adh,03dh,0bch,080h,051h,0f8h,07dh,071h,037h,02eh,026h,0e0h
 	defb 0ffh			; end, the box closes after a delay
 ; 9802h. Box text.
 text_9802:
-	defb 002h,07fh,01dh,018h,00bh,015h,00fh,0e0h,0feh			; type 2 (fast); newline
-	defb 084h,0a9h,047h,0e4h,0e4h,02eh,03dh,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh
+	defb 002h,07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0feh			; type 2 (fast); newline
+	defb 084h,0a9h,047h,0e4h,0e4h,02eh,03dh
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEA"
 	defb 0feh			; newline
-	defb 01ch,047h,0a0h,085h,08bh,038h,03eh,035h,053h,027h,0e6h,0fdh			; wait for a key, clear the box
+	abyte tile_ascii "R"
+	defb 047h,0a0h,085h,08bh,038h,03eh,035h,053h,027h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,072h,0f8h,05ch,03dh,086h,0d2h,082h,09bh,038h,099h,081h,0c1h,087h,085h,0adh
 	defb 051h,0f8h,063h,0feh			; newline
 	defb 025h,050h,032h,037h,048h,04dh,0e0h,0ffh			; end, the box closes after a delay
@@ -1109,35 +1279,55 @@ text_9844:
 	defb 0a7h,0adh,0b0h,059h,072h,039h,026h,02ah,0ffh			; end, the box closes after a delay
 ; 9866h. Box text.
 text_9866:
-	defb 07fh,01dh,018h,00bh,015h,00fh,0e6h,03fh,02fh,030h,064h,04ch,05dh,039h,0e4h,0e4h			; no type byte, default speed
+	defb 07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,03fh,02fh,030h,064h,04ch,05dh,039h,0e4h,0e4h			; no type byte, default speed
 	defb 0e4h,0feh			; newline
 	defb 02eh,03dh,0b4h,0a6h,081h,0b1h,0adh,03dh,0f8h,046h,060h,0e4h,0e4h,0e4h,08ch,0bbh
 	defb 060h,0feh			; newline
 	defb 061h,027h,05dh,0e1h,0fch,003h			; wait for a key, clear the box, new type
 	defb 076h,090h,086h,0adh,0e4h,09bh,0c8h,081h,093h,02ah,0fch			; wait for a key, clear the box, new type
-	defb 07fh,010h,019h,022h,000h,012h,019h,01fh,018h,00eh,08ah,081h,089h,082h,03dh,0a6h
+	defb 07fh
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUND"
+	defb 08ah,081h,089h,082h,03dh,0a6h
 	defb 081h,0feh			; newline
 	defb 0bdh,0a8h,0e6h,084h,0a9h,03eh,029h,043h,028h,038h,048h,04eh,04dh,0f8h,028h,051h
 	defb 0f8h,031h,0feh			; newline
 	defb 043h,035h,03ah,030h,037h,026h,034h,0e0h,0fch,002h			; wait for a key, clear the box, new type
-	defb 076h,010h,019h,022h,0e0h,086h,08ah,09eh,03dh,02ch,02fh,04ch,02bh,071h,034h,08bh
+	defb 076h
+	abyte tile_ascii "FOX"
+	defb 0e0h,086h,08ah,09eh,03dh,02ch,02fh,04ch,02bh,071h,034h,08bh
 	defb 0d2h,0feh			; newline
 	defb 082h,097h,051h,034h,034h,02bh,02bh,039h,029h,030h,037h,048h,04dh,071h,0e0h,0fch,002h			; wait for a key, clear the box, new type
-	defb 07fh,01dh,018h,00bh,015h,00fh,0e0h,0feh			; newline
-	defb 010h,019h,022h,03dh,08bh,0d2h,082h,0b2h,082h,03dh,038h,027h,038h,02fh,051h,029h
+	defb 07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0feh			; newline
+	abyte tile_ascii "FOX"
+	defb 03dh,08bh,0d2h,082h,0b2h,082h,03dh,038h,027h,038h,02fh,051h,029h
 	defb 0feh			; newline
 	defb 047h,026h,030h,04eh,0e0h,0fbh			; end, wait for a key
 ; 990Ch. Box text.
 text_990c:
-	defb 07fh,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
-	defb 061h,027h,048h,04bh,010h,019h,022h,03dh,08bh,0d2h,082h,0b2h,082h,051h,049h,05ah
+	defb 07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
+	defb 061h,027h,048h,04bh
+	abyte tile_ascii "FOX"
+	defb 03dh,08bh,0d2h,082h,0b2h,082h,051h,049h,05ah
 	defb 04dh,0f8h,028h,053h,02bh,034h,0feh			; newline
 	defb 04bh,030h,026h,039h,0fch,003h			; wait for a key, clear the box, new type
-	defb 076h,010h,019h,022h,0e4h,0e4h,0e4h,039h,05bh,05dh,0e1h,0fch			; wait for a key, clear the box, new type
+	defb 076h
+	abyte tile_ascii "FOX"
+	defb 0e4h,0e4h,0e4h,039h,05bh,05dh,0e1h,0fch			; wait for a key, clear the box, new type
 	defb 07fh,084h,0a9h,03eh,0e4h,0e4h,029h,0f8h,03eh,038h,035h,053h,071h,037h,0e5h,09bh
 	defb 087h,0b3h,091h,039h,0f8h,076h,0f8h,02fh,03ah,0feh			; newline
 	defb 025h,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 00ch,013h,011h,000h,00ch,019h,01dh,01dh,03eh,029h,0f8h,03eh,03ah,038h,071h,037h
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 03eh,029h,0f8h,03eh,03ah,038h,071h,037h
 	defb 03eh,034h,052h,039h,04dh,0b4h,0feh			; newline
 	defb 0d2h,082h,085h,0adh,03ah,031h,054h,039h,02ah,036h,034h,02ah,047h,030h,04eh,052h
 	defb 053h,0e6h,0feh			; newline
@@ -1174,14 +1364,16 @@ text_990c:
 	defb 0f8h,038h,02bh,037h,03eh,026h,02dh,039h,026h,0e6h,084h,0a9h,034h,035h,0e5h,0f8h,03ah,08eh
 	defb 082h,048h,03ah,03eh,0f8h,03ah,0feh			; newline
 	defb 0f8h,02fh,053h,09ah,091h,0a5h,082h,039h,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 00ch,019h,01dh,01dh,03eh,084h,0a9h,034h,035h,03ah,034h,034h,02ah,027h,0f8h,02fh,051h
+	abyte tile_ascii "BOSS"
+	defb 03eh,084h,0a9h,034h,035h,03ah,034h,034h,02ah,027h,0f8h,02fh,051h
 	defb 025h,034h,028h,037h,02ch,0feh			; newline
 	defb 04eh,04dh,0e6h,047h,071h,037h,0f8h,038h,043h,04eh,034h,093h,082h,08eh,082h,09dh
 	defb 0adh,098h,082h,051h,057h,043h,0feh			; newline
 	defb 02ah,031h,02eh,038h,03eh,060h,02bh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0e4h,0e4h,0e4h,084h,0a9h,03eh,0f8h,03ah,0f8h,02fh,060h,0f8h,038h,043h,04eh,037h
 	defb 0e4h,0e4h,0f8h,03ah,0f8h,02fh,060h,0f8h,024h,03bh,0e6h,0feh			; newline
-	defb 01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,084h,0a9h,034h,035h,03eh,034h,034h,02ah
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,084h,0a9h,034h,035h,03eh,034h,034h,02ah
 	defb 027h,030h,02ah,0e4h,0e4h,0feh			; newline
 	defb 034h,034h,02ah,027h,030h,02ah,039h,026h,0e6h,0f8h,052h,051h,0e4h,0e4h,043h,030h
 	defb 037h,0e5h,0f8h,051h,051h,030h,025h,0feh			; newline
@@ -1191,30 +1383,40 @@ text_990c:
 	defb 07fh,084h,0a9h,03ah,03eh,0b8h,081h,081h,0adh,0b0h,0e4h,081h,0adh,0e4h,080h,087h
 	defb 08bh,0d2h,0adh,053h,03ah,0f8h,01bh,0feh			; newline
 	defb 026h,05dh,0fch			; wait for a key, clear the box, new type
-	defb 076h,010h,019h,022h,0e5h,0f8h,07fh,0f8h,031h,030h,04fh,0e6h,084h,0a9h,03eh,02dh
+	defb 076h
+	abyte tile_ascii "FOX"
+	defb 0e5h,0f8h,07fh,0f8h,031h,030h,04fh,0e6h,084h,0a9h,03eh,02dh
 	defb 071h,030h,037h,029h,0f8h,03eh,03dh,04ah,027h,0feh			; newline
 	defb 03ah,03eh,039h,04bh,052h,0fch,003h			; wait for a key, clear the box, new type
 	defb 07fh,033h,03dh,02eh,038h,062h,0e4h,0e4h,0e4h,025h,03dh,0f8h,035h,041h,044h,048h
 	defb 056h,03ah,047h,071h,037h,026h,02ch,0feh			; newline
-	defb 0e4h,0e4h,0e4h,027h,043h,02ch,048h,04eh,04ah,0e5h,01dh,018h,00bh,015h,00fh,0e6h
+	defb 0e4h,0e4h,0e4h,027h,043h,02ch,048h,04eh,04ah,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h
 	defb 0feh			; newline
 	defb 0e4h,0e4h,0e4h,09bh,0c8h,0adh,03dh,086h,08fh,081h,051h,027h,04bh,054h,04dh,039h
 	defb 04ah,0fch,002h			; wait for a key, clear the box, new type
 	defb 076h,09bh,0c8h,0adh,03dh,086h,08fh,081h,0e1h,0e0h,0e4h,0e4h,033h,027h,02ah,0e0h
 	defb 0feh			; newline
-	defb 010h,019h,022h,05dh,071h,034h,03dh,02ah,0e4h,0e4h,025h,03dh,0a0h,08dh,0adh,03eh
+	abyte tile_ascii "FOX"
+	defb 05dh,071h,034h,03dh,02ah,0e4h,0e4h,025h,03dh,0a0h,08dh,0adh,03eh
 	defb 0fch			; wait for a key, clear the box, new type
 	defb 07fh,084h,0a9h,03dh,050h,053h,043h,043h,03dh,0b8h,081h,08bh,0d2h,082h,02fh,0e4h
 	defb 0e4h,0e4h,0feh			; newline
-	defb 02fh,02bh,03ah,026h,02ch,05bh,0e6h,01dh,018h,00bh,015h,00fh,0fch			; wait for a key, clear the box, new type
+	defb 02fh,02bh,03ah,026h,02ch,05bh,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0fch			; wait for a key, clear the box, new type
 	defb 076h,03fh,038h,04ch,059h,072h,039h,026h,05bh,0e5h,09bh,0a6h,0adh,087h,0e6h,0feh			; newline
 	defb 045h,02eh,027h,060h,094h,08fh,0ebh,08bh,0d0h,053h,043h,071h,037h,026h,04dh,0fch,003h			; wait for a key, clear the box, new type
 	defb 07fh,0e4h,0e4h,0e4h,094h,08fh,0ebh,08bh,0d0h,0e4h,0e4h,0e4h,0fch,003h			; wait for a key, clear the box, new type
-	defb 07fh,0e4h,0e4h,0e4h,025h,04ch,053h,038h,027h,0e4h,0e4h,0e4h,01dh,018h,00bh,015h
-	defb 00fh,0fbh			; end, wait for a key
+	defb 07fh,0e4h,0e4h,0e4h,025h,04ch,053h,038h,027h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; end, wait for a key
 ; 9C93h. Box text.
 text_9c93:
-	defb 002h,07fh,01dh,018h,00bh,015h,00fh,0e0h,0feh			; type 2 (fast); newline
+	defb 002h,07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0feh			; type 2 (fast); newline
 	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,03eh,047h,04bh,071h,037h,026h,02ch,05ch,0e5h,0feh			; newline
 	defb 0e4h,0e4h,0e4h,048h,02dh,0f8h,024h,03bh,053h,026h,026h,0e0h,0ffh			; end, the box closes after a delay
 ; 9CB9h. Box text.
@@ -1223,7 +1425,9 @@ text_9cb9:
 	defb 0e4h,0e4h,0e4h,08fh,09eh,053h,02bh,04eh,034h,071h,0e0h,0ffh			; end, the box closes after a delay
 ; 9CCFh. Box text.
 text_9ccf:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e1h,0e0h,0ffh			; type 2 (fast); end, the box closes after a delay
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0e0h,0ffh			; type 2 (fast); end, the box closes after a delay
 ; 9CD9h. Box text.
 text_9cd9:
 	defb 002h,078h,09ch,0a7h,05dh,050h,071h,0e4h,0e4h,034h,031h,02ah,071h,034h,03dh,04ah			; type 2 (fast)
@@ -1236,14 +1440,17 @@ text_9ceb:
 text_9cfd:
 	defb 003h,078h,043h,05dh,0a4h,082h,08bh,0d2h,087h,03ah,03eh,0f8h,069h,03ah,0f8h,01bh,027h			; type 3 (slow)
 	defb 050h,0e6h,0feh			; newline
-	defb 01dh,018h,00bh,015h,00fh,0ffh			; end, the box closes after a delay
+	abyte tile_ascii "SNAKE"
+	defb 0ffh			; end, the box closes after a delay
 ; 9D17h. Box text.
 text_9d17:
 	defb 003h,076h,026h,02eh,027h,02ah,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
 	defb 086h,0a7h,08ch,093h,03eh,03ah,056h,039h,026h,02fh,0ffh			; end, the box closes after a delay
 ; 9D2Ch. Box text.
 text_9d2c:
-	defb 077h,057h,02ch,04fh,027h,05dh,071h,034h,039h,0e5h,01dh,018h,00bh,015h,00fh,0e4h			; no type byte, default speed
+	defb 077h,057h,02ch,04fh,027h,05dh,071h,034h,039h,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h			; no type byte, default speed
 	defb 0e4h,0e4h,0feh			; newline
 	defb 061h,027h,05dh,0e1h,0feh			; newline
 	defb 047h,027h,026h,035h,061h,0e4h,0e4h,0bfh,08fh,081h,041h,047h,061h,04bh,039h,026h
@@ -1269,7 +1476,9 @@ text_9db5:
 	defb 043h,035h,053h,026h,039h,02ch,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,03dh,02eh
 	defb 030h,034h,085h,0ebh,093h,0a7h,0cfh,0feh			; newline
 	defb 0b4h,05dh,0e6h,0feh			; newline
-	defb 033h,03dh,043h,043h,017h,01dh,022h,03ah,02fh,030h,02eh,052h,060h,044h,04fh,0ffh			; end, the box closes after a delay
+	defb 033h,03dh,043h,043h
+	abyte tile_ascii "MSX"
+	defb 03ah,02fh,030h,02eh,052h,060h,044h,04fh,0ffh			; end, the box closes after a delay
 ; 9DF8h. Box text.
 text_9df8:
 	defb 077h,050h,02ah,071h,034h,0e4h,0e4h,0e4h,04ah,030h,071h,0ffh			; no type byte, default speed; end, the box closes after a delay
@@ -1280,7 +1489,9 @@ text_9e04:
 ; 9E19h. Box text.
 text_9e19:
 	defb 077h,02eh,0e5h,02eh,04eh,03eh,0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
-	defb 033h,027h,02ah,0e5h,01dh,018h,00bh,015h,00fh,03dh,0f8h,019h,027h,0f8h,07dh,04ch
+	defb 033h,027h,02ah,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 03dh,0f8h,019h,027h,0f8h,07dh,04ch
 	defb 05dh,071h,0e0h,0feh			; newline
 	defb 02eh,04eh,03eh,043h,054h,04eh,047h,039h,02ch,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh
 	defb 03dh,02eh,030h,034h,085h,0ebh,0feh			; newline
@@ -1294,7 +1505,11 @@ text_9e6c:
 	defb 076h,042h,04bh,071h,0e5h,04ah,02ch,0f8h,018h,04dh,052h,05dh,0e4h,0e4h,0e4h,09eh			; no type byte, default speed
 	defb 0a8h,09bh,0f8h,054h,0f8h,023h,03dh,08ah,081h,0feh			; newline
 	defb 0adh,053h,030h,04dh,02fh,04eh,037h,026h,04dh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 02eh,02eh,0e5h,015h,013h,019h,000h,017h,00bh,01ch,020h,03dh,09bh,0a8h,097h,0ebh
+	defb 02eh,02eh,0e5h
+	abyte tile_ascii "KIO"
+	defb 000h
+	abyte tile_ascii "MARV"
+	defb 03dh,09bh,0a8h,097h,0ebh
 	defb 0a0h,053h,0ffh			; end, the box closes after a delay
 ; 9EA6h. Box text.
 text_9ea6:
@@ -1322,19 +1537,31 @@ text_9f00:
 text_9f21:
 	defb 078h,060h,047h,0e4h,0e4h,0e4h,085h,0a9h,03dh,03dh,02eh,030h,034h,0b1h,0ebh,0a0h			; no type byte, default speed
 	defb 03eh,044h,052h,039h,051h,0f8h,014h,0feh			; newline
-	defb 071h,034h,050h,0e6h,03ch,0e5h,01dh,018h,00bh,015h,00fh,0e1h,0ffh			; end, the box closes after a delay
+	defb 071h,034h,050h,0e6h,03ch,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0ffh			; end, the box closes after a delay
 ; 9F46h. Box text.
 text_9f46:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e1h,0e4h,0e4h,0e4h,061h,02eh,026h,071h,034h			; type 2 (fast)
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0e4h,0e4h,0e4h,061h,02eh,026h,071h,034h			; type 2 (fast)
 	defb 03dh,0e1h,0feh			; newline
-	defb 03ch,06fh,0e5h,01dh,018h,00bh,015h,00fh,053h,026h,039h,026h,050h,0e0h,0ffh			; end, the box closes after a delay
+	defb 03ch,06fh,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 053h,026h,039h,026h,050h,0e0h,0ffh			; end, the box closes after a delay
 ; 9F68h. Box text.
 text_9f68:
-	defb 077h,0e4h,0e4h,0e4h,01dh,018h,00bh,015h,00fh,0e1h,0e4h,0e4h,0e4h,03ah,056h,04bh			; no type byte, default speed
+	defb 077h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0e4h,0e4h,0e4h,03ah,056h,04bh			; no type byte, default speed
 	defb 04eh,034h,02ah,0e1h,0ffh			; end, the box closes after a delay
 ; 9F7Dh. Box text.
 text_9f7d:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e0h,01dh,018h,00bh,015h,00fh,0e0h,0feh			; type 2 (fast); newline
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0feh			; type 2 (fast); newline
 	defb 0e4h,0e4h,0e4h,0a4h,082h,08bh,0d2h,087h,03dh,0a3h,087h,08eh,087h,051h,030h,037h
 	defb 034h,03dh,03ah,03fh,061h,0feh			; newline
 	defb 026h,050h,0e4h,0e4h,0e4h,0e4h,0ffh			; end, the box closes after a delay
@@ -1358,11 +1585,15 @@ text_9fea:
 ; 9FFCh. Box text.
 text_9ffc:
 	defb 002h,07ch,059h,072h,0e5h,0f8h,025h,03eh,050h,034h,030h,03ch,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	defb 029h,02fh,02bh,03ah,0e5h,01dh,018h,00bh,015h,00fh,0fbh			; end, wait for a key
+	defb 029h,02fh,02bh,03ah,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; end, wait for a key
 ; A017h. Box text.
 text_a017:
-	defb 002h,07ch,0f8h,044h,0b4h,0d2h,082h,0bfh,044h,034h,026h,04ah,0e6h,01dh,018h,00bh			; type 2 (fast)
-	defb 015h,00fh,0e5h,0feh			; newline
+	defb 002h,07ch,0f8h,044h,0b4h,0d2h,082h,0bfh,044h,034h,026h,04ah,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h			; type 2 (fast)
+	defb 0feh			; newline
 	defb 03eh,048h,02ch,050h,034h,071h,037h,02bh,037h,0e0h,0fbh			; end, wait for a key
 ; A036h. Box text.
 text_a036:
@@ -1426,24 +1657,38 @@ text_a1c6:
 	defb 003h,07ch,0e4h,0e4h,0e4h,09bh,0a6h,0adh,087h,0e4h,0e4h,0e4h,0ffh			; type 3 (slow); end, the box closes after a delay
 ; A1D3h. Box text.
 text_a1d3:
-	defb 002h,07eh,01dh,018h,00bh,015h,00fh,0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h,07eh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
 ; A1DDh. Box text.
 text_a1dd:
 	defb 003h,076h,0e4h,0e4h,0e4h,0e4h,0a1h,08fh,0a8h,0e4h,0e4h,0afh,080h,0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; A1ECh. Box text.
 text_a1ec:
-	defb 002h,07fh,01dh,018h,00bh,015h,00fh,071h,0e0h,0e0h,084h,0a9h,05dh,0e6h,0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,0e4h,011h,01ch,00fh,023h,000h,010h,019h,022h,05dh,0e0h,0fbh			; end, wait for a key
+	defb 002h,07fh
+	abyte tile_ascii "SNAKE"
+	defb 071h,0e0h,0e0h,084h,0a9h,05dh,0e6h,0feh			; type 2 (fast); newline
+	defb 0e4h,0e4h,0e4h,0e4h
+	abyte tile_ascii "GREY"
+	defb 000h
+	abyte tile_ascii "FOX"
+	defb 05dh,0e0h,0fbh			; end, wait for a key
 ; A20Ah. Box text.
 text_a20a:
-	defb 003h,076h,011h,01ch,00fh,023h,0e4h,0e4h,000h,010h,019h,022h,0e4h,0e4h,0e4h,0e4h			; type 3 (slow)
+	defb 003h,076h
+	abyte tile_ascii "GREY"
+	defb 0e4h,0e4h,000h
+	abyte tile_ascii "FOX"
+	defb 0e4h,0e4h,0e4h,0e4h			; type 3 (slow)
 	defb 0fbh			; end, wait for a key
 ; A21Bh. Box text.
 text_a21b:
 	defb 07fh,02bh,02fh,043h,03ah,02eh,03dh,099h,08bh,03eh,050h,034h,04bh,032h,052h,0e0h			; no type byte, default speed
 	defb 0e0h,0feh			; newline
 	defb 0c6h,093h,0aah,0beh,0cfh,090h,03eh,0f8h,07bh,04eh,037h,026h,02ch,0e6h,0fdh			; wait for a key, clear the box
-	defb 061h,027h,05dh,0e5h,01dh,018h,00bh,015h,00fh,0e1h,0a0h,085h,08bh,03dh,04ah,030h
+	defb 061h,027h,05dh,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0a0h,085h,08bh,03dh,04ah,030h
 	defb 044h,05dh,0e6h,0feh			; newline
 	defb 02eh,02eh,03eh,0f8h,018h,03dh,053h,030h,037h,048h,071h,037h,047h,026h,026h,0e6h
 	defb 0feh			; newline
@@ -1453,16 +1698,22 @@ text_a21b:
 	defb 050h,02ah,071h,034h,039h,0e4h,0e4h,0e4h,099h,099h,099h,0c8h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; A295h. Box text.
 text_a295:
-	defb 003h,076h,010h,019h,022h,0e0h,0e4h,0e4h,0e4h,0e4h,084h,0a9h,03eh,025h,02bh,04bh			; type 3 (slow)
+	defb 003h,076h
+	abyte tile_ascii "FOX"
+	defb 0e0h,0e4h,0e4h,0e4h,0e4h,084h,0a9h,03eh,025h,02bh,04bh			; type 3 (slow)
 	defb 046h,052h,05ch,071h,0e0h,0fbh			; end, wait for a key
 ; A2ABh. Box text.
 text_a2ab:
-	defb 002h,07eh,029h,0ebh,026h,0e0h,01dh,018h,00bh,015h,00fh,0feh			; type 2 (fast); newline
+	defb 002h,07eh,029h,0ebh,026h,0e0h
+	abyte tile_ascii "SNAKE"
+	defb 0feh			; type 2 (fast); newline
 	defb 0e4h,0e4h,0e4h,047h,027h,05dh,046h,059h,072h,0e0h,0feh			; newline
 	defb 031h,02eh,030h,048h,031h,043h,032h,037h,02ch,04eh,0fbh			; end, wait for a key
 ; A2CDh. Box text.
 text_a2cd:
-	defb 003h,07ch,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h,07ch
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; A2D9h. Box text.
 text_a2d9:
 	defb 003h,076h,050h,02ah,071h,034h,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
@@ -1516,7 +1767,8 @@ text_a386:
 text_a45f:
 	defb 002h,076h,0e4h,0e4h,0e4h,094h,08fh,0ebh,08bh,0d0h,0e6h,08ch,088h,0ebh,093h,051h			; type 2 (fast)
 	defb 048h,046h,037h,061h,027h,030h,037h,0feh			; newline
-	defb 01dh,01eh,00ch,039h,052h,02ah,03ah,0e1h,0feh			; newline
+	abyte tile_ascii "STB"
+	defb 039h,052h,02ah,03ah,0e1h,0feh			; newline
 	defb 026h,02ch,04bh,0f8h,04ah,053h,050h,060h,047h,084h,0a7h,0adh,0c4h,0cfh,087h,08dh
 	defb 0adh,08bh,0d1h,038h,047h,039h,0feh			; newline
 	defb 04dh,038h,08fh,081h,0b0h,082h,053h,026h,026h,052h,059h,072h,039h,026h,03dh,02ah
@@ -1532,7 +1784,9 @@ text_a4d6:
 	defb 003h,076h,0f8h,07eh,0e4h,0e4h,0e4h,0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; A4DFh. Box text.
 text_a4df:
-	defb 002h,07ch,01dh,018h,00bh,015h,00fh,0e5h,029h,02ch,02fh,052h,03eh,026h,04dh,03dh			; type 2 (fast)
+	defb 002h,07ch
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,029h,02ch,02fh,052h,03eh,026h,04dh,03dh			; type 2 (fast)
 	defb 0e1h,0fbh			; end, wait for a key
 ; A4F1h. Box text.
 text_a4f1:
@@ -1589,7 +1843,8 @@ text_a666:
 	defb 0e4h,0e4h,0e4h,050h,034h,030h,034h,035h,03eh,08dh,0adh,08bh,0d1h,088h,0adh,051h
 	defb 027h,062h,050h,04eh,0e5h,0feh			; newline
 	defb 0a7h,09bh,0d1h,0ebh,0b5h,095h,087h,03ah,02fh,04eh,0e4h,0e4h,0e4h,0feh			; newline
-	defb 01dh,01eh,00ch,03ah,0f8h,049h,04dh,030h,02ah,039h,02ah,071h,034h,03dh,04ah,0e6h
+	abyte tile_ascii "STB"
+	defb 03ah,0f8h,049h,04dh,030h,02ah,039h,02ah,071h,034h,03dh,04ah,0e6h
 	defb 0fdh			; wait for a key, clear the box
 	defb 060h,047h,0e5h,089h,082h,085h,081h,03eh,030h,037h,039h,026h,050h,0e6h,0feh			; newline
 	defb 0f8h,003h,0f8h,03eh,03dh,0f8h,07eh,03dh,0f8h,02eh,030h,02ah,030h,04bh,039h,02ah
@@ -1615,12 +1870,14 @@ text_a746:
 	defb 003h,076h,0e4h,0e4h,0e4h,039h,053h,026h,093h,081h,0a9h,05dh,0fbh			; type 3 (slow); end, wait for a key
 ; A753h. Box text.
 text_a753:
-	defb 002h,07ch,0e4h,0e4h,0e4h,026h,02bh,043h,030h,074h,027h,0e6h,01dh,018h,00bh,015h			; type 2 (fast)
-	defb 00fh,0fbh			; end, wait for a key
+	defb 002h,07ch,0e4h,0e4h,0e4h,026h,02bh,043h,030h,074h,027h,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; type 2 (fast); end, wait for a key
 ; A765h. Box text.
 text_a765:
 	defb 002h,07eh,029h,027h,0e0h,0e4h,0e4h,0e4h,094h,08fh,0ebh,08bh,0d0h,0e5h,0feh			; type 2 (fast); newline
-	defb 01dh,018h,00bh,015h,00fh,0e0h,0fbh			; end, wait for a key
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0fbh			; end, wait for a key
 ; A77Bh. Box text.
 text_a77b:
 	defb 003h,07ch,04ah,02ch,0b2h,0bfh,0b4h,060h,0e4h,0e4h,0e4h,0fbh			; type 3 (slow); end, wait for a key
@@ -1630,11 +1887,14 @@ text_a787:
 	defb 0e4h,0e4h,0e4h,0c6h,093h,0aah,0c2h,0c9h,0cfh,090h,0fbh			; end, wait for a key
 ; A79Fh. Box text.
 text_a79f:
-	defb 002h,07eh,02bh,044h,03eh,02ah,050h,04bh,052h,039h,0e5h,01dh,018h,00bh,015h,00fh			; type 2 (fast)
-	defb 0fbh			; end, wait for a key
+	defb 002h,07eh,02bh,044h,03eh,02ah,050h,04bh,052h,039h,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; type 2 (fast); end, wait for a key
 ; A7B0h. Box text.
 text_a7b0:
-	defb 002h,07ch,01dh,018h,00bh,015h,00fh,0e5h,026h,033h,054h,043h,030h,074h,027h,0e0h			; type 2 (fast)
+	defb 002h,07ch
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,026h,033h,054h,043h,030h,074h,027h,0e0h			; type 2 (fast)
 	defb 0feh			; newline
 	defb 09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,038h,02eh,04fh,041h,0fbh			; end, wait for a key
 ; A7CEh. Box text.
@@ -1653,7 +1913,9 @@ text_a810:
 	defb 037h,031h,031h,047h,027h,0e0h,0fbh			; end, wait for a key
 ; A82Bh. Box text.
 text_a82b:
-	defb 002h,07eh,043h,071h,037h,02ch,04eh,0e0h,01dh,018h,00bh,015h,00fh,0e5h,0feh			; type 2 (fast); newline
+	defb 002h,07eh,043h,071h,037h,02ch,04eh,0e0h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0feh			; type 2 (fast); newline
 	defb 025h,052h,034h,03ah,050h,034h,031h,047h,052h,053h,025h,04dh,0fbh			; end, wait for a key
 ; A847h. Box text.
 text_a847:
@@ -1664,18 +1926,24 @@ text_a847:
 text_a861:
 	defb 002h,07ch,025h,039h,034h,03dh,025h,038h,03ah,036h,026h,037h,026h,02ch,050h,0e5h			; type 2 (fast)
 	defb 0feh			; newline
-	defb 01dh,018h,00bh,015h,00fh,0fbh			; end, wait for a key
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; end, wait for a key
 ; A878h. Box text.
 text_a878:
 	defb 003h,076h,094h,08fh,0ebh,08bh,0d0h,0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; A881h. Box text.
 text_a881:
 	defb 002h,07ch,0e4h,0e4h,0e4h,033h,027h,04ah,0e5h,0f8h,021h,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	defb 01dh,01eh,00ch,086h,0d2h,087h,081h,0adh,03dh,094h,08fh,0ebh,08bh,0d0h,0e4h,09eh
+	abyte tile_ascii "STB"
+	defb 086h,0d2h,087h,081h,0adh,03dh,094h,08fh,0ebh,08bh,0d0h,0e4h,09eh
 	defb 0a8h,089h,0c2h,0c8h,0fbh			; end, wait for a key
 ; A8A5h. Box text.
 text_a8a5:
-	defb 002h,07ch,01dh,019h,016h,013h,00eh,000h,01dh,018h,00bh,015h,00fh,03ch,0e4h,0e4h			; type 2 (fast)
+	defb 002h,07ch
+	abyte tile_ascii "SOLID"
+	defb 000h
+	abyte tile_ascii "SNAKE"
+	defb 03ch,0e4h,0e4h			; type 2 (fast)
 	defb 0e4h,0feh			; newline
 	defb 029h,034h,053h,026h,029h,027h,047h,03dh,03eh,0f8h,059h,059h,0e6h,086h,0d2h,082h
 	defb 0a7h,0d2h,087h,030h,037h,0feh			; newline
@@ -1720,7 +1988,8 @@ text_a9a8:
 	defb 089h,0aeh,08fh,0a0h,08dh,0adh,086h,03dh,027h,046h,02eh,044h,08bh,0d1h,0b4h,0d1h
 	defb 091h,051h,030h,037h,0feh			; newline
 	defb 029h,026h,037h,04ah,02ah,071h,034h,050h,0e6h,0feh			; newline
-	defb 01dh,018h,00bh,015h,00fh,0e5h,0a0h,08dh,0adh,086h,02ah,030h,037h,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0a0h,08dh,0adh,086h,02ah,030h,037h,0e4h,0e4h,0e4h
 	defb 0fbh			; end, wait for a key
 ; A9E8h. Box text.
 text_a9e8:
@@ -1728,7 +1997,9 @@ text_a9e8:
 	defb 0fbh			; end, wait for a key
 ; A9F9h. Box text.
 text_a9f9:
-	defb 002h,07ch,01dh,018h,00bh,015h,00fh,0e5h,0f8h,01ch,03dh,038h,02eh,04fh,09eh,0a8h			; type 2 (fast)
+	defb 002h,07ch
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0f8h,01ch,03dh,038h,02eh,04fh,09eh,0a8h			; type 2 (fast)
 	defb 09bh,03eh,0bfh,0b4h,04ah,0e6h,0feh			; newline
 	defb 08fh,0abh,0ebh,0beh,0a8h,03dh,0f8h,062h,03ah,0f8h,044h,02bh,039h,087h,0a9h,0bdh
 	defb 08ch,053h,025h,04dh,052h,05dh,02dh,0feh			; newline
@@ -1797,8 +2068,10 @@ text_ab9d:
 	defb 034h,031h,02ah,04dh,0fbh			; end, wait for a key
 ; ABBAh. Box text.
 text_abba:
-	defb 078h,0e4h,0e4h,0e4h,044h,052h,039h,0e5h,031h,052h,05dh,03dh,03ch,0e6h,01dh,018h			; no type byte, default speed
-	defb 00bh,015h,00fh,0e1h,0fbh			; end, wait for a key
+	defb 078h,0e4h,0e4h,0e4h,044h,052h,039h,0e5h,031h,052h,05dh,03dh,03ch,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h			; no type byte, default speed
+	defb 0fbh			; end, wait for a key
 ; ABCFh. Box text.
 text_abcf:
 	defb 076h,026h,048h,0e4h,0e4h,0e4h,0feh			; no type byte, default speed; newline
@@ -1812,7 +2085,9 @@ text_abf3:
 	defb 003h,076h,033h,027h,05dh,0e4h,0e4h,0e4h,09dh,0ebh,0a7h,0ebh,0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; AC01h. Box text.
 text_ac01:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e1h,043h,02fh,02ah,0e4h,0e4h,0e4h,050h,034h			; type 2 (fast)
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,043h,02fh,02ah,0e4h,0e4h,0e4h,050h,034h			; type 2 (fast)
 	defb 030h,051h,0e1h,0fbh			; end, wait for a key
 ; AC15h. Box text.
 text_ac15:
@@ -1838,7 +2113,9 @@ text_ac7c:
 	defb 0fbh			; end, wait for a key
 ; AC8Dh. Box text.
 text_ac8d:
-	defb 002h,078h,034h,031h,02ah,071h,034h,050h,0e5h,01dh,018h,00bh,015h,00fh,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h,078h,034h,031h,02ah,071h,034h,050h,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; type 2 (fast); end, wait for a key
 ; AC9Ch. Box text.
 text_ac9c:
 	defb 003h,076h,0e4h,0e4h,0e4h,0e4h,0fbh			; type 3 (slow); end, wait for a key
@@ -1858,7 +2135,9 @@ text_accf:
 	defb 04ah,02ah,071h,034h,0fbh			; end, wait for a key
 ; ACE4h. Box text.
 text_ace4:
-	defb 078h,01dh,018h,00bh,015h,00fh,0e5h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,02eh			; no type byte, default speed
+	defb 078h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,09eh,0a8h,09bh,0f8h,054h,0f8h,023h,03dh,02eh			; no type byte, default speed
 	defb 038h,05dh,02dh,061h,0e4h,0e4h,0e4h,0feh			; newline
 	defb 0bfh,0b4h,04bh,030h,026h,050h,0fbh			; end, wait for a key
 ; AD03h. Box text.
@@ -1919,7 +2198,9 @@ text_ae7d:
 	defb 078h,093h,082h,090h,0d2h,082h,02fh,04eh,04dh,038h,026h,02dh,039h,026h,02ah,04bh			; no type byte, default speed
 	defb 08bh,0d1h,082h,099h,08ch,082h,0feh			; newline
 	defb 02ah,028h,04dh,050h,03ch,0e6h,0feh			; newline
-	defb 002h,005h,001h,0e4h,008h,007h,03ch,0e6h,01dh,018h,00bh,015h,00fh,0fbh			; end, wait for a key
+	defb 002h,005h,001h,0e4h,008h,007h,03ch,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; end, wait for a key
 ; AEA9h. Box text.
 text_aea9:
 	defb 078h,033h,04eh,02ah,04bh,0e5h,085h,0ebh,0bch,051h,089h,0c4h,0ebh,030h,037h,029h			; no type byte, default speed
@@ -1927,7 +2208,9 @@ text_aea9:
 	defb 085h,0ebh,0bch,005h,0e5h,036h,02ah,071h,037h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; AECBh. Box text.
 text_aecb:
-	defb 078h,059h,072h,025h,03ch,0e5h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,043h,034h			; no type byte, default speed
+	defb 078h,059h,072h,025h,03ch,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,043h,034h			; no type byte, default speed
 	defb 025h,038h,060h,0fbh			; end, wait for a key
 ; AEDFh. Box text.
 text_aedf:
@@ -1952,18 +2235,26 @@ text_af36:
 	defb 003h,078h,0e4h,0e4h,0e4h,0e4h,050h,02ah,071h,034h,050h,0fbh			; type 3 (slow); end, wait for a key
 ; AF42h. Box text.
 text_af42:
-	defb 003h,076h,02eh,035h,04bh,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
+	defb 003h,076h,02eh,035h,04bh
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
 	defb 0f8h,03bh,0f8h,049h,0c7h,081h,0adh,093h,03ah,093h,082h,090h,0d0h,087h,0fbh			; end, wait for a key
 ; AF5Fh. Box text.
 text_af5f:
-	defb 003h,077h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,025h,026h,02ah,050h,04bh,05ah			; type 3 (slow)
+	defb 003h,077h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,025h,026h,02ah,050h,04bh,05ah			; type 3 (slow)
 	defb 0e5h,0feh			; newline
 	defb 0f8h,028h,0f8h,069h,0f8h,07dh,04ch,05dh,039h,0fbh			; end, wait for a key
 ; AF7Bh. Box text.
 text_af7b:
-	defb 003h,077h,04ah,030h,0e4h,0e4h,0e4h,019h,01ah,00fh,01ch,00bh,01eh,013h,019h,018h			; type 3 (slow)
-	defb 0feh			; newline
-	defb 013h,018h,01eh,01ch,01fh,00eh,00fh,000h,010h,001h,002h,005h,085h,081h,08bh,0fdh			; wait for a key, clear the box
+	defb 003h,077h,04ah,030h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OPERATION"
+	defb 0feh			; type 3 (slow); newline
+	abyte tile_ascii "INTRUDE"
+	defb 000h
+	abyte tile_ascii "F"
+	defb 001h,002h,005h,085h,081h,08bh,0fdh			; wait for a key, clear the box
 	defb 047h,027h,026h,035h,061h,0e5h,085h,087h,095h,0adh,031h,04dh,0e6h,02bh,044h,03dh
 	defb 0feh			; newline
 	defb 095h,0adh,0a0h,03eh,0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,03ah,0f8h,03bh,0f8h,049h,0e5h
@@ -1971,7 +2262,8 @@ text_af7b:
 	defb 0a6h,090h,02fh,04eh,037h,026h,04dh,090h,0cbh,089h,03dh,0f8h,038h,0f8h,05ch,0f8h,00fh,0f8h,01ah,086h
 	defb 0feh			; newline
 	defb 084h,0e4h,09eh,0a8h,09bh,051h,0b8h,0cfh,08bh,0d1h,031h,04dh,02eh,038h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e5h,089h,0adh,085h,081h,03dh,08bh,0adh,09ch,081h,086h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,089h,0adh,085h,081h,03dh,08bh,0adh,09ch,081h,086h
 	defb 0feh			; newline
 	defb 0f8h,057h,0f8h,043h,03eh,052h,03dh,027h,08dh,0adh,08ah,0ebh,03dh,08ch,081h,0cfh
 	defb 090h,051h,0feh			; newline
@@ -2036,11 +2328,15 @@ text_b182:
 	defb 026h,052h,05dh,039h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; B19Dh. Box text.
 text_b19d:
-	defb 003h,077h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
+	defb 003h,077h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0feh			; type 3 (slow); newline
 	defb 0f8h,01ch,057h,03dh,091h,082h,08bh,0adh,03eh,08bh,0d1h,082h,099h,08ch,082h,0feh			; newline
 	defb 002h,005h,001h,0e4h,009h,006h,060h,029h,02eh,039h,027h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0e4h,0e4h,0e4h,089h,082h,082h,0adh,051h,026h,03dh,04dh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B1D9h. Tile string.
 str_b1d9:
 	defb 051h,0e5h,095h,0d1h,082h,08bh,0d1h,030h,034h,0e6h,0ffh			; end
@@ -2264,13 +2560,16 @@ str_b3d3:
 	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,0ffh			; end
 ; B3DAh. Tile string.
 str_b3da:
-	defb 00ch,002h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
+	abyte tile_ascii "B"
+	defb 002h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
 ; B3E3h. Tile string.
 str_b3e3:
-	defb 00ch,003h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
+	abyte tile_ascii "B"
+	defb 003h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
 ; B3ECh. Tile string.
 str_b3ec:
-	defb 00ch,004h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
+	abyte tile_ascii "B"
+	defb 004h,000h,0a9h,0ebh,08bh,0d2h,0adh,0ffh			; end
 ; B3F5h. Tile string.
 str_b3f5:
 	defb 0b8h,0adh,0a3h,087h,0ffh			; end
@@ -2299,7 +2598,7 @@ table_b3fa:
 	defw 0b429h
 ; B424h. Dictionary string (macro code).
 word_b424:
-	defb 01dh,018h,00bh,015h,00fh			; "SNAKE"
+	abyte tile_ascii "SNAKE"
 word_b429:
 	defb 0ffh			; end
 ; B42Ah. Dictionary string (macro code).
@@ -2328,25 +2627,31 @@ word_b44e:
 	defb 0c6h,093h,0aah,0ffh			; end
 ; B452h. Dictionary string (macro code).
 word_b452:
-	defb 010h,019h,022h,0ffh			; end; "FOX"
+	abyte tile_ascii "FOX"
+	defb 0ffh			; end
 ; B456h. Dictionary string (macro code).
 word_b456:
-	defb 00ch,019h,01dh,01dh,0ffh			; end; "BOSS"
+	abyte tile_ascii "BOSS"
+	defb 0ffh			; end
 ; B45Bh. Dictionary string (macro code).
 word_b45b:
-	defb 00ch,016h,00bh,00dh,015h,0ffh			; end; "BLACK"
+	abyte tile_ascii "BLACK"
+	defb 0ffh			; end
 ; B461h. Dictionary string (macro code).
 word_b461:
-	defb 00dh,019h,01ah,0ffh			; end; "COP"
+	abyte tile_ascii "COP"
+	defb 0ffh			; end
 ; B465h. Dictionary string (macro code).
 word_b465:
 	defb 0a6h,0adh,095h,0adh,0b0h,0ffh			; end
 ; B46Bh. Dictionary string (macro code).
 word_b46b:
-	defb 01ch,00fh,00eh,0ffh			; end; "RED"
+	abyte tile_ascii "RED"
+	defb 0ffh			; end
 ; B46Fh. Dictionary string (macro code).
 word_b46f:
-	defb 00ch,019h,022h,0ffh			; end; "BOX"
+	abyte tile_ascii "BOX"
+	defb 0ffh			; end
 ; B473h. Dictionary string (macro code).
 word_b473:
 	defb 0c5h,0a9h,0bbh,08fh,0ebh,0ffh			; end
@@ -2382,11 +2687,21 @@ table_b487:
 	defw text_9f7d
 ; B4ADh. Tile list.
 lmmm_b4ad:
-	defb 030h,008h,021h,00fh,00bh,01ah,019h,018h,000h,01dh,00fh,016h,00fh,00dh,01eh,0feh			; row at the next X, Y; "WEAPON SELECT"
-	defb 088h,060h,019h,01ah,01eh,013h,019h,018h,0ffh			; end; "OPTION"
+	defb 030h,008h
+	abyte tile_ascii "WEAPON"
+	defb 000h
+	abyte tile_ascii "SELECT"
+	defb 0feh			; row at the next X, Y
+	defb 088h,060h
+	abyte tile_ascii "OPTION"
+	defb 0ffh			; end
 ; B4C6h. Tile list.
 lmmm_b4c6:
-	defb 020h,008h,00fh,01bh,01fh,013h,01ah,017h,00fh,018h,01eh,000h,01dh,00fh,016h,00fh,00dh,01eh,0ffh			; end; "EQUIPMENT SELECT"
+	defb 020h,008h
+	abyte tile_ascii "EQUIPMENT"
+	defb 000h
+	abyte tile_ascii "SELECT"
+	defb 0ffh			; end
 ; B4D9h. 14 words, each a text or script in this pair.
 table_b4d9:
 	defw str_b4f5
@@ -2446,8 +2761,12 @@ table_b4fe:
 	defw str_b4f5
 ; B546h. Tile string.
 str_b546:
-	defb 099h,0adh,0bch,0aeh,0adh,000h,000h,0e8h,0c0h,0a9h,0cfh,08fh,017h,00ah,003h,010h
-	defb 0e9h,0feh			; next row
+	defb 099h,0adh,0bch,0aeh,0adh,000h,000h,0e8h,0c0h,0a9h,0cfh,08fh
+	abyte tile_ascii "M"
+	defb 00ah,003h
+	abyte tile_ascii "F"
+	defb 0e9h
+	defb 0feh			; next row
 	defb 080h,0a1h,0a7h,085h,0f8h,016h,0f8h,06fh,08dh,081h,08bh,086h,0c4h,08ch,093h,0a8h
 	defb 038h,030h,037h,08ah,081h,0a5h,082h,0feh			; next row
 	defb 02fh,04eh,037h,026h,04dh,08dh,09fh,084h,0ebh,093h,09eh,090h,0cfh,087h,0c4h,08ch
@@ -2456,17 +2775,23 @@ str_b546:
 	defb 082h,085h,0e6h,0ffh			; end
 ; B59Ah. Tile string.
 str_b59a:
-	defb 08ah,0bfh,09eh,08bh,0adh,0aeh,0adh,000h,0e8h,081h,0adh,0b0h,0a6h,0a0h,017h,002h
+	defb 08ah,0bfh,09eh,08bh,0adh,0aeh,0adh,000h,0e8h,081h,0adh,0b0h,0a6h,0a0h
+	abyte tile_ascii "M"
+	defb 002h
 	defb 002h,0e9h,0feh			; next row
-	defb 080h,0a1h,0a7h,085h,03dh,089h,0aeh,08fh,088h,081h,0a7h,0d2h,082h,01dh,017h,011h
-	defb 0e6h,08bh,0d2h,0cfh,093h,0feh			; next row
+	defb 080h,0a1h,0a7h,085h,03dh,089h,0aeh,08fh,088h,081h,0a7h,0d2h,082h
+	abyte tile_ascii "SMG"
+	defb 0e6h
+	defb 08bh,0d2h,0cfh,093h,0feh			; next row
 	defb 086h,0ebh,051h,029h,030h,036h,05fh,02dh,04dh,038h,09bh,0a8h,084h,0ebh,093h,03ah
 	defb 039h,04dh,0e6h,08ah,081h,0feh			; next row
 	defb 0a9h,0adh,08ah,0ebh,08eh,082h,090h,0d0h,087h,085h,0e6h,08fh,09eh,09dh,086h,0d1h
 	defb 082h,085h,0e6h,0ffh			; end
 ; B5EDh. Tile string.
 str_b5ed:
-	defb 0b0h,0a9h,097h,0ebh,0bch,000h,000h,0e8h,017h,007h,009h,0e9h,0feh			; next row
+	defb 0b0h,0a9h,097h,0ebh,0bch,000h,000h,0e8h
+	abyte tile_ascii "M"
+	defb 007h,009h,0e9h,0feh			; next row
 	defb 080h,0a1h,0a7h,085h,08dh,081h,0e5h,090h,0d0h,087h,099h,091h,08bh,0adh,085h,0adh
 	defb 08bh,086h,099h,09ch,0adh,0feh			; next row
 	defb 08bh,0d1h,0a7h,0d1h,082h,0b8h,0adh,0e6h,0b4h,0a1h,0adh,03ah,093h,082h,08fh,091h
@@ -2485,7 +2810,9 @@ str_b63b:
 	defb 098h,082h,0e6h,0ffh			; end
 ; B690h. Tile string.
 str_b690:
-	defb 0a7h,0a2h,089h,0adh,09fh,08ah,081h,0a8h,000h,0e8h,017h,005h,008h,0bch,0a6h,0b2h
+	defb 0a7h,0a2h,089h,0adh,09fh,08ah,081h,0a8h,000h,0e8h
+	abyte tile_ascii "M"
+	defb 005h,008h,0bch,0a6h,0b2h
 	defb 0adh,0e9h,0feh			; next row
 	defb 08bh,0d1h,0f8h,057h,0a2h,087h,08bh,08dh,0adh,0f8h,022h,0f8h,078h,09dh,082h,08bh
 	defb 086h,03ah,04ah,04ch,099h,0cfh,08bh,0d0h,0feh			; next row
@@ -2501,7 +2828,9 @@ str_b6e7:
 	defb 087h,0a3h,087h,0e6h,0ffh			; end
 ; B70Eh. Tile string.
 str_b70e:
-	defb 0b4h,0a6h,081h,000h,000h,0e8h,017h,000h,008h,009h,0e9h,0feh			; next row
+	defb 0b4h,0a6h,081h,000h,000h,0e8h
+	abyte tile_ascii "M"
+	defb 000h,008h,009h,0e9h,0feh			; next row
 	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08dh,0cfh,093h,0e5h,09dh,09bh,087h,060h,0f8h,032h,0f8h,02eh,051h
 	defb 0f8h,07dh,04dh,038h,0feh			; next row
 	defb 085h,081h,08bh,0d1h,082h,0e6h,08fh,0adh,090h,086h,053h,025h,04eh,062h,0a9h,0ebh
@@ -2510,11 +2839,19 @@ str_b70e:
 	defb 089h,08dh,0cfh,093h,085h,0e6h,0ffh			; end
 ; B761h. Tile string.
 str_b761:
-	defb 0a0h,0a7h,0d2h,087h,0f8h,008h,0aeh,08ch,000h,0e8h,00bh,00ch,00dh,000h,017h,003h
-	defb 006h,00bh,003h,0e9h,0feh			; next row
+	defb 0a0h,0a7h,0d2h,087h,0f8h,008h,0aeh,08ch,000h,0e8h
+	abyte tile_ascii "ABC"
+	defb 000h
+	abyte tile_ascii "M"
+	defb 003h
+	defb 006h
+	abyte tile_ascii "A"
+	defb 003h,0e9h,0feh			; next row
 	defb 0c1h,082h,0bch,082h,090h,0adh,080h,091h,0f8h,06fh,08bh,0d1h,0a7h,0d1h,082h,0b8h
 	defb 0adh,0e6h,0bdh,087h,099h,091h,0feh			; next row
-	defb 031h,04dh,038h,00dh,018h,002h,0aeh,08ch,051h,02ah,058h,0f8h,007h,03ah,09bh,0adh
+	defb 031h,04dh,038h
+	abyte tile_ascii "CN"
+	defb 002h,0aeh,08ch,051h,02ah,058h,0f8h,007h,03ah,09bh,0adh
 	defb 08bh,0d1h,091h,031h,04dh,0e6h,0feh			; next row
 	defb 02ah,058h,0f8h,02eh,060h,03dh,08bh,0a5h,082h,03eh,086h,088h,0adh,0e6h,0ffh			; end
 ; B7B3h. Tile string.
@@ -2530,7 +2867,9 @@ str_b7b3:
 str_b808:
 	defb 085h,0a2h,09bh,0a6h,0ebh,0b4h,0d1h,0e4h,09eh,0cfh,093h,000h,0e8h,09bh,0c8h,0adh
 	defb 093h,0a0h,001h,008h,0e9h,0feh			; next row
-	defb 025h,04bh,049h,04dh,020h,01ch,00bh,017h,03ah,08fh,081h,084h,082h,060h,02bh,04dh
+	defb 025h,04bh,049h,04dh
+	abyte tile_ascii "VRAM"
+	defb 03ah,08fh,081h,084h,082h,060h,02bh,04dh
 	defb 085h,0a2h,09bh,0a6h,0ebh,0feh			; next row
 	defb 0b4h,0d1h,0e4h,09eh,0cfh,093h,0e6h,08bh,0d2h,0cfh,093h,086h,0ebh,060h,08dh,0cfh
 	defb 093h,0e5h,0f8h,032h,0f8h,02eh,051h,0feh			; next row
@@ -2538,7 +2877,11 @@ str_b808:
 	defb 062h,0f8h,018h,028h,039h,02ch,039h,04dh,0e6h,0ffh			; end
 ; B866h. Tile string.
 str_b866:
-	defb 0a6h,081h,08fh,0ebh,000h,000h,0e8h,014h,01ch,000h,01eh,019h,015h,00bh,013h,0e9h
+	defb 0a6h,081h,08fh,0ebh,000h,000h,0e8h
+	abyte tile_ascii "JR"
+	defb 000h
+	abyte tile_ascii "TOKAI"
+	defb 0e9h
 	defb 0e6h,0feh			; next row
 	defb 061h,02eh,03ah,060h,047h,027h,071h,037h,026h,04dh,002h,001h,001h,083h,0adh,0a6h
 	defb 081h,08fh,0ebh,0e6h,0feh			; next row
@@ -2547,16 +2890,24 @@ str_b866:
 str_b89a:
 	defb 08fh,0bdh,089h,000h,000h,0e8h,0a6h,0cfh,086h,0ebh,0e4h,08ch,093h,0a6h,081h,085h
 	defb 0ebh,0e9h,0feh			; next row
-	defb 0b6h,0adh,085h,081h,03ah,03fh,02bh,036h,05fh,02bh,0e5h,01dh,018h,00bh,015h,00fh
-	defb 080h,081h,0a5h,082h,03dh,0feh			; next row
+	defb 0b6h,0adh,085h,081h,03ah,03fh,02bh,036h,05fh,02bh,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 080h
+	defb 081h,0a5h,082h,03dh,0feh			; next row
 	defb 08fh,0bdh,089h,0e6h,089h,0bch,087h,039h,0f8h,03ah,0f8h,02fh,03ah,03eh,081h,086h
 	defb 096h,086h,047h,09ah,091h,0a5h,082h,0feh			; next row
 	defb 0e6h,030h,02ah,030h,0e4h,0e4h,0e4h,0f8h,032h,03dh,08bh,0a5h,082h,09dh,082h,09dh
 	defb 082h,03eh,09bh,0a1h,081h,0e6h,0ffh			; end
 ; B8F2h. Tile string.
 str_b8f2:
-	defb 0c1h,0bbh,0c9h,0e4h,080h,0ebh,09eh,0ebh,000h,000h,0e8h,01dh,0e4h,01ah,0e4h,01dh
-	defb 0e9h,0feh			; next row
+	defb 0c1h,0bbh,0c9h,0e4h,080h,0ebh,09eh,0ebh,000h,000h,0e8h
+	abyte tile_ascii "S"
+	defb 0e4h
+	abyte tile_ascii "P"
+	defb 0e4h
+	abyte tile_ascii "S"
+	defb 0e9h
+	defb 0feh			; next row
 	defb 092h,086h,02ah,04bh,03dh,0b8h,0a1h,0ebh,0b4h,053h,099h,0adh,0b1h,0adh,031h,04dh
 	defb 0c1h,082h,0b8h,0adh,090h,0feh			; next row
 	defb 0d2h,0cfh,086h,0e6h,08ah,081h,0a9h,0adh,093h,0e4h,0c3h,0ebh,093h,094h,0ebh,0e4h
@@ -2568,7 +2919,9 @@ str_b943:
 	defb 0aeh,08ch,09eh,08ch,087h,0e8h,0a6h,081h,080h,0cfh,093h,0e4h,09bh,0cbh,081h,08ch
 	defb 0e4h,09eh,08ch,087h,0e9h,0feh			; next row
 	defb 02eh,04eh,051h,08eh,082h,0beh,031h,04dh,038h,0bch,087h,0aeh,08ch,0e4h,083h,0a7h
-	defb 080h,060h,019h,003h,0b1h,0feh			; next row
+	defb 080h,060h
+	abyte tile_ascii "O"
+	defb 003h,0b1h,0feh			; next row
 	defb 0ebh,0b4h,053h,003h,0bdh,081h,03ah,039h,04ch,0e5h,041h,04ch,0f8h,060h,047h,029h
 	defb 033h,02ch,039h,04ch,08fh,081h,0feh			; next row
 	defb 086h,0d1h,082h,0f8h,028h,0f8h,069h,053h,03dh,063h,04dh,0e6h,0a0h,0a7h,0d2h,087h
@@ -2585,15 +2938,19 @@ str_b99f:
 ; B9E7h. Tile string.
 str_b9e7:
 	defb 08ah,0adh,08eh,0c1h,0adh,0c0h,0feh			; next row
-	defb 02eh,04eh,051h,08eh,082h,0beh,031h,04dh,038h,0f8h,034h,0f8h,046h,060h,03dh,019h
-	defb 003h,0b1h,0ebh,0b4h,053h,003h,0bdh,0feh			; next row
+	defb 02eh,04eh,051h,08eh,082h,0beh,031h,04dh,038h,0f8h,034h,0f8h,046h,060h,03dh
+	abyte tile_ascii "O"
+	defb 003h
+	defb 0b1h,0ebh,0b4h,053h,003h,0bdh,0feh			; next row
 	defb 081h,03ah,039h,04ch,0e5h,041h,04ch,0f8h,060h,047h,029h,033h,02ch,039h,04ch,0f8h,03bh,0f8h,034h,0f8h,028h,0f8h,069h,053h
 	defb 039h,053h,0feh			; next row
 	defb 02ch,039h,04dh,0e6h,0f8h,034h,0f8h,02eh,03ah,0f8h,02eh,053h,04eh,062h,09eh,0adh
 	defb 08fh,0adh,03ah,047h,061h,04dh,0e6h,0ffh			; end
 ; BA39h. Tile string.
 str_ba39:
-	defb 08eh,082h,0aeh,0adh,086h,0d2h,082h,000h,0e8h,095h,089h,08ch,000h,010h,006h,001h
+	defb 08eh,082h,0aeh,0adh,086h,0d2h,082h,000h,0e8h,095h,089h,08ch,000h
+	abyte tile_ascii "F"
+	defb 006h,001h
 	defb 001h,0e9h,0feh			; next row
 	defb 02eh,04eh,051h,036h,02ah,027h,038h,0c5h,0a9h,081h,0a3h,0ebh,051h,0f8h,046h,0f8h,031h,03ah
 	defb 0f8h,02eh,0f8h,007h,0f8h,000h,0f8h,004h,03dh,0feh			; next row
@@ -2647,12 +3004,16 @@ str_bbbc:
 	defb 085h,0ebh,093h,0a7h,0cfh,0b4h,0feh			; next row
 	defb 09eh,0a8h,09bh,03dh,03dh,02eh,030h,034h,0b1h,0ebh,0a0h,085h,0ebh,093h,0a7h,0cfh
 	defb 0b4h,0e6h,02eh,03dh,0f8h,046h,0feh			; next row
-	defb 03ah,019h,013h,016h,013h,022h,03dh,09eh,081h,087h,0aah,09bh,0c9h,0a8h,0a0h,053h
+	defb 03ah
+	abyte tile_ascii "OILIX"
+	defb 03dh,09eh,081h,087h,0aah,09bh,0c9h,0a8h,0a0h,053h
 	defb 02ah,02ch,02fh,04eh,037h,0feh			; next row
 	defb 026h,04dh,0e6h,0ffh			; end
 ; BBF4h. Tile string.
 str_bbf4:
-	defb 085h,0b6h,0b0h,08ch,0a7h,000h,0e8h,01ah,016h,085h,0a8h,000h,09dh,0abh,081h,093h
+	defb 085h,0b6h,0b0h,08ch,0a7h,000h,0e8h
+	abyte tile_ascii "PL"
+	defb 085h,0a8h,000h,09dh,0abh,081h,093h
 	defb 0e9h,0feh			; next row
 	defb 083h,0adh,0f8h,008h,0a7h,0b7h,090h,0ebh,0a0h,099h,081h,0b2h,082h,03dh,0beh,083h
 	defb 0adh,0f8h,06fh,085h,0b6h,0b0h,08ch,0feh			; next row
@@ -2673,7 +3034,9 @@ str_bc4e:
 str_bc94:
 	defb 08ch,0c5h,0a9h,0ebh,000h,000h,0e8h,09fh,08dh,08ch,0e4h,08ch,0c5h,0a9h,0ebh,0e9h
 	defb 0feh			; next row
-	defb 0b4h,0a1h,090h,083h,0ebh,092h,0a8h,0e5h,016h,01ah,0aeh,08ch,051h,036h,02ah,071h
+	defb 0b4h,0a1h,090h,083h,0ebh,092h,0a8h,0e5h
+	abyte tile_ascii "LP"
+	defb 0aeh,08ch,051h,036h,02ah,071h
 	defb 034h,086h,0d2h,082h,097h,0feh			; next row
 	defb 0adh,08dh,081h,03dh,0a6h,0cfh,085h,0ebh,0f8h,06fh,08ch,0c5h,0a9h,0ebh,0e6h,085h
 	defb 086h,0b1h,0adh,086h,0adh,038h,0feh			; next row
@@ -2683,7 +3046,9 @@ str_bc94:
 str_bce7:
 	defb 085h,0ebh,0bch,0feh			; next row
 	defb 0b3h,0adh,0b4h,0bdh,0ebh,0a6h,0adh,0bch,060h,08bh,0a5h,082h,02fh,04eh,037h,026h
-	defb 04dh,013h,00dh,085h,0ebh,0feh			; next row
+	defb 04dh
+	abyte tile_ascii "IC"
+	defb 085h,0ebh,0feh			; next row
 	defb 0bch,0e6h,0ffh			; end
 ; BD04h. Tile string.
 str_bd04:
@@ -2705,7 +3070,10 @@ str_bd46:
 	defb 0bch,0e6h,0ffh			; end
 ; BD68h. Tile string.
 str_bd68:
-	defb 00dh,0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h,00ch,002h,0a4h,095h,0cfh,093h,0e9h
+	abyte tile_ascii "C"
+	defb 0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h
+	abyte tile_ascii "B"
+	defb 002h,0a4h,095h,0cfh,093h,0e9h
 	defb 0feh			; next row
 	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08fh,081h,0a7h,0d2h,087h,03dh,085h,081h,09bh
 	defb 087h,053h,060h,02bh,04dh,0feh			; next row
@@ -2715,7 +3083,10 @@ str_bd68:
 	defb 051h,040h,02ch,045h,0e6h,0ffh			; end
 ; BDBBh. Tile string.
 str_bdbb:
-	defb 00dh,0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h,00ch,003h,0a4h,095h,0cfh,093h,0e9h
+	abyte tile_ascii "C"
+	defb 0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h
+	abyte tile_ascii "B"
+	defb 003h,0a4h,095h,0cfh,093h,0e9h
 	defb 0feh			; next row
 	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08fh,081h,0a7h,0d2h,087h,03dh,085h,081h,09bh
 	defb 087h,053h,060h,02bh,04dh,0feh			; next row
@@ -2725,7 +3096,10 @@ str_bdbb:
 	defb 040h,02ch,045h,0e6h,0ffh			; end
 ; BE0Dh. Tile string.
 str_be0d:
-	defb 00dh,0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h,00ch,004h,0a4h,095h,0cfh,093h,0e9h
+	abyte tile_ascii "C"
+	defb 0a9h,0ebh,08bh,0d2h,0adh,000h,000h,0e8h
+	abyte tile_ascii "B"
+	defb 004h,0a4h,095h,0cfh,093h,0e9h
 	defb 0feh			; next row
 	defb 08bh,0d2h,0cfh,093h,086h,0ebh,060h,08fh,081h,0a7h,0d2h,087h,03dh,085h,081h,09bh
 	defb 087h,053h,060h,02bh,04dh,0feh			; next row

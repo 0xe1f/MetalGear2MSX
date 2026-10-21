@@ -5,6 +5,8 @@
 ; most others are kana and kanji. 76h-7Fh and D4h-DFh draw dictionary string 0-15h of table_b3fa in bank_32_33 (macros). F8h takes the next byte as a plain tile.
 ; FEh newline. FDh wait for a key, clear the box, go on. FCh the same, and a type byte may follow. FFh end, the box closes after a delay. FBh end, wait for a key.
 
+tile_ascii	equ 256-36h		; ABYTE offset: a letter tile is its ASCII code minus 36h (A is 0Bh)
+
 ; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table walk_8000 indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists walk_30 runs; 800Ch is the table of 24h script words find_24 searches; 800Eh is a trigger list word_800e returns; 8010h, 8012h and 8014h are the trigger lists seq_pick runs; 8016h is the script rows_09 hands to bank 09.
 slots_8000:
 	defw lists_8037
@@ -21,8 +23,12 @@ slots_8000:
 	defw text_8018
 ; 8018h. Dialogue text.
 text_8018:
-	defb 002h,076h,02eh,035h,04bh,01dh,019h,016h,013h,00eh,000h,01dh,018h,00bh,015h,00fh			; type 2 (fast)
-	defb 0e6h,0feh			; newline
+	defb 002h,076h,02eh,035h,04bh
+	abyte tile_ascii "SOLID"
+	defb 000h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h			; type 2 (fast)
+	defb 0feh			; newline
 	defb 084h,082h,093h,082h,03ch,053h,026h,043h,031h,0e4h,0e4h,0e4h,0ffh			; end, the box closes after a delay
 ; 8037h. Eight words, one trigger list per index. walk_8000 picks one with lookup_word.
 lists_8037:
@@ -541,27 +547,50 @@ text_85d3:
 	defb 082h,02ah,026h,03eh,036h,09bh,0aah,080h,0e5h,005h,02ah,026h,03eh,0f8h,012h,0f8h,023h,034h
 	defb 0feh			; newline
 	defb 035h,03dh,0f8h,038h,02ah,036h,09bh,0aah,080h,0e6h,0fdh			; wait for a key, clear the box
-	defb 00ch,002h,03eh,0bfh,086h,0e5h,0b8h,0adh,0a3h,087h,089h,0e5h,00ch,003h,03eh,0f8h,034h,0feh			; newline
+	abyte tile_ascii "B"
+	defb 002h,03eh,0bfh,086h,0e5h,0b8h,0adh,0a3h,087h,089h,0e5h
+	abyte tile_ascii "B"
+	defb 003h,03eh,0f8h,034h,0feh			; newline
 	defb 089h,082h,04ah,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 865Dh. Dialogue text.
 text_865d:
 	defb 002h,078h,0b3h,0adh,0b4h,0bdh,0ebh,0beh,0a8h,03ah,03eh,083h,0a9h,0c0h,0ebh,08fh			; type 2 (fast)
 	defb 0ebh,053h,0feh			; newline
 	defb 003h,0f8h,072h,025h,04dh,050h,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,04ah,083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,005h,010h,0e5h,004h,010h,0e5h,003h
-	defb 010h,0feh			; newline
-	defb 0e5h,002h,010h,03ah,0f8h,020h,043h,04ch,0e5h,0f8h,036h,083h,0a9h,0c0h,0ebh,08fh
+	defb 0f8h,04ah,083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,005h
+	abyte tile_ascii "F"
+	defb 0e5h,004h
+	abyte tile_ascii "F"
+	defb 0e5h,003h
+	abyte tile_ascii "F"
+	defb 0feh			; newline
+	defb 0e5h,002h
+	abyte tile_ascii "F"
+	defb 03ah,0f8h,020h,043h,04ch,0e5h,0f8h,036h,083h,0a9h,0c0h,0ebh,08fh
 	defb 0ebh,03eh,0feh			; newline
-	defb 003h,010h,0e5h,00ch,002h,0e5h,00ch,003h,03ah,038h,043h,04dh,03dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 02eh,02eh,03dh,083h,0a9h,0c0h,0ebh,08fh,0ebh,03eh,019h,01fh,01eh,00fh,01ch,0feh			; newline
-	defb 012h,00fh,00bh,020h,00fh,018h,038h,035h,053h,071h,037h,0f8h,027h,0f8h,010h,060h
+	defb 003h
+	abyte tile_ascii "F"
+	defb 0e5h
+	abyte tile_ascii "B"
+	defb 002h,0e5h
+	abyte tile_ascii "B"
+	defb 003h,03ah,038h,043h,04dh,03dh,0e6h,0fdh			; wait for a key, clear the box
+	defb 02eh,02eh,03dh,083h,0a9h,0c0h,0ebh,08fh,0ebh,03eh
+	abyte tile_ascii "OUTER"
+	defb 0feh			; newline
+	abyte tile_ascii "HEAVEN"
+	defb 038h,035h,053h,071h,037h,0f8h,027h,0f8h,010h,060h
 	defb 0feh			; newline
 	defb 04ah,062h,039h,026h,038h,026h,02dh,039h,026h,03dh,04ah,0e6h,0fdh			; wait for a key, clear the box
 	defb 050h,02ah,071h,034h,0e1h,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 86E7h. Dialogue text.
 text_86e7:
-	defb 002h,078h,093h,081h,0a9h,039h,04bh,005h,010h,03ah,025h,04dh,050h,0e6h,0feh			; type 2 (fast); newline
-	defb 005h,010h,03eh,03ch,0f8h,012h,0f8h,023h,034h,035h,03dh,0f8h,038h,02ah,036h,0f8h,01eh,0f8h,069h,039h
+	defb 002h,078h,093h,081h,0a9h,039h,04bh,005h
+	abyte tile_ascii "F"
+	defb 03ah,025h,04dh,050h,0e6h,0feh			; type 2 (fast); newline
+	defb 005h
+	abyte tile_ascii "F"
+	defb 03eh,03ch,0f8h,012h,0f8h,023h,034h,035h,03dh,0f8h,038h,02ah,036h,0f8h,01eh,0f8h,069h,039h
 	defb 0feh			; newline
 	defb 03dh,0fdh			; wait for a key, clear the box
 	defb 05dh,02ah,04bh,08ah,082h,094h,0e5h,08bh,0d2h,087h,0bch,082h,0e5h,0aah,0cfh,085h
@@ -571,8 +600,10 @@ text_86e7:
 	defb 03dh,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 8738h. Dialogue text.
 text_8738:
-	defb 002h,078h,0f8h,00eh,02ah,026h,03dh,0b8h,08ch,093h,08bh,0d1h,0ebh,093h,03eh,00ch			; type 2 (fast)
-	defb 003h,03dh,0b2h,0feh			; newline
+	defb 002h,078h,0f8h,00eh,02ah,026h,03dh,0b8h,08ch,093h,08bh,0d1h,0ebh,093h,03eh
+	abyte tile_ascii "B"
+	defb 003h			; type 2 (fast)
+	defb 03dh,0b2h,0feh			; newline
 	defb 09fh,08bh,0d2h,0a7h,0f8h,02fh,041h,036h,039h,053h,071h,037h,026h,04dh,050h,0e6h
 	defb 0fdh			; wait for a key, clear the box
 	defb 03ah,056h,0f8h,04bh,03ah,036h,02ah,028h,04dh,02dh,061h,0b2h,09fh,08bh,0d2h,0a7h
@@ -599,7 +630,9 @@ text_87ea:
 	defb 002h,078h,02eh,02eh,03dh,0bch,080h,03eh,031h,065h,037h,089h,0adh,0c4h,0d1h,0ebh			; type 2 (fast)
 	defb 08fh,032h,0feh			; newline
 	defb 026h,054h,074h,02fh,04eh,037h,04dh,03dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 033h,04eh,05ch,04eh,03dh,013h,00dh,085h,0ebh,0bch,053h,039h,026h,038h,025h,02dh
+	defb 033h,04eh,05ch,04eh,03dh
+	abyte tile_ascii "IC"
+	defb 085h,0ebh,0bch,053h,039h,026h,038h,025h,02dh
 	defb 0feh			; newline
 	defb 04bh,04eh,039h,026h,050h,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 8825h. Dialogue text.
@@ -611,7 +644,9 @@ text_8825:
 	defb 0fbh			; end, wait for a key
 ; 8859h. Dialogue text.
 text_8859:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e0h,050h,034h,030h,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,050h,034h,030h,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
 	defb 08bh,0d2h,082h,08fh,081h,053h,062h,04eh,035h,072h,071h,037h,036h,02ah,043h,071h
 	defb 0feh			; newline
 	defb 035h,072h,071h,034h,03dh,0e0h,0e0h,034h,031h,02dh,037h,0e0h,0fdh			; wait for a key, clear the box
@@ -631,7 +666,9 @@ text_88af:
 	defb 047h,027h,02dh,061h,0e4h,0e4h,0e4h,033h,027h,05dh,050h,0e0h,0fbh			; end, wait for a key
 ; 88E1h. Dialogue text.
 text_88e1:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e0h,0f8h,006h,0e4h,0e4h,0e4h,0f8h,006h,053h			; type 2 (fast)
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0f8h,006h,0e4h,0e4h,0e4h,0f8h,006h,053h			; type 2 (fast)
 	defb 031h,04dh,03dh,0e6h,0feh			; newline
 	defb 050h,034h,030h,03dh,0f8h,000h,02ah,04bh,0e4h,0e4h,0e4h,083h,0a9h,0c0h,0ebh,08fh
 	defb 0ebh,0feh			; newline
@@ -650,7 +687,9 @@ text_8944:
 	defb 0f8h,006h,03dh,09eh,0cfh,0c5h,053h,060h,02bh,034h,039h,0fbh			; end, wait for a key
 ; 897Ah. Dialogue text.
 text_897a:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e0h,02ah,04eh,04bh,050h,034h,030h,03dh,0a0h			; type 2 (fast)
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,02ah,04eh,04bh,050h,034h,030h,03dh,0a0h			; type 2 (fast)
 	defb 08dh,0adh,0feh			; newline
 	defb 086h,03ah,0f8h,013h,053h,036h,02ah,039h,02ah,071h,034h,044h,034h,026h,0e6h,0feh			; newline
 	defb 05dh,02dh,061h,03eh,048h,02ch,02bh,037h,071h,0e0h,043h,071h,037h,04dh,050h,0fbh			; end, wait for a key
@@ -658,10 +697,26 @@ text_897a:
 text_89ad:
 	defb 002h,078h,08fh,0abh,0ebh,0beh,0a8h,03eh,034h,02ah,02fh,007h,001h,001h,0a1h,0ebh			; type 2 (fast)
 	defb 093h,0a8h,0feh			; newline
-	defb 0e5h,0f8h,045h,0f8h,007h,002h,010h,0e5h,0f8h,045h,0f8h,02eh,002h,010h,0e5h,002h
-	defb 001h,010h,0e5h,0feh			; newline
-	defb 003h,001h,010h,0e5h,004h,001h,010h,0e5h,005h,001h,010h,0e8h,01ch,0e9h,0e6h,0fdh			; wait for a key, clear the box
-	defb 003h,001h,010h,03ah,0f8h,062h,045h,02bh,03dh,0c0h,0a6h,0adh,0b8h,053h,025h,04dh
+	defb 0e5h,0f8h,045h,0f8h,007h,002h
+	abyte tile_ascii "F"
+	defb 0e5h,0f8h,045h,0f8h,02eh,002h
+	abyte tile_ascii "F"
+	defb 0e5h,002h
+	defb 001h
+	abyte tile_ascii "F"
+	defb 0e5h,0feh			; newline
+	defb 003h,001h
+	abyte tile_ascii "F"
+	defb 0e5h,004h,001h
+	abyte tile_ascii "F"
+	defb 0e5h,005h,001h
+	abyte tile_ascii "F"
+	defb 0e8h
+	abyte tile_ascii "R"
+	defb 0e9h,0e6h,0fdh			; wait for a key, clear the box
+	defb 003h,001h
+	abyte tile_ascii "F"
+	defb 03ah,0f8h,062h,045h,02bh,03dh,0c0h,0a6h,0adh,0b8h,053h,025h,04dh
 	defb 0feh			; newline
 	defb 050h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 89FDh. Dialogue text.
@@ -676,17 +731,34 @@ text_89fd:
 text_8a36:
 	defb 002h,078h,083h,0a9h,0c0h,0ebh,08fh,0ebh,03eh,004h,0f8h,072h,025h,04dh,050h,0e6h			; type 2 (fast)
 	defb 0f8h,062h,083h,0a9h,0feh			; newline
-	defb 0c0h,0ebh,08fh,0ebh,053h,00ch,002h,0e5h,002h,010h,0e5h,002h,001h,010h,03ah,038h
+	defb 0c0h,0ebh,08fh,0ebh,053h
+	abyte tile_ascii "B"
+	defb 002h,0e5h,002h
+	abyte tile_ascii "F"
+	defb 0e5h,002h,001h
+	abyte tile_ascii "F"
+	defb 03ah,038h
 	defb 0feh			; newline
 	defb 043h,04ch,0e6h,0fdh			; wait for a key, clear the box
-	defb 0f8h,046h,0f8h,005h,083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,002h,010h,0e5h,003h,001h
-	defb 010h,0e5h,0feh			; newline
-	defb 0f8h,050h,083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,002h,010h,0e5h,004h,001h,010h,03ah
+	defb 0f8h,046h,0f8h,005h,083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,002h
+	abyte tile_ascii "F"
+	defb 0e5h,003h,001h
+	abyte tile_ascii "F"
+	defb 0e5h,0feh			; newline
+	defb 0f8h,050h,083h,0a9h,0c0h,0ebh,08fh,0ebh,053h,002h
+	abyte tile_ascii "F"
+	defb 0e5h,004h,001h
+	abyte tile_ascii "F"
+	defb 03ah
 	defb 038h,0feh			; newline
 	defb 043h,04dh,050h,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 8A90h. Dialogue text.
 text_8a90:
-	defb 002h,078h,002h,001h,010h,02ah,04bh,003h,001h,010h,03ah,03eh,0a6h,08dh,0adh,085h			; type 2 (fast)
+	defb 002h,078h,002h,001h
+	abyte tile_ascii "F"
+	defb 02ah,04bh,003h,001h
+	abyte tile_ascii "F"
+	defb 03ah,03eh,0a6h,08dh,0adh,085h			; type 2 (fast)
 	defb 081h,0b8h,0feh			; newline
 	defb 0adh,053h,025h,071h,034h,03eh,05ah,0e6h,031h,02eh,030h,02bh,036h,026h,02dh,061h
 	defb 0feh			; newline
@@ -698,12 +770,16 @@ text_8ac3:
 	defb 026h,050h,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 8AE0h. Dialogue text.
 text_8ae0:
-	defb 002h,078h,0b4h,0a6h,081h,08fh,0adh,090h,086h,039h,04bh,004h,010h,03ah,025h,04dh			; type 2 (fast)
+	defb 002h,078h,0b4h,0a6h,081h,08fh,0adh,090h,086h,039h,04bh,004h
+	abyte tile_ascii "F"
+	defb 03ah,025h,04dh			; type 2 (fast)
 	defb 050h,0feh			; newline
 	defb 0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 8AFAh. Dialogue text.
 text_8afa:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e5h,08fh,0abh,0ebh,0beh,0a8h,03ah,0c3h,0a6h			; type 2 (fast)
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,08fh,0abh,0ebh,0beh,0a8h,03ah,0c3h,0a6h			; type 2 (fast)
 	defb 08bh,0d1h,0feh			; newline
 	defb 0ebh,093h,02eh,027h,02ah,087h,0adh,0a9h,0adh,0f8h,06fh,03dh,0c0h,0a6h,0adh,0b8h
 	defb 053h,0feh			; newline
@@ -713,7 +789,9 @@ text_8afa:
 	defb 0a9h,0bdh,08ch,051h,038h,063h,02eh,028h,04bh,04eh,04dh,050h,0e6h,0fdh			; wait for a key, clear the box
 	defb 099h,0adh,0b0h,0a6h,081h,0b8h,0ebh,03eh,0b3h,0adh,0b4h,0bdh,0ebh,0beh,0a8h,03dh
 	defb 0feh			; newline
-	defb 002h,010h,03dh,0f8h,04ah,03ah,025h,04dh,03eh,05ah,04ah,0e6h,0fdh			; wait for a key, clear the box
+	defb 002h
+	abyte tile_ascii "F"
+	defb 03dh,0f8h,04ah,03ah,025h,04dh,03eh,05ah,04ah,0e6h,0fdh			; wait for a key, clear the box
 	defb 085h,0adh,08bh,0d0h,08ah,081h,03dh,0f8h,028h,03ah,0f8h,018h,034h,02eh,038h,053h
 	defb 025h,04dh,0feh			; newline
 	defb 03dh,0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
@@ -775,8 +853,10 @@ text_8ced:
 	defb 0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
 ; 8D37h. Dialogue text.
 text_8d37:
-	defb 002h,078h,08fh,081h,087h,082h,09fh,08ah,081h,0a8h,03eh,099h,081h,0adh,0bch,00eh			; type 2 (fast)
-	defb 03ah,08eh,0feh			; newline
+	defb 002h,078h,08fh,081h,087h,082h,09fh,08ah,081h,0a8h,03eh,099h,081h,0adh,0bch
+	abyte tile_ascii "D"
+	defb 03ah			; type 2 (fast)
+	defb 08eh,0feh			; newline
 	defb 082h,0beh,031h,04dh,034h,046h,03ah,03bh,043h,03dh,0f8h,062h,0f8h,04ah,03dh,0bfh
 	defb 086h,089h,0feh			; newline
 	defb 03ah,025h,04dh,071h,037h,02bh,026h,034h,02dh,061h,0e6h,0fdh			; wait for a key, clear the box
@@ -788,7 +868,10 @@ text_8d71:
 	defb 032h,055h,034h,046h,03ah,03bh,04ch,02ah,034h,046h,04bh,04eh,034h,04bh,030h,026h
 	defb 0feh			; newline
 	defb 050h,0e6h,0fdh			; wait for a key, clear the box
-	defb 060h,047h,084h,082h,086h,0d1h,082h,08bh,0d2h,090h,05dh,02ah,04bh,01ah,0e4h,00ch
+	defb 060h,047h,084h,082h,086h,0d1h,082h,08bh,0d2h,090h,05dh,02ah,04bh
+	abyte tile_ascii "P"
+	defb 0e4h
+	abyte tile_ascii "B"
 	defb 0feh			; newline
 	defb 060h,085h,0adh,08fh,0adh,03ah,099h,085h,081h,060h,02bh,04dh,03eh,05ah,04ah,0feh			; newline
 	defb 0e4h,0e4h,0e4h,059h,072h,025h,03ch,0fbh			; end, wait for a key
@@ -809,19 +892,25 @@ text_8dee:
 	defb 0feh			; newline
 	defb 038h,051h,031h,04dh,08dh,081h,08bh,0adh,0f8h,074h,053h,025h,04dh,02ah,061h,027h
 	defb 02ah,0feh			; newline
-	defb 05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8E40h. Dialogue text.
 text_8e40:
 	defb 002h,079h,08bh,0d2h,082h,0aeh,081h,053h,0f8h,052h,0f8h,069h,03dh,026h,030h,051h			; type 2 (fast)
 	defb 036h,04ah,02ch,031h,0feh			; newline
-	defb 04dh,03dh,05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 04dh,03dh,05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8E60h. Dialogue text.
 text_8e60:
 	defb 002h,079h,02fh,026h,057h,043h,060h,025h,02bh,04bh,046h,05ah,0f8h,038h,02bh,03dh			; type 2 (fast)
 	defb 063h,063h,04dh,0feh			; newline
 	defb 034h,046h,03ah,08ah,081h,0b8h,081h,0b1h,0adh,03dh,0bch,0a7h,0d2h,087h,051h,030h
 	defb 0feh			; newline
-	defb 04fh,0e0h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 04fh,0e0h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8E8Fh. Dialogue text.
 text_8e8f:
 	defb 002h,079h,08ah,0bdh,081h,0bdh,0a8h,038h,03eh,08dh,081h,08bh,0adh,0f8h,048h,0b1h			; type 2 (fast)
@@ -829,7 +918,9 @@ text_8e8f:
 	defb 03dh,0a2h,0adh,0b8h,081h,060h,0e5h,0f8h,038h,02bh,03dh,063h,04dh,081h,08bh,053h
 	defb 088h,0feh			; newline
 	defb 0cfh,092h,081h,0a5h,082h,081h,0adh,038h,039h,04dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8EC9h. Dialogue text.
 text_8ec9:
 	defb 002h,079h,02fh,063h,030h,02fh,038h,026h,027h,03dh,03eh,0f8h,031h,03dh,08ch,086h			; type 2 (fast)
@@ -837,14 +928,17 @@ text_8ec9:
 	defb 03dh,063h,02eh,052h,060h,02ch,04dh,047h,03dh,05dh,0e6h,0feh			; newline
 	defb 033h,03dh,0f8h,031h,03dh,08ch,086h,09eh,03eh,08fh,081h,087h,091h,030h,034h,038h
 	defb 02bh,0feh			; newline
-	defb 03ah,060h,02bh,04dh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 03ah,060h,02bh,04dh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8F08h. Dialogue text.
 text_8f08:
 	defb 002h,079h,0f8h,03ah,0f8h,02fh,060h,03dh,099h,0adh,0b8h,0adh,03ah,0a2h,099h,0adh			; type 2 (fast)
 	defb 085h,081h,093h,082h,0feh			; newline
 	defb 03eh,039h,026h,0e6h,0feh			; newline
-	defb 0f8h,027h,0f8h,010h,051h,030h,052h,059h,04fh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh
-	defb 01ch,0fbh			; end, wait for a key
+	defb 0f8h,027h,0f8h,010h,051h,030h,052h,059h,04fh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8F34h. Dialogue text.
 text_8f34:
 	defb 002h,079h,08bh,0d2h,087h,0b2h,03dh,004h,001h,0f8h,010h,0f8h,069h,03eh,0b1h,0ebh			; type 2 (fast)
@@ -858,12 +952,16 @@ text_8f34:
 	defb 026h,04dh,0f8h,028h,0feh			; newline
 	defb 0f8h,069h,05dh,0e6h,05dh,02ah,04bh,08bh,0d2h,087h,0b2h,004h,001h,0f8h,010h,03eh
 	defb 0c5h,0a9h,0feh			; newline
-	defb 081h,051h,02fh,02dh,034h,042h,027h,053h,026h,026h,0e6h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 081h,051h,02fh,02dh,034h,042h,027h,053h,026h,026h,0e6h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 8FB2h. Dialogue text.
 text_8fb2:
 	defb 002h,079h,0f8h,034h,0f8h,010h,051h,029h,054h,039h,027h,02fh,026h,0e5h,026h,035h			; type 2 (fast)
 	defb 061h,03ah,002h,001h,0feh			; newline
-	defb 001h,00dh,00dh,0f8h,003h,0f8h,02eh,03eh,03dh,043h,039h,026h,0f8h,060h,053h,026h
+	defb 001h
+	abyte tile_ascii "CC"
+	defb 0f8h,003h,0f8h,02eh,03eh,03dh,043h,039h,026h,0f8h,060h,053h,026h
 	defb 026h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,043h,0f8h,04eh,03ah,0f8h,034h,0f8h,010h,051h,086h,0d1h,082h,08bh,0d1h,082h
 	defb 031h,04dh,038h,02bh,0feh			; newline
@@ -879,7 +977,9 @@ text_8fb2:
 	defb 02bh,053h,033h,03dh,0f8h,069h,0e5h,03ah,064h,04dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 05dh,02ah,04bh,0b4h,0d1h,0ebh,08ch,051h,03dh,044h,039h,053h,04bh,03dh,0c5h,0a9h
 	defb 0feh			; newline
-	defb 081h,03eh,086h,088h,0adh,05dh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0feh			; newline
+	defb 081h,03eh,086h,088h,0adh,05dh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0feh			; newline
 	defb 0fbh			; end, wait for a key
 ; 9071h. Dialogue text.
 text_9071:
@@ -895,7 +995,9 @@ text_9071:
 	defb 05dh,02ah,04bh,0e5h,083h,086h,03dh,0c5h,0a6h,0cfh,093h,09bh,0cch,0ebh,0a0h,060h
 	defb 0feh			; newline
 	defb 091h,0bdh,051h,03eh,02ch,03dh,03eh,086h,088h,0adh,05dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 90EBh. Dialogue text.
 text_90eb:
 	defb 002h,079h,048h,071h,037h,030h,043h,027h,052h,05dh,0e5h,060h,02bh,04dh,052h,05dh			; type 2 (fast)
@@ -905,49 +1007,81 @@ text_90eb:
 	defb 082h,031h,04dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 08dh,081h,089h,082h,030h,034h,0f8h,028h,03dh,081h,0a1h,0ebh,0b4h,051h,026h,05dh
 	defb 02bh,0feh			; newline
-	defb 0e5h,0f8h,069h,035h,053h,071h,037h,047h,011h,00bh,017h,00fh,000h,019h,020h,00fh
+	defb 0e5h,0f8h,069h,035h,053h,071h,037h,047h
+	abyte tile_ascii "GAME"
+	defb 000h
+	abyte tile_ascii "OVE"
 	defb 0feh			; newline
-	defb 01ch,03ah,039h,071h,034h,0f8h,027h,0f8h,010h,051h,08eh,082h,0b7h,082h,030h,037h
+	abyte tile_ascii "R"
+	defb 03ah,039h,071h,034h,0f8h,027h,0f8h,010h,051h,08eh,082h,0b7h,082h,030h,037h
 	defb 03eh,0feh			; newline
 	defb 026h,02dh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,027h,0f8h,010h,051h,03eh,056h,043h,030h,0e5h,080h,0adh,0b4h,051h,02ah,02dh
 	defb 04dh,03dh,0feh			; newline
-	defb 05dh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05dh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 916Ch. Dialogue text.
 text_916c:
 	defb 002h,079h,039h,053h,030h,034h,080h,08dh,03dh,0a7h,0d2h,082h,053h,039h,053h,031h			; type 2 (fast)
 	defb 090h,03dh,0feh			; newline
 	defb 0a7h,0d2h,082h,051h,031h,02ch,039h,02ch,030h,0e5h,039h,053h,030h,034h,039h,044h
 	defb 0feh			; newline
-	defb 05dh,03dh,0a7h,0d2h,082h,053h,011h,00bh,017h,00fh,000h,019h,020h,00fh,01ch,0feh			; newline
-	defb 051h,031h,02ch,039h,02ch,031h,04dh,0e6h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05dh,03dh,0a7h,0d2h,082h,053h
+	abyte tile_ascii "GAME"
+	defb 000h
+	abyte tile_ascii "OVER"
+	defb 0feh			; newline
+	defb 051h,031h,02ch,039h,02ch,031h,04dh,0e6h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 91AFh. Dialogue text.
 text_91af:
-	defb 002h,079h,021h,013h,01dh,0e4h,019h,012h,013h,019h,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	defb 012h,05dh,02dh,053h,0f8h,055h,0f8h,05dh,059h,02ah,0e1h,0feh			; newline
+	defb 002h,079h
+	abyte tile_ascii "WIS"
+	defb 0e4h
+	abyte tile_ascii "OHIO"
+	defb 0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
+	abyte tile_ascii "H"
+	defb 05dh,02dh,053h,0f8h,055h,0f8h,05dh,059h,02ah,0e1h,0feh			; newline
 	defb 039h,04dh,042h,061h,0e0h,02eh,04eh,03eh,0e4h,0e4h,0e4h,0bbh,0b4h,08fh,0a8h,031h
 	defb 0feh			; newline
 	defb 027h,059h,05dh,04ah,0e6h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e6h,047h,027h,050h,02ah,071h,034h,03eh,05ah,05dh,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,047h,027h,050h,02ah,071h,034h,03eh,05ah,05dh,0e6h
 	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 91F9h. Dialogue text.
 text_91f9:
-	defb 002h,079h,021h,013h,01dh,0e4h,019h,012h,013h,019h,0e4h,0e4h,0e4h,02fh,02ah,02fh			; type 2 (fast)
+	defb 002h,079h
+	abyte tile_ascii "WIS"
+	defb 0e4h
+	abyte tile_ascii "OHIO"
+	defb 0e4h,0e4h,0e4h,02fh,02ah,02fh			; type 2 (fast)
 	defb 03ah,04ah,0feh			; newline
 	defb 052h,060h,044h,04fh,0e6h,02eh,04eh,03eh,0a2h,0b4h,060h,03eh,039h,02ch,037h,08ch
 	defb 0feh			; newline
-	defb 082h,0b4h,05dh,0e6h,017h,00bh,01ch,020h,03dh,08bh,0d1h,082h,099h,08ch,082h,053h
+	defb 082h,0b4h,05dh,0e6h
+	abyte tile_ascii "MARV"
+	defb 03dh,08bh,0d1h,082h,099h,08ch,082h,053h
 	defb 0feh			; newline
 	defb 050h,02ah,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 034h,05dh,030h,012h,053h,0f8h,055h,0f8h,05dh,059h,039h,03dh,051h,0f8h,047h,0f8h,002h,030h
+	defb 034h,05dh,030h
+	abyte tile_ascii "H"
+	defb 053h,0f8h,055h,0f8h,05dh,059h,039h,03dh,051h,0f8h,047h,0f8h,002h,030h
 	defb 04fh,04ah,0feh			; newline
 	defb 0e6h,080h,0adh,0b2h,082h,060h,047h,039h,052h,060h,047h,039h,02ah,071h,034h,052h
 	defb 0feh			; newline
 	defb 05dh,0e6h,086h,09fh,03eh,02fh,02ah,02fh,03ah,044h,037h,026h,034h,05dh,02dh,039h
 	defb 0feh			; newline
 	defb 052h,05dh,04ah,0e6h,0fdh			; wait for a key, clear the box
-	defb 001h,002h,005h,001h,0e4h,006h,002h,017h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 001h,002h,005h,001h,0e4h,006h,002h
+	abyte tile_ascii "M"
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 927Fh. Dialogue text.
 text_927f:
 	defb 002h,079h,08ch,097h,0ebh,087h,03ah,02eh,052h,039h,02eh,038h,051h,026h,027h,03dh			; type 2 (fast)
@@ -964,13 +1098,20 @@ text_927f:
 	defb 0b4h,0feh			; newline
 	defb 0d2h,082h,08fh,081h,060h,034h,065h,04dh,03dh,03eh,02fh,02dh,034h,0f8h,060h,053h
 	defb 026h,0feh			; newline
-	defb 026h,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 026h,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9300h. Dialogue text.
 text_9300:
-	defb 002h,079h,09eh,0a1h,048h,02eh,02ch,047h,036h,039h,04bh,00dh,0a9h,0ebh,08bh,0d2h			; type 2 (fast)
+	defb 002h,079h,09eh,0a1h,048h,02eh,02ch,047h,036h,039h,04bh
+	abyte tile_ascii "C"
+	defb 0a9h,0ebh,08bh,0d2h			; type 2 (fast)
 	defb 0adh,03dh,0feh			; newline
 	defb 0f8h,046h,03ah,025h,04dh,059h,072h,039h,026h,02ah,0e6h,0feh			; newline
-	defb 00dh,0a9h,0ebh,08bh,0d2h,0adh,03dh,0f8h,046h,060h,047h,00ch,003h,0a4h,095h,0cfh
+	abyte tile_ascii "C"
+	defb 0a9h,0ebh,08bh,0d2h,0adh,03dh,0f8h,046h,060h,047h
+	abyte tile_ascii "B"
+	defb 003h,0a4h,095h,0cfh
 	defb 093h,0feh			; newline
 	defb 03dh,0f8h,046h,0f8h,033h,03ah,0f8h,047h,0f8h,067h,030h,037h,044h,04fh,0e6h,0fdh			; wait for a key, clear the box
 	defb 09eh,0a1h,038h,09fh,0ebh,093h,0c1h,0ebh,0a8h,03dh,093h,09eh,093h,095h,0e5h,09eh
@@ -981,7 +1122,9 @@ text_9300:
 	defb 03ah,025h,04dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 099h,093h,051h,04ah,063h,04ah,032h,04dh,03ah,03eh,0b4h,0d1h,082h,0bfh,0adh,05dh
 	defb 0feh			; newline
-	defb 0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9394h. Dialogue text.
 text_9394:
 	defb 002h,079h,098h,082h,0a7h,0d1h,082h,08ah,0adh,03dh,08fh,081h,08bh,0d2h,0f8h,061h,0e1h			; type 2 (fast)
@@ -998,28 +1141,48 @@ text_9394:
 	defb 0feh			; newline
 	defb 081h,038h,0f8h,008h,0f8h,01bh,030h,037h,08fh,0adh,08eh,038h,0aeh,0a0h,0b4h,0d2h
 	defb 082h,0f8h,05ch,0feh			; newline
-	defb 03ah,039h,04dh,052h,05dh,0e6h,00dh,002h,003h,012h,003h,003h,019h,002h,002h,0e4h
+	defb 03ah,039h,04dh,052h,05dh,0e6h
+	abyte tile_ascii "C"
+	defb 002h,003h
+	abyte tile_ascii "H"
+	defb 003h,003h
+	abyte tile_ascii "O"
+	defb 002h,002h,0e4h
 	defb 0feh			; newline
 	defb 0e4h,0e4h,095h,093h,082h,0a8h,081h,0e6h,0fdh			; wait for a key, clear the box
 	defb 090h,0d2h,089h,0a9h,0ebh,093h,051h,02fh,053h,030h,037h,044h,04fh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9447h. Dialogue text.
 text_9447:
-	defb 002h,079h,033h,027h,05dh,0e0h,090h,0d2h,089h,0a9h,0ebh,093h,039h,04bh,00dh,0a9h			; type 2 (fast)
+	defb 002h,079h,033h,027h,05dh,0e0h,090h,0d2h,089h,0a9h,0ebh,093h,039h,04bh
+	abyte tile_ascii "C"
+	defb 0a9h			; type 2 (fast)
 	defb 0ebh,08bh,0feh			; newline
-	defb 0d2h,0adh,03dh,0f8h,046h,03ah,025h,04dh,059h,072h,039h,026h,02ah,0e1h,00dh,0a9h
+	defb 0d2h,0adh,03dh,0f8h,046h,03ah,025h,04dh,059h,072h,039h,026h,02ah,0e1h
+	abyte tile_ascii "C"
+	defb 0a9h
 	defb 0ebh,0feh			; newline
-	defb 08bh,0d2h,0adh,03dh,0f8h,046h,060h,047h,00ch,002h,0a4h,095h,0cfh,093h,03ah,0f8h,047h,0f8h,067h,0feh			; newline
+	defb 08bh,0d2h,0adh,03dh,0f8h,046h,060h,047h
+	abyte tile_ascii "B"
+	defb 002h,0a4h,095h,0cfh,093h,03ah,0f8h,047h,0f8h,067h,0feh			; newline
 	defb 030h,037h,044h,04fh,0e6h,0fdh			; wait for a key, clear the box
 	defb 090h,0d2h,089h,0a9h,0ebh,093h,053h,0f8h,049h,071h,037h,026h,04dh,0e6h,033h,04eh
 	defb 060h,0feh			; newline
 	defb 0a7h,0d1h,082h,08ah,0adh,051h,0f8h,008h,0f8h,01bh,060h,02bh,04dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 94AFh. Dialogue text.
 text_94af:
 	defb 002h,079h,090h,0ebh,0b5h,039h,04bh,0e4h,0e4h,0e4h,047h,027h,050h,02ah,071h,037h			; type 2 (fast)
 	defb 026h,04dh,0feh			; newline
-	defb 038h,029h,047h,027h,053h,0e5h,00dh,0a9h,0ebh,08bh,0d2h,0adh,03dh,00ch,004h,0a4h
+	defb 038h,029h,047h,027h,053h,0e5h
+	abyte tile_ascii "C"
+	defb 0a9h,0ebh,08bh,0d2h,0adh,03dh
+	abyte tile_ascii "B"
+	defb 004h,0a4h
 	defb 0feh			; newline
 	defb 095h,0cfh,093h,03dh,0f8h,046h,03ah,0f8h,049h,071h,037h,026h,04dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 097h,0b5h,09fh,061h,047h,051h,029h,063h,02bh,04ah,032h,04dh,03ah,03eh,047h,071h
@@ -1030,12 +1193,16 @@ text_94af:
 	defb 029h,026h,030h,026h,09fh,08dh,051h,030h,071h,037h,04dh,052h,05dh,053h,0e4h,0e4h
 	defb 0feh			; newline
 	defb 0f8h,01ch,061h,0e5h,034h,065h,03ah,026h,02eh,027h,02ah,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9534h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_9534:
 	defb 002h,079h,08fh,0bdh,089h,060h,085h,0b3h,0a0h,086h,02bh,053h,050h,02ah,04dh,05ch			; type 2 (fast)
 	defb 0e6h,0feh			; newline
-	defb 027h,043h,02ch,036h,02ah,028h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 027h,043h,02ch,036h,02ah,028h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9554h. Dialogue text.
 text_9554:
 	defb 002h,079h,087h,08bh,0d0h,09fh,051h,038h,046h,04dh,03ah,03eh,089h,0cfh,0c5h,026h			; type 2 (fast)
@@ -1046,10 +1213,14 @@ text_9554:
 	defb 0f8h,002h,0f8h,00dh,038h,02bh,02ch,05ch,0e6h,0fdh			; wait for a key, clear the box
 	defb 033h,04eh,060h,047h,0b8h,0a1h,039h,04bh,085h,0b6h,055h,031h,04ch,051h,03dh,045h
 	defb 0feh			; newline
-	defb 052h,05dh,039h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 052h,05dh,039h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 95AFh. Dialogue text.
 text_95af:
-	defb 002h,079h,01dh,018h,00bh,015h,00fh,0e5h,048h,036h,03eh,0a2h,0adh,08ch,08fh,0ebh			; type 2 (fast)
+	defb 002h,079h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,048h,036h,03eh,0a2h,0adh,08ch,08fh,0ebh			; type 2 (fast)
 	defb 05dh,0e6h,0feh			; newline
 	defb 08ch,0bbh,060h,03eh,02ah,035h,0f8h,067h,03eh,039h,026h,0e6h,025h,034h,043h,051h
 	defb 036h,0feh			; newline
@@ -1068,15 +1239,18 @@ text_960e:
 	defb 002h,079h,08dh,086h,0aeh,081h,08dh,0adh,08dh,0adh,08ah,0ebh,03eh,08fh,0bdh,089h			; type 2 (fast)
 	defb 03dh,02dh,0feh			; newline
 	defb 045h,04ch,060h,0f8h,018h,028h,04dh,04ah,027h,03ah,039h,04dh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9636h. Dialogue text.
 text_9636:
 	defb 002h,077h,034h,034h,02ah,027h,065h,02bh,0f8h,028h,03eh,034h,034h,02ah,027h,0e6h			; type 2 (fast)
 	defb 034h,029h,031h,0feh			; newline
 	defb 065h,02bh,0f8h,028h,03eh,034h,029h,031h,0e6h,0f8h,03ah,0f8h,02fh,038h,08bh,0d1h
 	defb 0ebh,092h,0c9h,0feh			; newline
-	defb 0adh,0b0h,0b1h,0ebh,0a0h,03dh,0f8h,015h,0f8h,072h,05dh,0e4h,0e4h,019h,020h,00fh
-	defb 01ch,0fbh			; end, wait for a key
+	defb 0adh,0b0h,0b1h,0ebh,0a0h,03dh,0f8h,015h,0f8h,072h,05dh,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9670h. Dialogue text.
 text_9670:
 	defb 002h,077h,095h,0adh,0a0h,03eh,08dh,0cfh,08bh,0d2h,087h,051h,02fh,02dh,04dh,02eh			; type 2 (fast)
@@ -1085,7 +1259,9 @@ text_9670:
 	defb 0feh			; newline
 	defb 02eh,04eh,043h,060h,0f8h,018h,034h,080h,087h,08bh,0d2h,0adh,083h,081h,0aeh,03dh
 	defb 02eh,0feh			; newline
-	defb 038h,03eh,050h,031h,04eh,04fh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 038h,03eh,050h,031h,04eh,04fh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 96B4h. Dialogue text.
 text_96b4:
 	defb 002h,077h,08fh,0cfh,0c5h,0e4h,089h,0ebh,0bch,05dh,0e6h,0c0h,093h,094h,0a0h,03dh			; type 2 (fast)
@@ -1099,7 +1275,9 @@ text_96b4:
 	defb 0feh			; newline
 	defb 081h,0bch,087h,0f8h,060h,0f8h,061h,053h,02ah,02ah,04eh,037h,026h,04dh,03eh,05ah
 	defb 05dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 972Ch. Dialogue text.
 text_972c:
 	defb 002h,077h,092h,086h,03dh,0f8h,076h,0f8h,02fh,03ah,039h,071h,037h,02ah,052h,053h			; type 2 (fast)
@@ -1111,31 +1289,41 @@ text_972c:
 	defb 03ah,039h,071h,034h,036h,047h,04ch,060h,02ah,052h,053h,028h,04fh,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,018h,028h,039h,02ah,071h,034h,047h,03dh,053h,0f8h,018h,028h,037h,02ch,04dh
 	defb 03eh,05ah,0feh			; newline
-	defb 05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9790h. Dialogue text.
 text_9790:
 	defb 002h,077h,09dh,086h,0d1h,082h,053h,085h,0adh,0b6h,0adh,03ah,060h,02bh,039h,026h			; type 2 (fast)
 	defb 038h,026h,0feh			; newline
 	defb 027h,0b4h,0d2h,082h,086h,0d2h,082h,051h,08eh,082h,092h,081h,030h,037h,088h,081h
 	defb 0feh			; newline
-	defb 085h,087h,051h,034h,037h,04fh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 085h,087h,051h,034h,037h,04fh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 97C2h. Dialogue text.
 text_97c2:
 	defb 002h,077h,09dh,09bh,087h,0b6h,0adh,08bh,0adh,051h,0a4h,082h,089h,082h,03ah,036h			; type 2 (fast)
 	defb 02ah,026h,0feh			; newline
 	defb 0e5h,09bh,0cbh,0adh,08ch,03dh,02bh,04eh,0f8h,067h,02ah,04bh,0f8h,03bh,0f8h,049h,032h
 	defb 04ah,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 97F0h. Dialogue text.
 text_97f0:
 	defb 002h,077h,09dh,09bh,087h,060h,093h,0a6h,0cfh,087h,039h,061h,03dh,0f8h,007h,03ah			; type 2 (fast)
 	defb 02ah,02ch,04eh,0feh			; newline
-	defb 04dh,02eh,038h,047h,08fh,081h,08dh,091h,05dh,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 04dh,02eh,038h,047h,08fh,081h,08dh,091h,05dh,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9814h. Dialogue text.
 text_9814:
 	defb 002h,077h,0f8h,062h,045h,02bh,03dh,093h,0a6h,0cfh,087h,03ah,03eh,0f8h,049h,04dh			; type 2 (fast)
 	defb 02eh,038h,053h,060h,0feh			; newline
-	defb 02bh,04dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 02bh,04dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9833h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_9833:
 	defb 002h,077h,08ah,0ebh,090h,0a6h,081h,093h,03eh,0f8h,057h,02bh,051h,04ah,044h,038h			; type 2 (fast)
@@ -1143,7 +1331,9 @@ unrefd_9833:
 	defb 081h,09fh,0adh,0b0h,051h,03eh,02ah,071h,037h,0a2h,098h,085h,0b1h,02ah,04bh,0a2h
 	defb 0feh			; newline
 	defb 098h,085h,0b1h,041h,031h,062h,048h,02ch,081h,0bch,082h,030h,04fh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 986Eh. Dialogue text.
 text_986e:
 	defb 002h,077h,092h,086h,03ah,0f8h,056h,0f8h,018h,02fh,04eh,04dh,0f8h,02fh,0f8h,01bh,0e5h			; type 2 (fast)
@@ -1161,7 +1351,9 @@ text_986e:
 	defb 034h,0feh			; newline
 	defb 037h,034h,04bh,031h,055h,02fh,043h,084h,082h,08dh,0adh,03dh,02ah,043h,028h,03ah
 	defb 0feh			; newline
-	defb 03eh,026h,04eh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 03eh,026h,04eh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 990Fh. Dialogue text.
 text_990f:
 	defb 002h,077h,0f8h,041h,0f8h,006h,03dh,030h,033h,027h,039h,049h,02ah,0e5h,0b4h,0a1h			; type 2 (fast)
@@ -1173,7 +1365,9 @@ text_990f:
 	defb 02eh,038h,03eh,060h,02bh,039h,026h,0e6h,0fdh			; wait for a key, clear the box
 	defb 033h,027h,026h,027h,038h,02eh,04fh,060h,03eh,09dh,09bh,087h,0b6h,0adh,08bh,0adh
 	defb 0feh			; newline
-	defb 060h,031h,031h,046h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 060h,031h,031h,046h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 996Eh. Dialogue text.
 text_996e:
 	defb 002h,077h,0f8h,041h,0f8h,006h,051h,035h,026h,02fh,02ch,031h,04dh,03ah,03eh,085h			; type 2 (fast)
@@ -1185,13 +1379,17 @@ text_996e:
 	defb 02eh,03dh,0f8h,060h,0f8h,061h,060h,0f8h,041h,0f8h,006h,051h,02dh,031h,02eh,038h
 	defb 053h,060h,02bh,04dh,0feh			; newline
 	defb 052h,05dh,053h,0e4h,0e4h,0e4h,060h,02bh,052h,02ah,0e1h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 99CDh. Dialogue text.
 text_99cd:
 	defb 002h,077h,08bh,0d2h,082h,0a1h,0adh,02ah,04bh,03dh,0f8h,03bh,0f8h,049h,03eh,09bh			; type 2 (fast)
 	defb 085h,098h,082h,05dh,0feh			; newline
 	defb 0e6h,091h,082h,09bh,082h,089h,082h,02ah,04bh,0f8h,03bh,0f8h,049h,032h,04ah,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 99FAh. Dialogue text.
 text_99fa:
 	defb 002h,077h,09ch,0a7h,089h,0c5h,08fh,0ebh,03dh,0f8h,03ah,038h,027h,08eh,087h,0bch			; type 2 (fast)
@@ -1207,7 +1405,9 @@ text_99fa:
 	defb 0f8h,025h,0feh			; newline
 	defb 03dh,089h,082h,0b1h,086h,03ah,0f8h,049h,04dh,0f8h,03eh,03ah,029h,038h,032h,0e0h
 	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9A7Bh. Dialogue text.
 text_9a7b:
 	defb 002h,077h,09ch,0a7h,03dh,081h,0adh,083h,081h,051h,0f8h,013h,03ah,031h,04dh,039h			; type 2 (fast)
@@ -1215,7 +1415,9 @@ text_9a7b:
 	defb 0b8h,0ebh,0f8h,02eh,03dh,0b4h,091h,0b7h,082h,051h,030h,052h,059h,04fh,0e6h,0feh			; newline
 	defb 09ch,0a7h,03eh,02bh,044h,03dh,0b5h,0b4h,0d2h,082h,03ah,026h,04dh,052h,05dh,0e6h
 	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9AB8h. Dialogue text.
 text_9ab8:
 	defb 002h,077h,04ah,027h,0f8h,012h,048h,092h,086h,09ch,081h,086h,03ah,02ah,052h,031h			; type 2 (fast)
@@ -1235,7 +1437,9 @@ text_9ab8:
 	defb 0feh			; newline
 	defb 0e4h,0e4h,0e4h,087h,0b4h,0a6h,0a7h,0d2h,082h,0a7h,03dh,044h,032h,03dh,02eh,038h
 	defb 0feh			; newline
-	defb 039h,052h,02ah,02bh,02ch,039h,04ah,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 039h,052h,02ah,02bh,02ch,039h,04ah,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9B71h. Dialogue text.
 text_9b71:
 	defb 002h,077h,048h,044h,03dh,0f8h,046h,060h,03eh,08bh,0a7h,0d2h,087h,03dh,02eh,038h			; type 2 (fast)
@@ -1244,12 +1448,16 @@ text_9b71:
 	defb 0feh			; newline
 	defb 054h,031h,043h,030h,092h,086h,03dh,08eh,0adh,0b3h,081h,051h,02ah,052h,059h,038h
 	defb 0feh			; newline
-	defb 04dh,052h,05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 04dh,052h,05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9BB2h. Dialogue text.
 text_9bb2:
 	defb 002h,077h,0bbh,0adh,093h,082h,03dh,08ch,081h,0cfh,090h,051h,02fh,053h,032h,0e6h			; type 2 (fast)
 	defb 061h,02eh,0feh			; newline
-	defb 02ah,03ah,025h,04dh,03eh,05ah,05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 02ah,03ah,025h,04dh,03eh,05ah,05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9BD4h. Dialogue text.
 text_9bd4:
 	defb 002h,077h,048h,036h,03dh,0f8h,041h,0f8h,006h,03ah,0f8h,047h,0f8h,002h,030h,04fh			; type 2 (fast)
@@ -1263,14 +1471,24 @@ text_9bd4:
 	defb 0feh			; newline
 	defb 08ch,093h,051h,03ch,04bh,028h,0e6h,0bdh,0ebh,08ch,093h,03dh,02fh,02bh,03ah,048h
 	defb 0feh			; newline
-	defb 036h,053h,026h,04dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 036h,053h,026h,04dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9C45h. Dialogue text.
 text_9c45:
-	defb 002h,077h,021h,013h,01dh,0e5h,019h,012h,013h,019h,0e4h,0e4h,0e4h,021h,013h,01dh			; type 2 (fast)
-	defb 03eh,082h,0feh			; newline
+	defb 002h,077h
+	abyte tile_ascii "WIS"
+	defb 0e5h
+	abyte tile_ascii "OHIO"
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "WIS"
+	defb 03eh			; type 2 (fast)
+	defb 082h,0feh			; newline
 	defb 0c9h,08ch,089h,0adh,08bh,0adh,030h,073h,027h,03dh,08bh,0d2h,082h,0a7h,0d0h,087h
 	defb 0feh			; newline
-	defb 088h,081h,0e5h,019h,012h,013h,019h,03eh,084h,099h,081h,084h,030h,073h,027h,0e4h
+	defb 088h,081h,0e5h
+	abyte tile_ascii "OHIO"
+	defb 03eh,084h,099h,081h,084h,030h,073h,027h,0e4h
 	defb 0feh			; newline
 	defb 0e4h,0e4h,0e1h,0fdh			; wait for a key, clear the box
 	defb 061h,035h,04bh,047h,080h,0a1h,0a7h,085h,03dh,030h,073h,027h,046h,026h,05dh,0e6h
@@ -1280,7 +1498,9 @@ text_9c45:
 	defb 034h,02eh,038h,053h,039h,026h,03eh,05ah,05dh,053h,0e1h,0fdh			; wait for a key, clear the box
 	defb 09eh,08ch,08fh,0ebh,0e4h,09fh,0a6h,0ebh,039h,04bh,050h,02ah,04dh,02ah,047h,030h
 	defb 0feh			; newline
-	defb 04eh,052h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 04eh,052h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9CC7h. Dialogue text.
 text_9cc7:
 	defb 002h,077h,02eh,043h,071h,034h,02eh,038h,053h,025h,04eh,062h,09eh,087h,0bch,097h			; type 2 (fast)
@@ -1295,7 +1515,9 @@ text_9cc7:
 	defb 0feh			; newline
 	defb 091h,080h,0adh,051h,05dh,030h,037h,02ch,04eh,04dh,05dh,04fh,027h,0e6h,0fdh			; wait for a key, clear the box
 	defb 08bh,0d1h,082h,099h,08ch,082h,03eh,002h,005h,001h,0e4h,004h,009h,05dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9D50h. Dialogue text.
 text_9d50:
 	defb 002h,077h,029h,059h,035h,072h,052h,0e5h,08ch,097h,0ebh,087h,02fh,052h,0e1h,0e4h			; type 2 (fast)
@@ -1309,7 +1531,9 @@ text_9d50:
 	defb 02eh,052h,061h,025h,033h,063h,03ah,02bh,037h,03ch,0e6h,0bdh,0ebh,081h,0fbh			; end, wait for a key
 ; 9DB3h. Dialogue text.
 text_9db3:
-	defb 002h,077h,01dh,018h,00bh,015h,00fh,0e0h,080h,081h,092h,0a0h,053h,047h,028h,037h			; type 2 (fast)
+	defb 002h,077h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,080h,081h,092h,0a0h,053h,047h,028h,037h			; type 2 (fast)
 	defb 026h,0feh			; newline
 	defb 04dh,0e0h,0e0h,031h,065h,037h,03dh,08eh,082h,0beh,09ah,0adh,0e5h,0bfh,086h,0feh			; newline
 	defb 051h,031h,037h,04fh,0e0h,0f8h,028h,0f8h,069h,053h,039h,026h,05ch,0e6h,08ch,0c6h
@@ -1317,8 +1541,14 @@ text_9db3:
 	defb 08ch,086h,0ebh,060h,031h,037h,04dh,052h,05dh,0e0h,0fbh			; end, wait for a key
 ; 9DF2h. Dialogue text.
 text_9df2:
-	defb 002h,077h,01dh,018h,00bh,015h,00fh,0e0h,00ch,013h,011h,000h,00ch,019h,01dh,01dh			; type 2 (fast)
-	defb 03eh,0feh			; newline
+	defb 002h,077h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 03eh			; type 2 (fast)
+	defb 0feh			; newline
 	defb 047h,03eh,048h,02bh,044h,03dh,0b4h,0d2h,082h,085h,0adh,060h,03eh,039h,026h,0feh			; newline
 	defb 0e6h,0ebh,0f8h,052h,03dh,086h,0d2h,082h,0b4h,0adh,05dh,0e6h,050h,02ah,04dh,039h
 	defb 0feh			; newline
@@ -1330,13 +1560,17 @@ text_9df2:
 	defb 0f8h,03fh,0f8h,035h,0f8h,00ch,053h,02bh,044h,03ah,02ah,02ah,071h,037h,026h,04dh
 	defb 052h,05dh,0feh			; newline
 	defb 0e0h,02eh,027h,027h,052h,051h,026h,03dh,04dh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9E8Ah. Dialogue text.
 text_9e8a:
 	defb 002h,077h,09fh,098h,09bh,08ch,086h,0ebh,0a7h,0d1h,082h,08bh,03dh,098h,082h,0bch			; type 2 (fast)
 	defb 053h,0feh			; newline
 	defb 034h,02ah,026h,03dh,060h,0a9h,0ebh,0b8h,0ebh,053h,02bh,02ah,039h,026h,03eh,0feh			; newline
-	defb 05ah,05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05ah,05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9EB6h. Dialogue text.
 text_9eb6:
 	defb 002h,077h,0b4h,0a6h,081h,0b1h,0adh,03eh,0b4h,0a6h,081h,08fh,0adh,090h,086h,051h			; type 2 (fast)
@@ -1344,7 +1578,9 @@ text_9eb6:
 	defb 02ah,028h,062h,0a9h,0ebh,0b8h,0ebh,0f8h,02eh,03ah,038h,027h,028h,026h,02fh,04eh
 	defb 0feh			; newline
 	defb 04dh,052h,05dh,053h,0e6h,085h,081h,08bh,0d1h,082h,03eh,09dh,09bh,087h,060h,0feh			; newline
-	defb 060h,02bh,04dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 060h,02bh,04dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9EF4h. Dialogue text.
 text_9ef4:
 	defb 002h,077h,029h,047h,026h,02bh,071h,037h,0e5h,095h,0a2h,091h,03ah,039h,071h,037h			; type 2 (fast)
@@ -1356,14 +1592,18 @@ text_9ef4:
 	defb 0f8h,025h,03dh,08bh,0d1h,082h,099h,08ch,082h,03eh,0c3h,0cfh,088h,0ebh,0b4h,03dh
 	defb 0feh			; newline
 	defb 082h,0a6h,03dh,08bh,0d0h,08bh,0adh,03ah,03dh,071h,037h,026h,04dh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9F58h. Dialogue text.
 text_9f58:
 	defb 002h,077h,08bh,0d1h,082h,099h,08ch,082h,051h,09ch,0adh,089h,082h,031h,04dh,0e6h			; type 2 (fast)
 	defb 0feh			; newline
 	defb 08bh,0d1h,082h,099h,08ch,082h,03eh,08fh,0cfh,0c5h,089h,0ebh,0bch,060h,029h,0feh			; newline
 	defb 02ch,04dh,0e6h,085h,081h,0bch,087h,030h,04fh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; 9F8Ch. Dialogue text.
 text_9f8c:
 	defb 002h,077h,094h,08fh,0ebh,08bh,0d0h,02ah,04bh,047h,04bh,071h,034h,0bfh,0aah,0ebh			; type 2 (fast)
@@ -1374,7 +1614,11 @@ text_9f8c:
 	defb 0bfh,0aah,0ebh,090h,03dh,084h,0adh,0bch,051h,02ah,028h,037h,044h,04fh,0e6h,0fbh			; end, wait for a key
 ; 9FC3h. Dialogue text.
 text_9fc3:
-	defb 002h,07ah,010h,019h,022h,000h,012h,019h,01fh,018h,00eh,060h,03eh,061h,027h,030h			; type 2 (fast)
+	defb 002h,07ah
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUND"
+	defb 060h,03eh,061h,027h,030h			; type 2 (fast)
 	defb 037h,089h,0feh			; newline
 	defb 0ebh,0bch,097h,0ebh,0a0h,03ah,0f8h,057h,0f8h,05ch,03dh,0f8h,066h,0f8h,03eh,051h
 	defb 036h,02ah,027h,03dh,0feh			; newline
@@ -1382,7 +1626,9 @@ text_9fc3:
 	defb 038h,026h,027h,03dh,0feh			; newline
 	defb 03eh,0f8h,052h,0f8h,069h,03dh,029h,047h,026h,0f8h,02eh,053h,04ch,05dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,021h,03ah,03eh,0a7h,085h,081h,060h,02bh,052h,039h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; A024h. Dialogue text.
 text_a024:
 	defb 002h,07ah,033h,04eh,03eh,0bbh,0adh,08bh,0d2h,062h,038h,03ah,087h,0adh,0a9h,0adh			; type 2 (fast)
@@ -1408,13 +1654,17 @@ text_a024:
 	defb 033h,027h,05dh,0e0h,09eh,0a1h,02ah,0c7h,092h,093h,053h,025h,04eh,062h,029h,063h
 	defb 0feh			; newline
 	defb 02bh,04ah,032h,04bh,04eh,04dh,05ch,0e6h,0fdh			; wait for a key, clear the box
-	defb 050h,034h,030h,03eh,0f8h,01ch,0e5h,0c7h,092h,093h,03dh,016h,08ah,081h,0b5h,051h
+	defb 050h,034h,030h,03eh,0f8h,01ch,0e5h,0c7h,092h,093h,03dh
+	abyte tile_ascii "L"
+	defb 08ah,081h,0b5h,051h
 	defb 034h,0feh			; newline
 	defb 03dh,052h,05dh,038h,02eh,04fh,05dh,0e6h,0e4h,0e4h,0e4h,050h,04dh,026h,039h,0e6h
 	defb 0feh			; newline
 	defb 0f8h,03ah,0f8h,02fh,03ah,099h,0adh,0bdh,0ebh,0aeh,0ebh,048h,02fh,052h,03eh,039h
 	defb 026h,050h,0feh			; newline
-	defb 039h,0e1h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 039h,0e1h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; A13Fh. Dialogue text.
 text_a13f:
 	defb 002h,07ah,02bh,044h,03dh,099h,094h,08bh,05dh,02dh,060h,03eh,039h,052h,03dh,08fh			; type 2 (fast)
@@ -1430,16 +1680,24 @@ text_a13f:
 	defb 0feh			; newline
 	defb 025h,059h,03eh,030h,044h,037h,026h,039h,02dh,04eh,062h,039h,04bh,039h,026h,0e6h
 	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; A1B5h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_a1b5:
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; no type byte, default speed; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; no type byte, default speed; end, wait for a key
 ; A1BDh. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_a1bd:
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; no type byte, default speed; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; no type byte, default speed; end, wait for a key
 ; A1C5h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_a1c5:
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; no type byte, default speed; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; no type byte, default speed; end, wait for a key
 ; A1CDh. Dialogue text.
 text_a1cd:
 	defb 002h,07ah,033h,04eh,03eh,0b3h,0adh,0b4h,0bdh,0ebh,0e4h,0a2h,0a7h,09bh,087h,0aah			; type 2 (fast)
@@ -1473,7 +1731,9 @@ text_a1cd:
 	defb 0feh			; newline
 	defb 03fh,04dh,038h,043h,035h,053h,028h,034h,02eh,038h,053h,025h,04dh,02ch,04bh,026h
 	defb 0feh			; newline
-	defb 05dh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05dh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; A2FDh. Dialogue text.
 text_a2fd:
 	defb 002h,07ah,029h,033h,04bh,02ch,0c1h,080h,03dh,081h,0cfh,08bh,0d1h,05dh,04fh,027h			; type 2 (fast)
@@ -1490,7 +1750,9 @@ text_a2fd:
 	defb 08ch,0c6h,0ebh,08ch,0e4h,086h,0ebh,060h,031h,037h,04dh,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 09ch,0beh,053h,08fh,09eh,0b2h,03dh,085h,0a6h,03dh,038h,02eh,04fh,03ah,0f8h,070h,034h
 	defb 0feh			; newline
-	defb 0f8h,028h,03ah,031h,037h,04fh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0f8h,028h,03ah,031h,037h,04fh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; A38Eh. Dialogue text.
 text_a38e:
 	defb 002h,07ah,033h,04eh,03eh,0e5h,0a2h,082h,0bch,087h,051h,047h,036h,038h,026h,050h			; type 2 (fast)
@@ -1522,7 +1784,9 @@ text_a38e:
 	defb 081h,0feh			; newline
 	defb 0beh,0adh,03dh,0c4h,0b3h,051h,0f8h,047h,0f8h,05dh,030h,034h,038h,02eh,04fh,05dh
 	defb 0e6h,0feh			; newline
-	defb 031h,043h,052h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 031h,043h,052h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; A4B3h. Dialogue text.
 text_a4b3:
 	defb 002h,07dh,0a1h,095h,0d0h,0ebh,000h,0b3h,0beh,0ebh,093h,000h,09eh,0a8h,09bh,0e6h			; type 2 (fast)
@@ -1552,7 +1816,10 @@ text_a567:
 ; A572h. Dialogue text.
 text_a572:
 	defb 002h,07eh,03fh,030h,064h,04ch,05dh,039h,0e5h,0feh			; type 2 (fast); newline
-	defb 01dh,019h,016h,013h,00eh,000h,01dh,018h,00bh,015h,00fh,0e0h,0fbh			; end, wait for a key
+	abyte tile_ascii "SOLID"
+	defb 000h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0fbh			; end, wait for a key
 ; A589h. Dialogue text.
 text_a589:
 	defb 002h,076h,0c6h,093h,0aah,0beh,0cfh,090h,0f8h,054h,0f8h,023h,0e1h,0feh			; type 2 (fast); newline
@@ -1588,7 +1855,9 @@ text_a64b:
 	defb 09eh,0a8h,09bh,03eh,08fh,0abh,0ebh,0beh,0a8h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; A668h. Dialogue text.
 text_a668:
-	defb 002h,07eh,01dh,018h,00bh,015h,00fh,0e5h,050h,030h,053h,026h,02ah,02fh,04eh,037h			; type 2 (fast)
+	defb 002h,07eh
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,050h,030h,053h,026h,02ah,02fh,04eh,037h			; type 2 (fast)
 	defb 026h,04dh,0feh			; newline
 	defb 088h,0adh,093h,082h,053h,036h,02ch,02ah,0e1h,0fbh			; end, wait for a key
 ; A685h. Dialogue text.
@@ -1598,13 +1867,23 @@ text_a685:
 	defb 0e4h,0e4h,0e4h,031h,04dh,038h,0e1h,0e1h,0fbh			; end, wait for a key
 ; A6A1h. Dialogue text.
 text_a6a1:
-	defb 002h,07eh,033h,027h,0e4h,0e4h,0e4h,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh			; type 2 (fast)
-	defb 01ch,059h,0feh			; newline
-	defb 072h,04ah,0e6h,01dh,018h,00bh,015h,00fh,0e6h,0feh			; newline
+	defb 002h,07eh,033h,027h,0e4h,0e4h,0e4h
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
+	defb 059h			; type 2 (fast)
+	defb 0feh			; newline
+	defb 072h,04ah,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,0feh			; newline
 	defb 025h,04dh,03dh,059h,072h,0e5h,025h,04eh,053h,0e4h,0e4h,0e4h,02eh,02eh,03ah,0e6h
 	defb 0feh			; newline
 	defb 0fdh			; wait for a key, clear the box
-	defb 025h,034h,04bh,030h,026h,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh,01ch,03eh
+	defb 025h,034h,04bh,030h,026h
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
+	defb 03eh
 	defb 0feh			; newline
 	defb 031h,060h,03ah,085h,0adh,08dh,081h,030h,037h,029h,04dh,0e6h,004h,0f8h,053h,0f8h,03eh,0e5h
 	defb 0feh			; newline
@@ -1622,13 +1901,21 @@ text_a6a1:
 text_a752:
 	defb 002h,076h,031h,04dh,038h,0e5h,025h,03dh,099h,081h,086h,0f8h,06fh,085h,087h,090h			; type 2 (fast)
 	defb 0d2h,0b7h,082h,0feh			; newline
-	defb 089h,08bh,0d1h,082h,0b1h,086h,03eh,017h,00fh,01eh,00bh,016h,000h,011h,00fh,00bh
+	defb 089h,08bh,0d1h,082h,0b1h,086h,03eh
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEA"
 	defb 0feh			; newline
-	defb 01ch,053h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	abyte tile_ascii "R"
+	defb 053h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; A77Dh. Dialogue text.
 text_a77d:
-	defb 002h,07eh,033h,03dh,0f8h,07dh,04ch,0e6h,017h,00fh,01eh,00bh,016h,000h,011h,00fh			; type 2 (fast)
-	defb 00bh,01ch,03eh,0feh			; newline
+	defb 002h,07eh,033h,03dh,0f8h,07dh,04ch,0e6h
+	abyte tile_ascii "METAL"
+	defb 000h
+	abyte tile_ascii "GEAR"
+	defb 03eh			; type 2 (fast)
+	defb 0feh			; newline
 	defb 085h,087h,093h,082h,08ah,081h,09dh,089h,082h,08dh,0adh,08bh,0d0h,059h,072h,0e6h
 	defb 0feh			; newline
 	defb 02eh,026h,036h,03dh,0b4h,091h,0a7h,0d2h,087h,03eh,085h,087h,051h,093h,082h,08ah
@@ -1638,25 +1925,40 @@ text_a77d:
 	defb 081h,091h,0feh			; newline
 	defb 085h,087h,051h,092h,03ah,0f8h,049h,04eh,034h,0e6h,033h,03dh,0f8h,02eh,0e5h,0b8h
 	defb 081h,08fh,0feh			; newline
-	defb 081h,083h,097h,0a8h,0afh,0ebh,060h,025h,04dh,019h,013h,016h,013h,022h,051h,0feh			; newline
+	defb 081h,083h,097h,0a8h,0afh,0ebh,060h,025h,04dh
+	abyte tile_ascii "OILIX"
+	defb 051h,0feh			; newline
 	defb 050h,053h,047h,03dh,03ah,030h,04ah,027h,038h,030h,037h,026h,04dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,02eh,02eh,043h,060h,0f8h,019h,028h,062h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,02eh,02eh,043h,060h,0f8h,019h,028h,062h
 	defb 0e5h,0feh			; newline
 	defb 02eh,026h,036h,04bh,03dh,087h,0aah,09eh,087h,053h,0f8h,018h,028h,037h,02bh,034h
 	defb 059h,0feh			; newline
 	defb 072h,04fh,027h,0e1h,0fbh			; end, wait for a key
 ; A830h. Dialogue text.
 text_a830:
-	defb 003h,076h,00ch,013h,011h,0e4h,0e4h,0e4h,00ch,019h,01dh,01dh,0e1h,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h,076h
+	abyte tile_ascii "BIG"
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "BOSS"
+	defb 0e1h,0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; A83Fh. Dialogue text.
 text_a83f:
-	defb 002h,07eh,048h,036h,059h,072h,0e0h,048h,036h,03eh,017h,00fh,01eh,00bh,016h,000h			; type 2 (fast)
-	defb 011h,00fh,0feh			; newline
-	defb 00bh,01ch,038h,019h,013h,016h,013h,022h,060h,0f8h,035h,0f8h,00ch,051h,03ah,054h
+	defb 002h,07eh,048h,036h,059h,072h,0e0h,048h,036h,03eh
+	abyte tile_ascii "METAL"
+	defb 000h			; type 2 (fast)
+	abyte tile_ascii "GE"
+	defb 0feh			; newline
+	abyte tile_ascii "AR"
+	defb 038h
+	abyte tile_ascii "OILIX"
+	defb 060h,0f8h,035h,0f8h,00ch,051h,03ah,054h
 	defb 04fh,027h,0feh			; newline
 	defb 038h,034h,02ch,04bh,052h,061h,04dh,0e6h,048h,036h,04bh,03ah,050h,034h,030h,037h
 	defb 0feh			; newline
-	defb 03eh,039h,04bh,052h,0e0h,019h,013h,016h,013h,022h,051h,0e6h,0fdh			; wait for a key, clear the box
+	defb 03eh,039h,04bh,052h,0e0h
+	abyte tile_ascii "OILIX"
+	defb 051h,0e6h,0fdh			; wait for a key, clear the box
 	defb 085h,0aeh,087h,03eh,0f8h,052h,057h,04fh,030h,03dh,034h,046h,05dh,02dh,03ah,025h
 	defb 04dh,0feh			; newline
 	defb 03dh,060h,03eh,039h,026h,0e6h,09eh,0a8h,09bh,03eh,081h,08bh,03eh,036h,04ah,026h
@@ -1678,7 +1980,9 @@ text_a8e8:
 	defb 08fh,0a0h,08dh,0feh			; newline
 	defb 0adh,086h,051h,0f8h,043h,0f8h,04eh,03ah,047h,071h,037h,026h,04dh,03eh,05ah,05dh
 	defb 0e6h,0f8h,059h,0feh			; newline
-	defb 089h,082h,030h,037h,026h,034h,01dh,01eh,00ch,03dh,0f8h,051h,083h,0ebh,0b4h,0cbh
+	defb 089h,082h,030h,037h,026h,034h
+	abyte tile_ascii "STB"
+	defb 03dh,0f8h,051h,083h,0ebh,0b4h,0cbh
 	defb 0adh,0feh			; newline
 	defb 093h,053h,050h,034h,030h,037h,02ch,04eh,034h,047h,03dh,059h,072h,0e6h,0fdh			; wait for a key, clear the box
 	defb 08bh,0d1h,082h,099h,08ch,082h,053h,050h,02ah,04eh,062h,09bh,091h,082h,03dh,0a0h
@@ -1696,14 +2000,18 @@ text_a962:
 	defb 0feh			; newline
 	defb 059h,072h,0e6h,050h,030h,03eh,042h,071h,038h,026h,037h,0e5h,09eh,0a8h,09bh,051h
 	defb 0feh			; newline
-	defb 034h,031h,02dh,037h,02ch,04eh,0e6h,01dh,018h,00bh,015h,00fh,0fbh			; end, wait for a key
+	defb 034h,031h,02dh,037h,02ch,04eh,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0fbh			; end, wait for a key
 ; A9A4h. Dialogue text.
 text_a9a4:
 	defb 002h,076h,050h,02ah,071h,034h,0e6h,025h,038h,060h,045h,02ah,028h,03ah,02ch,04dh			; type 2 (fast)
 	defb 0fbh			; end, wait for a key
 ; A9B5h. Dialogue text.
 text_a9b5:
-	defb 003h,07eh,01dh,018h,00bh,015h,00fh,0e1h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h,07eh
+	abyte tile_ascii "SNAKE"
+	defb 0e1h,0fbh			; type 3 (slow); end, wait for a key
 ; A9BEh. Dialogue text.
 text_a9be:
 	defb 002h,07eh,045h,031h,046h,03dh,083h,0a9h,0adh,053h,02bh,044h,03dh,09bh,0c8h,0adh			; type 2 (fast)
@@ -1730,7 +2038,9 @@ text_aa4f:
 	defb 0fbh			; end, wait for a key
 ; AA77h. Dialogue text.
 text_aa77:
-	defb 003h,07eh,025h,04ch,053h,038h,027h,0e6h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h			; type 3 (slow)
+	defb 003h,07eh,025h,04ch,053h,038h,027h,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h			; type 3 (slow)
 	defb 0fbh			; end, wait for a key
 ; AA88h. Dialogue text.
 text_aa88:
@@ -1754,9 +2064,11 @@ text_aad5:
 ; AAFFh. Dialogue text.
 text_aaff:
 	defb 003h,076h,094h,08fh,0ebh,08bh,0d0h,0e1h,0feh			; type 3 (slow); newline
-	defb 0e4h,0e4h,0e4h,025h,052h,034h,04bh,051h,0b2h,083h,081h,030h,037h,02bh,034h,01dh
+	defb 0e4h,0e4h,0e4h,025h,052h,034h,04bh,051h,0b2h,083h,081h,030h,037h,02bh,034h
+	abyte tile_ascii "S"
 	defb 0feh			; newline
-	defb 01eh,00ch,03dh,0f8h,051h,02ah,0e1h,0fbh			; end, wait for a key
+	abyte tile_ascii "TB"
+	defb 03dh,0f8h,051h,02ah,0e1h,0fbh			; end, wait for a key
 ; AB21h. Dialogue text.
 text_ab21:
 	defb 002h,07eh,085h,098h,0b4h,0d2h,039h,04bh,089h,093h,0bdh,047h,050h,02ah,04dh,030h			; type 2 (fast)
@@ -1816,29 +2128,42 @@ text_ac80:
 	defb 0e1h,0feh			; newline
 	defb 034h,038h,028h,062h,0f8h,051h,0f8h,03dh,093h,081h,0a9h,038h,02ah,0e4h,0e4h,0e4h
 	defb 0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; ACC0h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_acc0:
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; no type byte, default speed; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; no type byte, default speed; end, wait for a key
 ; ACC8h. Dialogue text.
 text_acc8:
-	defb 002h,07eh,01dh,018h,00bh,015h,00fh,0e5h,09eh,0a8h,09bh,03eh,043h,05dh,044h,036h			; type 2 (fast)
+	defb 002h,07eh
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,09eh,0a8h,09bh,03eh,043h,05dh,044h,036h			; type 2 (fast)
 	defb 02ah,04bh,0feh			; newline
 	defb 052h,02ah,0e1h,0e4h,0e4h,0e4h,02bh,071h,038h,032h,046h,04bh,04eh,037h,026h,04dh
 	defb 0feh			; newline
 	defb 03ah,035h,053h,026h,039h,026h,0e6h,03eh,048h,02ch,034h,031h,02dh,037h,048h,071h
 	defb 0feh			; newline
-	defb 037h,02ch,04eh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 037h,02ch,04eh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; AD09h. Dialogue text.
 text_ad09:
-	defb 002h,07bh,00ch,016h,00bh,00dh,015h,000h,00dh,019h,016h,019h,01ch,02ah,0e4h,0e4h			; type 2 (fast)
+	defb 002h,07bh
+	abyte tile_ascii "BLACK"
+	defb 000h
+	abyte tile_ascii "COLOR"
+	defb 02ah,0e4h,0e4h			; type 2 (fast)
 	defb 0feh			; newline
 	defb 003h,0f8h,053h,055h,04eh,06fh,0f8h,03eh,02ah,04bh,02eh,03dh,0f8h,035h,0f8h,00ch,060h
 	defb 0f8h,06dh,0f8h,066h,03ah,0feh			; newline
 	defb 039h,071h,037h,02bh,034h,048h,036h,05dh,0e6h,0f8h,003h,0f8h,03eh,03dh,088h,081h
 	defb 0a9h,086h,0feh			; newline
 	defb 03eh,050h,02ah,04bh,03ch,06fh,0e6h,0fdh			; wait for a key, clear the box
-	defb 018h,00bh,01dh,00bh,03dh,08fh,081h,090h,086h,0d1h,082h,0f8h,00dh,085h,0adh,086h
+	abyte tile_ascii "NASA"
+	defb 03dh,08fh,081h,090h,086h,0d1h,082h,0f8h,00dh,085h,0adh,086h
 	defb 0feh			; newline
 	defb 0d2h,082h,093h,087h,08bh,0d1h,0bfh,08fh,081h,0f8h,030h,0f8h,033h,03dh,099h,081h
 	defb 092h,0feh			; newline
@@ -1855,14 +2180,21 @@ text_ad09:
 	defb 080h,0feh			; newline
 	defb 09eh,090h,0d1h,080h,03dh,0f8h,057h,02bh,03eh,033h,027h,03eh,026h,02ah,03ch,06fh
 	defb 0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e5h,043h,05ah,03eh,025h,052h,034h,03dh,029h,037h,039h
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,043h,05ah,03eh,025h,052h,034h,03dh,029h,037h,039h
 	defb 0feh			; newline
 	defb 044h,099h,081h,088h,0adh,038h,026h,02ch,02ah,0e4h,0e4h,0e4h,0fdh			; wait for a key, clear the box
 	defb 086h,08fh,081h,030h,037h,04dh,05bh,0e5h,0feh			; newline
-	defb 0aah,0ebh,0adh,0a9h,0adh,0b4h,0d0h,0ebh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0aah,0ebh,0adh,0a9h,0adh,0b4h,0d0h,0ebh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; AE2Fh. Dialogue text.
 text_ae2f:
-	defb 002h,07bh,01ch,01fh,018h,018h,013h,018h,011h,000h,017h,00bh,018h,02ah,0e4h,0e4h			; type 2 (fast)
+	defb 002h,07bh
+	abyte tile_ascii "RUNNING"
+	defb 000h
+	abyte tile_ascii "MAN"
+	defb 02ah,0e4h,0e4h			; type 2 (fast)
 	defb 0feh			; newline
 	defb 047h,038h,0bdh,0a8h,08dh,0aah,094h,0e4h,084h,0a7h,0adh,0c4h,0cfh,087h,03dh,08fh
 	defb 0feh			; newline
@@ -1889,10 +2221,16 @@ text_ae2f:
 	defb 0e6h,0f8h,044h,0f8h,026h,039h,03dh,03eh,04ah,0e5h,048h,036h,03dh,0f8h,041h,03dh
 	defb 03eh,048h,0feh			; newline
 	defb 02fh,051h,054h,072h,02ch,03ah,04ch,04ah,027h,031h,04dh,052h,05dh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; AF2Eh. Dialogue text.
 text_af2e:
-	defb 002h,07bh,012h,013h,018h,00eh,0e4h,00eh,02ah,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
+	defb 002h,07bh
+	abyte tile_ascii "HIND"
+	defb 0e4h
+	abyte tile_ascii "D"
+	defb 02ah,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
 	defb 02eh,03dh,0f8h,066h,0f8h,03eh,051h,02bh,026h,034h,05dh,02dh,060h,05dh,026h,03dh
 	defb 0f8h,04fh,034h,0feh			; newline
 	defb 035h,053h,086h,0a2h,051h,03fh,048h,031h,0e6h,0fdh			; wait for a key, clear the box
@@ -1921,10 +2259,16 @@ text_af2e:
 	defb 08fh,081h,087h,082h,09fh,08ah,081h,0a8h,053h,025h,04eh,062h,0e5h,02eh,03dh,085h
 	defb 0feh			; newline
 	defb 081h,090h,0d2h,082h,051h,029h,038h,031h,02eh,038h,053h,060h,02bh,04dh,05bh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B042h. Dialogue text.
 text_b042:
-	defb 002h,07bh,01ch,00fh,00eh,000h,00ch,016h,00bh,01dh,01eh,00fh,01ch,02ah,0e4h,0feh			; type 2 (fast); newline
+	defb 002h,07bh
+	abyte tile_ascii "RED"
+	defb 000h
+	abyte tile_ascii "BLASTER"
+	defb 02ah,0e4h,0feh			; type 2 (fast); newline
 	defb 025h,02ah,026h,0bdh,087h,099h,09eh,038h,030h,037h,030h,04bh,04eh,04dh,08eh,0feh			; newline
 	defb 0beh,083h,093h,03dh,0a8h,0a0h,0adh,0bdh,0f8h,044h,0f8h,00fh,0f8h,030h,03dh,080h
 	defb 0adh,08ah,0feh			; newline
@@ -1933,18 +2277,28 @@ text_b042:
 	defb 04ch,046h,055h,04bh,030h,0e5h,025h,026h,037h,03dh,025h,030h,061h,046h,051h,0feh			; newline
 	defb 030h,037h,029h,026h,037h,02ah,04bh,093h,087h,081h,03dh,0b0h,0a9h,097h,0ebh,0feh			; newline
 	defb 0bch,0e4h,0a6h,0adh,090h,0d0h,0ebh,060h,038h,061h,046h,051h,02fh,031h,0e6h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e5h,0b0h,0a9h,097h,0ebh,0bch,03ah,03eh,0b0h,0a9h,0feh			; newline
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0b0h,0a9h,097h,0ebh,0bch,03ah,03eh,0b0h,0a9h,0feh			; newline
 	defb 097h,0ebh,0bch,060h,084h,082h,08fh,081h,030h,04fh,0e0h,048h,036h,047h,043h,0feh			; newline
 	defb 034h,0e5h,039h,03ah,02ah,03dh,08bh,0d2h,082h,09ch,086h,03ah,0f8h,033h,051h,02ah
 	defb 0feh			; newline
 	defb 02ch,030h,037h,026h,04dh,03eh,05ah,0e6h,0fdh			; wait for a key, clear the box
 	defb 0b0h,0a9h,097h,0ebh,0bch,039h,04bh,033h,052h,039h,0f8h,02dh,060h,047h,089h,082h
 	defb 0feh			; newline
-	defb 0b1h,086h,060h,02bh,04dh,05bh,0e6h,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0b1h,086h,060h,02bh,04dh,05bh,0e6h,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B11Bh. Dialogue text.
 text_b11b:
-	defb 002h,07bh,01fh,016h,01eh,01ch,00bh,00ch,019h,022h,02ah,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
-	defb 01dh,00bh,01dh,0e5h,011h,01dh,011h,00ah,0e5h,01fh,00eh,01eh,0f8h,030h,0f8h,003h,0f8h,01ah,060h
+	defb 002h,07bh
+	abyte tile_ascii "ULTRABOX"
+	defb 02ah,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
+	abyte tile_ascii "SAS"
+	defb 0e5h
+	abyte tile_ascii "GSG"
+	defb 00ah,0e5h
+	abyte tile_ascii "UDT"
+	defb 0f8h,030h,0f8h,003h,0f8h,01ah,060h
 	defb 0feh			; newline
 	defb 089h,0adh,08dh,081h,02fh,04eh,034h,09fh,0cfh,08bh,091h,0f8h,03ch,0f8h,06ah,03dh
 	defb 080h,0adh,0feh			; newline
@@ -1957,10 +2311,14 @@ text_b11b:
 	defb 0fdh			; wait for a key, clear the box
 	defb 0ebh,0f8h,052h,05ah,036h,0e5h,02ah,034h,05ah,02dh,04dh,03dh,053h,0c0h,08ch,093h
 	defb 05dh,0feh			; newline
-	defb 05bh,0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 05bh,0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B1A9h. Dialogue text.
 text_b1a9:
-	defb 002h,07bh,01ah,01ch,00fh,00eh,00bh,01eh,019h,01ch,02ah,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
+	defb 002h,07bh
+	abyte tile_ascii "PREDATOR"
+	defb 02ah,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
 	defb 047h,038h,0a9h,0cfh,087h,08ch,0e4h,089h,09eh,0adh,0bch,0f8h,030h,0f8h,033h,03dh
 	defb 099h,0adh,0feh			; newline
 	defb 08fh,0ebh,05dh,0e6h,0b4h,0d0h,0adh,0b0h,0a8h,060h,03dh,0b1h,0a7h,0a6h,0f8h,03ah,051h
@@ -1972,15 +2330,29 @@ text_b1a9:
 	defb 03eh,0feh			; newline
 	defb 034h,071h,034h,0ebh,0f8h,052h,060h,003h,089h,0f8h,046h,08fh,081h,051h,0b6h,0adh
 	defb 0a1h,091h,0feh			; newline
-	defb 02fh,032h,034h,038h,026h,050h,04eh,037h,04dh,0e6h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 02fh,032h,034h,038h,026h,050h,04eh,037h,04dh,0e6h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B233h. Dialogue text.
 text_b233:
-	defb 002h,07bh,018h,013h,011h,012h,01eh,000h,01dh,013h,011h,012h,01eh,0e1h,0feh			; type 2 (fast); newline
-	defb 01dh,018h,00bh,015h,00fh,0e5h,0f8h,01ch,018h,013h,011h,012h,01eh,000h,01dh,013h
+	defb 002h,07bh
+	abyte tile_ascii "NIGHT"
+	defb 000h
+	abyte tile_ascii "SIGHT"
+	defb 0e1h,0feh			; type 2 (fast); newline
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0f8h,01ch
+	abyte tile_ascii "NIGHT"
+	defb 000h
+	abyte tile_ascii "SI"
 	defb 0feh			; newline
-	defb 011h,012h,01eh,038h,026h,071h,034h,02ah,0e1h,0e0h,029h,033h,04fh,030h,026h,0feh			; newline
+	abyte tile_ascii "GHT"
+	defb 038h,026h,071h,034h,02ah,0e1h,0e0h,029h,033h,04fh,030h,026h,0feh			; newline
 	defb 048h,036h,051h,092h,086h,03ah,043h,050h,030h,035h,043h,071h,034h,039h,0e6h,0fdh			; wait for a key, clear the box
-	defb 018h,013h,011h,012h,01eh,000h,01dh,013h,011h,012h,01eh,03eh,0f8h,062h,0c0h,0feh			; newline
+	abyte tile_ascii "NIGHT"
+	defb 000h
+	abyte tile_ascii "SIGHT"
+	defb 03eh,0f8h,062h,0c0h,0feh			; newline
 	defb 093h,094h,0a0h,060h,0b0h,0a7h,0ebh,0adh,0c0h,0a9h,0ebh,0f8h,003h,0f8h,02eh,03ah
 	defb 0b4h,0d0h,0feh			; newline
 	defb 0adh,0b0h,0a8h,0f8h,03ah,03ah,034h,02dh,034h,038h,026h,050h,04eh,04dh,0bbh,0adh
@@ -1998,18 +2370,33 @@ text_b233:
 	defb 0e0h,02eh,04eh,053h,031h,053h,034h,039h,02bh,080h,0adh,08ah,091h,0f8h,01ah,038h
 	defb 026h,0feh			; newline
 	defb 050h,04eh,04dh,049h,028h,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e5h,025h,052h,034h,03dh,089h,082h,082h,0adh,047h,02eh
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,025h,052h,034h,03dh,089h,082h,082h,0adh,047h,02eh
 	defb 0feh			; newline
 	defb 03dh,025h,034h,04ch,060h,029h,050h,04ch,02ah,039h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B346h. Dialogue text.
 text_b346:
-	defb 002h,07bh,011h,01ch,00fh,023h,000h,010h,019h,022h,0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
+	defb 002h,07bh
+	abyte tile_ascii "GREY"
+	defb 000h
+	abyte tile_ascii "FOX"
+	defb 0e4h,0e4h,0e4h,0feh			; type 2 (fast); newline
 	defb 0f8h,072h,0f8h,066h,0e5h,09bh,0a6h,0adh,087h,0e4h,081h,0cbh,0ebh,0aeh,0ebh,0e6h
 	defb 047h,038h,0feh			; newline
-	defb 010h,019h,022h,000h,012h,019h,01fh,018h,00eh,0f8h,030h,0f8h,033h,0e6h,0fdh			; wait for a key, clear the box
-	defb 00ch,013h,011h,000h,00ch,019h,01dh,01dh,0f8h,028h,05dh,026h,03dh,010h,019h,022h
-	defb 03dh,0feh			; newline
+	abyte tile_ascii "FOX"
+	defb 000h
+	abyte tile_ascii "HOUND"
+	defb 0f8h,030h,0f8h,033h,0e6h,0fdh			; wait for a key, clear the box
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 0f8h,028h,05dh,026h,03dh
+	abyte tile_ascii "FOX"
+	defb 03dh
+	defb 0feh			; newline
 	defb 08bh,0d2h,082h,0b2h,082h,051h,047h,036h,02fh,026h,057h,03dh,0f8h,04fh,0e6h,0feh			; newline
 	defb 087h,0adh,08bh,0d2h,082h,006h,085h,081h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; B3A4h. Dialogue text.
@@ -2028,7 +2415,9 @@ text_b3a4:
 	defb 030h,034h,071h,037h,026h,034h,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; B416h. Dialogue text.
 text_b416:
-	defb 002h,07bh,033h,027h,05dh,071h,034h,039h,0e6h,01dh,018h,00bh,015h,00fh,0e4h,0e4h			; type 2 (fast)
+	defb 002h,07bh,033h,027h,05dh,071h,034h,039h,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h			; type 2 (fast)
 	defb 0e4h,059h,0feh			; newline
 	defb 072h,0e5h,048h,036h,03dh,085h,089h,03eh,061h,027h,05dh,0e1h,039h,03ah,02ah,03dh
 	defb 0feh			; newline
@@ -2072,17 +2461,32 @@ text_b558:
 	defb 0e4h,0e4h,0e4h,09eh,0a8h,089h,0e4h,0c2h,0c8h,0e0h,0fbh			; end, wait for a key
 ; B56Dh. Dialogue text.
 text_b56d:
-	defb 002h,07bh,01dh,018h,00bh,015h,00fh,0e0h,047h,030h,0e5h,029h,043h,028h,053h,02eh			; type 2 (fast)
-	defb 03dh,010h,0feh			; newline
-	defb 019h,022h,03ah,02ah,037h,034h,04bh,0e4h,0e4h,084h,0a9h,03eh,01dh,019h,016h,013h
+	defb 002h,07bh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,047h,030h,0e5h,029h,043h,028h,053h,02eh			; type 2 (fast)
+	defb 03dh
+	abyte tile_ascii "F"
 	defb 0feh			; newline
-	defb 00eh,000h,01dh,018h,00bh,015h,00fh,051h,0f8h,035h,0f8h,00ch,0ebh,03dh,0a5h,082h
+	abyte tile_ascii "OX"
+	defb 03ah,02ah,037h,034h,04bh,0e4h,0e4h,084h,0a9h,03eh
+	abyte tile_ascii "SOLI"
+	defb 0feh			; newline
+	abyte tile_ascii "D"
+	defb 000h
+	abyte tile_ascii "SNAKE"
+	defb 051h,0f8h,035h,0f8h,00ch,0ebh,03dh,0a5h,082h
 	defb 09ch,081h,0feh			; newline
 	defb 05dh,038h,08dh,0adh,0bbh,0adh,030h,037h,048h,04fh,027h,0e0h,0fdh			; wait for a key, clear the box
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B5B9h. Dialogue text.
 text_b5b9:
-	defb 002h,07bh,00ch,013h,011h,000h,00ch,019h,01dh,01dh,0e4h,0e4h,0e4h,0fdh			; type 2 (fast); wait for a key, clear the box
+	defb 002h,07bh
+	abyte tile_ascii "BIG"
+	defb 000h
+	abyte tile_ascii "BOSS"
+	defb 0e4h,0e4h,0e4h,0fdh			; type 2 (fast); wait for a key, clear the box
 	defb 082h,081h,0a7h,080h,0a0h,0e4h,0a2h,0ebh,0aeh,0adh,038h,039h,04bh,064h,0bbh,0adh
 	defb 0feh			; newline
 	defb 08dh,091h,0f8h,048h,0f8h,016h,0f8h,052h,0e6h,02ah,04eh,03dh,08eh,0adh,0b3h,081h
@@ -2098,9 +2502,13 @@ text_b5ff:
 text_b61e:
 	defb 002h,07bh,050h,02ah,071h,034h,0e4h,0e4h,05dh,053h,02eh,04eh,03eh,034h,052h,039h			; type 2 (fast)
 	defb 04dh,027h,0feh			; newline
-	defb 050h,02fh,05dh,05bh,0e5h,026h,026h,02ah,0e6h,004h,0f8h,053h,0f8h,03eh,03dh,019h
-	defb 01fh,01eh,0feh			; newline
-	defb 00fh,01ch,000h,012h,00fh,00bh,020h,00fh,018h,085h,0adh,0a6h,087h,060h,02ah,04eh
+	defb 050h,02fh,05dh,05bh,0e5h,026h,026h,02ah,0e6h,004h,0f8h,053h,0f8h,03eh,03dh
+	abyte tile_ascii "OUT"
+	defb 0feh			; newline
+	abyte tile_ascii "ER"
+	defb 000h
+	abyte tile_ascii "HEAVEN"
+	defb 085h,0adh,0a6h,087h,060h,02ah,04eh
 	defb 0feh			; newline
 	defb 03eh,09ah,0adh,0f8h,024h,03dh,0b4h,0d1h,082h,08bh,0d2h,082h,051h,029h,071h,034h
 	defb 0fdh			; wait for a key, clear the box
@@ -2118,7 +2526,9 @@ text_b61e:
 	defb 05dh,071h,034h,03dh,05dh,04fh,027h,04ah,0e6h,0fdh			; wait for a key, clear the box
 	defb 048h,036h,04bh,03eh,0c6h,093h,0aah,0beh,0cfh,090h,0e4h,09eh,0cfh,0bch,094h,0ebh
 	defb 0feh			; newline
-	defb 03dh,01dh,018h,00bh,01eh,00dh,012h,00fh,01ch,088h,081h,085h,087h,051h,0feh			; newline
+	defb 03dh
+	abyte tile_ascii "SNATCHER"
+	defb 088h,081h,085h,087h,051h,0feh			; newline
 	defb 026h,033h,053h,032h,0e5h,02ah,04eh,051h,033h,03dh,0b4h,0cfh,088h,0adh,0bdh,081h
 	defb 0feh			; newline
 	defb 08fh,081h,038h,030h,037h,028h,04bh,052h,05dh,0e6h,0fdh			; wait for a key, clear the box
@@ -2129,17 +2539,21 @@ text_b61e:
 	defb 03eh,0f8h,052h,060h,025h,071h,037h,0f8h,052h,060h,039h,026h,0e6h,030h,052h,059h
 	defb 04bh,04eh,0feh			; newline
 	defb 03ch,06fh,053h,039h,0e4h,0e4h,0fdh			; wait for a key, clear the box
-	defb 02eh,04eh,053h,0f8h,072h,0f8h,075h,05dh,038h,031h,04ch,072h,0e5h,01dh,018h,00bh
-	defb 015h,00fh,0feh			; newline
+	defb 02eh,04eh,053h,0f8h,072h,0f8h,075h,05dh,038h,031h,04ch,072h,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0feh			; newline
 	defb 0e5h,029h,043h,028h,03ah,02ah,035h,0f8h,067h,03eh,03ch,028h,05ch,0e0h,048h,036h
 	defb 03ah,0feh			; newline
 	defb 03eh,061h,052h,039h,093h,087h,08bh,0d1h,0afh,0b4h,0d1h,091h,047h,0f8h,07dh,0f8h,06fh,030h
 	defb 0feh			; newline
 	defb 03ch,028h,0e6h,0fdh			; wait for a key, clear the box
-	defb 01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,025h,02bh,04bh,046h,04fh,0e4h,0e4h,0e4h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,025h,02bh,04bh,046h,04fh,0e4h,0e4h,0e4h
 	defb 0feh			; newline
 	defb 02ah,037h,03ch,06fh,05bh,0e5h,048h,036h,03ah,03eh,0e6h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; B7B6h. Dialogue text.
 text_b7b6:
 	defb 002h,07ch,0a1h,095h,0d0h,0ebh,000h,0b3h,0c2h,0ebh,093h,000h,094h,08fh,0ebh,08bh			; type 2 (fast)
@@ -2182,7 +2596,9 @@ text_b883:
 	defb 08bh,080h,08bh,080h,0ebh,0b8h,0fbh			; end, wait for a key
 ; B899h. Dialogue text.
 text_b899:
-	defb 002h,0deh,01dh,018h,00bh,015h,00fh,0e0h,033h,02eh,03eh,0f8h,011h,039h,026h,05ch			; type 2 (fast)
+	defb 002h,0deh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,033h,02eh,03eh,0f8h,011h,039h,026h,05ch			; type 2 (fast)
 	defb 0e0h,0feh			; newline
 	defb 0b4h,0a6h,081h,0b1h,0adh,05dh,0fbh			; end, wait for a key
 ; B8B2h. Dialogue text.
@@ -2215,14 +2631,23 @@ text_b904:
 text_b957:
 	defb 0deh,084h,0a9h,05dh,0e4h,0e4h,0e4h,09bh,0c8h,0adh,03dh,0ebh,0f8h,052h,05dh,0e6h			; no type byte, default speed
 	defb 0feh			; newline
-	defb 01dh,018h,00bh,015h,00fh,0e5h,0f8h,013h,051h,036h,02dh,04fh,0e6h,0fdh			; wait for a key, clear the box
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,0f8h,013h,051h,036h,02dh,04fh,0e6h,0fdh			; wait for a key, clear the box
 	defb 033h,03dh,09ch,0a3h,03ah,025h,03dh,0bbh,0adh,08dh,091h,03dh,0b1h,0a7h,0a6h,0feh			; newline
 	defb 0bfh,08fh,081h,0e5h,082h,0c9h,08ch,0c3h,0ebh,0b5h,03dh,0f8h,038h,02bh,03dh,0feh			; newline
-	defb 02eh,04ch,0e5h,018h,013h,011h,012h,01eh,000h,01dh,013h,011h,012h,01eh,053h,0feh			; newline
+	defb 02eh,04ch,0e5h
+	abyte tile_ascii "NIGHT"
+	defb 000h
+	abyte tile_ascii "SIGHT"
+	defb 053h,0feh			; newline
 	defb 026h,04dh,0fbh			; end, wait for a key
 ; B9A9h. Dialogue text.
 text_b9a9:
-	defb 003h,076h,018h,013h,011h,012h,01eh,000h,01dh,013h,011h,012h,01eh,0e4h,0e4h,0e4h			; type 3 (slow)
+	defb 003h,076h
+	abyte tile_ascii "NIGHT"
+	defb 000h
+	abyte tile_ascii "SIGHT"
+	defb 0e4h,0e4h,0e4h			; type 3 (slow)
 	defb 0fbh			; end, wait for a key
 ; B9BAh. Dialogue text.
 text_b9ba:
@@ -2244,19 +2669,33 @@ text_ba29:
 	defb 089h,082h,083h,081h,05dh,0fbh			; end, wait for a key
 ; BA3Dh. Dialogue text.
 text_ba3d:
-	defb 0deh,0f8h,006h,03ah,0f8h,047h,0f8h,002h,031h,04dh,052h,05dh,0e6h,01dh,018h,00bh			; no type byte, default speed
-	defb 015h,00fh,0e0h,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0deh,0f8h,006h,03ah,0f8h,047h,0f8h,002h,031h,04dh,052h,05dh,0e6h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h			; no type byte, default speed
+	defb 0feh			; newline
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; BA59h. Dialogue text.
 text_ba59:
-	defb 003h,07fh,01dh,018h,00bh,015h,00fh,0e0h,0fbh			; type 3 (slow); end, wait for a key
+	defb 003h,07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0fbh			; type 3 (slow); end, wait for a key
 ; BA62h. Dialogue text.
 text_ba62:
-	defb 07fh,01dh,018h,00bh,015h,00fh,0e0h,0feh			; no type byte, default speed; newline
-	defb 0e4h,0e4h,084h,0a9h,05dh,0e6h,011h,01ch,00fh,023h,000h,010h,019h,022h,05dh,0fbh			; end, wait for a key
+	defb 07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0feh			; no type byte, default speed; newline
+	defb 0e4h,0e4h,084h,0a9h,05dh,0e6h
+	abyte tile_ascii "GREY"
+	defb 000h
+	abyte tile_ascii "FOX"
+	defb 05dh,0fbh			; end, wait for a key
 ; BA7Ah. Dialogue text.
 text_ba7a:
-	defb 002h,076h,010h,019h,022h,071h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h,076h
+	abyte tile_ascii "FOX"
+	defb 071h,0e0h,0fbh			; type 2 (fast); end, wait for a key
 ; BA82h. Dialogue text.
 text_ba82:
 	defb 07fh,061h,027h,048h,04bh,084h,0a9h,03dh,090h,0d1h,082h,089h,087h,051h,0a0h,0b8h			; no type byte, default speed
@@ -2284,26 +2723,39 @@ text_bb0e:
 	defb 002h,076h,092h,0adh,0b4h,0d2h,082h,02ah,0e1h,0e0h,0fbh			; type 2 (fast); end, wait for a key
 ; BB19h. Dialogue text.
 text_bb19:
-	defb 07fh,01dh,018h,00bh,015h,00fh,0e5h,050h,02ah,04eh,03dh,025h,026h,02fh,036h,0feh			; no type byte, default speed; newline
+	defb 07fh
+	abyte tile_ascii "SNAKE"
+	defb 0e5h,050h,02ah,04eh,03dh,025h,026h,02fh,036h,0feh			; no type byte, default speed; newline
 	defb 053h,0f8h,019h,028h,037h,027h,04eh,030h,026h,05bh,0feh			; newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; BB3Ch. Dialogue text.
 text_bb3c:
-	defb 002h,078h,01dh,018h,00bh,015h,00fh,0e0h,0f8h,044h,041h,052h,071h,0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
+	defb 002h,078h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0f8h,044h,041h,052h,071h,0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
 ; BB4Ch. Dialogue text that no traced trigger list or table points at. It follows the text before it.
 unrefd_bb4c:
-	defb 078h,01dh,018h,00bh,015h,00fh,0e0h,0f8h,044h,041h,052h,071h,0e0h,0e0h,0fbh			; no type byte, default speed; end, wait for a key
+	defb 078h
+	abyte tile_ascii "SNAKE"
+	defb 0e0h,0f8h,044h,041h,052h,071h,0e0h,0e0h,0fbh			; no type byte, default speed; end, wait for a key
 ; BB5Bh. Dialogue text.
 text_bb5b:
 	defb 076h,061h,027h,030h,034h,0e0h,09dh,0ebh,0a7h,0ebh,0e1h,0fbh			; no type byte, default speed; end, wait for a key
 ; BB67h. Dialogue text.
 text_bb67:
-	defb 078h,01dh,018h,00bh,015h,00fh,0e6h,0feh			; no type byte, default speed; newline
+	defb 078h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,0feh			; no type byte, default speed; newline
 	defb 0c6h,093h,0aah,0beh,0cfh,090h,03dh,02eh,038h,0e4h,0e4h,0e4h,0e4h,0feh			; newline
 	defb 0f8h,013h,03ah,039h,071h,034h,02ah,04bh,086h,0d2h,087h,03ah,030h,04bh,065h,037h
 	defb 047h,0feh			; newline
 	defb 04bh,071h,034h,03dh,0e6h,0fdh			; wait for a key, clear the box
-	defb 019h,01fh,01eh,00fh,01ch,000h,012h,00fh,00bh,020h,00fh,018h,02ah,04bh,0f8h,014h,0f8h,030h,0feh			; newline
+	abyte tile_ascii "OUTER"
+	defb 000h
+	abyte tile_ascii "HEAVEN"
+	defb 02ah,04bh,0f8h,014h,0f8h,030h,0feh			; newline
 	defb 02fh,04eh,034h,025h,038h,03dh,085h,0a9h,05dh,02dh,061h,0e4h,0e4h,0e4h,0feh			; newline
 	defb 089h,082h,09bh,087h,060h,03eh,039h,02ah,071h,034h,044h,034h,026h,0e6h,0fdh			; wait for a key, clear the box
 	defb 0f8h,036h,053h,050h,060h,03eh,085h,0a9h,03dh,085h,0b1h,086h,039h,086h,0d2h,087h
@@ -2347,20 +2799,26 @@ text_bcc2:
 	defb 030h,037h,026h,034h,02ah,04bh,03ah,035h,053h,026h,039h,026h,050h,0fbh			; end, wait for a key
 ; BD04h. Dialogue text.
 text_bd04:
-	defb 076h,08ah,081h,08bh,0d2h,02ah,04bh,0c6h,093h,0aah,0beh,0cfh,090h,03eh,019h,013h			; no type byte, default speed
-	defb 0feh			; newline
-	defb 016h,013h,022h,051h,037h,03ah,0f8h,049h,04eh,04dh,034h,046h,03ah,09eh,0a8h,09bh
+	defb 076h,08ah,081h,08bh,0d2h,02ah,04bh,0c6h,093h,0aah,0beh,0cfh,090h,03eh
+	abyte tile_ascii "OI"
+	defb 0feh			; no type byte, default speed; newline
+	abyte tile_ascii "LIX"
+	defb 051h,037h,03ah,0f8h,049h,04eh,04dh,034h,046h,03ah,09eh,0a8h,09bh
 	defb 0feh			; newline
 	defb 03ah,035h,02ah,05fh,02bh,0e5h,0bch,082h,089h,082h,030h,034h,0fbh			; end, wait for a key
 ; BD33h. Dialogue text.
 text_bd33:
-	defb 002h,076h,02eh,035h,04bh,0e5h,01dh,018h,00bh,015h,00fh,0e6h,0feh			; type 2 (fast); newline
+	defb 002h,076h,02eh,035h,04bh,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e6h,0feh			; type 2 (fast); newline
 	defb 090h,0d0h,0ebh,0a7h,0ebh,0e5h,084h,082h,093h,082h,03ch,053h,026h,043h,0feh			; newline
 	defb 031h,0e1h,0fbh			; end, wait for a key
 ; BD52h. Dialogue text.
 text_bd52:
 	defb 002h,0dbh,02eh,035h,04bh,0e5h,090h,0d0h,0ebh,0a7h,0ebh,0e6h,0feh			; type 2 (fast); newline
-	defb 061h,027h,05ch,0e5h,01dh,018h,00bh,015h,00fh,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	defb 061h,027h,05ch,0e5h
+	abyte tile_ascii "SNAKE"
+	defb 0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; BD6Ch. Dialogue text.
 text_bd6c:
 	defb 002h,076h,085h,0ebh,093h,0a7h,0cfh,0b4h,051h,085h,081h,08bh,0d1h,082h,0e5h,086h			; type 2 (fast)
@@ -2380,7 +2838,9 @@ text_bdb4:
 ; BDCBh. Dialogue text.
 text_bdcb:
 	defb 002h,0dbh,034h,03dh,030h,044h,03ah,030h,037h,026h,04dh,0feh			; type 2 (fast); newline
-	defb 0e4h,0e4h,0e4h,019h,020h,00fh,01ch,0fbh			; end, wait for a key
+	defb 0e4h,0e4h,0e4h
+	abyte tile_ascii "OVER"
+	defb 0fbh			; end, wait for a key
 ; BDDFh. Dialogue text.
 text_bddf:
 	defb 002h,076h,039h,03ah,051h,047h,034h,047h,034h,030h,037h,026h,04dh,0e0h,0feh			; type 2 (fast); newline
@@ -2392,7 +2852,8 @@ text_bdfe:
 	defb 02eh,04fh,043h,0feh			; newline
 	defb 060h,02bh,037h,026h,04dh,0e6h,0fdh			; wait for a key, clear the box
 	defb 047h,027h,031h,02eh,030h,047h,035h,02eh,034h,028h,037h,02ch,04eh,071h,0e0h,0feh			; newline
-	defb 019h,020h,00fh,01ch,0e4h,0e4h,0e4h,0fbh			; end, wait for a key
+	abyte tile_ascii "OVER"
+	defb 0e4h,0e4h,0e4h,0fbh			; end, wait for a key
 ; BE3Eh. Dialogue text.
 text_be3e:
 	defb 002h,076h,03eh,048h,02ch,0e5h,034h,03dh,045h,0e0h,0e0h,0fbh			; type 2 (fast); end, wait for a key
