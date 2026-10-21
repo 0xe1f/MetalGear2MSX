@@ -3213,11 +3213,11 @@ strip_setup:
 	inc l
 	ld (hl),a
 	inc l
-	ld de,0aa98h
+	ld de,bank_39_3a.strips_aa98
 	ld (hl),e
 	inc l
 	ld (hl),d
-	ld hl,0aa98h
+	ld hl,bank_39_3a.strips_aa98
 	call 06460h
 	jp next_step
 ; 981Fh. Adds 1 to D70Fh and flips the page in D710h. Every 16 frames it calls strip_advance. Redraws a 60h-wide area with hmmv, hmmm and lmmm and shows page D710h.

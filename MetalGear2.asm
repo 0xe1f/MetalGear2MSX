@@ -258,15 +258,12 @@
     INCBIN "banks/bank_38.bin"
     DEPHASE
 
-; --- bank 39 ---
-    PHASE 0x6000
-    INCBIN "banks/bank_39.bin"
-    DEPHASE
-
-; --- bank 3A ---
+; --- banks 39h-3Ah @ 8000h / A000h ---
+    MODULE bank_39_3a
     PHASE 0x8000
-    INCBIN "banks/bank_3a.bin"
+    INCLUDE "banks/bank_39_3a.asm"
     DEPHASE
+    ENDMODULE
 
 ; --- bank 3Bh @ A000h ---
     MODULE bank_3b

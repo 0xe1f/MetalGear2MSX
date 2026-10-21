@@ -3470,43 +3470,225 @@ tiles_3bpp_b732:
 	defb 024h,002h,024h,030h,002h,010h,09fh,001h			; tile 30h
 	defb 010h,058h,003h,00ah,0aeh,0a1h,050h,048h
 	defb 003h,012h,0aah,0a5h,056h,006h,0f9h,0fah
-; BBCAh. VRAM stream: 557 bytes. Control byte 0 ends it, below 80h a run, above 80h a literal copy, 80h a header (page byte and VRAM word).
+; BBCAh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 stream_bbca:
-	defb 089h,060h,024h,004h,00ch,03ch,00ch,004h,09ch,00ch,017h,000h,0ach,002h,017h,03eh
-	defb 07ah,0e0h,0d0h,000h,080h,0e0h,080h,0c0h,0e0h,062h,0f5h,01fh,005h,000h,0a8h,0d0h
-	defb 03ch,02ch,00eh,006h,007h,006h,006h,00eh,00ch,014h,03ch,0f8h,0e0h,001h,005h,01fh
-	defb 02fh,0ffh,07fh,01fh,07fh,03fh,01fh,01dh,00ah,004h,000h,084h,020h,0c0h,0d0h,0f0h
-	defb 004h,0f8h,002h,0f0h,082h,0e8h,0c0h,004h,000h,08bh,060h,0c0h,080h,080h,082h,040h
-	defb 040h,020h,000h,000h,004h,005h,000h,082h,060h,080h,00eh,000h,083h,0d8h,0f8h,0f8h
-	defb 01dh,000h,083h,0a0h,0b8h,0f8h,01dh,000h,084h,010h,070h,0f0h,060h,01ch,000h,084h
-	defb 020h,010h,0f0h,020h,01ch,000h,081h,060h,004h,0e0h,01bh,000h,081h,0e0h,003h,060h
-	defb 081h,0e0h,05bh,000h,089h,0ffh,000h,00fh,000h,0deh,000h,0dch,000h,0fch,003h,000h
-	defb 081h,0ffh,003h,000h,089h,0ffh,000h,0f0h,000h,09fh,000h,09eh,000h,09fh,003h,000h
-	defb 081h,0ffh,003h,000h,0adh,0bdh,000h,0b7h,000h,0bbh,000h,000h,0ffh,000h,02ch,000h
-	defb 038h,000h,034h,000h,000h,0deh,000h,0eeh,000h,03eh,03eh,000h,0ffh,000h,05eh,000h
-	defb 078h,000h,06ch,000h,000h,020h,010h,008h,004h,002h,001h,000h,001h,001h,002h,002h
-	defb 084h,0c4h,007h,000h,086h,010h,060h,080h,040h,020h,010h,006h,000h,005h,010h,082h
-	defb 07ch,083h,006h,000h,002h,010h,008h,000h,090h,0c0h,020h,010h,010h,008h,008h,004h
-	defb 004h,000h,0e7h,0c4h,084h,002h,002h,001h,001h,009h,000h,081h,0f0h,006h,000h,083h
-	defb 080h,060h,010h,006h,000h,083h,0ffh,010h,010h,006h,000h,082h,083h,07ch,005h,010h
-	defb 08ah,0fch,004h,004h,008h,008h,090h,050h,020h,0d0h,008h,006h,000h,084h,040h,0e0h
-	defb 070h,020h,01ch,000h,002h,0c0h,002h,060h,01ch,000h,084h,0c0h,040h,060h,060h,01ch
-	defb 000h,083h,060h,0c0h,080h,01dh,000h,084h,030h,020h,060h,0c0h,01ch,000h,083h,0c0h
-	defb 0f0h,030h,01dh,000h,083h,0c0h,0f8h,070h,01eh,000h,083h,002h,012h,012h,003h,092h
-	defb 082h,090h,080h,007h,000h,006h,080h,00bh,000h,002h,002h,004h,082h,003h,080h,006h
-	defb 000h,006h,080h,00ah,000h,007h,080h,019h,000h,081h,010h,005h,090h,081h,080h,01ch
-	defb 000h,008h,080h,005h,000h,007h,080h,009h,000h,002h,008h,004h,088h,002h,080h,01eh
-	defb 000h,008h,080h,002h,000h,007h,004h,009h,000h,010h,080h,010h,000h,083h,007h,003h
-	defb 001h,00dh,000h,084h,0f0h,0e0h,0c0h,080h,019h,000h,083h,001h,003h,007h,00ch,000h
-	defb 08ch,080h,0c0h,0e0h,0f0h,000h,000h,0aeh,0aah,0ach,04ah,000h,0ffh,00dh,000h,088h
-	defb 080h,000h,0e0h,010h,008h,004h,002h,001h,02ah,000h,005h,002h,084h,00fh,032h,022h
-	defb 042h,00ch,000h,086h,080h,060h,020h,010h,000h,001h,00fh,000h,081h,0ffh,003h,018h
-	defb 002h,00ch,084h,006h,007h,003h,001h,005h,000h,08dh,042h,0ffh,042h,042h,022h,032h
-	defb 00fh,002h,002h,082h,0e2h,07eh,01eh,003h,002h,087h,010h,0ffh,01fh,010h,020h,060h
-	defb 080h,00ah,000h,084h,003h,00fh,03fh,0ffh,005h,000h,086h,010h,031h,074h,035h,014h
-	defb 000h,005h,080h,006h,000h,083h,0f8h,000h,0dfh,00ch,000h,083h,001h,002h,0fch,007h
-	defb 000h,086h,007h,008h,010h,020h,040h,080h,008h,000h,086h,057h,075h,057h,000h,0ffh
-	defb 0ffh,00ah,000h,002h,052h,084h,022h,000h,0e9h,0edh,008h,000h,000h
+	defb 089h			; copy 9
+	defb 060h,024h,004h,00ch,03ch,00ch,004h,09ch
+	defb 00ch
+	defb 017h,000h			; 23 x 00h
+	defb 0ach			; copy 44
+	defb 002h,017h,03eh,07ah,0e0h,0d0h,000h,080h
+	defb 0e0h,080h,0c0h,0e0h,062h,0f5h,01fh,005h
+	defb 000h,0a8h,0d0h,03ch,02ch,00eh,006h,007h
+	defb 006h,006h,00eh,00ch,014h,03ch,0f8h,0e0h
+	defb 001h,005h,01fh,02fh,0ffh,07fh,01fh,07fh
+	defb 03fh,01fh,01dh,00ah
+	defb 004h,000h			; 4 x 00h
+	defb 084h			; copy 4
+	defb 020h,0c0h,0d0h,0f0h
+	defb 004h,0f8h			; 4 x F8h
+	defb 002h,0f0h			; 2 x F0h
+	defb 082h			; copy 2
+	defb 0e8h,0c0h
+	defb 004h,000h			; 4 x 00h
+	defb 08bh			; copy 11
+	defb 060h,0c0h,080h,080h,082h,040h,040h,020h
+	defb 000h,000h,004h
+	defb 005h,000h			; 5 x 00h
+	defb 082h			; copy 2
+	defb 060h,080h
+	defb 00eh,000h			; 14 x 00h
+	defb 083h			; copy 3
+	defb 0d8h,0f8h,0f8h
+	defb 01dh,000h			; 29 x 00h
+	defb 083h			; copy 3
+	defb 0a0h,0b8h,0f8h
+	defb 01dh,000h			; 29 x 00h
+	defb 084h			; copy 4
+	defb 010h,070h,0f0h,060h
+	defb 01ch,000h			; 28 x 00h
+	defb 084h			; copy 4
+	defb 020h,010h,0f0h,020h
+	defb 01ch,000h			; 28 x 00h
+	defb 081h			; copy 1
+	defb 060h
+	defb 004h,0e0h			; 4 x E0h
+	defb 01bh,000h			; 27 x 00h
+	defb 081h			; copy 1
+	defb 0e0h
+	defb 003h,060h			; 3 x 60h
+	defb 081h			; copy 1
+	defb 0e0h
+	defb 05bh,000h			; 91 x 00h
+	defb 089h			; copy 9
+	defb 0ffh,000h,00fh,000h,0deh,000h,0dch,000h
+	defb 0fch
+	defb 003h,000h			; 3 x 00h
+	defb 081h			; copy 1
+	defb 0ffh
+	defb 003h,000h			; 3 x 00h
+	defb 089h			; copy 9
+	defb 0ffh,000h,0f0h,000h,09fh,000h,09eh,000h
+	defb 09fh
+	defb 003h,000h			; 3 x 00h
+	defb 081h			; copy 1
+	defb 0ffh
+	defb 003h,000h			; 3 x 00h
+	defb 0adh			; copy 45
+	defb 0bdh,000h,0b7h,000h,0bbh,000h,000h,0ffh
+	defb 000h,02ch,000h,038h,000h,034h,000h,000h
+	defb 0deh,000h,0eeh,000h,03eh,03eh,000h,0ffh
+	defb 000h,05eh,000h,078h,000h,06ch,000h,000h
+	defb 020h,010h,008h,004h,002h,001h,000h,001h
+	defb 001h,002h,002h,084h,0c4h
+	defb 007h,000h			; 7 x 00h
+	defb 086h			; copy 6
+	defb 010h,060h,080h,040h,020h,010h
+	defb 006h,000h			; 6 x 00h
+	defb 005h,010h			; 5 x 10h
+	defb 082h			; copy 2
+	defb 07ch,083h
+	defb 006h,000h			; 6 x 00h
+	defb 002h,010h			; 2 x 10h
+	defb 008h,000h			; 8 x 00h
+	defb 090h			; copy 16
+	defb 0c0h,020h,010h,010h,008h,008h,004h,004h
+	defb 000h,0e7h,0c4h,084h,002h,002h,001h,001h
+	defb 009h,000h			; 9 x 00h
+	defb 081h			; copy 1
+	defb 0f0h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 080h,060h,010h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 0ffh,010h,010h
+	defb 006h,000h			; 6 x 00h
+	defb 082h			; copy 2
+	defb 083h,07ch
+	defb 005h,010h			; 5 x 10h
+	defb 08ah			; copy 10
+	defb 0fch,004h,004h,008h,008h,090h,050h,020h
+	defb 0d0h,008h
+	defb 006h,000h			; 6 x 00h
+	defb 084h			; copy 4
+	defb 040h,0e0h,070h,020h
+	defb 01ch,000h			; 28 x 00h
+	defb 002h,0c0h			; 2 x C0h
+	defb 002h,060h			; 2 x 60h
+	defb 01ch,000h			; 28 x 00h
+	defb 084h			; copy 4
+	defb 0c0h,040h,060h,060h
+	defb 01ch,000h			; 28 x 00h
+	defb 083h			; copy 3
+	defb 060h,0c0h,080h
+	defb 01dh,000h			; 29 x 00h
+	defb 084h			; copy 4
+	defb 030h,020h,060h,0c0h
+	defb 01ch,000h			; 28 x 00h
+	defb 083h			; copy 3
+	defb 0c0h,0f0h,030h
+	defb 01dh,000h			; 29 x 00h
+	defb 083h			; copy 3
+	defb 0c0h,0f8h,070h
+	defb 01eh,000h			; 30 x 00h
+	defb 083h			; copy 3
+	defb 002h,012h,012h
+	defb 003h,092h			; 3 x 92h
+	defb 082h			; copy 2
+	defb 090h,080h
+	defb 007h,000h			; 7 x 00h
+	defb 006h,080h			; 6 x 80h
+	defb 00bh,000h			; 11 x 00h
+	defb 002h,002h			; 2 x 02h
+	defb 004h,082h			; 4 x 82h
+	defb 003h,080h			; 3 x 80h
+	defb 006h,000h			; 6 x 00h
+	defb 006h,080h			; 6 x 80h
+	defb 00ah,000h			; 10 x 00h
+	defb 007h,080h			; 7 x 80h
+	defb 019h,000h			; 25 x 00h
+	defb 081h			; copy 1
+	defb 010h
+	defb 005h,090h			; 5 x 90h
+	defb 081h			; copy 1
+	defb 080h
+	defb 01ch,000h			; 28 x 00h
+	defb 008h,080h			; 8 x 80h
+	defb 005h,000h			; 5 x 00h
+	defb 007h,080h			; 7 x 80h
+	defb 009h,000h			; 9 x 00h
+	defb 002h,008h			; 2 x 08h
+	defb 004h,088h			; 4 x 88h
+	defb 002h,080h			; 2 x 80h
+	defb 01eh,000h			; 30 x 00h
+	defb 008h,080h			; 8 x 80h
+	defb 002h,000h			; 2 x 00h
+	defb 007h,004h			; 7 x 04h
+	defb 009h,000h			; 9 x 00h
+	defb 010h,080h			; 16 x 80h
+	defb 010h,000h			; 16 x 00h
+	defb 083h			; copy 3
+	defb 007h,003h,001h
+	defb 00dh,000h			; 13 x 00h
+	defb 084h			; copy 4
+	defb 0f0h,0e0h,0c0h,080h
+	defb 019h,000h			; 25 x 00h
+	defb 083h			; copy 3
+	defb 001h,003h,007h
+	defb 00ch,000h			; 12 x 00h
+	defb 08ch			; copy 12
+	defb 080h,0c0h,0e0h,0f0h,000h,000h,0aeh,0aah
+	defb 0ach,04ah,000h,0ffh
+	defb 00dh,000h			; 13 x 00h
+	defb 088h			; copy 8
+	defb 080h,000h,0e0h,010h,008h,004h,002h,001h
+	defb 02ah,000h			; 42 x 00h
+	defb 005h,002h			; 5 x 02h
+	defb 084h			; copy 4
+	defb 00fh,032h,022h,042h
+	defb 00ch,000h			; 12 x 00h
+	defb 086h			; copy 6
+	defb 080h,060h,020h,010h,000h,001h
+	defb 00fh,000h			; 15 x 00h
+	defb 081h			; copy 1
+	defb 0ffh
+	defb 003h,018h			; 3 x 18h
+	defb 002h,00ch			; 2 x 0Ch
+	defb 084h			; copy 4
+	defb 006h,007h,003h,001h
+	defb 005h,000h			; 5 x 00h
+	defb 08dh			; copy 13
+	defb 042h,0ffh,042h,042h,022h,032h,00fh,002h
+	defb 002h,082h,0e2h,07eh,01eh
+	defb 003h,002h			; 3 x 02h
+	defb 087h			; copy 7
+	defb 010h,0ffh,01fh,010h,020h,060h,080h
+	defb 00ah,000h			; 10 x 00h
+	defb 084h			; copy 4
+	defb 003h,00fh,03fh,0ffh
+	defb 005h,000h			; 5 x 00h
+	defb 086h			; copy 6
+	defb 010h,031h,074h,035h,014h,000h
+	defb 005h,080h			; 5 x 80h
+	defb 006h,000h			; 6 x 00h
+	defb 083h			; copy 3
+	defb 0f8h,000h,0dfh
+	defb 00ch,000h			; 12 x 00h
+	defb 083h			; copy 3
+	defb 001h,002h,0fch
+	defb 007h,000h			; 7 x 00h
+	defb 086h			; copy 6
+	defb 007h,008h,010h,020h,040h,080h
+	defb 008h,000h			; 8 x 00h
+	defb 086h			; copy 6
+	defb 057h,075h,057h,000h,0ffh,0ffh
+	defb 00ah,000h			; 10 x 00h
+	defb 002h,052h			; 2 x 52h
+	defb 084h			; copy 4
+	defb 022h,000h,0e9h,0edh
+	defb 008h,000h			; 8 x 00h
+	defb 000h				; end
 ; BDF7h. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
 glyphs_row2_bdf7:
 	defb 00eh,00fh,00bh,00bh,084h,007h,008h,009h,00ah,018h,019h,090h,012h,013h,018h,019h

@@ -2457,8 +2457,8 @@ list_812a:
 ; Return through banks 1-3.
 list_b58b:
 	call page_a000_3a
-	ld de,0b567h
-	ld hl,0b58bh
+	ld de,bank_39_3a.color_sets_b567
+	ld hl,bank_39_3a.tile_list_b58b
 draw_a0_back:
 	call draw_a0
 page_back:
@@ -2502,7 +2502,7 @@ list_93e5:
 rows_8098:
 	ld de,00820h
 	call page_pair_39
-	ld hl,08098h
+	ld hl,bank_39_3a.pic_8098
 	ld bc,0a840h
 row_lp:
 	push bc
@@ -2622,7 +2622,7 @@ draws_e0:
 glyphs_26:
 	call page_pair_39
 	ld de,00080h
-	ld hl,0b093h
+	ld hl,bank_39_3a.glyphs_b093
 	ld bc,02605h
 	call glyph_run
 back_0d:

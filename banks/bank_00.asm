@@ -2838,7 +2838,7 @@ gfx_fa00:
 gfx_bank3a:
 	push de
 	call page_a000_3a
-	ld de,0b1c3h
+	ld de,bank_39_3a.stream_b1c3
 	ld hl,0fa00h
 	call unpack_walk
 	call page_triplet_23

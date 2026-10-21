@@ -1341,7 +1341,7 @@ add_10:
 load_80:
 	call page_8000_39
 	ld de,0dc80h
-	ld hl,08000h
+	ld hl,bank_39_3a.slots_8000
 	ld bc,00050h
 	ldir
 	jp after_123_a000_07
@@ -1524,7 +1524,7 @@ lo_80:
 	inc b
 add_80:
 	add a,b
-	ld hl,08080h
+	ld hl,bank_39_3a.cells_8080
 	add a,a
 	add a,a
 	jp add_hl_a
@@ -1553,7 +1553,7 @@ lines_50:
 	add a,a
 	add a,a
 	add a,a
-	ld hl,08050h
+	ld hl,bank_39_3a.lines_8050
 	call add_hl_a
 	push hl
 	call word_hl
