@@ -18,16 +18,20 @@ bank_a000:           equ 0xC383  ; mirror of the bank at A000h
 pager_index:         equ 0xCA4A  ; the zone. Ids are in zone.inc. Indexes gfx20_map and gfx18_map.
 screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, player_state) key
 player_state:        equ 0xCB00  ; the player's action. dispatch_handler indexes jt_a216. Ids are in state.inc. set_handler writes op_id too. Scene particle slots also start at this address.
-; Two axes of one position. load_pos returns pos0 in E and pos1 in D.
-; clamp_pos0 keeps pos0 in 11h..BFh; clamp_pos1 keeps pos1 in 09h..B7h.
-; Both windows are 0AEh units wide. Which axis is horizontal is still open.
-pos0:                equ 0xCB03
-pos1:                equ 0xCB05
-; Low bytes of the 16-bit positions. pos0 and pos1 are the high bytes.
-; add_pos0 / add_pos1 add DE into the word. clear_pos_frac zeros these two.
-pos0_frac:           equ 0xCB02
-pos1_frac:           equ 0xCB04
-; 1 = pos0 low, 2 = pos0 high, 3 = pos1 low, 4 = pos1 high. Index base 1.
+; Two axes of one position. load_pos returns pos_y in E and pos_x in D.
+; clamp_pos_y keeps pos_y in 11h..BFh; clamp_pos_x keeps pos_x in 09h..B7h.
+; Both windows are 0AEh units wide. pos_y is vertical and pos_x is horizontal.
+; Up decreases pos_y and down increases it. Left decreases pos_x and right
+; increases it. Leaving a screen through the low end of an axis wraps to
+; the high end of the next screen, and the other way around.
+pos_y:                equ 0xCB03
+pos_x:                equ 0xCB05
+; Low bytes of the 16-bit positions. pos_y and pos_x are the high bytes.
+; add_pos_y / add_pos_x add DE into the word. clear_pos_frac zeros these two.
+pos_y_frac:           equ 0xCB02
+pos_x_frac:           equ 0xCB04
+; 1 up, 2 down, 3 left, 4 right. That is toward low pos_y, high pos_y,
+; low pos_x, and high pos_x. Index base 1.
 dir:                 equ 0xCB0E
 ; 0, or 1..4 in the same order as dir, once that edge is crossed.
 edge_id:             equ 0xCA41
@@ -53,6 +57,9 @@ vram_page:           equ 0xCA42
 ; (an elevator, the freezer). enter_gfx stores it with AND 3Fh and leaves
 ; the zone selected. Indexes the word table at 64B6h and the byte at 0BE63h.
 gfx_id:              equ 0xCA76
+; Elevator view. 0 on the map. enter_car stores 1. Step 7 stores 2
+; once door_open has shut. pair_tiles skips the map doors while it is set.
+car_phase:           equ 0xCA77
 ; Ration latch. The freezer (Zanzibar 4F, room 11h) sets it. The HUD icon
 ; becomes (90h, A0h) and a ration cannot be eaten. thaw_timer counts down
 ; from 1000h once that room is left; 0 clears the latch and restores (80h, A0h).
@@ -69,7 +76,8 @@ climate_heat:        equ 002h
 ; brooch_hot is the sauna key. 1 and 3 are the shape in between.
 brooch_frame:        equ 0xCA89
 brooch_hot:          equ 004h
-; Small coordinate pair. sub_8100h matches it to ix+0Ah/ix+0Bh.
+; Zone grid. cell0 increases up and cell1 increases right.
+; sub_8100h matches the pair to ix+0Ah/ix+0Bh.
 ; near_mark treats a difference under 2 against ix+4/ix+5 as a hit.
 cell0:               equ 0xCA50
 cell1:               equ 0xCA51
@@ -78,7 +86,7 @@ cell1:               equ 0xCA51
 busy:                equ 0xCB3C
 ; Points at an ld a,imm / jp 0C340h stub. sub_7c85h keeps it in step with HL.
 stub_ptr:            equ 0xCA19
-; Hotspot byte, stored when pos0 is within 8 and pos1 within 16 of a table entry.
+; Hotspot byte, stored when pos_y is within 8 and pos_x within 16 of a table entry.
 ; Callers branch when it is nonzero.
 near_id:             equ 0xCA65
 ; Stream bytes below 81h are compared with lim0; the rest with lim1.
@@ -91,7 +99,7 @@ lim1:                equ 0xCA4F
 seq_id:              equ 0xCA01
 ; Incremented on the CA00 dispatch. Low 2 bits gate one path; also mixed with R.
 tick:                equ 0xCA03
-; Class of the tile at pos0/pos1. 1 = tiles 90h..B3h, 2 = B8h..DBh, 0 otherwise.
+; Class of the tile at pos_y/pos_x. 1 = tiles 90h..B3h, 2 = B8h..DBh, 0 otherwise.
 ; Incremented when CAAA is set. Readers split on values below 2.
 tile_kind:           equ 0xCB3F
 ; Index for the dispatch_a tables in bank 0C (15 entries). Also compared with 2, 4, 0Bh, 0Ch.
@@ -186,6 +194,30 @@ discard_mode:        equ 0xCB4B
 ; Cutscene (seq_id 6, bank 08 at BC53h). cutscene_on is 1 while it runs. The bank 06 trigger
 ; stores 1 there and 0 in cutscene_state.
 cutscene_on:         equ 0xE1F0
+; Elevator block. go_c1 dispatches elev_step. The 1F screen 0Bh call is
+; call_recs record 0: elev_slot 2, door at (70h, 7Fh), walk-in top A8h.
+; in_car is 0 on the map. enter_car stores 1, and origin_7 then uses (50h, 28h).
+in_car:              equ 0xD8C0
+; Step of go_c1. The 1F call ran 1, 2, 3, 4, then 6.
+elev_step:           equ 0xD8C1
+; 1-based car slot at DC80h. 0 means no car is selected. The 1F call stored 2.
+elev_slot:           equ 0xD8C2
+; Countdown for the current elev_step. Step 2 loads 20h, step 4 loads 40h.
+elev_wait:           equ 0xD8C3
+; Door blit origin, copied from the call record. door_top is the walk-in Y.
+door_y:              equ 0xD8C6
+door_x:              equ 0xD8C7
+door_top:            equ 0xD8C8
+; Door row. 0 is shut and 10h is open. The open and close steps add or subtract 2.
+door_open:           equ 0xD8C9
+; Copied from the car when it arrives. floor_lim is car.last, floor_idx is car.idx.
+floor_lim:           equ 0xD8CB
+floor_idx:           equ 0xD8CC
+; Floor of this pager. set_cd loads it. The 1F call kept it at 1.
+elev_floor:          equ 0xD8CD
+; Button picture position, and the call hitbox. Y then X.
+btn_y:               equ 0xD8CF
+btn_x:               equ 0xD8D0
 ; Step of the cutscene, dispatched by cutscene_step.
 cutscene_state:      equ 0xE1F1
 ; Frames to wait in the current step.

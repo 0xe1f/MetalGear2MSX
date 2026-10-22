@@ -1404,7 +1404,7 @@ pos_go:
 	jr c,st_10
 	ld c,0ffh
 st_10:
-	ld (ix+010h),c
+	ld (ix+actor.hits),c
 	ret
 tail_ce:
 	call pg_08
@@ -1519,7 +1519,7 @@ k_0c:
 	ld (ix+000h),a
 	ld (ix+00ah),c
 	ld (ix+00bh),006h
-	ld (ix+010h),003h
+	ld (ix+actor.hits),003h
 	ld (ix+00ch),000h
 	ld a,(hl)
 	add a,a
@@ -1901,7 +1901,7 @@ al_run:
 	ld a,(player_state)
 	cp 011h
 	ret z
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(0caa9h)
@@ -2222,7 +2222,7 @@ col3:
 	ld a,(0ca64h)
 	and a
 	jr nz,next_e
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jr nz,next_e
 	ld a,(0caa9h)
@@ -2772,12 +2772,12 @@ id_2a:
 	ret nz
 	ld hl,0ec34h
 	jr do_mk
-; 72A1h. Returns when gfx_id or CA77h is set. Pager 1 or 4 picks a 3 by 3 list from the cell and places each nonzero byte.
+; 72A1h. Returns when gfx_id or car_phase is set. Pager 1 or 4 picks a 3 by 3 list from the cell and places each nonzero byte.
 grid_pg:
 	ld a,(0ca76h)
 	and a
 	ret nz
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ret nz
 	ld bc,(0ca50h)
@@ -3479,7 +3479,7 @@ add_l:
 	add a,l
 	ld l,a
 	ret
-; 775Dh. Places the sprite at pos0 minus 20h and pos1 minus 8. tile_kind 0 places two more.
+; 775Dh. Places the sprite at pos_y minus 20h and pos_x minus 8. tile_kind 0 places two more.
 put_spr:
 	ld a,(0cb03h)
 	sub 020h
@@ -3524,19 +3524,19 @@ dir_go:
 	dec a
 	call dispatch_a
 	defw p0_inc, p0_dec, p1_inc, p1_dec
-; 77B0h. Adds 1 to the pos0 axis of the sprite.
+; 77B0h. Adds 1 to the pos_y axis of the sprite.
 p0_inc:
 	inc e
 	ret
-; 77B2h. Subtracts 1 from the pos0 axis of the sprite.
+; 77B2h. Subtracts 1 from the pos_y axis of the sprite.
 p0_dec:
 	dec e
 	ret
-; 77B4h. Adds 1 to the pos1 axis of the sprite.
+; 77B4h. Adds 1 to the pos_x axis of the sprite.
 p1_inc:
 	inc d
 	ret
-; 77B6h. Subtracts 1 from the pos1 axis of the sprite.
+; 77B6h. Subtracts 1 from the pos_x axis of the sprite.
 p1_dec:
 	dec d
 	ret
@@ -3996,7 +3996,7 @@ dir_26:
 bar_w:
 	defb 0d0h, 080h, 0d1h, 080h, 0d2h, 080h, 0d3h, 080h, 0d4h, 080h, 0d5h, 080h
 	defb 0d6h, 080h, 0d7h, 080h, 0d8h, 080h, 0d9h, 080h, 0dah, 080h, 0dbh, 080h
-; 7ABCh. Places the sprite 18h above pos0, then paints the 0Bh 4Ch 03h 4Ch pattern.
+; 7ABCh. Places the sprite 18h above pos_y, then paints the 0Bh 4Ch 03h 4Ch pattern.
 pos_18:
 	ld a,(0cb03h)
 	sub 018h
@@ -4009,7 +4009,7 @@ y_c9:
 	ld de,001f0h
 	ld a,007h
 	jp ymmm
-; 7AD2h. Places one sprite at pos0 minus 10h and pos1 plus 8.
+; 7AD2h. Places one sprite at pos_y minus 10h and pos_x plus 8.
 fr_bar:
 	ld a,(0cb03h)
 	sub 010h
@@ -4059,7 +4059,7 @@ rec_bar:
 	call rec_4a
 	call h_f0
 	jp bar_c7
-; 7B2Dh. Places the sprite at pos0 and pos1, then unpacks the list CB4Ah selects.
+; 7B2Dh. Places the sprite at pos_y and pos_x, then unpacks the list CB4Ah selects.
 id_sp:
 	ld hl,0dc00h
 	ld a,(0cb03h)

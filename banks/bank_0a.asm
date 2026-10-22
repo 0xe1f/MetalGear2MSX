@@ -12,14 +12,14 @@ item7_option:        equ 0d70ah  ; 0 or 1, the option shown for weapon 7
 weapon_cursor:       equ 0d70bh  ; saved menu_row and menu_col of the weapon menu
 equip_cursor:        equ 0d70dh  ; saved menu_row and menu_col of the equipment menu
 owned_list:          equ 0d710h  ; one id per cell, column by column, 23h bytes
-; A000h. Clears E1D5h. A nonzero near_id sets CA61h to 1 and a nonzero D8C0h sets it to 2. Otherwise it sets CAB2h to F0h and looks the room up in variant_rooms: a hit stores the third byte at CAB0h and returns, a miss stores 2 at CAB0h and sets CA61h to 1.
+; A000h. Clears E1D5h. A nonzero near_id sets CA61h to 1 and a nonzero in_car sets it to 2. Otherwise it sets CAB2h to F0h and looks the room up in variant_rooms: a hit stores the third byte at CAB0h and returns, a miss stores 2 at CAB0h and sets CA61h to 1.
 variant_select:
 	xor a
 	ld (0e1d5h),a
 	ld a,(near_id)
 	or a
 	jr nz,variant_pic_1
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,variant_pic_2
 	ld hl,0cab2h
@@ -73,12 +73,12 @@ variant_rooms:
 	defb 001h,008h,001h
 	defb 00dh,005h,000h
 	defb 0ffh
-; A067h. Returns when near_id, D8C0h or DFF8h is set. Dispatches CAB0h through jt_variant.
+; A067h. Returns when near_id, in_car or DFF8h is set. Dispatches CAB0h through jt_variant.
 variant_tick:
 	ld a,(near_id)
 	or a
 	ret nz
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(0dff8h)
@@ -982,9 +982,9 @@ in_box:
 	pop hl
 	ld d,001h
 	ret c
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld e,a
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld d,a
 ; A5FCh. D and E are the position. Carry when both axes minus B minus the byte at HL are below C.
 box_compare:
@@ -1862,9 +1862,9 @@ scroll_07_hold:
 	ld a,(ix+00eh)
 	and 007h
 	ret nz
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld l,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld h,a
 	sub 050h
 	cp 020h
@@ -3020,7 +3020,7 @@ jt_weapon_gfx:
 	defw hdr_b030,raw_b1e6,room_0a,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or D8C0h refuse 0Ah and 5, CA9Bh refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or CB37h refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
+; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, CA9Bh refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or CB37h refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
@@ -3034,7 +3034,7 @@ weapon_veto:
 	ld a,(0d8a4h)
 	or a
 	jp nz,veto_from_4
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,veto_a_5
 	ld a,(near_id)
@@ -3176,7 +3176,7 @@ load_handler:
 	cp 00bh
 	ret z
 	jp load_by_id
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, CA64h, D8C0h, near_id, CA9Bh, tile_kind, CB37h, pager) picks the refuse_* label whose chain of refused ids applies.
+; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, CA64h, in_car, near_id, CA9Bh, tile_kind, CB37h, pager) picks the refuse_* label whose chain of refused ids applies.
 equip_veto:
 	ld a,(menu_item)
 	cp 009h
@@ -3200,7 +3200,7 @@ equip_veto_free:
 	ld a,(0ca64h)
 	or a
 	jr nz,refuse_d_2_1_a_b
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jp nz,refuse_2
 	ld a,(near_id)
@@ -4323,9 +4323,9 @@ barrier_p0a:
 	defb 001h,018h,060h,002h,007h,028h,004h,004h,000h,002h
 	defb 001h,018h,090h,002h,007h,028h,004h,004h,000h,004h
 	defb 0ffh
-; BE6Dh. Returns when CA77h is set or player_state is 1Ah, or on pager 10h unless CA43h is 2. Walks the 16 slots at E100h with barrier_show_slot.
+; BE6Dh. Returns when car_phase is set or player_state is 1Ah, or on pager 10h unless CA43h is 2. Walks the 16 slots at E100h with barrier_show_slot.
 barrier_show:
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(player_state)
@@ -4379,12 +4379,12 @@ barrier_show_draw:
 	ld a,(vram_page)
 	jp z,line_y
 	jp line_x
-; BED4h. Returns when edge_id or CA77h is set, or on pager 10h unless CA43h is 2. Walks the slots at E100h, and the one at this cell goes to barrier_hit_slot.
+; BED4h. Returns when edge_id or car_phase is set, or on pager 10h unless CA43h is 2. Walks the slots at E100h, and the one at this cell goes to barrier_hit_slot.
 barrier_hit:
 	ld a,(edge_id)
 	and a
 	ret nz
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(pager_index)
@@ -4415,12 +4415,12 @@ barrier_hit_next:
 	pop bc
 	djnz barrier_hit_loop
 	ret
-; BF14h. IX is the slot. A kind other than 1 goes to barrier_hit_row. Kind 1 returns unless pos0 is within the line (pos0 minus ix+1 below ix+5). It pushes pos1 6 away from ix+2 when closer than 6, or 0Eh with CB31h set. Then every 4th call plays stub_34 and counts ix+6 down, storing 2 at D446h when phase is below 2. At 0 it plays stub_56, clears the kind and puts the covered pixels back.
+; BF14h. IX is the slot. A kind other than 1 goes to barrier_hit_row. Kind 1 returns unless pos_y is within the line (pos_y minus ix+1 below ix+5). It pushes pos_x 6 away from ix+2 when closer than 6, or 0Eh with CB31h set. Then every 4th call plays stub_34 and counts ix+6 down, storing 2 at D446h when phase is below 2. At 0 it plays stub_56, clears the kind and puts the covered pixels back.
 barrier_hit_slot:
 	ld a,(ix+000h)
 	dec a
 	jp nz,barrier_hit_row
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub (ix+001h)
 	cp (ix+005h)
 	ret nc
@@ -4430,7 +4430,7 @@ barrier_hit_slot:
 	jr z,barrier_margin
 	ld de,00e14h
 barrier_margin:
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld b,(ix+002h)
 	cp b
 	jr nc,barrier_far_side
@@ -4445,7 +4445,7 @@ barrier_far_side:
 	ret nc
 	add a,e
 barrier_push_store:
-	ld (pos1),a
+	ld (pos_x),a
 barrier_damage:
 	dec (ix+007h)
 	ret nz
@@ -4479,9 +4479,9 @@ barrier_rect:
 	ld l,(ix+008h)
 	ld c,(ix+005h)
 	ret
-; BF8Ah. Kind 2. Returns unless pos1 is within the line (pos1 minus ix+2 below ix+5). Pushes pos0 out of ix+1 with a margin of 4 or 8, then continues at barrier_damage.
+; BF8Ah. Kind 2. Returns unless pos_x is within the line (pos_x minus ix+2 below ix+5). Pushes pos_y out of ix+1 with a margin of 4 or 8, then continues at barrier_damage.
 barrier_hit_row:
-	ld a,(pos1)
+	ld a,(pos_x)
 	sub (ix+002h)
 	cp (ix+005h)
 	ret nc
@@ -4491,7 +4491,7 @@ barrier_hit_row:
 	jr z,barrier_row_side
 	ld de,01c20h
 barrier_row_side:
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld b,(ix+001h)
 	cp b
 	jr nc,barrier_row_far
@@ -4506,7 +4506,7 @@ barrier_row_far:
 	ret nc
 	add a,010h
 barrier_row_store:
-	ld (pos0),a
+	ld (pos_y),a
 	jr barrier_damage
 ; BFBCh. Called when player_health reaches 0. Returns when frozen is set. A ration selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets player_health to player_health_max. When the count is set it drops one with call_beb7 and call_beb2, and when that empties the item it clears its count byte and equipped_item and clears the HUD slot.
 heal_auto:

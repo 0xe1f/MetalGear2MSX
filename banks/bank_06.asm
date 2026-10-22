@@ -104,7 +104,7 @@ mul_20:
 	add a,a
 	sub 010h
 	ret
-; A0ABh. Clears 40h bytes at CB00h and 10h bytes at CB40h, then sets handler 19h and the position.
+; A0ABh. Clears 40h bytes at CB00h and 10h bytes at CB40h, then sets act_enter and the position.
 init_play:
 	ld hl,0cb00h
 	ld bc,0003fh
@@ -120,7 +120,7 @@ init_play:
 	inc hl
 	ld (hl),a
 	ld hl,player_state
-	ld (hl),019h
+	ld (hl),act_enter
 	inc l
 	ld (hl),00dh
 	ld hl,00303h
@@ -196,7 +196,7 @@ arm_b_skip:
 clr_bit2:
 	ld hl,0d7e1h
 	res 2,(hl)
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(0ca65h)
@@ -392,7 +392,7 @@ zone_c_0f:
 zone_c_carry:
 	scf
 	ret
-; A2AAh. Handler 10h returns. A live DFE8h pulls pos1 and sets the handler to 10h when pos1 is in 20h..3Fh.
+; A2AAh. Handler 10h returns. A live DFE8h pulls pos_x and sets the handler to 10h when pos_x is in 20h..3Fh.
 h_10:
 	ld a,(player_state)
 	cp 010h
@@ -411,7 +411,7 @@ h_10:
 	ld a,010h
 	ld (player_state),a
 	ret
-; A2CCh. Moves pos1 toward DFEAh plus 8 when it is inside the limit in B.
+; A2CCh. Moves pos_x toward DFEAh plus 8 when it is inside the limit in B.
 pull_y:
 	ld a,(0dfeah)
 	add a,008h
@@ -719,9 +719,9 @@ anim_list:
 	defb 07bh,07ch,07dh,00ah,009h,030h,088h,014h
 	defb 07ah,07bh,07ch,07dh,032h,0ffh,058h,068h
 	defb 027h,070h,071h,072h,073h,0ffh
-; A4E8h. D8C0h or gfx_id set returns. page_scf carry returns. The tick nibble then chooses the jump to 6C7Fh.
+; A4E8h. in_car or gfx_id set returns. page_scf carry returns. The tick nibble then chooses the jump to 6C7Fh.
 tick_gate:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(0ca76h)
@@ -1412,7 +1412,7 @@ spr_ix_loop:
 	ret
 spr_ix_offs:
 	defb 080h,088h,030h,038h
-; A9C7h. Adds D to pos0 and E to pos1 and stores C in the sprite record.
+; A9C7h. Adds D to pos_y and E to pos_x and stores C in the sprite record.
 spr_de:
 	ld de,0000h
 spr_de_skip:
@@ -1485,7 +1485,7 @@ clr_kind:
 	inc hl
 	ld (hl),000h
 	ret
-; AA33h. Writes E0h into the sprite record and into pos0.
+; AA33h. Writes E0h into the sprite record and into pos_y.
 hide_e0:
 	call 09cb7h
 	ld b,(ix+00eh)
@@ -1526,10 +1526,10 @@ can_go_skip:
 	or a
 	jr z,can_go_clear
 can_go_b:
-	ld a,(0d8c1h)
+	ld a,(elev_step)
 	cp 013h
 	jr z,can_go_clear
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 005h
 	jr nz,can_go_skip2
 	ld a,(0cb5fh)
@@ -1558,7 +1558,7 @@ can_go_skip2:
 	jr z,can_go_clear
 	cp 018h
 	jr z,can_go_carry
-	cp 019h
+	cp act_enter
 	jr z,can_go_carry
 	cp 013h
 	jr nc,can_go_clear
@@ -1575,15 +1575,15 @@ can_go_carry:
 can_go_clear:
 	and a
 	ret
-; AAC8h. D8C0h clear and D7E2h bit 5 set draws the 2 by 2 grid when scr_z matches.
+; AAC8h. in_car clear and D7E2h bit 5 set draws the 2 by 2 grid when scr_z matches.
 grid_02:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(0d7e2h)
 	bit 5,a
 	ret z
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 005h
 	ret z
 	call scr_z
@@ -2765,7 +2765,7 @@ slot_on:
 	inc c
 	djnz six_i
 	ret
-; B357h. The first slot calls 06C6Fh when pos1_frac is 4. Hitting 0 clears kind. Otherwise state gains pos0.
+; B357h. The first slot calls 06C6Fh when pos_x_frac is 4. Hitting 0 clears kind. Otherwise state gains pos_y.
 dec_pf:
 	push ix
 	pop hl
@@ -2785,7 +2785,7 @@ dec_go:
 clr_k:
 	ld (ix+000h),000h
 	ret
-; B37Eh. Writes state, pos0_frac, and a pattern at DC28h + C*8, and again four bytes later with the pattern plus 4.
+; B37Eh. Writes state, pos_y_frac, and a pattern at DC28h + C*8, and again four bytes later with the pattern plus 4.
 spr_2:
 	ld a,c
 	add a,a
@@ -2826,7 +2826,7 @@ blk_da:
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
 	defb 000h
-; B3C9h. gfx_id 2Ah and cell1 of 8 copies 18h bytes to D8C0h and 8 bytes to DCB8h.
+; B3C9h. gfx_id 2Ah and cell1 of 8 copies 18h bytes to in_car and 8 bytes to DCB8h.
 rec_2a:
 	ld a,(0ca76h)
 	cp 02ah
@@ -2834,7 +2834,7 @@ rec_2a:
 	ld a,(0ca51h)
 	cp 008h
 	ret nz
-	ld de,0d8c0h
+	ld de,in_car
 	ld hl,rec_18
 	ld bc,0018h
 	ldir
@@ -2843,7 +2843,7 @@ rec_2a:
 	ld bc,0008h
 	ldir
 	ret
-; B3ECh. 18h bytes copied to D8C0h.
+; B3ECh. 18h bytes copied to in_car.
 rec_18:
 	defb 000h,00eh,008h,002h,000h,000h,000h,060h
 	defb 029h,010h,000h,001h,001h,001h,000h,048h

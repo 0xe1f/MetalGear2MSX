@@ -1238,7 +1238,7 @@ step_d4:
 	ld a,(ix+001h)
 	call dispatch_a
 	defw near_p, wait_c, ret_st, flick_f
-; AA9Ch. When pos0 is within 20h and pos1 is on one side, stores a dpos pair and a move of 4.
+; AA9Ch. When pos_y is within 20h and pos_x is on one side, stores a dpos pair and a move of 4.
 near_p:
 	ld a,(0cb03h)
 	sub 020h
@@ -1283,7 +1283,7 @@ flick_f:
 flick_f_skip:
 	ld (ix+00fh),a
 	ret
-; AAEBh. State 3 returns. pos0 of C0h or more, or pos1 outside 10h..AFh, sets state 3, clears both dpos words, and calls 06A48h.
+; AAEBh. State 3 returns. pos_y of C0h or more, or pos_x outside 10h..AFh, sets state 3, clears both dpos words, and calls 06A48h.
 out_3:
 	ld a,(ix+001h)
 	cp 003h
@@ -1330,7 +1330,7 @@ hide_d4:
 	inc hl
 	ld (hl),a
 	ret
-; AB41h. Writes pos0, pos1 minus 8, and a pattern to the two sprites. State 3 uses pattern bytes 4Ah and 47h. Any other state uses 07h and 0Dh. Both patterns are filled into DAA0h.
+; AB41h. Writes pos_y, pos_x minus 8, and a pattern to the two sprites. State 3 uses pattern bytes 4Ah and 47h. Any other state uses 07h and 0Dh. Both patterns are filled into DAA0h.
 put_d4:
 	ld a,(ix+00eh)
 	add a,a
@@ -1384,9 +1384,9 @@ fill_f:
 	jp fill_with
 step_77_tab:
 	defb 040h,048h,050h,058h,060h,068h,030h,038h
-; AB9Eh. CA77h set jumps to 086A4h. Otherwise it dispatches the state through the word table that follows the call.
+; AB9Eh. car_phase set jumps to 086A4h. Otherwise it dispatches the state through the word table that follows the call.
 step_77:
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jp nz,086a4h
 	ld hl,06bcch
@@ -1430,7 +1430,7 @@ nz_f8:
 	ret nz
 	call aim_2
 	jr dec_e_loop
-; AC08h. pos1 of 60h or more clears move and frame, calls 061C9h with D = 0Bh, and advances the state.
+; AC08h. pos_x of 60h or more clears move and frame, calls 061C9h with D = 0Bh, and advances the state.
 y_60:
 	call clamp_y
 	call 0902eh
@@ -1480,7 +1480,7 @@ aim_2_skip3:
 	ld (ix+008h),e
 	ld (ix+00ch),002h
 	jr dir_b_loop2
-; AC6Bh. Clamps pos1, steps field 11h, and re-aims while the timer lasts. Within 8 of pos1 it advances the state.
+; AC6Bh. Clamps pos_x, steps field 11h, and re-aims while the timer lasts. Within 8 of pos_x it advances the state.
 tick_11:
 	call clamp_y
 	call dir_b
@@ -1509,7 +1509,7 @@ tick_11_skip3:
 	ld (ix+00dh),002h
 	ld (ix+00eh),004h
 	jp dec_e_loop
-; ACAAh. pos1 below 10h becomes B0h and field 0Bh decreases. pos1 of B1h or more becomes 10h and field 0Bh increases.
+; ACAAh. pos_x below 10h becomes B0h and field 0Bh decreases. pos_x of B1h or more becomes 10h and field 0Bh increases.
 clamp_y:
 	ld a,(ix+005h)
 	cp 010h
@@ -1523,7 +1523,7 @@ clamp_y_skip:
 	ld (ix+005h),0b0h
 	dec (ix+00bh)
 	ret
-; ACC4h. field 0Bh of 6 with pos1 below 14h, or any pos1 of ACh or more, reloads the timer and calls 0808Eh. frame follows the sign of dpos1.
+; ACC4h. field 0Bh of 6 with pos_x below 14h, or any pos_x of ACh or more, reloads the timer and calls 0808Eh. frame follows the sign of dpos1.
 dir_b:
 	ld a,(ix+00bh)
 	cp 006h
@@ -1623,7 +1623,7 @@ load_4:
 load_4_tab:
 	defb 0feh,000h,000h,014h,0fdh,000h,000h,008h
 	defb 0feh,080h,001h,00fh,0feh,080h,0feh,00fh
-; AD96h. Counts the timer down. Zero saves the dpos words, clamps pos0 to 4Ah..A8h, and stores a new timer of 0..1Fh.
+; AD96h. Counts the timer down. Zero saves the dpos words, clamps pos_y to 4Ah..A8h, and stores a new timer of 0..1Fh.
 drift:
 	dec (ix+00eh)
 	jr z,drift_skip
@@ -1666,7 +1666,7 @@ drift_skip3:
 adv_st:
 	inc (ix+001h)
 	ret
-; ADEBh. field 1Ah below 2 chases on pos1. Otherwise it chases on pos0. The sign picks the dpos word and move.
+; ADEBh. field 1Ah below 2 chases on pos_x. Otherwise it chases on pos_y. The sign picks the dpos word and move.
 kind_1a:
 	ld a,(ix+01ah)
 	cp 002h
@@ -2368,7 +2368,7 @@ save_3:
 	ret nz
 	call 08273h
 	call 080f3h
-; B34Fh. Copies a 10h by 10h rectangle through lmmm. Source X is frame times 16 plus 28h and source Y is B0h. Destination is pos1 minus 8 and pos0 minus 0Fh. The page byte is C8h when vram_page is 0 and D8h otherwise.
+; B34Fh. Copies a 10h by 10h rectangle through lmmm. Source X is frame times 16 plus 28h and source Y is B0h. Destination is pos_x minus 8 and pos_y minus 0Fh. The page byte is C8h when vram_page is 0 and D8h otherwise.
 blit_fr:
 	ld a,(ix+00dh)
 	add a,a
@@ -2464,7 +2464,7 @@ k_05:
 	ld hl,01804h
 	ld de,01a06h
 	ld b,019h
-; B403h. Calls 6B99h and walk_ce, stores 3 in phase, and calls 9814h. Then picks an aim state and frame from which side of the span pos0 is on.
+; B403h. Calls 6B99h and walk_ce, stores 3 in phase, and calls 9814h. Then picks an aim state and frame from which side of the span pos_y is on.
 aim_k:
 	push hl
 	push de
@@ -3139,7 +3139,7 @@ fr_0a:
 	defb 0ffh, 002h, 003h, 002h, 001h, 0ffh
 fr_15:
 	defb 000h, 001h, 002h, 003h
-; B88Fh. Wraps pos0 and pos1 at the edges and steps cell0 or cell1. Kind 14h uses the limits 0 and C0h.
+; B88Fh. Wraps pos_y and pos_x at the edges and steps cell0 or cell1. Kind 14h uses the limits 0 and C0h.
 wrap_ce:
 	ld a,(ix+000h)
 	ld d,a
@@ -3326,7 +3326,7 @@ hit_d12:
 	neg
 	cp 00ch
 	ret
-; B9DCh. Returns carry when field_1b does not match the gate from gfx_id, CA65h, and CA77h. Kind 9 returns carry unless gfx_id is 0 or 18h.
+; B9DCh. Returns carry when field_1b does not match the gate from gfx_id, CA65h, and car_phase. Kind 9 returns carry unless gfx_id is 0 or 18h.
 gate_1b:
 	ld a,(0ca76h)
 	ld b,a
@@ -3347,7 +3347,7 @@ id_18:
 	and a
 	ld c,002h
 	jr nz,sub_c
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ld c,003h
 	jr nz,sub_c
@@ -3389,7 +3389,7 @@ clr_n2:
 	inc de
 	djnz clr_n2
 	ret
-; BA36h. Adds dpos0 into the pos0 word when bit 0 of A was set, then adds dpos1 into the pos1 word when the next bit was set.
+; BA36h. Adds dpos0 into the pos_y word when bit 0 of A was set, then adds dpos1 into the pos_x word when the next bit was set.
 add_dxy:
 	rra
 	jr nc,y_bit

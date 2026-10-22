@@ -9,6 +9,7 @@ Zones that share one tile-set table: the Zanzibar exterior with the Tower exteri
 
 Ids are in `banks/zone.inc`. The sheet for each one is `gfx/maps/zone_NN_<name>.png`.
 The sheet draws that zone's rooms under the map. A room is labeled with its gfx id, and a room of several screens keeps the layout from `BA18h`.
+`gfx/tilesets/zone_NN_<name>.png` is the zone's 8 by 8 tiles (the page-2 atlas, headed by VRAM address) and `gfx/metatiles/zone_NN_<name>.png` is its 4 by 4 cell metatiles (headed by CPU address, one run per tile set). An id is drawn with the index nibbles of a screen that names it. A screen whose nibbles pick different tiles is a second cell, headed `NN AAAA`. A palette swap alone is not repeated. `zone_NN_<name>_unused.png` next to it holds the metatile entries of the same tile sets that no zone or room names (gaps below the highest id in use). `make gfx` writes all of them.
 
 | id | place |
 | -- | -- |

@@ -2444,12 +2444,12 @@ draw_a34b:
 	ld de,bank_20_21_22.color_sets_649c
 	call draw_20
 	jp after_123_pair_0d
-; CA77h nonzero jumps to 08578h.
+; car_phase nonzero jumps to 08578h.
 ; Pager 0Ah and screen 1Bh clears page 2 and draws every 6E4Dh record.
 ; Otherwise the 6000h list runs with C = 1, an 8x8 at (0, E0h) on page 2
 ; is cleared, and each 6E4Dh record whose last byte is 3 is drawn.
 show_list:
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jp nz,08578h
 	ld a,(pager_index)
@@ -3566,14 +3566,14 @@ rebuild_store:
 	call 0be6dh
 	call 0bc1eh
 	jp page_123
-; Clamp pos0 and pos1. Store dir at D4F4h.
+; Clamp pos_y and pos_x. Store dir at D4F4h.
 ; D440h clear uses D418h and D41Eh. Any other value uses D447h and D449h.
 save_pos:
-	ld a,(pos0)
-	call clamp_pos0
+	ld a,(pos_y)
+	call clamp_pos_y
 	ld d,b
-	ld a,(pos1)
-	call clamp_pos1
+	ld a,(pos_x)
+	call clamp_pos_x
 	ld e,b
 	ld a,(0d440h)
 	and a
@@ -3785,16 +3785,16 @@ map_draw:
 	call draw_map
 	call page_123
 	jp flip_page
-; dir under 3 stores 88h in pos1. Any other dir stores it in pos0.
+; dir under 3 stores 88h in pos_x. Any other dir stores it in pos_y.
 snap_88:
 	ld a,(dir)
 	cp 003h
 	ld a,088h
 	jr c,snap_88_1
-	ld (pos0),a
+	ld (pos_y),a
 	ret
 snap_88_1:
-	ld (pos1),a
+	ld (pos_x),a
 	ret
 ; Page triplet 18, then draw. DE and HL are the map_draw arguments.
 map_18:
@@ -4541,8 +4541,8 @@ pager_arm_skip3:
 	ld hl,00902h
 	ld (cell0),hl
 	ld a,060h
-	ld (pos0),a
-	ld (pos1),a
+	ld (pos_y),a
+	ld (pos_x),a
 	ld a,(vram_page)
 	call clear_c0
 pager_arm_skip4:
@@ -4557,10 +4557,10 @@ pager_arm_skip4:
 	ld a,(gfx_id)
 	ld (hl),a
 	inc hl
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld (hl),a
 	inc hl
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld (hl),a
 	inc hl
 	ld de,(cell0)
@@ -5077,7 +5077,7 @@ redraw_go:
 	jp nz,redraw_fixed
 	call redraw_map
 	call draw_7e
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	and a
 	jr nz,redraw_rest
 	ld a,(near_id)
@@ -5107,7 +5107,7 @@ redraw_go:
 	ld (hl),a
 redraw_rest:
 	call active_6e4
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	call z,reload_map
 	ld a,(equipped_item)
@@ -5169,10 +5169,10 @@ active_6e4:
 	cp equip_detector
 	jp nz,call_6e4b
 	jp call_6e4f
-; D8C0h takes call_a4a6. near_id jumps to 0707Eh.
+; in_car takes call_a4a6. near_id jumps to 0707Eh.
 ; Otherwise the map is drawn on vram_page.
 redraw_map:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	and a
 	jp nz,call_a4a6
 	ld a,(near_id)

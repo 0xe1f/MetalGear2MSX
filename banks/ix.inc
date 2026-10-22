@@ -8,24 +8,24 @@
 ;   CB80h, 6 slots of 10h
 ;   CC00h, 8 slots of 10h
 ; The shorter arrays only use the low bytes. 0 in kind means the slot is empty.
-; pos0 and pos1 are the high bytes; the previous byte is the fraction.
+; pos_y and pos_x are the high bytes; the previous byte is the fraction.
 ; dpos0 and dpos1 are added into those words. cell0 and cell1 match the
 ; work-RAM pair. timer counts down and is reloaded with a delay.
 ; frame indexes the sprite tables; bit 7 selects which table.
-; move 0 means still. Bit 0 set uses the pos0 delta, clear uses the pos1 delta.
+; move 0 means still. Bit 0 set uses the pos_y delta, clear uses the pos_x delta.
 ; kept_state/kept_move are restored together. saved_state/saved_move/saved0/
 ; saved1 are the other snapshot, restored together with the position.
 ; wait counts down; the following step runs when it hits 0.
     STRUCT actor
 kind        BYTE
 state       BYTE
-pos0_frac   BYTE
-pos0        BYTE
-pos1_frac   BYTE
-pos1        BYTE
-dpos0_frac  BYTE
+pos_y_frac   BYTE
+pos_y        BYTE
+pos_x_frac   BYTE
+pos_x        BYTE
+dpos_y_frac  BYTE
 dpos0       BYTE
-dpos1_frac  BYTE
+dpos_x_frac  BYTE
 dpos1       BYTE
 cell0       BYTE
 cell1       BYTE
@@ -33,7 +33,9 @@ move        BYTE
 frame       BYTE
 timer       BYTE
 field_0f    BYTE
-field_10    BYTE
+; Remaining hits. step_10 and sub_10 count it down, and 0 is the kill.
+; FFh is not counted. Spawn stores 3, 1, 20h, or FFh by kind.
+hits        BYTE
 field_11    BYTE
 field_12    BYTE
 field_13    BYTE
@@ -85,7 +87,7 @@ field_07    BYTE
 
 ; D7C0h, 4 slots of 4. kind 0 is empty. Bit 0 of coord_l selects a routine;
 ; the even value plus 10h is L. Bit 0 of coord_h gates one check; the even
-; value plus 8 is H. H is the pos0 axis. field_03 is packed: bit 7 and bit 6
+; value plus 8 is H. H is the pos_y axis. field_03 is packed: bit 7 and bit 6
 ; select calls, and the low 6 bits are compared, so it stays unnamed.
     STRUCT pin
 kind        BYTE
@@ -106,6 +108,20 @@ kind        BYTE
 count       BYTE
 idx_a       BYTE
 idx_b       BYTE
+    ENDS
+
+; DC80h, 16 slots of 8. load_80 copies the first 10 from bank 39.
+; list is 1-based into kind_list_tab. floor is byte 0 of the entry idx selects.
+; called 0 wanders. The 1F punch set called on slot 2, and that floor walked 3, 2, 1.
+    STRUCT car
+list        BYTE
+field_1     BYTE
+wait        BYTE
+last        BYTE
+idx         BYTE
+floor       BYTE
+called      BYTE
+field_7     BYTE
     ENDS
 
 ; C400h, 8 channel records of 40h (C400h, C440h, C480h = PSG A, B, C;

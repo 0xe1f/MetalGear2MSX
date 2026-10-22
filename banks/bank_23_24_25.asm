@@ -5956,7 +5956,7 @@ ram_stream_be74:
 	defb 082h			; copy 2
 	defb 044h,000h
 	defb 000h
-; BF3Eh. 34 entries of 2 bytes (two tile numbers). grid_d8cd adds 3 to D8CDh and draws entry (D8CDh + 3) as a 1 by 2 grid at (58h, 20h).
+; BF3Eh. 34 entries of 2 bytes (two tile numbers). draw_floor adds 3 to elev_floor and draws entry (elev_floor + 3) as a 1 by 2 grid at (58h, 20h).
 grid_list_bf3e:
 	defb 08eh,087h			; entry 00h
 	defb 08eh,086h			; entry 01h

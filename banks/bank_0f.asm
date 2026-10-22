@@ -833,7 +833,7 @@ door_gap_clear:
 	ld bc,0402ch
 	ld d,000h
 	jr door_fill_hmmv
-; A5E6h. Compares pos0 with L from bytes 2 and 3.
+; A5E6h. Compares pos_y with L from bytes 2 and 3.
 door_down_near:
 	call door_xy
 	ld a,(0cb03h)
@@ -1696,7 +1696,7 @@ cell1_7_gate:
 	cp 007h
 	ret nz
 	jp 06aeah
-; ABB9h. Pager 12h with cell 2,8 stores pos0 60h and pos1 70h.
+; ABB9h. Pager 12h with cell 2,8 stores pos_y 60h and pos_x 70h.
 place_player:
 	ld a,(0ca4ah)
 	ld c,a
@@ -1733,7 +1733,7 @@ place_find:
 	ld a,006h
 	call add_hl_a
 	jr place_find
-; ABF9h. Adds the looked-up pair to pos0 and pos1.
+; ABF9h. Adds the looked-up pair to pos_y and pos_x.
 place_apply:
 	dec hl
 	dec hl
@@ -3464,9 +3464,9 @@ limit_b5_set:
 ; BE54h. Eight words for limit_b5_set, indexed by CAB5h.
 limit_b5_tab:
 	defw 00078h,00078h,00090h,000a0h,000a0h,000a0h,000c8h,000c8h
-; BE64h. Returns when CA77h or gfx_id is set.
+; BE64h. Returns when car_phase or gfx_id is set.
 guard_check:
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(0ca76h)
@@ -3535,7 +3535,7 @@ phase_or_gate:
 	ld a,(0d444h)
 	and a
 	jr nz,slot_find
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	cp 002h
 	ret nz
 slot_find:
@@ -3568,7 +3568,7 @@ slot_init:
 	ld de,(0ca50h)
 	ld (ix+00ah),e
 	ld (ix+00bh),d
-	ld (ix+010h),003h
+	ld (ix+actor.hits),003h
 	xor a
 	ld (ix+001h),a
 	ld (ix+01ch),a

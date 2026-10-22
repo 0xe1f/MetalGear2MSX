@@ -366,11 +366,11 @@ run_0a:
 run_08:
 	call e220_04
 	jp page_a000_08
-; 6211h.. Store 1 at D8A8h. pos0 below 60h uses L of 90h, otherwise 10h. Kind 16h forces A to 0Fh. Then the box at the 8002h list, and page pair 04 with bank 08.
+; 6211h.. Store 1 at D8A8h. pos_y below 60h uses L of 90h, otherwise 10h. Kind 16h forces A to 0Fh. Then the box at the 8002h list, and page pair 04 with bank 08.
 blit_16:
 	ld a,001h
 	ld (0d8a8h),a
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 060h
 	ld l,010h
 	jr nc,blit_l
@@ -537,7 +537,7 @@ add_2c:
 blit_two:
 	push af
 	call page_pair_32
-	call de_pos0
+	call de_pos_y
 	ld hl,bank_32_33.slots_8000+6
 	call lookup_word_skip
 	push de
@@ -553,10 +553,10 @@ blit_two:
 	call list_blit
 page_done:
 	jp page_123
-; 6340h. DE is 3818h. pos0 below 70h sets E to A8h.
-de_pos0:
+; 6340h. DE is 3818h. pos_y below 70h sets E to A8h.
+de_pos_y:
 	ld de,03818h
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 070h
 	ret nc
 	ld e,0a8h
@@ -564,7 +564,7 @@ de_pos0:
 ; 634Ch.. Page pair 32. Blit the list at 8008h, eight pixels above DE. Return through banks 1-3.
 blit_08:
 	call page_pair_32
-	call de_pos0
+	call de_pos_y
 	ld a,e
 	sub 008h
 	ld e,a
@@ -832,9 +832,9 @@ box_caa1:
 	add a,004h
 	ld e,a
 	jr box_draw
-; 650Ch.. pos0 below 80h uses E of 80h, otherwise 20h. Draw the 99h box and outline it.
+; 650Ch.. pos_y below 80h uses E of 80h, otherwise 20h. Draw the 99h box and outline it.
 box_pos:
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 080h
 	ld e,020h
 	jr nc,box_draw
@@ -1459,7 +1459,7 @@ sat_d8aa:
 	ld a,(screen_id)
 	cp 002h
 	jp nz,upload_sprites
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld b,a
 	ld a,(0d823h)
 	cp b
@@ -3020,11 +3020,11 @@ grid_be74:
 	call after_123_a000_06
 	call 0a0f9h
 	jr ret_a07
-; 71C2h. Page pair 24. D8CDh + 3 selects a 2-byte list at BF3Eh.
-; Draw it at (58h, 20h). Return through bank 07 at A000h.
-grid_d8cd:
+; 71C2h. Page pair 24. elev_floor + 3 selects a 2-byte list at BF3Eh.
+; Draw that floor at (58h, 20h). Return through bank 07 at A000h.
+draw_floor:
 	call page_pair_24
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	add a,003h
 	add a,a
 	ld hl,bank_23_24_25.grid_list_bf3e
@@ -3370,7 +3370,7 @@ clear_89:
 	xor a
 	ld (hl),a
 	jp stub_89
-; 73D2h. Handler 5. C694h set is cleared, and CA77h of 0 calls room_12.
+; 73D2h. Handler 5. C694h set is cleared, and car_phase of 0 calls room_12.
 ; B of 5, 6, or 0Bh skips 089D9h. D4F0h set clears that byte and jumps
 ; to stub_89. B then selects the next handler.
 ca5:
@@ -3380,7 +3380,7 @@ ca5:
 	jr z,ca5_b
 	ld (hl),000h
 	push bc
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	call z,room_12
 	pop bc
@@ -3521,8 +3521,8 @@ span04:
 	call page_123
 	ld a,004h
 	jp seq_a
-; 74CAh. F5. 08754h carry clear returns. CA1Ch set returns. CA77h of 0,
-; or D8C2h not 5, calls call_6be6_slot and stores 8 at seq_id. Both set,
+; 74CAh. F5. 08754h carry clear returns. CA1Ch set returns. car_phase of 0,
+; or elev_slot not 5, calls call_6be6_slot and stores 8 at seq_id. Both set,
 ; and D88Ah of FFh, returns. Any other D88Ah stores 8 as well.
 fn5:
 	call 08754h
@@ -3530,10 +3530,10 @@ fn5:
 	ld a,(0ca1ch)
 	and a
 	ret nz
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jr z,fn5go
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 005h
 	jr nz,fn5go
 	ld a,(0d88ah)
@@ -5022,7 +5022,7 @@ rec_screen:
 	ld c,(hl)
 	inc hl
 	jp grid_lmmm2_page_00
-; 7EDBh. E is pos0 and D is pos1. CA8Fh of 0 returns. Otherwise probe three
+; 7EDBh. E is pos_y and D is pos_x. CA8Fh of 0 returns. Otherwise probe three
 ; cells under bank 38.
 pos_8f:
 	call load_pos
@@ -5030,14 +5030,14 @@ pos_8f:
 	or a
 	ret z
 	jr probe_38
-; E = pos0, D = pos1
+; E = pos_y, D = pos_x
 load_pos:
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld e,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld d,a
 	ret
-; 7EEEh. E is pos0 and D is pos1. dir of 0 returns. Otherwise A is dir and
+; 7EEEh. E is pos_y and D is pos_x. dir of 0 returns. Otherwise A is dir and
 ; the same three-cell probe runs.
 pos_dir:
 	call load_pos
@@ -5050,7 +5050,7 @@ probe_38:
 	call probe_3
 	jp page_123
 ; 7EFFh. A selects a 6-byte group and B selects the word at A30Ah. E is
-; pos0 and D is pos1. Three cells are tested. Carry when one is blocked.
+; pos_y and D is pos_x. Three cells are tested. Carry when one is blocked.
 ; Each open tile is stored at CAEDh + B - 1, using the count that is left.
 probe_3:
 	dec a
@@ -5586,26 +5586,26 @@ scr_inc:
 	defb 00ch, 002h, 090h
 	defb 00eh, 002h, 08fh
 	defb 010h, 002h, 08dh, 0ffh
-; B = pos0 clamped to 11h..BFh
-clamp_pos0:
+; B = pos_y clamped to 11h..BFh
+clamp_pos_y:
 	ld b,a
 	cp 011h
-	jr nc,clamp_pos0_max
+	jr nc,clamp_pos_y_max
 	ld b,012h
 	ret
-clamp_pos0_max:
+clamp_pos_y_max:
 	cp 0c0h
 	ret c
 	ld b,0bfh
 	ret
-; B = pos1 clamped to 09h..B7h
-clamp_pos1:
+; B = pos_x clamped to 09h..B7h
+clamp_pos_x:
 	ld b,a
 	cp 009h
-	jr nc,clamp_pos1_max
+	jr nc,clamp_pos_x_max
 	ld b,009h
 	ret
-clamp_pos1_max:
+clamp_pos_x_max:
 	cp 0b8h
 	ret c
 	ld b,0b7h
@@ -5869,11 +5869,11 @@ ca67_st:
 	ld a,b
 	ld (0ca67h),a
 	ret
-; 83DCh. CA77h set returns. Pager 1 through 6, cell1 of 7, and cell0 of 3
+; 83DCh. car_phase set returns. Pager 1 through 6, cell1 of 7, and cell0 of 3
 ; copy two tiles from the word pair_ids[pager-1]. L goes to (88h, 58h) and
-; H goes to (88h, 60h).
+; H goes to (88h, 60h). That pair is the map elevator door.
 pair_tiles:
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(pager_index)
@@ -6562,7 +6562,7 @@ cab5_word:
 place_beach:
 	ld hl,0beach
 ; 8855h. Page bank 06. One byte pair per dir, index base 1.
-; actor.pos0 is pos0 + CB43h + pair[0]. actor.pos1 is pos1 + pair[1].
+; actor.pos_y is pos_y + CB43h + pair[0]. actor.pos_x is pos_x + pair[1].
 ; Both fraction bytes are cleared.
 place_dir:
 	call page_a000_06
@@ -6570,19 +6570,19 @@ place_dir:
 	dec a
 	add a,a
 	call add_hl_a
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld b,a
 	ld a,(0cb43h)
 	add a,b
 	add a,(hl)
-	ld (ix+actor.pos0),a
+	ld (ix+actor.pos_y),a
 	inc hl
-	ld a,(pos1)
+	ld a,(pos_x)
 	add a,(hl)
-	ld (ix+actor.pos1),a
+	ld (ix+actor.pos_x),a
 	xor a
-	ld (ix+actor.pos0_frac),a
-	ld (ix+actor.pos1_frac),a
+	ld (ix+actor.pos_y_frac),a
+	ld (ix+actor.pos_x_frac),a
 place_ret:
 	jp page_123
 ; 887Eh. A is dir. Copy four bytes and return through banks 1-3.
@@ -6629,7 +6629,7 @@ near_next:
 	djnz near_lp
 	ret
 ; 88BDh. The cardboard box returns. dir other than 1 returns. The record's
-; second byte within 8 of pos0 and third within 16 of pos1 stores the
+; second byte within 8 of pos_y and third within 16 of pos_x stores the
 ; first byte at near_id, rebuilds the screen, and returns carry.
 near_take:
 	ld a,(equipped_item)
@@ -6640,12 +6640,12 @@ near_take:
 	ret nz
 	ld b,(hl)
 	inc l
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub (hl)
 	cp 008h
 	ret nc
 	inc l
-	ld a,(pos1)
+	ld a,(pos_x)
 	sub (hl)
 	cp 010h
 	ret nc
@@ -6655,15 +6655,15 @@ near_take:
 	call clear_marks
 	call phase_refresh
 	call draw_dd00
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 020h
 	ld (0e204h),a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld (0e205h),a
 	ld a,0aeh
-	ld (pos0),a
+	ld (pos_y),a
 	ld a,060h
-	ld (pos1),a
+	ld (pos_x),a
 	call 0b4d1h
 	ld a,012h
 	ld (lim0),a
@@ -6681,7 +6681,7 @@ near_take:
 	scf
 	ret
 ; near_id already set. moved set returns. dir other than 2 returns.
-; pos0 within 8 of B0h and pos1 within 50h of 38h restores that record's
+; pos_y within 8 of B0h and pos_x within 50h of 38h restores that record's
 ; position and rebuilds.
 near_back:
 	ld a,(moved)
@@ -6691,11 +6691,11 @@ near_back:
 	dec a
 	dec a
 	ret nz
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 0b0h
 	cp 008h
 	ret nc
-	ld a,(pos1)
+	ld a,(pos_x)
 	sub 038h
 	cp 050h
 	ret nc
@@ -6716,12 +6716,12 @@ back_pos:
 	inc l
 	ld a,(hl)
 	add a,008h
-	ld (pos0),a
+	ld (pos_y),a
 	ld d,a
 	inc l
 	ld a,(hl)
 	add a,00ch
-	ld (pos1),a
+	ld (pos_x),a
 	ld e,a
 	ld a,(0d416h)
 	ld (0d451h),a
@@ -6858,7 +6858,7 @@ run_ptr:
 	ld a,0b4h
 	ld (0ca18h),a
 gfx_2a:
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jr nz,clr_ca97
 	ld a,(0ca64h)
@@ -7044,7 +7044,7 @@ call_b66e:
 	call page_a000_0b
 	call 0b66eh
 	jr ret_123
-; jt_a216 handler. Page bank 0B at A000h, call 0A000h, and return through banks 1-3.
+; jt_a216 handler act_enter. Page bank 0B at A000h, call step_48, and return through banks 1-3.
 call_a000_0b:
 	call page_a000_0b
 	call 0a000h
@@ -8395,17 +8395,17 @@ call_bcd_draw:
 	call after_123_a000_0a
 	call 0b960h
 	jr ret_123c
-; (pos0_frac) += DE. pos0 is the high byte.
-add_pos0:
-	ld hl,(pos0_frac)
+; (pos_y_frac) += DE. pos_y is the high byte.
+add_pos_y:
+	ld hl,(pos_y_frac)
 	add hl,de
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ret
-; (pos1_frac) += DE. pos1 is the high byte.
-add_pos1:
-	ld hl,(pos1_frac)
+; (pos_x_frac) += DE. pos_x is the high byte.
+add_pos_x:
+	ld hl,(pos_x_frac)
 	add hl,de
-	ld (pos1_frac),hl
+	ld (pos_x_frac),hl
 	ret
 ; Zero the words at CB06h and CB08h.
 clear_steps:
@@ -8413,17 +8413,17 @@ clear_steps:
 	ld (0cb06h),hl
 	ld (0cb08h),hl
 	ret
-; Clear the fraction bytes. pos0 and pos1 stay.
+; Clear the fraction bytes. pos_y and pos_x stay.
 clear_pos_frac:
 	xor a
-	ld (pos0_frac),a
-	ld (pos1_frac),a
+	ld (pos_y_frac),a
+	ld (pos_x_frac),a
 	ret
-; Return pos0 in L and pos1 in H.
+; Return pos_y in L and pos_x in H.
 pos_hl:
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld l,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld h,a
 	ret
 ; Store 00h at CB28h and 20h at CB29h.
@@ -8524,7 +8524,7 @@ call_a634:
 	call page_a000_06
 	call 0a634h
 	jp page_123
-; Return when hold is set. A set moved, carry from bound_pos0, or carry
+; Return when hold is set. A set moved, carry from bound_pos_y, or carry
 ; from call_ba03 counts down CB1Ah. Otherwise fall into commit_step.
 ; try_nudge runs first.
 try_move:
@@ -8538,7 +8538,7 @@ try_move:
 	ld a,(moved)
 	or a
 	jr nz,move_wait
-	call bound_pos0
+	call bound_pos_y
 	jr c,move_wait
 	call call_ba03
 	jr nc,try_move_go
@@ -8575,7 +8575,7 @@ try_move_alt:
 	ld a,(moved)
 	or a
 	jr nz,move_wait
-	call bound_pos0
+	call bound_pos_y
 	jr c,move_wait
 	call call_ba03
 	jr nc,commit_alt
@@ -8587,10 +8587,10 @@ commit_alt:
 	call load_step
 	call apply_steps
 	jp step_alt
-; Bit 4 of D7D0h set and dir 2 clamps pos0 down to B4h.
-; That bit clear, CB57h set, and dir 1 clamps pos0 up to 50h.
-; A clamp clears pos0_frac and sets moved.
-bound_pos0:
+; Bit 4 of D7D0h set and dir 2 clamps pos_y down to B4h.
+; That bit clear, CB57h set, and dir 1 clamps pos_y up to 50h.
+; A clamp clears pos_y_frac and sets moved.
+bound_pos_y:
 	ld a,(0d7d0h)
 	bit 4,a
 	jr z,bound_low
@@ -8600,7 +8600,7 @@ bound_pos0:
 	or a
 	ret
 bound_high:
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 0b4h
 	ccf
 	ret nc
@@ -8616,14 +8616,14 @@ bound_low:
 	or a
 	ret
 bound_50:
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 050h
 	ret nc
 	ld a,050h
 bound_store:
-	ld (pos0),a
+	ld (pos_y),a
 	xor a
-	ld (pos0_frac),a
+	ld (pos_y_frac),a
 	inc a
 	ld (moved),a
 	ret
@@ -8701,7 +8701,7 @@ pick_one:
 pick_one_store:
 	ld (0cb0ah),a
 	ret
-; Addends for pos0_frac and pos1_frac. The high byte is whole pixels.
+; Addends for pos_y_frac and pos_x_frac. The high byte is whole pixels.
 step_words:
 	defw 00400h
 	defw 00200h
@@ -8711,7 +8711,7 @@ step_words:
 	defw 00020h
 	defw 00010h
 	defw 00180h
-; Add CB06h to pos0 and CB08h to pos1, then jump to log_pos.
+; Add CB06h to pos_y and CB08h to pos_x, then jump to log_pos.
 ; CB3Fh below 2 skips the dir test. CA8Fh of 1 or 2 returns when the
 ; other of those two values equals dir. CB37h set and CB29h below 8 returns.
 apply_steps:
@@ -8736,12 +8736,12 @@ step_add:
 	ret c
 step_go:
 	ld de,(0cb06h)
-	call add_pos0
+	call add_pos_y
 	ld de,(0cb08h)
-	call add_pos1
-	ld a,(pos0)
+	call add_pos_x
+	ld a,(pos_y)
 	ld e,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld d,a
 	jp log_pos
 ; Return when busy, D4F1h, or edge_id is set, or when tile_kind or CA8Fh is 0.
@@ -8766,10 +8766,10 @@ edge_kind:
 	call dispatch_a
 
 jt_9588_start:
-	defw edge_pos0_lo
-	defw edge_pos0_hi
-	defw edge_pos1_lo
-	defw edge_pos1_hi
+	defw edge_pos_y_lo
+	defw edge_pos_y_hi
+	defw edge_pos_x_lo
+	defw edge_pos_x_hi
 jt_9588_end:
 ; Return when busy, D4F1h, or near_id is set, or when dir is 0.
 ; 07DA9h returning Z returns. tile_kind and CA8Fh both set return when
@@ -8814,15 +8814,15 @@ edge_go:
 	call dispatch_a
 
 jt_95d1_start:
-	defw edge_pos0_lo
-	defw edge_pos0_hi
-	defw edge_pos1_lo
-	defw edge_pos1_hi
+	defw edge_pos_y_lo
+	defw edge_pos_y_hi
+	defw edge_pos_x_lo
+	defw edge_pos_x_hi
 jt_95d1_end:
-; pos0 below 10h. Pager 07h, screen 12h, and D880h not FFh sets moved.
-; Otherwise pos0 becomes BFh, the list at BF10h may run, and edge_id becomes 1.
-edge_pos0_lo:
-	ld a,(pos0)
+; pos_y below 10h. Pager 07h, screen 12h, and D880h not FFh sets moved.
+; Otherwise pos_y becomes BFh, the list at BF10h may run, and edge_id becomes 1.
+edge_pos_y_lo:
+	ld a,(pos_y)
 	cp 010h
 	ret nc
 	ld a,(pager_index)
@@ -8843,10 +8843,10 @@ edge_lo_set:
 	ld a,001h
 	ld (edge_id),a
 	ret
-; pos0 = BFh. Pager 0 and screen 0Ah sets pos1 to 54h. Screen 0Ch sets it to 34h.
+; pos_y = BFh. Pager 0 and screen 0Ah sets pos_x to 54h. Screen 0Ch sets it to 34h.
 place_bf00:
 	ld hl,0bf00h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ld a,(pager_index)
 	or a
 	ret nz
@@ -8859,7 +8859,7 @@ place_bf00:
 	ret nz
 place_bf00_y:
 	ld l,000h
-	ld (pos1_frac),hl
+	ld (pos_x_frac),hl
 	ret
 ; Run edge_list on the records at BF10h.
 list_bf10:
@@ -8908,11 +8908,11 @@ match_skip:
 	inc hl
 	inc hl
 	jr match_room
-; pos0 at least C0h. Pager 0Ah, screen 04h, bit 4 of D7D5h set, and bit 0
-; of D7DAh clear sets moved. Otherwise pos0 becomes 11h, with the pager
+; pos_y at least C0h. Pager 0Ah, screen 04h, bit 4 of D7D5h set, and bit 0
+; of D7DAh clear sets moved. Otherwise pos_y becomes 11h, with the pager
 ; exceptions in place_1100, the list at BF2Fh may run, and edge_id becomes 2.
-edge_pos0_hi:
-	ld a,(pos0)
+edge_pos_y_hi:
+	ld a,(pos_y)
 	cp 0c0h
 	ret c
 	ld a,(pager_index)
@@ -8940,12 +8940,12 @@ edge_hi_set:
 list_bf2f:
 	ld hl,0bf2fh
 	jr edge_list
-; pos0 = 11h. Pager 0 and screen 0Ah uses pos1 38h and pos0 08h.
-; Screen 0Ch uses pos1 70h and pos0 08h. Pager 09h and screen 03h uses
-; pos0 38h, and pos1 40h or 90h from pos1 below 70h.
+; pos_y = 11h. Pager 0 and screen 0Ah uses pos_x 38h and pos_y 08h.
+; Screen 0Ch uses pos_x 70h and pos_y 08h. Pager 09h and screen 03h uses
+; pos_y 38h, and pos_x 40h or 90h from pos_x below 70h.
 place_1100:
 	ld hl,01100h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ld a,(pager_index)
 	or a
 	jr z,place_1100_p0
@@ -8955,7 +8955,7 @@ place_1100:
 	cp 003h
 	ret nz
 	ld bc,04038h
-	ld a,(pos1)
+	ld a,(pos_x)
 	cp 070h
 	jr c,place_1100_store
 	ld b,090h
@@ -8971,43 +8971,43 @@ place_1100_p0:
 place_1100_store:
 	ld h,b
 	ld l,000h
-	ld (pos1_frac),hl
+	ld (pos_x_frac),hl
 	ld h,c
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ret
-; pos1 below 09h, or below 11h when crouching.
+; pos_x below 09h, or below 11h when crouching.
 ; Stores B800h or B700h and sets edge_id to 3.
-edge_pos1_lo:
+edge_pos_x_lo:
 	ld b,009h
 	ld hl,0b800h
 	ld a,(player_state)
 	cp act_crouch
-	jr nz,edge_pos1_lo_cmp
+	jr nz,edge_pos_x_lo_cmp
 	ld b,011h
 	ld h,0b7h
-edge_pos1_lo_cmp:
-	ld a,(pos1)
+edge_pos_x_lo_cmp:
+	ld a,(pos_x)
 	cp b
 	ret nc
-	ld (pos1_frac),hl
+	ld (pos_x_frac),hl
 	ld a,003h
 	ld (edge_id),a
 	ret
-; pos1 at least B8h, or at least B0h when crouching.
+; pos_x at least B8h, or at least B0h when crouching.
 ; Stores 0800h and sets edge_id to 4.
-edge_pos1_hi:
+edge_pos_x_hi:
 	ld b,0b8h
 	ld hl,00800h
 	ld a,(player_state)
 	cp act_crouch
-	jr nz,edge_pos1_hi_cmp
+	jr nz,edge_pos_x_hi_cmp
 	ld b,0b0h
 	ld h,008h
-edge_pos1_hi_cmp:
-	ld a,(pos1)
+edge_pos_x_hi_cmp:
+	ld a,(pos_x)
 	cp b
 	ret c
-	ld (pos1_frac),hl
+	ld (pos_x_frac),hl
 	ld a,004h
 	ld (edge_id),a
 	ret
@@ -9119,15 +9119,15 @@ probe_e4:
 	jr nc,take_step
 	and a
 	ret
-; Clear the fraction bytes, add E to pos0 and D to pos1, and set carry.
+; Clear the fraction bytes, add E to pos_y and D to pos_x, and set carry.
 take_step:
 	call clear_pos_frac
-	ld a,(pos0)
+	ld a,(pos_y)
 	add a,e
-	ld (pos0),a
-	ld a,(pos1)
+	ld (pos_y),a
+	ld a,(pos_x)
 	add a,d
-	ld (pos1),a
+	ld (pos_x),a
 	scf
 	ret
 ; Call probe_cell and restore DE.
@@ -9136,12 +9136,12 @@ probe_keep:
 	call probe_cell
 	pop de
 	ret
-; Add DE to pos0 and pos1, set B when crouching, and jump to probe_38.
+; Add DE to pos_y and pos_x, set B when crouching, and jump to probe_38.
 probe_cell:
-	ld a,(pos0)
+	ld a,(pos_y)
 	add a,e
 	ld e,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	add a,d
 	ld d,a
 	ld b,000h
@@ -9163,50 +9163,50 @@ snap_dispatch:
 	call dispatch_a
 
 jt_97fc_start:
-	defw snap_pos0
-	defw snap_pos0_m4
-	defw snap_pos1_p6
-	defw snap_pos1
+	defw snap_pos_y
+	defw snap_pos_y_m4
+	defw snap_pos_x_p6
+	defw snap_pos_x
 jt_97fc_end:
 ; Clear the fraction bytes and snap for dir-1.
 snap_dir:
 	call clear_pos_frac
 	ld a,(dir)
 	jr snap_dispatch
-; pos0 becomes (pos0 & F8h) + 7, or + 5 when crouching.
-snap_pos0:
+; pos_y becomes (pos_y & F8h) + 7, or + 5 when crouching.
+snap_pos_y:
 	ld a,(player_state)
 	cp act_crouch
-	ld a,(pos0)
-	jr z,snap_pos0_h2
+	ld a,(pos_y)
+	jr z,snap_pos_y_h2
 	and 0f8h
 	add a,007h
-	ld (pos0),a
+	ld (pos_y),a
 	ret
-snap_pos0_h2:
+snap_pos_y_h2:
 	and 0f8h
 	add a,005h
-	jr snap_pos0_store
-; pos0 becomes ((pos0 - 4) & F8h) + 7.
-snap_pos0_m4:
-	ld a,(pos0)
+	jr snap_pos_y_store
+; pos_y becomes ((pos_y - 4) & F8h) + 7.
+snap_pos_y_m4:
+	ld a,(pos_y)
 	sub 004h
 	and 0f8h
 	add a,007h
-snap_pos0_store:
-	ld (pos0),a
+snap_pos_y_store:
+	ld (pos_y),a
 	ret
-; pos1 becomes (pos1 + 6) & F8h.
-snap_pos1_p6:
-	ld a,(pos1)
+; pos_x becomes (pos_x + 6) & F8h.
+snap_pos_x_p6:
+	ld a,(pos_x)
 	add a,006h
-	jr snap_pos1_store
-; pos1 becomes pos1 & F8h.
-snap_pos1:
-	ld a,(pos1)
-snap_pos1_store:
+	jr snap_pos_x_store
+; pos_x becomes pos_x & F8h.
+snap_pos_x:
+	ld a,(pos_x)
+snap_pos_x_store:
 	and 0f8h
-	ld (pos1),a
+	ld (pos_x),a
 	ret
 ; 9841h. Set CB1Ah to 4. A direction edge stores 1 at CB15h, then CB15h
 ; counts down. At 0, reload it from step_by_cb0a indexed by CB0Ah, advance
@@ -9391,18 +9391,18 @@ ahead_tail:
 	jp 06acah
 ahead_free:
 	jp 06a15h
-; 995Eh. HL is pos0 and pos1 plus the dir_off pair for dir.
+; 995Eh. HL is pos_y and pos_x plus the dir_off pair for dir.
 ahead_pos:
 	ld hl,dir_off
 	ld a,(dir)
 	dec a
 	add a,a
 	call add_hl_a
-	ld a,(pos0)
+	ld a,(pos_y)
 	add a,(hl)
 	ld e,a
 	inc hl
-	ld a,(pos1)
+	ld a,(pos_x)
 	add a,(hl)
 	ld d,a
 	ex de,hl
@@ -9413,14 +9413,14 @@ ahead_tile:
 	dec a
 	jp z,map_blocked
 	jp 07f88h
-; Signed pos0, pos1 added for dir 1..4.
+; Signed pos_y, pos_x added for dir 1..4.
 dir_off:
 	defb 0e2h, 000h
 	defb 002h, 0feh
 	defb 0e7h, 0f6h
 	defb 0e7h, 00ah
 ; 9988h. CA8Dh set returns unless CB29h is 20h, which clears it.
-; D8C0h or edge_id set returns. Otherwise page bank 1E and walk the spans.
+; in_car or edge_id set returns. Otherwise page bank 1E and walk the spans.
 scan_ca8d:
 	ld hl,0ca8dh
 	ld a,(hl)
@@ -9431,7 +9431,7 @@ scan_ca8d:
 	ret nz
 	ld (hl),000h
 scan_go:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(edge_id)
@@ -9476,10 +9476,10 @@ span_step:
 	call add_hl_a
 	jr span_one
 ; 99E3h. The screen byte must match. A set gfx_id must also match the first byte.
-; The next byte is stored at CB2Fh. pos0 must sit in the following range, and
-; pos1 between the two bytes after that. A hit stores that range at CB2Ah,
+; The next byte is stored at CB2Fh. pos_y must sit in the following range, and
+; pos_x between the two bytes after that. A hit stores that range at CB2Ah,
 ; sets player_state to 0Bh and op_id to 2, and clears hold. A height below
-; 8 also clears pos1_frac and stores the record's pos1 base.
+; 8 also clears pos_x_frac and stores the record's pos_x base.
 match_span:
 	ld a,(gfx_id)
 	or a
@@ -9497,11 +9497,11 @@ span_screen:
 	inc hl
 	ld a,(hl)
 	or a
-	ld a,(pos0)
-	jr z,span_pos0
+	ld a,(pos_y)
+	jr z,span_pos_y
 	cp (hl)
 	ret c
-span_pos0:
+span_pos_y:
 	ld e,(hl)
 	inc hl
 	sub 008h
@@ -9513,8 +9513,8 @@ span_lo:
 	ld d,(hl)
 	ld a,(0cb28h)
 	or a
-	jr nz,span_pos1
-	ld a,(pos0)
+	jr nz,span_pos_x
+	ld a,(pos_y)
 	sub 020h
 	jr nc,span_dir
 	xor a
@@ -9524,24 +9524,24 @@ span_dir:
 	jr c,span_dir2
 	dec a
 	ret nz
-	jr span_pos1
+	jr span_pos_x
 span_dir2:
 	cp 002h
 	ret nz
-span_pos1:
+span_pos_x:
 	inc hl
 	ld a,(hl)
 	inc hl
 	sub (hl)
 	ld b,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	cp b
 	ret c
 	ld a,b
 	add a,(hl)
 	add a,(hl)
 	ld b,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	cp b
 	ret nc
 	ld (0cb2ah),de
@@ -9556,12 +9556,12 @@ span_pos1:
 	cp 008h
 	ret nc
 	xor a
-	ld (pos1_frac),a
+	ld (pos_x_frac),a
 	dec hl
 	ld a,(hl)
-	ld (pos1),a
+	ld (pos_x),a
 	ret
-; 9A5Bh. Walk 6-byte rects at BE92h. Carry when pos0/pos1 is inside one.
+; 9A5Bh. Walk 6-byte rects at BE92h. Carry when pos_y/pos_x is inside one.
 in_rect:
 	ld hl,0be92h
 rect_next:
@@ -9585,14 +9585,14 @@ rect_hit:
 	cp (hl)
 	jr nz,rect_miss
 	inc hl
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp (hl)
 	jr c,rect_miss
 	inc hl
 	cp (hl)
 	jr nc,rect_miss
 	inc hl
-	ld a,(pos1)
+	ld a,(pos_x)
 	cp (hl)
 	jr c,rect_miss
 	inc hl
@@ -9660,8 +9660,8 @@ tile_clear:
 	or a
 	ret z
 	jp load_handler
-; 9AF3h. Tile at pos0/pos1. 90h..B3h stores 1, B8h..DBh stores 2, otherwise 0.
-; edge_id, gfx_id, D8C0h, screen 07h, and screen 10h leave it 0.
+; 9AF3h. Tile at pos_y/pos_x. 90h..B3h stores 1, B8h..DBh stores 2, otherwise 0.
+; edge_id, gfx_id, in_car, screen 07h, and screen 10h leave it 0.
 ; CAAAh set increments the result. HL enters as tile_kind.
 classify_tile:
 	xor a
@@ -9672,7 +9672,7 @@ classify_tile:
 	ld a,(gfx_id)
 	or a
 	ret nz
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(screen_id)
@@ -9781,7 +9781,7 @@ meter_hold:
 	ret
 ; 9BA4h. tile_kind 0 returns. DE is 0400h, or 0200h when tile_kind is 1
 ; and equipped_item is not 6. CA8Fh 0 returns. CA8Fh-1 calls 04442h and adds
-; pos0, adds pos0, calls 04442h and adds pos1, or adds pos1.
+; pos_y, adds pos_y, calls 04442h and adds pos_x, or adds pos_x.
 slide_tile:
 	call call_9bdb
 	ld a,(tile_kind)
@@ -9803,26 +9803,26 @@ slide_go:
 	call dispatch_a
 
 jt_9bc7_start:
-	defw slide_pos0_bit
-	defw slide_pos0
-	defw slide_pos1_bit
-	defw slide_pos1
+	defw slide_pos_y_bit
+	defw slide_pos_y
+	defw slide_pos_x_bit
+	defw slide_pos_x
 jt_9bc7_end:
-slide_pos0_bit:
+slide_pos_y_bit:
 	call 04442h
-slide_pos0:
-	jp add_pos0
-slide_pos1_bit:
+slide_pos_y:
+	jp add_pos_y
+slide_pos_x_bit:
 	call 04442h
-slide_pos1:
-	jp add_pos1
+slide_pos_x:
+	jp add_pos_x
 ; 9BDBh. Page bank 06, call 0A387h, and restore banks 1–3.
 call_a387:
 	call page_a000_06
 	call 0a387h
 	jp page_123
-; 9BE4h. CAA0h set shifts the 2Dh bytes at E080h up by 3. E is pos0,
-; D is pos1. Those two bytes and dir are stored at the front.
+; 9BE4h. CAA0h set shifts the 2Dh bytes at E080h up by 3. E is pos_y,
+; D is pos_x. Those two bytes and dir are stored at the front.
 log_pos:
 	ld a,(0caa0h)
 	or a
@@ -10041,8 +10041,8 @@ alert_next:
 	add hl,de
 	jr walk_alert
 ; 9D36h. B's high nibble, minus 3 when it is at least 3, picks a pair from
-; box_off. Test pos0/pos1 with B = 1. Kind 8 at CB80h then tests that
-; actor's pos0 and pos1 with B = 2, or 3 when E25Eh is already set.
+; box_off. Test pos_y/pos_x with B = 1. Kind 8 at CB80h then tests that
+; actor's pos_y and pos_x with B = 2, or 3 when E25Eh is already set.
 alert_box:
 	ld a,b
 	rra
@@ -10059,9 +10059,9 @@ box_idx:
 	call add_hl_a
 	push hl
 	push de
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld (0d8f0h),a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld (0d8f1h),a
 	ld b,001h
 	call hit_box
@@ -10424,9 +10424,9 @@ tick_cb39:
 	ld (0cb3ah),hl
 	ld hl,0cb51h
 	inc (hl)
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld e,a
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld d,a
 	call 079abh
 	jp 06a8fh
@@ -11129,7 +11129,7 @@ try_forward:
 	ret c
 	jp call_ba03
 ; A465h. dir different from CB0Dh jumps to hold_reset. A match runs
-; try_move, caps pos0, and scans spans. A set edge_id returns. CB30h 0
+; try_move, caps pos_y, and scans spans. A set edge_id returns. CB30h 0
 ; returns. Otherwise clear CB30h and fall into hold_reset.
 hold_walk:
 	call check_hold
@@ -11168,15 +11168,15 @@ align_pos:
 	dec a
 	add a,a
 	call add_hl_a
-	ld a,(pos0)
+	ld a,(pos_y)
 	add a,(hl)
 	and 0fch
-	ld (pos0),a
+	ld (pos_y),a
 	inc hl
-	ld a,(pos1)
+	ld a,(pos_x)
 	add a,(hl)
 	and 0fch
-	ld (pos1),a
+	ld (pos_x),a
 	ret
 align_off:
 	defb 000h, 000h
@@ -11223,9 +11223,9 @@ arm_h5:
 	ld (0cb29h),a
 	ret
 ; A506h. dir different from CB0Dh stores 1 at CB2Eh and returns.
-; A match runs try_move_alt and caps pos0. try_forward with B = 2
+; A match runs try_move_alt and caps pos_y. try_forward with B = 2
 ; returning no carry returns. dir of 3 or 4 jumps to hold_reset.
-; A lower dir stores ((pos0 - 2) & F8h) + 7 at pos0 first.
+; A lower dir stores ((pos_y - 2) & F8h) + 7 at pos_y first.
 hold_dir:
 	call hold_scan
 	ld a,(dir)
@@ -11244,20 +11244,20 @@ dir_eq:
 	ld a,(dir)
 	cp 003h
 	jr nc,dir_snap
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 002h
 	and 0f8h
 	add a,007h
-	ld (pos0),a
+	ld (pos_y),a
 dir_snap:
 	jp hold_reset
-; A53Ah. near_id 0 returns. pos0 at or above B0h is stored as B0h.
+; A53Ah. near_id 0 returns. pos_y at or above B0h is stored as B0h.
 cap_near:
 	ld a,(near_id)
 	or a
 	ret z
 	ld b,0b0h
-	ld hl,pos0
+	ld hl,pos_y
 	ld a,(hl)
 	cp b
 	ret c
@@ -11411,7 +11411,7 @@ mark_clr:
 	ret
 ; A634h. Handler 0Ah. phase set returns. span_skip returning carry returns.
 ; CAF0h set is cleared. Pager 0Ah on screen 9 returns. call_a330 returning
-; no carry returns. Otherwise store 0 at pos1_frac, A at pos1, and set
+; no carry returns. Otherwise store 0 at pos_x_frac, A at pos_x, and set
 ; handler 16h.
 step_span:
 	call arm_0a
@@ -11437,7 +11437,7 @@ span_0a:
 span_go:
 	call call_a330
 	ret nc
-	ld hl,pos1_frac
+	ld hl,pos_x_frac
 	ld (hl),000h
 	inc hl
 	ld (hl),a
@@ -11491,7 +11491,7 @@ arm_set:
 ; CB50h and CB32h both set reset CB28h and jump to enter_crouch.
 ; Otherwise B is 1Ch for dir 1 and 1Dh for any other dir. CB29h below B,
 ; or neither trigger held, walks. dir 1 with CB29h below 1Fh subtracts 3
-; from pos0, then clears the range and jumps to arm_h5.
+; from pos_y, then clears the range and jumps to arm_h5.
 span_input:
 	xor a
 	ld (hold),a
@@ -11528,7 +11528,7 @@ span_b:
 	ld a,(0cb29h)
 	cp 01fh
 	jr nc,span_nudge
-	ld hl,pos0
+	ld hl,pos_y
 	ld a,(hl)
 	sub 003h
 	ld (hl),a
@@ -11573,7 +11573,7 @@ span_axis:
 	ret c
 	jp range_back
 ; A746h. Pager 0 uses screen 9. Pager 9 uses screen 0. Other pagers return.
-; dir 1 and pos0 below 3Ch set edge_id and store BFh at pos0.
+; dir 1 and pos_y below 3Ch set edge_id and store BFh at pos_y.
 span_door:
 	ld b,009h
 	ld a,(pager_index)
@@ -11589,15 +11589,15 @@ door_ok:
 	ld a,(dir)
 	dec a
 	ret nz
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 03ch
 	ret nc
 	ld a,001h
 	ld (edge_id),a
 	ld hl,0bf00h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ret
-; A76Fh. CB2Fh selects one of two pos0 tests against the range at CB2Ah.
+; A76Fh. CB2Fh selects one of two pos_y tests against the range at CB2Ah.
 ; Carry means the position was pushed back into range.
 span_range:
 	ld a,(0cb2fh)
@@ -11609,7 +11609,7 @@ jt_a775_start:
 jt_a775_end:
 range_in:
 	ld hl,(0cb2ah)
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp l
 	jr c,range_out
 	cp h
@@ -11618,14 +11618,14 @@ range_in:
 	ret
 range_off:
 	ld hl,(0cb2ah)
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 01ah
 	jr nz,range_nz
 	xor a
 range_nz:
 	cp l
 	jr c,range_push
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp h
 	jr nc,range_hi
 	and a
@@ -11635,7 +11635,7 @@ range_push:
 	add a,01ah
 	ld h,a
 	ld l,000h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ld bc,00200h
 	call store_cb28
 	scf
@@ -11665,7 +11665,7 @@ range_back:
 	ld a,(dir)
 	dec a
 	ret nz
-	ld hl,pos0
+	ld hl,pos_y
 	ld a,(hl)
 	sub 004h
 	ld (hl),a
@@ -11676,11 +11676,11 @@ enter_crouch:
 	call set_handler
 	ld (0cb2eh),a
 	ret
-; A7E9h. Compare pos0 with the range at CB2Ah. Store the side in CB28h
+; A7E9h. Compare pos_y with the range at CB2Ah. Store the side in CB28h
 ; and the distance, clamped to 20h, in CB29h.
 span_store:
 	ld hl,(0cb2ah)
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 020h
 	jr nc,store_sub
 	xor a
@@ -11705,7 +11705,7 @@ store_hi:
 	ld a,h
 	sub 020h
 	ld b,a
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub b
 	jr c,store_b0
 	jr z,store_b0
@@ -11723,7 +11723,7 @@ store_go:
 	jp store_cb28
 ; A82Fh. span_room returning carry returns, as does a set edge_id.
 ; CB28h 0, or the dir and CB29h test, calls 07EEEh with B = 1.
-; Carry snaps dir. dir 1 subtracts 10h from pos0. moved becomes 1,
+; Carry snaps dir. dir 1 subtracts 10h from pos_y. moved becomes 1,
 ; player_state and CB2Eh become 2, then the range is cleared.
 span_fwd:
 	call span_room
@@ -11757,9 +11757,9 @@ fwd_go:
 	ld a,(dir)
 	cp 001h
 	jr nz,fwd_pos
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 010h
-	ld (pos0),a
+	ld (pos_y),a
 fwd_pos:
 	ld a,001h
 	ld (moved),a
@@ -11797,10 +11797,10 @@ room_09:
 room_c:
 	scf
 	ret
-; A8A4h. Pager 1, 3, or 4, cell 5 and 8, pos0 below 38h, and dir 1.
+; A8A4h. Pager 1, 3, or 4, cell 5 and 8, pos_y below 38h, and dir 1.
 ; Pager 1 stores 1 at CB5Ah. Pager 3 or 4 stores 2. Both bytes at CB0Dh
 ; become 2. The actors at CE00h are cleared, the page is cleared, and
-; pos0 becomes 20h and pos1 becomes 64h. player_state becomes 11h and
+; pos_y becomes 20h and pos_x becomes 64h. player_state becomes 11h and
 ; op_id becomes 2.
 warp_room:
 	ld a,(pager_index)
@@ -11817,7 +11817,7 @@ warp_cell:
 	ld a,(cell1)
 	cp 008h
 	ret nz
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 038h
 	ret nc
 	ld a,(dir)
@@ -11854,7 +11854,7 @@ warp_go:
 	ld de,08eb4h
 	call 055b1h
 	call reset_cb28
-	ld hl,pos0_frac
+	ld hl,pos_y_frac
 	xor a
 	ld (hl),a
 	inc hl
@@ -11870,15 +11870,15 @@ warp_go:
 	call clear_phase
 	call 06b12h
 	jp 06ae2h
-; A931h. Handler 11h. op_id becomes 2 and pos0 advances by 4 until it
-; reaches BEh. CB5Ah above 1 reloads pos0 with 20h and counts down.
-; At 0, pos0 becomes 50h and pos1 becomes 90h, and the handler advances.
+; A931h. Handler 11h. op_id becomes 2 and pos_y advances by 4 until it
+; reaches BEh. CB5Ah above 1 reloads pos_y with 20h and counts down.
+; At 0, pos_y becomes 50h and pos_x becomes 90h, and the handler advances.
 ; Prison B1 switches to prison B3. Any other pager stores cell 5, 8 and
 ; switches to Zanzibar B2.
 slide_be:
 	ld a,002h
 	ld (op_id),a
-	ld hl,pos0
+	ld hl,pos_y
 	ld a,(hl)
 	add a,004h
 	ld (hl),a
@@ -11917,8 +11917,8 @@ drop_cb31:
 	xor a
 	ld (0cb31h),a
 	jp load_handler
-; A97Eh. Pager 0, screen 7, pos0 at least 1Ah, and dir 2 set handler 0Ch
-; and op 0, clear pos0_frac, and reset CB28h.
+; A97Eh. Pager 0, screen 7, pos_y at least 1Ah, and dir 2 set handler 0Ch
+; and op 0, clear pos_y_frac, and reset CB28h.
 door_0c:
 	ld a,(pager_index)
 	or a
@@ -11926,7 +11926,7 @@ door_0c:
 	ld a,(screen_id)
 	cp 007h
 	ret nz
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 01ah
 	ret c
 	ld a,(dir)
@@ -11936,20 +11936,20 @@ door_0c:
 	ld (player_state),a
 	xor a
 	ld (op_id),a
-	ld (pos0_frac),a
+	ld (pos_y_frac),a
 	jp reset_cb28
-; A9A4h. Handler 0Ch. Set CB14h and add 6 to pos0 until it reaches 4Ch.
+; A9A4h. Handler 0Ch. Set CB14h and add 6 to pos_y until it reaches 4Ch.
 ; Then set handler 0Dh, hold, CB17h to 6, op_id to 4, and CB2Ch to 8.
 slide_4c:
 	ld a,001h
 	ld (0cb14h),a
-	ld a,(pos0)
+	ld a,(pos_y)
 	add a,006h
-	ld (pos0),a
+	ld (pos_y),a
 	cp 04ch
 	ret c
 	ld a,04ch
-	ld (pos0),a
+	ld (pos_y),a
 	ld a,00dh
 	ld (player_state),a
 	ld a,001h
@@ -12155,16 +12155,16 @@ add_cell:
 	add a,b
 	ld b,a
 	ret
-; AB2Bh. Handler 0Fh. Run commit_step. pos0 below 78h returns.
-; Otherwise store 78h at pos0 and load_by_id.
+; AB2Bh. Handler 0Fh. Run commit_step. pos_y below 78h returns.
+; Otherwise store 78h at pos_y and load_by_id.
 commit_78:
 	call commit_step
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld h,078h
 	cp h
 	ret c
 	ld l,000h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	jp load_by_id
 ; AB3Dh. Handler 10h. The cardboard box or the bucket skips the direction spin.
 ; Then step the position and store the span.
@@ -12177,13 +12177,13 @@ sink_id:
 sink_go:
 	call sink_pos
 	jp sink_span
-; AB4Fh. Add 2 to pos0 and subtract 2 from pos1. pos1 below 10h stores
+; AB4Fh. Add 2 to pos_y and subtract 2 from pos_x. pos_x below 10h stores
 ; act_death and jumps to stub_8d.
 sink_pos:
-	ld hl,pos0
+	ld hl,pos_y
 	inc (hl)
 	inc (hl)
-	ld hl,pos1
+	ld hl,pos_x
 	dec (hl)
 	dec (hl)
 	ld a,(hl)
@@ -12192,11 +12192,11 @@ sink_pos:
 	ld hl,player_state
 	ld (hl),act_death
 	jp stub_8d
-; AB65h. pos0 at least D6h stores 2 at CB28h and 0 at CB29h.
-; pos0 below B7h returns. Otherwise CB29h is 20h minus the distance
+; AB65h. pos_y at least D6h stores 2 at CB28h and 0 at CB29h.
+; pos_y below B7h returns. Otherwise CB29h is 20h minus the distance
 ; above B7h, or 20h when that distance is at least 20h. CB28h is 2.
 sink_span:
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 0d6h
 	jr nc,sink_hi
 	sub 0b7h
@@ -12251,7 +12251,7 @@ spin_ok:
 	ret
 ; ABAFh. Handler 13h. Spin dir. CB29h 0 stores act_death_wait with CB63h = 01E4h.
 ; Tick bit 0 set returns. Otherwise store 2 at CB28h, count CB29h down,
-; and add 1 to pos0.
+; and add 1 to pos_y.
 inch_1:
 	call stub_53
 	call spin_dir
@@ -12265,7 +12265,7 @@ inch_1:
 	ld (hl),002h
 	inc hl
 	dec (hl)
-	ld hl,pos0
+	ld hl,pos_y
 	inc (hl)
 	ret
 inch_end:
@@ -12277,7 +12277,7 @@ set_1c:
 	jp stub_8d
 ; ABDAh. Handler 1Ah. CB29h 0 stores act_death_wait. Pager 11h uses 018Ch
 ; for CB63h, and any other pager uses 0108h. Otherwise store 2 at CB28h,
-; subtract 2 from CB29h, and add 2 to pos0.
+; subtract 2 from CB29h, and add 2 to pos_y.
 inch_2:
 	ld a,(0cb29h)
 	or a
@@ -12291,7 +12291,7 @@ inch_2:
 	xor a
 inch_sub:
 	ld (hl),a
-	ld hl,pos0
+	ld hl,pos_y
 	inc (hl)
 	inc (hl)
 	ret
@@ -12371,7 +12371,7 @@ seq_inc:
 	inc (hl)
 	ret
 ; AC7Eh. Count CB40h down. At 0, store 10h, set op 2, and clear hold.
-; tile_kind 0 adds 10h to pos0. Then advance CB41h.
+; tile_kind 0 adds 10h to pos_y. Then advance CB41h.
 seq_move:
 	ld hl,0cb40h
 	dec (hl)
@@ -12384,7 +12384,7 @@ seq_move:
 	ld a,(tile_kind)
 	or a
 	jr nz,seq_kind
-	ld hl,pos0
+	ld hl,pos_y
 	ld a,(hl)
 	add a,010h
 	ld (hl),a
@@ -12400,22 +12400,22 @@ seq_end:
 	ld hl,player_state
 	ld (hl),act_death_wait
 	ret
-; ACAEh. Handler 15h. pos0 below B8h is stored as B8h, CB28h is cleared,
-; and load_by_id runs. pos0 at least C0h stores 2 at CB28h and 20h minus
+; ACAEh. Handler 15h. pos_y below B8h is stored as B8h, CB28h is cleared,
+; and load_by_id runs. pos_y at least C0h stores 2 at CB28h and 20h minus
 ; the distance past C0h at CB29h. A value in between returns.
 snap_b8:
 	call commit_step
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 0b8h
 	jr nc,b8_hi
 	ld hl,0b800h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	xor a
 	ld (0cb28h),a
 	call load_by_id
 	jp 05afeh
 b8_hi:
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 0c0h
 	ret c
 	ld b,a
@@ -12424,19 +12424,19 @@ b8_hi:
 	ld c,a
 	ld b,002h
 	jp store_cb28
-; ACD8h. Handler 16h. phase set calls 079A3h, then pos0 counts down.
-; pos0 at least CAA7h returns. CAA5h 0 switches to Tower floor 1 with pos0 9Fh
-; and pos1 68h. CAA5h 4 stores 2Fh at pos0. Any other value sets seq_id
+; ACD8h. Handler 16h. phase set calls 079A3h, then pos_y counts down.
+; pos_y at least CAA7h returns. CAA5h 0 switches to Tower floor 1 with pos_y 9Fh
+; and pos_x 68h. CAA5h 4 stores 2Fh at pos_y. Any other value sets seq_id
 ; to 6. All three set handler 0Ah.
 retreat:
 	ld a,(phase)
 	or a
 	call nz,079a3h
-	ld hl,pos0
+	ld hl,pos_y
 	dec (hl)
 	call gap_low
 	ld hl,0caa7h
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp (hl)
 	ret nc
 	ld a,(0caa5h)
@@ -12463,15 +12463,15 @@ ret_pager:
 	ld a,zone_tower_floor_1
 	call set_pager
 	ld hl,09f00h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	ld h,068h
-	ld (pos1_frac),hl
+	ld (pos_x_frac),hl
 	jr ret_go
 ret_2f:
 	ld hl,02f00h
-	ld (pos0_frac),hl
+	ld (pos_y_frac),hl
 	jr ret_go
-; AD32h. HL is pos0. pos0 at least CAA6h returns. Otherwise CB28h is 1
+; AD32h. HL is pos_y. pos_y at least CAA6h returns. Otherwise CB28h is 1
 ; and CB29h is 20h plus the signed difference, clamped at 0.
 gap_low:
 	ld a,(hl)
@@ -12507,8 +12507,8 @@ arm_44:
 	ret nz
 	jp load_by_id
 ; AD60h. A set kind at CB80h returns. Nothing held returns. The grenade
-; uses off_id3 and the gas uses off_id0a. dir picks a pair added to pos0
-; and pos1, stored at CB22h and CB23h. CB5Ch becomes 1.
+; uses off_id3 and the gas uses off_id0a. dir picks a pair added to pos_y
+; and pos_x, stored at CB22h and CB23h. CB5Ch becomes 1.
 aim_held:
 	ld a,(0cb80h)
 	or a
@@ -12529,24 +12529,24 @@ aim_add:
 	dec a
 	add a,a
 	call add_hl_a
-	ld a,(pos0)
+	ld a,(pos_y)
 	add a,(hl)
 	ld (0cb22h),a
 	inc hl
-	ld a,(pos1)
+	ld a,(pos_x)
 	add a,(hl)
 	ld (0cb23h),a
 	ld a,001h
 aim_store:
 	ld (0cb5ch),a
 	ret
-; Signed pos0, pos1 pairs for dir 1..4. Grenade.
+; Signed pos_y, pos_x pairs for dir 1..4. Grenade.
 off_id3:
 	defb 0b0h, 0f8h
 	defb 020h, 0f8h
 	defb 0e8h, 0c0h
 	defb 0e8h, 030h
-; Signed pos0, pos1 pairs for dir 1..4. Gas.
+; Signed pos_y, pos_x pairs for dir 1..4. Gas.
 off_id0a:
 	defb 0c8h, 0f8h
 	defb 008h, 0f8h
@@ -12617,7 +12617,7 @@ arm_cb26:
 	xor a
 	ld (0cb27h),a
 	ret
-; AE14h. Pager 0Ah, screen 0Eh, pos0 in 28h..2Fh, dir 1, and pos1 in
+; AE14h. Pager 0Ah, screen 0Eh, pos_y in 28h..2Fh, dir 1, and pos_x in
 ; A8h..AFh. E1C0h 0 stores 1 and calls call_cycle_save_now. A set value stores 2.
 ; Then jump to 06C33h.
 zone_0e:
@@ -12627,7 +12627,7 @@ zone_0e:
 	ld a,(screen_id)
 	cp 00eh
 	ret nz
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 028h
 	ret c
 	cp 030h
@@ -12635,7 +12635,7 @@ zone_0e:
 	ld a,(dir)
 	dec a
 	ret nz
-	ld a,(pos1)
+	ld a,(pos_x)
 	cp 0a8h
 	ret c
 	cp 0b0h
@@ -12803,9 +12803,9 @@ cb80_lp:
 	djnz cb80_lp
 	ret
 ; AF3Eh. Call 07FF9h, add the deltas, and test a hit. Kind 0 or 5 returns.
-; Kind 3 or 7 jumps to end_slot when CB22h and pos0 are both at least B8h,
-; or when pos1 is at least C0h. Any other kind jumps there when pos0 or
-; pos1 is at least B8h.
+; Kind 3 or 7 jumps to end_slot when CB22h and pos_y are both at least B8h,
+; or when pos_x is at least C0h. Any other kind jumps there when pos_y or
+; pos_x is at least B8h.
 slot_cb80:
 	call 07ff9h
 	call add_dpos
@@ -12848,25 +12848,25 @@ cc80_lp:
 	pop bc
 	djnz cc80_lp
 	ret
-; AF8Ah. Add dpos0 into the pos0 word and dpos1 into the pos1 word
+; AF8Ah. Add dpos0 into the pos_y word and dpos1 into the pos_x word
 ; when dpos_ok returns carry.
 add_dpos:
 	call dpos_ok
 	ret nc
-	ld e,(ix+actor.pos0_frac)
-	ld d,(ix+actor.pos0)
-	ld l,(ix+actor.dpos0_frac)
+	ld e,(ix+actor.pos_y_frac)
+	ld d,(ix+actor.pos_y)
+	ld l,(ix+actor.dpos_y_frac)
 	ld h,(ix+actor.dpos0)
 	add hl,de
-	ld (ix+actor.pos0_frac),l
-	ld (ix+actor.pos0),h
-	ld e,(ix+actor.pos1_frac)
-	ld d,(ix+actor.pos1)
-	ld l,(ix+actor.dpos1_frac)
+	ld (ix+actor.pos_y_frac),l
+	ld (ix+actor.pos_y),h
+	ld e,(ix+actor.pos_x_frac)
+	ld d,(ix+actor.pos_x)
+	ld l,(ix+actor.dpos_x_frac)
 	ld h,(ix+actor.dpos1)
 	add hl,de
-	ld (ix+actor.pos1_frac),l
-	ld (ix+actor.pos1),h
+	ld (ix+actor.pos_x_frac),l
+	ld (ix+actor.pos_x),h
 	ret
 ; AFB5h. Carry when the deltas should be added. Kind 3, 4, or 7 carries
 ; when state is set. Kind 8 carries when frame is 0, and a nonzero frame
@@ -12899,10 +12899,10 @@ dpos_st:
 	scf
 	ret
 slot_b8:
-	ld a,(ix+actor.pos0)
+	ld a,(ix+actor.pos_y)
 	cp 0b8h
 	jp nc,end_slot
-	ld a,(ix+actor.pos1)
+	ld a,(ix+actor.pos_x)
 	cp 0b8h
 	jp nc,end_slot
 	ret
@@ -12910,17 +12910,17 @@ slot_c0:
 	ld a,(0cb22h)
 	cp 0b8h
 	jr c,slot_p1
-	ld a,(ix+actor.pos0)
+	ld a,(ix+actor.pos_y)
 	cp 0b8h
 	jp nc,end_slot
 	ret
 slot_p1:
-	ld a,(ix+actor.pos1)
+	ld a,(ix+actor.pos_x)
 	cp 0c0h
 	jp nc,end_slot
 	ret
 ; B007h. 0B07Fh returning no carry returns. Pager 3 on screen 6 returns
-; when pos0 is inside 26h..A9h or pos1 is inside 10h..A7h. 07F88h
+; when pos_y is inside 26h..A9h or pos_x is inside 10h..A7h. 07F88h
 ; returning no carry returns. Kind 6 jumps to place_mark.
 slot_hit:
 	call hit_kind
@@ -12931,11 +12931,11 @@ slot_hit:
 	ld a,(screen_id)
 	cp 006h
 	jr nz,hit_go
-	ld a,(pos0)
+	ld a,(pos_y)
 	sub 026h
 	cp 084h
 	ret c
-	ld a,(pos1)
+	ld a,(pos_x)
 	sub 010h
 	cp 098h
 	ret c
@@ -12948,18 +12948,18 @@ hit_go:
 	ld a,b
 	cp 006h
 	ret nz
-	ld l,(ix+actor.pos0)
-	ld h,(ix+actor.pos1)
+	ld l,(ix+actor.pos_y)
+	ld h,(ix+actor.pos_x)
 	ld c,000h
 	jp place_mark
 ; B045h. Kind 6 adds the cell1 pair and clamps each axis to B8h when
-; the sum is at least C0h. Any other kind returns pos0 in L and pos1 in H.
+; the sum is at least C0h. Any other kind returns pos_y in L and pos_x in H.
 slot_pos:
 	ld a,(ix+actor.kind)
 	cp 006h
 	jr z,pos_6
-	ld l,(ix+actor.pos0)
-	ld h,(ix+actor.pos1)
+	ld l,(ix+actor.pos_y)
+	ld h,(ix+actor.pos_x)
 	ret
 pos_6:
 	ld hl,cell_off
@@ -12967,7 +12967,7 @@ pos_6:
 	dec a
 	add a,a
 	call add_hl_a
-	ld a,(ix+actor.pos0)
+	ld a,(ix+actor.pos_y)
 	add a,(hl)
 	cp 0c0h
 	jr c,pos_0
@@ -12975,7 +12975,7 @@ pos_6:
 pos_0:
 	ld b,a
 	inc hl
-	ld a,(ix+actor.pos1)
+	ld a,(ix+actor.pos_x)
 	add a,(hl)
 	cp 0c0h
 	jr c,pos_1
@@ -12984,7 +12984,7 @@ pos_1:
 	ld h,a
 	ld l,b
 	ret
-; cell1 1..4. Each pair is added to pos0, then pos1.
+; cell1 1..4. Each pair is added to pos_y, then pos_x.
 cell_off:
 	defb 000h, 004h
 	defb 010h, 004h
@@ -13554,13 +13554,13 @@ log_d8:
 	ld a,003h
 	ld (0dfd8h),a
 	ret
-; B3E8h. Store pos0, pos1, and dir at E080h, then shift 2Dh bytes down by 3.
+; B3E8h. Store pos_y, pos_x, and dir at E080h, then shift 2Dh bytes down by 3.
 push_log:
 	ld hl,0e080h
-	ld a,(pos0)
+	ld a,(pos_y)
 	ld (hl),a
 	inc l
-	ld a,(pos1)
+	ld a,(pos_x)
 	ld (hl),a
 	inc l
 	ld a,(dir)
@@ -13915,9 +13915,9 @@ blit_4c:
 blit_0c:
 	ld l,00ch
 	jr blit_go
-; B607h. pos0 at or above 80h uses L = 1Ch. Otherwise L = 7Ch.
+; B607h. pos_y at or above 80h uses L = 1Ch. Otherwise L = 7Ch.
 blit_pos:
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 080h
 	ld l,01ch
 	jr nc,blit_go
@@ -14861,7 +14861,7 @@ tick_alert:
 	or a
 	jr z,alert_idle
 	ld (0cae2h),a
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,alert_clr
 	ld a,(0cac8h)
@@ -15479,12 +15479,12 @@ box_open_skip:
 	call box_99
 	pop af
 	jp 0631ah
-; BEE5h. X is 30h. Y is 0Ch when pos0 is at least 70h, and 9Ch otherwise.
+; BEE5h. X is 30h. Y is 0Ch when pos_y is at least 70h, and 9Ch otherwise.
 ; BC is 6018h.
 box_rect:
 	ld hl,0300ch
 	ld bc,06018h
-	ld a,(pos0)
+	ld a,(pos_y)
 	cp 070h
 	ret nc
 	ld l,09ch

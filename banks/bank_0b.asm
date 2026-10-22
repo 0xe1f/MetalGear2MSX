@@ -1,7 +1,9 @@
 ; Bank 0B at A000h. page_a000_0b maps this window.
 
 
-; A000h. CB48h selects one of eight steps.
+; A000h. CB48h selects one of eight steps. act_enter runs this.
+; The zone 00 opening caught steps 4 to 7: op_2 walks pos_x down to 8Ah,
+; floor_8a waits 40h steps, and end_48 returns control.
 step_48:
 	ld a,(0cb48h)
 	call dispatch_a
@@ -48,7 +50,7 @@ c_0c:
 	cp 00ch
 	ret nz
 	jp 06ba8h
-; A04Bh. Counts CB49h down from 8. CB4Ah below 5 copies that word of pos_w into pos0 and pos1. From 5 on, pos0 gains 20h, pos1 gains 8, and the op_id 4 step runs.
+; A04Bh. Counts CB49h down from 8. CB4Ah below 5 copies that word of pos_w into pos_y and pos_x. From 5 on, pos_y gains 20h, pos_x gains 8, and the op_id 4 step runs.
 pos_5:
 	ld hl,0cb49h
 	dec (hl)
@@ -91,7 +93,7 @@ pos_w:
 	defw 0a36dh
 	defw 0a169h
 	defw 0a160h
-; A098h. Counts CB49h down, then sets op_id to 2, clears hold, sets CB0Ah and CB15h, and subtracts 8 from pos1.
+; A098h. Counts CB49h down, then sets op_id to 2, clears hold, sets CB0Ah and CB15h, and subtracts 8 from pos_x.
 op_2:
 	ld hl,0cb49h
 	dec (hl)
@@ -109,7 +111,7 @@ op_2:
 	sub 008h
 	ld (0cb05h),a
 	jr inc_48
-; A0BBh. Calls 9430h. pos1 of at least 8Ah returns. Otherwise it is clamped to 8Ah, CB49h is set to 40h, CB0Ah is cleared, and the op_id 4 step runs.
+; A0BBh. Calls 9430h. pos_x of at least 8Ah returns. Otherwise it is clamped to 8Ah, CB49h is set to 40h, CB0Ah is cleared, and the op_id 4 step runs.
 floor_8a:
 	call 09430h
 	ld hl,0cb05h
@@ -329,9 +331,9 @@ pop_df:
 	ret
 idx_c:
 	defb 004h, 0ffh, 003h, 002h, 000h, 0ffh, 0ffh, 0ffh, 0ffh, 00ah, 009h
-; A20Dh. Returns when D8C0h is set, and when the pager is 0Ch with gfx_id clear. Otherwise calls 71DDh for each matching record whose DFC0h bit is set.
+; A20Dh. Returns when in_car is set, and when the pager is 0Ch with gfx_id clear. Otherwise calls 71DDh for each matching record whose DFC0h bit is set.
 show_9:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(0ca4ah)
@@ -611,7 +613,7 @@ pat_w:
 	defw 0a3eah
 	defw 0a3feh
 
-; A4AEh. When E060h and DFE9h are clear and pos0 is at least 78h, copies act_b to E060h and stores a value from 8 to 14. 15 is rewritten to 10.
+; A4AEh. When E060h and DFE9h are clear and pos_y is at least 78h, copies act_b to E060h and stores a value from 8 to 14. 15 is rewritten to 10.
 spawn_60:
 	ld a,(0e060h)
 	or a
@@ -983,7 +985,7 @@ spr_cb_skip:
 	defw ix_8
 	defw cb_ret
 	defw cb_ret
-; A729h. Six actors at CB80h. A live slot is drawn at pos0 and pos1, pattern 18h, in color 7.
+; A729h. Six actors at CB80h. A live slot is drawn at pos_y and pos_x, pattern 18h, in color 7.
 six_cb:
 	ld ix,0cb80h
 	ld hl,0dc10h
@@ -1046,7 +1048,7 @@ hl_bf:
 	ret z
 	ld h,080h
 	ret
-; A792h. Places the sprite at pos0 and pos1, pattern 20h, and the next pattern.
+; A792h. Places the sprite at pos_y and pos_x, pattern 20h, and the next pattern.
 put_20:
 	ld e,(ix+003h)
 	ld d,(ix+005h)
@@ -1070,7 +1072,7 @@ kind_go:
 	cp b
 	ret nz
 	call fill_7c
-; A7BCh. Places the sprite at pos0 and pos1, pattern 20h, and the next pattern.
+; A7BCh. Places the sprite at pos_y and pos_x, pattern 20h, and the next pattern.
 put_20b:
 	ld hl,0dc10h
 	ld e,(ix+003h)
@@ -1200,7 +1202,7 @@ clr_18:
 	ld a,0e0h
 	ld bc,00017h
 	jp fill_with
-; A89Ah. CAABh set clears itself and returns. Otherwise the aim sprite is placed, and while pos0 is below C0h and byte 0Fh is set, the pattern row is copied and the color is 48h.
+; A89Ah. CAABh set clears itself and returns. Otherwise the aim sprite is placed, and while pos_y is below C0h and byte 0Fh is set, the pattern row is copied and the color is 48h.
 ix_5:
 	ld hl,0caabh
 	ld a,(hl)
@@ -1427,7 +1429,7 @@ dir_t:
 list_b:
 	defb 00dh, 00eh, 00dh, 00ch, 00bh, 00ah, 00bh, 000h
 	defb 001h, 002h, 001h, 000h, 017h, 016h, 017h
-; AA60h. Clears the actor when pos0 or pos1 has moved 40h from bytes 0Ah and 0Bh.
+; AA60h. Clears the actor when pos_y or pos_x has moved 40h from bytes 0Ah and 0Bh.
 far_40:
 	ld a,(ix+00ah)
 	sub (ix+003h)
@@ -1494,7 +1496,7 @@ dir_n:
 	ld a,001h
 	ld (0cacfh),a
 	ret
-; AADAh. Pager 12h, screen 8, jumps to 6C77h. Otherwise marks the actor at CB80h kind 8, aligned to pos0 plus CB43h and to pos1, and jumps to 6A8Bh.
+; AADAh. Pager 12h, screen 8, jumps to 6C77h. Otherwise marks the actor at CB80h kind 8, aligned to pos_y plus CB43h and to pos_x, and jumps to 6A8Bh.
 kind_8:
 	ld a,(0ca4ah)
 	cp 012h
@@ -1533,7 +1535,7 @@ set_8:
 	ld hl,0bebch
 	call 08f4eh
 	jp 06a8bh
-; AB37h. Flips byte 0Fh every other tick. pos0 or pos1 past C0h, a blocked probe, or the pager-6 limit clears the actor or turns it.
+; AB37h. Flips byte 0Fh every other tick. pos_y or pos_x past C0h, a blocked probe, or the pager-6 limit clears the actor or turns it.
 walk_8:
 	call tog_e
 	ld a,(ix+003h)
@@ -1548,7 +1550,7 @@ walk_8:
 	call 08f46h
 	jr c,turn_c
 	ret
-; AB58h. Adds the off_b word for the old dir and the new dir to pos0 and pos1, and stores the new dir.
+; AB58h. Adds the off_b word for the old dir and the new dir to pos_y and pos_x, and stores the new dir.
 nudge_b:
 	ld (ix+00dh),001h
 	ld a,(ix+00bh)
@@ -1588,7 +1590,7 @@ off_b:
 	defw 00000h
 	defw 00000h
 
-; ABA3h. Carry when the pager is 6, the screen is 10h, byte 0Bh is 3, and pos1 is below 48h.
+; ABA3h. Carry when the pager is 6, the screen is 10h, byte 0Bh is 3, and pos_x is below 48h.
 y_48:
 	ld a,(0ca4ah)
 	cp 006h
@@ -1661,12 +1663,12 @@ off_8:
 	ld (0cb52h),a
 	ld (0d44fh),a
 	jp 06a6bh
-; AC1Dh. HL is pos0 and pos1 plus the off_h word for byte 0Bh.
+; AC1Dh. HL is pos_y and pos_x plus the off_h word for byte 0Bh.
 cell_h:
 	ld a,(ix+00bh)
 	ld hl,off_h
 	jr add_d
-; AC25h. HL is pos0 and pos1 plus the off_g word for byte 0Bh.
+; AC25h. HL is pos_y and pos_x plus the off_g word for byte 0Bh.
 cell_g:
 	ld hl,off_g
 add_d:
@@ -1944,7 +1946,7 @@ arm_76:
 	inc a
 	ld (ix+007h),a
 	ld b,003h
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,arm_76_skip
 	dec b
@@ -1991,7 +1993,7 @@ blk_n:
 blk_n_carry:
 	scf
 	ret
-; AE87h. Adds the dir word at off_2 to pos0 and pos1 and stores the pair at bytes 2 and 3.
+; AE87h. Adds the dir word at off_2 to pos_y and pos_x and stores the pair at bytes 2 and 3.
 at_d:
 	ld a,(0cb0eh)
 	dec a
@@ -2170,10 +2172,10 @@ run_76_skip3:
 	ld a,020h
 	ld (0cb29h),a
 	ret
-; AFC3h. B is 3 when D8C0h is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise. Returns Z when that equals the kind.
+; AFC3h. B is 3 when in_car is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise. Returns Z when that equals the kind.
 eq_cls:
 	ld b,003h
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,eq_cls_skip
 	dec b
@@ -2210,7 +2212,7 @@ near_2_skip3:
 	ld (ix+000h),a
 	ld (0cb52h),a
 	ret
-; B004h. gfx_id 39h returns. Kind 5 returns. Otherwise sets D752h and kind 5, clears the state and the delta bytes, stores a position from pos0, CB43h, and pos1, and jumps to pix_ab.
+; B004h. gfx_id 39h returns. Kind 5 returns. Otherwise sets D752h and kind 5, clears the state and the delta bytes, stores a position from pos_y, CB43h, and pos_x, and jumps to pix_ab.
 arm_5:
 	ld a,(0ca76h)
 	cp 039h
@@ -2673,11 +2675,11 @@ put_sat:
 	jp c,05d41h
 	ld e,0e0h
 	jp 05d41h
-; B331h. DE is pos0 and pos1 plus the xy_w word for dir.
+; B331h. DE is pos_y and pos_x plus the xy_w word for dir.
 xy_370:
 	ld hl,xy_w
 	jr xy_378_skip
-; B336h. DE is pos0 and pos1 plus the xy_x word for dir. Both must be below B1h.
+; B336h. DE is pos_y and pos_x plus the xy_x word for dir. Both must be below B1h.
 xy_378:
 	ld hl,xy_x
 xy_378_skip:
@@ -2807,10 +2809,10 @@ make_cc_skip:
 	ld (ix+005h),a
 	ld (ix+006h),040h
 	ret
-; B41Bh. Kind is 3 when D8C0h is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise.
+; B41Bh. Kind is 3 when in_car is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise.
 cls_ix:
 	ld b,003h
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,cls_ix_skip
 	dec b
@@ -2837,7 +2839,7 @@ min_ed_skip:
 	ret nc
 	ld d,004h
 	ret
-; B446h. Adds the off_e word for dir to pos0 and pos1. A value at or above E0h becomes 2, then the low bit clears.
+; B446h. Adds the off_e word for dir to pos_y and pos_x. A value at or above E0h becomes 2, then the low bit clears.
 even_pd:
 	ld a,(0cb0eh)
 	dec a
@@ -2943,7 +2945,7 @@ scan_cc_skip3:
 ; B4F3h. Same class as eq_cls, compared with the kind masked by 7.
 cls_lo:
 	ld b,003h
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,cls_lo_skip
 	dec b
@@ -3034,7 +3036,7 @@ hunt_80_skip:
 	ld hl,0cb61h
 	ld (hl),001h
 	jp 06a50h
-; B5A2h. Places the slot from dir. Both coordinates must be below C0h. Four probes or a set flag return. The kind comes from gfx_id, then D8C0h, then near_id.
+; B5A2h. Places the slot from dir. Both coordinates must be below C0h. Four probes or a set flag return. The kind comes from gfx_id, then in_car, then near_id.
 make_80:
 	call off_66
 	ld a,(ix+002h)
@@ -3104,7 +3106,7 @@ make_80:
 	or a
 	jr nz,make_80_skip
 	dec b
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,make_80_skip
 	dec b
@@ -3120,7 +3122,7 @@ make_80_skip:
 	ld a,(0ca51h)
 	ld (ix+005h),a
 	ret
-; B64Bh. Adds the off_6 word for dir to pos0 and pos1 and stores bytes 2 and 3.
+; B64Bh. Adds the off_6 word for dir to pos_y and pos_x and stores bytes 2 and 3.
 off_66:
 	ld a,(0cb0eh)
 	dec a
@@ -3159,7 +3161,7 @@ go_a0:
 	defw a0_1
 	defw a0_1
 	defw a0_3
-; B68Ch. Compares pos0 with E243h and sets B. CAE3h bit 0 picks the copy.
+; B68Ch. Compares pos_y with E243h and sets B. CAE3h bit 0 picks the copy.
 a0_0:
 	ld b,000h
 	ld hl,0e243h
@@ -3182,7 +3184,7 @@ a0_0_skip2:
 	or a
 	jp z,lay_d5
 	jp lay_07
-; B6B0h. Compares pos0 with E243h, E248h, and E24Bh and picks the copy.
+; B6B0h. Compares pos_y with E243h, E248h, and E24Bh and picks the copy.
 a0_1:
 	ld a,(0cb03h)
 	ld hl,0e243h
@@ -3203,7 +3205,7 @@ a0_1_skip:
 	cp (hl)
 	jp c,upload_sprites
 	jr a0_3_skip3
-; B6D8h. pos0 below DFDB jumps to lay_9b. Otherwise jumps to upload_sprites.
+; B6D8h. pos_y below DFDB jumps to lay_9b. Otherwise jumps to upload_sprites.
 a0_3:
 	ld hl,0dfdbh
 	ld a,(0cb03h)
@@ -4195,7 +4197,7 @@ org_61_skip2:
 	add a,040h
 	ld h,a
 	ret
-; BD70h. dir and CA61h pick a pair from off_d. The pair is added to pos0, CB43h, and pos1 and stored as a sprite at DC10h, pattern 14h.
+; BD70h. dir and CA61h pick a pair from off_d. The pair is added to pos_y, CB43h, and pos_x and stored as a sprite at DC10h, pattern 14h.
 put_61:
 	ld a,(0cb0eh)
 	dec a

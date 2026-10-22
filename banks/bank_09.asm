@@ -1,6 +1,6 @@
 ; Bank 09 at A000h. page_a000_09 maps this window.
 
-; A000h. equipped_item 9, pager 0Dh, and screen 5. E1D5h must be set, CA61h must be 1, pos0 must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
+; A000h. equipped_item 9, pager 0Dh, and screen 5. E1D5h must be set, CA61h must be 1, pos_y must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
 up_9:
 	ld a,(equipped_item)
 	cp 009h
@@ -418,7 +418,7 @@ id2_b:
 	ld bc,00201h
 	call rec_8
 	jp 08c52h
-; A304h. pos0 in 94h..A3h and pos1 in 3Ch..64h arms E246h and jumps to A571h, which clears the six CB80h slots and the sprites.
+; A304h. pos_y in 94h..A3h and pos_x in 3Ch..64h arms E246h and jumps to A571h, which clears the six CB80h slots and the sprites.
 in_94:
 	ld a,(0d4f3h)
 	or a
@@ -502,7 +502,7 @@ room_a:
 	call 08c92h
 	call clr_60
 	jp 06a11h
-; A3B1h. pos0 below A0h and pos1 in 68h..7Fh on pager 0Ah screen 4. Stores 3 at E246h and jumps to 6A6Bh.
+; A3B1h. pos_y below A0h and pos_x in 68h..7Fh on pager 0Ah screen 4. Stores 3 at E246h and jumps to 6A6Bh.
 low_a0:
 	ld a,(0d7d5h)
 	bit 4,a
@@ -534,7 +534,7 @@ low_a0:
 	ld (hl),000h
 	call clr_60
 	jp 06a6bh
-; A3F2h. pos0 in 60h..8Fh and pos1 in 50h..6Fh. Stores a dir bit at DFDE and jumps to 8C9Ah.
+; A3F2h. pos_y in 60h..8Fh and pos_x in 50h..6Fh. Stores a dir bit at DFDE and jumps to 8C9Ah.
 in_60:
 	ld a,(0d7d3h)
 	and 060h
@@ -577,7 +577,7 @@ z_26:
 	ld a,(0ca4bh)
 	cp 002h
 	ret
-; A440h. Pager 12h screen 0Ch with pos0 below 91h. Fills DFD0h and calls arm_40 with C = 7.
+; A440h. Pager 12h screen 0Ch with pos_y below 91h. Fills DFD0h and calls arm_40 with C = 7.
 scr_12:
 	ld a,(0d7dah)
 	bit 3,a
@@ -608,7 +608,7 @@ scr_12:
 	call clr_60
 	ld c,007h
 	jp arm_40
-; A47Dh. edge_id set returns. Pager 11h screen 5 with pos0 below 9Eh sets CB14h and calls arm_40 with C = 8.
+; A47Dh. edge_id set returns. Pager 11h screen 5 with pos_y below 9Eh sets CB14h and calls arm_40 with C = 8.
 no_edge:
 	ld a,(0ca41h)
 	or a
@@ -839,7 +839,7 @@ h41_0:
 	ld (0cb0eh),a
 	call 06be4h
 	jr inc_41
-; A606h. On even ticks, pos0 at or above 60h is pulled down and dir becomes 3.
+; A606h. On even ticks, pos_y at or above 60h is pulled down and dir becomes 3.
 h41_1:
 	ld a,(0ca03h)
 	rra
@@ -854,7 +854,7 @@ h41_1:
 	ld a,003h
 	ld (0cb0eh),a
 	jr inc_41
-; A61Eh. On even ticks, pos1 below 20h is pushed up, E24Eh becomes 4, and 6A0Dh is called.
+; A61Eh. On even ticks, pos_x below 20h is pushed up, E24Eh becomes 4, and 6A0Dh is called.
 h41_2:
 	ld a,(0ca03h)
 	rra
@@ -892,7 +892,7 @@ inc_41:
 	ld hl,0e041h
 	inc (hl)
 	ret
-; A658h. pos1 plus 20h below E24Dh stores 3 at E24Eh and E248h.
+; A658h. pos_x plus 20h below E24Dh stores 3 at E24Eh and E248h.
 h41_6:
 	ld a,(0e24dh)
 	ld b,a
@@ -942,7 +942,7 @@ go_41b:
 	defw s6_c
 	defw s6_d
 	defw s6_e
-; A6BAh. Sets dir to 1. On even ticks, pos0 below 3Eh advances E041h.
+; A6BAh. Sets dir to 1. On even ticks, pos_y below 3Eh advances E041h.
 s6_0:
 	ld a,001h
 	ld (0cb0eh),a
@@ -974,7 +974,7 @@ s6_2:
 	ld (0e246h),a
 	call inc_e1
 	jp 08caah
-; A6F1h. Steps pos1 toward 50h. E24Bh of E0h clears E248h and advances E041h.
+; A6F1h. Steps pos_x toward 50h. E24Bh of E0h clears E248h and advances E041h.
 s6_3:
 	call lift_50
 	ld a,(0e245h)
@@ -992,7 +992,7 @@ s6_3_skip:
 	ld (0e248h),a
 	ld (0e249h),a
 	jr inc_e1
-; A714h. pos1 other than 50h, on every fourth tick, is pushed up to 50h and dir becomes 4.
+; A714h. pos_x other than 50h, on every fourth tick, is pushed up to 50h and dir becomes 4.
 lift_50:
 	ld a,(0cb05h)
 	cp 050h
@@ -1598,7 +1598,7 @@ g5_7:
 	xor a
 	ld (0d8a8h),a
 	jr inc_5
-; AB75h. On even ticks, pos1 at or above 88h sets op_id to 4 and stores F0h at E043h.
+; AB75h. On even ticks, pos_x at or above 88h sets op_id to 4 and stores F0h at E043h.
 g5_8:
 	ld a,(0ca03h)
 	rra
@@ -1886,7 +1886,7 @@ g5_r:
 	call inc_5
 	call 06cbeh
 	jp sweep_09
-; AD9Ah. On even ticks, pos1 below 74h sets dir to 1 and advances E041h.
+; AD9Ah. On even ticks, pos_x below 74h sets dir to 1 and advances E041h.
 g5_s:
 	ld a,(0ca03h)
 	rra
@@ -1898,7 +1898,7 @@ g5_s:
 	ld a,001h
 	ld (0cb0eh),a
 	jp inc_5
-; ADB0h. On even ticks, pos0 below 80h advances E041h.
+; ADB0h. On even ticks, pos_y below 80h advances E041h.
 g5_t:
 	ld a,(0ca03h)
 	rra
@@ -2180,7 +2180,7 @@ g6_4:
 	call 08c29h
 	call load_c0
 	jr inc_6
-; AFFFh. Sets pos0 to 70h and pos1 to 50h, restores op_id, and advances E041h.
+; AFFFh. Sets pos_y to 70h and pos_x to 50h, restores op_id, and advances E041h.
 g6_5:
 	call sweep_09
 	ld a,070h
@@ -2694,7 +2694,7 @@ h9_4:
 	ld hl,0e043h
 	ld (hl),020h
 	jr inc_9
-; B3C4h. Every fourth tick walks pos0 toward 58h and pos1 toward 50h.
+; B3C4h. Every fourth tick walks pos_y toward 58h and pos_x toward 50h.
 step_58:
 	ld a,(0cb7eh)
 	rra
@@ -4363,7 +4363,7 @@ chk_be:
 	ld a,(0ca5fh)
 	or a
 	jr nz,clr_be
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,clr_be
 	ld a,(0d790h)

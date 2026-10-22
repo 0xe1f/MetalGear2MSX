@@ -14,7 +14,7 @@ act_crouch:          equ 002h
 ; Punch pressed (M, N, or joystick B). The plastic explosive does not enter.
 ; CB1Dh counts down from 4, then load_by_id restores 0 or 1.
 act_punch:           equ 003h
-; Life empty after the ration, pos1 below 10h, and the class_tile countdown
+; Life empty after the ration, pos_x below 10h, and the class_tile countdown
 ; all store this and play song 8Dh. death_begin hides the sprite and
 ; advances to act_death_wait.
 act_death:           equ 01bh
@@ -22,3 +22,13 @@ act_death:           equ 01bh
 ; it directly, each with its own CB63h count. death_wait holds until that
 ; count hits 0, then clears CA40h so mode 5 advances to the continue menu.
 act_death_wait:      equ 01ch
+
+; Entered from act_crouch at a span record (scan_ca8d). Only left and right
+; move, 2 pixels a step, like a crawl. The run ends in act_crouch, then
+; act_hold_end.
+act_span:            equ 00bh
+; Hold_end: 4 steps of standing up after a crouch or a span, then 0.
+act_hold_end:        equ 005h
+; init_play stores this. step_48 runs the scripted entrance, and end_48
+; clears it. can_go still allows a spawn while it is set.
+act_enter:           equ 019h

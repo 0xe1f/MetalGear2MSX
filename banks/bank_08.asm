@@ -547,7 +547,7 @@ c0_cell:
 c_advance:
 	inc (ix+001h)
 	ret
-; A448h. Calls 08100h, then compares pos1 with byte 5.
+; A448h. Calls 08100h, then compares pos_x with byte 5.
 aim_range_y:
 	call bank_04_05.actor_cell
 	jr nz,aim_out
@@ -1237,7 +1237,7 @@ dpos_store:
 	ld (ix+008h),e
 	ld (ix+009h),d
 	ret
-; A991h. Calls 08100h and compares pos0 minus 20h. A frozen ration turns away.
+; A991h. Calls 08100h and compares pos_y minus 20h. A frozen ration turns away.
 d1_aim:
 	call bank_04_05.actor_cell
 	jr nz,d1_turn
@@ -1537,7 +1537,7 @@ hold_release:
 	xor a
 	ld (0d434h),a
 	ret
-; ABBDh. BC starts at 0202h and shrinks toward pos0 and pos1.
+; ABBDh. BC starts at 0202h and shrinks toward pos_y and pos_x.
 face_player:
 	ld bc,00202h
 	ld a,(0cb03h)
@@ -2532,7 +2532,7 @@ cutscene_step:
 	call dispatch_a
 	defw cutscene_init,cutscene_set_y,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
 	defw cutscene_end
-; BC76h. Step 0. Sets cutscene_y to FFh and CAF0h to 1, redraws the picture, draws the frame and sets pos0 to A8h and pos1 to 60h.
+; BC76h. Step 0. Sets cutscene_y to FFh and CAF0h to 1, redraws the picture, draws the frame and sets pos_y to A8h and pos_x to 60h.
 cutscene_init:
 	ld a,0ffh
 	ld (cutscene_y),a
@@ -2690,7 +2690,7 @@ cutscene_scroll:
 	ld hl,cutscene_wait
 	ld (hl),040h
 	jp cutscene_next
-; BD9Bh. Adds 1 to pos0 when it is more than 16h below cutscene_y.
+; BD9Bh. Adds 1 to pos_y when it is more than 16h below cutscene_y.
 cutscene_follow:
 	ld a,(0cb03h)
 	sub 016h
@@ -2699,7 +2699,7 @@ cutscene_follow:
 	ld hl,0cb03h
 	inc (hl)
 	ret
-; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on, sets cutscene_y to FFh and starts the next room: gfx_id 32h goes to cutscene_end_gfx32, any other room sets pos0 to 5Fh and pos1 to 80h with CA50h 1 and CA51h 8 and calls 08DE3h with the Tower exterior.
+; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on, sets cutscene_y to FFh and starts the next room: gfx_id 32h goes to cutscene_end_gfx32, any other room sets pos_y to 5Fh and pos_x to 80h with CA50h 1 and CA51h 8 and calls 08DE3h with the Tower exterior.
 cutscene_end:
 	ld hl,cutscene_wait
 	dec (hl)
@@ -2721,7 +2721,7 @@ cutscene_end:
 	ld (0cb05h),a
 	ld a,zone_tower_exterior
 	jp set_pager_08
-; BDD3h. Clears gfx_id, sets pos0 to 40h and pos1 to 90h with CA50h 3 and CA51h 8, calls 08DE3h with the Tower rear and stores 0C30h at D418h and 4 at D41Eh.
+; BDD3h. Clears gfx_id, sets pos_y to 40h and pos_x to 90h with CA50h 3 and CA51h 8, calls 08DE3h with the Tower rear and stores 0C30h at D418h and 4 at D41Eh.
 cutscene_end_gfx32:
 	xor a
 	ld (0ca76h),a

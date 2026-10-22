@@ -1,14 +1,19 @@
 ; Bank 07 at A000h. page_a000_07 maps this window.
 
-; A000h. Fills 14 bytes at D8C0h with 0.
+; A000h. Fills 14 bytes at in_car with 0.
 fill_d8:
-	ld hl,0d8c0h
+	ld hl,in_car
 	ld bc,0000dh
 	jp fill_byte
-; A009h. Calls the clear check. D8C1h selects one of twenty steps.
+; A009h. Calls the clear check. elev_step selects one of twenty steps.
+; Zanzibar 1F screen 0Bh keeps gfx_id at 0: the car is drawn on the map.
+; The punch there hits call_recs record 0 and sets elev_slot 2. That car's
+; floor walks 3, 2, 1. Step 2 waits 20h once the floor matches elev_floor.
+; Step 3 opens the doors and step 4 holds them. Walking in skips step 5.
+; enter_car then sets in_car, and handler 0Fh walks pos_y from 50h to 78h.
 go_c1:
 	call gate_c2
-	ld a,(0d8c1h)
+	ld a,(elev_step)
 	call dispatch_a
 	defw c1_0
 	defw c1_1
@@ -30,9 +35,9 @@ go_c1:
 	defw c1_h
 	defw c1_i
 	defw c1_j
-; A03Ah. D8C2h clear returns. D8CEh or edge_id set clears D8C9h and D4E9h.
+; A03Ah. elev_slot clear returns. D8CEh or edge_id set clears door_open and D4E9h.
 gate_c2:
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	or a
 	ret z
 	ld a,(0d8ceh)
@@ -43,54 +48,54 @@ gate_c2:
 	ret z
 clr_49:
 	xor a
-	ld (0d8c9h),a
+	ld (door_open),a
 	ld (0d4e9h),a
 	jp wipe_c
-; A054h. D8C2h clear returns. Otherwise it clears D8CEh and jumps to 6C33h.
+; A054h. elev_slot clear returns. Otherwise it clears D8CEh and jumps to 6C33h.
 c1_0:
 	call set_cd
 	call scan_ff
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	or a
 	ret z
 	xor a
 	ld (0d8ceh),a
 	call wide_8
-	ld b,006h
+	ld b,car.called
 	call slot_hl
 	ld (hl),001h
 	call inc_c1
 	call blit_c0
 	jp 06c33h
-; A076h. Increments D8C1h.
+; A076h. Increments elev_step.
 inc_c1:
-	ld hl,0d8c1h
+	ld hl,elev_step
 	inc (hl)
 	ret
-; A07Bh. Slot byte 5 matching the record copies three bytes and stores 20h at D8C3h.
+; A07Bh. car.floor matching elev_floor copies the slot's last, idx, and floor, and stores 20h at elev_wait.
 c1_1:
-	ld b,005h
+	ld b,car.floor
 	call slot_hl
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	cp (hl)
 	ret nz
 	call copy_cb
 	call inc_c1
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),020h
 	jp 06a58h
-; A093h. Copies three bytes from the slot to D8CBh.
+; A093h. Copies three bytes from the slot to floor_lim.
 copy_cb:
-	ld b,003h
+	ld b,car.last
 	call slot_hl
-	ld de,0d8cbh
+	ld de,floor_lim
 	ldi
 	ldi
 	ldi
 	ret
-; A0A2h. HL is DC80h plus 8 times D8C2h minus 1, plus B.
+; A0A2h. HL is DC80h plus 8 times elev_slot minus 1, plus B.
 slot_hl:
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	dec a
 	add a,a
 	add a,a
@@ -98,9 +103,9 @@ slot_hl:
 	add a,b
 	ld hl,0dc80h
 	jp add_hl_a
-; A0B0h. Counts D8C3h down, stores 1 at D4E9h, and jumps to 6A4Ch.
+; A0B0h. Counts elev_wait down, stores 1 at D4E9h, and jumps to 6A4Ch.
 c1_2:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	call pic_8
@@ -109,25 +114,25 @@ c1_2:
 	ld (0d4e9h),a
 	call blit_c0
 	jp 06a4ch
-; A0C6h. Adds 2 to D8C9h. At 10h it stores 40h at D8C3h and clears D4E9h.
+; A0C6h. Adds 2 to door_open. At 10h it stores 40h at elev_wait and clears D4E9h.
 c1_3:
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	add a,002h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call two_e5
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	cp 010h
 	ret nz
 	ld a,040h
-	ld (0d8c3h),a
+	ld (elev_wait),a
 	xor a
 	ld (0d4e9h),a
 	jr inc_c1
-; A0E2h. A hit in the box calls 8D75h and advances D8C1h twice.
+; A0E2h. A hit in the box calls 8D75h and advances elev_step twice.
 c1_4:
 	call box_c8
 	jr nc,miss_d
-	call arm_40
+	call enter_car
 	ld a,(0caa0h)
 	or a
 	jr nz,hit_d
@@ -148,7 +153,7 @@ hit_d:
 	call inc_c1
 	jp inc_c1
 miss_d:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	call inc_c1
@@ -156,7 +161,7 @@ miss_d:
 	ld (0d4e9h),a
 	call row_e0
 	jp 06a4ch
-; A129h. Returns carry when dir is 1 and the position sits in the D8C7h box.
+; A129h. Returns carry when dir is 1 and the position sits in the door_x box.
 box_c8:
 	ld a,(0cb0eh)
 	dec a
@@ -166,7 +171,7 @@ box_c8:
 	jr z,out_c8
 	cp 00bh
 	jr z,out_c8
-	ld a,(0d8c8h)
+	ld a,(door_top)
 	ld b,a
 	sub 004h
 	ld c,a
@@ -175,7 +180,7 @@ box_c8:
 	ret nc
 	cp c
 	jr c,out_c8
-	ld a,(0d8c7h)
+	ld a,(door_x)
 	ld b,a
 	add a,020h
 	ld c,a
@@ -187,27 +192,27 @@ box_c8:
 out_c8:
 	and a
 	ret
-; A15Ah. Subtracts 2 from D8C9h. At 0 it clears the slot, D8C1h, and D8C2h.
+; A15Ah. Subtracts 2 from door_open. At 0 it clears the slot, elev_step, and elev_slot.
 c1_5:
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	sub 002h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call two_e5
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	or a
 	ret nz
-	ld b,006h
+	ld b,car.called
 	call slot_hl
 	xor a
 	ld (hl),a
 	ld (0d4e9h),a
-	ld (0d8c1h),a
-	ld (0d8c2h),a
+	ld (elev_step),a
+	ld (elev_slot),a
 	ret
-; A17Bh. D8C1h below 0Dh and D8C4h set stores 10h at D8C9h and 2 at D8C3h.
+; A17Bh. elev_step below 0Dh and D8C4h set stores 10h at door_open and 2 at elev_wait.
 c1_6:
 	call reset_pos
-	ld a,(0d8c1h)
+	ld a,(elev_step)
 	cp 00dh
 	ret nc
 	call arm_4
@@ -215,48 +220,48 @@ c1_6:
 	or a
 	ret z
 	ld a,010h
-	ld (0d8c9h),a
+	ld (door_open),a
 	ld a,002h
-	ld (0d8c3h),a
+	ld (elev_wait),a
 	call inc_c1
 	jp 06c33h
-; A19Ch. Counts D8C3h down and subtracts 2 from D8C9h. At 0 it stores 2 at CA77h.
+; A19Ch. Counts elev_wait down and subtracts 2 from door_open. At 0 it stores 2 at car_phase.
 c1_7:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	ld a,002h
 	ld (hl),a
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	sub 002h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call two_e5
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	or a
 	ret nz
 	ld a,010h
-	ld (0d8c3h),a
+	ld (elev_wait),a
 	ld a,002h
-	ld (0ca77h),a
+	ld (car_phase),a
 	jp inc_c1
-; A1C1h. Counts D8C3h down. At 0 it stores 18h and calls 6B1Ah.
+; A1C1h. Counts elev_wait down. At 0 it stores 18h and calls 6B1Ah.
 c1_8:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),018h
 	call load_d2
 	call 06b1ah
 	jp inc_c1
-; A1D4h. D8A0h set returns. Otherwise it steps D8CDh toward D8D2h.
+; A1D4h. D8A0h set returns. Otherwise it steps elev_floor toward D8D2h.
 c1_9:
 	ld a,(0d8a0h)
 	or a
 	ret nz
 	call c2_d1
 	call copy_8
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	jr z,step_cd
 	ld a,(hl)
@@ -274,7 +279,7 @@ lo_d2:
 	jr nz,eq_cd
 	add a,b
 eq_cd:
-	ld hl,0d8cdh
+	ld hl,elev_floor
 	cp (hl)
 	jp z,06a58h
 	ret
@@ -285,7 +290,7 @@ step_cd:
 	jr z,neg_b
 	ld b,0ffh
 neg_b:
-	ld hl,0d8cdh
+	ld hl,elev_floor
 	ld a,(hl)
 	add a,b
 	or a
@@ -299,32 +304,32 @@ store_cd:
 	or a
 	ret nz
 	ld b,018h
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 004h
 	jr c,b_18
 	cp 007h
 	jr nc,b_18
 	ld b,00ch
 b_18:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),b
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	ld hl,0d8d2h
 	cp (hl)
 	ret nz
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),008h
 	call c0_d1
 	jp inc_c1
-; A248h. D8CDh of 13h, with D658h set and D8C2h of 5, stores 0Fh at D8C1h.
+; A248h. elev_floor of 13h, with D658h set and elev_slot of 5, stores 0Fh at elev_step.
 id_13:
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	cp 013h
 	ret nz
 	ld a,(0d658h)
 	or a
 	ret z
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 005h
 	ret nz
 	ld a,(0d8c4h)
@@ -334,14 +339,14 @@ id_13:
 	ld (0d8c4h),a
 	call load_d2
 	ld a,00fh
-	ld (0d8c1h),a
+	ld (elev_step),a
 	call clr_d1
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),010h
 	jp 06a58h
-; A276h. Counts D8C3h down. At 0 it stores 20h and jumps to 6A54h.
+; A276h. Counts elev_wait down. At 0 it stores 20h and jumps to 6A54h.
 c1_a:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	jr z,set_20
 	ld a,(hl)
@@ -354,7 +359,7 @@ set_20:
 	call vdp_12
 	jp 06a54h
 low_5:
-	ld a,(0d8c3h)
+	ld a,(elev_wait)
 	dec a
 	ld b,0e0h
 	rra
@@ -365,9 +370,9 @@ vdp_12:
 reg_c:
 	ld c,012h
 	jp WRTVDP
-; A29Dh. D8C4h set stores 8 at D8C1h and 10h at D8C3h.
+; A29Dh. D8C4h set stores 8 at elev_step and 10h at elev_wait.
 c1_b:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	jr z,two_c3
 	call arm_4
@@ -375,71 +380,71 @@ c1_b:
 	or a
 	ret z
 	ld a,008h
-	ld (0d8c1h),a
+	ld (elev_step),a
 	ld a,010h
-	ld (0d8c3h),a
+	ld (elev_wait),a
 	jp 06c33h
 two_c3:
 	ld a,002h
-	ld (0d8c3h),a
+	ld (elev_wait),a
 	call inc_c1
 	jp 06a4ch
-; A2C3h. Adds 2 to D8C9h. At 10h it stores 1 at CA77h and 6 at D8C1h.
+; A2C3h. Adds 2 to door_open. At 10h it stores 1 at car_phase and 6 at elev_step.
 c1_c:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	ld a,002h
-	ld (0d8c3h),a
-	ld a,(0d8c9h)
+	ld (elev_wait),a
+	ld a,(door_open)
 	add a,002h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call two_e5
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	cp 010h
 	ret nz
 	ld a,001h
-	ld (0ca77h),a
+	ld (car_phase),a
 	ld a,006h
-	ld (0d8c1h),a
+	ld (elev_step),a
 	ret
-; A2E9h. edge_id set clears the slot. Otherwise it subtracts 2 from D8C9h.
+; A2E9h. edge_id set clears the slot. Otherwise it subtracts 2 from door_open.
 c1_d:
 	ld a,(0ca41h)
 	or a
 	jr nz,wipe_c
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	sub 002h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call two_e5
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	or a
 	ret nz
 wipe_c:
-	ld b,006h
+	ld b,car.called
 	call slot_hl
 	xor a
 	ld (hl),a
-	ld (0d8c1h),a
-	ld (0d8c2h),a
+	ld (elev_step),a
+	ld (elev_slot),a
 	inc a
 	ld (0d456h),a
 	ld c,003h
 	jp 08ddbh
-; A315h. A hit in the box stores 6 at D8C1h. CAA0h set calls 8D75h.
+; A315h. A hit in the box stores 6 at elev_step. CAA0h set calls 8D75h.
 c1_e:
 	call box_c8
 	ret nc
-	call arm_40
+	call enter_car
 	ld a,(0caa0h)
 	or a
 	call nz,08d75h
 	ld a,006h
-	ld (0d8c1h),a
+	ld (elev_step),a
 	ret
-; A329h. Counts D8C3h down. At 0 it stores 1 at D8A0h and advances.
+; A329h. Counts elev_wait down. At 0 it stores 1 at D8A0h and advances.
 c1_f:
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	jr z,zero_c3
 	ld a,(hl)
@@ -457,13 +462,13 @@ zero_c3:
 	ld (0cb5fh),a
 	inc a
 	ld (0d8a0h),a
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),002h
 	jp inc_c1
 reg_b:
 	ld c,012h
 	jp WRTVDP
-; A356h. D88Ah of FFh and D69Ch set counts D8CDh down toward D8D2h.
+; A356h. D88Ah of FFh and D69Ch set counts elev_floor down toward D8D2h.
 c1_g:
 	ld a,(0d88ah)
 	cp 0ffh
@@ -481,44 +486,44 @@ c1_g:
 do_39:
 	call odd_12
 	call c2_d1
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	ld (hl),002h
-	ld hl,0d8cdh
+	ld hl,elev_floor
 	dec (hl)
 	call 071c2h
-	ld hl,0d8cdh
+	ld hl,elev_floor
 	ld a,(0d8d2h)
 	cp (hl)
 	ret nz
 	call vdp_12
 	call c0_d1
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),008h
 	call 06c97h
 	jp inc_c1
-; A39Dh. Odd D8C3h writes E0h to register 12. Even writes 0.
+; A39Dh. Odd elev_wait writes E0h to register 12. Even writes 0.
 odd_12:
-	ld a,(0d8c3h)
+	ld a,(elev_wait)
 	ld b,0f0h
 	rra
 	jp c,reg_c
 	jp vdp_12
-; A3A9h. Counts D8C3h down, then turns the screen off and stores 20h.
+; A3A9h. Counts elev_wait down, then turns the screen off and stores 20h.
 c1_h:
 	call reg_e0
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	call vdp_12
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	ld (hl),020h
 	call screen_off
 	jp inc_c1
-; A3BFh. Odd D8C3h writes E0h to register 12. Even writes 20h.
+; A3BFh. Odd elev_wait writes E0h to register 12. Even writes 20h.
 reg_e0:
-	ld a,(0d8c3h)
+	ld a,(elev_wait)
 	rra
 	ld b,0e0h
 	jr c,b_20
@@ -526,14 +531,14 @@ reg_e0:
 b_20:
 	ld c,012h
 	jp WRTVDP
-; A3CEh. Counts D8C3h down, stores 10h at D8C9h, and turns the screen on.
+; A3CEh. Counts elev_wait down, stores 10h at door_open, and turns the screen on.
 c1_i:
 	call screen_off
-	ld hl,0d8c3h
+	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	ld a,010h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call two_e5
 	ld hl,0cabdh
 	ld (hl),000h
@@ -559,15 +564,16 @@ no_bd:
 	jp nz,reset_pos
 	inc (hl)
 	ret
-; A40Dh. Clears hold, the pins, and the CB80h block, then stores dir 2.
-arm_40:
+; A40Dh. Enter the car. Sets in_car and car_phase, draws the interior,
+; then stores pos_y 50h, pos_x 60h, dir 2, and handler 0Fh.
+enter_car:
 	xor a
 	ld (0dff8h),a
 	ld (0d8c4h),a
 	ld (0cb16h),a
 	inc a
-	ld (0d8c0h),a
-	ld (0ca77h),a
+	ld (in_car),a
+	ld (car_phase),a
 	ld hl,0d7c0h
 	ld bc,0000fh
 	call fill_byte
@@ -601,9 +607,9 @@ op_2:
 	ld (0cb0eh),a
 	ld (0cb0dh),a
 	ret
-; A470h. D8C2h of 5 or 9, with phase set, calls 7CAFh and 8D8Bh.
+; A470h. elev_slot of 5 or 9, with phase set, calls 7CAFh and 8D8Bh.
 try_58:
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 005h
 	jr nz,is_9
 	ld a,(0d658h)
@@ -662,7 +668,7 @@ flip_c0:
 	ld (hl),000h
 on_spr:
 	jp sprites_on
-; A4EBh. equipped_item 2 and gfx_id 2Ah returns. D8C1h of 1 copies the picture.
+; A4EBh. equipped_item 2 and gfx_id 2Ah returns. elev_step of 1 copies the picture.
 id_02:
 	ld a,(equipped_item)
 	cp 002h
@@ -674,7 +680,7 @@ id_02:
 	or a
 	ret nz
 nz_02:
-	ld a,(0d8c1h)
+	ld a,(elev_step)
 	or a
 	ret z
 	cp 001h
@@ -688,7 +694,7 @@ scan_ff:
 	ld a,(0cb0eh)
 	dec a
 	ret nz
-	ld hl,pager_recs
+	ld hl,call_recs
 next_8:
 	ld a,(hl)
 	cp 0ffh
@@ -696,14 +702,14 @@ next_8:
 	push hl
 	call match_4a
 	pop hl
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	or a
 	jr nz,stop_3
 	ld de,00008h
 	add hl,de
 	jr next_8
 stop_3:
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 003h
 	ret nz
 	ld a,(0d4f3h)
@@ -713,9 +719,9 @@ stop_3:
 	bit 1,a
 	ret nz
 	xor a
-	ld (0d8c2h),a
+	ld (elev_slot),a
 	ret
-; A543h. Matches pager_index. A hit stores the record byte at D8CFh.
+; A543h. Matches pager_index. A hit stores the record byte at btn_y.
 match_4a:
 	ld a,(0ca4ah)
 	cp (hl)
@@ -746,13 +752,13 @@ id_sc:
 	ret nz
 hit_sc:
 	inc hl
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp (hl)
 	ret z
 	ld b,(hl)
 	inc hl
 	ld a,(hl)
-	ld (0d8cfh),a
+	ld (btn_y),a
 	ld a,(0cb03h)
 	sub 01ch
 	cp (hl)
@@ -766,7 +772,7 @@ hit_sc:
 	ret nc
 	inc hl
 	ld a,(hl)
-	ld (0d8d0h),a
+	ld (btn_x),a
 	ld a,(0cb05h)
 	add a,004h
 	cp (hl)
@@ -779,7 +785,7 @@ hit_sc:
 	cp c
 	ret nc
 	ld a,b
-	ld (0d8c2h),a
+	ld (elev_slot),a
 	ld a,(0d7e2h)
 	bit 5,a
 	jr z,hit_sc_skip
@@ -787,11 +793,11 @@ hit_sc:
 	cp 005h
 	jr nz,hit_sc_skip
 	xor a
-	ld (0d8c2h),a
+	ld (elev_slot),a
 	ret
 hit_sc_skip:
 	inc hl
-	ld de,0d8c6h
+	ld de,door_y
 	ldi
 	ldi
 	ldi
@@ -800,7 +806,7 @@ hit_sc_skip:
 pic_8:
 	call src_hl
 do_8:
-	ld de,(0d8cfh)
+	ld de,(btn_y)
 	ld a,(0ca42h)
 	rlca
 	rlca
@@ -844,7 +850,7 @@ src_hl:
 	cp 008h
 	ret z
 	ld hl,0c8f0h
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	dec a
 	ret z
 	ld h,0d0h
@@ -873,8 +879,8 @@ arm_4:
 	ret c
 	cp 080h
 	ret nc
-	ld hl,0d8cbh
-	ld a,(0d8cch)
+	ld hl,floor_lim
+	ld a,(floor_idx)
 	cp (hl)
 	ret nc
 	ld a,001h
@@ -886,20 +892,20 @@ y_lo:
 	ret z
 	cp 011h
 	ret z
-	ld a,(0d8cch)
+	ld a,(floor_idx)
 	or a
 	ret z
 	ld a,002h
 	ld (0d8c4h),a
 	ret
-; A667h. Stores the pager's byte at D8CDh. Pager 6 uses the screen.
+; A667h. Stores the pager's byte at elev_floor. Pager 6 uses the screen.
 set_cd:
 	ld a,(0ca4ah)
 	cp 006h
 	jr z,pg_6
 	ld hl,tab_cd
 	call lookup_byte
-	ld (0d8cdh),a
+	ld (elev_floor),a
 	ret
 pg_6:
 	ld a,(0ca4bh)
@@ -908,11 +914,11 @@ pg_6:
 	jr z,ff_cd
 	dec a
 ff_cd:
-	ld (0d8cdh),a
+	ld (elev_floor),a
 	ret
 tab_cd:
 	defb 000h,001h,002h,003h,004h,0ffh,0feh,001h,0fdh,001h,001h,001h,00ah,014h,01eh,01fh,001h,001h,0fdh,0ffh
-; A69Ah. dir of 1 inside the box reloads pos0, pos1, and the slot.
+; A69Ah. dir of 1 inside the box reloads pos_y, pos_x, and the slot.
 reset_pos:
 	ld a,(0cb0eh)
 	dec a
@@ -926,13 +932,13 @@ reset_pos:
 	cp 069h
 	ret nc
 	xor a
-	ld (0d8c0h),a
+	ld (in_car),a
 	call clr_df
 	ld hl,kind_list_tab
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	dec a
 	call lookup_word
-	ld a,(0d8cch)
+	ld a,(floor_idx)
 	add a,a
 	add a,a
 	inc a
@@ -948,7 +954,7 @@ reset_pos:
 	ld (0cb0eh),a
 	ld (0cb0dh),a
 	xor a
-	ld (0ca77h),a
+	ld (car_phase),a
 	push bc
 	call 059efh
 	call 08d75h
@@ -956,7 +962,7 @@ reset_pos:
 	call cells_50
 	call walk_list
 	ld a,010h
-	ld (0d8c9h),a
+	ld (door_open),a
 	call blit_c0
 	call two_e5
 	call arm_d
@@ -966,31 +972,31 @@ reset_pos:
 	inc hl
 	inc hl
 	ex de,hl
-	ld hl,0d8cbh
+	ld hl,floor_lim
 	ldi
 	ldi
 	ldi
 	ret
-; A70Fh. D8C2h of 8 and D8CDh of 1 stores 0Eh at D8C1h. Otherwise 0Dh.
+; A70Fh. elev_slot of 8 and elev_floor of 1 stores 0Eh at elev_step. Otherwise 0Dh.
 arm_d:
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 008h
 	jr nz,set_d
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	cp 001h
 	jr nz,set_d
 	ld a,00eh
-	ld (0d8c1h),a
-	ld hl,0d8c7h
+	ld (elev_step),a
+	ld hl,door_x
 	ld (hl),060h
 	inc hl
 	ld (hl),029h
 	ret
 set_d:
 	ld a,00dh
-	ld (0d8c1h),a
+	ld (elev_step),a
 	ret
-; A731h. Stores a cell0 pair chosen from D8C2h and D8CDh.
+; A731h. Stores a cell0 pair chosen from elev_slot and elev_floor.
 cells_50:
 	ld a,(0ca4ah)
 	sub 00bh
@@ -998,7 +1004,7 @@ cells_50:
 	push bc
 	call c,08d86h
 	pop bc
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 003h
 	jp z,cells_50_skip9
 	cp 005h
@@ -1013,7 +1019,7 @@ cells_50:
 	jp nz,cells_50_skip10
 	ld hl,0ca50h
 	push bc
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	cp 001h
 	ld bc,00106h
 	jr z,cells_50_skip
@@ -1025,7 +1031,7 @@ cells_50_skip:
 	pop bc
 	jr cells_50_skip10
 cells_50_skip2:
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	cp 001h
 	jr nz,cells_50_skip10
 	ld hl,0ca50h
@@ -1036,7 +1042,7 @@ cells_50_skip2:
 cells_50_skip3:
 	ld hl,0ca50h
 	ld (hl),004h
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip4
 	ld (hl),00ch
@@ -1045,7 +1051,7 @@ cells_50_skip4:
 	ld (hl),007h
 	jr cells_50_skip10
 cells_50_skip5:
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip6
 	ld hl,0ca50h
@@ -1063,7 +1069,7 @@ cells_50_skip6:
 	ld a,b
 	jp 08d98h
 cells_50_skip7:
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip8
 	ld hl,0ca50h
@@ -1081,7 +1087,7 @@ cells_50_skip8:
 	ld a,b
 	jp 08d98h
 cells_50_skip9:
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip12
 	ld a,007h
@@ -1110,9 +1116,9 @@ cells_50_skip12:
 	ld (0ca76h),a
 	ld a,b
 	jp 08d98h
-; A80Bh. Walks the FFh-ended list and copies a hit into D8C6h.
+; A80Bh. Walks the FFh-ended list and copies a hit into door_y.
 walk_list:
-	ld hl,pager_recs
+	ld hl,call_recs
 next_ff:
 	ld a,(hl)
 	cp 0ffh
@@ -1124,20 +1130,20 @@ next_ff:
 	ld de,00008h
 	add hl,de
 	jr next_ff
-; A81Eh. pager_index and D8C2h matching the record returns carry.
+; A81Eh. pager_index and elev_slot matching the record returns carry.
 match_pg:
 	ld a,(0ca4ah)
 	cp (hl)
 	jr nz,no_pg
 	inc hl
 	inc hl
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp (hl)
 	jr nz,no_pg
 	inc hl
 	inc hl
 	inc hl
-	ld de,0d8c6h
+	ld de,door_y
 	ldi
 	ldi
 	scf
@@ -1188,7 +1194,7 @@ sq_10:
 	ld bc,01010h
 go_hm:
 	jp hmmm
-; A896h. Clears the block and copies two rows from the D8C7h origin.
+; A896h. Clears the block and copies two rows from the door_x origin.
 both_row:
 	call blk_2c
 	ld b,000h
@@ -1227,13 +1233,13 @@ box_2d:
 	xor a
 do_v:
 	jp hmmv
-; A8D1h. Copies the row at D8C9h and the row 30h below it.
+; A8D1h. Copies the row at door_open and the row 30h below it.
 two_e5:
 	call row_e5
 	jr src_c0
-; A8D6h. Copies a 10h by 1Ah row from the D8C9h source.
+; A8D6h. Copies a 10h by 1Ah row from the door_open source.
 row_e5:
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	ld b,a
 	ld a,0f0h
 	sub b
@@ -1248,20 +1254,20 @@ do_hm:
 	rlca
 	jp hmmm
 src_c0:
-	ld a,(0d8c9h)
+	ld a,(door_open)
 	add a,0c0h
 	ld h,a
 	ld l,0e5h
 	ld b,000h
 	call origin_7
 	jr do_hm
-; A8FFh. D8C0h clear uses D8C6h. Otherwise the origin is (50h, 28h).
+; A8FFh. in_car clear uses door_y. Otherwise the origin is (50h, 28h).
 origin_7:
-	ld a,(0d8c7h)
+	ld a,(door_x)
 	ld d,a
-	ld a,(0d8c6h)
+	ld a,(door_y)
 	ld e,a
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr z,at_28
 	ld de,05028h
@@ -1273,46 +1279,46 @@ at_28:
 	add a,005h
 	ld e,a
 	ret
-; A918h. Steps D8CCh and stores the looked-up byte at D8D2h.
+; A918h. Steps floor_idx and stores the looked-up byte at D8D2h.
 load_d2:
 	call step_cc
 	ld hl,kind_list_tab
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	dec a
 	call lookup_word
-	ld a,(0d8cch)
+	ld a,(floor_idx)
 	add a,a
 	add a,a
 	call lookup_byte
 	ld (0d8d2h),a
 	ret
-; A931h. D8C4h of 1 adds 1 to D8CCh. 2 subtracts 1.
+; A931h. D8C4h of 1 adds 1 to floor_idx. 2 subtracts 1.
 step_cc:
 	ld a,(0d8c4h)
 	or a
 	ret z
 	ld b,001h
 	dec a
-	ld a,(0d8cch)
+	ld a,(floor_idx)
 	jr z,add_cc
 	ld b,0ffh
 add_cc:
 	add a,b
-	ld (0d8cch),a
+	ld (floor_idx),a
 	ret
-; A945h. D8C2h clear returns. Otherwise it stores the looked-up byte at D8CDh.
+; A945h. elev_slot clear returns. Otherwise it stores the looked-up byte at elev_floor.
 load_cd:
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	or a
 	ret z
 	dec a
 	ld hl,kind_list_tab
 	call lookup_word
-	ld a,(0d8cch)
+	ld a,(floor_idx)
 	add a,a
 	add a,a
 	call lookup_byte
-	ld (0d8cdh),a
+	ld (elev_floor),a
 	ret
 ; A95Dh. Copies an 8 by 8 block. D8C4h of 1 uses the high source.
 copy_8:
@@ -1324,7 +1330,7 @@ copy_8:
 	ld h,0e0h
 	ld d,040h
 src_e0:
-	ld a,(0d8c3h)
+	ld a,(elev_wait)
 	rra
 	rra
 	jr nc,add_10
@@ -1345,17 +1351,17 @@ load_80:
 	ld bc,00050h
 	ldir
 	jp after_123_a000_07
-; A996h. Walks the sixteen 8-byte records at DC80h.
+; A996h. Walks the sixteen car slots at DC80h.
 walk_80:
 	ld ix,0dc80h
 	ld b,010h
 slot_i:
-	ld a,(ix+000h)
+	ld a,(ix+car.list)
 	or a
 	jr z,next_i
 	cp 00ah
 	jr nz,do_ba
-	ld a,(0d8c2h)
+	ld a,(elev_slot)
 	cp 00ah
 	jr nz,next_i
 do_ba:
@@ -1369,21 +1375,21 @@ next_i:
 	ret
 ; A9BAh. Counts byte 2 down. At 0 it reloads 20h and steps the record.
 tick_20:
-	dec (ix+002h)
+	dec (ix+car.wait)
 	ret nz
-	ld (ix+002h),020h
+	ld (ix+car.wait),020h
 	call step_ix
 	call kind_0
 	ret
-; A9C9h. Steps byte 4. Byte 6 clear picks the direction from R.
+; A9C9h. car.called clear wanders. Otherwise car.idx moves until car.floor matches elev_floor.
 step_ix:
-	ld a,(ix+006h)
+	ld a,(ix+car.called)
 	or a
 	jr z,rnd_4
-	ld a,(ix+005h)
+	ld a,(ix+car.floor)
 	add a,010h
 	ld b,a
-	ld a,(0d8cdh)
+	ld a,(elev_floor)
 	add a,010h
 	cp b
 	ret z
@@ -1394,29 +1400,32 @@ rnd_4:
 	rra
 	jr c,inc_4
 dec_4:
-	ld a,(ix+004h)
+	ld a,(ix+car.idx)
 	or a
 	ret z
-	dec (ix+004h)
+	dec (ix+car.idx)
 	ret
 inc_4:
-	ld a,(ix+004h)
-	cp (ix+003h)
+	ld a,(ix+car.idx)
+	cp (ix+car.last)
 	ret z
-	inc (ix+004h)
+	inc (ix+car.idx)
 	ret
-; A9F9h. Byte 0 selects the word and byte 4 selects the byte stored at byte 5.
+; A9F9h. car.list selects the word. car.idx selects the floor stored at car.floor.
 kind_0:
-	ld a,(ix+000h)
+	ld a,(ix+car.list)
 	dec a
 	ld hl,kind_list_tab
 	call lookup_word
-	ld a,(ix+004h)
+	ld a,(ix+car.idx)
 	add a,a
 	add a,a
 	call lookup_byte
-	ld (ix+005h),a
+	ld (ix+car.floor),a
 	ret
+; Byte 0 is the floor id. Byte 1 is passed to cells_50 in B.
+; Bytes 2 and 3 are the exit pos_y and pos_x reset_pos stores.
+; kind_list_aa2f is slot 2, the 1F car: floors 1, 2, 3, 4.
 kind_list_tab:
 	defw kind_list_aa23,kind_list_aa2f,kind_list_aa3f,kind_list_aa47,kind_list_aa4f
 	defw kind_list_aa5b,kind_list_aa63,kind_list_aa6b,kind_list_aa73,kind_list_aa7b
@@ -1454,7 +1463,11 @@ kind_list_aa73:
 kind_list_aa7b:
 	defb 0fdh,012h,070h,050h
 	defb 001h,011h,070h,050h
-pager_recs:
+; Eight bytes: pager, screen, slot, button Y, button X, door_y, door_x, door_top.
+; Screen FFh is gfx_id 18h on screen 1. FEh is gfx_id 2Eh. D0h is not a call.
+; A punch facing up hits when pos_y-1Ch is inside [button Y, +10h)
+; and pos_x+4 is inside [button X, +10h). The 1F punch hit record 0.
+call_recs:
 	defb 001h,00bh,002h,088h,090h,07fh,070h,0a8h
 	defb 002h,004h,001h,088h,028h,07fh,030h,0a8h
 	defb 002h,004h,002h,088h,090h,07fh,070h,0a8h
@@ -1480,7 +1493,7 @@ pager_recs:
 	defb 012h,013h,00ah,048h,078h,03fh,050h,068h
 	defb 013h,002h,009h,008h,078h,000h,050h,028h
 	defb 0ffh
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(0ca4ah)
@@ -1608,7 +1621,7 @@ pop_ln:
 ; AC0Ch. Steps D8D1h up or down and wraps it through 0..5.
 step_d1:
 	ld hl,0d8d1h
-	ld a,(0d8c1h)
+	ld a,(elev_step)
 	cp 00fh
 	jr c,lo_c1
 	ld a,(hl)
@@ -2490,10 +2503,10 @@ not_02:
 	call 08d9dh
 	ld a,009h
 	jp 08da5h
-; B23Ah. Compares D760h with the limit from D8C0h, near_id, and gfx_id.
+; B23Ah. Compares D760h with the limit from in_car, near_id, and gfx_id.
 lim_c0:
 	ld b,003h
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,cmp_c0
 	dec b
@@ -2730,21 +2743,21 @@ clr_hl:
 	or a
 	jp z,08dbdh
 	ret
-; B3DAh. Counts byte 10h down and pops the saved registers.
+; B3DAh. Counts hits down and pops the saved registers.
 dec_10:
 	push hl
 	push de
 	push bc
 	call step_10
 	jp pop_3
-; B3E3h. Counts byte 10h down when it is not FFh.
+; B3E3h. Counts hits down when it is not FFh.
 step_10:
-	ld a,(ix+010h)
+	ld a,(ix+actor.hits)
 	cp 0ffh
 	ret z
 	call 06a40h
 	ld (ix+01fh),004h
-	dec (ix+010h)
+	dec (ix+actor.hits)
 	jr z,hit_0
 	jp 07af9h
 hit_0:
@@ -2803,9 +2816,9 @@ pop_c8:
 	push bc
 	call 07ac8h
 	jr pop_3
-; B456h. Returns when byte 10h is FFh, then calls 07AF0h and 07AE0h.
+; B456h. Returns when hits is FFh, then calls 07AF0h and 07AE0h.
 ix_10:
-	ld a,(ix+010h)
+	ld a,(ix+actor.hits)
 	cp 0ffh
 	ret z
 	push hl
@@ -2818,24 +2831,24 @@ pop_3:
 	pop de
 	pop hl
 	ret
-; B469h. Subtracts C from byte 10h and pops the saved registers.
+; B469h. Subtracts C from hits and pops the saved registers.
 pop_71:
 	push hl
 	push de
 	push bc
 	call sub_10
 	jr pop_3
-; B471h. Subtracts C from byte 10h.
+; B471h. Subtracts C from hits.
 sub_10:
 	push bc
 	call kind_5
 	pop bc
-	ld a,(ix+010h)
+	ld a,(ix+actor.hits)
 	sub c
 	jr nc,st_10
 	xor a
 st_10:
-	ld (ix+010h),a
+	ld (ix+actor.hits),a
 	and a
 	jr z,end_10
 	push bc
@@ -2867,7 +2880,7 @@ kind_c:
 	jr z,c_18
 	ld c,008h
 c_18:
-	ld a,(ix+010h)
+	ld a,(ix+actor.hits)
 	cp c
 	jp nc,06c17h
 	jp 06c57h
@@ -3150,7 +3163,7 @@ de_op2:
 	call dispatch_a
 	defw de_08,de_08,de_06,de_08,de_14,de_08
 	defw de_08,de_14,de_08,de_08,de_08,de_10
-; B6BDh. L is pos0 minus 0Ch and DE is 0508h.
+; B6BDh. L is pos_y minus 0Ch and DE is 0508h.
 de_08:
 	ld a,(0cb03h)
 	sub 00ch
@@ -3294,7 +3307,7 @@ gfx_iy:
 	or a
 	jr nz,cmp_d
 	dec d
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jr nz,cmp_d
 	dec d
@@ -3335,7 +3348,7 @@ slot_76:
 	or a
 	jr nz,cmp_b
 	dec b
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	jr nz,cmp_b
 	dec b
@@ -3424,7 +3437,7 @@ at_fe:
 	ld de,008c0h
 	xor a
 	ret
-; B8BBh. HL is pos0 and pos1, and A is 0.
+; B8BBh. HL is pos_y and pos_x, and A is 0.
 hl_pos:
 	ld a,(0cb03h)
 	ld l,a
@@ -3604,7 +3617,7 @@ k_07:
 	ld a,(ix+000h)
 	cp 00bh
 	jr z,take_d
-	ld a,(0ca77h)
+	ld a,(car_phase)
 	and a
 	jp nz,ret_1
 take_d:
@@ -3882,9 +3895,9 @@ pg_0e:
 	ld hl,06080h
 	exx
 	jp box_hit
-; BC1Ch. When D8C0h is set, DE is 1218h and HL is 6046h.
+; BC1Ch. When in_car is set, DE is 1218h and HL is 6046h.
 open_c0:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret z
 	exx
@@ -3892,19 +3905,19 @@ open_c0:
 	ld hl,06046h
 	exx
 	jp box_hit
-; BC2Ch. When D8C0h is clear, a list hit goes to the box test.
+; BC2Ch. When in_car is clear, a list hit goes to the box test.
 try_38:
-	ld a,(0d8c0h)
+	ld a,(in_car)
 	or a
 	ret nz
 	call hit_83
 	ret nc
 	jp box_hit
-; BC38h. Walks the records at pager_recs for pager_index. Carry on a match.
+; BC38h. Walks the records at call_recs for pager_index. Carry on a match.
 hit_83:
 	exx
 	push bc
-	ld hl,pager_recs
+	ld hl,call_recs
 n_83:
 	push hl
 	ld a,(0ca4ah)
@@ -4253,7 +4266,7 @@ pass_6:
 	cp 003h
 	jr c,dist_c
 	ret
-; BE8Eh. B is pos1 minus 4 and C is pos0. A hit jumps to 08DBDh.
+; BE8Eh. B is pos_x minus 4 and C is pos_y. A hit jumps to 08DBDh.
 near_y:
 	ld a,(0cb05h)
 	sub 004h
