@@ -14,12 +14,14 @@ jobs:
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     steps:
+      # The Makefile includes tools/workbench/make/game.mk, so verify needs
+      # the workbench submodule.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          submodules: true
 
       # Same pin as tools/workbench/bin/install-sjasmplus (v1.24.0).
-      # Inlined so verify does not need the workbench submodule.
       - name: Build sjasmplus
         run: |
           git clone --recursive --branch v1.24.0 https://github.com/z00m128/sjasmplus.git /tmp/sjasmplus
