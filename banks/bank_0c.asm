@@ -1216,7 +1216,7 @@ spawn_ce:
 	ld a,(0ca5fh)
 	and a
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 011h
 	ret z
 	ld a,(0ca4ah)
@@ -1874,7 +1874,7 @@ al_bit:
 res_4:
 	res 4,(hl)
 al_go:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	ld a,(0ca1ch)
@@ -1898,7 +1898,7 @@ al_run:
 	ld a,(0ca64h)
 	and a
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 011h
 	ret z
 	ld a,(0ca77h)
@@ -1950,9 +1950,9 @@ y_17:
 	ld h,a
 	ld b,038h
 	ret
-; 6D78h. Returns when active_id is 2, CA1Ch is set, or phase is set. Steps the alert counter, or starts it.
+; 6D78h. Returns when equipped_item is 2, CA1Ch is set, or phase is set. Steps the alert counter, or starts it.
 al_tick:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	ld a,(0ca1ch)
@@ -2065,7 +2065,7 @@ cell_n_loop:
 	dec a
 	jp pe,0a93ah
 	jp z,0c0a7h
-; 6E1Ch. Returns carry when the pager is 12h, or when D654h is set and gfx_id is 29h or active_id is 8.
+; 6E1Ch. Returns carry when the pager is 12h, or when D654h is set and gfx_id is 29h or equipped_item is 8.
 gate_12:
 	ld a,(0ca4ah)
 	cp 012h
@@ -2076,7 +2076,7 @@ gate_12:
 	ld a,(0ca76h)
 	cp 029h
 	jr z,carry_g
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 008h
 	jr z,carry_g
 	or a
@@ -2437,7 +2437,7 @@ box_b:
 	defb 0e4h, 049h, 018h, 006h, 0f6h, 037h, 006h, 012h
 ; 705Ah. Stores the player position unless CA65h is set, and draws the marker on the bar.
 pos_65:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 011h
 	ret z
 	ld a,(0ca65h)
@@ -2895,10 +2895,10 @@ put_grid_skip2:
 	pop af
 	pop de
 	xor 001h
-; 735Dh. Returns when active_id is 2. Otherwise copies the 12h by 0Eh block at (E0h, A).
+; 735Dh. Returns when equipped_item is 2. Otherwise copies the 12h by 0Eh block at (E0h, A).
 blit_e0:
 	ex af,af'
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	ex af,af'
@@ -3000,10 +3000,10 @@ skip_i:
 	inc hl
 	djnz cell_i
 	ret
-; 73F8h. Returns when active_id is 2. Otherwise draws the point in HL on the page in A.
+; 73F8h. Returns when equipped_item is 2. Otherwise draws the point in HL on the page in A.
 page_a7:
 	ld d,a
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ld a,d
 	ret z
@@ -3045,9 +3045,9 @@ col_2:
 ids_16:
 	defb 005h, 006h, 001h, 002h, 007h, 008h, 003h, 004h
 	defb 009h, 00ah, 00dh, 00eh, 00fh, 00bh, 010h, 00ch
-; 7445h. Returns when active_id is 2 or the screen is not 6. Writes the map marks.
+; 7445h. Returns when equipped_item is 2 or the screen is not 6. Writes the map marks.
 scr6_mk:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	ld a,(0ca4bh)
@@ -3394,7 +3394,7 @@ step_a:
 	ld a,(0ca01h)
 	cp 004h
 	ret z
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 004h
 	ret z
 	call hide_2
@@ -3425,7 +3425,7 @@ op_jt:
 	defw dir_s, spr_9, z_mv, pos_18, spr_b2, clr_dc, id_sp
 ; 76E9h. Returns when the handler is 4 or tile_kind is 2 or more. Runs the second op_id table under bank 3Fh.
 step_b:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 004h
 	ret z
 	call alt_bar
@@ -3504,15 +3504,15 @@ y_clp:
 	ld e,a
 	call put_edc
 	jp put_edc
-; 7789h. Nudges the sprite when D752h is set, the handler is 1, and held_id is 3, 5, or 6.
+; 7789h. Nudges the sprite when D752h is set, the handler is 1, and equipped_weapon is 3, 5, or 6.
 pat_adj:
 	ld a,(0d752h)
 	or a
 	ret z
-	ld a,(0cb00h)
+	ld a,(player_state)
 	dec a
 	ret nz
-	ld a,(0cb20h)
+	ld a,(equipped_weapon)
 	cp 003h
 	jr c,dir_go
 	cp 005h
@@ -3736,7 +3736,7 @@ unp_4:
 ; 78F7h. Looks up the handler in the table at HL, then adds CB17h minus 1, times 2.
 off_h:
 	ld b,a
-	ld a,(0cb00h)
+	ld a,(player_state)
 	call lookup_word
 	ld a,b
 	dec a
@@ -4102,9 +4102,9 @@ mov_40:
 ; 7B84h. Returns.
 op_ret:
 	ret
-; 7B85h. Returns when active_id is 2 and CB62h is set, or tile_kind is below 2. Copies the bar. tick bit 2 picks the X.
+; 7B85h. Returns when equipped_item is 2 and CB62h is set, or tile_kind is below 2. Copies the bar. tick bit 2 picks the X.
 alt_bar:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	jr nz,kind_2
 	ld a,(0cb62h)
@@ -4129,7 +4129,7 @@ hl_cb:
 	jp hmmm
 ; 7BB0h. Returns on the same tests as alt_bar. Places the sprite and fills two color rows with 7 and 0Fh.
 hide_2:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	jr nz,go_2
 	ld a,(0cb62h)

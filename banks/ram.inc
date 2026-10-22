@@ -16,8 +16,8 @@ bank_8000:           equ 0xC382  ; mirror of the bank at 8000h
 bank_a000:           equ 0xC383  ; mirror of the bank at A000h
 
 pager_index:         equ 0xCA4A  ; index into gfx20_map and gfx18_map; the byte selects a pager
-screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, handler_index) key
-handler_index:       equ 0xCB00  ; selects a handler in jt_a216; also compared as that id
+screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, player_state) key
+player_state:        equ 0xCB00  ; the player's action. dispatch_handler indexes jt_a216. Ids are in state.inc. set_handler writes op_id too. Scene particle slots also start at this address.
 ; Two axes of one position. load_pos returns pos0 in E and pos1 in D.
 ; clamp_pos0 keeps pos0 in 11h..BFh; clamp_pos1 keeps pos1 in 09h..B7h.
 ; Both windows are 0AEh units wide. Which axis is horizontal is still open.
@@ -52,6 +52,22 @@ vram_page:           equ 0xCA42
 ; Index for the word table at 64B6h and the byte at 0BE63h. Loaded from a packed byte with AND 3Fh.
 ; Saved beside pager_index.
 gfx_id:              equ 0xCA76
+; Ration latch. The freezer (pager 4, gfx_id 11h) sets it. The HUD icon
+; becomes (90h, A0h) and a ration cannot be eaten. thaw_timer counts down
+; from 1000h once that gfx is left; 0 clears the latch and restores (80h, A0h).
+; The sauna (pager 4, screen 9) clears the latch at once.
+frozen:              equ 0xCAB6
+; Frames left until a frozen ration thaws. A word.
+thaw_timer:          equ 0xCAB7
+; 0 outside the freezer and the sauna. climate_freeze steps brooch_frame
+; down toward 0. climate_heat steps it up toward brooch_hot.
+climate:             equ 0xCA8E
+climate_freeze:      equ 001h
+climate_heat:        equ 002h
+; Brooch icon index. 2 is the brooch. 0 is the freezer key and
+; brooch_hot is the sauna key. 1 and 3 are the shape in between.
+brooch_frame:        equ 0xCA89
+brooch_hot:          equ 004h
 ; Small coordinate pair. sub_8100h matches it to ix+0Ah/ix+0Bh.
 ; near_mark treats a difference under 2 against ix+4/ix+5 as a hit.
 cell0:               equ 0xCA50
@@ -80,27 +96,38 @@ tile_kind:           equ 0xCB3F
 ; Index for the dispatch_a tables in bank 0C (15 entries). Also compared with 2, 4, 0Bh, 0Ch.
 op_id:               equ 0xCB01
 ; Held controls. 1 = pressed.
-; 0 up, 1 down, 2 left, 3 right, 4 trigger A, 5 trigger B.
-; Trigger A is space or joystick A. Trigger B is M, N, or joystick B.
 ; Bank 06 ORs the joystick in. Bank 3F is the keyboard alone, and maps M but not N.
 input:               equ 0xCA08
+in_up:               equ 001h        ; bit 0. Also joystick up.
+in_down:             equ 002h        ; bit 1
+in_left:             equ 004h        ; bit 2
+in_right:            equ 008h        ; bit 3
+in_shoot:            equ 010h        ; bit 4. Space or joystick A.
+in_punch:            equ 020h        ; bit 5. M, N, or joystick B.
 ; Rising edge of input. A bit is set on the sample it goes from 0 to 1.
 input_edge:          equ 0xCA07
-; Held F1..F5 and Return. 1 = pressed. Bits 0..4 are F1..F5, bit 5 is Return.
+; Held F1..F5 and Return. 1 = pressed.
 func:                equ 0xCA0A
+func_f1:             equ 001h
+func_f2:             equ 002h
+func_f3:             equ 004h
+func_f4:             equ 008h
+func_f5:             equ 010h
+func_return:         equ 020h
 ; Rising edge of func.
 func_edge:           equ 0xCA09
-; 1-based index of the 4-byte record at D638h. 0 = none.
-; sub_be93h addresses that record with dec a / *4. Use decrements its BCD
-; count and clears this byte when the record is empty.
-; 2 skips part of the live frame. One path then stores 0Ch in seq_id
-; instead of clearing it. 0Ah rewrites an actor within 30h on both axes.
-active_id:           equ 0xCB21
-; 1-based index of the 4-byte BCD record at D600h. 0 = none.
+; Equipped equipment. Index of the 4-byte record at D638h. 0 = none.
+; Names are in equip.inc. equip_confirm copies menu_item here.
+; Use decrements its BCD count and clears this byte when the record is empty.
+; The binoculars skip part of the live frame. One path then stores 0Ch in seq_id
+; instead of clearing it. The cardboard box rewrites an actor within 30h on both axes.
+equipped_item:       equ 0xCB21
+; Equipped weapon. Index of the 4-byte BCD record at D600h. 0 = none.
+; Names are in weapon.inc. weapon_confirm copies menu_item here.
 ; Bank 2 dispatches jt_800c on it (24 entries). IX is the CB80h actor.
-; Copied from D704h. One path stores 1. Cleared when the record's count
-; is empty, except values 1 and 2.
-held_id:             equ 0xCB20
+; h7_d stores the handgun. clear_held leaves the handgun and the
+; submachine gun selected, and clears any other id whose count is 0.
+equipped_weapon:     equ 0xCB20
 ; 32 slots of 16. One color byte per sprite line. sprite_attr follows.
 sprite_color:        equ 0xDA00
 ; 32 slots of 4. Byte 0 is sprite Y. E0 means the slot is empty.
@@ -124,11 +151,19 @@ RG8SAV:              equ 0xFFE7
 grid_style:          equ 0xCA48
 ; VRAM address base for draw_list. The high byte is the entry's B. The low byte is 0.
 draw_base:           equ 0xCA46
-; Width of the bar cleared to color 0. The bar is 3 pixels tall at (10h, CBh).
-bar_width:           equ 0xCA52
-; Level painted over that bar with byte AAh. Bit 0 is ignored, and 0 or a
-; value from 80h up skips the paint. Counted down as it is used.
-bar_level:           equ 0xCA53
+; Maximum health. Also the width of the 3-pixel bar at (10h, CBh).
+; set_bars stores 20h here and in player_health. bar_cab5 stores CAB5h*8+20h in both.
+player_health_max:   equ 0xCA52
+; Current health. A ration fills it to player_health_max. drop_bar subtracts 2.
+; Staying 0 after call_heal_auto enters act_death. Painted in AAh; bit 0 is ignored.
+player_health:       equ 0xCA53
+; Width of the O2 gauge at (88h, CBh). 20h, or 40h with the oxygen tank.
+; set_bars stores 20h here and in player_oxygen. The CA54h meter uses the same slot.
+player_oxygen_max:   equ 0xCAC4
+; O2 level. tile_kind of at least 2 counts it down by 2, and 0 then drains
+; player_health. Equipping the tank on a tile_kind below 2 stores 40h in both.
+; Painted in AAh; bit 0 is ignored.
+player_oxygen:       equ 0xCAC5
 ; Base of the 16-byte tiles expand_map adds to a tile id times 16.
 tile_ptr:            equ 0xCA44
 ; Nonzero skips the phase-0 call that draws the frame. One init stores 1.
@@ -145,7 +180,7 @@ spawn_left:          equ 0xD41A
 phase_wait:          equ 0xD41F
 ; Nonzero while the pack is being emptied. clr_bcd (bank 06) sets it to 1 and clears most item records.
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
-; bar_tick drains bar_level. discard_check clears it once every record at D600h..D6C4h is empty.
+; bar_tick drains player_health. discard_check clears it once every record at D600h..D6C4h is empty.
 discard_mode:        equ 0xCB4B
 ; Cutscene (seq_id 6, bank 08 at BC53h). cutscene_on is 1 while it runs. The bank 06 trigger
 ; stores 1 there and 0 in cutscene_state.

@@ -1939,7 +1939,7 @@ byte_1a_tab_skip:
 	ld (0cb0ah),a
 	ld (0cb15h),a
 	inc a
-	ld (0cb00h),a
+	ld (player_state),a
 	ld (0cb01h),a
 byte_1a_tab_skip2:
 	ld a,002h
@@ -2076,7 +2076,7 @@ byte_1a_tab_skip11:
 	ld (0d840h),a
 	ld hl,00802h
 	jr byte_1a_tab_loop
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 014h
 	ret z
 	sub 01bh
@@ -2100,7 +2100,7 @@ byte_1a_tab_skip12:
 	cp 005h
 	jp z,k_05
 byte_1a_tab_loop2:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 014h
 	ret z
 	sub 01bh
@@ -2567,7 +2567,7 @@ rec_5:
 	defb 003h, 0ffh, 044h, 087h, 002h
 	defb 004h, 00eh, 064h, 010h, 004h
 	defb 0ffh
-; B4B9h. Returns when gfx_id, CA65h, or phase is set, or when active_id is 2. Walks rec_4. A match stores the record word and continues at got_4.
+; B4B9h. Returns when gfx_id, CA65h, or phase is set, or when equipped_item is 2. Walks rec_4. A match stores the record word and continues at got_4.
 gate_e2:
 	xor a
 	ld (0e230h),a
@@ -2580,7 +2580,7 @@ gate_e2:
 	ld a,(0ca5fh)
 	or a
 	ret nz
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	ld hl,rec_4
@@ -2680,7 +2680,7 @@ run_e2:
 	ld a,(hl)
 	or a
 	jr nz,clr_rad
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	ld a,(0ca73h)
@@ -2922,9 +2922,9 @@ clr_e28:
 	ld hl,0e280h
 	ld bc,0003fh
 	jp fill_byte
-; B712h. Returns unless active_id is 1. Draws each live slot at E280h.
+; B712h. Returns unless equipped_item is 1. Draws each live slot at E280h.
 walk_e28:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	dec a
 	ret nz
 	ld ix,0e280h
@@ -3005,7 +3005,7 @@ ph_68:
 	ret
 ; B7A5h. Copies each live E280h slot back from the other page.
 wipe_ln:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	dec a
 	ret nz
 	ld ix,0e280h

@@ -1989,14 +1989,14 @@ key_bs:
 	ld hl,0d7d1h
 	set 4,(hl)
 	ret
-; BF21h. The T key stores 1 at CA8Eh.
+; BF21h. The T key forces the freezer climate.
 key_t:
 	ld a,005h
 	call SNSMAT
 	bit 1,a
 	ret nz
-	ld a,001h
-	ld (0ca8eh),a
+	ld a,climate_freeze
+	ld (climate),a
 	ret
 ; BF2Fh. The R key writes the three pairs at D6B4h, D6B8h, and D6BCh.
 key_r:

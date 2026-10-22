@@ -172,7 +172,7 @@ screen_gate_test:
 	cp 002h
 	ret nc
 	ld b,a
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 003h
 	jr nz,screen_gate_draw
 	jp colors_bccf
@@ -793,6 +793,7 @@ c2_proj_store:
 dir_step1_tab:
 	defb 0ffh,000h,001h,000h,000h,0ffh,000h,001h
 ; A618h. Kind 17h advances the state. Any other kind counts byte 23h down.
+; A frozen ration uses the short aim. The B2 ration otherwise uses c3_range.
 c3_launch:
 	ld a,(ix+000h)
 	cp 017h
@@ -802,10 +803,10 @@ c3_launch:
 	jr nz,c3_spawn
 	dec (ix+023h)
 	jr z,c3_spawn
-	ld a,(0cab6h)
+	ld a,(frozen)
 	and a
 	jr nz,c3_aim
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 021h
 	jr z,c3_range
 c3_aim:
@@ -1033,18 +1034,18 @@ find_12_next:
 	add ix,de
 	djnz find_12_loop
 	ret
-; A806h. Returns unless the screen is 0.
+; A806h. Returns unless the screen is 0. A frozen ration returns.
 kind12_trigger:
 	ld a,(0ca4bh)
 	and a
 	ret nz
-	ld a,(0cab6h)
+	ld a,(frozen)
 	and a
 	ret nz
 	ld a,(0cb31h)
 	and a
 	ret nz
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 022h
 	ret nz
 	ld hl,0d43bh
@@ -1236,7 +1237,7 @@ dpos_store:
 	ld (ix+008h),e
 	ld (ix+009h),d
 	ret
-; A991h. Calls 08100h and compares pos0 minus 20h.
+; A991h. Calls 08100h and compares pos0 minus 20h. A frozen ration turns away.
 d1_aim:
 	call bank_04_05.actor_cell
 	jr nz,d1_turn
@@ -1244,10 +1245,10 @@ d1_aim:
 	sub 020h
 	cp 070h
 	jp c,d2_start
-	ld a,(0cab6h)
+	ld a,(frozen)
 	and a
 	jr nz,d1_turn
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 022h
 	jp z,d2_start
 d1_turn:
@@ -1881,7 +1882,7 @@ kind0a_blit_loop:
 	ld a,(ix+00bh)
 	cp 009h
 	jr nz,kind0a_blit_one
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 003h
 	jr z,kind0a_blit_one
 	ld a,(0cacdh)
@@ -1906,7 +1907,7 @@ blit_other_page:
 	ld a,(ix+00bh)
 	cp 009h
 	jr nz,blit_other_page_go
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 003h
 	jr z,blit_other_page_go
 	ld a,(0cacdh)

@@ -1,8 +1,8 @@
 ; Bank 09 at A000h. page_a000_09 maps this window.
 
-; A000h. active_id 9, pager 0Dh, and screen 5. E1D5h must be set, CA61h must be 1, pos0 must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
+; A000h. equipped_item 9, pager 0Dh, and screen 5. E1D5h must be set, CA61h must be 1, pos0 must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
 up_9:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 009h
 	ret nz
 	ld a,(0ca4ah)
@@ -41,7 +41,7 @@ up_9_skip:
 	ld hl,06b45h
 	ld (0ca19h),hl
 	ld a,004h
-	ld (0cb00h),a
+	ld (player_state),a
 	xor a
 	ld (0d4eah),a
 	call clr_dc0
@@ -181,7 +181,7 @@ arm_96:
 	ld (hl),a
 	inc hl
 	ld (hl),0ffh
-	ld hl,0cb00h
+	ld hl,player_state
 	ld (hl),015h
 	ld hl,0cb0dh
 	ld a,001h
@@ -205,7 +205,7 @@ arm_96:
 	ld hl,0ca22h
 	ld (hl),007h
 	jp 06b85h
-; A163h. E040h set returns. Runs the active_id 2 steps. Bits 5 and 6 of D7D3h return. Otherwise clears DFD8h and may arm the record at 6070h.
+; A163h. E040h set returns. Runs the equipped_item 2 steps. Bits 5 and 6 of D7D3h return. Otherwise clears DFD8h and may arm the record at 6070h.
 scan_a:
 	ld a,(0e040h)
 	or a
@@ -228,10 +228,10 @@ scan_a:
 	call rec_8
 	call 0864ah
 	jp 08c5ah
-; A196h. Calls 6F72h. active_id 1 jumps to 858Dh.
+; A196h. Calls 6F72h. equipped_item 1 jumps to 858Dh.
 on_d8:
 	call 06f72h
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	dec a
 	jp z,0858dh
 	ret
@@ -295,7 +295,7 @@ scan_b_skip3:
 	inc a
 	ld (0cb14h),a
 	ld (0d8a8h),a
-	ld hl,0cb00h
+	ld hl,player_state
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -333,9 +333,9 @@ kind_6_skip:
 	djnz kind_6_loop
 	or a
 	ret
-; A258h. active_id must be 2. D7D5h bit 7 returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
+; A258h. equipped_item must be 2. D7D5h bit 7 returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
 id2_a:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret nz
 	ld a,(0d7d5h)
@@ -406,9 +406,9 @@ room_8:
 	ld a,001h
 	ld (0d8a8h),a
 	jp 08c8ah
-; A2EBh. active_id 2 returns. Otherwise arms the record at E240h from 4D9Dh.
+; A2EBh. equipped_item 2 returns. Otherwise arms the record at E240h from 4D9Dh.
 id2_b:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	call gfx_18
@@ -1122,7 +1122,7 @@ s6_b:
 	inc l
 	ld (hl),060h
 	jp inc_e1
-; A811h. E24Bh below 60h copies CB35h into handler_index and op_id and advances E041h.
+; A811h. E24Bh below 60h copies CB35h into player_state and op_id and advances E041h.
 s6_c:
 	ld a,(0e24bh)
 	cp 060h
@@ -1131,7 +1131,7 @@ s6_c:
 	ld (0e248h),a
 	call load_10
 	ld a,(0cb35h)
-	ld (0cb00h),a
+	ld (player_state),a
 	ld (0cb01h),a
 	xor a
 	ld (0cb16h),a
@@ -1672,7 +1672,7 @@ set_ec:
 	ld a,b
 	ld (0d4ech),a
 	ret
-; AC07h. Restores the C0h square, stores 1 at D698h and D674h, and stores 2 at CA89h.
+; AC07h. Restores the C0h square, stores 1 at D698h and D674h, and stores 2 at brooch_frame. Clears frozen and climate.
 g5_c:
 	xor a
 	call 08e26h
@@ -1682,8 +1682,8 @@ g5_c:
 	call 08c29h
 	call load_c0
 	xor a
-	ld (0cab6h),a
-	ld (0ca8eh),a
+	ld (frozen),a
+	ld (climate),a
 	inc a
 	ld hl,0d698h
 	ld (hl),a
@@ -1693,13 +1693,13 @@ g5_c:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0ca89h
+	ld hl,brooch_frame
 	ld (hl),002h
 	jp inc_5
-; AC35h. Copies CB35h into handler_index and op_id, sets dir to 1, and advances E041h.
+; AC35h. Copies CB35h into player_state and op_id, sets dir to 1, and advances E041h.
 g5_d:
 	ld a,(0cb35h)
-	ld (0cb00h),a
+	ld (player_state),a
 	ld (0cb01h),a
 	xor a
 	ld (0cb16h),a
@@ -2473,13 +2473,13 @@ h7_b:
 	call dec_e4
 	ld hl,bank_32_33.slots_800c+46
 	jp run_42
-; B22Ch. Stores 1 at dir and at handler_index, then copies an 18h by 10h block.
+; B22Ch. Stores 1 at dir and at player_state, then copies an 18h by 10h block.
 h7_c:
 	call dec_e4
 	call 08caah
 	ld a,001h
 	ld (0cb0eh),a
-	ld (0cb00h),a
+	ld (player_state),a
 	ld (0cb01h),a
 	ld (0cb35h),a
 	ld a,003h
@@ -2491,18 +2491,18 @@ h7_c:
 	ld bc,01810h
 	call hmmv_clear
 	jp inc_7
-; B256h. CAE4h clear stores 1 at held_id and fills three records.
+; B256h. CAE4h clear stores 1 at equipped_weapon and fills three records.
 h7_d:
 	call dec_e4
 	ld a,(0cae4h)
 	or a
 	ret nz
 	ld a,001h
-	ld (0cb20h),a
+	ld (equipped_weapon),a
 	ld hl,0d874h
 	call box_99
 	ld hl,0d8a4h
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 01dh
 	call z,box_99
 	ld hl,00080h
@@ -4357,7 +4357,7 @@ chk_be:
 	jr z,clr_be
 	cp 002h
 	jr z,clr_be
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	dec a
 	jr nz,clr_be
 	ld a,(0ca5fh)

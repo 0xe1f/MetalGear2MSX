@@ -167,7 +167,7 @@ door_load_skip:
 	ld a,006h
 	call add_hl_a
 	jp doors_load_loop
-; A12Bh. Calls the active_id check and returns on carry.
+; A12Bh. Calls the equipped_item check and returns on carry.
 door_draw_closed:
 	call door_draw_gate
 	ret c
@@ -214,9 +214,9 @@ src_x_a:
 	defb 088h,098h,0e8h,0d8h,0a8h,0b8h,0c8h
 src_x_b:
 	defb 080h,090h,0e0h,0d0h,0a0h,0b0h,0c0h
-; A17Bh. active_id of 3 takes the other path.
+; A17Bh. equipped_item of 3 takes the other path.
 door_draw_gate:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 003h
 	jr z,carry_clear
 	ld a,(0ca4bh)
@@ -517,10 +517,11 @@ door_card_ok:
 	jr nz,door_card_test
 	scf
 	ret
-; A3A7h. Subtracts 11h from active_id and compares it with 0Ch.
+; A3A7h. The red, blue, and green cards cover levels 1-3, 4-6, and 7-9.
+; Cards 1 through 9 match that level. Anything past card 9 fails.
 door_card_test:
-	ld a,(0cb21h)
-	sub 011h
+	ld a,(equipped_item)
+	sub equip_red
 	cp 00ch
 	ret nc
 	cp 003h
@@ -560,16 +561,16 @@ door_trigger_card:
 	ld a,(ix+005h)
 	cp b
 	jr nz,door_trigger_open
-	ld a,(0cb21h)
-	cp 010h
+	ld a,(equipped_item)
+	cp equip_brooch
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 004h
-	ld b,004h
+	ld b,brooch_hot               ; pager 4 wants the sauna key
 	jr z,door_trigger_item
-	ld b,000h
+	ld b,000h                     ; anywhere else, the freezer key
 door_trigger_item:
-	ld a,(0ca89h)
+	ld a,(brooch_frame)
 	cp b
 	ret nz
 	ld a,b
@@ -722,7 +723,7 @@ door_up_enter:
 	jp door_next_state
 ; A514h. BC is 0101h. A is dir minus B.
 pushing_up:
-	ld bc,00101h
+	ld bc,00100h+in_up
 pushing_dir:
 	ld a,(0cb0eh)
 	sub b
@@ -739,15 +740,15 @@ not_pushing:
 	ret
 ; A528h. BC is 0202h.
 pushing_down:
-	ld bc,00202h
+	ld bc,00200h+in_down
 	jr pushing_dir
 ; A52Dh. BC is 0304h.
 pushing_left:
-	ld bc,00304h
+	ld bc,00300h+in_left
 	jr pushing_dir
 ; A532h. BC is 0408h.
 pushing_right:
-	ld bc,00408h
+	ld bc,00400h+in_right
 	jr pushing_dir
 ; A537h. Calls 04229h. Byte 0 of 0Bh takes the other path.
 door_tiles_draw:
@@ -1622,7 +1623,7 @@ scene_read:
 	ld (0cb14h),a
 	ld d,(ix+000h)
 	ld (ix+000h),000h
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 002h
 	jr z,scene_read_player
 	cp 00bh
@@ -1630,7 +1631,7 @@ scene_read:
 	ret nz
 scene_read_player:
 	ld a,(0cb35h)
-	ld (0cb00h),a
+	ld (player_state),a
 	ld (0cb01h),a
 	xor a
 	ld (0cb28h),a

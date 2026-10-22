@@ -60,14 +60,14 @@ clear_ca40:
 	ld hl,0ca40h
 	ld bc,026bfh
 	call fill_byte
-; 605Fh. Store 20h at bar_width and the next byte, at CAC4h and the next byte, and at CA54h and the next byte.
+; 605Fh. Store 20h at player_health_max and player_health, at player_oxygen_max and player_oxygen, and at CA54h and the next byte.
 set_bars:
 	ld a,020h
-	ld hl,bar_width
+	ld hl,player_health_max
 	ld (hl),a
 	inc l
 	ld (hl),a
-	ld hl,0cac4h
+	ld hl,player_oxygen_max
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -417,11 +417,11 @@ seq_hl:
 	ld (seq_id),a
 back_04p:
 	jp after_123_pair_04
-; 6278h. Increment CAB5h, add 8 to bar_width, clear the bar, and redraw it. Return through pair 04.
+; 6278h. Increment CAB5h, add 8 to player_health_max, clear the bar, and redraw it. Return through pair 04.
 bar_step:
 	ld hl,0cab5h
 	inc (hl)
-	ld hl,bar_width
+	ld hl,player_health_max
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
@@ -702,7 +702,9 @@ bb10_0b:
 	call after_123_a000_07
 	call 0bb10h
 	jr back_0b
-; 642Ch.. CB4Bh clear returns. busy set returns. CB4Eh counts down from 10h, then bar_level. At 0, seq_id 0 sets handler 1Ch. Otherwise CA40h is cleared. Then draw_bar.
+; 642Ch. discard_mode clear returns. busy set returns. CB4Eh counts down
+; from 10h, then player_health. At 0, store 0140h at CB63h. seq_id 0 stores
+; act_death_wait and calls stub_8d. Any other seq_id clears CA40h. Then draw_bar.
 bar_tick:
 	ld a,(discard_mode)
 	or a
@@ -714,7 +716,7 @@ bar_tick:
 	dec (hl)
 	ret nz
 	ld (hl),010h
-	ld hl,bar_level
+	ld hl,player_health
 	dec (hl)
 	jr nz,bar_draw
 	ld hl,00140h
@@ -722,8 +724,8 @@ bar_tick:
 	ld a,(seq_id)
 	or a
 	jr nz,bar_seq
-	ld hl,handler_index
-	ld (hl),01ch
+	ld hl,player_state
+	ld (hl),act_death_wait
 	call stub_8d
 	jr bar_draw
 bar_seq:
@@ -756,7 +758,7 @@ byte_36:
 	call page_a000_36
 	ld a,(hl)
 	jr back_0dp
-; 6488h. CAB5h clear returns. Otherwise bar_width and the next byte become CAB5h*8+20h.
+; 6488h. CAB5h clear returns. Otherwise player_health_max and player_health become CAB5h*8+20h.
 bar_cab5:
 	ld a,(0cab5h)
 	or a
@@ -767,7 +769,7 @@ bar_add:
 	add a,008h
 	djnz bar_add
 	add a,020h
-	ld hl,bar_width
+	ld hl,player_health_max
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -1572,7 +1574,7 @@ blank_skip:
 	inc c
 	djnz blank_lp
 	ret
-; 6A0Dh. A is 01h.
+; 6A0Dh. Song 01h: eight empty streams at priority FFh, so this silences.
 stub_01:
 	ld a,001h
 	jr stub_jp1
@@ -1971,7 +1973,8 @@ stub_8c:
 	call clear_stub
 	ld a,08ch
 	jr stub_jp2
-; 6BA0h. A is 8Dh.
+; 6BA0h. Song 8Dh. end_test_8d sets CB58h when it ends. drop_bar, sink_pos,
+; class_tile, bar_tick, inch_1, inch_2, and arm_h14 play it.
 stub_8d:
 	ld a,08dh
 	jr stub_jp2
@@ -2792,12 +2795,12 @@ both_40:
 	call grid_hmmm3_both_40
 page_ret:
 	jp page_123
-; 7042h. Draw the CAC4h rectangle, then return through bank 0A at A000h.
+; 7042h. Draw the player_oxygen_max rectangle, then return through bank 0A at A000h.
 rect_c4_0a:
 	call rect_c4
 	jp after_123_a000_0a
 ; 7048h. CAE2h of 0 returns. Otherwise draw the 2 by 2 grid at 9663h
-; onto (80h, C0h), then the color-7 rectangle from CAC4h.
+; onto (80h, C0h), then the color-7 rectangle from player_oxygen_max.
 rect_c4:
 	ld a,(0cae2h)
 	or a
@@ -2860,7 +2863,7 @@ draw_dd00:
 	call draw_7118
 	jp draw_map
 ; 70AEh. Store B at D8E3h. A selects a 6 by 4 list from the words at 93FDh
-; and draws it at DE. A of 0 with active_id 1 also draws 95D1h at X+8, Y+20h,
+; and draws it at DE. A of 0 with equipped_item 1 also draws 95D1h at X+8, Y+20h,
 ; 2 by 2. Return through banks 1-3.
 grid_93fd:
 	ld hl,0d8e3h
@@ -2876,8 +2879,8 @@ grid_93fd:
 	pop af
 	or a
 	jp nz,page_123
-	ld a,(active_id)
-	dec a
+	ld a,(equipped_item)
+	dec a                         ; cigarettes
 	jp nz,page_123
 	ld hl,095d1h
 	ld a,d
@@ -3418,8 +3421,10 @@ jt_7400_end:
 ; 741Ah. B is 0. edge_id set increments seq_id. CA97h or busy set returns.
 ; CA28h set stores 9 at seq_id. F2 and F3 on func_edge take fn23, F4 takes
 ; fn4, and F5 takes fn5. D434h set stores 7. CAE7h set stores 0Ah.
-; handler_index of 14h stores 0Bh. D7BBh set arms the span. CAAFh of 0
-; draws the list. Otherwise clear vram_page, store 7 at CA00h, and clear seq_id.
+; player_state of 14h stores 0Bh. D7BBh set arms the span. CAAFh set
+; stores 7 at CA00h and clears seq_id. Otherwise CA40h set returns, and
+; CA40h clear draws the list and advances CA00h. death_wait clears CA40h,
+; so the next pass leaves mode 5 for the continue menu.
 b00:
 	call frame_cac0
 	ld a,(edge_id)
@@ -3455,7 +3460,7 @@ b00:
 	and a
 	ld a,00ah
 	jp nz,seq_a
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 014h
 	ld a,00bh
 	jp z,seq_a
@@ -3554,15 +3559,15 @@ b02:
 	ret z
 	jp seq_clr
 ; 7505h. B is 3. call_equip_menu_open, then the list draw. D706h of 0 returns.
-; active_id of 2 stores 0Ch at seq_id. Any other id clears seq_id.
+; equipped_item of 2 stores 0Ch at seq_id. Any other id clears seq_id.
 b03:
 	call call_equip_menu_open
 	call try40
 	ld a,(0d706h)
 	or a
 	ret z
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	jp nz,seq_clr
 	ld a,00ch
 	ld (seq_id),a
@@ -3766,10 +3771,10 @@ ca6_1:
 	call list_lmmm
 	call ae89_06
 	jp seq_up
-; 76A5h. B is 2. Page bank 06 and call 0AE62h. Carry clear returns.
-; CA29h of 0 stores 5 at CA00h and rebuilds the room. 1 calls
-; call_6be6_slot and increments seq_id. Any other value turns the screen
-; off, clears vram_page, and clears CA00h.
+; 76A5h. B is 2. Page bank 06 and call edge_29. Carry clear returns.
+; CA29h of 0 (CONTINUE) stores 5 at CA00h and rebuilds the room. 1 (the
+; SAVE row) calls call_6be6_slot and increments seq_id. Any other value
+; (END) turns the screen off, silences, and clears CA00h.
 ca6_2:
 	call page_a000_06
 	call 0ae62h
@@ -3896,7 +3901,7 @@ hook_set2:
 ; Pager 12h with screen below 0Ch takes the short list. Otherwise D431h
 ; counts down, and at 0 with pager 1 it clears D430h. CAA8h set calls
 ; box_input and joins the end. The long list skips two calls when seq_id
-; is set, and skips the alert calls when active_id is 2.
+; is set, and skips the alert calls when equipped_item is 2.
 frame_cac0:
 	call flip_sat
 	call call_76e9
@@ -3975,8 +3980,8 @@ cac8_0:
 	call 0952ch
 	call 09372h
 	call call_6ad4
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	call nz,08000h
 	call 0827bh
 	call 09982h
@@ -4008,8 +4013,8 @@ cac8_0:
 	call 0bb1eh
 	call 0bc0ch
 	call page_123
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	jr z,id_ok
 	call call_a3c4
 	call tick_alert
@@ -4044,8 +4049,8 @@ seq_ok:
 	call page_123
 id_ok:
 	call 089aah
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	call nz,draw_dfd8
 cac8_end:
 	call call_7688
@@ -4667,7 +4672,7 @@ clear_phase:
 	call page_123
 	call fill_ee
 	call draw_frame
-	ld a,(handler_index)
+	ld a,(player_state)
 	sub 011h
 	cp 002h
 	jp nc,strip_out
@@ -5227,12 +5232,12 @@ c8028:
 
 ; --- bank 2 @ 8000h ---
 
-; 8000h. A is saved. IX is the actor at CB80h. held_id, index base 1,
+; 8000h. A is saved. IX is the actor at CB80h. equipped_weapon, index base 1,
 ; selects one of 24 handlers. Four of them are held_ret.
 held_cb:
 	push af
 	ld ix,0cb80h
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	dec a
 	call dispatch_a
 
@@ -6519,17 +6524,17 @@ word_d708:
 	ld a,(0d708h)
 	ld hl,0a6afh
 	jr word_dec
-; 881Bh. A is the byte at D708h. CAB6h bit 0 clear uses the list at A6CBh.
-; A in 20h..22h forces A to 24h. Then the same bank-0A return.
+; 881Bh. A is the byte at D708h. A clear frozen latch uses the list at A6CBh.
+; A frozen ration uses icon 24h, the (90h, A0h) tile. Then the same bank-0A return.
 word_a6cb:
 	ld a,(0d708h)
-	ld hl,0cab6h
+	ld hl,frozen
 	bit 0,(hl)
 	ld hl,0a6cbh
 	jr z,word_dec
-	cp 020h
+	cp equip_ration1
 	jr c,word_dec
-	cp 023h
+	cp equip_empty35
 	jr nc,word_dec
 	ld a,024h
 ; 8832h. Page bank 38. A is the index, base 1. Return that word through bank 0A.
@@ -6623,12 +6628,12 @@ near_next:
 	call add_hl_a
 	djnz near_lp
 	ret
-; 88BDh. active_id 0Ah returns. dir other than 1 returns. The record's
+; 88BDh. The cardboard box returns. dir other than 1 returns. The record's
 ; second byte within 8 of pos0 and third within 16 of pos1 stores the
 ; first byte at near_id, rebuilds the screen, and returns carry.
 near_take:
-	ld a,(active_id)
-	cp 00ah
+	ld a,(equipped_item)
+	cp equip_box
 	ret z
 	ld a,(dir)
 	dec a
@@ -8453,7 +8458,7 @@ hold_scan:
 	ld a,(0cb28h)
 	or a
 	jr nz,hold_narrow
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	jr nz,hold_edge
 hold_narrow:
@@ -8484,7 +8489,7 @@ hold_edge:
 	ld a,(hl)
 	ld (0cb12h),a
 	ld b,003h
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 009h
 	jr z,hold_op
 	ld b,001h
@@ -8798,7 +8803,7 @@ check_edge:
 	cp (hl)
 	ret z
 edge_go:
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	call z,reset_cb28
 	ld a,(edge_id)
@@ -8875,7 +8880,7 @@ edge_list_gfx:
 	call page_a000_38
 	call match_room
 	jp page_123
-; Match (pager_index, screen_id, handler_index) against 3-byte records at HL.
+; Match (pager_index, screen_id, player_state) against 3-byte records at HL.
 ; FFh ends the list. A match stores 01h at CB28h and 00h at CB29h.
 match_room:
 	ld a,(hl)
@@ -8890,7 +8895,7 @@ match_room:
 	cp (hl)
 	jr nz,match_skip
 	inc hl
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp (hl)
 	jr nz,match_skip
 	pop hl
@@ -8970,13 +8975,13 @@ place_1100_store:
 	ld h,c
 	ld (pos0_frac),hl
 	ret
-; pos1 below 09h, or below 11h when handler_index is 2.
+; pos1 below 09h, or below 11h when crouching.
 ; Stores B800h or B700h and sets edge_id to 3.
 edge_pos1_lo:
 	ld b,009h
 	ld hl,0b800h
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	jr nz,edge_pos1_lo_cmp
 	ld b,011h
 	ld h,0b7h
@@ -8988,13 +8993,13 @@ edge_pos1_lo_cmp:
 	ld a,003h
 	ld (edge_id),a
 	ret
-; pos1 at least B8h, or at least B0h when handler_index is 2.
+; pos1 at least B8h, or at least B0h when crouching.
 ; Stores 0800h and sets edge_id to 4.
 edge_pos1_hi:
 	ld b,0b8h
 	ld hl,00800h
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	jr nz,edge_pos1_hi_cmp
 	ld b,0b0h
 	ld h,008h
@@ -9006,18 +9011,18 @@ edge_pos1_hi_cmp:
 	ld a,004h
 	ld (edge_id),a
 	ret
-; Clear CB30h. Handler 0Bh returns. B is 1 when handler_index is 2.
+; Clear CB30h. Handler 0Bh returns. B is 1 when crouching.
 ; 07EEEh returning no carry returns. probe_dir returning carry returns.
 ; Otherwise snap from dir, set CB30h, and set moved.
 try_nudge:
 	xor a
 	ld (0cb30h),a
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	ret z
 	ld b,000h
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	jr nz,nudge_call
 	inc b
 nudge_call:
@@ -9131,7 +9136,7 @@ probe_keep:
 	call probe_cell
 	pop de
 	ret
-; Add DE to pos0 and pos1, set B when handler_index is 2, and jump to probe_38.
+; Add DE to pos0 and pos1, set B when crouching, and jump to probe_38.
 probe_cell:
 	ld a,(pos0)
 	add a,e
@@ -9140,8 +9145,8 @@ probe_cell:
 	add a,d
 	ld d,a
 	ld b,000h
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	jr nz,probe_cell_go
 	inc b
 probe_cell_go:
@@ -9168,10 +9173,10 @@ snap_dir:
 	call clear_pos_frac
 	ld a,(dir)
 	jr snap_dispatch
-; pos0 becomes (pos0 & F8h) + 7, or + 5 when handler_index is 2.
+; pos0 becomes (pos0 & F8h) + 7, or + 5 when crouching.
 snap_pos0:
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	ld a,(pos0)
 	jr z,snap_pos0_h2
 	and 0f8h
@@ -9206,7 +9211,7 @@ snap_pos1_store:
 ; 9841h. Set CB1Ah to 4. A direction edge stores 1 at CB15h, then CB15h
 ; counts down. At 0, reload it from step_by_cb0a indexed by CB0Ah, advance
 ; CB13h mod 4, and store step_pat[CB13h] at CB14h. That byte being 0 or 2
-; with handler_index 09h calls 0AF05h and jumps to 06AC6h.
+; with player_state 09h calls 0AF05h and jumps to 06AC6h.
 step_done:
 	ld hl,0cb1ah
 	ld (hl),004h
@@ -9236,7 +9241,7 @@ step_tick:
 	cp 002h
 	ret nz
 step_fire:
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 009h
 	ret nz
 	call 0af05h
@@ -9282,25 +9287,25 @@ load_handler:
 ; 98BFh. Pick B from the ids, then copy that handler_rec.
 load_by_id:
 	call pick_rec
-; handler_rec[B] is handler_index, op_id, and CB0Ah.
-; active_id 0Ah or 0Bh clears hold. active_id 2 stores CB35h at op_id.
+; handler_rec[B] is player_state, op_id, and CB0Ah.
+; The cardboard box or the bucket clears hold. The binoculars store CB35h at op_id.
 copy_rec:
 	ld hl,handler_rec
 	ld a,b
 	add a,a
 	add a,b
 	call add_hl_a
-	ld de,handler_index
+	ld de,player_state
 	ldi
 	ldi
 	ld a,(hl)
 	ld (0cb0ah),a
-	ld a,(active_id)
-	cp 00ah
+	ld a,(equipped_item)
+	cp equip_box
 	jr z,load_hold
-	cp 00bh
+	cp equip_bucket
 	jr z,load_hold
-	cp 002h
+	cp equip_binoculars
 	ret nz
 	ld a,(0cb35h)
 	ld (op_id),a
@@ -9309,22 +9314,23 @@ load_hold:
 	xor a
 	ld (hold),a
 	ret
-; 98F0h. B is 6 when held_id is 5, 5 when active_id is 2, 4 when it is 0Ah,
-; 3 when it is 0Bh, and 2 when CB31h is set. Otherwise B is 1 or 0 from CB35h.
+; 98F0h. B is 6 when the stinger is held, 5 when the binoculars are equipped,
+; 4 when the cardboard box is, 3 when the bucket is, and 2 when CB31h is set.
+; Otherwise B is 1 or 0 from CB35h.
 pick_rec:
 	ld b,006h
-	ld a,(held_id)
-	cp 005h
+	ld a,(equipped_weapon)
+	cp weapon_stinger
 	ret z
 	dec b
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	ret z
 	dec b
-	cp 00ah
+	cp equip_box
 	ret z
 	dec b
-	cp 00bh
+	cp equip_bucket
 	ret z
 	dec b
 	ld a,(0cb31h)
@@ -9338,11 +9344,11 @@ rec_cb35:
 	ret nz
 	dec b
 	ret
-; One record is handler_index, op_id, CB0Ah. B is 0..6.
+; One record is player_state, op_id, CB0Ah. B is 0..6.
 handler_rec:
 	defb 000h, 000h, 000h
 	defb 001h, 001h, 000h
-	defb 002h, 002h, 001h
+	defb act_crouch, 002h, 001h
 	defb 009h, 00ah, 000h
 	defb 00ah, 00bh, 007h
 	defb 00eh, 000h, 000h
@@ -9353,10 +9359,11 @@ save_held:
 	ld a,b
 	ld (0cb35h),a
 	ret
-; 9932h. B is 1 when held_id is 1, 2, 5, or 6. Otherwise 0.
+; 9932h. B is 1 for the handgun, the submachine gun, the stinger, or the
+; remote missile. Otherwise 0. pick_rec catches the stinger before this.
 held_slot:
 	ld b,001h
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	dec a
 	ret z
 	dec a
@@ -9435,7 +9442,7 @@ scan_go:
 	jp page_123
 ; 99AAh. Dir 3 and 4 return. gfx_id 0 returns when in_rect hits, then takes
 ; the word at BAA8h for pager_index. Otherwise the list is at BE4Bh.
-; FFh ends it. A record that sets handler_index to 0Bh stops the walk.
+; FFh ends it. A record that sets player_state to 0Bh stops the walk.
 ; gfx_id 0 steps 6 bytes. Any other gfx_id steps 7.
 walk_spans:
 	ld a,(dir)
@@ -9457,7 +9464,7 @@ span_one:
 	push hl
 	call match_span
 	pop hl
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	ret z
 	ld a,(gfx_id)
@@ -9471,7 +9478,7 @@ span_step:
 ; 99E3h. The screen byte must match. A set gfx_id must also match the first byte.
 ; The next byte is stored at CB2Fh. pos0 must sit in the following range, and
 ; pos1 between the two bytes after that. A hit stores that range at CB2Ah,
-; sets handler_index to 0Bh and op_id to 2, and clears hold. A height below
+; sets player_state to 0Bh and op_id to 2, and clears hold. A height below
 ; 8 also clears pos1_frac and stores the record's pos1 base.
 match_span:
 	ld a,(gfx_id)
@@ -9539,7 +9546,7 @@ span_pos1:
 	ret nc
 	ld (0cb2ah),de
 	ld a,00bh
-	ld (handler_index),a
+	ld (player_state),a
 	ld a,002h
 	ld (op_id),a
 	xor a
@@ -9698,7 +9705,7 @@ kind_store:
 ; 9B31h. B is the previous tile_kind. A new kind of at least 2 that is
 ; greater stores 1 at CAE2h, calls rect_c4, and jumps to meter_c4.
 ; A new kind below 2 with a previous kind of at least 4 calls clear_80c0,
-; copies CAC4h to CAC5h, stores 40h at CAE6h, and clears CAE2h.
+; copies player_oxygen_max to player_oxygen, stores 40h at CAE6h, and clears CAE2h.
 tile_change:
 	ld a,(tile_kind)
 	cp 002h
@@ -9718,16 +9725,16 @@ kind_drop:
 	cp b
 	ret nc
 	call clear_80c0
-	ld a,(0cac4h)
-	ld (0cac5h),a
+	ld a,(player_oxygen_max)
+	ld (player_oxygen),a
 	ld a,040h
 	ld (0cae6h),a
 	xor a
 	ld (0cae2h),a
 	ret
 ; 9B60h. tile_kind below 2 stores 10h at CA98h. Otherwise CA98h counts
-; down and reloads 10h. CAC5h nonzero counts down by 2 and jumps to
-; meter_c4. CAC5h 0 drops the bar and jumps to draw_bar.
+; down and reloads 10h. player_oxygen nonzero counts down by 2 and jumps to
+; meter_c4. player_oxygen 0 drops player_health and jumps to draw_bar.
 tick_meter:
 	ld hl,0ca98h
 	ld a,(tile_kind)
@@ -9736,7 +9743,7 @@ tick_meter:
 	dec (hl)
 	ret nz
 	ld (hl),010h
-	ld hl,0cac5h
+	ld hl,player_oxygen
 	ld a,(hl)
 	or a
 	jr z,meter_bar
@@ -9746,11 +9753,11 @@ tick_meter:
 meter_bar:
 	call drop_bar
 	jp draw_bar
-; 9B80h. Subtract 2 from bar_level. F0h or above stores 0. A remaining
-; level returns. call_heal_auto leaving it 0 sets handler_index to 1Bh and
-; jumps to stub_8d.
+; 9B80h. Subtract 2 from player_health. F0h or above stores 0. A remaining
+; level returns. call_heal_auto leaving it 0 stores act_death and jumps
+; to stub_8d.
 drop_bar:
-	ld hl,bar_level
+	ld hl,player_health
 	dec (hl)
 	dec (hl)
 	ld a,(hl)
@@ -9759,21 +9766,21 @@ drop_bar:
 	xor a
 	ld (hl),a
 bar_empty:
-	ld a,(bar_level)
+	ld a,(player_health)
 	or a
 	ret nz
 	call call_heal_auto
-	ld a,(bar_level)
+	ld a,(player_health)
 	or a
 	ret nz
-	ld a,01bh
-	ld (handler_index),a
+	ld a,act_death
+	ld (player_state),a
 	jp stub_8d
 meter_hold:
 	ld (hl),010h
 	ret
 ; 9BA4h. tile_kind 0 returns. DE is 0400h, or 0200h when tile_kind is 1
-; and active_id is not 6. CA8Fh 0 returns. CA8Fh-1 calls 04442h and adds
+; and equipped_item is not 6. CA8Fh 0 returns. CA8Fh-1 calls 04442h and adds
 ; pos0, adds pos0, calls 04442h and adds pos1, or adds pos1.
 slide_tile:
 	call call_9bdb
@@ -9781,8 +9788,8 @@ slide_tile:
 	or a
 	ret z
 	ld de,00400h
-	ld a,(active_id)
-	cp 006h
+	ld a,(equipped_item)
+	cp equip_empty6
 	jr z,slide_go
 	ld a,(tile_kind)
 	dec a
@@ -9836,8 +9843,8 @@ log_pos:
 	ret
 ; 9C02h. gfx_id 38h and screen 1 uses BD9Bh. Pager 12h with gfx_id 0
 ; uses BD7Dh. Pager 13h with gfx_id 0 uses BD8Eh. The walk's result in
-; E25Eh: bit 1 calls clear_kind. Bit 0 with active_id 20h and CAB6h clear
-; takes zone_take. Otherwise handler_index becomes 13h and op_id is bit 0
+; E25Eh: bit 1 calls clear_kind. Bit 0 with the B1 ration and frozen clear
+; takes zone_take. Otherwise player_state becomes 13h and op_id is bit 0
 ; of CB35h.
 zone_scan:
 	ld a,(gfx_id)
@@ -9873,15 +9880,15 @@ zone_go:
 	ld a,(0e25eh)
 	rra
 	ret nc
-	ld a,(active_id)
-	cp 020h
+	ld a,(equipped_item)
+	cp equip_ration1
 	jr nz,zone_op
-	ld a,(0cab6h)
+	ld a,(frozen)
 	or a
 	jr z,zone_take
 zone_op:
 	ld a,013h
-	ld (handler_index),a
+	ld (player_state),a
 	ld a,(0cb35h)
 	and 001h
 	ld (op_id),a
@@ -9903,23 +9910,23 @@ zone_take:
 	ld hl,0d7dfh
 	res 3,(hl)
 	ret
-; 9C7Ch. D6B4h 0 returns. 0BEB7h and 0BEB2h take active_id. Carry clears
-; D6B4h and active_id and jumps to call_hud_slot_clear with HL = D8A4h.
+; 9C7Ch. D6B4h 0 returns. 0BEB7h and 0BEB2h take equipped_item. Carry clears
+; D6B4h and equipped_item and jumps to call_hud_slot_clear with HL = D8A4h.
 drop_held:
 	ld hl,0d6b4h
 	ld a,(hl)
 	or a
 	ret z
 	push hl
-	ld a,(active_id)
+	ld a,(equipped_item)
 	call 0beb7h
-	ld a,(active_id)
+	ld a,(equipped_item)
 	call 0beb2h
 	pop hl
 	ret nc
 	xor a
 	ld (hl),a
-	ld (active_id),a
+	ld (equipped_item),a
 	ld hl,0d8a4h
 	jp call_hud_slot_clear
 ; 9C9Ch. B's low nibble. 0 calls mark_d7. The nibble selects a D7xxh bit,
@@ -10213,7 +10220,7 @@ open_room:
 	call hdr_b7a1
 	ld hl,00701h
 	ld (cell0),hl
-	ld hl,0ca89h
+	ld hl,brooch_frame
 	ld (hl),002h
 	ld hl,0d7f1h
 	set 7,(hl)
@@ -10318,7 +10325,7 @@ arm_d674:
 	ld a,(0d674h)
 	or a
 	ret z
-	ld hl,0ca89h
+	ld hl,brooch_frame
 	ld a,(0d7d4h)
 	bit 2,a
 	jr nz,arm_d674_b2
@@ -10435,7 +10442,7 @@ cb39_done:
 ; 9FE6h. Handler 14h returns. CB3Dh set returns. Otherwise CB3Dh becomes 1
 ; and CB3Eh becomes 10h.
 arm_cb3d:
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 014h
 	ret z
 	ld hl,0cb3dh
@@ -10462,6 +10469,9 @@ tick_cb3d:
 	ld (hl),000h
 	ret
 ; list_lmmm positions and tile ids. FEh starts the next position. FFh ends.
+; Mode 6 draws the three rows: CONTINUE, SAVE then tile F0h then LOAD, and END.
+; edge_29 steps CA29h through them. 0 reopens the room, 1 enters the save
+; menu, and 2 returns to mode 0.
 open_tiles:
 	defb 040h, 060h
 	defb 00dh, 019h, 018h, 01eh, 013h, 018h, 01fh, 00fh
@@ -10732,7 +10742,7 @@ map_c000:
 	pop hl
 	ei
 	ret
-; A1BBh. Clear CA58h. CB1Ah, CB15h, and CB1Eh become 1. handler_index and
+; A1BBh. Clear CA58h. CB1Ah, CB15h, and CB1Eh become 1. player_state and
 ; op_id become 0. CB0Dh is 0303h, CB29h is 20h, and CB26h is 80h.
 arm_idle:
 	xor a
@@ -10750,17 +10760,17 @@ arm_idle:
 	ld a,080h
 	ld (0cb26h),a
 	ret
-; A1DEh. Handler 14h, handler at least 1Bh, or active_id 2 returns.
+; A1DEh. Handler 14h, a handler at least act_death, or equipped_item 2 returns.
 ; Otherwise run the handler, the tile and zone checks, and call_a14d.
 live_step:
 	call dispatch_handler
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 014h
 	ret z
-	cp 01bh
+	cp act_death
 	ret nc
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	ret z
 	call call_a6f9
 	call bar_tick
@@ -10771,19 +10781,19 @@ live_step:
 	call zone_scan
 	call set_cb32
 	jp call_a14d
-; A20Bh. busy set returns. handler_index selects one of 29 handlers.
+; A20Bh. busy set returns. player_state selects one of 29 handlers.
 dispatch_handler:
 	ld a,(busy)
 	or a
 	ret nz
-	ld a,(handler_index)
+	ld a,(player_state)
 	call dispatch_a
 
 jt_a216_start:
 	defw idle_input
 	defw move_input
-	defw hold_input
-	defw tick_turn
+	defw crouch_input
+	defw punch_tick
 	defw handler_ret
 	defw tick_h5
 	defw tick_h6
@@ -10807,21 +10817,23 @@ jt_a216_start:
 	defw arm_44
 	defw call_a000_0b
 	defw inch_2
-	defw blank_slot
-	defw blank_done
+	defw death_begin
+	defw death_wait
 jt_a216_end:
-; A250h. Store E0h at DC10h, set CB63h to 012Ch, and advance handler_index.
-blank_slot:
+; A250h. Handler act_death. Store E0h at DC10h, set CB63h to 012Ch, and
+; advance player_state to act_death_wait. irq_cb63 counts CB63h down.
+death_begin:
 	ld a,0e0h
 	ld (0dc10h),a
 	ld hl,0012ch
 	ld (0cb63h),hl
-	ld hl,handler_index
+	ld hl,player_state
 	inc (hl)
 	ret
-; A260h. Return while CB63h is nonzero. Then clear CB58h and CA40h and
-; jump to stub_01.
-blank_done:
+; A260h. Handler act_death_wait. Keep E0h at DC10h and return while CB63h
+; is nonzero. Then clear CB58h (song 8Dh sets it when it ends) and CA40h,
+; and jump to stub_01. CA40h clear lets mode 5 advance to the continue menu.
+death_wait:
 	ld a,0e0h
 	ld (0dc10h),a
 	ld hl,(0cb63h)
@@ -10833,15 +10845,15 @@ blank_done:
 	ld (hl),a
 	ld (0ca40h),a
 	jp stub_01
-; A276h. CA58h set returns. both_trig carry starts a hold. hold set, or no
-; trigger edge, steps the actor. Trigger A edge jumps to use_held. Trigger B
-; edge turns.
+; A276h. CA58h set returns. both_trig carry starts a crouch. hold set, or no
+; trigger edge, steps the actor. The shoot button's edge jumps to use_held.
+; The punch button's edge starts a punch.
 idle_input:
 	ld a,(0ca58h)
 	or a
 	ret nz
 	call both_trig
-	jp c,begin_hold
+	jp c,begin_crouch
 	ld a,(hold)
 	or a
 	jp nz,step_actor
@@ -10850,7 +10862,7 @@ idle_input:
 	jp nz,use_held
 	ld a,(input_edge)
 	and 020h
-	jp nz,turn_held
+	jp nz,begin_punch
 	jp step_actor
 ; A29Bh. Carry when trigger B is held and trigger A rises. Returns clear
 ; when D820h is 8, screen is 5, and D821h is below 0Fh. Pager 12h returns
@@ -10919,12 +10931,13 @@ trig_free:
 	scf
 handler_ret:
 	ret
-; A302h. both_trig carry starts a hold. hold set, or tile_kind set with
-; CAAAh set, clears D750h and D751h. Trigger A held, with CB37h clear or
-; CB29h at least 0Bh, stores 1 at CB15h and CB13h and jumps to try_held.
+; A302h. both_trig carry starts a crouch. hold set, or tile_kind set with
+; CAAAh set, clears D750h and D751h. The shoot button held, with CB37h
+; clear or CB29h at least 0Bh, stores 1 at CB15h and CB13h and jumps to
+; try_held. The punch button's edge starts a punch.
 move_input:
 	call both_trig
-	jp c,begin_hold
+	jp c,begin_crouch
 	ld a,(hold)
 	or a
 	jr nz,move_clear
@@ -10956,7 +10969,7 @@ move_clear:
 	ld (0d751h),a
 	ld a,(input_edge)
 	and 020h
-	jr nz,turn_held
+	jr nz,begin_punch
 ; A34Ah. Kind 6 at CB80h skips the four calls. Then jump to 0ADA6h.
 step_actor:
 	ld a,(0cb80h)
@@ -10968,18 +10981,19 @@ step_actor:
 	call aim_held
 step_ada6:
 	jp 0ada6h
-; A360h. held_id 7 returns. CB17h becomes dir + 8, CB1Dh becomes 4, and
-; handler_index and op_id become 3. E220h 0 calls test_ahead.
-turn_held:
-	ld a,(held_id)
-	cp 007h
+; A360h. The plastic explosive returns. CB17h becomes dir + 8, the pose list.
+; CB1Dh becomes 4, and player_state and op_id become the punch.
+; E220h 0 calls test_ahead.
+begin_punch:
+	ld a,(equipped_weapon)
+	cp weapon_plastic
 	ret z
 	ld a,(dir)
 	add a,008h
 	ld (0cb17h),a
 	ld a,004h
 	ld (0cb1dh),a
-	ld a,003h
+	ld a,act_punch
 	call set_handler
 	ld a,(0e220h)
 	or a
@@ -10987,15 +11001,15 @@ turn_held:
 	call zone_0e
 	call call_aed1
 	jp call_af0d
-; A388h. Clear CB2Eh, set CB31h, and start a hold with handler 2.
+; A388h. Clear CB2Eh, set CB31h, and enter crouch.
 ; CB1Eh becomes 4 and CB0Ah becomes 1.
-begin_hold:
+begin_crouch:
 	xor a
 	ld (0cb2eh),a
 	inc a
 	ld (0cb31h),a
 	call set_hold
-	ld a,002h
+	ld a,act_crouch
 	call set_handler
 	ld a,004h
 	ld (0cb1eh),a
@@ -11003,9 +11017,9 @@ begin_hold:
 	ld (0cb0ah),a
 	call arm_cb26
 	jp 06a3ch
-; A3A8h. A is stored at handler_index and op_id.
+; A3A8h. A is stored at player_state and op_id.
 set_handler:
-	ld hl,handler_index
+	ld hl,player_state
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -11018,18 +11032,18 @@ set_hold:
 	add a,004h
 	ld (0cb17h),a
 	ret
-; A3BDh. CB4Bh set, or a trigger edge, jumps to hold_end. CB2Eh then selects
-; one of four steps.
-hold_input:
+; A3BDh. Crouch tick. CB4Bh set, or a trigger edge, jumps to hold_end.
+; CB2Eh then selects one of four steps.
+crouch_input:
 	ld a,(discard_mode)
 	or a
 	jp nz,hold_end
 	ld a,(pager_index)
 	cp 012h
-	jr nz,hold_input_skip
+	jr nz,crouch_input_skip
 	cp 00ch
 	jp z,hold_end
-hold_input_skip:
+crouch_input_skip:
 	ld a,(input_edge)
 	and 030h
 	jp nz,hold_end
@@ -11068,7 +11082,7 @@ hold_probe:
 	and (hl)
 	ret z
 	call scan_ca8d
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	jr z,probe_done
 	ld b,002h
@@ -11138,7 +11152,7 @@ hold_walk:
 hold_reset:
 	ld hl,0cb2eh
 	ld (hl),000h
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	ret z
 	call set_hold
@@ -11200,7 +11214,7 @@ arm_h5:
 	ld a,004h
 	ld (0cb1eh),a
 	ld a,005h
-	ld (handler_index),a
+	ld (player_state),a
 	dec a
 	ld (op_id),a
 	xor a
@@ -11249,9 +11263,9 @@ cap_near:
 	ret c
 	ld (hl),b
 	ret
-; A549h. Handler 3. Count CB1Dh down. At 0, CB75h of 2 stores 1 at
+; A549h. Punch tick. Count CB1Dh down. At 0, CB75h of 2 stores 1 at
 ; CB76h, then call 079B4h and load_by_id.
-tick_turn:
+punch_tick:
 	ld hl,0cb1dh
 	dec (hl)
 	ret nz
@@ -11271,9 +11285,11 @@ tick_h5:
 	xor a
 	ld (hold),a
 	jp load_by_id
-; A56Ch. E040h or busy set returns. D752h 0, after try_held, returns.
-; held_id 7, 8, 0Bh, or 9 starts handler 6. held_id 0Ch sets handler 18h
-; and op 3, and stores dir + 8 at CB17h. Kind 3 or 7 at CB80h sets
+; A56Ch. Shoot button, rising edge, from handler 0. E040h or busy set
+; returns. D752h 0, after try_held, returns.
+; The plastic explosive, the mine, the mouse, or the camouflage mat
+; starts handler 6. The lighter sets handler 18h and op 3, and stores
+; dir + 8 at CB17h. Kind 3 or 7 at CB80h sets
 ; handler 8, CB17h to 1, and CB25h to 4. CB60h or CB61h set also starts
 ; handler 6.
 use_held:
@@ -11287,16 +11303,16 @@ use_held:
 	ld a,(0d752h)
 	or a
 	ret z
-	ld a,(held_id)
-	cp 007h
+	ld a,(equipped_weapon)
+	cp weapon_plastic
 	jr z,use_h6
-	cp 008h
+	cp weapon_mine
 	jr z,use_h6
-	cp 00bh
+	cp weapon_mouse
 	jr z,use_h6
-	cp 009h
+	cp weapon_camo
 	jr z,use_h6
-	cp 00ch
+	cp weapon_lighter
 	jr z,use_0c
 	ld a,(0cb80h)
 	cp 003h
@@ -11322,7 +11338,7 @@ use_0c:
 	ld a,(dir)
 	add a,008h
 	ld (0cb17h),a
-	ld hl,handler_index
+	ld hl,player_state
 	ld (hl),018h
 	inc l
 	ld (hl),003h
@@ -11333,9 +11349,9 @@ use_h6:
 	ld (0cb1eh),a
 	ld (op_id),a
 	ld a,006h
-	ld (handler_index),a
+	ld (player_state),a
 	ret
-; A5DFh. Handler 6. Count CB1Eh down. At 0, clear handler_index, op_id,
+; A5DFh. Handler 6. Count CB1Eh down. At 0, clear player_state, op_id,
 ; hold, CB60h, and CB61h.
 tick_h6:
 	ld hl,0cb1eh
@@ -11343,7 +11359,7 @@ tick_h6:
 	ret nz
 	xor a
 	ld hl,00000h
-	ld (handler_index),hl
+	ld (player_state),hl
 	ld (hold),a
 	ld hl,0cb60h
 	ld (hl),a
@@ -11357,7 +11373,7 @@ use_clear:
 	jp try_held
 ; A5FCh. Handler 8. Count CB25h down. The pass that finds 2 increments
 ; CB81h, stores 2 at CB17h, and jumps to 06A29h. Reaching 0 clears
-; handler_index and op_id.
+; player_state and op_id.
 tick_cb25:
 	ld hl,0cb25h
 	ld a,(hl)
@@ -11374,7 +11390,7 @@ tick_cb25:
 cb25_clr:
 	xor a
 	ld (op_id),a
-	ld (handler_index),a
+	ld (player_state),a
 	ret
 ; A61Bh. Handler 9. Step the actor. The first time moved is set, store 1
 ; at CABCh and jump to 06AC6h. moved clear stores 0 there.
@@ -11426,7 +11442,7 @@ span_go:
 	inc hl
 	ld (hl),a
 	ld a,016h
-	ld (handler_index),a
+	ld (player_state),a
 	ret
 ; A66Ch. Carry for pager 9 when bit 1 of D7DCh is set, and for pager 0Bh
 ; when bit 2 of D7D6h is clear. Otherwise carry is clear.
@@ -11472,7 +11488,7 @@ arm_set:
 	ld (0cb0ah),a
 	ret
 ; A6AEh. Handler 0Bh. Clear hold. A set edge_id stores 1 at CB50h.
-; CB50h and CB32h both set reset CB28h and jump to arm_h2.
+; CB50h and CB32h both set reset CB28h and jump to enter_crouch.
 ; Otherwise B is 1Ch for dir 1 and 1Dh for any other dir. CB29h below B,
 ; or neither trigger held, walks. dir 1 with CB29h below 1Fh subtracts 3
 ; from pos0, then clears the range and jumps to arm_h5.
@@ -11492,7 +11508,7 @@ span_set:
 	or a
 	jr z,span_plain
 	call reset_cb28
-	jp arm_h2
+	jp enter_crouch
 span_plain:
 	ld a,(dir)
 	dec a
@@ -11536,7 +11552,7 @@ span_limit:
 	jp nz,range_out
 	call span_range
 	ret c
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	ret nz
 	jp span_store
@@ -11632,7 +11648,7 @@ range_hi:
 	scf
 	ret
 range_out:
-	call arm_h2
+	call enter_crouch
 	ld a,(pager_index)
 	or a
 	ret nz
@@ -11645,7 +11661,7 @@ range_out:
 	ret
 range_back:
 	call reset_cb28
-	call arm_h2
+	call enter_crouch
 	ld a,(dir)
 	dec a
 	ret nz
@@ -11654,9 +11670,9 @@ range_back:
 	sub 004h
 	ld (hl),a
 	ret
-; A7E0h. Set handler 2 and store 2 at CB2Eh.
-arm_h2:
-	ld a,002h
+; A7E0h. Enter crouch with CB2Eh already at 2.
+enter_crouch:
+	ld a,act_crouch
 	call set_handler
 	ld (0cb2eh),a
 	ret
@@ -11708,7 +11724,7 @@ store_go:
 ; A82Fh. span_room returning carry returns, as does a set edge_id.
 ; CB28h 0, or the dir and CB29h test, calls 07EEEh with B = 1.
 ; Carry snaps dir. dir 1 subtracts 10h from pos0. moved becomes 1,
-; handler_index and CB2Eh become 2, then the range is cleared.
+; player_state and CB2Eh become 2, then the range is cleared.
 span_fwd:
 	call span_room
 	ret c
@@ -11748,7 +11764,7 @@ fwd_pos:
 	ld a,001h
 	ld (moved),a
 	inc a
-	ld (handler_index),a
+	ld (player_state),a
 	ld (0cb2eh),a
 	call clear_range
 	jp hold_reset
@@ -11784,7 +11800,7 @@ room_c:
 ; A8A4h. Pager 1, 3, or 4, cell 5 and 8, pos0 below 38h, and dir 1.
 ; Pager 1 stores 1 at CB5Ah. Pager 3 or 4 stores 2. Both bytes at CB0Dh
 ; become 2. The actors at CE00h are cleared, the page is cleared, and
-; pos0 becomes 20h and pos1 becomes 64h. handler_index becomes 11h and
+; pos0 becomes 20h and pos1 becomes 64h. player_state becomes 11h and
 ; op_id becomes 2.
 warp_room:
 	ld a,(pager_index)
@@ -11847,7 +11863,7 @@ warp_go:
 	ld (hl),a
 	inc hl
 	ld (hl),064h
-	ld hl,handler_index
+	ld hl,player_state
 	ld (hl),011h
 	inc hl
 	ld (hl),002h
@@ -11879,7 +11895,7 @@ slide_done:
 	inc hl
 	inc hl
 	ld (hl),090h
-	ld hl,handler_index
+	ld hl,player_state
 	inc (hl)
 	inc hl
 	ld (hl),000h
@@ -11917,7 +11933,7 @@ door_0c:
 	cp 002h
 	ret nz
 	ld a,00ch
-	ld (handler_index),a
+	ld (player_state),a
 	xor a
 	ld (op_id),a
 	ld (pos0_frac),a
@@ -11935,7 +11951,7 @@ slide_4c:
 	ld a,04ch
 	ld (pos0),a
 	ld a,00dh
-	ld (handler_index),a
+	ld (player_state),a
 	ld a,001h
 	ld (hold),a
 	ld a,006h
@@ -12120,15 +12136,15 @@ pan_op:
 	call draw_7e
 	call vdp_wait
 	jp screen_on
-; AB10h. gfx_id other than 26h returns. active_id 1 jumps to 08587h.
-; Any other active_id falls into add_cell.
+; AB10h. gfx_id other than 26h returns. equipped_item 1 jumps to 08587h.
+; Any other equipped_item falls into add_cell.
 gfx_26:
 	ld a,(gfx_id)
 	cp 026h
 	ret nz
 	call yymm_9638
-	ld a,(active_id)
-	dec a
+	ld a,(equipped_item)
+	dec a                         ; cigarettes
 	jp z,08587h
 ; AB20h. Add C to CA70h and B to CA71h.
 add_cell:
@@ -12150,19 +12166,19 @@ commit_78:
 	ld l,000h
 	ld (pos0_frac),hl
 	jp load_by_id
-; AB3Dh. Handler 10h. active_id 0Ah or 0Bh skips the direction spin.
+; AB3Dh. Handler 10h. The cardboard box or the bucket skips the direction spin.
 ; Then step the position and store the span.
 sink_id:
-	ld a,(active_id)
-	cp 00ah
+	ld a,(equipped_item)
+	cp equip_box
 	jr z,sink_go
-	cp 00bh
+	cp equip_bucket
 	call nz,spin_dir
 sink_go:
 	call sink_pos
 	jp sink_span
-; AB4Fh. Add 2 to pos0 and subtract 2 from pos1. pos1 below 10h sets
-; handler 1Bh and jumps to stub_8d.
+; AB4Fh. Add 2 to pos0 and subtract 2 from pos1. pos1 below 10h stores
+; act_death and jumps to stub_8d.
 sink_pos:
 	ld hl,pos0
 	inc (hl)
@@ -12173,8 +12189,8 @@ sink_pos:
 	ld a,(hl)
 	cp 010h
 	ret nc
-	ld hl,handler_index
-	ld (hl),01bh
+	ld hl,player_state
+	ld (hl),act_death
 	jp stub_8d
 ; AB65h. pos0 at least D6h stores 2 at CB28h and 0 at CB29h.
 ; pos0 below B7h returns. Otherwise CB29h is 20h minus the distance
@@ -12196,12 +12212,12 @@ sink_c:
 	call sink_adj
 	ld b,002h
 	jp store_cb28
-; AB81h. active_id 0Ah subtracts 8 from C. active_id 0Bh subtracts 10h.
+; AB81h. The cardboard box subtracts 8 from C. The bucket subtracts 10h.
 sink_adj:
-	ld a,(active_id)
-	cp 00ah
+	ld a,(equipped_item)
+	cp equip_box
 	jr z,sink_0a
-	cp 00bh
+	cp equip_bucket
 	ret nz
 	ld a,c
 	sub 010h
@@ -12233,7 +12249,7 @@ spin_tick:
 spin_ok:
 	ld (hl),a
 	ret
-; ABAFh. Handler 13h. Spin dir. CB29h 0 sets handler 1Ch with CB63h = 01E4h.
+; ABAFh. Handler 13h. Spin dir. CB29h 0 stores act_death_wait with CB63h = 01E4h.
 ; Tick bit 0 set returns. Otherwise store 2 at CB28h, count CB29h down,
 ; and add 1 to pos0.
 inch_1:
@@ -12256,10 +12272,10 @@ inch_end:
 	ld hl,001e4h
 set_1c:
 	ld (0cb63h),hl
-	ld hl,handler_index
-	ld (hl),01ch
+	ld hl,player_state
+	ld (hl),act_death_wait
 	jp stub_8d
-; ABDAh. Handler 1Ah. CB29h 0 sets handler 1Ch. Pager 11h uses 018Ch
+; ABDAh. Handler 1Ah. CB29h 0 stores act_death_wait. Pager 11h uses 018Ch
 ; for CB63h, and any other pager uses 0108h. Otherwise store 2 at CB28h,
 ; subtract 2 from CB29h, and add 2 to pos0.
 inch_2:
@@ -12290,7 +12306,7 @@ inch_pg:
 ; 14h with dir 2 and CB29h = 20h, and clear CB41h, CB28h, op_id, and hold.
 ; DFD8h set clears it and fills 10h bytes at DC58h with E0h.
 arm_h14:
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 014h
 	ret z
 	ld a,0e0h
@@ -12304,7 +12320,7 @@ arm_h14:
 	ld (op_id),a
 	ld (hold),a
 	ld a,014h
-	ld (handler_index),a
+	ld (player_state),a
 	ld a,002h
 	ld (dir),a
 	ld a,020h
@@ -12374,15 +12390,15 @@ seq_move:
 	ld (hl),a
 seq_kind:
 	jr seq_inc
-; AC9Dh. Count CB40h down. At 0, set handler 1Ch and store 0090h at CB63h.
+; AC9Dh. Count CB40h down. At 0, store act_death_wait and 0090h at CB63h.
 seq_end:
 	ld hl,0cb40h
 	dec (hl)
 	ret nz
 	ld hl,00090h
 	ld (0cb63h),hl
-	ld hl,handler_index
-	ld (hl),01ch
+	ld hl,player_state
+	ld (hl),act_death_wait
 	ret
 ; ACAEh. Handler 15h. pos0 below B8h is stored as B8h, CB28h is cleared,
 ; and load_by_id runs. pos0 at least C0h stores 2 at CB28h and 20h minus
@@ -12437,7 +12453,7 @@ retreat:
 ret_go:
 	call reset_cb28
 	ld a,00ah
-	ld (handler_index),a
+	ld (player_state),a
 	jp 05afeh
 ret_pager:
 	ld hl,cell0
@@ -12490,19 +12506,19 @@ arm_44:
 	or a
 	ret nz
 	jp load_by_id
-; AD60h. A set kind at CB80h returns. held_id 0 returns. held_id 3 uses
-; off_id3 and held_id 0Ah uses off_id0a. dir picks a pair added to pos0
+; AD60h. A set kind at CB80h returns. Nothing held returns. The grenade
+; uses off_id3 and the gas uses off_id0a. dir picks a pair added to pos0
 ; and pos1, stored at CB22h and CB23h. CB5Ch becomes 1.
 aim_held:
 	ld a,(0cb80h)
 	or a
 	ret nz
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	or a
 	ret z
-	cp 003h
+	cp weapon_grenade
 	jr z,aim_3
-	cp 00ah
+	cp weapon_gas
 	ret nz
 	ld hl,off_id0a
 	jr aim_add
@@ -12524,19 +12540,19 @@ aim_add:
 aim_store:
 	ld (0cb5ch),a
 	ret
-; Signed pos0, pos1 pairs for dir 1..4. held_id 3.
+; Signed pos0, pos1 pairs for dir 1..4. Grenade.
 off_id3:
 	defb 0b0h, 0f8h
 	defb 020h, 0f8h
 	defb 0e8h, 0c0h
 	defb 0e8h, 030h
-; Signed pos0, pos1 pairs for dir 1..4. held_id 0Ah.
+; Signed pos0, pos1 pairs for dir 1..4. Gas.
 off_id0a:
 	defb 0c8h, 0f8h
 	defb 008h, 0f8h
 	defb 0f0h, 0d8h
 	defb 0f0h, 018h
-; ADA6h. DFF8h set returns. active_id other than 1 returns. hold set
+; ADA6h. DFF8h set returns. equipped_item other than 1 returns. hold set
 ; returns. Handler 14h, a set tile_kind, a set CB37h, or call_bd31
 ; returning no carry reloads CB26h. CB26h of 60h stores 1 at CB27h and
 ; 9 at op_id. 40h or 20h stores 2. 30h or 10h stores 3.
@@ -12544,13 +12560,13 @@ tick_cb26:
 	ld a,(0dff8h)
 	or a
 	ret nz
-	ld a,(active_id)
-	dec a
+	ld a,(equipped_item)
+	dec a                         ; cigarettes
 	ret nz
 	ld a,(hold)
 	or a
 	ret nz
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 014h
 	jr z,arm_cb26
 	ld a,(tile_kind)
@@ -12589,12 +12605,12 @@ cb26_3:
 	ld a,003h
 cb26_op:
 	ld (0cb27h),a
-	ld a,(handler_index)
+	ld a,(player_state)
 	ld (op_id),a
 	ret
-; AE04h. Copy handler_index to op_id. CB26h becomes 80h and CB27h becomes 0.
+; AE04h. Copy player_state to op_id. CB26h becomes 80h and CB27h becomes 0.
 arm_cb26:
-	ld a,(handler_index)
+	ld a,(player_state)
 	ld (op_id),a
 	ld a,080h
 	ld (0cb26h),a
@@ -12653,8 +12669,8 @@ cb32_cmp:
 	ret nc
 	ld (hl),001h
 	ret
-; AE63h. Clear D752h. test_held leaving it 0 returns. held_id 0Ch or 5
-; returns, as do CB75h of 2 and a set CB55h. Otherwise jump to clear_held.
+; AE63h. Clear D752h. test_held leaving it 0 returns. The lighter or the
+; stinger returns, as do CB75h of 2 and a set CB55h. Otherwise jump to clear_held.
 try_held:
 	xor a
 	ld (0d752h),a
@@ -12663,10 +12679,10 @@ try_held:
 	or a
 	ret z
 	call copy_held
-	ld a,(held_id)
-	cp 00ch
+	ld a,(equipped_weapon)
+	cp weapon_lighter
 	ret z
-	cp 005h
+	cp weapon_stinger
 	ret z
 	ld b,a
 	ld a,(0cb75h)
@@ -12677,31 +12693,32 @@ try_held:
 	ret nz
 	ld a,b
 	jp clear_held
-; AE8Bh. CB52h is held_id when that id is at least 2 and not 0Ch.
+; AE8Bh. CB52h is equipped_weapon when that id is at least the submachine gun and is not the lighter.
 copy_held:
 	ld hl,0cb52h
 	ld (hl),000h
-	ld a,(held_id)
-	cp 002h
+	ld a,(equipped_weapon)
+	cp weapon_smg
 	ret c
-	cp 00ch
+	cp weapon_lighter
 	ret z
 	ld (hl),a
 	ret
-; AE9Bh. hold set or held_id 0 returns. held_id 6 returns when the low
-; 7 bits of DF80h are set. tile_kind at least 2 jumps to 06C77h.
-; held_id 0Ch, a set CB55h, or slot_empty returning no carry jumps to
-; 07FF0h. CB75h of 2 stores 1 at CB76h. held_id at least 3 jumps to
-; 06C77h. held_id 1 returns unless trigger A rises. Then jump to 06AFAh.
+; AE9Bh. hold set or nothing held returns. The remote missile returns
+; when the low 7 bits of DF80h are set. tile_kind at least 2 jumps to
+; 06C77h. The lighter, a set CB55h, or slot_empty returning no carry
+; jumps to 07FF0h. CB75h of 2 stores 1 at CB76h. The grenade or any later
+; id jumps to 06C77h. The handgun returns unless the shoot button rises.
+; Then jump to 06AFAh.
 test_held:
 	ld a,(hold)
 	or a
 	ret nz
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	or a
 	ret z
-	ld a,(held_id)
-	cp 006h
+	ld a,(equipped_weapon)
+	cp weapon_remote
 	jr nz,held_tile
 	ld a,(0df80h)
 	and 07fh
@@ -12710,8 +12727,8 @@ held_tile:
 	ld a,(tile_kind)
 	cp 002h
 	jp nc,stub_5c
-	ld a,(held_id)
-	cp 00ch
+	ld a,(equipped_weapon)
+	cp weapon_lighter
 	jr z,held_ff
 	ld b,a
 	ld a,(0cb55h)
@@ -12723,8 +12740,8 @@ held_tile:
 	ld a,b
 	call slot_empty
 	jr nc,held_ff
-	ld a,(held_id)
-	cp 003h
+	ld a,(equipped_weapon)
+	cp weapon_grenade
 	jp nc,stub_5c
 	dec a
 	jr nz,held_go
@@ -14604,7 +14621,7 @@ caa3_ids:
 	defb 076h,077h,079h,07ah,078h,07bh,07eh,07dh
 	defb 07fh,07ch,0d4h,0dbh,0deh,000h,000h,000h
 ; B9DEh. B of 0 returns. Store 0 at D8E2h when A equals B, else 1. Call
-; 06302h with the position at HL+2 and HL = 9535h. A is 2 when active_id
+; 06302h with the position at HL+2 and HL = 9535h. A is 2 when equipped_item
 ; is 1 and the slot state is 1. It is 1 when D8E2h, E221h, and CAA3h are
 ; clear, E228h is at least 40h, and bit 2 of tick is set. Otherwise 0.
 ; Then jump to grid_e4.
@@ -14634,8 +14651,8 @@ pat_eq:
 	pop af
 	push bc
 	ld b,a
-	ld a,(active_id)
-	dec a
+	ld a,(equipped_item)
+	dec a                         ; cigarettes
 	ld a,b
 	ld b,000h
 	jr nz,pat_id
@@ -14688,7 +14705,7 @@ slot_more:
 ; BA53h. Clear E1E8h and DFF0h. tile_kind 0 also clears CAE2h. gfx_id 2Eh
 ; with phase set stores 1 and takes the hit path. Otherwise walk
 ; alert_list. No hit with gfx_id 31h and phase set returns. Otherwise
-; store 20h, or 40h when active_id is 4, at CA55h, store 40h at CAE5h,
+; store 20h, or 40h when equipped_item is 4, at CA55h, store 40h at CAE5h,
 ; and clear both pages. tile_kind 0 also jumps to clear_80c0.
 scan_dff0:
 	xor a
@@ -14738,8 +14755,8 @@ dff0_miss:
 	or a
 	ret nz
 dff0_40:
-	ld a,(active_id)
-	cp 004h
+	ld a,(equipped_item)
+	cp equip_mask
 	ld a,020h
 	jr nz,dff0_store
 	ld a,040h
@@ -14812,7 +14829,7 @@ take_alert:
 	and 00fh
 ; BB1Bh. Store A at CAC8h and 1 at DFF0h. Call 08516h, set CAE2h, and arm
 ; the E1 timer. Clear DFF1h and DFF3h, load DFF2h, and call rect_54.
-; active_id 4 uses color 40h. Otherwise 20h. Then meter_54.
+; The gas mask uses color 40h. Otherwise 20h. Then meter_54.
 arm_alert:
 	ld (0cac8h),a
 	ld hl,0dff0h
@@ -14826,8 +14843,8 @@ arm_alert:
 	ld (0dff3h),a
 	call load_dff2
 	call rect_54
-	ld a,(active_id)
-	cp 004h
+	ld a,(equipped_item)
+	cp equip_mask
 	ld a,040h
 	jr z,arm_alert_skip
 	ld a,020h
@@ -14861,7 +14878,7 @@ tick_alert_skip2:
 	call clear_dff0
 	jp clear_pages
 alert_bar:
-	ld a,(bar_level)
+	ld a,(player_health)
 	or a
 	jr z,alert_h14
 	call tick_step
@@ -14933,11 +14950,11 @@ drop_ok:
 bar_drop:
 	call drop_level
 	jp draw_bar
-; BBF1h. Subtract 2 from bar_level. Zero jumps to call_heal_auto.
+; BBF1h. Subtract 2 from player_health. Zero jumps to call_heal_auto.
 drop_level:
-	ld hl,bar_level
+	ld hl,player_health
 	call drop_2
-	ld a,(bar_level)
+	ld a,(player_health)
 	or a
 	ret nz
 	jp call_heal_auto
@@ -14947,17 +14964,17 @@ clear_dff0:
 	ld (0dff0h),a
 	ld (0e1e8h),a
 	ret
-; BC07h. Handler 2 sets the base to 2. active_id 4 adds 1. Store the
+; BC07h. Crouching sets the base to 2. The gas mask adds 1. Store the
 ; dff2_n byte for that index at DFF2h.
 load_dff2:
 	ld b,000h
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	jr nz,load_dff2_skip
 	ld b,002h
 load_dff2_skip:
-	ld a,(active_id)
-	cp 004h
+	ld a,(equipped_item)
+	cp equip_mask
 	jr nz,load_dff2_skip2
 	inc b
 load_dff2_skip2:
@@ -14992,11 +15009,11 @@ tick_step:
 step_hit:
 	ld a,b
 	jp 08516h
-; BC4Bh. active_id 2 or edge_id set returns. pin_live carry returns.
+; BC4Bh. equipped_item 2 or edge_id set returns. pin_live carry returns.
 ; Otherwise walk the four pins at D7C0h.
 walk_pins:
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	ret z
 	ld a,(edge_id)
 	or a
@@ -15160,40 +15177,40 @@ jt_bd33_start:
 	defw id_17
 	defw id_1a
 jt_bd33_end:
-; BD3Fh. Clear 0Ch bytes at D684h. active_id in 14h..16h becomes 11h.
+; BD3Fh. Clear 0Ch bytes at D684h. Cards 1 through 3 become the red card.
 id_14:
 	ld hl,0d684h
 	call fill_0c
-	ld bc,01417h
-	ld e,011h
+	ld bc,equip_card1*100h+equip_card4
+	ld e,equip_red
 	jr set_active
-; BD4Ch. Clear 0Ch bytes at D690h. active_id in 17h..19h becomes 12h.
+; BD4Ch. Clear 0Ch bytes at D690h. Cards 4 through 6 become the blue card.
 id_17:
 	ld hl,0d690h
 	call fill_0c
-	ld bc,0171ah
-	ld e,012h
+	ld bc,equip_card4*100h+equip_card7
+	ld e,equip_blue
 	jr set_active
-; BD59h. Clear 0Ch bytes at D69Ch. active_id in 1Ah..1Ch becomes 13h.
+; BD59h. Clear 0Ch bytes at D69Ch. Cards 7 through 9 become the green card.
 id_1a:
 	ld hl,0d69ch
 	call fill_0c
-	ld bc,01a1dh
-	ld e,013h
+	ld bc,equip_card7*100h+equip_spray
+	ld e,equip_green
 	jr set_active
 ; BD66h. Clear 0Ch bytes at HL.
 fill_0c:
 	ld bc,0000bh
 	jp fill_byte
-; BD6Ch. active_id in B..C-1 is replaced with E. Then call_hud_equip_redraw.
+; BD6Ch. equipped_item in B..C-1 is replaced with E. Then call_hud_equip_redraw.
 set_active:
-	ld a,(active_id)
+	ld a,(equipped_item)
 	cp b
 	ret c
 	cp c
 	ret nc
 	ld a,e
-	ld (active_id),a
+	ld (equipped_item),a
 	jp call_hud_equip_redraw
 ; BD7Ah. Call screen_bit, then pin_box.
 open_pin:
@@ -15305,33 +15322,33 @@ slot_hl:
 	add a,a
 	add a,a
 	jp add_hl_a
-; BE0Bh. Record held_id, then active_id when it is in 20h..22h.
+; BE0Bh. Record equipped_weapon, then equipped_item when it is in 20h..22h.
 note_held:
 	call note_id
 	jr note_act
-; BE10h. seq_id 0 uses held_id. Otherwise D704h. Pass A-1 with DE = E088h.
+; BE10h. seq_id 0 uses equipped_weapon. Otherwise D704h. Pass A-1 with DE = E088h.
 note_id:
 	ld a,(seq_id)
 	or a
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	jr z,note_heldid
 	ld a,(0d704h)
 note_heldid:
 	dec a
 	ld de,0e088h
 	jr note_de
-; BE22h. seq_id 0 uses active_id. Otherwise D704h. Ids 20h..22h become
+; BE22h. seq_id 0 uses equipped_item. Otherwise D704h. A ration becomes
 ; that id plus 0Dh, with DE = E0B8h.
 note_act:
 	ld a,(seq_id)
 	or a
-	ld a,(active_id)
+	ld a,(equipped_item)
 	jr z,note_actid
 	ld a,(0d704h)
 note_actid:
-	cp 020h
+	cp equip_ration1
 	ret c
-	cp 023h
+	cp equip_empty35
 	ret nc
 	add a,00dh
 	ld de,0e0b8h
@@ -15366,7 +15383,7 @@ arm_slot:
 	call bcd_inc
 	jr note_id
 ; BE60h. Ids 1 and 2 stay selected. Any other id is cleared, with
-; handler_index and op_id, when the D600h count is 0.
+; player_state and op_id, when the D600h count is 0.
 clear_held:
 	push af
 	ld de,0d600h
@@ -15384,8 +15401,8 @@ clear_held:
 	dec hl
 	xor a
 	ld (hl),a
-	ld (held_id),a
-	ld (handler_index),a
+	ld (equipped_weapon),a
+	ld (player_state),a
 	ld (op_id),a
 	ld (0cb35h),a
 	ld a,(0d8a4h)
@@ -15431,7 +15448,7 @@ bcd_one:
 empty_638:
 	ld de,0d638h
 	jr empty_at
-; BEB7h. Decrement the D638h slot and record active_id. When the D600h
+; BEB7h. Decrement the D638h slot and record equipped_item. When the D600h
 ; slot is empty, clear its first byte.
 drop_638:
 	push af
@@ -15529,12 +15546,12 @@ box_fill:
 	call box_rect
 	call box_99
 	jp 0634ch
-; BF55h. Carry when the byte for this screen is set. active_id 3 returns
+; BF55h. Carry when the byte for this screen is set. The night vision returns
 ; clear. Pager 3 uses CAC9h, CACAh, or CACBh. Pager 4 uses CACCh or CACDh.
 ; Any other pager returns clear.
 screen_bit:
-	ld a,(active_id)
-	cp 003h
+	ld a,(equipped_item)
+	cp equip_night
 	jr z,screen_bit_loop
 	ld a,(pager_index)
 	cp 003h

@@ -433,7 +433,7 @@ draw_chrome:
 	call strip_in
 	call 06ff9h
 	call bar_rect
-; Clear the bar, then paint bar_level in AAh.
+; Clear the bar, then paint player_health in AAh.
 ; phase 0 returns. Otherwise page pair 04 and call 9889h.
 ; That call continues when phase is at least 2.
 draw_bar:
@@ -453,9 +453,9 @@ bar_0a:
 bar_04:
 	call draw_bar
 	jp after_123_pair_04
-; A is CAC4h. Draw the color-7 rectangle at (87h, CAh) when CAE2h is set.
+; A is player_oxygen_max. Draw the color-7 rectangle at (87h, CAh) when CAE2h is set.
 rect_87_c4:
-	ld a,(0cac4h)
+	ld a,(player_oxygen_max)
 	jr rect_87
 ; A is CA54h. Same rectangle.
 rect_87_54:
@@ -471,9 +471,9 @@ rect_87:
 	ld hl,087cah
 	jr rect_wh
 ; Draw the bar-width rectangle in color 7 on vram_page.
-; Height is 5. The width is bar_width plus 2. X is 0Fh and Y is CAh.
+; Height is 5. The width is player_health_max plus 2. X is 0Fh and Y is CAh.
 bar_rect:
-	ld a,(bar_width)
+	ld a,(player_health_max)
 	ld hl,00fcah
 rect_wh:
 	ld e,005h
@@ -486,9 +486,9 @@ rect_wh:
 fill3_88:
 	ld hl,088cbh
 	jr fill3
-; Color 0 bar at (10h, CBh), height 3, width bar_width.
+; Color 0 bar at (10h, CBh), height 3, width player_health_max.
 bar_clear:
-	ld a,(bar_width)
+	ld a,(player_health_max)
 	ld hl,010cbh
 ; Height 3, color 0. A is the width, HL is X and Y.
 fill3:
@@ -498,10 +498,10 @@ fill3:
 	ld d,a
 	xor a
 	jp hmmv
-; Paint bar_level at (10h, CBh), height 3. Bit 0 is dropped.
+; Paint player_health at (10h, CBh), height 3. Bit 0 is dropped.
 ; 0 and values from 80h up are left unpainted.
 bar_paint:
-	ld a,(bar_level)
+	ld a,(player_health)
 	and 0feh
 	or a
 	ret z
@@ -538,16 +538,17 @@ clear_80c0:
 hmmv_0:
 	xor a
 	jp hmmv
-; Return when CAE2h is 0. Clear the height-3 bar at (88h, CBh) to width CAC4h.
-; CAC5h, with bit 0 dropped, is painted in AAh when that width is not 0 and is below 80h.
-; When CAC4h is 40h, CAC5h is copied to CAE6h.
+; Return when CAE2h is 0. Clear the height-3 bar at (88h, CBh) to width
+; player_oxygen_max. player_oxygen, with bit 0 dropped, is painted in AAh
+; when that width is not 0 and is below 80h. When the max is 40h, the level
+; is copied to CAE6h. meter_54 draws the CA54h meter in this same slot.
 meter_c4:
 	ld a,(0cae2h)
 	or a
 	ret z
-	ld a,(0cac4h)
+	ld a,(player_oxygen_max)
 	call fill3_88
-	ld hl,0cac5h
+	ld hl,player_oxygen
 	ld de,0cae6h
 	jr meter_copy
 ; Return when CAE2h is 0. Clear that bar to width CA54h.
@@ -5109,8 +5110,8 @@ redraw_rest:
 	ld a,(0d8c0h)
 	or a
 	call z,reload_map
-	ld a,(active_id)
-	dec a
+	ld a,(equipped_item)
+	dec a                         ; cigarettes
 	call z,call_b712
 	call 0924dh
 	call page_a000_0b
@@ -5152,7 +5153,7 @@ redraw_fixed:
 	call page_123
 	jr redraw_on
 ; Return when pager_index is 12h, gfx_id is 29h, or D433h is set.
-; active_id 8 calls 06E4Fh. Any other active_id calls 06E4Bh.
+; The mine detector calls 06E4Fh. Any other equipped_item calls 06E4Bh.
 ; Both calls run in bank 0C and return through banks 1-3.
 active_6e4:
 	ld a,(pager_index)
@@ -5164,8 +5165,8 @@ active_6e4:
 	ld a,(0d433h)
 	and a
 	ret nz
-	ld a,(active_id)
-	cp 008h
+	ld a,(equipped_item)
+	cp equip_detector
 	jp nz,call_6e4b
 	jp call_6e4f
 ; D8C0h takes call_a4a6. near_id jumps to 0707Eh.
@@ -5248,7 +5249,7 @@ call_6ce0:
 	call page_6000_0c
 	call 06ce0h
 	jr back_123b
-; When phase is 0, active_id is not 2, and CA1Ch is 0, step a 2-pixel
+; When phase is 0, equipped_item is not 2, and CA1Ch is 0, step a 2-pixel
 ; column across the frame. Y is 17h and the height is 3Ch. X starts at
 ; C3h and steps by 2, up to 1Ch columns and back. The column is copied
 ; from the other page onto vram_page. frame_done or CA7Ah being 0 skips it.

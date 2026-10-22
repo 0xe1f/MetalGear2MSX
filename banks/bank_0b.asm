@@ -138,7 +138,7 @@ tick_22:
 	jp nz,08f85h
 	call inc_48
 	jp 08f7dh
-; A0EDh. E257h set clears CABAh, handler_index, op_id, and hold, then jumps to 6B1Eh. Otherwise it calls 640Eh, sets CB15h to 2, and clears those three.
+; A0EDh. E257h set clears CABAh, player_state, op_id, and hold, then jumps to 6B1Eh. Otherwise it calls 640Eh, sets CB15h to 2, and clears those three.
 end_48:
 	ld a,(0e257h)
 	or a
@@ -147,7 +147,7 @@ end_48:
 	ld a,002h
 	ld (0cb15h),a
 	xor a
-	ld hl,0cb00h
+	ld hl,player_state
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -157,7 +157,7 @@ end_ba:
 	xor a
 	ld hl,0cabah
 	ld (hl),a
-	ld hl,0cb00h
+	ld hl,player_state
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -503,12 +503,12 @@ e9_inc:
 	ld hl,0dfe9h
 	inc (hl)
 	ret
-; A409h. Returns when handler_index is 14h or at least 1Bh. Otherwise jumps to 6ADEh.
+; A409h. Returns when player_state is 14h or at least act_death. Otherwise jumps to 6ADEh.
 gate_cb:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 014h
 	ret z
-	cp 01bh
+	cp act_death
 	ret nc
 	jp 06adeh
 ; A415h. Calls the handler gate, then counts DFEAh up by 2. At A8h it clears DFE9h.
@@ -945,9 +945,9 @@ both_nx:
 	add ix,de
 	djnz both_lp
 	ret
-; A6E1h. Returns for handler 9 or 0Ah. CB61h draws the CC80h row. Kind 5 of the actor at CB80h takes that step. Otherwise held_id, or else CB52h, minus one, selects one of 13 sprite steps.
+; A6E1h. Returns for handler 9 or 0Ah. CB61h draws the CC80h row. Kind 5 of the actor at CB80h takes that step. Otherwise equipped_weapon, or else CB52h, minus one, selects one of 13 sprite steps.
 spr_cb:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 009h
 	ret z
 	cp 00ah
@@ -958,7 +958,7 @@ spr_cb:
 	ld a,(0cb44h)
 	or a
 	call z,clr_18
-	ld a,(0cb20h)
+	ld a,(equipped_weapon)
 	or a
 	jr nz,spr_cb_skip
 	ld a,(0cb80h)
@@ -1091,9 +1091,9 @@ fill_7c:
 	ld a,c
 	ld bc,0000fh
 	jp fill_with
-; A7E3h. Returns for handlers 2, 5, 0Bh, and 0Fh, and for active_id 2. When the eight DF80h bytes and the actor kind are clear, CB22h and CB23h below B1h place pattern 1Ch in color 7.
+; A7E3h. Returns for handlers 2, 5, 0Bh, and 0Fh, and for equipped_item 2. When the eight DF80h bytes and the actor kind are clear, CB22h and CB23h below B1h place pattern 1Ch in color 7.
 aim_1c:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 002h
 	ret z
 	cp 005h
@@ -1102,7 +1102,7 @@ aim_1c:
 	ret z
 	cp 00fh
 	ret z
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	ret z
 	call df_clear
@@ -1248,13 +1248,13 @@ hl_0f:
 	cp 003h
 	jp c,h_set
 	jp l_inc
-; A8EEh. Sprite at bytes 0Ch and 0Dh minus 7. active_id 2 uses X E0h instead. Pattern 1Ch, color 7.
+; A8EEh. Sprite at bytes 0Ch and 0Dh minus 7. equipped_item 2 uses X E0h instead. Pattern 1Ch, color 7.
 spr_1c:
 	ld hl,0dc18h
 	ld a,(ix+00ch)
 	sub 007h
 	ld e,a
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	jr nz,y_1c
 	ld e,0e0h
@@ -2119,7 +2119,7 @@ run_76:
 	ret nc
 	call eq_cls
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 00bh
 	ret z
 	cp 002h
@@ -2251,7 +2251,7 @@ st_5:
 	defw st1
 	defw st2
 	defw st3
-; B064h. Trigger A advances the state, stores the position, and calls 8F95h with held_id. Direction bits call key_ab and pix_ab.
+; B064h. Trigger A advances the state, stores the position, and calls 8F95h with equipped_weapon. Direction bits call key_ab and pix_ab.
 st0:
 	ld a,(0ca07h)
 	bit 4,a
@@ -2281,7 +2281,7 @@ st0_skip:
 	ld (hl),a
 	call 06a7fh
 	push ix
-	ld a,(0cb20h)
+	ld a,(equipped_weapon)
 	call 08f95h
 	pop ix
 	ret
@@ -2476,7 +2476,7 @@ pix_t:
 	defb 001h,004h,007h,00ah,00dh,010h,014h,017h
 	defb 01ah,01dh,020h,023h,027h,02ah,02dh,030h
 	defb 033h,036h
-; B211h. D7DAh bit 4 returns. CB44h set returns. active_id 1Dh stores 2 and jumps to 6C87h. Otherwise stores 1 and jumps to 6C33h.
+; B211h. D7DAh bit 4 returns. CB44h set returns. equipped_item 1Dh stores 2 and jumps to 6C87h. Otherwise stores 1 and jumps to 6C33h.
 set_44:
 	ld a,(0d7dah)
 	bit 4,a
@@ -2486,7 +2486,7 @@ set_44_skip:
 	ld a,(hl)
 	or a
 	ret nz
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 01dh
 	ld a,002h
 	ld b,a
@@ -3649,10 +3649,10 @@ set_bf_skip:
 	ld (0cadeh),a
 	ld (0cabfh),a
 	ret
-; BA03h. HL enters at CAEDh. Handler, pager, screen, and active_id pick a three-byte range test. A hit may set carry through hit_7.
+; BA03h. HL enters at CAEDh. Handler, pager, screen, and equipped_item pick a three-byte range test. A hit may set carry through hit_7.
 scan_ed:
 	ld hl,0caedh
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 002h
 	jr z,scan_ed_skip2
 	cp 00bh
@@ -3664,7 +3664,7 @@ scan_ed:
 	cp 010h
 	jr z,scan_ed_clear
 scan_ed_skip:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 00ah
 	jr z,scan_ed_skip3
 	cp 00bh
@@ -3877,15 +3877,18 @@ inc_f2_skip:
 	cp 00ah
 	jp z,06c9bh
 	jp 06abfh
-; BB49h. D674h clear returns. CA8Eh selects the step. CA89h of 2 clears two bits of D7D4h. CA8Ah counts down while busy is clear.
+; BB49h. D674h clear returns. The freezer steps brooch_frame down toward
+; the freezer key. The sauna steps it up toward the sauna key. Frame 2
+; clears two bits of D7D4h.
+; CA8Ah counts down while busy is clear.
 run_89:
 	ld a,(0d674h)
 	or a
 	ret z
-	ld a,(0ca8eh)
+	ld a,(climate)
 	or a
 	jr nz,run_89_skip4
-	ld a,(0ca89h)
+	ld a,(brooch_frame)
 	cp 002h
 	jr z,run_89_loop
 	ld hl,(0ca8ah)
@@ -3911,7 +3914,7 @@ run_89_skip:
 	ret nz
 	ld (hl),008h
 run_89_skip2:
-	ld hl,0ca89h
+	ld hl,brooch_frame
 	ld a,(hl)
 	cp 002h
 	ld b,0ffh
@@ -3922,20 +3925,20 @@ run_89_skip3:
 	ld (hl),a
 	jr run_89_skip7
 run_89_skip4:
-	ld bc,000ffh
-	ld a,(0ca8eh)
+	ld bc,000ffh                 ; freezer: step down toward 0
+	ld a,(climate)
 	dec a
 	jr z,run_89_skip5
-	ld bc,00401h
+	ld bc,brooch_hot*100h+001h    ; sauna: step up toward brooch_hot
 run_89_skip5:
-	ld a,(0ca89h)
+	ld a,(brooch_frame)
 	cp b
 	ret z
 	ld hl,0ca8ch
 	dec (hl)
 	ret nz
 	ld (hl),010h
-	ld hl,0ca89h
+	ld hl,brooch_frame
 	ld a,(hl)
 	add a,c
 	ld (hl),a
@@ -3953,11 +3956,11 @@ run_89_skip6:
 	ld hl,08000h
 	ld (0ca8ah),hl
 run_89_skip7:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 010h
 	ret nz
 	call hl_d8
-	ld a,(0ca89h)
+	ld a,(brooch_frame)
 	ld hl,xy_89
 	call lookup_word
 	ld de,0d8a4h
@@ -3969,12 +3972,13 @@ run_89_skip7:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
+; Same five sources as icon_10_table, in the same order.
 xy_89:
 	defw 010a0h
 	defw 0f090h
 	defw 0e090h
 	defw 0f090h
-	defb 0a0h,000h
+	defb 0a0h,000h                  ; frame 4, the sauna key at (00h, A0h)
 ; BBF5h. HL is D8A4h. Jumps to 8F0Eh.
 hl_d8:
 	ld hl,0d8a4h
@@ -4037,7 +4041,7 @@ w90_2:
 	ld hl,0d7e3h
 	res 7,(hl)
 	jr inc_90
-; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. active_id 0Fh sets bit 2 of D7D7h, clears bit 6 of D7DFh, calls 8F70h, and jumps to 6A93h.
+; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. equipped_item 0Fh sets bit 2 of D7D7h, clears bit 6 of D7DFh, calls 8F70h, and jumps to 6A93h.
 w90_3:
 	call dec_91
 	ret nz
@@ -4046,7 +4050,7 @@ w90_3:
 	ld hl,0c0a0h
 	call blit_91
 	call inc_90
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 00fh
 	ret nz
 	ld hl,0d7d7h
@@ -4081,9 +4085,9 @@ set_91:
 	inc hl
 	ld (hl),d
 	ret
-; BCB1h. active_id other than 0Fh returns. Calls 8F0Eh for D8A4h, then copies a 10h square from HL onto D8A4h.
+; BCB1h. equipped_item other than 0Fh returns. Calls 8F0Eh for D8A4h, then copies a 10h square from HL onto D8A4h.
 blit_91:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 00fh
 	ret nz
 	push hl
@@ -4099,22 +4103,22 @@ blit_91:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; BCD1h. handler_index 6 returns. active_id must be 1. Handler 14h or 1Bh and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set CA61h and CB27h of at least 2 draw the sprite.
+; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set CA61h and CB27h of at least 2 draw the sprite.
 id_one:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 006h
 	ret z
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	dec a
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 014h
 	jr z,hid_e0
-	cp 01bh
+	cp act_death
 	jr nc,hid_e0
 	call free_6
 	ret nc
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 002h
 	jr z,hid_4
 	cp 00bh
@@ -4138,7 +4142,7 @@ hid_e0:
 	ld (0dc10h),a
 	ret
 hid_4:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 006h
 	ret z
 	ld hl,0dc10h

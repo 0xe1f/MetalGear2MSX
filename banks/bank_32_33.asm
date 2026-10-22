@@ -3276,64 +3276,64 @@ lmmm_b4c6:
 	defb 020h,008h
 	text "EQUIPMENT SELECT"
 	defb 0ffh                       ; end
-; B4D9h. 14 words, each a text or script in this pair.
+; B4D9h. 14 words, one caption per equipped_weapon. Names are in weapon.inc.
 table_b4d9:
-	defw str_b4f5
-	defw str_b546
-	defw str_b59a
-	defw str_b5ed
-	defw str_b4f5
-	defw str_b63b
-	defw str_b690
-	defw str_b6e7
-	defw str_b70e
-	defw str_b808
-	defw str_b761
-	defw str_b7b3
-	defw str_b866
-	defw str_b4f5
+	defw str_b4f5                   ; weapon_none
+	defw str_b546                   ; weapon_handgun
+	defw str_b59a                   ; weapon_smg
+	defw str_b5ed                   ; weapon_grenade
+	defw str_b4f5                   ; weapon_empty4
+	defw str_b63b                   ; weapon_stinger
+	defw str_b690                   ; weapon_remote
+	defw str_b6e7                   ; weapon_plastic
+	defw str_b70e                   ; weapon_mine
+	defw str_b808                   ; weapon_camo
+	defw str_b761                   ; weapon_gas
+	defw str_b7b3                   ; weapon_mouse
+	defw str_b866                   ; weapon_lighter
+	defw str_b4f5                   ; weapon_empty13
 ; B4F5h. Tile string.
 str_b4f5:
 	text "なにもない ！！" ; Nothing here!!
 	defb 0ffh                       ; end
-; B4FEh. 36 words, each a text or script in this pair.
+; B4FEh. 36 words, one caption per equipped_item. Names are in equip.inc.
 table_b4fe:
-	defw str_b4f5
-	defw str_b89a
-	defw str_ba39
-	defw str_bb19
-	defw str_b943
-	defw str_b8f2
-	defw str_b4f5
-	defw str_b9e7
-	defw str_b99f
-	defw str_baf4
-	defw str_ba77
-	defw str_babf
-	defw str_bbf4
-	defw str_bb84
-	defw str_bb5a
-	defw str_bb5a
-	defw str_bc4e
-	defw str_bd04
-	defw str_bd25
-	defw str_bd46
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bce7
-	defw str_bc94
-	defw str_b4f5
-	defw str_bbbc
-	defw str_bd68
-	defw str_bdbb
-	defw str_be0d
-	defw str_b4f5
+	defw str_b4f5                   ; equip_none
+	defw str_b89a                   ; equip_cigarettes
+	defw str_ba39                   ; equip_binoculars
+	defw str_bb19                   ; equip_night
+	defw str_b943                   ; equip_mask
+	defw str_b8f2                   ; equip_armor
+	defw str_b4f5                   ; equip_empty6
+	defw str_b9e7                   ; equip_oxygen
+	defw str_b99f                   ; equip_detector
+	defw str_baf4                   ; equip_glider
+	defw str_ba77                   ; equip_box
+	defw str_babf                   ; equip_bucket
+	defw str_bbf4                   ; equip_medicine
+	defw str_bb84                   ; equip_tape
+	defw str_bb5a                   ; equip_egg
+	defw str_bb5a                   ; equip_egg15
+	defw str_bc4e                   ; equip_brooch
+	defw str_bd04                   ; equip_red
+	defw str_bd25                   ; equip_blue
+	defw str_bd46                   ; equip_green
+	defw str_bce7                   ; equip_card1
+	defw str_bce7                   ; equip_card2
+	defw str_bce7                   ; equip_card3
+	defw str_bce7                   ; equip_card4
+	defw str_bce7                   ; equip_card5
+	defw str_bce7                   ; equip_card6
+	defw str_bce7                   ; equip_card7
+	defw str_bce7                   ; equip_card8
+	defw str_bce7                   ; equip_card9
+	defw str_bc94                   ; equip_spray
+	defw str_b4f5                   ; equip_empty30
+	defw str_bbbc                   ; equip_cartridge
+	defw str_bd68                   ; equip_ration1
+	defw str_bdbb                   ; equip_ration2
+	defw str_be0d                   ; equip_ration3
+	defw str_b4f5                   ; equip_empty35
 ; B546h. Tile string.
 str_b546:
 	text "ハンドガン  （ベレッタM92F）" ; Handgun (Beretta M92F).
@@ -3588,9 +3588,9 @@ str_bc4e:
 	defb 0ffh                       ; end
 ; BC94h. Tile string.
 str_bc94:
-	text "スプレー  （ミセス。スプレー）" ; Spray (Mrs. Spray).
+	text "スプレー  （ミセス。スプレー）" ; Hairspray (Mrs. Spray).
 	defb 0feh                       ; next row
-	text "ジメチエーテル、LPガスをつかったキョウネ" ; A flammable lacquer spray using dimethyl ether
+	text "ジメチエーテル、LPガスをつかったキョウネ" ; A flammable hairspray using dimethyl ether
 	defb 0feh                       ; next row
 	text "ンセイのラッカー用スプレー・カキゲンキンと" ; and LP gas. It says keep away from flames.
 	defb 0feh                       ; next row

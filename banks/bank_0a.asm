@@ -126,10 +126,10 @@ variant_wait:
 	ld hl,0ca61h
 	ld (hl),001h
 	ret
-; A0B0h. Returns unless active_id is 1. Then sets E1D5h.
+; A0B0h. Returns unless the cigarettes are equipped. Then sets E1D5h.
 variant_mark:
-	ld a,(active_id)
-	dec a
+	ld a,(equipped_item)
+	dec a                         ; cigarettes
 	ret nz
 	ld hl,0e1d5h
 	ld (hl),001h
@@ -151,29 +151,31 @@ variant_random:
 	inc a
 	ld (0ca61h),a
 	ret
-; A0D3h. Calls room_init_9b. When CAB6h is clear it falls into room_init_8e.
+; A0D3h. Calls room_init_9b. When frozen is clear it falls into room_init_8e.
 room_init:
 	call room_init_9b
-	ld a,(0cab6h)
+	ld a,(frozen)
 	or a
 	ret nz
-; A0DBh. Clears CA8Eh. On pager 4 only: screen 9 stores 2 there. gfx_id 11h stores 1, sets CAB6h, calls start_timer_b7 and icon_restore with HL 90A0h. Either way it stores 40h at CA8Ch.
+; A0DBh. Clears climate. Pager 4 screen 9 is the sauna and stores climate_heat.
+; gfx_id 11h is the freezer: it stores climate_freeze, sets frozen, and
+; draws the frozen ration icon. Either room stores 40h at CA8Ch.
 room_init_8e:
-	ld hl,0ca8eh
+	ld hl,climate
 	ld (hl),000h
 	ld a,(pager_index)
 	cp 004h
 	ret nz
-	ld b,002h
+	ld b,climate_heat
 	ld a,(screen_id)
 	cp 009h
 	jr z,room_init_8e_set
 	ld a,(gfx_id)
 	cp 011h
 	ret nz
-	dec b
+	dec b                         ; climate_freeze
 	ld a,001h
-	ld (0cab6h),a
+	ld (frozen),a
 	push bc
 	call start_timer_b7
 	push hl
@@ -237,17 +239,19 @@ arm_cb39:
 	ld hl,01000h
 	ld (0cb3ah),hl
 	ret
-; A168h. Stores 1000h at CAB7h.
+; A168h. Stores 1000h at thaw_timer.
 start_timer_b7:
 	ld de,01000h
-	ld (0cab7h),de
+	ld (thaw_timer),de
 	ret
-; A170h. gfx_id 11h stores 1000h at CAB7h. Otherwise, when CAB6h is set (and it is not pager 4, screen 9), it counts the word CAB7h down. At 0 it clears CAB6h, calls room_init_8e and falls into icon_restore with HL 80A0h.
+; A170h. The freezer restarts thaw_timer. Otherwise a frozen ration counts that
+; word down, and the sauna clears it at once. At 0 it clears frozen, calls
+; room_init_8e and falls into icon_restore with the thawed icon.
 tick_timer_b7:
 	ld a,(gfx_id)
 	cp 011h
 	jr z,start_timer_b7
-	ld a,(0cab6h)
+	ld a,(frozen)
 	or a
 	ret z
 	ld a,(pager_index)
@@ -257,23 +261,23 @@ tick_timer_b7:
 	cp 009h
 	jr z,timer_b7_done
 timer_b7_count:
-	ld hl,(0cab7h)
+	ld hl,(thaw_timer)
 	dec hl
-	ld (0cab7h),hl
+	ld (thaw_timer),hl
 	ld a,h
 	or l
 	ret nz
 timer_b7_done:
 	xor a
-	ld (0cab6h),a
+	ld (frozen),a
 	call room_init_8e
 	ld hl,080a0h
-; A19Eh. Returns unless active_id is 20h to 22h. Calls slot_d8a4, then copies a 10h by 10h block from HL to D8A4h with lmmm, taking the page from vram_page.
+; A19Eh. Returns unless a ration is equipped. Calls slot_d8a4, then copies a 10h by 10h block from HL to D8A4h with lmmm, taking the page from vram_page.
 icon_restore:
-	ld a,(active_id)
-	cp 020h
+	ld a,(equipped_item)
+	cp equip_ration1
 	ret c
-	cp 023h
+	cp equip_empty35
 	ret nc
 	push hl
 	ld hl,0d8a4h
@@ -331,10 +335,10 @@ timer_7b_wait_2:
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-; A204h. Returns unless active_id is 0Eh. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of CA7Bh, (90h, C0h) in state 2 and (90h, D0h) in state 3.
+; A204h. Returns unless equipped_item is 0Eh. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of CA7Bh, (90h, C0h) in state 2 and (90h, D0h) in state 3.
 icon_0e_draw:
-	ld a,(active_id)
-	cp 00eh
+	ld a,(equipped_item)
+	cp equip_egg
 	ret nz
 	call slot_d8a4
 	ld hl,0b090h
@@ -373,7 +377,7 @@ path_begin:
 	ld hl,0d7e2h
 	res 0,(hl)
 	ret
-; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when active_id equals the id, falls into slot_d8a4.
+; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when equipped_item equals the id, falls into slot_d8a4.
 path_slots:
 	ld a,(0e1d8h)
 	or a
@@ -409,7 +413,7 @@ path_slot_take:
 	pop hl
 	ret nc
 	ld (hl),000h
-	ld a,(active_id)
+	ld a,(equipped_item)
 	cp b
 	ret nz
 ; A286h. HL is D8A4h and it jumps to B3E5h.
@@ -810,7 +814,7 @@ spots_update:
 	call spot_update
 	pop hl
 	pop de
-; A4FEh. Updates the slot at HL; DE is the other slot. State 0 waits for in_box, copies a 20h by 20h block and advances. State 1 counts byte 3 down by 2 and redraws. A state of 2 or more tests in_box with BC 0418h and on a hit sets handler_index to 1Ah (pager 13h stores 20h at D821h instead) and clears the slot.
+; A4FEh. Updates the slot at HL; DE is the other slot. State 0 waits for in_box, copies a 20h by 20h block and advances. State 1 counts byte 3 down by 2 and redraws. A state of 2 or more tests in_box with BC 0418h and on a hit sets player_state to 1Ah (pager 13h stores 20h at D821h instead) and clears the slot.
 spot_update:
 	ld a,(hl)
 	and a
@@ -894,10 +898,10 @@ spot_copy_pos:
 	ld hl,0e090h
 	ld bc,0201fh
 	jp hmmm_from_other
-; A578h. Returns carry when pager 3, screen 10h has CACAh set, or pager 4, screen 5 has CACCh set. active_id of 3 never sets it.
+; A578h. Returns carry when pager 3, screen 10h has CACAh set, or pager 4, screen 5 has CACCh set. equipped_item of 3 never sets it.
 room_flag_carry:
-	ld a,(active_id)
-	cp 003h
+	ld a,(equipped_item)
+	cp equip_night
 	jr z,room_flag_no
 	ld a,(pager_index)
 	sub 003h
@@ -958,7 +962,7 @@ spot_state_2:
 	cp 013h
 	jr z,spot_enter_pager13
 	ld a,01ah
-	ld (handler_index),a
+	ld (player_state),a
 	xor a
 	ld (op_id),a
 	ld (0cb31h),a
@@ -2526,11 +2530,13 @@ icon_0f_source:
 icon_0f_table:
 	defw 0b090h,0b090h,0c090h,0d090h,0b0a0h,0c0a0h
 icon_10:
-	ld a,(0ca89h)
+	ld a,(brooch_frame)
 	ld hl,icon_10_table
 	call lookup_word
 	jr icon_copy_16
-; B130h. Icon sources (X, Y) for item 10h, indexed by CA89h.
+; B130h. Icon sources (X, Y), indexed by brooch_frame.
+; 0 is (10h, A0h), the freezer key. 1 and 3 are (F0h, 90h), the shape
+; in between. 2 is (E0h, 90h), the brooch. 4 is (00h, A0h), the sauna key.
 icon_10_table:
 	defw 010a0h,0f090h,0e090h,0f090h,000a0h
 ; B13Ah. Fills the caption frame with 99h, then outlines it in color 7: (6, 8Eh), B4h by 2Ch.
@@ -2676,13 +2682,13 @@ equip_menu_idle:
 	ld hl,0d6bch
 	cp 022h
 	ret nz
-; B25Dh. HL is the count byte of item 20h, 21h or 22h. Refused at use_refused when CAB6h is set or bar_level equals bar_width. Otherwise it drops one with call_beb7, removes the item when its count is empty, sets bar_level to bar_width, calls bar_0a and plays stub_4d.
+; B25Dh. HL is the count byte of a ration. Refused at use_refused when frozen is set or player_health equals player_health_max. Otherwise it drops one with call_beb7, removes the item when its count is empty, sets player_health to player_health_max, calls bar_0a and plays stub_4d.
 heal_use:
-	ld a,(0cab6h)
+	ld a,(frozen)
 	or a
 	jr nz,use_refused
 	push hl
-	ld hl,bar_width
+	ld hl,player_health_max
 	ld a,(hl)
 	inc hl
 	ld l,(hl)
@@ -2699,8 +2705,8 @@ heal_use:
 	call call_beb2
 	pop hl
 	call c,item_exhausted
-	ld a,(bar_width)
-	ld (bar_level),a
+	ld a,(player_health_max)
+	ld (player_health),a
 	call bar_0a
 	jp stub_4d
 ; B28Eh. Returns when discard_mode is set. Otherwise plays stub_5c.
@@ -2979,7 +2985,7 @@ cell_pos_y_loop:
 	jr nz,cell_pos_y_loop
 	ld e,a
 	ret
-; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with stub_5c. Otherwise it saves the cursor, stores the item in held_id, calls save_held and load_handler, copies item7_option to CB24h, runs weapon_apply and closes the menu.
+; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with stub_5c. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and load_handler, copies item7_option to CB24h, runs weapon_apply and closes the menu.
 weapon_confirm:
 	ld c,007h
 	call item_at_cursor
@@ -2994,20 +3000,20 @@ weapon_confirm:
 	ld hl,menu_row
 	ldi
 	ldi
-	ld de,0cb20h
+	ld de,equipped_weapon
 	call item_store
 	call save_held
 	call load_handler
 	ld a,(item7_option)
 	ld (0cb24h),a
 	call weapon_apply
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	jp menu_close
-; B48Ch. Dispatches held_id through jt_weapon_gfx.
+; B48Ch. Dispatches equipped_weapon through jt_weapon_gfx.
 weapon_apply:
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	call dispatch_a
-; B492h. For held_id 0 to 14: the loader in bank 2 for that weapon's graphics. Ids 3 and 10 share one.
+; B492h. equipped_weapon 0 to 14. The loader in bank 2 for that weapon's graphics. The grenade and the gas share one.
 jt_weapon_gfx:
 	defw weapon_gfx_none,weapon_gfx_none,weapon_gfx_none,hdr_b030,weapon_gfx_none
 	defw raw_b078,raw_b159,hdr_b04a,hdr_b060,weapon_gfx_none
@@ -3019,7 +3025,7 @@ weapon_veto:
 	ld a,(discard_mode)
 	or a
 	jr nz,veto_9
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	jr z,veto_a_5
 	ld a,(0ca9bh)
@@ -3055,12 +3061,12 @@ weapon_veto:
 veto_allow:
 	and a
 	ret
-; B501h. Carry set when active_id is 0Ah or 0Bh and menu_item is 5.
+; B501h. Carry set when equipped_item is 0Ah or 0Bh and menu_item is 5.
 weapon_veto_active:
-	ld a,(active_id)
-	cp 00ah
+	ld a,(equipped_item)
+	cp equip_box
 	jr z,veto_5
-	cp 00bh
+	cp equip_bucket
 	jr z,veto_5
 	and a
 	ret
@@ -3113,13 +3119,13 @@ veto_from_4:
 	jr c,veto_allow_b
 	scf
 	ret
-; B558h. Carry set when menu_item is 5 and CB31h is set, handler_index is 2 or 0Bh, or op_id is 4.
+; B558h. Carry set when menu_item is 5 and CB31h is set, crouching or handler 0Bh, or op_id is 4.
 weapon_veto_state:
 	ld a,(0cb31h)
 	or a
 	jr nz,state_veto_5
-	ld a,(handler_index)
-	cp 002h
+	ld a,(player_state)
+	cp act_crouch
 	jr z,state_veto_5
 	cp 00bh
 	jr z,state_veto_5
@@ -3135,7 +3141,7 @@ state_veto_5:
 	jr nz,state_allow
 	scf
 	ret
-; B57Bh. An F1 to F5 edge in the equipment menu. Same steps as weapon_confirm with the five equipment vetoes and active_id as the target, then active_1_gfx, meters_set, two_0a unless held_id is 0Ch, and menu_close.
+; B57Bh. An F1 to F5 edge in the equipment menu. Same steps as weapon_confirm with the five equipment vetoes and equipped_item as the target, then active_1_gfx, meters_set, two_0a unless equipped_weapon is 0Ch, and menu_close.
 equip_confirm:
 	ld c,007h
 	call item_at_cursor
@@ -3154,19 +3160,19 @@ equip_confirm:
 	ld hl,menu_row
 	ldi
 	ldi
-	ld de,0cb21h
+	ld de,equipped_item
 	call item_store
 	call load_handler
 	call active_1_gfx
 	call meters_set
-	ld a,(held_id)
-	cp 00ch
+	ld a,(equipped_weapon)
+	cp weapon_lighter
 	call nz,two_0a
-	ld a,(active_id)
+	ld a,(equipped_item)
 	jp menu_close
-; B5C8h. Returns when handler_index is 0Bh. Otherwise jumps to load_by_id.
+; B5C8h. Returns when player_state is 0Bh. Otherwise jumps to load_by_id.
 load_handler:
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	ret z
 	jp load_by_id
@@ -3188,7 +3194,7 @@ equip_veto_free:
 	ld a,(discard_mode)
 	or a
 	jp nz,refuse_1_c_2_a_b
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00bh
 	jr z,refuse_2_1_a_b
 	ld a,(0ca64h)
@@ -3229,10 +3235,10 @@ equip_veto_pager13:
 equip_allow:
 	and a
 	ret
-; B649h. Carry set when held_id is 5 and menu_item is 2, 0Ah or 0Bh.
+; B649h. Carry set when the stinger is held and menu_item is 2, 0Ah or 0Bh.
 equip_veto_held:
-	ld a,(held_id)
-	cp 005h
+	ld a,(equipped_weapon)
+	cp weapon_stinger
 	jr nz,equip_allow
 	ld a,(menu_item)
 	cp 002h
@@ -3424,14 +3430,14 @@ equip_veto_flag:
 	jr z,refuse_b
 	and a
 	ret
-; B78Dh. active_id 4 goes to meters_item4 and 7 to meters_item7. Any other id converts the meter at CAC4h with meter_to_20 and redraws it when DFF0h is clear (meter_c4 on pager 6), then does the same for the meter at CA54h when tile_kind is below 2 (meter_54 off pager 6).
+; B78Dh. The gas mask goes to meters_item4 and the oxygen tank to meters_item7. Any other id converts player_oxygen_max with meter_to_20 and redraws it when DFF0h is clear (meter_c4 on pager 6), then does the same for the meter at CA54h when tile_kind is below 2 (meter_54 off pager 6).
 meters_set:
-	ld a,(active_id)
-	cp 004h
+	ld a,(equipped_item)
+	cp equip_mask
 	jp z,meters_item4
-	cp 007h
+	cp equip_oxygen
 	jr z,meters_item7
-	ld hl,0cac4h
+	ld hl,player_oxygen_max
 	call meter_to_20
 	ld a,(0dff0h)
 	or a
@@ -3485,7 +3491,7 @@ meters_item7:
 	ld a,(tile_kind)
 	cp 002h
 	jr c,meters_item7_a
-	ld hl,0cac4h
+	ld hl,player_oxygen_max
 	call meter_to_40
 	call clear_80c0
 	call rect_c4_0a
@@ -3493,7 +3499,7 @@ meters_item7:
 	jp meter_c4
 meters_item7_a:
 	ld a,040h
-	ld hl,0cac4h
+	ld hl,player_oxygen_max
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -3538,7 +3544,7 @@ meters_item4_a:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0cac4h
+	ld hl,player_oxygen_max
 	ld a,(tile_kind)
 	cp 002h
 	jr nc,meters_item4_b
@@ -3551,10 +3557,10 @@ meters_item4_b:
 	call meter_to_20
 	call meter_redraw
 	jp meter_c4
-; B872h. active_id of 1 jumps to unpack_e200.
+; B872h. equipped_item of 1 jumps to unpack_e200.
 active_1_gfx:
-	ld a,(active_id)
-	cp 001h
+	ld a,(equipped_item)
+	cp equip_cigarettes
 	jp z,unpack_e200
 	ret
 ; B87Bh. Stores menu_item at DE.
@@ -3579,7 +3585,7 @@ item_index_add:
 	call add_hl_a
 	ld a,(hl)
 	ret
-; B897h. A is the chosen id. A nonzero id plays stub_22. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, CA69h and E236h to 1. active_id 2 jumps to call_b4e0_0a.
+; B897h. A is the chosen id. A nonzero id plays stub_22. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, CA69h and E236h to 1. equipped_item 2 jumps to call_b4e0_0a.
 menu_close:
 	or a
 	call nz,stub_22
@@ -3593,8 +3599,8 @@ menu_close:
 	ld (menu_done),a
 	ld (0ca69h),a
 	ld (0e236h),a
-	ld a,(active_id)
-	cp 002h
+	ld a,(equipped_item)
+	cp equip_binoculars
 	jp z,call_b4e0_0a
 	ret
 ; B8BEh. Draws the rectangle HL, DE in color C on vram_page.
@@ -3791,16 +3797,16 @@ glyph_half:
 	call hmmm_page3
 	pop de
 	ret
-; B9E5h. held_id of 0 skips to hud_equip_draw. Otherwise it takes the icon source from the table at A6AFh in bank 38, draws it with hud_weapon_blit and the count at E088h, and continues at hud_equip_draw.
+; B9E5h. equipped_weapon of 0 skips to hud_equip_draw. Otherwise it takes the icon source from the table at A6AFh in bank 38, draws it with hud_weapon_blit and the count at E088h, and continues at hud_equip_draw.
 hud_weapon_draw:
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	or a
 	jr z,hud_equip_draw
 	dec a
 	ld hl,0a6afh
 	call word_38
 	call hud_weapon_blit
-	ld a,(held_id)
+	ld a,(equipped_weapon)
 	ld hl,0d600h
 	ld de,0e088h
 	call count_draw
@@ -3809,20 +3815,20 @@ hud_weapon_draw:
 hud_equip_redraw:
 	ld hl,0d8a4h
 	call hud_slot_clear
-; BA09h. Returns when active_id is 0. The icon source comes from the table at A6CBh in bank 38 and is drawn with hud_equip_blit. Ids 20h to 22h also show the count at E0B8h.
+; BA09h. Returns when nothing is equipped. The icon source comes from the table at A6CBh in bank 38 and is drawn with hud_equip_blit. A ration also shows the count at E0B8h.
 hud_equip_draw:
-	ld a,(active_id)
+	ld a,(equipped_item)
 	or a
 	ret z
 	dec a
 	ld hl,0a6cbh
 	call word_38
 	call hud_equip_blit
-	ld a,(active_id)
+	ld a,(equipped_item)
 	ld de,0e0b8h
-	cp 020h
+	cp equip_ration1
 	ret c
-	cp 023h
+	cp equip_empty35
 	ret nc
 	ld hl,0d638h
 	jp count_draw
@@ -3831,12 +3837,12 @@ hud_equip_blit:
 	ld de,0d8a4h
 	ld bc,01010h
 	jr hud_blit
-; BA32h. HL is the icon source. For held_id below 3 it copies 20h by 10h to (D0h, 74h). Otherwise it copies 10h by 10h to (D8h, 74h).
+; BA32h. HL is the icon source. Below the grenade it copies 20h by 10h to (D0h, 74h). Otherwise it copies 10h by 10h to (D8h, 74h).
 hud_weapon_blit:
 	ld de,0d074h
 	ld bc,02010h
-	ld a,(held_id)
-	cp 003h
+	ld a,(equipped_weapon)
+	cp weapon_grenade
 	jr c,hud_blit
 	ld b,010h
 	ld d,0d8h
@@ -4021,7 +4027,7 @@ discard_weapon_9:
 	call stub_22
 	ld hl,0d621h
 	jr discard_apply
-; BB50h. Returns when discard_mode is 0 or there is no trigger A edge. HL is the record of menu_item at D638h. Items 20h to 22h need bar_level to equal bar_width.
+; BB50h. Returns when discard_mode is 0 or there is no trigger A edge. HL is the record of menu_item at D638h. Items 20h to 22h need player_health to equal player_health_max.
 discard_equip:
 	ld a,(discard_mode)
 	or a
@@ -4040,9 +4046,9 @@ discard_equip:
 	jr c,discard_apply_equip
 	cp 023h
 	jr nc,discard_apply_equip
-	ld a,(bar_level)
+	ld a,(player_health)
 	ld b,a
-	ld a,(bar_width)
+	ld a,(player_health_max)
 	cp b
 	ret nz
 	jr discard_apply_equip
@@ -4317,12 +4323,12 @@ barrier_p0a:
 	defb 001h,018h,060h,002h,007h,028h,004h,004h,000h,002h
 	defb 001h,018h,090h,002h,007h,028h,004h,004h,000h,004h
 	defb 0ffh
-; BE6Dh. Returns when CA77h is set or handler_index is 1Ah, or on pager 10h unless CA43h is 2. Walks the 16 slots at E100h with barrier_show_slot.
+; BE6Dh. Returns when CA77h is set or player_state is 1Ah, or on pager 10h unless CA43h is 2. Walks the 16 slots at E100h with barrier_show_slot.
 barrier_show:
 	ld a,(0ca77h)
 	and a
 	ret nz
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 01ah
 	ret z
 	ld a,(pager_index)
@@ -4502,13 +4508,13 @@ barrier_row_far:
 barrier_row_store:
 	ld (pos0),a
 	jr barrier_damage
-; BFBCh. Called when bar_level reaches 0. Returns when CAB6h is set. active_id 20h, 21h or 22h selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets bar_level to bar_width. When the count is set it drops one with call_beb7 and call_beb2, and when that empties the item it clears its count byte and active_id and clears the HUD slot.
+; BFBCh. Called when player_health reaches 0. Returns when frozen is set. A ration selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets player_health to player_health_max. When the count is set it drops one with call_beb7 and call_beb2, and when that empties the item it clears its count byte and equipped_item and clears the HUD slot.
 heal_auto:
-	ld a,(0cab6h)
+	ld a,(frozen)
 	or a
 	ret nz
-	ld a,(active_id)
-	ld b,020h
+	ld a,(equipped_item)
+	ld b,equip_ration1
 	cp b
 	ld hl,0d6b4h
 	jr z,heal_auto_use
@@ -4521,8 +4527,8 @@ heal_auto:
 	cp b
 	ret nz
 heal_auto_use:
-	ld a,(bar_width)
-	ld (bar_level),a
+	ld a,(player_health_max)
+	ld (player_health),a
 	ld a,(hl)
 	or a
 	ret z
@@ -4538,7 +4544,7 @@ heal_auto_use:
 	ret nc
 	xor a
 	ld (hl),a
-	ld (active_id),a
+	ld (equipped_item),a
 	ld a,(0d8a4h)
 	or a
 	ret nz

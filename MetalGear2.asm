@@ -13,6 +13,9 @@
 
     INCLUDE "banks/bios.inc"
     INCLUDE "banks/ram.inc"
+    INCLUDE "banks/state.inc"
+    INCLUDE "banks/weapon.inc"
+    INCLUDE "banks/equip.inc"
     INCLUDE "banks/ix.inc"
     INCLUDE "banks/font.inc"
 

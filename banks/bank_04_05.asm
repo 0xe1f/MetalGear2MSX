@@ -664,8 +664,8 @@ frame_05:
 ; set returns, except when near_id is 0Dh. A cell mismatch returns.
 ; D450h is cleared. Kind 15h takes the ray path. State 8 returns. range_z
 ; returning carry returns. Phase of 2 or more, or 96BAh returning carry,
-; calls 9CE6h and jumps to 9949h. active_id 0Bh does that when moved is
-; clear. active_id 0Ah holds the actor when both axes are within 30h:
+; calls 9CE6h and jumps to 9949h. equipped_item 0Bh does that when moved is
+; clear. equipped_item 0Ah holds the actor when both axes are within 30h:
 ; D42Eh is set, move and state are saved, move is cleared, and state
 ; becomes 25h. Kind 0Ah or above, or a state of 25h or 26h, uses the
 ; moved test instead.
@@ -735,10 +735,10 @@ hold_cell:
 	jr nc,hold_far
 	call spawn_block
 	jr c,hold_far
-	ld a,(active_id)
-	cp 00ah
+	ld a,(equipped_item)
+	cp equip_box
 	jr z,hold_0a
-	cp 00bh
+	cp equip_bucket
 	jr nz,hold_far
 hold_mov:
 	ld a,(moved)
@@ -814,9 +814,9 @@ ray_15:
 	ld l,(ix+actor.pos1_frac)
 	call step_ray
 	ret c
-	ld a,(active_id)
-	sub 00ah
-	cp 002h
+	ld a,(equipped_item)
+	sub equip_box
+	cp 002h                       ; box or bucket
 	jp nc,call_b128
 	ld a,(moved)
 	and a
@@ -1702,7 +1702,7 @@ walk_n:
 ; jumps through the word table at 8AD8h. Otherwise kind-1 jumps through
 ; the table at 8A8Dh, and the kind then selects one of the twelve handlers.
 disp_kind:
-	ld a,(handler_index)
+	ld a,(player_state)
 	cp 00eh
 	jr z,st_0e
 	ld a,(ix+actor.state)
@@ -1895,7 +1895,7 @@ st_24:
 	ld (ix+actor.state),024h
 	ret
 ; 8B90h. The kind byte at 8BAAh selects the path. A zero byte calls
-; 6278h and stub_4d. bar_level is set from bar_width, and the jump is
+; 6278h and stub_4d. player_health is set from player_health_max, and the jump is
 ; to 42A2h.
 bar_kind:
 	ld a,(ix+actor.kind)
@@ -1906,8 +1906,8 @@ bar_kind:
 	call 06278h
 	call stub_4d
 bar_set:
-	ld a,(bar_width)
-	ld (bar_level),a
+	ld a,(player_health_max)
+	ld (player_health),a
 	jp 042a2h
 	nop
 	ld bc,00000h
@@ -2086,10 +2086,10 @@ wipe_play:
 	ld (0d8a5h),a
 	ld (0d8a4h),a
 	ld (0d6b0h),a
-	ld (active_id),a
-	ld (held_id),a
+	ld (equipped_item),a
+	ld (equipped_weapon),a
 	ld (0cb35h),a
-	ld (handler_index),a
+	ld (player_state),a
 	ld (op_id),a
 	ld (0d760h),a
 	inc a
@@ -3851,7 +3851,7 @@ bar_ph:
 	ld a,(phase)
 	cp 002h
 	ret c
-	ld a,(bar_level)
+	ld a,(player_health)
 bar_a:
 	push af
 	ld hl,0ce3fh
@@ -4904,7 +4904,7 @@ pat_ff:
 	ld (0d514h),a
 st4_b:
 	jp state_4
-; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. active_id of 0Fh and CA90h of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
+; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. equipped_item of 0Fh and CA90h of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
 scr_0e:
 	ld a,(screen_id)
 	cp 00eh
@@ -4924,8 +4924,8 @@ scr_0e:
 	ld a,(screen_id)
 	cp 00eh
 	ret nz
-	ld a,(active_id)
-	cp 00fh
+	ld a,(equipped_item)
+	cp equip_egg15
 	ret nz
 	ld a,(0ca90h)
 	cp 005h
@@ -8241,13 +8241,13 @@ tmr_f18b:
 st_8b:
 	ld (ix+actor.state),008h
 	jp fr_c2
-; B7E1h. Move, field_16, op_id, handler_index, and hold are cleared. busy and CB14h are set, the timer becomes 0Ch, the frame becomes 80h, 11h bytes at DC10h are filled with E0h, and the state increments.
+; B7E1h. Move, field_16, op_id, player_state, and hold are cleared. busy and CB14h are set, the timer becomes 0Ch, the frame becomes 80h, 11h bytes at DC10h are filled with E0h, and the state increments.
 hold_clr:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.field_16),a
 	ld (op_id),a
-	ld (handler_index),a
+	ld (player_state),a
 	ld (hold),a
 	ld (0cb44h),a
 	inc a
@@ -8840,7 +8840,7 @@ page_cd:
 	xor a
 	ld (ix+actor.field_0f),a
 	ld (op_id),a
-	ld (handler_index),a
+	ld (player_state),a
 	ld (hold),a
 	inc a
 	ld (0cb14h),a
@@ -9003,7 +9003,7 @@ arm_17:
 	ret nz
 	call d8_one
 	ld a,017h
-	ld (handler_index),a
+	ld (player_state),a
 	xor a
 	ld (busy),a
 	inc a
@@ -9086,7 +9086,7 @@ arm_dpos:
 	call d8_one
 	ld (ix+actor.timer),020h
 	ld a,017h
-	ld (handler_index),a
+	ld (player_state),a
 	xor a
 	ld (busy),a
 	ld (ix+actor.frame),006h
@@ -9139,9 +9139,9 @@ dy_5:
 	ld (ix+actor.field_16),a
 	call drop_id
 	jp st_bdf
-; BEE7h. active_id outside 0Ah..0Bh returns. Otherwise it is cleared. CB35h bit 0 is stored in handler_index and op_id, and 46F2h paints 99h.
+; BEE7h. equipped_item outside 0Ah..0Bh returns. Otherwise it is cleared. CB35h bit 0 is stored in player_state and op_id, and 46F2h paints 99h.
 drop_id:
-	ld hl,active_id
+	ld hl,equipped_item
 	ld a,(hl)
 	sub 00ah
 	cp 002h
@@ -9149,19 +9149,19 @@ drop_id:
 	ld (hl),000h
 	ld a,(0cb35h)
 	and 001h
-	ld (handler_index),a
+	ld (player_state),a
 	ld (op_id),a
 	ld hl,0d8a4h
 	ld bc,01810h
 	ld a,099h
 	jp hmmv_color
-; BF08h. field_11 counts up. Every 40h counts, bar_level set calls 9D20h. dir selects a word that is added to the player position, and the frame becomes dir+7.
+; BF08h. field_11 counts up. Every 40h counts, player_health set calls 9D20h. dir selects a word that is added to the player position, and the frame becomes dir+7.
 walk_dir:
 	ld a,(ix+actor.field_11)
 	inc (ix+actor.field_11)
 	and 03fh
 	jr nz,dir_add
-	ld a,(bar_level)
+	ld a,(player_health)
 	and a
 	call nz,09d20h
 dir_add:
@@ -9243,7 +9243,7 @@ bit5_go:
 	ld a,002h
 	ld (dir),a
 	ld a,017h
-	ld (handler_index),a
+	ld (player_state),a
 	jp st_bdf
 ; BFB8h. pos0 below 80h returns. Otherwise busy and CB42h are set, dir becomes 4, stub_9d is compared, and the state increments.
 x_80b:

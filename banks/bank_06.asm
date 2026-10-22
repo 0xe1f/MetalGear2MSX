@@ -119,7 +119,7 @@ init_play:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0cb00h
+	ld hl,player_state
 	ld (hl),019h
 	inc l
 	ld (hl),00dh
@@ -394,7 +394,7 @@ zone_c_carry:
 	ret
 ; A2AAh. Handler 10h returns. A live DFE8h pulls pos1 and sets the handler to 10h when pos1 is in 20h..3Fh.
 h_10:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 010h
 	ret z
 	ld a,(0dfe8h)
@@ -409,7 +409,7 @@ h_10:
 	cp 040h
 	ld (0cb05h),a
 	ld a,010h
-	ld (0cb00h),a
+	ld (player_state),a
 	ret
 ; A2CCh. Moves pos1 toward DFEAh plus 8 when it is inside the limit in B.
 pull_y:
@@ -584,7 +584,7 @@ clr_bcd:
 	ld (hl),a
 	inc l
 	ld (hl),010h
-	ld (0cab6h),a
+	ld (frozen),a                 ; clear the ration latch
 	inc a
 	ld (0cb3ch),a
 	ld hl,0d8d9h
@@ -954,7 +954,7 @@ read_pad:
 	ld a,(0cb28h)
 	or a
 	jr nz,read_pad_a
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 00bh
 	jr nz,read_pad_b
 read_pad_a:
@@ -1023,7 +1023,7 @@ set_moved:
 	ld a,(0cb28h)
 	or a
 	jr nz,set_moved_skip
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 00bh
 	jr nz,set_moved_skip2
 set_moved_skip:
@@ -1061,6 +1061,7 @@ tog_4:
 	ld (hl),a
 	ret
 ; A710h. 7F69h classifies the position. The class sets CB37h and may call 9367h.
+; CB29h counting down to 0 stores act_death and jumps to stub_8d.
 class_tile:
 	ld hl,0d8e2h
 	call allow_1
@@ -1110,9 +1111,9 @@ class_tile_skip:
 	ld a,(hl)
 	or a
 	jp nz,06c6bh
-	ld hl,0cb00h
-	ld (hl),01bh
-	jp 06ba0h
+	ld hl,player_state
+	ld (hl),act_death
+	jp stub_8d
 class_tile_skip2:
 	ld hl,0cb38h
 	ld (hl),001h
@@ -1550,7 +1551,7 @@ can_go_skip2:
 	ld a,(0cac0h)
 	or a
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 010h
 	jr z,can_go_clear
 	cp 011h
@@ -2341,6 +2342,9 @@ rise:
 	ld (hl),a
 	ret
 ; B0C8h. Reads the joystick and ORs in SNSMAT rows 4 and 8. Held bits are 1.
+; Row 8 bit 0 (space) is trigger A, the shoot button. Row 4 bits 2 and 3
+; (M and N) are trigger B, the punch button. Joystick A and B are those
+; same two bits.
 joy_or:
 	ld e,08fh
 	ld a,00fh

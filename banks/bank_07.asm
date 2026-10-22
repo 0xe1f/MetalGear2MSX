@@ -161,7 +161,7 @@ box_c8:
 	ld a,(0cb0eh)
 	dec a
 	jr nz,out_c8
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 00ah
 	jr z,out_c8
 	cp 00bh
@@ -590,7 +590,7 @@ arm_40:
 	ld a,060h
 	ld (0cb05h),a
 	ld a,00fh
-	ld (0cb00h),a
+	ld (player_state),a
 	ld a,(0cb31h)
 	or a
 	jr z,op_2
@@ -662,9 +662,9 @@ flip_c0:
 	ld (hl),000h
 on_spr:
 	jp sprites_on
-; A4EBh. active_id 2 and gfx_id 2Ah returns. D8C1h of 1 copies the picture.
+; A4EBh. equipped_item 2 and gfx_id 2Ah returns. D8C1h of 1 copies the picture.
 id_02:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 002h
 	jr nz,nz_02
 	ld a,(0ca76h)
@@ -680,9 +680,9 @@ nz_02:
 	cp 001h
 	call z,wide_8
 	jp two_e5
-; A50Ah. handler_index of 3 and dir of 1 walks the FFh-ended list.
+; A50Ah. player_state of 3 and dir of 1 walks the FFh-ended list.
 scan_ff:
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 003h
 	ret nz
 	ld a,(0cb0eh)
@@ -849,11 +849,11 @@ src_hl:
 	ret z
 	ld h,0d0h
 	ret
-; A61Dh. handler_index of 3 and dir of 1 stores 1 or 2 at D8C4h.
+; A61Dh. player_state of 3 and dir of 1 stores 1 or 2 at D8C4h.
 arm_4:
 	xor a
 	ld (0d8c4h),a
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 003h
 	ret nz
 	ld a,(0cb0eh)
@@ -1714,7 +1714,7 @@ set_c:
 	ld a,(0ca5fh)
 	cp 002h
 	jr nc,nxt_40
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	sub 00ah
 	cp 002h
 	push bc
@@ -1728,7 +1728,7 @@ nxt_40:
 	djnz nxt_ce
 	ret
 k_16:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 021h
 	jr nz,nxt_40
 	ld a,(ix+001h)
@@ -2220,7 +2220,7 @@ nxt_46:
 	jr nz,nxt_60
 	call box_hit
 	jr nc,nxt_60
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 002h
 	jr z,do_6a
 	cp 00bh
@@ -2362,9 +2362,9 @@ on_f8:
 	call id_04
 	call ce_37
 	jr d8_f8
-; B156h. Returns when active_id is 4. A hit uses C of 10h.
+; B156h. Returns when equipped_item is 4. A hit uses C of 10h.
 id_04:
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 004h
 	ret z
 	call ply_box
@@ -2469,7 +2469,7 @@ do_08:
 	ret nz
 	call lim_c0
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 00bh
 	ret z
 	cp 002h
@@ -2697,18 +2697,18 @@ do_dc:
 	pop de
 	pop hl
 	jp 06b16h
-; B3A5h. Returns when CB3Dh is set or handler_index is 14h.
+; B3A5h. Returns when CB3Dh is set or player_state is 14h.
 gate_3d:
 	ld a,(0cb3dh)
 	or a
 	ret nz
-	ld a,(0cb00h)
+	ld a,(player_state)
 	cp 014h
 	ret z
 	ld a,(0d4e7h)
 	or a
 	jr z,no_3d
-	ld a,(0cb21h)
+	ld a,(equipped_item)
 	cp 005h
 	jr nz,no_3d
 	ld a,c
