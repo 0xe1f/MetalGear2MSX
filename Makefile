@@ -4,8 +4,8 @@
 #   make verify     SHA-1 check against MetalGear2.sha1
 #   make coverage   Shields.io JSON under generated/badges/ (does not edit README)
 #   make banks      extract leftover 8 KiB bins / drop migrated ones
-#   make music      BGM Ogg files in music/ (runs the game's sound driver)
-#   make sfx        SFX Ogg files in sfx/
+#   make music      BGM Ogg files in snd/music/ (runs the game's sound driver)
+#   make sfx        SFX Ogg files in snd/sfx/
 #   make gfx        Zone sheets: gfx/maps/, gfx/tilesets/, gfx/metatiles/ (zone_NN_<region>.png)
 #
 # Prerequisite: tools/sjasmplus (tools/workbench/bin/install-sjasmplus)

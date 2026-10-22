@@ -33,8 +33,9 @@ tools/              game-specific helpers
   psgplay.py        plays the ROM's BGM and SFX
   workbench/        MSXDAW submodule (regen, romscan, coverage)
 docs/               reverse-engineering notes (game-notes.md, progress.md, UNUSED.md, probe.md)
-music/              BGM catalogue (Ogg; `make music`)
-sfx/                SFX catalogue (Ogg; `make sfx`)
+snd/                sound catalogues
+  music/            BGM (Ogg; `make music`)
+  sfx/              SFX (Ogg; `make sfx`)
 Makefile            build / verify
 ```
 
@@ -55,8 +56,8 @@ After a clone with the submodule, link generic agent skills into this repo
 tools/workbench/bin/install-skills
 make verify     # assemble, then SHA-1 check against MetalGear2.sha1
 make coverage   # local Shields JSON under generated/badges/
-make music      # BGM Ogg files in music/
-make sfx        # SFX Ogg files in sfx/
+make music      # BGM Ogg files in snd/music/
+make sfx        # SFX Ogg files in snd/sfx/
 ```
 
 `make` alone produces `MetalGear2.rom` in the repo root (gitignored).

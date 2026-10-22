@@ -3005,12 +3005,12 @@ grid_bbd5:
 copy_0d:
 	call grid_copy
 	jp page_pair_0d
-; 71A2h. Page pair 24. Unpack BE74h into E2C0h and draw the 14h by 0Eh
-; grid at (28h, 18h). Page bank 06 at A000h, call 0A0F9h, and return
-; through bank 07 at A000h.
-grid_be74:
+; 71A2h. Page pair 24. Unpack interior_stream into E2C0h and draw the car
+; picture, 14h by 0Eh tiles at (28h, 18h). Page bank 06 at A000h, call
+; 0A0F9h, and return through bank 07 at A000h.
+draw_interior:
 	call page_pair_24
-	ld de,bank_23_24_25.ram_stream_be74
+	ld de,bank_23_24_25.interior_stream
 	ld hl,0e2c0h
 	call unpack
 	ld hl,0e2c0h

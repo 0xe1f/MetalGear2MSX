@@ -60,12 +60,12 @@ c1_0:
 	ret z
 	xor a
 	ld (0d8ceh),a
-	call wide_8
+	call draw_button_on
 	ld b,car.called
 	call slot_hl
 	ld (hl),001h
 	call inc_c1
-	call blit_c0
+	call stamp_door
 	jp 06c33h
 ; A076h. Increments elev_step.
 inc_c1:
@@ -108,18 +108,18 @@ c1_2:
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
-	call pic_8
+	call draw_button
 	call inc_c1
 	ld a,001h
 	ld (0d4e9h),a
-	call blit_c0
+	call stamp_door
 	jp 06a4ch
 ; A0C6h. Adds 2 to door_open. At 10h it stores 40h at elev_wait and clears D4E9h.
 c1_3:
 	ld a,(door_open)
 	add a,002h
 	ld (door_open),a
-	call two_e5
+	call slide_door
 	ld a,(door_open)
 	cp 010h
 	ret nz
@@ -159,7 +159,7 @@ miss_d:
 	call inc_c1
 	ld a,001h
 	ld (0d4e9h),a
-	call row_e0
+	call restore_door
 	jp 06a4ch
 ; A129h. Returns carry when dir is 1 and the position sits in the door_x box.
 box_c8:
@@ -197,7 +197,7 @@ c1_5:
 	ld a,(door_open)
 	sub 002h
 	ld (door_open),a
-	call two_e5
+	call slide_door
 	ld a,(door_open)
 	or a
 	ret nz
@@ -235,7 +235,7 @@ c1_7:
 	ld a,(door_open)
 	sub 002h
 	ld (door_open),a
-	call two_e5
+	call slide_door
 	ld a,(door_open)
 	or a
 	ret nz
@@ -399,7 +399,7 @@ c1_c:
 	ld a,(door_open)
 	add a,002h
 	ld (door_open),a
-	call two_e5
+	call slide_door
 	ld a,(door_open)
 	cp 010h
 	ret nz
@@ -416,7 +416,7 @@ c1_d:
 	ld a,(door_open)
 	sub 002h
 	ld (door_open),a
-	call two_e5
+	call slide_door
 	ld a,(door_open)
 	or a
 	ret nz
@@ -539,7 +539,7 @@ c1_i:
 	ret nz
 	ld a,010h
 	ld (door_open),a
-	call two_e5
+	call slide_door
 	ld hl,0cabdh
 	ld (hl),000h
 	call 08529h
@@ -585,7 +585,7 @@ enter_car:
 	call 08578h
 	call 0875dh
 	call 059efh
-	call flip_c0
+	call redraw_car
 	call clr_d1
 	ld hl,0ca4eh
 	ld (hl),040h
@@ -639,8 +639,9 @@ clr_df:
 	ld hl,0df80h
 	ld bc,0003fh
 	jp fill_byte
-; A4A6h. Clears both pages, flips vram_page, and turns the sprites on.
-flip_c0:
+; A4A6h. Redraws the screen on entering the car. Clears both pages, draws
+; the interior, stamps it into the doorway, draws the floor, and shows the page.
+redraw_car:
 	call sprites_off
 	xor a
 	call clear_c0
@@ -653,12 +654,12 @@ flip_c0:
 	ld (0ca42h),a
 	call strip_07
 	call 08524h
-	call 071a2h
-	call blit_c0
+	call draw_interior
+	call stamp_door
 	ld a,(0d8a0h)
 	or a
-	call z,box_2d
-	call 071c2h
+	call z,erase_car_pic
+	call draw_floor
 	ld a,(0ca42h)
 	call show_page
 	ld a,(0d7d5h)
@@ -668,7 +669,7 @@ flip_c0:
 	ld (hl),000h
 on_spr:
 	jp sprites_on
-; A4EBh. equipped_item 2 and gfx_id 2Ah returns. elev_step of 1 copies the picture.
+; A4EBh. equipped_item 2 and gfx_id 2Ah returns. elev_step of 1 draws the lit button and the door.
 id_02:
 	ld a,(equipped_item)
 	cp 002h
@@ -684,8 +685,8 @@ nz_02:
 	or a
 	ret z
 	cp 001h
-	call z,wide_8
-	jp two_e5
+	call z,draw_button_on
+	jp slide_door
 ; A50Ah. player_state of 3 and dir of 1 walks the FFh-ended list.
 scan_ff:
 	ld a,(player_state)
@@ -802,10 +803,11 @@ hit_sc_skip:
 	ldi
 	ldi
 	ret
-; A5C3h. Copies an 8 by 8 block from the picture pager_index selects.
-pic_8:
-	call src_hl
-do_8:
+; A5C3h. Draws the idle call button at btn_y, btn_x. The picture comes from button_origin.
+draw_button:
+	call button_origin
+; A5C6h. Copies that 8 by 8 picture onto the button.
+copy_button:
 	ld de,(btn_y)
 	ld a,(0ca42h)
 	rlca
@@ -813,20 +815,20 @@ do_8:
 	or 002h
 	ld bc,00808h
 	jp hmmm
-; A5D7h. Same copy, with the source X raised by 10h or 8.
-wide_8:
-	call src_hl
+; A5D7h. Draws the lit call button. The source X is 10h to the right, or 8 when pager_index is 7 or more.
+draw_button_on:
+	call button_origin
 	ld a,(0ca4ah)
 	cp 007h
 	ld a,010h
-	jr c,x_10
+	jr c,shift_src
 	ld a,008h
-x_10:
+shift_src:
 	add a,h
 	ld h,a
-	jr do_8
-; A5E9h. Returns the picture origin in HL from pager_index.
-src_hl:
+	jr copy_button
+; A5E9h. Returns the call-button picture origin in HL. pager_index selects it. The last case is (C8h, F0h) for slot 1 and (D0h, F0h) otherwise.
+button_origin:
 	ld a,(0ca4ah)
 	ld hl,07028h
 	cp 012h
@@ -963,8 +965,8 @@ reset_pos:
 	call walk_list
 	ld a,010h
 	ld (door_open),a
-	call blit_c0
-	call two_e5
+	call stamp_door
+	call slide_door
 	call arm_d
 	ld b,001h
 	call slot_hl
@@ -1151,59 +1153,61 @@ match_pg:
 no_pg:
 	or a
 	ret
-; A83Ah. Draws the frame rows, then copies four 10h squares.
-blit_c0:
-	call both_row
+; A83Ah. Copies the two door panels into the doorway and saves the four
+; 16 by 16 squares that cover them. The save is page 3, Y B0h, X A0h B0h C0h D0h.
+stamp_door:
+	call place_panels
 	ld hl,0c0e0h
-	ld de,c1_2
-	call wide_c
+	ld de,0a0b0h
+	call stash_square
 	ld hl,0c0f0h
-	ld de,y_eq
-	call wide_c
+	ld de,0b0b0h
+	call stash_square
 	ld hl,0f0e0h
 	ld de,0c0b0h
-	call wide_c
+	call stash_square
 	ld hl,0f0f0h
 	ld de,0d0b0h
-; A85Eh. Copies a 10h square with A equal to 0Ch.
-wide_c:
+; A85Eh. Copies one of those squares from page 0 to page 3.
+stash_square:
 	ld a,00ch
-	jr sq_10
-; A862h. Clears the 40h by 20h block at (C0h, E0h) and copies four squares.
-row_e0:
+	jr square_16
+; A862h. Clears the doorway and copies the four saved squares back onto page 0.
+restore_door:
 	ld hl,0c0e0h
 	ld bc,04020h
 	xor a
 	ld d,a
 	call hmmv
 	ld de,0c0e0h
-	ld hl,c1_2
-	call row_3
+	ld hl,0a0b0h
+	call restore_square
 	ld de,0c0f0h
-	ld hl,y_eq
-	call row_3
+	ld hl,0b0b0h
+	call restore_square
 	ld de,0f0e0h
 	ld hl,0c0b0h
-	call row_3
+	call restore_square
 	ld de,0f0f0h
 	ld hl,0d0b0h
-; A88Eh. Copies a 10h square with A equal to 3.
-row_3:
+; A88Eh. Copies one saved square from page 3 back to page 0.
+restore_square:
 	ld a,003h
-sq_10:
+; A890h. Shared 16 by 16 copy. BC is the size and A is the page pair.
+square_16:
 	ld bc,01010h
-go_hm:
+vdp_copy:
 	jp hmmm
-; A896h. Clears the block and copies two rows from the door_x origin.
-both_row:
-	call blk_2c
+; A896h. Clears the doorway and copies the two 16 by 26 panels from door_origin.
+place_panels:
+	call clear_doorway
 	ld b,000h
-	call origin_7
+	call door_origin
 	ex de,hl
 	ld de,0c0e5h
 	push de
 	push hl
-	call blk_1a
+	call copy_panel
 	pop hl
 	pop de
 	ld a,h
@@ -1212,33 +1216,33 @@ both_row:
 	ld a,d
 	add a,030h
 	ld d,a
-; A8B1h. Copies a 10h by 1Ah block on vram_page.
-blk_1a:
+; A8B1h. Copies one 16 by 26 panel. The source page is vram_page and the destination page is 0.
+copy_panel:
 	ld bc,0101ah
 	ld a,(0ca42h)
-	jr go_hm
-; A8B9h. Fills (C0h, D4h), size 40h by 2Ch, with color 0.
-blk_2c:
+	jr vdp_copy
+; A8B9h. Clears the doorway on page 0. The rectangle is (C0h, D4h), 40h by 2Ch.
+clear_doorway:
 	ld hl,0c0d4h
 	ld bc,0402ch
 	xor a
 	ld d,a
-	jr do_v
-; A8C3h. Fills (50h, 2Dh), size 20h by 19h, with color 0 on vram_page.
-box_2d:
+	jr vdp_fill
+; A8C3h. Erases the interior source after the panels are copied. (50h, 2Dh), 20h by 19h, on vram_page.
+erase_car_pic:
 	ld hl,0502dh
 	ld bc,02019h
 	ld a,(0ca42h)
 	ld d,a
 	xor a
-do_v:
+vdp_fill:
 	jp hmmv
-; A8D1h. Copies the row at door_open and the row 30h below it.
-two_e5:
-	call row_e5
-	jr src_c0
-; A8D6h. Copies a 10h by 1Ah row from the door_open source.
-row_e5:
+; A8D1h. Draws the sliding door at door_open. 0 is shut and 10h is open.
+slide_door:
+	call slide_right
+	jr slide_left
+; A8D6h. Right half. Source X is F0h minus door_open, and the destination X is the origin plus 10h.
+slide_right:
 	ld a,(door_open)
 	ld b,a
 	ld a,0f0h
@@ -1246,32 +1250,35 @@ row_e5:
 	ld h,a
 	ld l,0e5h
 	ld b,010h
-	call origin_7
-do_hm:
+	call door_origin
+; A8E5h. Copies one 16 by 26 strip from page 0 onto vram_page.
+copy_strip:
 	ld bc,0101ah
 	ld a,(0ca42h)
 	rlca
 	rlca
 	jp hmmm
-src_c0:
+; A8F0h. Left half. Source X is C0h plus door_open, and the destination X is the origin.
+slide_left:
 	ld a,(door_open)
 	add a,0c0h
 	ld h,a
 	ld l,0e5h
 	ld b,000h
-	call origin_7
-	jr do_hm
-; A8FFh. in_car clear uses door_y. Otherwise the origin is (50h, 28h).
-origin_7:
+	call door_origin
+	jr copy_strip
+; A8FFh. Panel origin in DE. On the map that is the door. In the car it is (50h, 28h).
+; Then adds B to X and 5 to Y.
+door_origin:
 	ld a,(door_x)
 	ld d,a
 	ld a,(door_y)
 	ld e,a
 	ld a,(in_car)
 	or a
-	jr z,at_28
+	jr z,shift_origin
 	ld de,05028h
-at_28:
+shift_origin:
 	ld a,d
 	add a,b
 	ld d,a

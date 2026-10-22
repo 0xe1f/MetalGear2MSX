@@ -36,13 +36,12 @@ another set of nibbles draws differently (other page-2 tiles, not just another
 palette) is drawn again, headed `NN AAAA` with those nibbles and the address.
 A palette swap alone is not drawn again.
 
-The `_unused` sheet holds the metatile entries of those tile sets that no zone or
-room names: ids below the highest one any of them uses that none does, and,
-where the sets lie back to back, entries up to the next set (none today).
-Same headers and drawing as the main sheet. A set shared by several zones
-lists an id on a zone only when that zone names it. Tiles have no such sheet:
-page 2 also holds art that other code draws, so an atlas tile no metatile
-reaches is not known to be unused.
+The `_unused` sheet is the same gaps, but only a metatile that contains an
+8 by 8 no screen draws. A gap whose tiles all appear in placed metatiles is
+left out: that art is on a screen under another id. A blank gap is left out.
+Same headers and drawing as the main sheet. Tiles have no such sheet: page 2
+also holds art that other code draws, so an atlas tile no metatile reaches
+is not known to be unused.
 
 Usage (from repo root, after make):
   python3 tools/tiles.py            # all zones
@@ -217,8 +216,31 @@ def metatile_rgb(rom, pager, page, ptr, tid, idx0, idx1, ca75, pal):
     return colorize(metatile_idx(rom, pager, page, ptr, tid, idx0, idx1, ca75), pal)
 
 
-def zone(rom, pager, used, uses):
-    page = build_page2(rom, pager)
+def tile_bits(page, x, y):
+    """The 8 by 8 palette indexes at a page-2 tile. Palette is not part of it."""
+    return bytes(page_pixel(page, x + px, y + py) for py in range(8) for px in range(8))
+
+
+def placed_tiles(rom, per):
+    """8 by 8 index patterns that some screen's metatile actually draws."""
+    seen = set()
+    pages = {}
+    for pager, uses in per.items():
+        page = build_page2(rom, pager)
+        pages[pager] = page
+        ca75 = rom.b38(0xA713 + pager)
+        for ptr, i0, i1, _pal, ids in uses:
+            for tid in ids:
+                base = ptr + tid * 16
+                for i in range(16):
+                    sx, sy = tile_src(read_gfx(rom, pager, base + i), i0, i1, ca75)
+                    bits = tile_bits(page, sx, sy)
+                    if any(bits):
+                        seen.add(bits)
+    return seen, pages
+
+
+def zone(rom, pager, used, uses, seen, page):
     name = f"zone_{pager:02X}_{ZONE_SLUG[pager]}"
     tpath = os.path.join(TILE_DIR, name + ".png")
     cells = tile_cells(page, palette_for(rom, pager, 0))
@@ -235,16 +257,16 @@ def zone(rom, pager, used, uses):
         # An id is drawn with a pair that names it. A later pair is drawn only
         # when it picks different page-2 tiles.
         groups = []
-        seen = {}
+        by_nib = {}
         for uptr, u0, u1, upal, uids in uses:
             if uptr != ptr:
                 continue
             key = (u0, u1)
-            if key not in seen:
-                seen[key] = len(groups)
+            if key not in by_nib:
+                by_nib[key] = len(groups)
                 groups.append([u0, u1, upal, set(uids)])
             else:
-                groups[seen[key]][3].update(uids)
+                groups[by_nib[key]][3].update(uids)
         shown = {}
         for u0, u1, upal, uids in groups:
             row = []
@@ -271,13 +293,28 @@ def zone(rom, pager, used, uses):
         later = [a for a in starts if a > ptr]
         if later and (later[0] - ptr) % 16 == 0:
             end = max(end, (later[0] - ptr) // 16)
+        # A hole in the id list is not unused art when every 8 by 8 in it is
+        # already on a screen, under this id or another.
         u0, u1, upal, _uids = groups[0]
+        added = False
         for tid in range(end):
-            if tid not in ids:
-                rgb = metatile_rgb(rom, pager, page, ptr, tid, u0, u1, ca75, upal)
-                ucells.append((f"{ptr + tid * 16:04X}", rgb))
-        while len(ucells) % META_COLS:
-            ucells.append(None)
+            if tid in ids:
+                continue
+            base = ptr + tid * 16
+            fresh = False
+            for i in range(16):
+                sx, sy = tile_src(read_gfx(rom, pager, base + i), u0, u1, ca75)
+                bits = tile_bits(page, sx, sy)
+                if any(bits) and bits not in seen:
+                    fresh = True
+                    break
+            if not fresh:
+                continue
+            ucells.append((f"{base:04X}", metatile_rgb(rom, pager, page, ptr, tid, u0, u1, ca75, upal)))
+            added = True
+        if added:
+            while len(ucells) % META_COLS:
+                ucells.append(None)
     mpath = os.path.join(META_DIR, name + ".png")
     mw, mh = sheet(mpath, mcells, 32, META_SCALE, META_COLS)
     n = sum(1 for c in mcells if c)
@@ -300,10 +337,11 @@ def main():
     os.makedirs(TILE_DIR, exist_ok=True)
     os.makedirs(META_DIR, exist_ok=True)
     used, per = scan_tile_sets(rom)
+    seen, pages = placed_tiles(rom, per)
     for pager in pagers:
         if not 0 <= pager <= 0x13:
             raise SystemExit(f"pager {pager} is outside 00h-13h")
-        zone(rom, pager, used, per[pager])
+        zone(rom, pager, used, per[pager], seen, pages[pager])
 
 
 if __name__ == "__main__":

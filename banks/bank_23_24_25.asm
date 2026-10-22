@@ -5883,8 +5883,9 @@ tiles_1bpp_bdfc:
 	defb 000h,070h,050h,050h,070h,050h,050h,070h			; tile 0Ch
 	defb 000h,070h,050h,050h,070h,010h,010h,070h			; tile 0Dh
 	defb 000h,01ch,00ah,00ah,00ch,00ah,00ah,01ch			; tile 0Eh
-; BE74h. Stream for unpack (to RAM): 00h ends it, below 80h runs (count, value), above 80h copies that many bytes.
-ram_stream_be74:
+; BE74h. Car interior, unpacked by draw_interior and drawn at (28h, 18h).
+; 00h ends it, below 80h runs (count, value), above 80h copies that many bytes.
+interior_stream:
 	defb 081h			; copy 1
 	defb 063h
 	defb 00ch,064h			; 12 x 64h

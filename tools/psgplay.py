@@ -25,8 +25,8 @@ BGM plays until every running channel has jumped back to its loop point once
 loop once). Files are Ogg Vorbis, encoded by ffmpeg.
 
 Usage (from repo root):
-  python3 tools/psgplay.py               # all BGM  -> music/
-  python3 tools/psgplay.py --sfx         # all SFX  -> sfx/
+  python3 tools/psgplay.py               # all BGM  -> snd/music/
+  python3 tools/psgplay.py --sfx         # all SFX  -> snd/sfx/
   python3 tools/psgplay.py --id 0x2A     # one id (either kind)
   python3 tools/psgplay.py --survey      # table of every id, no audio
 """
@@ -47,8 +47,8 @@ from sccplay import SCC  # noqa: E402
 from z80 import Z80  # noqa: E402
 
 ROOT = os.path.dirname(_TOOLS)
-MUSIC = os.path.join(ROOT, "music")
-SFX_DIR = os.path.join(ROOT, "sfx")
+MUSIC = os.path.join(ROOT, "snd", "music")
+SFX_DIR = os.path.join(ROOT, "snd", "sfx")
 ROM = os.path.join(ROOT, "MetalGear2.rom")
 
 BANK_SIZE = 0x2000
@@ -294,7 +294,7 @@ def _job(args):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--sfx", action="store_true", help="render sound effects into sfx/")
+    ap.add_argument("--sfx", action="store_true", help="render sound effects into snd/sfx/")
     ap.add_argument("--id", type=lambda s: int(s, 0), action="append",
                     help="song id (repeatable); the kind follows the header")
     ap.add_argument("--survey", action="store_true", help="list every id, no audio")

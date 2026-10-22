@@ -196,7 +196,7 @@ discard_mode:        equ 0xCB4B
 cutscene_on:         equ 0xE1F0
 ; Elevator block. go_c1 dispatches elev_step. The 1F screen 0Bh call is
 ; call_recs record 0: elev_slot 2, door at (70h, 7Fh), walk-in top A8h.
-; in_car is 0 on the map. enter_car stores 1, and origin_7 then uses (50h, 28h).
+; in_car is 0 on the map. enter_car stores 1, and door_origin then uses (50h, 28h).
 in_car:              equ 0xD8C0
 ; Step of go_c1. The 1F call ran 1, 2, 3, 4, then 6.
 elev_step:           equ 0xD8C1
