@@ -1,8 +1,8 @@
 ; Banks 18h to 1Ah at 6000h, 8000h, and A000h. page_triplet_18 maps them together, and page_gfx18 then pages 1Bh/1Ch, 1Dh/1Eh, or 1Fh over 8000h or A000h for the pagers whose gfx18_map byte is not 0.
 ; They are the map data that load_map and tile_set read: for each pager_index a list of 37-byte screen records, a tile-set table, and tile sets of 16-byte tiles (4 by 4 cell ids)
-; that expand_map copies into the map at DD00h. The pagers with map byte 0 keep these three banks: 00h, 02h, 07h, 09h, 0Ah, and 11h.
+; that expand_map copies into the map at DD00h. The pagers with map byte 0 keep these three banks: 00h (Zanzibar exterior), 02h (Zanzibar 2F), 07h (Zanzibar rear), 09h (Tower exterior), 0Ah (Tower rear), and 11h (Prison escape).
 
-; 6000h. One word per pager_index (20): the list of 37-byte screen records for that pager, in the banks that pager has mapped. load_map reads record B at the list plus B * 37.
+; 6000h. One word per zone (pager_index, 20): the list of 37-byte screen records for that zone, in the banks that zone has mapped. load_map reads record B at the list plus B * 37. Ids are in banks/zone.inc.
 screen_lists:
 	defw screens_pager_00,bank_1b_1c.screens_pager_01,screens_pager_02,bank_1d_1e.screens_pager_03,bank_1b_1c.screens_pager_04
 	defw bank_1d_1e.screens_pager_05,bank_1d_1e.screens_pager_06,screens_pager_07,bank_1f.screens_pager_08,screens_pager_09
@@ -17,68 +17,68 @@ tile_set_lists:
 ; 6050h. The words the tile-set tables are cut from. Each table is a slice starting at its label; each word is the base of a tile set in the banks that pager has mapped. The first word is not used by any pager.
 tile_set_pool:
 	defw 06096h
-; 6052h. Tile-set table for pager_index 00h. 2 entries.
+; 6052h. Tile-set table for pager_index 00h (Zanzibar exterior). 2 entries.
 tile_sets_pager_00:
 	defw tileset_8074
 	defw tileset_8eb4
-; 6056h. Tile-set table for pager_index 05h. 2 entries.
+; 6056h. Tile-set table for pager_index 05h (Zanzibar B1). 2 entries.
 tile_sets_pager_05:
 	defw tileset_6f31
 	defw tileset_6098
-; 605Ah. Tile-set table for pager_index 01h. 4 entries.
+; 605Ah. Tile-set table for pager_index 01h (Zanzibar 1F). 4 entries.
 tile_sets_pager_01:
 	defw bank_1b_1c.tileset_9ca9
 	defw bank_1b_1c.tileset_a829
 	defw bank_1b_1c.tileset_b0a9
 	defw tileset_6098
-; 6062h. Tile-set table for pager_index 02h. 2 entries.
+; 6062h. Tile-set table for pager_index 02h (Zanzibar 2F). 2 entries.
 tile_sets_pager_02:
 	defw tileset_9114
 	defw tileset_6098
-; 6066h. Tile-set table for pager_index 03h. 2 entries.
+; 6066h. Tile-set table for pager_index 03h (Zanzibar 3F). 2 entries.
 tile_sets_pager_03:
 	defw bank_1d_1e.tileset_8e05
 	defw tileset_6098
-; 606Ah. Tile-set table for pager_index 04h. 3 entries.
+; 606Ah. Tile-set table for pager_index 04h (Zanzibar 4F). 3 entries.
 tile_sets_pager_04:
 	defw bank_1b_1c.tileset_89f9
 	defw tileset_6098
 	defw bank_1b_1c.tileset_9909
-; 6070h. Tile-set table for pager_index 06h. 4 entries.
+; 6070h. Tile-set table for pager_index 06h (Zanzibar B2). 4 entries.
 tile_sets_pager_06:
 	defw bank_1d_1e.tileset_9805
 	defw bank_1d_1e.tileset_9a05
 	defw tileset_6098
 	defw bank_1d_1e.tileset_a655
-; 6078h. Tile-set table for pager_index 07h. Also pager_index 11h. 2 entries.
+; 6078h. Tile-set table for pager_index 07h (Zanzibar rear). Also pager_index 11h (Prison escape). 2 entries.
 tile_sets_pager_07:
 	defw tileset_98e4
 	defw tileset_9ee4
-; 607Ch. Tile-set table for pager_index 08h. 1 entry.
+; 607Ch. Tile-set table for pager_index 08h (Zanzibar B3). 1 entry.
 tile_sets_pager_08:
 	defw bank_1f.tileset_a4a0
-; 607Eh. Tile-set table for pager_index 09h. 2 entries.
+; 607Eh. Tile-set table for pager_index 09h (Tower exterior). 2 entries.
 tile_sets_pager_09:
 	defw tileset_8074
 	defw tileset_8eb4
-; 6082h. Tile-set table for pager_index 0Ah. 4 entries.
+; 6082h. Tile-set table for pager_index 0Ah (Tower rear). 4 entries.
 tile_sets_pager_0a:
 	defw tileset_a994
 	defw tileset_b334
 	defw tileset_9ee4
 	defw tileset_b9c4
-; 608Ah. Tile-set table for pager_index 0Bh. 1 entry.
+; 608Ah. Tile-set table for pager_index 0Bh (Tower floor 1). 1 entry.
 tile_sets_pager_0b:
 	defw bank_1f.tileset_ab80
-; 608Ch. Tile-set table for pager_index 0Ch. Also pager_index 0Dh, 0Eh, 0Fh, 10h. 3 entries.
+; 608Ch. Tile-set table for pager_index 0Ch (Tower floor 10). Also tower floor 20, floor 30, the roof, and the stairs (0Dh-10h). 3 entries.
 tile_sets_pager_0c:
 	defw bank_1d_1e.tileset_a8f5
 	defw bank_1d_1e.tileset_b0f5
 	defw bank_1d_1e.tileset_b3f5
-; 6092h. Tile-set table for pager_index 12h. 1 entry.
+; 6092h. Tile-set table for pager_index 12h (Prison B3). 1 entry.
 tile_sets_pager_12:
 	defw bank_1b_1c.tileset_b3b9
-; 6094h. Tile-set table for pager_index 13h. 2 entries.
+; 6094h. Tile-set table for pager_index 13h (Prison B1). 2 entries.
 tile_sets_pager_13:
 	defw bank_1f.tileset_b330
 	defw tileset_6098
@@ -623,7 +623,7 @@ tileset_6f31:
 	defb 04ah,01bh,01ch,04eh,04bh,01bh,016h,04fh,04ch,01bh,016h,050h,04dh,021h,016h,051h; tile 56h
 	defb 042h,042h,06dh,042h,041h,041h,06fh,041h,041h,071h,072h,041h,041h,073h,074h,088h; tile 57h
 	defb 01ch,01bh,01ch,01bh,016h,01dh,016h,017h,016h,017h,016h,01dh,063h,063h,063h,05fh; tile 58h
-; 74C1h. Screen record list for pager_index 00h. 13 records of 37 bytes: a first byte that indexes tile_sets_pager_00, then 36 tile ids in rows of 6.
+; 74C1h. Screen record list for pager_index 00h (Zanzibar exterior). 13 records of 37 bytes: a first byte that indexes tile_sets_pager_00, then 36 tile ids in rows of 6.
 screens_pager_00:
 	defb 000h                      ; screen 00h
 	defb 004h,008h,008h,008h,008h,014h
@@ -716,7 +716,7 @@ screens_pager_00:
 	defb 019h,000h,001h,011h,012h,019h
 	defb 019h,004h,005h,015h,009h,019h
 	defb 019h,019h,019h,00ch,009h,019h
-; 76A2h. Screen record list for pager_index 02h. 9 records of 37 bytes: a first byte that indexes tile_sets_pager_02, then 36 tile ids in rows of 6.
+; 76A2h. Screen record list for pager_index 02h (Zanzibar 2F). 9 records of 37 bytes: a first byte that indexes tile_sets_pager_02, then 36 tile ids in rows of 6.
 screens_pager_02:
 	defb 000h                      ; screen 00h
 	defb 048h,049h,04ah,023h,07ah,07ah
@@ -781,7 +781,7 @@ screens_pager_02:
 	defb 011h,011h,012h,01ch,07bh,07ch
 	defb 07ah,07ah,01bh,01ah,07bh,07ch
 	defb 07ah,07ah,01bh,01ah,07bh,07ch
-; 77EFh. Screen record list for pager_index 07h. 21 records of 37 bytes: a first byte that indexes tile_sets_pager_07, then 36 tile ids in rows of 6. It runs on into 36 more tile ids with no first byte.
+; 77EFh. Screen record list for pager_index 07h (Zanzibar rear). 21 records of 37 bytes: a first byte that indexes tile_sets_pager_07, then 36 tile ids in rows of 6. It runs on into 36 more tile ids with no first byte.
 screens_pager_07:
 	defb 001h                      ; screen 00h
 	defb 01ah,012h,01bh,000h,00fh,001h
@@ -938,7 +938,7 @@ screen_7af8:
 	defb 001h,00fh,01eh,01ch,019h,03ah
 	defb 011h,02fh,01ah,012h,015h,0a7h
 	defb 000h,000h,03bh,01dh,02bh,00bh
-; 7B1Ch. Screen record list for pager_index 09h. 5 records of 37 bytes: a first byte that indexes tile_sets_pager_09, then 36 tile ids in rows of 6.
+; 7B1Ch. Screen record list for pager_index 09h (Tower exterior). 5 records of 37 bytes: a first byte that indexes tile_sets_pager_09, then 36 tile ids in rows of 6.
 screens_pager_09:
 	defb 000h                      ; screen 00h
 	defb 0bdh,0bch,0bdh,0bch,0e1h,0bch
@@ -975,7 +975,7 @@ screens_pager_09:
 	defb 019h,019h,019h,019h,008h,009h
 	defb 00fh,00eh,00dh,00eh,002h,009h
 	defb 010h,010h,010h,010h,006h,007h
-; 7BD5h. Screen record list for pager_index 0Ah. 25 records of 37 bytes: a first byte that indexes tile_sets_pager_0a, then 36 tile ids in rows of 6.
+; 7BD5h. Screen record list for pager_index 0Ah (Tower rear). 25 records of 37 bytes: a first byte that indexes tile_sets_pager_0a, then 36 tile ids in rows of 6.
 screens_pager_0a:
 	defb 000h                      ; screen 00h
 	defb 009h,00ah,00fh,00fh,00fh,000h
@@ -1152,7 +1152,7 @@ screens_pager_0a:
 	defb 00eh,00fh,01dh,019h,04ah,05ah
 	defb 023h,018h,035h,019h,04bh,05bh
 	defb 03ah,03bh,01ch,04fh,022h,05ch
-; 7F72h. Screen record list for pager_index 11h. 6 records of 37 bytes: a first byte that indexes tile_sets_pager_07, then 36 tile ids in rows of 6. It runs on into 36 more tile ids with no first byte.
+; 7F72h. Screen record list for pager_index 11h (Prison escape). 6 records of 37 bytes: a first byte that indexes tile_sets_pager_07, then 36 tile ids in rows of 6. It runs on into 36 more tile ids with no first byte.
 screens_pager_11:
 	defb 001h                      ; screen 00h
 	defb 076h,03ch,03dh,03eh,079h,00ch

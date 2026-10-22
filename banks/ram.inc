@@ -15,7 +15,7 @@ bank_6000:           equ 0xC381  ; mirror of the bank at 6000h
 bank_8000:           equ 0xC382  ; mirror of the bank at 8000h
 bank_a000:           equ 0xC383  ; mirror of the bank at A000h
 
-pager_index:         equ 0xCA4A  ; index into gfx20_map and gfx18_map; the byte selects a pager
+pager_index:         equ 0xCA4A  ; the zone. Ids are in zone.inc. Indexes gfx20_map and gfx18_map.
 screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, player_state) key
 player_state:        equ 0xCB00  ; the player's action. dispatch_handler indexes jt_a216. Ids are in state.inc. set_handler writes op_id too. Scene particle slots also start at this address.
 ; Two axes of one position. load_pos returns pos0 in E and pos1 in D.
@@ -49,13 +49,14 @@ phase:               equ 0xCA5F
 scan_empty:          equ 0xCA60
 ; DY high byte in hmmv. Writers store 0 or flip bit 0, so this is the VRAM page.
 vram_page:           equ 0xCA42
-; Index for the word table at 64B6h and the byte at 0BE63h. Loaded from a packed byte with AND 3Fh.
-; Saved beside pager_index.
+; 0 while the zone's own map is showing. 01h-39h is one room on that zone
+; (an elevator, the freezer). enter_gfx stores it with AND 3Fh and leaves
+; the zone selected. Indexes the word table at 64B6h and the byte at 0BE63h.
 gfx_id:              equ 0xCA76
-; Ration latch. The freezer (pager 4, gfx_id 11h) sets it. The HUD icon
+; Ration latch. The freezer (Zanzibar 4F, room 11h) sets it. The HUD icon
 ; becomes (90h, A0h) and a ration cannot be eaten. thaw_timer counts down
-; from 1000h once that gfx is left; 0 clears the latch and restores (80h, A0h).
-; The sauna (pager 4, screen 9) clears the latch at once.
+; from 1000h once that room is left; 0 clears the latch and restores (80h, A0h).
+; The sauna (Zanzibar 4F, screen 9) clears the latch at once.
 frozen:              equ 0xCAB6
 ; Frames left until a frozen ration thaws. A word.
 thaw_timer:          equ 0xCAB7

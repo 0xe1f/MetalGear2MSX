@@ -3312,8 +3312,8 @@ table_b4fe:
 	defw str_babf                   ; equip_bucket
 	defw str_bbf4                   ; equip_medicine
 	defw str_bb84                   ; equip_tape
-	defw str_bb5a                   ; equip_egg
-	defw str_bb5a                   ; equip_egg15
+	defw str_bb5a                   ; equip_snake_egg
+	defw str_bb5a                   ; equip_owl_egg
 	defw str_bc4e                   ; equip_brooch
 	defw str_bd04                   ; equip_red
 	defw str_bd25                   ; equip_blue

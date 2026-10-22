@@ -4041,7 +4041,7 @@ w90_2:
 	ld hl,0d7e3h
 	res 7,(hl)
 	jr inc_90
-; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. equipped_item 0Fh sets bit 2 of D7D7h, clears bit 6 of D7DFh, calls 8F70h, and jumps to 6A93h.
+; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. The owl egg sets bit 2 of D7D7h, clears bit 6 of D7DFh, calls 8F70h, and jumps to 6A93h.
 w90_3:
 	call dec_91
 	ret nz
@@ -4085,7 +4085,7 @@ set_91:
 	inc hl
 	ld (hl),d
 	ret
-; BCB1h. equipped_item other than 0Fh returns. Calls 8F0Eh for D8A4h, then copies a 10h square from HL onto D8A4h.
+; BCB1h. Returns unless the owl egg is equipped. Calls 8F0Eh for D8A4h, then copies a 10h square from HL onto D8A4h.
 blit_91:
 	ld a,(equipped_item)
 	cp 00fh

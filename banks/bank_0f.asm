@@ -1479,11 +1479,11 @@ enter_finish:
 	call enter_prep
 	call 08d37h
 	ld a,(0ca4ah)
-	cp 00ch
-	jr z,enter_pager_0c
-	cp 00dh
-	jr z,enter_pager_0d
-	cp 004h
+	cp zone_tower_floor_10
+	jr z,enter_tower_floor_10
+	cp zone_tower_floor_20
+	jr z,enter_tower_floor_20
+	cp zone_zanzibar_4f
 	jr nz,enter_screen_on
 	ld a,(0ca4bh)
 	cp 009h
@@ -1519,8 +1519,8 @@ enter_phase_gate:
 	call 059efh
 	call 07ba1h
 	jr enter_screen_on
-; AA6Ch. screen_id of 6 joins the phase check.
-enter_pager_0c:
+; AA6Ch. Tower floor 10. screen_id of 6 joins the phase check.
+enter_tower_floor_10:
 	ld a,(0ca4bh)
 	cp 006h
 	jr z,enter_phase_gate
@@ -1528,8 +1528,8 @@ enter_pager_0c:
 	jr nz,enter_screen_on
 	call 06b99h
 	jr enter_screen_on
-; AA7Ch. screen_id other than 2 takes the other path.
-enter_pager_0d:
+; AA7Ch. Tower floor 20. screen_id other than 2 takes the other path.
+enter_tower_floor_20:
 	ld a,(0ca4bh)
 	cp 002h
 	jr nz,enter_screen_on
@@ -1563,11 +1563,11 @@ enter_prep:
 	inc a
 	ret z
 	ld a,(0ca4ah)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	ld a,b
 	cp 005h
-	jr z,enter_pager_12_on
+	jr z,enter_prison_b3_on
 	cp 006h
 	ret nz
 	call screen_off
@@ -1586,8 +1586,8 @@ enter_prep:
 	call WRTVDP
 	ld bc,00017h
 	jp WRTVDP
-; AADFh. Stores 1 at D8A4h and at vram_page.
-enter_pager_12_on:
+; AADFh. Prison B3. Stores 1 at D8A4h and at vram_page.
+enter_prison_b3_on:
 	ld a,001h
 	ld (0d8a4h),a
 	ld (0ca42h),a
@@ -1644,7 +1644,7 @@ scene_read_player:
 	ld (0cb29h),a
 	ld a,d
 	ret
-; AB4Fh. Calls the stream reader and masks the byte to 3Fh.
+; AB4Fh. Enter a room. The low 6 bits are the gfx_id. The zone stays.
 enter_gfx:
 	call scene_read
 	ld a,(hl)
@@ -2357,7 +2357,7 @@ spawn_b47d:
 spawn_b4ae:
 	defb 000h,014h,098h,028h,000h,005h
 	defb 0ffh
-; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new pager or gfx_id. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to D44Ah and, through door_flag_set, to the door flags.
+; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new zone or room. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to D44Ah and, through door_flag_set, to the door flags.
 scene_tab:
 	defw scene_b4dd,scene_b4e1,scene_b524,scene_b537,scene_b5c8,scene_b647,scene_b6a2,scene_b6cd
 	defw scene_b6e9,scene_b6f6,scene_b6fa,scene_b752,scene_b75f,scene_b772,scene_b78b,scene_b523
@@ -3391,7 +3391,7 @@ probe_actor:
 	jr z,probe_0
 	dec a
 	call dispatch_a
-	defw probe_screen_10,probe_cell_hit,probe_cell_state,probe_gfx_29,probe_pager_0e,probe_pager_other,probe_near_cell,probe_cell_hit
+	defw probe_screen_10,probe_cell_hit,probe_cell_state,probe_gfx_29,probe_tower_floor_30,probe_pager_other,probe_near_cell,probe_cell_hit
 	defw probe_cell_hit,probe_cell_hit,probe_0
 probe_cell_state:
 	call 08100h
@@ -3430,16 +3430,16 @@ probe_state:
 probe_three:
 	ld c,003h
 	ret
-; BE22h. Pager 0Eh returns C of 2.
-probe_pager_0e:
+; BE22h. Tower floor 30 returns C of 2.
+probe_tower_floor_30:
 	ld a,(0ca4ah)
-	cp 00eh
+	cp zone_tower_floor_30
 	jr z,probe_2
 	jr probe_0
-; BE2Bh. A pager other than 0Eh leaves C at 0.
+; BE2Bh. A pager other than Tower floor 30 leaves C at 0.
 probe_pager_other:
 	ld a,(0ca4ah)
-	cp 00eh
+	cp zone_tower_floor_30
 	jr nz,probe_0
 	ld c,001h
 	ret

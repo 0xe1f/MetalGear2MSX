@@ -335,10 +335,10 @@ timer_7b_wait_2:
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-; A204h. Returns unless equipped_item is 0Eh. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of CA7Bh, (90h, C0h) in state 2 and (90h, D0h) in state 3.
+; A204h. Returns unless equipped_item is the snake egg. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of CA7Bh, (90h, C0h) in state 2 and (90h, D0h) in state 3.
 icon_0e_draw:
 	ld a,(equipped_item)
-	cp equip_egg
+	cp equip_snake_egg
 	ret nz
 	call slot_d8a4
 	ld hl,0b090h
@@ -577,7 +577,7 @@ path_colors:
 	ld bc,0000fh
 	ld a,04eh
 	jp fill_with
-; A376h. Returns when E1DCh is set. Runs the three slot checks. When D704h is 0Eh and a trigger edge is set, it tests path_near against the pair at CA84h. On a hit it clears CA7Bh, E1D8h and D66Ch to D66Eh, sets bit 4 of D7D7h, clears bit 7 of D7DFh, clears the 10h block at CA84h with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
+; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at CA84h. On a hit it clears CA7Bh, E1D8h and D66Ch to D66Eh, sets bit 4 of D7D7h, clears bit 7 of D7DFh, clears the 10h block at CA84h with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
 path_check:
 	ld a,(0e1dch)
 	or a
@@ -2488,7 +2488,7 @@ icon_check_width:
 icon_copy:
 	pop hl
 	jp hmmm_page3
-; B0DCh. Copies the icon for menu_id. Ids 0Eh, 0Fh and 10h take the source from CA7Bh, CA90h and CA89h. Any other id uses word_a6cb.
+; B0DCh. Copies the icon for menu_id. The snake egg, the owl egg and the brooch take the source from CA7Bh, CA90h and CA89h. Any other id uses word_a6cb.
 equip_icon_draw:
 	ld a,(menu_id)
 	cp 00eh
@@ -2526,7 +2526,7 @@ icon_0f_source:
 	ld a,(0ca90h)
 	ld hl,icon_0f_table
 	jp lookup_word
-; B119h. Icon sources (X, Y) for item 0Fh.
+; B119h. Icon sources (X, Y) for the owl egg.
 icon_0f_table:
 	defw 0b090h,0b090h,0c090h,0d090h,0b0a0h,0c0a0h
 icon_10:
@@ -3326,7 +3326,7 @@ veto_0d:
 	ld (0caf1h),a
 	and a
 	ret
-; B6DFh. Carry set refuses item 0Dh here. CAF1h, D8A0h, gfx_id 29h or 2 and pagers 12h, 13h and 0Eh refuse it. Pagers 3, 7 and 0Ah refuse it on some screens.
+; B6DFh. Carry set refuses item 0Dh here. CAF1h, D8A0h, gfx_id 29h or 2, Prison B3, Prison B1, and Tower floor 30 refuse it. Zanzibar 3F, the Zanzibar rear, and the Tower rear refuse it on some screens.
 item_0d_veto:
 	ld a,(0caf1h)
 	or a
@@ -3340,33 +3340,33 @@ item_0d_veto:
 	cp 002h
 	jr z,refuse
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr z,refuse
-	cp 013h
+	cp zone_prison_b1
 	jr z,refuse
-	cp 00eh
+	cp zone_tower_floor_30
 	jr z,refuse
-	cp 003h
-	jr z,veto_pager_03
-	cp 007h
-	jr z,veto_pager_07
-	cp 00ah
-	jr z,veto_pager_0a
+	cp zone_zanzibar_3f
+	jr z,veto_zanzibar_3f
+	cp zone_zanzibar_rear
+	jr z,veto_zanzibar_rear
+	cp zone_tower_rear
+	jr z,veto_tower_rear
 	and a
 	ret
-veto_pager_03:
+veto_zanzibar_3f:
 	ld a,(screen_id)
 	cp 006h
 	jr z,refuse
 	and a
 	ret
-veto_pager_07:
+veto_zanzibar_rear:
 	ld a,(screen_id)
 	cp 010h
 	jr c,allow
 	cp 014h
 	ret
-veto_pager_0a:
+veto_tower_rear:
 	ld a,(screen_id)
 	cp 00bh
 	jr c,allow
@@ -3376,7 +3376,7 @@ veto_pager_0a:
 	jr c,allow
 	cp 012h
 	ret
-; B737h. Applies to item 2 only. Calls 096BAh with bank 04 paged, and carry from it refuses. Pager 0Eh then refuses screens below 4 and pager 0Fh refuses screen 0.
+; B737h. Applies to item 2 only. Calls 096BAh with bank 04 paged, and carry from it refuses. Tower floor 30 then refuses screens below 4 and the Tower roof refuses screen 0.
 equip_veto_room:
 	call refuse_2
 	ret nc
@@ -3386,10 +3386,10 @@ equip_veto_room:
 	ret c
 	ld b,004h
 	ld a,(pager_index)
-	cp 00eh
+	cp zone_tower_floor_30
 	jr z,veto_room_screen
 	ld b,001h
-	cp 00fh
+	cp zone_tower_roof
 	jr z,veto_room_screen
 	and a
 	ret

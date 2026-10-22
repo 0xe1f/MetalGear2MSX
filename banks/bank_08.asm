@@ -2699,7 +2699,7 @@ cutscene_follow:
 	ld hl,0cb03h
 	inc (hl)
 	ret
-; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on, sets cutscene_y to FFh and starts the next room: gfx_id 32h goes to cutscene_end_gfx32, any other room sets pos0 to 5Fh and pos1 to 80h with CA50h 1 and CA51h 8 and calls 08DE3h with 9.
+; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on, sets cutscene_y to FFh and starts the next room: gfx_id 32h goes to cutscene_end_gfx32, any other room sets pos0 to 5Fh and pos1 to 80h with CA50h 1 and CA51h 8 and calls 08DE3h with the Tower exterior.
 cutscene_end:
 	ld hl,cutscene_wait
 	dec (hl)
@@ -2719,9 +2719,9 @@ cutscene_end:
 	ld (0cb03h),a
 	ld a,080h
 	ld (0cb05h),a
-	ld a,009h
+	ld a,zone_tower_exterior
 	jp set_pager_08
-; BDD3h. Clears gfx_id, sets pos0 to 40h and pos1 to 90h with CA50h 3 and CA51h 8, calls 08DE3h with 0Ah and stores 0C30h at D418h and 4 at D41Eh.
+; BDD3h. Clears gfx_id, sets pos0 to 40h and pos1 to 90h with CA50h 3 and CA51h 8, calls 08DE3h with the Tower rear and stores 0C30h at D418h and 4 at D41Eh.
 cutscene_end_gfx32:
 	xor a
 	ld (0ca76h),a
@@ -2733,7 +2733,7 @@ cutscene_end_gfx32:
 	ld (0cb03h),a
 	ld a,090h
 	ld (0cb05h),a
-	ld a,00ah
+	ld a,zone_tower_rear
 	call set_pager_08
 	ld hl,00c30h
 	ld (0d418h),hl

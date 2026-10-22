@@ -1,0 +1,285 @@
+# Area grids
+
+`fill_d900` (bank 1E at `B8A5h`, one word per zone) fills `D900h`.
+Each byte of a zone's list is `cell0 * 16 + cell1`, and the list order is `screen_id`.
+`cell0` increases through the up edge and `cell1` through the right edge, so the top of each grid is up and the right is right.
+A cell written after the list's `FFh` is shown as the stored byte, not the running screen count.
+A room (`gfx_id` other than 0) uses the second table at `BA18h` instead. The zone stays selected. Which rooms sit on which zone is in `banks/zone.inc`.
+Zones that share one tile-set table: the Zanzibar exterior with the Tower exterior (`00`/`09`), the Zanzibar rear with the prison escape (`07`/`11`), and Tower floor 10 through the stairs (`0C`–`10`).
+
+Ids are in `banks/zone.inc`. The sheet for each one is `gfx/maps/zone_NN_<name>.png`.
+The sheet draws that zone's rooms under the map. A room is labeled with its gfx id, and a room of several screens keeps the layout from `BA18h`.
+
+| id | place |
+| -- | -- |
+| 00 | Zanzibar Building, exterior |
+| 01 | Zanzibar Building, 1F |
+| 02 | Zanzibar Building, 2F |
+| 03 | Zanzibar Building, 3F |
+| 04 | Zanzibar Building, 4F |
+| 05 | Zanzibar Building, B1 |
+| 06 | Zanzibar Building, B2 |
+| 07 | behind the Zanzibar Building, north toward the Tower (jungle, then desert) |
+| 08 | Zanzibar Building, B3 |
+| 09 | Tower Building, exterior |
+| 0A | behind the Tower Building |
+| 0B | Tower Building, floor 1 |
+| 0C | Tower Building, floor 10 |
+| 0D | Tower Building, floor 20 |
+| 0E | Tower Building, floor 30 |
+| 0F | Tower Building, roof |
+| 10 | Tower Building, stairs between floors |
+| 11 | prison escape |
+| 12 | prison, B3 |
+| 13 | prison, B1 |
+
+## Zone 00 — Zanzibar Building, exterior
+
+13 screens, count byte `0Dh`. Columns `6`–`8`, rows `1`–`6`.
+
+```
+ 81*  .. 81*
+  0A  0B  0C
+  07  08  09
+  04  05  06
+  01  02  03
+  ..  00  ..
+```
+
+## Zone 01 — Zanzibar Building, 1F
+
+23 screens, count byte `17h`. Columns `5`–`9`, rows `0`–`6`.
+
+```
+ 87*  ..  ..  .. 87*
+  12  13  14  15  16
+  0E  0F  10  11  ..
+  09  0A  0B  0C  0D
+  04  05  06  07  08
+  ..  00  01  02  03
+  .. 80*  .. 80*  ..
+```
+
+## Zone 02 — Zanzibar Building, 2F
+
+9 screens, count byte `09h`. Columns `6`–`8`, rows `2`–`4`.
+
+```
+  06  07  08
+  03  04  05
+  00  01  02
+```
+
+## Zone 03 — Zanzibar Building, 3F
+
+21 screens, count byte `15h`. Columns `5`–`9`, rows `1`–`5`.
+
+```
+  ..  11  12  13  14
+  ..  0D  0E  0F  10
+  08  09  0A  0B  0C
+  03  04  05  06  07
+  ..  ..  00  01  02
+```
+
+## Zone 04 — Zanzibar Building, 4F
+
+24 screens, count byte `18h`. Columns `5`–`9`, rows `1`–`5`.
+
+```
+  14  15  16  17  ..
+  0F  10  11  12  13
+  0A  0B  0C  0D  0E
+  05  06  07  08  09
+  00  01  02  03  04
+```
+
+## Zone 05 — Zanzibar Building, B1
+
+9 screens, count byte `09h`. Columns `6`–`8`, rows `2`–`4`.
+
+```
+  06  07  08
+  03  04  05
+  00  01  02
+```
+
+## Zone 06 — Zanzibar Building, B2
+
+36 screens, count byte `24h`. Columns `5`–`9`, rows `2`–`C`.
+
+```
+  21  22  23  ..  ..
+  1C  1D  1E  1F  20
+  1A  ..  ..  ..  1B
+  18  ..  ..  ..  19
+  16  ..  ..  ..  17
+  14  ..  ..  ..  15
+  12  ..  ..  ..  13
+  0F  ..  ..  10  11
+  0A  0B  0C  0D  0E
+  05  06  07  08  09
+  00  01  02  03  04
+```
+
+## Zone 07 — behind the Zanzibar Building
+
+21 screens, count byte `15h`. Columns `5`–`9`, rows `0`–`A`.
+
+```
+  ..  .. 89*  ..  ..
+  ..  ..  14  ..  ..
+  ..  ..  12  13  ..
+  ..  ..  10  11  ..
+  ..  ..  0F  ..  ..
+  ..  ..  0E  ..  ..
+  0C  ..  0D  ..  ..
+  0A  ..  0B  ..  ..
+  05  06  07  08  09
+  00  01  02  03  04
+ 81*  ..  ..  .. 81*
+```
+
+## Zone 08 — Zanzibar Building, B3
+
+16 screens, count byte `10h`. Columns `5`–`7`, rows `1`–`B`.
+
+```
+  ..  ..  0F
+  ..  ..  0E
+  ..  ..  0D
+  ..  ..  0C
+  ..  ..  0B
+  ..  ..  0A
+  07  08  09
+  ..  05  06
+  ..  03  04
+  ..  01  02
+  ..  ..  00
+```
+
+## Zone 09 — Tower Building, exterior
+
+5 screens, count byte `05h`. Columns `6`–`8`, rows `0`–`2`.
+
+```
+  03  04  ..
+  00  01  02
+  .. 87*  ..
+```
+
+## Zone 0A — behind the Tower Building
+
+25 screens, count byte `19h`. Columns `4`–`A`, rows `0`–`6`.
+
+```
+  15  ..  ..  ..  16  17  18
+  10  11  ..  ..  12  13  14
+  0B  0C  ..  ..  0D  0E  0F
+  05  06  07  08  09  0A  ..
+  ..  ..  04  ..  ..  ..  ..
+  ..  ..  00  01  02  03  ..
+  ..  .. 8B*  ..  ..  ..  ..
+```
+
+## Zone 0B — Tower Building, floor 1
+
+9 screens, count byte `09h`. Columns `6`–`8`, rows `2`–`5`.
+
+```
+ 8A*  ..  ..
+  06  07  08
+  03  04  05
+  00  01  02
+```
+
+## Zone 0C — Tower Building, floor 10
+
+9 screens, count byte `09h`. Columns `5`–`8`, rows `2`–`4`.
+
+```
+  ..  06  07  08
+  02  03  04  05
+  00  01  ..  ..
+```
+
+## Zone 0D — Tower Building, floor 20
+
+7 screens, count byte `07h`. Columns `5`–`8`, rows `3`–`5`.
+
+```
+  ..  ..  05  06
+  ..  02  03  04
+ 90*  00  01  ..
+```
+
+## Zone 0E — Tower Building, floor 30
+
+6 screens, count byte `06h`. Columns `5`–`7`, rows `1`–`3`.
+
+```
+  ..  04  05
+  02  03  ..
+  00  01  ..
+```
+
+## Zone 0F — Tower Building, roof
+
+5 screens, count byte `05h`. Columns `5`–`7`, rows `2`–`4`.
+
+```
+  ..  03  04
+  ..  01  02
+ 8E*  00  ..
+```
+
+## Zone 10 — Tower Building, stairs
+
+4 screens, count byte `04h`. Columns `5`–`6`, rows `2`–`3`.
+
+```
+  02  03
+  00  01
+```
+
+## Zone 11 — prison escape
+
+6 screens, count byte `06h`. Columns `6`–`7`, rows `1`–`5`.
+
+```
+  ..  05
+  ..  04
+  ..  03
+  ..  02
+  00  01
+```
+
+## Zone 12 — prison, B3
+
+20 screens, count byte `14h`. Columns `6`–`A`, rows `1`–`C`.
+
+```
+  ..  13  ..  ..  ..
+  ..  12  ..  ..  ..
+  ..  11  ..  ..  ..
+  ..  10  ..  ..  ..
+  ..  0F  ..  ..  ..
+  ..  0E  ..  ..  ..
+  ..  0D  ..  ..  ..
+  ..  0C  ..  ..  ..
+  09  0A  0B  ..  ..
+  05  06  07  08  ..
+  ..  01  02  03  04
+  ..  ..  ..  00  ..
+```
+
+## Zone 13 — prison, B1
+
+6 screens, count byte `06h`. Columns `7`–`8`, rows `1`–`4`.
+
+```
+  ..  05
+  ..  04
+  02  03
+  00  01
+```

@@ -4904,7 +4904,7 @@ pat_ff:
 	ld (0d514h),a
 st4_b:
 	jp state_4
-; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. equipped_item of 0Fh and CA90h of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
+; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. The owl egg and CA90h of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
 scr_0e:
 	ld a,(screen_id)
 	cp 00eh
@@ -4925,7 +4925,7 @@ scr_0e:
 	cp 00eh
 	ret nz
 	ld a,(equipped_item)
-	cp equip_egg15
+	cp equip_owl_egg
 	ret nz
 	ld a,(0ca90h)
 	cp 005h

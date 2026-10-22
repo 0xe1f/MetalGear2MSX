@@ -1,7 +1,7 @@
-; Banks 1Dh and 1Eh at 8000h and A000h. page_pair_1d maps them over banks 19h and 1Ah for the pagers whose gfx18_map byte is 2: pager_index 03h, 05h, 06h, and 0Ch to 10h.
+; Banks 1Dh and 1Eh at 8000h and A000h. page_pair_1d maps them over banks 19h and 1Ah for the pagers whose gfx18_map byte is 2: pager_index 03h (Zanzibar 3F), 05h (Zanzibar B1), 06h (Zanzibar B2), and 0Ch to 10h (Tower floors 10, 20, and 30, the roof, and the stairs).
 ; The addresses in the tables of bank 18h (tile_set_lists, screen_lists) mean these banks for those pagers.
 
-; 8000h. Screen record list for pager_index 03h. 21 records of 37 bytes: a first byte that indexes tile_sets_pager_03, then 36 tile ids in rows of 6.
+; 8000h. Screen record list for pager_index 03h (Zanzibar 3F). 21 records of 37 bytes: a first byte that indexes tile_sets_pager_03, then 36 tile ids in rows of 6.
 screens_pager_03:
 	defb 000h                      ; screen 00h
 	defb 006h,01eh,026h,026h,026h,02bh
@@ -150,7 +150,7 @@ screens_pager_03:
 	defb 072h,027h,007h,027h,02ch,004h
 	defb 046h,07fh,07eh,07fh,048h,004h
 	defb 055h,06fh,080h,06fh,003h,004h
-; 8309h. Screen record list for pager_index 05h. 9 records of 37 bytes: a first byte that indexes tile_sets_pager_05, then 36 tile ids in rows of 6.
+; 8309h. Screen record list for pager_index 05h (Zanzibar B1). 9 records of 37 bytes: a first byte that indexes tile_sets_pager_05, then 36 tile ids in rows of 6.
 screens_pager_05:
 	defb 000h                      ; screen 00h
 	defb 040h,018h,035h,019h,041h,013h
@@ -215,7 +215,7 @@ screens_pager_05:
 	defb 038h,057h,044h,00fh,00fh,017h
 	defb 01bh,021h,01fh,00fh,00fh,017h
 	defb 026h,048h,009h,02ah,048h,00ah
-; 8456h. Screen record list for pager_index 06h. 36 records of 37 bytes: a first byte that indexes tile_sets_pager_06, then 36 tile ids in rows of 6.
+; 8456h. Screen record list for pager_index 06h (Zanzibar B2). 36 records of 37 bytes: a first byte that indexes tile_sets_pager_06, then 36 tile ids in rows of 6.
 screens_pager_06:
 	defb 001h                      ; screen 00h
 	defb 054h,051h,056h,057h,05ch,084h
@@ -469,7 +469,7 @@ screens_pager_06:
 	defb 009h,009h,009h,0a3h,025h,07dh
 	defb 049h,0a6h,0a7h,0abh,021h,07eh
 	defb 028h,081h,082h,088h,02ch,07dh
-; 898Ah. Screen record list for pager_index 0Ch. 9 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
+; 898Ah. Screen record list for pager_index 0Ch (Tower floor 10). 9 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
 screens_pager_0c:
 	defb 002h                      ; screen 00h
 	defb 000h,024h,00ch,025h,000h,000h
@@ -534,7 +534,7 @@ screens_pager_0c:
 	defb 00eh,00eh,00eh,00eh,00eh,00fh
 	defb 008h,01fh,008h,008h,01fh,009h
 	defb 011h,011h,011h,011h,011h,013h
-; 8AD7h. Screen record list for pager_index 0Dh. 7 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
+; 8AD7h. Screen record list for pager_index 0Dh (Tower floor 20). 7 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
 screens_pager_0d:
 	defb 002h                      ; screen 00h
 	defb 017h,022h,01bh,028h,01fh,023h
@@ -585,7 +585,7 @@ screens_pager_0d:
 	defb 051h,04ah,04ah,040h,021h,044h
 	defb 042h,059h,04ah,03fh,03ch,047h
 	defb 057h,052h,054h,055h,049h,058h
-; 8BDAh. Screen record list for pager_index 0Eh. 6 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
+; 8BDAh. Screen record list for pager_index 0Eh (Tower floor 30). 6 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
 screens_pager_0e:
 	defb 002h                      ; screen 00h
 	defb 000h,024h,00ch,025h,000h,000h
@@ -629,7 +629,7 @@ screens_pager_0e:
 	defb 00fh,060h,00dh,00fh,060h,00dh
 	defb 079h,06dh,078h,079h,06dh,061h
 	defb 063h,06bh,063h,063h,06bh,066h
-; 8CB8h. Screen record list for pager_index 0Fh. 5 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
+; 8CB8h. Screen record list for pager_index 0Fh (Tower roof). 5 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
 screens_pager_0f:
 	defb 002h                      ; screen 00h
 	defb 017h,022h,01bh,017h,01fh,023h
@@ -666,7 +666,7 @@ screens_pager_0f:
 	defb 012h,011h,012h,010h,012h,009h
 	defb 011h,012h,012h,012h,011h,00ah
 	defb 020h,021h,022h,023h,012h,009h
-; 8D71h. Screen record list for pager_index 10h. 4 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
+; 8D71h. Screen record list for pager_index 10h (Tower stairs). 4 records of 37 bytes: a first byte that indexes tile_sets_pager_0c, then 36 tile ids in rows of 6.
 screens_pager_10:
 	defb 002h                      ; screen 00h
 	defb 000h,024h,00ch,025h,000h,000h

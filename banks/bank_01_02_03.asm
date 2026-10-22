@@ -5280,8 +5280,8 @@ b0ad_06:
 	call 0b0adh
 back_b2:
 	jp page_123
-; 804Eh. Fill 100h bytes at D900h with FFh. gfx_id 0 indexes the list at
-; B8A5h by the pager. Any other gfx_id indexes BA18h by gfx_id - 1. Each
+; 804Eh. Fill 100h bytes at D900h with FFh. gfx_id 0 indexes the zone's list at
+; B8A5h. Any other gfx_id is a room and indexes BA18h by gfx_id - 1. Each
 ; byte is an index that receives the running count. After FFh, pairs of
 ; index and value are stored until another FFh.
 fill_d900:
@@ -11873,8 +11873,8 @@ warp_go:
 ; A931h. Handler 11h. op_id becomes 2 and pos0 advances by 4 until it
 ; reaches BEh. CB5Ah above 1 reloads pos0 with 20h and counts down.
 ; At 0, pos0 becomes 50h and pos1 becomes 90h, and the handler advances.
-; Pager 13h switches to pager 12h. Any other pager stores cell 5, 8 and
-; switches to pager 6.
+; Prison B1 switches to prison B3. Any other pager stores cell 5, 8 and
+; switches to Zanzibar B2.
 slide_be:
 	ld a,002h
 	ld (op_id),a
@@ -11900,17 +11900,17 @@ slide_done:
 	inc hl
 	ld (hl),000h
 	ld a,(pager_index)
-	cp 013h
-	jr z,slide_12
+	cp zone_prison_b1
+	jr z,slide_prison_b3
 	ld a,005h
 	ld (cell0),a
 	ld a,008h
 	ld (cell1),a
-	ld a,006h
+	ld a,zone_zanzibar_b2
 	call set_pager
 	jp 06a3ch
-slide_12:
-	ld a,012h
+slide_prison_b3:
+	ld a,zone_prison_b3
 	jp set_pager
 ; A977h. Handler 12h. Clear CB31h and load the handler record.
 drop_cb31:
@@ -12425,7 +12425,7 @@ b8_hi:
 	ld b,002h
 	jp store_cb28
 ; ACD8h. Handler 16h. phase set calls 079A3h, then pos0 counts down.
-; pos0 at least CAA7h returns. CAA5h 0 switches to pager 0Bh with pos0 9Fh
+; pos0 at least CAA7h returns. CAA5h 0 switches to Tower floor 1 with pos0 9Fh
 ; and pos1 68h. CAA5h 4 stores 2Fh at pos0. Any other value sets seq_id
 ; to 6. All three set handler 0Ah.
 retreat:
@@ -12460,7 +12460,7 @@ ret_pager:
 	ld (hl),002h
 	inc hl
 	ld (hl),008h
-	ld a,00bh
+	ld a,zone_tower_floor_1
 	call set_pager
 	ld hl,09f00h
 	ld (pos0_frac),hl

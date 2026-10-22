@@ -1,7 +1,7 @@
-; Banks 1Bh and 1Ch at 8000h and A000h. page_pair_1b maps them over banks 19h and 1Ah for the pagers whose gfx18_map byte is 1: pager_index 01h, 04h, and 12h.
+; Banks 1Bh and 1Ch at 8000h and A000h. page_pair_1b maps them over banks 19h and 1Ah for the pagers whose gfx18_map byte is 1: pager_index 01h (Zanzibar 1F), 04h (Zanzibar 4F), and 12h (Prison B3).
 ; The addresses in the tables of bank 18h (tile_set_lists, screen_lists) mean these banks for those pagers.
 
-; 8000h. Screen record list for pager_index 01h. 23 records of 37 bytes: a first byte that indexes tile_sets_pager_01, then 36 tile ids in rows of 6.
+; 8000h. Screen record list for pager_index 01h (Zanzibar 1F). 23 records of 37 bytes: a first byte that indexes tile_sets_pager_01, then 36 tile ids in rows of 6.
 screens_pager_01:
 	defb 000h                      ; screen 00h
 	defb 023h,027h,02ch,02bh,026h,02bh
@@ -164,7 +164,7 @@ screens_pager_01:
 	defb 082h,098h,09ah,08dh,08eh,095h
 	defb 082h,09ch,09bh,08ah,08fh,095h
 	defb 01ah,01bh,03fh,040h,014h,0b3h
-; 8353h. Screen record list for pager_index 04h. 24 records of 37 bytes: a first byte that indexes tile_sets_pager_04, then 36 tile ids in rows of 6.
+; 8353h. Screen record list for pager_index 04h (Zanzibar 4F). 24 records of 37 bytes: a first byte that indexes tile_sets_pager_04, then 36 tile ids in rows of 6.
 screens_pager_04:
 	defb 000h                      ; screen 00h
 	defb 020h,0c7h,021h,008h,009h,009h
@@ -334,7 +334,7 @@ screens_pager_04:
 	defb 019h,039h,040h,041h,042h,004h
 	defb 019h,039h,044h,045h,046h,004h
 	defb 002h,03ah,039h,039h,031h,004h
-; 86CBh. Screen record list for pager_index 12h. 22 records of 37 bytes: a first byte that indexes tile_sets_pager_12, then 36 tile ids in rows of 6.
+; 86CBh. Screen record list for pager_index 12h (Prison B3). 22 records of 37 bytes: a first byte that indexes tile_sets_pager_12, then 36 tile ids in rows of 6.
 screens_pager_12:
 	defb 000h                      ; screen 00h
 	defb 077h,003h,003h,003h,003h,083h

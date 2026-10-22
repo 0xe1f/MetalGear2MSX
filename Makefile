@@ -6,6 +6,7 @@
 #   make banks      extract leftover 8 KiB bins / drop migrated ones
 #   make music      BGM Ogg files in music/ (runs the game's sound driver)
 #   make sfx        SFX Ogg files in sfx/
+#   make gfx        Zone contact sheets in gfx/maps/ (zone_NN_<region>.png)
 #
 # Prerequisite: tools/sjasmplus (tools/workbench/bin/install-sjasmplus)
 
@@ -15,8 +16,8 @@ SRC      := MetalGear2.asm
 OUT      := MetalGear2.rom
 SHA1FILE := MetalGear2.sha1
 
-# Needs MetalGear2.rom (make) and ffmpeg.
-.PHONY: banks music sfx
+# Needs MetalGear2.rom (make). music and sfx also need ffmpeg.
+.PHONY: banks music sfx gfx
 banks:
 	tools/workbench/msx/split-rom.sh
 
@@ -25,3 +26,6 @@ music:
 
 sfx:
 	python3 tools/psgplay.py --sfx
+
+gfx:
+	python3 tools/maps.py
