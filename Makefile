@@ -6,7 +6,7 @@
 #   make banks      extract leftover 8 KiB bins / drop migrated ones
 #   make music      BGM Ogg files in snd/music/ (runs the game's sound driver)
 #   make sfx        SFX Ogg files in snd/sfx/
-#   make gfx        Zone sheets: gfx/maps/, gfx/tilesets/, gfx/metatiles/ (zone_NN_<region>.png)
+#   make gfx        Zone sheets (gfx/maps/, gfx/tilesets/, gfx/metatiles/) and gfx/fonts/
 #
 # Prerequisite: tools/sjasmplus (tools/workbench/bin/install-sjasmplus)
 
@@ -30,3 +30,4 @@ sfx:
 gfx:
 	python3 tools/maps.py
 	python3 tools/tiles.py
+	python3 tools/fonts.py

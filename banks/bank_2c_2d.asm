@@ -1357,134 +1357,1030 @@ unrefd_92b8:
 ; BADBh. 128 kanji of 1 bitplane (8 bytes each). glyphs_y40 draws them at Y 40h.
 ; An F8h text byte takes the next byte as the index. The character is the comment.
 glyphs_badb:
-	defb 010h,010h,07fh,010h,02eh,024h,044h,05fh			; 左
-	defb 02ah,02ah,05fh,0cah,05fh,048h,04ah,051h			; 供
-	defb 008h,03eh,014h,07fh,01ch,01dh,050h,04fh			; 意
-	defb 000h,044h,054h,04ch,064h,04ch,092h,021h			; 以
-	defb 010h,010h,07fh,010h,03fh,031h,051h,05fh			; 右
-	defb 008h,008h,03eh,02ah,07fh,014h,022h,041h			; 央
-	defb 008h,03eh,014h,07fh,022h,03eh,022h,03eh			; 音
-	defb 000h,07fh,008h,00ch,00ah,008h,008h,008h			; 下
-	defb 000h,028h,02bh,04eh,0a8h,028h,029h,027h			; 化
-	defb 008h,049h,02ah,008h,008h,014h,022h,041h			; 火
-	defb 07eh,008h,0bdh,0bdh,0bdh,0bdh,081h,0ffh			; 画
-	defb 008h,014h,03eh,041h,03eh,010h,022h,03eh			; 会
-	defb 03eh,03eh,03eh,01ch,036h,055h,014h,02ch			; 界
-	defb 024h,03ch,04ch,036h,015h,024h,024h,044h			; 外
-	defb 03ch,024h,068h,018h,066h,0bdh,024h,03ch			; 各
-	defb 02ah,07fh,041h,03eh,00ch,07fh,008h,018h			; 学
-	defb 000h,018h,024h,042h,0bdh,014h,024h,04ch			; 分
-	defb 01ch,024h,07fh,05eh,052h,054h,051h,08fh			; 危
-	defb 008h,010h,03eh,024h,024h,07fh,014h,022h			; 兵
-	defb 020h,03eh,040h,03eh,002h,02ah,012h,069h			; 気
-	defb 048h,05fh,0f2h,06ah,0dah,064h,0d6h,049h			; 救
-	defb 014h,03eh,01ch,01ch,07fh,02ah,05dh,03eh			; 基
-	defb 07fh,049h,07fh,03eh,03eh,008h,07fh,008h			; 軍
-	defb 022h,002h,072h,027h,062h,002h,072h,072h			; 計
-	defb 03eh,022h,03eh,022h,03eh,03eh,015h,067h			; 見
-	defb 008h,07fh,01ch,01ch,000h,03eh,022h,03eh			; 言
-	defb 009h,03eh,00ch,07fh,018h,02eh,04eh,00eh			; 者
-	defb 018h,024h,042h,0bdh,000h,07eh,042h,07eh			; 合
-	defb 018h,024h,05ah,081h,07eh,002h,004h,038h			; 今
-	defb 07fh,049h,07fh,049h,05dh,06bh,049h,07fh			; 園
-	defb 008h,07fh,055h,024h,043h,03eh,008h,07fh			; 空
-	defb 028h,028h,05fh,0e4h,046h,044h,046h,044h			; 作
-	defb 000h,008h,008h,008h,02eh,028h,028h,07fh			; 止
-	defb 000h,074h,024h,0f4h,028h,07ah,0a9h,02fh			; 私
-	defb 028h,02fh,078h,02fh,030h,06fh,02fh,02fh			; 司
-	defb 000h,008h,008h,07fh,008h,008h,008h,03eh			; 士
-	defb 000h,07fh,014h,03dh,06eh,014h,025h,043h			; 死
-	defb 000h,008h,04fh,015h,004h,02ch,04ah,011h			; 次
-	defb 008h,07fh,02ah,03eh,07fh,03eh,008h,018h			; 事
-	defb 008h,03eh,022h,03eh,022h,03eh,022h,03eh			; 自
-	defb 004h,0ffh,0a4h,0ffh,0a2h,0bfh,0eah,006h			; 時
-	defb 084h,048h,011h,0dfh,000h,01eh,052h,09eh			; 治
-	defb 008h,07fh,05dh,010h,03eh,03eh,008h,07fh			; 室
-	defb 022h,072h,012h,027h,072h,022h,022h,02fh			; 社
-	defb 02eh,0a2h,0aah,0aah,0eah,0a4h,02ah,031h			; 収
-	defb 072h,004h,07fh,07ah,04ah,04ah,04ah,092h			; 所
-	defb 008h,008h,008h,00eh,008h,008h,008h,07fh			; 上
-	defb 00eh,04eh,0ffh,068h,05fh,08bh,015h,02bh			; 場
-	defb 008h,02ah,02ah,03eh,008h,049h,049h,07fh			; 出
-	defb 000h,010h,01ah,055h,050h,050h,091h,00eh			; 心
-	defb 008h,07fh,03eh,03eh,03eh,000h,07fh,022h			; 真
-	defb 008h,03ch,025h,03eh,024h,07fh,014h,06ch			; 身
-	defb 008h,008h,009h,07eh,01ch,02ah,049h,018h			; 水
-	defb 000h,02ah,02ah,07fh,02ah,02eh,020h,03fh			; 世
-	defb 000h,03eh,014h,07fh,055h,067h,041h,07fh			; 西
-	defb 0a1h,0f9h,0a5h,075h,025h,0fdh,0a9h,0abh			; 制
-	defb 028h,03eh,048h,008h,03eh,008h,008h,07fh			; 生
-	defb 0f8h,04fh,05ah,06ah,0cah,0d4h,0e6h,089h			; 政
-	defb 055h,024h,07fh,074h,075h,022h,072h,025h			; 戦
-	defb 08ah,05fh,01fh,0d2h,02dh,05eh,092h,09eh			; 潜
-	defb 008h,03eh,008h,03eh,03eh,004h,07fh,014h			; 専
-	defb 03eh,004h,008h,07fh,008h,008h,018h,008h			; 子
-	defb 022h,07fh,000h,075h,075h,075h,075h,053h			; 前
-	defb 008h,014h,022h,07fh,008h,03eh,008h,07fh			; 全
-	defb 000h,05eh,06ah,0aeh,06ah,0aeh,02ah,0dfh			; 狙
-	defb 03eh,022h,03eh,008h,02eh,028h,058h,047h			; 足
-	defb 01ch,024h,068h,017h,069h,01ah,004h,038h			; 多
-	defb 024h,024h,05fh,0c4h,04eh,055h,04eh,044h			; 体
-	defb 000h,008h,008h,07fh,008h,014h,022h,041h			; 大
-	defb 000h,004h,057h,0fdh,055h,076h,051h,08fh			; 地
-	defb 000h,008h,07fh,049h,07fh,008h,008h,008h			; 中
-	defb 084h,05fh,004h,0c4h,00eh,004h,044h,09fh			; 注
-	defb 008h,028h,07fh,051h,075h,053h,071h,006h			; 的
-	defb 000h,038h,008h,008h,014h,014h,022h,041h			; 入
-	defb 008h,07fh,03eh,03eh,03eh,01ch,02ah,049h			; 東
-	defb 08ah,05fh,004h,0ceh,04eh,04eh,060h,09fh			; 道
-	defb 044h,06eh,074h,0afh,022h,06fh,0aah,026h			; 将
-	defb 02eh,04eh,0bfh,042h,0bfh,032h,02ah,026h			; 得
-	defb 008h,07fh,049h,055h,063h,041h,041h,043h			; 内
-	defb 03eh,02ah,03eh,02ah,07fh,011h,021h,04eh			; 男
-	defb 008h,07fh,008h,07fh,055h,05dh,05dh,04bh			; 南
-	defb 010h,010h,07fh,014h,024h,07ch,00eh,032h			; 女
-	defb 000h,008h,008h,008h,008h,014h,022h,041h			; 人
-	defb 020h,03eh,048h,03eh,028h,07fh,008h,008h			; 年
-	defb 045h,05fh,0e4h,05fh,05fh,05fh,04ah,046h			; 博
-	defb 000h,008h,008h,02ah,02ah,049h,008h,018h			; 小
-	defb 07ah,02dh,036h,063h,01ch,03eh,015h,067h			; 発
-	defb 010h,064h,0ffh,075h,075h,075h,029h,072h			; 動
-	defb 008h,07fh,01ch,07fh,029h,066h,02ah,031h			; 表
-	defb 000h,07fh,05dh,041h,05dh,055h,05dh,043h			; 同
-	defb 075h,004h,0ffh,024h,034h,0a5h,0b3h,0c1h			; 武
-	defb 020h,077h,055h,0feh,005h,075h,057h,074h			; 部
-	defb 048h,07fh,0adh,025h,077h,0ebh,025h,022h			; 物
-	defb 000h,008h,07fh,014h,014h,008h,014h,063h			; 文
-	defb 008h,02eh,028h,07fh,02ah,049h,006h,038h			; 歩
-	defb 02eh,02ah,04eh,0c4h,05fh,04eh,055h,055h			; 保
-	defb 008h,07fh,010h,01eh,012h,012h,02ah,044h			; 方
-	defb 084h,05fh,004h,0dfh,004h,00ah,053h,09dh			; 法
-	defb 014h,014h,015h,076h,014h,014h,035h,057h			; 北
-	defb 008h,0feh,0c8h,0ffh,0c8h,0dch,02ah,049h			; 味
-	defb 07eh,042h,07eh,048h,07eh,044h,055h,062h			; 民
-	defb 018h,024h,07eh,081h,07eh,05ah,06ah,008h			; 命
-	defb 00fh,011h,02ah,004h,01fh,071h,011h,01fh			; 名
-	defb 000h,07eh,042h,07eh,042h,07eh,042h,07eh			; 目
-	defb 008h,07fh,020h,03eh,022h,03eh,03eh,03eh			; 直
-	defb 008h,07fh,049h,05dh,055h,05dh,05dh,043h			; 間
-	defb 077h,055h,077h,041h,041h,041h,041h,043h			; 門
-	defb 010h,0ffh,028h,04eh,0d6h,04ah,044h,05bh			; 夜
-	defb 07fh,055h,052h,07fh,023h,072h,022h,076h			; 野
-	defb 020h,0feh,020h,03ch,07ch,0bch,024h,02ch			; 有
-	defb 008h,07fh,041h,02ah,014h,03eh,055h,01ch			; 容
-	defb 03fh,029h,03fh,029h,03fh,029h,029h,04bh			; 用
-	defb 008h,07fh,02ah,02ah,07fh,01ch,02ah,049h			; 来
-	defb 046h,0aah,054h,0aah,0f1h,04eh,0eah,0eeh			; 絡
-	defb 000h,008h,07fh,008h,01ch,02ah,05dh,008h			; 本
-	defb 00eh,0eeh,04eh,0eeh,044h,06eh,084h,01fh			; 理
-	defb 010h,010h,07fh,011h,011h,021h,021h,046h			; 力
-	defb 008h,02ah,01ch,03fh,001h,03fh,001h,03fh			; 当
-	defb 008h,07fh,022h,022h,022h,022h,024h,07fh			; 立
-	defb 00eh,0eah,0feh,0e4h,0eah,0ffh,0eah,00eh			; 略
-	defb 008h,014h,03eh,041h,03eh,00ah,00ch,008h			; 令
-	defb 004h,04ah,01fh,000h,01fh,025h,046h,004h			; 冷
-	defb 008h,03eh,014h,055h,000h,02ah,029h,046h			; 恋
-	defb 084h,05fh,004h,0dfh,05fh,04eh,064h,09fh			; 連
-	defb 0e7h,0a9h,0f6h,046h,079h,0cfh,0e9h,08fh			; 路
-	defb 09eh,044h,01eh,0deh,05eh,05eh,072h,0bfh			; 通
-	defb 008h,068h,009h,07eh,01ch,02ah,049h,018h			; 氷
-	defb 008h,07fh,041h,014h,07fh,024h,018h,036h			; 安
+	defb %00010000			; 左
+	defb %00010000
+	defb %01111111
+	defb %00010000
+	defb %00101110
+	defb %00100100
+	defb %01000100
+	defb %01011111
+	defb %00101010			; 供
+	defb %00101010
+	defb %01011111
+	defb %11001010
+	defb %01011111
+	defb %01001000
+	defb %01001010
+	defb %01010001
+	defb %00001000			; 意
+	defb %00111110
+	defb %00010100
+	defb %01111111
+	defb %00011100
+	defb %00011101
+	defb %01010000
+	defb %01001111
+	defb %00000000			; 以
+	defb %01000100
+	defb %01010100
+	defb %01001100
+	defb %01100100
+	defb %01001100
+	defb %10010010
+	defb %00100001
+	defb %00010000			; 右
+	defb %00010000
+	defb %01111111
+	defb %00010000
+	defb %00111111
+	defb %00110001
+	defb %01010001
+	defb %01011111
+	defb %00001000			; 央
+	defb %00001000
+	defb %00111110
+	defb %00101010
+	defb %01111111
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %00001000			; 音
+	defb %00111110
+	defb %00010100
+	defb %01111111
+	defb %00100010
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00000000			; 下
+	defb %01111111
+	defb %00001000
+	defb %00001100
+	defb %00001010
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00000000			; 化
+	defb %00101000
+	defb %00101011
+	defb %01001110
+	defb %10101000
+	defb %00101000
+	defb %00101001
+	defb %00100111
+	defb %00001000			; 火
+	defb %01001001
+	defb %00101010
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %01111110			; 画
+	defb %00001000
+	defb %10111101
+	defb %10111101
+	defb %10111101
+	defb %10111101
+	defb %10000001
+	defb %11111111
+	defb %00001000			; 会
+	defb %00010100
+	defb %00111110
+	defb %01000001
+	defb %00111110
+	defb %00010000
+	defb %00100010
+	defb %00111110
+	defb %00111110			; 界
+	defb %00111110
+	defb %00111110
+	defb %00011100
+	defb %00110110
+	defb %01010101
+	defb %00010100
+	defb %00101100
+	defb %00100100			; 外
+	defb %00111100
+	defb %01001100
+	defb %00110110
+	defb %00010101
+	defb %00100100
+	defb %00100100
+	defb %01000100
+	defb %00111100			; 各
+	defb %00100100
+	defb %01101000
+	defb %00011000
+	defb %01100110
+	defb %10111101
+	defb %00100100
+	defb %00111100
+	defb %00101010			; 学
+	defb %01111111
+	defb %01000001
+	defb %00111110
+	defb %00001100
+	defb %01111111
+	defb %00001000
+	defb %00011000
+	defb %00000000			; 分
+	defb %00011000
+	defb %00100100
+	defb %01000010
+	defb %10111101
+	defb %00010100
+	defb %00100100
+	defb %01001100
+	defb %00011100			; 危
+	defb %00100100
+	defb %01111111
+	defb %01011110
+	defb %01010010
+	defb %01010100
+	defb %01010001
+	defb %10001111
+	defb %00001000			; 兵
+	defb %00010000
+	defb %00111110
+	defb %00100100
+	defb %00100100
+	defb %01111111
+	defb %00010100
+	defb %00100010
+	defb %00100000			; 気
+	defb %00111110
+	defb %01000000
+	defb %00111110
+	defb %00000010
+	defb %00101010
+	defb %00010010
+	defb %01101001
+	defb %01001000			; 救
+	defb %01011111
+	defb %11110010
+	defb %01101010
+	defb %11011010
+	defb %01100100
+	defb %11010110
+	defb %01001001
+	defb %00010100			; 基
+	defb %00111110
+	defb %00011100
+	defb %00011100
+	defb %01111111
+	defb %00101010
+	defb %01011101
+	defb %00111110
+	defb %01111111			; 軍
+	defb %01001001
+	defb %01111111
+	defb %00111110
+	defb %00111110
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00100010			; 計
+	defb %00000010
+	defb %01110010
+	defb %00100111
+	defb %01100010
+	defb %00000010
+	defb %01110010
+	defb %01110010
+	defb %00111110			; 見
+	defb %00100010
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00111110
+	defb %00010101
+	defb %01100111
+	defb %00001000			; 言
+	defb %01111111
+	defb %00011100
+	defb %00011100
+	defb %00000000
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00001001			; 者
+	defb %00111110
+	defb %00001100
+	defb %01111111
+	defb %00011000
+	defb %00101110
+	defb %01001110
+	defb %00001110
+	defb %00011000			; 合
+	defb %00100100
+	defb %01000010
+	defb %10111101
+	defb %00000000
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %00011000			; 今
+	defb %00100100
+	defb %01011010
+	defb %10000001
+	defb %01111110
+	defb %00000010
+	defb %00000100
+	defb %00111000
+	defb %01111111			; 園
+	defb %01001001
+	defb %01111111
+	defb %01001001
+	defb %01011101
+	defb %01101011
+	defb %01001001
+	defb %01111111
+	defb %00001000			; 空
+	defb %01111111
+	defb %01010101
+	defb %00100100
+	defb %01000011
+	defb %00111110
+	defb %00001000
+	defb %01111111
+	defb %00101000			; 作
+	defb %00101000
+	defb %01011111
+	defb %11100100
+	defb %01000110
+	defb %01000100
+	defb %01000110
+	defb %01000100
+	defb %00000000			; 止
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00101110
+	defb %00101000
+	defb %00101000
+	defb %01111111
+	defb %00000000			; 私
+	defb %01110100
+	defb %00100100
+	defb %11110100
+	defb %00101000
+	defb %01111010
+	defb %10101001
+	defb %00101111
+	defb %00101000			; 司
+	defb %00101111
+	defb %01111000
+	defb %00101111
+	defb %00110000
+	defb %01101111
+	defb %00101111
+	defb %00101111
+	defb %00000000			; 士
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00111110
+	defb %00000000			; 死
+	defb %01111111
+	defb %00010100
+	defb %00111101
+	defb %01101110
+	defb %00010100
+	defb %00100101
+	defb %01000011
+	defb %00000000			; 次
+	defb %00001000
+	defb %01001111
+	defb %00010101
+	defb %00000100
+	defb %00101100
+	defb %01001010
+	defb %00010001
+	defb %00001000			; 事
+	defb %01111111
+	defb %00101010
+	defb %00111110
+	defb %01111111
+	defb %00111110
+	defb %00001000
+	defb %00011000
+	defb %00001000			; 自
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00000100			; 時
+	defb %11111111
+	defb %10100100
+	defb %11111111
+	defb %10100010
+	defb %10111111
+	defb %11101010
+	defb %00000110
+	defb %10000100			; 治
+	defb %01001000
+	defb %00010001
+	defb %11011111
+	defb %00000000
+	defb %00011110
+	defb %01010010
+	defb %10011110
+	defb %00001000			; 室
+	defb %01111111
+	defb %01011101
+	defb %00010000
+	defb %00111110
+	defb %00111110
+	defb %00001000
+	defb %01111111
+	defb %00100010			; 社
+	defb %01110010
+	defb %00010010
+	defb %00100111
+	defb %01110010
+	defb %00100010
+	defb %00100010
+	defb %00101111
+	defb %00101110			; 収
+	defb %10100010
+	defb %10101010
+	defb %10101010
+	defb %11101010
+	defb %10100100
+	defb %00101010
+	defb %00110001
+	defb %01110010			; 所
+	defb %00000100
+	defb %01111111
+	defb %01111010
+	defb %01001010
+	defb %01001010
+	defb %01001010
+	defb %10010010
+	defb %00001000			; 上
+	defb %00001000
+	defb %00001000
+	defb %00001110
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00001110			; 場
+	defb %01001110
+	defb %11111111
+	defb %01101000
+	defb %01011111
+	defb %10001011
+	defb %00010101
+	defb %00101011
+	defb %00001000			; 出
+	defb %00101010
+	defb %00101010
+	defb %00111110
+	defb %00001000
+	defb %01001001
+	defb %01001001
+	defb %01111111
+	defb %00000000			; 心
+	defb %00010000
+	defb %00011010
+	defb %01010101
+	defb %01010000
+	defb %01010000
+	defb %10010001
+	defb %00001110
+	defb %00001000			; 真
+	defb %01111111
+	defb %00111110
+	defb %00111110
+	defb %00111110
+	defb %00000000
+	defb %01111111
+	defb %00100010
+	defb %00001000			; 身
+	defb %00111100
+	defb %00100101
+	defb %00111110
+	defb %00100100
+	defb %01111111
+	defb %00010100
+	defb %01101100
+	defb %00001000			; 水
+	defb %00001000
+	defb %00001001
+	defb %01111110
+	defb %00011100
+	defb %00101010
+	defb %01001001
+	defb %00011000
+	defb %00000000			; 世
+	defb %00101010
+	defb %00101010
+	defb %01111111
+	defb %00101010
+	defb %00101110
+	defb %00100000
+	defb %00111111
+	defb %00000000			; 西
+	defb %00111110
+	defb %00010100
+	defb %01111111
+	defb %01010101
+	defb %01100111
+	defb %01000001
+	defb %01111111
+	defb %10100001			; 制
+	defb %11111001
+	defb %10100101
+	defb %01110101
+	defb %00100101
+	defb %11111101
+	defb %10101001
+	defb %10101011
+	defb %00101000			; 生
+	defb %00111110
+	defb %01001000
+	defb %00001000
+	defb %00111110
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %11111000			; 政
+	defb %01001111
+	defb %01011010
+	defb %01101010
+	defb %11001010
+	defb %11010100
+	defb %11100110
+	defb %10001001
+	defb %01010101			; 戦
+	defb %00100100
+	defb %01111111
+	defb %01110100
+	defb %01110101
+	defb %00100010
+	defb %01110010
+	defb %00100101
+	defb %10001010			; 潜
+	defb %01011111
+	defb %00011111
+	defb %11010010
+	defb %00101101
+	defb %01011110
+	defb %10010010
+	defb %10011110
+	defb %00001000			; 専
+	defb %00111110
+	defb %00001000
+	defb %00111110
+	defb %00111110
+	defb %00000100
+	defb %01111111
+	defb %00010100
+	defb %00111110			; 子
+	defb %00000100
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %00011000
+	defb %00001000
+	defb %00100010			; 前
+	defb %01111111
+	defb %00000000
+	defb %01110101
+	defb %01110101
+	defb %01110101
+	defb %01110101
+	defb %01010011
+	defb %00001000			; 全
+	defb %00010100
+	defb %00100010
+	defb %01111111
+	defb %00001000
+	defb %00111110
+	defb %00001000
+	defb %01111111
+	defb %00000000			; 狙
+	defb %01011110
+	defb %01101010
+	defb %10101110
+	defb %01101010
+	defb %10101110
+	defb %00101010
+	defb %11011111
+	defb %00111110			; 足
+	defb %00100010
+	defb %00111110
+	defb %00001000
+	defb %00101110
+	defb %00101000
+	defb %01011000
+	defb %01000111
+	defb %00011100			; 多
+	defb %00100100
+	defb %01101000
+	defb %00010111
+	defb %01101001
+	defb %00011010
+	defb %00000100
+	defb %00111000
+	defb %00100100			; 体
+	defb %00100100
+	defb %01011111
+	defb %11000100
+	defb %01001110
+	defb %01010101
+	defb %01001110
+	defb %01000100
+	defb %00000000			; 大
+	defb %00001000
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %00000000			; 地
+	defb %00000100
+	defb %01010111
+	defb %11111101
+	defb %01010101
+	defb %01110110
+	defb %01010001
+	defb %10001111
+	defb %00000000			; 中
+	defb %00001000
+	defb %01111111
+	defb %01001001
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %10000100			; 注
+	defb %01011111
+	defb %00000100
+	defb %11000100
+	defb %00001110
+	defb %00000100
+	defb %01000100
+	defb %10011111
+	defb %00001000			; 的
+	defb %00101000
+	defb %01111111
+	defb %01010001
+	defb %01110101
+	defb %01010011
+	defb %01110001
+	defb %00000110
+	defb %00000000			; 入
+	defb %00111000
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %00001000			; 東
+	defb %01111111
+	defb %00111110
+	defb %00111110
+	defb %00111110
+	defb %00011100
+	defb %00101010
+	defb %01001001
+	defb %10001010			; 道
+	defb %01011111
+	defb %00000100
+	defb %11001110
+	defb %01001110
+	defb %01001110
+	defb %01100000
+	defb %10011111
+	defb %01000100			; 将
+	defb %01101110
+	defb %01110100
+	defb %10101111
+	defb %00100010
+	defb %01101111
+	defb %10101010
+	defb %00100110
+	defb %00101110			; 得
+	defb %01001110
+	defb %10111111
+	defb %01000010
+	defb %10111111
+	defb %00110010
+	defb %00101010
+	defb %00100110
+	defb %00001000			; 内
+	defb %01111111
+	defb %01001001
+	defb %01010101
+	defb %01100011
+	defb %01000001
+	defb %01000001
+	defb %01000011
+	defb %00111110			; 男
+	defb %00101010
+	defb %00111110
+	defb %00101010
+	defb %01111111
+	defb %00010001
+	defb %00100001
+	defb %01001110
+	defb %00001000			; 南
+	defb %01111111
+	defb %00001000
+	defb %01111111
+	defb %01010101
+	defb %01011101
+	defb %01011101
+	defb %01001011
+	defb %00010000			; 女
+	defb %00010000
+	defb %01111111
+	defb %00010100
+	defb %00100100
+	defb %01111100
+	defb %00001110
+	defb %00110010
+	defb %00000000			; 人
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00001000
+	defb %00010100
+	defb %00100010
+	defb %01000001
+	defb %00100000			; 年
+	defb %00111110
+	defb %01001000
+	defb %00111110
+	defb %00101000
+	defb %01111111
+	defb %00001000
+	defb %00001000
+	defb %01000101			; 博
+	defb %01011111
+	defb %11100100
+	defb %01011111
+	defb %01011111
+	defb %01011111
+	defb %01001010
+	defb %01000110
+	defb %00000000			; 小
+	defb %00001000
+	defb %00001000
+	defb %00101010
+	defb %00101010
+	defb %01001001
+	defb %00001000
+	defb %00011000
+	defb %01111010			; 発
+	defb %00101101
+	defb %00110110
+	defb %01100011
+	defb %00011100
+	defb %00111110
+	defb %00010101
+	defb %01100111
+	defb %00010000			; 動
+	defb %01100100
+	defb %11111111
+	defb %01110101
+	defb %01110101
+	defb %01110101
+	defb %00101001
+	defb %01110010
+	defb %00001000			; 表
+	defb %01111111
+	defb %00011100
+	defb %01111111
+	defb %00101001
+	defb %01100110
+	defb %00101010
+	defb %00110001
+	defb %00000000			; 同
+	defb %01111111
+	defb %01011101
+	defb %01000001
+	defb %01011101
+	defb %01010101
+	defb %01011101
+	defb %01000011
+	defb %01110101			; 武
+	defb %00000100
+	defb %11111111
+	defb %00100100
+	defb %00110100
+	defb %10100101
+	defb %10110011
+	defb %11000001
+	defb %00100000			; 部
+	defb %01110111
+	defb %01010101
+	defb %11111110
+	defb %00000101
+	defb %01110101
+	defb %01010111
+	defb %01110100
+	defb %01001000			; 物
+	defb %01111111
+	defb %10101101
+	defb %00100101
+	defb %01110111
+	defb %11101011
+	defb %00100101
+	defb %00100010
+	defb %00000000			; 文
+	defb %00001000
+	defb %01111111
+	defb %00010100
+	defb %00010100
+	defb %00001000
+	defb %00010100
+	defb %01100011
+	defb %00001000			; 歩
+	defb %00101110
+	defb %00101000
+	defb %01111111
+	defb %00101010
+	defb %01001001
+	defb %00000110
+	defb %00111000
+	defb %00101110			; 保
+	defb %00101010
+	defb %01001110
+	defb %11000100
+	defb %01011111
+	defb %01001110
+	defb %01010101
+	defb %01010101
+	defb %00001000			; 方
+	defb %01111111
+	defb %00010000
+	defb %00011110
+	defb %00010010
+	defb %00010010
+	defb %00101010
+	defb %01000100
+	defb %10000100			; 法
+	defb %01011111
+	defb %00000100
+	defb %11011111
+	defb %00000100
+	defb %00001010
+	defb %01010011
+	defb %10011101
+	defb %00010100			; 北
+	defb %00010100
+	defb %00010101
+	defb %01110110
+	defb %00010100
+	defb %00010100
+	defb %00110101
+	defb %01010111
+	defb %00001000			; 味
+	defb %11111110
+	defb %11001000
+	defb %11111111
+	defb %11001000
+	defb %11011100
+	defb %00101010
+	defb %01001001
+	defb %01111110			; 民
+	defb %01000010
+	defb %01111110
+	defb %01001000
+	defb %01111110
+	defb %01000100
+	defb %01010101
+	defb %01100010
+	defb %00011000			; 命
+	defb %00100100
+	defb %01111110
+	defb %10000001
+	defb %01111110
+	defb %01011010
+	defb %01101010
+	defb %00001000
+	defb %00001111			; 名
+	defb %00010001
+	defb %00101010
+	defb %00000100
+	defb %00011111
+	defb %01110001
+	defb %00010001
+	defb %00011111
+	defb %00000000			; 目
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %01000010
+	defb %01111110
+	defb %00001000			; 直
+	defb %01111111
+	defb %00100000
+	defb %00111110
+	defb %00100010
+	defb %00111110
+	defb %00111110
+	defb %00111110
+	defb %00001000			; 間
+	defb %01111111
+	defb %01001001
+	defb %01011101
+	defb %01010101
+	defb %01011101
+	defb %01011101
+	defb %01000011
+	defb %01110111			; 門
+	defb %01010101
+	defb %01110111
+	defb %01000001
+	defb %01000001
+	defb %01000001
+	defb %01000001
+	defb %01000011
+	defb %00010000			; 夜
+	defb %11111111
+	defb %00101000
+	defb %01001110
+	defb %11010110
+	defb %01001010
+	defb %01000100
+	defb %01011011
+	defb %01111111			; 野
+	defb %01010101
+	defb %01010010
+	defb %01111111
+	defb %00100011
+	defb %01110010
+	defb %00100010
+	defb %01110110
+	defb %00100000			; 有
+	defb %11111110
+	defb %00100000
+	defb %00111100
+	defb %01111100
+	defb %10111100
+	defb %00100100
+	defb %00101100
+	defb %00001000			; 容
+	defb %01111111
+	defb %01000001
+	defb %00101010
+	defb %00010100
+	defb %00111110
+	defb %01010101
+	defb %00011100
+	defb %00111111			; 用
+	defb %00101001
+	defb %00111111
+	defb %00101001
+	defb %00111111
+	defb %00101001
+	defb %00101001
+	defb %01001011
+	defb %00001000			; 来
+	defb %01111111
+	defb %00101010
+	defb %00101010
+	defb %01111111
+	defb %00011100
+	defb %00101010
+	defb %01001001
+	defb %01000110			; 絡
+	defb %10101010
+	defb %01010100
+	defb %10101010
+	defb %11110001
+	defb %01001110
+	defb %11101010
+	defb %11101110
+	defb %00000000			; 本
+	defb %00001000
+	defb %01111111
+	defb %00001000
+	defb %00011100
+	defb %00101010
+	defb %01011101
+	defb %00001000
+	defb %00001110			; 理
+	defb %11101110
+	defb %01001110
+	defb %11101110
+	defb %01000100
+	defb %01101110
+	defb %10000100
+	defb %00011111
+	defb %00010000			; 力
+	defb %00010000
+	defb %01111111
+	defb %00010001
+	defb %00010001
+	defb %00100001
+	defb %00100001
+	defb %01000110
+	defb %00001000			; 当
+	defb %00101010
+	defb %00011100
+	defb %00111111
+	defb %00000001
+	defb %00111111
+	defb %00000001
+	defb %00111111
+	defb %00001000			; 立
+	defb %01111111
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00100010
+	defb %00100100
+	defb %01111111
+	defb %00001110			; 略
+	defb %11101010
+	defb %11111110
+	defb %11100100
+	defb %11101010
+	defb %11111111
+	defb %11101010
+	defb %00001110
+	defb %00001000			; 令
+	defb %00010100
+	defb %00111110
+	defb %01000001
+	defb %00111110
+	defb %00001010
+	defb %00001100
+	defb %00001000
+	defb %00000100			; 冷
+	defb %01001010
+	defb %00011111
+	defb %00000000
+	defb %00011111
+	defb %00100101
+	defb %01000110
+	defb %00000100
+	defb %00001000			; 恋
+	defb %00111110
+	defb %00010100
+	defb %01010101
+	defb %00000000
+	defb %00101010
+	defb %00101001
+	defb %01000110
+	defb %10000100			; 連
+	defb %01011111
+	defb %00000100
+	defb %11011111
+	defb %01011111
+	defb %01001110
+	defb %01100100
+	defb %10011111
+	defb %11100111			; 路
+	defb %10101001
+	defb %11110110
+	defb %01000110
+	defb %01111001
+	defb %11001111
+	defb %11101001
+	defb %10001111
+	defb %10011110			; 通
+	defb %01000100
+	defb %00011110
+	defb %11011110
+	defb %01011110
+	defb %01011110
+	defb %01110010
+	defb %10111111
+	defb %00001000			; 氷
+	defb %01101000
+	defb %00001001
+	defb %01111110
+	defb %00011100
+	defb %00101010
+	defb %01001001
+	defb %00011000
+	defb %00001000			; 安
+	defb %01111111
+	defb %01000001
+	defb %00010100
+	defb %01111111
+	defb %00100100
+	defb %00011000
+	defb %00110110
 ; BEDBh. 293 bytes that no traced table reaches.
 unrefd_bedb:
 	defb 020h,0feh,0ffh,0ffh,05dh,009h,000h,082h,028h,07fh,003h,0ffh,082h,03fh,01ah,009h
