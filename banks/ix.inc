@@ -8,6 +8,10 @@
 ;   CB80h, 6 slots of 10h
 ;   CC00h, 8 slots of 10h
 ; The shorter arrays only use the low bytes. 0 in kind means the slot is empty.
+; Bit 7 is not part of the type. A spawn while phase is set stores it, and
+; mark_lo sets it on every actor except the one whose cell matches. Readers
+; mask it off. kind_step leaves a kind below 10h with that bit clear, and
+; off the player's cell, with move and state cleared for as long as phase is set.
 ; pos_y and pos_x are the high bytes; the previous byte is the fraction.
 ; dpos0 and dpos1 are added into those words. cell0 and cell1 match the
 ; work-RAM pair. timer counts down and is reloaded with a delay.

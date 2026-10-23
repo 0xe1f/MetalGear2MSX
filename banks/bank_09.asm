@@ -2944,7 +2944,8 @@ h9_6:
 	ld (0dfdeh),a
 	call inc_9
 	jp 06aeeh
-; B5A5h. CB7Bh of 4, 0Ah, or 11h clears E050h, E058h, or E054h.
+; B5A5h. CB7Bh of 4, 0Ah, or 11h clears E050h, E058h, or E054h
+; and plays sfx_knockout.
 pick_7b:
 	ld a,(0cb7bh)
 	ld hl,0e050h
@@ -2958,7 +2959,7 @@ pick_7b:
 	ret nz
 clr_sl:
 	ld (hl),000h
-	jp 06a2dh
+	jp sfx_knockout
 ; B5C1h. Counts E043h down, stores 3 at DFDEh, and jumps to 6BE8h.
 h9_7:
 	ld hl,0e043h

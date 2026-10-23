@@ -2109,7 +2109,7 @@ probe_y_loop:
 	djnz probe_y_loop
 	and a
 	ret
-; AF47h. Kind 0 returns. A class mismatch returns. Cells more than 1 apart clear the kind. Handler 0Bh returns. Handler 2 with matching cells stores a gap at CB29h and 1 or 2 at CB28h and CA8Dh. Anything else clears those and stores 20h at CB29h.
+; AF47h. Kind 0 returns. A class mismatch returns. Cells more than 1 apart clear the kind. Handler 0Bh returns. Handler 2 with matching cells stores a gap at expose and 1 or 2 at expose_side and CA8Dh. Anything else clears those and stores 20h at expose.
 run_76:
 	ld ix,0d760h
 	ld a,(ix+000h)
@@ -2151,26 +2151,26 @@ run_76_skip:
 	sub b
 	cp 020h
 	jr nc,run_76_skip3
-	ld (0cb29h),a
+	ld (expose),a
 	ld a,002h
-	ld (0cb28h),a
+	ld (expose_side),a
 	ld (0ca8dh),a
 	ret
 run_76_skip2:
 	sub 020h
 	cp 020h
 	jr nc,run_76_skip3
-	ld (0cb29h),a
+	ld (expose),a
 	ld a,001h
-	ld (0cb28h),a
+	ld (expose_side),a
 	ld (0ca8dh),a
 	ret
 run_76_skip3:
 	xor a
 	ld (0ca8dh),a
-	ld (0cb28h),a
+	ld (expose_side),a
 	ld a,020h
-	ld (0cb29h),a
+	ld (expose),a
 	ret
 ; AFC3h. B is 3 when in_car is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise. Returns Z when that equals the kind.
 eq_cls:

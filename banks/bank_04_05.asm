@@ -552,13 +552,13 @@ phase_off:
 	xor a
 	ld (phase),a
 	jp arm_f4
-; 8326h. The kind is saved. 6A2Dh, drop_13, and 92F4h run. A kind other
+; 8326h. The kind is saved. sfx_knockout, drop_13, and 92F4h run. A kind other
 ; than 3 returns. D430h of 2 or more returns. Otherwise D430h and D431h
 ; are cleared. field_19 of 5 returns. Any other value jumps to 7A12h.
 clear_k3:
 	ld a,(ix+actor.kind)
 	push af
-	call 06a2dh
+	call sfx_knockout
 	call drop_13
 	call phase_up
 	pop af
@@ -660,11 +660,11 @@ frame_05:
 ; 83CFh. CB80h of 8 calls held_ray. CA3Ch set returns. B of FFh returns.
 ; Kind 15h with state 3 returns. A kind of 10h or above returns. Kind 3
 ; with field_19 set returns. edge_id set returns. Phase of 2 or more
-; returns. near_id other than 0 or 0Dh returns unless phase is 1. CB32h
+; returns. near_id other than 0 or 0Dh returns unless phase is 1. hidden
 ; set returns, except when near_id is 0Dh. A cell mismatch returns.
 ; D450h is cleared. Kind 15h takes the ray path. State 8 returns. range_z
 ; returning carry returns. Phase of 2 or more, or 96BAh returning carry,
-; calls 9CE6h and jumps to 9949h. equipped_item 0Bh does that when moved is
+; calls 9CE6h and jumps to raise_alert. equipped_item 0Bh does that when moved is
 ; clear. equipped_item 0Ah holds the actor when both axes are within 30h:
 ; D42Eh is set, move and state are saved, move is cleared, and state
 ; becomes 25h. Kind 0Ah or above, or a state of 25h or 26h, uses the
@@ -713,7 +713,7 @@ hold_go:
 	dec a
 	ret nz
 hold_32:
-	ld a,(0cb32h)
+	ld a,(hidden)
 	and a
 	ret nz
 hold_cell:
@@ -2502,7 +2502,8 @@ neg_y:
 ba_go:
 	ld a,b
 	jp call_ba36
-; 8FADh. The timer counts down and returns until it hits 0. open_slot runs, the timer becomes 2, and the state increments.
+; 8FADh. State 2. The timer counts down and returns until it hits 0.
+; open_slot fires the shot, the timer becomes 2, and the state increments.
 timer_2:
 	dec (ix+actor.timer)
 	ret nz
@@ -2603,11 +2604,11 @@ move_mask:
 mask_c:
 	and c
 	ret
-; 9047h. Move bit 0 uses pos_y, dpos0, and D41Ch, inside A0h..BFh. Any other move uses pos_x, dpos1, and D41Dh, inside B0h..B7h. Outside that window the return is carry clear. Inside it, dpos bit 7 set returns carry when the saved byte is below the position. Bit 7 clear returns carry when the saved byte is at or above it.
+; 9047h. Move bit 0 uses pos_y, dpos0, and noise_y, inside A0h..BFh. Any other move uses pos_x, dpos1, and noise_x, inside B0h..B7h. Outside that window the return is carry clear. Inside it, dpos bit 7 set returns carry when the saved byte is below the position. Bit 7 clear returns carry when the saved byte is at or above it.
 edge_cmp:
 	exx
-	ld hl,0d41ch
-	ld de,0d41dh
+	ld hl,noise_y
+	ld de,noise_x
 	exx
 	ld a,(ix+actor.move)
 	rra
@@ -3947,7 +3948,7 @@ row_wr:
 	pop bc
 	djnz row_wr
 	ret
-; 9949h. Bank 0E calls B128h and the A000 bank is restored.
+; 9949h. Bank 0E calls raise_alert and the A000 bank is restored.
 call_b128:
 	ld a,(0c383h)
 	push af
@@ -3983,9 +3984,9 @@ call_b34f:
 	call page_a000_0e
 	call 0b34fh
 	jr pop_0e
-; 9982h. D446h clear returns. It counts down and returns until it hits 0. Phase of 2 or more returns. The player position is stored at D41Ch, and each actor at CE00h other than kind 4 or 5 may be held.
+; 9982h. noise_wait clear returns. It counts down and returns until it hits 0. Phase of 2 or more returns. The player position is stored at noise_y, and each actor at CE00h other than kind 4 or 5 may be held.
 tick_d446:
-	ld hl,0d446h
+	ld hl,noise_wait
 	ld a,(hl)
 	and a
 	ret z
@@ -3996,7 +3997,7 @@ tick_d446:
 	ret nc
 	call pos_pair
 	ex de,hl
-	ld hl,0d41ch
+	ld hl,noise_y
 	ld (hl),e
 	inc hl
 	ld (hl),d
@@ -4097,7 +4098,7 @@ save_pair:
 step_b256:
 	ex de,hl
 	push de
-	ld hl,(0d41ch)
+	ld hl,(noise_y)
 	ld a,h
 	ld h,l
 	ld l,a
@@ -4364,7 +4365,7 @@ pat_a:
 	ld a,(0d8e8h)
 	cp 005h
 	jp z,stub_49
-	jp 06a5ch
+	jp sfx_gunfire
 iy_short:
 	ld (hl),001h
 	ld a,(0d8e8h)

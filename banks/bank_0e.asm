@@ -2076,12 +2076,19 @@ byte_1a_tab_skip11:
 	ld (0d840h),a
 	ld hl,00802h
 	jr byte_1a_tab_loop
+; B128h. A sight ray hit. State 14h, or act_death and above, returns.
+; D43Eh becomes FFh. Kind 15h plays song 8Eh. Any other kind plays song
+; 8Ch. walk_ce retags the actors at CE00h. phase becomes phase_alert,
+; or 3 for the pager and screen tests below and for gfx_id 02h, 0Dh,
+; 18h, 2Eh, 31h, and 32h. On Zanzibar 2F screen 06h the kind 01h actor
+; on the player's cell took this path and phase stayed 2.
+raise_alert:
 	ld a,(player_state)
 	cp 014h
 	ret z
 	sub 01bh
 	ret nc
-	call 09961h
+	call bank_04_05.set_d43e
 	call clr_slot
 	xor a
 	ld (0caf6h),a
@@ -2108,10 +2115,10 @@ byte_1a_tab_loop2:
 	ld a,(ix+000h)
 	cp 015h
 	jr z,byte_1a_tab_skip13
-	call 06b99h
+	call stub_8c
 	jr byte_1a_tab_skip15
 byte_1a_tab_skip13:
-	call 06a31h
+	call stub_8e
 	jr byte_1a_tab_skip15
 	ld a,(0ca76h)
 	and a
@@ -2183,7 +2190,7 @@ byte_1a_tab_skip20:
 	cp 002h
 	jr z,byte_1a_tab_skip22
 byte_1a_tab_skip21:
-	ld b,002h
+	ld b,phase_alert
 	ld a,(0ca76h)
 	cp 002h
 	jr z,byte_1a_tab_skip22

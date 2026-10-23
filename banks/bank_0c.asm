@@ -4224,12 +4224,12 @@ clr_at:
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-; 7C5Eh. When CB37h is set, stores 20h minus CB29h at CB43h.
+; 7C5Eh. When CB37h is set, stores 20h minus expose at CB43h.
 gap_20:
 	ld a,(0cb37h)
 	or a
 	ret z
-	ld a,(0cb29h)
+	ld a,(expose)
 	ld b,a
 	ld a,020h
 	sub b
@@ -4257,9 +4257,9 @@ sub8:
 	ret z
 	ld c,0f8h
 	jr add_lp
-; 7C8Ah. Scrolls the sprite colors from CB28h and CB29h. Dir 3 or 4 with op_id 2 and hold clear blanks them.
+; 7C8Ah. Scrolls the sprite colors from expose_side and expose. Dir 3 or 4 with op_id 2 and hold clear blanks them.
 roll_da:
-	ld hl,0cb28h
+	ld hl,expose_side
 	ld a,(hl)
 	or a
 	ret z
@@ -4273,7 +4273,7 @@ roll_da:
 	cp 003h
 	jr nc,clr_3f
 wide_c:
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 020h
 	ret z
 	ld b,a
@@ -4408,7 +4408,7 @@ do_z:
 	ld hl,0da00h
 	ld bc,0003fh
 	jp fill_byte
-; 7D7Bh. When CA9Bh is set, stores 10h at CB43h and arms CB28h. op_id 2 with hold clear uses a zero count.
+; 7D7Bh. When CA9Bh is set, stores 10h at CB43h and arms expose_side. op_id 2 with hold clear uses a zero count.
 set_28:
 	ld a,(0ca9bh)
 	or a
@@ -4424,7 +4424,7 @@ set_28:
 	jr nz,bc_10
 	ld bc,00200h
 bc_10:
-	ld hl,0cb28h
+	ld hl,expose_side
 	ld (hl),b
 	inc l
 	ld (hl),c

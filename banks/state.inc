@@ -23,9 +23,10 @@ act_death:           equ 01bh
 ; count hits 0, then clears CA40h so mode 5 advances to the continue menu.
 act_death_wait:      equ 01ch
 
-; Entered from act_crouch at a span record (scan_ca8d). Only left and right
-; move, 2 pixels a step, like a crawl. The run ends in act_crouch, then
-; act_hold_end.
+; Entered from act_crouch at a span record (scan_ca8d). read_pad keeps
+; only up and down. 2 pixels a step. set_hidden sets hidden once expose
+; is under the threshold, and the sight ray and the hurtbox both stop.
+; Leaving the span returns through act_crouch.
 act_span:            equ 00bh
 ; Hold_end: 4 steps of standing up after a crouch or a span, then 0.
 act_hold_end:        equ 005h

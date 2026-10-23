@@ -64,8 +64,24 @@ CHAN_BASE = [0xC400 + 0x40 * i for i in range(8)]
 
 # Names are the id (two uppercase hex digits) and a stem from the call site.
 # Ids without a stem here are written as <id>_bgm / <id>_sfx.
-TRACKS: dict[int, str] = {}
-SFX: dict[int, str] = {}
+TRACKS: dict[int, str] = {
+    0x74: "alert",         # stub_late, phase set, pager below 11h
+    0x7A: "alert_prison",  # stub_late, phase set, pager 11h and above
+    0x8D: "death",         # health empty, the collapse, a sink, the tile countdown
+    0xA5: "continue",      # mode 6 opens the continue menu
+}
+SFX: dict[int, str] = {
+    0x06: "pause",       # F1 opens the pause panel; sfx_stash plays it
+    0x0C: "grating",     # metal grating underfoot; the step arms noise_wait
+    0x0F: "knockout",    # clear_k3 when the actor is removed
+    0x13: "hit",         # step_10, hits counted down
+    0x16: "door",        # elevator steps 3, 5, C, and a map door opening
+    0x18: "elev_stop",   # elevator step A, after the floor catches up
+    0x19: "elev_slow",   # car.floor matches, and step 9 about to change floors
+    0x1A: "gunfire",     # open_slot, the soldier's shot
+    0x40: "hurt",        # do_dc, a hit lands on the player
+    0x41: "elev_move",   # elevator step 8, loops while the floor walks
+}
 
 
 class Machine(Z80):

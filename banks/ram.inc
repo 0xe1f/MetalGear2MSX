@@ -45,9 +45,24 @@ idx1:                equ 0xCA4D
 moved:               equ 0xCB0F
 ; Nonzero makes the step and handler paths return early.
 hold:                equ 0xCB16
-; 0, 1, and >=2 take different paths. Bank 4's opening call runs only when this is 1.
-; A word store here also zeros scan_empty.
+; Which end of a span the body is measured from. 0 is fully in play.
+; 1 is the high pos_y end and 2 is the low end. span_store writes it.
+; run_76 writes 1 or 2 for a crouch on the D760h slot. class_tile writes 2.
+expose_side:         equ 0xCB28
+; Pixels of the 20h body still outside that end, clamped to 20h.
+; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
+; ply_box and roll_da clip to it. class_tile counts it down to act_death.
+expose:              equ 0xCB29
+; Set once expose is under that threshold. near_hold returns, so the sight
+; ray does not run, unless near_id is 0Dh. ply_box, wide_0a, and add_43
+; return NZ, so there is no hurtbox. set_hidden clears it when the
+; threshold is not met.
+hidden:              equ 0xCB32
+; 0 until a sighting. raise_alert stores 2, or 3 for the rooms and gfx ids
+; it tests. phase2_tick can then enter 1 through to_phase1. Bank 4's
+; opening call runs only when this is 1. A word store here also zeros scan_empty.
 phase:               equ 0xCA5F
+phase_alert:         equ 002h
 ; Set when the phase-2 actor scan retags nothing. The later path clears it
 ; and continues; zero returns.
 scan_empty:          equ 0xCA60
@@ -177,6 +192,10 @@ player_oxygen:       equ 0xCAC5
 tile_ptr:            equ 0xCA44
 ; Nonzero skips the phase-0 call that draws the frame. One init stores 1.
 frame_done:          equ 0xCABA
+; 1 while F1 has the game paused. frame_cac0 toggles it. The IRQ skips its
+; countdowns, and the live frame returns at upload_sat. Opening the panel
+; plays song 06h.
+paused:              equ 0xCAC0
 ; Passed to the bank 0C refresh. 0 hits both VRAM pages. 1 hits the other page.
 page_span:           equ 0xD455
 ; HMMM or LMMM command byte, saved across the tile-address call.
@@ -187,6 +206,15 @@ spawn_left:          equ 0xD41A
 ; Starts equal to spawn_left. Counted down while phase is 1.
 ; Hitting 0 clears phase.
 phase_wait:          equ 0xD41F
+; Where a noise was heard. tick_d446 stores pos_y then pos_x when
+; noise_wait hits 0. The actor path reads them back.
+noise_y:             equ 0xD41C
+noise_x:             equ 0xD41D
+; Countdown to that store. The metal-grating step stores 4, and so
+; does any other surface except class 6. A barrier stores 2.
+; draw_map stores 0. tick_d446 counts it down, and 0 may send a
+; same-cell actor into state 0Ah toward noise_y/noise_x.
+noise_wait:          equ 0xD446
 ; Nonzero while the pack is being emptied. clr_bcd (bank 06) sets it to 1 and clears most item records.
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
 ; bar_tick drains player_health. discard_check clears it once every record at D600h..D6C4h is empty.
@@ -204,6 +232,11 @@ elev_step:           equ 0xD8C1
 elev_slot:           equ 0xD8C2
 ; Countdown for the current elev_step. Step 2 loads 20h, step 4 loads 40h.
 elev_wait:           equ 0xD8C3
+; Ride direction from the car panel. 0 is none, 1 is up, 2 is down.
+; arm_panel stores it. 1 increments floor_idx and elev_floor. 2 decrements
+; them. enter_car stores 0. Down is refused at floor_idx 0. Up is refused
+; once floor_idx has reached floor_lim.
+elev_dir:            equ 0xD8C4
 ; Door blit origin, copied from the call record. door_top is the walk-in Y.
 door_y:              equ 0xD8C6
 door_x:              equ 0xD8C7
@@ -218,6 +251,9 @@ elev_floor:          equ 0xD8CD
 ; Button picture position, and the call hitbox. Y then X.
 btn_y:               equ 0xD8CF
 btn_x:               equ 0xD8D0
+; Floor load_d2 stores after it steps floor_idx. c1_9 walks elev_floor
+; until it matches. c1_g counts elev_floor down to it.
+elev_dest:           equ 0xD8D2
 ; Step of the cutscene, dispatched by cutscene_step.
 cutscene_state:      equ 0xE1F1
 ; Frames to wait in the current step.

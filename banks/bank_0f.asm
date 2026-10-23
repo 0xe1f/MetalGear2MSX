@@ -817,7 +817,7 @@ door_down_wait:
 	ret nc
 	call door_down_near
 	ret nc
-; A5C6h. Byte 5 selects the routine at ACDEh.
+; A5C6h. Byte 5 selects the routine at ACDEh. Then sfx_door, the door starting to slide.
 door_flag_open:
 	ld a,(ix+005h)
 	call door_flag_set
@@ -826,7 +826,7 @@ door_flag_open:
 	ld (ix+009h),a
 	call door_gap_clear
 	call door_next_state
-	jp 06a4ch
+	jp sfx_door
 ; A5DCh. HL is C0D4h. BC is 402Ch.
 door_gap_clear:
 	ld hl,0c0d4h
@@ -1634,14 +1634,14 @@ scene_read_player:
 	ld (player_state),a
 	ld (0cb01h),a
 	xor a
-	ld (0cb28h),a
+	ld (expose_side),a
 	ld (0cb0ah),a
 	ld (0cb16h),a
 	ld (0cb31h),a
 	inc a
 	ld (0cb14h),a
 	ld a,020h
-	ld (0cb29h),a
+	ld (expose),a
 	ld a,d
 	ret
 ; AB4Fh. Enter a room. The low 6 bits are the gfx_id. The zone stays.

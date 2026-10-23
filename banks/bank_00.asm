@@ -4064,7 +4064,7 @@ draw_map_cells:
 	xor a
 	ld (0d458h),a
 	ld (0ca28h),a
-	ld (0d446h),a
+	ld (noise_wait),a
 	ld hl,0dd00h
 	ld de,00000h
 	ld b,018h

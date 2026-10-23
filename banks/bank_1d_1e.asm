@@ -1424,6 +1424,8 @@ tileset_b3f5:
 	defb 0bah,08ah,0bah,0a2h,0bah,08ah,0bah,08ah,0bah,08ah,0bah,08ah,0bah,08ah,0bah,08ah; tile 68h
 	defb 0bah,091h,0bah,08dh,0bah,017h,0ffh,0ffh,017h,027h,0ffh,0ffh,017h,018h,0ffh,0ffh; tile 69h
 	defb 016h,017h,018h,0ffh,0ffh,017h,018h,027h,028h,037h,038h,0ffh,0ffh,017h,026h,027h; tile 6Ah
+; BAA8h. Fourth byte of tile 6Bh. walk_spans reads one word per pager_index.
+; Pager 2's word is BB88h.
 	defb 028h,0ffh,0ffh,0d2h,0bah,015h,0bbh,088h,0bbh,08fh,0bbh,014h,0bch,09fh,0bch,0a5h; tile 6Bh
 	defb 0bch,0a6h,0bch,02bh,0bdh,038h,0bdh,051h,0bdh,0eeh,0bdh,030h,0beh,030h,0beh,030h; tile 6Ch
 	defb 0beh,030h,0beh,030h,0beh,030h,0beh,031h,0beh,044h,0beh,04ah,0beh,003h,000h,02fh; tile 6Dh
@@ -1438,6 +1440,8 @@ tileset_b3f5:
 	defb 050h,028h,00ch,000h,027h,06bh,06eh,006h,00eh,000h,067h,0ach,0a5h,006h,010h,001h; tile 76h
 	defb 028h,06ah,05ch,01ch,013h,000h,03fh,0a0h,039h,006h,013h,000h,03fh,0a0h,079h,006h; tile 77h
 	defb 014h,000h,03fh,0a0h,049h,004h,014h,000h,03fh,0a0h,079h,004h,015h,000h,000h,058h; tile 78h
+; BB88h. Pager 2's span list, fourth byte of tile 79h. One 6-byte record, then FFh:
+; screen 06h, range test 0, pos_y 3Fh..88h, pos_x 2Ah..36h. The bench on Zanzibar 2F.
 	defb 078h,004h,0ffh,006h,000h,03fh,088h,030h,006h,0ffh,002h,000h,03fh,099h,08fh,006h; tile 79h
 	defb 002h,000h,000h,039h,02fh,006h,007h,000h,05fh,0e0h,02fh,006h,007h,000h,05fh,0b9h; tile 7Ah
 	defb 090h,006h,000h,000h,03fh,099h,090h,008h,000h,000h,000h,039h,090h,008h,005h,000h; tile 7Bh

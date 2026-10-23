@@ -128,7 +128,7 @@ init_play:
 	ld a,010h
 	ld (0cb49h),a
 	ld a,020h
-	ld (0cb29h),a
+	ld (expose),a
 	ld a,080h
 	ld (0cb26h),a
 	ld hl,0cb03h
@@ -234,12 +234,12 @@ bit_go_skip:
 	ld a,(0cb33h)
 	cp 006h
 	ret z
-	jp 08eeah
-; A196h. CB33h selects one of the eight stubs.
+	jp call_af05_06
+; A196h. CB33h is the surface class from zone_c. Index 0 is the grating.
 go_33:
 	ld a,(0cb33h)
 	call dispatch_a
-	defw 6a21h, 6b06h, 6b0ah, 6b0eh, 6a7bh, 6a77h, 6a73h, 6c93h
+	defw sfx_grating, 6b06h, 6b0ah, 6b0eh, 6a7bh, 6a77h, 6a73h, 6c93h
 ; A1ACh. The position goes to 7F69h. The pager and the screen then choose C, and carry means the zone matched.
 zone_c:
 	ld a,(0cb03h)
@@ -340,6 +340,7 @@ zone_c_0a:
 	ld c,004h
 	ld de,00103h
 	jr zone_c_range
+; Pager 2. Grating (class 0) when the 7F69h byte is in 01h..4Fh.
 zone_c_02:
 	ld c,000h
 	ld de,0150h
@@ -939,7 +940,8 @@ rows_list:
 	defb 015h,00ah,000h,019h,022h,00ah,01ch,0ffh
 	call read_pad
 	jr set_moved
-; A639h.. Masks input and input_edge. The direction is stored at CB0Ch and the held bits at CB10h.
+; A639h. Masks input and input_edge. expose_side set, or act_span, keeps only up and down.
+; The direction is stored at CB0Ch and the held bits at CB10h.
 read_pad:
 	ld c,00fh
 	ld a,(0ca9bh)
@@ -951,7 +953,7 @@ read_pad:
 	ld a,(0cb3fh)
 	or a
 	jr nz,read_pad_b
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	or a
 	jr nz,read_pad_a
 	ld a,(player_state)
@@ -1020,7 +1022,7 @@ set_moved:
 	ld a,(0cb3fh)
 	or a
 	jr nz,set_moved_skip2
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	or a
 	jr nz,set_moved_skip
 	ld a,(player_state)
@@ -1061,7 +1063,7 @@ tog_4:
 	ld (hl),a
 	ret
 ; A710h. 7F69h classifies the position. The class sets CB37h and may call 9367h.
-; CB29h counting down to 0 stores act_death and jumps to stub_8d.
+; expose counting down to 0 stores act_death and jumps to bgm_death.
 class_tile:
 	ld hl,0d8e2h
 	call allow_1
@@ -1096,8 +1098,8 @@ class_tile_skip:
 	ld a,001h
 	ld (0cb37h),a
 	ld a,002h
-	ld (0cb28h),a
-	ld a,(0cb29h)
+	ld (expose_side),a
+	ld a,(expose)
 	or a
 	ret z
 	cp 011h
@@ -1106,19 +1108,19 @@ class_tile_skip:
 	dec (hl)
 	ret nz
 	ld (hl),008h
-	ld hl,0cb29h
+	ld hl,expose
 	dec (hl)
 	ld a,(hl)
 	or a
 	jp nz,06c6bh
 	ld hl,player_state
 	ld (hl),act_death
-	jp stub_8d
+	jp bgm_death
 class_tile_skip2:
 	ld hl,0cb38h
 	ld (hl),001h
 	ld a,010h
-	ld (0cb29h),a
+	ld (expose),a
 	jp 06c6bh
 class_tile_skip3:
 	ld a,001h
@@ -1501,7 +1503,7 @@ hide_e0:
 	inc hl
 	ld (hl),d
 	ret
-; AA49h. Returns carry when the spawn is allowed, and carry clear when a slot or a handler blocks it.
+; AA49h. Returns carry when the spawn is allowed, and carry clear when a slot, a handler, or paused blocks it.
 can_go:
 	ld a,(0d881h)
 	inc a
@@ -1548,7 +1550,7 @@ can_go_skip2:
 	ld a,(0e256h)
 	or a
 	ret nz
-	ld a,(0cac0h)
+	ld a,(paused)
 	or a
 	ret nz
 	ld a,(player_state)
@@ -1565,7 +1567,7 @@ can_go_skip2:
 	ld a,(0cb37h)
 	or a
 	jr z,can_go_carry
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	cp 002h
 	ccf
 	ret
@@ -2608,12 +2610,12 @@ bound_l:
 lo_8:
 	ld l,008h
 	ret
-; B267h. A selects one of four words in DE. H gains D while a map bit is clear, H stays in 20h..B7h, and C from D41Ch is on the matching side of H. L then gains E on the same tests against B, inside 8..B6h.
+; B267h. A selects one of four words in DE. H gains D while a map bit is clear, H stays in 20h..B7h, and C from noise_y is on the matching side of H. L then gains E on the same tests against B, inside 8..B6h.
 walk_de:
 	ld hl,step_4
 	call lookup_word
 	ex de,hl
-	ld bc,(0d41ch)
+	ld bc,(noise_y)
 step_h:
 	ld a,d
 	and a

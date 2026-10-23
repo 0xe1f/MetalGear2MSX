@@ -248,7 +248,7 @@ sfx_unstash_skip:
 	ld hl,0ffffh
 	ld (0c64bh),hl
 	jp scc_flush
-; 41B8h. Control code F2h. Copies the SCC 1 record (C4C0h) to C600h, saves and clears the PSG flags, silences the SCC, and goes on to play song 6.
+; 41B8h. Control code F2h. Copies the SCC 1 record (C4C0h) to C600h, saves and clears the PSG flags, silences the SCC, and goes on to play song 6. show_4c is the only caller, when F1 pauses.
 sfx_stash:
 	ld hl,0c640h
 	set 1,(hl)

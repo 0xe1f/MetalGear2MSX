@@ -704,7 +704,7 @@ bb10_0b:
 	jr back_0b
 ; 642Ch. discard_mode clear returns. busy set returns. CB4Eh counts down
 ; from 10h, then player_health. At 0, store 0140h at CB63h. seq_id 0 stores
-; act_death_wait and calls stub_8d. Any other seq_id clears CA40h. Then draw_bar.
+; act_death_wait and calls bgm_death. Any other seq_id clears CA40h. Then draw_bar.
 bar_tick:
 	ld a,(discard_mode)
 	or a
@@ -726,7 +726,7 @@ bar_tick:
 	jr nz,bar_seq
 	ld hl,player_state
 	ld (hl),act_death_wait
-	call stub_8d
+	call bgm_death
 	jr bar_draw
 bar_seq:
 	xor a
@@ -1594,8 +1594,10 @@ stub_0a:
 stub_0b:
 	ld a,00bh
 	jr stub_jp1
-; 6A21h. A is 0Ch.
-stub_0c:
+; 6A21h. Song 0Ch. Metal grating underfoot: go_33 index 0,
+; surface class 0. Pager 2 uses that class. The same step tails
+; into call_af05_06, which arms noise_wait.
+sfx_grating:
 	ld a,00ch
 	jr stub_jp1
 ; 6A25h. A is 0Dh.
@@ -1606,8 +1608,10 @@ stub_0d:
 stub_0e:
 	ld a,00eh
 	jr stub_jp1
-; 6A2Dh. A is 0Fh.
-stub_0f:
+; 6A2Dh. Song 0Fh. clear_k3 plays it when an actor is removed.
+; step_10 reaches that once hits hits 0. pick_7b jumps here
+; when it clears one of three cutscene slots.
+sfx_knockout:
 	ld a,00fh
 	jr stub_jp1
 ; 6A31h. Clear stub_ptr. A is 8Eh.
@@ -1623,8 +1627,8 @@ stub_10:
 stub_12:
 	ld a,012h
 	jr stub_jp1
-; 6A40h. A is 13h.
-stub_13:
+; 6A40h. Song 13h. step_10 plays it when hits is counted down.
+sfx_hit:
 	ld a,013h
 	jr stub_jp1
 ; 6A44h. A is 14h.
@@ -1635,24 +1639,29 @@ stub_14:
 stub_15:
 	ld a,015h
 	jr stub_jp1
-; 6A4Ch. A is 16h.
-stub_16:
+; 6A4Ch. Song 16h. A door starting to slide: elevator steps 3 and 5,
+; elevator step C, and a map door opening.
+sfx_door:
 	ld a,016h
 	jr stub_jp1
 ; 6A50h. A is 17h.
 stub_17:
 	ld a,017h
 	jr stub_jp1
-; 6A54h. A is 18h.
-stub_18:
+; 6A54h. Song 18h. Elevator step A plays it when the ride wait ends,
+; after elev_floor has caught elev_dest and before the doors open.
+sfx_elev_stop:
 	ld a,018h
 	jr stub_jp1
-; 6A58h. A is 19h.
-stub_19:
+; 6A58h. Song 19h. The car plays it when car.floor matches elev_floor.
+; Step 9 plays it again when elev_floor is about to change.
+sfx_elev_slow:
 	ld a,019h
 	jr stub_jp1
-; 6A5Ch. A is 1Ah.
-stub_1a:
+; 6A5Ch. Song 1Ah. open_slot plays it for a shot whose kind is not 5,
+; unless the actor at D800h is kind 2 or 5. State 2 on the floor-2
+; soldier armed a kind-4 shot at D460h and took this path.
+sfx_gunfire:
 	ld a,01ah
 	jr stub_jp1
 ; 6A60h. A is 1Bh.
@@ -1836,12 +1845,13 @@ stub_3e:
 stub_05:
 	ld a,005h
 	jr stub_jp2
-; 6B16h. A is 40h.
-stub_40:
+; 6B16h. Song 40h. do_dc plays it when a hit lands on the player.
+sfx_hurt:
 	ld a,040h
 	jr stub_jp2
-; 6B1Ah. A is 41h.
-stub_41:
+; 6B1Ah. Song 41h. Elevator step 8 plays it as floor_idx steps.
+; The stream loops through step 9, while elev_floor walks toward elev_dest.
+sfx_elev_move:
 	ld a,041h
 	jr stub_jp2
 ; 6B1Eh. A is 6Ah.
@@ -1912,8 +1922,10 @@ stub_5a:
 stub_5b:
 	ld a,05bh
 	jr stub_jp2
-; 6B61h. A is 74h.
-stub_74:
+; 6B61h. Song 74h. stub_late plays it once phase is at least phase_alert
+; and the pager is below 11h (Zanzibar and the Tower). The prison plays
+; song 7Ah.
+bgm_alert:
 	ld a,074h
 	jr stub_jp2
 ; 6B65h. A is 75h.
@@ -1936,8 +1948,9 @@ stub_78:
 stub_a1:
 	ld a,0a1h
 	jr stub_jp2
-; 6B79h. A is 7Ah.
-stub_7a:
+; 6B79h. Song 7Ah. stub_late plays it once phase is at least phase_alert
+; and the pager is 11h or above (the prison).
+bgm_alert_prison:
 	ld a,07ah
 	jr stub_jp2
 ; 6B7Dh. A is 7Bh.
@@ -1968,14 +1981,16 @@ stub_80:
 stub_81:
 	ld a,081h
 	jr stub_jp2
-; 6B99h. Clear stub_ptr. A is 8Ch.
+; 6B99h. Song 8Ch. raise_alert plays it for a kind other than 15h.
+; Kind 3 and kinds 4 and 5 play it too, as do tower floor 10 screen 3
+; and one bank 09 countdown.
 stub_8c:
 	call clear_stub
 	ld a,08ch
 	jr stub_jp2
-; 6BA0h. Song 8Dh. end_test_8d sets CB58h when it ends. drop_bar, sink_pos,
-; class_tile, bar_tick, inch_1, inch_2, and arm_h14 play it.
-stub_8d:
+; 6BA0h. Song 8Dh. The death theme. end_test_8d sets CB58h when it ends.
+; drop_bar, sink_pos, class_tile, bar_tick, inch_1, inch_2, and arm_h14 play it.
+bgm_death:
 	ld a,08dh
 	jr stub_jp2
 ; 6BA4h. A is 99h.
@@ -2014,8 +2029,9 @@ stub_a3:
 stub_a4:
 	ld a,0a4h
 	jr stub_jp3
-; 6BC8h. A is A5h.
-stub_a5:
+; 6BC8h. Song A5h. ca6_0 plays it when mode 6 opens the continue menu.
+; It kept playing through the floor-2 arrival card until the F4 fade.
+bgm_continue:
 	ld a,0a5h
 	jr stub_jp3
 ; 6BCCh. A is 84h.
@@ -3736,13 +3752,13 @@ jt_7659_start:
 	defw ca6_2
 	defw ca6_3
 jt_7659_end:
-; 7661h. B is 0. Turn the screen off, call stub_a5, and clear CA1Ch and
+; 7661h. B is 0. Turn the screen off, call bgm_continue, and clear CA1Ch and
 ; CA29h. Reset the sprites, call 08502h, and set VDP register 0Fh to 7.
 ; D8A4h set calls wipe_c0. Then turn the screen on, store C0h at CA04h,
 ; and increment seq_id.
 ca6_0:
 	call screen_off
-	call stub_a5
+	call bgm_continue
 	xor a
 	ld (0ca1ch),a
 	ld (0ca29h),a
@@ -3896,8 +3912,8 @@ hook_set2:
 	call page_pair_0d
 	call 0a187h
 	jp page_123
-; 7789h. Flip the sprite tables and wait. CAC0h toggles on F1 unless CA97h
-; or busy is set, and then show_4c runs. CAC0h set jumps to upload_sat.
+; 7789h. Flip the sprite tables and wait. paused toggles on F1 unless CA97h
+; or busy is set, and then show_4c runs. paused set jumps to upload_sat.
 ; Pager 12h with screen below 0Ch takes the short list. Otherwise D431h
 ; counts down, and at 0 with pager 1 it clears D430h. CAA8h set calls
 ; box_input and joins the end. The long list skips two calls when seq_id
@@ -3908,7 +3924,7 @@ frame_cac0:
 	call vdp_wait
 	call 0b593h
 	call vdp_wait
-	ld hl,0cac0h
+	ld hl,paused
 	ld a,(0ca97h)
 	or a
 	jr nz,tog_skip
@@ -6894,15 +6910,15 @@ stub_clr:
 	ld a,(0d430h)
 	dec a
 	jr z,caa9_71
-; 8A9Ah. Call 0799Bh. Carry jumps to stub_7b. Pager below 11h runs stub_74, and any other pager runs stub_7a.
+; 8A9Ah. Call 0799Bh. Carry jumps to stub_7b. Pager below 11h runs bgm_alert, and any other pager runs bgm_alert_prison.
 stub_late:
 	call 0799bh
 	jp c,stub_7b
 	ld a,(pager_index)
-	ld hl,stub_74
+	ld hl,bgm_alert
 	cp 011h
 	jr c,gfx_2a
-	ld hl,stub_7a
+	ld hl,bgm_alert_prison
 	jr gfx_2a
 caa9_71:
 	xor a
@@ -8426,12 +8442,12 @@ pos_hl:
 	ld a,(pos_x)
 	ld h,a
 	ret
-; Store 00h at CB28h and 20h at CB29h.
-reset_cb28:
+; Store 00h at expose_side and 20h at expose.
+reset_expose:
 	ld bc,00020h
-; Store B at CB28h and C at CB29h.
-store_cb28:
-	ld hl,0cb28h
+; Store B at expose_side and C at expose.
+store_expose:
+	ld hl,expose_side
 	ld (hl),b
 	inc hl
 	ld (hl),c
@@ -8455,7 +8471,7 @@ hold_scan:
 	ld a,(tile_kind)
 	or a
 	jr nz,hold_edge
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	or a
 	jr nz,hold_narrow
 	ld a,(player_state)
@@ -8650,7 +8666,7 @@ load_step_store:
 	inc hl
 	ld (hl),d
 	ret
-; CB0Ah selects a step_words entry. tile_kind 0 and CB37h set uses CB29h:
+; CB0Ah selects a step_words entry. tile_kind 0 and CB37h set uses expose:
 ; 2 at 12h or above, then 3, 4, 5, and 6 below 0Ch, 0Ah, and 08h.
 ; tile_kind 1 stores 2 when CA8Fh is 0, and 1 otherwise.
 ; Other cases store 0, except a value below 2 is left as it is.
@@ -8662,7 +8678,7 @@ pick_step:
 	or a
 	jr z,pick_keep
 	ld b,002h
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 012h
 	jr nc,pick_store
 	inc b
@@ -8713,7 +8729,7 @@ step_words:
 	defw 00180h
 ; Add CB06h to pos_y and CB08h to pos_x, then jump to log_pos.
 ; CB3Fh below 2 skips the dir test. CA8Fh of 1 or 2 returns when the
-; other of those two values equals dir. CB37h set and CB29h below 8 returns.
+; other of those two values equals dir. CB37h set and expose below 8 returns.
 apply_steps:
 	ld a,(0cb3fh)
 	cp 002h
@@ -8731,7 +8747,7 @@ step_add:
 	ld a,(0cb37h)
 	or a
 	jr z,step_go
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 008h
 	ret c
 step_go:
@@ -8773,7 +8789,7 @@ jt_9588_start:
 jt_9588_end:
 ; Return when busy, D4F1h, or near_id is set, or when dir is 0.
 ; 07DA9h returning Z returns. tile_kind and CA8Fh both set return when
-; the other of 1 and 2 equals dir. Handler 0Bh reloads CB28h.
+; the other of 1 and 2 equals dir. Handler 0Bh reloads expose_side.
 ; A set edge_id returns. Otherwise dir-1 selects an edge handler.
 check_edge:
 	ld a,(busy)
@@ -8805,7 +8821,7 @@ check_edge:
 edge_go:
 	ld a,(player_state)
 	cp 00bh
-	call z,reset_cb28
+	call z,reset_expose
 	ld a,(edge_id)
 	or a
 	ret nz
@@ -8864,7 +8880,7 @@ place_bf00_y:
 ; Run edge_list on the records at BF10h.
 list_bf10:
 	ld hl,0bf10h
-; gfx_id 39h and screen_id 1 stores 01h at CB28h.
+; gfx_id 39h and screen_id 1 stores 01h at expose_side.
 ; gfx_id 0 pages bank 38 and matches the 3-byte list at HL.
 edge_list:
 	ld a,(gfx_id)
@@ -8881,7 +8897,7 @@ edge_list_gfx:
 	call match_room
 	jp page_123
 ; Match (pager_index, screen_id, player_state) against 3-byte records at HL.
-; FFh ends the list. A match stores 01h at CB28h and 00h at CB29h.
+; FFh ends the list. A match stores 01h at expose_side and 00h at expose.
 match_room:
 	ld a,(hl)
 	cp 0ffh
@@ -8901,7 +8917,7 @@ match_room:
 	pop hl
 match_hit_cb:
 	ld bc,00100h
-	jp store_cb28
+	jp store_expose
 match_skip:
 	pop hl
 	inc hl
@@ -9419,14 +9435,14 @@ dir_off:
 	defb 002h, 0feh
 	defb 0e7h, 0f6h
 	defb 0e7h, 00ah
-; 9988h. CA8Dh set returns unless CB29h is 20h, which clears it.
+; 9988h. CA8Dh set returns unless expose is 20h, which clears it.
 ; in_car or edge_id set returns. Otherwise page bank 1E and walk the spans.
 scan_ca8d:
 	ld hl,0ca8dh
 	ld a,(hl)
 	or a
 	jr z,scan_go
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 020h
 	ret nz
 	ld (hl),000h
@@ -9511,7 +9527,7 @@ span_lo:
 	cp (hl)
 	ret nc
 	ld d,(hl)
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	or a
 	jr nz,span_pos_x
 	ld a,(pos_y)
@@ -9755,7 +9771,7 @@ meter_bar:
 	jp draw_bar
 ; 9B80h. Subtract 2 from player_health. F0h or above stores 0. A remaining
 ; level returns. call_heal_auto leaving it 0 stores act_death and jumps
-; to stub_8d.
+; to bgm_death.
 drop_bar:
 	ld hl,player_health
 	dec (hl)
@@ -9775,7 +9791,7 @@ bar_empty:
 	ret nz
 	ld a,act_death
 	ld (player_state),a
-	jp stub_8d
+	jp bgm_death
 meter_hold:
 	ld (hl),010h
 	ret
@@ -10579,7 +10595,7 @@ stat_carry:
 	scf
 	ret
 ; A0B6h. Copied to irq_ram. Calls the status routine at C2A0h. Carry
-; returns through RDVDP. CAC0h clear counts down CA18h, CB63h, and CAF7h.
+; returns through RDVDP. paused clear counts down CA18h, CB63h, and CAF7h.
 ; CA06h 0 pages banks 10h–13h and calls 4006h. CA05h 0 pages bank 3Fh,
 ; calls B800h, then pages bank 03h.
 irq_src:
@@ -10590,7 +10606,7 @@ irq_src:
 	ei
 	ret
 irq_tick:
-	ld a,(0cac0h)
+	ld a,(paused)
 	and a
 	jr nz,irq_ca06
 	ld hl,0ca18h
@@ -10743,7 +10759,7 @@ map_c000:
 	ei
 	ret
 ; A1BBh. Clear CA58h. CB1Ah, CB15h, and CB1Eh become 1. player_state and
-; op_id become 0. CB0Dh is 0303h, CB29h is 20h, and CB26h is 80h.
+; op_id become 0. CB0Dh is 0303h, expose is 20h, and CB26h is 80h.
 arm_idle:
 	xor a
 	ld (0ca58h),a
@@ -10756,7 +10772,7 @@ arm_idle:
 	ld hl,00303h
 	ld (0cb0dh),hl
 	ld a,020h
-	ld (0cb29h),a
+	ld (expose),a
 	ld a,080h
 	ld (0cb26h),a
 	ret
@@ -10779,7 +10795,7 @@ live_step:
 	call tick_cb39
 	call tick_cb3d
 	call zone_scan
-	call set_cb32
+	call set_hidden
 	jp call_a14d
 ; A20Bh. busy set returns. player_state selects one of 29 handlers.
 dispatch_handler:
@@ -10933,7 +10949,7 @@ handler_ret:
 	ret
 ; A302h. both_trig carry starts a crouch. hold set, or tile_kind set with
 ; CAAAh set, clears D750h and D751h. The shoot button held, with CB37h
-; clear or CB29h at least 0Bh, stores 1 at CB15h and CB13h and jumps to
+; clear or expose at least 0Bh, stores 1 at CB15h and CB13h and jumps to
 ; try_held. The punch button's edge starts a punch.
 move_input:
 	call both_trig
@@ -10954,7 +10970,7 @@ move_a:
 	ld a,(0cb37h)
 	or a
 	jr z,move_go
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 00bh
 	jr c,move_clear
 move_go:
@@ -11183,10 +11199,10 @@ align_off:
 	defb 010h, 000h
 	defb 000h, 0f8h
 	defb 000h, 008h
-; A4C5h. CA9Bh set skips the guards. CA8Dh clear and CB29h 0 returns.
+; A4C5h. CA9Bh set skips the guards. CA8Dh clear and expose 0 returns.
 ; CA64h set returns. gfx_id 39h returns when the screen is not 0.
 ; Otherwise clear CB31h, start a hold, and set handler 5 with op 4.
-; CB28h becomes 0 and CB29h becomes 20h.
+; expose_side becomes 0 and expose becomes 20h.
 hold_end:
 	ld a,(0ca9bh)
 	or a
@@ -11194,7 +11210,7 @@ hold_end:
 	ld a,(0ca8dh)
 	or a
 	jr nz,hold_ca64
-	ld a,(0cb29h)
+	ld a,(expose)
 	or a
 	ret z
 hold_ca64:
@@ -11218,9 +11234,9 @@ arm_h5:
 	dec a
 	ld (op_id),a
 	xor a
-	ld (0cb28h),a
+	ld (expose_side),a
 	ld a,020h
-	ld (0cb29h),a
+	ld (expose),a
 	ret
 ; A506h. dir different from CB0Dh stores 1 at CB2Eh and returns.
 ; A match runs try_move_alt and caps pos_y. try_forward with B = 2
@@ -11488,9 +11504,9 @@ arm_set:
 	ld (0cb0ah),a
 	ret
 ; A6AEh. Handler 0Bh. Clear hold. A set edge_id stores 1 at CB50h.
-; CB50h and CB32h both set reset CB28h and jump to enter_crouch.
-; Otherwise B is 1Ch for dir 1 and 1Dh for any other dir. CB29h below B,
-; or neither trigger held, walks. dir 1 with CB29h below 1Fh subtracts 3
+; CB50h and hidden both set reset expose_side and jump to enter_crouch.
+; Otherwise B is 1Ch for dir 1 and 1Dh for any other dir. expose below B,
+; or neither trigger held, walks. dir 1 with expose below 1Fh subtracts 3
 ; from pos_y, then clears the range and jumps to arm_h5.
 span_input:
 	xor a
@@ -11504,10 +11520,10 @@ span_set:
 	ld a,(0cb50h)
 	or a
 	jr z,span_plain
-	ld a,(0cb32h)
+	ld a,(hidden)
 	or a
 	jr z,span_plain
-	call reset_cb28
+	call reset_expose
 	jp enter_crouch
 span_plain:
 	ld a,(dir)
@@ -11516,7 +11532,7 @@ span_plain:
 	jr z,span_b
 	inc b
 span_b:
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp b
 	jr c,span_walk
 	ld a,(input)
@@ -11525,7 +11541,7 @@ span_b:
 	ld a,(dir)
 	dec a
 	jr nz,span_nudge
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 01fh
 	jr nc,span_nudge
 	ld hl,pos_y
@@ -11563,7 +11579,7 @@ span_axis:
 	ld a,(input)
 	and 00ch
 	ret z
-	ld hl,0cb28h
+	ld hl,expose_side
 	ld a,(hl)
 	or a
 	jp z,range_back
@@ -11637,14 +11653,14 @@ range_push:
 	ld l,000h
 	ld (pos_y_frac),hl
 	ld bc,00200h
-	call store_cb28
+	call store_expose
 	scf
 	ret
 range_hi:
 	sub h
 	cp 008h
 	jr nc,range_out
-	call reset_cb28
+	call reset_expose
 	scf
 	ret
 range_out:
@@ -11660,7 +11676,7 @@ range_out:
 	scf
 	ret
 range_back:
-	call reset_cb28
+	call reset_expose
 	call enter_crouch
 	ld a,(dir)
 	dec a
@@ -11676,8 +11692,8 @@ enter_crouch:
 	call set_handler
 	ld (0cb2eh),a
 	ret
-; A7E9h. Compare pos_y with the range at CB2Ah. Store the side in CB28h
-; and the distance, clamped to 20h, in CB29h.
+; A7E9h. Compare pos_y with the range at CB2Ah. Store the side in expose_side
+; and the distance, clamped to 20h, in expose.
 span_store:
 	ld hl,(0cb2ah)
 	ld a,(pos_y)
@@ -11720,9 +11736,9 @@ store_b1:
 store_b0:
 	ld bc,00100h
 store_go:
-	jp store_cb28
+	jp store_expose
 ; A82Fh. span_room returning carry returns, as does a set edge_id.
-; CB28h 0, or the dir and CB29h test, calls 07EEEh with B = 1.
+; expose_side 0, or the dir and expose test, calls 07EEEh with B = 1.
 ; Carry snaps dir. dir 1 subtracts 10h from pos_y. moved becomes 1,
 ; player_state and CB2Eh become 2, then the range is cleared.
 span_fwd:
@@ -11731,7 +11747,7 @@ span_fwd:
 	ld a,(edge_id)
 	or a
 	ret nz
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	or a
 	jr z,fwd_go
 	dec a
@@ -11739,14 +11755,14 @@ span_fwd:
 	jr nz,fwd_dec
 	cp 002h
 	ret nz
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 00fh
 	ret c
 	jr fwd_go
 fwd_dec:
 	dec a
 	ret nz
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp 010h
 	ret c
 fwd_go:
@@ -11768,9 +11784,9 @@ fwd_pos:
 	ld (0cb2eh),a
 	call clear_range
 	jp hold_reset
-; A881h. Store 0 at CB28h and 20h at CB29h, then clear CB2Ah and CB2Bh.
+; A881h. Store 0 at expose_side and 20h at expose, then clear CB2Ah and CB2Bh.
 clear_range:
-	call reset_cb28
+	call reset_expose
 	xor a
 	inc hl
 	ld (hl),a
@@ -11853,7 +11869,7 @@ warp_go:
 	ld hl,08050h
 	ld de,08eb4h
 	call 055b1h
-	call reset_cb28
+	call reset_expose
 	ld hl,pos_y_frac
 	xor a
 	ld (hl),a
@@ -11918,7 +11934,7 @@ drop_cb31:
 	ld (0cb31h),a
 	jp load_handler
 ; A97Eh. Pager 0, screen 7, pos_y at least 1Ah, and dir 2 set handler 0Ch
-; and op 0, clear pos_y_frac, and reset CB28h.
+; and op 0, clear pos_y_frac, and reset expose_side.
 door_0c:
 	ld a,(pager_index)
 	or a
@@ -11937,7 +11953,7 @@ door_0c:
 	xor a
 	ld (op_id),a
 	ld (pos_y_frac),a
-	jp reset_cb28
+	jp reset_expose
 ; A9A4h. Handler 0Ch. Set CB14h and add 6 to pos_y until it reaches 4Ch.
 ; Then set handler 0Dh, hold, CB17h to 6, op_id to 4, and CB2Ch to 8.
 slide_4c:
@@ -12178,7 +12194,7 @@ sink_go:
 	call sink_pos
 	jp sink_span
 ; AB4Fh. Add 2 to pos_y and subtract 2 from pos_x. pos_x below 10h stores
-; act_death and jumps to stub_8d.
+; act_death and jumps to bgm_death.
 sink_pos:
 	ld hl,pos_y
 	inc (hl)
@@ -12191,10 +12207,10 @@ sink_pos:
 	ret nc
 	ld hl,player_state
 	ld (hl),act_death
-	jp stub_8d
-; AB65h. pos_y at least D6h stores 2 at CB28h and 0 at CB29h.
-; pos_y below B7h returns. Otherwise CB29h is 20h minus the distance
-; above B7h, or 20h when that distance is at least 20h. CB28h is 2.
+	jp bgm_death
+; AB65h. pos_y at least D6h stores 2 at expose_side and 0 at expose.
+; pos_y below B7h returns. Otherwise expose is 20h minus the distance
+; above B7h, or 20h when that distance is at least 20h. expose_side is 2.
 sink_span:
 	ld a,(pos_y)
 	cp 0d6h
@@ -12211,7 +12227,7 @@ sink_c:
 	ld c,a
 	call sink_adj
 	ld b,002h
-	jp store_cb28
+	jp store_expose
 ; AB81h. The cardboard box subtracts 8 from C. The bucket subtracts 10h.
 sink_adj:
 	ld a,(equipped_item)
@@ -12230,7 +12246,7 @@ sink_0a:
 	ret
 sink_hi:
 	ld bc,00200h
-	jp store_cb28
+	jp store_expose
 ; AB9Bh. Advance dir when tick bits 0 and 1 are both clear. dir 4 wraps to 1.
 spin_dir:
 	ld b,003h
@@ -12249,19 +12265,19 @@ spin_tick:
 spin_ok:
 	ld (hl),a
 	ret
-; ABAFh. Handler 13h. Spin dir. CB29h 0 stores act_death_wait with CB63h = 01E4h.
-; Tick bit 0 set returns. Otherwise store 2 at CB28h, count CB29h down,
+; ABAFh. Handler 13h. Spin dir. expose 0 stores act_death_wait with CB63h = 01E4h.
+; Tick bit 0 set returns. Otherwise store 2 at expose_side, count expose down,
 ; and add 1 to pos_y.
 inch_1:
 	call stub_53
 	call spin_dir
-	ld a,(0cb29h)
+	ld a,(expose)
 	or a
 	jr z,inch_end
 	ld a,(tick)
 	rra
 	ret c
-	ld hl,0cb28h
+	ld hl,expose_side
 	ld (hl),002h
 	inc hl
 	dec (hl)
@@ -12274,15 +12290,15 @@ set_1c:
 	ld (0cb63h),hl
 	ld hl,player_state
 	ld (hl),act_death_wait
-	jp stub_8d
-; ABDAh. Handler 1Ah. CB29h 0 stores act_death_wait. Pager 11h uses 018Ch
-; for CB63h, and any other pager uses 0108h. Otherwise store 2 at CB28h,
-; subtract 2 from CB29h, and add 2 to pos_y.
+	jp bgm_death
+; ABDAh. Handler 1Ah. expose 0 stores act_death_wait. Pager 11h uses 018Ch
+; for CB63h, and any other pager uses 0108h. Otherwise store 2 at expose_side,
+; subtract 2 from expose, and add 2 to pos_y.
 inch_2:
-	ld a,(0cb29h)
+	ld a,(expose)
 	or a
 	jr z,inch_pg
-	ld hl,0cb28h
+	ld hl,expose_side
 	ld (hl),002h
 	inc hl
 	ld a,(hl)
@@ -12303,7 +12319,7 @@ inch_pg:
 	ld hl,0018ch
 	jr set_1c
 ; AC02h. Handler 14h returns. Otherwise store E0h at DC10h, set handler
-; 14h with dir 2 and CB29h = 20h, and clear CB41h, CB28h, op_id, and hold.
+; 14h with dir 2 and expose = 20h, and clear CB41h, expose_side, op_id, and hold.
 ; DFD8h set clears it and fills 10h bytes at DC58h with E0h.
 arm_h14:
 	ld a,(player_state)
@@ -12316,7 +12332,7 @@ arm_h14:
 	inc hl
 	xor a
 	ld (hl),a
-	ld (0cb28h),a
+	ld (expose_side),a
 	ld (op_id),a
 	ld (hold),a
 	ld a,014h
@@ -12324,7 +12340,7 @@ arm_h14:
 	ld a,002h
 	ld (dir),a
 	ld a,020h
-	ld (0cb29h),a
+	ld (expose),a
 	ld a,(0dfd8h)
 	or a
 	jr z,arm_go
@@ -12336,7 +12352,7 @@ arm_h14:
 	call fill_with
 arm_go:
 	call yymm_9638
-	jp stub_8d
+	jp bgm_death
 ; AC48h. Handler 14h. Store E0h at DC10h. CB41h selects one of three steps.
 seq_14:
 	ld a,0e0h
@@ -12400,9 +12416,9 @@ seq_end:
 	ld hl,player_state
 	ld (hl),act_death_wait
 	ret
-; ACAEh. Handler 15h. pos_y below B8h is stored as B8h, CB28h is cleared,
-; and load_by_id runs. pos_y at least C0h stores 2 at CB28h and 20h minus
-; the distance past C0h at CB29h. A value in between returns.
+; ACAEh. Handler 15h. pos_y below B8h is stored as B8h, expose_side is cleared,
+; and load_by_id runs. pos_y at least C0h stores 2 at expose_side and 20h minus
+; the distance past C0h at expose. A value in between returns.
 snap_b8:
 	call commit_step
 	ld a,(pos_y)
@@ -12411,7 +12427,7 @@ snap_b8:
 	ld hl,0b800h
 	ld (pos_y_frac),hl
 	xor a
-	ld (0cb28h),a
+	ld (expose_side),a
 	call load_by_id
 	jp 05afeh
 b8_hi:
@@ -12423,7 +12439,7 @@ b8_hi:
 	sub b
 	ld c,a
 	ld b,002h
-	jp store_cb28
+	jp store_expose
 ; ACD8h. Handler 16h. phase set calls 079A3h, then pos_y counts down.
 ; pos_y at least CAA7h returns. CAA5h 0 switches to Tower floor 1 with pos_y 9Fh
 ; and pos_x 68h. CAA5h 4 stores 2Fh at pos_y. Any other value sets seq_id
@@ -12451,7 +12467,7 @@ retreat:
 	inc a
 	ld (cutscene_on),a
 ret_go:
-	call reset_cb28
+	call reset_expose
 	ld a,00ah
 	ld (player_state),a
 	jp 05afeh
@@ -12471,8 +12487,8 @@ ret_2f:
 	ld hl,02f00h
 	ld (pos_y_frac),hl
 	jr ret_go
-; AD32h. HL is pos_y. pos_y at least CAA6h returns. Otherwise CB28h is 1
-; and CB29h is 20h plus the signed difference, clamped at 0.
+; AD32h. HL is pos_y. pos_y at least CAA6h returns. Otherwise expose_side is 1
+; and expose is 20h plus the signed difference, clamped at 0.
 gap_low:
 	ld a,(hl)
 	ld hl,0caa6h
@@ -12487,7 +12503,7 @@ gap_low:
 gap_c:
 	ld c,a
 	ld b,001h
-	jp store_cb28
+	jp store_expose
 ; AD47h. Handler 17h. CB42h 0 runs commit_step. Otherwise clear it,
 ; set CB14h, and load_by_id.
 arm_42:
@@ -12651,20 +12667,20 @@ zone_1:
 	call call_cycle_save_now
 zone_jp:
 	jp stub_46
-; AE4Ah. Clear CB32h. CB28h 0 returns. CB28h 1 compares CB29h with 7,
-; and any other value compares it with 6. CB29h below that stores 1.
-set_cb32:
-	ld hl,0cb32h
+; AE4Ah. Clear hidden. expose_side 0 returns. expose_side 1 compares expose with 7,
+; and any other value compares it with 6. expose below that stores 1.
+set_hidden:
+	ld hl,hidden
 	ld (hl),000h
 	ld b,007h
-	ld a,(0cb28h)
+	ld a,(expose_side)
 	or a
 	ret z
 	dec a
 	jr z,cb32_cmp
 	ld b,006h
 cb32_cmp:
-	ld a,(0cb29h)
+	ld a,(expose)
 	cp b
 	ret nc
 	ld (hl),001h
@@ -12768,7 +12784,7 @@ phase_call:
 	call z,079bch
 	pop ix
 	ret
-; AF05h. Save IX. phase below 2 calls set_d446.
+; AF05h. Save IX. phase below 2 stores 4 at noise_wait.
 phase_low:
 	push ix
 	ld a,(phase)
@@ -12776,10 +12792,10 @@ phase_low:
 	call c,set_d446
 	pop ix
 	ret
-; AF12h. Store 4 at D446h.
+; AF12h. A surface step and call_af05_06 land here. noise_wait becomes 4.
 set_d446:
 	ld a,004h
-	ld (0d446h),a
+	ld (noise_wait),a
 	ret
 ; AF18h. Walk the three actor lists, then call_af47 and call_b23f.
 step_slots:
@@ -15601,9 +15617,10 @@ screen_bit_skip3:
 	ret z
 	scf
 	ret
-; BFB0h. A of 0 copies the block back. Otherwise copy the 28h by 10h
-; rectangle at (4Ch, 58h) to (C0h, 0) on the other page, then the 2 by 5
-; grid in grid_4c. D8A4h set returns.
+; BFB0h. A of 0 hides the panel and unstashes the channel (stub_f1).
+; Otherwise stash the channel and play song 06h (stub_f2), then copy the
+; 28h by 10h rectangle at (4Ch, 58h) to (C0h, 0) on the other page and the
+; 2 by 5 grid in grid_4c. D8A4h set returns.
 show_4c:
 	or a
 	jr z,hide_4c

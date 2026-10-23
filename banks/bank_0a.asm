@@ -188,7 +188,7 @@ room_init_8e_set:
 	ld a,040h
 	ld (0ca8ch),a
 	ret
-; A10Fh. Clears CA9Bh. On pager 0Ah only: screens 10h, 11h, 0Bh and 0Ch store 1 there. Otherwise cell0 of 3 or 6 stores 0 at CB28h and 20h at CB29h.
+; A10Fh. Clears CA9Bh. On pager 0Ah only: screens 10h, 11h, 0Bh and 0Ch store 1 there. Otherwise cell0 of 3 or 6 stores 0 at expose_side and 20h at expose.
 room_init_9b:
 	ld hl,0ca9bh
 	ld (hl),000h
@@ -210,7 +210,7 @@ room_init_9b:
 	cp 006h
 	ret nz
 room_init_cb28:
-	ld hl,0cb28h
+	ld hl,expose_side
 	ld (hl),000h
 	inc l
 	ld (hl),020h
@@ -4455,7 +4455,7 @@ barrier_damage:
 	cp 002h
 	jr nc,barrier_break
 	ld a,002h
-	ld (0d446h),a
+	ld (noise_wait),a
 barrier_break:
 	dec (ix+006h)
 	ret nz
