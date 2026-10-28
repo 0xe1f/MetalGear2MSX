@@ -4063,7 +4063,7 @@ draw_map:
 draw_map_cells:
 	xor a
 	ld (0d458h),a
-	ld (0ca28h),a
+	ld (box_on),a
 	ld (noise_wait),a
 	ld hl,0dd00h
 	ld de,00000h
@@ -5219,8 +5219,12 @@ call_76e9_09:
 	call after_123_6000_0c
 	call 076e9h
 	jr back_09
-; A is 08h. C340h maps banks 10h-13h, calls 4003h, and restores the mapper.
-stub_08:
+; 5F3Ch. Song 08h. The radar sweep plays it when the column restarts
+; and radar_count is still at least 2. The opening did that on Campbell's
+; white-dot line. The later pass, during Snake's range question, loses
+; to bgm_briefing: this song's priority is 50h and that track holds the
+; channels at E0h.
+sfx_radar:
 	ld a,008h
 stub_go:
 	jp 0c340h
@@ -5232,8 +5236,10 @@ stub_fa:
 stub_fb:
 	ld a,0fbh
 	jr stub_go
-; A is 11h.
-stub_11:
+; Song 11h. A menu cursor moved. cursor_input plays it for the
+; equipment and weapon menus, the item-7 toggle plays it, and the
+; save menu plays it when the side, row, or slot marker moves.
+sfx_cursor:
 	ld a,011h
 	jr stub_go
 ; A is 3Fh.
@@ -5250,9 +5256,10 @@ call_6ce0:
 	call 06ce0h
 	jr back_123b
 ; When phase is 0, equipped_item is not 2, and CA1Ch is 0, step a 2-pixel
-; column across the frame. Y is 17h and the height is 3Ch. X starts at
+; column across the radar. Y is 17h and the height is 3Ch. X starts at
 ; C3h and steps by 2, up to 1Ch columns and back. The column is copied
-; from the other page onto vram_page. frame_done or CA7Ah being 0 skips it.
+; from the other page onto vram_page. The restart plays sfx_radar while
+; radar_count is at least 2. frame_done or radar_count being 0 skips the sweep.
 sweep_frame:
 	call page_6000_0c
 	call 06d78h

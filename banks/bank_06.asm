@@ -1,5 +1,5 @@
 ; Bank 6 at A000h. page_a000_06 maps this window.
-; A000h. The D800h kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the CB80h kind, hides the sprite at DC18h, and subtracts 8 from field 10h.
+; A000h. The D800h kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the CB80h kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
 hit_d8:
 	ld a,(0d800h)
 	cp 001h
@@ -214,7 +214,7 @@ bit_go:
 	ld a,(0cb0fh)
 	or a
 	ret nz
-	ld a,(0cb31h)
+	ld a,(crouched)
 	or a
 	ret nz
 	ld hl,0cb34h
@@ -236,10 +236,11 @@ bit_go_skip:
 	ret z
 	jp call_af05_06
 ; A196h. CB33h is the surface class from zone_c. Index 0 is the grating.
+; Index 4 is the sand.
 go_33:
 	ld a,(0cb33h)
 	call dispatch_a
-	defw sfx_grating, 6b06h, 6b0ah, 6b0eh, 6a7bh, 6a77h, 6a73h, 6c93h
+	defw sfx_grating, 6b06h, 6b0ah, 6b0eh, sfx_sand, 6a77h, 6a73h, 6c93h
 ; A1ACh. The position goes to 7F69h. The pager and the screen then choose C, and carry means the zone matched.
 zone_c:
 	ld a,(0cb03h)
@@ -301,6 +302,8 @@ zone_c_04:
 	jp z,zone_c_carry
 	and a
 	ret
+; Pager 7, screens 0Eh and 0Fh. Cells (5,7) and (6,7) on the rear path.
+; Class 4, so every step plays sfx_sand.
 zone_c_07:
 	ld c,004h
 	ld a,(0ca4bh)
@@ -324,6 +327,9 @@ zone_c_0c:
 	ret nc
 	ld c,000h
 	ret
+; Pager 0Ah. cell0 below 4 and cell1 below 8. Class 4, sfx_sand, when
+; the tile is 11h..18h or 01h..02h. That window is screens 00h, 01h,
+; 04h, and 05h..08h, and only those tiles.
 zone_c_0a:
 	ld a,(0ca50h)
 	cp 004h
@@ -720,7 +726,8 @@ anim_list:
 	defb 07bh,07ch,07dh,00ah,009h,030h,088h,014h
 	defb 07ah,07bh,07ch,07dh,032h,0ffh,058h,068h
 	defb 027h,070h,071h,072h,073h,0ffh
-; A4E8h. in_car or gfx_id set returns. page_scf carry returns. The tick nibble then chooses the jump to 6C7Fh.
+; A4E8h. in_car or gfx_id set returns. page_scf carry returns. Every 16th
+; tick, and only for six of the sixteen high nibbles, it plays sfx_drip.
 tick_gate:
 	ld a,(in_car)
 	or a
@@ -753,8 +760,9 @@ tick_gate:
 	cp 00bh
 	ret nz
 tick_gate_skip:
-	jp 06c7fh
-; A51Fh. Pager 6 or 8 can return carry clear. Any other pager returns carry.
+	jp sfx_drip
+; A51Fh. Carry clear is the sfx_drip area. Pager 6, except screens 07h
+; and 10h. Pager 8, screens 0Ah through 0Fh. Any other pager returns carry.
 page_scf:
 	ld a,(0ca4ah)
 	cp 006h
@@ -1183,7 +1191,10 @@ dec_54:
 	ld hl,0cb54h
 	ld (hl),000h
 	ret
-; A7E9h. Kind minus 1 selects one of the eight handlers.
+; A7E9h. Kind minus 1 selects one of the eight handlers. Kind 1 is step_0.
+; Its frame count reaching 4 plays sfx_notice, and phase 0 then calls
+; bc_8418, which arms the mark. The zone 00 fence punch's soldier
+; reached that from state 0Dh.
 kind_a:
 	ld a,(ix+000h)
 	dec a
@@ -1239,7 +1250,7 @@ step_0_loop:
 	ld a,(ix+00dh)
 	cp 004h
 	ret nz
-	call 06a1dh
+	call sfx_notice
 	push ix
 	ld e,(ix+00ah)
 	ld d,(ix+00bh)
@@ -2089,7 +2100,7 @@ flag_go:
 	defw 0af4ah, 0af55h, 0af60h, 0af75h, 0af80h, 0af92h, 0af9dh, 0afach
 	defw 0afb7h, 0afbdh, 0afc3h, 0afc9h, 0afd5h, 0afe0h, 0afe6h, 0afech
 	defw 0affch, 0b002h, 0b008h, 0b00eh, 0b014h, 0b01ah, 0b020h, 0b028h
-	defw 0b031h, 0b037h, 0b03dh, 0b043h, 6bffh, 0b04eh, 0b054h, 0b05fh
+	defw 0b031h, 0b037h, 0b03dh, 0b043h, bgm_briefing, 0b04eh, 0b054h, 0b05fh
 	defw 0b060h, 0afcfh, 0af54h, 6b55h
 ; AF4Ah. Sets D7D0h bit 6 and clears D7DDh bit 1.
 set_d0:
@@ -2950,7 +2961,7 @@ ce_sk:
 ce_out:
 	pop ix
 	ret
-; B592h. Phase 1, 2, and 3 pass that record to 08E40h. Any other phase indexes 10h-byte records by field 19h, except a field of 3 or more whose kind is not 3, which clears the four dpos bytes. frame becomes C times 2.
+; B592h. Phase 1, 2, and 3 pass that record to 08E40h. Any other phase indexes 10h-byte records by field 19h, except a field of 3 or more whose kind is not 3, which clears the four dpos bytes. frame becomes C times 2. C is 0 up, 1 down, 2 left, 3 right, from anim_recs.
 anim_ph:
 	ld c,a
 	ld a,(0ca5fh)
@@ -3445,12 +3456,17 @@ rec9_list:
 	defb 032h,000h,06eh,09bh,05eh,082h,002h,063h,044h
 	defb 00ah,009h,034h,04fh,07eh,0a2h,004h,01fh,031h
 	defb 0ffh
+; BDD2h. One list per D600h slot. word_bdd2 indexes it by the slot,
+; then rank selects the BCD cap. Eight words, ranks 0..7. bcd_at stores
+; the cap when the sum is larger.
 step_tab_bdd2:
-	defw steps_bdec,steps_bdfc,steps_be0c,steps_be0c,steps_be3c,steps_be2c,steps_be4c,steps_be5c
+	defw cap_handgun,cap_smg,steps_be0c,steps_be0c,steps_be3c,steps_be2c,steps_be4c,steps_be5c
 	defw steps_be9c,steps_be1c,steps_be6c,steps_be9c,steps_be7c
-steps_bdec:
+; Slot 0, the handgun. Rank 0 is 60h. The screen 0Ah ammo pin stopped here.
+cap_handgun:
 	defw 00060h,00090h,00120h,00150h,00200h,00250h,00300h,00400h
-steps_bdfc:
+; Slot 1, the submachine gun. Rank 0 is 100h. The same pin stored 60h, under this cap.
+cap_smg:
 	defw 00100h,00150h,00200h,00250h,00300h,00400h,00500h,00600h
 steps_be0c:
 	defw 00020h,00020h,00030h,00040h,00050h,00060h,00060h,00060h
@@ -3466,8 +3482,11 @@ steps_be5c:
 	defw 00010h,00015h,00020h,00025h,00030h,00035h,00040h,00045h
 steps_be6c:
 	defw 00010h,00010h,00015h,00020h,00025h,00030h,00035h,00040h
+; Slot 0Ch. Eight rank caps.
 steps_be7c:
 	defw 00000h,00000h,00005h,00010h,00015h,00020h,00025h,00030h
+; BE8Ch. The three rations, slots 2Dh..2Fh. Ranks 0..7 carry 1, 1, 2, 2, 3, 3, 4, 4.
+cap_ration:
 	defw 00001h,00001h,00002h,00002h,00003h,00003h,00004h,00004h
 steps_be9c:
 	defw 00001h,00001h,00001h,00001h,00001h,00001h,00001h,00001h

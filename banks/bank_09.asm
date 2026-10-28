@@ -1244,7 +1244,7 @@ g3_4:
 	call 08ce8h
 	call 063ddh
 	ld a,001h
-	ld (0d7bbh),a
+	ld (incoming_call),a
 	call wipe_68
 	ld a,004h
 	ld (0ca01h),a
@@ -2449,7 +2449,7 @@ h7_9:
 	call 08ce8h
 	call 063d8h
 	ld a,001h
-	ld (0d7bbh),a
+	ld (incoming_call),a
 	call wipe_68
 	xor a
 	ld (0c68eh),a
@@ -2583,7 +2583,7 @@ go_8:
 h8_0:
 	call 063ceh
 	ld a,001h
-	ld (0d7bbh),a
+	ld (incoming_call),a
 	call wipe_68
 	ld a,004h
 	ld (0ca01h),a
@@ -2986,7 +2986,7 @@ h9_9:
 h9_a:
 	call 063d3h
 	ld a,001h
-	ld (0d7bbh),a
+	ld (incoming_call),a
 	call wipe_68
 	ld a,004h
 	ld (0ca01h),a
@@ -3017,9 +3017,9 @@ h9_d:
 	ld hl,0d700h
 	ld bc,0001fh
 	jp fill_byte
-; B62Fh. Fills D790h with 00, 40, 01 and copies the pattern to D7A0h.
+; B62Fh. Fills freq_frac with 00, 40, 01 (140.00) and copies pat_a0 to D7A0h.
 lay_90:
-	ld hl,0d790h
+	ld hl,freq_frac
 	ld (hl),000h
 	inc hl
 	ld (hl),040h
@@ -3057,6 +3057,7 @@ bit_5:
 put_b:
 	ld (hl),b
 	ret
+; Saved contacts. Slot 0 is 85h (140.85). Slot 3 is 15h (140.15).
 pat_a0:
 	defb 085h,038h,040h,015h,093h,082h,051h,027h,0a0h,007h,0a1h,0a2h,000h,0ffh,0ffh,0ffh
 ; B68Eh. Clears the frame bytes, the sprites, and a strip at Y D8h.
@@ -3069,11 +3070,11 @@ wipe_68:
 	ld bc,0003fh
 	call fill_byte
 	xor a
-	ld (0d793h),a
+	ld (codec_step),a
 	ld (0dfech),a
-	ld (0d79ah),a
+	ld (freq_idx),a
 	ld (0d79bh),a
-	ld (0d7b4h),a
+	ld (codec_leave),a
 	ld (0d7b5h),a
 	ld (0cabeh),a
 	ld (0caddh),a
@@ -3099,13 +3100,13 @@ e0_9:
 	ld (hl),b
 	ld a,003h
 	ld (0d795h),a
-	ld (0d7b6h),a
+	ld (codec_wait),a
 	ld de,0d797h
 	ld hl,0d796h
 	ld bc,00003h
 	ld (hl),000h
 	ldir
-	ld a,(0d7bbh)
+	ld a,(incoming_call)
 	or a
 	call nz,map_d0
 	call clear_sprites
@@ -3164,7 +3165,9 @@ frame_97:
 	call walk_82
 	call 08ea6h
 	jp 08e7ch
-; B782h. Runs the D793h step and the checks that follow it.
+; B782h. Runs the codec step and the checks that follow it. Once the call
+; is idle, a func edge stores 1 at codec_leave. Holly's F4 did, and
+; CA97h clear skipped bgm_zanzibar. seq_id then returned to 0.
 walk_82:
 	call go_93
 	call chk_be
@@ -3172,7 +3175,7 @@ walk_82:
 	call show_90
 	call chg_9a
 	call chk_77
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp 009h
 	jr c,past_9
 	ld a,(0cad0h)
@@ -3183,7 +3186,7 @@ walk_82:
 past_9:
 	call 08e1eh
 	call id_a3
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp 009h
 	jr c,draw_b
 	ld a,(0cad0h)
@@ -3192,13 +3195,13 @@ past_9:
 	call push_bc
 draw_b:
 	call arm_b4
-	ld a,(0d7bbh)
+	ld a,(incoming_call)
 	or a
 	ret nz
 	ld a,(0e220h)
 	or a
 	ret nz
-	ld a,(0d793h)
+	ld a,(codec_step)
 	or a
 	ret nz
 	ld a,(0e25ah)
@@ -3211,6 +3214,8 @@ draw_b:
 	or a
 	jr z,ca_97
 ; B7E1h. E255h clear runs the reset. Otherwise it tests CA97h.
+; CA97h set clears it, silences, and plays bgm_zanzibar. The opening call
+; took that path, and seq_id then returned to 0.
 hit_e1:
 	ld a,(0e255h)
 	or a
@@ -3231,7 +3236,7 @@ rst_f2:
 	ld (0e25ah),a
 	ld (0c696h),a
 	inc a
-	ld (0d7b4h),a
+	ld (codec_leave),a
 	ld (0cabbh),a
 	ld (0ca69h),a
 	ld (0e236h),a
@@ -3255,7 +3260,7 @@ rst_f2:
 	call 08e9eh
 	call 0859eh
 	call 06b12h
-	jp 06b1eh
+	jp bgm_zanzibar
 ; B843h. CA64h set jumps to 6A11h.
 try_64:
 	ld a,(0ca64h)
@@ -3276,7 +3281,7 @@ arm_b4:
 ; B85Dh. Stores CAA3h at D7BFh. 76h or 7Ch sets CA86h and jumps to 710Fh.
 id_a3:
 	ld hl,0d7bfh
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp 009h
 	ld a,(0caa3h)
 	jr c,st_a3
@@ -3304,7 +3309,7 @@ use_76:
 ; B888h. Calls BE60h. D793h selects one of thirteen steps.
 go_93:
 	call read_key
-	ld a,(0d793h)
+	ld a,(codec_step)
 	call dispatch_a
 	defw h93_0
 	defw h93_1
@@ -3319,9 +3324,11 @@ go_93:
 	defw h93_a
 	defw h93_b
 	defw h93_c
-; B8ABh. D7BBh set counts D7B6h down and stores 2. Up or down stores 5.
+; B8ABh. incoming_call set counts codec_wait down and stores 2. Up or down stores 5.
+; The countdown's end plays bgm_call when CA97h is set. The opening call did.
+; CA97h clear skips it. Holly's call did.
 h93_0:
-	ld a,(0d7bbh)
+	ld a,(incoming_call)
 	or a
 	jr nz,bb_set
 	ld hl,0d796h
@@ -3334,11 +3341,11 @@ h93_0:
 	and 003h
 	jr z,no_dir
 	call copy_88
-	ld hl,0d793h
+	ld hl,codec_step
 	ld (hl),005h
 	ret
 no_dir:
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp 009h
 	ret c
 	ld a,(0cabeh)
@@ -3349,16 +3356,16 @@ no_dir:
 	ret nz
 	jr set_2
 bb_set:
-	ld hl,0d7b6h
+	ld hl,codec_wait
 	dec (hl)
 	ret nz
 	ld (hl),003h
 	ld a,(0ca97h)
 	or a
-	call nz,06bfbh
+	call nz,bgm_call
 set_2:
 	call copy_88
-	ld hl,0d793h
+	ld hl,codec_step
 	ld (hl),002h
 	ret
 ; B8F6h. Copies a 40h by 20h block from (40h, 88h) to (0, D8h).
@@ -3379,8 +3386,8 @@ has_96:
 	call bit_96
 	ld a,0a0h
 	or b
-	ld (0d790h),a
-	ld hl,0d79ah
+	ld (freq_frac),a
+	ld hl,freq_idx
 	xor a
 	ld (hl),a
 	inc hl
@@ -3388,7 +3395,7 @@ has_96:
 	call draw_a7
 	xor a
 	ld (0d7b5h),a
-	ld hl,0d793h
+	ld hl,codec_step
 	inc (hl)
 	ret
 ; B931h. Returns the lowest set bit of the D796h word in B.
@@ -3423,7 +3430,7 @@ mix_b:
 	defw 06aa7h
 	defw 06aabh
 	defw 06aafh
-; B962h. The D796h word clear returns. Otherwise it merges B into D790h and decrements D793h.
+; B962h. The D796h word clear returns. Otherwise it merges B into freq_frac and decrements codec_step.
 h93_1:
 	ld hl,0d796h
 	ld a,(hl)
@@ -3431,7 +3438,7 @@ h93_1:
 	or (hl)
 	ret z
 	call bit_96
-	ld hl,0d790h
+	ld hl,freq_frac
 	ld a,(hl)
 	rla
 	rla
@@ -3440,24 +3447,28 @@ h93_1:
 	and 0f0h
 	or b
 	ld (hl),a
-	ld hl,0d793h
+	ld hl,codec_step
 	dec (hl)
 	ret
-; B97Dh. D793h must be 2. D7B2h below 2Ah returns. Otherwise it stores 9 and jumps to BE53h.
+; B97Dh. codec_step must be 2. D7B2h below 2Ah returns. Otherwise it stores 9
+; and runs the script at D7B7h. Holly's call returned here after the climb.
+; The bar reached 2Ah and run_53 started text_854c.
 h93_2:
 	call arm_0c
-	ld a,(0d793h)
+	ld a,(codec_step)
 	cp 002h
 	ret nz
 	call grow_b2
 	ld a,(0d7b2h)
 	cp 02ah
 	ret c
-	ld hl,0d793h
+	ld hl,codec_step
 	ld (hl),009h
 	ld hl,(0d7b7h)
 	jp run_53
-; B99Ah. DFECh set returns. 76h returns. Otherwise it saves D793h and stores 0Ch.
+; B99Ah. DFECh set returns. 76h (Snake) returns. 7Ch returns when E040h is 3.
+; Otherwise it saves codec_step and stores 0Ch. Holly is 78h, so her call
+; climbed the frequency before the text.
 arm_0c:
 	ld hl,0dfech
 	ld a,(hl)
@@ -3475,10 +3486,10 @@ arm_0c:
 	cp 07ch
 	ret z
 not_7c:
-	ld a,(0d793h)
+	ld a,(codec_step)
 	ld (0dfedh),a
 	ld a,00ch
-	ld (0d793h),a
+	ld (codec_step),a
 	ret
 ; B9C1h. Paints the D7B0h strip and steps D7B1h.
 grow_b2:
@@ -3617,7 +3628,7 @@ do_a8:
 	call clr_dd
 ; BA96h. Increments D793h.
 inc_93:
-	ld hl,0d793h
+	ld hl,codec_step
 	inc (hl)
 	ret
 ; BA9Bh. CADDh of 2 stores 3. Otherwise it clears CADDh and E220h.
@@ -3635,7 +3646,8 @@ clr_dd:
 	ld (0caddh),a
 	ld (0e220h),a
 	ret
-; BAB0h. CB70h set calls 6B12h. D7B1h of 5Ch clears D793h, D7BBh, and E255h.
+; BAB0h. CB70h set calls 6B12h. D7B1h of 5Ch clears codec_step, incoming_call,
+; and E255h. Holly's hangup reached 5Ch. freq_idx then counted from 9 to 0.
 h93_4:
 	xor a
 	ld (0cb71h),a
@@ -3653,8 +3665,8 @@ do_27:
 	call arm_68
 	call row_e3
 	xor a
-	ld (0d793h),a
-	ld (0d7bbh),a
+	ld (codec_step),a
+	ld (incoming_call),a
 	ld (0e255h),a
 	inc a
 	ld (0d7b5h),a
@@ -3664,7 +3676,7 @@ do_27:
 	or a
 	ret z
 	ld (hl),000h
-	ld a,(0d790h)
+	ld a,(freq_frac)
 	cp 051h
 	jr z,end_fe
 	cp 082h
@@ -3779,13 +3791,13 @@ h93_5:
 	ld a,(0d7b2h)
 	cp 02ah
 	ret c
-	ld hl,0d793h
+	ld hl,codec_step
 	inc (hl)
 	call id_24
 	jp 064e8h
-; BBB6h. D790h of 24h, with CB72h set, sets bit 6 of D7E4h and stores 24h at D7A0h.
+; BBB6h. freq_frac of 24h, with CB72h set, sets bit 6 of D7E4h and stores 24h at D7A0h.
 id_24:
-	ld a,(0d790h)
+	ld a,(freq_frac)
 	cp 024h
 	ret nz
 	ld hl,0d7e4h
@@ -3805,12 +3817,12 @@ h93_6:
 	ld a,(0e220h)
 	or a
 	ret nz
-	ld hl,0d7b6h
+	ld hl,codec_wait
 	ld (hl),030h
 	jp inc_93
 ; BBE1h. Counts D7B6h down. CA9Ch clear stores 4 at D793h.
 h93_7:
-	ld hl,0d7b6h
+	ld hl,codec_wait
 	dec (hl)
 	ret nz
 	call clr_9c
@@ -3818,11 +3830,11 @@ h93_7:
 	or a
 	jr z,set_4
 	call box_98
-	ld hl,0d7b6h
+	ld hl,codec_wait
 	ld (hl),003h
 	jp inc_93
 set_4:
-	ld hl,0d793h
+	ld hl,codec_step
 	ld (hl),004h
 	ret
 ; BC00h. Clears CA9Ch. A hit in the D7A0h scan jumps to 63C0h.
@@ -3832,7 +3844,7 @@ clr_9c:
 	call scan_a0
 	ret nc
 	jp 063c0h
-; BC0Bh. E040h of 8 or 9 returns clear. Otherwise it searches D7A0h for D790h and returns carry.
+; BC0Bh. E040h of 8 or 9 returns clear. Otherwise it searches D7A0h for freq_frac and returns carry.
 scan_a0:
 	ld a,(0e040h)
 	cp 008h
@@ -3840,7 +3852,7 @@ scan_a0:
 	ld a,(0e040h)
 	cp 009h
 	jr z,miss_a0
-	ld a,(0d790h)
+	ld a,(freq_frac)
 	ld c,a
 	ld b,010h
 	ld hl,0d7a0h
@@ -3863,12 +3875,12 @@ hit_a0:
 	ret
 ; BC35h. Counts D7B6h down. D79Ah below 9 returns. Otherwise it sets DFECh and jumps to open_d0.
 h93_8:
-	ld hl,0d7b6h
+	ld hl,codec_wait
 	dec (hl)
 	ret nz
 	ld (hl),003h
 	call cap_9a
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp 009h
 	ret c
 	inc a
@@ -3882,7 +3894,7 @@ h93_8:
 ; BC5Ah. D793h must be 9. CAD0h of 1 returns. Otherwise it jumps to 6182h.
 h93_9:
 	call arm_0c
-	ld a,(0d793h)
+	ld a,(codec_step)
 	cp 009h
 	ret nz
 	ld a,(0cad0h)
@@ -3898,18 +3910,20 @@ h93_9:
 skip_20:
 	call set_dd
 	jp 06182h
-; BC7Eh. Counts D7B6h down. At 0 it stores 9 at D793h.
+; BC7Eh. Counts codec_wait down. At 0 it runs the script at D7B7h. text_b04e plays bgm_briefing from there, then codec_step becomes 9.
 h93_a:
-	ld hl,0d7b6h
+	ld hl,codec_wait
 	dec (hl)
 	ret nz
 	call box_98
 	ld hl,(0d7b7h)
 	call run_53
-	ld hl,0d793h
+	ld hl,codec_step
 	ld (hl),009h
 	ret
-; BC92h. CADDh of 3, CB5Eh hitting 0, or a trigger stores 4 at D793h.
+; BC92h. CADDh of 3, CB5Eh hitting 0, or a trigger stores 4 at codec_step.
+; CA97h set plays the F6 fade first. The opening call hung up on this step.
+; Holly's call had CA97h clear, so it stored 4 with no fade.
 h93_b:
 	ld a,(0caddh)
 	cp 003h
@@ -3934,10 +3948,12 @@ to_4b:
 	ld a,(0ca97h)
 	or a
 	call nz,06be8h
-	ld hl,0d793h
+	ld hl,codec_step
 	ld (hl),004h
 	ret
-; BCC4h. DFECh set restores D793h from DFEDh. Otherwise it sets DFECh and jumps to open_d0.
+; BCC4h. DFECh set restores codec_step from DFEDh once freq_idx is 9.
+; cap_9a climbs it under sfx_freq. Holly's climb was 1 through 9.
+; Otherwise it sets DFECh and jumps to open_d0.
 h93_c:
 	ld hl,0dfech
 	ld a,(hl)
@@ -3947,16 +3963,16 @@ h93_c:
 	ld a,(0cad0h)
 	cp 001h
 	ret z
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp 009h
 	ret c
 	ld a,(0dfedh)
-	ld (0d793h),a
+	ld (codec_step),a
 	ret
 arm_ec:
 	ld (hl),001h
 	jp open_d0
-; BCE6h. Counts D795h down. At 0 it reloads 3 and steps D790h and D79Ah.
+; BCE6h. Counts D795h down. At 0 it reloads 3 and steps freq_frac and freq_idx.
 tick_95:
 	ld hl,0d795h
 	dec (hl)
@@ -3964,7 +3980,7 @@ tick_95:
 	ld (hl),003h
 	call step_90
 	jr adj_9a
-; BCF2h. Left and right together, or neither, returns. Right adds 1 to D790h as BCD.
+; BCF2h. Left and right together, or neither, returns. Right adds 1 to freq_frac as BCD.
 step_90:
 	ld a,(0ca08h)
 	and 00ch
@@ -3976,7 +3992,7 @@ step_90:
 	ld (0d7b5h),a
 	ld a,(0ca08h)
 	bit 3,a
-	ld hl,0d790h
+	ld hl,freq_frac
 	ld a,(hl)
 	jr nz,add_90
 	sub 001h
@@ -3988,11 +4004,11 @@ add_90:
 	add a,001h
 	jr store_da
 adj_9a:
-	ld hl,0d79ah
+	ld hl,freq_idx
 	ld a,(hl)
 	ld (0d79bh),a
 	call bit_9a
-	ld hl,0d79ah
+	ld hl,freq_idx
 	jr nc,dec_9a
 	ld a,(0d7b5h)
 	or a
@@ -4010,9 +4026,9 @@ dec_9a:
 	dec a
 	ld (hl),a
 	ret
-; BD36h. Scans D7A0h for D790h and returns carry from that slot's bit.
+; BD36h. Scans D7A0h for freq_frac and returns carry from that slot's bit.
 bit_9a:
-	ld a,(0d790h)
+	ld a,(freq_frac)
 	ld c,a
 	ld b,010h
 	ld hl,0d7a0h
@@ -4042,9 +4058,10 @@ rot_c:
 	djnz rot_c
 	rl c
 	ret
-; BD60h. D79Ah at least 9 returns. E040h clear increments it. Otherwise it stores 9.
+; BD60h. freq_idx at least 9 returns. E040h clear increments it. Otherwise it stores 9.
+; The first step plays sfx_freq. The opening call climbed 1 through 9 here.
 cap_9a:
-	ld hl,0d79ah
+	ld hl,freq_idx
 	ld a,(hl)
 	cp 009h
 	ret nc
@@ -4053,7 +4070,7 @@ cap_9a:
 	or a
 	ld a,009h
 	jr nz,cap_77
-	ld hl,0d79ah
+	ld hl,freq_idx
 	ld a,(hl)
 	inc a
 cap_77:
@@ -4067,13 +4084,14 @@ store_9:
 	or a
 	ret nz
 	ld (hl),001h
-	jp 06aa3h
-; BD89h. Draws the D790h byte at (70h, 48h).
+	jp sfx_freq
+; BD89h. Draws freq_frac at (70h, 48h).
 show_90:
-	ld hl,0d790h
+	ld hl,freq_frac
 	ld de,07048h
 	jr one_nyb
-; BD91h. Draws D790h and the next two bytes, stepping X left by 8.
+; BD91h. Draws freq_frac, then D791h, then the low nibble of D792h, stepping
+; X left by 8. 01h 40h 15h is 140.15.
 show_91:
 	call show_90
 	inc hl
@@ -4115,7 +4133,7 @@ nyb_w:
 chg_9a:
 	ld a,(0d79bh)
 	ld b,a
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	cp b
 	ret z
 	cp 009h
@@ -4185,7 +4203,7 @@ push_bc:
 	ld bc,02001h
 	jp hmmm
 	call run_53
-; BE53h. Calls 6383h. Carry calls 8E43h. Then it jumps to 64F4h.
+; BE53h. Calls find_24. Carry dispatches flag_go on the index. text_b04e is index 1Ch, which plays bgm_briefing. Then it jumps to 64F4h.
 run_53:
 	push hl
 	call 06383h
@@ -4257,7 +4275,9 @@ rows_1a:
 	pop bc
 	or b
 	ret
-; BEB5h. E040h at least 7 clears D790h. Otherwise it copies a D7A0h byte chosen from the table.
+; BEB5h. E040h at least 7 clears freq_frac. Otherwise the speaker from byte_b7,
+; minus 76h when it is below D0h, indexes off_d0, and that D7A0h byte is stored.
+; Holly is 78h, index 2, slot 3, byte 15h. Her call entered on 85h and this stored 15h.
 map_d0:
 	ld a,(0e040h)
 	cp 007h
@@ -4275,13 +4295,15 @@ sub_b:
 	ld hl,0d7a0h
 	call add_hl_a
 	ld a,(hl)
-	ld (0d790h),a
+	ld (freq_frac),a
 	ret
 clr_d0:
 	xor a
-	ld (0d790h),a
+	ld (freq_frac),a
 	ret
-; BEDFh. CB70h or CABEh set returns. D79Ah of 1 or 8 stores 1 at CB77h.
+; BEDFh. CB70h or CABEh set returns. freq_idx of 1 plays sfx_freq.
+; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. near_take
+; plays that id too, so the stem stays stub_2e. Either step stores 1 at CB77h.
 chk_77:
 	ld a,(0cb70h)
 	or a
@@ -4290,7 +4312,7 @@ chk_77:
 	or a
 	ret nz
 	ld hl,0cb77h
-	ld a,(0d79ah)
+	ld a,(freq_idx)
 	or a
 	jr z,zero_77
 	cp 009h
@@ -4303,17 +4325,17 @@ chk_77:
 	or a
 	ret nz
 	ld (hl),001h
-	jp 06ab3h
+	jp stub_2e
 one_77:
 	ld a,(hl)
 	or a
 	ret nz
 	ld (hl),001h
-	jp 06aa3h
+	jp sfx_freq
 zero_77:
 	ld (hl),000h
 	ret
-; BF10h. D790h of 66h sets CB70h and plays song 29h through stub_29. 7 returns.
+; BF10h. freq_frac of 66h sets CB70h and plays song 29h through stub_29. 7 returns.
 chk_70:
 	ld a,(0d7e4h)
 	bit 3,a
@@ -4325,7 +4347,7 @@ chk_70:
 	or a
 	ret z
 	ld hl,0cb70h
-	ld a,(0d790h)
+	ld a,(freq_frac)
 	cp 066h
 	jr z,set_70
 	cp 007h
@@ -4343,7 +4365,7 @@ set_70:
 	ld (hl),a
 	ld (0cb72h),a
 	jp stub_29
-; BF42h. D790h of 7 sets CABEh and runs the tick dispatch. 66h returns.
+; BF42h. freq_frac of 7 sets CABEh and runs the tick dispatch. 66h returns.
 chk_be:
 	call 07b8dh
 	ld hl,0cabeh
@@ -4367,7 +4389,7 @@ chk_be:
 	ld a,(in_car)
 	or a
 	jr nz,clr_be
-	ld a,(0d790h)
+	ld a,(freq_frac)
 	cp 007h
 	jr z,arm_7
 	cp 066h
@@ -4396,7 +4418,7 @@ pick_9a:
 	ld a,(0c58eh)
 	ld hl,tab_9a
 	call lookup_byte
-	ld (0d79ah),a
+	ld (freq_idx),a
 	ret
 tab_9a:
 	defb 001h,001h,001h,001h,001h,001h,002h,002h,003h,003h,004h,005h,006h,007h,008h,009h
@@ -4423,6 +4445,7 @@ go_tick:
 	defw 06b79h
 	defw 06b7dh
 	defw 06b95h
+; Index is the speaker minus 76h. Holly (78h) is 2, and that byte is 3.
 off_d0:
 	defb 000h,000h,003h,001h,002h,004h,006h,006h,005h,007h
 	defb 00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch

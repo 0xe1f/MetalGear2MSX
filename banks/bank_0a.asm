@@ -965,7 +965,7 @@ spot_state_2:
 	ld (player_state),a
 	xor a
 	ld (op_id),a
-	ld (0cb31h),a
+	ld (crouched),a
 	ld a,l
 	and 0f8h
 	ld l,a
@@ -1633,7 +1633,10 @@ area_flags_gfx_39:
 	ld hl,0d7d8h
 	set 1,(hl)
 	ret
-; AA78h. Returns when D8A4h is 0. Calls 086D0h with HL 06BCCh and scroll_apply, then dispatches ix+1 through jt_scroll.
+; AA78h. Returns when D8A4h is 0. pager_arm sets that byte on entering
+; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
+; D800h runs it. Calls 086D0h with HL 06BCCh and scroll_apply, then
+; dispatches ix+1 through jt_scroll.
 scroll_actor_run:
 	ld a,(0d8a4h)
 	and a
@@ -2552,9 +2555,9 @@ extra_box_draw:
 frame_rect:
 	ld c,007h
 	jp rect_page
-; B150h. Returns when D634h is 0. Otherwise copies the 16 by 16 icon at (E0h, 80h) on page 3 to (98h, 72h), inside extra_box_draw.
+; B150h. Returns when suppressor is clear. Otherwise copies the 16 by 16 icon at (E0h, 80h) on page 3 to (98h, 72h), inside extra_box_draw.
 extra_icon_draw:
-	ld a,(0d634h)
+	ld a,(suppressor)
 	or a
 	ret z
 	ld hl,0e080h
@@ -2610,7 +2613,7 @@ weapon_menu_input:
 	ld (menu_item),a
 	call weapon_count_show
 	jp weapon_caption
-; B1C2h. Runs discard_weapon. Trigger A on item 7 flips item7_option, moves the marker and plays stub_11.
+; B1C2h. Runs discard_weapon. Trigger A on item 7 flips item7_option, moves the marker and plays sfx_cursor.
 weapon_menu_idle:
 	call discard_weapon
 	ld a,(menu_item)
@@ -2623,7 +2626,7 @@ weapon_menu_idle:
 	xor 001h
 	ld (item7_option),a
 	call option_marker_draw
-	jp stub_11
+	jp sfx_cursor
 ; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, call_89d2 when menu_item is not 0Dh and D443h is set, discard_marks_equip, equip_menu_input, path_run while menu_done is 0, then upload_sat.
 equip_menu_tick:
 	call flip_sat_0a
@@ -2761,7 +2764,7 @@ item_0c_use:
 	ld hl,0d7e0h
 	res 6,(hl)
 	jp stub_22
-; B2F4h. Clears menu_move, then reads input_edge. D is the highest column and E the highest row. A direction that can move stores 1 up, 2 down, 3 left or 4 right in menu_move and plays stub_11.
+; B2F4h. Clears menu_move, then reads input_edge. D is the highest column and E the highest row. A direction that can move stores 1 up, 2 down, 3 left or 4 right in menu_move and plays sfx_cursor.
 cursor_input:
 	xor a
 	ld (menu_move),a
@@ -2779,28 +2782,28 @@ cursor_input:
 	ret nc
 	ld a,004h
 	ld (menu_move),a
-	jp stub_11
+	jp sfx_cursor
 move_up:
 	ld a,(menu_row)
 	or a
 	ret z
 	ld a,001h
 	ld (menu_move),a
-	jp stub_11
+	jp sfx_cursor
 move_down:
 	ld a,(menu_row)
 	cp e
 	ret nc
 	ld a,002h
 	ld (menu_move),a
-	jp stub_11
+	jp sfx_cursor
 move_left:
 	ld a,(menu_col)
 	or a
 	ret z
 	ld a,003h
 	ld (menu_move),a
-	jp stub_11
+	jp sfx_cursor
 ; B33Bh. BC is 3810h, the weapon cell pitch.
 cursor_erase_weapon:
 	ld bc,03810h
@@ -3119,9 +3122,9 @@ veto_from_4:
 	jr c,veto_allow_b
 	scf
 	ret
-; B558h. Carry set when menu_item is 5 and CB31h is set, crouching or handler 0Bh, or op_id is 4.
+; B558h. Carry set when menu_item is 5 and crouched is set, player_state is act_crouch or 0Bh, or op_id is 4.
 weapon_veto_state:
-	ld a,(0cb31h)
+	ld a,(crouched)
 	or a
 	jr nz,state_veto_5
 	ld a,(player_state)
@@ -4122,7 +4125,7 @@ discard_check_loop:
 	xor a
 	ld (discard_mode),a
 	ld (0e1e8h),a
-	ld (0d7bbh),a
+	ld (incoming_call),a
 	ld hl,0d88ch
 	ld (hl),0ffh
 	call clear_sprites
@@ -4415,7 +4418,7 @@ barrier_hit_next:
 	pop bc
 	djnz barrier_hit_loop
 	ret
-; BF14h. IX is the slot. A kind other than 1 goes to barrier_hit_row. Kind 1 returns unless pos_y is within the line (pos_y minus ix+1 below ix+5). It pushes pos_x 6 away from ix+2 when closer than 6, or 0Eh with CB31h set. Then every 4th call plays stub_34 and counts ix+6 down, storing 2 at D446h when phase is below 2. At 0 it plays stub_56, clears the kind and puts the covered pixels back.
+; BF14h. IX is the slot. A kind other than 1 goes to barrier_hit_row. Kind 1 returns unless pos_y is within the line (pos_y minus ix+1 below ix+5). It pushes pos_x 6 away from ix+2 when closer than 6, or 0Eh when crouched is set. Then every 4th call plays stub_34 and counts ix+6 down, storing 2 at D446h when phase is below 2. At 0 it plays stub_56, clears the kind and puts the covered pixels back.
 barrier_hit_slot:
 	ld a,(ix+000h)
 	dec a
@@ -4424,7 +4427,7 @@ barrier_hit_slot:
 	sub (ix+001h)
 	cp (ix+005h)
 	ret nc
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ld de,0060ch
 	jr z,barrier_margin
@@ -4485,7 +4488,7 @@ barrier_hit_row:
 	sub (ix+002h)
 	cp (ix+005h)
 	ret nc
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ld de,00c10h
 	jr z,barrier_row_side

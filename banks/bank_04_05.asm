@@ -781,8 +781,9 @@ hold_dy:
 	ld (ix+actor.kept_state),a
 	ld (ix+actor.state),025h
 	ret
-; 84A4h. D450h is cleared. cmp_cell returning Z continues from the player
-; position. Any other result returns carry.
+; 84A4h. D450h is cleared. The player's aim_ang sector must equal B, the
+; sector byte_fr returned for this frame. A match falls into the sight ray.
+; Any other sector returns carry.
 range_z:
 	xor a
 	ld (0d450h),a
@@ -828,7 +829,7 @@ ray_words:
 	defw 0008h
 	defw 0f800h
 	defw 0800h
-; 84F5h. A is the CA5Dh band. Z when it equals B.
+; 84F5h. A is the aim_ang sector. Z when it equals B.
 cmp_cell:
 	push bc
 	call pos_cell
@@ -843,9 +844,11 @@ actor_de:
 	ld d,(ix+actor.pos_x)
 	ld e,(ix+actor.pos_y)
 	call 079d1h
-; 8508h. A is how many times 20h fits in CA5Dh+10h.
+; 8508h. aim_ang+10h divided by 20h. Eight sectors of 45 degrees, each
+; centered on a compass point. 0 is right, 2 down, 4 left, and 6 up. The
+; odd sectors are the diagonals between those.
 div_20:
-	ld a,(0ca5dh)
+	ld a,(aim_ang)
 	add a,010h
 	ld c,000h
 div_lp:
@@ -859,9 +862,9 @@ div_c:
 z_aim:
 	call pos_pair
 	ex de,hl
-; 851Ch. DE is a position. The deltas to the actor are halved until the
-; larger one is below 8. Bit 0 of B calls 443Ah and bit 1 calls 4442h.
-; Falls into step_ray.
+; 851Ch. The player position is the target. The step is halved until the
+; major axis is below 8, then signed so it points at the player. The ray
+; starts at the actor's pos_x and pos_y-10h and falls into step_ray.
 aim_step:
 	ld b,000h
 	ld a,e
@@ -912,10 +915,11 @@ aim_neg:
 	exx
 	ld h,(ix+actor.pos_x)
 	ld l,(ix+actor.pos_x_frac)
-; 8571h. D8BDh is cleared. HL and the alternate pair each add DE until H
-; reaches C0h, which returns carry. B is 1 or 3 from CA5Dh. ray_span
-; returning carry returns. ray_hit returning carry clears carry and
-; returns. Carry clear increments D8BDh and steps again.
+; 8571h. Steps until the point reaches the player, a blocked tile, or
+; coordinate C0h. A blocked tile or C0h returns carry, a miss. Reaching
+; the player box returns carry clear. Near the middle of the sector one
+; tile is tested; toward either edge, three tiles 8 apart in Y. A soldier
+; has no shorter limit.
 step_ray:
 	xor a
 	ld (0d8bdh),a
@@ -942,7 +946,7 @@ ray_lp:
 	exx
 	rla
 	ld b,003h
-	ld a,(0ca5dh)
+	ld a,(aim_ang)
 	sub 008h
 	and 01fh
 	cp 010h
@@ -1895,15 +1899,15 @@ st_24:
 	ld (ix+actor.state),024h
 	ret
 ; 8B90h. The kind byte at 8BAAh selects the path. A zero byte calls
-; 6278h and stub_4d. player_health is set from player_health_max, and the jump is
-; to 42A2h.
+; bar_step and stub_4d, so that kind raises rank. player_health is set
+; from player_health_max, and the jump is to 42A2h.
 bar_kind:
 	ld a,(ix+actor.kind)
 	ld hl,08baah
 	call lookup_byte
 	and a
 	jr nz,bar_set
-	call 06278h
+	call bar_step
 	call stub_4d
 bar_set:
 	ld a,(player_health_max)
@@ -1957,7 +1961,7 @@ mark_st:
 	jr clr_kind
 ; 8BF1h. The timer counts down and returns until it hits 0. Kind 3 uses
 ; 23h, kind 4 uses 24h, kind 7 uses 29h, and kind 9 uses 2Dh. Any other
-; kind returns. stub_42 and pos_m8 run, then the kind is cleared.
+; kind returns. sfx_item_drop and pos_m8 run, then the kind is cleared.
 timer_42:
 	dec (ix+actor.timer)
 	ret nz
@@ -1975,7 +1979,7 @@ timer_42:
 	ld c,02dh
 	ret nz
 stub_c:
-	call stub_42
+	call sfx_item_drop
 	call pos_m8
 clr_kind:
 	ld a,(ix+actor.kind)
@@ -3242,7 +3246,8 @@ far_nx:
 	djnz far_lp
 	pop ix
 	ret
-; 946Fh. The word at D42Bh counts down. Hitting 0 sets D42Ah, calls 6A60h, and returns Z.
+; 946Fh. The word at D42Bh counts down. Hitting 0 sets D42Ah, plays
+; sfx_search_end, and returns Z. ph_1 then clears phase.
 dec_wait:
 	ld hl,(0d42bh)
 	dec hl
@@ -3255,7 +3260,7 @@ dec_wait:
 	ret nz
 	ld a,001h
 	ld (0d42ah),a
-	call 06a60h
+	call sfx_search_end
 	xor a
 	ret
 ; 9488h. strip_in runs, phase is cleared, and the frame is drawn on both pages.
@@ -3285,7 +3290,7 @@ phase_0ix:
 	pop ix
 	xor a
 	ret
-; 94B2h. C697h clear stores the word from 7A88h at stub_ptr, stores B4h at CA18h, and calls stub_f4. CA7Ah becomes 5.
+; 94B2h. C697h clear stores the word from 7A88h at stub_ptr, stores B4h at CA18h, and calls stub_f4. reset_radar stores 5.
 arm_f4:
 	push ix
 	call restore_mv
@@ -3298,14 +3303,14 @@ arm_f4:
 	ld (0ca18h),a
 	call stub_f4
 f4_sk:
-	call set_ca7a
+	call reset_radar
 	pop ix
 	xor a
 	ret
-; 94D2h. CA7Ah becomes 5 and the frame whose base is E202h is drawn.
-set_ca7a:
+; 94D2h. radar_count becomes 5 and the frame whose base is E202h is drawn. The sweep then runs until the count hits 0.
+reset_radar:
 	ld a,005h
-	ld (0ca7ah),a
+	ld (radar_count),a
 	jp frame_e2
 ; 94DAh. Each actor below kind 10h loses bit 7 of kind. field_17 is copied to the frame and field_16 to the move. D444h is cleared and D44Ah becomes FFh. Kinds below 10h in the four D300h slots are cleared, and 685Fh runs under pair 04 and bank 0C.
 restore_mv:
@@ -4390,7 +4395,9 @@ fill_pat:
 	add hl,bc
 	ld bc,0000fh
 	jp fill_with
-; 9C6Ch. D8E8h must be 4. The value left by B842h is compared with the CA5Dh band. A match returns that band with bit 0 set. A mismatch returns 0.
+; 9C6Ch. D8E8h must be 4. The sector byte_fr returns is compared with the
+; aim_ang sector. A match returns that sector with bit 0 set. A mismatch
+; returns 0.
 band_4:
 	ld a,(0d8e8h)
 	cp 004h
@@ -4467,12 +4474,12 @@ call_758d:
 	call page_6000_0c
 	call 0758dh
 	jr call_74cb_loop
-; 9CEEh. B is 08h and C is 20h. CA28h becomes 1, 75C3h runs under bank 0C, and the return is through bank 01.
+; 9CEEh. B is 08h and C is 20h. box_on becomes 1, 75C3h runs under bank 0C, and the return is through bank 01.
 bc_0820:
 	ld bc,00820h
 bc_go:
 	ld a,001h
-	ld (0ca28h),a
+	ld (box_on),a
 	call page_6000_0c
 	call 075c3h
 	jr call_74cb_loop
@@ -4480,7 +4487,8 @@ bc_go:
 bc_8318:
 	ld bc,08318h
 	jr bc_go
-; 9D03h. B is 84h and C is 18h. The call is the same as bc_0820.
+; 9D03h. B is 84h and C is 18h. step_0 calls this when phase is 0.
+; The mark opens as 84h and box_tick then counts C4h down from 18h.
 bc_8418:
 	ld bc,08418h
 	jr bc_go
@@ -6397,7 +6405,7 @@ byte_10:
 	dec hl
 	inc (hl)
 	jp call_a000_0b
-; AA64h. The next byte counts down. At 0 the first byte is cleared, 7AC0h runs with C of 28h and DE of 6070h, D4EBh becomes 1, and the jump is to stub_42.
+; AA64h. The next byte counts down. At 0 the first byte is cleared, 7AC0h runs with C of 28h and DE of 6070h, D4EBh becomes 1, and the jump is to sfx_item_drop.
 byte_42:
 	ex de,hl
 	inc hl
@@ -6410,7 +6418,7 @@ byte_42:
 	call 07ac0h
 	ld a,001h
 	ld (0d4ebh),a
-	jp stub_42
+	jp sfx_item_drop
 ; AA7Bh. The first byte increments and the next becomes 10h. Kind 0Bh is stored at D800h, ff_b14e runs, and the kind is cleared.
 k0b_d8:
 	ex de,hl
@@ -7736,7 +7744,7 @@ f14_on:
 	jr clr_14b
 hit_tm:
 	call tmr_k
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	jr z,no_31
 	call 04256h
@@ -7789,7 +7797,7 @@ fr_ang:
 	ret
 fr8:
 	defb 003h, 007h, 001h, 006h, 002h, 004h, 000h, 005h
-; B46Ch. field_1b set counts down and returns carry clear. Otherwise carry means the player is within 60h on both axes, actor_cell matched, and CB31h is 0.
+; B46Ch. field_1b set counts down and returns carry clear. Otherwise carry means the player is within 60h on both axes, actor_cell matched, and crouched is 0.
 near_60:
 	ld a,(ix+actor.field_1b)
 	and a
@@ -7799,7 +7807,7 @@ near_60:
 cell_nz:
 	call actor_cell
 	jr nz,nc_ret
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call pos_pair
@@ -8657,12 +8665,14 @@ pos_de:
 	ld l,(ix+actor.pos_x)
 	ld e,(ix+actor.pos_y)
 	ret
+; BAF1h is pos_de. This frame step plays song 09h. tmr_f0 reaches it,
+; and so does a punch into an open cell, so the stem stays stub_09a.
 fr_8b:
 	call band_b
 	ld a,008h
 	add a,b
 	ld (ix+actor.frame),a
-	jp 06a15h
+	jp stub_09a
 ; BB08h. field_17 of 0 returns Z. Otherwise the state becomes 0Ch and the frame is stepped.
 f17_c:
 	ld a,(ix+actor.field_17)
@@ -8753,7 +8763,7 @@ busy_c:
 	xor a
 	ld (ix+actor.move),a
 	ld (0e1e8h),a
-	ld (0d7bbh),a
+	ld (incoming_call),a
 	inc a
 	ld (busy),a
 	ld (ix+actor.frame),00ch

@@ -598,7 +598,7 @@ enter_car:
 	ld (0cb05h),a
 	ld a,00fh
 	ld (player_state),a
-	ld a,(0cb31h)
+	ld a,(crouched)
 	or a
 	jr z,op_2
 	ld a,002h
@@ -1845,6 +1845,9 @@ nxt_82:
 	djnz nxt_6b
 	ret
 ; AD8Ch. Walks the six actors at CB80h against the actors at CE00h.
+; An overlap clears the CB80h kind and calls ix_10, so the soldier is
+; removed with his hits left as they were. The screen 09 handgun did
+; that to the kind 1 actor at (4Dh, 68h): sfx_knockout, hits still 3.
 hit_80:
 	ld iy,0cb80h
 	exx
@@ -2274,7 +2277,7 @@ do_6a:
 	pop de
 	pop hl
 	pop bc
-	jp 06a38h
+	jp sfx_pickup
 ; B085h. Walks the 30h slots at CC80h against the actors at CE00h.
 cc_ce:
 	ld iy,0cc80h
@@ -2513,7 +2516,7 @@ not_02:
 	ret nz
 	call box_hit
 	ret nc
-	call 06a38h
+	call sfx_pickup
 	call 08d9dh
 	ld a,009h
 	jp 08da5h
@@ -2561,7 +2564,7 @@ nxt_67:
 	push de
 	push bc
 	push hl
-	call 06a38h
+	call sfx_pickup
 	call 07ae8h
 	call pick_r
 	pop hl
@@ -2587,7 +2590,7 @@ e0_60:
 	exx
 	call box_hit
 	ret nc
-	call 06a38h
+	call sfx_pickup
 	xor a
 	ld (0e060h),a
 	ld hl,0dc70h
@@ -2788,7 +2791,7 @@ phase_a:
 	and 07fh
 	cp 00ah
 	ret nc
-	ld a,(0cab5h)
+	ld a,(rank)
 	ld hl,tab_47
 	call add_hl_a
 	ld a,(0ca03h)
@@ -2832,6 +2835,8 @@ pop_c8:
 	call 07ac8h
 	jr pop_3
 ; B456h. Returns when hits is FFh, then calls 07AF0h and 07AE0h.
+; hit_80 takes this for a bullet, so the actor is removed without the
+; sfx_hit count step_10 uses.
 ix_10:
 	ld a,(ix+actor.hits)
 	cp 0ffh
@@ -2884,6 +2889,7 @@ cap_a:
 	ld (ix+013h),0fdh
 	ret
 ; B4A3h. Kinds 6, 8, and 0Ah use C of 18h. The others use 8.
+; hits still at least that high plays song 48h. Otherwise song 4Eh.
 kind_c:
 	ld a,(ix+000h)
 	ld c,018h
@@ -4334,7 +4340,7 @@ rec_4:
 	pop hl
 	ret c
 	jr cmp_bh
-; BED8h. When D816h and DF80h are set and DF87h is clear, counts D810h down.
+; BED8h. When D816h and DF80h are set and DF87h is clear, a hit plays song 48h and counts D810h down.
 arm_16:
 	ld a,(0d816h)
 	and a

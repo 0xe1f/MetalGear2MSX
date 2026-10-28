@@ -614,7 +614,7 @@ door_up_touch:
 	and a
 	scf
 	ret nz
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call door_card_ok
@@ -808,7 +808,7 @@ door_down_wait:
 	ld a,(ix+009h)
 	and a
 	jr nz,door_flag_open
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call pushing_down
@@ -904,7 +904,7 @@ door_left_wait:
 	ld a,(ix+009h)
 	and a
 	jr nz,door_left_draw
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call pushing_left
@@ -1031,7 +1031,7 @@ door_right_wait:
 	ld a,(ix+009h)
 	and a
 	jr nz,door_right_draw
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call pushing_right
@@ -1289,7 +1289,7 @@ door_split_down_wait:
 	ld a,(ix+009h)
 	and a
 	jp nz,door_flag_open
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call pushing_down
@@ -1637,7 +1637,7 @@ scene_read_player:
 	ld (expose_side),a
 	ld (0cb0ah),a
 	ld (0cb16h),a
-	ld (0cb31h),a
+	ld (crouched),a
 	inc a
 	ld (0cb14h),a
 	ld a,020h
@@ -3455,13 +3455,13 @@ probe_near_cell:
 	cp 002h
 	jr nc,probe_0
 	jr probe_state
-; BE48h. Looks up CAB5h and stores the word at D42Bh.
+; BE48h. Looks up rank and stores the word at D42Bh.
 limit_b5_set:
-	ld a,(0cab5h)
+	ld a,(rank)
 	ld hl,limit_b5_tab
 	call lookup_word
 	ld (0d42bh),hl
-; BE54h. Eight words for limit_b5_set, indexed by CAB5h.
+; BE54h. Eight words for limit_b5_set, one per rank.
 limit_b5_tab:
 	defw 00078h,00078h,00090h,000a0h,000a0h,000a0h,000c8h,000c8h
 ; BE64h. Returns when car_phase or gfx_id is set.

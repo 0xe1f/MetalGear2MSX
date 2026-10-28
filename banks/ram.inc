@@ -53,15 +53,36 @@ expose_side:         equ 0xCB28
 ; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
 ; ply_box and roll_da clip to it. class_tile counts it down to act_death.
 expose:              equ 0xCB29
+; Phase inside act_crouch. crouch_input indexes jt_a3de with it.
+; 0 counts CB1Eh down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
+; dir sends it back to 1. begin_crouch stores 0. enter_crouch stores 2.
+; A blocked crawl probe makes hold_walk fall into hold_reset, which stores 0.
+crouch_phase:        equ 0xCB2E
+; Nonzero while the crouch pose is up. begin_crouch stores 1. The bank 0E
+; path that sets player_state to act_crouch stores 1. hold_end, drop_cb31,
+; and tick_2c clear it. try_nudge then probes with the long group.
+; pin_xy, the door waits, near_60, and weapon_veto_state all treat it as crouched.
+crouched:            equ 0xCB31
 ; Set once expose is under that threshold. near_hold returns, so the sight
 ; ray does not run, unless near_id is 0Dh. ply_box, wide_0a, and add_43
 ; return NZ, so there is no hurtbox. set_hidden clears it when the
 ; threshold is not met.
 hidden:              equ 0xCB32
-; 0 until a sighting. raise_alert stores 2, or 3 for the rooms and gfx ids
-; it tests. phase2_tick can then enter 1 through to_phase1. Bank 4's
-; opening call runs only when this is 1. A word store here also zeros scan_empty.
+; Alarm phase. 0 is patrol: near_hold may sight the player, and a noise
+; sends a same-cell soldier to state 0Ah. The fence punch stayed here.
+; 1 is the search to_phase1 stores after an alert. spawn_ph and phase_tick
+; run only then, and a noise sends the soldier to state 6. 2 is
+; phase_alert: raise_alert stores it when the sight ray hits, near_hold
+; stops retesting, and stub_late plays the alert theme. phase2_tick can
+; step 2 down to 1. 3 is the room lock raise_alert stores for its pager,
+; screen, and gfx_id tests, and force_ph3 stores on pager 4 screen 6.
+; phase2_tick does not step 3 down. phase_end and phase_0ix clear it.
+; A word store here also zeros scan_empty.
 phase:               equ 0xCA5F
+; Angle from an actor to the player, in a 256-unit circle. delta_xy writes
+; it: 0 is right, 40h down, 80h left, C0h up. div_20 folds it into eight
+; 45-degree sectors. 0 is right, 2 down, 4 left, 6 up.
+aim_ang:             equ 0xCA5D
 phase_alert:         equ 002h
 ; Set when the phase-2 actor scan retags nothing. The later path clears it
 ; and continues; zero returns.
@@ -75,6 +96,10 @@ gfx_id:              equ 0xCA76
 ; Elevator view. 0 on the map. enter_car stores 1. Step 7 stores 2
 ; once door_open has shut. pair_tiles skips the map doors while it is set.
 car_phase:           equ 0xCA77
+; Sweep passes left on the radar. open_room and set_ca7a store 5.
+; Each time the column restarts this counts down, and sfx_radar plays
+; while the result is still at least 2. 0 stops the sweep.
+radar_count:         equ 0xCA7A
 ; Ration latch. The freezer (Zanzibar 4F, room 11h) sets it. The HUD icon
 ; becomes (90h, A0h) and a ration cannot be eaten. thaw_timer counts down
 ; from 1000h once that room is left; 0 clears the latch and restores (80h, A0h).
@@ -101,19 +126,41 @@ cell1:               equ 0xCA51
 busy:                equ 0xCB3C
 ; Points at an ld a,imm / jp 0C340h stub. sub_7c85h keeps it in step with HL.
 stub_ptr:            equ 0xCA19
-; Hotspot byte, stored when pos_y is within 8 and pos_x within 16 of a table entry.
-; Callers branch when it is nonzero.
+; Hotspot byte. scan_near stores a CBE0h record's first byte when the
+; player faces up within 8 of its Y and 16 of its X. Nonzero takes
+; near_back. That up-facing hit is a north-facing truck: near_take
+; rebuilds, then places the player at AEh, 60h.
 near_id:             equ 0xCA65
 ; Stream bytes below 81h are compared with lim0; the rest with lim1.
-; apply_idx writes the pair from the pager table.
+; apply_idx writes the pair from the pager table. near_take stores 12h
+; here when it places the player inside a north-facing truck.
 lim0:                equ 0xCA4E
 lim1:                equ 0xCA4F
 ; Index within the CA00h mode. 0 runs the live frame. Cleared when that
 ; mode changes, and incremented to advance. Mode 5 dispatches jt_7400
-; on this byte (13 entries). 4 pages pair 30; any other value pages pair 32.
+; on this byte (13 entries). 4 is the codec (b04): the opening call stays
+; there from end_48 until the hangup returns it to 0.
 seq_id:              equ 0xCA01
 ; Incremented on the CA00 dispatch. Low 2 bits gate one path; also mixed with R.
 tick:                equ 0xCA03
+; Codec step. go_93 dispatches h93_0 through h93_c on it.
+codec_step:          equ 0xD793
+; Codec frequency index, 0 through 9. cap_9a climbs it and chg_9a redraws it.
+; chk_77 plays song 2Eh when it passes 8 on the way down.
+freq_idx:            equ 0xD79A
+; Two BCD digits after the decimal of the codec frequency. show_91 draws
+; this byte, then D791h, then the low nibble of D792h, from the right.
+; 01h 40h 85h is 140.85. 01h 40h 15h is 140.15. map_d0 copies a saved
+; contact here. step_90 adds or subtracts 1 as BCD. Left and right tune it.
+freq_frac:           equ 0xD790
+; 1 leaves the codec. rst_f2 stores it. wipe_68 clears it on entry.
+; b04 returns while it is 0. Set, with E040h clear, clears seq_id.
+codec_leave:         equ 0xD7B4
+; Countdown the codec steps reload. A script's FEh counter is stored here too.
+codec_wait:          equ 0xD7B6
+; 1 arms an incoming call. span_seq and seq_pick set it. h93_0 plays
+; bgm_call once the countdown ends, when CA97h is set. The hangup clears it.
+incoming_call:       equ 0xD7BB
 ; Class of the tile at pos_y/pos_x. 1 = tiles 90h..B3h, 2 = B8h..DBh, 0 otherwise.
 ; Incremented when CAAA is set. Readers split on values below 2.
 tile_kind:           equ 0xCB3F
@@ -149,9 +196,14 @@ equipped_item:       equ 0xCB21
 ; Equipped weapon. Index of the 4-byte BCD record at D600h. 0 = none.
 ; Names are in weapon.inc. weapon_confirm copies menu_item here.
 ; Bank 2 dispatches jt_800c on it (24 entries). IX is the CB80h actor.
-; h7_d stores the handgun. clear_held leaves the handgun and the
+; h7_d stores the handgun. A pin kind of 01h fills that same slot.
+; clear_held leaves the handgun and the
 ; submachine gun selected, and clears any other id whose count is 0.
 equipped_weapon:     equ 0xCB20
+; Nonzero is the suppressor. The handgun and the submachine gun then play
+; song 3Ah and skip phase_low. Clear plays sfx_shot and the shot is a noise.
+; The HUD copies its icon when this is set.
+suppressor:          equ 0xD634
 ; 32 slots of 16. One color byte per sprite line. sprite_attr follows.
 sprite_color:        equ 0xDA00
 ; 32 slots of 4. Byte 0 is sprite Y. E0 means the slot is empty.
@@ -176,11 +228,17 @@ grid_style:          equ 0xCA48
 ; VRAM address base for draw_list. The high byte is the entry's B. The low byte is 0.
 draw_base:           equ 0xCA46
 ; Maximum health. Also the width of the 3-pixel bar at (10h, CBh).
-; set_bars stores 20h here and in player_health. bar_cab5 stores CAB5h*8+20h in both.
+; set_bars stores 20h here and in player_health. bar_cab5 stores rank*8+20h in both.
 player_health_max:   equ 0xCA52
 ; Current health. A ration fills it to player_health_max. drop_bar subtracts 2.
 ; Staying 0 after call_heal_auto enters act_death. Painted in AAh; bit 0 is ignored.
 player_health:       equ 0xCA53
+; Rank. bar_step increments it and adds 8 to player_health_max. bar_cab5
+; stores rank*8+20h in both health bytes, and leaves them when this is 0.
+; save_c7 copies it. Slots 0..0Ch take a BCD cap from step_tab_bdd2.
+; The three rations take theirs from cap_ration. Both lists are eight
+; words, one per rank. The screen 0Ah ammo pin was rank 0.
+rank:                equ 0xCAB5
 ; Width of the O2 gauge at (88h, CBh). 20h, or 40h with the oxygen tank.
 ; set_bars stores 20h here and in player_oxygen. The CA54h meter uses the same slot.
 player_oxygen_max:   equ 0xCAC4
@@ -211,10 +269,14 @@ phase_wait:          equ 0xD41F
 noise_y:             equ 0xD41C
 noise_x:             equ 0xD41D
 ; Countdown to that store. The metal-grating step stores 4, and so
-; does any other surface except class 6. A barrier stores 2.
+; does any other surface except class 6. A blocked punch takes phase_low,
+; which stores 4 here while phase is below 2. A barrier stores 2.
 ; draw_map stores 0. tick_d446 counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
 noise_wait:          equ 0xD446
+; 1 while the mark box at D458h is up. box_new and bc_go set it.
+; box_run and draw_map clear it. b00 holds seq_id at 9 until it clears.
+box_on:              equ 0xCA28
 ; Nonzero while the pack is being emptied. clr_bcd (bank 06) sets it to 1 and clears most item records.
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
 ; bar_tick drains player_health. discard_check clears it once every record at D600h..D6C4h is empty.

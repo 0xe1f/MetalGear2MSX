@@ -65,21 +65,39 @@ CHAN_BASE = [0xC400 + 0x40 * i for i in range(8)]
 # Names are the id (two uppercase hex digits) and a stem from the call site.
 # Ids without a stem here are written as <id>_bgm / <id>_sfx.
 TRACKS: dict[int, str] = {
+    0x6A: "zanzibar",     # opening call ends, or end_48 when E257h is set
     0x74: "alert",         # stub_late, phase set, pager below 11h
     0x7A: "alert_prison",  # stub_late, phase set, pager 11h and above
+    0x83: "call",          # h93_0, incoming_call countdown, CA97h set
     0x8D: "death",         # health empty, the collapse, a sink, the tile countdown
+    0x9B: "landing",       # wait_10, landing timer 0Ch, through the crawl
     0xA5: "continue",      # mode 6 opens the continue menu
+    0xA8: "briefing",      # text_b04e, Campbell's sensors line, until the hangup
 }
 SFX: dict[int, str] = {
     0x06: "pause",       # F1 opens the pause panel; sfx_stash plays it
+    0x08: "radar",       # the sweep column restarts, radar_count still at least 2
+    0x1C: "call",        # count_e1, the top-right call mark
     0x0C: "grating",     # metal grating underfoot; the step arms noise_wait
+    0x0D: "shot",        # d634 when suppressor is clear: handgun and SMG
+    0x0A: "blocked",     # ahead_tail, a punch into a plain blocked cell
+    0x0B: "notice",      # step_0 frame 4, then the mark if phase is 0
     0x0F: "knockout",    # clear_k3 when the actor is removed
+    0x10: "pickup",      # pin_06a, do_6a, tail_41, kind_18, e0_60
+    0x11: "cursor",      # a menu cursor or the item-7 toggle moved
     0x13: "hit",         # step_10, hits counted down
     0x16: "door",        # elevator steps 3, 5, C, and a map door opening
     0x18: "elev_stop",   # elevator step A, after the floor catches up
     0x19: "elev_slow",   # car.floor matches, and step 9 about to change floors
     0x1A: "gunfire",     # open_slot, the soldier's shot
+    0x1B: "search_end", # phase 1 countdown reached 0, then phase clears
+    0x26: "owl",         # the owl egg's third frame
+    0x28: "tap_code",    # gate_de, gfx 2Ah screen 0; pairs 6-1 6-4 7-5 7-3 6-2
+    0x20: "sand",        # go_33 index 4, the squeaking sand step
+    0x2A: "freq",        # freq_idx leaves 0, and again when it is 1
     0x40: "hurt",        # do_dc, a hit lands on the player
+    0x42: "item_drop",   # a pin placed: kinds 3, 4, 7, 9, and script pin 28h
+    0x5E: "drip",        # tick_gate, the basement water droplet
     0x41: "elev_move",   # elevator step 8, loops while the floor walks
 }
 

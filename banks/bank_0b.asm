@@ -32,7 +32,7 @@ id_4:
 	or a
 	ret nz
 	jr inc_48
-; A033h. Counts CB49h down. The value 0Ch jumps to 6BA8h. At 0 it reloads 10h, increments op_id, and advances CB48h.
+; A033h. Counts CB49h down. The value 0Ch plays bgm_landing. At 0 it reloads 10h, increments op_id, and advances CB48h.
 wait_10:
 	ld hl,0cb49h
 	dec (hl)
@@ -49,7 +49,7 @@ c_0c:
 	ld a,(hl)
 	cp 00ch
 	ret nz
-	jp 06ba8h
+	jp bgm_landing
 ; A04Bh. Counts CB49h down from 8. CB4Ah below 5 copies that word of pos_w into pos_y and pos_x. From 5 on, pos_y gains 20h, pos_x gains 8, and the op_id 4 step runs.
 pos_5:
 	ld hl,0cb49h
@@ -126,8 +126,8 @@ floor_8a:
 	jr set_4
 clr_8f:
 	xor a
-	jp 08f8dh
-; A0D7h. Counts CB49h down. At 22h, A is cleared and it jumps to 8F8Dh. Above that it returns. A remaining count jumps to 8F85h. At 0 it advances CB48h and jumps to 8F7Dh.
+	jp arm_call_0b
+; A0D7h. Counts CB49h down. At 22h, A is cleared and arm_call_0b starts the call mark. Above that it returns. A remaining count steps the mark through tick_call_0b, which plays sfx_call. At 0 it advances CB48h and stop_call_0b clears the mark.
 tick_22:
 	ld hl,0cb49h
 	dec (hl)
@@ -137,15 +137,15 @@ tick_22:
 	cp 022h
 	ret nc
 	or a
-	jp nz,08f85h
+	jp nz,tick_call_0b
 	call inc_48
-	jp 08f7dh
-; A0EDh. E257h set clears CABAh, player_state, op_id, and hold, then jumps to 6B1Eh. Otherwise it calls 640Eh, sets CB15h to 2, and clears those three.
+	jp stop_call_0b
+; A0EDh. E257h set clears CABAh, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets CB15h to 2, and clears those three. The zone 00 opening took the span_seq path.
 end_48:
 	ld a,(0e257h)
 	or a
 	jr nz,end_ba
-	call 0640eh
+	call span_seq
 	ld a,002h
 	ld (0cb15h),a
 	xor a
@@ -164,7 +164,7 @@ end_ba:
 	inc l
 	ld (hl),a
 	ld (0cb16h),a
-	jp 06b1eh
+	jp bgm_zanzibar
 ; A117h. C is screen_id. No hit returns with carry clear. A hit returns the complement of that record's DFC0h bit.
 scr_bit:
 	ld a,(0ca4bh)
@@ -1323,7 +1323,11 @@ h6_nx:
 	add ix,de
 	djnz h6_lp
 	ret
-; A97Dh. Trigger A finds an empty actor among the six at IX, marks it kind 1, and copies the record at BEDCh.
+; A97Dh. The handgun, jt_800c index 0. Trigger A finds an empty actor
+; among the six at IX, marks it kind 1, and copies the record at BEDCh.
+; suppressor clear calls call_af05_0b, so the shot is a noise. d634
+; then plays sfx_shot, or song 3Ah when suppressor is set. The screen 09
+; shot spawned at CB80h and the count at D601h stepped 30h, 29h, 28h.
 mark_1:
 	ld a,(0ca07h)
 	and 010h
@@ -1349,14 +1353,14 @@ s1_new:
 	ld (ix+00ah),a
 	ld a,(ix+005h)
 	ld (ix+00bh),a
-	ld a,(0d634h)
+	ld a,(suppressor)
 	or a
-	call z,08f70h
+	call z,call_af05_0b
 	jp d634
 ; A9BFh. Jumps to the distance check.
 to_40:
 	jp far_40
-; A9C2h. Every two ticks, marks an empty actor kind 2 and steps a byte of dir_t. D751h wraps at 8.
+; A9C2h. The submachine gun, jt_800c index 1. Every two ticks, marks an empty actor kind 2 and steps a byte of dir_t. D751h wraps at 8. suppressor clear calls call_af05_0b, then d634 plays the same shot as the handgun.
 mark_2:
 	ld hl,0d750h
 	ld a,(hl)
@@ -1386,9 +1390,9 @@ s2_new:
 	ld (ix+00ah),a
 	ld a,(ix+005h)
 	ld (ix+00bh),a
-	ld a,(0d634h)
+	ld a,(suppressor)
 	or a
-	call z,08f70h
+	call z,call_af05_0b
 	call d634
 	ld hl,0d751h
 	inc (hl)
@@ -1398,11 +1402,11 @@ s2_new:
 	xor a
 	ld (hl),a
 	ret
-; AA11h. D634h clear jumps to 6A25h. Otherwise jumps to 6AFEh.
+; AA11h. suppressor clear plays sfx_shot. Set plays song 3Ah.
 d634:
-	ld a,(0d634h)
+	ld a,(suppressor)
 	or a
-	jp z,06a25h
+	jp z,sfx_shot
 	jp 06afeh
 ; AA1Bh. dir minus one, times 8, plus D751h, selects a byte of dir_t. The four bytes 8F63h returns are stored in the dpos words.
 byte_8:
@@ -1886,7 +1890,10 @@ s4_3:
 	cp (ix+005h)
 	ret nc
 	jr clr_k
-; ADC0h. D7D5h bit 4 clear skips the D7DAh test. D7DAh bit 0 clear, or dir at or above 3, jumps to 6C77h. A D760h kind already set returns. arm_76 carry jumps to 6C77h. Otherwise rect_76 runs, D752h is set, and it jumps to 6A50h.
+; ADC0h. The camouflage mat. D7DAh bit 0 clear, dir at or above 3,
+; a taken D760h slot, or arm_76 carry refuses it with stub_5c.
+; A free slot sets D752h and plays song 17h. The mine and the
+; plastic explosive play that same id.
 try_76:
 	ld a,(0d7d5h)
 	bit 4,a
@@ -2728,7 +2735,8 @@ xy_x:
 	defw 0f6f0h
 	defw 0e8ddh
 	defw 008ddh
-; B380h. Finds an empty CC00h slot, or jumps to 6C77h. D752h clear jumps there too. Otherwise sets CB60h, calls away_8, and jumps to 6A50h.
+; B380h. The plastic explosive. An empty CC00h slot with D752h set
+; plays song 17h. No free slot, or D752h clear, plays stub_5c.
 hunt_cc:
 	ld ix,0cc00h
 	ld b,008h
@@ -3013,7 +3021,8 @@ same_c:
 	cp (ix+005h)
 	ret nz
 	jp from_pg
-; B574h. Finds an empty CC80h slot, or jumps to 6C77h. D752h clear jumps there too. Otherwise calls 8F78h, sets CB61h, and jumps to 6A50h.
+; B574h. The mine. An empty CC80h slot with D752h set plays song 17h.
+; No free slot, or D752h clear, plays stub_5c.
 hunt_80:
 	ld ix,0cc80h
 	ld b,010h
@@ -3611,7 +3620,7 @@ spr_fd_skip:
 	ld bc,0000fh
 	ldir
 	ret
-; B9C1h. D7D1h bit 1 clears CADEh and CABFh. gfx_id 2Ah on screen 0 with no edge sets CADEh and jumps to 6A9Bh. Any other case clears CADEh and jumps to 6B12h when it was set.
+; B9C1h. D7D1h bit 1, which set_d1 sets, clears CADEh and CABFh. gfx_id 2Ah on screen 0 with no edge sets CADEh and jumps to sfx_tap_code. Any other case clears CADEh and jumps to 6B12h when it was set.
 gate_de:
 	ld a,(0d7d1h)
 	bit 1,a
@@ -3630,7 +3639,7 @@ gate_de:
 	or a
 	ret nz
 	ld (hl),001h
-	jp 06a9bh
+	jp sfx_tap_code
 gate_de_skip:
 	ld hl,0cadeh
 	ld a,(hl)
@@ -4043,7 +4052,7 @@ w90_2:
 	ld hl,0d7e3h
 	res 7,(hl)
 	jr inc_90
-; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. The owl egg sets bit 2 of D7D7h, clears bit 6 of D7DFh, calls 8F70h, and jumps to 6A93h.
+; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. The owl egg sets bit 2 of D7D7h, clears bit 6 of D7DFh, arms noise_wait, and plays sfx_owl.
 w90_3:
 	call dec_91
 	ret nz
@@ -4059,8 +4068,8 @@ w90_3:
 	set 2,(hl)
 	ld hl,0d7dfh
 	res 6,(hl)
-	call 08f70h
-	jp 06a93h
+	call call_af05_0b
+	jp sfx_owl
 ; BC8Bh. Counts CA91h down from 0100h, copies a 10h square from B0A0h, and steps CA90h back.
 w90_4:
 	call dec_91

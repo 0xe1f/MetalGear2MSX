@@ -515,7 +515,7 @@ recs_8542:
 	defb 0feh,0a0h,000h			; counter 160, then the script
 	defw text_be5b
 	defb 0ffh
-; 854Ch. Dialogue text.
+; 854Ch. Holly, on pager 01 screen 03. The frequency she gives is 140.15.
 text_854c:
 	defb type_fast
 	defb speaker_holly
@@ -879,7 +879,8 @@ text_8c9e:
 	defb newline
 	text "のよ。。。じゃあね" ; ...See you.
 	defb end_key
-; 8CEDh. Dialogue text.
+; 8CEDh. Holly. The sand on the Zanzibar rear, brought from Okinawa.
+; Walking it plays sfx_sand.
 text_8ced:
 	defb type_fast
 	defb speaker_holly

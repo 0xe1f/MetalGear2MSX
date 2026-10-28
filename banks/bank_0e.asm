@@ -1933,9 +1933,9 @@ byte_1a_tab_skip:
 	cp 005h
 	jr c,byte_1a_tab_skip2
 	xor a
-	ld (0cb2eh),a
+	ld (crouch_phase),a
 	inc a
-	ld (0cb31h),a
+	ld (crouched),a
 	ld (0cb0ah),a
 	ld (0cb15h),a
 	inc a
@@ -2208,7 +2208,7 @@ byte_1a_tab_skip22:
 	ld b,003h
 byte_1a_tab_skip23:
 	ld a,b
-	ld (0ca5fh),a
+	ld (phase),a
 	call count_ce
 	jp 09814h
 ; B214h. Of the four slots at D300h, a kind of 15h, or a kind below 10h, is kept. Any other kind is cleared for 40h bytes.
@@ -2232,9 +2232,9 @@ clr_slot_skip:
 	pop bc
 	djnz clr_slot_loop
 	ret
-; B233h. CAB5h masked to 3 bits selects a base count. Each live actor at CE00h that 08100h matches adds one. The total is stored at D427h.
+; B233h. rank masked to 3 bits selects a base count. Each live actor at CE00h that 08100h matches adds one. The total is stored at D427h.
 count_ce:
-	ld a,(0cab5h)
+	ld a,(rank)
 	and 007h
 	ld hl,count_base_tab
 	call add_hl_a
@@ -2317,7 +2317,7 @@ st_07:
 	ret
 ; B2D6h. When phase is 0, copies frame and move to field_17 and field_16. Clears move. Sets kind bit 7 unless 806Fh returns carry-clear and 8100h returns Z. Then clears that bit, stores state 0 and wait 4, and increments D416h. Kinds 2 and 3 return; any other kind becomes 1.
 mark_lo:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	jr nz,no_ph
 	ld a,(ix+00dh)
@@ -2479,7 +2479,7 @@ aim_k:
 	call 06b99h
 	call walk_ce
 	ld a,003h
-	ld (0ca5fh),a
+	ld (phase),a
 	call 09814h
 	pop bc
 	pop de
@@ -2584,7 +2584,7 @@ gate_e2:
 	ld a,(0ca65h)
 	or a
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
 	ld a,(equipped_item)
@@ -2809,7 +2809,7 @@ hide_z:
 	ret
 ; B648h. Hides the square when phase is set or E231h is 2. Otherwise tests the player, then the CB80h actor, against the radius.
 near_pl:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	jr nz,hide_z
 	ld a,(0e231h)
@@ -2895,7 +2895,7 @@ arm_68:
 	ld hl,0d7e2h
 	res 1,(hl)
 	call clr_e28
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
 	ld a,(0ca76h)
@@ -2978,7 +2978,7 @@ tick_68:
 	ld a,(0ca68h)
 	or a
 	ret z
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	jr nz,ph_68
 	call step_ln
@@ -3031,7 +3031,7 @@ wipe_n:
 	ret
 ; B7C5h. Returns when phase or CA41h is set. Steps each live E280h slot and tests it against the player.
 step_ln:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
 	ld a,(0ca41h)
@@ -3040,7 +3040,7 @@ step_ln:
 	ld ix,0e280h
 	ld b,008h
 step_n:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
 	ld a,(ix+000h)
@@ -3113,7 +3113,11 @@ box_wh:
 	ret c
 	call 07b76h
 	jp 08f00h
-; B842h. Returns the frame byte for this kind. Kind 15h reads fr_15, kind 10h returns FFh, kind 0Bh reads fr_0b, kind 0Ah reads fr_0a, and any other kind reads fr_lo.
+; B842h. The sight sector for this frame. Kind 15h reads fr_15, kind 10h
+; returns FFh (near_hold rejects it), kind 0Bh reads fr_0b, kind 0Ah reads
+; fr_0a, and any other kind, including a soldier, reads fr_lo. Walking
+; frames 0..7 look straight along the facing: up is 6, down 2, left 4,
+; right 0. Frames 8..0Fh look along the diagonal to either side of it.
 byte_fr:
 	ld a,(ix+000h)
 	and 07fh
@@ -3250,7 +3254,7 @@ near_50:
 	call DCOMPR
 	ccf
 	ret nc
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret z
 	ld iy,0d500h

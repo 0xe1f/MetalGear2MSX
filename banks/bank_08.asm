@@ -1042,7 +1042,7 @@ kind12_trigger:
 	ld a,(frozen)
 	and a
 	ret nz
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	ld a,(equipped_item)
@@ -1083,7 +1083,7 @@ room_39_tick:
 	ld a,(0ca4bh)
 	and a
 	ret nz
-	ld a,(0cb31h)
+	ld a,(crouched)
 	and a
 	ret nz
 	call scan_actors
@@ -2801,6 +2801,10 @@ cutscene_lists:
 	ld de,list_bab5
 	ld hl,0db70h
 	jp call_6fd5
+; BE7Dh. Coarse slope to an angle. delta_xy indexes it with |dy|'s top
+; nibble in the high nibble and |dx|>>4 in the low. 0 is horizontal and
+; 40h would be straight up or down. Bank 08 is at A000h when it is read.
+aim_slope:
 	defb 020h,00dh,008h,006h,004h,004h,003h,003h,002h,002h,002h,002h,001h,001h,001h,001h
 	defb 033h,020h,016h,010h,00dh,00bh,009h,008h,007h,006h,006h,005h,005h,004h,004h,004h
 	defb 038h,02ah,020h,019h,015h,011h,00fh,00dh,00ch,00ah,009h,009h,008h,007h,007h,006h

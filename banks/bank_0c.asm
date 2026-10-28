@@ -59,7 +59,7 @@ side_k:
 	jr nz,draw_ch
 	ret
 tog_sd:
-	call stub_11
+	call sfx_cursor
 	ld hl,0c39fh
 	ld a,(hl)
 	xor 001h
@@ -250,7 +250,7 @@ row_dn:
 	xor a
 st_row:
 	ld (hl),a
-	call stub_11
+	call sfx_cursor
 	jp mark_rw
 ; 61E4h. Draws the row picture at (58h, 50h) and the list at BFA7h.
 row_pic:
@@ -287,7 +287,7 @@ save_go:
 	ld a,(0caa0h)
 	ld (hl),a
 	inc hl
-	ld a,(0cab5h)
+	ld a,(rank)
 	ld (hl),a
 	inc hl
 	ld a,(0d430h)
@@ -416,7 +416,7 @@ slot_up:
 	ld a,002h
 st_slot:
 	ld (hl),a
-	call stub_11
+	call sfx_cursor
 	jp mark_sl
 ; 62F7h. Runs the disk transfer. C3A1h of 2 waits and calls stub_3f. A clear C39Fh draws the list at BFC2h. Otherwise the save is loaded and the step becomes FFh.
 dsk_k:
@@ -476,7 +476,7 @@ load_c7:
 	ld (0caa0h),a
 	inc hl
 	ld a,(hl)
-	ld (0cab5h),a
+	ld (rank),a
 	inc hl
 	ld a,(hl)
 	ld (0d430h),a
@@ -1152,7 +1152,11 @@ show_e_skip9:
 	pop af
 	push af
 	jp page_a000
-; 67F0h. Clears 180h bytes at CC80h. When gfx_id is 0, copies the pager's records into CD00h.
+; 67F0h. Clears the 30h mine slots at CC80h. When gfx_id is 0, pager 0Ah
+; copies pos_list_bec5 into CD00h and pos_list_beda into CD50h. Byte 0
+; is 1, the same value make_80 stores for an outdoor mine. Every bec5
+; record is cell (1,6) and every beda record is cell (1,7): screens 00h
+; and 01h. The copy plays no song.
 cc_fill:
 	ld hl,0cc80h
 	ld bc,0017fh
@@ -1770,11 +1774,13 @@ d8_a1:
 	xor a
 	ld (0d860h),a
 	ret
-; 6C4Fh. Copies the record at A1ADh into D800h.
+; 6C4Fh. Pager 0Ah. Copies rec_a1ad into D800h. The kind byte is 7.
 d8_ad:
 	ld hl,0a1adh
 	jr copy_80
-; 6C54h. Copies A1B3h into D800h and two records into D820h and D840h, then clears those two slots.
+; 6C54h. Pager 12h, prison B3. Copies rec_a1b3 into D800h. The kind byte
+; is 2, the open_slot path that plays song 1Dh. Two further records go
+; into D820h and D840h, and those two slots are then cleared.
 d8_b3:
 	ld hl,0a1b3h
 	call copy_80
@@ -1862,7 +1868,7 @@ put_slot:
 ; 6CDFh. Returns. The D800h dispatch uses this for the kinds that copy nothing.
 d8_ret:
 	ret
-; 6CE0h. Sets D7E1h bit 4 when CA64h or CAA9h is set, then runs the alert unless a blocker is set.
+; 6CE0h. Sets D7E1h bit 4 when CA64h or CAA9h is set, then runs the alert unless a blocker is set. With phase clear, a radar column restart counts radar_count down and plays sfx_radar while the result is at least 2.
 al_bit:
 	ld a,(0ca64h)
 	ld hl,0caa9h
@@ -1919,7 +1925,7 @@ al_2:
 	ld a,(0e206h)
 	and a
 	ret nz
-	ld a,(0ca7ah)
+	ld a,(radar_count)
 	cp 002h
 	ret c
 	ld hl,0e203h
@@ -1930,19 +1936,19 @@ al_2:
 	ld a,(0e206h)
 	and a
 	jr nz,dec_7a
-	ld hl,0ca7ah
+	ld hl,radar_count
 	dec (hl)
 	ld a,(hl)
 	cp 002h
 	ret c
-	call stub_08
+	call sfx_radar
 dec_7a:
-	call y_17
+	call sweep_xy
 	ld c,00ch
 	ld a,(0ca42h)
 	jp line_y
-; 6D6Eh. Returns HL at Y 17h and X = C plus C plus C3h, with B = 38h.
-y_17:
+; 6D6Eh. The radar column. HL is Y 17h and X = C plus C plus C3h, and B is 38h.
+sweep_xy:
 	ld l,017h
 	ld a,c
 	add a,a
@@ -1975,12 +1981,12 @@ arm_1:
 hl_0:
 	ld (hl),000h
 	ret
-; 6D9Ch. Steps the bar counter at E202h while CA7Ah is at least 1, then copies the bar.
+; 6D9Ch. Steps the bar counter at E202h while radar_count is at least 1, then copies the bar.
 bar_7a:
 	ld a,(0cabah)
 	and a
 	ret nz
-	ld hl,0ca7ah
+	ld hl,radar_count
 	ld a,(hl)
 	cp 001h
 	ret c
@@ -2006,7 +2012,7 @@ dec_c:
 	dec hl
 	ld (hl),000h
 do_bar:
-	call y_17
+	call sweep_xy
 	ld bc,0023ch
 hmm_1:
 	ld d,h
@@ -3132,11 +3138,11 @@ box_tick:
 	dec (hl)
 	dec hl
 	ret nz
-; 74CBh. Clears D458h. Restores the saved rectangle when the cells match and the low 6 bits were 1.
+; 74CBh. Clears D458h and box_on. Restores the saved rectangle when the cells match and the low 6 bits were 1.
 box_run:
 	ex af,af'
 	xor a
-	ld (0ca28h),a
+	ld (box_on),a
 	ld (hl),a
 	inc hl
 	inc hl
@@ -3259,7 +3265,7 @@ rest_w:
 	rlca
 	rlca
 	jp hmmm
-; 758Dh. Closes an open box, then arms D458h from IX with type 1 and a delay of 10h.
+; 758Dh. Closes an open box, then sets box_on and arms D458h from IX with type 1 and a delay of 10h.
 box_new:
 	ld hl,0d458h
 	ld a,(hl)
@@ -3268,7 +3274,7 @@ box_new:
 	call nz,box_run
 	pop hl
 	ld a,001h
-	ld (0ca28h),a
+	ld (box_on),a
 	ld (hl),a
 	inc hl
 	ld (hl),010h

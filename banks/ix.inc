@@ -15,7 +15,9 @@
 ; pos_y and pos_x are the high bytes; the previous byte is the fraction.
 ; dpos0 and dpos1 are added into those words. cell0 and cell1 match the
 ; work-RAM pair. timer counts down and is reloaded with a delay.
-; frame indexes the sprite tables; bit 7 selects which table.
+; frame indexes the sprite tables; bit 7 selects which table. Bits 2..1 are
+; a soldier's facing (0 up, 1 down, 2 left, 3 right) and bit 0 is the walk
+; step. byte_fr maps the byte to a sight sector.
 ; move 0 means still. Bit 0 set uses the pos_y delta, clear uses the pos_x delta.
 ; kept_state/kept_move are restored together. saved_state/saved_move/saved0/
 ; saved1 are the other snapshot, restored together with the position.
@@ -89,10 +91,15 @@ delay       BYTE
 field_07    BYTE
     ENDS
 
-; D7C0h, 4 slots of 4. kind 0 is empty. Bit 0 of coord_l selects a routine;
-; the even value plus 10h is L. Bit 0 of coord_h gates one check; the even
-; value plus 8 is H. H is the pos_y axis. field_03 is packed: bit 7 and bit 6
-; select calls, and the low 6 bits are compared, so it stays unnamed.
+; D7C0h, 4 slots of 4. kind 0 is empty. Kind 01h is the handgun:
+; apply_id decrements it and fills the record at D600h. Kind 2Eh is the
+; B1 ration: apply_id decrements it and fills the slot at D6B4h
+; (equip_ration1 plus 0Dh). Kind 31h is the ammo pack: byte_67e returns
+; FFh and add_ammo adds 50h to the handgun and 60h to the submachine gun.
+; Bit 0 of coord_l selects a routine. (coord_l & FEh) + 10h is L, pos_y.
+; Bit 0 of coord_h returns when crouched is set. (coord_h & FEh) + 8 is
+; H, pos_x. field_03 is packed: bit 7 and bit 6 select calls, and the
+; low 6 bits are compared, so it stays unnamed.
     STRUCT pin
 kind        BYTE
 coord_l     BYTE

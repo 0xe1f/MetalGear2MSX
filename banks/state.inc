@@ -10,6 +10,10 @@
 
 ; Punch held and shoot pressed. both_trig tests that before either button
 ; alone. span_input and the range checks store this id too.
+; crouch_input runs four phases: a four-frame tuck, a probe, the crawl,
+; and an inch that can face a new dir. The crawl probes 28px up, 17px
+; left, and 16px right. The tuck probes the standing reach, 8, 9, and 8,
+; so a corner the crawl hits is clear once he tucks.
 act_crouch:          equ 002h
 ; Punch pressed (M, N, or joystick B). The plastic explosive does not enter.
 ; CB1Dh counts down from 4, then load_by_id restores 0 or 1.
@@ -31,5 +35,6 @@ act_span:            equ 00bh
 ; Hold_end: 4 steps of standing up after a crouch or a span, then 0.
 act_hold_end:        equ 005h
 ; init_play stores this. step_48 runs the scripted entrance, and end_48
-; clears it. can_go still allows a spawn while it is set.
+; clears it. The zone 00 opening takes span_seq there. E257h set plays
+; bgm_zanzibar instead. can_go still allows a spawn while it is set.
 act_enter:           equ 019h

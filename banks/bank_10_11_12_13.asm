@@ -3624,6 +3624,8 @@ song_27:
 	defb 030h,002h
 	defw song_27_psg_c,song_27_scc_1
 ; 6807h. Song 28h header: type 30h (PSG C and SCC 1), priority 90h, then one stream pointer per channel.
+; One knock per phrase. The repeat counts are 6,1, 6,4, 7,5, 7,3, 6,2.
+; fixed_len 28h (40 frames) is the gap inside a pair. 50h (80 frames) is the gap between pairs.
 song_28:
 	defb 030h,090h
 	defw song_28_psg_c,song_28_scc_1

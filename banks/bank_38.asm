@@ -186,7 +186,14 @@ gfx_a2a6:
 	defb 06ch,0ffh,0c6h,0cfh,0fch,066h,0cch,0c6h,06ch,0cch
 	defb 067h,0ffh,0c7h,0ffh,0fch,06eh,0deh,0c6h,043h,0f0h
 	defb 060h,073h,086h,03eh,01fh,063h,0c0h,0f6h,030h,003h
-; A30Ah. Eight words. probe_3 indexes it by B and adds a 6-byte group chosen by A.
+; A30Ah. Eight words. probe_3 indexes it by B and adds the 6-byte group A selects.
+; A is dir. Each group is three (dy, dx) samples. Reach ahead of the facing:
+; B 0 and B 2: up 8, down 1, left 9, right 8. Standing, and the tuck's first probe.
+; B 1: up 28, down 1, left 17, right 16. The crawl, while crouched.
+; B 3: up 16, down 8, left 17, right 16.
+; B 4: up 24, down 16, left 25, right 24.
+; B 5: up 32, down 24. B 6: up 40, down 32. Those two are up and down only.
+; B 7 is the align probe hold_probe calls last.
 probe_groups_a30a:
 	defw probe_group_a31a
 	defw probe_group_a332
@@ -396,7 +403,9 @@ recs_a62e:
 	defb 096h,08fh,022h,002h
 	defb 04bh,0a0h,002h,01eh
 	defb 08bh,0a0h,002h,01eh
-; A67Eh. Byte table. byte_67e returns the byte at A.
+; A67Eh. Byte table. byte_67e returns the byte at A. A is the pin kind
+; minus 1. Index 0 is 30h, the handgun. Index 30h is FFh, pin kind 31h,
+; and the only FFh: add_ammo, not a count of its own.
 bytes_a67e:
 	defb 030h,030h,015h,000h,006h,005h,005h,005h,001h,005h,005h,001h,005h,001h,001h,001h
 	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
@@ -952,11 +961,11 @@ stream_ae2c:
 	defb 010h,003h			; 16 x 03h
 	defb 010h,00ch			; 16 x 0Ch
 	defb 000h				; end
-; AE35h. Stream for unpack: 3 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AE35h. Stream for unpack: 3 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The high-hits flash: 64 bytes of palette 07h.
 stream_ae35:
 	defb 040h,007h			; 64 x 07h
 	defb 000h				; end
-; AE38h. Stream for unpack: 3 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AE38h. Stream for unpack: 3 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The low-hits flash: 64 bytes of palette 0Ah.
 stream_ae38:
 	defb 040h,00ah			; 64 x 0Ah
 	defb 000h				; end
@@ -1576,6 +1585,7 @@ spawn_list_b28a:
 	defb 001h,079h,00dh,069h,008h
 	defb 001h,02ch,051h,069h,049h
 	defb 001h,020h,08fh,064h,04ah
+; Kind 7. Cell byte 49h is cell0 4, cell1 9: screen 0Eh of zone 0Ah.
 	defb 007h,058h,050h,049h,04eh
 	defb 0ffh
 ; B2B8h. List of 5-byte records, FFh ends it.
