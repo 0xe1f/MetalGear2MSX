@@ -135,7 +135,8 @@ door_load_pager:
 	cp 012h
 	jr z,door_load_p12
 	jr door_load_next
-; A0F6h. D885h other than FFh takes the other path.
+; A0F6h. D885h other than FFh takes the other path. FFh unlocks the
+; door. roadblock_load skips the floor-30 lines on that same value.
 door_load_p0e:
 	ld a,(0d885h)
 	inc a
@@ -1645,6 +1646,7 @@ scene_read_player:
 	ld a,d
 	ret
 ; AB4Fh. Enter a room. The low 6 bits are the gfx_id. The zone stays.
+; Both collapse slots are cleared.
 enter_gfx:
 	call scene_read
 	ld a,(hl)

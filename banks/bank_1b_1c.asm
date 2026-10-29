@@ -173,7 +173,7 @@ screens_pager_04:
 	defb 09ch,09eh,0a0h,0a3h,0a3h,0a6h
 	defb 09ch,0a8h,0a9h,0a9h,0a9h,0aah
 	defb 0a7h,0ach,0adh,0adh,0adh,0aeh
-	defb 000h                      ; screen 01h
+	defb 000h                      ; screen 01h. Three columns of guard metatiles. The real soldier is the D300h actor.
 	defb 020h,02ch,0d4h,0a0h,0d3h,0d6h
 	defb 099h,09ah,0b0h,0b2h,0b4h,0b5h
 	defb 0cch,09dh,0b1h,0b3h,0b6h,0b7h
@@ -208,7 +208,7 @@ screens_pager_04:
 	defb 0c8h,0c9h,0c9h,0c9h,0cah,0cbh
 	defb 0c0h,0c4h,0c4h,0c4h,0c4h,0d7h
 	defb 0bch,0eeh,0bdh,0bdh,0bdh,0ceh
-	defb 000h                      ; screen 06h
+	defb 000h                      ; screen 06h. Open floor. col_d8 blits the sixteen figures.
 	defb 024h,028h,029h,028h,029h,021h
 	defb 0c0h,0c4h,0c4h,0c4h,0c4h,0d7h
 	defb 0c2h,0a0h,0a0h,0a0h,0a0h,0dah

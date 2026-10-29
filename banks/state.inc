@@ -27,6 +27,10 @@ act_death:           equ 01bh
 ; count hits 0, then clears CA40h so mode 5 advances to the continue menu.
 act_death_wait:      equ 01ch
 
+; The conveyor. step_span stores this when belt_scan hits. belt_pull
+; walks pos_y up, then belt_mode picks the warp, the step-off, or the ride.
+act_belt:            equ 016h
+
 ; Entered from act_crouch at a span record (scan_ca8d). read_pad keeps
 ; only up and down. 2 pixels a step. set_hidden sets hidden once expose
 ; is under the threshold, and the sight ray and the hurtbox both stop.
@@ -38,3 +42,7 @@ act_hold_end:        equ 005h
 ; clears it. The zone 00 opening takes span_seq there. E257h set plays
 ; bgm_zanzibar instead. can_go still allows a spawn while it is set.
 act_enter:           equ 019h
+; collapse_fall stores this when the opened floor's inner box holds the player.
+; inch_2 walks pos_y down until expose is 0, then act_death_wait.
+; The roadblock draw returns while this is set.
+act_inch_2:          equ 01ah

@@ -473,50 +473,54 @@ pull_y_skip3:
 	sub b
 	ld (0cb05h),a
 	ret
-; A330h. Walks the 9-byte records at BDA4h. Carry means both axes hit one.
-span_9:
-	ld hl,rec9_list
-span_9_loop:
+; A330h. The belts in belt_list. Carry, with A snapped to (X1 - 10h) & F8h,
+; means both axes hit. The three bytes after X1 are copied to belt_mode.
+; Y0 is inclusive. Y1 and X1 are exclusive. A first byte of 32h matches
+; gfx_id 32h, the tower floor 1 truck room, and the next byte is skipped.
+; Any other first byte is the zone, and the byte after it is the screen.
+belt_scan:
+	ld hl,belt_list
+belt_scan_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,span_9_none
+	jr z,belt_scan_none
 	push hl
 	cp 032h
-	jr nz,span_9_skip
-	ld a,(0ca76h)
+	jr nz,belt_scan_zone
+	ld a,(gfx_id)
 	cp 032h
-	jr nz,span_9_next
+	jr nz,belt_scan_next
 	inc hl
-	jr span_9_skip2
-span_9_skip:
-	ld a,(0ca4ah)
+	jr belt_scan_box
+belt_scan_zone:
+	ld a,(pager_index)
 	cp (hl)
-	jr nz,span_9_next
+	jr nz,belt_scan_next
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
-	jr nz,span_9_next
-span_9_skip2:
+	jr nz,belt_scan_next
+belt_scan_box:
 	inc hl
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp (hl)
-	jr c,span_9_next
-	inc hl
-	cp (hl)
-	jr nc,span_9_next
-	inc hl
-	ld a,(0cb05h)
-	cp (hl)
-	jr c,span_9_next
+	jr c,belt_scan_next
 	inc hl
 	cp (hl)
-	jr nc,span_9_next
+	jr nc,belt_scan_next
+	inc hl
+	ld a,(pos_x)
+	cp (hl)
+	jr c,belt_scan_next
+	inc hl
+	cp (hl)
+	jr nc,belt_scan_next
 	ld a,(hl)
 	sub 010h
 	and 0f8h
 	push af
 	inc hl
-	ld de,0caa5h
+	ld de,belt_mode
 	ldi
 	ldi
 	ldi
@@ -524,12 +528,12 @@ span_9_skip2:
 	pop hl
 	scf
 	ret
-span_9_next:
+belt_scan_next:
 	pop hl
 	ld de,00009h
 	add hl,de
-	jr span_9_loop
-span_9_none:
+	jr belt_scan_loop
+belt_scan_none:
 	and a
 	ret
 ; A387h. Both axes below C0h walk the 6-byte screen records at BB76h.
@@ -1070,8 +1074,12 @@ tog_4:
 	xor 001h
 	ld (hl),a
 	ret
-; A710h. 7F69h classifies the position. The class sets CB37h and may call 9367h.
-; expose counting down to 0 stores act_death and jumps to bgm_death.
+; A710h. The Zanzibar rear swamp. allow_1 keeps screens 02h, 03h, and 08h,
+; screen 04h at pos_y >= 8Fh and pos_x >= 4Eh, and screen 09h at pos_y < A0h
+; and pos_x >= 20h. A tile of 01h-03h, 06h-0Fh, or 17h-2Ah sets CB37h.
+; expose at least 11h becomes 10h and plays sfx_sinking. Every eighth tick
+; after that counts expose down and plays it again. At 0, act_death and
+; bgm_death. Tile 0 and the other ids call 9367h and play nothing.
 class_tile:
 	ld hl,0d8e2h
 	call allow_1
@@ -1120,7 +1128,7 @@ class_tile_skip:
 	dec (hl)
 	ld a,(hl)
 	or a
-	jp nz,06c6bh
+	jp nz,sfx_sinking
 	ld hl,player_state
 	ld (hl),act_death
 	jp bgm_death
@@ -1129,7 +1137,7 @@ class_tile_skip2:
 	ld (hl),001h
 	ld a,010h
 	ld (expose),a
-	jp 06c6bh
+	jp sfx_sinking
 class_tile_skip3:
 	ld a,001h
 	ld (0cb37h),a
@@ -1719,12 +1727,13 @@ blk_c0:
 	ld e,l
 	ld bc,05810h
 	jp hmmm_to_other
-; ABBBh. Pager 10h and a screen of at least 2 draw a 2 by 2 block from scr_10_grid.
+; ABBBh. The tower stairs, on a screen of at least 2, draw a 2 by 2
+; block from scr_10_grid. stair_step selects the flight.
 scr_10:
-	ld a,(0ca4ah)
-	cp 010h
+	ld a,(pager_index)
+	cp zone_tower_stairs
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 002h
 	ret c
 	ld b,004h
@@ -1734,8 +1743,8 @@ scr_10:
 	ld d,068h
 scr_10_skip:
 	ld hl,00100h
-	ld (0ca4ch),hl
-	ld a,(0ca43h)
+	ld (idx0),hl
+	ld a,(stair_step)
 	add a,a
 	add a,a
 	add a,b
@@ -2274,11 +2283,11 @@ set_e3:
 	ld hl,0d7e3h
 	set 3,(hl)
 	ret
-; B043h.. Sets CAACh and clears CABAh.
+; B043h.. Sets CAACh and clears frame_done.
 st_aac:
 	ld hl,0caach
 	ld (hl),001h
-	ld hl,0cabah
+	ld hl,frame_done
 	ld (hl),000h
 	ret
 ; B04Eh.. Sets D7D4h bit 7.
@@ -2551,7 +2560,7 @@ arm_860:
 	ld a,(0d7d1h)
 	and 002h
 	ret z
-	ld a,004h
+	ld a,boss_running_man
 	ld (0d860h),a
 	ret
 ; B1FDh. Copies C0h by C0h from page 0 onto page 1. When D501h is below 2, copies six 8 by 8 tiles.
@@ -2928,7 +2937,7 @@ ph_nz:
 ; B552h. Four pager and screen pairs.
 pairs_4:
 	defb 004h,005h,007h,008h,00ah,00bh,00ch,007h
-; B55Ah. Walks the 18h actors at CE00h. Skips an empty kind, a kind of 10h or more, and kind bit 7. 0806Fh returning carry skips the slot. Kind 0Ah with state 0 is skipped. 08100h returning zero sets carry.
+; B55Ah. Walks the 18h actors at CE00h. Skips an empty kind, a kind of 10h or more, and kind bit 7. 0806Fh returning carry skips the slot. kind_guard_sleep with state 0 is skipped. 08100h returning zero sets carry.
 scan_ce:
 	push ix
 	ld ix,0ce00h
@@ -2944,7 +2953,7 @@ ce_n:
 	call 0806fh
 	jr c,ce_sk
 	ld a,(ix+000h)
-	cp 00ah
+	cp kind_guard_sleep
 	jr nz,ce_0a
 	ld a,(ix+001h)
 	and a
@@ -3449,11 +3458,31 @@ tiles_bd6f:
 	defb 060h,080h,007h,024h,020h,080h,007h,015h,080h,060h,009h,026h,060h,060h,0ffh
 	defb 004h,030h,020h,090h,004h,041h,040h,040h,004h,052h,0a0h,040h,0ffh
 	defb 001h,027h,030h,020h,001h,028h,090h,080h,0ffh
-rec9_list:
+; BDA4h. One belt. Zone, screen, Y0, Y1, X0, X1, then belt_mode,
+; belt_cover, and belt_stop. Y0 is inclusive. Y1 and X1 are exclusive.
+; The snap X belt_scan returns is (X1 - 10h) & F8h. A zone byte of 32h
+; matches gfx_id 32h and the screen byte is not tested.
+belt_list:
+; Tower rear screen 05. The box is the left side of the screen, at the
+; back of that truck. Snap X is 30h. Mode 3 starts the ride, which lands
+; on the tower exterior belt.
 	defb 00ah,005h,076h,08ah,01eh,042h,003h,06bh,050h
+; Tower exterior screen 02, the north-facing truck. The box is one strip,
+; Y 57h..60h and X 6Eh..92h. Snap X is 80h. Mode 0 warps to tower floor 1
+; screen 02 at (9Fh, 68h). The other rides land in this strip, so the scan
+; after the ride takes this and the warp follows.
 	defb 009h,002h,057h,060h,06eh,092h,000h,040h,024h
+; Zanzibar 1F screen 16h. The box is the conveyor at the bottom of the
+; screen. Snap X is 70h. Mode 1 starts the ride to the exterior belt.
 	defb 001h,016h,08eh,0abh,05eh,082h,001h,082h,06ch
+; Room 32, the truck on tower floor 1. The screen byte is unused.
+; Y 6Eh..9Bh and X 5Eh..82h is the conveyor under the truck. Snap X is
+; 70h. Mode 2 starts the ride, which lands on the tower rear screen 09 belt.
 	defb 032h,000h,06eh,09bh,05eh,082h,002h,063h,044h
+; Tower rear screen 09. The box is the right side of the screen, at the
+; back of that truck. Snap X is 90h. Mode 4 sets pos_y to 2Fh. The room 32
+; ride stores (40h, 90h), which is inside this box, and handler 0Ah then
+; returns on this screen, so the belt runs only for that landing scan.
 	defb 00ah,009h,034h,04fh,07eh,0a2h,004h,01fh,031h
 	defb 0ffh
 ; BDD2h. One list per D600h slot. word_bdd2 indexes it by the slot,

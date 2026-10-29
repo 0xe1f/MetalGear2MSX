@@ -28,7 +28,9 @@ drawn under the zone map, one cluster per gfx id.
 Page 2 is what full_list builds: clear, then the 6E4Dh records, then the eight
 6000h slot lists. tile_src picks the 8 by 8. The palette is colors_b945, then
 the list colors_id selects from the screen byte at E740h. A room uses the list
-at B8A0h indexed by gfx_id instead.
+at B8A0h indexed by gfx_id instead. Its tile indexes are the BE63h nibbles.
+split_nibbles replaces those when the screen's cell0 is 2: gfx 0Fh becomes
+00h/01h and gfx 39h becomes 04h/05h.
 
 Usage (from repo root, after make):
   python3 tools/maps.py              # gfx/maps/zone_00_zanzibar_exterior.png and the rest
@@ -550,10 +552,12 @@ def room_layout(rom, gid, count):
     """BA18h grid for this gfx id, origin at the top-left of its own screens.
 
     The cell numbers are inside the room. They are not a position on the zone map.
+    Also returns each screen's cell0. split_nibbles reads that while the screen is up.
     """
     ptr = rom.word(0x1E, 0xA000, ROOM_GRIDS + 2 * (gid - 1))
     cells, _placed = load_list(rom, ptr)
     local = {}
+    cell0_of = {}
     occupied = [(c0, c1) for (c0, c1), v in cells.items() if v < count]
     if occupied:
         max_c0 = max(c0 for c0, _ in occupied)
@@ -561,6 +565,7 @@ def room_layout(rom, gid, count):
         for (c0, c1), sid in cells.items():
             if sid < count:
                 local[sid] = (c1 - min_c1, max_c0 - c0)
+                cell0_of[sid] = c0
     missing = [i for i in range(count) if i not in local]
     if missing:
         print(
@@ -570,7 +575,22 @@ def room_layout(rom, gid, count):
         col0 = (max(c for c, _ in local.values()) + 1) if local else 0
         for i, sid in enumerate(missing):
             local[sid] = (col0 + i, 0)
-    return local
+    return local, cell0_of
+
+
+def split_indexes(nib, gid, cell0):
+    """split_nibbles. The high nibble is idx0 and the low nibble is idx1.
+
+    cell0 2 overrides two rooms: gfx 0Fh is 00h/01h, gfx 39h is 04h/05h.
+    """
+    idx0, idx1 = (nib >> 4) & 0x0F, nib & 0x0F
+    if cell0 != 2:
+        return idx0, idx1
+    if gid == 0x0F:
+        return 0, 1
+    if gid == 0x39:
+        return 4, 5
+    return idx0, idx1
 
 
 def place_rooms(rom, pager, page, ca75, positions, images, labels):
@@ -591,7 +611,7 @@ def place_rooms(rom, pager, page, ca75, positions, images, labels):
         if count == 0:
             print(f"gfx {gid:02X}: empty stream", file=sys.stderr)
             continue
-        local = room_layout(rom, gid, count)
+        local, cell0_of = room_layout(rom, gid, count)
         w = max(c for c, _ in local.values()) + 1
         h = max(r for _, r in local.values()) + 1
         if cursor_c > 0 and cursor_c + w > max(zone_cols, w):
@@ -599,9 +619,9 @@ def place_rooms(rom, pager, page, ca75, positions, images, labels):
             cursor_c = 0
             row_h = 0
         nib = rom.b38(GFX_IDX + gid)
-        idx0, idx1 = (nib >> 4) & 0x0F, nib & 0x0F
         tile_ptr = tileset_ptr(rom, pager, gid)
         for sid, (c, r) in local.items():
+            idx0, idx1 = split_indexes(nib, gid, cell0_of.get(sid))
             cells = expand_ids(rom, pager, raw[sid * 36:(sid + 1) * 36], tile_ptr)
             key = (gid, sid)
             images[key] = render_room(page, cells, idx0, idx1, ca75, palette_for_room(rom, gid, sid))

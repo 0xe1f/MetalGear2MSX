@@ -64,6 +64,7 @@ CHAN_BASE = [0xC400 + 0x40 * i for i in range(8)]
 
 # Names are the id (two uppercase hex digits) and a stem from the call site.
 # Ids without a stem here are written as <id>_bgm / <id>_sfx.
+# A new stem is not done until that id is rendered and the old file is removed.
 TRACKS: dict[int, str] = {
     0x6A: "zanzibar",     # opening call ends, or end_48 when E257h is set
     0x74: "alert",         # stub_late, phase set, pager below 11h
@@ -93,10 +94,16 @@ SFX: dict[int, str] = {
     0x1B: "search_end", # phase 1 countdown reached 0, then phase clears
     0x26: "owl",         # the owl egg's third frame
     0x28: "tap_code",    # gate_de, gfx 2Ah screen 0; pairs 6-1 6-4 7-5 7-3 6-2
+    0x34: "roadblock",   # roadblock_damage, each spent hit
+    0x38: "sonar",       # sonar_begin and sonar_restart, a new square
     0x20: "sand",        # go_33 index 4, the squeaking sand step
     0x2A: "freq",        # freq_idx leaves 0, and again when it is 1
     0x40: "hurt",        # do_dc, a hit lands on the player
     0x42: "item_drop",   # a pin placed: kinds 3, 4, 7, 9, and script pin 28h
+    0x45: "collapse",    # collapse_slot, a 32x32 floor starts to open
+    0x53: "sinking",   # class_tile on the swamp, and the prison-box sink
+    0x56: "roadblock_break",  # roadblock_break, the fourth hit clears the line
+    0x69: "elev_arrive", # c1_i, the blanked ride's screen comes back on
     0x5E: "drip",        # tick_gate, the basement water droplet
     0x41: "elev_move",   # elevator step 8, loops while the floor walks
 }

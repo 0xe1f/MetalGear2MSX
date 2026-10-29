@@ -722,38 +722,44 @@ path_slot_22:
 caption_reset:
 	call caption_blank
 	jp caption_blank_item
-; A477h. Clears E070h to E07Fh. Pager 10h returns unless CA43h is 6. Each spot_rooms record that matches pager_index and screen_id fills the next 8-byte slot at E070h, then E078h, with 1, 0, the high nibble plus 1, the low nibble times 16 and 10h.
-spots_init:
+; A477h. Clear the two collapse slots at E070h and E078h. The tower
+; stairs return unless stair_step is 6. Each collapse_list record for
+; this zone and screen fills the next slot: byte 0 active, byte 1 state
+; 0, byte 2 the Y, byte 3 the X, byte 4 the count 10h. Y is the high
+; nibble kept in place, plus 1. X is the low nibble times 16. The box
+; is that point and 32 pixels on each axis. A third record overwrites
+; the second slot. FFh ends the list. enter_gfx clears both slots.
+collapse_init:
 	ld hl,0e070h
 	ld bc,0000fh
 	call fill_byte
-	ld hl,spot_rooms
+	ld hl,collapse_list
 	ld de,0e070h
 	ld a,(pager_index)
-	cp 010h
-	jr nz,spots_scan
-	ld a,(0ca43h)
+	cp zone_tower_stairs
+	jr nz,collapse_scan
+	ld a,(stair_step)
 	cp 006h
 	ret nz
-spots_scan:
+collapse_scan:
 	ld a,(hl)
 	inc a
 	ret z
 	ld a,(pager_index)
 	cp (hl)
 	inc hl
-	jr nz,spots_skip_2
+	jr nz,collapse_skip2
 	ld a,(screen_id)
 	cp (hl)
 	inc hl
-	jr z,spots_found
-	jr spots_skip_1
-spots_skip_2:
+	jr z,collapse_take
+	jr collapse_skip1
+collapse_skip2:
 	inc hl
-spots_skip_1:
+collapse_skip1:
 	inc hl
-	jr spots_scan
-spots_found:
+	jr collapse_scan
+collapse_take:
 	ld a,001h
 	ld (de),a
 	inc de
@@ -777,14 +783,15 @@ spots_found:
 	ld (de),a
 	ld de,0e078h
 	inc hl
-	jr spots_scan
-; A4C9h. Calls spot_restore for the slots at E070h and E078h.
-spots_restore:
+	jr collapse_scan
+; A4C9h. An opened collapse is state 2 or more. Copy its picture back
+; onto the floor. redraw calls this after the map.
+collapse_restore:
 	ld hl,0e070h
-	call spot_restore
+	call collapse_blit
 	ld hl,0e078h
-; A4D2h. Returns when the slot at HL is empty or its state is below 2. Copies the 20h by 20h block at E0A0h back to the slot position (bytes 2 and 3) with hmmm.
-spot_restore:
+; A4D2h. The settled picture is the 32 by 32 at page 3 (E0h, A0h).
+collapse_blit:
 	ld a,(hl)
 	and a
 	ret z
@@ -801,38 +808,40 @@ spot_restore:
 	ld a,(vram_page)
 	and a
 	ld a,003h
-	jr z,spot_restore_blit
+	jr z,collapse_blit_go
 	ld a,007h
-spot_restore_blit:
+collapse_blit_go:
 	jp hmmm
-; A4F1h. Calls spot_update for the slots at E070h and E078h, each with the other slot in DE.
-spots_update:
+; A4F1h. Step both slots. A slot waits while the other is still opening.
+collapse_run:
 	ld hl,0e070h
 	ld de,0e078h
 	push hl
 	push de
-	call spot_update
+	call collapse_slot
 	pop hl
 	pop de
-; A4FEh. Updates the slot at HL; DE is the other slot. State 0 waits for in_box, copies a 20h by 20h block and advances. State 1 counts byte 3 down by 2 and redraws. A state of 2 or more tests in_box with BC 0418h and on a hit sets player_state to 1Ah (pager 13h stores 20h at D821h instead) and clears the slot.
-spot_update:
+; A4FEh. State 0 waits for the 32 by 32. A hit saves that floor on the
+; hidden page at (C0h, 90h), plays sfx_collapse, and starts the opening.
+; State 1 is the opening. State 2 is the fall.
+collapse_slot:
 	ld a,(hl)
 	and a
 	ret z
 	ld a,(de)
 	and a
-	jr z,spot_update_run
+	jr z,collapse_go
 	inc de
 	ld a,(de)
 	dec a
 	ret z
-spot_update_run:
+collapse_go:
 	inc hl
 	ld a,(hl)
 	inc hl
 	cp 001h
-	jr z,spot_state_1
-	jp nc,spot_state_2
+	jr z,collapse_anim
+	jp nc,collapse_fall
 	ld bc,00020h
 	push hl
 	call in_box
@@ -847,29 +856,33 @@ spot_update_run:
 	ld bc,02020h
 	call hmmm_to_other
 	pop hl
-	call 06c2fh
-spot_next_state:
+	call sfx_collapse
+collapse_advance:
 	ld a,l
 	and 0f8h
 	inc a
 	ld l,a
 	inc (hl)
 	ret
-spot_state_1:
+; The count starts at 10h and drops by 2. While it is above 0 the hole
+; picture is copied to the scratch at (E0h, 90h) and a strip of the saved
+; floor, as wide as the count, is laid over each side. collapse_hidden
+; then leaves that scratch off the screen. Night vision stamps it.
+collapse_anim:
 	inc hl
 	inc hl
 	dec (hl)
 	dec (hl)
-	jr z,spot_state_1_end
+	jr z,collapse_anim_end
 	push hl
 	ld hl,0e0a0h
 	ld de,02090h
 	ld a,(vram_page)
 	and a
 	ld a,007h
-	jr z,spot_scroll_blit
+	jr z,collapse_ymmm
 	ld a,003h
-spot_scroll_blit:
+collapse_ymmm:
 	call ymmm
 	pop hl
 	push hl
@@ -878,7 +891,7 @@ spot_scroll_blit:
 	sub (hl)
 	ld h,a
 	ld d,0e0h
-	call strip_lmmm
+	call collapse_strip
 	pop hl
 	ld b,(hl)
 	push hl
@@ -886,58 +899,62 @@ spot_scroll_blit:
 	sub (hl)
 	ld d,a
 	ld h,0d0h
-	call strip_lmmm
-	call room_flag_carry
+	call collapse_strip
+	call collapse_hidden
 	pop hl
 	ret c
 	dec hl
-spot_copy_pos:
+collapse_stamp:
 	ld d,(hl)
 	dec hl
 	ld e,(hl)
 	ld hl,0e090h
 	ld bc,0201fh
 	jp hmmm_from_other
-; A578h. Returns carry when pager 3, screen 10h has CACAh set, or pager 4, screen 5 has CACCh set. equipped_item of 3 never sets it.
-room_flag_carry:
+; A578h. Carry when the opening stays off the screen. Night vision never
+; carries. Otherwise 4F screen 05 carries while dark_4f_05 is set, and
+; 3F screen 10h carries while dark_3f_10 is set. Both flags start from pager_arm:
+; dark_4f_05 is 1, so this room's holes show only with the goggles.
+; dark_3f_10 is 0, so the 3F holes show until that byte is set.
+collapse_hidden:
 	ld a,(equipped_item)
 	cp equip_night
-	jr z,room_flag_no
+	jr z,collapse_nc
 	ld a,(pager_index)
 	sub 003h
-	jr z,room_flag_pager3
+	jr z,collapse_3f
 	dec a
-	jr z,room_flag_pager4
-room_flag_no:
+	jr z,collapse_4f
+collapse_nc:
 	or a
 	ret
-room_flag_pager4:
+collapse_4f:
 	ld a,(screen_id)
 	cp 005h
-	jr nz,room_flag_no
-	ld a,(0cacch)
+	jr nz,collapse_nc
+	ld a,(dark_4f_05)
 	or a
 	ret z
-room_flag_yes:
+collapse_hide:
 	scf
 	ret
-room_flag_pager3:
+collapse_3f:
 	ld a,(screen_id)
 	cp 010h
-	jr nz,room_flag_no
-	ld a,(0cacah)
+	jr nz,collapse_nc
+	ld a,(dark_3f_10)
 	or a
 	ret z
-	jr room_flag_yes
-spot_state_1_end:
-	jp spot_next_state
-; A5AAh. Steps HL by 2 and copies the 20h by 20h block at E090h with hmmm_from_other.
-spot_copy_back:
+	jr collapse_hide
+collapse_anim_end:
+	jp collapse_advance
+; A5AAh. No traced call enters here. Two steps, then the stamp.
+collapse_stamp_x:
 	inc hl
 	inc hl
-	jr spot_copy_pos
-; A5AEh. Returns when B is 0. Copies a strip from L of 90h with lmmm. The page flag from vram_page picks the source Y.
-strip_lmmm:
+	jr collapse_stamp
+; A5AEh. B is the strip width. Copy it on the hidden page at Y 90h.
+collapse_strip:
 	ld a,b
 	and a
 	ret z
@@ -947,11 +964,16 @@ strip_lmmm:
 	ld a,(vram_page)
 	and a
 	ld a,050h
-	jr z,strip_lmmm_blit
+	jr z,collapse_strip_go
 	xor a
-strip_lmmm_blit:
+collapse_strip_go:
 	jp lmmm
-spot_state_2:
+; The inner box is inset by 4 and is 24 pixels on each axis. The mine
+; at CB80h returns in D, and the fall does not run while it is inside.
+; Prison B1 screen 05 stores 20h at D821h and leaves the slot open.
+; Any other zone stores act_inch_2. On the 1Ah/1Bh floor expose is 0,
+; so the next inch_2 goes straight to act_death_wait.
+collapse_fall:
 	ld bc,00418h
 	call in_box
 	ret nc
@@ -960,8 +982,8 @@ spot_state_2:
 	ret nz
 	ld a,(pager_index)
 	cp 013h
-	jr z,spot_enter_pager13
-	ld a,01ah
+	jr z,collapse_prison
+	ld a,act_inch_2
 	ld (player_state),a
 	xor a
 	ld (op_id),a
@@ -971,14 +993,16 @@ spot_state_2:
 	ld l,a
 	ld (hl),000h
 	ret
-spot_enter_pager13:
+collapse_prison:
 	ld a,020h
 	ld (0d821h),a
 	ret
-; A5ECh. HL points at (X, Y), B is an offset and C the range. Calls in_box_actor first; when that does not return carry it tests the player position at CB03h and CB05h.
+; A5ECh. HL points at (Y, X). B is the inset and C the length. The mine
+; is tested first. Carry and D = 1 mean the mine is inside. Otherwise D
+; and E are the player, and carry means he is inside.
 in_box:
 	push hl
-	call in_box_actor
+	call in_box_mine
 	pop hl
 	ld d,001h
 	ret c
@@ -986,7 +1010,8 @@ in_box:
 	ld e,a
 	ld a,(pos_y)
 	ld d,a
-; A5FCh. D and E are the position. Carry when both axes minus B minus the byte at HL are below C.
+; A5FCh. D is Y and E is X. Carry when both axes, minus B, minus the
+; byte at HL, are below C.
 box_compare:
 	ld a,d
 	sub b
@@ -1000,40 +1025,45 @@ box_compare:
 	sub (hl)
 	cp c
 	ret
-; A609h. Returns NC unless the actor kind at CB80h is 8. Otherwise tests the actor position at CB83h and CB85h against the box.
-in_box_actor:
+; A609h. Carry when the CB80h actor is the mine and its position is
+; inside the box. The position bytes are actor.pos_y and actor.pos_x.
+in_box_mine:
 	ld a,(0cb80h)
-	cp 008h
-	jp nz,room_flag_no
-	ld a,(0cb83h)
+	cp weapon_mine
+	jp nz,collapse_nc
+	ld a,(0cb80h+actor.pos_y)
 	ld d,a
-	ld a,(0cb85h)
+	ld a,(0cb80h+actor.pos_x)
 	ld e,a
 	jr box_compare
-; A61Bh. Records of (pager_index, screen_id, packed position). Position nibbles are X and Y in 16-pixel units. FFh ends.
-spot_rooms:
-	defb 003h,010h,042h
-	defb 003h,010h,082h
-	defb 003h,011h,068h
-	defb 004h,005h,094h
-	defb 004h,005h,099h
-	defb 005h,000h,034h
-	defb 005h,001h,042h
-	defb 005h,003h,091h
-	defb 005h,005h,033h
-	defb 005h,007h,021h
-	defb 005h,008h,066h
-	defb 005h,008h,068h
-	defb 008h,001h,017h
-	defb 008h,003h,019h
-	defb 008h,004h,095h
-	defb 008h,006h,098h
-	defb 00eh,004h,057h
-	defb 010h,000h,054h
-	defb 010h,001h,056h
-	defb 011h,005h,077h
-	defb 012h,010h,036h
-	defb 013h,005h,074h
+; A61Bh. One collapse: zone, screen, packed point. The high nibble is Y
+; in units of 16, then the loader adds 1. The low nibble times 16 is X.
+; The comment is the loaded (Y, X). 4F screen 05 is the dark room: both
+; boxes are on the open 1Ah/1Bh floor under the blocked stripe. 099h is
+; the bottom-right one. FFh ends the list.
+collapse_list:
+	defb zone_zanzibar_3f,010h,042h       ; (41h, 20h)
+	defb zone_zanzibar_3f,010h,082h       ; (81h, 20h)
+	defb zone_zanzibar_3f,011h,068h       ; (61h, 80h)
+	defb zone_zanzibar_4f,005h,094h       ; (91h, 40h) lower chamber
+	defb zone_zanzibar_4f,005h,099h       ; (91h, 90h) bottom right
+	defb zone_zanzibar_b1,000h,034h       ; (31h, 40h)
+	defb zone_zanzibar_b1,001h,042h       ; (41h, 20h)
+	defb zone_zanzibar_b1,003h,091h       ; (91h, 10h)
+	defb zone_zanzibar_b1,005h,033h       ; (31h, 30h)
+	defb zone_zanzibar_b1,007h,021h       ; (21h, 10h)
+	defb zone_zanzibar_b1,008h,066h       ; (61h, 60h)
+	defb zone_zanzibar_b1,008h,068h       ; (61h, 80h)
+	defb zone_zanzibar_b3,001h,017h       ; (01h, 70h)
+	defb zone_zanzibar_b3,003h,019h       ; (01h, 90h)
+	defb zone_zanzibar_b3,004h,095h       ; (91h, 50h)
+	defb zone_zanzibar_b3,006h,098h       ; (91h, 80h)
+	defb zone_tower_floor_30,004h,057h    ; (51h, 70h)
+	defb zone_tower_stairs,000h,054h      ; (51h, 40h) flight 6
+	defb zone_tower_stairs,001h,056h      ; (51h, 60h) flight 6
+	defb zone_prison_escape,005h,077h     ; (71h, 70h)
+	defb zone_prison_b3,010h,036h         ; (31h, 60h)
+	defb zone_prison_b1,005h,074h         ; (71h, 40h) stores D821h
 	defb 0ffh
 ; A65Eh. A is an id. 17h sets bit 6 of D7D6h. 2Ah sets bit 4 of D7D8h and clears bit 6 of D7D2h. 2Dh sets bit 5 of D7D9h. 0Ch sets bit 6 of D7DAh and clears bit 4 of D7DFh. 2Bh sets bit 5 of D7DAh and clears bit 4 of D7DFh. 16h clears bit 6 of D7E1h.
 item_flags:
@@ -3588,7 +3618,7 @@ item_index_add:
 	call add_hl_a
 	ld a,(hl)
 	ret
-; B897h. A is the chosen id. A nonzero id plays stub_22. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, CA69h and E236h to 1. equipped_item 2 jumps to call_b4e0_0a.
+; B897h. A is the chosen id. A nonzero id plays stub_22. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to call_b4e0_0a.
 menu_close:
 	or a
 	call nz,stub_22
@@ -3600,8 +3630,8 @@ menu_close:
 	ld (hold),a
 	inc a
 	ld (menu_done),a
-	ld (0ca69h),a
-	ld (0e236h),a
+	ld (beam_timer),a
+	ld (sonar_save),a
 	ld a,(equipped_item)
 	cp equip_binoculars
 	jp z,call_b4e0_0a
@@ -4216,39 +4246,45 @@ cycle_line:
 	call line_x
 	pop bc
 	ret
-; BCA2h. Clears the 16 barrier records at E100h, 0Ch bytes each. Pager 5, 0Dh, 0Eh, 11h or 10h selects list 0 to 4 of barrier_lists, and pager 0Eh with D885h of FFh loads none. The 0Ah record bytes are copied until FFh.
-barrier_load:
-	ld hl,0e100h
+; BCA2h. Clears the 16 slots at roadblock_slots. Zanzibar B1, tower
+; floor 20, tower floor 30, the prison escape, or the tower stairs
+; selects list 0 to 4. Floor 30 with D885h of FFh loads none. D885h
+; is byte 5 of the D880h block pack_8 saves, and no store of it is
+; in the disassembly. door_load_p0e unlocks a door on that same
+; value. Each record is 0Ah bytes, copied until FFh. The two bytes
+; between records stay 0.
+roadblock_load:
+	ld hl,roadblock_slots
 	ld bc,000bfh
 	call fill_byte
 	ld c,000h
 	ld a,(pager_index)
-	cp 005h
-	jr z,barrier_copy
+	cp zone_zanzibar_b1
+	jr z,roadblock_copy
 	inc c
-	cp 00dh
-	jr z,barrier_copy
+	cp zone_tower_floor_20
+	jr z,roadblock_copy
 	inc c
-	cp 00eh
-	jr z,barrier_pick_0e
+	cp zone_tower_floor_30
+	jr z,roadblock_pick_0e
 	inc c
-	cp 011h
-	jr z,barrier_copy
-barrier_pick_10:
+	cp zone_prison_escape
+	jr z,roadblock_copy
+roadblock_pick_10:
 	inc c
-	cp 010h
-	jr z,barrier_copy
+	cp zone_tower_stairs
+	jr z,roadblock_copy
 	ret
-barrier_pick_0e:
+roadblock_pick_0e:
 	ld a,(0d885h)
 	inc a
 	ret z
-barrier_copy:
+roadblock_copy:
 	ld a,c
-	ld hl,barrier_lists
+	ld hl,roadblock_lists
 	call lookup_word
-	ld de,0e100h
-barrier_copy_loop:
+	ld de,roadblock_slots
+roadblock_copy_loop:
 	ld a,(hl)
 	inc a
 	ret z
@@ -4256,134 +4292,170 @@ barrier_copy_loop:
 	ldir
 	inc de
 	inc de
-	jr barrier_copy_loop
-; BCE4h. Pager 0Ah with gfx_id 31h clears E100h and loads list 5.
-barrier_load_0a:
+	jr roadblock_copy_loop
+; BCE4h. Tower rear with gfx_id 31h clears the slots and loads list 5.
+roadblock_load_0a:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
-	ld hl,0e100h
+	ld hl,roadblock_slots
 	ld bc,000bfh
 	call fill_byte
 	ld a,(gfx_id)
 	cp 031h
 	ret nz
 	ld c,005h
-	jr barrier_copy
-; BCFDh. Six lists of 0Ah-byte barrier records, ended by FFh. Record: +0 kind (1 a vertical line, 2 a horizontal one), +1 Y and +2 X of the line start, +3 cell0 and +4 cell1, +5 length, +6 hits to break it, +7 frame delay, +8 Y and +9 X of the spot on the other page where the covered pixels are kept.
-barrier_lists:
-	defw barrier_p05,barrier_p0d,barrier_p0e,barrier_p11,barrier_p10,barrier_p0a
-; BD09h. Pager 5.
-barrier_p05:
-	defb 001h,098h,090h,002h,006h,020h,004h,004h,000h,000h
-	defb 001h,018h,050h,003h,006h,028h,004h,004h,000h,000h
-	defb 001h,058h,090h,003h,006h,028h,004h,004h,000h,002h
-	defb 001h,018h,050h,004h,006h,028h,004h,004h,000h,000h
-	defb 002h,070h,0a8h,004h,006h,018h,004h,004h,000h,002h
-	defb 002h,080h,0a8h,004h,006h,018h,004h,004h,002h,002h
-	defb 002h,090h,0a8h,004h,006h,018h,004h,004h,004h,002h
+	jr roadblock_copy
+; BCFDh. Six lists of roadblock records, ended by FFh. The bytes are
+; the roadblock fields through save_x. Kind 1 runs down from y.
+; Kind 2 runs right from x. Four hits clear a line.
+; roadblock_show draws each one over the floor.
+roadblock_lists:
+	defw roadblock_p05,roadblock_p0d,roadblock_p0e,roadblock_p11,roadblock_p10,roadblock_p0a
+; BD09h. Zanzibar B1. Screens 00, 03, and 06, the left column.
+roadblock_p05:
+; Screen 00, cell (2, 6). The lower passage.
+	defb 001h,098h,090h,002h,006h,020h,004h,004h,000h,000h	; vertical, X 90h, Y 98h, 20h down
+; Screen 03, cell (3, 6). The upper corridor.
+	defb 001h,018h,050h,003h,006h,028h,004h,004h,000h,000h	; vertical, X 50h, Y 18h, 28h down
+; The right passage.
+	defb 001h,058h,090h,003h,006h,028h,004h,004h,000h,002h	; vertical, X 90h, Y 58h
+; Screen 06, cell (4, 6). The upper corridor.
+	defb 001h,018h,050h,004h,006h,028h,004h,004h,000h,000h	; vertical, X 50h, Y 18h
+; The right shaft.
+	defb 002h,070h,0a8h,004h,006h,018h,004h,004h,000h,002h	; horizontal, Y 70h, X A8h, 18h right
+	defb 002h,080h,0a8h,004h,006h,018h,004h,004h,002h,002h	; horizontal, Y 80h
+	defb 002h,090h,0a8h,004h,006h,018h,004h,004h,004h,002h	; horizontal, Y 90h
 	defb 0ffh
-; BD50h. Pager 0Dh.
-barrier_p0d:
-	defb 001h,038h,060h,003h,007h,028h,004h,004h,000h,002h
-	defb 001h,018h,050h,004h,006h,028h,004h,004h,000h,002h
-	defb 001h,098h,058h,004h,006h,020h,004h,004h,000h,008h
-	defb 001h,098h,058h,004h,007h,020h,004h,004h,000h,004h
-	defb 001h,038h,030h,004h,008h,028h,004h,004h,000h,002h
+; BD50h. Tower floor 20. Screens 01 through 04.
+roadblock_p0d:
+; Screen 01, cell (3, 7). The upper corridor.
+	defb 001h,038h,060h,003h,007h,028h,004h,004h,000h,002h	; vertical, X 60h, Y 38h, 28h down
+; Screen 02, cell (4, 6). The upper corridor.
+	defb 001h,018h,050h,004h,006h,028h,004h,004h,000h,002h	; vertical, X 50h, Y 18h
+; The lower corridor.
+	defb 001h,098h,058h,004h,006h,020h,004h,004h,000h,008h	; vertical, X 58h, Y 98h, 20h down
+; Screen 03, cell (4, 7). The lower corridor.
+	defb 001h,098h,058h,004h,007h,020h,004h,004h,000h,004h	; vertical, X 58h, Y 98h
+; Screen 04, cell (4, 8). The left corridor.
+	defb 001h,038h,030h,004h,008h,028h,004h,004h,000h,002h	; vertical, X 30h, Y 38h, 28h down
 	defb 0ffh
-; BD83h. Pager 0Eh.
-barrier_p0e:
-	defb 001h,038h,018h,003h,007h,028h,004h,004h,000h,000h
-	defb 001h,038h,070h,003h,007h,028h,004h,004h,000h,002h
-	defb 001h,038h,0b0h,003h,007h,028h,004h,004h,000h,004h
-	defb 001h,098h,018h,003h,007h,020h,004h,004h,000h,006h
-	defb 001h,098h,060h,003h,007h,020h,004h,004h,000h,008h
-	defb 001h,098h,0b0h,003h,007h,020h,004h,004h,000h,00ah
-	defb 002h,080h,024h,003h,007h,018h,004h,004h,002h,010h
-	defb 002h,080h,084h,003h,007h,018h,004h,004h,004h,010h
-	defb 001h,038h,040h,003h,006h,028h,004h,004h,000h,000h
-	defb 001h,038h,0b0h,003h,006h,028h,004h,004h,000h,002h
-	defb 001h,098h,040h,003h,006h,020h,004h,004h,000h,004h
-	defb 001h,098h,0b0h,003h,006h,020h,004h,004h,000h,006h
-	defb 002h,080h,004h,003h,006h,018h,004h,004h,002h,010h
-	defb 002h,080h,064h,003h,006h,038h,004h,004h,004h,010h
+; BD83h. Tower floor 30. Screens 04 and 05, cells (3, 6) and
+; (3, 7). White lines across the openings in those two rooms.
+; The door between the rooms is open floor. Each line is 4 hits.
+roadblock_p0e:
+; Screen 05, cell (3, 7). Upper corridor.
+	defb 001h,038h,018h,003h,007h,028h,004h,004h,000h,000h	; vertical, X 18h, Y 38h, 28h down
+	defb 001h,038h,070h,003h,007h,028h,004h,004h,000h,002h	; vertical, X 70h
+	defb 001h,038h,0b0h,003h,007h,028h,004h,004h,000h,004h	; vertical, X B0h
+; Lower corridor.
+	defb 001h,098h,018h,003h,007h,020h,004h,004h,000h,006h	; vertical, X 18h, Y 98h, 20h down
+	defb 001h,098h,060h,003h,007h,020h,004h,004h,000h,008h	; vertical, X 60h
+	defb 001h,098h,0b0h,003h,007h,020h,004h,004h,000h,00ah	; vertical, X B0h
+; The two passages between those corridors.
+	defb 002h,080h,024h,003h,007h,018h,004h,004h,002h,010h	; horizontal, Y 80h, X 24h, 18h right
+	defb 002h,080h,084h,003h,007h,018h,004h,004h,004h,010h	; horizontal, X 84h
+; Screen 04, cell (3, 6). Upper corridor.
+	defb 001h,038h,040h,003h,006h,028h,004h,004h,000h,000h	; vertical, X 40h, Y 38h, 28h down
+	defb 001h,038h,0b0h,003h,006h,028h,004h,004h,000h,002h	; vertical, X B0h
+; Lower corridor.
+	defb 001h,098h,040h,003h,006h,020h,004h,004h,000h,004h	; vertical, X 40h, Y 98h, 20h down
+	defb 001h,098h,0b0h,003h,006h,020h,004h,004h,000h,006h	; vertical, X B0h
+; The left shaft, then the middle passage.
+	defb 002h,080h,004h,003h,006h,018h,004h,004h,002h,010h	; horizontal, Y 80h, X 04h, 18h right
+	defb 002h,080h,064h,003h,006h,038h,004h,004h,004h,010h	; horizontal, X 64h, 38h right
 	defb 0ffh
-; BE10h. Pager 11h.
-barrier_p11:
-	defb 002h,020h,05ch,002h,007h,028h,004h,004h,000h,000h
-	defb 002h,028h,05ch,003h,007h,028h,004h,004h,002h,000h
-	defb 002h,070h,07ch,003h,007h,028h,004h,004h,004h,000h
-	defb 002h,048h,03ch,004h,007h,028h,004h,004h,006h,000h
+; BE10h. The prison escape. Screens 02, 03, and 04, the right column.
+roadblock_p11:
+; Screen 02, cell (2, 7). The upper opening.
+	defb 002h,020h,05ch,002h,007h,028h,004h,004h,000h,000h	; horizontal, Y 20h, X 5Ch, 28h right
+; Screen 03, cell (3, 7). The upper opening.
+	defb 002h,028h,05ch,003h,007h,028h,004h,004h,002h,000h	; horizontal, Y 28h, X 5Ch
+; The middle opening.
+	defb 002h,070h,07ch,003h,007h,028h,004h,004h,004h,000h	; horizontal, Y 70h, X 7Ch
+; Screen 04, cell (4, 7). The upper opening.
+	defb 002h,048h,03ch,004h,007h,028h,004h,004h,006h,000h	; horizontal, Y 48h, X 3Ch
 	defb 0ffh
-; BE39h. Pager 10h.
-barrier_p10:
-	defb 001h,038h,068h,002h,005h,058h,004h,004h,000h,000h
-	defb 002h,050h,040h,002h,006h,060h,004h,004h,002h,000h
+; BE39h. The tower stairs. Drawn while stair_step is 2.
+roadblock_p10:
+; Screen 00, cell (2, 5). The shaft.
+	defb 001h,038h,068h,002h,005h,058h,004h,004h,000h,000h	; vertical, X 68h, Y 38h, 58h down
+; Screen 01, cell (2, 6). The corridor.
+	defb 002h,050h,040h,002h,006h,060h,004h,004h,002h,000h	; horizontal, Y 50h, X 40h, 60h right
 	defb 0ffh
-; BE4Eh. Pager 0Ah, gfx_id 31h.
-barrier_p0a:
-	defb 001h,018h,030h,002h,007h,028h,004h,004h,000h,000h
-	defb 001h,018h,060h,002h,007h,028h,004h,004h,000h,002h
-	defb 001h,018h,090h,002h,007h,028h,004h,004h,000h,004h
+; BE4Eh. Tower rear, gfx_id 31h, cell (2, 7): room 31 screen 2.
+; The upper corridor. The infrared beams are the beam slots on
+; screens 1 and 3.
+roadblock_p0a:
+	defb 001h,018h,030h,002h,007h,028h,004h,004h,000h,000h	; vertical, X 30h, Y 18h, 28h down
+	defb 001h,018h,060h,002h,007h,028h,004h,004h,000h,002h	; vertical, X 60h
+	defb 001h,018h,090h,002h,007h,028h,004h,004h,000h,004h	; vertical, X 90h
 	defb 0ffh
-; BE6Dh. Returns when car_phase is set or player_state is 1Ah, or on pager 10h unless CA43h is 2. Walks the 16 slots at E100h with barrier_show_slot.
-barrier_show:
+; BE6Dh. Draws the white lines on the current screen. Returns when
+; car_phase is set or player_state is act_inch_2. The tower stairs
+; draw only while stair_step is 2. Walks the 16 slots.
+roadblock_show:
 	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(player_state)
-	cp 01ah
+	cp act_inch_2
 	ret z
 	ld a,(pager_index)
-	cp 010h
-	jr nz,barrier_show_scan
-	ld a,(0ca43h)
+	cp zone_tower_stairs
+	jr nz,roadblock_show_scan
+	ld a,(stair_step)
 	cp 002h
 	ret nz
-barrier_show_scan:
-	ld ix,0e100h
+roadblock_show_scan:
+	ld ix,roadblock_slots
 	ld b,010h
-barrier_show_loop:
+roadblock_show_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+roadblock.kind)
 	and a
-	call nz,barrier_show_slot
+	call nz,roadblock_show_slot
 	ld bc,0000ch
 	add ix,bc
 	pop bc
-	djnz barrier_show_loop
+	djnz roadblock_show_loop
 	ret
-; BE9Ch. IX is a slot. Returns unless its cell is cell0 and cell1. Saves the line pixels to the other page, then draws the line in color 7 (line_y for kind 1, line_x for kind 2).
-barrier_show_slot:
+; BE9Ch. IX is a slot. Returns unless its cell is the player's.
+; Keeps a 2-pixel strip of the floor on the other page, then draws
+; the line in color 7, white. Kind 1 is line_y.
+; Kind 2 is line_x.
+roadblock_show_slot:
 	ld bc,(cell0)
-	ld a,(ix+004h)
+	ld a,(ix+roadblock.cell1)
 	cp b
 	ret nz
-	ld a,(ix+003h)
+	ld a,(ix+roadblock.cell0)
 	cp c
 	ret nz
-	call barrier_rect
+	call roadblock_rect
 	ex de,hl
 	ld b,002h
-	ld a,(ix+000h)
+	ld a,(ix+roadblock.kind)
 	dec a
-	jr z,barrier_show_draw
+	jr z,roadblock_show_draw
 	ld a,b
 	ld b,c
 	ld c,a
-barrier_show_draw:
+roadblock_show_draw:
 	call hmmm_to_other
-	ld h,(ix+002h)
-	ld l,(ix+001h)
-	ld b,(ix+005h)
+	ld h,(ix+roadblock.x)
+	ld l,(ix+roadblock.y)
+	ld b,(ix+roadblock.length)
 	ld c,007h
-	ld a,(ix+000h)
+	ld a,(ix+roadblock.kind)
 	dec a
 	ld a,(vram_page)
 	jp z,line_y
 	jp line_x
-; BED4h. Returns when edge_id or car_phase is set, or on pager 10h unless CA43h is 2. Walks the slots at E100h, and the one at this cell goes to barrier_hit_slot.
-barrier_hit:
+; BED4h. Pushes Snake out of a line on this screen. Returns when
+; edge_id or car_phase is set. The tower stairs push only while
+; stair_step is 2. A slot whose cell matches goes to roadblock_hit_slot.
+roadblock_hit:
 	ld a,(edge_id)
 	and a
 	ret nz
@@ -4391,126 +4463,138 @@ barrier_hit:
 	and a
 	ret nz
 	ld a,(pager_index)
-	cp 010h
-	jr nz,barrier_hit_scan
-	ld a,(0ca43h)
+	cp zone_tower_stairs
+	jr nz,roadblock_hit_scan
+	ld a,(stair_step)
 	cp 002h
 	ret nz
-barrier_hit_scan:
-	ld ix,0e100h
+roadblock_hit_scan:
+	ld ix,roadblock_slots
 	ld b,010h
-barrier_hit_loop:
+roadblock_hit_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+roadblock.kind)
 	and a
-	jr z,barrier_hit_next
+	jr z,roadblock_hit_next
 	ld de,(cell0)
-	ld a,(ix+003h)
+	ld a,(ix+roadblock.cell0)
 	cp e
-	jr nz,barrier_hit_next
-	ld a,(ix+004h)
+	jr nz,roadblock_hit_next
+	ld a,(ix+roadblock.cell1)
 	cp d
-	jr nz,barrier_hit_next
-	call barrier_hit_slot
-barrier_hit_next:
+	jr nz,roadblock_hit_next
+	call roadblock_hit_slot
+roadblock_hit_next:
 	ld bc,0000ch
 	add ix,bc
 	pop bc
-	djnz barrier_hit_loop
+	djnz roadblock_hit_loop
 	ret
-; BF14h. IX is the slot. A kind other than 1 goes to barrier_hit_row. Kind 1 returns unless pos_y is within the line (pos_y minus ix+1 below ix+5). It pushes pos_x 6 away from ix+2 when closer than 6, or 0Eh when crouched is set. Then every 4th call plays stub_34 and counts ix+6 down, storing 2 at D446h when phase is below 2. At 0 it plays stub_56, clears the kind and puts the covered pixels back.
-barrier_hit_slot:
-	ld a,(ix+000h)
+; BF14h. IX is the slot. Kind 2 goes to roadblock_hit_row. Kind 1
+; returns unless pos_y lies on the line. Standing, pos_x within 6
+; of the line is pushed 6 away. Crouched, the reach is 0Eh and the
+; push is still 6. The push usually leaves him outside that reach,
+; so the next frame does not count unless he walks in again.
+; delay counts each such frame. At 0 it reloads with 4, plays
+; sfx_roadblock, and spends one hit. phase below 2 also stores 2
+; at noise_wait. The fourth hit plays sfx_roadblock_break, clears
+; the slot, and puts the saved strip back.
+roadblock_hit_slot:
+	ld a,(ix+roadblock.kind)
 	dec a
-	jp nz,barrier_hit_row
+	jp nz,roadblock_hit_row
 	ld a,(pos_y)
-	sub (ix+001h)
-	cp (ix+005h)
+	sub (ix+roadblock.y)
+	cp (ix+roadblock.length)
 	ret nc
 	ld a,(crouched)
 	and a
 	ld de,0060ch
-	jr z,barrier_margin
+	jr z,roadblock_margin
 	ld de,00e14h
-barrier_margin:
+roadblock_margin:
 	ld a,(pos_x)
-	ld b,(ix+002h)
+	ld b,(ix+roadblock.x)
 	cp b
-	jr nc,barrier_far_side
+	jr nc,roadblock_far_side
 	add a,d
 	cp b
 	ret c
 	sub e
-	jr barrier_push_store
-barrier_far_side:
+	jr roadblock_push_store
+roadblock_far_side:
 	sub d
 	cp b
 	ret nc
 	add a,e
-barrier_push_store:
+roadblock_push_store:
 	ld (pos_x),a
-barrier_damage:
-	dec (ix+007h)
+roadblock_damage:
+	dec (ix+roadblock.delay)
 	ret nz
-	ld (ix+007h),004h
-	call stub_34
+	ld (ix+roadblock.delay),004h
+	call sfx_roadblock
 	ld a,(phase)
 	cp 002h
-	jr nc,barrier_break
+	jr nc,roadblock_break
 	ld a,002h
 	ld (noise_wait),a
-barrier_break:
-	dec (ix+006h)
+roadblock_break:
+	dec (ix+roadblock.hits)
 	ret nz
-	call stub_56
-	ld a,(ix+000h)
-	ld (ix+000h),000h
-	call barrier_rect
+	call sfx_roadblock_break
+	ld a,(ix+roadblock.kind)
+	ld (ix+roadblock.kind),000h
+	call roadblock_rect
 	ld b,002h
 	dec a
-	jr z,barrier_restore
+	jr z,roadblock_restore
 	ld a,b
 	ld b,c
 	ld c,a
-barrier_restore:
+roadblock_restore:
 	jp hmmm_from_other
-; BF7Ah. IX is a slot. D is byte 2, E byte 1, H byte 9, L byte 8 and C byte 5.
-barrier_rect:
-	ld d,(ix+002h)
-	ld e,(ix+001h)
-	ld h,(ix+009h)
-	ld l,(ix+008h)
-	ld c,(ix+005h)
+; BF7Ah. IX is a slot. D is x, E is y, H is save_x, L is save_y,
+; and C is the length.
+roadblock_rect:
+	ld d,(ix+roadblock.x)
+	ld e,(ix+roadblock.y)
+	ld h,(ix+roadblock.save_x)
+	ld l,(ix+roadblock.save_y)
+	ld c,(ix+roadblock.length)
 	ret
-; BF8Ah. Kind 2. Returns unless pos_x is within the line (pos_x minus ix+2 below ix+5). Pushes pos_y out of ix+1 with a margin of 4 or 8, then continues at barrier_damage.
-barrier_hit_row:
+; BF8Ah. Kind 2. Returns unless pos_x lies on the line. Above the
+; line, within 4, pos_y is pushed up 6. Below it, within 8, pos_y
+; is pushed down 8. Crouched or standing, those margins stay.
+; The hit then continues at roadblock_damage.
+roadblock_hit_row:
 	ld a,(pos_x)
-	sub (ix+002h)
-	cp (ix+005h)
+	sub (ix+roadblock.x)
+	cp (ix+roadblock.length)
 	ret nc
 	ld a,(crouched)
 	and a
 	ld de,00c10h
-	jr z,barrier_row_side
+	jr z,roadblock_row_side
 	ld de,01c20h
-barrier_row_side:
+roadblock_row_side:
 	ld a,(pos_y)
-	ld b,(ix+001h)
+	ld b,(ix+roadblock.y)
 	cp b
-	jr nc,barrier_row_far
+	jr nc,roadblock_row_far
 	add a,004h
 	cp b
 	ret c
 	sub 00ah
-	jr barrier_row_store
-barrier_row_far:
+	jr roadblock_row_store
+roadblock_row_far:
 	sub 008h
 	cp b
 	ret nc
 	add a,010h
-barrier_row_store:
+roadblock_row_store:
 	ld (pos_y),a
-	jr barrier_damage
+	jr roadblock_damage
 ; BFBCh. Called when player_health reaches 0. Returns when frozen is set. A ration selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets player_health to player_health_max. When the count is set it drops one with call_beb7 and call_beb2, and when that empties the item it clears its count byte and equipped_item and clears the HUD slot.
 heal_auto:
 	ld a,(frozen)

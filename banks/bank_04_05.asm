@@ -2,10 +2,10 @@
 
 ; --- bank 4 @ 8000h ---
 ; 8000h. Phase 1 with D42Bh clear calls 831Bh. Then each of the 18h actors
-; at CE00h is stepped. Kind 0 and kind 2 are skipped. Kind 1 only runs the
-; per-actor step. A kind below 10h that returns carry from the D443h mark is
-; skipped. The others call B842h and 83CFh, then the step. A nonzero move
-; calls BA36h.
+; at CE00h is stepped. Kind 0 and kind_guard_tail are skipped. kind_guard
+; only runs the per-actor step. A kind below kind_child that returns carry
+; from the D443h mark is skipped. The others call B842h and 83CFh, then the
+; step. A nonzero move calls BA36h.
 step_ce:
 	ld a,(phase)
 	dec a
@@ -24,11 +24,11 @@ act_lp:
 	jr z,ce_next
 	call b_phase
 	dec b
-	jr z,ce_move
+	jr z,ce_move			; kind_guard
 	dec b
-	jr z,ce_next
+	jr z,ce_next			; kind_guard_tail
 	ld a,(ix+actor.kind)
-	cp 010h
+	cp kind_child
 	jr nc,ce_hi
 	call hit_d443
 	jr c,ce_next
@@ -184,8 +184,8 @@ actor_cell:
 	cp (ix+actor.cell1)
 	ret
 ; 810Eh. Phase set and B9DCh returning carry leaves without dispatching.
-; Kind 10h or above, phase 0, a cell match, or kind 0Ah dispatches. Any other
-; kind clears move and state. Kind bit 7 is cleared before the dispatch.
+; kind_child or above, phase 0, a cell match, or kind_guard_sleep dispatches. Any
+; other kind clears move and state. Kind bit 7 is cleared before the dispatch.
 kind_step:
 	ld a,(phase)
 	ld b,a
@@ -196,7 +196,7 @@ kind_step:
 kind_ph:
 	ld a,(ix+actor.kind)
 	ld c,a
-	cp 010h
+	cp kind_child
 	jr nc,kind_disp
 	ld a,b
 	and a
@@ -204,7 +204,7 @@ kind_ph:
 	call actor_cell
 	jr z,kind_disp
 	ld a,c
-	cp 00ah
+	cp kind_guard_sleep
 	jr z,kind_disp
 	xor a
 	ld (ix+actor.move),a
@@ -220,9 +220,9 @@ kind_disp:
 	call 0424eh
 pat_pair:
 	jp page_pair_04
-; 8148h. Kind 3, or a kind of 0Ah or above, pages bank 08 and does not return.
+; 8148h. kind_guard_green, or a kind of 0Ah or above, pages bank 08 and does not return.
 page_kind:
-	cp 003h
+	cp kind_guard_green
 	jp z,page_a000_08
 	cp 00ah
 	jp nc,page_a000_08
@@ -274,8 +274,8 @@ pat_ret:
 	and h
 	push hl
 	xor e
-; 818Bh. Walk the 18h actors at CE00h. Kind 0, kind 0Ah, and a cell mismatch
-; are skipped. Kind 15h with state 3 calls 9976h. Any other hit unpacks.
+; 818Bh. Walk the 18h actors at CE00h. Kind 0, kind_guard_sleep, and a cell mismatch
+; are skipped. kind_camera in state 3 blits its frame. Any other hit unpacks.
 hit_ce:
 	ld ix,0ce00h
 	ld b,018h
@@ -285,12 +285,12 @@ hit_lp:
 	ld c,a
 	and a
 	jr z,hit_next
-	cp 00ah
+	cp kind_guard_sleep
 	jr z,hit_next
 	call actor_cell
 	jr nz,hit_next
 	ld a,c
-	cp 015h
+	cp kind_camera
 	jr nz,hit_pat
 	ld a,(ix+actor.state)
 	cp 003h
@@ -362,7 +362,7 @@ pat_lp:
 	ret
 ; 820Ah. Zero 12h bytes at IX+2Eh. C from count_2e is how many D400h slots to
 ; claim. An even count takes an even address. An odd count takes any free
-; byte. The stored value is the 1-based index. Kind 0Bh also claims the
+; byte. The stored value is the 1-based index. kind_guard_desert also claims the
 ; first free byte.
 claim_2e:
 	call ix_2e
@@ -404,7 +404,7 @@ slot_skip:
 	djnz take_lp
 kind_0b:
 	ld a,(ix+actor.kind)
-	cp 00bh
+	cp kind_guard_desert
 	ret nz
 	ld hl,0d400h
 	ld b,016h
@@ -424,7 +424,7 @@ free_sk:
 	djnz free_lp
 	ret
 ; 825Dh. Kind bit 7 is ignored. C is 4 below kind 10h, 1 for kind 17h,
-; 12h for kind 14h, and 2 otherwise.
+; 12h for kind_tank, and 2 otherwise.
 count_2e:
 	ld a,(ix+actor.kind)
 	and 07fh
@@ -435,7 +435,7 @@ count_2e:
 	cp 017h
 	ret z
 	inc c
-	cp 014h
+	cp kind_tank
 	ret nz
 	ld c,012h
 	ret
@@ -446,10 +446,10 @@ ix_2e:
 	ld a,02eh
 	jp add_de_a
 ; 827Bh. Pager 4 and screen 9 skip the phase test. Phase 0 returns.
-; Each of the 18h actors at CE00h is considered. Kind 0, bit 7, and kind
-; 0Bh are skipped. field_1b of 2 uses A7h, and any other value uses AFh.
+; Each of the 18h actors at CE00h is considered. Kind 0, bit 7, and
+; kind_guard_desert are skipped. field_1b of 2 uses A7h, and any other value uses AFh.
 ; When pos_y-10h is below that and pos_x-8h is below B5h, B931h is called,
-; and carry clear skips the rest. Phase 0, kind 0Ah, and kind 15h also
+; and carry clear skips the rest. Phase 0, kind_guard_sleep, and kind_camera also
 ; skip it. The others call phase_tick, ix_2e, and zero_kind. E steps by 8.
 ; Afterwards, phase below 3 returns. gfx_id set returns. Otherwise 929Ah
 ; returning carry returns, and the rest jumps to 924Ch.
@@ -476,7 +476,7 @@ drop_lp:
 	rla
 	jr c,drop_nx
 	ld a,b
-	cp 00bh
+	cp kind_guard_desert
 	jr z,drop_nx
 	ld a,(ix+actor.field_1b)
 	cp 002h
@@ -499,9 +499,9 @@ drop_ph:
 	and a
 	jr z,drop_nx
 	ld a,(ix+actor.kind)
-	cp 00ah
+	cp kind_guard_sleep
 	jr z,drop_nx
-	cp 015h
+	cp kind_camera
 	jr z,drop_nx
 	call phase_tick
 	call ix_2e
@@ -553,7 +553,7 @@ phase_off:
 	ld (phase),a
 	jp arm_f4
 ; 8326h. The kind is saved. sfx_knockout, drop_13, and 92F4h run. A kind other
-; than 3 returns. D430h of 2 or more returns. Otherwise D430h and D431h
+; than kind_guard_green returns. D430h of 2 or more returns. Otherwise D430h and D431h
 ; are cleared. field_19 of 5 returns. Any other value jumps to 7A12h.
 clear_k3:
 	ld a,(ix+actor.kind)
@@ -562,7 +562,7 @@ clear_k3:
 	call drop_13
 	call phase_up
 	pop af
-	cp 003h
+	cp kind_guard_green
 	ret nz
 	ld hl,0d430h
 	ld a,(hl)
@@ -575,8 +575,8 @@ clear_k3:
 	cp 005h
 	ret z
 	jp 07a12h
-; 834Ch. DE is IX+2Eh. zero_kind runs. Kind 13h marks one byte at D4F8h
-; from the slot index. Kind 0Bh with phase set clears CA67h and jumps to
+; 834Ch. DE is IX+2Eh. zero_kind runs. kind_naval_mine marks one byte at D4F8h
+; from the slot index. kind_guard_desert with phase set clears CA67h and jumps to
 ; unpack_intro. Any other kind returns.
 drop_13:
 	call ix_2e
@@ -584,9 +584,9 @@ drop_13:
 	push af
 	call zero_kind
 	pop af
-	cp 013h
+	cp kind_naval_mine
 	jr z,slot_13
-	cp 00bh
+	cp kind_guard_desert
 	ret nz
 	ld a,(phase)
 	and a
@@ -619,13 +619,13 @@ tick_d426:
 	and a
 	jr z,zero_kind
 	dec (hl)
-; 838Fh. Kind 0Ah calls frame_05 first. Kind is cleared. D416h counts down
-; when it is set. BA17h runs, and a kind of 3 after that jumps to 7A12h.
+; 838Fh. kind_guard_sleep calls frame_05 first. Kind is cleared. D416h counts down
+; when it is set. BA17h runs, and kind_guard_green after that jumps to 7A12h.
 zero_kind:
 	push de
 	push bc
 	ld a,(ix+actor.kind)
-	cp 00ah
+	cp kind_guard_sleep
 	push de
 	call z,frame_05
 	pop de
@@ -640,7 +640,7 @@ dec_416:
 	pop bc
 	pop de
 	ld a,(ix+actor.kind)
-	cp 003h
+	cp kind_guard_green
 	ret nz
 	jp 07a12h
 ; 83B5h. A cell mismatch returns. Frame is set to 5. Bank 08 is paged,
@@ -658,7 +658,7 @@ frame_05:
 	push af
 	jp page_a000
 ; 83CFh. CB80h of 8 calls held_ray. CA3Ch set returns. B of FFh returns.
-; Kind 15h with state 3 returns. A kind of 10h or above returns. Kind 3
+; Kind 15h with state 3 returns. A kind of 10h or above returns. kind_guard_green
 ; with field_19 set returns. edge_id set returns. Phase of 2 or more
 ; returns. near_id other than 0 or 0Dh returns unless phase is 1. hidden
 ; set returns, except when near_id is 0Dh. A cell mismatch returns.
@@ -683,17 +683,18 @@ near_hold:
 	ret z
 	ld a,(ix+actor.kind)
 	and 07fh
-	cp 015h
-	jr z,hold_15
+	cp kind_camera
+	jr z,camera_st3
 	cp 010h
 	ret nc
-	cp 003h
+	cp kind_guard_green
 	jr nz,hold_go
 	ld a,(ix+actor.field_19)
 	and a
 	ret nz
 	jr hold_go
-hold_15:
+; State 3 is the hold. The camera does not look.
+camera_st3:
 	ld a,(ix+actor.state)
 	cp 003h
 	ret z
@@ -723,8 +724,8 @@ hold_cell:
 	ld (0d450h),a
 	ld a,(ix+actor.kind)
 	and 07fh
-	cp 015h
-	jp z,ray_15
+	cp kind_camera
+	jp z,camera_ray
 	ld a,(ix+actor.state)
 	cp 008h
 	ret z
@@ -793,12 +794,13 @@ range_z:
 	jp z,z_aim
 	scf
 	ret
-ray_15:
+; State 3 or more returns. The frame picks a step of 8: 0 up, 1 down, 2 left, 3 right.
+camera_ray:
 	ld a,(ix+actor.state)
 	cp 003h
 	ret nc
 	ld a,b
-	ld hl,ray_words
+	ld hl,camera_ray_d
 	call lookup_word
 	ld a,l
 	exx
@@ -823,8 +825,8 @@ ray_15:
 	and a
 	ret nz
 	jp call_b128
-; Four words. The kind-15 ray uses the low byte, index in B.
-ray_words:
+; Up, down, left, right. The low byte is the Y step and the high byte is the X step.
+camera_ray_d:
 	defw 00f8h
 	defw 0008h
 	defw 0f800h
@@ -995,7 +997,7 @@ span_8:
 	add a,008h
 	cp 010h
 	ret
-; 85DFh. D840h of 0Ah, kind 15h, or kind 0Ah calls ray_lim first, and
+; 85DFh. D840h of boss_big_boss, kind_camera, or kind_guard_sleep calls ray_lim first, and
 ; carry clear returns. 7F37h is then called B times, adding 8 to L.
 ; Carry means every call hit.
 ray_span:
@@ -1004,9 +1006,9 @@ ray_span:
 	jr z,span_lp
 	ld a,(ix+actor.kind)
 	and 07fh
-	cp 015h
+	cp kind_camera
 	jr z,span_ka
-	cp 00ah
+	cp kind_guard_sleep
 	jr nz,span_lp
 span_ka:
 	push bc
@@ -1031,13 +1033,13 @@ above_c0:
 	ccf
 	ret c
 	jp 07f37h
-; 860Fh. Kind 0Ah uses a limit of 3. Frame 1 uses 5. Any other frame uses
+; 860Fh. kind_guard_sleep uses a limit of 3. Frame 1 uses 5. Any other frame uses
 ; 1. field_11 bit 7 set returns with carry clear. Carry is set when
 ; D8BDh is at or above the limit.
 ray_lim:
 	ld a,(ix+actor.kind)
 	and 07fh
-	cp 00ah
+	cp kind_guard_sleep
 	ld b,003h
 	jr z,lim_b
 	ld a,(ix+actor.frame)
@@ -1372,12 +1374,12 @@ de_daa0:
 	ld de,0daa0h
 ; 880Ah. Bank 38 is paged. Frame below 82h uses AE23h, and any higher
 ; frame uses AE2Ch. Frame below 80h instead uses the kind word at ACE1h.
-; Kind 4 with frame at or above 8 uses AD6Ch. Kind 3 with frame 12h uses
-; AD89h. Kind 0Ah with frame at or above 14h uses the timer low bits at
-; ADE2h. field_17 clear, kind 5, or field_17 odd keeps that list. Kind
-; 6, 0Ah, or 8 compares hits with 18h. Any other kind compares it
+; kind_mask_z3f with frame at or above 8 uses AD6Ch. kind_guard_green with frame 12h uses
+; AD89h. kind_guard_sleep with frame at or above 14h uses the timer low bits at
+; ADE2h. field_17 clear, boss_night_sight, or field_17 odd keeps that list. Kind
+; 6, kind_guard_sleep, or boss_pettrovich compares hits with 18h. Any other kind compares it
 ; with 8. Below the limit uses AE38h, and at or above it uses AE35h.
-; The stream is unpacked at DE. Kind 7 with frame 8 also zeros 8 bytes
+; The stream is unpacked at DE. kind_mask_prison with frame 8 also zeros 8 bytes
 ; at DAA8h and 28h bytes at DAB8h.
 unpack_fr:
 	call page_a000_38
@@ -1396,11 +1398,11 @@ fr_lo:
 	ld hl,0ace1h
 	call lookup_word
 	ld a,b
-	cp 003h
+	cp kind_guard_green
 	jr z,fr_k3
-	cp 004h
+	cp kind_mask_z3f
 	jr z,fr_k4
-	cp 00ah
+	cp kind_guard_sleep
 	jr nz,fr_use
 	ld a,(ix+actor.frame)
 	cp 014h
@@ -1427,7 +1429,7 @@ fr_use:
 	and a
 	jr z,fr_unp
 	ld a,(ix+actor.kind)
-	cp 005h
+	cp boss_night_sight
 	jr z,fr_unp
 	ld a,b
 	rra
@@ -1436,9 +1438,9 @@ fr_use:
 	ld c,018h
 	cp 006h
 	jr z,fr_c18
-	cp 00ah
+	cp kind_guard_sleep
 	jr z,fr_c18
-	cp 008h
+	cp boss_pettrovich
 	jr z,fr_c18
 	ld c,008h
 fr_c18:
@@ -1452,7 +1454,7 @@ fr_unp:
 	call unpack
 	call page_pair_04
 	ld a,(ix+actor.kind)
-	cp 007h
+	cp kind_mask_prison
 	ret nz
 	ld a,(ix+actor.frame)
 	cp 008h
@@ -1463,12 +1465,12 @@ fr_unp:
 	ld hl,0dab8h
 	ld bc,00027h
 	jp fill_byte
-; 88B7h. D800h of 1 draws the page-38 block. Any value other than 2 returns.
-; A cell mismatch returns. D8A6h set skips the first draw. Otherwise it is
-; set, an 80h by 1 HMMV is issued on page 1, AA35h is unpacked to E900h,
-; and the bytes are blitted until FFh. A 40h by 80h copy follows. D801h
-; below 6 returns. Otherwise a second copy runs and AB7Dh is called twice
-; under bank 0A.
+; 88B7h. boss_heli draws the page-38 block. Any value other than
+; boss_metal_gear returns. A cell mismatch returns. D8A6h set skips the first
+; draw. Otherwise it is set, an 80h by 1 HMMV is issued on page 1, AA35h is
+; unpacked to E900h, and the bytes are blitted until FFh. A 40h by 80h copy
+; follows. D801h below 6 returns. Otherwise a second copy runs and AB7Dh is
+; called twice under bank 0A.
 draw_d8:
 	ld a,(0d800h)
 	dec a
@@ -1622,7 +1624,7 @@ pop_a6:
 	push af
 	jp page_a000
 ; 89C3h. B1DAh runs. IX is D800h. D8A0h set walks four slots. Otherwise
-; kind 5 or 6, or car_phase clear, continues. gfx_id clear walks three slots
+; boss_night_sight or kind 6, or car_phase clear, continues. gfx_id clear walks three slots
 ; from D800h. gfx_id set runs the one actor at D860h. Kind 0Bh also calls pat_0b.
 step_d8:
 	call call_b1da
@@ -1633,7 +1635,7 @@ step_d8:
 	ld a,(ix+actor.kind)
 	cp 006h
 	jr z,k56_go
-	cp 005h
+	cp boss_night_sight
 	jr z,k56_go
 	ld a,(car_phase)
 	and a
@@ -1645,8 +1647,8 @@ k56_go:
 	jr z,walk_n
 	ld ix,0d860h
 ; 89ECh. Kind 0 returns. disp_kind runs. field_17 clear returns. It
-; counts down. Kind 2 or 4, while it is still set, jumps to the color
-; write with that value. At 0, kind 5 returns. Kind 9 clears field_13.
+; counts down. Kind 2 or kind_mask_z3f, while it is still set, jumps to the color
+; write with that value. At 0, boss_night_sight returns. Kind 9 clears field_13.
 ; hits clear returns. Kind 0Bh returns when state-3 is 4 or more.
 ; Otherwise field_16 is set.
 tick_f17:
@@ -1661,7 +1663,7 @@ tick_f17:
 	jr nz,f17_nz
 	ld a,(ix+actor.kind)
 	ld c,a
-	cp 005h
+	cp boss_night_sight
 	ret z
 	cp 009h
 	jr nz,f17_09
@@ -1684,7 +1686,7 @@ f17_nz:
 	ld a,(ix+actor.kind)
 	cp 002h
 	jr z,f17_col
-	cp 004h
+	cp kind_mask_z3f
 	ret nz
 f17_col:
 	ld a,(ix+actor.field_17)
@@ -1740,17 +1742,17 @@ jt_8a75_start:
 	defw 0b56ah
 	defw 08bdfh
 jt_8a75_start_tab:
-	defw b8ec_04
-	defw aa78_04
-	defw 0a5f3h
-	defw 0ac1fh
-	defw 0afa4h
-	defw ab9e_04
-	defw 0b2b2h
-	defw 0bd46h
-	defw 0b923h
-	defw 0b573h
-	defw ad0f_04
+	defw b8ec_04			; boss_heli
+	defw aa78_04			; boss_metal_gear
+	defw 0a5f3h			; boss_black_color
+	defw 0ac1fh			; boss_running_man
+	defw 0afa4h			; boss_night_sight
+	defw ab9e_04			; boss_red_blaster
+	defw 0b2b2h			; boss_predator
+	defw 0bd46h			; boss_pettrovich
+	defw 0b923h			; boss_grey_fox
+	defw 0b573h			; boss_big_boss
+	defw ad0f_04			; boss_ultrabox
 jt_8a75_end:
 ; 8AA3h. Bank 0A calls AA78h and the return is through pair 04.
 aa78_04:
@@ -1817,10 +1819,10 @@ b800_04_skip:
 	adc a,l
 ; 8AF4h. field_0f and move are cleared. D8AEh and busy are set. Kind 2
 ; sets the timer to 48h and the state to 26h. Kind 1 sets the timer to 18h
-; and the state to 2Ah. Kind 8 stores 3 at CB5Ah, calls 7A68h, and sets
+; and the state to 2Ah. boss_pettrovich stores 3 at CB5Ah, calls 7A68h, and sets
 ; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
 ; unpacks FE00h, and calls mark_ff, call_b14e, and inc_state. 6B12h runs
-; and the jump is to stub_86, except for kind 2 and kind 8.
+; and the jump is to stub_86, except for kind 2 and boss_pettrovich.
 freeze_20:
 	call mark_ff
 	xor a
@@ -1834,7 +1836,7 @@ freeze_20:
 	jr z,k1_fr
 	cp 002h
 	jr z,k2_fr
-	cp 008h
+	cp boss_pettrovich
 	jr z,k8_fr
 	ld (ix+actor.timer),00ch
 	ld (ix+actor.frame),080h
@@ -1881,7 +1883,7 @@ t18_ld:
 	ld (ix+actor.timer),018h
 	jp inc_state
 ; 8B72h. The timer counts down and returns until it hits 0. bar_kind runs
-; and DC28h is filled. Kind 5, 0Ah, or 6 sets the state to 24h. Any other
+; and DC28h is filled. boss_night_sight, 0Ah, or 6 sets the state to 24h. Any other
 ; kind reloads the timer with 18h and increments the state.
 timer_18:
 	dec (ix+actor.timer)
@@ -1889,7 +1891,7 @@ timer_18:
 	call bar_kind
 	call fill_dc28
 	ld a,(ix+actor.kind)
-	cp 005h
+	cp boss_night_sight
 	jr z,st_24
 	cp 00ah
 	jr z,st_24
@@ -1920,7 +1922,7 @@ bar_set:
 	nop
 	ld bc,00101h
 	nop
-; 8BB6h. busy and field_16 are cleared. Kind 0Ah compares screen_id
+; 8BB6h. busy and field_16 are cleared. kind_guard_sleep compares screen_id
 ; with 0Ah, kind 9 with 2, kind 6 with 4, and any other kind with 3. A
 ; match stores 1 at busy. The state increments.
 busy_off:
@@ -1928,7 +1930,7 @@ busy_off:
 	ld (busy),a
 	ld (ix+actor.field_16),a
 	ld a,(ix+actor.kind)
-	cp 00ah
+	cp kind_guard_sleep
 	ld b,00ah
 	jr z,scr_cp
 	cp 009h
@@ -1948,34 +1950,36 @@ scr_cp:
 inc_state:
 	inc (ix+actor.state)
 	ret
-; 8BE0h. Kind 0Ah stores 1 at D529h. Any other kind stores it at D509h.
+; 8BE0h. boss_big_boss stores 1 at D529h. Any other kind stores it at D509h.
 ; The kind is then cleared.
 mark_0a:
 	ld a,(ix+actor.kind)
-	cp 00ah
+	cp boss_big_boss
 	ld hl,0d509h
 	jr nz,mark_st
 	ld hl,0d529h
 mark_st:
 	ld (hl),001h
 	jr clr_kind
-; 8BF1h. The timer counts down and returns until it hits 0. Kind 3 uses
-; 23h, kind 4 uses 24h, kind 7 uses 29h, and kind 9 uses 2Dh. Any other
-; kind returns. sfx_item_drop and pos_m8 run, then the kind is cleared.
+; 8BF1h. The timer counts down and returns until it hits 0. boss_black_color
+; uses 23h, boss_running_man uses 24h, boss_predator uses 29h, and
+; boss_grey_fox uses 2Dh. Any other kind returns. sfx_item_drop and pos_m8
+; run, then the kind is cleared. Clearing boss_grey_fox stores boss_big_boss
+; at D840h. Clearing boss_night_sight stores boss_pettrovich at D820h.
 timer_42:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,(ix+actor.kind)
-	cp 003h
+	cp boss_black_color
 	ld c,023h
 	jr z,stub_c
 	inc c
-	cp 004h
+	cp boss_running_man
 	jr z,stub_c
-	cp 007h
+	cp boss_predator
 	ld c,029h
 	jr z,stub_c
-	cp 009h
+	cp boss_grey_fox
 	ld c,02dh
 	ret nz
 stub_c:
@@ -1984,17 +1988,17 @@ stub_c:
 clr_kind:
 	ld a,(ix+actor.kind)
 	ld b,a
-	cp 009h
+	cp boss_grey_fox
 	jr nz,k9_clr
 	ld a,001h
 	ld (0d8a9h),a
-	ld a,00ah
+	ld a,boss_big_boss
 	ld (0d840h),a
 k9_clr:
 	ld a,b
-	cp 005h
+	cp boss_night_sight
 	jr nz,k5_clr
-	ld a,008h
+	ld a,boss_pettrovich
 	ld (0d820h),a
 k5_clr:
 	xor a
@@ -2005,7 +2009,7 @@ k5_clr:
 	ld a,b
 	cp 001h
 	ret z
-	cp 008h
+	cp boss_pettrovich
 	ret z
 	ld bc,0000fh
 	jp e0_row
@@ -2101,7 +2105,7 @@ wipe_play:
 	ld hl,0cc80h
 	ld bc,0007fh
 	call fill_byte
-	ld a,009h
+	ld a,boss_grey_fox
 	ld (0d820h),a
 	call join_c14
 	ld d,000h
@@ -2385,13 +2389,13 @@ call_b626:
 	call page_a000_06
 	call 0b626h
 	jr pop_b5
-; 8ED9h. Kind 0Bh or 0Ch, or a timer that hits 0, restores move, state,
+; 8ED9h. kind_guard_desert or kind 0Ch, or a timer that hits 0, restores move, state,
 ; and frame from the saved bytes. hits becomes 3 and the timer
 ; becomes 10h. Otherwise, when tick is a multiple of 8, bank 06 calls
 ; B5E2h and the return is through pair 04.
 kept_wait:
 	ld a,(ix+actor.kind)
-	cp 00bh
+	cp kind_guard_desert
 	jr z,kept_ld
 	cp 00ch
 	jr z,kept_ld
@@ -2567,7 +2571,7 @@ bit_c:
 bit_e:
 	ld a,e
 	ret
-; 900Bh. field_19 of 0, 1, or 2 uses a limit of 4, 3, or 2. Any other value uses 1 when the kind is 3, and returns otherwise. field_18 increments and returns below the limit. At the limit it is cleared and the frame bit toggles.
+; 900Bh. field_19 of 0, 1, or 2 uses a limit of 4, 3, or 2. Any other value uses 1 when the kind is kind_guard_green, and returns otherwise. field_18 increments and returns below the limit. At the limit it is cleared and the frame bit toggles.
 pace_fr:
 	ld a,(ix+actor.field_19)
 	and a
@@ -2581,7 +2585,7 @@ pace_fr:
 	jr z,fr_inc
 	dec b
 	ld a,(ix+actor.kind)
-	cp 003h
+	cp kind_guard_green
 	ret nz
 fr_inc:
 	inc (ix+actor.field_18)
@@ -2815,7 +2819,7 @@ alt_ce:
 	defb 0fah, 0f8h, 0feh, 0f8h, 0fah, 007h, 0feh, 007h
 alt_d8:
 	defb 0fah, 0f5h, 000h, 0f5h, 0fah, 009h, 000h, 009h
-; 917Ch. CAA0h of 4 calls set_counts. A pager of 10h or above does too, and so does pager 0Ch. Phase 0 returns. Phase 1 compares the cell with D428h. Phase 2 retags the actors at CE00h. Any other phase returns when gfx_id is 31h, and otherwise jumps to phase_end.
+; 917Ch. CAA0h of 4 calls set_counts. A pager of 10h or above does too, and so does pager 0Ch. Phase 0 returns. Phase 1 compares the cell with D428h. Phase 2 retags the actors at CE00h. Any other phase returns when gfx_id is 31h, so the phase_lock the infrared beams stored is not ended while that room is showing, and otherwise jumps to phase_end.
 phase_gate:
 	ld a,(0caa0h)
 	cp 004h
@@ -2860,8 +2864,8 @@ ce_act:
 	jr nz,act_nx
 	ld a,(ix+actor.kind)
 	and 07fh
-	cp 015h
-	jr z,k_15
+	cp kind_camera
+	jr z,camera_keep
 	cp 010h
 	jr nc,act_nx
 	cp 00ch
@@ -2890,7 +2894,8 @@ act_nx:
 	ld hl,scan_empty
 	inc (hl)
 	ret
-k_15:
+; The alert retag leaves the camera in place and blits its frame into the map.
+camera_keep:
 	push ix
 	push bc
 	push de
@@ -3214,7 +3219,7 @@ kind_ff:
 ff_nz:
 	or 001h
 	ret
-; 9431h. The 18h actors at CE00h are walked. Kind 0 and a kind of 10h or above stay. Kind 0Ah with phase below 2 and a state outside 1..3 has its state cleared. Any other kind with a cell mismatch is cleared.
+; 9431h. The 18h actors at CE00h are walked. Kind 0 and a kind of 10h or above stay. kind_guard_sleep with phase below 2 and a state outside 1..3 has its state cleared. Any other kind with a cell mismatch is cleared.
 clear_far:
 	push ix
 	ld ix,0ce00h
@@ -3225,7 +3230,7 @@ far_lp:
 	jr z,far_nx
 	cp 010h
 	jr nc,far_nx
-	cp 00ah
+	cp kind_guard_sleep
 	jr nz,far_k
 	ld a,(phase)
 	cp 002h
@@ -3796,10 +3801,12 @@ cmp_d426:
 page_6f49:
 	call call_6f49
 	jp page_a000_0e
-; 981Ah. E208h becomes 0800h. 6F49h runs on vram_page with A of FFh, under bank 0C at 6000h. Falls into show_pair.
+; 981Ah. blink_phase and blink_wait become 0 and 8. 6F49h is fill_radar
+; after the page select, so the EE square is painted on vram_page.
+; Falls into show_pair.
 call_6f49:
 	ld hl,00800h
-	ld (0e208h),hl
+	ld (blink_phase),hl
 	ld a,(vram_page)
 	ld d,a
 	ld a,0ffh
@@ -3813,12 +3820,13 @@ show_pair:
 	call page_6000_0c
 	call 06ffeh
 	jp after_123_pair_04
-; 983Eh. E202h is cleared, E20Bh becomes 1Ch, and the frame is drawn.
+; 983Eh. sweep_dir and sweep_col are cleared. dot_wait becomes 1Ch,
+; and the frame is drawn.
 frame_e2:
 	ld hl,00000h
-	ld (0e202h),hl
+	ld (sweep_dir),hl
 	ld a,01ch
-	ld (0e20bh),a
+	ld (dot_wait),a
 	jp draw_frame
 ; 984Ch. Three HUD records are copied onto vram_page. Phase is capped at 3 and drawn through BFBFh. Phase 1 continues into bar_d42b.
 draw_phase:
@@ -3960,12 +3968,13 @@ call_b128:
 	call page_a000_0e
 	call 0b128h
 	jr pop_0e
-; 9955h. Bank 0E calls B176h and the A000 bank is restored.
-call_b176:
+; 9955h. Bank 0E enters alert_tail and the A000 bank is restored.
+; go_8e jumps here after paging pair 04.
+call_alert_tail:
 	ld a,(0c383h)
 	push af
 	call page_a000_0e
-	call 0b176h
+	call bank_0e.alert_tail
 	jr pop_0e
 ; 9961h. D43Eh becomes FFh.
 set_d43e:
@@ -3989,7 +3998,7 @@ call_b34f:
 	call page_a000_0e
 	call 0b34fh
 	jr pop_0e
-; 9982h. noise_wait clear returns. It counts down and returns until it hits 0. Phase of 2 or more returns. The player position is stored at noise_y, and each actor at CE00h other than kind 4 or 5 may be held.
+; 9982h. noise_wait clear returns. It counts down and returns until it hits 0. Phase of 2 or more returns. The player position is stored at noise_y, and each actor at CE00h other than kind_mask_z3f or kind_mask_z3f_2 may be held.
 tick_d446:
 	ld hl,noise_wait
 	ld a,(hl)
@@ -4012,9 +4021,9 @@ hold_lp:
 	ld a,(ix+actor.kind)
 	and a
 	jr z,hold_nx
-	cp 004h
+	cp kind_mask_z3f
 	jr z,hold_nx
-	cp 005h
+	cp kind_mask_z3f_2
 	jr z,hold_nx
 	call save_b9dc
 	push bc
@@ -4025,12 +4034,12 @@ hold_nx:
 	add ix,de
 	djnz hold_lp
 	ret
-; 99BEh. Kind 3 with a cell match, field_19 below 5, and state 1 saves the state and sets it to 4. Kind 0Ah with a cell match and state 0 sets the state to 1. A kind below 0Ch with a cell match, field_1f clear, and state below 6 or equal to 21h saves the state, position, frame bits, and move. Phase 0 uses state 0Ah, and any other phase uses 6.
+; 99BEh. kind_guard_green with a cell match, field_19 below 5, and state 1 saves the state and sets it to 4. kind_guard_sleep with a cell match and state 0 sets the state to 1. A kind below 0Ch with a cell match, field_1f clear, and state below 6 or equal to 21h saves the state, position, frame bits, and move. Phase 0 uses state 0Ah, and any other phase uses 6.
 hold_kind:
 	ld a,(ix+actor.kind)
-	cp 003h
+	cp kind_guard_green
 	jp z,k3_hold
-	cp 00ah
+	cp kind_guard_sleep
 	jp z,k0a_hold
 	cp 00ch
 	ret nc
@@ -4413,12 +4422,12 @@ band_4:
 band_eq:
 	or 001h
 	ret
-; 9C82h. A kind below 4 returns. Kind 5 calls AA18h unless pos_y is in 18h..B7h and pos_x is in 08h..B7h. Any other kind calls AA18h when pos_y or pos_x is at or above C0h, or when col_3 returns carry, except kind 3 and kind 7.
+; 9C82h. A kind below 4 returns. boss_night_sight calls AA18h unless pos_y is in 18h..B7h and pos_x is in 08h..B7h. Any other kind calls AA18h when pos_y or pos_x is at or above C0h, or when col_3 returns carry, except kind 3 and kind 7.
 box_kind:
 	ld a,(ix+actor.kind)
 	cp 004h
 	ret c
-	cp 005h
+	cp boss_night_sight
 	jp z,box_5
 	ld a,(ix+actor.pos_y)
 	ld l,a
@@ -5141,13 +5150,13 @@ y_50:
 	ret nc
 	call fr_02
 	jp state_up
-; A1B6h. pace_fr runs. pos_x at or above B0h clears the state, the frame, and the move, stores 1 at CACAh, and takes the same tail as y_48.
+; A1B6h. pace_fr runs. pos_x at or above B0h clears the state, the frame, and the move, stores 1 at dark_3f_10, and takes the same tail as y_48.
 y_b0:
 	call pace_fr
 	ld a,(ix+actor.pos_x)
 	cp 0b0h
 	ret c
-	ld hl,0cacah
+	ld hl,dark_3f_10
 	jp clr_ca
 ; A1C5h. The timer counts down. D521h clear and actor_cell returning Z stores 1 at D529h. actor_cell returning NZ stores 1 at D599h. The timer becomes 8 and the state increments.
 mark_d521:
@@ -6426,7 +6435,7 @@ k0b_d8:
 	inc hl
 	ld (hl),010h
 	ld ix,0d800h
-	ld (ix+actor.kind),00bh
+	ld (ix+actor.kind),boss_ultrabox
 	call ff_b14e
 	ld (ix+actor.kind),000h
 	ret
@@ -6449,7 +6458,7 @@ fill_4:
 	ld ix,0d800h
 	ld bc,00400h
 fill_lp:
-	ld (ix+actor.kind),00bh
+	ld (ix+actor.kind),boss_ultrabox
 	ld a,(hl)
 	ld (ix+actor.pos_y),a
 	inc hl
@@ -7347,11 +7356,11 @@ cell_wait:
 	ld (ix+actor.wait),018h
 	ld (ix+actor.state),006h
 	ret
-; B125h. box_tick runs. Kind 5 clears frame bit 0. Outside 18h..B7h by 08h..B7h, both dpos words are negated and the timer becomes 10h. A probe hit jumps to fr_hi. A timer of 0 jumps to fr_pick.
+; B125h. box_tick runs. boss_night_sight clears frame bit 0. Outside 18h..B7h by 08h..B7h, both dpos words are negated and the timer becomes 10h. A probe hit jumps to fr_hi. A timer of 0 jumps to fr_pick.
 k5_box:
 	call box_tick
 	ld a,(ix+actor.kind)
-	cp 005h
+	cp boss_night_sight
 	jr nz,k5_fr
 	ld a,(ix+actor.frame)
 	and 0feh
@@ -8962,7 +8971,7 @@ jt_bd58:
 	defw clr_room, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
 	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, mark_7
 	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
-; BD84h. E070h, D500h, and D510h are cleared. busy is set, D7D8h bit 3 is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and CA18h becomes B4h.
+; BD84h. The first collapse slot at E070h, plus D500h and D510h, are cleared. This fight uses that byte as its own flag. busy is set, D7D8h bit 3 is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and CA18h becomes B4h.
 clr_room:
 	xor a
 	ld (0e070h),a
@@ -9242,7 +9251,7 @@ tmr_page:
 	call 08728h
 	call page_flip
 	jp st_bdf
-; BF9Ch. E070h is cleared. D7D9h bit 5 clear returns. Otherwise bit 4 is set, dir becomes 2, handler 17h is set, and the state increments.
+; BF9Ch. The first collapse slot at E070h is cleared. D7D9h bit 5 clear returns. Otherwise bit 4 is set, dir becomes 2, handler 17h is set, and the state increments.
 bit5_go:
 	xor a
 	ld (0e070h),a
@@ -9289,7 +9298,7 @@ tmr_b12:
 	dec (ix+actor.timer)
 	ret nz
 	jp 06b12h
-; BFF8h. E070h becomes 1 and the jump is to ff_b14e.
+; BFF8h. The first collapse slot at E070h becomes 1 and the jump is to ff_b14e.
 e0_on:
 	ld a,001h
 	ld (0e070h),a

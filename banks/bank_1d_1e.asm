@@ -1461,6 +1461,8 @@ tileset_b3f5:
 	defb 000h,05fh,0b2h,075h,004h,017h,000h,05fh,0b2h,04ch,004h,00eh,000h,05fh,0b2h,04ch; tile 85h
 	defb 004h,00eh,000h,05fh,0b2h,08ch,004h,00eh,000h,000h,052h,04ch,004h,00eh,000h,000h; tile 86h
 	defb 052h,08ch,004h,013h,000h,08fh,0e0h,04ch,004h,013h,000h,08fh,0e0h,08ch,004h,005h; tile 87h
+; BC74h. The 05h above starts 4F screen 05's crawl. Y is 5Fh..A0h, and
+; X is snapped to 90h. That is the left edge of the bottom-right collapse.
 	defb 000h,05fh,099h,090h,007h,002h,000h,000h,08ah,060h,00ah,007h,000h,03fh,0e0h,060h; tile 88h
 	defb 00ah,003h,000h,000h,08ah,060h,00ah,008h,000h,03fh,0e0h,060h,00ah,009h,001h,017h; tile 89h
 	defb 053h,054h,020h,017h,000h,000h,058h,080h,004h,0ffh,002h,001h,05eh,099h,0a0h,006h; tile 8Ah

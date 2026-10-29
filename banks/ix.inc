@@ -107,9 +107,46 @@ coord_h     BYTE
 field_03    BYTE
     ENDS
 
-; CC80h is 16 slots of 8. The walker only tests byte 0. E280h is slots of 8
-; filled from a 4-byte table: byte 0 is a 1-based index, byte 1 is 0, and
-; bytes 3..6 are the table entry. Neither has a second use in this window.
+; CC80h is 16 slots of 8. The walker only tests byte 0. It has no second
+; use in this window.
+
+; E280h, 8 slots of 8. beam_fill copies one rectangle per slot from
+; beam_recs. slot 0 is empty and ends the walk. len_y of 3 or more is a
+; vertical line of that length. Anything shorter is horizontal, and the
+; length is len_x. The stroke is color 0Ah. field_1 is stored 0.
+; field_2 and field_7 are only cleared with the block.
+    STRUCT beam
+slot        BYTE
+field_1     BYTE
+field_2     BYTE
+y           BYTE
+x           BYTE
+len_y       BYTE
+len_x       BYTE
+field_7     BYTE
+    ENDS
+
+; roadblock_slots, 16 slots of 0Ch. roadblock_load copies 0Ah bytes and skips the
+; last two, which stay 0. kind 0 is empty. Kind 1 is a vertical line and
+; kind 2 a horizontal one. y/x is the start; the line runs toward high
+; pos_y or high pos_x for length pixels. cell0/cell1 are the screen.
+; hits counts down, and 0 clears the slot. delay reloads with 4, and
+; each expiry spends one hit. save_y/save_x is where the pixels under
+; the line are kept, on the other page.
+    STRUCT roadblock
+kind        BYTE
+y           BYTE
+x           BYTE
+cell0       BYTE
+cell1       BYTE
+length      BYTE
+hits        BYTE
+delay       BYTE
+save_y      BYTE
+save_x      BYTE
+field_0a    BYTE
+field_0b    BYTE
+    ENDS
 
 ; 4-byte records walked by walk_f800, base BF0Ah.
 ; kind 0 ends the walk, 1 calls copy_f800, anything else calls rev_f800.

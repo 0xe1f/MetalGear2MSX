@@ -157,7 +157,7 @@ end_48:
 	ret
 end_ba:
 	xor a
-	ld hl,0cabah
+	ld hl,frame_done
 	ld (hl),a
 	ld hl,player_state
 	ld (hl),a
@@ -1915,7 +1915,7 @@ d4_ok:
 	ld a,001h
 	ld (0d752h),a
 	jp 06a50h
-; ADF0h. Places D760h from dir. Out of range, or any probe set, returns carry. Otherwise stores cell0 and cell1, clears bytes 1 and 6, sets byte 7, and stores kind 3, 2, 4, or 1.
+; ADF0h. Places D760h from dir. Out of range, or any probe set, returns carry. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise stores cell0 and cell1, clears bytes 1 and 6, sets byte 7, and stores kind 3, 2, 4, or 1.
 arm_76:
 	call at_d
 	call off_b0
@@ -1933,7 +1933,7 @@ arm_76:
 	pop hl
 	pop de
 	ret c
-	call 08fa5h
+	call call_sensor
 	ret c
 	call probe_h
 	ret c
@@ -2759,7 +2759,7 @@ hunt_cc_skip:
 	ld (hl),001h
 	call away_8
 	jp 06a50h
-; B3ADh. Places the slot from dir. A probe or a set flag returns. Otherwise sets D752h, stores the class as the kind, adds 80h when CB24h is set, and stores the cells.
+; B3ADh. Places the slot from dir. A probe or a set flag returns. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise sets D752h, stores the class as the kind, adds 80h when CB24h is set, and stores the cells.
 make_cc:
 	call even_pd
 	call min_ed
@@ -2784,7 +2784,7 @@ make_cc:
 	pop hl
 	pop de
 	ret c
-	call 08fa5h
+	call call_sensor
 	ret c
 	call c_0a04
 	ret c
@@ -3045,7 +3045,7 @@ hunt_80_skip:
 	ld hl,0cb61h
 	ld (hl),001h
 	jp 06a50h
-; B5A2h. Places the slot from dir. Both coordinates must be below C0h. Four probes or a set flag return. The kind comes from gfx_id, then in_car, then near_id.
+; B5A2h. Places the slot from dir. Both coordinates must be below C0h. Four probes or a set flag return. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. The kind comes from gfx_id, then in_car, then near_id.
 make_80:
 	call off_66
 	ld a,(ix+002h)
@@ -3068,7 +3068,7 @@ make_80:
 	pop hl
 	pop de
 	ret c
-	call 08fa5h
+	call call_sensor
 	ret c
 	call c_0a04
 	ret c
@@ -3660,25 +3660,28 @@ set_bf_skip:
 	ld (0cadeh),a
 	ld (0cabfh),a
 	ret
-; BA03h. HL enters at CAEDh. Handler, pager, screen, and equipped_item pick a three-byte range test. A hit may set carry through hit_7.
+; BA03h. HL enters at probe_tiles. act_span returns clear. act_crouch
+; runs pg_rng and then off_path. The box runs pg_rng and pg6_rng, then
+; off_path. The bucket runs pg6_rng, then off_path. Any other state
+; returns clear, so a standing walk is not tested. Carry blocks the step.
 scan_ed:
-	ld hl,0caedh
+	ld hl,probe_tiles
 	ld a,(player_state)
-	cp 002h
+	cp act_crouch
 	jr z,scan_ed_skip2
-	cp 00bh
+	cp act_span
 	jr z,scan_ed_clear
-	ld a,(0ca4ah)
-	cp 006h
+	ld a,(pager_index)
+	cp zone_zanzibar_b2
 	jr nz,scan_ed_skip
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 010h
 	jr z,scan_ed_clear
 scan_ed_skip:
 	ld a,(equipped_item)
-	cp 00ah
+	cp equip_box
 	jr z,scan_ed_skip3
-	cp 00bh
+	cp equip_bucket
 	jr z,scan_ed_skip4
 scan_ed_clear:
 	or a
@@ -3704,13 +3707,15 @@ rng_3:
 	pop hl
 	ret
 ; BA48h. Three bytes at HL. Carry when one sits in the range for pager 1, 6, 7, or 0Ah.
+; Pager 7 carries on 96h-97h or 9Ch-A1h. scan_ed runs this before off_path
+; for a crouch or the box, so those doorway cells block both. The bucket skips it.
 pg_rng:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 001h
 	jr z,pg_rng_skip
 	cp 006h
 	jr z,pg_rng_skip3
-	cp 007h
+	cp zone_zanzibar_rear
 	jr z,pg_rng_skip5
 	cp 00ah
 	jr z,pg_rng_skip7
@@ -3774,61 +3779,64 @@ pg_rng_skip8:
 	ret
 pg_rng_skip9:
 	push hl
-	call hit_7
+	call off_path
 	pop hl
 	ret
-; BAA6h. Carry for pager 7, gfx_id 0, and screen 2..4, 8, or 9, when a byte at HL is in one of the listed ranges.
-hit_7:
-	ld a,(0ca4ah)
-	cp 007h
-	jr nz,hit_7_clear
-	ld a,(0ca76h)
+; BAA6h. Zanzibar rear, gfx_id 0, screens 02h-04h, 08h, and 09h.
+; Three tiles at HL. Carry when one is off the path, and the step stops.
+; On the path: 04h-05h, 10h-16h, 20h-2Fh except 2Ah, 37h-42h, and 4Bh up.
+; 00h, 01h-03h, 06h-0Fh, 17h-1Fh, 2Ah, 30h-36h, and 43h-4Ah are off it.
+off_path:
+	ld a,(pager_index)
+	cp zone_zanzibar_rear
+	jr nz,off_path_clear
+	ld a,(gfx_id)
 	or a
-	jr nz,hit_7_clear
-	ld a,(0ca4bh)
+	jr nz,off_path_clear
+	ld a,(screen_id)
 	cp 002h
-	jr c,hit_7_clear
+	jr c,off_path_clear
 	cp 005h
-	jr c,hit_7_skip
+	jr c,off_path_skip
 	cp 008h
-	jr z,hit_7_skip
+	jr z,off_path_skip
 	cp 009h
-	jr z,hit_7_skip
-hit_7_clear:
+	jr z,off_path_skip
+off_path_clear:
 	or a
 	ret
-hit_7_skip:
+off_path_skip:
 	ld b,003h
-hit_7_loop:
+off_path_loop:
 	ld a,(hl)
 	or a
-	jr z,hit_7_carry
+	jr z,off_path_carry
 	cp 004h
 	ret c
 	cp 006h
-	jr c,hit_7_skip2
+	jr c,off_path_skip2
 	cp 010h
 	ret c
 	cp 017h
-	jr c,hit_7_skip2
+	jr c,off_path_skip2
 	cp 020h
 	ret c
 	cp 02ah
-	jr z,hit_7_carry
+	jr z,off_path_carry
 	cp 030h
-	jr c,hit_7_skip2
+	jr c,off_path_skip2
 	cp 037h
-	jr c,hit_7_carry
+	jr c,off_path_carry
 	cp 043h
-	jr c,hit_7_skip2
+	jr c,off_path_skip2
 	cp 04bh
 	ret c
-hit_7_skip2:
+off_path_skip2:
 	inc hl
-	djnz hit_7_loop
+	djnz off_path_loop
 	or a
 	ret
-hit_7_carry:
+off_path_carry:
 	scf
 	ret
 ; BAF9h. Calls pg6_rng and keeps HL.

@@ -35,6 +35,20 @@ pos_x_frac:           equ 0xCB04
 dir:                 equ 0xCB0E
 ; 0, or 1..4 in the same order as dir, once that edge is crossed.
 edge_id:             equ 0xCA41
+; Which flight of the tower stairs, 0 through 8. Entering floor 10
+; stores 0. Entering floor 20 stores 8. Screen 2 increments it and
+; screen 3 decrements it. scr_10 draws that flight. The roadblocks
+; run while it is 2, and the collapses while it is 6.
+stair_step:          equ 0xCA43
+; 4F screen 05. pager_arm stores 1 and nothing clears it. While it is set,
+; screen_gate wipes the playfield, screen_bit blacks a pin, and the
+; collapse opening is not stamped. equip_night skips all three, so the
+; room and its holes show only with the goggles. CAC9h, dark_3f_10, CACBh,
+; and CACDh are the same flag for other screens.
+dark_4f_05:          equ 0xCACC
+; 3F screen 10h. The word store in pager_arm leaves it 0. While it is
+; set, that screen's collapse opening is not stamped.
+dark_3f_10:          equ 0xCACA
 ; Indexes added to 0A727h + pager_index*8 by apply_idx.
 ; split_nibbles returns the high nibble in L and the low nibble in H.
 ; gfx_idx stores that pair at idx0.
@@ -63,6 +77,11 @@ crouch_phase:        equ 0xCB2E
 ; and tick_2c clear it. try_nudge then probes with the long group.
 ; pin_xy, the door waits, near_60, and weapon_veto_state all treat it as crouched.
 crouched:            equ 0xCB31
+; Three tile bytes. probe_3 stores each open cell of the probe here,
+; first sample at the last byte. scan_ed reads them. On Zanzibar rear
+; screens 02h, 03h, 04h, 08h, and 09h, off_path blocks the step when one
+; is off the path and the player is crawling, in the box, or in the bucket.
+probe_tiles:         equ 0xCAED
 ; Set once expose is under that threshold. near_hold returns, so the sight
 ; ray does not run, unless near_id is 0Dh. ply_box, wide_0a, and add_43
 ; return NZ, so there is no hurtbox. set_hidden clears it when the
@@ -74,16 +93,90 @@ hidden:              equ 0xCB32
 ; run only then, and a noise sends the soldier to state 6. 2 is
 ; phase_alert: raise_alert stores it when the sight ray hits, near_hold
 ; stops retesting, and stub_late plays the alert theme. phase2_tick can
-; step 2 down to 1. 3 is the room lock raise_alert stores for its pager,
-; screen, and gfx_id tests, and force_ph3 stores on pager 4 screen 6.
-; phase2_tick does not step 3 down. phase_end and phase_0ix clear it.
-; A word store here also zeros scan_empty.
+; step 2 down to 1. 3 is phase_lock: raise_alert stores it for its pager,
+; screen, and gfx_id tests, and force_ph3 stores it on pager 4 screen 6.
+; The infrared beams enter at alert_tail and store it for gfx 31h.
+; phase2_tick does not step 3 down. phase_gate does not call phase_end
+; while gfx_id is 31h, so the lock holds in that room. phase_end and
+; phase_0ix clear it. A word store here also zeros scan_empty.
 phase:               equ 0xCA5F
 ; Angle from an actor to the player, in a 256-unit circle. delta_xy writes
 ; it: 0 is right, 40h down, 80h left, C0h up. div_20 folds it into eight
 ; 45-degree sectors. 0 is right, 2 down, 4 left, 6 up.
 aim_ang:             equ 0xCA5D
 phase_alert:         equ 002h
+phase_lock:          equ 003h
+; Infrared beams. Pager 3 screens 0Fh, 0Bh, and 14h, gfx 0Dh, and gfx 31h
+; cell1 6 and 8 (tower rear room 31, screens 1 and 3). cell1 7 is the
+; corridor and arms nothing. beam_arm copies one bank 38 header. A hit
+; plays song 8Eh and enters alert_tail. Drawn only while the cigarettes
+; are equipped. The hit test does not check equipment or crouch.
+; beam_on is nonzero while a pattern is armed. phase clears it.
+beam_on:             equ 0xCA68
+; Frames until the next of the four patterns. The header reloads it,
+; and beam_tick reloads 20h. menu_close and the codec hangup store 1,
+; so the next tick changes the pattern.
+beam_timer:          equ 0xCA69
+; Which of the four pattern ids. beam_cycle keeps the low 2 bits.
+beam_pat:            equ 0xCA6A
+; Four pattern indexes, copied from the header.
+beam_pats:           equ 0xCA6B
+; Next rectangle in the flat list. loop_74 clears it, page_38 counts it
+; up, and pick_a6 reads one record per step. FFh ends the walk.
+beam_step:           equ 0xCB74
+; 16 roadblock slots, 0Ch each. roadblock_load copies 0Ah bytes and
+; leaves the last two 0. roadblock_show draws the line. roadblock_hit
+; pushes and spends the hits.
+roadblock_slots:     equ 0xE100
+; Sonar. sonar_rooms is the list. sonar_arm matches pager and screen and
+; stores the origin. sonar_tick draws the square and catches the player.
+; Nonzero while a ping is armed. A match increments it. The alarm, a
+; phase already set, and warp_room store 0.
+sonar_on:            equ 0xE230
+; 0 grows the square and draws it. 1 wipes it. 2 is the pause.
+sonar_state:         equ 0xE231
+; Counts down. Grow and wipe reload 2, so the radius steps every other
+; frame. The pause reloads 30h. Tower floor 10 skips that countdown.
+sonar_wait:          equ 0xE232
+; Origin. The record's third byte is Y and the fourth is X.
+sonar_y:             equ 0xE233
+sonar_x:             equ 0xE234
+; Half the side of the square. Starts at 4 and grows by 8. The outline
+; stops before it reaches 31h, so the last ring is radius 28h.
+sonar_radius:        equ 0xE235
+; menu_close and the codec hangup store 1. The next tick clears it and
+; copies the background again, because those screens redrew the page.
+sonar_save:          equ 0xE236
+; 1 once the square catches the player, or the remote missile or the mine
+; in the first CB80h slot. The alarm clears it.
+sonar_hit:           equ 0xCA73
+; Frames from that catch to the alarm. The catch stores 4.
+sonar_delay:         equ 0xCA74
+; Sweep column. 0 walks it right and 1 walks it left. reset_radar
+; clears this word, so the next byte starts the column at 0.
+sweep_dir:           equ 0xE202
+; Column index, 0 through 1Ch. X is this times 2, plus C3h.
+sweep_col:           equ 0xE203
+; Where the red dot is drawn. plot_snake copies pos_y and pos_x here
+; unless near_id is set. near_take stores the outside point while
+; Snake is in a truck, and the dot stays there.
+radar_y:             equ 0xE204
+radar_x:             equ 0xE205
+; 0 plots a dot. 1 puts the floor back: actors copy from the other
+; page, and a mine is plotted in color 0.
+dot_clear:           equ 0xE206
+; How many bits pack_bit has stored in the current E900h byte. Wraps at 8.
+pack_bits:           equ 0xE207
+; Alert corner blink, 0 through 3. call_6f49 stores 0800h here, so the
+; wait starts at 8 and this phase starts at 0.
+blink_phase:         equ 0xE208
+; Frames left before blink_phase steps. Reloaded from the phase bit.
+blink_wait:          equ 0xE209
+; Frames left before the dots are erased and drawn. open_room and
+; reset_radar store 1Ch. 0 keeps the pass running every frame.
+dot_wait:            equ 0xE20B
+; Eight beam slots. yymm_9638's ld hl,0e280h is a VRAM address, not this.
+beam_slots:          equ 0xE280
 ; Set when the phase-2 actor scan retags nothing. The later path clears it
 ; and continues; zero returns.
 scan_empty:          equ 0xCA60
@@ -93,13 +186,24 @@ vram_page:           equ 0xCA42
 ; (an elevator, the freezer). enter_gfx stores it with AND 3Fh and leaves
 ; the zone selected. Indexes the word table at 64B6h and the byte at 0BE63h.
 gfx_id:              equ 0xCA76
+; Conveyor outcome, copied with the next two bytes by belt_scan.
+; 0 warps to tower floor 1 screen 02. 4 sets pos_y to 2Fh.
+; Any other value starts the truck ride (seq_id 6).
+belt_mode:           equ 0xCAA5
+; pos_y below this makes gap_low set expose_side while the belt pulls.
+belt_cover:          equ 0xCAA6
+; belt_pull stops when pos_y falls below this, then belt_mode runs.
+belt_stop:           equ 0xCAA7
 ; Elevator view. 0 on the map. enter_car stores 1. Step 7 stores 2
 ; once door_open has shut. pair_tiles skips the map doors while it is set.
 car_phase:           equ 0xCA77
-; Sweep passes left on the radar. open_room and set_ca7a store 5.
+; Sweep passes left on the radar. open_room and reset_radar store 5.
 ; Each time the column restarts this counts down, and sfx_radar plays
-; while the result is still at least 2. 0 stops the sweep.
+; while the result is still at least 2. 0 stops the column. The dots keep moving.
 radar_count:         equ 0xCA7A
+; Base of the packed radar pictures in the RAM slot at C386h.
+; One screen is 29h bytes. A gfx_id room is packed at 8C00h instead.
+radar_base:          equ 0xCA9E
 ; Ration latch. The freezer (Zanzibar 4F, room 11h) sets it. The HUD icon
 ; becomes (90h, A0h) and a ration cannot be eaten. thaw_timer counts down
 ; from 1000h once that room is left; 0 clears the latch and restores (80h, A0h).
@@ -264,13 +368,16 @@ spawn_left:          equ 0xD41A
 ; Starts equal to spawn_left. Counted down while phase is 1.
 ; Hitting 0 clears phase.
 phase_wait:          equ 0xD41F
+; Zanzibar 4F screen 06h. pg4_sp stores rand_byte masked with 3.
+; col_d8 reads it as the recs_b6e9 record: which three figures are actors.
+dummy_trio:          equ 0xD42D
 ; Where a noise was heard. tick_d446 stores pos_y then pos_x when
 ; noise_wait hits 0. The actor path reads them back.
 noise_y:             equ 0xD41C
 noise_x:             equ 0xD41D
 ; Countdown to that store. The metal-grating step stores 4, and so
 ; does any other surface except class 6. A blocked punch takes phase_low,
-; which stores 4 here while phase is below 2. A barrier stores 2.
+; which stores 4 here while phase is below 2. A roadblock stores 2.
 ; draw_map stores 0. tick_d446 counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
 noise_wait:          equ 0xD446
@@ -281,8 +388,10 @@ box_on:              equ 0xCA28
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
 ; bar_tick drains player_health. discard_check clears it once every record at D600h..D6C4h is empty.
 discard_mode:        equ 0xCB4B
-; Cutscene (seq_id 6, bank 08 at BC53h). cutscene_on is 1 while it runs. The bank 06 trigger
-; stores 1 there and 0 in cutscene_state.
+; Truck ride (seq_id 6, bank 08 at BC53h). belt_pull stores 1 here and 0
+; in cutscene_state when belt_mode is not 0 or 4. b06 runs it instead of
+; the live frame, so CAF0h stays set until the ride ends. The first live
+; frame then scans the belt the landing point sits in.
 cutscene_on:         equ 0xE1F0
 ; Elevator block. go_c1 dispatches elev_step. The 1F screen 0Bh call is
 ; call_recs record 0: elev_slot 2, door at (70h, 7Fh), walk-in top A8h.

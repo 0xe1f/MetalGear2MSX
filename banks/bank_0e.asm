@@ -361,7 +361,7 @@ wipe_fd:
 	jr z,wipe_fd_skip
 	ld hl,00000h
 	ld de,01440h
-	ld bc,ov_ce+1
+	ld bc,0b80dh
 	jp band_c
 wipe_fd_skip:
 	ld a,010h
@@ -1059,7 +1059,7 @@ clear_b:
 	xor a
 	ld d,a
 	call hmmv
-	ld hl,box_c
+	ld hl,0b818h
 	ld bc,04070h
 	xor a
 	ld d,a
@@ -1974,7 +1974,7 @@ byte_1a_tab_skip3:
 byte_1a_tab_skip4:
 	ld hl,0d820h
 	ld a,(hl)
-	cp 008h
+	cp boss_pettrovich
 	ret nz
 	ld a,(0d88bh)
 	inc a
@@ -2030,7 +2030,7 @@ byte_1a_tab_skip7:
 	ld a,001h
 	ld (0d8aah),a
 	ld (0d4f0h),a
-	ld a,009h
+	ld a,boss_grey_fox
 	ld (0d820h),a
 	ld a,(0d88ch)
 	inc a
@@ -2072,16 +2072,18 @@ byte_1a_tab_skip11:
 	ld a,001h
 	ld (0d8a9h),a
 	ld (0d6b0h),a
-	ld a,00ah
+	ld a,boss_big_boss
 	ld (0d840h),a
 	ld hl,00802h
 	jr byte_1a_tab_loop
 ; B128h. A sight ray hit. State 14h, or act_death and above, returns.
-; D43Eh becomes FFh. Kind 15h plays song 8Eh. Any other kind plays song
+; D43Eh becomes FFh. kind_camera plays song 8Eh. Any other kind plays song
 ; 8Ch. walk_ce retags the actors at CE00h. phase becomes phase_alert,
-; or 3 for the pager and screen tests below and for gfx_id 02h, 0Dh,
-; 18h, 2Eh, 31h, and 32h. On Zanzibar 2F screen 06h the kind 01h actor
-; on the player's cell took this path and phase stayed 2.
+; or phase_lock for the pager and screen tests below and for gfx_id 02h,
+; 0Dh, 18h, 2Eh, 31h, and 32h. The infrared beams and the sonar call
+; go_8e, which enters at alert_tail after song 8Eh, so they skip the song
+; choice and still store phase_lock for gfx 31h. On Zanzibar 2F screen 06h
+; the kind 01h actor on the player's cell took this path and phase stayed 2.
 raise_alert:
 	ld a,(player_state)
 	cp 014h
@@ -2100,7 +2102,7 @@ raise_alert:
 byte_1a_tab_skip12:
 	ld (0d4f4h),a
 	ld a,(ix+000h)
-	cp 003h
+	cp kind_guard_green
 	jp z,k_03
 	cp 004h
 	jp z,k_04
@@ -2113,14 +2115,18 @@ byte_1a_tab_loop2:
 	sub 01bh
 	ret nc
 	ld a,(ix+000h)
-	cp 015h
+	cp kind_camera
 	jr z,byte_1a_tab_skip13
 	call stub_8c
 	jr byte_1a_tab_skip15
 byte_1a_tab_skip13:
 	call stub_8e
 	jr byte_1a_tab_skip15
-	ld a,(0ca76h)
+; B176h. go_8e enters here. Song 8Eh has already played, so the choice
+; above is skipped. The tail is the same: walk_ce, then phase_lock for
+; gfx 31h and the other tests, otherwise phase_alert.
+alert_tail:
+	ld a,(gfx_id)
 	and a
 	ld a,(0d41eh)
 	jr z,byte_1a_tab_skip14
@@ -2205,13 +2211,13 @@ byte_1a_tab_skip21:
 	cp 032h
 	jr nz,byte_1a_tab_skip23
 byte_1a_tab_skip22:
-	ld b,003h
+	ld b,phase_lock
 byte_1a_tab_skip23:
 	ld a,b
 	ld (phase),a
 	call count_ce
 	jp 09814h
-; B214h. Of the four slots at D300h, a kind of 15h, or a kind below 10h, is kept. Any other kind is cleared for 40h bytes.
+; B214h. Of the four slots at D300h, kind_camera, or a kind below 10h, is kept. Any other kind is cleared for 40h bytes.
 clr_slot:
 	ld hl,0d300h
 	ld b,004h
@@ -2219,7 +2225,7 @@ clr_slot_loop:
 	push bc
 	push hl
 	ld a,(hl)
-	cp 015h
+	cp kind_camera
 	jr z,clr_slot_skip
 	cp 010h
 	jr c,clr_slot_skip
@@ -2299,12 +2305,12 @@ walk_ce_loop:
 	djnz walk_ce_loop
 	pop ix
 	ret
-; B2ABh. Masks the kind with 7Fh. Kind 0Ah jumps to k_0a, kind 0Bh sets state 7, and a kind below 10h goes to mark_lo. A kind from 10h dispatches on kind minus 10h.
+; B2ABh. Masks the kind with 7Fh. kind_guard_sleep jumps to k_0a, kind_guard_desert sets state 7, and a kind below 10h goes to mark_lo. A kind from 10h dispatches on kind minus 10h.
 kind_ce:
 	and 07fh
-	cp 00ah
+	cp kind_guard_sleep
 	jp z,k_0a
-	cp 00bh
+	cp kind_guard_desert
 	jr z,st_07
 	cp 010h
 	jr c,mark_lo
@@ -2347,7 +2353,7 @@ clr_k7:
 ; B317h. Returns. The kind dispatch uses this for every index except 5.
 k_ret:
 	ret
-; B318h. Kind 0Ah stores state 4, or 5 when 8100h returns Z, and increments D416h when the second call also returns Z.
+; B318h. kind_guard_sleep stores state 4, or 5 when 8100h returns Z, and increments D416h when the second call also returns Z.
 k_0a:
 	call 08100h
 	ld a,004h
@@ -2399,13 +2405,13 @@ blit_fr:
 	ld a,0d8h
 page_d8:
 	jp lmmm
-; B377h. Walks the 18h actors at CE00h. Kind 15h in state 3 is drawn by blit_fr when 8100h returns Z.
-scan_15:
+; B377h. Walks the 18h actors at CE00h. kind_camera in state 3 is drawn by blit_fr when 8100h returns Z.
+camera_blit:
 	ld ix,0ce00h
 	ld b,018h
 ce_n:
 	ld a,(ix+000h)
-	cp 015h
+	cp kind_camera
 	jr nz,ce_nx
 	call 08100h
 	jr nz,ce_nx
@@ -2417,7 +2423,7 @@ ce_nx:
 	add ix,de
 	djnz ce_n
 	ret
-; B399h. Kind 3. Returns when field_19 is 5. Screen 0Ch rewrites the kind. Otherwise calls 6B99h, stores 5 in field_19, and jumps to 8E2Ah with the frame shifted right by 1.
+; B399h. kind_guard_green. Returns when field_19 is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls 6B99h, stores 5 in field_19, and jumps to 8E2Ah with the frame shifted right by 1.
 k_03:
 	ld a,(ix+019h)
 	cp 005h
@@ -2463,9 +2469,9 @@ k_04:
 	ld de,01604h
 	ld b,017h
 	jr aim_k
-; B3F4h. Kind 5. Jumps to B15Ch when CACAh is set. Otherwise aims with HL 1804h, DE 1A06h, and B 19h.
+; B3F4h. Kind 5. Jumps to B15Ch when dark_3f_10 is set. Otherwise aims with HL 1804h, DE 1A06h, and B 19h.
 k_05:
-	ld a,(0cacah)
+	ld a,(dark_3f_10)
 	and a
 	jp nz,byte_1a_tab_loop2
 	ld hl,01804h
@@ -2574,69 +2580,74 @@ rec_5:
 	defb 003h, 0ffh, 044h, 087h, 002h
 	defb 004h, 00eh, 064h, 010h, 004h
 	defb 0ffh
-; B4B9h. Returns when gfx_id, CA65h, or phase is set, or when equipped_item is 2. Walks rec_4. A match stores the record word and continues at got_4.
-gate_e2:
+; B4B9h. Arms the sonar for this screen. A room, a hotspot, an alarm
+; already up, or the binoculars leave it off. sonar_rooms is zone, screen,
+; Y, X. A match saves the background, draws the first square, and plays
+; sfx_sonar.
+sonar_arm:
 	xor a
-	ld (0e230h),a
-	ld a,(0ca76h)
+	ld (sonar_on),a
+	ld a,(gfx_id)
 	or a
 	ret nz
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
 	ld a,(phase)
 	or a
 	ret nz
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
-	ld hl,rec_4
-rec_n4:
+	ld hl,sonar_rooms
+sonar_arm_next:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
-	call hit_4
+	call sonar_match
 	pop hl
-	ld a,(0e230h)
+	ld a,(sonar_on)
 	or a
-	jr nz,got_4
+	jr nz,sonar_begin
 	ld de,00004h
 	add hl,de
-	jr rec_n4
-; B4EAh. Returns unless the record matches pager_index and screen_id. Stores the record's word and increments E230h.
-hit_4:
-	ld a,(0ca4ah)
+	jr sonar_arm_next
+; B4EAh. Returns unless the record matches pager_index and screen_id.
+; E takes the Y byte and D the X byte, and sonar_on increments.
+sonar_match:
+	ld a,(pager_index)
 	cp (hl)
 	ret nz
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret nz
 	inc hl
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
-	ld hl,0e230h
+	ld hl,sonar_on
 	inc (hl)
 	ret
-rec_4:
-	defb 003h, 003h, 068h, 050h
-	defb 003h, 004h, 078h, 070h
-	defb 003h, 013h, 068h, 070h
-	defb 004h, 00bh, 068h, 050h
-	defb 00ah, 009h, 048h, 050h
-	defb 00ah, 00ah, 048h, 030h
-	defb 00ch, 006h, 048h, 040h
+; B4FAh. One sonar. Zone, screen, Y, X. FFh ends the list.
+sonar_rooms:
+	defb zone_zanzibar_3f, 003h, 068h, 050h	; screen 03. Y 68h, X 50h.
+	defb zone_zanzibar_3f, 004h, 078h, 070h	; screen 04. Y 78h, X 70h.
+	defb zone_zanzibar_3f, 013h, 068h, 070h	; screen 13h. Y 68h, X 70h.
+	defb zone_zanzibar_4f, 00bh, 068h, 050h	; screen 0Bh. Y 68h, X 50h.
+	defb zone_tower_rear, 009h, 048h, 050h	; screen 09. Y 48h, X 50h. Open road, left of the truck.
+	defb zone_tower_rear, 00ah, 048h, 030h	; screen 0Ah. Y 48h, X 30h. Open ground, left of the truck.
+	defb zone_tower_floor_10, 006h, 048h, 040h	; screen 06. Y 48h, X 40h. The pause flips Y by C0h.
 	defb 0ffh
-got_4:
-	call arm_e2
-	call copy_sq
-	call show_sq
-	jp 06af6h
-; B527h. Fills the six bytes at E231h from the matched word, with a count of 2.
-arm_e2:
-	ld hl,0e231h
+sonar_begin:
+	call sonar_init
+	call sonar_backup
+	call sonar_show
+	jp sfx_sonar
+; B527h. State 0, wait 2, the matched origin, radius 4, and sonar_save clear.
+sonar_init:
+	ld hl,sonar_state
 	xor a
 	ld (hl),a
 	inc hl
@@ -2650,127 +2661,141 @@ arm_e2:
 	inc hl
 	ld (hl),a
 	ret
-; B539h. Copies the square onto the other page. The side is 62h, or C4h with Y forced to 18h when the pager is 0Ch. The origin is the matched point minus 30h.
-copy_sq:
-	ld a,(0e233h)
+; B539h. Copies the background onto the other page, from the origin minus
+; 30h, 62h on a side. Tower floor 10 saves C4h down from Y 18h, so both
+; flipped origins fit in the one copy.
+sonar_backup:
+	ld a,(sonar_y)
 	sub 030h
 	ld l,a
-	ld a,(0e234h)
+	ld a,(sonar_x)
 	sub 030h
 	ld h,a
 	ld b,062h
 	ld c,b
-	ld a,(0ca4ah)
-	cp 00ch
-	jr nz,wide_c
+	ld a,(pager_index)
+	cp zone_tower_floor_10
+	jr nz,sonar_backup_size
 	ld c,0c4h
 	ld l,018h
-wide_c:
+sonar_backup_size:
 	ld d,h
 	ld e,l
 	jp hmmm_to_other
-; B558h. Returns when gfx_id, CA65h, or DFE8h is set, or when E230h is clear. Steps the square, and hides it when phase is set or the player is inside it.
-run_e2:
-	ld a,(0ca76h)
+; B558h. One frame of the sonar. A room, a hotspot, or the B2 lift at
+; DFE8h returns. sonar_on clear returns. sonar_save set recopies the
+; background. Binoculars leave the square where it is. A catch counts
+; sonar_delay down and then raises the alarm.
+sonar_tick:
+	ld a,(gfx_id)
 	or a
 	ret nz
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
 	ld a,(0dfe8h)
 	or a
 	ret nz
-	ld a,(0e230h)
+	ld a,(sonar_on)
 	or a
 	ret z
-	ld hl,0e236h
+	ld hl,sonar_save
 	ld a,(hl)
 	or a
-	jr nz,clr_rad
+	jr nz,sonar_resave
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
-	ld a,(0ca73h)
+	ld a,(sonar_hit)
 	or a
-	jr nz,dec_74
-	call step_e2
-	jp near_pl
-clr_rad:
+	jr nz,sonar_alarm
+	call sonar_step
+	jp sonar_catch
+sonar_resave:
 	ld (hl),000h
-	jr copy_sq
-dec_74:
-	ld hl,0ca74h
+	jr sonar_backup
+; B58Ah. At 0 the square is wiped at radius 30h, the ping is disarmed,
+; and c7b98_0e plays song 8Eh and enters alert_tail. That tail stores
+; phase_alert except on its lock list. Tower rear screen 09 is not on
+; the list.
+sonar_alarm:
+	ld hl,sonar_delay
 	dec (hl)
 	ret nz
 	ld a,030h
-	ld (0e235h),a
-	call hide_sq
+	ld (sonar_radius),a
+	call sonar_hide
 	xor a
-	ld (0ca73h),a
-	ld (0e230h),a
-	call 07b76h
+	ld (sonar_hit),a
+	ld (sonar_on),a
+	call c7b98_0e
 	jp 08f00h
-; B5A3h. Advances the radius in E235h and the state in E231h. Pager 0Ch flips the X byte at E233h.
-step_e2:
-	ld a,(0e231h)
+; B5A3h. State 0 draws a larger square every two frames. Past 30h the
+; state advances and the radius returns to 4. State 1 wipes the same way.
+; State 2 waits 30h frames, then draws again and plays sfx_sonar. Tower
+; floor 10 skips the wait and flips sonar_y by C0h, so screen 06 alternates
+; Y 48h and Y 88h.
+sonar_step:
+	ld a,(sonar_state)
 	dec a
-	jr z,st_1
+	jr z,sonar_wipe
 	dec a
-	jr z,st_2b
-	ld hl,0e232h
+	jr z,sonar_hold
+	ld hl,sonar_wait
 	dec (hl)
 	ret nz
 	ld (hl),002h
-	ld a,(0e235h)
+	ld a,(sonar_radius)
 	add a,008h
-	ld (0e235h),a
+	ld (sonar_radius),a
 	cp 031h
-	jr nc,rad_31
-	jr show_sq
-rad_31:
+	jr nc,sonar_next
+	jr sonar_show
+sonar_next:
 	ld a,004h
-	ld (0e235h),a
-	ld hl,0e231h
+	ld (sonar_radius),a
+	ld hl,sonar_state
 	inc (hl)
 	ret
-st_1:
-	ld hl,0e232h
+sonar_wipe:
+	ld hl,sonar_wait
 	dec (hl)
 	ret nz
 	ld (hl),002h
-	ld a,(0e235h)
+	ld a,(sonar_radius)
 	add a,008h
-	ld (0e235h),a
+	ld (sonar_radius),a
 	cp 031h
-	jr nc,st_2
-	jr hide_sq
-st_2:
-	call rad_31
+	jr nc,sonar_pause
+	jr sonar_hide
+sonar_pause:
+	call sonar_next
 	ld a,030h
-	ld (0e232h),a
-	ld a,(0ca4ah)
-	cp 00ch
+	ld (sonar_wait),a
+	ld a,(pager_index)
+	cp zone_tower_floor_10
 	ret nz
-	ld a,(0e233h)
+	ld a,(sonar_y)
 	xor 0c0h
-	ld (0e233h),a
+	ld (sonar_y),a
 	ret
-st_2b:
-	ld hl,0e232h
-	ld a,(0ca4ah)
-	cp 00ch
-	jr z,no_dec
+sonar_hold:
+	ld hl,sonar_wait
+	ld a,(pager_index)
+	cp zone_tower_floor_10
+	jr z,sonar_restart
 	dec (hl)
 	ret nz
-no_dec:
+sonar_restart:
 	ld (hl),002h
 	xor a
-	ld (0e231h),a
-	call show_sq
-	jp 06af6h
-; B60Fh. Copies the square back from the other page. The side is twice the radius plus 2.
-hide_sq:
-	call box_xy
+	ld (sonar_state),a
+	call sonar_show
+	jp sfx_sonar
+; B60Fh. Copies the square back from the other page. The side is twice
+; the radius plus 2, so the outline goes with it.
+sonar_hide:
+	call sonar_corner
 	ld d,h
 	ld e,l
 	ld a,b
@@ -2779,84 +2804,89 @@ hide_sq:
 	ld b,a
 	ld c,a
 	jp hmmm_from_other
-; B61Dh. Draws the square with rect. The side is twice the radius, and the page byte is vram_page.
-show_sq:
-	call box_xy
+; B61Dh. Draws the outline in color 0Ah. The side is twice the radius.
+sonar_show:
+	call sonar_corner
 	ld a,b
 	add a,a
 	ld d,a
 	ld e,a
 	ld c,00ah
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	jp rect
-; B62Ch. Returns the square's top-left in HL. X and Y are E233h and E234h minus the radius in E235h.
-box_xy:
-	ld a,(0e235h)
+; B62Ch. B is the radius. HL is the top-left: L is Y, H is X.
+sonar_corner:
+	ld a,(sonar_radius)
 	ld b,a
-	ld a,(0e233h)
+	ld a,(sonar_y)
 	sub b
 	ld l,a
-	ld a,(0e234h)
+	ld a,(sonar_x)
 	sub b
 	ld h,a
 	ret
-hide_z:
+; B63Ah. Phase is up. Wipe a 30h square and disarm.
+sonar_clear:
 	ld a,030h
-	ld (0e235h),a
-	call hide_sq
+	ld (sonar_radius),a
+	call sonar_hide
 	xor a
-	ld (0e230h),a
+	ld (sonar_on),a
 	ret
-; B648h. Hides the square when phase is set or E231h is 2. Otherwise tests the player, then the CB80h actor, against the radius.
-near_pl:
+; B648h. Phase set disarms. The pause does not test. The remote missile
+; and the mine are tested first. The player point is pos_y minus 8 and
+; pos_x, and both axes have to fall inside the reach.
+sonar_catch:
 	ld a,(phase)
 	or a
-	jr nz,hide_z
-	ld a,(0e231h)
+	jr nz,sonar_clear
+	ld a,(sonar_state)
 	cp 002h
 	ret z
-	call near_cb
-	ld a,(0ca73h)
+	call sonar_shot
+	ld a,(sonar_hit)
 	or a
 	ret nz
-	call rad_e2
+	call sonar_reach
 	ld c,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 008h
 	ld e,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	ld d,a
-	ld a,(0e233h)
+	ld a,(sonar_y)
 	sub e
-	jr nc,abs_x
+	jr nc,sonar_catch_x
 	neg
-abs_x:
+sonar_catch_x:
 	cp c
 	ret nc
-	ld a,(0e234h)
+	ld a,(sonar_x)
 	sub d
-	jr nc,abs_y
+	jr nc,sonar_catch_y
 	neg
-abs_y:
+sonar_catch_y:
 	cp c
 	ret nc
-mark_73:
-	ld hl,0ca73h
+; B67Ch. The catch. sonar_delay is 4 frames.
+sonar_mark:
+	ld hl,sonar_hit
 	ld (hl),001h
 	inc hl
 	ld (hl),004h
 	ret
-; B687h. When the actor at CB80h has kind 8 or 6, marks CA73h if that actor is inside the radius.
-near_cb:
+; B687h. The first CB80h slot, when it is the remote missile or the mine.
+; The point is pos_y minus 8 and pos_x plus 10h.
+sonar_shot:
 	ld a,(0cb80h)
-	cp 008h
-	jr z,cb_ok
-	cp 006h
+	cp weapon_mine
+	jr z,sonar_shot_box
+	cp weapon_remote
 	ret nz
-cb_ok:
-	call rad_e2
+sonar_shot_box:
+	call sonar_reach
 	ld c,a
-	ld hl,0cb83h
+	ld hl,0cb80h+actor.pos_y
 	ld a,(hl)
 	sub 008h
 	ld e,a
@@ -2865,204 +2895,220 @@ cb_ok:
 	ld a,(hl)
 	add a,010h
 	ld d,a
-	ld a,(0e233h)
+	ld a,(sonar_y)
 	sub e
-	jr nc,abs_cx
+	jr nc,sonar_shot_x
 	neg
-abs_cx:
+sonar_shot_x:
 	cp c
 	ret nc
-	ld a,(0e234h)
+	ld a,(sonar_x)
 	sub d
-	jr nc,abs_cy
+	jr nc,sonar_shot_y
 	neg
-abs_cy:
+sonar_shot_y:
 	cp c
 	ret nc
-	jr mark_73
-; B6B8h. Returns 30h when E231h is 1, and the radius in E235h otherwise.
-rad_e2:
-	ld a,(0e231h)
+	jr sonar_mark
+; B6B8h. While the squares are being wiped the reach is 30h, larger than
+; the last ring. Otherwise it is the radius on screen.
+sonar_reach:
+	ld a,(sonar_state)
 	dec a
 	ld a,030h
 	ret z
-	ld a,(0e235h)
+	ld a,(sonar_radius)
 	ret
-; B6C3h. Clears CA68h and D7E2h bit 1, then clears the E280h block. Pager 3, gfx_id 0Dh, and gfx_id 31h each arm a list and set that bit.
-arm_68:
+; B6C3h. Arms the infrared beams when phase is 0. Pager 3 uses beam_hdrs
+; and matches screen_id. gfx 0Dh uses beam_hdr_0d. gfx 31h uses
+; beam_hdr_31_6 when cell1 is 6 (room 31 screen 1) and beam_hdr_31
+; otherwise (room 31 screen 3, cell1 8). cell1 7 is the corridor and
+; returns. Sets D7E2h bit 1. Nothing reads that bit.
+beam_arm:
 	xor a
-	ld (0ca68h),a
+	ld (beam_on),a
 	ld hl,0d7e2h
 	res 1,(hl)
-	call clr_e28
+	call beam_clear
 	ld a,(phase)
 	or a
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
-	jr nz,id_31
-	ld a,(0ca4ah)
-	ld hl,clr_73_loop
+	jr nz,beam_arm_room
+	ld a,(pager_index)
+	ld hl,bank_38.beam_hdrs
 	cp 003h
 	ret nz
-set_b1:
-	call 0876bh
+beam_arm_go:
+	call rec_0e
 	ld hl,0d7e2h
 	set 1,(hl)
-	jr walk_e28
-id_31:
+	jr beam_draw
+beam_arm_room:
 	cp 00dh
-	ld hl,dec_2e+3
-	jr z,set_b1
+	ld hl,bank_38.beam_hdr_0d
+	jr z,beam_arm_go
 	cp 031h
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 007h
 	ret z
 	cp 006h
-	ld hl,clr_28_loop
-	jr z,set_b1
-	ld hl,zero_2c_loop
-	jr set_b1
-; B709h. Clears 40h bytes at E280h.
-clr_e28:
-	ld hl,0e280h
+	ld hl,bank_38.beam_hdr_31_6
+	jr z,beam_arm_go
+	ld hl,bank_38.beam_hdr_31
+	jr beam_arm_go
+; B709h. Clears the eight beam slots.
+beam_clear:
+	ld hl,beam_slots
 	ld bc,0003fh
 	jp fill_byte
-; B712h. Returns unless equipped_item is 1. Draws each live slot at E280h.
-walk_e28:
+; B712h. Returns unless the cigarettes are equipped. Draws each live
+; slot in color 0Ah and stops at the first empty one.
+beam_draw:
 	ld a,(equipped_item)
-	dec a
+	dec a                         ; cigarettes
 	ret nz
-	ld ix,0e280h
+	ld ix,beam_slots
 	ld b,008h
-slot_8:
-	ld a,(ix+000h)
+beam_draw_slot:
+	ld a,(ix+beam.slot)
 	or a
 	ret z
 	push bc
-	call draw_ln
+	call beam_line
 	pop bc
 	ld de,00008h
 	add ix,de
-	djnz slot_8
+	djnz beam_draw_slot
 	ret
-; B72Fh. Saves the slot's rectangle on the other page, then draws it with line_y when byte 5 is at least 3 and with line_x otherwise.
-draw_ln:
-	call span_ln
+; B72Fh. Saves the slot's rectangle on the other page, then draws it.
+; len_y of 3 or more is a vertical line. Otherwise the line is
+; horizontal and the length is len_x.
+beam_line:
+	call beam_rect
 	call hmmm_to_other
-	ld l,(ix+003h)
-	ld h,(ix+004h)
+	ld l,(ix+beam.y)
+	ld h,(ix+beam.x)
 	ld c,00ah
-	ld a,(ix+005h)
+	ld a,(ix+beam.len_y)
 	cp 003h
 	ld b,a
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	jp nc,line_y
-	ld b,(ix+006h)
+	ld b,(ix+beam.len_x)
 	jp line_x
-; B74Fh. Returns the slot's origin in HL and DE and its size in BC.
-span_ln:
-	ld l,(ix+003h)
-	ld h,(ix+004h)
-	ld c,(ix+005h)
+; B74Fh. Origin in HL and DE. BC is one taller and two wider than the
+; line, so the wipe covers the stroke.
+beam_rect:
+	ld l,(ix+beam.y)
+	ld h,(ix+beam.x)
+	ld c,(ix+beam.len_y)
 	inc c
-	ld b,(ix+006h)
+	ld b,(ix+beam.len_x)
 	inc b
 	inc b
 	ld e,l
 	ld d,h
 	ret
-; B761h. Returns when CA68h is clear. While phase is 0, counts CA69h down, cycles CA6Ah, and redraws the lines.
-tick_68:
-	ld a,(0ca68h)
+; B761h. Returns when the beams are off. Phase set wipes them and
+; clears beam_on. Otherwise tests the slots, then counts beam_timer
+; down. At 0 it reloads 20h, wipes, cycles beam_pat, and refills from
+; the pattern id at beam_pats.
+beam_tick:
+	ld a,(beam_on)
 	or a
 	ret z
 	ld a,(phase)
 	or a
-	jr nz,ph_68
-	call step_ln
-	ld hl,0ca69h
+	jr nz,beam_stop
+	call beam_test
+	ld hl,beam_timer
 	dec (hl)
 	ret nz
 	ld (hl),020h
-	call wipe_ln
-	call clr_e28
-	call cyc_6a
-	ld hl,0ca6bh
+	call beam_wipe
+	call beam_clear
+	call beam_cycle
+	ld hl,beam_pats
 	call add_hl_a
 	ld a,(hl)
-	call 08777h
-	jp walk_e28
-; B78Ch. Increments CA6Ah and keeps the low 2 bits.
-cyc_6a:
-	ld hl,0ca6ah
+	call rec_ad
+	jp beam_draw
+; B78Ch. Next of the four pattern ids.
+beam_cycle:
+	ld hl,beam_pat
 	ld a,(hl)
 	inc a
 	and 003h
 	ld (hl),a
 	ret
-ph_68:
-	call wipe_ln
-	call clr_e28
+beam_stop:
+	call beam_wipe
+	call beam_clear
 	xor a
-	ld (0ca68h),a
-	ld hl,0ca69h
+	ld (beam_on),a
+	ld hl,beam_timer
 	ld (hl),001h
 	ret
-; B7A5h. Copies each live E280h slot back from the other page.
-wipe_ln:
+; B7A5h. Returns unless the cigarettes are equipped. Copies each live
+; slot back from the other page and stops at the first empty one.
+beam_wipe:
 	ld a,(equipped_item)
-	dec a
+	dec a                         ; cigarettes
 	ret nz
-	ld ix,0e280h
+	ld ix,beam_slots
 	ld b,008h
-wipe_n:
-	ld a,(ix+000h)
+beam_wipe_slot:
+	ld a,(ix+beam.slot)
 	or a
 	ret z
 	push bc
-	call span_ln
+	call beam_rect
 	call hmmm_from_other
 	pop bc
 	ld de,00008h
 	add ix,de
-	djnz wipe_n
+	djnz beam_wipe_slot
 	ret
-; B7C5h. Returns when phase or CA41h is set. Steps each live E280h slot and tests it against the player.
-step_ln:
+; B7C5h. Returns when phase or edge_id is set. Tests the player, then
+; the kind 6 or 8 actor at CB80h, against each live slot. Stops at the
+; first empty slot. A hit does not return.
+beam_test:
 	ld a,(phase)
 	or a
 	ret nz
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
-	ld ix,0e280h
+	ld ix,beam_slots
 	ld b,008h
-step_n:
+beam_test_slot:
 	ld a,(phase)
 	or a
 	ret nz
-	ld a,(ix+000h)
+	ld a,(ix+beam.slot)
 	or a
 	ret z
 	push bc
-	call ov_ce
-	call box_cb
+	call beam_player
+	call beam_actor
 	pop bc
 	ld de,00008h
 	add ix,de
-	djnz step_n
+	djnz beam_test_slot
 	ret
-; B7EFh. When the actor at CB80h has kind 8 or 6, tests that actor's box against the slot.
-box_cb:
+; B7EFh. Kind 8 or 6 at CB80h. The box is that actor's pos_y and pos_x
+; plus 10h, 10h by 10h.
+beam_actor:
 	ld a,(0cb80h)
 	cp 008h
-	jr z,cb_86
+	jr z,beam_actor_box
 	cp 006h
 	ret nz
-cb_86:
-	ld hl,0cb83h
+beam_actor_box:
+	ld hl,0cb80h+actor.pos_y
 	ld a,(hl)
 	inc hl
 	inc hl
@@ -3073,20 +3119,22 @@ cb_86:
 	ld d,a
 	ld b,010h
 	ld c,010h
-	jr box_wh
-; B80Ch. Tests the player's box, or the box passed in DE and BC, against the slot. A hit calls 7B76h and jumps to 8F00h.
-ov_ce:
-	ld a,(0cb05h)
+	jr beam_box
+; B80Ch. Player box is pos_x+6, pos_y, 0Ch by 18h. Crouch does not
+; shrink it. A hit calls c7b98_0e, which plays song 8Eh and enters
+; alert_tail, and does not return. beam_box overlaps (E, D) size
+; (C, B) with the slot's own rectangle, not the saved stroke.
+beam_player:
+	ld a,(pos_x)
 	add a,006h
 	ld d,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	ld e,a
 	ld b,00ch
-box_c:
 	ld c,018h
-box_wh:
-	ld l,(ix+003h)
-	ld h,(ix+004h)
+beam_box:
+	ld l,(ix+beam.y)
+	ld h,(ix+beam.x)
 	ld a,e
 	cp l
 	ret c
@@ -3094,10 +3142,10 @@ box_wh:
 	cp h
 	ret c
 	ld a,l
-	add a,(ix+005h)
+	add a,(ix+beam.len_y)
 	ld l,a
 	ld a,h
-	add a,(ix+006h)
+	add a,(ix+beam.len_x)
 	ld h,a
 	ld a,d
 	sub b
@@ -3111,26 +3159,26 @@ box_wh:
 	ld a,h
 	cp d
 	ret c
-	call 07b76h
+	call c7b98_0e
 	jp 08f00h
-; B842h. The sight sector for this frame. Kind 15h reads fr_15, kind 10h
-; returns FFh (near_hold rejects it), kind 0Bh reads fr_0b, kind 0Ah reads
-; fr_0a, and any other kind, including a soldier, reads fr_lo. Walking
+; B842h. The sight sector for this frame. kind_camera reads camera_fr, kind_child
+; returns FFh (near_hold rejects it), kind_guard_desert reads fr_0b, kind_guard_sleep reads
+; fr_0a, and any other kind, including kind_guard, reads fr_lo. Walking
 ; frames 0..7 look straight along the facing: up is 6, down 2, left 4,
 ; right 0. Frames 8..0Fh look along the diagonal to either side of it.
 byte_fr:
 	ld a,(ix+000h)
 	and 07fh
-	ld hl,fr_15
-	cp 015h
+	ld hl,camera_fr
+	cp kind_camera
 	jr z,fr_a
-	cp 010h
+	cp kind_child
 	jr z,fr_ff
 	ld hl,fr_0b
-	cp 00bh
+	cp kind_guard_desert
 	jr z,fr_a
 	ld hl,fr_0a
-	cp 00ah
+	cp kind_guard_sleep
 	jr z,fr_a
 	ld hl,fr_lo
 fr_a:
@@ -3148,13 +3196,14 @@ fr_0b:
 	defb 006h, 006h, 002h, 002h, 004h, 005h, 003h
 fr_0a:
 	defb 0ffh, 002h, 003h, 002h, 001h, 0ffh
-fr_15:
+; The frame is the sector: 0 up, 1 down, 2 left, 3 right.
+camera_fr:
 	defb 000h, 001h, 002h, 003h
-; B88Fh. Wraps pos_y and pos_x at the edges and steps cell0 or cell1. Kind 14h uses the limits 0 and C0h.
+; B88Fh. Wraps pos_y and pos_x at the edges and steps cell0 or cell1. kind_tank uses the limits 0 and C0h.
 wrap_ce:
 	ld a,(ix+000h)
 	ld d,a
-	cp 014h
+	cp kind_tank
 	ld b,002h
 	jr z,x_ok
 	ld b,010h
@@ -3165,7 +3214,7 @@ x_ok:
 	cp 0c0h
 	jr nc,x_hi
 	ld a,(ix+000h)
-	cp 014h
+	cp kind_tank
 	ld bc,009b9h
 	jr nz,y_lim
 	ld bc,002c0h
@@ -3176,7 +3225,7 @@ y_lim:
 	cp c
 	ret c
 	ld a,d
-	cp 014h
+	cp kind_tank
 	jr nz,y_z
 	ld b,000h
 y_z:
@@ -3191,7 +3240,7 @@ y_hi:
 	jr bumped
 x_hi:
 	ld a,d
-	cp 014h
+	cp kind_tank
 	jr nz,x_z
 	ld b,000h
 x_z:

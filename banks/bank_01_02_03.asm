@@ -366,7 +366,7 @@ run_0a:
 run_08:
 	call e220_04
 	jp page_a000_08
-; 6211h.. Store 1 at D8A8h. pos_y below 60h uses L of 90h, otherwise 10h. Kind 16h forces A to 0Fh. Then the box at the 8002h list, and page pair 04 with bank 08.
+; 6211h.. Store 1 at D8A8h. pos_y below 60h uses L of 90h, otherwise 10h. kind_pigeon forces A to 0Fh (text_871f, the note on the pigeon's leg). Any other kind uses field_11. Then the box at the 8002h list, and page pair 04 with bank 08.
 blit_16:
 	ld a,001h
 	ld (0d8a8h),a
@@ -382,7 +382,7 @@ blit_l:
 	pop de
 	call page_pair_32
 	ld a,(ix+actor.kind)
-	cp 016h
+	cp kind_pigeon
 	ld a,(ix+actor.field_11)
 	jr nz,kind_16
 	ld a,00fh
@@ -1630,7 +1630,9 @@ stub_0e:
 sfx_knockout:
 	ld a,00fh
 	jr stub_jp1
-; 6A31h. Clear stub_ptr. A is 8Eh.
+; 6A31h. Song 8Eh. Kind 15h's sighting calls it from raise_alert. go_8e
+; calls it for a sonar catch and an infrared-beam hit, then alert_tail.
+; Two events, so the stem stays stub_8e.
 stub_8e:
 	call clear_stub
 	ld a,08eh
@@ -1833,8 +1835,8 @@ stub_8f:
 stub_90:
 	ld a,090h
 	jr stub_jp2
-; 6ADAh. A is 32h.
-stub_32:
+; 6ADAh. Song 32h. patrol_run plays it while kind_tank shares the player's cell.
+sfx_tank:
 	ld a,032h
 	jr stub_jp2
 ; 6ADEh. A is 33h.
@@ -1845,8 +1847,8 @@ stub_33:
 stub_85:
 	ld a,085h
 	jr stub_jp2
-; 6AE6h. A is 34h.
-stub_34:
+; 6AE6h. Song 34h. roadblock_damage plays it each time a hit is spent.
+sfx_roadblock:
 	ld a,034h
 	jr stub_jp2
 ; 6AEAh. Song 35h. cell1_7_gate plays it on entering gfx_id 26h when
@@ -1864,8 +1866,9 @@ stub_91:
 stub_36:
 	ld a,036h
 	jr stub_jp2
-; 6AF6h. A is 38h.
-stub_38:
+; 6AF6h. Song 38h. sonar_begin and sonar_restart play it when a new
+; square starts. One event.
+sfx_sonar:
 	ld a,038h
 	jr stub_jp2
 ; 6AFAh. A is 39h.
@@ -1952,8 +1955,8 @@ stub_72:
 stub_73:
 	ld a,073h
 	jr stub_jp2
-; 6B49h. A is 56h.
-stub_56:
+; 6B49h. Song 56h. roadblock_break plays it when the line clears.
+sfx_roadblock_break:
 	ld a,056h
 	jr stub_jp2
 ; 6B4Dh. A is 57h.
@@ -2199,8 +2202,9 @@ stub_9a:
 stub_43:
 	ld a,043h
 	jr stub_jp3
-; 6C2Fh. A is 45h.
-stub_45:
+; 6C2Fh. Song 45h. collapse_slot plays it when a 32 by 32 floor is
+; entered and the opening starts. One caller.
+sfx_collapse:
 	ld a,045h
 	jr stub_jp3
 ; 6C33h. A is 46h.
@@ -2270,8 +2274,18 @@ stub_51:
 stub_52:
 	ld a,052h
 	jr stub_jp3
-; 6C6Bh. A is 53h.
-stub_53:
+; 6C6Bh. Song 53h. Sinking. class_tile plays it on the Zanzibar rear
+; swamp: screens 02h, 03h, and 08h, the low right of screen 04h, and
+; screen 09h above pos_y A0h and right of pos_x 20h. The tile is
+; 01h-03h, 06h-0Fh, or 17h-2Ah. expose at least 11h becomes 10h and
+; the song plays; every eighth tick after that counts expose down and
+; plays it again. At 0 the death is bgm_death. inch_1 plays it every
+; frame of handler 13h. zone_scan enters that from a box on prison B3
+; (screens 05h, 07h, 09h), prison B1 screen 04h, or gfx 38h screen 1,
+; when the player is in the box without the B1 ration, or with it
+; while frozen.
+; clear_kind plays it once when kind 8 is in that box.
+sfx_sinking:
 	ld a,053h
 	jr stub_jp3
 ; 6C6Fh. A is 54h.
@@ -2380,8 +2394,11 @@ stub_67:
 stub_68:
 	ld a,068h
 	jr stub_jp4
-; 6CD6h. A is 69h.
-stub_69:
+; 6CD6h. Song 69h. Elevator step I plays it when the blank ends.
+; Step G runs only while D88Ah is FFh and D69Ch is set. bit_0b stores
+; that pair on tower floor 1. Step H turns the screen off. Step I
+; waits, opens the doors, turns the screen on, and plays this.
+sfx_elev_arrive:
 	ld a,069h
 	jr stub_jp4
 ; 6CDAh. Store 0 at stub_ptr.
@@ -3997,7 +4014,9 @@ hook_set2:
 ; Pager 12h with screen below 0Ch takes the short list. Otherwise D431h
 ; counts down, and at 0 with pager 1 it clears D430h. CAA8h set calls
 ; box_input and joins the end. The long list skips two calls when seq_id
-; is set, and skips the alert calls when equipped_item is 2.
+; is set, and skips the alert calls when equipped_item is 2. sonar_tick
+; still runs in the long list, and returns itself when the binoculars
+; are equipped.
 frame_cac0:
 	call flip_sat
 	call call_76e9
@@ -4067,7 +4086,7 @@ cac8_0:
 	call 0b2bch
 	call 0b404h
 	call page_a000_0e
-	call 0b558h
+	call bank_0e.sonar_tick
 	call 0ba62h
 	call page_04_08
 	call 0a842h
@@ -4082,7 +4101,7 @@ cac8_0:
 	call 0827bh
 	call 09982h
 	call page_123
-	call call_barrier_hit
+	call call_roadblock_hit
 	call page_a000_07
 	call 0ac38h
 	call page_a000_06
@@ -4115,12 +4134,12 @@ cac8_0:
 	call call_a3c4
 	call tick_alert
 	call page_a000_0e
-	call 0b761h
+	call bank_0e.beam_tick
 	call page_a000_0a
 	call 0a170h
 	call 0a067h
 	call 0a143h
-	call 0a4f1h
+	call bank_0a.collapse_run
 	call 0a1d2h
 	call 0a24dh
 	call after_123_a000_0b
@@ -4549,7 +4568,8 @@ a13b_0d:
 	call 0a13bh
 	jr a0d_jp
 ; 7B76h. Call go_8e. It clears stub_ptr, loads 8Eh, and does not return,
-; so the two instructions below are not reached.
+; so the two instructions below are not reached. sonar_alarm takes this
+; on a catch.
 c7b98_0e:
 	call go_8e
 	call page_123
@@ -4572,12 +4592,13 @@ bdb8_09:
 	call page_a000_0f
 	call 0bdb8h
 	jr a09_jp
-; 7B98h. Clear stub_ptr, load A with 8Eh and run the C340h stub, page pair
-; 04, and jump to ahead_tail.
+; 7B98h. Song 8Eh, then pair 04. 9955h in that pair is call_alert_tail,
+; which pages bank 0E and enters alert_tail. Does not return. A beam
+; hit and a sonar catch come here, so raise_alert skips its song choice.
 go_8e:
 	call stub_8e
 	call page_pair_04
-	jp ahead_tail
+	jp bank_04_05.call_alert_tail
 ; 7BA1h. Page banks 1-3 and pair 04, call 0924Ch, and return through banks
 ; 1-3 and bank 0F.
 c924c_0f:
@@ -5147,7 +5168,7 @@ probe_38:
 	jp page_123
 ; 7EFFh. A selects a 6-byte group and B selects the word at A30Ah. E is
 ; pos_y and D is pos_x. Three cells are tested. Carry when one is blocked.
-; Each open tile is stored at CAEDh + B - 1, using the count that is left.
+; Each open tile is stored at probe_tiles + B - 1, using the count that is left.
 probe_3:
 	dec a
 	add a,a
@@ -5181,7 +5202,7 @@ probe_lp:
 	ret c
 	push hl
 	push bc
-	ld hl,0caedh
+	ld hl,probe_tiles
 	ld c,a
 	ld a,b
 	dec a
@@ -5295,7 +5316,7 @@ frame_fa7:
 	call page_pair_04
 	call 089c3h
 	call page_123
-	call call_barrier_hit
+	call call_roadblock_hit
 	call page_a000_0b
 	call 0a6e1h
 	call 0bcd1h
@@ -5597,21 +5618,21 @@ aad_cmp:
 	ld hl,0d7d0h
 	set 3,(hl)
 	ret
-; 81A7h. Pager 0Dh through 10h. Pager 10h, screen 3, and CA43h set
-; decrements CA43h and clears 80h bytes at CC80h. Otherwise a matching
-; 3-byte record at scr_dec refreshes screen_id.
+; 81A7h. Floor 20 through the tower stairs. On the stairs, screen 3,
+; with stair_step set, decrements stair_step and clears 80h bytes at
+; CC80h. Otherwise a matching 3-byte record at scr_dec refreshes screen_id.
 dec_scr:
 	ld a,(pager_index)
 	ld b,a
-	sub 00dh
+	sub zone_tower_floor_20
 	cp 004h
 	ret nc
 	ld a,(screen_id)
 	ld c,a
 	ld a,b
-	cp 010h
+	cp zone_tower_stairs
 	jr nz,dec_list
-	ld hl,0ca43h
+	ld hl,stair_step
 	ld a,(hl)
 	and a
 	jr z,dec_list
@@ -5626,21 +5647,21 @@ clr_cc80:
 dec_list:
 	ld hl,scr_dec
 	jr scr_lp
-; 81D4h. Pager 0Ch through 10h. Pager 10h, screen 2, and CA43h below 8
-; increments CA43h and clears 80h bytes at CC80h. Otherwise a matching
-; record at scr_inc refreshes screen_id.
+; 81D4h. Floor 10 through the tower stairs. On the stairs, screen 2,
+; with stair_step below 8, increments stair_step and clears 80h bytes
+; at CC80h. Otherwise a matching record at scr_inc refreshes screen_id.
 inc_scr:
 	ld a,(pager_index)
 	ld b,a
-	sub 00ch
+	sub zone_tower_floor_10
 	cp 005h
 	ret nc
 	ld a,(screen_id)
 	ld c,a
 	ld a,b
-	cp 010h
+	cp zone_tower_stairs
 	jr nz,inc_list
-	ld hl,0ca43h
+	ld hl,stair_step
 	ld a,(hl)
 	cp 008h
 	jr z,inc_list
@@ -6511,84 +6532,87 @@ wipe_ce:
 	ld hl,0ce00h
 	ld bc,005ffh
 	jp fill_byte
-; 876Bh. Page bank 38, walk the 6-byte records at HL, and return through
+; 876Bh. Page bank 38, walk the beam header at HL, and return through
 ; bank 0E.
 rec_0e:
 	call page_a000_38
-	call walk_6
+	call beam_load
 back_0e:
 	call page_123
 	jp page_a000_0e
-; 8777h. Page bank 38, fill the E280h records, and return through bank 0E.
+; 8777h. Page bank 38, fill the beam slots from pattern A, and return
+; through bank 0E.
 rec_ad:
 	call page_a000_38
-	call fill_e280
+	call beam_fill
 	jr back_0e
-; 877Fh. gfx_id 0 requires the first byte to match screen_id, and a miss
-; skips 6 bytes. A hit stores 0 at CA6Ah, 1 at CA68h, copies 4 bytes to
-; CA6Bh, and stores the next byte at CA69h. Then fill_e280 runs.
-walk_6:
+; 877Fh. gfx_id 0 requires the header's first byte to match screen_id,
+; and a miss skips 6 bytes. A hit stores 0 at beam_pat, 1 at beam_on,
+; copies the four pattern ids to beam_pats, and stores the reload at
+; beam_timer. Then beam_fill runs with A holding the first pattern id.
+beam_load:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	ld a,(gfx_id)
 	or a
-	jr nz,walk_6_skip
+	jr nz,beam_load_take
 	ld a,(screen_id)
 	cp (hl)
-	jr z,walk_6_skip
+	jr z,beam_load_take
 	ld de,00006h
 	add hl,de
-	jr walk_6
-walk_6_skip:
+	jr beam_load
+beam_load_take:
 	xor a
-	ld (0ca6ah),a
+	ld (beam_pat),a
 	inc a
-	ld (0ca68h),a
+	ld (beam_on),a
 	inc hl
 	push hl
-	ld de,0ca6bh
+	ld de,beam_pats
 	ld bc,00004h
 	ldir
 	ld a,(hl)
-	ld (0ca69h),a
+	ld (beam_timer),a
 	pop hl
 	ld a,(hl)
-; 87ADh. The word at A53Ah is a list of indexes. Each index copies four
-; bytes from A62Eh into an 8-byte record at E280h. FFh ends the list.
-fill_e280:
-	ld hl,bank_38.idx_lists_a53a
+; 87ADh. beam_lists[A] is a list of indexes into beam_recs. Each index
+; fills one beam slot. FFh ends the list. slot runs 1, 2, ... and
+; field_1 is 0.
+beam_fill:
+	ld hl,bank_38.beam_lists
 	call lookup_word
-	ld ix,0e280h
+	ld ix,beam_slots
 	ld b,001h
-fill_e280_loop:
+beam_fill_next:
 	ld a,(hl)
 	cp 0ffh
 	ret z
-	ld de,0a62eh
+	ld de,bank_38.beam_recs
 	add a,a
 	add a,a
 	call add_de_a
 	ld a,(de)
-	ld (ix+003h),a
+	ld (ix+beam.y),a
 	inc de
 	ld a,(de)
-	ld (ix+004h),a
+	ld (ix+beam.x),a
 	inc de
 	ld a,(de)
-	ld (ix+005h),a
+	ld (ix+beam.len_y),a
 	inc de
 	ld a,(de)
-	ld (ix+006h),a
+	ld (ix+beam.len_x),a
 	ld a,b
-	ld (ix+000h),a
+	ld (ix+beam.slot),a
 	xor a
-	ld (ix+001h),a
+	ld (ix+beam.field_1),a
 	inc hl
 	inc b
 	ld de,00008h
 	add ix,de
-	jr fill_e280_loop
+	jr beam_fill_next
 ; 87E9h.. Page bank 38, return the byte at A67Eh + A, and return through
 ; banks 1-3.
 byte_67e:
@@ -6728,7 +6752,7 @@ near_next:
 ; 88BDh. The cardboard box returns. dir other than 1 (up) returns. The
 ; CBE0h record's second byte within 8 of pos_y and third within 16 of
 ; pos_x is a north-facing truck. The first byte is stored at near_id,
-; the outside pos_y minus 20h and pos_x are saved at E204h and E205h,
+; the outside pos_y minus 20h and pos_x are saved at radar_y and radar_x,
 ; the screen is rebuilt, then the player is placed at AEh, 60h and lim0
 ; becomes 12h. Zone 00 screen 03 did that from (7Fh, 50h). Screen 09
 ; did it from (9Fh, A0h): the record was 02h, 98h, A0h. It plays
@@ -6759,9 +6783,9 @@ near_take:
 	call draw_dd00
 	ld a,(pos_y)
 	sub 020h
-	ld (0e204h),a
+	ld (radar_y),a
 	ld a,(pos_x)
-	ld (0e205h),a
+	ld (radar_x),a
 	ld a,0aeh
 	ld (pos_y),a
 	ld a,060h
@@ -7210,8 +7234,8 @@ call_bdbd:
 	call 0bdbdh
 ret_123b:
 	jp page_123
-; Page bank 0A at A000h, call 0BED4h and 0BC59h, and return through banks 1-3.
-call_barrier_hit:
+; Page bank 0A, call roadblock_hit (0BED4h) and the colour cycle at 0BC59h, and return through banks 1-3.
+call_roadblock_hit:
 	call page_a000_0a
 	call 0bed4h
 	call 0bc59h
@@ -7251,8 +7275,8 @@ call_8475:
 	call colors_id
 back_09a:
 	jp after_123_a000_09
-; Page bank 0A at A000h, call 0BED4h and 0BC59h, and return through bank 09.
-call_barrier_hit_09:
+; Page bank 0A, call roadblock_hit (0BED4h) and the colour cycle at 0BC59h, and return through bank 09.
+call_roadblock_hit_09:
 	call page_a000_0a
 	call 0bed4h
 	call 0bc59h
@@ -7409,8 +7433,8 @@ draw_map_09:
 grid_copy_09:
 	call grid_copy
 	jr ret_09
-; Page banks 1-3, then bank 0A at A000h, call 0BCE4h, and return through banks 1-3 and bank 0F.
-call_barrier_load_0a:
+; Page banks 1-3, then bank 0A, call roadblock_load_0a (0BCE4h), and return through banks 1-3 and bank 0F.
+call_roadblock_load_0a:
 	call after_123_a000_0a
 	call 0bce4h
 	jr ret_0f
@@ -7839,10 +7863,12 @@ call_b108:
 	call page_123
 	call 0b108h
 	jr ret_0b
-; Page bank 07 at A000h, call 0BF5Ch, and return through banks 1-3 and bank 0B.
-call_bf5c:
+; Page bank 07 at A000h, call sensor_place, and return through banks 1-3
+; and bank 0B. arm_76, make_cc, and make_80 call it. Carry means the box
+; met the sonar, the floor-10 box, or a beam, and the placement is refused.
+call_sensor:
 	call page_a000_07
-	call 0bf5ch
+	call bank_07.sensor_place
 	jr ret_0b
 ; Page bank 07 at A000h, call 0BB10h, and return through banks 1-3.
 call_bb10:
@@ -7910,7 +7936,7 @@ match_hit:
 	ret
 pins_pager_10:
 	ld hl,0bb03h
-	call list_ca43
+	call list_stair
 	call draw_pins
 pins_done:
 	jp page_123
@@ -8211,29 +8237,29 @@ cell_miss:
 cell_skip:
 	scf
 	ret
-; Walk HL until FFh. Write a pin when the high nibble matches CA43h
+; Walk HL until FFh. Write a pin when the high nibble matches stair_step
 ; and the low nibble matches screen_id.
-list_ca43:
+list_stair:
 	ld de,0d7c0h
 	ld b,000h
-ca43_next:
+stair_next:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push bc
-	call ca43_one
+	call stair_one
 	pop bc
 	inc b
-	jr ca43_next
-ca43_one:
-	call match_ca43
+	jr stair_next
+stair_one:
+	call match_stair
 	ret c
 	call pin_kind
 	jr c,skip_rec
 	jr store_pin
-; High nibble of (HL) is CA43h and the low nibble is screen_id.
+; High nibble of (HL) is stair_step and the low nibble is screen_id.
 ; A match steps HL. A miss steps five bytes and sets carry.
-match_ca43:
+match_stair:
 	ld a,(hl)
 	rra
 	rra
@@ -8241,19 +8267,19 @@ match_ca43:
 	rra
 	and 00fh
 	ld b,a
-	ld a,(0ca43h)
+	ld a,(stair_step)
 	cp b
-	jr nz,ca43_miss
+	jr nz,stair_miss
 	ld a,(hl)
 	and 00fh
 	ld b,a
 	ld a,(screen_id)
 	cp b
-	jr nz,ca43_miss
+	jr nz,stair_miss
 	inc hl
 	and a
 	ret
-ca43_miss:
+stair_miss:
 	inc hl
 	inc hl
 	inc hl
@@ -9553,7 +9579,8 @@ scan_go:
 ; 99AAh. Dir 3 and 4 return. gfx_id 0 returns when in_rect hits, then takes
 ; the word at BAA8h for pager_index. Otherwise the list is at BE4Bh.
 ; FFh ends it. A record that sets player_state to 0Bh stops the walk.
-; gfx_id 0 steps 6 bytes. Any other gfx_id steps 7.
+; gfx_id 0 steps 6 bytes. Any other gfx_id steps 7. gfx 31's four
+; records are all screen 0, crawl spans under the corridor.
 walk_spans:
 	ld a,(dir)
 	cp 003h
@@ -9953,9 +9980,9 @@ log_pos:
 	ret
 ; 9C02h. gfx_id 38h and screen 1 uses BD9Bh. Pager 12h with gfx_id 0
 ; uses BD7Dh. Pager 13h with gfx_id 0 uses BD8Eh. The walk's result in
-; E25Eh: bit 1 calls clear_kind. Bit 0 with the B1 ration and frozen clear
-; takes zone_take. Otherwise player_state becomes 13h and op_id is bit 0
-; of CB35h.
+; E25Eh: bit 1 calls clear_kind, which plays sfx_sinking once. Bit 0 with
+; the B1 ration and frozen clear takes zone_take. Otherwise player_state
+; becomes 13h (inch_1, sfx_sinking every frame) and op_id is bit 0 of CB35h.
 zone_scan:
 	ld a,(gfx_id)
 	cp 038h
@@ -10003,11 +10030,12 @@ zone_op:
 	and 001h
 	ld (op_id),a
 	ret
-; 9C5Eh. Clear the CB80h actor's kind and jump to 06C6Bh.
+; 9C5Eh. Clear the CB80h actor's kind and play sfx_sinking. Kind 8 was in
+; the prison box.
 clear_kind:
 	xor a
 	ld (0cb80h),a
-	jp stub_53
+	jp sfx_sinking
 ; 9C65h. Call 06ACEh, flag the nibble, blit it, and drop D6B4h.
 ; Set bit 6 of D7D8h and clear bit 3 of D7DFh.
 zone_take:
@@ -10225,7 +10253,7 @@ box_off:
 	defb 020h, 028h
 	defb 020h, 020h
 	defb 018h, 020h
-; 9DA8h. Page bank 06, call 0A330h, and restore banks 1–3.
+; 9DA8h. Page bank 06, call belt_scan, and restore banks 1–3.
 call_a330:
 	call page_a000_06
 	call 0a330h
@@ -10315,7 +10343,7 @@ slot_miss:
 	ret
 ; 9E2Bh. Clear page with D = 1, open the frame, and show it.
 ; cell0 = 01h, cell1 = 07h. phase, vram_page, and pager_index are 0.
-; frame_done is 1. Ends at show_frame.
+; frame_done is 1, dot_wait is 1Ch, and radar_count is 5. Ends at show_frame.
 open_room:
 	ld d,001h
 	call clear_page
@@ -10344,7 +10372,7 @@ open_room:
 	inc a
 	ld (frame_done),a
 	ld a,01ch
-	ld (0e20bh),a
+	ld (dot_wait),a
 	ld a,005h
 	ld (radar_count),a
 	call yymm_9638
@@ -10922,7 +10950,7 @@ jt_a216_start:
 	defw inch_1
 	defw seq_14
 	defw snap_b8
-	defw retreat
+	defw belt_pull
 	defw arm_42
 	defw arm_44
 	defw call_a000_0b
@@ -11531,9 +11559,14 @@ mark_clr:
 	ld (hl),000h
 	ret
 ; A634h. Handler 0Ah. phase set returns. span_skip returning carry returns.
-; CAF0h set is cleared. Pager 0Ah on screen 9 returns. call_a330 returning
-; no carry returns. Otherwise store 0 at pos_x_frac, A at pos_x, and set
-; handler 16h.
+; CAF0h set is cleared, and the belt is scanned anyway. The truck ride sets
+; CAF0h on its first step, and b06 does not run this handler, so the first
+; live frame after the ride still scans. That scan is the landing belt:
+; room 32's ride sits in the tower rear screen 09 box, and the other rides
+; sit in the tower exterior screen 02 box. CAF0h clear on tower rear screen
+; 09 returns, so walking onto that drop-off later does not start it.
+; belt_scan returning no carry returns. A hit stores 0 at pos_x_frac, the
+; snapped X at pos_x, and act_belt.
 step_span:
 	call arm_0a
 	call step_actor
@@ -11562,7 +11595,7 @@ span_go:
 	ld (hl),000h
 	inc hl
 	ld (hl),a
-	ld a,016h
+	ld a,act_belt
 	ld (player_state),a
 	ret
 ; A66Ch. Carry for pager 9 when bit 1 of D7DCh is set, and for pager 0Bh
@@ -11922,7 +11955,7 @@ room_c:
 ; Pager 1 stores 1 at CB5Ah. Pager 3 or 4 stores 2. Both bytes at CB0Dh
 ; become 2. The actors at CE00h are cleared, the page is cleared, and
 ; pos_y becomes 20h and pos_x becomes 64h. player_state becomes 11h and
-; op_id becomes 2.
+; op_id becomes 2. sonar_on is cleared with the actors.
 warp_room:
 	ld a,(pager_index)
 	cp 001h
@@ -11957,7 +11990,7 @@ warp_go:
 	inc l
 	ld (hl),a
 	xor a
-	ld (0e230h),a
+	ld (sonar_on),a
 	ld hl,0ce00h
 	ld bc,005ffh
 	call fill_byte
@@ -12370,11 +12403,12 @@ spin_tick:
 spin_ok:
 	ld (hl),a
 	ret
-; ABAFh. Handler 13h. Spin dir. expose 0 stores act_death_wait with CB63h = 01E4h.
+; ABAFh. Handler 13h. sfx_sinking plays on entry, including the frame expose
+; is already 0. Spin dir. expose 0 stores act_death_wait with CB63h = 01E4h.
 ; Tick bit 0 set returns. Otherwise store 2 at expose_side, count expose down,
 ; and add 1 to pos_y.
 inch_1:
-	call stub_53
+	call sfx_sinking
 	call spin_dir
 	ld a,(expose)
 	or a
@@ -12396,7 +12430,7 @@ set_1c:
 	ld hl,player_state
 	ld (hl),act_death_wait
 	jp bgm_death
-; ABDAh. Handler 1Ah. expose 0 stores act_death_wait. Pager 11h uses 018Ch
+; ABDAh. Handler act_inch_2. expose 0 stores act_death_wait. Pager 11h uses 018Ch
 ; for CB63h, and any other pager uses 0108h. Otherwise store 2 at expose_side,
 ; subtract 2 from expose, and add 2 to pos_y.
 inch_2:
@@ -12545,38 +12579,40 @@ b8_hi:
 	ld c,a
 	ld b,002h
 	jp store_expose
-; ACD8h. Handler 16h. phase set calls 079A3h, then pos_y counts down.
-; pos_y at least CAA7h returns. CAA5h 0 switches to Tower floor 1 with pos_y 9Fh
-; and pos_x 68h. CAA5h 4 stores 2Fh at pos_y. Any other value sets seq_id
-; to 6. All three set handler 0Ah.
-retreat:
+; ACD8h. Handler act_belt. phase set calls 079A3h, then pos_y counts down
+; one pixel a frame. gap_low sets the expose once pos_y is below belt_cover.
+; pos_y at least belt_stop returns. At the stop, belt_mode 0 warps to tower
+; floor 1 screen 02, cell (2, 8), at (9Fh, 68h). Mode 4 sets pos_y to 2Fh,
+; the step off the tower rear truck. Any other mode starts the truck ride,
+; seq_id 6. All three then set handler 0Ah.
+belt_pull:
 	ld a,(phase)
 	or a
 	call nz,079a3h
 	ld hl,pos_y
 	dec (hl)
 	call gap_low
-	ld hl,0caa7h
+	ld hl,belt_stop
 	ld a,(pos_y)
 	cp (hl)
 	ret nc
-	ld a,(0caa5h)
+	ld a,(belt_mode)
 	or a
-	jr z,ret_pager
+	jr z,belt_to_floor1
 	cp 004h
-	jr z,ret_2f
+	jr z,belt_step_off
 	ld a,006h
 	ld (seq_id),a
 	xor a
 	ld (cutscene_state),a
 	inc a
 	ld (cutscene_on),a
-ret_go:
+belt_done:
 	call reset_expose
 	ld a,00ah
 	ld (player_state),a
 	jp 05afeh
-ret_pager:
+belt_to_floor1:
 	ld hl,cell0
 	ld (hl),002h
 	inc hl
@@ -12587,16 +12623,17 @@ ret_pager:
 	ld (pos_y_frac),hl
 	ld h,068h
 	ld (pos_x_frac),hl
-	jr ret_go
-ret_2f:
+	jr belt_done
+belt_step_off:
 	ld hl,02f00h
 	ld (pos_y_frac),hl
-	jr ret_go
-; AD32h. HL is pos_y. pos_y at least CAA6h returns. Otherwise expose_side is 1
-; and expose is 20h plus the signed difference, clamped at 0.
+	jr belt_done
+; AD32h. HL is pos_y. pos_y at least belt_cover returns. Otherwise expose_side
+; is 1 and expose is 20h plus the signed difference, clamped at 0. The belt
+; passes pos_y, so the pull starts the expose once he is above belt_cover.
 gap_low:
 	ld a,(hl)
-	ld hl,0caa6h
+	ld hl,belt_cover
 	sub (hl)
 	ret nc
 	ld b,a
@@ -14825,7 +14862,8 @@ slot_more:
 	jp grid_e4
 ; BA53h. Clear E1E8h and DFF0h. tile_kind 0 also clears CAE2h. gfx_id 2Eh
 ; with phase set stores 1 and takes the hit path. Otherwise walk
-; alert_list. No hit with gfx_id 31h and phase set returns. Otherwise
+; alert_list. No hit with gfx_id 31h and phase set returns, so the
+; infrared lock is left alone. Otherwise
 ; store 20h, or 40h when equipped_item is 4, at CA55h, store 40h at CAE5h,
 ; and clear both pages. tile_kind 0 also jumps to clear_80c0.
 scan_dff0:
@@ -15685,9 +15723,10 @@ box_fill:
 	call box_rect
 	call box_99
 	jp 0634ch
-; BF55h. Carry when the byte for this screen is set. The night vision returns
-; clear. Pager 3 uses CAC9h, CACAh, or CACBh. Pager 4 uses CACCh or CACDh.
-; Any other pager returns clear.
+; BF55h. Carry when this screen's hidden-room byte is set. Night vision
+; returns clear, and pin_box then keeps the picture. A carry blacks the
+; pin's rectangle. Pager 3 uses CAC9h, dark_3f_10, or CACBh. Pager 4 uses
+; dark_4f_05 or CACDh. Any other pager returns clear.
 screen_bit:
 	ld a,(equipped_item)
 	cp equip_night
@@ -15704,7 +15743,7 @@ screen_bit:
 	jr z,screen_bit_skip3
 	cp 005h
 	jr z,screen_bit_skip3
-	ld hl,0cacah
+	ld hl,dark_3f_10
 	cp 010h
 	jr z,screen_bit_skip3
 	or a
@@ -15723,7 +15762,7 @@ screen_bit_skip2:
 	ld a,(gfx_id)
 	or a
 	ret nz
-	ld hl,0cacch
+	ld hl,dark_4f_05
 	ld a,(screen_id)
 	cp 005h
 	jr z,screen_bit_skip3

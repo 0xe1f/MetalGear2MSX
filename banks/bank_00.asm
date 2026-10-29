@@ -398,6 +398,8 @@ dispatch_a:
 	ld h,(hl)
 	ld l,a
 	jp (hl)
+; 4256h. Mixes the R register with tick shifted right by 4.
+rand_byte:
 	push bc
 	ld a,(tick)
 	rrca
@@ -587,7 +589,7 @@ paint_88:
 	jr fill3_aa
 	call show_frame
 	jp after_123_a000_07
-; Fill the 38h square at (C4h, 17h) with EEh on the other page, then draw the frame.
+; The nine radar rooms, then the grid. call_6ec8 is radar_rooms.
 ; Returns instead when pager_index is 12h, screen_id is 8, and D8A4h is set.
 show_frame:
 	ld a,(pager_index)
@@ -1552,6 +1554,9 @@ lmmm_nx:
 	out (c),a
 	ei
 	ret
+; 4840h. PSET, command 50h. H is X, L is Y, D is the page, and A is the color.
+; E is OR'd into the command. The radar enters with E cleared, so the pixel replaces.
+pset:
 	ex af,af'
 	call vdp_wait
 	ld a,(00007h)
@@ -3525,7 +3530,7 @@ rebuild_go:
 	call after_123_a000_0a
 	call 0a0d3h
 	call 0a000h
-	call 0a477h
+	call bank_0a.collapse_init
 	call page_123
 	call 0b4d1h
 	call page_a000_0a
@@ -3538,8 +3543,8 @@ rebuild_go:
 	call 0b108h
 	call pins_pager
 	call page_a000_0e
-	call 0b4b9h
-	call 0b6c3h
+	call bank_0e.sonar_arm
+	call bank_0e.beam_arm
 	call after_123_a000_0f
 	call 0bcb4h
 	call page_123
@@ -3857,7 +3862,7 @@ rebuild_gfx_go:
 	call page_123
 	call 0b108h
 	call page_a000_0e
-	call 0b6c3h
+	call bank_0e.beam_arm
 	call page_pair_04
 	call 0917ch
 	call 0818bh
@@ -4463,7 +4468,9 @@ pager_from_go:
 	call 08257h
 	pop bc
 ; C is the pager. Outside 0Bh-10h, fill color 99h, frame the other page,
-; draw the full list, and walk the screen counts. CA64h also calls 06A6Bh.
+; draw the full list, and pack the radar pictures. A pager already in
+; 0Bh-10h skips that, so a move between tower floors does not pack again.
+; CA64h also calls 06A6Bh.
 ; Then unpack E740h and call 0A2EBh in bank 0Fh.
 open_pager:
 	ld a,c
@@ -4483,9 +4490,9 @@ open_pager_go:
 	call page_a000_0f
 	call 0a2ebh
 	call page_123
-; Call 0804Eh. CAC9h is 0. CACBh, CACCh, and CACDh are 1. D44Ah is FFh.
-; Pager 1 with CA22h clear sets CA22h to 0Ah. Pager 0Ch clears CA43h.
-; Pager 0Dh sets CA43h to 8. Pager 12h with D881h below FFh sets D8A4h,
+; Call 0804Eh. CAC9h and dark_3f_10 are 0. CACBh, dark_4f_05, and CACDh are 1. D44Ah is FFh.
+; Pager 1 with CA22h clear sets CA22h to 0Ah. Floor 10 clears stair_step.
+; Floor 20 sets stair_step to 8. Pager 12h with D881h below FFh sets D8A4h,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
 ; Pager 10h returns after that. Any other pager saves the pager, gfx_id,
 ; position, and cell at C700h. Pager 1 on screen 0 or 2 stores 95h at C702h.
@@ -4495,7 +4502,7 @@ pager_arm:
 	ld (0cac9h),hl
 	ld a,001h
 	ld (0cacbh),a
-	ld (0cacch),a
+	ld (dark_4f_05),a
 	ld (0cacdh),a
 	ld a,0ffh
 	ld (0d44ah),a
@@ -4510,7 +4517,7 @@ pager_arm:
 	ld (hl),00ah
 pager_arm_skip:
 	ld a,b
-	sub 00ch
+	sub zone_tower_floor_10
 	ld c,000h
 	jr z,pager_arm_skip2
 	dec a
@@ -4518,7 +4525,7 @@ pager_arm_skip:
 	jr nz,pager_arm_skip3
 pager_arm_skip2:
 	ld a,c
-	ld (0ca43h),a
+	ld (stair_step),a
 pager_arm_skip3:
 	call page_6000_0c
 	call 067e1h
@@ -4650,8 +4657,8 @@ map_123:
 map_123_skip:
 	call expand_gfx
 	jp page_123
-; DE enters as 8000h. Pagers 0Bh-10h walk screens for 0Bh through 10h.
-; Any other pager walks its own screens once.
+; DE enters as 8000h. Pagers 0Bh-10h pack every tower floor into one run
+; of 29h-byte radar pictures. Any other pager packs its own screens once.
 walk_pagers:
 	ld de,08000h
 	ld hl,pager_index
@@ -4711,13 +4718,18 @@ walk_screens_loop:
 screen_counts:
 	defb 00dh, 017h, 009h, 015h, 018h, 009h, 024h, 015h, 010h, 005h
 	defb 019h, 009h, 009h, 007h, 006h, 005h, 004h, 006h, 014h, 006h
-; Pack the 24 by 24 map at DD00h. A cell below 81h uses lim0.
-; Any other cell uses lim1. The bit is set when the cell is at or above
-; that limit, and the bits are packed into E900h.
-; Then 24 groups are written at E980h. Each group copies 3 bytes, stores
-; the AND of the next 3 bytes with the byte 3 ahead, skips 3, and copies 3.
-; The first 37h bytes there are packed back into E900h. Each byte is tested
-; with bit_masks from the last byte back to the first.
+; Pack the 24 by 24 walk map at DD00h into the 18 by 18 radar picture at E900h.
+; A cell below 81h uses lim0. Any other cell uses lim1. The bit is set when
+; the cell is at or above that limit, the same test as map_blocked, so a
+; set bit is a wall. 24 cells a row, 3 bytes.
+; Each 4 rows become 3. The kept rows are copied. The middle pair is AND'd,
+; so a one-cell horizontal wall on a merged row drops out. 6 groups cover
+; the map. The loop runs 24 times; blit_room keeps the first 29h bytes.
+; Each of those bytes then loses two bits. bit_masks tests 80, 60, 10, 08,
+; 06, and 01, so each 4 cells become 3 pixels: the cell, the OR of the next
+; two, and the last cell. A wall in either of the middle pair shows.
+; The first 37h bytes at E980h are packed back into E900h. 54 bytes times
+; 6 bits is the 18 by 18 picture. walk_pagers and pack_screens copy 29h.
 pack_blocked:
 	exx
 	ld hl,0e900h
@@ -4725,7 +4737,7 @@ pack_blocked:
 	exx
 	ld de,0dd00h
 	xor a
-	ld (0e207h),a
+	ld (pack_bits),a
 	ld b,018h
 pack_row:
 	ld c,018h
@@ -4781,7 +4793,7 @@ fold_and:
 	ld de,0e980h
 	exx
 	xor a
-	ld (0e207h),a
+	ld (pack_bits),a
 	ld b,037h
 repack_byte:
 	ld a,006h
@@ -4815,12 +4827,12 @@ pack_mask:
 	ex de,hl
 	jr z,pack_bit
 	scf
-; Pack the carry into the byte at HL. E207h counts the bits.
+; Pack the carry into the byte at HL. pack_bits counts the bits.
 ; Eight bits advance HL.
 pack_bit:
 	rl (hl)
 	push hl
-	ld hl,0e207h
+	ld hl,pack_bits
 	inc (hl)
 	ld a,(hl)
 	cp 008h
@@ -4833,7 +4845,7 @@ pack_bit_skip:
 	pop hl
 	ret
 ; B is the screen count from gfx_count. DE starts at 8C00h.
-; Each screen is expanded, packed, and copied as 29h bytes.
+; Each gfx_id room is packed into a 29h-byte radar picture.
 ; The slot in C386h is enabled at 8000h for the copy. C388h is written
 ; with WSLREG after it.
 pack_screens:
@@ -5085,11 +5097,11 @@ redraw_go:
 	jr nz,redraw_rest
 	call page_pair_04
 	call page_a000_0e
-	call 0b377h
+	call 0b377h                    ; camera_blit
 	call after_123_a000_0a
 	call 0be6dh
 	call 0bc1eh
-	call 0a4c9h
+	call bank_0a.collapse_restore
 	ld hl,vram_page
 	ld a,(hl)
 	push hl
@@ -5153,8 +5165,8 @@ redraw_fixed:
 	call page_123
 	jr redraw_on
 ; Return when pager_index is 12h, gfx_id is 29h, or D433h is set.
-; The mine detector calls 06E4Fh. Any other equipped_item calls 06E4Bh.
-; Both calls run in bank 0C and return through banks 1-3.
+; The mine detector calls draw_mines (06E4Fh). Any other equipped_item
+; calls clear_mines (06E4Bh). Both run in bank 0C and return through banks 1-3.
 active_6e4:
 	ld a,(pager_index)
 	cp 012h
@@ -5250,52 +5262,55 @@ stub_3f:
 sweep_09:
 	call sweep_frame
 	jp page_a000_09
-; Page bank 0C at 6000h, call 06CE0h, and return through banks 1-3.
+; Page bank 0C at 6000h, call radar_pass (06CE0h), and return through banks 1-3.
 call_6ce0:
 	call page_6000_0c
 	call 06ce0h
 	jr back_123b
-; When phase is 0, equipped_item is not 2, and CA1Ch is 0, step a 2-pixel
-; column across the radar. Y is 17h and the height is 3Ch. X starts at
-; C3h and steps by 2, up to 1Ch columns and back. The column is copied
-; from the other page onto vram_page. The restart plays sfx_radar while
-; radar_count is at least 2. frame_done or radar_count being 0 skips the sweep.
+; When phase is 0, the binoculars are not equipped, and CA1Ch is 0,
+; sweep_step (06D78h) walks a 2-pixel column across the radar. Y is 17h
+; and the height is 3Ch. X starts at C3h and steps by 2, up to 1Ch columns
+; and back. The column is copied from the other page onto vram_page.
+; The restart plays sfx_radar while radar_count is at least 2.
+; frame_done or radar_count being 0 skips the sweep.
 sweep_frame:
 	call page_6000_0c
 	call 06d78h
 back_123b:
 	jp page_123
-; Page bank 0C at 6000h, call 06E3Ah, and return through banks 1-3.
+; Page bank 0C at 6000h, call stage_mines (06E3Ah), and return through banks 1-3.
 call_6e3a:
 	call page_6000_0c
 	call 06e3ah
 	jr back_123b
-; Page bank 0C at 6000h, call 06E4Bh, and return through banks 1-3.
+; Page bank 0C at 6000h, call clear_mines (06E4Bh), and return through banks 1-3.
 call_6e4b:
 	call page_6000_0c
 	call 06e4bh
 	jr back_123b
-; Page bank 0C at 6000h, call 06E4Fh, and return through banks 1-3.
+; Page bank 0C at 6000h, call draw_mines (06E4Fh), and return through banks 1-3.
 call_6e4f:
 	call page_6000_0c
 	call 06e4fh
 	jr back_123b
-; Page bank 0C at 6000h, call 06E6Ch, and return through banks 1-3.
+; Page bank 0C at 6000h, call erase_mine (06E6Ch), and return through banks 1-3.
 call_6e6c:
 	call page_6000_0c
 	call 06e6ch
 	jr back_123b
 ; Page bank 0C at 6000h, call 06E70h, and return through banks 1-3.
+; 06E70h is the xor a in front of mine_go, so the one slot is drawn.
 call_6e70:
 	call page_6000_0c
 	call 06e70h
 	jr back_123b
-; Page bank 0C at 6000h, call 06EC8h, and return through banks 1-3.
+; Page bank 0C at 6000h, call radar_rooms (06EC8h), and return through banks 1-3.
 call_6ec8:
 	call page_6000_0c
 	call 06ec8h
 	jr back_123b
-; HMMV color EEh, 38h by 38h at (C4h, 17h), on the page that is not vram_page.
+; fill_radar (06F41h). HMMV color EEh, 38h by 38h at (C4h, 17h),
+; on the page that is not vram_page. A missing neighbor stays that color.
 fill_ee:
 	call page_6000_0c
 	call 06f41h
@@ -5317,12 +5332,14 @@ refresh_other:
 	call 072a1h
 	jr back_123b
 ; Page bank 0C at 6000h and bank 38 at A000h. Call 0746Bh and return through banks 1-3.
+; 0746Bh is nine bytes into pic_pg, past the Zanzibar 4F test, so only pager 1 draws.
 call_746b:
 	call page_6000_0c
 	call page_a000_38
 	call 0746bh
 	jr back_123b
-; Page bank 0C at 6000h and bank 38 at A000h. Call 07462h and return through banks 1-3.
+; Page bank 0C at 6000h and bank 38 at A000h. Call 07462h (pic_pg) and return through banks 1-3.
+; reload_map uses this. Zanzibar 4F screen 06h blits its figures from here.
 call_7462:
 	call page_6000_0c
 	call page_a000_38

@@ -3238,8 +3238,8 @@ rst_f2:
 	inc a
 	ld (codec_leave),a
 	ld (0cabbh),a
-	ld (0ca69h),a
-	ld (0e236h),a
+	ld (beam_timer),a             ; next beam tick changes pattern
+	ld (sonar_save),a             ; next sonar tick recopies the background
 	call 08cf0h
 	call redraw_09
 	call try_64
@@ -3267,18 +3267,19 @@ try_64:
 	or a
 	ret z
 	jp 06a11h
-; B84Bh. CABBh or CABAh set returns. Otherwise it stores 1 at CAB4h and jumps to 8E63h.
+; B84Bh. CABBh or frame_done set returns. Otherwise it stores 1 at CAB4h and jumps to 8E63h.
 arm_b4:
 	ld a,(0cabbh)
 	or a
 	ret nz
-	ld a,(0cabah)
+	ld a,(frame_done)
 	or a
 	ret nz
 	ld hl,0cab4h
 	ld (hl),001h
 	jp 08e63h
-; B85Dh. Stores CAA3h at D7BFh. 76h or 7Ch sets CA86h and jumps to 710Fh.
+; B85Dh. Stores CAA3h at D7BFh. 76h or 7Ch sets CA86h and jumps to plot_one.
+; Any other value that finds CA86h set clears it and jumps to restore_actor.
 id_a3:
 	ld hl,0d7bfh
 	ld a,(freq_idx)
@@ -3299,7 +3300,7 @@ st_a3:
 	ret z
 	ld (hl),000h
 	jp 0710ah
-; B880h. CA86h of 1 returns. Otherwise it stores 1 and jumps to 710Fh.
+; B880h. CA86h of 1 returns. Otherwise it stores 1 and jumps to plot_one.
 use_76:
 	ld a,(hl)
 	dec a

@@ -532,7 +532,8 @@ reg_e0:
 b_20:
 	ld c,012h
 	jp WRTVDP
-; A3CEh. Counts elev_wait down, stores 10h at door_open, and turns the screen on.
+; A3CEh. Counts elev_wait down, stores 10h at door_open, turns the screen
+; on, and plays sfx_elev_arrive.
 c1_i:
 	call screen_off
 	ld hl,elev_wait
@@ -545,7 +546,7 @@ c1_i:
 	ld (hl),000h
 	call 08529h
 	call screen_on
-	call 06cd6h
+	call sfx_elev_arrive
 	xor a
 	ld (0cb5fh),a
 	jp inc_c1
@@ -3753,7 +3754,7 @@ t_00:
 t_04:
 	defb 008h,002h,00ch,008h,008h,008h,00ch,008h
 	defb 004h,004h,006h,008h
-; BB10h. Tries each hit scan and returns carry on the first hit. gfx_id of 0 also tries E070h.
+; BB10h. Tries each hit scan and returns carry on the first hit. gfx_id of 0 also tries the collapse slots.
 scan_all:
 	push ix
 	call pin_4
@@ -3779,7 +3780,7 @@ scan_all:
 	ld a,(0ca76h)
 	or a
 	jr nz,no_76
-	call two_70
+	call scan_collapse
 	jr c,pop_ix
 no_76:
 	call scan_df
@@ -3881,26 +3882,26 @@ sk_pin:
 	djnz n_pin
 	or a
 	ret
-; BBE1h. Walks the two slots at E070h and skips a zero first byte.
-two_70:
+; BBE1h. Walks the two collapse slots at E070h. A zero first byte is empty.
+scan_collapse:
 	ld ix,0e070h
 	ld b,002h
-n_70:
+n_collapse:
 	ld a,(ix+000h)
 	or a
-	jr z,sk_70
+	jr z,sk_collapse
 	exx
-	call hit_e0
+	call collapse_box
 	exx
-	jr nc,sk_70
+	jr nc,sk_collapse
 	call box_hit
 	ret c
-sk_70:
+sk_collapse:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz n_70
+	djnz n_collapse
 miss_e:
 	or a
 	ret
@@ -4231,8 +4232,8 @@ hit_pin:
 	ld de,00a12h
 	scf
 	ret
-; BE2Dh. HL adds 20h and 10h to bytes 2 and 3. DE is 1020h.
-hit_e0:
+; BE2Dh. The collapse box. Y plus 20h and X plus 10h, and DE is 1020h.
+collapse_box:
 	ld a,(ix+002h)
 	add a,020h
 	ld l,a
@@ -4396,17 +4397,19 @@ rec_44:
 rec_4c:
 	defb 040h,020h,070h,018h,038h,020h,070h,018h
 	defb 038h,018h,070h,020h,040h,008h,078h,018h
-; BF5Ch. Calls the E230h tests with IX saved.
-ix_64:
+; BF5Ch. Saves IX and runs the placement tests. Carry refuses the box.
+sensor_place:
 	push ix
-	call both_23
+	call sensor_test
 	pop ix
 	ret
-; BF64h. Tries the E230h box and the pager 0Ch box. Pages bank 0C for the third test.
-both_23:
+; BF64h. Tries the sonar box, then the tower floor 10 box, then the
+; infrared beams. Carry from any of them returns. The caller keeps its
+; own box in HL and DE.
+sensor_test:
 	push de
 	push hl
-	call box_e2
+	call sonar_place
 	pop hl
 	pop de
 	ret c
@@ -4419,14 +4422,15 @@ both_23:
 	call page_6000_0c
 	call loop_74
 	jp after_123_a000_07
-; BF7Dh. Clears CB74h, calls 07F25h, and returns carry when the box hits.
+; BF7Dh. Clears beam_step, calls page_38 for the next beam rectangle,
+; and returns carry when the box hits.
 loop_74:
-	ld hl,0cb74h
+	ld hl,beam_step
 	ld (hl),000h
 n_74:
 	call 07f25h
 chk_ff:
-	ld a,(0cb74h)
+	ld a,(beam_step)
 	cp 0ffh
 	jr nz,do_bx
 clr_a2:
@@ -4437,28 +4441,31 @@ do_bx:
 	call box_hit
 	jr nc,n_74
 	ret
-; BF94h. When E230h is set, HL and DE come from E233h and E234h.
-box_e2:
-	ld a,(0e230h)
+; BF94h. While a ping is armed, the alternate box is the sonar.
+; H is sonar_x, L is sonar_y plus 32h, D is 32h, and E is 34h.
+; box_hit returns carry when the caller's box meets it. This is a
+; fixed box, not the ring on screen.
+sonar_place:
+	ld a,(sonar_on)
 	or a
-z_30:
 	ret z
-do_33:
 	exx
-	ld a,(0e233h)
+	ld a,(sonar_y)
 	add a,032h
 	ld l,a
 	ld e,034h
-	ld a,(0e234h)
+	ld a,(sonar_x)
 	ld h,a
 	ld d,032h
 	jr ex_bx
-; BFAAh. Pager 0Ch and screen 6 use DE of 30B0h and HL of 40B8h.
+; BFAAh. Tower floor 10 screen 06 only, and only after the sonar box
+; missed. The alternate box is H 40h, L B8h, D 30h, E B0h. Any other
+; screen returns no carry. This is not the sonar origin.
 pg_c6:
-	ld a,(0ca4ah)
-	cp 00ch
+	ld a,(pager_index)
+	cp zone_tower_floor_10
 	jr nz,clr_a2
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	jr nz,clr_a2
 	exx

@@ -128,7 +128,10 @@ page_flip_check:
 	pop af
 	ld (hl),a
 	ret
-; A0FBh. Pager 3 or 4 selects one byte at CAC9h through CACDh.
+; A0FBh. Pager 3 or 4 selects one hidden-room byte at CAC9h through CACDh.
+; A set byte wipes the playfield. Night vision uses colors_bccf and leaves
+; the map. 4F screen 05 is dark_4f_05, and that wipe is left as it is.
+; Screen 0Eh then blits the 8 by 8 at (10h, 48h).
 screen_gate:
 	ld a,(0ca4bh)
 	ld b,a
@@ -138,7 +141,7 @@ screen_gate:
 	cp 004h
 	ret nz
 	ld a,b
-	ld hl,0cacch
+	ld hl,dark_4f_05
 	cp 005h
 	jr z,screen_gate_test
 	inc hl
@@ -173,7 +176,7 @@ screen_gate_test:
 	ret nc
 	ld b,a
 	ld a,(equipped_item)
-	cp 003h
+	cp equip_night
 	jr nz,screen_gate_draw
 	jp colors_bccf
 screen_gate_draw:
@@ -205,7 +208,7 @@ screen_gate_alt:
 	cp 00eh
 	ld de,01048h
 	jr z,screen_gate_blit
-	ret
+	ret                            ; 4F screens 05 and 13 stay black
 ; A187h. Clears bit 3 of D7E1h, then blanks the display, redraws, and shows it again.
 screen_reshow:
 	ld hl,0d7e1h
@@ -246,7 +249,10 @@ wait_1000_loop:
 	or c
 	jr nz,wait_1000_loop
 	ret
-; A1D6h. State 8 jumps to 08ECDh.
+; A1D6h. kind_guard_still. State 8 jumps to flip_sat_0a. Kind bit 7 returns.
+; Any phase other than phase_alert returns, so he stands. phase_alert
+; calls blocked_hl and returns through bank 0B. mark_lo turns him into
+; kind_guard when he shares the player's cell.
 hook_state8:
 	ld a,(ix+001h)
 	sub 008h
@@ -255,8 +261,8 @@ hook_state8:
 	ld a,(ix+000h)
 	rla
 	ret c
-	ld a,(0ca5fh)
-	cp 002h
+	ld a,(phase)
+	cp phase_alert
 	ret nz
 	ld c,(ix+001h)
 	jp call_7f37
@@ -748,7 +754,7 @@ c2_turn:
 	call bank_04_05.actor_cell
 	call z,stub_57
 	ld a,(ix+000h)
-	cp 017h
+	cp kind_pigeon_fast
 	jr z,c2_kill
 	ld (ix+00ch),003h
 	call 04256h
@@ -792,11 +798,11 @@ c2_proj_store:
 	jp c1_walk
 dir_step1_tab:
 	defb 0ffh,000h,001h,000h,000h,0ffh,000h,001h
-; A618h. Kind 17h advances the state. Any other kind counts byte 23h down.
-; A frozen ration uses the short aim. The B2 ration otherwise uses c3_range.
+; A618h. kind_pigeon_fast advances the state. kind_pigeon counts byte 23h
+; down. A frozen ration uses the short aim. equip_ration2 uses c3_range.
 c3_launch:
 	ld a,(ix+000h)
-	cp 017h
+	cp kind_pigeon_fast
 	jp z,c_advance
 	ld a,(0d43fh)
 	and a
@@ -807,7 +813,7 @@ c3_launch:
 	and a
 	jr nz,c3_aim
 	ld a,(equipped_item)
-	cp 021h
+	cp equip_ration2
 	jr z,c3_range
 c3_aim:
 	ld b,020h
@@ -1509,12 +1515,12 @@ hold_run:
 	dec a
 	call dispatch_a
 	defw hold_start,hold_wait_08,hold_release
-; AB8Eh. Copies byte 0Dh to byte 15h. A kind other than 16h calls face_player.
+; AB8Eh. Copies byte 0Dh to byte 15h. A kind other than kind_pigeon calls face_player.
 hold_start:
 	ld a,(ix+00dh)
 	ld (ix+015h),a
 	ld a,(ix+000h)
-	cp 016h
+	cp kind_pigeon
 	call nz,face_player
 	call blit_16
 hold_next:
@@ -1604,11 +1610,13 @@ copy_cfc0_pos:
 copy_cfc0_alt:
 	call bank_04_05.ix_2e
 	jp bank_04_05.bank_ba17
-; AC2Ah. Calls 08100h and, when that returns Z, calls 06ADAh.
+; AC2Ah. kind_tank. A cell match plays sfx_tank. Otherwise field_11 selects a
+; step list and the actor walks it. No shot is opened. wrap_ce lets this kind
+; use the screen edge (limits 0 and C0h) where a soldier stops at 10h.
 patrol_run:
 	call bank_04_05.actor_cell
 	jr nz,patrol_state
-	call stub_32
+	call sfx_tank
 patrol_state:
 	ld a,(ix+001h)
 	cp 001h
@@ -1714,38 +1722,50 @@ step_list_ad26:
 	defb 037h,058h,000h,037h,020h,0ffh
 step_list_ad3c:
 	defb 081h,017h,094h,080h,027h,040h,0ffh
-; AD43h. Byte 19h set jumps to the other state dispatch.
-rec_run_a:
+; AD43h. kind_camera. field_19 clear slides on Y and reverses that delta at the end.
+; A set field_19 jumps to camera_x, which reverses the X delta. step_ce adds
+; the delta after this returns. State 0 advances. State 1 glides until the
+; stop cell and the axis limit are both reached. State 2 reverses and swaps
+; in the other end of the track. State 3 holds while phase is set.
+camera_y:
 	ld a,(ix+019h)
 	and a
-	jp nz,rec_run_b
+	jp nz,camera_x
 	ld a,(ix+001h)
 	call dispatch_a
-	defw rec_advance,rec_wait_cell,rec_turn_a,rec_resume
-; AD58h. Walks the actors at CE00h for kind 15h. State 0 copies the record.
-rec_scan:
+	defw camera_step,camera_glide,camera_flip_y,camera_hold
+; AD58h. Walks the actors at CE00h. A kind_camera in state 0 copies its track.
+camera_arm:
 	ld ix,0ce00h
 	ld b,018h
-rec_scan_loop:
+camera_arm_lp:
 	ld a,(ix+000h)
 	and 07fh
-	cp 015h
+	cp kind_camera
 	push bc
-	jr nz,rec_scan_next
+	jr nz,camera_arm_nx
 	ld a,(ix+001h)
 	and a
-	call z,rec_load
-rec_scan_next:
+	call z,camera_load
+camera_arm_nx:
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	djnz rec_scan_loop
+	djnz camera_arm_lp
 	ret
-; AD78h. Copies the record the pager word at BBA9h selects with byte 11h.
-rec_load:
+; AD78h. camera_tab[pager_index], then field_11 low 6 bits, selects a 10-byte track.
+; 0 pos_y, saved at +20h. 1 pos_x, saved at +21h. 2 cell0, saved at +22h.
+; 3 cell1, saved at +23h. 4 and 5 are the two stops on the move axis.
+; Direction 0 or 1 uses byte 4 first. Direction 2 or 3 uses byte 5.
+; 6 and 7 are the cell the first leg stops on. The saved cell is the return leg.
+; 8 is the direction: 0 up, 1 down, 2 left, 3 right, one pixel from camera_vel.
+; Direction 0 or 1 sets move to 1. Direction 2 or 3 sets move to 2.
+; 9 is the frame, and the direction the camera looks. A set phase stores
+; state 3, so the next step holds instead of gliding.
+camera_load:
 	ld (ix+00fh),000h
 	ld a,(0ca4ah)
-	ld hl,rec_tab_bba9
+	ld hl,camera_tab
 	call lookup_word
 	ld a,(ix+011h)
 	and 03fh
@@ -1791,11 +1811,11 @@ rec_load:
 	ld c,a
 	cp 002h
 	ld b,(ix+024h)
-	jr c,rec_dir
+	jr c,camera_axis
 	ld b,(ix+025h)
-rec_dir:
+camera_axis:
 	ld (ix+014h),b
-	ld de,dir_vel_tab
+	ld de,camera_vel
 	push hl
 	call bank_04_05.load_dpos
 	pop hl
@@ -1810,8 +1830,10 @@ rec_dir:
 	ld a,(ix+000h)
 	ld (ix+001h),003h
 	ret
-; AE03h. Clears byte 0Ch and returns when phase is set.
-rec_resume:
+; AE03h. Clears move. A set phase returns, so the camera stays put.
+; The player's cell returns too. Otherwise the state comes back from +28h
+; and move from +16h.
+camera_hold:
 	ld (ix+00ch),000h
 	ld a,(0ca5fh)
 	and a
@@ -1823,59 +1845,62 @@ rec_resume:
 	ld a,(ix+016h)
 	ld (ix+00ch),a
 	ret
-; AE1Dh. Calls 08E82h and advances the state on carry.
-rec_wait_cell:
+; AE1Dh. Carry from cell_step means the stop cell and the axis limit are
+; both reached, so the state advances into the turn.
+camera_glide:
 	call bank_04_05.cell_step
 	ret nc
-rec_advance:
+camera_step:
 	inc (ix+001h)
 	ret
-; AE25h. Calls 0809Eh and sets the state to 1.
-rec_turn_a:
+; AE25h. Reverses the Y delta. The limit and the stop cell swap with the
+; other end of the track, and the state returns to the glide.
+camera_flip_y:
 	call bank_04_05.neg_dpos0
 	ld b,(ix+020h)
 	ld c,(ix+024h)
-rec_turn:
+camera_swap:
 	ld (ix+001h),001h
 	ld a,(ix+00fh)
 	inc (ix+00fh)
 	rra
 	ld d,(ix+022h)
 	ld e,(ix+023h)
-	jr nc,rec_turn_store
+	jr nc,camera_swap_st
 	ld b,c
 	ld d,(ix+026h)
 	ld e,(ix+027h)
-rec_turn_store:
+camera_swap_st:
 	ld (ix+014h),b
 	ld (ix+012h),d
 	ld (ix+013h),e
 	ret
-; AE52h. Dispatches the state.
-rec_run_b:
+; AE52h. kind_camera with field_19 set. Same states, reversing the X delta.
+camera_x:
 	ld a,(ix+001h)
 	call dispatch_a
-	defw rec_advance,rec_wait_cell,rec_turn_b,rec_resume
-; AE60h. Calls 0808Eh and sets the state to 1.
-rec_turn_b:
+	defw camera_step,camera_glide,camera_flip_x,camera_hold
+; AE60h. Reverses the X delta and swaps to the other end of the track.
+camera_flip_x:
 	call bank_04_05.neg_dpos1
 	ld b,(ix+021h)
 	ld c,(ix+025h)
-	jr rec_turn
-dir_vel_tab:
+	jr camera_swap
+; One pixel per frame: up, down, left, right. load_dpos copies four bytes.
+camera_vel:
 	defb 000h,0ffh,000h,000h,000h,001h,000h,000h,000h,000h,000h,0ffh,000h,000h,000h,001h
 kind0a_blit_p4:
 	ld a,(pager_index)
 	cp 004h
 	ret nz
-; AE81h. Walks the actors at CE00h for kind 0Ah.
+; AE81h. Walks the actors at CE00h for kind_guard_sleep.
 kind0a_blit_all:
 	ld ix,0ce00h
 	ld b,018h
 kind0a_blit_loop:
 	push bc
 	ld a,(ix+000h)
-	cp 00ah
+	cp kind_guard_sleep
 	jr nz,kind0a_blit_next
 	call bank_04_05.actor_cell
 	jr nz,kind0a_blit_next
@@ -2038,7 +2063,7 @@ blit_afd7:
 	defb 001h,001h,004h,00fh,013h
 blit_afdc:
 	defb 003h,004h,00ch,00fh,0bch,0bdh,0beh,095h,087h,096h,086h,086h,088h,086h,086h,088h
-; AFECh. Dispatches the state.
+; AFECh. kind_naval_mine. State 0 arms a wait and advances. State 1 counts it down and toggles the frame. State 2 sets frame 2 and plays song 15h. State 3 blinks colors 7 and 0Ah, then drop_13.
 step_i_run:
 	ld a,(ix+001h)
 	call dispatch_a
@@ -2444,6 +2469,7 @@ list_tab_ba5f:
 	defw list_baff,list_bb0a,list_bb14,list_bab5,list_babe
 list_tab_ba69:
 	defw list_babe
+; kind_camera and kind_pigeon. White, then the grey body.
 list_tab_ba6b:
 	defw list_bab8,list_bb17
 list_tab_ba6f:
@@ -2497,29 +2523,53 @@ list_bb3e:
 	defb 000h,088h,00dh,00bh,00bh,00dh,00dh,00bh,003h,00bh,003h,00dh,004h,00bh,08ah,00dh
 	defb 04eh,04ch,04ch,04bh,04bh,04ch,04ch,04eh,04bh,004h,04eh,083h,04ch,04eh,04bh,000h
 	defb 008h,00dh,008h,003h,003h,043h,006h,04eh,007h,04ch,000h
-rec_tab_bba9:
-	defw rec_bbd1,rec_bbd1,rec_bbe5,rec_bbe5,rec_bbf9,rec_bc0d,rec_bc2b,rec_bc2b
-	defw rec_bc2b,rec_bc2b,rec_bc2b,rec_bc3f,rec_bc3f,rec_bc3f,0bc53h,0bc53h
+; BBA9h. One track list per pager. Pagers 0Eh through 13h point at
+; cutscene_tick. Those areas do not spawn a camera.
+camera_tab:
+	defw camera_1f,camera_1f,camera_3f,camera_3f,camera_4f,camera_b1,camera_rear,camera_rear
+	defw camera_rear,camera_rear,camera_rear,camera_t20,camera_t20,camera_t20,0bc53h,0bc53h
 	defw 0bc53h,0bc53h,0bc53h,0bc53h
-rec_bbd1:
-	defb 079h,01ch,004h,005h,040h,01ch,004h,005h,000h,003h,029h,083h,003h,006h,03ah,083h
-	defb 002h,006h,001h,002h
-rec_bbe5:
-	defb 01eh,010h,002h,009h,01eh,0b0h,002h,009h,003h,001h,020h,0a7h,005h,009h,0b0h,0a7h
-	defb 005h,009h,001h,002h
-rec_bbf9:
-	defb 050h,087h,005h,006h,018h,087h,005h,006h,000h,002h,0b0h,01bh,003h,008h,018h,01bh
-	defb 004h,008h,000h,003h
-rec_bc0d:
-	defb 01bh,09bh,004h,006h,03bh,09bh,003h,006h,001h,003h,012h,01bh,002h,006h,079h,01bh
-	defb 002h,006h,001h,003h,090h,09bh,003h,006h,070h,09bh,002h,006h,001h,003h
-rec_bc2b:
-	defb 015h,01ah,001h,007h,07ah,01ah,001h,007h,001h,003h,05ah,0a9h,001h,007h,015h,0a9h
-	defb 001h,007h,000h,002h
-rec_bc3f:
-	defb 01eh,089h,004h,006h,01eh,039h,004h,007h,003h,001h,07eh,020h,004h,008h,07eh,0a9h
-	defb 004h,007h,002h,001h
-; BC53h. Seq_id 6 runs this once a frame. Runs cutscene_step. While cutscene_on is set it draws the sprites and lists with cutscene_draw.
+; Pagers 0 and 1. Zanzibar 1F spawns both.
+; Screen 0Eh, cell (4,5). Y 79h to 40h at X 1Ch. Looks right.
+camera_1f:
+	defb 079h,01ch,004h,005h,040h,01ch,004h,005h,000h,003h
+; Screen 0Ah, cell (3,6), down onto screen 05h, cell (2,6). X 83h. Looks left.
+	defb 029h,083h,003h,006h,03ah,083h,002h,006h,001h,002h
+; Pagers 2 and 3. Zanzibar 3F spawns both. The first reverses X.
+; Screen 07h, cell (2,9). X 10h to B0h at Y 1Eh. Looks down.
+camera_3f:
+	defb 01eh,010h,002h,009h,01eh,0b0h,002h,009h,003h,001h
+; Screen 14h, cell (5,9). Y 20h to B0h at X A7h. Looks left.
+	defb 020h,0a7h,005h,009h,0b0h,0a7h,005h,009h,001h,002h
+; Pager 4. Zanzibar 4F.
+; Screen 15h, cell (5,6). Y 50h to 18h at X 87h, the right wall. Looks left.
+camera_4f:
+	defb 050h,087h,005h,006h,018h,087h,005h,006h,000h,002h
+; Screen 0Dh, cell (3,8), up onto screen 12h, cell (4,8). X 1Bh. Looks right.
+	defb 0b0h,01bh,003h,008h,018h,01bh,004h,008h,000h,003h
+; Pager 5. Zanzibar B1.
+; Screen 06h, cell (4,6), down onto screen 03h, cell (3,6). X 9Bh. Looks right.
+camera_b1:
+	defb 01bh,09bh,004h,006h,03bh,09bh,003h,006h,001h,003h
+; Screen 00h, cell (2,6). Y 12h to 79h at X 1Bh. Looks right.
+	defb 012h,01bh,002h,006h,079h,01bh,002h,006h,001h,003h
+; Screen 03h, cell (3,6), down onto screen 00h, cell (2,6). X 9Bh. Looks right.
+	defb 090h,09bh,003h,006h,070h,09bh,002h,006h,001h,003h
+; Pagers 06h through 0Ah. gfx_id 31h arms both, on tower rear screen 01h, cell (1,7).
+; Y 15h to 7Ah at X 1Ah. Looks right.
+camera_rear:
+	defb 015h,01ah,001h,007h,07ah,01ah,001h,007h,001h,003h
+; Y 5Ah to 15h at X A9h. Looks left.
+	defb 05ah,0a9h,001h,007h,015h,0a9h,001h,007h,000h,002h
+; Pagers 0Bh through 0Dh. Tower floor 20 spawns both, and they reverse X.
+; Screen 02h, cell (4,6), right onto screen 03h, cell (4,7). Y 1Eh. Looks down.
+camera_t20:
+	defb 01eh,089h,004h,006h,01eh,039h,004h,007h,003h,001h
+; Screen 04h, cell (4,8), left onto screen 03h, cell (4,7). Y 7Eh. Looks down.
+	defb 07eh,020h,004h,008h,07eh,0a9h,004h,007h,002h,001h
+; BC53h. The truck ride. seq_id 6 runs this once a frame, from b06, in place
+; of the live frame. cutscene_step advances the ride. While cutscene_on is
+; set it draws the sprite pair and the lists with cutscene_draw.
 cutscene_tick:
 	call cutscene_step
 	ld a,(cutscene_on)
@@ -2532,7 +2582,11 @@ cutscene_step:
 	call dispatch_a
 	defw cutscene_init,cutscene_set_y,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
 	defw cutscene_end
-; BC76h. Step 0. Sets cutscene_y to FFh and CAF0h to 1, redraws the picture, draws the frame and sets pos_y to A8h and pos_x to 60h.
+; BC76h. Step 0. Sets cutscene_y to FFh and CAF0h to 1, redraws the picture,
+; draws the frame, and sets pos_y to A8h and pos_x to 60h. CAF0h stays set
+; for the whole ride, because b06 does not run the belt handler. The first
+; live frame after the ride clears it and scans. A8h is below room 32's
+; belt, whose Y1 is 9Bh.
 cutscene_init:
 	ld a,0ffh
 	ld (cutscene_y),a
@@ -2699,7 +2753,12 @@ cutscene_follow:
 	ld hl,0cb03h
 	inc (hl)
 	ret
-; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on, sets cutscene_y to FFh and starts the next room: gfx_id 32h goes to cutscene_end_gfx32, any other room sets pos_y to 5Fh and pos_x to 80h with CA50h 1 and CA51h 8 and calls 08DE3h with the Tower exterior.
+; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on and
+; sets cutscene_y to FFh. gfx_id 32h, the room the belt just left, lands on
+; the tower rear. Any other departure lands on the tower exterior. Both
+; points sit in the belt at that screen, and CAF0h is still set, so the
+; next live frame takes it. The rear belt steps him off. The exterior belt
+; is mode 0, which warps on to tower floor 1 screen 02.
 cutscene_end:
 	ld hl,cutscene_wait
 	dec (hl)
@@ -2708,21 +2767,24 @@ cutscene_end:
 	ld (cutscene_on),a
 	ld a,0ffh
 	ld (cutscene_y),a
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 032h
-	jr z,cutscene_end_gfx32
-	ld hl,0ca50h
+	jr z,ride_to_rear
+ride_to_exterior:
+	ld hl,cell0
 	ld (hl),001h
 	inc l
 	ld (hl),008h
 	ld a,05fh
-	ld (0cb03h),a
+	ld (pos_y),a
 	ld a,080h
-	ld (0cb05h),a
+	ld (pos_x),a
 	ld a,zone_tower_exterior
 	jp set_pager_08
-; BDD3h. Clears gfx_id, sets pos_y to 40h and pos_x to 90h with CA50h 3 and CA51h 8, calls 08DE3h with the Tower rear and stores 0C30h at D418h and 4 at D41Eh.
-cutscene_end_gfx32:
+; BDD3h. Room 32's ride. Clears gfx_id, sets cell (3, 8) and (40h, 90h),
+; which is inside the tower rear screen 09 belt, and switches to that zone.
+; Then stores Y 30h, X 0Ch and dir 4 at the spawn point D418h.
+ride_to_rear:
 	xor a
 	ld (0ca76h),a
 	ld hl,0ca50h

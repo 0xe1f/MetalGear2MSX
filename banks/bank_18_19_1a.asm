@@ -797,21 +797,21 @@ screens_pager_07:
 	defb 008h,00bh,00fh,000h,00ch,00fh
 	defb 023h,020h,00fh,001h,000h,00fh
 	defb 022h,022h,025h,024h,024h,026h
-	defb 001h                      ; screen 02h
+	defb 001h                      ; screen 02h. North bank and west bank are the path.
 	defb 056h,057h,058h,057h,058h,058h
 	defb 059h,05bh,063h,05dh,060h,062h
 	defb 05ah,05fh,05eh,05fh,060h,087h
 	defb 086h,05dh,05fh,085h,087h,062h
 	defb 086h,05fh,060h,05fh,060h,085h
 	defb 084h,08eh,08dh,08eh,08ah,08eh
-	defb 001h                      ; screen 03h
+	defb 001h                      ; screen 03h. The path is the northwest corner.
 	defb 088h,062h,085h,089h,05dh,062h
 	defb 085h,060h,05eh,062h,085h,089h
 	defb 05fh,062h,060h,087h,061h,05fh
 	defb 089h,085h,060h,089h,05fh,062h
 	defb 085h,05eh,05dh,060h,060h,085h
 	defb 08dh,08ah,08eh,08dh,08ah,08eh
-	defb 001h                      ; screen 04h
+	defb 001h                      ; screen 04h. Path: the lip under the northeast trees, and the southeast grass.
 	defb 060h,061h,062h,093h,001h,00bh
 	defb 05dh,05eh,05fh,094h,095h,096h
 	defb 061h,060h,089h,062h,05fh,092h
@@ -839,14 +839,14 @@ screens_pager_07:
 	defb 00bh,001h,032h,01dh,038h,01dh
 	defb 001h,00bh,032h,00ch,037h,007h
 	defb 011h,011h,035h,001h,021h,01dh
-	defb 001h                      ; screen 08h
+	defb 001h                      ; screen 08h. North bank, and the two west ledges between the bushes.
 	defb 056h,058h,058h,058h,058h,057h
 	defb 08bh,05bh,063h,061h,05eh,05fh
 	defb 007h,070h,05dh,05eh,05fh,060h
 	defb 071h,072h,089h,089h,05fh,061h
 	defb 007h,070h,061h,05eh,060h,05fh
 	defb 073h,072h,089h,062h,061h,05fh
-	defb 001h                      ; screen 09h
+	defb 001h                      ; screen 09h. Hut floor and the ground in front. West water is off the path. Doorway is 96h-97h and 9Ch-A1h.
 	defb 06fh,050h,03ch,03dh,03eh,048h
 	defb 06dh,04ch,03fh,040h,041h,049h
 	defb 0a4h,04dh,042h,043h,044h,04ah
@@ -874,7 +874,7 @@ screens_pager_07:
 	defb 04bh,046h,045h,045h,047h,00fh
 	defb 04eh,051h,04fh,04fh,052h,054h
 	defb 09ch,053h,053h,010h,055h,000h
-	defb 000h                      ; screen 0Dh
+	defb 000h                      ; screen 0Dh. Open floor. pic_pg blits the five figures.
 	defb 000h,001h,001h,001h,001h,003h
 	defb 000h,034h,034h,034h,034h,033h
 	defb 028h,02ch,01fh,01fh,030h,023h

@@ -1358,24 +1358,26 @@ clr_k:
 	ld (ix+000h),000h
 	ret
 ; 6948h. Fills the actor at IX from the five bytes at HL. Kind 0Ch sets the frame from the pager.
+; 6943h. Copies one 5-byte spawn record onto IX. kind_guard_still
+; stands facing right, or down on prison B3.
 arm_ix:
 	xor a
 	ld (ix+001h),a
 	ld (ix+01fh),a
 	ld a,(hl)
 	ld c,a
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	call drop_8
 	ld a,c
-	cp 00ch
+	cp kind_guard_still
 	jr nz,pos_go
-	ld a,(0ca4ah)
-	cp 012h
-	ld a,006h
+	ld a,(pager_index)
+	cp zone_prison_b3
+	ld a,006h               ; facing right
 	jr nz,fr_6
-	ld a,002h
+	ld a,002h               ; facing down
 fr_6:
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 pos_go:
 	inc hl
 	ld a,(hl)
@@ -1419,8 +1421,8 @@ tail_ce:
 	ld hl,rec_03
 	jp arm_ix
 rec_03:
-	defb 003h, 08ah, 080h, 015h, 000h
-; 69BDh. Pages bank 08 at A000h, calls AD58h, and pages bank 06 back.
+	defb kind_guard_green, 08ah, 080h, 015h, 000h
+; 69BDh. Pages bank 08 at A000h, calls camera_arm, and pages bank 06 back.
 pg_08:
 	ld a,(0c383h)
 	push af
@@ -1480,31 +1482,35 @@ rec_z:
 	ld bc,00040h
 	add ix,bc
 	jr rec_z
-; 6A28h. On pager 4, screen 5 or 6 fills the D300h actor from a four-entry list.
+; 6A28h. Zanzibar 4F only. Screen 06h arms three actors from one recs_b6e9
+; record. Screen 01h arms one from tab_b6e1. Any other screen returns.
+; Phase below phase_alert stores kind_guard_still. phase_alert and above
+; store kind_guard. Both use the soldier picture list.
 pg4_sp:
-	ld a,(0ca4ah)
-	cp 004h
+	ld a,(pager_index)
+	cp zone_zanzibar_4f
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	jr z,scr_6
 	dec a
 	ret nz
-	call 04256h
+	call rand_byte
 	and 003h
 	add a,a
-	ld hl,0b6e1h
+	ld hl,bank_38.tab_b6e1
 	call add_hl_a
-	ld bc,00101h
-	ld de,0b701h
+	ld bc,00101h            ; one actor, cell0 1
+	ld de,bank_38.tab_b701
 	jr fill_d3
+; Screen 06h. rand_byte masked with 3 is the trio. Three actors, cell0 2.
 scr_6:
-	call 04256h
+	call rand_byte
 	and 003h
-	ld (0d42dh),a
+	ld (dummy_trio),a
 	call off_6e
 	ld bc,00302h
-	ld de,0b709h
+	ld de,bank_38.tab_b709
 fill_d3:
 	exx
 	ld hl,0d300h
@@ -1514,44 +1520,44 @@ fill_d3:
 	ld ix,0d300h
 one_d3:
 	push de
-	ld a,(0ca5fh)
-	cp 002h
-	ld a,00ch
+	ld a,(phase)
+	cp phase_alert
+	ld a,kind_guard_still
 	jr c,k_0c
-	ld a,001h
+	ld a,kind_guard
 k_0c:
-	ld (ix+000h),a
-	ld (ix+00ah),c
-	ld (ix+00bh),006h
+	ld (ix+actor.kind),a
+	ld (ix+actor.cell0),c
+	ld (ix+actor.cell1),006h
 	ld (ix+actor.hits),003h
-	ld (ix+00ch),000h
-	ld a,(hl)
+	ld (ix+actor.move),000h
+	ld a,(hl)               ; index into the position pairs
 	add a,a
 	call add_de_a
 	ld a,(de)
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	inc de
 	ld a,(de)
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 	inc hl
 	ld a,(hl)
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	inc hl
 	ld de,00040h
 	add ix,de
 	pop de
 	djnz one_d3
 	ret
-; 6AA6h. Turns D42Dh into the offset of a six-byte record at B6E9h.
+; 6AA6h. dummy_trio selects one six-byte record at recs_b6e9.
 off_a:
-	ld a,(0d42dh)
-; 6AA9h. Turns A into the offset of a six-byte record at B6E9h.
+	ld a,(dummy_trio)
+; 6AA9h. A times 6 is the offset of one recs_b6e9 record.
 off_6e:
 	add a,a
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,0b6e9h
+	ld hl,bank_38.recs_b6e9
 	jp add_hl_a
 ; 6AB3h. When CA65h is 0Dh, arms the D300h actor from the list at B0AEh until FFh.
 snake_d:
@@ -1625,7 +1631,7 @@ dec_54:
 	ld hl,00000h
 	ld (0d422h),hl
 	ret
-; 6B42h. On pager 6 with gfx_id 0, fills D200h from the list at B431h and the bytes at D4F8h.
+; 6B42h. On Zanzibar B2 with gfx_id 0, fills D200h from recs_b431. A clear D4F8h byte stores kind_naval_mine.
 room_6:
 	ld a,(0ca4ah)
 	cp 006h
@@ -1674,7 +1680,7 @@ id_c:
 	ld a,(de)
 	inc de
 	and a
-	ld a,013h
+	ld a,kind_naval_mine
 	jr z,k_13
 	xor a
 k_13:
@@ -1774,13 +1780,13 @@ d8_a1:
 	xor a
 	ld (0d860h),a
 	ret
-; 6C4Fh. Pager 0Ah. Copies rec_a1ad into D800h. The kind byte is 7.
+; 6C4Fh. Pager 0Ah. Copies rec_a1ad into D800h. The kind byte is boss_predator.
 d8_ad:
 	ld hl,0a1adh
 	jr copy_80
 ; 6C54h. Pager 12h, prison B3. Copies rec_a1b3 into D800h. The kind byte
-; is 2, the open_slot path that plays song 1Dh. Two further records go
-; into D820h and D840h, and those two slots are then cleared.
+; is boss_metal_gear, the open_slot path that plays song 1Dh. boss_grey_fox
+; and boss_big_boss go into D820h and D840h, and those two slots are then cleared.
 d8_b3:
 	ld hl,0a1b3h
 	call copy_80
@@ -1794,7 +1800,7 @@ d8_b3:
 	ld (0d820h),a
 	ld (0d840h),a
 	ret
-; 6C74h. Copies A1B9h into D800h and A1CBh into D820h. Clears D820h unless D884h is FFh.
+; 6C74h. Copies A1B9h (boss_night_sight) into D800h and A1CBh (boss_pettrovich) into D820h. Clears D820h unless D884h is FFh.
 d8_b9:
 	ld hl,0a1b9h
 	call copy_80
@@ -1849,7 +1855,7 @@ put_slot:
 	ldi
 	pop hl
 	ld a,(hl)
-	cp 008h
+	cp boss_pettrovich
 	ret nz
 	ld a,(0d88bh)
 	inc a
@@ -1868,8 +1874,11 @@ put_slot:
 ; 6CDFh. Returns. The D800h dispatch uses this for the kinds that copy nothing.
 d8_ret:
 	ret
-; 6CE0h. Sets D7E1h bit 4 when CA64h or CAA9h is set, then runs the alert unless a blocker is set. With phase clear, a radar column restart counts radar_count down and plays sfx_radar while the result is at least 2.
-al_bit:
+; 6CE0h. Sets D7E1h bit 4 when CA64h or CAA9h is set. With phase clear, erases
+; nothing here: sweep_step already put the floor back, and this pass plots
+; the dots at the new positions. While radar_count is at least 2, a restart
+; of the column counts it down, plays sfx_radar, and draws the sweep line.
+radar_pass:
 	ld a,(0ca64h)
 	ld hl,0caa9h
 	or (hl)
@@ -1881,7 +1890,7 @@ res_4:
 	res 4,(hl)
 al_go:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
 	ld a,(0ca1ch)
 	and a
@@ -1891,16 +1900,16 @@ al_go:
 	ret nz
 	xor a
 al_run:
-	ld (0e206h),a
+	ld (dot_clear),a
 	ld a,(0e1d0h)
 	and a
 	ret nz
-	ld a,(0cabah)
+	ld a,(frame_done)
 	and a
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
-	jp nz,phase_c
+	jp nz,blink_corners
 	ld a,(0ca64h)
 	and a
 	ret nz
@@ -1913,42 +1922,42 @@ al_run:
 	ld a,(0caa9h)
 	and a
 	ret nz
-	ld hl,0e20bh
+	ld hl,dot_wait
 	ld a,(hl)
 	and a
 	jr nz,al_2
-	call pos_65
-	call near_ce
-	call step_d8
-	call mark_07
+	call plot_snake
+	call plot_near
+	call plot_bosses
+	call plot_fixed
 al_2:
-	ld a,(0e206h)
+	ld a,(dot_clear)
 	and a
 	ret nz
 	ld a,(radar_count)
 	cp 002h
 	ret c
-	ld hl,0e203h
+	ld hl,sweep_col
 	ld c,(hl)
 	ld a,c
 	dec a
-	jr nz,dec_7a
-	ld a,(0e206h)
+	jr nz,sweep_line
+	ld a,(dot_clear)
 	and a
-	jr nz,dec_7a
+	jr nz,sweep_line
 	ld hl,radar_count
 	dec (hl)
 	ld a,(hl)
 	cp 002h
 	ret c
 	call sfx_radar
-dec_7a:
-	call sweep_xy
+sweep_line:
+	call sweep_pos
 	ld c,00ch
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	jp line_y
-; 6D6Eh. The radar column. HL is Y 17h and X = C plus C plus C3h, and B is 38h.
-sweep_xy:
+; 6D6Eh. Column C of the sweep. Y is 17h, X is C*2+C3h, and the height in B is 38h.
+sweep_pos:
 	ld l,017h
 	ld a,c
 	add a,a
@@ -1956,19 +1965,21 @@ sweep_xy:
 	ld h,a
 	ld b,038h
 	ret
-; 6D78h. Returns when equipped_item is 2, CA1Ch is set, or phase is set. Steps the alert counter, or starts it.
-al_tick:
+; 6D78h. One frame of the sweep. The binoculars, CA1Ch, and an alert skip it.
+; The column copies across while radar_count is at least 1. Once dot_wait
+; hits 0, the dots are put back to the floor before the actors move.
+sweep_step:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
 	ld a,(0ca1ch)
 	and a
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret nz
-	call bar_7a
-	ld hl,0e20bh
+	call sweep_copy
+	ld hl,dot_wait
 	ld a,(hl)
 	and a
 	jr z,arm_1
@@ -1981,9 +1992,11 @@ arm_1:
 hl_0:
 	ld (hl),000h
 	ret
-; 6D9Ch. Steps the bar counter at E202h while radar_count is at least 1, then copies the bar.
-bar_7a:
-	ld a,(0cabah)
+; 6D9Ch. Step sweep_col while radar_count is at least 1, then copy that
+; 2-pixel column from the other page onto vram_page. The clean picture
+; is on the other page, so the column wipes whatever the dots drew.
+sweep_copy:
+	ld a,(frame_done)
 	and a
 	ret nz
 	ld hl,radar_count
@@ -1991,7 +2004,7 @@ bar_7a:
 	cp 001h
 	ret c
 	call z,hl_0
-	ld hl,0e202h
+	ld hl,sweep_dir
 	ld a,(hl)
 	inc hl
 	ld c,(hl)
@@ -2012,35 +2025,38 @@ dec_c:
 	dec hl
 	ld (hl),000h
 do_bar:
-	call sweep_xy
+	call sweep_pos
 	ld bc,0023ch
 hmm_1:
 	ld d,h
 	ld e,l
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and a
 	ld a,001h
 	jr z,a_4
 	ld a,004h
 a_4:
 	jp hmmm
-a_7:
+plot_white:
 	ld d,a
 	ld a,007h
-a_0:
+plot_color:
 	ld e,000h
-	jp 04840h
-; 6DE4h. Turns the cell in E and the cell in D into a pixel point in HL.
-xy_cell:
+	jp pset
+; 6DE4h. E is a pos_y byte and D is a pos_x byte. HL comes back as the
+; pixel inside one radar room: H is X, L is Y, each 0 through 17.
+pos_radar:
 	ld a,e
-	call cell_n
+	call axis_pixel
 	ld l,b
 	ld a,d
-	call cell_n
+	call axis_pixel
 	ld h,b
 	ret
-; 6DEFh. Turns a cell byte into a pixel band in B.
-cell_n:
+; 6DEFh. One position byte becomes a pixel in B, 0 through 17.
+; Bits 7-5 are the metatile, and each metatile is 3 pixels.
+; The low 5 bits pick which pixel: 0-7 the left, 8-23 the center, 24-31 the right.
+axis_pixel:
 	ld c,a
 	rlca
 	rlca
@@ -2059,57 +2075,61 @@ cell_n:
 	ret c
 	inc b
 	ret
-cell_n_loop:
-	rla
-	call nz,0d717h
-	rla
-	jp pe,0c42ah
-	ld hl,(02ad7h)
-	jp pe,0c43dh
-	dec a
-	rst 10h
-	dec a
-	jp pe,0a93ah
-	jp z,0c0a7h
-; 6E1Ch. Returns carry when the pager is 12h, or when D654h is set and gfx_id is 29h or equipped_item is 8.
-gate_12:
-	ld a,(0ca4ah)
-	cp 012h
+; 6E05h. Top-left of each of the nine radar cells. The low byte is Y and the
+; high byte is X. North is the first row and west is the first column.
+; The cells are 19 pixels apart, so an 18-pixel picture leaves the grid line.
+radar_origin:
+	defw 0c417h, 0d717h, 0ea17h
+	defw 0c42ah, 0d72ah, 0ea2ah
+	defw 0c43dh, 0d73dh, 0ea3dh
+; 6E17h. CAA9h set returns with carry clear, and the mine walkers stop.
+; Otherwise falls into mine_carry.
+mine_gate:
+	ld a,(0caa9h)
+	and a
+	ret nz
+; 6E1Ch. Carry when the mines belong on the radar: pager 12h, or D654h
+; set and either gfx_id is 29h or the mine detector is equipped.
+mine_carry:
+	ld a,(pager_index)
+	cp zone_prison_b3
 	jr z,carry_g
 	ld a,(0d654h)
 	and a
 	ret z
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 029h
 	jr z,carry_g
 	ld a,(equipped_item)
-	cp 008h
+	cp equip_detector
 	jr z,carry_g
 	or a
 	ret
 carry_g:
 	scf
 	ret
-; 6E3Ah. Calls 6E17h. On carry, sets D4E5h, walks the CC80h slots, and clears D4E5h.
-arm_4e:
-	call 06e17h
+; 6E3Ah. On carry from mine_gate, draws every mine on the hidden page.
+; D4E5h makes mine_dot skip the visible page, so the flip can show them.
+stage_mines:
+	call mine_gate
 	ret nc
 	ld hl,0d4e5h
 	ld (hl),001h
 	push hl
-	call clr_e6
+	call draw_mines
 	pop hl
 	ld (hl),000h
 	ret
-; 6E4Bh. Stores 1 at E206h and walks the CC80h slots.
-set_e6:
+; 6E4Bh. dot_clear becomes 1 and every mine slot is drawn, which puts the floor back.
+clear_mines:
 	ld a,001h
-	jr e6_go
-; 6E4Fh. Clears E206h and walks the 30h slots at CC80h.
-clr_e6:
+	jr mines_go
+; 6E4Fh. dot_clear stays 0. The 30h slots at CC80h are drawn in white.
+; active_6e4 takes this path when the mine detector is equipped.
+draw_mines:
 	xor a
-e6_go:
-	ld (0e206h),a
+mines_go:
+	ld (dot_clear),a
 	ld a,(0caa9h)
 	and a
 	ret nz
@@ -2118,24 +2138,27 @@ e6_go:
 cc_n:
 	push hl
 	push bc
-	call near_cc
+	call mine_dot
 	pop bc
 	pop hl
 	ld a,008h
 	call add_hl_a
 	djnz cc_n
 	ret
-; 6E6Ch. Stores 1 at E206h and walks the CC80h slots when gate_12 returns carry.
-walk_1:
+; 6E6Ch. One slot, HL on entry. dot_clear is 1, so the dot is removed.
+; clear_iy calls this as a mine slot is wiped. mine_gate must carry.
+erase_mine:
 	ld a,001h
-	jr e6_0
+	jr mine_go
 	xor a
-e6_0:
-	ld (0e206h),a
-	call 06e17h
+mine_go:
+	ld (dot_clear),a
+	call mine_gate
 	ret nc
-; 6E78h. When the slot's cell is within 1 of the player, draws it. E206h selects the color.
-near_cc:
+; 6E78h. Byte 0 of the slot is 1 or 4. The cell has to be inside the
+; nine screens. White when drawing. Color 0 when dot_clear is set,
+; which punches black over a wall until the sweep copies it back.
+mine_dot:
 	ld a,(hl)
 	cp 004h
 	jr z,cc_ok
@@ -2149,62 +2172,68 @@ cc_ok:
 	ld d,(hl)
 	inc hl
 	ld b,(hl)
-	ld a,(0ca50h)
+	ld a,(cell0)
 	sub b
 	inc a
 	cp 003h
 	ret nc
 	inc hl
 	ld c,(hl)
-	ld a,(0ca51h)
+	ld a,(cell1)
 	sub c
 	inc a
 	cp 003h
 	ret nc
 	push bc
-	call xy_cell
+	call pos_radar
 	pop bc
-	call dir_w
-	ld a,(0ca42h)
+	call add_origin
+	ld a,(vram_page)
 	xor 001h
 	ld d,a
-	ld a,(0e206h)
+	ld a,(dot_clear)
 	and a
 	ld a,007h
 	jr z,a_0b
 	xor a
 a_0b:
 	push af
-	call jp_4840_e0
+	call plot_dot
 	pop bc
 	ld a,(0d4e5h)
 	and a
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret nz
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,b
-; 6EC3h. Clears E and jumps to 4840h with D and A as set.
-jp_4840_e0:
+; 6EC3h. D is the page and A is the color. HL is the pixel. One PSET.
+plot_dot:
 	ld e,000h
-	jp 04840h
-	call hmmv_ee
+	jp pset
+; 6EC8h. The nine screens around Snake, on the page that is not vram_page.
+; North is up. The center cell is his. A byte at or above the limit is
+; left as the EEh fill: no room there. The exterior keeps only the low
+; screen ids, so its north row stays blank. The tower exterior keeps
+; ids below 3. Every other floor takes a byte below 80h.
+radar_rooms:
+	call fill_radar
 	ld hl,08000h
-	ld a,(0ca4ah)
-	sub 00bh
+	ld a,(pager_index)
+	sub zone_tower_floor_1
 	cp 006h
 	jr nc,have_h
-	ld hl,band_6
+	ld hl,tower_pic
 	call add_hl_a
 	ld a,(hl)
-	call mul_a
+	call times_29
 	ld de,08000h
 	add hl,de
 have_h:
-	ld (0ca9eh),hl
-	ld hl,(0ca50h)
+	ld (radar_base),hl
+	ld hl,(cell0)
 	inc l
 	ld a,l
 	add a,a
@@ -2234,18 +2263,18 @@ col3:
 	ld a,(0caa9h)
 	and a
 	jr nz,next_e
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	and a
 	ld c,00ah
 	jr z,cmp_c
-	cp 009h
+	cp zone_tower_exterior
 	ld c,003h
 	jr z,cmp_c
 	ld c,080h
 cmp_c:
 	ld a,(hl)
 	cp c
-	call c,blit_ee
+	call c,blit_room
 next_e:
 	pop hl
 	pop de
@@ -2255,24 +2284,27 @@ next_e:
 	djnz col3
 	pop hl
 	ld a,l
-	sub 010h
+	sub 010h                        ; next row south
 	ld l,a
 	pop bc
 	djnz row3
 	ret
-band_6:
+; Screen index where each tower floor's pictures start. Floors 0Bh-10h
+; are packed as one run, so a move between them does not pack again.
+tower_pic:
 	defb 000h, 009h, 012h, 019h, 01fh, 024h
-; 6F41h. Fills the 38h square at (C4h, 17h) with EEh on the other page.
-hmmv_ee:
-	ld a,(0ca42h)
+; 6F41h. The radar interior, 38h by 38h at (C4h, 17h), color EEh.
+; That is the wall color, so a missing neighbor has no floor.
+fill_radar:
+	ld a,(vram_page)
 	xor 001h
 	ld d,a
 	ld a,0eeh
 	ld hl,0c417h
 	ld bc,03838h
 	jp hmmv
-; 6F52h. Returns A times 29h in HL.
-mul_a:
+; 6F52h. HL = A * 29h, the packed-screen stride.
+times_29:
 	ld l,a
 	ld h,000h
 	ld b,h
@@ -2287,25 +2319,26 @@ mul_a:
 	add hl,bc
 	add hl,de
 	ret
-; 6F61h. Copies the 12h square for this cell from the page-2 map onto (E0h, 0).
-blit_ee:
+; 6F61h. Screen id in A, radar cell in E. Expand that picture and copy
+; the 18 by 18 block onto the cell. A gfx_id room is taken from 8C00h.
+blit_room:
 	push de
-	call mul_a
-	ld a,(0ca76h)
+	call times_29
+	ld a,(gfx_id)
 	and a
-	ld bc,(0ca9eh)
+	ld bc,(radar_base)
 	jr z,bc_8c
 	ld bc,08c00h
 bc_8c:
 	add hl,bc
-	call slot_pg
+	call expand_room
 	pop de
 	ld a,e
-	ld hl,cell_n_loop
+	ld hl,radar_origin
 	call lookup_word
 	ex de,hl
 	ld hl,000e0h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and a
 	ld b,010h
 	jr z,b_0
@@ -2314,8 +2347,9 @@ b_0:
 	ld a,b
 	ld bc,01212h
 	jp lmmm
-; 6F93h. Maps C386h into page 2, expands the 12h by 0Eh bits at HL into EA00h, and writes them to VRAM.
-slot_pg:
+; 6F93h. Map the RAM slot at C386h into page 2 and expand the picture at HL.
+; 18 rows of 18 pixels land at VRAM 7000h, which is (0, E0h) on page 0.
+expand_room:
 	push hl
 	ld a,(0c386h)
 	ld h,080h
@@ -2323,7 +2357,7 @@ slot_pg:
 	di
 	pop hl
 	ld bc,02c0eh
-	call pack_ea
+	call expand_bits
 	ld a,(0c388h)
 	call WSLREG
 	ei
@@ -2340,8 +2374,9 @@ row12:
 	pop bc
 	djnz row12
 	ret
-; 6FC4h. Expands B rows of C bytes at HL into the nibbles at EA00h.
-pack_ea:
+; 6FC4h. B bytes of 1bpp at HL become 4bpp at EA00h.
+; A set bit is nibble C, the wall. A clear bit is 0Fh, the floor.
+expand_bits:
 	ld de,0ea00h
 col_ea:
 	push bc
@@ -2371,9 +2406,13 @@ nib_2:
 	pop bc
 	djnz col_ea
 	ret
-; 6FEAh. Steps the phase color and paints the two rectangles from box_a and box_b.
-phase_c:
-	ld hl,0e209h
+; 6FEAh. The alert corners. blink_wait counts down, then blink_phase
+; steps through 0..3 and the two brackets are painted again.
+; blink_phase 0 paints the northwest pair and blink_phase 2 paints
+; the southeast pair. Phase 1 uses CCh. Any other phase uses AAh.
+; A blink that does not match that bracket uses FFh.
+blink_corners:
+	ld hl,blink_wait
 	dec (hl)
 	ret nz
 	dec hl
@@ -2388,30 +2427,31 @@ phase_c:
 a_4b:
 	inc hl
 	ld (hl),a
-	ld hl,box_a
-	ld a,(0e208h)
+	ld hl,corner_nw
+	ld a,(blink_phase)
 	and a
 	ld c,0ffh
 	jr nz,c_go2
-	ld a,(0ca5fh)
+	ld a,(phase)
 	ld c,0cch
 	dec a
 	jr z,c_go2
 	ld c,0aah
 c_go2:
-	call paint_2
-	ld hl,box_b
-	ld a,(0e208h)
+	call paint_pair
+	ld hl,corner_se
+	ld a,(blink_phase)
 	cp 002h
 	ld c,0ffh
-	jr nz,paint_2
-	ld a,(0ca5fh)
+	jr nz,paint_pair
+	ld a,(phase)
 	ld c,0cch
 	dec a
-	jr z,paint_2
+	jr z,paint_pair
 	ld c,0aah
-; 702Ch. Paints the two rectangles at HL in color C on vram_page.
-paint_2:
+; 702Ch. Two rectangles at HL, color C, on vram_page.
+; Each record is X, Y, width, height.
+paint_pair:
 	ld a,c
 	ld b,002h
 box_n:
@@ -2428,7 +2468,7 @@ box_n:
 	push hl
 	ex de,hl
 	ex af,af'
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ex af,af'
 	call hmmv
@@ -2437,113 +2477,129 @@ box_n:
 	pop af
 	djnz box_n
 	ret
-box_a:
+; Northwest bracket, then the southeast one. Each is two rectangles.
+corner_nw:
 	defb 0c4h, 017h, 018h, 006h, 0c4h, 01dh, 006h, 012h
-box_b:
+corner_se:
 	defb 0e4h, 049h, 018h, 006h, 0f6h, 037h, 006h, 012h
-; 705Ah. Stores the player position unless CA65h is set, and draws the marker on the bar.
-pos_65:
+; 705Ah. Snake's dot. State 11h returns. near_id keeps the saved point,
+; which is where he stood outside the truck. Otherwise pos_y and pos_x
+; are stored. The dot is red, only while bit 2 of tick is set, and
+; edge_id leaves it off. dot_clear copies 2 by 1 back from the other page.
+plot_snake:
 	ld a,(player_state)
 	cp 011h
 	ret z
-	ld a,(0ca65h)
+	ld a,(near_id)
 	and a
 	jr nz,have_p
-	ld a,(0cb03h)
-	ld (0e204h),a
-	ld a,(0cb05h)
-	ld (0e205h),a
+	ld a,(pos_y)
+	ld (radar_y),a
+	ld a,(pos_x)
+	ld (radar_x),a
 have_p:
-	ld de,(0e204h)
-	call xy_cell
-	ld de,0d72ah
+	ld de,(radar_y)
+	call pos_radar
+	ld de,0d72ah                    ; center cell of radar_origin
 	add hl,de
-	ld a,(0e206h)
+	ld a,(dot_clear)
 	and a
 	jr nz,bc_21
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 004h
 	ret z
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	and a
 	ret nz
-	ld e,00ah
+	ld e,00ah                       ; red, palette 0Ah
 	ld a,e
 	ld e,000h
-	jp 04840h
+	jp pset
 bc_21:
 	ld bc,00201h
 	jp hmm_1
-; 70A0h. Walks the actors at CE00h and draws the one whose cell is within 1 of the player.
-near_ce:
+; 70A0h. The CE00h actors inside the nine screens. Fast pigeons, kind 18h,
+; and naval mines are not dots. near_id cuts the walk from 24 slots to 20.
+; On the zone map field_1b must be 0. In a gfx_id room it must be 1,
+; and kind_unknown_09 is left out of those rooms.
+plot_near:
 	ld ix,0ce00h
-	ld a,(0ca65h)
+	ld a,(near_id)
 	and a
 	ld b,018h
 	jr z,ce_n
 	ld b,014h
 ce_n:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	ld c,a
 	and a
 	jr z,ce_nx
-	cp 017h
+	cp kind_pigeon_fast
 	jr z,ce_nx
-	cp 018h
+	cp kind_unknown_18
 	jr z,ce_nx
-	cp 013h
+	cp kind_naval_mine
 	jr z,ce_nx
-	cp 008h
+	cp kind_unknown_08
 	jr nz,k_8
 	ld a,(0d441h)
 	and a
 	jr nz,ce_nx
 k_8:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	ld d,a
 	and a
-	ld a,(ix+01bh)
+	ld a,(ix+actor.field_1b)
 	jr z,k_9
 	dec a
 	jr nz,ce_nx
 	ld e,a
-	ld a,(ix+000h)
-	cp 009h
+	ld a,(ix+actor.kind)
+	cp kind_unknown_09
 	ld a,e
 	jr nz,k_9
 	ld a,d
-	cp 018h
+	cp 018h                        ; 18h falls through with A still set
 	jr nz,ce_nx
 k_9:
 	and a
 	jr nz,ce_nx
-	ld a,(0ca50h)
-	sub (ix+00ah)
+	ld a,(cell0)
+	sub (ix+actor.cell0)
 	inc a
 	cp 003h
 	jr nc,ce_nx
-	ld a,(0ca51h)
-	sub (ix+00bh)
+	ld a,(cell1)
+	sub (ix+actor.cell1)
 	inc a
 	cp 003h
 	exx
-	call c,spr_ix
+	call c,plot_one
 	exx
 ce_nx:
 	ld de,00040h
 	add ix,de
 	djnz ce_n
 	ret
-; 710Ah. Stores 1 at E206h and falls into spr_ix.
-set_206:
+; 710Ah. dot_clear becomes 1, then the actor at IX is drawn, which
+; copies the floor back over the dot. id_a3 takes this when CA86h drops.
+restore_actor:
 	ld a,001h
-	ld (0e206h),a
-; 710Fh. Draws the actor at IX. A D800h slot uses its state to shift the point.
-spr_ix:
-	ld d,(ix+005h)
-	ld e,(ix+003h)
+	ld (dot_clear),a
+; 710Fh. One actor. H and L come back as the radar pixel.
+; A slot at or above D800h is shifted: boss_heli in state 3 or more
+; loses one metatile on both axes, and a pixel past the first room
+; is pulled back by 19h so it stays inside the nine cells.
+; On a D800 slot, boss_black_color below state 3 is red.
+; boss_red_blaster at state 9 or above is not drawn, and every lower
+; state is white. kind_camera blinks with bit 2 of tick.
+; Anything else is white. A pixel whose Y lands below 16h is left off.
+; dot_clear copies 2 by 1 back from the other page.
+plot_one:
+	ld d,(ix+actor.pos_x)
+	ld e,(ix+actor.pos_y)
 	push hl
 	push de
 	push ix
@@ -2555,13 +2611,13 @@ spr_ix:
 	ld c,000h
 	jr c,adj_20
 	ld c,001h
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 020h
 	ret nc
-	ld a,(ix+000h)
-	cp 001h
+	ld a,(ix+actor.kind)
+	cp boss_heli
 	jr nz,adj_20
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 003h
 	jr c,adj_20
 	ld a,d
@@ -2572,7 +2628,7 @@ spr_ix:
 	ld e,a
 adj_20:
 	push bc
-	call xy_cell
+	call pos_radar
 	pop bc
 	ld a,c
 	and a
@@ -2590,25 +2646,25 @@ sub_x:
 	ld l,a
 sub_y:
 	push bc
-	call cell_bc
+	call load_cell
 	pop bc
 	ld a,l
 	cp 016h
 	ret c
-	ld a,(0e206h)
+	ld a,(dot_clear)
 	and a
 	jp nz,bc_21
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld b,a
 	ld a,c
 	and a
 	jr z,k_15
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	ld c,a
-	ld a,(ix+000h)
-	cp 003h
+	ld a,(ix+actor.kind)
+	cp boss_black_color
 	jr z,k_36
-	cp 006h
+	cp boss_red_blaster
 	jr nz,k_15
 	ld a,c
 	cp 009h
@@ -2619,25 +2675,26 @@ k_36:
 	cp 003h
 	jr nc,k_15
 	ld d,b
-	ld a,00ah
-	jp a_0
+	ld a,00ah                       ; red, the same dot as Snake
+	jp plot_color
 k_15:
-	ld a,(ix+000h)
-	cp 015h
+	ld a,(ix+actor.kind)
+	cp kind_camera
 	jr nz,do_a
-	ld a,(0ca03h)
-	and 004h
+	ld a,(tick)
+	and 004h                       ; the camera sprite is drawn on this bit
 	ret z
 do_a:
 	ld a,b
-	jp a_7
-; 71A6h. Loads the actor's cell and falls into dir_w.
-cell_bc:
-	ld b,(ix+00ah)
-	ld c,(ix+00bh)
-; 71ACh. Picks a word from the table at 6E05h by which side of the player the cell is on, and adds it to DE.
-dir_w:
-	ld a,(0ca50h)
+	jp plot_white
+; 71A6h. The actor's cell, then the radar cell that cell falls in.
+load_cell:
+	ld b,(ix+actor.cell0)
+	ld c,(ix+actor.cell1)
+; 71ACh. Add the origin of whichever of the nine cells this one is.
+; North and west come out low, so the first word is the northwest cell.
+add_origin:
+	ld a,(cell0)
 	cp b
 	ld b,000h
 	jr c,b_set
@@ -2647,7 +2704,7 @@ dir_w:
 b_set:
 	inc b
 	inc b
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp c
 	jr c,b_y
 	ex af,af'
@@ -2658,7 +2715,7 @@ b_set:
 b_y:
 	ex de,hl
 	ld a,b
-	ld hl,cell_n_loop
+	ld hl,radar_origin
 	call lookup_word
 	ld a,h
 	add a,d
@@ -2667,9 +2724,10 @@ b_y:
 	add a,e
 	ld l,a
 	ret
-; 71D7h. Steps the D800h slots, or the one slot at D860h when gfx_id is set.
-step_d8:
-	ld a,(0ca76h)
+; 71D7h. The D800h bosses inside the nine screens. A gfx_id room
+; has the one slot at D860h. The map walks the first three.
+plot_bosses:
+	ld a,(gfx_id)
 	and a
 	ld ix,0d800h
 	ld b,003h
@@ -2678,62 +2736,65 @@ step_d8:
 	ld b,001h
 d8_i:
 	push bc
-	call near_d8
+	call boss_dot
 	ld bc,00020h
 	add ix,bc
 	pop bc
 	djnz d8_i
 	ret
-; 71F6h. Draws the slot when its cell is within 1 of the player.
-near_d8:
-	ld a,(ix+000h)
+; 71F6h. One boss, if its cell is inside the nine screens.
+; boss_night_sight is skipped while CA3Ch is clear. boss_predator
+; is skipped while field_14 is set. boss_heli in an early state, and
+; boss_metal_gear, are a block of strokes instead of one pixel.
+boss_dot:
+	ld a,(ix+actor.kind)
 	and a
 	ret z
 	ld a,(0ca3ch)
 	and a
 	jr nz,k_5
-	ld a,(ix+000h)
-	cp 005h
+	ld a,(ix+actor.kind)
+	cp boss_night_sight
 	ret z
 k_5:
-	ld a,(ix+000h)
-	cp 007h
+	ld a,(ix+actor.kind)
+	cp boss_predator
 	jr nz,k_7
-	ld a,(ix+014h)
+	ld a,(ix+actor.field_14)
 	and a
 	ret nz
 k_7:
-	ld a,(0ca50h)
-	sub (ix+00ah)
+	ld a,(cell0)
+	sub (ix+actor.cell0)
 	inc a
 	cp 003h
 	ret nc
-	ld a,(0ca51h)
-	sub (ix+00bh)
+	ld a,(cell1)
+	sub (ix+actor.cell1)
 	inc a
 	cp 003h
 	ret nc
-	ld a,(ix+000h)
-	cp 002h
+	ld a,(ix+actor.kind)
+	cp boss_metal_gear
 	jr z,k_2
-	cp 001h
-	jp nz,spr_ix
-	ld a,(ix+001h)
+	cp boss_heli
+	jp nz,plot_one
+	ld a,(ix+actor.state)
 	cp 004h
-	jp nc,spr_ix
+	jp nc,plot_one
 	ld de,05000h
 	jr draw_it
 k_2:
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	sub 010h
 	ld d,a
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	sub 030h
 	ld e,a
 draw_it:
-	call xy_cell
-	call cell_bc
-	ld a,(0e206h)
+	call pos_radar
+	call load_cell
+	ld a,(dot_clear)
 	and a
 	jp nz,bc_45
 	ld bc,00307h
@@ -2741,7 +2802,7 @@ line_5:
 	push hl
 	push bc
 	ld b,005h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	call line_y
 	pop bc
 	pop hl
@@ -2751,12 +2812,13 @@ line_5:
 bc_45:
 	ld bc,00405h
 	jp hmm_1
-; 7272h. When cell1 is 7 and gfx_id is 26h or 2Ah, draws the mark unless the D7D3h or D7D5h bit is set.
-mark_07:
-	ld a,(0ca51h)
+; 7272h. A white dot at a fixed pixel in the east cell. cell1 must be 7.
+; Room 26h, unless D7D3h bit 6 or bit 5 is set. Room 2Ah, unless D7D5h bit 7 is set.
+plot_fixed:
+	ld a,(cell1)
 	cp 007h
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02ah
 	jr z,id_2a
 	cp 026h
@@ -2770,8 +2832,8 @@ mark_07:
 	ret nz
 	ld hl,0f334h
 do_mk:
-	ld a,(0ca42h)
-	jp a_7
+	ld a,(vram_page)
+	jp plot_white
 id_2a:
 	ld a,(0d7d5h)
 	and 080h
@@ -2859,7 +2921,7 @@ nz_b:
 	inc hl
 	djnz row_b
 	ret
-; 731Bh. Pager 1 uses the lists at B60Ch and B58Eh. Any other pager uses B492h or B510h, or the actor record when the byte is past 2.
+; 731Bh. Pager 1 uses the lists at B60Ch and B58Eh. Any other pager uses B492h or B510h, or the actor record when the byte is past 2. D selects the cell in radar_origin.
 put_grid:
 	ld a,(0ca4ah)
 	dec a
@@ -2884,7 +2946,7 @@ put_grid_skip2:
 	pop de
 	ld a,d
 	ex de,hl
-	ld hl,cell_n_loop
+	ld hl,radar_origin
 	call lookup_word
 	ex de,hl
 	inc e
@@ -2931,7 +2993,10 @@ clr_70_loop:
 	pop bc
 	djnz clr_70_loop
 	ret
-; 7389h. Stores D at D8E0h and walks the 16 cells at B709h, skipping the three indexes in the record. page_span 0 draws both pages.
+; 7389h. Zanzibar 4F screen 06h. Walks the 16 positions at tab_b709.
+; The three indexes in the dummy_trio record are the actors, so they are
+; not drawn. Each other spot gets a 2 by 4 mannequin and a wall stamp.
+; D selects the cell in radar_origin. page_span 0 draws both pages.
 col_d8:
 	ld a,d
 	ld (0d8e0h),a
@@ -2943,14 +3008,14 @@ col_d8:
 	inc hl
 	inc hl
 	ld e,(hl)
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	jr z,ff_3
 	ld c,0ffh
 	ld d,c
 	ld e,c
 ff_3:
-	ld hl,0b709h
+	ld hl,bank_38.tab_b709
 	ld b,010h
 cell_i:
 	push bc
@@ -2969,10 +3034,10 @@ cell_i:
 	inc hl
 	ld d,(hl)
 	push de
-	call xy_cell
+	call pos_radar
 	ex de,hl
 	ld a,(0d8e0h)
-	ld hl,cell_n_loop
+	ld hl,radar_origin
 	call lookup_word
 	add hl,de
 	ld a,(0ca42h)
@@ -3006,26 +3071,27 @@ skip_i:
 	inc hl
 	djnz cell_i
 	ret
-; 73F8h. Returns when equipped_item is 2. Otherwise draws the point in HL on the page in A.
+; 73F8h. Binoculars return. Otherwise the point in HL is drawn on the page in A.
 page_a7:
 	ld d,a
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ld a,d
 	ret z
-	jp a_7
-; 7403h. Returns unless the screen is 6. Blits a 2 by 4 list chosen from the low bit of 4256h.
+	jp plot_white
+; 7403h. Returns unless the screen is 6. Blits a 2 by 4 mannequin.
+; The low bit of rand_byte picks cells_b6c1 or cells_b6c9.
 scr6_bl:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	ret nz
 	ld hl,00200h
-	ld (0ca4ch),hl
-	call 04256h
+	ld (idx0),hl
+	call rand_byte
 	rra
-	ld hl,0b6c1h
+	ld hl,bank_38.cells_b6c1
 	jr c,tile_24
-	ld hl,0b6c9h
+	ld hl,bank_38.cells_b6c9
 ; 741Bh. Blits B by C 8-pixel tiles from HL at DE. The entry sets B to 2 and C to 4.
 tile_24:
 	ld bc,00204h
@@ -3051,15 +3117,17 @@ col_2:
 ids_16:
 	defb 005h, 006h, 001h, 002h, 007h, 008h, 003h, 004h
 	defb 009h, 00ah, 00dh, 00eh, 00fh, 00bh, 010h, 00ch
-; 7445h. Returns when equipped_item is 2 or the screen is not 6. Writes the map marks.
+; 7445h. Binoculars return. Any screen but 6 returns. Otherwise the wall stamp.
 scr6_mk:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	ret nz
-; 7451h. Writes three pairs of 80h through map_addr.
+; 7451h. Three rows of two cells of 80h, from the mannequin's top-left.
+; HL is left on the second cell, so adding 17h steps one row down.
+; On this screen a cell below 81h is blocked at lim0, and 80h is.
 map_80:
 	call map_addr
 	ld bc,00380h
@@ -3071,32 +3139,36 @@ pair_i:
 	call add_hl_a
 	djnz pair_i
 	ret
-; 7462h. Pager 4 with screen 6 enters col_d8. Pager 1 draws the screen-8 or screen-0Dh list.
+; 7462h. Zanzibar 4F screen 06h enters col_d8. Pager 1 draws the
+; screen-8 or screen-0Dh list. 0746Bh is the pager 1 entry.
 pic_pg:
-	ld a,(0ca4ah)
-	cp 004h
+	ld a,(pager_index)
+	cp zone_zanzibar_4f
 	jr z,pg_4b
 	dec a
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	dec a
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	and a
 	ret nz
 	ld hl,00706h
-	ld (0ca4ch),hl
-	ld a,(0ca4bh)
+	ld (idx0),hl
+	ld a,(screen_id)
 	cp 008h
 	jr z,scr_8
 	cp 00dh
 	ret nz
-	ld hl,0b729h
+; Screen 0Dh. Five figures. C+1 is how many leading ones use cells_b6d9.
+	ld hl,bank_38.tab_b729
 	ld bc,00501h
 	jr pic_i
+; Screen 08h. Ten figures, five with cells_b6d9 and then five with cells_b6d1.
 scr_8:
-	ld hl,0b733h
+	ld hl,bank_38.tab_b733
 	ld bc,00a04h
+; B counts the figures. C counts down, and the picture changes once it wraps.
 pic_i:
 	ld e,(hl)
 	inc hl
@@ -3107,9 +3179,9 @@ pic_i:
 	push de
 	ld a,c
 	rla
-	ld hl,0b6d1h
+	ld hl,bank_38.cells_b6d1
 	jr c,list_c
-	ld hl,0b6d9h
+	ld hl,bank_38.cells_b6d9
 list_c:
 	call tile_24
 	pop hl
@@ -3120,7 +3192,7 @@ list_c:
 	djnz pic_i
 	ret
 pg_4b:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 006h
 	ret nz
 	ld d,004h
@@ -4679,14 +4751,15 @@ n_lo:
 tri_t:
 	defb 000h, 000h, 000h, 000h, 001h, 001h, 002h, 002h
 	defb 003h, 004h, 005h, 005h, 006h, 006h, 007h, 007h
-; 7F25h. Pages bank 38, reads the record, counts CB74h up unless it is FFh, and pages bank 07.
+; 7F25h. Pages bank 38, reads one beam rectangle, counts beam_step up
+; unless it is FFh, and pages bank 07.
 page_38:
 	call page_a000_38
 	exx
 	call pick_a6
 	exx
 	push hl
-	ld hl,0cb74h
+	ld hl,beam_step
 	ld a,(hl)
 	cp 0ffh
 	jr z,no_ff
@@ -4694,14 +4767,18 @@ page_38:
 no_ff:
 	pop hl
 	jp page_a000_07
-; 7F3Bh. Pager 3 matches the screen at A5EAh. gfx_id 0Dh and 31h use their own lists. No match stores FFh at CB74h.
+; 7F3Bh. One beam rectangle per beam_step. Pager 3 matches screen_id
+; against screens_a5ea. gfx 0Dh uses idx_list_a623. gfx 31h cell1 6
+; (room 31 screen 1) uses idx_list_a60d. cell1 8 (screen 3) uses
+; idx_list_a618. No match stores FFh at beam_step. Returns E = Y,
+; D = X, L = len_y, H = len_x.
 pick_a6:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 003h
 	jr nz,not_3
 	ld b,000h
-	ld a,(0ca4bh)
-	ld hl,0a5eah
+	ld a,(screen_id)
+	ld hl,bank_38.screens_a5ea
 scr_i:
 	cp (hl)
 	jr z,got_s
@@ -4714,16 +4791,16 @@ scr_i:
 	jr c,scr_i
 	jr no_rec
 got_s:
-	ld hl,0a5edh
+	ld hl,bank_38.idx_words_a5ed
 	ld a,b
 	call lookup_word
 rec_i:
-	ld a,(0cb74h)
+	ld a,(beam_step)
 	call add_hl_a
 	ld a,(hl)
 	cp 0ffh
 	jr z,no_rec
-	ld hl,0a62eh
+	ld hl,bank_38.beam_recs
 	add a,a
 	add a,a
 	call add_hl_a
@@ -4737,21 +4814,21 @@ rec_i:
 	ld l,a
 	ret
 not_3:
-	ld hl,0a623h
-	ld a,(0ca76h)
+	ld hl,bank_38.idx_list_a623
+	ld a,(gfx_id)
 	cp 00dh
 	jr z,rec_i
-	ld hl,0a60dh
+	ld hl,bank_38.idx_list_a60d
 	cp 031h
 	jr nz,no_rec
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 006h
 	jr z,rec_i
-	ld hl,0a618h
+	ld hl,bank_38.idx_list_a618
 	cp 008h
 	jr z,rec_i
 no_rec:
-	ld hl,0cb74h
+	ld hl,beam_step
 	ld (hl),0ffh
 	ret
 ; 7FA0h. Toggles ix+2, then adds the ks_t pair for ix+3 onto the kind and the state.
