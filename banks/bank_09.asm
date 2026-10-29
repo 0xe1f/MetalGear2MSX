@@ -202,7 +202,7 @@ arm_96:
 	call 085a4h
 	ld hl,0d8a4h
 	call 08c42h
-	ld hl,0ca22h
+	ld hl,area_music
 	ld (hl),007h
 	jp 06b85h
 ; A163h. E040h set returns. Runs the equipped_item 2 steps. Bits 5 and 6 of D7D3h return. Otherwise clears DFD8h and may arm the record at 6070h.
@@ -918,7 +918,7 @@ h41_7:
 	call hmmv
 	call 06b12h
 	call 08e81h
-	ld hl,06b41h
+	ld hl,bgm_facility
 	ld (0ca19h),hl
 	ld hl,0ca18h
 	ld (hl),0ffh
@@ -1503,7 +1503,7 @@ g5_0:
 	call unpack_ff00
 	xor a
 	ld (0e25bh),a
-	call 06a6fh
+	call sfx_mg_shot
 	jr inc_5
 ; AAC6h. Adds 4 to E25Bh. Below E243h minus 10h it advances E041h, and otherwise jumps to spr_25.
 g5_1:
@@ -1912,7 +1912,7 @@ g5_t:
 g5_u:
 	ld hl,bank_32_33.slots_800c+34
 	jp run_42
-; ADC7h. Clears E040h, CAA0h, E248h, and E240h, stores 5 at CA22h, and jumps to 8E81h.
+; ADC7h. Clears E040h, CAA0h, E248h, and E240h, stores 5 at area_music, and jumps to 8E81h.
 g5_v:
 	call 08caah
 	call 08cf0h
@@ -1922,7 +1922,7 @@ g5_v:
 	ld (0e248h),a
 	ld (0e240h),a
 	ld a,005h
-	ld (0ca22h),a
+	ld (area_music),a
 	ld hl,0d7dah
 	set 0,(hl)
 	call load_by_id
@@ -2270,7 +2270,7 @@ g6_d:
 	call on_d8
 	ld hl,0d7e4h
 	set 4,(hl)
-	ld hl,0d7a3h
+	ld hl,codec_slots+3
 	ld (hl),076h
 	call 08e81h
 	ld hl,0ca18h
@@ -2520,7 +2520,7 @@ h7_d:
 	ld bc,00003h
 	ld a,080h
 	call fill_with
-	call stub_22
+	call sfx_select
 	xor a
 	ld (0e040h),a
 	inc a
@@ -2556,7 +2556,7 @@ dec_e4:
 	dec (hl)
 	ret nz
 	call 06b12h
-	jp 06b41h
+	jp bgm_facility
 ; B2D4h. Writes sixteen triples at E080h, stepping the first byte by 2 from 8Fh.
 row_80:
 	ld hl,0e080h
@@ -3026,7 +3026,7 @@ lay_90:
 	inc hl
 	ld (hl),001h
 	ld hl,pat_a0
-	ld de,0d7a0h
+	ld de,codec_slots
 	ld bc,00010h
 	ldir
 	ld hl,0d79ch
@@ -3035,21 +3035,21 @@ lay_90:
 	ld a,(0d7e4h)
 	and 078h
 	ret z
-	ld hl,0d7a0h
+	ld hl,codec_slots
 	ld b,066h
 	bit 3,a
 	call nz,put_b
 	bit 6,a
 	jr z,bit_5
-	ld hl,0d7a0h
+	ld hl,codec_slots
 	ld b,024h
 	call put_b
 bit_5:
-	ld hl,0d7a1h
+	ld hl,codec_slots+1
 	ld b,098h
 	bit 5,a
 	call nz,put_b
-	ld hl,0d7a3h
+	ld hl,codec_slots+3
 	ld b,076h
 	bit 4,a
 	ret z
@@ -3057,7 +3057,10 @@ bit_5:
 put_b:
 	ld (hl),b
 	ret
-; Saved contacts. Slot 0 is 85h (140.85). Slot 3 is 15h (140.15).
+; Saved contacts. Slot 0 is 85h (140.85, Campbell). Slot 3 is 15h (140.15, Holly).
+; lists_8037 has eight lists, so only slots 0-7 index a real one. Transmitting on
+; slot 9 (140.07) reads the word 00A1h past it. Tuning 07h is chk_be's radio. Slot 12 (00h) never hits, because hit_a0 skips 0.
+; A0h, A1h and A2h are not BCD, so step_90 never reaches slots 8, 10 and 11.
 pat_a0:
 	defb 085h,038h,040h,015h,093h,082h,051h,027h,0a0h,007h,0a1h,0a2h,000h,0ffh,0ffh,0ffh
 ; B68Eh. Clears the frame bytes, the sprites, and a strip at Y D8h.
@@ -3076,7 +3079,7 @@ wipe_68:
 	ld (0d79bh),a
 	ld (codec_leave),a
 	ld (0d7b5h),a
-	ld (0cabeh),a
+	ld (radio_on),a
 	ld (0caddh),a
 	ld (0ca86h),a
 	ld (0cb71h),a
@@ -3086,7 +3089,7 @@ wipe_68:
 	ld (0cabdh),a
 	ld (0e255h),a
 	ld (0d8a8h),a
-	ld a,(0ca22h)
+	ld a,(area_music)
 	ld (0cb7fh),a
 	ld hl,0cb5dh
 	ld b,000h
@@ -3243,11 +3246,11 @@ rst_f2:
 	call 08cf0h
 	call redraw_09
 	call try_64
-	ld hl,0ca22h
+	ld hl,area_music
 	ld a,(0cb7fh)
 	cp (hl)
 	jp nz,end_8b
-	ld hl,0cabeh
+	ld hl,radio_on
 	ld a,(hl)
 	or a
 	ld (hl),000h
@@ -3263,7 +3266,7 @@ rst_f2:
 	jp bgm_zanzibar
 ; B843h. CA64h set jumps to 6A11h.
 try_64:
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	or a
 	ret z
 	jp 06a11h
@@ -3349,7 +3352,7 @@ no_dir:
 	ld a,(freq_idx)
 	cp 009h
 	ret c
-	ld a,(0cabeh)
+	ld a,(radio_on)
 	or a
 	ret nz
 	ld a,(0ca08h)
@@ -3465,7 +3468,7 @@ h93_2:
 	ret c
 	ld hl,codec_step
 	ld (hl),009h
-	ld hl,(0d7b7h)
+	ld hl,(codec_script)
 	jp run_53
 ; B99Ah. DFECh set returns. 76h (Snake) returns. 7Ch returns when E040h is 3.
 ; Otherwise it saves codec_step and stores 0Ch. Holly is 78h, so her call
@@ -3475,7 +3478,7 @@ arm_0c:
 	ld a,(hl)
 	or a
 	ret nz
-	ld hl,(0d7b7h)
+	ld hl,(codec_script)
 	call 063afh
 	ld b,a
 	cp 076h
@@ -3809,7 +3812,7 @@ id_24:
 	ret z
 	set 6,(hl)
 	res 2,(hl)
-	ld hl,0d7a0h
+	ld hl,codec_slots
 	ld (hl),024h
 	ret
 ; BBD1h. E220h set returns. Otherwise it stores 30h at D7B6h and advances D793h.
@@ -3827,7 +3830,7 @@ h93_7:
 	dec (hl)
 	ret nz
 	call clr_9c
-	ld a,(0ca9ch)
+	ld a,(codec_hit)
 	or a
 	jr z,set_4
 	call box_98
@@ -3841,7 +3844,7 @@ set_4:
 ; BC00h. Clears CA9Ch. A hit in the D7A0h scan jumps to 63C0h.
 clr_9c:
 	xor a
-	ld (0ca9ch),a
+	ld (codec_hit),a
 	call scan_a0
 	ret nc
 	jp 063c0h
@@ -3856,7 +3859,7 @@ scan_a0:
 	ld a,(freq_frac)
 	ld c,a
 	ld b,010h
-	ld hl,0d7a0h
+	ld hl,codec_slots
 scan_22:
 	ld a,(hl)
 	cp c
@@ -3871,7 +3874,7 @@ hit_a0:
 	ret z
 	ld a,010h
 	sub b
-	ld (0d7beh),a
+	ld (codec_slot),a
 	scf
 	ret
 ; BC35h. Counts D7B6h down. D79Ah below 9 returns. Otherwise it sets DFECh and jumps to open_d0.
@@ -3886,7 +3889,7 @@ h93_8:
 	ret c
 	inc a
 	ld (0cb71h),a
-	ld hl,(0d7b7h)
+	ld hl,(codec_script)
 	call run_53
 	call inc_93
 	ld hl,0dfech
@@ -3917,7 +3920,7 @@ h93_a:
 	dec (hl)
 	ret nz
 	call box_98
-	ld hl,(0d7b7h)
+	ld hl,(codec_script)
 	call run_53
 	ld hl,codec_step
 	ld (hl),009h
@@ -4032,7 +4035,7 @@ bit_9a:
 	ld a,(freq_frac)
 	ld c,a
 	ld b,010h
-	ld hl,0d7a0h
+	ld hl,codec_slots
 scan_3f:
 	ld a,(hl)
 	cp c
@@ -4152,7 +4155,7 @@ box_98:
 	jp hmmv
 ; BDFAh. CABEh set returns. On even ticks it copies a 20h by 1 row from the other page.
 pull_bc:
-	ld a,(0cabeh)
+	ld a,(radio_on)
 	or a
 	ret nz
 	ld a,(0ca03h)
@@ -4168,7 +4171,7 @@ pull_bc:
 	jp hmmm_from_other
 ; BE14h. CABEh set returns. On even ticks it increments D7BCh and wraps at 30h.
 inc_bc:
-	ld a,(0cabeh)
+	ld a,(radio_on)
 	or a
 	ret nz
 	ld a,(0ca03h)
@@ -4183,7 +4186,7 @@ inc_bc:
 	ret
 ; BE29h. CABEh set returns. On even ticks it copies a 20h by 1 row onto vram_page.
 push_bc:
-	ld a,(0cabeh)
+	ld a,(radio_on)
 	or a
 	ret nz
 	ld a,(0ca03h)
@@ -4293,7 +4296,7 @@ sub_b:
 	ld hl,off_d0
 	call add_hl_a
 	ld a,(hl)
-	ld hl,0d7a0h
+	ld hl,codec_slots
 	call add_hl_a
 	ld a,(hl)
 	ld (freq_frac),a
@@ -4304,12 +4307,12 @@ clr_d0:
 	ret
 ; BEDFh. CB70h or CABEh set returns. freq_idx of 1 plays sfx_freq.
 ; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. near_take
-; plays that id too, so the stem stays stub_2e. Either step stores 1 at CB77h.
+; plays that id too (sfx_transceiver_cutoff). Either step stores 1 at CB77h.
 chk_77:
 	ld a,(0cb70h)
 	or a
 	ret nz
-	ld a,(0cabeh)
+	ld a,(radio_on)
 	or a
 	ret nz
 	ld hl,0cb77h
@@ -4326,7 +4329,7 @@ chk_77:
 	or a
 	ret nz
 	ld (hl),001h
-	jp stub_2e
+	jp sfx_transceiver_cutoff
 one_77:
 	ld a,(hl)
 	or a
@@ -4366,14 +4369,18 @@ set_70:
 	ld (hl),a
 	ld (0cb72h),a
 	jp stub_29
-; BF42h. freq_frac of 7 sets CABEh and runs the tick dispatch. 66h returns.
+; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets CABEh
+; once and go_tick plays a song picked by tick. freq_idx then follows the
+; driver's C58Eh through tab_9a. A live boss probe (probe_09), row_lock,
+; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
+; clears CABEh and end_8b restores the area song. 66h returns.
 chk_be:
-	call 07b8dh
-	ld hl,0cabeh
+	call probe_09
+	ld hl,radio_on
 	ld a,b
 	or a
 	jr nz,clr_be
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	or a
 	jr nz,clr_be
 	ld a,(0ca76h)

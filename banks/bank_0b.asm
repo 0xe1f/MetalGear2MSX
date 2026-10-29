@@ -1407,7 +1407,7 @@ d634:
 	ld a,(suppressor)
 	or a
 	jp z,sfx_shot
-	jp 06afeh
+	jp sfx_shot_silenced
 ; AA1Bh. dir minus one, times 8, plus D751h, selects a byte of dir_t. The four bytes 8F63h returns are stored in the dpos words.
 byte_8:
 	ld a,(0cb0eh)
@@ -1460,7 +1460,7 @@ kind_6:
 	jr nz,set_6
 	ld a,(0ca4bh)
 	cp 008h
-	jp z,stub_5c
+	jp z,sfx_refuse
 set_6:
 	ld a,(ix+000h)
 	cp 006h
@@ -1500,14 +1500,15 @@ dir_n:
 	ld a,001h
 	ld (0cacfh),a
 	ret
-; AADAh. Pager 12h, screen 8, jumps to 6C77h. Otherwise marks the actor at CB80h kind 8, aligned to pos_y plus CB43h and to pos_x, and jumps to 6A8Bh.
+; AADAh. Pager 12h, screen 8, jumps to 6C77h. Otherwise marks the actor at CB80h kind 8, aligned to pos_y plus CB43h and to pos_x, and jumps to sfx_squeak.
+; This is held_cb's weapon_mouse (Jerry 2) entry.
 kind_8:
 	ld a,(0ca4ah)
 	cp 012h
 	jr nz,set_8
 	ld a,(0ca4bh)
 	cp 008h
-	jp z,stub_5c
+	jp z,sfx_refuse
 set_8:
 	ld ix,0cb80h
 	ld a,(ix+000h)
@@ -1538,7 +1539,7 @@ set_8:
 	ld (ix+00bh),a
 	ld hl,0bebch
 	call 08f4eh
-	jp 06a8bh
+	jp sfx_squeak
 ; AB37h. Flips byte 0Fh every other tick. pos_y or pos_x past C0h, a blocked probe, or the pager-6 limit clears the actor or turns it.
 walk_8:
 	call tog_e
@@ -1747,7 +1748,7 @@ arm_7:
 	jr nz,arm_7_skip
 	ld a,(0ca4bh)
 	cp 008h
-	jp z,stub_5c
+	jp z,sfx_refuse
 arm_7_skip:
 	ld a,(0dff8h)
 	or a
@@ -1891,7 +1892,7 @@ s4_3:
 	ret nc
 	jr clr_k
 ; ADC0h. The camouflage mat. D7DAh bit 0 clear, dir at or above 3,
-; a taken D760h slot, or arm_76 carry refuses it with stub_5c.
+; a taken D760h slot, or arm_76 carry refuses it with sfx_refuse.
 ; A free slot sets D752h and plays song 17h. The mine and the
 ; plastic explosive play that same id.
 try_76:
@@ -1900,21 +1901,21 @@ try_76:
 	jr z,d4_ok
 	ld a,(0d7dah)
 	rra
-	jp nc,stub_5c
+	jp nc,sfx_refuse
 d4_ok:
 	ld a,(0cb0eh)
 	cp 003h
-	jp nc,stub_5c
+	jp nc,sfx_refuse
 	ld ix,0d760h
 	ld a,(ix+000h)
 	or a
 	ret nz
 	call arm_76
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call rect_76
 	ld a,001h
 	ld (0d752h),a
-	jp 06a50h
+	jp sfx_place
 ; ADF0h. Places D760h from dir. Out of range, or any probe set, returns carry. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise stores cell0 and cell1, clears bytes 1 and 6, sets byte 7, and stores kind 3, 2, 4, or 1.
 arm_76:
 	call at_d
@@ -2736,7 +2737,7 @@ xy_x:
 	defw 0e8ddh
 	defw 008ddh
 ; B380h. The plastic explosive. An empty CC00h slot with D752h set
-; plays song 17h. No free slot, or D752h clear, plays stub_5c.
+; plays song 17h. No free slot, or D752h clear, plays sfx_refuse.
 hunt_cc:
 	ld ix,0cc00h
 	ld b,008h
@@ -2747,18 +2748,18 @@ hunt_cc_loop:
 	ld de,00010h
 	add ix,de
 	djnz hunt_cc_loop
-	jp stub_5c
+	jp sfx_refuse
 hunt_cc_skip:
 	push bc
 	call make_cc
 	pop bc
 	ld a,(0d752h)
 	or a
-	jp z,stub_5c
+	jp z,sfx_refuse
 	ld hl,0cb60h
 	ld (hl),001h
 	call away_8
-	jp 06a50h
+	jp sfx_place
 ; B3ADh. Places the slot from dir. A probe or a set flag returns. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise sets D752h, stores the class as the kind, adds 80h when CB24h is set, and stores the cells.
 make_cc:
 	call even_pd
@@ -3022,7 +3023,7 @@ same_c:
 	ret nz
 	jp from_pg
 ; B574h. The mine. An empty CC80h slot with D752h set plays song 17h.
-; No free slot, or D752h clear, plays stub_5c.
+; No free slot, or D752h clear, plays sfx_refuse.
 hunt_80:
 	ld ix,0cc80h
 	ld b,010h
@@ -3033,18 +3034,18 @@ hunt_80_loop:
 	ld de,00008h
 	add ix,de
 	djnz hunt_80_loop
-	jp stub_5c
+	jp sfx_refuse
 hunt_80_skip:
 	call make_80
 	ld a,(0d752h)
 	or a
-	jp z,stub_5c
+	jp z,sfx_refuse
 	push ix
 	pop hl
 	call 08f78h
 	ld hl,0cb61h
 	ld (hl),001h
-	jp 06a50h
+	jp sfx_place
 ; B5A2h. Places the slot from dir. Both coordinates must be below C0h. Four probes or a set flag return. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. The kind comes from gfx_id, then in_car, then near_id.
 make_80:
 	call off_66
@@ -3869,7 +3870,7 @@ pg6_rng_skip2:
 	djnz pg6_rng_loop
 	or a
 	ret
-; BB1Eh. CAF1h clear returns. CAF2h of 1 stores 1 at D443h and jumps to 6C33h, then to 6C9Bh or 6ABFh from CAF5h. CAF2h of 2 returns. Any other value calls 6A0Dh and increments CAF2h.
+; BB1Eh. CAF1h clear returns. CAF2h of 1 stores 1 at anthem_hold and jumps to 6C33h, then to 6C9Bh or 6ABFh from CAF5h. CAF2h of 2 returns. Any other value calls 6A0Dh and increments CAF2h.
 step_f1:
 	ld hl,0caf1h
 	ld a,(hl)
@@ -3889,13 +3890,13 @@ inc_f2:
 	ret
 inc_f2_skip:
 	call inc_f2
-	ld hl,0d443h
+	ld hl,anthem_hold
 	ld (hl),001h
 	call 06c33h
 	ld a,(0caf5h)
 	cp 00ah
 	jp z,06c9bh
-	jp 06abfh
+	jp bgm_anthem
 ; BB49h. D674h clear returns. The freezer steps brooch_frame down toward
 ; the freezer key. The sauna steps it up toward the sauna key. Frame 2
 ; clears two bits of D7D4h.

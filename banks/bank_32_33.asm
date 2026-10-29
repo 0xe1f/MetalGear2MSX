@@ -447,13 +447,13 @@ text_8264:
 ; 828Ah. Box text.
 text_828a:
 	defb speaker_child
-	text "かた目のおじちゃんにミドリのフク" ; If someone in green comes, tell
+	text "かた目のおじちゃんにミドリのフク" ; The one-eyed man asked me to tell
 	defb newline
-	text "の人がきたらつたえてくれって・" ; the one-eyed man, he said.
+	text "の人がきたらつたえてくれって・" ; whoever comes in green...
 	defb wait_key
-	text "おねえちゃんはここにはいない" ; The lady isn't
+	text "おねえちゃんはここにはいない" ; ...that the young lady isn't
 	defb newline
-	text "って" ; here, he said.
+	text "って" ; here.
 	defb end_delay
 ; 82C0h. Box text.
 text_82c0:

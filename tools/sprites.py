@@ -34,7 +34,9 @@ offset words at A7EEh, then the pattern number. The offset's low byte
 is added to pos_y and the high byte to pos_x. A later sprite whose
 colour byte has CC set ORs onto the sprite under it. EC shifts that
 line 32 pixels left. The colour streams are the kind's list at B9FBh,
-one 16-byte unpack per sprite.
+one 16-byte unpack per sprite. Frame 0 of kind_guard's list is the
+attention pose. act_18 draws it while anthem_hold is set and gfx_id is
+02h, whenever the frame byte is nonzero.
 
 A frame is drawn only with a graphics entry and a palette from a screen
 that shows that kind. spawn_ce supplies those screens. The wall camera
@@ -48,6 +50,30 @@ On Zanzibar 3F, and on the tower rear when the screen's column is at
 least 4, load_gfx follows stream 1 with unpack_cell. That rewrites the
 head patterns, and unpack_2e then takes kind 1's colours from BA2Fh.
 Those rows are the gas mask. Other screens keep the beret.
+
+gfx/sprites/bosses.png is the D800 bosses spr_kind draws. word_ab35 is
+the placement record and word_abe5 is the two pattern numbers; each
+number is drawn again four higher. A placement byte of 00h or 80h hides
+that pair. The colours are the unpack_fr stream for that kind and frame,
+including the flat streams that routine selects. The hit flash is left
+out. A frame past either list is left out, and a pattern the screen did
+not write is left out. Frame 80h is the defeated pose: freeze_20 unpacks
+BC6Eh to FE00h first, so that pose uses those bytes. The Hind, Metal
+Gear, and the UltraBox are not in this table. Grey Fox's arming cell is
+the Metal Gear room, whose slots are props; the cell stored with him is
+the one on prison B3 screen 2.
+
+gfx/sprites/snake.png is the player. put_spr names patterns 0, 4, 8, and
+0Ch, two CC pairs. The four planes are one scanline of stream_9638,
+which yymm_9638 unpacks to E280h on the high page, and ymmm copies that
+line to F800h. The line is dir and the walk step for a standing pose, and
+CB17h for a crouch, an inch, or a punch. put_spr stacks the two pairs.
+On the span, dir 3 or 4 uses spr_alt, which sets the second pair 16
+pixels to the right of the first. The colours are the pair those
+same bytes select in the B1CCh, B25Ah, and B26Ah lists. The colours
+are the palette the rooms share. The tower's later screens recolor a
+few brown pixels of these same poses, and those copies are left out.
+A line the field does not select is left out.
 
 Usage (from repo root, after make):
   python3 tools/sprites.py
@@ -63,7 +89,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 from maps import (  # noqa: E402
     LABEL_RGB, ROM_PATH, SHEET_BG, Rom, apply_colors, draw_text, load_grid,
-    palette_for, unpack_e740,
+    palette_for, palette_for_room, unpack_e740,
 )
 from pngwrite import write_rgb  # noqa: E402
 from tiles import sheet  # noqa: E402
@@ -72,6 +98,8 @@ ROOT = os.path.dirname(_HERE)
 SPRITE_DIR = os.path.join(ROOT, "gfx", "sprites")
 FIGURES_PATH = os.path.join(SPRITE_DIR, "figures.png")
 OBJECTS_PATH = os.path.join(SPRITE_DIR, "objects.png")
+BOSSES_PATH = os.path.join(SPRITE_DIR, "bosses.png")
+SNAKE_PATH = os.path.join(SPRITE_DIR, "snake.png")
 
 # Clear bits. Dark, so the white ink shows. Not a palette index.
 PAPER = (48, 52, 68)
@@ -540,6 +568,43 @@ CELL_STREAMS = (
     (0x95B0, 0xFAC0, False),
     (0x95F2, 0xFC40, True),
 )
+# spr_kind bosses. d8_jt copies one six-byte record per pager. put_slot
+# stores bytes 3 and 4 as cell0 and cell1. The Running Man is gfx room 29h:
+# screens 2 and up unpack 7AD8h. Zanzibar 3F screen 6 then unpacks 6A5Dh.
+BOSS_ARMS = (
+    (0x03, 0xA19B),
+    (0x0A, 0xA1AD),
+    (0x0E, 0xA1A7),
+    (0x13, 0xA1B9),
+    (0x13, 0xA1CB),
+    (0x12, 0xA1BF),
+    (0x12, 0xA1C5),
+)
+RUNNING_MAN = 0x04
+RUNNING_GFX = 0x29
+RUNNING_STREAM = 0x7AD8
+SCREEN6_STREAM = 0x6A5D
+# freeze_20 unpacks this to FE00h, which is pattern C0h, before frame 80h.
+DEATH_STREAM = 0xBC6E
+# B0DCh. ld hl,0802h / ld (D82Ah),hl when Grey Fox is stored and D88Ch is FF.
+# d8_b3 has already cleared the kind in the arming slot.
+FOX_CELL = 0xB0DD
+FOX_PAGER = 0x12
+# Frame-index lists and pattern lists. The address is the first byte.
+# The bytes run to the next label. A kind whose two lists differ in
+# length keeps the shorter one.
+FRAME_END = {
+    0xAB4D: 0xAB55, 0xAB55: 0xAB68, 0xAB68: 0xAB6E, 0xAB6E: 0xAB77,
+    0xAB77: 0xAB84, 0xAB84: 0xAB9C,
+}
+OFFSET_END = {
+    0xABFD: 0xAC09, 0xAC09: 0xAC19, 0xAC19: 0xAC31, 0xAC31: 0xAC57,
+    0xAC57: 0xAC69, 0xAC69: 0xAC81, 0xAC81: 0xACB1, 0xACB1: 0xACC3,
+    0xACC3: 0xACDD,
+}
+REC_BASE = 0xAB9F
+REC_LAST = 0x12
+HIGH_FRAME = 0x80
 
 
 def gfx_entry_for(rom, pager, screen):
@@ -864,6 +929,218 @@ def pose_rows(rom, kinds, contexts, gens):
     return rows, missing
 
 
+def pair_hidden(byte):
+    """spr_rec hides a pair when doubling the placement byte is zero."""
+    return ((byte << 1) & 0xFF) == 0
+
+
+def fr_stream(rom, kind, frame):
+    """unpack_fr's stream for this kind and frame. The hit flash is left out.
+
+    Big Boss shares kind 0Ah with the sleeping guard, so frame 14h and
+    above use the timer-0 colour. The other timer steps are the blink.
+    """
+    if frame >= 0x82:
+        return 0xAE2C
+    if frame >= HIGH_FRAME:
+        return 0xAE23
+    stream = rom.w38(0xACE1 + 2 * kind)
+    if kind == 0x03 and frame == 0x12:
+        stream = 0xAD89
+    elif kind == 0x04 and frame >= 0x08:
+        stream = 0xAD6C
+    elif kind == 0x0A and frame >= 0x14:
+        stream = rom.w38(0xADE2)
+    if not 0xA000 <= stream < 0xC000:
+        return None
+    return stream
+
+
+def fr_colors(rom, kind, frame):
+    """Four 16-byte colour rows, in the order spr_rec writes the sprites."""
+    stream = fr_stream(rom, kind, frame)
+    if stream is None:
+        return None
+    raw = unpack_at(rom, 0x38, stream, 64)
+    if kind == 0x07 and frame == 0x08:
+        for index in range(8):
+            raw[0x08 + index] = 0
+        for index in range(0x28):
+            raw[0x18 + index] = 0
+    return [raw[index * 16:(index + 1) * 16] for index in range(4)]
+
+
+def boss_pose(rom, kind, frame, rec, patterns):
+    """One spr_rec frame. patterns is the two bases; each is also drawn at +4."""
+    colors = fr_colors(rom, kind, frame)
+    if colors is None or rec > REC_LAST:
+        return None
+    place = [rom.b38(REC_BASE + 4 * rec + index) for index in range(4)]
+    sprites = []
+    used = []
+    for slot, (y_byte, x_byte, base) in enumerate((
+        (place[0], place[1], patterns[0]),
+        (place[2], place[3], patterns[1]),
+    )):
+        if pair_hidden(y_byte):
+            continue
+        origin = (signed(x_byte), signed(y_byte))
+        for pat in (base, (base + 4) & 0xFF):
+            sprites.append((origin[0], origin[1], pat))
+            used.append(colors[slot * 2 + (pat != base)])
+    if not sprites:
+        return None
+    return sprites, used
+
+
+def boss_frames(rom, kind):
+    """Low frames both lists contain, then frame 80h except for Pettrovich."""
+    frame_ptr = rom.w38(0xAB35 + 2 * kind)
+    off_ptr = rom.w38(0xABE5 + 2 * kind)
+    frame_end = FRAME_END.get(frame_ptr)
+    off_end = OFFSET_END.get(off_ptr)
+    if frame_end is None or off_end is None:
+        return None
+    indexes = [rom.b38(frame_ptr + i) for i in range(frame_end - frame_ptr)]
+    raw = [rom.b38(off_ptr + i) for i in range(off_end - off_ptr)]
+    if len(raw) % 2:
+        raise SystemExit(f"kind {kind:02X} pattern list is an odd length")
+    pairs = list(zip(raw[0::2], raw[1::2]))
+    frames = []
+    for frame, (rec, patterns) in enumerate(zip(indexes, pairs)):
+        pose = boss_pose(rom, kind, frame, rec, patterns)
+        frames.append((frame, pose))
+    if kind != 0x08:
+        high = boss_pose(rom, kind, HIGH_FRAME, rom.b38(0xAB9C), (0xC0, 0xC0))
+        frames.append((HIGH_FRAME, high))
+    return frames
+
+
+def placed_context(rom, pager, column, row):
+    """The screen this cell shows, and the palette load_gfx would use."""
+    cells, _count = load_grid(rom, pager)
+    screen = cells.get((column, row))
+    if screen is None:
+        return None
+    e740 = unpack_e740(rom, pager)
+    if screen >= len(e740):
+        return None
+    entry = gfx_entry_for(rom, pager, screen)
+    mask = cell_patterns(pager, column, stream_index(rom, entry))
+    screen6 = pager == 3 and screen == 6
+    pal = tuple(palette_for(rom, pager, e740[screen]))
+    return entry, pal, mask, screen6
+
+
+def boss_context(rom, pager, addr):
+    """The screen put_slot's cell shows this boss on."""
+    return placed_context(rom, pager, rom.b38(addr + 3), rom.b38(addr + 4))
+
+
+def fox_context(rom):
+    """Prison B3 screen 2. The Metal Gear room's pattern slots are props."""
+    column = rom.cpu(0x0E, 0xA000, FOX_CELL)
+    row = rom.cpu(0x0E, 0xA000, FOX_CELL + 1)
+    return placed_context(rom, FOX_PAGER, column, row)
+
+
+def boss_vram(rom, gens, entry, mask, screen6, cache):
+    key = (entry, mask, screen6)
+    if key in cache:
+        return cache[key]
+    vram, filled, _tag, _pals = gens[entry]
+    if not mask and not screen6:
+        cache[key] = (vram, filled)
+        return vram, filled
+    if mask:
+        out, touched = with_cell_patterns(rom, vram, filled)
+    else:
+        out, touched = bytearray(vram), set(filled)
+    if screen6:
+        load_stream(rom, out, touched, TRIPLET, SCREEN6_STREAM, 0xFA00, False, True)
+    cache[key] = (out, touched)
+    return out, touched
+
+
+def with_death_patterns(rom, vram, filled):
+    """The FE00h bytes freeze_20 writes before it stores frame 80h."""
+    out, touched = bytearray(vram), set(filled)
+    load_stream(rom, out, touched, PAIR_28, DEATH_STREAM, 0xFE00, False, False)
+    return out, touched
+
+
+def running_vram(rom):
+    """gfx room 29h, screen 2 and up. Only the bytes 7AD8h writes are ready."""
+    vram, filled = fresh()
+    load_stream(rom, vram, filled, TRIPLET, RUNNING_STREAM, 0xFA00, False, True)
+    return vram, filled
+
+
+def boss_rows(rom, gens):
+    """One row per boss. Columns are the frames his two lists both name."""
+    rows = []
+    missing = []
+    cache = {}
+    for pager, addr in BOSS_ARMS:
+        kind = rom.b38(addr)
+        frames = boss_frames(rom, kind)
+        if frames is None:
+            missing.append(f"{kind:02X} has no spr_rec list")
+            continue
+        if kind == 0x09:
+            found = fox_context(rom)
+        else:
+            found = boss_context(rom, pager, addr)
+        if found is None:
+            missing.append(f"{kind:02X} is not on a screen")
+            continue
+        entry, pal, mask, screen6 = found
+        if entry not in gens:
+            missing.append(f"{kind:02X} entry {entry:02X} has no generator")
+            continue
+        vram, filled = boss_vram(rom, gens, entry, mask, screen6, cache)
+        row, skipped = paint_boss(
+            vram, filled, with_death_patterns(rom, vram, filled), kind, frames, pal,
+        )
+        if not row:
+            missing.append(f"{kind:02X} entry {entry:02X} has no complete frame")
+            continue
+        rows.append(row)
+        missing.extend(skipped)
+    frames = boss_frames(rom, RUNNING_MAN)
+    room = running_vram(rom)
+    row, skipped = paint_boss(
+        room[0], room[1], with_death_patterns(rom, room[0], room[1]),
+        RUNNING_MAN, frames, tuple(palette_for_room(rom, RUNNING_GFX, 5)),
+    )
+    if row:
+        rows.append(row)
+        missing.extend(skipped)
+    else:
+        missing.append("04 room 29h has no complete frame")
+    rows.sort(key=lambda row: row[0][0])
+    return rows, missing
+
+
+def paint_boss(vram, filled, death, kind, frames, pal):
+    row = []
+    skipped = []
+    death_vram, death_filled = death
+    for frame, pose in frames:
+        if pose is None:
+            skipped.append(f"{kind:02X}{frame:02X} has no record")
+            continue
+        sprites, colors = pose
+        use_vram, use_filled = (death_vram, death_filled) if frame >= HIGH_FRAME else (vram, filled)
+        image = render_pose(use_vram, use_filled, sprites, colors, pal)
+        if image is None:
+            skipped.append(f"{kind:02X}{frame:02X} is not in this screen's patterns")
+            continue
+        width, height, rgb = image
+        row.append((f"{kind:02X}{frame:02X}", rgb, width, height))
+    return row, skipped
+
+
 def question_row(gens, mark):
     """The question mark is one sprite, pattern E0h, white on every line."""
     colors = [0x07] * 16
@@ -921,6 +1198,178 @@ def sprite_rgb(raw, ink):
     return bytes(rgb)
 
 
+# stream_9638 unpacked at E280h on the high page. One pose is one scanline.
+SNAKE_STREAM = 0x9638
+SNAKE_PAIR = {0x8000: 0x24, 0xA000: 0x25}
+# Bank 3Fh. op_id indexes B1CCh. The two colour-stream tables follow.
+SNAKE_OPS = 0xB1CC
+SNAKE_COLOR_A = 0xB282
+SNAKE_COLOR_B = 0xB620
+SNAKE_HELD = 0xB25A
+SNAKE_PUNCH = 0xB26A
+# put_spr: two CC pairs, the lower pair 16 pixels down.
+SNAKE_TALL = ((0, 0, 0), (0, 0, 4), (0, 16, 8), (0, 16, 0x0C))
+# spr_alt when dir is 3 or 4: the second pair is 16 pixels to the right.
+SNAKE_WIDE = ((0, 0, 0), (0, 0, 4), (16, 0, 8), (16, 0, 0x0C))
+
+
+def snake_sheet(rom):
+    """The high page after stream_9638. Address is the scanline times 128."""
+    vram = bytearray(0x20000)
+    cur = Cursor(rom, SNAKE_PAIR, SNAKE_STREAM)
+    vaddr = 0xE280
+    page = 1
+    while True:
+        ctrl = cur.byte()
+        if ctrl == 0:
+            return vram
+        if ctrl == 0x80:
+            page = cur.byte() & 1
+            vaddr = cur.byte() | (cur.byte() << 8)
+            continue
+        count = ctrl if ctrl < 0x80 else ctrl & 0x7F
+        values = [cur.byte() for _ in range(count)] if ctrl >= 0x80 else [cur.byte()] * ctrl
+        for value in values:
+            vram[(page << 16) | vaddr] = value
+            vaddr = (vaddr + 1) & 0xFFFF
+
+
+def snake_word(rom, addr):
+    return rom.cpu(0x3F, 0xA000, addr) | (rom.cpu(0x3F, 0xA000, addr + 1) << 8)
+
+
+def snake_byte(rom, addr):
+    return rom.cpu(0x3F, 0xA000, addr)
+
+
+def snake_line(vram, src_y):
+    base = src_y * 128
+    return bytes(vram[base:base + 128])
+
+
+def snake_colors(rom, index_a, index_b):
+    cols = []
+    for table, index in ((SNAKE_COLOR_A, index_a), (SNAKE_COLOR_B, index_b)):
+        raw = bytes(unpack_at(rom, 0x3F, snake_word(rom, table + 2 * index), 32))
+        cols.append(list(raw[:16]))
+        cols.append(list(raw[16:]))
+    return cols
+
+
+def snake_image(vram, src_y, colors, pal, sprites):
+    block = snake_line(vram, src_y)
+    if not any(block):
+        return None
+    fv, ff = fresh()
+    for index, value in enumerate(block):
+        fv[0xF800 + index] = value
+        ff.add(0xF800 + index)
+    return render_pose(fv, ff, sprites, colors, pal)
+
+
+def snake_groups(rom):
+    """Lines ymmm copies while that pose is up, in the order the field steps them.
+
+    A standing pose is four directions and the three steps step_pat stores
+    (0, 1, 2). Crouch, the inch, and the punch are the CB17h values those
+    handlers store. The span clears hold, so op 2 takes its own lines, and
+    spr_alt lays the left and right facings out in a row.
+    """
+    groups = []
+
+    def standing(op, base, tag, wide):
+        listing = snake_word(rom, SNAKE_OPS + 2 * op)
+        frames = []
+        number = 0
+        for direction in range(4):
+            sprites = SNAKE_WIDE if wide and direction >= 2 else SNAKE_TALL
+            for step in range(3):
+                src_y = 0x300 + base + direction * 3 + step
+                pair = direction * 6 + step * 2
+                frames.append((
+                    f"{tag:02X}{number:02X}",
+                    src_y,
+                    snake_byte(rom, listing + pair),
+                    snake_byte(rom, listing + pair + 1),
+                    sprites,
+                ))
+                number += 1
+        groups.append(frames)
+
+    standing(0, 0xD0, 0x00, False)
+    standing(1, 0xDC, 0x01, False)
+
+    def held_pair(cb17):
+        adjusted = cb17 - 0x0D + 9 if cb17 >= 0x0D else cb17
+        offset = (adjusted - 5) * 2
+        return snake_byte(rom, SNAKE_HELD + offset), snake_byte(rom, SNAKE_HELD + offset + 1)
+
+    def low_line(cb17):
+        if cb17 >= 0x0D:
+            return 0x300 + (cb17 - 0x0D) + 0xCC
+        return 0x300 + (cb17 - 5) + 0xF4
+
+    for tag, values in ((0x02, range(5, 9)), (0x03, range(0x0D, 0x11))):
+        frames = []
+        for number, cb17 in enumerate(values):
+            index_a, index_b = held_pair(cb17)
+            frames.append((f"{tag:02X}{number:02X}", low_line(cb17), index_a, index_b, SNAKE_TALL))
+        groups.append(frames)
+
+    punch = []
+    for number, cb17 in enumerate(range(9, 13)):
+        offset = (cb17 - 9) * 2
+        punch.append((
+            f"04{number:02X}",
+            low_line(cb17),
+            snake_byte(rom, SNAKE_PUNCH + offset),
+            snake_byte(rom, SNAKE_PUNCH + offset + 1),
+            SNAKE_TALL,
+        ))
+    groups.append(punch)
+    standing(2, 0xE8, 0x05, True)
+    return groups
+
+
+def snake_palettes(rom, groups):
+    """Room palettes, common first. Only the indexes these poses name matter."""
+    used = set()
+    for frames in groups:
+        for _label, _src_y, index_a, index_b, _sprites in frames:
+            for table, index in ((SNAKE_COLOR_A, index_a), (SNAKE_COLOR_B, index_b)):
+                raw = unpack_at(rom, 0x3F, snake_word(rom, table + 2 * index), 32)
+                used.update(value & 0x0F for value in raw)
+    used.discard(0)
+    counts = {}
+    for pager in range(0x14):
+        for which in set(unpack_e740(rom, pager)):
+            pal = tuple(palette_for(rom, pager, which))
+            key = tuple(pal[index] for index in sorted(used))
+            counts.setdefault(key, [0, pal])
+            counts[key][0] += 1
+    ranked = sorted(counts.values(), key=lambda item: -item[0])
+    return [pal for _count, pal in ranked]
+
+
+def snake_rows(rom):
+    vram = snake_sheet(rom)
+    groups = snake_groups(rom)
+    pal = snake_palettes(rom, groups)[0]
+    rows = []
+    for frames in groups:
+        row = []
+        for label, src_y, index_a, index_b, sprites in frames:
+            image = snake_image(
+                vram, src_y, snake_colors(rom, index_a, index_b), pal, sprites,
+            )
+            if image is None:
+                raise SystemExit(f"snake pose {label} has no pixels")
+            width, height, rgb = image
+            row.append((label, rgb, width, height))
+        rows.append(row)
+    return rows
+
+
 def main():
     rom = Rom(ROM_PATH)
     pal = [(0, 0, 0)] * 16
@@ -945,10 +1394,14 @@ def main():
     people, missed_people = pose_rows(rom, PEOPLE, contexts, gens)
     objects, missed_objects = pose_rows(rom, OBJECTS, contexts, gens)
     objects.append(question_row(gens, mark))
+    bosses, missed_bosses = boss_rows(rom, gens)
+    snake = snake_rows(rom)
     os.makedirs(SPRITE_DIR, exist_ok=True)
     for path, rows, missed in (
         (FIGURES_PATH, people, missed_people),
         (OBJECTS_PATH, objects, missed_objects),
+        (BOSSES_PATH, bosses, missed_bosses),
+        (SNAKE_PATH, snake, ()),
     ):
         width, height = rows_sheet(path, rows)
         count = sum(len(row) for row in rows)

@@ -1014,34 +1014,37 @@ rand_2_to_5:
 	add a,002h
 	ld (ix+029h),a
 	ret
-; A7DAh. Returns unless gfx_id is 39h.
-room_39_flag:
+; A7DAh. Returns unless gfx_id is 39h. Screen 1 stores 1 at hamster_phase. Was room_39_flag.
+hamster_arm:
 	ld a,(0ca76h)
 	cp 039h
 	ret nz
-	ld hl,0d43bh
+	ld hl,hamster_phase
 	ld a,(0ca4bh)
 	dec a
 	ret nz
 	ld (hl),001h
 	ret
-; A7EBh. Walks the actors at CE00h for kind 12h.
-find_kind_12:
+; A7EBh. Walks the actors at CE00h for kind_hamster. One on Snake's cell plays song 24h (sfx_squeak).
+; Was find_kind_12.
+hamster_touch:
 	ld ix,0ce00h
 	ld b,018h
-find_12_loop:
+touch_loop:
 	ld a,(ix+000h)
-	cp 012h
-	jr nz,find_12_next
+	cp kind_hamster
+	jr nz,touch_next
 	call bank_04_05.actor_cell
-	jp z,stub_24
-find_12_next:
+	jp z,sfx_squeak
+touch_next:
 	ld de,00040h
 	add ix,de
-	djnz find_12_loop
+	djnz touch_loop
 	ret
-; A806h. Returns unless the screen is 0. A frozen ration returns.
-kind12_trigger:
+; A806h. The hamster lure. Returns unless the screen is 0. A frozen ration, a crouch, or an item other than
+; equip_ration3 (the ration with cheese) returns. hamster_phase of 1 (hamster_arm) becomes 2, clears the return
+; counters, and starts every kind_hamster at state 4. Was kind12_trigger.
+hamster_lure:
 	ld a,(0ca4bh)
 	and a
 	ret nz
@@ -1054,36 +1057,38 @@ kind12_trigger:
 	ld a,(equipped_item)
 	cp 022h
 	ret nz
-	ld hl,0d43bh
+	ld hl,hamster_phase
 	ld a,(hl)
 	dec a
 	ret nz
 	inc (hl)
 	xor a
-	ld (0d44ch),a
-	ld (0d44dh),a
-	ld (0d44eh),a
+	ld (hamster_out),a
+	ld (hamster_wait),a
+	ld (hamster_back),a
 	ld hl,0ce00h
 	ld b,018h
-kind12_loop:
+lure_loop:
 	ld a,(hl)
-	cp 012h
-	jr nz,kind12_next
+	cp kind_hamster
+	jr nz,lure_next
 	inc hl
 	ld (hl),004h
 	dec hl
-kind12_next:
+lure_next:
 	ld a,040h
 	call add_hl_a
-	djnz kind12_loop
+	djnz lure_loop
 	ret
-; A842h. gfx_id 39h runs the kind 12h walk.
-room_39_tick:
+; A842h. gfx_id 39h runs hamster_touch. Once hamster_phase is set, on screen 0 and standing:
+; scan_actors, then with hamster_out at 0Bh, every 10h frames of hamster_wait one more
+; hamster (hamster_back) returns at state 8 from (4Ch, 60h). Was room_39_tick.
+hamster_tick:
 	ld a,(0ca76h)
 	cp 039h
 	ret nz
-	call find_kind_12
-	ld a,(0d43bh)
+	call hamster_touch
+	ld a,(hamster_phase)
 	and a
 	ret z
 	ld a,(0ca4bh)
@@ -1093,10 +1098,10 @@ room_39_tick:
 	and a
 	ret nz
 	call scan_actors
-	ld a,(0d44ch)
+	ld a,(hamster_out)
 	cp 00bh
 	ret c
-	ld hl,0d44dh
+	ld hl,hamster_wait
 	inc (hl)
 	ld a,(hl)
 	cp 010h
@@ -1139,7 +1144,8 @@ rand_delay:
 	add a,b
 	ld (ix+00eh),a
 	ret
-; A8BBh. Walks the 18h actors at CE00h.
+; A8BBh. Walks the 18h actors at CE00h. With none left, clears D7D9h bit 6, so gfx_sp stops
+; arming the room 39h hamsters.
 scan_actors:
 	ld hl,0ce00h
 	ld b,018h
@@ -1153,9 +1159,10 @@ scan_actors_loop:
 	ld hl,0d7d9h
 	res 6,(hl)
 	ret
-; A8D0h. Calls the screen-0 check, then dispatches the state.
-step_d_run:
-	call kind12_trigger
+; A8D0h. kind_hamster. Calls hamster_lure, then dispatches the state. States 4-6 walk out toward X 5Ch
+; and off the bottom, and hamster_out counts each one that leaves. Was step_d_run.
+hamster_run:
+	call hamster_lure
 	ld a,(ix+001h)
 	call dispatch_a
 	defw d0_start,d1_aim,d2_wait,d_stay,d4_start,d5_wait,d6_wait,d_stay,d2_wait
@@ -1188,13 +1195,13 @@ d5_wait:
 	ld (ix+00dh),002h
 	ld (ix+00ch),001h
 	jr d_advance
-; A927h. Returns when byte 3 is below B8h. Otherwise it clears byte 0Ch and increments D44Ch.
+; A927h. Returns when byte 3 is below B8h. Otherwise it clears byte 0Ch and increments hamster_out.
 d6_wait:
 	ld a,(ix+003h)
 	cp 0b8h
 	ret c
 	ld (ix+00ch),000h
-	ld hl,0d44ch
+	ld hl,hamster_out
 	inc (hl)
 	jr d_advance
 ; A937h. Advances the state and stores byte 3 minus 10h and byte 5 minus 14h.
@@ -1568,8 +1575,9 @@ face_pick:
 	add a,c
 	ld (ix+00dh),a
 	ret
-; ABE5h. Returns when phase is set. Otherwise it reads the record at CFC1h.
-copy_cfc0:
+; ABE5h. kind_trash_bag. Returns when phase is set. Otherwise it reads the record at CFC1h
+; and follows that actor: pos_y, pos_x plus 10h capped at B8h, and the frame bytes. Was copy_cfc0.
+bag_follow:
 	ld a,(0ca5fh)
 	and a
 	ret nz
@@ -1589,9 +1597,9 @@ copy_cfc0:
 	ld a,(hl)
 	add a,010h
 	cp 0b8h
-	jr c,copy_cfc0_pos
+	jr c,bag_x
 	ld a,0b8h
-copy_cfc0_pos:
+bag_x:
 	ld (ix+005h),a
 	ld a,005h
 	add a,l
@@ -1602,12 +1610,12 @@ copy_cfc0_pos:
 	ld a,(hl)
 	ld (ix+00bh),a
 	call bank_04_05.actor_cell
-	jr nz,copy_cfc0_alt
+	jr nz,bag_off
 	ld a,(ix+02eh)
 	and a
 	ret nz
 	jp bank_04_05.unpack_2e
-copy_cfc0_alt:
+bag_off:
 	call bank_04_05.ix_2e
 	jp bank_04_05.bank_ba17
 ; AC2Ah. kind_tank. A cell match plays sfx_tank. Otherwise field_11 selects a
@@ -2682,7 +2690,7 @@ cutscene_box_a_end:
 	ld hl,cutscene_wait
 	ld (hl),0f0h
 	call cutscene_box_restore
-	call stub_2f
+	call sfx_truck_move
 	jp cutscene_next
 ; BD32h. Step 4. Writes cutscene_shake_value to R#18 each frame. When cutscene_wait runs out it clears R#18, calls 06ABBh and goes to the next step.
 cutscene_shake:
@@ -2692,7 +2700,7 @@ cutscene_shake:
 	ret nz
 	ld b,000h
 	call cutscene_set_r18
-	call stub_30
+	call sfx_truck_stop
 	jp cutscene_next
 ; BD45h. B is bit 0 of tick, moved to bit 6.
 cutscene_shake_value:

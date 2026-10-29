@@ -25,3 +25,64 @@ Several speakers that do have lines are omitted there too
 portrait id is not what marks these two unused. The name strings were
 filled in. The shipped scripts never select them. The ROM holds no scene,
 sprite, or other trace of a character behind either name.
+
+## Night Sight's boss probe
+
+`probe_actor` (`BDCEh`, bank 0F) dispatches on the `D800h` boss kind.
+Entry 5, `boss_night_sight`, is `probe_tower_floor_30`. It returns C of 2
+only when `pager_index` is `zone_tower_floor_30`. `probe_actors` feeds that
+C to `probe_go` (an alert ends) and to `chk_be` (the 140.07 radio is
+refused).
+
+`d8_arm` (`6BA5h`, bank 0C) clears all four `D800h` slots on every zone and
+loads them from `d8_jt` by pager. Only `d8_b9`, prison B1 (`13h`), loads
+`rec_a1b9`, which is `boss_night_sight`. Tower floor 30 (`0Eh`) takes
+`d8_a7`, `rec_a1a7`, which is `boss_red_blaster`. A search for
+`boss_night_sight` and for direct stores to `D800h` finds no other writer.
+`kind_d8` stores `boss_ultrabox` and the bank 04 clear stores 0. So the
+test never fires while Night Sight is loaded.
+
+Red Blaster's entry 6, `probe_pager_other`, is the same floor test with C
+of 1. The other nine entries each test where that boss is fought. Night
+Sight's entry tests Red Blaster's floor. The dispatch is `dec a` into an
+eleven-word table, and the kind values come from the load records, so this
+is not an off-by-one in the labels.
+
+How certain: high that the code is as described. Medium that nothing stores
+kind 5 into a `D800h` slot on floor 30, because the search covered named
+stores and the `D800h` address, not every computed `ld (ix+…)` store.
+Low on intent. The ROM does not show whether a prison B1 test was
+meant, or whether Night Sight was once on floor 30. No trace has run
+through this probe.
+
+## Codec contact slots 8, 10, 11 and 12
+
+`pat_a0` (bank 09) seeds `codec_slots` with `A0h`, `A1h` and `A2h` in slots
+8, 10 and 11, and `00h` in slot 12. `scan_a0` would select a slot when
+`freq_frac` matches it. `step_90` tunes `freq_frac` by BCD add and subtract
+with `daa`, so `A0h`–`A2h` are never reached. `hit_a0` returns no hit for
+`00h`. The story writers (`st_66`, `id_24`, `st_99`, `lay_90`) touch slots
+0, 1 and 3 only. Slot 9 (`07h`) is reachable, and it is in game-notes:
+it reads past `lists_8037`. Those eight lists stop at slot 7, so even a
+match on slots 8–12 would index past the table.
+
+## CE00 kinds 0Dh, 0Eh and 0Fh
+
+`kind_unused_0d`, `kind_unused_0e` and `kind_unused_0f` (`banks/kind.inc`)
+are three ids in the middle of the CE00 kind range. `kind_disp` (bank 04,
+`810Eh`) would dispatch them through the word table after `pat_ret`
+(`8159h`). Their three words are `0000h`, so a dispatch would jump to the
+reset vector. Their neighbours have real handlers: `0Ch` is `A1D6h` in
+bank 08, and `10h` is `AA3Bh`.
+
+These were checked, and none of them makes one:
+- Every 5-byte spawn record in bank 38. None has a kind of `0Dh`–`0Fh`.
+- The ROM, for `ld (ix+0),0Dh`–`0Fh` and the IY forms.
+- The computed kind stores in banks 04–0E. Each takes its byte from a spawn
+  record, a constant (0, 1, 2, `kind_guard`, `kind_guard_still`,
+  `kind_naval_mine`), or a slot that is not CE00.
+
+The alert retag in `phase_gate` writes 1 or 2. Nothing else in the ROM
+names the three ids. They are holes in the kind numbering. No routine,
+picture list, or colour list survives for them, so the ROM does not show
+what they were.

@@ -2010,7 +2010,7 @@ scroll_obj_pattern:
 	add a,l
 	ld l,a
 	ld (hl),c
-	jp 06a6fh
+	jp sfx_mg_shot
 ; ACEAh. Step 0Ah. Sets busy and ix+0Fh to 88h. ix+3 of 88h goes to step 20h, below 88h to step 0Bh and above to step 0Ch.
 scroll_0a_hold:
 	ld a,001h
@@ -2657,13 +2657,13 @@ weapon_menu_idle:
 	ld (item7_option),a
 	call option_marker_draw
 	jp sfx_cursor
-; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, call_89d2 when menu_item is not 0Dh and D443h is set, discard_marks_equip, equip_menu_input, path_run while menu_done is 0, then upload_sat.
+; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, call_89d2 when menu_item is not 0Dh and anthem_hold is set, discard_marks_equip, equip_menu_input, path_run while menu_done is 0, then upload_sat.
 equip_menu_tick:
 	call flip_sat_0a
 	ld a,(menu_item)
 	cp 00dh
 	jr z,equip_menu_marks
-	ld a,(0d443h)
+	ld a,(anthem_hold)
 	or a
 	jr z,equip_menu_marks
 	call call_89d2
@@ -2715,7 +2715,7 @@ equip_menu_idle:
 	ld hl,0d6bch
 	cp 022h
 	ret nz
-; B25Dh. HL is the count byte of a ration. Refused at use_refused when frozen is set or player_health equals player_health_max. Otherwise it drops one with call_beb7, removes the item when its count is empty, sets player_health to player_health_max, calls bar_0a and plays stub_4d.
+; B25Dh. HL is the count byte of a ration. Refused at use_refused when frozen is set or player_health equals player_health_max. Otherwise it drops one with call_beb7, removes the item when its count is empty, sets player_health to player_health_max, calls bar_0a and plays sfx_recover.
 heal_use:
 	ld a,(frozen)
 	or a
@@ -2741,14 +2741,14 @@ heal_use:
 	ld a,(player_health_max)
 	ld (player_health),a
 	call bar_0a
-	jp stub_4d
-; B28Eh. Returns when discard_mode is set. Otherwise plays stub_5c.
+	jp sfx_recover
+; B28Eh. Returns when discard_mode is set. Otherwise plays sfx_refuse.
 use_refused:
 	ld a,(discard_mode)
 	or a
 	ret nz
 use_refused_sound:
-	jp stub_5c
+	jp sfx_refuse
 ; B296h. HL is the record byte, cleared here. Blanks the item cell, clears the HUD slot when D8A4h is 0, and continues into item_forget.
 item_exhausted:
 	ld (hl),000h
@@ -2776,7 +2776,7 @@ item_forget:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; B2CBh. Item 0Ch. Refused with stub_5c when CB39h is 0. Otherwise it drops one at D664h, clears CB39h, sets bit 2 of D7D5h, clears bit 6 of D7E0h and plays stub_22.
+; B2CBh. Item 0Ch. Refused with sfx_refuse when CB39h is 0. Otherwise it drops one at D664h, clears CB39h, sets bit 2 of D7D5h, clears bit 6 of D7E0h and plays sfx_select.
 item_0c_use:
 	ld a,(0cb39h)
 	or a
@@ -2793,7 +2793,7 @@ item_0c_use:
 	set 2,(hl)
 	ld hl,0d7e0h
 	res 6,(hl)
-	jp stub_22
+	jp sfx_select
 ; B2F4h. Clears menu_move, then reads input_edge. D is the highest column and E the highest row. A direction that can move stores 1 up, 2 down, 3 left or 4 right in menu_move and plays sfx_cursor.
 cursor_input:
 	xor a
@@ -3018,17 +3018,17 @@ cell_pos_y_loop:
 	jr nz,cell_pos_y_loop
 	ld e,a
 	ret
-; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with stub_5c. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and load_handler, copies item7_option to CB24h, runs weapon_apply and closes the menu.
+; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with sfx_refuse. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and load_handler, copies item7_option to CB24h, runs weapon_apply and closes the menu.
 weapon_confirm:
 	ld c,007h
 	call item_at_cursor
 	ld (menu_item),a
 	call weapon_veto
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call weapon_veto_active
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call weapon_veto_state
-	jp c,stub_5c
+	jp c,sfx_refuse
 	ld de,weapon_cursor
 	ld hl,menu_row
 	ldi
@@ -3180,15 +3180,15 @@ equip_confirm:
 	call item_at_cursor
 	ld (menu_item),a
 	call equip_veto
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call equip_veto_held
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call equip_veto_room
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call equip_veto_item2
-	jp c,stub_5c
+	jp c,sfx_refuse
 	call equip_veto_flag
-	jp c,stub_5c
+	jp c,sfx_refuse
 	ld de,equip_cursor
 	ld hl,menu_row
 	ldi
@@ -3230,7 +3230,7 @@ equip_veto_free:
 	ld a,(player_state)
 	cp 00bh
 	jr z,refuse_2_1_a_b
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	or a
 	jr nz,refuse_d_2_1_a_b
 	ld a,(in_car)
@@ -3343,7 +3343,7 @@ allow:
 	ret
 ; B6BFh. Item 0Dh. Refused when CA64h is set, when item_0d_veto refuses, or when CAF5h has reached 0Ah. Otherwise it counts CAF5h up, clears CAF2h and sets CAF1h.
 veto_0d:
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	or a
 	jr nz,refuse
 	call item_0d_veto
@@ -3618,10 +3618,10 @@ item_index_add:
 	call add_hl_a
 	ld a,(hl)
 	ret
-; B897h. A is the chosen id. A nonzero id plays stub_22. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to call_b4e0_0a.
+; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to call_b4e0_0a.
 menu_close:
 	or a
-	call nz,stub_22
+	call nz,sfx_select
 	call redraw_0a
 	call actors_clear
 	xor a
@@ -4040,7 +4040,7 @@ mark_slot:
 	pop de
 	exx
 	ret
-; BB2Bh. Returns when discard_mode is 0 or there is no trigger A edge. Items 9 and 0Bh play stub_22 and go to discard_apply with HL at D621h or D629h.
+; BB2Bh. Returns when discard_mode is 0 or there is no trigger A edge. Items 9 and 0Bh play sfx_select and go to discard_apply with HL at D621h or D629h.
 discard_weapon:
 	ld a,(discard_mode)
 	or a
@@ -4053,11 +4053,11 @@ discard_weapon:
 	jr z,discard_weapon_9
 	cp 00bh
 	ret nz
-	call stub_22
+	call sfx_select
 	ld hl,0d629h
 	jr discard_apply
 discard_weapon_9:
-	call stub_22
+	call sfx_select
 	ld hl,0d621h
 	jr discard_apply
 ; BB50h. Returns when discard_mode is 0 or there is no trigger A edge. HL is the record of menu_item at D638h. Items 20h to 22h need player_health to equal player_health_max.
@@ -4098,12 +4098,12 @@ discard_apply:
 	ld hl,0d874h
 	ld bc,03810h
 	jr discard_erase
-; BB96h. Plays stub_22 for a nonzero item, drops one with call_beb7 and tests it with call_beb2. When the record is empty it clears the byte and erases the cell with discard_erase, HL D8A4h and BC 2010h.
+; BB96h. Plays sfx_select for a nonzero item, drops one with call_beb7 and tests it with call_beb2. When the record is empty it clears the byte and erases the cell with discard_erase, HL D8A4h and BC 2010h.
 discard_apply_equip:
 	push hl
 	ld a,(menu_item)
 	or a
-	call nz,stub_22
+	call nz,sfx_select
 	ld a,(menu_item)
 	call call_beb7
 	ld a,(menu_item)

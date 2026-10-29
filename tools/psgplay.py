@@ -67,6 +67,8 @@ CHAN_BASE = [0xC400 + 0x40 * i for i in range(8)]
 # A new stem is not done until that id is rendered and the old file is removed.
 TRACKS: dict[int, str] = {
     0x6A: "zanzibar",     # opening call ends, or end_48 when E257h is set
+    0x72: "facility",     # area_music 0Ah, pagers 0 and 1, after the building
+    0x82: "anthem",       # gfx_id 02h after the fade; cassette uses 1 through 9
     0x74: "alert",         # stub_late, phase set, pager below 11h
     0x7A: "alert_prison",  # stub_late, phase set, pager 11h and above
     0x83: "call",          # h93_0, incoming_call countdown, CA97h set
@@ -92,6 +94,23 @@ SFX: dict[int, str] = {
     0x19: "elev_slow",   # car.floor matches, and step 9 about to change floors
     0x1A: "gunfire",     # open_slot, the soldier's shot
     0x1B: "search_end", # phase 1 countdown reached 0, then phase clears
+    0x24: "squeak",      # hamster_touch, and kind_8 when the Jerry 2 mouse is set down
+    0x36: "heli_near",    # boss_heli on Snake's cell, screens 10h and up
+    0x37: "heli_far",     # boss_heli elsewhere on screens 10h and up
+    0x3A: "shot_silenced", # d634 with the suppressor, in place of shot
+    0x17: "place",        # explosive, mine, or mat into a free slot
+    0x5C: "refuse",       # a placement or use refused
+    0x4D: "recover",      # heal_use (ration), bar_kind (rank up)
+    0x1D: "mg_shot",      # open_slot while D800h is boss_metal_gear
+    0x09: "punch",        # ahead_free (a punch into an open cell), fr_8b
+    0x12: "crouch",       # begin_crouch, the end of slide_be and slide_4c
+    0x22: "select",       # menu_close for a chosen item, discards, h7_d
+    0x2F: "truck_move",   # truck ride, before the shake
+    0x30: "truck_stop",   # truck ride, when the shake ends
+    0x48: "damage_low",   # kind_c hit with hits at or above the line
+    0x4E: "damage_high",  # kind_c hit with hits below the line
+    0x23: "gas",          # Running Man's room, after text_8c79 (nerve gas)
+    0x2E: "transceiver_cutoff",  # chk_77 at freq_idx 8; near_take on a truck entry
     0x26: "owl",         # the owl egg's third frame
     0x28: "tap_code",    # gate_de, gfx 2Ah screen 0; pairs 6-1 6-4 7-5 7-3 6-2
     0x34: "roadblock",   # roadblock_damage, each spent hit

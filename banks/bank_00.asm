@@ -4482,7 +4482,7 @@ open_pager:
 	call 082a2h
 	call full_list
 	call walk_pagers
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	and a
 	call nz,06a6bh
 open_pager_go:
@@ -4491,7 +4491,7 @@ open_pager_go:
 	call 0a2ebh
 	call page_123
 ; Call 0804Eh. CAC9h and dark_3f_10 are 0. CACBh, dark_4f_05, and CACDh are 1. D44Ah is FFh.
-; Pager 1 with CA22h clear sets CA22h to 0Ah. Floor 10 clears stair_step.
+; Pager 1 with area_music clear sets area_music to 0Ah. Floor 10 clears stair_step.
 ; Floor 20 sets stair_step to 8. Pager 12h with D881h below FFh sets D8A4h,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
 ; Pager 10h returns after that. Any other pager saves the pager, gfx_id,
@@ -4510,7 +4510,7 @@ pager_arm:
 	ld b,a
 	dec a
 	jr nz,pager_arm_skip
-	ld hl,0ca22h
+	ld hl,area_music
 	ld a,(hl)
 	and a
 	jr nz,pager_arm_skip
@@ -4594,26 +4594,26 @@ clear_flags:
 	ld (0d4e2h),a
 	ld (0d4e3h),a
 	ld (0d4e4h),a
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	and a
 	ret nz
 	ld a,(phase)
 	and a
 	ret nz
-; Return when C697h is set. 07CE6h returns the new stub in HL.
-; CA20h keeps the previous one. An unchanged stub returns.
+; Return when anthem_run is set. 07CE6h returns the new stub in HL.
+; area_stub keeps the previous one. An unchanged stub returns.
 ; A new stub is stored. D4EBh clear sets CA18h to B4h. D4EBh set
 ; clears that byte and sets CA18h to 1. Then jump to l6BE4h.
 set_stub:
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
 	ret nz
 	call stub_hl
 	push hl
-	ld de,(0ca20h)
+	ld de,(area_stub)
 	call DCOMPR
 	pop hl
-	ld (0ca20h),hl
+	ld (area_stub),hl
 	ret z
 	ld (stub_ptr),hl
 	ld a,(0d4ebh)
@@ -5025,10 +5025,10 @@ call_68e3:
 	call 068e3h
 	jr back_123
 ; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
-; Call 06AB3h and return through banks 1-3.
+; Play sfx_transceiver_cutoff and return through banks 1-3.
 call_6ab3:
 	call page_pair_04_0c
-	call 06ab3h
+	call sfx_transceiver_cutoff
 	jr back_123
 ; Page banks 1-3, then bank 0C at 6000h. Call 07688h and return through banks 1-3.
 call_7688:

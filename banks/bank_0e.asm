@@ -494,12 +494,12 @@ go_fb2:
 call_f0:
 	call 091f0h
 	jp next_fb
-; A2ADh. Tick bit 0 returns. 09175h with DE = 9278h returns when it is nonzero. Otherwise CAFCh becomes 20h.
+; A2ADh. Tick bit 0 returns. 09175h with DE = probe_go returns when it is nonzero. Otherwise CAFCh becomes 20h.
 tick_20:
 	ld a,(0ca03h)
 	and 001h
 	ret nz
-	ld de,09278h
+	ld de,bank_04_05.probe_go
 	call 09175h
 	ret nz
 	ld a,020h
@@ -2080,7 +2080,8 @@ byte_1a_tab_skip11:
 ; D43Eh becomes FFh. kind_camera plays song 8Eh. Any other kind plays song
 ; 8Ch. walk_ce retags the actors at CE00h. phase becomes phase_alert,
 ; or phase_lock for the pager and screen tests below and for gfx_id 02h,
-; 0Dh, 18h, 2Eh, 31h, and 32h. The infrared beams and the sonar call
+; 0Dh, 18h, 2Eh, 31h, and 32h. anthem_phase is cleared, so a sighting
+; aborts the anthem wait. The infrared beams and the sonar call
 ; go_8e, which enters at alert_tail after song 8Eh, so they skip the song
 ; choice and still store phase_lock for gfx 31h. On Zanzibar 2F screen 06h
 ; the kind 01h actor on the player's cell took this path and phase stayed 2.
@@ -2093,7 +2094,7 @@ raise_alert:
 	call bank_04_05.set_d43e
 	call clr_slot
 	xor a
-	ld (0caf6h),a
+	ld (anthem_phase),a
 	ld a,(0ca76h)
 	and a
 	ld a,(0d41eh)
@@ -3471,12 +3472,15 @@ y_bit:
 	ld (ix+004h),l
 	ld (ix+005h),h
 	ret
-; BA62h. Returns unless gfx_id is 2 and CAF6h is 1 or 2. Value 1 waits on word_f7, stores 0B4h at CAF7h, and jumps to 6BE4h. Value 2 waits on word_f7, stores 1 at D443h, and jumps to 6ABFh.
-tick_f6:
+; BA62h. The Zanzibar anthem in gfx_id 02h. anthem_phase of 1 waits out anthem_wait,
+; stores 00B4h, and starts fade F4h. anthem_phase of 2 waits that out, stores 1
+; at anthem_hold, and plays bgm_anthem. The IRQ counts anthem_wait down.
+; Was tick_f6.
+anthem_tick:
 	ld a,(0ca76h)
 	cp 002h
 	ret nz
-	ld hl,0caf6h
+	ld hl,anthem_phase
 	ld a,(hl)
 	and a
 	ret z
@@ -3486,22 +3490,22 @@ tick_f6:
 	jr z,f6_2
 	ret
 f6_1:
-	call word_f7
+	call wait_anthem
 	ret nz
 	inc (hl)
 	ld bc,000b4h
-	ld (0caf7h),bc
+	ld (anthem_wait),bc
 	jp 06be4h
 f6_2:
-	call word_f7
+	call wait_anthem
 	ret nz
 	ld a,001h
-	ld (0d443h),a
+	ld (anthem_hold),a
 	inc (hl)
-	jp 06abfh
-; BA91h. Returns Z when the word at CAF7h is 0.
-word_f7:
-	ld bc,(0caf7h)
+	jp bgm_anthem
+; BA91h. Returns Z when anthem_wait is 0. Was word_f7.
+wait_anthem:
+	ld bc,(anthem_wait)
 	ld a,b
 	or c
 	ret

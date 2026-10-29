@@ -40,5 +40,5 @@ equip_cartridge:     equ 01fh        ; カートリッジ. Cartridge.
 ; frozen is set in the freezer and cleared in the sauna. See ram.inc.
 equip_ration1:       equ 020h        ; Cレーション. C ration (B1 unit). Count at D6B4h. A pin of kind 2Eh fills that slot.
 equip_ration2:       equ 021h        ; Cレーション. C ration (B2 unit).
-equip_ration3:       equ 022h        ; Cレーション. C ration (B3 unit).
+equip_ration3:       equ 022h        ; Cレーション. C ration (B3 unit). Its caption lists cheese. hamster_lure lures kind_hamster with it.
 equip_empty35:       equ 023h        ; same caption as equip_none

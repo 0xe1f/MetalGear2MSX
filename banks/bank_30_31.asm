@@ -17,7 +17,7 @@ slots_8000:
 	defw recs_8498
 	defw recs_847a
 	defw text_8018
-; 8018h. Dialogue text.
+; 8018h. Dialogue text. rows_09 boxes it when Snake transmits (h93_5 jumps there, then step 6 waits on it).
 text_8018:
 	defb type_fast
 	defb speaker_snake
@@ -26,6 +26,7 @@ text_8018:
 	text "オウトウねがいます。。。" ; Please respond...
 	defb end_delay
 ; 8037h. Eight words, one trigger list per index. walk_8000 picks one with lookup_word.
+; The index is the codec_slot of the dialled frequency: 0 is 140.85 (Campbell), 3 is 140.15 (Holly).
 lists_8037:
 	defw recs_8047
 	defw recs_80af
@@ -1889,7 +1890,7 @@ text_a2fd:
 	defb newline
 	text "時にすてろ・。。。OVER" ; for the eggshell. ...Over.
 	defb end_key
-; A38Eh. Dialogue text.
+; A38Eh. Dialogue text. Norden on the Zanzibar hamster (kind_hamster): cheese lures it out.
 text_a38e:
 	defb type_fast
 	defb speaker_norden

@@ -642,9 +642,9 @@ door_up_touch_x:
 	sub 004h
 	cp b
 	ret
-; A483h. Returns when C697h is set.
+; A483h. Returns when anthem_run is set.
 door_up_close:
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
 	ret nz
 door_up_grow:
@@ -1659,9 +1659,9 @@ enter_gfx:
 	call 08d50h
 	call 08d46h
 	xor a
-	ld (0d44ch),a
-	ld (0d44dh),a
-	ld (0d44eh),a
+	ld (hamster_out),a
+	ld (hamster_wait),a
+	ld (hamster_back),a
 	ld (0e070h),a
 	ld (0e078h),a
 	pop bc
@@ -1674,7 +1674,7 @@ enter_gfx:
 	call call_67e1
 	ld a,(0ca76h)
 	cp 002h
-	jr z,timer_set_12c
+	jr z,arm_anthem
 	cp 026h
 	jr z,cell1_7_gate
 	cp 031h
@@ -1685,12 +1685,13 @@ enter_gfx_flag:
 	ld a,001h
 	ld (0d4e2h),a
 	jp 08d60h
-; ABA4h. HL is 012Ch. It is stored at CAF7h, then A is 1.
-timer_set_12c:
+; ABA4h. Entering gfx_id 02h. 012Ch goes to anthem_wait and anthem_phase becomes 1.
+; anthem_tick waits that out, fades, then plays bgm_anthem. Was timer_set_12c.
+arm_anthem:
 	ld hl,0012ch
-	ld (0caf7h),hl
+	ld (anthem_wait),hl
 	ld a,001h
-	ld (0caf6h),a
+	ld (anthem_phase),a
 	ret
 ; ABB0h. Returns unless cell1 is 7, then jumps to 06AEAh.
 cell1_7_gate:
@@ -1826,28 +1827,30 @@ enter_pager_set_end:
 	call 08d65h
 	pop af
 	cp 002h
-	jr z,enter_check_f6
+	jr z,leave_anthem
 	cp 031h
 	jr z,enter_clear_4e2
 	cp 039h
 	ret nz
 	xor a
-	ld (0d43bh),a
+	ld (hamster_phase),a
 enter_clear_4e2:
 	xor a
 	ld (0d4e2h),a
 	jp 07a43h
-; ACB9h. CAF6h minus 2. Zero jumps to 06BE0h.
-enter_check_f6:
-	ld a,(0caf6h)
+; ACB9h. Leaving gfx_id 02h. anthem_phase of 2 is the fade, before the anthem,
+; and jumps to stub_f3. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to 08D60h.
+; Was enter_check_f6.
+leave_anthem:
+	ld a,(anthem_phase)
 	dec a
 	dec a
 	jp z,06be0h
 	dec a
 	ret nz
 	xor a
-	ld (0c690h),a
-	ld (0d443h),a
+	ld (anthem_done),a
+	ld (anthem_hold),a
 	jp 08d60h
 ; ACCDh. Calls the stream reader, then the pager check, and jumps to 08D41h.
 enter_plain:
@@ -3126,8 +3129,8 @@ comp_screen_hit:
 	cp 010h
 	ret c
 	call 08100h
-	jp z,06af2h
-	jp 06c13h
+	jp z,sfx_heli_near
+	jp sfx_heli_far
 ; BB42h. Counts D8B7h down and writes the VDP register.
 comp_flash_tick:
 	ld hl,0d8b7h
@@ -3371,7 +3374,9 @@ rect_call:
 	call 062a5h
 	pop bc
 	ret
-; BDB8h. IX is D800h. B is 4.
+; BDB8h. IX is D800h. B is 4. Probes the four boss slots and returns the first
+; nonzero C in B: 1, 2 or 3 is a live boss fight here. probe_go ends an alert
+; on it, and chk_be refuses the 140.07 radio.
 probe_actors:
 	ld ix,0d800h
 	ld b,004h
@@ -3386,7 +3391,14 @@ probe_loop:
 probe_actors_done:
 	ld b,c
 	ret
-; BDCEh. Byte 0 clear leaves C at 0.
+; BDCEh. Byte 0 clear leaves C at 0. One entry per boss kind, from boss_heli:
+; heli on screens 10h-13h, Metal Gear on Snake's cell, Black Color on his cell,
+; Running Man in gfx_id 29h, Night Sight on tower floor 30, Red Blaster on
+; tower floor 30, Predator near cells 4-5, Pettrovich, Grey Fox and Big Boss
+; on his cell, Ultrabox never.
+; d8_b9 loads Night Sight only on prison B1, and d8_arm clears the slots on
+; each zone, so his tower-floor-30 test cannot fire. Nothing else found stores
+; his kind.
 probe_actor:
 	ld a,(ix+000h)
 	and a

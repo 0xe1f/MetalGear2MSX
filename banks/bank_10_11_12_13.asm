@@ -105,15 +105,15 @@ song_check_prio:
 	jp z,song_flag_set
 	cp 088h
 	jp nz,song_flag_clr
-; 40B4h. Songs 82h and 88h set C697h to 1.
+; 40B4h. Songs 82h and 88h set anthem_run to 1.
 song_flag_set:
 	ld a,001h
-	ld (0c697h),a
+	ld (anthem_run),a
 	jp song_begin
-; 40BCh. Other songs clear C697h.
+; 40BCh. Other songs clear anthem_run.
 song_flag_clr:
 	xor a
-	ld (0c697h),a
+	ld (anthem_run),a
 ; 40C0h. Cancels a fade, then starts the channels of the song: type CFh takes six of them (not PSG C or SCC 1), anything else all eight.
 song_begin:
 	call fade_cancel
@@ -1571,7 +1571,7 @@ fade_subtract:
 fade_e_zero:
 	ld e,000h
 	ret
-; 4C19h. FFh in a stream: the channel is over. The song ids that end on PSG A (C644h is 1) tell the game: 82h and 88h set C690h, A6h C693h, A1h C692h, 86h C694h, 94h C695h, 73h C696h, 8Dh CB58h. On the channel at C580h (SCC 4), 8Ch and 8Eh set C68Eh. Then chan_clear.
+; 4C19h. FFh in a stream: the channel is over. The song ids that end on PSG A (C644h is 1) tell the game: 82h and 88h set anthem_done, A6h C693h, A1h C692h, 86h C694h, 94h C695h, 73h C696h, 8Dh CB58h. On the channel at C580h (SCC 4), 8Ch and 8Eh set C68Eh. Then chan_clear.
 chan_end:
 	ld a,(0c644h)
 	cp 001h
@@ -1583,9 +1583,9 @@ chan_end:
 	jp nz,end_test_a6
 chan_end_skip:
 	ld a,001h
-	ld (0c690h),a
+	ld (anthem_done),a
 	xor a
-	ld (0c697h),a
+	ld (anthem_run),a
 	jp chan_clear
 ; 4C3Ah. Not 82h or 88h. A6h sets C693h.
 end_test_a6:

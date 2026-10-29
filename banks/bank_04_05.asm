@@ -4,7 +4,7 @@
 ; 8000h. Phase 1 with D42Bh clear calls 831Bh. Then each of the 18h actors
 ; at CE00h is stepped. Kind 0 and kind_guard_tail are skipped. kind_guard
 ; only runs the per-actor step. A kind below kind_child that returns carry
-; from the D443h mark is skipped. The others call B842h and 83CFh, then the
+; from the anthem_hold mark is skipped. The others call B842h and 83CFh, then the
 ; step. A nonzero move calls BA36h.
 step_ce:
 	ld a,(phase)
@@ -30,7 +30,7 @@ act_lp:
 	ld a,(ix+actor.kind)
 	cp kind_child
 	jr nc,ce_hi
-	call hit_d443
+	call anthem_cell
 	jr c,ce_next
 ce_hi:
 	call bank_b842
@@ -47,11 +47,11 @@ ce_next:
 	pop bc
 	djnz act_lp
 	ret
-; 804Ah. D443h clear returns with carry clear. A cell mismatch does too.
-; Otherwise D443h is incremented when it is 1, 9D12h is called, and the
-; return has carry set.
-hit_d443:
-	ld hl,0d443h
+; 804Ah. anthem_hold clear returns with carry clear. A cell mismatch does too.
+; Otherwise anthem_hold is incremented when it is 1, 9D12h is called, and the
+; return has carry set. Was hit_d443.
+anthem_cell:
+	ld hl,anthem_hold
 	ld a,(hl)
 	ld c,a
 	and a
@@ -1901,7 +1901,7 @@ st_24:
 	ld (ix+actor.state),024h
 	ret
 ; 8B90h. The kind byte at 8BAAh selects the path. A zero byte calls
-; bar_step and stub_4d, so that kind raises rank. player_health is set
+; bar_step and sfx_recover, so that kind raises rank. player_health is set
 ; from player_health_max, and the jump is to 42A2h.
 bar_kind:
 	ld a,(ix+actor.kind)
@@ -1910,7 +1910,7 @@ bar_kind:
 	and a
 	jr nz,bar_set
 	call bar_step
-	call stub_4d
+	call sfx_recover
 bar_set:
 	ld a,(player_health_max)
 	ld (player_health),a
@@ -2846,7 +2846,7 @@ ph_nz:
 	ret z
 	jp phase_end
 ph_2:
-	call bdb8_go
+	call probe_go
 	ret z
 	call call_b532
 	jp z,phase_end
@@ -2905,7 +2905,7 @@ camera_keep:
 	pop ix
 	jr act_nx
 ph_1:
-	call bdb8_go
+	call probe_go
 	ret z
 	call call_b532
 	jp z,phase_end
@@ -2959,9 +2959,11 @@ call_b532:
 	call page_a000_06
 	call 0b532h
 	jr pop_flags
-; 9278h. B from BDB8h selects the jump. 1 jumps to phase_end, 2 to phase_0ix, and 3 to both_frames. Any other B returns with bit 0 set in A.
-bdb8_go:
-	call call_bdb8
+; 9278h. B from probe_actors selects the jump. 1 jumps to phase_end, 2 to phase_0ix, and 3 to both_frames. Any other B returns with bit 0 set in A.
+; phase_gate takes it in alert phases 1 and 2, so a live boss probe ends the alert. tick_20 in bank 0E passes this address to 09175h.
+; Was bdb8_go.
+probe_go:
+	call call_probe
 	ld a,b
 	dec b
 	jp z,phase_end
@@ -2971,12 +2973,12 @@ bdb8_go:
 	jp z,both_frames
 	or 001h
 	ret
-; 928Bh. Bank 0F calls BDB8h and the A000 bank is restored.
-call_bdb8:
+; 928Bh. Bank 0F runs probe_actors and the A000 bank is restored. Was call_bdb8.
+call_probe:
 	ld a,(0c383h)
 	push af
 	call page_a000_0f
-	call 0bdb8h
+	call bank_0f.probe_actors
 pop_af:
 	pop af
 push_bank:
@@ -3089,7 +3091,7 @@ up_gfx:
 	ld a,002h
 	ld (spawn_left),a
 	ld (phase_wait),a
-; 934Ch. D43Eh becomes FFh. D416h and D42Ah are cleared, phase becomes 1, and the cell is saved. call_be48 and show_pair run. C697h clear jumps to stub_f7.
+; 934Ch. D43Eh becomes FFh. D416h and D42Ah are cleared, phase becomes 1, and the cell is saved. call_be48 and show_pair run. anthem_run clear jumps to stub_f7.
 to_phase1:
 	call set_d43e
 	xor a
@@ -3100,7 +3102,7 @@ to_phase1:
 	call call_be48
 	call save_cell
 	call show_pair
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
 	ret nz
 	jp stub_f7
@@ -3109,7 +3111,7 @@ save_cell:
 	ld hl,(cell0)
 	ld (0d428h),hl
 	ret
-; 9372h. Only phase 1 continues. D42Bh of 0 jumps to call_b55a. dec_wait returning Z returns. D417h counts down to clear_far. D443h set returns. D43Eh masked with 3Fh must be 0. car_phase of 1 spawns with C = 3. near_id set spawns with C = 2. gfx_id set uses the cell at D447h. gfx_id clear uses call_be64 and the cell at D418h. spawn_left counts down, and the chosen axis is aligned to 8 pixels.
+; 9372h. Only phase 1 continues. D42Bh of 0 jumps to call_b55a. dec_wait returning Z returns. D417h counts down to clear_far. anthem_hold set returns. D43Eh masked with 3Fh must be 0. car_phase of 1 spawns with C = 3. near_id set spawns with C = 2. gfx_id set uses the cell at D447h. gfx_id clear uses call_be64 and the cell at D418h. spawn_left counts down, and the chosen axis is aligned to 8 pixels.
 spawn_ph:
 	ld a,(phase)
 	dec a
@@ -3130,7 +3132,7 @@ spawn_ph:
 	ld (0d416h),a
 	jp clear_far
 sp_0:
-	ld a,(0d443h)
+	ld a,(anthem_hold)
 	and a
 	ret nz
 	ld hl,0d43eh
@@ -3295,11 +3297,11 @@ phase_0ix:
 	pop ix
 	xor a
 	ret
-; 94B2h. C697h clear stores the word from 7A88h at stub_ptr, stores B4h at CA18h, and calls stub_f4. reset_radar stores 5.
+; 94B2h. anthem_run clear stores the word from 7A88h at stub_ptr, stores B4h at CA18h, and calls stub_f4. reset_radar stores 5.
 arm_f4:
 	push ix
 	call restore_mv
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
 	jr nz,f4_sk
 	call 07a88h
@@ -3401,7 +3403,7 @@ p2_gfx:
 	jp nz,phase_end
 	jp to_phase1
 p2_sp:
-	ld a,(0d443h)
+	ld a,(anthem_hold)
 	and a
 	ret nz
 	ld a,(0d7dah)
@@ -4375,7 +4377,7 @@ pat_a:
 	cp 005h
 	jp z,stub_4c
 	cp 002h
-	jp z,06a6fh
+	jp z,sfx_mg_shot
 	ld a,(0d8e8h)
 	cp 005h
 	jp z,stub_49
@@ -4575,9 +4577,9 @@ jt_9d5c_start:
 	defw pace_26
 	defw restore_sv
 	defw mark_d521
-	defw fill_d2c0
+	defw arm_bag
 	defw wipe_d521
-	defw drop_d2
+	defw drop_bag
 	defw state_4w
 	defw y_70
 	defw y_48
@@ -5012,18 +5014,18 @@ y_aa:
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),010h
 	ret
-; A0BCh. The timer counts down. E1C0h becomes 2. CA22h below 8 becomes 8 and call_7c77_04 runs. stub_46 runs and the state increments.
+; A0BCh. The timer counts down. E1C0h becomes 2. area_music below 8 becomes 8 and call_7c77_04 runs. stub_46 runs and the state increments.
 arm_e1c:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,002h
 	ld (0e1c0h),a
-	ld hl,0ca22h
+	ld hl,area_music
 	ld a,(hl)
 	cp 008h
 	jr nc,ca_8
 	ld a,008h
-	ld (0ca22h),a
+	ld (area_music),a
 	call call_7c77_04
 ca_8:
 	call stub_46
@@ -5175,16 +5177,16 @@ mark_99:
 t_8:
 	ld (ix+actor.timer),008h
 	jp state_up
-; A1E5h. The timer counts down. 40h bytes at D2C0h are cleared, kind 18h and hits of FFh are stored, and pat_08 runs. The timer becomes 8 and the state increments.
-fill_d2c0:
+; A1E5h. The timer counts down. 40h bytes at bag_slot are cleared, kind_trash_bag and hits of FFh are stored, and pat_08 runs. The timer becomes 8 and the state increments. Was fill_d2c0.
+arm_bag:
 	dec (ix+actor.timer)
 	ret nz
-	ld hl,0d2c0h
+	ld hl,bag_slot
 	ld bc,0003fh
 	call fill_byte
 	push ix
-	ld ix,0d2c0h
-	ld (ix+actor.kind),018h
+	ld ix,bag_slot
+	ld (ix+actor.kind),kind_trash_bag
 	ld (ix+actor.hits),0ffh
 	call pat_08
 	pop ix
@@ -5219,10 +5221,10 @@ state_4w:
 state_4:
 	ld (ix+actor.state),004h
 	ret
-; A23Fh. The actor at D2C0h has its kind cleared and drop_13 runs. The state then increments.
-drop_d2:
+; A23Fh. bag_slot has its kind cleared and drop_13 runs. The state then increments. Was drop_d2.
+drop_bag:
 	push ix
-	ld ix,0d2c0h
+	ld ix,bag_slot
 	ld (ix+actor.kind),000h
 	call drop_13
 	pop ix
@@ -6829,7 +6831,7 @@ cell_3:
 	call near_e
 	ret nc
 	jp st_next
-; AD2Fh. A timer of 0 takes the e220 path. Otherwise arm_blit runs with DE of 0450h. e220_04 returning Z calls d8_one and 6A87h, then arm_blit with DE of 0550h, and the state increments.
+; AD2Fh. A timer of 0 takes the e220 path. Otherwise arm_blit runs with DE of 0450h. e220_04 returning Z calls d8_one and sfx_gas, then arm_blit with DE of 0550h, and the state increments.
 blit_450:
 	ld a,(ix+actor.timer)
 	and a
@@ -6842,7 +6844,7 @@ e220_4:
 	call e220_04
 	ret nz
 	call d8_one
-	call 06a87h
+	call sfx_gas
 	ld de,00550h
 ; AD4Ch. arm_blit runs and the state increments.
 blit_55:
@@ -8675,13 +8677,13 @@ pos_de:
 	ld e,(ix+actor.pos_y)
 	ret
 ; BAF1h is pos_de. This frame step plays song 09h. tmr_f0 reaches it,
-; and so does a punch into an open cell, so the stem stays stub_09a.
+; and so does a punch into an open cell (sfx_punch).
 fr_8b:
 	call band_b
 	ld a,008h
 	add a,b
 	ld (ix+actor.frame),a
-	jp stub_09a
+	jp sfx_punch
 ; BB08h. field_17 of 0 returns Z. Otherwise the state becomes 0Ch and the frame is stepped.
 f17_c:
 	ld a,(ix+actor.field_17)

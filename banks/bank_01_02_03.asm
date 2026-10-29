@@ -103,20 +103,20 @@ w8000_lp:
 	jr w8000_lp
 rec_go:
 	call match_5
-	ld a,(0ca9ch)
+	ld a,(codec_hit)
 	or a
 	jr z,w8000_lp
 ; 60A3h. A is the record byte and HL+1 is stored at D7B9h. 0 stores the following word at D7B7h. 1 picks a record. Any other value clears CA9Ch.
 take_rec:
 	ld a,(hl)
 	inc hl
-	ld (0d7b9h),hl
+	ld (codec_rec),hl
 	or a
 	jr z,rec_word
 	dec a
 	jp z,rec_roll
 	xor a
-	ld (0ca9ch),a
+	ld (codec_hit),a
 	ret
 rec_word:
 	ld a,(hl)
@@ -125,11 +125,11 @@ rec_word:
 	ld l,a
 	or h
 	jr z,rec_clr
-	ld (0d7b7h),hl
+	ld (codec_script),hl
 	ret
 rec_clr:
 	xor a
-	ld (0ca9ch),a
+	ld (codec_hit),a
 	ret
 ; 60C4h. A 5-byte record. Bit 7 set compares pager and screen, or gfx_id when the first byte is at least 14h. A hit sets CA9Ch.
 match_5:
@@ -177,7 +177,7 @@ rec_lo:
 	ret
 rec_hit:
 	ld a,001h
-	ld (0ca9ch),a
+	ld (codec_hit),a
 	ret
 ; 6104h. The low nibble is a count of bytes. Bit 4 clear returns carry when none match. Bit 4 set returns carry when one matches.
 match_nibs:
@@ -282,7 +282,7 @@ roll_100:
 	ret
 ; 6182h. Resume the list at D7B9h. Carry stores the byte at D7B6h and takes the record. Otherwise call 0BA96h and increment (HL).
 resume_d7:
-	ld hl,(0d7b9h)
+	ld hl,(codec_rec)
 	call page_pair_30
 	call fe_mark
 	call after_123_a000_09
@@ -581,7 +581,7 @@ word_800e:
 ; 636Dh. Clear CA9Ch, page pair 30, walk the 8000h list, and return through banks 1-3.
 walk_30:
 	xor a
-	ld (0ca9ch),a
+	ld (codec_hit),a
 	call page_pair_30
 	call w8000_lp
 	jr page_done
@@ -636,11 +636,13 @@ byte_97:
 ; map_d0 indexes off_d0 from it. Return through bank 09.
 byte_b7:
 	call page_ca97
-	ld hl,(0d7b7h)
+	ld hl,(codec_script)
 	inc hl
 	ld a,(hl)
 	jr back_09c
 ; 63C0h.. Page pair 30, walk the 8000h list, and return through bank 09.
+; A is codec_slot. Slot 9 (140.07) indexes past lists_8037, so the walk reads
+; page 0 and ends with codec_hit clear: no answer.
 walk_09:
 	call page_pair_30
 	call walk_8000
@@ -1587,9 +1589,9 @@ stub_07:
 	ld a,007h
 	jr stub_jp1
 ; 6A15h. Song 09h. ahead_free plays it when a punch's cell is open.
-; fr_8b plays it from an actor timer in tmr_f0. Both reach it, so
-; the stem stays stub_09a.
-stub_09a:
+; fr_8b plays it from an actor timer in tmr_f0. The punch swing.
+; Was stub_09a.
+sfx_punch:
 	ld a,009h
 	jr stub_jp1
 ; 6A19h. Song 0Ah. ahead_tail plays it when scr_bit returns carry
@@ -1645,8 +1647,9 @@ sfx_pickup:
 	ld a,010h
 	jr stub_jp1
 ; 6A3Ch. Song 12h. begin_crouch plays it. slide_be and the end of
-; slide_4c play it too, so the stem stays stub_12.
-stub_12:
+; slide_4c play it too, when the slide ends in the crouch.
+; Was stub_12.
+sfx_crouch:
 	ld a,012h
 	jr stub_jp1
 ; 6A40h. Song 13h. step_10 plays it when hits is counted down.
@@ -1668,8 +1671,9 @@ sfx_door:
 	jr stub_jp1
 ; 6A50h. Song 17h. A placement that finds a free slot plays it: the
 ; plastic explosive (hunt_cc), the mine (hunt_80), and the camouflage
-; mat (try_76). A refused placement plays stub_5c instead.
-stub_17:
+; mat (try_76). A refused placement plays sfx_refuse instead.
+; Was stub_17.
+sfx_place:
 	ld a,017h
 	jr stub_jp1
 ; 6A54h. Song 18h. Elevator step A plays it when the ride wait ends,
@@ -1712,8 +1716,9 @@ stub_04:
 ; handler is the scroll machine, and scroll_09_wait plays this when it
 ; starts a D4C0h object, after screen 08h. Zone 0Ah loads kind 7
 ; (d8_ad), so a shot there stays sfx_gunfire. g5_0 plays it as its
-; first scene step. The stem stays.
-stub_1d:
+; first scene step. D800h kind 2 is boss_metal_gear, so this is his gun.
+; Was stub_1d.
+sfx_mg_shot:
 	ld a,01dh
 	jr stub_jp1
 ; 6A73h. A is 1Eh.
@@ -1738,18 +1743,22 @@ stub_21:
 	jr stub_jp1
 ; 6A83h. Song 22h. menu_close plays it for a chosen item. discard_weapon
 ; and discard_apply_equip play it, item_0c_use plays it, and h7_d plays
-; it when the handgun is granted. Eating a ration is stub_4d.
-stub_22:
+; it when the handgun is granted. Eating a ration is sfx_recover.
+; Was stub_22.
+sfx_select:
 	ld a,022h
 	jr stub_jp1
-; 6A87h. Song 23h. blit_450 plays it in the gfx_id 29h actor, once the
-; message box returns. The elevator uses sfx_elev_move, sfx_elev_slow,
-; sfx_elev_stop, and sfx_door for both directions.
-stub_23:
+; 6A87h. Song 23h. The nerve gas in Running Man's room (gfx_id 29h).
+; blit_450 plays it once the message box returns. His text_8c79 asks
+; whether Snake hears the sound, and says it is nerve gas.
+; Was stub_23.
+sfx_gas:
 	ld a,023h
 	jr stub_jp1
-; 6A8Bh. A is 24h.
-stub_24:
+; 6A8Bh. Song 24h, a high warble on PSG C and SCC 1. hamster_touch plays it when a
+; kind_hamster shares Snake's cell. kind_8 plays it when weapon_mouse (Jerry 2) is set
+; down at CB80h. Was stub_24.
+sfx_squeak:
 	ld a,024h
 	jr stub_jp1
 ; 6A8Fh. A is 25h.
@@ -1796,22 +1805,29 @@ stub_2c:
 stub_2d:
 	ld a,02dh
 	jr stub_jp1
-; 6AB3h. Song 2Eh. chk_77 plays it when freq_idx passes 8, and
-; near_take plays it on a truck entry. The stem stays.
-stub_2e:
+; 6AB3h. Song 2Eh. chk_77 plays it when freq_idx passes 8, as the
+; transmission cuts off. near_take reuses it when the box boards a truck.
+; Was stub_2e.
+sfx_transceiver_cutoff:
 	ld a,02eh
 	jr stub_jp1
-; 6AB7h. A is 2Fh.
-stub_2f:
+; 6AB7h. Song 2Fh. cutscene_box_a_end plays it in the truck ride when the
+; first box closes, before cutscene_shake rocks the screen.
+; Was stub_2f.
+sfx_truck_move:
 	ld a,02fh
 	jr stub_jp1
-; 6ABBh. Song 30h. cutscene_shake plays it when the screen shake ends.
-; The elevator has no separate descending id.
-stub_30:
+; 6ABBh. Song 30h. cutscene_shake plays it in the truck ride when the
+; screen shake ends, before the second box.
+; Was stub_30.
+sfx_truck_stop:
 	ld a,030h
 	jr stub_jp1
-; 6ABFh. Clear stub_ptr. A is 82h.
-stub_82:
+; 6ABFh. Song 82h, the Zanzibar anthem. anthem_tick plays it in gfx_id 02h
+; when the fade wait ends. The cassette plays it on uses 1 through 9.
+; stub_ptr is cleared first. chan_end sets anthem_done when PSG A finishes,
+; and stub_gate then restores bgm_facility.
+bgm_anthem:
 	call clear_stub
 	ld a,082h
 	jr stub_jp1
@@ -1860,10 +1876,11 @@ stub_35:
 stub_91:
 	ld a,091h
 	jr stub_jp2
-; 6AF2h. Song 36h. The D800h kind-1 actor plays it while it shares the
-; player's cell on a screen at or above 10h. Any other cell on those
-; screens plays song 37h.
-stub_36:
+; 6AF2h. Song 36h. comp_screen_hit plays it while boss_heli (D800h kind 1)
+; shares the player's cell on a screen at or above 10h, the Zanzibar rear
+; sheets he flies over. Any other cell there plays sfx_heli_far.
+; Was stub_36.
+sfx_heli_near:
 	ld a,036h
 	jr stub_jp2
 ; 6AF6h. Song 38h. sonar_begin and sonar_restart play it when a new
@@ -1877,7 +1894,8 @@ stub_39:
 	jr stub_jp2
 ; 6AFEh. Song 3Ah. d634 plays it when suppressor is set, in place of
 ; sfx_shot, and the shot does not call phase_low.
-stub_3a:
+; Was stub_3a.
+sfx_shot_silenced:
 	ld a,03ah
 	jr stub_jp2
 ; 6B02h. A is 3Bh.
@@ -1947,8 +1965,10 @@ stub_70:
 stub_71:
 	ld a,071h
 	jr stub_jp2
-; 6B41h. A is 72h.
-stub_72:
+; 6B41h. Song 72h. The Zanzibar theme after the building is entered.
+; area_music 0Ah plays it for pagers 0 and 1. dec_e4 plays it when CAE4h
+; reaches 0, and h41_7 leaves it in stub_ptr.
+bgm_facility:
 	ld a,072h
 	jr stub_jp2
 ; 6B45h. A is 73h.
@@ -2168,8 +2188,10 @@ stub_79:
 stub_02:
 	ld a,002h
 	jr stub_jp3
-; 6C13h. A is 37h.
-stub_37:
+; 6C13h. Song 37h. comp_screen_hit plays it on screens 10h and up while
+; boss_heli is on another cell.
+; Was stub_37.
+sfx_heli_far:
 	ld a,037h
 	jr stub_jp3
 ; 6C17h. Song 48h. kind_c plays it when a hit leaves hits at or above
@@ -2179,7 +2201,8 @@ stub_37:
 ; palette 0Ah, red in those palettes. A killing hit plays neither.
 ; arm_16 and hit_d8 play this on every non-final hit of the D810h
 ; counter, with no threshold.
-stub_48:
+; Was stub_48.
+sfx_damage_low:
 	ld a,048h
 	jr stub_jp3
 ; 6C1Bh. A is 93h.
@@ -2243,16 +2266,18 @@ stub_4c:
 	ld a,04ch
 	jr stub_jp3
 ; 6C53h. Song 4Dh. heal_use plays it when a ration is eaten. bar_kind
-; plays it when the kill raises rank. The stem stays.
-stub_4d:
+; plays it when the kill raises rank, which also raises player_health_max.
+; Was stub_4d.
+sfx_recover:
 	ld a,04dh
 	jr stub_jp3
 ; 6C57h. Song 4Eh. kind_c plays it when a hit leaves hits above 0 and
-; below the stub_48 threshold, and unpack_fr flashes palette 0Ah.
+; below the sfx_damage_low threshold, and unpack_fr flashes palette 0Ah.
 ; A spawn below kind 10h stores 3 hits. That is under 8, and under 18h
 ; for kinds 6, 8, and 0Ah, so those hits take this. A killing hit
 ; plays neither.
-stub_4e:
+; Was stub_4e.
+sfx_damage_high:
 	ld a,04eh
 	jr stub_jp3
 ; 6C5Bh. Song 4Fh. count_e1b plays it on one phase of the animation
@@ -2296,8 +2321,12 @@ stub_54:
 stub_55:
 	ld a,055h
 	jr stub_jp3
-; 6C77h. A is 5Ch.
-stub_5c:
+; 6C77h. Song 5Ch. Every refusal: the weapon and equipment menu vetoes,
+; use_refused_sound, a placement with no free slot or D752h clear, the
+; binocular pan at its limit (pan_go), test_held, and kind_6, kind_8 and
+; arm_7 on screen 08h.
+; Was stub_5c.
+sfx_refuse:
 	ld a,05ch
 	jr stub_jp4
 ; 6C7Bh. A is 5Dh.
@@ -2334,7 +2363,8 @@ stub_63:
 stub_87:
 	ld a,087h
 	jr stub_jp4
-; 6C9Bh. A is 88h.
+; 6C9Bh. Song 88h. The cassette's tenth play. Uses 1 through 9 are
+; bgm_anthem. anthem_run and anthem_done treat the two songs alike.
 stub_88:
 	ld a,088h
 	jr stub_jp4
@@ -4087,7 +4117,7 @@ cac8_0:
 	call 0b404h
 	call page_a000_0e
 	call bank_0e.sonar_tick
-	call 0ba62h
+	call bank_0e.anthem_tick
 	call page_04_08
 	call 0a842h
 	call page_pair_04
@@ -4585,12 +4615,13 @@ c7b98_09:
 	call go_8e
 a09_jp:
 	jp after_123_a000_09
-; 7B8Dh. Page pair 04 and bank 0F, call 0BDB8h, and return through banks 1-3
-; and bank 09.
-bdb8_09:
+; 7B8Dh. Page pair 04 and bank 0F, run probe_actors, and return through banks
+; 1-3 and bank 09. B is the boss probe. chk_be refuses the radio when it is nonzero.
+; Was bdb8_09.
+probe_09:
 	call page_pair_04
 	call page_a000_0f
-	call 0bdb8h
+	call bank_0f.probe_actors
 	jr a09_jp
 ; 7B98h. Song 8Eh, then pair 04. 9955h in that pair is call_alert_tail,
 ; which pages bank 0E and enters alert_tail. Does not return. A beam
@@ -4707,7 +4738,7 @@ reload_map:
 ; old value of 0 clears phase and runs the stub that loads 7. Any other
 ; old value falls into run_stub.
 flag_64:
-	ld hl,0ca64h
+	ld hl,row_lock
 	ld c,(hl)
 	ld b,000h
 	ld a,(pager_index)
@@ -4731,25 +4762,25 @@ flag_st:
 	ld a,c
 	and a
 	jr z,flag_7
-; 7C77h. CAF6h set skips the C697h test. C697h set returns. Otherwise choose
+; 7C77h. anthem_phase set skips the anthem_run test. anthem_run set returns. Otherwise choose
 ; a stub into HL and fall into cmp_stub.
 run_stub:
-	ld a,(0caf6h)
+	ld a,(anthem_phase)
 	and a
 	jr nz,caf_go
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
 	ret nz
 caf_go:
 	call stub_hl
 ; 7C85h. HL is a stub address. A match runs the F3h stub and clears CA18h.
-; A change is stored at CA20h and stub_ptr. CA18h set returns. Otherwise
+; A change is stored at area_stub and stub_ptr. CA18h set returns. Otherwise
 ; CA18h becomes 78h and the F4h stub runs.
 cmp_stub:
 	ld de,(stub_ptr)
 	call DCOMPR
 	jr z,stub_eq
-	ld (0ca20h),hl
+	ld (area_stub),hl
 	ld (stub_ptr),hl
 	ld hl,0ca18h
 	ld a,(hl)
@@ -4805,10 +4836,10 @@ stub_hl:
 ; 7CEFh. Return a stub address in HL. D433h set skips the D430h test.
 ; D430h of 1 returns stub_7f. Phase set skips the D4E2h tests. D4E2h set
 ; returns stub_80, D4E3h set returns stub_7d, and D4E4h set returns
-; stub_7f. Otherwise the list at B40Ch, indexed by CA22h, supplies HL.
+; stub_7f. Otherwise the list at B40Ch, indexed by area_music, supplies HL.
 ; FFh takes the following word. FEh skips to the next FEh and two bytes
 ; past it. A pager match takes the word after the next FEh. The return is
-; stub_80 when CA22h is 3, the pager is 9, and both D690h and D67Ch are 0.
+; stub_80 when area_music is 3, the pager is 9, and both D690h and D67Ch are 0.
 which_stub:
 	ld a,(0d433h)
 	and a
@@ -4833,7 +4864,7 @@ d430_ok:
 	and a
 	ret nz
 list_go:
-	ld a,(0ca22h)
+	ld a,(area_music)
 	ld hl,0b40ch
 	call lookup_word
 list_lp:
@@ -4871,7 +4902,7 @@ list_hit:
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld a,(0ca22h)
+	ld a,(area_music)
 	cp 003h
 	ret nz
 	ld a,(pager_index)
@@ -5465,8 +5496,8 @@ jt_80b4_start:
 	defw edge_2
 	defw edge_3
 jt_80b4_end:
-; 80BCh. edge_id is 1. Pager 7 with CA22h of 1, D430h of 2, and screen 0Ah
-; sets D4E3h. Pager 0Fh with CA22h below 4 and screen 0 sets it. Pager 0Dh
+; 80BCh. edge_id is 1. Pager 7 with area_music of 1, D430h of 2, and screen 0Ah
+; sets D4E3h. Pager 0Fh with area_music below 4 and screen 0 sets it. Pager 0Dh
 ; with cell0 of 4 sets it. Otherwise D430h of 2, pager 7, and screen 0Ch
 ; sets it. Then cell0 increments.
 edge_0:
@@ -5485,7 +5516,7 @@ edge_0:
 	jr nz,e0_else
 	jr e0_set
 e0_07:
-	ld a,(0ca22h)
+	ld a,(area_music)
 	dec a
 	jr nz,e0_else
 	ld a,(0d430h)
@@ -5496,7 +5527,7 @@ e0_07:
 	jr z,e0_set
 	jr e0_else
 e0_0f:
-	ld a,(0ca22h)
+	ld a,(area_music)
 	cp 004h
 	jr nc,e0_else
 	ld a,c
@@ -5525,8 +5556,8 @@ e0_inc:
 	inc (hl)
 	call bump_aad
 	jr edge_end
-; 811Eh. edge_id is 2. Pager 0Fh with CA22h below 4 and screen 0 clears
-; D4E3h. Pager 0Dh with cell0 of 5 clears it. Pager 7 with CA22h of 1 and
+; 811Eh. edge_id is 2. Pager 0Fh with area_music below 4 and screen 0 clears
+; D4E3h. Pager 0Dh with cell0 of 5 clears it. Pager 7 with area_music of 1 and
 ; screen 0Ch clears it. D433h set skips run_stub. Then cell0 decrements.
 edge_1:
 	ld a,(screen_id)
@@ -5538,7 +5569,7 @@ edge_1:
 	jr z,e1_0d
 	cp 007h
 	jr nz,e1_dec
-	ld a,(0ca22h)
+	ld a,(area_music)
 	dec a
 	jr nz,e1_dec
 	ld a,b
@@ -5565,7 +5596,7 @@ e1_0d:
 	jr z,e1_clr
 	jr e1_dec
 e1_0f:
-	ld a,(0ca22h)
+	ld a,(area_music)
 	cp 004h
 	jr nc,e1_dec
 	ld a,b
@@ -6902,40 +6933,40 @@ set_14:
 	ld a,001h
 	ld (0cb14h),a
 	ret
-; 89C7h. Clear CAF1h, D443h, and CAF6h.
-clear_caf:
+; 89C7h. Clear CAF1h, anthem_hold, and anthem_phase. Was clear_caf.
+clear_anthem:
 	xor a
 	ld (0caf1h),a
-	ld (0d443h),a
-	ld (0caf6h),a
+	ld (anthem_hold),a
+	ld (anthem_phase),a
 	ret
-; 89D2h. Clear C690h and enter the stub gate at the phase test.
+; 89D2h. Clear anthem_done and enter the stub gate at the phase test.
 clr_c690:
-	ld hl,0c690h
+	ld hl,anthem_done
 	ld (hl),000h
 	jr phase_stub
-; 89D9h. CAF6h set skips the D443h test. D443h set and C697h clear
-; calls clear_caf. C68Eh of 1 takes the D430h path. C690h of 1 clears
+; 89D9h. anthem_phase set skips the anthem_hold test. anthem_hold set and anthem_run clear
+; calls clear_anthem. C68Eh of 1 takes the D430h path. anthem_done of 1 clears
 ; itself. CAF5h of 0Ah clears D668h and calls stub_46. Phase of 2 or
 ; more takes stub_late. Phase 1 jumps to 079BCh. Otherwise the stub
 ; from stub_hl runs, with CA64h forcing stub_7e.
 stub_gate:
-	ld a,(0caf6h)
+	ld a,(anthem_phase)
 	and a
 	jr nz,c68e_tst
-	ld a,(0d443h)
+	ld a,(anthem_hold)
 	and a
 	jr z,c68e_tst
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
-	call z,clear_caf
+	call z,clear_anthem
 c68e_tst:
 	ld hl,0c68eh
 	ld a,(hl)
 	dec a
 	jp z,c68e_one
 c690_tst:
-	ld hl,0c690h
+	ld hl,anthem_done
 	ld a,(hl)
 	dec a
 	jr nz,ca18_tst
@@ -6949,14 +6980,14 @@ c690_tst:
 	call call_hud_slot_clear
 	call stub_46
 phase_stub:
-	call clear_caf
+	call clear_anthem
 	ld a,(phase)
 	cp 002h
 	jp nc,stub_late
 	dec a
 	jp z,079bch
 	call stub_hl
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	and a
 	jr z,store_stub
 	ld hl,stub_7e
@@ -6988,7 +7019,7 @@ gfx_2a:
 	ld a,(car_phase)
 	and a
 	jr nz,clr_ca97
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	and a
 	jr nz,clr_ca97
 	ld a,(gfx_id)
@@ -7017,7 +7048,7 @@ d430_one:
 stub_clr:
 	ld hl,00000h
 	ld (stub_ptr),hl
-	call clear_caf
+	call clear_anthem
 	ld a,(0d430h)
 	dec a
 	jr z,caa9_71
@@ -7699,11 +7730,11 @@ call_bf0f:
 	call after_123_a000_0b
 	call 0bf0fh
 	jr ret_09b
-; Call stub_hl, page banks 1-3 and bank 09, store HL at CA20h, and jump to HL.
+; Call stub_hl, page banks 1-3 and bank 09, store HL at area_stub, and jump to HL.
 call_7ce6:
 	call stub_hl
 	call after_123_a000_09
-	ld (0ca20h),hl
+	ld (area_stub),hl
 	jp (hl)
 ; Call 0B4E0h with banks 1-3 mapped, then page them again and return through bank 0A.
 call_b4e0_0a:
@@ -9526,7 +9557,7 @@ ahead_tail:
 	jp nc,sfx_blocked
 	jp 06acah
 ahead_free:
-	jp 06a15h
+	jp sfx_punch
 ; 995Eh. HL is pos_y and pos_x plus the dir_off pair for dir.
 ahead_pos:
 	ld hl,dir_off
@@ -10368,7 +10399,7 @@ open_room:
 	ld (vram_page),a
 	ld (pager_index),a
 	ld (0caadh),a
-	ld (0ca22h),a
+	ld (area_music),a
 	inc a
 	ld (frame_done),a
 	ld a,01ch
@@ -10383,14 +10414,14 @@ open_room:
 	ld hl,d430_one
 	ld (0c702h),hl
 	jp show_frame
-; 9E94h. CA20h becomes FFFFh and D44Ah becomes FFh. Fills 7 bytes at D8D8h,
+; 9E94h. area_stub becomes FFFFh and D44Ah becomes FFh. Fills 7 bytes at D8D8h,
 ; then the room calls, ending at call_a598.
 reset_room:
 	ld a,(0ca97h)
 	or a
 	call z,two_hdr
 	ld hl,0ffffh
-	ld (0ca20h),hl
+	ld (area_stub),hl
 	xor a
 	ld (0c68eh),a
 	dec a
@@ -10717,7 +10748,7 @@ stat_carry:
 	scf
 	ret
 ; A0B6h. Copied to irq_ram. Calls the status routine at C2A0h. Carry
-; returns through RDVDP. paused clear counts down CA18h, CB63h, and CAF7h.
+; returns through RDVDP. paused clear counts down CA18h, CB63h, and anthem_wait.
 ; CA06h 0 pages banks 10h–13h and calls 4006h. CA05h 0 pages bank 3Fh,
 ; calls B800h, then pages bank 03h.
 irq_src:
@@ -10744,13 +10775,13 @@ irq_cb63:
 	dec hl
 	ld (0cb63h),hl
 irq_caf7:
-	ld hl,(0caf7h)
+	ld hl,(anthem_wait)
 	ld a,h
 	or l
 	jr z,irq_caf7_st
 	dec hl
 irq_caf7_st:
-	ld (0caf7h),hl
+	ld (anthem_wait),hl
 irq_ca06:
 	ld hl,0ca06h
 	ld a,(hl)
@@ -11005,7 +11036,7 @@ idle_input:
 ; A29Bh. Carry when trigger B is held and trigger A rises. Returns clear
 ; when D820h is 8, screen is 5, and D821h is below 0Fh. Pager 12h returns
 ; clear on screen 0Ch, and on screen 2 when D8AAh is set. gfx_id 26h, a set
-; tile_kind, CB37h, CAA0h, or CB4Bh also return clear. D43Bh set returns
+; tile_kind, CB37h, CAA0h, or CB4Bh also return clear. hamster_phase set returns
 ; clear when bit 6 of D7D9h is set.
 both_trig:
 	ld a,(0d820h)
@@ -11039,7 +11070,7 @@ trig_gfx:
 	or a
 	ret
 trig_d43b:
-	ld a,(0d43bh)
+	ld a,(hamster_phase)
 	or a
 	jr z,trig_free
 	ld a,(0d7d9h)
@@ -11156,7 +11187,7 @@ begin_crouch:
 	ld a,001h
 	ld (0cb0ah),a
 	call arm_cb26
-	jp 06a3ch
+	jp sfx_crouch
 ; A3A8h. A is stored at player_state and op_id.
 set_handler:
 	ld hl,player_state
@@ -11345,7 +11376,7 @@ hold_end:
 	or a
 	ret z
 hold_ca64:
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	or a
 	ret nz
 	ld a,(gfx_id)
@@ -12062,7 +12093,7 @@ slide_done:
 	ld (cell1),a
 	ld a,zone_zanzibar_b2
 	call set_pager
-	jp 06a3ch
+	jp sfx_crouch
 slide_prison_b3:
 	ld a,zone_prison_b3
 	jp set_pager
@@ -12114,7 +12145,7 @@ slide_4c:
 	ld (op_id),a
 	ld a,008h
 	ld (0cb2ch),a
-	jp 06a3ch
+	jp sfx_crouch
 ; A9D5h. Handler 0Dh. Count CB2Ch down. At 0, clear hold, CB17h, crouched,
 ; and CB0Ah, and store CB35h as the handler and op.
 tick_2c:
@@ -12179,9 +12210,9 @@ pan_go:
 	call 07da9h
 	pop bc
 	pop de
-	jp z,stub_5c
+	jp z,sfx_refuse
 	cp 081h
-	jp nc,stub_5c
+	jp nc,sfx_refuse
 	push af
 	ld a,001h
 	ld (0cb62h),a
@@ -12884,7 +12915,7 @@ test_held:
 held_tile:
 	ld a,(tile_kind)
 	cp 002h
-	jp nc,stub_5c
+	jp nc,sfx_refuse
 	ld a,(equipped_weapon)
 	cp weapon_lighter
 	jr z,held_ff
@@ -12900,7 +12931,7 @@ held_tile:
 	jr nc,held_ff
 	ld a,(equipped_weapon)
 	cp weapon_grenade
-	jp nc,stub_5c
+	jp nc,sfx_refuse
 	dec a
 	jr nz,held_go
 	ld a,(input_edge)
@@ -13250,7 +13281,7 @@ open_e1:
 	ld (hl),000h
 e1_call:
 	call 06361h
-	ld a,(0ca9ch)
+	ld a,(codec_hit)
 	or a
 	ret z
 	xor a

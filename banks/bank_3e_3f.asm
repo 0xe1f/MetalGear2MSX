@@ -1027,17 +1027,17 @@ inc_bg:
 	ld (hl),004h
 	or a
 	ret
-; B8CBh. The byte at CA22h compared with 8.
+; B8CBh. The byte at area_music compared with 8.
 cp_08g:
-	ld hl,0ca22h
+	ld hl,area_music
 	ld a,(hl)
 	cp 008h
 	ret nc
 	inc (hl)
 	ret
-; B8D4h. The byte at CA22h of 0 takes the other path.
+; B8D4h. The byte at area_music of 0 takes the other path.
 z_22:
-	ld hl,0ca22h
+	ld hl,area_music
 	ld a,(hl)
 	and a
 	ret z

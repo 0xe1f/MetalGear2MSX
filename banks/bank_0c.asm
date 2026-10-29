@@ -281,7 +281,7 @@ save_c7:
 	ld (0caa0h),a
 save_go:
 	ld hl,0c706h
-	ld a,(0ca22h)
+	ld a,(area_music)
 	ld (hl),a
 	inc hl
 	ld a,(0caa0h)
@@ -441,11 +441,11 @@ do_ld:
 	ld a,0ffh
 	ld (0c3a2h),a
 	ret
-; 6327h. Clears CA20h, keeps vram_page, and unpacks C700h back into the play state.
+; 6327h. Clears area_stub, keeps vram_page, and unpacks C700h back into the play state.
 load_c7:
 	ld a,(0ca42h)
 	push af
-	ld hl,0ca20h
+	ld hl,area_stub
 	ld bc,026deh
 	call fill_byte
 	pop af
@@ -470,7 +470,7 @@ load_c7:
 	ld (0ca51h),a
 	inc hl
 	ld a,(hl)
-	ld (0ca22h),a
+	ld (area_music),a
 	inc hl
 	ld a,(hl)
 	ld (0caa0h),a
@@ -1441,7 +1441,7 @@ gfx_sp:
 	call fill_byte
 	call room_6
 	jp pg4_sp
-	ld hl,0b326h
+	ld hl,bank_38.gfx_spawn_tab
 	ld a,(0ca76h)
 id_n:
 	ld b,(hl)
@@ -1576,9 +1576,9 @@ rec_65:
 	ld bc,00040h
 	add ix,bc
 	jr rec_65
-; 6AD4h. When C697h is clear and the counters allow it, arms the actor at D340h with kind 0Bh.
+; 6AD4h. When anthem_run is clear and the counters allow it, arms the actor at D340h with kind 0Bh.
 arm_0b:
-	ld a,(0c697h)
+	ld a,(anthem_run)
 	and a
 	ret nz
 	ld a,(0d454h)
@@ -1879,7 +1879,7 @@ d8_ret:
 ; the dots at the new positions. While radar_count is at least 2, a restart
 ; of the column counts it down, plays sfx_radar, and draws the sweep line.
 radar_pass:
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	ld hl,0caa9h
 	or (hl)
 	ld hl,0d7e1h
@@ -1910,7 +1910,7 @@ al_run:
 	ld a,(phase)
 	and a
 	jp nz,blink_corners
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	and a
 	ret nz
 	ld a,(player_state)
@@ -2254,7 +2254,7 @@ col3:
 	push bc
 	push de
 	push hl
-	ld a,(0ca64h)
+	ld a,(row_lock)
 	and a
 	jr nz,next_e
 	ld a,(car_phase)
@@ -2538,7 +2538,7 @@ ce_n:
 	jr z,ce_nx
 	cp kind_pigeon_fast
 	jr z,ce_nx
-	cp kind_unknown_18
+	cp kind_trash_bag
 	jr z,ce_nx
 	cp kind_naval_mine
 	jr z,ce_nx
@@ -4542,6 +4542,9 @@ have_c:
 	ldir
 	ret
 ; 7DDCh. Walks the 18h actors at CE00h. A kind that passes the bank-4 test is drawn as sprites.
+; The picture is the word at A808h. anthem_hold set and gfx_id 02h, with a nonzero
+; frame, draws offset 0: the first frame of that list, facing forward with
+; the arms at the sides. A zero frame keeps the stride already in A.
 act_18:
 	ld ix,0ce00h
 	ld b,018h
@@ -4572,7 +4575,7 @@ k_ok:
 	and a
 	jr z,do_82
 	ld b,a
-	ld a,(0d443h)
+	ld a,(anthem_hold)
 	and a
 	jr z,use_f
 	ld a,(0ca76h)

@@ -69,7 +69,7 @@ st_20:
 go_17:
 	ld a,008h
 	ld (0d8b7h),a
-	jp 06c17h
+	jp sfx_damage_low
 ; A07Eh. B starts at FFh. A below 5 is incremented. Otherwise 5, then 6, are subtracted and B climbs. The byte is shifted left by 5 and 10h is subtracted.
 band_hi:
 	ld b,0ffh
@@ -2158,12 +2158,12 @@ set_d4:
 	ld hl,0d7deh
 	res 6,(hl)
 	ret
-; AF9Dh. Sets D7D4h bit 4, stores 4 at CA22h, and clears D4E3h.
+; AF9Dh. Sets D7D4h bit 4, stores 4 at area_music, and clears D4E3h.
 st_ca22:
 	ld hl,0d7d4h
 	set 4,(hl)
 	ld a,004h
-	ld (0ca22h),a
+	ld (area_music),a
 	xor a
 	ld (0d4e3h),a
 	ret
@@ -2222,7 +2222,7 @@ st_66:
 	res 1,(hl)
 	ld hl,0d7e4h
 	set 3,(hl)
-	ld hl,0d7a0h
+	ld hl,codec_slots
 	ld (hl),066h
 	ret
 ; AFFCh.. Clears D7DDh bit 7.
@@ -2299,7 +2299,7 @@ set_d4b:
 st_99:
 	ld hl,0d7e4h
 	set 5,(hl)
-	ld hl,0d7a1h
+	ld hl,codec_slots+1
 	ld (hl),099h
 	ret
 ; B05Fh. Returns.
@@ -2469,7 +2469,7 @@ kind_ix:
 	call dispatch_a
 	defw set_f1, set_d93, res_d16, res_d27, res_d70, res_d33, res_d60
 	defw set_d82, res_d90, set_da4, res_d64
-; B16Bh. Sets D7F1h bit 6, clears D7D2h bit 2, sets D7E4h bit 7, and stores 3 at CA22h.
+; B16Bh. Sets D7F1h bit 6, clears D7D2h bit 2, sets D7E4h bit 7, and stores 3 at area_music.
 set_f1:
 	ld hl,0d7f1h
 	set 6,(hl)
@@ -2478,26 +2478,26 @@ set_f1:
 	ld hl,0d7e4h
 	set 7,(hl)
 	ld a,003h
-	ld (0ca22h),a
+	ld (area_music),a
 	ret
 ; B180h. Sets D7D9h bit 3.
 set_d93:
 	ld hl,0d7d9h
 	set 3,(hl)
 	ret
-; B186h. Clears D7D1h bit 6 and stores 1 at CA22h.
+; B186h. Clears D7D1h bit 6 and stores 1 at area_music.
 res_d16:
 	ld hl,0d7d1h
 	res 6,(hl)
 	ld a,001h
-	ld (0ca22h),a
+	ld (area_music),a
 	ret
-; B191h. Clears D7D2h bit 7 and stores 2 at CA22h.
+; B191h. Clears D7D2h bit 7 and stores 2 at area_music.
 res_d27:
 	ld hl,0d7d2h
 	res 7,(hl)
 	ld a,002h
-	ld (0ca22h),a
+	ld (area_music),a
 	ret
 ; B19Ch. Clears D7D7h bit 0.
 res_d70:
@@ -2514,12 +2514,12 @@ res_d60:
 	ld hl,0d7d6h
 	res 0,(hl)
 	ret
-; B1AEh. Sets D7D8h bit 2 and stores 9 at CA22h.
+; B1AEh. Sets D7D8h bit 2 and stores 9 at area_music.
 set_d82:
 	ld hl,0d7d8h
 	set 2,(hl)
 	ld a,009h
-	ld (0ca22h),a
+	ld (area_music),a
 	ret
 ; B1B9h. Clears D7D9h bit 0.
 res_d90:
@@ -2533,14 +2533,14 @@ set_da4:
 	ld hl,0d7dfh
 	res 5,(hl)
 	ret
-; B1CAh. Clears D7D6h bit 4, sets D7E2h bit 5, and stores 6 at CA22h.
+; B1CAh. Clears D7D6h bit 4, sets D7E2h bit 5, and stores 6 at area_music.
 res_d64:
 	ld hl,0d7d6h
 	res 4,(hl)
 	ld hl,0d7e2h
 	set 5,(hl)
 	ld a,006h
-	ld (0ca22h),a
+	ld (area_music),a
 	ret
 ; B1DAh. Pager 7, with D883h not FFh, gfx_id not 29h, and D860h empty, stores 4 there when D7D1h bit 1 is set.
 arm_860:

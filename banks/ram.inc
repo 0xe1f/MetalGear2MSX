@@ -230,6 +230,36 @@ cell1:               equ 0xCA51
 busy:                equ 0xCB3C
 ; Points at an ld a,imm / jp 0C340h stub. sub_7c85h keeps it in step with HL.
 stub_ptr:            equ 0xCA19
+; The area-music stub which_stub last chose. cmp_stub and set_stub store
+; it and skip the fade when the new stub matches. reset_room stores FFFFh.
+area_stub:           equ 0xCA20
+; Index into the area-music lists at B40Ch. which_stub reads it. 0 is the
+; opening: pager 0 plays bgm_zanzibar and pager 1 plays bgm_facility.
+; pager_arm stores 0Ah on the first entry to pager 1, and that list plays
+; bgm_facility for both. Scripts store other indexes as the story moves.
+area_music:          equ 0xCA22
+; Zanzibar anthem in gfx_id 02h. 0 is idle. 1 waits out anthem_wait (012Ch
+; after enter_gfx). 2 waits out the fade (00B4h). 3 means the anthem is
+; playing. raise_alert and clear_anthem store 0, so a sighting or the song
+; ending drops the sequence.
+anthem_phase:        equ 0xCAF6
+; Word. irq_src counts it down once a frame. arm_anthem stores 012Ch.
+; anthem_tick stores 00B4h when the first wait ends.
+anthem_wait:         equ 0xCAF7
+; Set while song 82h or 88h is the song the driver started. Other songs
+; clear it, and chan_end clears it when that song's PSG A ends. set_stub,
+; door_up_close, arm_0b, to_phase1, and arm_f4 return while it is set, so
+; the area theme and those spawns wait.
+anthem_run:          equ 0xC697
+; chan_end sets this when song 82h or 88h ends on PSG A. stub_gate clears
+; it and restores the area theme. Leaving gfx 02h during the anthem clears
+; it too.
+anthem_done:         equ 0xC690
+; Nonzero while the anthem holds the soldiers. anthem_tick and the cassette
+; store 1. anthem_cell steps 1 to 2 when a soldier shares the player's cell,
+; and skips that soldier's step. spawn_ph and the phase-2 spawn return.
+; In gfx_id 02h, act_18 draws the attention pose. clear_anthem stores 0.
+anthem_hold:         equ 0xD443
 ; Hotspot byte. scan_near stores a CBE0h record's first byte when the
 ; player faces up within 8 of its Y and 16 of its X. Nonzero takes
 ; near_back. That up-facing hit is a north-facing truck: near_take
@@ -262,6 +292,46 @@ freq_frac:           equ 0xD790
 codec_leave:         equ 0xD7B4
 ; Countdown the codec steps reload. A script's FEh counter is stored here too.
 codec_wait:          equ 0xD7B6
+; Hamster room (gfx_id 39h). 0 until hamster_arm stores 1 on screen 1.
+; hamster_lure increments it to 2 when the cheese ration draws them out.
+; both_trig refuses the crouch while it is set and D7D9h bit 6 is set.
+; enter_pager_set clears it on leaving room 39h.
+hamster_phase:       equ 0xD43B
+; Hamsters that have left off the bottom (hamster_run state 6). At 0Bh, all
+; eleven, hamster_tick starts sending them back.
+hamster_out:         equ 0xD44C
+; Frames between returns. hamster_tick counts it to 10h.
+hamster_wait:        equ 0xD44D
+; Next hamster to return, 0 through 0Ah. hamster_tick re-arms that CE00
+; slot at state 8, (4Ch, 60h). enter_gfx and hamster_lure clear these three.
+hamster_back:        equ 0xD44E
+; CE00 slot 13h (D2C0h). arm_bag stores kind_trash_bag here and drop_bag
+; clears it.
+bag_slot:            equ 0xD2C0
+; Sixteen saved contacts, one BCD freq_frac each. lay_90 copies pat_a0 here.
+; scan_a0 matches freq_frac against them and stores the slot in codec_slot.
+; Story flags overwrite slots 0, 1 and 3 (st_66, id_24, st_99).
+codec_slots:         equ 0xD7A0
+; Slot of the last scan_a0 hit. walk_09 indexes lists_8037 with it.
+codec_slot:          equ 0xD7BE
+; 1 when a trigger record matched. walk_30 and clr_9c clear it. h93_7 hangs
+; up (step 4) while it is 0, so a roll of script 0 is no answer.
+codec_hit:           equ 0xCA9C
+; The script take_rec picked. byte_b7 reads its speaker. h93_8 runs it.
+codec_script:        equ 0xD7B7
+; One past the action byte of the record take_rec took. resume_d7 continues
+; the FEh records after it.
+codec_rec:           equ 0xD7B9
+; 1 while the 140.07 radio plays. chk_be sets it once and starts go_tick.
+; Tuning away clears it and end_8b restores the area song. The codec
+; strips (pull_bc, inc_bc, push_bc) hold still while it is set.
+radio_on:            equ 0xCABE
+; 1 on a row flag_64 picks: Zanzibar exterior with cell0 5, or the Tower
+; exterior with cell0 2. Every room rebuild recomputes it. While it is set
+; the radar stays blank, the area song is stub_7e, equip_veto and veto_0d
+; refuse items, and chk_be refuses the radio. Entering the row plays song
+; 07h. What the row is in the game is not established.
+row_lock:            equ 0xCA64
 ; 1 arms an incoming call. span_seq and seq_pick set it. h93_0 plays
 ; bgm_call once the countdown ends, when CA97h is set. The hangup clears it.
 incoming_call:       equ 0xD7BB

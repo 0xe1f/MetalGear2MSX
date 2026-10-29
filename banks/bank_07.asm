@@ -2904,8 +2904,8 @@ kind_c:
 c_18:
 	ld a,(ix+actor.hits)
 	cp c
-	jp nc,06c17h
-	jp 06c57h
+	jp nc,sfx_damage_low
+	jp sfx_damage_high
 end_10:
 	ld hl,st_20
 	ld a,(ix+000h)
@@ -4376,7 +4376,7 @@ arm_16:
 	call rec_4
 	pop bc
 	ret nc
-	call 06c17h
+	call sfx_damage_low
 	ld hl,0d810h
 	dec (hl)
 	jr nz,zero_16

@@ -521,7 +521,11 @@ list_a83c:
 ; A84Dh. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
 list_a84d:
 	defb 002h,001h,0e8h,001h,0ech
-; A852h. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
+; A852h. kind_guard's picture, and the kinds whose word at A80Ah points here.
+; Four sprites a frame: an index into the offset words at A7EEh, then the
+; pattern number. Frame 0 faces forward with the arms at the sides. act_18
+; draws that frame while anthem_hold is set in gfx_id 02h. The walk and
+; the look-around follow it.
 list_a852:
 	defb 004h,000h,040h,000h,044h,001h,048h,001h,04ch,002h,040h,002h,044h,003h,050h,003h
 	defb 054h,000h,058h,000h,05ch,001h,060h,001h,064h,002h,058h,002h,05ch,003h,068h,003h
@@ -1648,27 +1652,47 @@ spawn_list_b316:
 	defb kind_guard_still,050h,040h,077h,000h
 	defb kind_guard_still,050h,0a0h,077h,000h
 	defb 0ffh
-; B326h. 19 records of an id and a list word, FFh ends the table. The id is matched against a byte in the actor loop (id_n).
-id_table_b326:
-	defb 002h,060h,0b3h
-	defb 009h,06bh,0b3h
-	defb 00fh,071h,0b3h
-	defb 010h,07ch,0b3h
-	defb 013h,082h,0b3h
-	defb 014h,088h,0b3h
-	defb 015h,093h,0b3h
-	defb 026h,099h,0b3h
-	defb 029h,09fh,0b3h
-	defb 02bh,0aah,0b3h
-	defb 02dh,0b0h,0b3h
-	defb 02eh,0b6h,0b3h
-	defb 02fh,0c1h,0b3h
-	defb 030h,0cch,0b3h
-	defb 031h,0dch,0b3h
-	defb 032h,0e7h,0b3h
-	defb 036h,0edh,0b3h
-	defb 037h,0f3h,0b3h
-	defb 039h,0f9h,0b3h
+; B326h. 19 records of a gfx_id and its spawn list, FFh ends the table. gfx_sp matches gfx_id (id_n) and arms the list at D300h,
+; or at CE00h for room 39h (the hamsters) while D7D9h bit 6 is set. Was id_table_b326.
+gfx_spawn_tab:
+	defb 002h				; gfx_id 02h
+	defw spawn_list_b360
+	defb 009h				; gfx_id 09h
+	defw spawn_list_b36b
+	defb 00fh				; gfx_id 0Fh
+	defw spawn_list_b371
+	defb 010h				; gfx_id 10h
+	defw spawn_list_b37c
+	defb 013h				; gfx_id 13h
+	defw spawn_list_b382
+	defb 014h				; gfx_id 14h
+	defw spawn_list_b388
+	defb 015h				; gfx_id 15h
+	defw spawn_list_b393
+	defb 026h				; gfx_id 26h
+	defw spawn_list_b399
+	defb 029h				; gfx_id 29h
+	defw spawn_list_b39f
+	defb 02bh				; gfx_id 2Bh
+	defw spawn_list_b3aa
+	defb 02dh				; gfx_id 2Dh
+	defw spawn_list_b3b0
+	defb 02eh				; gfx_id 2Eh
+	defw spawn_list_b3b6
+	defb 02fh				; gfx_id 2Fh
+	defw spawn_list_b3c1
+	defb 030h				; gfx_id 30h
+	defw spawn_list_b3cc
+	defb 031h				; gfx_id 31h
+	defw spawn_list_b3dc
+	defb 032h				; gfx_id 32h
+	defw spawn_list_b3e7
+	defb 036h				; gfx_id 36h
+	defw spawn_list_b3ed
+	defb 037h				; gfx_id 37h
+	defw spawn_list_b3f3
+	defb 039h				; gfx_id 39h
+	defw spawn_list_b3f9
 	defb 0ffh
 ; B360h. List of 5-byte records, FFh ends it.
 spawn_list_b360:
@@ -1753,17 +1777,17 @@ spawn_list_b3f3:
 	defb 0ffh
 ; B3F9h. List of 5-byte records, FFh ends it.
 spawn_list_b3f9:
-	defb kind_unknown_12,038h,048h,027h,000h
-	defb kind_unknown_12,038h,060h,027h,001h
-	defb kind_unknown_12,040h,068h,027h,002h
-	defb kind_unknown_12,050h,040h,027h,003h
-	defb kind_unknown_12,050h,078h,027h,004h
-	defb kind_unknown_12,060h,058h,027h,005h
-	defb kind_unknown_12,068h,040h,027h,006h
-	defb kind_unknown_12,068h,078h,027h,007h
-	defb kind_unknown_12,078h,048h,027h,008h
-	defb kind_unknown_12,078h,060h,027h,009h
-	defb kind_unknown_12,080h,070h,027h,00ah
+	defb kind_hamster,038h,048h,027h,000h
+	defb kind_hamster,038h,060h,027h,001h
+	defb kind_hamster,040h,068h,027h,002h
+	defb kind_hamster,050h,040h,027h,003h
+	defb kind_hamster,050h,078h,027h,004h
+	defb kind_hamster,060h,058h,027h,005h
+	defb kind_hamster,068h,040h,027h,006h
+	defb kind_hamster,068h,078h,027h,007h
+	defb kind_hamster,078h,048h,027h,008h
+	defb kind_hamster,078h,060h,027h,009h
+	defb kind_hamster,080h,070h,027h,00ah
 	defb 0ffh
 ; B431h. 3-byte records, FFh ends the list. id_c walks them.
 recs_b431:
