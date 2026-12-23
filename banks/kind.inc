@@ -4,14 +4,14 @@
 ; The four D800 slots use a different kind byte. The same number there is a
 ; different actor: boss_heli is 1, and kind_guard is 1.
 
-kind_guard:          equ 001h        ; Soldier. kind_go. Picture list_a852, colours stream_acf9. Frame 0 of that list is the attention pose act_18 draws while anthem_hold is set in gfx_id 02h. step_ce runs only his step.
+kind_guard:          equ 001h        ; Soldier. kind_go. Picture list_a852, colours stream_acf9. Frame 0 of that list is the attention pose actors_draw draws while anthem_hold is set in gfx_id 02h. step_ce runs only his step.
 kind_guard_tail:     equ 002h        ; Same picture. step_ce skips him. One spawn: Zanzibar 1F sheet 13, cell (5,6).
 kind_guard_green:    equ 003h        ; Green beret, same shape as kind_guard_tail. tail_ce arms him at D300h, cell (1,5), when D430h is 1. step_b_run walks while he shares the player's cell and removes him when he leaves. An alert on screen 0Ch rewrites him to kind_guard_tail.
 kind_mask_z3f:       equ 004h        ; Zanzibar 3F sheet 00, cell (1,7). Patrols that cell. The alarm hold skips him. The hit timer writes VDP register 7.
 kind_mask_z3f_2:     equ 005h        ; Zanzibar 3F sheet 10, cell (4,9). Patrols that cell. The alarm hold skips him.
 kind_guard_4f16:    equ 006h        ; One soldier, Zanzibar 4F screen 16h, cell (5,7). kind_go and the guard picture (list_a852, list_tab_ba37). kind_c uses the 18h hit line. Was kind_unknown_06.
 kind_mask_prison:    equ 007h        ; Tower rear sheet 0E, cell (4,9). Patrols that cell and pauses facing down. The alarm hold takes him.
-kind_guard_4f02:    equ 008h        ; One soldier, Zanzibar 4F screen 02h, cell (1,7). Same handler and picture as kind_guard. act_18 and plot_near skip him while D441h is set. kind_c uses the 18h hit line. Was kind_unknown_08.
+kind_guard_4f02:    equ 008h        ; One soldier, Zanzibar 4F screen 02h, cell (1,7). Same handler and picture as kind_guard. actors_draw and plot_near skip him while D441h is set. kind_c uses the 18h hit line. Was kind_unknown_08.
 kind_guard_4f08:    equ 009h        ; One soldier, Zanzibar 4F screen 08h, cell (2,8). Same handler and picture as kind_guard. plot_near leaves him off the radar in a gfx room other than 18h. Was kind_unknown_09.
 kind_guard_sleep:    equ 00ah        ; Zanzibar 4F sheets 0D, 0E, and 12. Three on the beds of each. kind0a_run. With the alert up and on the player's cell, he shifts and becomes kind_guard.
 kind_guard_desert:   equ 00bh        ; No spawn. step_d422. list_tab_ba5f keeps the beret's three red rows and paints the uniform in color B.
@@ -22,14 +22,14 @@ kind_unused_0f:      equ 00fh        ; Was kind_unknown_0f.
 kind_child:          equ 010h        ; Walks the field_11 path. Sight ray is FFh, so near_hold rejects him. Touch reads table_81e1[field_11], speaker_child.
 kind_child_room:     equ 011h        ; Same walker. field_11 of 10h or more wanders. Indoor rooms, and Zanzibar 4F sheet 05. Same child texts.
 kind_hamster:        equ 012h        ; Zanzibar hamster. Eleven in spawn_list_b3f9, room 39h. hamster_run. hamster_lure lures them out on screen 0 with equip_ration3, the ration with cheese, unfrozen. Norden's text_a38e names them. Was kind_unknown_12.
-kind_naval_mine:    equ 013h        ; Zanzibar B2 sheets 01, 02, 08, 1C, 1D, 1E, 1F, and 21. room_6 arms one at D200h per recs_b431 cell while that D4F8h byte is clear. step_i_run toggles the frame. State 2 plays song 15h. State 3 blinks colors 7 and 0Ah, then drop_13 clears it and sets the byte.
+kind_naval_mine:    equ 013h        ; Zanzibar B2 sheets 01, 02, 08, 1C, 1D, 1E, 1F, and 21. naval_mines_load arms one at D200h per recs_b431 cell while that D4F8h byte is clear. step_i_run toggles the frame. State 2 plays song 15h. State 3 blinks colors 7 and 0Ah, then drop_13 clears it and sets the byte.
 kind_tank:           equ 014h        ; Zanzibar B3 sheets 08, 03, and 04, and room 2Dh cell (2,7). Patrols the field_11 list. sfx_tank while it shares the player's cell. No shot. wrap_ce uses the screen edge.
 kind_camera:         equ 015h        ; Wall camera. camera_y slides one pixel a frame along a camera_tab track and reverses at the far stop. The sprite blinks. State 3 holds it while phase is set and blits the frame into the map. It looks along its frame: 0 up, 1 down, 2 left, 3 right. Spotting Snake plays song 8Eh. 4F screen 15h rides the right wall and looks left.
 kind_pigeon:         equ 016h        ; Tower roof sheet 03, with kind_pigeon_fast. Touch forces text_871f, the note on the pigeon's leg. A frozen ration shortens the aim. equip_ration2 uses the range check.
 kind_pigeon_fast:    equ 017h        ; Same flyer, with extra speed bytes. Skips the ration aim. c2_turn clears him.
 kind_trash_bag:      equ 018h        ; Trash bag, objects.png 1800. No spawn: arm_bag arms it at bag_slot (D2C0h). bag_follow follows the actor at CFC0h. plot_near skips it. Seen in play dropping out of a chute on Zanzibar B2 (zone 06), room 10. Which screen id that is has not been traced. Was kind_unknown_18.
 
-; D800 boss kinds. disp_kind indexes jt_8a75_start_tab by kind-1.
+; D800 boss kinds. disp_kind indexes boss_run_handlers by kind-1.
 ; Same numbers as the CE00 kinds above. A different actor.
 
 boss_heli:           equ 001h        ; Zanzibar rear sheets 10-13. Record on 12.

@@ -31,6 +31,7 @@ banks/              one file per paging window
   msx.sym           symbols regen reads
 tools/              game-specific helpers
   psgplay.py        plays the ROM's BGM and SFX
+  refs.py           lists operands that are still raw numbers
   workbench/        MSXDAW submodule (regen, romscan, coverage)
 docs/               reverse-engineering notes (game-notes.md, progress.md, UNUSED.md, probe.md)
 snd/                sound catalogues

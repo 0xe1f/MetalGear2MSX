@@ -396,7 +396,7 @@ sound_tick_skip:
 	ld (0c644h),a
 	ld ix,0c580h
 	call chan_tick
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 001h
 	jp nz,sound_tick_skip2
 	ld (ix+chan.wave_seq0),009h
@@ -764,7 +764,7 @@ drum_start:
 	ld a,(0c580h)
 	cp 074h
 	jp nz,drum_index
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 001h
 	jp nz,drum_index
 	xor a

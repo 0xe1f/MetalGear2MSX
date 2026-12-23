@@ -1,9 +1,9 @@
 ; 8000h. CA2Ch of 80h or more jumps to A2CFh. One less than that byte selects a step of jt_800d. The steps carry on from CA2Ch, CA2Dh (substep), CA2Eh (delay word), and CA30h to CA32h (counters).
 intro_run:
-	ld de,0ca2ch
+	ld de,intro_step
 	ld a,(de)
 	cp 080h
-	jp nc,0a2cfh
+	jp nc,bank_0e.go_2c
 	dec a
 	call dispatch_a
 
@@ -73,11 +73,11 @@ jt_800d_start:
 	defw intro_3f_fade_back
 	defw intro_40_wait_be8
 	defw intro_41_end
-; 808Fh. Step 01h. Calls 6BA4h and pal_clear, sets the palette at E900h, draws the list at 92B8h with list_lmmm, and sets the delay to 0.
+; 808Fh. Step 01h. Calls stub_99 and pal_clear, sets the palette at E900h, draws the list at 92B8h with list_lmmm, and sets the delay to 0.
 intro_01_init:
-	call 06ba4h
+	call stub_99
 	call pal_clear
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	ld hl,intro_lmmm_list
 	call list_lmmm
@@ -102,19 +102,19 @@ intro_04_fade_out:
 	ret nz
 	call blank_on
 	call pal_clear
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	ld hl,08068h
 	ld de,0a040h
 	ld bc,03040h
 	call blit_p1
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	ld (0ca31h),a
 	jp step_next
 ; 80E4h. Step 05h. Adds 1 to CA30h, calls fx_put and the delay, and raises E900h towards pal_fade_a. Then it sets the delay to 40h.
 intro_05_fade_pic:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call fx_put
 	call delay_tick
@@ -125,7 +125,7 @@ intro_05_fade_pic:
 	jp step_set_delay
 ; 80FBh. Step 06h. Adds 1 to CA30h, calls fx_put and the delay. At 0 it goes to the next step.
 intro_06_hold_pic:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call fx_put
 	call delay_tick
@@ -133,11 +133,11 @@ intro_06_hold_pic:
 	jp step_next
 ; 8109h. Step 07h. Adds 1 to CA30h, calls fx_put and blit_pic_a. Every 8 ticks CA31h steps by 4 and wraps at 18h. Runs text_run with message 0.
 intro_07_talk0:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call fx_put
 	call blit_pic_a
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and 007h
 	jr nz,intro_07_talk0_skip2
 	ld hl,0ca31h
@@ -165,10 +165,10 @@ intro_08_frame_a:
 	ld de,00100h
 ; 8144h. Stores DE in CA2Eh, then falls into step_next.
 step_set_delay:
-	ld (0ca2eh),de
+	ld (intro_delay),de
 ; 8148h. Adds 1 to CA2Ch (the step) and clears CA2Dh (the substep).
 step_next:
-	ld hl,0ca2ch
+	ld hl,intro_step
 	inc (hl)
 	inc hl
 	ld (hl),000h
@@ -181,21 +181,21 @@ intro_09_reveal_1:
 	ret nz
 	ld b,005h
 	ld hl,spr_msg1_a
-	ld de,0dc00h
+	ld de,sprite_attr
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0004fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 8177h. Step 0Ah. Adds 1 to CA30h. While bit 3 is set it puts spr_msg1_a or spr_msg1_b (bits 4 and 5 pick), otherwise it hides the 5 sprites. Runs text_run with message 1.
 intro_0a_talk1:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,005h
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
 	jr z,a_01j
@@ -222,12 +222,12 @@ intro_0b_setup_2:
 	ld bc,03830h
 	call blit_p1
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	call bars_init
 	jp step_next
 ; 81B8h. Step 0Ch. Adds 1 to CA30h and calls bars_step. Runs text_run with message 2.
 intro_0c_talk2:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call bars_step
 	ld a,002h
@@ -250,25 +250,25 @@ intro_0e_reveal_3:
 	and a
 	ret nz
 	ld b,005h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_msg3_a
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0004fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 8202h. Step 0Fh. Adds 1 to CA30h and calls pic_anim_a. While bit 3 is set it puts spr_msg3_a or spr_msg3_b, otherwise it hides the 5 sprites. Runs text_run with message 3.
 intro_0f_talk3:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call pic_anim_a
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,005h
-	ld hl,0ca30h
+	ld hl,intro_count
 	bit 3,(hl)
 	jr z,a_03j
 	ld a,(hl)
@@ -304,25 +304,25 @@ intro_11_reveal_4:
 	and a
 	ret nz
 	ld b,005h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_msg4_a
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0004fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 826Eh. Step 12h. Adds 1 to CA30h and calls pic_anim_b. While bit 3 is set it puts spr_msg4_a or spr_msg4_b, otherwise it hides the 5 sprites. Runs text_run with message 4.
 intro_12_talk4:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call pic_anim_b
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,005h
-	ld hl,0ca30h
+	ld hl,intro_count
 	bit 3,(hl)
 	jr z,a_04j
 	ld a,(hl)
@@ -355,7 +355,7 @@ intro_14_wait:
 intro_15_pose_0_move:
 	xor a
 	call pose_move
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
@@ -371,11 +371,11 @@ intro_16_frame_d:
 	ld a,00eh
 	call set_color
 	ld b,002h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_frame_d
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
@@ -388,16 +388,16 @@ intro_16_frame_d:
 	call lmmm
 	call screen_on
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	ld de,00080h
 	jp step_set_delay
 ; 830Ah. Step 17h. Adds 1 to CA30h. While bit 3 is clear it puts spr_frame_d, otherwise it hides the 2 sprites. When the delay ends it clears the sprites, calls pose_load with 1 and sets the delay to 20h.
 intro_17_blink_2:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca30h
+	ld hl,intro_count
 	bit 3,(hl)
 	jr nz,c_88a
 	ld hl,spr_frame_d
@@ -423,7 +423,7 @@ intro_18_wait:
 intro_19_pose_1_move:
 	ld a,001h
 	call pose_move
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
@@ -436,20 +436,20 @@ intro_1a_pic_5:
 	ld hl,0c0c0h
 	call lmmm_1050
 	ld b,002h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_msg5
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 837Ah. Step 1Bh. CA30h counts up and wraps at 60h. Calls pic_anim_c. While bit 3 is clear it puts spr_msg5, otherwise it hides the 2 sprites. Runs text_run with message 5.
 intro_1b_talk5:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	ld a,(hl)
 	cp 060h
@@ -457,9 +457,9 @@ intro_1b_talk5:
 	ld (hl),000h
 intro_1b_talk5_skip:
 	call pic_anim_c
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca30h
+	ld hl,intro_count
 	bit 3,(hl)
 	jr nz,a_05j
 	ld hl,spr_msg5
@@ -486,12 +486,12 @@ intro_1d_wait:
 intro_1e_pose_2_move:
 	ld a,002h
 	call pose_move
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
 	jp step_set_delay
-; 83C6h. Step 1Fh. Waits for the delay. Blanks the screen, clears the sprites and the scroll, sets the palette pal_msg6, copies a block, calls call_7b48_pair twice, draws a line, puts the 6 sprites of spr_msg6_full, fills 60h bytes at DA00h with 5, clears CA30h and sets the delay to 20h.
+; 83C6h. Step 1Fh. Waits for the delay. Blanks the screen, clears the sprites and the scroll, sets the palette pal_msg6, copies a block, calls portrait_far twice, draws a line, puts the 6 sprites of spr_msg6_full, fills 60h bytes at DA00h with 5, clears CA30h and sets the delay to 20h.
 intro_1f_frame_e:
 	call delay_tick
 	ret nz
@@ -508,28 +508,28 @@ intro_1f_frame_e:
 	ld de,01850h
 	xor a
 	ld b,a
-	call call_7b48_pair
+	call portrait_far
 	ld de,04050h
 	ld a,004h
 	ld b,001h
-	call call_7b48_pair
+	call portrait_far
 	ld hl,01850h
 	ld b,048h
 	ld c,007h
 	ld a,000h
 	call line_x
 	ld b,006h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_msg6_full
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0005fh
 	ld (hl),005h
 	ldir
 	call screen_on
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	ld de,00020h
 	jp step_set_delay
 ; 842Ah. Step 20h. Calls sprites_wobble and the delay. At 0 it goes to the next step.
@@ -542,17 +542,17 @@ intro_20_wobble_wait:
 intro_21_talk6:
 	call delay_tick
 	call sprites_wobble
-	call 07b55h
+	call tick_0d
 	ld a,006h
 	jp text_run
-; 8442h. Step 22h. Clears the sprites, blanks the screen, calls 7B5Dh with 0 and 1, sets the palette pal_msg7, draws a rect at 6C44h (H,L 8646h, colour 6), sets CA31h to 28h and goes to the next step.
+; 8442h. Step 22h. Clears the sprites, blanks the screen, calls clr_0d with 0 and 1, sets the palette pal_msg7, draws a rect at 6C44h (H,L 8646h, colour 6), sets CA31h to 28h and goes to the next step.
 intro_22_frame_f:
 	call clear_sprites
 	call blank_on
 	xor a
-	call 07b5dh
+	call clr_0d
 	ld a,001h
-	call 07b5dh
+	call clr_0d
 	ld hl,pal_msg7
 	call set_colors
 	ld hl,08646h
@@ -570,22 +570,22 @@ intro_23_reveal_7:
 	and a
 	ret nz
 	ld b,002h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_msg7_a
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 8492h. Step 24h. Adds 1 to CA30h. While bit 3 is set it puts spr_msg7_a or spr_msg7_b (bits 4 and 5 pick), otherwise it hides the 2 sprites. Runs text_run with message 7.
 intro_24_talk7:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
 	jr z,a_07j
@@ -618,7 +618,7 @@ intro_26_wait:
 intro_27_pose_3_move:
 	ld a,003h
 	call pose_move
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
@@ -635,7 +635,7 @@ intro_29_frame_g:
 	ld hl,08646h
 	call frame_draw
 	ld hl,000a8h
-	ld de,strip_frame_skip
+	ld de,09848h
 	ld bc,05040h
 	ld a,0c8h
 	call lmmm
@@ -644,30 +644,30 @@ intro_29_frame_g:
 ; 8500h. Step 2Ah. Puts the sprite of spr_choice_a, fills 10h bytes at DA00h with 7 and calls the delay. At 0 it clears CA30h and E900h, sets CA32h to FFh and goes to the next step.
 intro_2a_choose:
 	ld b,001h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_choice_a
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0000fh
 	ld (hl),007h
 	ldir
 	call delay_tick
 	ret nz
 	xor a
-	ld (0ca30h),a
-	ld (0e900h),a
+	ld (intro_count),a
+	ld (unpack_buf),a
 	dec a
 	ld (0ca32h),a
 	jp step_next
 ; 852Ah. Step 2Bh. While bit 3 of CA30h is clear it puts spr_choice_a, spr_choice_b or spr_choice_c by E900h, otherwise it hides the sprite. Adds 1 to CA30h and calls strip_step. When that ends it puts the 2 sprites of spr_msg8, clears CA30h and goes to the next step.
 intro_2b_choose:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,001h
-	ld hl,0ca30h
+	ld hl,intro_count
 	bit 3,(hl)
 	jr nz,up_a9
-	ld a,(0e900h)
+	ld a,(unpack_buf)
 	and a
 	ld hl,spr_choice_a
 	jr z,intro_2b_choose_skip
@@ -682,27 +682,27 @@ intro_2b_choose_skip:
 up_a9:
 	call sprites_hide
 up_a9_skip:
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	call strip_step
 	ret nz
 	ld b,002h
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,spr_msg8
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 8577h. Step 2Ch. While bit 3 of CA30h is clear it puts spr_msg8, otherwise it hides the 2 sprites. Counts CA30h down. Runs text_run with message 8.
 intro_2c_talk8:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca30h
+	ld hl,intro_count
 	bit 3,(hl)
 	jr nz,dn_30
 	ld hl,spr_msg8
@@ -712,7 +712,7 @@ intro_2c_talk8:
 dn_30:
 	call sprites_hide
 dn_30_skip:
-	ld hl,0ca30h
+	ld hl,intro_count
 	dec (hl)
 	ld a,008h
 	jp text_run
@@ -736,21 +736,21 @@ intro_2e_reveal_9:
 	ret nz
 	ld b,002h
 	ld hl,spr_msg9_a
-	ld de,0dc00h
+	ld de,sprite_attr
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	jp step_next
 ; 85D8h. Step 2Fh. Adds 1 to CA30h. While bit 3 is set it puts spr_msg9_a or spr_msg9_b (bits 4 and 5 pick), otherwise it hides the 2 sprites. Runs text_run with message 9.
 intro_2f_talk9:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
 	jr z,a_09j
@@ -784,7 +784,7 @@ intro_31_wait:
 intro_32_pose_4_move:
 	ld a,004h
 	call pose_move
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
@@ -810,22 +810,22 @@ intro_34_faces:
 	ret nz
 	ld bc,00014h
 	ld hl,spr_msgA_0
-	ld de,0dc08h
+	ld de,sprite_attr+8
 	ldir
-	ld hl,0da20h
+	ld hl,sprite_color+020h
 	ld de,col_msgA_0
 	call unpack
 	ld b,002h
 	ld hl,spr_msgA_row
-	ld de,0dc00h
+	ld de,sprite_attr
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	ld de,00000h
 	jp step_set_delay
 ; 8680h. Step 35h. Calls the delay. Every 4 or 8 ticks (CA2Fh picks) CA30h cycles 0 to 2 and pic_anim_d runs. Puts the matching spr_msgA frame and its col_msgA colours, and the 2 sprites of spr_msgA_row. Runs text_run with message 0Ah.
@@ -837,10 +837,10 @@ intro_35_talkA:
 	jr nc,intro_34_faces_skip
 	ld c,007h
 intro_34_faces_skip:
-	ld a,(0ca2eh)
+	ld a,(intro_delay)
 	and c
 	jr nz,intro_34_faces_skip3
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	ld a,(hl)
 	cp 003h
@@ -852,7 +852,7 @@ intro_34_faces_skip3:
 	ld a,(0ca2fh)
 	cp 0ffh
 	jr c,de_08
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	ld hl,spr_msgA_0
 	ld de,col_msgA_0
 	and a
@@ -865,22 +865,22 @@ intro_34_faces_skip3:
 	ld de,col_msgA_2
 intro_34_faces_skip4:
 	push de
-	ld de,0dc08h
+	ld de,sprite_attr+8
 	ld bc,00014h
 	ldir
 	pop de
-	ld hl,0da20h
+	ld hl,sprite_color+020h
 	call unpack
 	jr de_08_skip
 ; 86D6h. DE is DC08h and B is 5. Calls 8B88h.
 de_08:
-	ld de,0dc08h
+	ld de,sprite_attr+8
 	ld b,005h
 	call sprites_hide
 de_08_skip:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca2eh
+	ld hl,intro_delay
 	bit 3,(hl)
 	jr nz,a_0aj
 	ld hl,spr_msgA_row
@@ -903,23 +903,23 @@ intro_37_wait_clear:
 	call delay_tick
 	ret nz
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	ld de,00000h
 	jp step_set_delay
 ; 8714h. Step 38h. Calls the delay. Every 16 ticks: CA30h of 9 sets the delay to 80h and goes to the next step. Otherwise it calls rect_step and blit_step and adds 1 to CA30h.
 intro_38_frames:
 	call delay_tick
-	ld a,(0ca2eh)
+	ld a,(intro_delay)
 	and 00fh
 	ret nz
-	ld hl,0ca30h
+	ld hl,intro_count
 	ld a,(hl)
 	cp 009h
 	ld de,00080h
 	jp z,step_set_delay
 	call rect_step
 	call blit_step
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	ret
 ; 8734h. Step 39h. Waits for the delay, then goes to the next step.
@@ -936,7 +936,7 @@ intro_3a_fade_out:
 intro_3b_reload:
 	call blank_on
 	call pal_clear
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	call copy_pic_a
 	jp step_next
@@ -948,25 +948,25 @@ intro_3c_fade_up:
 	ret nz
 	ld b,00ch
 	ld hl,spr_final_a
-	ld de,0dc00h
+	ld de,sprite_attr
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,000bfh
 	ld (hl),007h
 	ldir
 	xor a
-	ld (0ca30h),a
+	ld (intro_count),a
 	ld de,000ffh
 	jp step_set_delay
 ; 8780h. Step 3Dh. While the low byte of CA2Eh is 40h or more and bit 3 of CA30h is set, it puts spr_final_a or spr_final_b (bits 4 and 5 pick); otherwise it hides the 12 sprites. Calls the delay. At 0 it calls pal_load_init and goes to the next step.
 intro_3d_final:
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,00ch
-	ld a,(0ca2eh)
+	ld a,(intro_delay)
 	cp 040h
 	jr c,c_f0
-	ld hl,0ca30h
+	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
 	jr z,c_f0
@@ -986,20 +986,20 @@ c_f0_skip:
 	ret nz
 	call pal_load_init
 	jp step_next
-; 87B1h. Step 3Eh. Only when bit 0 of CA03h is clear: raises E900h towards pal_white. When it matches it clears the sprites, calls 6E29h and goes to the next step.
+; 87B1h. Step 3Eh. Only when bit 0 of CA03h is clear: raises E900h towards pal_white. When it matches it clears the sprites, calls rows_8098 and goes to the next step.
 intro_3e_fade_white:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 001h
 	ret nz
 	ld de,pal_white
 	call pal_step_up
 	ret nz
 	call clear_sprites
-	call 06e29h
+	call rows_8098
 	jp step_next
 ; 87C7h. Step 3Fh. Only when the low 3 bits of CA03h are 0: lowers E900h towards pal_fade_d. When it matches it sets the delay to 100h.
 intro_3f_fade_back:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 007h
 	ret nz
 	ld de,pal_fade_d
@@ -1008,27 +1008,27 @@ intro_3f_fade_back:
 	ret nz
 	ld de,00100h
 	jp step_set_delay
-; 87DCh. Step 40h. Waits for the delay, calls 6BE8h and goes to the next step.
+; 87DCh. Step 40h. Waits for the delay, calls stub_f6 and goes to the next step.
 intro_40_wait_be8:
 	call delay_tick
 	ret nz
-	call 06be8h
+	call stub_f6
 	jp step_next
 ; 87E6h. Step 41h. Only when the low 2 bits of CA03h are 0: calls fade_vram_step. When it is black it clears CA2Ch.
 intro_41_end:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 003h
 	ret nz
 	call fade_vram_step
 	ret nz
 	xor a
-	ld (0ca2ch),a
+	ld (intro_step),a
 	ret
 ; 87F5h. Counts the word at CA2Eh down. Z when it reaches 0.
 delay_tick:
-	ld bc,(0ca2eh)
+	ld bc,(intro_delay)
 	dec bc
-	ld (0ca2eh),bc
+	ld (intro_delay),bc
 	ld a,b
 	or c
 	ret
@@ -1046,7 +1046,7 @@ blit_p1:
 	jp hmmm
 ; 8814h. A word of anim_src_a picked by (CA30h and 78h) / 8 is the source. Copies a block to C85Fh with blit_p1 (BC is 2028h).
 pic_anim_a:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and 078h
 	rra
 	rra
@@ -1062,7 +1062,7 @@ anim_src_a:
 	defw 0c070h,0c070h,0c070h,0c070h,0c070h,0c070h,0c070h,0e070h
 ; 884Ah. A word of anim_src_b picked by (CA30h and 70h) / 16 is the source. Copies a block to 2850h with blit_p1 (BC is 2020h).
 pic_anim_b:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 pic_anim_b_skip:
 	and 070h
 pic_anim_b_skip2:
@@ -1080,7 +1080,7 @@ anim_src_b:
 	defw 01820h,01820h,01820h,0e000h,0e020h,0e020h,0e020h,0e000h
 ; 8871h. A word of anim_src_c picked by (CA30h and 3Ch) / 4 is the source. Falls into lmmm_1050.
 pic_anim_c:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and 03ch
 	rra
 	rra
@@ -1099,7 +1099,7 @@ anim_src_c:
 	defw 0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h
 ; 88A9h. Every 8 ticks of CA30h it adds 1 to CA32h and reads the frame from strip_seq (FFh ends and returns Z). Frames 5, 6 and 8 add 1 to E900h. Looks up the 6-byte record in strip_recs and calls strip_blit.
 strip_step:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and 007h
 	ret nz
 	ld hl,0ca32h
@@ -1158,7 +1158,7 @@ add_6:
 	ret
 ; 88FEh. Adds 1 to the byte at E900h.
 inc_e900:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	inc (hl)
 	ret
 ; 8903h. Frame numbers for strip_step, read one per step. FFh ends.
@@ -1187,7 +1187,7 @@ strip_recs:
 	defb 010h,038h,058h,0a0h,0f0h,058h
 ; 8984h. A word of anim_src_d picked by CA30h is the source. hmmm on page 3 to 2850h with BC of 3018h.
 pic_anim_d:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	ld hl,anim_src_d
 	call lookup_word
 	ld de,02850h
@@ -1305,7 +1305,7 @@ copy_pic_a:
 ; 8A3Bh. Copies 14h pairs from bars_init_tab to E900h.
 bars_init:
 	ld de,bars_init_tab
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,014h
 bars_init_loop:
 	ld a,(de)
@@ -1320,7 +1320,7 @@ bars_init_loop:
 	ret
 ; 8A4Eh. Steps 14h (state, length) pairs at E900h. Then draws 10 bars on each side with hmmv.
 bars_step:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	push hl
 	ld b,00ah
 bars_step_loop:
@@ -1459,7 +1459,7 @@ bars_init_tab:
 	defb 001h,006h,001h,00ch,001h,008h,001h,006h,001h,008h
 ; 8B28h. Picks a 12-byte frame of fx_frames by (CA30h and 18h) / 8, puts its 4 sprites at DC00h and unpacks fx_colors to DA00h.
 fx_put:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	and 018h
 	rra
 	rra
@@ -1471,7 +1471,7 @@ fx_put:
 	add a,b
 	ld hl,fx_frames
 	call add_hl_a
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld bc,004ffh
 fx_put_loop:
 	ldi
@@ -1479,7 +1479,7 @@ fx_put_loop:
 	ldi
 	inc de
 	djnz fx_put_loop
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld de,fx_colors
 	jp unpack
 ; 8B53h. Four frames of 12 bytes: 4 sprites of (Y, X, pattern) for fx_put.
@@ -1673,14 +1673,14 @@ pose_load:
 	xor a
 	ld (0ca31h),a
 	ld a,(hl)
-	ld (0ca30h),a
+	ld (intro_count),a
 	inc hl
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,00ah
 pose_load_skip:
 	call sprites_put
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0009fh
 	ld (hl),007h
 	ldir
@@ -1688,7 +1688,7 @@ pose_load_ret:
 	ret
 ; 8D05h. Five words: the pose_sprites record for each pose of pose_load.
 pose_ptrs:
-	defw 08d0fh,08d2eh,08d4dh,08d6ch,08d8bh
+	defw pose_sprites,pose_sprites+31,pose_sprites+62,pose_sprites+93,pose_sprites+124
 ; 8D0Fh. Five poses of 31 bytes: the CA30h start value, then 10 sprites of (Y, X, pattern).
 pose_sprites:
 	defb 008h,03fh,018h,080h,04fh,018h,080h,05fh,018h,080h,06fh,018h,080h,03fh,058h,080h,04fh,058h,080h,05fh,058h,080h,06fh,058h,080h,03fh,030h,084h,06fh,030h,088h
@@ -1707,15 +1707,15 @@ pose_move:
 	jr nz,pose_move_skip
 	xor a
 pose_move_skip:
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0009fh
 	ld (hl),a
 	ldir
 	ld a,(0ca31h)
 	and 01fh
 	ret nz
-	ld hl,0ca30h
+	ld hl,intro_count
 	dec (hl)
 	ld a,(hl)
 	cp 004h
@@ -1723,7 +1723,7 @@ pose_move_skip:
 	ld a,c
 	ld hl,pose_delta_ptrs
 	call lookup_word
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,00ah
 pose_move_loop:
 	ld a,(de)
@@ -1743,7 +1743,7 @@ pose_move_loop:
 	ret
 ; 8DEDh. Five words: the pose_deltas list for each pose of pose_move.
 pose_delta_ptrs:
-	defw 08df7h,08e0bh,08df7h,08e1bh,08e0bh
+	defw pose_deltas,pose_deltas+20,pose_deltas,pose_deltas+36,pose_deltas+20
 ; 8DF7h. Lists of (dY, dX) pairs that pose_move adds to the 10 pose sprites. The lists overlap.
 pose_deltas:
 	defb 004h,004h,002h,004h,0feh,004h,0fch,004h,004h,0fch
@@ -1755,7 +1755,7 @@ pose_deltas:
 ; 8E2Fh. A is the message and goes to CA3Bh. Dispatches on CA2Dh through jt_8e38.
 text_run:
 	ld (0ca3bh),a
-	ld a,(0ca2dh)
+	ld a,(intro_substep)
 	call dispatch_a
 
 jt_8e38_start:
@@ -1779,7 +1779,7 @@ text_wait:
 text_wait_loop:
 	ld (0ca32h),a
 text_wait_loop2:
-	ld hl,0ca2dh
+	ld hl,intro_substep
 	inc (hl)
 	ret
 ; 8E59h. Every 4 ticks it calls text_put1. While that has not reached FFh it returns. Then it clears CA32h and goes to the next substep.
@@ -1887,7 +1887,7 @@ glyph_src:
 	rra
 	rra
 	ld d,a
-	ld a,(0ca2ch)
+	ld a,(intro_step)
 	cp 021h
 	ld a,d
 	jr nz,glyph_src_skip
@@ -2033,7 +2033,7 @@ frame_draw_skip:
 	ret
 ; 9046h. The word of rect_pos picked by CA30h is the position. Draws a rect at 4434h, colour 6.
 rect_step:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	add a,a
 	ld hl,rect_pos
 	call add_hl_a
@@ -2058,7 +2058,7 @@ rect_pos:
 	defb 0a6h,08eh
 ; 906Fh. The record of blit_recs picked by CA30h gives E, D, L and H. hmmm on page 1 with BC of 4030h.
 blit_step:
-	ld a,(0ca30h)
+	ld a,(intro_count)
 	add a,a
 	add a,a
 	ld hl,blit_recs
@@ -2087,7 +2087,7 @@ blit_recs:
 	defb 090h,0a8h,060h,040h
 ; 90AEh. Adds the pair of wobble_deltas picked by (CA2Eh and E0h) / 16 to 4 sprite attributes at DC08h. Then puts 2 sprites of spr_msg6_full or spr_msg6_alt by bit 2 of CA2Eh.
 sprites_wobble:
-	ld hl,(0ca2eh)
+	ld hl,(intro_delay)
 	ld a,l
 	and 0e0h
 	rra
@@ -2097,7 +2097,7 @@ sprites_wobble:
 	ld de,wobble_deltas
 	call add_de_a
 	ld b,004h
-	ld hl,0dc08h
+	ld hl,sprite_attr+8
 sprites_wobble_loop:
 	ld a,(de)
 	add a,(hl)
@@ -2112,9 +2112,9 @@ sprites_wobble_loop:
 	inc hl
 	inc hl
 	djnz sprites_wobble_loop
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld b,002h
-	ld hl,0ca2eh
+	ld hl,intro_delay
 sprites_wobble_skip:
 	bit 2,(hl)
 	ld hl,spr_msg6_full
@@ -2133,9 +2133,11 @@ wobble_deltas:
 	defb 0feh,002h
 ; 90F7h. Every 4 ticks of CA2Eh it dims the 16 colours at VRAM F680h one step with fade_vram_one. Returns NZ while any colour is left.
 fade_vram_step:
-	ld a,(0ca2eh)
+	ld a,(intro_delay)
 	and 003h
 	ret nz
+; 90FDh. The same step without the tick test.
+fade_vram_now:
 	ld hl,0f680h
 	ld b,000h
 	ld e,000h
@@ -2209,14 +2211,14 @@ fade_vram_one:
 	ret
 ; 9152h. Clears the 16 records of E900h to (index, 0, 0) and ends with FFh.
 pal_clear:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld de,0e901h
 	ld bc,00030h
 	ld (hl),000h
 	ldir
 	xor a
 	ld b,010h
-	ld hl,0e900h
+	ld hl,unpack_buf
 pal_clear_loop:
 	ld (hl),a
 	inc hl
@@ -2228,7 +2230,7 @@ pal_clear_loop:
 	ret
 ; 916Fh. Only when CA2Eh and 7 is 0: falls into pal_step_up.
 pal_step_up_8:
-	ld a,(0ca2eh)
+	ld a,(intro_delay)
 	and 007h
 	ret nz
 ; 9175h. A is 0. Falls into pal_step.
@@ -2322,20 +2324,20 @@ pal_step_loop2:
 	djnz pal_step_loop2
 pal_step_skip7:
 	push af
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	pop af
 	ret
 ; 91F0h. Clears E900h and fills its 16 records with index and the pairs of pal_init_f. FFh ends.
 pal_load_init:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld de,0e901h
 	ld bc,00030h
 	ld (hl),000h
 	ldir
 	xor a
 	ld b,010h
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld de,pal_init_f
 pal_load_init_loop:
 	ld (hl),a
@@ -2401,7 +2403,7 @@ mode0_init:
 	ld bc,00d02h
 	call glyph_run
 	ld hl,bank_38.glyphs_afb6
-	ld de,0d800h
+	ld de,bosses
 	ld bc,01a03h
 	call glyph_run
 	ld de,04040h
@@ -2472,25 +2474,25 @@ pop_de:
 ; 9371h. Starts a fade to black. CADAh is 1, CADBh is the delay C, CADCh is 0. Copies the 31h-byte palette at HL to E900h.
 fade_out_begin:
 	ld a,001h
-	ld (0cadah),a
+	ld (fade_mode),a
 	ld a,c
-	ld (0cadbh),a
+	ld (fade_wait),a
 	xor a
 	ld (0cadch),a
-	ld de,0e900h
+	ld de,unpack_buf
 	ld bc,00031h
 	ldir
 	ret
 ; 9387h. One tick of the fade to black. C is the delay. CADAh of 0 returns. Counts CADBh down, reloads it with C, lowers each colour of the E900h palette one step with set_colors, then checks for the end.
 fade_out_step:
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret z
-	ld hl,0cadbh
+	ld hl,fade_wait
 	dec (hl)
 	ret nz
 	ld (hl),c
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,010h
 fade_out_step_loop:
 	ld a,(hl)
@@ -2500,7 +2502,7 @@ fade_out_step_loop:
 	push hl
 	push bc
 	call dim_color
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	pop bc
 	pop hl
@@ -2549,7 +2551,7 @@ dim_green:
 	jr dim_low
 ; 93DDh. Walks 11h records at E900h. Any colour above 0 returns. When all are 0 it clears CADAh.
 fade_out_done:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,011h
 fade_out_done_loop:
 	ld a,(hl)
@@ -2567,22 +2569,22 @@ fade_out_done_loop:
 	djnz fade_out_done_loop
 fade_out_done_skip:
 	xor a
-	ld (0cadah),a
+	ld (fade_mode),a
 	ret
 ; 93F7h. Starts a fade up from black. CADAh is 2, CADBh is the delay C, CADCh is 0. Copies the 31h-byte palette at HL to E900h and zeroes every colour there.
 fade_in_begin:
 	ld a,002h
-	ld (0cadah),a
+	ld (fade_mode),a
 	ld a,c
-	ld (0cadbh),a
+	ld (fade_wait),a
 	xor a
 	ld (0cadch),a
-	ld de,0e900h
+	ld de,unpack_buf
 	ld bc,00031h
 	ldir
 	ld b,010h
 	xor a
-	ld hl,0e900h
+	ld hl,unpack_buf
 fade_in_begin_loop:
 	inc hl
 	ld (hl),a
@@ -2593,15 +2595,15 @@ fade_in_begin_loop:
 	ret
 ; 941Ah. One tick of the fade up. C is the delay and DE is the target palette. Returns unless CADAh is 2. Counts CADBh down, then raises each colour of E900h one step towards DE and writes it with set_colors.
 fade_in_step:
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	cp 002h
 	ret nz
-	ld hl,0cadbh
+	ld hl,fade_wait
 	dec (hl)
 	ret nz
 	ld (hl),c
 	push de
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,010h
 fade_in_step_loop:
 	ld a,(hl)
@@ -2613,7 +2615,7 @@ fade_in_step_loop:
 	push de
 	push bc
 	call approach_color
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	pop bc
 	pop de
@@ -2685,7 +2687,7 @@ approach_green:
 	jr approach_low
 ; 948Eh. Compares 31h bytes at E900h with DE. A match clears CADAh.
 fade_in_done:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,031h
 fade_in_done_loop:
 	ld a,(de)
@@ -2698,28 +2700,28 @@ fade_in_done_loop:
 	djnz fade_in_done_loop
 fade_in_done_skip:
 	xor a
-	ld (0cadah),a
+	ld (fade_mode),a
 	ret
 ; 94A3h. Starts a fade to white. CADAh is 3, CADBh is the delay C. Copies the 31h-byte palette at HL to E900h.
 fade_white_begin:
 	ld a,003h
-	ld (0cadah),a
+	ld (fade_mode),a
 	ld a,c
-	ld (0cadbh),a
-	ld de,0e900h
+	ld (fade_wait),a
+	ld de,unpack_buf
 	ld bc,00031h
 	ldir
 	ret
 ; 94B5h. One tick of the fade to white. C is the delay. Returns unless CADAh is 3. Counts CADBh down, then raises each colour of E900h one step towards 7 and writes it with set_colors.
 fade_white_step:
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	cp 003h
 	ret nz
-	ld hl,0cadbh
+	ld hl,fade_wait
 	dec (hl)
 	ret nz
 	ld (hl),c
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,010h
 fade_white_step_loop:
 	ld a,(hl)
@@ -2729,7 +2731,7 @@ fade_white_step_loop:
 	push hl
 	push bc
 	call lighten_color
-	ld hl,0e900h
+	ld hl,unpack_buf
 	call set_colors
 	pop bc
 	pop hl
@@ -2774,7 +2776,7 @@ lighten_green:
 	jr lighten_low
 ; 9506h. Walks 11h records at E900h. Bytes of 77h and 07h in every record clear CADAh.
 fade_white_done:
-	ld hl,0e900h
+	ld hl,unpack_buf
 	ld b,011h
 fade_white_done_loop:
 	ld a,(hl)
@@ -2793,7 +2795,7 @@ fade_white_done_loop:
 fade_white_done_skip:
 	xor a
 fade_white_done_skip2:
-	ld (0cadah),a
+	ld (fade_mode),a
 	ret
 ; 9522h. Pages bank 36h. Draws the lists at BF21h and BF8Bh, then restores the 0D window.
 draw_bf21_bf8b:
@@ -2857,27 +2859,27 @@ jt_955f_start:
 	defw white_start
 	defw white_wait
 	defw scene_end
-; 959Dh. Writes VDP register 0 with 06h. Starts a fade to black from scene_pal_a with delay 1, calls 6BE8h, and goes to the next step.
+; 959Dh. Writes VDP register 0 with 06h. Starts a fade to black from scene_pal_a with delay 1, calls stub_f6, and goes to the next step.
 scene_start:
 	ld bc,00600h
 	call WRTVDP
 	ld c,001h
 	ld hl,scene_pal_a
 	call fade_out_begin
-	call 06be8h
+	call stub_f6
 	jr next_step
 ; 95B0h. Steps the fade to black with delay 1. While CADAh is set it returns. Then it loads D713h with 01A4h, blanks the screen, clears pages 2, 1 and 0, clears the sprites and the sprite attribute table, and goes to the next step.
 scene_fade_wait:
 	ld c,001h
 	call fade_out_step
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret nz
 	ld hl,001a4h
 	ld (0d713h),hl
 	call screen_off
 	xor a
-	ld hl,0ca42h
+	ld hl,vram_page
 	ld (hl),a
 	call show_page
 	call clear_pages_210
@@ -2898,10 +2900,10 @@ scene_hold:
 	ld hl,scene_pal_b
 	call set_colors
 	call screen_on
-	call 06f07h
-	call 06f19h
+	call glyphs_26
+	call draw_e014
 	call draw_bf21_bf8b
-	call 0715eh
+	call unpack_bb4a
 	call unpack_a188
 	ld hl,0d703h
 	ld (hl),006h
@@ -2920,7 +2922,7 @@ event_b4:
 	ld de,000b4h
 	and a
 	sbc hl,de
-	jp z,06cb2h
+	jp z,stub_98
 	ret
 ; 9620h. Clears page 2, then falls into clear_pages_10.
 clear_pages_210:
@@ -3033,7 +3035,7 @@ scroll_up_b:
 	inc (hl)
 	ld a,(hl)
 	cp 084h
-	jp z,06be8h
+	jp z,stub_f6
 	cp 0b0h
 	ret c
 	ld hl,0d703h
@@ -3071,7 +3073,7 @@ set_gray_07:
 	ld d,a
 	ld a,007h
 	jp set_color
-; 9715h. Blanks the screen, clears page 0, writes VDP register 23 with 0, clears the sprites, sets the palette at A01Dh, calls 7190h and 6BC0h, shows the screen, sets D709h to C0h and D703h to 80h, and goes to the next step.
+; 9715h. Blanks the screen, clears page 0, writes VDP register 23 with 0, clears the sprites, sets scene_pal_strip, calls grid_bbd5 and stub_a3, shows the screen, sets D709h to C0h and D703h to 80h, and goes to the next step.
 scene_reset:
 	call screen_off
 	call clear_page_0
@@ -3079,11 +3081,11 @@ scene_reset:
 	ld c,017h
 	call WRTVDP
 	call clear_sprites
-	ld hl,0a01dh
+	ld hl,bank_0e.scene_pal_strip
 	call set_colors
-	call 07190h
+	call grid_bbd5
 	call screen_on
-	call 06bc0h
+	call stub_a3
 	ld a,0c0h
 	ld (0d709h),a
 	ld hl,0d703h
@@ -3188,7 +3190,7 @@ pair_hold:
 	ret nz
 	ld (hl),080h
 	jp next_step
-; 97DEh. Calls put_pair_static. Counts D703h down. Then clears the sprites, copies and fills two areas, sets D70Fh, D710h and the pointer D711h to AA98h, calls 6460h and goes to the next step.
+; 97DEh. Calls put_pair_static. Counts D703h down. Then clears the sprites, copies and fills two areas, sets D70Fh, D710h and the pointer D711h to AA98h, calls grid_f0 and goes to the next step.
 strip_setup:
 	call put_pair_static
 	ld hl,0d703h
@@ -3218,7 +3220,7 @@ strip_setup:
 	inc l
 	ld (hl),d
 	ld hl,bank_39_3a.strips_aa98
-	call 06460h
+	call grid_f0
 	jp next_step
 ; 981Fh. Adds 1 to D70Fh and flips the page in D710h. Every 16 frames it calls strip_advance. Redraws a 60h-wide area with hmmv, hmmm and lmmm and shows page D710h.
 strip_frame:
@@ -3273,40 +3275,40 @@ strip_advance:
 	ld de,00012h
 	add hl,de
 	ld (0d711h),hl
-	call 0646fh
+	call cmp_39
 	jr z,strip_advance_skip
 	ld hl,(0d711h)
-	jp 06460h
+	jp grid_f0
 strip_advance_skip:
 	ld hl,0d703h
 	ld (hl),0ffh
 	call draw_bfcd
 	jp next_step
-; 98A1h. Counts D703h down. Then starts a fade to black from the palette at A01Dh with delay 1, calls 6BE8h and goes to the next step.
+; 98A1h. Counts D703h down. Then starts a fade to black from the palette at A01Dh with delay 1, calls stub_f6 and goes to the next step.
 strip_fade_start:
 	ld hl,0d703h
 	dec (hl)
 	ret nz
 	ld c,001h
-	ld hl,0a01dh
+	ld hl,bank_0e.scene_pal_strip
 	call fade_out_begin
-	call 06be8h
+	call stub_f6
 	jp next_step
-; 98B4h. Steps the fade to black. When CADAh is 0 it blanks the screen, clears the sprites and page 1, shows page 0, sets the palette at A01Dh, calls stage_boxes, clears D706h, D702h and D703h and goes to the next step.
+; 98B4h. Steps the fade to black. When CADAh is 0 it blanks the screen, clears the sprites and page 1, shows page 0, sets scene_pal_strip, calls stage_boxes, clears D706h, D702h and D703h and goes to the next step.
 stage_setup:
 	ld c,001h
 	call fade_out_step
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret nz
 	call screen_off
 	call clear_sprites
 	call clear_pages_10
 	xor a
-	ld (0ca42h),a
+	ld (vram_page),a
 	call show_page
 	call screen_on
-	ld hl,0a01dh
+	ld hl,bank_0e.scene_pal_strip
 	call set_colors
 	call stage_boxes
 	xor a
@@ -3317,7 +3319,7 @@ stage_setup:
 	xor a
 	ld (0d703h),a
 	jp next_step
-; 98EAh. Fills two boxes on page 1 (BBh at 50h,30h and 0 at C0h,30h), then calls 7179h with CA42h set.
+; 98EAh. Fills two boxes on page 1 (BBh at 50h,30h and 0 at C0h,30h), then calls unpack_bc95 with CA42h set.
 stage_boxes:
 	ld hl,05030h
 	ld bc,07040h
@@ -3330,10 +3332,10 @@ stage_boxes:
 	ld d,001h
 	call hmmv
 	ld a,001h
-	ld (0ca42h),a
-	call 07179h
+	ld (vram_page),a
+	call unpack_bc95
 	xor a
-	ld (0ca42h),a
+	ld (vram_page),a
 	ret
 ; 9910h. Counts D703h down. Reloads it with F0h and goes to the next step.
 wait_f0:
@@ -3358,10 +3360,10 @@ jt_9928_start:
 	defw ssub_wait
 	defw ssub_next
 	defw ssub_reveal
-; 9930h. Calls 64A5h and 64DDh, then adds 1 to D702h.
+; 9930h. Calls word_d706 and rows_0d, then adds 1 to D702h.
 ssub_init:
-	call 064a5h
-	call 064ddh
+	call word_d706
+	call rows_0d
 ; 9936h. Adds 1 to D702h.
 ssub_advance:
 	ld hl,0d702h
@@ -3369,7 +3371,7 @@ ssub_advance:
 	ret
 ; 993Bh. Calls 6585h. While E220h is non-zero it returns. Then it sets D703h to C0h and adds 1 to D702h.
 ssub_wait:
-	call 06585h
+	call text_step_0d
 	ld a,(0e220h)
 	or a
 	ret nz
@@ -3402,7 +3404,7 @@ ssub_next:
 	xor a
 	ld d,002h
 	call hmmv
-	ld hl,0a01dh
+	ld hl,bank_0e.scene_pal_strip
 	ld c,001h
 	call fade_out_begin
 	ld hl,0d702h
@@ -3447,14 +3449,14 @@ ssub_reveal_skip:
 fade_wait_clear:
 	ld c,001h
 	call fade_out_step
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret nz
 	call clear_page_0
 	ld hl,0d703h
 	ld (hl),040h
 	jp next_step
-; 99E3h. Counts D703h down. Reloads it with 6, clears D706h, draws the glyph list at BCD3h at 7055h through 647Ah, calls 6BC4h and goes to the next step.
+; 99E3h. Counts D703h down. Reloads it with 6, clears D706h, draws the glyph list at BCD3h at 7055h through grid_36_bc, calls stub_a4 and goes to the next step.
 text_draw_a:
 	ld hl,0d703h
 	dec (hl)
@@ -3462,12 +3464,12 @@ text_draw_a:
 	ld (hl),006h
 	ld hl,0d706h
 	ld (hl),000h
-	ld hl,0bcd3h
+	ld hl,bank_36.grid_bcd3
 	ld de,07055h
 	ld bc,00204h
-	call 0647ah
+	call grid_36_bc
 	call next_step
-	jp 06bc4h
+	jp stub_a4
 ; 9A01h. Every 6 frames adds 1 to D706h and sets colour 7 to that grey. At 7 it sets D703h to 80h and goes to the next step.
 gray_up_a:
 	ld hl,0d703h
@@ -3539,10 +3541,10 @@ jt_9a61_start:
 	defw last_gray_up
 	defw last_hold
 	defw last_gray_down
-; 9A73h. Adds 1 to D702h and sets the palette at A156h. Loads the picture of slide D706h (slide_pics, or a hmmm copy for slides 0Ah to 0Ch), then starts a fade up to the slide palette with delay 1.
+; 9A73h. Adds 1 to D702h and blacks the palette. Loads the picture of slide D706h (slide_pics, or a hmmm copy for slides 0Ah to 0Ch), then starts a fade up to the slide palette with delay 1.
 slide_load:
 	call ssub_advance
-	ld hl,0a156h
+	ld hl,bank_0e.pal_black
 	call set_colors
 	ld a,(0d706h)
 	cp 00ah
@@ -3562,7 +3564,7 @@ slide_load:
 	inc hl
 	ld d,(hl)
 	ld b,000h
-	call call_7b48_pair
+	call portrait_far
 slide_load_loop:
 	ld a,(0d706h)
 	ld hl,slide_palettes
@@ -3590,24 +3592,24 @@ slide_load_skip3:
 	ld a,002h
 	call hmmm
 	jr slide_load_loop
-; 9ADCh. Calls 7B55h and steps the fade up to the slide palette with delay 1. When CADAh is 0 it sets D703h to 20h and adds 1 to D702h.
+; 9ADCh. Calls tick_0d and steps the fade up to the slide palette with delay 1. When CADAh is 0 it sets D703h to 20h and adds 1 to D702h.
 slide_fade_in:
-	call 07b55h
+	call tick_0d
 	ld a,(0d706h)
 	ld de,slide_palettes
 	call lookup_de
 	ld c,001h
 	call fade_in_step
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret nz
 	call ssub_advance
 	ld hl,0d703h
 	ld (hl),020h
 	ret
-; 9AFBh. Calls 7B55h and counts D703h down. Then it loads D718h with the text of the slide and D71Bh with its position, and adds 1 to D702h.
+; 9AFBh. Calls tick_0d and counts D703h down. Then it loads D718h with the text of the slide and D71Bh with its position, and adds 1 to D702h.
 slide_text_arm:
-	call 07b55h
+	call tick_0d
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -3630,9 +3632,9 @@ slide_text_arm:
 	inc l
 	ld (hl),d
 	jp ssub_advance
-; 9B28h. Calls 7B55h. Every 8 frames it prints one more glyph of the slide text with 6477h and 6482h. The list ends with FFh. Slide 7 prints the list at BE19h a second time. At the end it sets D703h to FFh and adds 1 to D702h.
+; 9B28h. Calls 7B55h. Every 8 frames it prints one more glyph of the slide text with grid_36 and 6482h. The list ends with FFh. Slide 7 prints the list at BE19h a second time. At the end it sets D703h to FFh and adds 1 to D702h.
 slide_type:
-	call 07b55h
+	call tick_0d
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -3642,11 +3644,11 @@ slide_type:
 	inc l
 	ld d,(hl)
 	ld hl,(0d718h)
-	call 06477h
+	call grid_36
 	ld hl,(0d718h)
 	inc hl
 	inc hl
-	call 06482h
+	call byte_36
 	cp 0ffh
 	jr z,slide_type_skip
 	inc hl
@@ -3676,9 +3678,9 @@ slide_type_skip2:
 	ld hl,0d703h
 	ld (hl),0ffh
 	jp ssub_advance
-; 9B7Ch. Calls 7B55h and counts D703h down. Then adds 1 to D702h, calls slide_next and starts a fade to black from the previous slide palette. D706h of 0Ch or more goes to the next step instead.
+; 9B7Ch. Calls tick_0d and counts D703h down. Then adds 1 to D702h, calls slide_next and starts a fade to black from the previous slide palette. D706h of 0Ch or more goes to the next step instead.
 slide_fade_out:
-	call 07b55h
+	call tick_0d
 	ld hl,0d703h
 	dec (hl)
 	ret nz
@@ -3694,7 +3696,7 @@ slide_fade_out:
 	call lookup_word
 	ld c,001h
 	jp fade_out_begin
-; 9BA3h. Adds 1 to D706h. Slide 0Ah calls draw_a34b and 7B40h. Slide 0Bh calls 6E2Ch with DE of 8000h.
+; 9BA3h. Adds 1 to D706h. Slide 0Ah calls draw_a34b and 7B40h. Slide 0Bh calls rows_8098_to with DE of 8000h.
 slide_next:
 	ld hl,0d706h
 	inc (hl)
@@ -3704,24 +3706,24 @@ slide_next:
 	cp 00ah
 	ret nz
 	call draw_a34b
-	jp 07b40h
+	jp d8_grid_0d
 slide_next_skip:
 	ld de,08000h
-	jp 06e2ch
-; 9BBBh. Calls 7B55h and steps the fade to black. When CADAh is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with 7B5Dh and shows the screen. Slides before 0Ch clear D702h and start over. Slide 0Ch sets colour 7 to 0, clears D717h, draws the glyph list at BCDBh at 7458h and adds 1 to D702h.
+	jp rows_8098_to
+; 9BBBh. Calls tick_0d and steps the fade to black. When CADAh is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with clr_0d and shows the screen. Slides before 0Ch clear D702h and start over. Slide 0Ch sets colour 7 to 0, clears D717h, draws the glyph list at BCDBh at 7458h and adds 1 to D702h.
 slide_swap:
-	call 07b55h
+	call tick_0d
 	ld c,001h
 	call fade_out_step
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret nz
 	call screen_off
 	call clear_page_0
 	xor a
-	call 07b5dh
+	call clr_0d
 	ld a,001h
-	call 07b5dh
+	call clr_0d
 	call screen_on
 	ld a,(0d706h)
 	cp 00ch
@@ -3735,10 +3737,10 @@ slide_swap_skip:
 	call set_color
 	ld hl,0d717h
 	ld (hl),000h
-	ld hl,0bcdbh
+	ld hl,bank_36.grid_bcdb
 	ld de,07458h
 	ld bc,00203h
-	call 0647ah
+	call grid_36_bc
 	jp ssub_advance
 ; 9C02h. Every 6 frames adds 1 to D717h and sets colour 7 to that grey. At 7 it calls last_hold_arm.
 last_gray_up:
@@ -3766,7 +3768,7 @@ last_hold:
 	ret nz
 	ld (hl),006h
 	jp ssub_advance
-; 9C2Ah. Every 6 frames subtracts 1 from D717h and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls 6EC0h, shows the screen, clears D702h and sets the palette at A06Dh.
+; 9C2Ah. Every 6 frames subtracts 1 from D717h and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls copy_3c, shows the screen, clears D702h and sets the palette at A06Dh.
 last_gray_down:
 	ld hl,0d703h
 	dec (hl)
@@ -3782,17 +3784,17 @@ last_gray_down_skip:
 last_gray_down_skip2:
 	call screen_off
 	call clear_pages_10
-	call 06ec0h
+	call copy_3c
 	call screen_on
 	call vdp_wait
 	ld hl,0d702h
 	ld (hl),000h
-	ld hl,0a06dh
+	ld hl,bank_0e.slide_pal_last
 last_gray_down_skip3:
 	jp set_colors
 last_gray_down_skip4:
 	jp next_step
-; 9C59h. Thirteen 3-byte records indexed by D706h: A, E, D for call_7b48_pair (B is 0).
+; 9C59h. Thirteen 3-byte records indexed by D706h: A, E, D for portrait_far (B is 0).
 slide_pics:
 	defb 001h,020h,010h
 	defb 004h,080h,0d0h
@@ -3815,19 +3817,22 @@ slide_text_pos:
 	defw 03840h,070a0h,06040h,038a0h,068b0h,03840h,08840h,03820h,050b0h,038a0h,05888h,09088h,08880h
 ; 9CB4h. Thirteen words indexed by D706h: the palette that slide_load fades in (bank 0Eh at A000h).
 slide_palettes:
-	defw 0a09eh,0a0cch,0a09eh,0a09eh,0a09eh,0a09eh,0a0fah,0a09eh,0a128h,0a09eh,0a09eh,0a03fh,0a06dh
-; 9CCEh. C is 2. Starts a fade to white from the palette at A06Dh, calls 6BE8h and goes to the next step.
+	defw bank_0e.slide_pal, bank_0e.slide_pal_1, bank_0e.slide_pal, bank_0e.slide_pal
+	defw bank_0e.slide_pal, bank_0e.slide_pal, bank_0e.slide_pal_6, bank_0e.slide_pal
+	defw bank_0e.slide_pal_8, bank_0e.slide_pal, bank_0e.slide_pal, bank_0e.slide_pal_11
+	defw bank_0e.slide_pal_last
+; 9CCEh. C is 2. Starts a fade to white from slide_pal_last, calls stub_f6 and goes to the next step.
 white_start:
 	ld c,002h
-	ld hl,0a06dh
+	ld hl,bank_0e.slide_pal_last
 	call fade_white_begin
-	call 06be8h
+	call stub_f6
 	jp next_step
 ; 9CDCh. C is 2. Steps the fade to white. While CADAh is set it returns. Then it sets D703h to FFh and goes to the next step.
 white_wait:
 	ld c,002h
 	call fade_white_step
-	ld a,(0cadah)
+	ld a,(fade_mode)
 	or a
 	ret nz
 	ld hl,0d703h
@@ -3839,21 +3844,21 @@ scene_end:
 	dec (hl)
 	ret nz
 	xor a
-	ld (0ca00h),a
-	ld (0ca01h),a
+	ld (game_mode),a
+	ld (seq_id),a
 	ld (0caafh),a
 	ld (0d700h),a
 	ret
-; 9D01h. Saves BC, DE and AF, calls 7B48h, restores them and jumps to 7B4D.
-call_7b48_pair:
+; 9D01h. Saves BC, DE and AF, calls list_0d, restores them and jumps to 7B4D.
+portrait_far:
 	push bc
 	push de
 	push af
-	call 07b48h
+	call list_0d
 	pop af
 	pop de
 	pop bc
-	jp 07b4dh
+	jp arm_0d
 ; 9D0Dh. Calls blink_tile_a, blink_tile_b and blink_tile_c, then falls into blink_tile_d.
 blink_tiles:
 	call blink_tile_a
@@ -3955,7 +3960,7 @@ particles_tick:
 	ret
 ; 9DB1h. Walks the 16 slots of 16h bytes at CB00h and calls particle_move for each one that is in use.
 particles_move:
-	ld ix,0cb00h
+	ld ix,player_state
 	ld b,016h
 particles_move_loop:
 	ld a,(ix+000h)
@@ -3994,12 +3999,12 @@ particle_move_skip:
 	ret
 ; 9DFBh. Clears 59h bytes at DC28h, then puts every slot in use as a sprite with particle_put and fills 160h bytes at DAA0h with 0Fh.
 particles_put:
-	ld hl,0dc28h
+	ld hl,sprite_attr+028h
 	ld bc,00058h
 	call fill_byte
-	ld ix,0cb00h
+	ld ix,player_state
 	ld b,016h
-	ld hl,0dc28h
+	ld hl,sprite_attr+028h
 particles_put_loop:
 	ld a,(ix+000h)
 	or a
@@ -4011,7 +4016,7 @@ particles_put_skip:
 	ld de,00010h
 	add ix,de
 	djnz particles_put_loop
-	ld hl,0daa0h
+	ld hl,sprite_color+0a0h
 	ld a,00fh
 	ld bc,0015fh
 	jp fill_with
@@ -4023,14 +4028,14 @@ particle_put:
 	ld e,a
 	ld d,(ix+004h)
 	ld c,(ix+009h)
-	jp 05d41h
+	jp put_sprite
 ; 9E3Bh. Adds 1 to D70Ch (mod 8). Finds a free slot among 16h at CB00h, initialises it with particle_init and copies the template D70Ch into it.
 particle_spawn:
 	ld a,(0d70ch)
 	inc a
 	and 007h
 	ld (0d70ch),a
-	ld ix,0cb00h
+	ld ix,player_state
 	ld b,016h
 particle_spawn_loop:
 	ld a,(ix+000h)
@@ -4095,9 +4100,9 @@ particle_templates:
 	defb 000h,0fch,000h,0fch,048h
 ; 9EC8h. Puts the 10 sprites of sprlist_a or sprlist_b (CA03h bit 1 picks) at DC00h with put_edc and fills A0h bytes at DA00h with 0Fh.
 put_sprites_10:
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	ld (0d707h),hl
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	rra
 	ld hl,sprlist_a
@@ -4115,19 +4120,19 @@ put_sprites_10_loop:
 	push bc
 	push hl
 	ld hl,(0d707h)
-	call 05d41h
+	call put_sprite
 	ld (0d707h),hl
 	pop hl
 	pop bc
 	djnz put_sprites_10_loop
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld a,00fh
 	ld bc,0009fh
 	jp fill_with
 ; 9EFDh. Calls clear_attr_da00. Puts a pair of sprites at X D709h, Y 68h with pattern 50h or 58h (CA03h bit 1 picks).
 put_pair_move:
 	call clear_attr_da00
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	rra
 	ld c,050h
@@ -4137,17 +4142,17 @@ put_pair_move_skip:
 	ld a,(0d709h)
 	ld d,a
 	ld e,068h
-	ld hl,0dc00h
+	ld hl,sprite_attr
 ; 9F14h. Puts the sprite at DE with pattern C at HL, then the second sprite 10h to the right.
 put_pair:
-	call 05d41h
+	call put_sprite
 	ld a,d
 	add a,010h
 	ld d,a
 	jp put_edc
 ; 9F1Eh. Fills 20h bytes at DA00h with 0Fh.
 clear_attr_da00:
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld a,00fh
 	ld bc,0001fh
 	jp fill_with
@@ -4159,8 +4164,8 @@ put_pair_walk:
 	ld d,a
 put_pair_walk_skip:
 	ld e,068h
-	ld hl,0dc00h
-	call 05d41h
+	ld hl,sprite_attr
+	call put_sprite
 	ld a,c
 	add a,004h
 	ld c,a
@@ -4171,20 +4176,20 @@ put_pair_walk_skip2:
 	ld a,d
 	add a,010h
 	ld d,a
-	jp 05d41h
+	jp put_sprite
 ; 9F4Ch. Puts a pair of sprites at 70h,87h with pattern 98h or A0h (CA03h bit 1 picks) and fills 20h bytes at DA20h with 7.
 put_pair_static:
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	rra
 	ld c,098h
 	jr c,put_pair_static_skip
 	ld c,0a0h
 put_pair_static_skip:
-	ld hl,0dc08h
+	ld hl,sprite_attr+8
 	ld de,07087h
 	call put_pair
-	ld hl,0da20h
+	ld hl,sprite_color+020h
 	ld a,007h
 	ld bc,0001fh
 	jp fill_with
@@ -4251,7 +4256,8 @@ scene_pal_a:
 	defb 00eh,001h,002h
 	defb 00fh,000h,000h
 	defb 0ffh
-; 9FF2h. Palette (index, R<<4|B, G records). It runs on into bank 0Eh at A000h. The scene loads it after the first hold.
+; 9FF2h. Palette (index, R<<4|B, G records). It runs on into bank 0Eh at A000h,
+; whose first 1Dh bytes finish it. The scene loads it after the first hold.
 scene_pal_b:
 	defb 001h,000h,001h
 	defb 002h,001h,002h

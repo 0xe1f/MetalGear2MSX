@@ -247,13 +247,22 @@ probe_group_a3aa:
 	defb 0f1h,0f8h,0f1h,000h,0f1h,007h
 	defb 0f9h,00ch,0fch,00ch,000h,00ch
 	defb 0f9h,0f4h,0fch,0f4h,000h,0f4h
-; A3C2h. 80 bytes that no traced table reaches.
-unrefd_a3c2:
-	defb 0a2h,000h,0a8h,0a1h,0a7h,0a1h,0a8h,0a1h,0a8h,0a1h,0a8h,0a1h,0a7h,0a1h,0a8h,0a1h
-	defb 0a8h,0a1h,0a8h,0a1h,0a2h,000h,0a3h,0a4h,0a5h,0a0h,0a6h,0a4h,0a6h,0a4h,0a3h,0a4h
-	defb 0a6h,0a0h,0a6h,0a4h,0a6h,0a4h,0a3h,0a4h,0a2h,000h,0ach,0adh,0ach,0a1h,0ach,0adh
-	defb 0a7h,0adh,0a7h,0adh,0ach,0a1h,0ach,0adh,0ach,0adh,0a7h,0adh,0a2h,000h,0a9h,0a1h
-	defb 0aah,0abh,0a9h,0abh,0a9h,0abh,0a9h,0a1h,0aah,0abh,0a9h,0abh,0a9h,0abh,0a9h,0a1h
+; A3C2h. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
+grid_a3c2:
+	defb 0a2h,000h,0a8h,0a1h,0a7h,0a1h,0a8h,0a1h,0a8h,0a1h
+	defb 0a8h,0a1h,0a7h,0a1h,0a8h,0a1h,0a8h,0a1h,0a8h,0a1h
+; A3D6h. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
+grid_a3d6:
+	defb 0a2h,000h,0a3h,0a4h,0a5h,0a0h,0a6h,0a4h,0a6h,0a4h
+	defb 0a3h,0a4h,0a6h,0a0h,0a6h,0a4h,0a6h,0a4h,0a3h,0a4h
+; A3EAh. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
+grid_a3ea:
+	defb 0a2h,000h,0ach,0adh,0ach,0a1h,0ach,0adh,0a7h,0adh
+	defb 0a7h,0adh,0ach,0a1h,0ach,0adh,0ach,0adh,0a7h,0adh
+; A3FEh. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
+grid_a3fe:
+	defb 0a2h,000h,0a9h,0a1h,0aah,0abh,0a9h,0abh,0a9h,0abh
+	defb 0a9h,0a1h,0aah,0abh,0a9h,0abh,0a9h,0abh,0a9h,0a1h
 ; A412h. Cell codes of the 8 by 20h grid grid_a412 draws at (0, 80h) with grid_hmmm3_3_c0.
 grid_a412:
 	defb 001h,002h,003h,06eh,018h,019h,01ah,01bh,082h,083h,000h,06fh,079h,07ah,042h,043h,074h,00ch,0a3h,0a4h,094h,08fh,05eh,020h,008h,009h,000h,000h,011h,012h,098h,097h
@@ -568,7 +577,7 @@ list_a84d:
 	defb 002h,001h,0e8h,001h,0ech
 ; A852h. kind_guard's picture, and the kinds whose word at A80Ah points here.
 ; Four sprites a frame: an index into the offset words at A7EEh, then the
-; pattern number. Frame 0 faces forward with the arms at the sides. act_18
+; pattern number. Frame 0 faces forward with the arms at the sides. actors_draw
 ; draws that frame while anthem_hold is set in gfx_id 02h. The walk and
 ; the look-around follow it.
 list_a852:
@@ -883,7 +892,7 @@ stream_ad3c:
 	defb 007h,04ch			; 7 x 4Ch
 	defb 009h,04eh			; 9 x 4Eh
 	defb 000h				; end
-; AD55h. unpack_fr's stream for kind byte 6. spr_kind draws a D800 actor through it, so this is boss_red_blaster. The 4F soldier (kind_guard_4f16) is drawn by act_18 from the guard picture. Stream for unpack: 23 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD55h. unpack_fr's stream for kind byte 6. spr_kind draws a D800 actor through it, so this is boss_red_blaster. The 4F soldier (kind_guard_4f16) is drawn by actors_draw from the guard picture. Stream for unpack: 23 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad55:
 	defb 082h			; copy 2
 	defb 00dh,003h
@@ -2720,8 +2729,8 @@ colors_bc3c:
 	defb 00eh,001h,002h
 	defb 00fh,000h,000h
 	defb 0ffh
-; BC6Dh. Palette list (index, R<<4|B, G; FFh ends it) that no traced code reaches.
-unrefd_bc6d:
+; BC6Dh. Palette list (index, R<<4|B, G; FFh ends it) that colors_idx sets for an index of 1.
+colors_bc6d:
 	defb 000h,000h,000h
 	defb 001h,040h,000h
 	defb 002h,060h,000h
@@ -2908,27 +2917,45 @@ pos_list_bee7:
 	defb 040h,030h,040h,040h,040h,050h,040h,060h,040h,070h,040h,080h,094h,030h,094h,040h
 	defb 094h,050h,094h,060h,094h,070h,094h,080h,050h,02ch,060h,02ch,070h,02ch,080h,02ch
 	defb 050h,08ch,060h,08ch,070h,08ch,080h,08ch,0ffh
-; BF10h. 100 bytes that no traced table reaches: two lists of 3-byte records and a block of zeros.
-unrefd_bf10:
-	defb 000h,00ah,002h,000h,00ch,002h,003h,000h,00bh,003h,002h,00bh,003h,00eh,00bh,004h
-	defb 002h,00bh,004h,003h,00bh,004h,00dh,00bh,004h,00eh,00bh,007h,00eh,00bh,0ffh,000h
-	defb 00ah,002h,000h,00ch,002h,003h,005h,00bh,003h,007h,00bh,003h,012h,00bh,004h,007h
-	defb 00bh,004h,008h,00bh,004h,012h,00bh,004h,013h,00bh,007h,00fh,00bh,009h,003h,002h
-	defb 0ffh,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	defb 000h,000h,000h,000h,000h,000h,021h,01fh,0ffh,0ffh,0ffh,0ffh,010h,00fh,01fh,000h
-	defb 000h,000h,000h,000h
-; BF74h. Tile lists for list_lmmm (X, Y, then tile ids; FEh starts a new row with a new X and Y, FFh ends the list) that bank 0C draws from BF74h, BF95h, BFA0h and BFC2h. The lists share their tails, and the runs of zeros are tile id 0, which list_lmmm0 draws as blanks.
-list_bf74:
+; BF10h. 3-byte records: pager, screen, player_state. edge_list clears expose for a match at the low pos_y edge.
+expose_list_low:
+	defb 000h,00ah,002h
+	defb 000h,00ch,002h
+	defb 003h,000h,00bh
+	defb 003h,002h,00bh
+	defb 003h,00eh,00bh
+	defb 004h,002h,00bh
+	defb 004h,003h,00bh
+	defb 004h,00dh,00bh
+	defb 004h,00eh,00bh
+	defb 007h,00eh,00bh
+	defb 0ffh
+; BF2Fh. The same records for the high pos_y edge.
+expose_list_high:
+	defb 000h,00ah,002h
+	defb 000h,00ch,002h
+	defb 003h,005h,00bh
+	defb 003h,007h,00bh
+	defb 003h,012h,00bh
+	defb 004h,007h,00bh
+	defb 004h,008h,00bh
+	defb 004h,012h,00bh
+	defb 004h,013h,00bh
+	defb 007h,00fh,00bh
+	defb 009h,003h,002h
+	defb 0ffh
+; BF51h. Bank tail: the end of bank 39h, where these bytes are live (game-notes "Bank tails").
+tail_bf51:
+	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	defb 000h,000h,000h,000h,000h,021h,01fh,0ffh,0ffh,0ffh,0ffh,010h,00fh,01fh,000h,000h
+	defb 000h,000h,000h
 	defb 001h,012h,021h,011h,011h,010h,000h,000h,000h,000h,000h,000h,002h,01fh,000h,01fh
 	defb 0ffh,0ffh,0ffh,0ffh,0ffh,010h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h
-list_bf95:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-list_bfa0:
 	defb 000h,000h,000h,000h,000h,000h,021h,0ddh,0eeh,0ffh,0ffh,0ffh,010h,0f2h,0f0h,000h
 	defb 000h,000h,000h,000h,000h,011h,012h,0f1h,011h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,021h
-list_bfc2:
 	defb 0f0h,02fh,0ffh,0ffh,0feh,0eeh,0efh,010h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,002h,022h,022h,021h,01fh,0ffh,0f1h,000h,0f1h,0f0h,000h,000h,000h

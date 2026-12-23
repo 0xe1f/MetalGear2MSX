@@ -1,11 +1,11 @@
 ; Pair 32/33 at 8000h / A000h. page_pair_32 maps it (fixed addresses read from banks 1-3 and bank 09).
 ; The pair is a text database: six table slots at 8000h, 27 arrays of text words, and the texts they point at. The tail from BE5Fh is the same glyph-list data that bank 35h carries.
 ; Box texts use the text grammar documented in bank_30_31.asm. Other classes in this pair:
-; word_XXXX  dictionary strings (table_b3fa), FFh-ended tile strings drawn by blit_caa3 for the macro codes of the text engine.
+; word_XXXX  dictionary strings (table_b3fa), FFh-ended tile strings drawn by blit_speaker for the macro codes of the text engine.
 ; str_XXXX   list_blit strings: tile ids, FEh new row, F8h escape, FFh end.
 ; lmmm_XXXX  list_lmmm lists: X, Y, tile ids, FEh then a new X, Y, FFh end.
 
-; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table blit_16 indexes by actor.field_11, 8004h a table blit_caa3 indexes by A, 8006h and 8008h two texts (blit_two, blit_08), 800Ah a table blit_two and blit_c94 index by A.
+; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table blit_16 indexes by actor.field_11, 8004h a table blit_speaker indexes by A, 8006h and 8008h two texts (blit_two, blit_08), 800Ah a table blit_two and blit_c94 index by A.
 slots_8000:
 	defw table_877c
 	defw table_81e1

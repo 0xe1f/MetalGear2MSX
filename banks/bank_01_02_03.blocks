@@ -8,7 +8,8 @@ jt_7659: start 0x7659 end 0x7661 type worddata
 jt_7db8: start 0x7db8 end 0x7dc0 type worddata
 
 ; bank 2 @ 0x8000
-jt_800c: start 0x800c end 0x803c type worddata
+held_handlers: start 0x800c end 0x8028 type worddata
+shot_handlers: start 0x802c end 0x803c type worddata
 jt_80b4: start 0x80b4 end 0x80bc type worddata
 jt_9588: start 0x9588 end 0x9590 type worddata
 jt_95d1: start 0x95d1 end 0x95d9 type worddata

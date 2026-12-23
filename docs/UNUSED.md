@@ -10,7 +10,7 @@ are, what would select them, and what was checked.
 `speaker_cop` (`D6h`) and `speaker_soldier` (`DDh`) are slots 12 and 19 of
 `table_b3fa` (`B3FAh`, pair 32/33). `step_e22` turns a script byte of
 `76h`–`7Fh` into dictionary index 0–9, and `D4h`–`DFh` into index 10–21.
-`blit_caa3` (`6723h`) then prints the word that slot points at.
+`blit_speaker` (`6723h`) then prints the word that slot points at.
 `word_b461` is `COP`. `word_b483` is `へいし`. The table's last slot,
 `speaker_nameless` (`DEh`, index 20), is a pointer at `B429h`, the end
 marker after `SNAKE`, so a blank name is a bare end and not a leftover
@@ -18,7 +18,7 @@ word. `COP` sits between `BLACK` and `ランニング`. `へいし` sits after
 `こども`. Scripts select each of those neighbors.
 
 No text in pair 30/31 or 32/33 contains `D6h` or `DDh`, so the dictionary
-path never runs for them. `caa3_ids` (`B9A3h`) omits both bytes as well.
+path never runs for them. `portrait_ids` (`B9A3h`) omits both bytes as well.
 Several speakers that do have lines are omitted there too
 (`speaker_black_color`, `speaker_running_man`, `speaker_red_blaster`,
 `speaker_ultrabox`, `speaker_predator`, `speaker_child`), so a missing
@@ -34,7 +34,7 @@ only when `pager_index` is `zone_tower_floor_30`. `probe_actors` feeds that
 C to `probe_go` (an alert ends) and to `chk_be` (the 140.07 radio is
 refused).
 
-`d8_arm` (`6BA5h`, bank 0C) clears all four `D800h` slots on every zone and
+`bosses_load` (`6BA5h`, bank 0C) clears all four `D800h` slots on every zone and
 loads them from `d8_jt` by pager. Only `d8_b9`, prison B1 (`13h`), loads
 `rec_a1b9`, which is `boss_night_sight`. Tower floor 30 (`0Eh`) takes
 `d8_a7`, `rec_a1a7`, which is `boss_red_blaster`. A search for
@@ -70,8 +70,7 @@ match on slots 8–12 would index past the table.
 
 `kind_unused_0d`, `kind_unused_0e` and `kind_unused_0f` (`banks/kind.inc`)
 are three ids in the middle of the CE00 kind range. `kind_disp` (bank 04,
-`810Eh`) would dispatch them through the word table after `pat_ret`
-(`8159h`). Their three words are `0000h`, so a dispatch would jump to the
+`810Eh`) would dispatch them through `kind_handlers` (`815Bh`). Their three words are `0000h`, so a dispatch would jump to the
 reset vector. Their neighbours have real handlers: `0Ch` is `A1D6h` in
 bank 08, and `10h` is `AA3Bh`.
 
@@ -98,10 +97,9 @@ slot, and `bytes_a67e` has a count for each: 0, `05h`, 1, 1, 1, and 1.
 caption is なにもない.
 
 These were checked, and none of them is passed to `try_pin`:
-- The 4-byte records of `list_tab_b7f2` and of the `near_id` table at
-  `B6FDh`.
-- The 5-byte records of the `gfx_id` table at `B719h` (ids `01h`–`39h`)
-  and of the stair list at `BB03h`.
+- The 4-byte records of `list_tab_b7f2` and of `near_pins` (`B6FFh`).
+- The records of `room_pins` (`B719h`, `gfx_id` `01h`–`39h`) and the 5-byte
+  records of `stair_pins` (`BB03h`).
 - `timer_42`, which drops `pin_card2`, `pin_card3`, `pin_card8`, and
   `pin_cartridge`.
 - `byte_42`, which drops `pin_card7`.
@@ -112,3 +110,74 @@ These were checked, and none of them is passed to `try_pin`:
 `g5_c` stores 1 at `D674h` and `D675h`, the brooch record. The counts
 sit in the table. No spawn uses the six kinds. The ROM does not show
 a pickup that was removed.
+
+## Debug menu
+
+`debug_menu` (`B800h`, bank 3F) is `or a` / `ret`. `irq_ca05` calls it once a
+frame, before the game step, and skips the step when it returns carry. The
+`ret` is at file offset `7F801h`. Everything from `debug_keys` (`B802h`) to
+`BFFFh` is the rest of the routine and its own copies of the VDP, print, and
+keyboard helpers. No other call or table reaches it, so the retail ROM never
+runs it. With a `nop` at `7F801h` the keys below are live.
+
+| key | label | effect |
+|---|---|---|
+| `Z` | `key_z_loadout` | every weapon and equipment record from `full_loadout` |
+| `X` | `key_x_cards` | the red, blue, and green cards and cards 1 to 9 |
+| `R` | `key_r_rations` | `20h`, `40h`, and `60h` (BCD) of the three rations |
+| `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`near_hold`), and Night Sight shows on the radar (`boss_dot`) |
+| `T` | `key_t_freeze` | `climate_freeze` |
+| `BS` | `key_bs_story` | `D430h` = 2 and `D7D1h` bit 4, as `room_7_done` leaves them |
+| `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `CAAFh` |
+| keypad `.` | `key_kp_dot` | `E257h` = 1: `end_48` skips `span_seq` |
+| `P` | `key_p` | print `pos_y` and `pos_x` every frame |
+| `0`-`9`, `A`-`J` | `warp_key_go` | go to pager `00h`-`13h` |
+| keypad `2` `4` `6` `8` | `debug_warp` | step to the neighbouring cell |
+| `;` / `:` | `music_up`, `music_down` | step `area_music`, 0 to 8 |
+| `STOP` | `pause_step` | pause. `0`-`3` show a VRAM page, up and down scroll, `ESC` leaves |
+| `STOP`, `TAB` | `viewer_step` | magnified sprite patterns, up and down step them |
+| `STOP`, `HOME` | `cursor_step` | a cursor moved by the arrows, with its Y and X |
+
+The live game still reads three of the flags: `CA3Ch` (`near_hold`,
+`boss_dot`), `CAAFh` (`page_seq` and others), and `E257h` (`end_48`). `clear_ca40`
+starts at `CA40h`, so `CA3Ch`-`CA3Fh` are outside the area a new game clears.
+
+How certain: high on the code and on the keys, which are read off the MSX
+keyboard matrix. No trace has run with the byte patched.
+
+## Tile lists at bank 28h 8135h and bank 2Ah 8097h
+
+`tile_list_8135` (8 records) and `tile_list_8097` (6 records) have the form
+`draw_list` reads and end in `FFh`. No table word names either address. Every
+pointer in them is the tile start of a record in `tile_list_8000` of the same
+bank, but the counts and bitplanes do not fit the tiles there: the first one
+asks for 3 tiles of 1 bitplane where 6 tiles of 2 bitplanes are. Drawn, they
+would show garbage. They look like lists of an earlier tile layout.
+
+## break_handler
+
+`break_ptr` (`ADBCh`, bank 06) points at `break_handler`, beside
+`disk_err_ptr`, which `DISKVE` (`F323h`) takes. No instruction loads `ADBCh`,
+so the handler never runs. `disk_err_type` (`AD92h`) has no caller either.
+
+## Routines without a caller
+
+These are whole routines that no call, jump, or table word reaches. Most are
+variants of a routine the game does use.
+
+- Bank 00: `list_lmmm0`, `list_hmmm0`, `hmmm_page2`, `hmmm8_page2`,
+  `hmmm8_vram`, `hmmm8_60`, `tile_y_c0`, `unpack_vram_rev`,
+  `unpack_vram_hdr_rev`, `vram_write1_d`, `draw_80`, `draw_c0`, `hide_mid`,
+  `hide_tail`, and ten of the `grid_*` copies (`grid_lmmm2_other_00` to
+  `grid_hmmm2_0_c0`).
+- Banks 01–03: the sound stubs `stub_8f`, `stub_6b`, `stub_6e`, `stub_75`,
+  `stub_f8`, `stub_f9`, `stub_5f`, and `stub_95`, plus `flip_follower_a`,
+  `flip_follower_b`, `try_nudge_alt`, and `probe_e4`.
+- Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
+  a caller's bank that never calls them.
+- Bank 04/05: `edge_cmp`, `paint_box`, `b6_f0`. Bank 07: `load_cd`. Bank 0B:
+  `set_bf`. Bank 0C: `find_fc`, `restore_actor`, `dir_26`, `fr_bar`,
+  `clr_at`. Bank 0F: `comp_copy_pic`.
+
+This comes from the assembled names and the traced dispatch tables. A computed
+jump the trace missed would show up as one of these.

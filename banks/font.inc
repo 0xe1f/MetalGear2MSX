@@ -15,7 +15,7 @@ kanji:     equ 0f8h        ; the next byte indexes glyphs_badb
 ; the medium speed (the engine's type 4, a wait of 2).
 type_fast: equ 002h        ; type 2, fast (a wait of 1)
 type_slow: equ 003h        ; type 3, slow (a wait of 4)
-; Speaker ids. fill_e220 stores the byte after the type at CAA3h, the portrait.
+; Speaker ids. fill_text_box stores the byte after the type at CAA3h, the portrait.
 ; The same byte inside a script prints that name from table_b3fa.
 speaker_snake:       equ 076h        ; SNAKE
 speaker_campbell:    equ 077h        ; Roy Kyanbel (Campbell)

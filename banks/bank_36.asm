@@ -1609,9 +1609,14 @@ stream_bc95:
 	defb 0c1h,0c1h,0c3h,0c4h,0c5h,0c6h,0c7h,0c8h
 	defb 0c9h,0cah,0cbh,0c1h
 	defb 000h				; end
-; BCD3h. 14 bytes that no traced table reaches.
-unrefd_bcd3:
-	defb 005h,001h,01dh,01fh,006h,002h,01eh,020h,001h,016h,007h,002h,017h,008h
+; BCD3h. Cell codes of the 2 by 4 grid bank 0D draws at (70h, 55h).
+grid_bcd3:
+	defb 005h,001h,01dh,01fh
+	defb 006h,002h,01eh,020h
+; BCDBh. Cell codes of the 2 by 3 grid bank 0D draws at (74h, 58h).
+grid_bcdb:
+	defb 001h,016h,007h
+	defb 002h,017h,008h
 ; BCE1h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
 glyphs_bce1:
 	defb 012h,013h,008h
@@ -1972,8 +1977,8 @@ tile_list_bfcd:
 	defb 026h,009h,0cch			; 38 tiles, 1 bitplane, cell 6/12
 	defw tiles_1bpp_a058
 	defb 0ffh
-; BFDDh. 35 bytes that no traced table reaches.
-unrefd_bfdd:
+; BFDDh. Bank tail: the end of bank 39h, where these bytes are live (game-notes "Bank tails").
+tail_bfdd:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,002h,022h,022h,021h,01fh,0ffh,0f1h,000h
 	defb 0f1h,0f0h,000h,000h,000h,000h,000h,000h,001h,014h,0f1h,010h,000h,000h,000h,000h
 	defb 000h,000h,000h

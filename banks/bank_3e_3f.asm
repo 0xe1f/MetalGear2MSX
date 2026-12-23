@@ -804,188 +804,335 @@ pic_e48_packed:
 	defb 0cch,089h,0c2h,034h,052h,022h,055h,066h,055h,041h,01ch,037h,0cch,088h,023h,045h
 	defb 022h,056h,066h,055h,041h,01ch,038h,0cch,087h,024h,055h,066h,066h,054h,031h,01ch
 	defb 038h,0cch,086h,0c2h,045h,055h,054h,043h,011h,03ah,0cch,085h,024h,054h,043h,031h
-	defb 01ch,03bh,0cch,083h,013h,031h,01ch,07fh,0cch,03bh,0cch,000h,0e2h,0b1h,002h,0b2h
-	defb 022h,0b2h,0fah,0b1h,01ah,0b2h,03ah,0b2h,010h,01ah,010h,01ah,011h,01ah,012h,01ah
-	defb 013h,019h,000h,000h,001h,001h,000h,000h,002h,000h,003h,001h,002h,000h,004h,002h
-	defb 005h,001h,006h,003h,004h,002h,005h,001h,006h,003h,001h,001h,003h,001h,005h,001h
-	defb 005h,001h,007h,000h,008h,003h,007h,000h,009h,004h,00ah,005h,009h,004h,00bh,002h
-	defb 00ch,001h,00bh,003h,00dh,002h,00eh,001h,00dh,003h,008h,003h,00ah,005h,00ch,001h
-	defb 00eh,001h,00fh,006h,010h,006h,00fh,006h,012h,014h,012h,015h,012h,014h,013h,008h
-	defb 014h,008h,015h,008h,023h,016h,023h,017h,023h,018h,010h,006h,012h,015h,014h,008h
-	defb 008h,014h,024h,000h,024h,001h,024h,000h,024h,000h,024h,001h,024h,000h,024h,002h
-	defb 024h,001h,024h,003h,024h,002h,024h,001h,024h,003h,016h,009h,017h,00ah,018h,00bh
-	defb 018h,00bh,025h,00dh,026h,00eh,027h,00fh,027h,00fh,019h,003h,01ah,00ch,01bh,00ch
-	defb 01ch,00ch,01dh,003h,01eh,00ch,01fh,00ch,020h,00ch,021h,001h,022h,001h,011h,001h
-	defb 011h,001h,0d2h,0b2h,0e9h,0b2h,000h,0b3h,016h,0b3h,031h,0b3h,04ch,0b3h,066h,0b3h
-	defb 07eh,0b3h,090h,0b3h,0a2h,0b3h,0bch,0b3h,0d8h,0b3h,0f4h,0b3h,011h,0b4h,02dh,0b4h
-	defb 049h,0b4h,056h,0b4h,063h,0b4h,07ch,0b4h,089h,0b4h,09eh,0b4h,0b3h,0b4h,0c8h,0b4h
-	defb 0d6h,0b4h,0e5h,0b4h,0f4h,0b4h,004h,0b5h,01bh,0b5h,033h,0b5h,04eh,0b5h,065h,0b5h
-	defb 07dh,0b5h,099h,0b5h,0b6h,0b5h,0cdh,0b5h,0aah,0b6h,0e6h,0b5h,0ebh,0b5h,0fah,0b5h
-	defb 00dh,0b6h,005h,003h,08bh,00dh,00bh,00dh,00dh,003h,00bh,00bh,003h,003h,00dh,00dh
-	defb 005h,04ch,007h,04eh,002h,04ch,002h,04eh,000h,004h,003h,082h,00dh,003h,004h,00dh
-	defb 086h,003h,00bh,003h,003h,00dh,00dh,004h,04ch,007h,04eh,002h,04ch,003h,04eh,000h
+	defb 01ch,03bh,0cch,083h,013h,031h,01ch,07fh,0cch,03bh,0cch,000h
+; B1CCh. Color streams of the player sprites. unp_op looks op_id up here, then dir and CB14h pick a pair: indexes into snake_colors_a, then snake_colors_b.
+snake_color_ids:
+	defw snake_ids_b1e2, snake_ids_b202, snake_ids_b222
+; B1D2h. unp_4 looks player_state up here (off_h), then CB17h from 1 picks a pair.
+snake_color_ids_4:
+	defw snake_ids_b1fa, snake_ids_b21a, snake_ids_b23a
+; B1D8h. id_sp. One pair per CB4Ah.
+snake_ids_b1d8:
+	defb 010h,01ah,010h,01ah,011h,01ah
+	defb 012h,01ah,013h,019h
+; B1E2h. op_id 0. Three pairs for each dir from 1.
+snake_ids_b1e2:
+	defb 000h,000h,001h,001h,000h,000h
+	defb 002h,000h,003h,001h,002h,000h
+	defb 004h,002h,005h,001h,006h,003h
+	defb 004h,002h,005h,001h,006h,003h
+; B1FAh. player_state 0. One pair per CB17h from 1.
+snake_ids_b1fa:
+	defb 001h,001h,003h,001h,005h,001h
+	defb 005h,001h
+; B202h. op_id 1. Three pairs for each dir from 1.
+snake_ids_b202:
+	defb 007h,000h,008h,003h,007h,000h
+	defb 009h,004h,00ah,005h,009h,004h
+	defb 00bh,002h,00ch,001h,00bh,003h
+	defb 00dh,002h,00eh,001h,00dh,003h
+; B21Ah. player_state 1. One pair per CB17h from 1.
+snake_ids_b21a:
+	defb 008h,003h,00ah,005h,00ch,001h
+	defb 00eh,001h
+; B222h. op_id 2. Three pairs for each dir from 1.
+snake_ids_b222:
+	defb 00fh,006h,010h,006h,00fh,006h
+	defb 012h,014h,012h,015h,012h,014h
+	defb 013h,008h,014h,008h,015h,008h
+	defb 023h,016h,023h,017h,023h,018h
+; B23Ah. player_state 2. One pair per CB17h from 1.
+snake_ids_b23a:
+	defb 010h,006h,012h,015h,014h,008h
+	defb 008h,014h
+; B242h. z_pat and spr_b2. Three pairs for each dir from 1.
+snake_ids_b242:
+	defb 024h,000h,024h,001h,024h,000h
+	defb 024h,000h,024h,001h,024h,000h
+	defb 024h,002h,024h,001h,024h,003h
+	defb 024h,002h,024h,001h,024h,003h
+; B25Ah. held_u with CB17h from 5, and unp_7 with it from 1. The held poses 0Dh and up run on into the next list.
+snake_ids_b25a:
+	defb 016h,009h,017h,00ah,018h,00bh,018h,00bh
+	defb 025h,00dh,026h,00eh,027h,00fh,027h,00fh
+; B26Ah. unp_17 with CB17h from 9, and dir_26 and unp_d with dir from 1.
+snake_ids_b26a:
+	defb 019h,003h,01ah,00ch,01bh,00ch,01ch,00ch
+; B272h. unp_d with CB17h of 1. One pair per dir from 1.
+snake_ids_b272:
+	defb 01dh,003h,01eh,00ch,01fh,00ch,020h,00ch
+; B27Ah. unp_9. One pair per dir from 1.
+snake_ids_b27a:
+	defb 021h,001h,022h,001h,011h,001h,011h,001h
+; B282h. 40 unpack streams for E900h, the colors of the first sprites, one byte a line. mov_40 copies E900h to sprite_color.
+snake_colors_a:
+	defw snake_stream_b2d2, snake_stream_b2e9, snake_stream_b300, snake_stream_b316, snake_stream_b331, snake_stream_b34c, snake_stream_b366, snake_stream_b37e
+	defw snake_stream_b390, snake_stream_b3a2, snake_stream_b3bc, snake_stream_b3d8, snake_stream_b3f4, snake_stream_b411, snake_stream_b42d, snake_stream_b449
+	defw snake_stream_b456, snake_stream_b463, snake_stream_b47c, snake_stream_b489, snake_stream_b49e, snake_stream_b4b3, snake_stream_b4c8, snake_stream_b4d6
+	defw snake_stream_b4e5, snake_stream_b4f4, snake_stream_b504, snake_stream_b51b, snake_stream_b533, snake_stream_b54e, snake_stream_b565, snake_stream_b57d
+	defw snake_stream_b599, snake_stream_b5b6, snake_stream_b5cd, snake_stream_b6aa, snake_stream_b5e6, snake_stream_b5eb, snake_stream_b5fa, snake_stream_b60d
+snake_stream_b2d2:
+	defb 005h,003h,08bh,00dh,00bh,00dh,00dh,003h,00bh,00bh,003h,003h,00dh,00dh,005h,04ch
+	defb 007h,04eh,002h,04ch,002h,04eh,000h
+snake_stream_b2e9:
+	defb 004h,003h,082h,00dh,003h,004h,00dh,086h,003h,00bh,003h,003h,00dh,00dh,004h,04ch
+	defb 007h,04eh,002h,04ch,003h,04eh,000h
+snake_stream_b300:
 	defb 005h,003h,084h,00dh,00bh,00bh,00dh,004h,00bh,083h,003h,00dh,00dh,005h,04ch,008h
-	defb 04eh,083h,04ch,04eh,04eh,000h,004h,003h,08ch,00dh,00bh,00bh,00dh,00bh,00dh,00dh
-	defb 003h,00bh,003h,00bh,00bh,004h,04ch,082h,04eh,04ch,007h,04eh,002h,04ch,081h,04eh
-	defb 000h,005h,003h,086h,00dh,00bh,00bh,003h,00dh,00dh,003h,00bh,082h,003h,00dh,005h
-	defb 04ch,003h,04eh,081h,04ch,004h,04eh,002h,04ch,081h,04eh,000h,004h,003h,084h,00dh
-	defb 00bh,00bh,003h,003h,00dh,081h,003h,004h,00bh,004h,04ch,003h,04eh,081h,04ch,005h
-	defb 04eh,002h,04ch,081h,04eh,000h,005h,003h,086h,00dh,00bh,00bh,003h,00dh,00dh,005h
-	defb 00bh,005h,04ch,003h,04eh,081h,04ch,004h,04eh,002h,04ch,081h,04eh,000h,005h,003h
-	defb 005h,00dh,082h,00bh,003h,004h,00dh,005h,04ch,006h,04eh,081h,04ch,004h,04eh,000h
+	defb 04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b316:
+	defb 004h,003h,08ch,00dh,00bh,00bh,00dh,00bh,00dh,00dh,003h,00bh,003h,00bh,00bh,004h
+	defb 04ch,082h,04eh,04ch,007h,04eh,002h,04ch,081h,04eh,000h
+snake_stream_b331:
+	defb 005h,003h,086h,00dh,00bh,00bh,003h,00dh,00dh,003h,00bh,082h,003h,00dh,005h,04ch
+	defb 003h,04eh,081h,04ch,004h,04eh,002h,04ch,081h,04eh,000h
+snake_stream_b34c:
+	defb 004h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,003h,004h,00bh,004h,04ch,003h
+	defb 04eh,081h,04ch,005h,04eh,002h,04ch,081h,04eh,000h
+snake_stream_b366:
+	defb 005h,003h,086h,00dh,00bh,00bh,003h,00dh,00dh,005h,00bh,005h,04ch,003h,04eh,081h
+	defb 04ch,004h,04eh,002h,04ch,081h,04eh,000h
+snake_stream_b37e:
+	defb 005h,003h,005h,00dh,082h,00bh,003h,004h,00dh,005h,04ch,006h,04eh,081h,04ch,004h
+	defb 04eh,000h
+snake_stream_b390:
 	defb 004h,003h,005h,00dh,082h,00bh,003h,005h,00dh,004h,04ch,006h,04eh,081h,04ch,005h
-	defb 04eh,000h,004h,003h,087h,00dh,00bh,00bh,00dh,00dh,009h,009h,003h,00bh,002h,009h
-	defb 004h,04ch,082h,04eh,04ch,005h,04eh,003h,04ch,002h,04eh,000h,003h,003h,087h,00dh
-	defb 00bh,00bh,00dh,00dh,009h,009h,003h,00bh,002h,009h,081h,00dh,003h,04ch,082h,04eh
-	defb 04ch,005h,04eh,003h,04ch,003h,04eh,000h,004h,003h,08ch,00dh,00bh,00bh,00dh,003h
-	defb 00dh,00dh,009h,00bh,00bh,003h,00dh,004h,04ch,004h,04eh,081h,04ch,003h,04eh,003h
-	defb 04ch,081h,04eh,000h,003h,003h,08dh,00dh,00bh,00bh,00dh,003h,00dh,00dh,009h,00bh
-	defb 00bh,003h,00dh,00dh,003h,04ch,004h,04eh,081h,04ch,003h,04eh,003h,04ch,002h,04eh
-	defb 000h,004h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,009h,003h,00bh,081h,00dh
-	defb 004h,04ch,003h,04eh,081h,04ch,004h,04eh,003h,04ch,081h,04eh,000h,003h,003h,084h
-	defb 00dh,00bh,00bh,003h,003h,00dh,081h,009h,003h,00bh,002h,00dh,003h,04ch,003h,04eh
-	defb 081h,04ch,004h,04eh,003h,04ch,002h,04eh,000h,006h,003h,004h,00dh,002h,003h,004h
-	defb 00dh,006h,04ch,00ah,04eh,000h,007h,003h,004h,00dh,002h,003h,003h,00dh,007h,04ch
-	defb 009h,04eh,000h,004h,003h,084h,00dh,00bh,00bh,003h,005h,00bh,083h,00dh,003h,00dh
-	defb 004h,04ch,003h,04eh,081h,04ch,006h,04eh,082h,04ch,04eh,000h,004h,00dh,005h,003h
-	defb 003h,00dh,002h,003h,002h,00dh,010h,04eh,000h,005h,003h,081h,00dh,003h,00bh,003h
-	defb 00dh,003h,00bh,081h,00dh,005h,04ch,007h,04eh,003h,04ch,081h,04eh,000h,005h,003h
-	defb 081h,00dh,003h,00bh,003h,00dh,003h,00bh,081h,00dh,005h,04ch,007h,04eh,003h,04ch
-	defb 081h,04eh,000h,005h,003h,087h,00dh,00bh,00bh,00dh,00bh,00dh,003h,004h,00dh,005h
-	defb 04ch,005h,04eh,081h,04bh,005h,04eh,000h,00ch,00dh,002h,003h,082h,00dh,003h,00ch
-	defb 04eh,002h,04ch,002h,04eh,000h,00ch,00dh,084h,003h,00dh,00ch,00bh,00ch,04eh,084h
-	defb 04ch,04eh,04bh,04eh,000h,00ch,00dh,084h,003h,00dh,00ch,00ch,00ch,04eh,084h,04ch
-	defb 04eh,04bh,04bh,000h,005h,00bh,082h,00dh,003h,006h,00dh,083h,00bh,003h,00dh,005h
-	defb 04ch,00bh,04eh,000h,005h,003h,08bh,00dh,00bh,00bh,00dh,00dh,00bh,00bh,00ch,00ch
-	defb 00bh,00dh,005h,04ch,007h,04eh,002h,04bh,002h,04eh,000h,004h,003h,081h,00dh,003h
-	defb 00bh,088h,00dh,003h,00bh,00bh,003h,003h,00dh,00dh,004h,04ch,009h,04eh,083h,04ch
-	defb 04eh,04eh,000h,004h,003h,085h,00dh,00bh,003h,00bh,00bh,004h,00dh,083h,003h,00dh
-	defb 00dh,004h,04ch,002h,04eh,081h,04ch,006h,04eh,083h,04ch,04eh,04eh,000h,005h,003h
-	defb 081h,00bh,003h,00dh,002h,00bh,085h,003h,00dh,003h,00dh,00dh,006h,04ch,007h,04eh
-	defb 083h,04ch,04eh,04eh,000h,002h,00bh,002h,003h,084h,00dh,00bh,00bh,00dh,004h,00bh
-	defb 081h,003h,003h,00dh,004h,04ch,008h,04eh,081h,04ch,003h,04eh,000h,003h,00bh,087h
-	defb 003h,00dh,00bh,00dh,003h,00bh,00bh,003h,00dh,083h,003h,00dh,00dh,004h,04ch,006h
-	defb 04eh,086h,043h,04eh,04eh,04ch,04eh,04eh,000h,003h,00bh,08dh,003h,00dh,00bh,00bh
-	defb 00dh,00bh,00dh,00bh,00dh,00dh,003h,00dh,00dh,004h,04ch,005h,04eh,081h,04bh,003h
-	defb 04eh,083h,04ch,04eh,04eh,000h,004h,003h,089h,00dh,003h,00dh,00dh,003h,003h,00bh
-	defb 003h,003h,003h,00dh,004h,04ch,007h,04eh,002h,04ch,003h,04eh,000h,004h,003h,084h
-	defb 00dh,00bh,00bh,00dh,005h,00bh,083h,003h,00dh,00dh,004h,04ch,082h,04eh,04ch,007h
-	defb 04eh,083h,04ch,04eh,04eh,000h,010h,007h,010h,048h,000h,00ah,00dh,003h,003h,083h
-	defb 00dh,003h,00dh,00ah,04eh,003h,04ch,003h,04eh,000h,00ah,00dh,002h,003h,084h,00dh
-	defb 00bh,00bh,00dh,00ah,04eh,002h,04ch,084h,04eh,04ch,04eh,04eh,000h,00ah,00dh,002h
-	defb 003h,084h,00dh,00bh,00bh,00dh,00ah,04eh,002h,04ch,084h,04eh,04ch,04ch,04eh,000h
-	defb 056h,0b6h,063h,0b6h,06ch,0b6h,075h,0b6h,07eh,0b6h,08bh,0b6h,094h,0b6h,09dh,0b6h
-	defb 0aah,0b6h,0bbh,0b6h,0d3h,0b6h,0e9h,0b6h,0fch,0b6h,005h,0b7h,01bh,0b7h,030h,0b7h
-	defb 041h,0b7h,050h,0b7h,062h,0b7h,076h,0b7h,084h,0b7h,09bh,0b7h,089h,0b4h,09eh,0b4h
-	defb 0b3h,0b4h,0b1h,0b7h,0bch,0b7h,004h,00dh,003h,003h,004h,00dh,005h,003h,00bh,04eh
-	defb 005h,04ch,000h,00ah,00dh,006h,003h,00ah,04eh,006h,04ch,000h,008h,00dh,008h,003h
-	defb 009h,04eh,007h,04ch,000h,008h,00dh,008h,003h,00ah,04eh,006h,04ch,000h,006h,00dh
-	defb 081h,003h,004h,00dh,005h,003h,00bh,04eh,005h,04ch,000h,007h,00dh,009h,003h,009h
-	defb 04eh,007h,04ch,000h,005h,00dh,00bh,003h,007h,04eh,009h,04ch,000h,004h,00dh,005h
-	defb 003h,003h,00dh,002h,003h,002h,00dh,010h,04eh,000h,008h,003h,085h,00dh,00dh,003h
-	defb 00dh,00bh,003h,00dh,00bh,04eh,081h,043h,004h,04eh,000h,002h,00dh,086h,00bh,00dh
-	defb 003h,00bh,00bh,00dh,008h,003h,005h,04eh,002h,04ch,081h,043h,005h,04eh,083h,04ch
-	defb 04eh,04eh,000h,088h,00dh,00bh,00dh,003h,00bh,00bh,00dh,003h,003h,00dh,005h,003h
-	defb 006h,04eh,081h,04bh,004h,04eh,005h,04ch,000h,005h,00dh,085h,00bh,00dh,00bh,003h
-	defb 00dh,006h,003h,004h,04eh,083h,043h,04eh,04bh,009h,04eh,000h,006h,00dh,00ah,003h
-	defb 009h,04eh,007h,04ch,000h,088h,00dh,00bh,00dh,003h,00bh,00bh,00dh,00dh,008h,003h
-	defb 004h,04eh,002h,04ch,083h,043h,04eh,04eh,007h,04ch,000h,002h,00dh,085h,003h,00bh
-	defb 00bh,00dh,003h,003h,00dh,006h,003h,005h,04eh,081h,04bh,004h,04eh,006h,04ch,000h
+	defb 04eh,000h
+snake_stream_b3a2:
+	defb 004h,003h,087h,00dh,00bh,00bh,00dh,00dh,009h,009h,003h,00bh,002h,009h,004h,04ch
+	defb 082h,04eh,04ch,005h,04eh,003h,04ch,002h,04eh,000h
+snake_stream_b3bc:
+	defb 003h,003h,087h,00dh,00bh,00bh,00dh,00dh,009h,009h,003h,00bh,002h,009h,081h,00dh
+	defb 003h,04ch,082h,04eh,04ch,005h,04eh,003h,04ch,003h,04eh,000h
+snake_stream_b3d8:
+	defb 004h,003h,08ch,00dh,00bh,00bh,00dh,003h,00dh,00dh,009h,00bh,00bh,003h,00dh,004h
+	defb 04ch,004h,04eh,081h,04ch,003h,04eh,003h,04ch,081h,04eh,000h
+snake_stream_b3f4:
+	defb 003h,003h,08dh,00dh,00bh,00bh,00dh,003h,00dh,00dh,009h,00bh,00bh,003h,00dh,00dh
+	defb 003h,04ch,004h,04eh,081h,04ch,003h,04eh,003h,04ch,002h,04eh,000h
+snake_stream_b411:
+	defb 004h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,009h,003h,00bh,081h,00dh,004h
+	defb 04ch,003h,04eh,081h,04ch,004h,04eh,003h,04ch,081h,04eh,000h
+snake_stream_b42d:
+	defb 003h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,009h,003h,00bh,002h,00dh,003h
+	defb 04ch,003h,04eh,081h,04ch,004h,04eh,003h,04ch,002h,04eh,000h
+snake_stream_b449:
+	defb 006h,003h,004h,00dh,002h,003h,004h,00dh,006h,04ch,00ah,04eh,000h
+snake_stream_b456:
+	defb 007h,003h,004h,00dh,002h,003h,003h,00dh,007h,04ch,009h,04eh,000h
+snake_stream_b463:
+	defb 004h,003h,084h,00dh,00bh,00bh,003h,005h,00bh,083h,00dh,003h,00dh,004h,04ch,003h
+	defb 04eh,081h,04ch,006h,04eh,082h,04ch,04eh,000h
+snake_stream_b47c:
+	defb 004h,00dh,005h,003h,003h,00dh,002h,003h,002h,00dh,010h,04eh,000h
+snake_stream_b489:
+	defb 005h,003h,081h,00dh,003h,00bh,003h,00dh,003h,00bh,081h,00dh,005h,04ch,007h,04eh
+	defb 003h,04ch,081h,04eh,000h
+snake_stream_b49e:
+	defb 005h,003h,081h,00dh,003h,00bh,003h,00dh,003h,00bh,081h,00dh,005h,04ch,007h,04eh
+	defb 003h,04ch,081h,04eh,000h
+snake_stream_b4b3:
+	defb 005h,003h,087h,00dh,00bh,00bh,00dh,00bh,00dh,003h,004h,00dh,005h,04ch,005h,04eh
+	defb 081h,04bh,005h,04eh,000h
+snake_stream_b4c8:
+	defb 00ch,00dh,002h,003h,082h,00dh,003h,00ch,04eh,002h,04ch,002h,04eh,000h
+snake_stream_b4d6:
+	defb 00ch,00dh,084h,003h,00dh,00ch,00bh,00ch,04eh,084h,04ch,04eh,04bh,04eh,000h
+snake_stream_b4e5:
+	defb 00ch,00dh,084h,003h,00dh,00ch,00ch,00ch,04eh,084h,04ch,04eh,04bh,04bh,000h
+snake_stream_b4f4:
+	defb 005h,00bh,082h,00dh,003h,006h,00dh,083h,00bh,003h,00dh,005h,04ch,00bh,04eh,000h
+snake_stream_b504:
+	defb 005h,003h,08bh,00dh,00bh,00bh,00dh,00dh,00bh,00bh,00ch,00ch,00bh,00dh,005h,04ch
+	defb 007h,04eh,002h,04bh,002h,04eh,000h
+snake_stream_b51b:
+	defb 004h,003h,081h,00dh,003h,00bh,088h,00dh,003h,00bh,00bh,003h,003h,00dh,00dh,004h
+	defb 04ch,009h,04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b533:
+	defb 004h,003h,085h,00dh,00bh,003h,00bh,00bh,004h,00dh,083h,003h,00dh,00dh,004h,04ch
+	defb 002h,04eh,081h,04ch,006h,04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b54e:
+	defb 005h,003h,081h,00bh,003h,00dh,002h,00bh,085h,003h,00dh,003h,00dh,00dh,006h,04ch
+	defb 007h,04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b565:
+	defb 002h,00bh,002h,003h,084h,00dh,00bh,00bh,00dh,004h,00bh,081h,003h,003h,00dh,004h
+	defb 04ch,008h,04eh,081h,04ch,003h,04eh,000h
+snake_stream_b57d:
+	defb 003h,00bh,087h,003h,00dh,00bh,00dh,003h,00bh,00bh,003h,00dh,083h,003h,00dh,00dh
+	defb 004h,04ch,006h,04eh,086h,043h,04eh,04eh,04ch,04eh,04eh,000h
+snake_stream_b599:
+	defb 003h,00bh,08dh,003h,00dh,00bh,00bh,00dh,00bh,00dh,00bh,00dh,00dh,003h,00dh,00dh
+	defb 004h,04ch,005h,04eh,081h,04bh,003h,04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b5b6:
+	defb 004h,003h,089h,00dh,003h,00dh,00dh,003h,003h,00bh,003h,003h,003h,00dh,004h,04ch
+	defb 007h,04eh,002h,04ch,003h,04eh,000h
+snake_stream_b5cd:
+	defb 004h,003h,084h,00dh,00bh,00bh,00dh,005h,00bh,083h,003h,00dh,00dh,004h,04ch,082h
+	defb 04eh,04ch,007h,04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b5e6:
+	defb 010h,007h,010h,048h,000h
+snake_stream_b5eb:
+	defb 00ah,00dh,003h,003h,083h,00dh,003h,00dh,00ah,04eh,003h,04ch,003h,04eh,000h
+snake_stream_b5fa:
+	defb 00ah,00dh,002h,003h,084h,00dh,00bh,00bh,00dh,00ah,04eh,002h,04ch,084h,04eh,04ch
+	defb 04eh,04eh,000h
+snake_stream_b60d:
+	defb 00ah,00dh,002h,003h,084h,00dh,00bh,00bh,00dh,00ah,04eh,002h,04ch,084h,04eh,04ch
+	defb 04ch,04eh,000h
+; B620h. 27 unpack streams for E920h, the next sprites.
+snake_colors_b:
+	defw snake_stream_b656, snake_stream_b663, snake_stream_b66c, snake_stream_b675, snake_stream_b67e, snake_stream_b68b, snake_stream_b694, snake_stream_b69d
+	defw snake_stream_b6aa, snake_stream_b6bb, snake_stream_b6d3, snake_stream_b6e9, snake_stream_b6fc, snake_stream_b705, snake_stream_b71b, snake_stream_b730
+	defw snake_stream_b741, snake_stream_b750, snake_stream_b762, snake_stream_b776, snake_stream_b784, snake_stream_b79b, snake_stream_b489, snake_stream_b49e
+	defw snake_stream_b4b3, snake_stream_b7b1, snake_stream_b7bc
+snake_stream_b656:
+	defb 004h,00dh,003h,003h,004h,00dh,005h,003h,00bh,04eh,005h,04ch,000h
+snake_stream_b663:
+	defb 00ah,00dh,006h,003h,00ah,04eh,006h,04ch,000h
+snake_stream_b66c:
+	defb 008h,00dh,008h,003h,009h,04eh,007h,04ch,000h
+snake_stream_b675:
+	defb 008h,00dh,008h,003h,00ah,04eh,006h,04ch,000h
+snake_stream_b67e:
+	defb 006h,00dh,081h,003h,004h,00dh,005h,003h,00bh,04eh,005h,04ch,000h
+snake_stream_b68b:
+	defb 007h,00dh,009h,003h,009h,04eh,007h,04ch,000h
+snake_stream_b694:
+	defb 005h,00dh,00bh,003h,007h,04eh,009h,04ch,000h
+snake_stream_b69d:
+	defb 004h,00dh,005h,003h,003h,00dh,002h,003h,002h,00dh,010h,04eh,000h
+snake_stream_b6aa:
+	defb 008h,003h,085h,00dh,00dh,003h,00dh,00bh,003h,00dh,00bh,04eh,081h,043h,004h,04eh
+	defb 000h
+snake_stream_b6bb:
+	defb 002h,00dh,086h,00bh,00dh,003h,00bh,00bh,00dh,008h,003h,005h,04eh,002h,04ch,081h
+	defb 043h,005h,04eh,083h,04ch,04eh,04eh,000h
+snake_stream_b6d3:
+	defb 088h,00dh,00bh,00dh,003h,00bh,00bh,00dh,003h,003h,00dh,005h,003h,006h,04eh,081h
+	defb 04bh,004h,04eh,005h,04ch,000h
+snake_stream_b6e9:
+	defb 005h,00dh,085h,00bh,00dh,00bh,003h,00dh,006h,003h,004h,04eh,083h,043h,04eh,04bh
+	defb 009h,04eh,000h
+snake_stream_b6fc:
+	defb 006h,00dh,00ah,003h,009h,04eh,007h,04ch,000h
+snake_stream_b705:
+	defb 088h,00dh,00bh,00dh,003h,00bh,00bh,00dh,00dh,008h,003h,004h,04eh,002h,04ch,083h
+	defb 043h,04eh,04eh,007h,04ch,000h
+snake_stream_b71b:
+	defb 002h,00dh,085h,003h,00bh,00bh,00dh,003h,003h,00dh,006h,003h,005h,04eh,081h,04bh
+	defb 004h,04eh,006h,04ch,000h
+snake_stream_b730:
 	defb 003h,00dh,081h,003h,003h,00bh,083h,003h,00dh,00dh,006h,003h,00bh,04eh,005h,04ch
-	defb 000h,008h,003h,081h,00bh,007h,003h,005h,04ch,004h,04eh,081h,04ch,006h,04eh,000h
+	defb 000h
+snake_stream_b741:
+	defb 008h,003h,081h,00bh,007h,003h,005h,04ch,004h,04eh,081h,04ch,006h,04eh,000h
+snake_stream_b750:
 	defb 003h,00bh,086h,003h,00dh,00bh,00bh,003h,003h,004h,00bh,003h,00dh,004h,04ch,00ch
-	defb 04eh,000h,002h,003h,088h,00dh,00bh,00bh,003h,00bh,00bh,00dh,00dh,003h,00bh,003h
-	defb 00dh,002h,04ch,00eh,04eh,000h,00ah,003h,086h,00dh,00bh,00bh,003h,00dh,00bh,00ah
-	defb 04ch,006h,04eh,000h,084h,00dh,003h,003h,00dh,004h,00bh,084h,003h,00bh,00bh,00ch
-	defb 004h,003h,008h,04eh,003h,04ch,081h,043h,004h,04ch,000h,002h,003h,085h,00dh,00bh
-	defb 00bh,00dh,003h,003h,00bh,006h,00dh,006h,04eh,002h,04ch,082h,04eh,04ch,006h,04eh
-	defb 000h,083h,00bh,00dh,00dh,005h,00bh,008h,003h,010h,04eh,000h,020h,000h,000h,0ffh
-	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh
-	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh
-	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh
-	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh
-; B800h. Clears carry and returns.
-clr_cy:
+	defb 04eh,000h
+snake_stream_b762:
+	defb 002h,003h,088h,00dh,00bh,00bh,003h,00bh,00bh,00dh,00dh,003h,00bh,003h,00dh,002h
+	defb 04ch,00eh,04eh,000h
+snake_stream_b776:
+	defb 00ah,003h,086h,00dh,00bh,00bh,003h,00dh,00bh,00ah,04ch,006h,04eh,000h
+snake_stream_b784:
+	defb 084h,00dh,003h,003h,00dh,004h,00bh,084h,003h,00bh,00bh,00ch,004h,003h,008h,04eh
+	defb 003h,04ch,081h,043h,004h,04ch,000h
+snake_stream_b79b:
+	defb 002h,003h,085h,00dh,00bh,00bh,00dh,003h,003h,00bh,006h,00dh,006h,04eh,002h,04ch
+	defb 082h,04eh,04ch,006h,04eh,000h
+snake_stream_b7b1:
+	defb 083h,00bh,00dh,00dh,005h,00bh,008h,003h,010h,04eh,000h
+snake_stream_b7bc:
+	defb 020h,000h,000h
+; FFh filler up to B7FFh.
+	defs 65,0ffh
+; B800h. Debug menu entry, called once a frame by irq_ca05. `or a` / `ret` is the
+; retail patch: carry clear lets the game step run. With the RET at B801h (file offset
+; 7F801h) made a NOP, debug_keys below runs, and carry set makes irq_ca05 skip the step.
+; Nothing else reaches B802h to BFFFh. See docs/UNUSED.md, "Debug menu".
+debug_menu:
 	or a
 	ret
-; B802h. Calls BDFFh, BEE1h, BF2Fh, BEF8h, BF0Eh, BF21h, BF50h, and BAD0h.
-eight:
-	call key_z
-	call key_x
-	call key_r
-	call ins_del
-	call key_bs
-	call key_t
-	call key_eq
-	call z_e25f
-	call row_0a
-	ld a,(0ca3eh)
+; B802h. The cheat keys, then STOP. STOP stores 1 at CA3Eh and returns carry, which pauses
+; the game. CA3Eh set runs pause_step. Otherwise the warp and music keys run.
+debug_keys:
+	call key_z_loadout
+	call key_x_cards
+	call key_r_rations
+	call key_ins_del
+	call key_bs_story
+	call key_t_freeze
+	call key_caret
+	call show_pos_step
+	call key_kp_dot
+	ld a,(dbg_pause)
 	and a
-	jp nz,row_07
+	jp nz,pause_step
 	ld a,007h
 	call SNSMAT
 	cpl
 	and 010h
-	jp z,hl_edge
+	jp z,debug_warp
 	ld hl,00001h
-	ld (0ca3eh),hl
+	ld (dbg_pause),hl
 	scf
 	ret
-; B837h. HL is edge_id. DE is D900h. BC is cell0 and cell1.
-hl_edge:
-	ld hl,0ca41h
-	ld de,0d900h
-	ld bc,(0ca50h)
+; B837h. Warp keys. 0 to 9 and A to J go to pager 0 to 13h (warp_key_go). Keypad 2, 4, 6,
+; and 8 step to the neighbouring cell by storing its edge_id. ; and : step area_music.
+debug_warp:
+	ld hl,edge_id
+	ld de,zone_map
+	ld bc,(cell0)
 	ld a,000h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and a
-	jp nz,b_07
+	jp nz,warp_key_07
 	ld a,001h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and 003h
-	jp nz,rra_8
+	jp nz,warp_key_89
 	ld a,002h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and 0c0h
-	jp nz,rla_b
+	jp nz,warp_key_ab
 	ld a,003h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	and a
-	jp nz,b_07c
+	jp nz,warp_key_cj
 	ld a,001h
 	push bc
 	call SNSMAT
 	pop bc
 	rla
-	jp nc,cp_08g
+	jp nc,music_up
 	ld a,002h
 	push bc
 	call SNSMAT
 	pop bc
 	rra
-	jp nc,z_22
+	jp nc,music_down
 	ld a,009h
 	push bc
 	call SNSMAT
 	pop bc
 	cpl
 	rla
-	jr c,dec_bg
+	jr c,warp_col_dec
 	rla
 	rla
-	jr c,dec_cg
+	jr c,warp_row_dec
 	ld a,00ah
 	push bc
 	call SNSMAT
@@ -993,58 +1140,59 @@ hl_edge:
 	cpl
 	rra
 	rra
-	jr c,inc_bg
+	jr c,warp_col_inc
 	rra
 	rra
 	ret nc
 	inc c
-	call shl_c
+	call warp_lookup
 	ret z
 	ld (hl),001h
 	or a
 	ret
-; B8B0h. Counts C down and calls B93Ch. Returns when that is Z.
-dec_cg:
+; B8B0h. Keypad 2. The cell before in cell0, when the map has one.
+warp_row_dec:
 	dec c
-	call shl_c
+	call warp_lookup
 	ret z
 	ld (hl),002h
 	or a
 	ret
-; B8B9h. Counts B down and calls B93Ch. Returns when that is Z.
-dec_bg:
+; B8B9h. Keypad 4. The cell before in cell1, when the map has one.
+warp_col_dec:
 	dec b
-	call shl_c
+	call warp_lookup
 	ret z
 	ld (hl),003h
 	or a
 	ret
-; B8C2h. Counts B up and calls B93Ch. Returns when that is Z.
-inc_bg:
+; B8C2h. Keypad 6. The cell after in cell1, when the map has one.
+warp_col_inc:
 	inc b
-	call shl_c
+	call warp_lookup
 	ret z
 	ld (hl),004h
 	or a
 	ret
-; B8CBh. The byte at area_music compared with 8.
-cp_08g:
+; B8CBh. The ; key. area_music up to 8.
+music_up:
 	ld hl,area_music
 	ld a,(hl)
 	cp 008h
 	ret nc
 	inc (hl)
 	ret
-; B8D4h. The byte at area_music of 0 takes the other path.
-z_22:
+; B8D4h. The : key. area_music down to 0.
+music_down:
 	ld hl,area_music
 	ld a,(hl)
 	and a
 	ret z
 	dec (hl)
 	ret
-; B8DCh. The byte at DE compared with 87h.
-cp_87:
+; B8DCh. Set the cell to arrive at: cell0 1, cell1 5 on pager 7; 2, 7 on pager 6; 2, 6 on
+; pager 0Fh; and 1, 7 on the rest.
+warp_set_cell:
 	ld a,(de)
 	cp 087h
 	ld hl,00501h
@@ -1057,22 +1205,24 @@ cp_87:
 	jr z,cp_87_skip
 	ld hl,00701h
 cp_87_skip:
-	ld (0ca50h),hl
+	ld (cell0),hl
 	ret
-; B8F9h. B is 7 and C is 0.
-b_07:
+; B8F9h. Keys 0 to 7 are pagers 0 to 7.
+warp_key_07:
 	push bc
 	ld b,007h
 	ld c,000h
-b_07_loop:
+warp_key_find:
 	rra
-	jr c,b_07_loop2
+	jr c,warp_key_found
 	inc c
-	djnz b_07_loop
-b_07_loop2:
+	djnz warp_key_find
+warp_key_found:
 	ld a,c
 	pop bc
-b_07_loop3:
+; A is the pager. The map cell past the current one becomes the pager with bit 7 set, the
+; form pager_from_screen reads as a zone change, and edge_id 1 walks into it.
+warp_key_go:
 	push af
 	ld a,c
 	inc a
@@ -1081,338 +1231,341 @@ b_07_loop3:
 	add a,a
 	add a,a
 	add a,b
-	call add_eg
+	call add_de_a_3f
 	pop af
 	set 7,a
 	ld (de),a
 	ld a,001h
 	ld (hl),a
-	jp cp_87
-; B91Bh. Rotates A right. Carry selects A of 8.
-rra_8:
+	jp warp_set_cell
+; B91Bh. Keys 8 and 9 are pagers 8 and 9.
+warp_key_89:
 	rra
 	ld a,008h
 	jr c,rra_8_skip
 	ld a,009h
 rra_8_skip:
-	jr b_07_loop3
-; B924h. Rotates A left. Carry selects A of 0Bh.
-rla_b:
+	jr warp_key_go
+; B924h. Keys A and B are pagers 0Ah and 0Bh.
+warp_key_ab:
 	rla
 	ld a,00bh
 	jr c,rla_b_skip
 	ld a,00ah
 rla_b_skip:
-	jr b_07_loop3
-; B92Dh. B is 7 and C is 0Ch.
-b_07c:
+	jr warp_key_go
+; B92Dh. Keys C to J are pagers 0Ch to 13h.
+warp_key_cj:
 	push bc
 	ld b,007h
 	ld c,00ch
 	rra
-	jr c,b_07_loop2
+	jr c,warp_key_found
 	inc c
-	djnz b_07_loop
+	djnz warp_key_find
 	ld a,c
 	pop bc
-	jr b_07_loop3
-; B93Ch. Shifts C left twice into A.
-shl_c:
+	jr warp_key_go
+; B93Ch. DE is moved to the map byte for row C, column B. Z when it is FFh, an empty cell.
+warp_lookup:
 	ld a,c
 	add a,a
 	add a,a
 	add a,a
 	add a,a
 	add a,b
-	call add_eg
+	call add_de_a_3f
 	ld a,(de)
 	inc a
 	ret
 ; B948h. Adds A to E.
-add_eg:
+add_de_a_3f:
 	add a,e
 	ld e,a
 	ret nc
 	inc d
 	ret
-; B94Dh. Reads keyboard row 0Ah and tests bit 7.
-row_0a:
+; B94Dh. Keypad . stores 1 at E257h. end_48 in bank 0B then skips span_seq and starts bgm_zanzibar.
+key_kp_dot:
 	ld a,00ah
 	call SNSMAT
 	bit 7,a
 	ret nz
 	ld a,001h
-	ld (0e257h),a
+	ld (dbg_skip_opening),a
 	ret
-; B95Bh. Reads keyboard row 7 and complements it.
-row_07:
+; B95Bh. One paused frame. CA3Eh is the mode: 1 paused, 2 sprite viewer, 3 cursor.
+; ESC leaves. In mode 1, TAB opens the viewer, HOME the cursor, 0 to 3 show that VRAM
+; page, and DOWN and UP scroll with R#23. Carry stays set, so the game does not step.
+pause_step:
 	ld a,007h
 	call SNSMAT
 	cpl
 	and 004h
-	jp nz,vdp_17
-	ld a,(0ca3eh)
+	jp nz,pause_leave
+	ld a,(dbg_pause)
 	cp 002h
-	jp z,c_dc02
+	jp z,viewer_step
 	cp 003h
-	jp z,st_dc12
+	jp z,cursor_step
 	ld a,007h
 	call SNSMAT
 	cpl
 	and 008h
-	jp nz,st_3e
+	jp nz,viewer_enter
 	ld a,008h
 	call SNSMAT
 	bit 1,a
-	jp z,sat_init_skip
+	jp z,cursor_enter
 	xor a
 	call SNSMAT
 	cpl
 	rra
-	jp c,a_00g
+	jp c,pause_page_0
 	rra
-	jp c,a_01g
+	jp c,pause_page_1
 	rra
-	jp c,a_02g
+	jp c,pause_page_2
 	rra
-	jp c,a_03g
+	jp c,pause_page_3
 	ld a,008h
 	call SNSMAT
 	cpl
 	rla
 	rla
-	ld hl,0ca3fh
-	jr c,up_hlg
+	ld hl,dbg_scroll
+	jr c,scroll_inc
 	rla
-	jr c,dn_hlg
+	jr c,scroll_dec
 	scf
 	ret
-; B9AFh. A is 3 and it jumps to B9BFh.
-a_03g:
+; B9AFh. Show page 3.
+pause_page_3:
 	ld a,003h
-	jp a_02g_skip
-; B9B4h. A is 0 and it jumps to B9BFh.
-a_00g:
+	jp pause_page_go
+; B9B4h. Show page 0.
+pause_page_0:
 	xor a
-	jp a_02g_skip
-; B9B8h. A is 1 and it jumps to B9BFh.
-a_01g:
+	jp pause_page_go
+; B9B8h. Show page 1.
+pause_page_1:
 	ld a,001h
-	jp a_02g_skip
-; B9BDh. A is 2 and it calls BB4Bh.
-a_02g:
+	jp pause_page_go
+; B9BDh. Show page 2.
+pause_page_2:
 	ld a,002h
-a_02g_skip:
-	call st_faf5
+pause_page_go:
+	call show_page_3f
 	scf
 	ret
-; B9C4h. Writes VDP register 17h with B of 0.
-vdp_17:
+; B9C4h. ESC. Scroll back to 0, restore the screen and the sprites the viewer replaced, clear CA3Eh, and show vram_page.
+pause_leave:
 	ld b,000h
 	ld c,017h
 	call WRTVDP
-	ld a,(0ca3eh)
+	ld a,(dbg_pause)
 	cp 002h
 	jr nz,vdp_17_skip
 	ld bc,06201h
 	call WRTVDP
-	ld de,0da00h
+	ld de,sprite_color
 	ld hl,0e800h
 	ld bc,00020h
 	ldir
-	ld de,0dc00h
+	ld de,sprite_attr
 	ld hl,0e820h
 	ld bc,00009h
 	ldir
 	ld hl,0c060h
 	ld de,0c060h
 	ld bc,04060h
-	call flip_pg
+	call copy_other_page
 vdp_17_skip:
 	xor a
-	ld (0ca3eh),a
-	ld a,(0ca42h)
-	call st_faf5
+	ld (dbg_pause),a
+	ld a,(vram_page)
+	call show_page_3f
 	or a
 	ret
-; BA06h. Counts the byte at HL down.
-dn_hlg:
+; BA06h. UP. CA3Fh down.
+scroll_dec:
 	dec (hl)
-	jr up_hlg_skip
-; BA09h. Counts the byte at HL up. C is 17h.
-up_hlg:
+	jr scroll_set
+; BA09h. DOWN. CA3Fh up. scroll_set writes it to R#23.
+scroll_inc:
 	inc (hl)
-up_hlg_skip:
+scroll_set:
 	ld b,(hl)
 	ld c,017h
 	call WRTVDP
 	scf
 	ret
-; BA12h. Stores 2 at CA3Eh. BC is 6301h.
-st_3e:
+; BA12h. TAB. Sprite pattern viewer. Magnified sprites (R#1 is 63h), the first two sprites
+; saved at E800h, and two framed boxes that show patterns 0 and 4.
+viewer_enter:
 	ld a,002h
-	ld (0ca3eh),a
+	ld (dbg_pause),a
 	ld bc,06301h
 	call WRTVDP
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld de,0e800h
 	ld bc,00020h
 	ldir
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	ld de,0e820h
 	ld bc,00009h
 	ldir
-	ld hl,0da00h
-	ld de,0da01h
+	ld hl,sprite_color
+	ld de,sprite_color+1
 	ld bc,0001fh
 	ld (hl),007h
 	ldir
-	ld de,0dc00h
-	ld hl,sat_init
+	ld de,sprite_attr
+	ld hl,viewer_attr
 	ld bc,00009h
 	ldir
 	ld hl,0c060h
 	ld bc,04060h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,0ffh
-	call c_b80b
+	call hmmv_3f
 	ld hl,0c868h
-	call de_2020
+	call viewer_frame
 	ld hl,0c890h
-	call de_2020
-	ld hl,0dc03h
-	jr add_08g_loop
-; BA6Bh. DE is 2020h and C is 0Dh. A is vram_page.
-de_2020:
+	call viewer_frame
+	ld hl,sprite_attr+3
+	jr print_pair
+; BA6Bh. A 20h by 20h frame at HL on the page being shown, color 0Dh.
+viewer_frame:
 	ld de,02020h
 	ld c,00dh
-	ld a,(0ca42h)
-	call b_frome
+	ld a,(vram_page)
+	call draw_frame
 	ret
-sat_init:
+viewer_attr:
 	defb 068h,0c8h,000h,000h,090h,0c8h,004h,000h,0d8h
-sat_init_skip:
+cursor_enter:
 	ld a,003h
-	ld (0ca3eh),a
+	ld (dbg_pause),a
 	ld a,060h
-	ld (0dc10h),a
-	ld (0dc11h),a
+	ld (sprite_attr+010h),a
+	ld (sprite_attr+011h),a
 	xor a
-	ld (0dc13h),a
+	ld (sprite_attr+013h),a
 	ret
-; BA92h. Calls BCBEh and BD41h. HL is DC02h.
-c_dc02:
-	call sat_flip
+; BA92h. Viewer step. UP takes both patterns 8 back, DOWN 8 on, and the two numbers are printed.
+viewer_step:
+	call flip_sat_3f
 	call read_keys
-	ld hl,0dc02h
-	ld de,0dc06h
-	ld a,(0ca07h)
+	ld hl,sprite_attr+2
+	ld de,sprite_attr+6
+	ld a,(input_edge)
 	rra
-	jr c,add_08g
+	jr c,viewer_next
 	rra
-	jr nc,add_08g_skip
+	jr nc,debug_sprites_out
 	ld a,(hl)
 	sub 008h
 	ld (hl),a
 	ld a,(de)
 	sub 008h
 	ld (de),a
-	jr add_08g_loop
-; BAB1h. Adds 8 to the byte at HL.
-add_08g:
+	jr print_pair
+; BAB1h. Both pattern numbers 8 on.
+viewer_next:
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
 	ld a,(de)
 	add a,008h
 	ld (de),a
-add_08g_loop:
+print_pair:
 	ld b,001h
 	push de
 	ld de,0ec74h
-	call two_nib
+	call print_bcd
 	pop hl
 	ld b,001h
 	ld de,0ec9ch
-	call two_nib
-add_08g_skip:
-	call spr_280
+	call print_bcd
+debug_sprites_out:
+	call sprites_out
 	scf
 	ret
-; BAD0h. E25Fh of 0 takes the other path.
-z_e25f:
-	ld a,(0e25fh)
+; BAD0h. Once P has set E25Fh, print pos_y and pos_x every frame.
+show_pos_step:
+	ld a,(dbg_show_pos)
 	or a
-	jr z,row_04
-	call sat_flip
-	ld hl,0cb03h
-	ld de,0cb05h
-	jp add_08g_loop
-; BAE2h. Reads keyboard row 4 and tests bit 5.
-row_04:
+	jr z,key_p
+	call flip_sat_3f
+	ld hl,pos_y
+	ld de,pos_x
+	jp print_pair
+; BAE2h. P stores 1 at E25Fh.
+key_p:
 	ld a,004h
 	call SNSMAT
 	bit 5,a
 	ret nz
 	ld a,001h
-	ld (0e25fh),a
+	ld (dbg_show_pos),a
 	ret
-; BAF0h. Calls BCBEh and stores 18h at DC12h.
-st_dc12:
-	call sat_flip
+; BAF0h. Cursor step. Pattern 18h at DC10h, moved by the arrows, with its Y and X printed.
+cursor_step:
+	call flip_sat_3f
 	ld a,018h
-	ld (0dc12h),a
-	call row_08
-	call msk_13
-	ld hl,0dc10h
+	ld (sprite_attr+012h),a
+	call cursor_move
+	call cursor_flash
+	ld hl,sprite_attr+010h
 	inc (hl)
-	ld de,0dc11h
-	call add_08g_loop
-	ld hl,0dc10h
+	ld de,sprite_attr+011h
+	call print_pair
+	ld hl,sprite_attr+010h
 	dec (hl)
 	ret
-; BB0Dh. Counts DC13h up and masks it to 0Fh.
-msk_13:
-	ld a,(0dc13h)
+; BB0Dh. Next cursor color, 0 to 0Fh, on all 16 lines.
+cursor_flash:
+	ld a,(sprite_attr+013h)
 	inc a
 	and 00fh
-	ld (0dc13h),a
-	ld hl,0da40h
-	ld de,0da41h
+	ld (sprite_attr+013h),a
+	ld hl,sprite_color+040h
+	ld de,sprite_color+041h
 	ld (hl),a
 	ld bc,0000fh
 	ldir
 	ret
-; BB23h. Reads keyboard row 8 and complements it.
-row_08:
+; BB23h. One pixel for the arrow held.
+cursor_move:
 	ld a,008h
 	call SNSMAT
 	cpl
 	and 0f0h
 	ret z
-	call hl_dc10
+	call cursor_axis
 	ld a,(hl)
 	add a,b
 	ld (hl),a
 	ret
-; BB33h. HL is DC10h. B is FFh.
-hl_dc10:
-	ld hl,0dc10h
+; BB33h. HL is the axis to move and B the step: UP, DOWN, LEFT, otherwise RIGHT.
+cursor_axis:
+	ld hl,sprite_attr+010h
 	ld b,0ffh
 	bit 5,a
 	ret nz
 	ld b,001h
 	bit 6,a
 	ret nz
-	ld hl,0dc11h
+	ld hl,sprite_attr+011h
 	ld b,0ffh
 	bit 4,a
 	ret nz
 	ld b,001h
 	ret
-; BB4Bh. Stores A at FAF5h and shifts it left twice.
-st_faf5:
+; BB4Bh. Show VRAM page A: stores it at DPPAGE and rebuilds R#2 and R#4.
+show_page_3f:
 	ld (0faf5h),a
 	add a,a
 	add a,a
@@ -1421,21 +1574,21 @@ st_faf5:
 	ld e,a
 	add a,a
 	ld h,a
-	ld a,(0f3e1h)
+	ld a,(RG2SAV)
 	and 01fh
 	or h
 	ld b,a
 	ld c,002h
-	call out_port
-	ld a,(0f3e3h)
+	call vdp_reg_out
+	ld a,(RG4SAV)
 	and 00fh
 	or e
 	ld b,a
 	ld c,004h
-	call out_port
+	call vdp_reg_out
 	ret
-; BB6Eh. A is C. The byte at 0007h plus 1 becomes the port.
-out_port:
+; BB6Eh. VDP register C = B.
+vdp_reg_out:
 	ld a,c
 	ex af,af'
 	ld a,(00007h)
@@ -1449,20 +1602,20 @@ out_port:
 	ei
 	out (c),a
 	ret
-; BB80h. A is 2 and it calls BDDFh.
-a_02p:
+; BB80h. Wait for S#2 bit 0, CE, to clear.
+wait_ce_3f:
 	push af
 sub_bb80h_loop:
 	ld a,002h
-	call rd_st
+	call read_status_3f
 	rra
 	jp c,sub_bb80h_loop
 	pop af
 	ret
-; BB8Ch. Saves BC and flips bit 0 of vram_page.
-flip_pg:
+; BB8Ch. Copy from the page not in vram_page to the one in it. HL, DE, and BC as hmmm_3f.
+copy_other_page:
 	push bc
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	xor 001h
 	ld b,a
 	xor 001h
@@ -1470,10 +1623,10 @@ flip_pg:
 	rlca
 	or b
 	pop bc
-; BB99h. Saves AF' and calls BB80h.
-c_b80:
+; BB99h. HMMM. HL is the source, DE the destination, BC the size, and A the pages: bits 0 and 1 source, 2 and 3 destination.
+hmmm_3f:
 	ex af,af'
-	call a_02p
+	call wait_ce_3f
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1514,10 +1667,10 @@ c_b80:
 	out (c),a
 	ei
 	ret
-; BBDDh. Saves AF' and calls BB80h.
-c_b80b:
+; BBDDh. HMMV. HL is the corner, D the page, BC the size, and A the color byte.
+hmmv_3f:
 	ex af,af'
-	call a_02p
+	call wait_ce_3f
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1556,10 +1709,10 @@ sub_bbddh_skip2:
 	out (c),a
 	ei
 	ret
-; BC19h. Saves AF' and calls BB80h.
-c_b80c:
+; BC19h. LINE to the right.
+line_h_cmd:
 	ex af,af'
-	call a_02p
+	call wait_ce_3f
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1594,10 +1747,10 @@ sub_bc19h_skip:
 	out (c),a
 	ei
 	ret
-; BC51h. Saves AF' and calls BB80h.
-c_b80d:
+; BC51h. LINE downward.
+line_v_cmd:
 	ex af,af'
-	call a_02p
+	call wait_ce_3f
 	push bc
 	ld a,(00007h)
 	inc a
@@ -1633,12 +1786,12 @@ sub_bc51h_skip:
 	out (c),a
 	ei
 	ret
-; BC8Ah. B is E and it calls BCA6h.
-b_frome:
+; BC8Ah. The four lines of a D by E frame at HL.
+draw_frame:
 	ld b,e
-	call sav_4
+	call line_v
 	ld b,d
-	call sav_19
+	call line_h
 	push hl
 	push af
 	ld a,l
@@ -1646,7 +1799,7 @@ b_frome:
 	ld l,a
 	ld b,d
 	pop af
-	call sav_19
+	call line_h
 	pop hl
 	push af
 	ld a,h
@@ -1654,34 +1807,34 @@ b_frome:
 	ld h,a
 	ld b,e
 	pop af
-	jp sav_4
-; BCA6h. Saves AF, HL, DE, and BC, then calls BC51h.
-sav_4:
+	jp line_v
+; BCA6h. line_v_cmd with the registers kept.
+line_v:
 	push af
 	push hl
 	push de
 	push bc
-	call c_b80d
+	call line_v_cmd
 	pop bc
 	pop de
 	pop hl
 	pop af
 	ret
-; BCB2h. Saves AF, HL, DE, and BC, then calls BC19h.
-sav_19:
+; BCB2h. line_h_cmd with the registers kept.
+line_h:
 	push af
 	push hl
 	push de
 	push bc
-	call c_b80c
+	call line_h_cmd
 	pop bc
 	pop de
 	pop hl
 	pop af
 	ret
 ; BCBEh. Bit 2 of sat_color selects the F000h or F400h sprite tables.
-sat_flip:
-	ld hl,(0ca0ch)
+flip_sat_3f:
+	ld hl,(sat_color)
 	bit 2,h
 	ld hl,0f600h
 	ld de,0f400h
@@ -1691,18 +1844,18 @@ sat_flip:
 	ld de,0f000h
 	ld b,0efh
 sub_bcbeh_skip:
-	ld (0ca0eh),hl
-	ld (0ca0ch),de
-	jp out_port
+	ld (sat_attr),hl
+	ld (sat_color),de
+	jp vdp_reg_out
 ; BCE0h. Copies 280h bytes from sprite_color to sat_color.
-spr_280:
-	ld hl,0da00h
-	ld de,(0ca0ch)
+sprites_out:
+	ld hl,sprite_color
+	ld de,(sat_color)
 	ld bc,00280h
 	xor a
-	jp vram_ot
-; BCEEh. Walks B bytes. Each nibble is passed to BD06h.
-two_nib:
+	jp vram_write_3f
+; BCEEh. Print B bytes of BCD-style nibbles at D (X) and E (Y), from HL downward, leading zeros blank.
+print_bcd:
 	ld c,000h
 sub_bceeh_loop:
 	dec b
@@ -1715,45 +1868,45 @@ sub_bceeh_skip:
 	rra
 	rra
 	rra
-	call nib_d
+	call print_digit
 	ld a,(hl)
-	call nib_d
+	call print_digit
 	dec hl
 	djnz sub_bceeh_loop
 	ret
-; BD06h. A zero nibble leaves C. Any other sets C to FFh, then calls BD16h and adds 8 to D.
-nib_d:
+; BD06h. Print one nibble and step 8 to the right. C is 0 while only zeros have been seen.
+print_digit:
 	and 00fh
 	jr z,sub_bd06h_skip
 	ld c,0ffh
 sub_bd06h_skip:
 	inc a
 	and c
-	call box_pg
+	call print_glyph
 	ld a,d
 	add a,008h
 	ld d,a
 	ret
-; BD16h. BC is 0808h. vram_page of 0 selects A of 3, otherwise 7.
-box_pg:
+; BD16h. Copy the 8 by 8 glyph A from page 3 to DE on vram_page.
+print_glyph:
 	push bc
 	push hl
 	push de
-	call xy_a
+	call glyph_xy
 	ld bc,00808h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and a
 	ld a,003h
 	jr z,sub_bd16h_skip
 	ld a,007h
 sub_bd16h_skip:
-	call c_b80
+	call hmmm_3f
 	pop de
 	pop hl
 	pop bc
 	ret
-; BD30h. The low 5 bits of A times 8 are H. The high 3 bits shifted right twice are L.
-xy_a:
+; BD30h. Glyph A to its corner on the font page, 20h glyphs a row.
+glyph_xy:
 	ld c,000h
 	ld b,a
 	and 01fh
@@ -1773,11 +1926,11 @@ read_keys:
 	call key_dir
 	call st_edge
 	call key_fn
-	ld hl,0ca0ah
+	ld hl,func
 	jr sub_bd4fh_skip
 ; BD4Fh. HL is input. Stores A there and the rising edge at input_edge.
 st_edge:
-	ld hl,0ca08h
+	ld hl,input
 sub_bd4fh_skip:
 	ld c,(hl)
 	ld (hl),a
@@ -1842,10 +1995,10 @@ key_fn:
 	and 03fh
 	ret
 ; BDA0h. Sets the VDP write address and sends BC bytes to the data port.
-vram_ot:
-	call a_02p
+vram_write_3f:
+	call wait_ce_3f
 	ex de,hl
-	call set_vram
+	call set_vram_3f
 	call bc_adj
 	ex af,af'
 	ld a,(00007h)
@@ -1857,7 +2010,7 @@ vram_ot_loop:
 	jr nz,vram_ot_loop
 	ret
 ; BDB6h. Sets the VDP write address from HL.
-set_vram:
+set_vram_3f:
 	push bc
 	rra
 	ld a,(00007h)
@@ -1892,7 +2045,7 @@ bc_adj:
 	inc a
 	ret
 ; BDDFh. Reads VDP status register A, then selects status register 0.
-rd_st:
+read_status_3f:
 	push bc
 	push hl
 	ld hl,(00006h)
@@ -1916,25 +2069,25 @@ rd_st:
 	pop bc
 	ei
 	ret
-; BDFFh. The Z key copies C4h bytes to D600h and stores 1 at CA61h.
-key_z:
+; BDFFh. Z fills every weapon and equipment record from full_loadout and sets CA61h, so the HUD is redrawn.
+key_z_loadout:
 	ld a,005h
 	call SNSMAT
 	cpl
 	and 080h
 	ret z
-	call copy_d600
+	call give_loadout
 	ld a,001h
-	ld (0ca61h),a
+	ld (pic_variant),a
 	ret
-; BE11h. Copies the C4h bytes of tab_d600 to D600h.
-copy_d600:
-	ld hl,tab_d600
-	ld de,0d600h
+; BE11h. Copy full_loadout over the records at D600h.
+give_loadout:
+	ld hl,full_loadout
+	ld de,weapon_recs
 	ld bc,000c4h
 	ldir
 	ret
-tab_d600:
+full_loadout:
 	defb 001h,099h,009h,000h,001h,099h,009h,000h,001h,099h,009h,000h,000h,000h,000h,000h
 	defb 001h,099h,009h,000h,001h,099h,009h,000h,001h,099h,009h,000h,001h,099h,009h,000h
 	defb 001h,001h,000h,000h,001h,099h,009h,000h,001h,010h,000h,000h,001h,001h,000h,000h
@@ -1948,8 +2101,8 @@ tab_d600:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,001h,001h,000h,000h,000h,000h,000h,000h
 	defb 001h,001h,000h,000h,001h,010h,000h,000h,001h,010h,000h,000h,001h,010h,000h,000h
 	defb 001h,099h,000h,000h
-; BEE1h. The X key fills 30h bytes at D678h with 1.
-key_x:
+; BEE1h. X marks the twelve records from D678h, the red, blue, and green cards, cards 1 to 9, as owned.
+key_x_cards:
 	ld a,005h
 	call SNSMAT
 	cpl
@@ -1961,8 +2114,9 @@ key_x:
 	ld bc,0002fh
 	ldir
 	ret
-; BEF8h. INS stores 1 at CA3Ch. DEL stores 0.
-ins_del:
+; BEF8h. INS stores 1 at CA3Ch and DEL 0. Guards do not notice Snake while it is 1
+; (near_hold), and Night Sight shows on the radar (boss_dot).
+key_ins_del:
 	ld a,008h
 	call SNSMAT
 	cpl
@@ -1976,10 +2130,10 @@ ins_del:
 	ld c,000h
 sub_bef8h_skip:
 	ld a,c
-	ld (0ca3ch),a
+	ld (dbg_unseen),a
 	ret
-; BF0Eh. Backspace stores 2 at D430h and sets bit 4 of D7D1h.
-key_bs:
+; BF0Eh. Backspace sets D430h to 2 and bit 4 of D7D1h, the pair room_7_done leaves in the lift chase.
+key_bs_story:
 	ld a,007h
 	call SNSMAT
 	bit 5,a
@@ -1990,7 +2144,7 @@ key_bs:
 	set 4,(hl)
 	ret
 ; BF21h. The T key forces the freezer climate.
-key_t:
+key_t_freeze:
 	ld a,005h
 	call SNSMAT
 	bit 1,a
@@ -1998,8 +2152,8 @@ key_t:
 	ld a,climate_freeze
 	ld (climate),a
 	ret
-; BF2Fh. The R key writes the three pairs at D6B4h, D6B8h, and D6BCh.
-key_r:
+; BF2Fh. R gives 20h, 40h, and 60h of the three rations.
+key_r_rations:
 	ld a,004h
 	call SNSMAT
 	bit 7,a
@@ -2017,8 +2171,8 @@ key_r:
 	inc hl
 	ld (hl),060h
 	ret
-; BF50h. The = key clears 20h bytes at D700h and stores 1 at CAAFh.
-key_eq:
+; BF50h. The key after - (^ on a Japanese keyboard) clears D700h to D71Fh and sets CAAFh.
+key_caret:
 	ld a,001h
 	call SNSMAT
 	bit 3,a

@@ -28,14 +28,14 @@ is the CPU address of the plane's first byte. Two banks that both use
 that address keep it for one plane; the other is headed by the VRAM slot.
 
 gfx/sprites/figures.png and gfx/sprites/objects.png are the compound
-sheets. act_18 indexes the picture list at A808h by kind. The first byte
+sheets. actors_draw indexes the picture list at A808h by kind. The first byte
 is the sprite count. Each frame is that many pairs: an index into the
 offset words at A7EEh, then the pattern number. The offset's low byte
 is added to pos_y and the high byte to pos_x. A later sprite whose
 colour byte has CC set ORs onto the sprite under it. EC shifts that
 line 32 pixels left. The colour streams are the kind's list at B9FBh,
 one 16-byte unpack per sprite. Frame 0 of kind_guard's list is the
-attention pose. act_18 draws it while anthem_hold is set and gfx_id is
+attention pose. actors_draw draws it while anthem_hold is set and gfx_id is
 02h, whenever the frame byte is nonzero.
 
 A frame is drawn only with a graphics entry and a palette from a screen
@@ -541,14 +541,14 @@ def plane_bytes(vram, pat):
     return bytes(vram[(slot + i) & 0xFFFF] for i in range(0x20))
 
 
-# act_18 picture lists. The address is the first byte (the sprite count).
+# actors_draw picture lists. The address is the first byte (the sprite count).
 # The bytes run to the next label.
 LIST_END = {
     0xA83C: 0xA84D, 0xA84D: 0xA852, 0xA852: 0xA8D3, 0xA8D3: 0xA90C,
     0xA90C: 0xA94D, 0xA94D: 0xA954, 0xA954: 0xA975, 0xA975: 0xA996,
     0xA996: 0xA9B7, 0xA9B7: 0xA9DC, 0xA9DC: 0xA9ED,
 }
-# Kinds whose picture is a person. The rest of the act_18 lists are objects.
+# Kinds whose picture is a person. The rest of the actors_draw lists are objects.
 PEOPLE = frozenset({
     0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
     0x10, 0x11,
@@ -668,7 +668,7 @@ def spawn_contexts(rom):
 
 
 def picture(rom, kind):
-    """Frames and per-sprite colour streams for one act_18 kind.
+    """Frames and per-sprite colour streams for one actors_draw kind.
 
     A frame is (dx, dy, pattern) per sprite, in the order one_spr writes
     them. The colour list is one 16-byte unpack per sprite.

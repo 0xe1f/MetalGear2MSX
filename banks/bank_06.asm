@@ -1,10 +1,10 @@
 ; Bank 6 at A000h. page_a000_06 maps this window.
 ; A000h. The D800h kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the CB80h kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
 hit_d8:
-	ld a,(0d800h)
+	ld a,(bosses)
 	cp 001h
 	ret nz
-	ld a,(0ca50h)
+	ld a,(cell0)
 	sub 007h
 	cp 002h
 	ret nc
@@ -14,7 +14,7 @@ hit_d8:
 	ld a,(0d816h)
 	and a
 	ret z
-	ld a,(0cb80h)
+	ld a,(shots)
 	cp 005h
 	ret nz
 	ld a,(0cb81h)
@@ -28,7 +28,7 @@ hit_d8:
 	ld a,h
 	call band_hi
 	ld h,a
-	ld de,(0ca50h)
+	ld de,(cell0)
 	ld a,d
 	add a,b
 	ld d,a
@@ -50,11 +50,11 @@ hit_d8:
 	cp 040h
 	ret nc
 	xor a
-	ld (0cb80h),a
-	ld (0cb52h),a
+	ld (shots),a
+	ld (drawn_weapon),a
 	inc a
 	ld (0caeah),a
-	ld hl,0dc18h
+	ld hl,sprite_attr+018h
 	ld (hl),0e0h
 	ld hl,0d810h
 	ld a,(hl)
@@ -106,7 +106,7 @@ mul_20:
 	ret
 ; A0ABh. Clears 40h bytes at CB00h and 10h bytes at CB40h, then sets act_enter and the position.
 init_play:
-	ld hl,0cb00h
+	ld hl,player_state
 	ld bc,0003fh
 	call fill_byte
 	ld hl,0cb40h
@@ -115,7 +115,7 @@ init_play:
 	xor a
 	ld (0ca58h),a
 	inc a
-	ld hl,0d638h
+	ld hl,equip_recs
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -126,12 +126,12 @@ init_play:
 	ld hl,00303h
 	ld (0cb0dh),hl
 	ld a,010h
-	ld (0cb49h),a
+	ld (landing_wait),a
 	ld a,020h
 	ld (expose),a
 	ld a,080h
 	ld (0cb26h),a
-	ld hl,0cb03h
+	ld hl,pos_y
 	ld a,050h
 	ld (hl),06eh
 	inc l
@@ -199,7 +199,7 @@ clr_bit2:
 	ld a,(in_car)
 	or a
 	ret nz
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
 	call zone_c
@@ -211,14 +211,14 @@ clr_bit2:
 	ld a,c
 	ld (0cb33h),a
 bit_go:
-	ld a,(0cb0fh)
+	ld a,(moved)
 	or a
 	ret nz
 	ld a,(crouched)
 	or a
 	ret nz
 	ld hl,0cb34h
-	ld a,(0cb14h)
+	ld a,(step_frame)
 	or a
 	jr z,bit_go_skip
 	cp 002h
@@ -234,25 +234,25 @@ bit_go_skip:
 	ld a,(0cb33h)
 	cp 006h
 	ret z
-	jp call_af05_06
+	jp phase_low_06
 ; A196h. CB33h is the surface class from zone_c. Index 0 is the grating.
 ; Index 4 is the sand.
 go_33:
 	ld a,(0cb33h)
 	call dispatch_a
-	defw sfx_grating, 6b06h, 6b0ah, 6b0eh, sfx_sand, 6a77h, 6a73h, 6c93h
+	defw sfx_grating, stub_3c, stub_3d, stub_3e, sfx_sand, stub_1f, stub_1e, stub_63
 ; A1ACh. The position goes to 7F69h. The pager and the screen then choose C, and carry means the zone matched.
 zone_c:
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	ld l,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	ld h,a
-	call 07f69h
+	call tile_at
 	ld b,a
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,zone_c_none
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	dec a
 	jr z,zone_c_01
 	dec a
@@ -285,7 +285,7 @@ zone_c_none:
 zone_c_01:
 	ld c,000h
 	ld de,08189h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00bh
 	jr nz,zone_c_0b
 	ld de,0010dh
@@ -293,7 +293,7 @@ zone_c_01:
 zone_c_04:
 	ld c,001h
 	ld de,00810h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 017h
 	jr z,zone_c_range
 	cp 00dh
@@ -306,7 +306,7 @@ zone_c_04:
 ; Class 4, so every step plays sfx_sand.
 zone_c_07:
 	ld c,004h
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00eh
 	ccf
 	ret nc
@@ -322,7 +322,7 @@ zone_c_range:
 	cp e
 	ret
 zone_c_0c:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	ret nc
 	ld c,000h
@@ -331,11 +331,11 @@ zone_c_0c:
 ; the tile is 11h..18h or 01h..02h. That window is screens 00h, 01h,
 ; 04h, and 05h..08h, and only those tiles.
 zone_c_0a:
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp 004h
 	ccf
 	ret nc
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 008h
 	ccf
 	ret nc
@@ -356,7 +356,7 @@ zone_c_12:
 	ld de,0818dh
 	jr zone_c_range
 zone_c_13:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	ret nc
 	ld c,001h
@@ -373,7 +373,7 @@ zone_c_13_carry:
 	scf
 	ret
 zone_c_0d:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	or a
 	jr z,zone_c_10
 	cp 005h
@@ -384,13 +384,13 @@ zone_c_10:
 	scf
 	ret
 zone_c_0e:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	ret nc
 	ld c,000h
 	ret
 zone_c_0f:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	or a
 	ret nz
 	scf
@@ -408,13 +408,13 @@ h_10:
 	or a
 	ret z
 	call pull_y
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp 040h
 	ret nc
 	cp 020h
 	ret c
 	cp 040h
-	ld (0cb05h),a
+	ld (pos_x),a
 	ld a,010h
 	ld (player_state),a
 	ret
@@ -422,20 +422,20 @@ h_10:
 pull_y:
 	ld a,(0dfeah)
 	add a,008h
-	ld hl,0cb05h
+	ld hl,pos_x
 	cp (hl)
 	jr nc,pull_y_skip2
 	ld a,(0dfe9h)
 	dec a
 	ret z
 	ld b,018h
-	ld a,(0cb01h)
+	ld a,(op_id)
 	cp 002h
 	jr nz,pull_y_skip
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	jr nz,pull_y_skip
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	jr c,pull_y_skip
 	ld b,020h
@@ -447,20 +447,20 @@ pull_y_skip:
 	ret nc
 	ld a,(0dfeah)
 	add a,b
-	ld (0cb05h),a
+	ld (pos_x),a
 	ret
 pull_y_skip2:
 	ld a,(0dfe9h)
 	cp 002h
 	ret z
 	ld b,006h
-	ld a,(0cb01h)
+	ld a,(op_id)
 	cp 002h
 	jr nz,pull_y_skip3
-	ld a,(0cb16h)
+	ld a,(hold)
 	or a
 	jr nz,pull_y_skip3
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	jr c,pull_y_skip3
 	ld b,00eh
@@ -471,7 +471,7 @@ pull_y_skip3:
 	ret nc
 	ld a,(0dfeah)
 	sub b
-	ld (0cb05h),a
+	ld (pos_x),a
 	ret
 ; A330h. The belts in belt_list. Carry, with A snapped to (X1 - 10h) & F8h,
 ; means both axes hit. The three bytes after X1 are copied to belt_mode.
@@ -538,10 +538,10 @@ belt_scan_none:
 	ret
 ; A387h. Both axes below C0h walk the 6-byte screen records at BB76h.
 span_6:
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp 0c0h
 	ret nc
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp 0c0h
 	ret nc
 	xor a
@@ -552,7 +552,7 @@ span_6_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret c
 	push hl
@@ -567,14 +567,14 @@ span_6_loop:
 ; A3B2h. Stores the record byte when both axes sit inside the four limits.
 span_st:
 	inc hl
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp (hl)
 	ret c
 	inc hl
 	cp (hl)
 	ret nc
 	inc hl
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp (hl)
 	ret c
 	inc hl
@@ -597,14 +597,14 @@ clr_bcd:
 	ld (hl),010h
 	ld (frozen),a                 ; clear the ration latch
 	inc a
-	ld (0cb3ch),a
+	ld (busy),a
 	ld hl,0d8d9h
 	set 7,(hl)
 	ld hl,0d8d8h
 	ld a,(hl)
 	or 0fch
 	ld (hl),a
-	ld hl,0d600h
+	ld hl,weapon_recs
 	ld bc,0001fh
 	call fill_byte
 	ld hl,0d624h
@@ -624,16 +624,16 @@ clr_bcd:
 	call fill_byte
 	ld hl,0d6c0h
 	ld bc,00003h
-	jp 04236h
+	jp fill_byte
 ; A428h. near_id or phase set returns. Otherwise the 9-byte list at anim_list is walked.
 anim_9:
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 009h
 	jr z,anim_9_skip
 	cp 00bh
@@ -655,22 +655,22 @@ anim_9_loop:
 	push hl
 	cp 032h
 	jr nz,anim_9_skip2
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 032h
 	jr nz,anim_9_next
 	inc hl
 	jr anim_9_hit
 anim_9_skip2:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,anim_9_next
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,anim_9_next
 anim_9_hit:
 	push hl
-	call 06a97h
+	call stub_27
 	pop hl
 	inc hl
 	ld e,(hl)
@@ -688,10 +688,10 @@ anim_9_hit:
 	and 00fh
 	ld c,a
 	inc hl
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 007h
 	jr nz,anim_9_skip3
-	ld a,(0ca03h)
+	ld a,(tick)
 	bit 3,a
 	jr z,anim_9_rows
 	inc hl
@@ -717,11 +717,11 @@ anim_9_skip3:
 ; A4ADh. A of 0, 1, or 2 jumps to the page-0, page-40h, or page-80h grid copy.
 mode_a:
 	or a
-	jp z,05088h
+	jp z,grid_hmmm2_page_00
 	dec a
-	jp z,050a0h
+	jp z,grid_hmmm2_page_40
 	dec a
-	jp z,050d6h
+	jp z,grid_hmmm2_page_80
 	ret
 anim_list:
 	defb 009h,002h,030h,078h,006h,0fch,0fdh,0feh
@@ -736,16 +736,16 @@ tick_gate:
 	ld a,(in_car)
 	or a
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ret nz
 	call page_scf
 	ret c
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 00fh
 	or a
 	ret nz
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	rra
 	rra
@@ -768,7 +768,7 @@ tick_gate_skip:
 ; A51Fh. Carry clear is the sfx_drip area. Pager 6, except screens 07h
 ; and 10h. Pager 8, screens 0Ah through 0Fh. Any other pager returns carry.
 page_scf:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 006h
 	jr z,page_scf_skip2
 	cp 008h
@@ -777,14 +777,14 @@ page_scf_loop:
 	scf
 	ret
 page_scf_skip:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00ah
 	ret c
 	cp 010h
 	ccf
 	ret
 page_scf_skip2:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 007h
 	jr z,page_scf_loop
 	cp 010h
@@ -807,7 +807,7 @@ nib_rot:
 	ld a,c
 	cp 009h
 	jr nz,nib_rot_go
-	ld a,(0e040h)
+	ld a,(scene_id)
 	cp 005h
 	jr nz,nib_rot_go
 	ld a,(0cb5bh)
@@ -838,7 +838,7 @@ nib_rot_bits:
 	cp 009h
 	ld a,b
 	ret nz
-	ld a,(0e040h)
+	ld a,(scene_id)
 	cp 005h
 	ld a,b
 	ret nz
@@ -850,25 +850,25 @@ nib_rot_bits:
 	dec a
 	ret
 ; A598h. CAA0h of 0 returns. One less selects the E240h, E248h, or DFD8h record.
-pat_go:
-	ld a,(0caa0h)
+place_followers:
+	ld a,(follow_mode)
 	or a
 	ret z
 	dec a
 	call dispatch_a
-	defw 0a5a9h, 0a5aeh, 0a5aeh, 0a5b6h
+	defw place_follower_a, place_follower_ab, place_follower_ab, place_follower_c
 ; A5A9h. Fills the record at HL from the position and dir. The first use is E240h.
-rec_240:
-	ld hl,0e240h
+place_follower_a:
+	ld hl,follower_a
 	jr rec_dfd_skip
 ; A5AEh. Fills E240h, then fills the E248h record from the position.
-rec_248:
-	call rec_240
-	ld hl,0e248h
+place_follower_ab:
+	call place_follower_a
+	ld hl,follower_b
 	jr rec_dfd_skip
 ; A5B6h. Fills the DFD8h record from the position.
-rec_dfd:
-	ld hl,0dfd8h
+place_follower_c:
+	ld hl,follower_c
 rec_dfd_skip:
 	ld b,000h
 	ld (hl),003h
@@ -877,15 +877,15 @@ rec_dfd_skip:
 	inc l
 	ld (hl),b
 	inc l
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	ld (hl),a
 	inc l
 	ld (hl),b
 	inc l
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	ld (hl),a
 	inc l
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld (hl),a
 	inc hl
 	ld (hl),b
@@ -950,6 +950,8 @@ rows_list:
 	defb 03ch,038h,00ch,001h,014h,009h,000h,018h
 	defb 021h,009h,01ah,0feh,03ch,040h,00dh,002h
 	defb 015h,00ah,000h,019h,022h,00ah,01ch,0ffh
+; A634h. read_pad, then set_moved.
+pan_pad:
 	call read_pad
 	jr set_moved
 ; A639h. Masks input and input_edge. expose_side set, or act_span, keeps only up and down.
@@ -962,7 +964,7 @@ read_pad:
 	ld a,(0cb37h)
 	or a
 	jr nz,read_pad_b
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,read_pad_b
 	ld a,(expose_side)
@@ -974,18 +976,18 @@ read_pad:
 read_pad_a:
 	ld c,003h
 read_pad_b:
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and c
 	jr nz,read_pad_skip
 	ld hl,0cb10h
-	ld a,(0ca08h)
+	ld a,(input)
 	and c
 	ld b,a
 	and (hl)
 	ld a,b
 	jr nz,read_pad_skip3
 	ld hl,0cb11h
-	ld a,(0ca08h)
+	ld a,(input)
 	and c
 	and (hl)
 	ld a,b
@@ -996,7 +998,7 @@ read_pad_b:
 read_pad_skip:
 	ld a,(0cb10h)
 	ld (0cb11h),a
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and c
 	ld c,a
 	and 001h
@@ -1022,7 +1024,7 @@ pad_dir_tab:
 	defb 004h,000h,000h,000h,000h,000h,000h,000h
 ; A6B8h. Copies dir. Input outside the mask sets moved. Otherwise moved is cleared and dir becomes CB0Ch.
 set_moved:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	ld (0cb0dh),a
 	ld b,00fh
 	ld a,(0ca9bh)
@@ -1031,7 +1033,7 @@ set_moved:
 	ld a,(0cb37h)
 	or a
 	jr nz,set_moved_skip2
-	ld a,(0cb3fh)
+	ld a,(tile_kind)
 	or a
 	jr nz,set_moved_skip2
 	ld a,(expose_side)
@@ -1043,19 +1045,19 @@ set_moved:
 set_moved_skip:
 	ld b,003h
 set_moved_skip2:
-	ld a,(0ca08h)
+	ld a,(input)
 	and b
 	jr nz,set_moved_skip3
 	inc a
-	ld (0cb0fh),a
+	ld (moved),a
 	ret
 set_moved_skip3:
 	xor a
-	ld (0cb0fh),a
+	ld (moved),a
 	ld a,(0cb0ch)
 	and a
 	ret z
-	ld (0cb0eh),a
+	ld (dir),a
 	ret
 ; A6F9h. class_tile and dec_54 run. CB4Bh set counts CB4Ch down and toggles CB4Dh every four ticks.
 tog_4:
@@ -1079,7 +1081,7 @@ tog_4:
 ; and pos_x >= 20h. A tile of 01h-03h, 06h-0Fh, or 17h-2Ah sets CB37h.
 ; expose at least 11h becomes 10h and plays sfx_sinking. Every eighth tick
 ; after that counts expose down and plays it again. At 0, act_death and
-; bgm_death. Tile 0 and the other ids call 9367h and play nothing.
+; bgm_death. Tile 0 and the other ids call store_expose and play nothing.
 class_tile:
 	ld hl,0d8e2h
 	call allow_1
@@ -1088,14 +1090,14 @@ class_tile:
 	ret nz
 	xor a
 	ld (0cb37h),a
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	ld l,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	ld h,a
-	call 07f69h
+	call tile_at
 	or a
 	jr z,class_tile_skip3
 	cp 001h
@@ -1143,23 +1145,23 @@ class_tile_skip3:
 	ld (0cb37h),a
 	ld c,01ah
 	ld b,002h
-	call 09367h
+	call store_expose
 	ld hl,0cb38h
 	ld (hl),001h
 	ret
 class_tile_skip4:
 	ld bc,0020h
-	jp 09367h
+	jp store_expose
 ; A798h. Stores 0 or 1 at HL from gfx_id, the pager, the screen, and the position.
 allow_1:
 	ld (hl),000h
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,allow_1_skip
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	jr nz,allow_1_skip
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 002h
 	ret z
 	cp 003h
@@ -1170,20 +1172,20 @@ allow_1:
 	ret z
 	cp 009h
 	jr nz,allow_1_skip
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp 0a0h
 	ret nc
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp 020h
 	ret c
 allow_1_skip:
 	ld (hl),001h
 	ret
 allow_1_skip2:
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp 08fh
 	ret c
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp 04eh
 	ret c
 	ld (hl),001h
@@ -1207,7 +1209,7 @@ kind_a:
 	ld a,(ix+000h)
 	dec a
 	call dispatch_a
-	defw 0a800h, 0a86fh, 0a885h, 0a86fh, 0a86fh, 0a86fh, 0a8e1h, 0a86fh
+	defw step_0, step_none, step_1, step_none, step_none, step_none, dec_0c, step_none
 ; A800h. The byte at DE picks the frame step. Dispatch kind 0 lands here.
 step_0:
 	call slot_z
@@ -1223,7 +1225,7 @@ step_0:
 	sub 00ah
 	cp 004h
 	jr c,step_0_loop
-	ld a,(0ca5fh)
+	ld a,(phase)
 	dec a
 	jr nz,step_0_skip
 	ld a,c
@@ -1239,17 +1241,17 @@ step_0_skip:
 	sub 008h
 	cp 002h
 	jp c,hide_e0
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
-	jp z,09ca1h
+	jp z,bank_04_05.box_out
 	ld a,c
 	cp 006h
 	ret nc
-	jp 09ca1h
+	jp bank_04_05.box_out
 step_0_skip2:
 	sub 004h
 	cp 002h
-	jp nc,09ca1h
+	jp nc,bank_04_05.box_out
 step_0_loop:
 	dec (ix+00ch)
 	ret nz
@@ -1264,28 +1266,30 @@ step_0_loop:
 	ld d,(ix+00bh)
 	push de
 	pop ix
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
-	call z,09d03h
+	call z,bank_04_05.bc_8418
 	pop ix
+; A86Fh. The kinds with no step.
+step_none:
 	ret
 ; A870h.. A zero byte jumps to 9CA1h. Any other byte joins the frame step.
 step_0a:
 	ld a,(de)
 	and a
-	jp z,09ca1h
+	jp z,bank_04_05.box_out
 	jr step_0_loop
-; A877h. Kind 0 at the slot in ix+0Ah calls 9CA1h and returns zero.
+; A877h. Kind 0 at the slot in ix+0Ah calls bank_04_05.box_out and returns zero.
 slot_z:
 	ld e,(ix+00ah)
 	ld d,(ix+00bh)
 	ld a,(de)
 	and a
 	ret nz
-	call 09ca1h
+	call bank_04_05.box_out
 	xor a
 	ret
-; A885h. State 0 grows the delta until the frame is within 10h, then calls 6A44h. Any other state ends through 9CAAh when the timer hits 0.
+; A885h. State 0 grows the delta until the frame is within 10h, then calls 6A44h. Any other state ends through bank_04_05.drop_actor when the timer hits 0.
 step_1:
 	ld a,(ix+001h)
 	and a
@@ -1311,11 +1315,11 @@ step_1_skip:
 	ld (ix+006h),a
 	ld (ix+009h),a
 	ld (ix+008h),a
-	jp 06a44h
+	jp stub_14
 step_1_skip2:
 	call tog_0f
 	ret nz
-	jp 09caah
+	jp bank_04_05.drop_actor
 ; A8CBh. Counts ix+0Ch down. Every even count flips bit 0 of ix+0Fh.
 tog_0f:
 	dec (ix+00ch)
@@ -1330,19 +1334,19 @@ tog_0f:
 	ld (ix+00fh),a
 	or 001h
 	ret
-; A8E1h. Counts ix+0Ch down and jumps to 9CAAh at 0.
+; A8E1h. Counts ix+0Ch down and jumps to bank_04_05.drop_actor at 0.
 dec_0c:
 	dec (ix+00ch)
 	ret nz
-	jp 09caah
+	jp bank_04_05.drop_actor
 ; A8E8h. Fills an iy slot of kind 3 from the position minus 10h.
 spawn_3:
-	call 06a29h
+	call stub_0e
 	ld (hl),001h
 	inc hl
 	ld (hl),001h
 	ld (iy+00eh),c
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 010h
 	ld (iy+00dh),a
 	ld (iy+008h),030h
@@ -1356,14 +1360,14 @@ spawn_3:
 	ld (iy+005h),a
 	ld a,007h
 	push bc
-	call 09c5bh
+	call bank_04_05.fill_pat
 	pop bc
 	inc c
 	ld a,048h
-	jp 09c5bh
+	jp bank_04_05.fill_pat
 ; A924h. Fills an iy slot of kind 7 from the word at D8E6h.
 spawn_7:
-	call 06c2bh
+	call stub_43
 	ld (hl),001h
 	ld (iy+00eh),c
 	ld (iy+000h),007h
@@ -1372,7 +1376,7 @@ spawn_7:
 	ld (iy+003h),h
 	ld (iy+005h),l
 	ld a,007h
-	jp 09c5bh
+	jp bank_04_05.fill_pat
 ; A942h. The low two bits of ix+0Dh, after a rotate, select the word stored at D43Ch.
 word_43:
 	ld a,(ix+00dh)
@@ -1401,7 +1405,7 @@ spr_ix:
 	jr z,spr_ix_skip
 	dec a
 	jp z,spr_de_skip2
-	call 09cb7h
+	call bank_04_05.timer_dc
 	ld a,(ix+000h)
 	cp 005h
 	ld c,0b8h
@@ -1421,7 +1425,7 @@ spr_ix_skip:
 	ld hl,spr_ix_offs
 	call add_hl_a
 	ld c,(hl)
-	call 09cb7h
+	call bank_04_05.timer_dc
 	ld b,002h
 spr_ix_loop:
 	call spr_de
@@ -1461,7 +1465,7 @@ spr_de_skip2:
 spr_de_skip3:
 	ld d,0e0h
 	push de
-	call 09cb7h
+	call bank_04_05.timer_dc
 	ld e,(ix+00ah)
 	ld d,(ix+00bh)
 	inc de
@@ -1496,7 +1500,7 @@ clr_kind:
 	ld c,(ix+000h)
 	ld (ix+000h),000h
 	call hide_e0
-	ld hl,0d400h
+	ld hl,actor_flags
 	ld a,b
 	call add_hl_a
 	ld (hl),000h
@@ -1508,7 +1512,7 @@ clr_kind:
 	ret
 ; AA33h. Writes E0h into the sprite record and into pos_y.
 hide_e0:
-	call 09cb7h
+	call bank_04_05.timer_dc
 	ld b,(ix+00eh)
 	ld d,0e0h
 	ld (ix+003h),d
@@ -1524,10 +1528,10 @@ hide_e0:
 	ret
 ; AA49h. Returns carry when the spawn is allowed, and carry clear when a slot, a handler, or paused blocks it.
 can_go:
-	ld a,(0d881h)
+	ld a,(boss_progress+1)
 	inc a
 	jr z,can_go_b
-	ld a,(0d88ah)
+	ld a,(boss_progress+10)
 	inc a
 	jr nz,can_go_skip
 	ld a,(0d680h)
@@ -1537,7 +1541,7 @@ can_go:
 	or a
 	jr z,can_go_clear
 can_go_skip:
-	ld a,(0d883h)
+	ld a,(boss_progress+3)
 	inc a
 	jr nz,can_go_b
 	ld a,(0d678h)
@@ -1615,14 +1619,14 @@ grid_02:
 	jp grid_hmmm2_page_40
 ; AAE9h. Pager 0Bh, 0Dh, or 6 checks the screen. Pager 6 and screen 23h also copies a 2 by 2 grid.
 scr_z:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00bh
 	jr z,scr_z_skip2
 	cp 00dh
 	jr z,scr_z_skip
 	cp 006h
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 023h
 	ret nz
 	ld de,02888h
@@ -1633,11 +1637,11 @@ scr_z:
 	sub 0a0h
 	ret
 scr_z_skip:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 003h
 	ret
 scr_z_skip2:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 007h
 	ret
 scr_z_tiles_a:
@@ -1649,16 +1653,16 @@ fill_15:
 	ld a,(0d7dah)
 	rra
 	ret nc
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	ret nz
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	dec a
 	ret nz
 	call grid_54
@@ -1691,7 +1695,7 @@ grid_54:
 ; AB6Eh. HMMM of 8 by 8. vram_page supplies the page bits.
 page_cmd:
 	ld bc,00808h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	and 00ch
@@ -1713,7 +1717,7 @@ y_two:
 	ld e,l
 ; ABA3h. YMMM. vram_page clear uses page 4, and any other value uses page 1.
 y_page:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and a
 	ld a,001h
 	jr nz,y_page_skip
@@ -1781,11 +1785,11 @@ slots_8:
 	ld hl,0e000h
 	ld bc,0003fh
 	call fill_byte
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	ret nz
 	ld hl,ix_fill_0
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 002h
 	jr z,slots_8_go
 	ld hl,ix_fill_1
@@ -1842,7 +1846,7 @@ ix_fill_3:
 	defb 028h,0b4h,008h,058h,032h,00ch,08ah,0b2h
 ; ACE2h. Pager 7 walks the eight slots at E000h.
 walk_e0:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	ret nz
 	ld ix,0e000h
@@ -1891,7 +1895,7 @@ step_ix_skip2:
 	ld h,a
 	ld l,018h
 step_ix_skip3:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	and 00ch
@@ -1904,19 +1908,20 @@ step_ix_skip4:
 	ld (ix+003h),002h
 	dec (ix+001h)
 	ret
-; AD5Ah. Vector word that points at msg_go (callers load AD5Ah; was a fake ld e,h / xor l).
-msg_vec_a:
-	defw msg_go
-; AD5Ch. Switches in the cartridge slot, calls 65C1h, restores the slot, and draws the list C selects.
-msg_go:
+; AD5Ah. DISKVE points here while the game uses the disk, so a disk error runs
+; disk_err_handler in place of the "Abort, Retry" prompt.
+disk_err_ptr:
+	defw disk_err_handler
+; AD5Ch. Switches in the cartridge slot, calls bank_0c.disk_leave, restores the slot, and draws the list C selects.
+disk_err_handler:
 	push bc
-	ld a,(0c399h)
+	ld a,(cart_slot_id)
 	ld h,040h
 	call ENASLT
-	call 065c1h
+	call bank_0c.disk_leave
 	ld a,001h
 	ld (0c396h),a
-	ld a,(0c399h)
+	ld a,(cart_slot_id)
 	ld h,040h
 	call ENASLT
 	pop bc
@@ -1939,9 +1944,14 @@ msg_c0:
 	ld c,000h
 msg_have_c:
 	jp msg_draw
+; AD92h. Nothing calls this entry, so DATATYPEERROR is never shown.
+disk_err_type:
 	ld c,006h
+; AD94h. The disk code in bank 0C jumps here with C = message when a BDOS call fails.
+; Swaps the disk work area back, draws the message, and returns through the saved stack.
+disk_fail:
 	push bc
-	call 065c1h
+	call bank_0c.disk_leave
 	pop bc
 msg_draw:
 	ld a,c
@@ -1950,26 +1960,26 @@ msg_draw:
 	call list_lmmm
 	ld hl,msg_head
 	call list_lmmm
-	call 065c6h
-	ld a,(0c394h)
-	ld (0fd9ah),a
+	call bank_0c.motor_off_ticks
+	ld a,(disk_keyi)
+	ld (H_KEYI),a
 	ld a,002h
 	ld (0c3a1h),a
-	ld sp,(0c392h)
+	ld sp,(disk_sp)
 	ret
-; ADBCh. Vector word that points at msg_wait (was a fake cp (hl) / xor l).
-msg_vec_b:
-	defw msg_wait
+; ADBCh. The same kind of vector for break_handler. No code stores it, so the handler never runs.
+break_ptr:
+	defw break_handler
 ; ADBEh. Swaps the page back and spins C39Ah, restores the slot, SP and FD9Ah, and returns.
-msg_wait:
-	call 065c1h
-	ld a,(0c399h)
+break_handler:
+	call bank_0c.disk_leave
+	ld a,(cart_slot_id)
 	ld h,040h
 	call ENASLT
-	call 065c6h
-	ld a,(0c394h)
-	ld (0fd9ah),a
-	ld sp,(0c392h)
+	call bank_0c.motor_off_ticks
+	ld a,(disk_keyi)
+	ld (H_KEYI),a
+	ld sp,(disk_sp)
 	ret
 ; ADD7h. Seven list pointers indexed by C; the lists are position and tile bytes for list_lmmm.
 msg_tab:
@@ -1993,7 +2003,7 @@ msg_ae52:
 ; AE62h. input_edge bit 4 or 5 returns carry. Bit 0 steps CA29h up and bit 1 steps it down, then mark_38 draws it.
 edge_29:
 	ld hl,0ca29h
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	ld b,a
 	and 030h
 	scf
@@ -2020,7 +2030,9 @@ edge_29_down:
 edge_29_put:
 	ld (hl),a
 edge_29_draw:
-	call 05f49h
+	call sfx_cursor
+; AE89h. Redraw the marker on the current row.
+edge_29_redraw:
 	xor a
 	call mark_38
 	ld a,001h
@@ -2031,7 +2043,7 @@ mark_38:
 	push af
 	ld d,a
 	xor a
-	call 046ffh
+	call hmmv
 	pop af
 	push af
 	ld a,(0ca29h)
@@ -2059,9 +2071,9 @@ fill_cbe:
 	ld bc,0001fh
 	call fill_byte
 	ld hl,list_tab_bb13
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	call lookup_word
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld c,a
 fill_cbe_loop:
 	ld a,(hl)
@@ -2106,21 +2118,22 @@ put_cbe_found:
 ; AEFFh. A selects one of the flag handlers.
 flag_go:
 	call dispatch_a
-	defw 0af4ah, 0af55h, 0af60h, 0af75h, 0af80h, 0af92h, 0af9dh, 0afach
-	defw 0afb7h, 0afbdh, 0afc3h, 0afc9h, 0afd5h, 0afe0h, 0afe6h, 0afech
-	defw 0affch, 0b002h, 0b008h, 0b00eh, 0b014h, 0b01ah, 0b020h, 0b028h
-	defw 0b031h, 0b037h, 0b03dh, 0b043h, bgm_briefing, 0b04eh, 0b054h, 0b05fh
-	defw 0b060h, 0afcfh, 0af54h, 6b55h
+	defw set_d0, set_d0b, set_d1, res_d2, res_d3, set_d4, st_ca22, set_d8
+	defw set_d9, res_db4, res_db2, res_dc7, res_dc4, res_dc3, res_dc2, st_66
+	defw res_dd7, res_dd6, res_dd4, res_de7, res_de5, res_de1, set_df, res_df0
+	defw res_e1, res_e2, set_e3, st_aac, bgm_briefing, set_d4b, st_99, flag_ret
+	defw clr_aac, res_dc6, item_none, stub_59
 ; AF4Ah. Sets D7D0h bit 6 and clears D7DDh bit 1.
 set_d0:
-	ld hl,0d7d0h
+	ld hl,story_flags
 	set 6,(hl)
 	ld hl,0d7ddh
 	res 1,(hl)
+item_none:
 	ret
 ; AF55h. Sets D7D0h bit 1 and clears D7DDh bit 5.
 set_d0b:
-	ld hl,0d7d0h
+	ld hl,story_flags
 	set 1,(hl)
 	ld hl,0d7ddh
 	res 5,(hl)
@@ -2133,8 +2146,8 @@ set_d1:
 	ld (hl),000h
 	ld hl,0cb7dh
 	ld (hl),001h
-	call 06b12h
-	jp 06bach
+	call stub_05
+	jp stub_9c
 ; AF75h. Clears D7D2h bit 5 and sets D7E3h bit 0.
 res_d2:
 	ld hl,0d7d2h
@@ -2150,7 +2163,7 @@ res_d3:
 	set 5,(hl)
 	ld hl,0cb7dh
 	ld (hl),001h
-	jp 06b95h
+	jp stub_81
 ; AF92h. Sets D7D4h bit 5 and clears D7DEh bit 6.
 set_d4:
 	ld hl,0d7d4h
@@ -2313,7 +2326,7 @@ clr_aac:
 ; B066h. Screen 5. Clears the four pages, writes the eight VDP registers, and turns sprites off.
 mode_5:
 	call 0c000h
-	call 06a0dh
+	call stub_01
 	ld a,005h
 	call CHGMOD
 	ld d,000h
@@ -2349,11 +2362,11 @@ poll_in:
 	call joy_or
 	call edge_st
 	call fn_bits
-	ld hl,0ca0ah
+	ld hl,func
 	jr rise
 ; B0BEh. Stores A at input and the rising bits at input_edge.
 edge_st:
-	ld hl,0ca08h
+	ld hl,input
 ; B0C1h. (HL) becomes A. The byte before HL receives the bits that rose.
 rise:
 	ld c,(hl)
@@ -2440,7 +2453,7 @@ fn_bits:
 	ret
 ; B129h. When the word at CA00h is 0805h, scans SNSMAT rows 0 through 5 into C7D0h and the rising bits into C7E0h.
 rows_805:
-	ld hl,(0ca00h)
+	ld hl,(game_mode)
 	ld de,00805h
 	call DCOMPR
 	ret nz
@@ -2544,13 +2557,13 @@ res_d64:
 	ret
 ; B1DAh. Pager 7, with D883h not FFh, gfx_id not 29h, and D860h empty, stores 4 there when D7D1h bit 1 is set.
 arm_860:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	ret nz
-	ld a,(0d883h)
+	ld a,(boss_progress+3)
 	inc a
 	ret z
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 029h
 	ret z
 	ld hl,0d860h
@@ -2576,7 +2589,7 @@ copy_c0:
 	ld bc,04014h
 	ld d,001h
 	xor a
-	call 046ffh
+	call hmmv
 	ld a,(0d501h)
 	cp 002h
 	ret nc
@@ -2598,20 +2611,20 @@ tile_n:
 	pop bc
 	djnz tile_n
 	ret
-; B239h. Calls 045B9h, then one row of 20h at C B3h from (0, 0) and one at C C8h from (B8h, 0).
+; B239h. Calls clear_scroll, then one row of 20h at C B3h from (0, 0) and one at C C8h from (B8h, 0).
 rows_2:
-	call 045b9h
+	call clear_scroll
 	ld c,0b3h
 	ld de,0000h
 	call row_32
 	ld c,0c8h
 	ld de,0b800h
-; B249h. Calls 04A0Bh 20h times. A is C, and E gains 8 each pass.
+; B249h. Calls blit8_other 20h times. A is C, and E gains 8 each pass.
 row_32:
 	ld b,020h
 step_e:
 	ld a,c
-	call 04a0bh
+	call blit8_other
 	ld a,e
 	add a,008h
 	ld e,a
@@ -2699,7 +2712,7 @@ add_l:
 	add a,e
 	ld l,a
 	jr step_h
-; B2C0h. Swaps H with L, calls 090CEh, and returns C in A.
+; B2C0h. Swaps H with L, calls bank_04_05.probe_4_hl, and returns C in A.
 map_c:
 	push hl
 	push de
@@ -2707,7 +2720,7 @@ map_c:
 	ld a,h
 	ld h,l
 	ld l,a
-	call 090ceh
+	call bank_04_05.probe_4_hl
 	ld a,c
 	pop bc
 	pop de
@@ -2718,12 +2731,12 @@ step_4:
 	defw 0fe00h, 00200h, 000feh, 00002h
 ; B2D6h. Clears the six D460h slots, marks D445h, copies the six records, and jumps to 051E0h.
 seed_46:
-	ld hl,0d460h
+	ld hl,enemy_shots
 	ld bc,005fh
 	call fill_byte
 	ld a,001h
 	ld (0d445h),a
-	ld de,0d460h
+	ld de,enemy_shots
 	ld hl,trip_6
 	ld b,006h
 seed_n:
@@ -2741,9 +2754,9 @@ seed_n:
 	ld a,010h
 	call add_de_a
 	djnz seed_n
-	ld hl,0daa0h
+	ld hl,sprite_color+0a0h
 	ld de,blk_da
-	jp 051e0h
+	jp unpack
 ; B30Bh. Six 3-byte records copied into the D460h slots.
 trip_6:
 	defb 020h,008h,010h,038h,005h,013h,050h,00eh
@@ -2759,7 +2772,7 @@ hit_c:
 	ret
 ; B326h. Carry when a D460h kind is set. All six empty clears D445h.
 any_46:
-	ld hl,0d460h
+	ld hl,enemy_shots
 	ld b,006h
 six_n:
 	ld a,(hl)
@@ -2773,7 +2786,7 @@ six_n:
 	ret
 ; B33Bh. Steps each live D460h slot and writes its two sprites.
 step_6:
-	ld ix,0d460h
+	ld ix,enemy_shots
 	ld bc,00600h
 six_i:
 	ld a,(ix+000h)
@@ -2787,16 +2800,16 @@ slot_on:
 	inc c
 	djnz six_i
 	ret
-; B357h. The first slot calls 06C6Fh when pos_x_frac is 4. Hitting 0 clears kind. Otherwise state gains pos_y.
+; B357h. The first slot calls stub_54 when pos_x_frac is 4. Hitting 0 clears kind. Otherwise state gains pos_y.
 dec_pf:
 	push ix
 	pop hl
-	ld de,0d460h
+	ld de,enemy_shots
 	call DCOMPR
 	jr nz,dec_go
 	ld a,(ix+004h)
 	cp 004h
-	call z,06c6fh
+	call z,stub_54
 dec_go:
 	dec (ix+004h)
 	jr z,clr_k
@@ -2813,7 +2826,7 @@ spr_2:
 	add a,a
 	add a,a
 	add a,a
-	ld hl,0dc28h
+	ld hl,sprite_attr+028h
 	call add_hl_a
 	ld d,h
 	ld a,l
@@ -2850,10 +2863,10 @@ blk_da:
 	defb 000h
 ; B3C9h. gfx_id 2Ah and cell1 of 8 copies 18h bytes to in_car and 8 bytes to DCB8h.
 rec_2a:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02ah
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 008h
 	ret nz
 	ld de,in_car
@@ -2873,46 +2886,150 @@ rec_18:
 ; B404h. Eight bytes copied to DCB8h.
 rec_08:
 	defb 008h,000h,007h,001h,001h,001h,001h,000h
-	defb 022h,0b4h,049h,0b4h,05bh,0b4h,06eh,0b4h
-	defb 089h,0b4h,0a6h,0b4h,0c2h,0b4h,0dbh,0b4h
-	defb 0f8h,0b4h,013h,0b5h,037h,0b4h,000h,0feh
-	defb 01eh,06bh,001h,0feh,041h,06bh,002h,005h
-	defb 0feh,091h,06bh,003h,004h,0feh,03dh,06bh
-	defb 0ffh,026h,06bh,000h,001h,0feh,041h,06bh
-	defb 002h,005h,0feh,091h,06bh,003h,004h,0feh
-	defb 03dh,06bh,0ffh,026h,06bh,000h,001h,003h
-	defb 004h,0feh,039h,06bh,002h,0feh,091h,06bh
-	defb 006h,0feh,026h,06bh,0ffh,03dh,06bh,000h
-	defb 0feh,039h,06bh,001h,002h,003h,004h,005h
-	defb 0feh,03dh,06bh,006h,0feh,026h,06bh,0ffh
-	defb 041h,06bh,000h,001h,002h,003h,004h,005h
-	defb 0feh,039h,06bh,006h,0feh,026h,06bh,008h
-	defb 00ch,0feh,03dh,06bh,007h,009h,00ah,0feh
-	defb 041h,06bh,0ffh,02ah,06bh,000h,001h,002h
-	defb 005h,0feh,039h,06bh,003h,004h,0feh,035h
-	defb 06bh,006h,0feh,026h,06bh,007h,009h,0feh
-	defb 041h,06bh,008h,00ah,0feh,081h,06bh,0ffh
-	defb 039h,06bh,000h,002h,003h,004h,005h,0feh
-	defb 039h,06bh,001h,0feh,01eh,06bh,006h,0feh
-	defb 026h,06bh,008h,0feh,03dh,06bh,007h,009h
-	defb 0feh,041h,06bh,0ffh,035h,06bh,000h,002h
-	defb 003h,004h,005h,0feh,039h,06bh,006h,0feh
-	defb 026h,06bh,008h,0feh,03dh,06bh,001h,007h
-	defb 009h,0feh,041h,06bh,0ffh,02ah,06bh,000h
-	defb 001h,002h,003h,004h,005h,0feh,039h,06bh
-	defb 006h,0feh,026h,06bh,007h,009h,0feh,041h
-	defb 06bh,008h,0feh,085h,06bh,013h,0feh,026h
-	defb 06bh,0ffh,02ah,06bh,000h,001h,002h,003h
-	defb 004h,005h,0feh,01eh,06bh,006h,0feh,026h
-	defb 06bh,008h,0feh,039h,06bh,007h,009h,00ah
-	defb 013h,0feh,041h,06bh,0ffh,02ah,06bh,000h
-	defb 001h,002h,003h,005h,0feh,039h,06bh,006h
-	defb 0feh,026h,06bh,008h,0feh,03dh,06bh,004h
-	defb 007h,009h,00ah,012h,0feh,041h,06bh,013h
-	defb 0feh,02ah,06bh,0ffh,035h,06bh
+; B40Ch. One word per area_music value. list_go walks the list for the theme to resume.
+; A list is a run of pagers, FEh, and the routine that starts their theme, as often as needed. FFh and
+; one more routine end it, for every pager not named.
+theme_lists:
+	defw theme_list_b422, theme_list_b449, theme_list_b45b, theme_list_b46e
+	defw theme_list_b489, theme_list_b4a6, theme_list_b4c2, theme_list_b4db
+	defw theme_list_b4f8, theme_list_b513, theme_list_b437
+; area_music 0.
+theme_list_b422:
+	defb 000h,0feh
+	defw bgm_zanzibar
+	defb 001h,0feh
+	defw bgm_facility
+	defb 002h,005h,0feh
+	defw stub_80
+	defb 003h,004h,0feh
+	defw stub_71
+	defb 0ffh
+	defw stub_6c
+; area_music 10.
+theme_list_b437:
+	defb 000h,001h,0feh
+	defw bgm_facility
+	defb 002h,005h,0feh
+	defw stub_80
+	defb 003h,004h,0feh
+	defw stub_71
+	defb 0ffh
+	defw stub_6c
+; area_music 1.
+theme_list_b449:
+	defb 000h,001h,003h,004h,0feh
+	defw stub_70
+	defb 002h,0feh
+	defw stub_80
+	defb 006h,0feh
+	defw stub_6c
+	defb 0ffh
+	defw stub_71
+; area_music 2.
+theme_list_b45b:
+	defb 000h,0feh
+	defw stub_70
+	defb 001h,002h,003h,004h,005h,0feh
+	defw stub_71
+	defb 006h,0feh
+	defw stub_6c
+	defb 0ffh
+	defw bgm_facility
+; area_music 3.
+theme_list_b46e:
+	defb 000h,001h,002h,003h,004h,005h,0feh
+	defw stub_70
+	defb 006h,0feh
+	defw stub_6c
+	defb 008h,00ch,0feh
+	defw stub_71
+	defb 007h,009h,00ah,0feh
+	defw bgm_facility
+	defb 0ffh
+	defw stub_6d
+; area_music 4.
+theme_list_b489:
+	defb 000h,001h,002h,005h,0feh
+	defw stub_70
+	defb 003h,004h,0feh
+	defw stub_6f
+	defb 006h,0feh
+	defw stub_6c
+	defb 007h,009h,0feh
+	defw bgm_facility
+	defb 008h,00ah,0feh
+	defw stub_7c
+	defb 0ffh
+	defw stub_70
+; area_music 5.
+theme_list_b4a6:
+	defb 000h,002h,003h,004h,005h,0feh
+	defw stub_70
+	defb 001h,0feh
+	defw bgm_zanzibar
+	defb 006h,0feh
+	defw stub_6c
+	defb 008h,0feh
+	defw stub_71
+	defb 007h,009h,0feh
+	defw bgm_facility
+	defb 0ffh
+	defw stub_6f
+; area_music 6.
+theme_list_b4c2:
+	defb 000h,002h,003h,004h,005h,0feh
+	defw stub_70
+	defb 006h,0feh
+	defw stub_6c
+	defb 008h,0feh
+	defw stub_71
+	defb 001h,007h,009h,0feh
+	defw bgm_facility
+	defb 0ffh
+	defw stub_6d
+; area_music 7.
+theme_list_b4db:
+	defb 000h,001h,002h,003h,004h,005h,0feh
+	defw stub_70
+	defb 006h,0feh
+	defw stub_6c
+	defb 007h,009h,0feh
+	defw bgm_facility
+	defb 008h,0feh
+	defw stub_7d
+	defb 013h,0feh
+	defw stub_6c
+	defb 0ffh
+	defw stub_6d
+; area_music 8.
+theme_list_b4f8:
+	defb 000h,001h,002h,003h,004h,005h,0feh
+	defw bgm_zanzibar
+	defb 006h,0feh
+	defw stub_6c
+	defb 008h,0feh
+	defw stub_70
+	defb 007h,009h,00ah,013h,0feh
+	defw bgm_facility
+	defb 0ffh
+	defw stub_6d
+; area_music 9.
+theme_list_b513:
+	defb 000h,001h,002h,003h,005h,0feh
+	defw stub_70
+	defb 006h,0feh
+	defw stub_6c
+	defb 008h,0feh
+	defw stub_71
+	defb 004h,007h,009h,00ah,012h,0feh
+	defw bgm_facility
+	defb 013h,0feh
+	defw stub_6d
+	defb 0ffh
+	defw stub_6f
 ; B532h. Phase 0 returns with bit 0 set. A matching pager and screen among the four pairs returns zero.
 ph_hit:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	jr z,ph_nz
 	ld b,004h
@@ -2920,11 +3037,11 @@ ph_hit:
 pair_n:
 	ld h,d
 	ld l,e
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,pair_sk
 	inc hl
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret z
 pair_sk:
@@ -2937,10 +3054,10 @@ ph_nz:
 ; B552h. Four pager and screen pairs.
 pairs_4:
 	defb 004h,005h,007h,008h,00ah,00bh,00ch,007h
-; B55Ah. Walks the 18h actors at CE00h. Skips an empty kind, a kind of 10h or more, and kind bit 7. 0806Fh returning carry skips the slot. kind_guard_sleep with state 0 is skipped. 08100h returning zero sets carry.
+; B55Ah. Walks the 18h actors at CE00h. Skips an empty kind, a kind of 10h or more, and kind bit 7. bank_04_05.save_b9dc returning carry skips the slot. kind_guard_sleep with state 0 is skipped. bank_04_05.actor_cell returning zero sets carry.
 scan_ce:
 	push ix
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 ce_n:
 	ld a,(ix+000h)
@@ -2950,7 +3067,7 @@ ce_n:
 	jr nc,ce_sk
 	rla
 	jr c,ce_sk
-	call 0806fh
+	call bank_04_05.save_b9dc
 	jr c,ce_sk
 	ld a,(ix+000h)
 	cp kind_guard_sleep
@@ -2959,7 +3076,7 @@ ce_n:
 	and a
 	jr z,ce_sk
 ce_0a:
-	call 08100h
+	call bank_04_05.actor_cell
 	scf
 	jr z,ce_out
 ce_sk:
@@ -2973,7 +3090,7 @@ ce_out:
 ; B592h. Phase 1, 2, and 3 pass that record to 08E40h. Any other phase indexes 10h-byte records by field 19h, except a field of 3 or more whose kind is not 3, which clears the four dpos bytes. frame becomes C times 2. C is 0 up, 1 down, 2 left, 3 right, from anim_recs.
 anim_ph:
 	ld c,a
-	ld a,(0ca5fh)
+	ld a,(phase)
 	ld de,anim_rec_3
 	dec a
 	jr z,ph_rec
@@ -2994,7 +3111,7 @@ anim_ph:
 	ld (ix+007h),a
 	ld (ix+008h),a
 	ld (ix+009h),a
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ch
 	ld c,001h
 	jr nz,st_2c
@@ -3010,7 +3127,7 @@ idx_10:
 	ld de,anim_recs
 	call add_de_a
 ph_rec:
-	call 08e40h
+	call bank_04_05.load_dpos
 st_2c:
 	ld a,c
 	add a,a
@@ -3072,9 +3189,9 @@ bit_f:
 	or 001h
 	ret
 hold_done:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
-	jp nc,08ef2h
+	jp nc,bank_04_05.kept_ld
 	ld (ix+00eh),048h
 	inc (ix+001h)
 	ret
@@ -3094,9 +3211,15 @@ step_frame_tab:
 list_tab_b6d7:
 	defw list_b7a1,list_b7a4,list_b7a7,list_b7ac,list_b7b8,list_b7b9,list_b7be,list_b7c1
 	defw list_b7c4,list_b7c7,list_b7ca,list_b7d9,list_b7de,list_b7df,list_b7e1,list_b7e1
-	defw list_b7e1,list_b7e2,list_b7e5,list_b7f1,list_b900,list_b905,list_b90a,list_b913
+	defw list_b7e1,list_b7e2,list_b7e5,list_b7f1
+; B6FFh. The same for near_id, from 1.
+near_pins:
+	defw list_b900,list_b905,list_b90a,list_b913
 	defw list_b918,list_b91d,list_b92a,list_b933,list_b940,list_b949,list_b952,list_b963
-	defw list_b970,list_b975,list_b97a,list_b97b,list_b981,list_b991,list_b997,list_b9a2
+	defw list_b970
+; B719h. The same for the rooms, from gfx_id 1.
+room_pins:
+	defw list_b975,list_b97a,list_b97b,list_b981,list_b991,list_b997,list_b9a2
 	defw list_b9a8,list_b9ad,list_b9ae,list_b9b4,list_b9b9,list_b9ba,list_b9c0,list_b9c5
 	defw list_b9c5,list_b9c6,list_b9d1,list_b9d6,list_b9d6,list_b9d6,list_b9d6,list_b9d7
 	defw list_b9dd,list_b9e3,list_b9ee,list_b9fe,list_ba04,list_ba0f,list_ba1a,list_ba25
@@ -3347,6 +3470,8 @@ list_bafd:
 	defb 027h,0adh,016h,030h,05eh
 list_bb02:
 	defb 0ffh
+; BB03h. The tower stairs. 5-byte records: stair_step and screen in one byte, then the pin. FFh ends the list.
+stair_pins:
 	defb 051h,031h,000h,078h,08ch,051h,031h,001h,070h,068h,080h,031h,002h,078h,048h,0ffh
 list_tab_bb13:
 	defw list_bb3d,list_bb45,list_bb45,list_bb45,list_bb45,list_bb45,list_bb45,list_bb46
@@ -3454,9 +3579,16 @@ tiles_bd5d:
 	defb 004h,004h,049h,04ah,04bh,04ch,045h,040h,040h,046h,045h,040h,040h,046h,000h,047h
 	defb 048h,000h
 tiles_bd6f:
-	defb 003h,004h,049h,04ah,04bh,04ch,045h,040h,040h,046h,000h,047h,048h,000h,005h,043h
+	defb 003h,004h,049h,04ah,04bh,04ch,045h,040h,040h,046h,000h,047h,048h,000h
+; BD7Dh. Prison B3 (zone 12h). 4-byte records: screen, tile grid and D7F0h flag in one byte, Y, X. FFh ends the list.
+sink_grids_b3:
+	defb 005h,043h
 	defb 060h,080h,007h,024h,020h,080h,007h,015h,080h,060h,009h,026h,060h,060h,0ffh
+; BD8Eh. Prison B1 (zone 13h).
+sink_grids_b1:
 	defb 004h,030h,020h,090h,004h,041h,040h,040h,004h,052h,0a0h,040h,0ffh
+; BD9Bh. Room 38h.
+sink_grids_room_38:
 	defb 001h,027h,030h,020h,001h,028h,090h,080h,0ffh
 ; BDA4h. One belt. Zone, screen, Y0, Y1, X0, X1, then belt_mode,
 ; belt_cover, and belt_stop. Y0 is inclusive. Y1 and X1 are exclusive.
@@ -3520,9 +3652,17 @@ cap_ration:
 steps_be9c:
 	defw 00001h,00001h,00001h,00001h,00001h,00001h,00001h,00001h
 bytes_beac:
-	defb 0e3h,0feh,0f8h,0feh,0e9h,0f9h,0e9h,005h,0e4h,002h,0dch,0f7h,0dch,002h,0dch,0fah
+	defb 0e3h,0feh,0f8h,0feh,0e9h,0f9h,0e9h,005h
+thrown_off_beb4:
+	defb 0e4h,002h,0dch,0f7h,0dch,002h,0dch,0fah
+; BEBCh. dy, dx pairs per dir, for the robot mouse.
+mouse_off:
 	defb 000h,0f8h,000h,000h,000h,008h,000h,000h,000h,000h,000h,0f8h,000h,000h,000h,008h
+; BECCh. dy, dx pairs per dir, for the remote missile (copy4_dir and copy4_a).
+remote_off:
 	defb 000h,0f8h,000h,000h,000h,008h,000h,000h,000h,000h,000h,0f8h,000h,000h,000h,008h
+; BEDCh. The same, for the handgun shot.
+handgun_off:
 	defb 000h,0f8h,000h,000h,000h,008h,000h,000h,000h,000h,000h,0f8h,000h,000h,000h,008h
 tile_rows_beec:
 	defb 040h,000h,000h,011h,000h,000h,000h,000h,014h,000h,000h,000h,014h,0a8h,000h,000h
@@ -3535,18 +3675,50 @@ tile_rows_bf30:
 	defb 055h,055h,055h,055h,055h,055h,055h,044h,055h,055h,055h,055h,014h,045h,055h,051h
 	defb 055h,055h,045h,055h,055h,055h,055h,005h,055h,054h,055h,055h,051h,055h,045h,055h
 	defb 055h,055h,055h,055h,055h,055h,044h,055h,054h,055h,055h,055h,051h,055h,015h,050h
-text_bf70:
-	defb 055h,055h,055h,055h,020h,008h,0ebh,00eh,00bh,01eh,00bh,0f0h,01dh,00bh,020h,00fh
-	defb 0f0h,016h,019h,00bh,00eh,0ebh,0feh,020h,01ch,01dh,00bh,020h,00fh,0feh,020h,028h
-	defb 016h,019h,00bh,00eh,0ffh,068h,01ch,01ah,00bh,01dh,01dh,021h,019h,01ch,00eh,0ffh
-	defb 068h,028h,00eh,013h,01dh,015h,0ffh,068h,054h,01dh,018h,00bh,015h,00fh,002h,0feh
-	defb 068h,064h,01dh,018h,00bh,015h,00fh,003h,0feh,068h,074h,01dh,018h,00bh,015h,00fh
-	defb 004h,0ffh,038h,09ch,01dh,00bh,020h,00fh,0f0h,00dh,019h,017h,01ah,016h,00fh,01eh
-	defb 00fh,0ffh,0ffh,009h,0ffh,000h,0ffh
-sine_tab:
-	defw 0ff09h,0ff23h,0ff4bh,0ff80h,0ffbeh,00000h,00042h,00080h
-	defw 000b5h,000ddh,000f7h,00100h,000f7h,000ddh,000b5h,00080h
-	defw 00042h
-	ret nz
-	ld hl,0d8a4h
-	jp 0b3e5h
+	defb 055h,055h,055h,055h
+; list_lmmm lists for the save menu (bank 0C). X, Y, tiles.
+save_menu_list:
+	defb 020h,008h
+	defb 0ebh
+	text "DATA"
+	defb 0f0h
+	text "SAVE"
+	defb 0f0h
+	text "LOAD"
+	defb 0ebh
+	defb 0feh
+	defb 020h,01ch
+	text "SAVE"
+	defb 0feh
+	defb 020h,028h
+	text "LOAD"
+	defb 0ffh
+save_device_list:
+	defb 068h,01ch
+	text "PASSWORD"
+	defb 0ffh
+save_disk_list:
+	defb 068h,028h
+	text "DISK"
+	defb 0ffh
+save_slot_list:
+	defb 068h,054h
+	text "SNAKE1"
+	defb 0feh
+	defb 068h,064h
+	text "SNAKE2"
+	defb 0feh
+	defb 068h,074h
+	text "SNAKE3"
+	defb 0ffh
+save_complete_list:
+	defb 038h,09ch
+	text "SAVE"
+	defb 0f0h
+	text "COMPLETE"
+	defb 0ffh
+; BFD2h. Bank tail: the same bytes end another bank (game-notes "Bank tails"). Was sine_tab.
+tail_bfd2:
+	defb 0ffh,009h,0ffh,000h,0ffh,009h,0ffh,023h,0ffh,04bh,0ffh,080h,0ffh,0beh,0ffh,000h
+	defb 000h,042h,000h,080h,000h,0b5h,000h,0ddh,000h,0f7h,000h,000h,001h,0f7h,000h,0ddh
+	defb 000h,0b5h,000h,080h,000h,042h,000h,0c0h,021h,0a4h,0d8h,0c3h,0e5h,0b3h

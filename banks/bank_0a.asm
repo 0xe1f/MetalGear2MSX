@@ -22,7 +22,7 @@ variant_select:
 	ld a,(in_car)
 	or a
 	jr nz,variant_pic_2
-	ld hl,0cab2h
+	ld hl,variant_wait_count
 	ld (hl),0f0h
 	ld hl,variant_rooms
 variant_scan:
@@ -44,7 +44,7 @@ variant_match_screen:
 	jr nz,variant_next
 	inc hl
 	ld a,(hl)
-	ld (0cab0h),a
+	ld (variant_kind),a
 	pop hl
 	ret
 variant_next:
@@ -55,13 +55,13 @@ variant_next:
 variant_default:
 	pop hl
 	ld a,002h
-	ld (0cab0h),a
+	ld (variant_kind),a
 variant_pic_1:
-	ld hl,0ca61h
+	ld hl,pic_variant
 	ld (hl),001h
 	ret
 variant_pic_2:
-	ld hl,0ca61h
+	ld hl,pic_variant
 	ld (hl),002h
 	ret
 ; A054h. Records of (pager_index, screen_id, CAB0h). A second byte of 39h compares gfx_id with 39h instead. FFh ends.
@@ -84,7 +84,7 @@ variant_tick:
 	ld a,(0dff8h)
 	or a
 	ret nz
-	ld a,(0cab0h)
+	ld a,(variant_kind)
 	call dispatch_a
 
 jt_variant_start:
@@ -94,12 +94,12 @@ jt_variant_start:
 jt_variant_end:
 ; A082h. Sets CA61h to 2.
 variant_two:
-	ld hl,0ca61h
+	ld hl,pic_variant
 	ld (hl),002h
 	ret
 ; A088h. Dispatches CAB1h through jt_variant_script.
 variant_script:
-	ld a,(0cab1h)
+	ld a,(variant_count)
 	call dispatch_a
 
 jt_variant_script_start:
@@ -109,21 +109,21 @@ jt_variant_script_start:
 jt_variant_script_end:
 ; A094h. Sets CA61h to 2, adds 1 to CAB1h and sets CAB2h to FFh.
 variant_start:
-	ld hl,0ca61h
+	ld hl,pic_variant
 	ld (hl),002h
-	ld hl,0cab1h
+	ld hl,variant_count
 	inc (hl)
 	inc hl
 	ld (hl),0ffh
 	ret
 ; A0A1h. Counts CAB2h down. At 0 it adds 1 to CAB1h and sets CA61h to 1.
 variant_wait:
-	ld hl,0cab2h
+	ld hl,variant_wait_count
 	dec (hl)
 	ret nz
-	ld hl,0cab1h
+	ld hl,variant_count
 	inc (hl)
-	ld hl,0ca61h
+	ld hl,pic_variant
 	ld (hl),001h
 	ret
 ; A0B0h. Returns unless the cigarettes are equipped. Then sets E1D5h.
@@ -136,7 +136,7 @@ variant_mark:
 	ret
 ; A0BBh. Counts CAB2h down. At 0 it reloads F0h and sets CA61h to a random value from 1 to 4 made from tick and R.
 variant_random:
-	ld hl,0cab2h
+	ld hl,variant_wait_count
 	dec (hl)
 	ret nz
 	ld (hl),0f0h
@@ -149,7 +149,7 @@ variant_random:
 	rlca
 	and 003h
 	inc a
-	ld (0ca61h),a
+	ld (pic_variant),a
 	ret
 ; A0D3h. Calls room_init_9b. When frozen is clear it falls into room_init_8e.
 room_init:
@@ -405,10 +405,10 @@ path_slot_take:
 	push hl
 	push bc
 	ld a,b
-	call call_beb7
+	call drop_equip_0a
 	pop af
 	push af
-	call call_beb2
+	call equip_empty_0a
 	pop bc
 	pop hl
 	ret nc
@@ -564,11 +564,11 @@ path_sprite_bob:
 	add a,d
 	ld d,a
 path_sprite_put:
-	ld hl,0dc00h
-	call 05d41h
+	ld hl,sprite_attr
+	call put_sprite
 	jp put_edc
 path_colors:
-	ld hl,0da00h
+	ld hl,sprite_color
 	ld bc,0000fh
 	ld a,00dh
 	call fill_with
@@ -616,7 +616,7 @@ path_check:
 	ld a,00eh
 	call owned_remove
 	call caption_reset
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	ld a,0e0h
 	ld bc,0000fh
 	call fill_with
@@ -678,11 +678,11 @@ path_slot_check:
 	ld (0e1d9h),a
 	push hl
 	ld a,(0d8e5h)
-	call call_beb7
+	call drop_equip_0a
 	pop hl
 	push hl
 	ld a,(0d8e5h)
-	call call_beb2
+	call equip_empty_0a
 	pop hl
 	ret nc
 	xor a
@@ -730,11 +730,11 @@ caption_reset:
 ; is that point and 32 pixels on each axis. A third record overwrites
 ; the second slot. FFh ends the list. enter_gfx clears both slots.
 collapse_init:
-	ld hl,0e070h
+	ld hl,collapse_slots
 	ld bc,0000fh
 	call fill_byte
 	ld hl,collapse_list
-	ld de,0e070h
+	ld de,collapse_slots
 	ld a,(pager_index)
 	cp zone_tower_stairs
 	jr nz,collapse_scan
@@ -787,7 +787,7 @@ collapse_take:
 ; A4C9h. An opened collapse is state 2 or more. Copy its picture back
 ; onto the floor. redraw calls this after the map.
 collapse_restore:
-	ld hl,0e070h
+	ld hl,collapse_slots
 	call collapse_blit
 	ld hl,0e078h
 ; A4D2h. The settled picture is the 32 by 32 at page 3 (E0h, A0h).
@@ -814,7 +814,7 @@ collapse_blit_go:
 	jp hmmm
 ; A4F1h. Step both slots. A slot waits while the other is still opening.
 collapse_run:
-	ld hl,0e070h
+	ld hl,collapse_slots
 	ld de,0e078h
 	push hl
 	push de
@@ -1028,7 +1028,7 @@ box_compare:
 ; A609h. Carry when the CB80h actor is the mine and its position is
 ; inside the box. The position bytes are actor.pos_y and actor.pos_x.
 in_box_mine:
-	ld a,(0cb80h)
+	ld a,(shots)
 	cp weapon_mine
 	jp nz,collapse_nc
 	ld a,(0cb80h+actor.pos_y)
@@ -1194,8 +1194,8 @@ burst_offsets_b:
 	defw 018f8h,0f0f0h,00400h,00815h,0f008h
 ; A72Eh. Fills DC28h to DC5Fh with E0h. When E1F8h is set it calls burst_sprites and burst_colors.
 burst_draw:
-	ld de,0dc29h
-	ld hl,0dc28h
+	ld de,sprite_attr+029h
+	ld hl,sprite_attr+028h
 	ld (hl),0e0h
 	ld bc,00037h
 	ldir
@@ -1207,7 +1207,7 @@ burst_draw:
 	ret
 ; A747h. Draws the point at E1FCh and E1FDh with burst_points at DC28h, using E1F9h as the frame. Then the point at E1FEh and E1FFh at DC44h with the frame E1F9h plus 2, masked to 3.
 burst_sprites:
-	ld de,0dc28h
+	ld de,sprite_attr+028h
 	exx
 	ld a,(0e1fch)
 	ld e,a
@@ -1216,7 +1216,7 @@ burst_sprites:
 	exx
 	ld a,(0e1f9h)
 	call burst_points
-	ld de,0dc44h
+	ld de,sprite_attr+044h
 	exx
 	ld a,(0e1feh)
 	ld e,a
@@ -1266,8 +1266,8 @@ burst_colors:
 	call lookup_word
 	ld b,h
 	ld c,l
-	ld de,0daa1h
-	ld hl,0daa0h
+	ld de,sprite_color+0a1h
+	ld hl,sprite_color+0a0h
 burst_colors_next:
 	ld a,(bc)
 	cp 0ffh
@@ -1427,14 +1427,14 @@ area_flags_00:
 	ret c
 	cp 00dh
 	ret nc
-	ld hl,0d7d0h
+	ld hl,story_flags
 	set 2,(hl)
 	ld hl,0d7ddh
 	res 3,(hl)
 	ret
 ; A905h. Pager 1. Clears bit 0 of D7D0h and sets bit 3 of D7E2h.
 area_flags_01:
-	ld hl,0d7d0h
+	ld hl,story_flags
 	res 0,(hl)
 	ld hl,0d7e2h
 	set 3,(hl)
@@ -1578,7 +1578,7 @@ area_flags_08:
 	ret
 ; A9EEh. Pager 10h. Clears bit 1 of D8E0h.
 area_flags_10:
-	ld hl,0d8e0h
+	ld hl,scratch
 	res 1,(hl)
 	ret
 ; A9F4h. Pager 11h. Screen 5 sets bit 1 of D7DAh.
@@ -1665,14 +1665,14 @@ area_flags_gfx_39:
 	ret
 ; AA78h. Returns when D8A4h is 0. pager_arm sets that byte on entering
 ; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
-; D800h runs it. Calls 086D0h with HL 06BCCh and scroll_apply, then
+; D800h runs it. Calls bank_04_05.once_c692 with HL 06BCCh and scroll_apply, then
 ; dispatches ix+1 through jt_scroll.
 scroll_actor_run:
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	and a
 	ret z
-	ld hl,06bcch
-	call 086d0h
+	ld hl,stub_84
+	call bank_04_05.once_c692
 	call scroll_apply
 	ld a,(ix+001h)
 	ld hl,jt_scroll_start
@@ -1693,15 +1693,15 @@ jt_scroll_start:
 	defw scroll_0c_up
 ; AAA9h. Writes R#23 with D8A5h when CA1Ch is set, otherwise with 0.
 scroll_apply:
-	ld a,(0ca1ch)
+	ld a,(split_on)
 	and a
 	jr z,scroll_apply_write
-	ld a,(0d8a5h)
+	ld a,(split_scroll)
 scroll_apply_write:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Step 0. Clears CB39h and stub_ptr, sets bit 2 of D7D5h, clears bit 6 of D7E0h and sets busy to 1. Calls 07A33h with DE 6060h and 06B75h, then goes to the next step.
+; AAB8h. Step 0. Clears CB39h and stub_ptr, sets bit 2 of D7D5h, clears bit 6 of D7E0h and sets busy to 1. Calls box_0a with DE 6060h and stub_a1, then goes to the next step.
 scroll_00_start:
 	xor a
 	ld (0cb39h),a
@@ -1714,25 +1714,25 @@ scroll_00_start:
 	inc a
 	ld (busy),a
 	ld de,06060h
-	call 07a33h
-	call 06b75h
+	call box_0a
+	call stub_a1
 	jr scroll_next
-; AADBh. Step 1. Calls 07A38h and returns while E270h is set. Then calls 061CEh with DE 0D10h and goes to the next step.
+; AADBh. Step 1. Calls tick_0a and returns while E270h is set. Then calls arm_blit with DE 0D10h and goes to the next step.
 scroll_01_wait:
-	call 07a38h
+	call tick_0a
 	ld a,(0e270h)
 	and a
 	ret nz
 	ld de,00d10h
-	call 061ceh
+	call arm_blit
 	jr scroll_next
-; AAEBh. Step 2. Calls 061FEh and returns while that is NZ. Then calls 07A3Eh, clears D8A4h and falls into clear_busy.
+; AAEBh. Step 2. Calls run_0a and returns while that is NZ. Then calls d8_one_0a, clears D8A4h and falls into clear_busy.
 scroll_02_end:
-	call 061feh
+	call run_0a
 	ret nz
-	call 07a3eh
+	call d8_one_0a
 	xor a
-	ld (0d8a4h),a
+	ld (b3_arrival),a
 ; AAF6h. Clears busy and goes to the next step.
 clear_busy:
 	xor a
@@ -1745,9 +1745,9 @@ scroll_03_enter:
 	ret nz
 	ld a,001h
 	ld (busy),a
-	ld (0ca1ch),a
+	ld (split_on),a
 	xor a
-	ld (0d8a5h),a
+	ld (split_scroll),a
 	ld (ix+00dh),a
 	inc a
 	ld (ix+011h),a
@@ -1759,12 +1759,12 @@ scroll_03_enter:
 scroll_next:
 	inc (ix+001h)
 	ret
-; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from D8A5h, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls 06B75h and 061CEh with DE 0EC0h and goes to the next step.
+; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from D8A5h, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and arm_blit with DE 0EC0h and goes to the next step.
 scroll_04_run:
 	dec (ix+00eh)
 	jr z,scroll_04_end
 	inc (ix+003h)
-	ld hl,0d8a5h
+	ld hl,split_scroll
 	dec (hl)
 	ld a,(ix+00eh)
 	ld b,a
@@ -1780,11 +1780,11 @@ scroll_04_run:
 	ld bc,00501h
 	jr scroll_anim
 scroll_04_end:
-	call 06b75h
+	call stub_a1
 	ld de,00ec0h
-	call 061ceh
+	call arm_blit
 	jr scroll_next
-; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls 06CBAh when bit 0 of the frame is set in step 4 and 06CB6h otherwise, then draws 38h rows from scroll_src with hmmm.
+; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls stub_97 when bit 0 of the frame is set in step 4 and stub_65 otherwise, then draws 38h rows from scroll_src with hmmm.
 scroll_anim:
 	dec (ix+011h)
 	ret nz
@@ -1799,12 +1799,14 @@ scroll_anim:
 	ld a,(ix+001h)
 	cp 004h
 	jr nz,scroll_anim_b6
-	call 06cbah
+	call stub_97
 	jr scroll_anim_draw
 scroll_anim_b6:
-	call 06cb6h
+	call stub_65
 scroll_anim_draw:
 	pop af
+; AB7Dh. Draw frame A, 38h rows from scroll_src.
+scroll_draw:
 	ld hl,scroll_src
 	call lookup_word
 	ld d,l
@@ -1828,12 +1830,12 @@ scroll_anim_row:
 ; AB9Dh. Four source words for scroll_anim. The low byte is the source X.
 scroll_src:
 	defw 06030h,08868h,0b030h,0d868h
-; ABA5h. Step 5. Calls 061FEh and returns while that is NZ. Then calls 07A3Eh, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and 06B12h and jumps to 08685h.
+; ABA5h. Step 5. Calls run_0a and returns while that is NZ. Then calls d8_one_0a, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and stub_05 and jumps to 08685h.
 scroll_05_end:
-	call 061feh
+	call run_0a
 	ret nz
-	call 07a3eh
-	ld a,(0d8a5h)
+	call d8_one_0a
+	ld a,(split_scroll)
 	add a,0d8h
 	ld e,a
 	xor a
@@ -1848,8 +1850,8 @@ scroll_05_end:
 	ld (ix+016h),a
 	ld (ix+016h),a
 	call clear_busy
-	call 06b12h
-	jp 08685h
+	call stub_05
+	jp bank_04_05.kind_ld
 ; ABD4h. Step 6. Calls scroll_down_2 and returns on carry. Then falls into scroll_06_tail.
 scroll_06_down:
 	call scroll_down_2
@@ -1867,7 +1869,7 @@ scroll_down_2:
 	call scroll_anim
 	inc (ix+003h)
 	inc (ix+003h)
-	ld hl,0d8a5h
+	ld hl,split_scroll
 	dec (hl)
 	dec (hl)
 	ld a,(ix+003h)
@@ -1883,7 +1885,7 @@ scroll_up_1:
 	ld bc,004ffh
 	call scroll_anim
 	dec (ix+003h)
-	ld hl,0d8a5h
+	ld hl,split_scroll
 	inc (hl)
 	ld a,(ix+003h)
 	cp (ix+00fh)
@@ -1916,7 +1918,7 @@ scroll_07_drop:
 	add a,h
 	sub 010h
 	ld h,a
-	jp 09b30h
+	jp bank_04_05.b6_e0
 ; AC4Bh. Sets ix+11h to 1. From step 7 it takes 1 off ix+0Dh, sets ix+0Fh to 60h plus a random 0 to 1Fh and goes to step 8. Otherwise it adds 1 to ix+0Dh, sets ix+0Fh to B4h minus a random 0 to 1Fh and goes to step 6.
 scroll_turn:
 	ld (ix+011h),001h
@@ -1927,7 +1929,7 @@ scroll_turn:
 	dec a
 	and 003h
 	ld (ix+00dh),a
-	call 04256h
+	call rand_byte
 	and 01fh
 	add a,060h
 	ld (ix+00fh),a
@@ -1938,7 +1940,7 @@ scroll_turn_down:
 	inc a
 	and 003h
 	ld (ix+00dh),a
-	call 04256h
+	call rand_byte
 	and 01fh
 	neg
 	add a,0b4h
@@ -2043,7 +2045,7 @@ blast_step_a:
 	ld a,(ix+00fh)
 	and 007h
 	ret nz
-	jp 06a48h
+	jp stub_15
 ; AD21h. Takes ix+0Fh and 0Ch, doubled, as the group in blast_offsets and copies its 4 (Y, X) pairs to DC28h at a stride of 4. Stores the pattern from blast_patterns by ix+0Fh and 3, and 4 more on every other sprite, at DC2Ah. Unpacks blast_colors to DAA0h.
 blast_pos:
 	ld a,(ix+00fh)
@@ -2051,7 +2053,7 @@ blast_pos:
 	add a,a
 	ld hl,blast_offsets
 	call add_hl_a
-	ld de,0dc28h
+	ld de,sprite_attr+028h
 	ldi
 	ldi
 	inc de
@@ -2094,7 +2096,7 @@ blast_pos:
 	and 003h
 	ld hl,blast_patterns
 	call add_hl_a
-	ld de,0dc2ah
+	ld de,sprite_attr+02ah
 	ld b,004h
 blast_pattern_next:
 	ld a,(hl)
@@ -2110,7 +2112,7 @@ blast_pattern_next:
 	inc de
 	inc de
 	djnz blast_pattern_next
-	ld hl,0daa0h
+	ld hl,sprite_color+0a0h
 	ld de,blast_colors
 	jp unpack
 ; AD8Eh. Four groups of four (Y, X) pairs. blast_pos copies one group by ix+0Fh and 0Ch.
@@ -2138,12 +2140,12 @@ blast_step_b:
 	ld a,(ix+00fh)
 	inc (ix+00fh)
 	and 007h
-	jp z,06a44h
+	jp z,stub_14
 	ret
 ; ADE0h. DE is a (dy, dx) offset. Fills DC28h with E0h for 20h bytes. Picks a list from blast_list_ptrs by ix+0Fh and 3. For each entry it stores Y, X and pattern in the sprite table and fills a colour row of 10h bytes at DAA0h.
 blast_sprites:
 	push de
-	ld hl,0dc28h
+	ld hl,sprite_attr+028h
 	ld bc,0001fh
 	ld a,0e0h
 	call fill_with
@@ -2155,8 +2157,8 @@ blast_sprites:
 	ld b,(hl)
 	inc hl
 	exx
-	ld hl,0dc28h
-	ld de,0daa0h
+	ld hl,sprite_attr+028h
+	ld de,sprite_color+0a0h
 	exx
 blast_sprite_next:
 	ld a,(hl)
@@ -2264,7 +2266,7 @@ weapon_menu_check:
 	ld a,(menu_open)
 	dec a
 	jp z,weapon_menu_tick
-	ld hl,0cb52h
+	ld hl,drawn_weapon
 	ld (hl),000h
 	ld hl,0cb5ch
 	ld (hl),000h
@@ -2272,7 +2274,7 @@ weapon_menu_check:
 	call screen_off
 	call clear_marks
 weapon_menu_setup:
-	call 045beh
+	call scroll_zero
 	ld bc,00f07h
 	call WRTVDP
 	call colors_0a
@@ -2291,7 +2293,7 @@ weapon_menu_setup:
 	jp screen_on
 ; AF27h. Fills 40h bytes at DF80h with 0.
 clear_marks:
-	ld hl,0df80h
+	ld hl,marks
 	ld bc,0003fh
 	jp fill_byte
 ; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears CB52h, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, path_gfx and upload_sprites_0a, copies cell0 and cell1 to CA70h and shows the screen.
@@ -2301,12 +2303,12 @@ equip_menu_open:
 	ld a,(menu_open)
 	dec a
 	jp z,equip_menu_tick
-	ld hl,0cb52h
+	ld hl,drawn_weapon
 	ld (hl),000h
 	call vdp_wait
 	call screen_off
 	call clear_marks
-	call 045beh
+	call scroll_zero
 	ld bc,00f07h
 	call WRTVDP
 	call colors_0a
@@ -2389,15 +2391,15 @@ owned_clear:
 	ret
 ; B002h. Draws the tile list at 8044h from bank 32 with lmmm_32: the frame of the weapon menu.
 weapon_frame_draw:
-	ld hl,08044h
+	ld hl,bank_32_33.slots_8042+2
 	jp lmmm_32
 ; B008h. Draws the tile list at 804Ah from bank 32: the frame of the equipment menu.
 equip_frame_draw:
-	ld hl,0804ah
+	ld hl,bank_32_33.slots_8042+8
 	jp lmmm_32
 ; B00Eh. Walks the 0Dh weapon records at D600h, 4 bytes each, with menu_id counting from 1. A record whose first byte is set goes to weapon_item_draw.
 weapon_items_draw:
-	ld ix,0d600h
+	ld ix,weapon_recs
 	ld b,00dh
 	ld a,001h
 	ld (menu_id),a
@@ -2425,7 +2427,7 @@ weapon_item_draw:
 	ret
 ; B042h. Walks the 22h equipment records at D638h with menu_id counting from 1. A record whose first byte is set goes to equip_item_draw.
 equip_items_draw:
-	ld ix,0d638h
+	ld ix,equip_recs
 	ld b,022h
 	ld a,001h
 	ld (menu_id),a
@@ -2590,7 +2592,7 @@ extra_icon_draw:
 	ld a,(suppressor)
 	or a
 	ret z
-	ld hl,0e080h
+	ld hl,pos_log
 	ld de,09872h
 	ld bc,01010h
 	jp hmmm_page3
@@ -2622,7 +2624,7 @@ weapon_menu_tick:
 	call flip_sat_0a
 	call discard_marks_weapon
 	call weapon_menu_input
-	jp call_67f5_0a
+	jp upload_sat_0a
 ; B191h. An F1 to F5 edge confirms the item under the cursor at weapon_confirm. Otherwise cursor_input runs with D 1 and E 6. After a move it blanks the caption, erases and steps the cursor, draws it again, refreshes the HUD copy and the count, and shows the caption of the new item. With no move it runs weapon_menu_idle.
 weapon_menu_input:
 	ld a,(func_edge)
@@ -2657,7 +2659,7 @@ weapon_menu_idle:
 	ld (item7_option),a
 	call option_marker_draw
 	jp sfx_cursor
-; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, call_89d2 when menu_item is not 0Dh and anthem_hold is set, discard_marks_equip, equip_menu_input, path_run while menu_done is 0, then upload_sat.
+; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, clear_anthem_done_0a when menu_item is not 0Dh and anthem_hold is set, discard_marks_equip, equip_menu_input, path_run while menu_done is 0, then upload_sat.
 equip_menu_tick:
 	call flip_sat_0a
 	ld a,(menu_item)
@@ -2666,7 +2668,7 @@ equip_menu_tick:
 	ld a,(anthem_hold)
 	or a
 	jr z,equip_menu_marks
-	call call_89d2
+	call clear_anthem_done_0a
 equip_menu_marks:
 	call discard_marks_equip
 	call equip_menu_input
@@ -2675,7 +2677,7 @@ equip_menu_marks:
 	jr nz,equip_menu_upload
 	call path_run
 equip_menu_upload:
-	jp call_67f5_0a
+	jp upload_sat_0a
 ; B204h. Like weapon_menu_input with D 4 and E 6. An F1 to F5 edge confirms at equip_confirm.
 equip_menu_input:
 	ld a,(func_edge)
@@ -2715,7 +2717,7 @@ equip_menu_idle:
 	ld hl,0d6bch
 	cp 022h
 	ret nz
-; B25Dh. HL is the count byte of a ration. Refused at use_refused when frozen is set or player_health equals player_health_max. Otherwise it drops one with call_beb7, removes the item when its count is empty, sets player_health to player_health_max, calls bar_0a and plays sfx_recover.
+; B25Dh. HL is the count byte of a ration. Refused at use_refused when frozen is set or player_health equals player_health_max. Otherwise it drops one with drop_equip_0a, removes the item when its count is empty, sets player_health to player_health_max, calls bar_0a and plays sfx_recover.
 heal_use:
 	ld a,(frozen)
 	or a
@@ -2733,9 +2735,9 @@ heal_use:
 	ret z
 	push hl
 	ld a,(menu_item)
-	call call_beb7
+	call drop_equip_0a
 	ld a,(menu_item)
-	call call_beb2
+	call equip_empty_0a
 	pop hl
 	call c,item_exhausted
 	ld a,(player_health_max)
@@ -2763,7 +2765,7 @@ item_exhausted:
 	ld h,a
 	ld bc,01010h
 	call hmmv_clear
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	or a
 	jr nz,item_forget
 	ld hl,0d8a4h
@@ -2782,9 +2784,9 @@ item_0c_use:
 	or a
 	jr z,use_refused_sound
 	ld a,(menu_item)
-	call call_beb7
+	call drop_equip_0a
 	ld a,(menu_item)
-	call call_beb2
+	call equip_empty_0a
 	ld hl,0d664h
 	call c,item_exhausted
 	xor a
@@ -2894,7 +2896,7 @@ arrow_blit:
 	jp lmmm
 ; B38Fh. Returns when D8A4h is set. Clears the HUD slot at (D8h, 74h), then copies the icon of the cursor cell, 20h by 10h, to (D0h, 74h).
 weapon_hud_draw:
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	or a
 	ret nz
 	ld hl,0d874h
@@ -2924,7 +2926,7 @@ hud_blit_cell:
 	jp lmmm
 ; B3C1h. Returns when D8A4h is set. Clears the HUD slot at (D8h, A4h), then copies the icon of the cursor cell, 10h by 10h, to it.
 equip_hud_draw:
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	or a
 	ret nz
 	ld hl,0d8a4h
@@ -2957,7 +2959,7 @@ fill_rect_99:
 	jp hmmv_color
 ; B3F9h. Shows the count of menu_item: count_show with HL D600h and DE E088h.
 weapon_count_show:
-	ld hl,0d600h
+	ld hl,weapon_recs
 	ld de,0e088h
 	jr count_show
 ; B401h. DE is E0B8h. Ids outside 20h to 22h clear the count area. Otherwise HL is D638h and it runs count_show.
@@ -2968,7 +2970,7 @@ equip_count_show:
 	jp c,count_clear
 	cp 023h
 	jp nc,count_clear
-	ld hl,0d638h
+	ld hl,equip_recs
 count_show:
 	ld a,(menu_item)
 ; B417h. A is the 1-based record and HL the table. Draws the BCD count with bcd_draw at DE on vram_page, then copies that 20h by 8 strip to the other page.
@@ -3064,7 +3066,7 @@ weapon_veto:
 	ld a,(0ca9bh)
 	or a
 	jr nz,veto_7_to_9
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	or a
 	jp nz,veto_from_4
 	ld a,(in_car)
@@ -3409,12 +3411,12 @@ veto_tower_rear:
 	jr c,allow
 	cp 012h
 	ret
-; B737h. Applies to item 2 only. Calls 096BAh with bank 04 paged, and carry from it refuses. Tower floor 30 then refuses screens below 4 and the Tower roof refuses screen 0.
+; B737h. Applies to item 2 only. Calls bank_04_05.spawn_block with bank 04 paged, and carry from it refuses. Tower floor 30 then refuses screens below 4 and the Tower roof refuses screen 0.
 equip_veto_room:
 	call refuse_2
 	ret nc
 	call page_8000_04
-	call 096bah
+	call bank_04_05.spawn_block
 	call after_123_a000_0a
 	ret c
 	ld b,004h
@@ -3480,7 +3482,7 @@ meters_set:
 	cp 006h
 	call z,meter_c4
 meters_second:
-	ld hl,0ca54h
+	ld hl,gas_left_max
 	call meter_to_20
 	ld a,(tile_kind)
 	cp 002h
@@ -3536,7 +3538,7 @@ meters_item7_a:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0ca54h
+	ld hl,gas_left_max
 	ld a,(0dff0h)
 	or a
 	jr nz,meters_item7_b
@@ -3565,7 +3567,7 @@ meters_item4:
 	ld a,(0dff0h)
 	or a
 	jr z,meters_item4_a
-	ld hl,0ca54h
+	ld hl,gas_left_max
 	call meter_to_40
 	call clear_80c0
 	call rect_54_0a
@@ -3573,7 +3575,7 @@ meters_item4:
 	jp meter_54
 meters_item4_a:
 	ld a,040h
-	ld hl,0ca54h
+	ld hl,gas_left_max
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -3590,11 +3592,11 @@ meters_item4_b:
 	call meter_to_20
 	call meter_redraw
 	jp meter_c4
-; B872h. equipped_item of 1 jumps to unpack_e200.
+; B872h. equipped_item of 1 jumps to unpack_lists_e200.
 active_1_gfx:
 	ld a,(equipped_item)
 	cp equip_cigarettes
-	jp z,unpack_e200
+	jp z,unpack_lists_e200
 	ret
 ; B87Bh. Stores menu_item at DE.
 item_store:
@@ -3618,7 +3620,7 @@ item_index_add:
 	call add_hl_a
 	ld a,(hl)
 	ret
-; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to call_b4e0_0a.
+; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to draw_log_0a.
 menu_close:
 	or a
 	call nz,sfx_select
@@ -3634,7 +3636,7 @@ menu_close:
 	ld (sonar_save),a
 	ld a,(equipped_item)
 	cp equip_binoculars
-	jp z,call_b4e0_0a
+	jp z,draw_log_0a
 	ret
 ; B8BEh. Draws the rectangle HL, DE in color C on vram_page.
 rect_page:
@@ -3652,7 +3654,7 @@ weapon_caption:
 weapon_caption_text:
 	ld a,(menu_item)
 caption_blit:
-	ld hl,08046h
+	ld hl,bank_32_33.slots_8042+4
 	jp blit_c94
 ; B8D5h. Item 7 only. Outlines the box at (70h, 94h), 44h by 20h, draws the two option texts and the marker.
 weapon_options_draw:
@@ -3698,7 +3700,7 @@ equip_caption:
 ; B92Bh. Blits the caption of menu_item from the list table at 8048h.
 equip_caption_text:
 	ld a,(menu_item)
-	ld hl,08048h
+	ld hl,bank_32_33.slots_8042+6
 	jp blit_c94
 ; B934h. Ids 14h to 1Ch only. Copies the 8 by 8 block at (10h + 8 * (id - 14h), 0) to (3Ch, 94h).
 equip_mark_draw:
@@ -3724,7 +3726,7 @@ equip_mark_draw:
 	jp lmmm
 ; B957h. Fills 60h bytes at CB80h with 0.
 actors_clear:
-	ld hl,0cb80h
+	ld hl,shots
 	ld bc,0005fh
 	jp fill_byte
 ; B960h. HL is the record + 2, DE the position. The hundreds digit is the low nibble at HL, tens and units the byte before it. Leading zeros leave a gap. The record at D62Ch and D8A4h set show no count (count_clear).
@@ -3739,7 +3741,7 @@ bcd_draw:
 	pop de
 	pop hl
 	jr z,count_clear
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	or a
 	jr nz,count_clear
 	ld a,(hl)
@@ -3836,11 +3838,11 @@ hud_weapon_draw:
 	or a
 	jr z,hud_equip_draw
 	dec a
-	ld hl,0a6afh
+	ld hl,bank_38.words_a6af
 	call word_38
 	call hud_weapon_blit
 	ld a,(equipped_weapon)
-	ld hl,0d600h
+	ld hl,weapon_recs
 	ld de,0e088h
 	call count_draw
 	jr hud_equip_draw
@@ -3854,7 +3856,7 @@ hud_equip_draw:
 	or a
 	ret z
 	dec a
-	ld hl,0a6cbh
+	ld hl,bank_38.words_a6af+28
 	call word_38
 	call hud_equip_blit
 	ld a,(equipped_item)
@@ -3863,7 +3865,7 @@ hud_equip_draw:
 	ret c
 	cp equip_empty35
 	ret nc
-	ld hl,0d638h
+	ld hl,equip_recs
 	jp count_draw
 ; BA2Ah. HL is the icon source. Copies 10h by 10h to (D8h, A4h).
 hud_equip_blit:
@@ -3919,11 +3921,11 @@ discard_marks_weapon_loop:
 discard_mark_9:
 	cp 009h
 	ret nz
-	ld hl,0dc00h
+	ld hl,sprite_attr
 	call mark_sprite_put
-	ld hl,0da00h
+	ld hl,sprite_color
 	jr mark_colors
-; BA86h. HL is the sprite attribute slot. C is F0h or F8h by the blink phase in CB4Dh. Calls 05D41h and put_edc.
+; BA86h. HL is the sprite attribute slot. C is F0h or F8h by the blink phase in CB4Dh. Calls put_sprite and put_edc.
 mark_sprite_put:
 	ld a,(0cb4dh)
 	or a
@@ -3931,7 +3933,7 @@ mark_sprite_put:
 	jr z,mark_sprite_put_b
 	ld c,0f8h
 mark_sprite_put_b:
-	call 05d41h
+	call put_sprite
 	jp put_edc
 ; BA96h. Fills the 16 color lines at HL with 0Ah, then the next 16 with 0Bh.
 mark_colors:
@@ -3963,8 +3965,8 @@ discard_marks_equip:
 	call blink_tick
 	call clear_sprites
 	exx
-	ld hl,0dc00h
-	ld de,0da00h
+	ld hl,sprite_attr
+	ld de,sprite_color
 	exx
 	ld b,000h
 	ld de,01c10h
@@ -4070,7 +4072,7 @@ discard_equip:
 	ret z
 	ld a,(menu_item)
 	dec a
-	ld hl,0d638h
+	ld hl,equip_recs
 	add a,a
 	add a,a
 	call add_hl_a
@@ -4085,29 +4087,29 @@ discard_equip:
 	cp b
 	ret nz
 	jr discard_apply_equip
-; BB7Dh. HL is the record byte. Drops one with call_be60_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D874h and BC 3810h.
+; BB7Dh. HL is the record byte. Drops one with clear_held_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D874h and BC 3810h.
 discard_apply:
 	push hl
 	ld a,(menu_item)
-	call call_be60_0a
+	call clear_held_0a
 	ld a,(menu_item)
-	call call_be42
+	call slot_empty_0a
 	pop hl
 	ret nc
 	ld (hl),000h
 	ld hl,0d874h
 	ld bc,03810h
 	jr discard_erase
-; BB96h. Plays sfx_select for a nonzero item, drops one with call_beb7 and tests it with call_beb2. When the record is empty it clears the byte and erases the cell with discard_erase, HL D8A4h and BC 2010h.
+; BB96h. Plays sfx_select for a nonzero item, drops one with drop_equip_0a and tests it with equip_empty_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D8A4h and BC 2010h.
 discard_apply_equip:
 	push hl
 	ld a,(menu_item)
 	or a
 	call nz,sfx_select
 	ld a,(menu_item)
-	call call_beb7
+	call drop_equip_0a
 	ld a,(menu_item)
-	call call_beb2
+	call equip_empty_0a
 	pop hl
 	ret nc
 	ld (hl),000h
@@ -4134,12 +4136,12 @@ discard_erase:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets bit 2 of D7D9h, clears bit 0 of D7D5h, discard_mode, E1E8h and D7BBh, sets D88Ch to FFh, clears the sprites and jumps to call_b1a3.
+; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets bit 2 of D7D9h, clears bit 0 of D7D5h, discard_mode, E1E8h and D7BBh, sets D88Ch to FFh, clears the sprites and jumps to clear_pages_0a.
 discard_check:
 	ld a,(discard_mode)
 	or a
 	ret z
-	ld hl,0d600h
+	ld hl,weapon_recs
 	ld de,00004h
 	ld b,031h
 discard_check_loop:
@@ -4159,7 +4161,7 @@ discard_check_loop:
 	ld hl,0d88ch
 	ld (hl),0ffh
 	call clear_sprites
-	jp call_b1a3
+	jp clear_pages_0a
 ; BC0Fh. Pager 0Ah only. Sets E1C0h and E1C1h to 1.
 cycle_start:
 	ld a,(pager_index)
@@ -4276,7 +4278,7 @@ roadblock_pick_10:
 	jr z,roadblock_copy
 	ret
 roadblock_pick_0e:
-	ld a,(0d885h)
+	ld a,(boss_progress+5)
 	inc a
 	ret z
 roadblock_copy:
@@ -4595,7 +4597,7 @@ roadblock_row_far:
 roadblock_row_store:
 	ld (pos_y),a
 	jr roadblock_damage
-; BFBCh. Called when player_health reaches 0. Returns when frozen is set. A ration selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets player_health to player_health_max. When the count is set it drops one with call_beb7 and call_beb2, and when that empties the item it clears its count byte and equipped_item and clears the HUD slot.
+; BFBCh. Called when player_health reaches 0. Returns when frozen is set. A ration selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets player_health to player_health_max. When the count is set it drops one with drop_equip_0a and equip_empty_0a, and when that empties the item it clears its count byte and equipped_item and clears the HUD slot.
 heal_auto:
 	ld a,(frozen)
 	or a
@@ -4622,17 +4624,17 @@ heal_auto_use:
 	push hl
 	push bc
 	ld a,b
-	call call_beb7
+	call drop_equip_0a
 	pop af
 	push af
-	call call_beb2
+	call equip_empty_0a
 	pop bc
 	pop hl
 	ret nc
 	xor a
 	ld (hl),a
 	ld (equipped_item),a
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	or a
 	ret nz
 	ld hl,0d8a4h

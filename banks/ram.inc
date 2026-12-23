@@ -5,6 +5,10 @@ EXPTBL:              equ 0xFCC1  ; primary-slot expanded flags
 CLIKSW:              equ 0xF3DB  ; 0 = key click off
 H_KEYI:              equ 0xFD9A  ; key interrupt hook
 H_TIMI:              equ 0xFD9F  ; timer interrupt hook
+RG23SAV:             equ 0xFFF6  ; BIOS copy of R#23, the vertical scroll
+H_PHYD:              equ 0xFFA7  ; disk hook. C9h means no disk interface.
+DISKVE:              equ 0xF323  ; pointer to the pointer of the disk error handler
+BDOS:                equ 0xF37D  ; Disk BASIC entry, function in C
 H_STKE:              equ 0xFEDA  ; stack-ready hook (BIOS calls this after INIT returns)
 
 cart_slot_id:        equ 0xC399  ; cartridge slot id, built by cart_slot
@@ -167,7 +171,7 @@ radar_x:             equ 0xE205
 dot_clear:           equ 0xE206
 ; How many bits pack_bit has stored in the current E900h byte. Wraps at 8.
 pack_bits:           equ 0xE207
-; Alert corner blink, 0 through 3. call_6f49 stores 0800h here, so the
+; Alert corner blink, 0 through 3. radar_reset stores 0800h here, so the
 ; wait starts at 8 and this phase starts at 0.
 blink_phase:         equ 0xE208
 ; Frames left before blink_phase steps. Reloaded from the phase bit.
@@ -258,7 +262,7 @@ anthem_done:         equ 0xC690
 ; Nonzero while the anthem holds the soldiers. anthem_tick and the cassette
 ; store 1. anthem_cell steps 1 to 2 when a soldier shares the player's cell,
 ; and skips that soldier's step. spawn_ph and the phase-2 spawn return.
-; In gfx_id 02h, act_18 draws the attention pose. clear_anthem stores 0.
+; In gfx_id 02h, actors_draw draws the attention pose. clear_anthem stores 0.
 anthem_hold:         equ 0xD443
 ; Hotspot byte. scan_near stores a CBE0h record's first byte when the
 ; player faces up within 8 of its Y and 16 of its X. Nonzero takes
@@ -369,7 +373,7 @@ func_edge:           equ 0xCA09
 equipped_item:       equ 0xCB21
 ; Equipped weapon. Index of the 4-byte BCD record at D600h. 0 = none.
 ; Names are in weapon.inc. weapon_confirm copies menu_item here.
-; Bank 2 dispatches jt_800c on it (24 entries). IX is the CB80h actor.
+; use_weapon (bank 2) dispatches held_handlers on it, 14 entries. IX is the CB80h slot.
 ; h7_d stores the handgun. pin_handgun fills that same slot.
 ; clear_held leaves the handgun and the
 ; submachine gun selected, and clears any other id whose count is 0.
@@ -402,14 +406,14 @@ grid_style:          equ 0xCA48
 ; VRAM address base for draw_list. The high byte is the entry's B. The low byte is 0.
 draw_base:           equ 0xCA46
 ; Maximum health. Also the width of the 3-pixel bar at (10h, CBh).
-; set_bars stores 20h here and in player_health. bar_cab5 stores rank*8+20h in both.
+; set_bars stores 20h here and in player_health. set_max_health stores rank*8+20h in both.
 player_health_max:   equ 0xCA52
 ; Current health. A ration fills it to player_health_max. drop_bar subtracts 2.
 ; Staying 0 after call_heal_auto enters act_death. Painted in AAh; bit 0 is ignored.
 player_health:       equ 0xCA53
-; Rank. bar_step increments it and adds 8 to player_health_max. bar_cab5
+; Rank. bar_step increments it and adds 8 to player_health_max. set_max_health
 ; stores rank*8+20h in both health bytes, and leaves them when this is 0.
-; save_c7 copies it. Slots 0..0Ch take a BCD cap from step_tab_bdd2.
+; checkpoint_take copies it. Slots 0..0Ch take a BCD cap from step_tab_bdd2.
 ; The three rations take theirs from cap_ration. Both lists are eight
 ; words, one per rank. The screen 0Ah ammo pin was rank 0.
 rank:                equ 0xCAB5
@@ -441,14 +445,14 @@ phase_wait:          equ 0xD41F
 ; Zanzibar 4F screen 06h. pg4_sp stores rand_byte masked with 3.
 ; col_d8 reads it as the recs_b6e9 record: which three figures are actors.
 dummy_trio:          equ 0xD42D
-; Where a noise was heard. tick_d446 stores pos_y then pos_x when
+; Where a noise was heard. noise_tick stores pos_y then pos_x when
 ; noise_wait hits 0. The actor path reads them back.
 noise_y:             equ 0xD41C
 noise_x:             equ 0xD41D
 ; Countdown to that store. The metal-grating step stores 4, and so
 ; does any other surface except class 6. A blocked punch takes phase_low,
 ; which stores 4 here while phase is below 2. A roadblock stores 2.
-; draw_map stores 0. tick_d446 counts it down, and 0 may send a
+; draw_map stores 0. noise_tick counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
 noise_wait:          equ 0xD446
 ; 1 while the mark box at D458h is up. box_new and bc_go set it.
@@ -501,3 +505,77 @@ cutscene_state:      equ 0xE1F1
 cutscene_wait:       equ 0xE1F2
 ; Y of the cutscene sprite pair, 0FFh at the start. cutscene_scroll counts it up.
 cutscene_y:          equ 0xE1F3
+
+; State the routines share, in address order. Slots are arrays of the structs in the .inc files.
+ram_slot:            equ 0xC386  ; slot id of the page 2 RAM that holds the disk work area and the radar pictures
+boot_slots:          equ 0xC388  ; primary slot register, as INIT found it
+sram_id:             equ 0xC38A  ; slot id of the SRAM cartridge, FFh with none
+save_medium:         equ 0xC38B  ; copy of sram_id that the save menu tests
+fcb_ptr:             equ 0xC390  ; the FCB of the slot being read or written
+disk_sp:             equ 0xC392  ; stack to restore when a disk call fails
+disk_keyi:           equ 0xC394  ; H.KEYI opcode to restore after a disk call
+save_mode:           equ 0xC39F  ; 0 load, otherwise save
+checkpoint:          equ 0xC700  ; save_checkpoint: pager_index, gfx_id, pos_y, pos_x, cell0, cell1
+game_mode:           equ 0xCA00  ; mode_dispatch dispatches it. seq_id is the step inside the mode.
+stub_hold:           equ 0xCA18  ; frames before cmp_stub may change the theme again
+split_on:            equ 0xCA1C  ; the raster split: vdp_stat switches page and scroll at the panel line
+intro_step:          equ 0xCA2C  ; intro_run step, from 1
+intro_substep:       equ 0xCA2D
+intro_delay:         equ 0xCA2E  ; word
+intro_count:         equ 0xCA30  ; three counters, CA30h to CA32h
+dbg_unseen:          equ 0xCA3C  ; debug menu INS and DEL: guards do not notice Snake
+dbg_pause:           equ 0xCA3E  ; debug menu: 1 paused, 2 sprite viewer, 3 cursor
+dbg_scroll:          equ 0xCA3F  ; debug menu: R#23 while paused
+gas_left_max:        equ 0xCA54  ; width of the gas gauge, 20h or 40h
+gas_left:            equ 0xCA55  ; gas gauge level. tick_gas in the rooms of alert_list drains it by 2.
+pic_variant:         equ 0xCA61  ; picture variant, 1 to 4
+follow_mode:         equ 0xCAA0  ; who walks behind Snake: 0 nobody, 1 follower_a, 2 and up follower_b as well, 4 follower_c alone
+variant_kind:        equ 0xCAB0  ; jt_variant index for this room
+variant_count:       equ 0xCAB1
+variant_wait_count:  equ 0xCAB2
+fade_mode:           equ 0xCADA  ; 1 fading out, 2 fading in, 0 done
+fade_wait:           equ 0xCADB
+gauge_on:            equ 0xCAE2  ; the O2 or gas gauge is on the panel
+gait:                equ 0xCB0A  ; step_words entry: the walking speed
+step_count:          equ 0xCB13  ; index into step_pat
+step_frame:          equ 0xCB14  ; step_pat[step_count], the frame of the walk
+gait_wait:           equ 0xCB15  ; frames to the next step_count
+pose_id:             equ 0xCB17  ; pose of the punch, the crawl, and the held items
+resume_state:        equ 0xCB35  ; player_state and op_id to return to, 0 or 1
+pose_dy:             equ 0xCB43  ; added to pos_y for what Snake holds
+landing_step:        equ 0xCB48  ; the opening landing, step_48
+landing_wait:        equ 0xCB49
+drawn_weapon:        equ 0xCB52  ; the weapon the pose shows, 0 for the handgun, lighter, or none
+shots:               equ 0xCB80  ; 6 slots of 10h, what Snake fired or threw
+plastics:            equ 0xCC00  ; 8 slots of 10h, the plastic explosives in place
+mines:               equ 0xCC80  ; 16 slots of 8, the land mines
+actors:              equ 0xCE00  ; 18h slots of 40h, the guards and people
+beam_actors:         equ 0xD300  ; 4 slots of 40h that spawn_go fills: the guards an alert sends
+actor_flags:         equ 0xD400
+enemy_shots:         equ 0xD460  ; 6 slots of 10h
+doors:               equ 0xD500  ; 8 slots of 10h
+weapon_recs:         equ 0xD600  ; 14 records of 4: owned, then the BCD count
+equip_recs:          equ 0xD638  ; 35 records of 4, the same
+pins:                equ 0xD7C0  ; 4 slots of 4, the items on this screen
+story_flags:         equ 0xD7D0  ; one bit per event. The checkpoint and the save keep them.
+pin_flags:           equ 0xD7F0  ; one bit per item place, bit A by test_pin
+bosses:              equ 0xD800  ; 4 slots of 20h
+boss_progress:       equ 0xD880  ; byte 1 of each boss as it was left, by kind-1. FFh is beaten.
+b3_arrival:          equ 0xD8A4  ; set on entering Prison B3 while Metal Gear (D881h, boss_progress) is not finished. It scrolls in on page 1; scroll_02_end clears it.
+split_scroll:        equ 0xD8A5  ; R#23 of the scrolling part
+scratch:             equ 0xD8E0  ; temporaries of whatever routine runs
+zone_map:            equ 0xD900  ; 16 by 16, the screen at each cell0, cell1 (load_zone_map). FFh is none, bit 7 another pager.
+cell_map:            equ 0xDD00  ; 24 by 24, the tiles of the screen
+marks:               equ 0xDF80  ; 8 slots of 8
+follower_c:          equ 0xDFD8  ; 8 bytes
+scene_id:            equ 0xE040  ; the story scene bank 09 runs, 0 for none
+scene_step:          equ 0xE041
+scene_wait:          equ 0xE043
+scene_line:          equ 0xE044  ; next text of the scene
+collapse_slots:      equ 0xE070  ; 2 slots of 8, the floor that falls in
+pos_log:             equ 0xE080  ; 16 records of pos_y, pos_x, dir, the newest first
+follower_a:          equ 0xE240  ; 8 bytes
+follower_b:          equ 0xE248  ; 8 bytes
+dbg_skip_opening:    equ 0xE257  ; debug menu keypad .
+dbg_show_pos:        equ 0xE25F  ; debug menu P
+unpack_buf:          equ 0xE900  ; scratch for unpacked pictures, palettes, and sprite colors

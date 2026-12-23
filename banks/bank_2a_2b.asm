@@ -64,10 +64,22 @@ tile_list_8000:
 	defb 042h,008h,07dh			; 2 tiles, 2 bitplanes, cell 3/29
 	defw tiles_2bpp_861e
 	defb 0ffh
-; 8097h. 31 bytes that no traced table reaches.
-unrefd_8097:
-	defb 053h,00ah,030h,0deh,082h,04fh,019h,050h,0eeh,082h,003h,000h,060h,0feh,082h,045h
-	defb 01ah,063h,006h,083h,041h,01bh,068h,0a6h,083h,082h,01bh,069h,0c6h,083h,0ffh
+; 8097h. An unused tile list. No table names it. Its pointers are tile starts of the lists
+; above, but its counts and bitplanes do not fit the tiles there, so it is a leftover.
+tile_list_8097:
+	defb 053h,00ah,030h			; 19 tiles, cell 1/16
+	defw tiles_2bpp_82de
+	defb 04fh,019h,050h			; 15 tiles, cell 2/16
+	defw tiles_2bpp_82ee
+	defb 003h,000h,060h			; 3 tiles, cell 3/0
+	defw tiles_1bpp_82fe
+	defb 045h,01ah,063h			; 5 tiles, cell 3/3
+	defw tiles_2bpp_8306
+	defb 041h,01bh,068h			; 1 tiles, cell 3/8
+	defw tiles_2bpp_83a6
+	defb 082h,01bh,069h			; 2 tiles, cell 3/9
+	defw tiles_1bpp_83c6
+	defb 0ffh
 ; 80B6h. 1 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
 tiles_1bpp_80b6:
 	defb 001h,07fh,07fh,0ffh,001h,07fh,07fh,0ffh			; tile 00h
@@ -2896,8 +2908,8 @@ stream_be79:
 	defb 002h,040h			; 2 x 40h
 	defb 002h,000h			; 2 x 00h
 	defb 000h
-; BEB0h. 336 bytes that no traced table reaches.
-unrefd_beb0:
+; BEB0h. Bank tail: the ends of banks 2Dh, 2Fh and 35h over one another (game-notes "Bank tails").
+tail_beb0:
 	defb 02ah,029h,046h,084h,05fh,004h,0dfh,05fh,04eh,064h,09fh,0e7h,0a9h,0f6h,046h,079h
 	defb 0cfh,0e9h,08fh,09eh,044h,01eh,0deh,05eh,05eh,072h,0bfh,008h,068h,009h,07eh,01ch
 	defb 02ah,049h,018h,008h,07fh,041h,014h,07fh,024h,018h,036h,020h,0feh,0ffh,0ffh,05dh

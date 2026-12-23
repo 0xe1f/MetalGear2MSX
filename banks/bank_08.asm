@@ -7,13 +7,13 @@ step_d422:
 	ld a,(ix+001h)
 	call dispatch_a
 	defw st00_start,st01_unpack,st02_below_y,st03_blink,st04_gate,st05_advance,st06_probe,st07_back
-	defw 08ecdh,08ed9h,st0a_arm,st03_blink,st0c_restore,st0d_clear
+	defw bank_04_05.tick_w_far, bank_04_05.kept_wait, st0a_arm, st03_blink, st0c_restore, st0d_clear
 ; A026h. Clears D422h, calls 08E37h with A of 1, and advances the state.
 st00_start:
 	xor a
 	ld (0d422h),a
 	inc a
-	call bank_04_05.call_b592
+	call bank_04_05.anim_ph_08
 st_advance:
 	inc (ix+001h)
 	ret
@@ -37,7 +37,7 @@ st0a_arm:
 	jr st_advance
 ; A055h. Screen 9 sets D509h when byte 3 is under the phase limit.
 st04_gate:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ld b,02ch
 	jr z,st04_check_y
@@ -49,7 +49,7 @@ st04_check_y:
 	ld a,(ix+003h)
 	cp b
 	jr nc,st_to_9022
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 009h
 	jr nz,st_advance
 	ld a,001h
@@ -62,7 +62,7 @@ st_to_9022:
 st07_back:
 	ld (ix+001h),004h
 	xor a
-	jp bank_04_05.call_b592
+	jp bank_04_05.anim_ph_08
 ; A086h. Counts byte 0Eh down and reloads byte 0Dh from four bytes.
 st03_blink:
 	dec (ix+00eh)
@@ -81,7 +81,7 @@ st03_blink:
 	ret
 st03_end:
 	xor a
-	call bank_04_05.call_b592
+	call bank_04_05.anim_ph_08
 ; A0A9h. Jumps to the state advance.
 st05_advance:
 	jp st_advance
@@ -103,7 +103,7 @@ st0d_clear:
 ; A0C7h. Calls 08E37h with byte 1Eh and restores the saved bytes.
 st0c_restore:
 	ld a,(ix+01eh)
-	call bank_04_05.call_b592
+	call bank_04_05.anim_ph_08
 	ld a,(ix+024h)
 	ld (ix+003h),a
 	ld a,(ix+025h)
@@ -117,7 +117,7 @@ st0c_restore:
 page_flip_check:
 	ld hl,0d7e1h
 	res 3,(hl)
-	ld hl,0ca42h
+	ld hl,vram_page
 	ld a,(hl)
 	push af
 	push hl
@@ -133,9 +133,9 @@ page_flip_check:
 ; the map. 4F screen 05 is dark_4f_05, and that wipe is left as it is.
 ; Screen 0Eh then blits the 8 by 8 at (10h, 48h).
 screen_gate:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	ld b,a
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 003h
 	jr z,screen_gate_p3
 	cp 004h
@@ -152,7 +152,7 @@ screen_gate:
 	jr screen_gate_test
 screen_gate_p3:
 	ld hl,0cacbh
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 00ch
 	jr z,screen_gate_test
 	and a
@@ -169,8 +169,11 @@ screen_gate_p3:
 screen_gate_test:
 	ld a,(hl)
 	and a
-	jp z,c8475_08
-	ld a,(0ca4ah)
+	jp z,colors_id_08
+; A13Bh. A dark screen on Zanzibar 3F or 4F: equip_night shows it, and without it the
+; playfield is cleared and at most one tile is drawn.
+dark_screen_draw:
+	ld a,(pager_index)
 	sub 003h
 	cp 002h
 	ret nc
@@ -180,7 +183,7 @@ screen_gate_test:
 	jr nz,screen_gate_draw
 	jp colors_bccf
 screen_gate_draw:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	push bc
 	call clear_c0
 	pop bc
@@ -189,11 +192,11 @@ screen_gate_draw:
 	ld a,b
 	and a
 	jr nz,screen_gate_alt
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 00ch
 	ld de,08828h
 	jr z,screen_gate_blit
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	and a
 	ld de,04888h
 	jr z,screen_gate_blit
@@ -204,7 +207,7 @@ screen_gate_blit:
 	ld a,053h
 	jp blit8_page
 screen_gate_alt:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00eh
 	ld de,01048h
 	jr z,screen_gate_blit
@@ -226,18 +229,18 @@ screen_reshow:
 	call display_off
 	call wait_1000
 	call display_on
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 004h
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 009h
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret nz
-	call pin_box
+	call bank_04_05.scan_ce_far
 	ret nc
-	jp bank_04_05.call_b128
+	jp bank_04_05.raise_alert_far
 ; A1CBh. Counts BC down from 1000h.
 wait_1000:
 	ld bc,01000h
@@ -249,14 +252,14 @@ wait_1000_loop:
 	or c
 	jr nz,wait_1000_loop
 	ret
-; A1D6h. kind_guard_still. State 8 jumps to flip_sat_0a. Kind bit 7 returns.
+; A1D6h. kind_guard_still. State 8 jumps to bank_04_05.tick_w_far. Kind bit 7 returns.
 ; Any phase other than phase_alert returns, so he stands. phase_alert
 ; calls blocked_hl and returns through bank 0B. mark_lo turns him into
 ; kind_guard when he shares the player's cell.
 hook_state8:
 	ld a,(ix+001h)
 	sub 008h
-	jp z,flip_sat_0a
+	jp z,bank_04_05.tick_w_far
 	jp z,bank_04_05.kept_wait
 	ld a,(ix+000h)
 	rla
@@ -265,12 +268,12 @@ hook_state8:
 	cp phase_alert
 	ret nz
 	ld c,(ix+001h)
-	jp call_7f37
+	jp bank_04_05.state_go
 ; A1F2h. State 8 jumps to 08ECDh. State 9 jumps to 08ED9h.
 step_b_run:
 	ld a,(ix+001h)
 	cp 008h
-	jp z,flip_sat_0a
+	jp z,bank_04_05.tick_w_far
 	cp 009h
 	jp z,bank_04_05.kept_wait
 	call dispatch_a
@@ -278,7 +281,7 @@ step_b_run:
 ; A20Eh. Calls 08E37h with 3, clears byte 0Fh and D431h, and sets byte 2Ch.
 b00_init:
 	ld a,003h
-	call bank_04_05.call_b592
+	call bank_04_05.anim_ph_08
 	xor a
 	ld (ix+00fh),a
 	ld (0d431h),a
@@ -332,7 +335,7 @@ b01_set_d431:
 	jp expand_77ef
 b01_clear_d300:
 	xor a
-	ld (0d300h),a
+	ld (beam_actors),a
 	ret
 b01_blocked:
 	ld a,(ix+019h)
@@ -380,7 +383,7 @@ b_tick_19:
 	ld a,(ix+019h)
 	cp 004h
 	ret nz
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	ret nc
 	jp stub_51
@@ -498,7 +501,7 @@ b03_set_19:
 b03_set_dir:
 	ld a,(hl)
 	and 003h
-	jp bank_04_05.call_b592
+	jp bank_04_05.anim_ph_08
 aim_tab:
 	defb 010h,003h,001h,003h,010h,002h,010h,033h,000h,002h,000h,002h,001h,012h,050h,002h
 	defb 000h,002h,001h,013h,001h,003h,011h,063h,011h,012h,010h,002h,001h,083h,0a1h,013h
@@ -524,7 +527,7 @@ b05_restore:
 	ld a,(ix+00dh)
 	rrca
 	and 003h
-	jp bank_04_05.call_b592
+	jp bank_04_05.anim_ph_08
 ; A401h. Dispatches the actor state.
 step_c_run:
 	ld a,(ix+001h)
@@ -557,7 +560,7 @@ c_advance:
 aim_range_y:
 	call bank_04_05.actor_cell
 	jr nz,aim_out
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	sub (ix+005h)
 	jr nc,aim_abs_x
 	neg
@@ -567,7 +570,7 @@ aim_abs_x:
 	ld a,010h
 	add a,b
 	ld b,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub (ix+003h)
 	jr nc,aim_abs_y
 	neg
@@ -600,7 +603,7 @@ c1_aim:
 	ld (0ce63h),a
 	jp c_advance
 c1_walk:
-	ld a,(0ca03h)
+	ld a,(tick)
 	ld b,a
 	ld a,(ix+000h)
 	cp 017h
@@ -616,14 +619,14 @@ c1_dir_mask:
 	and c
 	jr nz,c1_path
 	call bank_04_05.flip_fr
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	and a
 	call nz,probe_step
 c1_path:
 	rr b
 	ret c
 	ld a,(ix+00eh)
-	ld hl,0bf7dh
+	ld hl,curve_bf7d
 	call add_hl_a
 	ld a,(hl)
 	srl a
@@ -638,7 +641,7 @@ c1_path:
 c1_neg_x:
 	add a,(ix+012h)
 	ld (ix+003h),a
-	ld hl,0bf7dh
+	ld hl,curve_bf7d
 	ld a,03fh
 	sub (ix+00eh)
 	call add_hl_a
@@ -757,7 +760,7 @@ c2_turn:
 	cp kind_pigeon_fast
 	jr z,c2_kill
 	ld (ix+00ch),003h
-	call 04256h
+	call rand_byte
 	and 003h
 	ld b,a
 	ld hl,dir_step1_tab
@@ -780,7 +783,7 @@ c2_kill:
 	ld a,(ix+02eh)
 	add a,a
 	add a,a
-	ld hl,0dc24h
+	ld hl,sprite_attr+024h
 	call add_hl_a
 	ld (hl),0e0h
 	ret
@@ -904,7 +907,7 @@ c3_spawn:
 	ld (iy+02eh),003h
 	ld a,001h
 	ld (0d402h),a
-	ld hl,0dac0h
+	ld hl,sprite_color+0c0h
 	ld bc,0000fh
 	ld a,00fh
 	call fill_with
@@ -952,7 +955,7 @@ vel_shift:
 	djnz vel_shift
 	ld a,c
 	and a
-	call z,04442h
+	call z,negate_de
 	ret
 ; A75Fh. Counts byte 23h down. Kind 17h is separate.
 c5_fly:
@@ -961,7 +964,7 @@ c5_fly:
 	ld a,(ix+000h)
 	cp 017h
 	jr z,c5_proj_frame
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	call c,bank_04_05.flip_fr
 	jr c5_move
@@ -1007,20 +1010,20 @@ c5_reset:
 	ld (ix+027h),c
 	ld (ix+026h),a
 	ld (ix+001h),001h
-; A7CFh. Stores a value from 04256h, masked to 3 and plus 2, in byte 29h.
+; A7CFh. Stores a value from rand_byte, masked to 3 and plus 2, in byte 29h.
 rand_2_to_5:
-	call 04256h
+	call rand_byte
 	and 003h
 	add a,002h
 	ld (ix+029h),a
 	ret
 ; A7DAh. Returns unless gfx_id is 39h. Screen 1 stores 1 at hamster_phase. Was room_39_flag.
 hamster_arm:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 039h
 	ret nz
 	ld hl,hamster_phase
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	dec a
 	ret nz
 	ld (hl),001h
@@ -1028,7 +1031,7 @@ hamster_arm:
 ; A7EBh. Walks the actors at CE00h for kind_hamster. One on Snake's cell plays song 24h (sfx_squeak).
 ; Was find_kind_12.
 hamster_touch:
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 touch_loop:
 	ld a,(ix+000h)
@@ -1045,7 +1048,7 @@ touch_next:
 ; equip_ration3 (the ration with cheese) returns. hamster_phase of 1 (hamster_arm) becomes 2, clears the return
 ; counters, and starts every kind_hamster at state 4. Was kind12_trigger.
 hamster_lure:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	and a
 	ret nz
 	ld a,(frozen)
@@ -1066,7 +1069,7 @@ hamster_lure:
 	ld (hamster_out),a
 	ld (hamster_wait),a
 	ld (hamster_back),a
-	ld hl,0ce00h
+	ld hl,actors
 	ld b,018h
 lure_loop:
 	ld a,(hl)
@@ -1084,14 +1087,14 @@ lure_next:
 ; scan_actors, then with hamster_out at 0Bh, every 10h frames of hamster_wait one more
 ; hamster (hamster_back) returns at state 8 from (4Ch, 60h). Was room_39_tick.
 hamster_tick:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 039h
 	ret nz
 	call hamster_touch
 	ld a,(hamster_phase)
 	and a
 	ret z
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	and a
 	ret nz
 	ld a,(crouched)
@@ -1121,7 +1124,7 @@ hamster_tick:
 	add hl,hl
 	add hl,hl
 	ex de,hl
-	ld ix,0ce00h
+	ld ix,actors
 	add ix,de
 	ld (ix+001h),008h
 	dec (ix+00ah)
@@ -1137,9 +1140,9 @@ hamster_tick:
 	ld (ix+021h),030h
 	call bank_04_05.unpack_2e
 	ld bc,0100fh
-; A8B2h. Masks 04256h with C, adds B, and stores the sum in byte 0Eh.
+; A8B2h. Masks rand_byte with C, adds B, and stores the sum in byte 0Eh.
 rand_delay:
-	call 04256h
+	call rand_byte
 	and c
 	add a,b
 	ld (ix+00eh),a
@@ -1147,7 +1150,7 @@ rand_delay:
 ; A8BBh. Walks the 18h actors at CE00h. With none left, clears D7D9h bit 6, so gfx_sp stops
 ; arming the room 39h hamsters.
 scan_actors:
-	ld hl,0ce00h
+	ld hl,actors
 	ld b,018h
 scan_actors_loop:
 	ld a,(hl)
@@ -1173,7 +1176,7 @@ d4_start:
 	ld de,00400h
 	ld b,006h
 	jr c,d4_store
-	call 04442h
+	call negate_de
 	ld b,004h
 d4_store:
 	ld (ix+009h),d
@@ -1214,16 +1217,16 @@ d0_start:
 	sub 014h
 	ld (ix+021h),a
 d0_pick_dir:
-	call 04256h
+	call rand_byte
 	and 006h
 	ld (ix+00dh),a
 	srl a
 	ld c,a
 	rra
 	ld hl,00180h
-	call nc,0443ah
+	call nc,negate_hl
 	ld (ix+019h),001h
-	call 04256h
+	call rand_byte
 	rra
 	jr c,d0_scale
 	add hl,hl
@@ -1254,7 +1257,7 @@ dpos_store:
 d1_aim:
 	call bank_04_05.actor_cell
 	jr nz,d1_turn
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 020h
 	cp 070h
 	jp c,d2_start
@@ -1324,7 +1327,7 @@ d2_restart:
 	ld c,a
 	ld hl,00400h
 	rra
-	call nc,0443ah
+	call nc,negate_hl
 	jp dpos_set
 ; AA24h. Calls 090A9h and 0908Ch.
 probe_two:
@@ -1376,7 +1379,7 @@ seq_word:
 seq_step:
 	call bank_04_05.cell_step
 	jr c,seq_read
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	ret c
 	jp bank_04_05.flip_fr
@@ -1410,7 +1413,7 @@ seq2_stop:
 ; AABAh. Calls 090C8h and keeps two bits of 04256h.
 seq2_turn:
 	call bank_04_05.probe_4
-	call 04256h
+	call rand_byte
 	rra
 	and 003h
 seq2_dir_loop:
@@ -1421,7 +1424,7 @@ seq2_dir_loop:
 	jr seq2_dir_loop
 seq2_go:
 	call dir_set
-	call 04256h
+	call rand_byte
 	res 7,a
 	set 6,a
 	ld (ix+00eh),a
@@ -1472,12 +1475,12 @@ seq2_check:
 	jr nc,seq2_flip_y
 	dec (ix+00eh)
 	jr z,seq2_rand_wait
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 007h
 	ret nz
 	jp bank_04_05.flip_fr
 seq2_rand_wait:
-	call 04256h
+	call rand_byte
 	srl a
 	srl a
 	cp 010h
@@ -1493,7 +1496,7 @@ seq2_flip_x:
 seq2_flip_y:
 	call bank_04_05.neg_dpos1
 seq2_new_wait:
-	call 04256h
+	call rand_byte
 	srl a
 	srl a
 	cp 010h
@@ -1541,10 +1544,10 @@ hold_wait_08:
 	jr hold_next
 ; ABAAh. Returns unless input_edge is set, then restores byte 0Dh from byte 15h and clears D434h.
 hold_release:
-	ld a,(0ca07h)
+	ld a,(input_edge)
 	and a
 	ret z
-	call d8_08
+	call d8_one_08
 	ld a,(ix+015h)
 	ld (ix+00dh),a
 	xor a
@@ -1553,14 +1556,14 @@ hold_release:
 ; ABBDh. BC starts at 0202h and shrinks toward pos_y and pos_x.
 face_player:
 	ld bc,00202h
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub (ix+003h)
 	jr nc,face_x
 	ld b,000h
 	neg
 face_x:
 	ld d,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	sub (ix+005h)
 	jr nc,face_y
 	ld c,000h
@@ -1578,7 +1581,7 @@ face_pick:
 ; ABE5h. kind_trash_bag. Returns when phase is set. Otherwise it reads the record at CFC1h
 ; and follows that actor: pos_y, pos_x plus 10h capped at B8h, and the frame bytes. Was copy_cfc0.
 bag_follow:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret nz
 	ld hl,0cfc0h
@@ -1744,7 +1747,7 @@ camera_y:
 	defw camera_step,camera_glide,camera_flip_y,camera_hold
 ; AD58h. Walks the actors at CE00h. A kind_camera in state 0 copies its track.
 camera_arm:
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 camera_arm_lp:
 	ld a,(ix+000h)
@@ -1772,7 +1775,7 @@ camera_arm_nx:
 ; state 3, so the next step holds instead of gliding.
 camera_load:
 	ld (ix+00fh),000h
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld hl,camera_tab
 	call lookup_word
 	ld a,(ix+011h)
@@ -1832,7 +1835,7 @@ camera_axis:
 	ld (ix+00dh),a
 	ld a,(ix+00ch)
 	ld (ix+016h),a
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret z
 	ld a,(ix+000h)
@@ -1843,7 +1846,7 @@ camera_axis:
 ; and move from +16h.
 camera_hold:
 	ld (ix+00ch),000h
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret nz
 	call bank_04_05.actor_cell
@@ -1903,7 +1906,7 @@ kind0a_blit_p4:
 	ret nz
 ; AE81h. Walks the actors at CE00h for kind_guard_sleep.
 kind0a_blit_all:
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 kind0a_blit_loop:
 	push bc
@@ -1937,6 +1940,8 @@ blit_flip_76:
 blit_other_page:
 	call bank_04_05.actor_cell
 	ret nz
+; AEBFh. The same without the cell test.
+blit_other_page_go2:
 	ld a,(ix+00bh)
 	cp 009h
 	jr nz,blit_other_page_go
@@ -1947,7 +1952,7 @@ blit_other_page:
 	and a
 	ret nz
 blit_other_page_go:
-	ld hl,0ca42h
+	ld hl,vram_page
 	ld a,(hl)
 	push af
 	xor 001h
@@ -1963,7 +1968,7 @@ blit_de_0706:
 	ld de,00706h
 ; AEE5h. Stores DE in idx0 and idx1 and calls 0741Eh.
 blit_sprite_ix:
-	ld (0ca4ch),de
+	ld (idx0),de
 	ld a,(ix+00dh)
 	ld hl,blit_tab
 	call lookup_word
@@ -1980,7 +1985,7 @@ blit_sprite_ix:
 	ld e,a
 	inc hl
 	call page_6000_0c
-	call 0741eh
+	call bank_0c.row_4
 	jp page_04_08
 ; AF0Bh. Dispatches the state.
 kind0a_run:
@@ -2004,9 +2009,9 @@ kind0a_advance:
 	inc (ix+001h)
 kind0a_00_none:
 	ret
-; AF38h. Stores a value from 04256h, masked to 7 and plus 4, in byte 0Eh.
+; AF38h. Stores a value from rand_byte, masked to 7 and plus 4, in byte 0Eh.
 kind0a_rand_wait:
-	call 04256h
+	call rand_byte
 	and 007h
 	add a,004h
 	ld (ix+00eh),a
@@ -2036,7 +2041,7 @@ dir_frame_tab:
 kind0a_04_phase:
 	call bank_04_05.actor_cell
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
 	jr nc,kind0a_advance
 	ld (ix+001h),000h
@@ -2086,7 +2091,7 @@ i1_wait:
 i0_wait:
 	call st_inc_08
 i_rand_wait:
-	call 04256h
+	call rand_byte
 	and 007h
 	add a,004h
 	ld (ix+00eh),a
@@ -2103,7 +2108,7 @@ st_inc_08:
 ; B020h. Fills 10h bytes of the pattern at DAA0h.
 fill_pat_08:
 	dec a
-	ld hl,0daa0h
+	ld hl,sprite_color+0a0h
 	add a,a
 	add a,a
 	add a,a
@@ -2458,7 +2463,10 @@ list_tab_b9fd:
 	defw list_tab_ba37,list_tab_ba47,list_tab_ba47,list_tab_ba3f,list_tab_ba3f,list_tab_ba37,list_tab_ba3f,list_tab_ba37
 	defw list_tab_ba37,list_tab_ba37,list_tab_ba5f,list_tab_ba37,00000h,00000h,00000h,list_tab_ba57
 	defw list_tab_ba5b,list_tab_ba6f,list_tab_ba53,list_tab_ba73,list_tab_ba6b,list_tab_ba6b,list_tab_ba69,list_tab_ba4f
-	defw list_tab_ba4f,list_bb35,list_bb3e,list_bab2,list_bab5
+	defw list_tab_ba4f
+; BA2Fh. Kind 1 with D437h set.
+list_tab_ba2f:
+	defw list_bb35,list_bb3e,list_bab2,list_bab5
 list_tab_ba37:
 	defw list_ba97,list_baa4,list_bab2,list_bab5
 list_tab_ba3f:
@@ -2519,24 +2527,38 @@ list_bb0a:
 list_bb14:
 	defb 010h,00bh,000h
 list_bb17:
-	defb 010h,048h,000h,085h,007h,00bh,007h,007h,00bh,00bh,007h,086h,048h,04ch,04bh,04ch
-	defb 04ch,04bh,00ah,048h,000h,00ah,007h,006h,003h,00ah,048h,006h,04ch,000h
+	defb 010h,048h,000h
+; BB1Ah, BB2Ch. Color rows of the two follower_b sprites. pat_follower_b unpacks them.
+follower_b_colors_a:
+	defb 085h,007h,00bh,007h,007h,00bh,00bh,007h,086h,048h,04ch,04bh,04ch,04ch,04bh
+	defb 00ah,048h,000h
+follower_b_colors_b:
+	defb 00ah,007h,006h,003h,00ah,048h,006h,04ch,000h
 list_bb35:
 	defb 008h,007h,002h,003h,003h,00bh,003h,003h,000h
 list_bb3e:
-	defb 004h,048h,081h,04ah,003h,048h,008h,04ch,000h,008h,00bh,083h,007h,00bh,007h,003h
+	defb 004h,048h,081h,04ah,003h,048h,008h,04ch,000h
+list_bb47:
+	defb 008h,00bh,083h,007h,00bh,007h,003h
 	defb 00bh,002h,003h,004h,04ch,081h,04eh,004h,04ch,084h,047h,048h,047h,047h,003h,04ch
-	defb 000h,010h,003h,010h,04ch,000h,003h,000h,006h,00bh,002h,007h,085h,00bh,007h,00bh
+	defb 000h
+list_bb5f:
+	defb 010h,003h,010h,04ch,000h
+list_bb64:
+	defb 003h,000h,006h,00bh,002h,007h,085h,00bh,007h,00bh
 	defb 007h,007h,003h,040h,003h,04ch,081h,04eh,004h,04ch,085h,047h,04ch,04ch,048h,048h
-	defb 000h,088h,00dh,00bh,00bh,00dh,00dh,00bh,003h,00bh,003h,00dh,004h,00bh,08ah,00dh
+	defb 000h
+list_bb7f:
+	defb 088h,00dh,00bh,00bh,00dh,00dh,00bh,003h,00bh,003h,00dh,004h,00bh,08ah,00dh
 	defb 04eh,04ch,04ch,04bh,04bh,04ch,04ch,04eh,04bh,004h,04eh,083h,04ch,04eh,04bh,000h
+list_bb9e:
 	defb 008h,00dh,008h,003h,003h,043h,006h,04eh,007h,04ch,000h
 ; BBA9h. One track list per pager. Pagers 0Eh through 13h point at
 ; cutscene_tick. Those areas do not spawn a camera.
 camera_tab:
 	defw camera_1f,camera_1f,camera_3f,camera_3f,camera_4f,camera_b1,camera_rear,camera_rear
-	defw camera_rear,camera_rear,camera_rear,camera_t20,camera_t20,camera_t20,0bc53h,0bc53h
-	defw 0bc53h,0bc53h,0bc53h,0bc53h
+	defw camera_rear,camera_rear,camera_rear,camera_t20,camera_t20,camera_t20,cutscene_tick,cutscene_tick
+	defw cutscene_tick,cutscene_tick,cutscene_tick,cutscene_tick
 ; Pagers 0 and 1. Zanzibar 1F spawns both.
 ; Screen 0Eh, cell (4,5). Y 79h to 40h at X 1Ch. Looks right.
 camera_1f:
@@ -2612,7 +2634,7 @@ cutscene_init:
 	ld bc,0c0c0h
 	call hmmm_from_other
 	ld de,060a8h
-	ld hl,0cb03h
+	ld hl,pos_y
 	ld (hl),e
 	inc hl
 	inc hl
@@ -2651,7 +2673,7 @@ cutscene_box_a:
 ; BCE2h. Copies the box strip at HL to (30h, E0h), on vram_page bit 0.
 cutscene_box_save:
 	ld de,030e0h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	and 001h
 ; BCEAh. Runs the HMMM for cutscene_box_save and cutscene_box_restore.
 cutscene_box_copy:
@@ -2661,14 +2683,14 @@ cutscene_box_restore:
 	ld de,03024h
 	ld hl,030e0h
 	ld bc,06010h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	and 00ch
 	jr cutscene_box_copy
 ; BCFFh. Fills the box HL, BC with 99h and outlines it in color 7.
 cutscene_box_draw:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	ld a,099h
 	push hl
@@ -2676,7 +2698,7 @@ cutscene_box_draw:
 	call hmmv
 	pop de
 	pop hl
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld c,007h
 	jp rect
 ; BD14h. Text list for cutscene_box_a.
@@ -2704,7 +2726,7 @@ cutscene_shake:
 	jp cutscene_next
 ; BD45h. B is bit 0 of tick, moved to bit 6.
 cutscene_shake_value:
-	ld a,(0ca03h)
+	ld a,(tick)
 	rra
 	and 001h
 	rrca
@@ -2754,11 +2776,11 @@ cutscene_scroll:
 	jp cutscene_next
 ; BD9Bh. Adds 1 to pos_y when it is more than 16h below cutscene_y.
 cutscene_follow:
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 016h
 	cp (hl)
 	ret nc
-	ld hl,0cb03h
+	ld hl,pos_y
 	inc (hl)
 	ret
 ; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on and
@@ -2794,15 +2816,15 @@ ride_to_exterior:
 ; Then stores Y 30h, X 0Ch and dir 4 at the spawn point D418h.
 ride_to_rear:
 	xor a
-	ld (0ca76h),a
-	ld hl,0ca50h
+	ld (gfx_id),a
+	ld hl,cell0
 	ld (hl),003h
 	inc l
 	ld (hl),008h
 	ld a,040h
-	ld (0cb03h),a
+	ld (pos_y),a
 	ld a,090h
-	ld (0cb05h),a
+	ld (pos_x),a
 	ld a,zone_tower_rear
 	call set_pager_08
 	ld hl,00c30h
@@ -2812,7 +2834,7 @@ ride_to_rear:
 	ret
 ; BDFAh. Flips bit 0 of DFD2h every 8 ticks.
 cutscene_flip_frame:
-	ld a,(0ca03h)
+	ld a,(tick)
 	and 007h
 	ret nz
 	ld a,(0dfd2h)
@@ -2825,13 +2847,13 @@ cutscene_draw:
 	jr cutscene_lists
 ; BE0Eh. Puts the sprite pair at X 58h, Y cutscene_y minus 20h, and one 10h lower, offset by 8 in X when DFD2h is set.
 cutscene_sprites:
-	ld hl,0dc40h
+	ld hl,sprite_attr+040h
 	ld a,(cutscene_y)
 	sub 020h
 	ld e,a
 	ld d,058h
 	ld c,058h
-	call 05d41h
+	call put_sprite
 	call put_edc
 	ld a,e
 	add a,010h
@@ -2848,29 +2870,29 @@ cutscene_sprite_x:
 ; BE35h. Blits list_ba97, list_baa4, list_bab2 and list_bab5 to the tables at DB00h to DB30h, then again to DB40h to DB70h with call 08DE8h.
 cutscene_lists:
 	ld de,list_ba97
-	ld hl,0db00h
-	call call_6fd5
+	ld hl,sprite_color+0100h
+	call unpack_08_08
 	ld de,list_baa4
-	ld hl,0db10h
-	call call_6fd5
+	ld hl,sprite_color+0110h
+	call unpack_08_08
 	ld de,list_bab2
-	ld hl,0db20h
-	call call_6fd5
+	ld hl,sprite_color+0120h
+	call unpack_08_08
 	ld de,list_bab5
-	ld hl,0db30h
-	call call_6fd5
+	ld hl,sprite_color+0130h
+	call unpack_08_08
 	ld de,list_ba97
-	ld hl,0db40h
-	call call_6fd5
+	ld hl,sprite_color+0140h
+	call unpack_08_08
 	ld de,list_baa4
-	ld hl,0db50h
-	call call_6fd5
+	ld hl,sprite_color+0150h
+	call unpack_08_08
 	ld de,list_bab2
-	ld hl,0db60h
-	call call_6fd5
+	ld hl,sprite_color+0160h
+	call unpack_08_08
 	ld de,list_bab5
-	ld hl,0db70h
-	jp call_6fd5
+	ld hl,sprite_color+0170h
+	jp unpack_08_08
 ; BE7Dh. Coarse slope to an angle. delta_xy indexes it with |dy|'s top
 ; nibble in the high nibble and |dx|>>4 in the low. 0 is horizontal and
 ; 40h would be straight up or down. Bank 08 is at A000h when it is read.
@@ -2902,4 +2924,4 @@ curve_bf7d:
 	defb 000h,001h,0f7h,000h,0ddh,000h,0b5h,000h,080h,000h,042h,000h
 	ret nz
 	ld hl,0d8a4h
-	jp 0b3e5h
+	jp bank_0a.hud_slot_clear

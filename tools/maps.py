@@ -17,7 +17,7 @@
 
 Each cell is one screen: the 6 by 6 metatiles load_map expands into the 24 by 24
 cell map at DD00h, each cell an 8 by 8 drawn from VRAM page 2. Cells sit on the
-grid fill_d900 writes at D900h. High cell0 is up and high cell1 is right.
+grid load_zone_map writes at D900h. High cell0 is up and high cell1 is right.
 A cell whose stored byte is not a screen id is left empty.
 
 A room (gfx_id 01h-39h) is not on that grid. enter_gfx leaves the zone selected,
@@ -413,7 +413,7 @@ def palette_for(rom, pager, which):
 
 
 def load_grid(rom, pager):
-    """fill_d900 for gfx_id 0. Returns (cell0, cell1) -> stored byte, and the screen count."""
+    """load_zone_map for gfx_id 0. Returns (cell0, cell1) -> stored byte, and the screen count."""
     ptr = rom.word(0x1E, 0xA000, 0xB8A5 + 2 * pager)
     cells = {}
     sid = 0
@@ -497,7 +497,7 @@ def expand_ids(rom, pager, ids, tile_ptr):
 
 
 def load_list(rom, ptr):
-    """One fill_d900 list in bank 1E. Returns (cell -> byte, screens placed before FFh)."""
+    """One load_zone_map list in bank 1E. Returns (cell -> byte, screens placed before FFh)."""
     cells = {}
     sid = 0
 

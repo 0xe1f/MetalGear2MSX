@@ -4048,25 +4048,18 @@ tiles_3bpp_ba00:
 	defb 002h,027h,0fch,002h,057h,0fch,002h,057h			; tile 22h
 	defb 0fch,002h,077h,0fch,022h,077h,0dch,0bah
 	defb 0ffh,0dch,0deh,0ffh,000h,000h,0ffh,000h
-; BD48h. 270 bytes that no traced consumer reaches.
-unrefd_bd48:
-	defb 040h,041h,042h,043h,044h,045h,046h,047h,048h,010h,049h,000h,000h,04ah,04bh,04ch
-	defb 04dh,016h,04eh,04fh,050h,051h,002h,052h,053h,054h,000h,055h,056h,057h,058h,059h
-	defb 05ah,05bh,05ch,030h,011h,05dh,000h,000h,05eh,05fh,060h,061h,017h,062h,063h,064h
-	defb 065h,001h,066h,067h,068h,000h,069h,06ah,06bh,06ch,06dh,06eh,06fh,07bh,07ch,07dh
-	defb 07eh,012h,000h,070h,071h,072h,073h,018h,074h,075h,076h,077h,019h,078h,079h,07ah
-	defb 000h,081h,082h,083h,084h,085h,086h,087h,088h,089h,08ah,08bh,013h,08ch,0b0h,0b1h
-	defb 0b2h,0b3h,0b4h,0b5h,0b6h,0b7h,0b8h,0b9h,0bah,0bbh,0bch,000h,08dh,08eh,08fh,090h
-	defb 091h,092h,093h,08dh,094h,095h,02bh,014h,08dh,08eh,08fh,028h,0bdh,0beh,0bfh,0c0h
-	defb 0c1h,0c2h,0c3h,0c4h,0c5h,0c6h,000h,08dh,096h,097h,02ch,02dh,092h,093h,08dh,094h
-	defb 02eh,02ch,014h,08dh,096h,097h,029h,0c7h,0c8h,020h,021h,0c9h,022h,0cah,0cbh,0cch
-	defb 01ah,000h,098h,099h,09ah,02ch,02dh,092h,093h,08dh,094h,02eh,02ch,014h,098h,099h
-	defb 09ah,023h,0d3h,0cdh,024h,025h,0ceh,02ah,0cfh,0cbh,0d0h,0d1h,000h,09bh,09ch,08fh
-	defb 02ch,02dh,092h,093h,08dh,094h,02eh,02ch,014h,09bh,09ch,08fh,0d2h,0d4h,0d5h,0d6h
-	defb 0d7h,0d8h,026h,0d9h,0cbh,0dah,0dbh,000h,08dh,09dh,08fh,09eh,09fh,092h,0a0h,0a1h
-	defb 094h,0a2h,02fh,014h,08dh,09dh,08fh,0dch,0ddh,0deh,0dfh,0e0h,0e1h,027h,0e2h,0e3h
-	defb 0e4h,0e5h,0e6h,0a3h,0a4h,0a5h,0a6h,0a7h,0a8h,0a9h,0aah,0abh,0ach,0adh,015h,0a3h
-	defb 0a4h,0e7h,0e8h,0e9h,0eah,0ebh,0ech,0abh,0edh,0eeh,0efh,0f0h,0f1h,0f2h
+; BD48h. Cell codes of the 0Ah by 1Bh title grid. blit_rows draws it.
+grid_bd48:
+	defb 040h,041h,042h,043h,044h,045h,046h,047h,048h,010h,049h,000h,000h,04ah,04bh,04ch,04dh,016h,04eh,04fh,050h,051h,002h,052h,053h,054h,000h
+	defb 055h,056h,057h,058h,059h,05ah,05bh,05ch,030h,011h,05dh,000h,000h,05eh,05fh,060h,061h,017h,062h,063h,064h,065h,001h,066h,067h,068h,000h
+	defb 069h,06ah,06bh,06ch,06dh,06eh,06fh,07bh,07ch,07dh,07eh,012h,000h,070h,071h,072h,073h,018h,074h,075h,076h,077h,019h,078h,079h,07ah,000h
+	defb 081h,082h,083h,084h,085h,086h,087h,088h,089h,08ah,08bh,013h,08ch,0b0h,0b1h,0b2h,0b3h,0b4h,0b5h,0b6h,0b7h,0b8h,0b9h,0bah,0bbh,0bch,000h
+	defb 08dh,08eh,08fh,090h,091h,092h,093h,08dh,094h,095h,02bh,014h,08dh,08eh,08fh,028h,0bdh,0beh,0bfh,0c0h,0c1h,0c2h,0c3h,0c4h,0c5h,0c6h,000h
+	defb 08dh,096h,097h,02ch,02dh,092h,093h,08dh,094h,02eh,02ch,014h,08dh,096h,097h,029h,0c7h,0c8h,020h,021h,0c9h,022h,0cah,0cbh,0cch,01ah,000h
+	defb 098h,099h,09ah,02ch,02dh,092h,093h,08dh,094h,02eh,02ch,014h,098h,099h,09ah,023h,0d3h,0cdh,024h,025h,0ceh,02ah,0cfh,0cbh,0d0h,0d1h,000h
+	defb 09bh,09ch,08fh,02ch,02dh,092h,093h,08dh,094h,02eh,02ch,014h,09bh,09ch,08fh,0d2h,0d4h,0d5h,0d6h,0d7h,0d8h,026h,0d9h,0cbh,0dah,0dbh,000h
+	defb 08dh,09dh,08fh,09eh,09fh,092h,0a0h,0a1h,094h,0a2h,02fh,014h,08dh,09dh,08fh,0dch,0ddh,0deh,0dfh,0e0h,0e1h,027h,0e2h,0e3h,0e4h,0e5h,0e6h
+	defb 0a3h,0a4h,0a5h,0a6h,0a7h,0a8h,0a9h,0aah,0abh,0ach,0adh,015h,0a3h,0a4h,0e7h,0e8h,0e9h,0eah,0ebh,0ech,0abh,0edh,0eeh,0efh,0f0h,0f1h,0f2h
 ; BE56h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 stream_be56:
 	defb 000h,000h,0f9h			; page 00h, VRAM F900h
@@ -4177,8 +4170,8 @@ stream_bf13:
 	defb 003h,0c0h			; 3 x C0h
 	defb 002h,080h			; 2 x 80h
 	defb 000h
-; BF2Eh. 210 bytes that no traced consumer reaches.
-unrefd_bf2e:
+; BF2Eh. Bank tail: the end of bank 35h, from inside its row 1 glyph lists (game-notes "Bank tails").
+tail_bf2e:
 	defb 004h,034h,004h,02eh,002h,032h,0ffh,02ch,004h,026h,004h,030h,006h,02ah,008h,033h
 	defb 004h,034h,004h,032h,004h,02ch,004h,034h,004h,026h,004h,030h,006h,030h,006h,02eh
 	defb 002h,031h,006h,02ch,0ffh,029h,004h,02ah,004h,030h,006h,032h,008h,033h,004h,034h

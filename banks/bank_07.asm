@@ -43,7 +43,7 @@ gate_c2:
 	ld a,(0d8ceh)
 	or a
 	jr nz,clr_49
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret z
 clr_49:
@@ -66,7 +66,7 @@ c1_0:
 	ld (hl),001h
 	call inc_c1
 	call stamp_door
-	jp 06c33h
+	jp stub_46
 ; A076h. Increments elev_step.
 inc_c1:
 	ld hl,elev_step
@@ -128,28 +128,28 @@ c1_3:
 	xor a
 	ld (0d4e9h),a
 	jr inc_c1
-; A0E2h. A hit in the box calls 8D75h and advances elev_step twice.
+; A0E2h. A hit in the box calls tick_followers_07 and advances elev_step twice.
 c1_4:
 	call box_c8
 	jr nc,miss_d
 	call enter_car
-	ld a,(0caa0h)
+	ld a,(follow_mode)
 	or a
 	jr nz,hit_d
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 018h
 	jr nz,hit_d
 	ld a,027h
-	call 08d7dh
+	call test_story_07
 	jr nz,hit_d
 	ld a,001h
-	ld (0caa0h),a
+	ld (follow_mode),a
 	ld hl,0d7d4h
 	set 1,(hl)
 	ld hl,0d7deh
 	res 4,(hl)
 hit_d:
-	call 08d75h
+	call tick_followers_07
 	call inc_c1
 	jp inc_c1
 miss_d:
@@ -163,7 +163,7 @@ miss_d:
 	jp sfx_door
 ; A129h. Returns carry when dir is 1 and the position sits in the door_x box.
 box_c8:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	jr nz,out_c8
 	ld a,(equipped_item)
@@ -175,7 +175,7 @@ box_c8:
 	ld b,a
 	sub 004h
 	ld c,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp b
 	ret nc
 	cp c
@@ -184,7 +184,7 @@ box_c8:
 	ld b,a
 	add a,020h
 	ld c,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp b
 	jr c,out_c8
 	cp c
@@ -224,7 +224,7 @@ c1_6:
 	ld a,002h
 	ld (elev_wait),a
 	call inc_c1
-	jp 06c33h
+	jp stub_46
 ; A19Ch. Counts elev_wait down and subtracts 2 from door_open. At 0 it stores 2 at car_phase.
 c1_7:
 	ld hl,elev_wait
@@ -299,7 +299,7 @@ neg_b:
 	add a,b
 store_cd:
 	ld (hl),a
-	call 071c2h
+	call draw_floor
 	call id_13
 	ld a,(0d8a0h)
 	or a
@@ -384,7 +384,7 @@ c1_b:
 	ld (elev_step),a
 	ld a,010h
 	ld (elev_wait),a
-	jp 06c33h
+	jp stub_46
 two_c3:
 	ld a,002h
 	ld (elev_wait),a
@@ -411,7 +411,7 @@ c1_c:
 	ret
 ; A2E9h. edge_id set clears the slot. Otherwise it subtracts 2 from door_open.
 c1_d:
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	jr nz,wipe_c
 	ld a,(door_open)
@@ -431,15 +431,15 @@ wipe_c:
 	inc a
 	ld (0d456h),a
 	ld c,003h
-	jp 08ddbh
+	jp clr_c_07
 ; A315h. A hit in the box stores 6 at elev_step. CAA0h set calls 8D75h.
 c1_e:
 	call box_c8
 	ret nc
 	call enter_car
-	ld a,(0caa0h)
+	ld a,(follow_mode)
 	or a
-	call nz,08d75h
+	call nz,tick_followers_07
 	ld a,006h
 	ld (elev_step),a
 	ret
@@ -471,7 +471,7 @@ reg_b:
 	jp WRTVDP
 ; A356h. D88Ah of FFh and D69Ch set counts elev_floor down toward elev_dest.
 c1_g:
-	ld a,(0d88ah)
+	ld a,(boss_progress+10)
 	cp 0ffh
 	ret nz
 	ld a,(0d69ch)
@@ -482,8 +482,8 @@ c1_g:
 	or a
 	jr nz,do_39
 	ld (hl),001h
-	call 06b12h
-	call 06caah
+	call stub_05
+	call stub_8a
 do_39:
 	call odd_12
 	call c2_d1
@@ -493,7 +493,7 @@ do_39:
 	ld (hl),002h
 	ld hl,elev_floor
 	dec (hl)
-	call 071c2h
+	call draw_floor
 	ld hl,elev_floor
 	ld a,(elev_dest)
 	cp (hl)
@@ -502,7 +502,7 @@ do_39:
 	call c0_d1
 	ld hl,elev_wait
 	ld (hl),008h
-	call 06c97h
+	call stub_87
 	jp inc_c1
 ; A39Dh. Odd elev_wait writes E0h to register 12. Even writes 0.
 odd_12:
@@ -544,7 +544,7 @@ c1_i:
 	call slide_door
 	ld hl,0cabdh
 	ld (hl),000h
-	call 08529h
+	call colors_c9e
 	call screen_on
 	call sfx_elev_arrive
 	xor a
@@ -557,7 +557,7 @@ c1_j:
 	or a
 	jr z,no_bd
 	ld (hl),000h
-	call 08529h
+	call colors_c9e
 no_bd:
 	ld hl,0cb57h
 	ld (hl),000h
@@ -572,31 +572,31 @@ enter_car:
 	xor a
 	ld (0dff8h),a
 	ld (elev_dir),a
-	ld (0cb16h),a
+	ld (hold),a
 	inc a
 	ld (in_car),a
 	ld (car_phase),a
-	ld hl,0d7c0h
+	ld hl,pins
 	ld bc,0000fh
 	call fill_byte
 	call clr_df
-	ld hl,0cb80h
+	ld hl,shots
 	ld bc,0005fh
 	call fill_byte
 	call try_58
-	call 08578h
-	call 0875dh
-	call 059efh
+	call draw_b809
+	call wipe_ce
+	call hide_sprites
 	call redraw_car
 	call clr_d1
-	ld hl,0ca4eh
+	ld hl,lim0
 	ld (hl),040h
 	inc hl
 	ld (hl),081h
 	ld a,050h
-	ld (0cb03h),a
+	ld (pos_y),a
 	ld a,060h
-	ld (0cb05h),a
+	ld (pos_x),a
 	ld a,00fh
 	ld (player_state),a
 	ld a,(crouched)
@@ -604,12 +604,12 @@ enter_car:
 	jr z,op_2
 	ld a,002h
 op_2:
-	ld (0cb01h),a
+	ld (op_id),a
 	ld a,002h
-	ld (0cb0eh),a
+	ld (dir),a
 	ld (0cb0dh),a
 	ret
-; A470h. elev_slot of 5 or 9, with phase set, calls 7CAFh and 8D8Bh.
+; A470h. elev_slot of 5 or 9, with phase set, calls phase_07 and 8D8Bh.
 try_58:
 	ld a,(elev_slot)
 	cp 005h
@@ -617,28 +617,28 @@ try_58:
 	ld a,(0d658h)
 	or a
 	ret z
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00dh
 	ret z
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret z
 do_af:
-	call 07cafh
-	jp 08d8bh
+	call phase_07
+	jp run_stub_07
 is_9:
 	cp 009h
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld a,(0ca5fh)
+	ld a,(phase)
 	or a
 	ret z
 	jr do_af
 ; A49Dh. Fills 40h bytes at DF80h with 0.
 clr_df:
-	ld hl,0df80h
+	ld hl,marks
 	ld bc,0003fh
 	jp fill_byte
 ; A4A6h. Redraws the screen on entering the car. Clears both pages, draws
@@ -649,25 +649,25 @@ redraw_car:
 	call clear_c0
 	ld a,001h
 	call clear_c0
-	call 08281h
+	call bank_ab91
 	call refresh_07
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	xor 001h
-	ld (0ca42h),a
+	ld (vram_page),a
 	call strip_07
-	call 08524h
+	call colors_bf2
 	call draw_interior
 	call stamp_door
 	ld a,(0d8a0h)
 	or a
 	call z,erase_car_pic
 	call draw_floor
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	call show_page
 	ld a,(0d7d5h)
 	bit 7,a
 	jr nz,on_spr
-	ld hl,0e248h
+	ld hl,follower_b
 	ld (hl),000h
 on_spr:
 	jp sprites_on
@@ -676,7 +676,7 @@ id_02:
 	ld a,(equipped_item)
 	cp 002h
 	jr nz,nz_02
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02ah
 	ret z
 	ld a,(0cb62h)
@@ -694,7 +694,7 @@ scan_ff:
 	ld a,(player_state)
 	cp 003h
 	ret nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
 	ld hl,call_recs
@@ -726,7 +726,7 @@ stop_3:
 	ret
 ; A543h. Matches pager_index. A hit stores the record byte at btn_y.
 match_4a:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	ret nz
 	inc hl
@@ -737,20 +737,20 @@ match_4a:
 	jr z,id_2e
 	jr id_sc
 id_18:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 018h
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	dec a
 	ret nz
 	jr hit_sc
 id_2e:
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02eh
 	ret nz
 	jr hit_sc
 id_sc:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	ret nz
 hit_sc:
@@ -762,28 +762,28 @@ hit_sc:
 	inc hl
 	ld a,(hl)
 	ld (btn_y),a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 01ch
 	cp (hl)
 	ret c
 	ld a,(hl)
 	add a,010h
 	ld c,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 01ch
 	cp c
 	ret nc
 	inc hl
 	ld a,(hl)
 	ld (btn_x),a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	add a,004h
 	cp (hl)
 	ret c
 	ld a,(hl)
 	add a,010h
 	ld c,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	add a,004h
 	cp c
 	ret nc
@@ -811,7 +811,7 @@ draw_button:
 ; A5C6h. Copies that 8 by 8 picture onto the button.
 copy_button:
 	ld de,(btn_y)
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	or 002h
@@ -820,7 +820,7 @@ copy_button:
 ; A5D7h. Draws the lit call button. The source X is 10h to the right, or 8 when pager_index is 7 or more.
 draw_button_on:
 	call button_origin
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 007h
 	ld a,010h
 	jr c,shift_src
@@ -831,7 +831,7 @@ shift_src:
 	jr copy_button
 ; A5E9h. Returns the call-button picture origin in HL. pager_index selects it. The last case is (C8h, F0h) for slot 1 and (D0h, F0h) otherwise.
 button_origin:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	ld hl,07028h
 	cp 012h
 	ret z
@@ -869,15 +869,15 @@ arm_panel:
 	ld a,(player_state)
 	cp 003h
 	ret nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp 040h
 	ret c
 	cp 05ch
 	ret nc
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp 03ch
 	ret c
 	cp 048h
@@ -895,7 +895,7 @@ panel_up:
 	ld (elev_dir),a
 	ret
 panel_down:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	ret z
 	cp 011h
@@ -908,7 +908,7 @@ panel_down:
 	ret
 ; A667h. Stores the pager's byte at elev_floor. Pager 6 uses the screen.
 set_cd:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 006h
 	jr z,pg_6
 	ld hl,tab_cd
@@ -916,7 +916,7 @@ set_cd:
 	ld (elev_floor),a
 	ret
 pg_6:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 023h
 	ld a,0ffh
 	jr z,ff_cd
@@ -930,13 +930,13 @@ tab_cd:
 ; The floor record supplies the exit pos_y and pos_x. dir becomes 2. in_car and car_phase clear.
 ; Slot 2 floor 4 exits at (80h, ACh) and the pager becomes 4.
 reset_pos:
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ret nz
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	cp 050h
 	ret nc
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	cp 058h
 	ret c
 	cp 069h
@@ -956,18 +956,18 @@ reset_pos:
 	ld b,(hl)
 	inc hl
 	ld a,(hl)
-	ld (0cb03h),a
+	ld (pos_y),a
 	inc hl
 	ld a,(hl)
-	ld (0cb05h),a
+	ld (pos_x),a
 	ld a,002h
-	ld (0cb0eh),a
+	ld (dir),a
 	ld (0cb0dh),a
 	xor a
 	ld (car_phase),a
 	push bc
-	call 059efh
-	call 08d75h
+	call hide_sprites
+	call tick_followers_07
 	pop bc
 	call cells_50
 	call walk_list
@@ -1008,11 +1008,11 @@ set_d:
 	ret
 ; A731h. Stores a cell0 pair chosen from elev_slot and elev_floor.
 cells_50:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	sub 00bh
 	cp 006h
 	push bc
-	call c,08d86h
+	call c,show_list_07
 	pop bc
 	ld a,(elev_slot)
 	cp 003h
@@ -1027,7 +1027,7 @@ cells_50:
 	jr z,cells_50_skip7
 	cp 00ah
 	jp nz,cells_50_skip10
-	ld hl,0ca50h
+	ld hl,cell0
 	push bc
 	ld a,(elev_floor)
 	cp 001h
@@ -1044,13 +1044,13 @@ cells_50_skip2:
 	ld a,(elev_floor)
 	cp 001h
 	jr nz,cells_50_skip10
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),001h
 	inc hl
 	ld (hl),009h
 	jr cells_50_skip10
 cells_50_skip3:
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),004h
 	ld a,(elev_floor)
 	rla
@@ -1064,68 +1064,68 @@ cells_50_skip5:
 	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip6
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),005h
 	inc hl
 	ld (hl),005h
 	jr cells_50_skip10
 cells_50_skip6:
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),001h
 	inc hl
 	ld (hl),008h
 	ld a,02ah
-	ld (0ca76h),a
+	ld (gfx_id),a
 	ld a,b
-	jp 08d98h
+	jp set_pager_07
 cells_50_skip7:
 	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip8
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),002h
 	inc hl
 	ld (hl),007h
 	jr cells_50_skip10
 cells_50_skip8:
-	ld hl,0ca50h
+	ld hl,cell0
 	ld (hl),001h
 	inc hl
 	ld (hl),007h
 	ld a,02eh
-	ld (0ca76h),a
+	ld (gfx_id),a
 	ld a,b
-	jp 08d98h
+	jp set_pager_07
 cells_50_skip9:
 	ld a,(elev_floor)
 	rla
 	jr nc,cells_50_skip12
 	ld a,007h
-	ld (0ca51h),a
+	ld (cell1),a
 cells_50_skip10:
 	xor a
-	ld (0ca76h),a
-	ld a,(0ca5fh)
+	ld (gfx_id),a
+	ld a,(phase)
 	and a
 	ld a,b
 	jr z,cells_50_skip11
 	push af
 	cp 00ch
-	call z,07ad0h
+	call z,phase_end_07
 	pop af
 	push af
 	cp 006h
-	call z,07ad0h
+	call z,phase_end_07
 	pop af
 cells_50_skip11:
-	jp 08d98h
+	jp set_pager_07
 cells_50_skip12:
 	ld a,008h
-	ld (0ca51h),a
+	ld (cell1),a
 	ld a,018h
-	ld (0ca76h),a
+	ld (gfx_id),a
 	ld a,b
-	jp 08d98h
+	jp set_pager_07
 ; A80Bh. Walks the FFh-ended list and copies a hit into door_y.
 walk_list:
 	ld hl,call_recs
@@ -1142,7 +1142,7 @@ next_ff:
 	jr next_ff
 ; A81Eh. pager_index and elev_slot matching the record returns carry.
 match_pg:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,no_pg
 	inc hl
@@ -1227,7 +1227,7 @@ place_panels:
 ; A8B1h. Copies one 16 by 26 panel. The source page is vram_page and the destination page is 0.
 copy_panel:
 	ld bc,0101ah
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	jr vdp_copy
 ; A8B9h. Clears the doorway on page 0. The rectangle is (C0h, D4h), 40h by 2Ch.
 clear_doorway:
@@ -1240,7 +1240,7 @@ clear_doorway:
 erase_car_pic:
 	ld hl,0502dh
 	ld bc,02019h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	ld d,a
 	xor a
 vdp_fill:
@@ -1262,7 +1262,7 @@ slide_right:
 ; A8E5h. Copies one 16 by 26 strip from page 0 onto vram_page.
 copy_strip:
 	ld bc,0101ah
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	jp hmmm
@@ -1353,7 +1353,7 @@ src_e0:
 	add hl,bc
 add_10:
 	ld bc,00808h
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	rlca
 	rlca
 	or 002h
@@ -1508,18 +1508,20 @@ call_recs:
 	defb 012h,013h,00ah,048h,078h,03fh,050h,068h
 	defb 013h,002h,009h,008h,078h,000h,050h,028h
 	defb 0ffh
+; AB44h. Outside the car, on pagers 1 to 6 at cell0 3, cell1 7, draw the two signs of grid_85.
+draw_lift_signs:
 	ld a,(in_car)
 	or a
 	ret nz
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	or a
 	ret z
 	cp 007h
 	ret nc
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp 003h
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp 007h
 	ret nz
 	call page_8000_39
@@ -1618,14 +1620,14 @@ lines_50:
 	ld b,020h
 ; ABF7h. Draws a horizontal line on vram_page. B is the length.
 y_line:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	push bc
 	push hl
 	call line_y
 	jr pop_ln
 ; AC01h. Draws a vertical line on vram_page. B is the length.
 x_line:
-	ld a,(0ca42h)
+	ld a,(vram_page)
 	push bc
 	push hl
 	call line_x
@@ -1672,7 +1674,7 @@ word_hl:
 	ret
 ; AC38h. When edge_id is 0, runs the hit scans.
 scan_41:
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	or a
 	ret nz
 	call hit_ce
@@ -1695,7 +1697,7 @@ hit_ce:
 	ld a,(0ca8dh)
 	or a
 	jp nz,nz_8d
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00fh
 	jr nz,not_0f
 	call ply_box
@@ -1705,7 +1707,7 @@ not_0f:
 	call wide_0a
 	ret nz
 ce_18:
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_ce:
 	exx
@@ -1739,14 +1741,14 @@ set_c:
 	and 07fh
 	cp 010h
 	jr nc,nxt_40
-	ld a,(0ca5fh)
+	ld a,(phase)
 	cp 002h
 	jr nc,nxt_40
 	ld a,(equipped_item)
 	sub 00ah
 	cp 002h
 	push bc
-	call nc,07ad8h
+	call nc,raise_alert_far_07
 	pop bc
 nxt_40:
 	exx
@@ -1787,7 +1789,7 @@ arm_3c:
 nz_8d:
 	call ply_box
 	ret nz
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_28:
 	exx
@@ -1825,7 +1827,7 @@ hit_46:
 	ret nz
 	call ply_box
 	ret nz
-	ld ix,0d460h
+	ld ix,enemy_shots
 	ld b,006h
 nxt_6b:
 	exx
@@ -1850,14 +1852,14 @@ nxt_82:
 ; removed with his hits left as they were. The screen 09 handgun did
 ; that to the kind 1 actor at (4Dh, 68h): sfx_knockout, hits still 3.
 hit_80:
-	ld iy,0cb80h
+	ld iy,shots
 	exx
 	ld b,006h
 nxt_93:
 	exx
 	call box_iy
 	jr nz,nxt_fd
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_9f:
 	ld a,(ix+000h)
@@ -1878,7 +1880,7 @@ k_14:
 	jr nz,not_6
 	xor a
 	ld (iy+000h),a
-	ld (0cb52h),a
+	ld (drawn_weapon),a
 	call mark_db
 	jr nxt_fd
 not_6:
@@ -1889,7 +1891,7 @@ not_6:
 	jr c,nxt_f4
 	xor a
 	ld (iy+000h),a
-	ld (0cb52h),a
+	ld (drawn_weapon),a
 	ld a,(ix+000h)
 	and 07fh
 	sub 010h
@@ -1921,7 +1923,7 @@ clr_cf:
 	ret z
 	call ply_box
 	ret nz
-	ld iy,0cb80h
+	ld iy,shots
 	ld b,006h
 nxt_16:
 	exx
@@ -1935,7 +1937,7 @@ nxt_16:
 	jr nz,nxt_33
 	xor a
 	ld (iy+000h),a
-	ld (0cb52h),a
+	ld (drawn_weapon),a
 	call mark_db
 nxt_33:
 	exx
@@ -1944,19 +1946,19 @@ nxt_33:
 	exx
 	djnz nxt_16
 	ret
-; AE3Dh. Calls 08DB5h with cell0, cell1, and the IY pair.
+; AE3Dh. Calls place_mark_de_07 with cell0, cell1, and the IY pair.
 mark_db:
 	push de
 	push bc
 	push hl
-	ld a,(0ca50h)
+	ld a,(cell0)
 	ld e,a
-	ld a,(0ca51h)
+	ld a,(cell1)
 	ld d,a
 	ld c,080h
 	ld l,(iy+003h)
 	ld h,(iy+005h)
-	call 08db5h
+	call place_mark_de_07
 	pop hl
 	pop bc
 	pop de
@@ -1965,7 +1967,7 @@ mark_db:
 d8_4:
 	call ply_box
 	ret nz
-	ld ix,0d800h
+	ld ix,bosses
 	ld b,004h
 nxt_61:
 	exx
@@ -1989,14 +1991,14 @@ nxt_7a:
 	ret
 ; AE84h. Walks the actors at CB80h against the actors at D800h.
 mix_80:
-	ld iy,0cb80h
+	ld iy,shots
 	exx
 	ld b,006h
 nxt_8b:
 	exx
 	call box_iy
 	jr nz,nxt_c7
-	ld ix,0d800h
+	ld ix,bosses
 	ld b,020h
 nxt_97:
 	exx
@@ -2009,14 +2011,14 @@ nxt_97:
 	ld c,a
 	xor a
 	ld (iy+000h),a
-	ld (0cb52h),a
+	ld (drawn_weapon),a
 	ld a,c
 	cp 006h
 	jr nz,not_06
 	call mark_db
 	jr nxt_be
 not_06:
-	call 0b52ch
+	call byte_34
 	call pop_71
 nxt_be:
 	exx
@@ -2035,7 +2037,7 @@ nxt_c7:
 ce_70:
 	call off_dir
 	ret nz
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_db:
 	exx
@@ -2069,7 +2071,7 @@ nxt_03:
 d8_70:
 	call off_dir
 	ret nz
-	ld ix,0d800h
+	ld ix,bosses
 	ld b,004h
 nxt_17:
 	ld a,(ix+000h)
@@ -2092,12 +2094,12 @@ nxt_2f:
 	ret
 ; AF39h. Pager 12h walks the four actors at D800h when the CB44h box returns Z.
 pg_12:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 012h
 	ret nz
 	call cb_44
 	ret nz
-	ld ix,0d800h
+	ld ix,bosses
 	ld b,004h
 nxt_49:
 	exx
@@ -2119,7 +2121,7 @@ nxt_5a:
 df_8:
 	call add_43
 	ret nz
-	ld iy,0df80h
+	ld iy,marks
 	ld b,008h
 nxt_6e:
 	exx
@@ -2140,21 +2142,21 @@ nxt_80:
 	ret
 ; AF8Ah. Walks the marks at DF80h against the actors at CE00h.
 df_ce:
-	ld iy,0df80h
+	ld iy,marks
 	exx
 	ld b,008h
 nxt_91:
 	exx
 	call nz_iy
 	jr nz,nxt_ed
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_9d:
 	exx
 	call iy_de
 	exx
 	jr nz,nxt_e4
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ch
 	jr nz,not_0c
 	ld a,(ix+00ah)
@@ -2163,7 +2165,7 @@ nxt_9d:
 	ld a,(ix+00bh)
 	cp 006h
 	jr nz,not_0c
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 003h
 	jr nz,nxt_e4
 not_0c:
@@ -2199,14 +2201,14 @@ nxt_ed:
 	ret
 ; AFF7h. Walks the marks at DF80h against the actors at D800h.
 df_d8:
-	ld iy,0df80h
+	ld iy,marks
 	exx
 	ld b,008h
 nxt_fe:
 	exx
 	call nz_iy
 	jr nz,nxt_2d
-	ld ix,0d800h
+	ld ix,bosses
 	ld b,004h
 nxt_0a:
 	exx
@@ -2242,7 +2244,7 @@ cc_e1:
 	ret nz
 	call add_43
 	ret nz
-	ld iy,0cc80h
+	ld iy,mines
 	ld b,030h
 nxt_46:
 	exx
@@ -2268,27 +2270,27 @@ do_6a:
 	call drop_iy
 	xor a
 	ld (iy+000h),a
-	ld (0cb52h),a
+	ld (drawn_weapon),a
 	push bc
 	push hl
 	push de
 	ld hl,0d61ch
 	ld (hl),001h
-	call 08d90h
+	call add_0107_07
 	pop de
 	pop hl
 	pop bc
 	jp sfx_pickup
 ; B085h. Walks the 30h slots at CC80h against the actors at CE00h.
 cc_ce:
-	ld iy,0cc80h
+	ld iy,mines
 	exx
 	ld b,030h
 nxt_8c:
 	exx
 	call nz_cc
 	jr nz,step_db
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_98:
 	ld a,(iy+000h)
@@ -2333,14 +2335,14 @@ step_db:
 	ret
 ; B0E5h. Walks 10h slots at CC80h against the actors at D800h.
 cc_d8:
-	ld iy,0cc80h
+	ld iy,mines
 	exx
 	ld b,010h
 nxt_ec:
 	exx
 	call nz_cc
 	jr nz,nxt_3f
-	ld ix,0d800h
+	ld ix,bosses
 	ld b,004h
 nxt_f8:
 	exx
@@ -2401,7 +2403,7 @@ id_04:
 	call ply_box
 	ret nz
 	exx
-	call 0b889h
+	call at_f8
 	exx
 	ret nz
 	call box_hit
@@ -2414,8 +2416,8 @@ ce_37:
 	ld a,(0d437h)
 	or a
 	ret nz
-	call 0b889h
-	ld ix,0ce00h
+	call at_f8
+	ld ix,actors
 	ld b,018h
 nxt_7e:
 	exx
@@ -2446,8 +2448,8 @@ nxt_a7:
 	djnz nxt_7e
 	ret
 d8_f8:
-	call 0b889h
-	ld ix,0d800h
+	call at_f8
+	ld ix,bosses
 	ld b,004h
 nxt_ba:
 	exx
@@ -2472,10 +2474,10 @@ nxt_d6:
 	djnz nxt_ba
 	ret
 tail_41:
-	ld a,(0d881h)
+	ld a,(boss_progress+1)
 	inc a
 	jr z,do_08
-	ld a,(0d88ah)
+	ld a,(boss_progress+10)
 	inc a
 	jr nz,nz_83
 	ld a,(0d680h)
@@ -2485,7 +2487,7 @@ tail_41:
 	or a
 	ret z
 nz_83:
-	ld a,(0d883h)
+	ld a,(boss_progress+3)
 	inc a
 	jr nz,do_08
 	ld a,(0d678h)
@@ -2505,7 +2507,7 @@ do_08:
 	ret z
 	cp 002h
 	jr nz,not_02
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	ret c
 not_02:
@@ -2518,9 +2520,9 @@ not_02:
 	call box_hit
 	ret nc
 	call sfx_pickup
-	call 08d9dh
+	call from_ee_07
 	ld a,009h
-	jp 08da5h
+	jp arm_slot_07
 ; B23Ah. Compares D760h with the limit from in_car, near_id, and gfx_id.
 lim_c0:
 	ld b,003h
@@ -2528,11 +2530,11 @@ lim_c0:
 	or a
 	jr nz,cmp_c0
 	dec b
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	jr nz,cmp_c0
 	ld b,004h
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,cmp_c0
 	ld b,001h
@@ -2548,7 +2550,7 @@ both_18:
 kind_18:
 	call add_43
 	ret nz
-	ld ix,0ce00h
+	ld ix,actors
 	ld b,018h
 nxt_67:
 	exx
@@ -2566,7 +2568,7 @@ nxt_67:
 	push bc
 	push hl
 	call sfx_pickup
-	call 07ae8h
+	call drop_13_07
 	call pick_r
 	pop hl
 	pop bc
@@ -2587,15 +2589,15 @@ e0_60:
 	call add_43
 	ret nz
 	exx
-	call 0b2f9h
+	call box_e0
 	exx
 	call box_hit
 	ret nc
 	call sfx_pickup
 	xor a
 	ld (0e060h),a
-	ld hl,0dc70h
-	ld de,0dc71h
+	ld hl,sprite_attr+070h
+	ld de,sprite_attr+071h
 	ld (hl),0e0h
 	ld bc,00007h
 	ldir
@@ -2622,7 +2624,7 @@ use_l:
 	ld (0cb73h),a
 pop_r:
 	pop af
-	jp 08dd3h
+	jp id_lim_07
 tab_r:
 	defb 032h,037h,033h,034h,035h,03bh,035h,036h
 	defb 02eh,02eh,038h,03ah,02fh,039h,02fh,030h
@@ -2636,7 +2638,7 @@ box_e0:
 	ld h,a
 	ld de,00810h
 	ret
-; B309h. Walks the two slots at D4C0h. A hit calls 07B09h with C of 18h.
+; B309h. Walks the two slots at D4C0h. A hit calls out_3_skip_07 with C of 18h.
 d4_2:
 	call ply_box
 	ret nz
@@ -2655,7 +2657,7 @@ nxt_13:
 	push hl
 	push de
 	push bc
-	call 07b09h
+	call out_3_skip_07
 	pop bc
 	pop de
 	pop hl
@@ -2669,7 +2671,7 @@ step_2:
 	ret
 ; B338h. Screen 2 and the kind 9 actor at D820h arm CB54h.
 scr_02:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 002h
 	ret nz
 	ld ix,0d820h
@@ -2704,26 +2706,26 @@ zero_e7:
 ; B377h. Stores A at D4E7h unless edge_id or busy is set.
 arm_e7:
 	ld (0d4e7h),a
-	ld a,(0ca41h)
+	ld a,(edge_id)
 	and a
 	ret nz
-	ld a,(0cb3ch)
+	ld a,(busy)
 	or a
 	ret nz
 	ld a,(ix+000h)
 	and 07fh
 	cp 014h
-	jp z,08dbdh
+	jp z,arm_h14_07
 	cp 012h
-	jp z,08dbdh
-; B393h. Calls the gate, 08DC6h, and 08DCBh, then plays sfx_hurt.
+	jp z,arm_h14_07
+; B393h. Calls the gate, draw_bar_07, and arm_cb3d_07, then plays sfx_hurt.
 do_dc:
 	push hl
 	push de
 	push bc
 	call gate_3d
-	call 08dc6h
-	call 08dcbh
+	call draw_bar_07
+	call arm_cb3d_07
 	pop bc
 	pop de
 	pop hl
@@ -2747,7 +2749,7 @@ gate_3d:
 	and 07fh
 	ld c,a
 no_3d:
-	ld hl,0ca53h
+	ld hl,player_health
 	ld a,(hl)
 	sub c
 	jr z,clr_hl
@@ -2756,10 +2758,10 @@ no_3d:
 	ret
 clr_hl:
 	ld (hl),000h
-	call 08dadh
-	ld a,(0ca53h)
+	call call_heal_auto_07
+	ld a,(player_health)
 	or a
-	jp z,08dbdh
+	jp z,arm_h14_07
 	ret
 ; B3DAh. Counts hits down and pops the saved registers.
 dec_10:
@@ -2778,14 +2780,14 @@ step_10:
 	ld (ix+01fh),004h
 	dec (ix+actor.hits)
 	jr z,hit_0
-	jp 07af9h
+	jp snap_8_far_07
 hit_0:
 	call phase_a
-	call 07af0h
-	jp 07ae0h
+	call clear_k3_07
+	jp phase_tick_07
 ; B401h. When phase is 0 and the kind is below 0Ah, calls 07B01h.
 phase_a:
-	ld a,(0ca5fh)
+	ld a,(phase)
 	and a
 	ret nz
 	ld a,(ix+000h)
@@ -2795,7 +2797,7 @@ phase_a:
 	ld a,(rank)
 	ld hl,tab_47
 	call add_hl_a
-	ld a,(0ca03h)
+	ld a,(tick)
 	ld b,a
 	add a,a
 	add a,a
@@ -2819,23 +2821,23 @@ band_c:
 	ld c,a
 	cp 031h
 	jr nz,do_44
-	ld a,(0d600h)
+	ld a,(weapon_recs)
 	ld b,a
 	ld a,(0d604h)
 	or b
 	ret z
 do_44:
-	jp 07b01h
+	jp pos_m8_07
 tab_47:
 	defb 0b0h,0b8h,0c8h,0d0h,0d8h,0e0h,0e8h
-; B44Eh. Calls 07AC8h and pops the saved registers.
+; B44Eh. Calls box_out_07 and pops the saved registers.
 pop_c8:
 	push hl
 	push de
 	push bc
-	call 07ac8h
+	call box_out_07
 	jr pop_3
-; B456h. Returns when hits is FFh, then calls 07AF0h and 07AE0h.
+; B456h. Returns when hits is FFh, then calls clear_k3_07 and 07AE0h.
 ; hit_80 takes this for a bullet, so the actor is removed without the
 ; sfx_hit count step_10 uses.
 ix_10:
@@ -2845,8 +2847,8 @@ ix_10:
 	push hl
 	push de
 	push bc
-	call 07af0h
-	call 07ae0h
+	call clear_k3_07
+	call phase_tick_07
 pop_3:
 	pop bc
 	pop de
@@ -2916,20 +2918,20 @@ end_10:
 	ld (ix+017h),004h
 ; B4D5h. Clears D460h and D4C0h, then fills DC68h with E0h.
 clr_46:
-	ld hl,0d460h
+	ld hl,enemy_shots
 	ld bc,0005fh
 	call fill_byte
 	ld hl,0d4c0h
 	ld bc,0001fh
 	call fill_byte
-	ld hl,0dc68h
+	ld hl,sprite_attr+068h
 	ld bc,00017h
 	ld a,0e0h
 	call fill_with
-	ld a,(0d8a4h)
+	ld a,(b3_arrival)
 	and a
 	ret z
-	ld hl,0dc28h
+	ld hl,sprite_attr+028h
 	ld bc,0000fh
 	ld a,0e0h
 	jp fill_with
@@ -2978,17 +2980,17 @@ c_a0:
 tab_5a:
 	ret
 	defb 000h,000h,012h,006h,006h,006h,018h,00ah
-; B563h. Clears the IY slot through call_6e6c_07.
+; B563h. Clears the IY slot through erase_mine_07.
 clear_iy:
 	push hl
 	push de
 	push bc
 	push iy
 	pop hl
-	call call_6e6c_07
+	call erase_mine_07
 	xor a
 	ld (iy+000h),a
-	ld (0cb52h),a
+	ld (drawn_weapon),a
 	ld a,c
 	ld e,(iy+004h)
 	ld d,(iy+005h)
@@ -3015,7 +3017,7 @@ x_ge:
 	ld a,0b0h
 cap_x:
 	ld h,a
-	call 08db5h
+	call place_mark_de_07
 pop_iy:
 	jp pop_3
 ; B5A4h. Clears the IY slot and pops the saved registers.
@@ -3025,7 +3027,7 @@ drop_iy:
 	push bc
 	push iy
 	pop hl
-	call call_6e6c_07
+	call erase_mine_07
 	jr pop_iy
 ; B5AFh. Returns carry when the box in HL and DE overlaps the alternate box.
 box_hit:
@@ -3059,10 +3061,10 @@ abs_l:
 ; B5CCh. Returns Z with the player box in HL and DE.
 ; hidden set returns NZ, unless CA8Dh is set.
 ply_box:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	jr nz,not_0a
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00bh
 	jr z,do_f2
 	cp 00ch
@@ -3087,7 +3089,7 @@ do_f2:
 	ret
 add_l:
 	push af
-	ld a,(0cb43h)
+	ld a,(pose_dy)
 	add a,l
 	ld l,a
 	call cb_28
@@ -3117,7 +3119,7 @@ e_29:
 	ret
 ; B624h. op_id below 0Ch picks the player size.
 de_op:
-	ld a,(0cb01h)
+	ld a,(op_id)
 	cp 00ch
 	jr nc,ret_nz
 	call dispatch_a
@@ -3135,7 +3137,7 @@ de_1c:
 de_06:
 	call hl_pos
 	ld de,00e06h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	cp 003h
 	jr nc,clr_a
 	ld de,0080dh
@@ -3154,10 +3156,10 @@ de_10:
 	ret
 ; B670h. Pager 0Ah screens 0Bh, 0Ch, 10h, and 11h skip the hidden test.
 wide_0a:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	jr nz,chk_32
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00bh
 	jr z,do_90
 	cp 00ch
@@ -3173,14 +3175,14 @@ chk_32:
 do_90:
 	call de_op2
 	push af
-	ld a,(0cb43h)
+	ld a,(pose_dy)
 	add a,l
 	ld l,a
 	pop af
 	ret
 ; B69Bh. op_id below 0Ch picks the second size.
 de_op2:
-	ld a,(0cb01h)
+	ld a,(op_id)
 	cp 00ch
 	jr nc,ret_nz
 	call dispatch_a
@@ -3188,10 +3190,10 @@ de_op2:
 	defw de_08,de_14,de_08,de_08,de_08,de_10
 ; B6BDh. L is pos_y minus 0Ch and DE is 0508h.
 de_08:
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	sub 00ch
 	ld l,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	ld h,a
 	ld de,00508h
 	xor a
@@ -3203,14 +3205,14 @@ add_43:
 	jp nz,ret_nz
 	call de_op3
 	push af
-	ld a,(0cb43h)
+	ld a,(pose_dy)
 	add a,l
 	ld l,a
 	pop af
 	ret
 ; B6DEh. op_id below 0Ch picks the third size.
 de_op3:
-	ld a,(0cb01h)
+	ld a,(op_id)
 	cp 00ch
 	jp nc,ret_nz
 	call dispatch_a
@@ -3229,16 +3231,16 @@ de_88:
 ; B70Fh. dir picks a word at off_72 and adds it to the position. DE starts at 0204h.
 off_dir:
 	ld de,00204h
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	ld hl,off_72
 	add a,a
 	call add_hl_a
 	call word_hl
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	add a,l
 	ld l,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	add a,h
 	ld h,a
 	xor a
@@ -3297,10 +3299,10 @@ cell_iy:
 	ld a,(iy+000h)
 	or a
 	jp z,ret_nz
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp (iy+004h)
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp (iy+005h)
 	ret nz
 wide_30:
@@ -3326,7 +3328,7 @@ gfx_iy:
 	or a
 	jp z,ret_nz
 	ld d,004h
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,cmp_d
 	dec d
@@ -3334,7 +3336,7 @@ gfx_iy:
 	and a
 	jr nz,cmp_d
 	dec d
-	ld a,(0ca65h)
+	ld a,(near_id)
 	ld d,002h
 	and a
 	jr nz,cmp_d
@@ -3343,7 +3345,7 @@ cmp_d:
 	ld a,e
 	cp d
 	jp nz,ret_nz
-	ld de,(0ca50h)
+	ld de,(cell0)
 	ld a,e
 	cp (iy+004h)
 	ret nz
@@ -3367,7 +3369,7 @@ slot_76:
 	or a
 	jp z,ret_nz
 	ld b,004h
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,cmp_b
 	dec b
@@ -3375,7 +3377,7 @@ slot_76:
 	or a
 	jr nz,cmp_b
 	dec b
-	ld a,(0ca65h)
+	ld a,(near_id)
 	or a
 	jr nz,cmp_b
 	dec b
@@ -3383,10 +3385,10 @@ cmp_b:
 	ld a,b
 	cp (ix+000h)
 	ret nz
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp (ix+004h)
 	ret nz
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp (ix+005h)
 	ret nz
 	ld a,(ix+002h)
@@ -3406,7 +3408,7 @@ cb_44:
 	ld a,(0cb46h)
 	cp 004h
 	jp c,ret_nz
-	ld a,(0cb0eh)
+	ld a,(dir)
 	dec a
 	add a,a
 	add a,a
@@ -3420,11 +3422,11 @@ cb_44:
 	inc hl
 	ld h,(hl)
 	ld l,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	add a,l
 	ld l,a
 add_h:
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	add a,h
 	ld h,a
 	xor a
@@ -3437,7 +3439,7 @@ at_f8:
 	ld a,(0dff8h)
 	or a
 	jp z,ret_nz
-	ld a,(0ca61h)
+	ld a,(pic_variant)
 	or a
 	jp z,ret_nz
 	dec a
@@ -3462,16 +3464,16 @@ at_fe:
 	ret
 ; B8BBh. HL is pos_y and pos_x, and A is 0.
 hl_pos:
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	ld l,a
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	ld h,a
 	xor a
 ret_0:
 	ret
 ; B8C5h. Builds the CE00h box from the kind table.
 box_ce:
-	ld de,(0ca50h)
+	ld de,(cell0)
 	ld a,(ix+000h)
 	and 07fh
 	cp 010h
@@ -3504,7 +3506,7 @@ box_14:
 	jr use_t
 ; B90Ah. Kinds at least 10h use the second table.
 box_10:
-	ld de,(0ca50h)
+	ld de,(cell0)
 de_iy:
 	ld a,(ix+000h)
 	and 07fh
@@ -3526,7 +3528,7 @@ use_t:
 not_08:
 	call page_6000_0c
 	push de
-	call 07e35h
+	call bank_0c.try_80
 	pop de
 	call after_123_a000_07
 	jr c,ret_1
@@ -3571,7 +3573,7 @@ ret_1:
 	ret
 ; B97Ah. Builds the D800h box for kinds 3 through 9.
 box_d8:
-	ld de,(0ca50h)
+	ld de,(cell0)
 	ld a,(ix+000h)
 	sub 003h
 	jr c,ret_1
@@ -3601,7 +3603,7 @@ iy_3:
 	jr have_t
 ; B9B5h. The cell box for kinds 3 through 6.
 cell_3:
-	ld de,(0ca50h)
+	ld de,(cell0)
 join_d:
 	ld a,(ix+000h)
 	cp 003h
@@ -3614,7 +3616,7 @@ have_t:
 	ld a,(ix+016h)
 	and a
 	jr z,ret_1
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	and a
 	jr z,xy_eq
 	ld a,(ix+012h)
@@ -3777,7 +3779,7 @@ scan_all:
 	jr c,pop_ix
 	call pg_04
 	jr c,pop_ix
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	or a
 	jr nz,no_76
 	call scan_collapse
@@ -3789,7 +3791,7 @@ pop_ix:
 	ret
 ; BB55h. Walks the eight slots at CC00h and returns carry on a hit.
 scan_00:
-	ld ix,0cc00h
+	ld ix,plastics
 	ld b,008h
 n_00:
 	exx
@@ -3808,7 +3810,7 @@ sk_00:
 	ret
 ; BB71h. Walks the 30h slots at CC80h and returns carry on a hit.
 scan_80:
-	ld ix,0cc80h
+	ld ix,mines
 	ld b,030h
 n_80:
 	exx
@@ -3846,7 +3848,7 @@ sk_76:
 	ret
 ; BBA9h. Walks the eight marks at DF80h and returns carry on a hit.
 scan_df:
-	ld ix,0df80h
+	ld ix,marks
 	ld b,008h
 n_df:
 	exx
@@ -3865,7 +3867,7 @@ sk_df:
 	ret
 ; BBC5h. Walks the four pins at D7C0h. Carry when one hits the box.
 pin_4:
-	ld ix,0d7c0h
+	ld ix,pins
 	ld b,004h
 n_pin:
 	exx
@@ -3884,7 +3886,7 @@ sk_pin:
 	ret
 ; BBE1h. Walks the two collapse slots at E070h. A zero first byte is empty.
 scan_collapse:
-	ld ix,0e070h
+	ld ix,collapse_slots
 	ld b,002h
 n_collapse:
 	ld a,(ix+000h)
@@ -3907,10 +3909,10 @@ miss_e:
 	ret
 ; BC03h. Pager 0Ah and screen 0Eh use DE of 2018h and HL of 6080h.
 pg_0e:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 00ah
 	jr nz,miss_e
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 00eh
 	jr nz,miss_e
 	exx
@@ -3943,7 +3945,7 @@ hit_83:
 	ld hl,call_recs
 n_83:
 	push hl
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp (hl)
 	jr nz,nxt_83
 	inc hl
@@ -3952,22 +3954,22 @@ n_83:
 	jr z,nxt_83
 	cp 0ffh
 	jr nz,fe_83
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 018h
 	jr nz,nxt_83
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	dec a
 	jr nz,nxt_83
 	jr got_83
 fe_83:
 	cp 0feh
 	jr nz,id_83
-	ld a,(0ca76h)
+	ld a,(gfx_id)
 	cp 02eh
 	jr nz,nxt_83
 	jr got_83
 id_83:
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp (hl)
 	jr nz,nxt_83
 got_83:
@@ -4003,7 +4005,7 @@ nxt_83:
 	ret
 ; BC95h. Walks the eight slots at D500h. Carry when one hits the box.
 scan_d5:
-	ld ix,0d500h
+	ld ix,doors
 	ld b,008h
 n_d5:
 	ld a,(ix+000h)
@@ -4041,10 +4043,10 @@ y_08:
 	ret
 ; BCD1h. Pager 13h and screen 4 try three boxes from tab_fc.
 pg_134:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 013h
 	jr nz,miss_4
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 004h
 	jr nz,miss_4
 	ld b,003h
@@ -4072,7 +4074,7 @@ tab_fc:
 	defb 024h,012h,040h,0a2h,024h,010h,060h,050h,01ch,010h,0b8h,04ch
 ; BD08h. Pager 4 uses the screen list and returns carry on a hit.
 pg_04:
-	ld a,(0ca4ah)
+	ld a,(pager_index)
 	cp 004h
 	jr nz,miss_4
 	call list_sc
@@ -4100,7 +4102,7 @@ list_sc:
 	exx
 	ld hl,w_62
 	exx
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 017h
 	ret z
 	exx
@@ -4139,10 +4141,10 @@ hit_78:
 	ld a,(ix+000h)
 	or a
 	jr z,miss_c
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp (ix+004h)
 	jr nz,miss_c
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp (ix+005h)
 	jr nz,miss_c
 	ld a,(ix+002h)
@@ -4162,10 +4164,10 @@ hit_a1:
 	ld a,(ix+000h)
 	or a
 	jr z,miss_c
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp (ix+004h)
 	jr nz,miss_c
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp (ix+005h)
 	jr nz,miss_c
 	ld a,(ix+002h)
@@ -4182,11 +4184,11 @@ hit_c8:
 	ld a,(ix+000h)
 	or a
 	jr z,miss_c
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp (ix+004h)
 	jr nz,miss_c
 y_c8:
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp (ix+005h)
 	jr nz,miss_c
 	ld a,(ix+002h)
@@ -4203,10 +4205,10 @@ hit_df:
 	ld a,(ix+000h)
 	or a
 	jr z,miss_c
-	ld a,(0ca50h)
+	ld a,(cell0)
 	cp (ix+004h)
 	jr nz,miss_c
-	ld a,(0ca51h)
+	ld a,(cell1)
 	cp (ix+005h)
 	jr nz,miss_c
 	ld a,(ix+002h)
@@ -4249,10 +4251,10 @@ nc_ret:
 	ret
 ; BE40h. Screen 8 clears matching actors at CB80h when D800h is kind 2, D816h is set, and D801h is below 0Ah.
 scr_8:
-	ld a,(0d800h)
+	ld a,(bosses)
 	cp 002h
 	ret nz
-	ld a,(0ca4bh)
+	ld a,(screen_id)
 	cp 008h
 	ret nz
 	ld a,(0d816h)
@@ -4263,7 +4265,7 @@ scr_8:
 	ret nc
 	call near_y
 	call arm_16
-	ld ix,0cb80h
+	ld ix,shots
 	ld b,006h
 n_63:
 	push bc
@@ -4291,14 +4293,14 @@ pass_6:
 	ret
 ; BE8Eh. B is pos_x minus 4 and C is pos_y. A hit jumps to 08DBDh.
 near_y:
-	ld a,(0cb05h)
+	ld a,(pos_x)
 	sub 004h
 	ld b,a
-	ld a,(0cb03h)
+	ld a,(pos_y)
 	ld c,a
 	call dist_c
 	ret nc
-	jp 08dbdh
+	jp arm_h14_07
 ; BE9Fh. Measures D803h against C. Carry when B falls in the looked-up span.
 dist_c:
 	ld a,(0d803h)
@@ -4346,7 +4348,7 @@ arm_16:
 	ld a,(0d816h)
 	and a
 	ret z
-	ld a,(0df80h)
+	ld a,(marks)
 	and a
 	ret z
 	ld a,(0df87h)
@@ -4428,7 +4430,7 @@ loop_74:
 	ld hl,beam_step
 	ld (hl),000h
 n_74:
-	call 07f25h
+	call bank_0c.page_38
 chk_ff:
 	ld a,(beam_step)
 	cp 0ffh

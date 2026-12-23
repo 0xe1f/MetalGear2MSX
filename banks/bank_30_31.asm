@@ -1,6 +1,6 @@
 ; Pair 30/31 at 8000h / A000h. page_pair_30 maps it (fixed addresses read from banks 1-3 and bank 09).
 ; The whole pair is one event database: trigger lists (match_5, take_rec), roll tables (rec_roll), the flag-to-script table find_24 searches, and the dialogue scripts they point at.
-; Text grammar (fill_e220 and step_e22 in bank 01; the pair 32/33 texts use the same one):
+; Text grammar (fill_text_box and step_e22 in bank 01; the pair 32/33 texts use the same one):
 ; An optional type byte below 4 starts a text (type_fast, type_slow, or none for medium). The next byte is the speaker (speaker_holly and the other ids in banks/font.inc). The other bytes are the dialogue font, and text "..." emits them, kanji included. Inside a script those speaker ids print the name from table_b3fa. What the box controls do is commented on their definitions.
 
 ; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table walk_8000 indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists walk_30 runs; 800Ch is the table of 24h script words find_24 searches; 800Eh is a trigger list word_800e returns; 8010h, 8012h and 8014h are the trigger lists seq_pick runs; 8016h is the script rows_09 hands to bank 09.

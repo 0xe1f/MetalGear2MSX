@@ -1860,11 +1860,11 @@ tiles_1bpp_bc07:
 	defb %00000000
 	defb %00000000
 	defb %00000000
-; BC0Fh. 7 bytes that no traced table reaches.
-unrefd_bc0f:
+; BC0Fh. Bank tail: from here to BFFFh this is the end of bank 3Dh, inside a packed picture (game-notes "Bank tails").
+tail_bc0f:
 	defb 033h,032h,022h,021h,01eh,0eeh,0eeh
-; BC16h. 75-byte VRAM stream (same control bytes as unpack_vram) that no traced code reaches.
-unrefd_bc16:
+; BC16h. The rest of the bank 3Dh tail. It reads as a VRAM stream because it is the end of one.
+tail_bc16:
 	defb 037h,000h			; 55 x 00h
 	defb 089h			; copy 9
 	defb 004h,052h,032h,022h,021h,011h,0eeh,0eeh
