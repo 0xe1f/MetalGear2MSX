@@ -370,7 +370,7 @@ equipped_item:       equ 0xCB21
 ; Equipped weapon. Index of the 4-byte BCD record at D600h. 0 = none.
 ; Names are in weapon.inc. weapon_confirm copies menu_item here.
 ; Bank 2 dispatches jt_800c on it (24 entries). IX is the CB80h actor.
-; h7_d stores the handgun. A pin kind of 01h fills that same slot.
+; h7_d stores the handgun. pin_handgun fills that same slot.
 ; clear_held leaves the handgun and the
 ; submachine gun selected, and clears any other id whose count is 0.
 equipped_weapon:     equ 0xCB20

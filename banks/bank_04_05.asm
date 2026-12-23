@@ -1377,7 +1377,7 @@ de_daa0:
 ; kind_mask_z3f with frame at or above 8 uses AD6Ch. kind_guard_green with frame 12h uses
 ; AD89h. kind_guard_sleep with frame at or above 14h uses the timer low bits at
 ; ADE2h. field_17 clear, boss_night_sight, or field_17 odd keeps that list. Kind
-; 6, kind_guard_sleep, or boss_pettrovich compares hits with 18h. Any other kind compares it
+; byte 6 (kind_guard_4f16, or boss_red_blaster on D800), kind_guard_sleep, or boss_pettrovich compares hits with 18h. Any other kind compares it
 ; with 8. Below the limit uses AE38h, and at or above it uses AE35h.
 ; The stream is unpacked at DE. kind_mask_prison with frame 8 also zeros 8 bytes
 ; at DAA8h and 28h bytes at DAB8h.
@@ -1962,25 +1962,26 @@ mark_st:
 	ld (hl),001h
 	jr clr_kind
 ; 8BF1h. The timer counts down and returns until it hits 0. boss_black_color
-; uses 23h, boss_running_man uses 24h, boss_predator uses 29h, and
-; boss_grey_fox uses 2Dh. Any other kind returns. sfx_item_drop and pos_m8
-; run, then the kind is cleared. Clearing boss_grey_fox stores boss_big_boss
-; at D840h. Clearing boss_night_sight stores boss_pettrovich at D820h.
+; drops pin_card2, boss_running_man drops pin_card3, boss_predator drops
+; pin_card8, and boss_grey_fox drops pin_cartridge. Any other kind returns.
+; sfx_item_drop and pos_m8 run, then the kind is cleared. Clearing
+; boss_grey_fox stores boss_big_boss at D840h. Clearing boss_night_sight
+; stores boss_pettrovich at D820h.
 timer_42:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,(ix+actor.kind)
 	cp boss_black_color
-	ld c,023h
+	ld c,pin_card2
 	jr z,stub_c
-	inc c
+	inc c                       ; pin_card3
 	cp boss_running_man
 	jr z,stub_c
 	cp boss_predator
-	ld c,029h
+	ld c,pin_card8
 	jr z,stub_c
 	cp boss_grey_fox
-	ld c,02dh
+	ld c,pin_cartridge
 	ret nz
 stub_c:
 	call sfx_item_drop
@@ -6416,7 +6417,7 @@ byte_10:
 	dec hl
 	inc (hl)
 	jp call_a000_0b
-; AA64h. The next byte counts down. At 0 the first byte is cleared, 7AC0h runs with C of 28h and DE of 6070h, D4EBh becomes 1, and the jump is to sfx_item_drop.
+; AA64h. The next byte counts down. At 0 the first byte is cleared, 7AC0h runs with C of pin_card7 and DE of 6070h, D4EBh becomes 1, and the jump is to sfx_item_drop.
 byte_42:
 	ex de,hl
 	inc hl
@@ -6424,7 +6425,7 @@ byte_42:
 	ret nz
 	dec hl
 	ld (hl),000h
-	ld c,028h
+	ld c,pin_card7
 	ld de,06070h
 	call 07ac0h
 	ld a,001h

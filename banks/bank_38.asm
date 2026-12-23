@@ -425,14 +425,59 @@ beam_recs:
 	defb 096h,08fh,022h,002h
 	defb 04bh,0a0h,002h,01eh
 	defb 08bh,0a0h,002h,01eh
-; A67Eh. Byte table. byte_67e returns the byte at A. A is the pin kind
-; minus 1. Index 0 is 30h, the handgun. Index 30h is FFh, pin kind 31h,
-; and the only FFh: add_ammo, not a count of its own.
+; A67Eh. One BCD count per pin kind, index = kind minus 1.
+; byte_67e returns the byte at A. pin_ammo is the only FFh: add_ammo
+; runs instead of adding a count to that slot. Names are in pin.inc.
 bytes_a67e:
-	defb 030h,030h,015h,000h,006h,005h,005h,005h,001h,005h,005h,001h,005h,001h,001h,001h
-	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
-	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
-	defb 0ffh
+	defb 030h                       ; pin_handgun
+	defb 030h                       ; pin_smg
+	defb 015h                       ; pin_grenade
+	defb 000h                       ; pin_empty4
+	defb 006h                       ; pin_stinger
+	defb 005h                       ; pin_remote
+	defb 005h                       ; pin_plastic
+	defb 005h                       ; pin_mine
+	defb 001h                       ; pin_camo
+	defb 005h                       ; pin_gas
+	defb 005h                       ; pin_mouse
+	defb 001h                       ; pin_lighter
+	defb 005h                       ; pin_empty13
+	defb 001h                       ; pin_suppressor
+	defb 001h                       ; pin_cigarettes
+	defb 001h                       ; pin_binoculars
+	defb 001h                       ; pin_night
+	defb 001h                       ; pin_mask
+	defb 001h                       ; pin_armor
+	defb 001h                       ; pin_empty6
+	defb 001h                       ; pin_oxygen
+	defb 001h                       ; pin_detector
+	defb 001h                       ; pin_glider
+	defb 001h                       ; pin_cardboard
+	defb 001h                       ; pin_bucket
+	defb 001h                       ; pin_medicine
+	defb 001h                       ; pin_tape
+	defb 001h                       ; pin_snake_egg
+	defb 001h                       ; pin_owl_egg
+	defb 001h                       ; pin_brooch
+	defb 001h                       ; pin_red
+	defb 001h                       ; pin_blue
+	defb 001h                       ; pin_green
+	defb 001h                       ; pin_card1
+	defb 001h                       ; pin_card2
+	defb 001h                       ; pin_card3
+	defb 001h                       ; pin_card4
+	defb 001h                       ; pin_card5
+	defb 001h                       ; pin_card6
+	defb 001h                       ; pin_card7
+	defb 001h                       ; pin_card8
+	defb 001h                       ; pin_card9
+	defb 001h                       ; pin_spray
+	defb 001h                       ; pin_empty30
+	defb 001h                       ; pin_cartridge
+	defb 001h                       ; pin_ration1
+	defb 001h                       ; pin_ration2
+	defb 001h                       ; pin_ration3
+	defb 0ffh                       ; pin_ammo
 ; A6AFh. Fifty words. word_gfx returns the word at 2*A (VRAM positions).
 words_a6af:
 	defw 00080h,02080h,04080h,018b0h,05080h,06080h,07080h,08080h
@@ -838,7 +883,7 @@ stream_ad3c:
 	defb 007h,04ch			; 7 x 4Ch
 	defb 009h,04eh			; 9 x 4Eh
 	defb 000h				; end
-; AD55h. Picture for kind 6, the Zanzibar 4F sheet-16 actor. Stream for unpack: 23 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD55h. unpack_fr's stream for kind byte 6. spr_kind draws a D800 actor through it, so this is boss_red_blaster. The 4F soldier (kind_guard_4f16) is drawn by act_18 from the guard picture. Stream for unpack: 23 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad55:
 	defb 082h			; copy 2
 	defb 00dh,003h
@@ -874,7 +919,7 @@ stream_ad75:
 	defb 010h,007h			; 16 x 07h
 	defb 010h,049h			; 16 x 49h
 	defb 000h				; end
-; AD89h. Stream for unpack: 26 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD89h. unpack_fr's stream for kind byte 8, so boss_pettrovich. kind_guard_green frame 12h uses it too. kind_guard_4f02 walks with the guard picture. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad89:
 	defb 085h			; copy 5
 	defb 007h,00bh,007h,007h,00bh
@@ -887,7 +932,7 @@ stream_ad89:
 	defb 00ah,048h			; 10 x 48h
 	defb 006h,04ch			; 6 x 4Ch
 	defb 000h				; end
-; ADA3h. Stream for unpack: 26 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ADA3h. unpack_fr's stream for kind byte 9, so boss_grey_fox. kind_guard_4f08 walks with the guard picture. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ada3:
 	defb 081h			; copy 1
 	defb 00dh
@@ -1539,11 +1584,11 @@ spawn_list_b18f:
 	defb kind_guard,08bh,013h,035h,080h
 	defb kind_guard,046h,0adh,036h,002h
 	defb kind_guard,0aeh,00fh,047h,043h
-	defb kind_unknown_08,08eh,02eh,017h,084h
-	defb kind_unknown_09,034h,08eh,028h,085h
+	defb kind_guard_4f02,08eh,02eh,017h,084h	; screen 02h, cell (1,7). field_11 4.
+	defb kind_guard_4f08,034h,08eh,028h,085h	; screen 08h, cell (2,8). field_11 5.
 	defb kind_guard,07dh,036h,028h,006h
 	defb kind_child_room,0b4h,0a6h,025h,00bh
-	defb kind_unknown_06,0b0h,010h,057h,007h	; Zanzibar 4F sheet 16. Soldier routine, own picture.
+	defb kind_guard_4f16,0b0h,010h,057h,007h	; screen 16h, cell (5,7). field_11 7. Guard picture.
 	defb kind_camera,000h,000h,000h,000h	; track 0. Screen 15h, the right wall.
 	defb kind_camera,000h,000h,000h,001h	; track 1. Screen 0Dh.
 	defb kind_guard_sleep,017h,04ch,038h,000h

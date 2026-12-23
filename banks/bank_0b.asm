@@ -1453,7 +1453,7 @@ clr_40:
 	xor a
 	ld (ix+000h),a
 	ret
-; AA80h. Pager 12h, screen 8, jumps to 6C77h. Otherwise marks the actor kind 6, stores dir in byte 0Bh, and jumps to 6A7Fh.
+; AA80h. The remote missile, held_cb's sixth entry. Pager 12h, screen 8, jumps to sfx_refuse. Otherwise stores kind byte 6 on this CB80h slot (the same byte as kind_guard_4f16, a different actor), stores dir in byte 0Bh, and jumps to stub_21.
 kind_6:
 	ld a,(0ca4ah)
 	cp 012h
@@ -1500,7 +1500,7 @@ dir_n:
 	ld a,001h
 	ld (0cacfh),a
 	ret
-; AADAh. Pager 12h, screen 8, jumps to 6C77h. Otherwise marks the actor at CB80h kind 8, aligned to pos_y plus CB43h and to pos_x, and jumps to sfx_squeak.
+; AADAh. Pager 12h, screen 8, jumps to sfx_refuse. Otherwise stores kind byte 8 on the CB80h slot (the same byte as kind_guard_4f02, a different actor), aligned to pos_y plus CB43h and to pos_x, and jumps to sfx_squeak.
 ; This is held_cb's weapon_mouse (Jerry 2) entry.
 kind_8:
 	ld a,(0ca4ah)

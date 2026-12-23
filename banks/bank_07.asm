@@ -2889,7 +2889,7 @@ cap_a:
 	ret nz
 	ld (ix+013h),0fdh
 	ret
-; B4A3h. Kinds 6, 8, and 0Ah use C of 18h. The others use 8.
+; B4A3h. Kind bytes 6, 8, and 0Ah use C of 18h. On CE00 those are kind_guard_4f16, kind_guard_4f02, and kind_guard_sleep. On D800 they are boss_red_blaster, boss_pettrovich, and boss_big_boss. The others use 8.
 ; hits still at least that high plays song 48h. Otherwise song 4Eh.
 kind_c:
 	ld a,(ix+000h)

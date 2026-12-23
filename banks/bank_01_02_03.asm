@@ -2239,8 +2239,9 @@ stub_03:
 	ld a,003h
 	jr stub_jp3
 ; 6C3Bh. Song 42h. A pin has just been placed. timer_42 plays it as
-; kinds 3, 4, 7, and 9 are cleared (pin kinds 23h, 24h, 29h, and 2Dh).
-; byte_42 plays it when a script drops pin kind 28h. Taking the pin
+; boss_black_color, boss_running_man, boss_predator, and boss_grey_fox
+; are cleared (pin_card2, pin_card3, pin_card8, and pin_cartridge).
+; byte_42 plays it when a script drops pin_card7. Taking the pin
 ; is sfx_pickup.
 sfx_item_drop:
 	ld a,042h
@@ -6651,8 +6652,9 @@ byte_67e:
 	ld hl,bank_38.bytes_a67e
 	call lookup_byte
 	jr word_ret
-; 87F4h. Page bank 38. gfx_id 11h and A in 2Dh..2Fh forces A to 31h.
-; Return the word at A6AFh + 2*A through banks 1-3.
+; 87F4h. Page bank 38. A is the pin kind minus 1. In the freezer
+; (gfx_id 11h) pin_ration1, pin_ration2, and pin_ration3 use picture
+; index 31h. Return the word at A6AFh + 2*A through banks 1-3.
 word_gfx:
 	call page_a000_38
 	ld l,a
@@ -7997,8 +7999,9 @@ pins_gfx:
 	call pin_d77a
 	call draw_pins
 	jr pins_done
-; C, D, and E are the pin bytes. Clear bit 0 of D and of E. C below 23h
-; or at least 2Ah calls call_bb10 first. Carry from place_pin jumps to pin_show.
+; C, D, and E are the pin bytes. Clear bit 0 of D and of E. C below
+; pin_card2, or at least pin_card9, calls call_bb10 first. pin_card2
+; through pin_card8 skip that test. Carry from place_pin jumps to pin_show.
 try_pin:
 	ld a,d
 	and 0feh
@@ -8007,9 +8010,9 @@ try_pin:
 	and 0feh
 	ld e,a
 	ld a,c
-	cp 023h
+	cp pin_card2
 	jr c,try_pin_skip
-	cp 02ah
+	cp pin_card9
 	jr c,try_pin_skip2
 try_pin_skip:
 	push de
@@ -8027,7 +8030,9 @@ try_pin_skip2:
 	ret nc
 	jp pin_show
 ; Find an empty pin at D7C0h, four slots. Store C, E, and D.
-; The fourth byte is 60h, 61h, 62h, or 3Fh when C is 23h, 24h, 29h, or anything else.
+; The fourth byte is 60h, 61h, 62h, or 3Fh when C is pin_card2,
+; pin_card3, pin_card8, or any other kind. 3Fh makes pin_bit skip the
+; D8D8h bit. The three card values set a D7F0h bit instead.
 ; Carry is set when a slot was free.
 place_pin:
 	ld hl,0d7c0h
@@ -8054,14 +8059,14 @@ place_pin_skip:
 	inc l
 	ld a,c
 	ld b,060h
-	cp 023h
+	cp pin_card2
 	jr z,place_pin_skip3
 	ld b,061h
 place_pin_skip2:
-	cp 024h
+	cp pin_card3
 	jr z,place_pin_skip3
 	ld b,062h
-	cp 029h
+	cp pin_card8
 	jr z,place_pin_skip3
 	ld b,03fh
 place_pin_skip3:
@@ -8080,11 +8085,11 @@ note_pin:
 	ld a,c
 	ld hl,0d770h
 	ld bc,0d780h
-	cp 023h
+	cp pin_card2
 	jr z,note_pin_skip
 	ld hl,0d775h
 	ld bc,0d782h
-	cp 029h
+	cp pin_card8
 	ret nz
 note_pin_skip:
 	add a,080h
@@ -15228,8 +15233,8 @@ pin_next:
 	exx
 	djnz pin_lp
 	ret
-; BC7Ch. Pager 12h returns carry clear. A pin kind of 23h, 24h, or 29h
-; returns carry when any mark at DF80h is set. Otherwise carry clear.
+; BC7Ch. Pager 12h returns carry clear. pin_card2, pin_card3, or
+; pin_card8 returns carry when any mark at DF80h is set. Otherwise carry clear.
 pin_live:
 	ld a,(pager_index)
 	cp 012h
@@ -15238,11 +15243,11 @@ pin_live:
 	ld b,004h
 pin_scan:
 	ld a,(hl)
-	cp 023h
+	cp pin_card2
 	jr z,pin_mark
-	cp 024h
+	cp pin_card3
 	jr z,pin_mark
-	cp 029h
+	cp pin_card8
 	jr z,pin_mark
 	ld de,00004h
 	add hl,de
@@ -15273,7 +15278,7 @@ pin_side:
 	jp call_b5cc
 ; BCBAh. kind 0 is empty. Bit 0 of coord_h returns when crouched is set.
 ; (coord_l & FEh) + 10h is L, the pos_y of the box. (coord_h & FEh) + 8
-; is H, the pos_x. DE is 0810h. The screen 0Ah ammo pin was 84h, 2Eh:
+; is H, the pos_x. DE is 0810h. The screen 0Ah pin_ammo was 84h, 2Eh:
 ; Y 94h, X 36h. He overlapped it at pos_y 85h, pos_x 38h.
 pin_xy:
 	ld a,(ix+pin.kind)
@@ -15299,7 +15304,7 @@ pin_xy_skip:
 	ret
 ; BCDFh. Bit 7 of byte 3 set skips open_pin. pin_bit grants the item,
 ; then pin_06a plays sfx_pickup. The zone 00 truck's B1 ration was
-; kind 2Eh at D7C0h: the kind cleared, then D6B4h and its BCD count
+; pin_ration1 at D7C0h: the kind cleared, then D6B4h and its BCD count
 ; became 1, and the song followed once apply_id returned.
 pin_use:
 	push bc
@@ -15418,13 +15423,12 @@ id_lim:
 	cp 032h
 	jr nc,id_32
 ; BD86h. Call slot_one with A-1, then slot_sum and note_held. Call
-; box_open with A-1. Kind 01h is the handgun: A-1 is slot 0, the record
-; at D600h. The screen 09 truck pin did that, and byte 1 became 30h.
-; Kind 31h is the ammo pack: A-1 is 30h, byte_67e returns FFh, and
-; add_ammo fills the handgun and the submachine gun. slot_one also
-; stores 1 at D6C0h, which clr_bcd later clears.
-; A pin kind of 2Eh is the B1 ration: A-1 is slot 2Dh, the 4-byte record
-; at D6B4h (equip_ration1 plus 0Dh).
+; box_open with A-1. pin_handgun is slot 0, the record at D600h.
+; The screen 09 truck pin did that, and byte 1 became 30h.
+; pin_ammo is slot 30h. byte_67e returns FFh, and add_ammo fills the
+; handgun and the submachine gun. slot_one also stores 1 at D6C0h,
+; which clr_bcd later clears.
+; pin_ration1 is slot 2Dh, the 4-byte record at D6B4h.
 apply_id:
 	push af
 	dec a
@@ -15457,9 +15461,8 @@ slot_one:
 	ld (hl),001h
 id_ret:
 	ret
-; BDB3h. C is A. byte_67e returns the addend. FFh is index 30h, pin kind
-; 31h, and the only FFh in that table. It jumps to add_ammo. Any other
-; byte is added to slot C.
+; BDB3h. C is A. byte_67e returns the addend. FFh is pin_ammo, the only
+; FFh in that table. It jumps to add_ammo. Any other byte is added to slot C.
 slot_sum:
 	ld c,a
 	call byte_67e

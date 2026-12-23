@@ -1,0 +1,60 @@
+; Pin kinds in the four slots at D7C0h.
+; Readability only; not emitted. Not in msx.sym.
+; apply_id decrements the kind and uses that as the D600h slot.
+; slot_one sets byte 0. bytes_a67e is the BCD added to byte 1.
+; 01h..0Dh are the weapons. 0Eh is the suppressor, the slot
+; between the weapon records and the equipment records.
+; 0Fh..30h are equipment ids 01h..22h (kind minus 0Eh).
+; 31h is the ammo pack. Its table byte is FFh, so add_ammo runs.
+; Item names are in weapon.inc and equip.inc.
+; The six kinds no list and no drop places are in docs/UNUSED.md.
+
+pin_handgun:         equ 001h        ; weapon_handgun. bytes_a67e adds 30h. The icon is 20h wide.
+pin_smg:             equ 002h        ; weapon_smg. bytes_a67e adds 30h. The icon is 20h wide.
+pin_grenade:         equ 003h        ; weapon_grenade. bytes_a67e adds 15h.
+pin_empty4:          equ 004h        ; weapon_empty4. bytes_a67e adds 0. Nothing places it.
+pin_stinger:         equ 005h        ; weapon_stinger. bytes_a67e adds 06h.
+pin_remote:          equ 006h        ; weapon_remote. bytes_a67e adds 05h.
+pin_plastic:         equ 007h        ; weapon_plastic. bytes_a67e adds 05h.
+pin_mine:            equ 008h        ; weapon_mine. bytes_a67e adds 05h.
+pin_camo:            equ 009h        ; weapon_camo. bytes_a67e adds 01h.
+pin_gas:             equ 00ah        ; weapon_gas. bytes_a67e adds 05h.
+pin_mouse:           equ 00bh        ; weapon_mouse. bytes_a67e adds 05h.
+pin_lighter:         equ 00ch        ; weapon_lighter. bytes_a67e adds 01h.
+pin_empty13:         equ 00dh        ; weapon_empty13. bytes_a67e adds 05h. Nothing places it.
+pin_suppressor:      equ 00eh        ; slot_one stores 1 at suppressor. bytes_a67e adds 1 at D635h.
+pin_cigarettes:      equ 00fh        ; equip_cigarettes. bytes_a67e adds 01h. Nothing places it. init_play fills the slot.
+pin_binoculars:      equ 010h        ; equip_binoculars. bytes_a67e adds 01h.
+pin_night:           equ 011h        ; equip_night. bytes_a67e adds 01h.
+pin_mask:            equ 012h        ; equip_mask. bytes_a67e adds 01h.
+pin_armor:           equ 013h        ; equip_armor. bytes_a67e adds 01h.
+pin_empty6:          equ 014h        ; equip_empty6. bytes_a67e adds 01h. Nothing places it.
+pin_oxygen:          equ 015h        ; equip_oxygen. bytes_a67e adds 01h.
+pin_detector:        equ 016h        ; equip_detector. bytes_a67e adds 01h.
+pin_glider:          equ 017h        ; equip_glider. bytes_a67e adds 01h.
+pin_cardboard:       equ 018h        ; equip_box, the cardboard box. bytes_a67e adds 01h.
+pin_bucket:          equ 019h        ; equip_bucket. bytes_a67e adds 01h.
+pin_medicine:        equ 01ah        ; equip_medicine. bytes_a67e adds 01h.
+pin_tape:            equ 01bh        ; equip_tape. bytes_a67e adds 01h.
+pin_snake_egg:       equ 01ch        ; equip_snake_egg. Afterwards timer_7b_start.
+pin_owl_egg:         equ 01dh        ; equip_owl_egg. Afterwards arm_90, the CA90h frames.
+pin_brooch:          equ 01eh        ; equip_brooch. Nothing places it. g5_c fills the slot.
+pin_red:             equ 01fh        ; equip_red. Afterwards id_14 folds card 1..3 into it.
+pin_blue:            equ 020h        ; equip_blue. Afterwards id_17 folds card 4..6 into it.
+pin_green:           equ 021h        ; equip_green. Afterwards id_1a folds card 7..9 into it.
+pin_card1:           equ 022h        ; equip_card1.
+pin_card2:           equ 023h        ; equip_card2. boss_black_color drops it.
+pin_card3:           equ 024h        ; equip_card3. boss_running_man drops it.
+pin_card4:           equ 025h        ; equip_card4.
+pin_card5:           equ 026h        ; equip_card5.
+pin_card6:           equ 027h        ; equip_card6.
+pin_card7:           equ 028h        ; equip_card7. byte_42 drops it.
+pin_card8:           equ 029h        ; equip_card8. boss_predator drops it.
+pin_card9:           equ 02ah        ; equip_card9.
+pin_spray:           equ 02bh        ; equip_spray.
+pin_empty30:         equ 02ch        ; equip_empty30. Nothing places it.
+pin_cartridge:       equ 02dh        ; equip_cartridge. boss_grey_fox drops it.
+pin_ration1:         equ 02eh        ; equip_ration1, the B1 ration at D6B4h.
+pin_ration2:         equ 02fh        ; equip_ration2.
+pin_ration3:         equ 030h        ; equip_ration3.
+pin_ammo:            equ 031h        ; add_ammo: 50h on the handgun, 60h on the submachine gun.

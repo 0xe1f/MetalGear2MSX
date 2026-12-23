@@ -86,3 +86,29 @@ The alert retag in `phase_gate` writes 1 or 2. Nothing else in the ROM
 names the three ids. They are holes in the kind numbering. No routine,
 picture list, or colour list survives for them, so the ROM does not show
 what they were.
+
+## Pin kinds nothing places
+
+`pin_empty4` (`04h`), `pin_empty13` (`0Dh`), `pin_cigarettes` (`0Fh`),
+`pin_empty6` (`14h`), `pin_brooch` (`1Eh`), and `pin_empty30` (`2Ch`)
+are ids in `banks/pin.inc`. `apply_id` would fill the matching `D600h`
+slot, and `bytes_a67e` has a count for each: 0, `05h`, 1, 1, 1, and 1.
+`pin_cigarettes` would fill `equip_cigarettes`. `pin_brooch` would fill
+`equip_brooch`. The four `empty` ids would fill the menu slots whose
+caption is なにもない.
+
+These were checked, and none of them is passed to `try_pin`:
+- The 4-byte records of `list_tab_b7f2` and of the `near_id` table at
+  `B6FDh`.
+- The 5-byte records of the `gfx_id` table at `B719h` (ids `01h`–`39h`)
+  and of the stair list at `BB03h`.
+- `timer_42`, which drops `pin_card2`, `pin_card3`, `pin_card8`, and
+  `pin_cartridge`.
+- `byte_42`, which drops `pin_card7`.
+
+`list_tab_bb13` is the `CBE0h` screen records, indexed by `pager_index`.
+`fill_cbe` copies three bytes from the matching screen into `CBE0h`.
+`init_play` stores 1 at `D638h` and `D639h`, the cigarette record.
+`g5_c` stores 1 at `D674h` and `D675h`, the brooch record. The counts
+sit in the table. No spawn uses the six kinds. The ROM does not show
+a pickup that was removed.

@@ -2521,9 +2521,9 @@ bc_21:
 	ld bc,00201h
 	jp hmm_1
 ; 70A0h. The CE00h actors inside the nine screens. Fast pigeons, kind 18h,
-; and naval mines are not dots. near_id cuts the walk from 24 slots to 20.
+; and naval mines are not dots. kind_guard_4f02 is not a dot while D441h is set. near_id cuts the walk from 24 slots to 20.
 ; On the zone map field_1b must be 0. In a gfx_id room it must be 1,
-; and kind_unknown_09 is left out of those rooms.
+; and kind_guard_4f08 is left out of those rooms, except gfx_id 18h.
 plot_near:
 	ld ix,0ce00h
 	ld a,(near_id)
@@ -2542,7 +2542,7 @@ ce_n:
 	jr z,ce_nx
 	cp kind_naval_mine
 	jr z,ce_nx
-	cp kind_unknown_08
+	cp kind_guard_4f02
 	jr nz,k_8
 	ld a,(0d441h)
 	and a
@@ -2557,7 +2557,7 @@ k_8:
 	jr nz,ce_nx
 	ld e,a
 	ld a,(ix+actor.kind)
-	cp kind_unknown_09
+	cp kind_guard_4f08
 	ld a,e
 	jr nz,k_9
 	ld a,d
@@ -4541,7 +4541,7 @@ have_c:
 	ld bc,0000fh
 	ldir
 	ret
-; 7DDCh. Walks the 18h actors at CE00h. A kind that passes the bank-4 test is drawn as sprites.
+; 7DDCh. Walks the 18h actors at CE00h. kind_guard_4f02 is not drawn while D441h is set. A kind that passes the bank-4 test is drawn as sprites.
 ; The picture is the word at A808h. anthem_hold set and gfx_id 02h, with a nonzero
 ; frame, draws offset 0: the first frame of that list, facing forward with
 ; the arms at the sides. A zero frame keeps the stride already in A.
@@ -4554,7 +4554,7 @@ act_i:
 	ld c,a
 	and a
 	jr z,act_nx
-	cp 008h
+	cp kind_guard_4f02
 	jr nz,k_ok
 	ld a,(0d441h)
 	and a

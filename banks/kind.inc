@@ -9,10 +9,10 @@ kind_guard_tail:     equ 002h        ; Same picture. step_ce skips him. One spaw
 kind_guard_green:    equ 003h        ; Green beret, same shape as kind_guard_tail. tail_ce arms him at D300h, cell (1,5), when D430h is 1. step_b_run walks while he shares the player's cell and removes him when he leaves. An alert on screen 0Ch rewrites him to kind_guard_tail.
 kind_mask_z3f:       equ 004h        ; Zanzibar 3F sheet 00, cell (1,7). Patrols that cell. The alarm hold skips him. The hit timer writes VDP register 7.
 kind_mask_z3f_2:     equ 005h        ; Zanzibar 3F sheet 10, cell (4,9). Patrols that cell. The alarm hold skips him.
-kind_unknown_06:     equ 006h        ; 06h, 08h, and 09h share kind_guard's handler. The picture list is not his.
+kind_guard_4f16:    equ 006h        ; One soldier, Zanzibar 4F screen 16h, cell (5,7). kind_go and the guard picture (list_a852, list_tab_ba37). kind_c uses the 18h hit line. Was kind_unknown_06.
 kind_mask_prison:    equ 007h        ; Tower rear sheet 0E, cell (4,9). Patrols that cell and pauses facing down. The alarm hold takes him.
-kind_unknown_08:     equ 008h
-kind_unknown_09:     equ 009h
+kind_guard_4f02:    equ 008h        ; One soldier, Zanzibar 4F screen 02h, cell (1,7). Same handler and picture as kind_guard. act_18 and plot_near skip him while D441h is set. kind_c uses the 18h hit line. Was kind_unknown_08.
+kind_guard_4f08:    equ 009h        ; One soldier, Zanzibar 4F screen 08h, cell (2,8). Same handler and picture as kind_guard. plot_near leaves him off the radar in a gfx room other than 18h. Was kind_unknown_09.
 kind_guard_sleep:    equ 00ah        ; Zanzibar 4F sheets 0D, 0E, and 12. Three on the beds of each. kind0a_run. With the alert up and on the player's cell, he shifts and becomes kind_guard.
 kind_guard_desert:   equ 00bh        ; No spawn. step_d422. list_tab_ba5f keeps the beret's three red rows and paints the uniform in color B.
 kind_guard_still:   equ 00ch        ; Stands. hook_state8 returns, so he does not patrol. The picture-list word at B9FBh is kind_guard's. mark_lo rewrites him to kind_guard when he shares the player's cell and save_b9dc returns clear. arm_ix stores frame 2 on prison B3 and frame 6 on any other pager. pg4_sp stores him on Zanzibar 4F screens 01h and 06h while phase is below phase_alert, and stores kind_guard once phase is there. spawn_list_b0f1 has one, Zanzibar 1F screen 0Dh, on the upper figure of the left pair. spawn_list_b316 has three (prison B3).

@@ -16,6 +16,7 @@
     INCLUDE "banks/state.inc"
     INCLUDE "banks/weapon.inc"
     INCLUDE "banks/equip.inc"
+    INCLUDE "banks/pin.inc"
     INCLUDE "banks/kind.inc"
     INCLUDE "banks/zone.inc"
     INCLUDE "banks/ix.inc"
