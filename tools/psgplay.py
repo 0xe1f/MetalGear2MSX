@@ -69,6 +69,7 @@ TRACKS: dict[int, str] = {
     0x6A: "zanzibar",     # opening call ends, or end_48 when E257h is set
     0x72: "facility",     # area_music 0Ah, pagers 0 and 1, after the building
     0x82: "anthem",       # gfx_id 02h after the fade; cassette uses 1 through 9
+    0x88: "anthem_ripped",  # the cassette's tenth use, the same tune detuned
     0x74: "alert",         # stub_late, phase set, pager below 11h
     0x7A: "alert_prison",  # stub_late, phase set, pager 11h and above
     0x83: "call",          # h93_0, incoming_call countdown, CA97h set

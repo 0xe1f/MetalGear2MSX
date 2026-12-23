@@ -162,30 +162,30 @@ show_0:
 	ld bc,0d850h
 	call hmmm_from_other
 	jp row_8
-; A196h. Dispatches CAFbh. Five handlers.
+; A196h. Dispatches title_anim_step. Five handlers.
 go_fb:
-	ld a,(0cafbh)
+	ld a,(title_anim_step)
 	call dispatch_a
 	defw set_0d, wipe_fd, reload_d, wipe_e, wipe_end
-; A1A6h. Stores 0Dh at CAFCh, 1 at CAFDh and CAFAh, then advances CAFbh.
+; A1A6h. Stores 0Dh at title_anim_rows, 1 at title_anim_wait and title_anim_on, then advances title_anim_step.
 set_0d:
 	ld a,00dh
-	ld (0cafch),a
+	ld (title_anim_rows),a
 	ld a,001h
-	ld (0cafdh),a
-	ld (0cafah),a
-; A1B3h. Advances CAFbh.
+	ld (title_anim_wait),a
+	ld (title_anim_on),a
+; A1B3h. Advances title_anim_step.
 next_fb:
-	ld hl,0cafbh
+	ld hl,title_anim_step
 	inc (hl)
 	ret
-; A1B8h. Counts CAFDh down, then CAFCh. Zero copies (0, 0) to (40h, 14h). A wrap stores 10h at CAFCh.
+; A1B8h. Counts title_anim_wait down, then title_anim_rows. Zero copies (0, 0) to (40h, 14h). A wrap stores 10h at title_anim_rows.
 wipe_fd:
-	ld hl,0cafdh
+	ld hl,title_anim_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0cafch
+	ld hl,title_anim_rows
 	dec (hl)
 	ld a,(hl)
 	inc a
@@ -196,23 +196,23 @@ wipe_fd:
 	jp band_c
 wipe_fd_skip:
 	ld a,010h
-	ld (0cafch),a
+	ld (title_anim_rows),a
 	jr next_fb
-; A1DAh. Counts CAFCh down. Zero stores 0Dh there and advances CAFbh.
+; A1DAh. Counts title_anim_rows down. Zero stores 0Dh there and advances title_anim_step.
 reload_d:
-	ld hl,0cafch
+	ld hl,title_anim_rows
 	dec (hl)
 	ret nz
 	ld a,00dh
-	ld (0cafch),a
+	ld (title_anim_rows),a
 	jr next_fb
-; A1E6h. Counts CAFDh down, then CAFCh. Zero copies BC00h to (40h, D0h), size 0D18h. A wrap stores 1Ch.
+; A1E6h. Counts title_anim_wait down, then title_anim_rows. Zero copies BC00h to (40h, D0h), size 0D18h. A wrap stores 1Ch.
 wipe_e:
-	ld hl,0cafdh
+	ld hl,title_anim_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0cafch
+	ld hl,title_anim_rows
 	dec (hl)
 	ld a,(hl)
 	inc a
@@ -223,15 +223,15 @@ wipe_e:
 	jp band_c
 wipe_e_skip:
 	ld a,01ch
-	ld (0cafch),a
+	ld (title_anim_rows),a
 	jr next_fb
-; A208h. Counts CAFDh down, then CAFCh. Zero copies (1Ah, 0) to (69h, 14h). A wrap calls stub_90, draws the list, and clears CAFAh.
+; A208h. Counts title_anim_wait down, then title_anim_rows. Zero copies (1Ah, 0) to (69h, 14h). A wrap calls stub_90, draws the list, and clears title_anim_on.
 wipe_end:
-	ld hl,0cafdh
+	ld hl,title_anim_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0cafch
+	ld hl,title_anim_rows
 	dec (hl)
 	ld a,(hl)
 	inc a
@@ -244,7 +244,7 @@ wipe_end_skip:
 	call stub_90
 	call row_8
 	xor a
-	ld (0cafah),a
+	ld (title_anim_on),a
 	ret
 ; A22Eh. Draws the list at HL. FFh ends it. Each pair is an 8 by 8 LMMM with A = 80h, and the next byte is added to D.
 row_8:
@@ -284,16 +284,16 @@ row_list:
 	defb 0d8h,008h,005h
 	defb 0e0h,008h,008h
 	defb 0ffh
-; A270h. HL, DE, and C are a copy from the other page. The height becomes C minus CAFCh, then a second copy uses twice the original C.
+; A270h. HL, DE, and C are a copy from the other page. The height becomes C minus title_anim_rows, then a second copy uses twice the original C.
 band_c:
 	push bc
 	push hl
 	push hl
-	ld a,(0cafch)
+	ld a,(title_anim_rows)
 	ld h,a
 	ld a,c
 	sub h
-	ld (0cafeh),a
+	ld (title_anim_height),a
 	ld c,a
 	pop hl
 	push de
@@ -307,7 +307,7 @@ band_c:
 	ld a,c
 	add a,a
 	ld c,a
-	ld a,(0cafeh)
+	ld a,(title_anim_height)
 	push af
 	neg
 	add a,c
@@ -316,16 +316,16 @@ band_c:
 	pop af
 	ld c,a
 	jp hmmm_from_other
-; A299h. Dispatches CAFbh. Four handlers.
+; A299h. Dispatches title_anim_step. Four handlers.
 go_fb2:
-	ld a,(0cafbh)
+	ld a,(title_anim_step)
 	call dispatch_a
 	defw call_f0, tick_20, dec_fc, clr_fa
-; A2A7h. Calls bank_0d.pal_load_init and advances CAFbh.
+; A2A7h. Calls bank_0d.pal_load_init and advances title_anim_step.
 call_f0:
 	call bank_0d.pal_load_init
 	jp next_fb
-; A2ADh. Tick bit 0 returns. bank_0d.pal_step_up with DE = pal_white returns when it is nonzero. Otherwise CAFCh becomes 20h.
+; A2ADh. Tick bit 0 returns. bank_0d.pal_step_up with DE = pal_white returns when it is nonzero. Otherwise title_anim_rows becomes 20h.
 tick_20:
 	ld a,(tick)
 	and 001h
@@ -334,20 +334,20 @@ tick_20:
 	call bank_0d.pal_step_up
 	ret nz
 	ld a,020h
-	ld (0cafch),a
+	ld (title_anim_rows),a
 	jp next_fb
-; A2C2h. Counts CAFCh down, then advances CAFbh.
+; A2C2h. Counts title_anim_rows down, then advances title_anim_step.
 dec_fc:
-	ld hl,0cafch
+	ld hl,title_anim_rows
 	dec (hl)
 	ret nz
 	jp next_fb
-; A2CAh. Clears CAFAh.
+; A2CAh. Clears title_anim_on.
 clr_fa:
 	xor a
-	ld (0cafah),a
+	ld (title_anim_on),a
 	ret
-; A2CFh. Dispatches CA2Ch minus 80h. Thirty-eight entries.
+; A2CFh. Dispatches intro_step minus 80h. Thirty-eight entries.
 go_2c:
 	ld a,(intro_step)
 	sub 080h
@@ -369,7 +369,7 @@ open_0:
 	call clear_page
 	call stub_9a
 	jp next_2c
-; A33Ch. While the 10h blit returns carry, it stays. Then CA38h becomes 41h and the CA2Eh count becomes 00C0h.
+; A33Ch. While the 10h blit returns carry, it stays. Then intro_fade_left becomes 41h and the intro_delay count becomes 00C0h.
 arm_c0:
 	call blit_10
 	ret c
@@ -377,7 +377,7 @@ arm_c0:
 	ld hl,000c0h
 	ld (intro_delay),hl
 	jp next_2c
-; A34Ch. While CA38h is counting, it stays. Then it copies the 8070h block, arms the 8000h list, and loads the palette.
+; A34Ch. While intro_fade_left is counting, it stays. Then it copies the 8070h block, arms the 8000h list, and loads the palette.
 step_65:
 	call tick_f
 	ret c
@@ -391,16 +391,16 @@ step_65:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A36Dh. Counts CA2Eh down. Zero advances CA2Ch.
+; A36Dh. Counts intro_delay down. Zero advances intro_step.
 nz_2e:
 	call dec_2e
 	ret nz
 	jr next_2c
-; A373h. While the blit is running and the Y at CA33h is below 38h, it fades the palette. Then CA2Eh becomes 0080h.
+; A373h. While the blit is running and the Y at tile_rows_pos is below 38h, it fades the palette. Then intro_delay becomes 0080h.
 y_38:
 	call blit_10
 	jr nc,y_38_skip
-	ld a,(0ca33h)
+	ld a,(tile_rows_pos)
 	cp 038h
 	ret c
 	ld de,fade_pal_0
@@ -410,11 +410,11 @@ y_38_skip:
 	ld (intro_delay),hl
 	call arm_41
 	jr next_2c
-; A38Fh. While CA38h is above 20h it stays, and at 20h it copies 8070h. Then it clears four rectangles and arms the next list.
+; A38Fh. While intro_fade_left is above 20h it stays, and at 20h it copies 8070h. Then it clears four rectangles and arms the next list.
 step_80:
 	call tick_f
 	jr nc,step_80_skip
-	ld a,(0ca38h)
+	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
 	jp copy_70
@@ -427,7 +427,7 @@ step_80_skip:
 	call vdp_wait
 	call color_f
 	jr next_2c
-; A3B3h. While CA38h is counting, it stays. Then it clears page 0 and arms the list at 85D0h.
+; A3B3h. While intro_fade_left is counting, it stays. Then it clears page 0 and arms the list at 85D0h.
 clr_64:
 	call tick_38
 	ret c
@@ -440,7 +440,7 @@ clr_64:
 	call vdp_wait
 	call color_f
 	jr next_2c
-; A3CFh. While CA38h is counting, it stays. Then it copies 0018h, arms the list at 8700h, and loads that palette.
+; A3CFh. While intro_fade_left is counting, it stays. Then it copies 0018h, arms the list at 8700h, and loads that palette.
 step_6b:
 	call tick_f
 	ret c
@@ -452,12 +452,12 @@ step_6b:
 	ld de,fade_pal_1
 	call arm_pal
 	call color_f
-; A3EAh. Advances CA2Ch.
+; A3EAh. Advances intro_step.
 next_2c:
 	ld hl,intro_step
 	inc (hl)
 	ret
-; A3EFh. Carry fades the palette at 7840h. Then CA2Eh becomes 0080h and CA38h becomes 41h.
+; A3EFh. Carry fades the palette at 7840h. Then intro_delay becomes 0080h and intro_fade_left becomes 41h.
 step_78:
 	call blit_10
 	ld de,fade_pal_1
@@ -466,11 +466,11 @@ step_78:
 	ld (intro_delay),hl
 	call arm_41
 	jr next_2c
-; A403h. While CA38h is above 20h it stays, and at 20h it copies 0018h. Then it clears four rectangles and arms the next list.
+; A403h. While intro_fade_left is above 20h it stays, and at 20h it copies 0018h. Then it clears four rectangles and arms the next list.
 step_6a:
 	call tick_f
 	jr nc,step_6a_skip
-	ld a,(0ca38h)
+	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
 	jp copy_18
@@ -483,7 +483,7 @@ step_6a_skip:
 	call vdp_wait
 	call color_f
 	jr next_2c
-; A427h. While CA38h is counting, it stays. Then it clears page 0 and arms the list at 8EA0h.
+; A427h. While intro_fade_left is counting, it stays. Then it clears page 0 and arms the list at 8EA0h.
 clr_6c:
 	call tick_38
 	ret c
@@ -496,7 +496,7 @@ clr_6c:
 	call vdp_wait
 	call color_f
 	jr next_2c
-; A443h. While CA38h is counting, it stays. Then it copies 0070h, arms the list at 90C0h, and loads that palette.
+; A443h. While intro_fade_left is counting, it stays. Then it copies 0070h, arms the list at 90C0h, and loads that palette.
 step_6f:
 	call tick_f
 	ret c
@@ -510,7 +510,7 @@ step_6f:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A464h. Carry fades the palette at 7A20h. Then CA38h becomes 41h and CA2Eh becomes 0080h.
+; A464h. Carry fades the palette at 7A20h. Then intro_fade_left becomes 41h and intro_delay becomes 0080h.
 step_7a:
 	call blit_10
 	ld de,fade_pal_2
@@ -519,11 +519,11 @@ step_7a:
 	ld hl,00080h
 	ld (intro_delay),hl
 	jp next_2c
-; A479h. While CA38h is above 20h it stays, and at 20h it copies 0070h. Then it clears four rectangles and arms the next list.
+; A479h. While intro_fade_left is above 20h it stays, and at 20h it copies 0070h. Then it clears four rectangles and arms the next list.
 step_6e:
 	call tick_f
 	jr nc,step_6e_skip
-	ld a,(0ca38h)
+	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
 	jp copy_68
@@ -536,7 +536,7 @@ step_6e_skip:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A49Eh. While CA38h is counting, it stays. Then it copies A000h and arms the list at 9A10h with the palette at 7C00h.
+; A49Eh. While intro_fade_left is counting, it stays. Then it copies A000h and arms the list at 9A10h with the palette at 7C00h.
 clr_6d:
 	call tick_38
 	ret c
@@ -550,11 +550,11 @@ clr_6d:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A4BFh. While the blit is running and the Y at CA33h is below 38h, it fades the palette. Then CA2Eh becomes 0080h.
+; A4BFh. While the blit is running and the Y at tile_rows_pos is below 38h, it fades the palette. Then intro_delay becomes 0080h.
 step_73:
 	call blit_10
 	jr nc,step_73_skip
-	ld a,(0ca33h)
+	ld a,(tile_rows_pos)
 	cp 038h
 	ret c
 	ld de,fade_pal_3
@@ -564,11 +564,11 @@ step_73_skip:
 	ld hl,00080h
 	ld (intro_delay),hl
 	jp next_2c
-; A4DCh. While CA38h is above 20h it stays, and at 20h it copies A000h. Then it clears four rectangles and arms the next list.
+; A4DCh. While intro_fade_left is above 20h it stays, and at 20h it copies A000h. Then it clears four rectangles and arms the next list.
 step_72:
 	call tick_f
 	jr nc,step_72_skip
-	ld a,(0ca38h)
+	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
 	jp copy_a0
@@ -581,7 +581,7 @@ step_72_skip:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A501h. While CA38h is counting, it stays. Then it clears page 0 and arms the list at A280h.
+; A501h. While intro_fade_left is counting, it stays. Then it clears page 0 and arms the list at A280h.
 clr_73:
 	call tick_38
 	ret c
@@ -596,20 +596,20 @@ clr_73_loop:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A521h. While CA38h is counting, it stays. Then it calls stub_f6 and advances CA2Ch.
+; A521h. While intro_fade_left is counting, it stays. Then it calls stub_f6 and advances intro_step.
 clr_28:
 	call tick_38
 	ret c
 clr_28_loop:
 	call stub_f6
 	jp next_2c
-; A52Bh. Stores 0 at CA2Ch.
+; A52Bh. Stores 0 at intro_step.
 zero_2c:
 	xor a
 zero_2c_loop:
 	ld (intro_step),a
 	ret
-; A530h. Counts the word at CA2Eh down. Zero is set when it hits 0.
+; A530h. Counts the word at intro_delay down. Zero is set when it hits 0.
 dec_2e:
 	ld bc,(intro_delay)
 	dec bc
@@ -633,28 +633,28 @@ color_f:
 	jp set_color
 ; A551h. Stores the list at HL, the origin at DE, and the delay at A. The index is cleared and the first delay is 1.
 arm_list:
-	ld (0ca31h),hl
-	ld (0ca33h),de
-	ld (0ca36h),a
+	ld (tile_rows_ptr),hl
+	ld (tile_rows_pos),de
+	ld (tile_rows_delay),a
 	xor a
-	ld (0ca37h),a
+	ld (tile_rows_col),a
 	inc a
-	ld (0ca35h),a
+	ld (tile_rows_wait),a
 	ret
 ; A564h. Counts the delay down, then copies one 10h tile from the list. FFh returns clear. FEh steps Y by 18h. FDh stores the next byte at CA34h.
 blit_10:
-	ld hl,0ca35h
+	ld hl,tile_rows_wait
 	dec (hl)
 	ld a,(hl)
 	and a
 	scf
 	ret nz
-	ld a,(0ca36h)
+	ld a,(tile_rows_delay)
 	ld (hl),a
-	ld hl,(0ca31h)
+	ld hl,(tile_rows_ptr)
 	ld a,(hl)
 	inc hl
-	ld (0ca31h),hl
+	ld (tile_rows_ptr),hl
 	ld c,a
 	inc a
 	jr z,blit_10_clear
@@ -672,18 +672,18 @@ blit_10:
 	rrca
 	and 0f0h
 	ld h,a
-	ld a,(0ca37h)
+	ld a,(tile_rows_col)
 	add a,a
 	add a,a
 	add a,a
 	add a,a
-	ld de,(0ca33h)
+	ld de,(tile_rows_pos)
 	add a,d
 	ld d,a
 	ld bc,01010h
 	ld a,0c8h
 	call lmmm
-	ld hl,0ca37h
+	ld hl,tile_rows_col
 	inc (hl)
 	scf
 	ret
@@ -691,24 +691,24 @@ blit_10_skip:
 	ld a,(hl)
 	ld (0ca34h),a
 	inc hl
-	ld (0ca31h),hl
+	ld (tile_rows_ptr),hl
 blit_10_skip2:
 	xor a
-	ld (0ca37h),a
-	ld de,(0ca33h)
+	ld (tile_rows_col),a
+	ld de,(tile_rows_pos)
 	ld a,e
 	add a,018h
 	ld e,a
-	ld (0ca33h),de
+	ld (tile_rows_pos),de
 	scf
 	ret
 blit_10_clear:
 	or a
 	ret
-; A5C5h. CA38h becomes 81h. E900h is cleared and then filled with 0 through 0Eh.
+; A5C5h. intro_fade_left becomes 81h. E900h is cleared and then filled with 0 through 0Eh.
 arm_pal:
 	ld a,081h
-	ld (0ca38h),a
+	ld (intro_fade_left),a
 	ld hl,unpack_buf
 	ld de,0e901h
 	ld bc,00030h
@@ -726,9 +726,9 @@ arm_pal_loop:
 	djnz arm_pal_loop
 	ld (hl),0ffh
 	ret
-; A5E7h. Counts CA38h down. Every 10h steps the palette at E901h toward the bytes at DE and sends it with set_colors.
+; A5E7h. Counts intro_fade_left down. Every 10h steps the palette at E901h toward the bytes at DE and sends it with set_colors.
 fade_pal:
-	ld hl,0ca38h
+	ld hl,intro_fade_left
 	ld a,(hl)
 	and a
 	ret z
@@ -801,14 +801,14 @@ fade_pal_skip4:
 	call set_colors
 	pop af
 	ret
-; A645h. Stores 41h at CA38h.
+; A645h. Stores 41h at intro_fade_left.
 arm_41:
 	ld a,041h
-	ld (0ca38h),a
+	ld (intro_fade_left),a
 	ret
-; A64Bh. Counts CA38h down. Every 8 it calls 090FDh. Zero or a mid-count returns carry.
+; A64Bh. Counts intro_fade_left down. Every 8 it calls 090FDh. Zero or a mid-count returns carry.
 tick_38:
-	ld hl,0ca38h
+	ld hl,intro_fade_left
 	ld a,(hl)
 	and a
 	ret z
@@ -820,9 +820,9 @@ tick_38:
 	call bank_0d.fade_vram_now
 	scf
 	ret
-; A65Ch. Counts CA38h down. Every 8 it calls bank_0d.fade_vram_one with B = 0Fh and HL = F69Eh.
+; A65Ch. Counts intro_fade_left down. Every 8 it calls bank_0d.fade_vram_one with B = 0Fh and HL = F69Eh.
 tick_f:
-	ld hl,0ca38h
+	ld hl,intro_fade_left
 	ld a,(hl)
 	and a
 	ret z
@@ -1751,7 +1751,7 @@ byte_1a_tab:
 ; crawl, and prison B1 with story_has_cartridge set starts at (32h, 52h) on screen 5.
 restart_facing:
 	ld a,003h
-	ld (0caadh),a
+	ld (exterior_colors),a
 	ld a,(pager_index)
 	ld b,a
 	and a
@@ -1761,7 +1761,7 @@ restart_facing:
 	dec a
 	jr nz,byte_1a_tab_skip
 	xor a
-	ld (0caadh),a
+	ld (exterior_colors),a
 byte_1a_tab_skip:
 	ld a,c
 	cp 005h
@@ -2300,9 +2300,9 @@ id_0c:
 st_k:
 	ld (ix+000h),a
 	jp byte_1a_tab_loop2
-; B3E3h. Kind 4. Jumps to B15Ch when CAC9h is set. Otherwise aims with HL 1504h, DE 1604h, and B 17h.
+; B3E3h. Kind 4. Jumps to B15Ch when dark_3f_00 is set. Otherwise aims with HL 1504h, DE 1604h, and B 17h.
 k_04:
-	ld a,(0cac9h)
+	ld a,(dark_3f_00)
 	and a
 	jp nz,byte_1a_tab_loop2
 	ld hl,01504h
@@ -2349,7 +2349,7 @@ x_b0:
 	ld (ix+001h),b
 	ld (ix+00dh),002h
 	jr rra_3
-; B43Dh. Returns unless dir is 1. Walks rec_5 and toggles the byte at CAC9h plus the record index. A set bit jumps to dark_screen_draw_0d, and a clear bit jumps to 7B65h.
+; B43Dh. Returns unless dir is 1. Walks rec_5 and toggles the byte at dark_3f_00 plus the record index. A set bit jumps to dark_screen_draw_0d, and a clear bit jumps to 7B65h.
 scan_cb:
 	ld a,(dir)
 	dec a
@@ -2398,7 +2398,7 @@ id_b:
 	inc hl
 	ld e,(hl)
 	pop hl
-	ld hl,0cac9h
+	ld hl,dark_3f_00
 	ld d,000h
 	add hl,de
 	ld a,(hl)
@@ -3226,7 +3226,7 @@ hit_d12:
 	neg
 	cp 00ch
 	ret
-; B9DCh. Returns carry when field_1b does not match the gate from gfx_id, CA65h, and car_phase. Kind 9 returns carry unless gfx_id is 0 or 18h.
+; B9DCh. Returns carry when field_1b does not match the gate from gfx_id, near_id, and car_phase. Kind 9 returns carry unless gfx_id is 0 or 18h.
 gate_1b:
 	ld a,(gfx_id)
 	ld b,a

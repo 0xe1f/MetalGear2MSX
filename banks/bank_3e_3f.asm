@@ -1046,15 +1046,15 @@ snake_stream_b7bc:
 	defb 020h,000h,000h
 ; FFh filler up to B7FFh.
 	defs 65,0ffh
-; B800h. Debug menu entry, called once a frame by irq_ca05. `or a` / `ret` is the
+; B800h. Debug menu entry, called once a frame by game_step_end. `or a` / `ret` is the
 ; retail patch: carry clear lets the game step run. With the RET at B801h (file offset
-; 7F801h) made a NOP, debug_keys below runs, and carry set makes irq_ca05 skip the step.
+; 7F801h) made a NOP, debug_keys below runs, and carry set makes game_step_end skip the step.
 ; Nothing else reaches B802h to BFFFh. See docs/UNUSED.md, "Debug menu".
 debug_menu:
 	or a
 	ret
-; B802h. The cheat keys, then STOP. STOP stores 1 at CA3Eh and returns carry, which pauses
-; the game. CA3Eh set runs pause_step. Otherwise the warp and music keys run.
+; B802h. The cheat keys, then STOP. STOP stores 1 at dbg_pause and returns carry, which pauses
+; the game. dbg_pause set runs pause_step. Otherwise the warp and music keys run.
 debug_keys:
 	call key_z_loadout
 	call key_x_cards
@@ -1294,7 +1294,7 @@ key_kp_dot:
 	ld a,001h
 	ld (dbg_skip_opening),a
 	ret
-; B95Bh. One paused frame. CA3Eh is the mode: 1 paused, 2 sprite viewer, 3 cursor.
+; B95Bh. One paused frame. dbg_pause is the mode: 1 paused, 2 sprite viewer, 3 cursor.
 ; ESC leaves. In mode 1, TAB opens the viewer, HOME the cursor, 0 to 3 show that VRAM
 ; page, and DOWN and UP scroll with R#23. Carry stays set, so the game does not step.
 pause_step:
@@ -1358,7 +1358,7 @@ pause_page_go:
 	call show_page_3f
 	scf
 	ret
-; B9C4h. ESC. Scroll back to 0, restore the screen and the sprites the viewer replaced, clear CA3Eh, and show vram_page.
+; B9C4h. ESC. Scroll back to 0, restore the screen and the sprites the viewer replaced, clear dbg_pause, and show vram_page.
 pause_leave:
 	ld b,000h
 	ld c,017h
@@ -1387,11 +1387,11 @@ vdp_17_skip:
 	call show_page_3f
 	or a
 	ret
-; BA06h. UP. CA3Fh down.
+; BA06h. UP. dbg_scroll down.
 scroll_dec:
 	dec (hl)
 	jr scroll_set
-; BA09h. DOWN. CA3Fh up. scroll_set writes it to R#23.
+; BA09h. DOWN. dbg_scroll up. scroll_set writes it to R#23.
 scroll_inc:
 	inc (hl)
 scroll_set:
@@ -2069,7 +2069,7 @@ read_status_3f:
 	pop bc
 	ei
 	ret
-; BDFFh. Z fills every weapon and equipment record from full_loadout and sets CA61h, so the HUD is redrawn.
+; BDFFh. Z fills every weapon and equipment record from full_loadout and sets pic_variant, so the HUD is redrawn.
 key_z_loadout:
 	ld a,005h
 	call SNSMAT
@@ -2114,7 +2114,7 @@ key_x_cards:
 	ld bc,0002fh
 	ldir
 	ret
-; BEF8h. INS stores 1 at CA3Ch and DEL 0. Guards do not notice Snake while it is 1
+; BEF8h. INS stores 1 at dbg_unseen and DEL 0. Guards do not notice Snake while it is 1
 ; (near_hold), and Night Sight shows on the radar (boss_dot).
 key_ins_del:
 	ld a,008h
@@ -2172,7 +2172,7 @@ key_r_rations:
 	inc hl
 	ld (hl),060h
 	ret
-; BF50h. The key after - (^ on a Japanese keyboard) clears D700h to D71Fh and sets CAAFh.
+; BF50h. The key after - (^ on a Japanese keyboard) clears D700h to D71Fh and sets ending_on.
 key_caret:
 	ld a,001h
 	call SNSMAT
@@ -2184,6 +2184,6 @@ key_caret:
 	ld bc,0001fh
 	ldir
 	ld a,001h
-	ld (0caafh),a
+	ld (ending_on),a
 	ret
 	defs 149,0ffh

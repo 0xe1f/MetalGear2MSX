@@ -565,7 +565,7 @@ clear_k3:
 	ret z
 	jp run_stub_04
 ; 834Ch. DE is IX+2Eh. zero_kind runs. kind_naval_mine marks one byte at D4F8h
-; from the slot index. kind_guard_desert with phase set clears CA67h and jumps to
+; from the slot index. kind_guard_desert with phase set clears desert_guard_room and jumps to
 ; unpack_intro. Any other kind returns.
 drop_13:
 	call ix_2e
@@ -581,7 +581,7 @@ drop_13:
 	and a
 	ret z
 	xor a
-	ld (0ca67h),a
+	ld (desert_guard_room),a
 	jp unpack_intro
 slot_13:
 	push ix
@@ -646,7 +646,7 @@ frame_05:
 	pop af
 	push af
 	jp page_a000
-; 83CFh. CB80h of 8 calls held_ray. CA3Ch set returns. B of FFh returns.
+; 83CFh. CB80h of 8 calls held_ray. dbg_unseen set returns. B of FFh returns.
 ; Kind 15h with state 3 returns. A kind of 10h or above returns. kind_guard_green
 ; with field_19 set returns. edge_id set returns. Phase of 2 or more
 ; returns. near_id other than 0 or 0Dh returns unless phase is 1. hidden
@@ -1086,20 +1086,20 @@ held_ray:
 	ld a,001h
 	ld (0d44fh),a
 	jp bc_8318
-; 8671h. CA26h set returns. CA18h is cleared, CA26h is set, and stub_ptr
+; 8671h. alert_theme_on set returns. stub_hold is cleared, alert_theme_on is set, and stub_ptr
 ; is cleared. The kind byte at 8698h selects stub_76 through stub_79.
 alert_theme_arm:
-	ld hl,0ca26h
+	ld hl,alert_theme_on
 	ld a,(hl)
 	and a
 	ret nz
 	xor a
 	ld (stub_hold),a
 	inc a
-	ld (0ca26h),a
+	ld (alert_theme_on),a
 	ld hl,00000h
 	ld (stub_ptr),hl
-; 8685h. CA26h is already set. The kind lookup starts here.
+; 8685h. alert_theme_on is already set. The kind lookup starts here.
 kind_ld:
 	ld a,(ix+actor.kind)
 	ld hl,alert_theme_idx-1
@@ -1114,10 +1114,10 @@ jt_8691_start:
 ; The index above. It is read with the kind itself, index base 1.
 alert_theme_idx:
 	defb 001h,001h,003h,000h,002h,003h,000h,003h,003h,000h,003h
-; 86A4h. CA26h clear returns. It is cleared and 7A12h runs. Kind 1 returns
+; 86A4h. alert_theme_on clear returns. It is cleared and 7A12h runs. Kind 1 returns
 ; through bank 0F. Kind 2 or 6 returns through bank 0A.
 alert_theme_clear:
-	ld hl,0ca26h
+	ld hl,alert_theme_on
 	ld a,(hl)
 	and a
 	ret z
@@ -1131,10 +1131,10 @@ alert_theme_clear:
 	cp 006h
 	jp z,page_a000_0a
 	ret
-; 86C2h. CA26h is set, stub_ptr is cleared, and the jump is to stub_a6.
+; 86C2h. alert_theme_on is set, stub_ptr is cleared, and the jump is to stub_a6.
 alert_theme_set:
 	ld a,001h
-	ld (0ca26h),a
+	ld (alert_theme_on),a
 	ld hl,00000h
 	ld (stub_ptr),hl
 	jp stub_a6
@@ -1975,7 +1975,7 @@ k9_clr:
 	ld (0d820h),a
 k5_clr:
 	xor a
-	ld (0ca26h),a
+	ld (alert_theme_on),a
 	ld (ix+actor.kind),a
 	ld (ix+actor.state),a
 	ld (busy),a
@@ -2794,7 +2794,7 @@ alt_ce:
 	defb 0fah, 0f8h, 0feh, 0f8h, 0fah, 007h, 0feh, 007h
 alt_d8:
 	defb 0fah, 0f5h, 000h, 0f5h, 0fah, 009h, 000h, 009h
-; 917Ch. CAA0h of 4 calls set_counts. A pager of 10h or above does too, and so does pager 0Ch. Phase 0 returns. Phase 1 compares the cell with D428h. Phase 2 retags the actors at CE00h. Any other phase returns when gfx_id is 31h, so the phase_lock the infrared beams stored is not ended while that room is showing, and otherwise jumps to phase_end.
+; 917Ch. follow_mode of 4 calls set_counts. A pager of 10h or above does too, and so does pager 0Ch. Phase 0 returns. Phase 1 compares the cell with D428h. Phase 2 retags the actors at CE00h. Any other phase returns when gfx_id is 31h, so the phase_lock the infrared beams stored is not ended while that room is showing, and otherwise jumps to phase_end.
 phase_gate:
 	ld a,(follow_mode)
 	cp 004h
@@ -3017,7 +3017,7 @@ store_02:
 	ret c
 	ld (hl),002h
 	ret
-; 92F4h. CAA0h of 4 returns. spawn_block returning carry returns. Phase below 2 returns. Phase 2 counts D425h and may start phase 1. A higher phase calls scan_ce_far and jumps to phase_end when that returns clear.
+; 92F4h. follow_mode of 4 returns. spawn_block returning carry returns. Phase below 2 returns. Phase 2 counts D425h and may start phase 1. A higher phase calls scan_ce_far and jumps to phase_end when that returns clear.
 phase_up:
 	ld a,(follow_mode)
 	cp 004h
@@ -3272,7 +3272,7 @@ phase_0ix:
 	pop ix
 	xor a
 	ret
-; 94B2h. anthem_run clear stores the word from stub_hl_04 at stub_ptr, stores B4h at CA18h, and calls stub_f4. reset_radar stores 5.
+; 94B2h. anthem_run clear stores the word from stub_hl_04 at stub_ptr, stores B4h at stub_hold, and calls stub_f4. reset_radar stores 5.
 arm_f4:
 	push ix
 	call restore_mv
@@ -3336,7 +3336,7 @@ low_nx:
 	call add_hl_a
 	djnz low_lp
 	ret
-; 952Ch. CB75h set returns. Phase must be 2. CA67h set returns. gfx_id set and a D300h kind in 10h..11h jumps to phase_end. D417h counts down. At 0, clear_far runs. scan_empty of 0 returns after being cleared. A kind in 10h..11h, kind_ff returning Z, or D456h set jumps to phase_end. Otherwise phase becomes 1.
+; 952Ch. CB75h set returns. Phase must be 2. desert_guard_room set returns. gfx_id set and a D300h kind in 10h..11h jumps to phase_end. D417h counts down. At 0, clear_far runs. scan_empty of 0 returns after being cleared. A kind in 10h..11h, kind_ff returning Z, or D456h set jumps to phase_end. Otherwise phase becomes 1.
 phase2_tick:
 	ld a,(0cb75h)
 	and a
@@ -3344,7 +3344,7 @@ phase2_tick:
 	ld a,(phase)
 	cp 002h
 	ret nz
-	ld a,(0ca67h)
+	ld a,(desert_guard_room)
 	and a
 	ret nz
 	ld a,(gfx_id)
@@ -4900,7 +4900,7 @@ pat_ff:
 	ld (0d514h),a
 st4_b:
 	jp state_4
-; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. The owl egg and CA90h of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
+; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. The owl egg and owl_egg_state of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
 scr_0e:
 	ld a,(screen_id)
 	cp 00eh
@@ -4923,7 +4923,7 @@ scr_0e:
 	ld a,(equipped_item)
 	cp equip_owl_egg
 	ret nz
-	ld a,(0ca90h)
+	ld a,(owl_egg_state)
 	cp 005h
 	ret nz
 	xor a
@@ -5082,13 +5082,13 @@ fr_02:
 	ld (ix+actor.frame),002h
 	ld a,001h
 	jp anim_ph_pair04
-; A161h. pace_fr runs. pos_x below 48h clears the state, the frame, and the move, stores 1 at CAC9h, and sets wait to 8. actor_cell returning Z calls stub_46 and dark_screen_draw_08.
+; A161h. pace_fr runs. pos_x below 48h clears the state, the frame, and the move, stores 1 at dark_3f_00, and sets wait to 8. actor_cell returning Z calls stub_46 and dark_screen_draw_08.
 y_48:
 	call pace_fr
 	ld a,(ix+actor.pos_x)
 	cp 048h
 	ret nc
-	ld hl,0cac9h
+	ld hl,dark_3f_00
 clr_ca:
 	xor a
 	ld (ix+actor.state),a
@@ -6828,17 +6828,17 @@ e220_4:
 blit_55:
 	call arm_blit
 	jp st_next
-; AD52h. text_step_04 returning Z calls d8_one and the kind lookup. CAC8h is cleared. DFF0h, CAE0h, and CAE2h are set. DFF2h becomes 10h. draw_gas_meter_04 runs and the state increments.
+; AD52h. text_step_04 returning Z calls d8_one and the kind lookup. gas_alert_only is cleared. DFF0h, running_man_gas, and gauge_on are set. DFF2h becomes 10h. draw_gas_meter_04 runs and the state increments.
 room_10:
 	call text_step_04
 	ret nz
 	call d8_one
 	call kind_ld
 	xor a
-	ld (0cac8h),a
+	ld (gas_alert_only),a
 	inc a
 	ld (0dff0h),a
-	ld (0cae0h),a
+	ld (running_man_gas),a
 	ld (gauge_on),a
 	ld a,010h
 	ld (0dff2h),a
@@ -7096,7 +7096,7 @@ e_hi:
 	cp 070h
 	ccf
 	ret
-; AF32h. The frame becomes 8 and move is cleared. DFF0h is cleared. E258h and D4F2h are set. CAE0h becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
+; AF32h. The frame becomes 8 and move is cleared. DFF0h is cleared. E258h and D4F2h are set. running_man_gas becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
 fr_08:
 	ld (ix+actor.frame),008h
 	xor a
@@ -7106,7 +7106,7 @@ fr_08:
 	ld (0e258h),a
 	ld (0d4f2h),a
 	inc a
-	ld (0cae0h),a
+	ld (running_man_gas),a
 	call clear_pages_04
 	call stub_93
 	ld (ix+actor.pos_y),080h
@@ -8951,7 +8951,7 @@ jt_bd58:
 	defw clr_room, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
 	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, mark_7
 	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
-; BD84h. The first collapse slot at E070h, plus D500h and D510h, are cleared. This fight uses that byte as its own flag. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and CA18h becomes B4h.
+; BD84h. The first collapse slot at E070h, plus D500h and D510h, are cleared. This fight uses that byte as its own flag. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and stub_hold becomes B4h.
 clr_room:
 	xor a
 	ld (collapse_slots),a

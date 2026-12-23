@@ -756,7 +756,7 @@ drum_next:
 	ld a,(ix+chan.fixed_len)
 	ld (ix+chan.delay),a
 	ret
-; 4626h. Mode bits 2 to 4: a rhythm note. Takes the length, picks the stream of the note from the drum table (drum_table) and runs it. Song 74h on SCC 4 with CA5Fh at 1 always uses entry 0 of drum_tab_a.
+; 4626h. Mode bits 2 to 4: a rhythm note. Takes the length, picks the stream of the note from the drum table (drum_table) and runs it. Song 74h on SCC 4 with phase at 1 always uses entry 0 of drum_tab_a.
 drum_start:
 	set 7,(ix+chan.mode)
 	call note_length
@@ -10415,7 +10415,7 @@ song_87_phrase_1:
 	defb 009h,09eh,005h,0e9h,00bh,0e9h,006h,0ceh
 	defb 00ch,034h,00dh,0b6h,00eh,09eh
 	defb 0ffh                      ; end
-; ADA7h. Song 88h, PSG A stream.
+; ADA7h. Song 88h, PSG A stream. The anthem (song 82h) as a ruined tape plays it: the same notes, with the SCC channels detuned and sliding.
 song_88_psg_a:
 	defb 0feh,004h                 ; mode
 	defb 0e9h,004h                 ; tempo

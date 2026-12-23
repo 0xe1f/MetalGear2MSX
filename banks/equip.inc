@@ -17,8 +17,8 @@ equip_box:           equ 00ah        ; ダンボール. Cardboard box.
 equip_bucket:        equ 00bh        ; バケツ. Bucket.
 equip_medicine:      equ 00ch        ; カゼグスリ. Cold medicine (PL Cal White).
 equip_tape:          equ 00dh        ; カセットテープ. Cassette tape.
-equip_snake_egg:     equ 00eh        ; タマゴ. Snake egg. Same caption as the owl egg. Once CA7Bh reaches 3, one of each ration is taken every 80h frames until path_check removes the egg.
-equip_owl_egg:       equ 00fh        ; タマゴ. Owl egg. A separate pickup. Its six icon frames are CA90h.
+equip_snake_egg:     equ 00eh        ; タマゴ. Snake egg. Same caption as the owl egg. Once snake_egg_state reaches 3, one of each ration is taken every 80h frames until path_check removes the egg.
+equip_owl_egg:       equ 00fh        ; タマゴ. Owl egg. A separate pickup. owl_egg_state picks its icon.
 equip_brooch:        equ 010h        ; ブローチ. Brooch. The sauna frame is one key, the freezer frame the other.
 equip_red:           equ 011h        ; レッド。カード. Red card.
 equip_blue:          equ 012h        ; ブルー。カード. Blue card.

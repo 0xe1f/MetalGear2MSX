@@ -20,7 +20,7 @@ hit_d8:
 	ld a,(0cb81h)
 	cp 003h
 	ret nz
-	ld hl,(0caebh)
+	ld hl,(stinger_aim)
 	ld a,l
 	call band_lo
 	ld c,b
@@ -138,8 +138,8 @@ init_play:
 	inc l
 	ld (hl),0a5h
 	ld a,001h
-	ld (0ca97h),a
-	ld (0cadfh),a
+	ld (opening_on),a
+	ld (opening_colors),a
 	ret
 ; A0F9h. Copies 14h rows of 0Eh bytes from E2C0h to DD4Dh, then fills 48h bytes at DEF8h with 45h.
 copy_e2:
@@ -178,10 +178,10 @@ st_45:
 	inc hl
 	ld (hl),a
 	ret
-; A139h. CA9Bh set stores 6 at CB33h. Otherwise CB37h set stores 5.
+; A139h. in_jungle set stores 6 at CB33h. Otherwise CB37h set stores 5.
 arm_b:
 	ld b,006h
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	jr nz,arm_b_skip
 	dec b
@@ -545,7 +545,7 @@ span_6:
 	cp 0c0h
 	ret nc
 	xor a
-	ld de,0ca8fh
+	ld de,water_current
 	ld (de),a
 	ld hl,span_recs
 span_6_loop:
@@ -814,7 +814,7 @@ nib_rot:
 	ld hl,tile_rows_bf30
 	jr nib_rot_loop
 nib_rot_go:
-	ld a,(0cab9h)
+	ld a,(portrait_tick)
 	ld hl,tile_rows_beec
 nib_rot_loop:
 	add a,b
@@ -849,7 +849,7 @@ nib_rot_bits:
 	ld a,(0d4ech)
 	dec a
 	ret
-; A598h. CAA0h of 0 returns. One less selects the E240h, E248h, or DFD8h record.
+; A598h. follow_mode of 0 returns. One less selects the E240h, E248h, or DFD8h record.
 place_followers:
 	ld a,(follow_mode)
 	or a
@@ -958,7 +958,7 @@ pan_pad:
 ; The direction is stored at CB0Ch and the held bits at CB10h.
 read_pad:
 	ld c,00fh
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	jr nz,read_pad_b
 	ld a,(0cb37h)
@@ -1027,7 +1027,7 @@ set_moved:
 	ld a,(dir)
 	ld (0cb0dh),a
 	ld b,00fh
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	jr nz,set_moved_skip2
 	ld a,(0cb37h)
@@ -1561,7 +1561,7 @@ can_go_b:
 	or a
 	jr nz,can_go_clear
 can_go_skip2:
-	ld a,(0caa8h)
+	ld a,(pickup_box_on)
 	or a
 	ret nz
 	ld a,(0e1d0h)
@@ -2000,9 +2000,9 @@ msg_ae40:
 	defb 038h,09ch,01eh,019h,019h,000h,017h,00bh,018h,018h,023h,000h,010h,013h,016h,00fh,01dh,0ffh
 msg_ae52:
 	defb 038h,09ch,00eh,00bh,01eh,00bh,01eh,023h,01ah,00fh,00fh,01ch,01ch,019h,01ch,0ffh
-; AE62h. input_edge bit 4 or 5 returns carry. Bit 0 steps CA29h up and bit 1 steps it down, then mark_38 draws it.
+; AE62h. input_edge bit 4 or 5 returns carry. Bit 0 steps continue_row up and bit 1 steps it down, then mark_38 draws it.
 edge_29:
-	ld hl,0ca29h
+	ld hl,continue_row
 	ld a,(input_edge)
 	ld b,a
 	and 030h
@@ -2036,7 +2036,7 @@ edge_29_redraw:
 	xor a
 	call mark_38
 	ld a,001h
-; AE8Fh. Draws the block at (38h, 60h) and the 8 by 8 on the CA29h row.
+; AE8Fh. Draws the block at (38h, 60h) and the 8 by 8 on the continue_row row.
 mark_38:
 	ld hl,03860h
 	ld bc,00828h
@@ -2046,7 +2046,7 @@ mark_38:
 	call hmmv
 	pop af
 	push af
-	ld a,(0ca29h)
+	ld a,(continue_row)
 	add a,a
 	add a,a
 	add a,a
@@ -2121,8 +2121,8 @@ flag_go:
 	defw mark_told_crawl, mark_met_holly, mark_petro_called, mark_mines_call, mark_holly_heard, mark_marv_called, mark_told_marv_czech, mark_told_hamster
 	defw mark_told_cheese, mark_burning_call, mark_brooch_call, mark_card9_call, mark_wind_call, mark_terrace_call, mark_roof_call, mark_box_call
 	defw mark_sand_call, mark_tap_call, mark_duct_call, mark_petro_thanks, mark_natasha_clue, mark_told_names, mark_told_chocolate, mark_told_wis_ohio
-	defw mark_fox_call, mark_told_heli, mark_told_hind, st_aac, bgm_briefing, mark_told_pigeon, mark_carrie, flag_ret
-	defw clr_aac, mark_night_sight_call, item_none, stub_59
+	defw mark_fox_call, mark_told_heli, mark_told_hind, radar_pointer_show, bgm_briefing, mark_told_pigeon, mark_carrie, flag_ret
+	defw radar_pointer_hide, mark_night_sight_call, item_none, stub_59
 ; AF4Ah. Sets story_told_crawl and clears story_crawl_call_due.
 mark_told_crawl:
 	ld hl,story_flags
@@ -2138,11 +2138,11 @@ mark_met_holly:
 	ld hl,story_flags+(story_holly_call_due>>3)
 	res 7-(story_holly_call_due&7),(hl)
 	ret
-; AF60h. Sets story_petro_called, clears CADEh, sets CB7Dh, and jumps through 6B12h.
+; AF60h. Sets story_petro_called, clears tap_code_on, sets CB7Dh, and jumps through 6B12h.
 mark_petro_called:
 	ld hl,story_flags+(story_petro_called>>3)
 	set 7-(story_petro_called&7),(hl)
-	ld hl,0cadeh
+	ld hl,tap_code_on
 	ld (hl),000h
 	ld hl,0cb7dh
 	ld (hl),001h
@@ -2296,9 +2296,9 @@ mark_told_hind:
 	ld hl,story_flags+(story_told_hind>>3)
 	set 7-(story_told_hind&7),(hl)
 	ret
-; B043h.. Sets CAACh and clears frame_done.
-st_aac:
-	ld hl,0caach
+; B043h.. Sets radar_pointer_on and clears frame_done.
+radar_pointer_show:
+	ld hl,radar_pointer_on
 	ld (hl),001h
 	ld hl,frame_done
 	ld (hl),000h
@@ -2318,9 +2318,9 @@ mark_carrie:
 ; B05Fh. Returns.
 flag_ret:
 	ret
-; B060h. Clears CAACh.
-clr_aac:
-	ld hl,0caach
+; B060h. Clears radar_pointer_on.
+radar_pointer_hide:
+	ld hl,radar_pointer_on
 	ld (hl),000h
 	ret
 ; B066h. Screen 5. Clears the four pages, writes the eight VDP registers, and turns sprites off.
@@ -2451,7 +2451,7 @@ fn_bits:
 	or e
 	and 03fh
 	ret
-; B129h. When the word at CA00h is 0805h, scans SNSMAT rows 0 through 5 into C7D0h and the rising bits into C7E0h.
+; B129h. When the word at game_mode is 0805h, scans SNSMAT rows 0 through 5 into C7D0h and the rising bits into C7E0h.
 rows_805:
 	ld hl,(game_mode)
 	ld de,00805h

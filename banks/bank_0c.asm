@@ -551,7 +551,7 @@ nyb_b:
 	inc de
 	djnz nyb_b
 	ret
-; 63DEh. Expands the bits of A into eight bytes at HL. A set bit writes FFh. Stores 1 at CA40h.
+; 63DEh. Expands the bits of A into eight bytes at HL. A set bit writes FFh. Stores 1 at play_on.
 unpack_8:
 	ld c,a
 	ld b,008h
@@ -565,7 +565,7 @@ st_ff:
 	inc hl
 	djnz bit_u
 	ld a,001h
-	ld (0ca40h),a
+	ld (play_on),a
 	ret
 ; 63F3h. Counts C3A3h down. At 0 it falls into the F-key check.
 wait_k:
@@ -575,7 +575,7 @@ wait_k:
 	jr z,fkey_z
 	dec (hl)
 	ret
-; 63FCh. Returns Z when no F key is down. Otherwise clears the menu step, and redraws when CA00h is 5.
+; 63FCh. Returns Z when no F key is down. Otherwise clears the menu step, and redraws when game_mode is 5.
 fkey_z:
 	ld a,(func_edge)
 	and 01fh
@@ -1211,7 +1211,7 @@ miss_3:
 	and a
 	ret
 ; 68E3h. Clears the CE00h actors and arms every record of the pager's list at B086h.
-; Pager 8 returns once CAA0h is 2.
+; Pager 8 returns once follow_mode is 2.
 load_spawns:
 	ld a,(pager_index)
 	cp 008h
@@ -1469,7 +1469,7 @@ off_6e:
 	add a,b
 	ld hl,bank_38.recs_b6e9
 	jp add_hl_a
-; 6AB3h. When CA65h is 0Dh, arms the D300h actor from the list at B0AEh until FFh.
+; 6AB3h. When near_id is 0Dh, arms the D300h actor from the list at B0AEh until FFh.
 snake_d:
 	ld a,(near_id)
 	cp 00dh
@@ -1497,7 +1497,7 @@ arm_0b:
 	ld a,(phase)
 	and a
 	ret nz
-	ld a,(0ca67h)
+	ld a,(desert_guard_room)
 	and a
 	ret z
 	ld a,(0d340h)
@@ -1777,13 +1777,13 @@ put_slot:
 ; 6CDFh. Returns. The D800h dispatch uses this for the kinds that copy nothing.
 d8_ret:
 	ret
-; 6CE0h. Sets story_radar_jammed when CA64h or CAA9h is set. With phase clear, erases
+; 6CE0h. Sets story_radar_jammed when row_lock or radar_jam_room is set. With phase clear, erases
 ; nothing here: sweep_step already put the floor back, and this pass plots
 ; the dots at the new positions. While radar_count is at least 2, a restart
 ; of the column counts it down, plays sfx_radar, and draws the sweep line.
 radar_pass:
 	ld a,(row_lock)
-	ld hl,0caa9h
+	ld hl,radar_jam_room
 	or (hl)
 	ld hl,story_flags+(story_radar_jammed>>3)
 	jr z,res_4
@@ -1822,7 +1822,7 @@ al_run:
 	ld a,(car_phase)
 	and a
 	ret nz
-	ld a,(0caa9h)
+	ld a,(radar_jam_room)
 	and a
 	ret nz
 	ld hl,dot_wait
@@ -1868,7 +1868,7 @@ sweep_pos:
 	ld h,a
 	ld b,038h
 	ret
-; 6D78h. One frame of the sweep. The binoculars, CA1Ch, and an alert skip it.
+; 6D78h. One frame of the sweep. The binoculars, split_on, and an alert skip it.
 ; The column copies across while radar_count is at least 1. Once dot_wait
 ; hits 0, the dots are put back to the floor before the actors move.
 sweep_step:
@@ -1985,10 +1985,10 @@ radar_origin:
 	defw 0c417h, 0d717h, 0ea17h
 	defw 0c42ah, 0d72ah, 0ea2ah
 	defw 0c43dh, 0d73dh, 0ea3dh
-; 6E17h. CAA9h set returns with carry clear, and the mine walkers stop.
+; 6E17h. radar_jam_room set returns with carry clear, and the mine walkers stop.
 ; Otherwise falls into mine_carry.
 mine_gate:
-	ld a,(0caa9h)
+	ld a,(radar_jam_room)
 	and a
 	ret nz
 ; 6E1Ch. Carry when the mines belong on the radar: pager 12h, or D654h
@@ -2033,7 +2033,7 @@ draw_mines:
 	xor a
 mines_go:
 	ld (dot_clear),a
-	ld a,(0caa9h)
+	ld a,(radar_jam_room)
 	and a
 	ret nz
 	ld hl,mines
@@ -2165,7 +2165,7 @@ col3:
 	ld a,(car_phase)
 	and a
 	jr nz,next_e
-	ld a,(0caa9h)
+	ld a,(radar_jam_room)
 	and a
 	jr nz,next_e
 	ld a,(pager_index)
@@ -2493,7 +2493,7 @@ ce_nx:
 	djnz ce_n
 	ret
 ; 710Ah. dot_clear becomes 1, then the actor at IX is drawn, which
-; copies the floor back over the dot. id_a3 takes this when CA86h drops.
+; copies the floor back over the dot. id_a3 takes this when codec_sending drops.
 restore_actor:
 	ld a,001h
 	ld (dot_clear),a
@@ -2652,7 +2652,7 @@ d8_i:
 	djnz d8_i
 	ret
 ; 71F6h. One boss, if its cell is inside the nine screens.
-; boss_night_sight is skipped while CA3Ch is clear. boss_predator
+; boss_night_sight is skipped while dbg_unseen is clear. boss_predator
 ; is skipped while field_14 is set. boss_heli in an early state, and
 ; boss_metal_gear, are a block of strokes instead of one pixel.
 boss_dot:
@@ -4369,12 +4369,12 @@ row_1f:
 	ret z
 	lddr
 	ret
-; 7D51h. Blanks the sprite colors while E040h and CAA8h are clear and the CB4Bh or CB3Dh blink is on.
+; 7D51h. Blanks the sprite colors while E040h and pickup_box_on are clear and the CB4Bh or CB3Dh blink is on.
 blink_da:
 	ld a,(scene_id)
 	or a
 	ret nz
-	ld a,(0caa8h)
+	ld a,(pickup_box_on)
 	or a
 	ret nz
 	ld a,(discard_mode)
@@ -4397,9 +4397,9 @@ do_z:
 	ld hl,sprite_color
 	ld bc,0003fh
 	jp fill_byte
-; 7D7Bh. When CA9Bh is set, stores 10h at CB43h and arms expose_side. op_id 2 with hold clear uses a zero count.
+; 7D7Bh. When in_jungle is set, stores 10h at CB43h and arms expose_side. op_id 2 with hold clear uses a zero count.
 set_28:
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	ret z
 	ld a,010h

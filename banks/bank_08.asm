@@ -128,7 +128,7 @@ page_flip_check:
 	pop af
 	ld (hl),a
 	ret
-; A0FBh. Pager 3 or 4 selects one hidden-room byte at CAC9h through CACDh.
+; A0FBh. Pager 3 or 4 selects one hidden-room byte at dark_3f_00 through dark_4f_0e.
 ; A set byte wipes the playfield. Night vision uses colors_bccf and leaves
 ; the map. 4F screen 05 is dark_4f_05, and that wipe is left as it is.
 ; Screen 0Eh then blits the 8 by 8 at (10h, 48h).
@@ -151,14 +151,14 @@ screen_gate:
 	ret nz
 	jr screen_gate_test
 screen_gate_p3:
-	ld hl,0cacbh
+	ld hl,dark_room_0c
 	ld a,(gfx_id)
 	cp 00ch
 	jr z,screen_gate_test
 	and a
 	ret nz
 	ld a,b
-	ld hl,0cac9h
+	ld hl,dark_3f_00
 	and a
 	jr z,screen_gate_test
 	cp 005h
@@ -1921,7 +1921,7 @@ kind0a_blit_loop:
 	ld a,(equipped_item)
 	cp 003h
 	jr z,kind0a_blit_one
-	ld a,(0cacdh)
+	ld a,(dark_4f_0e)
 	and a
 	jr nz,kind0a_blit_next
 kind0a_blit_one:
@@ -1948,7 +1948,7 @@ blit_other_page_go2:
 	ld a,(equipped_item)
 	cp 003h
 	jr z,blit_other_page_go
-	ld a,(0cacdh)
+	ld a,(dark_4f_0e)
 	and a
 	ret nz
 blit_other_page_go:
@@ -2612,15 +2612,15 @@ cutscene_step:
 	call dispatch_a
 	defw cutscene_init,cutscene_set_y,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
 	defw cutscene_end
-; BC76h. Step 0. Sets cutscene_y to FFh and CAF0h to 1, redraws the picture,
-; draws the frame, and sets pos_y to A8h and pos_x to 60h. CAF0h stays set
+; BC76h. Step 0. Sets cutscene_y to FFh and landing_belt_due to 1, redraws the picture,
+; draws the frame, and sets pos_y to A8h and pos_x to 60h. landing_belt_due stays set
 ; for the whole ride, because b06 does not run the belt handler. The first
 ; live frame after the ride clears it and scans. A8h is below room 32's
 ; belt, whose Y1 is 9Bh.
 cutscene_init:
 	ld a,0ffh
 	ld (cutscene_y),a
-	ld hl,0caf0h
+	ld hl,landing_belt_due
 	ld (hl),001h
 	call screen_off
 	call draw_7118_08
@@ -2786,7 +2786,7 @@ cutscene_follow:
 ; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on and
 ; sets cutscene_y to FFh. gfx_id 32h, the room the belt just left, lands on
 ; the tower rear. Any other departure lands on the tower exterior. Both
-; points sit in the belt at that screen, and CAF0h is still set, so the
+; points sit in the belt at that screen, and landing_belt_due is still set, so the
 ; next live frame takes it. The rear belt steps him off. The exterior belt
 ; is mode 0, which warps on to tower floor 1 screen 02.
 cutscene_end:

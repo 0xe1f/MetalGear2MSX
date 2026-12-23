@@ -15,15 +15,15 @@ step_48:
 	defw floor_8a
 	defw tick_22
 	defw end_48
-; A016h. Clears CADFh, calls fade_in_begin_0b with HL = bank_0e.pal_set_b and C = 4, and advances CB48h.
+; A016h. Clears opening_colors, calls fade_in_begin_0b with HL = bank_0e.pal_set_b and C = 4, and advances CB48h.
 list_4:
 	xor a
-	ld (0cadfh),a
+	ld (opening_colors),a
 	ld hl,bank_0e.pal_set_b
 	ld c,004h
 	call fade_in_begin_0b
 	jr inc_48
-; A024h. Calls fade_in_step_0b with DE = bank_0e.pal_set_b and C = 4. CADAh set returns. Otherwise CB48h advances.
+; A024h. Calls fade_in_step_0b with DE = bank_0e.pal_set_b and C = 4. fade_mode set returns. Otherwise CB48h advances.
 id_4:
 	ld de,bank_0e.pal_set_b
 	ld c,004h
@@ -140,7 +140,7 @@ tick_22:
 	jp nz,tick_call_0b
 	call inc_48
 	jp stop_call_0b
-; A0EDh. E257h set clears CABAh, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets CB15h to 2, and clears those three. The zone 00 opening took the span_seq path.
+; A0EDh. E257h set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets CB15h to 2, and clears those three. The zone 00 opening took the span_seq path.
 end_48:
 	ld a,(dbg_skip_opening)
 	or a
@@ -1202,9 +1202,9 @@ clr_18:
 	ld a,0e0h
 	ld bc,00017h
 	jp fill_with
-; A89Ah. CAABh set clears itself and returns. Otherwise the aim sprite is placed, and while pos_y is below C0h and byte 0Fh is set, the pattern row is copied and the color is 48h.
+; A89Ah. stinger_sprite_skip set clears itself and returns. Otherwise the aim sprite is placed, and while pos_y is below C0h and byte 0Fh is set, the pattern row is copied and the color is 48h.
 ix_5:
-	ld hl,0caabh
+	ld hl,stinger_sprite_skip
 	ld a,(hl)
 	or a
 	jr z,k5_go
@@ -1468,7 +1468,7 @@ set_6:
 	ld (ix+000h),006h
 	xor a
 	ld (ix+001h),a
-	ld (0cacfh),a
+	ld (remote_steered),a
 	inc a
 	ld (0d752h),a
 	call place_beach_0b
@@ -1477,7 +1477,7 @@ set_6:
 	ld (ix+00bh),a
 	call copy4_dir_0b
 	jp stub_21
-; AAB6h. The first of the four direction bits in input_edge is stored in byte 0Bh, and CACFh is set.
+; AAB6h. The first of the four direction bits in input_edge is stored in byte 0Bh, and remote_steered is set.
 shot_remote:
 	ld a,(input_edge)
 	and 00fh
@@ -1498,7 +1498,7 @@ dir_n:
 	ld hl,bank_06.remote_off
 	call copy4_a_0b
 	ld a,001h
-	ld (0cacfh),a
+	ld (remote_steered),a
 	ret
 ; AADAh. Pager 12h, screen 8, jumps to sfx_refuse. Otherwise stores kind byte 8 on the CB80h slot (the same byte as kind_guard_4f02, a different actor), aligned to pos_y plus CB43h and to pos_x, and jumps to sfx_squeak.
 ; The mouse (Jerry 2).
@@ -1984,7 +1984,7 @@ pg13_c:
 	jr nz,nc_ret
 	scf
 	ret
-; AE6Eh. Carry when tile_kind, D8A4h, CB37h, or CA9Bh is set.
+; AE6Eh. Carry when tile_kind, D8A4h, CB37h, or in_jungle is set.
 blk_n:
 	ld a,(tile_kind)
 	or a
@@ -1995,7 +1995,7 @@ blk_n:
 	ld a,(0cb37h)
 	or a
 	jr nz,blk_n_carry
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	ret z
 blk_n_carry:
@@ -2117,7 +2117,7 @@ probe_y_loop:
 	djnz probe_y_loop
 	and a
 	ret
-; AF47h. Kind 0 returns. A class mismatch returns. Cells more than 1 apart clear the kind. Handler 0Bh returns. Handler 2 with matching cells stores a gap at expose and 1 or 2 at expose_side and CA8Dh. Anything else clears those and stores 20h at expose.
+; AF47h. Kind 0 returns. A class mismatch returns. Cells more than 1 apart clear the kind. Handler 0Bh returns. Handler 2 with matching cells stores a gap at expose and 1 or 2 at expose_side and under_camo. Anything else clears those and stores 20h at expose.
 run_76:
 	ld ix,0d760h
 	ld a,(ix+000h)
@@ -2162,7 +2162,7 @@ run_76_skip:
 	ld (expose),a
 	ld a,002h
 	ld (expose_side),a
-	ld (0ca8dh),a
+	ld (under_camo),a
 	ret
 run_76_skip2:
 	sub 020h
@@ -2171,11 +2171,11 @@ run_76_skip2:
 	ld (expose),a
 	ld a,001h
 	ld (expose_side),a
-	ld (0ca8dh),a
+	ld (under_camo),a
 	ret
 run_76_skip3:
 	xor a
-	ld (0ca8dh),a
+	ld (under_camo),a
 	ld (expose_side),a
 	ld a,020h
 	ld (expose),a
@@ -2284,7 +2284,7 @@ st0_skip:
 	ld a,(ix+003h)
 	ld (ix+00eh),a
 	ld a,(ix+00ah)
-	ld hl,0caebh
+	ld hl,stinger_aim
 	ld (hl),a
 	inc hl
 	ld a,(ix+00bh)
@@ -2313,7 +2313,7 @@ st1_skip:
 	ld (ix+00fh),a
 	ld (ix+007h),a
 	ret
-; B0CFh. Counts byte 0Eh down. At 0 it places the cells, advances the state, and sets CAABh.
+; B0CFh. Counts byte 0Eh down. At 0 it places the cells, advances the state, and sets stinger_sprite_skip.
 st2:
 	dec (ix+00eh)
 	ret nz
@@ -2327,7 +2327,7 @@ st2:
 	ld (ix+009h),a
 	inc (ix+001h)
 	ld a,001h
-	ld (0caabh),a
+	ld (stinger_sprite_skip),a
 	ret
 ; B0F3h. Folds bytes 0Ah and 0Bh into 0..5, scales them, and stores the position at bytes 3 and 5.
 pack_ab:
@@ -2798,7 +2798,7 @@ make_cc:
 	ld a,(0cb37h)
 	or a
 	ret nz
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	ret nz
 	ld a,001h
@@ -3106,7 +3106,7 @@ make_80:
 	ld a,(0cb37h)
 	or a
 	ret nz
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	ret nz
 	ld a,001h
@@ -3162,7 +3162,7 @@ bump_st:
 	ret z
 	inc (ix+001h)
 	ret
-; B67Dh. CAA0h minus 1 selects the sprite copy. The second and third entries are the same.
+; B67Dh. follow_mode minus 1 selects the sprite copy. The second and third entries are the same.
 go_a0:
 	ld a,(follow_mode)
 	dec a
@@ -3171,7 +3171,7 @@ go_a0:
 	defw a0_1
 	defw a0_1
 	defw a0_3
-; B68Ch. Compares pos_y with E243h and sets B. CAE3h bit 0 picks the copy.
+; B68Ch. Compares pos_y with E243h and sets B. follower_flip bit 0 picks the copy.
 a0_0:
 	ld b,000h
 	ld hl,0e243h
@@ -3180,7 +3180,7 @@ a0_0:
 	jr nc,a0_0_skip
 	ld b,001h
 a0_0_skip:
-	ld hl,0cae3h
+	ld hl,follower_flip
 	inc (hl)
 	ld a,(hl)
 	rra
@@ -3378,7 +3378,7 @@ rows_da_loop:
 	pop bc
 	djnz rows_da_loop
 	ret
-; B856h. DE becomes the word at CA0Ch plus 200h minus the old DE.
+; B856h. DE becomes the word at sat_color plus 200h minus the old DE.
 de_sat:
 	push hl
 	and a
@@ -3403,7 +3403,7 @@ rows_at_loop:
 	ld e,a
 	djnz rows_at_loop
 	ret
-; B876h. DE becomes the word at CA0Eh plus 80h minus the old DE.
+; B876h. DE becomes the word at sat_attr plus 80h minus the old DE.
 de_attr:
 	push hl
 	and a
@@ -3414,7 +3414,7 @@ de_attr:
 	ex de,hl
 	pop hl
 	ret
-; B885h. Stores 1 at DFF8h, clears the next two bytes, stores DE, adds the CA61h word, calls unpack_61, and jumps to 6CCEh.
+; B885h. Stores 1 at DFF8h, clears the next two bytes, stores DE, adds the pic_variant word, calls unpack_61, and jumps to 6CCEh.
 save_f8:
 	ld hl,0dff8h
 	ld (hl),001h
@@ -3433,7 +3433,7 @@ save_f8:
 	ld (hl),d
 	call unpack_61
 	jp stub_67
-; B8A3h. CA61h minus 1 indexes off_61. The word is added to DFFBh and DFFCh.
+; B8A3h. pic_variant minus 1 indexes off_61. The word is added to DFFBh and DFFCh.
 add_61:
 	ld a,(pic_variant)
 	dec a
@@ -3505,7 +3505,7 @@ lim_f8_skip2:
 	ld hl,0dff8h
 	ld (hl),000h
 	ret
-; B907h. CA61h clear returns. Otherwise CA61h minus 1 selects one of four steps.
+; B907h. pic_variant clear returns. Otherwise pic_variant minus 1 selects one of four steps.
 go_61:
 	ld a,(pic_variant)
 	or a
@@ -3621,7 +3621,7 @@ spr_fd_skip:
 	ld bc,0000fh
 	ldir
 	ret
-; B9C1h. story_petro_called, which mark_petro_called sets, clears CADEh and CABFh. gfx_id 2Ah on screen 0 with no edge sets CADEh and jumps to sfx_tap_code. Any other case clears CADEh and jumps to stub_05 when it was set.
+; B9C1h. story_petro_called, which mark_petro_called sets, clears tap_code_on and CABFh. gfx_id 2Ah on screen 0 with no edge sets tap_code_on and jumps to sfx_tap_code. Any other case clears tap_code_on and jumps to stub_05 when it was set.
 gate_de:
 	ld a,(story_flags+(story_petro_called>>3))
 	bit 7-(story_petro_called&7),a
@@ -3635,14 +3635,14 @@ gate_de:
 	ld a,(screen_id)
 	or a
 	jr nz,gate_de_skip
-	ld hl,0cadeh
+	ld hl,tap_code_on
 	ld a,(hl)
 	or a
 	ret nz
 	ld (hl),001h
 	jp sfx_tap_code
 gate_de_skip:
-	ld hl,0cadeh
+	ld hl,tap_code_on
 	ld a,(hl)
 	or a
 	ret z
@@ -3651,14 +3651,14 @@ gate_de_skip:
 	ld hl,0cabfh
 	ld (hl),a
 	jp stub_05
-; B9F5h. Stores 1 at CABFh.
+; B9F5h. Stores 1 at CABFh. No caller, and nothing reads the byte.
 set_bf:
 	ld hl,0cabfh
 	ld (hl),001h
 	ret
 set_bf_skip:
 	xor a
-	ld (0cadeh),a
+	ld (tap_code_on),a
 	ld (0cabfh),a
 	ret
 ; BA03h. HL enters at probe_tiles. act_span returns clear. act_crouch
@@ -3870,9 +3870,9 @@ pg6_rng_skip2:
 	djnz pg6_rng_loop
 	or a
 	ret
-; BB1Eh. CAF1h clear returns. CAF2h of 1 stores 1 at anthem_hold and jumps to 6C33h, then to 6C9Bh or 6ABFh from CAF5h. CAF2h of 2 returns. Any other value calls stub_01 and increments CAF2h.
+; BB1Eh. tape_on clear returns. tape_step of 1 stores 1 at anthem_hold and jumps to 6C33h, then to 6C9Bh or 6ABFh from tape_uses. tape_step of 2 returns. Any other value calls stub_01 and increments tape_step.
 step_f1:
-	ld hl,0caf1h
+	ld hl,tape_on
 	ld a,(hl)
 	or a
 	ret z
@@ -3883,9 +3883,9 @@ step_f1:
 	dec a
 	ret z
 	call stub_01
-; BB2Eh. Increments CAF2h.
+; BB2Eh. Increments tape_step.
 inc_f2:
-	ld hl,0caf2h
+	ld hl,tape_step
 	inc (hl)
 	ret
 inc_f2_skip:
@@ -3893,14 +3893,14 @@ inc_f2_skip:
 	ld hl,anthem_hold
 	ld (hl),001h
 	call stub_46
-	ld a,(0caf5h)
+	ld a,(tape_uses)
 	cp 00ah
-	jp z,stub_88
+	jp z,bgm_anthem_ripped
 	jp bgm_anthem
 ; BB49h. D674h clear returns. The freezer steps brooch_frame down toward
 ; the freezer key. The sauna steps it up toward the sauna key. Frame 2
 ; clears story_brooch_cold and story_brooch_hot.
-; CA8Ah counts down while busy is clear.
+; brooch_wait counts down while busy is clear.
 run_89:
 	ld a,(0d674h)
 	or a
@@ -3911,7 +3911,7 @@ run_89:
 	ld a,(brooch_frame)
 	cp 002h
 	jr z,run_89_loop
-	ld hl,(0ca8ah)
+	ld hl,(brooch_wait)
 	ld a,h
 	or l
 	jr z,run_89_skip
@@ -3919,7 +3919,7 @@ run_89:
 	or a
 	ret nz
 	dec hl
-	ld (0ca8ah),hl
+	ld (brooch_wait),hl
 	ret
 run_89_loop:
 	ld hl,story_flags+(story_brooch_cold>>3)
@@ -3929,7 +3929,7 @@ run_89_loop:
 	ret
 run_89_skip:
 	call run_89_loop
-	ld hl,0ca8ch
+	ld hl,brooch_step_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
@@ -3954,7 +3954,7 @@ run_89_skip5:
 	ld a,(brooch_frame)
 	cp b
 	ret z
-	ld hl,0ca8ch
+	ld hl,brooch_step_wait
 	dec (hl)
 	ret nz
 	ld (hl),010h
@@ -3969,12 +3969,12 @@ run_89_skip5:
 	jr z,run_89_skip6
 	set 7-(story_brooch_hot&7),(hl)
 	ld hl,00400h
-	ld (0ca8ah),hl
+	ld (brooch_wait),hl
 	jr run_89_skip7
 run_89_skip6:
 	set 7-(story_brooch_cold&7),(hl)
 	ld hl,08000h
-	ld (0ca8ah),hl
+	ld (brooch_wait),hl
 run_89_skip7:
 	ld a,(equipped_item)
 	cp 010h
@@ -4003,9 +4003,9 @@ xy_89:
 hl_d8:
 	ld hl,0d8a4h
 	jp hud_slot_blank_0b
-; BBFBh. Stores 1, 0, and 6 at CA90h and sets story_has_owl_egg.
+; BBFBh. Stores 1, 0, and 6 at owl_egg_state and sets story_has_owl_egg.
 arm_90:
-	ld hl,0ca90h
+	ld hl,owl_egg_state
 	ld (hl),001h
 	inc hl
 	ld (hl),000h
@@ -4014,9 +4014,9 @@ arm_90:
 	ld hl,story_flags+(story_has_owl_egg>>3)
 	set 7-(story_has_owl_egg&7),(hl)
 	ret
-; BC0Ch. CA90h clear returns. Otherwise CA90h minus 1 selects one of five steps.
+; BC0Ch. owl_egg_state clear returns. Otherwise owl_egg_state minus 1 selects one of five steps.
 go_90:
-	ld a,(0ca90h)
+	ld a,(owl_egg_state)
 	or a
 	ret z
 	dec a
@@ -4026,7 +4026,7 @@ go_90:
 	defw w90_2
 	defw w90_3
 	defw w90_4
-; BC1Fh. Counts CA91h down from 0300h, then copies a 10h square from C090h and advances CA90h.
+; BC1Fh. Counts owl_egg_wait down from 0300h, then copies a 10h square from C090h and advances owl_egg_state.
 w90_0:
 	call dec_91
 	ret nz
@@ -4034,12 +4034,12 @@ w90_0:
 	call set_91
 	ld hl,0c090h
 	call blit_91
-; BC2Fh. Increments CA90h.
+; BC2Fh. Increments owl_egg_state.
 inc_90:
-	ld hl,0ca90h
+	ld hl,owl_egg_state
 	inc (hl)
 	ret
-; BC34h. Counts CA91h down from 0080h, then copies a 10h square from D090h and advances CA90h.
+; BC34h. Counts owl_egg_wait down from 0080h, then copies a 10h square from D090h and advances owl_egg_state.
 w90_1:
 	call dec_91
 	ret nz
@@ -4048,7 +4048,7 @@ w90_1:
 	ld hl,0d090h
 	call blit_91
 	jr inc_90
-; BC46h. Counts CA91h down from 0020h, copies a 10h square from B0A0h, sets story_owl_hatched, clears story_owl_egg_whole, and advances CA90h.
+; BC46h. Counts owl_egg_wait down from 0020h, copies a 10h square from B0A0h, sets story_owl_hatched, clears story_owl_egg_whole, and advances owl_egg_state.
 w90_2:
 	call dec_91
 	ret nz
@@ -4061,7 +4061,7 @@ w90_2:
 	ld hl,story_flags+(story_owl_egg_whole>>3)
 	res 7-(story_owl_egg_whole&7),(hl)
 	jr inc_90
-; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. The owl egg sets story_owl_hooted, clears story_owl_silent, arms noise_wait, and plays sfx_owl.
+; BC62h. Counts owl_egg_wait down from 0010h and copies a 10h square from C0A0h. The owl egg sets story_owl_hooted, clears story_owl_silent, arms noise_wait, and plays sfx_owl.
 w90_3:
 	call dec_91
 	ret nz
@@ -4079,7 +4079,7 @@ w90_3:
 	res 7-(story_owl_silent&7),(hl)
 	call phase_low_0b
 	jp sfx_owl
-; BC8Bh. Counts CA91h down from 0100h, copies a 10h square from B0A0h, and steps CA90h back.
+; BC8Bh. Counts owl_egg_wait down from 0100h, copies a 10h square from B0A0h, and steps owl_egg_state back.
 w90_4:
 	call dec_91
 	ret nz
@@ -4087,20 +4087,20 @@ w90_4:
 	call set_91
 	ld hl,0b0a0h
 	call blit_91
-	ld hl,0ca90h
+	ld hl,owl_egg_state
 	dec (hl)
 	ret
-; BCA0h. Counts the word at CA91h down. Returns Z when it reaches 0.
+; BCA0h. Counts the word at owl_egg_wait down. Returns Z when it reaches 0.
 dec_91:
-	ld hl,(0ca91h)
+	ld hl,(owl_egg_wait)
 	dec hl
-	ld (0ca91h),hl
+	ld (owl_egg_wait),hl
 	ld a,l
 	or h
 	ret
-; BCAAh. Stores DE at CA91h.
+; BCAAh. Stores DE at owl_egg_wait.
 set_91:
-	ld hl,0ca91h
+	ld hl,owl_egg_wait
 	ld (hl),e
 	inc hl
 	ld (hl),d
@@ -4123,7 +4123,7 @@ blit_91:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set CA61h and CB27h of at least 2 draw the sprite.
+; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set pic_variant and CB27h of at least 2 draw the sprite.
 id_one:
 	ld a,(player_state)
 	cp 006h
@@ -4195,7 +4195,7 @@ hmmm_61:
 	ld bc,04001h
 	ld a,007h
 	jp hmmm
-; BD54h. HL is the source. CA61h picks the low byte and bit 0 of that id picks the high byte. CB27h of 3 adds 40h.
+; BD54h. HL is the source. pic_variant picks the low byte and bit 0 of that id picks the high byte. CB27h of 3 adds 40h.
 org_61:
 	ld l,0c4h
 	ld a,(pic_variant)
@@ -4215,7 +4215,7 @@ org_61_skip2:
 	add a,040h
 	ld h,a
 	ret
-; BD70h. dir and CA61h pick a pair from off_d. The pair is added to pos_y, CB43h, and pos_x and stored as a sprite at DC10h, pattern 14h.
+; BD70h. dir and pic_variant pick a pair from off_d. The pair is added to pos_y, CB43h, and pos_x and stored as a sprite at DC10h, pattern 14h.
 put_61:
 	ld a,(dir)
 	dec a
@@ -4384,12 +4384,12 @@ hide_10_skip:
 	ld bc,0000fh
 	ldir
 	ret
-; BEA2h. CA97h clear returns. CAAC clear hides the sprite. Otherwise blanks it, places the tick pattern, and fills 20h color bytes with 7.
+; BEA2h. opening_on clear returns. radar_pointer_on clear hides the sprite. Otherwise blanks it, places the tick pattern, and fills 20h color bytes with 7.
 spr_97:
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	ret z
-	ld a,(0caach)
+	ld a,(radar_pointer_on)
 	or a
 	jr z,hide_10
 	ld hl,sprite_attr+010h

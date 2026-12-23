@@ -37,7 +37,7 @@ pin_bucket:          equ 019h        ; equip_bucket. bytes_a67e adds 01h.
 pin_medicine:        equ 01ah        ; equip_medicine. bytes_a67e adds 01h.
 pin_tape:            equ 01bh        ; equip_tape. bytes_a67e adds 01h.
 pin_snake_egg:       equ 01ch        ; equip_snake_egg. Afterwards timer_7b_start.
-pin_owl_egg:         equ 01dh        ; equip_owl_egg. Afterwards arm_90, the CA90h frames.
+pin_owl_egg:         equ 01dh        ; equip_owl_egg. Afterwards arm_90, the owl_egg_state steps.
 pin_brooch:          equ 01eh        ; equip_brooch. Nothing places it. g5_c fills the slot.
 pin_red:             equ 01fh        ; equip_red. Afterwards id_14 folds card 1..3 into it.
 pin_blue:            equ 020h        ; equip_blue. Afterwards id_17 folds card 4..6 into it.

@@ -47,8 +47,8 @@ stair_step:          equ 0xCA43
 ; 4F screen 05. pager_arm stores 1 and nothing clears it. While it is set,
 ; screen_gate wipes the playfield, screen_bit blacks a pin, and the
 ; collapse opening is not stamped. equip_night skips all three, so the
-; room and its holes show only with the goggles. CAC9h, dark_3f_10, CACBh,
-; and CACDh are the same flag for other screens.
+; room and its holes show only with the goggles. dark_3f_00, dark_3f_10, dark_room_0c,
+; and dark_4f_0e are the same flag for other screens.
 dark_4f_05:          equ 0xCACC
 ; 3F screen 10h. The word store in pager_arm leaves it 0. While it is
 ; set, that screen's collapse opening is not stamped.
@@ -274,12 +274,12 @@ near_id:             equ 0xCA65
 ; here when it places the player inside a north-facing truck.
 lim0:                equ 0xCA4E
 lim1:                equ 0xCA4F
-; Index within the CA00h mode. 0 runs the live frame. Cleared when that
+; Index within game_mode. 0 runs the live frame. Cleared when that
 ; mode changes, and incremented to advance. Mode 5 dispatches jt_7400
 ; on this byte (13 entries). 4 is the codec (b04): the opening call stays
 ; there from end_48 until the hangup returns it to 0.
 seq_id:              equ 0xCA01
-; Incremented on the CA00 dispatch. Low 2 bits gate one path; also mixed with R.
+; Incremented on the game_mode dispatch. Low 2 bits gate one path; also mixed with R.
 tick:                equ 0xCA03
 ; Codec step. go_93 dispatches h93_0 through h93_c on it.
 codec_step:          equ 0xD793
@@ -337,10 +337,10 @@ radio_on:            equ 0xCABE
 ; 07h. What the row is in the game is not established.
 row_lock:            equ 0xCA64
 ; 1 arms an incoming call. span_seq and seq_pick set it. h93_0 plays
-; bgm_call once the countdown ends, when CA97h is set. The hangup clears it.
+; bgm_call once the countdown ends, when opening_on is set. The hangup clears it.
 incoming_call:       equ 0xD7BB
 ; Class of the tile at pos_y/pos_x. 1 = tiles 90h..B3h, 2 = B8h..DBh, 0 otherwise.
-; Incremented when CAAA is set. Readers split on values below 2.
+; Incremented when diving is set. Readers split on values below 2.
 tile_kind:           equ 0xCB3F
 ; Index for the dispatch_a tables in bank 0C (15 entries). Also compared with 2, 4, 0Bh, 0Ch.
 op_id:               equ 0xCB01
@@ -418,7 +418,7 @@ player_health:       equ 0xCA53
 ; words, one per rank. The screen 0Ah ammo pin was rank 0.
 rank:                equ 0xCAB5
 ; Width of the O2 gauge at (88h, CBh). 20h, or 40h with the oxygen tank.
-; set_bars stores 20h here and in player_oxygen. The CA54h meter uses the same slot.
+; set_bars stores 20h here and in player_oxygen. The gas gauge uses the same slot.
 player_oxygen_max:   equ 0xCAC4
 ; O2 level. tile_kind of at least 2 counts it down by 2, and 0 then drains
 ; player_health. Equipping the tank on a tile_kind below 2 stores 40h in both.
@@ -464,7 +464,7 @@ box_on:              equ 0xCA28
 discard_mode:        equ 0xCB4B
 ; Truck ride (seq_id 6, bank 08 at BC53h). belt_pull stores 1 here and 0
 ; in cutscene_state when belt_mode is not 0 or 4. b06 runs it instead of
-; the live frame, so CAF0h stays set until the ride ends. The first live
+; the live frame, so landing_belt_due stays set until the ride ends. The first live
 ; frame then scans the belt the landing point sits in.
 cutscene_on:         equ 0xE1F0
 ; Elevator block. go_c1 dispatches elev_step. The 1F screen 0Bh call is
@@ -522,7 +522,7 @@ split_on:            equ 0xCA1C  ; the raster split: vdp_stat switches page and 
 intro_step:          equ 0xCA2C  ; intro_run step, from 1
 intro_substep:       equ 0xCA2D
 intro_delay:         equ 0xCA2E  ; word
-intro_count:         equ 0xCA30  ; three counters, CA30h to CA32h
+intro_count:         equ 0xCA30
 dbg_unseen:          equ 0xCA3C  ; debug menu INS and DEL: guards do not notice Snake
 dbg_pause:           equ 0xCA3E  ; debug menu: 1 paused, 2 sprite viewer, 3 cursor
 dbg_scroll:          equ 0xCA3F  ; debug menu: R#23 while paused
@@ -579,3 +579,103 @@ follower_b:          equ 0xE248  ; 8 bytes
 dbg_skip_opening:    equ 0xE257  ; debug menu keypad .
 dbg_show_pos:        equ 0xE25F  ; debug menu P
 unpack_buf:          equ 0xE900  ; scratch for unpacked pictures, palettes, and sprite colors
+
+; Flags and counters of the CA00h page, in address order.
+mode_wait:           equ 0xCA04  ; frames to wait in the current game mode
+game_step_busy:      equ 0xCA05  ; the interrupt is inside mode_dispatch: a second one skips the game step
+sound_busy:          equ 0xCA06  ; the interrupt is inside the sound driver: a second one skips it
+sprite_rotate:       equ 0xCA0B  ; which sprite sat_rows sends first, stepped every upload so crowded lines flicker
+logo_tick:           equ 0xCA12  ; mode 0: counts frames, two to a row of the logo box. The next byte counts the 31h rows
+logo_done:           equ 0xCA14  ; mode 0: the logo box is finished
+title_keys:          equ 0xCA16  ; edge pair for bank_06.rise on the title: held, then new
+split_on_saved:      equ 0xCA1D  ; split_on, kept while enter_prison_b3 redraws
+alert_theme_on:      equ 0xCA26  ; alert_theme_arm has started this actor's theme
+continue_row:        equ 0xCA29  ; row of the continue menu: 0 CONTINUE, 1 save, 2 END
+attract_flip:        equ 0xCA2A  ; flips each time the attract mode runs: 0 starts intro_step at 1, otherwise at 80h
+pal_step_dir:        equ 0xCA2B  ; pal_step: 0 raises the colours, otherwise lowers them
+intro_count_b:       equ 0xCA31  ; bank 0D: the reveal, the mouth, and the pose use it
+intro_count_c:       equ 0xCA32  ; bank 0D: strip_step's index and text_run's wait
+intro_text_pos1:     equ 0xCA33  ; bank 0D: where the next glyph of row 1 goes
+intro_text_ptr1:     equ 0xCA35  ; bank 0D: the next glyph of row 1
+intro_text_pos2:     equ 0xCA37  ; the same for row 2
+intro_text_ptr2:     equ 0xCA39
+intro_text_id:       equ 0xCA3B  ; message text_setup looks up
+play_on:             equ 0xCA40  ; 1 in play. death_wait clears it, and mode 5 then goes to the continue menu. clear_ca40 clears from here
+aim_curve_x:         equ 0xCA59  ; spread: the curve byte for X, until the Y product is done
+aim_dy_neg:          equ 0xCA5A  ; delta_xy: the target is up
+aim_dx_neg:          equ 0xCA5B  ; delta_xy: the target is left
+aim_slope_byte:      equ 0xCA5C  ; delta_xy: the aim_slope byte before the signs are applied
+aim_speed:           equ 0xCA5E  ; spread: what mul8 scales by
+desert_guard_room:   equ 0xCA67  ; 1 on Zanzibar 4F screen 09h, where arm_0b keeps sending kind_guard_desert. drop_13 clears it when one falls during an alert. While set the sprites go out in reverse order
+home_cell0:          equ 0xCA70  ; cell0 of Snake himself while the binoculars look elsewhere
+home_cell1:          equ 0xCA71
+tile_set_shift:      equ 0xCA75  ; tile_src: bit 7-n set takes tile set n from 20h lines higher
+snake_egg_state:     equ 0xCA7B  ; 0 none, 1 and 2 waiting, 3 hatched
+snake_egg_wait:      equ 0xCA7C  ; word, frames to the next state
+menu_pos_ration1:    equ 0xCA7E  ; Y, X of the B1 ration on the equipment menu. path_near tests the loose snake against it
+menu_pos_ration2:    equ 0xCA80
+menu_pos_ration3:    equ 0xCA82
+menu_pos_snake_egg:  equ 0xCA84
+codec_sending:       equ 0xCA86  ; Snake or Natasha is talking: the middle of the set shows grid_a815 instead of grid_a818
+brooch_wait:         equ 0xCA8A  ; word, frames until the brooch starts back to frame 2
+brooch_step_wait:    equ 0xCA8C  ; frames to the next brooch_frame
+under_camo:          equ 0xCA8D  ; 1 or 2 while Snake lies under the camouflage mat
+water_current:       equ 0xCA8F  ; way the B2 water pushes, numbered like dir, 0 for none. span_6 reads it from span_recs
+owl_egg_state:       equ 0xCA90  ; 0 none, 1 to 3 waiting, 4 hatched, 5 hooting
+owl_egg_wait:        equ 0xCA91  ; word, frames to the next state
+opening_on:          equ 0xCA97  ; the landing and the first call, until the call hangs up
+oxygen_wait:         equ 0xCA98  ; frames to the next drop of player_oxygen
+in_jungle:           equ 0xCA9B  ; tower rear screens 0Bh, 0Ch, 10h, and 11h, Predator's jungle
+text_box_pos:        equ 0xCAA1  ; Y, X of the hidden page where blit_go kept what the text box covers
+speaker_id:          equ 0xCAA3  ; who is talking, a speaker_* id
+pickup_box_on:       equ 0xCAA8  ; the box naming a picked-up item is open
+radar_jam_room:      equ 0xCAA9  ; mark_radar_jam: 1 on the Zanzibar rear screens at cell0 1 to 3, cell1 5 and 6, while D430h is below 2
+diving:              equ 0xCAAA  ; Snake is under the water. toggle_diving
+stinger_sprite_skip: equ 0xCAAB  ; leaves the stinger's sprite undrawn for one frame when st2 moves it to another cell
+radar_pointer_on:    equ 0xCAAC  ; the opening call points at the radar with a blinking sprite
+exterior_colors:     equ 0xCAAD  ; palette of the Zanzibar exterior, raised to 1 and 2 as Snake nears the building
+b3_screen_3_cleared: equ 0xCAAE  ; open_map has cleared the hidden page for Prison B3 screen 03h, once
+ending_on:           equ 0xCAAF  ; mode 7 is running
+portrait_tick:       equ 0xCAB9  ; steps every eighth tick for the portraits
+opening_call_over:   equ 0xCABB  ; a call has hung up. Until then the codec screen also sweeps the radar
+bucket_scraped:      equ 0xCABC  ; sound 31h has played for this step under the bucket
+elev_colors_due:     equ 0xCABD  ; a menu or the codec has loaded other colours: the elevator steps c1_i and c1_j put the car's back (colors_c9e). Outside the car it just stays set
+pickup_box_more:     equ 0xCAC7  ; the box has a second text, shown by the next button
+gas_alert_only:      equ 0xCAC8  ; the gas of this room ends with the alarm
+dark_3f_00:          equ 0xCAC9  ; 3F screens 00h and 05h. pager_arm stores 0. A light switch flips it
+dark_room_0c:        equ 0xCACB  ; room 0Ch on 3F. pager_arm stores 1
+dark_4f_0e:          equ 0xCACD  ; 4F screens 0Eh and 13h. pager_arm stores 1
+aim_exact:           equ 0xCACE  ; spread: set leaves out the random error
+remote_steered:      equ 0xCACF  ; the remote missile has been turned, so it can hit Snake
+portrait_wipe:       equ 0xCAD0  ; codec: 1 the right portrait is opening, 2 closing, 0 idle
+portrait_wipe_wait:  equ 0xCAD1
+portrait_wipe_step:  equ 0xCAD2  ; 0 to 0Ch. The next three bytes are the upper line, the lower line, and X
+portrait_wipe_pass:  equ 0xCAD6  ; the second pass draws the lines the first left out
+helicopter_wait:     equ 0xCAD8  ; word, frames in Prison escape screen 05h until the helicopter scene
+text_key:            equ 0xCADD  ; 1 the text has stopped for a button, 2 pressed, 3 taken by the codec
+tap_code_on:         equ 0xCADE  ; the tap-code sound is running
+opening_colors:      equ 0xCADF  ; the landing's dark colours (colors_aa44) are on
+running_man_gas:     equ 0xCAE0  ; 1 the gas of Running Man's room is on, 2 he is beaten
+follower_flip:       equ 0xCAE3  ; alternates which sprite set go_a0 sends
+scene_music_wait:    equ 0xCAE4  ; frames until a scene starts its music
+gas_left_drawn:      equ 0xCAE5  ; width of the gas gauge on the panel
+oxygen_drawn:        equ 0xCAE6  ; width of the O2 gauge on the panel
+door_moving:         equ 0xCAE7  ; a door is opening or closing: seq_id 0Ah holds the game
+door_moving_ptr:     equ 0xCAE8  ; word, its slot in doors
+stinger_aim:         equ 0xCAEB  ; cell offsets of the stinger's sight when it was fired. hit_d8 tests them on the Hind D
+landing_belt_due:    equ 0xCAF0  ; the truck ride sets it, so the first live frame scans the belt anyway
+tape_on:             equ 0xCAF1  ; the cassette is starting or playing
+tape_step:           equ 0xCAF2  ; step_f1: 0 silence, 1 start the song, 2 playing
+tape_uses:           equ 0xCAF5  ; plays of the cassette. The tenth is bgm_anthem_ripped, and the tape is gone when it ends
+title_anim_on:       equ 0xCAFA  ; go_fb or go_fb2 is running
+title_anim_step:     equ 0xCAFB
+title_anim_rows:     equ 0xCAFC  ; rows of the band still hidden, or frames to wait
+title_anim_wait:     equ 0xCAFD
+title_anim_height:   equ 0xCAFE  ; band_c: height of the upper copy
+; Bank 0E, the other attract sequence, uses CA31h-CA38h its own way.
+tile_rows_ptr:       equ 0xCA31  ; the same bytes in bank 0E: blit_10's next list byte
+tile_rows_pos:       equ 0xCA33  ; Y, X of the row
+tile_rows_wait:      equ 0xCA35
+tile_rows_delay:     equ 0xCA36  ; reloads tile_rows_wait
+tile_rows_col:       equ 0xCA37  ; tiles drawn in this row
+intro_fade_left:     equ 0xCA38  ; steps left of fade_pal and tick_38

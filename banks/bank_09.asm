@@ -1,6 +1,6 @@
 ; Bank 09 at A000h. page_a000_09 maps this window.
 
-; A000h. equipped_item 9, pager 0Dh, and screen 5. E1D5h must be set, CA61h must be 1, pos_y must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
+; A000h. equipped_item 9, pager 0Dh, and screen 5. E1D5h must be set, pic_variant must be 1, pos_y must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
 up_9:
 	ld a,(equipped_item)
 	cp 009h
@@ -235,7 +235,7 @@ on_d8:
 	dec a
 	jp z,list_09a
 	ret
-; A1A1h. E040h set returns. Runs the room steps. On pager 11h screen 5, CAD8h counts down.
+; A1A1h. E040h set returns. Runs the room steps. On pager 11h screen 5, helicopter_wait counts down.
 scan_b:
 	ld a,(scene_id)
 	or a
@@ -263,12 +263,12 @@ scan_b:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
-	ld hl,(0cad8h)
+	ld hl,(helicopter_wait)
 	ld a,h
 	or l
 	jr z,scan_b_skip
 	dec hl
-	ld (0cad8h),hl
+	ld (helicopter_wait),hl
 	ret
 scan_b_skip:
 	ld hl,0cb75h
@@ -382,7 +382,7 @@ z_2a:
 	ld a,(cell1)
 	cp 008h
 	ret
-; A2BCh. Pager 8 screen 0Ch with CAA0h of 2. Sets dir 1 and jumps to 8C8Ah.
+; A2BCh. Pager 8 screen 0Ch with follow_mode of 2. Sets dir 1 and jumps to 8C8Ah.
 room_8:
 	ld a,(story_flags+(story_waterway_rest>>3))
 	rla
@@ -708,7 +708,7 @@ go_42:
 	ld h,(hl)
 	ld l,a
 	call after_123_a000_09
-	call box_caa1_09
+	call text_box_redraw_09
 ; A517h. Increments E042h.
 inc_42:
 	ld hl,0e042h
@@ -904,7 +904,7 @@ h41_6:
 	ld (0e24eh),a
 	ld (follower_b),a
 	jr inc_41
-; A66Dh. Clears E040h and D8A8h, stores 2 at CAA0h, and fills the block at C0D4h.
+; A66Dh. Clears E040h and D8A8h, stores 2 at follow_mode, and fills the block at C0D4h.
 h41_7:
 	xor a
 	ld (scene_id),a
@@ -1148,7 +1148,7 @@ s6_c:
 s6_d:
 	ld hl,bank_32_33.slots_800c+4
 	jp run_42
-; A848h. Clears E040h and D8A8h, stores 3 at CAA0h, and jumps to 6BE8h.
+; A848h. Clears E040h and D8A8h, stores 3 at follow_mode, and jumps to 6BE8h.
 s6_e:
 	call restore_d8_09
 	xor a
@@ -1294,7 +1294,7 @@ g3_a:
 g3_b:
 	ld hl,bank_32_33.slots_800c+16
 	jp run_42
-; A94Eh. Clears E040h, calls stub_05 and run_stub_09, and stores FFh at CA18h.
+; A94Eh. Clears E040h, calls stub_05 and run_stub_09, and stores FFh at stub_hold.
 g3_c:
 	call restore_d8_09
 	xor a
@@ -1446,7 +1446,7 @@ g4_d:
 g4_e:
 	ld hl,bank_32_33.slots_800c+20
 	jp run_42
-; AA55h. Clears CAA0h, E040h, and D8A8h, stores 1 at E249h, and jumps to 98BFh.
+; AA55h. Clears follow_mode, E040h, and D8A8h, stores 1 at E249h, and jumps to 98BFh.
 g4_f:
 	call restore_d8_09
 	xor a
@@ -1603,7 +1603,7 @@ g5_8:
 	ld a,(tick)
 	rra
 	ret c
-	ld hl,0cae4h
+	ld hl,scene_music_wait
 	ld (hl),03ch
 	call commit_step_09
 	ld a,(pos_x)
@@ -1649,9 +1649,9 @@ g5_a:
 	ld de,09018h
 	call portrait_arm_09
 	jp inc_5
-; ABE1h. Counts CAE4h down. E044h of 9 or 0Ah is stored at D4ECh.
+; ABE1h. Counts scene_music_wait down. E044h of 9 or 0Ah is stored at D4ECh.
 g5_b:
-	ld hl,0cae4h
+	ld hl,scene_music_wait
 	ld a,(hl)
 	or a
 	jr z,e4_0
@@ -1912,7 +1912,7 @@ g5_t:
 g5_u:
 	ld hl,bank_32_33.slots_800c+34
 	jp run_42
-; ADC7h. Clears E040h, CAA0h, E248h, and E240h, stores 5 at area_music, and jumps to 8E81h.
+; ADC7h. Clears E040h, follow_mode, E248h, and E240h, stores 5 at area_music, and jumps to 8E81h.
 g5_v:
 	call restore_d8_09
 	call show_list_09
@@ -2458,10 +2458,10 @@ h7_9:
 	ld a,004h
 	ld (seq_id),a
 	jp inc_7
-; B20Dh. Stores 96h at CAE4h, sets DFD9h, and restores op_id.
+; B20Dh. Stores 96h at scene_music_wait, sets DFD9h, and restores op_id.
 h7_a:
 	call stub_f6
-	ld hl,0cae4h
+	ld hl,scene_music_wait
 	ld (hl),096h
 	ld a,001h
 	ld (0dfd9h),a
@@ -2491,10 +2491,10 @@ h7_c:
 	ld bc,01810h
 	call hmmv_clear
 	jp inc_7
-; B256h. CAE4h clear stores 1 at equipped_weapon and fills three records.
+; B256h. scene_music_wait clear stores 1 at equipped_weapon and fills three records.
 h7_d:
 	call dec_e4
-	ld a,(0cae4h)
+	ld a,(scene_music_wait)
 	or a
 	ret nz
 	ld a,001h
@@ -2547,9 +2547,9 @@ box_99:
 	ld d,a
 	ld a,099h
 	jp hmmv
-; B2C6h. CAE4h clear returns. At 0 it calls stub_05 and jumps to 6B41h.
+; B2C6h. scene_music_wait clear returns. At 0 it calls stub_05 and jumps to 6B41h.
 dec_e4:
-	ld hl,0cae4h
+	ld hl,scene_music_wait
 	ld a,(hl)
 	or a
 	ret z
@@ -2590,10 +2590,10 @@ h8_0:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B307h. Stores 0384h at CAD8h and clears E040h and CB76h.
+; B307h. Stores 0384h at helicopter_wait and clears E040h and CB76h.
 h8_1:
 	ld hl,00384h
-	ld (0cad8h),hl
+	ld (helicopter_wait),hl
 	xor a
 	ld (scene_id),a
 	ld (0cb76h),a
@@ -3006,14 +3006,14 @@ h9_b:
 h9_c:
 	ld hl,bank_32_33.slots_800c+52
 	jp run_42
-; B618h. Clears E040h and D8A8h, stores 1 at CAAFh, and fills D700h.
+; B618h. Clears E040h and D8A8h, stores 1 at ending_on, and fills D700h.
 h9_d:
 	call restore_d8_09
 	xor a
 	ld (scene_id),a
 	ld (0d8a8h),a
 	inc a
-	ld (0caafh),a
+	ld (ending_on),a
 	ld hl,0d700h
 	ld bc,0001fh
 	jp fill_byte
@@ -3080,13 +3080,13 @@ wipe_68:
 	ld (codec_leave),a
 	ld (0d7b5h),a
 	ld (radio_on),a
-	ld (0caddh),a
-	ld (0ca86h),a
+	ld (text_key),a
+	ld (codec_sending),a
 	ld (0cb71h),a
 	ld (0cb77h),a
 	ld (drawn_weapon),a
 	inc a
-	ld (0cabdh),a
+	ld (elev_colors_due),a
 	ld (0e255h),a
 	ld (0d8a8h),a
 	ld a,(area_music)
@@ -3133,13 +3133,13 @@ e0_9:
 	call two_0d
 	call band_18
 	call portraits_tick_09
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	ret z
 	jp stub_01
-; B74Ah. CA97h clear turns sprites off. Otherwise it clears the sprite tables.
+; B74Ah. opening_on clear turns sprites off. Otherwise it clears the sprite tables.
 off_97:
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	jp z,sprites_off
 	jp clear_sprites
@@ -3158,9 +3158,9 @@ e2_0b:
 	jp z,list_93e5_09
 	xor a
 	jp list_93e5_09
-; B76Dh. CA97h clear walks the frame. Otherwise it brackets that walk with flip_sat_09 and 8E7Ch.
+; B76Dh. opening_on clear walks the frame. Otherwise it brackets that walk with flip_sat_09 and 8E7Ch.
 frame_97:
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	jr z,walk_82
 	call flip_sat_09
@@ -3170,7 +3170,7 @@ frame_97:
 	jp upload_sat_09
 ; B782h. Runs the codec step and the checks that follow it. Once the call
 ; is idle, a func edge stores 1 at codec_leave. Holly's F4 did, and
-; CA97h clear skipped bgm_zanzibar. seq_id then returned to 0.
+; opening_on clear skipped bgm_zanzibar. seq_id then returned to 0.
 walk_82:
 	call go_93
 	call chk_be
@@ -3181,7 +3181,7 @@ walk_82:
 	ld a,(freq_idx)
 	cp 009h
 	jr c,past_9
-	ld a,(0cad0h)
+	ld a,(portrait_wipe)
 	or a
 	jr nz,past_9
 	call pull_bc
@@ -3192,7 +3192,7 @@ past_9:
 	ld a,(freq_idx)
 	cp 009h
 	jr c,draw_b
-	ld a,(0cad0h)
+	ld a,(portrait_wipe)
 	or a
 	jr nz,draw_b
 	call push_bc
@@ -3210,21 +3210,21 @@ draw_b:
 	ld a,(0e25ah)
 	or a
 	jr nz,hit_e1
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	jr nz,hit_e1
 	ld a,(scene_id)
 	or a
 	jr z,ca_97
-; B7E1h. E255h clear runs the reset. Otherwise it tests CA97h.
-; CA97h set clears it, silences, and plays bgm_zanzibar. The opening call
+; B7E1h. E255h clear runs the reset. Otherwise it tests opening_on.
+; opening_on set clears it, silences, and plays bgm_zanzibar. The opening call
 ; took that path, and seq_id then returned to 0.
 hit_e1:
 	ld a,(0e255h)
 	or a
 	jr z,rst_f2
 ca_97:
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	ret nz
 	ld a,(func_edge)
@@ -3235,12 +3235,12 @@ rst_f2:
 	ld (0e260h),a
 	ld (0e268h),a
 	ld (0d8a8h),a
-	ld (0cad0h),a
+	ld (portrait_wipe),a
 	ld (0e25ah),a
 	ld (0c696h),a
 	inc a
 	ld (codec_leave),a
-	ld (0cabbh),a
+	ld (opening_call_over),a
 	ld (beam_timer),a             ; next beam tick changes pattern
 	ld (sonar_save),a             ; next sonar tick recopies the background
 	call show_list_09
@@ -3255,7 +3255,7 @@ rst_f2:
 	or a
 	ld (hl),000h
 	jp nz,end_8b
-	ld hl,0ca97h
+	ld hl,opening_on
 	ld a,(hl)
 	or a
 	ret z
@@ -3264,15 +3264,15 @@ rst_f2:
 	call two_09
 	call stub_05
 	jp bgm_zanzibar
-; B843h. CA64h set jumps to 6A11h.
+; B843h. row_lock set jumps to 6A11h.
 try_64:
 	ld a,(row_lock)
 	or a
 	ret z
 	jp stub_07
-; B84Bh. CABBh or frame_done set returns. Otherwise it stores 1 at CAB4h and jumps to 8E63h.
+; B84Bh. opening_call_over or frame_done set returns. Otherwise it stores 1 at CAB4h, which nothing reads, and jumps to 8E63h.
 arm_b4:
-	ld a,(0cabbh)
+	ld a,(opening_call_over)
 	or a
 	ret nz
 	ld a,(frame_done)
@@ -3281,19 +3281,19 @@ arm_b4:
 	ld hl,0cab4h
 	ld (hl),001h
 	jp sweep_6ce0
-; B85Dh. Stores CAA3h at D7BFh. 76h or 7Ch sets CA86h and jumps to plot_one.
-; Any other value that finds CA86h set clears it and jumps to restore_actor.
+; B85Dh. Stores speaker_id at D7BFh. 76h or 7Ch sets codec_sending and jumps to plot_one.
+; Any other value that finds codec_sending set clears it and jumps to restore_actor.
 id_a3:
 	ld hl,0d7bfh
 	ld a,(freq_idx)
 	cp 009h
-	ld a,(0caa3h)
+	ld a,(speaker_id)
 	jr c,st_a3
 	cp (hl)
 	ret z
 st_a3:
 	ld (hl),a
-	ld hl,0ca86h
+	ld hl,codec_sending
 	cp 076h
 	jr z,use_76
 	cp 07ch
@@ -3303,7 +3303,7 @@ st_a3:
 	ret z
 	ld (hl),000h
 	jp grid_a818
-; B880h. CA86h of 1 returns. Otherwise it stores 1 and jumps to plot_one.
+; B880h. codec_sending of 1 returns. Otherwise it stores 1 and jumps to plot_one.
 use_76:
 	ld a,(hl)
 	dec a
@@ -3329,8 +3329,8 @@ go_93:
 	defw h93_b
 	defw h93_c
 ; B8ABh. incoming_call set counts codec_wait down and stores 2. Up or down stores 5.
-; The countdown's end plays bgm_call when CA97h is set. The opening call did.
-; CA97h clear skips it. Holly's call did.
+; The countdown's end plays bgm_call when opening_on is set. The opening call did.
+; opening_on clear skips it. Holly's call did.
 h93_0:
 	ld a,(incoming_call)
 	or a
@@ -3364,7 +3364,7 @@ bb_set:
 	dec (hl)
 	ret nz
 	ld (hl),003h
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	call nz,bgm_call
 set_2:
@@ -3585,11 +3585,11 @@ a_0b:
 	ld b,000h
 	ld de,01018h
 	jp portrait_arm_09
-; BA47h. The D7A0h scan clear returns. A hit stores 1 at CAD0h and draws at (90h, 18h).
+; BA47h. The D7A0h scan clear returns. A hit stores 1 at portrait_wipe and draws at (90h, 18h).
 open_d0:
 	call scan_a0
 	ret nc
-	ld hl,0cad0h
+	ld hl,portrait_wipe
 	ld (hl),001h
 	inc a
 	push af
@@ -3604,13 +3604,13 @@ open_d0:
 	inc a
 	ld (hl),a
 	ret
-; BA66h. CAD0h of 1 returns. A trigger or the key row advances D793h.
+; BA66h. portrait_wipe of 1 returns. A trigger or the key row advances D793h.
 h93_3:
-	ld a,(0cad0h)
+	ld a,(portrait_wipe)
 	cp 001h
 	ret z
 	call text_step_09
-	ld a,(0caddh)
+	ld a,(text_key)
 	cp 002h
 	jr z,do_9b
 	ld a,(0e220h)
@@ -3618,7 +3618,7 @@ h93_3:
 	ret nz
 do_9b:
 	call set_dd
-	ld a,(0caddh)
+	ld a,(text_key)
 	cp 003h
 	jr nc,do_a8
 	ld a,(input_edge)
@@ -3635,19 +3635,19 @@ inc_93:
 	ld hl,codec_step
 	inc (hl)
 	ret
-; BA9Bh. CADDh of 2 stores 3. Otherwise it clears CADDh and E220h.
+; BA9Bh. text_key of 2 stores 3. Otherwise it clears text_key and E220h.
 set_dd:
-	ld a,(0caddh)
+	ld a,(text_key)
 	cp 002h
 	jr nz,clr_dd
 	ld a,003h
 st_3:
-	ld (0caddh),a
+	ld (text_key),a
 	ret
-; BAA8h. Clears CADDh and E220h.
+; BAA8h. Clears text_key and E220h.
 clr_dd:
 	xor a
-	ld (0caddh),a
+	ld (text_key),a
 	ld (0e220h),a
 	ret
 ; BAB0h. CB70h set calls 6B12h. D7B1h of 5Ch clears codec_step, incoming_call,
@@ -3701,7 +3701,7 @@ end_fe:
 	ld hl,stub_hold
 	ld (hl),0ffh
 	ret
-; BB12h. D800h of 1 and cell0 of 7 or 8 stores 6B6Dh at CA19h.
+; BB12h. D800h of 1 and cell0 of 7 or 8 stores 6B6Dh at stub_ptr.
 cell_50:
 	ld a,(bosses)
 	cp 001h
@@ -3780,13 +3780,13 @@ shrink_2:
 	ld c,007h
 	call rect
 	jp row_h
-; BB95h. E268h set stores 2 at CAD0h and E269h.
+; BB95h. E268h set stores 2 at portrait_wipe and E269h.
 arm_68:
 	ld a,(0e268h)
 	or a
 	ret z
 	ld a,002h
-	ld (0cad0h),a
+	ld (portrait_wipe),a
 	ld (0e269h),a
 	ret
 ; BBA3h. D7B2h below 2Ah returns. Otherwise it advances D793h and jumps to 64E8h.
@@ -3824,7 +3824,7 @@ h93_6:
 	ld hl,codec_wait
 	ld (hl),030h
 	jp inc_93
-; BBE1h. Counts D7B6h down. CA9Ch clear stores 4 at D793h.
+; BBE1h. Counts D7B6h down. codec_hit clear stores 4 at D793h.
 h93_7:
 	ld hl,codec_wait
 	dec (hl)
@@ -3841,7 +3841,7 @@ set_4:
 	ld hl,codec_step
 	ld (hl),004h
 	ret
-; BC00h. Clears CA9Ch. A hit in the D7A0h scan jumps to 63C0h.
+; BC00h. Clears codec_hit. A hit in the D7A0h scan jumps to 63C0h.
 clr_9c:
 	xor a
 	ld (codec_hit),a
@@ -3895,17 +3895,17 @@ h93_8:
 	ld hl,0dfech
 	ld (hl),001h
 	jp open_d0
-; BC5Ah. D793h must be 9. CAD0h of 1 returns. Otherwise it jumps to 6182h.
+; BC5Ah. D793h must be 9. portrait_wipe of 1 returns. Otherwise it jumps to 6182h.
 h93_9:
 	call arm_0c
 	ld a,(codec_step)
 	cp 009h
 	ret nz
-	ld a,(0cad0h)
+	ld a,(portrait_wipe)
 	cp 001h
 	ret z
 	call text_step_09
-	ld a,(0caddh)
+	ld a,(text_key)
 	cp 002h
 	jr z,skip_20
 	ld a,(0e220h)
@@ -3925,11 +3925,11 @@ h93_a:
 	ld hl,codec_step
 	ld (hl),009h
 	ret
-; BC92h. CADDh of 3, CB5Eh hitting 0, or a trigger stores 4 at codec_step.
-; CA97h set plays the F6 fade first. The opening call hung up on this step.
-; Holly's call had CA97h clear, so it stored 4 with no fade.
+; BC92h. text_key of 3, CB5Eh hitting 0, or a trigger stores 4 at codec_step.
+; opening_on set plays the F6 fade first. The opening call hung up on this step.
+; Holly's call had opening_on clear, so it stored 4 with no fade.
 h93_b:
-	ld a,(0caddh)
+	ld a,(text_key)
 	cp 003h
 	jr z,to_4b
 	ld a,(0cb5dh)
@@ -3949,7 +3949,7 @@ key_a6:
 	ret c
 to_4b:
 	call clr_dd
-	ld a,(0ca97h)
+	ld a,(opening_on)
 	or a
 	call nz,stub_f6
 	ld hl,codec_step
@@ -3964,7 +3964,7 @@ h93_c:
 	or a
 	jr z,arm_ec
 	call cap_9a
-	ld a,(0cad0h)
+	ld a,(portrait_wipe)
 	cp 001h
 	ret z
 	ld a,(freq_idx)
@@ -4153,7 +4153,7 @@ box_98:
 	ld d,a
 	ld a,099h
 	jp hmmv
-; BDFAh. CABEh set returns. On even ticks it copies a 20h by 1 row from the other page.
+; BDFAh. radio_on set returns. On even ticks it copies a 20h by 1 row from the other page.
 pull_bc:
 	ld a,(radio_on)
 	or a
@@ -4169,7 +4169,7 @@ pull_bc:
 	ld l,e
 	ld bc,02001h
 	jp hmmm_from_other
-; BE14h. CABEh set returns. On even ticks it increments D7BCh and wraps at 30h.
+; BE14h. radio_on set returns. On even ticks it increments D7BCh and wraps at 30h.
 inc_bc:
 	ld a,(radio_on)
 	or a
@@ -4184,7 +4184,7 @@ inc_bc:
 	ret c
 	ld (hl),000h
 	ret
-; BE29h. CABEh set returns. On even ticks it copies a 20h by 1 row onto vram_page.
+; BE29h. radio_on set returns. On even ticks it copies a 20h by 1 row onto vram_page.
 push_bc:
 	ld a,(radio_on)
 	or a
@@ -4305,7 +4305,7 @@ clr_d0:
 	xor a
 	ld (freq_frac),a
 	ret
-; BEDFh. CB70h or CABEh set returns. freq_idx of 1 plays sfx_freq.
+; BEDFh. CB70h or radio_on set returns. freq_idx of 1 plays sfx_freq.
 ; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. near_take
 ; plays that id too (sfx_transceiver_cutoff). Either step stores 1 at CB77h.
 chk_77:
@@ -4369,11 +4369,11 @@ set_70:
 	ld (hl),a
 	ld (0cb72h),a
 	jp stub_29
-; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets CABEh
+; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and go_tick plays a song picked by tick. freq_idx then follows the
 ; driver's C58Eh through tab_9a. A live boss probe (probe_09), row_lock,
 ; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
-; clears CABEh and end_8b restores the area song. 66h returns.
+; clears radio_on and end_8b restores the area song. 66h returns.
 chk_be:
 	call probe_09
 	ld hl,radio_on

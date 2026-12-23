@@ -113,7 +113,7 @@ a pickup that was removed.
 
 ## Debug menu
 
-`debug_menu` (`B800h`, bank 3F) is `or a` / `ret`. `irq_ca05` calls it once a
+`debug_menu` (`B800h`, bank 3F) is `or a` / `ret`. `irq_sound` calls it once a
 frame, before the game step, and skips the step when it returns carry. The
 `ret` is at file offset `7F801h`. Everything from `debug_keys` (`B802h`) to
 `BFFFh` is the rest of the routine and its own copies of the VDP, print, and
@@ -128,7 +128,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`near_hold`), and Night Sight shows on the radar (`boss_dot`) |
 | `T` | `key_t_freeze` | `climate_freeze` |
 | `BS` | `key_bs_story` | `D430h` = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
-| `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `CAAFh` |
+| `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `ending_on` (`CAAFh`) |
 | keypad `.` | `key_kp_dot` | `E257h` = 1: `end_48` skips `span_seq` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
 | `0`-`9`, `A`-`J` | `warp_key_go` | go to pager `00h`-`13h` |
@@ -139,7 +139,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `STOP`, `HOME` | `cursor_step` | a cursor moved by the arrows, with its Y and X |
 
 The live game still reads three of the flags: `CA3Ch` (`near_hold`,
-`boss_dot`), `CAAFh` (`page_seq` and others), and `E257h` (`end_48`). `clear_ca40`
+`boss_dot`), `ending_on` (`page_seq` and others), and `E257h` (`end_48`). `clear_ca40`
 starts at `CA40h`, so `CA3Ch`-`CA3Fh` are outside the area a new game clears.
 
 A warp puts Snake at cell (1,7), (1,5) for pager `07h`, or (1,6) for `0Fh`,
@@ -190,6 +190,26 @@ flags marked "Nothing tests it" in `story.inc` are written and never read. The
 search covered every operand from `D7D0h` to `D7E4h`, the ids passed to
 `set_story` and `test_story`, and every trigger record. The ROM does not show what
 any of them was for beyond the event that writes it.
+
+## Flags in the CA00h page that do nothing
+
+Each of these bytes is written but no instruction was found that acts on it.
+The search covered every operand in `CA00h`-`CAFFh` and the `inc l` / `inc hl`
+runs beside them.
+
+- `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
+  the continue menu and the end of the ending clear bit 6. Nothing reads it.
+- `CA34h`: `blit_10` stores the byte after `FDh` in its list.
+- `CA58h`: `idle_input` and `fn23` return when it is set. The only stores,
+  in `arm_idle`, `init_play`, and `clear_ca40`, are 0, so neither ever does.
+- `CAB4h`: `arm_b4` stores 1.
+- `CABFh`: `set_bf` stores 1 and has no caller. `gate_de` clears the byte with
+  `tap_code_on`.
+- `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
+  itself reads it.
+- `CAEAh`: `hit_d8` stores 1 when a stinger hits the Hind D.
+
+`box_input` also tests `pickup_box_more` for 2, and only 0 and 1 are stored.
 
 ## break_handler
 

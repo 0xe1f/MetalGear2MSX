@@ -496,7 +496,7 @@ words_a6af:
 	defw 040a0h,050a0h,050a0h,050a0h,050a0h,050a0h,050a0h,050a0h
 	defw 050a0h,050a0h,060a0h,018b0h,070a0h,080a0h,080a0h,080a0h
 	defw 0a0a0h,090a0h
-; A713h. One byte per pager. ca75_38 stores the pager's byte at CA75h.
+; A713h. One byte per pager. tile_shift_load stores the pager's byte at tile_set_shift.
 bytes_a713:
 	defb 055h,07dh,07dh,055h,075h,055h,055h,05dh,055h,055h,055h,055h,055h,055h,055h,055h,055h,07fh,055h,055h
 ; A727h. Eight bytes per pager. apply_idx stores the byte selected by idx0 and by idx1.
@@ -1529,7 +1529,7 @@ spawn_lists_b086:
 	defw 0b0f0h
 	defw spawn_list_b316
 	defw 0b0f0h
-; B0AEh. List of 5-byte records snake_d arms into the actor at D300h when CA65h is 0Dh; FFh ends it.
+; B0AEh. List of 5-byte records snake_d arms into the actor at D300h when near_id is 0Dh; FFh ends it.
 spawn_list_b0ae:
 	defb kind_guard,040h,048h,000h,0c0h
 	defb kind_guard,040h,078h,000h,0c0h

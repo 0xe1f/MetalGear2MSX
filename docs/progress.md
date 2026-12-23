@@ -157,7 +157,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `edge_kind` dispatches `CA8Fh - 1` to the four edge handlers.
 - `probe_dir` steps `D` or `E` until a cell is free, and `snap_dir` aligns `pos_y` or `pos_x` to 8 pixels.
 - `step_done` counts `CB15h` down and reloads it from the table at `9888h`.
-- `scan_ca8d` walks span records and sets `player_state` to `0Bh` on a hit.
+- `scan_spans` walks span records and sets `player_state` to `0Bh` on a hit.
 - `apply_tile` classifies the tile at `pos_y`/`pos_x` and either slides or loads a handler.
 - `zone_scan` walks a 4-byte list and sets `player_state` to `13h` when `E25Eh` bit 0 is set.
 - `find_slot` scans the four slots for `59h` `5Ah` at `4010h`.
@@ -346,6 +346,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 1,800 direct operands and 1,200 pointer loads. The next names worth finding are the scene bytes at `D700h`-`D71Fh`, the `CAxxh` flags, and `D4xxh`.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 1,440 direct operands and 900 pointer loads. The `CAxxh` page is done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are `D4xxh`, the scene bytes at `D700h`-`D71Fh`, and `CBxxh`.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

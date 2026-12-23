@@ -12,7 +12,7 @@ item7_option:        equ 0d70ah  ; 0 or 1, the option shown for weapon 7
 weapon_cursor:       equ 0d70bh  ; saved menu_row and menu_col of the weapon menu
 equip_cursor:        equ 0d70dh  ; saved menu_row and menu_col of the equipment menu
 owned_list:          equ 0d710h  ; one id per cell, column by column, 23h bytes
-; A000h. Clears E1D5h. A nonzero near_id sets CA61h to 1 and a nonzero in_car sets it to 2. Otherwise it sets CAB2h to F0h and looks the room up in variant_rooms: a hit stores the third byte at CAB0h and returns, a miss stores 2 at CAB0h and sets CA61h to 1.
+; A000h. Clears E1D5h. A nonzero near_id sets pic_variant to 1 and a nonzero in_car sets it to 2. Otherwise it sets variant_wait_count to F0h and looks the room up in variant_rooms: a hit stores the third byte at variant_kind and returns, a miss stores 2 at variant_kind and sets pic_variant to 1.
 variant_select:
 	xor a
 	ld (0e1d5h),a
@@ -64,7 +64,7 @@ variant_pic_2:
 	ld hl,pic_variant
 	ld (hl),002h
 	ret
-; A054h. Records of (pager_index, screen_id, CAB0h). A second byte of 39h compares gfx_id with 39h instead. FFh ends.
+; A054h. Records of (pager_index, screen_id, variant_kind). A second byte of 39h compares gfx_id with 39h instead. FFh ends.
 variant_rooms:
 	defb 00eh,004h,001h
 	defb 00eh,005h,001h
@@ -73,7 +73,7 @@ variant_rooms:
 	defb 001h,008h,001h
 	defb 00dh,005h,000h
 	defb 0ffh
-; A067h. Returns when near_id, in_car or DFF8h is set. Dispatches CAB0h through jt_variant.
+; A067h. Returns when near_id, in_car or DFF8h is set. Dispatches variant_kind through jt_variant.
 variant_tick:
 	ld a,(near_id)
 	or a
@@ -92,12 +92,12 @@ jt_variant_start:
 	defw variant_two
 	defw variant_random
 jt_variant_end:
-; A082h. Sets CA61h to 2.
+; A082h. Sets pic_variant to 2.
 variant_two:
 	ld hl,pic_variant
 	ld (hl),002h
 	ret
-; A088h. Dispatches CAB1h through jt_variant_script.
+; A088h. Dispatches variant_count through jt_variant_script.
 variant_script:
 	ld a,(variant_count)
 	call dispatch_a
@@ -107,7 +107,7 @@ jt_variant_script_start:
 	defw variant_wait
 	defw variant_mark
 jt_variant_script_end:
-; A094h. Sets CA61h to 2, adds 1 to CAB1h and sets CAB2h to FFh.
+; A094h. Sets pic_variant to 2, adds 1 to variant_count and sets variant_wait_count to FFh.
 variant_start:
 	ld hl,pic_variant
 	ld (hl),002h
@@ -116,7 +116,7 @@ variant_start:
 	inc hl
 	ld (hl),0ffh
 	ret
-; A0A1h. Counts CAB2h down. At 0 it adds 1 to CAB1h and sets CA61h to 1.
+; A0A1h. Counts variant_wait_count down. At 0 it adds 1 to variant_count and sets pic_variant to 1.
 variant_wait:
 	ld hl,variant_wait_count
 	dec (hl)
@@ -134,7 +134,7 @@ variant_mark:
 	ld hl,0e1d5h
 	ld (hl),001h
 	ret
-; A0BBh. Counts CAB2h down. At 0 it reloads F0h and sets CA61h to a random value from 1 to 4 made from tick and R.
+; A0BBh. Counts variant_wait_count down. At 0 it reloads F0h and sets pic_variant to a random value from 1 to 4 made from tick and R.
 variant_random:
 	ld hl,variant_wait_count
 	dec (hl)
@@ -159,7 +159,7 @@ room_init:
 	ret nz
 ; A0DBh. Clears climate. Pager 4 screen 9 is the sauna and stores climate_heat.
 ; gfx_id 11h is the freezer: it stores climate_freeze, sets frozen, and
-; draws the frozen ration icon. Either room stores 40h at CA8Ch.
+; draws the frozen ration icon. Either room stores 40h at brooch_step_wait.
 room_init_8e:
 	ld hl,climate
 	ld (hl),000h
@@ -186,11 +186,11 @@ room_init_8e:
 room_init_8e_set:
 	ld (hl),b
 	ld a,040h
-	ld (0ca8ch),a
+	ld (brooch_step_wait),a
 	ret
-; A10Fh. Clears CA9Bh. On pager 0Ah only: screens 10h, 11h, 0Bh and 0Ch store 1 there. Otherwise cell0 of 3 or 6 stores 0 at expose_side and 20h at expose.
+; A10Fh. Clears in_jungle. On pager 0Ah only: screens 10h, 11h, 0Bh and 0Ch store 1 there. Otherwise cell0 of 3 or 6 stores 0 at expose_side and 20h at expose.
 room_init_9b:
-	ld hl,0ca9bh
+	ld hl,in_jungle
 	ld (hl),000h
 	ld a,(pager_index)
 	cp 00ah
@@ -292,9 +292,9 @@ icon_restore:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; A1C1h. Sets CA7Bh to 1, CA7Ch to 0, CA7Dh to 2 and story_has_snake_egg.
+; A1C1h. Sets snake_egg_state to 1, snake_egg_wait to 0200h, and story_has_snake_egg.
 timer_7b_start:
-	ld hl,0ca7bh
+	ld hl,snake_egg_state
 	ld (hl),001h
 	inc hl
 	ld (hl),000h
@@ -303,46 +303,46 @@ timer_7b_start:
 	ld hl,story_flags+(story_has_snake_egg>>3)
 	set 7-(story_has_snake_egg&7),(hl)
 	ret
-; A1D2h. Returns when CA7Bh is 0 or 3. State 1 counts the word CA7Ch down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to path_begin.
+; A1D2h. Returns when snake_egg_state is 0 or 3. State 1 counts the word snake_egg_wait down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to path_begin.
 timer_7b_tick:
-	ld a,(0ca7bh)
+	ld a,(snake_egg_state)
 	or a
 	ret z
 	cp 003h
 	ret z
 	dec a
 	jr z,timer_7b_wait_2
-	ld hl,(0ca7ch)
+	ld hl,(snake_egg_wait)
 	dec hl
-	ld (0ca7ch),hl
+	ld (snake_egg_wait),hl
 	ld a,h
 	or l
 	ret nz
-	ld hl,0ca7bh
+	ld hl,snake_egg_state
 	inc (hl)
 	call icon_0e_draw
 	jr path_begin
 timer_7b_wait_2:
-	ld hl,(0ca7ch)
+	ld hl,(snake_egg_wait)
 	dec hl
-	ld (0ca7ch),hl
+	ld (snake_egg_wait),hl
 	ld a,h
 	or l
 	ret nz
-	ld hl,0ca7bh
+	ld hl,snake_egg_state
 	inc (hl)
 	inc hl
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-; A204h. Returns unless equipped_item is the snake egg. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of CA7Bh, (90h, C0h) in state 2 and (90h, D0h) in state 3.
+; A204h. Returns unless equipped_item is the snake egg. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of snake_egg_state, (90h, C0h) in state 2 and (90h, D0h) in state 3.
 icon_0e_draw:
 	ld a,(equipped_item)
 	cp equip_snake_egg
 	ret nz
 	call slot_d8a4
 	ld hl,0b090h
-	ld a,(0ca7bh)
+	ld a,(snake_egg_state)
 	or a
 	jr z,icon_0e_blit
 	dec a
@@ -577,7 +577,7 @@ path_colors:
 	ld bc,0000fh
 	ld a,04eh
 	jp fill_with
-; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at CA84h. On a hit it clears CA7Bh, E1D8h and D66Ch to D66Eh, sets story_snake_gone, clears story_snake_loose, clears the 10h block at CA84h with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
+; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at menu_pos_snake_egg. On a hit it clears snake_egg_state, E1D8h and D66Ch to D66Eh, sets story_snake_gone, clears story_snake_loose, clears the 10h block at menu_pos_snake_egg with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
 path_check:
 	ld a,(0e1dch)
 	or a
@@ -591,11 +591,11 @@ path_check:
 	ld a,(input_edge)
 	and 030h
 	ret z
-	ld hl,0ca84h
+	ld hl,menu_pos_snake_egg
 	call path_near
 	ret nc
 	xor a
-	ld (0ca7bh),a
+	ld (snake_egg_state),a
 	ld (0e1d8h),a
 	ld hl,0d66ch
 	ld (hl),a
@@ -607,7 +607,7 @@ path_check:
 	set 7-(story_snake_gone&7),(hl)
 	ld hl,story_flags+(story_snake_loose>>3)
 	res 7-(story_snake_loose&7),(hl)
-	ld hl,(0ca84h)
+	ld hl,(menu_pos_snake_egg)
 	ld bc,01010h
 	ld a,(vram_page)
 	ld d,a
@@ -655,9 +655,9 @@ path_at:
 	jr nz,path_miss
 	scf
 	ret
-; A401h. Checks the slot at D6B4h (id 20h) against the pair at CA7Eh.
+; A401h. Checks the slot at D6B4h (id 20h) against the pair at menu_pos_ration1.
 path_slot_20:
-	ld hl,0ca7eh
+	ld hl,menu_pos_ration1
 	ld de,0d6b4h
 	ld b,020h
 ; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at D8E5h and HL at D8E1h and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and caption_reset, and runs slot_d8a4 when D704h is the id.
@@ -706,15 +706,15 @@ path_slot_check:
 	cp b
 	ret nz
 	jp slot_d8a4
-; A45Dh. Checks the slot at D6B8h (id 21h) against the pair at CA80h.
+; A45Dh. Checks the slot at D6B8h (id 21h) against the pair at menu_pos_ration2.
 path_slot_21:
-	ld hl,0ca80h
+	ld hl,menu_pos_ration2
 	ld de,0d6b8h
 	ld b,021h
 	jr path_slot_check
-; A467h. Checks the slot at D6BCh (id 22h) against the pair at CA82h.
+; A467h. Checks the slot at D6BCh (id 22h) against the pair at menu_pos_ration3.
 path_slot_22:
-	ld hl,0ca82h
+	ld hl,menu_pos_ration3
 	ld de,0d6bch
 	ld b,022h
 	jr path_slot_check
@@ -1691,7 +1691,7 @@ jt_scroll_start:
 	defw scroll_0a_hold
 	defw scroll_0b_down
 	defw scroll_0c_up
-; AAA9h. Writes R#23 with D8A5h when CA1Ch is set, otherwise with 0.
+; AAA9h. Writes R#23 with D8A5h when split_on is set, otherwise with 0.
 scroll_apply:
 	ld a,(split_on)
 	and a
@@ -1738,7 +1738,7 @@ clear_busy:
 	xor a
 	ld (busy),a
 	jr scroll_next
-; AAFCh. Step 3. Returns unless screen_id is 8. Sets busy and CA1Ch to 1 and clears D8A5h. Sets ix+0Dh to 0, ix+11h to 1, ix+0Eh to 80h, ix+3 to 0 and ix+5 to 60h, then goes to the next step.
+; AAFCh. Step 3. Returns unless screen_id is 8. Sets busy and split_on to 1 and clears D8A5h. Sets ix+0Dh to 0, ix+11h to 1, ix+0Eh to 80h, ix+3 to 0 and ix+5 to 60h, then goes to the next step.
 scroll_03_enter:
 	ld a,(screen_id)
 	cp 008h
@@ -2258,7 +2258,7 @@ wipe_x_wrapped:
 	ld h,a
 	djnz wipe_block
 	ret
-; AED6h. Opens or runs the weapon menu, once a frame. Calls bar_tick and discard_check. menu_open of 1 jumps to weapon_menu_tick. Otherwise it clears CB52h and CB5Ch, blanks the screen, calls clear_marks, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. item_at_cursor with C 7 sets menu_item. Then weapon_count_show and weapon_caption, CABDh is set and the screen is shown.
+; AED6h. Opens or runs the weapon menu, once a frame. Calls bar_tick and discard_check. menu_open of 1 jumps to weapon_menu_tick. Otherwise it clears CB52h and CB5Ch, blanks the screen, calls clear_marks, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. item_at_cursor with C 7 sets menu_item. Then weapon_count_show and weapon_caption, elev_colors_due is set and the screen is shown.
 weapon_menu_open:
 	call bar_tick
 	call discard_check
@@ -2287,7 +2287,7 @@ weapon_menu_setup:
 	ld (menu_item),a
 	call weapon_count_show
 	call weapon_caption
-	ld hl,0cabdh
+	ld hl,elev_colors_due
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
@@ -2296,7 +2296,7 @@ clear_marks:
 	ld hl,marks
 	ld bc,0003fh
 	jp fill_byte
-; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears CB52h, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, path_gfx and upload_sprites_0a, copies cell0 and cell1 to CA70h and shows the screen.
+; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears CB52h, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, path_gfx and upload_sprites_0a, copies cell0 and cell1 to home_cell0 and shows the screen.
 equip_menu_open:
 	call bar_tick
 	call discard_check
@@ -2324,8 +2324,8 @@ equip_menu_open:
 	call path_gfx
 	call upload_sprites_0a
 	ld hl,(cell0)
-	ld (0ca70h),hl
-	ld hl,0cabdh
+	ld (home_cell0),hl
+	ld hl,elev_colors_due
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
@@ -2443,7 +2443,7 @@ equip_items_next:
 	pop bc
 	djnz equip_items_next
 	ret
-; B062h. Draws one equipment icon and adds its id to owned_list. Cells are 20h apart. For ids 0Eh, 20h, 21h and 22h the cell origin is also stored at CA84h, CA7Eh, CA80h and CA82h.
+; B062h. Draws one equipment icon and adds its id to owned_list. Cells are 20h apart. For ids 0Eh, 20h, 21h and 22h the cell origin is also stored at menu_pos_snake_egg, menu_pos_ration1, menu_pos_ration2 and menu_pos_ration3.
 equip_item_draw:
 	ld de,01818h
 	ld hl,02007h
@@ -2454,17 +2454,17 @@ equip_item_draw:
 	ld hl,menu_cells
 	inc (hl)
 	pop de
-	ld hl,0ca84h
+	ld hl,menu_pos_snake_egg
 	ld a,(menu_id)
 	cp 00eh
 	jr z,item_pos_store
-	ld hl,0ca7eh
+	ld hl,menu_pos_ration1
 	cp 020h
 	jr z,item_pos_store
-	ld hl,0ca80h
+	ld hl,menu_pos_ration2
 	cp 021h
 	jr z,item_pos_store
-	ld hl,0ca82h
+	ld hl,menu_pos_ration3
 	cp 022h
 	ret nz
 item_pos_store:
@@ -2523,7 +2523,7 @@ icon_check_width:
 icon_copy:
 	pop hl
 	jp hmmm_page3
-; B0DCh. Copies the icon for menu_id. The snake egg, the owl egg and the brooch take the source from CA7Bh, CA90h and CA89h. Any other id uses word_a6cb.
+; B0DCh. Copies the icon for menu_id. The snake egg, the owl egg and the brooch take the source from snake_egg_state, owl_egg_state and brooch_frame. Any other id uses word_a6cb.
 equip_icon_draw:
 	ld a,(menu_id)
 	cp 00eh
@@ -2539,10 +2539,10 @@ icon_copy_16:
 icon_0e:
 	call icon_0e_source
 	jr icon_copy_16
-; B0F9h. HL is the icon source: B090h for CA7Bh of 0 or 1, C090h for 2, D090h for 3 or more.
+; B0F9h. HL is the icon source: B090h for snake_egg_state of 0 or 1, C090h for 2, D090h for 3 or more.
 icon_0e_source:
 	ld hl,0b090h
-	ld a,(0ca7bh)
+	ld a,(snake_egg_state)
 	or a
 	ret z
 	dec a
@@ -2556,9 +2556,9 @@ icon_0e_source:
 icon_0f:
 	call icon_0f_source
 	jr icon_copy_16
-; B110h. Returns the word at icon_0f_table indexed by CA90h.
+; B110h. Returns the word at icon_0f_table indexed by owl_egg_state.
 icon_0f_source:
-	ld a,(0ca90h)
+	ld a,(owl_egg_state)
 	ld hl,icon_0f_table
 	jp lookup_word
 ; B119h. Icon sources (X, Y) for the owl egg.
@@ -3055,7 +3055,7 @@ jt_weapon_gfx:
 	defw hdr_b030,raw_b1e6,room_0a,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, CA9Bh refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or CB37h refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
+; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or CB37h refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
@@ -3063,7 +3063,7 @@ weapon_veto:
 	ld a,(player_state)
 	cp 00bh
 	jr z,veto_a_5
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	jr nz,veto_7_to_9
 	ld a,(b3_arrival)
@@ -3211,7 +3211,7 @@ load_handler:
 	cp 00bh
 	ret z
 	jp load_by_id
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, CA64h, in_car, near_id, CA9Bh, tile_kind, CB37h, pager) picks the refuse_* label whose chain of refused ids applies.
+; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, row_lock, in_car, near_id, in_jungle, tile_kind, CB37h, pager) picks the refuse_* label whose chain of refused ids applies.
 equip_veto:
 	ld a,(menu_item)
 	cp 009h
@@ -3241,7 +3241,7 @@ equip_veto_free:
 	ld a,(near_id)
 	or a
 	jp nz,refuse_2
-	ld a,(0ca9bh)
+	ld a,(in_jungle)
 	or a
 	jr nz,refuse_a_b
 	ld a,(tile_kind)
@@ -3343,27 +3343,27 @@ veto_9_room:
 allow:
 	and a
 	ret
-; B6BFh. Item 0Dh. Refused when CA64h is set, when item_0d_veto refuses, or when CAF5h has reached 0Ah. Otherwise it counts CAF5h up, clears CAF2h and sets CAF1h.
+; B6BFh. Item 0Dh. Refused when row_lock is set, when item_0d_veto refuses, or when tape_uses has reached 0Ah. Otherwise it counts tape_uses up, clears tape_step and sets tape_on.
 veto_0d:
 	ld a,(row_lock)
 	or a
 	jr nz,refuse
 	call item_0d_veto
 	ret c
-	ld a,(0caf5h)
+	ld a,(tape_uses)
 	cp 00ah
 	jr nc,refuse
 	inc a
-	ld (0caf5h),a
+	ld (tape_uses),a
 	xor a
-	ld (0caf2h),a
+	ld (tape_step),a
 	ld a,001h
-	ld (0caf1h),a
+	ld (tape_on),a
 	and a
 	ret
-; B6DFh. Carry set refuses item 0Dh here. CAF1h, D8A0h, gfx_id 29h or 2, Prison B3, Prison B1, and Tower floor 30 refuse it. Zanzibar 3F, the Zanzibar rear, and the Tower rear refuse it on some screens.
+; B6DFh. Carry set refuses item 0Dh here. tape_on, D8A0h, gfx_id 29h or 2, Prison B3, Prison B1, and Tower floor 30 refuse it. Zanzibar 3F, the Zanzibar rear, and the Tower rear refuse it on some screens.
 item_0d_veto:
-	ld a,(0caf1h)
+	ld a,(tape_on)
 	or a
 	jr nz,refuse
 	ld a,(0d8a0h)
@@ -3465,7 +3465,7 @@ equip_veto_flag:
 	jr z,refuse_b
 	and a
 	ret
-; B78Dh. The gas mask goes to meters_item4 and the oxygen tank to meters_item7. Any other id converts player_oxygen_max with meter_to_20 and redraws it when DFF0h is clear (meter_c4 on pager 6), then does the same for the meter at CA54h when tile_kind is below 2 (meter_54 off pager 6).
+; B78Dh. The gas mask goes to meters_item4 and the oxygen tank to meters_item7. Any other id converts player_oxygen_max with meter_to_20 and redraws it when DFF0h is clear (meter_c4 on pager 6), then does the same for the meter at gas_left_max when tile_kind is below 2 (meter_54 off pager 6).
 meters_set:
 	ld a,(equipped_item)
 	cp equip_mask

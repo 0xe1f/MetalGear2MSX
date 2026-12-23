@@ -458,14 +458,14 @@ bar_0a:
 bar_04:
 	call draw_bar
 	jp after_123_pair_04
-; A is player_oxygen_max. Draw the color-7 rectangle at (87h, CAh) when CAE2h is set.
+; A is player_oxygen_max. Draw the color-7 rectangle at (87h, CAh) when gauge_on is set.
 rect_87_c4:
 	ld a,(player_oxygen_max)
 	jr rect_87
-; A is CA54h. Same rectangle.
+; A is gas_left_max. Same rectangle.
 rect_87_54:
 	ld a,(gas_left_max)
-; A is the width. Return when CAE2h is 0. The rectangle is color 7 on vram_page,
+; A is the width. Return when gauge_on is 0. The rectangle is color 7 on vram_page,
 ; at (87h, CAh), width A+2, height 5.
 rect_87:
 	ld b,a
@@ -543,10 +543,10 @@ clear_80c0:
 hmmv_0:
 	xor a
 	jp hmmv
-; Return when CAE2h is 0. Clear the height-3 bar at (88h, CBh) to width
+; Return when gauge_on is 0. Clear the height-3 bar at (88h, CBh) to width
 ; player_oxygen_max. player_oxygen, with bit 0 dropped, is painted in AAh
 ; when that width is not 0 and is below 80h. When the max is 40h, the level
-; is copied to CAE6h. meter_54 draws the CA54h meter in this same slot.
+; is copied to oxygen_drawn. meter_54 draws the gas_left_max meter in this same slot.
 meter_c4:
 	ld a,(gauge_on)
 	or a
@@ -554,10 +554,10 @@ meter_c4:
 	ld a,(player_oxygen_max)
 	call fill3_88
 	ld hl,player_oxygen
-	ld de,0cae6h
+	ld de,oxygen_drawn
 	jr meter_copy
-; Return when CAE2h is 0. Clear that bar to width CA54h.
-; CA55h is painted the same way. When CA54h is 40h, CA55h is copied to CAE5h.
+; Return when gauge_on is 0. Clear that bar to width gas_left_max.
+; gas_left is painted the same way. When gas_left_max is 40h, gas_left is copied to gas_left_drawn.
 meter_54:
 	ld a,(gauge_on)
 	or a
@@ -565,7 +565,7 @@ meter_54:
 	ld a,(gas_left_max)
 	call fill3_88
 	ld hl,gas_left
-	ld de,0cae5h
+	ld de,gas_left_drawn
 meter_copy:
 	push hl
 	push de
@@ -1955,7 +1955,7 @@ blit8_page:
 	jr blit8
 ; Tile A to a source pixel on page 2. H = (A & 1Fh)*8.
 ; L = (A >> 5)*8. Rows 0-3 add idx0*20h, rows 4-7 add idx1*20h.
-; Bit 7-idx of CA75h subtracts 20h.
+; Bit 7-idx of tile_set_shift subtracts 20h.
 tile_src:
 	ld c,000h
 	ld b,a
@@ -1985,7 +1985,7 @@ tile_src_idx:
 	add a,a
 	add a,a
 	ld c,a
-	ld a,(0ca75h)
+	ld a,(tile_set_shift)
 tile_src_bit:
 	rla
 	djnz tile_src_bit
@@ -3495,9 +3495,9 @@ rebuild_skip:
 	jp c,room_7
 rebuild_go:
 	call flag_64
-	call mark_caa9
-	call mark_ca67
-	call ca75_38
+	call mark_radar_jam
+	call mark_desert_room
+	call tile_shift_load
 	call open_map
 	xor a
 	ld (0dff8h),a
@@ -3681,7 +3681,7 @@ phase_strip:
 ; Short rebuild used when D8A4h is set.
 rebuild_alt:
 	call set_screen
-	call ca75_38
+	call tile_shift_load
 	call open_map
 	call page_123
 	call both_idx
@@ -3840,7 +3840,7 @@ rebuild_gfx:
 	call set_screen
 rebuild_gfx_go:
 	call phase_refresh
-	call ca75_38
+	call tile_shift_load
 	call gfx_idx
 	ld (idx0),hl
 	call draw_screen
@@ -3994,7 +3994,7 @@ show_room:
 	call draw_map_page
 	jp after_123_pair_04
 ; Load the map for screen_id. Pager 12h screen 2 clears the other page
-; when D888h is below FFh. Screen 3 clears it once, while CAAEh is 0.
+; when D888h is below FFh. Screen 3 clears it once, while b3_screen_3_cleared is 0.
 ; Screen 8 calls 089A8h. Anything else draws the map and steps D500h.
 open_map:
 	ld a,(screen_id)
@@ -4018,7 +4018,7 @@ open_map_12:
 	jr z,open_map_8
 	cp 003h
 	jr nz,open_map_draw
-	ld hl,0caaeh
+	ld hl,b3_screen_3_cleared
 	ld a,(hl)
 	and a
 	jr nz,open_map_draw
@@ -4035,7 +4035,7 @@ open_map_8:
 open_map_draw:
 	call draw_map
 ; Reload the 8 slots at D500h for this screen, then step each one.
-; CA1Ch nonzero reloads the slots and returns without stepping.
+; split_on nonzero reloads the slots and returns without stepping.
 ; A slot is 10h bytes. Byte 0 clear means empty.
 step_d500:
 	call page_a000_0f
@@ -4485,7 +4485,7 @@ pager_from_go:
 ; C is the pager. Outside 0Bh-10h, fill color 99h, frame the other page,
 ; draw the full list, and pack the radar pictures. A pager already in
 ; 0Bh-10h skips that, so a move between tower floors does not pack again.
-; CA64h also calls 06A6Bh.
+; row_lock also calls 06A6Bh.
 ; Then unpack E740h and call bank_0f.flags_reset in bank 0Fh.
 open_pager:
 	ld a,c
@@ -4505,7 +4505,7 @@ open_pager_go:
 	call page_a000_0f
 	call bank_0f.flags_reset
 	call page_123
-; Call 0804Eh. CAC9h and dark_3f_10 are 0. CACBh, dark_4f_05, and CACDh are 1. D44Ah is FFh.
+; Call 0804Eh. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. D44Ah is FFh.
 ; Pager 1 with area_music clear sets area_music to 0Ah. Floor 10 clears stair_step.
 ; Floor 20 sets stair_step to 8. Pager 12h with D881h below FFh sets D8A4h,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
@@ -4514,11 +4514,11 @@ open_pager_go:
 pager_arm:
 	call load_zone_map
 	ld hl,00000h
-	ld (0cac9h),hl
+	ld (dark_3f_00),hl
 	ld a,001h
-	ld (0cacbh),a
+	ld (dark_room_0c),a
 	ld (dark_4f_05),a
-	ld (0cacdh),a
+	ld (dark_4f_0e),a
 	ld a,0ffh
 	ld (0d44ah),a
 	ld a,(pager_index)
@@ -4605,7 +4605,7 @@ pager_arm_skip5:
 	ld a,095h
 	ld (0c702h),a
 	ret
-; Zero D4E2h, D4E3h, and D4E4h. CA64h or a nonzero phase returns.
+; Zero D4E2h, D4E3h, and D4E4h. row_lock or a nonzero phase returns.
 ; Otherwise install the stub from 07CE6h.
 clear_flags:
 	xor a
@@ -4620,8 +4620,8 @@ clear_flags:
 	ret nz
 ; Return when anthem_run is set. 07CE6h returns the new stub in HL.
 ; area_stub keeps the previous one. An unchanged stub returns.
-; A new stub is stored. D4EBh clear sets CA18h to B4h. D4EBh set
-; clears that byte and sets CA18h to 1. Then jump to l6BE4h.
+; A new stub is stored. D4EBh clear sets stub_hold to B4h. D4EBh set
+; clears that byte and sets stub_hold to 1. Then jump to l6BE4h.
 set_stub:
 	ld a,(anthem_run)
 	and a
@@ -5287,7 +5287,7 @@ radar_pass_far:
 	call page_6000_0c
 	call bank_0c.radar_pass
 	jr back_123b
-; When phase is 0, the binoculars are not equipped, and CA1Ch is 0,
+; When phase is 0, the binoculars are not equipped, and split_on is 0,
 ; sweep_step (bank_0c.sweep_step) walks a 2-pixel column across the radar. Y is 17h
 ; and the height is 3Ch. X starts at C3h and steps by 2, up to 1Ch columns
 ; and back. The column is copied from the other page onto vram_page.

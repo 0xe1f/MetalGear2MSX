@@ -230,7 +230,7 @@ door_draw_gate:
 	ld a,b
 	cp 00eh
 	jr nz,carry_clear
-	ld a,(0cacdh)
+	ld a,(dark_4f_0e)
 	and a
 	ret z
 	scf
@@ -240,7 +240,7 @@ door_draw_gate_b:
 	ld a,b
 	and a
 	ret nz
-	ld a,(0cac9h)
+	ld a,(dark_3f_00)
 	and a
 	ret z
 	scf
@@ -479,17 +479,17 @@ doors_scan_next:
 	add ix,de
 	djnz doors_scan_loop
 	ret
-; A348h. Stores 1 at CAE7h.
+; A348h. Stores 1 at door_moving.
 door_active_set:
 	ld a,001h
-	ld (0cae7h),a
+	ld (door_moving),a
 	push ix
 	pop hl
-	ld (0cae8h),hl
+	ld (door_moving_ptr),hl
 	ret
-; A354h. IX is the word at CAE8h.
+; A354h. IX is the word at door_moving_ptr.
 door_active_step:
-	ld ix,(0cae8h)
+	ld ix,(door_moving_ptr)
 	call door_run_kind
 	ld a,(ix+001h)
 	dec a
@@ -497,7 +497,7 @@ door_active_step:
 	cp 003h
 	ret z
 	xor a
-	ld (0cae7h),a
+	ld (door_moving),a
 	ret
 ; A368h. Dispatches byte 0, index base 1.
 door_run_kind:
@@ -1576,7 +1576,7 @@ enter_prep:
 	call screen_off
 	ld hl,split_on
 	ld a,(hl)
-	ld (0ca1dh),a
+	ld (split_on_saved),a
 	xor a
 	ld (b3_arrival),a
 	ld (hl),a
@@ -1594,7 +1594,7 @@ enter_prison_b3_on:
 	ld a,001h
 	ld (b3_arrival),a
 	ld (vram_page),a
-	ld a,(0ca1dh)
+	ld a,(split_on_saved)
 	ld (split_on),a
 	ld bc,01600h
 	call WRTVDP
@@ -3537,7 +3537,7 @@ guard_list:
 	defb 00bh,007h,03fh,080h
 	defb 00dh,003h,09fh,020h
 	defb 0ffh
-; BED7h. CAA0h of 4, or phase of 0, returns with bit 0 set.
+; BED7h. follow_mode of 4, or phase of 0, returns with bit 0 set.
 phase_or_gate:
 	ld a,(follow_mode)
 	cp 004h

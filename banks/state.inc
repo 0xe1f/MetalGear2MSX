@@ -24,14 +24,14 @@ act_punch:           equ 003h
 act_death:           equ 01bh
 ; The wait after act_death. bar_tick, inch_1, inch_2, and seq_end store
 ; it directly, each with its own CB63h count. death_wait holds until that
-; count hits 0, then clears CA40h so mode 5 advances to the continue menu.
+; count hits 0, then clears play_on so mode 5 advances to the continue menu.
 act_death_wait:      equ 01ch
 
 ; The conveyor. step_span stores this when belt_scan hits. belt_pull
 ; walks pos_y up, then belt_mode picks the warp, the step-off, or the ride.
 act_belt:            equ 016h
 
-; Entered from act_crouch at a span record (scan_ca8d). read_pad keeps
+; Entered from act_crouch at a span record (scan_spans). read_pad keeps
 ; only up and down. 2 pixels a step. set_hidden sets hidden once expose
 ; is under the threshold, and the sight ray and the hurtbox both stop.
 ; Leaving the span returns through act_crouch.

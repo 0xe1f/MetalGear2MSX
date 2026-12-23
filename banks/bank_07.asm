@@ -432,7 +432,7 @@ wipe_c:
 	ld (0d456h),a
 	ld c,003h
 	jp clr_c_07
-; A315h. A hit in the box stores 6 at elev_step. CAA0h set calls 8D75h.
+; A315h. A hit in the box stores 6 at elev_step. follow_mode set calls 8D75h.
 c1_e:
 	call box_c8
 	ret nc
@@ -542,7 +542,7 @@ c1_i:
 	ld a,010h
 	ld (door_open),a
 	call slide_door
-	ld hl,0cabdh
+	ld hl,elev_colors_due
 	ld (hl),000h
 	call colors_c9e
 	call screen_on
@@ -550,9 +550,9 @@ c1_i:
 	xor a
 	ld (0cb5fh),a
 	jp inc_c1
-; A3F3h. CABDh set calls 8529h. D69Ch set reloads the position.
+; A3F3h. elev_colors_due set calls 8529h. D69Ch set reloads the position.
 c1_j:
-	ld hl,0cabdh
+	ld hl,elev_colors_due
 	ld a,(hl)
 	or a
 	jr z,no_bd
@@ -1694,7 +1694,7 @@ scan_41:
 	jp tail_41
 ; AC6Ah. Walks the 18h actors at CE00h.
 hit_ce:
-	ld a,(0ca8dh)
+	ld a,(under_camo)
 	or a
 	jp nz,nz_8d
 	ld a,(pager_index)
@@ -1817,9 +1817,9 @@ nxt_4d:
 	exx
 	djnz nxt_28
 	ret
-; AD57h. Walks the six slots at D460h when CA8Dh and D445h are clear.
+; AD57h. Walks the six slots at D460h when under_camo and D445h are clear.
 hit_46:
-	ld a,(0ca8dh)
+	ld a,(under_camo)
 	or a
 	ret nz
 	ld a,(0d445h)
@@ -1916,9 +1916,9 @@ nxt_fd:
 	djnz nxt_93
 	exx
 	ret
-; AE07h. When CACFh is set, clears kind 6 of the actors at CB80h.
+; AE07h. When remote_steered is set, clears kind 6 of the actors at CB80h.
 clr_cf:
-	ld a,(0cacfh)
+	ld a,(remote_steered)
 	or a
 	ret z
 	call ply_box
@@ -2497,7 +2497,7 @@ nz_83:
 	or a
 	ret z
 do_08:
-	ld a,(0ca8dh)
+	ld a,(under_camo)
 	or a
 	ret nz
 	call lim_c0
@@ -3059,7 +3059,7 @@ abs_l:
 	cp e
 	ret
 ; B5CCh. Returns Z with the player box in HL and DE.
-; hidden set returns NZ, unless CA8Dh is set.
+; hidden set returns NZ, unless under_camo is set.
 ply_box:
 	ld a,(pager_index)
 	cp 00ah
@@ -3074,7 +3074,7 @@ ply_box:
 	cp 011h
 	jr z,do_f2
 not_0a:
-	ld a,(0ca8dh)
+	ld a,(under_camo)
 	or a
 	jr nz,do_f2
 	ld a,(hidden)
@@ -3082,7 +3082,7 @@ not_0a:
 	jr nz,ret_nz
 do_f2:
 	call de_op
-	ld a,(0ca8dh)
+	ld a,(under_camo)
 	or a
 	jr z,add_l
 	xor a
@@ -3434,7 +3434,7 @@ add_h:
 tab_79:
 	defb 040h,004h,0e0h,000h,040h,004h,030h,0feh
 	defb 010h,020h,0eah,0d8h,010h,020h,0eah,028h
-; B889h. DFF8h and CA61h pick one of the two boxes.
+; B889h. DFF8h and pic_variant pick one of the two boxes.
 at_f8:
 	ld a,(0dff8h)
 	or a
