@@ -192,10 +192,10 @@ arm_b_skip:
 	ld a,b
 	ld (0cb33h),a
 	jr bit_go
-; A14Dh. Clears D7E1h bit 2. A zone match sets it, stores C at CB33h, and runs the stub when the actor is free.
+; A14Dh. Clears story_on_loud_floor. A zone match sets it, stores C at CB33h, and runs the stub when the actor is free.
 clr_bit2:
-	ld hl,0d7e1h
-	res 2,(hl)
+	ld hl,story_flags+(story_on_loud_floor>>3)
+	res 7-(story_on_loud_floor&7),(hl)
 	ld a,(in_car)
 	or a
 	ret nz
@@ -205,8 +205,8 @@ clr_bit2:
 	call zone_c
 	ret nc
 	push hl
-	ld hl,0d7e1h
-	set 2,(hl)
+	ld hl,story_flags+(story_on_loud_floor>>3)
+	set 7-(story_on_loud_floor&7),(hl)
 	pop hl
 	ld a,c
 	ld (0cb33h),a
@@ -638,13 +638,13 @@ anim_9:
 	jr z,anim_9_skip
 	cp 00bh
 	jr nz,anim_9_start
-	ld a,(0d7d6h)
-	bit 2,a
+	ld a,(story_flags+(story_crevasse_crossed>>3))
+	bit 7-(story_crevasse_crossed&7),a
 	ret z
 	jr anim_9_start
 anim_9_skip:
-	ld a,(0d7dch)
-	bit 1,a
+	ld a,(story_flags+(story_box_call_due>>3))
+	bit 7-(story_box_call_due&7),a
 	ret nz
 anim_9_start:
 	ld hl,anim_list
@@ -1600,13 +1600,13 @@ can_go_carry:
 can_go_clear:
 	and a
 	ret
-; AAC8h. in_car clear and D7E2h bit 5 set draws the 2 by 2 grid when scr_z matches.
+; AAC8h. in_car clear and story_ultrabox_beaten set draws the 2 by 2 grid when scr_z matches.
 grid_02:
 	ld a,(in_car)
 	or a
 	ret nz
-	ld a,(0d7e2h)
-	bit 5,a
+	ld a,(story_flags+(story_ultrabox_beaten>>3))
+	bit 7-(story_ultrabox_beaten&7),a
 	ret z
 	ld a,(elev_slot)
 	cp 005h
@@ -1650,7 +1650,7 @@ scr_z_tiles_b:
 	defb 0d5h,0d6h,0d7h,0d8h
 ; AB21h. Pager 0Ah and screen 1 fill four bytes at DE88h after grid_54.
 fill_15:
-	ld a,(0d7dah)
+	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	ret nc
 	ld a,(near_id)
@@ -2118,183 +2118,183 @@ put_cbe_found:
 ; AEFFh. A selects one of the flag handlers.
 flag_go:
 	call dispatch_a
-	defw set_d0, set_d0b, set_d1, res_d2, res_d3, set_d4, st_ca22, set_d8
-	defw set_d9, res_db4, res_db2, res_dc7, res_dc4, res_dc3, res_dc2, st_66
-	defw res_dd7, res_dd6, res_dd4, res_de7, res_de5, res_de1, set_df, res_df0
-	defw res_e1, res_e2, set_e3, st_aac, bgm_briefing, set_d4b, st_99, flag_ret
-	defw clr_aac, res_dc6, item_none, stub_59
-; AF4Ah. Sets D7D0h bit 6 and clears D7DDh bit 1.
-set_d0:
+	defw mark_told_crawl, mark_met_holly, mark_petro_called, mark_mines_call, mark_holly_heard, mark_marv_called, mark_told_marv_czech, mark_told_hamster
+	defw mark_told_cheese, mark_burning_call, mark_brooch_call, mark_card9_call, mark_wind_call, mark_terrace_call, mark_roof_call, mark_box_call
+	defw mark_sand_call, mark_tap_call, mark_duct_call, mark_petro_thanks, mark_natasha_clue, mark_told_names, mark_told_chocolate, mark_told_wis_ohio
+	defw mark_fox_call, mark_told_heli, mark_told_hind, st_aac, bgm_briefing, mark_told_pigeon, mark_carrie, flag_ret
+	defw clr_aac, mark_night_sight_call, item_none, stub_59
+; AF4Ah. Sets story_told_crawl and clears story_crawl_call_due.
+mark_told_crawl:
 	ld hl,story_flags
-	set 6,(hl)
-	ld hl,0d7ddh
-	res 1,(hl)
+	set 7-(story_told_crawl&7),(hl)
+	ld hl,story_flags+(story_crawl_call_due>>3)
+	res 7-(story_crawl_call_due&7),(hl)
 item_none:
 	ret
-; AF55h. Sets D7D0h bit 1 and clears D7DDh bit 5.
-set_d0b:
+; AF55h. Sets story_met_holly_radio and clears story_holly_call_due.
+mark_met_holly:
 	ld hl,story_flags
-	set 1,(hl)
-	ld hl,0d7ddh
-	res 5,(hl)
+	set 7-(story_met_holly_radio&7),(hl)
+	ld hl,story_flags+(story_holly_call_due>>3)
+	res 7-(story_holly_call_due&7),(hl)
 	ret
-; AF60h. Sets D7D1h bit 1, clears CADEh, sets CB7Dh, and jumps through 6B12h.
-set_d1:
-	ld hl,0d7d1h
-	set 1,(hl)
+; AF60h. Sets story_petro_called, clears CADEh, sets CB7Dh, and jumps through 6B12h.
+mark_petro_called:
+	ld hl,story_flags+(story_petro_called>>3)
+	set 7-(story_petro_called&7),(hl)
 	ld hl,0cadeh
 	ld (hl),000h
 	ld hl,0cb7dh
 	ld (hl),001h
 	call stub_05
 	jp stub_9c
-; AF75h. Clears D7D2h bit 5 and sets D7E3h bit 0.
-res_d2:
-	ld hl,0d7d2h
-	res 5,(hl)
-	ld hl,0d7e3h
-	set 0,(hl)
+; AF75h. Clears story_mines_call_due and sets story_told_mines.
+mark_mines_call:
+	ld hl,story_flags+(story_mines_call_due>>3)
+	res 7-(story_mines_call_due&7),(hl)
+	ld hl,story_flags+(story_told_mines>>3)
+	set 7-(story_told_mines&7),(hl)
 	ret
-; AF80h. Clears D7D3h bit 6, sets D7E3h bit 5, and jumps to 6B95h.
-res_d3:
-	ld hl,0d7d3h
-	res 6,(hl)
-	ld hl,0d7e3h
-	set 5,(hl)
+; AF80h. Clears story_holly_free, sets story_holly_heard, and jumps to 6B95h.
+mark_holly_heard:
+	ld hl,story_flags+(story_holly_free>>3)
+	res 7-(story_holly_free&7),(hl)
+	ld hl,story_flags+(story_holly_heard>>3)
+	set 7-(story_holly_heard&7),(hl)
 	ld hl,0cb7dh
 	ld (hl),001h
 	jp stub_81
-; AF92h. Sets D7D4h bit 5 and clears D7DEh bit 6.
-set_d4:
-	ld hl,0d7d4h
-	set 5,(hl)
-	ld hl,0d7deh
-	res 6,(hl)
+; AF92h. Sets story_marv_called and clears story_marv_uncalled.
+mark_marv_called:
+	ld hl,story_flags+(story_marv_called>>3)
+	set 7-(story_marv_called&7),(hl)
+	ld hl,story_flags+(story_marv_uncalled>>3)
+	res 7-(story_marv_uncalled&7),(hl)
 	ret
-; AF9Dh. Sets D7D4h bit 4, stores 4 at area_music, and clears D4E3h.
-st_ca22:
-	ld hl,0d7d4h
-	set 4,(hl)
+; AF9Dh. Sets story_told_marv_czech, stores 4 at area_music, and clears D4E3h.
+mark_told_marv_czech:
+	ld hl,story_flags+(story_told_marv_czech>>3)
+	set 7-(story_told_marv_czech&7),(hl)
 	ld a,004h
 	ld (area_music),a
 	xor a
 	ld (0d4e3h),a
 	ret
-; AFACh. Sets D7D8h bit 0 and clears D7DEh bit 2.
-set_d8:
-	ld hl,0d7d8h
-	set 0,(hl)
-	ld hl,0d7deh
-	res 2,(hl)
+; AFACh. Sets story_told_hamster and clears story_hamster_untold.
+mark_told_hamster:
+	ld hl,story_flags+(story_told_hamster>>3)
+	set 7-(story_told_hamster&7),(hl)
+	ld hl,story_flags+(story_hamster_untold>>3)
+	res 7-(story_hamster_untold&7),(hl)
 	ret
-; AFB7h. Sets D7D9h bit 7.
-set_d9:
-	ld hl,0d7d9h
-	set 7,(hl)
+; AFB7h. Sets story_told_cheese.
+mark_told_cheese:
+	ld hl,story_flags+(story_told_cheese>>3)
+	set 7-(story_told_cheese&7),(hl)
 	ret
-; AFBDh. Clears D7DBh bit 4.
-res_db4:
-	ld hl,0d7dbh
-	res 4,(hl)
+; AFBDh. Clears story_burning_call_due.
+mark_burning_call:
+	ld hl,story_flags+(story_burning_call_due>>3)
+	res 7-(story_burning_call_due&7),(hl)
 	ret
-; AFC3h. Clears D7DBh bit 2.
-res_db2:
-	ld hl,0d7dbh
-	res 2,(hl)
+; AFC3h. Clears story_brooch_call_due.
+mark_brooch_call:
+	ld hl,story_flags+(story_brooch_call_due>>3)
+	res 7-(story_brooch_call_due&7),(hl)
 	ret
-; AFC9h. Clears D7DCh bit 7.
-res_dc7:
-	ld hl,0d7dch
-	res 7,(hl)
+; AFC9h. Clears story_card9_call_due.
+mark_card9_call:
+	ld hl,story_flags+(story_card9_call_due>>3)
+	res 7-(story_card9_call_due&7),(hl)
 	ret
-; AFCFh.. Clears D7DCh bit 6.
-res_dc6:
-	ld hl,0d7dch
-	res 6,(hl)
+; AFCFh.. Clears story_night_sight_call_due.
+mark_night_sight_call:
+	ld hl,story_flags+(story_night_sight_call_due>>3)
+	res 7-(story_night_sight_call_due&7),(hl)
 	ret
-; AFD5h.. Clears D7DCh bit 4 and D7E2h bit 6.
-res_dc4:
-	ld hl,0d7dch
-	res 4,(hl)
-	ld hl,0d7e2h
-	res 6,(hl)
+; AFD5h.. Clears story_wind_call_due and story_wind_untold.
+mark_wind_call:
+	ld hl,story_flags+(story_wind_call_due>>3)
+	res 7-(story_wind_call_due&7),(hl)
+	ld hl,story_flags+(story_wind_untold>>3)
+	res 7-(story_wind_untold&7),(hl)
 	ret
-; AFE0h.. Clears D7DCh bit 3.
-res_dc3:
-	ld hl,0d7dch
-	res 3,(hl)
+; AFE0h.. Clears story_terrace_call_due.
+mark_terrace_call:
+	ld hl,story_flags+(story_terrace_call_due>>3)
+	res 7-(story_terrace_call_due&7),(hl)
 	ret
-; AFE6h.. Clears D7DCh bit 2.
-res_dc2:
-	ld hl,0d7dch
-	res 2,(hl)
+; AFE6h.. Clears story_roof_call_due.
+mark_roof_call:
+	ld hl,story_flags+(story_roof_call_due>>3)
+	res 7-(story_roof_call_due&7),(hl)
 	ret
-; AFECh.. Clears D7DCh bit 1, sets D7E4h bit 3, and stores 66h at D7A0h.
-st_66:
-	ld hl,0d7dch
-	res 1,(hl)
-	ld hl,0d7e4h
-	set 3,(hl)
+; AFECh.. Clears story_box_call_due, sets story_freq_campbell_66, and stores 66h at D7A0h.
+mark_box_call:
+	ld hl,story_flags+(story_box_call_due>>3)
+	res 7-(story_box_call_due&7),(hl)
+	ld hl,story_flags+(story_freq_campbell_66>>3)
+	set 7-(story_freq_campbell_66&7),(hl)
 	ld hl,codec_slots
 	ld (hl),066h
 	ret
-; AFFCh.. Clears D7DDh bit 7.
-res_dd7:
-	ld hl,0d7ddh
-	res 7,(hl)
+; AFFCh.. Clears story_sand_call_due.
+mark_sand_call:
+	ld hl,story_flags+(story_sand_call_due>>3)
+	res 7-(story_sand_call_due&7),(hl)
 	ret
-; B002h.. Clears D7DDh bit 6.
-res_dd6:
-	ld hl,0d7ddh
-	res 6,(hl)
+; B002h.. Clears story_tap_call_due.
+mark_tap_call:
+	ld hl,story_flags+(story_tap_call_due>>3)
+	res 7-(story_tap_call_due&7),(hl)
 	ret
-; B008h.. Clears D7DDh bit 4.
-res_dd4:
-	ld hl,0d7ddh
-	res 4,(hl)
+; B008h.. Clears story_duct_call_due.
+mark_duct_call:
+	ld hl,story_flags+(story_duct_call_due>>3)
+	res 7-(story_duct_call_due&7),(hl)
 	ret
-; B00Eh.. Clears D7DEh bit 7.
-res_de7:
-	ld hl,0d7deh
-	res 7,(hl)
+; B00Eh.. Clears story_petro_unthanked.
+mark_petro_thanks:
+	ld hl,story_flags+(story_petro_unthanked>>3)
+	res 7-(story_petro_unthanked&7),(hl)
 	ret
-; B014h.. Clears D7DEh bit 5.
-res_de5:
-	ld hl,0d7deh
-	res 5,(hl)
+; B014h.. Clears story_natasha_clue_due.
+mark_natasha_clue:
+	ld hl,story_flags+(story_natasha_clue_due>>3)
+	res 7-(story_natasha_clue_due&7),(hl)
 	ret
-; B01Ah.. Clears D7DEh bit 1.
-res_de1:
-	ld hl,0d7deh
-	res 1,(hl)
+; B01Ah.. Clears story_names_untold.
+mark_told_names:
+	ld hl,story_flags+(story_names_untold>>3)
+	res 7-(story_names_untold&7),(hl)
 	ret
-; B020h.. Sets D7DFh bit 2 and clears bit 1.
-set_df:
-	ld hl,0d7dfh
-	set 2,(hl)
-	res 1,(hl)
+; B020h.. Sets story_told_chocolate and clears story_chocolate_untold.
+mark_told_chocolate:
+	ld hl,story_flags+(story_told_chocolate>>3)
+	set 7-(story_told_chocolate&7),(hl)
+	res 7-(story_chocolate_untold&7),(hl)
 	ret
-; B028h.. Clears D7DFh bit 0 and sets D7E0h bit 7.
-res_df0:
-	ld hl,0d7dfh
-	res 0,(hl)
+; B028h.. Clears story_wis_ohio_untold and sets story_told_wis_ohio.
+mark_told_wis_ohio:
+	ld hl,story_flags+(story_wis_ohio_untold>>3)
+	res 7-(story_wis_ohio_untold&7),(hl)
 	inc hl
-	set 7,(hl)
+	set 7-(story_told_wis_ohio&7),(hl)
 	ret
-; B031h.. Clears D7E1h bit 0.
-res_e1:
-	ld hl,0d7e1h
-	res 0,(hl)
+; B031h.. Clears story_fox_call_due.
+mark_fox_call:
+	ld hl,story_flags+(story_fox_call_due>>3)
+	res 7-(story_fox_call_due&7),(hl)
 	ret
-; B037h.. Clears D7E2h bit 7.
-res_e2:
-	ld hl,0d7e2h
-	res 7,(hl)
+; B037h.. Clears story_heli_untold.
+mark_told_heli:
+	ld hl,story_flags+(story_heli_untold>>3)
+	res 7-(story_heli_untold&7),(hl)
 	ret
-; B03Dh.. Sets D7E3h bit 3.
-set_e3:
-	ld hl,0d7e3h
-	set 3,(hl)
+; B03Dh.. Sets story_told_hind.
+mark_told_hind:
+	ld hl,story_flags+(story_told_hind>>3)
+	set 7-(story_told_hind&7),(hl)
 	ret
 ; B043h.. Sets CAACh and clears frame_done.
 st_aac:
@@ -2303,15 +2303,15 @@ st_aac:
 	ld hl,frame_done
 	ld (hl),000h
 	ret
-; B04Eh.. Sets D7D4h bit 7.
-set_d4b:
-	ld hl,0d7d4h
-	set 7,(hl)
+; B04Eh.. Sets story_told_pigeon.
+mark_told_pigeon:
+	ld hl,story_flags+(story_told_pigeon>>3)
+	set 7-(story_told_pigeon&7),(hl)
 	ret
-; B054h. Sets D7E4h bit 5 and stores 99h at D7A1h.
-st_99:
-	ld hl,0d7e4h
-	set 5,(hl)
+; B054h. Sets story_freq_norden_99 and stores 99h at D7A1h.
+mark_carrie:
+	ld hl,story_flags+(story_freq_norden_99>>3)
+	set 7-(story_freq_norden_99&7),(hl)
 	ld hl,codec_slots+1
 	ld (hl),099h
 	ret
@@ -2476,86 +2476,86 @@ row_n:
 	djnz row_n
 	ret
 ; B14Eh. Dispatches on (ix+0) minus 1. Eleven handlers.
-kind_ix:
+boss_story:
 	ld a,(ix+000h)
 	dec a
 	call dispatch_a
-	defw set_f1, set_d93, res_d16, res_d27, res_d70, res_d33, res_d60
-	defw set_d82, res_d90, set_da4, res_d64
-; B16Bh. Sets D7F1h bit 6, clears D7D2h bit 2, sets D7E4h bit 7, and stores 3 at area_music.
-set_f1:
+	defw mark_heli_end, mark_metal_gear_end, mark_black_color_end, mark_running_man_end, mark_night_sight_end, mark_red_blaster_end, mark_predator_end
+	defw mark_pettrovich_end, mark_grey_fox_end, mark_big_boss_end, mark_ultrabox_end
+; B16Bh. Sets D7F1h bit 6, clears story_heli_alive, sets story_heli_beaten, and stores 3 at area_music.
+mark_heli_end:
 	ld hl,0d7f1h
 	set 6,(hl)
-	ld hl,0d7d2h
-	res 2,(hl)
-	ld hl,0d7e4h
-	set 7,(hl)
+	ld hl,story_flags+(story_heli_alive>>3)
+	res 7-(story_heli_alive&7),(hl)
+	ld hl,story_flags+(story_heli_beaten>>3)
+	set 7-(story_heli_beaten&7),(hl)
 	ld a,003h
 	ld (area_music),a
 	ret
-; B180h. Sets D7D9h bit 3.
-set_d93:
-	ld hl,0d7d9h
-	set 3,(hl)
+; B180h. Sets story_metal_gear_beaten.
+mark_metal_gear_end:
+	ld hl,story_flags+(story_metal_gear_beaten>>3)
+	set 7-(story_metal_gear_beaten&7),(hl)
 	ret
-; B186h. Clears D7D1h bit 6 and stores 1 at area_music.
-res_d16:
-	ld hl,0d7d1h
-	res 6,(hl)
+; B186h. Clears story_black_color_alive and stores 1 at area_music.
+mark_black_color_end:
+	ld hl,story_flags+(story_black_color_alive>>3)
+	res 7-(story_black_color_alive&7),(hl)
 	ld a,001h
 	ld (area_music),a
 	ret
-; B191h. Clears D7D2h bit 7 and stores 2 at area_music.
-res_d27:
-	ld hl,0d7d2h
-	res 7,(hl)
+; B191h. Clears story_running_man_alive and stores 2 at area_music.
+mark_running_man_end:
+	ld hl,story_flags+(story_running_man_alive>>3)
+	res 7-(story_running_man_alive&7),(hl)
 	ld a,002h
 	ld (area_music),a
 	ret
-; B19Ch. Clears D7D7h bit 0.
-res_d70:
-	ld hl,0d7d7h
-	res 0,(hl)
+; B19Ch. Clears story_night_sight_alive.
+mark_night_sight_end:
+	ld hl,story_flags+(story_night_sight_alive>>3)
+	res 7-(story_night_sight_alive&7),(hl)
 	ret
-; B1A2h. Clears D7D3h bit 3.
-res_d33:
-	ld hl,0d7d3h
-	res 3,(hl)
+; B1A2h. Clears story_red_blaster_alive.
+mark_red_blaster_end:
+	ld hl,story_flags+(story_red_blaster_alive>>3)
+	res 7-(story_red_blaster_alive&7),(hl)
 	ret
-; B1A8h. Clears D7D6h bit 0.
-res_d60:
-	ld hl,0d7d6h
-	res 0,(hl)
+; B1A8h. Clears story_predator_alive.
+mark_predator_end:
+	ld hl,story_flags+(story_predator_alive>>3)
+	res 7-(story_predator_alive&7),(hl)
 	ret
-; B1AEh. Sets D7D8h bit 2 and stores 9 at area_music.
-set_d82:
-	ld hl,0d7d8h
-	set 2,(hl)
+; B1AEh. Sets story_petro_beaten and stores 9 at area_music.
+mark_pettrovich_end:
+	ld hl,story_flags+(story_petro_beaten>>3)
+	set 7-(story_petro_beaten&7),(hl)
 	ld a,009h
 	ld (area_music),a
 	ret
-; B1B9h. Clears D7D9h bit 0.
-res_d90:
-	ld hl,0d7d9h
-	res 0,(hl)
+; B1B9h. Clears story_grey_fox_alive.
+mark_grey_fox_end:
+	ld hl,story_flags+(story_grey_fox_alive>>3)
+	res 7-(story_grey_fox_alive&7),(hl)
 	ret
-; B1BFh. Sets D7DAh bit 4 and clears D7DFh bit 5.
-set_da4:
-	ld hl,0d7dah
-	set 4,(hl)
-	ld hl,0d7dfh
-	res 5,(hl)
+; B1BFh. Sets story_big_boss_beaten and clears story_big_boss_alive.
+mark_big_boss_end:
+	ld hl,story_flags+(story_big_boss_beaten>>3)
+	set 7-(story_big_boss_beaten&7),(hl)
+	ld hl,story_flags+(story_big_boss_alive>>3)
+	res 7-(story_big_boss_alive&7),(hl)
 	ret
-; B1CAh. Clears D7D6h bit 4, sets D7E2h bit 5, and stores 6 at area_music.
-res_d64:
-	ld hl,0d7d6h
-	res 4,(hl)
-	ld hl,0d7e2h
-	set 5,(hl)
+; B1CAh. Clears story_ultrabox_alive, sets story_ultrabox_beaten, and stores 6 at area_music.
+mark_ultrabox_end:
+	ld hl,story_flags+(story_ultrabox_alive>>3)
+	res 7-(story_ultrabox_alive&7),(hl)
+	ld hl,story_flags+(story_ultrabox_beaten>>3)
+	set 7-(story_ultrabox_beaten&7),(hl)
 	ld a,006h
 	ld (area_music),a
 	ret
-; B1DAh. Pager 7, with D883h not FFh, gfx_id not 29h, and D860h empty, stores 4 there when D7D1h bit 1 is set.
+; B1DAh. Pager 7, with D883h not FFh, gfx_id not 29h, and D860h empty, stores 4 there when story_petro_called is set.
 arm_860:
 	ld a,(pager_index)
 	cp 007h
@@ -2570,8 +2570,8 @@ arm_860:
 	ld a,(hl)
 	and a
 	ret nz
-	ld a,(0d7d1h)
-	and 002h
+	ld a,(story_flags+(story_petro_called>>3))
+	and 080h>>(story_petro_called&7)
 	ret z
 	ld a,boss_running_man
 	ld (0d860h),a

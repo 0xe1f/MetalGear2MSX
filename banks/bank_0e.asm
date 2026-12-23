@@ -1241,8 +1241,8 @@ step_77_s0:
 	ret nz
 	ld a,001h
 	ld (busy),a
-	ld hl,0d7d3h
-	set 4,(hl)
+	ld hl,story_flags+(story_red_blaster_met>>3)
+	set 7-(story_red_blaster_met&7),(hl)
 	ld (ix+00eh),01eh
 	jr dec_e_loop
 ; ABEEh. Counts the timer down. Zero calls bank_04_05.alert_theme_set and blit_0e with DE = 0A80h, then advances the state.
@@ -1748,7 +1748,7 @@ hide_8:
 byte_1a_tab:
 	defb 01ch,060h,009h,0b0h,060h,008h,070h,024h,00bh,070h,09ch,00ah
 ; AFE1h. Facing and pose after a CONTINUE. Zanzibar 1F cell0 5 and up starts in the
-; crawl, and prison B1 with D7D9h bit 5 set starts at (32h, 52h) on screen 5.
+; crawl, and prison B1 with story_has_cartridge set starts at (32h, 52h) on screen 5.
 restart_facing:
 	ld a,003h
 	ld (0caadh),a
@@ -1781,8 +1781,8 @@ byte_1a_tab_skip2:
 	ld a,b
 	cp 013h
 	jr nz,byte_1a_tab_skip3
-	ld a,(0d7d9h)
-	and 020h
+	ld a,(story_flags+(story_has_cartridge>>3))
+	and 080h>>(story_has_cartridge&7)
 	jr z,byte_1a_tab_skip3
 	ld a,032h
 	ld (pos_y),a
@@ -1848,11 +1848,11 @@ byte_1a_tab_skip5:
 	jr nz,byte_1a_tab_skip11
 byte_1a_tab_skip6:
 	ld hl,story_flags
-	res 4,(hl)
+	res 7-(story_last_stand&7),(hl)
 	inc hl
-	res 5,(hl)
-	ld hl,0d7dah
-	res 3,(hl)
+	res 7-(story_helicopter_came&7),(hl)
+	ld hl,story_flags+(story_holly_back>>3)
+	res 7-(story_holly_back&7),(hl)
 	xor a
 	ld (follow_mode),a
 	ld (weapon_recs),a
@@ -2763,12 +2763,12 @@ sonar_reach:
 ; and matches screen_id. gfx 0Dh uses beam_hdr_0d. gfx 31h uses
 ; beam_hdr_31_6 when cell1 is 6 (room 31 screen 1) and beam_hdr_31
 ; otherwise (room 31 screen 3, cell1 8). cell1 7 is the corridor and
-; returns. Sets D7E2h bit 1. Nothing reads that bit.
+; returns. Sets story_at_beams, which Miller's cigarette record (text_960e) tests.
 beam_arm:
 	xor a
 	ld (beam_on),a
-	ld hl,0d7e2h
-	res 1,(hl)
+	ld hl,story_flags+(story_at_beams>>3)
+	res 7-(story_at_beams&7),(hl)
 	call beam_clear
 	ld a,(phase)
 	or a
@@ -2782,8 +2782,8 @@ beam_arm:
 	ret nz
 beam_arm_go:
 	call rec_0e
-	ld hl,0d7e2h
-	set 1,(hl)
+	ld hl,story_flags+(story_at_beams>>3)
+	set 7-(story_at_beams&7),(hl)
 	jr beam_draw
 beam_arm_room:
 	cp 00dh

@@ -1832,11 +1832,11 @@ cmd_min_volume_off:
 	xor a
 	ld (ix+chan.min_volume),a
 	ret
-; 4E0Ah. Command DDh. Sets bit 2 of D7D1h, a flag the game reads (see area_flags).
+; 4E0Ah. Command DDh. Sets story_tap_heard. The tap-code song is the one that has it, and Pettrovich answers only after it.
 cmd_event_d7d1:
 	push hl
-	ld hl,0d7d1h
-	set 2,(hl)
+	ld hl,story_flags+(story_tap_heard>>3)
+	set 7-(story_tap_heard&7),(hl)
 	pop hl
 	ret
 ; 4E12h. Command DEh. env_id is the next byte, then volume is the high nibble of the one after, with env_gate_params. A volume envelope of the table at 6430h.

@@ -174,7 +174,7 @@ scr_bit:
 	call bit_c0
 	ccf
 	ret
-; A124h. C is the screen. A hit whose byte is 6 sets D7E2h bit 4, clears D7E3h bit 1, and sets D7D3h bit 1. A new bit, with the screen unchanged, redraws the cell.
+; A124h. C is the screen. A hit whose byte is 6 sets story_roof_door_melted, clears story_roof_door_sealed, and sets story_roof_door_open. A new bit, with the screen unchanged, redraws the cell.
 open_6:
 	ld a,c
 	ld (0d8f3h),a
@@ -183,12 +183,12 @@ open_6:
 	cp 006h
 	jr nz,not_6
 	push hl
-	ld hl,0d7e2h
-	set 4,(hl)
-	ld hl,0d7e3h
-	res 1,(hl)
-	ld hl,0d7d3h
-	set 1,(hl)
+	ld hl,story_flags+(story_roof_door_melted>>3)
+	set 7-(story_roof_door_melted&7),(hl)
+	ld hl,story_flags+(story_roof_door_sealed>>3)
+	res 7-(story_roof_door_sealed&7),(hl)
+	ld hl,story_flags+(story_roof_door_open>>3)
+	set 7-(story_roof_door_open&7),(hl)
 	pop hl
 not_6:
 	call set_c0
@@ -1891,15 +1891,15 @@ s4_3:
 	cp (ix+005h)
 	ret nc
 	jr clr_k
-; ADC0h. The camouflage mat. D7DAh bit 0 clear, dir at or above 3,
+; ADC0h. The camouflage mat. story_natasha_dead clear, dir at or above 3,
 ; a taken D760h slot, or arm_76 carry refuses it with sfx_refuse.
 ; A free slot sets D752h and plays song 17h. The mine and the
 ; plastic explosive play that same id.
 use_camo:
-	ld a,(0d7d5h)
-	bit 4,a
+	ld a,(story_flags+(story_bridge_reached>>3))
+	bit 7-(story_bridge_reached&7),a
 	jr z,d4_ok
-	ld a,(0d7dah)
+	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	jp nc,sfx_refuse
 d4_ok:
@@ -2486,10 +2486,10 @@ pix_t:
 	defb 001h,004h,007h,00ah,00dh,010h,014h,017h
 	defb 01ah,01dh,020h,023h,027h,02ah,02dh,030h
 	defb 033h,036h
-; B211h. D7DAh bit 4 returns. CB44h set returns. equipped_item 1Dh stores 2 and jumps to 6C87h. Otherwise stores 1 and jumps to 6C33h.
+; B211h. story_big_boss_beaten returns. CB44h set returns. equipped_item 1Dh stores 2 and jumps to 6C87h. Otherwise stores 1 and jumps to 6C33h.
 use_lighter:
-	ld a,(0d7dah)
-	bit 4,a
+	ld a,(story_flags+(story_big_boss_beaten>>3))
+	bit 7-(story_big_boss_beaten&7),a
 	ret nz
 	ld hl,0cb44h
 set_44_skip:
@@ -2878,7 +2878,7 @@ off_e:
 	defw 0fc00h
 	defw 0f0fch
 	defw 008fch
-; B475h. Carry for pager 0Ah, screen 4, D7DAh bit 0 clear, and D7D5h bit 4 set.
+; B475h. Carry for pager 0Ah, screen 4, story_natasha_dead clear, and story_bridge_reached set.
 c_0a04:
 	ld a,(pager_index)
 	cp 00ah
@@ -2886,11 +2886,11 @@ c_0a04:
 	ld a,(screen_id)
 	cp 004h
 	jr nz,c_0a04_clear
-	ld a,(0d7dah)
+	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	jr c,c_0a04_clear
-	ld a,(0d7d5h)
-	bit 4,a
+	ld a,(story_flags+(story_bridge_reached>>3))
+	bit 7-(story_bridge_reached&7),a
 	jr z,c_0a04_clear
 	scf
 	ret
@@ -3621,10 +3621,10 @@ spr_fd_skip:
 	ld bc,0000fh
 	ldir
 	ret
-; B9C1h. D7D1h bit 1, which set_d1 sets, clears CADEh and CABFh. gfx_id 2Ah on screen 0 with no edge sets CADEh and jumps to sfx_tap_code. Any other case clears CADEh and jumps to stub_05 when it was set.
+; B9C1h. story_petro_called, which mark_petro_called sets, clears CADEh and CABFh. gfx_id 2Ah on screen 0 with no edge sets CADEh and jumps to sfx_tap_code. Any other case clears CADEh and jumps to stub_05 when it was set.
 gate_de:
-	ld a,(0d7d1h)
-	bit 1,a
+	ld a,(story_flags+(story_petro_called>>3))
+	bit 7-(story_petro_called&7),a
 	jr nz,set_bf_skip
 	ld a,(edge_id)
 	or a
@@ -3899,7 +3899,7 @@ inc_f2_skip:
 	jp bgm_anthem
 ; BB49h. D674h clear returns. The freezer steps brooch_frame down toward
 ; the freezer key. The sauna steps it up toward the sauna key. Frame 2
-; clears two bits of D7D4h.
+; clears story_brooch_cold and story_brooch_hot.
 ; CA8Ah counts down while busy is clear.
 run_89:
 	ld a,(0d674h)
@@ -3922,9 +3922,9 @@ run_89:
 	ld (0ca8ah),hl
 	ret
 run_89_loop:
-	ld hl,0d7d4h
+	ld hl,story_flags+(story_brooch_cold>>3)
 	ld a,(hl)
-	and 0f3h
+	and 0f3h                ; not brooch_cold, brooch_hot
 	ld (hl),a
 	ret
 run_89_skip:
@@ -3964,15 +3964,15 @@ run_89_skip5:
 	ld (hl),a
 	cp b
 	jr nz,run_89_skip7
-	ld hl,0d7d4h
+	ld hl,story_flags+(story_brooch_hot>>3)
 	or a
 	jr z,run_89_skip6
-	set 2,(hl)
+	set 7-(story_brooch_hot&7),(hl)
 	ld hl,00400h
 	ld (0ca8ah),hl
 	jr run_89_skip7
 run_89_skip6:
-	set 3,(hl)
+	set 7-(story_brooch_cold&7),(hl)
 	ld hl,08000h
 	ld (0ca8ah),hl
 run_89_skip7:
@@ -4003,7 +4003,7 @@ xy_89:
 hl_d8:
 	ld hl,0d8a4h
 	jp hud_slot_blank_0b
-; BBFBh. Stores 1, 0, and 6 at CA90h and sets bit 6 of D7D7h.
+; BBFBh. Stores 1, 0, and 6 at CA90h and sets story_has_owl_egg.
 arm_90:
 	ld hl,0ca90h
 	ld (hl),001h
@@ -4011,8 +4011,8 @@ arm_90:
 	ld (hl),000h
 	inc hl
 	ld (hl),006h
-	ld hl,0d7d7h
-	set 6,(hl)
+	ld hl,story_flags+(story_has_owl_egg>>3)
+	set 7-(story_has_owl_egg&7),(hl)
 	ret
 ; BC0Ch. CA90h clear returns. Otherwise CA90h minus 1 selects one of five steps.
 go_90:
@@ -4048,7 +4048,7 @@ w90_1:
 	ld hl,0d090h
 	call blit_91
 	jr inc_90
-; BC46h. Counts CA91h down from 0020h, copies a 10h square from B0A0h, sets bit 3 of D7D7h, clears bit 7 of D7E3h, and advances CA90h.
+; BC46h. Counts CA91h down from 0020h, copies a 10h square from B0A0h, sets story_owl_hatched, clears story_owl_egg_whole, and advances CA90h.
 w90_2:
 	call dec_91
 	ret nz
@@ -4056,12 +4056,12 @@ w90_2:
 	call set_91
 	ld hl,0b0a0h
 	call blit_91
-	ld hl,0d7d7h
-	set 3,(hl)
-	ld hl,0d7e3h
-	res 7,(hl)
+	ld hl,story_flags+(story_owl_hatched>>3)
+	set 7-(story_owl_hatched&7),(hl)
+	ld hl,story_flags+(story_owl_egg_whole>>3)
+	res 7-(story_owl_egg_whole&7),(hl)
 	jr inc_90
-; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. The owl egg sets bit 2 of D7D7h, clears bit 6 of D7DFh, arms noise_wait, and plays sfx_owl.
+; BC62h. Counts CA91h down from 0010h and copies a 10h square from C0A0h. The owl egg sets story_owl_hooted, clears story_owl_silent, arms noise_wait, and plays sfx_owl.
 w90_3:
 	call dec_91
 	ret nz
@@ -4073,10 +4073,10 @@ w90_3:
 	ld a,(equipped_item)
 	cp 00fh
 	ret nz
-	ld hl,0d7d7h
-	set 2,(hl)
-	ld hl,0d7dfh
-	res 6,(hl)
+	ld hl,story_flags+(story_owl_hooted>>3)
+	set 7-(story_owl_hooted&7),(hl)
+	ld hl,story_flags+(story_owl_silent>>3)
+	res 7-(story_owl_silent&7),(hl)
 	call phase_low_0b
 	jp sfx_owl
 ; BC8Bh. Counts CA91h down from 0100h, copies a 10h square from B0A0h, and steps CA90h back.

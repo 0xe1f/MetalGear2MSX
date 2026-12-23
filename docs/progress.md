@@ -174,7 +174,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `aim_held` stores a dir offset at `CB22h` and `CB23h`.
 - `step_slots` walks the actors at `CB80h`, `CC00h`, and `CC80h`.
 - `slot_pos` returns an actor position, and kind 6 adds a `cell1` pair.
-- `bit_mask` addresses one bit in `D7D0h`, `D7F0h`, or `D8D8h`.
+- `bit_mask` addresses one bit in `story_flags` (`D7D0h`, ids in `banks/story.inc`), `D7F0h`, or `D8D8h`.
 - `near_mark` hits when both cells are within 1 of the mark.
 - `mark_save` copies the mark's `10h` square onto the other page.
 - `walk_marks` steps the eight marks at `DF80h`.
@@ -347,3 +347,5 @@ Revisit: many names describe what a routine does, not what it is for in the game
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
 `tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 1,800 direct operands and 1,200 pointer loads. The next names worth finding are the scene bytes at `D700h`-`D71Fh`, the `CAxxh` flags, and `D4xxh`.
+
+The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

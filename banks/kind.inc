@@ -11,7 +11,7 @@ kind_mask_z3f:       equ 004h        ; Zanzibar 3F sheet 00, cell (1,7). Patrols
 kind_mask_z3f_2:     equ 005h        ; Zanzibar 3F sheet 10, cell (4,9). Patrols that cell. The alarm hold skips him.
 kind_guard_4f16:    equ 006h        ; One soldier, Zanzibar 4F screen 16h, cell (5,7). kind_go and the guard picture (list_a852, list_tab_ba37). kind_c uses the 18h hit line. Was kind_unknown_06.
 kind_mask_prison:    equ 007h        ; Tower rear sheet 0E, cell (4,9). Patrols that cell and pauses facing down. The alarm hold takes him.
-kind_guard_4f02:    equ 008h        ; One soldier, Zanzibar 4F screen 02h, cell (1,7). Same handler and picture as kind_guard. actors_draw and plot_near skip him while D441h is set. kind_c uses the 18h hit line. Was kind_unknown_08.
+kind_guard_4f02:    equ 008h        ; Natasha in uniform, Zanzibar 4F screen 02h, cell (1,7). drop_8 keeps her only while story_told_marv_czech is set and story_natasha_dead is clear. Same handler and picture as kind_guard. actors_draw and plot_near skip him while D441h is set. kind_c uses the 18h hit line. Was kind_unknown_08.
 kind_guard_4f08:    equ 009h        ; One soldier, Zanzibar 4F screen 08h, cell (2,8). Same handler and picture as kind_guard. plot_near leaves him off the radar in a gfx room other than 18h. Was kind_unknown_09.
 kind_guard_sleep:    equ 00ah        ; Zanzibar 4F sheets 0D, 0E, and 12. Three on the beds of each. kind0a_run. With the alert up and on the player's cell, he shifts and becomes kind_guard.
 kind_guard_desert:   equ 00bh        ; No spawn. step_d422. list_tab_ba5f keeps the beret's three red rows and paints the uniform in color B.

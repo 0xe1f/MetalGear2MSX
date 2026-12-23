@@ -115,8 +115,8 @@ st0c_restore:
 	ret
 ; A0E6h. Flips vram_page around the screen check, then restores it.
 page_flip_check:
-	ld hl,0d7e1h
-	res 3,(hl)
+	ld hl,story_flags+(story_in_dark>>3)
+	res 7-(story_in_dark&7),(hl)
 	ld hl,vram_page
 	ld a,(hl)
 	push af
@@ -187,8 +187,8 @@ screen_gate_draw:
 	push bc
 	call clear_c0
 	pop bc
-	ld hl,0d7e1h
-	set 3,(hl)
+	ld hl,story_flags+(story_in_dark>>3)
+	set 7-(story_in_dark&7),(hl)
 	ld a,b
 	and a
 	jr nz,screen_gate_alt
@@ -212,10 +212,10 @@ screen_gate_alt:
 	ld de,01048h
 	jr z,screen_gate_blit
 	ret                            ; 4F screens 05 and 13 stay black
-; A187h. Clears bit 3 of D7E1h, then blanks the display, redraws, and shows it again.
+; A187h. Clears story_in_dark, then blanks the display, redraws, and shows it again.
 screen_reshow:
-	ld hl,0d7e1h
-	res 3,(hl)
+	ld hl,story_flags+(story_in_dark>>3)
+	res 7-(story_in_dark&7),(hl)
 	call save_map
 	call display_off
 	call redraw_0408
@@ -1147,7 +1147,7 @@ rand_delay:
 	add a,b
 	ld (ix+00eh),a
 	ret
-; A8BBh. Walks the 18h actors at CE00h. With none left, clears D7D9h bit 6, so gfx_sp stops
+; A8BBh. Walks the 18h actors at CE00h. With none left, clears story_hamsters_left, so gfx_sp stops
 ; arming the room 39h hamsters.
 scan_actors:
 	ld hl,actors
@@ -1159,8 +1159,8 @@ scan_actors_loop:
 	ld a,040h
 	call add_hl_a
 	djnz scan_actors_loop
-	ld hl,0d7d9h
-	res 6,(hl)
+	ld hl,story_flags+(story_hamsters_left>>3)
+	res 7-(story_hamsters_left&7),(hl)
 	ret
 ; A8D0h. kind_hamster. Calls hamster_lure, then dispatches the state. States 4-6 walk out toward X 5Ch
 ; and off the bottom, and hamster_out counts each one that leaves. Was step_d_run.

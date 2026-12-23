@@ -272,13 +272,13 @@ checkpoint_pack:
 	ld a,(pager_index)
 	cp 004h
 	jr nz,save_go
-	ld hl,0d7d4h
+	ld hl,story_flags+(story_natasha_met>>3)
 	ld a,(hl)
 	rra
 	jr c,save_go
-	res 1,(hl)
-	ld hl,0d7deh
-	set 4,(hl)
+	res 7-(story_natasha_met&7),(hl)
+	ld hl,story_flags+(story_natasha_ahead>>3)
+	set 7-(story_natasha_ahead&7),(hl)
 	xor a
 	ld (follow_mode),a
 save_go:
@@ -1250,16 +1250,17 @@ next_ix:
 	ld bc,00040h
 	add ix,bc
 	jr rec_ce
-; 6930h. Kind 8 is cleared when D7D4h bit 4 is clear or D7DAh bit 0 is set.
+; 6930h. kind_guard_4f02 is Natasha in uniform. She is on 4F only from the call where
+; Pettrovich mentions Marv's languages (story_told_marv_czech) until she dies.
 drop_8:
 	ld a,(ix+000h)
 	cp 008h
 	ret nz
-	ld a,(0d7d4h)
-	and 010h
+	ld a,(story_flags+(story_told_marv_czech>>3))
+	and 080h>>(story_told_marv_czech&7)
 	jr z,clr_k
-	ld a,(0d7dah)
-	and 001h
+	ld a,(story_flags+(story_natasha_dead>>3))
+	and 080h>>(story_natasha_dead&7)
 	ret z
 clr_k:
 	ld (ix+000h),000h
@@ -1338,7 +1339,7 @@ pg_08:
 	pop af
 	push af
 	jp page_a000
-; 69CCh. Returns when gfx_id is set. Clears D4F8h, fills the pager-6 slots, then arms the gfx_id list. gfx_id 39h uses CE00h when D7D9h bit 6 is set.
+; 69CCh. Returns when gfx_id is set. Clears D4F8h, fills the pager-6 slots, then arms the gfx_id list. gfx_id 39h uses CE00h when story_hamsters_left is set.
 gfx_sp:
 	ld a,(gfx_id)
 	and a
@@ -1372,8 +1373,8 @@ got_id:
 	ld ix,beam_actors
 	jr nz,rec_z
 	ld ix,actors
-	ld a,(0d7d9h)
-	and 040h
+	ld a,(story_flags+(story_hamsters_left>>3))
+	and 080h>>(story_hamsters_left&7)
 	ret z
 rec_z:
 	ld a,(hl)
@@ -1670,14 +1671,14 @@ d8_19:
 	ld a,012h
 	ld (0d80dh),a
 	ret
-; 6C38h. Copies A1A1h into D800h and A1D1h into D872h. Clears D860h unless D7D1h bit 1 is set.
+; 6C38h. Copies A1A1h into D800h and A1D1h into D872h. Clears D860h unless story_petro_called is set.
 d8_a1:
 	ld hl,bank_38.rec_a1a1
 	call copy_80
 	ld hl,bank_38.rec_a1d1
 	call copy_72
-	ld a,(0d7d1h)
-	and 002h
+	ld a,(story_flags+(story_petro_called>>3))
+	and 080h>>(story_petro_called&7)
 	ret nz
 	xor a
 	ld (0d860h),a
@@ -1776,7 +1777,7 @@ put_slot:
 ; 6CDFh. Returns. The D800h dispatch uses this for the kinds that copy nothing.
 d8_ret:
 	ret
-; 6CE0h. Sets D7E1h bit 4 when CA64h or CAA9h is set. With phase clear, erases
+; 6CE0h. Sets story_radar_jammed when CA64h or CAA9h is set. With phase clear, erases
 ; nothing here: sweep_step already put the floor back, and this pass plots
 ; the dots at the new positions. While radar_count is at least 2, a restart
 ; of the column counts it down, plays sfx_radar, and draws the sweep line.
@@ -1784,9 +1785,9 @@ radar_pass:
 	ld a,(row_lock)
 	ld hl,0caa9h
 	or (hl)
-	ld hl,0d7e1h
+	ld hl,story_flags+(story_radar_jammed>>3)
 	jr z,res_4
-	set 4,(hl)
+	set 7-(story_radar_jammed&7),(hl)
 	jr al_go
 res_4:
 	res 4,(hl)
@@ -2721,7 +2722,7 @@ bc_45:
 	ld bc,00405h
 	jp hmm_1
 ; 7272h. A white dot at a fixed pixel in the east cell. cell1 must be 7.
-; Room 26h, unless D7D3h bit 6 or bit 5 is set. Room 2Ah, unless D7D5h bit 7 is set.
+; Room 26h, unless story_holly_free or story_holly_rescued is set. Room 2Ah, unless story_petro_met is set.
 plot_fixed:
 	ld a,(cell1)
 	cp 007h
@@ -2731,9 +2732,9 @@ plot_fixed:
 	jr z,id_2a
 	cp 026h
 	ret nz
-	ld a,(0d7d3h)
+	ld a,(story_flags+(story_holly_free>>3))
 	ld b,a
-	and 040h
+	and 080h>>(story_holly_free&7)
 	ret nz
 	ld a,b
 	and 020h
@@ -2743,8 +2744,8 @@ do_mk:
 	ld a,(vram_page)
 	jp plot_white
 id_2a:
-	ld a,(0d7d5h)
-	and 080h
+	ld a,(story_flags+(story_petro_met>>3))
+	and 080h>>(story_petro_met&7)
 	ret nz
 	ld hl,0ec34h
 	jr do_mk

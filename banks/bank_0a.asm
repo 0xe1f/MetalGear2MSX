@@ -218,13 +218,13 @@ room_init_cb28:
 room_init_9b_one:
 	ld (hl),001h
 	ret
-; A143h. Returns when bit 2 of D7D5h is set, bit 4 is clear, tile_kind is 0 or CB39h is set. Otherwise it sets CB39h and bit 3 of D7D5h and stores 1000h at CB3Ah.
+; A143h. Returns when story_cold_cured is set, story_bridge_reached is clear, tile_kind is 0 or CB39h is set. Otherwise it sets CB39h and story_cold_caught and stores 1000h at CB3Ah.
 arm_cb39:
-	ld a,(0d7d5h)
-	and 004h
+	ld a,(story_flags+(story_cold_cured>>3))
+	and 080h>>(story_cold_cured&7)
 	ret nz
-	ld a,(0d7d5h)
-	bit 4,a
+	ld a,(story_flags+(story_bridge_reached>>3))
+	bit 7-(story_bridge_reached&7),a
 	ret z
 	ld a,(tile_kind)
 	or a
@@ -234,8 +234,8 @@ arm_cb39:
 	or a
 	ret nz
 	ld (hl),001h
-	ld hl,0d7d5h
-	set 3,(hl)
+	ld hl,story_flags+(story_cold_caught>>3)
+	set 7-(story_cold_caught&7),(hl)
 	ld hl,01000h
 	ld (0cb3ah),hl
 	ret
@@ -292,7 +292,7 @@ icon_restore:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; A1C1h. Sets CA7Bh to 1, CA7Ch to 0, CA7Dh to 2 and bit 7 of D7D7h.
+; A1C1h. Sets CA7Bh to 1, CA7Ch to 0, CA7Dh to 2 and story_has_snake_egg.
 timer_7b_start:
 	ld hl,0ca7bh
 	ld (hl),001h
@@ -300,8 +300,8 @@ timer_7b_start:
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-	ld hl,0d7d7h
-	set 7,(hl)
+	ld hl,story_flags+(story_has_snake_egg>>3)
+	set 7-(story_has_snake_egg&7),(hl)
 	ret
 ; A1D2h. Returns when CA7Bh is 0 or 3. State 1 counts the word CA7Ch down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to path_begin.
 timer_7b_tick:
@@ -362,7 +362,7 @@ icon_0e_blit:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; A234h. Stores 1 at E1D8h, 80h at E1D9h and 18h at E1DAh and E1DBh. Sets bit 5 of D7D7h and clears bit 0 of D7E2h.
+; A234h. Stores 1 at E1D8h, 80h at E1D9h and 18h at E1DAh and E1DBh. Sets story_snake_hatched and clears story_snake_egg_whole.
 path_begin:
 	ld hl,0e1d8h
 	ld (hl),001h
@@ -372,10 +372,10 @@ path_begin:
 	ld (hl),018h
 	inc hl
 	ld (hl),018h
-	ld hl,0d7d7h
-	set 5,(hl)
-	ld hl,0d7e2h
-	res 0,(hl)
+	ld hl,story_flags+(story_snake_hatched>>3)
+	set 7-(story_snake_hatched&7),(hl)
+	ld hl,story_flags+(story_snake_egg_whole>>3)
+	res 7-(story_snake_egg_whole&7),(hl)
 	ret
 ; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when equipped_item equals the id, falls into slot_d8a4.
 path_slots:
@@ -577,7 +577,7 @@ path_colors:
 	ld bc,0000fh
 	ld a,04eh
 	jp fill_with
-; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at CA84h. On a hit it clears CA7Bh, E1D8h and D66Ch to D66Eh, sets bit 4 of D7D7h, clears bit 7 of D7DFh, clears the 10h block at CA84h with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
+; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at CA84h. On a hit it clears CA7Bh, E1D8h and D66Ch to D66Eh, sets story_snake_gone, clears story_snake_loose, clears the 10h block at CA84h with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
 path_check:
 	ld a,(0e1dch)
 	or a
@@ -603,10 +603,10 @@ path_check:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0d7d7h
-	set 4,(hl)
-	ld hl,0d7dfh
-	res 7,(hl)
+	ld hl,story_flags+(story_snake_gone>>3)
+	set 7-(story_snake_gone&7),(hl)
+	ld hl,story_flags+(story_snake_loose>>3)
+	res 7-(story_snake_loose&7),(hl)
 	ld hl,(0ca84h)
 	ld bc,01010h
 	ld a,(vram_page)
@@ -1065,7 +1065,7 @@ collapse_list:
 	defb zone_prison_b3,010h,036h         ; (31h, 60h)
 	defb zone_prison_b1,005h,074h         ; (71h, 40h) stores D821h
 	defb 0ffh
-; A65Eh. A is an id. 17h sets bit 6 of D7D6h. 2Ah sets bit 4 of D7D8h and clears bit 6 of D7D2h. 2Dh sets bit 5 of D7D9h. 0Ch sets bit 6 of D7DAh and clears bit 4 of D7DFh. 2Bh sets bit 5 of D7DAh and clears bit 4 of D7DFh. 16h clears bit 6 of D7E1h.
+; A65Eh. A is an id. 17h sets story_has_glider. 2Ah sets story_has_card9 and clears story_card9_missing. 2Dh sets story_has_cartridge. 0Ch sets story_has_lighter and clears story_flame_unarmed. 2Bh sets story_has_spray and clears story_flame_unarmed. 16h clears story_detector_missing.
 item_flags:
 	cp 017h
 	jr z,flag_17
@@ -1079,33 +1079,33 @@ item_flags:
 	jr z,flag_2b
 	cp 016h
 	ret nz
-	ld hl,0d7e1h
-	res 6,(hl)
+	ld hl,story_flags+(story_detector_missing>>3)
+	res 7-(story_detector_missing&7),(hl)
 	ret
 flag_17:
-	ld hl,0d7d6h
-	set 6,(hl)
+	ld hl,story_flags+(story_has_glider>>3)
+	set 7-(story_has_glider&7),(hl)
 	ret
 flag_2a:
-	ld hl,0d7d8h
-	set 4,(hl)
-	ld hl,0d7d2h
-	res 6,(hl)
+	ld hl,story_flags+(story_has_card9>>3)
+	set 7-(story_has_card9&7),(hl)
+	ld hl,story_flags+(story_card9_missing>>3)
+	res 7-(story_card9_missing&7),(hl)
 	ret
 flag_2d:
-	ld hl,0d7d9h
-	set 5,(hl)
+	ld hl,story_flags+(story_has_cartridge>>3)
+	set 7-(story_has_cartridge&7),(hl)
 	ret
 flag_0c:
-	ld hl,0d7dah
-	set 6,(hl)
+	ld hl,story_flags+(story_has_lighter>>3)
+	set 7-(story_has_lighter&7),(hl)
 flag_clr_df4:
-	ld hl,0d7dfh
-	res 4,(hl)
+	ld hl,story_flags+(story_flame_unarmed>>3)
+	res 7-(story_flame_unarmed&7),(hl)
 	ret
 flag_2b:
-	ld hl,0d7dah
-	set 5,(hl)
+	ld hl,story_flags+(story_has_spray>>3)
+	set 7-(story_has_spray&7),(hl)
 	jr flag_clr_df4
 ; A6A4h. Stores 1 at E1F8h, 0 at E1F9h, 4 at E1FAh and 0 at E1FBh. Stores E and D at E1FCh and E1FDh and E0h at E1FEh and E1FFh. Stores E and D at E25Ch and E25Dh.
 burst_start:
@@ -1311,85 +1311,85 @@ burst_colors_2:
 ; A820h. One colour byte per row. FFh ends.
 burst_colors_3:
 	defb 003h,003h,003h,00ah,00ah,000h,000h,00ah,00ah,00ah,00ah,007h,007h,007h,0ffh
-; A82Fh. Calls area_flags_clear, area_flags_db and area_flags_pager, then jumps to area_flags_gfx.
+; A82Fh. Calls area_flags_clear, area_flags_building and area_flags_pager, then jumps to area_flags_gfx.
 area_flags:
 	call area_flags_clear
-	call area_flags_db
+	call area_flags_building
 	call area_flags_pager
 	jp area_flags_gfx
-; A83Bh. ANDs the flag bytes: D7D2h with EFh, D7D5h FDh, D7D6h F7h, D7D8h 7Fh, D7DBh 1Ch, D7DCh DFh, D7E0h EAh, D7E1h 5Dh and D7E3h ABh.
+; A83Bh. Clears every "place" flag in story.inc, so area_flags can set the ones that fit this screen.
 area_flags_clear:
-	ld hl,0d7d2h
+	ld hl,story_flags+(story_at_sand>>3)
 	ld a,(hl)
-	and 0efh
+	and 0ffh-(080h>>(story_at_sand&7))
 	ld (hl),a
-	ld hl,0d7d5h
+	ld hl,story_flags+(story_at_petro_fight>>3)
 	ld a,(hl)
-	and 0fdh
-	ld (hl),a
-	inc hl
-	ld a,(hl)
-	and 0f7h
-	ld (hl),a
-	ld hl,0d7d8h
-	ld a,(hl)
-	and 07fh
-	ld (hl),a
-	ld hl,0d7dbh
-	ld a,(hl)
-	and 01ch
-	ld (hl),a
-	ld hl,0d7dch
-	ld a,(hl)
-	and 0dfh
-	ld (hl),a
-	ld hl,0d7e0h
-	ld a,(hl)
-	and 0eah
+	and 0ffh-(080h>>(story_at_petro_fight&7))
 	ld (hl),a
 	inc hl
 	ld a,(hl)
-	and 05dh
+	and 0ffh-(080h>>(story_at_terrace&7))
 	ld (hl),a
-	ld hl,0d7e3h
+	ld hl,story_flags+(story_at_acid>>3)
 	ld a,(hl)
-	and 0abh
+	and 0ffh-(080h>>(story_at_acid&7))
+	ld (hl),a
+	ld hl,story_flags+(story_at_minefield>>3)
+	ld a,(hl)
+	and 01ch                ; not at_minefield, in_zanzibar, in_tower, in_prison_b3, in_prison_b1
+	ld (hl),a
+	ld hl,story_flags+(story_at_night_sight>>3)
+	ld a,(hl)
+	and 0ffh-(080h>>(story_at_night_sight&7))
+	ld (hl),a
+	ld hl,story_flags+(story_at_rear_path>>3)
+	ld a,(hl)
+	and 0eah                ; not at_rear_path, at_prison, at_red_blaster
+	ld (hl),a
+	inc hl
+	ld a,(hl)
+	and 05dh                ; not at_heli, at_forest, at_running_man
+	ld (hl),a
+	ld hl,story_flags+(story_on_roof>>3)
+	ld a,(hl)
+	and 0abh                ; not on_roof, at_rear, at_jungle
 	ld (hl),a
 	ret
-; A877h. Sets bit 6 or bit 5 of D7DBh from pager_index. Pagers 1 to 5 and 10h up set bit 6, 0Bh to 0Fh set bit 5. Pager 6 and 8 also read screen_id and gfx_id. Pagers 0, 7, 9 and 0Ah set nothing.
-area_flags_db:
-	ld hl,0d7dbh
+; A877h. Sets story_in_zanzibar or story_in_tower from pager_index. Pagers 1 to 5 and 10h up are Zanzibar, 0Bh to 0Fh the tower. On pager 6 every room and screens 16h up count as the tower, and on pager 8 screen 0Fh does. Pagers 0, 7, 9 and 0Ah set nothing.
+area_flags_building:
+	ld hl,story_flags+(story_in_zanzibar>>3)
 	ld a,(pager_index)
 	cp 001h
 	ret c
 	cp 006h
-	jr z,area_flags_db_pager6
+	jr z,area_building_b2
 	cp 007h
-	jr c,area_flags_db_6
+	jr c,area_in_zanzibar
 	cp 008h
-	jr z,area_flags_db_pager8
+	jr z,area_building_b3
 	cp 00bh
 	ret c
 	cp 010h
-	jr c,area_flags_db_5
-area_flags_db_6:
-	set 6,(hl)
+	jr c,area_in_tower
+area_in_zanzibar:
+	set 7-(story_in_zanzibar&7),(hl)
 	ret
-area_flags_db_pager6:
+area_building_b2:
 	ld a,(gfx_id)
 	or a
-	jr nz,area_flags_db_5
+	jr nz,area_in_tower
 	ld a,(screen_id)
 	cp 016h
-	jr c,area_flags_db_6
-area_flags_db_5:
-	set 5,(hl)
+	jr c,area_in_zanzibar
+area_in_tower:
+	set 7-(story_in_tower&7),(hl)
 	ret
-area_flags_db_pager8:
+area_building_b3:
 	ld a,(screen_id)
 	cp 00fh
-	jr z,area_flags_db_5
-	jr area_flags_db_6
+	jr z,area_in_tower
+	jr area_in_zanzibar
 ; A8AFh. Jumps to the per-pager routine for pager_index. Pagers 2 to 6, 9 and 0Ch return.
 area_flags_pager:
 	ld a,(pager_index)
@@ -1420,7 +1420,7 @@ area_flags_pager:
 	cp 013h
 	jp z,area_flags_13
 	ret
-; A8F1h. Pager 0. Screens 0Ah to 0Ch set bit 2 of D7D0h and clear bit 3 of D7DDh.
+; A8F1h. Pager 0. Screens 0Ah to 0Ch set story_row_5 and clear story_row_5_ahead.
 area_flags_00:
 	ld a,(screen_id)
 	cp 00ah
@@ -1428,21 +1428,21 @@ area_flags_00:
 	cp 00dh
 	ret nc
 	ld hl,story_flags
-	set 2,(hl)
-	ld hl,0d7ddh
-	res 3,(hl)
+	set 7-(story_row_5&7),(hl)
+	ld hl,story_flags+(story_row_5_ahead>>3)
+	res 7-(story_row_5_ahead&7),(hl)
 	ret
-; A905h. Pager 1. Clears bit 0 of D7D0h and sets bit 3 of D7E2h.
+; A905h. Pager 1. Clears story_outside and sets story_entered_1f.
 area_flags_01:
 	ld hl,story_flags
-	res 0,(hl)
-	ld hl,0d7e2h
-	set 3,(hl)
+	res 7-(story_outside&7),(hl)
+	ld hl,story_flags+(story_entered_1f>>3)
+	set 7-(story_entered_1f&7),(hl)
 	ret
-; A910h. Pager 0Ah. Calls set_e3_bit2. Screens 9 to 18h except 0Bh, 0Ch, 10h, 11h and 15h set bit 2 of D7E0h.
+; A910h. Pager 0Ah. Calls set_at_jungle. Screens 9 to 18h except 0Bh, 0Ch, 10h, 11h and 15h set story_at_prison.
 area_flags_0a:
-	call set_e3_bit2
-	ld hl,0d7e0h
+	call set_at_jungle
+	ld hl,story_flags+(story_at_prison>>3)
 	ld a,(screen_id)
 	cp 009h
 	ret c
@@ -1458,192 +1458,192 @@ area_flags_0a:
 	ret z
 	cp 019h
 	ret nc
-	set 2,(hl)
+	set 7-(story_at_prison&7),(hl)
 	ret
-; A931h. Sets bit 2 of D7E3h when screen_id is 0Bh, 0Ch, 10h or 11h.
-set_e3_bit2:
-	ld hl,0d7e3h
+; A931h. Sets story_at_jungle when screen_id is 0Bh, 0Ch, 10h or 11h.
+set_at_jungle:
+	ld hl,story_flags+(story_at_jungle>>3)
 	ld a,(screen_id)
 	cp 00bh
-	jr z,set_e3_bit2_hl
+	jr z,set_at_jungle_hl
 	cp 00ch
-	jr z,set_e3_bit2_hl
+	jr z,set_at_jungle_hl
 	cp 010h
-	jr z,set_e3_bit2_hl
+	jr z,set_at_jungle_hl
 	cp 011h
 	ret nz
-set_e3_bit2_hl:
-	set 2,(hl)
+set_at_jungle_hl:
+	set 7-(story_at_jungle&7),(hl)
 	ret
-; A949h. Pager 0Bh. Sets bit 0 of D7D2h and clears bit 0 of D7DCh. Screen 5 also sets bit 7 of D7D3h.
+; A949h. Pager 0Bh. Sets story_reached_tower and clears story_tower_ahead. Screen 5 also sets story_at_holly_caught.
 area_flags_0b:
-	ld hl,0d7d2h
-	set 0,(hl)
-	ld hl,0d7dch
-	res 0,(hl)
+	ld hl,story_flags+(story_reached_tower>>3)
+	set 7-(story_reached_tower&7),(hl)
+	ld hl,story_flags+(story_tower_ahead>>3)
+	res 7-(story_tower_ahead&7),(hl)
 	ld a,(screen_id)
 	cp 005h
 	ret nz
-	ld hl,0d7d3h
-	set 7,(hl)
+	ld hl,story_flags+(story_at_holly_caught>>3)
+	set 7-(story_at_holly_caught&7),(hl)
 	ret
-; A95Fh. Pager 0Eh. Screens 4 and 5 set bit 0 of D7E0h.
+; A95Fh. Pager 0Eh. Screens 4 and 5 set story_at_red_blaster.
 area_flags_0e:
-	ld hl,0d7e0h
+	ld hl,story_flags+(story_at_red_blaster>>3)
 	ld a,(screen_id)
 	cp 004h
 	jr z,area_flags_0e_set
 	cp 005h
 	ret nz
 area_flags_0e_set:
-	set 0,(hl)
+	set 7-(story_at_red_blaster&7),(hl)
 	ret
-; A96Fh. Pager 0Fh. Screen 0 sets bit 2 of D7D3h. Other screens set bit 6 of D7E3h and bit 0 of D7D3h.
+; A96Fh. Pager 0Fh. Screen 0 sets story_reached_roof_door. Other screens set story_on_roof and story_reached_roof.
 area_flags_0f:
 	ld a,(screen_id)
 	or a
 	jr z,area_flags_0f_s0
-	ld hl,0d7e3h
-	set 6,(hl)
-	ld hl,0d7d3h
-	set 0,(hl)
+	ld hl,story_flags+(story_on_roof>>3)
+	set 7-(story_on_roof&7),(hl)
+	ld hl,story_flags+(story_reached_roof>>3)
+	set 7-(story_reached_roof&7),(hl)
 	ret
 area_flags_0f_s0:
-	ld hl,0d7d3h
-	set 2,(hl)
+	ld hl,story_flags+(story_reached_roof_door>>3)
+	set 7-(story_reached_roof_door&7),(hl)
 	ret
-; A986h. Pager 7. Sets bit 4 of D7E3h and calls set_e1_bit7 and set_e1_bit5. Screens 0Bh and 0Dh set bit 7 of D7DBh, screens 0Eh and 0Fh set bit 4 of D7D2h, and all four set bit 4 of D7E0h.
+; A986h. Pager 7. Sets story_at_rear and calls set_at_heli and set_at_forest. Screens 0Bh and 0Dh set story_at_minefield, screens 0Eh and 0Fh set story_at_sand, and all four set story_at_rear_path.
 area_flags_07:
-	ld hl,0d7e3h
-	set 4,(hl)
-	call set_e1_bit7
-	call set_e1_bit5
-	ld hl,0d7dbh
+	ld hl,story_flags+(story_at_rear>>3)
+	set 7-(story_at_rear&7),(hl)
+	call set_at_heli
+	call set_at_forest
+	ld hl,story_flags+(story_at_minefield>>3)
 	ld a,(screen_id)
 	cp 00bh
-	jr z,area_flags_07_db
+	jr z,area_flags_07_mines
 	cp 00dh
-	jr z,area_flags_07_db
+	jr z,area_flags_07_mines
 	cp 00eh
-	jr z,area_flags_07_d2
+	jr z,area_flags_07_sand
 	cp 00fh
 	ret nz
-area_flags_07_d2:
-	ld hl,0d7d2h
-	set 4,(hl)
-	jr area_flags_07_e0
-area_flags_07_db:
-	set 7,(hl)
-area_flags_07_e0:
-	ld hl,0d7e0h
-	set 4,(hl)
+area_flags_07_sand:
+	ld hl,story_flags+(story_at_sand>>3)
+	set 7-(story_at_sand&7),(hl)
+	jr area_flags_07_path
+area_flags_07_mines:
+	set 7-(story_at_minefield&7),(hl)
+area_flags_07_path:
+	ld hl,story_flags+(story_at_rear_path>>3)
+	set 7-(story_at_rear_path&7),(hl)
 	ret
-; A9B5h. Sets bit 7 of D7E1h when screen_id is 10h to 13h.
-set_e1_bit7:
-	ld hl,0d7e1h
+; A9B5h. Sets story_at_heli when screen_id is 10h to 13h.
+set_at_heli:
+	ld hl,story_flags+(story_at_heli>>3)
 	ld a,(screen_id)
 	cp 010h
 	ret c
 	cp 014h
 	ret nc
-	set 7,(hl)
+	set 7-(story_at_heli&7),(hl)
 	ret
-; A9C4h. Sets bit 5 of D7E1h when screen_id is 0, 1, 5, 6 or 0Ah.
-set_e1_bit5:
+; A9C4h. Sets story_at_forest when screen_id is 0, 1, 5, 6 or 0Ah.
+set_at_forest:
 	ld a,(screen_id)
 	cp 002h
-	jr c,set_e1_bit5_hl
+	jr c,set_at_forest_hl
 	cp 005h
-	jr z,set_e1_bit5_hl
+	jr z,set_at_forest_hl
 	cp 006h
-	jr z,set_e1_bit5_hl
+	jr z,set_at_forest_hl
 	cp 00ah
 	ret nz
-set_e1_bit5_hl:
-	ld hl,0d7e1h
-	set 5,(hl)
+set_at_forest_hl:
+	ld hl,story_flags+(story_at_forest>>3)
+	set 7-(story_at_forest&7),(hl)
 	ret
-; A9DCh. Pager 0Dh. Screen 5 sets bit 3 of D7D6h.
+; A9DCh. Pager 0Dh. Screen 5 sets story_at_terrace.
 area_flags_0d:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
-	ld hl,0d7d6h
-	set 3,(hl)
+	ld hl,story_flags+(story_at_terrace>>3)
+	set 7-(story_at_terrace&7),(hl)
 	ret
-; A9E8h. Pager 8. Sets bit 0 of D7D4h.
+; A9E8h. Pager 8. Sets story_reached_b3.
 area_flags_08:
-	ld hl,0d7d4h
-	set 0,(hl)
+	ld hl,story_flags+(story_reached_b3>>3)
+	set 7-(story_reached_b3&7),(hl)
 	ret
 ; A9EEh. Pager 10h. Clears bit 1 of D8E0h.
 area_flags_10:
 	ld hl,scratch
 	res 1,(hl)
 	ret
-; A9F4h. Pager 11h. Screen 5 sets bit 1 of D7DAh.
+; A9F4h. Pager 11h. Screen 5 sets story_at_escape_5.
 area_flags_11:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
-	ld hl,0d7dah
-	set 1,(hl)
+	ld hl,story_flags+(story_at_escape_5>>3)
+	set 7-(story_at_escape_5&7),(hl)
 	ret
-; AA00h. Pager 12h. Calls set_d8_bit7. Screen 0Eh sets bit 2 of D7DAh, other screens set bit 1 of D7DBh.
+; AA00h. Pager 12h. Calls set_at_acid_b3. Screen 0Eh sets story_at_b3_0e, other screens set story_in_prison_b3.
 area_flags_12:
-	call set_d8_bit7
-	ld hl,0d7dbh
+	call set_at_acid_b3
+	ld hl,story_flags+(story_in_prison_b3>>3)
 	ld a,(screen_id)
 	cp 00eh
-	jr nz,area_flags_12_db1
+	jr nz,area_flags_12_rest
 	dec hl
-	set 2,(hl)
+	set 7-(story_at_b3_0e&7),(hl)
 	ret
-area_flags_12_db1:
-	set 1,(hl)
+area_flags_12_rest:
+	set 7-(story_in_prison_b3&7),(hl)
 	ret
-; AA14h. Sets bit 7 of D7D8h when screen_id is 5, 7 or 9.
-set_d8_bit7:
+; AA14h. Sets story_at_acid when screen_id is 5, 7 or 9.
+set_at_acid_b3:
 	ld a,(screen_id)
 	cp 005h
-	jr z,set_d8_bit7_hl
+	jr z,set_at_acid_hl
 	cp 007h
-	jr z,set_d8_bit7_hl
+	jr z,set_at_acid_hl
 	cp 009h
 	ret nz
-set_d8_bit7_hl:
-	ld hl,0d7d8h
-	set 7,(hl)
+set_at_acid_hl:
+	ld hl,story_flags+(story_at_acid>>3)
+	set 7-(story_at_acid&7),(hl)
 	ret
-; AA28h. Pager 13h. Sets bit 2 of D7E0h, calls set_d5_bit1 and set_d8_bit7_s4 and sets bit 0 of D7DBh. Screens below 4 set bit 5 of D7DCh.
+; AA28h. Pager 13h. Sets story_at_prison, calls set_at_petro_fight and set_at_acid_b1 and sets story_in_prison_b1. Screens below 4 set story_at_night_sight.
 area_flags_13:
-	ld hl,0d7e0h
-	set 2,(hl)
-	call set_d5_bit1
-	call set_d8_bit7_s4
-	ld hl,0d7dbh
-	set 0,(hl)
+	ld hl,story_flags+(story_at_prison>>3)
+	set 7-(story_at_prison&7),(hl)
+	call set_at_petro_fight
+	call set_at_acid_b1
+	ld hl,story_flags+(story_in_prison_b1>>3)
+	set 7-(story_in_prison_b1&7),(hl)
 	inc hl
 	ld a,(screen_id)
 	cp 004h
 	ret nc
-	set 5,(hl)
+	set 7-(story_at_night_sight&7),(hl)
 	ret
-; AA42h. Sets bit 1 of D7D5h when screen_id is 5.
-set_d5_bit1:
+; AA42h. Sets story_at_petro_fight when screen_id is 5.
+set_at_petro_fight:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
-	ld hl,0d7d5h
-	set 1,(hl)
+	ld hl,story_flags+(story_at_petro_fight>>3)
+	set 7-(story_at_petro_fight&7),(hl)
 	ret
-; AA4Eh. Sets bit 7 of D7D8h when screen_id is 4.
-set_d8_bit7_s4:
+; AA4Eh. Sets story_at_acid when screen_id is 4.
+set_at_acid_b1:
 	ld a,(screen_id)
 	cp 004h
-	jr z,set_d8_bit7_hl
+	jr z,set_at_acid_hl
 	ret
-; AA56h. gfx_id 39h: screen 1 sets bit 1 of D7D8h. gfx_id 29h: screen 2 or more sets bit 1 of D7E1h.
+; AA56h. gfx_id 39h: screen 1 sets story_at_hamsters. gfx_id 29h: screen 2 or more sets story_at_running_man.
 area_flags_gfx:
 	ld a,(gfx_id)
 	cp 039h
@@ -1653,15 +1653,15 @@ area_flags_gfx:
 	ld a,(screen_id)
 	cp 002h
 	ret c
-	ld hl,0d7e1h
-	set 1,(hl)
+	ld hl,story_flags+(story_at_running_man>>3)
+	set 7-(story_at_running_man&7),(hl)
 	ret
 area_flags_gfx_39:
 	ld a,(screen_id)
 	cp 001h
 	ret nz
-	ld hl,0d7d8h
-	set 1,(hl)
+	ld hl,story_flags+(story_at_hamsters>>3)
+	set 7-(story_at_hamsters&7),(hl)
 	ret
 ; AA78h. Returns when D8A4h is 0. pager_arm sets that byte on entering
 ; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
@@ -1701,16 +1701,16 @@ scroll_apply_write:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Step 0. Clears CB39h and stub_ptr, sets bit 2 of D7D5h, clears bit 6 of D7E0h and sets busy to 1. Calls box_0a with DE 6060h and stub_a1, then goes to the next step.
+; AAB8h. Step 0. Clears CB39h and stub_ptr, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and stub_a1, then goes to the next step.
 scroll_00_start:
 	xor a
 	ld (0cb39h),a
 	ld hl,00000h
 	ld (stub_ptr),hl
-	ld hl,0d7d5h
-	set 2,(hl)
-	ld hl,0d7e0h
-	res 6,(hl)
+	ld hl,story_flags+(story_cold_cured>>3)
+	set 7-(story_cold_cured&7),(hl)
+	ld hl,story_flags+(story_cold_uncured>>3)
+	res 7-(story_cold_uncured&7),(hl)
 	inc a
 	ld (busy),a
 	ld de,06060h
@@ -2778,7 +2778,7 @@ item_forget:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; B2CBh. Item 0Ch. Refused with sfx_refuse when CB39h is 0. Otherwise it drops one at D664h, clears CB39h, sets bit 2 of D7D5h, clears bit 6 of D7E0h and plays sfx_select.
+; B2CBh. Item 0Ch. Refused with sfx_refuse when CB39h is 0. Otherwise it drops one at D664h, clears CB39h, sets story_cold_cured, clears story_cold_uncured and plays sfx_select.
 item_0c_use:
 	ld a,(0cb39h)
 	or a
@@ -2791,10 +2791,10 @@ item_0c_use:
 	call c,item_exhausted
 	xor a
 	ld (0cb39h),a
-	ld hl,0d7d5h
-	set 2,(hl)
-	ld hl,0d7e0h
-	res 6,(hl)
+	ld hl,story_flags+(story_cold_cured>>3)
+	set 7-(story_cold_cured&7),(hl)
+	ld hl,story_flags+(story_cold_uncured>>3)
+	res 7-(story_cold_uncured&7),(hl)
 	jp sfx_select
 ; B2F4h. Clears menu_move, then reads input_edge. D is the highest column and E the highest row. A direction that can move stores 1 up, 2 down, 3 left or 4 right in menu_move and plays sfx_cursor.
 cursor_input:
@@ -3255,8 +3255,8 @@ equip_veto_free:
 	jr z,refuse_1_2
 	cp 007h
 	jr nz,equip_veto_pager13
-	ld a,(0d7d1h)
-	bit 4,a
+	ld a,(story_flags+(story_forest_crossed>>3))
+	bit 7-(story_forest_crossed&7),a
 	jr z,refuse_2
 equip_veto_pager13:
 	cp 013h
@@ -3449,12 +3449,12 @@ refuse_b:
 allow_b:
 	and a
 	ret
-; B773h. When bit 4 of D7D5h is set and bit 0 of D7DAh is clear, items 2 and 0Dh are refused.
+; B773h. When story_bridge_reached is set and story_natasha_dead is clear, the binoculars and the cassette tape are refused.
 equip_veto_flag:
-	ld a,(0d7d5h)
-	bit 4,a
+	ld a,(story_flags+(story_bridge_reached>>3))
+	bit 7-(story_bridge_reached&7),a
 	jr z,allow_b
-	ld a,(0d7dah)
+	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	ccf
 	ret nc
@@ -4136,7 +4136,7 @@ discard_erase:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets bit 2 of D7D9h, clears bit 0 of D7D5h, discard_mode, E1E8h and D7BBh, sets D88Ch to FFh, clears the sprites and jumps to clear_pages_0a.
+; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, E1E8h and D7BBh, sets D88Ch to FFh, clears the sprites and jumps to clear_pages_0a.
 discard_check:
 	ld a,(discard_mode)
 	or a
@@ -4150,10 +4150,10 @@ discard_check_loop:
 	ret nz
 	add hl,de
 	djnz discard_check_loop
-	ld hl,0d7d9h
-	set 2,(hl)
-	ld hl,0d7d5h
-	res 0,(hl)
+	ld hl,story_flags+(story_gear_dropped>>3)
+	set 7-(story_gear_dropped&7),(hl)
+	ld hl,story_flags+(story_gear_burning>>3)
+	res 7-(story_gear_burning&7),(hl)
 	xor a
 	ld (discard_mode),a
 	ld (0e1e8h),a

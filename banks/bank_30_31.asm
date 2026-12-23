@@ -36,148 +36,148 @@ lists_8037:
 	defw recs_81ca
 	defw recs_8296
 	defw recs_82a9
-; 8047h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8047h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8047:
-	defb 002h,053h,0a1h,000h		; 2 test bytes 53,A1, bit 4 clear, script
+	defb 002h,story_big_boss_beaten,story_freq_campbell_24,000h	; script
 	defw text_9636
-	defb 003h,050h,07ah,0a1h,000h		; 3 test bytes 50,7A,A1, bit 4 clear, script
+	defb 003h,story_big_boss_met,story_big_boss_alive,story_freq_campbell_24,000h	; script
 	defw text_9df2
-	defb 004h,04ch,05eh,02fh,0a1h,000h		; 4 test bytes 4C,5E,2F,A1, bit 4 clear, script
+	defb 004h,story_metal_gear_beaten,story_in_prison_b3,story_gear_burning,story_freq_campbell_24,000h	; script
 	defw text_9db3
-	defb 004h,03eh,03fh,062h,0a1h,000h		; 4 test bytes 3E,3F,62,A1, bit 4 clear, script
+	defb 004h,story_night_sight_met,story_night_sight_alive,story_at_night_sight,story_freq_campbell_24,000h	; script
 	defw text_9bd4
-	defb 003h,0a4h,0a5h,035h,000h		; 3 test bytes A4,A5,35, bit 4 clear, script
+	defb 003h,story_freq_campbell_66,story_freq_24_ahead,story_crevasse_crossed,000h	; script
 	defw text_9f58
-	defb 003h,021h,071h,05ah,001h		; 3 test bytes 21,71,5A, bit 4 clear, roll table
+	defb 003h,story_pigeon_caught,story_marv_uncalled,story_in_tower,001h	; roll table
 	defw roll_8415
-	defb 082h,008h,009h,003h,006h,000h		; 2 test bytes 08,09; at pager 03h screen 06h, bit 4 clear, script
+	defb 082h,story_black_color_met,story_black_color_alive,003h,006h,000h	; at pager 03h screen 06h, script
 	defw text_9ab8
-	defb 003h,00fh,010h,08eh,000h		; 3 test bytes 0F,10,8E, bit 4 clear, script
+	defb 003h,story_running_man_met,story_running_man_alive,story_at_running_man,000h	; script
 	defw text_9ab8
-	defb 003h,014h,015h,088h,001h		; 3 test bytes 14,15,88, bit 4 clear, roll table
+	defb 003h,story_heli_met,story_heli_alive,story_at_heli,001h	; roll table
 	defw roll_8404
-	defb 001h,058h,000h		; 1 test byte 58, bit 4 clear, script
+	defb 001h,story_at_minefield,000h	; script
 	defw text_9eb6
-	defb 001h,08ch,001h		; 1 test byte 8C, bit 4 clear, roll table
+	defb 001h,story_in_dark,001h	; roll table
 	defw roll_840e
-	defb 001h,08dh,001h		; 1 test byte 8D, bit 4 clear, roll table
+	defb 001h,story_on_loud_floor,001h	; roll table
 	defw roll_83f7
-	defb 001h,08bh,000h		; 1 test byte 8B, bit 4 clear, script
+	defb 001h,story_radar_jammed,000h	; script
 	defw text_9e8a
-	defb 081h,06ch,000h,003h,001h		; 1 test byte 6C; at pager 00h screen 03h, bit 4 clear, roll table
+	defb 081h,story_row_5_ahead,000h,003h,001h	; at pager 00h screen 03h, roll table
 	defw roll_83ed
-	defb 081h,06ch,000h,009h,001h		; 1 test byte 6C; at pager 00h screen 09h, bit 4 clear, roll table
+	defb 081h,story_row_5_ahead,000h,009h,001h	; at pager 00h screen 09h, roll table
 	defw roll_83ed
-	defb 000h,001h		; no test bytes, bit 4 clear, roll table
+	defb 000h,001h		; no flags, roll table
 	defw roll_83d4
 	defb 0ffh
-; 80AFh. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 80AFh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_80af:
-	defb 002h,07ah,052h,000h		; 2 test bytes 7A,52, bit 4 clear, script
+	defb 002h,story_big_boss_alive,story_has_spray,000h	; script
 	defw text_95e9
-	defb 002h,07ah,051h,000h		; 2 test bytes 7A,51, bit 4 clear, script
+	defb 002h,story_big_boss_alive,story_has_lighter,000h	; script
 	defw text_95e9
-	defb 003h,07bh,050h,07ah,000h		; 3 test bytes 7B,50,7A, bit 4 clear, script
+	defb 003h,story_flame_unarmed,story_big_boss_met,story_big_boss_alive,000h	; script
 	defw text_95af
-	defb 002h,047h,049h,000h		; 2 test bytes 47,49, bit 4 clear, script
+	defb 002h,story_told_hamster,story_hamsters_left,000h	; script
 	defw text_94af
-	defb 082h,040h,07dh,013h,004h,000h		; 2 test bytes 40,7D; at pager 13h screen 04h, bit 4 clear, script
+	defb 082h,story_at_acid,story_told_chocolate,013h,004h,000h	; at pager 13h screen 04h, script
 	defw text_9447
-	defb 082h,040h,07eh,013h,004h,000h		; 2 test bytes 40,7E; at pager 13h screen 04h, bit 4 clear, script
+	defb 082h,story_at_acid,story_chocolate_untold,013h,004h,000h	; at pager 13h screen 04h, script
 	defw text_9394
-	defb 002h,078h,03ah,000h		; 2 test bytes 78,3A, bit 4 clear, script
+	defb 002h,story_snake_loose,story_snake_hatched,000h	; script
 	defw text_927f
-	defb 002h,02ch,081h,000h		; 2 test bytes 2C,81, bit 4 clear, script
+	defb 002h,story_cold_caught,story_cold_uncured,000h	; script
 	defw text_9554
-	defb 002h,03bh,03fh,001h		; 2 test bytes 3B,3F, bit 4 clear, roll table
+	defb 002h,story_snake_gone,story_night_sight_alive,001h	; roll table
 	defw roll_841c
-	defb 004h,021h,071h,080h,05ah,000h		; 4 test bytes 21,71,80,5A, bit 4 clear, script
+	defb 004h,story_pigeon_caught,story_marv_uncalled,story_told_wis_ohio,story_in_tower,000h	; script
 	defw text_91f9
-	defb 004h,021h,071h,07fh,05ah,000h		; 4 test bytes 21,71,7F,5A, bit 4 clear, script
+	defb 004h,story_pigeon_caught,story_marv_uncalled,story_wis_ohio_untold,story_in_tower,000h	; script
 	defw text_91af
-	defb 004h,020h,082h,01fh,05ah,000h		; 4 test bytes 20,82,1F,5A, bit 4 clear, script
+	defb 004h,story_told_pigeon,story_pigeon_loose,story_reached_roof,story_in_tower,000h	; script
 	defw text_9300
-	defb 001h,083h,001h		; 1 test byte 83, bit 4 clear, roll table
+	defb 001h,story_at_rear_path,001h	; roll table
 	defw roll_8441
-	defb 001h,096h,000h		; 1 test byte 96, bit 4 clear, script
+	defb 001h,story_at_beams,000h	; script
 	defw text_960e
-	defb 001h,094h,001h		; 1 test byte 94, bit 4 clear, roll table
+	defb 001h,story_entered_1f,001h	; roll table
 	defw roll_841c
 	defb 0ffh
-; 8112h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8112h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8112:
-	defb 002h,046h,049h,000h		; 2 test bytes 46,49, bit 4 clear, script
+	defb 002h,story_at_hamsters,story_hamsters_left,000h	; script
 	defw text_a38e
-	defb 002h,03ah,078h,000h		; 2 test bytes 3A,78, bit 4 clear, script
+	defb 002h,story_snake_hatched,story_snake_loose,000h	; script
 	defw text_a2fd
-	defb 002h,03ch,079h,000h		; 2 test bytes 3C,79, bit 4 clear, script
+	defb 002h,story_owl_hatched,story_owl_silent,000h	; script
 	defw text_a1cd
-	defb 002h,038h,097h,000h		; 2 test bytes 38,97, bit 4 clear, script
+	defb 002h,story_has_snake_egg,story_snake_egg_whole,000h	; script
 	defw text_a13f
-	defb 002h,039h,098h,000h		; 2 test bytes 39,98, bit 4 clear, script
+	defb 002h,story_has_owl_egg,story_owl_egg_whole,000h	; script
 	defw text_a13f
-	defb 004h,01fh,075h,05ah,099h,000h		; 4 test bytes 1F,75,5A,99, bit 4 clear, script
+	defb 004h,story_reached_roof,story_hamster_untold,story_in_tower,story_on_roof,000h	; script
 	defw text_a024
-	defb 002h,076h,00eh,000h		; 2 test bytes 76,0E, bit 4 clear, script
+	defb 002h,story_names_untold,story_petro_called,000h	; script
 	defw text_9fc3
 	defb 0ffh
-; 813Fh. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 813Fh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_813f:
-	defb 002h,09ah,084h,000h		; 2 test bytes 9A,84, bit 4 clear, script
+	defb 002h,story_holly_heard,story_holly_captive,000h	; script
 	defw text_88e1
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_8944
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_897a
-	defb 002h,04ch,07ah,000h		; 2 test bytes 4C,7A, bit 4 clear, script
+	defb 002h,story_metal_gear_beaten,story_big_boss_alive,000h	; script
 	defw text_87cc
-	defb 001h,085h,000h		; 1 test byte 85, bit 4 clear, script
+	defb 001h,story_at_prison,000h	; script
 	defw text_8be7
-	defb 003h,092h,086h,05ah,000h		; 3 test bytes 92,86,5A, bit 4 clear, script
+	defb 003h,story_ultrabox_beaten,story_always,story_in_tower,000h	; script
 	defw text_8a90
-	defb 003h,087h,01ch,01bh,000h		; 3 test bytes 87,1C,1B, bit 4 clear, script
+	defb 003h,story_at_red_blaster,story_red_blaster_alive,story_red_blaster_met,000h	; script
 	defw text_8dc3
-	defb 003h,014h,015h,088h,000h		; 3 test bytes 14,15,88, bit 4 clear, script
+	defb 003h,story_heli_met,story_heli_alive,story_at_heli,000h	; script
 	defw text_8d37
-	defb 002h,089h,058h,000h		; 2 test bytes 89,58, bit 4 clear, script
+	defb 002h,story_detector_missing,story_at_minefield,000h	; script
 	defw text_8ae0
-	defb 002h,00ch,08ah,000h		; 2 test bytes 0C,8A, bit 4 clear, script
+	defb 002h,story_forest_ahead,story_at_forest,000h	; script
 	defw text_8ac3
-	defb 002h,05ah,07ah,001h		; 2 test bytes 5A,7A, bit 4 clear, roll table
+	defb 002h,story_in_tower,story_big_boss_alive,001h	; roll table
 	defw roll_83b2
-	defb 002h,059h,07ah,001h		; 2 test bytes 59,7A, bit 4 clear, roll table
+	defb 002h,story_in_zanzibar,story_big_boss_alive,001h	; roll table
 	defw roll_8396
 	defb 0ffh
-; 8188h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8188h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8188:
-	defb 002h,050h,07ah,000h		; 2 test bytes 50,7A, bit 4 clear, script
+	defb 002h,story_big_boss_met,story_big_boss_alive,000h	; script
 	defw text_b5b9
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b5ff
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b61e
-	defb 003h,03fh,03eh,062h,000h		; 3 test bytes 3F,3E,62, bit 4 clear, script
+	defb 003h,story_night_sight_alive,story_night_sight_met,story_at_night_sight,000h	; script
 	defw text_b233
-	defb 003h,037h,036h,09dh,000h		; 3 test bytes 37,36,9D, bit 4 clear, script
+	defb 003h,story_predator_alive,story_predator_met,story_at_jungle,000h	; script
 	defw text_b1a9
-	defb 002h,033h,032h,000h		; 2 test bytes 33,32, bit 4 clear, script
+	defb 002h,story_ultrabox_alive,story_ultrabox_met,000h	; script
 	defw text_b11b
-	defb 003h,087h,01ch,01bh,000h		; 3 test bytes 87,1C,1B, bit 4 clear, script
+	defb 003h,story_at_red_blaster,story_red_blaster_alive,story_red_blaster_met,000h	; script
 	defw text_b042
-	defb 003h,015h,014h,088h,000h		; 3 test bytes 15,14,88, bit 4 clear, script
+	defb 003h,story_heli_alive,story_heli_met,story_at_heli,000h	; script
 	defw text_af2e
-	defb 003h,010h,00fh,08eh,000h		; 3 test bytes 10,0F,8E, bit 4 clear, script
+	defb 003h,story_running_man_alive,story_running_man_met,story_at_running_man,000h	; script
 	defw text_ae2f
-	defb 082h,009h,008h,003h,006h,000h		; 2 test bytes 09,08; at pager 03h screen 06h, bit 4 clear, script
+	defb 082h,story_black_color_alive,story_black_color_met,003h,006h,000h	; at pager 03h screen 06h, script
 	defw text_ad09
 	defb 0ffh
-; 81CAh. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 81CAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_81ca:
-	defb 003h,074h,026h,02eh,001h		; 3 test bytes 74,26,2E, bit 4 clear, roll table
+	defb 003h,story_petro_ahead,story_natasha_met,story_at_petro_fight,001h	; roll table
 	defw roll_844b
-	defb 002h,073h,023h,000h		; 2 test bytes 73,23, bit 4 clear, script
+	defb 002h,story_natasha_ahead,story_told_marv_czech,000h	; script
 	defw text_ac80
-	defb 003h,072h,022h,05ah,000h		; 3 test bytes 72,22,5A, bit 4 clear, script
+	defb 003h,story_natasha_clue_due,story_marv_called,story_in_tower,000h	; script
 	defw text_aa88
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_aac6
@@ -201,9 +201,9 @@ recs_81ca:
 	defw text_ac32
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_ac80
-	defb 002h,071h,00eh,001h		; 2 test bytes 71,0E, bit 4 clear, roll table
+	defb 002h,story_marv_uncalled,story_petro_called,001h	; roll table
 	defw roll_844b
-	defb 003h,00dh,070h,09bh,000h		; 3 test bytes 0D,70,9B, bit 4 clear, script
+	defb 003h,story_tap_heard,story_petro_unthanked,story_at_rear,000h	; script
 	defw text_a548
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_a567
@@ -252,21 +252,21 @@ recs_81ca:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_aa77
 	defb 0ffh
-; 8296h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8296h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8296:
-	defb 002h,072h,023h,000h		; 2 test bytes 72,23, bit 4 clear, script
+	defb 002h,story_natasha_clue_due,story_told_marv_czech,000h	; script
 	defw text_a4b3
-	defb 003h,072h,021h,05ah,000h		; 3 test bytes 72,21,5A, bit 4 clear, script
+	defb 003h,story_natasha_clue_due,story_pigeon_caught,story_in_tower,000h	; script
 	defw text_a4b3
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_a51e
 	defb 0ffh
-; 82A9h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 82A9h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_82a9:
 	defb 0ffh
-; 82AAh. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 82AAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_82aa:
-	defb 083h,04eh,04fh,08fh,012h,002h,000h		; 3 test bytes 4E,4F,8F; at pager 12h screen 02h, bit 4 clear, script
+	defb 083h,story_grey_fox_met,story_grey_fox_alive,story_fox_call_due,012h,002h,000h	; at pager 12h screen 02h, script
 	defw text_b346
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b3a4
@@ -280,17 +280,17 @@ recs_82aa:
 	defw text_b558
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b56d
-	defb 005h,05bh,04ch,05eh,02fh,0a1h,000h		; 5 test bytes 5B,4C,5E,2F,A1, bit 4 clear, script
+	defb 005h,story_burning_call_due,story_metal_gear_beaten,story_in_prison_b3,story_gear_burning,story_freq_campbell_24,000h	; script
 	defw text_9db3
-	defb 006h,05dh,030h,05fh,049h,0a1h,06fh,000h		; 6 test bytes 5D,30,5F,49,A1,6F, bit 4 clear, script
+	defb 006h,story_brooch_call_due,story_petro_done,story_in_prison_b1,story_hamsters_left,story_freq_campbell_24,story_cold_key_unused,000h	; script
 	defw text_9f8c
-	defb 084h,060h,042h,041h,011h,013h,004h,000h		; 4 test bytes 60,42,41,11; at pager 13h screen 04h, bit 4 clear, script
+	defb 084h,story_card9_call_due,story_b1_acid_filled,story_acid_filled,story_card9_missing,013h,004h,000h	; at pager 13h screen 04h, script
 	defw text_b8cf
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b8e6
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b904
-	defb 004h,061h,03eh,062h,03fh,000h		; 4 test bytes 61,3E,62,3F, bit 4 clear, script
+	defb 004h,story_night_sight_call_due,story_night_sight_met,story_at_night_sight,story_night_sight_alive,000h	; script
 	defw text_b957
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b9a9
@@ -300,13 +300,13 @@ recs_82aa:
 	defw text_ba29
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_ba3d
-	defb 083h,092h,034h,063h,00dh,005h,000h		; 3 test bytes 92,34,63; at pager 0Dh screen 05h, bit 4 clear, script
+	defb 083h,story_ultrabox_beaten,story_at_terrace,story_wind_call_due,00dh,005h,000h	; at pager 0Dh screen 05h, script
 	defw text_8b80
-	defb 084h,064h,02bh,06dh,05ch,00ah,000h,000h		; 4 test bytes 64,2B,6D,5C; at pager 0Ah screen 00h, bit 4 clear, script
+	defb 084h,story_terrace_call_due,story_bridge_reached,story_not_gliding,story_crevasse_ahead,00ah,000h,000h	; at pager 0Ah screen 00h, script
 	defw text_8afa
-	defb 083h,065h,01dh,09eh,00fh,000h,000h		; 3 test bytes 65,1D,9E; at pager 0Fh screen 00h, bit 4 clear, script
+	defb 083h,story_roof_call_due,story_reached_roof_door,story_roof_door_sealed,00fh,000h,000h	; at pager 0Fh screen 00h, script
 	defw text_8d71
-	defb 082h,019h,018h,00bh,005h,000h		; 2 test bytes 19,18; at pager 0Bh screen 05h, bit 4 clear, script
+	defb 082h,story_holly_free,story_at_holly_caught,00bh,005h,000h	; at pager 0Bh screen 05h, script
 	defw text_8859
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_889e
@@ -318,23 +318,23 @@ recs_82aa:
 	defw text_8944
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_897a
-	defb 082h,066h,067h,009h,002h,000h		; 2 test bytes 66,67; at pager 09h screen 02h, bit 4 clear, script
+	defb 082h,story_box_call_due,story_tower_ahead,009h,002h,000h	; at pager 09h screen 02h, script
 	defw text_9ef4
-	defb 002h,068h,013h,000h		; 2 test bytes 68,13, bit 4 clear, script
+	defb 002h,story_sand_call_due,story_at_sand,000h	; script
 	defw text_8ced
-	defb 083h,012h,058h,033h,007h,00bh,000h		; 3 test bytes 12,58,33; at pager 07h screen 0Bh, bit 4 clear, script
+	defb 083h,story_mines_call_due,story_at_minefield,story_ultrabox_alive,007h,00bh,000h	; at pager 07h screen 0Bh, script
 	defw text_b899
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b8b2
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b8ba
-	defb 083h,069h,00dh,070h,007h,00ch,000h		; 3 test bytes 69,0D,70; at pager 07h screen 0Ch, bit 4 clear, script
+	defb 083h,story_tap_call_due,story_tap_heard,story_petro_unthanked,007h,00ch,000h	; at pager 07h screen 0Ch, script
 	defw text_96b4
-	defb 083h,094h,06ah,016h,001h,003h,000h		; 3 test bytes 94,6A,16; at pager 01h screen 03h, bit 4 clear, script
+	defb 083h,story_entered_1f,story_holly_call_due,story_holly_unseen,001h,003h,000h	; at pager 01h screen 03h, script
 	defw text_854c
-	defb 083h,004h,06bh,06ch,000h,008h,000h		; 3 test bytes 04,6B,6C; at pager 00h screen 08h, bit 4 clear, script
+	defb 083h,story_row_3,story_duct_call_due,story_row_5_ahead,000h,008h,000h	; at pager 00h screen 08h, script
 	defw text_99cd
-	defb 082h,06eh,002h,000h,006h,000h		; 2 test bytes 6E,02; at pager 00h screen 06h, bit 4 clear, script
+	defb 082h,story_crawl_call_due,story_fence_ahead,000h,006h,000h	; at pager 00h screen 06h, script
 	defw text_97c2
 	defb 0ffh
 ; 8396h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
@@ -392,9 +392,9 @@ roll_844b:
 	defb 002h				; 2 entries
 	defw 00000h,text_acc8
 	defb 032h,064h
-; 8452h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8452h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8452:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_b7b6
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b7c8
@@ -411,9 +411,9 @@ recs_8452:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b883
 	defb 0ffh
-; 847Ah. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 847Ah. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_847a:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_bb3c
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_bb5b
@@ -426,9 +426,9 @@ recs_847a:
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_bd04
 	defb 0ffh
-; 8498h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8498h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8498:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_b957
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_b9a9
@@ -439,9 +439,9 @@ recs_8498:
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_ba3d
 	defb 0ffh
-; 84B1h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 84B1h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_84b1:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw bank_32_33.text_af42
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw bank_32_33.text_af5f
@@ -466,9 +466,9 @@ recs_84b1:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw bank_32_33.text_b19d
 	defb 0ffh
-; 84EDh. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 84EDh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_84ed:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_bd33
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_bd52
@@ -481,9 +481,9 @@ recs_84ed:
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_bdcb
 	defb 0ffh
-; 850Bh. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 850Bh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_850b:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_ba59
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_ba62
@@ -500,18 +500,18 @@ recs_850b:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_bb19
 	defb 0ffh
-; 8533h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8533h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8533:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_bddf
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_bdfe
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_be3e
 	defb 0ffh
-; 8542h. Trigger list. A record is a header byte (low nibble N test bytes, bit 4 and bit 7 flags), N test bytes, with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8542h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
 recs_8542:
-	defb 000h,000h		; no test bytes, bit 4 clear, script
+	defb 000h,000h		; no flags, script
 	defw text_be4a
 	defb 0feh,0a0h,000h			; counter 160, then the script
 	defw text_be5b

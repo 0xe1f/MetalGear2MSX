@@ -2005,12 +2005,12 @@ mark_ff:
 ; 8C65h. mark_ff runs and falls into kind_ix_far.
 ff_b14e:
 	call mark_ff
-; 8C68h. Bank 06 calls bank_06.kind_ix and the A000 bank is restored.
+; 8C68h. Bank 06 calls bank_06.boss_story and the A000 bank is restored.
 kind_ix_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.kind_ix
+	call bank_06.boss_story
 pop_06:
 	pop af
 	push af
@@ -3381,8 +3381,8 @@ p2_sp:
 	ld a,(anthem_hold)
 	and a
 	ret nz
-	ld a,(0d7dah)
-	and 008h
+	ld a,(story_flags+(story_holly_back>>3))
+	and 080h>>(story_holly_back&7)
 	ld b,004h
 	jr z,p2_b
 	dec b
@@ -5810,7 +5810,7 @@ st_tab:
 st_up:
 	inc (ix+actor.state)
 	ret
-; A63Ch. pos_y in 50h..7Fh and pos_x in 78h..7Fh sets bit 7 of D7D1h and sets busy. The timer becomes 20h, the state increments, and alert_theme_set runs.
+; A63Ch. pos_y in 50h..7Fh and pos_x in 78h..7Fh sets story_black_color_met and sets busy. The timer becomes 20h, the state increments, and alert_theme_set runs.
 near_box:
 	call pos_pair
 	ld a,l
@@ -5821,8 +5821,8 @@ near_box:
 	sub 078h
 	cp 008h
 	ret nc
-	ld hl,0d7d1h
-	set 7,(hl)
+	ld hl,story_flags+(story_black_color_met>>3)
+	set 7-(story_black_color_met&7),(hl)
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.timer),020h
@@ -6419,7 +6419,7 @@ k0b_d8:
 	call ff_b14e
 	ld (ix+actor.kind),000h
 	ret
-; AA90h. The first byte increments, the next becomes 40h, and the third byte and D8ACh are cleared. 80h bytes at D800h are cleared and D7D6h bit 5 is set. Four kind-0Bh slots are filled from the 12-byte list, those kinds are cleared, and the jump is to 5019h.
+; AA90h. The first byte increments, the next becomes 40h, and the third byte and D8ACh are cleared. 80h bytes at D800h are cleared and story_ultrabox_met is set. Four kind-0Bh slots are filled from the 12-byte list, those kinds are cleared, and the jump is to 5019h.
 fill_4:
 	ex de,hl
 	inc (hl)
@@ -6432,8 +6432,8 @@ fill_4:
 	ld hl,bosses
 	ld bc,0007fh
 	call fill_byte
-	ld hl,0d7d6h
-	set 5,(hl)
+	ld hl,story_flags+(story_ultrabox_met>>3)
+	set 7-(story_ultrabox_met&7),(hl)
 	ld hl,pos4
 	ld ix,bosses
 	ld bc,00400h
@@ -6702,7 +6702,7 @@ st_ac:
 	defw scr_2, cell_7, cell_2, blit_350, x_70, cell_8, cell_3
 	defw cell_7, cell_2, blit_450, room_10, exp_16, cell_b
 	defw edge_nc, aim_nc, fr_08, near_ply, e220_ad, st_20b
-; AC6Eh. A screen below 2 returns. busy becomes 1, dpos_1b runs with A of 2, D7D1h bit 0 is set, alert_theme_set runs, and the state increments.
+; AC6Eh. A screen below 2 returns. busy becomes 1, dpos_1b runs with A of 2, story_running_man_met is set, alert_theme_set runs, and the state increments.
 scr_2:
 	ld a,(screen_id)
 	cp 002h
@@ -6711,8 +6711,8 @@ scr_2:
 	ld (busy),a
 	inc a
 	call dpos_1b
-	ld hl,0d7d1h
-	set 0,(hl)
+	ld hl,story_flags+(story_running_man_met>>3)
+	set 7-(story_running_man_met&7),(hl)
 	call alert_theme_set
 	jp st_next
 ; AC88h. tick_f11 returning NZ returns. actor_cell Z jumps to stub_51, and any other result jumps to stub_52.
@@ -7224,13 +7224,13 @@ st_1d:
 	ret
 st_b32:
 	defw tmr_30, tmr_20c, clr_e25, arm_16, cell_wait, cell_fr, ply_wait
-; B040h. The timer becomes 30h and busy becomes 1. D7D7h bit 1 is set and stub_ptr is cleared. call_mark_arm_04 runs with A of 0, and the state increments.
+; B040h. The timer becomes 30h and busy becomes 1. story_night_sight_met is set and stub_ptr is cleared. call_mark_arm_04 runs with A of 0, and the state increments.
 tmr_30:
 	ld (ix+actor.timer),030h
 	ld a,001h
 	ld (busy),a
-	ld hl,0d7d7h
-	set 1,(hl)
+	ld hl,story_flags+(story_night_sight_met>>3)
+	set 7-(story_night_sight_met&7),(hl)
 	ld hl,00000h
 	ld (stub_ptr),hl
 	xor a
@@ -7593,13 +7593,13 @@ in_44:
 	ret
 jt_b2:
 	defw busy_8, x_step, e220_0, mv_1b, roam_b, cell_tmr, cell_tmr2, fr_back
-; B2F8h. busy becomes 1 and the frame becomes 8. D7D6h bit 1 is set, move becomes 1, dpos0 becomes 2, alert_theme_set runs, and the state increments.
+; B2F8h. busy becomes 1 and the frame becomes 8. story_predator_met is set, move becomes 1, dpos0 becomes 2, alert_theme_set runs, and the state increments.
 busy_8:
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.frame),008h
-	ld hl,0d7d6h
-	set 1,(hl)
+	ld hl,story_flags+(story_predator_met>>3)
+	set 7-(story_predator_met&7),(hl)
 	ld (ix+actor.move),a
 	ld (ix+actor.dpos0),002h
 	call alert_theme_set
@@ -8019,7 +8019,7 @@ e220_q:
 	call d8_zero
 	xor a
 	ret
-; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, D7DAh bit 7 is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, stub_a6 runs, and the state increments.
+; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, story_big_boss_met is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, stub_a6 runs, and the state increments.
 scr_6:
 	ld a,(screen_id)
 	cp 006h
@@ -8028,8 +8028,8 @@ scr_6:
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.field_16),a
-	ld hl,0d7dah
-	set 7,(hl)
+	ld hl,story_flags+(story_big_boss_met>>3)
+	set 7-(story_big_boss_met&7),(hl)
 	ld (ix+actor.timer),020h
 	ld (ix+actor.move),002h
 	ld (ix+actor.dpos1),0ffh
@@ -8507,15 +8507,15 @@ scr_3:
 	ld (0d509h),a
 	ld (ix+actor.frame),006h
 	jr st_upb
-; BA0Ch. screen_id must be 2. busy is set, D7D9h bit 1 is set, stub_81 runs, the timer becomes 10h, and the state increments.
+; BA0Ch. screen_id must be 2. busy is set, story_grey_fox_met is set, stub_81 runs, the timer becomes 10h, and the state increments.
 scr_2d:
 	ld a,(screen_id)
 	cp 002h
 	ret nz
 	ld a,001h
 	ld (busy),a
-	ld hl,0d7d9h
-	set 1,(hl)
+	ld hl,story_flags+(story_grey_fox_met>>3)
+	set 7-(story_grey_fox_met&7),(hl)
 	call stub_81
 	ld (ix+actor.timer),010h
 	jr st_upb
@@ -8951,7 +8951,7 @@ jt_bd58:
 	defw clr_room, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
 	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, mark_7
 	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
-; BD84h. The first collapse slot at E070h, plus D500h and D510h, are cleared. This fight uses that byte as its own flag. busy is set, D7D8h bit 3 is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and CA18h becomes B4h.
+; BD84h. The first collapse slot at E070h, plus D500h and D510h, are cleared. This fight uses that byte as its own flag. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and CA18h becomes B4h.
 clr_room:
 	xor a
 	ld (collapse_slots),a
@@ -8959,8 +8959,8 @@ clr_room:
 	ld (0d510h),a
 	inc a
 	ld (busy),a
-	ld hl,0d7d8h
-	set 3,(hl)
+	ld hl,story_flags+(story_petro_met_again>>3)
+	set 7-(story_petro_met_again&7),(hl)
 	ld (ix+actor.timer),010h
 	ld (ix+actor.frame),004h
 	ld hl,stub_9f
@@ -9190,7 +9190,7 @@ cell_inc:
 	call actor_cell
 	ret nz
 	jp st_bdf
-; BF48h. Move and field_16 are cleared, the timer becomes 18h, D500h becomes 2, D510h becomes 0Dh, D7D6h bit 7 is set, and the state increments.
+; BF48h. Move and field_16 are cleared, the timer becomes 18h, D500h becomes 2, D510h becomes 0Dh, story_petro_done is set, and the state increments.
 mark_7:
 	xor a
 	ld (ix+actor.move),a
@@ -9200,8 +9200,8 @@ mark_7:
 	ld (doors),a
 	ld a,00dh
 	ld (0d510h),a
-	ld hl,0d7d6h
-	set 7,(hl)
+	ld hl,story_flags+(story_petro_done>>3)
+	set 7-(story_petro_done&7),(hl)
 	jp st_bdf
 ; BF65h. idx0 becomes 0706h. vram_page is flipped, pos_10 runs under bank 0C, and the page is restored. D88Bh becomes FFh.
 page_flip:
@@ -9232,15 +9232,15 @@ tmr_page:
 	call fill_dc28
 	call page_flip
 	jp st_bdf
-; BF9Ch. The first collapse slot at E070h is cleared. D7D9h bit 5 clear returns. Otherwise bit 4 is set, dir becomes 2, handler 17h is set, and the state increments.
+; BF9Ch. The first collapse slot at E070h is cleared. story_has_cartridge clear returns. Otherwise story_cartridge_scene is set, dir becomes 2, handler 17h is set, and the state increments.
 bit5_go:
 	xor a
 	ld (collapse_slots),a
-	ld a,(0d7d9h)
-	and 020h
+	ld a,(story_flags+(story_has_cartridge>>3))
+	and 080h>>(story_has_cartridge&7)
 	ret z
-	ld hl,0d7d9h
-	set 4,(hl)
+	ld hl,story_flags+(story_cartridge_scene>>3)
+	set 7-(story_cartridge_scene&7),(hl)
 	ld a,002h
 	ld (dir),a
 	ld a,017h

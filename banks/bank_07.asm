@@ -139,15 +139,15 @@ c1_4:
 	ld a,(gfx_id)
 	cp 018h
 	jr nz,hit_d
-	ld a,027h
+	ld a,story_reached_b3
 	call test_story_07
 	jr nz,hit_d
 	ld a,001h
 	ld (follow_mode),a
-	ld hl,0d7d4h
-	set 1,(hl)
-	ld hl,0d7deh
-	res 4,(hl)
+	ld hl,story_flags+(story_natasha_met>>3)
+	set 7-(story_natasha_met&7),(hl)
+	ld hl,story_flags+(story_natasha_ahead>>3)
+	res 7-(story_natasha_ahead&7),(hl)
 hit_d:
 	call tick_followers_07
 	call inc_c1
@@ -664,8 +664,8 @@ redraw_car:
 	call draw_floor
 	ld a,(vram_page)
 	call show_page
-	ld a,(0d7d5h)
-	bit 7,a
+	ld a,(story_flags+(story_petro_met>>3))
+	bit 7-(story_petro_met&7),a
 	jr nz,on_spr
 	ld hl,follower_b
 	ld (hl),000h
@@ -718,8 +718,8 @@ stop_3:
 	ld a,(0d4f3h)
 	or a
 	ret nz
-	ld a,(0d7d4h)
-	bit 1,a
+	ld a,(story_flags+(story_natasha_met>>3))
+	bit 7-(story_natasha_met&7),a
 	ret nz
 	xor a
 	ld (elev_slot),a
@@ -789,8 +789,8 @@ hit_sc:
 	ret nc
 	ld a,b
 	ld (elev_slot),a
-	ld a,(0d7e2h)
-	bit 5,a
+	ld a,(story_flags+(story_ultrabox_beaten>>3))
+	bit 7-(story_ultrabox_beaten&7),a
 	jr z,hit_sc_skip
 	ld a,b
 	cp 005h
@@ -1769,10 +1769,10 @@ k_16:
 	jr nz,nxt_40
 	ld a,001h
 	ld (0d43fh),a
-	ld hl,0d7d4h
-	set 6,(hl)
-	ld hl,0d7e0h
-	res 5,(hl)
+	ld hl,story_flags+(story_pigeon_caught>>3)
+	set 7-(story_pigeon_caught&7),(hl)
+	ld hl,story_flags+(story_pigeon_loose>>3)
+	res 7-(story_pigeon_loose&7),(hl)
 	jr arm_3c
 k_10:
 	ld a,(ix+021h)

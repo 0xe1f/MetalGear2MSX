@@ -3755,9 +3755,9 @@ room_7:
 	ld a,002h
 	ld (0d430h),a
 	push hl
-	ld hl,0d7d1h
-	set 4,(hl)
-	res 3,(hl)
+	ld hl,story_flags+(story_forest_crossed>>3)
+	set 7-(story_forest_crossed&7),(hl)
+	res 7-(story_forest_ahead&7),(hl)
 	ld a,001h
 	ld (0d4e3h),a
 	ld hl,stub_7d

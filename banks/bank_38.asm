@@ -1707,7 +1707,7 @@ spawn_list_b316:
 	defb kind_guard_still,050h,0a0h,077h,000h
 	defb 0ffh
 ; B326h. 19 records of a gfx_id and its spawn list, FFh ends the table. gfx_sp matches gfx_id (id_n) and arms the list at D300h,
-; or at CE00h for room 39h (the hamsters) while D7D9h bit 6 is set. Was id_table_b326.
+; or at CE00h for room 39h (the hamsters) while story_hamsters_left is set. Was id_table_b326.
 gfx_spawn_tab:
 	defb 002h				; gfx_id 02h
 	defw spawn_list_b360

@@ -19,6 +19,7 @@
     INCLUDE "banks/pin.inc"
     INCLUDE "banks/kind.inc"
     INCLUDE "banks/zone.inc"
+    INCLUDE "banks/story.inc"
     INCLUDE "banks/ix.inc"
     INCLUDE "banks/font.inc"
 

@@ -298,7 +298,7 @@ codec_leave:         equ 0xD7B4
 codec_wait:          equ 0xD7B6
 ; Hamster room (gfx_id 39h). 0 until hamster_arm stores 1 on screen 1.
 ; hamster_lure increments it to 2 when the cheese ration draws them out.
-; both_trig refuses the crouch while it is set and D7D9h bit 6 is set.
+; both_trig refuses the crouch while it is set and story_hamsters_left is set.
 ; enter_pager_set clears it on leaving room 39h.
 hamster_phase:       equ 0xD43B
 ; Hamsters that have left off the bottom (hamster_run state 6). At 0Bh, all
@@ -557,7 +557,7 @@ doors:               equ 0xD500  ; 8 slots of 10h
 weapon_recs:         equ 0xD600  ; 14 records of 4: owned, then the BCD count
 equip_recs:          equ 0xD638  ; 35 records of 4, the same
 pins:                equ 0xD7C0  ; 4 slots of 4, the items on this screen
-story_flags:         equ 0xD7D0  ; one bit per event. The checkpoint and the save keep them.
+story_flags:         equ 0xD7D0  ; one bit per event, named in story.inc. The checkpoint and the save keep them.
 pin_flags:           equ 0xD7F0  ; one bit per item place, bit A by test_pin
 bosses:              equ 0xD800  ; 4 slots of 20h
 boss_progress:       equ 0xD880  ; byte 1 of each boss as it was left, by kind-1. FFh is beaten.

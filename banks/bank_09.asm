@@ -29,8 +29,8 @@ up_9:
 	ld (hl),001h
 	inc hl
 	ld (hl),006h
-	ld hl,0d7ddh
-	res 2,(hl)
+	ld hl,story_flags+(story_not_gliding>>3)
+	res 7-(story_not_gliding&7),(hl)
 	xor a
 	ld (0cb39h),a
 	ld a,00ah
@@ -188,16 +188,16 @@ arm_96:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0d7d5h
-	set 2,(hl)
+	ld hl,story_flags+(story_cold_cured>>3)
+	set 7-(story_cold_cured&7),(hl)
 	inc hl
-	set 2,(hl)
-	ld hl,0d7dbh
-	res 3,(hl)
-	ld hl,0d7e0h
-	res 6,(hl)
-	ld hl,0d7ddh
-	set 2,(hl)
+	set 7-(story_crevasse_crossed&7),(hl)
+	ld hl,story_flags+(story_crevasse_ahead>>3)
+	res 7-(story_crevasse_ahead&7),(hl)
+	ld hl,story_flags+(story_cold_uncured>>3)
+	res 7-(story_cold_uncured&7),(hl)
+	ld hl,story_flags+(story_not_gliding>>3)
+	set 7-(story_not_gliding&7),(hl)
 	call reload_gfx
 	call two_09b
 	ld hl,0d8a4h
@@ -205,15 +205,15 @@ arm_96:
 	ld hl,area_music
 	ld (hl),007h
 	jp stub_7d
-; A163h. E040h set returns. Runs the equipped_item 2 steps. Bits 5 and 6 of D7D3h return. Otherwise clears DFD8h and may arm the record at 6070h.
+; A163h. E040h set returns. Runs the equipped_item 2 steps. story_holly_free or story_holly_rescued set returns. Otherwise clears DFD8h and may arm the record at 6070h.
 scan_a:
 	ld a,(scene_id)
 	or a
 	ret nz
 	call id2_a
 	call id2_b
-	ld a,(0d7d3h)
-	and 060h
+	ld a,(story_flags+(story_holly_free>>3))
+	and (080h>>(story_holly_free&7))|(080h>>(story_holly_rescued&7))
 	ret nz
 	ld a,(follower_c)
 	or a
@@ -249,13 +249,13 @@ scan_b:
 	call scr_12
 	call no_edge
 	ld a,(story_flags)
-	bit 4,a
+	bit 7-(story_last_stand&7),a
 	ret z
 	ld a,(scene_id)
 	or a
 	ret nz
-	ld a,(0d7d1h)
-	bit 5,a
+	ld a,(story_flags+(story_helicopter_came>>3))
+	bit 7-(story_helicopter_came&7),a
 	ret nz
 	ld a,(pager_index)
 	cp 011h
@@ -299,7 +299,7 @@ scan_b_skip3:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld a,00ah
+	ld a,story_helicopter_came
 	call set_story_09
 	ld c,009h
 	call arm_40
@@ -333,13 +333,13 @@ kind_6_skip:
 	djnz kind_6_loop
 	or a
 	ret
-; A258h. equipped_item must be 2. D7D5h bit 7 returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
+; A258h. equipped_item must be 2. story_petro_met returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
 id2_a:
 	ld a,(equipped_item)
 	cp 002h
 	ret nz
-	ld a,(0d7d5h)
-	bit 7,a
+	ld a,(story_flags+(story_petro_met>>3))
+	bit 7-(story_petro_met&7),a
 	ret nz
 	ld hl,follower_b
 	ld (hl),000h
@@ -350,17 +350,17 @@ id2_a:
 	ld bc,00301h
 	call rec_8
 	jp draw_follower_b_09
-; A27Ch. D7D5h bit 7 returns. The same gfx test arms that record, sets dir 2, and jumps to 8C82h.
+; A27Ch. story_petro_met returns. The same gfx test arms that record, sets dir 2, and jumps to 8C82h.
 open_7:
-	ld a,(0d7d5h)
-	bit 7,a
+	ld a,(story_flags+(story_petro_met>>3))
+	bit 7-(story_petro_met&7),a
 	ret nz
 	call z_2a
 	ret nz
-	ld a,028h
+	ld a,story_petro_met
 	call set_story_09
-	ld hl,0d7deh
-	res 3,(hl)
+	ld hl,story_flags+(story_petro_ahead>>3)
+	res 7-(story_petro_ahead&7),(hl)
 	ld hl,follower_b
 	ld de,01060h
 	ld bc,00301h
@@ -384,7 +384,7 @@ z_2a:
 	ret
 ; A2BCh. Pager 8 screen 0Ch with CAA0h of 2. Sets dir 1 and jumps to 8C8Ah.
 room_8:
-	ld a,(0d7d5h)
+	ld a,(story_flags+(story_waterway_rest>>3))
 	rla
 	rla
 	ret c
@@ -397,7 +397,7 @@ room_8:
 	ld a,(screen_id)
 	cp 00ch
 	ret nz
-	ld a,029h
+	ld a,story_waterway_rest
 	call set_story_09
 	ld a,001h
 	ld (dir),a
@@ -450,10 +450,10 @@ in_94:
 	call blit_4c_09
 	call clr_60
 	jp inc_42_skip5
-; A341h. Returns Z for gfx_id 18h and cell1 of 8, unless D7D4h bit 1 is set.
+; A341h. Returns Z for gfx_id 18h and cell1 of 8, unless story_natasha_met is set.
 gfx_18:
-	ld a,(0d7d4h)
-	bit 1,a
+	ld a,(story_flags+(story_natasha_met>>3))
+	bit 7-(story_natasha_met&7),a
 	ret nz
 	ld a,(gfx_id)
 	cp 018h
@@ -463,10 +463,10 @@ gfx_18:
 	ret
 ; A353h. Pager 0Ah screen 4. Copies two records, sets the position, and jumps to 6A11h.
 room_a:
-	ld a,(0d7d5h)
-	bit 6,a
+	ld a,(story_flags+(story_waterway_rest>>3))
+	bit 7-(story_waterway_rest&7),a
 	ret z
-	bit 4,a
+	bit 7-(story_bridge_reached&7),a
 	ret nz
 	ld a,(pager_index)
 	cp 00ah
@@ -495,7 +495,7 @@ room_a:
 	call snake_colors_a_09
 	call draw_follower_a_09
 	call draw_follower_b_09
-	ld a,02bh
+	ld a,story_bridge_reached
 	call set_story_09
 	ld c,004h
 	call arm_40
@@ -504,11 +504,11 @@ room_a:
 	jp stub_07
 ; A3B1h. pos_y below A0h and pos_x in 68h..7Fh on pager 0Ah screen 4. Stores 3 at E246h and jumps to 6A6Bh.
 low_a0:
-	ld a,(0d7d5h)
-	bit 4,a
+	ld a,(story_flags+(story_bridge_reached>>3))
+	bit 7-(story_bridge_reached&7),a
 	ret z
-	ld a,(0d7dah)
-	bit 0,a
+	ld a,(story_flags+(story_natasha_dead>>3))
+	bit 7-(story_natasha_dead&7),a
 	ret nz
 	ld a,(pager_index)
 	cp 00ah
@@ -524,7 +524,7 @@ low_a0:
 	ret c
 	cp 080h
 	ret nc
-	ld a,057h
+	ld a,story_natasha_dead
 	call set_story_09
 	ld c,005h
 	call arm_40
@@ -536,12 +536,12 @@ low_a0:
 	jp stub_04
 ; A3F2h. pos_y in 60h..8Fh and pos_x in 50h..6Fh. Stores a dir bit at DFDE and jumps to 8C9Ah.
 in_60:
-	ld a,(0d7d3h)
+	ld a,(story_flags+(story_holly_free>>3))
 	and 060h
 	ret nz
-	bit 6,a
+	bit 7-(story_holly_free&7),a
 	ret nz
-	bit 5,a
+	bit 7-(story_holly_rescued&7),a
 	ret nz
 	call z_26
 	ret nz
@@ -555,10 +555,10 @@ in_60:
 	ret c
 	cp 070h
 	ret nc
-	ld a,01ah
+	ld a,story_holly_rescued
 	call set_story_09
-	ld hl,0d7e0h
-	res 3,(hl)
+	ld hl,story_flags+(story_holly_captive>>3)
+	res 7-(story_holly_captive&7),(hl)
 	ld c,006h
 	call arm_40
 	ld a,(dir)
@@ -579,8 +579,8 @@ z_26:
 	ret
 ; A440h. Pager 12h screen 0Ch with pos_y below 91h. Fills DFD0h and calls arm_40 with C = 7.
 scr_12:
-	ld a,(0d7dah)
-	bit 3,a
+	ld a,(story_flags+(story_holly_back>>3))
+	bit 7-(story_holly_back&7),a
 	ret nz
 	ld a,(pager_index)
 	cp 012h
@@ -603,7 +603,7 @@ scr_12:
 	ld (hl),000h
 	inc l
 	ld (hl),001h
-	ld a,054h
+	ld a,story_holly_back
 	call set_story_09
 	call clr_60
 	ld c,007h
@@ -614,7 +614,7 @@ no_edge:
 	or a
 	ret nz
 	ld a,(story_flags)
-	bit 4,a
+	bit 7-(story_last_stand&7),a
 	ret nz
 	ld a,(pager_index)
 	cp 011h
@@ -627,7 +627,7 @@ no_edge:
 	ret nc
 	ld a,001h
 	ld (step_frame),a
-	ld a,003h
+	ld a,story_last_stand
 	call set_story_09
 	ld c,008h
 ; A4A6h. Stores C at E040h, clears the next four bytes, and sets seq_id to 5.
@@ -774,19 +774,19 @@ save_c0:
 	ld e,l
 	ld bc,0c0c0h
 	jp hmmm_to_other
-; A588h. Clears the DFD8h record. D7D5h bit 7 returns. Otherwise clears the eight bytes at E248h.
+; A588h. Clears the DFD8h record. story_petro_met returns. Otherwise clears the eight bytes at E248h.
 wipe_48:
 	call clr_df
-	ld a,(0d7d5h)
-	bit 7,a
+	ld a,(story_flags+(story_petro_met>>3))
+	bit 7-(story_petro_met&7),a
 	ret nz
 	ld hl,follower_b
 	ld bc,00007h
 	jp fill_byte
-; A59Ah. D7D3h bits 5 or 6 return. Otherwise clears the eight bytes at DFD8h.
+; A59Ah. story_holly_free or story_holly_rescued set returns. Otherwise clears the eight bytes at DFD8h.
 clr_df:
-	ld a,(0d7d3h)
-	and 060h
+	ld a,(story_flags+(story_holly_free>>3))
+	and (080h>>(story_holly_free&7))|(080h>>(story_holly_rescued&7))
 	ret nz
 	ld hl,follower_c
 	ld bc,00007h
@@ -1140,8 +1140,8 @@ s6_c:
 	ld (0e241h),a
 	inc a
 	ld (dir),a
-	ld hl,0d7d5h
-	set 5,(hl)
+	ld hl,story_flags+(story_waterway_rested>>3)
+	set 7-(story_waterway_rested&7),(hl)
 	call blit_pos_09
 	jp inc_e1
 ; A842h. HL is 8010h. Jumps to run_42.
@@ -1923,8 +1923,8 @@ g5_v:
 	ld (follower_a),a
 	ld a,005h
 	ld (area_music),a
-	ld hl,0d7dah
-	set 0,(hl)
+	ld hl,story_flags+(story_natasha_dead>>3)
+	set 7-(story_natasha_dead&7),(hl)
 	call load_by_id
 	jp run_stub_09
 ; ADEAh. Copies a C0h by 62h rectangle at (0, 0) through hmmm.
@@ -2262,14 +2262,14 @@ g6_c:
 	xor a
 	ld (0dfd9h),a
 	jp inc_6
-; B095h. Clears DFD8h and E040h, sets bit 4 of D7E4h, and jumps to 6BE8h.
+; B095h. Clears DFD8h and E040h, sets story_freq_holly_76, and jumps to 6BE8h.
 g6_d:
 	xor a
 	ld (follower_c),a
 	ld (scene_id),a
 	call on_d8
-	ld hl,0d7e4h
-	set 4,(hl)
+	ld hl,story_flags+(story_freq_holly_76>>3)
+	set 7-(story_freq_holly_76&7),(hl)
 	ld hl,codec_slots+3
 	ld (hl),076h
 	call run_stub_09
@@ -3032,12 +3032,12 @@ lay_90:
 	ld hl,0d79ch
 	ld bc,00003h
 	call fill_byte
-	ld a,(0d7e4h)
+	ld a,(story_flags+(story_freq_campbell_66>>3))
 	and 078h
 	ret z
 	ld hl,codec_slots
 	ld b,066h
-	bit 3,a
+	bit 7-(story_freq_campbell_66&7),a
 	call nz,put_b
 	bit 6,a
 	jr z,bit_5
@@ -3799,19 +3799,19 @@ h93_5:
 	inc (hl)
 	call id_24
 	jp @rows_09
-; BBB6h. freq_frac of 24h, with CB72h set, sets bit 6 of D7E4h and stores 24h at D7A0h.
+; BBB6h. freq_frac of 24h, with CB72h set, sets story_freq_campbell_24 and stores 24h at D7A0h.
 id_24:
 	ld a,(freq_frac)
 	cp 024h
 	ret nz
-	ld hl,0d7e4h
-	bit 6,(hl)
+	ld hl,story_flags+(story_freq_campbell_24>>3)
+	bit 7-(story_freq_campbell_24&7),(hl)
 	ret nz
 	ld a,(0cb72h)
 	or a
 	ret z
-	set 6,(hl)
-	res 2,(hl)
+	set 7-(story_freq_campbell_24&7),(hl)
+	res 7-(story_freq_24_ahead&7),(hl)
 	ld hl,codec_slots
 	ld (hl),024h
 	ret
@@ -4341,11 +4341,11 @@ zero_77:
 	ret
 ; BF10h. freq_frac of 66h sets CB70h and plays song 29h through stub_29. 7 returns.
 chk_70:
-	ld a,(0d7e4h)
-	bit 3,a
+	ld a,(story_flags+(story_freq_campbell_66>>3))
+	bit 7-(story_freq_campbell_66&7),a
 	ret z
-	ld a,(0d7d6h)
-	bit 2,a
+	ld a,(story_flags+(story_crevasse_crossed>>3))
+	bit 7-(story_crevasse_crossed&7),a
 	ret z
 	ld a,(0cb71h)
 	or a

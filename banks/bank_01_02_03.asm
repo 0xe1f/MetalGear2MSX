@@ -137,7 +137,7 @@ rec_clr:
 	xor a
 	ld (codec_hit),a
 	ret
-; 60C4h. A 5-byte record. Bit 7 set compares pager and screen, or gfx_id when the first byte is at least 14h. A hit sets CA9Ch.
+; 60C4h. A record of flag ids and an action. Header bit 7 set compares pager and screen, or gfx_id when the first byte is at least 14h. A hit sets CA9Ch.
 match_5:
 	push hl
 	call match_nibs
@@ -185,7 +185,12 @@ rec_hit:
 	ld a,001h
 	ld (codec_hit),a
 	ret
-; 6104h. The low nibble is a count of bytes. Bit 4 clear returns carry when none match. Bit 4 set returns carry when one matches.
+; 6104h. The low nibble of the header counts the story flag ids after it. Carry is a hit.
+; Bit 4 clear, which every record in bank 30 uses: a hit needs all of them set.
+; A count of 0 always hits.
+; Bit 4 set: meant as "any one", but a set flag before the last one leaves through
+; nib_rest, which clears carry, so it hits only when the last flag is set and the
+; ones before it are clear. No record sets bit 4 (docs/UNUSED.md).
 match_nibs:
 	ld a,(hl)
 	and 00fh
@@ -193,18 +198,18 @@ match_nibs:
 	ld a,(hl)
 	inc hl
 	bit 4,a
-	jr nz,nib_all
+	jr nz,nib_one
 	ld a,b
 	or a
-	jr nz,nib_any
+	jr nz,nib_every
 	scf
 	ret
-nib_any:
+nib_every:
 	ld a,(hl)
 	call test_story_30
 	jr z,nib_rest
 	inc hl
-	djnz nib_any
+	djnz nib_every
 	scf
 	ret
 nib_rest:
@@ -212,15 +217,15 @@ nib_rest:
 	djnz nib_rest
 	and a
 	ret
-nib_all:
+nib_one:
 	ld a,(hl)
 	call test_story_30
-	jr nz,nib_miss
+	jr nz,nib_found
 	inc hl
-	djnz nib_all
+	djnz nib_one
 	and a
 	ret
-nib_miss:
+nib_found:
 	inc hl
 	djnz nib_rest
 	scf
@@ -1789,7 +1794,7 @@ stub_27:
 	ld a,027h
 	jr stub_jp1
 ; 6A9Bh. Song 28h. The tap code. gate_de plays it once on gfx_id 2Ah,
-; screen 0, and stores the latch at CADEh. set_d1 sets D7D1h bit 1 and
+; screen 0, and stores the latch at CADEh. mark_petro_called sets story_petro_called and
 ; clears that latch, and the room stops. b0c plays it again on F3 from
 ; the binoculars seq (0Ch) after pan_input has set CB62h, while the
 ; latch is still set. song_28 repeats the phrase 6,1, 6,4, 7,5, 7,3,
@@ -5063,13 +5068,13 @@ walk_draw:
 	call page_a000_06
 	call bank_06.grid_02
 	jp bank_06.fill_15
-; 7E22h. Pager 0Ah, screen 4, and bit 0 of D7DAh set jumps to 08535h.
+; 7E22h. Pager 0Ah, screen 4, and story_natasha_dead set jumps to 08535h.
 gate_0a:
 	call bit_d7da
 	ret nz
 	jp grid_40
 ; 7E29h. Pager other than 0Ah, or screen other than 4, returns nonzero.
-; Otherwise Z is the complement of bit 0 of D7DAh.
+; Otherwise Z is the complement of story_natasha_dead.
 bit_d7da:
 	ld a,(pager_index)
 	cp 00ah
@@ -5077,7 +5082,7 @@ bit_d7da:
 	ld a,(screen_id)
 	cp 004h
 	ret nz
-	ld a,(0d7dah)
+	ld a,(story_flags+(story_natasha_dead>>3))
 	cpl
 	bit 0,a
 	ret
@@ -5641,7 +5646,7 @@ edge_end:
 	jp nz,rebuild_gfx_0
 	jp rebuild_0
 ; 8181h. Pager 0 and cell0 of 3 or 4 raises CAAD toward 1 or 2. Reaching
-; that value sets bit 3 of D7D0h.
+; that value sets story_row_3.
 bump_aad:
 	ld a,(pager_index)
 	and a
@@ -5666,7 +5671,7 @@ aad_cmp:
 	dec a
 	ret nz
 	ld hl,story_flags
-	set 3,(hl)
+	set 7-(story_row_3&7),(hl)
 	ret
 ; 81A7h. Floor 20 through the tower stairs. On the stairs, screen 3,
 ; with stair_step set, decrements stair_step and clears 80h bytes at
@@ -6357,10 +6362,10 @@ rev_pair:
 room_0a:
 	call unpack_12c
 	jp after_123_a000_0a
-; 861Bh.. Bit 6 of D7DAh clear returns. Otherwise unpack the pager-12 room.
+; 861Bh.. story_has_lighter clear returns. Otherwise unpack the pager-12 room.
 door_bit:
-	ld a,(0d7dah)
-	bit 6,a
+	ld a,(story_flags+(story_has_lighter>>3))
+	bit 7-(story_has_lighter&7),a
 	ret z
 ; 8621h. Pager 12h and screen below 0Ch unpacks BF13h and BE56h, walks the
 ; f800 records, and returns through banks 1-3.
@@ -8774,12 +8779,12 @@ commit_alt:
 	call load_step
 	call apply_steps
 	jp step_alt
-; Bit 4 of D7D0h set and dir 2 clamps pos_y down to B4h.
+; story_last_stand set and dir 2 clamps pos_y down to B4h.
 ; That bit clear, CB57h set, and dir 1 clamps pos_y up to 50h.
 ; A clamp clears pos_y_frac and sets moved.
 bound_pos_y:
 	ld a,(story_flags)
-	bit 4,a
+	bit 7-(story_last_stand&7),a
 	jr z,bound_low
 	ld a,(dir)
 	cp 002h
@@ -9095,8 +9100,8 @@ match_skip:
 	inc hl
 	inc hl
 	jr match_room
-; pos_y at least C0h. Pager 0Ah, screen 04h, bit 4 of D7D5h set, and bit 0
-; of D7DAh clear sets moved. Otherwise pos_y becomes 11h, with the pager
+; pos_y at least C0h. Pager 0Ah, screen 04h, story_bridge_reached set, and
+; story_natasha_dead clear sets moved. Otherwise pos_y becomes 11h, with the pager
 ; exceptions in place_1100, the list at BF2Fh may run, and edge_id becomes 2.
 edge_pos_y_hi:
 	ld a,(pos_y)
@@ -9108,11 +9113,11 @@ edge_pos_y_hi:
 	ld a,(screen_id)
 	cp 004h
 	jr nz,edge_hi_set
-	ld a,(0d7d5h)
-	bit 4,a
+	ld a,(story_flags+(story_bridge_reached>>3))
+	bit 7-(story_bridge_reached&7),a
 	jr z,edge_hi_set
-	ld a,(0d7dah)
-	bit 0,a
+	ld a,(story_flags+(story_natasha_dead>>3))
+	bit 7-(story_natasha_dead&7),a
 	jr nz,edge_hi_set
 	ld a,001h
 	ld (moved),a
@@ -10095,16 +10100,16 @@ clear_kind:
 	ld (shots),a
 	jp sfx_sinking
 ; 9C65h. Call stub_44, flag the nibble, blit it, and drop D6B4h.
-; Set bit 6 of D7D8h and clear bit 3 of D7DFh.
+; Set story_acid_filled and clear story_acid_ahead.
 zone_take:
 	call stub_44
 	call flag_nibble
 	call blit_zone
 	call drop_held
-	ld hl,0d7d8h
-	set 6,(hl)
-	ld hl,0d7dfh
-	res 3,(hl)
+	ld hl,story_flags+(story_acid_filled>>3)
+	set 7-(story_acid_filled&7),(hl)
+	ld hl,story_flags+(story_acid_ahead>>3)
+	res 7-(story_acid_ahead&7),(hl)
 	ret
 ; 9C7Ch. D6B4h 0 returns. drop_equip and equip_empty take equipped_item. Carry clears
 ; D6B4h and equipped_item and jumps to hud_slot_blank with HL = D8A4h.
@@ -10144,29 +10149,30 @@ flag_nibble:
 	pop de
 	pop bc
 	ret
-; 9CB8h. 0 sets bit 0 of D7DEh. 1 sets bit 0 of D7E4h. 2 sets bit 1 of D7E4h.
+; 9CB8h. 0 sets story_acid_filled_0. 1 sets story_acid_filled_1.
+; 2 sets story_acid_filled_2: it shares d7_bit0, which is bit 0 of either byte.
 set_d7bit:
 	cp 003h
 	ret nc
 	or a
 	jr nz,d7_other
-	ld hl,0d7deh
+	ld hl,story_flags+(story_acid_filled_0>>3)
 d7_bit0:
-	set 0,(hl)
+	set 7-(story_acid_filled_0&7),(hl)
 	ret
 d7_other:
-	ld hl,0d7e4h
+	ld hl,story_flags+(story_acid_filled_1>>3)
 	dec a
 	jr nz,d7_bit0
-	set 1,(hl)
+	set 7-(story_acid_filled_1&7),(hl)
 	ret
-; 9CCDh. Clear bit 7 of D7F1h and set bit 5 of D7D8h.
+; 9CCDh. Clear bit 7 of D7F1h and set story_b1_acid_filled.
 mark_d7:
 	push hl
 	ld hl,0d7f1h
 	res 7,(hl)
-	ld hl,0d7d8h
-	set 5,(hl)
+	ld hl,story_flags+(story_b1_acid_filled>>3)
+	set 7-(story_b1_acid_filled&7),(hl)
 	pop hl
 	ret
 ; 9CDAh. B's high nibble indexes BD1Bh in bank 06. B and C are the two
@@ -10473,15 +10479,15 @@ reset_room:
 	call bosses_load_far
 	call save_checkpoint
 	jp pat_go_far
-; 9EE5h. D66Ch 0 returns. Bit 5 of D7D7h clear stores 01h, 80h, 00h at
+; 9EE5h. D66Ch 0 returns. story_snake_hatched clear stores 01h, 80h, 00h at
 ; CA7Bh. Bit 5 set stores 03h and jumps to path_begin_far.
 arm_d66c:
 	ld a,(0d66ch)
 	or a
 	ret z
 	ld hl,0ca7bh
-	ld a,(0d7d7h)
-	bit 5,a
+	ld a,(story_flags+(story_snake_hatched>>3))
+	bit 7-(story_snake_hatched&7),a
 	jr nz,arm_d66c_on
 	ld (hl),001h
 	inc hl
@@ -10492,15 +10498,15 @@ arm_d66c:
 arm_d66c_on:
 	ld (hl),003h
 	jp path_begin_far
-; 9F02h. D670h 0 returns. Bit 3 of D7D7h set stores 4 at CA90h, otherwise 1.
+; 9F02h. D670h 0 returns. story_owl_hatched set stores 4 at CA90h, otherwise 1.
 ; CA91h and CA92h are 00h and 01h either way.
 arm_d670:
 	ld a,(0d670h)
 	or a
 	ret z
 	ld hl,0ca90h
-	ld a,(0d7d7h)
-	bit 3,a
+	ld a,(story_flags+(story_owl_hatched>>3))
+	bit 7-(story_owl_hatched&7),a
 	jr z,arm_d670_one
 	ld b,004h
 	ld de,00100h
@@ -10515,17 +10521,17 @@ arm_d670_store:
 	inc hl
 	ld (hl),d
 	ret
-; 9F23h. D674h 0 returns. Bit 2 of D7D4h stores 4 at CA89h and 0200h at
+; 9F23h. D674h 0 returns. story_brooch_hot stores 4 at CA89h and 0200h at
 ; CA8Ah. Bit 3 stores 0 and 4000h. Neither stores 2 at CA89h and 10h at CA8Ch.
 arm_d674:
 	ld a,(0d674h)
 	or a
 	ret z
 	ld hl,brooch_frame
-	ld a,(0d7d4h)
-	bit 2,a
+	ld a,(story_flags+(story_brooch_hot>>3))
+	bit 7-(story_brooch_hot&7),a
 	jr nz,arm_d674_b2
-	bit 3,a
+	bit 7-(story_brooch_cold&7),a
 	jr nz,arm_d674_b3
 	ld (hl),002h
 	ld hl,0ca8ch
@@ -10541,29 +10547,29 @@ arm_d674_b2:
 	ld hl,00200h
 	ld (0ca8ah),hl
 	ret
-; 9F50h. Bit 2 of D7D5h set returns. Bit 3 clear returns. Otherwise CB39h
+; 9F50h. story_cold_cured set returns. Bit 3 clear returns. Otherwise CB39h
 ; is 1 and CB3Ah is 0080h.
 arm_d7d5:
-	ld a,(0d7d5h)
-	bit 2,a
+	ld a,(story_flags+(story_cold_cured>>3))
+	bit 7-(story_cold_cured&7),a
 	ret nz
-	bit 3,a
+	bit 7-(story_cold_caught&7),a
 	ret z
 	ld hl,0cb39h
 	ld (hl),001h
 	ld hl,00080h
 	ld (0cb3ah),hl
 	ret
-; 9F65h. D7DEh bit 0 sets bit 7 of D7FEh. D7E4h bit 0 sets bit 5.
-; D7E4h bit 1 sets bit 6.
+; 9F65h. story_acid_filled_0 sets bit 7 of D7FEh. story_acid_filled_2 sets bit 5.
+; story_acid_filled_1 sets bit 6.
 copy_d7fe:
 	ld hl,0d7feh
-	ld a,(0d7deh)
+	ld a,(story_flags+(story_acid_filled_0>>3))
 	rra
 	jr nc,d7fe_lo
 	set 7,(hl)
 d7fe_lo:
-	ld a,(0d7e4h)
+	ld a,(story_flags+(story_acid_filled_2>>3)) ; acid_filled_2, then acid_filled_1
 	rra
 	jr nc,d7fe_hi
 	set 5,(hl)
@@ -11068,7 +11074,7 @@ idle_input:
 ; when D820h is 8, screen is 5, and D821h is below 0Fh. Pager 12h returns
 ; clear on screen 0Ch, and on screen 2 when D8AAh is set. gfx_id 26h, a set
 ; tile_kind, CB37h, CAA0h, or CB4Bh also return clear. hamster_phase set returns
-; clear when bit 6 of D7D9h is set.
+; clear when story_hamsters_left is set.
 both_trig:
 	ld a,(0d820h)
 	cp 008h
@@ -11104,7 +11110,7 @@ trig_hamster:
 	ld a,(hamster_phase)
 	or a
 	jr z,trig_free
-	ld a,(0d7d9h)
+	ld a,(story_flags+(story_hamsters_left>>3))
 	rla
 	rla
 	ccf
@@ -11660,22 +11666,22 @@ span_go:
 	ld a,act_belt
 	ld (player_state),a
 	ret
-; A66Ch. Carry for pager 9 when bit 1 of D7DCh is set, and for pager 0Bh
-; when bit 2 of D7D6h is clear. Otherwise carry is clear.
+; A66Ch. Carry for pager 9 when story_box_call_due is set, and for pager 0Bh
+; when story_crevasse_crossed is clear. Otherwise carry is clear.
 span_skip:
 	ld a,(pager_index)
 	cp 009h
 	jr nz,skip_0b
-	ld a,(0d7dch)
-	bit 1,a
+	ld a,(story_flags+(story_box_call_due>>3))
+	bit 7-(story_box_call_due&7),a
 	jr z,skip_nc
 	scf
 	ret
 skip_0b:
 	cp 00bh
 	jr nz,skip_nc
-	ld a,(0d7d6h)
-	bit 2,a
+	ld a,(story_flags+(story_crevasse_crossed>>3))
+	bit 7-(story_crevasse_crossed&7),a
 	jr nz,skip_nc
 	scf
 	ret
@@ -11872,7 +11878,7 @@ range_out:
 	cp 006h
 	ret nz
 	ld hl,story_flags
-	res 5,(hl)
+	res 7-(story_fence_ahead&7),(hl)
 	scf
 	ret
 range_back:
@@ -13243,17 +13249,36 @@ drop_kind:
 	ld hl,drawn_weapon
 	ld (hl),a
 	ret
-; B0ADh.. Copy 15h bytes from d7d0_src to D7D0h.
+; B0ADh.. Copy the 15h starting bytes from story_start to story_flags.
 load_story:
 	ld de,story_flags
-	ld hl,d7d0_src
+	ld hl,story_start
 	ld bc,00015h
 	ldir
 	ret
-d7d0_src:
-	defb 021h, 048h, 0e6h, 048h, 000h, 003h, 011h, 001h
-	defb 000h, 041h, 000h, 01ch, 0dfh, 0ffh, 0feh, 0fbh
-	defb 06ah, 041h, 0c1h, 082h, 004h
+; One line per byte, bit 7 first. The names are the flags that start set.
+story_start:
+	defb %00100001         ; 00h: fence_ahead, outside
+	defb %01001000         ; 08h: black_color_alive, forest_ahead
+	defb %11100110         ; 10h: running_man_alive, card9_missing, mines_call_due, heli_alive, holly_unseen
+	defb %01001000         ; 18h: holly_free, red_blaster_alive
+	defb %00000000         ; 20h
+	defb %00000011         ; 28h: at_petro_fight, gear_burning
+	defb %00010001         ; 30h: ultrabox_alive, predator_alive
+	defb %00000001         ; 38h: night_sight_alive
+	defb %00000000         ; 40h
+	defb %01000001         ; 48h: hamsters_left, grey_fox_alive
+	defb %00000000         ; 50h
+	defb %00011100         ; 58h: burning_call_due, crevasse_ahead, brooch_call_due
+	defb %11011111         ; 60h: card9_call_due, night_sight_call_due, wind_call_due, terrace_call_due, roof_call_due, box_call_due, tower_ahead
+	defb %11111111         ; 68h: sand_call_due, tap_call_due, holly_call_due, duct_call_due, row_5_ahead, not_gliding, crawl_call_due, cold_key_unused
+	defb %11111110         ; 70h: petro_unthanked, marv_uncalled, natasha_clue_due, natasha_ahead, petro_ahead, hamster_untold, names_untold
+	defb %11111011         ; 78h: snake_loose, owl_silent, big_boss_alive, flame_unarmed, acid_ahead, chocolate_untold, wis_ohio_untold
+	defb %01101010         ; 80h: cold_uncured, pigeon_loose, holly_captive, always
+	defb %01000001         ; 88h: detector_missing, fox_call_due
+	defb %11000001         ; 90h: heli_untold, wind_untold, snake_egg_whole
+	defb %10000010         ; 98h: owl_egg_whole, roof_door_sealed
+	defb %00000100         ; A0h: freq_24_ahead
 ; B0CEh. Set bit A in the bytes at D8D8h.
 set_taken:
 	ld hl,0d8d8h
@@ -13266,7 +13291,7 @@ set_bit:
 	or (hl)
 	ld (hl),a
 	ret
-; B0DCh. Set bit A in the bytes at D7D0h.
+; B0DCh. Set story flag A (story.inc).
 set_story:
 	ld hl,story_flags
 	jr set_bit
@@ -13289,7 +13314,7 @@ bit_rot:
 	rrca
 	djnz bit_rot
 	ret
-; B0F6h. Return bit A of the bytes at D7D0h.
+; B0F6h. Return story flag A (story.inc). Z when it is clear.
 test_story:
 	ld hl,story_flags
 test_bit:
@@ -14503,15 +14528,15 @@ wipe_colb:
 	ld bc,002c0h
 wipe_0:
 	jp hmmv_clear
-; B814h. B selects an 8-byte record at E260h. A of 4 clears bit 1 of
-; D7D2h. Store A+1, then 1 when CAD0h is set and D is at least 60h, then
+; B814h. B selects an 8-byte record at E260h. A of 4 is Holly and clears
+; story_holly_unseen. Store A+1, then 1 when CAD0h is set and D is at least 60h, then
 ; E and D, then four zeros. That case also writes CAD1h through CAD6h.
 ; Jump to 070AEh with the original A.
 portrait_arm:
 	cp 004h
 	jr nz,portrait_arm_id
-	ld hl,0d7d2h
-	res 1,(hl)
+	ld hl,story_flags+(story_holly_unseen>>3)
+	res 7-(story_holly_unseen&7),(hl)
 portrait_arm_id:
 	inc a
 	ld c,a

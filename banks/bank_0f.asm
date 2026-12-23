@@ -88,8 +88,8 @@ doors_load_loop:
 	ld a,(ix+005h)
 	and a
 	jr nz,door_load_special
-	ld a,(0d7dah)
-	and 001h
+	ld a,(story_flags+(story_natasha_dead>>3))
+	and 080h>>(story_natasha_dead&7)
 	jr nz,door_load_special
 	ld (ix+001h),002h
 door_load_special:
@@ -100,15 +100,15 @@ door_load_special:
 	ld a,(ix+005h)
 	cp 01ch
 	jr nz,door_load_kind_0c
-	ld a,(0d7dah)
-	and 001h
+	ld a,(story_flags+(story_natasha_dead>>3))
+	and 080h>>(story_natasha_dead&7)
 	jr nz,door_unlock_a
 door_load_kind_0c:
 	ld a,(ix+000h)
 	cp 00ch
 	jr nz,door_load_gfx_29
-	ld a,(0d7dah)
-	and 001h
+	ld a,(story_flags+(story_natasha_dead>>3))
+	and 080h>>(story_natasha_dead&7)
 	jr nz,door_unlock_a
 	ld a,(0d441h)
 	and a
@@ -577,8 +577,8 @@ door_trigger_item:
 	ld a,b
 	and a
 	jr nz,door_trigger_open
-	ld hl,0d7ddh
-	res 0,(hl)
+	ld hl,story_flags+(story_cold_key_unused>>3)
+	res 7-(story_cold_key_unused&7),(hl)
 door_trigger_open:
 	ld a,(ix+005h)
 	call door_flag_set
@@ -1550,8 +1550,8 @@ enter_flags_clear:
 	ld a,(0d67ch)
 	and a
 	ret nz
-	ld a,(0d7d4h)
-	and 010h
+	ld a,(story_flags+(story_told_marv_czech>>3))
+	and 080h>>(story_told_marv_czech&7)
 	jr z,flag_or_bit0
 	xor a
 	ret
@@ -2839,12 +2839,12 @@ screen_near_10:
 	sub 010h
 	cp 004h
 	ret
-; B92Dh. Returns when bank_04_05.actor_cell is NZ. Sets bit 3 of D7D2h and stores 1 at busy.
+; B92Dh. Returns when bank_04_05.actor_cell is NZ. Sets story_heli_met and stores 1 at busy.
 comp_s0_start:
 	call bank_04_05.actor_cell
 	ret nz
-	ld hl,0d7d2h
-	set 3,(hl)
+	ld hl,story_flags+(story_heli_met>>3)
+	set 7-(story_heli_met&7),(hl)
 	ld a,001h
 	ld (busy),a
 	ld l,000h
@@ -3545,8 +3545,8 @@ phase_or_gate:
 	ld a,(phase)
 	and a
 	jr z,slot_or_bit0
-	ld hl,0d7dah
-	and 008h
+	ld hl,story_flags+(story_holly_back>>3)
+	and 080h>>(story_holly_back&7)
 	ret nz
 	ld a,(0d444h)
 	and a

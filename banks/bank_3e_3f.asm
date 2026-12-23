@@ -2132,7 +2132,8 @@ sub_bef8h_skip:
 	ld a,c
 	ld (dbg_unseen),a
 	ret
-; BF0Eh. Backspace sets D430h to 2 and bit 4 of D7D1h, the pair room_7_done leaves in the lift chase.
+; BF0Eh. Backspace sets D430h to 2 and story_forest_crossed, the pair room_7 leaves once
+; Snake has followed the green beret through the forest.
 key_bs_story:
 	ld a,007h
 	call SNSMAT
@@ -2140,8 +2141,8 @@ key_bs_story:
 	ret nz
 	ld a,002h
 	ld (0d430h),a
-	ld hl,0d7d1h
-	set 4,(hl)
+	ld hl,story_flags+(story_forest_crossed>>3)
+	set 7-(story_forest_crossed&7),(hl)
 	ret
 ; BF21h. The T key forces the freezer climate.
 key_t_freeze:

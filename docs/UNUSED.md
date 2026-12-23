@@ -127,7 +127,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `R` | `key_r_rations` | `20h`, `40h`, and `60h` (BCD) of the three rations |
 | `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`near_hold`), and Night Sight shows on the radar (`boss_dot`) |
 | `T` | `key_t_freeze` | `climate_freeze` |
-| `BS` | `key_bs_story` | `D430h` = 2 and `D7D1h` bit 4, as `room_7_done` leaves them |
+| `BS` | `key_bs_story` | `D430h` = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
 | `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `CAAFh` |
 | keypad `.` | `key_kp_dot` | `E257h` = 1: `end_48` skips `span_seq` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
@@ -172,6 +172,24 @@ pointer in them is the tile start of a record in `tile_list_8000` of the same
 bank, but the counts and bitplanes do not fit the tiles there: the first one
 asks for 3 tiles of 1 bitplane where 6 tiles of 2 bitplanes are. Drawn, they
 would show garbage. They look like lists of an earlier tile layout.
+
+## The radio matcher's "any" mode
+
+`match_nibs` (`6104h`) reads bit 4 of a trigger record's header. Clear needs
+every listed flag. Set branches to `nib_one`, which looks for one. No record in
+pair 30/31 sets bit 4. The branch also has a fault: a set flag that is not the
+last leaves through `nib_rest`, which clears carry, so it would hit only when
+the last flag is set and the others are clear.
+
+## Story flags nothing uses
+
+Ids `00h` and `95h` of `banks/story.inc` are never set, cleared, or tested.
+`story_always` (`86h`) starts set and nothing clears it. Holly's record for the
+spiral staircase tests it with two others, so that test always passes. The
+flags marked "Nothing tests it" in `story.inc` are written and never read. The
+search covered every operand from `D7D0h` to `D7E4h`, the ids passed to
+`set_story` and `test_story`, and every trigger record. The ROM does not show what
+any of them was for beyond the event that writes it.
 
 ## break_handler
 
