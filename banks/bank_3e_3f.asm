@@ -805,13 +805,13 @@ pic_e48_packed:
 	defb 022h,056h,066h,055h,041h,01ch,038h,0cch,087h,024h,055h,066h,066h,054h,031h,01ch
 	defb 038h,0cch,086h,0c2h,045h,055h,054h,043h,011h,03ah,0cch,085h,024h,054h,043h,031h
 	defb 01ch,03bh,0cch,083h,013h,031h,01ch,07fh,0cch,03bh,0cch,000h
-; B1CCh. Color streams of the player sprites. unp_op looks op_id up here, then dir and CB14h pick a pair: indexes into snake_colors_a, then snake_colors_b.
+; B1CCh. Color streams of the player sprites. unp_op looks op_id up here, then dir and step_frame pick a pair: indexes into snake_colors_a, then snake_colors_b.
 snake_color_ids:
 	defw snake_ids_b1e2, snake_ids_b202, snake_ids_b222
-; B1D2h. unp_4 looks player_state up here (off_h), then CB17h from 1 picks a pair.
+; B1D2h. unp_4 looks player_state up here (off_h), then pose_id from 1 picks a pair.
 snake_color_ids_4:
 	defw snake_ids_b1fa, snake_ids_b21a, snake_ids_b23a
-; B1D8h. id_sp. One pair per CB4Ah.
+; B1D8h. id_sp. One pair per landing_pic.
 snake_ids_b1d8:
 	defb 010h,01ah,010h,01ah,011h,01ah
 	defb 012h,01ah,013h,019h
@@ -821,7 +821,7 @@ snake_ids_b1e2:
 	defb 002h,000h,003h,001h,002h,000h
 	defb 004h,002h,005h,001h,006h,003h
 	defb 004h,002h,005h,001h,006h,003h
-; B1FAh. player_state 0. One pair per CB17h from 1.
+; B1FAh. player_state 0. One pair per pose_id from 1.
 snake_ids_b1fa:
 	defb 001h,001h,003h,001h,005h,001h
 	defb 005h,001h
@@ -831,7 +831,7 @@ snake_ids_b202:
 	defb 009h,004h,00ah,005h,009h,004h
 	defb 00bh,002h,00ch,001h,00bh,003h
 	defb 00dh,002h,00eh,001h,00dh,003h
-; B21Ah. player_state 1. One pair per CB17h from 1.
+; B21Ah. player_state 1. One pair per pose_id from 1.
 snake_ids_b21a:
 	defb 008h,003h,00ah,005h,00ch,001h
 	defb 00eh,001h
@@ -841,7 +841,7 @@ snake_ids_b222:
 	defb 012h,014h,012h,015h,012h,014h
 	defb 013h,008h,014h,008h,015h,008h
 	defb 023h,016h,023h,017h,023h,018h
-; B23Ah. player_state 2. One pair per CB17h from 1.
+; B23Ah. player_state 2. One pair per pose_id from 1.
 snake_ids_b23a:
 	defb 010h,006h,012h,015h,014h,008h
 	defb 008h,014h
@@ -851,14 +851,14 @@ snake_ids_b242:
 	defb 024h,000h,024h,001h,024h,000h
 	defb 024h,002h,024h,001h,024h,003h
 	defb 024h,002h,024h,001h,024h,003h
-; B25Ah. held_u with CB17h from 5, and unp_7 with it from 1. The held poses 0Dh and up run on into the next list.
+; B25Ah. held_u with pose_id from 5, and unp_7 with it from 1. The held poses 0Dh and up run on into the next list.
 snake_ids_b25a:
 	defb 016h,009h,017h,00ah,018h,00bh,018h,00bh
 	defb 025h,00dh,026h,00eh,027h,00fh,027h,00fh
-; B26Ah. unp_17 with CB17h from 9, and dir_26 and unp_d with dir from 1.
+; B26Ah. unp_17 with pose_id from 9, and dir_26 and unp_d with dir from 1.
 snake_ids_b26a:
 	defb 019h,003h,01ah,00ch,01bh,00ch,01ch,00ch
-; B272h. unp_d with CB17h of 1. One pair per dir from 1.
+; B272h. unp_d with pose_id of 1. One pair per dir from 1.
 snake_ids_b272:
 	defb 01dh,003h,01eh,00ch,01fh,00ch,020h,00ch
 ; B27Ah. unp_9. One pair per dir from 1.

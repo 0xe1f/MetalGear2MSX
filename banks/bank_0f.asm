@@ -507,7 +507,7 @@ door_run_kind:
 	defw door_up_run,door_down_run,door_left_run,door_right_run,door_split_up_run,door_split_down_run,door_split_up_b_run,door_split_down_run
 	defw door_up_run,door_up_run,door_up_run,door_up_run,door_trigger_run,door_down_b_run,door_down_run,door_down_run
 	defw door_split_up_run,door_split_up_run,door_up_run,door_down_b_run,door_up_run
-; A399h. Returns when CB4Bh is set.
+; A399h. Returns when discard_mode is set.
 door_card_ok:
 	ld a,(discard_mode)
 	and a

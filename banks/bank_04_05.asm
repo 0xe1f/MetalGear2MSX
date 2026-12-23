@@ -646,7 +646,7 @@ frame_05:
 	pop af
 	push af
 	jp page_a000
-; 83CFh. CB80h of 8 calls held_ray. dbg_unseen set returns. B of FFh returns.
+; 83CFh. shots of 8 calls held_ray. dbg_unseen set returns. B of FFh returns.
 ; Kind 15h with state 3 returns. A kind of 10h or above returns. kind_guard_green
 ; with field_19 set returns. edge_id set returns. Phase of 2 or more
 ; returns. near_id other than 0 or 0Dh returns unless phase is 1. hidden
@@ -957,8 +957,8 @@ ray_b1:
 	or a
 	ret
 ; 85B4h. ray_to_mouse clear compares L with pos_y-4, within 18h, and H with
-; pos_x-6, within 0Ch. Otherwise both axes are compared with CB83h and
-; CB85h through span_8.
+; pos_x-6, within 0Ch. Otherwise both axes are compared with pos_y and
+; pos_x of the first shot through span_8.
 ray_hit:
 	ld a,(ray_to_mouse)
 	and a
@@ -975,11 +975,11 @@ ray_hit:
 	cp 00ch
 	ret
 hit_cb:
-	ld a,(0cb83h)
+	ld a,(shots+actor.pos_y)
 	sub l
 	call span_8
 	ret nc
-	ld a,(0cb85h)
+	ld a,(shots+actor.pos_x)
 	sub h
 ; 85DAh. Carry when A+8 is below 10h.
 span_8:
@@ -1063,9 +1063,9 @@ held_ray:
 	call actor_cell
 	ret nz
 	push bc
-	ld a,(0cb83h)
+	ld a,(shots+actor.pos_y)
 	ld l,a
-	ld a,(0cb85h)
+	ld a,(shots+actor.pos_x)
 	ld h,a
 	push hl
 	call actor_de
@@ -1793,7 +1793,7 @@ boss_end_handlers:
 	defw b31d_04                 ; state 2Dh
 ; 8AF4h. field_0f and move are cleared. D8AEh and busy are set. Kind 2
 ; sets the timer to 48h and the state to 26h. Kind 1 sets the timer to 18h
-; and the state to 2Ah. boss_pettrovich stores 3 at CB5Ah, calls warp_reset_04, and sets
+; and the state to 2Ah. boss_pettrovich stores 3 at slide_screens, calls warp_reset_04, and sets
 ; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
 ; unpacks FE00h, and calls mark_ff, kind_ix_far, and inc_state. stub_05 runs
 ; and the jump is to stub_86, except for kind 2 and boss_pettrovich.
@@ -1832,7 +1832,7 @@ fr_86:
 k8_fr:
 	call join_c14
 	ld a,003h
-	ld (0cb5ah),a
+	ld (slide_screens),a
 	call warp_reset_04
 	ld a,00dh
 	ld (op_id),a
@@ -3336,9 +3336,9 @@ low_nx:
 	call add_hl_a
 	djnz low_lp
 	ret
-; 952Ch. CB75h set returns. Phase must be 2. desert_guard_room set returns. gfx_id set and a D300h kind in 10h..11h jumps to phase_end. spawn_delay counts down. At 0, clear_far runs. scan_empty of 0 returns after being cleared. A kind in 10h..11h, entry_door_shut returning Z, or elev_shut set jumps to phase_end. Otherwise phase becomes 1.
+; 952Ch. helicopter_state set returns. Phase must be 2. desert_guard_room set returns. gfx_id set and a D300h kind in 10h..11h jumps to phase_end. spawn_delay counts down. At 0, clear_far runs. scan_empty of 0 returns after being cleared. A kind in 10h..11h, entry_door_shut returning Z, or elev_shut set jumps to phase_end. Otherwise phase becomes 1.
 phase2_tick:
-	ld a,(0cb75h)
+	ld a,(helicopter_state)
 	and a
 	ret nz
 	ld a,(phase)
@@ -8239,7 +8239,7 @@ tmr_f18b:
 st_8b:
 	ld (ix+actor.state),008h
 	jp fr_c2
-; B7E1h. Move, field_16, op_id, player_state, and hold are cleared. busy and CB14h are set, the timer becomes 0Ch, the frame becomes 80h, 11h bytes at DC10h are filled with E0h, and the state increments.
+; B7E1h. Move, field_16, op_id, player_state, and hold are cleared. busy and step_frame are set, the timer becomes 0Ch, the frame becomes 80h, 11h bytes at DC10h are filled with E0h, and the state increments.
 hold_clr:
 	xor a
 	ld (ix+actor.move),a
@@ -8247,7 +8247,7 @@ hold_clr:
 	ld (op_id),a
 	ld (player_state),a
 	ld (hold),a
-	ld (0cb44h),a
+	ld (flame_mode),a
 	inc a
 	ld (busy),a
 	ld (step_frame),a
@@ -9027,14 +9027,14 @@ y_98b:
 	ret c
 	ld a,001h
 	jr set_dir
-; BE0Ah. step_ab runs. pos_y below 38h sets CB42h, stores 3 in dir, and increments the state.
+; BE0Ah. step_ab runs. pos_y below 38h sets walk_over, stores 3 in dir, and increments the state.
 x_38b:
 	call step_ab
 	ld a,(pos_y)
 	cp 038h
 	ret nc
 	ld a,001h
-	ld (0cb42h),a
+	ld (walk_over),a
 	ld a,003h
 	jr set_dir
 ; BE1Ch. step_ab runs, busy is set, and arm_blit runs with DE of 1560h.
@@ -9122,7 +9122,7 @@ y_70b:
 	ld (ix+actor.move),a
 	ld (0d8abh),a
 	ret
-; BEC6h. pos_x within 5 of the actor returns past the check. A hit clears field_11 and busy, sets CB42h and field_16, runs drop_id, and increments the state.
+; BEC6h. pos_x within 5 of the actor returns past the check. A hit clears field_11 and busy, sets walk_over and field_16, runs drop_id, and increments the state.
 near_dy:
 	ld a,(pos_x)
 	sub (ix+actor.pos_x)
@@ -9135,11 +9135,11 @@ dy_5:
 	ld (ix+actor.field_11),a
 	ld (busy),a
 	inc a
-	ld (0cb42h),a
+	ld (walk_over),a
 	ld (ix+actor.field_16),a
 	call drop_id
 	jp st_bdf
-; BEE7h. equipped_item outside 0Ah..0Bh returns. Otherwise it is cleared. CB35h bit 0 is stored in player_state and op_id, and 46F2h paints 99h.
+; BEE7h. equipped_item outside 0Ah..0Bh returns. Otherwise it is cleared. resume_state bit 0 is stored in player_state and op_id, and 46F2h paints 99h.
 drop_id:
 	ld hl,equipped_item
 	ld a,(hl)
@@ -9246,14 +9246,14 @@ bit5_go:
 	ld a,017h
 	ld (player_state),a
 	jp st_bdf
-; BFB8h. pos_y below 80h returns. Otherwise busy and CB42h are set, dir becomes 4, stub_9d is compared, and the state increments.
+; BFB8h. pos_y below 80h returns. Otherwise busy and walk_over are set, dir becomes 4, stub_9d is compared, and the state increments.
 x_80b:
 	ld a,(pos_y)
 	cp 080h
 	ret c
 	ld a,001h
 	ld (busy),a
-	ld (0cb42h),a
+	ld (walk_over),a
 	ld a,004h
 	ld (dir),a
 	ld hl,stub_9d

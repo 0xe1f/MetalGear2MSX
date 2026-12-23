@@ -460,7 +460,7 @@ c1_f:
 zero_c3:
 	call vdp_12
 	xor a
-	ld (0cb5fh),a
+	ld (elev_running),a
 	inc a
 	ld (0d8a0h),a
 	ld hl,elev_wait
@@ -477,7 +477,7 @@ c1_g:
 	ld a,(0d69ch)
 	or a
 	ret z
-	ld hl,0cb5fh
+	ld hl,elev_running
 	ld a,(hl)
 	or a
 	jr nz,do_39
@@ -548,7 +548,7 @@ c1_i:
 	call screen_on
 	call sfx_elev_arrive
 	xor a
-	ld (0cb5fh),a
+	ld (elev_running),a
 	jp inc_c1
 ; A3F3h. elev_colors_due set calls 8529h. D69Ch set reloads the position.
 c1_j:
@@ -559,7 +559,7 @@ c1_j:
 	ld (hl),000h
 	call colors_c9e
 no_bd:
-	ld hl,0cb57h
+	ld hl,car_bound
 	ld (hl),000h
 	ld a,(0d69ch)
 	or a
@@ -607,7 +607,7 @@ op_2:
 	ld (op_id),a
 	ld a,002h
 	ld (dir),a
-	ld (0cb0dh),a
+	ld (last_dir),a
 	ret
 ; A470h. elev_slot of 5 or 9, with phase set, calls phase_07 and 8D8Bh.
 try_58:
@@ -679,7 +679,7 @@ id_02:
 	ld a,(gfx_id)
 	cp 02ah
 	ret z
-	ld a,(0cb62h)
+	ld a,(pan_moved)
 	or a
 	ret nz
 nz_02:
@@ -962,7 +962,7 @@ reset_pos:
 	ld (pos_x),a
 	ld a,002h
 	ld (dir),a
-	ld (0cb0dh),a
+	ld (last_dir),a
 	xor a
 	ld (car_phase),a
 	push bc
@@ -1847,8 +1847,8 @@ nxt_82:
 	exx
 	djnz nxt_6b
 	ret
-; AD8Ch. Walks the six actors at CB80h against the actors at CE00h.
-; An overlap clears the CB80h kind and calls ix_10, so the soldier is
+; AD8Ch. Walks the six actors at shots against the actors at CE00h.
+; An overlap clears the shots kind and calls ix_10, so the soldier is
 ; removed with his hits left as they were. The screen 09 handgun did
 ; that to the kind 1 actor at (4Dh, 68h): sfx_knockout, hits still 3.
 hit_80:
@@ -1916,7 +1916,7 @@ nxt_fd:
 	djnz nxt_93
 	exx
 	ret
-; AE07h. When remote_steered is set, clears kind 6 of the actors at CB80h.
+; AE07h. When remote_steered is set, clears kind 6 of the actors at shots.
 clr_cf:
 	ld a,(remote_steered)
 	or a
@@ -1989,7 +1989,7 @@ nxt_7a:
 	exx
 	djnz nxt_61
 	ret
-; AE84h. Walks the actors at CB80h against the actors at D800h.
+; AE84h. Walks the actors at shots against the actors at D800h.
 mix_80:
 	ld iy,shots
 	exx
@@ -2092,12 +2092,12 @@ nxt_2f:
 	exx
 	djnz nxt_17
 	ret
-; AF39h. Pager 12h walks the four actors at D800h when the CB44h box returns Z.
+; AF39h. Pager 12h walks the four actors at D800h when the flame_mode box returns Z.
 pg_12:
 	ld a,(pager_index)
 	cp 012h
 	ret nz
-	call cb_44
+	call flame_box
 	ret nz
 	ld ix,bosses
 	ld b,004h
@@ -2569,7 +2569,7 @@ nxt_67:
 	push hl
 	call sfx_pickup
 	call drop_13_07
-	call pick_r
+	call bag_supply
 	pop hl
 	pop bc
 	pop de
@@ -2602,9 +2602,9 @@ e0_60:
 	ld bc,00007h
 	ldir
 ; B2C0h. Picks a byte from the 16-byte list and jumps to 08DD3h.
-pick_r:
+bag_supply:
 	ld l,00fh
-	ld a,(0cb73h)
+	ld a,(bag_rations)
 	cp 003h
 	jr c,use_l
 	ld l,007h
@@ -2617,11 +2617,11 @@ use_l:
 	push af
 	cp 031h
 	jr nc,pop_r
-	ld a,(0cb73h)
+	ld a,(bag_rations)
 	cp 003h
 	jr nc,pop_r
 	inc a
-	ld (0cb73h),a
+	ld (bag_rations),a
 pop_r:
 	pop af
 	jp id_lim_07
@@ -2669,7 +2669,7 @@ step_2:
 	exx
 	djnz nxt_13
 	ret
-; B338h. Screen 2 and the kind 9 actor at D820h arm CB54h.
+; B338h. Screen 2 and the kind 9 actor at D820h arm jolt_on.
 scr_02:
 	ld a,(screen_id)
 	cp 002h
@@ -2690,13 +2690,13 @@ scr_02:
 	ret nc
 	ld c,004h
 	call hit_no_armor
-	ld a,(0cb54h)
+	ld a,(jolt_on)
 	or a
 	ret nz
 	ld a,001h
-	ld (0cb54h),a
+	ld (jolt_on),a
 	ld a,009h
-	ld (0cb56h),a
+	ld (jolt_left),a
 	ret
 ; B371h. Stores 0 at armor_helps and joins the hit call.
 hit_no_armor:
@@ -2715,24 +2715,24 @@ hit_armor:
 	ld a,(ix+000h)
 	and 07fh
 	cp 014h
-	jp z,arm_h14_07
+	jp z,die_begin_07
 	cp 012h
-	jp z,arm_h14_07
-; B393h. Calls the gate, draw_bar_07, and arm_cb3d_07, then plays sfx_hurt.
+	jp z,die_begin_07
+; B393h. Calls the gate, draw_bar_07, and hurt_flash_start_07, then plays sfx_hurt.
 do_dc:
 	push hl
 	push de
 	push bc
 	call gate_3d
 	call draw_bar_07
-	call arm_cb3d_07
+	call hurt_flash_start_07
 	pop bc
 	pop de
 	pop hl
 	jp sfx_hurt
-; B3A5h. Returns when CB3Dh is set or player_state is 14h.
+; B3A5h. Returns when hurt_flash is set or player_state is 14h.
 gate_3d:
-	ld a,(0cb3dh)
+	ld a,(hurt_flash)
 	or a
 	ret nz
 	ld a,(player_state)
@@ -2761,7 +2761,7 @@ clr_hl:
 	call call_heal_auto_07
 	ld a,(player_health)
 	or a
-	jp z,arm_h14_07
+	jp z,die_begin_07
 	ret
 ; B3DAh. Counts hits down and pops the saved registers.
 dec_10:
@@ -3198,7 +3198,7 @@ de_08:
 	ld de,00508h
 	xor a
 	ret
-; B6CCh. hidden set returns NZ. Otherwise takes that size and adds CB43h to L.
+; B6CCh. hidden set returns NZ. Otherwise takes that size and adds pose_dy to L.
 add_43:
 	ld a,(hidden)
 	or a
@@ -3400,12 +3400,12 @@ cmp_b:
 	ld de,00820h
 	xor a
 	ret
-; B84Ah. CB44h set and CB46h at least 4. dir picks the box.
-cb_44:
-	ld a,(0cb44h)
+; B84Ah. flame_mode set and flame_len at least 4. dir picks the box.
+flame_box:
+	ld a,(flame_mode)
 	or a
 	jp z,ret_nz
-	ld a,(0cb46h)
+	ld a,(flame_len)
 	cp 004h
 	jp c,ret_nz
 	ld a,(dir)
@@ -4249,7 +4249,7 @@ collapse_box:
 nc_ret:
 	and a
 	ret
-; BE40h. Screen 8 clears matching actors at CB80h when D800h is kind 2, D816h is set, and D801h is below 0Ah.
+; BE40h. Screen 8 clears matching actors at shots when D800h is kind 2, D816h is set, and D801h is below 0Ah.
 scr_8:
 	ld a,(bosses)
 	cp 002h
@@ -4300,7 +4300,7 @@ near_y:
 	ld c,a
 	call dist_c
 	ret nc
-	jp arm_h14_07
+	jp die_begin_07
 ; BE9Fh. Measures D803h against C. Carry when B falls in the looked-up span.
 dist_c:
 	ld a,(0d803h)

@@ -1551,7 +1551,7 @@ room_cells_baa2:
 	defb 017h,026h,027h,028h,0ffh
 	defb 0ffh
 ; BAA8h. One word per pager_index. walk_spans steps the list, and match_span reads the 6-byte records: the
-; screen, the byte for CB2Fh, the pos_y range, and the center and half width of the pos_x range. A hit
+; screen, the byte for crawl_mode, the pos_y range, and the center and half width of the pos_x range. A hit
 ; starts the crawl (player_state 0Bh). A half width below 8 snaps pos_x to the center. FFh ends a list.
 crawl_spans:
 	defw crawl_spans_bad2			; zone_zanzibar_exterior

@@ -16,14 +16,14 @@
 ; so a corner the crawl hits is clear once he tucks.
 act_crouch:          equ 002h
 ; Punch pressed (M, N, or joystick B). The plastic explosive does not enter.
-; CB1Dh counts down from 4, then load_by_id restores 0 or 1.
+; punch_left counts down from 4, then load_by_id restores 0 or 1.
 act_punch:           equ 003h
 ; Life empty after the ration, pos_x below 10h, and the class_tile countdown
 ; all store this and play song 8Dh. death_begin hides the sprite and
 ; advances to act_death_wait.
 act_death:           equ 01bh
 ; The wait after act_death. bar_tick, inch_1, inch_2, and seq_end store
-; it directly, each with its own CB63h count. death_wait holds until that
+; it directly, each with its own death_wait_left count. death_wait holds until that
 ; count hits 0, then clears play_on so mode 5 advances to the continue menu.
 act_death_wait:      equ 01ch
 

@@ -104,8 +104,8 @@ These were checked, and none of them is passed to `try_pin`:
   `pin_cartridge`.
 - `byte_42`, which drops `pin_card7`.
 
-`list_tab_bb13` is the `CBE0h` screen records, indexed by `pager_index`.
-`fill_cbe` copies three bytes from the matching screen into `CBE0h`.
+`list_tab_bb13` is the `truck_doors` (`CBE0h`) screen records, indexed by `pager_index`.
+`truck_doors_load` copies three bytes from the matching screen into `truck_doors` (`CBE0h`).
 `init_play` stores 1 at `D638h` and `D639h`, the cigarette record.
 `g5_c` stores 1 at `D674h` and `D675h`, the brooch record. The counts
 sit in the table. No spawn uses the six kinds. The ROM does not show
@@ -194,7 +194,7 @@ any of them was for beyond the event that writes it.
 ## Flags that do nothing
 
 Each of these bytes is written but no instruction was found that acts on it.
-The search covered every operand in `CA00h`-`CAFFh` and `D400h`-`D4FFh` and the `inc l` / `inc hl`
+The search covered every operand in `CA00h`-`CBFFh` and `D400h`-`D4FFh` and the `inc l` / `inc hl`
 runs beside them.
 
 - `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
@@ -208,7 +208,9 @@ runs beside them.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
   itself reads it.
 - `CAEAh`: `hit_d8` stores 1 when a stinger hits the Hind D.
-- `D421h`: `dec_54` stores a random 1 to 4 when it places a desert guard.
+- `CB58h`: `end_test_8d` stores 1 when the death song ends, and `death_wait` clears
+  it. The wait runs on `death_wait_left` alone.
+- `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.
 - `D439h`: `paint_box` stores a position there. It has no caller and nothing
   reads the word.
 

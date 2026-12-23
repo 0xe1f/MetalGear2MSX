@@ -2724,7 +2724,7 @@ reload_gfx:
 	call load_gfx
 	jp after_123_a000_09
 ; Unpack the graphics for this pager_index and screen_id.
-; Returns when E1D0h or CB4Bh is nonzero.
+; Returns when E1D0h or discard_mode is nonzero.
 ; The list at 6000h + pager_index is pairs of screen id and stream index,
 ; ended by FFh. No match uses stream 1. The low byte unpacks to FA00h.
 ; A nonzero high byte unpacks a second stream to FF80h.
@@ -3506,7 +3506,7 @@ rebuild_go:
 	call clear_shots
 	call bank_ab91
 	call clear_pages
-	call fill_cbe_far
+	call truck_doors_load_far
 	call bank_abbb
 	call pair_tiles
 	call both_idx
@@ -4409,7 +4409,7 @@ set_pager_same:
 	call phase_strip
 set_pager_go:
 	xor a
-	ld (0cb73h),a
+	ld (bag_rations),a
 	ld a,(gfx_id)
 	and a
 	jp z,rebuild_go

@@ -1493,7 +1493,7 @@ arm_0b:
 	ret nz
 	ld a,(desert_guard_arm)
 	and a
-	jr nz,dec_54
+	jr nz,desert_guard_place
 	ld a,(phase)
 	and a
 	ret nz
@@ -1513,7 +1513,7 @@ arm_0b:
 	ld hl,0d340h
 	ld bc,0003fh
 	jp fill_byte
-dec_54:
+desert_guard_place:
 	ld hl,desert_guard_arm
 	dec (hl)
 	ret nz
@@ -3402,7 +3402,7 @@ step_run:
 	call spr_sh
 	call set_28
 	call add_spr
-	call sub8
+	call jolt_draw
 	call roll_da
 	jp after_123_6000_0c
 ; 76C5h. Dispatches op_id through the 15 words at op_jt.
@@ -3436,7 +3436,7 @@ op_b_jt:
 spr_u:
 	call put_spr
 	jp unp_op
-; 772Eh. Adds dir and CB14h to D0h and copies the bar.
+; 772Eh. Adds dir and step_frame to D0h and copies the bar.
 bar_d0:
 	ld l,0d0h
 	call add_l
@@ -3455,7 +3455,7 @@ x_f0:
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-; 774Eh. Adds dir times 3 and CB14h to L.
+; 774Eh. Adds dir times 3 and step_frame to L.
 add_l:
 	ld a,(dir)
 	dec a
@@ -3534,14 +3534,14 @@ unp_op:
 	ld a,(op_id)
 	ld hl,bank_3e_3f.snake_color_ids
 	call lookup_word
-; 77C1h. Indexes HL by dir and CB14h.
+; 77C1h. Indexes HL by dir and step_frame.
 dir_ix:
 	ld a,(dir)
 dec_d:
 	dec a
 	call mul6
 	jr unp_b
-; 77CAh. Adds A times 6 and CB14h times 2 to HL.
+; 77CAh. Adds A times 6 and step_frame times 2 to HL.
 mul6:
 	add a,a
 	ld b,a
@@ -3581,7 +3581,7 @@ unp_go:
 	call add_de_a
 	ex de,hl
 	jp unpack
-; 7805h. Adds dir and CB14h to DCh and copies the bar.
+; 7805h. Adds dir and step_frame to DCh and copies the bar.
 bar_dc:
 	ld l,0dch
 	call add_l
@@ -3593,7 +3593,7 @@ hold_u:
 	jp nz,hold_s
 	call spr_alt
 	jp unp_op
-; 781Ah. The held pose uses lbar_h. Otherwise adds dir and CB14h to E8h and copies the bar.
+; 781Ah. The held pose uses lbar_h. Otherwise adds dir and step_frame to E8h and copies the bar.
 hold_b:
 	ld a,(hold)
 	or a
@@ -3647,7 +3647,7 @@ x_ok2:
 	ld d,a
 	call put_edc
 	jp put_edc
-; 787Bh. Places the sprite, then unpacks the list CB17h selects.
+; 787Bh. Places the sprite, then unpacks the list pose_id selects.
 spr_3:
 	call put_spr
 	jp unp_17
@@ -3655,7 +3655,7 @@ spr_3:
 lbar_3:
 	call l_17
 	jp wipe_f0
-; 7887h. Returns an X in L from CB17h. Values below 0Dh and from 0Dh up use different bases.
+; 7887h. Returns an X in L from pose_id. Values below 0Dh and from 0Dh up use different bases.
 l_17:
 	ld a,(pose_id)
 	cp 00dh
@@ -3679,11 +3679,11 @@ off_9:
 	sub 009h
 	add a,a
 	jp add_hl_a
-; 78ACh. Places the held sprite and unpacks the list CB17h selects.
+; 78ACh. Places the held sprite and unpacks the list pose_id selects.
 hold_s:
 	call put_spr
 	jp held_u
-; 78B2h. Copies the bar at the X the held CB17h selects.
+; 78B2h. Copies the bar at the X the held pose_id selects.
 lbar_h:
 	call l_17
 	jp wipe_f0
@@ -3699,7 +3699,7 @@ ix_5:
 	add a,a
 	call add_hl_a
 	jp unp_b
-; 78CFh. Places the sprite, then unpacks the list the handler and CB17h select.
+; 78CFh. Places the sprite, then unpacks the list the handler and pose_id select.
 spr_5:
 	call put_spr
 	jp unp_4
@@ -3708,7 +3708,7 @@ b4_w:
 	ld hl,byte_4a
 	call byte_l
 	jp wipe_f0
-; 78DEh. Returns the byte at HL plus CB17h minus 1 in L.
+; 78DEh. Returns the byte at HL plus pose_id minus 1 in L.
 byte_l:
 	ld a,(pose_id)
 	dec a
@@ -3722,7 +3722,7 @@ unp_4:
 	ld hl,bank_3e_3f.snake_color_ids_4
 	call off_h
 	jp unp_b
-; 78F7h. Looks up the handler in the table at HL, then adds CB17h minus 1, times 2.
+; 78F7h. Looks up the handler in the table at HL, then adds pose_id minus 1, times 2.
 off_h:
 	ld b,a
 	ld a,(player_state)
@@ -3738,15 +3738,15 @@ b4_w2:
 	jp wipe_f0
 byte_4b:
 	defb 0ddh, 0e0h, 0e3h, 0e6h
-; 7911h. Places the sprite, then unpacks the list CB17h selects at B25Ah.
+; 7911h. Places the sprite, then unpacks the list pose_id selects at B25Ah.
 spr_7:
 	call put_spr
 	jp unp_7
-; 7917h. Copies the bar at X = CB17h plus EFh.
+; 7917h. Copies the bar at X = pose_id plus EFh.
 lbar_7:
 	call l_ef
 	jp wipe_f0
-; 791Dh. Returns CB17h plus EFh in L.
+; 791Dh. Returns pose_id plus EFh in L.
 l_ef:
 	ld a,(pose_id)
 	add a,0efh
@@ -3768,12 +3768,12 @@ dir_s:
 	ld (scratch),a
 	call put_spr
 	jr unp_d
-; 7940h. Builds a point from dir and CB17h, then copies the bar and a column.
+; 7940h. Builds a point from dir and pose_id, then copies the bar and a column.
 xy_op:
 	call xy_hl
 	call h_f0
 	jp y_80
-; 7949h. Returns a point in HL from dir and CB17h. CB17h of 1 uses FCh or FDh.
+; 7949h. Returns a point in HL from dir and pose_id. pose_id of 1 uses FCh or FDh.
 xy_hl:
 	ld a,(dir)
 	ld (scratch),a
@@ -3922,7 +3922,7 @@ spr_mv:
 	inc l
 	ld (hl),a
 	ret
-; 7A45h. Copies an 80h by 1 bar from (0, C8h) or (80h, C8h). CB14h of 1 selects 80h.
+; 7A45h. Copies an 80h by 1 bar from (0, C8h) or (80h, C8h). step_frame of 1 selects 80h.
 v_c8:
 	ld l,0c8h
 	ld h,080h
@@ -3936,7 +3936,7 @@ hmm_80:
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-; 7A5Ch. Copies an 80h by 1 bar from the word dir and CB14h select in bar_w.
+; 7A5Ch. Copies an 80h by 1 bar from the word dir and step_frame select in bar_w.
 v_word:
 	ld a,(dir)
 ix_dw:
@@ -3957,14 +3957,14 @@ ix_dw:
 	ld l,a
 	ld de,080f0h
 	jr hmm_80
-; 7A79h. Clears two or three pattern bytes at E920h and at E930h. CB14h of 1 clears two.
+; 7A79h. Clears two or three pattern bytes at E920h and at E930h. step_frame of 1 clears two.
 z_pat:
 	ld hl,bank_3e_3f.snake_ids_b242
 	call dir_ix
 	ld hl,0e920h
 	call z_3
 	ld hl,0e930h
-; 7A88h. Clears the byte at HL and the next one. CB14h above 1 clears one more.
+; 7A88h. Clears the byte at HL and the next one. step_frame above 1 clears one more.
 z_3:
 	ld (hl),000h
 	inc l
@@ -4026,12 +4026,12 @@ copy_f:
 	inc hl
 	inc de
 	ret
-; 7B04h. Copies the bar, then the strip CB17h selects.
+; 7B04h. Copies the bar, then the strip pose_id selects.
 bar_17:
 	call v_c8
 	ld a,(pose_id)
 	jp ix_dw
-; 7B0Dh. Places the sprite, then unpacks the list CB17h selects at B242h.
+; 7B0Dh. Places the sprite, then unpacks the list pose_id selects at B242h.
 spr_b2:
 	call put_spr
 	ld hl,bank_3e_3f.snake_ids_b242
@@ -4043,12 +4043,12 @@ clr_dc:
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-; 7B24h. Copies the bar from the word CB4Ah selects, then the strip at 80C7h.
+; 7B24h. Copies the bar from the word landing_pic selects, then the strip at 80C7h.
 rec_bar:
 	call rec_4a
 	call h_f0
 	jp bar_c7
-; 7B2Dh. Places the sprite at pos_y and pos_x, then unpacks the list CB4Ah selects.
+; 7B2Dh. Places the sprite at pos_y and pos_x, then unpacks the list landing_pic selects.
 id_sp:
 	ld hl,sprite_attr
 	ld a,(pos_y)
@@ -4063,14 +4063,14 @@ id_sp:
 	ld e,a
 	call put_edc
 	call put_edc
-	ld a,(0cb4ah)
+	ld a,(landing_pic)
 	ld hl,bank_3e_3f.snake_ids_b1d8
 	add a,a
 	call add_hl_a
 	jp unp_a
-; 7B57h. Returns the word CB4Ah selects at rec_w.
+; 7B57h. Returns the word landing_pic selects at rec_w.
 rec_4a:
-	ld a,(0cb4ah)
+	ld a,(landing_pic)
 	ld hl,rec_w
 	jp lookup_word
 rec_w:
@@ -4091,12 +4091,12 @@ mov_40:
 ; 7B84h. Returns.
 op_ret:
 	ret
-; 7B85h. Returns when equipped_item is 2 and CB62h is set, or tile_kind is below 2. Copies the bar. tick bit 2 picks the X.
+; 7B85h. Returns when equipped_item is 2 and pan_moved is set, or tile_kind is below 2. Copies the bar. tick bit 2 picks the X.
 alt_bar:
 	ld a,(equipped_item)
 	cp 002h
 	jr nz,kind_2
-	ld a,(0cb62h)
+	ld a,(pan_moved)
 	or a
 	ret nz
 kind_2:
@@ -4121,7 +4121,7 @@ hide_2:
 	ld a,(equipped_item)
 	cp 002h
 	jr nz,go_2
-	ld a,(0cb62h)
+	ld a,(pan_moved)
 	or a
 	ret nz
 go_2:
@@ -4213,9 +4213,9 @@ clr_at:
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-; 7C5Eh. When CB37h is set, stores 20h minus expose at CB43h.
+; 7C5Eh. When on_swamp is set, stores 20h minus expose at pose_dy.
 gap_20:
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	or a
 	ret z
 	ld a,(expose)
@@ -4239,9 +4239,9 @@ spr_i:
 	add hl,de
 	djnz spr_i
 	ret
-; 7C81h. When CB54h is set, subtracts 8 from the four sprite bytes.
-sub8:
-	ld a,(0cb54h)
+; 7C81h. When jolt_on is set, subtracts 8 from the four sprite bytes.
+jolt_draw:
+	ld a,(jolt_on)
 	or a
 	ret z
 	ld c,0f8h
@@ -4369,7 +4369,7 @@ row_1f:
 	ret z
 	lddr
 	ret
-; 7D51h. Blanks the sprite colors while E040h and pickup_box_on are clear and the CB4Bh or CB3Dh blink is on.
+; 7D51h. Blanks the sprite colors while E040h and pickup_box_on are clear and the discard_mode or hurt_flash blink is on.
 blink_da:
 	ld a,(scene_id)
 	or a
@@ -4385,7 +4385,7 @@ blink_da:
 	ret c
 	jr do_z
 no_4b:
-	ld hl,0cb3dh
+	ld hl,hurt_flash
 	ld a,(hl)
 	or a
 	ret z
@@ -4397,7 +4397,7 @@ do_z:
 	ld hl,sprite_color
 	ld bc,0003fh
 	jp fill_byte
-; 7D7Bh. When in_jungle is set, stores 10h at CB43h and arms expose_side. op_id 2 with hold clear uses a zero count.
+; 7D7Bh. When in_jungle is set, stores 10h at pose_dy and arms expose_side. op_id 2 with hold clear uses a zero count.
 set_28:
 	ld a,(in_jungle)
 	or a
@@ -4418,7 +4418,7 @@ bc_10:
 	inc l
 	ld (hl),c
 	ret
-; 7DA0h. When CB4Bh is set, places the sprite at DC78h and paints 0Ah and 0Bh at DBE0h.
+; 7DA0h. When discard_mode is set, places the sprite at DC78h and paints 0Ah and 0Bh at DBE0h.
 spr_78:
 	ld hl,discard_mode
 	ld a,(hl)

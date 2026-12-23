@@ -1,5 +1,5 @@
 ; Bank 6 at A000h. page_a000_06 maps this window.
-; A000h. The D800h kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the CB80h kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
+; A000h. The D800h kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the shots kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
 hit_d8:
 	ld a,(bosses)
 	cp 001h
@@ -17,7 +17,7 @@ hit_d8:
 	ld a,(shots)
 	cp 005h
 	ret nz
-	ld a,(0cb81h)
+	ld a,(shots+actor.state)
 	cp 003h
 	ret nz
 	ld hl,(stinger_aim)
@@ -104,12 +104,12 @@ mul_20:
 	add a,a
 	sub 010h
 	ret
-; A0ABh. Clears 40h bytes at CB00h and 10h bytes at CB40h, then sets act_enter and the position.
+; A0ABh. Clears 40h bytes at CB00h and 10h bytes 40h after it, then sets act_enter and the position.
 init_play:
 	ld hl,player_state
 	ld bc,0003fh
 	call fill_byte
-	ld hl,0cb40h
+	ld hl,player_state+040h
 	ld bc,0000fh
 	call fill_byte
 	xor a
@@ -124,13 +124,13 @@ init_play:
 	inc l
 	ld (hl),00dh
 	ld hl,00303h
-	ld (0cb0dh),hl
+	ld (last_dir),hl
 	ld a,010h
 	ld (landing_wait),a
 	ld a,020h
 	ld (expose),a
 	ld a,080h
-	ld (0cb26h),a
+	ld (smoke_wait),a
 	ld hl,pos_y
 	ld a,050h
 	ld (hl),06eh
@@ -178,21 +178,21 @@ st_45:
 	inc hl
 	ld (hl),a
 	ret
-; A139h. in_jungle set stores 6 at CB33h. Otherwise CB37h set stores 5.
+; A139h. in_jungle set stores 6 at floor_sound. Otherwise on_swamp set stores 5.
 arm_b:
 	ld b,006h
 	ld a,(in_jungle)
 	or a
 	jr nz,arm_b_skip
 	dec b
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	or a
 	ret z
 arm_b_skip:
 	ld a,b
-	ld (0cb33h),a
+	ld (floor_sound),a
 	jr bit_go
-; A14Dh. Clears story_on_loud_floor. A zone match sets it, stores C at CB33h, and runs the stub when the actor is free.
+; A14Dh. Clears story_on_loud_floor. A zone match sets it, stores C at floor_sound, and runs the stub when the actor is free.
 clr_bit2:
 	ld hl,story_flags+(story_on_loud_floor>>3)
 	res 7-(story_on_loud_floor&7),(hl)
@@ -209,7 +209,7 @@ clr_bit2:
 	set 7-(story_on_loud_floor&7),(hl)
 	pop hl
 	ld a,c
-	ld (0cb33h),a
+	ld (floor_sound),a
 bit_go:
 	ld a,(moved)
 	or a
@@ -217,7 +217,7 @@ bit_go:
 	ld a,(crouched)
 	or a
 	ret nz
-	ld hl,0cb34h
+	ld hl,floor_sounded
 	ld a,(step_frame)
 	or a
 	jr z,bit_go_skip
@@ -230,15 +230,15 @@ bit_go_skip:
 	or a
 	ret nz
 	ld (hl),001h
-	call go_33
-	ld a,(0cb33h)
+	call floor_sound_play
+	ld a,(floor_sound)
 	cp 006h
 	ret z
 	jp phase_low_06
-; A196h. CB33h is the surface class from zone_c. Index 0 is the grating.
+; A196h. floor_sound is the surface class from zone_c. Index 0 is the grating.
 ; Index 4 is the sand.
-go_33:
-	ld a,(0cb33h)
+floor_sound_play:
+	ld a,(floor_sound)
 	call dispatch_a
 	defw sfx_grating, stub_3c, stub_3d, stub_3e, sfx_sand, stub_1f, stub_1e, stub_63
 ; A1ACh. The position goes to 7F69h. The pager and the screen then choose C, and carry means the zone matched.
@@ -584,7 +584,7 @@ span_st:
 	ld a,(hl)
 	ld (de),a
 	ret
-; A3C8h. Sets the CB4Bh pair, sets busy, and clears the BCD slots at D600h.
+; A3C8h. Sets the discard_mode pair, sets busy, and clears the BCD slots at D600h.
 clr_bcd:
 	xor a
 	ld hl,discard_mode
@@ -810,7 +810,7 @@ nib_rot:
 	ld a,(scene_id)
 	cp 005h
 	jr nz,nib_rot_go
-	ld a,(0cb5bh)
+	ld a,(natasha_face_tick)
 	ld hl,tile_rows_bf30
 	jr nib_rot_loop
 nib_rot_go:
@@ -955,13 +955,13 @@ pan_pad:
 	call read_pad
 	jr set_moved
 ; A639h. Masks input and input_edge. expose_side set, or act_span, keeps only up and down.
-; The direction is stored at CB0Ch and the held bits at CB10h.
+; The direction is stored at pad_dir and the held bits at pad_held.
 read_pad:
 	ld c,00fh
 	ld a,(in_jungle)
 	or a
 	jr nz,read_pad_b
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	or a
 	jr nz,read_pad_b
 	ld a,(tile_kind)
@@ -979,14 +979,14 @@ read_pad_b:
 	ld a,(input_edge)
 	and c
 	jr nz,read_pad_skip
-	ld hl,0cb10h
+	ld hl,pad_held
 	ld a,(input)
 	and c
 	ld b,a
 	and (hl)
 	ld a,b
 	jr nz,read_pad_skip3
-	ld hl,0cb11h
+	ld hl,pad_held_before
 	ld a,(input)
 	and c
 	and (hl)
@@ -996,8 +996,8 @@ read_pad_b:
 	ld (hl),000h
 	jr read_pad_skip2
 read_pad_skip:
-	ld a,(0cb10h)
-	ld (0cb11h),a
+	ld a,(pad_held)
+	ld (pad_held_before),a
 	ld a,(input_edge)
 	and c
 	ld c,a
@@ -1012,25 +1012,25 @@ read_pad_skip:
 	ld a,c
 	and 008h
 read_pad_skip2:
-	ld (0cb10h),a
+	ld (pad_held),a
 read_pad_skip3:
 	ld hl,pad_dir_tab
 	call add_hl_a
 	ld a,(hl)
-	ld (0cb0ch),a
+	ld (pad_dir),a
 	ret
 pad_dir_tab:
 	defb 000h,001h,002h,000h,003h,000h,000h,000h
 	defb 004h,000h,000h,000h,000h,000h,000h,000h
-; A6B8h. Copies dir. Input outside the mask sets moved. Otherwise moved is cleared and dir becomes CB0Ch.
+; A6B8h. Copies dir. Input outside the mask sets moved. Otherwise moved is cleared and dir becomes pad_dir.
 set_moved:
 	ld a,(dir)
-	ld (0cb0dh),a
+	ld (last_dir),a
 	ld b,00fh
 	ld a,(in_jungle)
 	or a
 	jr nz,set_moved_skip2
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	or a
 	jr nz,set_moved_skip2
 	ld a,(tile_kind)
@@ -1054,15 +1054,15 @@ set_moved_skip2:
 set_moved_skip3:
 	xor a
 	ld (moved),a
-	ld a,(0cb0ch)
+	ld a,(pad_dir)
 	and a
 	ret z
 	ld (dir),a
 	ret
-; A6F9h. class_tile and dec_54 run. CB4Bh set counts CB4Ch down and toggles CB4Dh every four ticks.
+; A6F9h. class_tile and jolt_tick run. discard_mode set counts discard_blink_wait down and toggles discard_blink every four ticks.
 tog_4:
 	call class_tile
-	call dec_54
+	call jolt_tick
 	ld hl,discard_mode
 	ld a,(hl)
 	or a
@@ -1078,7 +1078,7 @@ tog_4:
 	ret
 ; A710h. The Zanzibar rear swamp. allow_1 keeps screens 02h, 03h, and 08h,
 ; screen 04h at pos_y >= 8Fh and pos_x >= 4Eh, and screen 09h at pos_y < A0h
-; and pos_x >= 20h. A tile of 01h-03h, 06h-0Fh, or 17h-2Ah sets CB37h.
+; and pos_x >= 20h. A tile of 01h-03h, 06h-0Fh, or 17h-2Ah sets on_swamp.
 ; expose at least 11h becomes 10h and plays sfx_sinking. Every eighth tick
 ; after that counts expose down and plays it again. At 0, act_death and
 ; bgm_death. Tile 0 and the other ids call store_expose and play nothing.
@@ -1089,7 +1089,7 @@ class_tile:
 	or a
 	ret nz
 	xor a
-	ld (0cb37h),a
+	ld (on_swamp),a
 	ld a,(edge_id)
 	or a
 	ret nz
@@ -1114,7 +1114,7 @@ class_tile:
 	jr nc,class_tile_skip4
 class_tile_skip:
 	ld a,001h
-	ld (0cb37h),a
+	ld (on_swamp),a
 	ld a,002h
 	ld (expose_side),a
 	ld a,(expose)
@@ -1122,7 +1122,7 @@ class_tile_skip:
 	ret z
 	cp 011h
 	jr nc,class_tile_skip2
-	ld hl,0cb38h
+	ld hl,sink_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
@@ -1135,18 +1135,18 @@ class_tile_skip:
 	ld (hl),act_death
 	jp bgm_death
 class_tile_skip2:
-	ld hl,0cb38h
+	ld hl,sink_wait
 	ld (hl),001h
 	ld a,010h
 	ld (expose),a
 	jp sfx_sinking
 class_tile_skip3:
 	ld a,001h
-	ld (0cb37h),a
+	ld (on_swamp),a
 	ld c,01ah
 	ld b,002h
 	call store_expose
-	ld hl,0cb38h
+	ld hl,sink_wait
 	ld (hl),001h
 	ret
 class_tile_skip4:
@@ -1190,15 +1190,15 @@ allow_1_skip2:
 	ret c
 	ld (hl),001h
 	ret
-; A7D9h. CB54h set counts CB56h down and clears CB54h at 0.
-dec_54:
-	ld a,(0cb54h)
+; A7D9h. jolt_on set counts jolt_left down and clears jolt_on at 0.
+jolt_tick:
+	ld a,(jolt_on)
 	or a
 	ret z
-	ld hl,0cb56h
+	ld hl,jolt_left
 	dec (hl)
 	ret nz
-	ld hl,0cb54h
+	ld hl,jolt_on
 	ld (hl),000h
 	ret
 ; A7E9h. Kind minus 1 selects one of the eight handlers. Kind 1 is step_0.
@@ -1557,7 +1557,7 @@ can_go_b:
 	ld a,(elev_slot)
 	cp 005h
 	jr nz,can_go_skip2
-	ld a,(0cb5fh)
+	ld a,(elev_running)
 	or a
 	jr nz,can_go_clear
 can_go_skip2:
@@ -1587,7 +1587,7 @@ can_go_skip2:
 	jr z,can_go_carry
 	cp 013h
 	jr nc,can_go_clear
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	or a
 	jr z,can_go_carry
 	ld a,(expose_side)
@@ -2065,9 +2065,9 @@ mark_38:
 	call lmmm
 	or a
 	ret
-; AEBBh. Clears 20h bytes at CBE0h and copies the screen record from the pager list.
-fill_cbe:
-	ld hl,0cbe0h
+; AEBBh. Clears 20h bytes at truck_doors and copies the screen record from the pager list.
+truck_doors_load:
+	ld hl,truck_doors
 	ld bc,0001fh
 	call fill_byte
 	ld hl,list_tab_bb13
@@ -2075,7 +2075,7 @@ fill_cbe:
 	call lookup_word
 	ld a,(screen_id)
 	ld c,a
-fill_cbe_loop:
+truck_doors_loop:
 	ld a,(hl)
 	ld b,a
 	inc b
@@ -2084,31 +2084,31 @@ fill_cbe_loop:
 	inc hl
 	push hl
 	push bc
-	call z,put_cbe
+	call z,truck_door_add
 	pop bc
 	pop hl
 	inc hl
 	inc hl
 	inc hl
-	jr fill_cbe_loop
-; AEE3h. Copies three bytes into the first empty slot at CBE0h.
-put_cbe:
+	jr truck_doors_loop
+; AEE3h. Copies three bytes into the first empty slot at truck_doors.
+truck_door_add:
 	ld c,(hl)
 	inc hl
 	ld d,(hl)
 	inc hl
 	ld e,(hl)
-	ld hl,0cbe0h
+	ld hl,truck_doors
 	ld b,008h
-put_cbe_loop:
+truck_door_loop:
 	ld a,(hl)
 	and a
-	jr z,put_cbe_found
+	jr z,truck_door_put
 	ld a,004h
 	call add_hl_a
-	djnz put_cbe_loop
+	djnz truck_door_loop
 	ret
-put_cbe_found:
+truck_door_put:
 	ld (hl),c
 	inc l
 	ld (hl),d
@@ -2138,13 +2138,13 @@ mark_met_holly:
 	ld hl,story_flags+(story_holly_call_due>>3)
 	res 7-(story_holly_call_due&7),(hl)
 	ret
-; AF60h. Sets story_petro_called, clears tap_code_on, sets CB7Dh, and jumps through 6B12h.
+; AF60h. Sets story_petro_called, clears tap_code_on, sets call_song_on, and jumps through 6B12h.
 mark_petro_called:
 	ld hl,story_flags+(story_petro_called>>3)
 	set 7-(story_petro_called&7),(hl)
 	ld hl,tap_code_on
 	ld (hl),000h
-	ld hl,0cb7dh
+	ld hl,call_song_on
 	ld (hl),001h
 	call stub_05
 	jp stub_9c
@@ -2161,7 +2161,7 @@ mark_holly_heard:
 	res 7-(story_holly_free&7),(hl)
 	ld hl,story_flags+(story_holly_heard>>3)
 	set 7-(story_holly_heard&7),(hl)
-	ld hl,0cb7dh
+	ld hl,call_song_on
 	ld (hl),001h
 	jp stub_81
 ; AF92h. Sets story_marv_called and clears story_marv_uncalled.

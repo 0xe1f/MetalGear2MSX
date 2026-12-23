@@ -218,8 +218,8 @@ room_init_cb28:
 room_init_9b_one:
 	ld (hl),001h
 	ret
-; A143h. Returns when story_cold_cured is set, story_bridge_reached is clear, tile_kind is 0 or CB39h is set. Otherwise it sets CB39h and story_cold_caught and stores 1000h at CB3Ah.
-arm_cb39:
+; A143h. Returns when story_cold_cured is set, story_bridge_reached is clear, tile_kind is 0 or cold_on is set. Otherwise it sets cold_on and story_cold_caught and stores 1000h at sneeze_wait.
+cold_catch:
 	ld a,(story_flags+(story_cold_cured>>3))
 	and 080h>>(story_cold_cured&7)
 	ret nz
@@ -229,7 +229,7 @@ arm_cb39:
 	ld a,(tile_kind)
 	or a
 	ret z
-	ld hl,0cb39h
+	ld hl,cold_on
 	ld a,(hl)
 	or a
 	ret nz
@@ -237,7 +237,7 @@ arm_cb39:
 	ld hl,story_flags+(story_cold_caught>>3)
 	set 7-(story_cold_caught&7),(hl)
 	ld hl,01000h
-	ld (0cb3ah),hl
+	ld (sneeze_wait),hl
 	ret
 ; A168h. Stores 1000h at thaw_timer.
 start_timer_b7:
@@ -969,7 +969,7 @@ collapse_strip:
 collapse_strip_go:
 	jp lmmm
 ; The inner box is inset by 4 and is 24 pixels on each axis. The mine
-; at CB80h returns in D, and the fall does not run while it is inside.
+; at shots returns in D, and the fall does not run while it is inside.
 ; Prison B1 screen 05 stores 20h at D821h and leaves the slot open.
 ; Any other zone stores act_inch_2. On the 1Ah/1Bh floor expose is 0,
 ; so the next inch_2 goes straight to act_death_wait.
@@ -1025,15 +1025,15 @@ box_compare:
 	sub (hl)
 	cp c
 	ret
-; A609h. Carry when the CB80h actor is the mine and its position is
+; A609h. Carry when the shots actor is the mine and its position is
 ; inside the box. The position bytes are actor.pos_y and actor.pos_x.
 in_box_mine:
 	ld a,(shots)
 	cp weapon_mine
 	jp nz,collapse_nc
-	ld a,(0cb80h+actor.pos_y)
+	ld a,(shots+actor.pos_y)
 	ld d,a
-	ld a,(0cb80h+actor.pos_x)
+	ld a,(shots+actor.pos_x)
 	ld e,a
 	jr box_compare
 ; A61Bh. One collapse: zone, screen, packed point. The high nibble is Y
@@ -1701,10 +1701,10 @@ scroll_apply_write:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Step 0. Clears CB39h and stub_ptr, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and stub_a1, then goes to the next step.
+; AAB8h. Step 0. Clears cold_on and stub_ptr, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and stub_a1, then goes to the next step.
 scroll_00_start:
 	xor a
-	ld (0cb39h),a
+	ld (cold_on),a
 	ld hl,00000h
 	ld (stub_ptr),hl
 	ld hl,story_flags+(story_cold_cured>>3)
@@ -2258,7 +2258,7 @@ wipe_x_wrapped:
 	ld h,a
 	djnz wipe_block
 	ret
-; AED6h. Opens or runs the weapon menu, once a frame. Calls bar_tick and discard_check. menu_open of 1 jumps to weapon_menu_tick. Otherwise it clears CB52h and CB5Ch, blanks the screen, calls clear_marks, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. item_at_cursor with C 7 sets menu_item. Then weapon_count_show and weapon_caption, elev_colors_due is set and the screen is shown.
+; AED6h. Opens or runs the weapon menu, once a frame. Calls bar_tick and discard_check. menu_open of 1 jumps to weapon_menu_tick. Otherwise it clears drawn_weapon and throw_ready, blanks the screen, calls clear_marks, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. item_at_cursor with C 7 sets menu_item. Then weapon_count_show and weapon_caption, elev_colors_due is set and the screen is shown.
 weapon_menu_open:
 	call bar_tick
 	call discard_check
@@ -2268,7 +2268,7 @@ weapon_menu_check:
 	jp z,weapon_menu_tick
 	ld hl,drawn_weapon
 	ld (hl),000h
-	ld hl,0cb5ch
+	ld hl,throw_ready
 	ld (hl),000h
 	call vdp_wait
 	call screen_off
@@ -2296,7 +2296,7 @@ clear_marks:
 	ld hl,marks
 	ld bc,0003fh
 	jp fill_byte
-; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears CB52h, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, path_gfx and upload_sprites_0a, copies cell0 and cell1 to home_cell0 and shows the screen.
+; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears drawn_weapon, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, path_gfx and upload_sprites_0a, copies cell0 and cell1 to home_cell0 and shows the screen.
 equip_menu_open:
 	call bar_tick
 	call discard_check
@@ -2778,9 +2778,9 @@ item_forget:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; B2CBh. Item 0Ch. Refused with sfx_refuse when CB39h is 0. Otherwise it drops one at D664h, clears CB39h, sets story_cold_cured, clears story_cold_uncured and plays sfx_select.
+; B2CBh. Item 0Ch. Refused with sfx_refuse when cold_on is 0. Otherwise it drops one at D664h, clears cold_on, sets story_cold_cured, clears story_cold_uncured and plays sfx_select.
 item_0c_use:
-	ld a,(0cb39h)
+	ld a,(cold_on)
 	or a
 	jr z,use_refused_sound
 	ld a,(menu_item)
@@ -2790,7 +2790,7 @@ item_0c_use:
 	ld hl,0d664h
 	call c,item_exhausted
 	xor a
-	ld (0cb39h),a
+	ld (cold_on),a
 	ld hl,story_flags+(story_cold_cured>>3)
 	set 7-(story_cold_cured&7),(hl)
 	ld hl,story_flags+(story_cold_uncured>>3)
@@ -3020,7 +3020,7 @@ cell_pos_y_loop:
 	jr nz,cell_pos_y_loop
 	ld e,a
 	ret
-; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with sfx_refuse. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and load_handler, copies item7_option to CB24h, runs weapon_apply and closes the menu.
+; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with sfx_refuse. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and load_handler, copies item7_option to plastic_timer, runs weapon_apply and closes the menu.
 weapon_confirm:
 	ld c,007h
 	call item_at_cursor
@@ -3040,7 +3040,7 @@ weapon_confirm:
 	call save_held
 	call load_handler
 	ld a,(item7_option)
-	ld (0cb24h),a
+	ld (plastic_timer),a
 	call weapon_apply
 	ld a,(equipped_weapon)
 	jp menu_close
@@ -3055,7 +3055,7 @@ jt_weapon_gfx:
 	defw hdr_b030,raw_b1e6,room_0a,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or CB37h refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
+; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
@@ -3078,7 +3078,7 @@ weapon_veto:
 	ld a,(tile_kind)
 	and a
 	jr nz,veto_tile
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	and a
 	jr nz,veto_tile
 	ld a,(gfx_id)
@@ -3211,7 +3211,7 @@ load_handler:
 	cp 00bh
 	ret z
 	jp load_by_id
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, row_lock, in_car, near_id, in_jungle, tile_kind, CB37h, pager) picks the refuse_* label whose chain of refused ids applies.
+; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, row_lock, in_car, near_id, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
 equip_veto:
 	ld a,(menu_item)
 	cp 009h
@@ -3247,7 +3247,7 @@ equip_veto_free:
 	ld a,(tile_kind)
 	and a
 	jr nz,refuse_1_a_b
-	ld a,(0cb37h)
+	ld a,(on_swamp)
 	and a
 	jr nz,refuse_1_a_b
 	ld a,(pager_index)
@@ -3620,7 +3620,7 @@ item_index_add:
 	call add_hl_a
 	ld a,(hl)
 	ret
-; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at CB80h, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to draw_log_0a.
+; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at shots, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to draw_log_0a.
 menu_close:
 	or a
 	call nz,sfx_select
@@ -3724,7 +3724,7 @@ equip_mark_draw:
 	ld bc,00808h
 	ld de,03c94h
 	jp lmmm
-; B957h. Fills 60h bytes at CB80h with 0.
+; B957h. Fills 60h bytes at shots with 0.
 actors_clear:
 	ld hl,shots
 	ld bc,0005fh
@@ -3925,9 +3925,9 @@ discard_mark_9:
 	call mark_sprite_put
 	ld hl,sprite_color
 	jr mark_colors
-; BA86h. HL is the sprite attribute slot. C is F0h or F8h by the blink phase in CB4Dh. Calls put_sprite and put_edc.
+; BA86h. HL is the sprite attribute slot. C is F0h or F8h by the blink phase in discard_blink. Calls put_sprite and put_edc.
 mark_sprite_put:
-	ld a,(0cb4dh)
+	ld a,(discard_blink)
 	or a
 	ld c,0f0h
 	jr z,mark_sprite_put_b
@@ -3945,7 +3945,7 @@ mark_colors:
 	ld a,00bh
 	ld bc,0000fh
 	jp fill_with
-; BAA8h. HL is discard_mode. Counts CB4Ch down. Every 4 ticks it reloads it and flips bit 0 of CB4Dh.
+; BAA8h. HL is discard_mode. Counts discard_blink_wait down. Every 4 ticks it reloads it and flips bit 0 of discard_blink.
 blink_tick:
 	inc l
 	dec (hl)

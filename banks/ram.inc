@@ -72,13 +72,13 @@ expose_side:         equ 0xCB28
 ; ply_box and roll_da clip to it. class_tile counts it down to act_death.
 expose:              equ 0xCB29
 ; Phase inside act_crouch. crouch_input indexes jt_a3de with it.
-; 0 counts CB1Eh down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
+; 0 counts stoop_left down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
 ; dir sends it back to 1. begin_crouch stores 0. enter_crouch stores 2.
 ; A blocked crawl probe makes hold_walk fall into hold_reset, which stores 0.
 crouch_phase:        equ 0xCB2E
 ; Nonzero while the crouch pose is up. begin_crouch stores 1. The bank 0E
-; path that sets player_state to act_crouch stores 1. hold_end, drop_cb31,
-; and tick_2c clear it. try_nudge then probes with the long group.
+; path that sets player_state to act_crouch stores 1. hold_end, drop_crouched,
+; and drop_tick clear it. try_nudge then probes with the long group.
 ; pin_xy, the door waits, near_60, and weapon_veto_state all treat it as crouched.
 crouched:            equ 0xCB31
 ; Three tile bytes. probe_3 stores each open cell of the probe here,
@@ -152,7 +152,7 @@ sonar_radius:        equ 0xE235
 ; copies the background again, because those screens redrew the page.
 sonar_save:          equ 0xE236
 ; 1 once the square catches the player, or the remote missile or the mine
-; in the first CB80h slot. The alarm clears it.
+; in the first shots slot. The alarm clears it.
 sonar_hit:           equ 0xCA73
 ; Frames from that catch to the alarm. The catch stores 4.
 sonar_delay:         equ 0xCA74
@@ -230,7 +230,7 @@ brooch_hot:          equ 004h
 cell0:               equ 0xCA50
 cell1:               equ 0xCA51
 ; 0/1 flag on actor steps. Handler dispatch returns when it is set.
-; One path sets CB14h when it is set.
+; One path sets step_frame when it is set.
 busy:                equ 0xCB3C
 ; Points at an ld a,imm / jp 0C340h stub. sub_7c85h keeps it in step with HL.
 stub_ptr:            equ 0xCA19
@@ -264,7 +264,7 @@ anthem_done:         equ 0xC690
 ; and skips that soldier's step. spawn_ph and the phase-2 spawn return.
 ; In gfx_id 02h, actors_draw draws the attention pose. clear_anthem stores 0.
 anthem_hold:         equ 0xD443
-; Hotspot byte. scan_near stores a CBE0h record's first byte when the
+; Hotspot byte. scan_near stores a truck_doors record's first byte when the
 ; player faces up within 8 of its Y and 16 of its X. Nonzero takes
 ; near_back. That up-facing hit is a north-facing truck: near_take
 ; rebuilds, then places the player at AEh, 60h.
@@ -284,7 +284,7 @@ tick:                equ 0xCA03
 ; Codec step. go_93 dispatches h93_0 through h93_c on it.
 codec_step:          equ 0xD793
 ; Codec frequency index, 0 through 9. cap_9a climbs it and chg_9a redraws it.
-; chk_77 plays song 2Eh when it passes 8 on the way down.
+; freq_sound_check plays song 2Eh when it passes 8 on the way down.
 freq_idx:            equ 0xD79A
 ; Two BCD digits after the decimal of the codec frequency. show_91 draws
 ; this byte, then D791h, then the low nibble of D792h, from the right.
@@ -373,7 +373,7 @@ func_edge:           equ 0xCA09
 equipped_item:       equ 0xCB21
 ; Equipped weapon. Index of the 4-byte BCD record at D600h. 0 = none.
 ; Names are in weapon.inc. weapon_confirm copies menu_item here.
-; use_weapon (bank 2) dispatches held_handlers on it, 14 entries. IX is the CB80h slot.
+; use_weapon (bank 2) dispatches held_handlers on it, 14 entries. IX is the shots slot.
 ; h7_d stores the handgun. pin_handgun fills that same slot.
 ; clear_held leaves the handgun and the
 ; submachine gun selected, and clears any other id whose count is 0.
@@ -738,3 +738,79 @@ natasha_joined:      equ 0xD4F3  ; in_94 has run, so stop_3 does not start her e
 entry_dir_kept:      equ 0xD4F4  ; entry_dir as it was before the alert. up_gfx puts it back
 water_depth:         equ 0xD4F5  ; tile_kind up to 2, as it was when song 66h last played
 naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. drop_13 sets it
+
+; The rest of the CB00h page, in address order: how Snake moves and what he
+; does, the radio, scene 09h. The intro and particles_tick put slots over it.
+step_add_y:          equ 0xCB06  ; word added to pos_y_frac by this step (load_step)
+step_add_x:          equ 0xCB08  ; the same for pos_x_frac
+pad_dir:             equ 0xCB0C  ; dir the pad asks for, 0 for none. Among several keys the newest wins (read_pad)
+last_dir:            equ 0xCB0D  ; dir before set_moved. hold_walk and check_hold compare it to see a turn
+pad_held:            equ 0xCB10  ; the key pad_dir came from
+pad_held_before:     equ 0xCB11  ; the key held before that one, taken up again when the newer is let go
+turn_op_id:          equ 0xCB12  ; op_id kept while check_hold shows the turn
+pose_wait:           equ 0xCB18  ; frames left of the turn, and between the poses of the inch (step_alt)
+stand_wait:          equ 0xCB1A  ; frames without a step until step_frame goes back to 1
+punch_left:          equ 0xCB1D  ; frames left of the punch
+stoop_left:          equ 0xCB1E  ; frames left of the tuck, of standing up, or of setting something down
+throw_y:             equ 0xCB22  ; where the grenade or the gas comes down (aim_held)
+throw_x:             equ 0xCB23
+plastic_timer:       equ 0xCB24  ; item7_option as it was when the plastic explosive was chosen: 0 SWITCH, 1 TIMER
+throw_left:          equ 0xCB25  ; frames left of the throw, handler 8
+smoke_wait:          equ 0xCB26  ; the cigarettes: 80h frames of standing still, with a pose at 60h, 40h, 30h, 20h, and 10h
+smoke_pose:          equ 0xCB27  ; 0 none, 1 to 3
+crawl_range:         equ 0xCB2A  ; word: the pos_y range of the crawl span he is in
+drop_left:           equ 0xCB2C  ; frames left of the crouch after the drop on pager 0 screen 07h
+crawl_mode:          equ 0xCB2F  ; third byte of the span record. Picks the test in span_range
+wall_nudged:         equ 0xCB30  ; try_nudge has just pushed him back from a wall
+floor_sound:         equ 0xCB33  ; index into floor_sound_play: 0 the grating, 4 the sand, 5 the swamp, 6 the jungle
+floor_sounded:       equ 0xCB34  ; the sound of this step has played
+on_swamp:            equ 0xCB37  ; on the ground class_tile tests, sinking or not
+sink_wait:           equ 0xCB38  ; frames to the next pixel he sinks
+cold_on:             equ 0xCB39  ; Snake has caught the cold
+sneeze_wait:         equ 0xCB3A  ; word: frames of standing still to the next sneeze
+hurt_flash:          equ 0xCB3D  ; Snake flickers and takes no more damage
+hurt_flash_left:     equ 0xCB3E  ; frames left of it
+die_wait:          equ 0xCB40  ; handler 14h: Snake's life is gone, or kind_tank or kind_hamster touched him. Frames left of the step
+die_step:          equ 0xCB41  ; 0 spins, 1 falls, 2 waits
+walk_over:           equ 0xCB42  ; ends handler 17h, the walk an actor's script leads
+flame_mode:          equ 0xCB44  ; the lighter: 0 off, 1 a flicker, 2 the long flame with equip_spray
+flame_phase:         equ 0xCB45  ; of the long flame: 0 grows, 1 holds, 2 shrinks
+flame_len:           equ 0xCB46  ; sprites long, up to 4
+flame_wait:          equ 0xCB47  ; frames to its next change
+landing_pic:         equ 0xCB4A  ; picture and place of the landing (pos_5)
+discard_blink_wait:  equ 0xCB4C
+discard_blink:       equ 0xCB4D  ; which of the two mark patterns shows
+burn_wait:           equ 0xCB4E  ; frames to the next point of life lost in discard_mode
+crawl_crossed:       equ 0xCB50  ; he left the screen inside a span. The crouch starts once he is hidden
+sneeze_noise_due:    equ 0xCB51  ; the sneeze has played. The next pass makes the noise that guards hear
+pan_wait:            equ 0xCB53  ; frames before the binoculars take the next direction
+jolt_on:             equ 0xCB54  ; a hit by the kind 9 actor at D820h: Snake is drawn 8 pixels higher
+ammo_endless:        equ 0xCB55  ; after scene 07h: shots are not counted. The helicopter's coming ends it
+jolt_left:           equ 0xCB56  ; frames left of jolt_on
+car_bound:           equ 0xCB57  ; c1_j: the elevator is there and Snake has no green card (D69Ch), so pos_y stops at 50h
+slide_screens:       equ 0xCB5A  ; heights of the screen left to fall (slide_be)
+natasha_face_tick:   equ 0xCB5B  ; scene 05h: every eighth tick. Moves portrait 09h
+throw_ready:         equ 0xCB5C  ; throw_y and throw_x are set and the shot has not been made
+call_ends_itself:    equ 0xCB5D  ; the call of scene 09h: no button is needed at the end
+call_end_wait:       equ 0xCB5E  ; frames until it closes
+elev_running:        equ 0xCB5F  ; the elevator is between floors
+plastic_placed:      equ 0xCB60  ; set down in this press. use_held shows the stoop
+mine_placed:         equ 0xCB61  ; the same for a mine
+pan_moved:           equ 0xCB62  ; the binoculars show another screen than Snake's
+death_wait_left:     equ 0xCB63  ; word: frames until death_wait goes on to the continue menu. The interrupt counts it
+freq_noise_on:       equ 0xCB70  ; song 29h plays because the radio is on 140.66
+freq_settled:        equ 0xCB71  ; the digits have rolled to the end, so the frequency counts
+freq_66_heard:       equ 0xCB72  ; allows Campbell's 140.24 (id_24)
+bag_rations:         equ 0xCB73  ; rations found in trash bags in this zone. After three, bag_supply gives none
+helicopter_state:    equ 0xCB75  ; the last stand: 1 no more guards come, 2 none are left
+helicopter_due:      equ 0xCB76  ; Snake has fired the empty gun. scan_b starts scene 09h once no shot is in flight
+freq_sounded:        equ 0xCB77  ; one sound per roll of the digits
+heli_shot_on:        equ 0xCB78  ; scene 09h: the helicopter's fire is on the screen
+heli_shot_y:         equ 0xCB79
+heli_shot_x:         equ 0xCB7A
+heli_shot_step:      equ 0xCB7B  ; index into heli_shot_path. heli_shot_hits drops a guard at 4, 0Ah, and 11h
+heli_shot_wait:      equ 0xCB7C
+call_song_on:        equ 0xCB7D  ; the call has its own song. The area's comes back after a pause
+heli_scene_ready:    equ 0xCB7E  ; scene 09h, who is in place: bit 0 Snake, bit 1 Holly, bits 2 to 4 the guards
+area_music_kept:     equ 0xCB7F  ; area_music when the radio opened, compared when it closes
+truck_doors:         equ 0xCBE0  ; 8 records of 4: near_id, pos_y, pos_x (list_tab_bb13)

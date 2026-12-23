@@ -2715,7 +2715,7 @@ sonar_mark:
 	inc hl
 	ld (hl),004h
 	ret
-; B687h. The first CB80h slot, when it is the remote missile or the mine.
+; B687h. The first shots slot, when it is the remote missile or the mine.
 ; The point is pos_y minus 8 and pos_x plus 10h.
 sonar_shot:
 	ld a,(shots)
@@ -2726,7 +2726,7 @@ sonar_shot:
 sonar_shot_box:
 	call sonar_reach
 	ld c,a
-	ld hl,0cb80h+actor.pos_y
+	ld hl,shots+actor.pos_y
 	ld a,(hl)
 	sub 008h
 	ld e,a
@@ -2913,7 +2913,7 @@ beam_wipe_slot:
 	djnz beam_wipe_slot
 	ret
 ; B7C5h. Returns when phase or edge_id is set. Tests the player, then
-; the kind 6 or 8 actor at CB80h, against each live slot. Stops at the
+; the kind 6 or 8 actor at shots, against each live slot. Stops at the
 ; first empty slot. A hit does not return.
 beam_test:
 	ld a,(phase)
@@ -2939,7 +2939,7 @@ beam_test_slot:
 	add ix,de
 	djnz beam_test_slot
 	ret
-; B7EFh. Kind 8 or 6 at CB80h. The box is that actor's pos_y and pos_x
+; B7EFh. Kind 8 or 6 at shots. The box is that actor's pos_y and pos_x
 ; plus 10h, 10h by 10h.
 beam_actor:
 	ld a,(shots)
@@ -2948,7 +2948,7 @@ beam_actor:
 	cp 006h
 	ret nz
 beam_actor_box:
-	ld hl,0cb80h+actor.pos_y
+	ld hl,shots+actor.pos_y
 	ld a,(hl)
 	inc hl
 	inc hl
@@ -4132,7 +4132,7 @@ pg_0b:
 ; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
 ; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at
 ; 7FD2h. Both are mode 2 and call the drum bytes at 8026h and 8047h in bank
-; 12h. chk_70 plays it, through stub_29, when D790h is 66h. No word in the
+; 12h. freq_noise_check plays it, through stub_29, when D790h is 66h. No word in the
 ; ROM is BF93h, so this copy is not the one stream_next reads. Was tail_recs.
 song_29_tail:
 	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h

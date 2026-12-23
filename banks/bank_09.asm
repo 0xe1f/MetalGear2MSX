@@ -32,7 +32,7 @@ up_9:
 	ld hl,story_flags+(story_not_gliding>>3)
 	res 7-(story_not_gliding&7),(hl)
 	xor a
-	ld (0cb39h),a
+	ld (cold_on),a
 	ld a,00ah
 	call set_pager_09
 	ld a,001h
@@ -183,7 +183,7 @@ arm_96:
 	ld (hl),0ffh
 	ld hl,player_state
 	ld (hl),015h
-	ld hl,0cb0dh
+	ld hl,last_dir
 	ld a,001h
 	ld (hl),a
 	inc hl
@@ -271,21 +271,21 @@ scan_b:
 	ld (helicopter_wait),hl
 	ret
 scan_b_skip:
-	ld hl,0cb75h
+	ld hl,helicopter_state
 	ld a,(hl)
 	or a
 	jr nz,scan_b_skip2
 	ld (hl),001h
 scan_b_skip2:
 	call store_02_09
-	ld hl,0cb75h
+	ld hl,helicopter_state
 	ld a,(hl)
 	cp 002h
 	jr nz,scan_b_skip3
 	xor a
-	ld (0cb55h),a
+	ld (ammo_endless),a
 scan_b_skip3:
-	ld a,(0cb76h)
+	ld a,(helicopter_due)
 	or a
 	ret z
 	call any_6
@@ -317,7 +317,7 @@ any_6:
 	call kind_6
 	pop ix
 	ret
-; A241h. Carry when any of the six CB80h kinds is set.
+; A241h. Carry when any of the six shots kinds is set.
 kind_6:
 	ld ix,shots
 	ld b,006h
@@ -418,7 +418,7 @@ id2_b:
 	ld bc,00201h
 	call rec_8
 	jp draw_follower_a_09
-; A304h. pos_y in 94h..A3h and pos_x in 3Ch..64h arms E246h and jumps to A571h, which clears the six CB80h slots and the sprites.
+; A304h. pos_y in 94h..A3h and pos_x in 3Ch..64h arms E246h and jumps to A571h, which clears the six shots slots and the sprites.
 in_94:
 	ld a,(natasha_joined)
 	or a
@@ -530,7 +530,7 @@ low_a0:
 	call arm_40
 	ld a,003h
 	ld (0e246h),a
-	ld hl,0cb5bh
+	ld hl,natasha_face_tick
 	ld (hl),000h
 	call clr_60
 	jp stub_04
@@ -608,7 +608,7 @@ scr_12:
 	call clr_60
 	ld c,007h
 	jp arm_40
-; A47Dh. edge_id set returns. Pager 11h screen 5 with pos_y below 9Eh sets CB14h and calls arm_40 with C = 8.
+; A47Dh. edge_id set returns. Pager 11h screen 5 with pos_y below 9Eh sets step_frame and calls arm_40 with C = 8.
 no_edge:
 	ld a,(edge_id)
 	or a
@@ -646,7 +646,7 @@ arm_40:
 	ld a,005h
 	ld (seq_id),a
 	ret
-; A4B9h. Clears the six CB80h slots and 18h sprite bytes at DC04h.
+; A4B9h. Clears the six shots slots and 18h sprite bytes at DC04h.
 clr_60:
 	ld hl,shots
 	ld bc,0005fh
@@ -1022,7 +1022,7 @@ s6_4:
 	call grid_b9e7
 	call hold_8
 	jp inc_e1
-; A754h. Stores 4 at op_id, 1 at hold, and 8 at CB17h.
+; A754h. Stores 4 at op_id, 1 at hold, and 8 at pose_id.
 hold_8:
 	ld a,004h
 	ld (op_id),a
@@ -1122,7 +1122,7 @@ s6_b:
 	inc l
 	ld (hl),060h
 	jp inc_e1
-; A811h. E24Bh below 60h copies CB35h into player_state and op_id and advances E041h.
+; A811h. E24Bh below 60h copies resume_state into player_state and op_id and advances E041h.
 s6_c:
 	ld a,(0e24bh)
 	cp 060h
@@ -1456,14 +1456,14 @@ g4_f:
 	inc a
 	ld (0e249h),a
 	jp load_by_id
-; AA69h. Every eighth tick increments CB5Bh. E041h then selects one of thirty-two steps.
+; AA69h. Every eighth tick increments natasha_face_tick. E041h then selects one of thirty-two steps.
 go_5:
 	ld a,(tick)
 	and 007h
-	jr nz,nz_5b
-	ld hl,0cb5bh
+	jr nz,go_5_step
+	ld hl,natasha_face_tick
 	inc (hl)
-nz_5b:
+go_5_step:
 	ld a,(scene_step)
 	call dispatch_a
 	defw g5_0
@@ -1696,7 +1696,7 @@ g5_c:
 	ld hl,brooch_frame
 	ld (hl),002h
 	jp inc_5
-; AC35h. Copies CB35h into player_state and op_id, sets dir to 1, and advances E041h.
+; AC35h. Copies resume_state into player_state and op_id, sets dir to 1, and advances E041h.
 g5_d:
 	ld a,(resume_state)
 	ld (player_state),a
@@ -2125,7 +2125,7 @@ go_6:
 	defw g6_b
 	defw g6_c
 	defw g6_d
-; AF98h. Sets CB14h, stores 80h at E043h, advances E041h, and jumps to 6BE4h.
+; AF98h. Sets step_frame, stores 80h at E043h, advances E041h, and jumps to 6BE4h.
 g6_0:
 	ld a,001h
 	ld (step_frame),a
@@ -2524,7 +2524,7 @@ h7_d:
 	xor a
 	ld (scene_id),a
 	inc a
-	ld (0cb55h),a
+	ld (ammo_endless),a
 	ld hl,weapon_recs
 	ld bc,00000h
 	call put_3
@@ -2590,13 +2590,13 @@ h8_0:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B307h. Stores 0384h at helicopter_wait and clears E040h and CB76h.
+; B307h. Stores 0384h at helicopter_wait and clears E040h and helicopter_due.
 h8_1:
 	ld hl,00384h
 	ld (helicopter_wait),hl
 	xor a
 	ld (scene_id),a
-	ld (0cb76h),a
+	ld (helicopter_due),a
 	ret
 ; B315h. E041h selects one of fourteen steps.
 go_9:
@@ -2639,10 +2639,10 @@ inc_9:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B357h. Clears CB7Eh, stores 2 at DFD8h, and aims the E050h record.
+; B357h. Clears heli_scene_ready, stores 2 at DFD8h, and aims the E050h record.
 h9_3:
 	xor a
-	ld (0cb7eh),a
+	ld (heli_scene_ready),a
 	inc a
 	inc a
 	ld (follower_c),a
@@ -2679,7 +2679,7 @@ load_50:
 	jp pat_dc
 rec_50:
 	defb 0bfh,050h,000h,001h,000h,050h,000h,001h,000h,050h,000h,001h
-; B3A3h. Steps the four gates. CB7Eh of 1Fh stores 20h at E043h.
+; B3A3h. Steps the four gates. heli_scene_ready of 1Fh stores 20h at E043h.
 h9_4:
 	call step_58
 	call hold_1
@@ -2687,7 +2687,7 @@ h9_4:
 	call hold_3
 	call hold_4
 	call pat_dc
-	ld a,(0cb7eh)
+	ld a,(heli_scene_ready)
 	and 01fh
 	cp 01fh
 	ret nz
@@ -2696,7 +2696,7 @@ h9_4:
 	jr inc_9
 ; B3C4h. Every fourth tick walks pos_y toward 58h and pos_x toward 50h.
 step_58:
-	ld a,(0cb7eh)
+	ld a,(heli_scene_ready)
 	rra
 	ret c
 	ld a,(tick)
@@ -2747,16 +2747,16 @@ at_50:
 	ld a,050h
 	ld (pos_x),a
 got_50:
-	ld hl,0cb7eh
+	ld hl,heli_scene_ready
 	set 0,(hl)
 	ld a,002h
 	ld (dir),a
 	ld a,001h
 	ld (step_frame),a
 	ret
-; B436h. CB7Eh bit 1 returns. Otherwise it clamps DFDBh to 58h and DFDDh to 60h.
+; B436h. heli_scene_ready bit 1 returns. Otherwise it clamps DFDBh to 58h and DFDDh to 60h.
 hold_1:
-	ld a,(0cb7eh)
+	ld a,(heli_scene_ready)
 	bit 1,a
 	ret nz
 	ld a,(0dfdbh)
@@ -2766,7 +2766,7 @@ hold_1:
 	cp 060h
 	jr nz,y_60
 both_60:
-	ld hl,0cb7eh
+	ld hl,heli_scene_ready
 	set 1,(hl)
 	ld a,001h
 	ld (follower_c),a
@@ -2805,9 +2805,9 @@ lo_61:
 	cp 061h
 	ret nc
 	jr set_60
-; B48Fh. CB7Eh bit 2 returns. It steps the E050h record toward 80h, 34h.
+; B48Fh. heli_scene_ready bit 2 returns. It steps the E050h record toward 80h, 34h.
 hold_2:
-	ld a,(0cb7eh)
+	ld a,(heli_scene_ready)
 	bit 2,a
 	ret nz
 	ld ix,0e050h
@@ -2845,7 +2845,7 @@ set_34:
 	ld (0e050h),a
 	ld a,004h
 	ld (0e053h),a
-	ld hl,0cb7eh
+	ld hl,heli_scene_ready
 	set 2,(hl)
 	ret
 ; B4E6h. Pages bank 0C at 6000h, calls bank_0c.add_ks, and returns through bank 09.
@@ -2853,9 +2853,9 @@ call_fa:
 	call page_6000_0c
 	call bank_0c.add_ks
 	jp after_123_a000_09
-; B4EFh. CB7Eh bit 3 returns. It steps the E054h record toward Y 88h.
+; B4EFh. heli_scene_ready bit 3 returns. It steps the E054h record toward Y 88h.
 hold_3:
-	ld a,(0cb7eh)
+	ld a,(heli_scene_ready)
 	bit 3,a
 	ret nz
 	ld a,(0e054h)
@@ -2895,12 +2895,12 @@ set_88:
 	ld (0e054h),a
 	ld a,003h
 	ld (0e057h),a
-	ld hl,0cb7eh
+	ld hl,heli_scene_ready
 	set 3,(hl)
 	ret
-; B549h. CB7Eh bit 4 returns. E058h below 91h stores 90h and sets the bit.
+; B549h. heli_scene_ready bit 4 returns. E058h below 91h stores 90h and sets the bit.
 hold_4:
-	ld a,(0cb7eh)
+	ld a,(heli_scene_ready)
 	bit 4,a
 	ret nz
 	ld a,(0e058h)
@@ -2913,27 +2913,27 @@ hold_4:
 	ret nc
 	ld a,090h
 	ld (0e058h),a
-	ld hl,0cb7eh
+	ld hl,heli_scene_ready
 	set 4,(hl)
 	ret
-; B56Ch. Counts E043h down, then clears CB7Bh and stores 1 at CB7Ch.
+; B56Ch. Counts E043h down, then clears heli_shot_step and stores 1 at heli_shot_wait.
 h9_5:
 	call pat_dc
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	ld hl,0cb7bh
+	ld hl,heli_shot_step
 	ld (hl),000h
 	inc hl
 	ld (hl),001h
 	jp inc_9
-; B57Fh. CB78h clear fills DC10h with E0h and jumps to 6AEEh.
+; B57Fh. heli_shot_on clear fills DC10h with E0h and jumps to 6AEEh.
 h9_6:
 	call pat_dc
-	call step_7b_09
-	call spr_78_09
-	call pick_7b
-	ld a,(0cb78h)
+	call heli_shot_tick_09
+	call heli_shot_draw_09
+	call heli_shot_hits
+	ld a,(heli_shot_on)
 	or a
 	ret nz
 	ld hl,sprite_attr+010h
@@ -2944,10 +2944,10 @@ h9_6:
 	ld (0dfdeh),a
 	call inc_9
 	jp stub_91
-; B5A5h. CB7Bh of 4, 0Ah, or 11h clears E050h, E058h, or E054h
+; B5A5h. heli_shot_step of 4, 0Ah, or 11h clears E050h, E058h, or E054h
 ; and plays sfx_knockout.
-pick_7b:
-	ld a,(0cb7bh)
+heli_shot_hits:
+	ld a,(heli_shot_step)
 	ld hl,0e050h
 	cp 004h
 	jr z,clr_sl
@@ -3082,22 +3082,22 @@ wipe_68:
 	ld (radio_on),a
 	ld (text_key),a
 	ld (codec_sending),a
-	ld (0cb71h),a
-	ld (0cb77h),a
+	ld (freq_settled),a
+	ld (freq_sounded),a
 	ld (drawn_weapon),a
 	inc a
 	ld (elev_colors_due),a
 	ld (0e255h),a
 	ld (0d8a8h),a
 	ld a,(area_music)
-	ld (0cb7fh),a
-	ld hl,0cb5dh
+	ld (area_music_kept),a
+	ld hl,call_ends_itself
 	ld b,000h
 	ld a,(scene_id)
 	cp 009h
 	jr nz,e0_9
 	ld a,0c0h
-	ld (0cb5eh),a
+	ld (call_end_wait),a
 	ld b,001h
 e0_9:
 	ld (hl),b
@@ -3174,10 +3174,10 @@ frame_97:
 walk_82:
 	call go_93
 	call chk_be
-	call chk_70
+	call freq_noise_check
 	call show_90
 	call chg_9a
-	call chk_77
+	call freq_sound_check
 	ld a,(freq_idx)
 	cp 009h
 	jr c,past_9
@@ -3247,7 +3247,7 @@ rst_f2:
 	call redraw_09
 	call try_64
 	ld hl,area_music
-	ld a,(0cb7fh)
+	ld a,(area_music_kept)
 	cp (hl)
 	jp nz,end_8b
 	ld hl,radio_on
@@ -3650,16 +3650,16 @@ clr_dd:
 	ld (text_key),a
 	ld (0e220h),a
 	ret
-; BAB0h. CB70h set calls 6B12h. D7B1h of 5Ch clears codec_step, incoming_call,
+; BAB0h. freq_noise_on set calls 6B12h. D7B1h of 5Ch clears codec_step, incoming_call,
 ; and E255h. Holly's hangup reached 5Ch. freq_idx then counted from 9 to 0.
 h93_4:
 	xor a
-	ld (0cb71h),a
-	ld a,(0cb70h)
+	ld (freq_settled),a
+	ld a,(freq_noise_on)
 	or a
 	jr z,do_27
 	xor a
-	ld (0cb70h),a
+	ld (freq_noise_on),a
 	call stub_05
 do_27:
 	call wipe_b2
@@ -3675,7 +3675,7 @@ do_27:
 	inc a
 	ld (0d7b5h),a
 	ld (0d795h),a
-	ld hl,0cb7dh
+	ld hl,call_song_on
 	ld a,(hl)
 	or a
 	ret z
@@ -3799,7 +3799,7 @@ h93_5:
 	inc (hl)
 	call id_24
 	jp @rows_09
-; BBB6h. freq_frac of 24h, with CB72h set, sets story_freq_campbell_24 and stores 24h at D7A0h.
+; BBB6h. freq_frac of 24h, with freq_66_heard set, sets story_freq_campbell_24 and stores 24h at D7A0h.
 id_24:
 	ld a,(freq_frac)
 	cp 024h
@@ -3807,7 +3807,7 @@ id_24:
 	ld hl,story_flags+(story_freq_campbell_24>>3)
 	bit 7-(story_freq_campbell_24&7),(hl)
 	ret nz
-	ld a,(0cb72h)
+	ld a,(freq_66_heard)
 	or a
 	ret z
 	set 7-(story_freq_campbell_24&7),(hl)
@@ -3888,7 +3888,7 @@ h93_8:
 	cp 009h
 	ret c
 	inc a
-	ld (0cb71h),a
+	ld (freq_settled),a
 	ld hl,(codec_script)
 	call run_53
 	call inc_93
@@ -3925,17 +3925,17 @@ h93_a:
 	ld hl,codec_step
 	ld (hl),009h
 	ret
-; BC92h. text_key of 3, CB5Eh hitting 0, or a trigger stores 4 at codec_step.
+; BC92h. text_key of 3, call_end_wait hitting 0, or a trigger stores 4 at codec_step.
 ; opening_on set plays the F6 fade first. The opening call hung up on this step.
 ; Holly's call had opening_on clear, so it stored 4 with no fade.
 h93_b:
 	ld a,(text_key)
 	cp 003h
 	jr z,to_4b
-	ld a,(0cb5dh)
+	ld a,(call_ends_itself)
 	or a
 	jr z,key_a6
-	ld hl,0cb5eh
+	ld hl,call_end_wait
 	dec (hl)
 	jr z,to_4b
 	ret
@@ -4083,7 +4083,7 @@ cap_77:
 	ld a,009h
 store_9:
 	ld (hl),a
-	ld hl,0cb77h
+	ld hl,freq_sounded
 	ld a,(hl)
 	or a
 	ret nz
@@ -4305,17 +4305,17 @@ clr_d0:
 	xor a
 	ld (freq_frac),a
 	ret
-; BEDFh. CB70h or radio_on set returns. freq_idx of 1 plays sfx_freq.
+; BEDFh. freq_noise_on or radio_on set returns. freq_idx of 1 plays sfx_freq.
 ; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. near_take
-; plays that id too (sfx_transceiver_cutoff). Either step stores 1 at CB77h.
-chk_77:
-	ld a,(0cb70h)
+; plays that id too (sfx_transceiver_cutoff). Either step stores 1 at freq_sounded.
+freq_sound_check:
+	ld a,(freq_noise_on)
 	or a
 	ret nz
 	ld a,(radio_on)
 	or a
 	ret nz
-	ld hl,0cb77h
+	ld hl,freq_sounded
 	ld a,(freq_idx)
 	or a
 	jr z,zero_77
@@ -4339,18 +4339,18 @@ one_77:
 zero_77:
 	ld (hl),000h
 	ret
-; BF10h. freq_frac of 66h sets CB70h and plays song 29h through stub_29. 7 returns.
-chk_70:
+; BF10h. freq_frac of 66h sets freq_noise_on and plays song 29h through stub_29. 7 returns.
+freq_noise_check:
 	ld a,(story_flags+(story_freq_campbell_66>>3))
 	bit 7-(story_freq_campbell_66&7),a
 	ret z
 	ld a,(story_flags+(story_crevasse_crossed>>3))
 	bit 7-(story_crevasse_crossed&7),a
 	ret z
-	ld a,(0cb71h)
+	ld a,(freq_settled)
 	or a
 	ret z
-	ld hl,0cb70h
+	ld hl,freq_noise_on
 	ld a,(freq_frac)
 	cp 066h
 	jr z,set_70
@@ -4367,7 +4367,7 @@ set_70:
 	ret nz
 	ld a,001h
 	ld (hl),a
-	ld (0cb72h),a
+	ld (freq_66_heard),a
 	jp stub_29
 ; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and go_tick plays a song picked by tick. freq_idx then follows the
