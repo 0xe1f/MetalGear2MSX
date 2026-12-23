@@ -142,8 +142,27 @@ The live game still reads three of the flags: `CA3Ch` (`near_hold`,
 `boss_dot`), `CAAFh` (`page_seq` and others), and `E257h` (`end_48`). `clear_ca40`
 starts at `CA40h`, so `CA3Ch`-`CA3Fh` are outside the area a new game clears.
 
+A warp puts Snake at cell (1,7), (1,5) for pager `07h`, or (1,6) for `0Fh`,
+and keeps `pos_y` and `pos_x`. That cell is empty (`FFh`) in pagers `02h`,
+`05h`, `06h`, `0Bh`-`10h`, and `12h`. With the patched ROM in openMSX (Sony
+HB-F1XD), warping there did this:
+
+| key | pager | after the warp |
+|---|---|---|
+| `2` `5` `6` `B` `F` | `02h` `05h` `06h` `0Bh` `0Fh` | scrambled tiles, `scr` `FFh`. Keypad `8` steps to a real screen |
+| `E` | `0Eh` | the same. Keypad `4` steps to a real screen |
+| `C` `D` `G` | `0Ch` `0Dh` `10h` | the same. No keypad direction leaves. Another warp key does |
+| `I` | `12h` | the game moves on to cell (2,9), screen `03h`, and a conversation |
+
+The other ten warps land on a real screen. `J` starts a codec call there.
+None of the twenty hung.
+
 How certain: high on the code and on the keys, which are read off the MSX
-keyboard matrix. No trace has run with the byte patched.
+keyboard matrix. Run in openMSX from live play on the first screen: all
+twenty warps, `Z`, `X`, `INS`, `P`, `T`, `;`, keypad `8`, and `STOP` with
+`ESC`, `TAB`, and `HOME`. `Z` and `X` were checked on a few records only.
+`R`, `DEL`, `BS`, `^`, `:`, keypad `.`, and the paused `0`-`3`, up, and down
+were run only as `debug_menu` alone in a Z80 interpreter, not in the game.
 
 ## Tile lists at bank 28h 8135h and bank 2Ah 8097h
 
