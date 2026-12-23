@@ -43,7 +43,7 @@ up_9_skip:
 	ld a,004h
 	ld (player_state),a
 	xor a
-	ld (0d4eah),a
+	ld (glider_tick),a
 	call clr_dc0
 	call set_d0
 	jp hdr_ba0f
@@ -79,9 +79,9 @@ tick_d0:
 	or a
 	call nz,ret_09
 	jp two_7_09
-; A093h. Increments D4EAh. E1D1h selects one of four steps.
+; A093h. Increments glider_tick. E1D1h selects one of four steps.
 go_d1:
-	ld hl,0d4eah
+	ld hl,glider_tick
 	inc (hl)
 	ld a,(0e1d1h)
 	call dispatch_a
@@ -109,10 +109,10 @@ d1_0_loop:
 	ld hl,0e1d1h
 	inc (hl)
 	ret
-; A0C6h. Bit 5 of D4EAh picks B: FCh when set, 4 otherwise. HL is E1D3h.
+; A0C6h. Bit 5 of glider_tick picks B: FCh when set, 4 otherwise. HL is E1D3h.
 step_d3_flag:
 	ld hl,0e1d3h
-	ld a,(0d4eah)
+	ld a,(glider_tick)
 	rla
 	rla
 	rla
@@ -131,13 +131,13 @@ step_d3_m2:
 step_d2_p3:
 	ld b,003h
 	jr step_d2_set
-; A0E4h. B is FDh and HL is E1D2h. A set bit 0 of D4EAh returns; otherwise B is added to the byte at HL.
+; A0E4h. B is FDh and HL is E1D2h. A set bit 0 of glider_tick returns; otherwise B is added to the byte at HL.
 step_d2_m3:
 	ld b,0fdh
 step_d2_set:
 	ld hl,0e1d2h
 step_add:
-	ld a,(0d4eah)
+	ld a,(glider_tick)
 	rra
 	ret c
 	ld a,(hl)
@@ -420,7 +420,7 @@ id2_b:
 	jp draw_follower_a_09
 ; A304h. pos_y in 94h..A3h and pos_x in 3Ch..64h arms E246h and jumps to A571h, which clears the six CB80h slots and the sprites.
 in_94:
-	ld a,(0d4f3h)
+	ld a,(natasha_joined)
 	or a
 	ret nz
 	call gfx_18
@@ -436,7 +436,7 @@ in_94:
 	cp 065h
 	ret nc
 	xor a
-	ld (0d4e4h),a
+	ld (theme_7f_on),a
 	ld c,003h
 	call arm_40
 	ld a,(dir)
@@ -446,7 +446,7 @@ in_94:
 	ld hl,0e246h
 	ld (hl),a
 	ld a,001h
-	ld (0d4f3h),a
+	ld (natasha_joined),a
 	call blit_4c_09
 	call clr_60
 	jp inc_42_skip5
@@ -1640,7 +1640,7 @@ g5_a:
 	ld a,009h
 	call list_93e5_09
 	xor a
-	ld (0d4ech),a
+	ld (natasha_face),a
 	ld b,a
 	ld de,01018h
 	call portrait_arm_09
@@ -1649,7 +1649,7 @@ g5_a:
 	ld de,09018h
 	call portrait_arm_09
 	jp inc_5
-; ABE1h. Counts scene_music_wait down. E044h of 9 or 0Ah is stored at D4ECh.
+; ABE1h. Counts scene_music_wait down. E044h of 9 or 0Ah is stored at natasha_face.
 g5_b:
 	ld hl,scene_music_wait
 	ld a,(hl)
@@ -1664,13 +1664,13 @@ e4_0:
 	ld b,001h
 	ld a,(scene_line)
 	cp 009h
-	jr z,set_ec
+	jr z,natasha_face_set
 	inc b
 	cp 00ah
 	ret nz
-set_ec:
+natasha_face_set:
 	ld a,b
-	ld (0d4ech),a
+	ld (natasha_face),a
 	ret
 ; AC07h. Restores the C0h square, stores 1 at D698h and D674h, and stores 2 at brooch_frame. Clears frozen and climate.
 g5_c:

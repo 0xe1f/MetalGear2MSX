@@ -35,21 +35,21 @@ go_c1:
 	defw c1_h
 	defw c1_i
 	defw c1_j
-; A03Ah. elev_slot clear returns. D8CEh or edge_id set clears door_open and D4E9h.
+; A03Ah. elev_slot clear returns. D8CEh or edge_id set clears door_open and elev_doors_moving.
 gate_c2:
 	ld a,(elev_slot)
 	or a
 	ret z
 	ld a,(0d8ceh)
 	or a
-	jr nz,clr_49
+	jr nz,doors_stop
 	ld a,(edge_id)
 	or a
 	ret z
-clr_49:
+doors_stop:
 	xor a
 	ld (door_open),a
-	ld (0d4e9h),a
+	ld (elev_doors_moving),a
 	jp wipe_c
 ; A054h. elev_slot clear returns. Otherwise it clears D8CEh and jumps to 6C33h.
 c1_0:
@@ -103,7 +103,7 @@ slot_hl:
 	add a,b
 	ld hl,0dc80h
 	jp add_hl_a
-; A0B0h. Counts elev_wait down, stores 1 at D4E9h, and plays sfx_door.
+; A0B0h. Counts elev_wait down, stores 1 at elev_doors_moving, and plays sfx_door.
 c1_2:
 	ld hl,elev_wait
 	dec (hl)
@@ -111,10 +111,10 @@ c1_2:
 	call draw_button
 	call inc_c1
 	ld a,001h
-	ld (0d4e9h),a
+	ld (elev_doors_moving),a
 	call stamp_door
 	jp sfx_door
-; A0C6h. Adds 2 to door_open. At 10h it stores 40h at elev_wait and clears D4E9h.
+; A0C6h. Adds 2 to door_open. At 10h it stores 40h at elev_wait and clears elev_doors_moving.
 c1_3:
 	ld a,(door_open)
 	add a,002h
@@ -126,7 +126,7 @@ c1_3:
 	ld a,040h
 	ld (elev_wait),a
 	xor a
-	ld (0d4e9h),a
+	ld (elev_doors_moving),a
 	jr inc_c1
 ; A0E2h. A hit in the box calls tick_followers_07 and advances elev_step twice.
 c1_4:
@@ -158,7 +158,7 @@ miss_d:
 	ret nz
 	call inc_c1
 	ld a,001h
-	ld (0d4e9h),a
+	ld (elev_doors_moving),a
 	call restore_door
 	jp sfx_door
 ; A129h. Returns carry when dir is 1 and the position sits in the door_x box.
@@ -205,7 +205,7 @@ c1_5:
 	call slot_hl
 	xor a
 	ld (hl),a
-	ld (0d4e9h),a
+	ld (elev_doors_moving),a
 	ld (elev_step),a
 	ld (elev_slot),a
 	ret
@@ -429,7 +429,7 @@ wipe_c:
 	ld (elev_step),a
 	ld (elev_slot),a
 	inc a
-	ld (0d456h),a
+	ld (elev_shut),a
 	ld c,003h
 	jp clr_c_07
 ; A315h. A hit in the box stores 6 at elev_step. follow_mode set calls 8D75h.
@@ -715,7 +715,7 @@ stop_3:
 	ld a,(elev_slot)
 	cp 003h
 	ret nz
-	ld a,(0d4f3h)
+	ld a,(natasha_joined)
 	or a
 	ret nz
 	ld a,(story_flags+(story_natasha_met>>3))
@@ -1736,7 +1736,7 @@ nxt_ce:
 	ld c,00ch
 set_c:
 	xor a
-	call arm_e7
+	call hit_armor
 	ld a,(ix+000h)
 	and 07fh
 	cp 010h
@@ -1768,7 +1768,7 @@ k_16:
 	and a
 	jr nz,nxt_40
 	ld a,001h
-	ld (0d43fh),a
+	ld (pigeon_held),a
 	ld hl,story_flags+(story_pigeon_caught>>3)
 	set 7-(story_pigeon_caught&7),(hl)
 	ld hl,story_flags+(story_pigeon_loose>>3)
@@ -1780,10 +1780,10 @@ k_10:
 	jr nz,nxt_40
 arm_3c:
 	ld a,001h
-	ld (0d434h),a
+	ld (touch_talk_step),a
 	push ix
 	pop hl
-	ld (0d435h),hl
+	ld (touch_talk_actor),hl
 	ld (ix+021h),03ch
 	ret
 nz_8d:
@@ -1809,7 +1809,7 @@ nxt_28:
 	jr c,nxt_4d
 	ld c,004h
 	xor a
-	call arm_e7
+	call hit_armor
 nxt_4d:
 	exx
 	ld de,00040h
@@ -1817,12 +1817,12 @@ nxt_4d:
 	exx
 	djnz nxt_28
 	ret
-; AD57h. Walks the six slots at D460h when under_camo and D445h are clear.
+; AD57h. Walks the six slots at enemy_shots when under_camo and boss_debris_on are clear.
 hit_46:
 	ld a,(under_camo)
 	or a
 	ret nz
-	ld a,(0d445h)
+	ld a,(boss_debris_on)
 	and a
 	ret nz
 	call ply_box
@@ -1838,7 +1838,7 @@ nxt_6b:
 	jr nc,nxt_82
 	call c_a0
 	ld a,001h
-	call arm_e7
+	call hit_armor
 	call pop_c8
 nxt_82:
 	exx
@@ -1899,7 +1899,7 @@ not_6:
 	jr nc,do_ef
 	ld c,010h
 	xor a
-	call arm_e7
+	call hit_armor
 do_ef:
 	call ix_10
 	jr nxt_fd
@@ -1981,7 +1981,7 @@ nxt_61:
 	jr nc,nxt_7a
 	ld c,004h
 	xor a
-	call arm_e7
+	call hit_armor
 nxt_7a:
 	exx
 	ld de,00020h
@@ -2057,7 +2057,7 @@ nxt_db:
 	jr nc,nxt_03
 	ld c,004h
 	xor a
-	call arm_e7
+	call hit_armor
 do_00:
 	call dec_10
 nxt_03:
@@ -2132,7 +2132,7 @@ nxt_6e:
 	jr nc,nxt_80
 	ld c,012h
 	xor a
-	call arm_e7
+	call hit_armor
 nxt_80:
 	exx
 	ld de,00008h
@@ -2183,7 +2183,7 @@ not_0c:
 	jr nc,do_e1
 	ld c,010h
 	xor a
-	call arm_e7
+	call hit_armor
 do_e1:
 	call ix_10
 nxt_e4:
@@ -2410,10 +2410,10 @@ id_04:
 	ret nc
 	ld c,010h
 	xor a
-	jp arm_e7
-; B170h. Walks CE00h when D437h is clear. Kinds below 13h are the hits.
+	jp hit_armor
+; B170h. Walks CE00h when alt_guard_sprites is clear. Kinds below 13h are the hits.
 ce_37:
-	ld a,(0d437h)
+	ld a,(alt_guard_sprites)
 	or a
 	ret nz
 	call at_f8
@@ -2437,7 +2437,7 @@ nxt_7e:
 	jr nc,do_a4
 	ld c,006h
 	xor a
-	call arm_e7
+	call hit_armor
 do_a4:
 	call ix_10
 nxt_a7:
@@ -2638,11 +2638,11 @@ box_e0:
 	ld h,a
 	ld de,00810h
 	ret
-; B309h. Walks the two slots at D4C0h. A hit calls out_3_skip_07 with C of 18h.
-d4_2:
+; B309h. Walks the two slots at metal_gear_shots. A hit calls out_3_skip_07 with C of 18h.
+mg_shots_hit:
 	call ply_box
 	ret nz
-	ld ix,0d4c0h
+	ld ix,metal_gear_shots
 	ld b,002h
 nxt_13:
 	exx
@@ -2689,7 +2689,7 @@ scr_02:
 	call box_hit
 	ret nc
 	ld c,004h
-	call zero_e7
+	call hit_no_armor
 	ld a,(0cb54h)
 	or a
 	ret nz
@@ -2698,14 +2698,14 @@ scr_02:
 	ld a,009h
 	ld (0cb56h),a
 	ret
-; B371h. Stores 0 at D4E7h and joins the hit call.
-zero_e7:
+; B371h. Stores 0 at armor_helps and joins the hit call.
+hit_no_armor:
 	xor a
-	ld (0d4e7h),a
+	ld (armor_helps),a
 	jr do_dc
-; B377h. Stores A at D4E7h unless edge_id or busy is set.
-arm_e7:
-	ld (0d4e7h),a
+; B377h. Stores A at armor_helps unless edge_id or busy is set.
+hit_armor:
+	ld (armor_helps),a
 	ld a,(edge_id)
 	and a
 	ret nz
@@ -2738,7 +2738,7 @@ gate_3d:
 	ld a,(player_state)
 	cp 014h
 	ret z
-	ld a,(0d4e7h)
+	ld a,(armor_helps)
 	or a
 	jr z,no_3d
 	ld a,(equipped_item)
@@ -2916,12 +2916,12 @@ end_10:
 	ld (ix+001h),a
 	ld (ix+016h),000h
 	ld (ix+017h),004h
-; B4D5h. Clears D460h and D4C0h, then fills DC68h with E0h.
+; B4D5h. Clears enemy_shots and metal_gear_shots, then fills DC68h with E0h.
 clr_46:
 	ld hl,enemy_shots
 	ld bc,0005fh
 	call fill_byte
-	ld hl,0d4c0h
+	ld hl,metal_gear_shots
 	ld bc,0001fh
 	call fill_byte
 	ld hl,sprite_attr+068h
@@ -3522,7 +3522,7 @@ use_t:
 	jr z,ret_1
 	cp 008h
 	jr nz,not_08
-	ld a,(0d441h)
+	ld a,(natasha_away)
 	and a
 	jr nz,ret_1
 not_08:
@@ -3658,7 +3658,7 @@ take_d:
 	ld l,c
 	xor a
 	ret
-; BA1Dh. The D4C0h kind is set and its state is below 3.
+; BA1Dh. The metal_gear_shots kind is set and its state is below 3.
 alive_4:
 	ld a,(ix+000h)
 	and a
@@ -3673,7 +3673,7 @@ alive_4:
 idx_3:
 	ld hl,t_04
 	jr add_4
-; BA3Ah. The D460h kind is at least 3.
+; BA3Ah. The enemy_shots kind is at least 3.
 kind_46:
 	ld a,(ix+000h)
 	and a

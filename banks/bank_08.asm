@@ -1,17 +1,17 @@
 ; Bank 08 at A000h. page_a000_08 maps this window.
 
-; A000h. Increments D422h and dispatches the actor state.
-step_d422:
-	ld hl,0d422h
+; A000h. Increments desert_guard_tick and dispatches the actor state.
+desert_guard_run:
+	ld hl,desert_guard_tick
 	inc (hl)
 	ld a,(ix+001h)
 	call dispatch_a
 	defw st00_start,st01_unpack,st02_below_y,st03_blink,st04_gate,st05_advance,st06_probe,st07_back
 	defw bank_04_05.tick_w_far, bank_04_05.kept_wait, st0a_arm, st03_blink, st0c_restore, st0d_clear
-; A026h. Clears D422h, calls 08E37h with A of 1, and advances the state.
+; A026h. Clears desert_guard_tick, calls 08E37h with A of 1, and advances the state.
 st00_start:
 	xor a
-	ld (0d422h),a
+	ld (desert_guard_tick),a
 	inc a
 	call bank_04_05.anim_ph_08
 st_advance:
@@ -93,12 +93,12 @@ st06_probe:
 	call bank_04_05.bank_ba17
 	ld (ix+001h),00dh
 	ret
-; A0BBh. Clears D416h, stores 20h at D417h, and jumps to 0834Ch.
+; A0BBh. Clears guards_here, stores 20h at spawn_delay, and jumps to 0834Ch.
 st0d_clear:
 	xor a
-	ld (0d416h),a
+	ld (guards_here),a
 	ld a,020h
-	ld (0d417h),a
+	ld (spawn_delay),a
 	jp bank_04_05.drop_13
 ; A0C7h. Calls 08E37h with byte 1Eh and restores the saved bytes.
 st0c_restore:
@@ -278,24 +278,24 @@ step_b_run:
 	jp z,bank_04_05.kept_wait
 	call dispatch_a
 	defw b00_init,b01_gate,b02_wait,b03_wait,b04_save,b05_restore
-; A20Eh. Calls 08E37h with 3, clears byte 0Fh and D431h, and sets byte 2Ch.
+; A20Eh. Calls 08E37h with 3, clears byte 0Fh and beret_trail_left, and sets byte 2Ch.
 b00_init:
 	ld a,003h
 	call bank_04_05.anim_ph_08
 	xor a
 	ld (ix+00fh),a
-	ld (0d431h),a
+	ld (beret_trail_left),a
 	inc a
 	ld (ix+02ch),a
 	call expand_77ef
 b_advance:
 	inc (ix+001h)
 	ret
-; A225h. Calls 08100h. Z, or D431h set, continues into the position check.
+; A225h. Calls 08100h. Z, or beret_trail_left set, continues into the position check.
 b01_gate:
 	call bank_04_05.actor_cell
 	jr z,b01_probe
-	ld a,(0d431h)
+	ld a,(beret_trail_left)
 	and a
 	jr z,b01_clear_d300
 b01_probe:
@@ -324,14 +324,14 @@ b01_hit:
 	rrca
 	and 003h
 	inc a
-	ld (0d432h),a
+	ld (beret_trail_edge),a
 	ld a,(ix+019h)
 	cp 005h
 	ld a,02dh
-	jr nz,b01_set_d431
+	jr nz,b01_set_trail
 	ld a,001h
-b01_set_d431:
-	ld (0d431h),a
+b01_set_trail:
+	ld (beret_trail_left),a
 	jp expand_77ef
 b01_clear_d300:
 	xor a
@@ -533,10 +533,10 @@ step_c_run:
 	ld a,(ix+001h)
 	call dispatch_a
 	defw c0_init,c1_aim,c2_walk,c3_launch,c4_aim_vel,c5_fly
-; A413h. Clears D43Fh and the countdown bytes, then calls rand_2_to_5.
+; A413h. Clears pigeon_held and the countdown bytes, then calls rand_2_to_5.
 c0_init:
 	xor a
-	ld (0d43fh),a
+	ld (pigeon_held),a
 	ld (ix+00eh),a
 	ld (ix+00fh),a
 	ld (ix+00ch),a
@@ -593,7 +593,7 @@ c1_aim:
 	jr c,c1_walk
 	dec (ix+029h)
 	jr nz,c1_walk
-	ld a,(0d43fh)
+	ld a,(pigeon_held)
 	and a
 	ret nz
 	ld hl,0ce41h
@@ -807,7 +807,7 @@ c3_launch:
 	ld a,(ix+000h)
 	cp kind_pigeon_fast
 	jp z,c_advance
-	ld a,(0d43fh)
+	ld a,(pigeon_held)
 	and a
 	jr nz,c3_spawn
 	dec (ix+023h)
@@ -906,7 +906,7 @@ c3_spawn:
 	jr nz,c3_done
 	ld (iy+02eh),003h
 	ld a,001h
-	ld (0d402h),a
+	ld (actor_flags+2),a
 	ld hl,sprite_color+0c0h
 	ld bc,0000fh
 	ld a,00fh
@@ -1518,10 +1518,10 @@ seq2_end:
 	ret nz
 	ld (ix+001h),000h
 	ret
-; AB7Dh. IX comes from D435h. D434h minus 1 picks the handler.
+; AB7Dh. IX comes from touch_talk_actor. touch_talk_step minus 1 picks the handler.
 hold_run:
-	ld ix,(0d435h)
-	ld a,(0d434h)
+	ld ix,(touch_talk_actor)
+	ld a,(touch_talk_step)
 	dec a
 	call dispatch_a
 	defw hold_start,hold_wait_08,hold_release
@@ -1534,7 +1534,7 @@ hold_start:
 	call nz,face_player
 	call blit_16
 hold_next:
-	ld hl,0d434h
+	ld hl,touch_talk_step
 	inc (hl)
 	ret
 ; ABA4h. Calls 0620Bh and returns when that is NZ.
@@ -1542,7 +1542,7 @@ hold_wait_08:
 	call run_08
 	ret nz
 	jr hold_next
-; ABAAh. Returns unless input_edge is set, then restores byte 0Dh from byte 15h and clears D434h.
+; ABAAh. Returns unless input_edge is set, then restores byte 0Dh from byte 15h and clears touch_talk_step.
 hold_release:
 	ld a,(input_edge)
 	and a
@@ -1551,7 +1551,7 @@ hold_release:
 	ld a,(ix+015h)
 	ld (ix+00dh),a
 	xor a
-	ld (0d434h),a
+	ld (touch_talk_step),a
 	ret
 ; ABBDh. BC starts at 0202h and shrinks toward pos_y and pos_x.
 face_player:
@@ -2464,7 +2464,7 @@ list_tab_b9fd:
 	defw list_tab_ba37,list_tab_ba37,list_tab_ba5f,list_tab_ba37,00000h,00000h,00000h,list_tab_ba57
 	defw list_tab_ba5b,list_tab_ba6f,list_tab_ba53,list_tab_ba73,list_tab_ba6b,list_tab_ba6b,list_tab_ba69,list_tab_ba4f
 	defw list_tab_ba4f
-; BA2Fh. Kind 1 with D437h set.
+; BA2Fh. Kind 1 with alt_guard_sprites set.
 list_tab_ba2f:
 	defw list_bb35,list_bb3e,list_bab2,list_bab5
 list_tab_ba37:
@@ -2813,7 +2813,7 @@ ride_to_exterior:
 	jp set_pager_08
 ; BDD3h. Room 32's ride. Clears gfx_id, sets cell (3, 8) and (40h, 90h),
 ; which is inside the tower rear screen 09 belt, and switches to that zone.
-; Then stores Y 30h, X 0Ch and dir 4 at the spawn point D418h.
+; Then stores Y 30h, X 0Ch and dir 4 at the spawn point entry_pos.
 ride_to_rear:
 	xor a
 	ld (gfx_id),a
@@ -2828,9 +2828,9 @@ ride_to_rear:
 	ld a,zone_tower_rear
 	call set_pager_08
 	ld hl,00c30h
-	ld (0d418h),hl
+	ld (entry_pos),hl
 	ld a,004h
-	ld (0d41eh),a
+	ld (entry_dir),a
 	ret
 ; BDFAh. Flips bit 0 of DFD2h every 8 ticks.
 cutscene_flip_frame:

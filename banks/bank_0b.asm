@@ -628,7 +628,7 @@ spawn_60:
 	ld hl,act_b
 	ld bc,0000bh
 	ldir
-	ld hl,0d4e8h
+	ld hl,lift_object_sounded
 	ld (hl),000h
 	ld a,r
 	ld hl,tick
@@ -706,13 +706,13 @@ wait_8a:
 	xor a
 	ld (0e060h),a
 	ret
-; A54Ah. Adds the velocity. At Y 34h, with D4E8h clear, sets that byte and jumps to 6C8Bh.
+; A54Ah. Adds the velocity. At Y 34h, with lift_object_sounded clear, sets that byte and jumps to 6C8Bh.
 land_34:
 	call add_xy
 	ld a,(0e063h)
 	cp 034h
 	ret c
-	ld hl,0d4e8h
+	ld hl,lift_object_sounded
 	ld a,(hl)
 	or a
 	ret nz
@@ -1661,12 +1661,12 @@ probe_c:
 	call map_blocked_0b
 	pop bc
 	ret
-; AC10h. Clears the actor, CB52h, and D44Fh, then jumps to 6A6Bh.
+; AC10h. Clears the actor, CB52h, and mouse_noticed, then jumps to 6A6Bh.
 off_8:
 	xor a
 	ld (ix+000h),a
 	ld (drawn_weapon),a
-	ld (0d44fh),a
+	ld (mouse_noticed),a
 	jp stub_04
 ; AC1Dh. HL is pos_y and pos_x plus the off_h word for byte 0Bh.
 cell_h:

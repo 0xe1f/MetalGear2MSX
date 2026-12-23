@@ -78,7 +78,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `step_d500` reloads the 8 slots at `D500h` and steps each one.
 - `gfx_idx` pages bank `38` and splits the `gfx_id` byte at `0BE63h` into `idx0` and `idx1`.
 - `show_list` clears an 8 by 8 at (0, `E0h`) on page 2 and draws the selected `6E4Dh` records.
-- `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `D800h`, `D460h`, `CB80h`, `CC00h`), `mark` (`DF80h`), and `f800rec` (walked from `BF0Ah`).
+- `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `D800h`, `enemy_shots` (`D460h`), `CB80h`, `CC00h`), `mark` (`DF80h`), and `f800rec` (walked from `BF0Ah`).
 - Named actor fields are `kind`, `state`, the `pos_y`/`pos_x` words, the `dpos0`/`dpos1` words, `cell0`/`cell1`, `move`, `frame`, `timer`, `wait`, and the `kept_*` / `saved_*` snapshot. The other actor bytes are still `field_xx`.
 - `pin` is the 4-byte slot at `D7C0h`.
 - `beam` is the 8-byte infrared slot at `E280h`.
@@ -120,7 +120,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `copy_f800` reverses the two halves of a `20h`-byte row.
 - `unpack_670e` unpacks `670Eh` to `FA00h` and `6A29h` to `FF80h`.
 - `clear_c0` is an HMMV of `C0h` by `C0h`, color 0.
-- `rebuild_0` stores 0 in `D440h` and rebuilds the screen.
+- `rebuild_0` stores 0 in `came_by_door` (`D440h`) and rebuilds the screen.
 - `rebuild_1` stores 1.
 - `rebuild_gfx_0` is that rebuild when it also calls `gfx_apply`.
 - `show_room` draws the frame, loads the map, and draws it on `vram_page`.
@@ -131,7 +131,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `pack_blocked` packs the 24 by 24 map into `E900h`, one bit per cell.
 - `pack_screens` copies `29h` bytes of that pack for each screen of the current `gfx_id`.
 - `actors_draw_far` pages bank `04` at `8000h`, bank `0C` at `6000h`, and bank `38` at `A000h`, then calls `07DDCh`.
-- `active_6e4` calls `06E4Fh` when `equipped_item` is 8 and `06E4Bh` otherwise, unless the pager is `12h`, `gfx_id` is `29h`, or `D433h` is set.
+- `active_6e4` calls `06E4Fh` when `equipped_item` is 8 and `06E4Bh` otherwise, unless the pager is `12h`, `gfx_id` is `29h`, or `forest_lost` (`D433h`) is set.
 - `set_colors` walks a palette list and sets each entry from its two color bytes.
 - `rect` draws a rectangle from X, Y, width, height, color, and page.
 - `swap_bc` exchanges `BC` bytes between `HL` and `DE`.
@@ -236,7 +236,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `pin_04` calls `try_pin` and returns through banks 1–3 and pair `04`.
 - Six callers page pair `04` and return through bank `07`.
 - `go_8e_0e` and `go_8e_09` call `go_8e`, which loads `8Eh` and does not return.
-- `wipe_slots` zeros the `CE2Eh` records and the `D460h` block.
+- `wipe_slots` zeros the `CE2Eh` records and the `enemy_shots` (`D460h`) block.
 - `cell_byte` reads the `D900h` byte for `cell0` and `cell1`.
 - `which_stub` returns a stub address in `HL`.
 - `probe_3` tests three cells around `pos_y` and `pos_x`.
@@ -346,6 +346,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 1,440 direct operands and 900 pointer loads. The `CAxxh` page is done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are `D4xxh`, the scene bytes at `D700h`-`D71Fh`, and `CBxxh`.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 1,210 direct operands and 860 pointer loads. The `CAxxh` and `D4xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are `CBxxh`, the scene bytes at `D700h`-`D71Fh`, and `D8xxh`.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

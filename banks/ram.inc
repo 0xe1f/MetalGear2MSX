@@ -436,7 +436,7 @@ paused:              equ 0xCAC0
 page_span:           equ 0xD455
 ; HMMM or LMMM command byte, saved across the tile-address call.
 blit_cmd:            equ 0xCA1B
-; Counted down before a spawn at D418h. Zero skips the spawn.
+; Counted down before a spawn at entry_pos. Zero skips the spawn.
 ; Set to 2, or to 0 when phase is 0. A value of 1 is kept.
 spawn_left:          equ 0xD41A
 ; Starts equal to spawn_left. Counted down while phase is 1.
@@ -455,7 +455,7 @@ noise_x:             equ 0xD41D
 ; draw_map stores 0. noise_tick counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
 noise_wait:          equ 0xD446
-; 1 while the mark box at D458h is up. box_new and bc_go set it.
+; 1 while the mark box at mark_box_rec is up. box_new and bc_go set it.
 ; box_run and draw_map clear it. b00 holds seq_id at 9 until it clears.
 box_on:              equ 0xCA28
 ; Nonzero while the pack is being emptied. clr_bcd (bank 06) sets it to 1 and clears most item records.
@@ -551,7 +551,7 @@ plastics:            equ 0xCC00  ; 8 slots of 10h, the plastic explosives in pla
 mines:               equ 0xCC80  ; 16 slots of 8, the land mines
 actors:              equ 0xCE00  ; 18h slots of 40h, the guards and people
 beam_actors:         equ 0xD300  ; 4 slots of 40h that spawn_go fills: the guards an alert sends
-actor_flags:         equ 0xD400
+actor_flags:         equ 0xD400  ; 16h bytes, one per sprite pair slot from sprite_attr+28h: 1 while an actor or a shot holds it
 enemy_shots:         equ 0xD460  ; 6 slots of 10h
 doors:               equ 0xD500  ; 8 slots of 10h
 weapon_recs:         equ 0xD600  ; 14 records of 4: owned, then the BCD count
@@ -629,7 +629,7 @@ in_jungle:           equ 0xCA9B  ; tower rear screens 0Bh, 0Ch, 10h, and 11h, Pr
 text_box_pos:        equ 0xCAA1  ; Y, X of the hidden page where blit_go kept what the text box covers
 speaker_id:          equ 0xCAA3  ; who is talking, a speaker_* id
 pickup_box_on:       equ 0xCAA8  ; the box naming a picked-up item is open
-radar_jam_room:      equ 0xCAA9  ; mark_radar_jam: 1 on the Zanzibar rear screens at cell0 1 to 3, cell1 5 and 6, while D430h is below 2
+radar_jam_room:      equ 0xCAA9  ; mark_radar_jam: 1 on the Zanzibar rear screens at cell0 1 to 3, cell1 5 and 6, while beret_trail is below 2
 diving:              equ 0xCAAA  ; Snake is under the water. toggle_diving
 stinger_sprite_skip: equ 0xCAAB  ; leaves the stinger's sprite undrawn for one frame when st2 moves it to another cell
 radar_pointer_on:    equ 0xCAAC  ; the opening call points at the radar with a blinking sprite
@@ -679,3 +679,62 @@ tile_rows_wait:      equ 0xCA35
 tile_rows_delay:     equ 0xCA36  ; reloads tile_rows_wait
 tile_rows_col:       equ 0xCA37  ; tiles drawn in this row
 intro_fade_left:     equ 0xCA38  ; steps left of fade_pal and tick_38
+
+; The D400h page, in address order: the alert, the forest chase, doors, themes.
+guards_here:         equ 0xD416  ; guards after Snake on this screen: walk_ce counts them, spawn_go adds one, zero_kind takes one off
+spawn_delay:         equ 0xD417  ; frames before the first guard comes in on a new screen
+entry_pos:           equ 0xD418  ; Y, X where Snake came onto this map screen. The guards after him come in there
+entry_dir:           equ 0xD41E  ; dir he came in by. seek_cell puts the edge it picked here
+desert_guard_wait:   equ 0xD420  ; frames to the next kind_guard_desert (arm_0b)
+desert_guard_tick:   equ 0xD422  ; counts frames for his bob (k_0b)
+actors_armed:        equ 0xD424  ; records of the screen's spawn list now in actors
+alert_losses:        equ 0xD425  ; guards lost in this alert. phase_up ends the alert when it reaches alert_quota
+alert_guards:        equ 0xD426  ; guards this alert has used. One who only leaves the screen is given back (guard_left)
+alert_quota:         equ 0xD427  ; how many the alert may use: a base for the rank plus the guards on the screen (count_ce)
+search_cell:         equ 0xD428  ; cell0, cell1 where phase 1 began. ph_1 ends it two cells away
+search_over:         equ 0xD42A  ; the countdown has run out: guards walk off and ph_1 clears phase
+search_left:         equ 0xD42B  ; word, the phase 1 countdown. The panel shows an eighth of it
+box_checked:         equ 0xD42E  ; a guard on this screen has stopped to look at the cardboard box
+beret_trail:         equ 0xD430  ; following the green beret: 0 no, 1 he is ahead, 2 the forest is crossed
+beret_trail_left:    equ 0xD431  ; frames left to follow him to the next screen
+beret_trail_edge:    equ 0xD432  ; edge_id he left by. room_7 compares Snake's
+forest_lost:         equ 0xD433  ; Snake is on the screen that repeats (screen_7af8) until he leaves by the left or down
+touch_talk_step:     equ 0xD434  ; hold_run: 0 none, 1 to 3 the talk with a child or the pigeon Snake touched
+touch_talk_actor:    equ 0xD435  ; word, that actor
+alt_guard_sprites:   equ 0xD437  ; gfx 01h was loaded with unpack_cell's patterns: kind_guard takes list_tab_ba2f, and ce_37 skips the actors
+shot_offset:         equ 0xD43C  ; word, X and Y from the actor to the muzzle, X in the high byte
+spawn_tick:          equ 0xD43E  ; spaces the guards sent in. FFh sends the first at once
+pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 ration out. c0_init clears it
+came_by_door:        equ 0xD440  ; how this screen was entered: 0 over an edge, 1 by a door, a truck, or a rebuild. Picks entry_pos or room_entry_pos
+natasha_away:        equ 0xD441  ; kind_guard_4f02 has gone through her door: not drawn, no dot, and the door of kind 0Ch opens
+spawn_blocked:       equ 0xD444  ; no edge had room for a guard
+boss_debris_on:      equ 0xD445  ; the six pieces of seed_46 use enemy_shots, so shots neither move nor hit
+room_entry_pos:      equ 0xD447  ; entry_pos for a room (gfx_id set)
+room_entry_dir:      equ 0xD449
+entry_door:          equ 0xD44A  ; flag index of the door Snake came by, FFh for none. Guards cannot follow through a shut one (kind_ff)
+mouse_noticed:       equ 0xD44F  ; the Jerry 2: 1 a guard has seen it, 2 one is going to it
+ray_to_mouse:        equ 0xD450  ; ray_hit's target: 0 Snake, 1 the mouse at shots
+truck_guards_left:   equ 0xD451  ; guards still to come out of the truck after Snake. back_pos stores guards_here
+truck_exit_pos:      equ 0xD452  ; word, where they come out
+desert_guard_arm:    equ 0xD454  ; frames from the wait's end until arm_0b places him
+elev_shut:           equ 0xD456  ; the elevator on this screen has closed, so no guard comes from the entry
+mark_box_rec:        equ 0xD458  ; the box over an actor or a figure: type, wait, Y, X, cell0, cell1. Bit 6 of the type is set once it is drawn
+metal_gear_shots:    equ 0xD4C0  ; 2 slots of 10h, what scroll_obj_place fires in the Metal Gear fight
+theme_80_on:         equ 0xD4E2  ; which_stub: song 80h plays here instead of the area's
+theme_7d_on:         equ 0xD4E3  ; the same for song 7Dh. mark_told_marv_czech ends it
+theme_7f_on:         equ 0xD4E4  ; the same for song 7Fh. in_94 ends it when Natasha joins
+mine_dots_staged:    equ 0xD4E5  ; stage_mines: mine_dot draws on the hidden page only
+probe_wide:          equ 0xD4E6  ; probe_bit: 0 fills bits 0 and 1, otherwise bits 2 and 3
+armor_helps:         equ 0xD4E7  ; gate_3d: the body armor halves this hit
+lift_object_sounded: equ 0xD4E8  ; song 61h has played for the object falling off the B2 lift
+elev_doors_moving:   equ 0xD4E9  ; doors_scan_active waits while it is set
+glider_tick:         equ 0xD4EA  ; the hang glider flight: bit 0 halves its speed, bit 5 swings it
+theme_at_once:       equ 0xD4EB  ; set_stub changes the theme after 1 frame, not B4h
+natasha_face:        equ 0xD4EC  ; scene 05h: 1 or 2 fixes portrait 09h on frame 0 or 1
+fox_theme_due:       equ 0xD4F0  ; a CONTINUE at Grey Fox: ca5 plays song 89h
+door_used:           equ 0xD4F1  ; a door was entered in this frame, so the edges are not tested
+running_man_door_gone: equ 0xD4F2  ; he is beaten: the door of room 29h screen 02h is not loaded until he has spoken
+natasha_joined:      equ 0xD4F3  ; in_94 has run, so stop_3 does not start her elevator scene
+entry_dir_kept:      equ 0xD4F4  ; entry_dir as it was before the alert. up_gfx puts it back
+water_depth:         equ 0xD4F5  ; tile_kind up to 2, as it was when song 66h last played
+naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. drop_13 sets it

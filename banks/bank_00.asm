@@ -2824,7 +2824,7 @@ gfx_cell:
 	ld c,001h
 gfx_store:
 	ld a,c
-	ld (0d437h),a
+	ld (alt_guard_sprites),a
 	pop de
 gfx_second:
 	ld a,d
@@ -3455,21 +3455,21 @@ rev_f800:
 	add hl,bc
 	ld c,(ix+f800rec.count)
 	jp vram_rev
-; Store 0 in D440h, then rebuild the screen.
+; Store 0 in came_by_door, then rebuild the screen.
 rebuild_0:
 	xor a
 	jr rebuild
-; Store 1 in D440h, then rebuild the screen.
+; Store 1 in came_by_door, then rebuild the screen.
 rebuild_1:
 	ld a,001h
 ; D8A4h takes the short path. Pager 7 in the cell window takes room_7.
 ; Otherwise load the map, refresh, flip the page, and set the phase counts.
 rebuild:
-	ld (0d440h),a
+	ld (came_by_door),a
 	ld a,(b3_arrival)
 	and a
 	jp nz,rebuild_alt
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
 	jr nz,rebuild_skip
 	call set_screen
@@ -3478,7 +3478,7 @@ rebuild:
 	call pager_from_screen
 	jr rebuild_go
 rebuild_skip:
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	cp 002h
 	jr z,rebuild_go
 	ld a,(pager_index)
@@ -3582,8 +3582,8 @@ rebuild_store:
 	call bank_0a.roadblock_show
 	call bank_0a.cycle_save
 	jp page_123
-; Clamp pos_y and pos_x. Store dir at D4F4h.
-; D440h clear uses D418h and D41Eh. Any other value uses D447h and D449h.
+; Clamp pos_y and pos_x. Store dir at entry_dir_kept.
+; came_by_door clear uses entry_pos and entry_dir. Any other value uses room_entry_pos and room_entry_dir.
 save_pos:
 	ld a,(pos_y)
 	call clamp_pos_y
@@ -3591,17 +3591,17 @@ save_pos:
 	ld a,(pos_x)
 	call clamp_pos_x
 	ld e,b
-	ld a,(0d440h)
+	ld a,(came_by_door)
 	and a
 	ld a,(dir)
-	ld (0d4f4h),a
+	ld (entry_dir_kept),a
 	jr nz,save_pos_1
-	ld hl,0d418h
-	ld (0d41eh),a
+	ld hl,entry_pos
+	ld (entry_dir),a
 	jr save_pos_xy
 save_pos_1:
-	ld hl,0d447h
-	ld (0d449h),a
+	ld hl,room_entry_pos
+	ld (room_entry_dir),a
 save_pos_xy:
 	ld (hl),d
 	inc hl
@@ -3734,14 +3734,14 @@ fill_other:
 	call page_123
 	exx
 	ret
-; Pager 7. D433h set rejoins through room_7_back.
-; A matching edge with cell0 of 4 or more marks D430h and returns to the rebuild.
+; Pager 7. forest_lost set rejoins through room_7_back.
+; A matching edge with cell0 of 4 or more marks beret_trail and returns to the rebuild.
 ; Anything else loads the 9EE4h map.
 room_7:
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
 	jp nz,room_7_back
-	ld hl,0d431h
+	ld hl,beret_trail_left
 	ld a,(hl)
 	and a
 	jr z,map_9ee4
@@ -3753,13 +3753,13 @@ room_7:
 	cp 004h
 	jr c,room_7_done
 	ld a,002h
-	ld (0d430h),a
+	ld (beret_trail),a
 	push hl
 	ld hl,story_flags+(story_forest_crossed>>3)
 	set 7-(story_forest_crossed&7),(hl)
 	res 7-(story_forest_ahead&7),(hl)
 	ld a,001h
-	ld (0d4e3h),a
+	ld (theme_7d_on),a
 	ld hl,stub_7d
 	ld (stub_ptr),hl
 	ld a,0b4h
@@ -3770,13 +3770,13 @@ room_7_done:
 	dec hl
 	ld (hl),000h
 	jp rebuild_go
-; Clear D430h when D433h is 0, then fill CC00h, snap to 88h,
+; Clear beret_trail when forest_lost is 0, then fill CC00h, snap to 88h,
 ; and draw the screen at 9EE4h.
 map_9ee4:
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
 	jr nz,map_9ee4_go
-	ld hl,0d430h
+	ld hl,beret_trail
 	ld a,(hl)
 	and a
 	ld (hl),000h
@@ -3785,7 +3785,7 @@ map_9ee4_go:
 	xor a
 	ld (beam_actors),a
 	inc a
-	ld (0d433h),a
+	ld (forest_lost),a
 	ld hl,plastics
 	ld bc,0007fh
 	call fill_byte
@@ -3816,27 +3816,27 @@ snap_88_1:
 map_18:
 	call page_triplet_18
 	jr map_draw
-; Clear D433h and screen_id, set cell0 to 0501h, and rejoin the rebuild.
+; Clear forest_lost and screen_id, set cell0 to 0501h, and rejoin the rebuild.
 room_7_back:
 	ld a,(edge_id)
 	sub 002h
 	cp 002h
 	jr nc,map_9ee4
 	xor a
-	ld (0d433h),a
+	ld (forest_lost),a
 	ld (screen_id),a
 	ld hl,00501h
 	ld (cell0),hl
 	jp rebuild_go
-; Store 0 in D440h, then rebuild with gfx_apply.
+; Store 0 in came_by_door, then rebuild with gfx_apply.
 rebuild_gfx_0:
 	xor a
 	jr rebuild_gfx
-; Store 1 in D440h, then rebuild with gfx_apply.
+; Store 1 in came_by_door, then rebuild with gfx_apply.
 rebuild_gfx_1:
 	ld a,001h
 rebuild_gfx:
-	ld (0d440h),a
+	ld (came_by_door),a
 	call set_screen
 rebuild_gfx_go:
 	call phase_refresh
@@ -4080,7 +4080,7 @@ draw_map:
 	ld c,000h
 draw_map_cells:
 	xor a
-	ld (0d458h),a
+	ld (mark_box_rec),a
 	ld (box_on),a
 	ld (noise_wait),a
 	ld hl,cell_map
@@ -4437,7 +4437,7 @@ hide_sprites:
 	call fill_byte
 	call set_counts
 	jp sprites_on
-; spawn_left and phase_wait become 2. D416h and D426h become C.
+; spawn_left and phase_wait become 2. guards_here and alert_guards become C.
 ; scan_empty is cleared. This entry clears C first.
 ; set_counts_c keeps the caller's C.
 set_counts:
@@ -4447,13 +4447,13 @@ set_counts_c:
 	ld (spawn_left),a
 	ld (phase_wait),a
 	ld a,c
-	ld (0d416h),a
-	ld (0d426h),a
+	ld (guards_here),a
+	ld (alert_guards),a
 	xor a
 	ld (scan_empty),a
 	ret
 ; Clear the play state. pager_index becomes screen_id with bit 7 cleared.
-; Pager 1 clears D430h, and pager 7 clears phase, unless D430h is 2 or more.
+; Pager 1 clears beret_trail, and pager 7 clears phase, unless beret_trail is 2 or more.
 ; C is the old pager for open_pager.
 pager_from_screen:
 	call reset_play
@@ -4463,14 +4463,14 @@ pager_from_screen:
 	and 07fh
 	ld (hl),a
 	ld b,a
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	cp 002h
 	jr nc,pager_from_go
 	ld a,b
 	dec a
 	jr nz,pager_from_7
 	xor a
-	ld (0d430h),a
+	ld (beret_trail),a
 	jr pager_from_go
 pager_from_7:
 	ld a,b
@@ -4505,7 +4505,7 @@ open_pager_go:
 	call page_a000_0f
 	call bank_0f.flags_reset
 	call page_123
-; Call 0804Eh. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. D44Ah is FFh.
+; Call 0804Eh. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. entry_door is FFh.
 ; Pager 1 with area_music clear sets area_music to 0Ah. Floor 10 clears stair_step.
 ; Floor 20 sets stair_step to 8. Pager 12h with D881h below FFh sets D8A4h,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
@@ -4520,7 +4520,7 @@ pager_arm:
 	ld (dark_4f_05),a
 	ld (dark_4f_0e),a
 	ld a,0ffh
-	ld (0d44ah),a
+	ld (entry_door),a
 	ld a,(pager_index)
 	ld b,a
 	dec a
@@ -4605,13 +4605,13 @@ pager_arm_skip5:
 	ld a,095h
 	ld (0c702h),a
 	ret
-; Zero D4E2h, D4E3h, and D4E4h. row_lock or a nonzero phase returns.
+; Zero theme_80_on, theme_7d_on, and theme_7f_on. row_lock or a nonzero phase returns.
 ; Otherwise install the stub from 07CE6h.
 clear_flags:
 	xor a
-	ld (0d4e2h),a
-	ld (0d4e3h),a
-	ld (0d4e4h),a
+	ld (theme_80_on),a
+	ld (theme_7d_on),a
+	ld (theme_7f_on),a
 	ld a,(row_lock)
 	and a
 	ret nz
@@ -4620,7 +4620,7 @@ clear_flags:
 	ret nz
 ; Return when anthem_run is set. 07CE6h returns the new stub in HL.
 ; area_stub keeps the previous one. An unchanged stub returns.
-; A new stub is stored. D4EBh clear sets stub_hold to B4h. D4EBh set
+; A new stub is stored. theme_at_once clear sets stub_hold to B4h. theme_at_once set
 ; clears that byte and sets stub_hold to 1. Then jump to l6BE4h.
 set_stub:
 	ld a,(anthem_run)
@@ -4634,12 +4634,12 @@ set_stub:
 	ld (area_stub),hl
 	ret z
 	ld (stub_ptr),hl
-	ld a,(0d4ebh)
+	ld a,(theme_at_once)
 	and a
 	ld a,0b4h
 	jr z,set_stub_skip
 	xor a
-	ld (0d4ebh),a
+	ld (theme_at_once),a
 	inc a
 set_stub_skip:
 	ld (stub_hold),a
@@ -4984,7 +4984,7 @@ naval_mines_load_far:
 	call page_pair_04_0c
 	call bank_0c.naval_mines_load
 	call after_123_pair_04
-; Zero 16h bytes at D400h, call bank_04_05.hit_ce, and return through banks 1-3.
+; Zero 16h bytes at actor_flags, call bank_04_05.hit_ce, and return through banks 1-3.
 clear_actor_flags:
 	ld hl,actor_flags
 	ld bc,00015h
@@ -5086,7 +5086,7 @@ redraw_pair04:
 	jp after_123_pair_04
 ; Turn the display off, rebuild the screen, and turn it back on.
 ; idx0 is saved. gfx_id 0 loads the map for screen_id.
-; D8A4h takes the other path. D433h draws the map at 9EE4h.
+; D8A4h takes the other path. forest_lost draws the map at 9EE4h.
 redraw:
 	ld hl,(idx0)
 	push hl
@@ -5104,7 +5104,7 @@ redraw_go:
 	and a
 	jr nz,redraw_alt
 	call colors_id
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
 	jp nz,redraw_fixed
 	call redraw_map
@@ -5184,7 +5184,7 @@ redraw_fixed:
 	call draw_map_page
 	call page_123
 	jr redraw_on
-; Return when pager_index is 12h, gfx_id is 29h, or D433h is set.
+; Return when pager_index is 12h, gfx_id is 29h, or forest_lost is set.
 ; The mine detector calls draw_mines (06E4Fh). Any other equipped_item
 ; calls clear_mines (06E4Bh). Both run in bank 0C and return through banks 1-3.
 active_6e4:
@@ -5194,7 +5194,7 @@ active_6e4:
 	ld a,(gfx_id)
 	cp 029h
 	ret z
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
 	ret nz
 	ld a,(equipped_item)

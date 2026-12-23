@@ -1038,34 +1038,34 @@ pal_set_a:
 	defb 004h,000h,000h,005h,000h,000h,006h,000h,000h,008h,000h,000h,0ffh
 pal_set_b:
 	defb 004h,011h,001h,005h,022h,002h,006h,033h,003h,008h,033h,003h,0ffh
-; AA5Eh. Pager 12h and screen 8 step the two slots at D4C0h.
-walk_d4:
+; AA5Eh. Pager 12h and screen 8 step the two slots at metal_gear_shots.
+mg_shots_walk:
 	ld a,(pager_index)
 	cp 012h
 	ret nz
 	ld a,(screen_id)
 	cp 008h
 	ret nz
-	ld ix,0d4c0h
+	ld ix,metal_gear_shots
 	ld b,002h
-walk_d4_loop:
+mg_shots_loop:
 	push bc
 	ld a,(ix+000h)
 	and a
-	jr z,walk_d4_skip
-	call step_d4
+	jr z,mg_shots_next
+	call mg_shot_step
 	ld a,003h
 	call bank_04_05.add_dxy_bc
 	call out_3
-	call put_d4
-walk_d4_skip:
+	call mg_shot_draw
+mg_shots_next:
 	ld bc,00010h
 	add ix,bc
 	pop bc
-	djnz walk_d4_loop
+	djnz mg_shots_loop
 	ret
 ; AA8Eh. Dispatches the state. Four handlers.
-step_d4:
+mg_shot_step:
 	ld a,(ix+001h)
 	call dispatch_a
 	defw near_p, wait_c, ret_st, flick_f
@@ -1104,7 +1104,7 @@ ret_st:
 ; AAD8h. Counts move down. Zero clears the slot. Otherwise field 0Fh flips between 6 and 7.
 flick_f:
 	dec (ix+00ch)
-	jr z,hide_d4
+	jr z,mg_shot_hide
 	ld a,(ix+00ch)
 	rra
 	rra
@@ -1136,8 +1136,8 @@ out_3_skip:
 	ld (ix+009h),a
 	ld (ix+008h),a
 	jp stub_15
-; AB19h. Clears the kind, writes E0h to both sprites at DC28h, and clears the pair at D400h.
-hide_d4:
+; AB19h. Clears the kind, writes E0h to both sprites at DC28h, and clears the pair at actor_flags.
+mg_shot_hide:
 	ld (ix+000h),000h
 	ld a,(ix+00eh)
 	ld b,a
@@ -1162,7 +1162,7 @@ hide_d4:
 	ld (hl),a
 	ret
 ; AB41h. Writes pos_y, pos_x minus 8, and a pattern to the two sprites. State 3 uses pattern bytes 4Ah and 47h. Any other state uses 07h and 0Dh. Both patterns are filled into DAA0h.
-put_d4:
+mg_shot_draw:
 	ld a,(ix+00eh)
 	add a,a
 	add a,a
@@ -1193,9 +1193,9 @@ put_d4:
 	ld a,(ix+001h)
 	cp 003h
 	ld bc,00d47h
-	jr nz,put_d4_skip
+	jr nz,mg_shot_draw_skip
 	ld bc,0074ah
-put_d4_skip:
+mg_shot_draw_skip:
 	ld l,(ix+00eh)
 	ld h,000h
 	add hl,hl
@@ -1795,7 +1795,7 @@ byte_1a_tab_skip2:
 byte_1a_tab_skip3:
 	ld a,b
 	ret
-; B03Ah. After a CONTINUE, D418h is set on pager 0Ah screen 9, and Pettrovich in D820h
+; B03Ah. After a CONTINUE, entry_pos is set on pager 0Ah screen 9, and Pettrovich in D820h
 ; goes back to state 11h.
 restart_boss:
 	ld a,(pager_index)
@@ -1805,9 +1805,9 @@ restart_boss:
 	cp 009h
 	jr nz,byte_1a_tab_skip4
 	ld hl,00c30h
-	ld (0d418h),hl
+	ld (entry_pos),hl
 	ld a,004h
-	ld (0d41eh),a
+	ld (entry_dir),a
 byte_1a_tab_skip4:
 	ld hl,0d820h
 	ld a,(hl)
@@ -1868,7 +1868,7 @@ byte_1a_tab_skip6:
 byte_1a_tab_skip7:
 	ld a,001h
 	ld (0d8aah),a
-	ld (0d4f0h),a
+	ld (fox_theme_due),a
 	ld a,boss_grey_fox
 	ld (0d820h),a
 	ld a,(0d88ch)
@@ -1916,7 +1916,7 @@ byte_1a_tab_skip11:
 	ld hl,00802h
 	jr byte_1a_tab_loop
 ; B128h. A sight ray hit. State 14h, or act_death and above, returns.
-; D43Eh becomes FFh. kind_camera plays song 8Eh. Any other kind plays song
+; spawn_tick becomes FFh. kind_camera plays song 8Eh. Any other kind plays song
 ; 8Ch. walk_ce retags the actors at CE00h. phase becomes phase_alert,
 ; or phase_lock for the pager and screen tests below and for gfx_id 02h,
 ; 0Dh, 18h, 2Eh, 31h, and 32h. anthem_phase is cleared, so a sighting
@@ -1930,17 +1930,17 @@ raise_alert:
 	ret z
 	sub 01bh
 	ret nc
-	call bank_04_05.set_d43e
+	call bank_04_05.spawn_tick_full
 	call clr_slot
 	xor a
 	ld (anthem_phase),a
 	ld a,(gfx_id)
 	and a
-	ld a,(0d41eh)
+	ld a,(entry_dir)
 	jr z,byte_1a_tab_skip12
-	ld a,(0d449h)
+	ld a,(room_entry_dir)
 byte_1a_tab_skip12:
-	ld (0d4f4h),a
+	ld (entry_dir_kept),a
 	ld a,(ix+000h)
 	cp kind_guard_green
 	jp z,k_03
@@ -1968,11 +1968,11 @@ byte_1a_tab_skip13:
 alert_tail:
 	ld a,(gfx_id)
 	and a
-	ld a,(0d41eh)
+	ld a,(entry_dir)
 	jr z,byte_1a_tab_skip14
-	ld a,(0d449h)
+	ld a,(room_entry_dir)
 byte_1a_tab_skip14:
-	ld (0d4f4h),a
+	ld (entry_dir_kept),a
 byte_1a_tab_skip15:
 	call walk_ce
 	xor a
@@ -1980,9 +1980,9 @@ byte_1a_tab_skip15:
 	ld h,a
 	ld l,a
 	ld (stub_ptr),hl
-	ld (0d425h),a
-	ld a,(0d416h)
-	ld (0d426h),a
+	ld (alert_losses),a
+	ld a,(guards_here)
+	ld (alert_guards),a
 	ld a,(screen_id)
 	ld c,a
 	ld a,(pager_index)
@@ -2078,7 +2078,7 @@ clr_slot_skip:
 	pop bc
 	djnz clr_slot_loop
 	ret
-; B233h. rank masked to 3 bits selects a base count. Each live actor at CE00h that bank_04_05.actor_cell matches adds one. The total is stored at D427h.
+; B233h. rank masked to 3 bits selects a base count. Each live actor at CE00h that bank_04_05.actor_cell matches adds one. The total is stored at alert_quota.
 count_ce:
 	ld a,(rank)
 	and 007h
@@ -2101,11 +2101,11 @@ count_ce_skip:
 	djnz count_ce_loop
 	pop ix
 	ld a,c
-	ld (0d427h),a
+	ld (alert_quota),a
 	ret
 count_base_tab:
 	defb 003h,003h,004h,005h,006h,007h,008h,008h
-; B269h. Calls bank_04_05.box_out for each live slot of the six at D460h.
+; B269h. Calls bank_04_05.box_out for each live slot of the six at enemy_shots.
 step_46:
 	ld ix,enemy_shots
 	ld b,006h
@@ -2123,12 +2123,12 @@ step_46_skip:
 	add ix,de
 	djnz step_46_loop
 	ret
-; B284h. Clears D416h and D451h, steps the six D460h slots, then steps each live actor at CE00h.
+; B284h. Clears guards_here and truck_guards_left, steps the six enemy_shots slots, then steps each live actor at CE00h.
 walk_ce:
 	push ix
 	xor a
-	ld (0d416h),a
-	ld (0d451h),a
+	ld (guards_here),a
+	ld (truck_guards_left),a
 	call step_46
 	ld ix,actors
 	ld b,018h
@@ -2161,7 +2161,7 @@ kind_ce:
 st_07:
 	ld (ix+001h),007h
 	ret
-; B2D6h. When phase is 0, copies frame and move to field_17 and field_16. Clears move. Sets kind bit 7 unless bank_04_05.save_b9dc returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments D416h. Kinds 2 and 3 return; any other kind becomes 1.
+; B2D6h. When phase is 0, copies frame and move to field_17 and field_16. Clears move. Sets kind bit 7 unless bank_04_05.save_b9dc returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments guards_here. Kinds 2 and 3 return; any other kind becomes 1.
 mark_lo:
 	ld a,(phase)
 	and a
@@ -2182,7 +2182,7 @@ set_k7:
 clr_k7:
 	res 7,(ix+000h)
 	ld (ix+001h),000h
-	ld hl,0d416h
+	ld hl,guards_here
 	inc (hl)
 	ld (ix+01ch),004h
 	ld a,(ix+000h)
@@ -2193,7 +2193,7 @@ clr_k7:
 ; B317h. Returns. The kind dispatch uses this for every index except 5.
 k_ret:
 	ret
-; B318h. kind_guard_sleep stores state 4, or 5 when bank_04_05.actor_cell returns Z, and increments D416h when the second call also returns Z.
+; B318h. kind_guard_sleep stores state 4, or 5 when bank_04_05.actor_cell returns Z, and increments guards_here when the second call also returns Z.
 k_0a:
 	call bank_04_05.actor_cell
 	ld a,004h
@@ -2203,7 +2203,7 @@ st_4:
 	ld (ix+001h),a
 	call bank_04_05.actor_cell
 	ret nz
-	ld hl,0d416h
+	ld hl,guards_here
 	inc (hl)
 	ret
 ; B32Ch. Kind 15h. When state is below 3, saves it at field_28, copies move and frame to field_16 and field_17, and stores state 3. On Z from bank_04_05.actor_cell, calls bank_04_05.ix_2e and 80F3h.
@@ -3111,7 +3111,7 @@ clr_n:
 	djnz clr_n
 	or a
 	ret
-; B90Fh. A of 0 returns. Otherwise clears one D400h byte and writes E0h at the matching DC28h slot.
+; B90Fh. A of 0 returns. Otherwise clears one actor_flags byte and writes E0h at the matching DC28h slot.
 clr_one:
 	and a
 	ret z
@@ -3266,7 +3266,7 @@ carry_1:
 ok_1b:
 	or a
 	ret
-; BA17h. Clears up to 12h slots from DE. Each byte selects a D400h entry and writes E0h at the matching DC28h slot.
+; BA17h. Clears up to 12h slots from DE. Each byte selects a actor_flags entry and writes E0h at the matching DC28h slot.
 clr_12:
 	ld b,012h
 clr_n2:

@@ -4,7 +4,7 @@
 ; actor is one layout at several strides:
 ;   CE00h, 24 slots of 40h (D2C0h and D300h are slots in that array)
 ;   D800h, 4 slots of 20h
-;   D460h, 6 slots of 10h
+;   enemy_shots, 6 slots of 10h
 ;   CB80h, 6 slots of 10h
 ;   CC00h, 8 slots of 10h
 ; The shorter arrays only use the low bytes. 0 in kind means the slot is empty.

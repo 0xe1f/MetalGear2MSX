@@ -127,7 +127,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `R` | `key_r_rations` | `20h`, `40h`, and `60h` (BCD) of the three rations |
 | `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`near_hold`), and Night Sight shows on the radar (`boss_dot`) |
 | `T` | `key_t_freeze` | `climate_freeze` |
-| `BS` | `key_bs_story` | `D430h` = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
+| `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
 | `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `ending_on` (`CAAFh`) |
 | keypad `.` | `key_kp_dot` | `E257h` = 1: `end_48` skips `span_seq` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
@@ -191,10 +191,10 @@ search covered every operand from `D7D0h` to `D7E4h`, the ids passed to
 `set_story` and `test_story`, and every trigger record. The ROM does not show what
 any of them was for beyond the event that writes it.
 
-## Flags in the CA00h page that do nothing
+## Flags that do nothing
 
 Each of these bytes is written but no instruction was found that acts on it.
-The search covered every operand in `CA00h`-`CAFFh` and the `inc l` / `inc hl`
+The search covered every operand in `CA00h`-`CAFFh` and `D400h`-`D4FFh` and the `inc l` / `inc hl`
 runs beside them.
 
 - `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
@@ -208,6 +208,9 @@ runs beside them.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
   itself reads it.
 - `CAEAh`: `hit_d8` stores 1 when a stinger hits the Hind D.
+- `D421h`: `dec_54` stores a random 1 to 4 when it places a desert guard.
+- `D439h`: `paint_box` stores a position there. It has no caller and nothing
+  reads the word.
 
 `box_input` also tests `pickup_box_more` for 2, and only 0 and 1 are stored.
 

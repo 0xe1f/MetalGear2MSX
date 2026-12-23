@@ -292,7 +292,7 @@ save_go:
 	ld a,(rank)
 	ld (hl),a
 	inc hl
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	ld (hl),a
 	ld hl,boss_progress
 	call pack_8
@@ -481,7 +481,7 @@ checkpoint_restore:
 	ld (rank),a
 	inc hl
 	ld a,(hl)
-	ld (0d430h),a
+	ld (beret_trail),a
 	ld hl,boss_progress
 	ld a,(0c70ah)
 	call unpack_8
@@ -1132,7 +1132,7 @@ spawn_ce_go:
 	ret z
 	cp 00fh
 	ret z
-	ld a,(0d424h)
+	ld a,(actors_armed)
 	and a
 	ret z
 	ld b,a
@@ -1224,7 +1224,7 @@ not_8:
 	ld bc,005ffh
 	call fill_byte
 	xor a
-	ld (0d424h),a
+	ld (actors_armed),a
 	ld a,(pager_index)
 	ld hl,bank_38.spawn_lists_b086
 	call lookup_word
@@ -1236,7 +1236,7 @@ rec_ce:
 	call arm_ix
 	inc hl
 	ex de,hl
-	ld hl,0d424h
+	ld hl,actors_armed
 	inc (hl)
 	ex de,hl
 	ld a,(phase)
@@ -1322,7 +1322,7 @@ st_10:
 	ret
 tail_ce:
 	call pg_08
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	dec a
 	ret nz
 	ld ix,beam_actors
@@ -1339,12 +1339,12 @@ pg_08:
 	pop af
 	push af
 	jp page_a000
-; 69CCh. Returns when gfx_id is set. Clears D4F8h, fills the pager-6 slots, then arms the gfx_id list. gfx_id 39h uses CE00h when story_hamsters_left is set.
+; 69CCh. Returns when gfx_id is set. Clears naval_mines_gone, fills the pager-6 slots, then arms the gfx_id list. gfx_id 39h uses CE00h when story_hamsters_left is set.
 gfx_sp:
 	ld a,(gfx_id)
 	and a
 	ret nz
-	ld hl,0d4f8h
+	ld hl,naval_mines_gone
 	ld bc,00007h
 	call fill_byte
 	call naval_mines_load
@@ -1491,7 +1491,7 @@ arm_0b:
 	ld a,(anthem_run)
 	and a
 	ret nz
-	ld a,(0d454h)
+	ld a,(desert_guard_arm)
 	and a
 	jr nz,dec_54
 	ld a,(phase)
@@ -1503,18 +1503,18 @@ arm_0b:
 	ld a,(0d340h)
 	and a
 	ret nz
-	ld hl,0d420h
+	ld hl,desert_guard_wait
 	dec (hl)
 	ret nz
 	ld a,001h
 	ld (0d509h),a
 	ld a,004h
-	ld (0d454h),a
+	ld (desert_guard_arm),a
 	ld hl,0d340h
 	ld bc,0003fh
 	jp fill_byte
 dec_54:
-	ld hl,0d454h
+	ld hl,desert_guard_arm
 	dec (hl)
 	ret nz
 	ld a,00bh
@@ -1533,15 +1533,15 @@ dec_54:
 	inc a
 	ld (0d350h),a
 	ld a,03ch
-	ld (0d420h),a
+	ld (desert_guard_wait),a
 	call rand_byte
 	and 003h
 	inc a
 	ld (0d421h),a
 	ld hl,00000h
-	ld (0d422h),hl
+	ld (desert_guard_tick),hl
 	ret
-; 6B42h. On Zanzibar B2 with gfx_id 0, fills D200h from recs_b431. A clear D4F8h byte stores kind_naval_mine.
+; 6B42h. On Zanzibar B2 with gfx_id 0, fills D200h from recs_b431. A clear naval_mines_gone byte stores kind_naval_mine.
 naval_mines_load:
 	ld a,(pager_index)
 	cp 006h
@@ -1552,7 +1552,7 @@ naval_mines_load:
 	ld hl,0d200h
 	ld bc,001ffh
 	call fill_byte
-	ld de,0d4f8h
+	ld de,naval_mines_gone
 	ld ix,0d200h
 	ld bc,(cell0)
 	ld a,c
@@ -2012,11 +2012,11 @@ carry_g:
 	scf
 	ret
 ; 6E3Ah. On carry from mine_gate, draws every mine on the hidden page.
-; D4E5h makes mine_dot skip the visible page, so the flip can show them.
+; mine_dots_staged makes mine_dot skip the visible page, so the flip can show them.
 stage_mines:
 	call mine_gate
 	ret nc
-	ld hl,0d4e5h
+	ld hl,mine_dots_staged
 	ld (hl),001h
 	push hl
 	call draw_mines
@@ -2105,7 +2105,7 @@ a_0b:
 	push af
 	call plot_dot
 	pop bc
-	ld a,(0d4e5h)
+	ld a,(mine_dots_staged)
 	and a
 	ret nz
 	ld a,(phase)
@@ -2430,7 +2430,7 @@ bc_21:
 	ld bc,00201h
 	jp hmm_1
 ; 70A0h. The CE00h actors inside the nine screens. Fast pigeons, kind 18h,
-; and naval mines are not dots. kind_guard_4f02 is not a dot while D441h is set. near_id cuts the walk from 24 slots to 20.
+; and naval mines are not dots. kind_guard_4f02 is not a dot while natasha_away is set. near_id cuts the walk from 24 slots to 20.
 ; On the zone map field_1b must be 0. In a gfx_id room it must be 1,
 ; and kind_guard_4f08 is left out of those rooms, except gfx_id 18h.
 plot_near:
@@ -2453,7 +2453,7 @@ ce_n:
 	jr z,ce_nx
 	cp kind_guard_4f02
 	jr nz,k_8
-	ld a,(0d441h)
+	ld a,(natasha_away)
 	and a
 	jr nz,ce_nx
 k_8:
@@ -3108,9 +3108,9 @@ pg_4b:
 	ret nz
 	ld d,004h
 	jp col_d8
-; 74BCh. Counts the byte after D458h. Bit 6 clear opens the box. The count hitting 0 closes it.
+; 74BCh. Counts the byte after mark_box_rec. Bit 6 clear opens the box. The count hitting 0 closes it.
 box_tick:
-	ld hl,0d458h
+	ld hl,mark_box_rec
 	ld a,(hl)
 	and a
 	ret z
@@ -3121,7 +3121,7 @@ box_tick:
 	dec (hl)
 	dec hl
 	ret nz
-; 74CBh. Clears D458h and box_on. Restores the saved rectangle when the cells match and the low 6 bits were 1.
+; 74CBh. Clears mark_box_rec and box_on. Restores the saved rectangle when the cells match and the low 6 bits were 1.
 box_run:
 	ex af,af'
 	xor a
@@ -3206,7 +3206,7 @@ wide_b:
 	ld c,007h
 	ld a,(vram_page)
 	call rect
-	ld a,(0d458h)
+	ld a,(mark_box_rec)
 	and 03fh
 	sub 002h
 	ld b,a
@@ -3248,9 +3248,9 @@ rest_w:
 	rlca
 	rlca
 	jp hmmm
-; 758Dh. Closes an open box, then sets box_on and arms D458h from IX with type 1 and a delay of 10h.
+; 758Dh. Closes an open box, then sets box_on and arms mark_box_rec from IX with type 1 and a delay of 10h.
 box_new:
-	ld hl,0d458h
+	ld hl,mark_box_rec
 	ld a,(hl)
 	and a
 	push hl
@@ -3285,9 +3285,9 @@ y_hi:
 	inc hl
 	ld (hl),b
 	ret
-; 75C3h. Arms D458h from B and C when it is empty. B of 8 keeps the position already in DE.
+; 75C3h. Arms mark_box_rec from B and C when it is empty. B of 8 keeps the position already in DE.
 box_set:
-	ld hl,0d458h
+	ld hl,mark_box_rec
 	ld a,(hl)
 	and a
 	ret nz
@@ -4452,7 +4452,7 @@ have_c:
 	ld bc,0000fh
 	ldir
 	ret
-; 7DDCh. Walks the 18h actors at CE00h. kind_guard_4f02 is not drawn while D441h is set. A kind that passes the bank-4 test is drawn as sprites.
+; 7DDCh. Walks the 18h actors at CE00h. kind_guard_4f02 is not drawn while natasha_away is set. A kind that passes the bank-4 test is drawn as sprites.
 ; The picture is the word at A808h. anthem_hold set and gfx_id 02h, with a nonzero
 ; frame, draws offset 0: the first frame of that list, facing forward with
 ; the arms at the sides. A zero frame keeps the stride already in A.
@@ -4467,7 +4467,7 @@ act_i:
 	jr z,act_nx
 	cp kind_guard_4f02
 	jr nz,k_ok
-	ld a,(0d441h)
+	ld a,(natasha_away)
 	and a
 	jr nz,act_nx
 k_ok:
@@ -4623,7 +4623,7 @@ no_bob:
 bob_t:
 	defb 0c9h, 0ffh, 0feh, 0fdh, 0ffh
 k_0b:
-	ld a,(0d422h)
+	ld a,(desert_guard_tick)
 	rra
 	call tri_a
 	add a,(ix+003h)
@@ -4638,7 +4638,7 @@ y_0b:
 	ld (de),a
 	inc hl
 	inc e
-	ld a,(0d422h)
+	ld a,(desert_guard_tick)
 	call tri_a
 	add a,(ix+005h)
 	sub 00ch

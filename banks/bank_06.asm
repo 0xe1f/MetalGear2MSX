@@ -842,11 +842,11 @@ nib_rot_bits:
 	cp 005h
 	ld a,b
 	ret nz
-	ld a,(0d4ech)
+	ld a,(natasha_face)
 	or a
 	ld a,b
 	ret z
-	ld a,(0d4ech)
+	ld a,(natasha_face)
 	dec a
 	ret
 ; A598h. follow_mode of 0 returns. One less selects the E240h, E248h, or DFD8h record.
@@ -1377,24 +1377,24 @@ spawn_7:
 	ld (iy+005h),l
 	ld a,007h
 	jp bank_04_05.fill_pat
-; A942h. The low two bits of ix+0Dh, after a rotate, select the word stored at D43Ch.
+; A942h. The low two bits of ix+0Dh, after a rotate, select the word stored at shot_offset.
 word_43:
 	ld a,(ix+00dh)
 	rrca
 	and 003h
 	ld hl,word_43_tab
 	call lookup_word
-	ld (0d43ch),hl
+	ld (shot_offset),hl
 	ret
 word_43_tab:
 	defw 00e8h, 00f0h, 0fae8h, 05eah
-; A95Ah. The low three bits of ix+0Dh select the word stored at D43Ch.
+; A95Ah. The low three bits of ix+0Dh select the word stored at shot_offset.
 word_7:
 	ld a,(ix+00dh)
 	and 007h
 	ld hl,word_7_tab
 	call lookup_word
-	ld (0d43ch),hl
+	ld (shot_offset),hl
 	ret
 word_7_tab:
 	defw 04eah, 0fc06h, 0f2feh, 0efeh, 0f2f8h, 0ef8h, 0f202h, 0e02h
@@ -1495,7 +1495,7 @@ spr_de_skip5:
 	pop af
 	ld (hl),a
 	ret
-; AA18h. Clears the kind, hides the sprite, and clears the D400h byte for that slot.
+; AA18h. Clears the kind, hides the sprite, and clears the actor_flags byte for that slot.
 clr_kind:
 	ld c,(ix+000h)
 	ld (ix+000h),000h
@@ -2171,14 +2171,14 @@ mark_marv_called:
 	ld hl,story_flags+(story_marv_uncalled>>3)
 	res 7-(story_marv_uncalled&7),(hl)
 	ret
-; AF9Dh. Sets story_told_marv_czech, stores 4 at area_music, and clears D4E3h.
+; AF9Dh. Sets story_told_marv_czech, stores 4 at area_music, and clears theme_7d_on.
 mark_told_marv_czech:
 	ld hl,story_flags+(story_told_marv_czech>>3)
 	set 7-(story_told_marv_czech&7),(hl)
 	ld a,004h
 	ld (area_music),a
 	xor a
-	ld (0d4e3h),a
+	ld (theme_7d_on),a
 	ret
 ; AFACh. Sets story_told_hamster and clears story_hamster_untold.
 mark_told_hamster:
@@ -2729,13 +2729,13 @@ map_c:
 ; B2CEh. Four step words. The low byte steps L and the high byte steps H.
 step_4:
 	defw 0fe00h, 00200h, 000feh, 00002h
-; B2D6h. Clears the six D460h slots, marks D445h, copies the six records, and jumps to 051E0h.
+; B2D6h. Clears the six enemy_shots slots, marks boss_debris_on, copies the six records, and jumps to 051E0h.
 seed_46:
 	ld hl,enemy_shots
 	ld bc,005fh
 	call fill_byte
 	ld a,001h
-	ld (0d445h),a
+	ld (boss_debris_on),a
 	ld de,enemy_shots
 	ld hl,trip_6
 	ld b,006h
@@ -2757,12 +2757,12 @@ seed_n:
 	ld hl,sprite_color+0a0h
 	ld de,blk_da
 	jp unpack
-; B30Bh. Six 3-byte records copied into the D460h slots.
+; B30Bh. Six 3-byte records copied into the enemy_shots slots.
 trip_6:
 	defb 020h,008h,010h,038h,005h,013h,050h,00eh
 	defb 008h,068h,009h,00eh,080h,00ch,005h,098h
 	defb 00bh,00ch
-; B31Dh. When a D460h slot is live, steps the six and returns carry.
+; B31Dh. When a enemy_shots slot is live, steps the six and returns carry.
 run_46:
 	call any_46
 	ret nc
@@ -2770,7 +2770,7 @@ run_46:
 hit_c:
 	scf
 	ret
-; B326h. Carry when a D460h kind is set. All six empty clears D445h.
+; B326h. Carry when a enemy_shots kind is set. All six empty clears boss_debris_on.
 any_46:
 	ld hl,enemy_shots
 	ld b,006h
@@ -2782,9 +2782,9 @@ six_n:
 	call add_hl_a
 	djnz six_n
 	xor a
-	ld (0d445h),a
+	ld (boss_debris_on),a
 	ret
-; B33Bh. Steps each live D460h slot and writes its two sprites.
+; B33Bh. Steps each live enemy_shots slot and writes its two sprites.
 step_6:
 	ld ix,enemy_shots
 	ld bc,00600h

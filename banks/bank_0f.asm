@@ -110,7 +110,7 @@ door_load_kind_0c:
 	ld a,(story_flags+(story_natasha_dead>>3))
 	and 080h>>(story_natasha_dead&7)
 	jr nz,door_unlock_a
-	ld a,(0d441h)
+	ld a,(natasha_away)
 	and a
 	jr z,door_load_gfx_29
 door_unlock_a:
@@ -122,7 +122,7 @@ door_load_gfx_29:
 	ld a,(screen_id)
 	cp 002h
 	jr nz,door_load_pager
-	ld a,(0d4f2h)
+	ld a,(running_man_door_gone)
 	and a
 	jr z,door_load_pager
 	ld (ix+000h),000h
@@ -450,9 +450,9 @@ flags_set_pair:
 	ld (hl),a
 	ld (de),a
 	ret
-; A316h. Returns when D4E9h is set.
+; A316h. Returns when elev_doors_moving is set.
 doors_scan_active:
-	ld a,(0d4e9h)
+	ld a,(elev_doors_moving)
 	and a
 	ret nz
 	ld a,(edge_id)
@@ -1421,12 +1421,12 @@ blit_if_b:
 	pop de
 	pop hl
 	ret
-; A9ABh. Clears D444h.
+; A9ABh. Clears spawn_blocked.
 door_enter:
 	xor a
-	ld (0d444h),a
+	ld (spawn_blocked),a
 	inc a
-	ld (0d4f1h),a
+	ld (door_used),a
 	call door_hide_player
 	ld a,(pager_index)
 	ld hl,scene_tab
@@ -1506,9 +1506,9 @@ enter_finish:
 	jr nz,enter_screen_on
 enter_set_flags:
 	ld a,b
-	ld (0d4e4h),a
+	ld (theme_7f_on),a
 	ld a,c
-	ld (0d4e2h),a
+	ld (theme_80_on),a
 	ld a,(phase)
 	and a
 	call z,run_stub_0f
@@ -1615,7 +1615,7 @@ scene_read:
 	ld (cell1),a
 	inc hl
 	ld a,(hl)
-	ld (0d44ah),a
+	ld (entry_door),a
 	push af
 	call door_flag_set
 	pop bc
@@ -1685,7 +1685,7 @@ enter_gfx:
 	ret nz
 enter_gfx_flag:
 	ld a,001h
-	ld (0d4e2h),a
+	ld (theme_80_on),a
 	jp run_stub_0f_b
 ; ABA4h. Entering gfx_id 02h. 012Ch goes to anthem_wait and anthem_phase becomes 1.
 ; anthem_tick waits that out, fades, then plays bgm_anthem. Was timer_set_12c.
@@ -1831,14 +1831,14 @@ enter_pager_set_end:
 	cp 002h
 	jr z,leave_anthem
 	cp 031h
-	jr z,enter_clear_4e2
+	jr z,enter_theme_80_off
 	cp 039h
 	ret nz
 	xor a
 	ld (hamster_phase),a
-enter_clear_4e2:
+enter_theme_80_off:
 	xor a
-	ld (0d4e2h),a
+	ld (theme_80_on),a
 	jp run_stub_0f
 ; ACB9h. Leaving gfx_id 02h. anthem_phase of 2 is the fade, before the anthem,
 ; and jumps to stub_f3. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to 08D60h.
@@ -2364,7 +2364,7 @@ spawn_b47d:
 spawn_b4ae:
 	defb 000h,014h,098h,028h,000h,005h
 	defb 0ffh
-; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new zone or room. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to D44Ah and, through door_flag_set, to the door flags.
+; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new zone or room. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to entry_door and, through door_flag_set, to the door flags.
 scene_tab:
 	defw scene_b4dd,scene_b4e1,scene_b524,scene_b537,scene_b5c8,scene_b647,scene_b6a2,scene_b6cd
 	defw scene_b6e9,scene_b6f6,scene_b6fa,scene_b752,scene_b75f,scene_b772,scene_b78b,scene_b523
@@ -3471,12 +3471,12 @@ probe_near_cell:
 	cp 002h
 	jr nc,probe_0
 	jr probe_state
-; BE48h. Looks up rank and stores the word at D42Bh.
+; BE48h. Looks up rank and stores the word at search_left.
 limit_b5_set:
 	ld a,(rank)
 	ld hl,limit_b5_tab
 	call lookup_word
-	ld (0d42bh),hl
+	ld (search_left),hl
 ; BE54h. Eight words for limit_b5_set, one per rank.
 limit_b5_tab:
 	defw 00078h,00078h,00090h,000a0h,000a0h,000a0h,000c8h,000c8h
@@ -3503,12 +3503,12 @@ guard_loop:
 	cp (hl)
 	jr nz,guard_next
 	inc hl
-	ld a,(0d418h)
+	ld a,(entry_pos)
 	sub (hl)
 	cp 010h
 	jr nc,guard_next
 	inc hl
-	ld a,(0d419h)
+	ld a,(entry_pos+1)
 	sub (hl)
 	cp 020h
 	ret c
@@ -3548,7 +3548,7 @@ phase_or_gate:
 	ld hl,story_flags+(story_holly_back>>3)
 	and 080h>>(story_holly_back&7)
 	ret nz
-	ld a,(0d444h)
+	ld a,(spawn_blocked)
 	and a
 	jr nz,slot_find
 	ld a,(car_phase)
@@ -3590,12 +3590,12 @@ slot_init:
 	ld (ix+01ch),a
 	ld (ix+01fh),a
 	ld (ix+01bh),c
-	ld hl,0d41eh
+	ld hl,entry_dir
 	ld a,c
 	and a
 	jr z,slot_dir_from_hl
 	dec a
-	ld hl,0d449h
+	ld hl,room_entry_dir
 	jr z,slot_dir_from_hl
 	dec a
 	ld c,000h
@@ -3640,9 +3640,9 @@ slot_pick_store:
 	ld e,(hl)
 	inc hl
 	ld a,(hl)
-	ld (0d41eh),a
+	ld (entry_dir),a
 	ret
-; BF89h. Five 3-byte records for slot_pick_spot: Y, X and the byte stored at D41Eh.
+; BF89h. Five 3-byte records for slot_pick_spot: Y, X and the byte stored at entry_dir.
 spot_tab:
 	defb 06ch,0b8h,003h
 	defb 018h,070h,002h

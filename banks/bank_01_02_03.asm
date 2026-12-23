@@ -1707,12 +1707,12 @@ sfx_elev_slow:
 	jr stub_jp1
 ; 6A5Ch. Song 1Ah. open_slot plays it for a shot whose kind is not 5,
 ; unless the actor at D800h is kind 2 or 5. State 2 on the floor-2
-; soldier armed a kind-4 shot at D460h and took this path.
+; soldier armed a kind-4 shot at enemy_shots and took this path.
 sfx_gunfire:
 	ld a,01ah
 	jr stub_jp1
 ; 6A60h. Song 1Bh. dec_wait plays it when the phase-1 countdown at
-; D42Bh reaches 0. ph_1 then clears phase.
+; search_left reaches 0. ph_1 then clears phase.
 sfx_search_end:
 	ld a,01bh
 	jr stub_jp1
@@ -1733,7 +1733,7 @@ stub_04:
 ; 6A6Fh. Song 1Dh. open_slot plays it instead of sfx_gunfire while the
 ; D800h kind is 2. That load is prison B3 (d8_b3). Kind 2's kind-1
 ; handler is the scroll machine, and scroll_09_wait plays this when it
-; starts a D4C0h object, after screen 08h. Zone 0Ah loads kind 7
+; starts a metal_gear_shots object, after screen 08h. Zone 0Ah loads kind 7
 ; (d8_ad), so a shot there stays sfx_gunfire. g5_0 plays it as its
 ; first scene step. D800h kind 2 is boss_metal_gear, so this is his gun.
 ; Was stub_1d.
@@ -3529,12 +3529,12 @@ mark_d8:
 	ld a,001h
 	ld (0d8aah),a
 ; 73CDh. Clear the byte at HL and jump to stub_89.
-clear_89:
+fox_theme_start:
 	xor a
 	ld (hl),a
 	jp stub_89
 ; 73D2h. Handler 5. C694h set is cleared, and car_phase of 0 calls room_12.
-; B of 5, 6, or 0Bh skips 089D9h. D4F0h set clears that byte and jumps
+; B of 5, 6, or 0Bh skips 089D9h. fox_theme_due set clears that byte and jumps
 ; to stub_89. B then selects the next handler.
 ca5:
 	ld hl,0c694h
@@ -3550,18 +3550,18 @@ ca5:
 ca5_b:
 	ld a,b
 	cp 00bh
-	jr z,ca5_d4
+	jr z,ca5_fox_theme
 	sub 005h
 	cp 002h
 	push bc
 	call nc,stub_gate
 	pop bc
-ca5_d4:
-	ld hl,0d4f0h
+ca5_fox_theme:
+	ld hl,fox_theme_due
 	ld a,(hl)
 	and a
 	push bc
-	call nz,clear_89
+	call nz,fox_theme_start
 	pop bc
 	ld a,b
 	call dispatch_a
@@ -3583,7 +3583,7 @@ jt_7400_start:
 jt_7400_end:
 ; 741Ah. B is 0. edge_id set increments seq_id. opening_on or busy set returns.
 ; box_on set stores 9 at seq_id. F2 and F3 on func_edge take fn23, F4 takes
-; fn4, and F5 takes fn5. D434h set stores 7. door_moving set stores 0Ah.
+; fn4, and F5 takes fn5. touch_talk_step set stores 7. door_moving set stores 0Ah.
 ; player_state of 14h stores 0Bh. D7BBh set arms the span. ending_on set
 ; stores 7 at game_mode and clears seq_id. Otherwise play_on set returns, and
 ; play_on clear draws the list and advances game_mode. death_wait clears play_on,
@@ -3615,7 +3615,7 @@ b00:
 	jr c,fn4
 	rra
 	jp c,fn5
-	ld a,(0d434h)
+	ld a,(touch_talk_step)
 	and a
 	ld a,007h
 	jp nz,seq_a
@@ -3775,7 +3775,7 @@ b06:
 	ret nz
 	jp seq_clr
 ; 7566h. B is 7. Flip the sprite tables, call bank_08.hold_run in bank 08, and
-; actors_draw_far. D434h set returns. Otherwise clear seq_id.
+; actors_draw_far. touch_talk_step set returns. Otherwise clear seq_id.
 b07:
 	call flip_sat
 	call snake_colors_b_far
@@ -3785,7 +3785,7 @@ b07:
 	call page_123
 	call actors_draw_far
 	call upload_sat
-	ld a,(0d434h)
+	ld a,(touch_talk_step)
 	and a
 	ret nz
 	jp seq_clr
@@ -3825,7 +3825,7 @@ reopen:
 	jp page_123
 ; 75D6h. B is 9. Flip the sprite tables and call bank_04_05.box_tick_04 in pair 04.
 ; box_on set returns. Otherwise clear seq_id. The fence punch held
-; this for the mark at D458h (84h, then C4h counting down from 18h).
+; this for the mark at mark_box_rec (84h, then C4h counting down from 18h).
 b09:
 	call flip_sat
 	call snake_colors_b_far
@@ -4063,8 +4063,8 @@ hook_set2:
 	jp page_123
 ; 7789h. Flip the sprite tables and wait. paused toggles on F1 unless opening_on
 ; or busy is set, and then show_4c runs. paused set jumps to upload_sat.
-; Pager 12h with screen below 0Ch takes the short list. Otherwise D431h
-; counts down, and at 0 with pager 1 it clears D430h. pickup_box_on set calls
+; Pager 12h with screen below 0Ch takes the short list. Otherwise beret_trail_left
+; counts down, and at 0 with pager 1 it clears beret_trail. pickup_box_on set calls
 ; box_input and joins the end. The long list skips two calls when seq_id
 ; is set, and skips the alert calls when equipped_item is 2. sonar_tick
 ; still runs in the long list, and returns itself when the binoculars
@@ -4102,18 +4102,18 @@ tog_skip:
 	cp 00ch
 	jp c,scr_0c
 scr_chk:
-	ld hl,0d431h
+	ld hl,beret_trail_left
 	ld a,(hl)
 	and a
-	jr z,d431_ok
+	jr z,trail_ok
 	dec (hl)
-	jr nz,d431_ok
+	jr nz,trail_ok
 	ld a,(pager_index)
 	dec a
-	jr nz,d431_ok
+	jr nz,trail_ok
 	xor a
-	ld (0d430h),a
-d431_ok:
+	ld (beret_trail),a
+trail_ok:
 	ld a,(pickup_box_on)
 	or a
 	jr z,live_no_box
@@ -4133,7 +4133,7 @@ live_no_box:
 	call page_123
 	call live_step
 	xor a
-	ld (0d4f1h),a
+	ld (door_used),a
 	call step_slots
 	call walk_marks
 	call tick_log
@@ -4238,13 +4238,13 @@ scr_go:
 	call page_123
 	call live_step
 	xor a
-	ld (0d4f1h),a
+	ld (door_used),a
 	call step_slots
 	call walk_marks
 	call page_pair_04
 	call bank_04_05.enemy_shots_walk
 	call page_a000_0e
-	call bank_0e.walk_d4
+	call bank_0e.mg_shots_walk
 	call after_123_a000_0b
 	call bank_0b.spr_cb
 	call page_123
@@ -4258,7 +4258,7 @@ scr_go:
 	call bank_07.cc_e1
 	call bank_07.df_8
 	call bank_07.pg_12
-	call bank_07.d4_2
+	call bank_07.mg_shots_hit
 	call bank_07.df_d8
 	call bank_07.scr_02
 	call bank_07.scr_8
@@ -4658,10 +4658,10 @@ phase_end_0f:
 	call after_123_pair_04
 	call bank_04_05.phase_end
 	jp after_123_a000_0f
-; 7BAAh. Zero 16h bytes at D400h. Zero 12h bytes in each of 18h records at
-; CE2Eh, stride 40h. Pager 0Ch or 10h and above stores 0Ah at D417h and
-; D420h. Any other pager stores 1Eh. Zero 60h bytes at D460h and 20h at
-; D4C0h.
+; 7BAAh. Zero 16h bytes at actor_flags. Zero 12h bytes in each of 18h records at
+; CE2Eh, stride 40h. Pager 0Ch or 10h and above stores 0Ah at spawn_delay and
+; desert_guard_wait. Any other pager stores 1Eh. Zero 60h bytes at enemy_shots and 20h at
+; metal_gear_shots.
 wipe_slots:
 	ld hl,actor_flags
 	ld bc,00015h
@@ -4687,12 +4687,12 @@ ce_lp:
 	ld b,01eh
 b_0a:
 	ld a,b
-	ld (0d417h),a
-	ld (0d420h),a
+	ld (spawn_delay),a
+	ld (desert_guard_wait),a
 	ld hl,enemy_shots
 	ld bc,0005fh
 	call fill_byte
-	ld hl,0d4c0h
+	ld hl,metal_gear_shots
 	ld bc,0001fh
 	jp fill_byte
 ; 7BF1h. C is cell0 and B is cell1. Store the D900h byte at screen_id.
@@ -4857,33 +4857,33 @@ stub_hl:
 	call page_a000_06
 	call which_stub
 	jp page_123
-; 7CEFh. Return a stub address in HL. D433h set skips the D430h test.
-; D430h of 1 returns stub_7f. Phase set skips the D4E2h tests. D4E2h set
-; returns stub_80, D4E3h set returns stub_7d, and D4E4h set returns
+; 7CEFh. Return a stub address in HL. forest_lost set skips the beret_trail test.
+; beret_trail of 1 returns stub_7f. Phase set skips the theme_80_on tests. theme_80_on set
+; returns stub_80, theme_7d_on set returns stub_7d, and theme_7f_on set returns
 ; stub_7f. Otherwise the list at B40Ch, indexed by area_music, supplies HL.
 ; FFh takes the following word. FEh skips to the next FEh and two bytes
 ; past it. A pager match takes the word after the next FEh. The return is
 ; stub_80 when area_music is 3, the pager is 9, and both D690h and D67Ch are 0.
 which_stub:
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
-	jr nz,d430_ok
-	ld a,(0d430h)
+	jr nz,which_stub_theme
+	ld a,(beret_trail)
 	dec a
 	jr z,hl_7f
-d430_ok:
+which_stub_theme:
 	ld a,(phase)
 	and a
 	jr nz,list_go
-	ld a,(0d4e2h)
+	ld a,(theme_80_on)
 	ld hl,stub_80
 	and a
 	ret nz
-	ld a,(0d4e3h)
+	ld a,(theme_7d_on)
 	ld hl,stub_7d
 	and a
 	ret nz
-	ld a,(0d4e4h)
+	ld a,(theme_7f_on)
 	ld hl,stub_7f
 	and a
 	ret nz
@@ -4987,11 +4987,11 @@ nbr_ix:
 	ld b,(ix+actor.cell1)
 	ld c,(ix+actor.cell0)
 	jr nbr_go
-; 7DA9h. A is saved. D433h set returns. Otherwise BC is cell0 and A is
+; 7DA9h. A is saved. forest_lost set returns. Otherwise BC is cell0 and A is
 ; decremented, so the neighbor index is 1 through 4.
 nbr_a:
 	ld b,a
-	ld a,(0d433h)
+	ld a,(forest_lost)
 	and a
 	ld a,b
 nbr_nz:
@@ -5503,12 +5503,12 @@ zone_map_pairs:
 edge_set:
 	call wipe_slots
 	xor a
-	ld (0d42eh),a
-	ld (0d44fh),a
-	ld (0d456h),a
-	ld (0d451h),a
+	ld (box_checked),a
+	ld (mouse_noticed),a
+	ld (elev_shut),a
+	ld (truck_guards_left),a
 	dec a
-	ld (0d44ah),a
+	ld (entry_door),a
 	ld de,cell0
 	ld a,(edge_id)
 	dec a
@@ -5520,9 +5520,9 @@ jt_80b4_start:
 	defw edge_2
 	defw edge_3
 jt_80b4_end:
-; 80BCh. edge_id is 1. Pager 7 with area_music of 1, D430h of 2, and screen 0Ah
-; sets D4E3h. Pager 0Fh with area_music below 4 and screen 0 sets it. Pager 0Dh
-; with cell0 of 4 sets it. Otherwise D430h of 2, pager 7, and screen 0Ch
+; 80BCh. edge_id is 1. Pager 7 with area_music of 1, beret_trail of 2, and screen 0Ah
+; sets theme_7d_on. Pager 0Fh with area_music below 4 and screen 0 sets it. Pager 0Dh
+; with cell0 of 4 sets it. Otherwise beret_trail of 2, pager 7, and screen 0Ch
 ; sets it. Then cell0 increments.
 edge_0:
 	ld a,(screen_id)
@@ -5543,7 +5543,7 @@ e0_07:
 	ld a,(area_music)
 	dec a
 	jr nz,e0_else
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	cp 002h
 	jr nz,e0_else
 	ld a,c
@@ -5558,7 +5558,7 @@ e0_0f:
 	and a
 	jr z,e0_set
 e0_else:
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	cp 002h
 	jr nz,e0_inc
 	ld a,b
@@ -5569,7 +5569,7 @@ e0_else:
 	jr nz,e0_inc
 e0_set:
 	ld a,001h
-	ld (0d4e3h),a
+	ld (theme_7d_on),a
 	push de
 	ld a,(phase)
 	and a
@@ -5581,8 +5581,8 @@ e0_inc:
 	call bump_exterior_colors
 	jr edge_end
 ; 811Eh. edge_id is 2. Pager 0Fh with area_music below 4 and screen 0 clears
-; D4E3h. Pager 0Dh with cell0 of 5 clears it. Pager 7 with area_music of 1 and
-; screen 0Ch clears it. D433h set skips run_stub. Then cell0 decrements.
+; theme_7d_on. Pager 0Dh with cell0 of 5 clears it. Pager 7 with area_music of 1 and
+; screen 0Ch clears it. forest_lost set skips run_stub. Then cell0 decrements.
 edge_1:
 	ld a,(screen_id)
 	ld b,a
@@ -5601,8 +5601,8 @@ edge_1:
 	jr nz,e1_dec
 e1_clr:
 	xor a
-	ld (0d4e3h),a
-	ld a,(0d433h)
+	ld (theme_7d_on),a
+	ld a,(forest_lost)
 	and a
 	jr nz,e1_dec
 	push de
@@ -6004,11 +6004,11 @@ apply_idx:
 	ld a,(hl)
 	ld (de),a
 	ret
-; 839Fh.. D430h below 2, pager 7, cell0 of 1 through 3, and cell1 of 5 or 6
+; 839Fh.. beret_trail below 2, pager 7, cell0 of 1 through 3, and cell1 of 5 or 6
 ; stores 1 at radar_jam_room. Otherwise it stores 0.
 mark_radar_jam:
 	ld c,000h
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	cp 002h
 	jr nc,radar_jam_store
 	ld a,(pager_index)
@@ -6582,10 +6582,10 @@ can_go_far:
 	call page_a000_06
 	call bank_06.can_go
 	jp page_123
-; 875Dh. Store 1Eh at D417h and zero 600h bytes at CE00h.
+; 875Dh. Store 1Eh at spawn_delay and zero 600h bytes at CE00h.
 wipe_ce:
 	ld a,01eh
-	ld (0d417h),a
+	ld (spawn_delay),a
 	ld hl,actors
 	ld bc,005ffh
 	jp fill_byte
@@ -6908,9 +6908,9 @@ back_pos:
 	add a,00ch
 	ld (pos_x),a
 	ld e,a
-	ld a,(0d416h)
-	ld (0d451h),a
-	ld (0d452h),de
+	ld a,(guards_here)
+	ld (truck_guards_left),a
+	ld (truck_exit_pos),de
 	call clear_marks
 	ld c,002h
 	call clr_c_far
@@ -6941,13 +6941,13 @@ spin_lp:
 	or c
 	jr nz,spin_lp
 	ret
-; 89AAh. box_on, D434h, or door_moving set stores 1 at CB14h. Otherwise busy
+; 89AAh. box_on, touch_talk_step, or door_moving set stores 1 at CB14h. Otherwise busy
 ; clear returns, and busy set stores 1.
 arm_14:
 	ld a,(box_on)
 	and a
 	jr nz,set_14
-	ld a,(0d434h)
+	ld a,(touch_talk_step)
 	and a
 	jr nz,set_14
 	ld a,(door_moving)
@@ -6973,7 +6973,7 @@ clear_anthem_done:
 	ld (hl),000h
 	jr phase_stub
 ; 89D9h. anthem_phase set skips the anthem_hold test. anthem_hold set and anthem_run clear
-; calls clear_anthem. C68Eh of 1 takes the D430h path. anthem_done of 1 clears
+; calls clear_anthem. C68Eh of 1 takes the beret_trail path. anthem_done of 1 clears
 ; itself. tape_uses of 0Ah clears the tape's record
 ; (D668h), so the ruined tape is gone, and calls stub_46. Phase of 2 or
 ; more takes stub_late. Phase 1 jumps to 079BCh. Otherwise the stub
@@ -7066,8 +7066,8 @@ jp_stub:
 c68e_one:
 	xor a
 	ld (hl),a
-	ld a,(0d430h)
-d430_one:
+	ld a,(beret_trail)
+chase_theme_test:
 	dec a
 	jr z,stub_clr
 	ld a,(phase)
@@ -7077,7 +7077,7 @@ stub_clr:
 	ld hl,00000h
 	ld (stub_ptr),hl
 	call clear_anthem
-	ld a,(0d430h)
+	ld a,(beret_trail)
 	dec a
 	jr z,radar_jam_stub
 ; 8A9Ah. Call 0799Bh. Carry jumps to stub_7b. Pager below 11h runs bgm_alert, and any other pager runs bgm_alert_prison.
@@ -7092,7 +7092,7 @@ stub_late:
 	jr gfx_2a
 radar_jam_stub:
 	xor a
-	ld (0d430h),a
+	ld (beret_trail),a
 	ld a,(radar_jam_room)
 	and a
 	jr z,stub_late
@@ -8937,13 +8937,13 @@ step_go:
 	ld a,(pos_x)
 	ld d,a
 	jp log_pos
-; Return when busy, D4F1h, or edge_id is set, or when tile_kind or water_current is 0.
+; Return when busy, door_used, or edge_id is set, or when tile_kind or water_current is 0.
 ; water_current-1 selects one of the four edge handlers.
 edge_kind:
 	ld a,(busy)
 	or a
 	ret nz
-	ld a,(0d4f1h)
+	ld a,(door_used)
 	or a
 	ret nz
 	ld a,(edge_id)
@@ -8964,7 +8964,7 @@ jt_9588_start:
 	defw edge_pos_x_lo
 	defw edge_pos_x_hi
 jt_9588_end:
-; Return when busy, D4F1h, or near_id is set, or when dir is 0.
+; Return when busy, door_used, or near_id is set, or when dir is 0.
 ; 07DA9h returning Z returns. tile_kind and water_current both set return when
 ; the other of 1 and 2 equals dir. Handler 0Bh reloads expose_side.
 ; A set edge_id returns. Otherwise dir-1 selects an edge handler.
@@ -8972,7 +8972,7 @@ check_edge:
 	ld a,(busy)
 	or a
 	ret nz
-	ld a,(0d4f1h)
+	ld a,(door_used)
 	or a
 	ret nz
 	ld a,(near_id)
@@ -10448,7 +10448,7 @@ open_room:
 	ld hl,08a80h
 	ld (0c702h),hl
 	jp show_frame
-; 9E94h. area_stub becomes FFFFh and D44Ah becomes FFh. Fills 7 bytes at D8D8h,
+; 9E94h. area_stub becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at D8D8h,
 ; then the room calls, ending at pat_go_far.
 reset_room:
 	ld a,(opening_on)
@@ -10459,7 +10459,7 @@ reset_room:
 	xor a
 	ld (0c68eh),a
 	dec a
-	ld (0d44ah),a
+	ld (entry_door),a
 	ld hl,0d8d8h
 	ld bc,00007h
 	call fill_byte
@@ -10579,13 +10579,13 @@ d7fe_hi:
 	ret nc
 	set 6,(hl)
 	ret
-; 9F7Dh. edge_id set returns. tile_kind is stored at D4F5h, clamped to 2.
+; 9F7Dh. edge_id set returns. tile_kind is stored at water_depth, clamped to 2.
 ; A changed value jumps to stub_66.
 store_kind:
 	ld a,(edge_id)
 	or a
 	ret nz
-	ld hl,0d4f5h
+	ld hl,water_depth
 	ld a,(tile_kind)
 	cp 002h
 	jr c,kind_cap
@@ -12985,13 +12985,13 @@ held_flag:
 	ld a,001h
 	ld (0cb76h),a
 	jr held_go
-; AEF3h.. Save IX. phase 0 calls set_d446. phase 1 calls 079BCh.
+; AEF3h.. Save IX. phase 0 calls noise_wait_start. phase 1 calls 079BCh.
 phase_call:
 	push ix
 	ld a,(phase)
 	and a
 	push af
-	call z,set_d446
+	call z,noise_wait_start
 	pop af
 	dec a
 	call z,c9949
@@ -13002,11 +13002,11 @@ phase_low:
 	push ix
 	ld a,(phase)
 	cp 002h
-	call c,set_d446
+	call c,noise_wait_start
 	pop ix
 	ret
 ; AF12h. A surface step and phase_low_06 land here. noise_wait becomes 4.
-set_d446:
+noise_wait_start:
 	ld a,004h
 	ld (noise_wait),a
 	ret
@@ -13235,14 +13235,14 @@ hit_kind:
 kind_nc:
 	or a
 	ret
-; B096h. Kind 8 calls stub_04 and clears D44Fh. Then clear the kind.
+; B096h. Kind 8 calls stub_04 and clears mouse_noticed. Then clear the kind.
 end_slot:
 	ld a,(ix+actor.kind)
 	cp 008h
 	jr nz,drop_kind
 	call stub_04
 	xor a
-	ld (0d44fh),a
+	ld (mouse_noticed),a
 ; B0A4h. Clear the actor kind and CB52h.
 drop_kind:
 	xor a

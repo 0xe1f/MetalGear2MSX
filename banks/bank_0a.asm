@@ -1947,7 +1947,7 @@ scroll_turn_down:
 	ld (ix+00fh),a
 	ld (ix+001h),006h
 	ret
-; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at D4C0h, then jumps to 06A6Fh. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
+; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at metal_gear_shots, then jumps to 06A6Fh. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
 scroll_09_wait:
 	dec (ix+00eh)
 	jr z,scroll_turn
@@ -1971,7 +1971,7 @@ scroll_09_even:
 	ld e,a
 	ld d,080h
 scroll_obj_place:
-	ld hl,0d4c0h
+	ld hl,metal_gear_shots
 	ld bc,00200h
 scroll_obj_find:
 	ld a,(hl)
