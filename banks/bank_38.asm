@@ -1074,22 +1074,22 @@ blast_dark_grid:
 	defb 02fh,000h,000h,000h,000h
 	defb 000h,000h,031h,000h,02ch
 ; AE95h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ae95:
+konami_logo_colors:
 	defb 000h,000h,000h
 	defb 001h,070h,003h
 	defb 002h,060h,001h
 	defb 003h,044h,004h
 	defb 00fh,077h,007h
 	defb 0ffh
-; AEA5h. Glyph list draw_glyph_list draws at (40h, 40h): cell codes, FEh then an X step for the next row, FFh ends it.
-glyph_list_aea5:
+; AEA5h. Glyph list logo_cells_draw draws at (40h, 40h): cell codes, FEh then an X step for the next row, FFh ends it.
+konami_logo_cells:
 	defb 001h,002h,003h,0feh,0f8h,004h,005h,006h,007h,0feh,0f0h,008h,009h,00ah,00bh,00eh
 	defb 00fh,010h,011h,01bh,01ch,01dh,01eh,01fh,020h,021h,022h,023h,024h,025h,026h,0feh
 	defb 000h,00ch,002h,00dh,012h,013h,014h,015h,027h,028h,029h,02ah,02bh,02ch,02dh,02eh
 	defb 02fh,030h,031h,032h,033h,034h,0feh,010h,016h,019h,017h,0feh,0f8h,018h,019h,01ah
 	defb 0ffh
-; AEE6h. 13 1bpp glyphs of 8 bytes. mode0_init draws them with glyph_run at (0, 8) in color 1.
-glyphs_aee6:
+; AEE6h. 13 1bpp glyphs of 8 bytes. konami_logo_start draws them with glyph_run at (0, 8) in color 1.
+konami_logo_tiles_orange:
 	defb %00000111			; glyph 00h
 	defb %00000111
 	defb %00001111
@@ -1194,8 +1194,8 @@ glyphs_aee6:
 	defb %11000000
 	defb %10000000
 	defb %10000000
-; AF4Eh. 13 1bpp glyphs of 8 bytes. mode0_init draws them with glyph_run at (0, 70h) in color 2.
-glyphs_af4e:
+; AF4Eh. 13 1bpp glyphs of 8 bytes. konami_logo_start draws them with glyph_run at (0, 70h) in color 2.
+konami_logo_tiles_red:
 	defb %00000000			; glyph 00h
 	defb %00000000
 	defb %00000000
@@ -1300,8 +1300,8 @@ glyphs_af4e:
 	defb %11111100
 	defb %11111000
 	defb %11111000
-; AFB6h. 26 1bpp glyphs of 8 bytes. mode0_init draws them with glyph_run at (0, D8h) in color 3.
-glyphs_afb6:
+; AFB6h. 26 1bpp glyphs of 8 bytes. konami_logo_start draws them with glyph_run at (0, D8h) in color 3.
+konami_logo_tiles_letters:
 	defb %00111100			; glyph 00h
 	defb %00111100
 	defb %01111000

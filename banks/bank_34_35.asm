@@ -1,6 +1,6 @@
-; Banks 34h and 35h at 8000h and A000h. page_pair_34 maps them; page_a000_35 maps bank 35h alone for the glyph lists text_put1 and text_put2 draw.
+; Banks 34h and 35h at 8000h and A000h. page_pair_34 maps them; page_a000_35 maps bank 35h alone for the glyph lists credit_job_put and credit_name_put draw.
 ; Bank 34h starts with the color-set table of the tile lists draw_list draws (intro_pictures_load, intro_letters_load, start_letters_load, word_letters_load, ending_letters_load), then the cell-grid records cell_recs_draw draws from 8336h.
-; The tile data runs on through bank 35h to BBC9h. Bank 35h ends with the VRAM stream intro_pictures_load unpacks to F800h and the glyph lists text_put1 and text_put2 draw (bank 0Dh picks them through text_ptr1 and text_ptr2).
+; The tile data runs on through bank 35h to BBC9h. Bank 35h ends with the VRAM stream intro_pictures_load unpacks to F800h and the glyph lists credit_job_put and credit_name_put draw (bank 0Dh picks them through credit_jobs and credit_names).
 
 ; 8000h. Color-set table, 53 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
 color_sets_8000:
@@ -3689,80 +3689,80 @@ sprites_intro:
 	defb 022h,000h,0e9h,0edh
 	defb 008h,000h			; 8 x 00h
 	defb 000h				; end
-; BDF7h. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_bdf7:
+; BDF7h. HIDEO KOJIMA. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_hideo_kojima:
 	defb 00eh,00fh,00bh,00bh,084h,007h,008h,009h,00ah,018h,019h,090h,012h,013h,018h,019h
 	defb 010h,011h,00bh,00bh,084h,014h,015h,08ah,001h,002h,0ffh
-; BE12h. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_be12:
+; BE12h. ISAO AKADA. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_isao_akada:
 	defb 00bh,00bh,084h,01dh,01eh,001h,002h,018h,019h,090h,001h,002h,012h,013h,001h,002h
 	defb 007h,008h,001h,002h,0ffh
-; BE27h. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_be27:
+; BE27h. TOSHINARI OKA. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_toshinari_oka:
 	defb 01fh,020h,018h,019h,01dh,01eh,00eh,00fh,00bh,00bh,084h,016h,017h,001h,002h,01ah
 	defb 01ch,00bh,00bh,08ch,018h,019h,012h,013h,001h,002h,0ffh
-; BE42h. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_be42:
+; BE42h. HIROYUKI FUKUI. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_hiroyuki_fukui:
 	defb 00eh,00fh,00bh,00bh,084h,01ah,01ch,018h,019h,025h,020h,00fh,019h,012h,013h,00bh
 	defb 00bh,08ch,009h,00bh,00fh,019h,012h,013h,00fh,019h,00bh,00bh,0ffh
-; BE5Fh. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_be5f:
+; BE5Fh. SHUKO IWAMOTO. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_shuko_iwamoto:
 	defb 01dh,01eh,00eh,00fh,00fh,019h,012h,013h,018h,019h,090h,00bh,00bh,084h,023h,024h
 	defb 08ah,001h,002h,014h,015h,08ah,018h,019h,01fh,020h,018h,019h,0ffh
-; BE7Ch. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_be7c:
+; BE7Ch. YOSHIHIKO OHTA. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_yoshihiko_ohta:
 	defb 025h,020h,018h,019h,01dh,01eh,00eh,00fh,00bh,00bh,084h,00eh,00fh,00bh,00bh,084h
 	defb 012h,013h,018h,019h,090h,018h,019h,00eh,00fh,01fh,020h,001h,002h,0ffh
-; BE9Ah. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_be9a:
+; BE9Ah. TOMOHIRO NISHIO. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_tomohiro_nishio:
 	defb 01fh,020h,018h,019h,014h,015h,08ah,018h,019h,00eh,00fh,00bh,00bh,084h,01ah,01ch
 	defb 018h,019h,090h,016h,017h,00bh,00bh,084h,01dh,01eh,00eh,00fh,00bh,00bh,084h,018h
 	defb 019h,0ffh
-; BEBCh. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_bebc:
+; BEBCh. TAE YABU. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_tae_yabu:
 	defb 01fh,020h,001h,002h,009h,00ah,090h,025h,020h,001h,002h,003h,004h,00fh,019h,0ffh
-; BECCh. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_becc:
+; BECCh. KAZUHIKO UEHARA. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_kazuhiko_uehara:
 	defb 012h,013h,001h,002h,03fh,040h,00fh,019h,00eh,00fh,00bh,00bh,084h,012h,013h,018h
 	defb 019h,090h,00fh,019h,009h,00ah,00eh,00fh,001h,002h,01ah,01ch,001h,002h,0ffh
-; BEEBh. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. text_put2 draws it.
-glyphs_row2_beeb:
+; BEEBh. MASAHIRO IKARIKO. Glyph list of row 2: two glyph codes, then an optional step with bit 7 set; FFh ends it. credit_name_put draws it.
+credit_masahiro_ikariko:
 	defb 014h,015h,08ah,001h,002h,01dh,01eh,001h,002h,00eh,00fh,00bh,00bh,084h,01ah,01ch
 	defb 018h,019h,090h,00bh,00bh,084h,012h,013h,001h,002h,01ah,01ch,00bh,00bh,084h,012h
 	defb 013h,018h,019h,0ffh
-; BF0Fh. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bf0f:
+; BF0Fh. SOUND EFFECT. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_sound_effect:
 	defb 035h,004h,032h,004h,037h,004h,031h,006h,029h,008h,02ah,004h,02bh,004h,02bh,004h
 	defb 02ah,004h,028h,004h,036h,0ffh
-; BF25h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bf25:
+; BF25h. SCENARIO. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_scenario:
 	defb 035h,004h,028h,004h,02ah,004h,031h,006h,026h,004h,034h,004h,02eh,002h,032h,0ffh
-; BF35h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bf35:
+; BF35h. GAME PROGRAMMING. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_game_programming:
 	defb 02ch,004h,026h,004h,030h,006h,02ah,008h,033h,004h,034h,004h,032h,004h,02ch,004h
 	defb 034h,004h,026h,004h,030h,006h,030h,006h,02eh,002h,031h,006h,02ch,0ffh
-; BF53h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bf53:
+; BF53h. DEMO PROGRAMMING. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_demo_programming:
 	defb 029h,004h,02ah,004h,030h,006h,032h,008h,033h,004h,034h,004h,032h,004h,02ch,004h
 	defb 034h,004h,026h,004h,030h,006h,030h,006h,02eh,002h,031h,006h,02ch,0ffh
-; BF71h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bf71:
+; BF71h. MUSIC COMPOSE. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_music_compose:
 	defb 030h,006h,037h,004h,035h,004h,02eh,002h,028h,008h,028h,004h,032h,004h,030h,006h
 	defb 033h,004h,032h,004h,035h,004h,02ah,0ffh
-; BF89h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bf89:
+; BF89h. CHARACTER DESIGN. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_character_design:
 	defb 028h,004h,02dh,004h,026h,004h,034h,004h,026h,004h,028h,004h,036h,004h,02ah,004h
 	defb 034h,008h,029h,004h,02ah,004h,035h,004h,02eh,002h,02ch,004h,031h,0ffh
-; BFA7h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bfa7:
+; BFA7h. CHARACTER SUPPORT. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_character_support:
 	defb 028h,004h,02dh,004h,026h,004h,034h,004h,026h,004h,028h,004h,036h,004h,02ah,004h
 	defb 034h,008h,035h,004h,037h,004h,033h,004h,033h,004h,032h,004h,034h,004h,036h,0ffh
-; BFC7h. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bfc7:
+; BFC7h. GAME DESIGN. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_game_design:
 	defb 02ch,004h,026h,004h,030h,006h,02ah,008h,029h,004h,02ah,004h,035h,004h,02eh,002h
 	defb 02ch,004h,031h,0ffh
-; BFDBh. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. text_put1 draws it.
-glyphs_row1_bfdb:
+; BFDBh. MECHANICAL DESIGN. Glyph list of row 1: glyph code, then the step added to X; the step FFh ends it. credit_job_put draws it.
+credit_mechanical_design:
 	defb 030h,006h,02ah,004h,028h,004h,02dh,004h,026h,004h,031h,006h,02eh,002h,028h,004h
 	defb 026h,004h,02fh,008h,029h,004h,02ah,004h,035h,004h,02eh,002h,02ch,004h,031h,0ffh
 ; BFFBh. 5 bytes of FFh padding.

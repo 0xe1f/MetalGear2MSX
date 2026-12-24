@@ -330,15 +330,15 @@ title_leave_run:
 	defw title_leave_start, title_leave_white, title_leave_rest, title_leave_end
 ; A2A7h. Step 0.
 title_leave_start:
-	call bank_0d.pal_load_init
+	call bank_0d.intro_pal_flash_load
 	jp title_next
-; A2ADh. Step 1. Every second frame, one step toward pal_white. When it is all white,
+; A2ADh. Step 1. Every second frame, one step toward intro_pal_white. When it is all white,
 ; 20h frames of rest.
 title_leave_white:
 	ld a,(tick)
 	and 001h
 	ret nz
-	ld de,bank_0d.pal_white
+	ld de,bank_0d.intro_pal_white
 	call bank_0d.pal_step_up
 	ret nz
 	ld a,020h

@@ -849,7 +849,7 @@ tile_list_939b:
 	defb 0afh,000h,0c1h			; 47 tiles, 3 bitplanes, cell 6/1
 	defw tiles_3bpp_afaa
 	defb 0ffh
-; 93A6h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of the pilot.
+; 93A6h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Natasha for face 0Bh: she holds the radio in scene 3, and the cast at the end shows this one.
 tile_list_93a6:
 	defb 001h,000h,080h			; 1 tile, 1 bitplane, cell 4/0
 	defw tiles_1bpp_97aa
@@ -895,7 +895,7 @@ face_tile_lists:
 	defw tile_list_93b1			; Grey Fox
 	defw tile_list_939b			; Natasha
 	defw tile_list_93cb			; Big Boss
-	defw tile_list_93a6			; the pilot
+	defw tile_list_93a6			; Natasha, face 0Bh
 ; 93FDh. One 6 by 4 cell grid per portrait, in the same order. face_put draws it.
 face_grids:
 	defw face_grid_9415			; SNAKE
@@ -909,7 +909,7 @@ face_grids:
 	defw face_grid_9505			; Grey Fox
 	defw face_grid_94d5			; Natasha
 	defw face_grid_951d			; Big Boss
-	defw face_grid_94ed			; the pilot
+	defw face_grid_94ed			; Natasha, face 0Bh
 ; 9415h. SNAKE, 6 rows of 4 tiles.
 face_grid_9415:
 	defb 081h,082h,083h,084h
@@ -982,7 +982,7 @@ face_grid_94d5:
 	defb 0cdh,0ceh,0cfh,0d0h
 	defb 0d1h,0d2h,0d3h,0d4h
 	defb 0d5h,0d6h,0d7h,0d8h
-; 94EDh. the pilot, 6 rows of 4 tiles.
+; 94EDh. Natasha, face 0Bh, 6 rows of 4 tiles.
 face_grid_94ed:
 	defb 081h,082h,083h,084h
 	defb 085h,086h,087h,088h
@@ -1019,7 +1019,7 @@ mouth_recs:
 	defw mouth_at_957d			; Grey Fox
 	defw mouth_at_9583			; Natasha
 	defw mouth_at_9589			; Big Boss
-	defw mouth_at_958f			; the pilot
+	defw mouth_at_958f			; Natasha, face 0Bh
 ; 954Dh. SNAKE. Offsets Y and X, rows, columns, and the frame list.
 mouth_at_954d:
 	defb 020h,008h,002h,002h
@@ -1064,7 +1064,7 @@ mouth_at_9583:
 mouth_at_9589:
 	defb 020h,008h,001h,002h
 	defw mouth_frames_95c5
-; 958Fh. the pilot. Offsets Y and X, rows, columns, and the frame list.
+; 958Fh. Natasha, face 0Bh. Offsets Y and X, rows, columns, and the frame list.
 mouth_at_958f:
 	defb 020h,008h,001h,002h
 	defw mouth_frames_95bd
@@ -1095,7 +1095,7 @@ mouth_frames_95b5:
 ; 95B9h. Natasha. 2 frames.
 mouth_frames_95b9:
 	defw mouth_9601, mouth_9603
-; 95BDh. the pilot. 2 frames.
+; 95BDh. Natasha, face 0Bh. 2 frames.
 mouth_frames_95bd:
 	defw mouth_9605, mouth_9607
 ; 95C1h. Grey Fox. 2 frames.
@@ -1181,7 +1181,7 @@ eye_recs:
 	defw eyes_at_9659			; Grey Fox
 	defw eyes_at_965f			; Natasha
 	defw eyes_at_9665			; Big Boss
-	defw eyes_at_966b			; the pilot
+	defw eyes_at_966b			; Natasha, face 0Bh
 ; 9629h. SNAKE. Offsets Y and X, rows, columns, and the frame list.
 eyes_at_9629:
 	defb 010h,000h,001h,003h
@@ -1226,7 +1226,7 @@ eyes_at_965f:
 eyes_at_9665:
 	defb 008h,010h,002h,001h
 	defw eyes_frames_96b7
-; 966Bh. the pilot. Offsets Y and X, rows, columns, and the frame list.
+; 966Bh. Natasha, face 0Bh. Offsets Y and X, rows, columns, and the frame list.
 eyes_at_966b:
 	defb 008h,000h,002h,003h
 	defw eyes_frames_96ab
@@ -1258,7 +1258,7 @@ eyes_frames_969b:
 eyes_frames_96a1:
 	defw eyes_971a, eyes_9720, eyes_9726, eyes_972c
 	defw eyes_9732
-; 96ABh. the pilot. 3 frames.
+; 96ABh. Natasha, face 0Bh. 3 frames.
 eyes_frames_96ab:
 	defw eyes_9738, eyes_973e, eyes_9744
 ; 96B1h. Grey Fox. 3 frames.

@@ -610,12 +610,12 @@ continue_row:        equ 0xCA29  ; row of the continue menu: 0 CONTINUE, 1 save,
 attract_flip:        equ 0xCA2A  ; flips each time the attract mode runs: 0 starts intro_step at 1, otherwise at 80h
 pal_step_dir:        equ 0xCA2B  ; pal_step: 0 raises the colours, otherwise lowers them
 intro_count_b:       equ 0xCA31  ; bank 0D: the reveal, the mouth, and the pose use it
-intro_count_c:       equ 0xCA32  ; bank 0D: strip_step's index and text_run's wait
+intro_count_c:       equ 0xCA32  ; bank 0D: rack_step's index and credit_run's wait
 intro_text_pos1:     equ 0xCA33  ; bank 0D: where the next glyph of row 1 goes
 intro_text_ptr1:     equ 0xCA35  ; bank 0D: the next glyph of row 1
 intro_text_pos2:     equ 0xCA37  ; the same for row 2
 intro_text_ptr2:     equ 0xCA39
-intro_text_id:       equ 0xCA3B  ; message text_setup looks up
+intro_text_id:       equ 0xCA3B  ; the credit credit_setup looks up, 0 to 0Ah
 play_on:             equ 0xCA40  ; 1 in play. death_wait clears it, and mode 5 then goes to the continue menu. play_ram_clear clears from here
 aim_curve_x:         equ 0xCA59  ; spread: the curve byte for X, until the Y product is done
 aim_dy_neg:          equ 0xCA5A  ; aim_angle: the target is up

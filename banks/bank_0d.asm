@@ -1,4 +1,7 @@
-; 8000h. intro_step of 80h or more is the prologue, bank_0e.prologue_run. One less than that byte selects a step of jt_800d. The steps carry on from intro_step, intro_substep (substep), intro_delay (delay word), and intro_count to intro_count_c (counters).
+; 8000h. One frame of the intro. intro_step picks the step, from 1. From 80h on it is
+; the prologue, bank_0e.prologue_run. The intro has the credits on the left or right,
+; and beside each a picture of the plans of Metal Gear. All its pictures come from
+; pages 1 and 3 (intro_pictures_load).
 intro_run:
 	ld de,intro_step
 	ld a,(de)
@@ -8,96 +11,96 @@ intro_run:
 	call dispatch_a
 
 jt_800d_start:
-	defw intro_01_init
-	defw intro_02_fade_up
-	defw intro_03_wait
-	defw intro_04_fade_out
-	defw intro_05_fade_pic
-	defw intro_06_hold_pic
-	defw intro_07_talk0
-	defw intro_08_frame_a
-	defw intro_09_reveal_1
-	defw intro_0a_talk1
-	defw intro_0b_setup_2
-	defw intro_0c_talk2
-	defw intro_0d_frame_b
-	defw intro_0e_reveal_3
-	defw intro_0f_talk3
-	defw intro_10_frame_c
-	defw intro_11_reveal_4
-	defw intro_12_talk4
-	defw intro_13_pose_0
-	defw intro_14_wait
-	defw intro_15_pose_0_move
-	defw intro_16_frame_d
-	defw intro_17_blink_2
-	defw intro_18_wait
-	defw intro_19_pose_1_move
-	defw intro_1a_pic_5
-	defw intro_1b_talk5
-	defw intro_1c_pose_2
-	defw intro_1d_wait
-	defw intro_1e_pose_2_move
-	defw intro_1f_frame_e
-	defw intro_20_wobble_wait
-	defw intro_21_talk6
-	defw intro_22_frame_f
-	defw intro_23_reveal_7
-	defw intro_24_talk7
-	defw intro_25_pose_3
-	defw intro_26_wait
-	defw intro_27_pose_3_move
-	defw intro_28_wait
-	defw intro_29_frame_g
-	defw intro_2a_choose
-	defw intro_2b_choose
-	defw intro_2c_talk8
-	defw intro_2d_frame_h
-	defw intro_2e_reveal_9
-	defw intro_2f_talk9
-	defw intro_30_pose_4
-	defw intro_31_wait
-	defw intro_32_pose_4_move
-	defw intro_33_frame_i
-	defw intro_34_faces
-	defw intro_35_talkA
-	defw intro_36_pause
-	defw intro_37_wait_clear
-	defw intro_38_frames
-	defw intro_39_wait
-	defw intro_3a_fade_out
-	defw intro_3b_reload
-	defw intro_3c_fade_up
-	defw intro_3d_final
-	defw intro_3e_fade_white
-	defw intro_3f_fade_back
-	defw intro_40_wait_be8
-	defw intro_41_end
-; 808Fh. Step 01h. Calls bgm_intro and pal_clear, sets the palette at E900h, draws the list at 92B8h with list_lmmm, and sets the delay to 0.
-intro_01_init:
+	defw intro_start
+	defw intro_presents_in
+	defw intro_presents_hold
+	defw intro_presents_out
+	defw intro_radar_in
+	defw intro_radar_hold
+	defw intro_radar_credit
+	defw intro_legs_frame
+	defw intro_legs_slide
+	defw intro_legs_credit
+	defw intro_gauges_draw
+	defw intro_gauges_credit
+	defw intro_torso_frame
+	defw intro_torso_slide
+	defw intro_torso_credit
+	defw intro_shoulder_frame
+	defw intro_shoulder_slide
+	defw intro_shoulder_credit
+	defw intro_shoulder_brackets
+	defw intro_shoulder_brackets_wait
+	defw intro_shoulder_brackets_close
+	defw intro_turret_draw
+	defw intro_turret_labels
+	defw intro_turret_brackets_wait
+	defw intro_turret_brackets_close
+	defw intro_eye_draw
+	defw intro_eye_credit
+	defw intro_eye_brackets
+	defw intro_eye_brackets_wait
+	defw intro_eye_brackets_close
+	defw intro_faces_draw
+	defw intro_faces_wait
+	defw intro_faces_credit
+	defw intro_launcher_frame
+	defw intro_launcher_slide
+	defw intro_launcher_credit
+	defw intro_launcher_brackets
+	defw intro_launcher_brackets_wait
+	defw intro_launcher_brackets_close
+	defw intro_launcher_end
+	defw intro_rack_draw
+	defw intro_rack_wait
+	defw intro_rack_load
+	defw intro_rack_credit
+	defw intro_knees_frame
+	defw intro_knees_slide
+	defw intro_knees_credit
+	defw intro_knees_brackets
+	defw intro_knees_brackets_wait
+	defw intro_knees_brackets_close
+	defw intro_gun_draw
+	defw intro_gun_start
+	defw intro_gun_credit
+	defw intro_gun_clear
+	defw intro_nine_start
+	defw intro_nine_draw
+	defw intro_nine_hold
+	defw intro_nine_out
+	defw intro_metal_gear_draw
+	defw intro_metal_gear_in
+	defw intro_metal_gear_labels
+	defw intro_flash
+	defw intro_flash_back
+	defw intro_solid_hold
+	defw intro_end
+; 808Fh. Step 1. The song, and KONAMI PRESENTS 1990 in black.
+intro_start:
 	call bgm_intro
 	call pal_clear
 	ld hl,unpack_buf
 	call set_colors
-	ld hl,intro_lmmm_list
+	ld hl,intro_presents_cells
 	call list_lmmm
 	ld de,00000h
 	jp step_set_delay
-; 80A7h. Step 02h. Counts the delay down. Raises E900h towards pal_fade_a every 8 ticks. While it differs it returns. Then it sets the delay to 100h.
-intro_02_fade_up:
+; 80A7h. It fades in.
+intro_presents_in:
 	call delay_tick
-	ld de,pal_fade_a
+	ld de,intro_pal_parts
 	call pal_step_up_8
 	ret nz
 	ld de,00100h
 	jp step_set_delay
-; 80B7h. Step 03h. Waits for the delay, then goes to the next step.
-intro_03_wait:
+; 80B7h. It stays for 100h frames.
+intro_presents_hold:
 	call delay_tick
 	ret nz
 	jp step_next
-; 80BEh. Step 04h. Dims the VRAM palette with fade_vram_step. When it is black it blanks the screen, clears E900h, copies a 30h by 40h block from 8068h to A040h, clears intro_count and intro_count_b and goes to the next step.
-intro_04_fade_out:
+; 80BEh. It fades out. Then the radar is drawn, still in black.
+intro_presents_out:
 	call fade_vram_step
 	ret nz
 	call blank_on
@@ -107,52 +110,52 @@ intro_04_fade_out:
 	ld hl,08068h
 	ld de,0a040h
 	ld bc,03040h
-	call blit_p1
+	call intro_copy
 	xor a
 	ld (intro_count),a
 	ld (intro_count_b),a
 	jp step_next
-; 80E4h. Step 05h. Adds 1 to intro_count, calls fx_put and the delay, and raises E900h towards pal_fade_a. Then it sets the delay to 40h.
-intro_05_fade_pic:
+; 80E4h. The radar fades in: a grid with two orbits.
+intro_radar_in:
 	ld hl,intro_count
 	inc (hl)
-	call fx_put
+	call orbit_glints_put
 	call delay_tick
-	ld de,pal_fade_a
+	ld de,intro_pal_parts
 	call pal_step_up_8
 	ret nz
 	ld de,00040h
 	jp step_set_delay
-; 80FBh. Step 06h. Adds 1 to intro_count, calls fx_put and the delay. At 0 it goes to the next step.
-intro_06_hold_pic:
+; 80FBh. The glints run for 40h frames.
+intro_radar_hold:
 	ld hl,intro_count
 	inc (hl)
-	call fx_put
+	call orbit_glints_put
 	call delay_tick
 	ret nz
 	jp step_next
-; 8109h. Step 07h. Adds 1 to intro_count, calls fx_put and blit_pic_a. Every 8 ticks intro_count_b steps by 4 and wraps at 18h. Runs text_run with message 0.
-intro_07_talk0:
+; 8109h. GAME PROGRAMMING, ISAO AKADA. The numbers below the radar roll.
+intro_radar_credit:
 	ld hl,intro_count
 	inc (hl)
-	call fx_put
-	call blit_pic_a
+	call orbit_glints_put
+	call radar_numbers_put
 	ld a,(intro_count)
 	and 007h
-	jr nz,intro_07_talk0_skip2
+	jr nz,intro_radar_type
 	ld hl,intro_count_b
 	ld a,(hl)
 	add a,004h
 	cp 018h
-	jr c,intro_07_talk0_skip
+	jr c,intro_radar_numbers_put
 	xor a
-intro_07_talk0_skip:
+intro_radar_numbers_put:
 	ld (hl),a
-intro_07_talk0_skip2:
+intro_radar_type:
 	xor a
-	jp text_run
-; 812Ah. Step 08h. Clears the sprites, blanks the screen, sets intro_count_b to 38h, draws a rect at 6C44h (H,L 0E3Eh, colour 6) and sets the delay to 100h.
-intro_08_frame_a:
+	jp credit_run
+; 812Ah. The frame for the legs of Metal Gear, on the left.
+intro_legs_frame:
 	call clear_sprites
 	call blank_on
 	ld a,038h
@@ -173,14 +176,14 @@ step_next:
 	inc hl
 	ld (hl),000h
 	ret
-; 8150h. Step 09h. Calls reveal_a. When intro_count_b is 0 it puts the 5 sprites of spr_msg1_a, fills 50h bytes at DA00h with 7, clears intro_count and goes to the next step.
-intro_09_reveal_1:
-	call reveal_a
+; 8150h. The legs slide in. Then the labels are put on them.
+intro_legs_slide:
+	call legs_slide
 	ld a,(intro_count_b)
 	and a
 	ret nz
 	ld b,005h
-	ld hl,spr_msg1_a
+	ld hl,spr_legs_labels_a
 	ld de,sprite_attr
 	call sprites_put
 	ld hl,sprite_color
@@ -191,49 +194,50 @@ intro_09_reveal_1:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 8177h. Step 0Ah. Adds 1 to intro_count. While bit 3 is set it puts spr_msg1_a or spr_msg1_b (bits 4 and 5 pick), otherwise it hides the 5 sprites. Runs text_run with message 1.
-intro_0a_talk1:
+; 8177h. GAME PROGRAMMING, TOSHINARI OKA. Two sets of labels blink on the picture in
+; turns.
+intro_legs_credit:
 	ld de,sprite_attr
 	ld b,005h
 	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
-	jr z,a_01j
+	jr z,intro_legs_labels_off
 	ld a,(hl)
 	and 030h
-	ld hl,spr_msg1_a
-	jr nz,intro_0a_talk1_skip
-	ld hl,spr_msg1_b
-intro_0a_talk1_skip:
+	ld hl,spr_legs_labels_a
+	jr nz,intro_legs_labels_put
+	ld hl,spr_legs_labels_b
+intro_legs_labels_put:
 	call sprites_put
-	jr a_01j_skip
+	jr intro_legs_type
 ; 8194h. Calls 8B88h with A of 1 and jumps to 8E2Fh.
-a_01j:
+intro_legs_labels_off:
 	call sprites_hide
-a_01j_skip:
+intro_legs_type:
 	ld a,001h
-	jp text_run
-; 819Ch. Step 0Bh. Clears the sprites, blanks the screen, copies a 38h by 30h block from 8038h to 2050h, clears intro_count, calls bars_init and goes to the next step.
-intro_0b_setup_2:
+	jp credit_run
+; 819Ch. The instrument with the gauges.
+intro_gauges_draw:
 	call clear_sprites
 	call blank_on
 	ld hl,08038h
 	ld de,02050h
 	ld bc,03830h
-	call blit_p1
+	call intro_copy
 	xor a
 	ld (intro_count),a
-	call bars_init
+	call gauges_start
 	jp step_next
-; 81B8h. Step 0Ch. Adds 1 to intro_count and calls bars_step. Runs text_run with message 2.
-intro_0c_talk2:
+; 81B8h. DEMO PROGRAMMING, HIROYUKI FUKUI. The gauges move.
+intro_gauges_credit:
 	ld hl,intro_count
 	inc (hl)
-	call bars_step
+	call gauges_step
 	ld a,002h
-	jp text_run
-; 81C4h. Step 0Dh. Blanks the screen, draws a rect at 6C44h (H,L 8646h, colour 6), sets intro_count_b to 28h and goes to the next step.
-intro_0d_frame_b:
+	jp credit_run
+; 81C4h. The frame for the torso, on the right.
+intro_torso_frame:
 	call blank_on
 	ld hl,08646h
 	ld de,06c44h
@@ -243,15 +247,15 @@ intro_0d_frame_b:
 	ld a,028h
 	ld (intro_count_b),a
 	jp step_next
-; 81DBh. Step 0Eh. Calls reveal_c. When intro_count_b is 0 it puts the 5 sprites of spr_msg3_a, fills 50h bytes at DA00h with 7, clears intro_count and goes to the next step.
-intro_0e_reveal_3:
-	call reveal_c
+; 81DBh. The torso slides in.
+intro_torso_slide:
+	call torso_slide
 	ld a,(intro_count_b)
 	and a
 	ret nz
 	ld b,005h
 	ld de,sprite_attr
-	ld hl,spr_msg3_a
+	ld hl,spr_torso_labels_a
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -261,32 +265,32 @@ intro_0e_reveal_3:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 8202h. Step 0Fh. Adds 1 to intro_count and calls pic_anim_a. While bit 3 is set it puts spr_msg3_a or spr_msg3_b, otherwise it hides the 5 sprites. Runs text_run with message 3.
-intro_0f_talk3:
+; 8202h. CHARACTER DESIGN, SHUKO IWAMOTO. The box at the arm moves, and labels blink.
+intro_torso_credit:
 	ld hl,intro_count
 	inc (hl)
-	call pic_anim_a
+	call torso_box_put
 	ld de,sprite_attr
 	ld b,005h
 	ld hl,intro_count
 	bit 3,(hl)
-	jr z,a_03j
+	jr z,intro_torso_labels_off
 	ld a,(hl)
 	and 030h
-	ld hl,spr_msg3_a
-	jr nz,intro_0f_talk3_skip
-	ld hl,spr_msg3_b
-intro_0f_talk3_skip:
+	ld hl,spr_torso_labels_a
+	jr nz,intro_torso_labels_put
+	ld hl,spr_torso_labels_b
+intro_torso_labels_put:
 	call sprites_put
-	jr a_03j_skip
+	jr intro_torso_type
 ; 8225h. Calls 8B88h with A of 3 and jumps to 8E2Fh.
-a_03j:
+intro_torso_labels_off:
 	call sprites_hide
-a_03j_skip:
+intro_torso_type:
 	ld a,003h
-	jp text_run
-; 822Dh. Step 10h. Clears the sprites, blanks the screen, draws a rect at 6444h (H,L 0E3Eh, colour 6), sets intro_count_b to 20h and goes to the next step.
-intro_10_frame_c:
+	jp credit_run
+; 822Dh. The frame for the shoulder, on the left.
+intro_shoulder_frame:
 	call clear_sprites
 	call blank_on
 	ld hl,00e3eh
@@ -297,15 +301,15 @@ intro_10_frame_c:
 	ld a,020h
 	ld (intro_count_b),a
 	jp step_next
-; 8247h. Step 11h. Calls reveal_b. When intro_count_b is 0 it puts the 5 sprites of spr_msg4_a, fills 50h bytes at DA00h with 7, clears intro_count and goes to the next step.
-intro_11_reveal_4:
-	call reveal_b
+; 8247h. The shoulder slides in.
+intro_shoulder_slide:
+	call shoulder_slide
 	ld a,(intro_count_b)
 	and a
 	ret nz
 	ld b,005h
 	ld de,sprite_attr
-	ld hl,spr_msg4_a
+	ld hl,spr_shoulder_labels_a
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -315,53 +319,53 @@ intro_11_reveal_4:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 826Eh. Step 12h. Adds 1 to intro_count and calls pic_anim_b. While bit 3 is set it puts spr_msg4_a or spr_msg4_b, otherwise it hides the 5 sprites. Runs text_run with message 4.
-intro_12_talk4:
+; 826Eh. CHARACTER DESIGN, TAE YABU. A part moves, and labels blink.
+intro_shoulder_credit:
 	ld hl,intro_count
 	inc (hl)
-	call pic_anim_b
+	call shoulder_part_put
 	ld de,sprite_attr
 	ld b,005h
 	ld hl,intro_count
 	bit 3,(hl)
-	jr z,a_04j
+	jr z,intro_shoulder_labels_off
 	ld a,(hl)
 	and 030h
-	ld hl,spr_msg4_a
-	jr nz,intro_12_talk4_skip
-	ld hl,spr_msg4_b
-intro_12_talk4_skip:
+	ld hl,spr_shoulder_labels_a
+	jr nz,intro_shoulder_labels_put
+	ld hl,spr_shoulder_labels_b
+intro_shoulder_labels_put:
 	call sprites_put
-	jr a_04j_skip
+	jr intro_shoulder_type
 ; 8291h. Calls 8B88h with A of 4 and jumps to 8E2Fh.
-a_04j:
+intro_shoulder_labels_off:
 	call sprites_hide
-a_04j_skip:
+intro_shoulder_type:
 	ld a,004h
-	jp text_run
-; 8299h. Step 13h. Clears the sprites, calls pose_load with 0 and sets the delay to 20h.
-intro_13_pose_0:
+	jp credit_run
+; 8299h. White brackets come up over the picture.
+intro_shoulder_brackets:
 	call clear_sprites
 	xor a
-	call pose_load
+	call brackets_put
 	ld de,00020h
 	jp step_set_delay
-; 82A6h. Step 14h. Waits for the delay, then goes to the next step.
-intro_14_wait:
+; 82A6h. Waits, then goes to the next step.
+intro_shoulder_brackets_wait:
 	call delay_tick
 	ret nz
 	jp step_next
-; 82ADh. Step 15h. Calls pose_move with 0. When intro_count is 0 it sets the delay to 20h.
-intro_15_pose_0_move:
+; 82ADh. They close in on a part of it, blinking.
+intro_shoulder_brackets_close:
 	xor a
-	call pose_move
+	call brackets_close
 	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
 	jp step_set_delay
-; 82BCh. Step 16h. Waits for the delay. Blanks the screen, clears the sprites and the scroll, sets colour 0Eh, puts the 2 sprites of spr_frame_d, calls frame_draw, copies a 30h by 30h block with lmmm, clears intro_count and sets the delay to 80h.
-intro_16_frame_d:
+; 82BCh. That part in color, on a grid: a green turret, with its labels.
+intro_turret_draw:
 	call delay_tick
 	ret nz
 	call screen_off
@@ -372,7 +376,7 @@ intro_16_frame_d:
 	call set_color
 	ld b,002h
 	ld de,sprite_attr
-	ld hl,spr_frame_d
+	ld hl,spr_turret_labels
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -380,7 +384,7 @@ intro_16_frame_d:
 	ld (hl),007h
 	ldir
 	ld hl,00e3eh
-	call frame_draw
+	call intro_grid_draw
 	ld hl,090d0h
 	ld de,03050h
 	ld bc,03030h
@@ -391,53 +395,53 @@ intro_16_frame_d:
 	ld (intro_count),a
 	ld de,00080h
 	jp step_set_delay
-; 830Ah. Step 17h. Adds 1 to intro_count. While bit 3 is clear it puts spr_frame_d, otherwise it hides the 2 sprites. When the delay ends it clears the sprites, calls pose_load with 1 and sets the delay to 20h.
-intro_17_blink_2:
+; 830Ah. The labels blink for 80h frames. Then the brackets again.
+intro_turret_labels:
 	ld hl,intro_count
 	inc (hl)
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_count
 	bit 3,(hl)
-	jr nz,c_88a
-	ld hl,spr_frame_d
+	jr nz,intro_turret_labels_off
+	ld hl,spr_turret_labels
 	call sprites_put
-	jr c_88a_skip
+	jr intro_turret_labels_wait
 ; 8322h. Calls 8B88h. Returns when 87F5h is NZ.
-c_88a:
+intro_turret_labels_off:
 	call sprites_hide
-c_88a_skip:
+intro_turret_labels_wait:
 	call delay_tick
 	ret nz
 	call clear_sprites
 	ld a,001h
-	call pose_load
+	call brackets_put
 	ld de,00020h
 	jp step_set_delay
-; 8337h. Step 18h. Waits for the delay, then goes to the next step.
-intro_18_wait:
+; 8337h. Waits, then goes to the next step.
+intro_turret_brackets_wait:
 	call delay_tick
 	ret nz
 	jp step_next
-; 833Eh. Step 19h. Calls pose_move with 1. When intro_count is 0 it sets the delay to 20h.
-intro_19_pose_1_move:
+; 833Eh. They close in on its eye.
+intro_turret_brackets_close:
 	ld a,001h
-	call pose_move
+	call brackets_close
 	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
 	jp step_set_delay
-; 834Eh. Step 1Ah. Waits for the delay. Clears the sprites, copies a block with lmmm_1050 from C0C0h, puts the 2 sprites of spr_msg5, clears intro_count and goes to the next step.
-intro_1a_pic_5:
+; 834Eh. The red eye of the turret, large, with some lines of text.
+intro_eye_draw:
 	call delay_tick
 	ret nz
 	call clear_sprites
 	ld hl,0c0c0h
-	call lmmm_1050
+	call eye_put_at
 	ld b,002h
 	ld de,sprite_attr
-	ld hl,spr_msg5
+	ld hl,spr_eye_text
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -447,58 +451,58 @@ intro_1a_pic_5:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 837Ah. Step 1Bh. intro_count counts up and wraps at 60h. Calls pic_anim_c. While bit 3 is clear it puts spr_msg5, otherwise it hides the 2 sprites. Runs text_run with message 5.
-intro_1b_talk5:
+; 837Ah. CHARACTER SUPPORT, YOSHIHIKO OHTA. The eye moves, and the text blinks.
+intro_eye_credit:
 	ld hl,intro_count
 	inc (hl)
 	ld a,(hl)
 	cp 060h
-	jr nz,intro_1b_talk5_skip
+	jr nz,intro_eye_put
 	ld (hl),000h
-intro_1b_talk5_skip:
-	call pic_anim_c
+intro_eye_put:
+	call eye_put
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_count
 	bit 3,(hl)
-	jr nz,a_05j
-	ld hl,spr_msg5
+	jr nz,intro_eye_text_off
+	ld hl,spr_eye_text
 	call sprites_put
-	jr a_05j_skip
+	jr intro_eye_type
 ; 839Ch. Calls 8B88h with A of 5 and jumps to 8E2Fh.
-a_05j:
+intro_eye_text_off:
 	call sprites_hide
-a_05j_skip:
+intro_eye_type:
 	ld a,005h
-	jp text_run
-; 83A4h. Step 1Ch. Calls pose_load with 2 and sets the delay to 20h.
-intro_1c_pose_2:
+	jp credit_run
+; 83A4h. The brackets around the eye.
+intro_eye_brackets:
 	ld a,002h
-	call pose_load
+	call brackets_put
 	ld de,00020h
 	jp step_set_delay
-; 83AFh. Step 1Dh. Waits for the delay, then goes to the next step.
-intro_1d_wait:
+; 83AFh. Waits, then goes to the next step.
+intro_eye_brackets_wait:
 	call delay_tick
 	ret nz
 	jp step_next
-; 83B6h. Step 1Eh. Calls pose_move with 2. When intro_count is 0 it sets the delay to 20h.
-intro_1e_pose_2_move:
+; 83B6h. They close in on it.
+intro_eye_brackets_close:
 	ld a,002h
-	call pose_move
+	call brackets_close
 	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
 	jp step_set_delay
-; 83C6h. Step 1Fh. Waits for the delay. Blanks the screen, clears the sprites and the scroll, sets the palette pal_msg6, copies a block, calls portrait_far twice, draws a line, puts the 6 sprites of spr_msg6_full, fills 60h bytes at DA00h with 5, clears intro_count and sets the delay to 20h.
-intro_1f_frame_e:
+; 83C6h. What the eye sees, all in red: the faces of Snake and Holly, and a sight.
+intro_faces_draw:
 	call delay_tick
 	ret nz
 	call screen_off
 	call clear_sprites
 	call clear_scroll
-	ld hl,pal_msg6
+	ld hl,intro_pal_faces
 	call set_colors
 	ld hl,08000h
 	ld de,01050h
@@ -508,11 +512,11 @@ intro_1f_frame_e:
 	ld de,01850h
 	xor a
 	ld b,a
-	call portrait_far
+	call face_open_0d
 	ld de,04050h
 	ld a,004h
 	ld b,001h
-	call portrait_far
+	call face_open_0d
 	ld hl,01850h
 	ld b,048h
 	ld c,007h
@@ -520,7 +524,7 @@ intro_1f_frame_e:
 	call line_x
 	ld b,006h
 	ld de,sprite_attr
-	ld hl,spr_msg6_full
+	ld hl,spr_faces_sight
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -532,28 +536,28 @@ intro_1f_frame_e:
 	ld (intro_count),a
 	ld de,00020h
 	jp step_set_delay
-; 842Ah. Step 20h. Calls sprites_wobble and the delay. At 0 it goes to the next step.
-intro_20_wobble_wait:
-	call sprites_wobble
+; 842Ah. The sight moves for 20h frames before the credit starts.
+intro_faces_wait:
+	call sight_move
 	call delay_tick
 	ret nz
 	jp step_next
-; 8434h. Step 21h. Calls the delay and sprites_wobble, then 7B55h. Runs text_run with message 6.
-intro_21_talk6:
+; 8434h. SCENARIO, HIDEO KOJIMA. The sight wanders over the faces.
+intro_faces_credit:
 	call delay_tick
-	call sprites_wobble
-	call tick_0d
+	call sight_move
+	call portraits_tick_0d
 	ld a,006h
-	jp text_run
-; 8442h. Step 22h. Clears the sprites, blanks the screen, calls clr_0d with 0 and 1, sets the palette pal_msg7, draws a rect at 6C44h (H,L 8646h, colour 6), sets intro_count_b to 28h and goes to the next step.
-intro_22_frame_f:
+	jp credit_run
+; 8442h. The faces go. The frame for the missile launcher, on the right.
+intro_launcher_frame:
 	call clear_sprites
 	call blank_on
 	xor a
-	call clr_0d
+	call portrait_clear_0d
 	ld a,001h
-	call clr_0d
-	ld hl,pal_msg7
+	call portrait_clear_0d
+	ld hl,intro_pal_records
 	call set_colors
 	ld hl,08646h
 	ld de,06c44h
@@ -563,15 +567,15 @@ intro_22_frame_f:
 	ld a,028h
 	ld (intro_count_b),a
 	jp step_next
-; 846Bh. Step 23h. Calls reveal_d. When intro_count_b is 0 it puts the 2 sprites of spr_msg7_a, fills 20h bytes at DA00h with 7, clears intro_count and goes to the next step.
-intro_23_reveal_7:
-	call reveal_d
+; 846Bh. The launcher slides in.
+intro_launcher_slide:
+	call launcher_slide
 	ld a,(intro_count_b)
 	and a
 	ret nz
 	ld b,002h
 	ld de,sprite_attr
-	ld hl,spr_msg7_a
+	ld hl,spr_launcher_labels_a
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -581,59 +585,59 @@ intro_23_reveal_7:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 8492h. Step 24h. Adds 1 to intro_count. While bit 3 is set it puts spr_msg7_a or spr_msg7_b (bits 4 and 5 pick), otherwise it hides the 2 sprites. Runs text_run with message 7.
-intro_24_talk7:
+; 8492h. MECHANICAL DESIGN, TOMOHIRO NISHIO. Labels blink.
+intro_launcher_credit:
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
-	jr z,a_07j
+	jr z,intro_launcher_labels_off
 	ld a,(hl)
 	and 030h
-	ld hl,spr_msg7_a
-	jr nz,intro_24_talk7_skip
-	ld hl,spr_msg7_b
-intro_24_talk7_skip:
+	ld hl,spr_launcher_labels_a
+	jr nz,intro_launcher_labels_put
+	ld hl,spr_launcher_labels_b
+intro_launcher_labels_put:
 	call sprites_put
-	jr a_07j_skip
+	jr intro_launcher_type
 ; 84AFh. Calls 8B88h with A of 7 and jumps to 8E2Fh.
-a_07j:
+intro_launcher_labels_off:
 	call sprites_hide
-a_07j_skip:
+intro_launcher_type:
 	ld a,007h
-	jp text_run
-; 84B7h. Step 25h. Calls pose_load with 3 and sets the delay to 20h.
-intro_25_pose_3:
+	jp credit_run
+; 84B7h. The brackets around the launcher.
+intro_launcher_brackets:
 	ld a,003h
-	call pose_load
+	call brackets_put
 	ld de,00020h
 	jp step_set_delay
-; 84C2h. Step 26h. Waits for the delay, then goes to the next step.
-intro_26_wait:
+; 84C2h. Waits, then goes to the next step.
+intro_launcher_brackets_wait:
 	call delay_tick
 	ret nz
 	jp step_next
-; 84C9h. Step 27h. Calls pose_move with 3. When intro_count is 0 it sets the delay to 20h.
-intro_27_pose_3_move:
+; 84C9h. They close in on it.
+intro_launcher_brackets_close:
 	ld a,003h
-	call pose_move
+	call brackets_close
 	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
 	jp step_set_delay
-; 84D9h. Step 28h. Waits for the delay, then goes to the next step.
-intro_28_wait:
+; 84D9h. Waits, then goes to the next step.
+intro_launcher_end:
 	call delay_tick
 	ret nz
 	jp step_next
-; 84E0h. Step 29h. Clears the sprites, blanks the screen, calls frame_draw with HL 8646h, copies a 50h by 40h block with lmmm from A8h,0 to the 9848h position and sets the delay to 20h.
-intro_29_frame_g:
+; 84E0h. The missile rack in color, on a grid.
+intro_rack_draw:
 	call clear_sprites
 	call blank_on
 	ld hl,08646h
-	call frame_draw
+	call intro_grid_draw
 	ld hl,000a8h
 	ld de,09848h
 	ld bc,05040h
@@ -641,11 +645,11 @@ intro_29_frame_g:
 	call lmmm
 	ld de,00020h
 	jp step_set_delay
-; 8500h. Step 2Ah. Puts the sprite of spr_choice_a, fills 10h bytes at DA00h with 7 and calls the delay. At 0 it clears intro_count and E900h, sets intro_count_c to FFh and goes to the next step.
-intro_2a_choose:
+; 8500h. Its label, VR., at the lowest row of tubes.
+intro_rack_wait:
 	ld b,001h
 	ld de,sprite_attr
-	ld hl,spr_choice_a
+	ld hl,spr_rack_label_1
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -660,35 +664,36 @@ intro_2a_choose:
 	dec a
 	ld (intro_count_c),a
 	jp step_next
-; 852Ah. Step 2Bh. While bit 3 of intro_count is clear it puts spr_choice_a, spr_choice_b or spr_choice_c by E900h, otherwise it hides the sprite. Adds 1 to intro_count and calls strip_step. When that ends it puts the 2 sprites of spr_msg8, clears intro_count and goes to the next step.
-intro_2b_choose:
+; 852Ah. Missiles are loaded one by one. The label blinks and goes up a row when one is
+; full.
+intro_rack_load:
 	ld de,sprite_attr
 	ld b,001h
 	ld hl,intro_count
 	bit 3,(hl)
-	jr nz,up_a9
+	jr nz,intro_rack_label_off
 	ld a,(unpack_buf)
 	and a
-	ld hl,spr_choice_a
-	jr z,intro_2b_choose_skip
+	ld hl,spr_rack_label_1
+	jr z,intro_rack_label_put
 	dec a
-	ld hl,spr_choice_b
-	jr z,intro_2b_choose_skip
-	ld hl,spr_choice_c
-intro_2b_choose_skip:
+	ld hl,spr_rack_label_2
+	jr z,intro_rack_label_put
+	ld hl,spr_rack_label_3
+intro_rack_label_put:
 	call sprites_put
-	jr up_a9_skip
+	jr intro_rack_load_step
 ; 854Dh. Calls 8B88h and counts intro_count up.
-up_a9:
+intro_rack_label_off:
 	call sprites_hide
-up_a9_skip:
+intro_rack_load_step:
 	ld hl,intro_count
 	inc (hl)
-	call strip_step
+	call rack_step
 	ret nz
 	ld b,002h
 	ld de,sprite_attr
-	ld hl,spr_msg8
+	ld hl,spr_rack_text
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
@@ -698,26 +703,26 @@ up_a9_skip:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 8577h. Step 2Ch. While bit 3 of intro_count is clear it puts spr_msg8, otherwise it hides the 2 sprites. Counts intro_count down. Runs text_run with message 8.
-intro_2c_talk8:
+; 8577h. MUSIC COMPOSE, MASAHIRO IKARIKO. Lines of text blink.
+intro_rack_credit:
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_count
 	bit 3,(hl)
-	jr nz,dn_30
-	ld hl,spr_msg8
+	jr nz,intro_rack_text_off
+	ld hl,spr_rack_text
 	call sprites_put
-	jr dn_30_skip
+	jr intro_rack_type
 ; 858Bh. Calls 8B88h and counts intro_count down. A is 8.
-dn_30:
+intro_rack_text_off:
 	call sprites_hide
-dn_30_skip:
+intro_rack_type:
 	ld hl,intro_count
 	dec (hl)
 	ld a,008h
-	jp text_run
-; 8597h. Step 2Dh. Clears the sprites, blanks the screen, draws a rect at 6444h (H,L 0E3Eh, colour 6), sets intro_count_b to 28h and goes to the next step.
-intro_2d_frame_h:
+	jp credit_run
+; 8597h. The frame for the legs from the front, on the left.
+intro_knees_frame:
 	call clear_sprites
 	call blank_on
 	ld hl,00e3eh
@@ -728,14 +733,14 @@ intro_2d_frame_h:
 	ld a,028h
 	ld (intro_count_b),a
 	jp step_next
-; 85B1h. Step 2Eh. Calls reveal_e. When intro_count_b is 0 it puts the 2 sprites of spr_msg9_a, fills 20h bytes at DA00h with 7, clears intro_count and goes to the next step.
-intro_2e_reveal_9:
-	call reveal_e
+; 85B1h. They slide in.
+intro_knees_slide:
+	call knees_slide
 	ld a,(intro_count_b)
 	and a
 	ret nz
 	ld b,002h
-	ld hl,spr_msg9_a
+	ld hl,spr_knees_labels_a
 	ld de,sprite_attr
 	call sprites_put
 	ld hl,sprite_color
@@ -746,57 +751,57 @@ intro_2e_reveal_9:
 	xor a
 	ld (intro_count),a
 	jp step_next
-; 85D8h. Step 2Fh. Adds 1 to intro_count. While bit 3 is set it puts spr_msg9_a or spr_msg9_b (bits 4 and 5 pick), otherwise it hides the 2 sprites. Runs text_run with message 9.
-intro_2f_talk9:
+; 85D8h. SOUND EFFECT, KAZUHIKO UEHARA. Labels blink.
+intro_knees_credit:
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
-	jr z,a_09j
+	jr z,intro_knees_labels_off
 	ld a,(hl)
 	and 030h
-	ld hl,spr_msg9_a
-	jr nz,intro_2f_talk9_skip
-	ld hl,spr_msg9_b
-intro_2f_talk9_skip:
+	ld hl,spr_knees_labels_a
+	jr nz,intro_knees_labels_put
+	ld hl,spr_knees_labels_b
+intro_knees_labels_put:
 	call sprites_put
-	jr a_09j_skip
+	jr intro_knees_type
 ; 85F5h. Calls 8B88h with A of 9 and jumps to 8E2Fh.
-a_09j:
+intro_knees_labels_off:
 	call sprites_hide
-a_09j_skip:
+intro_knees_type:
 	ld a,009h
-	jp text_run
-; 85FDh. Step 30h. Clears the sprites, calls pose_load with 4 and sets the delay to 20h.
-intro_30_pose_4:
+	jp credit_run
+; 85FDh. The brackets around the legs.
+intro_knees_brackets:
 	call clear_sprites
 	ld a,004h
-	call pose_load
+	call brackets_put
 	ld de,00020h
 	jp step_set_delay
-; 860Bh. Step 31h. Waits for the delay, then goes to the next step.
-intro_31_wait:
+; 860Bh. Waits, then goes to the next step.
+intro_knees_brackets_wait:
 	call delay_tick
 	ret nz
 	jp step_next
-; 8612h. Step 32h. Calls pose_move with 4. When intro_count is 0 it sets the delay to 20h.
-intro_32_pose_4_move:
+; 8612h. They close in on the gun between them.
+intro_knees_brackets_close:
 	ld a,004h
-	call pose_move
+	call brackets_close
 	ld a,(intro_count)
 	and a
 	ret nz
 	ld de,00020h
 	jp step_set_delay
-; 8622h. Step 33h. Waits for the delay. Clears the sprites, blanks the screen, calls frame_draw with HL 0E3Eh, copies a 48h by 28h block with lmmm and sets the delay to 20h.
-intro_33_frame_i:
+; 8622h. The gun in color, on a grid.
+intro_gun_draw:
 	call delay_tick
 	ret nz
 	call clear_sprites
 	call blank_on
 	ld hl,00e3eh
-	call frame_draw
+	call intro_grid_draw
 	ld hl,050a8h
 	ld de,02848h
 	ld bc,04828h
@@ -804,19 +809,19 @@ intro_33_frame_i:
 	call lmmm
 	ld de,00020h
 	jp step_set_delay
-; 8646h. Step 34h. Waits for the delay. Copies spr_msgA_0 to DC08h, unpacks col_msgA_0 to DA20h, puts the 2 sprites of spr_msgA_row, fills 20h bytes at DA00h with 7, clears intro_count and sets the delay to 0.
-intro_34_faces:
+; 8646h. It is about to fire: the first flash and the first shell.
+intro_gun_start:
 	call delay_tick
 	ret nz
 	ld bc,00014h
-	ld hl,spr_msgA_0
+	ld hl,spr_gun_flash_1
 	ld de,sprite_attr+8
 	ldir
 	ld hl,sprite_color+020h
-	ld de,col_msgA_0
+	ld de,col_gun_flash_1
 	call unpack
 	ld b,002h
-	ld hl,spr_msgA_row
+	ld hl,spr_gun_text
 	ld de,sprite_attr
 	call sprites_put
 	ld hl,sprite_color
@@ -828,42 +833,43 @@ intro_34_faces:
 	ld (intro_count),a
 	ld de,00000h
 	jp step_set_delay
-; 8680h. Step 35h. Calls the delay. Every 4 or 8 ticks (the high byte of intro_delay picks) intro_count cycles 0 to 2 and pic_anim_d runs. Puts the matching spr_msgA frame and its col_msgA colours, and the 2 sprites of spr_msgA_row. Runs text_run with message 0Ah.
-intro_35_talkA:
+; 8680h. GAME DESIGN, HIDEO KOJIMA. The barrels turn and the gun fires for 256 frames.
+; After that they turn at half the speed, without flashes.
+intro_gun_credit:
 	call delay_tick
 	ld a,(intro_delay+1)
 	cp 0ffh
 	ld c,003h
-	jr nc,intro_34_faces_skip
+	jr nc,intro_gun_turn
 	ld c,007h
-intro_34_faces_skip:
+intro_gun_turn:
 	ld a,(intro_delay)
 	and c
-	jr nz,intro_34_faces_skip3
+	jr nz,intro_gun_flash
 	ld hl,intro_count
 	inc (hl)
 	ld a,(hl)
 	cp 003h
-	jr nz,intro_34_faces_skip2
+	jr nz,intro_gun_turn_put
 	ld (hl),000h
-intro_34_faces_skip2:
-	call pic_anim_d
-intro_34_faces_skip3:
+intro_gun_turn_put:
+	call gun_put
+intro_gun_flash:
 	ld a,(intro_delay+1)
 	cp 0ffh
-	jr c,de_08
+	jr c,intro_gun_flash_off
 	ld a,(intro_count)
-	ld hl,spr_msgA_0
-	ld de,col_msgA_0
+	ld hl,spr_gun_flash_1
+	ld de,col_gun_flash_1
 	and a
-	jr z,intro_34_faces_skip4
-	ld hl,spr_msgA_1
-	ld de,col_msgA_1
+	jr z,intro_gun_flash_put
+	ld hl,spr_gun_flash_2
+	ld de,col_gun_flash_2
 	dec a
-	jr z,intro_34_faces_skip4
-	ld hl,spr_msgA_2
-	ld de,col_msgA_2
-intro_34_faces_skip4:
+	jr z,intro_gun_flash_put
+	ld hl,spr_gun_flash_3
+	ld de,col_gun_flash_3
+intro_gun_flash_put:
 	push de
 	ld de,sprite_attr+8
 	ld bc,00014h
@@ -871,43 +877,43 @@ intro_34_faces_skip4:
 	pop de
 	ld hl,sprite_color+020h
 	call unpack
-	jr de_08_skip
+	jr intro_gun_text
 ; 86D6h. DE is DC08h and B is 5. Calls 8B88h.
-de_08:
+intro_gun_flash_off:
 	ld de,sprite_attr+8
 	ld b,005h
 	call sprites_hide
-de_08_skip:
+intro_gun_text:
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_delay
 	bit 3,(hl)
-	jr nz,a_0aj
-	ld hl,spr_msgA_row
+	jr nz,intro_gun_text_off
+	ld hl,spr_gun_text
 	call sprites_put
-	jr a_0aj_skip
+	jr intro_gun_type
 ; 86F2h. Calls 8B88h with A of 0Ah and jumps to 8E2Fh.
-a_0aj:
+intro_gun_text_off:
 	call sprites_hide
-a_0aj_skip:
+intro_gun_type:
 	ld a,00ah
-	jp text_run
-; 86FAh. Step 36h. Clears the sprites, blanks the screen and sets the delay to 40h.
-intro_36_pause:
+	jp credit_run
+; 86FAh. Black for 40h frames.
+intro_gun_clear:
 	call clear_sprites
 	call blank_on
 	ld de,00040h
 	jp step_set_delay
-; 8706h. Step 37h. Waits for the delay. Clears intro_count and sets the delay to 0.
-intro_37_wait_clear:
+; 8706h. Then the nine frames start.
+intro_nine_start:
 	call delay_tick
 	ret nz
 	xor a
 	ld (intro_count),a
 	ld de,00000h
 	jp step_set_delay
-; 8714h. Step 38h. Calls the delay. Every 16 ticks: intro_count of 9 sets the delay to 80h and goes to the next step. Otherwise it calls rect_step and blit_step and adds 1 to intro_count.
-intro_38_frames:
+; 8714h. Nine frames with parts of Metal Gear, one every 16 frames.
+intro_nine_draw:
 	call delay_tick
 	ld a,(intro_delay)
 	and 00fh
@@ -917,37 +923,37 @@ intro_38_frames:
 	cp 009h
 	ld de,00080h
 	jp z,step_set_delay
-	call rect_step
-	call blit_step
+	call nine_frame_draw
+	call nine_part_draw
 	ld hl,intro_count
 	inc (hl)
 	ret
-; 8734h. Step 39h. Waits for the delay, then goes to the next step.
-intro_39_wait:
+; 8734h. They stay for 80h frames.
+intro_nine_hold:
 	call delay_tick
 	ret nz
 	jp step_next
-; 873Bh. Step 3Ah. Dims the VRAM palette with fade_vram_step. When it is black it goes to the next step.
-intro_3a_fade_out:
+; 873Bh. They fade out.
+intro_nine_out:
 	call fade_vram_step
 	ret nz
 	jp step_next
-; 8742h. Step 3Bh. Blanks the screen, clears E900h, sets the palette, calls copy_pic_a and goes to the next step.
-intro_3b_reload:
+; 8742h. All of Metal Gear in thin lines, still in black.
+intro_metal_gear_draw:
 	call blank_on
 	call pal_clear
 	ld hl,unpack_buf
 	call set_colors
-	call copy_pic_a
+	call metal_gear_lines_draw
 	jp step_next
-; 8754h. Step 3Ch. Calls the delay and raises E900h towards pal_fade_b every 8 ticks. While it differs it returns. Then it puts the 12 sprites of spr_final_a, fills C0h bytes at DA00h with 7, clears intro_count and sets the delay to FFh.
-intro_3c_fade_up:
+; 8754h. It fades in. Then the labels are put all over it.
+intro_metal_gear_in:
 	call delay_tick
-	ld de,pal_fade_b
+	ld de,intro_pal_lines
 	call pal_step_up_8
 	ret nz
 	ld b,00ch
-	ld hl,spr_final_a
+	ld hl,spr_metal_gear_labels_a
 	ld de,sprite_attr
 	call sprites_put
 	ld hl,sprite_color
@@ -959,63 +965,63 @@ intro_3c_fade_up:
 	ld (intro_count),a
 	ld de,000ffh
 	jp step_set_delay
-; 8780h. Step 3Dh. While the low byte of intro_delay is 40h or more and bit 3 of intro_count is set, it puts spr_final_a or spr_final_b (bits 4 and 5 pick); otherwise it hides the 12 sprites. Calls the delay. At 0 it calls pal_load_init and goes to the next step.
-intro_3d_final:
+; 8780h. Two sets of labels blink in turns, and stay away for the last 40h frames.
+intro_metal_gear_labels:
 	ld de,sprite_attr
 	ld b,00ch
 	ld a,(intro_delay)
 	cp 040h
-	jr c,c_f0
+	jr c,intro_metal_gear_labels_off
 	ld hl,intro_count
 	inc (hl)
 	bit 3,(hl)
-	jr z,c_f0
+	jr z,intro_metal_gear_labels_off
 	ld a,(hl)
 	and 030h
-	ld hl,spr_final_a
-	jr nz,intro_3d_final_skip
-	ld hl,spr_final_b
-intro_3d_final_skip:
+	ld hl,spr_metal_gear_labels_a
+	jr nz,intro_metal_gear_labels_put
+	ld hl,spr_metal_gear_labels_b
+intro_metal_gear_labels_put:
 	call sprites_put
-	jr c_f0_skip
+	jr intro_metal_gear_labels_wait
 ; 87A4h. Calls 8B88h. Returns when 87F5h is NZ.
-c_f0:
+intro_metal_gear_labels_off:
 	call sprites_hide
-c_f0_skip:
+intro_metal_gear_labels_wait:
 	call delay_tick
 	ret nz
-	call pal_load_init
+	call intro_pal_flash_load
 	jp step_next
-; 87B1h. Step 3Eh. Only when bit 0 of tick is clear: raises E900h towards pal_white. When it matches it clears the sprites, calls metal_gear_picture_show and goes to the next step.
-intro_3e_fade_white:
+; 87B1h. Everything goes white, and the solid Metal Gear takes the place of the lines.
+intro_flash:
 	ld a,(tick)
 	and 001h
 	ret nz
-	ld de,pal_white
+	ld de,intro_pal_white
 	call pal_step_up
 	ret nz
 	call clear_sprites
 	call metal_gear_picture_show
 	jp step_next
-; 87C7h. Step 3Fh. Only when the low 3 bits of tick are 0: lowers E900h towards pal_fade_d. When it matches it sets the delay to 100h.
-intro_3f_fade_back:
+; 87C7h. The colors come back.
+intro_flash_back:
 	ld a,(tick)
 	and 007h
 	ret nz
-	ld de,pal_fade_d
+	ld de,intro_pal_solid
 	ld a,001h
 	call pal_step
 	ret nz
 	ld de,00100h
 	jp step_set_delay
-; 87DCh. Step 40h. Waits for the delay, calls snd_fade_all and goes to the next step.
-intro_40_wait_be8:
+; 87DCh. The song fades out.
+intro_solid_hold:
 	call delay_tick
 	ret nz
 	call snd_fade_all
 	jp step_next
-; 87E6h. Step 41h. Only when the low 2 bits of tick are 0: calls fade_vram_step. When it is black it clears intro_step.
-intro_41_end:
+; 87E6h. The picture fades out, and intro_step goes to 0. The title follows.
+intro_end:
 	ld a,(tick)
 	and 003h
 	ret nz
@@ -1032,103 +1038,103 @@ delay_tick:
 	ld a,b
 	or c
 	ret
-; 8801h. HL is B8h and intro_count_b plus 38h, DE is C870h and BC is 1010h. Falls into blit_p1.
-blit_pic_a:
+; 8801h. The rolling numbers at the radar: 16 lines of a column, from intro_count_b on.
+radar_numbers_put:
 	ld a,(intro_count_b)
 	add a,038h
 	ld l,a
 	ld h,0b8h
 	ld de,0c870h
 	ld bc,01010h
-; 880Fh. Copies a block on page 1 (hmmm with A of 1).
-blit_p1:
+; 880Fh. Copies from the sheet of pictures on page 1 to the screen.
+intro_copy:
 	ld a,001h
 	jp hmmm
-; 8814h. A word of anim_src_a picked by (intro_count and 78h) / 8 is the source. Copies a block to C85Fh with blit_p1 (BC is 2028h).
-pic_anim_a:
+; 8814h. The box at the arm, one of three pictures, by intro_count.
+torso_box_put:
 	ld a,(intro_count)
 	and 078h
 	rra
 	rra
 	rra
-	ld hl,anim_src_a
+	ld hl,torso_box_src
 	call lookup_word
 	ld de,0c85fh
 	ld bc,02028h
-	jr blit_p1
-; 882Ah. Sixteen words picked by (intro_count and 78h) / 8: the (X, Y) source of the copy in pic_anim_a.
-anim_src_a:
+	jr intro_copy
+; 882Ah. Where the pictures of torso_box_put are on page 1, one for every 8 frames.
+torso_box_src:
 	defw 0e048h,0e048h,0e048h,0e048h,0e048h,0e048h,0e048h,0e070h
 	defw 0c070h,0c070h,0c070h,0c070h,0c070h,0c070h,0c070h,0e070h
-; 884Ah. A word of anim_src_b picked by (intro_count and 70h) / 16 is the source. Copies a block to 2850h with blit_p1 (BC is 2020h).
-pic_anim_b:
+; 884Ah. The part at the shoulder, one of three pictures, by intro_count.
+shoulder_part_put:
 	ld a,(intro_count)
-pic_anim_b_skip:
+shoulder_part_put_and:
 	and 070h
-pic_anim_b_skip2:
+shoulder_part_put_shift:
 	rra
 	rra
 	rra
 	rra
-	ld hl,anim_src_b
+	ld hl,shoulder_part_src
 	call lookup_word
 	ld de,02850h
 	ld bc,02020h
-	jr blit_p1
-; 8861h. Eight words picked by (intro_count and 70h) / 16: the (X, Y) source of the copy in pic_anim_b.
-anim_src_b:
+	jr intro_copy
+; 8861h. The same for shoulder_part_put, one for every 16 frames.
+shoulder_part_src:
 	defw 01820h,01820h,01820h,0e000h,0e020h,0e020h,0e020h,0e000h
-; 8871h. A word of anim_src_c picked by (intro_count and 3Ch) / 4 is the source. Falls into lmmm_1050.
-pic_anim_c:
+; 8871h. The eye, one of four pictures, by intro_count.
+eye_put:
 	ld a,(intro_count)
 	and 03ch
 	rra
 	rra
-	ld hl,anim_src_c
-pic_anim_c_skip:
+	ld hl,eye_src
+eye_put_lookup:
 	call lookup_word
 ; 887Eh. DE is 1050h and BC is 2020h. lmmm with A of C8h.
-lmmm_1050:
+eye_put_at:
 	ld de,01050h
 	ld bc,02020h
 	ld a,0c8h
 	jp lmmm
-; 8889h. Sixteen words picked by (intro_count and 3Ch) / 4: the (X, Y) source of the copy in pic_anim_c.
-anim_src_c:
+; 8889h. The same for eye_put, one for every 4 frames.
+eye_src:
 	defw 0c0c0h,0c0e0h,0e0c0h,0e0e0h,0e0c0h,0c0e0h,0c0c0h,0c0c0h
 	defw 0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h,0c0c0h
-; 88A9h. Every 8 ticks of intro_count it adds 1 to intro_count_c and reads the frame from strip_seq (FFh ends and returns Z). Frames 5, 6 and 8 add 1 to E900h. Looks up the 6-byte record in strip_recs and calls strip_blit.
-strip_step:
+; 88A9h. The next picture of the loading, every 8 frames. Z at the end.
+rack_step:
 	ld a,(intro_count)
 	and 007h
 	ret nz
 	ld hl,intro_count_c
 	inc (hl)
 	ld a,(hl)
-	ld hl,strip_seq
+	ld hl,rack_seq
 	call add_hl_a
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	cp 005h
-	call z,inc_e900
+	call z,rack_label_up
 	cp 006h
-	call z,inc_e900
+	call z,rack_label_up
 	cp 008h
-	call z,inc_e900
+	call z,rack_label_up
 	add a,a
 	add a,a
 	ld c,a
 	add a,a
 	add a,c
-	ld hl,strip_recs
+	ld hl,rack_recs
 	call add_hl_a
-	call strip_blit
-; 88DBh. A record with a first byte of 0 skips 6 bytes. Otherwise it does a hmmm on page 3 with C, B, E, D and HL read from the record. Returns NZ.
-strip_blit:
+	call rack_put
+; 88DBh. Copies the piece of the record at HL, if there is one. NZ: the loading goes on.
+rack_put:
 	ld a,(hl)
 	and a
-	jr z,add_6
+	jr z,rack_put_none
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
@@ -1149,24 +1155,24 @@ strip_blit:
 	xor a
 	inc a
 	ret
-; 88F6h. Adds 6 to HL. A is 1.
-add_6:
+; 88F6h. Nothing to copy this time.
+rack_put_none:
 	ld a,006h
 	call add_hl_a
 	xor a
 	inc a
 	ret
-; 88FEh. Adds 1 to the byte at E900h.
-inc_e900:
+; 88FEh. The label goes up to the next row of tubes.
+rack_label_up:
 	ld hl,unpack_buf
 	inc (hl)
 	ret
-; 8903h. Frame numbers for strip_step, read one per step. FFh ends.
-strip_seq:
+; 8903h. The pictures of the loading in order, until FFh.
+rack_seq:
 	defb 000h,001h,002h,003h,004h,004h,004h,005h,000h,001h,002h
 	defb 003h,004h,005h,006h,000h,001h,002h,007h,008h,0ffh
-; 8918h. Eighteen 6-byte records for strip_blit: C, B, E, D, L, H of a hmmm on page 3. A first byte of 0 is an empty record.
-strip_recs:
+; 8918h. Eighteen 6-byte records for rack_put: C, B, E, D, L, H of a hmmm on page 3. A first byte of 0 is an empty record.
+rack_recs:
 	defb 000h,000h,000h,000h,000h,000h
 	defb 020h,040h,048h,0a0h,0d0h,050h
 	defb 020h,040h,048h,0a0h,0a8h,008h
@@ -1185,62 +1191,62 @@ strip_recs:
 	defb 008h,028h,058h,0b0h,0c8h,098h
 	defb 000h,000h,000h,000h,000h,000h
 	defb 010h,038h,058h,0a0h,0f0h,058h
-; 8984h. A word of anim_src_d picked by intro_count is the source. hmmm on page 3 to 2850h with BC of 3018h.
-pic_anim_d:
+; 8984h. The barrels, one of three pictures, by intro_count.
+gun_put:
 	ld a,(intro_count)
-	ld hl,anim_src_d
+	ld hl,gun_src
 	call lookup_word
 	ld de,02850h
 	ld bc,03018h
 	ld a,003h
 	jp hmmm
-; 8998h. Three words picked by intro_count: the (X, Y) source of the copy in pic_anim_d.
-anim_src_d:
+; 8998h. The same for gun_put, one for each intro_count. These are on page 3.
+gun_src:
 	defw 050b0h,000e8h,098a8h
-; 899Eh. intro_count_b of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose position and size follow intro_count_b.
-reveal_a:
+; 899Eh. One frame of the legs sliding in, intro_count_b more to go.
+legs_slide:
 	ld hl,intro_count_b
 	ld a,(hl)
 	and a
 	ret z
 	dec (hl)
-reveal_a_skip:
+legs_slide_src:
 	sub 038h
 	neg
 	ld b,a
 	ld a,040h
 	sub b
-	jr nc,reveal_a_skip2
+	jr nc,legs_slide_src_put
 	xor a
-reveal_a_skip2:
+legs_slide_src_put:
 	ld h,a
 	ld l,068h
 	ld de,01040h
 	ld a,040h
-reveal_a_skip3:
+legs_slide_width:
 	add a,b
 	cp 068h
-	jr c,reveal_a_skip4
+	jr c,legs_slide_copy
 	ld a,068h
-reveal_a_skip4:
+legs_slide_copy:
 	ld b,a
 	ld c,040h
-	jp blit_p1
-; 89C5h. intro_count_b of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose rows follow intro_count_b.
-reveal_b:
+	jp intro_copy
+; 89C5h. The same for the shoulder.
+shoulder_slide:
 	ld hl,intro_count_b
 	ld a,(hl)
 	and a
 	ret z
 	dec (hl)
 	ld h,a
-reveal_b_skip:
+shoulder_slide_copy:
 	ld l,010h
 	ld de,01040h
 	ld bc,06040h
-	jp blit_p1
-; 89D8h. intro_count_b of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose position follows intro_count_b.
-reveal_c:
+	jp intro_copy
+; 89D8h. The same for the torso.
+torso_slide:
 	ld hl,intro_count_b
 	ld a,(hl)
 	and a
@@ -1251,16 +1257,16 @@ reveal_c:
 	ld b,a
 	ld a,040h
 	sub b
-	jr nc,reveal_c_skip
+	jr nc,torso_slide_copy
 	xor a
-reveal_c_skip:
+torso_slide_copy:
 	ld l,a
 	ld h,018h
 	ld de,08848h
 	ld bc,06840h
-	jp blit_p1
-; 89F6h. intro_count_b of 0 returns. Otherwise subtracts 1 from it and copies a block to B048h with blit_p1.
-reveal_d:
+	jp intro_copy
+; 89F6h. The same for the missile launcher.
+launcher_slide:
 	ld hl,intro_count_b
 	ld a,(hl)
 	and a
@@ -1271,16 +1277,16 @@ reveal_d:
 	ld b,a
 	ld a,020h
 	sub b
-	jr nc,reveal_d_skip
+	jr nc,launcher_slide_copy
 	xor a
-reveal_d_skip:
+launcher_slide_copy:
 	ld l,a
 	ld h,000h
 	ld de,0b048h
 	ld bc,04040h
-	jp blit_p1
-; 8A14h. intro_count_b of 0 returns. Otherwise subtracts 1 from it and copies a block with blit_p1 whose position follows intro_count_b.
-reveal_e:
+	jp intro_copy
+; 8A14h. The same for the legs from the front.
+knees_slide:
 	ld hl,intro_count_b
 	ld a,(hl)
 	and a
@@ -1294,20 +1300,20 @@ reveal_e:
 	ld h,010h
 	ld de,01040h
 	ld bc,06040h
-	jp blit_p1
-; 8A2Dh. hmmm on page 1 from 0,0 to 4010h with BC of 80A8h.
-copy_pic_a:
+	jp intro_copy
+; 8A2Dh. All of Metal Gear in thin lines, 80h by A8h dots, at (40h, 10h).
+metal_gear_lines_draw:
 	ld hl,00000h
 	ld de,04010h
 	ld bc,080a8h
 	ld a,001h
 	jp hmmm
-; 8A3Bh. Copies 14h pairs from bars_init_tab to E900h.
-bars_init:
-	ld de,bars_init_tab
+; 8A3Bh. The gauges at their first lengths: ten to the right and ten to the left.
+gauges_start:
+	ld de,gauges_first
 	ld hl,unpack_buf
 	ld b,014h
-bars_init_loop:
+gauges_start_loop:
 	ld a,(de)
 	ld (hl),a
 	inc hl
@@ -1316,71 +1322,71 @@ bars_init_loop:
 	ld (hl),a
 	inc de
 	inc hl
-	djnz bars_init_loop
+	djnz gauges_start_loop
 	ret
-; 8A4Eh. Steps 14h (state, length) pairs at E900h. Then draws 10 bars on each side with hmmv.
-bars_step:
+; 8A4Eh. Each gauge runs out to its end and back, a dot a frame. Then all are drawn.
+gauges_step:
 	ld hl,unpack_buf
 	push hl
 	ld b,00ah
-bars_step_loop:
+gauges_right_loop:
 	ld a,(hl)
 	inc hl
 	dec a
-	jr z,bars_step_skip
+	jr z,gauges_right_back
 	dec (hl)
 	ld a,(hl)
 	cp 001h
-	jr nz,bars_step_skip2
+	jr nz,gauges_right_next
 	dec hl
 	ld (hl),001h
 	inc hl
 	ld (hl),003h
-	jr bars_step_skip2
-bars_step_skip:
+	jr gauges_right_next
+gauges_right_back:
 	inc (hl)
 	ld a,(hl)
 	cp 00fh
-	jr nz,bars_step_skip2
+	jr nz,gauges_right_next
 	dec hl
 	ld (hl),000h
 	inc hl
 	ld (hl),00dh
-bars_step_skip2:
+gauges_right_next:
 	inc hl
-	djnz bars_step_loop
+	djnz gauges_right_loop
 	ld b,00ah
-bars_step_loop2:
+gauges_left_loop:
 	ld a,(hl)
 	inc hl
 	dec a
-	jr z,bars_step_skip3
+	jr z,gauges_left_back
 	dec (hl)
 	ld a,(hl)
 	cp 001h
-	jr nz,bars_step_skip4
+	jr nz,gauges_left_next
 	dec hl
 	ld (hl),001h
 	inc hl
 	ld (hl),003h
-	jr bars_step_skip4
-bars_step_skip3:
+	jr gauges_left_next
+gauges_left_back:
 	inc (hl)
 	ld a,(hl)
 	cp 016h
-	jr nz,bars_step_skip4
+	jr nz,gauges_left_next
 	dec hl
 	ld (hl),000h
 	inc hl
 	ld (hl),014h
-bars_step_skip4:
+gauges_left_next:
 	inc hl
-	djnz bars_step_loop2
+	djnz gauges_left_loop
 	pop de
 	inc de
 	ld hl,04064h
 	ld b,00ah
-bars_step_loop3:
+gauges_right_draw:
 	push bc
 	push de
 	push hl
@@ -1412,10 +1418,10 @@ bars_step_loop3:
 	inc de
 	inc de
 	pop bc
-	djnz bars_step_loop3
+	djnz gauges_right_draw
 	ld hl,02664h
 	ld b,00ah
-bars_step_loop4:
+gauges_left_draw:
 	push bc
 	push de
 	push hl
@@ -1449,16 +1455,16 @@ bars_step_loop4:
 	inc de
 	inc de
 	pop bc
-	djnz bars_step_loop4
+	djnz gauges_left_draw
 	ret
-; 8B00h. Fourteen hex pairs (state, length) that bars_init copies to E900h.
-bars_init_tab:
+; 8B00h. The first state (1 out, 0 back) and length of the twenty gauges.
+gauges_first:
 	defb 001h,004h,001h,002h,001h,006h,001h,008h,001h,00ah
 	defb 001h,008h,001h,002h,001h,006h,001h,004h,001h,006h
 	defb 001h,00ch,001h,00ah,001h,010h,001h,00ch,001h,014h
 	defb 001h,006h,001h,00ch,001h,008h,001h,006h,001h,008h
-; 8B28h. Picks a 12-byte frame of fx_frames by (intro_count and 18h) / 8, puts its 4 sprites at DC00h and unpacks fx_colors to DA00h.
-fx_put:
+; 8B28h. Two glints run along the orbits of the radar, four frames.
+orbit_glints_put:
 	ld a,(intro_count)
 	and 018h
 	rra
@@ -1469,27 +1475,27 @@ fx_put:
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,fx_frames
+	ld hl,orbit_glints_frames
 	call add_hl_a
 	ld de,sprite_attr
 	ld bc,004ffh
-fx_put_loop:
+orbit_glints_put_loop:
 	ldi
 	ldi
 	ldi
 	inc de
-	djnz fx_put_loop
+	djnz orbit_glints_put_loop
 	ld hl,sprite_color
-	ld de,fx_colors
+	ld de,orbit_glints_colors
 	jp unpack
-; 8B53h. Four frames of 12 bytes: 4 sprites of (Y, X, pattern) for fx_put.
-fx_frames:
+; 8B53h. Four frames of 4 sprites (Y, X, pattern).
+orbit_glints_frames:
 	defb 04fh,0bdh,048h,05ah,0b2h,048h,065h,0c4h,078h,06dh,0a9h,07ch
 	defb 052h,0aeh,04ch,058h,0c3h,050h,065h,0c6h,070h,06ah,0b5h,074h
 	defb 04ch,0afh,054h,05eh,0c2h,058h,064h,0c2h,068h,06ah,0bdh,06ch
 	defb 04bh,0b5h,060h,05eh,0bbh,05ch,064h,0c2h,064h,0e0h,000h,000h
-; 8B83h. Unpack stream that fx_put expands to DA00h.
-fx_colors:
+; 8B83h. Unpack stream for their colors.
+orbit_glints_colors:
 	defb 010h,004h,030h,003h,000h
 ; 8B88h. Writes E0h to the Y of B sprite attributes at DE (4-byte stride).
 sprites_hide:
@@ -1498,7 +1504,7 @@ sprites_hide_loop:
 	ld (de),a
 	inc de
 	inc de
-sprites_hide_skip:
+sprites_hide_next:
 	inc de
 	inc de
 	djnz sprites_hide_loop
@@ -1513,112 +1519,114 @@ sprites_put:
 	pop bc
 	djnz sprites_put
 	ret
-; 8B9Eh. Five sprites of (Y, X, pattern) for sprites_put. Message 1, first frame.
-spr_msg1_a:
+; 8B9Eh. Labels on the legs, first set: (Y, X, pattern) for sprites_put.
+spr_legs_labels_a:
 	defb 03fh,048h,0a4h
 	defb 03fh,058h,0a8h
 	defb 057h,068h,094h
 	defb 067h,058h,098h
 	defb 067h,068h,09ch
-; 8BADh. Five sprites of (Y, X, pattern) for sprites_put. Message 1, second frame.
-spr_msg1_b:
+; 8BADh. The second set.
+spr_legs_labels_b:
 	defb 048h,018h,08ch
 	defb 047h,050h,090h
 	defb 05fh,028h,0a0h
 	defb 0e0h,000h,000h
 	defb 0e0h,000h,000h
-; 8BBCh. Five sprites of (Y, X, pattern) for sprites_put. Message 3, first frame.
-spr_msg3_a:
+; 8BBCh. Labels on the torso, first set: (Y, X, pattern) for sprites_put.
+spr_torso_labels_a:
 	defb 047h,0d0h,0a4h
 	defb 047h,0e0h,0a8h
 	defb 0e0h,000h,000h
 	defb 0e0h,000h,000h
 	defb 0e0h,000h,000h
-; 8BCBh. Five sprites of (Y, X, pattern) for sprites_put. Message 3, second frame.
-spr_msg3_b:
+; 8BCBh. The second set.
+spr_torso_labels_b:
 	defb 047h,0b0h,0a4h
 	defb 047h,0c0h,0a8h
 	defb 06fh,090h,0a0h
 	defb 067h,0b0h,08ch
 	defb 067h,0e0h,0a0h
-; 8BDAh. Five sprites of (Y, X, pattern) for sprites_put. Message 4, first frame.
-spr_msg4_a:
+; 8BDAh. Labels on the shoulder, first set: (Y, X, pattern) for sprites_put.
+spr_shoulder_labels_a:
 	defb 04fh,028h,08ch
 	defb 05fh,020h,090h
 	defb 05fh,030h,094h
 	defb 06fh,020h,098h
 	defb 06fh,030h,09ch
-; 8BE9h. Five sprites of (Y, X, pattern) for sprites_put. Message 4, second frame.
-spr_msg4_b:
+; 8BE9h. The second set.
+spr_shoulder_labels_b:
 	defb 071h,00fh,034h
 	defb 047h,050h,0a4h
 	defb 047h,060h,0a8h
 	defb 067h,050h,08ch
 	defb 0e0h,000h,000h
-; 8BF8h. Two sprites of (Y, X, pattern) for sprites_put. Message 9, first frame.
-spr_msg9_a:
+; 8BF8h. Labels on the legs from the front, first set: (Y, X, pattern) for
+; sprites_put.
+spr_knees_labels_a:
 	defb 04fh,040h,0a4h
 	defb 04fh,050h,0a8h
-; 8BFEh. Two sprites of (Y, X, pattern) for sprites_put. Message 9, second frame.
-spr_msg9_b:
+; 8BFEh. The second set.
+spr_knees_labels_b:
 	defb 057h,010h,08ch
 	defb 05fh,048h,090h
-; 8C04h. Five sprite attributes of (Y, X, pattern, colour) that intro_34_faces copies to DC08h. Message 0Ah, frame 0.
-spr_msgA_0:
+; 8C04h. The flash at the muzzle and the shells, three pictures of five sprites (Y, X,
+; pattern, color), copied to DC08h.
+spr_gun_flash_1:
 	defb 04dh,01ah,000h,000h
 	defb 04bh,020h,004h,000h
 	defb 04dh,020h,008h,000h
 	defb 070h,061h,010h,000h
 	defb 070h,061h,014h,000h
-; 8C18h. Five sprite attributes of (Y, X, pattern, colour). Message 0Ah, frame 1.
-spr_msgA_1:
+; 8C18h. The second.
+spr_gun_flash_2:
 	defb 04dh,01dh,00ch,000h
 	defb 074h,05fh,018h,000h
 	defb 074h,05fh,01ch,000h
 	defb 0e0h,000h,000h,000h
 	defb 0e0h,000h,000h,000h
-; 8C2Ch. Five sprite attributes of (Y, X, pattern, colour). Message 0Ah, frame 2.
-spr_msgA_2:
+; 8C2Ch. The third.
+spr_gun_flash_3:
 	defb 07ah,05dh,020h,000h
 	defb 07ah,05dh,024h,000h
 	defb 0e0h,000h,000h,000h
 	defb 0e0h,000h,000h,000h
 	defb 0e0h,000h,000h,000h
-; 8C40h. Two sprites of (Y, X, pattern) for intro_16_frame_d and intro_17_blink_2.
-spr_frame_d:
+; 8C40h. The labels VR. and MOVE on the turret.
+spr_turret_labels:
 	defb 057h,030h,08ch
 	defb 04fh,048h,0a8h
-; 8C46h. One sprite of (Y, X, pattern). intro_2a_choose and intro_2b_choose pick one of three by E900h.
-spr_choice_a:
+; 8C46h. The label VR. at the lowest row of tubes.
+spr_rack_label_1:
 	defb 066h,090h,08ch
-; 8C49h. One sprite of (Y, X, pattern). See spr_choice_a.
-spr_choice_b:
+; 8C49h. At the middle row.
+spr_rack_label_2:
 	defb 05ch,090h,08ch
-; 8C4Ch. One sprite of (Y, X, pattern). See spr_choice_a.
-spr_choice_c:
+; 8C4Ch. At the top row.
+spr_rack_label_3:
 	defb 050h,090h,08ch
-; 8C4Fh. Two sprites of (Y, X, pattern) for sprites_put. Message 0Ah, static part.
-spr_msgA_row:
+; 8C4Fh. The lines of text beside the gun.
+spr_gun_text:
 	defb 066h,010h,030h
 	defb 076h,010h,034h
-; 8C55h. Two sprites of (Y, X, pattern) for sprites_put. Message 7, first frame.
-spr_msg7_a:
+; 8C55h. Labels on the launcher, first set: (Y, X, pattern) for sprites_put.
+spr_launcher_labels_a:
 	defb 04fh,0c0h,0a0h
 	defb 0e0h,000h,000h
-; 8C5Bh. Two sprites of (Y, X, pattern) for sprites_put. Message 7, second frame.
-spr_msg7_b:
+; 8C5Bh. The second set.
+spr_launcher_labels_b:
 	defb 069h,087h,030h
 	defb 079h,087h,034h
-; 8C61h. Two sprites of (Y, X, pattern) for sprites_put. Message 5.
-spr_msg5:
+; 8C61h. The lines of text beside the eye.
+spr_eye_text:
 	defb 066h,065h,030h
 	defb 076h,065h,034h
-; 8C67h. Two sprites of (Y, X, pattern) for sprites_put. Message 8.
-spr_msg8:
+; 8C67h. The lines of text beside the rack.
+spr_rack_text:
 	defb 06dh,0ddh,030h
 	defb 07dh,0ddh,034h
-; 8C6Dh. Twelve sprites of (Y, X, pattern) for sprites_put. intro_3c_fade_up and intro_3d_final, first frame.
-spr_final_a:
+; 8C6Dh. Twelve sprites of labels all over Metal Gear, first set.
+spr_metal_gear_labels_a:
 	defb 027h,0a8h,034h
 	defb 02fh,058h,08ch
 	defb 03fh,050h,090h
@@ -1631,8 +1639,8 @@ spr_final_a:
 	defb 08fh,0a0h,094h
 	defb 09fh,090h,098h
 	defb 09fh,0a0h,09ch
-; 8C91h. Twelve sprites of (Y, X, pattern) for sprites_put. intro_3d_final, second frame.
-spr_final_b:
+; 8C91h. The second set.
+spr_metal_gear_labels_b:
 	defb 017h,050h,0a0h
 	defb 027h,080h,0a4h
 	defb 027h,090h,0a8h
@@ -1645,30 +1653,32 @@ spr_final_b:
 	defb 098h,048h,090h
 	defb 098h,0a8h,0a0h
 	defb 0e0h,000h,000h
-; 8CB5h. Unpack stream for the colours of spr_msgA_0.
-col_msgA_0:
+; 8CB5h. Unpack stream for the colors of spr_gun_flash_1.
+col_gun_flash_1:
 	defb 020h,00bh,010h,007h,010h,00bh,010h,047h,000h
-; 8CBEh. Unpack stream for the colours of spr_msgA_1.
-col_msgA_1:
+; 8CBEh. Unpack stream for the colors of spr_gun_flash_2.
+col_gun_flash_2:
 	defb 020h,00bh,010h,047h,000h
-; 8CC3h. Unpack stream for the colours of spr_msgA_2.
-col_msgA_2:
+; 8CC3h. Unpack stream for the colors of spr_gun_flash_3.
+col_gun_flash_3:
 	defb 010h,00bh,010h,047h,000h
-; 8CC8h. Six sprites of (Y, X, pattern) for sprites_put. Message 6. sprites_wobble puts the first 2 of them.
-spr_msg6_full:
+; 8CC8h. The faces: two sprites of text, and four that make the sight. sight_move
+; moves the four.
+spr_faces_sight:
 	defb 052h,03bh,030h
 	defb 060h,03bh,034h
 	defb 048h,048h,038h
 	defb 046h,054h,03ch
 	defb 055h,048h,040h
 	defb 055h,054h,044h
-; 8CDAh. Two sprites of (Y, X, pattern) that sprites_wobble puts when bit 2 of intro_delay is clear.
-spr_msg6_alt:
+; 8CDAh. The text in its other place.
+spr_faces_text:
 	defb 077h,010h,034h
 	defb 0e0h,000h,000h
-; 8CE0h. A indexes pose_ptrs. Clears intro_count_b, loads intro_count from the first byte of the pose, puts its 10 sprites at DC00h and fills A0h bytes at DA00h with 7.
-pose_load:
-	ld hl,pose_ptrs
+; 8CE0h. Puts the brackets of place A: two lines of four sprites and an arrow at the top
+; and at the bottom.
+brackets_put:
+	ld hl,brackets_ptrs
 	call lookup_word
 	xor a
 	ld (intro_count_b),a
@@ -1677,36 +1687,39 @@ pose_load:
 	inc hl
 	ld de,sprite_attr
 	ld b,00ah
-pose_load_skip:
+brackets_put_go:
 	call sprites_put
 	ld hl,sprite_color
 	ld de,sprite_color+1
 	ld bc,0009fh
 	ld (hl),007h
 	ldir
-pose_load_ret:
+brackets_put_done:
 	ret
-; 8D05h. Five words: the pose_sprites record for each pose of pose_load.
-pose_ptrs:
-	defw pose_sprites,pose_sprites+31,pose_sprites+62,pose_sprites+93,pose_sprites+124
-; 8D0Fh. Five poses of 31 bytes: the intro_count start value, then 10 sprites of (Y, X, pattern).
-pose_sprites:
+; 8D05h. The brackets on the shoulder, the turret, the eye, the launcher, and the
+; legs.
+brackets_ptrs:
+	defw brackets_sprites,brackets_sprites+31,brackets_sprites+62,brackets_sprites+93,brackets_sprites+124
+; 8D0Fh. 31 bytes each: how many steps they take, plus 4, then 10 sprites of (Y, X,
+; pattern).
+brackets_sprites:
 	defb 008h,03fh,018h,080h,04fh,018h,080h,05fh,018h,080h,06fh,018h,080h,03fh,058h,080h,04fh,058h,080h,05fh,058h,080h,06fh,058h,080h,03fh,030h,084h,06fh,030h,088h
 	defb 008h,04fh,01ch,080h,05fh,01ch,080h,06fh,01ch,080h,07fh,01ch,080h,04fh,05ch,080h,05fh,05ch,080h,06fh,05ch,080h,07fh,05ch,080h,04fh,034h,084h,07fh,034h,088h
 	defb 007h,03fh,000h,080h,04fh,000h,080h,05fh,000h,080h,06fh,000h,080h,03fh,040h,080h,04fh,040h,080h,05fh,040h,080h,06fh,040h,080h,03fh,018h,084h,06fh,018h,088h
 	defb 008h,03fh,098h,080h,04fh,098h,080h,05fh,098h,080h,06fh,098h,080h,03fh,0e8h,080h,04fh,0e8h,080h,05fh,0e8h,080h,06fh,0e8h,080h,02fh,0b8h,084h,07fh,0b8h,088h
 	defb 007h,03fh,019h,080h,04fh,019h,080h,05fh,019h,080h,06fh,019h,080h,03fh,061h,080h,04fh,061h,080h,05fh,061h,080h,06fh,061h,080h,03fh,035h,084h,06fh,035h,088h
-; 8DAAh. A is the pose. Counts intro_count_b down and fills DA00h with 7 or 0 by bit 2. Every 20h ticks it counts intro_count down. While that is 4 or more it adds the pose_deltas for A to the 10 sprites.
-pose_move:
+; 8DAAh. The brackets of place A close in, one step every 20h frames, and blink. They
+; stay for the last four steps.
+brackets_close:
 	ld c,a
 	ld hl,intro_count_b
 	dec (hl)
 	ld a,(hl)
 	bit 2,a
 	ld a,007h
-	jr nz,pose_move_skip
+	jr nz,brackets_close_color
 	xor a
-pose_move_skip:
+brackets_close_color:
 	ld hl,sprite_color
 	ld de,sprite_color+1
 	ld bc,0009fh
@@ -1721,11 +1734,11 @@ pose_move_skip:
 	cp 004h
 	ret c
 	ld a,c
-	ld hl,pose_delta_ptrs
+	ld hl,brackets_delta_ptrs
 	call lookup_word
 	ld de,sprite_attr
 	ld b,00ah
-pose_move_loop:
+brackets_close_loop:
 	ld a,(de)
 	add a,(hl)
 	ld (de),a
@@ -1739,107 +1752,107 @@ pose_move_loop:
 	inc de
 	inc hl
 	dec b
-	jr nz,pose_move_loop
+	jr nz,brackets_close_loop
 	ret
-; 8DEDh. Five words: the pose_deltas list for each pose of pose_move.
-pose_delta_ptrs:
-	defw pose_deltas,pose_deltas+20,pose_deltas,pose_deltas+36,pose_deltas+20
-; 8DF7h. Lists of (dY, dX) pairs that pose_move adds to the 10 pose sprites. The lists overlap.
-pose_deltas:
+; 8DEDh. Which steps each of the five takes.
+brackets_delta_ptrs:
+	defw brackets_deltas,brackets_deltas+20,brackets_deltas,brackets_deltas+36,brackets_deltas+20
+; 8DF7h. Steps (dY, dX) for the 10 sprites. The lists overlap.
+brackets_deltas:
 	defb 004h,004h,002h,004h,0feh,004h,0fch,004h,004h,0fch
 	defb 002h,0fch,0feh,0fch,0fch,0fch,004h,000h,0fch,000h
 	defb 004h,008h,000h,008h,0fch,008h,004h,0f8h,000h,0f8h
 	defb 0fch,0f8h,004h,000h,0fch,000h,002h,002h,001h,002h
 	defb 0ffh,002h,0feh,002h,002h,0feh,001h,0feh,0ffh,0feh
 	defb 0feh,0feh,002h,000h,0feh,000h
-; 8E2Fh. A is the message and goes to intro_text_id. Dispatches on intro_substep through jt_8e38.
-text_run:
+; 8E2Fh. One frame of credit A: the job is typed, then the name.
+credit_run:
 	ld (intro_text_id),a
 	ld a,(intro_substep)
 	call dispatch_a
 
 jt_8e38_start:
-	defw text_init
-	defw text_wait
-	defw text_row1
-	defw text_row2
-	defw text_pause
-	defw text_done
-; 8E44h. Calls text_setup, sets intro_count_c to 40h and goes to the next substep.
-text_init:
-	call text_setup
+	defw credit_start
+	defw credit_wait
+	defw credit_job
+	defw credit_name
+	defw credit_hold
+	defw credit_end
+; 8E44h. Looks the credit up and waits 40h frames.
+credit_start:
+	call credit_setup
 	ld a,040h
-	jr text_wait_loop
-; 8E4Bh. Counts intro_count_c down. At 0 it goes to the next substep.
-text_wait:
+	jr credit_next_wait
+; 8E4Bh. Until the first letter.
+credit_wait:
 	ld hl,intro_count_c
 	dec (hl)
 	ret nz
 	xor a
-text_wait_loop:
+credit_next_wait:
 	ld (intro_count_c),a
-text_wait_loop2:
+credit_next:
 	ld hl,intro_substep
 	inc (hl)
 	ret
-; 8E59h. Every 4 ticks it calls text_put1. While that has not reached FFh it returns. Then it clears intro_count_c and goes to the next substep.
-text_row1:
+; 8E59h. A letter of the job every 4 frames.
+credit_job:
 	ld hl,intro_count_c
 	inc (hl)
 	ld a,(hl)
 	and 003h
 	ret nz
-	call text_put1
+	call credit_job_put
 	ret nz
 	xor a
-	jp text_wait_loop
-; 8E69h. Every 8 ticks it calls text_put2. While that has not reached FFh it returns. Then it clears intro_count_c and goes to the next substep.
-text_row2:
+	jp credit_next_wait
+; 8E69h. A letter of the name every 8 frames.
+credit_name:
 	ld hl,intro_count_c
 	inc (hl)
 	ld a,(hl)
 	and 007h
 	ret nz
-	call text_put2
+	call credit_name_put
 	ret nz
 	xor a
-	jp text_wait_loop
-; 8E79h. Counts intro_count_c down. At 0 it goes to the next substep.
-text_pause:
+	jp credit_next_wait
+; 8E79h. 256 frames to read it.
+credit_hold:
 	ld hl,intro_count_c
 	dec (hl)
 	ret nz
-	jp text_wait_loop2
-; 8E81h. Calls clear_a_ret. Then goes to the next step.
-text_done:
-	call clear_a_ret
+	jp credit_next
+; 8E81h. The next step of the intro.
+credit_end:
+	call credit_end_test
 	ret c
 	jp step_next
-; 8E88h. Message intro_text_id picks a word from each of text_pos1, text_ptr1, text_pos2 and text_ptr2 and stores them at intro_text_pos1, intro_text_ptr1, intro_text_pos2 and intro_text_ptr2.
-text_setup:
+; 8E88h. Credit intro_text_id: where the job and the name go, and their letters.
+credit_setup:
 	ld a,(intro_text_id)
-	ld hl,text_pos1
+	ld hl,credit_job_pos
 	call lookup_word
 	ld (intro_text_pos1),hl
 	ld a,(intro_text_id)
-	ld hl,text_ptr1
+	ld hl,credit_jobs
 	call lookup_word
 	ld (intro_text_ptr1),hl
 	ld a,(intro_text_id)
-	ld hl,text_pos2
+	ld hl,credit_name_pos
 	call lookup_word
 	ld (intro_text_pos2),hl
 	ld a,(intro_text_id)
-	ld hl,text_ptr2
+	ld hl,credit_names
 	call lookup_word
 	ld (intro_text_ptr2),hl
 	ret
-; 8EB9h. Pages bank 35h. Draws one glyph of row 1 at intro_text_pos1 from the list at intro_text_ptr1 with glyph_blit. FFh ends the list. Restores the 0D window.
-text_put1:
+; 8EB9h. The next letter of the job. Z at the end.
+credit_job_put:
 	ld de,(intro_text_pos1)
 	ld hl,(intro_text_ptr1)
 	call page_a000_35
-	call glyph_blit
+	call credit_small_letter
 	ld a,(hl)
 	inc a
 	jp z,page_pair_0d
@@ -1847,27 +1860,28 @@ text_put1:
 	ld (intro_text_ptr1),hl
 	ld (intro_text_pos1),de
 	jp page_pair_0d
-; 8ED6h. Pages bank 35h. Draws one glyph pair of row 2 at intro_text_pos2 from the list at intro_text_ptr2 with glyph_blit2. FFh ends the list. Restores the 0D window.
-text_put2:
+; 8ED6h. The next letter of the name, two cells high. Z at the end.
+credit_name_put:
 	ld de,(intro_text_pos2)
 	ld hl,(intro_text_ptr2)
 	call page_a000_35
-	call glyph_blit2
+	call credit_large_letter
 	ld a,(hl)
 	inc a
 	jp z,page_pair_0d
 	ld (intro_text_ptr2),hl
 	ld (intro_text_pos2),de
 	jp page_pair_0d
-; 8EF2h. Clears A and returns.
-clear_a_ret:
+; 8EF2h. Never carry, so the credit always ends.
+credit_end_test:
 	xor a
 	ret
-; 8EF4h. Copies one 8 by 8 glyph with hmmm on page 2 to DE. The glyph comes from glyph_src. Steps HL, and adds the byte at HL to D.
-glyph_blit:
+; 8EF4h. Copies the 8 by 8 letter at HL to DE and steps on by its width, the byte after
+; it.
+credit_small_letter:
 	push hl
 	push de
-	call glyph_src
+	call credit_letter_src
 	pop de
 	push de
 	ld bc,00808h
@@ -1881,7 +1895,7 @@ glyph_blit:
 	ld d,a
 	ret
 ; 8F0Ah. The glyph code at HL gives the source in HL: its high 3 bits (times 4, less 40h when intro_step is 21h) are the X and its low 5 bits times 8 are the Y.
-glyph_src:
+credit_letter_src:
 	ld a,(hl)
 	and 0e0h
 	rra
@@ -1890,9 +1904,9 @@ glyph_src:
 	ld a,(intro_step)
 	cp 021h
 	ld a,d
-	jr nz,glyph_src_skip
+	jr nz,credit_letter_src_go
 	sub 040h
-glyph_src_skip:
+credit_letter_src_go:
 	ld e,a
 	ld a,(hl)
 	add a,a
@@ -1901,12 +1915,13 @@ glyph_src_skip:
 	ld d,a
 	ex de,hl
 	ret
-; 8F22h. Copies two glyphs, the second 8 to the right, with hmmm on page 2. Then steps D by 8 or by the byte with bit 7 set (FFh adds 0).
-glyph_blit2:
+; 8F22h. Copies the two cells of the letter at HL, one below the other, and steps D on
+; by 8, or by the byte after them if its bit 7 is set.
+credit_large_letter:
 	push de
 	push hl
 	push de
-	call glyph_src
+	call credit_letter_src
 	pop de
 	push de
 	ld bc,00808h
@@ -1920,7 +1935,7 @@ glyph_blit2:
 	ld e,a
 	push hl
 	push de
-	call glyph_src
+	call credit_letter_src
 	pop de
 	push de
 	ld bc,00808h
@@ -1932,19 +1947,19 @@ glyph_blit2:
 	pop de
 	ld a,(hl)
 	cp 0ffh
-	jr z,glyph_blit2_skip
+	jr z,credit_large_letter_step
 	bit 7,a
 	ld a,008h
-	jr z,glyph_blit2_skip
+	jr z,credit_large_letter_step
 	ld a,(hl)
 	and 07fh
 	inc hl
-glyph_blit2_skip:
+credit_large_letter_step:
 	add a,d
 	ld d,a
 	ret
-; 8F5Eh. Palette records (index, R<<4|B, G) for message 6. FFh ends.
-pal_msg6:
+; 8F5Eh. The reds of the faces. FFh ends.
+intro_pal_faces:
 	defb 002h,040h,000h
 	defb 003h,020h,000h
 	defb 004h,060h,000h
@@ -1958,8 +1973,8 @@ pal_msg6:
 	defb 00eh,020h,000h
 	defb 00fh,000h,000h
 	defb 0ffh
-; 8F83h. Palette of 16 records (index, R<<4|B, G) for message 7. FFh ends.
-pal_msg7:
+; 8F83h. Back to the colors of the intro, for set_colors.
+intro_pal_records:
 	defb 000h,000h,000h
 	defb 001h,003h,004h
 	defb 002h,004h,005h
@@ -1977,20 +1992,20 @@ pal_msg7:
 	defb 00eh,033h,003h
 	defb 00fh,000h,000h
 	defb 0ffh
-; 8FB4h. Eleven words picked by the message: where row 1 starts.
-text_pos1:
+; 8FB4h. For each of the eleven credits, where the job starts.
+credit_job_pos:
 	defw 02e54h,09d54h,09c54h,02154h,0a054h,09c54h,0a954h,02154h,03154h,09f54h,0a054h
-; 8FCAh. Eleven words picked by the message: where row 2 starts.
-text_pos2:
+; 8FCAh. Where the name starts.
+credit_name_pos:
 	defw 02a68h,09068h,08a68h,00c68h,0a068h,08c68h,08c68h,00c68h,00c68h,08068h,08868h
-; 8FE0h. Eleven words picked by the message: the glyph list of row 1 in bank 35h.
-text_ptr1:
-	defw bank_34_35.glyphs_row1_bf35,bank_34_35.glyphs_row1_bf35,bank_34_35.glyphs_row1_bf53,bank_34_35.glyphs_row1_bf89,bank_34_35.glyphs_row1_bf89,bank_34_35.glyphs_row1_bfa7,bank_34_35.glyphs_row1_bf25,bank_34_35.glyphs_row1_bfdb,bank_34_35.glyphs_row1_bf71,bank_34_35.glyphs_row1_bf0f,bank_34_35.glyphs_row1_bfc7
-; 8FF6h. Eleven words picked by the message: the glyph list of row 2 in bank 35h.
-text_ptr2:
-	defw bank_34_35.glyphs_row2_be12,bank_34_35.glyphs_row2_be27,bank_34_35.glyphs_row2_be42,bank_34_35.glyphs_row2_be5f,bank_34_35.glyphs_row2_bebc,bank_34_35.glyphs_row2_be7c,bank_34_35.glyphs_row2_bdf7,bank_34_35.glyphs_row2_be9a,bank_34_35.glyphs_row2_beeb,bank_34_35.glyphs_row2_becc,bank_34_35.glyphs_row2_bdf7
-; 900Ch. Draws a rect at 6848h and then 8 horizontal lines of 68h and 12 vertical lines of 48h, spaced 8 apart from HL, colour 6.
-frame_draw:
+; 8FE0h. The letters of the job, in bank 35h.
+credit_jobs:
+	defw bank_34_35.credit_game_programming,bank_34_35.credit_game_programming,bank_34_35.credit_demo_programming,bank_34_35.credit_character_design,bank_34_35.credit_character_design,bank_34_35.credit_character_support,bank_34_35.credit_scenario,bank_34_35.credit_mechanical_design,bank_34_35.credit_music_compose,bank_34_35.credit_sound_effect,bank_34_35.credit_game_design
+; 8FF6h. The letters of the name, in bank 35h.
+credit_names:
+	defw bank_34_35.credit_isao_akada,bank_34_35.credit_toshinari_oka,bank_34_35.credit_hiroyuki_fukui,bank_34_35.credit_shuko_iwamoto,bank_34_35.credit_tae_yabu,bank_34_35.credit_yoshihiko_ohta,bank_34_35.credit_hideo_kojima,bank_34_35.credit_tomohiro_nishio,bank_34_35.credit_masahiro_ikariko,bank_34_35.credit_kazuhiko_uehara,bank_34_35.credit_hideo_kojima
+; 900Ch. The frame of a part in color, with a grid of lines 8 dots apart, at HL.
+intro_grid_draw:
 	push hl
 	push de
 	ld de,06848h
@@ -2001,7 +2016,7 @@ frame_draw:
 	pop hl
 	push hl
 	ld b,008h
-frame_draw_loop:
+intro_grid_rows:
 	push bc
 	ld a,l
 	add a,008h
@@ -2013,10 +2028,10 @@ frame_draw_loop:
 	call line_x
 	pop hl
 	pop bc
-	djnz frame_draw_loop
+	djnz intro_grid_rows
 	pop hl
 	ld b,00ch
-frame_draw_loop2:
+intro_grid_columns:
 	push bc
 	ld a,h
 	add a,008h
@@ -2024,18 +2039,18 @@ frame_draw_loop2:
 	push hl
 	ld b,048h
 	ld c,006h
-frame_draw_skip:
+intro_grid_column:
 	ld a,000h
 	call line_y
 	pop hl
 	pop bc
-	djnz frame_draw_loop2
+	djnz intro_grid_columns
 	ret
-; 9046h. The word of rect_pos picked by intro_count is the position. Draws a rect at 4434h, colour 6.
-rect_step:
+; 9046h. The next of the nine frames.
+nine_frame_draw:
 	ld a,(intro_count)
 	add a,a
-	ld hl,rect_pos
+	ld hl,nine_frame_pos
 	call add_hl_a
 	ld a,(hl)
 	inc hl
@@ -2045,8 +2060,8 @@ rect_step:
 	ld c,006h
 	xor a
 	jp rect
-; 905Dh. Nine (X, Y) pairs that rect_step picks by intro_count.
-rect_pos:
+; 905Dh. Nine (X, Y) pairs.
+nine_frame_pos:
 	defb 016h,00eh
 	defb 05eh,00eh
 	defb 0a6h,00eh
@@ -2056,12 +2071,12 @@ rect_pos:
 	defb 016h,08eh
 	defb 05eh,08eh
 	defb 0a6h,08eh
-; 906Fh. The record of blit_recs picked by intro_count gives E, D, L and H. hmmm on page 1 with BC of 4030h.
-blit_step:
+; 906Fh. The part of Metal Gear in it.
+nine_part_draw:
 	ld a,(intro_count)
 	add a,a
 	add a,a
-	ld hl,blit_recs
+	ld hl,nine_part_recs
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -2074,8 +2089,8 @@ blit_step:
 	ld bc,04030h
 	ld a,001h
 	jp hmmm
-; 908Ah. Nine 4-byte records that blit_step picks by intro_count: E, D, L, H.
-blit_recs:
+; 908Ah. For each frame, where the part goes and where it is on page 1: E, D, L, H.
+nine_part_recs:
 	defb 010h,018h,000h,000h
 	defb 010h,060h,010h,040h
 	defb 010h,0a8h,000h,030h
@@ -2085,8 +2100,9 @@ blit_recs:
 	defb 090h,018h,060h,000h
 	defb 090h,060h,068h,020h
 	defb 090h,0a8h,060h,040h
-; 90AEh. Adds the pair of wobble_deltas picked by (intro_delay and E0h) / 16 to 4 sprite attributes at DC08h. Then puts 2 sprites of spr_msg6_full or spr_msg6_alt by bit 2 of intro_delay.
-sprites_wobble:
+; 90AEh. The sight wanders over the faces, a leg of 20h frames for each pair of
+; sight_deltas. The text beside it blinks.
+sight_move:
 	ld hl,(intro_delay)
 	ld a,l
 	and 0e0h
@@ -2094,11 +2110,11 @@ sprites_wobble:
 	rra
 	rra
 	rra
-	ld de,wobble_deltas
+	ld de,sight_deltas
 	call add_de_a
 	ld b,004h
 	ld hl,sprite_attr+8
-sprites_wobble_loop:
+sight_move_loop:
 	ld a,(de)
 	add a,(hl)
 	ld (hl),a
@@ -2111,18 +2127,18 @@ sprites_wobble_loop:
 	inc hl
 	inc hl
 	inc hl
-	djnz sprites_wobble_loop
+	djnz sight_move_loop
 	ld de,sprite_attr
 	ld b,002h
 	ld hl,intro_delay
-sprites_wobble_skip:
+sight_text_put:
 	bit 2,(hl)
-	ld hl,spr_msg6_full
+	ld hl,spr_faces_sight
 	jp nz,sprites_put
-	ld hl,spr_msg6_alt
+	ld hl,spr_faces_text
 	jp sprites_put
-; 90E7h. Eight (dY, dX) pairs that sprites_wobble picks by (intro_delay and E0h) / 16.
-wobble_deltas:
+; 90E7h. Eight legs (dY, dX) of the way the sight goes.
+sight_deltas:
 	defb 002h,0feh
 	defb 000h,002h
 	defb 0feh,0feh
@@ -2141,9 +2157,9 @@ fade_vram_now:
 	ld hl,0f680h
 	ld b,000h
 	ld e,000h
-fade_vram_step_loop:
+fade_vram_loop:
 	push hl
-fade_vram_step_skip:
+fade_vram_color:
 	push de
 	push bc
 	call fade_vram_one
@@ -2159,7 +2175,7 @@ fade_vram_step_skip:
 	inc b
 	ld a,b
 	cp 010h
-	jr nz,fade_vram_step_loop
+	jr nz,fade_vram_loop
 	ld a,e
 	and a
 	ret
@@ -2167,15 +2183,15 @@ fade_vram_step_skip:
 dim_rb:
 	ld a,e
 	and 0f0h
-	jr z,dim_rb_skip
+	jr z,dim_rb_blue
 	sub 010h
-dim_rb_skip:
+dim_rb_blue:
 	ld d,a
 	ld a,e
 	and 00fh
-	jr z,dim_rb_skip2
+	jr z,dim_rb_done
 	dec a
-dim_rb_skip2:
+dim_rb_done:
 	or d
 	ld d,a
 	ret
@@ -2183,9 +2199,9 @@ dim_rb_skip2:
 dim_g:
 	ld a,e
 	and 00fh
-	jr z,dim_g_skip
+	jr z,dim_g_done
 	dec a
-dim_g_skip:
+dim_g_done:
 	ld e,a
 	ret
 ; 9135h. Reads a colour pair from VRAM at HL, dims it with dim_rb and dim_g and writes it with set_color for the index B.
@@ -2250,17 +2266,17 @@ pal_step_loop:
 	ld a,(hl)
 	and 0f0h
 	cp b
-	jr z,pal_step_skip2
+	jr z,pal_step_red_done
 	push af
 	ld a,(pal_step_dir)
 	and a
 	ld b,010h
-	jr z,pal_step_skip
+	jr z,pal_step_red
 	ld b,0f0h
-pal_step_skip:
+pal_step_red:
 	pop af
 	add a,b
-pal_step_skip2:
+pal_step_red_done:
 	ld c,a
 	ld a,(de)
 	and 00fh
@@ -2268,17 +2284,17 @@ pal_step_skip2:
 	ld a,(hl)
 	and 00fh
 	cp b
-	jr z,pal_step_skip4
+	jr z,pal_step_blue_done
 	push af
 	ld a,(pal_step_dir)
 	and a
 	ld b,001h
-	jr z,pal_step_skip3
+	jr z,pal_step_blue
 	ld b,0ffh
-pal_step_skip3:
+pal_step_blue:
 	pop af
 	add a,b
-pal_step_skip4:
+pal_step_blue_done:
 	or c
 	ld (hl),a
 	inc hl
@@ -2289,17 +2305,17 @@ pal_step_skip4:
 	ld a,(hl)
 	and 00fh
 	cp b
-	jr z,pal_step_skip6
+	jr z,pal_step_green_done
 	push af
 	ld a,(pal_step_dir)
 	and a
 	ld b,001h
-	jr z,pal_step_skip5
+	jr z,pal_step_green
 	ld b,0ffh
-pal_step_skip5:
+pal_step_green:
 	pop af
 	add a,b
-pal_step_skip6:
+pal_step_green_done:
 	ld (hl),a
 	inc hl
 	inc hl
@@ -2309,27 +2325,28 @@ pal_step_skip6:
 	pop de
 	ld hl,0e901h
 	ld b,010h
-pal_step_loop2:
+pal_step_compare:
 	ld a,(de)
 	cp (hl)
-	jr nz,pal_step_skip7
+	jr nz,pal_step_load
 	inc de
 	inc hl
 	ld a,(de)
 	cp (hl)
-	jr nz,pal_step_skip7
+	jr nz,pal_step_load
 	inc hl
 	inc hl
 	inc de
-	djnz pal_step_loop2
-pal_step_skip7:
+	djnz pal_step_compare
+pal_step_load:
 	push af
 	ld hl,unpack_buf
 	call set_colors
 	pop af
 	ret
-; 91F0h. Clears E900h and fills its 16 records with index and the pairs of pal_init_f. FFh ends.
-pal_load_init:
+; 91F0h. Puts intro_pal_flash into the working palette, for the flash of the intro and
+; for the title when it leaves.
+intro_pal_flash_load:
 	ld hl,unpack_buf
 	ld de,0e901h
 	ld bc,00030h
@@ -2338,8 +2355,8 @@ pal_load_init:
 	xor a
 	ld b,010h
 	ld hl,unpack_buf
-	ld de,pal_init_f
-pal_load_init_loop:
+	ld de,intro_pal_flash
+intro_pal_flash_load_loop:
 	ld (hl),a
 	push af
 	inc hl
@@ -2353,38 +2370,38 @@ pal_load_init_loop:
 	inc hl
 	pop af
 	inc a
-	djnz pal_load_init_loop
+	djnz intro_pal_flash_load_loop
 	ld (hl),0ffh
 	ret
-; 9218h. Palette of 16 pairs (R<<4|B, G). The fade in of intro_02_fade_up and intro_05_fade_pic aims at it.
-pal_fade_a:
+; 9218h. The colors of the intro. The pictures of the first parts fade in to them.
+intro_pal_parts:
 	defb 000h,000h,003h,004h,004h,005h,006h,007h,047h,006h,000h,005h,000h,003h,077h,007h
 	defb 012h,002h,006h,000h,070h,000h,070h,007h,070h,003h,044h,004h,033h,003h,000h,000h
-; 9238h. Palette of 16 pairs (R<<4|B, G). The fade in of intro_3c_fade_up aims at it.
-pal_fade_b:
+; 9238h. The same colors again. Metal Gear in lines fades in to them.
+intro_pal_lines:
 	defb 000h,000h,003h,004h,004h,005h,006h,007h,047h,006h,000h,005h,000h,003h,077h,007h
 	defb 012h,002h,006h,000h,070h,000h,070h,007h,070h,003h,044h,004h,033h,003h,000h,000h
-; 9258h. Palette of 16 pairs (R<<4|B, G) that pal_load_init copies to E900h.
-pal_init_f:
+; 9258h. The colors the flash to white starts from. The title leaves with them too.
+intro_pal_flash:
 	defb 000h,000h,011h,001h,060h,004h,030h,002h,000h,000h,000h,000h,067h,007h,000h,000h
 	defb 027h,005h,007h,003h,070h,000h,064h,005h,050h,003h,002h,004h,001h,002h,000h,000h
-; 9278h. Sixteen pairs of 77h, 07h: every colour white. intro_3e_fade_white aims at it.
-pal_white:
+; 9278h. Every color white.
+intro_pal_white:
 	defb 077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h
 	defb 077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h,077h,007h
-; 9298h. Palette of 16 pairs (R<<4|B, G). intro_3f_fade_back aims at it.
-pal_fade_d:
+; 9298h. The colors of the solid Metal Gear.
+intro_pal_solid:
 	defb 000h,000h,001h,001h,001h,002h,002h,003h,003h,004h,004h,006h,055h,007h,066h,006h
 	defb 044h,004h,000h,006h,070h,000h,070h,007h,060h,004h,060h,003h,030h,002h,000h,000h
-; 92B8h. List for list_lmmm that intro_01_init draws. FFh ends.
-intro_lmmm_list:
+; 92B8h. KONAMI PRESENTS, 1990: the cells for list_lmmm. FFh ends.
+intro_presents_cells:
 	defb 044h,050h,015h,019h,018h,00bh,017h,013h,0f0h,01ah,01ch,00fh,01dh
 	defb 00fh,018h,01eh,01dh,0feh,070h,060h,002h,00ah,00ah,001h,0ffh
-; 92D1h. Called by mode 0, step 0 (mode_logo). Blanks the screen, pages bank 38h in, loads the palette at AE95h, sets VDP register 7 to 0Fh, fills a box with hmmv, draws three glyph_run texts and a glyph list, pages bank 0Eh back and shows the screen. Sets logo_tick to 3Ch, CA13h to 31h and logo_done to 0.
-mode0_init:
+; 92D1h. Draws the Konami logo on page 3, out of sight.
+konami_logo_start:
 	call screen_off
 	call page_a000_38
-	ld hl,bank_38.colors_ae95
+	ld hl,bank_38.konami_logo_colors
 	call set_colors
 	ld b,00fh
 	ld c,007h
@@ -2394,21 +2411,21 @@ mode0_init:
 	xor a
 	ld d,003h
 	call hmmv
-	ld hl,bank_38.glyphs_aee6
+	ld hl,bank_38.konami_logo_tiles_orange
 	ld de,00800h
 	ld bc,00d01h
 	call glyph_run
-	ld hl,bank_38.glyphs_af4e
+	ld hl,bank_38.konami_logo_tiles_red
 	ld de,07000h
 	ld bc,00d02h
 	call glyph_run
-	ld hl,bank_38.glyphs_afb6
-	ld de,bosses
+	ld hl,bank_38.konami_logo_tiles_letters
+	ld de,0d800h
 	ld bc,01a03h
 	call glyph_run
 	ld de,04040h
-	ld hl,bank_38.glyph_list_aea5
-	call draw_glyph_list
+	ld hl,bank_38.konami_logo_cells
+	call logo_cells_draw
 	call page_a000_0e
 	call screen_on
 	ld hl,logo_tick
@@ -2418,8 +2435,9 @@ mode0_init:
 	inc hl
 	ld (hl),000h
 	ret
-; 932Fh. Mode 0, step 1. Counts logo_tick down. Bit 0 set returns.
-mode0_tick:
+; 932Fh. Uncovers it on the screen from the top down, a line every other frame, 30h
+; lines.
+konami_logo_run:
 	ld hl,logo_tick
 	dec (hl)
 	ld a,(hl)
@@ -2427,12 +2445,12 @@ mode0_tick:
 	ret nz
 	inc hl
 	dec (hl)
-	jr nz,mode0_box_blit
+	jr nz,konami_logo_lines
 	ld a,001h
 	ld (logo_done),a
 	ret
 ; 9341h. Mode 0. A is 31h minus the byte at HL. B is A8h. A is 3 and it jumps to hmmm.
-mode0_box_blit:
+konami_logo_lines:
 	ld a,031h
 	sub (hl)
 	ld c,a
@@ -2442,17 +2460,18 @@ mode0_box_blit:
 	ld e,l
 	ld a,003h
 	jp hmmm
-; 9351h. Draws the glyph codes at HL, starting at DE. FFh ends. FEh restores DE, adds the next byte to D and 8 to E, and carries on.
-draw_glyph_list:
+; 9351h. Draws the logo's cells at DE. FEh goes to the next row, with the next byte
+; added to X. FFh ends.
+logo_cells_draw:
 	push de
-draw_glyph_list_loop:
+logo_cells_draw_loop:
 	ld a,(hl)
 	inc hl
 	ld c,a
 	inc a
-	jr z,pop_de
+	jr z,logo_cells_draw_end
 	inc a
-	jr nz,draw_glyph_list_skip
+	jr nz,logo_cells_draw_cell
 	pop de
 	ld a,(hl)
 	inc hl
@@ -2461,14 +2480,14 @@ draw_glyph_list_loop:
 	ld a,008h
 	add a,e
 	ld e,a
-	jr draw_glyph_list
-draw_glyph_list_skip:
+	jr logo_cells_draw
+logo_cells_draw_cell:
 	ld a,c
 	call hmmm8_page33
 	call step_xy8
-	jr draw_glyph_list_loop
+	jr logo_cells_draw_loop
 ; 936Fh. Pops DE and returns.
-pop_de:
+logo_cells_draw_end:
 	pop de
 	ret
 ; 9371h. Starts a fade to black. fade_mode is 1, fade_wait is the delay C, CADCh is 0. Copies the 31h-byte palette at HL to E900h.
@@ -2497,7 +2516,7 @@ fade_out_step:
 fade_out_step_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,fade_out_step_skip
+	jr z,fade_out_step_end
 	inc hl
 	push hl
 	push bc
@@ -2509,7 +2528,7 @@ fade_out_step_loop:
 	inc hl
 	inc hl
 	djnz fade_out_step_loop
-fade_out_step_skip:
+fade_out_step_end:
 	call fade_out_done
 	ld hl,0cadch
 	inc (hl)
@@ -2556,7 +2575,7 @@ fade_out_done:
 fade_out_done_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,fade_out_done_skip
+	jr z,fade_out_done_clear
 	inc hl
 	ld a,(hl)
 	or a
@@ -2567,7 +2586,7 @@ fade_out_done_loop:
 	ret nz
 	inc hl
 	djnz fade_out_done_loop
-fade_out_done_skip:
+fade_out_done_clear:
 	xor a
 	ld (fade_mode),a
 	ret
@@ -2608,7 +2627,7 @@ fade_in_step:
 fade_in_step_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,fade_in_step_skip
+	jr z,fade_in_step_end
 	inc hl
 	inc de
 	push hl
@@ -2625,7 +2644,7 @@ fade_in_step_loop:
 	inc de
 	inc de
 	djnz fade_in_step_loop
-fade_in_step_skip:
+fade_in_step_end:
 	pop de
 	call fade_in_done
 	ld hl,0cadch
@@ -2651,9 +2670,9 @@ approach_red:
 	ret z
 	add a,010h
 	cp b
-	jr c,approach_red_skip
+	jr c,approach_red_put
 	ld a,b
-approach_red_skip:
+approach_red_put:
 	ld b,a
 	ld a,(hl)
 	and 00fh
@@ -2671,9 +2690,9 @@ approach_low:
 	ret z
 	inc a
 	cp b
-	jr c,approach_low_skip
+	jr c,approach_low_put
 	ld a,b
-approach_low_skip:
+approach_low_put:
 	ld b,a
 	ld a,(hl)
 	and 0f0h
@@ -2692,13 +2711,13 @@ fade_in_done:
 fade_in_done_loop:
 	ld a,(de)
 	cp 0ffh
-	jr z,fade_in_done_skip
+	jr z,fade_in_done_clear
 	cp (hl)
 	ret nz
 	inc hl
 	inc de
 	djnz fade_in_done_loop
-fade_in_done_skip:
+fade_in_done_clear:
 	xor a
 	ld (fade_mode),a
 	ret
@@ -2726,7 +2745,7 @@ fade_white_step:
 fade_white_step_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,fade_white_step_skip
+	jr z,fade_white_step_end
 	inc hl
 	push hl
 	push bc
@@ -2738,7 +2757,7 @@ fade_white_step_loop:
 	inc hl
 	inc hl
 	djnz fade_white_step_loop
-fade_white_step_skip:
+fade_white_step_end:
 	call fade_white_done
 	ret
 ; 94E1h. Raises the colour at HL one step: the red nibble, the blue nibble, then the green nibble.
@@ -2781,7 +2800,7 @@ fade_white_done:
 fade_white_done_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,fade_white_done_skip
+	jr z,fade_white_done_clear
 	inc hl
 	ld a,(hl)
 	cp 077h
@@ -2792,32 +2811,32 @@ fade_white_done_loop:
 	ret nz
 	inc hl
 	djnz fade_white_done_loop
-fade_white_done_skip:
+fade_white_done_clear:
 	xor a
-fade_white_done_skip2:
+fade_white_done_put:
 	ld (fade_mode),a
 	ret
-; 9522h. Pages bank 36h. Draws the lists at BF21h and BF8Bh, then restores the 0D window.
-draw_bf21_bf8b:
+; 9522h. The tiles of the helicopter and of the sunset.
+ending_pictures_load:
 	call page_a000_36
 	ld de,bank_36.color_sets_bea0
-	ld hl,bank_36.tile_list_bf21
+	ld hl,bank_36.tile_list_ending_heli
 	call draw_40
 	ld de,bank_36.color_sets_bea0
-	ld hl,bank_36.tile_list_bf8b
+	ld hl,bank_36.tile_list_sunset
 	call draw_60
 	jp page_pair_0d
-; 953Ah. Pages bank 36h and draws the list at BFCDh, then restores the 0D window.
-draw_bfcd:
+; 953Ah. The tiles of the MSX logo.
+msx_logo_tiles_load:
 	call page_a000_36
 	ld de,bank_36.color_sets_bea0
-	ld hl,bank_36.tile_list_bfcd
+	ld hl,bank_36.tile_list_msx_logo
 	call draw_60
 	jp page_pair_0d
-; 9549h. Pages bank 36h and unpacks the VRAM header at A188h, then restores the 0D window.
-unpack_a188:
+; 9549h. The sprites of the ending.
+ending_sprites_load:
 	call page_a000_36
-	ld de,bank_36.stream_a188
+	ld de,bank_36.ending_sprites
 	call unpack_vram_hdr
 	jp page_pair_0d
 ; 9555h. The ending, mode 7. Counts ending_count up and runs the step ending_step picks.
@@ -2901,15 +2920,15 @@ ending_black:
 	or l
 	ret nz
 	call screen_off
-	call fill_pages_01
+	call heli_place_white
 	ld hl,ending_pal_heli
 	call set_colors
 	call screen_on
 	call ending_glyphs_load
 	call ending_letters_load
-	call draw_bf21_bf8b
+	call ending_pictures_load
 	call ending_heli_draw
-	call unpack_a188
+	call ending_sprites_load
 	ld hl,ending_wait
 	ld (hl),006h
 	ld hl,0d70bh
@@ -2941,15 +2960,15 @@ clear_pages_10:
 clear_page_0:
 	xor a
 	jp hmmv_00
-; 962Eh. Fills the 80h by 58h box at 40h,40h with 77h on page 0, then falls into fill_page_1.
-fill_pages_01:
+; 962Eh. White where the helicopter will be, on pages 0 and 1.
+heli_place_white:
 	xor a
-	call fill_page_a
-; 9632h. A is 1. Falls into fill_page_a.
-fill_page_1:
+	call heli_place_white_page
+; 9632h. A is 1. Falls into heli_place_white_page.
+heli_place_white_1:
 	ld a,001h
 ; 9634h. Fills the 80h by 58h box at 40h,40h with 77h on page A.
-fill_page_a:
+heli_place_white_page:
 	ld hl,04040h
 	ld bc,08058h
 	ld d,a
@@ -3000,10 +3019,10 @@ scroll_feed_b:
 	ld a,e
 	ld b,e
 	cp 058h
-	jr c,scroll_feed_b_skip
+	jr c,scroll_feed_b_copy
 	sub 058h
 	ld b,a
-scroll_feed_b_skip:
+scroll_feed_b_copy:
 	ld a,040h
 	add a,b
 	ld l,a
@@ -3025,7 +3044,7 @@ heli_hover:
 	dec (hl)
 	ret nz
 	ld (hl),002h
-	call fill_page_1
+	call heli_place_white_1
 	jp ending_step_next
 ; 96B9h. The helicopter leaves at the top, 1 line every 2 frames. ending_scroll of 84h calls
 ; snd_fade_all. At B0h it sets ending_wait to 40h and goes to the next step.
@@ -3282,7 +3301,7 @@ staff_roll_src:
 	ld a,(staff_page)
 	jp show_page
 ; 9871h. Moves the text up 16 lines on page 2 and draws the next 12h cells of staff_rows
-; under it. At the end of the list it sets ending_wait to FFh, calls draw_bfcd and goes to
+; under it. At the end of the list it sets ending_wait to FFh, calls msx_logo_tiles_load and goes to
 ; the next step.
 staff_row_next:
 	ld (hl),000h
@@ -3302,7 +3321,7 @@ staff_row_next:
 staff_roll_end:
 	ld hl,ending_wait
 	ld (hl),0ffh
-	call draw_bfcd
+	call msx_logo_tiles_load
 	jp ending_step_next
 ; 98A1h. Counts ending_wait down. Then starts a fade to black from the palette at A01Dh with delay 1, calls snd_fade_all and goes to the next step.
 staff_fade:
@@ -3386,7 +3405,7 @@ jt_epilogue_start:
 ; 9930h. Opens the text epilogue_text_id picks.
 epilogue_text:
 	call epilogue_text_word
-	call rows_0d
+	call text_box_open_0d
 ; 9936h. Adds 1 to ending_substep.
 ending_substep_next:
 	ld hl,ending_substep
@@ -3577,11 +3596,11 @@ cast_load:
 	call set_colors
 	ld a,(cast_id)
 	cp 00ah
-	jr z,cast_load_10
+	jr z,cast_load_hind_d
 	cp 00bh
-	jr z,cast_load_11
+	jr z,cast_load_metal_gear
 	cp 00ch
-	jr z,cast_load_12
+	jr z,cast_load_snake
 	ld b,a
 	add a,a
 	add a,b
@@ -3593,37 +3612,37 @@ cast_load:
 	inc hl
 	ld d,(hl)
 	ld b,000h
-	call portrait_far
+	call face_open_0d
 cast_load_fade:
 	ld a,(cast_id)
 	ld hl,cast_palettes
 	call lookup_word
 	ld c,001h
 	jp fade_in_begin
-cast_load_10:
+cast_load_hind_d:
 	ld hl,02000h
 	ld de,08840h
 	ld bc,04058h
 	ld a,001h
 	call hmmm
 	jr cast_load_fade
-cast_load_11:
+cast_load_metal_gear:
 	ld hl,00000h
 	ld de,01010h
 	ld bc,080a8h
 	ld a,001h
 	call hmmm
 	jr cast_load_fade
-cast_load_12:
+cast_load_snake:
 	ld hl,0a000h
 	ld de,02030h
 	ld bc,05870h
 	ld a,002h
 	call hmmm
 	jr cast_load_fade
-; 9ADCh. Calls tick_0d and steps the fade up to the picture palette with delay 1. When fade_mode is 0 it sets ending_wait to 20h and adds 1 to ending_substep.
+; 9ADCh. Calls portraits_tick_0d and steps the fade up to the picture palette with delay 1. When fade_mode is 0 it sets ending_wait to 20h and adds 1 to ending_substep.
 cast_fade_in:
-	call tick_0d
+	call portraits_tick_0d
 	ld a,(cast_id)
 	ld de,cast_palettes
 	call lookup_de
@@ -3636,9 +3655,9 @@ cast_fade_in:
 	ld hl,ending_wait
 	ld (hl),020h
 	ret
-; 9AFBh. Calls tick_0d and counts ending_wait down. Then it loads cast_name_ptr with the text of the picture and cast_name_y with its position, and adds 1 to ending_substep.
+; 9AFBh. Calls portraits_tick_0d and counts ending_wait down. Then it loads cast_name_ptr with the text of the picture and cast_name_y with its position, and adds 1 to ending_substep.
 cast_name_arm:
-	call tick_0d
+	call portraits_tick_0d
 	ld hl,ending_wait
 	dec (hl)
 	ret nz
@@ -3664,7 +3683,7 @@ cast_name_arm:
 ; 9B28h. Every 8 frames prints one more letter of the name. Person 7, FRANK YEAGER, gets a
 ; second line, GREY FOX.
 cast_name_type:
-	call tick_0d
+	call portraits_tick_0d
 	ld hl,ending_wait
 	dec (hl)
 	ret nz
@@ -3708,9 +3727,9 @@ cast_name_end:
 	ld hl,ending_wait
 	ld (hl),0ffh
 	jp ending_substep_next
-; 9B7Ch. Calls tick_0d and counts ending_wait down. Then adds 1 to ending_substep, calls cast_next and starts a fade to black from the previous picture palette. cast_id of 0Ch or more goes to the next step instead.
+; 9B7Ch. Calls portraits_tick_0d and counts ending_wait down. Then adds 1 to ending_substep, calls cast_next and starts a fade to black from the previous picture palette. cast_id of 0Ch or more goes to the next step instead.
 cast_fade_out:
-	call tick_0d
+	call portraits_tick_0d
 	ld hl,ending_wait
 	dec (hl)
 	ret nz
@@ -3732,17 +3751,17 @@ cast_next:
 	inc (hl)
 	ld a,(hl)
 	cp 00bh
-	jr z,cast_next_11
+	jr z,cast_next_metal_gear
 	cp 00ah
 	ret nz
 	call draw_a34b
 	jp heli_picture_build_0d
-cast_next_11:
+cast_next_metal_gear:
 	ld de,08000h
 	jp metal_gear_picture_put
-; 9BBBh. Calls tick_0d and steps the fade to black. When fade_mode is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with clr_0d and shows the screen. Pictures before 0Ch clear ending_substep and start over. Picture 0Ch sets colour 7 to 0, clears cast_and_gray, draws the glyph list at BCDBh at 7458h and adds 1 to ending_substep.
+; 9BBBh. Calls portraits_tick_0d and steps the fade to black. When fade_mode is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with portrait_clear_0d and shows the screen. Pictures before 0Ch clear ending_substep and start over. Picture 0Ch sets colour 7 to 0, clears cast_and_gray, draws the glyph list at BCDBh at 7458h and adds 1 to ending_substep.
 cast_swap:
-	call tick_0d
+	call portraits_tick_0d
 	ld c,001h
 	call fade_out_step
 	ld a,(fade_mode)
@@ -3751,9 +3770,9 @@ cast_swap:
 	call screen_off
 	call clear_page_0
 	xor a
-	call clr_0d
+	call portrait_clear_0d
 	ld a,001h
-	call clr_0d
+	call portrait_clear_0d
 	call screen_on
 	ld a,(cast_id)
 	cp 00ch
@@ -3825,7 +3844,7 @@ cast_and_pal:
 	jp set_colors
 cast_end:
 	jp ending_step_next
-; 9C59h. Cast, 3-byte records by cast_id: A, E, D for portrait_far (B is 0). 0 Campbell, 1
+; 9C59h. Cast, 3-byte records by cast_id: A, E, D for face_open_0d (B is 0). 0 Campbell, 1
 ; Holly, 2 Kesler, 3 Madnar, 4 Norden, 5 Miller, 6 Kio Marv, 7 Grey Fox, 8 Natasha, 9 Big
 ; Boss. 0Ah the Hind D, 0Bh Metal Gear D and 0Ch Snake are pictures cast_load copies itself.
 cast_pics:
@@ -3882,16 +3901,16 @@ ending_end:
 	ld (ending_on),a
 	ld (ending_block),a
 	ret
-; 9D01h. Saves BC, DE and AF, calls list_0d, restores them and jumps to 7B4D.
-portrait_far:
+; 9D01h. Saves BC, DE and AF, calls face_load_0d, restores them and jumps to 7B4D.
+face_open_0d:
 	push bc
 	push de
 	push af
-	call list_0d
+	call face_load_0d
 	pop af
 	pop de
 	pop bc
-	jp arm_0d
+	jp portrait_arm_0d
 ; 9D0Dh. Calls heli_light_a, heli_light_b and heli_light_c, then falls into heli_light_d.
 heli_lights:
 	call heli_light_a
@@ -4000,9 +4019,9 @@ particles_move:
 particles_move_loop:
 	ld a,(ix+particle.on)
 	or a
-	jr z,particles_move_skip
+	jr z,particles_move_next
 	call particle_move
-particles_move_skip:
+particles_move_next:
 	ld de,00010h
 	add ix,de
 	djnz particles_move_loop
@@ -4025,10 +4044,10 @@ particle_move:
 	ld (ix+particle.pos_x),h
 	ld a,h
 	cp 040h
-	jr c,particle_move_skip
+	jr c,particle_move_gone
 	cp 0c0h
 	ret c
-particle_move_skip:
+particle_move_gone:
 	xor a
 	ld (ix+particle.on),a
 	ret
@@ -4043,11 +4062,11 @@ particles_put:
 particles_put_loop:
 	ld a,(ix+particle.on)
 	or a
-	jr z,particles_put_skip
+	jr z,particles_put_next
 	push bc
 	call particle_put
 	pop bc
-particles_put_skip:
+particles_put_next:
 	ld de,00010h
 	add ix,de
 	djnz particles_put_loop
@@ -4075,12 +4094,12 @@ particle_spawn:
 particle_spawn_loop:
 	ld a,(ix+particle.on)
 	or a
-	jr z,particle_spawn_skip
+	jr z,particle_spawn_free
 	ld de,00010h
 	add ix,de
 	djnz particle_spawn_loop
 	ret
-particle_spawn_skip:
+particle_spawn_free:
 	call particle_init
 	jr particle_template
 ; 9E5Dh. Marks the slot in use. Clears +1 and +3, sets +2 to 90h and +4 to 30h plus 8 times the low bits of ending_count.

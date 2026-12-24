@@ -843,7 +843,7 @@ eye_frame_far:
 	call bank_06.eye_frame
 	jp page_123
 ; 64DDh.. Fill the text_open record at (10h, 98h) with B of 4, and page pair 0D.
-rows_0d:
+text_box_open_0d:
 	ld de,01098h
 	ld b,004h
 	call arm_box
@@ -3370,14 +3370,14 @@ mode_logo:
 	jr nc,mode_logo_leave
 	call blank_on
 	call page_pair_0d
-	call bank_0d.mode0_init
+	call bank_0d.konami_logo_start
 	call page_123
 	jp seq_up
-; 72C8h. B is 1. Call bank_0d.mode0_tick with pair 0D mapped. logo_done of 0 returns.
+; 72C8h. B is 1. Call bank_0d.konami_logo_run with pair 0D mapped. logo_done of 0 returns.
 ; Otherwise draw the glyph rows, clear mode_wait, and increment seq_id.
 mode_logo_run:
 	call page_pair_0d
-	call bank_0d.mode0_tick
+	call bank_0d.konami_logo_run
 	call page_123
 	ld a,(logo_done)
 	or a
@@ -4574,26 +4574,22 @@ heli_picture_build_0d:
 	call page_pair_04
 	call bank_04_05.heli_picture_build
 	jr a0d_jp
-; 7B48h. A selects the list at 93E5h. Draw it and return through banks 1-3
-; and pair 0D.
-list_0d:
+; 7B48h. Loads the tiles of face A for bank 0D.
+face_load_0d:
 	call face_load
 	jr a0d_jp
-; 7B4Dh. Call portrait_arm with banks 1-3 mapped, and return through banks 1-3
-; and pair 0D.
-arm_0d:
+; 7B4Dh. portrait_arm for bank 0D.
+portrait_arm_0d:
 	call page_123
 	call portrait_arm
 	jr a0d_jp
-; 7B55h. Call portraits_tick with banks 1-3 mapped, and return through banks 1-3
-; and pair 0D.
-tick_0d:
+; 7B55h. portraits_tick for bank 0D.
+portraits_tick_0d:
 	call page_123
 	call portraits_tick
 	jr a0d_jp
-; 7B5Dh. Call portrait_clear with banks 1-3 mapped, and return through banks 1-3
-; and pair 0D.
-clr_0d:
+; 7B5Dh. portrait_clear for bank 0D.
+portrait_clear_0d:
 	call page_123
 	call portrait_clear
 	jr a0d_jp

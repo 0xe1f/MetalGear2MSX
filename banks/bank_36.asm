@@ -1,4 +1,4 @@
-; Bank 36h at A000h. page_a000_36 maps it alone. It holds the draw_list data of draw_bf21_bf8b and draw_bfcd (tile lists, color sets and tiles), three VRAM streams, one cell grid, and the glyph lists cast_name_type prints.
+; Bank 36h at A000h. page_a000_36 maps it alone. It holds the draw_list data of ending_pictures_load and msx_logo_tiles_load (tile lists, color sets and tiles), three VRAM streams, one cell grid, and the glyph lists cast_name_type prints.
 
 ; A000h. 2 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
 tiles_1bpp_a000:
@@ -398,8 +398,8 @@ tiles_1bpp_a058:
 	defb %11111111
 	defb %11111111
 	defb %11111111
-; A188h. VRAM stream for unpack_vram_hdr: a header (page byte, VRAM word), then the stream; 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header. unpack_a188 sends it.
-stream_a188:
+; A188h. VRAM stream for unpack_vram_hdr: a header (page byte, VRAM word), then the stream; 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header. ending_sprites_load sends it.
+ending_sprites:
 	defb 000h,020h,0f8h			; header: page 00h, VRAM F820h
 	defb 00eh,000h			; 14 x 00h
 	defb 002h,0ffh			; 2 x FFh
@@ -1895,7 +1895,7 @@ colors_bf1d:
 colors_bf1f:
 	defb 038h,09ah
 ; BF21h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_bf21:
+tile_list_ending_heli:
 	defb 044h,000h,001h			; 4 tiles, 2 bitplanes, cell 0/1
 	defw tiles_2bpp_a3b2
 	defb 04eh,003h,005h			; 14 tiles, 2 bitplanes, cell 0/5
@@ -1940,7 +1940,7 @@ tile_list_bf21:
 	defw tiles_3bpp_ac7a
 	defb 0ffh
 ; BF8Bh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_bf8b:
+tile_list_sunset:
 	defb 00ah,011h,001h			; 10 tiles, 1 bitplane, cell 0/1
 	defw tiles_1bpp_acc2
 	defb 04ch,010h,00bh			; 12 tiles, 2 bitplanes, cell 0/11
@@ -1969,7 +1969,7 @@ tile_list_bf8b:
 	defw tiles_3bpp_b742
 	defb 0ffh
 ; BFCDh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_bfcd:
+tile_list_msx_logo:
 	defb 002h,00eh,0c1h			; 2 tiles, 1 bitplane, cell 6/1
 	defw tiles_1bpp_a000
 	defb 009h,012h,0c3h			; 9 tiles, 1 bitplane, cell 6/3
