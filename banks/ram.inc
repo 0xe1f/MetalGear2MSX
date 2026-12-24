@@ -157,7 +157,7 @@ sonar_radius:        equ 0xE235
 ; menu_close and the codec hangup store 1. The next tick clears it and
 ; copies the background again, because those screens redrew the page.
 sonar_save:          equ 0xE236
-; 1 once the square catches the player, or the remote missile or the mine
+; 1 once the square catches the player, or the remote missile or the mouse
 ; in the first shots slot. The alarm clears it.
 sonar_hit:           equ 0xCA73
 ; Frames from that catch to the alarm. The catch stores 4.
@@ -232,7 +232,7 @@ brooch_frame:        equ 0xCA89
 brooch_hot:          equ 004h
 ; Zone grid. cell0 increases up and cell1 increases right.
 ; sub_8100h matches the pair to ix+0Ah/ix+0Bh.
-; near_mark treats a difference under 2 against ix+4/ix+5 as a hit.
+; explosion_sound treats a difference under 2 against ix+4/ix+5 as a hit.
 cell0:               equ 0xCA50
 cell1:               equ 0xCA51
 ; 0/1 flag on actor steps. Handler dispatch returns when it is set.
@@ -579,7 +579,7 @@ scratch:             equ 0xD8E0  ; temporaries of whatever routine runs
 zone_map:            equ 0xD900  ; 16 by 16, the screen at each cell0, cell1 (load_zone_map). FFh is none, bit 7 another pager.
 cars:                equ 0xDC80  ; struct car, the ten elevators, by elev_slot minus 1
 cell_map:            equ 0xDD00  ; 24 by 24, the tiles of the screen
-marks:               equ 0xDF80  ; 8 slots of 8
+explosions:          equ 0xDF80  ; 8 slots of 8
 follower_c:          equ 0xDFD8  ; struct follower
 scene_id:            equ 0xE040  ; the story scene bank 09 runs, 0 for none
 scene_step:          equ 0xE041
@@ -645,7 +645,7 @@ speaker_id:          equ 0xCAA3  ; who is talking, a speaker_* id
 pickup_box_on:       equ 0xCAA8  ; the box naming a picked-up item is open
 radar_jam_room:      equ 0xCAA9  ; mark_radar_jam: 1 on the Zanzibar rear screens at cell0 1 to 3, cell1 5 and 6, while beret_trail is below 2
 diving:              equ 0xCAAA  ; Snake is under the water. toggle_diving
-stinger_sprite_skip: equ 0xCAAB  ; leaves the stinger's sprite undrawn for one frame when st2 moves it to another cell
+stinger_sprite_skip: equ 0xCAAB  ; leaves the stinger's sprite undrawn for one frame when stinger_away moves it to another cell
 radar_pointer_on:    equ 0xCAAC  ; the opening call points at the radar with a blinking sprite
 exterior_colors:     equ 0xCAAD  ; palette of the Zanzibar exterior, raised to 1 and 2 as Snake nears the building
 b3_screen_3_cleared: equ 0xCAAE  ; open_map has cleared the hidden page for Prison B3 screen 03h, once
@@ -722,7 +722,7 @@ pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 rati
 came_by_door:        equ 0xD440  ; how this screen was entered: 0 over an edge, 1 by a door, a truck, or a rebuild. Picks entry_pos or room_entry_pos
 natasha_away:        equ 0xD441  ; kind_guard_4f02 has gone through her door: not drawn, no dot, and the door of kind 0Ch opens
 spawn_blocked:       equ 0xD444  ; no edge had room for a guard
-boss_debris_on:      equ 0xD445  ; the six pieces of seed_46 use enemy_shots, so shots neither move nor hit
+boss_debris_on:      equ 0xD445  ; the six pieces of heli_debris_start use enemy_shots, so shots neither move nor hit
 room_entry_pos:      equ 0xD447  ; entry_pos for a room (gfx_id set)
 room_entry_dir:      equ 0xD449
 entry_door:          equ 0xD44A  ; flag index of the door Snake came by, FFh for none. Guards cannot follow through a shut one (kind_ff)
@@ -739,7 +739,7 @@ theme_7d_on:         equ 0xD4E3  ; the same for song 7Dh. mark_told_marv_czech e
 theme_7f_on:         equ 0xD4E4  ; the same for song 7Fh. in_94 ends it when Natasha joins
 mine_dots_staged:    equ 0xD4E5  ; stage_mines: mine_dot draws on the hidden page only
 probe_wide:          equ 0xD4E6  ; probe_bit: 0 fills bits 0 and 1, otherwise bits 2 and 3
-armor_helps:         equ 0xD4E7  ; gate_3d: the body armor halves this hit
+armor_helps:         equ 0xD4E7  ; hurt_take: the body armor halves this hit
 trash_landed:        equ 0xD4E8  ; song 61h has played for the piece of trash that lands in the B2 refuse room
 elev_doors_moving:   equ 0xD4E9  ; doors_scan_active waits while it is set
 glider_tick:         equ 0xD4EA  ; the hang glider flight: bit 0 halves its speed, bit 5 swings it
@@ -933,7 +933,7 @@ cast_name_line:      equ 0xD71D  ; person 7 has a second line, GREY FOX
 
 ; The rest of the D7xxh page: weapons, the cards bosses drop, and the codec.
 smg_wait:            equ 0xD750  ; frames until the submachine gun's next round
-smg_spray:           equ 0xD751  ; 0 to 7, the round's place in its fan (dir_t)
+smg_spray:           equ 0xD751  ; 0 to 7, the round's place in its fan (smg_fan)
 weapon_used:         equ 0xD752  ; try_held clears it. A shot, a throw or a placement stores 1, and that spends one
 camo_mat:            equ 0xD760  ; the mat on the ground, one 10h slot like plastics. Byte 0 is where it lies: 1 outside, 2 near_id, 3 in_car, 4 gfx_id
 card2_drop:          equ 0xD770  ; a card a boss dropped, kept so it is still there on the way back: kind plus 80h (FFh for none), index, Y, X, and a byte nothing uses

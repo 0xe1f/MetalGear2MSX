@@ -1160,7 +1160,7 @@ spawn_ce_go:
 	ld c,000h
 act_n:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	call z,clr_ix
 	ld de,00040h
@@ -1711,7 +1711,7 @@ boss_load_tower_rear:
 	ld hl,bank_38.rec_a1ad
 	jr copy_80
 ; 6C54h. Pager 12h, prison B3. Copies rec_a1b3 into bosses. The kind byte
-; is boss_metal_gear, the open_slot path that plays song 1Dh. boss_grey_fox
+; is boss_metal_gear, the guard_fire path that plays song 1Dh. boss_grey_fox
 ; and boss_big_boss go into bosses+020h and bosses+040h, and those two slots are then cleared.
 boss_load_prison_b3:
 	ld hl,bank_38.rec_a1b3
@@ -2072,7 +2072,7 @@ cc_n:
 	djnz cc_n
 	ret
 ; 6E6Ch. One slot, HL on entry. dot_clear is 1, so the dot is removed.
-; clear_iy calls this as a mine slot is wiped. mine_gate must carry.
+; mine_goes_off calls this as a mine slot is wiped. mine_gate must carry.
 erase_mine:
 	ld a,001h
 	jr mine_go
@@ -3285,7 +3285,7 @@ box_new:
 	inc hl
 	ld (hl),010h
 	inc hl
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	sub 028h
 	jr nc,x_ok
 	xor a
@@ -3293,7 +3293,7 @@ x_ok:
 	ld (hl),a
 	ld e,a
 	inc hl
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	cp 080h
 	ld c,004h
 	jr c,y_hi
@@ -3321,8 +3321,8 @@ box_set:
 	ld a,b
 	cp 008h
 	jr z,have_e
-	ld e,(ix+003h)
-	ld d,(ix+005h)
+	ld e,(ix+actor.pos_y)
+	ld d,(ix+actor.pos_x)
 have_e:
 	ld a,e
 	sub 030h
@@ -4774,18 +4774,18 @@ no_rec:
 ; 7FA0h. Moves the walker at IX 2 pixels the way it faces, and flips its foot.
 walker_step:
 	call walker_step_frame
-	ld a,(ix+003h)
+	ld a,(ix+walker.facing)
 	dec a
 	add a,a
 	ld hl,walker_steps
 	call add_hl_a
 	ld a,(hl)
-	add a,(ix+000h)
-	ld (ix+000h),a
+	add a,(ix+walker.pos_y)
+	ld (ix+walker.pos_y),a
 	inc hl
 	ld a,(hl)
-	add a,(ix+001h)
-	ld (ix+001h),a
+	add a,(ix+walker.pos_x)
+	ld (ix+walker.pos_x),a
 	ret
 walker_steps:
 	defb 0feh, 000h, 002h, 000h, 000h, 0feh, 000h, 002h
@@ -4794,9 +4794,9 @@ walker_step_frame:
 	ld a,(tick)
 	rra
 	ret c
-	ld a,(ix+002h)
+	ld a,(ix+walker.frame)
 	xor 001h
-	ld (ix+002h),a
+	ld (ix+walker.frame),a
 	ret
 ; 7FD4h. Bank tail: the same bytes end bank 0D (game-notes "Bank tails").
 tail_7fd4:

@@ -1038,7 +1038,7 @@ pal_set_a:
 	defb 004h,000h,000h,005h,000h,000h,006h,000h,000h,008h,000h,000h,0ffh
 pal_set_b:
 	defb 004h,011h,001h,005h,022h,002h,006h,033h,003h,008h,033h,003h,0ffh
-; AA5Eh. Pager 12h and screen 8 step the two slots at metal_gear_shots.
+; AA5Eh. Metal Gear's two missiles, on its screen.
 mg_shots_walk:
 	ld a,(pager_index)
 	cp 012h
@@ -1050,13 +1050,13 @@ mg_shots_walk:
 	ld b,002h
 mg_shots_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	jr z,mg_shots_next
 	call mg_shot_step
 	ld a,003h
 	call bank_04_05.add_dxy_bc
-	call out_3
+	call mg_shot_bounds
 	call mg_shot_draw
 mg_shots_next:
 	ld bc,00010h
@@ -1064,82 +1064,83 @@ mg_shots_next:
 	pop bc
 	djnz mg_shots_loop
 	ret
-; AA8Eh. Dispatches the state. Four handlers.
+; AA8Eh. By state.
 mg_shot_step:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	call dispatch_a
-	defw near_p, wait_c, ret_st, flick_f
-; AA9Ch. When pos_y is within 20h and pos_x is on one side, stores a dpos pair and a move of 4.
-near_p:
+	defw mg_shot_down, mg_shot_turn, mg_shot_level, mg_shot_blast
+; AA9Ch. State 0. It comes down until it is 20h above Snake, and then turns toward his
+; side.
+mg_shot_down:
 	ld a,(pos_y)
 	sub 020h
-	cp (ix+003h)
+	cp (ix+actor.pos_y)
 	ret nc
 	ld a,(pos_x)
-	cp (ix+005h)
+	cp (ix+actor.pos_x)
 	ld b,001h
 	ld de,00303h
-	jr nc,near_p_skip
+	jr nc,mg_shot_turn_left
 	ld d,0fdh
 	ld b,004h
-near_p_skip:
-	ld (ix+00fh),b
-	ld (ix+007h),e
-	ld (ix+009h),d
-	ld (ix+00ch),004h
-	jr inc_st
-; AAC5h. Counts move down. Zero clears the dpos0 word and increments field 0Fh.
-wait_c:
-	dec (ix+00ch)
+mg_shot_turn_left:
+	ld (ix+enemy_shot.picture),b
+	ld (ix+actor.dpos0),e
+	ld (ix+actor.dpos1),d
+	ld (ix+enemy_shot.wait),004h
+	jr mg_shot_next
+; AAC5h. State 1. Four frames on the slant, then level.
+mg_shot_turn:
+	dec (ix+enemy_shot.wait)
 	ret nz
-	ld (ix+007h),000h
-	ld (ix+006h),000h
-	inc (ix+00fh)
+	ld (ix+actor.dpos0),000h
+	ld (ix+actor.dpos_y_frac),000h
+	inc (ix+enemy_shot.picture)
 ; AAD4h. Advances the state.
-inc_st:
-	inc (ix+001h)
+mg_shot_next:
+	inc (ix+actor.state)
 ; AAD7h. Returns.
-ret_st:
+mg_shot_level:
 	ret
-; AAD8h. Counts move down. Zero clears the slot. Otherwise field 0Fh flips between 6 and 7.
-flick_f:
-	dec (ix+00ch)
+; AAD8h. State 3. It explodes, two pictures by turns.
+mg_shot_blast:
+	dec (ix+enemy_shot.wait)
 	jr z,mg_shot_hide
-	ld a,(ix+00ch)
+	ld a,(ix+enemy_shot.wait)
 	rra
 	rra
 	ld a,006h
-	jr c,flick_f_skip
+	jr c,mg_shot_blast_picture
 	inc a
-flick_f_skip:
-	ld (ix+00fh),a
+mg_shot_blast_picture:
+	ld (ix+enemy_shot.picture),a
 	ret
-; AAEBh. State 3 returns. pos_y of C0h or more, or pos_x outside 10h..AFh, sets state 3, clears both dpos words, and calls 06A48h.
-out_3:
-	ld a,(ix+001h)
+; AAEBh. At the edge of the screen it explodes.
+mg_shot_bounds:
+	ld a,(ix+actor.state)
 	cp 003h
 	ret z
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	ld l,a
 	cp 0c0h
-	jr nc,out_3_skip
-	ld a,(ix+005h)
+	jr nc,mg_shot_burst
+	ld a,(ix+actor.pos_x)
 	sub 010h
 	cp 0a0h
 	ret c
-out_3_skip:
-	ld (ix+001h),003h
-	ld (ix+00ch),010h
+mg_shot_burst:
+	ld (ix+actor.state),003h
+	ld (ix+enemy_shot.wait),010h
 	xor a
-	ld (ix+007h),a
-	ld (ix+006h),a
-	ld (ix+009h),a
-	ld (ix+008h),a
-	jp stub_15
-; AB19h. Clears the kind, writes E0h to both sprites at DC28h, and clears the pair at actor_flags.
+	ld (ix+actor.dpos0),a
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+actor.dpos1),a
+	ld (ix+actor.dpos_x_frac),a
+	jp sfx_explosion_2
+; AB19h. The slot and its two sprites are free again.
 mg_shot_hide:
-	ld (ix+000h),000h
-	ld a,(ix+00eh)
+	ld (ix+actor.kind),000h
+	ld a,(ix+enemy_shot.slot)
 	ld b,a
 	add a,a
 	add a,a
@@ -1150,7 +1151,7 @@ mg_shot_hide:
 	add a,004h
 	ld e,a
 	ld a,0e0h
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	ld (hl),a
 	ld (de),a
 	ld hl,actor_flags
@@ -1161,9 +1162,9 @@ mg_shot_hide:
 	inc hl
 	ld (hl),a
 	ret
-; AB41h. Writes pos_y, pos_x minus 8, and a pattern to the two sprites. State 3 uses pattern bytes 4Ah and 47h. Any other state uses 07h and 0Dh. Both patterns are filled into DAA0h.
+; AB41h. Its two sprites, with other colors while it explodes.
 mg_shot_draw:
-	ld a,(ix+00eh)
+	ld a,(ix+enemy_shot.slot)
 	add a,a
 	add a,a
 	ld hl,sprite_attr+028h
@@ -1172,31 +1173,31 @@ mg_shot_draw:
 	ld a,l
 	add a,004h
 	ld c,a
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	ld (hl),a
 	ld (bc),a
 	inc l
 	inc c
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	sub 008h
 	ld (hl),a
 	ld (bc),a
 	inc l
 	inc c
-	ld a,(ix+00fh)
-	ld de,step_77_tab
+	ld a,(ix+enemy_shot.picture)
+	ld de,mg_shot_pictures
 	call add_de_a
 	ld a,(de)
 	ld (hl),a
 	add a,004h
 	ld (bc),a
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 003h
 	ld bc,00d47h
 	jr nz,mg_shot_draw_skip
 	ld bc,0074ah
 mg_shot_draw_skip:
-	ld l,(ix+00eh)
+	ld l,(ix+enemy_shot.slot)
 	ld h,000h
 	add hl,hl
 	add hl,hl
@@ -1213,7 +1214,7 @@ mg_shot_draw_skip:
 fill_f:
 	ld bc,0000fh
 	jp fill_with
-step_77_tab:
+mg_shot_pictures:
 	defb 040h,048h,050h,058h,060h,068h,030h,038h
 ; AB9Eh. Red Blaster, on Tower floor 30. Not while Snake is in the elevator.
 red_blaster_step:
@@ -1387,7 +1388,7 @@ red_blaster_throw:
 	ret nz
 	inc (ix+actor.frame)
 	ld (ix+actor.timer),004h
-	call bank_04_05.b3_go
+	call bank_04_05.red_grenade_fire
 	jp red_blaster_next
 ; ACFEh. State 8. Then he walks on.
 red_blaster_throw_end:
@@ -1658,7 +1659,7 @@ ultrabox_shoot:
 	jr z,ultrabox_shoot_end
 	ld a,(ix+actor.timer)
 	and 007h
-	jp z,bank_04_05.b6_ad
+	jp z,bank_04_05.ultrabox_fire
 	ret
 ultrabox_shoot_end:
 	inc (ix+ultrabox.rounds)
@@ -1715,7 +1716,7 @@ ultrabox_one_beaten:
 	call ultrabox_next
 	call ultrabox_count
 	dec c
-	jp nz,stub_14
+	jp nz,sfx_explosion
 	call stub_05
 	jp bgm_boss_explosion
 ; C is how many of the four are left.
@@ -1954,7 +1955,7 @@ raise_alert:
 	ld a,(room_entry_dir)
 byte_1a_tab_skip12:
 	ld (entry_dir_kept),a
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp kind_guard_green
 	jp z,k_03
 	cp 004h
@@ -1967,7 +1968,7 @@ byte_1a_tab_loop2:
 	ret z
 	sub 01bh
 	ret nc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp kind_camera
 	jr z,byte_1a_tab_skip13
 	call stub_8c
@@ -2102,7 +2103,7 @@ count_ce:
 	ld ix,actors
 	ld b,018h
 count_ce_loop:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	jr z,count_ce_skip
 	call bank_04_05.actor_cell
@@ -2118,23 +2119,23 @@ count_ce_skip:
 	ret
 count_base_tab:
 	defb 003h,003h,004h,005h,006h,007h,008h,008h
-; B269h. Calls bank_04_05.box_out for each live slot of the six at enemy_shots.
-step_46:
+; B269h. All enemy shots are gone.
+enemy_shots_end:
 	ld ix,enemy_shots
 	ld b,006h
-step_46_loop:
-	ld a,(ix+000h)
+enemy_shots_end_loop:
+	ld a,(ix+actor.kind)
 	and a
-	jr z,step_46_skip
+	jr z,enemy_shots_end_next
 	push bc
 	push bc
-	call bank_04_05.box_out
+	call bank_04_05.enemy_shot_end
 	pop bc
 	pop bc
-step_46_skip:
+enemy_shots_end_next:
 	ld de,00010h
 	add ix,de
-	djnz step_46_loop
+	djnz enemy_shots_end_loop
 	ret
 ; B284h. Clears guards_here and truck_guards_left, steps the six enemy_shots slots, then steps each live actor at CE00h.
 walk_ce:
@@ -2142,7 +2143,7 @@ walk_ce:
 	xor a
 	ld (guards_here),a
 	ld (truck_guards_left),a
-	call step_46
+	call enemy_shots_end
 	ld ix,actors
 	ld b,018h
 walk_ce_loop:
@@ -2343,24 +2344,24 @@ aim_k:
 	pop bc
 	pop de
 	pop hl
-	ld a,(ix+007h)
+	ld a,(ix+actor.dpos0)
 	and a
 	jr nz,x_b0
 x_60:
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	cp 060h
 	jr c,use_de
 	ex de,hl
 use_de:
-	ld (ix+001h),h
-	ld (ix+00dh),l
+	ld (ix+actor.state),h
+	ld (ix+actor.frame),l
 	jr rra_3
 x_b0:
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	cp 0b0h
 	jr nc,x_60
-	ld (ix+001h),b
-	ld (ix+00dh),002h
+	ld (ix+actor.state),b
+	ld (ix+actor.frame),002h
 	jr rra_3
 ; B43Dh. Returns unless dir is 1. Walks rec_5 and toggles the byte at dark_3f_00 plus the record index. A set bit jumps to dark_screen_draw_0d, and a clear bit jumps to 7B65h.
 scan_cb:
@@ -2687,7 +2688,7 @@ sonar_clear:
 	ld (sonar_on),a
 	ret
 ; B648h. Phase set disarms. The pause does not test. The remote missile
-; and the mine are tested first. The player point is pos_y minus 8 and
+; and the mouse are tested first. The player point is pos_y minus 8 and
 ; pos_x, and both axes have to fall inside the reach.
 sonar_catch:
 	ld a,(phase)
@@ -2728,13 +2729,13 @@ sonar_mark:
 	inc hl
 	ld (hl),004h
 	ret
-; B687h. The first shots slot, when it is the remote missile or the mine.
+; B687h. The first shots slot, when it is the remote missile or the mouse.
 ; The point is pos_y minus 8 and pos_x plus 10h.
 sonar_shot:
 	ld a,(shots)
-	cp weapon_mine
+	cp fired_mouse
 	jr z,sonar_shot_box
-	cp weapon_remote
+	cp fired_remote
 	ret nz
 sonar_shot_box:
 	call sonar_reach
@@ -2952,13 +2953,13 @@ beam_test_slot:
 	add ix,de
 	djnz beam_test_slot
 	ret
-; B7EFh. Kind 8 or 6 at shots. The box is that actor's pos_y and pos_x
+; B7EFh. The mouse or the remote missile at shots. The box is that actor's pos_y and pos_x
 ; plus 10h, 10h by 10h.
 beam_actor:
 	ld a,(shots)
-	cp 008h
+	cp fired_mouse
 	jr z,beam_actor_box
-	cp 006h
+	cp fired_remote
 	ret nz
 beam_actor_box:
 	ld hl,shots+actor.pos_y
@@ -3052,60 +3053,61 @@ fr_0a:
 ; The frame is the sector: 0 up, 1 down, 2 left, 3 right.
 camera_fr:
 	defb 000h, 001h, 002h, 003h
-; B88Fh. Wraps pos_y and pos_x at the edges and steps cell0 or cell1. kind_tank uses the limits 0 and C0h.
-wrap_ce:
-	ld a,(ix+000h)
+; B88Fh. An actor that walks off the screen comes in on the next one: its cell and its
+; place change, and its sprites are put off the screen. The tank goes right to the edge.
+actor_cross_edge:
+	ld a,(ix+actor.kind)
 	ld d,a
 	cp kind_tank
 	ld b,002h
-	jr z,x_ok
+	jr z,actor_cross_limits
 	ld b,010h
-x_ok:
-	ld a,(ix+003h)
+actor_cross_limits:
+	ld a,(ix+actor.pos_y)
 	cp b
-	jr c,x_lo
+	jr c,actor_cross_up
 	cp 0c0h
-	jr nc,x_hi
-	ld a,(ix+000h)
+	jr nc,actor_cross_down
+	ld a,(ix+actor.kind)
 	cp kind_tank
 	ld bc,009b9h
-	jr nz,y_lim
+	jr nz,actor_cross_x
 	ld bc,002c0h
-y_lim:
-	ld a,(ix+005h)
+actor_cross_x:
+	ld a,(ix+actor.pos_x)
 	cp b
-	jr c,y_hi
+	jr c,actor_cross_left
 	cp c
 	ret c
 	ld a,d
 	cp kind_tank
-	jr nz,y_z
+	jr nz,actor_cross_right
 	ld b,000h
-y_z:
-	ld (ix+005h),b
-	ld (ix+004h),000h
-	inc (ix+00bh)
-	jr bumped
-y_hi:
-	ld (ix+005h),c
-	ld (ix+004h),000h
-	dec (ix+00bh)
-	jr bumped
-x_hi:
+actor_cross_right:
+	ld (ix+actor.pos_x),b
+	ld (ix+actor.pos_x_frac),000h
+	inc (ix+actor.cell1)
+	jr actor_crossed
+actor_cross_left:
+	ld (ix+actor.pos_x),c
+	ld (ix+actor.pos_x_frac),000h
+	dec (ix+actor.cell1)
+	jr actor_crossed
+actor_cross_down:
 	ld a,d
 	cp kind_tank
-	jr nz,x_z
+	jr nz,actor_cross_down_go
 	ld b,000h
-x_z:
-	ld (ix+003h),b
-	ld (ix+002h),000h
-	dec (ix+00ah)
-	jr bumped
-x_lo:
-	ld (ix+003h),0c0h
-	ld (ix+002h),000h
-	inc (ix+00ah)
-bumped:
+actor_cross_down_go:
+	ld (ix+actor.pos_y),b
+	ld (ix+actor.pos_y_frac),000h
+	dec (ix+actor.cell0)
+	jr actor_crossed
+actor_cross_up:
+	ld (ix+actor.pos_y),0c0h
+	ld (ix+actor.pos_y_frac),000h
+	inc (ix+actor.cell0)
+actor_crossed:
 	call bank_04_05.ix_2e
 	ld a,(de)
 	and a
@@ -3195,20 +3197,20 @@ guard_door_tests:
 hit_y0:
 	ld a,e
 	add a,(iy+door.height)
-	sub (ix+003h)
+	sub (ix+actor.pos_y)
 	cp 008h
 	ret nc
 y_20:
 	ld a,d
 	add a,(iy+door.width)
-	sub (ix+005h)
+	sub (ix+actor.pos_x)
 	cp 020h
 	ret
 ; B9A5h. Same Y test as hit_y0. X is E plus 4, negated, and within 8.
 hit_x4:
 	ld a,e
 	add a,004h
-	sub (ix+003h)
+	sub (ix+actor.pos_y)
 	neg
 	cp 008h
 	ret nc
@@ -3217,12 +3219,12 @@ hit_x4:
 hit_x18:
 	ld a,e
 	add a,018h
-	sub (ix+003h)
+	sub (ix+actor.pos_y)
 	neg
 	cp 020h
 	ret nc
 	ld a,d
-	sub (ix+005h)
+	sub (ix+actor.pos_x)
 	neg
 	cp 00ch
 	ret
@@ -3230,13 +3232,13 @@ hit_x18:
 hit_d12:
 	ld a,e
 	add a,018h
-	sub (ix+003h)
+	sub (ix+actor.pos_y)
 	neg
 	cp 020h
 	ret nc
 	ld a,d
 	sub 00ch
-	sub (ix+005h)
+	sub (ix+actor.pos_x)
 	neg
 	cp 00ch
 	ret
@@ -3307,23 +3309,23 @@ clr_n2:
 add_dxy:
 	rra
 	jr nc,y_bit
-	ld l,(ix+002h)
-	ld h,(ix+003h)
-	ld e,(ix+006h)
-	ld d,(ix+007h)
+	ld l,(ix+actor.pos_y_frac)
+	ld h,(ix+actor.pos_y)
+	ld e,(ix+actor.dpos_y_frac)
+	ld d,(ix+actor.dpos0)
 	add hl,de
-	ld (ix+002h),l
-	ld (ix+003h),h
+	ld (ix+actor.pos_y_frac),l
+	ld (ix+actor.pos_y),h
 y_bit:
 	rra
 	ret nc
-	ld l,(ix+004h)
-	ld h,(ix+005h)
-	ld e,(ix+008h)
-	ld d,(ix+009h)
+	ld l,(ix+actor.pos_x_frac)
+	ld h,(ix+actor.pos_x)
+	ld e,(ix+actor.dpos_x_frac)
+	ld d,(ix+actor.dpos1)
 	add hl,de
-	ld (ix+004h),l
-	ld (ix+005h),h
+	ld (ix+actor.pos_x_frac),l
+	ld (ix+actor.pos_x),h
 	ret
 ; BA62h. The Zanzibar anthem in gfx_id 02h. anthem_phase of 1 waits out anthem_wait,
 ; stores 00B4h, and starts fade F4h. anthem_phase of 2 waits that out, stores 1

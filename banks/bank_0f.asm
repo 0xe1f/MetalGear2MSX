@@ -1832,7 +1832,7 @@ enter_pager_set_end:
 	call rebuild_0_0f
 	call load_mines_0f
 	ld c,004h
-	call clr_c_0f
+	call laid_forget_0f
 	pop af
 	cp 002h
 	jr z,leave_anthem
@@ -3224,7 +3224,7 @@ heli_burst_step:
 	ld a,l
 	sub 008h
 	cp 0a8h
-	jp c,bank_04_05.b7_go
+	jp c,bank_04_05.heli_round_fire
 heli_burst_end:
 	ld (ix+heli.burst),000h
 	ret
@@ -3415,7 +3415,7 @@ probe_actors_done:
 ; each zone, so his tower-floor-30 test cannot fire. Nothing else found stores
 ; his kind.
 probe_actor:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	jr z,probe_0
 	dec a
@@ -3425,7 +3425,7 @@ probe_actor:
 probe_cell_state:
 	call bank_04_05.actor_cell
 	jr nz,probe_0
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 002h
 	ld c,001h
 	ret c
@@ -3452,7 +3452,7 @@ probe_screen_10:
 	cp 004h
 	jr nc,probe_0
 probe_state:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	and a
 	ld c,001h
 	ret z
@@ -3571,7 +3571,7 @@ slot_find:
 	ld ix,beam_actors
 	ld b,004h
 slot_find_loop:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	ret nz
 	ld de,00040h
@@ -3591,18 +3591,18 @@ slot_init:
 	ld bc,0003fh
 	call fill_byte
 	exx
-	ld (ix+000h),001h
-	ld (ix+003h),d
-	ld (ix+005h),e
+	ld (ix+actor.kind),001h
+	ld (ix+actor.pos_y),d
+	ld (ix+actor.pos_x),e
 	ld de,(cell0)
-	ld (ix+00ah),e
-	ld (ix+00bh),d
+	ld (ix+actor.cell0),e
+	ld (ix+actor.cell1),d
 	ld (ix+actor.hits),003h
 	xor a
-	ld (ix+001h),a
-	ld (ix+01ch),a
-	ld (ix+01fh),a
-	ld (ix+01bh),c
+	ld (ix+actor.state),a
+	ld (ix+actor.wait),a
+	ld (ix+guard.shake),a
+	ld (ix+guard.place),c
 	ld hl,entry_dir
 	ld a,c
 	and a
@@ -3622,7 +3622,7 @@ slot_dir_from_hl:
 	add a,a
 	ld c,a
 slot_dir_store:
-	ld (ix+00dh),c
+	ld (ix+actor.frame),c
 	ret
 ; BF5Bh. cell0 minus 2, doubled, plus cell1 minus 5.
 slot_pick_spot:

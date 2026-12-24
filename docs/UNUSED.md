@@ -300,6 +300,23 @@ Behind the Zanzibar Building (zone `07h`) `cc_fill` puts the mines of two screen
 of the other: (10h, 40h), (18h, 18h), (18h, 58h) and (18h, 78h). A RAM dump in the emulator
 shows it. Zone `0Ah` does the same with two lists but starts the second at slot `0Ah`.
 
+## The remote missile's smaller hit on a boss
+
+A remote missile that meets a boss explodes there with `80h` in `explosion.how`, and nothing reads
+that bit. `explosions_hit_bosses` (bank 07) does test bit 7 of byte 7 to take 3 off instead of 6,
+but at the boss (`IX`) and not at the explosion (`IY`). There it is the sign of his speed
+(`dpos0`). So a missile takes 6 like any other explosion, and every explosion takes 3 from a boss
+who is walking up. Probably the explosion was meant.
+
+## Shots tested against 32 bosses
+
+`shots_hit_bosses` (bank 07) goes round its inner loop `20h` times, where every other boss loop
+has 4 slots. The other 28 are the bytes from `D880h` to `DBFFh`: flags, the radar map, and the
+sprite colors. It takes one for a boss when the kind is 3 or more, `can_hit` is not 0, and the two
+cell bytes match Snake's cell. RAM dumps of a few screens show candidates only among the sprite
+colors: on a screen of cell (3,3), with a guard in color 3, one stood in the top left corner. A shot
+there would vanish and take points off a sprite color. This was not seen happening in the game.
+
 ## Routines without a caller
 
 These are whole routines that no call, jump, or table word reaches. Most are
@@ -315,7 +332,7 @@ variants of a routine the game does use.
   `flip_follower_b`, `try_nudge_alt`, and `probe_e4`.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
-- Bank 04/05: `edge_cmp`, `paint_box`, `b6_f0`. Bank 07: `load_cd`. Bank 0B:
+- Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `load_cd`. Bank 0B:
   `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `dir_26`, `fr_bar`,
   `clr_at`. Bank 0F: `heli_copy_pic`.
 

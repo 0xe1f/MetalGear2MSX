@@ -969,7 +969,7 @@ collapse_strip:
 	xor a
 collapse_strip_go:
 	jp lmmm
-; The inner box is inset by 4 and is 24 pixels on each axis. The mine
+; The inner box is inset by 4 and is 24 pixels on each axis. The mouse
 ; at shots returns in D, and the fall does not run while it is inside.
 ; Prison B1 screen 05 stores 20h at bosses+020h+actor.state and leaves the slot open.
 ; Any other zone stores act_inch_2. On the 1Ah/1Bh floor expose is 0,
@@ -998,8 +998,8 @@ collapse_prison:
 	ld a,020h
 	ld (bosses+020h+actor.state),a
 	ret
-; A5ECh. HL points at (Y, X). B is the inset and C the length. The mine
-; is tested first. Carry and D = 1 mean the mine is inside. Otherwise D
+; A5ECh. HL points at (Y, X). B is the inset and C the length. The mouse
+; is tested first. Carry and D = 1 mean the mouse is inside. Otherwise D
 ; and E are the player, and carry means he is inside.
 in_box:
 	push hl
@@ -1026,11 +1026,11 @@ box_compare:
 	sub (hl)
 	cp c
 	ret
-; A609h. Carry when the shots actor is the mine and its position is
+; A609h. Carry when the shots actor is the mouse and its position is
 ; inside the box. The position bytes are actor.pos_y and actor.pos_x.
 in_box_mine:
 	ld a,(shots)
-	cp weapon_mine
+	cp fired_mouse
 	jp nz,collapse_nc
 	ld a,(shots+actor.pos_y)
 	ld d,a
@@ -1921,7 +1921,7 @@ scroll_07_drop:
 	add a,h
 	sub 010h
 	ld h,a
-	jp bank_04_05.b6_e0
+	jp bank_04_05.metal_gear_fire
 ; AC4Bh. Sets ix+11h to 1. From step 7 it takes 1 off ix+0Dh, sets ix+0Fh to 60h plus a random 0 to 1Fh and goes to step 8. Otherwise it adds 1 to ix+0Dh, sets ix+0Fh to B4h minus a random 0 to 1Fh and goes to step 6.
 scroll_turn:
 	ld (ix+boss.anim),001h
@@ -2048,7 +2048,7 @@ blast_step_a:
 	ld a,(ix+metal_gear.goal)
 	and 007h
 	ret nz
-	jp stub_15
+	jp sfx_explosion_2
 ; AD21h. Takes ix+0Fh and 0Ch, doubled, as the group in blast_offsets and copies its 4 (Y, X) pairs to DC28h at a stride of 4. Stores the pattern from blast_patterns by ix+0Fh and 3, and 4 more on every other sprite, at DC2Ah. Unpacks blast_colors to DAA0h.
 blast_pos:
 	ld a,(ix+metal_gear.goal)
@@ -2143,7 +2143,7 @@ blast_step_b:
 	ld a,(ix+metal_gear.goal)
 	inc (ix+metal_gear.goal)
 	and 007h
-	jp z,stub_14
+	jp z,sfx_explosion
 	ret
 ; ADE0h. DE is a (dy, dx) offset. Fills DC28h with E0h for 20h bytes. Picks a list from blast_list_ptrs by ix+0Fh and 3. For each entry it stores Y, X and pattern in the sprite table and fills a colour row of 10h bytes at DAA0h.
 blast_sprites:
@@ -2221,7 +2221,7 @@ blast_ring:
 ; AE9Ch. Walks 44h positions from (80h, 30h), stepped by ix+0Eh divided by 2 times 11 modulo 60h, and clears a 2 by 2 block with hmmv on each.
 blast_wipe:
 	ld hl,03080h
-	ld c,(ix+00eh)
+	ld c,(ix+actor.timer)
 	srl c
 	ld b,00bh
 	xor a
@@ -2261,7 +2261,7 @@ wipe_x_wrapped:
 	ld h,a
 	djnz wipe_block
 	ret
-; AED6h. Opens or runs the weapon menu, once a frame. Calls bar_tick and discard_check. menu_open of 1 jumps to weapon_menu_tick. Otherwise it clears drawn_weapon and throw_ready, blanks the screen, calls clear_marks, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. item_at_cursor with C 7 sets menu_item. Then weapon_count_show and weapon_caption, elev_colors_due is set and the screen is shown.
+; AED6h. Opens or runs the weapon menu, once a frame. Calls bar_tick and discard_check. menu_open of 1 jumps to weapon_menu_tick. Otherwise it clears drawn_weapon and throw_ready, blanks the screen, calls explosions_clear, sets R#7 to 0Fh, clears the sprites and the SAT and calls weapon_menu_reset and weapon_menu_draw. item_at_cursor with C 7 sets menu_item. Then weapon_count_show and weapon_caption, elev_colors_due is set and the screen is shown.
 weapon_menu_open:
 	call bar_tick
 	call discard_check
@@ -2275,7 +2275,7 @@ weapon_menu_check:
 	ld (hl),000h
 	call vdp_wait
 	call screen_off
-	call clear_marks
+	call explosions_clear
 weapon_menu_setup:
 	call scroll_zero
 	ld bc,00f07h
@@ -2294,9 +2294,9 @@ weapon_menu_setup:
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
-; AF27h. Fills 40h bytes at marks with 0.
-clear_marks:
-	ld hl,marks
+; AF27h. All explosions are gone.
+explosions_clear:
+	ld hl,explosions
 	ld bc,0003fh
 	jp fill_byte
 ; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears drawn_weapon, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, loose_snake_gfx and upload_sprites_0a, copies cell0 and cell1 to home_cell0 and shows the screen.
@@ -2310,7 +2310,7 @@ equip_menu_open:
 	ld (hl),000h
 	call vdp_wait
 	call screen_off
-	call clear_marks
+	call explosions_clear
 	call scroll_zero
 	ld bc,00f07h
 	call WRTVDP

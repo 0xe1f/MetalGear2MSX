@@ -6,7 +6,6 @@
 ;   bosses, 4 slots of 20h
 ;   enemy_shots, 6 slots of 10h
 ;   shots, 6 slots of 10h
-;   CC00h, 8 slots of 10h
 ; The shorter arrays only use the low bytes. 0 in kind means the slot is empty.
 ; Bit 7 is not part of the type. A spawn while phase is set stores it, and
 ; mark_lo sets it on every actor except the one whose cell matches. Readers
@@ -39,7 +38,7 @@ move        BYTE
 frame       BYTE
 timer       BYTE
 field_0f    BYTE
-; Remaining hits. step_10 and boss_hurt count it down, and 0 is the kill.
+; Remaining hits. actor_hurt and boss_hurt count it down, and 0 is the kill.
 ; FFh is not counted. Spawn stores 3, 1, 20h, or FFh by kind.
 hits        BYTE
 field_11    BYTE
@@ -310,18 +309,129 @@ aim_dx      BYTE
 burst_wait  BYTE     ; frames until the next burst
     ENDS
 
-; DF80h, 8 slots of 8. flags = 0 means empty (bit 7 is masked off for that test).
-; step runs 0..2. delay is reloaded with 3. cell0 and cell1 are the hotspot.
-; origin_lo/origin_hi are the 16-bit value stored from HL at spawn.
-    STRUCT mark
+; What Snake fires or throws, over actor, in shots. The kinds are the fired_* names in
+; kind.inc.
+
+; A round of the handgun or the submachine gun.
+    STRUCT bullet
+skip_00     BLOCK 0Ah
+start_y     BYTE     ; where it left the gun. 40h away from there it is gone
+start_x     BYTE
+    ENDS
+
+; The grenade and the gas grenade. state is 0 while Snake still holds it.
+    STRUCT thrown
+skip_00     BLOCK 0Ah
+pull_y_frac BYTE     ; added to its speed each frame, which bends the throw
+pull_y      BYTE
+pull_x_frac BYTE
+pull_x      BYTE
+dir         BYTE     ; the way Snake threw it
+    ENDS
+
+; The Stinger. Aiming on the radar is state 0, going up 1, away 2, coming down 3.
+    STRUCT stinger
+skip_00     BLOCK 0Ah
+aim_row     BYTE     ; 0 to 11h, six to a screen. Once it is away, the cell0 it comes down in
+aim_col     BYTE     ; the same for X and cell1
+sight_y     BYTE     ; the sight on the radar
+sight_x     BYTE
+leg         BYTE     ; the Y it left from, then the frames it is away, then the Y it comes down at
+picture     BYTE     ; 0 not seen, 1 and 2 going up, 3 and 4 coming down
+    ENDS
+
+; The remote missile.
+    STRUCT remote
+skip_00     BLOCK 0Bh
+dir         BYTE     ; 1 up, 2 down, 3 left, 4 right
+    ENDS
+
+; The mouse.
+    STRUCT mouse
+skip_00     BLOCK 0Ah
+first_dir   BYTE     ; the way Snake let it go. Nothing reads it
+dir         BYTE
+turns       BYTE     ; at the sixth it is gone
+turned      BYTE     ; 1: it turned, and does not move this frame
+ticks       BYTE
+step        BYTE     ; 0 or 1, the two pictures of its walk
+    ENDS
+
+; plastics and camo_mat, 10h apart, and mines, 8 apart. place 0 is empty. The rest say
+; where it lies: 1 on the map, 2 by the trucks and in other small places, 3 in an
+; elevator car, 4 in a room. Bit 7 in a plastic explosive: it has a timer.
+    STRUCT laid
+place       BYTE
+state       BYTE     ; plastic explosive, 1: it goes off. Mine, 0: Snake is still putting it down
+pos_y       BYTE
+pos_x       BYTE
+cell0       BYTE
+cell1       BYTE
+timer       BYTE     ; frames until it goes off, from 40h. The mat stores 0
+field_07    BYTE     ; the mat stores 1, and nothing reads it
+    ENDS
+
+; What an enemy fires, over actor, in enemy_shots. The kinds are the enemy_* names in
+; kind.inc. metal_gear_shots, the missiles of Metal Gear, use it too, with kind 1.
+    STRUCT enemy_shot
+skip_00     BLOCK 0Ah
+owner_lo    BYTE     ; the guard under the question mark
+owner_hi    BYTE
+wait        BYTE     ; frames to the next step
+hops        BYTE     ; of the question mark, from side to side. At 4 he says something
+slot        BYTE     ; which of actor_flags its sprite holds, from actor_flags+10h on
+picture     BYTE
+    ENDS
+
+; Red Blaster's grenade. state is 0 in the air, 1 once it has gone off.
+    STRUCT grenade
+skip_00     BLOCK 0Dh
+land_y      BYTE     ; it goes off within 10h of this
+    ENDS
+
+; collapse_slots, 2 slots of 8: a floor that falls in when Snake steps on it.
+    STRUCT collapse
+on          BYTE
+state       BYTE     ; 0 whole, 1 opening, 2 open
+pos_y       BYTE
+pos_x       BYTE
+cover       BYTE     ; how wide the floor still is on each side while it opens, from 10h down by 2
+    ENDS
+
+; While boss_debris_on is set, the six pieces of the helicopter falling, in enemy_shots.
+    STRUCT debris
+on          BYTE
+pos_y       BYTE
+pos_x       BYTE
+fall        BYTE     ; added to pos_y each frame
+left        BYTE     ; frames until it is gone
+    ENDS
+
+; The stream of sprites in the ending, in the RAM from player_state on.
+    STRUCT particle
+on          BYTE
+pos_y_frac  BYTE
+pos_y       BYTE
+pos_x_frac  BYTE
+pos_x       BYTE
+dy_frac     BYTE
+dy          BYTE
+dx_frac     BYTE
+dx          BYTE
+pattern     BYTE
+    ENDS
+
+; explosions, 8 slots of 8. flags is 0 when empty (bit 7 is masked off for
+; that test). step runs 0..2, and delay counts 3 frames for each.
+    STRUCT explosion
 flags       BYTE
 step        BYTE
-origin_lo   BYTE
-origin_hi   BYTE
+pos_y       BYTE
+pos_x       BYTE
 cell0       BYTE
 cell1       BYTE
 delay       BYTE
-field_07    BYTE
+how         BYTE     ; low nibble 0: made of sprites, in the first slot only. 1: drawn into the map. Bit 7: the remote missile. Nothing reads it
     ENDS
 
 ; weapon_recs and equip_recs. The count is BCD, and the hundreds are in the low nibble
@@ -350,9 +460,6 @@ coord_l     BYTE
 coord_h     BYTE
 field_03    BYTE
     ENDS
-
-; CC80h is 16 slots of 8. The walker only tests byte 0. It has no second
-; use in this window.
 
 ; follower_a, follower_b, and follower_c. state 0 is nobody, 1 stands, 2 walks
 ; along dir, and 3 copies an older entry of pos_log. The scenes in bank 09 set

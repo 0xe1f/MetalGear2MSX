@@ -3549,7 +3549,7 @@ rebuild_go:
 	call after_123_a000_06
 	call bank_06.bubbles_init
 	call page_a000_0b
-	call bank_0b.take_cc
+	call bank_0b.plastics_appear
 	call page_123
 	call call_mark_open
 	call pins_pager
@@ -3869,7 +3869,7 @@ rebuild_gfx_go:
 	call bank_0a.wind_select
 	call bank_0a.area_flags
 	call after_123_a000_0b
-	call bank_0b.take_cc
+	call bank_0b.plastics_appear
 	call page_123
 	call call_mark_open
 	call page_a000_0e
@@ -5145,7 +5145,7 @@ redraw_rest:
 	call z,beam_draw_far
 	call draw_pins
 	call page_a000_0b
-	call bank_0b.take_cc
+	call bank_0b.plastics_appear
 	call page_123
 	jr redraw_on
 redraw_alt:

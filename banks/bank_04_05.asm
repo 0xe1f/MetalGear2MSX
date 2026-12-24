@@ -161,12 +161,12 @@ rest_bank:
 	push af
 	ld a,c
 	jp page_a000
-; 80E6h. Page bank 0E, call bank_0e.wrap_ce, and restore the A000 bank.
+; 80E6h. Page bank 0E, call bank_0e.actor_cross_edge, and restore the A000 bank.
 bank_b88f:
 	ld bc,(bank_a000)
 	push bc
 	call page_a000_0e
-	call bank_0e.wrap_ce
+	call bank_0e.actor_cross_edge
 	jr rest_bank
 ; 80F3h. Page bank 0E, call bank_0e.clr_12, and restore the A000 bank.
 bank_ba17:
@@ -660,7 +660,7 @@ frame_05:
 near_hold:
 	push bc
 	ld a,(shots)
-	cp 008h
+	cp fired_mouse
 	call z,held_ray
 	pop bc
 	ld a,(dbg_unseen)
@@ -2118,21 +2118,21 @@ t_e0:
 	ld bc,0001fh
 	call e0_row
 	jp inc_state
-; 8D5Bh. boss_burst_on is cleared, FA00h is unpacked, bank 06 calls bank_06.seed_46, and
+; 8D5Bh. boss_burst_on is cleared, FA00h is unpacked, bank 06 calls bank_06.heli_debris_start, and
 ; the timer reload runs.
 heli_explode:
 	xor a
 	ld (boss_burst_on),a
 	call unpack_fa00
 	call page_a000_06
-	call bank_06.seed_46
+	call bank_06.heli_debris_start
 	call page_pair_04
 	jp t18_ld
 ; 8D6Eh. Bank 06 calls B31Dh. Carry returns. Otherwise boss_mark_beaten runs and
 ; the kind is cleared.
 heli_debris:
 	call page_a000_06
-	call bank_06.run_46
+	call bank_06.heli_debris_run
 	call page_pair_04
 	ret c
 ; 8D78h. kind_ix_far runs and the kind is cleared.
@@ -2479,11 +2479,11 @@ ba_go:
 	ld a,b
 	jp add_dxy_bc
 ; 8FADh. State 2. The timer counts down and returns until it hits 0.
-; open_slot fires the shot, the timer becomes 2, and the state increments.
+; guard_fire fires the shot, the timer becomes 2, and the state increments.
 timer_2:
 	dec (ix+actor.timer)
 	ret nz
-	call open_slot
+	call guard_fire
 	ld (ix+actor.timer),002h
 	jp st_inc
 ; 8FBBh. The timer counts down and returns until it hits 0. The new timer is rand_byte masked with 1Fh, with bit 4 set. route_move is copied to move and the state becomes 1.
@@ -2959,7 +2959,7 @@ scan_ce_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.scan_ce
+	call bank_06.guard_on_screen
 pop_flags:
 	pop bc
 	ld a,b
@@ -4063,7 +4063,7 @@ k3_hold:
 	ld (ix+actor.saved_state),a
 	ld (ix+actor.state),004h
 hold_jp:
-	jp b1_go
+	jp notice_show
 k0a_hold:
 	call actor_cell
 	ret nz
@@ -4109,7 +4109,8 @@ step_b256:
 	pop af
 	push af
 	jp page_a000
-; 9A80h. boss_debris_on set returns. Each of the six slots at enemy_shots with a kind calls A7E9h, BA36h with A = 3, 9C82h, and A979h.
+; 9A80h. Every enemy shot, once a frame: step, move, bounds, draw. Not while the
+; helicopter's pieces fall.
 enemy_shots_walk:
 	ld a,(boss_debris_on)
 	and a
@@ -4121,164 +4122,168 @@ enemy_shots_loop:
 	ld a,(ix+actor.kind)
 	and a
 	jr z,enemy_shots_next
-	call kind_a_far
+	call enemy_shot_step_far
 	ld a,003h
 	call add_dxy_bc
-	call box_kind
-	call spr_ix_far
+	call enemy_shot_bounds
+	call enemy_shot_draw_far
 enemy_shots_next:
 	ld bc,00010h
 	add ix,bc
 	pop bc
 	djnz enemy_shots_loop
 	ret
-; 9AA9h. Bank 06 calls bank_06.spawn_3 and the A000 bank is restored.
-spawn_3_far:
+; 9AA9h. Bank 06 calls bank_06.red_grenade_new and the A000 bank is restored.
+red_grenade_new_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.spawn_3
+	call bank_06.red_grenade_new
 	jr pop_a06
-; 9AB5h. Bank 06 calls bank_06.spawn_7 and the A000 bank is restored.
-spawn_7_far:
+; 9AB5h. Bank 06 calls bank_06.heli_round_new and the A000 bank is restored.
+heli_round_new_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.spawn_7
+	call bank_06.heli_round_new
 pop_a06:
 	pop af
 	push af
 	jp page_a000
-; 9AC4h. Bank 06 calls bank_06.kind_a and the A000 bank is restored.
-kind_a_far:
+; 9AC4h. Bank 06 calls bank_06.enemy_shot_step and the A000 bank is restored.
+enemy_shot_step_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.kind_a
+	call bank_06.enemy_shot_step
 	jr pop_a06
-; 9AD0h. Bank 06 calls bank_06.word_43 and the A000 bank is restored.
-word_43_far:
+; 9AD0h. Bank 06 calls bank_06.gun_offset and the A000 bank is restored.
+gun_offset_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.word_43
+	call bank_06.gun_offset
 	jr pop_a06
-; 9ADCh. Bank 06 calls bank_06.spr_ix and the A000 bank is restored.
-spr_ix_far:
+; 9ADCh. Bank 06 calls bank_06.enemy_shot_draw and the A000 bank is restored.
+enemy_shot_draw_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.spr_ix
+	call bank_06.enemy_shot_draw
 	jr pop_a06
-; 9AE8h. Bank 06 calls bank_06.word_7 and the A000 bank is restored.
-word_7_far:
+; 9AE8h. Bank 06 calls bank_06.predator_gun_offset and the A000 bank is restored.
+predator_gun_offset_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.word_7
+	call bank_06.predator_gun_offset
 	jr pop_a06
-; 9AF4h. B is 7. The slot is filled from the position already in HL.
-b7_go:
+; 9AF4h. The helicopter's round, at HL.
+heli_round_fire:
 	ld b,007h
-	jr place_slot
-; 9AF8h. B is 3. The player position is loaded and the slot is filled.
-b3_go:
+	jr enemy_shot_new
+; 9AF8h. Red Blaster's grenade.
+red_grenade_fire:
 	ld b,003h
-	jr place_pos
-; 9AFCh. B is 1 and the slot is filled. The return is through bank 08.
-b1_08:
-	call b1_go
+	jr enemy_shot_at_snake
+; 9AFCh. notice_show, for bank 08.
+notice_show_08:
+	call notice_show
 	jp page_a000_08
-; 9B02h. B is 1. The player position is loaded and the slot is filled.
-b1_go:
+; 9B02h. The question mark over the guard at IX.
+notice_show:
 	ld b,001h
-	jr place_pos
-; 9B06h. A942h runs. B is 5 and the player position is loaded.
-b5_go:
-	call word_43_far
+	jr enemy_shot_at_snake
+; 9B06h. What Black Color throws, at Snake.
+black_color_fire:
+	call gun_offset_far
 	ld b,005h
-	jr place_pos
-; 9B0Dh. A is compared with 0Ah. A942h runs, HL is stored at shot_offset, and B is 8.
-b8_ad:
+	jr enemy_shot_at_snake
+; 9B0Dh. Big Boss's round, at Snake.
+big_boss_fire:
 	cp 00ah
-	call word_43_far
+	call gun_offset_far
 	ld (shot_offset),hl
 	ld b,008h
-	jr place_pos
-; 9B19h. Shot kind 8, at where Predator aims.
-b8_ae:
+	jr enemy_shot_at_snake
+; 9B19h. Predator's round, at aim_y and aim_x.
+predator_fire:
 	ld b,008h
-	call word_7_far
-	jr f0_hl
+	call predator_gun_offset_far
+	jr predator_fire_at
 ; 9B20h. Shot kind 6 with the offset 00F0h, at the same place.
-b6_f0:
+shot_6_unused:
 	ld hl,000f0h
 	ld (shot_offset),hl
 	ld b,006h
-f0_hl:
+predator_fire_at:
 	ld h,(ix+predator.aim_x)
 	ld l,(ix+predator.aim_y)
-	jr place_slot
-; 9B30h. shot_offset becomes 00E0h and B is 6. The position already in HL is used.
-b6_e0:
+	jr enemy_shot_new
+; 9B30h. Metal Gear's round, at HL.
+metal_gear_fire:
 	ld bc,000e0h
 	ld (shot_offset),bc
 	ld b,006h
-	jr place_slot
-; 9B3Bh. A942h runs. B is 6 and the player position is loaded.
-b6_ad:
-	call word_43_far
-	jr b6_st
-; 9B40h. shot_offset becomes 00F0h. B is 6 and the player position is loaded.
-b6_k:
+	jr enemy_shot_new
+; 9B3Bh. Ultrabox's round, at Snake.
+ultrabox_fire:
+	call gun_offset_far
+	jr boss_round_fire
+; 9B40h. Night Sight's round, at Snake.
+night_sight_fire:
 	ld a,(ix+actor.kind)
 	ld hl,000f0h
 	ld (shot_offset),hl
-b6_st:
+boss_round_fire:
 	ld b,006h
-	jr place_pos
-; 9B4Dh. A942h runs and B is 4. The player position and B are saved. The first empty slot of the six at enemy_shots is used, then an empty byte from actor_flags+10h. Kind 3 steps by 2. The slot is cleared. Kind 3 calls A8E8h and kind 7 calls A924h. A kind below 4 stores the short record. Any other kind adds shot_offset to the actor position.
-open_slot:
-	call word_43_far
+	jr enemy_shot_at_snake
+; 9B4Dh. A guard's round, at Snake. Only when Snake is in the quarter he looks into
+; (guard_shot_ahead).
+guard_fire:
+	call gun_offset_far
 	ld b,004h
-place_pos:
+enemy_shot_at_snake:
 	call pos_pair
-place_slot:
+; An enemy shot of kind B from the actor at IX toward HL. It needs a free slot and a
+; free sprite, two for the grenade. Without them there is no shot. The speed comes from
+; the angle, and is C0h, F0h or E0h by kind.
+enemy_shot_new:
 	ld (scratch+6),hl
 	ld a,b
 	ld (scratch+8),a
 	ld iy,enemy_shots
 	ld b,006h
-iy_lp:
-	ld a,(iy+000h)
+enemy_shot_find:
+	ld a,(iy+actor.kind)
 	and a
-	jr z,iy_free
+	jr z,enemy_shot_free
 	ld de,00010h
 	add iy,de
-	djnz iy_lp
+	djnz enemy_shot_find
 	ret
-iy_free:
+enemy_shot_free:
 	ld hl,actor_flags+10h
 	ld a,(scratch+8)
 	cp 003h
 	ld bc,00610h
 	ld d,001h
-	jr nz,byte_lp
+	jr nz,enemy_shot_sprite_find
 	ld b,003h
 	inc d
-byte_lp:
+enemy_shot_sprite_find:
 	ld a,(hl)
 	and a
-	jr z,iy_new
+	jr z,enemy_shot_make
 	ld a,l
 	add a,d
 	ld l,a
 	ld a,c
 	add a,d
 	ld c,a
-	djnz byte_lp
+	djnz enemy_shot_sprite_find
 	ret
-iy_new:
+enemy_shot_make:
 	exx
 	push iy
 	pop hl
@@ -4289,11 +4294,11 @@ iy_new:
 	ex af,af'
 	ld a,(scratch+8)
 	cp 003h
-	jp z,spawn_3_far
+	jp z,red_grenade_new_far
 	cp 007h
-	jp z,spawn_7_far
+	jp z,heli_round_new_far
 	cp 004h
-	jp c,iy_short
+	jp c,notice_new
 	push hl
 	push bc
 	ld hl,(shot_offset)
@@ -4311,43 +4316,43 @@ iy_new:
 	ld a,(scratch+8)
 	cp 008h
 	ld b,0f0h
-	jr z,off_b
+	jr z,enemy_shot_speed
 	cp 006h
 	ld b,0e0h
-	jr nz,off_b
+	jr nz,enemy_shot_speed
 	ld b,0c0h
-off_b:
+enemy_shot_speed:
 	ld a,b
 	call keep_a000
 	ld (scratch),hl
 	ld (scratch+2),de
-	call band_4
+	call guard_shot_ahead
 	pop bc
 	pop hl
 	ret z
 	ld (hl),001h
 	ld a,(scratch+8)
-	ld (iy+000h),a
-	inc (iy+001h)
-	ld (iy+00eh),c
+	ld (iy+actor.kind),a
+	inc (iy+actor.state)
+	ld (iy+enemy_shot.slot),c
 	ld bc,(scratch+4)
-	ld (iy+003h),c
-	ld (iy+005h),b
+	ld (iy+actor.pos_y),c
+	ld (iy+actor.pos_x),b
 	ld bc,(scratch+2)
-	ld (iy+007h),b
-	ld (iy+006h),c
+	ld (iy+actor.dpos0),b
+	ld (iy+actor.dpos_y_frac),c
 	ld bc,(scratch)
-	ld (iy+009h),b
-	ld (iy+008h),c
+	ld (iy+actor.dpos1),b
+	ld (iy+actor.dpos_x_frac),c
 	ex af,af'
 	ld c,a
 	ld a,(scratch+8)
 	cp 005h
 	ld a,00fh
-	jr z,pat_a
+	jr z,enemy_shot_colored
 	ld a,007h
-pat_a:
-	call fill_pat
+enemy_shot_colored:
+	call enemy_shot_color
 	ld a,(bosses)
 	cp 005h
 	jp z,stub_4c
@@ -4357,20 +4362,20 @@ pat_a:
 	cp 005h
 	jp z,stub_49
 	jp sfx_gunfire
-iy_short:
+notice_new:
 	ld (hl),001h
 	ld a,(scratch+8)
-	ld (iy+000h),a
-	ld (iy+00eh),c
+	ld (iy+actor.kind),a
+	ld (iy+enemy_shot.slot),c
 	push ix
 	pop de
-	ld (iy+00ah),e
-	ld (iy+00bh),d
-	ld (iy+00ch),002h
-	inc (iy+001h)
+	ld (iy+enemy_shot.owner_lo),e
+	ld (iy+enemy_shot.owner_hi),d
+	ld (iy+enemy_shot.wait),002h
+	inc (iy+actor.state)
 	ld a,007h
-; 9C5Bh. A fills 10h bytes at DAA0h plus C times 16.
-fill_pat:
+; 9C5Bh. One color, A, for sprite C.
+enemy_shot_color:
 	ld l,c
 	ld h,000h
 	ld bc,sprite_color+0a0h
@@ -4384,7 +4389,7 @@ fill_pat:
 ; 9C6Ch. scratch+8 must be 4. The sector byte_fr returns is compared with the
 ; aim_ang sector. A match returns that sector with bit 0 set. A mismatch
 ; returns 0.
-band_4:
+guard_shot_ahead:
 	ld a,(scratch+8)
 	cp 004h
 	ret nz
@@ -4399,52 +4404,53 @@ band_4:
 band_eq:
 	or 001h
 	ret
-; 9C82h. A kind below 4 returns. boss_night_sight calls AA18h unless pos_y is in 18h..B7h and pos_x is in 08h..B7h. Any other kind calls AA18h when pos_y or pos_x is at or above C0h, or when col_3 returns carry, except kind 3 and kind 7.
-box_kind:
+; 9C82h. A round is gone at a wall or the edge of the screen. The question mark, the
+; grenade and the helicopter's round have their own end.
+enemy_shot_bounds:
 	ld a,(ix+actor.kind)
 	cp 004h
 	ret c
-	cp boss_night_sight
-	jp z,box_5
+	cp enemy_star
+	jp z,black_color_shot_bounds
 	ld a,(ix+actor.pos_y)
 	ld l,a
 	cp 0c0h
-	jr nc,box_out
+	jr nc,enemy_shot_end
 	ld a,(ix+actor.pos_x)
 	ld h,a
 	cp 0c0h
-	jr nc,box_out
+	jr nc,enemy_shot_end
 	call col_3
 	ret nc
-box_out:
+enemy_shot_end:
 	ld a,(ix+actor.kind)
 	cp 003h
 	ret z
 	cp 007h
 	ret z
 ; 9CAAh. Bank 06 clears the actor (actor_drop), and the A000 bank is restored.
-drop_actor:
+enemy_shot_drop:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.clr_kind
+	call bank_06.enemy_shot_clear
 	jp pop_a06
-; 9CB7h. HL is DC28h plus the timer times 4.
-timer_dc:
+; 9CB7h. HL is its sprite.
+enemy_shot_sprite:
 	ld a,(ix+actor.timer)
 	add a,a
 	add a,a
 	ld hl,sprite_attr+028h
 	jp add_hl_a
-box_5:
+black_color_shot_bounds:
 	ld a,(ix+actor.pos_y)
 	sub 018h
 	cp 0a0h
-	jr nc,box_out
+	jr nc,enemy_shot_end
 	ld a,(ix+actor.pos_x)
 	sub 008h
 	cp 0b0h
-	jr nc,box_out
+	jr nc,enemy_shot_end
 	ret
 ; 9CD5h. Bank 0C at 6000h calls 74BCh. The return is through bank 01.
 box_tick_04:
@@ -4475,7 +4481,7 @@ bc_go:
 bc_8318:
 	ld bc,08318h
 	jr bc_go
-; 9D03h. B is 84h and C is 18h. step_0 calls this when phase is 0.
+; 9D03h. B is 84h and C is 18h. notice_step calls this when phase is 0.
 ; The mark opens as 84h and box_tick then counts C4h down from 18h.
 bc_8418:
 	ld bc,08418h
@@ -4706,14 +4712,14 @@ arm_0520:
 	call bc_0520
 	ld (ix+actor.wait),020h
 	jp state_up
-; 9EA4h. wait counts down. Until it hits 0, a wait whose low 2 bits are 0 calls open_slot. At 0, kept_move and kept_state are restored and bc_0620 runs.
+; 9EA4h. wait counts down. Until it hits 0, a wait whose low 2 bits are 0 calls guard_fire. At 0, kept_move and kept_state are restored and bc_0620 runs.
 wait_kept:
 	dec (ix+actor.wait)
 	jr z,kept_on
 	ld a,(ix+actor.wait)
 	and 003h
 	ret nz
-	jp open_slot
+	jp guard_fire
 kept_on:
 	ld a,(ix+actor.kept_move)
 	ld (ix+actor.move),a
@@ -6247,7 +6253,7 @@ black_color_throwing:
 	ret z
 	cp 002h
 	ret nz
-	jp b5_go
+	jp black_color_fire
 black_color_throw_end:
 	ld a,(ix+black_color.kept_state)
 	ld (ix+actor.state),a
@@ -7589,7 +7595,7 @@ night_sight_shoot:
 	jr z,night_sight_shoot_end
 	and 003h
 	ret nz
-	jp b6_k
+	jp night_sight_fire
 ; B295h. Goes on walking.
 night_sight_shoot_end:
 	ld (ix+actor.state),003h
@@ -7961,7 +7967,7 @@ predator_shot:
 	ld a,(tick)
 	and 003h
 	ret nz
-	jp b8_ae
+	jp predator_fire
 tmr_20g:
 	ld (ix+actor.timer),020h
 	jp predator_next
@@ -8254,7 +8260,7 @@ big_boss_shoot_go:
 	ld a,(tick)
 	and 003h
 	ret nz
-	jp b8_ad
+	jp big_boss_fire
 big_boss_shoot_end:
 	ld (ix+actor.move),003h
 	dec (ix+actor.state)
@@ -8296,7 +8302,7 @@ big_boss_look_shoot:
 	ld a,(tick)
 	and 003h
 	ret nz
-	jp b8_ad
+	jp big_boss_fire
 big_boss_roam_again:
 	ld (ix+actor.state),008h
 	jp big_boss_hunt
@@ -8322,7 +8328,7 @@ big_boss_lit:
 ; B811h. State 0Dh. The patterns of an explosion are loaded, and song 14h plays.
 big_boss_lit_2:
 	call unpack_fe00
-	call stub_14
+	call sfx_explosion
 	call big_boss_next
 	jp snake_colors_ab
 ; B81Dh. State 0Eh. It goes off, and he burns.

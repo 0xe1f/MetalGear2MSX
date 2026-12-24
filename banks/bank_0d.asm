@@ -3998,7 +3998,7 @@ particles_move:
 	ld ix,player_state
 	ld b,016h
 particles_move_loop:
-	ld a,(ix+000h)
+	ld a,(ix+particle.on)
 	or a
 	jr z,particles_move_skip
 	call particle_move
@@ -4009,20 +4009,20 @@ particles_move_skip:
 	ret
 ; 9DC8h. Adds the word at +5 to the word at +1 and the word at +7 to the word at +3. A byte at +4 outside 40h to BFh clears the slot.
 particle_move:
-	ld l,(ix+005h)
-	ld h,(ix+006h)
-	ld e,(ix+001h)
-	ld d,(ix+002h)
+	ld l,(ix+particle.dy_frac)
+	ld h,(ix+particle.dy)
+	ld e,(ix+particle.pos_y_frac)
+	ld d,(ix+particle.pos_y)
 	add hl,de
-	ld (ix+001h),l
-	ld (ix+002h),h
-	ld l,(ix+007h)
-	ld h,(ix+008h)
-	ld e,(ix+003h)
-	ld d,(ix+004h)
+	ld (ix+particle.pos_y_frac),l
+	ld (ix+particle.pos_y),h
+	ld l,(ix+particle.dx_frac)
+	ld h,(ix+particle.dx)
+	ld e,(ix+particle.pos_x_frac)
+	ld d,(ix+particle.pos_x)
 	add hl,de
-	ld (ix+003h),l
-	ld (ix+004h),h
+	ld (ix+particle.pos_x_frac),l
+	ld (ix+particle.pos_x),h
 	ld a,h
 	cp 040h
 	jr c,particle_move_skip
@@ -4030,7 +4030,7 @@ particle_move:
 	ret c
 particle_move_skip:
 	xor a
-	ld (ix+000h),a
+	ld (ix+particle.on),a
 	ret
 ; 9DFBh. Clears 59h bytes at DC28h, then puts every slot in use as a sprite with particle_put and fills 160h bytes at DAA0h with 0Fh.
 particles_put:
@@ -4041,7 +4041,7 @@ particles_put:
 	ld b,016h
 	ld hl,sprite_attr+028h
 particles_put_loop:
-	ld a,(ix+000h)
+	ld a,(ix+particle.on)
 	or a
 	jr z,particles_put_skip
 	push bc
@@ -4057,12 +4057,12 @@ particles_put_skip:
 	jp fill_with
 ; 9E2Ah. E is the byte at +2 plus ending_scroll. D is the byte at +4. C is the pattern at +9. Puts the sprite at HL.
 particle_put:
-	ld e,(ix+002h)
+	ld e,(ix+particle.pos_y)
 	ld a,(ending_scroll)
 	add a,e
 	ld e,a
-	ld d,(ix+004h)
-	ld c,(ix+009h)
+	ld d,(ix+particle.pos_x)
+	ld c,(ix+particle.pattern)
 	jp put_sprite
 ; 9E3Bh. Adds 1 to particle_kind (mod 8). Finds a free slot among the 22 at CB00h, initialises it with particle_init and copies the template particle_kind into it.
 particle_spawn:
@@ -4073,7 +4073,7 @@ particle_spawn:
 	ld ix,player_state
 	ld b,016h
 particle_spawn_loop:
-	ld a,(ix+000h)
+	ld a,(ix+particle.on)
 	or a
 	jr z,particle_spawn_skip
 	ld de,00010h
@@ -4086,18 +4086,18 @@ particle_spawn_skip:
 ; 9E5Dh. Marks the slot in use. Clears +1 and +3, sets +2 to 90h and +4 to 30h plus 8 times the low bits of ending_count.
 particle_init:
 	xor a
-	ld (ix+001h),a
-	ld (ix+003h),a
+	ld (ix+particle.pos_y_frac),a
+	ld (ix+particle.pos_x_frac),a
 	inc a
-	ld (ix+000h),a
-	ld (ix+002h),090h
+	ld (ix+particle.on),a
+	ld (ix+particle.pos_y),090h
 	ld a,(ending_count)
 	rla
 	rla
 	rla
 	and 078h
 	add a,030h
-	ld (ix+004h),a
+	ld (ix+particle.pos_x),a
 	ret
 ; 9E7Ah. Copies the 5-byte template particle_kind of particle_templates into +5 to +9 of the slot.
 particle_template:
@@ -4109,19 +4109,19 @@ particle_template:
 	ld hl,particle_templates
 	call add_hl_a
 	ld a,(hl)
-	ld (ix+005h),a
+	ld (ix+particle.dy_frac),a
 	inc hl
 	ld a,(hl)
-	ld (ix+006h),a
+	ld (ix+particle.dy),a
 	inc hl
 	ld a,(hl)
-	ld (ix+007h),a
+	ld (ix+particle.dx_frac),a
 	inc hl
 	ld a,(hl)
-	ld (ix+008h),a
+	ld (ix+particle.dx),a
 	inc hl
 	ld a,(hl)
-	ld (ix+009h),a
+	ld (ix+particle.pattern),a
 	ret
 ; 9EA0h. Eight particle templates of 5 bytes: Y velocity word, X velocity word, sprite pattern. particle_template copies one into a slot.
 particle_templates:

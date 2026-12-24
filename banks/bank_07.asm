@@ -432,7 +432,7 @@ wipe_c:
 	inc a
 	ld (elev_shut),a
 	ld c,003h
-	jp clr_c_07
+	jp laid_forget_07
 ; A315h. A hit in the box stores 6 at elev_step. follow_mode set calls 8D75h.
 c1_e:
 	call box_c8
@@ -638,9 +638,9 @@ is_9:
 	or a
 	ret z
 	jr do_af
-; A49Dh. Fills 40h bytes at marks with 0.
+; A49Dh. Fills 40h bytes at explosions with 0.
 clr_df:
-	ld hl,marks
+	ld hl,explosions
 	ld bc,0003fh
 	jp fill_byte
 ; A4A6h. Redraws the screen on entering the car. Clears both pages, draws
@@ -1677,113 +1677,115 @@ word_hl:
 	ld h,(hl)
 	ld l,a
 	ret
-; AC38h. When edge_id is 0, runs the hit scans.
-scan_41:
+; AC38h. Everything that can touch, once a frame. Not while the screen changes.
+hits_scan:
 	ld a,(edge_id)
 	or a
 	ret nz
-	call hit_ce
-	call hit_46
-	call hit_80
-	call clr_cf
-	call d8_4
-	call mix_80
-	call df_8
-	call df_ce
-	call df_d8
+	call snake_meets_actors
+	call enemy_shots_hit
+	call shots_hit_actors
+	call remote_hits_snake
+	call snake_meets_bosses
+	call shots_hit_bosses
+	call explosions_hit_snake
+	call explosions_hit_actors
+	call explosions_hit_bosses
 	call mines_touch
-	call cc_ce
-	call cc_d8
+	call mines_hit_actors
+	call mines_hit_bosses
 	call trash_pickups
 	call gas_cloud_hits
 	jp camo_mat_pick_up
-; AC6Ah. Walks the 18h actors at CE00h.
-hit_ce:
+; AC6Ah. Snake against the actors, when he is not under the mat. A guard hurts him by 4
+; and raises the alert, unless he is in the box or the bucket. A naval mine takes 0Ch. A
+; child or the pigeon gets touch_talk_step.
+snake_meets_actors:
 	ld a,(under_camo)
 	or a
-	jp nz,nz_8d
+	jp nz,mat_meets_actors
 	ld a,(pager_index)
 	cp 00fh
-	jr nz,not_0f
+	jr nz,snake_meets_wide
 	call ply_box
 	ret nz
-	jr ce_18
-not_0f:
+	jr snake_meets_go
+snake_meets_wide:
 	call wide_0a
 	ret nz
-ce_18:
+snake_meets_go:
 	ld ix,actors
 	ld b,018h
-nxt_ce:
+snake_meets_loop:
 	exx
-	call box_ce
+	call actor_body_box
 	exx
-	jr nz,nxt_40
+	jr nz,snake_meets_next
 	call box_hit
-	jr nc,nxt_40
+	jr nc,snake_meets_next
 	ld a,(ix+actor.kind)
 	and 07fh
 	ld c,a
 	cp 018h
-	jr z,nxt_40
+	jr z,snake_meets_next
 	cp 016h
-	jr z,k_16
+	jr z,snake_meets_pigeon
 	cp 00ah
-	jr z,nxt_40
+	jr z,snake_meets_next
 	sub 010h
 	cp 002h
-	jr c,k_10
+	jr c,snake_meets_child
 	ld a,c
 	cp 013h
 	ld c,004h
-	jr nz,set_c
+	jr nz,snake_meets_hurt
 	ld (ix+actor.state),002h
 	ld c,00ch
-set_c:
+snake_meets_hurt:
 	xor a
-	call hit_armor
+	call hurt_maybe_armor
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 010h
-	jr nc,nxt_40
+	jr nc,snake_meets_next
 	ld a,(phase)
 	cp 002h
-	jr nc,nxt_40
+	jr nc,snake_meets_next
 	ld a,(equipped_item)
 	sub 00ah
 	cp 002h
 	push bc
 	call nc,raise_alert_far_07
 	pop bc
-nxt_40:
+snake_meets_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_ce
+	djnz snake_meets_loop
 	ret
-k_16:
+snake_meets_pigeon:
 	ld a,(equipped_item)
 	cp 021h
-	jr nz,nxt_40
+	jr nz,snake_meets_next
 	ld a,(ix+actor.state)
 	cp 003h
-	jr nz,nxt_40
+	jr nz,snake_meets_next
 	ld a,(ix+child.talk_wait)
 	and a
-	jr nz,nxt_40
+	jr nz,snake_meets_next
 	ld a,001h
 	ld (pigeon_held),a
 	ld hl,story_flags+(story_pigeon_caught>>3)
 	set 7-(story_pigeon_caught&7),(hl)
 	ld hl,story_flags+(story_pigeon_loose>>3)
 	res 7-(story_pigeon_loose&7),(hl)
-	jr arm_3c
-k_10:
+	jr snake_meets_talk
+snake_meets_child:
 	ld a,(ix+child.talk_wait)
 	and a
-	jr nz,nxt_40
-arm_3c:
+	jr nz,snake_meets_next
+snake_meets_talk:
 	ld a,001h
 	ld (touch_talk_step),a
 	push ix
@@ -1791,39 +1793,42 @@ arm_3c:
 	ld (touch_talk_actor),hl
 	ld (ix+child.talk_wait),03ch
 	ret
-nz_8d:
+; Under the mat: an actor that walks over him hurts him by 4. Not the pigeon, a sleeper
+; or a child.
+mat_meets_actors:
 	call ply_box
 	ret nz
 	ld ix,actors
 	ld b,018h
-nxt_28:
+mat_meets_loop:
 	exx
-	call box_10
+	call actor_box
 	exx
-	jr nz,nxt_4d
+	jr nz,mat_meets_next
 	call box_hit
-	jr nc,nxt_4d
-	ld a,(ix+000h)
+	jr nc,mat_meets_next
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 016h
-	jr z,nxt_4d
+	jr z,mat_meets_next
 	cp 00ah
-	jr z,nxt_4d
+	jr z,mat_meets_next
 	sub 010h
 	cp 002h
-	jr c,nxt_4d
+	jr c,mat_meets_next
 	ld c,004h
 	xor a
-	call hit_armor
-nxt_4d:
+	call hurt_maybe_armor
+mat_meets_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_28
+	djnz mat_meets_loop
 	ret
-; AD57h. Walks the six slots at enemy_shots when under_camo and boss_debris_on are clear.
-hit_46:
+; AD57h. Enemy shots against Snake. Not under the mat, nor while the helicopter's pieces
+; fall.
+enemy_shots_hit:
 	ld a,(under_camo)
 	or a
 	ret nz
@@ -1834,95 +1839,95 @@ hit_46:
 	ret nz
 	ld ix,enemy_shots
 	ld b,006h
-nxt_6b:
+enemy_shots_hit_loop:
 	exx
-	call kind_46
+	call enemy_shot_box
 	exx
-	jr nz,nxt_82
+	jr nz,enemy_shots_hit_next
 	call box_hit
-	jr nc,nxt_82
+	jr nc,enemy_shots_hit_next
 	call boss_shot_damage
 	ld a,001h
-	call hit_armor
-	call pop_c8
-nxt_82:
+	call hurt_maybe_armor
+	call enemy_shot_end_saved
+enemy_shots_hit_next:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz nxt_6b
+	djnz enemy_shots_hit_loop
 	ret
-; AD8Ch. Walks the six actors at shots against the actors at CE00h.
-; An overlap clears the shots kind and calls ix_10, so the soldier is
-; removed with his hits left as they were. The screen 09 handgun did
-; that to the kind 1 actor at (4Dh, 68h): sfx_knockout, hits still 3.
-hit_80:
+; AD8Ch. What Snake fired against the actors. A round, a missile or a grenade in the air
+; kills a guard at once: hits are not counted, that is for the fists (actor_hurt). The
+; remote missile explodes. Shooting a child costs Snake 10h. The mouse is hit by nothing
+; but a tank.
+shots_hit_actors:
 	ld iy,shots
 	exx
 	ld b,006h
-nxt_93:
+shots_hit_actors_loop:
 	exx
-	call box_iy
-	jr nz,nxt_fd
+	call shot_box
+	jr nz,shots_hit_actors_next
 	ld ix,actors
 	ld b,018h
-nxt_9f:
-	ld a,(ix+000h)
+shots_hit_actor:
+	ld a,(ix+actor.kind)
 	cp 014h
-	jr z,k_14
-	ld a,(iy+000h)
-	cp 008h
-	jr z,nxt_f4
-k_14:
+	jr z,shots_hit_actor_box
+	ld a,(iy+actor.kind)
+	cp fired_mouse
+	jr z,shots_hit_actor_next
+shots_hit_actor_box:
 	exx
-	call box_10
+	call actor_box
 	exx
-	jr nz,nxt_f4
+	jr nz,shots_hit_actor_next
 	call box_hit
-	jr nc,nxt_f4
-	ld a,(iy+000h)
-	cp 006h
-	jr nz,not_6
+	jr nc,shots_hit_actor_next
+	ld a,(iy+actor.kind)
+	cp fired_remote
+	jr nz,shots_hit_actor_shot
 	xor a
-	ld (iy+000h),a
+	ld (iy+actor.kind),a
 	ld (drawn_weapon),a
-	call mark_db
-	jr nxt_fd
-not_6:
-	ld a,(ix+000h)
+	call remote_explodes
+	jr shots_hit_actors_next
+shots_hit_actor_shot:
+	ld a,(ix+actor.kind)
 	and 07fh
 	sub 016h
 	cp 002h
-	jr c,nxt_f4
+	jr c,shots_hit_actor_next
 	xor a
-	ld (iy+000h),a
+	ld (iy+actor.kind),a
 	ld (drawn_weapon),a
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	sub 010h
 	cp 002h
-	jr nc,do_ef
+	jr nc,shots_hit_actor_kill
 	ld c,010h
 	xor a
-	call hit_armor
-do_ef:
-	call ix_10
-	jr nxt_fd
-nxt_f4:
+	call hurt_maybe_armor
+shots_hit_actor_kill:
+	call actor_kill
+	jr shots_hit_actors_next
+shots_hit_actor_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_9f
-nxt_fd:
+	djnz shots_hit_actor
+shots_hit_actors_next:
 	ld de,00010h
 	add iy,de
 	exx
-	djnz nxt_93
+	djnz shots_hit_actors_loop
 	exx
 	ret
-; AE07h. When remote_steered is set, clears kind 6 of the actors at shots.
-clr_cf:
+; AE07h. The remote missile hits Snake himself, once he has steered it.
+remote_hits_snake:
 	ld a,(remote_steered)
 	or a
 	ret z
@@ -1930,29 +1935,29 @@ clr_cf:
 	ret nz
 	ld iy,shots
 	ld b,006h
-nxt_16:
+remote_hits_snake_loop:
 	exx
-	call box_iy
+	call shot_box
 	exx
-	jr nz,nxt_33
+	jr nz,remote_hits_snake_next
 	call box_hit
-	jr nc,nxt_33
-	ld a,(iy+000h)
-	cp 006h
-	jr nz,nxt_33
+	jr nc,remote_hits_snake_next
+	ld a,(iy+actor.kind)
+	cp fired_remote
+	jr nz,remote_hits_snake_next
 	xor a
-	ld (iy+000h),a
+	ld (iy+actor.kind),a
 	ld (drawn_weapon),a
-	call mark_db
-nxt_33:
+	call remote_explodes
+remote_hits_snake_next:
 	exx
 	ld de,00010h
 	add iy,de
 	exx
-	djnz nxt_16
+	djnz remote_hits_snake_loop
 	ret
-; AE3Dh. Calls place_mark_de_07 with cell0, cell1, and the IY pair.
-mark_db:
+; AE3Dh. It explodes where it is.
+remote_explodes:
 	push de
 	push bc
 	push hl
@@ -1961,144 +1966,145 @@ mark_db:
 	ld a,(cell1)
 	ld d,a
 	ld c,080h
-	ld l,(iy+003h)
-	ld h,(iy+005h)
-	call place_mark_de_07
+	ld l,(iy+actor.pos_y)
+	ld h,(iy+actor.pos_x)
+	call explode_at_07
 	pop hl
 	pop bc
 	pop de
 	ret
-; AE57h. Walks the four actors at bosses and skips kind 9.
-d8_4:
+; AE57h. A boss he touches hurts him by 4. Not Grey Fox.
+snake_meets_bosses:
 	call ply_box
 	ret nz
 	ld ix,bosses
 	ld b,004h
-nxt_61:
+snake_meets_boss:
 	exx
 	call boss_box
 	exx
-	jr nz,nxt_7a
-	ld a,(ix+000h)
+	jr nz,snake_meets_boss_next
+	ld a,(ix+actor.kind)
 	cp 009h
-	jr z,nxt_7a
+	jr z,snake_meets_boss_next
 	call box_hit
-	jr nc,nxt_7a
+	jr nc,snake_meets_boss_next
 	ld c,004h
 	xor a
-	call hit_armor
-nxt_7a:
+	call hurt_maybe_armor
+snake_meets_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_61
+	djnz snake_meets_boss
 	ret
-; AE84h. Walks the actors at shots against the actors at bosses.
-mix_80:
+; AE84h. What Snake fired against the bosses. The inner loop goes round 20h times, not
+; 4: see docs/UNUSED.md.
+shots_hit_bosses:
 	ld iy,shots
 	exx
 	ld b,006h
-nxt_8b:
+shots_hit_bosses_loop:
 	exx
-	call box_iy
-	jr nz,nxt_c7
+	call shot_box
+	jr nz,shots_hit_bosses_next
 	ld ix,bosses
 	ld b,020h
-nxt_97:
+shots_hit_boss:
 	exx
-	call cell_3
+	call boss_box_shot
 	exx
-	jr nz,nxt_be
+	jr nz,shots_hit_boss_next
 	call box_hit
-	jr nc,nxt_be
-	ld a,(iy+000h)
+	jr nc,shots_hit_boss_next
+	ld a,(iy+actor.kind)
 	ld c,a
 	xor a
-	ld (iy+000h),a
+	ld (iy+actor.kind),a
 	ld (drawn_weapon),a
 	ld a,c
-	cp 006h
-	jr nz,not_06
-	call mark_db
-	jr nxt_be
-not_06:
+	cp fired_remote
+	jr nz,shots_hit_boss_hurt
+	call remote_explodes
+	jr shots_hit_boss_next
+shots_hit_boss_hurt:
 	call boss_hurt_by_shot
 	call boss_hurt_saved
-nxt_be:
+shots_hit_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_97
-nxt_c7:
+	djnz shots_hit_boss
+shots_hit_bosses_next:
 	ld de,00010h
 	add iy,de
 	exx
-	djnz nxt_8b
+	djnz shots_hit_bosses_loop
 	exx
 	ret
-; AED1h. Walks CE00h when the direction box returns Z.
-ce_70:
-	call off_dir
+; AED1h. His fist. A punch at a child costs him 4.
+punch_hits_actors:
+	call punch_box
 	ret nz
 	ld ix,actors
 	ld b,018h
-nxt_db:
+punch_hits_actor:
 	exx
-	call box_10
+	call actor_box
 	exx
-	jr nz,nxt_03
+	jr nz,punch_hits_actor_next
 	call box_hit
-	jr nc,nxt_03
-	ld a,(ix+000h)
+	jr nc,punch_hits_actor_next
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 00ah
-	jr z,nxt_03
+	jr z,punch_hits_actor_next
 	cp 010h
-	jr c,do_00
+	jr c,punch_hits_actor_hurt
 	sub 010h
 	cp 002h
-	jr nc,nxt_03
+	jr nc,punch_hits_actor_next
 	ld c,004h
 	xor a
-	call hit_armor
-do_00:
-	call dec_10
-nxt_03:
+	call hurt_maybe_armor
+punch_hits_actor_hurt:
+	call actor_hurt_saved
+punch_hits_actor_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_db
+	djnz punch_hits_actor
 	ret
-; AF0Dh. Walks bosses when the direction box returns Z, and skips kind 0Ah.
-d8_70:
-	call off_dir
+; AF0Dh. His fist takes 1 off a boss. Not off Big Boss.
+punch_hits_bosses:
+	call punch_box
 	ret nz
 	ld ix,bosses
 	ld b,004h
-nxt_17:
-	ld a,(ix+000h)
+punch_hits_boss:
+	ld a,(ix+actor.kind)
 	cp 00ah
-	jr z,nxt_2f
+	jr z,punch_hits_boss_next
 	exx
-	call cell_3
+	call boss_box_shot
 	exx
-	jr nz,nxt_2f
+	jr nz,punch_hits_boss_next
 	call box_hit
-	jr nc,nxt_2f
+	jr nc,punch_hits_boss_next
 	ld c,001h
 	call boss_hurt_saved
-nxt_2f:
+punch_hits_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_17
+	djnz punch_hits_boss
 	ret
-; AF39h. Pager 12h walks the four actors at bosses when the flame_mode box returns Z.
-pg_12:
+; AF39h. The lighter with the hairspray, on Prison B3 only: 6.
+flame_hits_bosses:
 	ld a,(pager_index)
 	cp 012h
 	ret nz
@@ -2106,140 +2112,141 @@ pg_12:
 	ret nz
 	ld ix,bosses
 	ld b,004h
-nxt_49:
+flame_hits_boss:
 	exx
-	call cell_3
+	call boss_box_shot
 	exx
-	jr nz,nxt_5a
+	jr nz,flame_hits_boss_next
 	call box_hit
-	jr nc,nxt_5a
+	jr nc,flame_hits_boss_next
 	ld c,006h
 	call boss_hurt_saved
-nxt_5a:
+flame_hits_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_49
+	djnz flame_hits_boss
 	ret
-; AF64h. Walks the eight marks at marks when the player box returns Z.
-df_8:
+; AF64h. An explosion takes 12h.
+explosions_hit_snake:
 	call add_43
 	ret nz
-	ld iy,marks
+	ld iy,explosions
 	ld b,008h
-nxt_6e:
+explosions_hit_snake_loop:
 	exx
-	call cell_iy
+	call explosion_box_here
 	exx
-	jr nz,nxt_80
+	jr nz,explosions_hit_snake_next
 	call box_hit
-	jr nc,nxt_80
+	jr nc,explosions_hit_snake_next
 	ld c,012h
 	xor a
-	call hit_armor
-nxt_80:
+	call hurt_maybe_armor
+explosions_hit_snake_next:
 	exx
 	ld de,00008h
 	add iy,de
 	exx
-	djnz nxt_6e
+	djnz explosions_hit_snake_loop
 	ret
-; AF8Ah. Walks the marks at marks against the actors at CE00h.
-df_ce:
-	ld iy,marks
+; AF8Ah. It kills a guard at once, and a child in it costs Snake 10h.
+explosions_hit_actors:
+	ld iy,explosions
 	exx
 	ld b,008h
-nxt_91:
+explosions_hit_actors_loop:
 	exx
-	call nz_iy
-	jr nz,nxt_ed
+	call explosion_box
+	jr nz,explosions_hit_actors_next
 	ld ix,actors
 	ld b,018h
-nxt_9d:
+explosions_hit_actor:
 	exx
-	call iy_de
+	call actor_box_explosion
 	exx
-	jr nz,nxt_e4
+	jr nz,explosions_hit_actor_next
 	ld a,(pager_index)
 	cp 00ch
-	jr nz,not_0c
-	ld a,(ix+00ah)
+	jr nz,explosions_hit_actor_box
+	ld a,(ix+actor.cell0)
 	cp 003h
-	jr nz,not_0c
-	ld a,(ix+00bh)
+	jr nz,explosions_hit_actor_box
+	ld a,(ix+actor.cell1)
 	cp 006h
-	jr nz,not_0c
+	jr nz,explosions_hit_actor_box
 	ld a,(screen_id)
 	cp 003h
-	jr nz,nxt_e4
-not_0c:
+	jr nz,explosions_hit_actor_next
+explosions_hit_actor_box:
 	call box_hit
-	jr nc,nxt_e4
-	ld a,(ix+000h)
+	jr nc,explosions_hit_actor_next
+	ld a,(ix+actor.kind)
 	and 07fh
 	sub 016h
 	cp 002h
-	jr c,nxt_e4
-	ld a,(ix+000h)
+	jr c,explosions_hit_actor_next
+	ld a,(ix+actor.kind)
 	and 07fh
 	sub 010h
 	cp 002h
-	jr nc,do_e1
+	jr nc,explosions_hit_actor_kill
 	ld c,010h
 	xor a
-	call hit_armor
-do_e1:
-	call ix_10
-nxt_e4:
+	call hurt_maybe_armor
+explosions_hit_actor_kill:
+	call actor_kill
+explosions_hit_actor_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_9d
-nxt_ed:
+	djnz explosions_hit_actor
+explosions_hit_actors_next:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz nxt_91
+	djnz explosions_hit_actors_loop
 	exx
 	ret
-; AFF7h. Walks the marks at marks against the actors at bosses.
-df_d8:
-	ld iy,marks
+; AFF7h. It takes 6 off a boss, or 3. Bit 7 of his own dpos0 decides, so 3 while he goes
+; up. explosion.how, 80h for the remote missile, was probably meant: see docs/UNUSED.md.
+explosions_hit_bosses:
+	ld iy,explosions
 	exx
 	ld b,008h
-nxt_fe:
+explosions_hit_bosses_loop:
 	exx
-	call nz_iy
-	jr nz,nxt_2d
+	call explosion_box
+	jr nz,explosions_hit_bosses_next
 	ld ix,bosses
 	ld b,004h
-nxt_0a:
+explosions_hit_boss:
 	exx
-	call iy_d8
+	call boss_box_explosion
 	exx
-	jr nz,nxt_24
+	jr nz,explosions_hit_boss_next
 	call box_hit
-	jr nc,nxt_24
-	ld a,(ix+007h)
+	jr nc,explosions_hit_boss_next
+	ld a,(ix+actor.dpos0)
 	ld c,003h
 	and 080h
-	jr nz,c_03
+	jr nz,explosions_hit_boss_hurt
 	ld c,006h
-c_03:
+explosions_hit_boss_hurt:
 	call boss_hurt_saved
-nxt_24:
+explosions_hit_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_0a
-nxt_2d:
+	djnz explosions_hit_boss
+explosions_hit_bosses_next:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz nxt_fe
+	djnz explosions_hit_bosses_loop
 	exx
 	ret
 ; B037h. The mines Snake touches. Crouching or crawling he picks one up. Standing on it
@@ -2252,31 +2259,31 @@ mines_touch:
 	ret nz
 	ld iy,mines
 	ld b,030h
-nxt_46:
+mines_touch_loop:
 	exx
-	call gfx_iy
+	call mine_box_here
 	exx
-	jr nz,nxt_60
+	jr nz,mines_touch_next
 	call box_hit
-	jr nc,nxt_60
+	jr nc,mines_touch_next
 	ld a,(player_state)
 	cp 002h
 	jr z,mine_pick_up
 	cp 00bh
 	jr z,mine_pick_up
-	call clear_iy
-nxt_60:
+	call mine_goes_off
+mines_touch_next:
 	exx
 	ld de,00008h
 	add iy,de
 	exx
-	djnz nxt_46
+	djnz mines_touch_loop
 	ret
 ; One more mine.
 mine_pick_up:
 	call drop_iy
 	xor a
-	ld (iy+000h),a
+	ld (iy+laid.place),a
 	ld (drawn_weapon),a
 	push bc
 	push hl
@@ -2288,110 +2295,112 @@ mine_pick_up:
 	pop hl
 	pop bc
 	jp sfx_pickup
-; B085h. Walks the 30h slots at CC80h against the actors at CE00h.
-cc_ce:
+; B085h. All 30h mines against the actors. A guard who steps on one sets it off. Not the
+; pigeon or its shadow.
+mines_hit_actors:
 	ld iy,mines
 	exx
 	ld b,030h
-nxt_8c:
+mines_hit_actors_loop:
 	exx
-	call nz_cc
-	jr nz,step_db
+	call mine_box
+	jr nz,mines_hit_actors_next
 	ld ix,actors
 	ld b,018h
-nxt_98:
-	ld a,(iy+000h)
+mines_hit_actor:
+	ld a,(iy+laid.place)
 	cp 001h
-	jr z,k_01
+	jr z,mines_hit_actor_cell
 	cp 004h
-	jr z,k_01
+	jr z,mines_hit_actor_cell
 	cp (ix+guard.place)
-	jr z,nxt_d2
-k_01:
+	jr z,mines_hit_actor_next
+mines_hit_actor_cell:
 	ld a,(ix+actor.cell0)
-	cp (iy+004h)
-	jr nz,nxt_d2
-y_eq:
+	cp (iy+laid.cell0)
+	jr nz,mines_hit_actor_next
+mines_hit_actor_cell1:
 	ld a,(ix+actor.cell1)
-	cp (iy+005h)
-	jr nz,nxt_d2
+	cp (iy+laid.cell1)
+	jr nz,mines_hit_actor_next
 	exx
-	call box_14
+	call actor_box_mine
 	exx
-	jr nz,nxt_d2
+	jr nz,mines_hit_actor_next
 	call box_hit
-	jr nc,nxt_d2
+	jr nc,mines_hit_actor_next
 	ld a,(ix+actor.kind)
 	and 07fh
 	sub 016h
 	cp 002h
-	jr c,nxt_d2
-	call clear_iy
-nxt_d2:
+	jr c,mines_hit_actor_next
+	call mine_goes_off
+mines_hit_actor_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_98
-step_db:
+	djnz mines_hit_actor
+mines_hit_actors_next:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz nxt_8c
+	djnz mines_hit_actors_loop
 	exx
 	ret
-; B0E5h. Walks 10h slots at CC80h against the actors at bosses.
-cc_d8:
+; B0E5h. The 10h mines Snake lays, against the bosses. Mines in the elevator car are for
+; Ultrabox only.
+mines_hit_bosses:
 	ld iy,mines
 	exx
 	ld b,010h
-nxt_ec:
+mines_hit_bosses_loop:
 	exx
-	call nz_cc
-	jr nz,nxt_3f
+	call mine_box
+	jr nz,mines_hit_bosses_next
 	ld ix,bosses
 	ld b,004h
-nxt_f8:
+mines_hit_boss:
 	exx
-	call iy_3
+	call boss_box_mine
 	exx
-	jr nz,nxt_36
-	ld a,(iy+000h)
+	jr nz,mines_hit_boss_next
+	ld a,(iy+laid.place)
 	cp 001h
-	jr z,k_04
+	jr z,mines_hit_boss_open
 	cp 004h
-	jr z,k_04
+	jr z,mines_hit_boss_open
 	cp 002h
-	jr z,nxt_36
-	ld a,(ix+000h)
+	jr z,mines_hit_boss_next
+	ld a,(ix+actor.kind)
 	cp 00bh
-	jr nz,nxt_36
-	jr do_11
-k_04:
-	ld a,(ix+000h)
+	jr nz,mines_hit_boss_next
+	jr mines_hit_boss_cell
+mines_hit_boss_open:
+	ld a,(ix+actor.kind)
 	cp 00bh
-	jr z,nxt_36
-do_11:
-	ld a,(ix+00ah)
-	cp (iy+004h)
-	jr nz,nxt_36
-	ld a,(ix+00bh)
-	cp (iy+005h)
-	jr nz,nxt_36
+	jr z,mines_hit_boss_next
+mines_hit_boss_cell:
+	ld a,(ix+actor.cell0)
+	cp (iy+laid.cell0)
+	jr nz,mines_hit_boss_next
+	ld a,(ix+actor.cell1)
+	cp (iy+laid.cell1)
+	jr nz,mines_hit_boss_next
 	call box_hit
-	jr nc,nxt_36
-	call clear_iy
-nxt_36:
+	jr nc,mines_hit_boss_next
+	call mine_goes_off
+mines_hit_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_f8
-nxt_3f:
+	djnz mines_hit_boss
+mines_hit_bosses_next:
 	ld de,00008h
 	add iy,de
 	exx
-	djnz nxt_ec
+	djnz mines_hit_bosses_loop
 	exx
 	ret
 ; B149h. While a gas cloud is out, tests it against Snake, the actors and the bosses.
@@ -2417,8 +2426,9 @@ gas_cloud_hit_snake:
 	ret nc
 	ld c,010h
 	xor a
-	jp hit_armor
-; B170h. Walks CE00h when alt_guard_sprites is clear. Kinds below 13h are the hits.
+	jp hurt_maybe_armor
+; B170h. The gas kills guards. Not while alt_guard_sprites is set. A child in it costs
+; Snake 6.
 gas_cloud_hit_actors:
 	ld a,(alt_guard_sprites)
 	or a
@@ -2426,59 +2436,60 @@ gas_cloud_hit_actors:
 	call gas_cloud_box
 	ld ix,actors
 	ld b,018h
-nxt_7e:
+gas_cloud_hit_actor:
 	exx
-	call box_10
+	call actor_box
 	exx
-	jr nz,nxt_a7
+	jr nz,gas_cloud_hit_actor_next
 	call box_hit
-	jr nc,nxt_a7
-	ld a,(ix+000h)
+	jr nc,gas_cloud_hit_actor_next
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 013h
-	jr nc,nxt_a7
-	ld a,(ix+000h)
+	jr nc,gas_cloud_hit_actor_next
+	ld a,(ix+actor.kind)
 	and 07fh
 	sub 010h
 	cp 002h
-	jr nc,do_a4
+	jr nc,gas_cloud_hit_actor_kill
 	ld c,006h
 	xor a
-	call hit_armor
-do_a4:
-	call ix_10
-nxt_a7:
+	call hurt_maybe_armor
+gas_cloud_hit_actor_kill:
+	call actor_kill
+gas_cloud_hit_actor_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_7e
+	djnz gas_cloud_hit_actor
 	ret
+; The gas takes 3 off Pettrovich and Night Sight, and nothing off the others.
 gas_cloud_hit_bosses:
 	call gas_cloud_box
 	ld ix,bosses
 	ld b,004h
-nxt_ba:
+gas_cloud_hit_boss:
 	exx
-	call cell_3
+	call boss_box_shot
 	exx
-	jr nz,nxt_d6
-	ld a,(ix+000h)
+	jr nz,gas_cloud_hit_boss_next
+	ld a,(ix+actor.kind)
 	cp 008h
-	jr z,do_cc
+	jr z,gas_cloud_hit_boss_box
 	cp 005h
-	jr nz,nxt_d6
-do_cc:
+	jr nz,gas_cloud_hit_boss_next
+gas_cloud_hit_boss_box:
 	call box_hit
-	jr nc,nxt_d6
+	jr nc,gas_cloud_hit_boss_next
 	ld c,003h
 	call boss_hurt_saved
-nxt_d6:
+gas_cloud_hit_boss_next:
 	exx
 	ld de,00020h
 	add ix,de
 	exx
-	djnz nxt_ba
+	djnz gas_cloud_hit_boss
 	ret
 ; Snake picks up the camouflage mat he left. Not while the card of a beaten Ultrabox or
 ; Running Man is still to be picked up, as in menu_allowed.
@@ -2529,7 +2540,7 @@ not_02:
 	call box_hit
 	ret nc
 	call sfx_pickup
-	call from_ee_07
+	call camo_mat_lift_07
 	ld a,009h
 	jp weapon_put_back_07
 ; B23Ah. Compares camo_mat with the limit from in_car, near_id, and gfx_id.
@@ -2563,10 +2574,10 @@ trash_bag_touch:
 	ld b,018h
 nxt_67:
 	exx
-	call box_10
+	call actor_box
 	exx
 	jr nz,nxt_90
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 018h
 	jr nz,nxt_90
@@ -2655,16 +2666,16 @@ mg_shots_hit:
 	ret nz
 	ld ix,metal_gear_shots
 	ld b,002h
-nxt_13:
+mg_shots_hit_loop:
 	exx
-	call alive_4
+	call mg_shot_box
 	exx
-	jr nz,nxt_2e
+	jr nz,mg_shots_hit_next
 	call box_hit
-	jr nc,nxt_2e
+	jr nc,mg_shots_hit_next
 	ld c,018h
 	xor a
-	call do_dc
+	call hurt
 	push hl
 	push de
 	push bc
@@ -2672,35 +2683,35 @@ nxt_13:
 	pop bc
 	pop de
 	pop hl
-nxt_2e:
+mg_shots_hit_next:
 	exx
 	ld de,00010h
 	add ix,de
-step_2:
+mg_shots_hit_end:
 	exx
-	djnz nxt_13
+	djnz mg_shots_hit_loop
 	ret
-; B338h. Screen 2 and the kind 9 actor at bosses+020h arm jolt_on.
-scr_02:
+; B338h. Grey Fox's fist takes 4 and throws Snake back (jolt_on).
+grey_fox_punch_hits:
 	ld a,(screen_id)
 	cp 002h
 	ret nz
 	ld ix,bosses+020h
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 009h
 	ret nz
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	sub 008h
 	cp 004h
 	ret nc
 	call ply_box
 	exx
-	call off_0d
+	call grey_fox_fist_box
 	exx
 	call box_hit
 	ret nc
 	ld c,004h
-	call hit_no_armor
+	call hurt_no_armor
 	ld a,(jolt_on)
 	or a
 	ret nz
@@ -2709,13 +2720,14 @@ scr_02:
 	ld a,009h
 	ld (jolt_left),a
 	ret
-; B371h. Stores 0 at armor_helps and joins the hit call.
-hit_no_armor:
+; B371h. C off Snake's health. The body armor does not help.
+hurt_no_armor:
 	xor a
 	ld (armor_helps),a
-	jr do_dc
-; B377h. Stores A at armor_helps unless edge_id or busy is set.
-hit_armor:
+	jr hurt
+; B377h. C off Snake's health. With A set the body armor halves it. Not while the screen
+; changes or in a scene. The tank and the hamsters kill at a touch.
+hurt_maybe_armor:
 	ld (armor_helps),a
 	ld a,(edge_id)
 	and a
@@ -2723,26 +2735,27 @@ hit_armor:
 	ld a,(busy)
 	or a
 	ret nz
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 014h
 	jp z,die_begin_07
 	cp 012h
 	jp z,die_begin_07
-; B393h. Calls the gate, draw_bar_07, and hurt_flash_start_07, then plays sfx_hurt.
-do_dc:
+; B393h. The hit itself, the health bar, the flash and sfx_hurt.
+hurt:
 	push hl
 	push de
 	push bc
-	call gate_3d
+	call hurt_take
 	call draw_bar_07
 	call hurt_flash_start_07
 	pop bc
 	pop de
 	pop hl
 	jp sfx_hurt
-; B3A5h. Returns when hurt_flash is set or player_state is 14h.
-gate_3d:
+; B3A5h. Nothing while he still flashes from the last hit, or in handler 14h. At 0 a
+; ration heals him, or he dies.
+hurt_take:
 	ld a,(hurt_flash)
 	or a
 	ret nz
@@ -2751,48 +2764,48 @@ gate_3d:
 	ret z
 	ld a,(armor_helps)
 	or a
-	jr z,no_3d
+	jr z,hurt_take_off
 	ld a,(equipped_item)
 	cp 005h
-	jr nz,no_3d
+	jr nz,hurt_take_off
 	ld a,c
 	rra
 	and 07fh
 	ld c,a
-no_3d:
+hurt_take_off:
 	ld hl,player_health
 	ld a,(hl)
 	sub c
-	jr z,clr_hl
-	jr c,clr_hl
+	jr z,hurt_take_all
+	jr c,hurt_take_all
 	ld (hl),a
 	ret
-clr_hl:
+hurt_take_all:
 	ld (hl),000h
 	call call_heal_auto_07
 	ld a,(player_health)
 	or a
 	jp z,die_begin_07
 	ret
-; B3DAh. Counts hits down and pops the saved registers.
-dec_10:
+; B3DAh. actor_hurt with the registers saved.
+actor_hurt_saved:
 	push hl
 	push de
 	push bc
-	call step_10
+	call actor_hurt
 	jp pop_3
-; B3E3h. Counts hits down when it is not FFh. sfx_hit each step.
-; hits reaching 0 removes the actor, which plays sfx_knockout.
-step_10:
+; B3E3h. A punch: sfx_hit, he shakes, and hits goes down, unless it is FFh. At 0 he is
+; dead, and may leave something.
+actor_hurt:
 	ld a,(ix+actor.hits)
 	cp 0ffh
 	ret z
 	call sfx_hit
 	ld (ix+guard.shake),004h
 	dec (ix+actor.hits)
-	jr z,hit_0
+	jr z,actor_hurt_dead
 	jp snap_8_far_07
-hit_0:
+actor_hurt_dead:
 	call guard_drop
 	call clear_k3_07
 	jp phase_tick_07
@@ -2804,7 +2817,7 @@ guard_drop:
 	ld a,(phase)
 	and a
 	ret nz
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 00ah
 	ret nc
@@ -2844,17 +2857,15 @@ guard_drop_go:
 	jp pos_m8_07
 guard_drop_odds:
 	defb 0b0h,0b8h,0c8h,0d0h,0d8h,0e0h,0e8h
-; B44Eh. Calls box_out_07 and pops the saved registers.
-pop_c8:
+; B44Eh. enemy_shot_end with the registers saved.
+enemy_shot_end_saved:
 	push hl
 	push de
 	push bc
-	call box_out_07
+	call enemy_shot_end_07
 	jr pop_3
-; B456h. Returns when hits is FFh, then calls clear_k3_07 and 07AE0h.
-; hit_80 takes this for a bullet, so the actor is removed without the
-; sfx_hit count step_10 uses.
-ix_10:
+; B456h. Dead at once, without counting hits. Not with FFh.
+actor_kill:
 	ld a,(ix+actor.hits)
 	cp 0ffh
 	ret z
@@ -2908,7 +2919,7 @@ cap_a:
 	ret
 ; B4A3h. Song 48h with many hits left, 4Eh with few: below 18h for Red Blaster,
 ; Pettrovich and Big Boss, below 8 for the others. Only bosses come here. A guard's hit
-; is step_10 and sfx_hit.
+; is actor_hurt and sfx_hit.
 boss_hurt_sound:
 	ld a,(ix+actor.kind)
 	ld c,018h
@@ -2970,7 +2981,8 @@ night_sight_hurt:
 boss_beaten_states:
 	ret
 	defb 000h,000h,00dh,00fh,020h,020h,020h,00fh,010h,00ch,006h
-; B52Ch. C is the byte at boss_hurt_by_shot_tab plus the kind in C.
+; B52Ch. How much a shot of kind C takes off a boss: 2 for a round, 4 for a missile or a
+; grenade in the air.
 boss_hurt_by_shot:
 	ld a,c
 	ld hl,boss_hurt_by_shot_tab
@@ -2979,7 +2991,8 @@ boss_hurt_by_shot:
 boss_hurt_by_shot_tab:
 	ret
 	defb 002h,002h,004h,000h,004h,004h,000h,000h
-; B53Dh. C is 0Ah when ultrabox_step is set, 10h for kind 0Ah at bosses+040h, otherwise the kind byte.
+; B53Dh. C is what an enemy shot takes: 0Ah with an Ultrabox about, 10h with Big Boss in
+; the third slot, otherwise enemy_shot_damage by its kind.
 boss_shot_damage:
 	ld a,(ultrabox_step)
 	and a
@@ -2992,14 +3005,14 @@ boss_shot_damage:
 	ld a,001h
 	ret z
 	ld a,(ix+actor.kind)
-	ld hl,tab_5a
+	ld hl,enemy_shot_damage
 	call add_hl_a
 	ld c,(hl)
-tab_5a:
+enemy_shot_damage:
 	ret
 	defb 000h,000h,012h,006h,006h,006h,018h,00ah
-; B563h. Clears the IY slot through erase_mine_07.
-clear_iy:
+; B563h. The mine at IY explodes.
+mine_goes_off:
 	push hl
 	push de
 	push bc
@@ -3007,35 +3020,35 @@ clear_iy:
 	pop hl
 	call erase_mine_07
 	xor a
-	ld (iy+000h),a
+	ld (iy+laid.place),a
 	ld (drawn_weapon),a
 	ld a,c
-	ld e,(iy+004h)
-	ld d,(iy+005h)
+	ld e,(iy+laid.cell0)
+	ld d,(iy+laid.cell1)
 	ld c,001h
-	ld a,(iy+002h)
+	ld a,(iy+laid.pos_y)
 	sub 004h
-	jr nc,y_ge
+	jr nc,mine_goes_off_top
 	xor a
-y_ge:
+mine_goes_off_top:
 	and 0feh
 	cp 0b0h
-	jr c,cap_b0
+	jr c,mine_goes_off_y
 	ld a,0b0h
-cap_b0:
+mine_goes_off_y:
 	ld l,a
-	ld a,(iy+003h)
+	ld a,(iy+laid.pos_x)
 	sub 004h
-	jr nc,x_ge
+	jr nc,mine_goes_off_left
 	xor a
-x_ge:
+mine_goes_off_left:
 	and 0feh
 	cp 0b0h
-	jr c,cap_x
+	jr c,mine_goes_off_x
 	ld a,0b0h
-cap_x:
+mine_goes_off_x:
 	ld h,a
-	call place_mark_de_07
+	call explode_at_07
 pop_iy:
 	jp pop_3
 ; B5A4h. Clears the IY slot and pops the saved registers.
@@ -3246,12 +3259,12 @@ de_88:
 	call hl_pos
 	ld de,00808h
 	ret
-; B70Fh. dir picks a word at off_72 and adds it to the position. DE starts at 0204h.
-off_dir:
+; B70Fh. The box of his fist, by the way he looks.
+punch_box:
 	ld de,00204h
 	ld a,(dir)
 	dec a
-	ld hl,off_72
+	ld hl,punch_boxes
 	add a,a
 	call add_hl_a
 	call word_hl
@@ -3263,118 +3276,119 @@ off_dir:
 	ld h,a
 	xor a
 	ret
-off_72:
+punch_boxes:
 	defw 000e0h,00000h,0f6e4h,00ae4h
-; B734h. The IY kind picks the box.
-box_iy:
-	ld a,(iy+000h)
+; B734h. The box of what Snake fired, by kind. NZ for those that hit nothing by
+; themselves: the grenades and the Stinger, which only explode.
+shot_box:
+	ld a,(iy+actor.kind)
 	call dispatch_a
-	defw ret_nz,box_02,box_02,ret_nz,ret_nz,ret_nz
-	defw box_0b,ret_nz,ret_nz,box_02
-; B74Eh. L is IY byte 3 plus 2 and H is byte 5 plus 1. DE is 0102h.
-box_02:
-	ld a,(iy+003h)
+	defw ret_nz,bullet_box,bullet_box,ret_nz,ret_nz,ret_nz
+	defw remote_box,ret_nz,ret_nz,bullet_box
+; B74Eh. A round.
+bullet_box:
+	ld a,(iy+actor.pos_y)
 	add a,002h
 	ld l,a
-	ld a,(iy+005h)
+	ld a,(iy+actor.pos_x)
 	inc a
 	ld h,a
 	ld de,00102h
 	xor a
 	ret
-; B75Eh. IY byte 0Bh below 2 uses DE of 0310h. Otherwise DE is 0806h.
-box_0b:
-	ld a,(iy+00bh)
+; B75Eh. The missile. The box lies flat or stands by its way.
+remote_box:
+	ld a,(iy+remote.dir)
 	cp 002h
-	jr c,tall_b
+	jr c,remote_box_tall
 	ld de,00806h
-	ld a,(iy+003h)
+	ld a,(iy+actor.pos_y)
 	add a,006h
 	ld l,a
-	ld a,(iy+005h)
+	ld a,(iy+actor.pos_x)
 	add a,008h
 	ld h,a
 	xor a
 	ret
-tall_b:
+remote_box_tall:
 	ld de,00310h
-	ld a,(iy+003h)
+	ld a,(iy+actor.pos_y)
 	add a,010h
 	ld l,a
-	ld a,(iy+005h)
+	ld a,(iy+actor.pos_x)
 	add a,003h
 	ld h,a
 	xor a
 	ret
-; B787h. A set IY kind builds HL from bytes 2 and 3. DE is 1830h.
-nz_iy:
-	ld a,(iy+000h)
+; B787h. The box of an explosion, 18h by 30h.
+explosion_box:
+	ld a,(iy+explosion.flags)
 	or a
 	jp z,ret_nz
-	jr wide_30
-; B790h. Also requires cell0 and cell1 to match IY bytes 4 and 5.
-cell_iy:
-	ld a,(iy+000h)
+	jr explosion_box_go
+; B790h. The same, only in Snake's cell.
+explosion_box_here:
+	ld a,(iy+explosion.flags)
 	or a
 	jp z,ret_nz
 	ld a,(cell0)
-	cp (iy+004h)
+	cp (iy+explosion.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (iy+005h)
+	cp (iy+explosion.cell1)
 	ret nz
-wide_30:
-	ld a,(iy+002h)
+explosion_box_go:
+	ld a,(iy+explosion.pos_y)
 	add a,020h
 	ld l,a
-	ld a,(iy+003h)
+	ld a,(iy+explosion.pos_x)
 	add a,008h
 	ld h,a
 	ld de,01830h
 	xor a
 	ret
-; B7B6h. A set IY kind builds the box with DE of 060Ch.
-nz_cc:
-	ld a,(iy+000h)
+; B7B6h. The box of a mine.
+mine_box:
+	ld a,(iy+laid.place)
 	or a
 	jp z,ret_nz
-	jr box_0c
-; B7BFh. The kind must match the gfx_id limit, and the cells must match.
-gfx_iy:
-	ld a,(iy+000h)
+	jr mine_box_go
+; B7BFh. The same, only in Snake's kind of place and cell.
+mine_box_here:
+	ld a,(iy+laid.place)
 	ld e,a
 	or a
 	jp z,ret_nz
 	ld d,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,cmp_d
+	jr nz,mine_box_here_cmp
 	dec d
 	ld a,(car_phase)
 	and a
-	jr nz,cmp_d
+	jr nz,mine_box_here_cmp
 	dec d
 	ld a,(near_id)
 	ld d,002h
 	and a
-	jr nz,cmp_d
+	jr nz,mine_box_here_cmp
 	dec d
-cmp_d:
+mine_box_here_cmp:
 	ld a,e
 	cp d
 	jp nz,ret_nz
 	ld de,(cell0)
 	ld a,e
-	cp (iy+004h)
+	cp (iy+laid.cell0)
 	ret nz
 	ld a,d
-	cp (iy+005h)
+	cp (iy+laid.cell1)
 	ret nz
-box_0c:
-	ld a,(iy+002h)
+mine_box_go:
+	ld a,(iy+laid.pos_y)
 	add a,00ah
 	ld l,a
-	ld a,(iy+003h)
+	ld a,(iy+laid.pos_x)
 	add a,004h
 	ld h,a
 	ld de,0060ch
@@ -3384,36 +3398,36 @@ box_0c:
 ; place and the cell Snake is in.
 camo_mat_box:
 	ld ix,camo_mat
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
 	jp z,ret_nz
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,cmp_b
+	jr nz,camo_mat_box_cmp
 	dec b
 	ld a,(in_car)
 	or a
-	jr nz,cmp_b
+	jr nz,camo_mat_box_cmp
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,cmp_b
+	jr nz,camo_mat_box_cmp
 	dec b
-cmp_b:
+camo_mat_box_cmp:
 	ld a,b
-	cp (ix+000h)
+	cp (ix+laid.place)
 	ret nz
 	ld a,(cell0)
-	cp (ix+004h)
+	cp (ix+laid.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (ix+005h)
+	cp (ix+laid.cell1)
 	ret nz
-	ld a,(ix+002h)
+	ld a,(ix+laid.pos_y)
 	add a,020h
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,008h
 	ld h,a
 	ld de,00820h
@@ -3431,7 +3445,7 @@ flame_box:
 	dec a
 	add a,a
 	add a,a
-	ld hl,tab_79
+	ld hl,flame_boxes
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -3450,7 +3464,7 @@ add_h:
 	ld h,a
 	xor a
 	ret
-tab_79:
+flame_boxes:
 	defb 040h,004h,0e0h,000h,040h,004h,030h,0feh
 	defb 010h,020h,0eah,0d8h,010h,020h,0eah,028h
 ; B889h. The box of the gas, for the wind it blows in. NZ when there is none.
@@ -3490,104 +3504,105 @@ hl_pos:
 	xor a
 ret_0:
 	ret
-; B8C5h. Builds the CE00h box from the kind table.
-box_ce:
+; B8C5h. The body of an actor, for touching it. Smaller than for a shot. None in guard
+; states 8 and 9.
+actor_body_box:
 	ld de,(cell0)
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 010h
-	ld hl,t_95
-	jr nc,use_t
-	ld a,(ix+001h)
+	ld hl,body_sizes
+	jr nc,actor_box_by_kind
+	ld a,(ix+actor.state)
 	sub 008h
 	cp 002h
-	jp c,ret_1
-	ld hl,t_92
-	jr use_t
-; B8E4h. DE comes from IY bytes 4 and 5, then the CE00h box.
-iy_de:
-	ld d,(iy+005h)
-	ld e,(iy+004h)
-	jr de_iy
-; B8ECh. The same box, and kind 14h uses the other table.
-box_14:
-	ld d,(iy+005h)
-	ld e,(iy+004h)
-	ld a,(ix+000h)
+	jp c,actor_box_none
+	ld hl,boss_body_size
+	jr actor_box_by_kind
+; B8E4h. An actor's box for a shot, in the cell of the explosion at IY.
+actor_box_explosion:
+	ld d,(iy+explosion.cell1)
+	ld e,(iy+explosion.cell0)
+	jr actor_box_cell
+; B8ECh. An actor's feet, in the cell of the mine at IY. The tank's is 30h.
+actor_box_mine:
+	ld d,(iy+laid.cell1)
+	ld e,(iy+laid.cell0)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 014h
-	ld hl,t_bf
-	jr z,use_t
+	ld hl,mine_sizes_10
+	jr z,actor_box_by_kind
 	cp 010h
-	ld hl,t_d1
-	jr nc,use_t
-	ld hl,t_ce
-	jr use_t
-; B90Ah. Kinds at least 10h use the second table.
-box_10:
+	ld hl,mine_sizes
+	jr nc,actor_box_by_kind
+	ld hl,mine_size
+	jr actor_box_by_kind
+; B90Ah. An actor's box for a shot or a punch.
+actor_box:
 	ld de,(cell0)
-de_iy:
-	ld a,(ix+000h)
+actor_box_cell:
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 010h
-	ld hl,t_b3
-	jr nc,use_t
-	ld hl,t_b0
-use_t:
-	ld a,(ix+000h)
+	ld hl,actor_sizes
+	jr nc,actor_box_by_kind
+	ld hl,boss_size
+actor_box_by_kind:
+	ld a,(ix+actor.kind)
 	and 07fh
 	ld c,a
 	and a
-	jr z,ret_1
+	jr z,actor_box_none
 	cp 008h
-	jr nz,not_08
+	jr nz,actor_box_place
 	ld a,(natasha_away)
 	and a
-	jr nz,ret_1
-not_08:
+	jr nz,actor_box_none
+actor_box_place:
 	call page_6000_0c
 	push de
 	call bank_0c.try_80
 	pop de
 	call after_123_a000_07
-	jr c,ret_1
+	jr c,actor_box_none
 	ld a,e
-	cp (ix+00ah)
-	jr nz,ret_1
+	cp (ix+actor.cell0)
+	jr nz,actor_box_none
 	ld a,d
-	cp (ix+00bh)
-	jr nz,ret_1
-	ld a,(ix+000h)
+	cp (ix+actor.cell1)
+	jr nz,actor_box_none
+	ld a,(ix+actor.kind)
 	and 07fh
 	ld c,a
 	cp 013h
-	jr nz,k_13
-	ld a,(ix+001h)
+	jr nz,actor_box_size
+	ld a,(ix+actor.state)
 	cp 002h
-	jr nc,ret_1
-k_13:
+	jr nc,actor_box_none
+actor_box_size:
 	ld a,c
 	sub 010h
-	jr c,add_3
+	jr c,actor_box_read
 	ld c,a
 	add a,a
 	add a,c
 	call add_hl_a
-add_3:
+actor_box_read:
 	ld a,(hl)
 	and a
-	jr z,ret_1
+	jr z,actor_box_none
 	ld e,a
 	inc hl
 	ld d,(hl)
 	inc hl
 	ld a,(hl)
-	add a,(ix+003h)
+	add a,(ix+actor.pos_y)
 	ld l,a
-	ld h,(ix+005h)
+	ld h,(ix+actor.pos_x)
 	xor a
 	ret
-ret_1:
+actor_box_none:
 	or 001h
 	ret
 ; B97Ah. The box of a boss for Snake's screen. NZ when there is none: he cannot be hit
@@ -3596,76 +3611,76 @@ boss_box:
 	ld de,(cell0)
 	ld a,(ix+actor.kind)
 	sub 003h
-	jr c,ret_1
+	jr c,actor_box_none
 	cp 007h
-	ld hl,t_92
-	jr nz,have_t
-	ld hl,t_95
-	jr have_t
-; B991h. DE comes from IY bytes 4 and 5, then that bosses box.
-iy_d8:
-	ld d,(iy+005h)
-	ld e,(iy+004h)
-	jr join_d
-; B999h. The bosses box from the IY cells, for a set kind.
-iy_3:
-	ld d,(iy+005h)
-	ld e,(iy+004h)
+	ld hl,boss_body_size
+	jr nz,boss_box_by_kind
+	ld hl,body_sizes
+	jr boss_box_by_kind
+; B991h. A boss's box in the cell of the explosion at IY.
+boss_box_explosion:
+	ld d,(iy+explosion.cell1)
+	ld e,(iy+explosion.cell0)
+	jr boss_box_cell
+; B999h. His feet in the cell of the mine at IY.
+boss_box_mine:
+	ld d,(iy+laid.cell1)
+	ld e,(iy+laid.cell0)
 	ld a,(ix+actor.kind)
 	and a
-	jr z,ret_1
+	jr z,actor_box_none
 	cp 003h
-	jr c,ret_1
+	jr c,actor_box_none
 	cp 007h
-	ld hl,t_ce
-	jr nz,have_t
-	ld hl,t_d1
-	jr have_t
-; B9B5h. The cell box for kinds 3 through 6.
-cell_3:
+	ld hl,mine_size
+	jr nz,boss_box_by_kind
+	ld hl,mine_sizes
+	jr boss_box_by_kind
+; B9B5h. A boss's box for a shot, in Snake's cell.
+boss_box_shot:
 	ld de,(cell0)
-join_d:
+boss_box_cell:
 	ld a,(ix+actor.kind)
 	cp 003h
-	jr c,ret_1
+	jr c,actor_box_none
 	cp 007h
-	ld hl,t_b0
-	jr nz,have_t
-	ld hl,t_b3
-have_t:
+	ld hl,boss_size
+	jr nz,boss_box_by_kind
+	ld hl,actor_sizes
+boss_box_by_kind:
 	ld a,(ix+boss.can_hit)
 	and a
-	jr z,ret_1
+	jr z,actor_box_none
 	ld a,(gfx_id)
 	and a
-	jr z,xy_eq
+	jr z,boss_box_place
 	ld a,(ix+boss.room)
 	cp 029h
-	jr nz,ret_1
-xy_eq:
+	jr nz,actor_box_none
+boss_box_place:
 	ld a,e
 	cp (ix+actor.cell0)
-	jr nz,ret_1
+	jr nz,actor_box_none
 	ld a,d
 	cp (ix+actor.cell1)
-	jr nz,ret_1
+	jr nz,actor_box_none
 	ld a,(ix+actor.kind)
 	cp 007h
-	jr nz,k_07
+	jr nz,boss_box_car
 	ld a,(ix+predator.unseen)
 	and a
-	jp nz,ret_1
+	jp nz,actor_box_none
 	ld a,(ix+actor.frame)
 	cp 008h
-	jp z,ret_1
-k_07:
+	jp z,actor_box_none
+boss_box_car:
 	ld a,(ix+actor.kind)
 	cp 00bh
-	jr z,take_d
+	jr z,boss_box_read
 	ld a,(car_phase)
 	and a
-	jp nz,ret_1
-take_d:
+	jp nz,actor_box_none
+boss_box_read:
 	ld a,(hl)
 	ld e,a
 	inc hl
@@ -3678,252 +3693,254 @@ take_d:
 	ld l,c
 	xor a
 	ret
-; BA1Dh. The metal_gear_shots kind is set and its state is below 3.
-alive_4:
-	ld a,(ix+000h)
+; BA1Dh. Metal Gear's missile, until it explodes. By its picture.
+mg_shot_box:
+	ld a,(ix+actor.kind)
 	and a
-	jp z,ret_1
-	ld a,(ix+001h)
+	jp z,actor_box_none
+	ld a,(ix+actor.state)
 	cp 003h
-	jp nc,ret_1
-	ld a,(ix+00fh)
+	jp nc,actor_box_none
+	ld a,(ix+enemy_shot.picture)
 	cp 003h
-	jr c,idx_3
+	jr c,mg_shot_box_picture
 	sub 003h
-idx_3:
-	ld hl,t_04
-	jr add_4
-; BA3Ah. The enemy_shots kind is at least 3.
-kind_46:
-	ld a,(ix+000h)
+mg_shot_box_picture:
+	ld hl,mg_shot_boxes
+	jr enemy_shot_box_pick
+; BA3Ah. An enemy shot, by kind. None for the question mark, and Red Blaster's grenade
+; only when it has gone off.
+enemy_shot_box:
+	ld a,(ix+actor.kind)
 	and a
-	jp z,ret_1
+	jp z,actor_box_none
 	cp 003h
-	jp c,ret_1
-	jr z,st_3
+	jp c,actor_box_none
+	jr z,red_grenade_box
 	sub 004h
-	ld hl,t_ec
-add_4:
+	ld hl,enemy_shot_boxes
+enemy_shot_box_pick:
 	add a,a
 	add a,a
 	call add_hl_a
-load_4:
+enemy_shot_box_read:
 	ld a,(hl)
 	ld e,a
 	inc hl
 	ld d,(hl)
 	inc hl
 	ld a,(hl)
-	add a,(ix+003h)
+	add a,(ix+actor.pos_y)
 	ld c,a
 	inc hl
 	ld a,(hl)
-	add a,(ix+005h)
+	add a,(ix+actor.pos_x)
 	ld h,a
 	ld l,c
 	xor a
 	ret
-st_3:
-	ld a,(ix+001h)
+red_grenade_box:
+	ld a,(ix+actor.state)
 	and a
-	jp z,ret_1
-	ld hl,t_00
-	jr load_4
-; BA71h. Adds the word for byte 0Dh minus 8. DE is 0204h.
-off_0d:
-	ld a,(ix+00dh)
+	jp z,actor_box_none
+	ld hl,red_grenade_burst_box
+	jr enemy_shot_box_read
+; BA71h. Grey Fox's fist, by frame 8 to 0Bh.
+grey_fox_fist_box:
+	ld a,(ix+actor.frame)
 	sub 008h
-	ld hl,w_0d
+	ld hl,grey_fox_fists
 	call lookup_word
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	add a,h
 	ld h,a
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	add a,l
 	ld l,a
 	ld de,00204h
 	ret
-w_0d:
+grey_fox_fists:
 	defb 0e2h,000h,0f2h,000h,0eeh,0f5h,0eeh,00ah
-t_92:
+boss_body_size:
 	defb 008h,005h,0f4h
-t_95:
+body_sizes:
 	defb 006h,005h,0fbh,006h,005h,0fbh,006h,005h
 	defb 0fbh,006h,005h,0fbh,020h,014h,010h,000h
 	defb 000h,000h,006h,005h,0fbh,000h,000h,000h
 	defb 006h,005h,0fbh
-t_b0:
+boss_size:
 	defb 01ch,005h,0fch
-t_b3:
+actor_sizes:
 	defb 018h,005h,0feh,018h,005h,0feh,00eh,005h
 	defb 0feh,00eh,005h,0feh
-t_bf:
+mine_sizes_10:
 	defb 030h,018h,018h,000h,000h,000h,018h,005h
 	defb 0feh,000h,000h,000h,00eh,005h,0feh
-t_ce:
+mine_size:
 	defb 004h,006h,000h
-t_d1:
+mine_sizes:
 	defb 004h,005h,000h,004h,005h,000h,004h,005h
 	defb 000h,004h,005h,000h,018h,010h,0f8h,000h
 	defb 000h,000h,004h,005h,000h,000h,000h,000h
 	defb 004h,005h,000h
-t_ec:
+enemy_shot_boxes:
 	defb 002h,001h,002h,001h,003h,003h,003h,001h
 	defb 002h,001h,002h,001h,004h,002h,004h,001h
 	defb 002h,001h,002h,001h
-t_00:
+red_grenade_burst_box:
 	defb 010h,008h,010h,004h
-t_04:
+mg_shot_boxes:
 	defb 008h,002h,00ch,008h,008h,008h,00ch,008h
 	defb 004h,004h,006h,008h
-; BB10h. Tries each hit scan and returns carry on the first hit. gfx_id of 0 also tries the collapse slots.
-scan_all:
+; BB10h. Carry when something lies in the box HL, DE already: a pin, a plastic
+; explosive, a mine, the mat, an elevator, a door, a trap floor, an explosion.
+ground_taken:
 	push ix
-	call pin_4
-	jr c,pop_ix
-	call scan_00
-	jr c,pop_ix
-	call scan_80
-	jr c,pop_ix
-	call camo_mat_scan
-	jr c,pop_ix
+	call ground_pin
+	jr c,ground_taken_end
+	call ground_plastic
+	jr c,ground_taken_end
+	call ground_mine
+	jr c,ground_taken_end
+	call ground_camo
+	jr c,ground_taken_end
 	call pg_0e
-	jr c,pop_ix
+	jr c,ground_taken_end
 	call open_c0
-	jr c,pop_ix
+	jr c,ground_taken_end
 	call try_38
-	jr c,pop_ix
+	jr c,ground_taken_end
 	call hits_door
-	jr c,pop_ix
+	jr c,ground_taken_end
 	call pg_134
-	jr c,pop_ix
+	jr c,ground_taken_end
 	call pg_04
-	jr c,pop_ix
+	jr c,ground_taken_end
 	ld a,(gfx_id)
 	or a
-	jr nz,no_76
-	call scan_collapse
-	jr c,pop_ix
-no_76:
-	call scan_df
-pop_ix:
+	jr nz,ground_taken_explosion
+	call ground_collapse
+	jr c,ground_taken_end
+ground_taken_explosion:
+	call ground_explosion
+ground_taken_end:
 	pop ix
 	ret
-; BB55h. Walks the eight slots at CC00h and returns carry on a hit.
-scan_00:
+; BB55h. A plastic explosive.
+ground_plastic:
 	ld ix,plastics
 	ld b,008h
-n_00:
+ground_plastic_loop:
 	exx
-	call hit_78
+	call plastic_ground_box
 	exx
-	jr nc,sk_00
+	jr nc,ground_plastic_next
 	call box_hit
 	ret c
-sk_00:
+ground_plastic_next:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz n_00
+	djnz ground_plastic_loop
 	or a
 	ret
-; BB71h. Walks the 30h slots at CC80h and returns carry on a hit.
-scan_80:
+; BB71h. A mine, any of the 30h.
+ground_mine:
 	ld ix,mines
 	ld b,030h
-n_80:
+ground_mine_loop:
 	exx
-	call hit_a1
+	call mine_ground_box
 	exx
-	jr nc,sk_80
+	jr nc,ground_mine_next
 	call box_hit
 	ret c
-sk_80:
+ground_mine_next:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz n_80
+	djnz ground_mine_loop
 	or a
 	ret
 ; BB8Dh. Tests the mat against the box. Carry is a hit.
-camo_mat_scan:
+ground_camo:
 	ld ix,camo_mat
 	ld b,001h
-n_76:
+ground_camo_loop:
 	exx
-	call hit_c8
+	call camo_ground_box
 	exx
-	jr nc,sk_76
+	jr nc,ground_camo_next
 	call box_hit
 	ret c
-sk_76:
+ground_camo_next:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz n_76
+	djnz ground_camo_loop
 	or a
 	ret
-; BBA9h. Walks the eight marks at marks and returns carry on a hit.
-scan_df:
-	ld ix,marks
+; BBA9h. An explosion.
+ground_explosion:
+	ld ix,explosions
 	ld b,008h
-n_df:
+ground_explosion_loop:
 	exx
-	call hit_df
+	call explosion_ground_box
 	exx
-	jr nc,sk_df
+	jr nc,ground_explosion_next
 	call box_hit
 	ret c
-sk_df:
+ground_explosion_next:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz n_df
+	djnz ground_explosion_loop
 	or a
 	ret
 ; BBC5h. Walks the four pins at pins. Carry when one hits the box.
-pin_4:
+ground_pin:
 	ld ix,pins
 	ld b,004h
-n_pin:
+ground_pin_loop:
 	exx
-	call hit_pin
+	call pin_ground_box
 	exx
-	jr nc,sk_pin
+	jr nc,ground_pin_next
 	call box_hit
 	ret c
-sk_pin:
+ground_pin_next:
 	exx
 	ld de,00004h
 	add ix,de
 	exx
-	djnz n_pin
+	djnz ground_pin_loop
 	or a
 	ret
-; BBE1h. Walks the two collapse_slots. A zero first byte is empty.
-scan_collapse:
+; BBE1h. A trap floor, open or not.
+ground_collapse:
 	ld ix,collapse_slots
 	ld b,002h
-n_collapse:
-	ld a,(ix+000h)
+ground_collapse_loop:
+	ld a,(ix+collapse.on)
 	or a
-	jr z,sk_collapse
+	jr z,ground_collapse_next
 	exx
 	call collapse_box
 	exx
-	jr nc,sk_collapse
+	jr nc,ground_collapse_next
 	call box_hit
 	ret c
-sk_collapse:
+ground_collapse_next:
 	exx
 	ld de,00008h
 	add ix,de
 	exx
-	djnz n_collapse
+	djnz ground_collapse_loop
 miss_e:
 	or a
 	ret
@@ -4156,110 +4173,110 @@ w_6c:
 	defw 04cc8h,08cc8h
 w_70:
 	defw 04c38h,08c38h,04c98h,08c98h
-; BD78h. Carry when the cells match. HL adds 0Ch and 4 to bytes 2 and 3. DE is 0810h.
-hit_78:
-	ld a,(ix+000h)
+; BD78h. Carry and its box, when it is in Snake's cell.
+plastic_ground_box:
+	ld a,(ix+laid.place)
 	or a
-	jr z,miss_c
+	jr z,ground_box_none
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,miss_c
+	cp (ix+laid.cell0)
+	jr nz,ground_box_none
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,miss_c
-	ld a,(ix+002h)
+	cp (ix+laid.cell1)
+	jr nz,ground_box_none
+	ld a,(ix+laid.pos_y)
 	add a,00ch
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,004h
 	ld h,a
 	ld de,00810h
 	scf
 	ret
-miss_c:
+ground_box_none:
 	or a
 	ret
-; BDA1h. Carry when the cells match. HL adds 0Ch and 4 to bytes 2 and 3. DE is 0810h.
-hit_a1:
-	ld a,(ix+000h)
+; BDA1h. The same for a mine.
+mine_ground_box:
+	ld a,(ix+laid.place)
 	or a
-	jr z,miss_c
+	jr z,ground_box_none
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,miss_c
+	cp (ix+laid.cell0)
+	jr nz,ground_box_none
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,miss_c
-	ld a,(ix+002h)
+	cp (ix+laid.cell1)
+	jr nz,ground_box_none
+	ld a,(ix+laid.pos_y)
 	add a,00ch
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,004h
 	ld h,a
 	ld de,00810h
 	scf
 	ret
-; BDC8h. Carry when the cells match. HL adds 22h and 9. DE is 0A23h.
-hit_c8:
-	ld a,(ix+000h)
+; BDC8h. The same for the mat.
+camo_ground_box:
+	ld a,(ix+laid.place)
 	or a
-	jr z,miss_c
+	jr z,ground_box_none
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,miss_c
-y_c8:
+	cp (ix+laid.cell0)
+	jr nz,ground_box_none
+camo_ground_box_cell1:
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,miss_c
-	ld a,(ix+002h)
+	cp (ix+laid.cell1)
+	jr nz,ground_box_none
+	ld a,(ix+laid.pos_y)
 	add a,022h
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,009h
 	ld h,a
 	ld de,00a23h
 	scf
 	ret
-; BDEFh. Carry when the cells match. HL adds 10h and 8. DE is 0A12h.
-hit_df:
-	ld a,(ix+000h)
+; BDEFh. The same for an explosion.
+explosion_ground_box:
+	ld a,(ix+explosion.flags)
 	or a
-	jr z,miss_c
+	jr z,ground_box_none
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,miss_c
+	cp (ix+explosion.cell0)
+	jr nz,ground_box_none
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,miss_c
-	ld a,(ix+002h)
+	cp (ix+explosion.cell1)
+	jr nz,ground_box_none
+	ld a,(ix+explosion.pos_y)
 	add a,010h
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+explosion.pos_x)
 	add a,008h
 	ld h,a
 	ld de,00a12h
 	scf
 	ret
-; BE16h. Carry when byte 0 is set. HL adds 10h and 8 to bytes 1 and 2. DE is 0A12h.
-hit_pin:
-	ld a,(ix+000h)
+; BE16h. A pin on this screen.
+pin_ground_box:
+	ld a,(ix+pin.kind)
 	or a
-	jr z,miss_c
-	ld a,(ix+001h)
+	jr z,ground_box_none
+	ld a,(ix+pin.coord_l)
 	add a,010h
 	ld l,a
-	ld a,(ix+002h)
+	ld a,(ix+pin.coord_h)
 	add a,008h
 	ld h,a
 	ld de,00a12h
 	scf
 	ret
-; BE2Dh. The collapse box. Y plus 20h and X plus 10h, and DE is 1020h.
+; BE2Dh. The box of a trap floor.
 collapse_box:
-	ld a,(ix+002h)
+	ld a,(ix+collapse.pos_y)
 	add a,020h
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+collapse.pos_x)
 	add a,010h
 	ld h,a
 	ld de,01020h
@@ -4269,8 +4286,9 @@ collapse_box:
 nc_ret:
 	and a
 	ret
-; BE40h. Screen 8 clears matching actors at shots when bosses is kind 2, bosses+boss.can_hit is set, and bosses+actor.state is below 0Ah.
-scr_8:
+; BE40h. The Metal Gear fight, prison B3 screen 8. Its body stops rounds and the remote
+; missile, and crushes Snake. While can_hit is set and it is not beaten.
+metal_gear_body:
 	ld a,(bosses)
 	cp 002h
 	ret nz
@@ -4283,46 +4301,47 @@ scr_8:
 	ld a,(bosses+actor.state)
 	cp 00ah
 	ret nc
-	call near_y
-	call arm_16
+	call metal_gear_body_kills
+	call metal_gear_foot_blast
 	ld ix,shots
 	ld b,006h
-n_63:
+metal_gear_body_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
-	jr z,sk_63
-	ld b,(ix+005h)
-	ld c,(ix+003h)
-	call pass_6
-	jr nc,sk_63
-	ld (ix+000h),000h
-sk_63:
+	jr z,metal_gear_body_next
+	ld b,(ix+actor.pos_x)
+	ld c,(ix+actor.pos_y)
+	call metal_gear_body_stops
+	jr nc,metal_gear_body_next
+	ld (ix+actor.kind),000h
+metal_gear_body_next:
 	ld bc,00010h
 	add ix,bc
 	pop bc
-	djnz n_63
+	djnz metal_gear_body_loop
 	ret
-; BE82h. Kinds below 3 and kind 6 take the distance test.
-pass_6:
-	ld a,(ix+000h)
-	cp 006h
-	jr z,dist_c
-	cp 003h
-	jr c,dist_c
+; BE82h. Carry when B, C is in its body, for a round or the missile.
+metal_gear_body_stops:
+	ld a,(ix+actor.kind)
+	cp fired_remote
+	jr z,metal_gear_body_at
+	cp fired_grenade
+	jr c,metal_gear_body_at
 	ret
-; BE8Eh. B is pos_x minus 4 and C is pos_y. A hit jumps to 08DBDh.
-near_y:
+; BE8Eh. Snake under it dies.
+metal_gear_body_kills:
 	ld a,(pos_x)
 	sub 004h
 	ld b,a
 	ld a,(pos_y)
 	ld c,a
-	call dist_c
+	call metal_gear_body_at
 	ret nc
 	jp die_begin_07
-; BE9Fh. Measures bosses+actor.pos_y against C. Carry when B falls in the looked-up span.
-dist_c:
+; BE9Fh. Carry when X B and Y C are in its body. Rows of 8 pixels, from
+; metal_gear_body_spans. From row 0Ch down there are only its two legs.
+metal_gear_body_at:
 	ld a,(bosses+actor.pos_y)
 	sub c
 	cp 080h
@@ -4333,22 +4352,22 @@ dist_c:
 	sub 00fh
 	neg
 	cp 00ch
-	jr nc,hi_c
-	ld hl,w_2c
+	jr nc,metal_gear_legs_at
+	ld hl,metal_gear_body_spans
 	call lookup_word
 ; BEBAh. Carry when B minus L is below H.
-cmp_bh:
+metal_gear_body_span:
 	ld a,b
 	sub l
 	cp h
 	ret
-hi_c:
+metal_gear_legs_at:
 	sub 00ch
 	add a,a
 	add a,a
-	ld hl,rec_4c
-; BEC5h. Reads a 4-byte record into DE and HL, then compares B.
-rec_4:
+	ld hl,metal_gear_leg_spans
+; BEC5h. Carry when B is in one of the two spans of a record.
+metal_gear_two_legs:
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -4359,22 +4378,23 @@ rec_4:
 	ld h,(hl)
 	ld l,a
 	push de
-	call cmp_bh
+	call metal_gear_body_span
 	pop hl
 	ret c
-	jr cmp_bh
-; BED8h. When bosses+boss.can_hit and marks are set and marks+mark.field_07 is clear, a hit plays song 48h and counts bosses+actor.hits down.
-arm_16:
+	jr metal_gear_body_span
+; BED8h. Only an explosion at its feet hurts it, by 1: a grenade or a Stinger, from row
+; 0Ah down. At 0 it is beaten.
+metal_gear_foot_blast:
 	ld a,(bosses+boss.can_hit)
 	and a
 	ret z
-	ld a,(marks)
+	ld a,(explosions)
 	and a
 	ret z
-	ld a,(marks+mark.field_07)
+	ld a,(explosions+explosion.how)
 	and a
 	ret nz
-	ld hl,(marks+mark.origin_lo)
+	ld hl,(explosions+explosion.pos_y)
 	ld bc,00808h
 	add hl,bc
 	ld b,h
@@ -4394,29 +4414,29 @@ arm_16:
 	sub 00ah
 	add a,a
 	add a,a
-	ld hl,rec_44
-	call rec_4
+	ld hl,metal_gear_foot_spans
+	call metal_gear_two_legs
 	pop bc
 	ret nc
 	call sfx_damage_low
 	ld hl,bosses+actor.hits
 	dec (hl)
-	jr nz,zero_16
+	jr nz,metal_gear_foot_hurt
 	ld a,00ah
 	ld (bosses+actor.state),a
 	jp clr_46
-zero_16:
+metal_gear_foot_hurt:
 	xor a
 	ld (bosses+boss.can_hit),a
 	ld a,010h
 	ld (bosses+boss.flash),a
 	ret
-w_2c:
+metal_gear_body_spans:
 	defw 05530h,05530h,05030h,04830h,05530h,06030h
 	defw 05530h,04540h,04040h,04040h,04040h,04040h
-rec_44:
+metal_gear_foot_spans:
 	defb 040h,020h,070h,018h,040h,020h,070h,018h
-rec_4c:
+metal_gear_leg_spans:
 	defb 040h,020h,070h,018h,038h,020h,070h,018h
 	defb 038h,018h,070h,020h,040h,008h,078h,018h
 ; BF5Ch. Saves IX and runs the placement tests. Carry refuses the box.
@@ -4527,7 +4547,7 @@ sine_07_b:
 	defw 00080h
 	defw 00042h
 	ret nz
-; BFFAh. HL is D8A4h and it jumps to step_10 plus 2.
+; BFFAh. HL is D8A4h and it jumps to actor_hurt plus 2.
 hl_d4:
 	ld hl,0d8a4h
-	jp step_10+2
+	jp actor_hurt+2

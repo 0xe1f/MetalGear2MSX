@@ -15,7 +15,7 @@ heli_stinger_hit:
 	and a
 	ret z
 	ld a,(shots)
-	cp 005h
+	cp fired_stinger
 	ret nz
 	ld a,(shots+actor.state)
 	cp 003h
@@ -1206,69 +1206,69 @@ jolt_tick:
 	ld hl,jolt_on
 	ld (hl),000h
 	ret
-; A7E9h. Kind minus 1 selects one of the eight handlers. Kind 1 is step_0.
-; Its frame count reaching 4 plays sfx_notice, and phase 0 then calls
-; bc_8418, which arms the mark. The zone 00 fence punch's soldier
-; reached that from state 0Dh.
-kind_a:
-	ld a,(ix+000h)
+; A7E9h. One enemy shot, by kind. Only the question mark, Red Blaster's grenade and the
+; helicopter's round have a step. The others fly straight on.
+enemy_shot_step:
+	ld a,(ix+actor.kind)
 	dec a
 	call dispatch_a
-	defw step_0, step_none, step_1, step_none, step_none, step_none, dec_0c, step_none
-; A800h. The byte at DE picks the frame step. Dispatch kind 0 lands here.
-step_0:
-	call slot_z
+	defw notice_step, enemy_shot_step_none, red_grenade_step, enemy_shot_step_none, enemy_shot_step_none, enemy_shot_step_none, heli_round_step, enemy_shot_step_none
+; A800h. The question mark over a guard who heard a noise. It hops from side to side,
+; four times, 2 frames each. Then sfx_notice, and without an alert he says something
+; (bc_8418). It goes at once when he does something else.
+notice_step:
+	call notice_owner_gone
 	ret z
 	ld a,(de)
 	inc de
 	cp 00ah
-	jr z,step_0a
+	jr z,notice_sleeper
 	cp 003h
 	ld a,(de)
 	ld c,a
-	jr z,step_0_skip2
+	jr z,notice_beret
 	sub 00ah
 	cp 004h
-	jr c,step_0_loop
+	jr c,notice_hop
 	ld a,(phase)
 	dec a
-	jr nz,step_0_skip
+	jr nz,notice_no_alert
 	ld a,c
 	sub 006h
 	cp 002h
-	jr c,step_0_loop
+	jr c,notice_hop
 	ld a,c
 	sub 00ah
 	cp 002h
-	jr c,step_0_loop
-step_0_skip:
+	jr c,notice_hop
+notice_no_alert:
 	ld a,c
 	sub 008h
 	cp 002h
-	jp c,hide_e0
+	jp c,enemy_shot_hide
 	ld a,(phase)
 	and a
-	jp z,bank_04_05.box_out
+	jp z,bank_04_05.enemy_shot_end
 	ld a,c
 	cp 006h
 	ret nc
-	jp bank_04_05.box_out
-step_0_skip2:
+	jp bank_04_05.enemy_shot_end
+notice_beret:
 	sub 004h
 	cp 002h
-	jp nc,bank_04_05.box_out
-step_0_loop:
-	dec (ix+00ch)
+	jp nc,bank_04_05.enemy_shot_end
+notice_hop:
+	dec (ix+enemy_shot.wait)
 	ret nz
-	ld (ix+00ch),002h
-	inc (ix+00dh)
-	ld a,(ix+00dh)
+	ld (ix+enemy_shot.wait),002h
+	inc (ix+enemy_shot.hops)
+	ld a,(ix+enemy_shot.hops)
 	cp 004h
 	ret nz
 	call sfx_notice
 	push ix
-	ld e,(ix+00ah)
-	ld d,(ix+00bh)
+	ld e,(ix+enemy_shot.owner_lo)
+	ld d,(ix+enemy_shot.owner_hi)
 	push de
 	pop ix
 	ld a,(phase)
@@ -1276,181 +1276,185 @@ step_0_loop:
 	call z,bank_04_05.bc_8418
 	pop ix
 ; A86Fh. The kinds with no step.
-step_none:
+enemy_shot_step_none:
 	ret
-; A870h.. A zero byte jumps to 9CA1h. Any other byte joins the frame step.
-step_0a:
+; A870h. A sleeper: it goes when he is awake.
+notice_sleeper:
 	ld a,(de)
 	and a
-	jp z,bank_04_05.box_out
-	jr step_0_loop
-; A877h. Kind 0 at the slot in ix+0Ah calls bank_04_05.box_out and returns zero.
-slot_z:
-	ld e,(ix+00ah)
-	ld d,(ix+00bh)
+	jp z,bank_04_05.enemy_shot_end
+	jr notice_hop
+; A877h. Z when the guard is gone, and it with him.
+notice_owner_gone:
+	ld e,(ix+enemy_shot.owner_lo)
+	ld d,(ix+enemy_shot.owner_hi)
 	ld a,(de)
 	and a
 	ret nz
-	call bank_04_05.box_out
+	call bank_04_05.enemy_shot_end
 	xor a
 	ret
-; A885h. State 0 grows the delta until the frame is within 10h, then calls 6A44h. Any other state ends through bank_04_05.drop_actor when the timer hits 0.
-step_1:
-	ld a,(ix+001h)
+; A885h. It falls until it is within 10h of land_y. Then it lies there and explodes for
+; 10h frames.
+red_grenade_step:
+	ld a,(ix+actor.state)
 	and a
-	jr nz,step_1_skip2
-	call tog_0f
-	ld a,(ix+003h)
-	sub (ix+00dh)
+	jr nz,red_grenade_bursting
+	call red_grenade_blink
+	ld a,(ix+actor.pos_y)
+	sub (ix+grenade.land_y)
 	cp 010h
-	jr c,step_1_skip
-	ld h,(ix+007h)
-	ld l,(ix+006h)
+	jr c,red_grenade_burst
+	ld h,(ix+actor.dpos0)
+	ld l,(ix+actor.dpos_y_frac)
 	ld de,00c0h
 	add hl,de
-	ld (ix+007h),h
-	ld (ix+006h),l
+	ld (ix+actor.dpos0),h
+	ld (ix+actor.dpos_y_frac),l
 	ret
-step_1_skip:
-	inc (ix+001h)
-	ld (ix+00ch),010h
-	ld (ix+00fh),002h
+red_grenade_burst:
+	inc (ix+actor.state)
+	ld (ix+enemy_shot.wait),010h
+	ld (ix+enemy_shot.picture),002h
 	xor a
-	ld (ix+007h),a
-	ld (ix+006h),a
-	ld (ix+009h),a
-	ld (ix+008h),a
-	jp stub_14
-step_1_skip2:
-	call tog_0f
+	ld (ix+actor.dpos0),a
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+actor.dpos1),a
+	ld (ix+actor.dpos_x_frac),a
+	jp sfx_explosion
+red_grenade_bursting:
+	call red_grenade_blink
 	ret nz
-	jp bank_04_05.drop_actor
-; A8CBh. Counts ix+0Ch down. Every even count flips bit 0 of ix+0Fh.
-tog_0f:
-	dec (ix+00ch)
+	jp bank_04_05.enemy_shot_drop
+; A8CBh. Counts wait down, and changes the picture every other frame.
+red_grenade_blink:
+	dec (ix+enemy_shot.wait)
 	ret z
-	ld a,(ix+00ch)
+	ld a,(ix+enemy_shot.wait)
 	and 001h
 	ret nz
-	ld a,(ix+00fh)
+	ld a,(ix+enemy_shot.picture)
 	rra
 	ccf
 	rla
-	ld (ix+00fh),a
+	ld (ix+enemy_shot.picture),a
 	or 001h
 	ret
-; A8E1h. Counts ix+0Ch down and jumps to bank_04_05.drop_actor at 0.
-dec_0c:
-	dec (ix+00ch)
+; A8E1h. It is gone after 6 frames.
+heli_round_step:
+	dec (ix+enemy_shot.wait)
 	ret nz
-	jp bank_04_05.drop_actor
-; A8E8h. Fills an iy slot of kind 3 from the position minus 10h.
-spawn_3:
-	call stub_0e
+	jp bank_04_05.enemy_shot_drop
+; A8E8h. Red Blaster's grenade, from his hand toward the Y where Snake stands. It takes
+; two sprites.
+red_grenade_new:
+	call sfx_throw
 	ld (hl),001h
 	inc hl
 	ld (hl),001h
-	ld (iy+00eh),c
+	ld (iy+enemy_shot.slot),c
 	ld a,(pos_y)
 	sub 010h
-	ld (iy+00dh),a
-	ld (iy+008h),030h
-	ld (iy+007h),0feh
-	ld (iy+000h),003h
-	ld a,(ix+003h)
+	ld (iy+grenade.land_y),a
+	ld (iy+actor.dpos_x_frac),030h
+	ld (iy+actor.dpos0),0feh
+	ld (iy+actor.kind),enemy_grenade
+	ld a,(ix+actor.pos_y)
 	sub 010h
-	ld (iy+003h),a
-	ld a,(ix+005h)
+	ld (iy+actor.pos_y),a
+	ld a,(ix+actor.pos_x)
 	sub 010h
-	ld (iy+005h),a
+	ld (iy+actor.pos_x),a
 	ld a,007h
 	push bc
-	call bank_04_05.fill_pat
+	call bank_04_05.enemy_shot_color
 	pop bc
 	inc c
 	ld a,048h
-	jp bank_04_05.fill_pat
-; A924h. Fills an iy slot of kind 7 from the word at scratch+6.
-spawn_7:
+	jp bank_04_05.enemy_shot_color
+; A924h. One round of the helicopter's burst, where the burst has got to.
+heli_round_new:
 	call stub_43
 	ld (hl),001h
-	ld (iy+00eh),c
-	ld (iy+000h),007h
-	ld (iy+00ch),006h
+	ld (iy+enemy_shot.slot),c
+	ld (iy+actor.kind),enemy_heli_round
+	ld (iy+enemy_shot.wait),006h
 	ld hl,(scratch+6)
-	ld (iy+003h),h
-	ld (iy+005h),l
+	ld (iy+actor.pos_y),h
+	ld (iy+actor.pos_x),l
 	ld a,007h
-	jp bank_04_05.fill_pat
-; A942h. The low two bits of ix+0Dh, after a rotate, select the word stored at shot_offset.
-word_43:
-	ld a,(ix+00dh)
+	jp bank_04_05.enemy_shot_color
+; A942h. From a guard to the mouth of his gun, by the way he looks, into shot_offset.
+gun_offset:
+	ld a,(ix+actor.frame)
 	rrca
 	and 003h
-	ld hl,word_43_tab
+	ld hl,gun_offsets
 	call lookup_word
 	ld (shot_offset),hl
 	ret
-word_43_tab:
+gun_offsets:
 	defw 00e8h, 00f0h, 0fae8h, 05eah
-; A95Ah. The low three bits of ix+0Dh select the word stored at shot_offset.
-word_7:
-	ld a,(ix+00dh)
+; A95Ah. The same for Predator, by his frame.
+predator_gun_offset:
+	ld a,(ix+actor.frame)
 	and 007h
-	ld hl,word_7_tab
+	ld hl,predator_gun_offsets
 	call lookup_word
 	ld (shot_offset),hl
 	ret
-word_7_tab:
+predator_gun_offsets:
 	defw 04eah, 0fc06h, 0f2feh, 0efeh, 0f2f8h, 0ef8h, 0f202h, 0e02h
-; A979h. Kind 3, 1, 5, and 7 each place a sprite. Other kinds use 9CB7h.
-spr_ix:
-	ld a,(ix+000h)
+; A979h. The sprites of one enemy shot. What Black Color throws has pattern B8h, the
+; round of a guard or a boss 18h. The helicopter's is F0h, then F4h.
+enemy_shot_draw:
+	ld a,(ix+actor.kind)
 	cp 003h
-	jr z,spr_ix_skip
+	jr z,red_grenade_draw
 	dec a
-	jp z,spr_de_skip2
-	call bank_04_05.timer_dc
-	ld a,(ix+000h)
+	jp z,notice_draw
+	call bank_04_05.enemy_shot_sprite
+	ld a,(ix+actor.kind)
 	cp 005h
 	ld c,0b8h
-	jp z,spr_de
+	jp z,enemy_shot_put
 	cp 007h
 	ld c,018h
-	jp nz,spr_de
+	jp nz,enemy_shot_put
 	ld de,0fef8h
-	ld a,(ix+00ch)
+	ld a,(ix+enemy_shot.wait)
 	cp 004h
 	ld c,0f0h
-	jp nc,spr_de_skip
+	jp nc,enemy_shot_put_at
 	ld c,0f4h
-	jp spr_de_skip
-spr_ix_skip:
-	ld a,(ix+00fh)
-	ld hl,spr_ix_offs
+	jp enemy_shot_put_at
+red_grenade_draw:
+	ld a,(ix+enemy_shot.picture)
+	ld hl,red_grenade_pictures
 	call add_hl_a
 	ld c,(hl)
-	call bank_04_05.timer_dc
+	call bank_04_05.enemy_shot_sprite
 	ld b,002h
-spr_ix_loop:
-	call spr_de
+red_grenade_draw_loop:
+	call enemy_shot_put
 	inc c
 	inc c
 	inc c
 	inc c
-	djnz spr_ix_loop
+	djnz red_grenade_draw_loop
 	ret
-spr_ix_offs:
+red_grenade_pictures:
 	defb 080h,088h,030h,038h
-; A9C7h. Adds D to pos_y and E to pos_x and stores C in the sprite record.
-spr_de:
+; A9C7h. One sprite with pattern C at its place.
+enemy_shot_put:
 	ld de,0000h
-spr_de_skip:
-	ld a,(ix+003h)
+; The same, D and E off.
+enemy_shot_put_at:
+	ld a,(ix+actor.pos_y)
 	add a,d
 	ld (hl),a
 	inc hl
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	add a,e
 	ld (hl),a
 	inc hl
@@ -1458,21 +1462,23 @@ spr_de_skip:
 	inc hl
 	inc hl
 	ret
-spr_de_skip2:
-	ld a,(ix+00dh)
+; The question mark, pattern E0h, over the guard: left, middle, right, middle. Not at
+; the edge of the screen.
+notice_draw:
+	ld a,(ix+enemy_shot.hops)
 	and 003h
 	ld bc,0f0e0h
-	jr z,spr_de_skip3
+	jr z,notice_draw_go
 	ld b,008h
 	rra
-	jr nc,spr_de_skip3
+	jr nc,notice_draw_go
 	ld bc,0fcd8h
-spr_de_skip3:
+notice_draw_go:
 	ld d,0e0h
 	push de
-	call bank_04_05.timer_dc
-	ld e,(ix+00ah)
-	ld d,(ix+00bh)
+	call bank_04_05.enemy_shot_sprite
+	ld e,(ix+enemy_shot.owner_lo)
+	ld d,(ix+enemy_shot.owner_hi)
 	inc de
 	inc de
 	inc de
@@ -1481,9 +1487,9 @@ spr_de_skip3:
 	ld c,a
 	add a,008h
 	cp 0b8h
-	jr c,spr_de_skip4
+	jr c,notice_draw_x
 	ld c,0e0h
-spr_de_skip4:
+notice_draw_x:
 	ld (hl),c
 	inc de
 	inc de
@@ -1491,20 +1497,20 @@ spr_de_skip4:
 	add a,b
 	ld b,a
 	cp 0b8h
-	jr c,spr_de_skip5
+	jr c,notice_draw_end
 	ld (hl),0e0h
-spr_de_skip5:
+notice_draw_end:
 	inc hl
 	ld (hl),b
 	inc hl
 	pop af
 	ld (hl),a
 	ret
-; AA18h. Clears the kind, hides the sprite, and clears the actor_flags byte for that slot.
-clr_kind:
-	ld c,(ix+000h)
-	ld (ix+000h),000h
-	call hide_e0
+; AA18h. The slot and its sprites are free again.
+enemy_shot_clear:
+	ld c,(ix+actor.kind)
+	ld (ix+actor.kind),000h
+	call enemy_shot_hide
 	ld hl,actor_flags
 	ld a,b
 	call add_hl_a
@@ -1515,12 +1521,12 @@ clr_kind:
 	inc hl
 	ld (hl),000h
 	ret
-; AA33h. Writes E0h into the sprite record and into pos_y.
-hide_e0:
-	call bank_04_05.timer_dc
-	ld b,(ix+00eh)
+; AA33h. Off the screen, Y E0h.
+enemy_shot_hide:
+	call bank_04_05.enemy_shot_sprite
+	ld b,(ix+enemy_shot.slot)
 	ld d,0e0h
-	ld (ix+003h),d
+	ld (ix+actor.pos_y),d
 	ld (hl),d
 	ld a,c
 	cp 003h
@@ -1862,7 +1868,7 @@ bubbles_tick:
 	ld ix,bubbles
 	ld b,008h
 bubbles_tick_loop:
-	ld a,(ix+000h)
+	ld a,(ix+bubble.on)
 	or a
 	jr z,bubbles_tick_next
 	push bc
@@ -2490,7 +2496,7 @@ password_keys_row:
 	ret
 ; B14Eh. Dispatches on (ix+0) minus 1. Eleven handlers.
 boss_story:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	dec a
 	call dispatch_a
 	defw mark_heli_end, mark_metal_gear_end, mark_black_color_end, mark_running_man_end, mark_night_sight_end, mark_red_blaster_end, mark_predator_end
@@ -2743,17 +2749,17 @@ map_c:
 ; B2CEh. Four step words. The low byte steps L and the high byte steps H.
 step_4:
 	defw 0fe00h, 00200h, 000feh, 00002h
-; B2D6h. Clears the six enemy_shots slots, marks boss_debris_on, copies the six records, and jumps to 051E0h.
-seed_46:
+; B2D6h. The helicopter is beaten. Six pieces take the place of the enemy shots.
+heli_debris_start:
 	ld hl,enemy_shots
 	ld bc,005fh
 	call fill_byte
 	ld a,001h
 	ld (boss_debris_on),a
 	ld de,enemy_shots
-	ld hl,trip_6
+	ld hl,heli_debris_pieces
 	ld b,006h
-seed_n:
+heli_debris_start_loop:
 	push de
 	push bc
 	ld a,001h
@@ -2767,75 +2773,75 @@ seed_n:
 	pop de
 	ld a,010h
 	call add_de_a
-	djnz seed_n
+	djnz heli_debris_start_loop
 	ld hl,sprite_color+0a0h
-	ld de,blk_da
+	ld de,heli_debris_colors
 	jp unpack
-; B30Bh. Six 3-byte records copied into the enemy_shots slots.
-trip_6:
+; B30Bh. For each piece X, its speed and its frames. All start at Y 0.
+heli_debris_pieces:
 	defb 020h,008h,010h,038h,005h,013h,050h,00eh
 	defb 008h,068h,009h,00eh,080h,00ch,005h,098h
 	defb 00bh,00ch
-; B31Dh. When a enemy_shots slot is live, steps the six and returns carry.
-run_46:
-	call any_46
+; B31Dh. Carry while pieces fall.
+heli_debris_run:
+	call heli_debris_any
 	ret nc
-	call step_6
-hit_c:
+	call heli_debris_step
+heli_debris_yes:
 	scf
 	ret
-; B326h. Carry when a enemy_shots kind is set. All six empty clears boss_debris_on.
-any_46:
+; B326h. Carry when one is left. Without any, boss_debris_on is cleared.
+heli_debris_any:
 	ld hl,enemy_shots
 	ld b,006h
-six_n:
+heli_debris_any_loop:
 	ld a,(hl)
 	and a
-	jr nz,hit_c
+	jr nz,heli_debris_yes
 	ld a,010h
 	call add_hl_a
-	djnz six_n
+	djnz heli_debris_any_loop
 	xor a
 	ld (boss_debris_on),a
 	ret
-; B33Bh. Steps each live enemy_shots slot and writes its two sprites.
-step_6:
+; B33Bh. Moves and draws the six.
+heli_debris_step:
 	ld ix,enemy_shots
 	ld bc,00600h
-six_i:
-	ld a,(ix+000h)
+heli_debris_step_loop:
+	ld a,(ix+debris.on)
 	and a
-	jr z,slot_on
-	call dec_pf
-	call spr_2
-slot_on:
+	jr z,heli_debris_step_next
+	call heli_debris_fall
+	call heli_debris_draw
+heli_debris_step_next:
 	ld de,0010h
 	add ix,de
 	inc c
-	djnz six_i
+	djnz heli_debris_step_loop
 	ret
-; B357h. The first slot calls stub_54 when pos_x_frac is 4. Hitting 0 clears kind. Otherwise state gains pos_y.
-dec_pf:
+; B357h. 4 frames before the first piece is gone comes song 54h.
+heli_debris_fall:
 	push ix
 	pop hl
 	ld de,enemy_shots
 	call DCOMPR
-	jr nz,dec_go
-	ld a,(ix+004h)
+	jr nz,heli_debris_fall_go
+	ld a,(ix+debris.left)
 	cp 004h
 	call z,stub_54
-dec_go:
-	dec (ix+004h)
-	jr z,clr_k
-	ld a,(ix+001h)
-	add a,(ix+003h)
-	ld (ix+001h),a
+heli_debris_fall_go:
+	dec (ix+debris.left)
+	jr z,heli_debris_gone
+	ld a,(ix+debris.pos_y)
+	add a,(ix+debris.fall)
+	ld (ix+debris.pos_y),a
 	ret
-clr_k:
-	ld (ix+000h),000h
+heli_debris_gone:
+	ld (ix+debris.on),000h
 	ret
-; B37Eh. Writes state, pos_y_frac, and a pattern at DC28h + C*8, and again four bytes later with the pattern plus 4.
-spr_2:
+; B37Eh. Two sprites, one over the other.
+heli_debris_draw:
 	ld a,c
 	add a,a
 	add a,a
@@ -2846,19 +2852,19 @@ spr_2:
 	ld a,l
 	add a,004h
 	ld e,a
-	ld a,(ix+001h)
+	ld a,(ix+debris.pos_y)
 	ld (hl),a
 	ld (de),a
 	inc hl
 	inc de
-	ld a,(ix+002h)
+	ld a,(ix+debris.pos_x)
 	ld (hl),a
 	ld (de),a
 	inc hl
 	inc de
 	ld a,c
 	push hl
-	ld hl,pat_6
+	ld hl,heli_debris_pictures
 	call add_hl_a
 	ld a,(hl)
 	pop hl
@@ -2866,11 +2872,11 @@ spr_2:
 	add a,004h
 	ld (de),a
 	ret
-; B3AAh. Pattern byte for each of the six slots.
-pat_6:
+; B3AAh. A pattern for each piece.
+heli_debris_pictures:
 	defb 040h,050h,060h,058h,048h,040h
-; B3B0h. Stream passed to 051E0h.
-blk_da:
+; B3B0h. Their colors, for unpack.
+heli_debris_colors:
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
@@ -3070,37 +3076,38 @@ ph_nz:
 ; B552h. Four pager and screen pairs.
 pairs_4:
 	defb 004h,005h,007h,008h,00ah,00bh,00ch,007h
-; B55Ah. Walks the 18h actors at CE00h. Skips an empty kind, a kind of 10h or more, and kind bit 7. bank_04_05.save_b9dc returning carry skips the slot. kind_guard_sleep with state 0 is skipped. bank_04_05.actor_cell returning zero sets carry.
-scan_ce:
+; B55Ah. Carry when a guard is on Snake's screen: a kind below 10h, not one an alert
+; sent, in the same kind of place, and not a sleeper who still sleeps.
+guard_on_screen:
 	push ix
 	ld ix,actors
 	ld b,018h
-ce_n:
-	ld a,(ix+000h)
+guard_on_screen_loop:
+	ld a,(ix+actor.kind)
 	and a
-	jr z,ce_sk
+	jr z,guard_on_screen_next
 	cp 010h
-	jr nc,ce_sk
+	jr nc,guard_on_screen_next
 	rla
-	jr c,ce_sk
+	jr c,guard_on_screen_next
 	call bank_04_05.save_b9dc
-	jr c,ce_sk
-	ld a,(ix+000h)
+	jr c,guard_on_screen_next
+	ld a,(ix+actor.kind)
 	cp kind_guard_sleep
-	jr nz,ce_0a
-	ld a,(ix+001h)
+	jr nz,guard_on_screen_cell
+	ld a,(ix+actor.state)
 	and a
-	jr z,ce_sk
-ce_0a:
+	jr z,guard_on_screen_next
+guard_on_screen_cell:
 	call bank_04_05.actor_cell
 	scf
-	jr z,ce_out
-ce_sk:
+	jr z,guard_on_screen_end
+guard_on_screen_next:
 	ld de,00040h
 	add ix,de
-	djnz ce_n
+	djnz guard_on_screen_loop
 	or a
-ce_out:
+guard_on_screen_end:
 	pop ix
 	ret
 ; B592h. Phase 1, 2, and 3 pass that record to 08E40h. Any other phase indexes 10h-byte records by field 19h, except a field of 3 or more whose kind is not 3, which clears the four dpos bytes. frame becomes C times 2. C is 0 up, 1 down, 2 left, 3 right, from anim_recs.

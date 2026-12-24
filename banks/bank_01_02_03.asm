@@ -718,10 +718,10 @@ span_seq:
 	ld (seq_id),a
 back_0b:
 	jp after_123_a000_0b
-; 6424h.. Call bank_07.scan_all under bank 07 and return through bank 0B.
-scan_all_0b:
+; 6424h.. Call bank_07.ground_taken under bank 07 and return through bank 0B.
+ground_taken_0b:
 	call after_123_a000_07
-	call bank_07.scan_all
+	call bank_07.ground_taken
 	jr back_0b
 ; 642Ch. discard_mode clear returns. busy set returns. burn_wait counts down
 ; from 10h, then player_health. At 0, store 0140h at death_wait_left. seq_id 0 stores
@@ -1622,10 +1622,9 @@ sfx_punch:
 sfx_blocked:
 	ld a,00ah
 	jr stub_jp1
-; 6A1Dh. Song 0Bh. step_0 plays it when a kind 1 soldier's frame
-; reaches 4. Phase 0 then arms the mark through bc_8418. The fence
-; punch's soldier did this from state 0Dh, and seq_id stayed 9 while
-; the mark counted down.
+; 6A1Dh. Song 0Bh. notice_step plays it when the question mark over
+; a guard has hopped four times. Without an alert he then says something
+; (bc_8418).
 sfx_notice:
 	ld a,00bh
 	jr stub_jp1
@@ -1642,12 +1641,12 @@ sfx_grating:
 sfx_shot:
 	ld a,00dh
 	jr stub_jp1
-; 6A29h. A is 0Eh.
-stub_0e:
+; 6A29h. Song 0Eh. A grenade is thrown, by Snake or by Red Blaster.
+sfx_throw:
 	ld a,00eh
 	jr stub_jp1
 ; 6A2Dh. Song 0Fh. clear_k3 plays it when an actor is removed.
-; step_10 reaches that once hits hits 0. ix_10 reaches the same
+; actor_hurt reaches that once hits hits 0. actor_kill reaches the same
 ; call without counting hits. heli_shot_kills jumps here when it clears
 ; one of three cutscene slots.
 sfx_knockout:
@@ -1673,16 +1672,18 @@ sfx_pickup:
 sfx_crouch:
 	ld a,012h
 	jr stub_jp1
-; 6A40h. Song 13h. step_10 plays it when hits is counted down.
+; 6A40h. Song 13h. actor_hurt plays it when hits is counted down.
 sfx_hit:
 	ld a,013h
 	jr stub_jp1
-; 6A44h. A is 14h.
-stub_14:
+; 6A44h. Song 14h. An explosion on Snake's screen, Red Blaster's grenade, one Ultrabox
+; beaten, and Big Boss catching fire.
+sfx_explosion:
 	ld a,014h
 	jr stub_jp1
-; 6A48h. A is 15h.
-stub_15:
+; 6A48h. Song 15h. An explosion on a screen next to Snake's, Metal Gear's missile at the
+; edge, and a naval mine.
+sfx_explosion_2:
 	ld a,015h
 	jr stub_jp1
 ; 6A4Ch. Song 16h. A door starting to slide: elevator steps 3 and 5,
@@ -1707,7 +1708,7 @@ sfx_elev_stop:
 sfx_elev_slow:
 	ld a,019h
 	jr stub_jp1
-; 6A5Ch. Song 1Ah. open_slot plays it for a shot whose kind is not 5,
+; 6A5Ch. Song 1Ah. guard_fire plays it for a shot whose kind is not 5,
 ; unless the actor at bosses is kind 2 or 5. State 2 on the floor-2
 ; soldier armed a kind-4 shot at enemy_shots and took this path.
 sfx_gunfire:
@@ -1732,7 +1733,7 @@ stub_jp1:
 stub_04:
 	ld a,004h
 	jr stub_jp1
-; 6A6Fh. Song 1Dh. open_slot plays it instead of sfx_gunfire while the
+; 6A6Fh. Song 1Dh. guard_fire plays it instead of sfx_gunfire while the
 ; bosses kind is 2. That load is prison B3 (boss_load_prison_b3). Kind 2's kind-1
 ; handler is the scroll machine, and scroll_09_wait plays this when it
 ; starts a metal_gear_shots object, after screen 08h. Zone 0Ah loads kind 7
@@ -1758,8 +1759,8 @@ stub_1f:
 sfx_sand:
 	ld a,020h
 	jr stub_jp1
-; 6A7Fh. A is 21h.
-stub_21:
+; 6A7Fh. Song 21h. The remote missile and the Stinger leave.
+sfx_missile:
 	ld a,021h
 	jr stub_jp1
 ; 6A83h. Song 22h. menu_close plays it for a chosen item. discard_weapon
@@ -1939,7 +1940,7 @@ stub_3e:
 stub_05:
 	ld a,005h
 	jr stub_jp2
-; 6B16h. Song 40h. do_dc plays it when a hit lands on the player.
+; 6B16h. Song 40h. hurt plays it when a hit lands on the player.
 sfx_hurt:
 	ld a,040h
 	jr stub_jp2
@@ -2222,7 +2223,7 @@ sfx_heli_far:
 ; then flashes the sprite in palette 07h, white in the common field
 ; palettes. Below the threshold the same hit plays song 4Eh and flashes
 ; palette 0Ah, red in those palettes. A killing hit plays neither.
-; arm_16 and heli_stinger_hit play this on every non-final hit of the bosses+actor.hits
+; metal_gear_foot_blast and heli_stinger_hit play this on every non-final hit of the bosses+actor.hits
 ; counter, with no threshold.
 ; Was stub_48.
 sfx_damage_low:
@@ -4138,7 +4139,7 @@ live_no_box:
 	xor a
 	ld (door_used),a
 	call step_slots
-	call walk_marks
+	call explosions_walk
 	call tick_log
 	call page_a000_0e
 	call bank_0e.sonar_tick
@@ -4158,16 +4159,16 @@ live_no_box:
 	call page_123
 	call call_roadblock_hit
 	call page_a000_07
-	call bank_07.scan_41
+	call bank_07.hits_scan
 	call page_a000_06
 	call bank_06.heli_stinger_hit
 	call page_123
 	call radar_pass_far
 	call page_a000_0b
-	call bank_0b.spr_cb
+	call bank_0b.weapon_sprites
 	call bank_0b.id_one
 	call page_123
-	call mark_spr
+	call explosions_sprites
 	call draw_followers
 	call actors_draw_far
 	call page_pair_04
@@ -4214,7 +4215,7 @@ live_no_box:
 	or a
 	jr nz,seq_ok
 	call bank_0b.camo_mat_redraw
-	call bank_0b.show_cc
+	call bank_0b.plastics_redraw
 seq_ok:
 	call page_123
 id_ok:
@@ -4243,28 +4244,28 @@ scr_go:
 	xor a
 	ld (door_used),a
 	call step_slots
-	call walk_marks
+	call explosions_walk
 	call page_pair_04
 	call bank_04_05.enemy_shots_walk
 	call page_a000_0e
 	call bank_0e.mg_shots_walk
 	call after_123_a000_0b
-	call bank_0b.spr_cb
+	call bank_0b.weapon_sprites
 	call page_123
-	call mark_spr
+	call explosions_sprites
 	ld a,(edge_id)
 	or a
 	jr nz,edge_ok
 	call page_a000_07
-	call bank_07.hit_46
-	call bank_07.d8_4
+	call bank_07.enemy_shots_hit
+	call bank_07.snake_meets_bosses
 	call bank_07.mines_touch
-	call bank_07.df_8
-	call bank_07.pg_12
+	call bank_07.explosions_hit_snake
+	call bank_07.flame_hits_bosses
 	call bank_07.mg_shots_hit
-	call bank_07.df_d8
-	call bank_07.scr_02
-	call bank_07.scr_8
+	call bank_07.explosions_hit_bosses
+	call bank_07.grey_fox_punch_hits
+	call bank_07.metal_gear_body
 	call page_123
 edge_ok:
 	call walk_pins
@@ -4371,10 +4372,10 @@ clear_pages_04:
 run_stub_04:
 	call run_stub
 	jr pair04_jp
-; 7A17h. Call place_mark with banks 1-3 mapped, and return through pair 04.
+; 7A17h. Call explode with banks 1-3 mapped, and return through pair 04.
 place_mark_04:
 	call page_123
-	call place_mark
+	call explode
 	jr pair04_jp
 ; 7A1Fh. Call colors_id with banks 1-3 mapped, and return through pair 04.
 colors_id_04:
@@ -4507,10 +4508,10 @@ pin_04:
 	call page_123
 	call try_pin
 	jr ret_04
-; 7AC8h. Page pair 04, call bank_04_05.box_out, and return through banks 1-3 and bank 07.
-box_out_07:
+; 7AC8h. Page pair 04, call bank_04_05.enemy_shot_end, and return through banks 1-3 and bank 07.
+enemy_shot_end_07:
 	call page_pair_04
-	call bank_04_05.box_out
+	call bank_04_05.enemy_shot_end
 	jr a07_jp
 ; 7AD0h. Page pair 04, call bank_04_05.phase_end, and return through banks 1-3 and bank 07.
 phase_end_07:
@@ -4548,12 +4549,12 @@ pos_m8_07:
 	call page_pair_04
 	call bank_04_05.pos_m8
 	jr a07_jp
-; 7B09h. Map pair 04 and bank 0E, call bank_0e.out_3_skip, and return through banks 1-3
+; 7B09h. Map pair 04 and bank 0E, call bank_0e.mg_shot_burst, and return through banks 1-3
 ; and bank 07.
 out_3_skip_07:
 	call after_123_pair_04
 	call page_a000_0e
-	call bank_0e.out_3_skip
+	call bank_0e.mg_shot_burst
 	jr a07_jp
 ; 7B14h. Page pair 0D, call bank_0d.fade_out_begin, and return through banks 1-3 and bank 0B.
 fade_out_begin_0b:
@@ -5374,7 +5375,7 @@ frame_fa7:
 	call page_123
 	call call_roadblock_hit
 	call page_a000_0b
-	call bank_0b.spr_cb
+	call bank_0b.weapon_sprites
 	call bank_0b.id_one
 	call bank_0b.trash_redraw
 	call bank_0b.pusher_draw
@@ -5427,7 +5428,7 @@ held_handlers:
 	defw held_ret                ; weapon_empty13
 	defw held_ret                ; the last weapon_recs slot, the suppressor
 ; 8028h. A is the kind of the shots slot at IX, index base 1. One frame of a
-; shot in flight. shot_step_0b calls it from shot_slot.
+; shot in flight. shot_step_0b calls it from shot_run.
 shot_step:
 	dec a
 	call dispatch_a
@@ -6837,7 +6838,7 @@ near_take:
 	ld a,b
 	ld (near_id),a
 	push af
-	call clear_marks
+	call shots_clear
 	call phase_refresh
 	call draw_dd00
 	ld a,(pos_y)
@@ -6912,17 +6913,17 @@ back_pos:
 	ld a,(guards_here)
 	ld (truck_guards_left),a
 	ld (truck_exit_pos),de
-	call clear_marks
+	call shots_clear
 	ld c,002h
-	call clr_c_far
+	call laid_forget_far
 	call show_list_go
 	call hide_sprites
 	jp rebuild_1
-; 8982h. Store 0 at gas_cloud_on. Zero 40h bytes at marks and 60h at shots.
-clear_marks:
+; 8982h. Store 0 at gas_cloud_on. Zero 40h bytes at explosions and 60h at shots.
+shots_clear:
 	xor a
 	ld (gas_cloud_on),a
-	ld hl,marks
+	ld hl,explosions
 	ld bc,0003fh
 	call fill_byte
 	ld hl,shots
@@ -7180,10 +7181,10 @@ shot_stinger_far:
 	call page_a000_0b
 	call bank_0b.shot_stinger
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.from_ee, and return through banks 1-3.
-from_ee_far:
+; Page bank 0B at A000h, call bank_0b.camo_mat_lift, and return through banks 1-3.
+camo_mat_lift_far:
 	call page_a000_0b
-	call bank_0b.from_ee
+	call bank_0b.camo_mat_lift
 	jr ret_123
 ; Page bank 09 at A000h, call bank_09.scan_a, and return through banks 1-3.
 scan_a_far:
@@ -7226,10 +7227,10 @@ plastic_tick_far:
 	call page_a000_0b
 	call bank_0b.plastic_tick
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.bump_st, and return through banks 1-3.
-bump_st_far:
+; Page bank 0B at A000h, call bank_0b.mine_new_step, and return through banks 1-3.
+mine_new_step_far:
 	call page_a000_0b
-	call bank_0b.bump_st
+	call bank_0b.mine_new_step
 	jr ret_123
 ; jt_a216 handler act_enter. Page bank 0B at bank_0b.step_48, call step_48, and return through banks 1-3.
 step_48_far:
@@ -7266,15 +7267,15 @@ box_hit_far:
 	call page_a000_07
 	call bank_07.box_hit
 	jr ret_123
-; Page banks 1-3, then bank 07 at A000h. Call bank_07.ce_70 and return through banks 1-3.
+; Page banks 1-3, then bank 07 at A000h. Call bank_07.punch_hits_actors and return through banks 1-3.
 ce_70_far:
 	call after_123_a000_07
-	call bank_07.ce_70
+	call bank_07.punch_hits_actors
 	jr ret_123b
-; Page banks 1-3, then bank 07 at A000h. Call bank_07.d8_70 and return through banks 1-3.
+; Page banks 1-3, then bank 07 at A000h. Call bank_07.punch_hits_bosses and return through banks 1-3.
 d8_70_far:
 	call after_123_a000_07
-	call bank_07.d8_70
+	call bank_07.punch_hits_bosses
 	jr ret_123b
 ; Page banks 1-3, then bank 07 at A000h. Call bank_07.add_43 and return through banks 1-3.
 ; Bit 0 of pin.coord_l clear takes this path.
@@ -7288,10 +7289,10 @@ ply_box_far:
 	call after_123_a000_07
 	call bank_07.ply_box
 	jr ret_123b
-; Page bank 0B at A000h, call bank_0b.clr_c, and return through banks 1-3.
-clr_c_far:
+; Page bank 0B at A000h, call bank_0b.laid_forget, and return through banks 1-3.
+laid_forget_far:
 	call page_a000_0b
-	call bank_0b.clr_c
+	call bank_0b.laid_forget
 ret_123b:
 	jp page_123
 ; Page bank 0A, call roadblock_hit (bank_0a.roadblock_hit) and the colour cycle at bank_0a.laser_fence_tick, and return through banks 1-3.
@@ -7539,10 +7540,10 @@ set_pager_0f:
 run_stub_0f_b:
 	call run_stub
 	jr ret_0f
-; Page bank 0B at A000h, call bank_0b.clr_c, and return through banks 1-3 and bank 0F.
-clr_c_0f:
+; Page bank 0B at A000h, call bank_0b.laid_forget, and return through banks 1-3 and bank 0F.
+laid_forget_0f:
 	call page_a000_0b
-	call bank_0b.clr_c
+	call bank_0b.laid_forget
 	jr ret_0f
 ; Page bank 0A at A000h, call bank_0a.hud_weapon_draw, and return through banks 1-3 and bank 0F.
 call_hud_weapon_draw:
@@ -7577,10 +7578,10 @@ add_0107_07:
 set_pager_07:
 	call set_pager
 	jr ret_07a
-; Page bank 0B at A000h, call bank_0b.from_ee, then page banks 1-3 and return through bank 07.
-from_ee_07:
+; Page bank 0B at A000h, call bank_0b.camo_mat_lift, then page banks 1-3 and return through bank 07.
+camo_mat_lift_07:
 	call page_a000_0b
-	call bank_0b.from_ee
+	call bank_0b.camo_mat_lift
 	jr ret_07a
 ; Call weapon_put_back with banks 1-3 mapped, then page them again and return through bank 07.
 weapon_put_back_07:
@@ -7592,10 +7593,10 @@ call_heal_auto_07:
 	call page_a000_0a
 	call bank_0a.heal_auto
 	jr ret_07a
-; Call place_mark_de with banks 1-3 mapped, then page them again and return through bank 07.
-place_mark_de_07:
+; Call explode_at with banks 1-3 mapped, then page them again and return through bank 07.
+explode_at_07:
 	call page_123
-	call place_mark_de
+	call explode_at
 	jr ret_07a
 ; Call die_begin with banks 1-3 mapped, then page them again and return through bank 07.
 die_begin_07:
@@ -7617,10 +7618,10 @@ id_lim_07:
 	call page_123
 	call id_lim
 	jr ret_07a
-; Page bank 0B at A000h, call bank_0b.clr_c, then page banks 1-3 and return through bank 07.
-clr_c_07:
+; Page bank 0B at A000h, call bank_0b.laid_forget, then page banks 1-3 and return through bank 07.
+laid_forget_07:
 	call page_a000_0b
-	call bank_0b.clr_c
+	call bank_0b.laid_forget
 	jr ret_07a
 ; Call set_pager and return through banks 1-3 and bank 08.
 set_pager_08:
@@ -7700,10 +7701,10 @@ weapon_put_back_09:
 	call page_123
 	call weapon_put_back
 	jr ret_09b
-; Page banks 1-3, then bank 0B at A000h, call bank_0b.take_cc, and return through banks 1-3 and bank 09.
-take_cc_09:
+; Page banks 1-3, then bank 0B at A000h, call bank_0b.plastics_appear, and return through banks 1-3 and bank 09.
+plastics_appear_09:
 	call after_123_a000_0b
-	call bank_0b.take_cc
+	call bank_0b.plastics_appear
 	jr ret_09b
 ; Call sweep_frame and radar_pass_far with banks 1-3 mapped, and return through banks 1-3 and bank 09.
 sweep_6ce0:
@@ -7831,30 +7832,30 @@ blocked_hl_0b:
 	call page_123
 	call blocked_hl
 	jr ret_0b
-; Call place_mark_de with banks 1-3 mapped, then page them again and return through bank 0B.
-place_mark_de_0b:
+; Call explode_at with banks 1-3 mapped, then page them again and return through bank 0B.
+explode_at_0b:
 	call page_123
-	call place_mark_de
+	call explode_at
 	jr ret_0b
-; Call mark_take with banks 1-3 mapped, then page them again and return through bank 0B.
-mark_take_0b:
+; Call explode_go with banks 1-3 mapped, then page them again and return through bank 0B.
+explode_go_0b:
 	call page_123
-	call mark_take
+	call explode_go
 	jr ret_0b
-; Call blit_mark with banks 1-3 mapped, then page them again and return through bank 0B.
-blit_mark_0b:
+; Call explosion_blit with banks 1-3 mapped, then page them again and return through bank 0B.
+explosion_blit_0b:
 	call page_123
-	call blit_mark
+	call explosion_blit
 	jr ret_0b
-; Call mark_save with banks 1-3 mapped, then page them again and return through bank 0B.
-mark_save_0b:
+; Call explosion_save_under with banks 1-3 mapped, then page them again and return through bank 0B.
+explosion_save_under_0b:
 	call page_123
-	call mark_save
+	call explosion_save_under
 	jr ret_0b
-; Call mark_back with banks 1-3 mapped, then page them again and return through bank 0B.
-mark_back_0b:
+; Call explosion_put_back with banks 1-3 mapped, then page them again and return through bank 0B.
+explosion_put_back_0b:
 	call page_123
-	call mark_back
+	call explosion_put_back
 	jr ret_0b
 ; Call map_blocked with banks 1-3 mapped, then page them again and return through bank 0B.
 map_blocked_0b:
@@ -7882,10 +7883,10 @@ ret_0b:
 scale_08_0b:
 	call scale_08
 	jr ret_0b
-; Call place_mark with banks 1-3 mapped, then page them again and return through bank 0B.
-place_mark_0b:
+; Call explode with banks 1-3 mapped, then page them again and return through bank 0B.
+explode_0b:
 	call page_123
-	call place_mark
+	call explode
 	jr ret_0b
 ; 8F70h. Page banks 1-3, call phase_low, and return through bank 0B.
 ; use_handgun and use_smg call here when suppressor is clear. The handgun shot
@@ -7924,16 +7925,16 @@ call_mark_open_0b:
 	call call_mark_open
 	jr ret_0b
 ; Page bank 07 at A000h, call sensor_place, and return through banks 1-3
-; and bank 0B. camo_mat_place, make_cc, and make_80 call it. Carry means the box
+; and bank 0B. camo_mat_place, plastic_place, and mine_place call it. Carry means the box
 ; met the sonar, the floor-10 box, or a beam, and the placement is refused.
 call_sensor:
 	call page_a000_07
 	call bank_07.sensor_place
 	jr ret_0b
-; Page bank 07 at A000h, call bank_07.scan_all, and return through banks 1-3.
-scan_all_far:
+; Page bank 07 at A000h, call bank_07.ground_taken, and return through banks 1-3.
+ground_taken_far:
 	call page_a000_07
-	call bank_07.scan_all
+	call bank_07.ground_taken
 	jp page_123
 ; Forgets the cards the bosses dropped. The kind bytes become FFh, and the pin_flags
 ; indexes 20h, 22h and 21h (cards 2, 8 and 3) and the kind of card 3 are filled in.
@@ -8027,7 +8028,7 @@ pins_gfx:
 	call draw_pins
 	jr pins_done
 ; C, D, and E are the pin bytes. Clear bit 0 of D and of E. C below
-; pin_card2, or at least pin_card9, calls scan_all_far first. pin_card2
+; pin_card2, or at least pin_card9, calls ground_taken_far first. pin_card2
 ; through pin_card8 skip that test. Carry from place_pin jumps to pin_show.
 try_pin:
 	ld a,d
@@ -8044,7 +8045,7 @@ try_pin:
 try_pin_skip:
 	push de
 	push bc
-	call scan_all_far
+	call ground_taken_far
 	pop bc
 	pop de
 try_pin_skip2:
@@ -10273,7 +10274,7 @@ box_idx:
 	pop de
 	pop hl
 	ld a,(shots)
-	cp 008h
+	cp fired_mouse
 	ret nz
 	ld a,(shots+actor.pos_y)
 	ld (scratch+010h),a
@@ -11181,7 +11182,7 @@ move_clear:
 ; A34Ah. Kind 6 at shots skips the four calls. Then jump to 0ADA6h.
 step_actor:
 	ld a,(shots)
-	cp 006h
+	cp fired_remote
 	jr z,step_ada6
 	call scan_near
 	call check_hold
@@ -11534,7 +11535,7 @@ use_held:
 	cp weapon_lighter
 	jr z,use_0c
 	ld a,(shots)
-	cp 003h
+	cp fired_grenade
 	jr z,throw_begin
 	cp 007h
 	jr z,throw_begin
@@ -11605,7 +11606,7 @@ throw_tick:
 	inc (hl)
 	ld a,002h
 	ld (pose_id),a
-	jp stub_0e
+	jp sfx_throw
 throw_end:
 	xor a
 	ld (op_id),a
@@ -12934,7 +12935,7 @@ copy_held:
 	ld (hl),a
 	ret
 ; AE9Bh. hold set or nothing held returns. The remote missile returns
-; when the low 7 bits of marks are set. tile_kind at least 2 jumps to
+; when the low 7 bits of explosions are set. tile_kind at least 2 jumps to
 ; 06C77h. The lighter, a set ammo_endless, or weapon_is_empty returning no carry
 ; jumps to 07FF0h. helicopter_state of 2 stores 1 at helicopter_due. The grenade or any later
 ; id jumps to 06C77h. The handgun returns unless the shoot button rises.
@@ -12949,7 +12950,7 @@ test_held:
 	ld a,(equipped_weapon)
 	cp weapon_remote
 	jr nz,held_tile
-	ld a,(marks)
+	ld a,(explosions)
 	and 07fh
 	ret nz
 held_tile:
@@ -13017,7 +13018,7 @@ step_slots:
 	call mines_walk
 	call camo_mat_tick_far
 	jp run_44_far
-; AF27h. Six 10h-byte actors at shots. A set kind runs shot_slot.
+; AF27h. Everything in shots, once a frame.
 shots_walk:
 	ld ix,shots
 	ld b,006h
@@ -13025,30 +13026,28 @@ shots_walk_loop:
 	push bc
 	ld a,(ix+actor.kind)
 	or a
-	call nz,shot_slot
+	call nz,shot_run
 	ld de,00010h
 	add ix,de
 	pop bc
 	djnz shots_walk_loop
 	ret
-; AF3Eh. Call 07FF9h, add the deltas, and test a hit. Kind 0 or 5 returns.
-; Kind 3 or 7 jumps to end_slot when throw_y and pos_y are both at least B8h,
-; or when pos_x is at least C0h. Any other kind jumps there when pos_y or
-; pos_x is at least B8h.
-shot_slot:
+; AF3Eh. One shot: its own step, then it moves, then walls and the edge of the screen.
+; The Stinger has no edge.
+shot_run:
 	call shot_step_0b
-	call add_dpos
-	call slot_hit
+	call shot_move
+	call shot_hits_wall
 	ld a,(ix+actor.kind)
 	or a
 	ret z
-	cp 003h
-	jp z,slot_c0
-	cp 007h
-	jp z,slot_c0
-	cp 005h
+	cp fired_grenade
+	jp z,thrown_bounds
+	cp fired_gas
+	jp z,thrown_bounds
+	cp fired_stinger
 	ret z
-	jp slot_b8
+	jp shot_bounds
 ; AF5Ch. Eight 10h-byte actors at CC00h. A set kind calls plastic_tick_far.
 plastics_walk:
 	ld ix,plastics
@@ -13063,24 +13062,24 @@ plastics_walk_loop:
 	pop bc
 	djnz plastics_walk_loop
 	ret
-; AF73h. Sixteen 8-byte slots at CC80h. Byte 0 set calls bump_st_far.
+; AF73h. Sixteen 8-byte slots at CC80h. Byte 0 set calls mine_new_step_far.
 mines_walk:
 	ld ix,mines
 	ld b,010h
 mines_walk_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
-	call nz,bump_st_far
+	call nz,mine_new_step_far
 	ld de,00008h
 	add ix,de
 	pop bc
 	djnz mines_walk_loop
 	ret
 ; AF8Ah. Add dpos0 into the pos_y word and dpos1 into the pos_x word
-; when dpos_ok returns carry.
-add_dpos:
-	call dpos_ok
+; when shot_may_move returns carry.
+shot_move:
+	call shot_may_move
 	ret nc
 	ld e,(ix+actor.pos_y_frac)
 	ld d,(ix+actor.pos_y)
@@ -13097,69 +13096,67 @@ add_dpos:
 	ld (ix+actor.pos_x_frac),l
 	ld (ix+actor.pos_x),h
 	ret
-; AFB5h. Carry when the deltas should be added. Kind 3, 4, or 7 carries
-; when state is set. Kind 8 carries when frame is 0, and a nonzero frame
-; is cleared. Any other kind carries.
-dpos_ok:
+; AFB5h. Carry when it moves. A grenade only once thrown, the mouse not in a frame it
+; turned.
+shot_may_move:
 	ld a,(ix+actor.kind)
-	cp 003h
-	jr z,dpos_st
+	cp fired_grenade
+	jr z,thrown_may_move
 	cp 004h
-	jr z,dpos_st
-	cp 007h
-	jr z,dpos_st
-	cp 008h
-	jr z,dpos_8
+	jr z,thrown_may_move
+	cp fired_gas
+	jr z,thrown_may_move
+	cp fired_mouse
+	jr z,mouse_may_move
 	scf
 	ret
-dpos_8:
-	ld a,(ix+actor.frame)
+mouse_may_move:
+	ld a,(ix+mouse.turned)
 	or a
 	ccf
 	ret z
 	xor a
-	ld (ix+actor.frame),a
+	ld (ix+mouse.turned),a
 	and a
 	ret
-dpos_st:
+thrown_may_move:
 	ld a,(ix+actor.state)
 	or a
 	ret z
 	scf
 	ret
-slot_b8:
+shot_bounds:
 	ld a,(ix+actor.pos_y)
 	cp 0b8h
-	jp nc,end_slot
+	jp nc,shot_end
 	ld a,(ix+actor.pos_x)
 	cp 0b8h
-	jp nc,end_slot
+	jp nc,shot_end
 	ret
-slot_c0:
+thrown_bounds:
 	ld a,(throw_y)
 	cp 0b8h
-	jr c,slot_p1
+	jr c,thrown_bounds_x
 	ld a,(ix+actor.pos_y)
 	cp 0b8h
-	jp nc,end_slot
+	jp nc,shot_end
 	ret
-slot_p1:
+thrown_bounds_x:
 	ld a,(ix+actor.pos_x)
 	cp 0c0h
-	jp nc,end_slot
+	jp nc,shot_end
 	ret
-; B007h. 0B07Fh returning no carry returns. Pager 3 on screen 6 returns
-; when pos_y is inside 26h..A9h or pos_x is inside 10h..A7h. col_3
-; returning no carry returns. Kind 6 jumps to place_mark.
-slot_hit:
-	call hit_kind
+; B007h. A round or the missile at a wall is gone, and the missile explodes. In zone 3
+; screen 6 a round passes while Snake is inside 26h to A9h or 10h to A7h.
+shot_hits_wall:
+	call shot_meets_walls
 	ret nc
 	ld a,(pager_index)
 	cp 003h
-	jr nz,hit_go
+	jr nz,shot_hits_wall_go
 	ld a,(screen_id)
 	cp 006h
-	jr nz,hit_go
+	jr nz,shot_hits_wall_go
 	ld a,(pos_y)
 	sub 026h
 	cp 084h
@@ -13168,83 +13165,82 @@ slot_hit:
 	sub 010h
 	cp 098h
 	ret c
-hit_go:
-	call slot_pos
+shot_hits_wall_go:
+	call shot_nose
 	call col_3
 	ret nc
 	ld b,(ix+actor.kind)
-	call drop_kind
+	call shot_clear
 	ld a,b
-	cp 006h
+	cp fired_remote
 	ret nz
 	ld l,(ix+actor.pos_y)
 	ld h,(ix+actor.pos_x)
 	ld c,000h
-	jp place_mark
-; B045h. Kind 6 adds the cell1 pair and clamps each axis to B8h when
-; the sum is at least C0h. Any other kind returns pos_y in L and pos_x in H.
-slot_pos:
+	jp explode
+; B045h. The point that meets the wall: the missile's nose, a round itself.
+shot_nose:
 	ld a,(ix+actor.kind)
-	cp 006h
-	jr z,pos_6
+	cp fired_remote
+	jr z,remote_nose
 	ld l,(ix+actor.pos_y)
 	ld h,(ix+actor.pos_x)
 	ret
-pos_6:
-	ld hl,cell_off
-	ld a,(ix+actor.cell1)
+remote_nose:
+	ld hl,remote_noses
+	ld a,(ix+remote.dir)
 	dec a
 	add a,a
 	call add_hl_a
 	ld a,(ix+actor.pos_y)
 	add a,(hl)
 	cp 0c0h
-	jr c,pos_0
+	jr c,remote_nose_y
 	ld a,0b8h
-pos_0:
+remote_nose_y:
 	ld b,a
 	inc hl
 	ld a,(ix+actor.pos_x)
 	add a,(hl)
 	cp 0c0h
-	jr c,pos_1
+	jr c,remote_nose_x
 	ld a,0b8h
-pos_1:
+remote_nose_x:
 	ld h,a
 	ld l,b
 	ret
 ; cell1 1..4. Each pair is added to pos_y, then pos_x.
-cell_off:
+remote_noses:
 	defb 000h, 004h
 	defb 010h, 004h
 	defb 004h, 000h
 	defb 004h, 010h
-; B07Fh. Carry for a kind other than 3, 5, 7, or 8.
-hit_kind:
+; B07Fh. Carry for a round and the missile.
+shot_meets_walls:
 	ld a,(ix+actor.kind)
-	cp 008h
-	jr z,kind_nc
-	cp 003h
-	jr z,kind_nc
-	cp 007h
-	jr z,kind_nc
-	cp 005h
-	jr z,kind_nc
+	cp fired_mouse
+	jr z,shot_meets_walls_no
+	cp fired_grenade
+	jr z,shot_meets_walls_no
+	cp fired_gas
+	jr z,shot_meets_walls_no
+	cp fired_stinger
+	jr z,shot_meets_walls_no
 	scf
 	ret
-kind_nc:
+shot_meets_walls_no:
 	or a
 	ret
-; B096h. Kind 8 calls stub_04 and clears mouse_noticed. Then clear the kind.
-end_slot:
+; B096h. It is gone. For the mouse, song 04h, and mouse_noticed is cleared.
+shot_end:
 	ld a,(ix+actor.kind)
-	cp 008h
-	jr nz,drop_kind
+	cp fired_mouse
+	jr nz,shot_clear
 	call stub_04
 	xor a
 	ld (mouse_noticed),a
-; B0A4h. Clear the actor kind and drawn_weapon.
-drop_kind:
+; B0A4h. Empties the slot, and drawn_weapon.
+shot_clear:
 	xor a
 	ld (ix+actor.kind),a
 	ld hl,drawn_weapon
@@ -13449,38 +13445,36 @@ clear_d0:
 	ld bc,02014h
 	xor a
 	jp hmmv
-; B1BAh. C selects the mark search. Pager 0Fh on screen 0, with H in
-; 48h..9Fh and L below 60h, skips the cell test. Pager 0Ch with screen
-; at least 4 does the same. Otherwise cell0 and cell1 must match DE,
-; and 07F71h returning carry returns.
-place_mark:
+; B1BAh. An explosion at HL in Snake's cell. C is explosion.how.
+explode:
 	ld de,(cell0)
-; B1BEh. The same search for the cell in DE.
-place_mark_de:
+; B1BEh. The same in cell DE. On Snake's screen only where the ground is open. In zone
+; 0Ch from screen 4 on, and for part of zone 0Fh screen 0, always.
+explode_at:
 	ld a,(pager_index)
 	cp 00ch
-	jr z,mark_0c
+	jr z,explode_0c
 	cp 00fh
-	jr nz,mark_cmp
+	jr nz,explode_if_open
 	ld a,(screen_id)
 	or a
-	jr nz,mark_cmp
+	jr nz,explode_if_open
 	ld a,h
 	cp 048h
-	jr c,mark_cmp
+	jr c,explode_if_open
 	cp 0a0h
-	jr nc,mark_cmp
+	jr nc,explode_if_open
 	ld a,l
 	cp 060h
-	jr nc,mark_cmp
-	jr mark_take
-mark_cmp:
+	jr nc,explode_if_open
+	jr explode_go
+explode_if_open:
 	ld a,(cell0)
 	cp e
-	jr nz,mark_take
+	jr nz,explode_go
 	ld a,(cell1)
 	cp d
-	jr nz,mark_take
+	jr nz,explode_go
 	push bc
 	push hl
 	push de
@@ -13489,105 +13483,101 @@ mark_cmp:
 	pop hl
 	pop bc
 	ret c
-mark_take:
+explode_go:
 	push ix
-	call take_mark
+	call explosion_new
 	pop ix
 	ret
-mark_0c:
+explode_0c:
 	ld a,(screen_id)
 	cp 004h
-	jr c,mark_cmp
-	jr mark_take
-; B206h. C 0 searches one slot. Any other C searches all eight. An empty
-; flags byte stores the mark, tests the cells, and calls phase_low.
-take_mark:
-	ld ix,marks
+	jr c,explode_if_open
+	jr explode_go
+; B206h. how 0 can only take the first slot, since it is made of sprites. Any other
+; looks for a free one. It is a noise, too.
+explosion_new:
+	ld ix,explosions
 	ld a,c
 	ld b,001h
 	or a
-	jr z,mark_lp
+	jr z,explosion_new_loop
 	ld b,008h
-mark_lp:
-	ld a,(ix+mark.flags)
+explosion_new_loop:
+	ld a,(ix+explosion.flags)
 	or a
-	jr z,mark_new
+	jr z,explosion_new_go
 	push de
 	ld de,00008h
 	add ix,de
 	pop de
-	djnz mark_lp
+	djnz explosion_new_loop
 	ret
-mark_new:
-	call start_mark
-	call near_mark
+explosion_new_go:
+	call explosion_start
+	call explosion_sound
 	push ix
 	call phase_low
 	pop ix
 	ret
-; B230h. Both cells equal jumps to 06A44h. A difference under 2 on both
-; axes jumps to 06A48h. A wider difference returns.
-near_mark:
+; B230h. On Snake's screen sfx_explosion, on one next to it sfx_explosion_2.
+explosion_sound:
 	ld a,(cell0)
-	sub (ix+mark.cell0)
-	jr z,mark_eq
-	jr nc,mark_abs
+	sub (ix+explosion.cell0)
+	jr z,explosion_sound_cell1
+	jr nc,explosion_sound_cell0
 	neg
-mark_abs:
+explosion_sound_cell0:
 	cp 002h
 	ret nc
 	ld a,(cell1)
-	sub (ix+mark.cell1)
-	jr z,mark_near
-mark_eq:
+	sub (ix+explosion.cell1)
+	jr z,explosion_sound_far
+explosion_sound_cell1:
 	ld a,(cell1)
-	sub (ix+mark.cell1)
-	jp z,stub_14
-mark_near:
-	jr nc,mark_a1
+	sub (ix+explosion.cell1)
+	jp z,sfx_explosion
+explosion_sound_far:
+	jr nc,explosion_sound_far_cell1
 	neg
-mark_a1:
+explosion_sound_far_cell1:
 	cp 002h
 	ret nc
-	jp stub_15
-; B25Ah. Store the mark. same_cell returning nonzero returns. field_07
-; low nibble 0 returns. Otherwise save the rectangle and blit the mark.
-start_mark:
-	call fill_mark
-	call same_cell
+	jp sfx_explosion_2
+; B25Ah. Fills the slot. If it is drawn into the picture, the ground is kept first.
+explosion_start:
+	call explosion_fill
+	call explosion_on_screen
 	ret nz
-	ld a,(ix+mark.field_07)
+	ld a,(ix+explosion.how)
 	and 00fh
 	ret z
-	call mark_save
-	jp blit_mark
-; B26Dh. flags becomes 1, step 0, and delay 3. L and H are the origin.
-; C is field_07. E and D are cell0 and cell1.
-fill_mark:
-	ld (ix+mark.flags),001h
-	ld (ix+mark.step),000h
-	ld (ix+mark.origin_lo),l
-	ld (ix+mark.origin_hi),h
-	ld (ix+mark.delay),003h
-	ld (ix+mark.field_07),c
-	ld (ix+mark.cell0),e
-	ld (ix+mark.cell1),d
+	call explosion_save_under
+	jp explosion_blit
+; B26Dh. C is how, HL the place, DE the cell.
+explosion_fill:
+	ld (ix+explosion.flags),001h
+	ld (ix+explosion.step),000h
+	ld (ix+explosion.pos_y),l
+	ld (ix+explosion.pos_x),h
+	ld (ix+explosion.delay),003h
+	ld (ix+explosion.how),c
+	ld (ix+explosion.cell0),e
+	ld (ix+explosion.cell1),d
 	ret
-; B289h. Copy the mark rectangle from vram_page onto the other page.
-mark_save:
-	call mark_rect
+; B289h. Keeps the ground under it on the other page.
+explosion_save_under:
+	call explosion_rects
 	jp hmmm_to_other
-; B28Fh. B-1 bit 2 selects DY 90h or A0h. The low 2 bits, shifted up 4
-; and added to C0h, are DX. The origin is the source. Size is 10h by 10h.
-mark_rect:
+; B28Fh. Where slot B's ground is kept.
+explosion_rects:
 	dec b
 	ld a,b
 	and 004h
 	ld a,b
 	ld e,090h
-	jr z,rect_dy
+	jr z,explosion_rects_row
 	ld e,0a0h
-rect_dy:
+explosion_rects_row:
 	ld a,b
 	and 003h
 	rlca
@@ -13596,127 +13586,122 @@ rect_dy:
 	rlca
 	add a,0c0h
 	ld d,a
-	ld l,(ix+mark.origin_lo)
-	ld h,(ix+mark.origin_hi)
+	ld l,(ix+explosion.pos_y)
+	ld h,(ix+explosion.pos_x)
 	ld bc,01010h
 	ret
-; B2AEh. Z when cell0 and cell1 match the mark.
-same_cell:
+; B2AEh. Z when it is in Snake's cell.
+explosion_on_screen:
 	ld a,(cell0)
-	cp (ix+mark.cell0)
+	cp (ix+explosion.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (ix+mark.cell1)
+	cp (ix+explosion.cell1)
 	ret
-; B2BCh. Eight marks at marks. flags with bit 7 cleared and still nonzero
-; runs tick_mark.
-walk_marks:
-	ld ix,marks
+; B2BCh. Every explosion, once a frame.
+explosions_walk:
+	ld ix,explosions
 	ld b,008h
-marks_lp:
-	ld a,(ix+mark.flags)
+explosions_walk_loop:
+	ld a,(ix+explosion.flags)
 	and 07fh
-	jr z,mark_next
+	jr z,explosions_walk_next
 	push bc
-	call tick_mark
+	call explosion_tick
 	pop bc
-mark_next:
+explosions_walk_next:
 	ld de,00008h
 	add ix,de
-	djnz marks_lp
+	djnz explosions_walk_loop
 	ret
-; B2D6h. edge_id set clears flags. delay counts down and reloads with 3.
-; step advances until 3, which clears flags. A set low nibble of field_07
-; and a matching cell blits the mark, and restores the rectangle when
-; step advances.
-tick_mark:
+; B2D6h. Three pictures, 3 frames each. Then the ground is put back. It is gone at once
+; when the screen changes.
+explosion_tick:
 	ld a,(edge_id)
 	or a
-	jr z,mark_wait
-	ld (ix+mark.flags),000h
+	jr z,explosion_tick_go
+	ld (ix+explosion.flags),000h
 	ret
-mark_wait:
-	dec (ix+mark.delay)
-	jr nz,mark_blit
-	ld (ix+mark.delay),003h
-	ld a,(ix+mark.step)
+explosion_tick_go:
+	dec (ix+explosion.delay)
+	jr nz,explosion_tick_blit
+	ld (ix+explosion.delay),003h
+	ld a,(ix+explosion.step)
 	inc a
 	cp 003h
-	jr nc,mark_done
-	ld (ix+mark.step),a
-	ld a,(ix+mark.field_07)
+	jr nc,explosion_over
+	ld (ix+explosion.step),a
+	ld a,(ix+explosion.how)
 	and 00fh
 	ret z
-	call same_cell
+	call explosion_on_screen
 	ret nz
 	push bc
-	call mark_back
+	call explosion_put_back
 	pop bc
-	jp blit_mark
-mark_blit:
-	ld a,(ix+mark.field_07)
+	jp explosion_blit
+explosion_tick_blit:
+	ld a,(ix+explosion.how)
 	and 00fh
 	ret z
-	call same_cell
+	call explosion_on_screen
 	ret nz
-	jp blit_mark
-mark_done:
-	ld (ix+mark.flags),000h
-	call same_cell
+	jp explosion_blit
+explosion_over:
+	ld (ix+explosion.flags),000h
+	call explosion_on_screen
 	ret nz
-	ld a,(ix+mark.field_07)
+	ld a,(ix+explosion.how)
 	and 00fh
 	ret z
-; B322h. Copy the saved rectangle back onto the origin.
-mark_back:
-	call mark_rect
+; B322h. Puts back the ground under it.
+explosion_put_back:
+	call explosion_rects
 	ex de,hl
 	jp hmmm_from_other
-; B329h. Eight marks. flags with bit 7 cleared and still set, field_07
-; low nibble clear, and a matching cell, draws the sprite at DA80h.
-; HL starts at DC20h.
-mark_spr:
-	ld ix,marks
+; B329h. The explosions made of sprites.
+explosions_sprites:
+	ld ix,explosions
 	ld hl,sprite_attr+020h
 	ld de,sprite_color+080h
 	ld b,008h
-spr_lp:
-	ld a,(ix+mark.flags)
+explosions_sprites_loop:
+	ld a,(ix+explosion.flags)
 	and 07fh
-	jr z,spr_next
-	ld a,(ix+mark.field_07)
+	jr z,explosions_sprites_next
+	ld a,(ix+explosion.how)
 	and 00fh
-	jr nz,spr_next
-	call same_cell
-	jr nz,spr_next
+	jr nz,explosions_sprites_next
+	call explosion_on_screen
+	jr nz,explosions_sprites_next
 	push bc
-	call spr_draw
+	call explosion_sprites
 	pop bc
-spr_next:
+explosions_sprites_next:
 	push de
 	ld de,00008h
 	add ix,de
 	pop de
-	djnz spr_lp
+	djnz explosions_sprites_loop
 	ret
 ; B357h. Place the pattern, then fill two color slots.
-spr_draw:
-	call spr_pat
-	jr spr_fill
+explosion_sprites:
+	call explosion_sprites_put
+	jr explosion_colors_put
 ; B35Ch. C is the pattern base. DE is restored. The origin is passed to
 ; 05D41h and 05D3Dh.
-spr_pat:
+explosion_sprites_put:
 	push de
-	call spr_base
-	ld e,(ix+mark.origin_lo)
-	ld d,(ix+mark.origin_hi)
+	call explosion_pattern
+	ld e,(ix+explosion.pos_y)
+	ld d,(ix+explosion.pos_x)
 	call put_sprite
 	call put_edc
 	pop de
 	ret
 ; B36Eh. C becomes step * 8 + 28h.
-spr_base:
-	ld a,(ix+mark.step)
+explosion_pattern:
+	ld a,(ix+explosion.step)
 	rlca
 	rlca
 	rlca
@@ -13725,9 +13710,9 @@ spr_base:
 	ret
 ; B378h. Fill two 16-byte sprite color slots at DE. The bytes come from
 ; the step pair.
-spr_fill:
+explosion_colors_put:
 	push hl
-	call spr_pair
+	call explosion_colors_get
 	push bc
 	ld h,d
 	ld l,e
@@ -13745,25 +13730,24 @@ spr_fill:
 	pop hl
 	ret
 ; B392h. step 0 is 07h, 4Bh. step 1 is 0Ah, 4Bh. step 2 is 03h, 4Ch.
-spr_pair:
-	ld a,(ix+mark.step)
+explosion_colors_get:
+	ld a,(ix+explosion.step)
 	add a,a
-	ld hl,spr_bc
+	ld hl,explosion_colors
 	call add_hl_a
 	ld b,(hl)
 	inc hl
 	ld c,(hl)
 	ret
-spr_bc:
+explosion_colors:
 	defb 007h, 04bh
 	defb 00ah, 04bh
 	defb 003h, 04ch
-; B3A6h. Transparent copy. Source X is step * 16 + 68h and source Y is
-; B0h. The destination is the origin. Size is 10h by 10h.
-blit_mark:
-	ld e,(ix+mark.origin_lo)
-	ld d,(ix+mark.origin_hi)
-	ld a,(ix+mark.step)
+; B3A6h. Its picture, copied transparently.
+explosion_blit:
+	ld e,(ix+explosion.pos_y)
+	ld d,(ix+explosion.pos_x)
+	ld a,(ix+explosion.step)
 	rlca
 	rlca
 	rlca
@@ -15281,7 +15265,7 @@ pin_next:
 	djnz pin_lp
 	ret
 ; BC7Ch. Pager 12h returns carry clear. pin_card2, pin_card3, or
-; pin_card8 returns carry when any mark at marks is set. Otherwise carry clear.
+; pin_card8 returns carry when anything explodes. Otherwise carry clear.
 pin_live:
 	ld a,(pager_index)
 	cp 012h
@@ -15303,7 +15287,7 @@ pin_nc:
 	and a
 	ret
 pin_mark:
-	ld hl,marks
+	ld hl,explosions
 	ld b,008h
 	ld de,00008h
 pin_mset:

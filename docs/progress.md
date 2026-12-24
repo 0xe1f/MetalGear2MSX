@@ -78,11 +78,12 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `doors_redraw` reloads the 8 slots at `doors` (`D500h`) and steps each one.
 - `gfx_idx` pages bank `38` and splits the `gfx_id` byte at `0BE63h` into `idx0` and `idx1`.
 - `show_list` clears an 8 by 8 at (0, `E0h`) on page 2 and draws the selected `6E4Dh` records.
-- `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `bosses` (`D800h`), `enemy_shots` (`D460h`), `shots` (`CB80h`), `CC00h`), `mark` (`DF80h`), and `f800rec` (walked from `BF0Ah`).
+- `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `bosses` (`D800h`), `enemy_shots` (`D460h`), `shots` (`CB80h`)), `explosion` (`DF80h`), and `f800rec` (walked from `BF0Ah`).
 - Named actor fields are `kind`, `state`, the `pos_y`/`pos_x` words, the `dpos0`/`dpos1` words, `cell0`/`cell1`, `move`, `frame`, `timer`, `wait`, and the `kept_*` / `saved_*` snapshot. The bytes that depend on the kind have a struct each in `ix.inc`: guards and other walkers, `boss` for what every boss uses, and one for each boss.
 - `pin` is the 4-byte slot at `pins` (`D7C0h`).
 - `beam` is the 8-byte infrared slot at `E280h`.
-- `CC80h` is a separate `IX` layout, still raw offsets.
+- `laid` is what Snake puts down: `plastics` (`CC00h`), `mines` (`CC80h`) and `camo_mat` (`D760h`).
+- What is fired has a struct for each weapon in `shots` (`bullet`, `thrown`, `stinger`, `remote`, `mouse`) and `enemy_shot` for the enemies. The only numbered `ix` offsets left are 51 in the sound driver: plain bytes of `scc_changed` and `morph_wave`.
 - `hmmm_page3` copies a rectangle from page 3 onto `vram_page`, and `hmmm_page2` does that from page 2.
 - `hmmm_to_other` copies from `vram_page` onto the other page.
 - `hmmm_from_other` copies the other way.
@@ -144,7 +145,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `blit_0c_09` calls `0B603h` with banks 1–3 mapped and returns through bank `09`.
 - `grid_copy_09` calls `grid_copy` and takes that same return.
 - `call_roadblock_load_0a` pages bank `0A` and calls `0BCE4h`, then returns through bank `0F`.
-- `from_ee_07` pages bank `0B` and calls `0AEE4h`, then returns through bank `07`.
+- `camo_mat_lift_07` pages bank `0B` and calls `0AEE4h`, then returns through bank `07`.
 - `weapon_put_back_07` calls `weapon_put_back` with banks 1–3 mapped and returns through bank `07`.
 - `doors_scan_active_09` pages bank `0F` and calls `0A316h`, then returns through bank `09`.
 - `unpack_08_09` calls `06FD5h` with banks 1–3 mapped and returns through bank `09`.
@@ -173,11 +174,11 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `seq_end` stores `act_death_wait`.
 - `aim_held` stores a dir offset at `throw_y` (`CB22h`) and `throw_x` (`CB23h`).
 - `step_slots` walks the actors at `shots` (`CB80h`), `CC00h`, and `CC80h`.
-- `slot_pos` returns an actor position, and kind 6 adds a `cell1` pair.
+- `shot_nose` returns an actor position, and kind 6 adds a `cell1` pair.
 - `bit_mask` addresses one bit in `story_flags` (`D7D0h`, ids in `banks/story.inc`), `pin_flags` (`D7F0h`), or `pins_taken` (`D8D8h`).
-- `near_mark` hits when both cells are within 1 of the mark.
-- `mark_save` copies the mark's `10h` square onto the other page.
-- `walk_marks` steps the eight marks at `marks` (`DF80h`).
+- `explosion_sound` hits when both cells are within 1 of the explosion's.
+- `explosion_save_under` copies the `10h` square under an explosion onto the other page.
+- `explosions_walk` steps the eight explosions at `explosions` (`DF80h`).
 - `push_log` stores the position at `pos_log` (`E080h`) and shifts that log down by 3.
 - `pat_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
 - `draw_follower_b` places the `follower_b` (`E248h`) pair.
@@ -249,8 +250,8 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `text_step` selects one of five handlers from the byte after `text_open` (`E220h`).
 - `upload_sat` sends the sprite tables to VRAM, the stubs from `stub_01` through `stub_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
 - `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
-- `flip_move` negates one dpos word from the move bit, and `fill_pat` fills 10h bytes of a pattern at `DAA0h`.
-- `band_4` compares the `aim_ang` sector with the value from `B842h`, and `fill_e0` fills 20h bytes at `DC60h` with `E0h`.
+- `flip_move` negates one dpos word from the move bit, and `enemy_shot_color` fills 10h bytes of a pattern at `DAA0h`.
+- `guard_shot_ahead` compares the `aim_ang` sector with the value from `B842h`, and `fill_e0` fills 20h bytes at `DC60h` with `E0h`.
 - `black_color_talk_2` calls `black_color_talk_step` with `C` of 0, and a carry enters `alert_theme_arm` at the kind lookup.
 - `night_sight_steps` jumps to the word for the actor's cell.
 - `night_sight_roam` calls `night_sight_steps`, and `pettrovich_floor_draw` runs when the pager is `13h` and the screen is `5`.
@@ -264,12 +265,12 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `save_menu_open` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
-- `mark_b` stores a `shots` (`CB80h`) kind when `marks` (`DF80h`) is clear, and `brooch_tick` counts `CA8Ah` down while `busy` is clear.
+- `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `CA8Ah` down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
 - `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
 - `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
-- `lift_sign_draw` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `marks` (`DF80h`).
+- `lift_sign_draw` copies the 1 by 4 grid, and `ground_explosion` walks the eight explosions at `explosions` (`DF80h`).
 - `ending_tick` is mode 7, the ending. Its 31 steps are in `docs/game-notes.md` under "The ending".
 - The fade engine at `9371h`–`9506h` keeps a 31h-byte palette at `E900h` (16 records of index, `R<<4|B`, `G`, then `FFh`).
 - `CADAh` is the mode (1 `fade_out_begin`/`fade_out_step` to black, 2 `fade_in_begin`/`fade_in_step` up to the palette at `DE`, 3 `fade_white_begin`/`fade_white_step` to 7,7,7), `CADBh` is the delay counter, and the `fade_*_done` routines clear `CADAh`.
@@ -307,7 +308,6 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Bank `10` (sound driver) has no register-shaped names left (`slide_*`, `drum_sel_*`, `venv_*`, `morph_*`, `fade_test_*`); `tools/psgplay.py` plays every song id from the ROM (`music/`, `sfx/`); every song id still needs a name from its callers.
 - Banner addresses match the listing in every bank (95 stale ones in `bank_01_02_03.asm` and `bank_06.asm` were corrected from it).
 - `beam` at `E280h` is the infrared-beam slot.
-- `CC80h` has no second use in this window.
 - Every song stream bank is now labelled; the song ids are reached through `song_banks`, not a static pager.
 
 The conveyor belts are `belt_list` (bank `06`, `BDA4h`). `belt_scan` hits one and handler `0Ah` stores `act_belt`. `belt_pull` walks `pos_y` up to `belt_stop`. `belt_mode` 0 warps to tower floor 1 screen `02h`. Mode 4 sets `pos_y` to `2Fh`. Any other mode starts the truck ride (`seq_id` 6). Leaving room `32h` lands in the tower rear screen `09h` belt, which steps him off. Any other departure lands in the tower exterior screen `02h` belt, whose mode 0 continues into floor 1. Room `32h` is the departure, not where a ride ends.

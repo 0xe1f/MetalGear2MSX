@@ -1644,7 +1644,7 @@ bag_off:
 	call bank_04_05.ix_2e
 	jp bank_04_05.bank_ba17
 ; AC2Ah. kind_tank. sfx_tank on its screen. It drives its list from tank_routes and
-; never shoots. wrap_ce lets it use the screen edge (0 and C0h) where a soldier stops at
+; never shoots. actor_cross_edge lets it use the screen edge (0 and C0h) where a soldier stops at
 ; 10h.
 tank_run:
 	call bank_04_05.actor_cell
@@ -2123,7 +2123,7 @@ naval_mine_wait:
 naval_mine_hit:
 	ld (ix+actor.frame),002h
 	ld (ix+actor.timer),010h
-	call stub_15
+	call sfx_explosion_2
 ; B01Ch. Advances the state.
 st_inc_08:
 	inc (ix+actor.state)

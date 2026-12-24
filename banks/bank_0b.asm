@@ -206,14 +206,14 @@ not_6:
 	push hl
 	push de
 	push bc
-	call save_all
-	call hit_3e
+	call plastics_lift
+	call explosions_lift
 	pop bc
 	pop de
 	pop hl
 	call grid_62b1
-	call both_8
-	jp hit_36
+	call plastics_put_back
+	jp explosions_put_back
 ; A167h. Walks hollow_walls. Carry when the pager, the screen, and the point in DE sit in a record. gfx_id 26h ignores bit 7 of the screen byte. A is byte 6 and HL is the following word. DE and BC come back as that rectangle divided by 8.
 hollow_wall_find:
 	ld a,c
@@ -824,64 +824,64 @@ trash_clip_rows:
 	ld (hl),000h
 	ldir
 	ret
-; A601h. Copies the matching CC00h tiles off the page, then jumps to camo_mat_appear.
-take_cc:
-	call cc_hide
+; A601h. Draws the plastic explosives of this screen, and the mat, on a fresh picture.
+plastics_appear:
+	call plastics_draw
 	jp camo_mat_appear
-; A607h. For each live CC00h slot on this cell, copies the 8 by 8 tile off the page.
-cc_hide:
+; A607h. Each plastic explosive on this screen: keeps the ground under it, and draws it.
+plastics_draw:
 	ld ix,plastics
 	ld b,008h
-cc_lp:
+plastics_draw_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
-	call nz,save_8
+	call nz,plastic_draw_here
 	ld de,00010h
 	add ix,de
 	pop bc
-	djnz cc_lp
+	djnz plastics_draw_loop
 	ret
-; A61Eh. For each live CC00h slot on this cell, copies that tile back.
-show_cc:
+; A61Eh. Draws them again without keeping the ground.
+plastics_redraw:
 	ld ix,plastics
 	ld b,008h
-cc_l2:
-	ld a,(ix+000h)
+plastics_redraw_loop:
+	ld a,(ix+laid.place)
 	or a
-	jr z,cc_nx
+	jr z,plastics_redraw_next
 	push bc
-	call cell_ix
-	call z,lmmm_8
+	call plastic_on_screen
+	call z,plastic_blit
 	pop bc
-cc_nx:
+plastics_redraw_next:
 	ld de,00010h
 	add ix,de
-	djnz cc_l2
+	djnz plastics_redraw_loop
 	ret
-; A63Ah. Z when B4F3h returns Z and bytes 4 and 5 match cell0 and cell1.
-cell_ix:
+; A63Ah. Z when it lies in Snake's kind of place and cell.
+plastic_on_screen:
 	push bc
-	call cls_lo
+	call plastic_class
 	pop bc
 	ret nz
 	ld a,(cell0)
-	cp (ix+004h)
+	cp (ix+laid.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (ix+005h)
+	cp (ix+laid.cell1)
 	ret
-; A64Eh. On a cell match, copies the tile to the other page and back.
-save_8:
-	call cell_ix
+; A64Eh. plastic_draw, if it is on this screen.
+plastic_draw_here:
+	call plastic_on_screen
 	ret nz
-; A652h. Copies the slot's 8 by 8 tile to the other page, then back.
-away_8:
-	call to_page
-; A655h. Transparent copy of an 8 by 8 from the B0h grid onto bytes 2 and 3 of the slot. The high nibble of vram_page is the destination page.
-lmmm_8:
-	ld e,(ix+002h)
-	ld d,(ix+003h)
+; A652h. Keeps the ground under it on the other page, and draws it.
+plastic_draw:
+	call plastic_save_under
+; A655h. The 8 by 8 picture, copied transparently to its place.
+plastic_blit:
+	ld e,(ix+laid.pos_y)
+	ld d,(ix+laid.pos_x)
 	ld hl,000b0h
 	ld bc,00808h
 	ld a,(vram_page)
@@ -891,79 +891,83 @@ lmmm_8:
 	rlca
 	or 0c8h
 	jp lmmm
-; A66Dh. Copies that rectangle onto the other page.
-to_page:
-	call rect_8
+; A66Dh. Copies the ground under it to the other page.
+plastic_save_under:
+	call plastic_rects
 	jp hmmm_to_other
-; A673h. B selects an 8 by 8 cell in the B0h row, or the B8h row when bit 2 is set. HL is bytes 2 and 3 of the slot.
-rect_8:
+; A673h. Where slot B's ground is kept: four 8 by 8 cells at Y B0h and four at B8h. HL
+; is its place on the screen.
+plastic_rects:
 	dec b
 	ld a,b
 	and 004h
 	ld a,b
 	ld e,0b0h
-	jr z,y_b8
+	jr z,plastic_rects_row
 	ld e,0b8h
-y_b8:
+plastic_rects_row:
 	and 003h
 	rlca
 	rlca
 	rlca
 	add a,0c0h
 	ld d,a
-	ld l,(ix+002h)
-	ld h,(ix+003h)
+	ld l,(ix+laid.pos_y)
+	ld h,(ix+laid.pos_x)
 	ld bc,00808h
 	ret
-; A690h. For each live CC00h slot on this cell, copies the tile back from the other page.
-save_all:
+; A690h. Puts back the ground under all of them on this screen. A hole opening in a wall
+; does this before the wall changes.
+plastics_lift:
 	ld ix,plastics
 	ld b,008h
-sv_lp:
-	ld a,(ix+000h)
+plastics_lift_loop:
+	ld a,(ix+laid.place)
 	or a
-	jr z,sv_nx
+	jr z,plastics_lift_next
 	push bc
-	call cell_ix
-	call z,from_pg
+	call plastic_on_screen
+	call z,plastic_lift
 	pop bc
-sv_nx:
+plastics_lift_next:
 	ld de,00010h
 	add ix,de
-	djnz sv_lp
+	djnz plastics_lift_loop
 	ret
-; A6ACh. Copies the slot rectangle back from the other page.
-from_pg:
-	call rect_8
+; A6ACh. Puts back the ground under it.
+plastic_lift:
+	call plastic_rects
 	ex de,hl
 	jp hmmm_from_other
-; A6B3h. For each CC00h slot on this cell, copies the tile away and then back.
-both_8:
+; A6B3h. After plastics_lift: keeps the new ground and draws them again.
+plastics_put_back:
 	ld ix,plastics
 	ld b,008h
-both_lp:
-	ld a,(ix+000h)
+plastics_put_back_loop:
+	ld a,(ix+laid.place)
 	or a
-	jr z,both_nx
+	jr z,plastics_put_back_next
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,both_nx
+	cp (ix+laid.cell0)
+	jr nz,plastics_put_back_next
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,both_nx
+	cp (ix+laid.cell1)
+	jr nz,plastics_put_back_next
 	push bc
 	push bc
-	call to_page
+	call plastic_save_under
 	pop bc
-	call lmmm_8
+	call plastic_blit
 	pop bc
-both_nx:
+plastics_put_back_next:
 	ld de,00010h
 	add ix,de
-	djnz both_lp
+	djnz plastics_put_back_loop
 	ret
-; A6E1h. Returns for handler 9 or 0Ah. mine_placed draws the CC80h row. Kind 5 of the actor at shots takes that step. Otherwise equipped_weapon, or else drawn_weapon, minus one, selects one of 13 sprite steps.
-spr_cb:
+; A6E1h. The sprites of what Snake holds or has fired, once a frame. Not in the handlers
+; 9 and 0Ah. A mine he is putting down comes first, and a Stinger in the air stays drawn
+; when he changes weapons.
+weapon_sprites:
 	ld a,(player_state)
 	cp 009h
 	ret z
@@ -971,59 +975,59 @@ spr_cb:
 	ret z
 	ld a,(mine_placed)
 	or a
-	jp nz,row_cc
+	jp nz,mines_new_draw
 	ld a,(flame_mode)
 	or a
-	call z,clr_18
+	call z,weapon_sprites_hide
 	ld a,(equipped_weapon)
 	or a
-	jr nz,spr_cb_skip
+	jr nz,weapon_sprites_by_id
 	ld a,(shots)
-	cp 005h
-	jp z,ix_5
+	cp fired_stinger
+	jp z,stinger_draw
 	ld a,(drawn_weapon)
 	or a
 	ret z
-spr_cb_skip:
+weapon_sprites_by_id:
 	dec a
 	call dispatch_a
-	defw six_cb
-	defw six_cb
-	defw bc_4e
-	defw cb_ret
-	defw ix_5
-	defw act_6
-	defw cb_ret
-	defw row_cc
-	defw cb_ret
-	defw bc_48
-	defw ix_8
-	defw cb_ret
-	defw cb_ret
-; A729h. Six actors at shots. A live slot is drawn at pos_y and pos_x, pattern 18h, in color 7.
-six_cb:
+	defw bullets_draw
+	defw bullets_draw
+	defw grenade_draw
+	defw bullets_draw_end
+	defw stinger_draw
+	defw remote_draw
+	defw bullets_draw_end
+	defw mines_new_draw
+	defw bullets_draw_end
+	defw gas_grenade_draw
+	defw mouse_draw
+	defw bullets_draw_end
+	defw bullets_draw_end
+; A729h. Every round in shots, one sprite each.
+bullets_draw:
 	ld ix,shots
 	ld hl,sprite_attr+010h
 	ld de,sprite_color+040h
 	ld b,006h
-six_lp:
+bullets_draw_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	or a
-	call nz,fill_ix_row
+	call nz,bullet_draw
 	push de
 	ld de,00010h
 	add ix,de
 	pop de
 	pop bc
-	djnz six_lp
-cb_ret:
+	djnz bullets_draw_loop
+bullets_draw_end:
 	ret
-; A748h. Places the sprite for the actor at IX (position bytes 3 and 5, C = 18h) and fills 10h bytes at DE with 7.
-fill_ix_row:
+; A748h. Pattern 18h, a dot of 2 by 2 pixels, in color 7.
+bullet_draw:
 	push de
-	ld e,(ix+003h)
-	ld d,(ix+005h)
+	ld e,(ix+actor.pos_y)
+	ld d,(ix+actor.pos_x)
 	ld c,018h
 	call put_sprite
 	pop de
@@ -1035,68 +1039,70 @@ fill_ix_row:
 	call fill_with
 	pop hl
 	ret
-; A762h. Kind 8. The pattern comes from byte 0Bh and byte 0Fh, the sprite is placed, and the color row is 48h.
-ix_8:
+; A762h. The mouse: two sprites, one over the other.
+mouse_draw:
 	ld ix,shots
-	ld a,(ix+000h)
-	cp 008h
+	ld a,(ix+actor.kind)
+	cp fired_mouse
 	ret nz
-	call pat_bf
-	ld a,(ix+00bh)
+	call mouse_picture
+	ld a,(ix+mouse.dir)
 	cp 003h
-	jr c,k8_go
-k8_go:
-	call put_20
-	jp fill_48
-; A77Ch. The pattern is byte 0Bh plus BFh, with the high byte set when byte 0Fh is set. Then one row is copied.
-pat_bf:
-	call hl_bf
-	jp hmmm_1
-; A782h. L is byte 0Bh plus BFh. H is 0, or 80h when byte 0Fh is set.
-hl_bf:
-	ld a,(ix+00bh)
+	jr c,mouse_draw_go
+mouse_draw_go:
+	call mouse_sprites
+	jp shot_colors
+; A77Ch. Copies the mouse's picture into the sprite patterns.
+mouse_picture:
+	call mouse_picture_at
+	jp shot_picture_copy
+; A782h. HL is the picture for its way and its step: a row of the picture table, in the
+; first or the second half.
+mouse_picture_at:
+	ld a,(ix+mouse.dir)
 	add a,0bfh
 	ld l,a
 	ld h,000h
-	ld a,(ix+00fh)
+	ld a,(ix+mouse.step)
 	or a
 	ret z
 	ld h,080h
 	ret
-; A792h. Places the sprite at pos_y and pos_x, pattern 20h, and the next pattern.
-put_20:
-	ld e,(ix+003h)
-	ld d,(ix+005h)
+; A792h. Its two sprites, patterns 20h and 24h.
+mouse_sprites:
+	ld e,(ix+actor.pos_y)
+	ld d,(ix+actor.pos_x)
 	ld hl,sprite_attr+010h
 	ld c,020h
 	call put_sprite
 	jp put_edc
-; A7A3h. Kind 48h, color 7. Same draw as the 4Eh step.
-bc_48:
-	ld bc,00748h
-	jr kind_go
-; A7A8h. Kind 4Eh, color 3. Also plants the aim sprite when the handler allows it.
-bc_4e:
-	ld bc,0034eh
+; A7A3h. The gas grenade, colors 7 and 48h.
+gas_grenade_draw:
+	ld bc,fired_gas*256+048h
+	jr thrown_draw
+; A7A8h. The grenade, colors 7 and 4Eh, and the spot it will land on.
+grenade_draw:
+	ld bc,fired_grenade*256+04eh
 	push bc
-	call aim_1c
+	call throw_spot_draw
 	pop bc
-kind_go:
+; B is the kind, C the second color. Nothing if the first slot has another kind.
+thrown_draw:
 	ld ix,shots
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp b
 	ret nz
-	call fill_7c
-; A7BCh. Places the sprite at pos_y and pos_x, pattern 20h, and the next pattern.
-put_20b:
+	call thrown_colors
+; A7BCh. Two sprites at the place of the shot, patterns 20h and 24h.
+shot_sprites:
 	ld hl,sprite_attr+010h
-	ld e,(ix+003h)
-	ld d,(ix+005h)
+	ld e,(ix+actor.pos_y)
+	ld d,(ix+actor.pos_x)
 	ld c,020h
 	call put_sprite
 	jp put_edc
-; A7CDh. Fills a color row with 7, then the next row with C.
-fill_7c:
+; A7CDh. The colors of those two: 7, then C.
+thrown_colors:
 	push bc
 	ld hl,sprite_color+040h
 	ld a,007h
@@ -1108,8 +1114,9 @@ fill_7c:
 	ld a,c
 	ld bc,0000fh
 	jp fill_with
-; A7E3h. Returns for handlers 2, 5, 0Bh, and 0Fh, and for equipped_item 2. When the eight marks bytes and the actor kind are clear, throw_y and throw_x below B1h place pattern 1Ch in color 7.
-aim_1c:
+; A7E3h. The sight where the grenade would land. Not in handlers 2, 5, 0Bh and 0Fh, not
+; through the binoculars, not while an explosion or a shot is there, nor off the screen.
+throw_spot_draw:
 	ld a,(player_state)
 	cp 002h
 	ret z
@@ -1122,7 +1129,7 @@ aim_1c:
 	ld a,(equipped_item)
 	cp 002h
 	ret z
-	call df_clear
+	call no_explosion
 	ret nc
 	ld a,(shots)
 	or a
@@ -1142,102 +1149,105 @@ aim_1c:
 	ld a,007h
 	ld bc,0000fh
 	jp fill_with
-; A822h. Carry when all eight bytes at marks are clear.
-df_clear:
-	ld hl,marks
+; A822h. Carry when there is no explosion.
+no_explosion:
+	ld hl,explosions
 	ld b,008h
 	ld de,00008h
-df_lp:
+no_explosion_loop:
 	ld a,(hl)
 	or a
 	ret nz
 	add hl,de
-	djnz df_lp
+	djnz no_explosion_loop
 	scf
 	ret
-; A832h. Kind 6. The pattern comes from byte 0Bh, the sprite uses pattern 20h, and the color row is 48h.
-act_6:
+; A832h. The remote missile.
+remote_draw:
 	ld ix,shots
-	ld a,(ix+000h)
-	cp 006h
+	ld a,(ix+actor.kind)
+	cp fired_remote
 	ret nz
-	call pat_c0
-	call put_20b
-	jp fill_48
-; A845h. The pattern is C0h, or C1h when byte 0Bh is at least 3. The high byte is set when the low bit of byte 0Bh is clear.
-pat_c0:
-	call hl_c0
-	jp hmmm_1
-; A84Bh. L is C0h, plus one when byte 0Bh is at least 3. H is 80h when the low bit of that byte is clear.
-hl_c0:
+	call remote_picture
+	call shot_sprites
+	jp shot_colors
+; A845h. Copies the missile's picture for its way into the sprite patterns.
+remote_picture:
+	call remote_picture_at
+	jp shot_picture_copy
+; A84Bh. HL is that picture: up and down in one row, left and right in the next, each
+; with two halves.
+remote_picture_at:
 	ld l,0c0h
-	ld a,(ix+00bh)
+	ld a,(ix+remote.dir)
 	cp 003h
-	jr c,h_set
-l_inc:
+	jr c,missile_picture_half
+missile_picture_low:
 	inc l
-h_set:
+missile_picture_half:
 	ld h,000h
 	rra
 	ret c
 	ld h,080h
 	ret
-; A85Ch. Sixteen CC80h slots. A slot whose second byte is 0 is drawn and painted color 48h.
-row_cc:
+; A85Ch. A mine is drawn as sprites while Snake puts it down (state 0), and into the
+; picture after that.
+mines_new_draw:
 	ld ix,mines
 	ld b,010h
-r80_lp:
+mines_new_draw_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
-	call nz,slot_cc
+	call nz,mine_new_draw
 	ld de,00008h
 	add ix,de
 	pop bc
-	djnz r80_lp
+	djnz mines_new_draw_loop
 	ret
-; A873h. Returns when the slot's second byte is set. Places the sprite and paints color 48h.
-slot_cc:
-	ld a,(ix+001h)
+; A873h. One of them, colors 7 and 48h.
+mine_new_draw:
+	ld a,(ix+laid.state)
 	or a
 	ret nz
-	call put_02
-	jp fill_48
-; A87Eh. Places the sprite at bytes 2 and 3, pattern 20h, and the next pattern.
-put_02:
+	call mine_new_sprites
+	jp shot_colors
+; A87Eh. Its two sprites.
+mine_new_sprites:
 	ld hl,sprite_attr+010h
-	ld e,(ix+002h)
-	ld d,(ix+003h)
+	ld e,(ix+laid.pos_y)
+	ld d,(ix+laid.pos_x)
 	ld c,020h
 	call put_sprite
 	jp put_edc
-; A88Fh. Fills 18h sprite bytes at DC10h with E0h.
-clr_18:
+; A88Fh. Takes the six weapon sprites off the screen.
+weapon_sprites_hide:
 	ld hl,sprite_attr+010h
 	ld a,0e0h
 	ld bc,00017h
 	jp fill_with
-; A89Ah. stinger_sprite_skip set clears itself and returns. Otherwise the aim sprite is placed, and while pos_y is below C0h and byte 0Fh is set, the pattern row is copied and the color is 48h.
-ix_5:
+; A89Ah. The sight on the radar, and the Stinger while it is seen (picture not 0).
+; stinger_sprite_skip leaves both out for one frame.
+stinger_draw:
 	ld hl,stinger_sprite_skip
 	ld a,(hl)
 	or a
-	jr z,k5_go
+	jr z,stinger_draw_go
 	ld (hl),000h
 	ret
-k5_go:
+stinger_draw_go:
 	ld ix,shots
-	call spr_1c
-	ld a,(ix+003h)
+	call stinger_sight_draw
+	ld a,(ix+actor.pos_y)
 	cp 0c0h
 	ret nc
-	ld a,(ix+00fh)
+	ld a,(ix+stinger.picture)
 	or a
 	ret z
-	call row_f2
-	call put_20b
-; A8BCh. Fills a color row with 7, then the next row with 48h.
-fill_48:
+	call stinger_picture
+	call shot_sprites
+; A8BCh. The colors of a shot's two sprites, 7 and 48h.
+shot_colors:
 	ld hl,sprite_color+040h
 	ld bc,0000fh
 	ld a,007h
@@ -1247,36 +1257,38 @@ fill_48:
 	ld bc,0000fh
 	ld a,048h
 	jp fill_with
-; A8D1h. Builds the pattern from byte 0Fh, then copies one row from X F2h.
-row_f2:
-	call hl_0f
-; A8D4h. Copies a 1 by 80h row from X F2h in color 7.
-hmmm_1:
+; A8D1h. Copies the Stinger's picture into the sprite patterns.
+stinger_picture:
+	call stinger_picture_at
+; A8D4h. One row of the picture table, 80h wide, to the patterns 20h on.
+shot_picture_copy:
 	ld de,000f2h
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-; A8DFh. Returns when byte 0Fh is 0. Below 3 the pattern is C0h. Otherwise it is C1h. The high byte follows the low bit.
-hl_0f:
-	ld a,(ix+00fh)
+; A8DFh. HL for picture: 1 and 2 are the two halves of the first row, 3 and 4 of the
+; second.
+stinger_picture_at:
+	ld a,(ix+stinger.picture)
 	or a
 	ret z
 	ld l,0c0h
 	cp 003h
-	jp c,h_set
-	jp l_inc
-; A8EEh. Sprite at bytes 0Ch and 0Dh minus 7. equipped_item 2 uses X E0h instead. Pattern 1Ch, color 7.
-spr_1c:
+	jp c,missile_picture_half
+	jp missile_picture_low
+; A8EEh. The sight, centred on sight_y and sight_x. Through the binoculars it is off the
+; screen.
+stinger_sight_draw:
 	ld hl,sprite_attr+018h
-	ld a,(ix+00ch)
+	ld a,(ix+stinger.sight_y)
 	sub 007h
 	ld e,a
 	ld a,(equipped_item)
 	cp 002h
-	jr nz,y_1c
+	jr nz,stinger_sight_y
 	ld e,0e0h
-y_1c:
-	ld a,(ix+00dh)
+stinger_sight_y:
+	ld a,(ix+stinger.sight_x)
 	sub 007h
 	ld d,a
 	ld c,01ch
@@ -1285,100 +1297,98 @@ y_1c:
 	ld a,007h
 	ld bc,0000fh
 	jp fill_with
-; A916h. For each mark on this cell whose low nibble is set, calls 8F3Eh.
-hit_3e:
-	ld ix,marks
+; A916h. Puts back the ground under every explosion of this screen that is drawn into
+; the picture.
+explosions_lift:
+	ld ix,explosions
 	ld b,008h
-h3_lp:
-	ld a,(ix+000h)
+explosions_lift_loop:
+	ld a,(ix+explosion.flags)
 	and 07fh
-	jr z,h3_nx
-	ld a,(ix+007h)
+	jr z,explosions_lift_next
+	ld a,(ix+explosion.how)
 	and 00fh
-	jr z,h3_nx
+	jr z,explosions_lift_next
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,h3_nx
+	cp (ix+explosion.cell0)
+	jr nz,explosions_lift_next
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,h3_nx
+	cp (ix+explosion.cell1)
+	jr nz,explosions_lift_next
 	push bc
-	call mark_back_0b
+	call explosion_put_back_0b
 	pop bc
-h3_nx:
+explosions_lift_next:
 	ld de,00008h
 	add ix,de
-	djnz h3_lp
+	djnz explosions_lift_loop
 	ret
-; A947h. For each such mark, calls mark_save_0b and then 8F2Eh.
-hit_36:
-	ld ix,marks
+; A947h. After explosions_lift: keeps the new ground and draws them again.
+explosions_put_back:
+	ld ix,explosions
 	ld b,008h
-h6_lp:
-	ld a,(ix+000h)
+explosions_put_back_loop:
+	ld a,(ix+explosion.flags)
 	and 07fh
-	jr z,h6_nx
-	ld a,(ix+007h)
+	jr z,explosions_put_back_next
+	ld a,(ix+explosion.how)
 	and 00fh
-	jr z,h6_nx
+	jr z,explosions_put_back_next
 	ld a,(cell0)
-	cp (ix+004h)
-	jr nz,h6_nx
+	cp (ix+explosion.cell0)
+	jr nz,explosions_put_back_next
 	ld a,(cell1)
-	cp (ix+005h)
-	jr nz,h6_nx
+	cp (ix+explosion.cell1)
+	jr nz,explosions_put_back_next
 	push bc
 	push bc
-	call mark_save_0b
+	call explosion_save_under_0b
 	pop bc
-	call blit_mark_0b
+	call explosion_blit_0b
 	pop bc
-h6_nx:
+explosions_put_back_next:
 	ld de,00008h
 	add ix,de
-	djnz h6_lp
+	djnz explosions_put_back_loop
 	ret
-; A97Dh. The handgun. Trigger A finds an empty actor
-; among the six at IX, marks it kind 1, and copies the record at BEDCh.
-; suppressor clear calls phase_low_0b, so the shot is a noise. shot_sound
-; then plays sfx_shot, or song 3Ah when suppressor is set. The screen 09
-; shot spawned at shots and the count at weapon_recs+item.count stepped 30h, 29h, 28h.
+; A97Dh. The handgun, on a press of the button. A free slot in shots takes the round.
+; Without the suppressor it makes a noise.
 use_handgun:
 	ld a,(input_edge)
 	and 010h
 	ret z
 	ld b,006h
-s1_lp:
-	ld a,(ix+000h)
+handgun_slot:
+	ld a,(ix+actor.kind)
 	or a
 	jr z,handgun_fire
 	ld de,00010h
 	add ix,de
-	djnz s1_lp
+	djnz handgun_slot
 	ret
 handgun_fire:
 	ld a,001h
 	ld (weapon_used),a
-	ld (ix+000h),001h
-	ld (ix+001h),000h
+	ld (ix+actor.kind),fired_handgun
+	ld (ix+actor.state),000h
 	call place_beach_0b
 	ld hl,bank_06.handgun_off
 	call copy4_dir_0b
-	ld a,(ix+003h)
-	ld (ix+00ah),a
-	ld a,(ix+005h)
-	ld (ix+00bh),a
+	ld a,(ix+actor.pos_y)
+	ld (ix+bullet.start_y),a
+	ld a,(ix+actor.pos_x)
+	ld (ix+bullet.start_x),a
 	ld a,(suppressor)
 	or a
 	call z,phase_low_0b
 	jp shot_sound
-; A9BFh. Jumps to the distance check.
+; A9BFh. The handgun's round.
 shot_handgun:
 	jp shot_range
 ; A9C2h. The submachine gun, while the button is held: a round every third call. A free
-; slot in shots takes it, as kind 2. smg_spray steps through the eight directions of the
-; fan and starts over at 8, and letting go starts it over too. Without the suppressor
-; the shot is a noise.
+; slot in shots takes it. smg_spray steps through the eight directions of the fan and
+; starts over at 8, and letting go starts it over too. Without the suppressor the shot
+; is a noise.
 use_smg:
 	ld hl,smg_wait
 	ld a,(hl)
@@ -1389,25 +1399,25 @@ use_smg:
 smg_go:
 	ld (hl),002h
 	ld b,006h
-s2_lp:
-	ld a,(ix+000h)
+smg_slot:
+	ld a,(ix+actor.kind)
 	or a
 	jr z,smg_fire
 	ld de,00010h
 	add ix,de
-	djnz s2_lp
+	djnz smg_slot
 	ret
 smg_fire:
 	ld a,001h
 	ld (weapon_used),a
-	ld (ix+000h),002h
-	ld (ix+001h),000h
+	ld (ix+actor.kind),fired_smg
+	ld (ix+actor.state),000h
 	call place_beach_0b
 	call smg_aim
-	ld a,(ix+003h)
-	ld (ix+00ah),a
-	ld a,(ix+005h)
-	ld (ix+00bh),a
+	ld a,(ix+actor.pos_y)
+	ld (ix+bullet.start_y),a
+	ld a,(ix+actor.pos_x)
+	ld (ix+bullet.start_x),a
 	ld a,(suppressor)
 	or a
 	call z,phase_low_0b
@@ -1426,7 +1436,7 @@ shot_sound:
 	or a
 	jp z,sfx_shot
 	jp sfx_shot_silenced
-; AA1Bh. The direction of this round: entry smg_spray of the eight dir_t has for dir.
+; AA1Bh. The direction of this round: entry smg_spray of the eight smg_fan has for dir.
 ; scale_08_0b turns it into the slot's two speed words.
 smg_aim:
 	ld a,(dir)
@@ -1437,110 +1447,110 @@ smg_aim:
 	ld b,a
 	ld a,(smg_spray)
 	add a,b
-	ld hl,dir_t
+	ld hl,smg_fan
 	call add_hl_a
 	ld a,(hl)
 	ld b,008h
 	call scale_08_0b
-	ld (ix+006h),e
-	ld (ix+007h),d
-	ld (ix+008h),l
-	ld (ix+009h),h
+	ld (ix+actor.dpos_y_frac),e
+	ld (ix+actor.dpos0),d
+	ld (ix+actor.dpos_x_frac),l
+	ld (ix+actor.dpos1),h
 	ret
-dir_t:
+smg_fan:
 	defb 006h, 007h, 008h, 007h, 006h, 005h, 004h, 005h, 012h, 013h, 014h, 013h, 012h, 011h, 010h, 011h, 00ch
-list_b:
+smg_fan_rest:
 	defb 00dh, 00eh, 00dh, 00ch, 00bh, 00ah, 00bh, 000h
 	defb 001h, 002h, 001h, 000h, 017h, 016h, 017h
-; AA60h. Clears the actor when pos_y or pos_x has moved 40h from bytes 0Ah and 0Bh.
+; AA60h. A round is gone 40h pixels from where it left the gun, in Y or X.
 shot_range:
-	ld a,(ix+00ah)
-	sub (ix+003h)
-	jr nc,dx_ok
+	ld a,(ix+bullet.start_y)
+	sub (ix+actor.pos_y)
+	jr nc,shot_range_y
 	neg
-dx_ok:
+shot_range_y:
 	cp 040h
-	jr nc,clr_40
-	ld a,(ix+00bh)
-	sub (ix+005h)
-	jr nc,dy_ok
+	jr nc,shot_range_end
+	ld a,(ix+bullet.start_x)
+	sub (ix+actor.pos_x)
+	jr nc,shot_range_x
 	neg
-dy_ok:
+shot_range_x:
 	cp 040h
 	ret c
-clr_40:
+shot_range_end:
 	xor a
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	ret
-; AA80h. The remote missile. Pager 12h, screen 8, jumps to sfx_refuse. Otherwise stores kind byte 6 on this shots slot (the same byte as kind_guard_4f16, a different actor), stores dir in byte 0Bh, and jumps to stub_21.
+; AA80h. The remote missile, one at a time. Refused where Metal Gear is.
 use_remote:
 	ld a,(pager_index)
 	cp 012h
-	jr nz,set_6
+	jr nz,remote_fire
 	ld a,(screen_id)
 	cp 008h
 	jp z,sfx_refuse
-set_6:
-	ld a,(ix+000h)
-	cp 006h
+remote_fire:
+	ld a,(ix+actor.kind)
+	cp fired_remote
 	ret z
-	ld (ix+000h),006h
+	ld (ix+actor.kind),fired_remote
 	xor a
-	ld (ix+001h),a
+	ld (ix+actor.state),a
 	ld (remote_steered),a
 	inc a
 	ld (weapon_used),a
 	call place_beach_0b
 	ld hl,bank_06.remote_off
 	ld a,(dir)
-	ld (ix+00bh),a
+	ld (ix+remote.dir),a
 	call copy4_dir_0b
-	jp stub_21
-; AAB6h. The first of the four direction bits in input_edge is stored in byte 0Bh, and remote_steered is set.
+	jp sfx_missile
+; AAB6h. A press of a direction steers it. remote_steered lets it hit Snake too.
 shot_remote:
 	ld a,(input_edge)
 	and 00fh
 	ret z
 	ld b,001h
 	rra
-	jr c,dir_n
+	jr c,remote_turn
 	inc b
 	rra
-	jr c,dir_n
+	jr c,remote_turn
 	inc b
 	rra
-	jr c,dir_n
+	jr c,remote_turn
 	inc b
-dir_n:
+remote_turn:
 	ld a,b
-	ld (ix+00bh),a
+	ld (ix+remote.dir),a
 	ld hl,bank_06.remote_off
 	call copy4_a_0b
 	ld a,001h
 	ld (remote_steered),a
 	ret
-; AADAh. Pager 12h, screen 8, jumps to sfx_refuse. Otherwise stores kind byte 8 on the shots slot (the same byte as kind_guard_4f02, a different actor), aligned to pos_y plus pose_dy and to pos_x, and jumps to sfx_squeak.
-; The mouse (Jerry 2).
+; AADAh. Lets the mouse go, one at a time, on a line of the 8-pixel grid. Refused where
+; Metal Gear is.
 use_mouse:
 	ld a,(pager_index)
 	cp 012h
-	jr nz,set_8
+	jr nz,mouse_go
 	ld a,(screen_id)
 	cp 008h
 	jp z,sfx_refuse
-set_8:
+mouse_go:
 	ld ix,shots
-	ld a,(ix+000h)
-	cp 008h
+	ld a,(ix+actor.kind)
+	cp fired_mouse
 	ret z
-	ld (ix+000h),008h
+	ld (ix+actor.kind),fired_mouse
 	xor a
-	ld (ix+001h),a
-	ld (ix+002h),a
-	ld (ix+004h),a
-	ld (ix+00fh),a
-	ld (ix+00eh),a
-	ld (ix+00ch),a
+	ld (ix+actor.state),a
+	ld (ix+actor.pos_y_frac),a
+	ld (ix+actor.pos_x_frac),a
+	ld (ix+mouse.step),a
+	ld (ix+mouse.ticks),a
+	ld (ix+mouse.turns),a
 	inc a
 	ld (weapon_used),a
 	ld a,(pos_y)
@@ -1549,54 +1559,55 @@ set_8:
 	add a,b
 	sub 008h
 	and 0f8h
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	ld a,(pos_x)
 	and 0f8h
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 	ld a,(dir)
-	ld (ix+00ah),a
-	ld (ix+00bh),a
+	ld (ix+mouse.first_dir),a
+	ld (ix+mouse.dir),a
 	ld hl,bank_06.mouse_off
 	call copy4_dir_0b
 	jp sfx_squeak
-; AB37h. Flips byte 0Fh every other tick. pos_y or pos_x past C0h, a blocked probe, or the pager-6 limit clears the actor or turns it.
+; AB37h. The mouse runs straight on. At a wall it turns. Off the screen it is gone.
 shot_mouse:
-	call tog_e
-	ld a,(ix+003h)
+	call mouse_feet
+	ld a,(ix+actor.pos_y)
 	cp 0c0h
-	jp nc,off_8
-	ld a,(ix+005h)
+	jp nc,mouse_gone
+	ld a,(ix+actor.pos_x)
 	cp 0c0h
-	jp nc,off_8
-	call y_48
-	jr c,turn_c
-	call cell_h
+	jp nc,mouse_gone
+	call mouse_at_refuse_pit
+	jr c,mouse_turn
+	call mouse_ahead
 	call map_blocked_0b
-	jr c,turn_c
+	jr c,mouse_turn
 	ret
-; AB58h. Adds the off_b word for the old dir and the new dir to pos_y and pos_x, and stores the new dir.
-nudge_b:
-	ld (ix+00dh),001h
-	ld a,(ix+00bh)
-	ld (ix+00bh),b
+; AB58h. Turns it to B, and moves it so that it stays on its line. It does not run this
+; frame.
+mouse_turn_to:
+	ld (ix+mouse.turned),001h
+	ld a,(ix+mouse.dir)
+	ld (ix+mouse.dir),b
 	dec a
 	dec b
 	rlca
 	rlca
 	add a,b
-	ld hl,off_b
+	ld hl,mouse_turn_shifts
 	call lookup_word
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	add a,l
-	ld (ix+003h),a
-	ld a,(ix+005h)
+	ld (ix+actor.pos_y),a
+	ld a,(ix+actor.pos_x)
 	add a,h
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 	ld a,b
 	inc a
 	ld hl,bank_06.mouse_off
 	jp copy4_a_0b
-off_b:
+mouse_turn_shifts:
 	defw 00000h
 	defw 00000h
 	defw 0f800h
@@ -1614,148 +1625,154 @@ off_b:
 	defw 00000h
 	defw 00000h
 
-; ABA3h. Carry when the pager is 6, the screen is 10h, byte 0Bh is 3, and pos_x is below 48h.
-y_48:
+; ABA3h. Carry at the refuse pit of Zanzibar B2, screen 10h: it runs left there and is
+; at X 48h. It turns as at a wall.
+mouse_at_refuse_pit:
 	ld a,(pager_index)
 	cp 006h
-	jr nz,y_nc
+	jr nz,mouse_at_refuse_pit_no
 	ld a,(screen_id)
 	cp 010h
-	jr nz,y_nc
-	ld a,(ix+00bh)
+	jr nz,mouse_at_refuse_pit_no
+	ld a,(ix+mouse.dir)
 	cp 003h
-	jr nz,y_nc
-	ld a,(ix+005h)
+	jr nz,mouse_at_refuse_pit_no
+	ld a,(ix+actor.pos_x)
 	cp 048h
 	ret
-y_nc:
+mouse_at_refuse_pit_no:
 	or a
 	ret
-turn_c:
-	inc (ix+00ch)
-	ld a,(ix+00ch)
+; A wall ahead. It looks to its left and right and takes a free side, one at random when
+; both are. With none, or at its sixth turn, it is gone.
+mouse_turn:
+	inc (ix+mouse.turns)
+	ld a,(ix+mouse.turns)
 	cp 006h
-	jr nc,off_8
-	ld a,(ix+00bh)
+	jr nc,mouse_gone
+	ld a,(ix+mouse.dir)
 	cp 003h
 	ld b,001h
-	jr nc,b_go
+	jr nc,mouse_turn_first
 	ld b,003h
-b_go:
+mouse_turn_first:
 	ld a,b
-	call probe_c
+	call mouse_way_blocked
 	ld c,000h
-	jr c,b_2
+	jr c,mouse_turn_second
 	inc c
-b_2:
+mouse_turn_second:
 	inc b
 	ld a,b
-	call probe_c
-	jr c,c_bits
+	call mouse_way_blocked
+	jr c,mouse_turn_pick
 	set 1,c
-c_bits:
+mouse_turn_pick:
 	ld a,c
 	or a
-	jr z,off_8
+	jr z,mouse_gone
 	cp 003h
-	jr z,c_both
+	jr z,mouse_turn_any
 	ld a,c
 	rra
-	jp nc,nudge_b
+	jp nc,mouse_turn_to
 	dec b
-	jp nudge_b
-c_both:
+	jp mouse_turn_to
+mouse_turn_any:
 	ld hl,tick
 	ld a,r
 	xor (hl)
 	rra
 	rra
-	jp c,nudge_b
+	jp c,mouse_turn_to
 	dec b
-	jp nudge_b
-; AC07h. Carry follows map_blocked_0b at the cell for direction A.
-probe_c:
+	jp mouse_turn_to
+; AC07h. Carry when way A is blocked.
+mouse_way_blocked:
 	push bc
-	call cell_g
+	call mouse_beside
 	call map_blocked_0b
 	pop bc
 	ret
-; AC10h. Clears the actor, drawn_weapon, and mouse_noticed, then jumps to 6A6Bh.
-off_8:
+; AC10h. It is gone. mouse_noticed is cleared.
+mouse_gone:
 	xor a
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	ld (drawn_weapon),a
 	ld (mouse_noticed),a
 	jp stub_04
-; AC1Dh. HL is pos_y and pos_x plus the off_h word for byte 0Bh.
-cell_h:
-	ld a,(ix+00bh)
-	ld hl,off_h
-	jr add_d
-; AC25h. HL is pos_y and pos_x plus the off_g word for byte 0Bh.
-cell_g:
-	ld hl,off_g
-add_d:
+; AC1Dh. HL is the point it runs into.
+mouse_ahead:
+	ld a,(ix+mouse.dir)
+	ld hl,mouse_ahead_steps
+	jr mouse_point
+; AC25h. HL is the point 8 pixels from it in way A.
+mouse_beside:
+	ld hl,mouse_beside_steps
+mouse_point:
 	dec a
 	call lookup_word
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	add a,l
 	ld l,a
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	add a,h
 	ld h,a
 	ret
-off_h:
+mouse_ahead_steps:
 	defw 000ffh
 	defw 00010h
 	defw 0ff00h
 	defw 01000h
-off_g:
+mouse_beside_steps:
 	defw 000f8h
 	defw 00008h
 	defw 0f800h
 	defw 00800h
 
-; AC47h. Every other tick, flips byte 0Fh.
-tog_e:
-	inc (ix+00eh)
-	ld a,(ix+00eh)
+; AC47h. Every other frame the other picture of its walk.
+mouse_feet:
+	inc (ix+mouse.ticks)
+	ld a,(ix+mouse.ticks)
 	rra
 	ret nc
-	ld a,(ix+00fh)
+	ld a,(ix+mouse.step)
 	xor 001h
-	ld (ix+00fh),a
+	ld (ix+mouse.step),a
 	ret
-; AC58h. throw_ready set clears it and calls mark_b with B = 3. weapon_used set then copies six bytes for dir.
+; AC58h. The throw begins when throw_ready is set. The grenade stays in Snake's hand
+; until throw_tick lets go.
 use_grenade:
 	ld hl,throw_ready
 	ld a,(hl)
 	or a
 	ret z
 	ld (hl),000h
-	ld b,003h
-	call mark_b
+	ld b,fired_grenade
+	call throw_start
 	ld a,(weapon_used)
 	or a
 	ret z
-	jr copy_a
-; AC6Ch. B is the kind. Returns when shots already has that kind, or when marks is set. Otherwise stores the kind, clears the state, sets weapon_used, and jumps to place_dir_0b with HL = BEB4h.
-mark_b:
+	jr grenade_speed
+; AC6Ch. Puts a grenade of kind B in the first slot, unless it is there already or
+; something explodes.
+throw_start:
 	ld ix,shots
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp b
 	ret z
-	ld a,(marks)
+	ld a,(explosions)
 	or a
 	ret nz
-	ld (ix+000h),b
+	ld (ix+actor.kind),b
 	xor a
-	ld (ix+001h),a
+	ld (ix+actor.state),a
 	inc a
 	ld (weapon_used),a
 	ld hl,bank_06.thrown_off_beb4
 	jp place_dir_0b
-; AC8Bh. throw_ready set clears it. Pager 12h and screen 8 jump to 6C77h. gas_cloud_on set returns. Otherwise marks kind 7 and copies six bytes for dir from dir_b.
+; AC8Bh. The gas grenade, the same way. Refused where Metal Gear is, and there is only
+; one gas cloud at a time.
 use_gas:
 	ld hl,throw_ready
 	ld a,(hl)
@@ -1772,16 +1789,16 @@ use_gas_go:
 	ld a,(gas_cloud_on)
 	or a
 	ret nz
-	ld b,007h
-	call mark_b
+	ld b,fired_gas
+	call throw_start
 	ld a,(weapon_used)
 	or a
 	ret z
-	ld hl,dir_b
-	jr copy_6
-copy_a:
-	ld hl,dir_a
-copy_6:
+	ld hl,gas_grenade_speeds
+	jr thrown_speed
+grenade_speed:
+	ld hl,grenade_speeds
+thrown_speed:
 	push hl
 	call ix_6
 	pop hl
@@ -1799,67 +1816,72 @@ copy_6:
 	inc de
 	ld (de),a
 	ld a,(dir)
-	ld (ix+00eh),a
+	ld (ix+thrown.dir),a
 	ret
-dir_a:
+; For up, down, left and right: its speed in Y and in X, and what is added to the speed
+; in Y each frame. It flies in a curve.
+grenade_speeds:
 	defb 000h,0eeh,090h,0ffh,0a0h,001h,000h,0f7h
 	defb 060h,000h,0a0h,001h,080h,0f9h,000h,0fah
 	defb 050h,001h,080h,0f9h,000h,006h,050h,001h
-dir_b:
+; The same for the gas grenade: up and down it slows down, left and right it falls.
+gas_grenade_speeds:
 	defb 000h,0f8h,000h,0ffh,000h,000h,000h,008h
 	defb 000h,001h,000h,000h,000h,004h,000h,0f6h
 	defb 000h,000h,000h,004h,000h,006h,000h,000h
-; AD09h. State 0 returns. Otherwise calls side_4, and a cleared kind returns. The word at byte 0Ah is added into the word at byte 6, and the word at byte 0Ch into the word at byte 8.
+; AD09h. In the air. The pull is added to its speed.
 shot_thrown:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	or a
 	ret z
-	call side_4
-	ld a,(ix+000h)
+	call thrown_lands
+	ld a,(ix+actor.kind)
 	or a
 	ret z
-	ld e,(ix+006h)
-	ld d,(ix+007h)
-	ld l,(ix+00ah)
-	ld h,(ix+00bh)
+	ld e,(ix+actor.dpos_y_frac)
+	ld d,(ix+actor.dpos0)
+	ld l,(ix+thrown.pull_y_frac)
+	ld h,(ix+thrown.pull_y)
 	add hl,de
-	ld (ix+006h),l
-	ld (ix+007h),h
-	ld e,(ix+008h)
-	ld d,(ix+009h)
-	ld l,(ix+00ch)
-	ld h,(ix+00dh)
+	ld (ix+actor.dpos_y_frac),l
+	ld (ix+actor.dpos0),h
+	ld e,(ix+actor.dpos_x_frac)
+	ld d,(ix+actor.dpos1)
+	ld l,(ix+thrown.pull_x_frac)
+	ld h,(ix+thrown.pull_x)
 	add hl,de
-	ld (ix+008h),l
-	ld (ix+009h),h
+	ld (ix+actor.dpos_x_frac),l
+	ld (ix+actor.dpos1),h
 	ret
-; AD3Dh. Byte 0Eh, minus 1, selects one of four sides. Each side can clear the kind.
-side_4:
-	ld a,(ix+00eh)
+; AD3Dh. Has it reached throw_y or throw_x? By the way it was thrown.
+thrown_lands:
+	ld a,(ix+thrown.dir)
 	dec a
 	call dispatch_a
-	defw s4_0
-	defw s4_1
-	defw s4_2
-	defw s4_3
-; AD4Ch. Byte 3 at or above C8h returns. Kind 7 uses s4_lo. A negative byte 7 returns. throw_y at or above byte 3 returns. Otherwise the kind is cleared.
-s4_0:
-	ld a,(ix+003h)
+	defw thrown_lands_up
+	defw thrown_lands_down
+	defw thrown_lands_left
+	defw thrown_lands_right
+; AD4Ch. Up. The grenade comes down again and lands on its way back.
+thrown_lands_up:
+	ld a,(ix+actor.pos_y)
 	cp 0c8h
 	ret nc
-	ld a,(ix+000h)
-	cp 007h
-	jr z,s4_lo
-	ld a,(ix+007h)
+	ld a,(ix+actor.kind)
+	cp fired_gas
+	jr z,gas_grenade_lands_up
+	ld a,(ix+actor.dpos0)
 	rla
 	ret c
 	ld a,(throw_y)
-	cp (ix+003h)
+	cp (ix+actor.pos_y)
 	ret nc
-clr_k:
-	ld b,(ix+000h)
+; It lands. On the screen a grenade explodes at throw_y and throw_x, and the gas starts
+; there.
+thrown_landed:
+	ld b,(ix+actor.kind)
 	xor a
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	ld (drawn_weapon),a
 	ld a,(throw_y)
 	cp 0b8h
@@ -1870,63 +1892,62 @@ clr_k:
 	ret nc
 	ld h,a
 	ld a,b
-	cp 007h
-	jr z,k7_go
+	cp fired_gas
+	jr z,gas_grenade_landed
 	ld c,000h
-	jp place_mark_0b
-k7_go:
+	jp explode_0b
+gas_grenade_landed:
 	ld e,l
 	ld d,h
 	jp gas_cloud_start
-s4_lo:
+; The gas grenade lands as soon as it is that far up.
+gas_grenade_lands_up:
 	ld a,(throw_y)
-	cp (ix+003h)
+	cp (ix+actor.pos_y)
 	ret c
-	jr clr_k
-; AD95h. Byte 3 at or above C8h returns. throw_y at or above byte 3 returns. Otherwise the kind is cleared.
-s4_1:
-	ld a,(ix+003h)
+	jr thrown_landed
+; AD95h. Down.
+thrown_lands_down:
+	ld a,(ix+actor.pos_y)
 	cp 0c8h
 	ret nc
 	ld a,(throw_y)
-	cp (ix+003h)
+	cp (ix+actor.pos_y)
 	ret nc
-	jr clr_k
-; ADA4h. throw_x at or above C8h returns. throw_x below byte 5 minus 8 returns. Otherwise the kind is cleared.
-s4_2:
+	jr thrown_landed
+; ADA4h. Left.
+thrown_lands_left:
 	ld a,(throw_x)
 	cp 0c8h
 	ret nc
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	sub 008h
 	ld c,a
 	ld a,(throw_x)
 	cp c
 	ret c
-	jr clr_k
-; ADB7h. throw_x at or above byte 5 returns. Otherwise the kind is cleared.
-s4_3:
+	jr thrown_landed
+; ADB7h. Right.
+thrown_lands_right:
 	ld a,(throw_x)
-	cp (ix+005h)
+	cp (ix+actor.pos_x)
 	ret nc
-	jr clr_k
-; ADC0h. The camouflage mat. story_natasha_dead clear, dir at or above 3,
-; a taken camo_mat slot, or camo_mat_place carry refuses it with sfx_refuse.
-; A free slot sets weapon_used and plays song 17h. The mine and the
-; plastic explosive play that same id.
+	jr thrown_landed
+; ADC0h. The camouflage mat. Snake has to face up or down, and there is only one.
+; Refused between bridge_reached and Natasha's death, and where camo_mat_place says so.
 use_camo:
 	ld a,(story_flags+(story_bridge_reached>>3))
 	bit 7-(story_bridge_reached&7),a
-	jr z,d4_ok
+	jr z,use_camo_go
 	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	jp nc,sfx_refuse
-d4_ok:
+use_camo_go:
 	ld a,(dir)
 	cp 003h
 	jp nc,sfx_refuse
 	ld ix,camo_mat
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
 	ret nz
 	call camo_mat_place
@@ -1936,44 +1957,44 @@ d4_ok:
 	ld (weapon_used),a
 	jp sfx_place
 ; ADF0h. Lays the mat in front of Snake. Carry refuses it: off the screen, an actor or a
-; wall in the way, the sonar, the floor-10 box or a beam under it, or ground blk_n and
-; pg13_c refuse. Otherwise the slot gets the cell and where it lies (the kind).
+; wall in the way, the sonar, the floor-10 box or a beam under it, or ground camo_ground_refuses and
+; camo_while_choked refuse. Otherwise the slot gets the cell and where it lies (the kind).
 camo_mat_place:
-	call at_d
-	call off_b0
+	call camo_in_front
+	call camo_off_screen
 	ret c
-	ld a,(ix+002h)
+	ld a,(ix+laid.pos_y)
 	add a,022h
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,009h
 	ld h,a
 	ld de,00a23h
 	push de
 	push hl
-	call scan_all_0b
+	call ground_taken_0b
 	pop hl
 	pop de
 	ret c
 	call call_sensor
 	ret c
-	call probe_h
+	call camo_on_wall
 	ret c
-	call blk_n
+	call camo_ground_refuses
 	ret c
-	call c_0a04
+	call bridge_scene_here
 	ret c
-	call pg13_c
+	call camo_while_choked
 	ret c
 	ld a,(cell0)
-	ld (ix+004h),a
+	ld (ix+laid.cell0),a
 	ld a,(cell1)
-	ld (ix+005h),a
+	ld (ix+laid.cell1),a
 	xor a
-	ld (ix+001h),a
-	ld (ix+006h),a
+	ld (ix+laid.state),a
+	ld (ix+laid.timer),a
 	inc a
-	ld (ix+007h),a
+	ld (ix+laid.field_07),a
 	ld b,003h
 	ld a,(in_car)
 	or a
@@ -1988,12 +2009,12 @@ camo_mat_place:
 	jr nz,camo_mat_place_skip
 	ld b,001h
 camo_mat_place_skip:
-	ld (ix+000h),b
+	ld (ix+laid.place),b
 nc_ret:
 	and a
 	ret
-; AE57h. Carry when the pager is 13h, the screen is 5, and bosses+020h+actor.state is 0Dh.
-pg13_c:
+; AE57h. Carry on Pettrovich's screen while he hangs on to Snake.
+camo_while_choked:
 	ld a,(pager_index)
 	cp 013h
 	jr nz,nc_ret
@@ -2005,46 +2026,47 @@ pg13_c:
 	jr nz,nc_ret
 	scf
 	ret
-; AE6Eh. Carry when tile_kind, b3_arrival, on_swamp, or in_jungle is set.
-blk_n:
+; AE6Eh. Carry on ground that takes no mat: tile_kind, the arrival on B3, the swamp, the
+; jungle.
+camo_ground_refuses:
 	ld a,(tile_kind)
 	or a
-	jr nz,blk_n_carry
+	jr nz,camo_ground_refuses_yes
 	ld a,(b3_arrival)
 	or a
-	jr nz,blk_n_carry
+	jr nz,camo_ground_refuses_yes
 	ld a,(on_swamp)
 	or a
-	jr nz,blk_n_carry
+	jr nz,camo_ground_refuses_yes
 	ld a,(in_jungle)
 	or a
 	ret z
-blk_n_carry:
+camo_ground_refuses_yes:
 	scf
 	ret
-; AE87h. Adds the dir word at off_2 to pos_y and pos_x and stores the pair at bytes 2 and 3.
-at_d:
+; AE87h. Its place: above or below Snake.
+camo_in_front:
 	ld a,(dir)
 	dec a
-	ld hl,off_2
+	ld hl,camo_spots
 	call lookup_word
 	ld a,(pos_y)
 	add a,l
-	ld (ix+002h),a
+	ld (ix+laid.pos_y),a
 	ld a,(pos_x)
 	add a,h
-	ld (ix+003h),a
+	ld (ix+laid.pos_x),a
 	ret
-off_2:
+camo_spots:
 	defw 0f8d0h
 	defw 0f804h
-; AEA4h. Carry when byte 2 is at or above 9Eh, or byte 3 is at or above B0h.
-off_b0:
-	ld a,(ix+002h)
+; AEA4h. Carry when it would stick out below or to the right.
+camo_off_screen:
+	ld a,(ix+laid.pos_y)
 	cp 09eh
 	ccf
 	ret c
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	cp 0b0h
 	ccf
 	ret
@@ -2055,9 +2077,9 @@ camo_mat_appear:
 ; AEB6h. Saves the 12h by 22h block of the picture under the mat to EEB0h on the other
 ; page, then draws the mat, a 10h by 20h rectangle of color 0Dh, on vram_page.
 camo_mat_draw:
-	call hl_xy
+	call camo_mat_pos
 	push hl
-	call to_ee
+	call camo_save_under
 	pop hl
 	ld de,01020h
 	ld c,00dh
@@ -2067,55 +2089,55 @@ camo_mat_draw:
 camo_mat_redraw:
 	call camo_mat_on_screen
 	ret nz
-	call hl_xy
+	call camo_mat_pos
 	ld de,01020h
 	ld c,00dh
 	ld a,(vram_page)
 	jp rect
-; AEDBh. Copies 12h by 22h from EEB0h onto the other page.
-to_ee:
+; AEDBh. Keeps the 12h by 22h block under the mat on the other page.
+camo_save_under:
 	ld de,0eeb0h
 	ld bc,01222h
 	jp hmmm_to_other
-; AEE4h. Clears the kind and drawn_weapon, then copies that block back from the other page.
-from_ee:
+; AEE4h. Snake takes the mat up. The ground under it is put back.
+camo_mat_lift:
 	xor a
-	ld (ix+000h),a
+	ld (ix+laid.place),a
 	ld (drawn_weapon),a
-	call hl_xy
+	call camo_mat_pos
 	ld de,0eeb0h
 	ex de,hl
 	ld bc,01222h
 	jp hmmm_from_other
-; AEF8h. Returns bytes 2 and 3 in HL.
-hl_xy:
-	ld l,(ix+002h)
-	ld h,(ix+003h)
+; AEF8h. Its place in HL.
+camo_mat_pos:
+	ld l,(ix+laid.pos_y)
+	ld h,(ix+laid.pos_x)
 	ret
 ; AEFFh. Z when there is a mat and it lies here: the same kind of place, the same cell.
 camo_mat_on_screen:
 	ld ix,camo_mat
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
 	jr z,camo_mat_on_screen_skip
 	call camo_mat_class
 	ret nz
 	ld a,(cell0)
-	cp (ix+004h)
+	cp (ix+laid.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (ix+005h)
+	cp (ix+laid.cell1)
 	ret
 camo_mat_on_screen_skip:
 	ld a,0ffh
 	sub 050h
 	ret
-; AF20h. Probes HL, then the point 18h left and 0Fh down, then three more points 8 apart in Y. Carry returns.
-probe_h:
-	call hl_xy
+; AF20h. Carry when a wall is under any of eight points of the mat.
+camo_on_wall:
+	call camo_mat_pos
 	call blocked_hl_0b
 	ret c
-	call probe_y
+	call camo_on_wall_row
 	ret c
 	ld a,l
 	sub 018h
@@ -2125,10 +2147,10 @@ probe_h:
 	ld h,a
 	call blocked_hl_0b
 	ret c
-; AF37h. Probes three points, stepping Y by 8. Carry returns.
-probe_y:
+; AF37h. Three points, 8 apart in Y.
+camo_on_wall_row:
 	ld b,003h
-probe_y_loop:
+camo_on_wall_loop:
 	ld a,l
 	add a,008h
 	ld l,a
@@ -2136,7 +2158,7 @@ probe_y_loop:
 	call blocked_hl_0b
 	pop bc
 	ret c
-	djnz probe_y_loop
+	djnz camo_on_wall_loop
 	and a
 	ret
 ; AF47h. Once a frame while a mat lies here. It is gone when Snake is more than one cell
@@ -2146,7 +2168,7 @@ probe_y_loop:
 ; player_state 0Bh leaves it alone.
 camo_mat_tick:
 	ld ix,camo_mat
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	or a
 	ret z
 	call camo_mat_class
@@ -2161,14 +2183,14 @@ camo_mat_tick:
 	cp 002h
 	jr nz,camo_mat_tick_skip3
 	ld a,(cell0)
-	cp (ix+004h)
+	cp (ix+laid.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (ix+005h)
+	cp (ix+laid.cell1)
 	ret nz
 	ld a,(pos_x)
 	sub 008h
-	sub (ix+003h)
+	sub (ix+laid.pos_x)
 	jr nc,camo_mat_tick_skip
 	neg
 camo_mat_tick_skip:
@@ -2176,7 +2198,7 @@ camo_mat_tick_skip:
 	jr nc,camo_mat_tick_skip3
 	ld a,(pos_y)
 	inc a
-	sub (ix+002h)
+	sub (ix+laid.pos_y)
 	ret c
 	cp 020h
 	jr nc,camo_mat_tick_skip2
@@ -2224,20 +2246,20 @@ camo_mat_class:
 	ld b,001h
 camo_mat_class_skip:
 	ld a,b
-	cp (ix+000h)
+	cp (ix+laid.place)
 	ret
 ; AFE1h. Carry when Snake is within one cell of the mat both ways. Otherwise the mat is
 ; gone and drawn_weapon is cleared.
 camo_mat_keep:
 	ld a,(cell0)
-	sub (ix+004h)
+	sub (ix+laid.cell0)
 	jr nc,camo_mat_keep_skip
 	neg
 camo_mat_keep_skip:
 	cp 002h
 	jr nc,camo_mat_keep_skip3
 	ld a,(cell1)
-	sub (ix+005h)
+	sub (ix+laid.cell1)
 	jr nc,camo_mat_keep_skip2
 	neg
 camo_mat_keep_skip2:
@@ -2245,148 +2267,151 @@ camo_mat_keep_skip2:
 	ret c
 camo_mat_keep_skip3:
 	xor a
-	ld (ix+000h),a
+	ld (ix+laid.place),a
 	ld (drawn_weapon),a
 	ret
-; B004h. gfx_id 39h returns. Kind 5 returns. Otherwise sets weapon_used and kind 5, clears the state and the delta bytes, stores a position from pos_y, pose_dy, and pos_x, and jumps to pix_ab.
+; B004h. The Stinger. Taking it out starts the aiming. Not in room 39h.
 use_stinger:
 	ld a,(gfx_id)
 	cp 039h
 	ret z
 	ld ix,shots
-	ld a,(ix+000h)
-	cp 005h
+	ld a,(ix+actor.kind)
+	cp fired_stinger
 	ret z
 	ld a,001h
 	ld (weapon_used),a
-	ld (ix+000h),005h
+	ld (ix+actor.kind),fired_stinger
 	xor a
-	ld (ix+001h),a
-	ld (ix+002h),a
-	ld (ix+004h),a
-	ld (ix+006h),a
-	ld (ix+007h),a
-	ld (ix+008h),a
-	ld (ix+009h),a
-	ld (ix+00fh),a
+	ld (ix+actor.state),a
+	ld (ix+actor.pos_y_frac),a
+	ld (ix+actor.pos_x_frac),a
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+actor.dpos0),a
+	ld (ix+actor.dpos_x_frac),a
+	ld (ix+actor.dpos1),a
+	ld (ix+stinger.picture),a
 	ld a,(pos_y)
 	ld b,a
 	ld a,(pose_dy)
 	add a,b
 	sub 028h
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	ld a,(pos_x)
 	sub 008h
-	ld (ix+005h),a
-	ld (ix+00ah),008h
-	ld (ix+00bh),008h
-	jp pix_ab
-; B056h. Byte 1 selects one of four states.
+	ld (ix+actor.pos_x),a
+	ld (ix+stinger.aim_row),008h
+	ld (ix+stinger.aim_col),008h
+	jp stinger_sight_move
+; B056h. The Stinger, by state.
 shot_stinger:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	call dispatch_a
-	defw st0
-	defw st1
-	defw st2
-	defw st3
-; B064h. Trigger A advances the state, stores the position, and calls weapon_spend_0b with equipped_weapon. Direction bits call key_ab and pix_ab.
-st0:
+	defw stinger_aiming
+	defw stinger_up
+	defw stinger_away
+	defw stinger_down
+; B064h. State 0. The directions move the sight over the 3 by 3 screens of the radar.
+; The button fires.
+stinger_aiming:
 	ld a,(input_edge)
 	bit 4,a
-	jr nz,st0_skip
+	jr nz,stinger_fire
 	ld a,(input)
 	and 00fh
 	ret z
-	call key_ab
-	call pix_ab
+	call stinger_steer
+	call stinger_sight_move
 	ret
-st0_skip:
-	inc (ix+001h)
+stinger_fire:
+	inc (ix+actor.state)
 	xor a
-	ld (ix+006h),a
-	ld (ix+008h),a
-	ld (ix+009h),a
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+actor.dpos_x_frac),a
+	ld (ix+actor.dpos1),a
 	inc a
-	ld (ix+00fh),a
-	ld (ix+007h),0fah
-	ld a,(ix+003h)
-	ld (ix+00eh),a
-	ld a,(ix+00ah)
+	ld (ix+stinger.picture),a
+	ld (ix+actor.dpos0),0fah
+	ld a,(ix+actor.pos_y)
+	ld (ix+stinger.leg),a
+	ld a,(ix+stinger.aim_row)
 	ld hl,stinger_aim
 	ld (hl),a
 	inc hl
-	ld a,(ix+00bh)
+	ld a,(ix+stinger.aim_col)
 	ld (hl),a
-	call stub_21
+	call sfx_missile
 	push ix
 	ld a,(equipped_weapon)
 	call weapon_spend_0b
 	pop ix
 	ret
-; B0ADh. Byte 0Eh minus byte 3 below 10h returns. Below 20h sets byte 0Fh to 2. Otherwise byte 0Eh becomes 8 and the state advances.
-st1:
-	ld a,(ix+00eh)
-	sub (ix+003h)
+; B0ADh. State 1. It goes up. After 10h pixels the second picture, after 20h it is out
+; of sight.
+stinger_up:
+	ld a,(ix+stinger.leg)
+	sub (ix+actor.pos_y)
 	cp 010h
 	ret c
 	cp 020h
-	jr nc,st1_skip
+	jr nc,stinger_up_end
 	ld a,002h
-	ld (ix+00fh),a
+	ld (ix+stinger.picture),a
 	ret
-st1_skip:
-	ld (ix+00eh),008h
-	inc (ix+001h)
+stinger_up_end:
+	ld (ix+stinger.leg),008h
+	inc (ix+actor.state)
 	xor a
-	ld (ix+00fh),a
-	ld (ix+007h),a
+	ld (ix+stinger.picture),a
+	ld (ix+actor.dpos0),a
 	ret
-; B0CFh. Counts byte 0Eh down. At 0 it places the cells, advances the state, and sets stinger_sprite_skip.
-st2:
-	dec (ix+00eh)
+; B0CFh. State 2. 8 frames later it comes down where the sight was.
+stinger_away:
+	dec (ix+stinger.leg)
 	ret nz
-	call pack_ab
-	call step_ab
-	call on_cell
+	call stinger_place
+	call stinger_goal_cell
+	call stinger_in_sight
 	xor a
-	ld (ix+006h),a
-	ld (ix+007h),006h
-	ld (ix+008h),a
-	ld (ix+009h),a
-	inc (ix+001h)
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+actor.dpos0),006h
+	ld (ix+actor.dpos_x_frac),a
+	ld (ix+actor.dpos1),a
+	inc (ix+actor.state)
 	ld a,001h
 	ld (stinger_sprite_skip),a
 	ret
-; B0F3h. Folds bytes 0Ah and 0Bh into 0..5, scales them, and stores the position at bytes 3 and 5.
-pack_ab:
-	ld a,(ix+00ah)
+; B0F3h. Its place in the cell it comes down in. leg becomes the Y it hits, and it
+; starts 40h above.
+stinger_place:
+	ld a,(ix+stinger.aim_row)
 	cp 006h
-	jr c,pack_ab_skip
+	jr c,stinger_place_y
 	sub 006h
 	cp 006h
-	jr c,pack_ab_skip
+	jr c,stinger_place_y
 	sub 006h
-pack_ab_skip:
-	call mul32
-	ld (ix+00eh),a
+stinger_place_y:
+	call stinger_step_pos
+	ld (ix+stinger.leg),a
 	sub 040h
-	jr nc,pack_ab_skip2
+	jr nc,stinger_place_top
 	xor a
-pack_ab_skip2:
-	ld (ix+003h),a
-	ld a,(ix+00bh)
+stinger_place_top:
+	ld (ix+actor.pos_y),a
+	ld a,(ix+stinger.aim_col)
 	cp 006h
-	jr c,pack_ab_skip3
+	jr c,stinger_place_x
 	sub 006h
 	cp 006h
-	jr c,pack_ab_skip3
+	jr c,stinger_place_x
 	sub 006h
-pack_ab_skip3:
-	call mul32
-	ld (ix+005h),a
+stinger_place_x:
+	call stinger_step_pos
+	ld (ix+actor.pos_x),a
 	ret
-; B126h. Returns A times 32 plus 10h.
-mul32:
+; B126h. A step of the sight is 20h pixels. The first is at 10h.
+stinger_step_pos:
 	rlca
 	rlca
 	rlca
@@ -2394,123 +2419,125 @@ mul32:
 	rlca
 	add a,010h
 	ret
-; B12Eh. Byte 0Fh is 3 when bytes 0Ah and 0Bh match cell0 and cell1, and 0 otherwise.
-on_cell:
+; B12Eh. It is seen only when it comes down on Snake's screen.
+stinger_in_sight:
 	ld b,000h
 	ld a,(cell0)
-	cp (ix+00ah)
-	jr nz,on_cell_skip
+	cp (ix+stinger.aim_row)
+	jr nz,stinger_in_sight_put
 	ld a,(cell1)
-	cp (ix+00bh)
-	jr nz,on_cell_skip
+	cp (ix+stinger.aim_col)
+	jr nz,stinger_in_sight_put
 	ld b,003h
-on_cell_skip:
-	ld (ix+00fh),b
+stinger_in_sight_put:
+	ld (ix+stinger.picture),b
 	ret
-; B146h. Byte 0Ah picks -1, 0, or 1 and adds it to cell0. Byte 0Bh picks the other way and adds it to cell1.
-step_ab:
+; B146h. aim_row and aim_col become the cell: one up, the same or one down, and the same
+; for left and right.
+stinger_goal_cell:
 	ld b,001h
-	ld a,(ix+00ah)
+	ld a,(ix+stinger.aim_row)
 	cp 006h
-	jr c,step_ab_skip
+	jr c,stinger_goal_cell0
 	dec b
 	cp 00ch
-	jr c,step_ab_skip
+	jr c,stinger_goal_cell0
 	dec b
-step_ab_skip:
+stinger_goal_cell0:
 	ld a,(cell0)
 	add a,b
-	ld (ix+00ah),a
+	ld (ix+stinger.aim_row),a
 	ld b,0ffh
-	ld a,(ix+00bh)
+	ld a,(ix+stinger.aim_col)
 	cp 006h
-	jr c,step_ab_skip2
+	jr c,stinger_goal_cell1
 	inc b
 	cp 00ch
-	jr c,step_ab_skip2
+	jr c,stinger_goal_cell1
 	inc b
-step_ab_skip2:
+stinger_goal_cell1:
 	ld a,(cell1)
 	add a,b
-	ld (ix+00bh),a
+	ld (ix+stinger.aim_col),a
 	ret
-; B173h. Byte 0Eh minus 8 below byte 3 clears the kind and jumps to place_mark_de_0b or 8F26h. A gap of 10h or more returns. Byte 0Fh clear returns. Otherwise byte 0Fh becomes 4.
-st3:
-	ld a,(ix+00eh)
+; B173h. State 3. The last picture 18h above the ground. At leg it explodes, here or in
+; its cell.
+stinger_down:
+	ld a,(ix+stinger.leg)
 	sub 008h
-	sub (ix+003h)
-	jr c,st3_skip
+	sub (ix+actor.pos_y)
+	jr c,stinger_lands
 	cp 010h
 	ret nc
-	ld a,(ix+00fh)
+	ld a,(ix+stinger.picture)
 	or a
 	ret z
 	ld a,004h
-	ld (ix+00fh),a
+	ld (ix+stinger.picture),a
 	ret
-st3_skip:
+stinger_lands:
 	xor a
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	ld (drawn_weapon),a
-	ld e,(ix+00ah)
-	ld d,(ix+00bh)
-	ld l,(ix+00eh)
-	ld h,(ix+005h)
+	ld e,(ix+stinger.aim_row)
+	ld d,(ix+stinger.aim_col)
+	ld l,(ix+stinger.leg)
+	ld h,(ix+actor.pos_x)
 	ld c,000h
 	ld a,(cell0)
 	cp e
-	jp nz,mark_take_0b
+	jp nz,explode_go_0b
 	ld a,(cell1)
 	cp d
-	jp nz,mark_take_0b
-	jp place_mark_de_0b
-; B1B1h. The direction nibble steps byte 0Ah or byte 0Bh, clamped to 0..11h.
-key_ab:
+	jp nz,explode_go_0b
+	jp explode_at_0b
+; B1B1h. One step of the sight per frame, up to 11h.
+stinger_steer:
 	rra
-	jr c,key_ab_skip
+	jr c,stinger_steer_up
 	rra
-	jr c,key_ab_skip2
+	jr c,stinger_steer_down
 	rra
-	jr c,key_ab_skip3
-	ld a,(ix+00bh)
+	jr c,stinger_steer_left
+	ld a,(ix+stinger.aim_col)
 	cp 011h
 	ret nc
-	inc (ix+00bh)
+	inc (ix+stinger.aim_col)
 	ret
-key_ab_skip:
-	ld a,(ix+00ah)
+stinger_steer_up:
+	ld a,(ix+stinger.aim_row)
 	or a
 	ret z
-	dec (ix+00ah)
+	dec (ix+stinger.aim_row)
 	ret
-key_ab_skip2:
-	ld a,(ix+00ah)
+stinger_steer_down:
+	ld a,(ix+stinger.aim_row)
 	cp 011h
 	ret nc
-	inc (ix+00ah)
+	inc (ix+stinger.aim_row)
 	ret
-key_ab_skip3:
-	ld a,(ix+00bh)
+stinger_steer_left:
+	ld a,(ix+stinger.aim_col)
 	or a
 	ret z
-	dec (ix+00bh)
+	dec (ix+stinger.aim_col)
 	ret
-; B1E0h. Byte 0Ah indexes pix_t, plus 16h, into byte 0Ch. Byte 0Bh indexes it, plus C4h, into byte 0Dh.
-pix_ab:
-	ld a,(ix+00ah)
-	ld hl,pix_t
+; B1E0h. sight_y and sight_x from the two steps.
+stinger_sight_move:
+	ld a,(ix+stinger.aim_row)
+	ld hl,stinger_sight_steps
 	call add_hl_a
 	ld a,(hl)
 	add a,016h
-	ld (ix+00ch),a
-	ld a,(ix+00bh)
-	ld hl,pix_t
+	ld (ix+stinger.sight_y),a
+	ld a,(ix+stinger.aim_col)
+	ld hl,stinger_sight_steps
 	call add_hl_a
 	ld a,(hl)
 	add a,0c4h
-	ld (ix+00dh),a
+	ld (ix+stinger.sight_x),a
 	ret
-pix_t:
+stinger_sight_steps:
 	defb 001h,004h,007h,00ah,00dh,010h,014h,017h
 	defb 01ah,01dh,020h,023h,027h,02ah,02dh,030h
 	defb 033h,036h
@@ -2764,42 +2791,45 @@ xy_x:
 	defw 0f6f0h
 	defw 0e8ddh
 	defw 008ddh
-; B380h. The plastic explosive. An empty CC00h slot with weapon_used set
-; plays song 17h. No free slot, or weapon_used clear, plays sfx_refuse.
+; B380h. A plastic explosive, up to eight. weapon_used stays clear when plastic_place
+; refuses.
 use_plastic:
 	ld ix,plastics
 	ld b,008h
-hunt_cc_loop:
-	ld a,(ix+000h)
+plastic_slot:
+	ld a,(ix+laid.place)
 	or a
-	jr z,hunt_cc_skip
+	jr z,plastic_slot_free
 	ld de,00010h
 	add ix,de
-	djnz hunt_cc_loop
+	djnz plastic_slot
 	jp sfx_refuse
-hunt_cc_skip:
+plastic_slot_free:
 	push bc
-	call make_cc
+	call plastic_place
 	pop bc
 	ld a,(weapon_used)
 	or a
 	jp z,sfx_refuse
 	ld hl,plastic_placed
 	ld (hl),001h
-	call away_8
+	call plastic_draw
 	jp sfx_place
-; B3ADh. Places the slot from dir. A probe or a set flag returns. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise sets weapon_used, stores the class as the kind, adds 80h when plastic_timer is set, and stores the cells.
-make_cc:
-	call even_pd
-	call min_ed
+; B3ADh. Lays it in front of Snake. Refused on something that lies there already, the
+; sonar box, a beam, the bridge in its scene, and ground camo_ground_refuses names. With
+; plastic_timer it goes off after 40h frames, otherwise when the player presses the
+; button.
+plastic_place:
+	call plastic_spot
+	call laid_min_4
 	ld a,e
 	cp 0b9h
 	ret nc
 	ld a,d
 	cp 0b9h
 	ret nc
-	ld (ix+002h),e
-	ld (ix+003h),d
+	ld (ix+laid.pos_y),e
+	ld (ix+laid.pos_x),d
 	ld a,e
 	add a,00ch
 	ld l,a
@@ -2809,13 +2839,13 @@ make_cc:
 	ld de,00810h
 	push de
 	push hl
-	call scan_all_0b
+	call ground_taken_0b
 	pop hl
 	pop de
 	ret c
 	call call_sensor
 	ret c
-	call c_0a04
+	call bridge_scene_here
 	ret c
 	ld a,(tile_kind)
 	or a
@@ -2831,108 +2861,108 @@ make_cc:
 	ret nz
 	ld a,001h
 	ld (weapon_used),a
-	ld (ix+001h),000h
-	call cls_ix
+	ld (ix+laid.state),000h
+	call plastic_class_put
 	ld a,(plastic_timer)
 	or a
-	jr z,make_cc_skip
-	ld a,(ix+000h)
+	jr z,plastic_place_cell
+	ld a,(ix+laid.place)
 	add a,080h
-	ld (ix+000h),a
-make_cc_skip:
+	ld (ix+laid.place),a
+plastic_place_cell:
 	ld a,(cell0)
-	ld (ix+004h),a
+	ld (ix+laid.cell0),a
 	ld a,(cell1)
-	ld (ix+005h),a
-	ld (ix+006h),040h
+	ld (ix+laid.cell1),a
+	ld (ix+laid.timer),040h
 	ret
-; B41Bh. Kind is 3 when in_car is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise.
-cls_ix:
+; B41Bh. Its kind of place: 3 an elevator car, 2 near_id, 4 a room, 1 the map.
+plastic_class_put:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,cls_ix_skip
+	jr nz,plastic_class_put_end
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,cls_ix_skip
+	jr nz,plastic_class_put_end
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,cls_ix_skip
+	jr nz,plastic_class_put_end
 	ld b,001h
-cls_ix_skip:
-	ld (ix+000h),b
+plastic_class_put_end:
+	ld (ix+laid.place),b
 	ret
-; B438h. Both coordinates are forced to at least 4.
-min_ed:
+; B438h. At least 4 in Y and X.
+laid_min_4:
 	ld a,e
 	cp 004h
-	jr nc,min_ed_skip
+	jr nc,laid_min_4_x
 	ld e,004h
-min_ed_skip:
+laid_min_4_x:
 	ld a,d
 	cp 004h
 	ret nc
 	ld d,004h
 	ret
-; B446h. Adds the off_e word for dir to pos_y and pos_x. A value at or above E0h becomes 2, then the low bit clears.
-even_pd:
+; B446h. In front of Snake, on even pixels.
+plastic_spot:
 	ld a,(dir)
 	dec a
 	add a,a
-	ld hl,off_e
+	ld hl,plastic_spots
 	call add_hl_a
 	ld a,(pos_y)
 	add a,(hl)
 	cp 0e0h
-	jr c,even_pd_skip
+	jr c,plastic_spot_y
 	ld a,002h
-even_pd_skip:
+plastic_spot_y:
 	and 0feh
 	ld e,a
 	inc hl
 	ld a,(pos_x)
 	add a,(hl)
 	cp 0e0h
-	jr c,even_pd_skip2
+	jr c,plastic_spot_x
 	ld a,002h
-even_pd_skip2:
+plastic_spot_x:
 	and 0feh
 	ld d,a
 	ret
-off_e:
+plastic_spots:
 	defw 0fce8h
 	defw 0fc00h
 	defw 0f0fch
 	defw 008fch
-; B475h. Carry for pager 0Ah, screen 4, story_natasha_dead clear, and story_bridge_reached set.
-c_0a04:
+; B475h. Carry on the bridge behind the Tower, Tower rear screen 4, once Snake has
+; reached it and until Natasha is dead.
+bridge_scene_here:
 	ld a,(pager_index)
 	cp 00ah
-	jr nz,c_0a04_clear
+	jr nz,bridge_scene_here_no
 	ld a,(screen_id)
 	cp 004h
-	jr nz,c_0a04_clear
+	jr nz,bridge_scene_here_no
 	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
-	jr c,c_0a04_clear
+	jr c,bridge_scene_here_no
 	ld a,(story_flags+(story_bridge_reached>>3))
 	bit 7-(story_bridge_reached&7),a
-	jr z,c_0a04_clear
+	jr z,bridge_scene_here_no
 	scf
 	ret
-c_0a04_clear:
+bridge_scene_here_no:
 	or a
 	ret
-; B494h. One plastic explosive in place. Waits while the card of a beaten Ultrabox or
-; Running Man is still to be picked up, as in menu_allowed. scene_id or busy returns.
-; Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when
-; the class matches. State 1 clears the slot and opens the cell.
+; B494h. One plastic explosive, once a frame. Waits while the card of a beaten Ultrabox
+; or Running Man is still to be picked up, as in menu_allowed. Not in a scene. The timer
+; runs only while Snake is in its kind of place, and the button works only there.
 plastic_tick:
 	ld a,(boss_progress+1)
 	inc a
-	jr z,plastic_tick_skip2
+	jr z,plastic_tick_go
 	ld a,(boss_progress+10)
 	inc a
 	jr nz,plastic_tick_skip
@@ -2945,129 +2975,129 @@ plastic_tick:
 plastic_tick_skip:
 	ld a,(boss_progress+3)
 	inc a
-	jr nz,plastic_tick_skip2
+	jr nz,plastic_tick_go
 	ld a,(rec_red)
 	or a
-	jr nz,plastic_tick_skip2
+	jr nz,plastic_tick_go
 	ld a,(rec_card3)
 	or a
 	ret z
-plastic_tick_skip2:
+plastic_tick_go:
 	ld a,(scene_id)
 	or a
 	ret nz
 	ld a,(busy)
 	or a
 	ret nz
-	ld a,(ix+000h)
+	ld a,(ix+laid.place)
 	bit 7,a
-	jr z,plastic_tick_skip3
-	ld a,(ix+001h)
+	jr z,plastic_tick_by_hand
+	ld a,(ix+laid.state)
 	dec a
-	jr z,cls_lo_skip2
-	call cls_lo
+	jr z,plastic_goes_off
+	call plastic_class
 	ret nz
-	dec (ix+006h)
+	dec (ix+laid.timer)
 	ret nz
-	inc (ix+001h)
+	inc (ix+laid.state)
 	ret
-plastic_tick_skip3:
-	ld a,(ix+001h)
+plastic_tick_by_hand:
+	ld a,(ix+laid.state)
 	dec a
-	jr z,cls_lo_skip2
+	jr z,plastic_goes_off
 	ld a,(input_edge)
 	and 020h
 	ret z
-	call cls_lo
+	call plastic_class
 	ret nz
-	inc (ix+001h)
+	inc (ix+laid.state)
 	ret
-; B4F3h. Same class as camo_mat_class, compared with the kind masked by 7.
-cls_lo:
+; B4F3h. Z when Snake is in its kind of place.
+plastic_class:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,cls_lo_skip
+	jr nz,plastic_class_cmp
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,cls_lo_skip
+	jr nz,plastic_class_cmp
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,cls_lo_skip
+	jr nz,plastic_class_cmp
 	ld b,001h
-cls_lo_skip:
-	ld a,(ix+000h)
+plastic_class_cmp:
+	ld a,(ix+laid.place)
 	and 007h
 	cp b
 	ret
-cls_lo_skip2:
+; It goes off: the ground is put back, a hollow wall there opens, and it explodes.
+plastic_goes_off:
 	xor a
-	ld (ix+000h),a
+	ld (ix+laid.place),a
 	ld (drawn_weapon),a
-	call same_c
-	ld b,(ix+005h)
-	ld c,(ix+004h)
+	call plastic_lift_seen
+	ld b,(ix+laid.cell1)
+	ld c,(ix+laid.cell0)
 	call cell_byte
 	ld c,a
-	ld a,(ix+002h)
+	ld a,(ix+laid.pos_y)
 	add a,004h
 	ld e,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,004h
 	ld d,a
 	push ix
 	call hollow_wall_open
 	pop ix
-	ld a,(ix+002h)
+	ld a,(ix+laid.pos_y)
 	sub 004h
-	jr nc,cls_lo_skip3
+	jr nc,plastic_goes_off_top
 	xor a
-cls_lo_skip3:
+plastic_goes_off_top:
 	cp 0b0h
-	jr c,cls_lo_skip4
+	jr c,plastic_goes_off_y
 	ld a,0b0h
-cls_lo_skip4:
+plastic_goes_off_y:
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	sub 004h
-	jr nc,cls_lo_skip5
+	jr nc,plastic_goes_off_left
 	xor a
-cls_lo_skip5:
+plastic_goes_off_left:
 	cp 0b0h
-	jr c,cls_lo_skip6
+	jr c,plastic_goes_off_x
 	ld a,0b0h
-cls_lo_skip6:
+plastic_goes_off_x:
 	ld h,a
-	ld e,(ix+004h)
-	ld d,(ix+005h)
+	ld e,(ix+laid.cell0)
+	ld d,(ix+laid.cell1)
 	ld c,001h
-	jp place_mark_de_0b
-; B563h. Returns when the cells differ. A match jumps to from_pg.
-same_c:
+	jp explode_at_0b
+; B563h. Puts back the ground if it is on this screen.
+plastic_lift_seen:
 	ld a,(cell0)
-	cp (ix+004h)
+	cp (ix+laid.cell0)
 	ret nz
 	ld a,(cell1)
-	cp (ix+005h)
+	cp (ix+laid.cell1)
 	ret nz
-	jp from_pg
-; B574h. The mine. An empty CC80h slot with weapon_used set plays song 17h.
-; No free slot, or weapon_used clear, plays sfx_refuse.
+	jp plastic_lift
+; B574h. A mine, up to 10h.
 use_mine:
 	ld ix,mines
 	ld b,010h
-hunt_80_loop:
-	ld a,(ix+000h)
+mine_slot:
+	ld a,(ix+laid.place)
 	or a
-	jr z,hunt_80_skip
+	jr z,mine_slot_free
 	ld de,00008h
 	add ix,de
-	djnz hunt_80_loop
+	djnz mine_slot
 	jp sfx_refuse
-hunt_80_skip:
-	call make_80
+mine_slot_free:
+	call mine_place
 	ld a,(weapon_used)
 	or a
 	jp z,sfx_refuse
@@ -3077,53 +3107,53 @@ hunt_80_skip:
 	ld hl,mine_placed
 	ld (hl),001h
 	jp sfx_place
-; B5A2h. Places the slot from dir. Both coordinates must be below C0h. Four probes or a set flag return. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. The kind comes from gfx_id, then in_car, then near_id.
-make_80:
-	call off_66
-	ld a,(ix+002h)
+; B5A2h. Lays it in front of Snake. Refused like a plastic explosive, and on a wall.
+mine_place:
+	call mine_spot
+	ld a,(ix+laid.pos_y)
 	cp 0c0h
 	ret nc
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	cp 0c0h
 	ret nc
-	call min_ed
-	ld a,(ix+002h)
+	call laid_min_4
+	ld a,(ix+laid.pos_y)
 	add a,00ch
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,004h
 	ld h,a
 	ld de,00810h
 	push de
 	push hl
-	call scan_all_0b
+	call ground_taken_0b
 	pop hl
 	pop de
 	ret c
 	call call_sensor
 	ret c
-	call c_0a04
+	call bridge_scene_here
 	ret c
-	ld l,(ix+002h)
-	ld h,(ix+003h)
+	ld l,(ix+laid.pos_y)
+	ld h,(ix+laid.pos_x)
 	call map_blocked
 	ret c
-	ld a,(ix+002h)
+	ld a,(ix+laid.pos_y)
 	add a,008h
 	ld l,a
-	ld h,(ix+003h)
+	ld h,(ix+laid.pos_x)
 	call map_blocked
 	ret c
-	ld l,(ix+002h)
-	ld a,(ix+003h)
+	ld l,(ix+laid.pos_y)
+	ld a,(ix+laid.pos_x)
 	add a,008h
 	ld h,a
 	call map_blocked
 	ret c
-	ld a,(ix+002h)
+	ld a,(ix+laid.pos_y)
 	add a,008h
 	ld l,a
-	ld a,(ix+003h)
+	ld a,(ix+laid.pos_x)
 	add a,008h
 	ld h,a
 	call map_blocked
@@ -3145,53 +3175,53 @@ make_80:
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,make_80_skip
+	jr nz,mine_place_put
 	dec b
 	ld a,(in_car)
 	or a
-	jr nz,make_80_skip
+	jr nz,mine_place_put
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,make_80_skip
+	jr nz,mine_place_put
 	dec b
-make_80_skip:
-	ld (ix+000h),b
-	ld (ix+001h),000h
+mine_place_put:
+	ld (ix+laid.place),b
+	ld (ix+laid.state),000h
 	ld a,(cell0)
-	ld (ix+004h),a
+	ld (ix+laid.cell0),a
 	ld a,(cell1)
-	ld (ix+005h),a
+	ld (ix+laid.cell1),a
 	ret
-; B64Bh. Adds the off_6 word for dir to pos_y and pos_x and stores bytes 2 and 3.
-off_66:
+; B64Bh. In front of Snake.
+mine_spot:
 	ld a,(dir)
 	dec a
 	add a,a
-	ld hl,off_6
+	ld hl,mine_spots
 	call add_hl_a
 	ld a,(pos_y)
 	add a,(hl)
-	ld (ix+002h),a
+	ld (ix+laid.pos_y),a
 	inc hl
 	ld a,(pos_x)
 	add a,(hl)
-	ld (ix+003h),a
+	ld (ix+laid.pos_x),a
 	ret
-off_6:
+mine_spots:
 	defw 0fce0h
 	defw 0fc04h
 	defw 0eff8h
 	defw 008f8h
-; B66Eh. State 1 returns. op_id 4 returns. Otherwise the state advances.
-bump_st:
-	ld a,(ix+001h)
+; B66Eh. Once Snake has put it down, it is no longer drawn as sprites.
+mine_new_step:
+	ld a,(ix+laid.state)
 	dec a
 	ret z
 	ld a,(op_id)
 	cp 004h
 	ret z
-	inc (ix+001h)
+	inc (ix+laid.state)
 	ret
 ; B67Dh. follow_mode minus 1 selects the sprite copy. The second and third entries are the same.
 go_a0:
@@ -4286,45 +4316,46 @@ off_d:
 	defb 0ddh,0f8h,0e8h,0fch,0e1h,0f2h,0e2h,001h
 	defb 0dah,0f7h,0e6h,0f9h,0dfh,0f1h,0e0h,0feh
 	defb 0dah,002h,0e5h,000h,0dfh,0f7h,0dfh,005h
-; BDBDh. C is the kind. Clears a matching CC00h slot, CC80h slot, and the camo_mat kind.
-clr_c:
+; BDBDh. Everything lying in the kind of place C is gone: 4 when Snake leaves a
+; room, 3 an elevator car, 2 a truck.
+laid_forget:
 	push ix
-	call clr_cc
-	call clr_80
+	call plastics_forget
+	call mines_forget
 	call camo_mat_clear
 	pop ix
 	ret
-; BDCBh. Clears a CC00h kind whose low 7 bits equal C.
-clr_cc:
+; BDCBh. The plastic explosives.
+plastics_forget:
 	ld ix,plastics
 	ld b,008h
-clr_cc_loop:
-	ld a,(ix+000h)
+plastics_forget_loop:
+	ld a,(ix+laid.place)
 	and 07fh
-	jr z,clr_cc_skip
+	jr z,plastics_forget_next
 	cp c
-	jr nz,clr_cc_skip
-	ld (ix+000h),000h
-clr_cc_skip:
+	jr nz,plastics_forget_next
+	ld (ix+laid.place),000h
+plastics_forget_next:
 	ld de,00010h
 	add ix,de
-	djnz clr_cc_loop
+	djnz plastics_forget_loop
 	ret
-; BDE7h. Clears a CC80h kind whose low 7 bits equal C.
-clr_80:
+; BDE7h. The mines.
+mines_forget:
 	ld ix,mines
 	ld b,010h
-clr_80_loop:
-	ld a,(ix+000h)
+mines_forget_loop:
+	ld a,(ix+laid.place)
 	and 07fh
-	jr z,clr_80_skip
+	jr z,mines_forget_next
 	cp c
-	jr nz,clr_80_skip
-	ld (ix+000h),000h
-clr_80_skip:
+	jr nz,mines_forget_next
+	ld (ix+laid.place),000h
+mines_forget_next:
 	ld de,00008h
 	add ix,de
-	djnz clr_80_loop
+	djnz mines_forget_loop
 	ret
 ; BE03h. Forgets the mat when it lies in the kind of place in C.
 camo_mat_clear:

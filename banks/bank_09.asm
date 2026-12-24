@@ -327,7 +327,7 @@ kind_6:
 	ld ix,shots
 	ld b,006h
 kind_6_loop:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	or a
 	jr z,kind_6_skip
 	scf
@@ -3085,7 +3085,7 @@ radio_open:
 	call e2_0b
 	ld bc,00f07h
 	call WRTVDP
-	ld hl,marks
+	ld hl,explosions
 	ld bc,0003fh
 	call fill_byte
 	xor a
