@@ -1668,14 +1668,14 @@ area_flags_gfx_39:
 	ret
 ; AA78h. Returns when b3_arrival is 0. pager_arm sets that byte on entering
 ; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
-; bosses runs it. Calls bank_04_05.once_c692 with HL 06BCCh and scroll_apply, then
+; bosses runs it. Calls bank_04_05.song_a1_once with HL 06BCCh and scroll_apply, then
 ; dispatches ix+1 through jt_scroll.
 scroll_actor_run:
 	ld a,(b3_arrival)
 	and a
 	ret z
-	ld hl,stub_84
-	call bank_04_05.once_c692
+	ld hl,bgm_boss_talk
+	call bank_04_05.song_a1_once
 	call scroll_apply
 	ld a,(ix+001h)
 	ld hl,jt_scroll_start
@@ -1854,7 +1854,7 @@ scroll_05_end:
 	ld (ix+016h),a
 	call clear_busy
 	call stub_05
-	jp bank_04_05.kind_ld
+	jp bank_04_05.boss_fight_theme
 ; ABD4h. Step 6. Calls scroll_down_2 and returns on carry. Then falls into scroll_06_tail.
 scroll_06_down:
 	call scroll_down_2

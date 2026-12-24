@@ -1037,3 +1037,50 @@ rec_ration1:         equ 0xD6B4
 rec_ration2:         equ 0xD6B8
 rec_ration3:         equ 0xD6BC
 rec_ammo:            equ 0xD6C0  ; the slot of pin_ammo. item_own sets it, and only discard_check looks
+
+; The sound driver, C400h to C698h, and the end of the death song.
+psg_a:               equ 0xC400  ; struct chan, the eight channels of the sound driver
+psg_b:               equ 0xC440
+psg_c:               equ 0xC480  ; with SCC 1 the channels of the sound effects
+scc_1:               equ 0xC4C0
+scc_2:               equ 0xC500  ; the one whose wave can morph
+scc_3:               equ 0xC540
+scc_4:               equ 0xC580
+scc_5:               equ 0xC5C0
+scc_1_stash:         equ 0xC600  ; 40h bytes, scc_1 while the pause sound plays (sfx_stash)
+vol_fade_flags:      equ 0xC640  ; bit 0 fading, 1 stashed, 2 the stash stopped a fade, 3 to 7 which channels: F8h, F4h, F6h, F7h, F9h
+vol_fade_wait:       equ 0xC641  ; counts 25h frames to the next step
+vol_fade_level:      equ 0xC642  ; taken off every volume of the group. At 0Fh the channels end
+psg_mixer:           equ 0xC643  ; register 7 as last built, written again at the start of each tick
+chan_bit:            equ 0xC644  ; the channel being run: 1, 2, 4 PSG A to C, 8 to 80h SCC 1 to 5
+noise_c:             equ 0xC645  ; noise period from PSG C
+noise_ab:            equ 0xC646  ; noise period from PSG A or B, written only while C has none
+psg_todo:            equ 0xC647  ; bit 0 noise_c to write, 1 written, 2 and 3 the same for noise_ab, 5 to 7 hw_env_shape, _hi, _lo to write
+hw_env_shape:        equ 0xC648  ; registers 13, 11 and 12
+hw_env_lo:           equ 0xC649
+hw_env_hi:           equ 0xC64A
+scc_changed:         equ 0xC64B  ; word, a bit for each byte of scc_shadow to write
+scc_shadow:          equ 0xC64D  ; what the SCC has: 5 period words,
+scc_shadow_vol:      equ 0xC657  ; 5 volumes,
+scc_shadow_on:       equ 0xC65C  ; and the channel enable
+psg_stash:           equ 0xC65D  ; flags_0f of PSG A to C while stashed or paused
+wave_check:          equ 0xC660  ; counts with FDA2h, the byte after the H_TIMI jump. When they differ every wave is loaded again
+song_req:            equ 0xC661  ; the song being started
+env_byte:            equ 0xC662  ; the envelope byte being read
+morph_wave:          equ 0xC663  ; 20h bytes, the wave between the two
+morph_wave_a:        equ 0xC683  ; word, its address
+morph_wave_b:        equ 0xC685  ; word
+morph_step_no:       equ 0xC687  ; from morph_shift up to 10h, then the leg is over
+morph_shift:         equ 0xC688  ; 0 stays at wave a, 0Fh jumps to b. Otherwise the size of a step. The 26 songs tried have 1
+morph_wait:          equ 0xC689
+morph_rate:          equ 0xC68A  ; frames a step
+morph_flags:         equ 0xC68B  ; bit 0 on, 1 done, 2 there and back, 3 SCC 3 too, 4 loaded this frame, 5 on the way back, 6 only for the first note, 7 that note has begun
+alert_sting_over:    equ 0xC68E  ; song 8Ch or 8Eh has ended: the alert theme can start
+song_bank:           equ 0xC68F  ; the bank at A000h for the song
+song_a1_over:        equ 0xC692  ; song A1h has ended
+boss_intro_over:     equ 0xC693  ; song A6h has ended: the song of his talk can start
+boss_explosion_over:    equ 0xC694  ; song 86h has ended: the area theme can come back
+song_94_over:        equ 0xC695  ; nothing reads it
+glider_song_over:    equ 0xC696  ; song 73h has ended: the glider may land
+sound_paused:        equ 0xC698  ; snd_pause sets it, snd_resume clears it
+death_song_over:     equ 0xCB58  ; song 8Dh has ended. Only cleared, never tested

@@ -70,6 +70,10 @@ TRACKS: dict[int, str] = {
     0x72: "facility",     # area_music 0Ah, pagers 0 and 1, after the building
     0x82: "anthem",       # gfx_id 02h after the fade; cassette uses 1 through 9
     0x88: "anthem_ripped",  # the cassette's tenth use, the same tune detuned
+    0x73: "glider",       # glider_take_off, until the hang glider lands
+    0x84: "boss_talk",    # boss_intro_once, what any boss says before the fight
+    0x86: "boss_explosion",  # a beaten boss explodes
+    0xA6: "boss_intro",   # a boss shows up, before 84h
     0x74: "alert",         # stub_late, phase set, pager below 11h
     0x7A: "alert_prison",  # stub_late, phase set, pager 11h and above
     0x83: "call",          # h93_0, incoming_call countdown, CA97h set

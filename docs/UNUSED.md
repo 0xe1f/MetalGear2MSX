@@ -222,8 +222,9 @@ runs beside them.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
   itself reads it.
 - `CAEAh`: `heli_stinger_hit` stores 1 when a stinger hits the Hind D.
-- `CB58h`: `end_test_8d` stores 1 when the death song ends, and `death_wait` clears
+- `death_song_over` (`CB58h`): `end_test_8d` stores 1 when the death song ends, and `death_wait` clears
   it. The wait runs on `death_wait_left` alone.
+- `song_94_over` (`C695h`): the driver stores 1 when song `94h` ends. Nothing reads it.
 - `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.
 - `D70Bh`: `ending_black` stores 1 before the helicopter rises. In the ending nothing reads it. The
   weapon menu uses the byte as `weapon_cursor`.
@@ -255,6 +256,13 @@ Each caller makes the right test itself, with `equip_is_empty`, so the used
 item does go when its last one is spent. This is from reading the code. No
 trace has run through it.
 
+## Two fades of the sound driver
+
+The driver takes the control codes `F8h` and `F9h`, and `snd_fade_f8` and `snd_fade_sfx` would send
+them, but nothing calls those two. `F9h` fades the sound effect channels. `F8h` fades PSG A and B and
+SCC 2, 4 and 5, and then ends four of the five: `fade_cut_f8` leaves out PSG A, which plays on. Both
+were run in the driver on their own.
+
 ## Two sprite orders for two followers
 
 `sprites_order_unused_a` and `sprites_order_unused_b` (bank `0B`) are two of the orders in which the
@@ -283,7 +291,7 @@ variants of a routine the game does use.
   `hide_tail`, and ten of the `grid_*` copies (`grid_lmmm2_other_00` to
   `grid_hmmm2_0_c0`).
 - Banks 01–03: the sound stubs `stub_8f`, `stub_6b`, `stub_6e`, `stub_75`,
-  `stub_f8`, `stub_f9`, `stub_5f`, and `stub_95`, plus `flip_follower_a`,
+  `snd_fade_f8`, `snd_fade_sfx`, `stub_5f`, and `stub_95`, plus `flip_follower_a`,
   `flip_follower_b`, `try_nudge_alt`, and `probe_e4`.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.

@@ -1008,11 +1008,11 @@ intro_3f_fade_back:
 	ret nz
 	ld de,00100h
 	jp step_set_delay
-; 87DCh. Step 40h. Waits for the delay, calls stub_f6 and goes to the next step.
+; 87DCh. Step 40h. Waits for the delay, calls snd_fade_all and goes to the next step.
 intro_40_wait_be8:
 	call delay_tick
 	ret nz
-	call stub_f6
+	call snd_fade_all
 	jp step_next
 ; 87E6h. Step 41h. Only when the low 2 bits of tick are 0: calls fade_vram_step. When it is black it clears intro_step.
 intro_41_end:
@@ -2864,14 +2864,14 @@ jt_ending_start:
 	defw ending_white_wait
 	defw ending_end
 ; 959Dh. Writes VDP register 0 with 06h. Starts a fade to black from ending_pal_play with
-; delay 1 and calls stub_f6.
+; delay 1 and calls snd_fade_all.
 ending_start:
 	ld bc,00600h
 	call WRTVDP
 	ld c,001h
 	ld hl,ending_pal_play
 	call fade_out_begin
-	call stub_f6
+	call snd_fade_all
 	jr ending_step_next
 ; 95B0h. Steps the fade to black with delay 1. While fade_mode is set it returns. Then it loads ending_black_wait with 01A4h, blanks the screen, clears pages 2, 1 and 0, clears the sprites and the sprite attribute table, and goes to the next step.
 ending_fade_wait:
@@ -3028,7 +3028,7 @@ heli_hover:
 	call fill_page_1
 	jp ending_step_next
 ; 96B9h. The helicopter leaves at the top, 1 line every 2 frames. ending_scroll of 84h calls
-; stub_f6. At B0h it sets ending_wait to 40h and goes to the next step.
+; snd_fade_all. At B0h it sets ending_wait to 40h and goes to the next step.
 heli_rise_b:
 	call rotor_put
 	call particles_tick
@@ -3044,7 +3044,7 @@ heli_rise_b:
 	inc (hl)
 	ld a,(hl)
 	cp 084h
-	jp z,stub_f6
+	jp z,snd_fade_all
 	cp 0b0h
 	ret c
 	ld hl,ending_wait
@@ -3304,7 +3304,7 @@ staff_roll_end:
 	ld (hl),0ffh
 	call draw_bfcd
 	jp ending_step_next
-; 98A1h. Counts ending_wait down. Then starts a fade to black from the palette at A01Dh with delay 1, calls stub_f6 and goes to the next step.
+; 98A1h. Counts ending_wait down. Then starts a fade to black from the palette at A01Dh with delay 1, calls snd_fade_all and goes to the next step.
 staff_fade:
 	ld hl,ending_wait
 	dec (hl)
@@ -3312,7 +3312,7 @@ staff_fade:
 	ld c,001h
 	ld hl,bank_0e.ending_pal_sunset
 	call fade_out_begin
-	call stub_f6
+	call snd_fade_all
 	jp ending_step_next
 ; 98B4h. Steps the fade to black. When it is over it clears the pages and sprites, loads the
 ; MSX screen on page 1, and clears epilogue_text_id, ending_substep and ending_wait. That
@@ -3854,12 +3854,12 @@ cast_palettes:
 	defw bank_0e.cast_pal, bank_0e.cast_pal, bank_0e.cast_pal_6, bank_0e.cast_pal
 	defw bank_0e.cast_pal_8, bank_0e.cast_pal, bank_0e.cast_pal, bank_0e.cast_pal_11
 	defw bank_0e.cast_pal_last
-; 9CCEh. C is 2. Starts a fade to white from cast_pal_last, calls stub_f6 and goes to the next step.
+; 9CCEh. C is 2. Starts a fade to white from cast_pal_last, calls snd_fade_all and goes to the next step.
 ending_white_start:
 	ld c,002h
 	ld hl,bank_0e.cast_pal_last
 	call fade_white_begin
-	call stub_f6
+	call snd_fade_all
 	jp ending_step_next
 ; 9CDCh. C is 2. Steps the fade to white. While fade_mode is set it returns. Then it sets ending_wait to FFh and goes to the next step.
 ending_white_wait:

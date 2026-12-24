@@ -40,7 +40,7 @@ glider_take_off:
 	ld a,001h
 glider_take_off_skip:
 	ld (stub_hold),a
-	ld hl,stub_73
+	ld hl,bgm_glider
 	ld (stub_ptr),hl
 	ld a,004h
 	ld (player_state),a
@@ -165,10 +165,10 @@ glider_descend:
 	ret c
 	call glider_step_next
 	jp sfx_glider_land
-; A110h. Step 3, waits for the driver to clear the sound (C696h). Then the glider's
-; record is empty, Snake walks again, the cold is over and the crevasse is behind him.
+; A110h. Step 3, waits until the glider's song has ended. Then the glider's record is
+; empty, Snake walks again, the cold is over and the crevasse is behind him.
 glider_landed:
-	ld hl,0c696h
+	ld hl,glider_song_over
 	ld a,(hl)
 	or a
 	ret z
@@ -838,11 +838,11 @@ go_41:
 	defw card5_give
 	defw h41_6
 	defw h41_7
-; A5FCh. Sets dir to 2, calls stub_f4, and advances scene_step.
+; A5FCh. Sets dir to 2, calls snd_fade_music, and advances scene_step.
 h41_0:
 	ld a,002h
 	ld (dir),a
-	call stub_f4
+	call snd_fade_music
 	jr inc_41
 ; A606h. On even ticks, pos_y at or above 60h is pulled down and dir becomes 3.
 h41_1:
@@ -1015,7 +1015,7 @@ lift_50:
 	ld (step_frame),a
 	ld a,004h
 	ld (dir),a
-	jp stub_f6
+	jp snd_fade_all
 ; A73Ch. Stores 80h at scene_wait, clears follower_a+follower.shown, and advances scene_step.
 s6_4:
 	ld hl,scene_wait
@@ -1164,7 +1164,7 @@ s6_e:
 	call load_by_id
 	call show_list_09
 	call run_stub_09
-	jp stub_f6
+	jp snd_fade_all
 ; A863h. scene_step selects one of thirteen steps.
 go_3:
 	ld a,(scene_step)
@@ -1329,9 +1329,9 @@ go_4:
 	defw g4_d
 	defw g4_e
 	defw g4_f
-; A987h. Calls stub_f4, stores B4h at scene_wait, and advances scene_step.
+; A987h. Calls snd_fade_music, stores B4h at scene_wait, and advances scene_step.
 g4_0:
-	call stub_f4
+	call snd_fade_music
 	ld hl,scene_wait
 	ld (hl),0b4h
 	jr inc_4
@@ -1828,14 +1828,14 @@ col_44:
 	or b
 	ld bc,0c001h
 	jp hmmm
-; AD1Ah. C692h clear returns. Otherwise clears it, calls stub_84, and advances scene_step.
+; AD1Ah. song_a1_over clear returns. Otherwise clears it, calls bgm_boss_talk, and advances scene_step.
 g5_l:
-	ld hl,0c692h
+	ld hl,song_a1_over
 	ld a,(hl)
 	or a
 	ret z
 	ld (hl),000h
-	call stub_84
+	call bgm_boss_talk
 	jp inc_5
 ; AD28h. HL is 802Ah. Jumps to scene_talk.
 g5_m:
@@ -2140,7 +2140,7 @@ g6_0:
 	ld hl,scene_wait
 	ld (hl),080h
 	call inc_6
-	jp stub_f4
+	jp snd_fade_music
 ; AFA8h. Counts scene_wait down. At 0 it copies the C0h square, clears follower_c+follower.shown, and stores 0Dh at op_id.
 g6_1:
 	ld hl,scene_wait
@@ -2283,7 +2283,7 @@ g6_d:
 	call run_stub_09
 	ld hl,stub_hold
 	ld (hl),0ffh
-	jp stub_f6
+	jp snd_fade_all
 ; B0B4h. scene_step selects one of fourteen steps.
 go_7:
 	call doors_scan_active_09
@@ -2460,7 +2460,7 @@ h7_9:
 	ld (incoming_call),a
 	call radio_open
 	xor a
-	ld (0c68eh),a
+	ld (alert_sting_over),a
 	ld (0d501h),a
 	ld (0d595h),a
 	ld a,004h
@@ -2468,7 +2468,7 @@ h7_9:
 	jp inc_7
 ; B20Dh. Stores 96h at scene_music_wait, sets follower_c+follower.shown, and restores op_id.
 h7_a:
-	call stub_f6
+	call snd_fade_all
 	ld hl,scene_music_wait
 	ld (hl),096h
 	ld a,001h
@@ -2983,7 +2983,7 @@ h9_7:
 	call inc_9
 	ld a,001h
 	ld (text_box_narrow),a
-	jp stub_f6
+	jp snd_fade_all
 ; B5D6h. Runs the list at 803Eh.
 h9_8:
 	ld hl,bank_32_33.slots_800c+50
@@ -3251,7 +3251,7 @@ radio_close:
 	ld (text_box_narrow),a
 	ld (portrait_wipe),a
 	ld (script_call),a
-	ld (0c696h),a
+	ld (glider_song_over),a
 	inc a
 	ld (codec_leave),a
 	ld (opening_call_over),a
@@ -3982,7 +3982,7 @@ to_4b:
 	call clr_dd
 	ld a,(opening_on)
 	or a
-	call nz,stub_f6
+	call nz,snd_fade_all
 	ld hl,codec_step
 	ld (hl),004h
 	ret
@@ -4408,7 +4408,7 @@ set_70:
 	jp stub_29
 ; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and music_radio_song plays a song picked by tick. freq_idx then follows the
-; driver's C58Eh through music_radio_levels. A live boss probe (probe_09), row_lock,
+; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_09), row_lock,
 ; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
 ; clears radio_on and end_8b restores the area song. 66h returns.
 music_radio:
@@ -4463,7 +4463,7 @@ end_8b:
 	jp stub_now
 ; Turns the driver's level into a meter position.
 music_radio_meter:
-	ld a,(0c58eh)
+	ld a,(scc_4+chan.out_volume)
 	ld hl,music_radio_levels
 	call lookup_byte
 	ld (freq_idx),a
@@ -4489,7 +4489,7 @@ music_radio_song:
 	defw bgm_staff_roll
 	defw bgm_cast
 	defw stub_a0
-	defw stub_73
+	defw bgm_glider
 	defw bgm_alert_prison
 	defw stub_7b
 	defw stub_81

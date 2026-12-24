@@ -3764,7 +3764,7 @@ room_7:
 	ld (stub_ptr),hl
 	ld a,0b4h
 	ld (stub_hold),a
-	call stub_f4
+	call snd_fade_music
 	pop hl
 room_7_done:
 	dec hl
@@ -4643,7 +4643,7 @@ set_stub:
 	inc a
 set_stub_skip:
 	ld (stub_hold),a
-	jp stub_f4
+	jp snd_fade_music
 ; Install the stub, then bank 09 at A000h.
 stub_09:
 	call set_stub
@@ -5261,11 +5261,11 @@ sfx_radar:
 stub_go:
 	jp 0c340h
 ; A is FAh. Jump to the same RAM routine.
-stub_fa:
+snd_pause:
 	ld a,0fah
 	jr stub_go
 ; A is FBh.
-stub_fb:
+snd_resume:
 	ld a,0fbh
 	jr stub_go
 ; Song 11h. A menu cursor moved. cursor_input plays it for the

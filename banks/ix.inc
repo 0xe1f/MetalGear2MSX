@@ -221,7 +221,7 @@ field_7     BYTE
     ENDS
 
 ; C400h, 8 channel records of 40h (C400h, C440h, C480h = PSG A, B, C;
-; C4C0h, C500h, C540h, C580h, C5C0h = SCC 1 to 5). IX is the record; C644h
+; C4C0h, C500h, C540h, C580h, C5C0h = SCC 1 to 5). IX is the record; chan_bit
 ; holds the matching channel bit. Used only by the sound driver in bank 10h.
 ; song_id 0 means the channel is free; priority is the id's priority from
 ; the song header. stream is the read pointer into the command stream and

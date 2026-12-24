@@ -15,12 +15,12 @@ entry_play:
 ; 4006h. Entry point. Jumps to sound_tick, the once-a-frame step.
 entry_tick:
 	jp sound_tick
-; 4009h. Marks every SCC register as changed (C64Bh is FFFFh), sets the register shadows C64Dh to 1, flushes them, and writes BFh to the PSG mixer.
+; 4009h. Marks every SCC register as changed (scc_changed is FFFFh), sets the register shadows scc_shadow to 1, flushes them, and writes BFh to the PSG mixer.
 sound_reset:
 	ld hl,0ffffh
-	ld (0c64bh),hl
-	ld hl,0c64dh
-	ld de,0c64eh
+	ld (scc_changed),hl
+	ld hl,scc_shadow
+	ld de,scc_shadow+1
 	ld (hl),001h
 	ld bc,0000eh
 	ldir
@@ -30,7 +30,7 @@ sound_reset:
 ; 4024h. A is a song id. F0h to FBh are control codes (fade, stash, pause). Other ids find their header in the table at 65A9h and start its channels, unless a playing song has a higher priority.
 sound_play:
 	ld c,a
-	ld (0c661h),a
+	ld (song_req),a
 	call song_bank_select
 	ld a,c
 	cp 0f0h
@@ -38,15 +38,15 @@ sound_play:
 	cp 0f3h
 	jp z,fade_cancel
 	cp 0f4h
-	jp z,fade_start_f4
+	jp z,fade_start_music
 	cp 0f6h
-	jp z,fade_start_f6
+	jp z,fade_start_all
 	cp 0f7h
 	jp z,fade_start_f7
 	cp 0f8h
 	jp z,fade_start_f8
 	cp 0f9h
-	jp z,fade_start_f9
+	jp z,fade_start_sfx
 	cp 0fbh
 	jp z,sound_resume
 	cp 0fah
@@ -79,28 +79,28 @@ song_lookup_skip:
 	jp z,song_start_one
 	cp 030h
 	jp nz,song_check_prio
-	ld a,(0c661h)
+	ld a,(song_req)
 	cp 040h
 	jp nz,song_start_pair
-	ld a,(0c480h)
+	ld a,(psg_c)
 	cp 040h
 	ret z
-; 4092h. Type 30h. Starts PSG C (C481h) and SCC 1 (C4C1h) if C481h does not have a lower priority. Song 40h is not restarted while C480h already plays it.
+; 4092h. Type 30h. Starts PSG C (psg_c+chan.priority) and SCC 1 (scc_1+chan.priority) if psg_c+chan.priority does not have a lower priority. Song 40h is not restarted while psg_c already plays it.
 song_start_pair:
 	ld a,c
-	ld hl,0c481h
+	ld hl,psg_c+chan.priority
 	cp (hl)
 	ret c
 	call chan_start
-	ld hl,0c4c1h
+	ld hl,scc_1+chan.priority
 	jp chan_start
-; 40A1h. Types other than 10h and 30h. Returns when the priority in C is below the one of channel C401h.
+; 40A1h. Types other than 10h and 30h. Returns when the priority in C is below the one of channel psg_a+chan.priority.
 song_check_prio:
 	ld a,c
-	ld hl,0c401h
+	ld hl,psg_a+chan.priority
 	cp (hl)
 	ret c
-	ld a,(0c661h)
+	ld a,(song_req)
 	cp 082h
 	jp z,song_flag_set
 	cp 088h
@@ -120,40 +120,40 @@ song_begin:
 	ld a,b
 	cp 0cfh
 	jp nz,song_begin_all
-	ld hl,0c401h
+	ld hl,psg_a+chan.priority
 	call chan_start
-	ld hl,0c441h
+	ld hl,psg_b+chan.priority
 	call chan_start
-	ld hl,0c501h
+	ld hl,scc_2+chan.priority
 	call chan_start
-	ld hl,0c541h
+	ld hl,scc_3+chan.priority
 	call chan_start
-	ld hl,0c581h
+	ld hl,scc_4+chan.priority
 	call chan_start
-	ld hl,0c5c1h
+	ld hl,scc_5+chan.priority
 	jp chan_start
 ; 40EDh. Starts the eight channels with chan_start.
 song_begin_all:
-	ld hl,0c401h
+	ld hl,psg_a+chan.priority
 	call chan_start
-	ld hl,0c441h
+	ld hl,psg_b+chan.priority
 	call chan_start
-	ld hl,0c481h
+	ld hl,psg_c+chan.priority
 	call chan_start
-	ld hl,0c4c1h
+	ld hl,scc_1+chan.priority
 	call chan_start
-	ld hl,0c501h
+	ld hl,scc_2+chan.priority
 	call chan_start
-	ld hl,0c541h
+	ld hl,scc_3+chan.priority
 	call chan_start
-	ld hl,0c581h
+	ld hl,scc_4+chan.priority
 	call chan_start
-	ld hl,0c5c1h
+	ld hl,scc_5+chan.priority
 ; 411Ah. HL is the priority byte of a channel record, C the priority, DE the stream pointer in the header. Stores the song id and the priority, the stream pointer and a delay of 1, then clears the rest of the 40h-byte record.
 chan_start:
 	ld (hl),c
 	dec hl
-	ld a,(0c661h)
+	ld a,(song_req)
 	ld (hl),a
 	inc hl
 	inc hl
@@ -179,107 +179,111 @@ chan_start:
 	pop de
 	pop bc
 	ret
-; 413Dh. Type 10h. Starts SCC 1 (C4C1h) if its priority is not above C.
+; 413Dh. Type 10h. Starts SCC 1 (scc_1+chan.priority) if its priority is not above C.
 song_start_one:
 	ld a,c
-	ld hl,0c4c1h
+	ld hl,scc_1+chan.priority
 	cp (hl)
 	ret c
 	jp chan_start
-; 4146h. Keeps bits 1 and 2 of C640h (the stash state) and restarts the fade count.
+; 4146h. Ends a fade, but keeps the stash bits 1 and 2.
 fade_cancel:
-	ld a,(0c640h)
+	ld a,(vol_fade_flags)
 	and 006h
-	ld (0c640h),a
+	ld (vol_fade_flags),a
 	jp fade_restart
-; 4151h. Control code F4h. Sets bit 4 of C640h, which picks the group of channels fade_tick cuts at the end, and starts the fade.
-fade_start_f4:
-	ld hl,0c640h
+; 4151h. Control code F4h. Fades everything but the two sound effect channels, PSG C and
+; SCC 1.
+fade_start_music:
+	ld hl,vol_fade_flags
 	set 4,(hl)
 	jp fade_begin
-; 4159h. Control code F6h. Sets bit 5 of C640h and starts the fade.
-fade_start_f6:
-	ld hl,0c640h
+; 4159h. Control code F6h. Fades all eight channels.
+fade_start_all:
+	ld hl,vol_fade_flags
 	set 5,(hl)
 	jp fade_begin
-; 4161h. Control code F7h. Sets bit 6 of C640h and starts the fade.
+; 4161h. Control code F7h. Fades PSG B and SCC 2, 3 and 5. phase 1 plays it, so of the
+; alert theme only PSG A and SCC 4 go on through the search.
 fade_start_f7:
-	ld hl,0c640h
+	ld hl,vol_fade_flags
 	set 6,(hl)
 	jp fade_begin
-; 4169h. Control code F8h. Sets bit 3 of C640h and starts the fade.
+; 4169h. Control code F8h. Fades PSG A and B and SCC 2, 4 and 5. PSG A is not among the
+; channels fade_cut_f8 ends. No code plays it.
 fade_start_f8:
-	ld hl,0c640h
+	ld hl,vol_fade_flags
 	set 3,(hl)
 	jp fade_begin
-; 4171h. Control code F9h. Sets bit 7 of C640h and starts the fade.
-fade_start_f9:
-	ld hl,0c640h
+; 4171h. Control code F9h. Fades PSG C and SCC 1. No code plays it.
+fade_start_sfx:
+	ld hl,vol_fade_flags
 	set 7,(hl)
-; 4176h. Sets bit 0 of C640h: a fade is running.
+; 4176h. A fade runs.
 fade_begin:
 	set 0,(hl)
-; 4178h. Clears the fade count in C641h and C642h.
+; 4178h. Clears the fade count in vol_fade_wait and vol_fade_level.
 fade_restart:
 	ld hl,00000h
-	ld (0c641h),hl
+	ld (vol_fade_wait),hl
 	ret
-; 417Fh. Control code F1h. Undoes sfx_stash: copies C600h back over the SCC 1 record, restores the PSG flags and flushes the SCC registers.
+; 417Fh. Control code F1h. Undoes sfx_stash, and a fade it stopped goes on.
 sfx_unstash:
-	ld hl,0c640h
+	ld hl,vol_fade_flags
 	res 1,(hl)
 	bit 2,(hl)
 	jp z,sfx_unstash_skip
 	res 2,(hl)
 	set 0,(hl)
 sfx_unstash_skip:
-	ld hl,0c600h
-	ld de,0c4c0h
+	ld hl,scc_1_stash
+	ld de,scc_1
 	ld bc,00040h
 	ldir
-	ld hl,0c4ebh
+	ld hl,scc_1+chan.flags_2b
 	set 7,(hl)
-	ld a,(0c65dh)
-	ld (0c40fh),a
-	ld a,(0c65eh)
-	ld (0c44fh),a
-	ld a,(0c65fh)
-	ld (0c48fh),a
+	ld a,(psg_stash)
+	ld (psg_a+chan.flags_0f),a
+	ld a,(psg_stash+1)
+	ld (psg_b+chan.flags_0f),a
+	ld a,(psg_stash+2)
+	ld (psg_c+chan.flags_0f),a
 	ld hl,0ffffh
-	ld (0c64bh),hl
+	ld (scc_changed),hl
 	jp scc_flush
-; 41B8h. Control code F2h. Copies the SCC 1 record (C4C0h) to C600h, saves and clears the PSG flags, silences the SCC, and goes on to play song 6. show_4c is the only caller, when F1 pauses.
+; 41B8h. Control code F2h, the pause. Copies scc_1 to scc_1_stash, stops a fade,
+; silences the PSG and the SCC, and plays song 06h on SCC 1.
 sfx_stash:
-	ld hl,0c640h
+	ld hl,vol_fade_flags
 	set 1,(hl)
 	bit 0,(hl)
 	jp z,sfx_stash_skip
 	res 0,(hl)
 	set 2,(hl)
 sfx_stash_skip:
-	ld hl,0c4c0h
-	ld de,0c600h
+	ld hl,scc_1
+	ld de,scc_1_stash
 	ld bc,00040h
 	ldir
-	ld a,(0c40fh)
-	ld (0c65dh),a
-	ld a,(0c44fh)
-	ld (0c65eh),a
-	ld a,(0c48fh)
-	ld (0c65fh),a
+	ld a,(psg_a+chan.flags_0f)
+	ld (psg_stash),a
+	ld a,(psg_b+chan.flags_0f)
+	ld (psg_stash+1),a
+	ld a,(psg_c+chan.flags_0f)
+	ld (psg_stash+2),a
 	xor a
-	ld (0c40fh),a
-	ld (0c44fh),a
-	ld (0c48fh),a
-	ld a,(0c40eh)
+	ld (psg_a+chan.flags_0f),a
+	ld (psg_b+chan.flags_0f),a
+	ld (psg_c+chan.flags_0f),a
+	ld a,(psg_a+chan.out_volume)
 	res 4,a
-	ld (0c40eh),a
-	ld a,(0c44eh)
+	ld (psg_a+chan.out_volume),a
+	ld a,(psg_b+chan.out_volume)
 	res 4,a
-	ld (0c44eh),a
-	ld a,(0c48eh)
+	ld (psg_b+chan.out_volume),a
+	ld a,(psg_c+chan.out_volume)
 	res 4,a
-	ld (0c48eh),a
+	ld (psg_c+chan.out_volume),a
 	ld a,03fh
 	ld (09000h),a
 	ld hl,00000h
@@ -288,32 +292,33 @@ sfx_stash_skip:
 	ld a,012h
 	ld (09000h),a
 	ld a,006h
-	ld (0c661h),a
+	ld (song_req),a
 	ld c,a
 	ret
-; 421Fh. Control code FAh. Sets C698h, saves the PSG flags, silences the PSG and the SCC. sound_tick then only runs the output stage.
+; 421Fh. Control code FAh. Silences the PSG and the SCC and sets sound_paused, so
+; sound_tick only runs the output stage.
 sound_pause:
 	ld a,001h
-	ld (0c698h),a
-	ld a,(0c40fh)
-	ld (0c65dh),a
-	ld a,(0c44fh)
-	ld (0c65eh),a
-	ld a,(0c48fh)
-	ld (0c65fh),a
+	ld (sound_paused),a
+	ld a,(psg_a+chan.flags_0f)
+	ld (psg_stash),a
+	ld a,(psg_b+chan.flags_0f)
+	ld (psg_stash+1),a
+	ld a,(psg_c+chan.flags_0f)
+	ld (psg_stash+2),a
 	xor a
-	ld (0c40fh),a
-	ld (0c44fh),a
-	ld (0c48fh),a
-	ld a,(0c40eh)
+	ld (psg_a+chan.flags_0f),a
+	ld (psg_b+chan.flags_0f),a
+	ld (psg_c+chan.flags_0f),a
+	ld a,(psg_a+chan.out_volume)
 	res 4,a
-	ld (0c40eh),a
-	ld a,(0c44eh)
+	ld (psg_a+chan.out_volume),a
+	ld a,(psg_b+chan.out_volume)
 	res 4,a
-	ld (0c44eh),a
-	ld a,(0c48eh)
+	ld (psg_b+chan.out_volume),a
+	ld a,(psg_c+chan.out_volume)
 	res 4,a
-	ld (0c48eh),a
+	ld (psg_c+chan.out_volume),a
 	ld a,03fh
 	ld (09000h),a
 	xor a
@@ -324,35 +329,35 @@ sound_pause:
 	ld a,012h
 	ld (09000h),a
 	ret
-; 4270h. Control code FBh. Clears C698h, restores the PSG flags and flushes the SCC registers.
+; 4270h. Control code FBh. Undoes sound_pause.
 sound_resume:
 	xor a
-	ld (0c698h),a
-	ld a,(0c65dh)
-	ld (0c40fh),a
-	ld a,(0c65eh)
-	ld (0c44fh),a
-	ld a,(0c65fh)
-	ld (0c48fh),a
+	ld (sound_paused),a
+	ld a,(psg_stash)
+	ld (psg_a+chan.flags_0f),a
+	ld a,(psg_stash+1)
+	ld (psg_b+chan.flags_0f),a
+	ld a,(psg_stash+2)
+	ld (psg_c+chan.flags_0f),a
 	ld hl,0ffffh
-	ld (0c64bh),hl
+	ld (scc_changed),hl
 	jp scc_flush
-; 428Fh. Once a frame. Writes the PSG mixer, selects the song bank, then runs chan_tick on the eight channels (C644h is the channel bit, IX the record) and the output stage tick_output. While paused only the output stage runs.
+; 428Fh. Once a frame. Writes the PSG mixer, selects the song bank, then runs chan_tick on the eight channels (chan_bit is the channel bit, IX the record) and the output stage tick_output. While paused only the output stage runs.
 sound_tick:
-	ld a,(0c643h)
+	ld a,(psg_mixer)
 	call psg_mixer_set
 	call bank_a000_select
 	ld a,(0fda2h)
-	ld hl,0c660h
+	ld hl,wave_check
 	cp (hl)
 	jp z,sound_tick_skip
-	ld ix,0c4c0h
+	ld ix,scc_1
 	set 7,(ix+chan.flags_2b)
-	ld ix,0c500h
+	ld ix,scc_2
 	set 7,(ix+chan.flags_2b)
-	ld ix,0c540h
+	ld ix,scc_3
 	set 7,(ix+chan.flags_2b)
-	ld ix,0c580h
+	ld ix,scc_4
 	set 7,(ix+chan.flags_2b)
 	ld a,(0fda2h)
 	ld (hl),a
@@ -360,41 +365,41 @@ sound_tick_skip:
 	inc (hl)
 	ld a,(hl)
 	ld (0fda2h),a
-	ld a,(0c698h)
+	ld a,(sound_paused)
 	or a
 	jp nz,tick_output
-	ld hl,0c640h
+	ld hl,vol_fade_flags
 	bit 1,(hl)
 	jp nz,tick_scc1_only
 	bit 0,(hl)
 	call nz,fade_tick
 	ld a,001h
-	ld (0c644h),a
-	ld ix,0c400h
+	ld (chan_bit),a
+	ld ix,psg_a
 	call chan_tick
 	ld a,002h
-	ld (0c644h),a
-	ld ix,0c440h
+	ld (chan_bit),a
+	ld ix,psg_b
 	call chan_tick
 	ld a,004h
-	ld (0c644h),a
-	ld ix,0c480h
+	ld (chan_bit),a
+	ld ix,psg_c
 	call chan_tick
 	ld a,008h
-	ld (0c644h),a
-	ld ix,0c4c0h
+	ld (chan_bit),a
+	ld ix,scc_1
 	call chan_tick
 	ld a,010h
-	ld (0c644h),a
-	ld ix,0c500h
+	ld (chan_bit),a
+	ld ix,scc_2
 	call chan_tick
 	ld a,020h
-	ld (0c644h),a
-	ld ix,0c540h
+	ld (chan_bit),a
+	ld ix,scc_3
 	call chan_tick
 	ld a,040h
-	ld (0c644h),a
-	ld ix,0c580h
+	ld (chan_bit),a
+	ld ix,scc_4
 	call chan_tick
 	ld a,(phase)
 	cp 001h
@@ -405,15 +410,15 @@ sound_tick_skip:
 	ld (ix+chan.wave_seq3),009h
 sound_tick_skip2:
 	ld a,080h
-	ld (0c644h),a
-	ld ix,0c5c0h
+	ld (chan_bit),a
+	ld ix,scc_5
 	call chan_tick
 	jp tick_output
-; 435Ah. Bit 1 of C640h (stash active): runs chan_tick on SCC 1 (C4C0h) only, then the output stage.
+; 435Ah. Stashed: only the pause sound on SCC 1 runs.
 tick_scc1_only:
 	ld a,008h
-	ld (0c644h),a
-	ld ix,0c4c0h
+	ld (chan_bit),a
+	ld ix,scc_1
 	call chan_tick
 	jp tick_output
 ; 4369h. IX is a channel record. Returns when song_id is 0. Counts delay down: at 0 it reads stream commands, otherwise it runs the per-frame effects.
@@ -625,13 +630,13 @@ slide_mul_sub_skip2:
 	or a
 	call z,pitch_env_step
 slide_mul_sub_skip3:
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 010h
 	jp nz,slide_mul_sub_skip5
-	ld a,(0c68bh)
+	ld a,(morph_flags)
 	bit 0,a
 	jp z,slide_mul_sub_skip5
-	ld a,(0c68bh)
+	ld a,(morph_flags)
 	bit 6,a
 	jp z,slide_mul_sub_skip4
 	bit 7,a
@@ -640,18 +645,18 @@ slide_mul_sub_skip3:
 slide_mul_sub_skip4:
 	res 1,a
 	res 5,a
-	ld (0c68bh),a
-	ld a,(0c68ah)
-	ld (0c689h),a
-	ld a,(0c688h)
-	ld (0c687h),a
+	ld (morph_flags),a
+	ld a,(morph_rate)
+	ld (morph_wait),a
+	ld a,(morph_shift)
+	ld (morph_step_no),a
 	set 7,(ix+chan.flags_2b)
-	ld hl,0c683h
+	ld hl,morph_wave_a
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld de,0c663h
+	ld de,morph_wave
 	ld bc,00020h
 	ldir
 slide_mul_sub_skip5:
@@ -683,7 +688,7 @@ venv_phase_reset:
 	ld (ix+chan.phase_time),000h
 	ld (ix+chan.field_24),000h
 	ld e,(ix+chan.volume)
-	ld a,(0c640h)
+	ld a,(vol_fade_flags)
 	and 001h
 	call nz,fade_volume
 	ld (ix+chan.peak_volume),e
@@ -731,7 +736,7 @@ drum_volume:
 	and 00fh
 	ld e,a
 drum_volume_skip:
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 008h
 	jp nc,drum_volume_skip2
 	bit 2,(ix+chan.flags_0f)
@@ -740,7 +745,7 @@ drum_volume_skip:
 drum_volume_skip2:
 	inc e
 	inc e
-	ld a,(0c640h)
+	ld a,(vol_fade_flags)
 	and 001h
 	push hl
 	call nz,fade_volume
@@ -761,7 +766,7 @@ drum_start:
 	set 7,(ix+chan.mode)
 	call note_length
 	ld b,a
-	ld a,(0c580h)
+	ld a,(scc_4)
 	cp 074h
 	jp nz,drum_index
 	ld a,(phase)
@@ -855,10 +860,10 @@ chan_effects:
 	bit 0,(ix+chan.flags_2b)
 	call nz,adsr_tick
 chan_effects_skip:
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 010h
 	ret nz
-	ld a,(0c68bh)
+	ld a,(morph_flags)
 	bit 0,a
 	call nz,morph_tick
 	ret
@@ -963,7 +968,7 @@ pitch_env_step_skip:
 	ld d,000h
 	add hl,de
 	ld a,(hl)
-	ld (0c662h),a
+	ld (env_byte),a
 	ex de,hl
 	pop hl
 	cp 0f5h
@@ -974,7 +979,7 @@ pitch_env_step_skip:
 	srl a
 	ld (ix+chan.pitch_timer),a
 	inc (ix+chan.pitch_pos)
-	ld a,(0c662h)
+	ld a,(env_byte)
 	and 00fh
 	bit 3,a
 	jp nz,pitch_env_down
@@ -1209,7 +1214,7 @@ venv_read_skip:
 	ld d,000h
 	add hl,de
 	ld a,(hl)
-	ld (0c662h),a
+	ld (env_byte),a
 	ex de,hl
 	pop hl
 	cp 0f5h
@@ -1220,7 +1225,7 @@ venv_read_skip:
 	srl a
 	ld (ix+chan.phase_time),a
 	inc (ix+chan.field_22)
-	ld a,(0c662h)
+	ld a,(env_byte)
 	and 00fh
 	or a
 	sbc a,(ix+chan.volume)
@@ -1308,69 +1313,72 @@ release_tick:
 	ld a,(ix+chan.out_volume)
 	sub b
 	jp venv_read_loop
-; 4A43h. Per frame while a wave morph runs (C68Bh bit 0, SCC 2 only). Counts C689h down; at 0 reloads it from C68Ah and blends the working wave C663h one step toward the target wave.
+; 4A43h. Each frame while SCC 2 has a morph. Every morph_rate frames morph_wave goes one
+; step toward the wave it is heading for.
 morph_tick:
-	ld a,(0c68bh)
+	ld a,(morph_flags)
 	bit 1,a
 	ret nz
-	ld a,(0c689h)
+	ld a,(morph_wait)
 	dec a
-	ld (0c689h),a
+	ld (morph_wait),a
 	ret nz
-	ld a,(0c68ah)
-	ld (0c689h),a
+	ld a,(morph_rate)
+	ld (morph_wait),a
 	set 7,(ix+chan.flags_2b)
-	ld a,(0c688h)
+	ld a,(morph_shift)
 	or a
-	jp z,morph_mark_a
+	jp z,morph_end_a
 	cp 00fh
-	jp z,morph_mark_b
-	ld a,(0c687h)
+	jp z,morph_end_b
+	ld a,(morph_step_no)
 	inc a
-	ld (0c687h),a
+	ld (morph_step_no),a
 	cp 010h
-	jp z,morph_check
-	ld a,(0c68bh)
+	jp z,morph_leg_end
+	ld a,(morph_flags)
 	bit 2,a
-	jp z,morph_use_b
+	jp z,morph_toward_b
 	bit 5,a
-	jp z,morph_use_b
-	ld hl,0c683h
+	jp z,morph_toward_b
+	ld hl,morph_wave_a
 	jp morph_blend
-; 4A86h. HL is C685h.
-morph_use_b:
-	ld hl,0c685h
+; 4A86h. Heading for wave b.
+morph_toward_b:
+	ld hl,morph_wave_b
 	jp morph_blend
-; 4A8Ch. Bit 2 of C68Bh clear jumps to 4B3Eh.
-morph_check:
-	ld a,(0c68bh)
+; 4A8Ch. The leg is over. With morph_flags bit 2 it turns round, otherwise it stays at
+; wave b.
+morph_leg_end:
+	ld a,(morph_flags)
 	bit 2,a
-morph_check_skip2:
-	jp z,morph_mark_b
-	ld a,(0c688h)
-	ld (0c687h),a
-	ld a,(0c68bh)
+morph_leg_end_skip2:
+	jp z,morph_end_b
+	ld a,(morph_shift)
+	ld (morph_step_no),a
+	ld a,(morph_flags)
 	bit 5,a
-	jp z,morph_to_b
+	jp z,morph_turn_back
 	call morph_copy_a
-	ld hl,0c685h
+	ld hl,morph_wave_b
 	res 5,a
-	ld (0c68bh),a
+	ld (morph_flags),a
 	jp morph_blend
-; 4AB0h. Calls 4B46h. HL is C683h.
-morph_to_b:
+; 4AB0h. At wave b. Now back to a.
+morph_turn_back:
 	call morph_copy_b
-	ld hl,0c683h
+	ld hl,morph_wave_a
 	set 5,a
-	ld (0c68bh),a
-; 4ABBh. HL is the address of a wave address. Moves each of the 32 samples of C663h toward the sample of that wave by a step scaled by C688h.
+	ld (morph_flags),a
+; 4ABBh. HL holds the address of a wave. Moves each of the 32 samples of morph_wave
+; toward it, by 1/16 of the difference, at least 1, shifted left by morph_shift.
 morph_blend:
 	push ix
-	ld ix,0c663h
+	ld ix,morph_wave
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
-	ld hl,0c663h
+	ld hl,morph_wave
 	ld b,020h
 morph_blend_loop:
 	ld a,(hl)
@@ -1386,7 +1394,7 @@ morph_blend_loop:
 	call morph_step
 	push bc
 	ld c,a
-	ld a,(0c688h)
+	ld a,(morph_shift)
 	ld b,a
 	ld a,c
 morph_blend_loop2:
@@ -1407,7 +1415,7 @@ morph_sub:
 	call morph_step
 	push bc
 	ld c,a
-	ld a,(0c688h)
+	ld a,(morph_shift)
 	ld b,a
 	ld a,c
 morph_sub_loop:
@@ -1438,41 +1446,42 @@ morph_step:
 	ret nz
 	ld a,001h
 	ret
-; 4B26h. Sets bit 1 of C68Bh.
-morph_mark_a:
-	ld a,(0c68bh)
+; 4B26h. Stays at wave a: bit 1, done.
+morph_end_a:
+	ld a,(morph_flags)
 	set 1,a
-	ld (0c68bh),a
-; 4B2Eh. Copies the wave at the address in C683h to the working wave C663h.
+	ld (morph_flags),a
+; 4B2Eh. morph_wave is wave a.
 morph_copy_a:
-	ld hl,0c683h
+	ld hl,morph_wave_a
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld de,0c663h
+	ld de,morph_wave
 	ld bc,00020h
 	ldir
 	ret
-; 4B3Eh. Sets bit 1 of C68Bh.
-morph_mark_b:
-	ld a,(0c68bh)
+; 4B3Eh. Stays at wave b: bit 1, done.
+morph_end_b:
+	ld a,(morph_flags)
 	set 1,a
-	ld (0c68bh),a
-; 4B46h. Copies the wave at the address in C685h to the working wave C663h.
+	ld (morph_flags),a
+; 4B46h. morph_wave is wave b.
 morph_copy_b:
-	ld hl,0c685h
+	ld hl,morph_wave_b
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld de,0c663h
+	ld de,morph_wave
 	ld bc,00020h
 	ldir
 	ret
-; 4B56h. Per frame while C640h bit 0 is set. C641h counts to 25h, then C642h counts to 0Fh. At 0Fh it cuts the channel group chosen by the other bits of C640h and cancels the fade.
+; 4B56h. Every 25h frames of a fade vol_fade_level goes up one. At 0Fh, 555 frames after
+; the start, the channels of the group end and so does the fade.
 fade_tick:
-	ld hl,0c641h
+	ld hl,vol_fade_wait
 	inc (hl)
 	ld a,(hl)
 	cp 025h
@@ -1483,83 +1492,84 @@ fade_tick:
 	ld a,(hl)
 	cp 00fh
 	ret nz
-	ld a,(0c640h)
+	ld a,(vol_fade_flags)
 	bit 7,a
-	jp nz,end_chans_480
+	jp nz,fade_cut_sfx
 	bit 6,a
 	jp nz,fade_tick_skip2
 	bit 3,a
-	jp nz,end_chans_580
+	jp nz,fade_cut_f8
 	bit 4,a
 	jp nz,fade_tick_skip
-	ld ix,0c480h
+	ld ix,psg_c
 	call chan_end
-	ld ix,0c4c0h
+	ld ix,scc_1
 	call chan_end
 fade_tick_skip:
-	ld ix,0c400h
+	ld ix,psg_a
 	call chan_end
-	ld ix,0c580h
+	ld ix,scc_4
 	call chan_end
 fade_tick_skip2:
-	ld ix,0c540h
+	ld ix,scc_3
 	call chan_end
 fade_tick_loop:
-	ld ix,0c440h
+	ld ix,psg_b
 	call chan_end
-	ld ix,0c500h
+	ld ix,scc_2
 	call chan_end
-	ld ix,0c5c0h
-	call chan_end
-	call fade_cancel
-	ret
-; 4BB9h. IX is C480h, then it calls 4C19h.
-end_chans_480:
-	ld ix,0c480h
-	call chan_end
-	ld ix,0c4c0h
+	ld ix,scc_5
 	call chan_end
 	call fade_cancel
 	ret
-; 4BCBh. IX is C580h, then it calls 4C19h.
-end_chans_580:
-	ld ix,0c580h
+; 4BB9h. Ends PSG C and SCC 1.
+fade_cut_sfx:
+	ld ix,psg_c
+	call chan_end
+	ld ix,scc_1
+	call chan_end
+	call fade_cancel
+	ret
+; 4BCBh. Ends SCC 4, then goes on with PSG B and SCC 2 and 5. PSG A plays on.
+fade_cut_f8:
+	ld ix,scc_4
 	call chan_end
 	jp fade_tick_loop
-; 4BD5h. E is a volume. If this channel (C644h) is in the fading group, E drops by the fade step C642h, never below 0.
+; 4BD5h. E is a volume. If this channel is in the fading group, vol_fade_level comes off
+; it, down to 0.
 fade_volume:
-	ld hl,0c640h
+	ld hl,vol_fade_flags
 	bit 5,(hl)
 	jp nz,fade_subtract
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	bit 7,(hl)
-	jp nz,fade_test_0c
+	jp nz,fade_test_sfx
 	bit 6,(hl)
-	jp nz,fade_test_b2
+	jp nz,fade_test_f7
 	bit 3,(hl)
-	jp nz,fade_test_d3
+	jp nz,fade_test_f8
 	and 0f3h
 	ret z
 	jp fade_subtract
-; 4BF5h. Returns when bits 2 and 3 of A are clear.
-fade_test_0c:
+; 4BF5h. PSG C and SCC 1.
+fade_test_sfx:
 	and 00ch
 	ret z
 	jp fade_subtract
-; 4BFBh. Returns when A masked with B2h is 0.
-fade_test_b2:
+; 4BFBh. PSG B, SCC 2, 3 and 5.
+fade_test_f7:
 	and 0b2h
 	ret z
 	jp fade_subtract
-; 4C01h. Returns when A masked with D3h is 0.
-fade_test_d3:
+; 4C01h. PSG A and B, SCC 2, 4 and 5.
+fade_test_f8:
 	and 0d3h
 	ret z
-; 4C04h. E is E minus C642h, or 0. A muted channel (flags_0f bit 2) gets 0.
+; 4C04h. E is E minus vol_fade_level, or 0. A muted channel (flags_0f bit 2) gets 0.
 fade_subtract:
 	bit 2,(ix+chan.flags_0f)
 	jp nz,fade_e_zero
-	ld a,(0c642h)
+	ld a,(vol_fade_level)
 	ld b,a
 	ld a,e
 	sub b
@@ -1571,9 +1581,11 @@ fade_subtract:
 fade_e_zero:
 	ld e,000h
 	ret
-; 4C19h. FFh in a stream: the channel is over. The song ids that end on PSG A (C644h is 1) tell the game: 82h and 88h set anthem_done, A6h C693h, A1h C692h, 86h C694h, 94h C695h, 73h C696h, 8Dh CB58h. On the channel at C580h (SCC 4), 8Ch and 8Eh set C68Eh. Then chan_clear.
+; 4C19h. FFh in a stream: the channel is over. Some songs tell the game when PSG A ends:
+; 82h and 88h (anthem_done), A6h, A1h, 86h, 94h, 73h and 8Dh. 8Ch and 8Eh tell it on SCC
+; 4. Then chan_clear.
 chan_end:
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 001h
 	jp nz,end_test_scc4
 	ld a,(ix+chan.song_id)
@@ -1587,51 +1599,51 @@ chan_end_skip:
 	xor a
 	ld (anthem_run),a
 	jp chan_clear
-; 4C3Ah. Not 82h or 88h. A6h sets C693h.
+; 4C3Ah. A6h: boss_intro_over.
 end_test_a6:
 	cp 0a6h
 	jp nz,end_test_a1
 	ld a,001h
-	ld (0c693h),a
+	ld (boss_intro_over),a
 	jp chan_clear
-; 4C47h. Not A6h. A1h sets C692h.
+; 4C47h. A1h: song_a1_over.
 end_test_a1:
 	cp 0a1h
 	jp nz,end_test_86
 	ld a,001h
-	ld (0c692h),a
+	ld (song_a1_over),a
 	jp chan_clear
-; 4C54h. Not A1h. 86h sets C694h.
+; 4C54h. 86h: boss_explosion_over.
 end_test_86:
 	cp 086h
 	jp nz,end_test_94
 	ld a,001h
-	ld (0c694h),a
+	ld (boss_explosion_over),a
 	jp chan_clear
-; 4C61h. Not 86h. 94h sets C695h.
+; 4C61h. 94h: song_94_over.
 end_test_94:
 	cp 094h
 	jp nz,end_test_73
 	ld a,001h
-	ld (0c695h),a
+	ld (song_94_over),a
 	jp chan_clear
-; 4C6Eh. Not 94h. 73h sets C696h.
+; 4C6Eh. 73h: glider_song_over.
 end_test_73:
 	cp 073h
 	jp nz,end_test_8d
 	ld a,001h
-	ld (0c696h),a
+	ld (glider_song_over),a
 	jp chan_clear
-; 4C7Bh. Not 73h. 8Dh sets CB58h.
+; 4C7Bh. 8Dh: death_song_over.
 end_test_8d:
 	cp 08dh
 	jp nz,chan_clear
 	ld a,001h
-	ld (0cb58h),a
+	ld (death_song_over),a
 	jp chan_clear
-; 4C88h. Not PSG A. On SCC 4 (C644h is 40h), 8Ch and 8Eh set C68Eh.
+; 4C88h. SCC 4: 8Ch and 8Eh, the two stings of a sighting, set alert_sting_over.
 end_test_scc4:
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 040h
 	jp nz,chan_clear
 	ld a,(ix+chan.song_id)
@@ -1641,7 +1653,7 @@ end_test_scc4:
 	jp nz,chan_clear
 end_test_scc4_skip:
 	ld a,001h
-	ld (0c68eh),a
+	ld (alert_sting_over),a
 ; 4CA2h. Clears the song id, priority, loop counters, outputs and flags of the channel (and the noise flags of PSG A to C).
 chan_clear:
 	xor a
@@ -1655,12 +1667,12 @@ chan_clear:
 	ld (ix+chan.flags_0f),a
 	ld (ix+chan.flags_10),a
 	ld (ix+chan.flags_2b),a
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 008h
 	ret nc
 	cp 004h
-	ld hl,0c647h
-	jp nz,flags_res23
+	ld hl,psg_todo
+	jp nz,noise_ab_off
 	res 0,(hl)
 	res 1,(hl)
 	bit 3,(hl)
@@ -1670,12 +1682,12 @@ chan_clear:
 	set 2,(hl)
 	res 3,(hl)
 	ret
-; 4CDEh. Clears bits 2 and 3 of the byte at HL.
-flags_res23:
+; 4CDEh. Drops the noise of PSG A and B.
+noise_ab_off:
 	res 2,(hl)
 	res 3,(hl)
 	ret
-; 4CE3h. A is a song id. Ids 6Ah to EFh load C68Fh from song_banks (index id minus 6Ah).
+; 4CE3h. A is a song id. Ids 6Ah to EFh load song_bank from song_banks (index id minus 6Ah).
 song_bank_select:
 	cp 06ah
 	ret c
@@ -1689,7 +1701,7 @@ song_bank_select:
 	inc h
 song_bank_select_skip:
 	ld a,(hl)
-	ld (0c68fh),a
+	ld (song_bank),a
 	ret
 ; 4CF9h. One byte per song id from 6Ah to AAh: the bank that sound_play selects at A000h (through B000h) for that song data.
 song_banks:
@@ -1698,9 +1710,9 @@ song_banks:
 	defb 014h,013h,03bh,014h,015h,015h,015h,015h,015h,014h,013h,013h,015h,015h,014h,015h
 	defb 03bh,015h,015h,013h,03bh,015h,014h,015h,016h,016h,017h,014h,013h,017h,017h,017h
 	defb 013h
-; 4D3Ah. Selects the bank in C68Fh at A000h.
+; 4D3Ah. Puts song_bank at A000h.
 bank_a000_select:
-	ld a,(0c68fh)
+	ld a,(song_bank)
 	ld (0b000h),a
 	ret
 ; 4D41h. A is a command D0h or more. Jumps through the table jt_cmd (47 words) at A minus D0h; DE is the stream position.
@@ -1733,7 +1745,7 @@ jt_cmd:
 	defw cmd_bend
 	defw cmd_min_volume
 	defw cmd_min_volume_off
-	defw cmd_event_d7d1
+	defw cmd_tap_heard
 	defw cmd_vol_env
 	defw cmd_flags10_res7
 	defw cmd_drum_fmt
@@ -1754,8 +1766,8 @@ jt_cmd:
 	defw cmd_detune_off
 	defw cmd_pitch_env
 	defw cmd_wave_morph
-	defw cmd_morph_bit3
-	defw cmd_morph_bit6
+	defw cmd_morph_scc3
+	defw cmd_morph_once
 	defw cmd_wave_seq
 	defw cmd_mark
 	defw cmd_morph_off
@@ -1832,8 +1844,9 @@ cmd_min_volume_off:
 	xor a
 	ld (ix+chan.min_volume),a
 	ret
-; 4E0Ah. Command DDh. Sets story_tap_heard. The tap-code song is the one that has it, and Pettrovich answers only after it.
-cmd_event_d7d1:
+; 4E0Ah. Command DDh. Sets story_tap_heard. The tap-code song is the one that has it,
+; and Pettrovich answers only after it.
+cmd_tap_heard:
 	push hl
 	ld hl,story_flags+(story_tap_heard>>3)
 	set 7-(story_tap_heard&7),(hl)
@@ -1886,53 +1899,55 @@ cmd_drum_fmt:
 	ret nz
 	dec de
 	ret
-; 4E51h. Commands E1h and E3h. As cmd_drum_fmt; on PSG C (C644h is 4) it also turns the noise on in C647h.
+; 4E51h. Commands E1h and E3h. As cmd_drum_fmt, and turns the noise on: noise_c on PSG
+; C, noise_ab on the others.
 cmd_drum_fmt_noise:
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 004h
-	ld a,(0c647h)
-	jp nz,drum_fmt_set2
+	ld a,(psg_todo)
+	jp nz,drum_fmt_noise_ab
 	set 0,a
 	res 1,a
-	ld (0c647h),a
+	ld (psg_todo),a
 	jp cmd_drum_fmt
-; 4E66h. Sets bit 2 of A, clears bit 3, and stores it at C647h.
-drum_fmt_set2:
+; 4E66h. PSG A or B.
+drum_fmt_noise_ab:
 	set 2,a
 	res 3,a
-	ld (0c647h),a
+	ld (psg_todo),a
 	jp cmd_drum_fmt
-; 4E70h. Command E4h. The next byte and 1Fh is the PSG noise period (register 6): stored in C645h on PSG C, otherwise in C646h, with a flag in C647h so that the output stage writes it.
+; 4E70h. Command E4h. The next byte and 1Fh is the noise period, noise_c on PSG C,
+; noise_ab on the others.
 cmd_noise_period:
 	inc de
 	ld a,(de)
 	and 01fh
 	ld b,a
-	ld a,(0c644h)
+	ld a,(chan_bit)
 	cp 004h
 	ld a,b
-	jp nz,drum_fmt_store_46
-	ld (0c645h),a
-	ld a,(0c647h)
+	jp nz,noise_ab_set
+	ld (noise_c),a
+	ld a,(psg_todo)
 	set 0,a
 	res 1,a
-	ld (0c647h),a
+	ld (psg_todo),a
 	ret
-; 4E8Ch. Stores A at C646h and sets bit 2 of C647h.
-drum_fmt_store_46:
-	ld (0c646h),a
-	ld a,(0c647h)
+; 4E8Ch. PSG A or B.
+noise_ab_set:
+	ld (noise_ab),a
+	ld a,(psg_todo)
 	set 2,a
 	res 3,a
-	ld (0c647h),a
+	ld (psg_todo),a
 	ret
-; 4E9Ah. Command E5h. Clears bit 3 and sets bit 2 of flags_0f. The three bytes after it are the PSG envelope shape (register 13) and period high and low (registers 12 and 11); C647h flags them for the output stage.
+; 4E9Ah. Command E5h. Clears bit 3 and sets bit 2 of flags_0f. The three bytes after it are the PSG envelope shape (register 13) and period high and low (registers 12 and 11); psg_todo flags them for the output stage.
 cmd_hw_env:
 	inc de
 	res 3,(ix+chan.flags_0f)
 	ld a,(de)
-	ld (0c648h),a
-	ld hl,0c647h
+	ld (hw_env_shape),a
+	ld hl,psg_todo
 	ld a,(hl)
 	set 5,a
 	ld (hl),a
@@ -1940,8 +1955,8 @@ cmd_hw_env:
 cmd_hw_env_period:
 	inc de
 	ld a,(de)
-	ld (0c64ah),a
-	ld hl,0c647h
+	ld (hw_env_hi),a
+	ld hl,psg_todo
 	ld a,(hl)
 	set 6,a
 	ld (hl),a
@@ -1949,16 +1964,16 @@ cmd_hw_env_period:
 cmd_hw_env_fine:
 	inc de
 	ld a,(de)
-	ld (0c649h),a
-	ld hl,0c647h
+	ld (hw_env_lo),a
+	ld hl,psg_todo
 	ld a,(hl)
 	set 7,a
 	ld (hl),a
 	set 2,(ix+chan.flags_0f)
 	ret
-; 4EC7h. Command E8h. Clears C647h and bits 2 and 3 of flags_0f.
+; 4EC7h. Command E8h. Clears psg_todo and bits 2 and 3 of flags_0f.
 cmd_hw_env_off:
-	ld hl,0c647h
+	ld hl,psg_todo
 	xor a
 	ld (hl),a
 	ld a,(ix+chan.flags_0f)
@@ -2081,11 +2096,12 @@ cmd_pitch_env_loop2:
 cmd_pitch_env_tempo:
 	ld a,(ix+chan.tempo)
 	jp cmd_pitch_env_loop2
-; 4F8Dh. Command F1h. Clears bit 4 of wave_seq_flags and sets C68Bh to 1 (5 when bit 7 of the first byte is set). Loads C683h to C68Ah: two wave addresses (wave_addr), the step C688h and the rate C68Ah.
+; 4F8Dh. Command F1h. Starts a morph on SCC 2: wave a (bit 7 set goes there and back),
+; wave b, morph_shift and morph_rate.
 cmd_wave_morph:
 	res 4,(ix+chan.wave_seq_flags)
 	ld a,001h
-	ld (0c68bh),a
+	ld (morph_flags),a
 	inc de
 	ld a,(de)
 	bit 7,a
@@ -2093,30 +2109,30 @@ cmd_wave_morph:
 	res 7,a
 	ld c,a
 	ld a,005h
-	ld (0c68bh),a
+	ld (morph_flags),a
 	ld a,c
 cmd_wave_morph_skip:
 	call wave_addr
 	ld a,(hl)
-	ld (0c683h),a
+	ld (morph_wave_a),a
 	inc hl
 	ld a,(hl)
-	ld (0c684h),a
+	ld (morph_wave_a+1),a
 	inc de
 	ld a,(de)
 	call wave_addr
 	ld a,(hl)
-	ld (0c685h),a
+	ld (morph_wave_b),a
 	inc hl
 	ld a,(hl)
-	ld (0c686h),a
+	ld (morph_wave_b+1),a
 	inc de
 	ld a,(de)
 	and 00fh
-	ld (0c688h),a
+	ld (morph_shift),a
 	inc de
 	ld a,(de)
-	ld (0c68ah),a
+	ld (morph_rate),a
 	ret
 ; 4FCDh. HL is wave_ptrs plus twice A.
 wave_addr:
@@ -2127,35 +2143,36 @@ wave_addr:
 	ret nc
 	inc h
 	ret
-; 4FD6h. Command F2h. A next byte of 0 clears bit 3 of C68Bh, anything else sets it.
-cmd_morph_bit3:
+; 4FD6h. Command F2h. With a byte other than 0, SCC 3 plays the morphing wave as well.
+cmd_morph_scc3:
 	inc de
 	ld a,(de)
 	or a
-	ld a,(0c68bh)
-	jp z,morph_bit3_clear
+	ld a,(morph_flags)
+	jp z,morph_scc3_off
 	set 3,a
-	ld (0c68bh),a
+	ld (morph_flags),a
 	ret
-; 4FE5h. Clears bit 3 of A and stores it at C68Bh.
-morph_bit3_clear:
+; 4FE5h. Not any more.
+morph_scc3_off:
 	res 3,a
-	ld (0c68bh),a
+	ld (morph_flags),a
 	ret
-; 4FEBh. Command F3h. A next byte of 0 clears bit 6 of C68Bh, anything else sets it.
-cmd_morph_bit6:
+; 4FEBh. Command F3h. With a byte other than 0 the morph starts over only at the first
+; note, not at each one.
+cmd_morph_once:
 	inc de
 	ld a,(de)
 	or a
-	ld a,(0c68bh)
-	jp z,morph_bit6_clear
+	ld a,(morph_flags)
+	jp z,morph_once_off
 	set 6,a
-	ld (0c68bh),a
+	ld (morph_flags),a
 	ret
-; 4FFAh. Clears bit 6 of A and stores it at C68Bh.
-morph_bit6_clear:
+; 4FFAh. At each one again.
+morph_once_off:
 	res 6,a
-	ld (0c68bh),a
+	ld (morph_flags),a
 	ret
 ; 5000h. Command F4h. Sets bit 4 of wave_seq_flags and reads four wave ids into wave_seq0 to wave_seq3: the waves wave_select uses at the start of the note, at the end of the decay, after the envelope and at the release.
 cmd_wave_seq:
@@ -2178,10 +2195,10 @@ cmd_mark:
 	ld (ix+chan.mark_lo),e
 	ld (ix+chan.mark_hi),d
 	ret
-; 5020h. Command F6h. Clears C68Bh.
+; 5020h. Command F6h. Ends the morph.
 cmd_morph_off:
 	xor a
-	ld (0c68bh),a
+	ld (morph_flags),a
 	ret
 ; 5025h. Command F7h. Sets bit 7 of flags_10 and stores the next byte in field_20.
 cmd_flags10_set7:
@@ -2306,15 +2323,15 @@ tick_output:
 	call scc_gate_scan
 	call scc_flush
 	jp scc_waves
-; 50E7h. Returns when bit 0 of C40Fh is clear.
+; 50E7h. Returns when bit 0 of psg_a+chan.flags_0f is clear.
 scc_gate_both:
-	ld a,(0c40fh)
+	ld a,(psg_a+chan.flags_0f)
 	bit 0,a
 	ret z
-	ld a,(0c48fh)
+	ld a,(psg_c+chan.flags_0f)
 	bit 0,a
 	ret z
-	ld hl,0c40fh
+	ld hl,psg_a+chan.flags_0f
 	res 1,(hl)
 	res 0,(hl)
 	ret
@@ -2322,11 +2339,11 @@ scc_gate_both:
 psg_tone_out:
 	ld b,000h
 	ld c,008h
-	ld hl,0c40ch
+	ld hl,psg_a+chan.out_period_lo
 	call psg_chan_out
-	ld hl,0c44ch
+	ld hl,psg_b+chan.out_period_lo
 	call psg_chan_out
-	ld hl,0c48ch
+	ld hl,psg_c+chan.out_period_lo
 ; 510Eh. HL is a PSG channel record at out_period_lo, B the first register, C the volume register. Writes the period and the volume.
 psg_chan_out:
 	ld e,(hl)
@@ -2350,77 +2367,77 @@ psg_chan_out:
 	ret z
 	set 3,(hl)
 	ret
-; 512Ch. Writes the noise period (register 6) from C645h or C646h when flagged in C647h.
+; 512Ch. Writes the noise period, register 6. PSG C comes first.
 psg_noise_out:
-	ld hl,0c647h
+	ld hl,psg_todo
 	bit 0,(hl)
-	jp z,psg_env_test
+	jp z,psg_noise_ab
 	res 0,(hl)
 	set 1,(hl)
-	ld a,(0c645h)
+	ld a,(noise_c)
 	ld e,a
 	ld a,006h
-	jp psg_env_test_skip2
-; 5141h. Returns when bit 1 of the byte at HL is set.
-psg_env_test:
+	jp psg_noise_ab_skip2
+; 5141h. noise_ab, unless PSG C has the noise.
+psg_noise_ab:
 	bit 1,(hl)
 	ret nz
 	bit 2,(hl)
 	ret z
 	res 2,(hl)
 	set 3,(hl)
-	ld a,(0c646h)
+	ld a,(noise_ab)
 	ld e,a
 	ld a,006h
-psg_env_test_skip2:
+psg_noise_ab_skip2:
 	jp psg_write
-; 5154h. Writes the envelope registers 11, 12 and 13 from C649h, C64Ah and C648h when flagged in C647h.
+; 5154h. Writes the envelope registers 11, 12 and 13 from hw_env_lo, hw_env_hi and hw_env_shape when flagged in psg_todo.
 psg_env_out:
-	ld hl,0c647h
+	ld hl,psg_todo
 	bit 7,(hl)
 	ret z
 	res 7,(hl)
-	ld a,(0c649h)
+	ld a,(hw_env_lo)
 	ld e,a
 	ld a,00bh
 	call psg_write
 	bit 6,(hl)
 	ret z
 	res 6,(hl)
-	ld a,(0c64ah)
+	ld a,(hw_env_hi)
 	ld e,a
 	ld a,00ch
 	call psg_write
 	bit 5,(hl)
 	ret z
 	res 5,(hl)
-	ld a,(0c648h)
+	ld a,(hw_env_shape)
 	ld e,a
 	ld a,00dh
 	jp psg_write
 ; 5181h. Builds the mixer value from the flags_0f of the three channels with mixer_bits_a to c and writes register 7.
 psg_mixer_out:
-	ld hl,0c40fh
+	ld hl,psg_a+chan.flags_0f
 	ld a,(hl)
 	ld hl,mixer_bits_a
 	call mixer_index
 	ld b,(hl)
-	ld hl,0c44fh
+	ld hl,psg_b+chan.flags_0f
 	ld a,(hl)
 	ld hl,mixer_bits_b
 	call mixer_index
 	ld c,(hl)
-	ld hl,0c48fh
+	ld hl,psg_c+chan.flags_0f
 	ld a,(hl)
 	ld hl,mixer_bits_c
 	call mixer_index
 	ld a,(hl)
 	or b
 	or c
-; 51A4h. A is the mixer value. Stores it in C643h and writes it to register 7.
+; 51A4h. A is the mixer value. Stores it in psg_mixer and writes it to register 7.
 psg_mixer_set:
 	ld e,a
-	ld (0c643h),a
+	ld (psg_mixer),a
 	ld a,007h
 	jp psg_write
 ; 51ADh. HL plus A and 3.
@@ -2439,12 +2456,12 @@ mixer_bits_b:
 ; 51BCh. As mixer_bits_a, for channel C.
 mixer_bits_c:
 	defb 0a4h,084h,0a0h,080h
-; 51C0h. Compares the periods and volumes of the five SCC channels with the register shadow at C64Dh. Changed ones are copied and marked in the bit set at C64Bh and C64Ch.
+; 51C0h. Compares the periods and volumes of the five SCC channels with the register shadow at scc_shadow. Changed ones are copied and marked in the bit set at scc_changed and scc_changed+1.
 scc_scan:
-	ld ix,0c64bh
-	ld bc,0c657h
-	ld de,0c64dh
-	ld hl,0c4cch
+	ld ix,scc_changed
+	ld bc,scc_shadow_vol
+	ld de,scc_shadow
+	ld hl,scc_1+chan.out_period_lo
 	ld a,(de)
 	res 0,(ix+000h)
 	cp (hl)
@@ -2474,7 +2491,7 @@ scc_scan_skip2:
 	ld (bc),a
 scc_scan_skip3:
 	inc bc
-	ld hl,0c50ch
+	ld hl,scc_2+chan.out_period_lo
 	ld a,(de)
 	res 2,(ix+000h)
 	cp (hl)
@@ -2504,7 +2521,7 @@ scc_scan_skip5:
 	ld (bc),a
 scc_scan_skip6:
 	inc bc
-	ld hl,0c54ch
+	ld hl,scc_3+chan.out_period_lo
 	ld a,(de)
 	res 4,(ix+000h)
 	cp (hl)
@@ -2539,7 +2556,7 @@ scc_scan_skip13:
 	ld (bc),a
 scc_scan_skip14:
 	inc bc
-	ld hl,0c58ch
+	ld hl,scc_4+chan.out_period_lo
 	ld a,(de)
 	res 6,(ix+000h)
 	cp (hl)
@@ -2569,7 +2586,7 @@ scc_scan_skip16:
 	ld (bc),a
 scc_scan_skip17:
 	inc bc
-	ld hl,0c5cch
+	ld hl,scc_5+chan.out_period_lo
 	ld a,(de)
 	res 0,(ix+001h)
 	cp (hl)
@@ -2600,10 +2617,10 @@ scc_scan_skip19:
 scc_scan_skip20:
 	inc bc
 	ret
-; 52D4h. Builds a bit for each SCC channel whose flags_0f is non-zero and, when it differs from C65Ch, stores it and marks bit 7 of C64Ch. C65Ch is the SCC channel enable (988Fh).
+; 52D4h. Builds a bit for each SCC channel whose flags_0f is non-zero and, when it differs from scc_shadow_on, stores it and marks bit 7 of scc_changed+1. scc_shadow_on is the SCC channel enable (988Fh).
 scc_gate_scan:
 	ld e,000h
-	ld hl,0c4cfh
+	ld hl,scc_1+chan.flags_0f
 	ld c,001h
 	ld a,(hl)
 	or a
@@ -2612,7 +2629,7 @@ scc_gate_scan:
 scc_gate_scan_skip:
 	or e
 	ld e,a
-	ld hl,0c50fh
+	ld hl,scc_2+chan.flags_0f
 	sla c
 	ld a,(hl)
 	or a
@@ -2621,7 +2638,7 @@ scc_gate_scan_skip:
 scc_gate_scan_skip2:
 	or e
 	ld e,a
-	ld hl,0c54fh
+	ld hl,scc_3+chan.flags_0f
 	sla c
 	ld a,(hl)
 	or a
@@ -2630,7 +2647,7 @@ scc_gate_scan_skip2:
 scc_gate_scan_skip3:
 	or e
 	ld e,a
-	ld hl,0c58fh
+	ld hl,scc_4+chan.flags_0f
 	sla c
 	ld a,(hl)
 	or a
@@ -2639,7 +2656,7 @@ scc_gate_scan_skip3:
 scc_gate_scan_skip4:
 	or e
 	ld e,a
-	ld hl,0c5cfh
+	ld hl,scc_5+chan.flags_0f
 	sla c
 	ld a,(hl)
 	or a
@@ -2648,23 +2665,23 @@ scc_gate_scan_skip4:
 scc_gate_scan_skip5:
 	or e
 	ld e,a
-	ld hl,0c65ch
+	ld hl,scc_shadow_on
 	ld a,(hl)
 	cp e
 	jp z,scc_gate_clear
 	ld (hl),e
-	ld hl,0c64ch
+	ld hl,scc_changed+1
 	set 7,(hl)
 	ret
-; 5326h. Clears bit 7 of C64Ch.
+; 5326h. Clears bit 7 of scc_changed+1.
 scc_gate_clear:
-	ld hl,0c64ch
+	ld hl,scc_changed+1
 	res 7,(hl)
 	ret
-; 532Ch. Writes the registers marked in C64Bh and C64Ch from the shadow C64Dh to the SCC at 9880h (period, volume, enable) with scc_store.
+; 532Ch. Writes the registers marked in scc_changed and scc_changed+1 from the shadow scc_shadow to the SCC at 9880h (period, volume, enable) with scc_store.
 scc_flush:
-	ld ix,0c64bh
-	ld hl,0c64dh
+	ld ix,scc_changed
+	ld hl,scc_shadow
 	ld de,09880h
 	bit 0,(ix+000h)
 	call nz,scc_store
@@ -2737,9 +2754,9 @@ scc_store:
 	ld a,012h
 	ld (09000h),a
 	ret
-; 53CFh. Copies the waveform of each SCC channel whose flags_2b bit 7 is set (wave_lo/hi) to its wave RAM, 9800h, 9820h, 9840h and 9860h. While a morph runs SCC 2, and SCC 3 with bit 3 of C68Bh, take the buffer C663h instead.
+; 53CFh. Copies the waveform of each SCC channel whose flags_2b bit 7 is set (wave_lo/hi) to its wave RAM, 9800h, 9820h, 9840h and 9860h. While a morph runs SCC 2, and SCC 3 with bit 3 of morph_flags, take the buffer morph_wave instead.
 scc_waves:
-	ld ix,0c4c0h
+	ld ix,scc_1
 	bit 7,(ix+chan.flags_2b)
 	jp z,scc_waves_skip
 	res 7,(ix+chan.flags_2b)
@@ -2748,18 +2765,18 @@ scc_waves:
 	ld de,09800h
 	call scc_wave_copy
 scc_waves_skip:
-	ld a,(0c68bh)
+	ld a,(morph_flags)
 	res 4,a
-	ld (0c68bh),a
-	ld ix,0c500h
+	ld (morph_flags),a
+	ld ix,scc_2
 	bit 7,(ix+chan.flags_2b)
 	jp z,scc_wave_load_skip3
 	res 7,(ix+chan.flags_2b)
 	bit 0,a
 	jp z,scc_wave_load
 	set 4,a
-	ld (0c68bh),a
-	ld hl,0c663h
+	ld (morph_flags),a
+	ld hl,morph_wave
 	jp scc_wave_load_skip2
 ; 5411h. L and H are bytes 1Bh and 1Ch. DE is 9820h.
 scc_wave_load:
@@ -2769,16 +2786,16 @@ scc_wave_load_skip2:
 	ld de,09820h
 	call scc_wave_copy
 scc_wave_load_skip3:
-	ld a,(0c68bh)
+	ld a,(morph_flags)
 	bit 3,a
 	jp z,scc_wave_ch4
 	bit 4,a
 	jp z,scc_wave_ch4_skip3
-	ld hl,0c663h
+	ld hl,morph_wave
 	jp scc_wave_ch4_skip2
-; 5430h. IX is C540h. Bit 7 of byte 2Bh clear jumps to 544Bh.
+; 5430h. IX is scc_3. Bit 7 of byte 2Bh clear jumps to 544Bh.
 scc_wave_ch4:
-	ld ix,0c540h
+	ld ix,scc_3
 	bit 7,(ix+chan.flags_2b)
 	jp z,scc_wave_ch4_skip3
 	res 7,(ix+chan.flags_2b)
@@ -2788,14 +2805,14 @@ scc_wave_ch4_skip2:
 	ld de,09840h
 	call scc_wave_copy
 scc_wave_ch4_skip3:
-	ld ix,0c580h
+	ld ix,scc_4
 	bit 7,(ix+chan.flags_2b)
 	ret z
 	res 7,(ix+chan.flags_2b)
 	ld l,(ix+chan.wave_lo)
 	ld h,(ix+chan.wave_hi)
 	ld de,09860h
-; 5461h. HL is a wave, DE the wave RAM. Mutes the SCC enable (988Fh), copies 32 bytes, restores it from C65Ch.
+; 5461h. HL is a wave, DE the wave RAM. Mutes the SCC enable (988Fh), copies 32 bytes, restores it from scc_shadow_on.
 scc_wave_copy:
 	ld a,03fh
 	ld (09000h),a
@@ -2808,7 +2825,7 @@ scc_wave_copy_loop:
 	inc hl
 	inc de
 	djnz scc_wave_copy_loop
-	ld a,(0c65ch)
+	ld a,(scc_shadow_on)
 	ld (0988fh),a
 	ld a,012h
 	ld (09000h),a

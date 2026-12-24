@@ -1099,10 +1099,11 @@ alert_theme_arm:
 	ld (alert_theme_on),a
 	ld hl,00000h
 	ld (stub_ptr),hl
-; 8685h. alert_theme_on is already set. The kind lookup starts here.
-kind_ld:
+; 8685h. The song of the fight, by the kind of the boss. Played when the boss has had his say,
+; and by alert_theme_arm when Snake comes back to a fight he left.
+boss_fight_theme:
 	ld a,(ix+actor.kind)
-	ld hl,alert_theme_idx-1
+	ld hl,boss_fight_songs-1
 	call lookup_byte
 	call dispatch_a          ; word table follows
 
@@ -1112,7 +1113,7 @@ jt_8691_start:
 	defw stub_78
 	defw stub_79
 ; The index above. It is read with the kind itself, index base 1.
-alert_theme_idx:
+boss_fight_songs:
 	defb 001h,001h,003h,000h,002h,003h,000h,003h,003h,000h,003h
 ; 86A4h. alert_theme_on clear returns. It is cleared and 7A12h runs. Kind 1 returns
 ; through bank 0F. Kind 2 or 6 returns through bank 0A.
@@ -1131,21 +1132,22 @@ alert_theme_clear:
 	cp 006h
 	jp z,page_a000_0a
 	ret
-; 86C2h. alert_theme_on is set, stub_ptr is cleared, and the jump is to stub_a6.
+; 86C2h. alert_theme_on is set, stub_ptr is cleared, and the jump is to bgm_boss_intro.
 alert_theme_set:
 	ld a,001h
 	ld (alert_theme_on),a
 	ld hl,00000h
 	ld (stub_ptr),hl
-	jp stub_a6
-; 86D0h. DE is C692h. A set byte is cleared and HL is called.
-once_c692:
-	ld de,0c692h
-	jr jp_de
-; 86D5h. DE is C693h.
-once_c693:
-	ld de,0c693h
-jp_de:
+	jp bgm_boss_intro
+; 86D0h. When song A1h has ended, plays the song at HL, once.
+song_a1_once:
+	ld de,song_a1_over
+	jr flag_once
+; 86D5h. When the boss intro, song A6h, has ended, plays the song at HL, once: bgm_boss_talk,
+; or stub_91 for the helicopter.
+boss_intro_once:
+	ld de,boss_intro_over
+flag_once:
 	ld a,(de)
 	and a
 	ret z
@@ -1796,7 +1798,7 @@ boss_end_handlers:
 ; and the state to 2Ah. boss_pettrovich stores 3 at slide_screens, calls warp_reset_04, and sets
 ; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
 ; unpacks FE00h, and calls mark_ff, kind_ix_far, and inc_state. stub_05 runs
-; and the jump is to stub_86, except for kind 2 and boss_pettrovich.
+; and the jump is to bgm_boss_explosion, except for kind 2 and boss_pettrovich.
 freeze_20:
 	call mark_ff
 	xor a
@@ -1828,7 +1830,7 @@ k1_fr:
 	call actor_cell
 fr_86:
 	call stub_05
-	jp stub_86
+	jp bgm_boss_explosion
 k8_fr:
 	call join_c14
 	ld a,003h
@@ -2040,7 +2042,7 @@ ad12_04:
 	jp inc_state
 ; 8CA2h. Bank 0A calls bank_0a.blast_step_b and AE9Ch. While the timer is set, bit 0 of
 ; it selects the R#7 color. At 0 the color write runs with A clear, 6B12h
-; and stub_86 run, the screen turns off, the timer becomes 30h, and the
+; and bgm_boss_explosion run, the screen turns off, the timer becomes 30h, and the
 ; state increments.
 adc3_04:
 	call page_a000_0a
@@ -3066,7 +3068,7 @@ up_gfx:
 	ld a,002h
 	ld (spawn_left),a
 	ld (phase_wait),a
-; 934Ch. spawn_tick becomes FFh. guards_here and search_over are cleared, phase becomes 1, and the cell is saved. limit_b5_set_far and show_pair run. anthem_run clear jumps to stub_f7.
+; 934Ch. spawn_tick becomes FFh. guards_here and search_over are cleared, phase becomes 1, and the cell is saved. limit_b5_set_far and show_pair run. anthem_run clear jumps to snd_fade_f7.
 to_phase1:
 	call spawn_tick_full
 	xor a
@@ -3080,7 +3082,7 @@ to_phase1:
 	ld a,(anthem_run)
 	and a
 	ret nz
-	jp stub_f7
+	jp snd_fade_f7
 ; 936Bh. The cell0 word is stored at search_cell.
 save_cell:
 	ld hl,(cell0)
@@ -3272,7 +3274,7 @@ phase_0ix:
 	pop ix
 	xor a
 	ret
-; 94B2h. anthem_run clear stores the word from stub_hl_04 at stub_ptr, stores B4h at stub_hold, and calls stub_f4. reset_radar stores 5.
+; 94B2h. anthem_run clear stores the word from stub_hl_04 at stub_ptr, stores B4h at stub_hold, and calls snd_fade_music. reset_radar stores 5.
 arm_f4:
 	push ix
 	call restore_mv
@@ -3283,7 +3285,7 @@ arm_f4:
 	ld (stub_ptr),hl
 	ld a,0b4h
 	ld (stub_hold),a
-	call stub_f4
+	call snd_fade_music
 f4_sk:
 	call reset_radar
 	pop ix
@@ -5778,12 +5780,12 @@ state_0a:
 	ret nc
 	ld (ix+actor.state),00ah
 	ret
-; A5F3h. actor_cell returning NZ jumps to alert_theme_clear. Z stores stub_84 through once_c693, dispatches the state, and calls move_ld. A state below 6 returns. Otherwise alert_theme_arm runs.
+; A5F3h. actor_cell returning NZ jumps to alert_theme_clear. Z stores bgm_boss_talk through boss_intro_once, dispatches the state, and calls move_ld. A state below 6 returns. Otherwise alert_theme_arm runs.
 black_color_run:
 	call actor_cell
 	jp nz,alert_theme_clear
-	ld hl,stub_84
-	call once_c693
+	ld hl,bgm_boss_talk
+	call boss_intro_once
 	ld a,(ix+actor.state)
 	ld hl,st_tab
 	call dispatch_hl
@@ -5930,7 +5932,7 @@ open_00:
 	ld c,000h
 	call open_40
 	ret nc
-	jp kind_ld
+	jp boss_fight_theme
 ; A704h. busy, field_11, and the timer are cleared. The frame becomes 0, field_16 becomes 1, and the state increments.
 clr_11:
 	xor a
@@ -6472,10 +6474,10 @@ fill_lp:
 pos4:
 	defb 01ch, 060h, 009h, 0b0h, 060h, 008h
 	defb 070h, 024h, 00bh, 070h, 09ch, 00ah
-; AAFBh. stub_84 is stored through once_c693, and the byte at ultrabox_intro is dispatched.
+; AAFBh. bgm_boss_talk is stored through boss_intro_once, and the byte at ultrabox_intro is dispatched.
 ultrabox_intro_run:
-	ld hl,stub_84
-	call once_c693
+	ld hl,bgm_boss_talk
+	call boss_intro_once
 	ld de,ultrabox_intro
 	ld a,(de)
 	call dispatch_a          ; word table follows
@@ -6527,7 +6529,7 @@ tmr_20b:
 	call corner_mark_stop_04
 	xor a
 	jp seq_pick
-; AB4Ah. The next byte counts down, the first byte increments, and the jump is to stub_a6.
+; AB4Ah. The next byte counts down, the first byte increments, and the jump is to bgm_boss_intro.
 go_a6:
 	ex de,hl
 	inc hl
@@ -6535,7 +6537,7 @@ go_a6:
 	ret nz
 	dec hl
 	inc (hl)
-	jp stub_a6
+	jp bgm_boss_intro
 ; AB53h. script_call is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at bosses+020h, bosses+040h, and bosses+060h.
 kinds_3:
 	xor a
@@ -6576,7 +6578,7 @@ ultrabox_all_in:
 	ld a,00bh
 	ld (bosses),a
 	ld ix,bosses
-	jp kind_ld
+	jp boss_fight_theme
 ; AB95h. mark_4 returning Z returns. The four bosses slots are scanned, and an empty second byte is set to 1 when cmp_4 returns carry. The timer counts down to 4. The following byte, masked with 1Fh, jumps to st_34 when it is 0.
 ultrabox_watch:
 	push de
@@ -6686,13 +6688,13 @@ k4_sk:
 	add ix,de
 	djnz k4_lp
 	ret
-; AC1Fh. gfx_id must be 29h, or alert_theme_clear runs. stub_84 is stored, the state dispatches, and move_ld runs. A screen below 2 returns. A state below 0Fh calls alert_theme_arm.
+; AC1Fh. gfx_id must be 29h, or alert_theme_clear runs. bgm_boss_talk is stored, the state dispatches, and move_ld runs. A screen below 2 returns. A state below 0Fh calls alert_theme_arm.
 running_man_run:
 	ld a,(gfx_id)
 	cp 029h
 	jp nz,alert_theme_clear
-	ld hl,stub_84
-	call once_c693
+	ld hl,bgm_boss_talk
+	call boss_intro_once
 	ld a,(ix+actor.state)
 	ld hl,st_ac
 	call dispatch_hl
@@ -6839,7 +6841,7 @@ room_10:
 	call text_step_04
 	ret nz
 	call text_box_close
-	call kind_ld
+	call boss_fight_theme
 	xor a
 	ld (gas_alert_only),a
 	inc a
@@ -7264,7 +7266,7 @@ script_call_over:
 	xor a
 	ld (script_call),a
 	ld (busy),a
-	call kind_ld
+	call boss_fight_theme
 	jp st_b0
 ; B08Dh. field_1e is reloaded. field_1f of 0 sets field_16. wait becomes 10h and side_h runs. field_1b of 0 sets the frame from the low 3 bits of rand_byte, runs fr_3 and wait_r, and increments the state. Otherwise 5955h runs and the state becomes 5.
 arm_16:
@@ -7569,12 +7571,12 @@ save_ph:
 	ld (ix+actor.field_18),l
 	ld (ix+actor.field_19),h
 	ret
-; B2B2h. in_44 returning carry clear jumps to alert_theme_clear. Otherwise stub_84 is stored, the state dispatches, move_ld runs, and alert_theme_arm runs.
+; B2B2h. in_44 returning carry clear jumps to alert_theme_clear. Otherwise bgm_boss_talk is stored, the state dispatches, move_ld runs, and alert_theme_arm runs.
 predator_run:
 	call in_44
 	jp nc,alert_theme_clear
-	ld hl,stub_84
-	call once_c693
+	ld hl,bgm_boss_talk
+	call boss_intro_once
 	ld a,(ix+actor.state)
 	ld hl,jt_b2
 	call dispatch_hl
@@ -7660,7 +7662,7 @@ mv_1b:
 	ld (ix+actor.move),001h
 	call st_b3
 	call expand_pager
-	call kind_ld
+	call boss_fight_theme
 ; B374h. The timer becomes the low 4 bits of rand_byte plus 4 when the kind is 0Ah, and plus 10h otherwise.
 tmr_k:
 	ld a,(ix+actor.kind)
@@ -7953,13 +7955,13 @@ big_boss_draw:
 	cp 005h
 	ret c
 	jp spr_kind
-; B573h. big_boss_on of 0 returns. stub_84 is stored. gfx_id set returns. Otherwise the state dispatches and move_ld runs.
+; B573h. big_boss_on of 0 returns. bgm_boss_talk is stored. gfx_id set returns. Otherwise the state dispatches and move_ld runs.
 big_boss_run:
 	ld a,(big_boss_on)
 	and a
 	ret z
-	ld hl,stub_84
-	call once_c693
+	ld hl,bgm_boss_talk
+	call boss_intro_once
 	ld a,(gfx_id)
 	and a
 	ret nz
@@ -8026,7 +8028,7 @@ e220_q:
 	call text_box_close_wide
 	xor a
 	ret
-; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, story_big_boss_met is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, stub_a6 runs, and the state increments.
+; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, story_big_boss_met is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, bgm_boss_intro runs, and the state increments.
 scr_6:
 	ld a,(screen_id)
 	cp 006h
@@ -8041,7 +8043,7 @@ scr_6:
 	ld (ix+actor.move),002h
 	ld (ix+actor.dpos1),0ffh
 	ld (ix+actor.dpos_x_frac),000h
-	call stub_a6
+	call bgm_boss_intro
 	jr st_b5
 ; B634h. tick_f11 runs. The timer counts down, then move is cleared, the frame becomes 2, the timer becomes 20h, and the state increments.
 tick_tmr:
@@ -8109,7 +8111,7 @@ wipe_back:
 	call expand_pager
 	call tmr_k
 	call fr_3
-	call kind_ld
+	call boss_fight_theme
 	jp st_b5
 ; B6D8h. hit_b returning carry clear clears move and increments the state. Otherwise a probe bit or a timer of 0 reloads the frame, and the actor is nudged while the timer counts.
 roam_bit:
@@ -8565,7 +8567,7 @@ clr_k:
 	ld (busy),a
 	ld (ix+actor.field_11),a
 	ld (ix+actor.field_0f),a
-	call kind_ld
+	call boss_fight_theme
 	call call_mark_open_04
 	call st_upb
 zero_fr:
@@ -9051,14 +9053,14 @@ blit_15b:
 	ld (busy),a
 	ld d,015h
 	jr blit_60
-; BE28h. step_ab runs. text_step_04 returning Z calls text_box_close, sets the timer to 5Ah, calls stub_f6, and increments the state.
+; BE28h. step_ab runs. text_step_04 returning Z calls text_box_close, sets the timer to 5Ah, calls snd_fade_all, and increments the state.
 arm_5a:
 	call step_ab
 	call text_step_04
 	ret nz
 	call text_box_close
 	ld (ix+actor.timer),05ah
-	call stub_f6
+	call snd_fade_all
 	jr st_bdf
 ; BE3Bh. The timer counts down. At 0, corner_mark_start_04 runs with A of 0, stub_05 and stub_81 run, the timer becomes 20h, and the state increments.
 go_81:
@@ -9081,9 +9083,9 @@ go_250:
 	inc a
 	call seq_pick
 	jr st_bdf
-; BE64h. stub_84 runs and text_box_open runs with DE of 1660h.
+; BE64h. bgm_boss_talk runs and text_box_open runs with DE of 1660h.
 blit_16b:
-	call stub_84
+	call bgm_boss_talk
 	ld d,016h
 	jp blit_60
 ; BE6Ch. text_step_04 returning Z calls text_box_close. The timer becomes 20h, handler 17h is set, busy is cleared, the frame becomes 6, dpos_3 runs with A and B of 3, dir becomes 2, stub_05 runs, and the kind lookup runs.
@@ -9103,7 +9105,7 @@ arm_dpos:
 	ld a,002h
 	call set_dir
 	call stub_05
-	jp kind_ld
+	jp boss_fight_theme
 ; BE95h. petro_walk of 0 returns. A value of 1 runs tick_f11 until pos_y reaches 50h, then petro_walk increments and the frame becomes 4. Any other value runs tick_f11 until pos_x is below 70h, then the frame becomes 6 and move and petro_walk are cleared.
 step_ab:
 	ld a,(petro_walk)
@@ -9270,12 +9272,12 @@ x_80b:
 blit_17:
 	ld de,01718h
 	jp blit_arm
-; BFDAh. text_step_04 returning Z calls text_box_close and stub_f6, sets the timer to 20h, and increments the state.
+; BFDAh. text_step_04 returning Z calls text_box_close and snd_fade_all, sets the timer to 20h, and increments the state.
 arm_f6:
 	call text_step_04
 	ret nz
 	call text_box_close
-	call stub_f6
+	call snd_fade_all
 	ld (ix+actor.timer),020h
 	jp st_bdf
 ; BFEBh. A timer of 0 turns the trap floor on and jumps to ff_b14e. Otherwise it counts down and the jump is to 6B12h.

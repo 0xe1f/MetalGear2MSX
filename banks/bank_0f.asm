@@ -1841,13 +1841,13 @@ enter_theme_80_off:
 	ld (theme_80_on),a
 	jp run_stub_0f
 ; ACB9h. Leaving gfx_id 02h. anthem_phase of 2 is the fade, before the anthem,
-; and jumps to stub_f3. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to 08D60h.
+; and jumps to snd_fade_cancel. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to 08D60h.
 ; Was enter_check_f6.
 leave_anthem:
 	ld a,(anthem_phase)
 	dec a
 	dec a
-	jp z,stub_f3
+	jp z,snd_fade_cancel
 	dec a
 	ret nz
 	xor a
@@ -2816,7 +2816,7 @@ comp_run:
 	call screen_near_10
 	jp nc,bank_04_05.alert_theme_clear
 	ld hl,stub_91
-	call bank_04_05.once_c693
+	call bank_04_05.boss_intro_once
 	ld a,(ix+001h)
 	ld hl,comp_state_tab
 	call dispatch_hl

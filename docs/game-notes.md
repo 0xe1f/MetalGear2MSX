@@ -461,7 +461,27 @@ Bank `0D` also holds the mode 1 intro. `intro_run` (`8000h`) dispatches `intro_s
 - `laser_fence_*` is the fence on tower rear screen `0Eh`. The account is under "The laser fence".
 - `bcd_draw` shows three BCD digits with 8 by 16 glyphs from page 3 (Y `68h`).
 
-Bank `10` at `4000h` is the sound driver (confirmed by the code: AY-3-8910 writes through ports `A0h`/`A1h`, SCC writes at `9800h`/`9880h`). Entries: `entry_reset` (`4000h`), `entry_play` (`4003h`, A = song id) and `entry_tick` (`4006h`, once a frame). Songs are found in `song_table` at `65A9h` (bank `11h`); the header is a type byte (`10h` SCC 1 only, `30h` PSG C and SCC 1, `CFh` six channels, otherwise eight), the priority and one stream pointer per channel. `song_banks` gives the bank to put at `A000h` for ids `6Ah` and up. Ids `F0h`–`FBh` are control codes (`F4h`, `F6h`–`F9h` start a fade by a group of channels, `F1h`/`F2h` unstash/stash the SCC 1 channel and play song 6 over it, `FAh`/`FBh` pause/resume). The eight channel records of `40h` bytes at `C400h`–`C5C0h` are `STRUCT chan` in `ix.inc` (PSG A, B, C, then SCC 1 to 5); `C644h` is the channel bit. A stream byte is a note (high nibble note `0`–`0Bh` from `note_periods`, a rest from `0Ch`; low nibble length times `tempo`), `FFh` ends the channel (`chan_end` sets the song-over flags `C690h`–`C696h`, `CB58h`, `C68Eh` that the game polls), and `D0h`–`FEh` are the 47 commands of `jt_cmd` (`cmd_*`: octave, tempo, volume, slides, volume envelopes at `6430h`, ADSR, pitch envelopes at `6475h`, hardware envelope, noise, SCC waves from `wave_ptrs`, repeat, call, jump, mode). `cmd_event_d7d1` sets `story_tap_heard` for the game. Rhythm notes (`mode` bits 2–4) run the drum streams of `drum_tab_a`–`d`. `sound_tick` runs `chan_tick` on each channel, then `tick_output` writes the PSG (`psg_*`) and SCC (`scc_scan`, `scc_flush`, `scc_waves`, shadow registers at `C64Dh`). `wave_00`–`wave_38` are the SCC waveforms; waves from `38h` on continue in bank `11h`. Several `chan` fields (`field_22`–`field_2e`) are shared by the table envelope and the ADSR; the names `adsr_*`, `venv_*`, the `fade_*` groups and the `cmd_morph_*` bits are from reading the code and should be confirmed by a trace.
+Bank `10` at `4000h` is the sound driver (confirmed by the code: AY-3-8910 writes through ports `A0h`/`A1h`, SCC writes at `9800h`/`9880h`). Entries: `entry_reset` (`4000h`), `entry_play` (`4003h`, A = song id) and `entry_tick` (`4006h`, once a frame). Songs are found in `song_table` at `65A9h` (bank `11h`); the header is a type byte (`10h` SCC 1 only, `30h` PSG C and SCC 1, `CFh` six channels, otherwise eight), the priority and one stream pointer per channel. `song_banks` gives the bank to put at `A000h` for ids `6Ah` and up. Ids `F0h`–`FBh` are control codes (`F4h`, `F6h`–`F9h` start a fade by a group of channels, `F1h`/`F2h` unstash/stash the SCC 1 channel and play song 6 over it, `FAh`/`FBh` pause/resume). The eight channel records of `40h` bytes at `C400h`–`C5C0h` are `STRUCT chan` in `ix.inc` (PSG A, B, C, then SCC 1 to 5); `chan_bit` (`C644h`) is the channel bit. A stream byte is a note (high nibble note `0`–`0Bh` from `note_periods`, a rest from `0Ch`; low nibble length times `tempo`), `FFh` ends the channel (`chan_end` sets the song-over flags `anthem_done` (`C690h`)–`glider_song_over` (`C696h`), `death_song_over` (`CB58h`), `alert_sting_over` (`C68Eh`) that the game polls), and `D0h`–`FEh` are the 47 commands of `jt_cmd` (`cmd_*`: octave, tempo, volume, slides, volume envelopes at `6430h`, ADSR, pitch envelopes at `6475h`, hardware envelope, noise, SCC waves from `wave_ptrs`, repeat, call, jump, mode). `cmd_tap_heard` sets `story_tap_heard` for the game. Rhythm notes (`mode` bits 2–4) run the drum streams of `drum_tab_a`–`d`. `sound_tick` runs `chan_tick` on each channel, then `tick_output` writes the PSG (`psg_*`) and SCC (`scc_scan`, `scc_flush`, `scc_waves`, shadow registers at `C64Dh`). `wave_00`–`wave_38` are the SCC waveforms; waves from `38h` on continue in bank `11h`. Several `chan` fields (`field_22`–`field_2e`) are shared by the table envelope and the ADSR; the names `adsr_*` and `venv_*` are from reading the code and should be confirmed by a trace.
+
+### Fades, the pause, and the morphing wave
+
+`ram.inc` names the driver's own bytes. These were run in the driver itself, with `tools/psgplay.py`'s machine.
+
+| Code | Called by | Fades and ends |
+| --- | --- | --- |
+| `F4h` | `snd_fade_music` | everything but PSG C and SCC 1, the sound effect channels |
+| `F6h` | `snd_fade_all` | all eight |
+| `F7h` | `snd_fade_f7`, when an alert becomes a search | PSG B, SCC 2, 3 and 5. PSG A and SCC 4 of the alert theme go on |
+| `F8h` | nothing | PSG A and B, SCC 2, 4 and 5. PSG A fades but does not end |
+| `F9h` | nothing | PSG C and SCC 1 |
+
+A fade is 15 steps of 37 frames, 555 in all. `F3h` cancels it, and so does new music. A sound effect does not.
+
+The pause (`F2h`) copies SCC 1 to `scc_1_stash` and plays song `06h` on that channel alone. `F1h` brings it back. A fade that was running stops and goes on afterwards.
+
+`cmd_wave_morph` lets the wave of SCC 2 change slowly from one waveform to another, in `morph_wave`. It can go back again, and SCC 3 can share it. 26 songs start one in their first 25 seconds.
+
+Some songs set a byte when they end, and the game waits for it: `anthem_done`, `alert_sting_over`, `song_a1_over`, `boss_intro_over`, `boss_explosion_over`, and `glider_song_over`. `song_94_over` and `death_song_over` are set too, but nothing tests them.
 
 Songs (bank `11h` table at `65A9h`, ids `01h`–`AAh`; `table[0]` overlaps the end of the previous routine). The header is `db mask, priority` and one stream pointer per set bit of the mask, bit 7 first: channels C401h, C441h, C481h, C4C1h, C501h, C541h, C581h, C5C1h. Ids `01h`–`05h` (and `58h`, `5Fh`, `8Fh`, `95h`) point at an empty stream and are silent. Ids `06h`–`69h` are sound effects: mask `30h` (PSG C and SCC 1; `06h` is `10h`), streams in banks `11h`–`12h` (labelled `song_NN_<channel>`; one stream is `stream_empty` at `6D9Dh`). Ids `6Ah`–`AAh` are music: mask `CFh` (six channels, ids `6Ah`–`8Bh`) or `FFh` (eight, `8Ch`–`AAh`), streams at `A000h`–`BFFFh` in the bank `song_banks` gives (`74h` starts at `9D80h` and runs into it; banks `13h`–`17h`, `37h`, and `3Bh` are labelled, and headers point at them as `bank_NN.song_XX_<channel>`). Every channel of a music track jumps back (`cmd_jump`) in the same frame, so a track's loop length is the first `cmd_jump` of its last channel (6Ah is 85.3 s at 60 Hz, 7Fh is 8.9 s); `8Ah`, `91h` and `98h` do not loop (167 s, 193 s, and 98h runs past 240 s). The stubs `stub_NN` in banks 1–3 (`6A0Dh` and up) and `5F3Ch`/`5F41h`/`5F45h`/`5F49h`/`5F4Dh` in bank `0C` load the id and jump to `C340h`. Most ids have no named caller yet, so the audio files are named `<id>_bgm` / `<id>_sfx` until the call sites are named.
 
@@ -640,7 +660,7 @@ While `phase` is below `phase_alert` the kind is `kind_guard_still`. `hook_state
 
 `gfx_id` `02h` is the room on pager `01h`, screen `00h`. `enter_gfx` reaches it and `arm_anthem` stores `012Ch` at `anthem_wait` and 1 at `anthem_phase`. `bgm_facility` (song `72h`) is already playing. `pager_arm` stored `area_music` `0Ah` on the way into the building, and that list plays `bgm_facility` for pagers 0 and 1.
 
-`anthem_tick` runs from the live loop. `anthem_phase` of 1 waits until the IRQ has counted `anthem_wait` to 0, then stores `00B4h` and plays `stub_f4`. That is control code `F4h`: bit 4 of `C640h`, the fade. `anthem_phase` of 2 waits out `00B4h`, stores 1 at `anthem_hold`, and plays `bgm_anthem` (song `82h`). In the capture `anthem_wait` is `012Ch` on the frame `anthem_phase` becomes 1, `00B3h` on the frame it becomes 2, and song `82h` is on the PSG channels the frame after `anthem_hold` becomes 1. The driver sets `anthem_run` as that song starts.
+`anthem_tick` runs from the live loop. `anthem_phase` of 1 waits until the IRQ has counted `anthem_wait` to 0, then stores `00B4h` and plays `snd_fade_music`. That is control code `F4h`: bit 4 of `vol_fade_flags` (`C640h`), the fade. `anthem_phase` of 2 waits out `00B4h`, stores 1 at `anthem_hold`, and plays `bgm_anthem` (song `82h`). In the capture `anthem_wait` is `012Ch` on the frame `anthem_phase` becomes 1, `00B3h` on the frame it becomes 2, and song `82h` is on the PSG channels the frame after `anthem_hold` becomes 1. The driver sets `anthem_run` as that song starts.
 
 Song `82h` runs until the channels go idle. `chan_end` on PSG A sets `anthem_done` and clears `anthem_run`. `stub_gate` sees `anthem_done` and `clear_anthem` clears `anthem_phase` and `anthem_hold`. The same path calls `stub_05` (song `05h`) and then the area stub, so `bgm_facility` is back on the music channels and song `05h` sits on two others for a few frames.
 
@@ -648,7 +668,7 @@ While `anthem_hold` is set and `gfx_id` is `02h`, `actors_draw` draws a soldier 
 
 `anthem_cell` skips the step of a soldier on the player's cell, and increments `anthem_hold` when it is 1. The capture goes to 2 on the following frames and stays there until the song ends. `spawn_ph` and the phase-2 spawn return while the byte is set.
 
-Leaving the room is `leave_anthem`. `anthem_phase` of 2, the fade before the anthem, jumps to `stub_f3`. `anthem_phase` of 3 clears `anthem_done` and `anthem_hold`. A sighting takes `raise_alert`, which clears `anthem_phase`.
+Leaving the room is `leave_anthem`. `anthem_phase` of 2, the fade before the anthem, jumps to `snd_fade_cancel`. `anthem_phase` of 3 clears `anthem_done` and `anthem_hold`. A sighting takes `raise_alert`, which clears `anthem_phase`.
 
 `step_f1` stores the same `anthem_hold` and plays `bgm_anthem` from the cassette. Uses 1 through 9 are that song. The tenth is `bgm_anthem_ripped` (song `88h`): the tape is ruined. It has the notes and the length of song `82h`, 15.1 s, but the SCC streams add detune, faster slides, and other pitch envelopes, so the tune bends out of key. The drum part changes its rhythm only a little. When it ends, `stub_gate` clears the tape's record in `equip_recs`, so Snake no longer has it, and `veto_0d` refuses another play at ten. `gfx_id` `02h` refuses the tape, so this room follows `anthem_tick`. Opening the equipment menu on an item other than the tape calls `clear_anthem_done` while `anthem_hold` is set, and that clears the flag.
 
@@ -901,11 +921,24 @@ The stem comes from the callers. Two callers that are not the same event keep th
 | `5Eh` | `sfx_drip` | `tick_gate` only, on a slow tick, on foot, outside a gfx room. Pager 6 except screens `07h` and `10h`. Pager 8 on screens `0Ah` through `0Fh`. The water droplet. |
 | `69h` | `sfx_elev_arrive` | Elevator step I, when the blank ends and the screen comes back on with the doors open. Step G runs only while `boss_progress+10` (`D88Ah`) is `FFh` and `rec_card7` (`D69Ch`) is set. `card7_missed_give` stores that pair on tower floor 1. The camera's sighting is song `8Eh` (`stub_8e`), in `snd/music/8E_bgm.ogg`, shared with a sonar catch and an infrared hit. |
 | `72h` | `bgm_facility` | `area_music` `0Ah` for pagers 0 and 1, stored by `pager_arm` on the first entry to the building. `dec_e4` when `scene_music_wait` (`CAE4h`) reaches 0. `h41_7` leaves the stub in `stub_ptr`. |
+| `73h` | `bgm_glider` | The hang glider's flight. `glider_landed` waits for its end (`glider_song_over`). `music_radio_song` can also pick it. |
 | `82h` | `bgm_anthem` | `anthem_tick` in `gfx_id` `02h`, after the `F4h` fade. The cassette's first nine uses (`step_f1`). The tenth is `bgm_anthem_ripped`. `anthem_run` is set while either song is the one the driver started, and `anthem_done` is set when its PSG A ends. |
+| `84h` | `bgm_boss_talk` | What a boss says before the fight, once `bgm_boss_intro` has ended: Black Color, Running Man, Red Blaster, Predator, Ultrabox, Pettrovich, and Big Boss. Metal Gear has it after song `A1h`. The helicopter has `91h` instead. |
+| `86h` | `bgm_boss_explosion` | A beaten boss explodes. The area theme comes back at its end (`boss_explosion_over`). |
 | `88h` | `bgm_anthem_ripped` | The cassette's tenth use (`step_f1`). Song `82h` detuned and sliding, a ruined tape. |
 | `98h` | `bgm_ending_heli` | The ending. `ending_black_cue` starts it 180 frames before the picture, and `F6h` ends it as the big helicopter leaves. Nothing else calls it. |
 | `A3h` | `bgm_staff_roll` | The ending, from `sunset_start` to the fade after the staff roll. `music_radio_song` can also pick it. |
 | `A4h` | `bgm_cast` | The ending, from `cast_title` on. `music_radio_song` can also pick it. |
+| `A6h` | `bgm_boss_intro` | A boss shows up. `boss_intro_over` then starts `bgm_boss_talk`. |
+
+The fights have songs of their own, which `boss_fight_theme` picks from `boss_fight_songs` when the talk is over:
+
+| Song | Bosses |
+| --- | --- |
+| `76h` | Running Man, Predator, Big Boss |
+| `77h` | the helicopter, Metal Gear |
+| `78h` | Night Sight |
+| `79h` | Black Color, Red Blaster, Pettrovich, Grey Fox, Ultrabox |
 
 ## Raster split
 

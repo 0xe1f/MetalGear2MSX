@@ -596,12 +596,12 @@ clr_73_loop:
 	call vdp_wait
 	call color_f
 	jp next_2c
-; A521h. While intro_fade_left is counting, it stays. Then it calls stub_f6 and advances intro_step.
+; A521h. While intro_fade_left is counting, it stays. Then it calls snd_fade_all and advances intro_step.
 clr_28:
 	call tick_38
 	ret c
 clr_28_loop:
-	call stub_f6
+	call snd_fade_all
 	jp next_2c
 ; A52Bh. Stores 0 at intro_step.
 zero_2c:
@@ -1220,8 +1220,8 @@ step_77:
 	ld a,(car_phase)
 	and a
 	jp nz,bank_04_05.alert_theme_clear
-	ld hl,stub_84
-	call bank_04_05.once_c693
+	ld hl,bgm_boss_talk
+	call bank_04_05.boss_intro_once
 	ld a,(ix+001h)
 	ld hl,step_77_jt
 	call dispatch_hl
@@ -1284,7 +1284,7 @@ nz_26:
 	jp dec_e_loop
 ; AC30h. Clears busy and field 11h, sets field 16h, stores a timer of 20h, and aims.
 clr_3c:
-	call bank_04_05.kind_ld
+	call bank_04_05.boss_fight_theme
 	xor a
 	ld (busy),a
 	ld (ix+011h),a
@@ -1706,7 +1706,7 @@ kind_s6:
 	dec c
 	jp nz,stub_14
 	call stub_05
-	jp stub_86
+	jp bgm_boss_explosion
 count_d8:
 	ld hl,bosses
 	ld bc,00400h
@@ -3334,7 +3334,7 @@ f6_1:
 	inc (hl)
 	ld bc,000b4h
 	ld (anthem_wait),bc
-	jp stub_f4
+	jp snd_fade_music
 f6_2:
 	call wait_anthem
 	ret nz

@@ -1992,8 +1992,9 @@ stub_71:
 bgm_facility:
 	ld a,072h
 	jr stub_jp2
-; 6B45h. A is 73h.
-stub_73:
+; 6B45h. Song 73h. glider_take_off stores it in stub_ptr. The glider lands when it has
+; ended.
+bgm_glider:
 	ld a,073h
 	jr stub_jp2
 ; 6B49h. Song 56h. roadblock_break plays it when the line clears.
@@ -2086,7 +2087,7 @@ stub_8c:
 	call clear_stub
 	ld a,08ch
 	jr stub_jp2
-; 6BA0h. Song 8Dh. The death theme. end_test_8d sets CB58h when it ends.
+; 6BA0h. Song 8Dh. The death theme. end_test_8d sets death_song_over when it ends.
 ; drop_bar, sink_pos, class_tile, bar_tick, inch_1, inch_2, and die_begin play it.
 bgm_death:
 	ld a,08dh
@@ -2133,48 +2134,49 @@ bgm_cast:
 bgm_continue:
 	ld a,0a5h
 	jr stub_jp3
-; 6BCCh. A is 84h.
-stub_84:
+; 6BCCh. Song 84h. Any boss's words before the fight, once bgm_boss_intro has ended. Metal Gear
+; has it after song A1h. The fight's own song is one of stub_76 to stub_79 (boss_fight_theme).
+bgm_boss_talk:
 	ld a,084h
 	jr stub_jp3
-; 6BD0h. A is A6h.
-stub_a6:
+; 6BD0h. Song A6h. A boss shows up. When it has ended boss_intro_once starts bgm_boss_talk.
+bgm_boss_intro:
 	ld a,0a6h
 	jr stub_jp3
 ; 6BD4h. A is A7h.
 stub_a7:
 	ld a,0a7h
 	jr stub_jp3
-; 6BD8h. A is F1h.
-stub_f1:
+; 6BD8h. Control code F1h, sfx_unstash.
+snd_unstash:
 	ld a,0f1h
 	jr stub_jp3
-; 6BDCh. A is F2h.
-stub_f2:
+; 6BDCh. Control code F2h, sfx_stash.
+snd_stash:
 	ld a,0f2h
 	jr stub_jp3
-; 6BE0h. A is F3h.
-stub_f3:
+; 6BE0h. Control code F3h, fade_cancel.
+snd_fade_cancel:
 	ld a,0f3h
 	jr stub_jp3
-; 6BE4h. A is F4h.
-stub_f4:
+; 6BE4h. Control code F4h, fade_start_music.
+snd_fade_music:
 	ld a,0f4h
 	jr stub_jp3
-; 6BE8h. A is F6h.
-stub_f6:
+; 6BE8h. Control code F6h, fade_start_all.
+snd_fade_all:
 	ld a,0f6h
 	jr stub_jp3
-; 6BECh. A is F7h.
-stub_f7:
+; 6BECh. Control code F7h, fade_start_f7.
+snd_fade_f7:
 	ld a,0f7h
 	jr stub_jp3
-; 6BF0h. A is F8h.
-stub_f8:
+; 6BF0h. Control code F8h, fade_start_f8. No code calls it.
+snd_fade_f8:
 	ld a,0f8h
 	jr stub_jp3
-; 6BF4h. A is F9h.
-stub_f9:
+; 6BF4h. Control code F9h, fade_start_sfx. No code calls it.
+snd_fade_sfx:
 	ld a,0f9h
 	jr stub_jp3
 ; 6BF8h. Jump to C340h. That copy maps banks 10h-13h, calls 4003h,
@@ -2267,8 +2269,8 @@ stub_03:
 sfx_item_drop:
 	ld a,042h
 	jr stub_jp3
-; 6C3Fh. A is 86h.
-stub_86:
+; 6C3Fh. Song 86h. A beaten boss explodes. When it has ended ca5 brings the area theme back.
+bgm_boss_explosion:
 	ld a,086h
 	jr stub_jp3
 ; 6C43h. A is 94h.
@@ -3535,11 +3537,11 @@ fox_theme_start:
 	xor a
 	ld (hl),a
 	jp stub_89
-; 73D2h. Handler 5. C694h set is cleared, and car_phase of 0 calls room_12.
+; 73D2h. Handler 5. boss_explosion_over set is cleared, and car_phase of 0 calls room_12.
 ; B of 5, 6, or 0Bh skips 089D9h. fox_theme_due set clears that byte and jumps
 ; to stub_89. B then selects the next handler.
 ca5:
-	ld hl,0c694h
+	ld hl,boss_explosion_over
 	ld a,(hl)
 	and a
 	jr z,ca5_b
@@ -4813,9 +4815,9 @@ cmp_stub:
 	and a
 	ret nz
 	ld (hl),078h
-	jp stub_f4
+	jp snd_fade_music
 stub_eq:
-	call stub_f3
+	call snd_fade_cancel
 	xor a
 	ld (stub_hold),a
 	ret
@@ -6975,7 +6977,7 @@ clear_anthem_done:
 	ld (hl),000h
 	jr phase_stub
 ; 89D9h. anthem_phase set skips the anthem_hold test. anthem_hold set and anthem_run clear
-; calls clear_anthem. C68Eh of 1 takes the beret_trail path. anthem_done of 1 clears
+; calls clear_anthem. alert_sting_over of 1 takes the beret_trail path. anthem_done of 1 clears
 ; itself. tape_uses of 0Ah clears the tape's record
 ; (rec_tape), so the ruined tape is gone, and calls stub_46. Phase of 2 or
 ; more takes stub_late. Phase 1 jumps to 079BCh. Otherwise the stub
@@ -6983,18 +6985,18 @@ clear_anthem_done:
 stub_gate:
 	ld a,(anthem_phase)
 	and a
-	jr nz,c68e_tst
+	jr nz,alert_sting_test
 	ld a,(anthem_hold)
 	and a
-	jr z,c68e_tst
+	jr z,alert_sting_test
 	ld a,(anthem_run)
 	and a
 	call z,clear_anthem
-c68e_tst:
-	ld hl,0c68eh
+alert_sting_test:
+	ld hl,alert_sting_over
 	ld a,(hl)
 	dec a
-	jp z,c68e_one
+	jp z,alert_sting_ended
 anthem_done_test:
 	ld hl,anthem_done
 	ld a,(hl)
@@ -7065,7 +7067,7 @@ opening_clear:
 jp_stub:
 	pop hl
 	jp (hl)
-c68e_one:
+alert_sting_ended:
 	xor a
 	ld (hl),a
 	ld a,(beret_trail)
@@ -10460,7 +10462,7 @@ reset_room:
 	ld hl,0ffffh
 	ld (area_stub),hl
 	xor a
-	ld (0c68eh),a
+	ld (alert_sting_over),a
 	dec a
 	ld (entry_door),a
 	ld hl,pins_taken
@@ -11041,7 +11043,7 @@ death_begin:
 	inc (hl)
 	ret
 ; A260h. Handler act_death_wait. Keep E0h at DC10h and return while death_wait_left
-; is nonzero. Then clear CB58h (song 8Dh sets it when it ends) and play_on,
+; is nonzero. Then clear death_song_over (song 8Dh sets it when it ends) and play_on,
 ; and jump to stub_01. play_on clear lets mode 5 advance to the continue menu.
 death_wait:
 	ld a,0e0h
@@ -11051,7 +11053,7 @@ death_wait:
 	or l
 	ret nz
 	xor a
-	ld hl,0cb58h
+	ld hl,death_song_over
 	ld (hl),a
 	ld (play_on),a
 	jp stub_01
@@ -15866,14 +15868,14 @@ screen_bit_skip3:
 	ret z
 	scf
 	ret
-; BFB0h. A of 0 hides the panel and unstashes the channel (stub_f1).
-; Otherwise stash the channel and play song 06h (stub_f2), then copy the
+; BFB0h. A of 0 hides the panel and unstashes the channel (snd_unstash).
+; Otherwise stash the channel and play song 06h (snd_stash), then copy the
 ; 28h by 10h rectangle at (4Ch, 58h) to (C0h, 0) on the other page and the
 ; 2 by 5 grid in grid_4c. b3_arrival set returns.
 show_4c:
 	or a
 	jr z,hide_4c
-	call stub_f2
+	call snd_stash
 	ld a,(b3_arrival)
 	or a
 	ret nz
@@ -15893,7 +15895,7 @@ grid_4c:
 ; BFE2h. Copy that rectangle back, then a 40h by 10h block from (C0h, 0)
 ; onto the other page. b3_arrival set returns.
 hide_4c:
-	call stub_f1
+	call snd_unstash
 	ld a,(b3_arrival)
 	or a
 	ret nz

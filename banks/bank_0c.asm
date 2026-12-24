@@ -392,7 +392,7 @@ slot_k:
 	jr c,slot_dn
 	and 00ch
 	ret z
-	call stub_fa
+	call snd_pause
 	ld a,(0c38dh)
 	cp 002h
 	jr z,step_6
@@ -423,7 +423,7 @@ st_slot:
 ; 62F7h. Runs the disk transfer. C3A1h of 2 waits and calls stub_3f. A clear C39Fh draws the list at BFC2h. Otherwise the save is loaded and the step becomes FFh.
 dsk_k:
 	call dsk_run
-	call stub_fb
+	call snd_resume
 	ld a,(0c3a1h)
 	cp 002h
 	jr nz,no_2
@@ -592,7 +592,7 @@ do_rd:
 ; 6413h. Runs the second disk transfer. C3A1h set waits and calls stub_3f. C39Fh set loads the save. Otherwise it draws the list at BFC2h.
 dsk2_k:
 	call dsk_b
-	call stub_fb
+	call snd_resume
 	ld a,(0c3a1h)
 	and a
 	jr z,no_a1
