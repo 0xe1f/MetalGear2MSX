@@ -2587,7 +2587,8 @@ running_man_place:
 	ld a,boss_running_man
 	ld (bosses+060h),a
 	ret
-; B1FDh. Copies C0h by C0h from page 0 onto page 1. When D501h is below 2, copies six 8 by 8 tiles.
+; B1FDh. Copies C0h by C0h from page 0 onto page 1. While the first door is not open,
+; its six 8 by 8 tiles go on top.
 copy_c0:
 	ld h,000h
 	ld l,h
@@ -2601,7 +2602,7 @@ copy_c0:
 	ld d,001h
 	xor a
 	call hmmv
-	ld a,(0d501h)
+	ld a,(doors+door.state)
 	cp 002h
 	ret nc
 	ld hl,0e838h

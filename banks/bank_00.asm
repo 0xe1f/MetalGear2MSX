@@ -3685,7 +3685,7 @@ rebuild_alt:
 	call open_map
 	call page_123
 	call both_idx
-	call step_d500
+	call doors_redraw
 	call sprites_off
 	call load_gfx
 	call colors_id
@@ -3844,7 +3844,7 @@ rebuild_gfx_go:
 	call gfx_idx
 	ld (idx0),hl
 	call draw_screen
-	call step_d500
+	call doors_redraw
 	xor a
 	ld (gas_cloud_on),a
 	call flip_a20
@@ -3995,7 +3995,7 @@ show_room:
 	jp after_123_pair_04
 ; Load the map for screen_id. Pager 12h screen 2 clears the other page
 ; when boss_progress+8 is below FFh. Screen 3 clears it once, while b3_screen_3_cleared is 0.
-; Screen 8 calls 089A8h. Anything else draws the map and steps D500h.
+; Screen 8 calls 089A8h. Anything else draws the map and steps doors.
 open_map:
 	ld a,(screen_id)
 	ld b,a
@@ -4034,15 +4034,13 @@ open_map_8:
 	jp page_123
 open_map_draw:
 	call draw_map
-; Reload the 8 slots at D500h for this screen, then step each one.
-; split_on nonzero reloads the slots and returns without stepping.
-; A slot is 10h bytes. Byte 0 clear means empty.
-step_d500:
+; A new screen: counts door_flags down, loads the doors and draws them.
+doors_redraw:
 	call page_a000_0f
 	call bank_0f.doors_update
 	jp page_123
 ; Pager 12h only. Screen 2 needs boss_progress+8 below FFh. Screen 3 needs boss_progress+1
-; below FFh. Loads the map, draws it, and steps D500h. Screen 2 also
+; below FFh. Loads the map, draws it, and steps doors. Screen 2 also
 ; copies 40h by 20h at (40h, 50h) from the other page onto vram_page.
 redraw_12:
 	ld a,(pager_index)
@@ -4065,7 +4063,7 @@ redraw_12_2:
 redraw_12_go:
 	call load_map
 	call draw_map
-	call step_d500
+	call doors_redraw
 	ld a,(screen_id)
 	cp 002h
 	ret nz
@@ -4486,7 +4484,7 @@ pager_from_go:
 ; draw the full list, and pack the radar pictures. A pager already in
 ; 0Bh-10h skips that, so a move between tower floors does not pack again.
 ; row_lock also calls 06A6Bh.
-; Then unpack E740h and call bank_0f.flags_reset in bank 0Fh.
+; Then unpack E740h and call bank_0f.door_flags_reset in bank 0Fh.
 open_pager:
 	ld a,c
 	sub 00bh
@@ -4503,7 +4501,7 @@ open_pager:
 open_pager_go:
 	call unpack_e740
 	call page_a000_0f
-	call bank_0f.flags_reset
+	call bank_0f.door_flags_reset
 	call page_123
 ; Call 0804Eh. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. entry_door is FFh.
 ; Pager 1 with area_music clear sets area_music to 0Ah. Floor 10 clears stair_step.

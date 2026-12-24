@@ -149,12 +149,12 @@ bank_b842:
 	call page_a000_0e
 	call bank_0e.byte_fr
 	jr rest_bank
-; 80D5h. Page bank 0E, call bank_0e.near_50, and restore the A000 bank.
+; 80D5h. Page bank 0E, call bank_0e.guard_at_open_door, and restore the A000 bank.
 bank_b931:
 	ld bc,(bank_a000)
 	push bc
 	call page_a000_0e
-	call bank_0e.near_50
+	call bank_0e.guard_at_open_door
 ; 80E0h. The bank number saved in C is written back to the A000 slot.
 rest_bank:
 	pop bc
@@ -1784,7 +1784,7 @@ boss_end_handlers:
 	defw timer_18                ; state 22h
 	defw timer_42                ; state 23h
 	defw busy_off                ; state 24h
-	defw mark_0a                 ; state 25h
+	defw boss_gone_door                 ; state 25h
 	defw ad12_04                 ; state 26h
 	defw adc3_04                 ; state 27h
 	defw timer_18                ; state 28h
@@ -1924,15 +1924,15 @@ inc_state:
 ; 8BDFh. Bosses with nothing to draw here.
 boss_no_draw:
 	ret
-; 8BE0h. boss_big_boss stores 1 at D529h. Any other kind stores it at D509h.
-; The kind is then cleared.
-mark_0a:
+; 8BE0h. The boss is gone, and the way on opens: the third door for boss_big_boss, the
+; first for any other.
+boss_gone_door:
 	ld a,(ix+actor.kind)
 	cp boss_big_boss
-	ld hl,0d509h
-	jr nz,mark_st
-	ld hl,0d529h
-mark_st:
+	ld hl,doors+door.open_now
+	jr nz,boss_gone_open
+	ld hl,doors+020h+door.open_now
+boss_gone_open:
 	ld (hl),001h
 	jr clr_kind
 ; 8BF1h. The timer counts down and returns until it hits 0. boss_black_color
@@ -3186,12 +3186,13 @@ sp_e:
 sp_sv:
 	call save_cell
 	jp spawn_go
-; 941Eh. entry_door of FFh returns with bit 0 set. Otherwise A is the byte at D580h plus that value, and Z means the byte is 0.
+; 941Eh. Z when the door Snake came by has shut again. NZ while it is open, or when he
+; came by none.
 entry_door_shut:
 	ld a,(entry_door)
 	cp 0ffh
 	jp z,ff_nz
-	ld hl,0d580h
+	ld hl,door_flags
 	call lookup_byte
 	and a
 	ret
@@ -3469,7 +3470,7 @@ near_c:
 	jr z,g_id0
 	call scan_ce_far
 	ret c
-	call slot_02
+	call any_door_open
 	jp nz,phase_end
 	ld de,(room_entry_pos)
 	push de
@@ -3486,7 +3487,7 @@ g_id0:
 	ld a,(spawn_blocked)
 	and a
 	jr z,g_44
-	call slot_02
+	call any_door_open
 	jp nz,phase_end
 g_44:
 	ld hl,(entry_pos)
@@ -3578,23 +3579,23 @@ blk_nc:
 spawn_d3:
 	call slot_pick_spot_far
 	jp spawn_c0
-; 96E6h. Eight records at D500h, stride 10h. Z when a set record's next byte is 2.
-slot_02:
+; 96E6h. Z when a door of this screen is open.
+any_door_open:
 	ld hl,doors
 	ld b,008h
-s02_lp:
+any_door_next:
 	ld a,(hl)
 	and a
-	jr z,s02_nx
+	jr z,any_door_skip
 	inc hl
 	ld a,(hl)
 	cp 002h
 	ret z
 	dec hl
-s02_nx:
+any_door_skip:
 	ld a,010h
 	call add_hl_a
-	djnz s02_lp
+	djnz any_door_next
 	or 001h
 	ret
 ; 96FFh. Four cell searches, index in C.
@@ -4559,9 +4560,9 @@ jt_9d5c_start:
 	defw walk_28
 	defw pace_26
 	defw restore_sv
-	defw mark_d521
+	defw bag_door_open
 	defw arm_bag
-	defw wipe_d521
+	defw bag_door_shut
 	defw drop_bag
 	defw state_4w
 	defw y_70
@@ -4577,13 +4578,13 @@ jt_9d5c_start:
 	defw y_aa
 	defw laser_guard_switch_off
 	defw timer_9e
-	defw timer_c0
-	defw mark_d519
-	defw pat_ff
+	defw natasha_in_toilet
+	defw natasha_door_again
+	defw natasha_comes_out
 	defw arm_0520
 	defw wait_kept
-	defw place_b4
-	defw place_68
+	defw guard_in_toilet
+	defw guard_out_of_toilet
 	defw state_20
 jt_9d5c_end:
 ; 9DB0h. HL is field_26 and field_27. The jump is to aim_go.
@@ -4726,8 +4727,8 @@ kept_on:
 	ld a,(ix+actor.kept_state)
 	ld (ix+actor.state),a
 	jp bc_0620
-; 9EC1h. The timer counts down. field_1b becomes 1, pos_y becomes B4h, and pos_x becomes 70h. gfx_id of 18h stores the cell and calls pat_08 when actor_cell returns Z. Any other gfx_id stores the cell and calls drop_2e when actor_cell returns Z. The state becomes 4.
-place_b4:
+; 9EC1h. Puts the guard inside, in room 18h.
+guard_in_toilet:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.field_1b),001h
@@ -4753,8 +4754,8 @@ cell_18:
 	call z,pat_08
 st4_jp:
 	jp state_4
-; 9EFDh. field_1b becomes 0, the position becomes 68h,30h, and the frame becomes 2. gfx_id of 18h uses the B4h cell path. gfx_id of 0 uses the pat_08 path. Any other gfx_id stores the cell and sets the state to 4.
-place_68:
+; 9EFDh. Puts the guard outside, before the men's toilet.
+guard_out_of_toilet:
 	ld (ix+actor.field_1b),000h
 	ld (ix+actor.pos_y),068h
 	ld (ix+actor.pos_x),030h
@@ -4768,16 +4769,17 @@ place_68:
 	ld (ix+actor.cell0),b
 	ld (ix+actor.cell1),c
 	jr st4_jp
-; 9F22h. field_1b set requires kind 9, cell 1,7, and tests pos_y against B4h. Below B4h returns with bit 0 set. At or above it, the move is cleared and the state becomes the value in C. gfx_id 18h with screen 0, or any other gfx_id with screen 4, stores 1 nine bytes after HL.
-gate_b4:
+; 9F22h. The same for kind_guard_4f08 and the men's toilet, both ways: field_1b is set
+; while he is inside, room 18h.
+guard_at_toilet:
 	ld bc,00927h
 	ld hl,doors
 	ld a,(ix+actor.field_1b)
 	and a
-	jr nz,gate_on
+	jr nz,guard_leaves_toilet
 	ld d,00bh
-	jr gate_8
-gate_on:
+	jr toilet_door_test
+guard_leaves_toilet:
 	inc c
 	ld a,(ix+actor.kind)
 	cp b
@@ -4799,23 +4801,24 @@ gate_on:
 	jr z,scr_z
 	ld a,(screen_id)
 	cp 004h
-	jr z,mark_9
+	jr z,door_opens_itself
 	xor a
 	ret
 scr_z:
 	ld a,(screen_id)
 	and a
-	jr z,mark_9
+	jr z,door_opens_itself
 	ret
 bit_on:
 	or 001h
 	ret
-; 9F6Bh. Kind must be 8, the cell must be 1,9, and pos_y must be below 64h. The move is cleared, the timer becomes 8, and the state becomes the value in C. actor_cell returning Z and the byte at HL equal to 0Ch stores 1 nine bytes later.
-gate_64:
+; 9F6Bh. Natasha in uniform at the women's toilet, Zanzibar 4F cell (1,9). She stops,
+; and the door opens for her.
+natasha_at_toilet:
 	ld bc,00822h
-	ld hl,0d510h
+	ld hl,doors+010h
 	ld d,00ch
-gate_8:
+toilet_door_test:
 	ld a,(ix+actor.kind)
 	cp b
 	ret nz
@@ -4837,20 +4840,21 @@ gate_8:
 	ld a,(hl)
 	cp d
 	jr nz,z_ret
-mark_9:
+door_opens_itself:
 	ld a,009h
 	call add_hl_a
 	ld (hl),001h
 z_ret:
 	xor a
 	ret
-; 9FA7h. The timer counts down, becomes C0h, D514h is cleared, and natasha_away is set. actor_cell returning Z calls drop_2e. The state increments.
-timer_c0:
+; 9FA7h. She is in: not drawn (natasha_away) for C0h frames, and the women's toilet
+; needs no card, so Snake can follow her.
+natasha_in_toilet:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),0c0h
 	xor a
-	ld (0d514h),a
+	ld (doors+010h+door.card),a
 	inc a
 	ld (natasha_away),a
 	call actor_cell
@@ -4880,9 +4884,10 @@ free_slot:
 	call add_hl_a
 	ld (hl),0e0h
 	ret
-; 9FEBh. HL is D519h. The timer counts down and becomes 8. actor_cell returning NZ increments the state. Z stores 1 at HL and jumps to state_up.
-mark_d519:
-	ld hl,0d519h
+; 9FEBh. The door opens once more, for her to come out. If Snake is on another screen it
+; does not matter.
+natasha_door_again:
+	ld hl,doors+010h+door.open_now
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),008h
@@ -4893,18 +4898,18 @@ mark_d519:
 
 ; --- bank 5 @ A000h ---
 
-; A001h. The timer counts down. natasha_away is cleared. actor_cell returning NZ sets the state to 4. Z calls pat_08, stores FFh at D514h, and sets the state to 4.
-pat_ff:
+; A001h. She is back outside, and no card opens the door.
+natasha_comes_out:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
 	ld (natasha_away),a
 	call actor_cell
-	jr nz,st4_b
+	jr nz,natasha_out_done
 	call pat_08
 	ld a,0ffh
-	ld (0d514h),a
-st4_b:
+	ld (doors+010h+door.card),a
+natasha_out_done:
 	jp state_4
 ; A019h. The guard (kind 7) of the hut on screen 0Eh, with the laser fence on. When the
 ; owl egg is equipped and hoots (owl_egg_state 5), he takes it for night and goes to
@@ -5144,21 +5149,22 @@ y_b0:
 	ret c
 	ld hl,dark_3f_10
 	jp clr_ca
-; A1C5h. The timer counts down. D521h clear and actor_cell returning Z stores 1 at D529h. actor_cell returning NZ stores 1 at D599h. The timer becomes 8 and the state increments.
-mark_d521:
+; A1C5h. The guard with the trash bag opens the middle of the three doors of Zanzibar 4F
+; screen 16h, id 19h. If Snake is elsewhere only its flag is set.
+bag_door_open:
 	dec (ix+actor.timer)
 	ret nz
-	ld a,(0d521h)
+	ld a,(doors+020h+door.state)
 	and a
-	jr nz,t_8
+	jr nz,bag_door_done
 	call actor_cell
 	ld a,001h
-	jr nz,mark_99
-	ld (0d529h),a
-	jr t_8
-mark_99:
-	ld (0d599h),a
-t_8:
+	jr nz,bag_door_flag
+	ld (doors+020h+door.open_now),a
+	jr bag_door_done
+bag_door_flag:
+	ld (door_flags+019h),a
+bag_door_done:
 	ld (ix+actor.timer),008h
 	jp state_up
 ; A1E5h. The timer counts down. 40h bytes at bag_slot are cleared, kind_trash_bag and hits of FFh are stored, and pat_08 runs. The timer becomes 8 and the state increments. Was fill_d2c0.
@@ -5176,15 +5182,16 @@ arm_bag:
 	pop ix
 	ld (ix+actor.timer),008h
 	jp state_up
-; A20Ch. The timer counts down and the state becomes 4. D521h, D529h, and D599h are cleared. actor_cell returning NZ returns. Z copies an 18h by 20h rectangle from (40h, 48h) to (40h, 28h). Page 0 uses color 0, and any other page uses color 5.
-wipe_d521:
+; A20Ch. Shuts that door behind him: state, open_now and flag cleared, and the picture
+; of a shut door copied over it.
+bag_door_shut:
 	dec (ix+actor.timer)
 	ret nz
 	call state_4
 	xor a
-	ld (0d521h),a
-	ld (0d529h),a
-	ld (0d599h),a
+	ld (doors+020h+door.state),a
+	ld (doors+020h+door.open_now),a
+	ld (door_flags+019h),a
 	call actor_cell
 	ret nz
 	ld hl,04840h
@@ -5213,13 +5220,13 @@ drop_bag:
 	call drop_13
 	pop ix
 	jr state_up
-; A250h. kind2_go returning carry returns. gate_64 or gate_b4 returning Z returns. cell_step returning carry increments the state. Otherwise pace_fr runs.
+; A250h. kind2_go returning carry returns. natasha_at_toilet or guard_at_toilet returning Z returns. cell_step returning carry increments the state. Otherwise pace_fr runs.
 chase:
 	call kind2_go
 	ret c
-	call gate_64
+	call natasha_at_toilet
 	ret z
-	call gate_b4
+	call guard_at_toilet
 	ret z
 	call cell_step
 	jp c,state_up
@@ -7148,7 +7155,8 @@ e220_ad:
 	ret nz
 	call text_box_close
 	jp st_next
-; AF90h. The state becomes 20h and running_man_door_gone is cleared. screen_id of 2 stores 2 at D500h.
+; AF90h. The scene is over. The door of screen 2, kind 2, is put back, which
+; running_man_door_gone had kept away. The state becomes 20h.
 st_20b:
 	ld (ix+actor.state),020h
 	xor a
@@ -7984,7 +7992,7 @@ big_boss_wait_cartridge:
 	ld a,001h
 	ld (busy),a
 	jr st_b5
-; B5C8h. A timer of 0 runs e220_z. Z clears busy, sets D509h, and increments the state. Otherwise the timer counts down and text_box_open runs with DE of 1110h.
+; B5C8h. A timer of 0 runs e220_z. Z clears busy, sets open_now of the first door, and increments the state. Otherwise the timer counts down and text_box_open runs with DE of 1110h.
 tmr_1110:
 	ld a,(ix+actor.timer)
 	and a
@@ -7992,13 +8000,13 @@ tmr_1110:
 	dec (ix+actor.timer)
 	ret nz
 	jr blit_11
-; B5D4h. e220_z returning Z clears busy, sets D509h, and increments the state.
+; B5D4h. e220_z returning Z clears busy, sets open_now of the first door, and increments the state.
 e220_s:
 	call e220_z
 	ret nz
 	ld (busy),a
 	inc a
-	ld (0d509h),a
+	ld (doors+door.open_now),a
 ; B5DFh. The state increments.
 st_b5:
 	inc (ix+actor.state)
@@ -8443,13 +8451,13 @@ tmr_d:
 	ret nz
 	ld d,009h
 	jp blit_e
-; B978h. e220_z returning Z clears the timer, sets D509h and busy, sets the frame to 2, runs fr_3, and increments the state.
+; B978h. e220_z returning Z clears the timer, sets open_now of the first door and busy, sets the frame to 2, runs fr_3, and increments the state.
 e220_fr:
 	call e220_z
 	ret nz
 	ld (ix+actor.timer),a
 	inc a
-	ld (0d509h),a
+	ld (doors+door.open_now),a
 	ld (busy),a
 	ld (ix+actor.frame),002h
 	call fr_3
@@ -8503,7 +8511,7 @@ bc_f:
 	ld bc,00f07h
 vdp_jp:
 	jp WRTVDP
-; B9F3h. vdp_7 runs. gear_dropped must be FFh and screen_id must be 3. D509h becomes 1, the frame becomes 6, and the state increments.
+; B9F3h. vdp_7 runs. gear_dropped must be FFh and screen_id must be 3. open_now of the first door becomes 1, the frame becomes 6, and the state increments.
 scr_3:
 	call vdp_7
 	ld a,(gear_dropped)
@@ -8513,7 +8521,7 @@ scr_3:
 	cp 003h
 	ret nz
 	ld a,001h
-	ld (0d509h),a
+	ld (doors+door.open_now),a
 	ld (ix+actor.frame),006h
 	jr st_upb
 ; BA0Ch. screen_id must be 2. busy is set, story_grey_fox_met is set, stub_81 runs, the timer becomes 10h, and the state increments.
@@ -8957,15 +8965,17 @@ pettrovich_run:
 	call dispatch_hl
 	jp move_ld
 jt_bd58:
-	defw clr_room, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
-	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, mark_7
+	defw petro_doors_off, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
+	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, petro_doors_back
 	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
-; BD84h. D500h, D510h, and byte 0 of collapse_slots are cleared: the trap floor of this screen is off during the scene. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and stub_hold becomes B4h.
-clr_room:
+; BD84h. Pettrovich's scene. Takes the two doors of the screen away, and the trap floor
+; with them. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame
+; becomes 4, stub_9f is compared, and stub_hold becomes B4h.
+petro_doors_off:
 	xor a
 	ld (collapse_slots),a
 	ld (doors),a
-	ld (0d510h),a
+	ld (doors+010h),a
 	inc a
 	ld (busy),a
 	ld hl,story_flags+(story_petro_met_again>>3)
@@ -9199,8 +9209,9 @@ cell_inc:
 	call actor_cell
 	ret nz
 	jp st_bdf
-; BF48h. Move and field_16 are cleared, the timer becomes 18h, D500h becomes 2, D510h becomes 0Dh, story_petro_done is set, and the state increments.
-mark_7:
+; BF48h. Puts the two doors back, kinds 2 and 0Dh. Move and field_16 are cleared, the
+; timer becomes 18h, story_petro_done is set, and the state increments.
+petro_doors_back:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.field_16),a
@@ -9208,7 +9219,7 @@ mark_7:
 	ld a,002h
 	ld (doors),a
 	ld a,00dh
-	ld (0d510h),a
+	ld (doors+010h),a
 	ld hl,story_flags+(story_petro_done>>3)
 	set 7-(story_petro_done&7),(hl)
 	jp st_bdf

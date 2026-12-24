@@ -42,6 +42,7 @@ st04_gate:
 	ld b,02ch
 	jr z,st04_check_y
 	ld b,030h
+; On Zanzibar 4F screen 9 he opens the door he goes back to.
 st04_check_y:
 	ld a,(ix+007h)
 	rla
@@ -53,7 +54,7 @@ st04_check_y:
 	cp 009h
 	jr nz,st_advance
 	ld a,001h
-	ld (0d509h),a
+	ld (doors+door.open_now),a
 	jr st_advance
 st_to_9022:
 	ld b,006h

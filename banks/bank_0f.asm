@@ -1,11 +1,11 @@
 ; Bank 0F at A000h. page_a000_0f maps this window.
 
 
-; A000h. Clears the slots at D500h and walks the eight that remain.
+; A000h. Loads the doors of this screen and draws them.
 doors_load_step:
 	call doors_load
 	jr doors_step
-; A005h. Calls the D580h walk and the D500h clear.
+; A005h. The same on a new screen: door_flags count down first.
 doors_update:
 	call doors_clear_all
 doors_step:
@@ -16,14 +16,14 @@ doors_step:
 	ld b,008h
 doors_loop:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	and a
 	jr z,door_closed
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	cp 002h
 	jr z,door_open_now
-	ld a,(ix+005h)
-	ld hl,0d580h
+	ld a,(ix+door.id)
+	ld hl,door_flags
 	call add_hl_a
 	ld a,(hl)
 	and a
@@ -32,33 +32,35 @@ door_open_now:
 	call door_open_draw
 	ld a,002h
 	jr door_set_state
-; A035h. Stores A in byte 1 and calls the carry check.
+; A035h. A is 0: shut.
 door_closed:
-	ld (ix+001h),a
+	ld (ix+door.state),a
 	call door_draw_closed
 	jr doors_next
-; A03Dh. Stores A in byte 1. BC is 10h.
+; A03Dh. A is 2: open.
 door_set_state:
-	ld (ix+001h),a
+	ld (ix+door.state),a
 doors_next:
 	ld bc,00010h
 	add ix,bc
 	pop bc
 	djnz doors_loop
 	ret
-; A049h. Walks D580h, then fills 80h bytes at D500h with 0.
+; A049h. Counts door_flags down, then loads.
 doors_clear_all:
-	call flags_tick
-; A04Ch. Fills 80h bytes at D500h with 0.
+	call door_flags_tick
+; A04Ch. Clears doors and fills a slot from each record of this screen, from
+; door_lists_zone or door_lists_room. The story changes some: Natasha dead opens the
+; women's toilet, and three boss_progress bytes take the card off a door.
 doors_load:
 	ld hl,doors
 	ld bc,0007fh
 	call fill_byte
 	ld a,(gfx_id)
 	and a
-	ld hl,spawn_gfx_tab-2
+	ld hl,door_lists_room-2
 	jr nz,doors_list_pick
-	ld hl,spawn_tab
+	ld hl,door_lists_zone
 	ld a,(pager_index)
 doors_list_pick:
 	call lookup_word
@@ -85,26 +87,26 @@ doors_load_loop:
 	ld a,(pager_index)
 	cp 008h
 	jr nz,door_load_special
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	and a
 	jr nz,door_load_special
 	ld a,(story_flags+(story_natasha_dead>>3))
 	and 080h>>(story_natasha_dead&7)
 	jr nz,door_load_special
-	ld (ix+001h),002h
+	ld (ix+door.state),002h
 door_load_special:
 	ld a,(gfx_id)
 	ld b,a
 	cp 018h
 	jr nz,door_load_kind_0c
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	cp 01ch
 	jr nz,door_load_kind_0c
 	ld a,(story_flags+(story_natasha_dead>>3))
 	and 080h>>(story_natasha_dead&7)
 	jr nz,door_unlock_a
 door_load_kind_0c:
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	cp 00ch
 	jr nz,door_load_gfx_29
 	ld a,(story_flags+(story_natasha_dead>>3))
@@ -114,7 +116,7 @@ door_load_kind_0c:
 	and a
 	jr z,door_load_gfx_29
 door_unlock_a:
-	ld (ix+004h),000h
+	ld (ix+door.card),000h
 door_load_gfx_29:
 	ld a,b
 	cp 029h
@@ -125,7 +127,7 @@ door_load_gfx_29:
 	ld a,(running_man_door_gone)
 	and a
 	jr z,door_load_pager
-	ld (ix+000h),000h
+	ld (ix+door.kind),000h
 door_load_pager:
 	ld a,(pager_index)
 	cp 00eh
@@ -147,7 +149,7 @@ door_load_p13:
 	ld a,(boss_progress+4)
 	inc a
 	jr nz,door_load_next
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	cp 002h
 	jr nc,door_load_next
 	jr door_unlock_b
@@ -156,11 +158,11 @@ door_load_p12:
 	ld a,(boss_progress+9)
 	inc a
 	jr nz,door_load_next
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	cp 013h
 	jr nz,door_load_next
 door_unlock_b:
-	ld (ix+004h),000h
+	ld (ix+door.card),000h
 door_load_next:
 	ld de,00010h
 	add ix,de
@@ -168,11 +170,11 @@ door_load_skip:
 	ld a,006h
 	call add_hl_a
 	jp doors_load_loop
-; A12Bh. Calls the equipped_item check and returns on carry.
+; A12Bh. Kinds 3 and 4 are drawn as 7 pieces, unless the screen is dark.
 door_draw_closed:
 	call door_draw_gate
 	ret c
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	sub 003h
 	cp 002h
 	ret nc
@@ -181,8 +183,8 @@ door_draw_closed:
 	jr z,door_draw_pick
 	ld hl,src_x_b
 door_draw_pick:
-	ld e,(ix+002h)
-	ld a,(ix+003h)
+	ld e,(ix+door.pos_y)
+	ld a,(ix+door.pos_x)
 	and 0f8h
 	ld d,a
 	ld b,007h
@@ -249,16 +251,16 @@ door_draw_gate_b:
 carry_clear:
 	or a
 	ret
-; A1A8h. Looks up a word from byte 0 into bytes 7 and 8.
+; A1A8h. height and width from door_sizes.
 door_size_set:
-	ld a,(ix+000h)
-	ld hl,prop_size_tab-2
+	ld a,(ix+door.kind)
+	ld hl,door_sizes-2
 	call lookup_word
-	ld (ix+007h),l
-	ld (ix+008h),h
+	ld (ix+door.height),l
+	ld (ix+door.width),h
 	ret
-; A1B8h. Width and height in pixels of each door kind, one pair per kind, index base 1 (loaded into bytes 7 and 8).
-prop_size_tab:
+; A1B8h. Height and width in pixels of each kind of door, index base 1.
+door_sizes:
 	defb 020h,018h
 	defb 008h,018h
 	defb 020h,008h
@@ -280,24 +282,24 @@ prop_size_tab:
 	defb 020h,018h
 	defb 008h,070h
 	defb 01eh,019h
-; A1E2h. Walks 80h bytes at D580h.
-flags_tick:
-	ld hl,0d580h
+; A1E2h. Takes one off every flag, except 0 and FFh.
+door_flags_tick:
+	ld hl,door_flags
 	ld b,080h
-flags_tick_loop:
+door_flags_tick_loop:
 	ld a,(hl)
 	and a
-	jr z,flags_tick_next
+	jr z,door_flags_tick_next
 	inc a
-	jr z,flags_tick_next
+	jr z,door_flags_tick_next
 	dec (hl)
-flags_tick_next:
+door_flags_tick_next:
 	inc hl
-	djnz flags_tick_loop
+	djnz door_flags_tick_loop
 	ret
-; A1F3h. Dispatches byte 0, index base 1.
+; A1F3h. Draws an open door, by its kind.
 door_open_draw:
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	dec a
 	call dispatch_a
 	defw door_erase,door_erase,door_frame_1,door_frame_ff,door_erase,door_erase,door_bar_draw,door_erase
@@ -317,23 +319,23 @@ door_flip_draw:
 	pop hl
 	ld (hl),a
 	ret
-; A238h. C is byte 7 and B is byte 8.
+; A238h. C is height and B is width.
 door_erase:
-	ld c,(ix+007h)
-	ld b,(ix+008h)
+	ld c,(ix+door.height)
+	ld b,(ix+door.width)
 	call rect_fill_other
 door_erase_map:
 	call door_xy
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	rrca
 	rrca
 	rrca
 	and 01fh
 	ld b,a
-	ld a,(ix+007h)
+	ld a,(ix+door.height)
 	sub 008h
 	jp door_map_fill
-; A255h. Loads bytes 2 and 3, then uses the other page.
+; A255h. Loads pos_y and pos_x, then uses the other page.
 rect_fill_other:
 	call door_xy
 ; A258h. D is vram_page with bit 0 flipped.
@@ -343,19 +345,19 @@ rect_fill_other_hl:
 	ld d,a
 	ld a,0ffh
 	jp hmmv
-; A263h. L is byte 2 and H is byte 3.
+; A263h. L is pos_y and H is pos_x.
 door_xy:
-	ld l,(ix+002h)
-	ld h,(ix+003h)
+	ld l,(ix+door.pos_y)
+	ld h,(ix+door.pos_x)
 	ret
-; A26Ah. E is 1, then it draws from bytes 2 and 3.
+; A26Ah. E is 1, then it draws from pos_y and pos_x.
 door_frame_1:
 	ld e,001h
 	call door_frame_box
 	call door_xy
 	xor a
 	jp door_hgt_clear
-; A276h. C is 0Fh and D is 8. The position is bytes 2 and 3.
+; A276h. C is 0Fh and D is 8. The position is pos_y and pos_x.
 door_frame_box:
 	call door_xy
 	ld c,00fh
@@ -400,7 +402,7 @@ door_frame_ff:
 	call door_xy
 	ld a,0ffh
 	jp door_hgt_clear
-; A2BAh. Adds 3 to H after loading bytes 2 and 3.
+; A2BAh. Adds 3 to H after loading pos_y and pos_x.
 door_bar_draw:
 	call door_xy
 	ld a,h
@@ -418,34 +420,35 @@ door_bar_loop:
 	inc b
 	dec d
 	jr nz,door_bar_loop
-	ld a,(ix+007h)
+	ld a,(ix+door.height)
 	sub 003h
 	ld c,a
-	ld b,(ix+008h)
+	ld b,(ix+door.width)
 	call door_xy
 	ld a,l
 	add a,003h
 	ld l,a
 	call rect_fill_other_hl
 	jp door_erase_map
-; A2EBh. Fills 80h bytes at D580h with 0.
-flags_reset:
-	ld hl,0d580h
+; A2EBh. Entering a zone: every door is shut, but Zanzibar 2F, 3F and B1 have one door
+; into a room that stands open, seen from both sides.
+door_flags_reset:
+	ld hl,door_flags
 	ld bc,0007fh
 	call fill_byte
 	ld a,(pager_index)
 	cp 002h
-	ld hl,0d584h
-	ld de,0d581h
-	jr z,flags_set_pair
+	ld hl,door_flags+004h
+	ld de,door_flags+001h
+	jr z,door_flags_set_pair
 	cp 003h
-	ld de,0d5a5h
-	jr z,flags_set_pair
+	ld de,door_flags+025h
+	jr z,door_flags_set_pair
 	cp 005h
-	ld hl,0d58eh
-	ld de,0d59bh
+	ld hl,door_flags+00eh
+	ld de,door_flags+01bh
 	ret nz
-flags_set_pair:
+door_flags_set_pair:
 	ld a,0ffh
 	ld (hl),a
 	ld (de),a
@@ -461,7 +464,7 @@ doors_scan_active:
 	ld ix,doors
 	ld bc,00800h
 doors_scan_loop:
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	and a
 	jr z,doors_scan_next
 	push bc
@@ -469,7 +472,7 @@ doors_scan_loop:
 	call door_run_kind
 	pop ix
 	pop bc
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	dec a
 	jr z,door_active_set
 	cp 003h
@@ -491,7 +494,7 @@ door_active_set:
 door_active_step:
 	ld ix,(door_moving_ptr)
 	call door_run_kind
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	dec a
 	ret z
 	cp 003h
@@ -499,9 +502,9 @@ door_active_step:
 	xor a
 	ld (door_moving),a
 	ret
-; A368h. Dispatches byte 0, index base 1.
+; A368h. Runs a door, by its kind.
 door_run_kind:
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	dec a
 	call dispatch_a
 	defw door_up_run,door_down_run,door_left_run,door_right_run,door_split_up_run,door_split_down_run,door_split_up_b_run,door_split_down_run
@@ -512,7 +515,7 @@ door_card_ok:
 	ld a,(discard_mode)
 	and a
 	ret nz
-	ld a,(ix+004h)
+	ld a,(ix+door.card)
 	ld c,a
 	and a
 	jr nz,door_card_test
@@ -545,9 +548,9 @@ door_card_range:
 	sub c
 	cp 003h
 	ret
-; A3C4h. Dispatches byte 1.
+; A3C4h. Kind 0Dh. It does not slide.
 door_trigger_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_trigger_wait,door_trigger_draw,door_up_enter,door_enter
 door_trigger_wait:
@@ -559,7 +562,7 @@ door_trigger_wait:
 	jr z,door_trigger_card
 	ld b,004h
 door_trigger_card:
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	cp b
 	jr nz,door_trigger_open
 	ld a,(equipped_item)
@@ -580,38 +583,39 @@ door_trigger_item:
 	ld hl,story_flags+(story_cold_key_unused>>3)
 	res 7-(story_cold_key_unused&7),(hl)
 door_trigger_open:
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	call door_flag_set
 	jp door_next_state
-; A40Fh. Loads bytes 2 and 3 into DE and calls 07D66h.
+; A40Fh. Loads pos_y and pos_x into DE and calls 07D66h.
 door_trigger_draw:
 	call door_xy
 	ex de,hl
 	call blit_12
 	call stub_46
 	jp door_up_done
-; A41Ch. Dispatches byte 1.
+; A41Ch. A door in the wall above.
 door_up_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_up_wait,door_up_grow,door_timed,door_enter,door_up_close
 door_up_wait:
 	call door_up_touch
 	ret nc
-	ld (ix+00ah),014h
+	ld (ix+door.shut_wait),014h
 	call door_flag_open
 	call door_xy
-	ld c,(ix+007h)
-	ld b,(ix+008h)
+	ld c,(ix+door.height)
+	ld b,(ix+door.width)
 	ld de,0c8d8h
 ; A443h. Masks vram_page to 3 and jumps to 04767h.
 copy_rect_page:
 	ld a,(vram_page)
 	and 003h
 	jp hmmm
-; A44Bh. Byte 9 clear sets carry.
+; A44Bh. Carry when the door should open: open_now, or he has the card, is not crouched
+; and walks up against it.
 door_up_touch:
-	ld a,(ix+009h)
+	ld a,(ix+door.open_now)
 	and a
 	scf
 	ret nz
@@ -623,7 +627,7 @@ door_up_touch:
 	call pushing_up
 	ret nz
 	call door_xy
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	cp 00ah
 	ld b,00ah
 	jr nz,door_up_touch_x
@@ -631,10 +635,10 @@ door_up_touch:
 door_up_touch_x:
 	ld a,(pos_y)
 	sub l
-	sub (ix+007h)
+	sub (ix+door.height)
 	cp b
 	ret nc
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	sub 008h
 	ld b,a
 	ld a,(pos_x)
@@ -648,13 +652,13 @@ door_up_close:
 	and a
 	ret nz
 door_up_grow:
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	add a,a
 	ld b,a
-	cp (ix+008h)
+	cp (ix+door.width)
 	jp nc,door_up_done
-	inc (ix+006h)
-	ld a,(ix+001h)
+	inc (ix+door.slide)
+	ld a,(ix+door.state)
 	cp 004h
 	ld a,b
 	jr nz,door_up_grow_rest
@@ -667,12 +671,12 @@ door_up_grow_rest:
 	add a,h
 	ld d,a
 	ld e,l
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	sub b
 	ret z
 	ret c
 	ld b,a
-	ld c,(ix+007h)
+	ld c,(ix+door.height)
 	ld hl,0c6d8h
 	ld a,(vram_page)
 	rrca
@@ -681,9 +685,11 @@ door_up_grow_rest:
 	rrca
 	and 030h
 	jp lmmm
-; A4C3h. Byte 0 of 0Bh takes the other path.
+; A4C3h. An open door that shuts by itself: the toilets, and the desert guard's (13h)
+; while there is no alert. shut_wait counts down. Then the flag goes to 0 and the state
+; to 4.
 door_timed:
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	cp 00bh
 	jr z,door_timed_count
 	cp 00ch
@@ -694,13 +700,13 @@ door_timed:
 	and a
 	jr nz,door_up_enter
 door_timed_count:
-	dec (ix+00ah)
+	dec (ix+door.shut_wait)
 	jr nz,door_up_enter
-	ld (ix+006h),000h
+	ld (ix+door.slide),000h
 	call door_tiles_draw
-	ld (ix+001h),004h
-	ld a,(ix+005h)
-	ld hl,0d580h
+	ld (ix+door.state),004h
+	ld a,(ix+door.id)
+	ld hl,door_flags
 	call add_hl_a
 	ld (hl),000h
 	ret
@@ -709,7 +715,7 @@ door_up_enter:
 	call pushing_up
 	ret nz
 	call door_xy
-	ld a,(ix+007h)
+	ld a,(ix+door.height)
 	sub 008h
 	ld b,a
 	ld a,(pos_y)
@@ -719,7 +725,7 @@ door_up_enter:
 	ret nc
 	ld a,(pos_x)
 	sub h
-	cp (ix+008h)
+	cp (ix+door.width)
 	ret nc
 	jp door_next_state
 ; A514h. BC is 0101h. A is dir minus B.
@@ -751,10 +757,10 @@ pushing_left:
 pushing_right:
 	ld bc,00400h+in_right
 	jr pushing_dir
-; A537h. Calls 04229h. Byte 0 of 0Bh takes the other path.
+; A537h. Calls 04229h. kind of 0Bh takes the other path.
 door_tiles_draw:
 	call page_8000_1b
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	cp 00bh
 	ld hl,bank_1b_1c.tileset_89f9+08ch*16
 	jr z,door_tiles_start
@@ -789,7 +795,7 @@ door_tiles_col:
 tile_ids_a572:
 	defb 0d8h,09fh,0a0h,0d9h,0dah,0deh,0dfh,0dch,0dah,0cfh,090h,0dch,0dbh,0adh,0aeh,0ddh
 door_down_b_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_down_b_wait,door_down_close,door_down_enter,door_enter
 door_down_b_wait:
@@ -797,16 +803,16 @@ door_down_b_wait:
 	ret nz
 	call door_down_near
 	ret nc
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	call door_flag_set
 	jp door_next_state
-; A5A1h. Dispatches byte 1.
+; A5A1h. A door in the wall below.
 door_down_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_down_wait,door_down_open,door_down_enter,door_enter
 door_down_wait:
-	ld a,(ix+009h)
+	ld a,(ix+door.open_now)
 	and a
 	jr nz,door_flag_open
 	ld a,(crouched)
@@ -818,13 +824,14 @@ door_down_wait:
 	ret nc
 	call door_down_near
 	ret nc
-; A5C6h. Byte 5 selects the routine at ACDEh. Then sfx_door, the door starting to slide.
+; A5C6h. Opens the door: its flag, slide and open_now cleared, the way through painted,
+; and sfx_door.
 door_flag_open:
-	ld a,(ix+005h)
+	ld a,(ix+door.id)
 	call door_flag_set
 	xor a
-	ld (ix+006h),a
-	ld (ix+009h),a
+	ld (ix+door.slide),a
+	ld (ix+door.open_now),a
 	call door_gap_clear
 	call door_next_state
 	jp sfx_door
@@ -834,7 +841,7 @@ door_gap_clear:
 	ld bc,0402ch
 	ld d,000h
 	jr door_fill_hmmv
-; A5E6h. Compares pos_y with L from bytes 2 and 3.
+; A5E6h. Compares pos_y with L from pos_y and pos_x.
 door_down_near:
 	call door_xy
 	ld a,(pos_y)
@@ -842,7 +849,7 @@ door_down_near:
 	neg
 	cp 008h
 	ret nc
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	sub 008h
 	ld b,a
 	ld a,(pos_x)
@@ -850,18 +857,18 @@ door_down_near:
 	sub 004h
 	cp b
 	ret
-; A600h. Compares byte 6 with byte 8.
+; A600h. Compares slide with width.
 door_down_open:
-	ld a,(ix+006h)
-	cp (ix+008h)
+	ld a,(ix+door.slide)
+	cp (ix+door.width)
 	jr nc,door_down_close
-	inc (ix+006h)
-	inc (ix+006h)
+	inc (ix+door.slide)
+	inc (ix+door.slide)
 	call door_xy
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 door_fill_black:
 	ld b,a
-	ld c,(ix+007h)
+	ld c,(ix+door.height)
 	ld a,(split_on)
 	and a
 	ld d,001h
@@ -871,9 +878,9 @@ door_fill_black:
 door_fill_hmmv:
 	xor a
 	jp hmmv
-; A628h. Rotates byte 8 right twice.
+; A628h. Rotates width right twice.
 door_down_close:
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	rrca
 	rrca
 	rrca
@@ -889,20 +896,20 @@ door_down_enter:
 	ld a,(pos_y)
 	sub 002h
 	sub l
-	cp (ix+007h)
+	cp (ix+door.height)
 	ret nc
 	ld a,(pos_x)
 	sub h
-	cp (ix+008h)
+	cp (ix+door.width)
 	ret nc
 	jp door_next_state
-; A651h. Dispatches byte 1.
+; A651h. A door in the wall on the left.
 door_left_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_left_wait,door_left_open,door_left_enter,door_enter
 door_left_wait:
-	ld a,(ix+009h)
+	ld a,(ix+door.open_now)
 	and a
 	jr nz,door_left_draw
 	ld a,(crouched)
@@ -952,14 +959,14 @@ door_left_draw_loop:
 	inc l
 	djnz door_left_draw_loop
 	ret
-; A6B1h. Doubles byte 6 into C.
+; A6B1h. Doubles slide into C.
 door_left_open:
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	add a,a
 	ld c,a
 	cp 020h
 	jr nc,door_left_done
-	inc (ix+006h)
+	inc (ix+door.slide)
 	call door_xy
 	ld d,h
 	inc d
@@ -987,7 +994,7 @@ door_left_open_loop:
 	inc e
 	djnz door_left_open_loop
 	ret
-; A6E1h. Loads bytes 2 and 3 and adds A of 0.
+; A6E1h. Loads pos_y and pos_x and adds A of 0.
 door_left_done:
 	call door_xy
 	xor a
@@ -1023,13 +1030,13 @@ door_left_enter:
 	cp 00fh
 	ret nc
 	jp door_next_state
-; A71Ch. Dispatches byte 1.
+; A71Ch. A door in the wall on the right.
 door_right_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_right_wait,door_right_open,door_right_enter,door_enter
 door_right_wait:
-	ld a,(ix+009h)
+	ld a,(ix+door.open_now)
 	and a
 	jr nz,door_right_draw
 	ld a,(crouched)
@@ -1079,14 +1086,14 @@ door_right_draw_loop:
 	inc l
 	djnz door_right_draw_loop
 	ret
-; A77Ch. Doubles byte 6 into C.
+; A77Ch. Doubles slide into C.
 door_right_open:
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	add a,a
 	ld c,a
 	cp 020h
 	jr nc,door_right_done
-	inc (ix+006h)
+	inc (ix+door.slide)
 	call door_xy
 	ld d,h
 	dec d
@@ -1114,7 +1121,7 @@ door_right_open_loop:
 	inc e
 	djnz door_right_open_loop
 	ret
-; A7ACh. Steps H down after loading bytes 2 and 3.
+; A7ACh. Steps H down after loading pos_y and pos_x.
 door_right_done:
 	call door_xy
 	dec h
@@ -1137,9 +1144,9 @@ door_right_enter:
 	cp 008h
 	ret nc
 	jp door_next_state
-; A7D4h. Dispatches byte 1.
+; A7D4h. A door above, in two halves.
 door_split_up_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_split_up_wait,door_split_up_open,door_up_enter,door_enter
 door_split_up_wait:
@@ -1148,9 +1155,9 @@ door_split_up_wait:
 	call door_flag_open
 door_split_draw:
 	call door_xy
-	ld b,(ix+008h)
+	ld b,(ix+door.width)
 	srl b
-	ld c,(ix+007h)
+	ld c,(ix+door.height)
 	push hl
 	push bc
 	ld de,0c8d8h
@@ -1162,25 +1169,25 @@ door_split_draw:
 	ld h,a
 	ld de,0e8d8h
 	jp copy_rect_page
-; A807h. Shifts byte 8 right into C.
+; A807h. Shifts width right into C.
 door_split_up_open:
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	srl a
 	ld c,a
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	add a,a
 	ld b,a
 	cp c
 	jr nc,door_up_done
-	inc (ix+006h)
+	inc (ix+door.slide)
 	ld h,0d8h
-	ld l,(ix+007h)
-	ld e,(ix+002h)
+	ld l,(ix+door.height)
+	ld e,(ix+door.pos_y)
 	ld a,0cah
 door_split_step:
 	ld (scratch),hl
 	ld (scratch+2),a
-	ld d,(ix+003h)
+	ld d,(ix+door.pos_x)
 	push de
 	push bc
 	ld a,d
@@ -1219,34 +1226,34 @@ blit_page_shift:
 	rlca
 	rlca
 	jp lmmm
-; A85Fh. Rotates byte 8 right twice.
+; A85Fh. Rotates width right twice.
 door_up_done:
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	rrca
 	rrca
 	rrca
 	and 01fh
 	ld b,a
-	ld a,(ix+007h)
+	ld a,(ix+door.height)
 	sub 004h
 door_map_unblock:
 	call door_xy
 	call door_map_fill
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	cp 004h
 	jr nz,door_next_state
-	ld a,(ix+000h)
+	ld a,(ix+door.kind)
 	cp 013h
 	jr z,door_reset_state
 	sub 00bh
 	cp 002h
 	jr c,door_reset_state
 door_next_state:
-	inc (ix+001h)
+	inc (ix+door.state)
 	ret
-; A88Bh. Clears byte 1 and returns.
+; A88Bh. Shut again.
 door_reset_state:
-	ld (ix+001h),000h
+	ld (ix+door.state),000h
 	ret
 ; A890h. L becomes L plus A, minus 8.
 door_map_fill:
@@ -1263,15 +1270,15 @@ door_map_fill:
 	call add_hl_a
 	call door_map_row
 door_map_done:
-	ld a,(ix+009h)
+	ld a,(ix+door.open_now)
 	and a
 	ret z
 	xor a
 	ld (busy),a
 	ret
-; A8B0h. Byte 1 of 4 selects A of 80h.
+; A8B0h. state of 4 selects A of 80h.
 door_map_row:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	cp 004h
 	ld a,080h
 	jr z,door_map_store
@@ -1281,13 +1288,13 @@ door_map_store:
 	inc hl
 	djnz door_map_row
 	ret
-; A8BFh. Dispatches byte 1, then calls 0FEA8h.
+; A8BFh. A door below, in two halves.
 door_split_down_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_split_down_wait,door_split_down_open,door_down_enter,door_enter
 door_split_down_wait:
-	ld a,(ix+009h)
+	ld a,(ix+door.open_now)
 	and a
 	jp nz,door_flag_open
 	ld a,(crouched)
@@ -1303,7 +1310,7 @@ door_split_down_wait:
 	neg
 	cp 008h
 	ret nc
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	sub 010h
 	ld b,a
 	ld a,(pos_x)
@@ -1312,26 +1319,26 @@ door_split_down_wait:
 	cp b
 	ret nc
 	jp door_flag_open
-; A8FEh. Shifts byte 8 right into B.
+; A8FEh. Shifts width right into B.
 door_split_down_open:
-	ld b,(ix+008h)
+	ld b,(ix+door.width)
 	srl b
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	cp b
 	jp nc,door_down_close
-	inc (ix+006h)
-	inc (ix+006h)
+	inc (ix+door.slide)
+	inc (ix+door.slide)
 	ld a,b
-	sub (ix+006h)
+	sub (ix+door.slide)
 	call door_xy
 	add a,h
 	ld h,a
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	add a,a
 	jp door_fill_black
-; A920h. Dispatches byte 1. L is A9h.
+; A920h. The same, drawn with a slanted edge.
 door_split_up_b_run:
-	ld a,(ix+001h)
+	ld a,(ix+door.state)
 	call dispatch_a
 	defw door_split_up_b_wait,door_split_up_b_open,door_up_enter,door_enter
 door_split_up_b_wait:
@@ -1339,29 +1346,29 @@ door_split_up_b_wait:
 	ret nc
 	call door_flag_open
 	jp door_split_draw
-; A938h. Shifts byte 8 right into C.
+; A938h. Shifts width right into C.
 door_split_up_b_open:
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	srl a
 	ld c,a
-	ld a,(ix+006h)
+	ld a,(ix+door.slide)
 	ld b,a
 	cp c
 	jp nc,door_up_done
-	inc (ix+006h)
+	inc (ix+door.slide)
 	push bc
 	call door_split_save
 	pop bc
-	ld a,(ix+002h)
+	ld a,(ix+door.pos_y)
 	add a,003h
 	ld e,a
-	ld a,(ix+007h)
+	ld a,(ix+door.height)
 	sub 003h
 	ld l,a
 	ld h,0dbh
 	ld a,0c9h
 	jp door_split_step
-; A961h. Saves BC and bytes 2 and 3.
+; A961h. Saves BC and pos_y and pos_x.
 door_split_save:
 	push bc
 	call door_xy
@@ -1429,10 +1436,10 @@ door_enter:
 	ld (door_used),a
 	call door_hide_player
 	ld a,(pager_index)
-	ld hl,scene_tab
+	ld hl,door_targets
 	call lookup_word
 	ex de,hl
-	ld l,(ix+005h)
+	ld l,(ix+door.id)
 	ld h,000h
 	ld c,l
 	ld b,h
@@ -1457,7 +1464,7 @@ door_hide_player:
 	jp flip_sat
 ; A9EDh. Calls the stream reader and saves AF and BC.
 enter_pager:
-	call scene_read
+	call door_target_read
 	push af
 	push bc
 	ld a,(hl)
@@ -1600,7 +1607,7 @@ enter_prison_b3_on:
 	call WRTVDP
 	jp screen_off
 ; AAF6h. Swaps DE with HL and reads the byte there.
-scene_read:
+door_target_read:
 	ex de,hl
 	push hl
 	ld a,(hl)
@@ -1624,15 +1631,15 @@ scene_read:
 	ld a,001h
 	ld (elev_left),a
 	ld (step_frame),a
-	ld d,(ix+000h)
-	ld (ix+000h),000h
+	ld d,(ix+door.kind)
+	ld (ix+door.kind),000h
 	ld a,(player_state)
 	cp 002h
-	jr z,scene_read_player
+	jr z,door_target_player
 	cp 00bh
 	ld a,d
 	ret nz
-scene_read_player:
+door_target_player:
 	ld a,(resume_state)
 	ld (player_state),a
 	ld (op_id),a
@@ -1650,7 +1657,7 @@ scene_read_player:
 ; AB4Fh. Enter a room. The low 6 bits are the gfx_id. The zone stays.
 ; Both collapse slots are cleared.
 enter_gfx:
-	call scene_read
+	call door_target_read
 	ld a,(hl)
 	and 03fh
 	ld (gfx_id),a
@@ -1723,10 +1730,10 @@ place_player:
 place_from_list:
 	ld a,(gfx_id)
 	and a
-	ld hl,spawn_gfx_tab-2
+	ld hl,door_lists_room-2
 	jr nz,place_lookup
 	ld a,c
-	ld hl,spawn_tab
+	ld hl,door_lists_zone
 place_lookup:
 	call lookup_word
 	ld a,005h
@@ -1747,7 +1754,7 @@ place_apply:
 	ld d,(hl)
 	dec hl
 	ld a,(hl)
-	ld hl,prop_offset_tab-2
+	ld hl,door_arrive_offsets-2
 	call lookup_word
 	ld a,h
 	add a,d
@@ -1757,7 +1764,7 @@ place_apply:
 	ld (pos_x),a
 	ret
 ; AC11h. Where the player is placed relative to a door of each kind, one pair of offsets per kind, index base 1.
-prop_offset_tab:
+door_arrive_offsets:
 	defb 00ch,024h
 	defb 00ch,000h
 	defb 00ch,02ch
@@ -1798,7 +1805,7 @@ gfx_gate:
 	jp phase_end_0f
 ; AC5Eh. The stream byte's low 6 bits become the pager.
 enter_pager_set:
-	call scene_read
+	call door_target_read
 	ld a,(hl)
 	and 03fh
 	ld (pager_index),a
@@ -1856,23 +1863,25 @@ leave_anthem:
 	jp run_stub_0f_b
 ; ACCDh. Calls the stream reader, then the pager check, and jumps to 08D41h.
 enter_plain:
-	call scene_read
+	call door_target_read
 	push bc
 	call wipe_slots
 	call load_zone_map_0f
 	pop bc
 	call place_player
 	jp rebuild_gfx_1_0f
-; ACDEh. Bit 7 of A returns carry. Otherwise the pager selects a D580h byte.
+; ACDEh. A is a door id, FFh for none. Its flag becomes FFh or 4 when the zone's list in
+; door_flag_lists has it, and 1 otherwise. A 1 is counted down at the next screen, so
+; that door has shut behind him and no guard follows through it.
 door_flag_set:
 	ld b,a
 	rla
 	ret c
 	ld a,(pager_index)
-	ld hl,flag_ids_tab
+	ld hl,door_flag_lists
 	call lookup_word
 	ld a,b
-	ld de,0d580h
+	ld de,door_flags
 	call add_de_a
 door_flag_find:
 	ld a,(hl)
@@ -1883,7 +1892,8 @@ door_flag_find:
 	jr z,door_flag_apply
 	inc hl
 	jr door_flag_find
-; ACFEh. Bit 7 of the matched byte stores FFh. A clear bit stores 4.
+; ACFEh. In the list: with bit 7 it stays open. Otherwise it counts down from 4 and is
+; shut again on the fourth screen from here.
 door_flag_apply:
 	ld a,(hl)
 	rla
@@ -1893,20 +1903,20 @@ door_flag_apply:
 door_flag_store:
 	ld (de),a
 	ret
-; AD08h. Stores 1 through DE.
+; AD08h. Not in the list.
 door_flag_one:
 	ld a,001h
 	ld (de),a
 	ret
 ; AD0Ch. One word per pager_index: the list of 6-byte door records for that pager. Record: +0 screen, +1 door kind (1-21), +2 and +3 position, +4 card level that opens it (0 is open), +5 door id. FFh ends a list. Only used when gfx_id is 0.
-spawn_tab:
-	defw spawn_ad34,spawn_ad3b,spawn_ad8a,spawn_ad9d,spawn_ae88,spawn_af2b,spawn_af92,spawn_afcf
-	defw spawn_afe2,spawn_affb,spawn_b002,spawn_b057,spawn_b06a,spawn_b083,spawn_b0a2,spawn_ad89
-	defw spawn_ad89,spawn_ad89,spawn_b0af,spawn_b134
-spawn_ad34:
+door_lists_zone:
+	defw door_list_ad34,door_list_ad3b,door_list_ad8a,door_list_ad9d,door_list_ae88,door_list_af2b,door_list_af92,door_list_afcf
+	defw door_list_afe2,door_list_affb,door_list_b002,door_list_b057,door_list_b06a,door_list_b083,door_list_b0a2,door_list_ad89
+	defw door_list_ad89,door_list_ad89,door_list_b0af,door_list_b134
+door_list_ad34:
 	defb 008h,00ah,01ah,050h,001h,000h
 	defb 0ffh
-spawn_ad3b:
+door_list_ad3b:
 	defb 001h,010h,0b8h,050h,001h,000h
 	defb 003h,005h,010h,028h,006h,001h
 	defb 004h,003h,068h,020h,003h,002h
@@ -1920,14 +1930,14 @@ spawn_ad3b:
 	defb 013h,002h,0b8h,064h,002h,00ah
 	defb 014h,002h,0a0h,054h,003h,00bh
 	defb 016h,007h,006h,064h,004h,00ch
-spawn_ad89:
+door_list_ad89:
 	defb 0ffh
-spawn_ad8a:
+door_list_ad8a:
 	defb 003h,003h,068h,040h,002h,000h
 	defb 005h,004h,020h,07fh,001h,001h
 	defb 008h,004h,080h,07fh,001h,002h
 	defb 0ffh
-spawn_ad9d:
+door_list_ad9d:
 	defb 000h,004h,078h,0bfh,002h,000h
 	defb 000h,004h,028h,0bfh,001h,001h
 	defb 001h,003h,078h,000h,002h,002h
@@ -1968,7 +1978,7 @@ spawn_ad9d:
 	defb 00ch,001h,000h,064h,001h,02eh
 	defb 010h,002h,0b8h,064h,001h,02fh
 	defb 0ffh
-spawn_ae88:
+door_list_ae88:
 	defb 000h,001h,000h,024h,003h,000h
 	defb 000h,004h,060h,0bfh,003h,001h
 	defb 001h,003h,060h,000h,003h,002h
@@ -1997,7 +2007,7 @@ spawn_ae88:
 	defb 016h,00dh,040h,028h,000h,019h
 	defb 016h,00dh,040h,088h,000h,01ah
 	defb 0ffh
-spawn_af2b:
+door_list_af2b:
 	defb 000h,003h,048h,020h,004h,000h
 	defb 000h,004h,048h,0bfh,005h,001h
 	defb 001h,009h,082h,034h,001h,002h
@@ -2016,7 +2026,7 @@ spawn_af2b:
 	defb 007h,002h,040h,094h,001h,00fh
 	defb 008h,009h,022h,074h,004h,010h
 	defb 0ffh
-spawn_af92:
+door_list_af92:
 	defb 002h,001h,000h,064h,001h,000h
 	defb 007h,002h,0b8h,064h,001h,001h
 	defb 007h,001h,000h,064h,004h,002h
@@ -2028,21 +2038,21 @@ spawn_af92:
 	defb 021h,001h,080h,094h,003h,008h
 	defb 022h,001h,080h,024h,001h,009h
 	defb 0ffh
-spawn_afcf:
+door_list_afcf:
 	defb 004h,002h,0b8h,064h,004h,000h
 	defb 009h,009h,042h,064h,002h,001h
 	defb 00ch,009h,042h,044h,002h,002h
 	defb 0ffh
-spawn_afe2:
+door_list_afe2:
 	defb 000h,015h,002h,014h,006h,000h
 	defb 002h,002h,0b8h,014h,006h,001h
 	defb 009h,015h,002h,054h,005h,002h
 	defb 00ah,002h,0b8h,054h,005h,003h
 	defb 0ffh
-spawn_affb:
+door_list_affb:
 	defb 001h,00ah,01ah,050h,004h,000h
 	defb 0ffh
-spawn_b002:
+door_list_b002:
 	defb 000h,002h,0b8h,044h,006h,000h
 	defb 005h,011h,000h,060h,007h,001h
 	defb 00bh,008h,0b8h,060h,007h,002h
@@ -2058,29 +2068,29 @@ spawn_b002:
 	defb 016h,002h,030h,084h,001h,00ch
 	defb 017h,009h,042h,074h,008h,00dh
 	defb 0ffh
-spawn_b057:
+door_list_b057:
 	defb 001h,002h,0b8h,054h,004h,000h
 	defb 006h,001h,000h,044h,006h,001h
 	defb 008h,001h,040h,064h,007h,002h
 	defb 0ffh
-spawn_b06a:
+door_list_b06a:
 	defb 003h,001h,000h,064h,007h,000h
 	defb 004h,001h,080h,024h,004h,001h
 	defb 005h,001h,080h,084h,001h,002h
 	defb 006h,002h,0b8h,064h,007h,003h
 	defb 0ffh
-spawn_b083:
+door_list_b083:
 	defb 000h,001h,000h,064h,007h,000h
 	defb 001h,001h,080h,084h,006h,001h
 	defb 002h,002h,0b8h,064h,007h,002h
 	defb 002h,001h,080h,034h,003h,003h
 	defb 004h,001h,080h,024h,006h,004h
 	defb 0ffh
-spawn_b0a2:
+door_list_b0a2:
 	defb 003h,001h,000h,064h,0ffh,000h
 	defb 004h,002h,0b8h,064h,0ffh,001h
 	defb 0ffh
-spawn_b0af:
+door_list_b0af:
 	defb 000h,001h,020h,054h,003h,000h
 	defb 001h,001h,000h,034h,0ffh,001h
 	defb 001h,004h,040h,0bfh,0ffh,002h
@@ -2104,7 +2114,7 @@ spawn_b0af:
 	defb 00bh,002h,0b8h,024h,001h,014h
 	defb 00ch,002h,0b8h,044h,0ffh,015h
 	defb 0ffh
-spawn_b134:
+door_list_b134:
 	defb 003h,001h,000h,084h,0ffh,000h
 	defb 004h,002h,0b8h,084h,0ffh,001h
 	defb 004h,001h,000h,094h,009h,002h
@@ -2112,67 +2122,67 @@ spawn_b134:
 	defb 005h,00dh,010h,048h,000h,004h
 	defb 0ffh
 ; B153h. One word per pager_index: a list of door ids that door_flag_set matches. Bit 7 of an id makes the door flag FFh, otherwise 4. FFh ends a list.
-flag_ids_tab:
-	defw flag_ids_b180,flag_ids_b17b,flag_ids_b181,flag_ids_b188,flag_ids_b1a0,flag_ids_b1a7,flag_ids_b1c6,flag_ids_b180
-	defw flag_ids_b1cb,flag_ids_b1cf,flag_ids_b1d0,flag_ids_b1d9,flag_ids_b1dc,flag_ids_b1e1,flag_ids_b1e4,flag_ids_b1e6
-	defw flag_ids_b1e6,flag_ids_b1e6,flag_ids_b1ea,flag_ids_b1e7
-flag_ids_b17b:
+door_flag_lists:
+	defw door_flag_list_b180,door_flag_list_b17b,door_flag_list_b181,door_flag_list_b188,door_flag_list_b1a0,door_flag_list_b1a7,door_flag_list_b1c6,door_flag_list_b180
+	defw door_flag_list_b1cb,door_flag_list_b1cf,door_flag_list_b1d0,door_flag_list_b1d9,door_flag_list_b1dc,door_flag_list_b1e1,door_flag_list_b1e4,door_flag_list_b1e6
+	defw door_flag_list_b1e6,door_flag_list_b1e6,door_flag_list_b1ea,door_flag_list_b1e7
+door_flag_list_b17b:
 	defb 006h,007h,009h,00ah,00ch
-flag_ids_b180:
+door_flag_list_b180:
 	defb 0ffh
-flag_ids_b181:
+door_flag_list_b181:
 	defb 000h,081h,002h,003h,084h,005h,0ffh
-flag_ids_b188:
+door_flag_list_b188:
 	defb 084h,005h,088h,00ah,00dh,013h,094h,099h,09ah,01bh,09ch,09dh,09eh,09fh,0a0h,0a1h
 	defb 022h,023h,0a4h,0a5h,026h,028h,0adh,0ffh
-flag_ids_b1a0:
+door_flag_list_b1a0:
 	defb 00dh,00eh,014h,095h,017h,0a4h,0ffh
-flag_ids_b1a7:
+door_flag_list_b1a7:
 	defb 000h,001h,002h,003h,004h,005h,086h,007h,008h,009h,00ah,00bh,00ch,00dh,08eh,00fh
 	defb 010h,011h,012h,013h,014h,015h,016h,017h,018h,019h,01ah,09bh,01ch,01dh,0ffh
-flag_ids_b1c6:
+door_flag_list_b1c6:
 	defb 000h,001h,002h,003h,0ffh
-flag_ids_b1cb:
+door_flag_list_b1cb:
 	defb 080h,081h,082h,083h
-flag_ids_b1cf:
+door_flag_list_b1cf:
 	defb 0ffh
-flag_ids_b1d0:
+door_flag_list_b1d0:
 	defb 008h,089h,08bh,08ch,017h,098h,099h,09ah,0ffh
-flag_ids_b1d9:
+door_flag_list_b1d9:
 	defb 002h,003h,0ffh
-flag_ids_b1dc:
+door_flag_list_b1dc:
 	defb 001h,002h,004h,005h,0ffh
-flag_ids_b1e1:
+door_flag_list_b1e1:
 	defb 001h,005h,0ffh
-flag_ids_b1e4:
+door_flag_list_b1e4:
 	defb 080h,081h
-flag_ids_b1e6:
+door_flag_list_b1e6:
 	defb 0ffh
-flag_ids_b1e7:
+door_flag_list_b1e7:
 	defb 080h,081h,0ffh
-flag_ids_b1ea:
+door_flag_list_b1ea:
 	defb 080h,085h,086h,087h,089h,08ah,08ch,08dh,08eh,090h,091h,092h,094h,096h,097h,098h
 	defb 099h,09ah,09bh,09ch,09dh,0ffh
-; B200h. One word per gfx_id (1 to 39h): the door records for that gfx_id, in the same 6-byte layout as spawn_tab.
-spawn_gfx_tab:
-	defw spawn_b272,spawn_b279,spawn_b280,spawn_b287,spawn_b2ac,spawn_b2b3,spawn_b2c0,spawn_b2c7
-	defw spawn_b2ce,spawn_b2d5,spawn_b2dc,spawn_b2e3,spawn_b2f0,spawn_b2f7,spawn_b2fe,spawn_b311
-	defw spawn_b318,spawn_b31f,spawn_b326,spawn_b32d,spawn_b334,spawn_b33b,spawn_b342,spawn_b349
-	defw spawn_b356,spawn_b35d,spawn_b364,spawn_b36b,spawn_b372,spawn_b379,spawn_b380,spawn_b387
-	defw spawn_b38e,spawn_b395,spawn_b39c,spawn_b3a3,spawn_b3aa,spawn_b3b1,spawn_b3be,spawn_b3c5
-	defw spawn_b3cc,spawn_b3eb,spawn_b3f2,spawn_b3f9,spawn_b400,spawn_b413,spawn_b41a,spawn_b421
-	defw spawn_b428,spawn_b453,spawn_b45a,spawn_b461,spawn_b468,spawn_b46f,spawn_b476,spawn_b47d
-	defw spawn_b4ae
-spawn_b272:
+; B200h. One word per gfx_id (1 to 39h): the door records for that gfx_id, in the same 6-byte layout as door_lists_zone.
+door_lists_room:
+	defw door_list_b272,door_list_b279,door_list_b280,door_list_b287,door_list_b2ac,door_list_b2b3,door_list_b2c0,door_list_b2c7
+	defw door_list_b2ce,door_list_b2d5,door_list_b2dc,door_list_b2e3,door_list_b2f0,door_list_b2f7,door_list_b2fe,door_list_b311
+	defw door_list_b318,door_list_b31f,door_list_b326,door_list_b32d,door_list_b334,door_list_b33b,door_list_b342,door_list_b349
+	defw door_list_b356,door_list_b35d,door_list_b364,door_list_b36b,door_list_b372,door_list_b379,door_list_b380,door_list_b387
+	defw door_list_b38e,door_list_b395,door_list_b39c,door_list_b3a3,door_list_b3aa,door_list_b3b1,door_list_b3be,door_list_b3c5
+	defw door_list_b3cc,door_list_b3eb,door_list_b3f2,door_list_b3f9,door_list_b400,door_list_b413,door_list_b41a,door_list_b421
+	defw door_list_b428,door_list_b453,door_list_b45a,door_list_b461,door_list_b468,door_list_b46f,door_list_b476,door_list_b47d
+	defw door_list_b4ae
+door_list_b272:
 	defb 000h,004h,048h,09fh,003h,00dh
 	defb 0ffh
-spawn_b279:
+door_list_b279:
 	defb 000h,002h,0b8h,044h,000h,00eh
 	defb 0ffh
-spawn_b280:
+door_list_b280:
 	defb 000h,002h,098h,054h,006h,00fh
 	defb 0ffh
-spawn_b287:
+door_list_b287:
 	defb 000h,004h,048h,09fh,006h,010h
 	defb 001h,002h,098h,054h,003h,011h
 	defb 001h,003h,048h,020h,006h,012h
@@ -2180,151 +2190,151 @@ spawn_b287:
 	defb 001h,007h,026h,054h,003h,014h
 	defb 002h,003h,048h,020h,009h,015h
 	defb 0ffh
-spawn_b2ac:
+door_list_b2ac:
 	defb 000h,004h,048h,09fh,002h,003h
 	defb 0ffh
-spawn_b2b3:
+door_list_b2b3:
 	defb 000h,003h,048h,020h,001h,004h
 	defb 001h,003h,048h,020h,001h,005h
 	defb 0ffh
-spawn_b2c0:
+door_list_b2c0:
 	defb 000h,002h,098h,054h,001h,025h
 	defb 0ffh
-spawn_b2c7:
+door_list_b2c7:
 	defb 000h,002h,098h,054h,003h,026h
 	defb 0ffh
-spawn_b2ce:
+door_list_b2ce:
 	defb 000h,002h,098h,054h,004h,027h
 	defb 0ffh
-spawn_b2d5:
+door_list_b2d5:
 	defb 000h,002h,098h,054h,004h,028h
 	defb 0ffh
-spawn_b2dc:
+door_list_b2dc:
 	defb 000h,002h,098h,054h,004h,029h
 	defb 0ffh
-spawn_b2e3:
+door_list_b2e3:
 	defb 000h,002h,098h,054h,004h,02ah
 	defb 000h,001h,020h,054h,004h,02bh
 	defb 0ffh
-spawn_b2f0:
+door_list_b2f0:
 	defb 000h,002h,0b8h,054h,001h,02ch
 	defb 0ffh
-spawn_b2f7:
+door_list_b2f7:
 	defb 000h,003h,048h,020h,002h,02dh
 	defb 0ffh
-spawn_b2fe:
+door_list_b2fe:
 	defb 000h,002h,0b8h,044h,004h,01fh
 	defb 000h,003h,048h,000h,001h,020h
 	defb 000h,004h,048h,0bfh,001h,021h
 	defb 0ffh
-spawn_b311:
+door_list_b311:
 	defb 000h,003h,048h,020h,002h,022h
 	defb 0ffh
-spawn_b318:
+door_list_b318:
 	defb 000h,003h,048h,020h,001h,023h
 	defb 0ffh
-spawn_b31f:
+door_list_b31f:
 	defb 000h,002h,098h,064h,006h,024h
 	defb 0ffh
-spawn_b326:
+door_list_b326:
 	defb 000h,002h,098h,064h,006h,025h
 	defb 0ffh
-spawn_b32d:
+door_list_b32d:
 	defb 000h,002h,098h,064h,005h,026h
 	defb 0ffh
-spawn_b334:
+door_list_b334:
 	defb 000h,00eh,07ch,028h,000h,027h
 	defb 0ffh
-spawn_b33b:
+door_list_b33b:
 	defb 000h,00eh,07ch,028h,000h,028h
 	defb 0ffh
-spawn_b342:
+door_list_b342:
 	defb 000h,00eh,07ch,028h,000h,029h
 	defb 0ffh
-spawn_b349:
+door_list_b349:
 	defb 000h,002h,0b8h,064h,000h,01bh
 	defb 001h,002h,0b8h,064h,0ffh,01ch
 	defb 0ffh
-spawn_b356:
+door_list_b356:
 	defb 000h,002h,098h,054h,001h,012h
 	defb 0ffh
-spawn_b35d:
+door_list_b35d:
 	defb 000h,002h,098h,054h,004h,013h
 	defb 0ffh
-spawn_b364:
+door_list_b364:
 	defb 000h,002h,098h,054h,002h,014h
 	defb 0ffh
-spawn_b36b:
+door_list_b36b:
 	defb 000h,002h,098h,054h,004h,015h
 	defb 0ffh
-spawn_b372:
+door_list_b372:
 	defb 000h,003h,048h,020h,005h,016h
 	defb 0ffh
-spawn_b379:
+door_list_b379:
 	defb 000h,002h,098h,054h,003h,017h
 	defb 0ffh
-spawn_b380:
+door_list_b380:
 	defb 000h,002h,098h,054h,005h,018h
 	defb 0ffh
-spawn_b387:
+door_list_b387:
 	defb 000h,004h,048h,09fh,005h,019h
 	defb 0ffh
-spawn_b38e:
+door_list_b38e:
 	defb 000h,004h,048h,09fh,006h,01ah
 	defb 0ffh
-spawn_b395:
+door_list_b395:
 	defb 000h,002h,098h,054h,001h,01bh
 	defb 0ffh
-spawn_b39c:
+door_list_b39c:
 	defb 000h,001h,020h,054h,001h,01ch
 	defb 0ffh
-spawn_b3a3:
+door_list_b3a3:
 	defb 000h,002h,098h,054h,004h,01dh
 	defb 0ffh
-spawn_b3aa:
+door_list_b3aa:
 	defb 000h,004h,048h,09fh,005h,011h
 	defb 0ffh
-spawn_b3b1:
+door_list_b3b1:
 	defb 000h,002h,0b8h,054h,003h,00ah
 	defb 001h,002h,0b8h,054h,001h,00bh
 	defb 0ffh
-spawn_b3be:
+door_list_b3be:
 	defb 000h,002h,098h,054h,003h,00ch
 	defb 0ffh
-spawn_b3c5:
+door_list_b3c5:
 	defb 000h,002h,098h,054h,002h,00dh
 	defb 0ffh
-spawn_b3cc:
+door_list_b3cc:
 	defb 000h,002h,0b8h,074h,002h,003h
 	defb 000h,004h,068h,0bfh,003h,004h
 	defb 000h,001h,000h,054h,001h,005h
 	defb 001h,003h,068h,000h,003h,006h
 	defb 002h,002h,0b8h,054h,001h,007h
 	defb 0ffh
-spawn_b3eb:
+door_list_b3eb:
 	defb 000h,002h,0b8h,054h,002h,008h
 	defb 0ffh
-spawn_b3f2:
+door_list_b3f2:
 	defb 000h,002h,098h,054h,001h,016h
 	defb 0ffh
-spawn_b3f9:
+door_list_b3f9:
 	defb 000h,002h,098h,054h,002h,017h
 	defb 0ffh
-spawn_b400:
+door_list_b400:
 	defb 000h,002h,0b8h,054h,008h,018h
 	defb 001h,003h,048h,000h,004h,019h
 	defb 001h,001h,000h,054h,001h,01ah
 	defb 0ffh
-spawn_b413:
+door_list_b413:
 	defb 000h,002h,0b8h,054h,008h,01bh
 	defb 0ffh
-spawn_b41a:
+door_list_b41a:
 	defb 000h,002h,098h,054h,004h,01ch
 	defb 0ffh
-spawn_b421:
+door_list_b421:
 	defb 000h,002h,098h,054h,008h,015h
 	defb 0ffh
-spawn_b428:
+door_list_b428:
 	defb 000h,002h,0b8h,054h,008h,00eh
 	defb 000h,001h,000h,054h,008h,00fh
 	defb 001h,004h,060h,0bfh,006h,010h
@@ -2333,25 +2343,25 @@ spawn_b428:
 	defb 002h,004h,060h,0bfh,007h,013h
 	defb 003h,003h,060h,000h,007h,014h
 	defb 0ffh
-spawn_b453:
+door_list_b453:
 	defb 000h,002h,0b8h,054h,007h,003h
 	defb 0ffh
-spawn_b45a:
+door_list_b45a:
 	defb 000h,002h,098h,054h,004h,004h
 	defb 0ffh
-spawn_b461:
+door_list_b461:
 	defb 000h,002h,098h,054h,001h,005h
 	defb 0ffh
-spawn_b468:
+door_list_b468:
 	defb 000h,002h,098h,054h,006h,005h
 	defb 0ffh
-spawn_b46f:
+door_list_b46f:
 	defb 000h,002h,098h,054h,003h,006h
 	defb 0ffh
-spawn_b476:
+door_list_b476:
 	defb 000h,002h,098h,054h,006h,007h
 	defb 0ffh
-spawn_b47d:
+door_list_b47d:
 	defb 000h,002h,0b8h,024h,005h,016h
 	defb 000h,002h,0b8h,084h,000h,017h
 	defb 000h,001h,000h,024h,002h,018h
@@ -2361,18 +2371,18 @@ spawn_b47d:
 	defb 001h,001h,000h,024h,004h,01ch
 	defb 001h,001h,000h,084h,001h,01dh
 	defb 0ffh
-spawn_b4ae:
+door_list_b4ae:
 	defb 000h,014h,098h,028h,000h,005h
 	defb 0ffh
 ; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new zone or room. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to entry_door and, through door_flag_set, to the door flags.
-scene_tab:
-	defw scene_b4dd,scene_b4e1,scene_b524,scene_b537,scene_b5c8,scene_b647,scene_b6a2,scene_b6cd
-	defw scene_b6e9,scene_b6f6,scene_b6fa,scene_b752,scene_b75f,scene_b772,scene_b78b,scene_b523
-	defw scene_b523,scene_b523,scene_b792,scene_b7ed
-scene_b4dd:
+door_targets:
+	defw door_targets_b4dd,door_targets_b4e1,door_targets_b524,door_targets_b537,door_targets_b5c8,door_targets_b647,door_targets_b6a2,door_targets_b6cd
+	defw door_targets_b6e9,door_targets_b6f6,door_targets_b6fa,door_targets_b752,door_targets_b75f,door_targets_b772,door_targets_b78b,door_targets_b523
+	defw door_targets_b523,door_targets_b523,door_targets_b792,door_targets_b7ed
+door_targets_b4dd:
 	defb 001h,017h,000h
 	defb 0ffh
-scene_b4e1:
+door_targets_b4e1:
 	defb 000h,047h,000h
 	defb 001h,029h,004h
 	defb 041h,017h,00dh
@@ -2395,9 +2405,9 @@ scene_b4e1:
 	defb 0c4h,018h,015h
 	defb 081h,057h,00bh
 	defb 0c4h,017h,013h
-scene_b523:
+door_targets_b523:
 	defb 0ffh
-scene_b524:
+door_targets_b524:
 	defb 045h,017h,003h
 	defb 046h,017h,004h
 	defb 046h,027h,005h
@@ -2405,7 +2415,7 @@ scene_b524:
 	defb 082h,038h,001h
 	defb 082h,048h,002h
 	defb 0ffh
-scene_b537:
+door_targets_b537:
 	defb 003h,018h,002h
 	defb 003h,018h,003h
 	defb 003h,017h,000h
@@ -2455,7 +2465,7 @@ scene_b537:
 	defb 003h,049h,02fh
 	defb 003h,039h,02eh
 	defb 0ffh
-scene_b5c8:
+door_targets_b5c8:
 	defb 004h,025h,005h
 	defb 004h,016h,002h
 	defb 004h,015h,001h
@@ -2499,7 +2509,7 @@ scene_b5c8:
 	defb 084h,057h,019h
 	defb 084h,057h,01ah
 	defb 0ffh
-scene_b647:
+door_targets_b647:
 	defb 065h,017h,011h
 	defb 005h,027h,003h
 	defb 059h,017h,012h
@@ -2531,7 +2541,7 @@ scene_b647:
 	defb 085h,047h,00fh
 	defb 085h,048h,010h
 	defb 0ffh
-scene_b6a2:
+door_targets_b6a2:
 	defb 006h,037h,001h
 	defb 006h,027h,000h
 	defb 006h,047h,003h
@@ -2547,7 +2557,7 @@ scene_b6a2:
 	defb 086h,0b6h,006h
 	defb 086h,0b6h,007h
 	defb 0ffh
-scene_b6cd:
+door_targets_b6cd:
 	defb 001h,059h,00ch
 	defb 069h,017h,003h
 	defb 06ah,017h,008h
@@ -2558,16 +2568,16 @@ scene_b6cd:
 	defb 0e9h,017h,005h
 	defb 087h,045h,002h
 	defb 0ffh
-scene_b6e9:
+door_targets_b6e9:
 	defb 008h,027h,001h
 	defb 008h,017h,000h
 	defb 008h,067h,003h
 	defb 008h,057h,002h
 	defb 0ffh
-scene_b6f6:
+door_targets_b6f6:
 	defb 00bh,027h,000h
 	defb 0ffh
-scene_b6fa:
+door_targets_b6fa:
 	defb 00bh,046h,001h
 	defb 00ah,044h,002h
 	defb 00ah,034h,001h
@@ -2598,13 +2608,13 @@ scene_b6fa:
 	defb 08ah,069h,00dh
 	defb 08ah,05ah,00ah
 	defb 0ffh
-scene_b752:
+door_targets_b752:
 	defb 009h,017h,000h
 	defb 00ah,016h,000h
 	defb 072h,017h,003h
 	defb 08bh,048h,002h
 	defb 0ffh
-scene_b75f:
+door_targets_b75f:
 	defb 00ch,046h,003h
 	defb 073h,017h,004h
 	defb 074h,017h,005h
@@ -2612,7 +2622,7 @@ scene_b75f:
 	defb 08ch,037h,001h
 	defb 08ch,038h,002h
 	defb 0ffh
-scene_b772:
+door_targets_b772:
 	defb 00dh,046h,002h
 	defb 075h,017h,005h
 	defb 00dh,036h,000h
@@ -2622,11 +2632,11 @@ scene_b772:
 	defb 08dh,046h,003h
 	defb 08dh,048h,004h
 	defb 0ffh
-scene_b78b:
+door_targets_b78b:
 	defb 00eh,036h,001h
 	defb 00eh,026h,000h
 	defb 0ffh
-scene_b792:
+door_targets_b792:
 	defb 012h,029h,006h
 	defb 012h,037h,00bh
 	defb 012h,028h,003h
@@ -2658,7 +2668,7 @@ scene_b792:
 	defb 092h,047h,012h
 	defb 092h,048h,014h
 	defb 0ffh
-scene_b7ed:
+door_targets_b7ed:
 	defb 013h,038h,001h
 	defb 013h,028h,000h
 	defb 013h,048h,003h

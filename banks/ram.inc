@@ -554,7 +554,9 @@ actors:              equ 0xCE00  ; 18h slots of 40h, the guards and people
 beam_actors:         equ 0xD300  ; 4 slots of 40h that spawn_go fills: the guards an alert sends
 actor_flags:         equ 0xD400  ; 16h bytes, one per sprite pair slot from sprite_attr+28h: 1 while an actor or a shot holds it
 enemy_shots:         equ 0xD460  ; 6 slots of 10h
-doors:               equ 0xD500  ; 8 slots of 10h
+doors:               equ 0xD500  ; 8 slots, struct door, in the order of the screen's door list
+door_flags:          equ 0xD580  ; 80h bytes, one per door of the zone, by door.id. 0 shut, FFh open until the zone is entered again,
+                                 ; else open for that many screen changes, less the one he makes through it
 weapon_recs:         equ 0xD600  ; 14 records of 4: owned, then the BCD count
 equip_recs:          equ 0xD638  ; 35 records of 4, the same
 pins:                equ 0xD7C0  ; 4 slots of 4, the items on this screen

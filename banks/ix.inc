@@ -323,3 +323,24 @@ owned       BLOCK 006h ; a bit for each of 30h items
 count       BLOCK 030h ; item.count of each
 hundreds    BLOCK 018h ; item.count_hi, two items a byte
     ENDS
+
+; doors, 8 slots. doors_load fills one from each 6-byte record of this screen.
+; kind picks the picture, the size and the way he walks: 1 up, 2 down, 3 left, 4 right,
+; 5, 7, 11h and 12h up through two halves, 6 and 8 the same down, 0Bh and 0Ch the men's
+; and the women's toilet, 0Dh up with no sliding, 0Eh and 14h back down out of such a
+; room. 9, 0Ah, 13h and 15h work as 1, 0Fh and 10h as 2. 0 is an empty slot.
+; state: 0 shut, 1 opening, 2 open, 3 he goes through, 4 shutting (0Bh, 0Ch and 13h).
+    STRUCT door
+kind        BYTE
+state       BYTE
+pos_y       BYTE
+pos_x       BYTE
+card        BYTE     ; 0 needs none, 1 to 9 that card, FFh none will do
+id          BYTE     ; within the zone, rooms included. Indexes door_flags and door_targets
+slide       BYTE     ; how far it has slid
+height      BYTE     ; from door_sizes
+width       BYTE
+open_now    BYTE     ; 1 from outside: it opens by itself, whatever the card
+shut_wait   BYTE     ; frames open before it shuts, from 14h
+field_0b    BLOCK 5
+    ENDS

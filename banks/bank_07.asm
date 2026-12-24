@@ -3785,7 +3785,7 @@ scan_all:
 	jr c,pop_ix
 	call try_38
 	jr c,pop_ix
-	call scan_d5
+	call hits_door
 	jr c,pop_ix
 	call pg_134
 	jr c,pop_ix
@@ -4015,41 +4015,41 @@ nxt_83:
 	exx
 	and a
 	ret
-; BC95h. Walks the eight slots at D500h. Carry when one hits the box.
-scan_d5:
+; BC95h. Carry when the box hits one of the doors.
+hits_door:
 	ld ix,doors
 	ld b,008h
-n_d5:
-	ld a,(ix+000h)
+hits_door_next:
+	ld a,(ix+door.kind)
 	or a
-	jr z,sk_d5
+	jr z,hits_door_skip
 	exx
-	ld a,(ix+008h)
+	ld a,(ix+door.width)
 	rra
 	and 07fh
 	ld d,a
-	add a,(ix+003h)
+	add a,(ix+door.pos_x)
 	ld h,a
-	call y_08
+	call door_reach_y
 	ld e,a
-	add a,(ix+002h)
+	add a,(ix+door.pos_y)
 	ld l,a
 	exx
 	call box_hit
 	ret c
-sk_d5:
+hits_door_skip:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz n_d5
+	djnz hits_door_next
 	and a
 	ret
-; BCC5h. When byte 8 is 8, A is byte 7 plus 12h. Otherwise A is byte 7.
-y_08:
-	ld a,(ix+008h)
+; BCC5h. The height of a door, 12h more for the narrow ones at the sides.
+door_reach_y:
+	ld a,(ix+door.width)
 	cp 008h
-	ld a,(ix+007h)
+	ld a,(ix+door.height)
 	ret nz
 	add a,012h
 	ret

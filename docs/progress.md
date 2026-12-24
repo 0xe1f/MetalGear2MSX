@@ -75,7 +75,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `draw_00` draws the `draw_60` cell list at VRAM high byte `00h`.
 - `tile_lmmm3` copies one 8 by 8 tile from page 3 with a transparent `lmmm`.
 - `show_frame` fills the frame interior with `EEh` and draws the frame.
-- `step_d500` reloads the 8 slots at `D500h` and steps each one.
+- `doors_redraw` reloads the 8 slots at `doors` (`D500h`) and steps each one.
 - `gfx_idx` pages bank `38` and splits the `gfx_id` byte at `0BE63h` into `idx0` and `idx1`.
 - `show_list` clears an 8 by 8 at (0, `E0h`) on page 2 and draws the selected `6E4Dh` records.
 - `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `bosses` (`D800h`), `enemy_shots` (`D460h`), `shots` (`CB80h`), `CC00h`), `mark` (`DF80h`), and `f800rec` (walked from `BF0Ah`).
@@ -336,6 +336,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 47 direct operands and 227 pointer loads. The `C3xxh` to `C7xxh`, `CAxxh`, `CBxxh`, `D4xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next pages worth naming are `D5xxh`, `CD` to `CFxxh` and `D0` to `D3xxh` (scattered uses). Part of every count is VRAM positions that only look like RAM addresses.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 27 direct operands and 212 pointer loads. The `C3xxh` to `C7xxh`, `CAxxh`, `CBxxh`, `D4xxh`, `D5xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next pages worth naming are `CD` to `D3xxh` (single bytes inside the actor slots) and `DC` to `DExxh`. Part of every count is VRAM positions that only look like RAM addresses.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

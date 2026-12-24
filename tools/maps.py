@@ -522,7 +522,7 @@ def load_list(rom, ptr):
 
 
 def room_ids(rom, pager):
-    """gfx ids entered from this zone. scene_tab kind 01h, first time each id appears."""
+    """gfx ids entered from this zone. door_targets kind 01h, first time each id appears."""
     ptr = rom.word(0x0F, 0xA000, SCENE_TAB + 2 * pager)
     seen = []
     while True:

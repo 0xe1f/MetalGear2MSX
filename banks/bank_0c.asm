@@ -1506,7 +1506,8 @@ rec_65:
 	ld bc,00040h
 	add ix,bc
 	jr rec_65
-; 6AD4h. When anthem_run is clear and the counters allow it, arms the actor at D340h with kind 0Bh.
+; 6AD4h. On Zanzibar 4F screen 09h, with no alert and no anthem, opens the door when
+; desert_guard_wait has run out, and 4 frames later kind_guard_desert comes through it.
 arm_0b:
 	ld a,(anthem_run)
 	and a
@@ -1527,7 +1528,7 @@ arm_0b:
 	dec (hl)
 	ret nz
 	ld a,001h
-	ld (0d509h),a
+	ld (doors+door.open_now),a
 	ld a,004h
 	ld (desert_guard_arm),a
 	ld hl,0d340h

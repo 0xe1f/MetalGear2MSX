@@ -2303,14 +2303,15 @@ go_7:
 	defw h7_b
 	defw h7_c
 	defw holly_handgun_give
-; B0D9h. Stores 1 at D509h and advances scene_step.
+; B0D9h. Opens the door for the one who walks in. Goes to the next step.
 h7_0:
 	ld a,001h
-	ld (0d509h),a
+	ld (doors+door.open_now),a
 	jr inc_7
-; B0E0h. D501h must be 2. Every eighth tick flips walker_frame and counts walker_y down.
+; B0E0h. Waits until it is open. Then every eighth tick flips walker_frame and counts
+; walker_y down.
 h7_1:
-	ld a,(0d501h)
+	ld a,(doors+door.state)
 	cp 002h
 	ret nz
 	ld a,(tick)
@@ -2448,7 +2449,8 @@ h7_8:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+44
 	jp scene_talk
-; B1E4h. Calls portrait_clear_09 with 0 and 1, stores 1 at incoming_call, and wipes the frame.
+; B1E4h. Ends the scene: the two portraits go, the door is shut again (its flag is 15h),
+; and the codec opens with a call coming in.
 h7_9:
 	xor a
 	call portrait_clear_09
@@ -2461,8 +2463,8 @@ h7_9:
 	call radio_open
 	xor a
 	ld (alert_sting_over),a
-	ld (0d501h),a
-	ld (0d595h),a
+	ld (doors+door.state),a
+	ld (door_flags+015h),a
 	ld a,004h
 	ld (seq_id),a
 	jp inc_7

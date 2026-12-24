@@ -3135,8 +3135,9 @@ none_z:
 or_clr:
 	or a
 	ret
-; B931h. Returns carry when IX is below D300h. When phase is set, returns carry if a D500h slot in state 2 overlaps IX.
-near_50:
+; B931h. Carry when phase is set and the guard at IX is in an open door. Only
+; for the four actors from beam_actors on.
+guard_at_open_door:
 	push ix
 	pop hl
 	ld de,beam_actors
@@ -3148,45 +3149,45 @@ near_50:
 	ret z
 	ld iy,doors
 	ld b,008h
-d5_n:
-	ld a,(iy+000h)
+guard_door_next:
+	ld a,(iy+door.kind)
 	and a
-	jr z,d5_nx
-	ld a,(iy+001h)
+	jr z,guard_door_skip
+	ld a,(iy+door.state)
 	cp 002h
-	jr nz,d5_nx
-	ld d,(iy+003h)
-	ld e,(iy+002h)
-	call hit_d5
+	jr nz,guard_door_skip
+	ld d,(iy+door.pos_x)
+	ld e,(iy+door.pos_y)
+	call guard_door_hit
 	ret c
-d5_nx:
+guard_door_skip:
 	ld de,00010h
 	add iy,de
-	djnz d5_n
+	djnz guard_door_next
 	or a
 	ret
-; B967h. The slot kind selects a byte from idx_d5. Kind 1 reads the first byte. That byte picks the overlap test.
-hit_d5:
-	ld a,(iy+000h)
-	ld hl,idx_d5-1
+; B967h. guard_door_tests picks the test by the kind.
+guard_door_hit:
+	ld a,(iy+door.kind)
+	ld hl,guard_door_tests-1
 	call add_hl_a
 	ld a,(hl)
 	call dispatch_a
 	defw hit_y0, hit_x4, hit_x18, hit_d12
-idx_d5:
+guard_door_tests:
 	defb 000h, 001h, 002h, 003h, 000h, 001h, 000h, 001h
 	defb 000h, 000h, 000h, 000h, 000h, 001h, 001h, 001h
 	defb 000h, 000h, 000h, 001h, 000h
 ; B991h. Returns carry when IX is within 8 pixels in X and within 20h in Y of the slot, after the slot's bytes 7 and 8.
 hit_y0:
 	ld a,e
-	add a,(iy+007h)
+	add a,(iy+door.height)
 	sub (ix+003h)
 	cp 008h
 	ret nc
 y_20:
 	ld a,d
-	add a,(iy+008h)
+	add a,(iy+door.width)
 	sub (ix+005h)
 	cp 020h
 	ret
