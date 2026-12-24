@@ -1929,7 +1929,7 @@ disk_err_handler:
 	call ENASLT
 	call bank_0c.disk_leave
 	ld a,001h
-	ld (0c396h),a
+	ld (disk_error),a
 	ld a,(cart_slot_id)
 	ld h,040h
 	call ENASLT
@@ -1973,13 +1973,13 @@ msg_draw:
 	ld a,(disk_keyi)
 	ld (H_KEYI),a
 	ld a,002h
-	ld (0c3a1h),a
+	ld (menu_result),a
 	ld sp,(disk_sp)
 	ret
 ; ADBCh. The same kind of vector for break_handler. No code stores it, so the handler never runs.
 break_ptr:
 	defw break_handler
-; ADBEh. Swaps the page back and spins C39Ah, restores the slot, SP and FD9Ah, and returns.
+; ADBEh. Swaps the page back, waits for the motor, restores the slot, SP and H_KEYI, and returns.
 break_handler:
 	call bank_0c.disk_leave
 	ld a,(cart_slot_id)
@@ -2367,7 +2367,7 @@ vdp_regs:
 	defb 008h,008h,009h,080h,00bh,001h,013h,0b4h
 ; B0ADh. Samples the joystick into input and the function keys into func.
 poll_in:
-	call rows_805
+	call password_keys
 	call joy_or
 	call edge_st
 	call fn_bits
@@ -2460,16 +2460,18 @@ fn_bits:
 	or e
 	and 03fh
 	ret
-; B129h. When the word at game_mode is 0805h, scans SNSMAT rows 0 through 5 into C7D0h and the rising bits into C7E0h.
-rows_805:
+; B129h. Reads keyboard rows 0 to 5, for the password. Only in mode 5 step 8, the save
+; menu of a running game. The continue menu opens the same menu in mode 6 step 3, so
+; there LOAD, PASSWORD takes spaces and nothing else.
+password_keys:
 	ld hl,(game_mode)
 	ld de,00805h
 	call DCOMPR
 	ret nz
-	ld hl,0c7d0h
-	ld de,0c7e0h
+	ld hl,kana_held
+	ld de,kana_edge
 	ld b,006h
-row_n:
+password_keys_row:
 	ld a,b
 	sub 006h
 	neg
@@ -2482,7 +2484,7 @@ row_n:
 	ld (de),a
 	inc hl
 	inc de
-	djnz row_n
+	djnz password_keys_row
 	ret
 ; B14Eh. Dispatches on (ix+0) minus 1. Eleven handlers.
 boss_story:

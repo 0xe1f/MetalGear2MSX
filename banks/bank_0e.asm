@@ -3348,108 +3348,112 @@ wait_anthem:
 	ld a,b
 	or c
 	ret
-; BA98h. Clears E900h and the C7C0h block, packs the C800h bytes into E900h, and copies the packed rows to C900h.
-code_pack:
+; BA98h. Makes the password of checkpoint: squeezes it, adds the seed, puts seed, sum
+; and length in front, and cuts the bits into characters of 6, high bit first.
+password_make:
 	ld hl,unpack_buf
 	ld bc,004ffh
 	call fill_byte
-	ld hl,0c7c0h
+	ld hl,password_len
 	ld bc,0023fh
 	call fill_byte
 	ld a,(tick)
-	ld (0c7c1h),a
-	call pack_rl
+	ld (password_seed),a
+	call checkpoint_squeeze
 	ld hl,(scratch+5)
-	ld de,0c804h
+	ld de,password_body
 	or a
 	sbc hl,de
 	ld a,l
 	inc a
-	ld (0c7c0h),a
-	call put_sum
-	ld hl,0c800h
-	ld a,(0c7c1h)
+	ld (password_len),a
+	call password_sum_store
+	ld hl,password_bin
+	ld a,(password_seed)
 	ld (hl),a
 	inc hl
-	ld de,(0c7c2h)
+	ld de,(password_sum)
 	ld (hl),d
 	inc hl
 	ld (hl),e
 	inc hl
-	ld a,(0c7c0h)
+	ld a,(password_len)
 	ld (hl),a
-	call add_c8
-	ld a,(0c7c0h)
+	call password_scramble
+	ld a,(password_len)
 	add a,004h
 	ld c,a
-	ld de,0c800h
+	ld de,password_bin
 	ld hl,unpack_buf
-bit_8:
+make_bits_byte:
 	ld b,008h
 	ld a,(de)
-rl_n:
+make_bits_bit:
 	rl a
 	rl (hl)
 	inc hl
-	djnz rl_n
+	djnz make_bits_bit
 	inc de
 	dec c
-	jr nz,bit_8
+	jr nz,make_bits_byte
 	ld (hl),0ffh
 	ld de,unpack_buf
-	ld hl,0c900h
-row_6:
+	ld hl,password_chars
+make_char:
 	ld b,006h
-rr_n:
+make_char_bit:
 	ld a,(de)
 	inc a
-	jr z,pad_z
+	jr z,make_char_end
 	ld a,(de)
 	rra
 	rl (hl)
 	inc de
-	djnz rr_n
+	djnz make_char_bit
 	inc hl
-	jr row_6
-pad_z:
+	jr make_char
+make_char_end:
 	ld a,b
 	cp 006h
-	jr z,put_ff
-pad_n:
+	jr z,make_done
+make_char_pad:
 	or a
 	rl (hl)
-	djnz pad_n
+	djnz make_char_pad
 	inc hl
-put_ff:
+make_done:
 	ld (hl),0ffh
-	jp walk_c9
-; BB1Dh. Adds the saved tick and eight times the remaining count into each byte at C804h.
-add_c8:
-	ld hl,0c804h
-	ld a,(0c7c0h)
+	jp password_draw
+; BB1Dh. Adds the seed to each byte of the body, and 8 times the bytes left, itself
+; included.
+password_scramble:
+	ld hl,password_body
+	ld a,(password_len)
 	ld b,a
-add_n:
+scramble_byte:
 	ld a,b
 	add a,a
 	add a,a
 	add a,a
 	ld c,a
-	ld a,(0c7c1h)
+	ld a,(password_seed)
 	add a,c
 	add a,(hl)
 	ld (hl),a
 	inc hl
-	djnz add_n
+	djnz scramble_byte
 	ret
-; BB33h. Stores the sum_c8 word at C7C2h.
-put_sum:
-	call sum_c8
-	ld (0c7c2h),hl
+; BB33h. password_sum is the sum of the body.
+password_sum_store:
+	call password_sum_of
+	ld (password_sum),hl
 	ret
-; BB3Ah. Returns a checksum of the C804h bytes in HL.
-sum_c8:
-	ld hl,0c804h
-	ld a,(0c7c0h)
+; BB3Ah. D adds up every byte, then every second one from byte 0 again. E adds up every
+; third and every fourth, both from byte 1. Those two can reach one byte past the body,
+; a 0. HL is DE.
+password_sum_of:
+	ld hl,password_body
+	ld a,(password_len)
 	ld b,a
 	push hl
 	push bc
@@ -3507,20 +3511,20 @@ sum3e:
 	ld e,a
 	ex de,hl
 	ret
-nib_l:
+password_up:
 	ld a,(hl)
 	sub 010h
-	jr nc,put_hl
+	jr nc,password_cursor_set
 	add a,0b0h
-	jr put_hl
-nib_r:
+	jr password_cursor_set
+password_down:
 	ld a,(hl)
 	add a,010h
 	cp 0b0h
-	jr c,put_hl
+	jr c,password_cursor_set
 	sub 0b0h
-	jr put_hl
-nib_d:
+	jr password_cursor_set
+password_left:
 	ld a,(hl)
 	ld c,a
 	and 0f0h
@@ -3529,8 +3533,8 @@ nib_d:
 	dec a
 	and 00fh
 	or b
-	jr put_hl
-nib_u:
+	jr password_cursor_set
+password_right:
 	ld a,(hl)
 	ld c,a
 	and 0f0h
@@ -3539,29 +3543,30 @@ nib_u:
 	inc a
 	and 00fh
 	or b
-put_hl:
+password_cursor_set:
 	ld (hl),a
-; BBA7h. Draws 0Bh bars from (12h, 44h) and the marker for the byte at C7C4h.
-bars_b:
+; BBA7h. Draws the eleven lines and the cursor.
+password_grid:
 	ld d,00bh
 	ld hl,01244h
 	ld bc,09c09h
-bar_n:
+password_grid_line:
 	ld a,(vram_page)
 	call hline
 	ld a,l
 	add a,00ch
 	ld l,a
 	dec d
-	jr nz,bar_n
+	jr nz,password_grid_line
 	ld de,04412h
-	ld a,(0c7c4h)
-	call xy_nib
+	ld a,(password_cursor)
+	call password_cell_xy
 	ld bc,0080ah
 	ld a,(vram_page)
 	jp line_x
-; BBCEh. Turns the byte in A into a point. D and E are the base. The high nibble sets X and the low nibbles set Y.
-xy_nib:
+; BBCEh. The point of cell A, from DE. Lines are 0Ch apart, columns 9, with a gap after
+; every fourth.
+password_cell_xy:
 	ld c,a
 	and 0f0h
 	rrca
@@ -3589,135 +3594,138 @@ xy_nib:
 	add a,e
 	ld h,a
 	ret
-; BBECh. Steps the byte at C7C4h from input_edge. Return in func_edge redraws through keep_40, then pick_7e chooses the tile.
-step_c7:
-	ld hl,0c7c4h
+; BBECh. Moves the cursor or types a character. Space types a blank, and RETURN
+; checks the password. FFh from password_key is the voiced mark: ka to to and ha to ho
+; before the cursor become ga to do and ba to bo.
+password_step:
+	ld hl,password_cursor
 	ld a,(input_edge)
 	rra
-	jr c,nib_l
+	jr c,password_up
 	rra
-	jr c,nib_r
+	jr c,password_down
 	rra
-	jr c,nib_d
+	jr c,password_left
 	rra
-	jr c,nib_u
+	jr c,password_right
 	rra
-	jr c,b_78
+	jr c,password_space
 	ld a,(func_edge)
 	and 020h
-	jp nz,keep_40
-	call pick_7e
+	jp nz,password_check
+	call password_key
 	and a
 	ret z
-	ld hl,0c7c4h
-	ld de,0c900h
+	ld hl,password_cursor
+	ld de,password_chars
 	ld b,a
 	inc a
-	jr nz,put_b
+	jr nz,password_char_put
 	ld a,(hl)
 	dec a
 	cp 0ffh
-	jr nz,dec_af
+	jr nz,password_mark_prev
 	ld a,0afh
-dec_af:
+password_mark_prev:
 	call add_de_a
 	ld a,(de)
 	ld c,a
 	sub 005h
 	cp 00fh
-	jr nc,sub_19
+	jr nc,password_half_mark
 	ld a,04eh
-	jr add_b
-sub_19:
+	jr password_mark_put
+password_half_mark:
 	ld a,c
 	sub 019h
 	cp 005h
 	ret nc
 	ld a,049h
-add_b:
+password_mark_put:
 	add a,c
 	ld b,a
 	dec (hl)
 	ld a,(hl)
 	cp 0ffh
-	jr nz,put_b
+	jr nz,password_char_put
 	ld (hl),0afh
-	jr put_b
-b_78:
+	jr password_char_put
+password_space:
 	ld b,078h
-put_b:
+password_char_put:
 	ld a,(hl)
 	push af
 	inc (hl)
 	ld a,(hl)
 	cp 0b0h
-	jr c,wrap_0
+	jr c,password_char_store
 	ld (hl),000h
-wrap_0:
+password_char_store:
 	pop af
-	ld hl,0c900h
+	ld hl,password_chars
 	call add_hl_a
 	ld a,b
 	cp 051h
-	jr c,sub_2
+	jr c,password_char_id
 	sub 002h
-sub_2:
+password_char_id:
 	sub 025h
 	ld (hl),a
-	call bars_b
+	call password_grid
 	ld de,03c12h
-	ld a,(0c7c4h)
+	ld a,(password_cursor)
 	dec a
 	cp 0ffh
-	jr nz,y_af
+	jr nz,password_char_draw
 	ld a,0afh
-y_af:
+password_char_draw:
 	push af
-	call xy_nib
+	call password_cell_xy
 	ex de,hl
 	pop af
-	ld hl,0c900h
+	ld hl,password_chars
 	call add_hl_a
-	jp tile_c9
-; BC7Fh. Draws each C900h byte as an 8 by 8 tile. FFh ends the list, and the column wraps every 10h entries.
-walk_c9:
-	ld hl,0c900h
+	jp password_tile
+; BC7Fh. Draws the characters, 10h a line, up to the FFh.
+password_draw:
+	ld hl,password_chars
 	ld c,000h
 	ld de,0123ch
-cell_n:
+password_draw_char:
 	ld a,(hl)
 	inc a
 	ret z
 	push bc
 	push de
 	push hl
-	call tile_c9
+	call password_tile
 	pop hl
 	pop de
 	pop bc
 	inc c
 	ld a,c
 	cp 010h
-	jr nc,row_10
+	jr nc,password_draw_line
 	and 003h
 	ld a,009h
-	jr nz,d_9
+	jr nz,password_draw_gap
 	ld a,00dh
-d_9:
+password_draw_gap:
 	add a,d
 	ld d,a
-	jr next_c
-row_10:
+	jr password_draw_next
+password_draw_line:
 	ld c,000h
 	ld d,012h
 	ld a,e
 	add a,00ch
 	ld e,a
-next_c:
+password_draw_next:
 	inc hl
-	jr cell_n
-; BCB0h. Copies an 8 by 8 from (50h, 60h), then the tile id plus 25h from page 3. vram_page selects the logical operation.
-tile_c9:
+	jr password_draw_char
+; BCB0h. Draws a character: clears the cell, then copies the hiragana at 25h plus the
+; character, two further from 51h on.
+password_tile:
 	push hl
 	push de
 	ld hl,05060h
@@ -3725,188 +3733,193 @@ tile_c9:
 	ld a,(vram_page)
 	and a
 	ld a,0c0h
-	jr z,op_d0
+	jr z,password_tile_op
 	ld a,0d0h
-op_d0:
+password_tile_op:
 	call lmmm
 	pop de
 	pop hl
 	ld a,(hl)
 	add a,025h
 	cp 051h
-	jr c,id_51
+	jr c,password_tile_id
 	add a,002h
-id_51:
+password_tile_id:
 	jp lmmm8_page3
-; BCD3h. Keeps the C900h bytes that are below 40h. When the packed form still matches, unpacks C804h to C700h. Otherwise draws the failure list.
-keep_40:
-	call len_c9
-	jr c,show_3f
-	ld de,0c900h
+; BCD3h. Drops the spaces, turns the characters back into bytes, and takes the seed off.
+; If the sum fits, unpacks the body into checkpoint. Fewer than 4 characters are wrong
+; at once.
+password_check:
+	call password_length
+	jr c,password_wrong
+	ld de,password_chars
 	ld hl,unpack_buf
 	ld c,000h
-keep_n:
+password_keep_char:
 	ld a,(de)
 	inc a
-	jr z,kept
+	jr z,password_packed
 	ld a,(de)
 	cp 040h
-	jr nc,skip_n
+	jr nc,password_keep_next
 	ld (hl),a
 	inc hl
 	inc c
-skip_n:
+password_keep_next:
 	inc de
-	jr keep_n
-kept:
+	jr password_keep_char
+password_packed:
 	ld (hl),0ffh
 	inc c
 	ld b,000h
 	ld hl,unpack_buf
-	ld de,0c900h
+	ld de,password_chars
 	ldir
 	ld hl,unpack_buf
 	ld bc,004ffh
 	call fill_byte
-	call bits_c9
-	call load_c8
-	call cmp_c8
-	jr nz,show_3f
+	call password_bytes
+	call password_unscramble
+	call password_sum_test
+	jr nz,password_wrong
 	ld a,001h
-	ld (0c3a1h),a
-	ld de,0c804h
+	ld (menu_result),a
+	ld de,password_body
 	ld hl,checkpoint
 	jp unpack
-; BD1Eh. Calls stub_3f, stores 2 at C3A1h, and draws list_35.
-show_3f:
+; BD1Eh. A sound, the box that says it is wrong, and menu_result 2.
+password_wrong:
 	call stub_3f
 	ld a,002h
-	ld (0c3a1h),a
+	ld (menu_result),a
 	ld hl,03074h
 	ld bc,06010h
 	call bank_0c.frame_99
-	ld hl,list_35
+	ld hl,text_password_wrong
 	jp list_lmmm
-list_35:
+text_password_wrong:
 	defb 034h, 078h, 0c3h, 08ch, 0abh, 0ebh, 0bch
 	defb 053h, 035h, 053h, 026h, 043h, 031h, 0ffh
-; BD43h. Counts bytes at C900h until FFh. Returns carry when the count is below 4.
-len_c9:
-	ld hl,0c900h
+; BD43h. Counts the characters. Carry with fewer than 4.
+password_length:
+	ld hl,password_chars
 	ld c,000h
-cnt_n:
+password_length_char:
 	ld a,(hl)
 	inc a
-	jr z,cnt_4
+	jr z,password_length_end
 	inc hl
 	inc c
-	jr cnt_n
-cnt_4:
+	jr password_length_char
+password_length_end:
 	ld a,c
 	cp 004h
 	ret
-; BD54h. Packs the C900h bytes into bits at E900h, then expands those bits into C800h.
-bits_c9:
-	ld de,0c900h
+; BD54h. Six bits of each character, one after the other, cut into bytes at
+; password_bin.
+password_bytes:
+	ld de,password_chars
 	ld hl,unpack_buf
 	ld c,000h
-rl6:
+bytes_char:
 	ld a,(de)
 	inc a
-	jr z,rr_go
+	jr z,bytes_pack
 	ld a,(de)
 	rla
 	rla
 	ld b,006h
-rl_b:
+bytes_char_bit:
 	rla
 	rl (hl)
 	inc hl
-	djnz rl_b
+	djnz bytes_char_bit
 	inc de
-	jr rl6
-rr_go:
+	jr bytes_char
+bytes_pack:
 	ld (hl),0ffh
 	ld de,unpack_buf
-	ld hl,0c800h
-rr8:
+	ld hl,password_bin
+bytes_byte:
 	ld b,008h
-rr_b:
+bytes_byte_bit:
 	ld a,(de)
 	inc a
-	jr z,pad8
+	jr z,bytes_end
 	ld a,(de)
 	rra
 	rl (hl)
 	inc de
-	djnz rr_b
+	djnz bytes_byte_bit
 	inc hl
-	jr rr8
-pad8:
+	jr bytes_byte
+bytes_end:
 	ld a,b
 	cp 008h
 	ret z
-pad_b:
+bytes_pad:
 	or a
 	rl (hl)
-	djnz pad_b
+	djnz bytes_pad
 	ret
-; BD90h. Reloads C7C0h, C7C1h, and C7C2h from C800h and subtracts them back out of the following bytes.
-load_c8:
-	ld hl,0c800h
+; BD90h. Reads the seed, the sum and the length, and takes off what password_scramble
+; added.
+password_unscramble:
+	ld hl,password_bin
 	ld a,(hl)
-	ld (0c7c1h),a
+	ld (password_seed),a
 	inc hl
 	ld d,(hl)
 	inc hl
 	ld e,(hl)
-	ld (0c7c2h),de
+	ld (password_sum),de
 	inc hl
 	ld a,(hl)
-	ld (0c7c0h),a
+	ld (password_len),a
 	inc hl
 	ld b,a
-sub_n:
+unscramble_byte:
 	ld a,b
 	add a,a
 	add a,a
 	add a,a
 	ld c,a
-	ld a,(0c7c1h)
+	ld a,(password_seed)
 	add a,c
 	ld c,a
 	ld a,(hl)
 	sub c
 	ld (hl),a
 	inc hl
-	djnz sub_n
+	djnz unscramble_byte
 	ret
-; BDB7h. Compares the sum_c8 word with the word at C7C2h.
-cmp_c8:
-	call sum_c8
-	ld de,(0c7c2h)
+; BDB7h. Z when the sum fits.
+password_sum_test:
+	call password_sum_of
+	ld de,(password_sum)
 	jp DCOMPR
-; BDC1h. Scans C7E0h for a set bit and returns the byte from tab_f7 or tab_27. FCAD of 0 selects tab_27.
-pick_7e:
-	ld hl,0c7e0h
+; BDC1h. The character of a key that just went down, 0 for none and FFh for the voiced
+; mark. KANAMD picks the layout.
+password_key:
+	ld hl,kana_edge
 	ld bc,00600h
-z_n:
+password_key_row:
 	ld a,(hl)
 	and a
-	jr nz,bit_b
+	jr nz,password_key_found
 	inc hl
 	inc c
-	djnz z_n
+	djnz password_key_row
 	xor a
 	ret
-bit_b:
+password_key_found:
 	ld b,a
-	ld a,(0fcadh)
+	ld a,(KANAMD)
 	and a
-	ld hl,tab_27
-	jr z,use_t
-	ld hl,tab_f7
-use_t:
+	ld hl,kana_keys_50on
+	jr z,password_key_table
+	ld hl,kana_keys_jis
+password_key_table:
 	ld a,c
 	add a,a
 	add a,a
@@ -3914,42 +3927,43 @@ use_t:
 	call add_hl_a
 	ld a,b
 	ld bc,00800h
-bit_i:
+password_key_bit:
 	rla
-	jr c,got_b
+	jr c,password_key_char
 	inc c
-	djnz bit_i
+	djnz password_key_bit
 	xor a
 	ret
-got_b:
+password_key_char:
 	ld a,c
 	call add_hl_a
 	ld a,(hl)
 	ret
-tab_f7:
+kana_keys_jis:
 	defb 048h, 029h, 028h, 027h, 025h, 040h, 03bh, 050h
 	defb 04eh, 000h, 0ffh, 000h, 041h, 042h, 04ah, 049h
 	defb 02eh, 035h, 04fh, 046h, 04dh, 03ch, 045h, 02dh
 	defb 043h, 03ah, 02ch, 02bh, 03eh, 026h, 030h, 033h
 	defb 031h, 034h, 032h, 04bh, 044h, 047h, 04ch, 03dh
 	defb 036h, 000h, 02fh, 037h, 03fh, 039h, 02ah, 038h
-tab_27:
+kana_keys_50on:
 	defb 03ah, 039h, 029h, 028h, 027h, 026h, 025h, 03dh
 	defb 047h, 04fh, 04eh, 04dh, 04ch, 04bh, 03ch, 03bh
 	defb 038h, 02fh, 000h, 000h, 050h, 04ah, 000h, 0ffh
 	defb 044h, 040h, 043h, 033h, 032h, 02ch, 031h, 036h
 	defb 02dh, 02ah, 042h, 041h, 048h, 049h, 046h, 045h
 	defb 034h, 03eh, 035h, 02bh, 037h, 03fh, 02eh, 030h
-; BE57h. Packs the bytes at C700h into runs at C804h and stores the end pointer at scratch+5.
-pack_rl:
+; BE57h. Packs the save_size bytes of checkpoint the way unpack reads them, into
+; password_body. scratch+5 is left at the 0 that ends it.
+checkpoint_squeeze:
 	ld hl,scratch
 	ld bc,00006h
 	call fill_byte
 	ld hl,checkpoint
-	ld de,0c773h
+	ld de,checkpoint+save_size
 	ld (scratch+3),de
-	ld de,0c804h
-run_n:
+	ld de,password_body
+squeeze_run:
 	ld a,081h
 	ld (scratch),a
 	ld c,(hl)
@@ -3959,30 +3973,30 @@ run_n:
 	ld (de),a
 	inc hl
 	inc de
-	call span_e3
-	jp z,st_0
+	call squeeze_at_end
+	jp z,squeeze_stop
 	ld a,c
 	cp (hl)
-	jr z,run_2
+	jr z,squeeze_repeat
 	ld a,001h
 	ld (scratch),a
-run_1:
+squeeze_literal:
 	ld c,(hl)
 	inc hl
 	ld a,c
 	ld (de),a
 	inc de
-	call span_e3
-	jp z,end_80
+	call squeeze_at_end
+	jp z,squeeze_literal_close
 	cp (hl)
-	jr nz,run_inc
+	jr nz,squeeze_literal_next
 	inc hl
-	call span_e3
-	jr z,last_b
+	call squeeze_at_end
+	jr z,squeeze_last
 	cp (hl)
 	dec hl
-	jr nz,run_inc
-mark_80:
+	jr nz,squeeze_literal_next
+squeeze_literal_end:
 	dec hl
 	dec de
 	push hl
@@ -3992,41 +4006,41 @@ mark_80:
 	ld (hl),a
 	pop hl
 	ld (scratch+1),de
-	jr run_n
-run_inc:
+	jr squeeze_run
+squeeze_literal_next:
 	ld a,(scratch)
 	cp 07fh
-	jr z,mark_80
+	jr z,squeeze_literal_end
 	inc a
 	ld (scratch),a
-	jr run_1
-run_2:
+	jr squeeze_literal
+squeeze_repeat:
 	ld a,002h
 	ld (scratch),a
-run_eq:
+squeeze_repeat_next:
 	inc hl
-	call span_e3
-	jr z,st_0
+	call squeeze_at_end
+	jr z,squeeze_stop
 	ld a,c
 	cp (hl)
-	jr z,run_7f
-store_n:
+	jr z,squeeze_repeat_full
+squeeze_repeat_end:
 	ld de,(scratch+1)
 	ld a,(scratch)
 	ld (de),a
 	inc de
 	inc de
 	ld (scratch+1),de
-	jp run_n
-run_7f:
+	jp squeeze_run
+squeeze_repeat_full:
 	ld a,(scratch)
 	cp 07fh
-	jr z,store_n
+	jr z,squeeze_repeat_end
 	inc a
 	ld (scratch),a
-	jr run_eq
-; BEF0h. Compares HL with the end word at scratch+3.
-span_e3:
+	jr squeeze_repeat_next
+; BEF0h. Z at the end of the save.
+squeeze_at_end:
 	push hl
 	push de
 	ld de,(scratch+3)
@@ -4035,7 +4049,7 @@ span_e3:
 	pop de
 	pop hl
 	ret
-last_b:
+squeeze_last:
 	dec hl
 	ld a,(hl)
 	ld (de),a
@@ -4043,12 +4057,12 @@ last_b:
 	ld a,(scratch)
 	inc a
 	ld (scratch),a
-end_80:
+squeeze_literal_close:
 	ld a,(scratch)
 	inc a
 	set 7,a
 	cp 080h
-	jr nz,st_80
+	jr nz,squeeze_count
 	ld hl,(scratch+1)
 	ld (hl),0ffh
 	ex de,hl
@@ -4061,16 +4075,16 @@ end_80:
 	ld (hl),000h
 	ex de,hl
 	ld a,081h
-	jr st_de
-st_80:
+	jr squeeze_end
+squeeze_count:
 	ld (scratch),a
-st_0:
+squeeze_stop:
 	xor a
 	ld (de),a
 	ld a,(scratch)
 	ld hl,(scratch+1)
 	ld (hl),a
-st_de:
+squeeze_end:
 	ld (scratch+5),de
 	ret
 ; BF36h. Before a checkpoint is packed, hands over the card of a beaten boss that Snake

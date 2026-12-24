@@ -301,3 +301,25 @@ wave_seq1       BYTE
 wave_seq2       BYTE
 wave_seq3       BYTE
     ENDS
+
+; checkpoint, the record CONTINUE, the disk, the SRAM and the password all keep.
+; A bit of bosses_* is a boss_progress byte that is FFh.
+    STRUCT save
+pager_index BYTE
+gfx_id      BYTE
+pos_y       BYTE
+pos_x       BYTE
+cell0       BYTE
+cell1       BYTE
+area_music  BYTE
+follow_mode BYTE
+rank        BYTE
+beret_trail BYTE
+bosses_lo   BYTE
+bosses_hi   BYTE
+story       BLOCK 015h ; story_flags
+pins        BLOCK 005h ; pin_flags
+owned       BLOCK 006h ; a bit for each of 30h items
+count       BLOCK 030h ; item.count of each
+hundreds    BLOCK 018h ; item.count_hi, two items a byte
+    ENDS

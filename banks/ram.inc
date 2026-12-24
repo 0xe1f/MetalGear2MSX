@@ -8,6 +8,7 @@ H_TIMI:              equ 0xFD9F  ; timer interrupt hook
 RG23SAV:             equ 0xFFF6  ; BIOS copy of R#23, the vertical scroll
 H_PHYD:              equ 0xFFA7  ; disk hook. C9h means no disk interface.
 DISKVE:              equ 0xF323  ; pointer to the pointer of the disk error handler
+KANAMD:              equ 0xFCAD  ; kana keyboard: 0 in the order of the 50 sounds, else JIS
 BDOS:                equ 0xF37D  ; Disk BASIC entry, function in C
 H_STKE:              equ 0xFEDA  ; stack-ready hook (BIOS calls this after INIT returns)
 
@@ -510,12 +511,12 @@ cutscene_y:          equ 0xE1F3
 ram_slot:            equ 0xC386  ; slot id of the page 2 RAM that holds the disk work area and the radar pictures
 boot_slots:          equ 0xC388  ; primary slot register, as INIT found it
 sram_id:             equ 0xC38A  ; slot id of the SRAM cartridge, FFh with none
-save_medium:         equ 0xC38B  ; copy of sram_id that the save menu tests
+save_medium:         equ 0xC38B  ; bit 0 a disk drive, bit 1 the SRAM cartridge. slot_bits. 0 leaves only the password
 fcb_ptr:             equ 0xC390  ; the FCB of the slot being read or written
-disk_sp:             equ 0xC392  ; stack to restore when a disk call fails
+disk_sp:             equ 0xC392  ; stack to restore when a disk or SRAM call fails
 disk_keyi:           equ 0xC394  ; H.KEYI opcode to restore after a disk call
-save_mode:           equ 0xC39F  ; 0 load, otherwise save
-checkpoint:          equ 0xC700  ; save_checkpoint: pager_index, gfx_id, pos_y, pos_x, cell0, cell1
+save_mode:           equ 0xC39F  ; 0 SAVE, 1 LOAD
+checkpoint:          equ 0xC700  ; struct save. save_checkpoint writes the place, checkpoint_pack the rest
 game_mode:           equ 0xCA00  ; mode_dispatch dispatches it. seq_id is the step inside the mode.
 stub_hold:           equ 0xCA18  ; frames before cmp_stub may change the theme again
 split_on:            equ 0xCA1C  ; the raster split: vdp_stat switches page and scroll at the panel line
@@ -1084,3 +1085,24 @@ song_94_over:        equ 0xC695  ; nothing reads it
 glider_song_over:    equ 0xC696  ; song 73h has ended: the glider may land
 sound_paused:        equ 0xC698  ; snd_pause sets it, snd_resume clears it
 death_song_over:     equ 0xCB58  ; song 8Dh has ended. Only cleared, never tested
+
+; The save menu, bank 0C, and the password, bank 0E.
+save_size:           equ 0x73    ; bytes a save keeps, one less than struct save: the last is left out
+menu_medium:         equ 0xC38D  ; row chosen: 0 password, 1 the first of disk and SRAM there is, 2 SRAM
+disk_saves_found:    equ 0xC395  ; bits 0 to 2, the slots with a file. Only disk_find_saves, which nothing calls, sets it
+disk_error:          equ 0xC396  ; disk_err_handler stores 1. Nothing reads it
+menu_slot:           equ 0xC3A0  ; 0 to 2, SNAKE1 to SNAKE3
+menu_result:         equ 0xC3A1  ; 0 fine, 1 the password was right, 2 failed
+menu_step:           equ 0xC3A2  ; save_menu_step dispatches it, from 1. 0 closed, FFh loaded
+menu_wait:           equ 0xC3A3  ; frames an error stays on
+save_fcb:            equ 0xC3B0  ; 24h bytes, the FCB of the disk or the SRAM file
+find_result:         equ 0xC3D5  ; 24h bytes, where the disk puts a file it finds
+password_len:        equ 0xC7C0  ; bytes in password_body
+password_seed:       equ 0xC7C1  ; tick when it was made. Added to every byte
+password_sum:        equ 0xC7C2  ; word, password_sum_of of the body before the seed is added
+password_cursor:     equ 0xC7C4  ; high nibble the line, 0 to 0Ah, low nibble the column
+kana_held:           equ 0xC7D0  ; keyboard rows 0 to 5, a held key is 1
+kana_edge:           equ 0xC7E0  ; the keys that just went down
+password_bin:        equ 0xC800  ; the password as bytes: seed, sum (high, low), length,
+password_body:       equ 0xC804  ; then the checkpoint, squeezed by checkpoint_squeeze
+password_chars:      equ 0xC900  ; one byte a character, 0 to 3Fh. 51h is a space, FFh the end

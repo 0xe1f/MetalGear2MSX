@@ -224,6 +224,9 @@ runs beside them.
 - `CAEAh`: `heli_stinger_hit` stores 1 when a stinger hits the Hind D.
 - `death_song_over` (`CB58h`): `end_test_8d` stores 1 when the death song ends, and `death_wait` clears
   it. The wait runs on `death_wait_left` alone.
+- `disk_error` (`C396h`): `disk_err_handler` stores 1. Nothing reads it.
+- `disk_saves_found` (`C395h`): a bit for each slot with a file. Only `disk_find_saves` sets it, which
+  nothing calls.
 - `song_94_over` (`C695h`): the driver stores 1 when song `94h` ends. Nothing reads it.
 - `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.
 - `D70Bh`: `ending_black` stores 1 before the helicopter rises. In the ending nothing reads it. The
@@ -255,6 +258,14 @@ only in `discard_mode`, when `discard_start` has already taken the guns.
 Each caller makes the right test itself, with `equip_is_empty`, so the used
 item does go when its last one is spent. This is from reading the code. No
 trace has run through it.
+
+## No password from the continue menu
+
+The save menu opens from two places: F5 in the game (mode 5, step 8) and SAVE on the continue menu
+(mode 6, step 3). `password_keys` reads the kana keys only in mode 5 step 8. So on the continue menu
+LOAD, PASSWORD shows the empty grid, but only the cursor, the space and RETURN work, and no
+password can be typed. In an emulator the same four keys gave four characters from F5 and none from the continue
+menu. The way round it is to choose CONTINUE and then press F5.
 
 ## Two fades of the sound driver
 
@@ -296,7 +307,7 @@ variants of a routine the game does use.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
 - Bank 04/05: `edge_cmp`, `paint_box`, `b6_f0`. Bank 07: `load_cd`. Bank 0B:
-  `set_bf`. Bank 0C: `find_fc`, `restore_actor`, `dir_26`, `fr_bar`,
+  `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `dir_26`, `fr_bar`,
   `clr_at`. Bank 0F: `comp_copy_pic`.
 
 This comes from the assembled names and the traced dispatch tables. A computed

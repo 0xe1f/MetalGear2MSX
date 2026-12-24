@@ -39,7 +39,7 @@ cart_slot:
 	ret
 ; 602Dh. Boot calls this when the H.PHYD hook is not RET, so a disk drive is there.
 ; Points DISKVE at disk_err_ptr in bank 06 and copies the disk work area at DD00h to
-; 9600h in the RAM slot in C386h: 1680h bytes with no SRAM cartridge, 2FFh with one.
+; 9600h in the RAM of ram_slot: 1680h bytes with no SRAM cartridge, 2FFh with one.
 disk_stash:
 	ld hl,bank_06.disk_err_ptr
 	ld (DISKVE),hl
@@ -3579,7 +3579,7 @@ jt_7400_start:
 	defw b05
 	defw b06
 	defw b07
-	defw b08
+	defw mode_save_menu
 	defw b09
 	defw b0a
 	defw b0b
@@ -3793,11 +3793,11 @@ b07:
 	and a
 	ret nz
 	jp seq_clr
-; 7586h. B is 8. save_menu_step_far. C3A2h of 0 clears seq_id. FFh rebuilds the
-; room. Any other value returns.
-b08:
+; 7586h. Step 8, the save menu, opened with F5. Closed, the game goes on. Loaded, it
+; starts over from the checkpoint.
+mode_save_menu:
 	call save_menu_step_far
-	ld a,(0c3a2h)
+	ld a,(menu_step)
 	and a
 	jp z,seq_clr
 	inc a
@@ -3903,7 +3903,7 @@ jt_7659_start:
 	defw ca6_0
 	defw ca6_1
 	defw ca6_2
-	defw ca6_3
+	defw continue_save_menu
 jt_7659_end:
 ; 7661h. B is 0. Turn the screen off, call bgm_continue, and clear split_on and
 ; continue_row. Reset the sprites, call colors_945, and set VDP register 0Fh to 7.
@@ -3972,21 +3972,20 @@ ca6_c0:
 ca6_c1:
 	call bosses_save_state_slot
 	jp seq_up
-; 76E0h. B is 3. save_menu_step_far. C3A2h of 0 turns the screen off and draws
-; the list. FFh stores 5 at game_mode and rebuilds the room. Any other value
-; returns.
-ca6_3:
+; 76E0h. Step 3 of the continue menu, the save menu. Closed, the continue menu comes
+; back. Loaded, the game starts from the checkpoint. password_keys does not run here.
+continue_save_menu:
 	call save_menu_step_far
-	ld a,(0c3a2h)
+	ld a,(menu_step)
 	and a
-	jr z,ca6_off
+	jr z,continue_menu_again
 	inc a
 	ret nz
 ca6_05:
 	ld hl,00005h
 	ld (game_mode),hl
 	jp reopen
-ca6_off:
+continue_menu_again:
 	ld a,002h
 	ld (seq_id),a
 	call screen_off
@@ -10334,8 +10333,7 @@ discard_start_far:
 	call page_a000_06
 	call bank_06.discard_start
 	jp page_123
-; 9DBDh. Bit 0 of B is set when FFA7h is not C9h. Bit 1 is set when C38Ah
-; is not FFh. B is stored at C38Bh.
+; 9DBDh. Stores save_medium: bit 0 with a disk drive, bit 1 with the SRAM cartridge.
 slot_bits:
 	ld b,000h
 	ld a,(H_PHYD)
@@ -10352,7 +10350,7 @@ slot_store:
 	ld (save_medium),a
 	ret
 ; 9DD4h. Walk the four EXPTBL bytes. An expanded slot tries four subslots.
-; 4010h and 4011h equal to 59h and 5Ah stores that slot id at C38Ah.
+; 4010h and 4011h equal to 59h and 5Ah stores that slot id at sram_id.
 ; No match stores FFh.
 find_slot:
 	ld bc,00400h
@@ -10392,7 +10390,7 @@ find_sub_lp:
 	djnz find_sub_lp
 	ret
 ; 9E07h. Carry when RDSLT of 4010h is 59h and 4011h is 5Ah. The slot id
-; stays at C38Ah.
+; stays at sram_id.
 slot_yz:
 	ld (sram_id),a
 	ld hl,04010h
@@ -10451,7 +10449,7 @@ open_room:
 	call reset_room
 	call rebuild_1
 	ld hl,08a80h
-	ld (0c702h),hl
+	ld (checkpoint+save.pos_y),hl
 	jp show_frame
 ; 9E94h. area_stub becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at pins_taken,
 ; then the room calls, ending at pat_go_far.
@@ -10881,7 +10879,7 @@ irq_ret:
 	ei
 	ret
 ; A14Bh. Copied to C340h. Pages banks 10h–13h, calls 4003h, restores the
-; mapper bytes at C380h, and returns.
+; mapper bytes at bank_4000, and returns.
 map_4003:
 	di
 	push hl
@@ -10920,7 +10918,7 @@ map_4003:
 	ei
 	ret
 ; A186h. Copied to C000h. Pages banks 10h–13h, calls 4000h, restores the
-; mapper bytes at C380h, and returns.
+; mapper bytes at bank_4000, and returns.
 map_c000:
 	di
 	push hl

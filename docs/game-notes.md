@@ -198,7 +198,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `msg_tab` at `ADD7h` holds seven `list_lmmm` lists that `disk_err_handler` picks by `C`.
 - `show_0` copies the opening picture in bank `0E`, and `walk_ce` steps the actors at `CE00h`.
 - `kind_ce` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
-- `open_0c` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
+- `save_menu_open` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` in bank `0B` dispatches the eight steps selected by `landing_step` (`CB48h`), and `use_grenade` marks slot kind 3 when `throw_ready` (`CB5Ch`) was set.
 - `mark_b` stores a `shots` (`CB80h`) kind when `marks` (`DF80h`) is clear, and `brooch_tick` counts `brooch_wait` (`CA8Ah`) down while `busy` is clear.
@@ -1021,6 +1021,40 @@ The cast, as the names are spelled in bank `36h`: ROY KYANBEL, HORRY WHITE, GEOR
 `text_step` types the text at `text_ptr`, one letter each time `text_letter_wait` runs out. `text_open` is 0 when the box is done and otherwise the pace: 2 is a letter every frame, 4 every second frame, and 3 every fourth. A trigger sets `text_skip`, which writes the rest of the page at once. `text_state` says what happens at the end of a page: wait for a key and go on, wait for a key before the next text, close after a delay, or close on a key.
 
 `scene_talk` plays an array of texts for a scene. `scene_line` is the text and `scene_talk_step` whether it is being opened, read, or paused after.
+
+## Saving
+
+`checkpoint` (`C700h`, struct `save` in `banks/ix.inc`) is the one record behind CONTINUE, the disk, the SRAM cartridge and the password. `save_checkpoint` writes the place whenever Snake reaches one. `checkpoint_pack` adds the rest when he saves or continues, and `checkpoint_restore` unpacks it.
+
+| Offset | Field | Holds |
+| --- | --- | --- |
+| `00h` | `pager_index`, `gfx_id` | The zone and the room |
+| `02h` | `pos_y`, `pos_x`, `cell0`, `cell1` | Where he stands |
+| `06h` | `area_music`, `follow_mode`, `rank`, `beret_trail` | The bytes of the same names |
+| `0Ah` | `bosses_lo`, `bosses_hi` | A bit for each `boss_progress` byte that is `FFh` |
+| `0Ch` | `story` | The 21 bytes of `story_flags` |
+| `21h` | `pins` | The 5 bytes of `pin_flags` |
+| `26h` | `owned` | A bit for each of 48 items |
+| `2Ch` | `count` | Their counts, one BCD byte each |
+| `5Ch` | `hundreds` | Their hundreds, two items a byte |
+
+The record is `74h` bytes, but a save keeps `73h` (`save_size`). The byte left out has the hundreds of the B2 and B3 rations. He never carries more than four of those, so nothing is lost.
+
+`save_menu_step` runs the menu: SAVE or LOAD, then the medium, then the slot. F5 opens it, and so does SAVE on the continue menu. A trigger goes on, and F1 to F5 close it. PASSWORD is always there. DISK and SRAM are there when `slot_bits` finds them. The disk files are `SNAKE1.MG2` to `SNAKE3.MG2`.
+
+### The password
+
+`password_make` turns the record into hiragana, and `password_check` turns them back:
+
+1. `checkpoint_squeeze` packs the `73h` bytes into runs, in the format `unpack` reads.
+2. `password_sum_of` adds the packed bytes up. The high byte is the sum of all of them plus every second one, from byte 0. The low byte is every third one plus every fourth, both from byte 1.
+3. `password_scramble` adds the seed, `tick` at that moment, to each byte, and 8 times the number of bytes left, itself included. The same game gives a different password each time.
+4. Four bytes go in front: the seed, the sum (high, low), and the number of packed bytes.
+5. The bits are cut into sixes, high bit first, with zeros at the end. Each six is a character.
+
+The 64 characters are the 44 from あ to わ, without を and ん, then が to ど and ば to ぼ. The voiced ones are typed as the plain kana and then the voiced mark. Blanks do not count. The grid holds 176 characters, and the longest password seen was 162.
+
+This was checked by running the game's own routines on 60 made-up records. A decoder and an encoder written from the five steps gave the same bytes, and `password_check` accepted every password.
 
 ## Bosses that stay beaten
 

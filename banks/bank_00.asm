@@ -4510,7 +4510,7 @@ open_pager_go:
 ; Floor 20 sets stair_step to 8. Pager 12h with boss_progress+1 below FFh sets b3_arrival,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
 ; Pager 10h returns after that. Any other pager saves the pager, gfx_id,
-; position, and cell at C700h. Pager 1 on screen 0 or 2 stores 95h at C702h.
+; position, and cell at checkpoint. Pager 1 on screen 0 or 2 saves pos_y as 95h.
 pager_arm:
 	call load_zone_map
 	ld hl,00000h
@@ -4570,7 +4570,7 @@ pager_arm_skip3:
 pager_arm_skip4:
 	call set_screen
 	call clear_flags
-; 5AFEh. Copies pager_index, gfx_id, the position and the cell to C700h, the place
+; 5AFEh. Copies pager_index, gfx_id, the position and the cell to checkpoint, the place
 ; CONTINUE restarts from. Pager 10h is not saved.
 save_checkpoint:
 	ld a,(pager_index)
@@ -4603,7 +4603,7 @@ save_checkpoint:
 	ret nz
 pager_arm_skip5:
 	ld a,095h
-	ld (0c702h),a
+	ld (checkpoint+save.pos_y),a
 	ret
 ; Zero theme_80_on, theme_7d_on, and theme_7f_on. row_lock or a nonzero phase returns.
 ; Otherwise install the stub from 07CE6h.
@@ -4864,7 +4864,7 @@ pack_bit_skip:
 	ret
 ; B is the screen count from gfx_count. DE starts at 8C00h.
 ; Each gfx_id room is packed into a 29h-byte radar picture.
-; The slot in C386h is enabled at 8000h for the copy. C388h is written
+; The slot in ram_slot is enabled at 8000h for the copy. boot_slots is written
 ; with WSLREG after it.
 pack_screens:
 	call gfx_count
@@ -5000,7 +5000,7 @@ bosses_save_state_far:
 bosses_save_state_slot:
 	call page_06_0c
 	call bank_0c.bosses_save_state
-	call bank_0c.open_0c
+	call bank_0c.save_menu_open
 	call colors_945
 	jr back_123
 ; Page banks 06 and 0C, call bank_0c.save_menu_step, and return through banks 1-3.

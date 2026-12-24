@@ -1,17 +1,17 @@
 ; Bank 0C at 6000h. page_6000_0c maps this window.
 
 
-; 6000h. Blanks the screen, clears the menu bytes, clears vram_page, draws the two frames and the list at BF74h, places the side marker, and turns the display on.
-open_0c:
+; 6000h. Opens the save menu: SAVE and LOAD on the left. Step 1.
+save_menu_open:
 	call screen_off
 	call slot_bits
 	xor a
-	ld (0c3a0h),a
-	ld (0c38dh),a
+	ld (menu_slot),a
+	ld (menu_medium),a
 	ld (save_mode),a
-	ld (0c3a1h),a
+	ld (menu_result),a
 	ld a,001h
-	ld (0c3a2h),a
+	ld (menu_step),a
 	ld a,(vram_page)
 	call clear_c0
 	ld hl,01018h
@@ -22,7 +22,7 @@ open_0c:
 	call frame_99
 	ld hl,bank_06.save_menu_list
 	call list_lmmm
-	call mark_sd
+	call mode_marker
 	jp display_on
 ; 603Ch. Fills the rectangle at HL, size BC, with 99h on vram_page, then outlines it in color 7.
 frame_99:
@@ -38,43 +38,46 @@ frame_99:
 	pop hl
 	ld c,007h
 	jp rect
-tiles_50:
-	defb 01dh, 01ch, 00bh, 017h, 0ffh
-; 6055h. Dispatches on the menu step in C3A2h minus 1.
+text_sram:
+	text "SRAM"
+	defb 0ffh
+; 6055h. Runs menu_step, one call a frame. 1 SAVE or LOAD, 2 the medium, 3 the slot, 4
+; the disk, 6 the SRAM, 5 and 7 wait for a function key, 8 the password, 9 after a wrong
+; one.
 save_menu_step:
-	ld a,(0c3a2h)
+	ld a,(menu_step)
 	dec a
 	call dispatch_a
-	defw side_k, row_k, slot_k, dsk_k, wait_k, dsk2_k, wait_k, cod_k, cod_a
-; 606Eh. An F key aborts. Up or down toggles C39Fh and redraws the side marker. Left or right draws the choice and advances.
-side_k:
-	call fkey_z
+	defw menu_mode_key, menu_medium_key, menu_slot_key, menu_disk_run, menu_wait_step, menu_sram_run, menu_wait_step, menu_password_step, menu_password_retry
+; 606Eh. Step 1. Up or down switches between SAVE and LOAD, a trigger takes it.
+menu_mode_key:
+	call menu_close_key
 	ret nz
 	ld a,(input_edge)
 	rra
-	jr c,tog_sd
+	jr c,menu_mode_toggle
 	rra
-	jr c,tog_sd
+	jr c,menu_mode_toggle
 	and 00ch
-	jr nz,draw_ch
+	jr nz,menu_mode_chosen
 	ret
-tog_sd:
+menu_mode_toggle:
 	call sfx_cursor
 	ld hl,save_mode
 	ld a,(hl)
 	xor 001h
 	ld (hl),a
-	jp mark_sd
-draw_ch:
+	jp mode_marker
+menu_mode_chosen:
 	ld a,(save_medium)
 	ld c,010h
 	and a
-	jr z,c_10
+	jr z,menu_medium_box
 	cp 003h
 	ld c,01ch
-	jr c,c_10
+	jr c,menu_medium_box
 	ld c,028h
-c_10:
+menu_medium_box:
 	ld hl,05818h
 	ld b,058h
 	call frame_99
@@ -86,51 +89,51 @@ c_10:
 	call c,list_lmmm
 	ld a,(save_medium)
 	sub 002h
-	jr c,row_mk
+	jr c,menu_mode_next
 	ld de,06828h
-	jr z,draw_y
+	jr z,menu_sram_row
 	ld e,034h
-draw_y:
-	ld hl,tiles_50
+menu_sram_row:
+	ld hl,text_sram
 	ld c,0ffh
 	call list_tile
-row_mk:
-	call mark_rw
-; 60CEh. Increments the menu step in C3A2h.
-adv_a2:
-	ld hl,0c3a2h
+menu_mode_next:
+	call medium_marker
+; 60CEh. Goes to the next step.
+menu_step_next:
+	ld hl,menu_step
 	inc (hl)
 	ret
-; 60D3h. Places the side marker. C39Fh selects Y 1Ch or Y 28h.
-mark_sd:
+; 60D3h. Puts the marker beside SAVE or LOAD.
+mode_marker:
 	ld a,(save_mode)
 	and a
 	ld de,0181ch
-	jr z,bar_z
+	jr z,mode_marker_at
 	ld e,028h
-	jr bar_z
-; 60E0h. Places the slot marker. C3A0h selects the row under (60h, 54h).
-mark_sl:
-	ld a,(0c3a0h)
+	jr mode_marker_at
+; 60E0h. Puts the marker beside the slot in menu_slot.
+slot_marker:
+	ld a,(menu_slot)
 	ld de,06054h
 	add a,a
 	add a,a
 	add a,a
 	add a,a
 	call add_de_a
-	jr bar_sl
-; 60EFh. Places the row marker. C38Dh selects the row under (60h, 1Ch).
-mark_rw:
+	jr slot_marker_at
+; 60EFh. Puts the marker beside the row in menu_medium.
+medium_marker:
 	ld de,0601ch
-	ld a,(0c38dh)
+	ld a,(menu_medium)
 	add a,a
 	add a,a
 	ld b,a
 	add a,a
 	add a,b
 	call add_de_a
-	jr bar_rw
-bar_z:
+	jr medium_marker_at
+mode_marker_at:
 	push de
 	ld hl,0181ch
 	ld bc,00814h
@@ -139,27 +142,27 @@ bar_z:
 	ld a,099h
 	call hmmv
 	pop de
-	jr blit_8
-bar_rw:
+	jr menu_marker_put
+medium_marker_at:
 	push de
 	ld a,(save_medium)
 	and a
-	jr z,no_bar
+	jr z,medium_marker_put
 	cp 003h
 	ld c,014h
-	jr c,bar_c
+	jr c,medium_marker_wipe
 	ld c,020h
-bar_c:
+medium_marker_wipe:
 	ld hl,0601ch
 	ld b,008h
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
 	call hmmv
-no_bar:
+medium_marker_put:
 	pop de
-	jr blit_8
-bar_sl:
+	jr menu_marker_put
+slot_marker_at:
 	push de
 	ld hl,06054h
 	ld bc,00828h
@@ -168,8 +171,8 @@ bar_sl:
 	ld a,099h
 	call hmmv
 	pop de
-; 6143h. Copies the 8 by 8 at (50h, 38h) onto the point in DE. vram_page supplies the lmmm page bits.
-blit_8:
+; 6143h. Draws the marker, the 8 by 8 at (50h, 38h) of page 3, at DE.
+menu_marker_put:
 	ld hl,05038h
 	ld bc,00808h
 	ld a,(vram_page)
@@ -179,92 +182,97 @@ blit_8:
 	rrca
 	or 0c8h
 	jp lmmm
-; 6155h. Up and down move the row in C38Dh. Left or right either advances or, on row 0, opens the save or the codec.
-row_k:
-	call fkey_z
+; 6155h. Step 2. Up and down choose PASSWORD, DISK or SRAM, a trigger takes it. With
+; neither a disk nor the SRAM cartridge the password is taken at once.
+menu_medium_key:
+	call menu_close_key
 	ret nz
-	ld hl,0c38dh
+	ld hl,menu_medium
 	ld a,(save_medium)
 	ld b,002h
 	and a
-	jr z,go_lr
+	jr z,medium_chosen
 	cp 003h
-	jr c,lim_3
+	jr c,medium_key_test
 	inc b
-lim_3:
+medium_key_test:
 	ld a,(input_edge)
 	rra
-	jr c,row_up
+	jr c,medium_up
 	rra
-	jr c,row_dn
+	jr c,medium_down
 	and 00ch
 	ret z
-go_lr:
+; SAVE packs the game first. Row 0 is the password, the others go on to the slots.
+medium_chosen:
 	call checkpoint_take
-	ld a,(0c38dh)
+	ld a,(menu_medium)
 	and a
-	jr z,row_0
-	call row_pic
-	call mark_sl
-	jp adv_a2
-row_0:
+	jr z,password_open
+	call slot_box_draw
+	call slot_marker
+	jp menu_step_next
+; Step 8. SAVE shows the password. LOAD opens an empty grid.
+password_open:
 	ld a,008h
-	ld (0c3a2h),a
+	ld (menu_step),a
 	xor a
-	ld (0c3a1h),a
+	ld (menu_result),a
 	ld hl,00c38h
 	ld bc,0a888h
 	call frame_99
 	ld a,(save_mode)
 	and a
-	jr nz,code_clear
+	jr nz,password_clear
 	call page_a000_0e
-	call bank_0e.code_pack
+	call bank_0e.password_make
 	jp page_a000_06
-code_clear:
+password_clear:
 	ld hl,unpack_buf
 	ld bc,004ffh
 	call fill_byte
-	ld hl,0c7c0h
+	ld hl,password_len
 	ld bc,0023fh
 	call fill_byte
-	ld hl,0c900h
+	ld hl,password_chars
 	ld bc,000ffh
 	ld a,0ffh
 	call fill_with
 	call page_a000_0e
-	call bank_0e.bars_b
+	call bank_0e.password_grid
 	jp page_a000_06
-row_up:
+medium_up:
 	ld a,(hl)
 	sub 001h
-	jr nc,st_row
+	jr nc,medium_set
 	ld a,b
 	dec a
-	jr st_row
-row_dn:
+	jr medium_set
+medium_down:
 	ld a,(hl)
 	inc a
 	cp b
-	jr c,st_row
+	jr c,medium_set
 	xor a
-st_row:
+medium_set:
 	ld (hl),a
 	call sfx_cursor
-	jp mark_rw
-; 61E4h. Draws the row picture at (58h, 50h) and the list at BFA7h.
-row_pic:
+	jp medium_marker
+; 61E4h. Draws the box with SNAKE1, SNAKE2 and SNAKE3.
+slot_box_draw:
 	ld hl,05850h
 	ld bc,05830h
 	call frame_99
 	ld hl,bank_06.save_slot_list
 	jp list_lmmm
-; 61F3h. Returns when C39Fh is set. Otherwise packs the play state into C706h.
+; 61F3h. For SAVE only, checkpoint_pack.
 checkpoint_take:
 	ld a,(save_mode)
 	and a
 	ret nz
-; 61F8h. The pack without the C39Fh test.
+; 61F8h. Packs the game into checkpoint, all but the place, which save_checkpoint has
+; put there. On zone 4, until he has been to B3, Natasha is taken back to where he meets
+; her.
 checkpoint_pack:
 	call page_a000_0e
 	call bank_0e.cards_missed_give
@@ -282,7 +290,7 @@ checkpoint_pack:
 	xor a
 	ld (follow_mode),a
 save_go:
-	ld hl,0c706h
+	ld hl,checkpoint+save.area_music
 	ld a,(area_music)
 	ld (hl),a
 	inc hl
@@ -297,21 +305,21 @@ save_go:
 	ld hl,boss_progress
 	call pack_8
 	ld a,c
-	ld (0c70ah),a
+	ld (checkpoint+save.bosses_lo),a
 	ld hl,boss_progress+8
 	call pack_8
 	ld a,c
-	ld (0c70bh),a
+	ld (checkpoint+save.bosses_hi),a
 	ld hl,story_flags
-	ld de,0c70ch
+	ld de,checkpoint+save.story
 	ld bc,00015h
 	ldir
 	ld hl,pin_flags
-	ld de,0c721h
+	ld de,checkpoint+save.pins
 	ld bc,00005h
 	ldir
 	ld de,weapon_recs
-	ld hl,0c726h
+	ld hl,checkpoint+save.owned
 	ld c,006h
 save_owned_byte:
 	ld b,008h
@@ -328,7 +336,7 @@ save_owned_bit:
 	dec c
 	jr nz,save_owned_byte
 	ld hl,weapon_recs+item.count
-	ld de,0c72ch
+	ld de,checkpoint+save.count
 	ld b,030h
 save_count:
 	ld a,(hl)
@@ -340,7 +348,7 @@ save_count:
 	inc hl
 	djnz save_count
 	ld hl,weapon_recs+item.count_hi
-	ld de,0c75ch
+	ld de,checkpoint+save.hundreds
 	ld b,018h
 save_hundreds:
 	ld a,(hl)
@@ -380,11 +388,12 @@ bit_on:
 	inc hl
 	djnz bit_i
 	ret
-; 62B4h. Up and down wrap the slot in C3A0h through 0, 1, and 2. Left or right advances, or sets the step to 6 when the row or C38Bh is 2.
-slot_k:
-	call fkey_z
+; 62B4h. Step 3. Up and down choose the slot, a trigger takes it. Then the disk, or the
+; SRAM when row 2 was chosen or there is no disk.
+menu_slot_key:
+	call menu_close_key
 	ret nz
-	ld hl,0c3a0h
+	ld hl,menu_slot
 	ld a,(input_edge)
 	rra
 	jr c,slot_up
@@ -393,57 +402,58 @@ slot_k:
 	and 00ch
 	ret z
 	call snd_pause
-	ld a,(0c38dh)
+	ld a,(menu_medium)
 	cp 002h
-	jr z,step_6
+	jr z,slot_to_sram
 	ld a,(save_medium)
 	cp 002h
-	jp nz,adv_a2
-step_6:
+	jp nz,menu_step_next
+slot_to_sram:
 	ld a,006h
-	ld (0c3a2h),a
+	ld (menu_step),a
 	ret
 slot_dn:
 	ld a,(hl)
 	inc a
 	cp 003h
-	jr c,st_slot
+	jr c,slot_set
 	xor a
-	jr st_slot
+	jr slot_set
 slot_up:
 	ld a,(hl)
 	dec a
 	cp 0ffh
-	jr nz,st_slot
+	jr nz,slot_set
 	ld a,002h
-st_slot:
+slot_set:
 	ld (hl),a
 	call sfx_cursor
-	jp mark_sl
-; 62F7h. Runs the disk transfer. C3A1h of 2 waits and calls stub_3f. A clear C39Fh draws the list at BFC2h. Otherwise the save is loaded and the step becomes FFh.
-dsk_k:
-	call dsk_run
+	jp slot_marker
+; 62F7h. Step 4. Writes or reads the disk. After an error, a sound and 40h frames. A
+; save says SAVE COMPLETE. A load restores the game and stores FFh in menu_step.
+menu_disk_run:
+	call disk_transfer
 	call snd_resume
-	ld a,(0c3a1h)
+	ld a,(menu_result)
 	cp 002h
-	jr nz,no_2
+	jr nz,menu_disk_ok
 	ld a,040h
-	ld (0c3a3h),a
+	ld (menu_wait),a
 	call stub_3f
-	jp adv_a2
-no_2:
+	jp menu_step_next
+menu_disk_ok:
 	ld a,(save_mode)
 	and a
-	jr nz,do_ld
+	jr nz,menu_load_done
 	ld hl,bank_06.save_complete_list
 	call list_lmmm
-	jp adv_a2
-do_ld:
+	jp menu_step_next
+menu_load_done:
 	call checkpoint_restore
 	ld a,0ffh
-	ld (0c3a2h),a
+	ld (menu_step),a
 	ret
-; 6327h. Clears area_stub, keeps vram_page, and unpacks C700h back into the play state.
+; 6327h. Clears the play state and unpacks checkpoint into it.
 checkpoint_restore:
 	ld a,(vram_page)
 	push af
@@ -483,20 +493,20 @@ checkpoint_restore:
 	ld a,(hl)
 	ld (beret_trail),a
 	ld hl,boss_progress
-	ld a,(0c70ah)
+	ld a,(checkpoint+save.bosses_lo)
 	call unpack_8
 	ld hl,boss_progress+8
-	ld a,(0c70bh)
+	ld a,(checkpoint+save.bosses_hi)
 	call unpack_8
-	ld hl,0c70ch
+	ld hl,checkpoint+save.story
 	ld de,story_flags
 	ld bc,00015h
 	ldir
-	ld hl,0c721h
+	ld hl,checkpoint+save.pins
 	ld de,pin_flags
 	ld bc,00005h
 	ldir
-	ld hl,0c726h
+	ld hl,checkpoint+save.owned
 	ld de,weapon_recs
 	ld c,006h
 load_owned_byte:
@@ -514,7 +524,7 @@ load_owned_bit:
 	inc hl
 	dec c
 	jr nz,load_owned_byte
-	ld hl,0c72ch
+	ld hl,checkpoint+save.count
 	ld de,weapon_recs+item.count
 	ld b,030h
 load_count:
@@ -526,7 +536,7 @@ load_count:
 	inc de
 	inc de
 	djnz load_count
-	ld hl,0c75ch
+	ld hl,checkpoint+save.hundreds
 	ld de,weapon_recs+item.count_hi
 	ld b,018h
 load_hundreds:
@@ -567,79 +577,82 @@ st_ff:
 	ld a,001h
 	ld (play_on),a
 	ret
-; 63F3h. Counts C3A3h down. At 0 it falls into the F-key check.
-wait_k:
-	ld hl,0c3a3h
+; 63F3h. Steps 5 and 7. When menu_wait has run out a function key closes the menu.
+menu_wait_step:
+	ld hl,menu_wait
 	ld a,(hl)
 	and a
-	jr z,fkey_z
+	jr z,menu_close_key
 	dec (hl)
 	ret
-; 63FCh. Returns Z when no F key is down. Otherwise clears the menu step, and redraws when game_mode is 5.
-fkey_z:
+; 63FCh. Returns Z with no function key. F1 to F5 close the menu.
+menu_close_key:
 	ld a,(func_edge)
 	and 01fh
 	ret z
 	ld a,(game_mode)
 	cp 005h
-	jr nz,do_rd
+	jr nz,menu_closed
 	call redraw_0c
-do_rd:
+menu_closed:
 	xor a
-	ld (0c3a2h),a
+	ld (menu_step),a
 	or 001h
 	ret
-; 6413h. Runs the second disk transfer. C3A1h set waits and calls stub_3f. C39Fh set loads the save. Otherwise it draws the list at BFC2h.
-dsk2_k:
-	call dsk_b
+; 6413h. Step 6. The same as step 4, with the SRAM cartridge.
+menu_sram_run:
+	call sram_transfer
 	call snd_resume
-	ld a,(0c3a1h)
+	ld a,(menu_result)
 	and a
-	jr z,no_a1
+	jr z,menu_sram_ok
 	ld a,040h
-	ld (0c3a3h),a
+	ld (menu_wait),a
 	call stub_3f
-	jp adv_a2
-no_a1:
+	jp menu_step_next
+menu_sram_ok:
 	ld a,(save_mode)
 	and a
-	jp nz,do_ld
+	jp nz,menu_load_done
 	ld hl,bank_06.save_complete_list
 	call list_lmmm
-	jp adv_a2
-; 643Ah. When C39Fh is set, steps the codec byte in bank 0E. C3A1h of 0 aborts, 1 loads the save, and any other value advances.
-cod_k:
+	jp menu_step_next
+; 643Ah. Step 8. SAVE leaves the password on the screen until a function key. LOAD
+; types: a right one loads the game, a wrong one goes to step 9.
+menu_password_step:
 	ld a,(save_mode)
 	and a
-	jp z,fkey_z
+	jp z,menu_close_key
 	call page_a000_0e
-	call bank_0e.step_c7
+	call bank_0e.password_step
 	call page_a000_06
-	ld a,(0c3a1h)
+	ld a,(menu_result)
 	and a
-	jp z,fkey_z
+	jp z,menu_close_key
 	dec a
-	jp z,do_ld
-	jp adv_a2
-; 6458h. On an input edge, clears C7C4h and C3A1h, sets the step to 8, and draws the codec in bank 0E.
-cod_a:
+	jp z,menu_load_done
+	jp menu_step_next
+; 6458h. Step 9, after a wrong password. Any key goes back to it, with the cursor at the
+; start.
+menu_password_retry:
 	ld a,(input_edge)
 	and a
-	jp z,fkey_z
+	jp z,menu_close_key
 	xor a
-	ld (0c7c4h),a
-	ld (0c3a1h),a
+	ld (password_cursor),a
+	ld (menu_result),a
 	ld a,008h
-	ld (0c3a2h),a
+	ld (menu_step),a
 	ld hl,00c38h
 	ld bc,0a888h
 	call frame_99
 	call page_a000_0e
-	call bank_0e.walk_c9
-	call bank_0e.bars_b
+	call bank_0e.password_draw
+	call bank_0e.password_grid
 	jp page_a000_06
-; 6480h. Holds the key interrupt, swaps the page-2 ROM out, and runs the file transfer for the slot.
-dsk_run:
+; 6480h. Writes checkpoint to the disk, or reads it. The key interrupt is off meanwhile,
+; and a failure returns from here through disk_sp.
+disk_transfer:
 	di
 	ld bc,00600h
 	call WRTVDP
@@ -650,11 +663,11 @@ dsk_run:
 	ld (H_KEYI),a
 	ld (disk_sp),sp
 	call disk_swap_work
-	call fcb_11
-	call fcb_op
-	call fcb_sz
-	call dma_c7
-	call fcb_cl
+	call disk_fcb_name
+	call disk_open
+	call disk_fcb_sizes
+	call disk_record
+	call disk_close
 	di
 	call disk_leave
 	ld a,(disk_keyi)
@@ -663,18 +676,18 @@ dsk_run:
 	call WRTVDP
 	ei
 	ret
-; 64BBh. Sets the disk transfer address to C700h, then reads or writes the record.
-dma_c7:
+; 64BBh. The transfer address is checkpoint, and the size save_size records of 1 byte.
+disk_record:
 	ld de,checkpoint
 	ld c,01ah
 	call BDOS
-	ld hl,00073h
-	jp seq_27
-; 64C9h. Opens the file when C39Fh is set, and creates it otherwise. A result of FFh jumps to AD94h.
-fcb_op:
+	ld hl,save_size
+	jp disk_read_write
+; 64C9h. LOAD opens the file and SAVE creates it. FFh is a failure.
+disk_open:
 	ld a,(save_mode)
 	and a
-	jr z,fcb_new
+	jr z,disk_create
 	ld de,(fcb_ptr)
 	ld c,00fh
 	call BDOS
@@ -682,7 +695,7 @@ fcb_op:
 	inc a
 	jp z,bank_06.disk_fail
 	ret
-fcb_new:
+disk_create:
 	ld de,(fcb_ptr)
 	ld c,016h
 	call BDOS
@@ -690,8 +703,8 @@ fcb_new:
 	inc a
 	jp z,bank_06.disk_fail
 	ret
-; 64EFh. Closes the file. A result of FFh jumps to AD94h.
-fcb_cl:
+; 64EFh. Closes the file. FFh is a failure.
+disk_close:
 	ld de,(fcb_ptr)
 	ld c,010h
 	call BDOS
@@ -700,8 +713,8 @@ fcb_cl:
 	jp z,bank_06.disk_fail
 	ret
 	ld (fcb_ptr),hl
-; 6502h. Stores a record size of 1 and clears the following bytes of the file control block.
-fcb_sz:
+; 6502h. A record size of 1, from record 0.
+disk_fcb_sizes:
 	ld hl,(fcb_ptr)
 	ld bc,0000ch
 	add hl,bc
@@ -717,14 +730,14 @@ fcb_sz:
 	add hl,bc
 	ld b,005h
 	xor a
-z_5:
+disk_fcb_zero:
 	ld (hl),a
 	inc hl
-	djnz z_5
+	djnz disk_fcb_zero
 	ret
-; 651Fh. Copies the 11-byte name for C3A0h into the file control block at C3B0h.
-fcb_11:
-	ld a,(0c3a0h)
+; 651Fh. Makes the FCB of the slot: SNAKE1.MG2 to SNAKE3.MG2 on the current drive.
+disk_fcb_name:
+	ld a,(menu_slot)
 	ld b,a
 	add a,a
 	ld c,a
@@ -732,9 +745,9 @@ fcb_11:
 	add a,a
 	add a,b
 	add a,c
-	ld hl,snake_fcb
+	ld hl,disk_names
 	call add_hl_a
-	ld de,0c3b0h
+	ld de,save_fcb
 	ld (fcb_ptr),de
 	xor a
 	ld (de),a
@@ -743,17 +756,17 @@ fcb_11:
 	ldir
 	xor a
 	ld b,019h
-z_19:
+disk_fcb_clear:
 	ld (de),a
 	inc de
-	djnz z_19
+	djnz disk_fcb_clear
 	ret
-snake_fcb:
+disk_names:
 	defb 053h, 04eh, 041h, 04bh, 045h, 031h, 020h, 020h, 04dh, 047h, 032h
 	defb 053h, 04eh, 041h, 04bh, 045h, 032h, 020h, 020h, 04dh, 047h, 032h
 	defb 053h, 04eh, 041h, 04bh, 045h, 033h, 020h, 020h, 04dh, 047h, 032h
-; 6567h. Random write of the record. A nonzero result jumps to AD94h.
-seq_26:
+; 6567h. Writes HL records.
+disk_write:
 	ld de,(fcb_ptr)
 	ld c,026h
 	call BDOS
@@ -761,11 +774,11 @@ seq_26:
 	or a
 	jp nz,bank_06.disk_fail
 	ret
-; 6577h. Random read when C39Fh is set, and random write otherwise. A nonzero result jumps to AD94h.
-seq_27:
+; 6577h. Reads HL records for LOAD, writes them for SAVE.
+disk_read_write:
 	ld a,(save_mode)
 	and a
-	jr z,seq_26
+	jr z,disk_write
 	ld de,(fcb_ptr)
 	ld c,027h
 	call BDOS
@@ -773,18 +786,19 @@ seq_27:
 	or a
 	jp nz,bank_06.disk_fail
 	ret
-; 658Dh. Maps the slot in C386h into page 2.
-en_80:
+; 658Dh. Puts the RAM of ram_slot at 8000h.
+ram_slot_page2:
 	ld a,(ram_slot)
 	ld h,080h
 	jp ENASLT
-; 6595h. Swaps 1680h bytes at 9600h with DD00h, points the disk hooks at AD5Ah, and calls WSLREG with C388h.
+; 6595h. Swaps the 1680h bytes at cell_map, where the disk ROM keeps its work area, with
+; the copy at 9600h, and points DISKVE at the error handler.
 disk_swap_work:
-	call en_80
+	call ram_slot_page2
 	ld hl,09600h
 	ld de,cell_map
 	ld bc,01680h
-sw_n:
+disk_swap_byte:
 	push bc
 	ld b,(hl)
 	ld a,(de)
@@ -797,32 +811,33 @@ sw_n:
 	dec bc
 	ld a,b
 	or c
-	jr nz,sw_n
+	jr nz,disk_swap_byte
 	ld hl,00000h
 	ld (0f1c0h),hl
 	ld hl,bank_06.disk_err_ptr
 	ld (DISKVE),hl
 	ld a,(boot_slots)
 	jp WSLREG
-; 65C1h. Calls C39Ah 256 times, then swaps the page back.
+; 65C1h. Waits for the motor, then swaps back.
 disk_leave:
 	call motor_off_ticks
 	jr disk_swap_work
-; 65C6h. Calls C39Ah 256 times.
+; 65C6h. Calls the BIOS H.TIMI hook 256 times, so the drive stops.
 motor_off_ticks:
 	ld b,000h
-spin_n:
+motor_off_tick:
 	push bc
 	call 0c39ah
 	pop bc
-	djnz spin_n
+	djnz motor_off_tick
 	ret
-; 65D0h. Searches the three slot names and ORs a bit into C395h for each one that exists.
-find_fc:
+; 65D0h. Looks for the three files and sets a bit in disk_saves_found for each. Nothing
+; calls it.
+disk_find_saves:
 	ld bc,00300h
-find_n:
+find_save_next:
 	push bc
-	call clr_2fc
+	call disk_fcbs_clear
 	pop bc
 	push bc
 	ld a,c
@@ -830,47 +845,47 @@ find_n:
 	add a,a
 	add a,a
 	add a,b
-	ld hl,snake_fcb
+	ld hl,disk_names
 	call add_hl_a
-	ld de,0c3b1h
+	ld de,save_fcb+1
 	ld bc,0000bh
 	ldir
-	ld de,0c3d5h
+	ld de,find_result
 	ld c,01ah
 	call BDOS
-	ld de,0c3b0h
+	ld de,save_fcb
 	ld c,011h
 	call BDOS
 	pop bc
 	inc a
-	jr z,find_nx
+	jr z,find_save_skip
 	ld a,c
 	ld d,001h
 	and a
-	jr z,or_d
+	jr z,find_save_mark
 	inc d
 	dec a
-	jr z,or_d
+	jr z,find_save_mark
 	ld d,004h
-or_d:
-	ld hl,0c395h
+find_save_mark:
+	ld hl,disk_saves_found
 	ld a,(hl)
 	or d
 	ld (hl),a
-find_nx:
+find_save_skip:
 	inc c
-	djnz find_n
+	djnz find_save_next
 	ret
-; 6616h. Clears the two 24h-byte blocks at C3D5h and C3B0h.
-clr_2fc:
-	ld hl,0c3d5h
+; 6616h. Clears find_result and save_fcb.
+disk_fcbs_clear:
+	ld hl,find_result
 	ld bc,00024h
 	call fill_byte
-	ld hl,0c3b0h
+	ld hl,save_fcb
 	ld bc,00024h
 	jp fill_byte
-; 6628h. Holds the key interrupt and runs the second file transfer for the slot.
-dsk_b:
+; 6628h. As disk_transfer, for the SRAM cartridge.
+sram_transfer:
 	di
 	ld bc,00600h
 	call WRTVDP
@@ -880,40 +895,41 @@ dsk_b:
 	ld a,0c9h
 	ld (H_KEYI),a
 	ld (disk_sp),sp
-	call fcb_5b
-	call dos_go
+	call sram_fcb_name
+	call sram_record
 	ld a,(disk_keyi)
 	ld (H_KEYI),a
 	ld bc,01600h
 	call WRTVDP
 	ei
 	ret
-ext_4:
-	defb 000h, 0c7h, 073h, 000h
-name_5:
+sram_range:
+	defw checkpoint, save_size
+sram_names:
 	defb 053h, 04eh, 041h, 04bh, 031h
 	defb 053h, 04eh, 041h, 04bh, 032h
 	defb 053h, 04eh, 041h, 04bh, 033h
-; 6666h. Copies the 5-byte name for C3A0h into the file control block and stores C399h.
-fcb_5b:
-	ld a,(0c3a0h)
+; 6666h. Names the file SNAK1 to SNAK3 and stores the slot id of this cartridge after
+; the range.
+sram_fcb_name:
+	ld a,(menu_slot)
 	ld b,a
 	add a,a
 	add a,a
 	add a,b
-	ld hl,name_5
+	ld hl,sram_names
 	call add_hl_a
-	ld de,0c3b0h
+	ld de,save_fcb
 	ld (fcb_ptr),de
 	ld bc,00005h
 	ldir
-	ld de,0c3b5h
+	ld de,save_fcb+5
 	xor a
 	ld b,008h
-z_8:
+sram_fcb_clear:
 	ld (de),a
 	inc de
-	djnz z_8
+	djnz sram_fcb_clear
 	inc de
 	inc de
 	inc de
@@ -921,38 +937,41 @@ z_8:
 	ld a,(cart_slot_id)
 	ld (de),a
 	ret
-; 6692h. Calls the page-2 routine. A failure selects an error list, sets C3A1h to 2, and returns through the saved stack.
-dos_go:
+; 6692h. SAVE calls function 0 first and ignores what it returns. Then 2, the range, 9
+; to write or 8 to read, and 1. sram_call has the functions.
+sram_record:
 	ld a,(save_mode)
 	and a
-	jr nz,c_2
+	jr nz,sram_open
 	ld de,(fcb_ptr)
 	ld c,000h
-	call call_80
-c_2:
+	call sram_call
+sram_open:
 	ld de,(fcb_ptr)
 	ld c,002h
-	call err_lm
-	ld hl,ext_4
-	ld de,0c3bdh
+	call sram_try
+	ld hl,sram_range
+	ld de,save_fcb+00dh
 	ld bc,00004h
 	ldir
 	ld a,(save_mode)
 	and a
 	ld c,009h
-	jr z,c_go
+	jr z,sram_move
 	ld c,008h
-c_go:
+sram_move:
 	ld de,(fcb_ptr)
-	call err_lm
+	call sram_try
 	ld de,(fcb_ptr)
 	ld c,001h
-	call err_lm
+	call sram_try
 	xor a
-	ld (0c3a1h),a
+	ld (menu_result),a
 	ret
-; 66D4h. Maps C38Ah into page 2, calls 8000h with the record, and maps C399h back.
-call_80:
+; 66D4h. Calls function C of the SRAM cartridge at 8000h, with its bank 4 there and
+; save_fcb in DE. The numbers are what the save uses: 0 before a new save, 2 opens, 8
+; reads, 9 writes, 1 closes, 6 after an error.
+sram_call:
 	push bc
 	ld a,(sram_id)
 	ld h,080h
@@ -968,29 +987,30 @@ call_80:
 	call ENASLT
 	pop af
 	ret
-; 66F5h. Returns when the page-2 call returns Z. Otherwise draws the error list for the result.
-err_lm:
-	call call_80
+; 66F5h. sram_call, and back if it returns 0. Otherwise shows the error, sets
+; menu_result to 2, and returns from sram_transfer through disk_sp.
+sram_try:
+	call sram_call
 	and a
 	ret z
 	push af
 	ld c,006h
-	call call_80
+	call sram_call
 	pop af
 	cp 001h
 	ld hl,sram_err_exists
-	jr z,show_e
+	jr z,sram_err_show
 	sub 0f6h
 	ld hl,sram_err_tab
 	call lookup_word
-show_e:
+sram_err_show:
 	call list_lmmm
 	ld hl,sram_err_head
 	call list_lmmm
 	ld a,(disk_keyi)
 	ld (H_KEYI),a
 	ld a,002h
-	ld (0c3a1h),a
+	ld (menu_result),a
 	ld sp,(disk_sp)
 	ei
 	ret
@@ -2254,7 +2274,7 @@ b_0:
 	ld a,b
 	ld bc,01212h
 	jp lmmm
-; 6F93h. Map the RAM slot at C386h into page 2 and expand the picture at HL.
+; 6F93h. Map the RAM of ram_slot into page 2 and expand the picture at HL.
 ; 18 rows of 18 pixels land at VRAM 7000h, which is (0, E0h) on page 0.
 expand_room:
 	push hl
