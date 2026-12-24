@@ -126,12 +126,12 @@ dpos_y_put:
 	ld (ix+actor.dpos0),d
 	ld (ix+actor.dpos_y_frac),e
 	ret
-; 80AEh. Page bank 0E, call bank_0e.add_dxy, and restore the A000 bank.
+; 80AEh. Page bank 0E, call bank_0e.actor_move_word, and restore the A000 bank.
 actor_move_far:
 	ld bc,(bank_a000)
 	push bc
 	call page_a000_0e
-	call bank_0e.add_dxy
+	call bank_0e.actor_move_word
 	jr a000_back
 ; 80BBh. Page bank 0E, call bank_0e.place_test, and restore the A000 bank.
 place_test_far:
@@ -282,7 +282,7 @@ actors_draw_loop:
 	ld a,(ix+actor.state)
 	cp 003h
 	jr nz,actors_draw_colors
-	call blit_fr_far
+	call camera_draw_far
 	jr actors_draw_next
 actors_draw_colors:
 	call actor_colors_load
@@ -2843,7 +2843,7 @@ alert_wake_camera:
 	push ix
 	push bc
 	push de
-	call blit_fr_far
+	call camera_draw_far
 	pop de
 	pop bc
 	pop ix
@@ -3945,22 +3945,22 @@ send_soon:
 	ld a,0ffh
 	ld (spawn_tick),a
 	ret
-; 9967h. Bank 0E calls bank_0e.walk_ce and the A000 bank is restored.
-walk_ce_far_04:
+; 9967h. Bank 0E calls bank_0e.actors_alert and the A000 bank is restored.
+actors_alert_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0e
-	call bank_0e.walk_ce
+	call bank_0e.actors_alert
 a000_back_7:
 	pop af
 	push af
 	jp page_a000
-; 9976h. Bank 0E calls bank_0e.blit_fr and the A000 bank is restored.
-blit_fr_far:
+; 9976h. Bank 0E calls bank_0e.camera_draw and the A000 bank is restored.
+camera_draw_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0e
-	call bank_0e.blit_fr
+	call bank_0e.camera_draw
 	jr a000_back_7
 ; 9982h. A noise Snake made: noise_wait frames later every guard on his screen hears it,
 ; and the place is kept in noise_y and noise_x. The two masked men on Zanzibar 3F don't.

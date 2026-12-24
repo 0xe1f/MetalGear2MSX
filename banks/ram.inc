@@ -669,7 +669,7 @@ portrait_wipe_pass:  equ 0xCAD6  ; the second pass draws the lines the first lef
 helicopter_wait:     equ 0xCAD8  ; word, frames in Prison escape screen 05h until the helicopter scene
 text_key:            equ 0xCADD  ; 1 the text has stopped for a button, 2 pressed, 3 taken by the codec
 tap_code_on:         equ 0xCADE  ; the tap-code sound is running
-opening_colors:      equ 0xCADF  ; the landing's dark colours (colors_aa44) are on
+opening_colors:      equ 0xCADF  ; the landing's dark colours (opening_colors_black) are on
 running_man_gas:     equ 0xCAE0  ; 1 the gas of Running Man's room is on, 2 he is beaten
 follower_flip:       equ 0xCAE3  ; alternates which sprite set go_a0 sends
 scene_music_wait:    equ 0xCAE4  ; frames until a scene starts its music
@@ -682,21 +682,21 @@ landing_belt_due:    equ 0xCAF0  ; the truck ride sets it, so the first live fra
 tape_on:             equ 0xCAF1  ; the cassette is starting or playing
 tape_step:           equ 0xCAF2  ; step_f1: 0 silence, 1 start the song, 2 playing
 tape_uses:           equ 0xCAF5  ; plays of the cassette. The tenth is bgm_anthem_ripped, and the tape is gone when it ends
-title_anim_on:       equ 0xCAFA  ; go_fb or go_fb2 is running
+title_anim_on:       equ 0xCAFA  ; title_run or title_leave_run is running
 title_anim_step:     equ 0xCAFB
 title_anim_rows:     equ 0xCAFC  ; rows of the band still hidden, or frames to wait
 title_anim_wait:     equ 0xCAFD
-title_anim_height:   equ 0xCAFE  ; band_c: height of the upper copy
+title_anim_height:   equ 0xCAFE  ; title_open: height of the upper copy
 ; Bank 0E, the other attract sequence, uses CA31h-CA38h its own way.
-tile_rows_ptr:       equ 0xCA31  ; the same bytes in bank 0E: blit_10's next list byte
-tile_rows_pos:       equ 0xCA33  ; Y, X of the row
+tile_rows_ptr:       equ 0xCA31  ; the same bytes in bank 0E: prologue_letter's next list byte
+tile_rows_pos:       equ 0xCA33  ; Y of the row, and at CA34h the X of its first letter
 tile_rows_wait:      equ 0xCA35
 tile_rows_delay:     equ 0xCA36  ; reloads tile_rows_wait
 tile_rows_col:       equ 0xCA37  ; tiles drawn in this row
-intro_fade_left:     equ 0xCA38  ; steps left of fade_pal and tick_38
+intro_fade_left:     equ 0xCA38  ; steps left of picture_fade_in and prologue_fade_all
 
 ; The D400h page, in address order: the alert, the forest chase, doors, themes.
-guards_here:         equ 0xD416  ; guards after Snake on this screen: walk_ce counts them, send_hunter adds one, actor_free takes one off
+guards_here:         equ 0xD416  ; guards after Snake on this screen: actors_alert counts them, send_hunter adds one, actor_free takes one off
 spawn_delay:         equ 0xD417  ; frames before the first guard comes in on a new screen
 entry_pos:           equ 0xD418  ; Y, X where Snake came onto this map screen. The guards after him come in there
 entry_dir:           equ 0xD41E  ; dir he came in by. edge_seek_cell puts the edge it picked here
@@ -705,7 +705,7 @@ sauna_dot_tick:   equ 0xD422  ; counts frames for the swing of his black dot (do
 actors_armed:        equ 0xD424  ; records of the screen's spawn list now in actors
 alert_losses:        equ 0xD425  ; guards lost in this alert. alert_guard_down ends the alert when it reaches alert_quota
 alert_guards:        equ 0xD426  ; guards this alert has used. One who only leaves the screen is given back (guard_left)
-alert_quota:         equ 0xD427  ; how many the alert may use: a base for the rank plus the guards on the screen (count_ce)
+alert_quota:         equ 0xD427  ; how many the alert may use: a base for the rank plus the guards on the screen (alert_quota_set)
 search_cell:         equ 0xD428  ; cell0, cell1 where phase 1 began. alert_new_screen_search ends it two cells away
 search_over:         equ 0xD42A  ; the countdown has run out: guards walk off and alert_new_screen_search clears phase
 search_left:         equ 0xD42B  ; word, the phase 1 countdown. The panel shows an eighth of it

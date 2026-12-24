@@ -196,8 +196,8 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `screen_init` sets screen 5, and `guard_reel_tick` is the last routine in the bank.
 - From `B65Bh` on, bank 6 is data (`walk_speeds`, `turn_order_of`, the pin lists, `water_currents`, `belt_list`, `eye_frames`; the last bytes are `tail_bfd2`).
 - `disk_msgs` at `ADD7h` holds seven `list_lmmm` lists that `disk_err_handler` picks by `C`.
-- `show_0` copies the opening picture in bank `0E`, and `walk_ce` steps the actors at `CE00h`.
-- `kind_ce` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
+- `title_draw` copies the opening picture in bank `0E`, and `actors_alert` steps the actors at `CE00h`.
+- `actor_alert` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
 - `save_menu_open` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` in bank `0B` dispatches the eight steps selected by `landing_step` (`CB48h`), and `use_grenade` marks slot kind 3 when `throw_ready` (`CB5Ch`) was set.
@@ -219,7 +219,7 @@ Pair `34`/`35` is `banks/bank_34_35.asm` at `8000h` / `A000h` (`page_pair_34`; b
 
 Pair `39`/`3A` is `banks/bank_39_3a.asm` at `8000h` / `A000h` (`page_pair_39`; bank `3A` alone is `page_a000_3a`). `cars_load` (bank 7) copies the ten elevators at `8000h` to `cars` (`DC80h`), `lines_50` and `lift_sign_cells` read `8050h` and `8080h`, and `rows_8098` copies 168 rows of 64 bytes from `8098h` to VRAM, so the raw 4bpp picture runs from `8098h` through bank `3A` to `AA97h`. `AA98h` holds 85 strips of 18 cell codes that `staff_row_next` (bank `0D`) steps through with `grid_f0`; `cmp_39` tests for the `FFh` that ends them at `B092h`. `glyphs_26` draws the 38 1bpp glyphs at `B093h`; `gfx_bank3a` unpacks the stream at `B1C3h` to `FA00h` and walks the `f800rec` list after it; `list_b58b` draws the tile list at `B58Bh` with the color sets at `B567h`. A 7-byte tail and a 76-byte VRAM stream after the tiles are not read by any traced code, then `FFh` to the end.
 
-Pair `3C`/`3D` is `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`page_pair_3c`). `screen_e48` and `copy_3c` in banks 1–3 read all of it: three 256-glyph 1bpp sheets at `8000h`, `8800h` and `9000h` and a 139-glyph one at `9800h` (`glyph_run`, color `0Fh`, Y `0`, `40h`, `80h`, `C0h`), 112 rows of 44 bytes of raw 4bpp from `9C58h` (`block_9c58`), and the packed stream at `AF99h`, which `unpack` expands to 7680 bytes at `D000h` before `unpack_rows` copies 80h rows of 40h bytes to VRAM at `3840h`. The stream ends at `BC60h`, then `FFh` to the end.
+Pair `3C`/`3D` is `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`page_pair_3c`). `prologue_load` and `snake_face_load` in banks 1–3 read all of it: three 256-glyph 1bpp sheets at `8000h`, `8800h` and `9000h` and a 139-glyph one at `9800h` (`glyph_run`, color `0Fh`, Y `0`, `40h`, `80h`, `C0h`), 112 rows of 44 bytes of raw 4bpp from `9C58h` (`snake_face_rows`), and the packed stream at `AF99h`, which `unpack` expands to 7680 bytes at `D000h` before `unpack_rows` copies 80h rows of 40h bytes to VRAM at `3840h`. The stream ends at `BC60h`, then `FFh` to the end.
 
 Pair `30`/`31` is `banks/bank_30_31.asm` at `8000h` (`page_pair_30`) and is the event database. `8000h` holds twelve words: the index table `8037h` (`walk_8000`, A picks one of eight trigger lists), the trigger lists `8002h`–`800Ah`, `800Eh` and `8010h`–`8014h` (`walk_30`, `seq_pick`), the table of 24 script words at `BE76h` (`find_24`, 36 words) and the script `8016h`. A trigger-list record is a header byte (low nibble N, bit 7), N story flags (`banks/story.inc`) that all have to be set, with bit 7 two more bytes (pager and screen, or a gfx_id marker of at least `14h` and the gfx_id), an action byte and a word. Action `0` stores the word at `codec_script` (`D7B7h`) (a script), action `1` points at a roll table (`rec_roll`: a count, that many script words, that many thresholds, and a draw below `64h`). A record that starts with `FEh` (counter, `0`, script word) continues the hit, and `FFh` ends the list. `take_rec` keeps the position in `codec_rec` (`D7B9h`); `codec_list_resume` steps to the next record with `fe_mark`. Every script starts after an `FBh` byte; `FBh` also appears inside the scripts, so an entry point is only known to end at the next one.
 
@@ -244,20 +244,23 @@ Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` d
 - A noise (`noise_tick`) sends the soldier on that cell to state `0Ah` and leaves phase alone; the mark from `sfx_notice` is this level.
 - 1 is the search `search_begin` stores once phase 2 has run its course.
 - `search_tick` and `hunter_gone` run only then, and a noise during it uses state 6.
-- 2 (`phase_alert`) is a sighting: `guard_sight`'s ray calls `raise_alert`, which plays song `8Ch`, retags the other soldiers through `walk_ce`, and stores 2.
+- 2 (`phase_alert`) is a sighting: `guard_sight`'s ray calls `raise_alert`, which plays song `8Ch`, retags the other soldiers through `actors_alert`, and stores 2.
 - A sonar catch and an infrared-beam hit call `go_8e` instead. That plays song `8Eh` and enters `alert_tail`, which stores the same phase.
 - `guard_sight` does not retest once phase is 2 or more, and `stub_late` plays `bgm_alert` (the prison theme from pager `11h`).
 - `alert_tick` can step 2 down to 1.
-- 3 is the lock `raise_alert` stores for the rooms and `gfx_id`s it tests, and `alert_lasts_4f06` stores on pager 4 screen 6.
+- 3 (`phase_lock`) is an alert that never dies down by itself. `raise_alert` stores it in these places, and `alert_lasts_4f06` stores it on 4F screen `06h` when Snake walks in with an alert already on:
+  - Zanzibar rear screens `09h` and `0Ch`, Tower rear screen `15h`, Tower floor 1 screen `02h`
+  - Zanzibar 1F screen `16h`, 3F screens `00h`, `05h`, `0Ch` and `10h`, 4F screen `06h`
+  - rooms `02h`, `0Dh`, `18h`, `2Eh`, `31h` and `32h`
 - `alert_tick` leaves 3 alone.
 - `alert_end` and `alert_off_quiet` clear it.
-- An alert has a quota. `count_ce` sets `alert_quota` (`D427h`) from the rank plus the guards on the screen. `alert_guards` (`D426h`) counts the ones used, and no more come once it reaches the quota. One who only leaves the screen is given back. `alert_guard_down` counts the lost ones in `alert_losses` (`D425h`), and at the quota the alert steps down to the search.
+- An alert has a quota. `alert_quota_set` sets `alert_quota` (`D427h`) from the rank plus the guards on the screen. `alert_guards` (`D426h`) counts the ones used, and no more come once it reaches the quota. One who only leaves the screen is given back. `alert_guard_down` counts the lost ones in `alert_losses` (`D425h`), and at the quota the alert steps down to the search.
 - New guards come in where Snake did: `entry_pos` (`D418h`) and `entry_dir` (`D41Eh`) on a map screen, `room_entry_pos` (`D447h`) in a room. If the door he used is shut (`entry_door`, `D44Ah`), none come in there, and a search ends. In an alert a closed elevator (`elev_shut`, `D456h`) stops them the same way. Guards who were after him inside the truck come out at `truck_exit_pos` (`D452h`).
 - The search lasts `search_left` (`D42Bh`), `78h` to `C8h` by rank. It ends early when Snake is two cells from `search_cell` (`D428h`).
 - `gas_alert_only` (`CAC8h`) is the room mark `gas_room_start` stores from `gas_rooms`. It is not this phase.
 - A soldier sees one 45-degree wedge.
 - `delta_xy` stores `aim_ang` (`CA5Dh`) from the actor to the player, 0 right, `40h` down, `80h` left, `C0h` up, and `aim_sector` folds that into eight sectors.
-- `look_sector` reads `fr_lo` by the frame.
+- `look_sector` reads `guard_sectors` by the frame.
 - In `phase` 1 a guard walks at 2.75 pixels a step (`walk_speed_search`) and in 2 and 3 at 3.5 (`walk_speed_alert`).
 - In `phase` 1 and 2 an alert is over as soon as Snake is on one of four screens (`alert_end_screens`): Zanzibar 4F `05h`, the Zanzibar rear `08h`, the Tower rear `0Bh`, and Tower floor 10 `07h`.
 - Walking frames look straight ahead: bits 2..1 are 0 up, 1 down, 2 left, 3 right (`guard_walk` stores that times 2), and those select sectors 6, 2, 4, and 0.
@@ -707,7 +710,7 @@ The four records, figures counted from the left:
 
 Record 0 is the layout with the guard on the right of the top row, the second figure of the third row, and the right of the bottom row. The frame byte is the soldier frame. 2 faces down and 6 faces right.
 
-While `phase` is below `phase_alert` the kind is `kind_guard_still`. `still_guard_run` returns, so he stands. The picture-list word is `kind_guard`'s. `mark_lo` rewrites him to `kind_guard` when he shares the player's cell and `place_test_keep` returns clear. Entering with `phase` already at `phase_alert` or above stores `kind_guard` immediately. Once `phase` is `phase_alert`, `alert_lasts_4f06` stores `phase_lock` on this screen, and that value is not stepped back down.
+While `phase` is below `phase_alert` the kind is `kind_guard_still`. `still_guard_run` returns, so he stands. The picture-list word is `kind_guard`'s. `guard_alert` rewrites him to `kind_guard` when he shares the player's cell and `place_test_keep` returns clear. Entering with `phase` already at `phase_alert` or above stores `kind_guard` immediately. Once `phase` is `phase_alert`, `alert_lasts_4f06` stores `phase_lock` on this screen, and that value is not stepped back down.
 
 `kind_guard_still` is also three spawns on prison B3 (`spawn_list_b316`). `arm_ix` stands those facing down. On any other pager he faces right.
 
@@ -827,7 +830,7 @@ In this capture the cigarettes were on from the second codec session, but `gfx_i
 
 The result has two consumers:
 
-- `alert_new_screen` takes `boss_ends_alert` in alert phases 1 and 2. A result of 1 is `alert_end`, 2 is `alert_off_quiet`, and 3 is `alert_off_redraw`, so a boss fight here ends the alert. `tick_20` in bank 0E passes `boss_ends_alert` to `09175h` as well.
+- `alert_new_screen` takes `boss_ends_alert` in alert phases 1 and 2. A result of 1 is `alert_end`, 2 is `alert_off_quiet`, and 3 is `alert_off_redraw`, so a boss fight here ends the alert.
 - `music_radio` refuses the 140.07 radio on any nonzero result.
 
 Night Sight's test cannot fire. `bosses_load` reloads the slots on every zone, and only prison B1 (`boss_load_prison_b1`) loads him. Floor 30 loads Red Blaster (`boss_load_tower_30`), whose entry is the same floor test. The kind values come from the load records in bank 38, not from the names, so this is not a label mix-up. I am highly certain of the code path. I am moderately certain that nothing else stores his kind into a `bosses` (`D800h`) slot: no named store or direct `bosses` (`D800h`) write does, but computed `ix` stores were not all checked. The intent is unknown. The entry is in `docs/UNUSED.md`.
@@ -1150,6 +1153,29 @@ Scene 7 sets `ammo_endless` (`CB55h`), and shots stop costing ammunition. In the
 
 A trash bag Snake touches gives a random supply (`bag_supply`). `bag_rations` (`CB73h`) counts the rations and `set_pager` clears it, so after three in one zone the bags give none, only the ids from `32h` up.
 
+## The title and the prologue
+
+Two attract sequences take turns (`attract_flip`): the credits with Metal Gear being built (`intro_run`, bank `0D`), and the prologue (`prologue_run`, bank `0E`, `intro_step` from `80h`, song `9Ah`). The title follows either one. `title_run` opens "METAL GEAR", "2" and "SOLID SNAKE" one after the other, each from its middle line. Later `title_leave_run` fades it to white.
+
+The prologue is twelve pages of text that type themselves out, a letter every 8 or 12 frames. Four pictures fade in behind them. The run in openMSX took a little over two minutes. The texts are `prologue_text_1` to `prologue_text_12`, with the Japanese beside each row. In short:
+
+| Page | Picture | What it says |
+| --- | --- | --- |
+| 1 | | The late 1990s. The world was about to enter an age of stability. |
+| 2 | Pistol and magazine | The great powers were at peace, regional wars were ending, and the nuclear threat was becoming a thing of the past. |
+| 3 | the same | But some did not care for peace. |
+| 4 | | Unrest was growing in the Middle East. |
+| 5 | Cartridge belt, compass and cigarettes | A military regime took over Zanzibar Land, a small country between the Soviet Union, China and the Middle East. |
+| 6 | the same | It raided the stores of nuclear weapons waiting to be scrapped, became the only nuclear power, and attacked its neighbours. |
+| 7 | | The nuclear threat was growing again in a world that had given it up. |
+| 8 | Knife and dog tags | Oil ran out sooner than the thirty years expected. With nothing safe to replace it, an energy crisis came. |
+| 9 | the same | The Czech biologist Dr. KIO MARV created OILIX, a microbe that refines high-grade oil. |
+| 10 | Snake's face | OILIX made the world tense again. On his way to a conference in America, Marv was kidnapped by Zanzibar Land. |
+| 11 | the same | With nuclear weapons and OILIX, Zanzibar Land means to have the upper hand. |
+| 12 | | A microbe a few microns long is about to move the world. |
+
+Snake's face is the picture that ends the cast (`snake_face_load`).
+
 ## Story scenes
 
 Nine scenes run in place of the game's own frame (`seq_id` 5). `scene_triggers` looks for one on each frame of play, `scene_id` says which, and `scene_step` counts its steps. `scene_run` in bank `09` holds them all.
@@ -1243,7 +1269,8 @@ This was checked by running the game's own routines on 60 made-up records. A dec
 - **The box.** Snake goes unnoticed in the box or the bucket while he stands still. A guard within `30h` of the box stops in front of it, once per screen. He shoots at it, a shot every fourth frame for `20h` frames, and walks on (`box_test`, `box_shoot`).
 - **An alert** (`phase` 2). He runs toward Snake along the longer way, stops at a wall or after a while, fires, and runs on (`attack_run`, `attack_fire`). More guards come, one every `10h` frames, until there are four, or three once Holly is back (`alert_send`). They come the way Snake came in, out of a truck, or over any open edge. Once enough have been killed (`alert_quota`) and nobody is left on the screen, the search begins.
 - **A search** (`phase` 1). Two more come in the way Snake did and walk about (`search_walk`). When `search_left` has run out they leave: straight on to a wall, then along it to an open edge (`leave_walk`, `leave_find`). Two screens away from where it began the search is over at once.
-- **The light on Zanzibar 3F.** The masked man on screen `00h`, and the one on `10h`, goes to the switch when he sees Snake and puts the light out (`lights_00_left`, `lights_10_left`).
+- **The light on Zanzibar 3F.** The masked man on screen `00h`, and the one on `10h`, goes to the switch when he sees Snake and puts the light out (`lights_00_left`, `lights_10_left`). If it is already dark he acts like any guard. Snake can flip the switches too: he punches them while facing up (`light_switch_punch`). There are four, in `light_switches`: those two screens, room `0Ch` on 3F, and 4F screen `0Eh`.
+- **The alarm.** `raise_alert` tells every actor (`actors_alert`). Guards on Snake's screen start after him. The others are put on hold until he comes to theirs. The cameras stop and are drawn into the map. The men asleep wake up. Which song plays depends on who saw him: `8Ch` for a guard, `8Eh` for a camera, a beam or the sonar.
 
 A guard in another kind of place than Snake, such as a room while Snake is on the map, only walks his route, and in an alert he stands still (`actor_elsewhere`).
 
@@ -1273,6 +1300,18 @@ The game spells line 7 きおつけ. The usual spelling is きをつけ.
 `bosses` holds four slots, loaded by zone (`boss_load_tab`). Most fights use the first. Prison B1 has Night Sight there and Pettrovich in the second. Prison B3 has Metal Gear, then Grey Fox in the second and Big Boss in the third, each stored when the one before is gone. Room `29h` has Running Man in the fourth, and the elevator fight uses all four.
 
 The later fights wait for a byte of their own: `night_sight_on` (`D8A7h`), `ultrabox_step` (`D8A0h`), `fox_fight_due` (`D8BAh`) and then `grey_fox_on` (`D8AAh`), and `big_boss_on` (`D8A9h`).
+
+### CONTINUE on prison B3
+
+`restart_zone` picks the place once Metal Gear is beaten:
+
+| Still to beat | Where Snake starts |
+| --- | --- |
+| Grey Fox | At cell `(3, 9)`, and the burning gear has to be thrown away. If the pack is already empty (`gear_dropped`) he starts at `(2, 9)`, with Grey Fox waiting at `(2, 8)` in state 5, `grey_fox_open_door`. |
+| Big Boss | At cell `(2, 8)`, where he fought Grey Fox. The weapon and item records are cleared, except that the cartridge is his. `pin_flags` are cleared too, so what lies in Big Boss's room can be picked up again. |
+| Nobody | At cell `(4, 7)` on B3, the start of the escape, without the handgun that Holly gives him on the way. `story_last_stand`, `story_helicopter_came` and `story_holly_back` are cleared, so those scenes come again. A CONTINUE on the escape itself (zone `11h`) ends up here as well. |
+
+Read from the code, not traced.
 
 ## How the bosses fight
 

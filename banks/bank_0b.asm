@@ -7,25 +7,25 @@
 step_48:
 	ld a,(landing_step)
 	call dispatch_a
-	defw list_4
-	defw id_4
+	defw landing_fade_start
+	defw landing_fade
 	defw wait_10
 	defw pos_5
 	defw op_2
 	defw floor_8a
 	defw tick_22
 	defw end_48
-; A016h. Clears opening_colors, calls fade_in_begin_0b with HL = bank_0e.pal_set_b and C = 4, and advances landing_step.
-list_4:
+; A016h. Clears opening_colors, calls fade_in_begin_0b with HL = bank_0e.opening_pal_up and C = 4, and advances landing_step.
+landing_fade_start:
 	xor a
 	ld (opening_colors),a
-	ld hl,bank_0e.pal_set_b
+	ld hl,bank_0e.opening_pal_up
 	ld c,004h
 	call fade_in_begin_0b
 	jr inc_48
-; A024h. Calls fade_in_step_0b with DE = bank_0e.pal_set_b and C = 4. fade_mode set returns. Otherwise landing_step advances.
-id_4:
-	ld de,bank_0e.pal_set_b
+; A024h. Calls fade_in_step_0b with DE = bank_0e.opening_pal_up and C = 4. fade_mode set returns. Otherwise landing_step advances.
+landing_fade:
+	ld de,bank_0e.opening_pal_up
 	ld c,004h
 	call fade_in_step_0b
 	ld a,(fade_mode)

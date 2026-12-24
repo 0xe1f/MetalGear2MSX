@@ -1,7 +1,7 @@
 ; Banks 3Eh and 3Fh at 8000h and A000h. page_pair_3e maps them; page_a000_3f maps bank 3Fh alone.
-; screen_e48 copies 70h rows of 50h bytes from 8000h to VRAM (rows_80). 70h * 50h bytes run from the start of bank 3Eh to A2FFh, so bank 3Eh is raw 4bpp rows and bank 3Fh continues them.
+; prologue_load copies 70h rows of 50h bytes from 8000h to VRAM (rows_80). 70h * 50h bytes run from the start of bank 3Eh to A2FFh, so bank 3Eh is raw 4bpp rows and bank 3Fh continues them.
 ; 8000h. Raw 4bpp picture rows, 80 bytes (160 pixels) per row, one palette index per nibble (high nibble left).
-pic_e48_raw:
+prologue_belt_rows:
 	defb 012h,011h,000h,001h,067h,006h,066h,066h,077h,036h,001h,066h,077h,066h,066h,066h
 	defb 066h,066h,077h,066h,060h,000h,001h,013h,033h,033h,021h,022h,012h,033h,033h,033h
 	defb 012h,022h,012h,022h,021h,011h,011h,011h,011h,011h,011h,012h,036h,061h,036h,061h
@@ -516,8 +516,8 @@ pic_e48_raw:
 	defb 0aah,0aah,0aah,0aah,09dh,0aah,090h,082h,011h,010h,000h,011h,022h,022h,022h,022h
 
 ; A000h. Bank 3Fh. page_a000_3f maps this window alone; bank 3Eh above is what the pair maps at 8000h.
-; A000h. The last raw rows (4bpp, one palette index per nibble) of the picture that rows_80 copies from 8000h to VRAM in screen_e48.
-pic_e48_raw_tail:
+; A000h. The last raw rows (4bpp, one palette index per nibble) of the picture that rows_80 copies from 8000h to VRAM in prologue_load.
+prologue_belt_rows_tail:
 	defb 026h,066h,066h,066h,066h,066h,066h,067h,071h,011h,011h,012h,022h,022h,023h,022h
 	defb 023h,033h,022h,022h,022h,022h,021h,000h,011h,000h,000h,000h,006h,011h,042h,020h
 	defb 000h,000h,066h,066h,066h,000h,012h,011h,031h,022h,022h,022h,022h,011h,011h,011h
@@ -566,8 +566,8 @@ pic_e48_raw_tail:
 	defb 033h,033h,033h,077h,077h,077h,077h,077h,077h,066h,066h,066h,066h,022h,023h,033h
 	defb 033h,033h,033h,022h,010h,000h,000h,000h,006h,066h,066h,060h,000h,011h,010h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,001h,000h,003h,000h,000h,001h
-; A300h. Packed stream that screen_e48 unpacks into 80h rows of 40h bytes with unpack_rows.
-pic_e48_packed:
+; A300h. Packed stream that prologue_load unpacks into 80h rows of 40h bytes with unpack_rows.
+prologue_knife_packed:
 	defb 07fh,0cch,02ah,0cch,084h,0c4h,045h,055h,054h,03bh,0cch,086h,0c3h,044h,056h,066h
 	defb 065h,05ch,03ah,0cch,086h,035h,055h,066h,065h,055h,045h,039h,0cch,088h,0c3h,054h
 	defb 011h,033h,036h,065h,054h,03ch,038h,0cch,088h,0c4h,011h,022h,044h,043h,036h,044h

@@ -155,32 +155,34 @@ pal_black:
 	defb 00eh,000h,000h
 	defb 00fh,000h,000h
 	defb 0ffh
-; A187h. Copies (0, 0) size D850h to (33h, 14h) from the other page, then draws the 8 by 8 list.
-show_0:
+; A187h. The whole title at once: the logo from page 0 to (33h, 14h) and the copyright
+; line. A button during either attract sequence comes here.
+title_draw:
 	ld hl,00000h
 	ld de,01433h
 	ld bc,0d850h
 	call hmmm_from_other
-	jp row_8
-; A196h. Dispatches title_anim_step. Five handlers.
-go_fb:
+	jp copyright_draw
+; A196h. The title builds up, by title_anim_step.
+title_run:
 	ld a,(title_anim_step)
 	call dispatch_a
-	defw set_0d, wipe_fd, reload_d, wipe_e, wipe_end
-; A1A6h. Stores 0Dh at title_anim_rows, 1 at title_anim_wait and title_anim_on, then advances title_anim_step.
-set_0d:
+	defw title_start, title_metal_gear, title_rest, title_2, title_solid_snake
+; A1A6h. Step 0. The first word has 0Dh double rows to open.
+title_start:
 	ld a,00dh
 	ld (title_anim_rows),a
 	ld a,001h
 	ld (title_anim_wait),a
 	ld (title_anim_on),a
 ; A1B3h. Advances title_anim_step.
-next_fb:
+title_next:
 	ld hl,title_anim_step
 	inc (hl)
 	ret
-; A1B8h. Counts title_anim_wait down, then title_anim_rows. Zero copies (0, 0) to (40h, 14h). A wrap stores 10h at title_anim_rows.
-wipe_fd:
+; A1B8h. Step 1. "METAL GEAR" opens from its middle line, two rows every 6 frames. Then
+; 10h frames of rest.
+title_metal_gear:
 	ld hl,title_anim_wait
 	dec (hl)
 	ret nz
@@ -189,25 +191,25 @@ wipe_fd:
 	dec (hl)
 	ld a,(hl)
 	inc a
-	jr z,wipe_fd_skip
+	jr z,title_metal_gear_end
 	ld hl,00000h
 	ld de,01440h
 	ld bc,0b80dh
-	jp band_c
-wipe_fd_skip:
+	jp title_open
+title_metal_gear_end:
 	ld a,010h
 	ld (title_anim_rows),a
-	jr next_fb
-; A1DAh. Counts title_anim_rows down. Zero stores 0Dh there and advances title_anim_step.
-reload_d:
+	jr title_next
+; A1DAh. Step 2. The rest.
+title_rest:
 	ld hl,title_anim_rows
 	dec (hl)
 	ret nz
 	ld a,00dh
 	ld (title_anim_rows),a
-	jr next_fb
-; A1E6h. Counts title_anim_wait down, then title_anim_rows. Zero copies BC00h to (40h, D0h), size 0D18h. A wrap stores 1Ch.
-wipe_e:
+	jr title_next
+; A1E6h. Step 3. The "2", in the same way.
+title_2:
 	ld hl,title_anim_wait
 	dec (hl)
 	ret nz
@@ -216,17 +218,18 @@ wipe_e:
 	dec (hl)
 	ld a,(hl)
 	inc a
-	jr z,wipe_e_skip
+	jr z,title_2_end
 	ld hl,0bc00h
 	ld de,0d040h
 	ld bc,0180dh
-	jp band_c
-wipe_e_skip:
+	jp title_open
+title_2_end:
 	ld a,01ch
 	ld (title_anim_rows),a
-	jr next_fb
-; A208h. Counts title_anim_wait down, then title_anim_rows. Zero copies (1Ah, 0) to (69h, 14h). A wrap calls bgm_title, draws the list, and clears title_anim_on.
-wipe_end:
+	jr title_next
+; A208h. Step 4. "SOLID SNAKE", in the same way. Then the title song, the copyright
+; line, and title_anim_on is cleared.
+title_solid_snake:
 	ld hl,title_anim_wait
 	dec (hl)
 	ret nz
@@ -235,22 +238,22 @@ wipe_end:
 	dec (hl)
 	ld a,(hl)
 	inc a
-	jr z,wipe_end_skip
+	jr z,title_solid_snake_end
 	ld hl,0001ah
 	ld de,01469h
 	ld bc,0d81ch
-	jp band_c
-wipe_end_skip:
+	jp title_open
+title_solid_snake_end:
 	call bgm_title
-	call row_8
+	call copyright_draw
 	xor a
 	ld (title_anim_on),a
 	ret
-; A22Eh. Draws the list at HL. FFh ends it. Each pair is an 8 by 8 LMMM with A = 80h, and the next byte is added to D.
-row_8:
+; A22Eh. Draws the copyright line, "(C) KONAMI 1990", from (60h, A0h).
+copyright_draw:
 	ld de,060a0h
-	ld hl,row_list
-row_8_loop:
+	ld hl,copyright_tiles
+copyright_loop:
 	ld a,(hl)
 	inc a
 	ret z
@@ -270,22 +273,26 @@ row_8_loop:
 	add a,d
 	ld d,a
 	inc hl
-	jr row_8_loop
-row_list:
-	defb 018h,010h,00ch
-	defb 0e8h,008h,006h
-	defb 090h,008h,005h
-	defb 088h,008h,006h
-	defb 030h,008h,005h
-	defb 080h,008h,007h
-	defb 070h,008h,006h
-	defb 0d0h,008h,004h
-	defb 0d8h,008h,005h
-	defb 0d8h,008h,005h
-	defb 0e0h,008h,008h
+	jr copyright_loop
+; X and Y of the 8 by 8 tile on the other page, and the step to the next one. FFh ends
+; the list.
+copyright_tiles:
+	defb 018h,010h,00ch	; (C)
+	defb 0e8h,008h,006h	; K
+	defb 090h,008h,005h	; O
+	defb 088h,008h,006h	; N
+	defb 030h,008h,005h	; A
+	defb 080h,008h,007h	; M
+	defb 070h,008h,006h	; I
+	defb 0d0h,008h,004h	; 1
+	defb 0d8h,008h,005h	; 9
+	defb 0d8h,008h,005h	; 9
+	defb 0e0h,008h,008h	; 0
 	defb 0ffh
-; A270h. HL, DE, and C are a copy from the other page. The height becomes C minus title_anim_rows, then a second copy uses twice the original C.
-band_c:
+; A270h. HL is the word on the other page, DE where its middle line goes, B its width
+; and C half its height. title_anim_rows is how much of each half is still hidden: the
+; top rows rise out of the middle line and the bottom rows sink out of it.
+title_open:
 	push bc
 	push hl
 	push hl
@@ -316,17 +323,18 @@ band_c:
 	pop af
 	ld c,a
 	jp hmmm_from_other
-; A299h. Dispatches title_anim_step. Four handlers.
-go_fb2:
+; A299h. The title fades to white, by title_anim_step.
+title_leave_run:
 	ld a,(title_anim_step)
 	call dispatch_a
-	defw call_f0, tick_20, dec_fc, clr_fa
-; A2A7h. Calls bank_0d.pal_load_init and advances title_anim_step.
-call_f0:
+	defw title_leave_start, title_leave_white, title_leave_rest, title_leave_end
+; A2A7h. Step 0.
+title_leave_start:
 	call bank_0d.pal_load_init
-	jp next_fb
-; A2ADh. Tick bit 0 returns. bank_0d.pal_step_up with DE = pal_white returns when it is nonzero. Otherwise title_anim_rows becomes 20h.
-tick_20:
+	jp title_next
+; A2ADh. Step 1. Every second frame, one step toward pal_white. When it is all white,
+; 20h frames of rest.
+title_leave_white:
 	ld a,(tick)
 	and 001h
 	ret nz
@@ -335,304 +343,305 @@ tick_20:
 	ret nz
 	ld a,020h
 	ld (title_anim_rows),a
-	jp next_fb
-; A2C2h. Counts title_anim_rows down, then advances title_anim_step.
-dec_fc:
+	jp title_next
+; A2C2h. Step 2. The rest.
+title_leave_rest:
 	ld hl,title_anim_rows
 	dec (hl)
 	ret nz
-	jp next_fb
-; A2CAh. Clears title_anim_on.
-clr_fa:
+	jp title_next
+; A2CAh. Step 3. title_anim_on is cleared.
+title_leave_end:
 	xor a
 	ld (title_anim_on),a
 	ret
-; A2CFh. Dispatches intro_step minus 80h. Thirty-eight entries.
-go_2c:
+; A2CFh. The other attract sequence, the story so far: intro_step from 80h. Twelve pages
+; of text type themselves out, four of the pictures behind them stay for two pages each.
+prologue_run:
 	ld a,(intro_step)
 	sub 080h
 	call dispatch_a
-	defw open_0, arm_c0, nz_2e, step_65, y_38, nz_2e, step_80
-	defw arm_c0, nz_2e, clr_64, arm_c0, nz_2e, step_6b, step_78
-	defw nz_2e, step_6a, arm_c0, nz_2e, clr_6c, arm_c0, nz_2e
-	defw step_6f, step_7a, nz_2e, step_6e, arm_c0, nz_2e, clr_6d
-	defw step_73, nz_2e, step_72, arm_c0, nz_2e, clr_73, arm_c0
-	defw nz_2e, clr_28, zero_2c
-; A323h. Blacks the first colors, arms the list at A7DEh, clears page 0, and calls bgm_intro_2.
-open_0:
-	call black_f
-	ld hl,list_a7de
+	defw prologue_start, prologue_type, prologue_rest, prologue_pistol, prologue_pistol_type, prologue_rest, prologue_pistol_2
+	defw prologue_type, prologue_rest, prologue_page_4, prologue_type, prologue_rest, prologue_belt, prologue_belt_type
+	defw prologue_rest, prologue_belt_2, prologue_type, prologue_rest, prologue_page_7, prologue_type, prologue_rest
+	defw prologue_knife, prologue_knife_type, prologue_rest, prologue_knife_2, prologue_type, prologue_rest, prologue_face
+	defw prologue_face_type, prologue_rest, prologue_face_2, prologue_type, prologue_rest, prologue_page_12, prologue_type
+	defw prologue_rest, prologue_end, prologue_over
+; A323h. 80h. Page 1, on black, and the song.
+prologue_start:
+	call prologue_black
+	ld hl,prologue_text_1
 	ld a,00ch
 	ld de,02840h
-	call arm_list
+	call prologue_text_set
 	ld d,000h
 	call clear_page
 	call bgm_intro_2
-	jp next_2c
-; A33Ch. While the 10h blit returns carry, it stays. Then intro_fade_left becomes 41h and the intro_delay count becomes 00C0h.
-arm_c0:
-	call blit_10
+	jp prologue_next
+; A33Ch. Types the page. Then it rests for C0h frames.
+prologue_type:
+	call prologue_letter
 	ret c
-	call arm_41
+	call prologue_fade_set
 	ld hl,000c0h
 	ld (intro_delay),hl
-	jp next_2c
-; A34Ch. While intro_fade_left is counting, it stays. Then it copies the 8070h block, arms the 8000h list, and loads the palette.
-step_65:
-	call tick_f
+	jp prologue_next
+; A34Ch. 83h. When the last text has faded: the pistol, and page 2. The picture starts
+; black.
+prologue_pistol:
+	call prologue_fade_text
 	ret c
-	call copy_70a
-	ld hl,list_a800
+	call pistol_draw
+	ld hl,prologue_text_2
 	ld a,008h
 	ld de,00820h
-	call arm_list
-	ld de,fade_pal_0
-	call arm_pal
+	call prologue_text_set
+	ld de,pistol_palette
+	call picture_fade_set
 	call vdp_wait
-	call color_f
-	jp next_2c
-; A36Dh. Counts intro_delay down. Zero advances intro_step.
-nz_2e:
-	call dec_2e
+	call prologue_text_white
+	jp prologue_next
+; A36Dh. The rest.
+prologue_rest:
+	call prologue_count
 	ret nz
-	jr next_2c
-; A373h. While the blit is running and the Y at tile_rows_pos is below 38h, it fades the palette. Then intro_delay becomes 0080h.
-y_38:
-	call blit_10
-	jr nc,y_38_skip
+	jr prologue_next
+; A373h. 84h. Types page 2. From the row at Y 38h on, the picture fades in.
+prologue_pistol_type:
+	call prologue_letter
+	jr nc,prologue_pistol_typed
 	ld a,(tile_rows_pos)
 	cp 038h
 	ret c
-	ld de,fade_pal_0
-	jp fade_pal
-y_38_skip:
+	ld de,pistol_palette
+	jp picture_fade_in
+prologue_pistol_typed:
 	ld hl,00080h
 	ld (intro_delay),hl
-	call arm_41
-	jr next_2c
-; A38Fh. While intro_fade_left is above 20h it stays, and at 20h it copies 8070h. Then it clears four rectangles and arms the next list.
-step_80:
-	call tick_f
-	jr nc,step_80_skip
+	call prologue_fade_set
+	jr prologue_next
+; A38Fh. 86h. The text fades. Half way the picture is copied again, which takes the
+; letters off it. Then page 3.
+prologue_pistol_2:
+	call prologue_fade_text
+	jr nc,prologue_pistol_page
 	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
-	jp copy_70
-step_80_skip:
-	call clear_a
-	ld hl,list_a847
+	jp pistol_copy
+prologue_pistol_page:
+	call pistol_clear_around
+	ld hl,prologue_text_3
 	ld a,00ch
 	ld de,00850h
-	call arm_list
+	call prologue_text_set
 	call vdp_wait
-	call color_f
-	jr next_2c
-; A3B3h. While intro_fade_left is counting, it stays. Then it clears page 0 and arms the list at 85D0h.
-clr_64:
-	call tick_38
+	call prologue_text_white
+	jr prologue_next
+; A3B3h. 89h. When text and picture have faded, page 4, on black.
+prologue_page_4:
+	call prologue_fade_all
 	ret c
 	ld d,000h
 	call clear_page
-	ld hl,list_a85d
+	ld hl,prologue_text_4
 	ld a,008h
 	ld de,03840h
-	call arm_list
+	call prologue_text_set
 	call vdp_wait
-	call color_f
-	jr next_2c
-; A3CFh. While intro_fade_left is counting, it stays. Then it copies 0018h, arms the list at 8700h, and loads that palette.
-step_6b:
-	call tick_f
+	call prologue_text_white
+	jr prologue_next
+; A3CFh. 8Ch. The cartridge belt with the cigarettes, and page 5.
+prologue_belt:
+	call prologue_fade_text
 	ret c
-	call copy_18a
-	ld hl,list_a870
+	call belt_draw
+	ld hl,prologue_text_5
 	ld a,008h
 	ld de,00840h
-	call arm_list
-	ld de,fade_pal_1
-	call arm_pal
-	call color_f
+	call prologue_text_set
+	ld de,belt_palette
+	call picture_fade_set
+	call prologue_text_white
 ; A3EAh. Advances intro_step.
-next_2c:
+prologue_next:
 	ld hl,intro_step
 	inc (hl)
 	ret
-; A3EFh. Carry fades the palette at 7840h. Then intro_delay becomes 0080h and intro_fade_left becomes 41h.
-step_78:
-	call blit_10
-	ld de,fade_pal_1
-	jp c,fade_pal
+; A3EFh. 8Dh. Types page 5 while the picture fades in.
+prologue_belt_type:
+	call prologue_letter
+	ld de,belt_palette
+	jp c,picture_fade_in
 	ld hl,00080h
 	ld (intro_delay),hl
-	call arm_41
-	jr next_2c
-; A403h. While intro_fade_left is above 20h it stays, and at 20h it copies 0018h. Then it clears four rectangles and arms the next list.
-step_6a:
-	call tick_f
-	jr nc,step_6a_skip
+	call prologue_fade_set
+	jr prologue_next
+; A403h. 8Fh. As prologue_pistol_2, and page 6.
+prologue_belt_2:
+	call prologue_fade_text
+	jr nc,prologue_belt_page
 	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
-	jp copy_18
-step_6a_skip:
-	call clear_b
-	ld hl,list_a895
+	jp belt_copy
+prologue_belt_page:
+	call belt_clear_around
+	ld hl,prologue_text_6
 	ld a,008h
 	ld de,00820h
-	call arm_list
+	call prologue_text_set
 	call vdp_wait
-	call color_f
-	jr next_2c
-; A427h. While intro_fade_left is counting, it stays. Then it clears page 0 and arms the list at 8EA0h.
-clr_6c:
-	call tick_38
+	call prologue_text_white
+	jr prologue_next
+; A427h. 92h. As prologue_page_4, page 7.
+prologue_page_7:
+	call prologue_fade_all
 	ret c
 	ld d,000h
 	call clear_page
-	ld hl,list_a8ea
+	ld hl,prologue_text_7
 	ld a,00ch
 	ld de,01838h
-	call arm_list
+	call prologue_text_set
 	call vdp_wait
-	call color_f
-	jr next_2c
-; A443h. While intro_fade_left is counting, it stays. Then it copies 0070h, arms the list at 90C0h, and loads that palette.
-step_6f:
-	call tick_f
+	call prologue_text_white
+	jr prologue_next
+; A443h. 95h. The knife and the dog tags, and page 8.
+prologue_knife:
+	call prologue_fade_text
 	ret c
-	call copy_68a
-	ld hl,list_a90c
+	call knife_draw
+	ld hl,prologue_text_8
 	ld a,008h
 	ld de,00820h
-	call arm_list
-	ld de,fade_pal_2
-	call arm_pal
+	call prologue_text_set
+	ld de,knife_palette
+	call picture_fade_set
 	call vdp_wait
-	call color_f
-	jp next_2c
-; A464h. Carry fades the palette at 7A20h. Then intro_fade_left becomes 41h and intro_delay becomes 0080h.
-step_7a:
-	call blit_10
-	ld de,fade_pal_2
-	jp c,fade_pal
-	call arm_41
+	call prologue_text_white
+	jp prologue_next
+; A464h. 96h. Types page 8 while the picture fades in.
+prologue_knife_type:
+	call prologue_letter
+	ld de,knife_palette
+	jp c,picture_fade_in
+	call prologue_fade_set
 	ld hl,00080h
 	ld (intro_delay),hl
-	jp next_2c
-; A479h. While intro_fade_left is above 20h it stays, and at 20h it copies 0070h. Then it clears four rectangles and arms the next list.
-step_6e:
-	call tick_f
-	jr nc,step_6e_skip
+	jp prologue_next
+; A479h. 98h. As prologue_pistol_2, and page 9.
+prologue_knife_2:
+	call prologue_fade_text
+	jr nc,prologue_knife_page
 	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
-	jp copy_68
-step_6e_skip:
-	call clear_c
-	ld hl,list_a962
+	jp knife_copy
+prologue_knife_page:
+	call knife_clear_around
+	ld hl,prologue_text_9
 	ld a,008h
 	ld de,00838h
-	call arm_list
+	call prologue_text_set
 	call vdp_wait
-	call color_f
-	jp next_2c
-; A49Eh. While intro_fade_left is counting, it stays. Then it copies A000h and arms the list at 9A10h with the palette at 7C00h.
-clr_6d:
-	call tick_38
+	call prologue_text_white
+	jp prologue_next
+; A49Eh. 9Bh. When all has faded: Snake's face, and page 10.
+prologue_face:
+	call prologue_fade_all
 	ret c
-	call copy_a0a
-	ld hl,list_a9a1
+	call face_draw
+	ld hl,prologue_text_10
 	ld a,008h
 	ld de,00820h
-	call arm_list
-	ld de,fade_pal_3
-	call arm_pal
+	call prologue_text_set
+	ld de,face_palette
+	call picture_fade_set
 	call vdp_wait
-	call color_f
-	jp next_2c
-; A4BFh. While the blit is running and the Y at tile_rows_pos is below 38h, it fades the palette. Then intro_delay becomes 0080h.
-step_73:
-	call blit_10
-	jr nc,step_73_skip
+	call prologue_text_white
+	jp prologue_next
+; A4BFh. 9Ch. Types page 10. From the row at Y 38h on, the picture fades in.
+prologue_face_type:
+	call prologue_letter
+	jr nc,prologue_face_typed
 	ld a,(tile_rows_pos)
 	cp 038h
 	ret c
-	ld de,fade_pal_3
-	jp fade_pal
-step_73_skip:
-	call arm_41
+	ld de,face_palette
+	jp picture_fade_in
+prologue_face_typed:
+	call prologue_fade_set
 	ld hl,00080h
 	ld (intro_delay),hl
-	jp next_2c
-; A4DCh. While intro_fade_left is above 20h it stays, and at 20h it copies A000h. Then it clears four rectangles and arms the next list.
-step_72:
-	call tick_f
-	jr nc,step_72_skip
+	jp prologue_next
+; A4DCh. 9Eh. As prologue_pistol_2, and page 11.
+prologue_face_2:
+	call prologue_fade_text
+	jr nc,prologue_face_page
 	ld a,(intro_fade_left)
 	cp 020h
 	ret nz
-	jp copy_a0
-step_72_skip:
-	call clear_d
-	ld hl,list_a9f9
+	jp face_copy
+prologue_face_page:
+	call face_clear_around
+	ld hl,prologue_text_11
 	ld a,008h
 	ld de,00838h
-	call arm_list
+	call prologue_text_set
 	call vdp_wait
-	call color_f
-	jp next_2c
-; A501h. While intro_fade_left is counting, it stays. Then it clears page 0 and arms the list at A280h.
-clr_73:
-	call tick_38
+	call prologue_text_white
+	jp prologue_next
+; A501h. A1h. As prologue_page_4, page 12.
+prologue_page_12:
+	call prologue_fade_all
 	ret c
 	ld d,000h
 	call clear_page
-	ld hl,list_aa28
+	ld hl,prologue_text_12
 	ld a,00ch
 	ld de,01050h
-clr_73_loop:
-	call arm_list
-	call arm_41
+	call prologue_text_set
+	call prologue_fade_set
 	call vdp_wait
-	call color_f
-	jp next_2c
-; A521h. While intro_fade_left is counting, it stays. Then it calls snd_fade_all and advances intro_step.
-clr_28:
-	call tick_38
+	call prologue_text_white
+	jp prologue_next
+; A521h. A4h. When all has faded, the music fades too.
+prologue_end:
+	call prologue_fade_all
 	ret c
-clr_28_loop:
 	call snd_fade_all
-	jp next_2c
-; A52Bh. Stores 0 at intro_step.
-zero_2c:
+	jp prologue_next
+; A52Bh. A5h. intro_step of 0: the title comes next.
+prologue_over:
 	xor a
-zero_2c_loop:
 	ld (intro_step),a
 	ret
-; A530h. Counts the word at intro_delay down. Zero is set when it hits 0.
-dec_2e:
+; A530h. Counts intro_delay down. Z when it is 0.
+prologue_count:
 	ld bc,(intro_delay)
 	dec bc
 	ld (intro_delay),bc
 	ld a,b
 	or c
 	ret
-; A53Ch. Writes colors 0 through 0Eh as black, then color 0Fh as 7707h.
-black_f:
+; A53Ch. Colors 0 to 0Eh black, and 0Fh, the letters, white.
+prologue_black:
 	ld bc,00f00h
-black_f_loop:
+prologue_black_loop:
 	ld a,c
 	ld de,00000h
 	call set_color
 	inc c
-	djnz black_f_loop
-; A549h. Sets color 0Fh to 7707h.
-color_f:
+	djnz prologue_black_loop
+; A549h. Color 0Fh, the letters, white again.
+prologue_text_white:
 	ld a,00fh
 	ld de,07707h
 	jp set_color
-; A551h. Stores the list at HL, the origin at DE, and the delay at A. The index is cleared and the first delay is 1.
-arm_list:
+; A551h. Starts a page: HL its text, D and E the X and Y of the first letter, A the
+; frames for each letter.
+prologue_text_set:
 	ld (tile_rows_ptr),hl
 	ld (tile_rows_pos),de
 	ld (tile_rows_delay),a
@@ -641,8 +650,11 @@ arm_list:
 	inc a
 	ld (tile_rows_wait),a
 	ret
-; A564h. Counts the delay down, then copies one 10h tile from the list. FFh returns clear. FEh steps Y by 18h. FDh stores the next byte at CA34h.
-blit_10:
+; A564h. The next letter when its time has come. Carry until the page is done. A byte is
+; a letter 10h by 10h on page 3: the low digit is its column and the high digit its row.
+; FEh starts a new row 18h below. FDh does the same, and the byte after it is the X of
+; the new row. FFh ends the page.
+prologue_letter:
 	ld hl,tile_rows_wait
 	dec (hl)
 	ld a,(hl)
@@ -657,11 +669,11 @@ blit_10:
 	ld (tile_rows_ptr),hl
 	ld c,a
 	inc a
-	jr z,blit_10_clear
+	jr z,prologue_page_done
 	inc a
-	jr z,blit_10_skip2
+	jr z,prologue_row_next
 	inc a
-	jr z,blit_10_skip
+	jr z,prologue_row_at
 	ld a,c
 	and 0f0h
 	ld l,a
@@ -687,12 +699,12 @@ blit_10:
 	inc (hl)
 	scf
 	ret
-blit_10_skip:
+prologue_row_at:
 	ld a,(hl)
 	ld (0ca34h),a
 	inc hl
 	ld (tile_rows_ptr),hl
-blit_10_skip2:
+prologue_row_next:
 	xor a
 	ld (tile_rows_col),a
 	ld de,(tile_rows_pos)
@@ -702,11 +714,12 @@ blit_10_skip2:
 	ld (tile_rows_pos),de
 	scf
 	ret
-blit_10_clear:
+prologue_page_done:
 	or a
 	ret
-; A5C5h. intro_fade_left becomes 81h. E900h is cleared and then filled with 0 through 0Eh.
-arm_pal:
+; A5C5h. A picture is about to fade in: a palette of black in unpack_buf, as set_colors
+; records, and 81h frames.
+picture_fade_set:
 	ld a,081h
 	ld (intro_fade_left),a
 	ld hl,unpack_buf
@@ -717,17 +730,18 @@ arm_pal:
 	xor a
 	ld b,00fh
 	ld hl,unpack_buf
-arm_pal_loop:
+picture_fade_set_loop:
 	ld (hl),a
 	inc hl
 	inc hl
 	inc hl
 	inc a
-	djnz arm_pal_loop
+	djnz picture_fade_set_loop
 	ld (hl),0ffh
 	ret
-; A5E7h. Counts intro_fade_left down. Every 10h steps the palette at E901h toward the bytes at DE and sends it with set_colors.
-fade_pal:
+; A5E7h. Every 10h frames one step from black toward the palette at DE, two bytes a
+; color.
+picture_fade_in:
 	ld hl,intro_fade_left
 	ld a,(hl)
 	and a
@@ -739,7 +753,7 @@ fade_pal:
 	push de
 	ld hl,0e901h
 	ld b,00fh
-fade_pal_loop:
+picture_fade_color:
 	push bc
 	ld a,(de)
 	and 0f0h
@@ -747,9 +761,9 @@ fade_pal_loop:
 	ld a,(hl)
 	and 0f0h
 	cp b
-	jr z,fade_pal_skip
+	jr z,picture_fade_blue
 	add a,010h
-fade_pal_skip:
+picture_fade_blue:
 	ld c,a
 	ld a,(de)
 	and 00fh
@@ -757,9 +771,9 @@ fade_pal_skip:
 	ld a,(hl)
 	and 00fh
 	cp b
-	jr z,fade_pal_skip2
+	jr z,picture_fade_green
 	inc a
-fade_pal_skip2:
+picture_fade_green:
 	or c
 	ld (hl),a
 	inc hl
@@ -770,44 +784,45 @@ fade_pal_skip2:
 	ld a,(hl)
 	and 00fh
 	cp b
-	jr z,fade_pal_skip3
+	jr z,picture_fade_next
 	inc a
-fade_pal_skip3:
+picture_fade_next:
 	ld (hl),a
 	inc hl
 	inc hl
 	inc de
 	pop bc
-	djnz fade_pal_loop
+	djnz picture_fade_color
 	pop de
 	ld hl,0e901h
 	ld b,00fh
-fade_pal_loop2:
+picture_fade_compare:
 	ld a,(de)
 	cp (hl)
-	jr nz,fade_pal_skip4
+	jr nz,picture_fade_put
 	inc de
 	inc hl
 	ld a,(de)
 	cp (hl)
-	jr nz,fade_pal_skip4
+	jr nz,picture_fade_put
 	inc hl
 	inc hl
 	inc de
-	djnz fade_pal_loop2
-fade_pal_skip4:
+	djnz picture_fade_compare
+picture_fade_put:
 	push af
 	ld hl,unpack_buf
 	call set_colors
 	pop af
 	ret
-; A645h. Stores 41h at intro_fade_left.
-arm_41:
+; A645h. A fade out takes 41h frames.
+prologue_fade_set:
 	ld a,041h
 	ld (intro_fade_left),a
 	ret
-; A64Bh. Counts intro_fade_left down. Every 8 it calls 090FDh. Zero or a mid-count returns carry.
-tick_38:
+; A64Bh. Everything on the screen fades to black, one step every 8 frames. Carry until
+; it is over.
+prologue_fade_all:
 	ld hl,intro_fade_left
 	ld a,(hl)
 	and a
@@ -820,8 +835,8 @@ tick_38:
 	call bank_0d.fade_vram_now
 	scf
 	ret
-; A65Ch. Counts intro_fade_left down. Every 8 it calls bank_0d.fade_vram_one with B = 0Fh and HL = F69Eh.
-tick_f:
+; A65Ch. Only color 0Fh, the letters, fades. Carry until it is over.
+prologue_fade_text:
 	ld hl,intro_fade_left
 	ld a,(hl)
 	and a
@@ -836,18 +851,18 @@ tick_f:
 	call bank_0d.fade_vram_one
 	scf
 	ret
-; A672h. HMMM of 8078h from (70h, 80h) to (40h, 68h), source page 2.
-copy_70:
+; A672h. The pistol, 80h by 78h, from (80h, 70h) on page 2 to (68h, 40h).
+pistol_copy:
 	ld hl,08070h
 	ld de,06840h
 	ld bc,08078h
 	ld a,002h
 	jp hmmm
-; A680h. That copy, then four color-0 HMMVs.
-copy_70a:
-	call copy_70
-; A683h. Four color-0 HMMVs, from (8, 8), (40h, 8), (40h, E8h), and (B8h, 68h).
-clear_a:
+; A680h. The same, and everything around it black.
+pistol_draw:
+	call pistol_copy
+; A683h. Black in the four parts of the text area around the picture.
+pistol_clear_around:
 	ld hl,00808h
 	ld bc,0f038h
 	xor a
@@ -868,18 +883,18 @@ clear_a:
 	xor a
 	ld d,a
 	jp hmmv
-; A6AFh. HMMM of A070h from (0, 0) to (18h, 18h), source page 2.
-copy_18:
+; A6AFh. The belt, A0h by 70h, from (0, 0) on page 2 to (18h, 18h).
+belt_copy:
 	ld hl,00000h
 	ld de,01818h
 	ld bc,0a070h
 	ld a,002h
 	jp hmmm
-; A6BDh. That copy, then four color-0 HMMVs.
-copy_18a:
-	call copy_18
-; A6C0h. Four color-0 HMMVs, from (8, 8), (18h, 8), (18h, B8h), and (88h, 8).
-clear_b:
+; A6BDh. The same, and everything around it black.
+belt_draw:
+	call belt_copy
+; A6C0h. Black around the picture.
+belt_clear_around:
 	ld hl,00808h
 	ld bc,0f010h
 	xor a
@@ -900,18 +915,18 @@ clear_b:
 	xor a
 	ld d,a
 	jp hmmv
-; A6ECh. HMMM of 8078h from (70h, 0) to (18h, 68h), source page 2.
-copy_68:
+; A6ECh. The knife, 80h by 78h, from (0, 70h) on page 2 to (68h, 18h).
+knife_copy:
 	ld hl,00070h
 	ld de,06818h
 	ld bc,08078h
 	ld a,002h
 	jp hmmm
-; A6FAh. That copy, then four color-0 HMMVs.
-copy_68a:
-	call copy_68
-; A6FDh. Four color-0 HMMVs, from (8, 8), (18h, 8), (18h, E8h), and (90h, 8).
-clear_c:
+; A6FAh. The same, and everything around it black.
+knife_draw:
+	call knife_copy
+; A6FDh. Black around the picture.
+knife_clear_around:
 	ld hl,00808h
 	ld bc,0f010h
 	xor a
@@ -932,18 +947,19 @@ clear_c:
 	xor a
 	ld d,a
 	jp hmmv
-; A729h. HMMM of 5870h from (0, A0h) to (40h, 18h), source page 2.
-copy_a0:
+; A729h. Snake's face (the cast ends with the same picture), 58h by 70h, from (A0h, 0)
+; on page 2 to (18h, 40h).
+face_copy:
 	ld hl,0a000h
 	ld de,01840h
 	ld bc,05870h
 	ld a,002h
 	jp hmmm
-; A737h. That copy, then four color-0 HMMVs.
-copy_a0a:
-	call copy_a0
-; A73Ah. Four color-0 HMMVs, from (8, 8), (40h, 8), (40h, 70h), and (B0h, 18h).
-clear_d:
+; A737h. The same, and everything around it black.
+face_draw:
+	call face_copy
+; A73Ah. Black around the picture.
+face_clear_around:
 	ld hl,00808h
 	ld bc,0f038h
 	xor a
@@ -964,79 +980,82 @@ clear_d:
 	xor a
 	ld d,a
 	jp hmmv
-fade_pal_0:
+; Colors 0 to 0Eh of each picture: R and B, then G.
+pistol_palette:
 	defb 000h,000h,000h,000h,001h,001h,012h,002h,023h,003h,034h,004h,045h,005h,056h
 	defb 006h,030h,001h,050h,003h,060h,006h,074h,007h,050h,000h,077h,007h,000h,000h
-fade_pal_1:
+belt_palette:
 	defb 000h,000h,020h,001h,031h,002h,041h,003h,051h,004h,073h,006h,010h,002h,021h
 	defb 002h,030h,000h,040h,000h,051h,002h,003h,001h,004h,002h,044h,004h,076h,007h
-fade_pal_2:
+knife_palette:
 	defb 000h,000h,001h,001h,012h,002h,023h,003h,034h,004h,045h,005h,056h,006h,065h
 	defb 006h,030h,001h,020h,001h,076h,007h,065h,006h,000h,000h,040h,002h,030h,002h
-fade_pal_3:
+face_palette:
 	defb 000h,000h,077h,007h,030h,002h,001h,003h,002h,005h,003h,002h,006h,005h,077h
 	defb 007h,001h,002h,052h,003h,063h,004h,074h,005h,075h,006h,075h,007h,044h,004h
-list_a7de:
-	defb 0d1h,0d2h,0d2h,0d3h,000h,001h,002h,003h,0cbh,0cbh,0cbh,0feh
-	defb 004h,005h,08dh,006h,007h,008h,08eh,009h,001h,08fh,00ah,0feh
-	defb 091h,092h,093h,094h,095h,096h,097h,098h,0deh,0ffh
-list_a800:
-	defb 00bh,0b6h,0dfh,00ch,0b6h,099h,09ah,08eh,00dh,00eh,00fh,08eh,010h,011h,09bh,0feh
-	defb 09ch,012h,09dh,09eh,0dfh,013h,014h,08eh,014h,015h,016h,017h,09fh,018h,011h,0feh
-	defb 019h,018h,09ch,0e2h,097h,0dfh,09fh,08dh,0a1h,01ah,004h,01bh,08fh,01ch,09dh,0feh
-	defb 0a2h,098h,0e0h,01dh,08eh,01eh,01fh,0e1h,09fh,020h,021h,08eh,022h,023h,094h,0feh
-	defb 008h,095h,096h,097h,098h,0deh,0ffh
-list_a847:
-	defb 095h,090h,095h,0dfh,024h,018h,08fh,025h,09dh,099h,097h,026h,098h,0a3h,09fh,0feh
-	defb 097h,098h,0cbh,0cbh,0cbh,0ffh
-list_a85d:
-	defb 00ch,027h,0a4h,028h,029h,099h,02ah,02bh,0a5h,0fdh,048h,02ch,09dh,0a6h,096h,097h
-	defb 098h,0deh,0ffh
-list_a870:
-	defb 0b6h,02dh,0dfh,00ch,00eh,0dfh,00ch,02eh,027h,09ch,02fh,030h,0a7h,0a8h,031h,0feh
-	defb 00eh,0dfh,0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,09ch,032h,033h,034h,035h,0feh
-	defb 0a5h,036h,037h,0deh,0ffh
-list_a895:
-	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,08dh,004h,005h,013h,00eh,08eh,0e0h,0feh
-	defb 038h,039h,03ah,01dh,03bh,03ch,03dh,03eh,03fh,0e1h,08fh,040h,041h,0dfh,042h,0feh
-	defb 038h,039h,0a4h,0a9h,0a6h,098h,01dh,03bh,03ch,08fh,043h,097h,0dfh,004h,005h,0feh
-	defb 0a4h,044h,045h,08eh,01dh,046h,047h,08fh,048h,0aah,098h,002h,0dfh,02fh,00eh,0feh
-	defb 09ch,049h,095h,096h,04ah,04bh,04ch,04dh,04eh,08fh,04fh,012h,095h,098h,08eh,0feh
-	defb 0a4h,0a9h,0a8h,0deh,0ffh
-list_a8ea:
-	defb 01dh,050h,051h,08fh,052h,039h,095h,098h,004h,005h,09ch,053h,0abh,0feh
-	defb 0e0h,01dh,08eh,01eh,01fh,0e1h,0a5h,054h,08fh,055h,0ach,093h,094h,0feh
-	defb 095h,096h,097h,098h,0deh,0ffh
-list_a90c:
-	defb 045h,056h,0dfh,0d4h,0d3h,000h,08dh,0a0h,0adh,094h,057h,0aeh,0afh,098h,014h,0feh
-	defb 058h,08eh,059h,05ah,05bh,05ch,08eh,05dh,05eh,0a5h,05fh,060h,061h,062h,09ch,0feh
-	defb 063h,0b0h,064h,0afh,0dfh,059h,05ah,09ch,065h,0aeh,0a8h,006h,066h,099h,001h,0feh
-	defb 067h,0beh,0bfh,0c0h,0c1h,0bbh,0a5h,068h,0b1h,0afh,099h,097h,09dh,09dh,004h,0feh
-	defb 005h,08dh,069h,06ah,099h,0beh,0bfh,0c0h,0c1h,0bbh,06bh,06ch,09ch,06dh,06eh,0feh
-	defb 095h,096h,097h,098h,0deh,0ffh
-list_a962:
-	defb 0ach,0b2h,099h,00ch,0dfh,0c2h,0c3h,0c4h,08eh,06fh,023h,070h,026h,0dfh,0feh
-	defb 0d5h,0d6h,0d7h,0f0h,0d8h,0d9h,0dah,0dbh,071h,072h,09ch,092h,0a6h,096h,02ch,0feh
-	defb 073h,074h,08eh,059h,05ah,08fh,075h,076h,0a7h,0a8h,094h,097h,093h,077h,06fh,0feh
-	defb 023h,0e0h,0d7h,0d6h,0dch,0d6h,0ddh,0e1h,0a5h,078h,079h,0b3h,0afh,098h,0deh,0ffh
-list_a9a1:
-	defb 0e0h,0d7h,0d6h,0dch,0d6h,0ddh,0e1h,08fh,07ah,0a6h,096h,004h,005h,08dh,053h,0feh
-	defb 0abh,0dfh,07bh,07ch,07dh,07eh,09ch,07fh,080h,0deh,0c5h,0c6h,0c7h,0c8h,08eh,0feh
-	defb 070h,081h,09ch,055h,082h,0a7h,0a8h,098h,0b4h,09ch,0dfh,0c2h,0c3h,0c4h,08fh,0feh
-	defb 083h,0afh,098h,0c9h,0cah,0cbh,0cch,0c0h,0cdh,08dh,084h,00bh,085h,00ch,0dfh,0feh
-	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,09ch,092h,0a6h,096h,086h,087h,0b3h,0feh
-	defb 0afh,096h,095h,09dh,0a6h,098h,0deh,0ffh
-list_a9f9:
-	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,08dh,01dh,03bh,03ch,094h,0e0h,0d7h,0feh
-	defb 0d6h,0dch,0d6h,0ddh,0e1h,09ch,092h,0a6h,096h,032h,033h,088h,089h,08fh,08ah,0feh
-	defb 050h,095h,092h,093h,094h,095h,096h,097h,0a8h,08eh,0a4h,0a9h,0a8h,0deh,0ffh
-list_aa28:
-	defb 0aeh,0b5h,090h,08bh,0ceh,0cfh,0d0h,0b8h,08eh,077h,06fh,023h,0a5h,0feh
-list_aa36:
-	defb 004h,005h,08fh,08ch,090h,0ach,093h,094h,095h,096h,097h,0a8h,0deh,0ffh
-pal_set_a:
+; The twelve pages, as prologue_letter reads them. The words are beside each row.
+prologue_text_1:
+	defb 0d1h,0d2h,0d2h,0d3h,000h,001h,002h,003h,0cbh,0cbh,0cbh,0feh	; １９９０年代後半・・・
+	defb 004h,005h,08dh,006h,007h,008h,08eh,009h,001h,08fh,00ah,0feh	; 世界は安定化の時代を迎
+	defb 091h,092h,093h,094h,095h,096h,097h,098h,0deh,0ffh	; えようとしていた。
+prologue_text_2:
+	defb 00bh,0b6h,0dfh,00ch,0b6h,099h,09ah,08eh,00dh,00eh,00fh,08eh,010h,011h,09bh,0feh	; 米ソ、中ソなどの大国間の雪解け
+	defb 09ch,012h,09dh,09eh,0dfh,013h,014h,08eh,014h,015h,016h,017h,09fh,018h,011h,0feh	; に始まり、各地の地域紛争も和解
+	defb 019h,018h,09ch,0e2h,097h,0dfh,09fh,08dh,0a1h,01ah,004h,01bh,08fh,01ch,09dh,0feh	; 緩和に向い、もはや今世紀を悩ま
+	defb 0a2h,098h,0e0h,01dh,08eh,01eh,01fh,0e1h,09fh,020h,021h,08eh,022h,023h,094h,0feh	; せた『核の脅威』も過去の産物と
+	defb 008h,095h,096h,097h,098h,0deh,0ffh	; 化していた。
+prologue_text_3:
+	defb 095h,090h,095h,0dfh,024h,018h,08fh,025h,09dh,099h,097h,026h,098h,0a3h,09fh,0feh	; しかし、平和を好まない者たちも
+	defb 097h,098h,0cbh,0cbh,0cbh,0ffh	; いた・・・
+prologue_text_4:
+	defb 00ch,027h,0a4h,028h,029h,099h,02ah,02bh,0a5h,0fdh,048h,02ch,09dh,0a6h,096h,097h	; 中東で不穏な空気が / 高まってい
+	defb 098h,0deh,0ffh	; た。
+prologue_text_5:
+	defb 0b6h,02dh,0dfh,00ch,00eh,0dfh,00ch,02eh,027h,09ch,02fh,030h,0a7h,0a8h,031h,0feh	; ソ連、中国、中近東に隣接する小
+	defb 00eh,0dfh,0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,09ch,032h,033h,034h,035h,0feh	; 国、ザンジバーランドに軍事政権
+	defb 0a5h,036h,037h,0deh,0ffh	; が樹立。
+prologue_text_6:
+	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,08dh,004h,005h,013h,00eh,08eh,0e0h,0feh	; ザンジバーランドは世界各国の『
+	defb 038h,039h,03ah,01dh,03bh,03ch,03dh,03eh,03fh,0e1h,08fh,040h,041h,0dfh,042h,0feh	; 廃棄用核兵器貯蔵庫』を襲撃、未
+	defb 038h,039h,0a4h,0a9h,0a6h,098h,01dh,03bh,03ch,08fh,043h,097h,0dfh,004h,005h,0feh	; 廃棄であった核兵器を奪い、世界
+	defb 0a4h,044h,045h,08eh,01dh,046h,047h,08fh,048h,0aah,098h,002h,0dfh,02fh,00eh,0feh	; で唯一の核武装を遂げた後、隣国
+	defb 09ch,049h,095h,096h,04ah,04bh,04ch,04dh,04eh,08fh,04fh,012h,095h,098h,08eh,0feh	; に対して無差別侵攻を開始したの
+	defb 0a4h,0a9h,0a8h,0deh,0ffh	; である。
+prologue_text_7:
+	defb 01dh,050h,051h,08fh,052h,039h,095h,098h,004h,005h,09ch,053h,0abh,0feh	; 核保有を放棄した世界に再び
+	defb 0e0h,01dh,08eh,01eh,01fh,0e1h,0a5h,054h,08fh,055h,0ach,093h,094h,0feh	; 『核の脅威』が芽を出そうと
+	defb 095h,096h,097h,098h,0deh,0ffh	; していた。
+prologue_text_8:
+	defb 045h,056h,0dfh,0d4h,0d3h,000h,08dh,0a0h,0adh,094h,057h,0aeh,0afh,098h,014h,0feh	; 一方、３０年は持つと言われた地
+	defb 058h,08eh,059h,05ah,05bh,05ch,08eh,05dh,05eh,0a5h,05fh,060h,061h,062h,09ch,0feh	; 球の石油資源の枯渇が予想以上に
+	defb 063h,0b0h,064h,0afh,0dfh,059h,05ah,09ch,065h,0aeh,0a8h,006h,066h,099h,001h,0feh	; 早く訪れ、石油に変わる安全な代
+	defb 067h,0beh,0bfh,0c0h,0c1h,0bbh,0a5h,068h,0b1h,0afh,099h,097h,09dh,09dh,004h,0feh	; 替エネルギーが得られないまま世
+	defb 005h,08dh,069h,06ah,099h,0beh,0bfh,0c0h,0c1h,0bbh,06bh,06ch,09ch,06dh,06eh,0feh	; 界は深刻なエネルギー危機に直面
+	defb 095h,096h,097h,098h,0deh,0ffh	; していた。
+prologue_text_9:
+	defb 0ach,0b2h,099h,00ch,0dfh,0c2h,0c3h,0c4h,08eh,06fh,023h,070h,026h,0dfh,0feh	; そんな中、チェコの生物学者、
+	defb 0d5h,0d6h,0d7h,0f0h,0d8h,0d9h,0dah,0dbh,071h,072h,09ch,092h,0a6h,096h,02ch,0feh	; ＫＩＯ　ＭＡＲＶ博士によって高
+	defb 073h,074h,08eh,059h,05ah,08fh,075h,076h,0a7h,0a8h,094h,097h,093h,077h,06fh,0feh	; 純度の石油を精製するという微生
+	defb 023h,0e0h,0d7h,0d6h,0dch,0d6h,0ddh,0e1h,0a5h,078h,079h,0b3h,0afh,098h,0deh,0ffh	; 物『ＯＩＬＩＸ』が発明された。
+prologue_text_10:
+	defb 0e0h,0d7h,0d6h,0dch,0d6h,0ddh,0e1h,08fh,07ah,0a6h,096h,004h,005h,08dh,053h,0feh	; 『ＯＩＬＩＸ』を巡って世界は再
+	defb 0abh,0dfh,07bh,07ch,07dh,07eh,09ch,07fh,080h,0deh,0c5h,0c6h,0c7h,0c8h,08eh,0feh	; び、緊張状態に移行。アメリカの
+	defb 070h,081h,09ch,055h,082h,0a7h,0a8h,098h,0b4h,09ch,0dfh,0c2h,0c3h,0c4h,08fh,0feh	; 学会に出席するために、チェコを
+	defb 083h,0afh,098h,0c9h,0cah,0cbh,0cch,0c0h,0cdh,08dh,084h,00bh,085h,00ch,0dfh,0feh	; 離れたキオ・マルフは渡米途中、
+	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,09ch,092h,0a6h,096h,086h,087h,0b3h,0feh	; ザンジバーランドによって拉致さ
+	defb 0afh,096h,095h,09dh,0a6h,098h,0deh,0ffh	; れてしまった。
+prologue_text_11:
+	defb 0b7h,0b8h,0b9h,0bah,0bbh,0bch,0b8h,0bdh,08dh,01dh,03bh,03ch,094h,0e0h,0d7h,0feh	; ザンジバーランドは核兵器と『Ｏ
+	defb 0d6h,0dch,0d6h,0ddh,0e1h,09ch,092h,0a6h,096h,032h,033h,088h,089h,08fh,08ah,0feh	; ＩＬＩＸ』によって軍事優位を確
+	defb 050h,095h,092h,093h,094h,095h,096h,097h,0a8h,08eh,0a4h,0a9h,0a8h,0deh,0ffh	; 保しようとしているのである。
+prologue_text_12:
+	defb 0aeh,0b5h,090h,08bh,0ceh,0cfh,0d0h,0b8h,08eh,077h,06fh,023h,0a5h,0feh	; わずか数ミクロンの微生物が
+	defb 004h,005h,08fh,08ch,090h,0ach,093h,094h,095h,096h,097h,0a8h,0deh,0ffh	; 世界を動かそうとしている。
+; Colors 4, 5, 6 and 8 for the landing (bank 0B): black at first, and what they fade up
+; to.
+opening_pal_black:
 	defb 004h,000h,000h,005h,000h,000h,006h,000h,000h,008h,000h,000h,0ffh
-pal_set_b:
+opening_pal_up:
 	defb 004h,011h,001h,005h,022h,002h,006h,033h,003h,008h,033h,003h,0ffh
 ; AA5Eh. Metal Gear's two missiles, on its screen.
 mg_shots_walk:
@@ -1194,9 +1213,9 @@ mg_shot_draw:
 	ld a,(ix+actor.state)
 	cp 003h
 	ld bc,00d47h
-	jr nz,mg_shot_draw_skip
+	jr nz,mg_shot_draw_colors
 	ld bc,0074ah
-mg_shot_draw_skip:
+mg_shot_draw_colors:
 	ld l,(ix+enemy_shot.slot)
 	ld h,000h
 	add hl,hl
@@ -1207,11 +1226,11 @@ mg_shot_draw_skip:
 	add hl,de
 	ld a,b
 	push bc
-	call fill_f
+	call mg_shot_color
 	pop bc
 	ld a,c
-; AB90h. Fills 10h bytes at HL with A.
-fill_f:
+; AB90h. The 10h color bytes of one sprite, at HL, are A.
+mg_shot_color:
 	ld bc,0000fh
 	jp fill_with
 mg_shot_pictures:
@@ -1299,16 +1318,16 @@ red_blaster_fight:
 red_blaster_aim:
 	ld de,00200h
 	call bank_04_05.actor_cell1
-	jr z,aim_2_skip
-	jr nc,aim_2_skip3
-	jr aim_2_skip2
-aim_2_skip:
+	jr z,red_blaster_aim_here
+	jr nc,red_blaster_aim_put
+	jr red_blaster_aim_left
+red_blaster_aim_here:
 	ld a,(pos_x)
 	cp (ix+actor.pos_x)
-	jr nc,aim_2_skip3
-aim_2_skip2:
+	jr nc,red_blaster_aim_put
+red_blaster_aim_left:
 	call negate_de
-aim_2_skip3:
+red_blaster_aim_put:
 	ld (ix+actor.dpos1),d
 	ld (ix+actor.dpos_x_frac),e
 	ld (ix+actor.move),002h
@@ -1324,19 +1343,19 @@ red_blaster_walk:
 	call z,bank_04_05.walk_frame_flip
 	ld a,(ix+actor.timer)
 	and a
-	jr nz,tick_11_skip
+	jr nz,red_blaster_walk_wait
 	call bank_04_05.actor_cell1
-	jr z,tick_11_skip2
-tick_11_skip:
+	jr z,red_blaster_walk_near
+red_blaster_walk_wait:
 	dec (ix+actor.timer)
 	ret nz
 	jp red_blaster_aim
-tick_11_skip2:
+red_blaster_walk_near:
 	ld a,(pos_x)
 	sub (ix+actor.pos_x)
-	jr nc,tick_11_skip3
+	jr nc,red_blaster_walk_near_test
 	neg
-tick_11_skip3:
+red_blaster_walk_near_test:
 	cp 008h
 	ret nc
 	ld (ix+actor.move),000h
@@ -1347,13 +1366,13 @@ tick_11_skip3:
 red_blaster_cross:
 	ld a,(ix+actor.pos_x)
 	cp 010h
-	jr c,clamp_y_skip
+	jr c,red_blaster_cross_left
 	cp 0b1h
 	ret c
 	ld (ix+actor.pos_x),010h
 	inc (ix+actor.cell1)
 	ret
-clamp_y_skip:
+red_blaster_cross_left:
 	ld (ix+actor.pos_x),0b0h
 	dec (ix+actor.cell1)
 	ret
@@ -1361,7 +1380,7 @@ clamp_y_skip:
 red_blaster_edge:
 	ld a,(ix+actor.cell1)
 	cp 006h
-	jr z,dir_b_skip2
+	jr z,red_blaster_edge_left
 	ld a,(ix+actor.pos_x)
 	cp 0ach
 	ret c
@@ -1372,12 +1391,12 @@ red_blaster_face:
 	ld a,(ix+actor.dpos1)
 	rla
 	ld a,004h
-	jr c,dir_b_skip
+	jr c,red_blaster_face_put
 	xor a
-dir_b_skip:
+red_blaster_face_put:
 	ld (ix+actor.frame),a
 	ret
-dir_b_skip2:
+red_blaster_edge_left:
 	ld a,(ix+actor.pos_x)
 	cp 014h
 	ret nc
@@ -1408,15 +1427,15 @@ ultrabox_step_one:
 	ld b,a
 	ld a,(ix+boss.flash)
 	and a
-	jr nz,gate_a0_skip
+	jr nz,ultrabox_step_safe
 	ld a,b
 	sub 003h
 	cp 002h
 	ld a,001h
-	jr c,gate_a0_skip2
-gate_a0_skip:
+	jr c,ultrabox_step_go
+ultrabox_step_safe:
 	xor a
-gate_a0_skip2:
+ultrabox_step_go:
 	ld (ix+boss.can_hit),a
 	ld a,b
 	ld hl,ultrabox_states
@@ -1486,14 +1505,14 @@ ultrabox_land:
 	ld a,(ix+actor.pos_y)
 	ld b,0a8h
 	cp b
-	jr c,drift_skip2
+	jr c,ultrabox_land_top
 	ld a,b
-drift_skip2:
+ultrabox_land_top:
 	ld b,04ah
 	cp b
-	jr nc,drift_skip3
+	jr nc,ultrabox_land_put
 	ld a,b
-drift_skip3:
+ultrabox_land_put:
 	ld (ix+actor.pos_y),a
 	call rand_byte
 	and 01fh
@@ -1508,29 +1527,29 @@ ultrabox_next:
 ultrabox_chase:
 	ld a,(ix+ultrabox.number)
 	cp 002h
-	jr c,kind_1a_skip2
+	jr c,ultrabox_chase_x
 	ld a,(pos_y)
 	cp (ix+actor.pos_y)
 	ld de,00400h
 	ld b,002h
-	jr nc,kind_1a_skip
+	jr nc,ultrabox_chase_y_put
 	call negate_de
 	ld b,000h
-kind_1a_skip:
+ultrabox_chase_y_put:
 	ld (ix+actor.frame),b
 	ld (ix+actor.dpos_y_frac),e
 	ld (ix+actor.dpos0),d
 	ld (ix+actor.move),001h
 	ret
-kind_1a_skip2:
+ultrabox_chase_x:
 	ld a,(pos_x)
 	cp (ix+actor.pos_x)
 	ld de,00400h
 	ld b,006h
-	jr nc,kind_1a_skip3
+	jr nc,ultrabox_chase_x_put
 	call negate_de
 	ld b,004h
-kind_1a_skip3:
+ultrabox_chase_x_put:
 	ld (ix+actor.frame),b
 	ld (ix+actor.dpos_x_frac),e
 	ld (ix+actor.dpos1),d
@@ -1544,29 +1563,29 @@ ultrabox_walk:
 	jr c,ultrabox_jump_back
 	ld a,(ix+actor.timer)
 	and a
-	jr z,turn_a_skip
+	jr z,ultrabox_walk_aim
 	dec (ix+actor.timer)
-	jr turn_a_skip2
-turn_a_skip:
+	jr ultrabox_walk_edge
+ultrabox_walk_aim:
 	call ultrabox_in_line
 	jp c,ultrabox_stand
-turn_a_skip2:
+ultrabox_walk_edge:
 	ld a,(ix+ultrabox.number)
 	cp 002h
-	jr c,turn_a_skip3
+	jr c,ultrabox_walk_edge_x
 	ld a,(ix+actor.pos_y)
 	sub 050h
 	cp 058h
 	ret c
 	call bank_04_05.dpos_y_negate
-	jr turn_a_skip4
-turn_a_skip3:
+	jr ultrabox_walk_frame
+ultrabox_walk_edge_x:
 	ld a,(ix+actor.pos_x)
 	sub 038h
 	cp 050h
 	ret c
 	call bank_04_05.dpos_x_negate
-turn_a_skip4:
+ultrabox_walk_frame:
 	ld a,(ix+actor.frame)
 	rra
 	rra
@@ -1619,14 +1638,14 @@ ultrabox_stand:
 ultrabox_in_line:
 	ld a,(ix+ultrabox.number)
 	cp 002h
-	jr c,near_8_skip
+	jr c,ultrabox_in_line_x
 	ld a,(pos_y)
 	sub (ix+actor.pos_y)
-	jr near_8_skip2
-near_8_skip:
+	jr ultrabox_in_line_test
+ultrabox_in_line_x:
 	ld a,(pos_x)
 	sub (ix+actor.pos_x)
-near_8_skip2:
+ultrabox_in_line_test:
 	sub 0fch
 	cp 008h
 	ret
@@ -1684,16 +1703,16 @@ ultrabox_back:
 	call add_hl_a
 	ld a,(ix+ultrabox.number)
 	cp 002h
-	jr nc,pick_3_skip
+	jr nc,ultrabox_back_x
 	ld a,(hl)
 	ld (ix+actor.pos_y),a
 	inc hl
-	jr pick_3_skip2
-pick_3_skip:
+	jr ultrabox_back_frame
+ultrabox_back_x:
 	inc hl
 	ld a,(hl)
 	ld (ix+actor.pos_x),a
-pick_3_skip2:
+ultrabox_back_frame:
 	inc hl
 	ld a,(hl)
 	ld (ix+actor.frame),a
@@ -1723,17 +1742,17 @@ ultrabox_one_beaten:
 ultrabox_count:
 	ld hl,bosses
 	ld bc,00400h
-count_d8_loop:
+ultrabox_count_loop:
 	ld a,(hl)
 	and a
-	jr z,count_d8_skip
+	jr z,ultrabox_count_next
 	inc c
 	ld d,h
 	ld e,l
-count_d8_skip:
+ultrabox_count_next:
 	ld a,020h
 	call add_hl_a
-	djnz count_d8_loop
+	djnz ultrabox_count_loop
 	ret
 ; AFABh. State 7. The pictures of that, then its slot is empty.
 ultrabox_burst:
@@ -1761,25 +1780,26 @@ ultrabox_gone:
 ; Y, X and frame at the sides, as in ultrabox_spots.
 ultrabox_places:
 	defb 01ch,060h,009h,0b0h,060h,008h,070h,024h,00bh,070h,09ch,00ah
-; AFE1h. Facing and pose after a CONTINUE. Zanzibar 1F cell0 5 and up starts in the
-; crawl, and prison B1 with story_has_cartridge set starts at (32h, 52h) on screen 5.
+; AFE1h. Facing and pose after a CONTINUE. On the Zanzibar exterior (zone 0) he starts
+; crawling from cell0 5 up. On prison B1 with story_has_cartridge set he starts at (32h,
+; 52h) on screen 5.
 restart_facing:
 	ld a,003h
 	ld (exterior_colors),a
 	ld a,(pager_index)
 	ld b,a
 	and a
-	jr nz,byte_1a_tab_skip2
+	jr nz,restart_prison_b1
 	ld a,(cell0)
 	ld c,a
 	dec a
-	jr nz,byte_1a_tab_skip
+	jr nz,restart_crawl
 	xor a
 	ld (exterior_colors),a
-byte_1a_tab_skip:
+restart_crawl:
 	ld a,c
 	cp 005h
-	jr c,byte_1a_tab_skip2
+	jr c,restart_prison_b1
 	xor a
 	ld (crouch_phase),a
 	inc a
@@ -1789,15 +1809,15 @@ byte_1a_tab_skip:
 	inc a
 	ld (player_state),a
 	ld (op_id),a
-byte_1a_tab_skip2:
+restart_prison_b1:
 	ld a,002h
 	ld (dir),a
 	ld a,b
 	cp 013h
-	jr nz,byte_1a_tab_skip3
+	jr nz,restart_facing_end
 	ld a,(story_flags+(story_has_cartridge>>3))
 	and 080h>>(story_has_cartridge&7)
-	jr z,byte_1a_tab_skip3
+	jr z,restart_facing_end
 	ld a,032h
 	ld (pos_y),a
 	ld a,052h
@@ -1806,7 +1826,7 @@ byte_1a_tab_skip2:
 	ld (cell0),hl
 	ld a,005h
 	ld (screen_id),a
-byte_1a_tab_skip3:
+restart_facing_end:
 	ld a,b
 	ret
 ; B03Ah. After a CONTINUE, entry_pos is set on pager 0Ah screen 9, and Pettrovich in bosses+020h
@@ -1814,15 +1834,15 @@ byte_1a_tab_skip3:
 restart_boss:
 	ld a,(pager_index)
 	cp 00ah
-	jr nz,byte_1a_tab_skip4
+	jr nz,restart_pettrovich
 	ld a,(screen_id)
 	cp 009h
-	jr nz,byte_1a_tab_skip4
+	jr nz,restart_pettrovich
 	ld hl,00c30h
 	ld (entry_pos),hl
 	ld a,004h
 	ld (entry_dir),a
-byte_1a_tab_skip4:
+restart_pettrovich:
 	ld hl,bosses+020h
 	ld a,(hl)
 	cp boss_pettrovich
@@ -1839,16 +1859,21 @@ byte_1a_tab_skip4:
 	inc hl
 	ld (hl),070h
 	ret
-; B06Bh. A CONTINUE on pager 11h starts on 12h.
+; B06Bh. Where a CONTINUE starts once Metal Gear is beaten. On the escape (zone 11h) and
+; after Big Boss it is cell (4, 7) of prison B3, without Holly's handgun, and with
+; Holly's return, the last stand and the helicopter still to come. With Grey Fox still
+; to beat it is cell (3, 9), and the gear burns, or (2, 9) when the pack is already
+; empty. With Big Boss still to beat it is cell (2, 8), with the cartridge and nothing
+; else.
 restart_zone:
 	ld a,(pager_index)
 	cp 011h
-	jr nz,byte_1a_tab_skip5
+	jr nz,restart_after_metal_gear
 	ld a,012h
 	ld (checkpoint),a
 	ld (pager_index),a
-	jr byte_1a_tab_skip6
-byte_1a_tab_skip5:
+	jr restart_escape
+restart_after_metal_gear:
 	cp 012h
 	ret nz
 	ld a,(boss_progress+1)
@@ -1856,11 +1881,11 @@ byte_1a_tab_skip5:
 	ret nz
 	ld a,(boss_progress+8)
 	inc a
-	jr nz,byte_1a_tab_skip7
+	jr nz,restart_grey_fox
 	ld a,(boss_progress+9)
 	inc a
-	jr nz,byte_1a_tab_skip11
-byte_1a_tab_skip6:
+	jr nz,restart_big_boss
+restart_escape:
 	ld hl,story_flags
 	res 7-(story_last_stand&7),(hl)
 	inc hl
@@ -1878,8 +1903,8 @@ byte_1a_tab_skip6:
 	ld (hl),0ffh
 	ld hl,00704h
 	ld bc,0a001h
-	jr byte_1a_tab_skip10
-byte_1a_tab_skip7:
+	jr restart_put
+restart_grey_fox:
 	ld a,001h
 	ld (grey_fox_on),a
 	ld (fox_theme_due),a
@@ -1887,12 +1912,12 @@ byte_1a_tab_skip7:
 	ld (bosses+020h),a
 	ld a,(gear_dropped)
 	inc a
-	jr z,byte_1a_tab_skip8
+	jr z,restart_fox_door
 	call discard_start_0e
 	ld hl,00903h
 	ld c,002h
-	jr byte_1a_tab_skip9
-byte_1a_tab_skip8:
+	jr restart_put_y
+restart_fox_door:
 	ld a,005h
 	ld (bosses+020h+actor.state),a
 	ld hl,00802h
@@ -1902,11 +1927,11 @@ byte_1a_tab_skip8:
 	ld a,050h
 	ld (bosses+020h+actor.pos_x),a
 	ld hl,00902h
-byte_1a_tab_loop:
+restart_face_left:
 	ld c,003h
-byte_1a_tab_skip9:
+restart_put_y:
 	ld b,068h
-byte_1a_tab_skip10:
+restart_put:
 	ld (cell0),hl
 	ld a,b
 	ld (pos_y),a
@@ -1915,7 +1940,7 @@ byte_1a_tab_skip10:
 	ld a,c
 	ld (dir),a
 	ret
-byte_1a_tab_skip11:
+restart_big_boss:
 	ld hl,weapon_recs
 	ld bc,000ffh
 	call fill_byte
@@ -1928,16 +1953,12 @@ byte_1a_tab_skip11:
 	ld a,boss_big_boss
 	ld (bosses+040h),a
 	ld hl,00802h
-	jr byte_1a_tab_loop
-; B128h. A sight ray hit. State 14h, or act_death and above, returns.
-; spawn_tick becomes FFh. kind_camera plays song 8Eh. Any other kind plays song
-; 8Ch. walk_ce retags the actors at CE00h. phase becomes phase_alert,
-; or phase_lock for the pager and screen tests below and for gfx_id 02h,
-; 0Dh, 18h, 2Eh, 31h, and 32h. anthem_phase is cleared, so a sighting
-; aborts the anthem wait. The infrared beams and the sonar call
-; go_8e, which enters at alert_tail after song 8Eh, so they skip the song
-; choice and still store phase_lock for gfx 31h. On Zanzibar 2F screen 06h
-; the kind 01h actor on the player's cell took this path and phase stayed 2.
+	jr restart_face_left
+; B128h. A guard or a camera has seen Snake. Nothing while Snake is in states 14h or
+; from act_death (1Bh) up. The green beret and the two masked men of Zanzibar 3F have
+; their own answer. A camera plays song 8Eh, the others 8Ch. All actors get the alarm
+; (actors_alert), the alert's quota is set, and phase becomes phase_alert, or phase_lock
+; in a place where the alert never ends by itself. The anthem is called off.
 raise_alert:
 	ld a,(player_state)
 	cp 014h
@@ -1945,24 +1966,24 @@ raise_alert:
 	sub 01bh
 	ret nc
 	call bank_04_05.send_soon
-	call clr_slot
+	call sent_slots_clear
 	xor a
 	ld (anthem_phase),a
 	ld a,(gfx_id)
 	and a
 	ld a,(entry_dir)
-	jr z,byte_1a_tab_skip12
+	jr z,raise_alert_way
 	ld a,(room_entry_dir)
-byte_1a_tab_skip12:
+raise_alert_way:
 	ld (entry_dir_kept),a
 	ld a,(ix+actor.kind)
 	cp kind_guard_green
-	jp z,k_03
+	jp z,green_guard_alert
 	cp 004h
-	jp z,k_04
+	jp z,mask_z3f_alert
 	cp 005h
-	jp z,k_05
-byte_1a_tab_loop2:
+	jp z,mask_z3f_2_alert
+raise_alert_song:
 	ld a,(player_state)
 	cp 014h
 	ret z
@@ -1970,25 +1991,23 @@ byte_1a_tab_loop2:
 	ret nc
 	ld a,(ix+actor.kind)
 	cp kind_camera
-	jr z,byte_1a_tab_skip13
+	jr z,raise_alert_camera
 	call bgm_spotted
-	jr byte_1a_tab_skip15
-byte_1a_tab_skip13:
+	jr alert_start
+raise_alert_camera:
 	call bgm_spotted_sensor
-	jr byte_1a_tab_skip15
-; B176h. go_8e enters here. Song 8Eh has already played, so the choice
-; above is skipped. The tail is the same: walk_ce, then phase_lock for
-; gfx 31h and the other tests, otherwise phase_alert.
+	jr alert_start
+; B176h. A beam or the sonar comes in here (go_8e): song 8Eh has been played.
 alert_tail:
 	ld a,(gfx_id)
 	and a
 	ld a,(entry_dir)
-	jr z,byte_1a_tab_skip14
+	jr z,alert_tail_way
 	ld a,(room_entry_dir)
-byte_1a_tab_skip14:
+alert_tail_way:
 	ld (entry_dir_kept),a
-byte_1a_tab_skip15:
-	call walk_ce
+alert_start:
+	call actors_alert
 	xor a
 	ld (stub_hold),a
 	ld h,a
@@ -2002,122 +2021,124 @@ byte_1a_tab_skip15:
 	ld a,(pager_index)
 	ld b,a
 	cp 007h
-	jr nz,byte_1a_tab_skip16
+	jr nz,alert_lock_tower_rear
 	ld a,c
 	cp 009h
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 00ch
-	jr z,byte_1a_tab_skip22
-byte_1a_tab_skip16:
+	jr z,alert_locked
+alert_lock_tower_rear:
 	ld a,b
 	cp 00ah
-	jr nz,byte_1a_tab_skip17
+	jr nz,alert_lock_1f
 	ld a,c
 	cp 015h
-	jr z,byte_1a_tab_skip22
-byte_1a_tab_skip17:
+	jr z,alert_locked
+alert_lock_1f:
 	ld a,b
 	dec a
-	jr nz,byte_1a_tab_skip18
+	jr nz,alert_lock_3f
 	ld a,c
 	cp 016h
-	jr z,byte_1a_tab_skip22
-byte_1a_tab_skip18:
+	jr z,alert_locked
+alert_lock_3f:
 	ld a,b
 	cp 003h
-	jr nz,byte_1a_tab_skip19
+	jr nz,alert_lock_4f
 	ld a,c
 	and a
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 005h
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 00ch
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 010h
-	jr z,byte_1a_tab_skip22
-byte_1a_tab_skip19:
+	jr z,alert_locked
+alert_lock_4f:
 	ld a,b
 	cp 004h
-	jr nz,byte_1a_tab_skip20
+	jr nz,alert_lock_tower_1
 	ld a,c
 	cp 006h
-	jr z,byte_1a_tab_skip22
-byte_1a_tab_skip20:
+	jr z,alert_locked
+alert_lock_tower_1:
 	ld a,b
 	cp 00bh
-	jr nz,byte_1a_tab_skip21
+	jr nz,alert_lock_rooms
 	ld a,c
 	cp 002h
-	jr z,byte_1a_tab_skip22
-byte_1a_tab_skip21:
+	jr z,alert_locked
+alert_lock_rooms:
 	ld b,phase_alert
 	ld a,(gfx_id)
 	cp 002h
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 00dh
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 018h
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 02eh
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 031h
-	jr z,byte_1a_tab_skip22
+	jr z,alert_locked
 	cp 032h
-	jr nz,byte_1a_tab_skip23
-byte_1a_tab_skip22:
+	jr nz,alert_phase_put
+alert_locked:
 	ld b,phase_lock
-byte_1a_tab_skip23:
+alert_phase_put:
 	ld a,b
 	ld (phase),a
-	call count_ce
+	call alert_quota_set
 	jp bank_04_05.radar_reset_0e
-; B214h. Of the four slots at D300h, kind_camera, or a kind below 10h, is kept. Any other kind is cleared for 40h bytes.
-clr_slot:
+; B214h. Empties the last four actor slots, where the guards who are sent go. Guards
+; (kinds below 10h) and cameras stay.
+sent_slots_clear:
 	ld hl,beam_actors
 	ld b,004h
-clr_slot_loop:
+sent_slots_loop:
 	push bc
 	push hl
 	ld a,(hl)
 	cp kind_camera
-	jr z,clr_slot_skip
+	jr z,sent_slots_next
 	cp 010h
-	jr c,clr_slot_skip
+	jr c,sent_slots_next
 	ld bc,0003fh
 	call fill_byte
-clr_slot_skip:
+sent_slots_next:
 	pop hl
 	ld bc,00040h
 	add hl,bc
 	pop bc
-	djnz clr_slot_loop
+	djnz sent_slots_loop
 	ret
-; B233h. rank masked to 3 bits selects a base count. Each live actor at CE00h that bank_04_05.actor_cell matches adds one. The total is stored at alert_quota.
-count_ce:
+; B233h. How many guards this alert may use: alert_quota_base for the rank, and one for
+; each actor on Snake's screen.
+alert_quota_set:
 	ld a,(rank)
 	and 007h
-	ld hl,count_base_tab
+	ld hl,alert_quota_base
 	call add_hl_a
 	ld c,(hl)
 	push ix
 	ld ix,actors
 	ld b,018h
-count_ce_loop:
+alert_quota_loop:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,count_ce_skip
+	jr z,alert_quota_next
 	call bank_04_05.actor_cell
-	jr nz,count_ce_skip
+	jr nz,alert_quota_next
 	inc c
-count_ce_skip:
+alert_quota_next:
 	ld de,00040h
 	add ix,de
-	djnz count_ce_loop
+	djnz alert_quota_loop
 	pop ix
 	ld a,c
 	ld (alert_quota),a
 	ret
-count_base_tab:
+alert_quota_base:
 	defb 003h,003h,004h,005h,006h,007h,008h,008h
 ; B269h. All enemy shots are gone.
 enemy_shots_end:
@@ -2137,8 +2158,9 @@ enemy_shots_end_next:
 	add ix,de
 	djnz enemy_shots_end_loop
 	ret
-; B284h. Clears guards_here and truck_guards_left, steps the six enemy_shots slots, then steps each live actor at CE00h.
-walk_ce:
+; B284h. The alarm for every actor: guards_here and truck_guards_left start again from
+; 0, the enemy's shots are gone, and each actor does its part (actor_alert).
+actors_alert:
 	push ix
 	xor a
 	ld (guards_here),a
@@ -2146,54 +2168,58 @@ walk_ce:
 	call enemy_shots_end
 	ld ix,actors
 	ld b,018h
-walk_ce_loop:
+actors_alert_loop:
 	ld a,(ix+actor.kind)
 	and a
 	push hl
 	push bc
-	call nz,kind_ce
+	call nz,actor_alert
 	pop bc
 	pop hl
 	ld de,00040h
 	add ix,de
-	djnz walk_ce_loop
+	djnz actors_alert_loop
 	pop ix
 	ret
-; B2ABh. Masks the kind with 7Fh. kind_guard_sleep jumps to k_0a, kind_sauna_man sets state 7, and a kind below 10h goes to mark_lo. A kind from 10h dispatches on kind minus 10h.
-kind_ce:
+; B2ABh. By kind: a man asleep, the man in the sauna, a guard, or a camera. The others
+; take no notice.
+actor_alert:
 	and 07fh
 	cp kind_guard_sleep
-	jp z,k_0a
+	jp z,sleep_guard_alert
 	cp kind_sauna_man
-	jr z,st_07
+	jr z,sauna_man_alert
 	cp 010h
-	jr c,mark_lo
+	jr c,guard_alert
 	sub 010h
 	call dispatch_a
-	defw k_ret, k_ret, k_ret, k_ret, k_ret, save_3, k_ret, k_ret, k_ret
-; B2D1h. Kind 0Bh stores 7 in state.
-st_07:
+	defw actor_alert_none, actor_alert_none, actor_alert_none, actor_alert_none, actor_alert_none, camera_alert, actor_alert_none, actor_alert_none, actor_alert_none
+; B2D1h. State 7.
+sauna_man_alert:
 	ld (ix+actor.state),007h
 	ret
-; B2D6h. When phase is 0, copies frame and move to route_frame and route_move. Clears move. Sets kind bit 7 unless bank_04_05.place_test_keep returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments guards_here. Kinds 2 and 3 return; any other kind becomes 1.
-mark_lo:
+; B2D6h. A guard. Before the first alarm, his way and frame on his route are kept. One
+; who is on Snake's screen and in the same kind of place starts over (state 0, after 4
+; frames) and counts in guards_here. Any other is put on hold, bit 7 of his kind. The
+; green berets stay what they are. All others are plain guards from now on.
+guard_alert:
 	ld a,(phase)
 	and a
-	jr nz,no_ph
+	jr nz,guard_alert_stop
 	ld a,(ix+actor.frame)
 	ld (ix+guard.route_frame),a
 	ld a,(ix+actor.move)
 	ld (ix+guard.route_move),a
-no_ph:
+guard_alert_stop:
 	ld (ix+actor.move),000h
 	call bank_04_05.place_test_keep
-	jr c,set_k7
+	jr c,guard_alert_hold
 	call bank_04_05.actor_cell
-	jr z,clr_k7
-set_k7:
+	jr z,guard_alert_here
+guard_alert_hold:
 	set 7,(ix+actor.kind)
 	ret
-clr_k7:
+guard_alert_here:
 	res 7,(ix+actor.kind)
 	ld (ix+actor.state),000h
 	ld hl,guards_here
@@ -2204,24 +2230,26 @@ clr_k7:
 	cp 002h
 	ret c
 	ld (ix+actor.kind),001h
-; B317h. Returns. The kind dispatch uses this for every index except 5.
-k_ret:
+; B317h. No answer.
+actor_alert_none:
 	ret
-; B318h. kind_guard_sleep stores state 4, or 5 when bank_04_05.actor_cell returns Z, and increments guards_here when the second call also returns Z.
-k_0a:
+; B318h. A man asleep: state 5 if he is on Snake's screen, and he counts in guards_here.
+; State 4 if not.
+sleep_guard_alert:
 	call bank_04_05.actor_cell
 	ld a,004h
-	jr nz,st_4
+	jr nz,sleep_guard_alert_put
 	inc a
-st_4:
+sleep_guard_alert_put:
 	ld (ix+actor.state),a
 	call bank_04_05.actor_cell
 	ret nz
 	ld hl,guards_here
 	inc (hl)
 	ret
-; B32Ch. Kind 15h. When state is below 3, saves it at camera.kept_state, copies move and frame to route_move and route_frame, and stores state 3. On Z from bank_04_05.actor_cell, calls bank_04_05.sprite_slots_addr and 80F3h.
-save_3:
+; B32Ch. A camera stops, state 3. Its state, way and frame are kept for later. On
+; Snake's screen its sprites are freed, and it is drawn into the map.
+camera_alert:
 	ld a,(ix+actor.state)
 	cp 003h
 	ret nc
@@ -2235,8 +2263,9 @@ save_3:
 	ret nz
 	call bank_04_05.sprite_slots_addr
 	call bank_04_05.sprite_slots_free_far
-; B34Fh. Copies a 10h by 10h rectangle through lmmm. Source X is frame times 16 plus 28h and source Y is B0h. Destination is pos_x minus 8 and pos_y minus 0Fh. The page byte is C8h when vram_page is 0 and D8h otherwise.
-blit_fr:
+; B34Fh. Draws a camera into the map: 10h by 10h from (28h + 10h for each frame, B0h) to
+; 8 left of its X and 0Fh above its Y, on the page that shows.
+camera_draw:
 	ld a,(ix+actor.frame)
 	add a,a
 	add a,a
@@ -2255,89 +2284,93 @@ blit_fr:
 	ld a,(vram_page)
 	and a
 	ld a,0c8h
-	jr z,page_d8
+	jr z,camera_draw_go
 	ld a,0d8h
-page_d8:
+camera_draw_go:
 	jp lmmm
-; B377h. Walks the 18h actors at CE00h. kind_camera in state 3 is drawn by blit_fr when bank_04_05.actor_cell returns Z.
+; B377h. Draws every camera on Snake's screen that has stopped, after the map has been
+; drawn again.
 camera_blit:
 	ld ix,actors
 	ld b,018h
-ce_n:
+camera_blit_loop:
 	ld a,(ix+actor.kind)
 	cp kind_camera
-	jr nz,ce_nx
+	jr nz,camera_blit_next
 	call bank_04_05.actor_cell
-	jr nz,ce_nx
+	jr nz,camera_blit_next
 	ld a,(ix+actor.state)
 	cp 003h
-	call z,blit_fr
-ce_nx:
+	call z,camera_draw
+camera_blit_next:
 	ld de,00040h
 	add ix,de
-	djnz ce_n
+	djnz camera_blit_loop
 	ret
-; B399h. kind_guard_green. Returns when speed is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls bgm_spotted, stores 5 in speed, and jumps to bank_04_05.guard_walk_0e with the frame shifted right by 1.
-k_03:
+; B399h. The green beret has seen Snake: he runs, at speed 5, and that is all the first
+; time. On screen 0Ch he raises the alarm like the others.
+green_guard_alert:
 	ld a,(ix+guard.speed)
 	cp 005h
 	ret z
 	ld a,(screen_id)
 	cp 00ch
-	jr z,id_0c
+	jr z,green_guard_ring
 	call bgm_spotted
 	ld a,005h
 	ld (ix+guard.speed),a
 	ld a,(ix+actor.state)
 	dec a
-	jr z,rra_3
+	jr z,green_guard_go
 	ld (ix+actor.timer),001h
 	cp 008h
 	ret nz
 	ld a,(ix+guard.kept_frame)
 	ld (ix+actor.frame),a
-rra_3:
+green_guard_go:
 	ld a,(ix+actor.frame)
 	rra
 	and 003h
 	jp bank_04_05.guard_walk_0e
-id_0c:
+green_guard_ring:
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 00ah
-	jr z,st_k
+	jr z,green_guard_kind
 	sub 002h
 	cp 002h
 	ld a,002h
-	jr c,st_k
+	jr c,green_guard_kind
 	ld a,001h
-st_k:
+green_guard_kind:
 	ld (ix+actor.kind),a
-	jp byte_1a_tab_loop2
-; B3E3h. Kind 4. Jumps to B15Ch when dark_3f_00 is set. Otherwise aims with HL 1504h, DE 1604h, and B 17h.
-k_04:
+	jp raise_alert_song
+; B3E3h. The masked man of 3F screen 00h. In the dark (dark_3f_00) he is a guard like
+; the others. With the light on he goes to the switch, to put it out: states 15h to 17h.
+mask_z3f_alert:
 	ld a,(dark_3f_00)
 	and a
-	jp nz,byte_1a_tab_loop2
+	jp nz,raise_alert_song
 	ld hl,01504h
 	ld de,01604h
 	ld b,017h
-	jr aim_k
-; B3F4h. Kind 5. Jumps to B15Ch when dark_3f_10 is set. Otherwise aims with HL 1804h, DE 1A06h, and B 19h.
-k_05:
+	jr mask_switch_alert
+; B3F4h. The masked man of 3F screen 10h, in the same way: states 18h to 1Ah.
+mask_z3f_2_alert:
 	ld a,(dark_3f_10)
 	and a
-	jp nz,byte_1a_tab_loop2
+	jp nz,raise_alert_song
 	ld hl,01804h
 	ld de,01a06h
 	ld b,019h
-; B403h. Calls bgm_spotted and walk_ce, stores 3 in phase, and calls 9814h. Then picks an aim state and frame from which side of the span pos_y is on.
-aim_k:
+; B403h. The alarm, phase_lock at once, and the radar goes. Then his first state on the
+; way to the switch, by where he stands.
+mask_switch_alert:
 	push hl
 	push de
 	push bc
 	call bgm_spotted
-	call walk_ce
+	call actors_alert
 	ld a,003h
 	ld (phase),a
 	call bank_04_05.radar_reset_0e
@@ -2346,69 +2379,69 @@ aim_k:
 	pop hl
 	ld a,(ix+actor.dpos0)
 	and a
-	jr nz,x_b0
-x_60:
+	jr nz,mask_switch_below
+mask_switch_side:
 	ld a,(ix+actor.pos_y)
 	cp 060h
-	jr c,use_de
+	jr c,mask_switch_put
 	ex de,hl
-use_de:
+mask_switch_put:
 	ld (ix+actor.state),h
 	ld (ix+actor.frame),l
-	jr rra_3
-x_b0:
+	jr green_guard_go
+mask_switch_below:
 	ld a,(ix+actor.pos_y)
 	cp 0b0h
-	jr nc,x_60
+	jr nc,mask_switch_side
 	ld (ix+actor.state),b
 	ld (ix+actor.frame),002h
-	jr rra_3
-; B43Dh. Returns unless dir is 1. Walks rec_5 and toggles the byte at dark_3f_00 plus the record index. A set bit jumps to dark_screen_draw_0d, and a clear bit jumps to 7B65h.
-scan_cb:
+	jr green_guard_go
+; B43Dh. Snake punches, facing up. If a light switch is there, it flips: the byte of
+; that dark place changes, and the screen is drawn again with the light on, or dark.
+light_switch_punch:
 	ld a,(dir)
 	dec a
 	ret nz
-	ld hl,rec_5
-rec_n:
+	ld hl,light_switches
+light_switch_next:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,skip_5
-scr_b:
+	jr nz,light_switch_skip
 	inc hl
 	ld a,(hl)
 	cp 0ffh
 	ld b,a
 	ld a,(screen_id)
-	jr nz,id_b
+	jr nz,light_switch_box
 	ld b,00ch
 	ld a,(gfx_id)
-id_b:
+light_switch_box:
 	cp b
-	jr nz,skip_5
+	jr nz,light_switch_skip
 	inc hl
 	ld a,(pos_y)
 	cp (hl)
-	jr c,skip_5
+	jr c,light_switch_skip
 	ld a,(hl)
 	add a,014h
 	ld b,a
 	ld a,(pos_y)
 	cp b
-	jr nc,skip_5
+	jr nc,light_switch_skip
 	inc hl
 	ld a,(pos_x)
 	cp (hl)
-	jr c,skip_5
+	jr c,light_switch_skip
 	ld a,(hl)
 	add a,010h
 	ld b,a
 	ld a,(pos_x)
 	cp b
-	jr nc,skip_5
+	jr nc,light_switch_skip
 	inc hl
 	ld e,(hl)
 	pop hl
@@ -2423,12 +2456,14 @@ id_b:
 	pop af
 	jp z,screen_reshow_0d
 	jp dark_screen_draw_0d
-skip_5:
+light_switch_skip:
 	pop hl
 	ld a,005h
 	call add_hl_a
-	jr rec_n
-rec_5:
+	jr light_switch_next
+; Zone, screen (FFh is room 0Ch), Y, X, and which byte from dark_3f_00 on. The box is
+; 14h high and 10h wide. FFh ends the list.
+light_switches:
 	defb 003h, 000h, 0a4h, 047h, 000h
 	defb 003h, 010h, 0a4h, 0a7h, 001h
 	defb 003h, 0ffh, 044h, 087h, 002h
@@ -3015,43 +3050,43 @@ beam_box:
 	ret c
 	call go_8e_0e
 	jp load_gfx_0e
-; B842h. The sight sector for this frame. kind_camera reads camera_fr, kind_child
-; returns FFh (guard_sight rejects it), kind_sauna_man reads fr_0b, kind_guard_sleep reads
-; fr_0a, and any other kind, including kind_guard, reads fr_lo. Walking
+; B842h. The sight sector for this frame. kind_camera reads camera_sectors, kind_child
+; returns FFh (guard_sight rejects it), kind_sauna_man reads sauna_man_sectors, kind_guard_sleep reads
+; sleep_guard_sectors, and any other kind, including kind_guard, reads guard_sectors. Walking
 ; frames 0..7 look straight along the facing: up is 6, down 2, left 4,
 ; right 0. Frames 8..0Fh look along the diagonal to either side of it.
 look_sector:
 	ld a,(ix+actor.kind)
 	and 07fh
-	ld hl,camera_fr
+	ld hl,camera_sectors
 	cp kind_camera
-	jr z,fr_a
+	jr z,look_sector_get
 	cp kind_child
-	jr z,fr_ff
-	ld hl,fr_0b
+	jr z,look_sector_none
+	ld hl,sauna_man_sectors
 	cp kind_sauna_man
-	jr z,fr_a
-	ld hl,fr_0a
+	jr z,look_sector_get
+	ld hl,sleep_guard_sectors
 	cp kind_guard_sleep
-	jr z,fr_a
-	ld hl,fr_lo
-fr_a:
+	jr z,look_sector_get
+	ld hl,guard_sectors
+look_sector_get:
 	ld a,(ix+actor.frame)
 	call add_hl_a
 	ld a,(hl)
 	ret
-fr_ff:
+look_sector_none:
 	ld a,0ffh
 	ret
-fr_lo:
+guard_sectors:
 	defb 006h, 006h, 002h, 002h, 004h, 004h, 000h, 000h
 	defb 005h, 007h, 001h, 003h, 003h, 005h, 007h, 001h
-fr_0b:
+sauna_man_sectors:
 	defb 006h, 006h, 002h, 002h, 004h, 005h, 003h
-fr_0a:
+sleep_guard_sectors:
 	defb 0ffh, 002h, 003h, 002h, 001h, 0ffh
 ; The frame is the sector: 0 up, 1 down, 2 left, 3 right.
-camera_fr:
+camera_sectors:
 	defb 000h, 001h, 002h, 003h
 ; B88Fh. An actor that walks off the screen comes in on the next one: its cell and its
 ; place change, and its sprites are put off the screen. The tank goes right to the edge.
@@ -3111,23 +3146,24 @@ actor_crossed:
 	call bank_04_05.sprite_slots_addr
 	ld a,(de)
 	and a
-	jr z,none_z
+	jr z,actor_crossed_new
 	ld b,012h
-clr_n:
+actor_crossed_loop:
 	ld a,(de)
 	push bc
 	push de
-	call clr_one
+	call sprite_slot_one_free
 	pop de
 	xor a
 	ld (de),a
 	inc e
 	pop bc
-	djnz clr_n
+	djnz actor_crossed_loop
 	or a
 	ret
-; B90Fh. A of 0 returns. Otherwise clears one actor_flags byte and writes E0h at the matching DC28h slot.
-clr_one:
+; B90Fh. Frees sprite slot A, counted from 1: its actor_flags byte, and its sprite is
+; put off the screen. 0 is none.
+sprite_slot_one_free:
 	and a
 	ret z
 	dec a
@@ -3143,11 +3179,11 @@ clr_one:
 	call add_hl_a
 	ld (hl),0e0h
 	ret
-none_z:
+actor_crossed_new:
 	call bank_04_05.actor_cell
-	jr nz,or_clr
+	jr nz,actor_crossed_end
 	call bank_04_05.actor_colors_load_0e
-or_clr:
+actor_crossed_end:
 	or a
 	ret
 ; B931h. Carry when phase is set and the guard at IX is in an open door. Only
@@ -3188,35 +3224,37 @@ guard_door_hit:
 	call add_hl_a
 	ld a,(hl)
 	call dispatch_a
-	defw hit_y0, hit_x4, hit_x18, hit_d12
+	defw guard_door_up, guard_door_down, guard_door_left, guard_door_right
 guard_door_tests:
 	defb 000h, 001h, 002h, 003h, 000h, 001h, 000h, 001h
 	defb 000h, 000h, 000h, 000h, 000h, 001h, 001h, 001h
 	defb 000h, 000h, 000h, 001h, 000h
-; B991h. Returns carry when IX is within 8 pixels in X and within 20h in Y of the slot, after the slot's bytes 7 and 8.
-hit_y0:
+; B991h. A door in the wall above him: his Y is in its last 8 lines and his X within 20h
+; of its right edge.
+guard_door_up:
 	ld a,e
 	add a,(iy+door.height)
 	sub (ix+actor.pos_y)
 	cp 008h
 	ret nc
-y_20:
+guard_door_x:
 	ld a,d
 	add a,(iy+door.width)
 	sub (ix+actor.pos_x)
 	cp 020h
 	ret
-; B9A5h. Same Y test as hit_y0. X is E plus 4, negated, and within 8.
-hit_x4:
+; B9A5h. A door below him: his Y is 4 to 0Bh below its top, the same X.
+guard_door_down:
 	ld a,e
 	add a,004h
 	sub (ix+actor.pos_y)
 	neg
 	cp 008h
 	ret nc
-	jr y_20
-; B9B2h. Returns carry when X, from E plus 18h negated, is within 20h and Y, from D negated, is within 0Ch.
-hit_x18:
+	jr guard_door_x
+; B9B2h. A door to his left: his Y is 18h to 37h below its top, his X less than 0Ch to
+; the right of it.
+guard_door_left:
 	ld a,e
 	add a,018h
 	sub (ix+actor.pos_y)
@@ -3228,8 +3266,8 @@ hit_x18:
 	neg
 	cp 00ch
 	ret
-; B9C6h. Returns carry when X, from E plus 18h negated, is within 20h and Y, from D minus 0Ch negated, is within 0Ch.
-hit_d12:
+; B9C6h. A door to his right: the same Y, his X less than 0Ch to the left of it.
+guard_door_right:
 	ld a,e
 	add a,018h
 	sub (ix+actor.pos_y)
@@ -3249,46 +3287,46 @@ place_test:
 	ld a,(gfx_id)
 	ld b,a
 	cp 018h
-	jr z,id_18
+	jr z,place_test_snake
 	and a
-	jr z,id_18
+	jr z,place_test_snake
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 009h
-	jr z,carry_1
-id_18:
+	jr z,place_test_no
+place_test_snake:
 	ld a,b
 	and a
 	ld c,001h
-	jr nz,sub_c
+	jr nz,place_test_same
 	ld a,(near_id)
 	and a
 	ld c,002h
-	jr nz,sub_c
+	jr nz,place_test_same
 	ld a,(car_phase)
 	and a
 	ld c,003h
-	jr nz,sub_c
+	jr nz,place_test_same
 	ld a,(ix+guard.place)
 	and a
 	ret z
 	scf
 	ret
-sub_c:
+place_test_same:
 	ld a,(ix+guard.place)
 	sub c
-	jr z,ok_1b
-carry_1:
+	jr z,place_test_yes
+place_test_no:
 	scf
 	ret
-ok_1b:
+place_test_yes:
 	or a
 	ret
 ; BA17h. Frees the sprite slots in the list at DE, up to 12h of them: clears each one's
 ; actor_flags byte and puts its sprite off the screen.
 sprite_slots_free:
 	ld b,012h
-clr_n2:
+sprite_slots_free_loop:
 	ld a,(de)
 	and a
 	ret z
@@ -3306,12 +3344,12 @@ clr_n2:
 	ld (hl),a
 	ld (de),a
 	inc de
-	djnz clr_n2
+	djnz sprite_slots_free_loop
 	ret
-; BA36h. Adds dpos0 into the pos_y word when bit 0 of A was set, then adds dpos1 into the pos_x word when the next bit was set.
-add_dxy:
+; BA36h. Moves IX: bit 0 of A by dpos0, bit 1 by dpos1, whole and fraction.
+actor_move_word:
 	rra
-	jr nc,y_bit
+	jr nc,actor_move_word_x
 	ld l,(ix+actor.pos_y_frac)
 	ld h,(ix+actor.pos_y)
 	ld e,(ix+actor.dpos_y_frac)
@@ -3319,7 +3357,7 @@ add_dxy:
 	add hl,de
 	ld (ix+actor.pos_y_frac),l
 	ld (ix+actor.pos_y),h
-y_bit:
+actor_move_word_x:
 	rra
 	ret nc
 	ld l,(ix+actor.pos_x_frac)
@@ -3330,10 +3368,9 @@ y_bit:
 	ld (ix+actor.pos_x_frac),l
 	ld (ix+actor.pos_x),h
 	ret
-; BA62h. The Zanzibar anthem in gfx_id 02h. anthem_phase of 1 waits out anthem_wait,
-; stores 00B4h, and starts fade F4h. anthem_phase of 2 waits that out, stores 1
-; at anthem_hold, and plays bgm_anthem. The IRQ counts anthem_wait down.
-; Was tick_f6.
+; BA62h. The Zanzibar anthem in room 02h. In anthem_phase 1 it waits out anthem_wait and
+; fades the music. In 2 it waits out 00B4h more, starts the anthem and sets anthem_hold:
+; the guards stand at attention. The interrupt counts anthem_wait down.
 anthem_tick:
 	ld a,(gfx_id)
 	cp 002h
@@ -3343,26 +3380,26 @@ anthem_tick:
 	and a
 	ret z
 	dec a
-	jr z,f6_1
+	jr z,anthem_fade
 	dec a
-	jr z,f6_2
+	jr z,anthem_start
 	ret
-f6_1:
-	call wait_anthem
+anthem_fade:
+	call anthem_wait_over
 	ret nz
 	inc (hl)
 	ld bc,000b4h
 	ld (anthem_wait),bc
 	jp snd_fade_music
-f6_2:
-	call wait_anthem
+anthem_start:
+	call anthem_wait_over
 	ret nz
 	ld a,001h
 	ld (anthem_hold),a
 	inc (hl)
 	jp bgm_anthem
-; BA91h. Returns Z when anthem_wait is 0. Was word_f7.
-wait_anthem:
+; BA91h. Z when anthem_wait is 0.
+anthem_wait_over:
 	ld bc,(anthem_wait)
 	ld a,b
 	or c
@@ -3477,22 +3514,22 @@ password_sum_of:
 	push hl
 	push bc
 	xor a
-sum0:
+password_sum_all:
 	add a,(hl)
 	inc hl
-	djnz sum0
+	djnz password_sum_all
 	pop bc
 	pop hl
 	push hl
 	push bc
-sum1:
+password_sum_2nd:
 	add a,(hl)
 	inc hl
 	dec b
-	jr z,sum1e
+	jr z,password_sum_2nd_end
 	inc hl
-	djnz sum1
-sum1e:
+	djnz password_sum_2nd
+password_sum_2nd_end:
 	ld d,a
 	pop bc
 	pop hl
@@ -3500,33 +3537,33 @@ sum1e:
 	push hl
 	push bc
 	xor a
-sum2:
+password_sum_3rd:
 	add a,(hl)
 	inc hl
 	dec b
-	jr z,sum2e
+	jr z,password_sum_3rd_end
 	inc hl
 	dec b
-	jr z,sum2e
+	jr z,password_sum_3rd_end
 	inc hl
-	djnz sum2
-sum2e:
+	djnz password_sum_3rd
+password_sum_3rd_end:
 	pop bc
 	pop hl
-sum3:
+password_sum_4th:
 	add a,(hl)
 	inc hl
 	dec b
-	jr z,sum3e
+	jr z,password_sum_4th_end
 	inc hl
 	dec b
-	jr z,sum3e
+	jr z,password_sum_4th_end
 	inc hl
 	dec b
-	jr z,sum3e
+	jr z,password_sum_4th_end
 	inc hl
-	djnz sum3
-sum3e:
+	djnz password_sum_4th
+password_sum_4th_end:
 	ld e,a
 	ex de,hl
 	ret
@@ -4125,7 +4162,7 @@ cards_missed_give:
 	set 7,(hl)
 	ld hl,rec_card2
 ; Owned, and one of it.
-card_put:
+card_give:
 	ld a,001h
 	ld (hl),a
 	inc hl
@@ -4142,7 +4179,7 @@ card3_missed_give:
 	ret nz
 	set 6,(hl)
 	ld hl,rec_card3
-	jr card_put
+	jr card_give
 ; BF6Fh. Card 8: Predator (boss_progress+6) is beaten and pin index 22h was never taken.
 card8_missed_give:
 	ld a,(boss_progress+6)
@@ -4153,7 +4190,7 @@ card8_missed_give:
 	ret nz
 	set 5,(hl)
 	ld hl,rec_card8
-	jr card_put
+	jr card_give
 ; BF82h. Card 7: Ultrabox (boss_progress+10) is beaten and the pager is 0Bh. It has no
 ; pin flag to test, so a card he already has is simply stored again.
 card7_missed_give:
@@ -4161,11 +4198,10 @@ card7_missed_give:
 	cp 0ffh
 	ret nz
 	ld a,(pager_index)
-pg_0b:
 	cp 00bh
 	ret nz
 	ld hl,rec_card7
-	jr card_put
+	jr card_give
 ; BF93h. Copy of the tail of song 29h. The driver reads that song from bank 11h
 ; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
 ; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at

@@ -20,10 +20,10 @@ Each file is the label it is drawn from.
   gfx/fonts/glyphs_9b92.png Y 20h, ids 80h-D3h. glyphs_9e32.png Y 38h, E0h-EDh.
   gfx/fonts/glyphs_badb.png bank 2D. An F8h text byte indexes these. Same color 7.
   gfx/fonts/glyphs_b093.png bank 3A. glyphs_26, color 5 of scene_pal_b.
-  gfx/fonts/glyphs_8000.png bank 3C. screen_e48 at Y 0, palette index 0Fh.
+  gfx/fonts/glyphs_8000.png bank 3C. prologue_load at Y 0, palette index 0Fh.
   gfx/fonts/glyphs_8800.png Y 40h. glyphs_9000.png Y 80h. glyphs_9800.png Y C0h
                             (8Bh glyphs). The ending copies these from page 3
-                            and color_f sets index 0Fh to 7,7,7.
+                            and prologue_text_white sets index 0Fh to 7,7,7.
 
 A set bit is the ink. A clear bit is a visible off-colour, not palette index 0.
 MSB is the left pixel, matching glyph_expand.
@@ -52,7 +52,7 @@ PAPER_DARK = (48, 52, 68)
 INK_WHITE = (255, 255, 255)
 # glyphs_26. scene_pal_b color 5 is R 7, B 3, G 4.
 INK_SCENE = (255, 146, 109)
-# screen_e48 stores index 0Fh. color_f sets that index to 7,7,7.
+# prologue_load stores index 0Fh. prologue_text_white sets that index to 7,7,7.
 
 SCALE = 8
 COLS = 16

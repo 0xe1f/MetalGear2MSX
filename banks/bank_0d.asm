@@ -1,9 +1,9 @@
-; 8000h. intro_step of 80h or more jumps to A2CFh. One less than that byte selects a step of jt_800d. The steps carry on from intro_step, intro_substep (substep), intro_delay (delay word), and intro_count to intro_count_c (counters).
+; 8000h. intro_step of 80h or more is the prologue, bank_0e.prologue_run. One less than that byte selects a step of jt_800d. The steps carry on from intro_step, intro_substep (substep), intro_delay (delay word), and intro_count to intro_count_c (counters).
 intro_run:
 	ld de,intro_step
 	ld a,(de)
 	cp 080h
-	jp nc,bank_0e.go_2c
+	jp nc,bank_0e.prologue_run
 	dec a
 	call dispatch_a
 
@@ -3799,7 +3799,7 @@ cast_and_hold:
 	ret nz
 	ld (hl),006h
 	jp ending_substep_next
-; 9C2Ah. Every 6 frames subtracts 1 from cast_and_gray and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls copy_3c, shows the screen, clears ending_substep and sets the palette at A06Dh.
+; 9C2Ah. Every 6 frames subtracts 1 from cast_and_gray and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls snake_face_load, shows the screen, clears ending_substep and sets the palette at A06Dh.
 cast_and_out:
 	ld hl,ending_wait
 	dec (hl)
@@ -3815,7 +3815,7 @@ cast_and_out_test:
 cast_and_gone:
 	call screen_off
 	call clear_pages_10
-	call copy_3c
+	call snake_face_load
 	call screen_on
 	call vdp_wait
 	ld hl,ending_substep

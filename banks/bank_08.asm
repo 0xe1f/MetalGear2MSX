@@ -61,7 +61,7 @@ sauna_out_door:
 sauna_step:
 	ld b,006h
 	jp bank_04_05.walk_frame_tick_b
-; A07Eh. The alert (kind_ce): he turns and runs up.
+; A07Eh. The alert (actor_alert): he turns and runs up.
 sauna_fright:
 	ld (ix+actor.state),004h
 	xor a
@@ -257,7 +257,7 @@ wait_1000_loop:
 	jr nz,wait_1000_loop
 	ret
 ; A1D6h. kind_guard_still. He stands. States 8 and 9 are the hit guard's. Only
-; phase_alert makes him act, through guard_attack. mark_lo turns him into kind_guard when he
+; phase_alert makes him act, through guard_attack. guard_alert turns him into kind_guard when he
 ; shares the player's cell.
 still_guard_run:
 	ld a,(ix+actor.state)

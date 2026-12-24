@@ -1,7 +1,7 @@
-; Banks 3Ch and 3Dh at 8000h and A000h. page_pair_3c maps them (screen_e48, copy_3c). Everything in them is picture data screen_e48 sends to VRAM:
+; Banks 3Ch and 3Dh at 8000h and A000h. page_pair_3c maps them (prologue_load, snake_face_load). Everything in them is picture data prologue_load sends to VRAM:
 ; 1bpp glyph sheets drawn with glyph_run, raw 4bpp rows copied with rows_80, and the packed stream unpack_rows expands.
 
-; 8000h. 256 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y 0, color 0Fh.
+; 8000h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 0, color 0Fh.
 glyphs_8000:
 	defb %00000100			; glyph 00h
 	defb %00000100
@@ -2051,7 +2051,7 @@ glyphs_8000:
 	defb %11111111
 	defb %00100000
 	defb %00100000
-; 8800h. 256 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y 40h, color 0Fh.
+; 8800h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 40h, color 0Fh.
 glyphs_8800:
 	defb %00000100			; glyph 00h
 	defb %00111111
@@ -4101,7 +4101,7 @@ glyphs_8800:
 	defb %00001100
 	defb %00110000
 	defb %11000000
-; 9000h. 256 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y 80h, color 0Fh.
+; 9000h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 80h, color 0Fh.
 glyphs_9000:
 	defb %00000100			; glyph 00h
 	defb %00000100
@@ -6151,7 +6151,7 @@ glyphs_9000:
 	defb %10000000
 	defb %10000000
 	defb %00000000
-; 9800h. 139 1bpp glyphs of 8 bytes. screen_e48 draws them with glyphs_0f at Y C0h, color 0Fh.
+; 9800h. 139 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y C0h, color 0Fh.
 glyphs_9800:
 	defb %00000000			; glyph 00h
 	defb %00000000
@@ -7265,8 +7265,8 @@ glyphs_9800:
 	defb %00000010
 	defb %00000010
 	defb %00001110
-; 9C58h. Raw 4bpp picture rows, 2Ch bytes per row, 70h rows. block_9c58 copies them to VRAM at 0050h, stepping the destination by 80h with address bit 16 set.
-pic_9c58:
+; 9C58h. Raw 4bpp picture rows, 2Ch bytes per row, 70h rows. snake_face_rows copies them to VRAM at 0050h, stepping the destination by 80h with address bit 16 set.
+pic_snake_face:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
@@ -7578,8 +7578,8 @@ pic_9c58:
 ; AF98h. 1 byte that no traced table reaches.
 unrefd_af98:
 	defb 000h
-; AF99h. Packed picture stream: 3272 bytes that unpack expands to 7680 bytes at D000h. screen_e48 copies them to VRAM at 3840h through unpack_rows (80h rows of 40h bytes). Control byte 0 ends it, below 80h runs (count, value), 80h and above copy that many following bytes (low 7 bits).
-pic_af99_packed:
+; AF99h. Packed picture stream: 3272 bytes that unpack expands to 7680 bytes at D000h. prologue_load copies them to VRAM at 3840h through unpack_rows (80h rows of 40h bytes). Control byte 0 ends it, below 80h runs (count, value), 80h and above copy that many following bytes (low 7 bits).
+prologue_pistol_packed:
 	defb 07fh,000h			; 127 x 00h
 	defb 006h,000h			; 6 x 00h
 	defb 082h			; copy 2

@@ -2660,10 +2660,10 @@ list_a0:
 	ld hl,bank_34_35.tile_list_8114
 	ld de,bank_34_35.color_sets_8000
 	jr draw_a0_back
-; 6DF4h. Page pair 0D and set the colors at AA44h. Return through banks 1-3.
-colors_aa44:
+; 6DF4h. Page pair 0D and set opening_pal_black. Return through banks 1-3.
+opening_colors_black:
 	call page_pair_0d
-	ld hl,bank_0e.pal_set_a
+	ld hl,bank_0e.opening_pal_black
 	call set_colors
 	jr page_back
 ; 6DFFh. Page pair 2E. draw_a0 of 8037h with map 8000h. Return through banks 1-3.
@@ -2708,27 +2708,24 @@ row_lp:
 	call add_de_a
 	djnz row_lp
 	jp page_pair_0d
-; 6E48h. Page pair 3E. Copy 70h rows of 50h bytes from 8000h to VRAM at 0.
-; Unpack A300h into 80h rows of 40h bytes at 3800h. Page pair 3C and copy
-; the 9C58h block. Unpack AF99h into 80h rows of 40h bytes at 3840h.
-; Each of those rows steps the destination by 80h, with address bit 16 set.
-; Draw 100h glyphs at Y 0, 40h, and 80h, and 8Bh glyphs at Y C0h, in color 0Fh.
-; Copy the 38h by 8 rectangle at (30h, E0h) to (8, E8h) on page 3.
-; Return through banks 1-3.
-screen_e48:
+; 6E48h. Everything the prologue (bank_0e.prologue_run) needs: the four pictures to page
+; 2, the belt, the knife, the face and the pistol, and the letters to page 3, drawn in
+; color 0Fh from four sheets of 8 by 8 glyphs. The last copy, on page 3, moves the 38h
+; by 8 at (30h, E0h) to (8, E8h).
+prologue_load:
 	call page_pair_3e
 	ld de,00000h
-	ld hl,bank_3e_3f.pic_e48_raw
+	ld hl,bank_3e_3f.prologue_belt_rows
 	ld bc,07050h
 	call rows_80
 	ld de,03800h
-	ld hl,bank_3e_3f.pic_e48_packed
+	ld hl,bank_3e_3f.prologue_knife_packed
 	ld bc,08040h
 	call unpack_rows
 	call page_pair_3c
-	call block_9c58
+	call snake_face_rows
 	ld de,03840h
-	ld hl,bank_3c_3d.pic_af99_packed
+	ld hl,bank_3c_3d.prologue_pistol_packed
 	ld bc,08040h
 	call unpack_rows
 	ld hl,bank_3c_3d.glyphs_8000
@@ -2758,17 +2755,16 @@ glyphs_0f:
 	ld d,000h
 	ld c,00fh
 	jp glyph_run
-; 6EB4h. Copy 70h rows of 2Ch bytes from 9C58h to VRAM at 0050h.
-; Each row steps the destination by 80h. Address bit 16 is set.
-block_9c58:
+; 6EB4h. Snake's face: 70h rows of 2Ch bytes to (A0h, 0) on page 2.
+snake_face_rows:
 	ld de,00050h
-	ld hl,bank_3c_3d.pic_9c58
+	ld hl,bank_3c_3d.pic_snake_face
 	ld bc,0702ch
 	jp rows_80
-; 6EC0h. Page pair 3C and copy the 9C58h block. Return through pair 0D.
-copy_3c:
+; 6EC0h. Snake's face alone, for SOLID SNAKE at the end of the cast.
+snake_face_load:
 	call page_pair_3c
-	call block_9c58
+	call snake_face_rows
 	jp after_123_pair_0d
 ; 6EC9h. Unpacks the stream at HL into rows_buf, then copies B rows of C bytes from
 ; there to VRAM at DE.
@@ -3399,7 +3395,7 @@ ca0_1:
 	xor a
 	jr seq_arm
 ; 72DCh. B is 2 or more. mode_wait counts down. At 0, blank the screen, set
-; VDP register 0 to 7, and hide sprites. attract_flip set draws screen_e48.
+; VDP register 0 to 7, and hide sprites. attract_flip set draws prologue_load.
 ; Otherwise set the colors and draw page 1. Clear the sprites and show them.
 ; Store 0001h, or 0080h when attract_flip is set, at intro_step. Toggle attract_flip and
 ; advance game_mode.
@@ -3427,11 +3423,11 @@ attract_step_set:
 	xor 001h
 	ld (hl),a
 	jp mode_next
-; 7312h. attract_flip set draws screen_e48. Otherwise set the colors and draw page 1.
+; 7312h. attract_flip set draws prologue_load. Otherwise set the colors and draw page 1.
 pick_screen:
 	ld a,(attract_flip)
 	and a
-	jp nz,screen_e48
+	jp nz,prologue_load
 	call colors_38
 	jp draw_page1
 ; 731Fh. Handler 1. B of 0 flips the sprite tables when intro_step is below 80h,
@@ -3463,11 +3459,11 @@ seq_up:
 	ld hl,seq_id
 	inc (hl)
 	ret
-; 734Dh. B is not 0. Call bank_0e.go_fb with pair 0D mapped. title_anim_on set returns.
+; 734Dh. B is not 0. Call bank_0e.title_run with pair 0D mapped. title_anim_on set returns.
 ; Otherwise clear mode_wait, increment game_mode, and clear seq_id.
 ca1_n:
 	call page_pair_0d
-	call bank_0e.go_fb
+	call bank_0e.title_run
 	call page_123
 	ld a,(title_anim_on)
 	or a
@@ -3487,11 +3483,11 @@ ca2:
 	inc a
 	ld (title_anim_on),a
 	jp seq_up
-; 7372h. B is not 0. Call bank_0e.go_fb2 with pair 0D mapped. title_anim_on set returns.
+; 7372h. B is not 0. Call bank_0e.title_leave_run with pair 0D mapped. title_anim_on set returns.
 ; Otherwise clear game_mode and seq_id.
 ca2_n:
 	call page_pair_0d
-	call bank_0e.go_fb2
+	call bank_0e.title_leave_run
 	call page_123
 	ld a,(title_anim_on)
 	or a
@@ -4056,7 +4052,7 @@ ca7:
 ; 0B0C8h, then bank_06.input_store_at with HL = title_keys. A of 0 returns. mode_wait is cleared.
 ; game_mode of 2 with A bits 5-4 set stores 40h at CA02h, 3 at game_mode, and 0 at
 ; seq_id. Any other game_mode stores 2 and 0, then calls snd_silence, glyph_rows,
-; 08427h, and bank_0e.show_0 under pair 0D.
+; 08427h, and bank_0e.title_draw under pair 0D.
 low_hook:
 	call page_a000_06
 	call bank_06.input_read
@@ -4088,7 +4084,7 @@ hook_set2:
 	call glyph_rows
 	call open_55
 	call page_pair_0d
-	call bank_0e.show_0
+	call bank_0e.title_draw
 	jp page_123
 ; 7789h. Flip the sprite tables and wait. paused toggles on F1 unless opening_on
 ; or busy is set, and then show_4c runs. paused set jumps to upload_sat.
@@ -4330,10 +4326,10 @@ c9cee:
 	call bank_04_05.say_achoo
 page_jp:
 	jp page_123
-; 79B4h. Page pair 0D, call bank_0e.scan_cb, and return through banks 1-3.
-c_b43d:
+; 79B4h. Page pair 0D, call bank_0e.light_switch_punch, and return through banks 1-3.
+light_switch_punch_far:
 	call page_pair_0d
-	call bank_0e.scan_cb
+	call bank_0e.light_switch_punch
 	jr page_jp
 ; 79BCh. Page pair 04, call bank_04_05.raise_alert_far, and return through banks 1-3.
 c9949:
@@ -6145,7 +6141,7 @@ colors_0a:
 	jp after_123_a000_0a
 ; 8475h. near_id set uses the colors at B98Ah. gfx_id 0 picks a palette
 ; from the screen byte at E740h. gfx_id set uses the word at B8A0h.
-; opening_colors set also sets the colors at AA44h.
+; opening_colors set also sets opening_pal_black.
 colors_id:
 	call colors_945
 	ld a,(near_id)
@@ -6186,7 +6182,7 @@ colors_set:
 	ld a,(opening_colors)
 	or a
 	ret z
-	jp colors_aa44
+	jp opening_colors_black
 colors_gfx:
 	ld a,(gfx_id)
 	ld hl,bank_38.palettes_gfx_b8a0
@@ -11509,7 +11505,7 @@ cap_near:
 	ld (hl),b
 	ret
 ; A549h. Punch tick. Count punch_left down. At 0, helicopter_state of 2 stores 1 at
-; helicopter_due, then call c_b43d and load_by_id.
+; helicopter_due, then call light_switch_punch_far and load_by_id.
 punch_tick:
 	ld hl,punch_left
 	dec (hl)
@@ -11520,7 +11516,7 @@ punch_tick:
 	ld a,001h
 	ld (helicopter_due),a
 turn_flag:
-	call c_b43d
+	call light_switch_punch_far
 	jp load_by_id
 ; A560h. Handler 5. Count stoop_left down. At 0, clear hold and load_by_id.
 tick_h5:

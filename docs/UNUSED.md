@@ -225,7 +225,6 @@ runs beside them.
 
 - `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
   the continue menu and the end of the ending clear bit 6. Nothing reads it.
-- `CA34h`: `blit_10` stores the byte after `FDh` in its list.
 - `CA58h`: `idle_input` and `fn23` return when it is set. The only stores,
   in `arm_idle`, `init_play`, and `clear_ca40`, are 0, so neither ever does.
 - `CAB4h`: `arm_b4` stores 1.

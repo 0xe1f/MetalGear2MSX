@@ -19,12 +19,12 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Bank `0A` is `banks/bank_0a.asm` at `A000h` (`MODULE bank_0a`).
 - Bank `0F` is `banks/bank_0f.asm` at `A000h` (`MODULE bank_0f`).
 - Banks `3E`/`3F` are `banks/bank_3e_3f.asm` at `8000h` / `A000h` (`MODULE bank_3e_3f`; bank `3F` alone is `page_a000_3f`).
-- Bank `3E` is the raw 4bpp rows `pic_e48_raw` that `screen_e48` copies with `rows_80`.
+- Bank `3E` is the raw 4bpp rows `prologue_belt_rows` that `prologue_load` copies with `rows_80`.
 - Banks `34h`/`35h` are `banks/bank_34_35.asm` at `8000h` / `A000h` (`MODULE bank_34_35`; bank `35h` alone is `page_a000_35`): `color_sets_8000`, `colors_XXXX`, six `tile_list_XXXX` and their `tiles_Nbpp_XXXX`, the three `cell_recs_XXXX` lists `walk_recs` draws with their `cells_XXXX` streams, `stream_bbca`, and the `glyphs_row1_XXXX` / `glyphs_row2_XXXX` lists that bank `0D` picks through `text_ptr1` and `text_ptr2`.
 - Every byte is reached.
 - Banks `39h`/`3Ah` are `banks/bank_39_3a.asm` at `8000h` / `A000h` (`MODULE bank_39_3a`; bank `3A` alone is `page_a000_3a`): `cars_start`, `lines_8050`, `lift_sign_tiles`, the raw picture rows `pic_8098` that `rows_8098` copies, the `staff_rows` strips, `glyphs_b093`, `stream_b1c3` with its `f800rec` list, and the `draw_list` data of `list_b58b`.
 - `tail_bc0f` and `tail_bc16` are the only bytes no code reaches.
-- Banks `3C`/`3D` are `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`MODULE bank_3c_3d`; `page_pair_3c`): the four 1bpp sheets `glyphs_8000`, `glyphs_8800`, `glyphs_9000`, `glyphs_9800`, the raw rows `pic_9c58`, and the packed stream `pic_af99_packed`, all read by `screen_e48`.
+- Banks `3C`/`3D` are `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`MODULE bank_3c_3d`; `page_pair_3c`): the four 1bpp sheets `glyphs_8000`, `glyphs_8800`, `glyphs_9000`, `glyphs_9800`, the raw rows `pic_snake_face`, and the packed stream `prologue_pistol_packed`, all read by `prologue_load`.
 - `unrefd_af98` is one byte.
 - Bank `36h` is `banks/bank_36.asm` at `A000h` (`MODULE bank_36`; `page_a000_36`): `tile_list_bf21`, `tile_list_bf8b`, `tile_list_bfcd` with `color_sets_bea0` and their tiles, the streams `stream_a188`, `stream_bb4a` and `stream_bc95`, `grid_bbd5`, and the 3-byte-record glyph lists `glyphs_XXXX` that `cast_names` picks.
 - `unrefd_bd80` (a glyph list) and `tail_bfdd` are the bytes no code reaches.
@@ -210,7 +210,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `clear_stub` stores 0 at `stub_ptr`.
 - `draw_page1` clears page 1 and draws the line grid.
 - `walk_recs` expands records to `E500h` and blits them.
-- `screen_e48` copies the glyph rows.
+- `prologue_load` copies the glyph rows.
 - `rows_80` copies `B` rows of `C` bytes and adds `80h` to the destination.
 - `yymm_9638` unpacks `9638h` and copies a column on page 3.
 - `unpack_fe00` and `unpack_fa00` unpack streams to `FE00h` and `FA00h`.
@@ -260,8 +260,8 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `heli_stinger_hit` matches the `bosses` (`D800h`) slot, and `flag_ret` is the last named handler of the flag dispatch.
 - `screen_init` sets screen 5, and `guard_reel_tick` is the last routine in the bank.
 - From `B65Bh` on, bank 6 is records.
-- `show_0` copies the opening picture in bank `0E`, and `walk_ce` steps the actors at `CE00h`.
-- `kind_ce` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
+- `title_draw` copies the opening picture in bank `0E`, and `actors_alert` steps the actors at `CE00h`.
+- `actor_alert` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
 - `save_menu_open` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
@@ -299,7 +299,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - The stinger restores handler 7.
 - No code bank has an `lXXXXh` or `sub_XXXXh` label left.
 - Local labels are rule-named (`<routine>_loop/_skip/_ret/_carry/_clear/_tab`), so they say how control flows and are not guesses about purpose; a better name per routine is still welcome.
-- Fake code was converted to data in banks `06`, `0B`, `0E`, `07`, and `3F` (`A000h`–`B7FFh` of bank `3F` is the picture data `screen_e48` reads through pair `3E`: raw 4bpp rows `pic_e48_raw_tail` to `A2FFh`, then the packed stream `pic_e48_packed`).
+- Fake code was converted to data in banks `06`, `0B`, `0E`, `07`, and `3F` (`A000h`–`B7FFh` of bank `3F` is the picture data `prologue_load` reads through pair `3E`: raw 4bpp rows `prologue_belt_rows_tail` to `A2FFh`, then the packed stream `prologue_knife_packed`).
 - Bank `08` keeps its guessed actor-state names.
 - Open: descriptive names for the rule-named locals; every song id still needs a name from its callers.
 - No INCBIN bank is left, and the text grammars of pairs `30h`/`31h` and `32h`/`33h` are decoded.
@@ -332,7 +332,7 @@ Zanzibar 1F room `02h` (`gfx_id` `02h`, screen `00h`) plays the anthem. `arm_ant
 
 The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `collapse_slots` (`E070h`) and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_inch_2`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
 
-Revisit: many names describe what a routine does, not what it is for in the game (`rra_3`, `cb32_cmp`, and similar names built from an operand, in every bank except 04–06, 09, 0D and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
+Revisit: many names describe what a routine does, not what it is for in the game (`green_guard_go`, `cb32_cmp`, and similar names built from an operand, in every bank except 04–06, 09, 0D, 0E and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
