@@ -217,7 +217,7 @@ Pair `2E`/`2F` is `banks/bank_2e_2f.asm` at `8000h` / `A000h` (`page_pair_2e`; b
 
 Pair `34`/`35` is `banks/bank_34_35.asm` at `8000h` / `A000h` (`page_pair_34`; bank `35` alone is `page_a000_35`). Bank `34` opens with the `draw_list` color-set table `color_sets_8000`; its six tile lists (`intro_pictures_load`, `intro_letters_load`, `start_letters_load`, `word_letters_load`, `ending_letters_load` in banks 1–3) point at tile data that runs on through bank `35` to `BBC9h`. Three `cell_recs_draw` lists follow the color sets: 6-byte records of Y, X, row count, column count and a cell stream (`cells_unpack` expands it: below `F7h` a cell code, `F7h`–`FEh` a run of that count less `F6h`, `FFh` ends it). `sprites_intro` is the VRAM stream `intro_pictures_load` unpacks to `F800h`. The last 516 bytes are the glyph lists bank `0D` shows one glyph at a time: `text_put1` reads a glyph code and an X step (the step `FFh` ends the list), `text_put2` reads two glyph codes and an optional step with bit 7 set (`FFh` ends). Every byte is reached from a table, up to 5 bytes of `FFh` padding.
 
-Pair `39`/`3A` is `banks/bank_39_3a.asm` at `8000h` / `A000h` (`page_pair_39`; bank `3A` alone is `page_a000_3a`). `cars_load` (bank 7) copies the ten elevators at `8000h` to `cars` (`DC80h`), `lines_50` and `lift_sign_cells` read `8050h` and `8080h`, and `metal_gear_picture_show` copies 168 rows of 64 bytes from `8098h` to VRAM, so the raw 4bpp picture runs from `8098h` through bank `3A` to `AA97h`. `AA98h` holds 85 strips of 18 cell codes that `staff_row_next` (bank `0D`) steps through with `staff_row_draw`; `staff_row_last` tests for the `FFh` that ends them at `B092h`. `ending_glyphs_load` draws the 38 1bpp glyphs at `B093h`; `gfx_bank3a` unpacks the stream at `B1C3h` to `FA00h` and walks the `f800rec` list after it; `start_emblem_load` draws the tile list at `B58Bh` with the color sets at `B567h`. A 7-byte tail and a 76-byte VRAM stream after the tiles are not read by any traced code, then `FFh` to the end.
+Pair `39`/`3A` is `banks/bank_39_3a.asm` at `8000h` / `A000h` (`page_pair_39`; bank `3A` alone is `page_a000_3a`). `cars_load` (bank 7) copies the ten elevators at `8000h` to `cars` (`DC80h`), `elev_shaft_lines` and `lift_sign_cells` read `8050h` and `8080h`, and `metal_gear_picture_show` copies 168 rows of 64 bytes from `8098h` to VRAM, so the raw 4bpp picture runs from `8098h` through bank `3A` to `AA97h`. `AA98h` holds 85 strips of 18 cell codes that `staff_row_next` (bank `0D`) steps through with `staff_row_draw`; `staff_row_last` tests for the `FFh` that ends them at `B092h`. `ending_glyphs_load` draws the 38 1bpp glyphs at `B093h`; `gfx_bank3a` unpacks the stream at `B1C3h` to `FA00h` and walks the `f800rec` list after it; `start_emblem_load` draws the tile list at `B58Bh` with the color sets at `B567h`. A 7-byte tail and a 76-byte VRAM stream after the tiles are not read by any traced code, then `FFh` to the end.
 
 Pair `3C`/`3D` is `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`page_pair_3c`). `prologue_load` and `snake_face_load` in banks 1–3 read all of it: three 256-glyph 1bpp sheets at `8000h`, `8800h` and `9000h` and a 139-glyph one at `9800h` (`glyph_run`, color `0Fh`, Y `0`, `40h`, `80h`, `C0h`), 112 rows of 44 bytes of raw 4bpp from `9C58h` (`snake_face_rows`), and the packed stream at `AF99h`, which `unpack` expands to 7680 bytes at `D000h` before `unpack_rows` copies 80h rows of 40h bytes to VRAM at `3840h`. The stream ends at `BC60h`, then `FFh` to the end.
 
@@ -413,12 +413,12 @@ The next snap is already on pager `01` screen `03`, with `sfx_call` playing and 
 - `cars` (`DC80h`) holds the ten elevators, struct `car`. One that nobody has called wanders a floor up or down every `20h` frames.
 - Each `car.floor` matched byte 0 of the `car_floors` entry its `car.idx` selected, and `car.called` clear was wandering.
 - The car picture is `interior_stream`.
-- `draw_interior` draws it at (`28h`, `18h`), and `stamp_door` copies a window of it into the doorway once `in_car` is set.
+- `draw_interior` draws it at (`28h`, `18h`), and `car_doors_prepare` copies a window of it into the doorway once `in_car` is set.
 - Inside that car, slot 2 was on floor 1 (`floor_idx` 0, `floor_lim` 3, doors open, `elev_step` 6).
 - A punch facing up at `pos_y` `4Fh`, `pos_x` `40h` is the down button and left `elev_dir` at 0, so the floor stayed 1.
 - The same punch at `pos_x` `78h` stored `elev_dir` 1.
 - Three of those, each with `door_open` at `10h`, walked the floor 1, then 2, then 3, then 4.
-- `load_d2` stepped `floor_idx` first and stored the new floor at `elev_dest`, and step 9 moved `elev_floor` up to match.
+- `elev_dest_next` stepped `floor_idx` first and stored the new floor at `elev_dest`, and step 9 moved `elev_floor` up to match.
 - A punch at `pos_x` `78h` while the doors were shut (`elev_step` `0Bh`, `door_open` 0) did not store `elev_dir`.
 - Each punch started song `0Ah`, and each accepted floor started song `46h` as the doors began to shut. Both ids have other callers, so the stems stay open.
 - Song `41h` (`sfx_elev_move`) started as step 8 stepped `floor_idx` and looped until the floor was about to change.
@@ -434,7 +434,7 @@ The next snap is already on pager `01` screen `03`, with `sfx_call` playing and 
 
 Leaving that car on floor 2 snapped to (`80h`, `ACh`) and `pager_index` became `02h`. `screen_id` walked and settled on `04h`, then the player walked onto screen `03h` (`cell0` 3, `cell1` 6). Part of that walk was on metal grating. Song `0Ch` (`sfx_grating`) played on those steps: `floor_sound_play` index 0, which pager 2 selects, and that step stores 4 at `noise_wait`. No punch was held until the guard. When `noise_wait` hit 0, `noise_tick` stored the player at `noise_y`/`noise_x` and the kind `01h` actor on that cell entered state `0Ah` (hits still 3) and walked toward that point, through states `0Bh` and `0Ch`. `gas_alert_only` (`CAC8h`) stayed 0. Three punches facing left, from (`87h`, `68h`) into the actor at (`88h`, `5Bh`), played song `09h` then `13h` (`sfx_hit`) and took hits 3, 2, 1, 0. The last one also played song `0Fh` (`sfx_knockout`) and cleared the slot. `guard_killed` plays it as the actor is removed. It is not the blocked-cell punch (song `0Ah`). Song `09h` also plays from `grey_fox_throw_punch`, so it stays `sfx_punch`.
 
-On Zanzibar 2F screen `06h`, a crouch facing up at (`85h`, `30h`) entered `act_span`. That is pager 2's only span record: `pos_y` `3Fh`..`88h`, `pos_x` `2Ah`..`36h`, the bench. Crawling up, 2 pixels a step, `span_store` set `expose_side` to 1 and counted `expose` down from `1Bh`. At `expose` 5, `set_hidden` set `hidden`. `in_truck` was 0, so `guard_sight` returns before the sight ray, and `ply_box` returns NZ, so there is no hurtbox. `expose` then reached 0 at `pos_y` `67h` and the sprite colors at `DA00h` were 0. `phase` and the room mark stayed 0. A kind `01h` actor on the neighboring cell stayed on states `01h` and `03h`.
+On Zanzibar 2F screen `06h`, a crouch facing up at (`85h`, `30h`) entered `act_span`. That is pager 2's only span record: `pos_y` `3Fh`..`88h`, `pos_x` `2Ah`..`36h`, the bench. Crawling up, 2 pixels a step, `span_store` set `expose_side` to 1 and counted `expose` down from `1Bh`. At `expose` 5, `set_hidden` set `hidden`. `in_truck` was 0, so `guard_sight` returns before the sight ray, and `snake_box` returns NZ, so there is no hurtbox. `expose` then reached 0 at `pos_y` `67h` and the sprite colors at `DA00h` were 0. `phase` and the room mark stayed 0. A kind `01h` actor on the neighboring cell stayed on states `01h` and `03h`.
 
 On that same screen the player walked to (`37h`, `54h`), facing down, onto the cell of a kind `01h` guard who had stopped at (`7Ah`, `58h`) in state `0Dh`. `raise_alert` played song `8Ch`, set `spawn_tick` (`D43Eh`) to `FFh`, and stored `phase` 2. That guard's state went to 0 and he walked up toward the player. The other kind `01h` actors took bit 7 of `kind`. `phase` stayed 2. `gas_alert_only` (`CAC8h`) stayed 0. With the pager below `11h`, `alert_song` then started song `74h` (`bgm_alert`). The prison, pager `11h` and above, plays song `7Ah` (`bgm_alert_prison`) from that same branch.
 
@@ -525,6 +525,25 @@ When he sees Snake he turns and runs out. Until he has gone, or fallen, `sauna_m
 ### The pigeon on the tower roof
 
 Two actors: the bird, and its shadow (`kind_pigeon_shadow`), a black blob `20h` lower and `10h` to the right. They circle where four screens meet. After a random while the bird comes down onto its shadow, which shrinks and is gone when it lands. It only lands when Snake is not within `30h`. On the ground it walks to and fro, and flies off when he comes within `20h`, or after `100h` frames. With the B2 ration in hand it stays calm, unless the ration is frozen.
+
+## The elevators
+
+There are ten (`cars`, `car_floors`). Each has its own list of floors, and `car_run` in bank `07` runs the one Snake has called, by `elev_step`. The table is read from `car_floors` and the call buttons in `call_recs`. Only elevator 2 was followed in a trace.
+
+| No. | Goes between | Notes |
+| --- | --- | --- |
+| 1 | Zanzibar B2, B1, 2F | |
+| 2 | Zanzibar 1F, 2F, 3F, 4F | |
+| 3 | The women's toilet on 4F, Zanzibar B3 | It does not come before Snake has met Natasha (`car_call_natasha`) |
+| 4 | Tower floors 1 and 30 | |
+| 5 | Zanzibar B2, Tower floors 1 and 20 | Ultrabox's ambush. Sealed afterwards |
+| 6 | Tower floors 1 and 10 | |
+| 7 | Zanzibar B3, behind the Tower | No call button behind the Tower, so it only goes there |
+| 8 | Zanzibar B3, the Zanzibar rear (room `2Ah`) | No button at the rear: it stays open there and waits (`car_rear_open`) |
+| 9 | Prison B1, a room behind the Tower (`2Eh`) | Getting in behind the Tower ends an alert |
+| 10 | Prison B3, the way out | The down button does nothing in it, and there is no call button at the top |
+
+A floor takes `18h` frames, and half of that in elevators 4 to 6, which have the long ways to go. An elevator nobody uses wanders between its floors, so how long Snake waits depends on where it happens to be. The signs over elevators 1 and 2 show it.
 
 ## Pins
 
@@ -1054,7 +1073,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `66h` | `sfx_water` | The water under Snake got deeper or shallower (`water_depth_set`). |
 | `67h` | `sfx_gas_cloud` | A gas grenade bursts. |
 | `68h` | `sfx_predator_cloak` | Predator turns invisible, or back (`predator_cloak_sound`). |
-| `69h` | `sfx_elev_arrive` | Elevator step I, when the blank ends and the screen comes back on with the doors open. Step G runs only while `boss_progress+10` (`D88Ah`) is `FFh` and `rec_card7` (`D69Ch`) is set. `card7_missed_give` stores that pair on tower floor 1. The camera's sighting is song `8Eh` (`bgm_spotted_sensor`), in `snd/music/8E_bgm.ogg`, shared with a sonar catch and an infrared hit. |
+| `69h` | `sfx_elev_arrive` | `ambush_dark`, when the blank ends and the screen comes back on with the doors open. `ambush_ride` runs only while `boss_progress+10` (`D88Ah`) is `FFh` and `rec_card7` (`D69Ch`) is set. `card7_missed_give` stores that pair on tower floor 1. The camera's sighting is song `8Eh` (`bgm_spotted_sensor`), in `snd/music/8E_bgm.ogg`, shared with a sonar catch and an infrared hit. |
 | `6Bh` | `bgm_unused_6b` | A whole song that nothing plays. |
 | `6Ch` | `bgm_zanzibar_b2` | The area theme of Zanzibar B2. |
 | `6Dh` | `bgm_tower` | Inside the Tower, once the helicopter is beaten. |
@@ -1193,7 +1212,9 @@ Scene 7 sets `ammo_endless` (`CB55h`), and shots stop costing ammunition. In the
 
 ## Rations in the trash
 
-A trash bag Snake touches gives a random supply (`bag_supply`). `bag_rations` (`CB73h`) counts the rations and `set_pager` clears it, so after three in one zone the bags give none, only the ids from `32h` up.
+A trash bag Snake touches gives a random supply (`bag_supply`). `bag_rations` (`CB73h`) counts the rations and `set_pager` clears it, so after three in one zone the bags give none, only rubbish.
+
+There are 16 equal places in the draw (`bag_supplies`), and five of them are rations: two B1, two B2 and one B3. The rubbish has item numbers of its own, `32h` to `3Bh` in `banks/pin.inc`: fish bones, pigeon droppings, a shed snakeskin, a mannequin's right arm (twice as likely as the rest), a rat's carcass, a bug checklist, a cigarette butt, a banana peel, "Konami Paradigm" and an empty drink bottle. Snake says he can't use it and throws it away.
 
 ## Modes and steps
 

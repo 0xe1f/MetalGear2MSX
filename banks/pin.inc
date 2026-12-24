@@ -58,3 +58,16 @@ pin_ration1:         equ 02eh        ; equip_ration1, the B1 ration at rec_ratio
 pin_ration2:         equ 02fh        ; equip_ration2.
 pin_ration3:         equ 030h        ; equip_ration3.
 pin_ammo:            equ 031h        ; add_ammo: 50h on the handgun, 60h on the submachine gun.
+
+; The rubbish from trash bags (bank_07.bag_supplies). Nothing is added: pickup_give
+; shows the name and "But there's no way to use it, so I'll throw it away!".
+pin_fish_bones:      equ 032h        ; Fish bones.
+pin_droppings:       equ 033h        ; Pigeon droppings.
+pin_snakeskin:       equ 034h        ; A shed snakeskin.
+pin_mannequin_arm:   equ 035h        ; A mannequin's right arm.
+pin_dead_rat:        equ 036h        ; A rat's carcass.
+pin_bug_list:        equ 037h        ; Bug checklist.
+pin_cigarette_butt:  equ 038h        ; A cigarette butt.
+pin_banana_peel:     equ 039h        ; A banana peel.
+pin_paradigm:        equ 03ah        ; Konami Paradigm.
+pin_empty_bottle:    equ 03bh        ; An empty drink bottle.

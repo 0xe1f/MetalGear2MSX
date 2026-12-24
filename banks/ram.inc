@@ -76,7 +76,7 @@ hold:                equ 0xCB16
 expose_side:         equ 0xCB28
 ; Pixels of the 20h body still outside that end, clamped to 20h.
 ; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
-; ply_box and snake_hide_part clip to it. swamp_tick counts it down to act_death.
+; snake_box and snake_hide_part clip to it. swamp_tick counts it down to act_death.
 expose:              equ 0xCB29
 ; Phase inside act_crouch. crouch_tick indexes crouch_phases with it.
 ; 0 counts stoop_left down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
@@ -94,7 +94,7 @@ crouched:            equ 0xCB31
 ; is off the path and the player is crawling, in the box, or in the bucket.
 probe_tiles:         equ 0xCAED
 ; Set once expose is under that threshold. guard_sight returns, so the sight
-; ray does not run, unless in_truck is 0Dh. ply_box, wide_0a, and snake_body_box
+; ray does not run, unless in_truck is 0Dh. snake_box, snake_touch_box, and snake_body_box
 ; return NZ, so there is no hurtbox. set_hidden clears it when the
 ; threshold is not met.
 hidden:              equ 0xCB32
@@ -132,7 +132,7 @@ beam_timer:          equ 0xCA69
 beam_pat:            equ 0xCA6A
 ; Four pattern indexes, copied from the header.
 beam_pats:           equ 0xCA6B
-; Next rectangle in the flat list. loop_74 clears it, beam_rect_next counts it
+; Next rectangle in the flat list. beams_test clears it, beam_rect_next counts it
 ; up, and beam_rect_pick reads one record per step. FFh ends the walk.
 beam_step:           equ 0xCB74
 ; 16 roadblock slots, 0Ch each. roadblock_load copies 0Ah bytes and
@@ -486,7 +486,7 @@ elev_slot:           equ 0xD8C2
 ; Countdown for the current elev_step. Step 2 loads 20h, step 4 loads 40h.
 elev_wait:           equ 0xD8C3
 ; Ride direction from the car panel. 0 is none, 1 is up, 2 is down.
-; arm_panel stores it. 1 increments floor_idx and elev_floor. 2 decrements
+; car_buttons stores it. 1 increments floor_idx and elev_floor. 2 decrements
 ; them. enter_car stores 0. Down is refused at floor_idx 0. Up is refused
 ; once floor_idx has reached floor_lim.
 elev_dir:            equ 0xD8C4
@@ -499,13 +499,13 @@ door_open:           equ 0xD8C9
 ; Copied from the car when it arrives. floor_lim is car.last, floor_idx is car.idx.
 floor_lim:           equ 0xD8CB
 floor_idx:           equ 0xD8CC
-; Floor of this pager. set_cd loads it. The 1F call kept it at 1.
+; Floor of this pager. elev_floor_here loads it. The 1F call kept it at 1.
 elev_floor:          equ 0xD8CD
 ; Button picture position, and the call hitbox. Y then X.
 btn_y:               equ 0xD8CF
 btn_x:               equ 0xD8D0
-; Floor load_d2 stores after it steps floor_idx. c1_9 walks elev_floor
-; until it matches. c1_g counts elev_floor down to it.
+; Floor elev_dest_next stores after it steps floor_idx. car_rides walks elev_floor
+; until it matches. ambush_ride counts elev_floor down to it.
 elev_dest:           equ 0xD8D2
 ; Step of the cutscene, dispatched by cutscene_step.
 cutscene_state:      equ 0xE1F1
@@ -655,7 +655,7 @@ ending_on:           equ 0xCAAF  ; mode 7 is running
 portrait_tick:       equ 0xCAB9  ; steps every eighth tick for the portraits
 opening_call_over:   equ 0xCABB  ; a call has hung up. Until then the codec screen also sweeps the radar
 bucket_scraped:      equ 0xCABC  ; sound 31h has played for this step under the bucket
-elev_colors_due:     equ 0xCABD  ; a menu or the codec has loaded other colours: the elevator steps c1_i and c1_j put the car's back (elevator_red_colors). Outside the car it just stays set
+elev_colors_due:     equ 0xCABD  ; a menu or the codec has loaded other colours: the elevator steps ambush_dark and ambush_over put the car's back (elevator_red_colors). Outside the car it just stays set
 pickup_box_more:     equ 0xCAC7  ; the box has a second text, shown by the next button
 gas_alert_only:      equ 0xCAC8  ; the gas of this room ends with the alarm
 dark_3f_00:          equ 0xCAC9  ; 3F screens 00h and 05h. pager_arm stores 0. A light switch flips it
@@ -750,7 +750,7 @@ natasha_face:        equ 0xD4EC  ; scene 05h: 1 or 2 fixes portrait 09h on frame
 fox_theme_due:       equ 0xD4F0  ; a CONTINUE at Grey Fox: mode_play plays song 89h
 door_used:           equ 0xD4F1  ; a door was entered in this frame, so the edges are not tested
 running_man_door_gone: equ 0xD4F2  ; he is beaten: the door of room 29h screen 02h is not loaded until he has spoken
-natasha_joined:      equ 0xD4F3  ; toilet_scene_start has run, so stop_3 does not start her elevator scene
+natasha_joined:      equ 0xD4F3  ; toilet_scene_start has run, so car_call_natasha does not start her elevator scene
 entry_dir_kept:      equ 0xD4F4  ; entry_dir as it was before the alert. alert_guard_down_dir puts it back
 water_depth:         equ 0xD4F5  ; tile_kind up to 2, as it was when song 66h last played
 naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. actor_remove sets it
@@ -803,7 +803,7 @@ pan_wait:            equ 0xCB53  ; frames before the binoculars take the next di
 jolt_on:             equ 0xCB54  ; a hit by the kind 9 actor at bosses+020h: Snake is drawn 8 pixels higher
 ammo_endless:        equ 0xCB55  ; after scene 07h: shots are not counted. The helicopter's coming ends it
 jolt_left:           equ 0xCB56  ; frames left of jolt_on
-car_bound:           equ 0xCB57  ; c1_j: the elevator is there and Snake has no card 7 (rec_card7), so pos_y stops at 50h
+car_bound:           equ 0xCB57  ; ambush_over: the elevator is there and Snake has no card 7 (rec_card7), so pos_y stops at 50h
 slide_screens:       equ 0xCB5A  ; heights of the screen left to fall (slide_tick)
 natasha_face_tick:   equ 0xCB5B  ; scene 05h: every eighth tick. Moves portrait 09h
 throw_ready:         equ 0xCB5C  ; throw_y and throw_x are set and the shot has not been made

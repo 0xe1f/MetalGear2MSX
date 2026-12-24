@@ -5,56 +5,56 @@ car_state_clear:
 	ld hl,in_car
 	ld bc,0000dh
 	jp fill_byte
-; A009h. Calls the clear check. elev_step selects one of twenty steps.
-; Zanzibar 1F screen 0Bh keeps gfx_id at 0: the car is drawn on the map.
-; The punch there hits call_recs record 0 and sets elev_slot 2. That car's
-; floor walks 3, 2, 1. Step 2 waits 20h once the floor matches elev_floor.
-; Step 3 opens the doors and step 4 holds them. Walking in skips step 5.
-; enter_car then sets in_car, and act_car_in walks pos_y from 50h to 78h.
+; A009h. The elevator, by elev_step. On the map: 0 waits for a punch on a call button, 1
+; for the car, 2 to 5 open and shut the doors. In the car: 6 the buttons, 7 and 8 shut
+; the doors and start, 9 rides, 0Ah to 0Ch stop and open. 0Dh and 0Eh follow when he
+; gets out, and 0Fh to 13h are the ambush of Ultrabox.
 car_run:
-	call gate_c2
+	call car_dropped_test
 	ld a,(elev_step)
 	call dispatch_a
-	defw c1_0
-	defw c1_1
-	defw c1_2
-	defw c1_3
-	defw c1_4
-	defw c1_5
-	defw c1_6
-	defw c1_7
-	defw c1_8
-	defw c1_9
-	defw c1_a
-	defw c1_b
-	defw c1_c
-	defw c1_d
-	defw c1_e
-	defw c1_f
-	defw c1_g
-	defw c1_h
-	defw c1_i
-	defw c1_j
-; A03Ah. elev_slot clear returns. elev_left or edge_id set clears door_open and elev_doors_moving.
-gate_c2:
+	defw car_await_call
+	defw car_await_car
+	defw car_await_doors
+	defw car_doors_opening
+	defw car_doors_open
+	defw car_doors_closing
+	defw car_inside_open
+	defw car_inside_closing
+	defw car_starts
+	defw car_rides
+	defw car_stops
+	defw car_stopped
+	defw car_inside_opening
+	defw car_left_closing
+	defw car_rear_open
+	defw ambush_stop
+	defw ambush_ride
+	defw ambush_ride_end
+	defw ambush_dark
+	defw ambush_over
+; A03Ah. Once Snake has left by a door or over the edge of the screen, the elevator
+; there is dropped.
+car_dropped_test:
 	ld a,(elev_slot)
 	or a
 	ret z
 	ld a,(elev_left)
 	or a
-	jr nz,doors_stop
+	jr nz,car_drop
 	ld a,(edge_id)
 	or a
 	ret z
-doors_stop:
+car_drop:
 	xor a
 	ld (door_open),a
 	ld (elev_doors_moving),a
-	jp wipe_c
-; A054h. elev_slot clear returns. Otherwise it clears elev_left and jumps to sfx_switch.
-c1_0:
-	call set_cd
-	call scan_ff
+	jp car_release
+; A054h. elev_step 0. A punch on a call button (car_call_test) lights it and calls the
+; car.
+car_await_call:
+	call elev_floor_here
+	call car_call_test
 	ld a,(elev_slot)
 	or a
 	ret z
@@ -64,23 +64,23 @@ c1_0:
 	ld b,car.called
 	call car_field
 	ld (hl),001h
-	call inc_c1
-	call stamp_door
+	call car_next_step
+	call car_doors_prepare
 	jp sfx_switch
 ; A076h. Increments elev_step.
-inc_c1:
+car_next_step:
 	ld hl,elev_step
 	inc (hl)
 	ret
-; A07Bh. car.floor matching elev_floor copies the slot's last, idx, and floor, stores 20h at elev_wait, and plays sfx_elev_slow.
-c1_1:
+; A07Bh. elev_step 1. Until the car is on this floor.
+car_await_car:
 	ld b,car.floor
 	call car_field
 	ld a,(elev_floor)
 	cp (hl)
 	ret nz
 	call car_to_elev
-	call inc_c1
+	call car_next_step
 	ld hl,elev_wait
 	ld (hl),020h
 	jp sfx_elev_slow
@@ -103,19 +103,19 @@ car_field:
 	add a,b
 	ld hl,cars
 	jp add_hl_a
-; A0B0h. Counts elev_wait down, stores 1 at elev_doors_moving, and plays sfx_door.
-c1_2:
+; A0B0h. elev_step 2. 20h frames, then the button goes out and the doors open.
+car_await_doors:
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	call draw_button
-	call inc_c1
+	call car_next_step
 	ld a,001h
 	ld (elev_doors_moving),a
-	call stamp_door
+	call car_doors_prepare
 	jp sfx_door
-; A0C6h. Adds 2 to door_open. At 10h it stores 40h at elev_wait and clears elev_doors_moving.
-c1_3:
+; A0C6h. elev_step 3. The doors open, 2 pixels a frame up to 10h.
+car_doors_opening:
 	ld a,(door_open)
 	add a,002h
 	ld (door_open),a
@@ -127,50 +127,52 @@ c1_3:
 	ld (elev_wait),a
 	xor a
 	ld (elev_doors_moving),a
-	jr inc_c1
-; A0E2h. A hit in the box calls tick_followers_07 and advances elev_step twice.
-c1_4:
-	call box_c8
-	jr nc,miss_d
+	jr car_next_step
+; A0E2h. elev_step 4. The doors stay open for 40h frames. If Snake walks in, step 5 is
+; left out. In the women's toilet Natasha comes along from here on (follow_mode 1).
+car_doors_open:
+	call car_entered_test
+	jr nc,car_doors_wait
 	call enter_car
 	ld a,(follow_mode)
 	or a
-	jr nz,hit_d
+	jr nz,car_doors_entered
 	ld a,(gfx_id)
 	cp 018h
-	jr nz,hit_d
+	jr nz,car_doors_entered
 	ld a,story_reached_b3
 	call test_story_07
-	jr nz,hit_d
+	jr nz,car_doors_entered
 	ld a,001h
 	ld (follow_mode),a
 	ld hl,story_flags+(story_natasha_met>>3)
 	set 7-(story_natasha_met&7),(hl)
 	ld hl,story_flags+(story_natasha_ahead>>3)
 	res 7-(story_natasha_ahead&7),(hl)
-hit_d:
+car_doors_entered:
 	call tick_followers_07
-	call inc_c1
-	jp inc_c1
-miss_d:
+	call car_next_step
+	jp car_next_step
+car_doors_wait:
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
-	call inc_c1
+	call car_next_step
 	ld a,001h
 	ld (elev_doors_moving),a
-	call restore_door
+	call car_doors_put_back
 	jp sfx_door
-; A129h. Returns carry when dir is 1 and the position sits in the door_x box.
-box_c8:
+; A129h. Carry when Snake walks up into the open car. Not in the cardboard box, not
+; under the bucket.
+car_entered_test:
 	ld a,(dir)
 	dec a
-	jr nz,out_c8
+	jr nz,car_entered_no
 	ld a,(equipped_item)
 	cp 00ah
-	jr z,out_c8
+	jr z,car_entered_no
 	cp 00bh
-	jr z,out_c8
+	jr z,car_entered_no
 	ld a,(door_top)
 	ld b,a
 	sub 004h
@@ -179,21 +181,21 @@ box_c8:
 	cp b
 	ret nc
 	cp c
-	jr c,out_c8
+	jr c,car_entered_no
 	ld a,(door_x)
 	ld b,a
 	add a,020h
 	ld c,a
 	ld a,(pos_x)
 	cp b
-	jr c,out_c8
+	jr c,car_entered_no
 	cp c
 	ret
-out_c8:
+car_entered_no:
 	and a
 	ret
-; A15Ah. Subtracts 2 from door_open. At 0 it clears the slot, elev_step, and elev_slot.
-c1_5:
+; A15Ah. elev_step 5. Nobody got in: the doors shut, and the elevator is free again.
+car_doors_closing:
 	ld a,(door_open)
 	sub 002h
 	ld (door_open),a
@@ -209,13 +211,14 @@ c1_5:
 	ld (elev_step),a
 	ld (elev_slot),a
 	ret
-; A17Bh. elev_step below 0Dh and elev_dir set stores 10h at door_open and 2 at elev_wait.
-c1_6:
-	call reset_pos
+; A17Bh. elev_step 6. In the car with the doors open: he walks out (car_leave), or
+; punches a button.
+car_inside_open:
+	call car_leave
 	ld a,(elev_step)
 	cp 00dh
 	ret nc
-	call arm_panel
+	call car_buttons
 	ld a,(elev_dir)
 	or a
 	ret z
@@ -223,10 +226,10 @@ c1_6:
 	ld (door_open),a
 	ld a,002h
 	ld (elev_wait),a
-	call inc_c1
+	call car_next_step
 	jp sfx_switch
-; A19Ch. Counts elev_wait down and subtracts 2 from door_open. At 0 it stores 2 at car_phase.
-c1_7:
+; A19Ch. elev_step 7. The doors shut, 2 pixels every other frame.
+car_inside_closing:
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
@@ -243,61 +246,62 @@ c1_7:
 	ld (elev_wait),a
 	ld a,002h
 	ld (car_phase),a
-	jp inc_c1
-; A1C1h. Counts elev_wait down. At 0 it stores 18h, steps the floor index, and plays sfx_elev_move.
-c1_8:
+	jp car_next_step
+; A1C1h. elev_step 8. After 10h frames the car starts for the next floor of its list.
+car_starts:
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
 	ld hl,elev_wait
 	ld (hl),018h
-	call load_d2
+	call elev_dest_next
 	call sfx_elev_move
-	jp inc_c1
-; A1D4h. ultrabox_step set returns. Otherwise it steps elev_floor toward elev_dest.
-; elev_dir 1 steps the floor up. 2 steps it down. A sum of 0 is stepped again.
-c1_9:
+	jp car_next_step
+; A1D4h. elev_step 9. The lines of the shaft run past, the arrow blinks, and elev_floor
+; counts up to elev_dest: a floor every 18h frames, or 0Ch in elevators 4 to 6, those of
+; the Tower. There is no floor 0. Not while Ultrabox attacks.
+car_rides:
 	ld a,(ultrabox_step)
 	or a
 	ret nz
 	call elev_shaft_move
-	call copy_8
+	call car_arrow_blink
 	ld hl,elev_wait
 	dec (hl)
-	jr z,step_cd
+	jr z,car_rides_floor
 	ld a,(hl)
 	cp 008h
 	ret nz
 	ld a,(elev_dir)
 	ld b,0ffh
 	dec a
-	jr z,lo_d2
+	jr z,car_rides_near
 	ld b,001h
-lo_d2:
+car_rides_near:
 	ld a,(elev_dest)
 	add a,b
 	or a
-	jr nz,eq_cd
+	jr nz,car_rides_near_test
 	add a,b
-eq_cd:
+car_rides_near_test:
 	ld hl,elev_floor
 	cp (hl)
 	jp z,sfx_elev_slow
 	ret
-step_cd:
+car_rides_floor:
 	ld a,(elev_dir)
 	ld b,001h
 	dec a
-	jr z,neg_b
+	jr z,car_rides_floor_add
 	ld b,0ffh
-neg_b:
+car_rides_floor_add:
 	ld hl,elev_floor
 	ld a,(hl)
 	add a,b
 	or a
-	jr nz,store_cd
+	jr nz,car_rides_floor_put
 	add a,b
-store_cd:
+car_rides_floor_put:
 	ld (hl),a
 	call elev_floor_draw
 	call ultrabox_ambush
@@ -307,11 +311,11 @@ store_cd:
 	ld b,018h
 	ld a,(elev_slot)
 	cp 004h
-	jr c,b_18
+	jr c,car_rides_floor_wait
 	cp 007h
-	jr nc,b_18
+	jr nc,car_rides_floor_wait
 	ld b,00ch
-b_18:
+car_rides_floor_wait:
 	ld hl,elev_wait
 	ld (hl),b
 	ld a,(elev_floor)
@@ -321,7 +325,7 @@ b_18:
 	ld hl,elev_wait
 	ld (hl),008h
 	call elev_shaft_erase
-	jp inc_c1
+	jp car_next_step
 ; A248h. Car 5 on its way up reaches floor 19 (13h) with the hang glider in his bag: it
 ; turns round, and step 0Fh starts Ultrabox's ambush.
 ultrabox_ambush:
@@ -339,45 +343,47 @@ ultrabox_ambush:
 	ret nz
 	ld a,002h
 	ld (elev_dir),a
-	call load_d2
+	call elev_dest_next
 	ld a,00fh
 	ld (elev_step),a
 	call elev_shaft_reset
 	ld hl,elev_wait
 	ld (hl),010h
 	jp sfx_elev_slow
-; A276h. Counts elev_wait down. At 0 it stores 20h and plays sfx_elev_stop.
-c1_a:
+; A276h. elev_step 0Ah. The picture shakes in the last frames (VDP register 18), and the
+; car stands.
+car_stops:
 	ld hl,elev_wait
 	dec (hl)
-	jr z,set_20
+	jr z,car_stops_done
 	ld a,(hl)
 	cp 005h
 	ret nc
-	jr low_5
-set_20:
+	jr car_stops_shake
+car_stops_done:
 	ld (hl),020h
-	call inc_c1
-	call vdp_12
+	call car_next_step
+	call shake_off
 	jp sfx_elev_stop
-low_5:
+car_stops_shake:
 	ld a,(elev_wait)
 	dec a
 	ld b,0e0h
 	rra
-	jr c,reg_c
+	jr c,shake_put
 ; A296h. Writes 0 to VDP register 12.
-vdp_12:
+shake_off:
 	ld b,000h
-reg_c:
+shake_put:
 	ld c,012h
 	jp WRTVDP
-; A29Dh. elev_dir set stores 8 at elev_step and 10h at elev_wait.
-c1_b:
+; A29Dh. elev_step 0Bh. 20h frames before the doors open. A punch on a button in that
+; time goes straight on to the next floor.
+car_stopped:
 	ld hl,elev_wait
 	dec (hl)
-	jr z,two_c3
-	call arm_panel
+	jr z,car_stopped_open
+	call car_buttons
 	ld a,(elev_dir)
 	or a
 	ret z
@@ -386,13 +392,13 @@ c1_b:
 	ld a,010h
 	ld (elev_wait),a
 	jp sfx_switch
-two_c3:
+car_stopped_open:
 	ld a,002h
 	ld (elev_wait),a
-	call inc_c1
+	call car_next_step
 	jp sfx_door
-; A2C3h. Adds 2 to door_open. At 10h it stores 1 at car_phase and 6 at elev_step.
-c1_c:
+; A2C3h. elev_step 0Ch. The doors open, and back to step 6.
+car_inside_opening:
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
@@ -410,11 +416,12 @@ c1_c:
 	ld a,006h
 	ld (elev_step),a
 	ret
-; A2E9h. edge_id set clears the slot. Otherwise it subtracts 2 from door_open.
-c1_d:
+; A2E9h. elev_step 0Dh. Snake is out: the doors shut behind him, or he has left the
+; screen.
+car_left_closing:
 	ld a,(edge_id)
 	or a
-	jr nz,wipe_c
+	jr nz,car_release
 	ld a,(door_open)
 	sub 002h
 	ld (door_open),a
@@ -422,7 +429,8 @@ c1_d:
 	ld a,(door_open)
 	or a
 	ret nz
-wipe_c:
+; The elevator is free. What he laid down inside is gone.
+car_release:
 	ld b,car.called
 	call car_field
 	xor a
@@ -433,9 +441,10 @@ wipe_c:
 	ld (elev_shut),a
 	ld c,003h
 	jp laid_forget_07
-; A315h. A hit in the box stores 6 at elev_step. follow_mode set calls 8D75h.
-c1_e:
-	call box_c8
+; A315h. elev_step 0Eh. Elevator 8 on the Zanzibar rear has no call button: it stays
+; open there until he walks back in.
+car_rear_open:
+	call car_entered_test
 	ret nc
 	call enter_car
 	ld a,(follow_mode)
@@ -444,34 +453,36 @@ c1_e:
 	ld a,006h
 	ld (elev_step),a
 	ret
-; A329h. Counts elev_wait down. At 0 it stores 1 at ultrabox_step and advances.
-c1_f:
+; A329h. elev_step 0Fh. The car stops with a jolt, and the fight with the Ultrabox team
+; begins (ultrabox_step 1).
+ambush_stop:
 	ld hl,elev_wait
 	dec (hl)
-	jr z,zero_c3
+	jr z,ambush_stop_done
 	ld a,(hl)
 	cp 004h
 	ld b,0e0h
-	jr z,reg_b
+	jr z,ambush_stop_shake
 	cp 002h
 	ld b,020h
-	jr z,reg_b
+	jr z,ambush_stop_shake
 	or a
 	ret nz
-zero_c3:
-	call vdp_12
+ambush_stop_done:
+	call shake_off
 	xor a
 	ld (elev_running),a
 	inc a
 	ld (ultrabox_step),a
 	ld hl,elev_wait
 	ld (hl),002h
-	jp inc_c1
-reg_b:
+	jp car_next_step
+ambush_stop_shake:
 	ld c,012h
 	jp WRTVDP
-; A356h. boss_progress+10 of FFh and rec_card7 set counts elev_floor down toward elev_dest.
-c1_g:
+; A356h. elev_step 10h. They are beaten and Snake has card 7: the long ride down, a
+; floor every other frame, with its own song.
+ambush_ride:
 	ld a,(boss_progress+10)
 	cp 0ffh
 	ret nz
@@ -481,12 +492,12 @@ c1_g:
 	ld hl,elev_running
 	ld a,(hl)
 	or a
-	jr nz,do_39
+	jr nz,ambush_ride_go
 	ld (hl),001h
 	call snd_stop_sfx
 	call bgm_long_ride
-do_39:
-	call odd_12
+ambush_ride_go:
+	call ambush_shake
 	call elev_shaft_move
 	ld hl,elev_wait
 	dec (hl)
@@ -499,43 +510,43 @@ do_39:
 	ld a,(elev_dest)
 	cp (hl)
 	ret nz
-	call vdp_12
+	call shake_off
 	call elev_shaft_erase
 	ld hl,elev_wait
 	ld (hl),008h
 	call bgm_long_ride_end
-	jp inc_c1
+	jp car_next_step
 ; A39Dh. Odd elev_wait writes E0h to register 12. Even writes 0.
-odd_12:
+ambush_shake:
 	ld a,(elev_wait)
 	ld b,0f0h
 	rra
-	jp c,reg_c
-	jp vdp_12
-; A3A9h. Counts elev_wait down, then turns the screen off and stores 20h.
-c1_h:
-	call reg_e0
+	jp c,shake_put
+	jp shake_off
+; A3A9h. elev_step 11h. Shakes for 8 more frames, then the screen goes dark.
+ambush_ride_end:
+	call ambush_shake_hard
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
-	call vdp_12
+	call shake_off
 	ld hl,elev_wait
 	ld (hl),020h
 	call screen_off
-	jp inc_c1
+	jp car_next_step
 ; A3BFh. Odd elev_wait writes E0h to register 12. Even writes 20h.
-reg_e0:
+ambush_shake_hard:
 	ld a,(elev_wait)
 	rra
 	ld b,0e0h
-	jr c,b_20
+	jr c,ambush_shake_hard_put
 	ld b,020h
-b_20:
+ambush_shake_hard_put:
 	ld c,012h
 	jp WRTVDP
-; A3CEh. Counts elev_wait down, stores 10h at door_open, turns the screen
-; on, and plays sfx_elev_arrive.
-c1_i:
+; A3CEh. elev_step 12h. 20h frames in the dark, then the doors stand open and everything
+; is red.
+ambush_dark:
 	call screen_off
 	ld hl,elev_wait
 	dec (hl)
@@ -550,21 +561,21 @@ c1_i:
 	call sfx_elev_arrive
 	xor a
 	ld (elev_running),a
-	jp inc_c1
-; A3F3h. elev_colors_due set calls 8529h. rec_card7 set reloads the position.
-c1_j:
+	jp car_next_step
+; A3F3h. elev_step 13h. He walks out. Without card 7 he is kept inside (car_bound).
+ambush_over:
 	ld hl,elev_colors_due
 	ld a,(hl)
 	or a
-	jr z,no_bd
+	jr z,ambush_over_go
 	ld (hl),000h
 	call elevator_red_colors
-no_bd:
+ambush_over_go:
 	ld hl,car_bound
 	ld (hl),000h
 	ld a,(rec_card7)
 	or a
-	jp nz,reset_pos
+	jp nz,car_leave
 	inc (hl)
 	ret
 ; A40Dh. Enter the car. Sets in_car and car_phase, draws the interior,
@@ -580,7 +591,7 @@ enter_car:
 	ld hl,pins
 	ld bc,0000fh
 	call fill_byte
-	call clr_df
+	call car_explosions_clear
 	ld hl,shots
 	ld bc,0005fh
 	call fill_byte
@@ -602,9 +613,9 @@ enter_car:
 	ld (player_state),a
 	ld a,(crouched)
 	or a
-	jr z,op_2
+	jr z,enter_car_pose
 	ld a,002h
-op_2:
+enter_car_pose:
 	ld (op_id),a
 	ld a,002h
 	ld (dir),a
@@ -615,7 +626,7 @@ op_2:
 ultrabox_no_alert:
 	ld a,(elev_slot)
 	cp 005h
-	jr nz,is_9
+	jr nz,ultrabox_no_alert_9
 	ld a,(rec_glider)
 	or a
 	ret z
@@ -625,10 +636,10 @@ ultrabox_no_alert:
 	ld a,(phase)
 	or a
 	ret z
-do_af:
+ultrabox_alert_end:
 	call clear_phase_07
 	jp area_song_start_07
-is_9:
+ultrabox_no_alert_9:
 	cp 009h
 	ret nz
 	ld a,(pager_index)
@@ -637,9 +648,9 @@ is_9:
 	ld a,(phase)
 	or a
 	ret z
-	jr do_af
+	jr ultrabox_alert_end
 ; A49Dh. Fills 40h bytes at explosions with 0.
-clr_df:
+car_explosions_clear:
 	ld hl,explosions
 	ld bc,0003fh
 	jp fill_byte
@@ -659,7 +670,7 @@ redraw_car:
 	call strip_07
 	call elevator_colors
 	call draw_interior
-	call stamp_door
+	call car_doors_prepare
 	ld a,(ultrabox_step)
 	or a
 	call z,erase_car_pic
@@ -668,10 +679,10 @@ redraw_car:
 	call show_page
 	ld a,(story_flags+(story_petro_met>>3))
 	bit 7-(story_petro_met&7),a
-	jr nz,on_spr
+	jr nz,redraw_car_end
 	ld hl,follower_b
 	ld (hl),000h
-on_spr:
+redraw_car_end:
 	jp sprites_on
 ; A4EBh. equipped_item 2 and gfx_id 2Ah returns. elev_step of 1 draws the lit button and the door.
 car_door_draw:
@@ -691,8 +702,8 @@ car_door_draw_go:
 	cp 001h
 	call z,draw_button_on
 	jp slide_door
-; A50Ah. player_state of act_punch and dir of 1 walks the FFh-ended list.
-scan_ff:
+; A50Ah. A punch up at a call button of this screen: elev_slot is its elevator.
+car_call_test:
 	ld a,(player_state)
 	cp act_punch
 	ret nz
@@ -700,20 +711,21 @@ scan_ff:
 	dec a
 	ret nz
 	ld hl,call_recs
-next_8:
+car_call_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
-	call match_4a
+	call car_call_match
 	pop hl
 	ld a,(elev_slot)
 	or a
-	jr nz,stop_3
+	jr nz,car_call_natasha
 	ld de,00008h
 	add hl,de
-	jr next_8
-stop_3:
+	jr car_call_loop
+; Elevator 3, in the women's toilet on 4F, does not come before Snake has met Natasha.
+car_call_natasha:
 	ld a,(elev_slot)
 	cp 003h
 	ret nz
@@ -726,36 +738,37 @@ stop_3:
 	xor a
 	ld (elev_slot),a
 	ret
-; A543h. Matches pager_index. A hit stores the record byte at btn_y.
-match_4a:
+; A543h. A hit stores elev_slot and the places of the button and the door. Elevator 5 is
+; sealed once Ultrabox is beaten.
+car_call_match:
 	ld a,(pager_index)
 	cp (hl)
 	ret nz
 	inc hl
 	ld a,(hl)
 	cp 0ffh
-	jr z,id_18
+	jr z,car_call_toilet
 	cp 0feh
-	jr z,id_2e
-	jr id_sc
-id_18:
+	jr z,car_call_room_2e
+	jr car_call_screen
+car_call_toilet:
 	ld a,(gfx_id)
 	cp 018h
 	ret nz
 	ld a,(screen_id)
 	dec a
 	ret nz
-	jr hit_sc
-id_2e:
+	jr car_call_button
+car_call_room_2e:
 	ld a,(gfx_id)
 	cp 02eh
 	ret nz
-	jr hit_sc
-id_sc:
+	jr car_call_button
+car_call_screen:
 	ld a,(screen_id)
 	cp (hl)
 	ret nz
-hit_sc:
+car_call_button:
 	inc hl
 	ld a,(elev_slot)
 	cp (hl)
@@ -793,14 +806,14 @@ hit_sc:
 	ld (elev_slot),a
 	ld a,(story_flags+(story_ultrabox_beaten>>3))
 	bit 7-(story_ultrabox_beaten&7),a
-	jr z,hit_sc_skip
+	jr z,car_call_door
 	ld a,b
 	cp 005h
-	jr nz,hit_sc_skip
+	jr nz,car_call_door
 	xor a
 	ld (elev_slot),a
 	ret
-hit_sc_skip:
+car_call_door:
 	inc hl
 	ld de,door_y
 	ldi
@@ -825,9 +838,9 @@ draw_button_on:
 	ld a,(pager_index)
 	cp 007h
 	ld a,010h
-	jr c,shift_src
+	jr c,draw_button_lit
 	ld a,008h
-shift_src:
+draw_button_lit:
 	add a,h
 	ld h,a
 	jr copy_button
@@ -865,7 +878,7 @@ button_origin:
 ; 40h..5Bh. pos_x 77h..7Fh is up and stores 1, unless floor_idx has reached
 ; floor_lim. pos_x 3Ch..47h is down and stores 2, unless floor_idx is 0 or
 ; the pager is 11h or 12h. Any other punch clears elev_dir.
-arm_panel:
+car_buttons:
 	xor a
 	ld (elev_dir),a
 	ld a,(player_state)
@@ -883,8 +896,8 @@ arm_panel:
 	cp 03ch
 	ret c
 	cp 048h
-	jr c,panel_down
-panel_up:
+	jr c,car_button_down
+car_button_up:
 	cp 077h
 	ret c
 	cp 080h
@@ -896,7 +909,7 @@ panel_up:
 	ld a,001h
 	ld (elev_dir),a
 	ret
-panel_down:
+car_button_down:
 	ld a,(pager_index)
 	cp 012h
 	ret z
@@ -908,30 +921,31 @@ panel_down:
 	ld a,002h
 	ld (elev_dir),a
 	ret
-; A667h. Stores the pager's byte at elev_floor. Pager 6 uses the screen.
-set_cd:
+; A667h. The floor Snake is on, by zone: 1 up, FFh B1, FEh B2, FDh B3. Screen 23h of
+; Zanzibar B2, elevator 5, says B1.
+elev_floor_here:
 	ld a,(pager_index)
 	cp 006h
-	jr z,pg_6
-	ld hl,tab_cd
+	jr z,elev_floor_b2
+	ld hl,elev_floor_tab
 	call lookup_byte
 	ld (elev_floor),a
 	ret
-pg_6:
+elev_floor_b2:
 	ld a,(screen_id)
 	cp 023h
 	ld a,0ffh
-	jr z,ff_cd
+	jr z,elev_floor_put
 	dec a
-ff_cd:
+elev_floor_put:
 	ld (elev_floor),a
 	ret
-tab_cd:
+elev_floor_tab:
 	defb 000h,001h,002h,003h,004h,0ffh,0feh,001h,0fdh,001h,001h,001h,00ah,014h,01eh,01fh,001h,001h,0fdh,0ffh
 ; A69Ah. Facing up in the doorway (pos_y below 50h, pos_x in 58h..68h) leaves the car.
 ; The floor record supplies the exit pos_y and pos_x. dir becomes 2. in_car and car_phase clear.
 ; Slot 2 floor 4 exits at (80h, ACh) and the pager becomes 4.
-reset_pos:
+car_leave:
 	ld a,(dir)
 	dec a
 	ret nz
@@ -945,7 +959,7 @@ reset_pos:
 	ret nc
 	xor a
 	ld (in_car),a
-	call clr_df
+	call car_explosions_clear
 	ld hl,car_floors
 	ld a,(elev_slot)
 	dec a
@@ -971,13 +985,13 @@ reset_pos:
 	call hide_sprites
 	call tick_followers_07
 	pop bc
-	call cells_50
-	call walk_list
+	call car_leave_zone
+	call door_place_find
 	ld a,010h
 	ld (door_open),a
-	call stamp_door
+	call car_doors_prepare
 	call slide_door
-	call arm_d
+	call car_leave_step
 	ld b,001h
 	call car_field
 	ld (hl),000h
@@ -990,13 +1004,13 @@ reset_pos:
 	ldi
 	ret
 ; A70Fh. elev_slot of 8 and elev_floor of 1 stores 0Eh at elev_step. Otherwise 0Dh.
-arm_d:
+car_leave_step:
 	ld a,(elev_slot)
 	cp 008h
-	jr nz,set_d
+	jr nz,car_leave_step_put
 	ld a,(elev_floor)
 	cp 001h
-	jr nz,set_d
+	jr nz,car_leave_step_put
 	ld a,00eh
 	ld (elev_step),a
 	ld hl,door_x
@@ -1004,12 +1018,13 @@ arm_d:
 	inc hl
 	ld (hl),029h
 	ret
-set_d:
+car_leave_step_put:
 	ld a,00dh
 	ld (elev_step),a
 	ret
-; A731h. Stores a cell0 pair chosen from elev_slot and elev_floor.
-cells_50:
+; A731h. The zone B, and the cell for the elevators that go from one building or level
+; of the map to another. Elevators 3, 8 and 9 end in a room at one end.
+car_leave_zone:
 	ld a,(pager_index)
 	sub 00bh
 	cp 006h
@@ -1018,60 +1033,60 @@ cells_50:
 	pop bc
 	ld a,(elev_slot)
 	cp 003h
-	jp z,cells_50_skip9
+	jp z,car_leave_3
 	cp 005h
-	jr z,cells_50_skip3
+	jr z,car_leave_5
 	cp 007h
-	jr z,cells_50_skip2
+	jr z,car_leave_7
 	cp 008h
-	jr z,cells_50_skip5
+	jr z,car_leave_8
 	cp 009h
-	jr z,cells_50_skip7
+	jr z,car_leave_9
 	cp 00ah
-	jp nz,cells_50_skip10
+	jp nz,car_leave_map
 	ld hl,cell0
 	push bc
 	ld a,(elev_floor)
 	cp 001h
 	ld bc,00106h
-	jr z,cells_50_skip
+	jr z,car_leave_10_put
 	ld bc,00c07h
-cells_50_skip:
+car_leave_10_put:
 	ld (hl),b
 	inc hl
 	ld (hl),c
 	pop bc
-	jr cells_50_skip10
-cells_50_skip2:
+	jr car_leave_map
+car_leave_7:
 	ld a,(elev_floor)
 	cp 001h
-	jr nz,cells_50_skip10
+	jr nz,car_leave_map
 	ld hl,cell0
 	ld (hl),001h
 	inc hl
 	ld (hl),009h
-	jr cells_50_skip10
-cells_50_skip3:
+	jr car_leave_map
+car_leave_5:
 	ld hl,cell0
 	ld (hl),004h
 	ld a,(elev_floor)
 	rla
-	jr nc,cells_50_skip4
+	jr nc,car_leave_5_put
 	ld (hl),00ch
-cells_50_skip4:
+car_leave_5_put:
 	inc hl
 	ld (hl),007h
-	jr cells_50_skip10
-cells_50_skip5:
+	jr car_leave_map
+car_leave_8:
 	ld a,(elev_floor)
 	rla
-	jr nc,cells_50_skip6
+	jr nc,car_leave_8_room
 	ld hl,cell0
 	ld (hl),005h
 	inc hl
 	ld (hl),005h
-	jr cells_50_skip10
-cells_50_skip6:
+	jr car_leave_map
+car_leave_8_room:
 	ld hl,cell0
 	ld (hl),001h
 	inc hl
@@ -1080,16 +1095,16 @@ cells_50_skip6:
 	ld (gfx_id),a
 	ld a,b
 	jp set_pager_07
-cells_50_skip7:
+car_leave_9:
 	ld a,(elev_floor)
 	rla
-	jr nc,cells_50_skip8
+	jr nc,car_leave_9_room
 	ld hl,cell0
 	ld (hl),002h
 	inc hl
 	ld (hl),007h
-	jr cells_50_skip10
-cells_50_skip8:
+	jr car_leave_map
+car_leave_9_room:
 	ld hl,cell0
 	ld (hl),001h
 	inc hl
@@ -1098,19 +1113,19 @@ cells_50_skip8:
 	ld (gfx_id),a
 	ld a,b
 	jp set_pager_07
-cells_50_skip9:
+car_leave_3:
 	ld a,(elev_floor)
 	rla
-	jr nc,cells_50_skip12
+	jr nc,car_leave_3_room
 	ld a,007h
 	ld (cell1),a
-cells_50_skip10:
+car_leave_map:
 	xor a
 	ld (gfx_id),a
 	ld a,(phase)
 	and a
 	ld a,b
-	jr z,cells_50_skip11
+	jr z,car_leave_set_zone
 	push af
 	cp 00ch
 	call z,phase_end_07
@@ -1119,39 +1134,39 @@ cells_50_skip10:
 	cp 006h
 	call z,phase_end_07
 	pop af
-cells_50_skip11:
+car_leave_set_zone:
 	jp set_pager_07
-cells_50_skip12:
+car_leave_3_room:
 	ld a,008h
 	ld (cell1),a
 	ld a,018h
 	ld (gfx_id),a
 	ld a,b
 	jp set_pager_07
-; A80Bh. Walks the FFh-ended list and copies a hit into door_y.
-walk_list:
+; A80Bh. The place of the elevator door on the new screen.
+door_place_find:
 	ld hl,call_recs
-next_ff:
+door_place_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
-	call match_pg
+	call door_place_match
 	pop hl
 	ret c
 	ld de,00008h
 	add hl,de
-	jr next_ff
+	jr door_place_loop
 ; A81Eh. pager_index and elev_slot matching the record returns carry.
-match_pg:
+door_place_match:
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,no_pg
+	jr nz,door_place_no
 	inc hl
 	inc hl
 	ld a,(elev_slot)
 	cp (hl)
-	jr nz,no_pg
+	jr nz,door_place_no
 	inc hl
 	inc hl
 	inc hl
@@ -1160,30 +1175,30 @@ match_pg:
 	ldi
 	scf
 	ret
-no_pg:
+door_place_no:
 	or a
 	ret
-; A83Ah. Copies the two door panels into the doorway and saves the four
-; 16 by 16 squares that cover them. The save is page 3, Y B0h, X A0h B0h C0h D0h.
-stamp_door:
-	call place_panels
+; A83Ah. Copies the two door panels to page 0, where slide_door takes them from, and
+; keeps what was there.
+car_doors_prepare:
+	call car_doors_copy
 	ld hl,0c0e0h
 	ld de,0a0b0h
-	call stash_square
+	call car_doors_keep
 	ld hl,0c0f0h
 	ld de,0b0b0h
-	call stash_square
+	call car_doors_keep
 	ld hl,0f0e0h
 	ld de,0c0b0h
-	call stash_square
+	call car_doors_keep
 	ld hl,0f0f0h
 	ld de,0d0b0h
 ; A85Eh. Copies one of those squares from page 0 to page 3.
-stash_square:
+car_doors_keep:
 	ld a,00ch
-	jr square_16
+	jr copy_16_square
 ; A862h. Clears the doorway and copies the four saved squares back onto page 0.
-restore_door:
+car_doors_put_back:
 	ld hl,0c0e0h
 	ld bc,04020h
 	xor a
@@ -1191,33 +1206,33 @@ restore_door:
 	call hmmv
 	ld de,0c0e0h
 	ld hl,0a0b0h
-	call restore_square
+	call car_doors_put_square
 	ld de,0c0f0h
 	ld hl,0b0b0h
-	call restore_square
+	call car_doors_put_square
 	ld de,0f0e0h
 	ld hl,0c0b0h
-	call restore_square
+	call car_doors_put_square
 	ld de,0f0f0h
 	ld hl,0d0b0h
 ; A88Eh. Copies one saved square from page 3 back to page 0.
-restore_square:
+car_doors_put_square:
 	ld a,003h
 ; A890h. Shared 16 by 16 copy. BC is the size and A is the page pair.
-square_16:
+copy_16_square:
 	ld bc,01010h
-vdp_copy:
+car_copy:
 	jp hmmm
 ; A896h. Clears the doorway and copies the two 16 by 26 panels from door_origin.
-place_panels:
-	call clear_doorway
+car_doors_copy:
+	call car_doors_clear
 	ld b,000h
 	call door_origin
 	ex de,hl
 	ld de,0c0e5h
 	push de
 	push hl
-	call copy_panel
+	call car_door_copy
 	pop hl
 	pop de
 	ld a,h
@@ -1227,17 +1242,17 @@ place_panels:
 	add a,030h
 	ld d,a
 ; A8B1h. Copies one 16 by 26 panel. The source page is vram_page and the destination page is 0.
-copy_panel:
+car_door_copy:
 	ld bc,0101ah
 	ld a,(vram_page)
-	jr vdp_copy
+	jr car_copy
 ; A8B9h. Clears the doorway on page 0. The rectangle is (C0h, D4h), 40h by 2Ch.
-clear_doorway:
+car_doors_clear:
 	ld hl,0c0d4h
 	ld bc,0402ch
 	xor a
 	ld d,a
-	jr vdp_fill
+	jr car_fill
 ; A8C3h. Erases the interior source after the panels are copied. (50h, 2Dh), 20h by 19h, on vram_page.
 erase_car_pic:
 	ld hl,0502dh
@@ -1245,14 +1260,14 @@ erase_car_pic:
 	ld a,(vram_page)
 	ld d,a
 	xor a
-vdp_fill:
+car_fill:
 	jp hmmv
 ; A8D1h. Draws the sliding door at door_open. 0 is shut and 10h is open.
 slide_door:
-	call slide_right
-	jr slide_left
+	call slide_door_right
+	jr slide_door_left
 ; A8D6h. Right half. Source X is F0h minus door_open, and the destination X is the origin plus 10h.
-slide_right:
+slide_door_right:
 	ld a,(door_open)
 	ld b,a
 	ld a,0f0h
@@ -1262,21 +1277,21 @@ slide_right:
 	ld b,010h
 	call door_origin
 ; A8E5h. Copies one 16 by 26 strip from page 0 onto vram_page.
-copy_strip:
+slide_door_copy:
 	ld bc,0101ah
 	ld a,(vram_page)
 	rlca
 	rlca
 	jp hmmm
 ; A8F0h. Left half. Source X is C0h plus door_open, and the destination X is the origin.
-slide_left:
+slide_door_left:
 	ld a,(door_open)
 	add a,0c0h
 	ld h,a
 	ld l,0e5h
 	ld b,000h
 	call door_origin
-	jr copy_strip
+	jr slide_door_copy
 ; A8FFh. Panel origin in DE. On the map that is the door. In the car it is (50h, 28h).
 ; Then adds B to X and 5 to Y.
 door_origin:
@@ -1286,9 +1301,9 @@ door_origin:
 	ld e,a
 	ld a,(in_car)
 	or a
-	jr z,shift_origin
+	jr z,door_origin_put
 	ld de,05028h
-shift_origin:
+door_origin_put:
 	ld a,d
 	add a,b
 	ld d,a
@@ -1296,9 +1311,9 @@ shift_origin:
 	add a,005h
 	ld e,a
 	ret
-; A918h. Steps floor_idx by elev_dir and stores that list floor at elev_dest.
-load_d2:
-	call step_cc
+; A918h. The next floor of the list goes to elev_dest.
+elev_dest_next:
+	call floor_idx_step
 	ld hl,car_floors
 	ld a,(elev_slot)
 	dec a
@@ -1310,21 +1325,21 @@ load_d2:
 	ld (elev_dest),a
 	ret
 ; A931h. elev_dir of 1 adds 1 to floor_idx. 2 subtracts 1. 0 leaves it.
-step_cc:
+floor_idx_step:
 	ld a,(elev_dir)
 	or a
 	ret z
 	ld b,001h
 	dec a
 	ld a,(floor_idx)
-	jr z,add_cc
+	jr z,floor_idx_put
 	ld b,0ffh
-add_cc:
+floor_idx_put:
 	add a,b
 	ld (floor_idx),a
 	ret
 ; A945h. elev_slot clear returns. Otherwise it stores the looked-up byte at elev_floor.
-load_cd:
+elev_floor_unused:
 	ld a,(elev_slot)
 	or a
 	ret z
@@ -1337,23 +1352,23 @@ load_cd:
 	call lookup_byte
 	ld (elev_floor),a
 	ret
-; A95Dh. Copies an 8 by 8 block. elev_dir of 1 uses the high source.
-copy_8:
+; A95Dh. The arrow he punched blinks, every 4 frames.
+car_arrow_blink:
 	ld hl,0e8d0h
 	ld de,07830h
 	ld a,(elev_dir)
 	dec a
-	jr z,src_e0
+	jr z,car_arrow_pick
 	ld h,0e0h
 	ld d,040h
-src_e0:
+car_arrow_pick:
 	ld a,(elev_wait)
 	rra
 	rra
-	jr nc,add_10
+	jr nc,car_arrow_put
 	ld bc,01000h
 	add hl,bc
-add_10:
+car_arrow_put:
 	ld bc,00808h
 	ld a,(vram_page)
 	rlca
@@ -1441,8 +1456,8 @@ car_floor_set:
 	call lookup_byte
 	ld (ix+car.floor),a
 	ret
-; Byte 0 is the floor id. Byte 1 is passed to cells_50 in B.
-; Bytes 2 and 3 are the exit pos_y and pos_x reset_pos stores.
+; Byte 0 is the floor id. Byte 1 is passed to car_leave_zone in B.
+; Bytes 2 and 3 are the exit pos_y and pos_x car_leave stores.
 ; car_floors_2 is slot 2, the 1F car: floors 1, 2, 3, 4.
 car_floors:
 	defw car_floors_1,car_floors_2,car_floors_3,car_floors_4,car_floors_5
@@ -1572,19 +1587,19 @@ elev_shaft_reset:
 elev_shaft_erase:
 	ld a,(elev_shaft_frame)
 	ld c,000h
-	jr page_d
+	jr elev_shaft_draw
 ; ABA2h. Steps elev_shaft_frame, then draws that frame with C of 2.
 elev_shaft_move:
 	call elev_shaft_erase
 	call elev_shaft_next
 	ld a,(hl)
 	ld c,002h
-page_d:
+elev_shaft_draw:
 	call page_8000_39
-	call lines_50
+	call elev_shaft_lines
 	jp after_123_a000_07
-; ABB4h. Draws three line pairs from the word at 8050h plus 8 times A.
-lines_50:
+; ABB4h. The two walls of the shaft, seen from inside: frame A of lines_8050.
+elev_shaft_lines:
 	add a,a
 	add a,a
 	add a,a
@@ -1593,9 +1608,9 @@ lines_50:
 	push hl
 	call word_hl
 	ld b,018h
-	call x_line
+	call shaft_line_across
 	ld b,02ch
-	call y_line
+	call shaft_line_down
 	pop hl
 	inc hl
 	inc hl
@@ -1605,38 +1620,38 @@ lines_50:
 	ld a,h
 	sub b
 	ld h,a
-	call x_line
+	call shaft_line_across
 	ld b,02ch
 	ld a,h
 	add a,018h
 	ld h,a
-	call y_line
+	call shaft_line_down
 	pop hl
 	inc hl
 	inc hl
 	push hl
 	call word_hl
 	ld b,020h
-	call y_line
+	call shaft_line_down
 	pop hl
 	inc hl
 	inc hl
 	call word_hl
 	ld b,020h
-; ABF7h. Draws a horizontal line on vram_page. B is the length.
-y_line:
+; ABF7h. A vertical line on vram_page. B is the length.
+shaft_line_down:
 	ld a,(vram_page)
 	push bc
 	push hl
 	call line_y
-	jr pop_ln
-; AC01h. Draws a vertical line on vram_page. B is the length.
-x_line:
+	jr shaft_line_end
+; AC01h. A horizontal line on vram_page. B is the length.
+shaft_line_across:
 	ld a,(vram_page)
 	push bc
 	push hl
 	call line_x
-pop_ln:
+shaft_line_end:
 	pop hl
 	pop bc
 	ret
@@ -1645,28 +1660,28 @@ elev_shaft_next:
 	ld hl,elev_shaft_frame
 	ld a,(elev_step)
 	cp 00fh
-	jr c,lo_c1
+	jr c,elev_shaft_by_dir
 	ld a,(hl)
-	jr up_d1
-lo_c1:
+	jr elev_shaft_up
+elev_shaft_by_dir:
 	ld a,(elev_dir)
 	or a
 	ret z
 	dec a
 	ld a,(hl)
-	jr z,dn_d1
-up_d1:
+	jr z,elev_shaft_down
+elev_shaft_up:
 	inc a
 	cp 006h
-	jr c,st_d1
+	jr c,elev_shaft_put
 	xor a
-st_d1:
+elev_shaft_put:
 	ld (hl),a
 	ret
-dn_d1:
+elev_shaft_down:
 	dec a
 	cp 0ffh
-	jr nz,st_d1
+	jr nz,elev_shaft_put
 	ld a,005h
 	ld (hl),a
 	ret
@@ -1707,11 +1722,11 @@ snake_meets_actors:
 	ld a,(pager_index)
 	cp 00fh
 	jr nz,snake_meets_wide
-	call ply_box
+	call snake_box
 	ret nz
 	jr snake_meets_go
 snake_meets_wide:
-	call wide_0a
+	call snake_touch_box
 	ret nz
 snake_meets_go:
 	ld ix,actors
@@ -1796,7 +1811,7 @@ snake_meets_talk:
 ; Under the mat: an actor that walks over him hurts him by 4. Not the pigeon, a sleeper
 ; or a child.
 mat_meets_actors:
-	call ply_box
+	call snake_box
 	ret nz
 	ld ix,actors
 	ld b,018h
@@ -1835,7 +1850,7 @@ enemy_shots_hit:
 	ld a,(boss_debris_on)
 	and a
 	ret nz
-	call ply_box
+	call snake_box
 	ret nz
 	ld ix,enemy_shots
 	ld b,006h
@@ -1931,7 +1946,7 @@ remote_hits_snake:
 	ld a,(remote_steered)
 	or a
 	ret z
-	call ply_box
+	call snake_box
 	ret nz
 	ld iy,shots
 	ld b,006h
@@ -1975,7 +1990,7 @@ remote_explodes:
 	ret
 ; AE57h. A boss he touches hurts him by 4. Not Grey Fox.
 snake_meets_bosses:
-	call ply_box
+	call snake_box
 	ret nz
 	ld ix,bosses
 	ld b,004h
@@ -2281,7 +2296,7 @@ mines_touch_next:
 	ret
 ; One more mine.
 mine_pick_up:
-	call drop_iy
+	call mine_goes_off_drop
 	xor a
 	ld (iy+laid.place),a
 	ld (drawn_weapon),a
@@ -2416,7 +2431,7 @@ gas_cloud_hit_snake:
 	ld a,(equipped_item)
 	cp 004h
 	ret z
-	call ply_box
+	call snake_box
 	ret nz
 	exx
 	call gas_cloud_box
@@ -2520,17 +2535,17 @@ camo_mat_pick_go:
 	ld a,(under_camo)
 	or a
 	ret nz
-	call lim_c0
+	call camo_mat_in_reach
 	ret nz
 	ld a,(player_state)
 	cp act_span
 	ret z
 	cp act_crouch
-	jr nz,not_02
+	jr nz,camo_mat_pick_box
 	ld a,(dir)
 	cp 003h
 	ret c
-not_02:
+camo_mat_pick_box:
 	call snake_body_box
 	ret nz
 	exx
@@ -2544,7 +2559,7 @@ not_02:
 	ld a,009h
 	jp weapon_put_back_07
 ; B23Ah. Compares camo_mat with the limit from in_car, in_truck, and gfx_id.
-lim_c0:
+camo_mat_in_reach:
 	ld b,003h
 	ld a,(in_car)
 	or a
@@ -2572,17 +2587,17 @@ trash_bag_touch:
 	ret nz
 	ld ix,actors
 	ld b,018h
-nxt_67:
+trash_bag_loop:
 	exx
 	call actor_box
 	exx
-	jr nz,nxt_90
+	jr nz,trash_bag_next
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp 018h
-	jr nz,nxt_90
+	jr nz,trash_bag_next
 	call box_hit
-	jr nc,nxt_90
+	jr nc,trash_bag_next
 	push ix
 	push de
 	push bc
@@ -2595,12 +2610,12 @@ nxt_67:
 	pop de
 	pop ix
 	ret
-nxt_90:
+trash_bag_next:
 	exx
 	ld de,00040h
 	add ix,de
 	exx
-	djnz nxt_67
+	djnz trash_bag_loop
 	ret
 ; So does the piece of refuse in the B2 refuse room, before it goes into the pit.
 trash_touch:
@@ -2622,34 +2637,34 @@ trash_touch:
 	ld (hl),0e0h
 	ld bc,00007h
 	ldir
-; B2C0h. A random supply from tab_r. After three rations in this zone only the first
+; B2C0h. A random supply from bag_supplies. After three rations in this zone only the first
 ; eight entries, which have none.
 bag_supply:
 	ld l,00fh
 	ld a,(bag_rations)
 	cp 003h
-	jr c,use_l
+	jr c,bag_supply_pick
 	ld l,007h
-use_l:
+bag_supply_pick:
 	ld a,r
 	and l
-	ld hl,tab_r
+	ld hl,bag_supplies
 	call add_hl_a
 	ld a,(hl)
 	push af
-	cp 031h
-	jr nc,pop_r
+	cp pin_ammo
+	jr nc,bag_supply_give
 	ld a,(bag_rations)
 	cp 003h
-	jr nc,pop_r
+	jr nc,bag_supply_give
 	inc a
 	ld (bag_rations),a
-pop_r:
+bag_supply_give:
 	pop af
 	jp id_lim_07
-tab_r:
-	defb 032h,037h,033h,034h,035h,03bh,035h,036h
-	defb 02eh,02eh,038h,03ah,02fh,039h,02fh,030h
+bag_supplies:
+	defb pin_fish_bones,pin_bug_list,pin_droppings,pin_snakeskin,pin_mannequin_arm,pin_empty_bottle,pin_mannequin_arm,pin_dead_rat
+	defb pin_ration1,pin_ration1,pin_cigarette_butt,pin_paradigm,pin_ration2,pin_banana_peel,pin_ration2,pin_ration3
 ; B2F9h. The box of the piece of refuse.
 trash_box:
 	ld a,(trash_y)
@@ -2662,7 +2677,7 @@ trash_box:
 	ret
 ; B309h. Walks the two slots at metal_gear_shots. A hit calls out_3_skip_07 with C of 18h.
 mg_shots_hit:
-	call ply_box
+	call snake_box
 	ret nz
 	ld ix,metal_gear_shots
 	ld b,002h
@@ -2704,7 +2719,7 @@ grey_fox_punch_hits:
 	sub 008h
 	cp 004h
 	ret nc
-	call ply_box
+	call snake_box
 	exx
 	call grey_fox_fist_box
 	exx
@@ -2793,7 +2808,7 @@ actor_hurt_saved:
 	push de
 	push bc
 	call actor_hurt
-	jp pop_3
+	jp hurt_registers
 ; B3E3h. A punch: sfx_hit, he shakes, and hits goes down, unless it is FFh. At 0 he is
 ; dead, and may leave something.
 actor_hurt:
@@ -2863,7 +2878,7 @@ enemy_shot_end_saved:
 	push de
 	push bc
 	call enemy_shot_end_07
-	jr pop_3
+	jr hurt_registers
 ; B456h. Dead at once, without counting hits. Not with FFh.
 actor_kill:
 	ld a,(ix+actor.hits)
@@ -2874,7 +2889,7 @@ actor_kill:
 	push bc
 	call guard_killed_07
 	call phase_tick_07
-pop_3:
+hurt_registers:
 	pop bc
 	pop de
 	pop hl
@@ -2885,7 +2900,7 @@ boss_hurt_saved:
 	push de
 	push bc
 	call boss_hurt
-	jr pop_3
+	jr hurt_registers
 ; B471h. Takes C off his hits. If some are left, he flashes for four frames a point, 0Ah
 ; at least, and nothing hits him until then. Grey Fox jumps up 3.
 boss_hurt:
@@ -2894,9 +2909,9 @@ boss_hurt:
 	pop bc
 	ld a,(ix+actor.hits)
 	sub c
-	jr nc,st_10
+	jr nc,boss_hurt_put
 	xor a
-st_10:
+boss_hurt_put:
 	ld (ix+actor.hits),a
 	and a
 	jr z,boss_hurt_dead
@@ -2908,9 +2923,9 @@ st_10:
 	add a,a
 	add a,a
 	cp 00ah
-	jr nc,cap_a
+	jr nc,boss_hurt_flash
 	ld a,00ah
-cap_a:
+boss_hurt_flash:
 	ld (ix+boss.flash),a
 	ld a,(ix+actor.kind)
 	cp 009h
@@ -2924,13 +2939,13 @@ boss_hurt_sound:
 	ld a,(ix+actor.kind)
 	ld c,018h
 	cp 006h
-	jr z,c_18
+	jr z,boss_hurt_sound_pick
 	cp 00ah
-	jr z,c_18
+	jr z,boss_hurt_sound_pick
 	cp 008h
-	jr z,c_18
+	jr z,boss_hurt_sound_pick
 	ld c,008h
-c_18:
+boss_hurt_sound_pick:
 	ld a,(ix+actor.hits)
 	cp c
 	jp nc,sfx_damage_low
@@ -2946,7 +2961,7 @@ boss_hurt_dead:
 	ld (ix+boss.can_hit),000h
 	ld (ix+boss.flash),004h
 ; B4D5h. Clears enemy_shots and metal_gear_shots, then fills DC68h with E0h.
-clr_46:
+enemy_shots_clear:
 	ld hl,enemy_shots
 	ld bc,0005fh
 	call fill_byte
@@ -3049,17 +3064,17 @@ mine_goes_off_left:
 mine_goes_off_x:
 	ld h,a
 	call explode_at_07
-pop_iy:
-	jp pop_3
+mine_goes_off_end:
+	jp hurt_registers
 ; B5A4h. Clears the IY slot and pops the saved registers.
-drop_iy:
+mine_goes_off_drop:
 	push hl
 	push de
 	push bc
 	push iy
 	pop hl
 	call erase_mine_07
-	jr pop_iy
+	jr mine_goes_off_end
 ; B5AFh. Returns carry when the box in HL and DE overlaps the alternate box.
 box_hit:
 	exx
@@ -3071,68 +3086,69 @@ box_hit:
 	ld a,h
 	exx
 	sub h
-	jr nc,abs_h
+	jr nc,box_hit_x
 	neg
-abs_h:
+box_hit_x:
 	cp c
 	ret nc
 	exx
 	ld a,l
 	exx
 	sub l
-	jr c,abs_l
+	jr c,box_hit_y
 	exx
 	cp e
 	exx
 	ret
-abs_l:
+box_hit_y:
 	neg
 	cp e
 	ret
-; B5CCh. Returns Z with the player box in HL and DE.
-; hidden set returns NZ, unless under_camo is set.
-ply_box:
+; B5CCh. The box of all of Snake, by the picture he has: for shots and blasts. NZ, no
+; box, while he is hidden. Under the mat and on the four screens behind the Tower where
+; the box and the bucket do not work he always has one.
+snake_box:
 	ld a,(pager_index)
 	cp 00ah
-	jr nz,not_0a
+	jr nz,snake_box_hidden
 	ld a,(screen_id)
 	cp 00bh
-	jr z,do_f2
+	jr z,snake_box_go
 	cp 00ch
-	jr z,do_f2
+	jr z,snake_box_go
 	cp 010h
-	jr z,do_f2
+	jr z,snake_box_go
 	cp 011h
-	jr z,do_f2
-not_0a:
+	jr z,snake_box_go
+snake_box_hidden:
 	ld a,(under_camo)
 	or a
-	jr nz,do_f2
+	jr nz,snake_box_go
 	ld a,(hidden)
 	or a
-	jr nz,ret_nz
-do_f2:
-	call de_op
+	jr nz,box_none
+snake_box_go:
+	call snake_box_size
 	ld a,(under_camo)
 	or a
-	jr z,add_l
+	jr z,snake_box_part
 	xor a
 	ret
-add_l:
+snake_box_part:
 	push af
 	ld a,(pose_dy)
 	add a,l
 	ld l,a
-	call cb_28
+	call snake_box_clip
 	pop af
 	ret
 ; B608h. expose_side of 1 copies expose to E. Any other set value shifts L.
-cb_28:
+snake_box_clip:
 	ld a,(expose_side)
 	or a
 	ret z
 	dec a
-	jr z,e_29
+	jr z,snake_box_clip_top
 	ld a,(expose)
 	ld c,a
 	sub 004h
@@ -3144,67 +3160,67 @@ cb_28:
 	sub c
 	ld l,a
 	ret
-e_29:
+snake_box_clip_top:
 	ld a,(expose)
 	ld e,a
 	ret
 ; B624h. op_id below 0Ch picks the player size.
-de_op:
+snake_box_size:
 	ld a,(op_id)
 	cp 00ch
-	jr nc,ret_nz
+	jr nc,box_none
 	call dispatch_a
-	defw de_1c,de_1c,de_06,de_1c,de_14,de_1c
-	defw de_1c,de_14,de_1c,de_1c,de_1c,de_10
-ret_nz:
+	defw snake_box_standing,snake_box_standing,snake_box_crawling,snake_box_standing,snake_box_crouched,snake_box_standing
+	defw snake_box_standing,snake_box_crouched,snake_box_standing,snake_box_standing,snake_box_standing,snake_box_carton
+box_none:
 	or 001h
 	ret
 ; B649h. HL is the position and DE is 061Ch.
-de_1c:
-	call hl_pos
+snake_box_standing:
+	call snake_place
 	ld de,0061ch
 	ret
 ; B650h. DE is 0E06h, or 080Dh when dir is below 3.
-de_06:
-	call hl_pos
+snake_box_crawling:
+	call snake_place
 	ld de,00e06h
 	ld a,(dir)
 	cp 003h
-	jr nc,clr_a
+	jr nc,snake_box_crawling_end
 	ld de,0080dh
-clr_a:
+snake_box_crawling_end:
 	xor a
 	ret
 ; B662h. HL is the position and DE is 0614h.
-de_14:
-	call hl_pos
+snake_box_crouched:
+	call snake_place
 	ld de,00614h
 	ret
 ; B669h. HL is the position and DE is 0810h.
-de_10:
-	call hl_pos
+snake_box_carton:
+	call snake_place
 	ld de,00810h
 	ret
-; B670h. Pager 0Ah screens 0Bh, 0Ch, 10h, and 11h skip the hidden test.
-wide_0a:
+; B670h. The box for touching somebody: a small one at his middle when he stands.
+snake_touch_box:
 	ld a,(pager_index)
 	cp 00ah
-	jr nz,chk_32
+	jr nz,snake_touch_box_hidden
 	ld a,(screen_id)
 	cp 00bh
-	jr z,do_90
+	jr z,snake_touch_box_go
 	cp 00ch
-	jr z,do_90
+	jr z,snake_touch_box_go
 	cp 010h
-	jr z,do_90
+	jr z,snake_touch_box_go
 	cp 011h
-	jr z,do_90
-chk_32:
+	jr z,snake_touch_box_go
+snake_touch_box_hidden:
 	ld a,(hidden)
 	or a
-	jr nz,ret_nz
-do_90:
-	call de_op2
+	jr nz,box_none
+snake_touch_box_go:
+	call snake_touch_size
 	push af
 	ld a,(pose_dy)
 	add a,l
@@ -3212,15 +3228,15 @@ do_90:
 	pop af
 	ret
 ; B69Bh. op_id below 0Ch picks the second size.
-de_op2:
+snake_touch_size:
 	ld a,(op_id)
 	cp 00ch
-	jr nc,ret_nz
+	jr nc,box_none
 	call dispatch_a
-	defw de_08,de_08,de_06,de_08,de_14,de_08
-	defw de_08,de_14,de_08,de_08,de_08,de_10
+	defw snake_touch_standing,snake_touch_standing,snake_box_crawling,snake_touch_standing,snake_box_crouched,snake_touch_standing
+	defw snake_touch_standing,snake_box_crouched,snake_touch_standing,snake_touch_standing,snake_touch_standing,snake_box_carton
 ; B6BDh. L is pos_y minus 0Ch and DE is 0508h.
-de_08:
+snake_touch_standing:
 	ld a,(pos_y)
 	sub 00ch
 	ld l,a
@@ -3233,8 +3249,8 @@ de_08:
 snake_body_box:
 	ld a,(hidden)
 	or a
-	jp nz,ret_nz
-	call de_op3
+	jp nz,box_none
+	call snake_body_size
 	push af
 	ld a,(pose_dy)
 	add a,l
@@ -3242,21 +3258,21 @@ snake_body_box:
 	pop af
 	ret
 ; B6DEh. op_id below 0Ch picks the third size.
-de_op3:
+snake_body_size:
 	ld a,(op_id)
 	cp 00ch
-	jp nc,ret_nz
+	jp nc,box_none
 	call dispatch_a
-	defw de_04,de_04,de_06,de_04,de_04,de_04
-	defw de_04,de_04,de_04,de_04,de_04,de_88
+	defw snake_body_feet,snake_body_feet,snake_box_crawling,snake_body_feet,snake_body_feet,snake_body_feet
+	defw snake_body_feet,snake_body_feet,snake_body_feet,snake_body_feet,snake_body_feet,snake_body_carton
 ; B701h. HL is the position and DE is 0604h.
-de_04:
-	call hl_pos
+snake_body_feet:
+	call snake_place
 	ld de,00604h
 	ret
 ; B708h. HL is the position and DE is 0808h.
-de_88:
-	call hl_pos
+snake_body_carton:
+	call snake_place
 	ld de,00808h
 	ret
 ; B70Fh. The box of his fist, by the way he looks.
@@ -3283,8 +3299,8 @@ punch_boxes:
 shot_box:
 	ld a,(iy+actor.kind)
 	call dispatch_a
-	defw ret_nz,bullet_box,bullet_box,ret_nz,ret_nz,ret_nz
-	defw remote_box,ret_nz,ret_nz,bullet_box
+	defw box_none,bullet_box,bullet_box,box_none,box_none,box_none
+	defw remote_box,box_none,box_none,bullet_box
 ; B74Eh. A round.
 bullet_box:
 	ld a,(iy+actor.pos_y)
@@ -3324,13 +3340,13 @@ remote_box_tall:
 explosion_box:
 	ld a,(iy+explosion.flags)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	jr explosion_box_go
 ; B790h. The same, only in Snake's cell.
 explosion_box_here:
 	ld a,(iy+explosion.flags)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	ld a,(cell0)
 	cp (iy+explosion.cell0)
 	ret nz
@@ -3351,14 +3367,14 @@ explosion_box_go:
 mine_box:
 	ld a,(iy+laid.place)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	jr mine_box_go
 ; B7BFh. The same, only in Snake's kind of place and cell.
 mine_box_here:
 	ld a,(iy+laid.place)
 	ld e,a
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	ld d,004h
 	ld a,(gfx_id)
 	or a
@@ -3376,7 +3392,7 @@ mine_box_here:
 mine_box_here_cmp:
 	ld a,e
 	cp d
-	jp nz,ret_nz
+	jp nz,box_none
 	ld de,(cell0)
 	ld a,e
 	cp (iy+laid.cell0)
@@ -3400,7 +3416,7 @@ camo_mat_box:
 	ld ix,camo_mat
 	ld a,(ix+laid.place)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	ld b,004h
 	ld a,(gfx_id)
 	or a
@@ -3437,10 +3453,10 @@ camo_mat_box_cmp:
 flame_box:
 	ld a,(flame_mode)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	ld a,(flame_len)
 	cp 004h
-	jp c,ret_nz
+	jp c,box_none
 	ld a,(dir)
 	dec a
 	add a,a
@@ -3458,7 +3474,7 @@ flame_box:
 	ld a,(pos_y)
 	add a,l
 	ld l,a
-add_h:
+flame_box_x:
 	ld a,(pos_x)
 	add a,h
 	ld h,a
@@ -3471,10 +3487,10 @@ flame_boxes:
 gas_cloud_box:
 	ld a,(gas_cloud_on)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	ld a,(wind_dir)
 	or a
-	jp z,ret_nz
+	jp z,box_none
 	dec a
 	call dispatch_a
 	defw gas_cloud_box_row,gas_cloud_box_row,gas_cloud_box_column,gas_cloud_box_column
@@ -3496,13 +3512,13 @@ gas_cloud_box_column:
 	xor a
 	ret
 ; B8BBh. HL is pos_y and pos_x, and A is 0.
-hl_pos:
+snake_place:
 	ld a,(pos_y)
 	ld l,a
 	ld a,(pos_x)
 	ld h,a
 	xor a
-ret_0:
+box_ret:
 	ret
 ; B8C5h. The body of an actor, for touching it. Smaller than for a shot. None in guard
 ; states 8 and 9.
@@ -3804,17 +3820,17 @@ ground_taken:
 	jr c,ground_taken_end
 	call ground_camo
 	jr c,ground_taken_end
-	call pg_0e
+	call ground_lift_rear
 	jr c,ground_taken_end
-	call open_c0
+	call ground_lift_inside
 	jr c,ground_taken_end
-	call try_38
+	call ground_lift
 	jr c,ground_taken_end
-	call hits_door
+	call ground_door
 	jr c,ground_taken_end
-	call pg_134
+	call ground_acid
 	jr c,ground_taken_end
-	call pg_04
+	call ground_beds
 	jr c,ground_taken_end
 	ld a,(gfx_id)
 	or a
@@ -3941,24 +3957,25 @@ ground_collapse_next:
 	add ix,de
 	exx
 	djnz ground_collapse_loop
-miss_e:
+ground_no:
 	or a
 	ret
-; BC03h. Pager 0Ah and screen 0Eh use DE of 2018h and HL of 6080h.
-pg_0e:
+; BC03h. The door of elevator 7 behind the Tower, screen 0Eh, which has no button in
+; call_recs.
+ground_lift_rear:
 	ld a,(pager_index)
 	cp 00ah
-	jr nz,miss_e
+	jr nz,ground_no
 	ld a,(screen_id)
 	cp 00eh
-	jr nz,miss_e
+	jr nz,ground_no
 	exx
 	ld de,02018h
 	ld hl,06080h
 	exx
 	jp box_hit
-; BC1Ch. When in_car is set, DE is 1218h and HL is 6046h.
-open_c0:
+; BC1Ch. The door inside the car.
+ground_lift_inside:
 	ld a,(in_car)
 	or a
 	ret z
@@ -3968,48 +3985,48 @@ open_c0:
 	exx
 	jp box_hit
 ; BC2Ch. When in_car is clear, a list hit goes to the box test.
-try_38:
+ground_lift:
 	ld a,(in_car)
 	or a
 	ret nz
-	call hit_83
+	call lift_door_box
 	ret nc
 	jp box_hit
-; BC38h. Walks the records at call_recs for pager_index. Carry on a match.
-hit_83:
+; BC38h. The box of the elevator door on this screen.
+lift_door_box:
 	exx
 	push bc
 	ld hl,call_recs
-n_83:
+lift_door_loop:
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,nxt_83
+	jr nz,lift_door_next
 	inc hl
 	ld a,(hl)
 	cp 0d0h
-	jr z,nxt_83
+	jr z,lift_door_next
 	cp 0ffh
-	jr nz,fe_83
+	jr nz,lift_door_room_2e
 	ld a,(gfx_id)
 	cp 018h
-	jr nz,nxt_83
+	jr nz,lift_door_next
 	ld a,(screen_id)
 	dec a
-	jr nz,nxt_83
-	jr got_83
-fe_83:
+	jr nz,lift_door_next
+	jr lift_door_found
+lift_door_room_2e:
 	cp 0feh
-	jr nz,id_83
+	jr nz,lift_door_screen
 	ld a,(gfx_id)
 	cp 02eh
-	jr nz,nxt_83
-	jr got_83
-id_83:
+	jr nz,lift_door_next
+	jr lift_door_found
+lift_door_screen:
 	ld a,(screen_id)
 	cp (hl)
-	jr nz,nxt_83
-got_83:
+	jr nz,lift_door_next
+lift_door_found:
 	pop hl
 	inc hl
 	inc hl
@@ -4029,25 +4046,25 @@ got_83:
 	exx
 	scf
 	ret
-nxt_83:
+lift_door_next:
 	pop hl
 	ld de,00008h
 	add hl,de
 	ld a,(hl)
 	cp 0ffh
-	jr nz,n_83
+	jr nz,lift_door_loop
 	pop bc
 	exx
 	and a
 	ret
 ; BC95h. Carry when the box hits one of the doors.
-hits_door:
+ground_door:
 	ld ix,doors
 	ld b,008h
-hits_door_next:
+ground_door_loop:
 	ld a,(ix+door.kind)
 	or a
-	jr z,hits_door_skip
+	jr z,ground_door_next
 	exx
 	ld a,(ix+door.width)
 	rra
@@ -4055,45 +4072,45 @@ hits_door_next:
 	ld d,a
 	add a,(ix+door.pos_x)
 	ld h,a
-	call door_reach_y
+	call ground_door_height
 	ld e,a
 	add a,(ix+door.pos_y)
 	ld l,a
 	exx
 	call box_hit
 	ret c
-hits_door_skip:
+ground_door_next:
 	exx
 	ld de,00010h
 	add ix,de
 	exx
-	djnz hits_door_next
+	djnz ground_door_loop
 	and a
 	ret
 ; BCC5h. The height of a door, 12h more for the narrow ones at the sides.
-door_reach_y:
+ground_door_height:
 	ld a,(ix+door.width)
 	cp 008h
 	ld a,(ix+door.height)
 	ret nz
 	add a,012h
 	ret
-; BCD1h. Pager 13h and screen 4 try three boxes from tab_fc.
-pg_134:
+; BCD1h. The three puddles of acid on prison B1 screen 4.
+ground_acid:
 	ld a,(pager_index)
 	cp 013h
-	jr nz,miss_4
+	jr nz,ground_acid_no
 	ld a,(screen_id)
 	cp 004h
-	jr nz,miss_4
+	jr nz,ground_acid_no
 	ld b,003h
-n_134:
+ground_acid_loop:
 	ld a,b
 	exx
 	dec a
 	add a,a
 	add a,a
-	ld hl,tab_fc
+	ld hl,ground_acid_boxes
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -4103,20 +4120,20 @@ n_134:
 	exx
 	call box_hit
 	ret c
-	djnz n_134
-miss_4:
+	djnz ground_acid_loop
+ground_acid_no:
 	and a
 	ret
-tab_fc:
+ground_acid_boxes:
 	defb 024h,012h,040h,0a2h,024h,010h,060h,050h,01ch,010h,0b8h,04ch
-; BD08h. Pager 4 uses the screen list and returns carry on a hit.
-pg_04:
+; BD08h. The beds on Zanzibar 4F, screens 0Dh, 0Eh, 12h, 13h and 17h.
+ground_beds:
 	ld a,(pager_index)
 	cp 004h
-	jr nz,miss_4
-	call list_sc
-	jr nz,miss_4
-n_04:
+	jr nz,ground_acid_no
+	call ground_beds_find
+	jr nz,ground_acid_no
+ground_beds_loop:
 	ld a,b
 	exx
 	dec a
@@ -4128,50 +4145,51 @@ n_04:
 	call box_hit
 	ret c
 	push bc
-	call list_sc
+	call ground_beds_find
 	pop bc
-	djnz n_04
+	djnz ground_beds_loop
 	and a
 	ret
-; BD2Fh. Returns Z for screens 17h, 13h, 12h, 0Dh, and 0Eh, with the word list in HL'.
-list_sc:
+; BD2Fh. Z on a screen with beds: B is how many, and HL' their places. The lists run on
+; into each other.
+ground_beds_find:
 	ld b,002h
 	exx
-	ld hl,w_62
+	ld hl,beds_17
 	exx
 	ld a,(screen_id)
 	cp 017h
 	ret z
 	exx
-	ld hl,w_6c
+	ld hl,beds_13
 	exx
 	cp 013h
 	ret z
 	ld b,004h
 	exx
-	ld hl,w_66
+	ld hl,beds_12
 	exx
 	cp 012h
 	ret z
 	exx
-	ld hl,w_5e
+	ld hl,beds_0d
 	exx
 	cp 00dh
 	ret z
 	exx
-	ld hl,w_70
+	ld hl,beds_0e
 	exx
 	cp 00eh
 	ret
-w_5e:
+beds_0d:
 	defw 04c38h,07438h
-w_62:
+beds_17:
 	defw 04c98h,07498h
-w_66:
+beds_12:
 	defw 04c58h,07458h,074c8h
-w_6c:
+beds_13:
 	defw 04cc8h,08cc8h
-w_70:
+beds_0e:
 	defw 04c38h,08c38h,04c98h,08c98h
 ; BD78h. Carry and its box, when it is in Snake's cell.
 plastic_ground_box:
@@ -4283,7 +4301,7 @@ collapse_box:
 	scf
 	ret
 ; BE3Eh. Returns with carry clear.
-nc_ret:
+collapse_ret:
 	and a
 	ret
 ; BE40h. The Metal Gear fight, prison B3 screen 8. Its body stops rounds and the remote
@@ -4424,7 +4442,7 @@ metal_gear_foot_blast:
 	jr nz,metal_gear_foot_hurt
 	ld a,00ah
 	ld (bosses+actor.state),a
-	jp clr_46
+	jp enemy_shots_clear
 metal_gear_foot_hurt:
 	xor a
 	ld (bosses+boss.can_hit),a
@@ -4457,31 +4475,31 @@ sensor_test:
 	ret c
 	push de
 	push hl
-	call pg_c6
+	call sensor_floor_10
 	pop hl
 	pop de
 	ret c
 	call page_6000_0c
-	call loop_74
+	call beams_test
 	jp after_123_a000_07
 ; BF7Dh. Clears beam_step, calls beam_rect_next for the next beam rectangle,
 ; and returns carry when the box hits.
-loop_74:
+beams_test:
 	ld hl,beam_step
 	ld (hl),000h
-n_74:
+beams_test_loop:
 	call bank_0c.beam_rect_next
-chk_ff:
+beams_test_last:
 	ld a,(beam_step)
 	cp 0ffh
-	jr nz,do_bx
-clr_a2:
+	jr nz,beams_test_hit
+sensor_no:
 	or a
-ret_a:
+sensor_ret:
 	ret
-do_bx:
+beams_test_hit:
 	call box_hit
-	jr nc,n_74
+	jr nc,beams_test_loop
 	ret
 ; BF94h. While a ping is armed, the alternate box is the sonar.
 ; H is sonar_x, L is sonar_y plus 32h, D is 32h, and E is 34h.
@@ -4499,24 +4517,24 @@ sonar_place:
 	ld a,(sonar_x)
 	ld h,a
 	ld d,032h
-	jr ex_bx
+	jr sensor_hit
 ; BFAAh. Tower floor 10 screen 06 only, and only after the sonar box
 ; missed. The alternate box is H 40h, L B8h, D 30h, E B0h. Any other
 ; screen returns no carry. This is not the sonar origin.
-pg_c6:
+sensor_floor_10:
 	ld a,(pager_index)
 	cp zone_tower_floor_10
-	jr nz,clr_a2
+	jr nz,sensor_no
 	ld a,(screen_id)
 	cp 006h
-	jr nz,clr_a2
+	jr nz,sensor_no
 	exx
 	ld de,030b0h
 	ld hl,040b8h
-ex_bx:
+sensor_hit:
 	exx
 	jp box_hit
-ex_bx_tab:
+tail_sines:
 sine_07:
 	defw 000b5h
 	defw 00080h
@@ -4548,6 +4566,6 @@ sine_07_b:
 	defw 00042h
 	ret nz
 ; BFFAh. HL is D8A4h and it jumps to actor_hurt plus 2.
-hl_d4:
+tail_jump:
 	ld hl,0d8a4h
 	jp actor_hurt+2

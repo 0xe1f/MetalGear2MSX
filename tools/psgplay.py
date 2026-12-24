@@ -181,7 +181,7 @@ SFX: dict[int, str] = {
     0x5B: "glider_land",  # glider_descend, the hang glider comes down
     0x53: "sinking",   # swamp_tick on the swamp, and the prison-box sink
     0x56: "roadblock_break",  # roadblock_break, the fourth hit clears the line
-    0x69: "elev_arrive", # c1_i, the blanked ride's screen comes back on
+    0x69: "elev_arrive", # ambush_dark, the blanked ride's screen comes back on
     0x5E: "drip",        # drip_tick, the basement water droplet
     0x41: "elev_move",   # elevator step 8, loops while the floor walks
     0x07: "duct_beat",  # the beat of the duct music, under 7Eh

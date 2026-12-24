@@ -1702,7 +1702,7 @@ sfx_explosion_2:
 	ld a,015h
 	jr stub_jp1
 ; 6A4Ch. Song 16h. A door starting to slide: elevator steps 3 and 5,
-; elevator step C, and a map door opening.
+; car_inside_opening, and a map door opening.
 sfx_door:
 	ld a,016h
 	jr stub_jp1
@@ -1712,7 +1712,7 @@ sfx_door:
 sfx_place:
 	ld a,017h
 	jr stub_jp1
-; 6A54h. Song 18h. Elevator step A plays it when the ride wait ends,
+; 6A54h. Song 18h. car_stops plays it when the ride wait ends,
 ; after elev_floor has caught elev_dest and before the doors open.
 sfx_elev_stop:
 	ld a,018h
@@ -1962,8 +1962,8 @@ snd_stop_sfx:
 sfx_hurt:
 	ld a,040h
 	jr stub_jp2
-; 6B1Ah. Song 41h. Elevator step 8 plays it as floor_idx steps.
-; The stream loops through step 9, while elev_floor walks toward elev_dest.
+; 6B1Ah. Song 41h. car_starts plays it as floor_idx steps.
+; The stream loops through car_rides, while elev_floor walks toward elev_dest.
 sfx_elev_move:
 	ld a,041h
 	jr stub_jp2
@@ -2491,7 +2491,7 @@ sfx_gas_cloud:
 sfx_predator_cloak:
 	ld a,068h
 	jr stub_jp4
-; 6CD6h. Song 69h. Elevator step I plays it when the blank ends.
+; 6CD6h. Song 69h. ambush_dark plays it when the blank ends.
 ; Step G runs only while boss_progress+10 is FFh and rec_card7 is set. card7_missed_give stores
 ; that pair on tower floor 1. Step H turns the screen off. Step I
 ; waits, opens the doors, turns the screen on, and plays this.
@@ -7246,11 +7246,11 @@ snake_body_box_far:
 	call after_123_a000_07
 	call bank_07.snake_body_box
 	jr ret_123b
-; Page banks 1-3, then bank 07 at A000h. Call bank_07.ply_box and return through banks 1-3.
+; Page banks 1-3, then bank 07 at A000h. Call bank_07.snake_box and return through banks 1-3.
 ; Bit 0 of pin.coord_l set takes this path.
 ply_box_far:
 	call after_123_a000_07
-	call bank_07.ply_box
+	call bank_07.snake_box
 	jr ret_123b
 ; Page bank 0B at A000h, call bank_0b.laid_forget, and return through banks 1-3.
 laid_forget_far:
@@ -15352,7 +15352,7 @@ open_pin:
 	jp pin_box
 ; BD82h. A at or above 32h takes pickup_useless.
 pickup_give:
-	cp 032h
+	cp pin_fish_bones
 	jr nc,pickup_useless
 ; BD86h. Call item_own with A-1, then item_stock and counts_draw. Call
 ; box_open with A-1. pin_handgun is slot 0, the record at weapon_recs.

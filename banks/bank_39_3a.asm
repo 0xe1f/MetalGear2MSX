@@ -14,7 +14,7 @@ cars_start:
 	defb 008h,000h,00fh,001h,000h,0fdh,000h,000h			; slot 7h
 	defb 009h,000h,018h,001h,000h,0ffh,000h,000h			; slot 8h
 	defb 00ah,000h,0ffh,001h,000h,001h,000h,000h			; slot 9h
-; 8050h. Six 8-byte records of four 2-byte positions each. lines_50 picks one by A and draws lines from its positions with x_line and y_line.
+; 8050h. Six 8-byte records of four 2-byte positions each. elev_shaft_lines picks one by A and draws lines from its positions with shaft_line_across and shaft_line_down.
 lines_8050:
 	defb 018h,024h,018h,09ch,084h,024h,084h,09ch			; record 0h
 	defb 014h,020h,014h,0a0h,080h,020h,080h,0a0h			; record 1h

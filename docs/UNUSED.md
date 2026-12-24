@@ -359,7 +359,7 @@ variants of a routine the game does use.
   `clear_this_page`.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
-- Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `load_cd`. Bank 0B:
+- Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `elev_floor_unused`. Bank 0B:
   `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `snake_colors_throw_unused`, `snake_sprite_five`,
   `snake_sprites_off`. Bank 0F: `heli_copy_pic`.
 
