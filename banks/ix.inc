@@ -127,6 +127,28 @@ dir         BYTE
 step        BYTE
     ENDS
 
+; A person in a scene: walker_y and its neighbours, and scene_guard_1 to 3.
+; walker_step moves it 2 pixels. facing is 1 up, 2 down, 3 left, 4 right.
+    STRUCT walker
+pos_y       BYTE
+pos_x       BYTE
+frame       BYTE
+facing      BYTE
+    ENDS
+
+; bubbles, 8 slots of 8. frame 0 is the bare swamp, 1 to 4 grow and burst.
+; wait counts down to the next frame, or from period while the swamp is bare.
+    STRUCT bubble
+on          BYTE
+rest        BYTE
+period      BYTE
+wait        BYTE
+frame       BYTE
+pos_y       BYTE
+pos_x       BYTE
+field_07    BYTE
+    ENDS
+
 ; E280h, 8 slots of 8. beam_fill copies one rectangle per slot from
 ; beam_recs. slot 0 is empty and ends the walk. len_y of 3 or more is a
 ; vertical line of that length. Anything shorter is horizontal, and the

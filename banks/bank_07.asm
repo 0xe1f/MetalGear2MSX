@@ -1689,7 +1689,7 @@ scan_41:
 	call cc_e1
 	call cc_ce
 	call cc_d8
-	call both_18
+	call trash_pickups
 	call gas_cloud_hits
 	jp tail_41
 ; AC6Ah. Walks the 18h actors at CE00h.
@@ -2542,12 +2542,12 @@ camo_mat_here:
 	ld a,(camo_mat)
 	cp b
 	ret
-; B258h. Runs the kind 18h pass, then the E060h pass.
-both_18:
-	call kind_18
-	jr e0_60
-; B25Dh. Walks CE00h for kind 18h.
-kind_18:
+; B258h. What Snake picks up by touch: trash bags, and the refuse on B2.
+trash_pickups:
+	call trash_bag_touch
+	jr trash_touch
+; B25Dh. A trash bag (kind 18h) he touches gives a supply and is gone.
+trash_bag_touch:
 	call add_43
 	ret nz
 	ld ix,actors
@@ -2582,26 +2582,28 @@ nxt_90:
 	exx
 	djnz nxt_67
 	ret
-e0_60:
-	ld a,(0e060h)
+; So does the piece of refuse in the B2 refuse room, before it goes into the pit.
+trash_touch:
+	ld a,(trash_on)
 	or a
 	ret z
 	call add_43
 	ret nz
 	exx
-	call box_e0
+	call trash_box
 	exx
 	call box_hit
 	ret nc
 	call sfx_pickup
 	xor a
-	ld (0e060h),a
+	ld (trash_on),a
 	ld hl,sprite_attr+070h
 	ld de,sprite_attr+071h
 	ld (hl),0e0h
 	ld bc,00007h
 	ldir
-; B2C0h. Picks a byte from the 16-byte list and jumps to 08DD3h.
+; B2C0h. A random supply from tab_r. After three rations in this zone only the first
+; eight entries, which have none.
 bag_supply:
 	ld l,00fh
 	ld a,(bag_rations)
@@ -2628,12 +2630,12 @@ pop_r:
 tab_r:
 	defb 032h,037h,033h,034h,035h,03bh,035h,036h
 	defb 02eh,02eh,038h,03ah,02fh,039h,02fh,030h
-; B2F9h. HL is E063h plus 10h and E065h plus 8. DE is 0810h.
-box_e0:
-	ld a,(0e063h)
+; B2F9h. The box of the piece of refuse.
+trash_box:
+	ld a,(trash_y)
 	add a,010h
 	ld l,a
-	ld a,(0e065h)
+	ld a,(trash_x)
 	add a,008h
 	ld h,a
 	ld de,00810h
@@ -3885,7 +3887,7 @@ sk_pin:
 	djnz n_pin
 	or a
 	ret
-; BBE1h. Walks the two collapse slots at E070h. A zero first byte is empty.
+; BBE1h. Walks the two collapse_slots. A zero first byte is empty.
 scan_collapse:
 	ld ix,collapse_slots
 	ld b,002h

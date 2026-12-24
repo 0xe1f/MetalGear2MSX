@@ -1648,7 +1648,7 @@ stub_0e:
 	jr stub_jp1
 ; 6A2Dh. Song 0Fh. clear_k3 plays it when an actor is removed.
 ; step_10 reaches that once hits hits 0. ix_10 reaches the same
-; call without counting hits. heli_shot_hits jumps here when it clears
+; call without counting hits. heli_shot_kills jumps here when it clears
 ; one of three cutscene slots.
 sfx_knockout:
 	ld a,00fh
@@ -1662,8 +1662,8 @@ stub_8e:
 	jr stub_jp1
 ; 6A38h. Song 10h. A world pickup. pin_06a plays it after apply_id
 ; grants the pin. do_6a plays it on a crouch or span overlap, tail_41
-; on a standing overlap, kind_18 on a kind 18h actor, and e0_60 on
-; the object at E060h.
+; on a standing overlap, trash_bag_touch on a kind 18h actor, and trash_touch on
+; the piece of refuse on B2.
 sfx_pickup:
 	ld a,010h
 	jr stub_jp1
@@ -4207,7 +4207,7 @@ live_no_box:
 	call scan_b_far
 	call page_a000_06
 	call bank_06.anim_9
-	call bank_06.walk_e0
+	call bank_06.bubbles_tick
 	call page_a000_0b
 	ld a,(seq_id)
 	or a
@@ -10025,15 +10025,15 @@ span_6_far:
 	call page_a000_06
 	call bank_06.span_6
 	jp page_123
-; 9BE4h. follow_mode set shifts the 2Dh bytes at E080h up by 3. E is pos_y,
+; 9BE4h. follow_mode set shifts the 2Dh bytes at pos_log up by 3. E is pos_y,
 ; D is pos_x. Those two bytes and dir are stored at the front.
 log_pos:
 	ld a,(follow_mode)
 	or a
 	ret z
 	push de
-	ld hl,0e0ach
-	ld de,0e0afh
+	ld hl,pos_log+02ch
+	ld de,pos_log+02fh
 	ld bc,0002dh
 	lddr
 	pop de
@@ -13799,7 +13799,7 @@ log_d8:
 	ld a,003h
 	ld (follower_c),a
 	ret
-; B3E8h. Store pos_y, pos_x, and dir at E080h, then shift 2Dh bytes down by 3.
+; B3E8h. Store pos_y, pos_x, and dir at pos_log, then shift 2Dh bytes down by 3.
 push_log:
 	ld hl,pos_log
 	ld a,(pos_y)
@@ -13824,23 +13824,23 @@ tick_log:
 	ld a,(follow_mode)
 	cp 003h
 	jp z,log_dir
-	call trail_240
-	call trail_248
+	call trail_follower_a
+	call trail_follower_b
 	ld hl,follower_c
 	ld de,000c0h
-	jr trail_a4
-; B41Ah. HL is follower_b and DE is 0080h. The byte source is E0A4h.
-trail_248:
+	jr trail_far
+; B41Ah. follower_b walks half a pixel a frame, or stands where Snake was 12 steps ago.
+trail_follower_b:
 	ld hl,follower_b
 	ld de,00080h
-trail_a4:
-	ld bc,0e0a4h
+trail_far:
+	ld bc,pos_log+024h
 	jr log_step
-; B425h. HL is follower_a, DE is 0100h, and the byte source is E08Ch.
-trail_240:
+; B425h. follower_a walks 1 pixel a frame, or stands where Snake was 4 steps ago.
+trail_follower_a:
 	ld hl,follower_a
 	ld de,00100h
-	ld bc,0e08ch
+	ld bc,pos_log+00ch
 ; B42Eh. The byte at HL is the state. 1 clears the byte at HL+7.
 ; 3 copies three bytes from BC and stores bit 0 of step_frame.
 ; 2 combines the following words through log_add and stores DE.

@@ -178,7 +178,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `near_mark` hits when both cells are within 1 of the mark.
 - `mark_save` copies the mark's `10h` square onto the other page.
 - `walk_marks` steps the eight marks at `marks` (`DF80h`).
-- `push_log` stores the position at `E080h` and shifts that log down by 3.
+- `push_log` stores the position at `pos_log` (`E080h`) and shifts that log down by 3.
 - `pat_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
 - `draw_follower_b` places the `follower_b` (`E248h`) pair.
 - `strip_follower_c` issues YMMM from the `follower_c` (`DFD8h`) record.
@@ -262,7 +262,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `show_0` copies the opening picture in bank `0E`, and `walk_ce` steps the actors at `CE00h`.
 - `kind_ce` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
 - `open_0c` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
-- `col_d8` walks the grid cells in bank `0C`, and `flip_2` is the last routine before the records at `7FD4h`.
+- `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
 - `mark_b` stores a `shots` (`CB80h`) kind when `marks` (`DF80h`) is clear, and `run_89` counts `CA8Ah` down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
@@ -330,12 +330,12 @@ The roadblocks are `roadblock_lists` in bank `0A` (`BCFDh`), 16 slots at `roadbl
 
 Zanzibar 1F room `02h` (`gfx_id` `02h`, screen `00h`) plays the anthem. `arm_anthem` stores `012Ch` at `anthem_wait`. `anthem_tick` fades with `F4h` for `00B4h`, then `bgm_anthem` (song `82h`) starts and `anthem_hold` is set. `actors_draw` draws the soldiers from frame 0 of `list_a852` while that byte is set. The song ending clears it and `bgm_facility` (song `72h`) returns. The account is in `docs/game-notes.md`.
 
-The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `E070h` and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_inch_2`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
+The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `collapse_slots` (`E070h`) and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_inch_2`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
 
 Revisit: many names describe what a routine does, not what it is for in the game (`dy_2`, `z_19`, `ultrabox_all_in`, and similar names built from an operand, in every bank except 0D and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 353 direct operands and 470 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D7xxh`, `D8xxh`, `DFxxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next page worth naming is `E0xxh`.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 300 direct operands and 444 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D7xxh`, `D8xxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The largest pages left are `C6xxh` (the sound driver), `D6xxh` (the weapon and equipment records) and `C4xxh`. Part of every count is VRAM positions that only look like RAM addresses.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

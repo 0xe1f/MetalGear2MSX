@@ -723,7 +723,7 @@ loose_snake_slot_22:
 caption_reset:
 	call caption_blank
 	jp caption_blank_item
-; A477h. Clear the two collapse slots at E070h and E078h. The tower
+; A477h. Clear the two collapse_slots. The tower
 ; stairs return unless stair_step is 6. Each collapse_list record for
 ; this zone and screen fills the next slot: byte 0 active, byte 1 state
 ; 0, byte 2 the Y, byte 3 the X, byte 4 the count 10h. Y is the high
@@ -782,7 +782,7 @@ collapse_take:
 	inc de
 	ld a,010h
 	ld (de),a
-	ld de,0e078h
+	ld de,collapse_slots+8
 	inc hl
 	jr collapse_scan
 ; A4C9h. An opened collapse is state 2 or more. Copy its picture back
@@ -790,7 +790,7 @@ collapse_take:
 collapse_restore:
 	ld hl,collapse_slots
 	call collapse_blit
-	ld hl,0e078h
+	ld hl,collapse_slots+8
 ; A4D2h. The settled picture is the 32 by 32 at page 3 (E0h, A0h).
 collapse_blit:
 	ld a,(hl)
@@ -816,7 +816,7 @@ collapse_blit_go:
 ; A4F1h. Step both slots. A slot waits while the other is still opening.
 collapse_run:
 	ld hl,collapse_slots
-	ld de,0e078h
+	ld de,collapse_slots+8
 	push hl
 	push de
 	call collapse_slot

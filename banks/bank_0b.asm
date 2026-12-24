@@ -444,7 +444,7 @@ rec9_tiles_5:
 pusher_init:
 	xor a
 	ld (pusher_on),a
-	ld (0e060h),a
+	ld (trash_on),a
 	ld a,(pager_index)
 	cp 006h
 	ret nz
@@ -480,7 +480,7 @@ pusher_tick:
 	call pusher_sprites
 	call pat_t
 	call trash_new
-	ld a,(0e060h)
+	ld a,(trash_on)
 	or a
 	ret z
 	call trash_run
@@ -494,10 +494,10 @@ pusher_run:
 	defw pusher_return
 ; A3ECh. Step 0. Once a piece of trash has almost landed, starts to push.
 pusher_wait:
-	ld a,(0e060h)
+	ld a,(trash_on)
 	or a
 	ret z
-	ld a,(0e067h)
+	ld a,(trash_dy+1)
 	cp 003h
 	ret nc
 	jr pusher_step_next
@@ -624,7 +624,7 @@ pat_w:
 ; A4AEh. With the bar at rest, no trash left and Snake in the lower part of the room
 ; (pos_y from 78h), drops the next piece from the chute. Its color is random.
 trash_new:
-	ld a,(0e060h)
+	ld a,(trash_on)
 	or a
 	ret nz
 	ld a,(pusher_step)
@@ -633,7 +633,7 @@ trash_new:
 	ld a,(pos_y)
 	cp 078h
 	ret c
-	ld de,0e060h
+	ld de,trash_on
 	ld hl,trash_start
 	ld bc,0000bh
 	ldir
@@ -661,7 +661,7 @@ trash_start:
 ; A4F0h. One frame of the trash: falls, is pushed, drops into the grinder pit, and waits
 ; before the next.
 trash_run:
-	ld a,(0e061h)
+	ld a,(trash_step)
 	call dispatch_a
 	defw trash_drop
 	defw trash_pushed
@@ -670,9 +670,9 @@ trash_run:
 ; A4FEh. Falls, 30h slower each frame, until it lies still.
 trash_drop:
 	ld de,0ffd0h
-	ld hl,(0e066h)
+	ld hl,(trash_dy)
 	add hl,de
-	ld (0e066h),hl
+	ld (trash_dy),hl
 	rl h
 	jp nc,trash_land
 	jr trash_next
@@ -682,12 +682,12 @@ trash_pushed:
 	cp 094h
 	ret nc
 	sub 00ch
-	ld hl,0e065h
+	ld hl,trash_x
 	ld (hl),a
 	cp 038h
 	ret nc
 	xor a
-	ld hl,0e066h
+	ld hl,trash_dy
 	ld (hl),a
 	inc hl
 	ld (hl),002h
@@ -696,30 +696,30 @@ trash_pushed:
 	inc hl
 	ld (hl),0feh
 trash_next:
-	ld hl,0e061h
+	ld hl,trash_step
 	inc (hl)
 	ret
 ; A530h. Falls into the grinder pit, down and to the left. Then waits 8 frames.
 trash_thrown:
 	call trash_move
-	ld a,(0e065h)
+	ld a,(trash_x)
 	cp 010h
 	ret nc
-	ld hl,0e06ah
+	ld hl,trash_wait_left
 	ld (hl),008h
 	jr trash_next
 ; A540h. The wait before the next piece may come.
 trash_wait:
-	ld hl,0e06ah
+	ld hl,trash_wait_left
 	dec (hl)
 	ret nz
 	xor a
-	ld (0e060h),a
+	ld (trash_on),a
 	ret
 ; A54Ah. The noise of landing, once.
 trash_land:
 	call trash_move
-	ld a,(0e063h)
+	ld a,(trash_y)
 	cp 034h
 	ret c
 	ld hl,trash_landed
@@ -730,18 +730,18 @@ trash_land:
 	jp sfx_trash_land
 ; A55Eh. Adds the two speed words to Y and X.
 trash_move:
-	ld hl,(0e066h)
+	ld hl,(trash_dy)
 	ld d,h
 	ld e,l
-	ld hl,(0e062h)
+	ld hl,(trash_y_frac)
 	add hl,de
-	ld (0e062h),hl
-	ld hl,(0e068h)
+	ld (trash_y_frac),hl
+	ld hl,(trash_dx)
 	ld d,h
 	ld e,l
-	ld hl,(0e064h)
+	ld hl,(trash_x_frac)
 	add hl,de
-	ld (0e064h),hl
+	ld (trash_x_frac),hl
 	ret
 ; A577h. Pager 6 and a screen below 18h fall through into the actor draw. Any other pager or screen returns.
 trash_redraw:
@@ -751,39 +751,39 @@ trash_redraw:
 	ld a,(screen_id)
 	cp 018h
 	ret nc
-; A583h. E060h clear blanks the eight sprite bytes at DC70h. On pager 6, screen 10h, it draws the actor and clips the color rows.
+; A583h. Draws the piece of refuse on its screen, or hides it when there is none.
 trash_draw:
-	ld a,(0e060h)
+	ld a,(trash_on)
 	or a
-	jr z,blank_8
+	jr z,trash_hide
 	ld a,(pager_index)
 	cp 006h
 	ret nz
 	ld a,(screen_id)
 	cp 010h
 	ret nz
-	call put_e8
-	call col_40
-	jr clip_y
-blank_8:
+	call trash_sprite
+	call trash_colors
+	jr trash_clip
+trash_hide:
 	ld hl,sprite_attr+070h
 	ld de,sprite_attr+071h
 	ld (hl),0e0h
 	ld bc,00007h
 	ldir
 	ret
-; A5ABh. Places the sprite at E063h, E065h, pattern E8h, and the next pattern.
-put_e8:
+; A5ABh. Its two sprites.
+trash_sprite:
 	ld hl,sprite_attr+070h
-	ld a,(0e063h)
+	ld a,(trash_y)
 	ld e,a
-	ld a,(0e065h)
+	ld a,(trash_x)
 	ld d,a
 	ld c,0e8h
 	call put_sprite
 	jp put_edc
-; A5BEh. Fills a color row with 7, then the next row with E06Bh plus 40h.
-col_40:
+; A5BEh. Their colors: 7, and the random one.
+trash_colors:
 	ld hl,sprite_color+01c0h
 	ld de,sprite_color+01c1h
 	ld (hl),007h
@@ -791,21 +791,22 @@ col_40:
 	ldir
 	inc hl
 	inc de
-	ld a,(0e06bh)
+	ld a,(trash_color)
 	add a,040h
 	ld (hl),a
 	ld bc,0000fh
 	ldir
 	ret
-clip_y:
-	ld a,(0e063h)
+; Hides the rows above Y 32h, so that it comes out of the chute.
+trash_clip:
+	ld a,(trash_y)
 	sub 032h
 	ret nc
 	neg
 	cp 010h
-	jr c,clip_n
+	jr c,trash_clip_rows
 	ld a,010h
-clip_n:
+trash_clip_rows:
 	ld c,a
 	ld b,000h
 	push bc

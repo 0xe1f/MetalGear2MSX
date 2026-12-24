@@ -8957,7 +8957,7 @@ jt_bd58:
 	defw clr_room, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
 	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, mark_7
 	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
-; BD84h. The first collapse slot at E070h, plus D500h and D510h, are cleared. This fight uses that byte as its own flag. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and stub_hold becomes B4h.
+; BD84h. D500h, D510h, and byte 0 of collapse_slots are cleared: the trap floor of this screen is off during the scene. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame becomes 4, stub_9f is compared, and stub_hold becomes B4h.
 clr_room:
 	xor a
 	ld (collapse_slots),a
@@ -9238,7 +9238,7 @@ tmr_page:
 	call fill_dc28
 	call page_flip
 	jp st_bdf
-; BF9Ch. The first collapse slot at E070h is cleared. story_has_cartridge clear returns. Otherwise story_cartridge_scene is set, dir becomes 2, handler 17h is set, and the state increments.
+; BF9Ch. The trap floor goes off again. story_has_cartridge clear returns. Otherwise story_cartridge_scene is set, dir becomes 2, handler 17h is set, and the state increments.
 bit5_go:
 	xor a
 	ld (collapse_slots),a
@@ -9277,16 +9277,16 @@ arm_f6:
 	call stub_f6
 	ld (ix+actor.timer),020h
 	jp st_bdf
-; BFEBh. A timer of 0 sets E070h and jumps to ff_b14e. Otherwise it counts down and the jump is to 6B12h.
+; BFEBh. A timer of 0 turns the trap floor on and jumps to ff_b14e. Otherwise it counts down and the jump is to 6B12h.
 tmr_b12:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,e0_on
+	jr z,pettrovich_floor_on
 	dec (ix+actor.timer)
 	ret nz
 	jp stub_05
-; BFF8h. The first collapse slot at E070h becomes 1 and the jump is to ff_b14e.
-e0_on:
+; BFF8h. The trap floor of this screen (collapse_slots) works again.
+pettrovich_floor_on:
 	ld a,001h
 	ld (collapse_slots),a
 	jp ff_b14e

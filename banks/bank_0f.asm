@@ -1665,7 +1665,7 @@ enter_gfx:
 	ld (hamster_wait),a
 	ld (hamster_back),a
 	ld (collapse_slots),a
-	ld (0e078h),a
+	ld (collapse_slots+8),a
 	pop bc
 	call place_player
 	pop de

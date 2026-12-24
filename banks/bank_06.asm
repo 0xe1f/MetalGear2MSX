@@ -1782,121 +1782,123 @@ scr_10_grid:
 	defb 0a1h,0aah,0a4h,0a6h,0a1h,0aah,0a4h,0a7h
 	defb 0a1h,0a2h,0a4h,0a4h,0a1h,0a0h,0a4h,0a7h
 	defb 0a1h,0a0h,0a4h,0a8h,0a2h,0a0h,0a5h,0a3h
-; AC26h. Clears 40h bytes at E000h. Pager 7 then fills eight slots from the screen list.
-slots_8:
-	ld hl,0e000h
+; AC26h. Eight bubbles for a swamp screen of the Zanzibar rear (02h, 03h, 04h, 08h).
+; None anywhere else.
+bubbles_init:
+	ld hl,bubbles
 	ld bc,0003fh
 	call fill_byte
 	ld a,(pager_index)
 	cp 007h
 	ret nz
-	ld hl,ix_fill_0
+	ld hl,bubbles_screen_02
 	ld a,(screen_id)
 	cp 002h
-	jr z,slots_8_go
-	ld hl,ix_fill_1
+	jr z,bubbles_init_go
+	ld hl,bubbles_screen_03
 	cp 003h
-	jr z,slots_8_go
-	ld hl,ix_fill_2
+	jr z,bubbles_init_go
+	ld hl,bubbles_screen_04
 	cp 004h
-	jr z,slots_8_go
-	ld hl,ix_fill_3
+	jr z,bubbles_init_go
+	ld hl,bubbles_screen_08
 	cp 008h
 	ret nz
-slots_8_go:
-	ld ix,0e000h
+bubbles_init_go:
+	ld ix,bubbles
 	ld b,008h
 	ld de,0008h
-slots_8_loop:
-	call fill_ix
+bubbles_init_loop:
+	call bubble_init
 	add ix,de
-	djnz slots_8_loop
+	djnz bubbles_init_loop
 	ret
-; AC64h. Clears the slot, sets kind to 1, and copies three bytes from HL.
-fill_ix:
+; AC64h. One bubble from three bytes at HL: period, Y, X. It starts with the bare swamp.
+bubble_init:
 	xor a
-	ld (ix+004h),a
-	ld (ix+001h),a
+	ld (ix+bubble.frame),a
+	ld (ix+bubble.rest),a
 	inc a
-	ld (ix+000h),a
+	ld (ix+bubble.on),a
 	ld a,(hl)
 	inc hl
-	ld (ix+002h),a
-	ld (ix+003h),a
+	ld (ix+bubble.period),a
+	ld (ix+bubble.wait),a
 	ld a,(hl)
 	inc hl
-	ld (ix+005h),a
+	ld (ix+bubble.pos_y),a
 	ld a,(hl)
-	ld (ix+006h),a
+	ld (ix+bubble.pos_x),a
 	inc hl
 	ret
-ix_fill_0:
+bubbles_screen_02:
 	defb 006h,05ah,084h,002h,0a8h,08ch,001h,09ch
 	defb 042h,009h,048h,030h,010h,030h,0b2h,004h
 	defb 064h,018h,008h,09ch,020h,00ch,070h,094h
-ix_fill_1:
+bubbles_screen_03:
 	defb 006h,09ah,064h,002h,020h,088h,001h,068h
 	defb 094h,009h,042h,062h,010h,0a4h,02ch,004h
 	defb 096h,006h,008h,062h,02ah,00ch,04ch,06eh
-ix_fill_2:
+bubbles_screen_04:
 	defb 006h,028h,052h,002h,030h,060h,001h,048h
 	defb 090h,009h,030h,076h,010h,088h,030h,004h
 	defb 06ch,00ch,008h,0a0h,020h,00ch,018h,02ch
-ix_fill_3:
+bubbles_screen_08:
 	defb 004h,038h,06ch,002h,048h,094h,006h,09ah
 	defb 086h,007h,098h,038h,003h,028h,050h,010h
 	defb 028h,0b4h,008h,058h,032h,00ch,08ah,0b2h
-; ACE2h. Pager 7 walks the eight slots at E000h.
-walk_e0:
+; ACE2h. Once a frame on the Zanzibar rear: steps the eight bubbles.
+bubbles_tick:
 	ld a,(pager_index)
 	cp 007h
 	ret nz
-	ld ix,0e000h
+	ld ix,bubbles
 	ld b,008h
-walk_e0_loop:
+bubbles_tick_loop:
 	ld a,(ix+000h)
 	or a
-	jr z,walk_e0_next
+	jr z,bubbles_tick_next
 	push bc
-	call step_ix
+	call bubble_step
 	pop bc
-walk_e0_next:
+bubbles_tick_next:
 	ld de,0008h
 	add ix,de
-	djnz walk_e0_loop
+	djnz bubbles_tick_loop
 	ret
-; AD01h. Counts the slot down and draws an 8 by 8 HMMM from its frame.
-step_ix:
-	ld a,(ix+001h)
+; AD01h. After period frames a bubble grows and bursts, frames 1 to 4 for 2 frames each,
+; then the swamp is bare again. Each change draws one 8 by 8 tile.
+bubble_step:
+	ld a,(ix+bubble.rest)
 	dec a
-	jr z,step_ix_skip4
-	dec (ix+003h)
+	jr z,bubble_step_skip4
+	dec (ix+bubble.wait)
 	ret nz
-	inc (ix+004h)
-	ld a,(ix+004h)
+	inc (ix+bubble.frame)
+	ld a,(ix+bubble.frame)
 	cp 005h
-	jr c,step_ix_skip
-	ld (ix+004h),000h
-	inc (ix+001h)
-	ld a,(ix+002h)
-	ld (ix+003h),a
-	jr step_ix_skip2
-step_ix_skip:
-	ld (ix+003h),002h
-step_ix_skip2:
-	ld a,(ix+004h)
-	ld e,(ix+005h)
-	ld d,(ix+006h)
+	jr c,bubble_step_skip
+	ld (ix+bubble.frame),000h
+	inc (ix+bubble.rest)
+	ld a,(ix+bubble.period)
+	ld (ix+bubble.wait),a
+	jr bubble_step_skip2
+bubble_step_skip:
+	ld (ix+bubble.wait),002h
+bubble_step_skip2:
+	ld a,(ix+bubble.frame)
+	ld e,(ix+bubble.pos_y)
+	ld d,(ix+bubble.pos_x)
 	ld hl,00800h
 	rlca
 	rlca
 	rlca
 	or a
-	jr z,step_ix_skip3
+	jr z,bubble_step_skip3
 	add a,0d0h
 	ld h,a
 	ld l,018h
-step_ix_skip3:
+bubble_step_skip3:
 	ld a,(vram_page)
 	rlca
 	rlca
@@ -1904,11 +1906,11 @@ step_ix_skip3:
 	or 002h
 	ld bc,00808h
 	jp hmmm
-step_ix_skip4:
-	dec (ix+003h)
+bubble_step_skip4:
+	dec (ix+bubble.wait)
 	ret nz
-	ld (ix+003h),002h
-	dec (ix+001h)
+	ld (ix+bubble.wait),002h
+	dec (ix+bubble.rest)
 	ret
 ; AD5Ah. DISKVE points here while the game uses the disk, so a disk error runs
 ; disk_err_handler in place of the "Abort, Retry" prompt.

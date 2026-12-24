@@ -809,7 +809,7 @@ freq_sounded:        equ 0xCB77  ; one sound per roll of the digits
 heli_shot_on:        equ 0xCB78  ; scene 09h: the helicopter's fire is on the screen
 heli_shot_y:         equ 0xCB79
 heli_shot_x:         equ 0xCB7A
-heli_shot_step:      equ 0xCB7B  ; index into heli_shot_path. heli_shot_hits drops a guard at 4, 0Ah, and 11h
+heli_shot_step:      equ 0xCB7B  ; index into heli_shot_path. heli_shot_kills drops a guard at 4, 0Ah, and 11h
 heli_shot_wait:      equ 0xCB7C
 call_song_on:        equ 0xCB7D  ; the call has its own song. The area's comes back after a pause
 heli_scene_ready:    equ 0xCB7E  ; scene 09h, who is in place: bit 0 Snake, bit 1 Holly, bits 2 to 4 the guards
@@ -988,3 +988,19 @@ burst_a_y:           equ 0xE1FC  ; the first blast
 burst_a_x:           equ 0xE1FD
 burst_b_y:           equ 0xE1FE  ; the second, two frames behind
 burst_b_x:           equ 0xE1FF
+
+; The E0xxh page: swamp bubbles, the guards of scene 9 and the refuse.
+bubbles:             equ 0xE000  ; 8 of struct bubble, in the swamp of the Zanzibar rear
+scene_guard_1:       equ 0xE050  ; scene 9, the three guards the helicopter shoots: struct walker
+scene_guard_2:       equ 0xE054
+scene_guard_3:       equ 0xE058
+trash_on:            equ 0xE060  ; the piece of refuse in the B2 refuse room
+trash_step:          equ 0xE061  ; 0 falls, 1 is pushed, 2 goes into the pit, 3 waits
+trash_y_frac:        equ 0xE062
+trash_y:             equ 0xE063
+trash_x_frac:        equ 0xE064
+trash_x:             equ 0xE065
+trash_dy:            equ 0xE066  ; word
+trash_dx:            equ 0xE068  ; word
+trash_wait_left:     equ 0xE06A
+trash_color:         equ 0xE06B

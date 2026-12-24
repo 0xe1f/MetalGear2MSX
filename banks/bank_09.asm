@@ -1945,16 +1945,16 @@ copy_62:
 	ld e,l
 	ld bc,0c062h
 	jp hmmm
-; ADFEh. Copies three records from E050h and the pattern blocks into DAA0h.
-pat_dc:
+; ADFEh. Draws the three guards and loads their colors.
+scene_guards_draw:
 	ld bc,sprite_attr+028h
-	ld hl,0e050h
+	ld hl,scene_guard_1
 	call walker_draw_record
 	ld bc,sprite_attr+038h
-	ld hl,0e054h
+	ld hl,scene_guard_2
 	call walker_draw_record
 	ld bc,sprite_attr+048h
-	ld hl,0e058h
+	ld hl,scene_guard_3
 	call walker_draw_record
 	ld de,bank_08.list_ba97
 	ld hl,sprite_color+0a0h
@@ -2373,12 +2373,12 @@ paint_99:
 	jp rect
 list_44:
 	defb 027h,057h,02ch,039h,0e0h,0ffh
-; B153h. Counts scene_wait down, then rebuilds the E080h rows and copies the block back.
+; B153h. Counts scene_wait down, then rebuilds the pos_log rows and copies the block back.
 h7_2:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call row_80
+	call pos_log_line
 	call back_44
 	call blit_0c_09
 	jr inc_7
@@ -2564,8 +2564,9 @@ dec_e4:
 	ret nz
 	call stub_05
 	jp bgm_facility
-; B2D4h. Writes sixteen triples at E080h, stepping the first byte by 2 from 8Fh.
-row_80:
+; B2D4h. Fills pos_log with a straight way up to the door, 2 pixels a step from Y 8Fh at
+; X 50h, so that the one behind Snake comes in along it.
+pos_log_line:
 	ld hl,pos_log
 	ld b,010h
 	ld a,08fh
@@ -2646,14 +2647,14 @@ inc_9:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B357h. Clears heli_scene_ready, stores 2 at follower_c, and aims the E050h record.
+; B357h. Clears heli_scene_ready, stores 2 at follower_c, and aims the scene_guard_1 record.
 h9_3:
 	xor a
 	ld (heli_scene_ready),a
 	inc a
 	inc a
 	ld (follower_c),a
-	call load_50
+	call scene_guards_load
 	call aim_db
 	jr inc_9
 ; B368h. follower_c+follower.pos_y against 58h and follower_c+follower.pos_x against 60h pick follower_c+follower.dir.
@@ -2677,23 +2678,24 @@ eq_58:
 lo_db:
 	ld (follower_c+follower.dir),a
 	ret
-; B389h. Copies the twelve-byte record to E050h and draws it.
-load_50:
-	ld de,0e050h
-	ld hl,rec_50
+; B389h. The first guard starts at the bottom edge (Y BFh, X 50h). The other two wait
+; with Y 0 until the one before is up.
+scene_guards_load:
+	ld de,scene_guard_1
+	ld hl,scene_guards_start
 	ld bc,0000ch
 	ldir
-	jp pat_dc
-rec_50:
+	jp scene_guards_draw
+scene_guards_start:
 	defb 0bfh,050h,000h,001h,000h,050h,000h,001h,000h,050h,000h,001h
 ; B3A3h. Steps the four gates. heli_scene_ready of 1Fh stores 20h at scene_wait.
 h9_4:
-	call step_58
-	call hold_1
-	call hold_2
-	call hold_3
-	call hold_4
-	call pat_dc
+	call scene_snake_to_place
+	call scene_holly_to_place
+	call scene_guard_1_run
+	call scene_guard_2_run
+	call scene_guard_3_run
+	call scene_guards_draw
 	ld a,(heli_scene_ready)
 	and 01fh
 	cp 01fh
@@ -2701,8 +2703,8 @@ h9_4:
 	ld hl,scene_wait
 	ld (hl),020h
 	jr inc_9
-; B3C4h. Every fourth tick walks pos_y toward 58h and pos_x toward 50h.
-step_58:
+; B3C4h. Snake walks to (58h, 50h) and faces down. heli_scene_ready bit 0.
+scene_snake_to_place:
 	ld a,(heli_scene_ready)
 	rra
 	ret c
@@ -2761,8 +2763,8 @@ got_50:
 	ld a,001h
 	ld (step_frame),a
 	ret
-; B436h. heli_scene_ready bit 1 returns. Otherwise it clamps follower_c+follower.pos_y to 58h and follower_c+follower.pos_x to 60h.
-hold_1:
+; B436h. Holly walks to (58h, 60h) and faces down. Bit 1.
+scene_holly_to_place:
 	ld a,(heli_scene_ready)
 	bit 1,a
 	ret nz
@@ -2812,120 +2814,122 @@ lo_61:
 	cp 061h
 	ret nc
 	jr set_60
-; B48Fh. heli_scene_ready bit 2 returns. It steps the E050h record toward 80h, 34h.
-hold_2:
+; B48Fh. The first guard runs up to Y 80h, left to X 34h, and up to Y 58h, facing right.
+; At Y 80h he lets the second one in. Bit 2.
+scene_guard_1_run:
 	ld a,(heli_scene_ready)
 	bit 2,a
 	ret nz
-	ld ix,0e050h
-	call call_fa
-	ld a,(0e050h)
+	ld ix,scene_guard_1
+	call walker_step_09
+	ld a,(scene_guard_1)
 	cp 080h
 	jr z,x_80
 	jr c,x_80
 	ret
 x_80:
-	ld a,(0e051h)
+	ld a,(scene_guard_1+walker.pos_x)
 	cp 050h
 	jr nz,y_34
 	ld a,080h
-	ld (0e050h),a
+	ld (scene_guard_1),a
 	ld a,003h
-	ld (0e053h),a
+	ld (scene_guard_1+walker.facing),a
 	ld a,0bfh
-	ld (0e054h),a
+	ld (scene_guard_2),a
 y_34:
-	ld a,(0e051h)
+	ld a,(scene_guard_1+walker.pos_x)
 	cp 034h
 	jr z,set_34
 	jr c,set_34
 	ret
 set_34:
 	ld a,034h
-	ld (0e051h),a
+	ld (scene_guard_1+walker.pos_x),a
 	ld a,001h
-	ld (0e053h),a
-	ld a,(0e050h)
+	ld (scene_guard_1+walker.facing),a
+	ld a,(scene_guard_1)
 	cp 058h
 	ret nc
 	ld a,058h
-	ld (0e050h),a
+	ld (scene_guard_1),a
 	ld a,004h
-	ld (0e053h),a
+	ld (scene_guard_1+walker.facing),a
 	ld hl,heli_scene_ready
 	set 2,(hl)
 	ret
-; B4E6h. Pages bank 0C at 6000h, calls bank_0c.add_ks, and returns through bank 09.
-call_fa:
+; B4E6h. Pages bank 0C at 6000h, calls bank_0c.walker_step, and returns through bank 09.
+walker_step_09:
 	call page_6000_0c
-	call bank_0c.add_ks
+	call bank_0c.walker_step
 	jp after_123_a000_09
-; B4EFh. heli_scene_ready bit 3 returns. It steps the E054h record toward Y 88h.
-hold_3:
+; B4EFh. The second runs up to Y 70h, right to X 88h, and up to Y 58h, facing left. At Y
+; 70h he lets the third one in. Bit 3.
+scene_guard_2_run:
 	ld a,(heli_scene_ready)
 	bit 3,a
 	ret nz
-	ld a,(0e054h)
+	ld a,(scene_guard_2)
 	or a
 	ret z
-	ld ix,0e054h
-	call call_fa
-	ld a,(0e054h)
+	ld ix,scene_guard_2
+	call walker_step_09
+	ld a,(scene_guard_2)
 	cp 070h
 	jr z,x_70
 	jr c,x_70
 	ret
 x_70:
-	ld a,(0e055h)
+	ld a,(scene_guard_2+walker.pos_x)
 	cp 050h
 	jr nz,y_88
 	ld a,070h
-	ld (0e054h),a
+	ld (scene_guard_2),a
 	ld a,004h
-	ld (0e057h),a
+	ld (scene_guard_2+walker.facing),a
 	ld a,0bfh
-	ld (0e058h),a
+	ld (scene_guard_3),a
 y_88:
-	ld a,(0e055h)
+	ld a,(scene_guard_2+walker.pos_x)
 	cp 088h
 	jr nc,set_88
 	ret
 set_88:
 	ld a,088h
-	ld (0e055h),a
+	ld (scene_guard_2+walker.pos_x),a
 	ld a,001h
-	ld (0e057h),a
-	ld a,(0e054h)
+	ld (scene_guard_2+walker.facing),a
+	ld a,(scene_guard_2)
 	cp 058h
 	ret nc
 	ld a,058h
-	ld (0e054h),a
+	ld (scene_guard_2),a
 	ld a,003h
-	ld (0e057h),a
+	ld (scene_guard_2+walker.facing),a
 	ld hl,heli_scene_ready
 	set 3,(hl)
 	ret
-; B549h. heli_scene_ready bit 4 returns. E058h below 91h stores 90h and sets the bit.
-hold_4:
+; B549h. The third runs up to Y 90h. Bit 4.
+scene_guard_3_run:
 	ld a,(heli_scene_ready)
 	bit 4,a
 	ret nz
-	ld a,(0e058h)
+	ld a,(scene_guard_3)
 	or a
 	ret z
-	ld ix,0e058h
-	call call_fa
-	ld a,(0e058h)
+	ld ix,scene_guard_3
+	call walker_step_09
+	ld a,(scene_guard_3)
 	cp 091h
 	ret nc
 	ld a,090h
-	ld (0e058h),a
+	ld (scene_guard_3),a
 	ld hl,heli_scene_ready
 	set 4,(hl)
 	ret
 ; B56Ch. Counts scene_wait down, then clears heli_shot_step and stores 1 at heli_shot_wait.
 h9_5:
-	call pat_dc
+	call scene_guards_draw
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
@@ -2936,10 +2940,10 @@ h9_5:
 	jp inc_9
 ; B57Fh. heli_shot_on clear fills DC10h with E0h and jumps to 6AEEh.
 h9_6:
-	call pat_dc
+	call scene_guards_draw
 	call heli_shot_tick_09
 	call heli_shot_draw_09
-	call heli_shot_hits
+	call heli_shot_kills
 	ld a,(heli_shot_on)
 	or a
 	ret nz
@@ -2951,17 +2955,17 @@ h9_6:
 	ld (follower_c+follower.dir),a
 	call inc_9
 	jp stub_91
-; B5A5h. heli_shot_step of 4, 0Ah, or 11h clears E050h, E058h, or E054h
-; and plays sfx_knockout.
-heli_shot_hits:
+; B5A5h. The helicopter's fire reaches guard 1 at step 4, guard 3 at 0Ah, and guard 2 at
+; 11h. He is gone, with sfx_knockout.
+heli_shot_kills:
 	ld a,(heli_shot_step)
-	ld hl,0e050h
+	ld hl,scene_guard_1
 	cp 004h
 	jr z,clr_sl
-	ld hl,0e058h
+	ld hl,scene_guard_3
 	cp 00ah
 	jr z,clr_sl
-	ld hl,0e054h
+	ld hl,scene_guard_2
 	cp 011h
 	ret nz
 clr_sl:

@@ -4745,13 +4745,13 @@ no_rec:
 	ld hl,beam_step
 	ld (hl),0ffh
 	ret
-; 7FA0h. Toggles ix+2, then adds the ks_t pair for ix+3 onto the kind and the state.
-add_ks:
-	call flip_2
+; 7FA0h. Moves the walker at IX 2 pixels the way it faces, and flips its foot.
+walker_step:
+	call walker_step_frame
 	ld a,(ix+003h)
 	dec a
 	add a,a
-	ld hl,ks_t
+	ld hl,walker_steps
 	call add_hl_a
 	ld a,(hl)
 	add a,(ix+000h)
@@ -4761,10 +4761,10 @@ add_ks:
 	add a,(ix+001h)
 	ld (ix+001h),a
 	ret
-ks_t:
+walker_steps:
 	defb 0feh, 000h, 002h, 000h, 000h, 0feh, 000h, 002h
-; 7FC6h. Returns when tick bit 0 is set. Otherwise toggles ix+2.
-flip_2:
+; 7FC6h. Every other frame, the other foot.
+walker_step_frame:
 	ld a,(tick)
 	rra
 	ret c

@@ -3547,7 +3547,7 @@ rebuild_go:
 	call page_a000_0a
 	call bank_0a.area_flags
 	call after_123_a000_06
-	call bank_06.slots_8
+	call bank_06.bubbles_init
 	call page_a000_0b
 	call bank_0b.take_cc
 	call page_123
