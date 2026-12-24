@@ -1,9 +1,9 @@
 ; Pair 30/31 at 8000h / A000h. page_pair_30 maps it (fixed addresses read from banks 1-3 and bank 09).
-; The whole pair is one event database: trigger lists (match_5, take_rec), roll tables (rec_roll), the flag-to-script table find_24 searches, and the dialogue scripts they point at.
+; The whole pair is one event database: trigger lists (record_match, take_rec), roll tables (rec_roll), the flag-to-script table script_mark_find searches, and the dialogue scripts they point at.
 ; Text grammar (fill_text_box and text_letter in bank 01; the pair 32/33 texts use the same one):
 ; An optional type byte below 4 starts a text (type_fast, type_slow, or none for medium). The next byte is the speaker (speaker_holly and the other ids in banks/font.inc). The other bytes are the dialogue font, and text "..." emits them, kanji included. Inside a script those speaker ids print the name from table_b3fa. What the box controls do is commented on their definitions.
 
-; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table walk_8000 indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists walk_30 runs; 800Ch is the table of 24h script words find_24 searches; 800Eh is a trigger list word_800e returns; 8010h, 8012h and 8014h are the trigger lists seq_pick runs; 8016h is the script rows_09 hands to bank 09.
+; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table slot_records_walk indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists calls_find runs; 800Ch is the table of 24h script words script_mark_find searches; 800Eh is a trigger list calls_screen_find returns; 8010h, 8012h and 8014h are the trigger lists boss_call_start runs; 8016h is the script rows_09 hands to bank 09.
 slots_8000:
 	defw lists_8037
 	defw recs_8452
@@ -25,7 +25,7 @@ text_8018:
 	defb newline
 	text "オウトウねがいます。。。" ; Please respond...
 	defb end_delay
-; 8037h. Eight words, one trigger list per index. walk_8000 picks one with lookup_word.
+; 8037h. Eight words, one trigger list per index. slot_records_walk picks one with lookup_word.
 ; The index is the codec_slot of the dialled frequency: 0 is 140.85 (Campbell), 3 is 140.15 (Holly).
 lists_8037:
 	defw recs_8047
@@ -36,7 +36,7 @@ lists_8037:
 	defw recs_81ca
 	defw recs_8296
 	defw recs_82a9
-; 8047h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8047h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8047:
 	defb 002h,story_big_boss_beaten,story_freq_campbell_24,000h	; script
 	defw text_9636
@@ -71,7 +71,7 @@ recs_8047:
 	defb 000h,001h		; no flags, roll table
 	defw roll_83d4
 	defb 0ffh
-; 80AFh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 80AFh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_80af:
 	defb 002h,story_big_boss_alive,story_has_spray,000h	; script
 	defw text_95e9
@@ -104,7 +104,7 @@ recs_80af:
 	defb 001h,story_entered_1f,001h	; roll table
 	defw roll_841c
 	defb 0ffh
-; 8112h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8112h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8112:
 	defb 002h,story_at_hamsters,story_hamsters_left,000h	; script
 	defw text_a38e
@@ -121,7 +121,7 @@ recs_8112:
 	defb 002h,story_names_untold,story_petro_called,000h	; script
 	defw text_9fc3
 	defb 0ffh
-; 813Fh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 813Fh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_813f:
 	defb 002h,story_holly_heard,story_holly_captive,000h	; script
 	defw text_88e1
@@ -148,7 +148,7 @@ recs_813f:
 	defb 002h,story_in_zanzibar,story_big_boss_alive,001h	; roll table
 	defw roll_8396
 	defb 0ffh
-; 8188h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8188h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8188:
 	defb 002h,story_big_boss_met,story_big_boss_alive,000h	; script
 	defw text_b5b9
@@ -171,7 +171,7 @@ recs_8188:
 	defb 082h,story_black_color_alive,story_black_color_met,003h,006h,000h	; at pager 03h screen 06h, script
 	defw text_ad09
 	defb 0ffh
-; 81CAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 81CAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_81ca:
 	defb 003h,story_petro_ahead,story_natasha_met,story_at_petro_fight,001h	; roll table
 	defw roll_844b
@@ -252,7 +252,7 @@ recs_81ca:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_aa77
 	defb 0ffh
-; 8296h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8296h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8296:
 	defb 002h,story_natasha_clue_due,story_told_marv_czech,000h	; script
 	defw text_a4b3
@@ -261,10 +261,10 @@ recs_8296:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_a51e
 	defb 0ffh
-; 82A9h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 82A9h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_82a9:
 	defb 0ffh
-; 82AAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 82AAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_82aa:
 	defb 083h,story_grey_fox_met,story_grey_fox_alive,story_fox_call_due,012h,002h,000h	; at pager 12h screen 02h, script
 	defw text_b346
@@ -392,7 +392,7 @@ roll_844b:
 	defb 002h				; 2 entries
 	defw 00000h,text_acc8
 	defb 032h,064h
-; 8452h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8452h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8452:
 	defb 000h,000h		; no flags, script
 	defw text_b7b6
@@ -411,7 +411,7 @@ recs_8452:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_b883
 	defb 0ffh
-; 847Ah. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 847Ah. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_847a:
 	defb 000h,000h		; no flags, script
 	defw text_bb3c
@@ -426,7 +426,7 @@ recs_847a:
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_bd04
 	defb 0ffh
-; 8498h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8498h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8498:
 	defb 000h,000h		; no flags, script
 	defw text_b957
@@ -439,7 +439,7 @@ recs_8498:
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_ba3d
 	defb 0ffh
-; 84B1h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 84B1h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_84b1:
 	defb 000h,000h		; no flags, script
 	defw bank_32_33.text_af42
@@ -466,7 +466,7 @@ recs_84b1:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw bank_32_33.text_b19d
 	defb 0ffh
-; 84EDh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 84EDh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_84ed:
 	defb 000h,000h		; no flags, script
 	defw text_bd33
@@ -481,7 +481,7 @@ recs_84ed:
 	defb 0feh,020h,000h			; counter 32, then the script
 	defw text_bdcb
 	defb 0ffh
-; 850Bh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 850Bh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_850b:
 	defb 000h,000h		; no flags, script
 	defw text_ba59
@@ -500,7 +500,7 @@ recs_850b:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_bb19
 	defb 0ffh
-; 8533h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8533h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8533:
 	defb 000h,000h		; no flags, script
 	defw text_bddf
@@ -509,7 +509,7 @@ recs_8533:
 	defb 0feh,001h,000h			; counter 1, then the script
 	defw text_be3e
 	defb 0ffh
-; 8542h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. match_5 and take_rec read it.
+; 8542h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
 recs_8542:
 	defb 000h,000h		; no flags, script
 	defw text_be4a
@@ -3220,7 +3220,7 @@ text_be5b:
 	defb newline
 	text "とおもってね" ; the two of you.
 	defb end_delay
-; BE76h. 36 words, the scripts find_24 looks up by word. 800Ch points at it.
+; BE76h. 36 words, the scripts script_mark_find looks up by word. 800Ch points at it.
 scripts_be76:
 	defw text_97c2
 	defw text_854c

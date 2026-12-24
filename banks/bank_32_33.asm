@@ -5,7 +5,7 @@
 ; str_XXXX   list_blit strings: tile ids, FEh new row, F8h escape, FFh end.
 ; lmmm_XXXX  list_lmmm lists: X, Y, tile ids, FEh then a new X, Y, FFh end.
 
-; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table blit_16 indexes by guard.route, 8004h a table blit_speaker indexes by A, 8006h and 8008h two texts (blit_two, blit_08), 800Ah a table blit_two and blit_c94 index by A.
+; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table touch_text_open indexes by guard.route, 8004h a table blit_speaker indexes by A, 8006h and 8008h two texts (pickup_text_draw, pickup_text_useless), 800Ah a table pickup_text_draw and caption_draw index by A.
 slots_8000:
 	defw table_877c
 	defw table_81e1

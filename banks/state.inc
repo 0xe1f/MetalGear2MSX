@@ -38,8 +38,8 @@ act_belt:            equ 016h
 act_span:            equ 00bh
 ; Hold_end: 4 steps of standing up after a crouch or a span, then 0.
 act_hold_end:        equ 005h
-; init_play stores this. step_48 runs the scripted entrance, and end_48
-; clears it. The zone 00 opening takes span_seq there. dbg_skip_opening set plays
+; init_play stores this. landing_run runs the scripted entrance, and landing_end
+; clears it. The zone 00 opening takes opening_call_start there. dbg_skip_opening set plays
 ; bgm_zanzibar instead. menu_allowed still allows a spawn while it is set.
 act_enter:           equ 019h
 ; collapse_fall stores this when the opened floor's inner box holds the player.

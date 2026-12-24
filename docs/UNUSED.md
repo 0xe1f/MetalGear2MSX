@@ -134,7 +134,7 @@ empty.
 ## Three pickups out of reach
 
 The B1 ration under the desk on Zanzibar 3F screen `12h`, and the B2 ration and the plastic explosives under the two
-trucks on Tower rear screen `08h`, cannot be taken. `add_43` refuses while `hidden` is set, and Snake is fully hidden
+trucks on Tower rear screen `08h`, cannot be taken. `snake_body_box` refuses while `hidden` is set, and Snake is fully hidden
 before he reaches them. See "Pins" in `docs/game-notes.md`. Harmless.
 
 ## Debug menu
@@ -155,7 +155,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `T` | `key_t_freeze` | `climate_freeze` |
 | `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
 | `^` (`=` on an international keyboard) | `key_caret` | clears `ending_block` (`D700h`-`D71Fh`) and sets `ending_on` (`CAAFh`) |
-| keypad `.` | `key_kp_dot` | `dbg_skip_opening` (`E257h`) = 1: `end_48` skips `span_seq` |
+| keypad `.` | `key_kp_dot` | `dbg_skip_opening` (`E257h`) = 1: `landing_end` skips `opening_call_start` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
 | `0`-`9`, `A`-`J` | `warp_key_go` | go to pager `00h`-`13h` |
 | keypad `2` `4` `6` `8` | `debug_warp` | step to the neighbouring cell |
@@ -165,7 +165,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `STOP`, `HOME` | `cursor_step` | a cursor moved by the arrows, with its Y and X |
 
 The live game still reads three of the flags: `CA3Ch` (`guard_sight`,
-`boss_dot`), `ending_on` (`page_seq` and others), and `dbg_skip_opening` (`end_48`). `clear_ca40`
+`boss_dot`), `ending_on` (`page_seq` and others), and `dbg_skip_opening` (`landing_end`). `play_ram_clear`
 starts at `CA40h`, so `CA3Ch`-`CA3Fh` are outside the area a new game clears.
 
 A warp puts Snake at cell (1,7), (1,5) for pager `07h`, or (1,6) for `0Fh`,
@@ -223,12 +223,12 @@ Each of these bytes is written but no instruction was found that acts on it.
 The search covered every operand in `CA00h`-`CBFFh`, `D400h`-`D4FFh` `D700h`-`D7FFh` and `DF00h`-`DFFFh` and the `inc l` / `inc hl`
 runs beside them.
 
-- `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
+- `CA02h`: `attract_keys` stores `40h` when a button starts the game, and END on
   the continue menu and the end of the ending clear bit 6. Nothing reads it.
 - `CA58h`: `idle_input` and `fn23` return when it is set. The only stores,
-  in `arm_idle`, `init_play`, and `clear_ca40`, are 0, so neither ever does.
+  in `arm_idle`, `init_play`, and `play_ram_clear`, are 0, so neither ever does.
 - `CAB4h`: `arm_b4` stores 1.
-- `CABFh`: `set_bf` stores 1 and has no caller. `gate_de` clears the byte with
+- `CABFh`: `set_bf` stores 1 and has no caller. `tap_code_tick` clears the byte with
   `tap_code_on`.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
   itself reads it.
@@ -355,7 +355,8 @@ variants of a routine the game does use.
   `grid_hmmm2_0_c0`).
 - Banks 01–03: the sound stubs `bgm_empty_8f`, `bgm_unused_6b`, `bgm_unused_6e`, `bgm_empty_75`,
   `snd_fade_f8`, `snd_fade_sfx`, `sfx_empty_5f`, and `bgm_empty_95`, plus `flip_follower_a`,
-  `flip_follower_b`, `try_nudge_alt`, and `probe_e4`.
+  `flip_follower_b`, `try_nudge_alt`, `probe_e4`, `map_fill_70`, `actor_neighbor`, and
+  `clear_this_page`.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
 - Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `load_cd`. Bank 0B:

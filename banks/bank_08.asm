@@ -133,7 +133,7 @@ page_flip_check:
 	ld (hl),a
 	ret
 ; A0FBh. Pager 3 or 4 selects one hidden-room byte at dark_3f_00 through dark_4f_0e.
-; A set byte wipes the playfield. Night vision uses colors_bccf and leaves
+; A set byte wipes the playfield. Night vision uses dark_screen_colors and leaves
 ; the map. 4F screen 05 is dark_4f_05, and that wipe is left as it is.
 ; Screen 0Eh then blits the 8 by 8 at (10h, 48h).
 screen_gate:
@@ -185,7 +185,7 @@ dark_screen_draw:
 	ld a,(equipped_item)
 	cp equip_night
 	jr nz,screen_gate_draw
-	jp colors_bccf
+	jp dark_screen_colors
 screen_gate_draw:
 	ld a,(vram_page)
 	push bc
@@ -363,7 +363,7 @@ snap_to_cell:
 	or 008h
 	ld (ix+actor.pos_x),a
 	ret
-; A2ACh. Sets use_map_copy, adds the word at HL to BC, calls 07F3Dh, and clears use_map_copy.
+; A2ACh. Sets use_map_copy, adds the word at HL to BC, calls map_blocked, and clears use_map_copy.
 probe_cell_08:
 	ld a,001h
 	ld (use_map_copy),a
@@ -1554,7 +1554,7 @@ hold_start:
 	ld a,(ix+actor.kind)
 	cp kind_pigeon
 	call nz,face_player
-	call blit_16
+	call touch_text_open
 hold_next:
 	ld hl,touch_talk_step
 	inc (hl)
@@ -2620,7 +2620,7 @@ camera_t20:
 	defb 01eh,089h,004h,006h,01eh,039h,004h,007h,003h,001h
 ; Screen 04h, cell (4,8), left onto screen 03h, cell (4,7). Y 7Eh. Looks down.
 	defb 07eh,020h,004h,008h,07eh,0a9h,004h,007h,002h,001h
-; BC53h. The truck ride. seq_id 6 runs this once a frame, from b06, in place
+; BC53h. The truck ride. seq_id 6 runs this once a frame, from play_truck_ride, in place
 ; of the live frame. cutscene_step advances the ride. While cutscene_on is
 ; set it draws the sprite pair and the lists with cutscene_draw.
 cutscene_tick:
@@ -2637,7 +2637,7 @@ cutscene_step:
 	defw cutscene_end
 ; BC76h. Step 0. Sets cutscene_y to FFh and landing_belt_due to 1, redraws the picture,
 ; draws the frame, and sets pos_y to A8h and pos_x to 60h. landing_belt_due stays set
-; for the whole ride, because b06 does not run the belt handler. The first
+; for the whole ride, because play_truck_ride does not run the belt handler. The first
 ; live frame after the ride clears it and scans. A8h is below room 32's
 ; belt, whose Y1 is 9Bh.
 cutscene_init:
@@ -2646,11 +2646,11 @@ cutscene_init:
 	ld hl,landing_belt_due
 	ld (hl),001h
 	call screen_off
-	call draw_7118_08
+	call truck_tiles_load_08
 	call clear_sprites
 	call clear_sat
-	call map_08
-	call colors_08
+	call truck_inside_draw_08
+	call truck_colors_08
 	ld hl,00000h
 	ld d,h
 	ld e,l
@@ -2890,7 +2890,7 @@ cutscene_sprite_x:
 	ld c,a
 	call put_edc
 	jp put_edc
-; BE35h. Blits list_ba97, list_baa4, list_bab2 and list_bab5 to the tables at DB00h to DB30h, then again to DB40h to DB70h with call 08DE8h.
+; BE35h. Blits list_ba97, list_baa4, list_bab2 and list_bab5 to the tables at DB00h to DB30h, then again to DB40h to DB70h with call unpack_08_08.
 cutscene_lists:
 	ld de,list_ba97
 	ld hl,sprite_color+0100h
@@ -2916,7 +2916,7 @@ cutscene_lists:
 	ld de,list_bab5
 	ld hl,sprite_color+0170h
 	jp unpack_08_08
-; BE7Dh. Coarse slope to an angle. delta_xy indexes it with |dy|'s top
+; BE7Dh. Coarse slope to an angle. aim_angle indexes it with |dy|'s top
 ; nibble in the high nibble and |dx|>>4 in the low. 0 is horizontal and
 ; 40h would be straight up or down. Bank 08 is at A000h when it is read.
 aim_slope:

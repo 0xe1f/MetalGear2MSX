@@ -3,8 +3,8 @@
 
 ; A000h. landing_step selects one of eight steps. act_enter runs this.
 ; The zone 00 opening caught steps 4 to 7: op_2 walks pos_x down to 8Ah,
-; floor_8a waits 40h steps, and end_48 returns control.
-step_48:
+; floor_8a waits 40h steps, and landing_end returns control.
+landing_run:
 	ld a,(landing_step)
 	call dispatch_a
 	defw landing_fade_start
@@ -14,7 +14,7 @@ step_48:
 	defw op_2
 	defw floor_8a
 	defw tick_22
-	defw end_48
+	defw landing_end
 ; A016h. Clears opening_colors, calls fade_in_begin_0b with HL = bank_0e.opening_pal_up and C = 4, and advances landing_step.
 landing_fade_start:
 	xor a
@@ -140,12 +140,12 @@ tick_22:
 	jp nz,call_mark_blink_0b
 	call inc_48
 	jp stop_call_0b
-; A0EDh. dbg_skip_opening set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets gait_wait to 2, and clears those three. The zone 00 opening took the span_seq path.
-end_48:
+; A0EDh. dbg_skip_opening set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls opening_call_start, sets gait_wait to 2, and clears those three. The zone 00 opening took the opening_call_start path.
+landing_end:
 	ld a,(dbg_skip_opening)
 	or a
 	jr nz,end_ba
-	call span_seq
+	call opening_call_start
 	ld a,002h
 	ld (gait_wait),a
 	xor a
@@ -211,7 +211,7 @@ not_6:
 	pop bc
 	pop de
 	pop hl
-	call grid_62b1
+	call hollow_wall_cells_put
 	call plastics_put_back
 	jp explosions_put_back
 ; A167h. Walks hollow_walls. Carry when the pager, the screen, and the point in DE sit in a record. gfx_id 26h ignores bit 7 of the screen byte. A is byte 6 and HL is the following word. DE and BC come back as that rectangle divided by 8.
@@ -396,7 +396,7 @@ id_eq:
 	inc hl
 	ld h,(hl)
 	ld l,a
-	call grid_62b1
+	call hollow_wall_cells_put
 rec_bn:
 	pop hl
 	ld a,009h
@@ -458,7 +458,7 @@ pusher_init:
 	ld a,0a8h
 	ld (pusher_x),a
 	call pusher_sprites
-	call pat_t
+	call grinder_turn
 	ld hl,cell_map+6*018h+6
 	call pusher_pipes_open
 	ld hl,cell_map+7*018h+6
@@ -482,7 +482,7 @@ pusher_tick:
 	ret z
 	call pusher_run
 	call pusher_sprites
-	call pat_t
+	call grinder_turn
 	call trash_new
 	ld a,(trash_on)
 	or a
@@ -555,7 +555,7 @@ pusher_draw:
 	ld (hl),0a8h
 ea_ok:
 	xor a
-	call pat_a
+	call grinder_draw
 ; A446h. One sprite at the top and eight below it, then their colors.
 pusher_sprites:
 	call pusher_sprites_top
@@ -609,17 +609,17 @@ row_i:
 	pop bc
 	djnz row_i
 	ret
-; A497h. The low bits of tick select one of the four pattern words.
-pat_t:
+; A497h. The grinder in the pit turns: another of its four pictures every second frame.
+grinder_turn:
 	ld a,(tick)
 	rra
 	and 003h
-; A49Dh. A selects one word of pat_w, then jumps to 714Fh.
-pat_a:
-	ld hl,pat_w
+; A49Dh. A selects one word of grinder_grids, then jumps to 714Fh.
+grinder_draw:
+	ld hl,grinder_grids
 	call lookup_word
-	jp grid_1068
-pat_w:
+	jp grinder_grid_draw
+grinder_grids:
 	defw 0a3c2h
 	defw 0a3d6h
 	defw 0a3eah
@@ -1525,7 +1525,7 @@ remote_turn:
 	ld a,b
 	ld (ix+remote.dir),a
 	ld hl,bank_06.remote_off
-	call copy4_a_0b
+	call shot_speed_set_0b
 	ld a,001h
 	ld (remote_steered),a
 	ret
@@ -1606,7 +1606,7 @@ mouse_turn_to:
 	ld a,b
 	inc a
 	ld hl,bank_06.mouse_off
-	jp copy4_a_0b
+	jp shot_speed_set_0b
 mouse_turn_shifts:
 	defw 00000h
 	defw 00000h
@@ -1770,7 +1770,7 @@ throw_start:
 	inc a
 	ld (weapon_used),a
 	ld hl,bank_06.thrown_off
-	jp place_dir_0b
+	jp shot_place_0b
 ; AC8Bh. The gas grenade, the same way. Refused where Metal Gear is, and there is only
 ; one gas cloud at a time.
 use_gas:
@@ -1800,7 +1800,7 @@ grenade_speed:
 	ld hl,grenade_speeds
 thrown_speed:
 	push hl
-	call ix_6
+	call shot_speed_ptr
 	pop hl
 	ld a,(dir)
 	dec a
@@ -2000,7 +2000,7 @@ camo_mat_place:
 	or a
 	jr nz,camo_mat_place_skip
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,camo_mat_place_skip
 	ld b,004h
@@ -2135,7 +2135,7 @@ camo_mat_on_screen_skip:
 ; AF20h. Carry when a wall is under any of eight points of the mat.
 camo_on_wall:
 	call camo_mat_pos
-	call blocked_hl_0b
+	call tile_blocked_0b
 	ret c
 	call camo_on_wall_row
 	ret c
@@ -2145,7 +2145,7 @@ camo_on_wall:
 	ld a,h
 	add a,00fh
 	ld h,a
-	call blocked_hl_0b
+	call tile_blocked_0b
 	ret c
 ; AF37h. Three points, 8 apart in Y.
 camo_on_wall_row:
@@ -2155,7 +2155,7 @@ camo_on_wall_loop:
 	add a,008h
 	ld l,a
 	push bc
-	call blocked_hl_0b
+	call tile_blocked_0b
 	pop bc
 	ret c
 	djnz camo_on_wall_loop
@@ -2229,14 +2229,14 @@ camo_mat_tick_skip3:
 	ld (expose),a
 	ret
 ; AFC3h. Z when Snake is in the kind of place the mat lies in. B is that place: 3
-; in_car, 2 near_id, 4 gfx_id, 1 none of them.
+; in_car, 2 in_truck, 4 gfx_id, 1 none of them.
 camo_mat_class:
 	ld b,003h
 	ld a,(in_car)
 	or a
 	jr nz,camo_mat_class_skip
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,camo_mat_class_skip
 	ld b,004h
@@ -2876,14 +2876,14 @@ plastic_place_cell:
 	ld (ix+laid.cell1),a
 	ld (ix+laid.timer),040h
 	ret
-; B41Bh. Its kind of place: 3 an elevator car, 2 near_id, 4 a room, 1 the map.
+; B41Bh. Its kind of place: 3 an elevator car, 2 in_truck, 4 a room, 1 the map.
 plastic_class_put:
 	ld b,003h
 	ld a,(in_car)
 	or a
 	jr nz,plastic_class_put_end
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,plastic_class_put_end
 	ld b,004h
@@ -3019,7 +3019,7 @@ plastic_class:
 	or a
 	jr nz,plastic_class_cmp
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,plastic_class_cmp
 	ld b,004h
@@ -3181,7 +3181,7 @@ mine_place:
 	or a
 	jr nz,mine_place_put
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,mine_place_put
 	dec b
@@ -3224,7 +3224,7 @@ mine_new_step:
 	inc (ix+laid.state)
 	ret
 ; B67Dh. follow_mode minus 1 selects the sprite copy. The second and third entries are the same.
-go_a0:
+follow_sprites_send:
 	ld a,(follow_mode)
 	dec a
 	call dispatch_a
@@ -3687,27 +3687,28 @@ gas_plume_color:
 	ld bc,0000fh
 	ldir
 	ret
-; B9C1h. story_petro_called, which mark_petro_called sets, clears tap_code_on and CABFh. gfx_id 2Ah on screen 0 with no edge sets tap_code_on and jumps to sfx_tap_code. Any other case clears tap_code_on and jumps to snd_stop_sfx when it was set.
-gate_de:
+; B9C1h. The tapping on the wall of room 2Ah, on screen 0, until Petrovich has been
+; called.
+tap_code_tick:
 	ld a,(story_flags+(story_petro_called>>3))
 	bit 7-(story_petro_called&7),a
-	jr nz,set_bf_skip
+	jr nz,tap_code_never
 	ld a,(edge_id)
 	or a
-	jr nz,gate_de_skip
+	jr nz,tap_code_stop
 	ld a,(gfx_id)
 	cp 02ah
-	jr nz,gate_de_skip
+	jr nz,tap_code_stop
 	ld a,(screen_id)
 	or a
-	jr nz,gate_de_skip
+	jr nz,tap_code_stop
 	ld hl,tap_code_on
 	ld a,(hl)
 	or a
 	ret nz
 	ld (hl),001h
 	jp sfx_tap_code
-gate_de_skip:
+tap_code_stop:
 	ld hl,tap_code_on
 	ld a,(hl)
 	or a
@@ -3722,48 +3723,46 @@ set_bf:
 	ld hl,0cabfh
 	ld (hl),001h
 	ret
-set_bf_skip:
+tap_code_never:
 	xor a
 	ld (tap_code_on),a
 	ld (0cabfh),a
 	ret
-; BA03h. HL enters at probe_tiles. act_span returns clear. act_crouch
-; runs pg_rng and then off_path. The box runs pg_rng and pg6_rng, then
-; off_path. The bucket runs pg6_rng, then off_path. Any other state
-; returns clear, so a standing walk is not tested. Carry blocks the step.
-scan_ed:
+; BA03h. Whether the ground ahead stops Snake: low places for the crawl, the box and the
+; bucket. probe_tiles has the tiles. Carry blocks the step.
+step_blocked:
 	ld hl,probe_tiles
 	ld a,(player_state)
 	cp act_crouch
-	jr z,scan_ed_skip2
+	jr z,step_blocked_crawl
 	cp act_span
-	jr z,scan_ed_clear
+	jr z,step_blocked_no
 	ld a,(pager_index)
 	cp zone_zanzibar_b2
-	jr nz,scan_ed_skip
+	jr nz,step_blocked_go
 	ld a,(screen_id)
 	cp 010h
-	jr z,scan_ed_clear
-scan_ed_skip:
+	jr z,step_blocked_no
+step_blocked_go:
 	ld a,(equipped_item)
 	cp equip_box
-	jr z,scan_ed_skip3
+	jr z,step_blocked_box
 	cp equip_bucket
-	jr z,scan_ed_skip4
-scan_ed_clear:
+	jr z,step_blocked_bucket
+step_blocked_no:
 	or a
 	ret
-scan_ed_skip2:
+step_blocked_crawl:
 	call rng_3
 	ret c
 	jr pg_rng_skip9
-scan_ed_skip3:
+step_blocked_box:
 	call rng_3
 	ret c
 	call pg6_w
 	ret c
 	jr pg_rng_skip9
-scan_ed_skip4:
+step_blocked_bucket:
 	call pg6_w
 	ret c
 	jr pg_rng_skip9
@@ -3774,7 +3773,7 @@ rng_3:
 	pop hl
 	ret
 ; BA48h. Three bytes at HL. Carry when one sits in the range for pager 1, 6, 7, or 0Ah.
-; Pager 7 carries on 96h-97h or 9Ch-A1h. scan_ed runs this before off_path
+; Pager 7 carries on 96h-97h or 9Ch-A1h. step_blocked runs this before off_path
 ; for a crouch or the box, so those doorway cells block both. The bucket skips it.
 pg_rng:
 	ld a,(pager_index)
@@ -3937,7 +3936,7 @@ pg6_rng_skip2:
 	or a
 	ret
 ; BB1Eh. tape_on clear returns. tape_step of 1 stores 1 at anthem_hold and jumps to sfx_switch, then to bgm_anthem_ripped or bgm_anthem from tape_uses. tape_step of 2 returns. Any other value calls snd_silence and increments tape_step.
-step_f1:
+tape_run:
 	ld hl,tape_on
 	ld a,(hl)
 	or a
@@ -3945,7 +3944,7 @@ step_f1:
 	inc hl
 	ld a,(hl)
 	dec a
-	jr z,inc_f2_skip
+	jr z,tape_run_song
 	dec a
 	ret z
 	call snd_silence
@@ -3954,7 +3953,7 @@ inc_f2:
 	ld hl,tape_step
 	inc (hl)
 	ret
-inc_f2_skip:
+tape_run_song:
 	call inc_f2
 	ld hl,anthem_hold
 	ld (hl),001h
@@ -4069,8 +4068,8 @@ xy_89:
 hud_equip_blank_0b:
 	ld hl,0d8a4h
 	jp hud_slot_blank_0b
-; BBFBh. Stores 1, 0, and 6 at owl_egg_state and sets story_has_owl_egg.
-arm_90:
+; BBFBh. Snake has the owl egg. It hatches after a while.
+owl_egg_start:
 	ld hl,owl_egg_state
 	ld (hl),001h
 	inc hl
@@ -4081,7 +4080,7 @@ arm_90:
 	set 7-(story_has_owl_egg&7),(hl)
 	ret
 ; BC0Ch. owl_egg_state clear returns. Otherwise owl_egg_state minus 1 selects one of five steps.
-go_90:
+owl_egg_tick:
 	ld a,(owl_egg_state)
 	or a
 	ret z
@@ -4189,8 +4188,8 @@ blit_91:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set wind_dir and smoke_pose of at least 2 draw the sprite.
-id_one:
+; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. snake_idle not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set wind_dir and smoke_pose of at least 2 draw the sprite.
+smoke_draw:
 	ld a,(player_state)
 	cp 006h
 	ret z
@@ -4202,7 +4201,7 @@ id_one:
 	jr z,hid_e0
 	cp act_death
 	jr nc,hid_e0
-	call free_6
+	call snake_idle
 	ret nc
 	ld a,(player_state)
 	cp 002h
@@ -4238,20 +4237,20 @@ hid_4:
 	ldi
 	ldi
 	ret
-; BD31h. Carry when moved is set and all six shots kinds are clear.
-free_6:
+; BD31h. Carry when Snake stands still and nothing he has shot or thrown is about.
+snake_idle:
 	ld a,(moved)
 	or a
 	ret z
 	ld hl,shots
 	ld de,00010h
 	ld b,006h
-free_6_loop:
+snake_idle_loop:
 	ld a,(hl)
 	or a
 	ret nz
 	add hl,de
-	djnz free_6_loop
+	djnz snake_idle_loop
 	scf
 	ret
 ; BD46h. Copies a 40h by 1 strip. org_61 chooses the source.

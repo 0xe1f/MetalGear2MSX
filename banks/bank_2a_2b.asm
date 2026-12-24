@@ -1,5 +1,5 @@
 ; Banks 2Ah and 2Bh at 8000h and A000h. page_pair_2a maps them. gfx20_map selects them for pager_index 05h to 07h and 11h.
-; Bank 2Bh also holds the stream hdr_be79 reads and the tile list draw_a34b draws.
+; Bank 2Bh also holds the stream grey_fox_talk_sprites_load reads and the tile list draw_a34b draws.
 
 ; 8000h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_8000:
@@ -2884,7 +2884,7 @@ tiles_3bpp_bdb9:
 	defb 000h,0f8h,0f8h,000h,0c8h,0f8h,010h,0f0h
 	defb 0f0h,000h,0f0h,0f0h,000h,0d0h,0b0h,000h
 ; BE79h. VRAM stream for unpack_vram[_hdr]: a control byte of 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_be79:
+sprites_grey_fox_talk:
 	defb 000h,0c0h,0ffh			; page 00h, VRAM FFC0h
 	defb 084h			; copy 4
 	defb 014h,018h,008h,004h

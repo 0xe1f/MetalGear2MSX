@@ -986,7 +986,7 @@ c_f0_skip:
 	ret nz
 	call pal_load_init
 	jp step_next
-; 87B1h. Step 3Eh. Only when bit 0 of tick is clear: raises E900h towards pal_white. When it matches it clears the sprites, calls rows_8098 and goes to the next step.
+; 87B1h. Step 3Eh. Only when bit 0 of tick is clear: raises E900h towards pal_white. When it matches it clears the sprites, calls metal_gear_picture_show and goes to the next step.
 intro_3e_fade_white:
 	ld a,(tick)
 	and 001h
@@ -995,7 +995,7 @@ intro_3e_fade_white:
 	call pal_step_up
 	ret nz
 	call clear_sprites
-	call rows_8098
+	call metal_gear_picture_show
 	jp step_next
 ; 87C7h. Step 3Fh. Only when the low 3 bits of tick are 0: lowers E900h towards pal_fade_d. When it matches it sets the delay to 100h.
 intro_3f_fade_back:
@@ -2380,7 +2380,7 @@ pal_fade_d:
 intro_lmmm_list:
 	defb 044h,050h,015h,019h,018h,00bh,017h,013h,0f0h,01ah,01ch,00fh,01dh
 	defb 00fh,018h,01eh,01dh,0feh,070h,060h,002h,00ah,00ah,001h,0ffh
-; 92D1h. Called by mode 0, step 0 (ca0). Blanks the screen, pages bank 38h in, loads the palette at AE95h, sets VDP register 7 to 0Fh, fills a box with hmmv, draws three glyph_run texts and a glyph list, pages bank 0Eh back and shows the screen. Sets logo_tick to 3Ch, CA13h to 31h and logo_done to 0.
+; 92D1h. Called by mode 0, step 0 (mode_logo). Blanks the screen, pages bank 38h in, loads the palette at AE95h, sets VDP register 7 to 0Fh, fills a box with hmmv, draws three glyph_run texts and a glyph list, pages bank 0Eh back and shows the screen. Sets logo_tick to 3Ch, CA13h to 31h and logo_done to 0.
 mode0_init:
 	call screen_off
 	call page_a000_38
@@ -2905,10 +2905,10 @@ ending_black:
 	ld hl,ending_pal_heli
 	call set_colors
 	call screen_on
-	call glyphs_26
-	call draw_e014
+	call ending_glyphs_load
+	call ending_letters_load
 	call draw_bf21_bf8b
-	call unpack_bb4a
+	call ending_heli_draw
 	call unpack_a188
 	ld hl,ending_wait
 	ld (hl),006h
@@ -3083,7 +3083,7 @@ set_gray_07:
 	ld d,a
 	ld a,007h
 	jp set_color
-; 9715h. Draws the sunset over the sea (grid_bbd5) with ending_pal_sunset, puts the scroll
+; 9715h. Draws the sunset over the sea (sunset_draw) with ending_pal_sunset, puts the scroll
 ; back to 0, starts bgm_staff_roll (song A3h), and sets far_heli_x to C0h.
 sunset_start:
 	call screen_off
@@ -3094,7 +3094,7 @@ sunset_start:
 	call clear_sprites
 	ld hl,bank_0e.ending_pal_sunset
 	call set_colors
-	call grid_bbd5
+	call sunset_draw
 	call screen_on
 	call bgm_staff_roll
 	ld a,0c0h
@@ -3235,7 +3235,7 @@ staff_start:
 	inc l
 	ld (hl),d
 	ld hl,bank_39_3a.staff_rows
-	call grid_f0
+	call staff_row_draw
 	jp ending_step_next
 ; 981Fh. The staff roll. Each pass copies the sunset to the page that is not shown, draws
 ; the text over it from staff_row_y lines further down, and shows that page. Every 16
@@ -3295,10 +3295,10 @@ staff_row_next:
 	ld de,00012h
 	add hl,de
 	ld (staff_row_ptr),hl
-	call cmp_39
+	call staff_row_last
 	jr z,staff_roll_end
 	ld hl,(staff_row_ptr)
-	jp grid_f0
+	jp staff_row_draw
 staff_roll_end:
 	ld hl,ending_wait
 	ld (hl),0ffh
@@ -3356,7 +3356,7 @@ msx_screen_load:
 	call hmmv
 	ld a,001h
 	ld (vram_page),a
-	call unpack_bc95
+	call msx_logo_draw
 	xor a
 	ld (vram_page),a
 	ret
@@ -3494,7 +3494,7 @@ cast_title:
 	ld hl,bank_36.cast_title_cells
 	ld de,07055h
 	ld bc,00204h
-	call grid_36_bc
+	call cast_cells_draw
 	call ending_step_next
 	jp bgm_cast
 ; 9A01h. Every 6 frames colour 7 goes one gray lighter, so CAST fades in. At 7 it holds for
@@ -3674,11 +3674,11 @@ cast_name_type:
 	inc l
 	ld d,(hl)
 	ld hl,(cast_name_ptr)
-	call grid_36
+	call cast_letter_draw
 	ld hl,(cast_name_ptr)
 	inc hl
 	inc hl
-	call byte_36
+	call cast_letter_step
 	cp 0ffh
 	jr z,cast_name_line_end
 	inc hl
@@ -3726,7 +3726,7 @@ cast_fade_out:
 	call lookup_word
 	ld c,001h
 	jp fade_out_begin
-; 9BA3h. Adds 1 to cast_id. Picture 0Ah calls draw_a34b and 7B40h. Picture 0Bh calls rows_8098_to with DE of 8000h.
+; 9BA3h. Adds 1 to cast_id. Picture 0Ah calls draw_a34b and 7B40h. Picture 0Bh calls metal_gear_picture_put with DE of 8000h.
 cast_next:
 	ld hl,cast_id
 	inc (hl)
@@ -3736,10 +3736,10 @@ cast_next:
 	cp 00ah
 	ret nz
 	call draw_a34b
-	jp d8_grid_0d
+	jp heli_picture_build_0d
 cast_next_11:
 	ld de,08000h
-	jp rows_8098_to
+	jp metal_gear_picture_put
 ; 9BBBh. Calls tick_0d and steps the fade to black. When fade_mode is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with clr_0d and shows the screen. Pictures before 0Ch clear ending_substep and start over. Picture 0Ch sets colour 7 to 0, clears cast_and_gray, draws the glyph list at BCDBh at 7458h and adds 1 to ending_substep.
 cast_swap:
 	call tick_0d
@@ -3771,7 +3771,7 @@ cast_and:
 	ld hl,bank_36.cast_and_cells
 	ld de,07458h
 	ld bc,00203h
-	call grid_36_bc
+	call cast_cells_draw
 	jp ending_substep_next
 ; 9C02h. Every 6 frames adds 1 to cast_and_gray and sets colour 7 to that grey. At 7 it calls cast_and_shown.
 cast_and_in:

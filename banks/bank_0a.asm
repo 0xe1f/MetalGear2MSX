@@ -4,7 +4,7 @@
 wind_select:
 	xor a
 	ld (wind_known),a
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,wind_north
 	ld a,(in_car)
@@ -66,7 +66,7 @@ wind_rooms:
 ; A067h. Once a frame: runs this screen's wind_kind. The wind holds still while a gas
 ; cloud is out.
 wind_tick:
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	ld a,(in_car)
@@ -284,8 +284,8 @@ icon_restore:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; A1C1h. Sets snake_egg_state to 1, snake_egg_wait to 0200h, and story_has_snake_egg.
-timer_7b_start:
+; A1C1h. Snake has the snake egg. It hatches after a while.
+snake_egg_start:
 	ld hl,snake_egg_state
 	ld (hl),001h
 	inc hl
@@ -296,14 +296,14 @@ timer_7b_start:
 	set 7-(story_has_snake_egg&7),(hl)
 	ret
 ; A1D2h. Returns when snake_egg_state is 0 or 3. State 1 counts the word snake_egg_wait down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to loose_snake_start.
-timer_7b_tick:
+snake_egg_tick:
 	ld a,(snake_egg_state)
 	or a
 	ret z
 	cp 003h
 	ret z
 	dec a
-	jr z,timer_7b_wait_2
+	jr z,snake_egg_tick_first
 	ld hl,(snake_egg_wait)
 	dec hl
 	ld (snake_egg_wait),hl
@@ -314,7 +314,7 @@ timer_7b_tick:
 	inc (hl)
 	call icon_0e_draw
 	jr loose_snake_start
-timer_7b_wait_2:
+snake_egg_tick_first:
 	ld hl,(snake_egg_wait)
 	dec hl
 	ld (snake_egg_wait),hl
@@ -1704,12 +1704,12 @@ scroll_apply_write:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Step 0. Clears cold_on and stub_ptr, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and bgm_metal_gear, then goes to the next step.
+; AAB8h. Step 0. Clears cold_on and song_due, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and bgm_metal_gear, then goes to the next step.
 scroll_00_start:
 	xor a
 	ld (cold_on),a
 	ld hl,00000h
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	ld hl,story_flags+(story_cold_cured>>3)
 	set 7-(story_cold_cured&7),(hl)
 	ld hl,story_flags+(story_cold_uncured>>3)
@@ -2392,14 +2392,14 @@ owned_scan:
 owned_clear:
 	ld (hl),000h
 	ret
-; B002h. Draws the tile list at 8044h from bank 32 with lmmm_32: the frame of the weapon menu.
+; B002h. Draws the tile list at 8044h from bank 32 with menu_list_draw: the frame of the weapon menu.
 weapon_frame_draw:
 	ld hl,bank_32_33.slots_8042+2
-	jp lmmm_32
+	jp menu_list_draw
 ; B008h. Draws the tile list at 804Ah from bank 32: the frame of the equipment menu.
 equip_frame_draw:
 	ld hl,bank_32_33.slots_8042+8
-	jp lmmm_32
+	jp menu_list_draw
 ; B00Eh. Walks the 0Dh weapon records at weapon_recs, 4 bytes each, with menu_id counting from 1. A record whose first byte is set goes to weapon_item_draw.
 weapon_items_draw:
 	ld ix,weapon_recs
@@ -3056,12 +3056,12 @@ weapon_apply:
 	call dispatch_a
 ; B492h. equipped_weapon 0 to 14. The loader in bank 2 for that weapon's graphics. The grenade and the gas share one.
 jt_weapon_gfx:
-	defw weapon_gfx_none,weapon_gfx_none,weapon_gfx_none,hdr_b030,weapon_gfx_none
-	defw raw_b078,raw_b159,hdr_b04a,hdr_b060,weapon_gfx_none
-	defw hdr_b030,raw_b1e6,room_0a,weapon_gfx_none,weapon_gfx_none
+	defw weapon_gfx_none,weapon_gfx_none,weapon_gfx_none,grenade_sprites_load,weapon_gfx_none
+	defw stinger_sprites_load,remote_sprites_load,plastic_sprites_load,mine_sprites_load,weapon_gfx_none
+	defw grenade_sprites_load,mouse_sprites_load,lighter_sprites_load,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, b3_arrival refuses 4 and up, near_id refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with bosses+020h+actor.state 0Dh refuses 9.
+; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, b3_arrival refuses 4 and up, in_truck refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with bosses+020h+actor.state 0Dh refuses 9.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
@@ -3078,7 +3078,7 @@ weapon_veto:
 	ld a,(in_car)
 	or a
 	jr nz,veto_a_5
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,veto_5_near
 	ld a,(tile_kind)
@@ -3182,7 +3182,7 @@ state_veto_5:
 	jr nz,state_allow
 	scf
 	ret
-; B57Bh. An F1 to F5 edge in the equipment menu. Same steps as weapon_confirm with the five equipment vetoes and equipped_item as the target, then active_1_gfx, meters_set, two_0a unless equipped_weapon is 0Ch, and menu_close.
+; B57Bh. An F1 to F5 edge in the equipment menu. Same steps as weapon_confirm with the five equipment vetoes and equipped_item as the target, then active_1_gfx, meters_set, shot_sprites_load_0a unless equipped_weapon is 0Ch, and menu_close.
 equip_confirm:
 	ld c,007h
 	call item_at_cursor
@@ -3208,7 +3208,7 @@ equip_confirm:
 	call meters_set
 	ld a,(equipped_weapon)
 	cp weapon_lighter
-	call nz,two_0a
+	call nz,shot_sprites_load_0a
 	ld a,(equipped_item)
 	jp menu_close
 ; B5C8h. Returns when player_state is 0Bh. Otherwise jumps to load_by_id.
@@ -3217,7 +3217,7 @@ load_handler:
 	cp 00bh
 	ret z
 	jp load_by_id
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, in_duct, in_car, near_id, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
+; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, in_duct, in_car, in_truck, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
 equip_veto:
 	ld a,(menu_item)
 	cp 009h
@@ -3244,7 +3244,7 @@ equip_veto_free:
 	ld a,(in_car)
 	or a
 	jp nz,refuse_2
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jp nz,refuse_2
 	ld a,(in_jungle)
@@ -3522,12 +3522,12 @@ meter_redraw:
 	call meter_frame
 	ld a,020h
 	jp rect_87
-; B7E8h. Pager 6 jumps to rect_c4_0a. Any other pager jumps to rect_54_0a.
+; B7E8h. Pager 6 jumps to oxygen_frame_draw_0a. Any other pager jumps to gas_frame_draw_0a.
 meter_frame:
 	ld a,(pager_index)
 	cp 006h
-	jp nz,rect_54_0a
-	jp rect_c4_0a
+	jp nz,gas_frame_draw_0a
+	jp oxygen_frame_draw_0a
 meters_item7:
 	ld a,(tile_kind)
 	cp 002h
@@ -3535,7 +3535,7 @@ meters_item7:
 	ld hl,player_oxygen_max
 	call meter_to_40
 	call clear_80c0
-	call rect_c4_0a
+	call oxygen_frame_draw_0a
 	call rect_87_c4
 	jp meter_c4
 meters_item7_a:
@@ -3576,7 +3576,7 @@ meters_item4:
 	ld hl,gas_left_max
 	call meter_to_40
 	call clear_80c0
-	call rect_54_0a
+	call gas_frame_draw_0a
 	call rect_87_54
 	jp meter_54
 meters_item4_a:
@@ -3598,11 +3598,11 @@ meters_item4_b:
 	call meter_to_20
 	call meter_redraw
 	jp meter_c4
-; B872h. equipped_item of 1 jumps to unpack_lists_e200.
+; B872h. equipped_item of 1 jumps to smoke_sprites_load.
 active_1_gfx:
 	ld a,(equipped_item)
 	cp equip_cigarettes
-	jp z,unpack_lists_e200
+	jp z,smoke_sprites_load
 	ret
 ; B87Bh. Stores menu_item at DE.
 item_store:
@@ -3661,7 +3661,7 @@ weapon_caption_text:
 	ld a,(menu_item)
 caption_blit:
 	ld hl,bank_32_33.slots_8042+4
-	jp blit_c94
+	jp caption_draw
 ; B8D5h. Item 7 only. Outlines the box at (70h, 94h), 44h by 20h, draws the two option texts and the marker.
 weapon_options_draw:
 	ld a,(menu_item)
@@ -3707,7 +3707,7 @@ equip_caption:
 equip_caption_text:
 	ld a,(menu_item)
 	ld hl,bank_32_33.slots_8042+6
-	jp blit_c94
+	jp caption_draw
 ; B934h. Ids 14h to 1Ch only. Copies the 8 by 8 block at (10h + 8 * (id - 14h), 0) to (3Ch, 94h).
 equip_mark_draw:
 	ld a,(menu_item)
@@ -3814,10 +3814,10 @@ digit_draw:
 	add a,008h
 	ld d,a
 	ret
-; B9C7h. Gets the glyph word for A from word_0a and draws it at DE with glyph_pair.
+; B9C7h. Gets the glyph word for A from digit_word_0a and draws it at DE with glyph_pair.
 digit_glyph:
 	push de
-	call word_0a
+	call digit_word_0a
 	call glyph_pair
 	pop de
 	ret
@@ -3844,8 +3844,8 @@ hud_weapon_draw:
 	or a
 	jr z,hud_equip_draw
 	dec a
-	ld hl,bank_38.words_a6af
-	call word_38
+	ld hl,bank_38.icon_places
+	call icon_place
 	call hud_weapon_blit
 	ld a,(equipped_weapon)
 	ld hl,weapon_recs
@@ -3862,8 +3862,8 @@ hud_equip_draw:
 	or a
 	ret z
 	dec a
-	ld hl,bank_38.words_a6af+28
-	call word_38
+	ld hl,bank_38.icon_places+28
+	call icon_place
 	call hud_equip_blit
 	ld a,(equipped_item)
 	ld de,0e0b8h

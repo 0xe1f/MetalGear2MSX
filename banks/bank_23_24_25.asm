@@ -1,5 +1,5 @@
 ; Banks 23h to 25h at 6000h, 8000h, and A000h. page_triplet_23 maps them together; page_pair_24 and page_a000_25 map the last two or one of them.
-; load_gfx scans gfx_heads for pager_index and screen_id and unpacks the VRAM streams its entry names (gfx_entries, gfx_stream_table) to FA00h and FF80h. The same bank holds the streams other code unpacks by address, the tile list draw_b809 draws, and the packed rows and header streams of bank 25h.
+; load_gfx scans gfx_heads for pager_index and screen_id and unpacks the VRAM streams its entry names (gfx_entries, gfx_stream_table) to FA00h and FF80h. The same bank holds the streams other code unpacks by address, the tile list elevator_tiles_load draws, and the packed rows and header streams of bank 25h.
 
 ; 6000h. One word per pager_index (20): a list of (screen_id, gfx_entries index) byte pairs, ended by FFh. load_gfx scans it for the current screen_id; with no match it uses stream 1.
 gfx_heads:
@@ -3493,7 +3493,7 @@ stream_95f2:
 	defb 002h,002h,088h,070h	; reverse 2 rows, tile 88h to 70h
 	defb 000h				; end
 ; 9638h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_9638:
+sprites_figure_store:
 	defb 086h			; copy 6
 	defb 000h,001h,003h,002h,001h,001h
 	defb 00bh,000h			; 11 x 00h
@@ -4963,7 +4963,7 @@ stream_9638:
 	defb 0e0h,070h,070h
 	defb 000h
 ; AF4Ch. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_af4c:
+sprites_explosion:
 	defb 000h,040h,0f9h			; page 00h, VRAM F940h
 	defb 005h,000h			; 5 x 00h
 	defb 08ah			; copy 10
@@ -5001,7 +5001,7 @@ stream_af4c:
 	defb 004h,000h,004h,000h,090h,040h
 	defb 000h
 ; B007h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b007:
+sprites_shot_sight:
 	defb 000h,0c0h,0f8h			; page 00h, VRAM F8C0h
 	defb 002h,0c0h			; 2 x C0h
 	defb 01eh,000h			; 30 x 00h
@@ -5012,7 +5012,7 @@ stream_b007:
 	defb 044h,084h,024h,010h,008h,0e5h,001h,007h
 	defb 000h
 ; B030h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b030:
+sprites_grenade:
 	defb 000h,000h,0f9h			; page 00h, VRAM F900h
 	defb 088h			; copy 8
 	defb 038h,028h,07ch,0c6h,09ah,086h,04ch,038h
@@ -5022,7 +5022,7 @@ stream_b030:
 	defb 018h,000h			; 24 x 00h
 	defb 000h
 ; B04Ah. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b04a:
+sprites_plastic:
 	defb 000h,000h,0f9h			; page 00h, VRAM F900h
 	defb 086h			; copy 6
 	defb 0ffh,0fdh,0fdh,0c3h,0bfh,0ffh
@@ -5032,7 +5032,7 @@ stream_b04a:
 	defb 01ah,000h			; 26 x 00h
 	defb 000h
 ; B060h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b060:
+sprites_mine:
 	defb 000h,000h,0f9h			; page 00h, VRAM F900h
 	defb 087h			; copy 7
 	defb 07eh,0e3h,0d9h,0e3h,0bfh,0e7h,07eh
@@ -5042,7 +5042,7 @@ stream_b060:
 	defb 019h,000h			; 25 x 00h
 	defb 000h
 ; B078h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b078:
+sprites_stinger:
 	defb 007h,000h			; 7 x 00h
 	defb 089h			; copy 9
 	defb 001h,003h,003h,007h,00fh,003h,002h,007h
@@ -5097,7 +5097,7 @@ stream_b078:
 	defb 080h
 	defb 000h
 ; B159h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b159:
+sprites_remote:
 	defb 002h,030h			; 2 x 30h
 	defb 082h			; copy 2
 	defb 010h,058h
@@ -5163,7 +5163,7 @@ stream_b159:
 	defb 00bh,000h			; 11 x 00h
 	defb 000h
 ; B1E6h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b1e6:
+sprites_mouse:
 	defb 08dh			; copy 13
 	defb 030h,068h,0cch,0f4h,0cch,0cch,0fch,058h
 	defb 030h,018h,018h,030h,060h
@@ -5274,7 +5274,7 @@ stream_b2d5:
 	defb 0fch,038h,000h
 	defb 000h
 ; B34Ah. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b34a:
+sprites_smoke:
 	defb 08ah			; copy 10
 	defb 020h,008h,050h,080h,060h,008h,008h,010h
 	defb 020h,010h
@@ -5309,7 +5309,7 @@ stream_b34a:
 	defb 018h,000h			; 24 x 00h
 	defb 000h
 ; B3A6h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b3a6:
+sprites_holly:
 	defb 003h,000h,0f4h			; page 03h, VRAM F400h
 	defb 0b3h			; copy 51
 	defb 003h,007h,00dh,009h,013h,00eh,007h,00ch
@@ -5524,7 +5524,7 @@ stream_b3a6:
 	defb 0fch,0f8h,000h,000h
 	defb 000h
 ; B7A1h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b7a1:
+sprites_bar_names:
 	defb 000h,0c0h,0f8h			; page 00h, VRAM F8C0h
 	defb 005h,000h			; 5 x 00h
 	defb 089h			; copy 9
@@ -5561,7 +5561,7 @@ stream_b7a1:
 	defb 000h
 	defb 000h
 ; B809h. Color-set table, 14 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_b809:
+color_sets_elevator:
 	defw colors_b825,colors_b826,colors_b82a,colors_b82c
 	defw colors_b82d,colors_b82f,colors_b833,colors_b835
 	defw colors_b837,colors_b839,colors_b83b,colors_b83d
@@ -5609,7 +5609,7 @@ colors_b83f:
 colors_b843:
 	defb 035h,06ah
 ; B845h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_b845:
+tile_list_elevator:
 	defb 011h,000h,040h			; 17 tiles, 1 bitplane, cell 2/0
 	defw tiles_1bpp_b8b4
 	defb 04ah,001h,032h			; 10 tiles, 2 bitplanes, cell 1/18
@@ -5957,7 +5957,7 @@ interior_stream:
 	defb 082h			; copy 2
 	defb 044h,000h
 	defb 000h
-; BF3Eh. 34 entries of 2 bytes (two tile numbers). draw_floor adds 3 to elev_floor and draws entry (elev_floor + 3) as a 1 by 2 grid at (58h, 20h).
+; BF3Eh. 34 entries of 2 bytes (two tile numbers). elev_floor_draw adds 3 to elev_floor and draws entry (elev_floor + 3) as a 1 by 2 grid at (58h, 20h).
 grid_list_bf3e:
 	defb 08eh,087h			; entry 00h
 	defb 08eh,086h			; entry 01h

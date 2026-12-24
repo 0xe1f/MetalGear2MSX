@@ -12,7 +12,7 @@ slot_heads:
 slots_pager_00:
 	defw color_sets_6112
 	defw tile_list_702d,tile_list_705b,tile_list_7098,tile_list_70cb
-	defw tile_list_70f9,0,tile_list_7118,tile_list_7146
+	defw tile_list_70f9,0,tile_list_truck,tile_list_7146
 ; 603Ah. Slot head for pager_index 01h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_01:
 	defw color_sets_619a
@@ -1809,7 +1809,7 @@ tile_list_70f9:
 	defw tiles_3bpp_98ab
 	defb 0ffh
 ; 7118h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_7118:
+tile_list_truck:
 	defb 043h,013h,001h			; 3 tiles, 2 bitplanes, cell 0/1
 	defw tiles_2bpp_9b33
 	defb 043h,012h,004h			; 3 tiles, 2 bitplanes, cell 0/4

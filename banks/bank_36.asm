@@ -1540,8 +1540,8 @@ tiles_3bpp_b742:
 	defb 083h,000h,0e7h,000h,000h,0d9h,0c6h,088h			; tile 2Ah
 	defb 066h,008h,000h,0ffh,035h,080h,03dh,000h
 	defb 000h,07eh,0b0h,084h,07bh,000h,000h,02ch
-; BB4Ah. Stream for unpack: 139 bytes that expand to 176 bytes at E900h, the 0Bh by 10h cell list unpack_bb4a draws at (40h, 41h). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_bb4a:
+; BB4Ah. Stream for unpack: 139 bytes that expand to 176 bytes at E900h, the 0Bh by 10h cell list ending_heli_draw draws at (40h, 41h). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+ending_heli_stream:
 	defb 007h,000h			; 7 x 00h
 	defb 081h			; copy 1
 	defb 043h
@@ -1583,8 +1583,8 @@ stream_bb4a:
 	defb 013h,000h,000h,040h
 	defb 009h,000h			; 9 x 00h
 	defb 000h				; end
-; BBD5h. 12 by 16 cell codes. grid_bbd5 draws them at (40h, 38h) with grid_copy.
-grid_bbd5:
+; BBD5h. 12 by 16 cell codes. sunset_cells draws them at (40h, 38h) with grid_copy.
+sunset_cells:
 	defb 00bh,00ch,0a0h,017h,0a1h,0a2h,0a3h,0a4h,01dh,01eh,0a8h,00dh,0a9h,0aah,0abh,00eh
 	defb 080h,081h,082h,083h,00fh,074h,076h,077h,078h,079h,090h,091h,018h,019h,01ah,01bh
 	defb 084h,085h,086h,087h,01ch,097h,098h,099h,09ah,09bh,06ah,06bh,06ch,06dh,06eh,06fh
@@ -1597,8 +1597,8 @@ grid_bbd5:
 	defb 015h,016h,02fh,030h,031h,0a5h,0a6h,023h,032h,033h,034h,035h,037h,039h,024h,03ch
 	defb 0ach,0adh,0aeh,0afh,041h,0b0h,03dh,03eh,03fh,040h,0b1h,0b2h,0b3h,0b4h,0b5h,0b6h
 	defb 0b7h,0b8h,0b9h,0bah,0bbh,075h,063h,064h,065h,09eh,09fh,0bch,0bdh,0beh,0bfh,0c0h
-; BC95h. Stream for unpack: 62 bytes that expand to 60 bytes at E900h, the 5 by 0Ch cell list unpack_bc95 draws at (50h, 50h). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_bc95:
+; BC95h. Stream for unpack: 62 bytes that expand to 60 bytes at E900h, the 5 by 0Ch cell list msx_logo_draw draws at (50h, 50h). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+msx_logo_stream:
 	defb 0bch			; copy 60
 	defb 0c2h,0cch,0cdh,0ceh,0cfh,0d0h,0d1h,0d1h
 	defb 0d2h,0d3h,0d4h,0c2h,0c2h,0d5h,0d6h,0d7h
@@ -1682,7 +1682,7 @@ cast_name_campbell:
 	defb 003h,004h,008h
 	defb 009h,00ah,008h
 	defb 00bh,00ah,0ffh			; end
-; BD80h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. cast_name_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position. No traced table points at this list.
+; BD80h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. cast_name_type draws one record at a time with cast_letter_draw (a 2 by 1 grid) and adds the step to its X position. No traced table points at this list.
 unrefd_bd80:
 	defb 00ch,00dh,008h
 	defb 018h,019h,008h

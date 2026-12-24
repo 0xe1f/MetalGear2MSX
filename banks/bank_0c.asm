@@ -457,7 +457,7 @@ menu_load_done:
 checkpoint_restore:
 	ld a,(vram_page)
 	push af
-	ld hl,area_stub
+	ld hl,area_song
 	ld bc,026deh
 	call fill_byte
 	pop af
@@ -1499,9 +1499,9 @@ mannequin_trio_rec:
 	add a,b
 	ld hl,bank_38.mannequin_guard_trios
 	jp add_hl_a
-; 6AB3h. In the truck with near_id 0Dh: three guards wait in the back.
+; 6AB3h. In the truck with in_truck 0Dh: three guards wait in the back.
 truck_guards_load:
-	ld a,(near_id)
+	ld a,(in_truck)
 	cp 00dh
 	ret nz
 	ld hl,bank_38.spawn_list_truck
@@ -2430,7 +2430,7 @@ corner_nw:
 	defb 0c4h, 017h, 018h, 006h, 0c4h, 01dh, 006h, 012h
 corner_se:
 	defb 0e4h, 049h, 018h, 006h, 0f6h, 037h, 006h, 012h
-; 705Ah. Snake's dot. State 11h returns. near_id keeps the saved point,
+; 705Ah. Snake's dot. State 11h returns. in_truck keeps the saved point,
 ; which is where he stood outside the truck. Otherwise pos_y and pos_x
 ; are stored. The dot is red, only while bit 2 of tick is set, and
 ; edge_id leaves it off. dot_clear copies 2 by 1 back from the other page.
@@ -2438,7 +2438,7 @@ plot_snake:
 	ld a,(player_state)
 	cp 011h
 	ret z
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	jr nz,plot_snake_go
 	ld a,(pos_y)
@@ -2469,12 +2469,12 @@ radar_dot_clear:
 	ld bc,00201h
 	jp radar_restore
 ; 70A0h. The CE00h actors inside the nine screens. Fast pigeons, kind 18h,
-; and naval mines are not dots. kind_guard_4f02 is not a dot while natasha_away is set. near_id cuts the walk from 24 slots to 20.
+; and naval mines are not dots. kind_guard_4f02 is not a dot while natasha_away is set. in_truck cuts the walk from 24 slots to 20.
 ; On the zone map place must be 0. In a gfx_id room it must be 1,
 ; and kind_guard_4f08 is left out of those rooms, except gfx_id 18h.
 plot_near:
 	ld ix,actors
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	ld b,018h
 	jr z,plot_near_loop

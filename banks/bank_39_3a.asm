@@ -1,6 +1,6 @@
-; Banks 39h and 3Ah at 8000h and A000h. page_pair_39 maps them; page_a000_3a maps bank 3Ah alone (gfx_bank3a, list_b58b).
+; Banks 39h and 3Ah at 8000h and A000h. page_pair_39 maps them; page_a000_3a maps bank 3Ah alone (gfx_bank3a, start_emblem_load).
 ; Bank 39h opens with the elevators bank 07 copies to cars and the line and cell tables it reads, then 40h-byte picture rows that run on into bank 3Ah.
-; Bank 3Ah then holds the cell strips, the 1bpp glyphs, a VRAM stream with its f800rec list, and the draw_list color sets, tile list and tiles of list_b58b.
+; Bank 3Ah then holds the cell strips, the 1bpp glyphs, a VRAM stream with its f800rec list, and the draw_list color sets, tile list and tiles of start_emblem_load.
 
 ; 8000h. The ten elevators at the start, struct car. cars_load copies them.
 cars_start:
@@ -30,8 +30,8 @@ lift_sign_tiles:
 	defb 0e0h,0e1h,0e6h,0e2h
 	defb 0e0h,0e1h,0e7h,0e2h
 	defb 0e0h,0e1h,0e1h,0e8h
-; 8098h. Raw 4bpp picture rows, 40h bytes per row, A8h rows. rows_8098 copies them to VRAM at 0820h, stepping the destination by 80h.
-pic_8098:
+; 8098h. Raw 4bpp picture rows, 40h bytes per row, A8h rows. metal_gear_picture_show copies them to VRAM at 0820h, stepping the destination by 80h.
+pic_metal_gear:
 	defb 000h,034h,044h,043h,033h,033h,033h,033h,032h,032h,044h,044h,040h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,002h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,020h,000h,000h,000h,000h,000h,000h
@@ -704,7 +704,7 @@ pic_8098:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-; AA98h. 85 strips of 12h cell codes. staff_row_next steps staff_row_ptr through them 12h at a time; grid_f0 draws each one as a 1 by 12h grid at (0, F0h), and cmp_39 stops at the FFh that ends the list.
+; AA98h. 85 strips of 12h cell codes. staff_row_next steps staff_row_ptr through them 12h at a time; staff_row_draw draws each one as a 1 by 12h grid at (0, F0h), and staff_row_last stops at the FFh that ends the list.
 staff_rows:
 	defb 000h,000h,000h,000h,000h,000h,01dh,01eh,00bh,010h,010h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
@@ -792,8 +792,8 @@ staff_rows:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 0ffh
-; B093h. 38 1bpp glyphs of 8 bytes. glyphs_26 draws them with glyph_run.
-glyphs_b093:
+; B093h. 38 1bpp glyphs of 8 bytes. ending_glyphs_load draws them with glyph_run.
+glyphs_ending:
 	defb %00000000			; glyph 00h
 	defb %00000000
 	defb %00000000
@@ -1320,7 +1320,7 @@ stream_b1c3:
 	defb 002h,004h,0a8h,0d0h	; reverse 4 rows, tile A8h to D0h
 	defb 000h				; end
 ; B567h. Color-set table, 8 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_b567:
+color_sets_start_emblem:
 	defw colors_b577
 	defw colors_b57b
 	defw colors_b57d
@@ -1354,7 +1354,7 @@ colors_b587:
 colors_b589:
 	defb 096h,07fh
 ; B58Bh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_b58b:
+tile_list_start_emblem:
 	defb 002h,000h,001h			; 2 tiles, 1 bitplane, cell 0/1
 	defw tiles_1bpp_b5d7
 	defb 004h,001h,003h			; 4 tiles, 1 bitplane, cell 0/3

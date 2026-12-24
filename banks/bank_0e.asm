@@ -1731,7 +1731,7 @@ ultrabox_one_beaten:
 	ld (ix+actor.timer),00ch
 	ld (ix+actor.frame),080h
 	ld (ix+actor.move),000h
-	call unpack_fe00_0e
+	call boss_burst_load_0e
 	call ultrabox_next
 	call ultrabox_count
 	dec c
@@ -1997,7 +1997,7 @@ raise_alert_song:
 raise_alert_camera:
 	call bgm_spotted_sensor
 	jr alert_start
-; B176h. A beam or the sonar comes in here (go_8e): song 8Eh has been played.
+; B176h. A beam or the sonar comes in here (alert_by_sensor): song 8Eh has been played.
 alert_tail:
 	ld a,(gfx_id)
 	and a
@@ -2009,10 +2009,10 @@ alert_tail_way:
 alert_start:
 	call actors_alert
 	xor a
-	ld (stub_hold),a
+	ld (song_wait),a
 	ld h,a
 	ld l,a
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	ld (alert_losses),a
 	ld a,(guards_here)
 	ld (alert_guards),a
@@ -2469,7 +2469,7 @@ light_switches:
 	defb 003h, 0ffh, 044h, 087h, 002h
 	defb 004h, 00eh, 064h, 010h, 004h
 	defb 0ffh
-; B4B9h. Arms the sonar for this screen. A room, a hotspot, an alarm
+; B4B9h. Arms the sonar for this screen. A room, a truck, an alarm
 ; already up, or the binoculars leave it off. sonar_rooms is zone, screen,
 ; Y, X. A match saves the background, draws the first square, and plays
 ; sfx_sonar.
@@ -2479,7 +2479,7 @@ sonar_arm:
 	ld a,(gfx_id)
 	or a
 	ret nz
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	ld a,(phase)
@@ -2571,7 +2571,7 @@ sonar_backup_size:
 	ld d,h
 	ld e,l
 	jp hmmm_to_other
-; B558h. One frame of the sonar. A room, a hotspot, or the B2 refuse bar at
+; B558h. One frame of the sonar. A room, a truck, or the B2 refuse bar at
 ; pusher_on returns. sonar_on clear returns. sonar_save set recopies the
 ; background. Binoculars leave the square where it is. A catch counts
 ; sonar_delay down and then raises the alarm.
@@ -2579,7 +2579,7 @@ sonar_tick:
 	ld a,(gfx_id)
 	or a
 	ret nz
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	ld a,(pusher_on)
@@ -2604,7 +2604,7 @@ sonar_resave:
 	ld (hl),000h
 	jr sonar_backup
 ; B58Ah. At 0 the square is wiped at radius 30h, the ping is disarmed,
-; and go_8e_0e plays song 8Eh and enters alert_tail. That tail stores
+; and alert_by_sensor_0e plays song 8Eh and enters alert_tail. That tail stores
 ; phase_alert except on its lock list. Tower rear screen 09 is not on
 ; the list.
 sonar_alarm:
@@ -2617,7 +2617,7 @@ sonar_alarm:
 	xor a
 	ld (sonar_hit),a
 	ld (sonar_on),a
-	call go_8e_0e
+	call alert_by_sensor_0e
 	jp load_gfx_0e
 ; B5A3h. State 0 draws a larger square every two frames. Past 30h the
 ; state advances and the radius returns to 4. State 1 wipes the same way.
@@ -2830,7 +2830,7 @@ beam_arm:
 	cp 003h
 	ret nz
 beam_arm_go:
-	call rec_0e
+	call beam_load_0e
 	ld hl,story_flags+(story_at_beams>>3)
 	set 7-(story_at_beams&7),(hl)
 	jr beam_draw
@@ -2923,7 +2923,7 @@ beam_tick:
 	ld hl,beam_pats
 	call add_hl_a
 	ld a,(hl)
-	call rec_ad
+	call beam_fill_0e
 	jp beam_draw
 ; B78Ch. Next of the four pattern ids.
 beam_cycle:
@@ -3010,7 +3010,7 @@ beam_actor_box:
 	ld c,010h
 	jr beam_box
 ; B80Ch. Player box is pos_x+6, pos_y, 0Ch by 18h. Crouch does not
-; shrink it. A hit calls go_8e_0e, which plays song 8Eh and enters
+; shrink it. A hit calls alert_by_sensor_0e, which plays song 8Eh and enters
 ; alert_tail, and does not return. beam_box overlaps (E, D) size
 ; (C, B) with the slot's own rectangle, not the saved stroke.
 beam_player:
@@ -3048,7 +3048,7 @@ beam_box:
 	ld a,h
 	cp d
 	ret c
-	call go_8e_0e
+	call alert_by_sensor_0e
 	jp load_gfx_0e
 ; B842h. The sight sector for this frame. kind_camera reads camera_sectors, kind_child
 ; returns FFh (guard_sight rejects it), kind_sauna_man reads sauna_man_sectors, kind_guard_sleep reads
@@ -3299,7 +3299,7 @@ place_test_snake:
 	and a
 	ld c,001h
 	jr nz,place_test_same
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	ld c,002h
 	jr nz,place_test_same

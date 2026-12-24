@@ -896,7 +896,7 @@ face_tile_lists:
 	defw tile_list_939b			; Natasha
 	defw tile_list_93cb			; Big Boss
 	defw tile_list_93a6			; the pilot
-; 93FDh. One 6 by 4 cell grid per portrait, in the same order. grid_93fd draws it.
+; 93FDh. One 6 by 4 cell grid per portrait, in the same order. face_put draws it.
 face_grids:
 	defw face_grid_9415			; SNAKE
 	defw face_grid_9445			; Campbell

@@ -1,5 +1,5 @@
 ; Banks 3Eh and 3Fh at 8000h and A000h. page_pair_3e maps them; page_a000_3f maps bank 3Fh alone.
-; prologue_load copies 70h rows of 50h bytes from 8000h to VRAM (rows_80). 70h * 50h bytes run from the start of bank 3Eh to A2FFh, so bank 3Eh is raw 4bpp rows and bank 3Fh continues them.
+; prologue_load copies 70h rows of 50h bytes from 8000h to VRAM (picture_rows_put). 70h * 50h bytes run from the start of bank 3Eh to A2FFh, so bank 3Eh is raw 4bpp rows and bank 3Fh continues them.
 ; 8000h. Raw 4bpp picture rows, 80 bytes (160 pixels) per row, one palette index per nibble (high nibble left).
 prologue_belt_rows:
 	defb 012h,011h,000h,001h,067h,006h,066h,066h,077h,036h,001h,066h,077h,066h,066h,066h
@@ -516,7 +516,7 @@ prologue_belt_rows:
 	defb 0aah,0aah,0aah,0aah,09dh,0aah,090h,082h,011h,010h,000h,011h,022h,022h,022h,022h
 
 ; A000h. Bank 3Fh. page_a000_3f maps this window alone; bank 3Eh above is what the pair maps at 8000h.
-; A000h. The last raw rows (4bpp, one palette index per nibble) of the picture that rows_80 copies from 8000h to VRAM in prologue_load.
+; A000h. The last raw rows (4bpp, one palette index per nibble) of the picture that picture_rows_put copies from 8000h to VRAM in prologue_load.
 prologue_belt_rows_tail:
 	defb 026h,066h,066h,066h,066h,066h,066h,067h,071h,011h,011h,012h,022h,022h,023h,022h
 	defb 023h,033h,022h,022h,022h,022h,021h,000h,011h,000h,000h,000h,006h,011h,042h,020h
@@ -1285,7 +1285,7 @@ add_de_a_3f:
 	ret nc
 	inc d
 	ret
-; B94Dh. Keypad . stores 1 at dbg_skip_opening. end_48 in bank 0B then skips span_seq and starts bgm_zanzibar.
+; B94Dh. Keypad . stores 1 at dbg_skip_opening. landing_end in bank 0B then skips opening_call_start and starts bgm_zanzibar.
 key_kp_dot:
 	ld a,00ah
 	call SNSMAT

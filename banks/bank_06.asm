@@ -205,7 +205,7 @@ floor_sound_tick:
 	ld a,(in_car)
 	or a
 	ret nz
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	call loud_floor
@@ -644,7 +644,7 @@ discard_start:
 ; Tower stands still once story_box_call_due is set, and the ones on Tower floor 1 until
 ; the crevasse is crossed.
 belts_draw:
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	ld a,(phase)
@@ -1691,7 +1691,7 @@ tower_gate_gone:
 	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	ret nc
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	ld a,(gfx_id)
@@ -2960,7 +2960,7 @@ tap_room_elev:
 ; B404h. Its car: list 8, called to floor 1.
 tap_room_car:
 	defb 008h,000h,007h,001h,001h,001h,001h,000h
-; B40Ch. One word per area_music value. list_go walks the list for the theme to resume.
+; B40Ch. One word per area_music value. area_song_list walks the list for the theme to resume.
 ; A list is a run of pagers, FEh, and the routine that starts their theme, as often as needed. FFh and
 ; one more routine end it, for every pager not named.
 theme_lists:
@@ -3301,7 +3301,7 @@ zone_pins:
 	defw zone_pins_00,zone_pins_01,zone_pins_02,zone_pins_03,zone_pins_04,zone_pins_05,zone_pins_06,zone_pins_07
 	defw zone_pins_08,zone_pins_09,zone_pins_0a,zone_pins_0b,zone_pins_0c,zone_pins_0d,zone_pins_0e,zone_pins_0e
 	defw zone_pins_0e,zone_pins_11,zone_pins_12,zone_pins_13
-; B6FFh. The pins inside the trucks, by near_id, from 1.
+; B6FFh. The pins inside the trucks, by in_truck, from 1.
 near_pins:
 	defw near_pins_01,near_pins_02,near_pins_03,near_pins_04
 	defw near_pins_05,near_pins_06,near_pins_07,near_pins_08,near_pins_09,near_pins_0a,near_pins_0b,near_pins_0c
@@ -3697,7 +3697,7 @@ stair_pins:
 	defb 051h, pin_ammo, 001h, 070h, 068h
 	defb 080h, pin_ammo, 002h, 078h, 048h
 	defb 0ffh
-; The truck doors of each zone: screen, near_id, Y, and X.
+; The truck doors of each zone: screen, in_truck, Y, and X.
 truck_door_lists:
 	defw truck_doors_00,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_07
 	defw truck_doors_08,truck_doors_09,truck_doors_0a,truck_doors_0b,truck_doors_0b,truck_doors_0b,truck_doors_0b,truck_doors_0b
@@ -3888,7 +3888,7 @@ thrown_off:
 ; BEBCh. dy, dx pairs per dir, for the robot mouse.
 mouse_off:
 	defb 000h,0f8h,000h,000h,000h,008h,000h,000h,000h,000h,000h,0f8h,000h,000h,000h,008h
-; BECCh. dy, dx pairs per dir, for the remote missile (copy4_dir and copy4_a).
+; BECCh. dy, dx pairs per dir, for the remote missile (copy4_dir and shot_speed_set).
 remote_off:
 	defb 000h,0f8h,000h,000h,000h,008h,000h,000h,000h,000h,000h,0f8h,000h,000h,000h,008h
 ; BEDCh. The same, for the handgun shot.

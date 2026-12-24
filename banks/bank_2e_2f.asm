@@ -1,5 +1,5 @@
 ; Banks 2Eh and 2Fh at 8000h and A000h. page_pair_2e maps them; page_a000_2f maps bank 2Fh alone.
-; Fixed-address data of banks 1 to 3 and the map draw: tile lists and color sets for draw_a0, draw_e0, draw_60, and draw_00, the grids grid_copy and its variants copy, the digit glyph words of word_96ab, the glyph blocks of glyph_rows, the header streams and the unpack stream of draw_dd00.
+; Fixed-address data of banks 1 to 3 and the map draw: tile lists and color sets for draw_a0, draw_e0, draw_60, and draw_00, the grids grid_copy and its variants copy, the digit glyph words of digit_word, the glyph blocks of glyph_rows, the header streams and the unpack stream of truck_inside_draw.
 
 ; 8000h. Color-set table, 13 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
 color_sets_8000:
@@ -47,7 +47,7 @@ colors_8031:
 colors_8033:
 	defb 001h,045h,067h,0afh
 ; 8037h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_8037:
+tile_list_frame:
 	defb 005h,000h,081h			; 5 tiles, 1 bitplane, cell 4/1
 	defw tiles_1bpp_808d
 	defb 005h,001h,086h			; 5 tiles, 1 bitplane, cell 4/6
@@ -300,7 +300,7 @@ tiles_3bpp_85ad:
 	defb 0ffh,0e3h,0feh,07eh,0ffh,0fdh,0bdh,0f7h
 	defb 0feh,066h,0dbh,0feh,05ah,0e7h,0feh,066h
 ; 863Dh. Color-set table, 21 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_863d:
+color_sets_hud:
 	defw colors_8667,colors_8669,colors_866b,colors_866d
 	defw colors_866f,colors_8671,colors_8673,colors_8675
 	defw colors_8679,colors_867d,colors_8681,colors_8685
@@ -371,7 +371,7 @@ colors_869d:
 colors_869f:
 	defb 014h,05fh
 ; 86A1h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_86a1:
+tile_list_hud:
 	defb 070h,000h,001h			; 48 tiles, 2 bitplanes, cell 0/1
 	defw tiles_2bpp_8715
 	defb 042h,001h,033h			; 2 tiles, 2 bitplanes, cell 1/19
@@ -956,19 +956,19 @@ tiles_2bpp_964d:
 	defb 080h,0ffh,0aah,0d5h,07fh,07fh,042h,07fh			; tile 00h
 	defb 07eh,043h,07fh,07fh,07fh,060h,07fh,05fh
 ; 965Dh. Grid of 2 rows by 3 columns: one tile byte per cell, 6 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_965d:
+hud_life_cells:
 	defb 080h,0a0h,0a1h
 	defb 08bh,080h,080h
 ; 9663h. Grid of 2 rows by 2 columns: one tile byte per cell, 4 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_9663:
+o2_label_cells:
 	defb 080h,09fh
 	defb 08bh,080h
 ; 9667h. Grid of 2 rows by 8 columns: one tile byte per cell, 16 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_9667:
+hud_stripes_cells:
 	defb 081h,082h,082h,082h,082h,082h,082h,083h
 	defb 080h,080h,080h,080h,080h,09eh,0bfh,080h
 ; 9677h. Grid of 6 rows by 6 columns: one tile byte per cell, 36 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_9677:
+hud_box_cells:
 	defb 0bfh,084h,085h,085h,085h,085h
 	defb 0beh,087h,087h,087h,087h,088h
 	defb 086h,08ah,08ah,08ah,08ah,089h
@@ -976,14 +976,14 @@ grid_9677:
 	defb 0b7h,0b8h,0bbh,080h,080h,080h
 	defb 080h,080h,080h,080h,080h,080h
 ; 969Bh. Grid of 2 rows by 4 columns: one tile byte per cell, 8 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_969b:
+gas_mark_cells:
 	defb 08ch,08eh,090h,092h
 	defb 08dh,08fh,091h,093h
 ; 96A3h. Grid of 2 rows by 4 columns: one tile byte per cell, 8 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_96a3:
+call_mark_cells:
 	defb 094h,096h,098h,09ah
 	defb 095h,097h,099h,09bh
-; 96ABh. 10 words, one per digit: the low byte and the high byte are the source X of the two 8 by 8 halves word_96ab returns for glyph_pair.
+; 96ABh. 10 words, one per digit: the low byte and the high byte are the source X of the two 8 by 8 halves digit_word returns for glyph_pair.
 digit_glyph_words:
 	defb 040h,048h			; digit 0
 	defb 038h,060h			; digit 1
@@ -996,7 +996,7 @@ digit_glyph_words:
 	defb 018h,048h			; digit 8
 	defb 018h,060h			; digit 9
 ; 96BFh. Stream for unpack (to RAM): 00h ends it, below 80h runs (count, value), above 80h copies that many bytes.
-ram_stream_96bf:
+truck_map_stream:
 	defb 035h,000h			; 53 x 00h
 	defb 081h			; copy 1
 	defb 020h
@@ -2860,7 +2860,7 @@ glyphs_9e32:
 	defb %00000100
 	defb %00000000
 ; 9EA2h. Color-set table, 3 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_9ea2:
+color_sets_radio:
 	defw colors_9ea8,colors_9eaa,colors_9eae
 ; 9EA8h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
 colors_9ea8:
@@ -2872,7 +2872,7 @@ colors_9eaa:
 colors_9eae:
 	defb 067h,08fh,013h,05ah
 ; 9EB2h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_9eb2:
+tile_list_radio:
 	defb 01ch,000h,001h			; 28 tiles, 1 bitplane, cell 0/1
 	defw tiles_1bpp_9ed1
 	defb 04bh,000h,01dh			; 11 tiles, 2 bitplanes, cell 0/29
@@ -3164,7 +3164,7 @@ tiles_3bpp_a689:
 	defb 00ch,0f0h,0dah,0e4h,0f0h,01ah,0e4h,0f0h
 	defb 0fah,004h,000h,0fah,0fch,0f0h,0fah,00ch
 ; A719h. Grid of 19 rows by 8 columns: one tile byte per cell, 152 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_a719:
+radio_cells:
 	defb 000h,03eh,030h,000h,000h,000h,000h,000h
 	defb 000h,03fh,031h,000h,000h,000h,000h,000h
 	defb 000h,040h,032h,000h,000h,000h,000h,000h
@@ -3229,13 +3229,13 @@ grid_a809:
 grid_a80f:
 	defb 01bh,001h,002h,003h,004h,005h
 ; A815h. Grid of 1 row by 3 columns: one tile byte per cell, 3 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_a815:
+codec_send_on_cells:
 	defb 01fh,020h,021h
 ; A818h. Grid of 1 row by 3 columns: one tile byte per cell, 3 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
-grid_a818:
+codec_send_off_cells:
 	defb 025h,026h,027h
 ; A81Bh. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_a81b:
+sprites_blast:
 	defb 000h,0c0h,0fbh			; page 00h, VRAM FBC0h
 	defb 010h,000h			; 16 x 00h
 	defb 082h			; copy 2
@@ -3419,7 +3419,7 @@ stream_a81b:
 	defb 007h,000h			; 7 x 00h
 	defb 000h
 ; AAD9h. Color-set table, 3 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_aad9:
+color_sets_title:
 	defw colors_aadf,colors_aae3,colors_aae5
 ; AADFh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
 colors_aadf:
@@ -3431,7 +3431,7 @@ colors_aae3:
 colors_aae5:
 	defb 013h,046h
 ; AAE7h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_aae7:
+tile_list_title:
 	defb 002h,000h,001h			; 2 tiles, 1 bitplane, cell 0/1
 	defw tiles_1bpp_ab10
 	defb 04bh,000h,010h			; 11 tiles, 2 bitplanes, cell 0/16
@@ -4049,7 +4049,7 @@ tiles_3bpp_ba00:
 	defb 0fch,002h,077h,0fch,022h,077h,0dch,0bah
 	defb 0ffh,0dch,0deh,0ffh,000h,000h,0ffh,000h
 ; BD48h. Cell codes of the 0Ah by 1Bh title grid. blit_rows draws it.
-grid_bd48:
+title_cells:
 	defb 040h,041h,042h,043h,044h,045h,046h,047h,048h,010h,049h,000h,000h,04ah,04bh,04ch,04dh,016h,04eh,04fh,050h,051h,002h,052h,053h,054h,000h
 	defb 055h,056h,057h,058h,059h,05ah,05bh,05ch,030h,011h,05dh,000h,000h,05eh,05fh,060h,061h,017h,062h,063h,064h,065h,001h,066h,067h,068h,000h
 	defb 069h,06ah,06bh,06ch,06dh,06eh,06fh,07bh,07ch,07dh,07eh,012h,000h,070h,071h,072h,073h,018h,074h,075h,076h,077h,019h,078h,079h,07ah,000h
@@ -4061,7 +4061,7 @@ grid_bd48:
 	defb 08dh,09dh,08fh,09eh,09fh,092h,0a0h,0a1h,094h,0a2h,02fh,014h,08dh,09dh,08fh,0dch,0ddh,0deh,0dfh,0e0h,0e1h,027h,0e2h,0e3h,0e4h,0e5h,0e6h
 	defb 0a3h,0a4h,0a5h,0a6h,0a7h,0a8h,0a9h,0aah,0abh,0ach,0adh,015h,0a3h,0a4h,0e7h,0e8h,0e9h,0eah,0ebh,0ech,0abh,0edh,0eeh,0efh,0f0h,0f1h,0f2h
 ; BE56h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_be56:
+sprites_spray_flame:
 	defb 000h,000h,0f9h			; page 00h, VRAM F900h
 	defb 081h			; copy 1
 	defb 000h
@@ -4148,13 +4148,13 @@ stream_be56:
 	defb 0e4h
 	defb 005h,000h			; 5 x 00h
 	defb 000h
-; BF0Ah. f800rec list for unpack_12c: 4-byte records kind, count, idx_a, idx_b, ended by a kind of 0. walk_f800 runs it.
-f800_list_bf0a:
+; BF0Ah. f800rec list for big_boss_flame_load: 4-byte records kind, count, idx_a, idx_b, ended by a kind of 0. walk_f800 runs it.
+spray_flame_mirrors:
 	defb 001h,004h,020h,0e0h	; copy 4 rows, tile 20h to E0h
 	defb 002h,004h,030h,0f0h	; reverse 4 rows, tile 30h to F0h
 	defb 000h				; end
 ; BF13h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_bf13:
+sprites_lighter_flame:
 	defb 000h,080h,0f8h			; page 00h, VRAM F880h
 	defb 00dh,000h			; 13 x 00h
 	defb 002h,001h			; 2 x 01h

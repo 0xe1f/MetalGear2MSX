@@ -1,7 +1,7 @@
 ; Bank 07 at A000h. page_a000_07 maps this window.
 
 ; A000h. Fills 14 bytes at in_car with 0.
-fill_d8:
+car_state_clear:
 	ld hl,in_car
 	ld bc,0000dh
 	jp fill_byte
@@ -11,7 +11,7 @@ fill_d8:
 ; floor walks 3, 2, 1. Step 2 waits 20h once the floor matches elev_floor.
 ; Step 3 opens the doors and step 4 holds them. Walking in skips step 5.
 ; enter_car then sets in_car, and handler 0Fh walks pos_y from 50h to 78h.
-go_c1:
+car_run:
 	call gate_c2
 	ld a,(elev_step)
 	call dispatch_a
@@ -299,7 +299,7 @@ neg_b:
 	add a,b
 store_cd:
 	ld (hl),a
-	call draw_floor
+	call elev_floor_draw
 	call ultrabox_ambush
 	ld a,(ultrabox_step)
 	or a
@@ -494,7 +494,7 @@ do_39:
 	ld (hl),002h
 	ld hl,elev_floor
 	dec (hl)
-	call draw_floor
+	call elev_floor_draw
 	ld hl,elev_floor
 	ld a,(elev_dest)
 	cp (hl)
@@ -545,7 +545,7 @@ c1_i:
 	call slide_door
 	ld hl,elev_colors_due
 	ld (hl),000h
-	call colors_c9e
+	call elevator_red_colors
 	call screen_on
 	call sfx_elev_arrive
 	xor a
@@ -558,7 +558,7 @@ c1_j:
 	or a
 	jr z,no_bd
 	ld (hl),000h
-	call colors_c9e
+	call elevator_red_colors
 no_bd:
 	ld hl,car_bound
 	ld (hl),000h
@@ -585,8 +585,8 @@ enter_car:
 	ld bc,0005fh
 	call fill_byte
 	call ultrabox_no_alert
-	call draw_b809
-	call wipe_ce
+	call elevator_tiles_load
+	call actors_reset
 	call hide_sprites
 	call redraw_car
 	call elev_shaft_reset
@@ -626,8 +626,8 @@ ultrabox_no_alert:
 	or a
 	ret z
 do_af:
-	call phase_07
-	jp run_stub_07
+	call clear_phase_07
+	jp area_song_start_07
 is_9:
 	cp 009h
 	ret nz
@@ -657,13 +657,13 @@ redraw_car:
 	xor 001h
 	ld (vram_page),a
 	call strip_07
-	call colors_bf2
+	call elevator_colors
 	call draw_interior
 	call stamp_door
 	ld a,(ultrabox_step)
 	or a
 	call z,erase_car_pic
-	call draw_floor
+	call elev_floor_draw
 	ld a,(vram_page)
 	call show_page
 	ld a,(story_flags+(story_petro_met>>3))
@@ -674,17 +674,17 @@ redraw_car:
 on_spr:
 	jp sprites_on
 ; A4EBh. equipped_item 2 and gfx_id 2Ah returns. elev_step of 1 draws the lit button and the door.
-id_02:
+car_door_draw:
 	ld a,(equipped_item)
 	cp 002h
-	jr nz,nz_02
+	jr nz,car_door_draw_go
 	ld a,(gfx_id)
 	cp 02ah
 	ret z
 	ld a,(pan_moved)
 	or a
 	ret nz
-nz_02:
+car_door_draw_go:
 	ld a,(elev_step)
 	or a
 	ret z
@@ -2130,7 +2130,7 @@ flame_hits_boss_next:
 	ret
 ; AF64h. An explosion takes 12h.
 explosions_hit_snake:
-	call add_43
+	call snake_body_box
 	ret nz
 	ld iy,explosions
 	ld b,008h
@@ -2255,7 +2255,7 @@ mines_touch:
 	ld a,(glider_on)
 	or a
 	ret nz
-	call add_43
+	call snake_body_box
 	ret nz
 	ld iy,mines
 	ld b,030h
@@ -2531,7 +2531,7 @@ camo_mat_pick_go:
 	cp 003h
 	ret c
 not_02:
-	call add_43
+	call snake_body_box
 	ret nz
 	exx
 	call camo_mat_box
@@ -2543,14 +2543,14 @@ not_02:
 	call camo_mat_lift_07
 	ld a,009h
 	jp weapon_put_back_07
-; B23Ah. Compares camo_mat with the limit from in_car, near_id, and gfx_id.
+; B23Ah. Compares camo_mat with the limit from in_car, in_truck, and gfx_id.
 lim_c0:
 	ld b,003h
 	ld a,(in_car)
 	or a
 	jr nz,camo_mat_here
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,camo_mat_here
 	ld b,004h
@@ -2568,7 +2568,7 @@ trash_pickups:
 	jr trash_touch
 ; B25Dh. A trash bag (kind 18h) he touches gives a supply and is gone.
 trash_bag_touch:
-	call add_43
+	call snake_body_box
 	ret nz
 	ld ix,actors
 	ld b,018h
@@ -2607,7 +2607,7 @@ trash_touch:
 	ld a,(trash_on)
 	or a
 	ret z
-	call add_43
+	call snake_body_box
 	ret nz
 	exx
 	call trash_box
@@ -2807,7 +2807,7 @@ actor_hurt:
 	jp guard_reel_far_07
 actor_hurt_dead:
 	call guard_drop
-	call clear_k3_07
+	call guard_killed_07
 	jp phase_tick_07
 ; B401h. A killed guard may leave a pin where he stood. Not in an alert, and only kinds
 ; below 0Ah. guard_drop_odds is compared with tick*4: about 3 in 10 at rank 0, 1 in 10
@@ -2872,7 +2872,7 @@ actor_kill:
 	push hl
 	push de
 	push bc
-	call clear_k3_07
+	call guard_killed_07
 	call phase_tick_07
 pop_3:
 	pop bc
@@ -3230,7 +3230,7 @@ de_08:
 	xor a
 	ret
 ; B6CCh. hidden set returns NZ. Otherwise takes that size and adds pose_dy to L.
-add_43:
+snake_body_box:
 	ld a,(hidden)
 	or a
 	jp nz,ret_nz
@@ -3368,7 +3368,7 @@ mine_box_here:
 	and a
 	jr nz,mine_box_here_cmp
 	dec d
-	ld a,(near_id)
+	ld a,(in_truck)
 	ld d,002h
 	and a
 	jr nz,mine_box_here_cmp
@@ -3410,7 +3410,7 @@ camo_mat_box:
 	or a
 	jr nz,camo_mat_box_cmp
 	dec b
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	jr nz,camo_mat_box_cmp
 	dec b

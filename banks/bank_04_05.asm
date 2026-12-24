@@ -551,7 +551,7 @@ guard_killed:
 	ld a,(ix+guard.speed)
 	cp 005h
 	ret z
-	jp run_stub_04
+	jp area_song_start_04
 ; 834Ch. Frees the actor. A naval mine is marked in naval_mines_gone. The nude man, in
 ; an alert, clears sauna_man_room.
 actor_remove:
@@ -616,7 +616,7 @@ actor_free_slots:
 	ld a,(ix+actor.kind)
 	cp kind_guard_green
 	ret nz
-	jp run_stub_04
+	jp area_song_start_04
 ; 83B5h. The empty bed (frame 5), if he is on Snake's screen.
 bed_draw_empty:
 	call actor_cell
@@ -672,7 +672,7 @@ guard_sight_go:
 	ld a,(phase)
 	cp 002h
 	ret nc
-	ld a,(near_id)
+	ld a,(in_truck)
 	cp 00dh
 	jr z,guard_sight_cell
 	and a
@@ -807,11 +807,11 @@ snake_in_sector:
 ; 84FCh. HL is pos_y and pos_x. Falls into point_sector.
 snake_sector:
 	call snake_pos
-; 84FFh. DE is the actor position. c86c3 runs, then aim_sector returns the band.
+; 84FFh. DE is the actor position. aim_angle_04 runs, then aim_sector returns the band.
 point_sector:
 	ld d,(ix+actor.pos_x)
 	ld e,(ix+actor.pos_y)
-	call c86c3
+	call aim_angle_04
 ; 8508h. aim_ang+10h divided by 20h. Eight sectors of 45 degrees, each
 ; centered on a compass point. 0 is right, 2 down, 4 left, and 6 up. The
 ; odd sectors are the diagonals between those.
@@ -964,7 +964,7 @@ within_8:
 	cp 010h
 	ret
 ; 85DFh. bosses+040h of boss_big_boss, kind_camera, or kind_guard_sleep calls ray_wall_counts first, and
-; carry clear returns. blocked_hl is then called B times, adding 8 to L.
+; carry clear returns. tile_blocked is then called B times, adding 8 to L.
 ; Carry means every call hit.
 ray_span:
 	ld a,(bosses+040h)
@@ -992,13 +992,13 @@ ray_span_loop:
 	djnz ray_span_loop
 	scf
 	ret
-; 8607h. L at or above C0h returns carry. Otherwise the jump is to blocked_hl.
+; 8607h. L at or above C0h returns carry. Otherwise the jump is to tile_blocked.
 ray_blocked:
 	ld a,l
 	cp 0c0h
 	ccf
 	ret c
-	jp blocked_hl
+	jp tile_blocked
 ; 860Fh. Carry when a wall stops this ray. Near him it does not: for the first 3 steps
 ; of a sleeper, 5 of a camera that looks down, and 1 of the other cameras. With bit 7 of
 ; route set it never does.
@@ -1061,7 +1061,7 @@ mouse_sight:
 	ld a,001h
 	ld (mouse_noticed),a
 	jp say_a_mouse
-; 8671h. alert_theme_on set returns. stub_hold is cleared, alert_theme_on is set, and stub_ptr
+; 8671h. alert_theme_on set returns. song_wait is cleared, alert_theme_on is set, and song_due
 ; is cleared. The kind byte at 8698h selects bgm_boss_fight_1 through bgm_boss_fight_4.
 alert_theme_arm:
 	ld hl,alert_theme_on
@@ -1069,11 +1069,11 @@ alert_theme_arm:
 	and a
 	ret nz
 	xor a
-	ld (stub_hold),a
+	ld (song_wait),a
 	inc a
 	ld (alert_theme_on),a
 	ld hl,00000h
-	ld (stub_ptr),hl
+	ld (song_due),hl
 ; 8685h. The song of the fight, by the kind of the boss. Played when the boss has had his say,
 ; and by alert_theme_arm when Snake comes back to a fight he left.
 boss_fight_theme:
@@ -1098,7 +1098,7 @@ alert_theme_clear:
 	and a
 	ret z
 	ld (hl),000h
-	call run_stub_04
+	call area_song_start_04
 	ld a,(ix+actor.kind)
 	cp 001h
 	jp z,page_a000_0f
@@ -1107,12 +1107,12 @@ alert_theme_clear:
 	cp 006h
 	jp z,page_a000_0a
 	ret
-; 86C2h. alert_theme_on is set, stub_ptr is cleared, and the jump is to bgm_boss_intro.
+; 86C2h. alert_theme_on is set, song_due is cleared, and the jump is to bgm_boss_intro.
 alert_theme_set:
 	ld a,001h
 	ld (alert_theme_on),a
 	ld hl,00000h
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	jp bgm_boss_intro
 ; 86D0h. When song A1h has ended, plays the song at HL, once.
 song_a1_once:
@@ -1730,9 +1730,9 @@ ultrabox_run:
 	call page_a000_0e
 	call bank_0e.ultrabox_step_one
 	jr pair_04_ret_2
-; 8AC4h. stub_hl_04 runs and HL is called.
-stub_start:
-	call stub_hl_04
+; 8AC4h. area_song_find_04 runs and HL is called.
+area_song_play:
+	call area_song_find_04
 	jp (hl)
 ; 8AC8h. car_phase set returns. Otherwise boss_sprites runs.
 red_blaster_draw:
@@ -1783,7 +1783,7 @@ boss_beaten:
 	jr z,boss_beaten_pettrovich
 	ld (ix+actor.timer),00ch
 	ld (ix+actor.frame),080h
-	call unpack_fe00
+	call boss_burst_load
 	call boss_story_far
 	call boss_state_up
 	jr boss_explosion_song
@@ -2099,7 +2099,7 @@ heli_flash_over:
 heli_explode:
 	xor a
 	ld (boss_burst_on),a
-	call unpack_fa00
+	call heli_debris_load
 	call page_a000_06
 	call bank_06.heli_debris_start
 	call page_pair_04
@@ -3097,7 +3097,7 @@ search_send:
 	ld de,05460h
 	jp send_hunter
 search_send_truck:
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	jr z,search_send_room
 	ld b,000h
@@ -3253,10 +3253,10 @@ area_song_back:
 	ld a,(anthem_run)
 	and a
 	jr nz,area_song_back_radar
-	call stub_hl_04
-	ld (stub_ptr),hl
+	call area_song_find_04
+	ld (song_due),hl
 	ld a,0b4h
-	ld (stub_hold),a
+	ld (song_wait),a
 	call snd_fade_music
 area_song_back_radar:
 	call radar_back
@@ -3413,7 +3413,7 @@ alert_send_4f09:
 alert_send_quota:
 	call alert_quota_left
 	ret nc
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	jr nz,alert_send_truck
 	ld hl,truck_guards_left
@@ -3430,7 +3430,7 @@ alert_send_truck:
 	jr c,alert_send_car
 	ld e,070h
 alert_send_car:
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	ld c,002h
 	jp nz,send_hunter
@@ -3507,7 +3507,7 @@ alert_send_edge_loop:
 	ld a,c
 	inc a
 	push bc
-	call nbr_a
+	call snake_neighbor
 	pop bc
 	scf
 	jr z,alert_send_edge_next
@@ -3933,7 +3933,7 @@ raise_alert_far:
 	call bank_0e.raise_alert
 	jr a000_back_7
 ; 9955h. Bank 0E enters alert_tail and the A000 bank is restored.
-; go_8e jumps here after paging pair 04.
+; alert_by_sensor jumps here after paging pair 04.
 alert_tail_far:
 	ld a,(bank_a000)
 	push af
@@ -4312,7 +4312,7 @@ enemy_shot_make:
 	ld b,0c0h
 enemy_shot_speed:
 	ld a,b
-	call keep_a000
+	call aim_loose_04
 	ld (scratch),hl
 	ld (scratch+2),de
 	call guard_shot_ahead
@@ -4409,7 +4409,7 @@ enemy_shot_bounds:
 	ld h,a
 	cp 0c0h
 	jr nc,enemy_shot_end
-	call col_3
+	call column_blocked
 	ret nc
 enemy_shot_end:
 	ld a,(ix+actor.kind)
@@ -5009,7 +5009,7 @@ laser_guard_switch_off:
 	jr nc,laser_guard_switch_off_go
 	ld a,008h
 	ld (area_music),a
-	call run_stub_04
+	call area_song_start_04
 laser_guard_switch_off_go:
 	call sfx_switch
 	jp guard_state_up
@@ -6318,7 +6318,7 @@ black_color_kneel:
 	call black_color_step_aside
 	call bgm_boss_down
 	ld hl,snd_stop_music
-	call cmp_stub
+	call area_song_change
 	jp black_color_next
 ; A9B9h. Moves his X to one of three columns when he stopped at certain places of the
 ; room.
@@ -6555,7 +6555,7 @@ ultrabox_intro_3:
 	ld (script_call),a
 	call corner_mark_stop_04
 	xor a
-	jp seq_pick
+	jp boss_call_start
 ; AB4Ah. After the call, the boss song.
 ultrabox_intro_4:
 	ex de,hl
@@ -7177,7 +7177,7 @@ running_man_last_talk_near:
 	ld a,001h
 	ld (busy),a
 	ld hl,bgm_confession
-	call cmp_stub
+	call area_song_change
 	ld de,00610h
 	jp running_man_say
 ; AF86h. State 11h. The rest of that text.
@@ -7281,7 +7281,7 @@ night_sight_meet:
 	ld hl,story_flags+(story_night_sight_met>>3)
 	set 7-(story_night_sight_met&7),(hl)
 	ld hl,00000h
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	xor a
 	call corner_mark_start_04
 	jp night_sight_next
@@ -7300,7 +7300,7 @@ night_sight_mark:
 	ld a,001h
 	ld (night_sight_on),a
 	ld (script_call),a
-	call seq_pick
+	call boss_call_start
 	jp night_sight_next
 ; B080h. State 2. After the call, the song of the fight.
 night_sight_fight:
@@ -7952,7 +7952,7 @@ boss_snake_angle:
 	ld d,(ix+actor.pos_x)
 	ld e,(ix+actor.pos_y)
 	call snake_pos
-	jp c86c3
+	jp aim_angle_04
 ; B504h. State 5. Shoots at Snake every fourth frame, and turns after him. A hit makes
 ; him go away for 10h steps.
 predator_shoot:
@@ -8331,7 +8331,7 @@ big_boss_lit:
 	jp big_boss_next
 ; B811h. State 0Dh. The patterns of an explosion are loaded, and song 14h plays.
 big_boss_lit_2:
-	call unpack_fe00
+	call boss_burst_load
 	call sfx_explosion
 	call big_boss_next
 	jp snake_shape_put
@@ -8858,7 +8858,7 @@ grey_fox_last_talk:
 	ld a,002h
 	ld (grey_fox_on),a
 	call clear_sat
-	call hdr_be79
+	call grey_fox_talk_sprites_load
 	ld a,0d8h
 	ld (sprite_attr+070h),a
 	ld hl,sprite_attr+078h
@@ -9029,7 +9029,7 @@ pettrovich_states:
 	defw petro_fall, petro_cartridge, petro_snake_leaves, petro_last_talk, petro_last_talk_run, petro_over
 ; BD84h. Pettrovich's scene. Takes the two doors of the screen away, and the trap floor
 ; with them. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame
-; becomes 4, bgm_natasha_dies is compared, and stub_hold becomes B4h.
+; becomes 4, bgm_natasha_dies is compared, and song_wait becomes B4h.
 petro_doors_off:
 	xor a
 	ld (collapse_slots),a
@@ -9042,9 +9042,9 @@ petro_doors_off:
 	ld (ix+actor.timer),010h
 	ld (ix+actor.frame),004h
 	ld hl,bgm_natasha_dies
-	call cmp_stub
+	call area_song_change
 	ld a,0b4h
-	ld (stub_hold),a
+	ld (song_wait),a
 	jr petro_next
 ; BDACh. State 1. He still lies there.
 petro_lie_wait:
@@ -9151,7 +9151,7 @@ petro_call:
 	ld a,001h
 	ld (script_call),a
 	inc a
-	call seq_pick
+	call boss_call_start
 	jr petro_next
 ; BE64h. State 0Ah. He speaks, with the song of a boss.
 petro_talk_3:
@@ -9310,8 +9310,8 @@ petro_fall:
 	dec (ix+actor.timer)
 	ret nz
 	call bgm_boss_down
-	call stub_hl_04
-	call cmp_stub
+	call area_song_find_04
+	call area_song_change
 	call boss_sprites_hide
 	call petro_down_draw
 	jp petro_next
@@ -9340,7 +9340,7 @@ petro_snake_leaves:
 	ld a,004h
 	ld (dir),a
 	ld hl,bgm_pettrovich
-	call cmp_stub
+	call area_song_change
 	jp petro_next
 ; BFD4h. State 13h. The last text.
 petro_last_talk:

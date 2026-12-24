@@ -22,7 +22,7 @@ then sixteen of the right eight. MSB is the left pixel. A cell is one
 plane a stream writes in full. walk_f800 mirrors a plane into another
 slot; that copy is the same art and is not a second cell.
 
-On-pixels there are palette index 7 of colors_b945, which is 7,7,7.
+On-pixels there are palette index 7 of colors_menu, which is 7,7,7.
 A clear pixel is a visible off-colour, not palette index 0. The header
 is the CPU address of the plane's first byte. Two banks that both use
 that address keep it for one plane; the other is headed by the VRAM slot.
@@ -64,8 +64,8 @@ the Metal Gear room, whose slots are props; the cell stored with him is
 the one on prison B3 screen 2.
 
 gfx/sprites/snake.png is the player. snake_sprites names patterns 0, 4, 8, and
-0Ch, two CC pairs. The four planes are one scanline of stream_9638,
-which yymm_9638 unpacks to E280h on the high page, and ymmm copies that
+0Ch, two CC pairs. The four planes are one scanline of sprites_figure_store,
+which figure_store_load unpacks to E280h on the high page, and ymmm copies that
 line to F800h. The line is dir and the walk step for a standing pose, and
 CB17h for a crouch, an inch, or a punch. snake_sprites stacks the two pairs.
 On the span, dir 3 or 4 uses snake_sprites_crawl, which sets the second pair 16
@@ -413,7 +413,7 @@ def _entry_vram(rom, first, second):
 
 
 def _listed_pal(rom, addr):
-    """colors_b945, then one palette list. Same order as colors_id."""
+    """colors_menu, then one palette list. Same order as map_colors_set."""
     pal = [(0, 0, 0)] * 16
     apply_colors(pal, rom, 0xB945)
     apply_colors(pal, rom, addr)
@@ -421,13 +421,13 @@ def _listed_pal(rom, addr):
 
 
 def play_palettes(rom):
-    """Palettes colors_id has loaded while each graphics entry is on screen.
+    """Palettes map_colors_set has loaded while each graphics entry is on screen.
 
     gfx_heads pairs a screen with an entry. A screen missing from the list
     uses entry 0 (stream 1). The value is the distinct play palettes, most
     common first. Entry 0 keeps pager 0's first list at the front, which is
-    the outdoor guard. Pager 0 and a screen below 0Ah also take colors_b9a4
-    and colors_b9b7 when CAAD is set; those follow the daytime lists.
+    the outdoor guard. Pager 0 and a screen below 0Ah also take colors_exterior_1
+    and colors_exterior_2 when CAAD is set; those follow the daytime lists.
 
     unpack_cell runs for stream 1 on pager 3, and on pager 0Ah (only while
     cell0 is at least 4; every stream-1 palette on that pager is included).
@@ -978,13 +978,13 @@ def boss_pose(rom, kind, frame, rec, patterns):
     place = [rom.b38(REC_BASE + 4 * rec + index) for index in range(4)]
     sprites = []
     used = []
-    for slot, (y_byte, x_byte, base) in enumerate((
+    for slot, (sat_attr_byte, x_byte, base) in enumerate((
         (place[0], place[1], patterns[0]),
         (place[2], place[3], patterns[1]),
     )):
-        if pair_hidden(y_byte):
+        if pair_hidden(sat_attr_byte):
             continue
-        origin = (signed(x_byte), signed(y_byte))
+        origin = (signed(x_byte), signed(sat_attr_byte))
         for pat in (base, (base + 4) & 0xFF):
             sprites.append((origin[0], origin[1], pat))
             used.append(colors[slot * 2 + (pat != base)])
@@ -1198,7 +1198,7 @@ def sprite_rgb(raw, ink):
     return bytes(rgb)
 
 
-# stream_9638 unpacked at E280h on the high page. One pose is one scanline.
+# sprites_figure_store unpacked at E280h on the high page. One pose is one scanline.
 SNAKE_STREAM = 0x9638
 SNAKE_PAIR = {0x8000: 0x24, 0xA000: 0x25}
 # Bank 3Fh. op_id indexes B1CCh. The two colour-stream tables follow.
@@ -1214,7 +1214,7 @@ SNAKE_WIDE = ((0, 0, 0), (0, 0, 4), (16, 0, 8), (16, 0, 0x0C))
 
 
 def snake_sheet(rom):
-    """The high page after stream_9638. Address is the scanline times 128."""
+    """The high page after sprites_figure_store. Address is the scanline times 128."""
     vram = bytearray(0x20000)
     cur = Cursor(rom, SNAKE_PAIR, SNAKE_STREAM)
     vaddr = 0xE280

@@ -36,8 +36,8 @@ pin_cardboard:       equ 018h        ; equip_box, the cardboard box. item_stock_
 pin_bucket:          equ 019h        ; equip_bucket. item_stock_counts adds 01h.
 pin_medicine:        equ 01ah        ; equip_medicine. item_stock_counts adds 01h.
 pin_tape:            equ 01bh        ; equip_tape. item_stock_counts adds 01h.
-pin_snake_egg:       equ 01ch        ; equip_snake_egg. Afterwards timer_7b_start.
-pin_owl_egg:         equ 01dh        ; equip_owl_egg. Afterwards arm_90, the owl_egg_state steps.
+pin_snake_egg:       equ 01ch        ; equip_snake_egg. Afterwards snake_egg_start.
+pin_owl_egg:         equ 01dh        ; equip_owl_egg. Afterwards owl_egg_start, the owl_egg_state steps.
 pin_brooch:          equ 01eh        ; equip_brooch. Nothing places it. brooch_give fills the slot.
 pin_red:             equ 01fh        ; equip_red. Afterwards cards_to_red folds card 1..3 into it.
 pin_blue:            equ 020h        ; equip_blue. Afterwards cards_to_blue folds card 4..6 into it.

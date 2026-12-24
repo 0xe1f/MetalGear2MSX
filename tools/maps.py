@@ -26,8 +26,8 @@ come from the gfx stream at 64B6h and the layout at BA18h. Those screens are
 drawn under the zone map, one cluster per gfx id.
 
 Page 2 is what full_list builds: clear, then the 6E4Dh records, then the eight
-6000h slot lists. tile_src picks the 8 by 8. The palette is colors_b945, then
-the list colors_id selects from the screen byte at E740h. A room uses the list
+6000h slot lists. tile_src picks the 8 by 8. The palette is colors_menu, then
+the list map_colors_set selects from the screen byte at E740h. A room uses the list
 at B8A0h indexed by gfx_id instead. Its tile indexes are the BE63h nibbles.
 split_nibbles replaces those when the screen's cell0 is 2: gfx 0Fh becomes
 00h/01h and gfx 39h becomes 04h/05h.

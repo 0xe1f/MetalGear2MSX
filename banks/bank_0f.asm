@@ -314,7 +314,7 @@ door_flip_draw:
 	ld (hl),a
 	call door_xy
 	ex de,hl
-	call blit_12
+	call door_picture_draw
 	pop af
 	pop hl
 	ld (hl),a
@@ -586,11 +586,11 @@ door_trigger_open:
 	ld a,(ix+door.id)
 	call door_flag_set
 	jp door_next_state
-; A40Fh. Loads pos_y and pos_x into DE and calls 07D66h.
+; A40Fh. Loads pos_y and pos_x into DE and calls door_picture_draw.
 door_trigger_draw:
 	call door_xy
 	ex de,hl
-	call blit_12
+	call door_picture_draw
 	call sfx_switch
 	jp door_up_done
 ; A41Ch. A door in the wall above.
@@ -607,7 +607,7 @@ door_up_wait:
 	ld c,(ix+door.height)
 	ld b,(ix+door.width)
 	ld de,0c8d8h
-; A443h. Masks vram_page to 3 and jumps to 04767h.
+; A443h. Masks vram_page to 3 and jumps to hmmm.
 copy_rect_page:
 	ld a,(vram_page)
 	and 003h
@@ -756,7 +756,7 @@ pushing_left:
 pushing_right:
 	ld bc,00400h+in_right
 	jr pushing_dir
-; A537h. Calls 04229h. kind of 0Bh takes the other path.
+; A537h. Calls page_8000_1b. kind of 0Bh takes the other path.
 door_tiles_draw:
 	call page_8000_1b
 	ld a,(ix+door.kind)
@@ -1459,7 +1459,7 @@ door_hide_player:
 	ld bc,0000fh
 	ld a,0e0h
 	call fill_with
-	call sat_0f
+	call upload_sat_0f
 	jp flip_sat
 ; A9EDh. Calls the stream reader and saves AF and BC.
 enter_pager:
@@ -1477,11 +1477,11 @@ enter_pager:
 	call place_player
 	call save_checkpoint
 	jr enter_finish
-; AA08h. Calls the pager check, then wipe_slots and 08D4Bh.
+; AA08h. Calls the pager check, then sprites_free_all and load_zone_map_0f.
 enter_place:
 	call place_player
 enter_finish:
-	call wipe_slots
+	call sprites_free_all
 	call load_zone_map_0f
 	pop bc
 	pop af
@@ -1517,7 +1517,7 @@ enter_set_flags:
 	ld (theme_2f_b1_on),a
 	ld a,(phase)
 	and a
-	call z,run_stub_0f
+	call z,area_song_start_0f
 enter_screen_on:
 	jp screen_on
 ; AA5Fh. Returns when phase is 0.
@@ -1662,7 +1662,7 @@ enter_gfx:
 	ld (gfx_id),a
 	push de
 	push bc
-	call wipe_slots
+	call sprites_free_all
 	call load_zone_map_0f
 	call pack_screens_0f
 	call frame_other_0f
@@ -1692,7 +1692,7 @@ enter_gfx:
 enter_gfx_flag:
 	ld a,001h
 	ld (theme_2f_b1_on),a
-	jp run_stub_0f_b
+	jp area_song_start_0f_b
 ; ABA4h. Entering gfx_id 02h. 012Ch goes to anthem_wait and anthem_phase becomes 1.
 ; anthem_tick waits that out, fades, then plays bgm_anthem. Was timer_set_12c.
 arm_anthem:
@@ -1814,7 +1814,7 @@ enter_pager_set:
 	call show_list_go_0f
 	xor a
 	ld (gfx_id),a
-	call wipe_slots
+	call sprites_free_all
 	call load_zone_map_0f
 	pop bc
 	call place_player
@@ -1845,9 +1845,9 @@ enter_pager_set_end:
 enter_theme_80_off:
 	xor a
 	ld (theme_2f_b1_on),a
-	jp run_stub_0f
+	jp area_song_start_0f
 ; ACB9h. Leaving gfx_id 02h. anthem_phase of 2 is the fade, before the anthem,
-; and jumps to snd_fade_cancel. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to 08D60h.
+; and jumps to snd_fade_cancel. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to area_song_start_0f_b.
 ; Was enter_check_f6.
 leave_anthem:
 	ld a,(anthem_phase)
@@ -1859,12 +1859,12 @@ leave_anthem:
 	xor a
 	ld (anthem_done),a
 	ld (anthem_hold),a
-	jp run_stub_0f_b
-; ACCDh. Calls the stream reader, then the pager check, and jumps to 08D41h.
+	jp area_song_start_0f_b
+; ACCDh. Calls the stream reader, then the pager check, and jumps to rebuild_gfx_1_0f.
 enter_plain:
 	call door_target_read
 	push bc
-	call wipe_slots
+	call sprites_free_all
 	call load_zone_map_0f
 	pop bc
 	call place_player
@@ -3175,7 +3175,7 @@ heli_burst_start:
 	ld e,(ix+actor.pos_y)
 	ld a,0f0h
 	ld b,001h
-	call spread_b_0f
+	call aim_as_0f
 	ld (ix+heli.aim_dx),h
 	ld (ix+heli.aim_dx_frac),l
 	ld (ix+heli.aim_dy),d
@@ -3305,15 +3305,15 @@ rects_screen_2:
 	ld de,05030h
 	call rect_call
 	ld de,09040h
-	call row_00
+	call map_fill_0
 	ld de,03050h
 	ld bc,00602h
 	call rect_call
 	ld de,04070h
-	call row_00
+	call map_fill_0
 	ld de,08030h
 	ld bc,00802h
-	call row_00
+	call map_fill_0
 	ld de,05090h
 	ld bc,0020eh
 	jr rects_last
@@ -3323,42 +3323,42 @@ rects_screen_3:
 	ld bc,00206h
 	call rect_call
 	ld de,09060h
-	call row_00
+	call map_fill_0
 	ld de,09000h
 	ld bc,00402h
 	call rect_call
 	ld de,09070h
-	call row_00
+	call map_fill_0
 	ld de,03020h
 	ld bc,00602h
-	call row_00
+	call map_fill_0
 	ld de,04020h
 	ld bc,0020ch
-	call row_00
+	call map_fill_0
 	ld de,00090h
 	ld bc,00218h
 rects_last:
-	jp row_00
+	jp map_fill_0
 ; BD43h. DE is 6030h and BC is 0206h.
 rects_screen_4:
 	ld de,06030h
 	ld bc,00206h
 	call rect_call
 	ld de,00060h
-	call row_00
+	call map_fill_0
 	ld de,03060h
 	ld bc,00602h
 	call rect_call
 	ld de,06050h
 	call rect_call
 	ld de,09030h
-	call row_00
+	call map_fill_0
 	ld de,04000h
 	ld bc,00804h
-	call row_00
+	call map_fill_0
 	ld de,07050h
 	ld bc,00204h
-	call row_00
+	call map_fill_0
 	ld bc,00202h
 	ld de,00090h
 	jr rects_last
@@ -3368,13 +3368,13 @@ rects_screen_8:
 	ld bc,00206h
 	call rect_call
 	ld de,06080h
-	call row_00
+	call map_fill_0
 	ld bc,00802h
 	ld de,09080h
-	call row_00
+	call map_fill_0
 	ld de,02040h
 	ld bc,00404h
-	call row_00
+	call map_fill_0
 	ld de,02080h
 	ld bc,00408h
 	jr rects_last
@@ -3383,10 +3383,10 @@ rects_screen_9:
 	ld de,00020h
 	ld bc,00204h
 	jr rects_last
-; BDB2h. Saves BC and calls 062A5h.
+; BDB2h. Saves BC and calls map_fill_0.
 rect_call:
 	push bc
-	call row_00
+	call map_fill_0
 	pop bc
 	ret
 ; BDB8h. IX is bosses. B is 4. Probes the four boss slots and returns the first

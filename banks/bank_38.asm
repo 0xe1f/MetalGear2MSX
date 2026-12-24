@@ -1,20 +1,20 @@
 ; Bank 38h at A000h. page_a000_38 maps it alone (banks 0, 1-3, 4-5 and 0C page it in to read).
 ; It is a data bank of many kinds: cell grids and blit lists, palette lists for set_colors, actor frame and offset tables, unpack streams, spawn record lists, pixel rows, glyph sheets, and the byte tables that pick them by pager_index, screen and gfx_id.
 
-; A000h. Cell codes of a 2 by 4 grid. grids_a0 draws it at (A8h, 68h) with grid_lmmm3_page_40.
-grid_a000:
+; A000h. Cell codes of a 2 by 4 grid. start_words_draw draws it at (A8h, 68h) with grid_lmmm3_page_40.
+start_words_a:
 	defb 01dh,018h,00bh,00bh
 	defb 01eh,019h,00ah,00bh
-; A008h. Cell codes of a 2 by 1 grid. grids_a0 draws it at (A8h, 84h).
-grid_a008:
+; A008h. Cell codes of a 2 by 1 grid. start_words_draw draws it at (A8h, 84h).
+start_words_b:
 	defb 007h
 	defb 008h
-; A00Ah. Cell codes of a 2 by 5 grid. grids_a0 draws it at (A8h, 90h).
-grid_a00a:
+; A00Ah. Cell codes of a 2 by 5 grid. start_words_draw draws it at (A8h, 90h).
+start_words_c:
 	defb 01dh,016h,001h,012h,009h
 	defb 01eh,017h,002h,013h,00ah
-; A014h. Ten 4-byte records: source X, source Y, and a destination word. grids_a0 copies an 8 by 8 cell for each with lmmm.
-blits_a014:
+; A014h. Ten 4-byte records: source X, source Y, and a destination word. start_words_draw copies an 8 by 8 cell for each with lmmm.
+start_words_cells:
 	defb 068h,09eh,080h,048h
 	defb 071h,09eh,050h,048h
 	defb 078h,09eh,0b0h,048h
@@ -25,8 +25,8 @@ blits_a014:
 	defb 0a1h,09eh,030h,048h
 	defb 0a8h,09eh,0a0h,048h
 	defb 0b3h,09eh,020h,050h
-; A03Ch. Cell codes of the 0Ah by 0Ch grid blit_delay draws at (30h, 30h) with grid_lmmm3_page_40.
-grid_a03c:
+; A03Ch. Cell codes of the 0Ah by 0Ch grid start_emblem_draw draws at (30h, 30h) with grid_lmmm3_page_40.
+start_emblem_grid:
 	defb 002h,002h,002h,002h,002h,010h,011h,012h,013h,001h,002h,002h
 	defb 002h,002h,002h,009h,020h,014h,015h,016h,017h,002h,002h,002h
 	defb 002h,002h,002h,018h,00ah,040h,00bh,041h,019h,021h,002h,002h
@@ -37,8 +37,8 @@ grid_a03c:
 	defb 002h,002h,036h,035h,004h,01dh,01fh,034h,033h,002h,002h,002h
 	defb 002h,002h,002h,030h,031h,004h,005h,004h,032h,002h,002h,002h
 	defb 002h,002h,002h,002h,047h,038h,039h,022h,002h,002h,002h,002h
-; A0B4h. 46 records of 5 bytes (source word, destination word, delay count), FFh ends the list. blit_delay copies an 8 by 8 cell for each.
-blit_recs_a0b4:
+; A0B4h. 46 records of 5 bytes (source word, destination word, delay count), FFh ends the list. start_emblem_draw copies an 8 by 8 cell for each.
+start_emblem_cells:
 	defb 058h,0c0h,048h,078h,001h
 	defb 058h,080h,040h,078h,001h
 	defb 058h,0c8h,048h,080h,001h
@@ -117,7 +117,7 @@ boss_rec_pettrovich:
 boss_rec_running_man:
 	defb 029h,boss_running_man,070h,060h,003h,008h,028h
 ; A1D8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_a1d8:
+colors_intro:
 	defb 000h,000h,000h
 	defb 001h,003h,004h
 	defb 002h,004h,005h
@@ -186,7 +186,7 @@ gfx_a2a6:
 	defb 06ch,0ffh,0c6h,0cfh,0fch,066h,0cch,0c6h,06ch,0cch
 	defb 067h,0ffh,0c7h,0ffh,0fch,06eh,0deh,0c6h,043h,0f0h
 	defb 060h,073h,086h,03eh,01fh,063h,0c0h,0f6h,030h,003h
-; A30Ah. Eight words. probe_3 indexes it by B and adds the 6-byte group A selects.
+; A30Ah. Eight words. probe_group indexes it by B and adds the 6-byte group A selects.
 ; A is dir. Each group is three (dy, dx) samples. Reach ahead of the facing:
 ; B 0 and B 2: up 8, down 1, left 9, right 8. Standing, and the tuck's first probe.
 ; B 1: up 28, down 1, left 17, right 16. The crawl, while crouched.
@@ -203,68 +203,68 @@ probe_groups_a30a:
 	defw probe_group_a392
 	defw probe_group_a39e
 	defw probe_group_a3aa
-; A31Ah. 4 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A31Ah. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a31a:
 	defb 0f8h,0f8h,0f8h,000h,0f8h,007h
 	defb 001h,0f8h,001h,000h,001h,007h
 	defb 0f9h,0f7h,0fch,0f7h,000h,0f7h
 	defb 0f9h,008h,0fch,008h,000h,008h
-; A332h. 4 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A332h. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a332:
 	defb 0e4h,0f8h,0e4h,000h,0e4h,007h
 	defb 001h,0f8h,001h,000h,001h,007h
 	defb 0f9h,0efh,0fch,0efh,000h,0efh
 	defb 0f9h,010h,0fch,010h,000h,010h
-; A34Ah. 4 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A34Ah. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a34a:
 	defb 0f8h,0f8h,0f8h,000h,0f8h,007h
 	defb 001h,0f8h,001h,000h,001h,007h
 	defb 0f9h,0f7h,0fch,0f7h,000h,0f7h
 	defb 0f9h,008h,0fch,008h,000h,008h
-; A362h. 4 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A362h. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a362:
 	defb 0f0h,0f8h,0f0h,000h,0f0h,007h
 	defb 008h,0f8h,008h,000h,008h,007h
 	defb 0f9h,0efh,0fch,0efh,000h,0efh
 	defb 0f9h,010h,0fch,010h,000h,010h
-; A37Ah. 4 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A37Ah. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a37a:
 	defb 0e8h,0f8h,0e8h,000h,0e8h,007h
 	defb 010h,0f8h,010h,000h,010h,007h
 	defb 0f9h,0e7h,0fch,0e7h,000h,0e7h
 	defb 0f9h,018h,0fch,018h,000h,018h
-; A392h. 2 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A392h. 2 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a392:
 	defb 0e0h,0f8h,0e0h,000h,0e0h,007h
 	defb 018h,0f8h,018h,000h,018h,007h
-; A39Eh. 2 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A39Eh. 2 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a39e:
 	defb 0d8h,0f8h,0d8h,000h,0d8h,007h
 	defb 020h,0f8h,020h,000h,020h,007h
-; A3AAh. 4 groups of three Y, X offsets (6 bytes each). probe_3 tests three cells with them.
+; A3AAh. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
 probe_group_a3aa:
 	defb 004h,0f8h,004h,000h,004h,007h
 	defb 0f1h,0f8h,0f1h,000h,0f1h,007h
 	defb 0f9h,00ch,0fch,00ch,000h,00ch
 	defb 0f9h,0f4h,0fch,0f4h,000h,0f4h
-; A3C2h. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
-grid_a3c2:
+; A3C2h. The grinder on Zanzibar B2, 10 rows of 2 cells. The first of four pictures.
+grinder_grid_1:
 	defb 0a2h,000h,0a8h,0a1h,0a7h,0a1h,0a8h,0a1h,0a8h,0a1h
 	defb 0a8h,0a1h,0a7h,0a1h,0a8h,0a1h,0a8h,0a1h,0a8h,0a1h
-; A3D6h. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
-grid_a3d6:
+; A3D6h. Cell codes of a 0Ah by 2 grid, one of the four grinder_draw draws at (10h, 68h).
+grinder_grid_2:
 	defb 0a2h,000h,0a3h,0a4h,0a5h,0a0h,0a6h,0a4h,0a6h,0a4h
 	defb 0a3h,0a4h,0a6h,0a0h,0a6h,0a4h,0a6h,0a4h,0a3h,0a4h
-; A3EAh. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
-grid_a3ea:
+; A3EAh. Cell codes of a 0Ah by 2 grid, one of the four grinder_draw draws at (10h, 68h).
+grinder_grid_3:
 	defb 0a2h,000h,0ach,0adh,0ach,0a1h,0ach,0adh,0a7h,0adh
 	defb 0a7h,0adh,0ach,0a1h,0ach,0adh,0ach,0adh,0a7h,0adh
-; A3FEh. Cell codes of a 0Ah by 2 grid, one of the four pat_a draws at (10h, 68h).
-grid_a3fe:
+; A3FEh. Cell codes of a 0Ah by 2 grid, one of the four grinder_draw draws at (10h, 68h).
+grinder_grid_4:
 	defb 0a2h,000h,0a9h,0a1h,0aah,0abh,0a9h,0abh,0a9h,0abh
 	defb 0a9h,0a1h,0aah,0abh,0a9h,0abh,0a9h,0abh,0a9h,0a1h
-; A412h. Cell codes of the 8 by 20h grid grid_a412 draws at (0, 80h) with grid_hmmm3_3_c0.
-grid_a412:
+; A412h. Cell codes of the 8 by 20h grid hud_sheet_cells draws at (0, 80h) with grid_hmmm3_3_c0.
+hud_sheet_cells:
 	defb 001h,002h,003h,06eh,018h,019h,01ah,01bh,082h,083h,000h,06fh,079h,07ah,042h,043h,074h,00ch,0a3h,0a4h,094h,08fh,05eh,020h,008h,009h,000h,000h,011h,012h,098h,097h
 	defb 000h,004h,005h,006h,01ch,01dh,01eh,01fh,084h,085h,00fh,010h,07bh,07ch,044h,045h,00dh,00eh,0a5h,0a6h,086h,087h,021h,022h,00ah,00bh,000h,000h,013h,014h,071h,041h
 	defb 088h,089h,015h,016h,03dh,03eh,07eh,07fh,035h,08ch,033h,03ch,06ah,06bh,046h,047h,04eh,04fh,04ah,04bh,05ah,05bh,025h,026h,029h,02ah,02ch,02dh,060h,061h,063h,064h
@@ -487,8 +487,8 @@ item_stock_counts:
 	defb 001h                       ; pin_ration2
 	defb 001h                       ; pin_ration3
 	defb 0ffh                       ; pin_ammo
-; A6AFh. Fifty words. word_gfx returns the word at 2*A (VRAM positions).
-words_a6af:
+; A6AFh. Fifty words. pin_icon_place returns the word at 2*A (VRAM positions).
+icon_places:
 	defw 00080h,02080h,04080h,018b0h,05080h,06080h,07080h,08080h
 	defw 09080h,0a080h,0b080h,0c080h,0d080h,0e080h,0f080h,00090h
 	defw 01090h,02090h,03090h,018b0h,04090h,05090h,06090h,07090h
@@ -521,11 +521,13 @@ idx_a727:
 	defb 04eh,0a2h,0c0h,090h,0a0h,0bah,0a0h,081h
 	defb 050h,090h,001h,081h,001h,081h,001h,081h
 	defb 076h,090h,020h,081h,040h,081h,001h,0a0h
-; A7C7h. Cell codes of a 2 by 3 grid list_a7cd draws on a match.
-grid_a7c7:
+; A7C7h. The cells of a sonar, 2 rows of 3.
+sonar_cells:
 	defb 0e7h,0ech,0e8h,0e9h,0eah,0ebh
-; A7CDh. Four-byte records: pager, byte and a word. FFh ends the list. list_a7cd matches the cell byte against them.
-recs_a7cd:
+; A7CDh. Where the sonars stand: zone, screen, Y, X. FFh ends it. Tower floor 10 screen
+; 06h has two of them, but sonar_rooms has one record for it, which jumps between the
+; two.
+sonar_pictures:
 	defb 003h,003h,068h,044h
 	defb 003h,004h,078h,064h
 	defb 003h,013h,068h,064h
@@ -1050,15 +1052,15 @@ stream_ae35:
 stream_ae38:
 	defb 040h,00ah			; 64 x 0Ah
 	defb 000h				; end
-; AE3Bh. Cell codes of the 6 by 5 grid grid_hl draws at (60h, 40h).
-grid_ae3b:
+; AE3Bh. Cell codes of the 6 by 5 grid bridge_broken_cells draws at (60h, 40h).
+bridge_broken_grid:
 	defb 065h,019h,01ch,01ch,06ch,055h
 	defb 01ah,01bh,01bh,06dh,080h,080h
 	defb 080h,05ah,080h,080h,080h,080h
 	defb 080h,080h,05bh,05ch,080h,080h
 	defb 064h,069h,020h,01fh,01fh,06dh
-; AE59h. Cell codes of the 5 by 0Ch grid grid_ae59 draws at (48h, 0) with grid_lmmm2_other_c0.
-grid_ae59:
+; AE59h. Cell codes of the 5 by 0Ch grid blast_dark_grid draws at (48h, 0) with grid_lmmm2_other_c0.
+blast_dark_grid:
 	defb 000h,000h,065h,096h,097h
 	defb 0a1h,034h,037h,0bbh,0bah
 	defb 000h,000h,000h,000h,066h
@@ -1530,7 +1532,7 @@ spawn_lists:
 	defw 0b0f0h
 	defw spawn_list_b316
 	defw 0b0f0h
-; B0AEh. List of 5-byte records truck_guards_load arms into the actor at D300h when near_id is 0Dh; FFh ends it.
+; B0AEh. List of 5-byte records truck_guards_load arms into the actor at D300h when in_truck is 0Dh; FFh ends it.
 spawn_list_truck:
 	defb kind_guard,040h,048h,000h,0c0h
 	defb kind_guard,040h,078h,000h,0c0h
@@ -2022,7 +2024,7 @@ streams_b747:
 	defw stream_b829
 	defw stream_b82c
 	defw stream_b837
-; B76Fh. Twenty words, one per pager_index. colors_id picks one and indexes it by the screen byte at E740h; the word found there is a palette list.
+; B76Fh. Twenty words, one per pager_index. map_colors_set picks one and indexes it by the screen byte at E740h; the word found there is a palette list.
 palette_tables_b76f:
 	defw palettes_b840
 	defw palettes_b848
@@ -2186,9 +2188,9 @@ stream_b837:
 ; B840h. 4 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b840:
 	defw colors_b96a
-	defw colors_b97d
-	defw colors_b9a4
-	defw colors_b9b7
+	defw colors_slide
+	defw colors_exterior_1
+	defw colors_exterior_2
 ; B848h. 4 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b848:
 	defw colors_b9ca
@@ -2217,7 +2219,7 @@ palettes_b85e:
 	defw colors_b9ca
 ; B86Ch. 2 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b86c:
-	defw colors_bb35
+	defw colors_room_01
 	defw colors_b9ca
 ; B870h. 3 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b870:
@@ -2231,15 +2233,15 @@ palettes_b876:
 	defw colors_bb25
 ; B87Ch. 1 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b87c:
-	defw colors_bb35
+	defw colors_room_01
 ; B87Eh. 2 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b87e:
 	defw colors_bb18
-	defw colors_b97d
+	defw colors_slide
 ; B882h. 3 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b882:
 	defw colors_bb45
-	defw colors_b9a4
+	defw colors_exterior_1
 	defw colors_bb55
 ; B888h. 1 words, one per screen byte. Each is a palette list for set_colors.
 palettes_b888:
@@ -2248,7 +2250,7 @@ palettes_b888:
 palettes_b88a:
 	defw colors_b9f4
 	defw colors_bb78
-	defw colors_b9a4
+	defw colors_exterior_1
 	defw colors_bb88
 	defw colors_bb98
 ; B894h. 3 words, one per screen byte. Each is a palette list for set_colors.
@@ -2263,7 +2265,7 @@ palettes_b89a:
 	defw colors_bbe5
 ; B8A0h. 330 words, one per gfx_id. colors_gfx sets the palette list the word names.
 palettes_gfx_b8a0:
-	defw colors_bb35
+	defw colors_room_01
 	defw colors_b9ca
 	defw colors_b9e7
 	defw colors_b9ca
@@ -2322,7 +2324,7 @@ palettes_gfx_b8a0:
 	defw colors_bba8
 	defw colors_bbe5
 ; B914h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b914:
+colors_faces:
 	defb 000h,000h,000h
 	defb 001h,011h,001h
 	defb 002h,052h,003h
@@ -2341,7 +2343,7 @@ colors_b914:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; B945h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b945:
+colors_menu:
 	defb 000h,000h,000h
 	defb 002h,060h,004h
 	defb 003h,030h,002h
@@ -2365,14 +2367,14 @@ colors_b96a:
 	defb 008h,033h,003h
 	defb 0ffh
 ; B97Dh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b97d:
+colors_slide:
 	defb 001h,003h,000h
 	defb 004h,022h,002h
 	defb 005h,033h,003h
 	defb 006h,055h,005h
 	defb 0ffh
 ; B98Ah. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b98a:
+colors_truck:
 	defb 001h,001h,001h
 	defb 004h,022h,002h
 	defb 005h,033h,003h
@@ -2386,7 +2388,7 @@ unrefd_b997:
 	defb 006h,056h,006h
 	defb 0ffh
 ; B9A4h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b9a4:
+colors_exterior_1:
 	defb 001h,011h,001h
 	defb 002h,060h,005h
 	defb 004h,022h,002h
@@ -2395,7 +2397,7 @@ colors_b9a4:
 	defb 008h,044h,004h
 	defb 0ffh
 ; B9B7h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b9b7:
+colors_exterior_2:
 	defb 001h,022h,002h
 	defb 002h,060h,005h
 	defb 004h,033h,003h
@@ -2528,7 +2530,7 @@ colors_bab1:
 	defb 006h,057h,006h
 	defb 0ffh
 ; BABEh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_babe:
+colors_room_18_dark:
 	defb 001h,010h,000h
 	defb 004h,032h,002h
 	defb 005h,054h,004h
@@ -2589,7 +2591,7 @@ colors_bb25:
 	defb 006h,055h,005h
 	defb 0ffh
 ; BB35h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb35:
+colors_room_01:
 	defb 001h,041h,002h
 	defb 004h,022h,002h
 	defb 005h,044h,004h
@@ -2684,7 +2686,7 @@ colors_bbe5:
 	defb 006h,075h,006h
 	defb 0ffh
 ; BBF2h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bbf2:
+colors_elevator:
 	defb 000h,000h,000h
 	defb 001h,001h,001h
 	defb 002h,060h,004h
@@ -2703,7 +2705,7 @@ colors_bbf2:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; BC23h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bc23:
+colors_title:
 	defb 000h,000h,000h
 	defb 001h,003h,000h
 	defb 002h,016h,001h
@@ -2714,7 +2716,7 @@ colors_bc23:
 	defb 007h,067h,006h
 	defb 0ffh
 ; BC3Ch. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bc3c:
+colors_start:
 	defb 000h,000h,000h
 	defb 001h,020h,002h
 	defb 002h,060h,004h
@@ -2732,8 +2734,8 @@ colors_bc3c:
 	defb 00eh,001h,002h
 	defb 00fh,000h,000h
 	defb 0ffh
-; BC6Dh. Palette list (index, R<<4|B, G; FFh ends it) that colors_idx sets for an index of 1.
-colors_bc6d:
+; BC6Dh. Palette list (index, R<<4|B, G; FFh ends it) that gas_colors_set sets for an index of 1.
+colors_red_bright:
 	defb 000h,000h,000h
 	defb 001h,040h,000h
 	defb 002h,060h,000h
@@ -2752,7 +2754,7 @@ colors_bc6d:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; BC9Eh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bc9e:
+colors_red:
 	defb 000h,000h,000h
 	defb 001h,030h,000h
 	defb 002h,050h,000h
@@ -2771,7 +2773,7 @@ colors_bc9e:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; BCCFh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bccf:
+colors_dark_screen:
 	defb 001h,003h,001h
 	defb 002h,014h,002h
 	defb 003h,014h,003h

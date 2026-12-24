@@ -25,7 +25,7 @@ glider_take_off:
 	ld a,(input)
 	and 001h
 	ret z
-	call phase_09
+	call clear_phase_09
 	call bgm_glider_launch
 	ld hl,cell0
 	ld (hl),001h
@@ -39,16 +39,16 @@ glider_take_off:
 	call set_pager_09
 	ld a,001h
 glider_take_off_skip:
-	ld (stub_hold),a
+	ld (song_wait),a
 	ld hl,bgm_glider
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	ld a,004h
 	ld (player_state),a
 	xor a
 	ld (glider_tick),a
 	call clr_dc0
 	call glider_start
-	jp hdr_ba0f
+	jp glider_sprites_load
 ; A061h. Snake flies: from the bottom of the screen, Y C4h and X 40h.
 glider_start:
 	ld hl,glider_on
@@ -204,14 +204,15 @@ glider_landed:
 	ld hl,story_flags+(story_not_gliding>>3)
 	set 7-(story_not_gliding&7),(hl)
 	call reload_gfx
-	call two_09b
+	call shot_sprites_load_09_b
 	ld hl,0d8a4h
 	call hud_slot_blank_09
 	ld hl,area_music
 	ld (hl),007h
 	jp bgm_outdoors
-; A163h. scene_id set returns. Runs the equipped_item 2 steps. story_holly_free or story_holly_rescued set returns. Otherwise clears follower_c and may arm the record at 6070h.
-scan_a:
+; A163h. The people of a screen who are not actors: Petrovich through the binoculars,
+; Natasha in the toilet, and Holly in her cell until she is free.
+screen_people_load:
 	ld a,(scene_id)
 	or a
 	ret nz
@@ -231,15 +232,15 @@ scan_a:
 	ld de,06070h
 	ld bc,00201h
 	call follower_set
-	call hdr_b3a6
+	call holly_sprites_load
 	jp draw_follower_c_09
 ; A196h. Loads the sprites of the screen again. With the cigarettes in hand (item 1) it
 ; unpacks their picture to E200h too.
 screen_sprites_load:
-	call yymm_09
+	call figure_store_load_09
 	ld a,(equipped_item)
 	dec a
-	jp z,list_09a
+	jp z,smoke_sprites_load_09
 	ret
 ; A1A1h. Looks whether a scene starts on this screen. After the last stand it also
 ; counts helicopter_wait down and calls the helicopter.
@@ -284,7 +285,7 @@ heli_wait_over:
 	jr nz,heli_wait_guards
 	ld (hl),001h
 heli_wait_guards:
-	call store_02_09
+	call store_2_if_clear_09
 	ld hl,helicopter_state
 	ld a,(hl)
 	cp 002h
@@ -935,10 +936,10 @@ petro_scene_end:
 	ld d,a
 	call hmmv
 	call snd_stop_sfx
-	call run_stub_09
+	call area_song_start_09
 	ld hl,bgm_facility
-	ld (stub_ptr),hl
-	ld hl,stub_hold
+	ld (song_due),hl
+	ld hl,song_wait
 	ld (hl),0ffh
 	ret
 ; A696h. Scene 2: the rest in the waterway. Pettrovich goes off for a while, and Natasha
@@ -1039,7 +1040,7 @@ rest_scene_sit:
 	ld (follower_a+follower.shown),a
 	call natasha_sits_keep
 	call natasha_sits_load
-	call grid_b9e7
+	call natasha_rest_draw
 	call snake_sits
 	jp rest_scene_next
 ; A754h. Snake sits: pose 8.
@@ -1180,7 +1181,7 @@ rest_scene_end:
 	ld (follow_mode),a
 	call load_by_id
 	call show_list_09
-	call run_stub_09
+	call area_song_start_09
 	jp snd_fade_all
 ; A863h. Scene 3: Natasha in the women's toilet. She says who she is, there is a call,
 ; and she shows Snake the elevator down to the waterway.
@@ -1317,14 +1318,14 @@ toilet_scene_turn:
 toilet_scene_last_talk:
 	ld hl,bank_32_33.slots_800c+16
 	jp scene_talk
-; A94Eh. The stub that waits in stub_ptr plays the area's music again.
+; A94Eh. The song that waits in song_due plays the area's music again.
 toilet_scene_end:
 	call text_box_restore_09
 	xor a
 	ld (scene_id),a
 	call snd_stop_sfx
-	call run_stub_09
-	ld hl,stub_hold
+	call area_song_start_09
+	ld hl,song_wait
 	ld (hl),0ffh
 	ret
 ; A961h. Scene 4: at the bridge. Only one can cross at a time. Pettrovich goes first,
@@ -1545,7 +1546,7 @@ blast_scene_shot_falls:
 ; AAD8h. It goes off. The middle of the bridge is gone and she is thrown up.
 blast_scene_burst:
 	call natasha_lies_load
-	call hdr_a81b
+	call blast_sprites_load
 	ld de,06050h
 	call burst_start_09
 	call bgm_bridge_blast
@@ -1823,7 +1824,7 @@ blast_scene_dark:
 	ret c
 	dec (hl)
 	call draw_ae19
-	call grid_ae59
+	call blast_dark_draw
 	call blast_scene_next
 	jp bgm_metal_gear_stomp_2
 ; ACEEh. Metal Gear comes out of the dark, a line a frame from below.
@@ -1903,7 +1904,7 @@ blast_scene_screen:
 	call text_box_black_09
 	call colors_id_09
 	call draw_map_09
-	call grid_09a
+	call bridge_draw_broken_other_09
 	call natasha_lies_draw_other
 	call screen_back
 	jp blast_scene_next
@@ -1959,7 +1960,7 @@ blast_scene_end:
 	ld hl,story_flags+(story_natasha_dead>>3)
 	set 7-(story_natasha_dead&7),(hl)
 	call load_by_id
-	jp run_stub_09
+	jp area_song_start_09
 ; ADEAh. Copies the upper 62h lines to the other page.
 blast_scene_top_copy:
 	ld a,(vram_page)
@@ -2309,8 +2310,8 @@ holly_scene_end:
 	set 7-(story_freq_holly_76&7),(hl)
 	ld hl,codec_slots+3
 	ld (hl),076h
-	call run_stub_09
-	ld hl,stub_hold
+	call area_song_start_09
+	ld hl,song_wait
 	ld (hl),0ffh
 	jp snd_fade_all
 ; B0B4h. Scene 7: after Big Boss. Someone comes in behind Snake, with bgm_spotted and
@@ -2446,7 +2447,7 @@ back_scene_holly:
 	ld hl,follower_c
 	ld bc,00101h
 	call follower_set
-	call hdr_b3a6
+	call holly_sprites_load
 	jp back_scene_next
 ; B1A2h. After 30h frames the screen is kept and goes black for the faces.
 back_scene_clear:
@@ -3113,7 +3114,7 @@ codec_slots_start:
 	defb 085h,038h,040h,015h,093h,082h,051h,027h,0a0h,007h,0a1h,0a2h,000h,0ffh,0ffh,0ffh
 ; B68Eh. Clears the frame bytes, the sprites, and a strip at Y D8h.
 radio_open:
-	call list_9eb2
+	call radio_tiles_load
 	call e2_0b
 	ld bc,00f07h
 	call WRTVDP
@@ -3174,7 +3175,7 @@ e0_9:
 	call clr_90
 	ld a,(vram_page)
 	call clr_90
-	call grid_a719
+	call radio_picture_draw
 	call show_91
 	call off_97
 	call face_colors_09
@@ -3207,19 +3208,19 @@ e2_0b:
 	xor a
 	jp face_load_09
 ; B76Dh. opening_on clear walks the frame. Otherwise it brackets that walk with flip_sat_09 and 8E7Ch.
-frame_97:
+radio_frame:
 	ld a,(opening_on)
 	or a
-	jr z,walk_82
+	jr z,radio_frame_go
 	call flip_sat_09
 	call clear_sprites
-	call walk_82
+	call radio_frame_go
 	call spr_97_09
 	jp upload_sat_09
 ; B782h. Runs the codec step and the checks that follow it. Once the call
 ; is idle, a func edge stores 1 at codec_leave. Holly's F4 did, and
 ; opening_on clear skipped bgm_zanzibar. seq_id then returned to 0.
-walk_82:
+radio_frame_go:
 	call codec_run
 	call music_radio
 	call freq_noise_check
@@ -3309,7 +3310,7 @@ radio_close:
 	ret z
 	ld (hl),000h
 	call hide_10_09
-	call two_09
+	call shot_sprites_load_09
 	call snd_stop_sfx
 	jp bgm_zanzibar
 ; B843h. in_duct set jumps to sfx_duct_beat.
@@ -3328,7 +3329,7 @@ arm_b4:
 	ret nz
 	ld hl,0cab4h
 	ld (hl),001h
-	jp sweep_6ce0
+	jp radar_tick_09
 ; B85Dh. Once a frame. When someone else starts to speak, codec_sending follows: 1 for
 ; Snake (76h or 7Ch), with his sending marks drawn, else 0.
 codec_speaker_mark:
@@ -3350,14 +3351,14 @@ st_a3:
 	or a
 	ret z
 	ld (hl),000h
-	jp grid_a818
+	jp codec_send_mark_off
 ; B880h. codec_sending of 1 returns. Otherwise it stores 1 and jumps to plot_one.
 use_76:
 	ld a,(hl)
 	dec a
 	ret z
 	ld (hl),001h
-	jp grid_a815
+	jp codec_send_mark_on
 ; B888h. One frame of the codec. Reads the number keys and runs the step in codec_step.
 ; The normal ways through are 0, 5, 6, 7, 8, 9, 0Bh, 4 for a call Snake makes (0, 5, 6,
 ; 7, 4 with no answer) and 0, 2, 0Ch, 2, 9, 0Bh, 4 for one that comes in.
@@ -3533,7 +3534,7 @@ codec_meter_due:
 	or a
 	ret nz
 	ld hl,(codec_script)
-	call byte_97
+	call script_speaker_hl
 	ld b,a
 	cp 076h
 	ret z
@@ -3749,8 +3750,8 @@ do_27:
 end_f4:
 	ld a,(phase)
 	or a
-	jp nz,stub_late_09
-	jp run_stub_09
+	jp nz,alert_song_09
+	jp area_song_start_09
 end_fe:
 	call snd_stop_sfx
 	call end_f4
@@ -3758,10 +3759,10 @@ end_fe:
 	ld a,(phase)
 	or a
 	ret nz
-	ld hl,stub_hold
+	ld hl,song_wait
 	ld (hl),0ffh
 	ret
-; BB12h. bosses of 1 and cell0 of 7 or 8 stores bgm_boss_fight_2 at stub_ptr.
+; BB12h. bosses of 1 and cell0 of 7 or 8 stores bgm_boss_fight_2 at song_due.
 cell_50:
 	ld a,(bosses)
 	cp 001h
@@ -3771,7 +3772,7 @@ cell_50:
 	cp 002h
 	ret nc
 	ld hl,bgm_boss_fight_2
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	ret
 ; BB27h. One frame of the box closing.
 codec_box_close_step:
@@ -3909,7 +3910,7 @@ clr_9c:
 	ld (codec_hit),a
 	call codec_slot_find
 	ret nc
-	jp walk_09
+	jp codec_slot_answer
 ; BC0Bh. Carry when freq_frac is one of codec_slots, and codec_slot is then its index.
 ; Scenes 8 and 9 never find one.
 codec_slot_find:
@@ -4276,10 +4277,10 @@ portrait_scan_on:
 	ld bc,02001h
 	jp hmmm
 	call run_53
-; BE53h. Calls find_24. Carry dispatches call_mark on the index. text_b04e is index 1Ch, which plays bgm_briefing. Then it jumps to 64F4h.
+; BE53h. Calls script_mark_find. Carry dispatches call_mark on the index. text_b04e is index 1Ch, which plays bgm_briefing. Then it jumps to 64F4h.
 run_53:
 	push hl
-	call find_24
+	call script_mark_find
 	jr nc,no_43
 	call flag_go_09
 no_43:
@@ -4357,7 +4358,7 @@ freq_set_caller:
 	ld a,(scene_id)
 	cp 007h
 	jr nc,clr_d0
-	call byte_b7
+	call script_speaker
 	cp 0d0h
 	ld b,076h
 	jr c,sub_b
@@ -4377,7 +4378,7 @@ clr_d0:
 	ld (freq_frac),a
 	ret
 ; BEDFh. freq_noise_on or radio_on set returns. freq_idx of 1 plays sfx_freq.
-; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. near_take
+; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. truck_enter
 ; plays that id too (sfx_transceiver_cutoff). Either step stores 1 at freq_sounded.
 freq_sound_check:
 	ld a,(freq_noise_on)
@@ -4442,11 +4443,11 @@ set_70:
 	jp sfx_radio_noise
 ; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and music_radio_song plays a song picked by tick. freq_idx then follows the
-; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_09), in_duct,
+; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_actors_09), in_duct,
 ; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
 ; clears radio_on and end_8b restores the area song. 66h returns.
 music_radio:
-	call probe_09
+	call probe_actors_09
 	ld hl,radio_on
 	ld a,b
 	or a
@@ -4493,8 +4494,8 @@ end_8b:
 	call snd_stop_all
 	ld a,(phase)
 	or a
-	jp nz,stub_late_09
-	jp stub_now
+	jp nz,alert_song_09
+	jp area_song_now
 ; Turns the driver's level into a meter position.
 music_radio_meter:
 	ld a,(scc_4+chan.out_volume)

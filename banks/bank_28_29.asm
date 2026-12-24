@@ -1,5 +1,5 @@
 ; Banks 28h and 29h at 8000h and A000h. page_pair_28 maps them. gfx20_map selects them for pager_index 03h, 04h, and 0Bh to 10h.
-; Besides the draw_slots data, bank 29h holds the VRAM streams unpack_bba0, gas_plume_load, hdr_ba0f, unpack_fe00, and unpack_fa00 read, and the tile list draws_e0 draws.
+; Besides the draw_slots data, bank 29h holds the VRAM streams flames_load, gas_plume_load, glider_sprites_load, boss_burst_load, and heli_debris_load read, and the tile list hud_tiles_load draws.
 
 ; 8000h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_8000:
@@ -2545,13 +2545,13 @@ tiles_2bpp_b8d5:
 	defb 001h,000h,0fdh,0fch,0f1h,008h,0f1h,008h			; tile 02h
 	defb 0f1h,008h,0f1h,008h,0f1h,008h,0f1h,00eh
 ; B905h. Color-set table, 1 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_b905:
+color_sets_items:
 	defw colors_b907
 ; B907h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
 colors_b907:
 	defb 007h,08fh
 ; B909h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_b909:
+tile_list_items:
 	defb 050h,000h,0e0h			; 16 tiles, 2 bitplanes, cell 7/0
 	defw tiles_2bpp_b90f
 	defb 0ffh
@@ -2590,7 +2590,7 @@ tiles_2bpp_b90f:
 	defb 005h,0ffh,0ffh,0ffh,005h,0ffh,005h,0ffh			; tile 0Fh
 	defb 0ffh,0ffh,0c0h,0c0h,0c0h,0c0h,0c0h,0c0h
 ; BA0Fh. VRAM stream for unpack_vram[_hdr]: a control byte of 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_ba0f:
+sprites_glider:
 	defb 000h,080h,0f8h			; page 00h, VRAM F880h
 	defb 00ah,000h			; 10 x 00h
 	defb 086h			; copy 6
@@ -2703,7 +2703,7 @@ stream_ba0f:
 	defb 007h,000h			; 7 x 00h
 	defb 000h
 ; BBA0h. VRAM stream for unpack_vram[_hdr]: a control byte of 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_bba0:
+sprites_flames:
 	defb 000h,080h,0ffh			; page 00h, VRAM FF80h
 	defb 0a0h			; copy 32
 	defb 004h,005h,007h,00fh,00fh,00dh,01dh,01ch
@@ -2795,7 +2795,7 @@ stream_bc54:
 	defb 008h,000h			; 8 x 00h
 	defb 000h
 ; BC6Eh. VRAM stream for unpack_vram[_hdr]: a control byte of 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_bc6e:
+sprites_boss_burst:
 	defb 0a0h			; copy 32
 	defb 002h,000h,083h,06dh,03fh,061h,0ceh,099h
 	defb 093h,0a8h,0d0h,0d5h,07fh,034h,05fh,008h
@@ -2859,7 +2859,7 @@ stream_bc6e:
 	defb 002h,0c8h,01ch,0c0h
 	defb 000h
 ; BD99h. VRAM stream for unpack_vram[_hdr]: a control byte of 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_bd99:
+sprites_heli_debris:
 	defb 006h,000h			; 6 x 00h
 	defb 098h			; copy 24
 	defb 00bh,00eh,00bh,018h,020h,034h,012h,00bh

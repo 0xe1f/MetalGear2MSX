@@ -60,7 +60,7 @@ cart_slot_skip2:
 	ld a,(boot_slots)
 	jp WSLREG
 ; 6056h. Zero from play_on for 26C0h bytes, then set the bar bytes.
-clear_ca40:
+play_ram_clear:
 	ld hl,play_on
 	ld bc,026bfh
 	call fill_byte
@@ -90,28 +90,32 @@ wipe_c0_page:
 	ld hl,000c0h
 	ld bc,0e014h
 	jp hmmv
-; 6082h. The word at 8000h is a record list. FFh ends it. FEh skips five bytes. A hit falls into take_rec.
-walk_8000:
+; 6082h. A picks one of the eight lists of trigger records in slots_8000: the calls of
+; that codec slot. The first record that fits is taken.
+slot_records_walk:
 	ld hl,bank_30_31.slots_8000
 	call lookup_word_skip
 	call lookup_word
-w8000_lp:
+; Walks trigger records at HL to the first one that fits, and takes it (take_rec). FFh
+; ends the list. A record that starts with FEh is a later part of a hit, so its five
+; bytes are skipped.
+records_walk:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	cp 0feh
-	jr nz,rec_go
+	jr nz,records_walk_test
 	inc hl
 	inc hl
 	inc hl
 	inc hl
 	inc hl
-	jr w8000_lp
-rec_go:
-	call match_5
+	jr records_walk
+records_walk_test:
+	call record_match
 	ld a,(codec_hit)
 	or a
-	jr z,w8000_lp
+	jr z,records_walk
 ; 60A3h. A is the record byte and HL+1 is stored at codec_rec. 0 stores the following word at codec_script. 1 picks a record. Any other value clears codec_hit.
 take_rec:
 	ld a,(hl)
@@ -137,37 +141,39 @@ rec_clr:
 	xor a
 	ld (codec_hit),a
 	ret
-; 60C4h. A record of flag ids and an action. Header bit 7 set compares pager and screen, or gfx_id when the first byte is at least 14h. A hit sets codec_hit.
-match_5:
+; 60C4h. Whether the trigger record at HL fits: its story flags are all set (match_nibs)
+; and, with bit 7 of the header, Snake is on the zone and screen it names, or in the
+; room when that byte is 14h or more. Sets codec_hit.
+record_match:
 	push hl
 	call match_nibs
 	pop de
 	ld a,(de)
 	bit 7,a
-	jr z,rec_lo
+	jr z,record_match_any_place
 	ld d,h
 	ld e,l
-	jr nc,rec_skip
+	jr nc,record_match_no
 	ld a,(hl)
 	cp 014h
-	jr nc,rec_gfx
+	jr nc,record_match_room
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,rec_skip
+	jr nz,record_match_no
 	inc hl
 	ld a,(screen_id)
 	cp (hl)
-	jr nz,rec_skip
+	jr nz,record_match_no
 	inc hl
-	jr rec_hit
-rec_gfx:
+	jr record_match_yes
+record_match_room:
 	inc hl
 	ld a,(gfx_id)
 	cp (hl)
-	jr nz,rec_skip
+	jr nz,record_match_no
 	inc hl
-	jr rec_hit
-rec_skip:
+	jr record_match_yes
+record_match_no:
 	inc de
 	inc de
 	inc de
@@ -175,13 +181,13 @@ rec_skip:
 	inc de
 	ex de,hl
 	ret
-rec_lo:
-	jr c,rec_hit
+record_match_any_place:
+	jr c,record_match_yes
 	inc hl
 	inc hl
 	inc hl
 	ret
-rec_hit:
+record_match_yes:
 	ld a,001h
 	ld (codec_hit),a
 	ret
@@ -206,7 +212,7 @@ match_nibs:
 	ret
 nib_every:
 	ld a,(hl)
-	call test_story_30
+	call test_story_keep
 	jr z,nib_rest
 	inc hl
 	djnz nib_every
@@ -219,7 +225,7 @@ nib_rest:
 	ret
 nib_one:
 	ld a,(hl)
-	call test_story_30
+	call test_story_keep
 	jr nz,nib_found
 	inc hl
 	djnz nib_one
@@ -231,7 +237,7 @@ nib_found:
 	scf
 	ret
 ; 6134h. Call test_story with banks 1-3 mapped, then page pair 30. The flags from that call are kept.
-test_story_30:
+test_story_keep:
 	push bc
 	push hl
 	call page_123
@@ -256,20 +262,20 @@ rec_roll:
 	add hl,bc
 	pop bc
 	push bc
-	call roll_100
+	call random_100
 	pop bc
 	ld c,b
-roll_lp:
+rec_roll_loop:
 	dec b
 	cp (hl)
-	jr c,roll_done
+	jr c,rec_roll_pick
 	inc hl
 	ld (scratch+5),a
 	ld a,b
 	or a
 	ld a,(scratch+5)
-	jr nz,roll_lp
-roll_done:
+	jr nz,rec_roll_loop
+rec_roll_pick:
 	ld a,c
 	sub b
 	dec a
@@ -278,8 +284,8 @@ roll_done:
 	ld l,e
 	call add_hl_a
 	jp rec_word
-; 6172h. A is (R xor tick) rotated left 3. A value of at least 64h subtracts 64h.
-roll_100:
+; 6172h. A random number from 0 to 99.
+random_100:
 	ld a,r
 	ld c,a
 	ld a,(tick)
@@ -297,9 +303,9 @@ roll_100:
 codec_list_resume:
 	ld hl,(codec_rec)
 	call page_pair_30
-	call fe_mark
+	call codec_list_step
 	call after_123_a000_09
-	jr nc,list_nc
+	jr nc,codec_list_end
 	call page_pair_30
 	ld a,(hl)
 	ld (codec_wait),a
@@ -307,23 +313,24 @@ codec_list_resume:
 	call take_rec
 	call after_123_a000_09
 	jp bank_09.codec_step_next
-list_nc:
+codec_list_end:
 	call bank_09.codec_step_next
 	inc (hl)
 	ret
-; 61A6h. HL steps two bytes. FFh returns with carry clear. FEh steps one more and returns carry.
-fe_mark:
+; 61A6h. To the byte after the word at HL. Carry when it is FEh, a pause with another
+; text after it.
+codec_list_step:
 	inc hl
 	inc hl
 	ld a,(hl)
 	cp 0ffh
-	jr z,fe_nc
+	jr z,codec_list_step_end
 	cp 0feh
-	jr nz,fe_nc
+	jr nz,codec_list_step_end
 	inc hl
 	scf
 	ret
-fe_nc:
+codec_list_step_end:
 	and a
 	ret
 ; 61B6h. opening_on clear pages pair 30. Any other value pages pair 32.
@@ -381,16 +388,18 @@ run_0a:
 run_08:
 	call text_step_04
 	jp page_a000_08
-; 6211h.. Store 1 at text_box_narrow. pos_y below 60h uses L of 90h, otherwise 10h. kind_pigeon forces A to 0Fh (text_871f, the note on the pigeon's leg). Any other kind uses field_11. Then the box at the 8002h list, and page pair 04 with bank 08.
-blit_16:
+; 6211h. Opens the narrow text box of a child or the pigeon, at the top or at the
+; bottom, away from Snake. The child's guard.route picks the text. The pigeon always has
+; 0Fh, the note on its leg.
+touch_text_open:
 	ld a,001h
 	ld (text_box_narrow),a
 	ld a,(pos_y)
 	cp 060h
 	ld l,010h
-	jr nc,blit_l
+	jr nc,touch_text_open_at
 	ld l,090h
-blit_l:
+touch_text_open_at:
 	call page_123
 	push hl
 	call text_box_keep
@@ -399,9 +408,9 @@ blit_l:
 	ld a,(ix+actor.kind)
 	cp kind_pigeon
 	ld a,(ix+guard.route)
-	jr nz,kind_16
+	jr nz,touch_text_open_pick
 	ld a,00fh
-kind_16:
+touch_text_open_pick:
 	ld hl,bank_32_33.slots_8000+2
 	call lookup_word_skip
 	call lookup_word
@@ -413,18 +422,19 @@ text_step_04:
 	ld a,(text_open)
 	and a
 	jr back_04p
-; 6250h.. A below 1 uses the list at 8010h, A of 1 uses 8012h, and any other A uses 8014h. seq_id becomes 4. Return through pair 04.
-seq_pick:
+; 6250h. Three calls the radio makes by itself around the bosses. A: 0 as Ultrabox
+; comes, 1 Night Sight, 2 Petrovich. Opens the radio, play step 4.
+boss_call_start:
 	cp 001h
 	ld hl,bank_30_31.slots_8000+16
-	jr c,seq_hl
+	jr c,boss_call_start_list
 	ld hl,bank_30_31.slots_8000+18
-	jr z,seq_hl
+	jr z,boss_call_start_list
 	ld hl,bank_30_31.slots_8000+20
-seq_hl:
+boss_call_start_list:
 	call page_pair_30
 	call lookup_word_skip
-	call walk_30
+	call calls_find
 	ld a,001h
 	ld (incoming_call),a
 	call radio_open_far
@@ -449,15 +459,17 @@ bar_step:
 	call draw_bar
 	call bar_rect
 	jr back_04p
-; 6299h.. scratch+1 is 70h and scratch+2 is 1. Copy the rows into the map.
-row_70:
+; 6299h. Writes 70h over B rows of C cells of cell_map, at the place in DE. Nothing
+; calls it (docs/UNUSED.md).
+map_fill_70:
 	ld hl,scratch+1
 	ld (hl),070h
 	ld a,001h
 	ld (scratch+2),a
 	jr map_rows
-; 62A5h.. scratch+1 is 0 and scratch+2 is 1. Copy the rows into the map.
-row_00:
+; 62A5h. The same with 0, floor. The doors of bank 0F open the walls of cell_map with
+; it.
+map_fill_0:
 	ld hl,scratch+1
 	ld (hl),000h
 	ld a,001h
@@ -479,12 +491,12 @@ map_rows:
 	ld hl,00000h
 	ld b,a
 	or a
-	jr z,row_base
+	jr z,map_rows_at
 	ld de,00018h
-row_add:
+map_rows_down:
 	add hl,de
-	djnz row_add
-row_base:
+	djnz map_rows_down
+map_rows_at:
 	pop bc
 	pop de
 	ld e,d
@@ -495,7 +507,7 @@ row_base:
 	ld d,h
 	ld e,l
 	pop hl
-map_lp:
+map_rows_loop:
 	push bc
 	push de
 	call copy_row
@@ -503,7 +515,7 @@ map_lp:
 	pop bc
 	ld a,018h
 	call add_de_a
-	djnz map_lp
+	djnz map_rows_loop
 	ret
 ; 62EAh. A is shifted right 3, then masked to 1Fh.
 pix_cell:
@@ -527,8 +539,9 @@ row_byte:
 	dec c
 	jr nz,row_byte
 	ret
-; 6302h.. Page pair 2C. Add the next two bytes to DE, take B and C, and take HL from the following word. Return through banks 1-3.
-add_2c:
+; 6302h. A part of a face: its record in bank 2C adds to the place in DE and gives the
+; size and the tiles.
+face_part_place:
 	call page_pair_2c
 	call lookup_word
 	ld a,(hl)
@@ -548,11 +561,11 @@ add_2c:
 	ld h,(hl)
 	ld l,a
 	jr page_done
-; 631Ah.. Page pair 32. Blit the list at 8006h, then the list at 800Ah selected by A, eight pixels above. Return through banks 1-3.
-blit_two:
+; 631Ah. The name of the thing in A, and under it "obtained".
+pickup_text_draw:
 	push af
 	call page_pair_32
-	call de_pos_y
+	call pickup_text_place
 	ld hl,bank_32_33.slots_8000+6
 	call lookup_word_skip
 	push de
@@ -568,18 +581,19 @@ blit_two:
 	call list_blit
 page_done:
 	jp page_123
-; 6340h. DE is 3818h. pos_y below 70h sets E to A8h.
-de_pos_y:
+; 6340h. The place of the text in the box of a pickup: at the top, or at the bottom when
+; Snake is in the upper part.
+pickup_text_place:
 	ld de,03818h
 	ld a,(pos_y)
 	cp 070h
 	ret nc
 	ld e,0a8h
 	ret
-; 634Ch.. Page pair 32. Blit the list at 8008h, eight pixels above DE. Return through banks 1-3.
-blit_08:
+; 634Ch. "But there is no way to use it, so I'll throw it away."
+pickup_text_useless:
 	call page_pair_32
-	call de_pos_y
+	call pickup_text_place
 	ld a,e
 	sub 008h
 	ld e,a
@@ -587,27 +601,29 @@ blit_08:
 	call lookup_word_skip
 	call list_blit
 	jr page_done
-; 6361h.. Page pair 30 and return the word at 800Eh through banks 1-3.
-word_800e:
+; 6361h. Whether somebody has something to say on this screen: codec_hit, from the
+; trigger list the word at 800Eh points at. CALL then blinks.
+calls_screen_find:
 	call page_pair_30
 	ld hl,bank_30_31.slots_8000+14
 	call lookup_word_skip
 	call page_123
-; 636Dh. Clear codec_hit, page pair 30, walk the 8000h list, and return through banks 1-3.
-walk_30:
+; 636Dh. Walks the trigger list at HL (records_walk).
+calls_find:
 	xor a
 	ld (codec_hit),a
 	call page_pair_30
-	call w8000_lp
+	call records_walk
 	jr page_done
 ; 6379h. opening_on clear pages pair 30. Any other value pages pair 32.
-page_97:
+page_script_text:
 	ld a,(opening_on)
 	or a
 	jp z,page_pair_30
 	jp page_pair_32
-; 6383h.. Page pair 30. HL is the word to find in the 24h words at 800Ch. Carry and B are the index. Return through bank 09.
-find_24:
+; 6383h. Looks the script in HL up in the table of 24h scripts that change something
+; when they are read. Carry: it is there, and A is its number.
+script_mark_find:
 	call page_pair_30
 	push hl
 	pop bc
@@ -616,77 +632,75 @@ find_24:
 	exx
 	ld hl,bank_30_31.slots_8000+12
 	call lookup_word_skip
-find_lp:
+script_mark_find_loop:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	ld a,c
 	cp e
-	jr nz,find_miss
+	jr nz,script_mark_find_next
 	ld a,b
 	cp d
-	jr nz,find_miss
+	jr nz,script_mark_find_next
 	exx
 	ld a,b
 	exx
 	scf
 	jr back_09c
-find_miss:
+script_mark_find_next:
 	inc hl
 	exx
 	inc b
 	ld a,b
 	exx
 	cp 024h
-	jr nz,find_lp
+	jr nz,script_mark_find_loop
 	and a
 	jr back_09c
-; 63AFh.. Page from opening_on, step HL, and return A through bank 09.
-byte_97:
-	call page_97
+; 63AFh. The speaker of the script at HL, its second byte.
+script_speaker_hl:
+	call page_script_text
 	inc hl
 	ld a,(hl)
 	jr back_09c
-; 63B6h.. Page from opening_on. A is the script's second byte, the speaker.
-; freq_set_caller indexes caller_slots from it. Return through bank 09.
-byte_b7:
+; 63B6h. The speaker of the script at codec_script.
+script_speaker:
 	call page_call_text
 	ld hl,(codec_script)
 	inc hl
 	ld a,(hl)
 	jr back_09c
-; 63C0h.. Page pair 30, walk the 8000h list, and return through bank 09.
-; A is codec_slot. Slot 9 (140.07) indexes past lists_8037, so the walk reads
-; page 0 and ends with codec_hit clear: no answer.
-walk_09:
+; 63C0h. The answer of slot A on the radio, if there is one: codec_hit. Slot 9 (140.07)
+; indexes past lists_8037, so the walk reads page 0 and ends with codec_hit clear: no
+; answer.
+codec_slot_answer:
 	call page_pair_30
-	call walk_8000
+	call slot_records_walk
 back_09c:
 	jp after_123_a000_09
-; 63C9h. Page pair 30, walk the list at the word at 8008h, and return through bank 09.
-; That list is recs_84b1. The opening call runs it: Snake, then Campbell.
-list_8008:
+; 63C9h. The call at the start of the game: Snake, then Campbell.
+calls_opening:
 	ld hl,bank_30_31.slots_8000+8
-	jr list_30
+	jr calls_find_word
 ; 63CEh. The call in scene 8: the last stand.
 calls_last_stand:
 	ld hl,bank_30_31.slots_8000+4
-	jr list_30
+	jr calls_find_word
 ; 63D3h. The call in scene 9: the helicopter.
 calls_rescue:
 	ld hl,bank_30_31.slots_8000+6
-	jr list_30
+	jr calls_find_word
 ; 63D8h. The call in scene 7: after Big Boss, with Holly.
 calls_holly_back:
 	ld hl,bank_30_31.slots_8000+10
-	jr list_30
+	jr calls_find_word
 ; 63DDh. The call in scene 3: Natasha in the toilet.
 calls_toilet:
 	ld hl,bank_30_31.slots_8000+2
-list_30:
+calls_find_word:
 	call page_pair_30
 	call lookup_word_skip
-	call walk_30
+	call calls_find
 	jr back_09c
 ; 63EBh.. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at camo_mat.
 clear_slots:
@@ -699,18 +713,16 @@ clear_slots:
 	ld hl,camo_mat
 	ld bc,0000fh
 	jp fill_byte
-; 6406h.. DE is IX+6.
-ix_6:
+; 6406h. DE to the speed of the shot at IX, two words.
+shot_speed_ptr:
 	push ix
 	pop de
 	ld a,006h
 	jp add_de_a
-; 640Eh. Walk the 8008h list, arm incoming_call, and set seq_id to 4.
-; Bank 09 is mapped, so the call at B68Eh is radio_open. Return through bank 0B.
-; end_48 takes this on the zone 00 opening.
-span_seq:
+; 640Eh. The first call, once Snake has landed: opens the radio by itself, play step 4.
+opening_call_start:
 	call after_123_a000_09
-	call list_8008
+	call calls_opening
 	ld a,001h
 	ld (incoming_call),a
 	call bank_09.radio_open
@@ -754,30 +766,30 @@ bar_seq:
 	ld (play_on),a
 bar_draw:
 	jp draw_bar
-; 6460h.. Page pair 39 and copy the grid at (0, F0h), size 1 by 12h. Return through pair 0D.
-grid_f0:
+; 6460h. One row of the staff roll, 12h cells at HL, just below the picture on page 2.
+staff_row_draw:
 	call page_pair_39
 	ld de,000f0h
 	ld bc,00112h
 	call grid_page2_80
 back_0dp:
 	jp after_123_pair_0d
-; 646Fh.. Page pair 39. A is (HL), compared with FFh. Return through pair 0D.
-cmp_39:
+; 646Fh. Z at the FFh that ends the staff roll.
+staff_row_last:
 	call page_pair_39
 	ld a,(hl)
 	cp 0ffh
 	jr back_0dp
-; 6477h.. Page bank 36 and copy a 2 by 1 grid. Return through pair 0D.
-grid_36:
+; 6477h. One letter of a name of the cast, two cells high.
+cast_letter_draw:
 	ld bc,00201h
 ; 647Ah. The same with the size in BC.
-grid_36_bc:
+cast_cells_draw:
 	call page_a000_36
 	call grid_lmmm3_both_c0
 	jr back_0dp
-; 6482h.. Page bank 36. A is (HL). Return through pair 0D.
-byte_36:
+; 6482h. How far the next letter is to the right. FFh ends the name.
+cast_letter_step:
 	call page_a000_36
 	ld a,(hl)
 	jr back_0dp
@@ -788,17 +800,17 @@ set_max_health:
 	ret z
 	ld b,a
 	xor a
-bar_add:
+set_max_health_loop:
 	add a,008h
-	djnz bar_add
+	djnz set_max_health_loop
 	add a,020h
 	ld hl,player_health_max
 	ld (hl),a
 	inc hl
 	ld (hl),a
 	ret
-; 649Ch.. Page bank 38 and return the selected word through bank 0A.
-word_38:
+; 649Ch. Where the picture of a weapon or an item is on page 3, from the table at HL.
+icon_place:
 	call page_a000_38
 	call lookup_word
 	jp after_123_a000_0a
@@ -811,14 +823,14 @@ epilogue_text_word:
 	call lookup_word
 	jp after_123_pair_0d
 ; 64B7h.. Page pair 32, draw the list at HL, and return through bank 0A.
-lmmm_32:
+menu_list_draw:
 	call page_pair_32
 	call lookup_word_skip
 	call list_lmmm
 back_0a2:
 	jp after_123_a000_0a
-; 64C3h.. Page pair 32. A selects a list and it is blitted at (0Ch, 94h). Return through bank 0A.
-blit_c94:
+; 64C3h. The caption of a menu at (0Ch, 94h): A picks the text from the table at HL.
+caption_draw:
 	call page_pair_32
 	call lookup_word_skip
 	call lookup_word
@@ -879,9 +891,9 @@ box_draw:
 	ld a,(text_box_narrow)
 	and a
 	ld bc,0b828h
-	jr nz,box_bc
+	jr nz,box_draw_size
 	ld b,0e0h
-box_bc:
+box_draw_size:
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
@@ -950,14 +962,14 @@ jt_6597_start:
 	defw text_delay
 	defw text_wait_close
 jt_6597_end:
-; 65A1h. Page for the box. B selects a word at 65AAh through 0424Eh.
+; 65A1h. Page for the box. B selects a word at 65AAh through dispatch_hl.
 text_page:
 	call page_seq
 	ld a,b
 	ld hl,065aah
 	call dispatch_hl
 	jp page_123
-	defw wait_1,wait_4,wait_2			; the type byte 2, 3, 4 picks the wait
+	defw text_pace_1,text_pace_4,text_pace_2			; the type byte 2, 3, 4 picks the wait
 ; 65B4h. Carry from the edge test returns. Otherwise blit tile E2h at text_y and store 38h at text_x.
 text_wait_blink:
 	call text_key_test_box
@@ -974,9 +986,9 @@ text_type:
 	ld a,(text_box_narrow)
 	and a
 	ld b,0b0h
-	jr nz,edge_b
+	jr nz,text_type_key
 	ld b,0d8h
-edge_b:
+text_type_key:
 	call text_key_test
 	ret c
 	call page_seq
@@ -1004,7 +1016,7 @@ text_key_test_box:
 	ld b,088h
 	jr nz,text_key_test
 	ld b,0b0h
-; 6604h. L is the byte at text_top. A trigger edge wipes the box. Otherwise tick bit 3 picks C and calls mark_c.
+; 6604h. L is the byte at text_top. A trigger edge wipes the box. Otherwise tick bit 3 picks C and calls text_mark_draw.
 text_key_test:
 	ld a,(text_top)
 	ld l,a
@@ -1051,10 +1063,10 @@ text_mark_blink:
 	ld a,(tick)
 	and 008h
 	ld c,001h
-	jr z,edge_c
+	jr z,text_mark_put
 	ld c,000h
-edge_c:
-	call mark_c
+text_mark_put:
+	call text_mark_draw
 	scf
 	ret
 ; 665Ah. text_close_wait counts down. At 0 the record is cleared.
@@ -1084,7 +1096,7 @@ page_seq:
 	jp z,page_pair_30
 	jp page_pair_32
 ; 6683h.. text_skip set steps the record. A trigger edge stores 1 and returns. Otherwise C is 2 and text_letter_wait counts down into the step.
-wait_2:
+text_pace_2:
 	ld hl,text_skip
 	ld a,(hl)
 	and a
@@ -1093,12 +1105,12 @@ wait_2:
 	and 030h
 	jr nz,text_skip_on
 	ld c,002h
-	jr wait_dec
+	jr text_pace_count
 text_skip_on:
 	ld (hl),001h
 	ret
 ; 6698h.. The same wait, with C of 1.
-wait_1:
+text_pace_1:
 	ld hl,text_skip
 	ld a,(hl)
 	and a
@@ -1107,9 +1119,9 @@ wait_1:
 	and 030h
 	jr nz,text_skip_on
 	ld c,001h
-	jr wait_dec
+	jr text_pace_count
 ; 66AAh.. The same wait, with C of 4.
-wait_4:
+text_pace_4:
 	ld hl,text_skip
 	ld a,(hl)
 	and a
@@ -1118,7 +1130,7 @@ wait_4:
 	and 030h
 	jr nz,text_skip_on
 	ld c,004h
-wait_dec:
+text_pace_count:
 	ld hl,text_letter_wait
 	ld a,(hl)
 	and a
@@ -1149,23 +1161,23 @@ text_letter:
 	ld a,b
 	sub 076h
 	cp 00ah
-	jr c,step_id
+	jr c,text_speaker_draw
 	ld a,b
 	sub 0d4h
 	cp 00ch
-	jr nc,step_tile
+	jr nc,text_tile_draw
 	add a,00ah
-	jr step_id
-step_tile:
+	jr text_speaker_draw
+text_tile_draw:
 	ld a,b
 	call tile_blit
 	ld a,c
 	and a
-	jr z,step_inc
+	jr z,text_tile_next
 	ld hl,(text_pos)
 	inc hl
 	ld (text_pos),hl
-step_inc:
+text_tile_next:
 	ld hl,text_x
 	ld a,(hl)
 	add a,008h
@@ -1174,7 +1186,7 @@ step_inc:
 	and a
 	ret z
 	jp text_letter
-step_id:
+text_speaker_draw:
 	call page_pair_32
 	call blit_speaker
 	jp page_seq
@@ -1228,17 +1240,19 @@ text_newline:
 text_next_page:
 	ld a,030h
 	ld (text_x),a
-; 6779h. Draw tile E3h, draw the C mark, and increment text_state.
-blit_e3:
+; 6779h. The text stops at a mark, and text_state goes on to the state that waits for
+; the key.
+text_stop:
 	ld a,0e3h
 	call tile_blit
 	ld c,001h
-	call mark_c
+	call text_mark_draw
 	ld hl,text_state
 	inc (hl)
 	ret
-; 6788h. C set draws tile ECh. C clear fills 8 by 8 with 99h, or with 0 when ending_on is set.
-mark_c:
+; 6788h. The mark in the last line of the box, drawn (C set) or wiped (C clear). It
+; blinks while the game waits for a key.
+text_mark_draw:
 	ld a,(text_lines)
 	dec a
 	add a,a
@@ -1251,15 +1265,15 @@ mark_c:
 	ld a,(text_box_narrow)
 	and a
 	ld d,0b0h
-	jr nz,mark_d
+	jr nz,text_mark_draw_at
 	ld d,0d8h
-mark_d:
+text_mark_draw_at:
 	ld a,c
 	and a
-	jr z,mark_box
+	jr z,text_mark_wipe
 	ld a,0ech
 	jp tile_blit
-mark_box:
+text_mark_wipe:
 	ex de,hl
 	ld bc,00808h
 	ld a,(vram_page)
@@ -1271,11 +1285,11 @@ mark_box:
 	xor a
 	jp hmmv
 text_next_box:
-	call blit_e3
+	call text_stop
 	inc (hl)
 	ret
 text_end_key:
-	call blit_e3
+	call text_stop
 	ld (hl),004h
 	ld a,001h
 	ld (text_key),a
@@ -1295,19 +1309,16 @@ sat_regs:
 	ld (sat_color),de
 	jp set_vreg
 ; 67EFh. Upload the sprites and page bank 0F.
-sat_0f:
+upload_sat_0f:
 	call upload_sat
 	jp page_a000_0f
-; 67F5h. Pager 12h clears the color bytes of a sprite whose Y is E0h.
-; follow_mode clear, or scene_id of 9, uploads the sprites. Otherwise the pop_box box
-; is armed and the return is through banks 1-3.
-; discard_mode set uploads the RAM tables, and dir 1 uses the half at DA80h.
-; sauna_man_room set, or grey_fox_on of 2, copies the tables backwards. Pager 0Fh compares
-; the bytes at CE2Eh and CE6Eh. The other path sends 16 color rows from
-; (6D00h + the sprite_rotate index) and 16 attribute rows from DCh. split_on set adds
-; split_scroll to a Y of D8h.
+; 67F5h. Sends the sprites to VRAM. Only eight sprites show on one line, so most screens
+; send them from another start each frame (sprite_rotate), and those over the limit
+; flicker instead of being gone. Some places need a fixed order: Snake as he
+; throws his things away, the sauna man, Grey Fox, two guards on the roof, the bosses.
+; split_on moves them by split_scroll.
 upload_sat:
-	call blank_e0
+	call sat_blank_hidden
 	ld a,(follow_mode)
 	or a
 	jr z,sat_main
@@ -1315,12 +1326,12 @@ upload_sat:
 	cp 009h
 	jr z,sat_main
 	call page_a000_0b
-	call bank_0b.go_a0
+	call bank_0b.follow_sprites_send
 	jp page_123
 sat_main:
 	ld a,(discard_mode)
 	or a
-	jp nz,sat_cb4b
+	jp nz,sat_discard
 	ld a,(sauna_man_room)
 	and a
 	jp nz,sat_rev
@@ -1332,22 +1343,22 @@ sat_main:
 	ld a,(pager_index)
 	ld b,a
 	cp 00fh
-	jp z,sat_pf
+	jp z,sat_roof
 	ld a,(boss_burst_on)
 	and a
 	jp nz,sat_copy
 	ld a,(phase)
 	and a
-	jr nz,sat_13
+	jr nz,sat_test_b1
 	ld a,(cell0)
 	ld c,a
 	cp 007h
-	jr nz,sat_13
+	jr nz,sat_test_b1
 	ld a,c
 	sub 009h
 	cp 002h
 	jp c,sat_part
-sat_13:
+sat_test_b1:
 	ld a,b
 	cp 013h
 	jr nz,sat_rows
@@ -1410,10 +1421,10 @@ attr_byte:
 	dec d
 	jr nz,attr_row
 	ret
-sat_cb4b:
+sat_discard:
 	ld a,(dir)
 	dec a
-	jr z,sat_half
+	jr z,sat_discard_up
 	ld a,(split_on)
 	or a
 	jp z,upload_sprites
@@ -1431,24 +1442,24 @@ sat_copy:
 	ld a,(split_on)
 	ld e,000h
 	and a
-	jr z,y_out
+	jr z,sat_attr_out
 	ld a,(split_scroll)
 	ld e,a
-y_out:
+sat_attr_out:
 	ld a,b
 	and 003h
 	ld a,(hl)
-	jr nz,y_byte
+	jr nz,sat_attr_byte
 	add a,e
 	cp 0d8h
-	jr nz,y_byte
+	jr nz,sat_attr_byte
 	inc a
-y_byte:
+sat_attr_byte:
 	out (c),a
 	inc hl
-	djnz y_out
+	djnz sat_attr_out
 	ret
-sat_half:
+sat_discard_up:
 	ld hl,sprite_color+080h
 	ld bc,00180h
 	call sat_src
@@ -1467,16 +1478,16 @@ sat_half:
 	ld a,(split_on)
 	or a
 	ld e,000h
-	jr z,half_y
+	jr z,sat_discard_up_y
 	ld a,(split_scroll)
 	ld e,a
-half_y:
+sat_discard_up_y:
 	ld hl,sprite_attr+020h
 	ld b,060h
-	call y_out
+	call sat_attr_out
 	ld hl,sprite_attr
 	ld b,020h
-	jr y_out
+	jr sat_attr_out
 sat_dir2:
 	ld a,(dir)
 	cp 002h
@@ -1492,6 +1503,7 @@ sat_grey_fox:
 	cp b
 	jp c,upload_sprites
 	jr sat_rev
+; Sends the 16 pairs of sprites in reverse, the last in front.
 sat_rev:
 	ld hl,sprite_color+01e0h
 	ld de,(sat_color)
@@ -1528,12 +1540,14 @@ rev_attr:
 	pop bc
 	djnz rev_attr
 	ret
-sat_pf:
+sat_roof:
 	ld a,(actors+actor.sprite_slots)
 	ld b,a
 	ld a,(actors+040h+actor.sprite_slots)
 	cp b
 	jr c,sat_rev
+; Sends the sprites from the tenth on first, and then the first ten: those are drawn
+; behind them.
 sat_part:
 	ld hl,sprite_color+0a0h
 	ld bc,00160h
@@ -1565,8 +1579,9 @@ sat_src:
 write_sat:
 	xor a
 	jp vram_write
-; 69DAh. Pager other than 12h returns. boss_progress+1 of FFh returns. A sprite whose Y is E0h has 10h color bytes cleared.
-blank_e0:
+; 69DAh. Prison B3 while Metal Gear stands: a sprite put away at Y E0h also loses its
+; colors, as the scroll would bring it into view.
+sat_blank_hidden:
 	ld a,(pager_index)
 	cp 012h
 	ret nz
@@ -1575,12 +1590,12 @@ blank_e0:
 	ret z
 	ld hl,sprite_attr
 	ld bc,02000h
-blank_lp:
+sat_blank_hidden_loop:
 	push bc
 	push hl
 	ld a,(hl)
 	cp 0e0h
-	jr nz,blank_skip
+	jr nz,sat_blank_hidden_next
 	ld l,c
 	ld h,000h
 	add hl,hl
@@ -1591,7 +1606,7 @@ blank_lp:
 	add hl,de
 	ld bc,0000fh
 	call fill_byte
-blank_skip:
+sat_blank_hidden_next:
 	pop hl
 	inc hl
 	inc hl
@@ -1599,7 +1614,7 @@ blank_skip:
 	inc hl
 	pop bc
 	inc c
-	djnz blank_lp
+	djnz sat_blank_hidden_loop
 	ret
 ; 6A0Dh. Song 01h. Eight empty streams at priority FFh: everything stops.
 snd_silence:
@@ -1657,7 +1672,7 @@ sfx_knockout:
 ; 6A31h. Song 8Eh. A camera, the sonar, or an infrared beam has found Snake. The
 ; alert's song follows.
 bgm_spotted_sensor:
-	call clear_stub
+	call song_due_clear
 	ld a,08eh
 	jr stub_jp1
 ; 6A38h. Song 10h. A world pickup. pin_06a plays it after item_give
@@ -1718,7 +1733,7 @@ sfx_gunfire:
 sfx_search_end:
 	ld a,01bh
 	jr stub_jp1
-; 6A64h. Song 1Ch. The call signal. call_mark_blink plays it while draw_call
+; 6A64h. Song 1Ch. The call signal. call_mark_blink plays it while call_mark_draw
 ; is up. tick_22 arms that animation after the crawl. F4 during it
 ; sets incoming_call when opening_on is clear.
 sfx_call:
@@ -1794,9 +1809,9 @@ sfx_owl:
 sfx_conveyor:
 	ld a,027h
 	jr stub_jp1
-; 6A9Bh. Song 28h. The tap code. gate_de plays it once on gfx_id 2Ah,
+; 6A9Bh. Song 28h. The tap code. tap_code_tick plays it once on gfx_id 2Ah,
 ; screen 0, and stores the latch at tap_code_on. mark_petro_called sets story_petro_called and
-; clears that latch, and the room stops. b0c plays it again on F3 from
+; clears that latch, and the room stops. play_binoculars plays it again on F3 from
 ; the binoculars seq (0Ch) after pan_input has set pan_moved, while the
 ; latch is still set. song_28 repeats the phrase 6,1, 6,4, 7,5, 7,3,
 ; 6,2, with a 40-frame gap inside each pair and an 80-frame gap between.
@@ -1827,7 +1842,7 @@ sfx_key_tone_3:
 	ld a,02dh
 	jr stub_jp1
 ; 6AB3h. Song 2Eh. freq_sound_check plays it when freq_idx passes 8, as the
-; transmission cuts off. near_take reuses it when the box boards a truck.
+; transmission cuts off. truck_enter reuses it when the box boards a truck.
 sfx_transceiver_cutoff:
 	ld a,02eh
 	jr stub_jp1
@@ -1843,10 +1858,10 @@ sfx_truck_stop:
 	jr stub_jp1
 ; 6ABFh. Song 82h, the Zanzibar anthem. anthem_tick plays it in gfx_id 02h
 ; when the fade wait ends. The cassette plays it on uses 1 through 9.
-; stub_ptr is cleared first. chan_end sets anthem_done when PSG A finishes,
-; and stub_gate then restores bgm_facility.
+; song_due is cleared first. chan_end sets anthem_done when PSG A finishes,
+; and songs_tick then restores bgm_facility.
 bgm_anthem:
-	call clear_stub
+	call song_due_clear
 	ld a,082h
 	jr stub_jp1
 ; 6AC6h. Song 31h. The bucket scrapes over the floor. step_mark and step_done, as
@@ -1953,7 +1968,7 @@ sfx_elev_move:
 	ld a,041h
 	jr stub_jp2
 ; 6B1Eh. Song 6Ah. The Zanzibar exterior theme. The opening call's
-; exit silences, then plays this as seq_id returns to 0. end_48 plays
+; exit silences, then plays this as seq_id returns to 0. landing_end plays
 ; it instead of the call when dbg_skip_opening is set.
 bgm_zanzibar:
 	ld a,06ah
@@ -1995,11 +2010,11 @@ bgm_zanzibar_3f_4f:
 	jr stub_jp2
 ; 6B41h. Song 72h. The Zanzibar theme after the building is entered.
 ; area_music 0Ah plays it for pagers 0 and 1. back_scene_music plays it when scene_music_wait
-; reaches 0, and petro_scene_end leaves it in stub_ptr.
+; reaches 0, and petro_scene_end leaves it in song_due.
 bgm_facility:
 	ld a,072h
 	jr stub_jp2
-; 6B45h. Song 73h. glider_take_off stores it in stub_ptr. The glider lands when it has
+; 6B45h. Song 73h. glider_take_off stores it in song_due. The glider lands when it has
 ; ended.
 bgm_glider:
 	ld a,073h
@@ -2029,7 +2044,7 @@ sfx_ultrabox_jump:
 sfx_glider_land:
 	ld a,05bh
 	jr stub_jp2
-; 6B61h. Song 74h. stub_late plays it once phase is at least phase_alert
+; 6B61h. Song 74h. alert_song plays it once phase is at least phase_alert
 ; and the pager is below 11h (Zanzibar and the Tower). The prison plays
 ; song 7Ah.
 bgm_alert:
@@ -2057,7 +2072,7 @@ bgm_boss_fight_3:
 bgm_metal_gear:
 	ld a,0a1h
 	jr stub_jp2
-; 6B79h. Song 7Ah. stub_late plays it once phase is at least phase_alert
+; 6B79h. Song 7Ah. alert_song plays it once phase is at least phase_alert
 ; and the pager is 11h or above (the prison).
 bgm_alert_prison:
 	ld a,07ah
@@ -2100,7 +2115,7 @@ bgm_bad_call:
 ; 6B99h. Song 8Ch. A guard has seen Snake. bgm_alert follows. Tower floor 10 screen 3 plays it on
 ; entry. In scene 7 it is a false alarm: Holly, behind him.
 bgm_spotted:
-	call clear_stub
+	call song_due_clear
 	ld a,08ch
 	jr stub_jp2
 ; 6BA0h. Song 8Dh. The death theme. end_test_8d sets death_song_over when it ends.
@@ -2146,7 +2161,7 @@ bgm_staff_roll:
 bgm_cast:
 	ld a,0a4h
 	jr stub_jp3
-; 6BC8h. Song A5h. ca6_0 plays it when mode 6 opens the continue menu.
+; 6BC8h. Song A5h. continue_open plays it when mode 6 opens the continue menu.
 ; It kept playing through the floor-2 arrival card until the F4 fade.
 bgm_continue:
 	ld a,0a5h
@@ -2292,7 +2307,7 @@ snd_stop_music:
 sfx_item_drop:
 	ld a,042h
 	jr stub_jp3
-; 6C3Fh. Song 86h. A beaten boss explodes. When it has ended ca5 brings the area theme back.
+; 6C3Fh. Song 86h. A beaten boss explodes. When it has ended mode_play brings the area theme back.
 bgm_boss_explosion:
 	ld a,086h
 	jr stub_jp3
@@ -2483,26 +2498,25 @@ sfx_predator_cloak:
 sfx_elev_arrive:
 	ld a,069h
 	jr stub_jp4
-; 6CDAh. Store 0 at stub_ptr.
-clear_stub:
+; 6CDAh. Store 0 at song_due.
+song_due_clear:
 	push hl
 	ld hl,00000h
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	pop hl
 	ret
-; 6CE3h. Draw the cell lists, clear page 1, and blit three grids from 8336h.
-; idx0 pairs are 00/01, 02/03, and 04/05. tile_set_shift is 55h and vram_page is 0.
-; Twelve horizontal lines and 31 vertical lines use color 6 on page 3.
-; Then copy the 256 by 68h rectangle at (0, 98h) and unpack BBCA to F800h.
-draw_page1:
-	call lists_00
+; 6CE3h. The pictures of the intro. Page 2 gets the tiles, page 1 the whole Metal Gear,
+; the instruments and the parts, and page 3 the parts again over a grid of thin lines.
+; The sprites of the intro follow.
+intro_pictures_load:
+	call intro_letters_load
 	call page_pair_34
-	ld hl,bank_34_35.tile_list_82b8
+	ld hl,bank_34_35.tile_list_intro_1
 	ld de,bank_34_35.color_sets_8000
 	call draw_00
-	ld hl,bank_34_35.tile_list_8135
+	ld hl,bank_34_35.tile_list_intro_2
 	call draw_20
-	ld hl,bank_34_35.tile_list_8195
+	ld hl,bank_34_35.tile_list_intro_3
 	call draw_40
 	ld a,055h
 	ld (tile_set_shift),a
@@ -2510,54 +2524,53 @@ draw_page1:
 	ld (vram_page),a
 	ld d,001h
 	call clear_page
-	ld hl,bank_34_35.cell_recs_8336
+	ld hl,bank_34_35.intro_cell_recs
 	ld de,00100h
-	call walk_recs
+	call cell_recs_draw
 	inc hl
 	ld de,00302h
-	call walk_recs
+	call cell_recs_draw
 	inc hl
 	ld de,00504h
-	call walk_recs
+	call cell_recs_draw
 	ld hl,0009eh
 	ld d,00ch
 	ld bc,0ff06h
-hline_lp:
+intro_grid_across:
 	ld a,003h
 	call hline
 	ld a,l
 	add a,008h
 	ld l,a
 	dec d
-	jr nz,hline_lp
+	jr nz,intro_grid_across
 	ld hl,00698h
 	ld d,01fh
 	ld bc,06806h
-vline_lp:
+intro_grid_down:
 	ld a,003h
 	call vline
 	ld a,h
 	add a,008h
 	ld h,a
 	dec d
-	jr nz,vline_lp
+	jr nz,intro_grid_down
 	ld hl,00098h
 	ld d,h
 	ld e,l
 	ld bc,00068h
 	ld a,078h
 	call lmmm
-	ld de,bank_34_35.stream_bbca
+	ld de,bank_34_35.sprites_intro
 	ld hl,0f800h
 	xor a
 	call unpack_vram
 	jp page_123
-; 6D65h. DE is stored at idx0. HL walks 6-byte records until FFh.
-; The bytes are Y, X, row count, column count, and the source address.
-; The source is expanded to E500h and each nonzero cell is blitted.
-walk_recs:
+; 6D65h. Draws the cell lists at HL: Y, X, rows, columns and the address of the packed
+; cells. FFh ends them. DE gives the tile sets.
+cell_recs_draw:
 	ld (idx0),de
-rec_lp:
+cell_recs_loop:
 	ld a,(hl)
 	inc a
 	ret z
@@ -2576,21 +2589,21 @@ rec_lp:
 	ld l,a
 	push de
 	push bc
-	call fill_e500
+	call cells_unpack
 	pop bc
 	pop de
 	ld hl,0e500h
 	call blit_rows
 	pop hl
 	inc hl
-	jr rec_lp
+	jr cell_recs_loop
 ; 6D8Ah. B rows and C columns. DE is the destination. A cell of 0 is skipped.
 ; Each cell is 8 pixels, copied from page 2 onto the other page.
 blit_rows:
 	push bc
 	push de
 	ld b,c
-col_lp:
+blit_rows_cell:
 	ld a,(hl)
 	and a
 	call nz,blit8_other
@@ -2598,7 +2611,7 @@ col_lp:
 	add a,008h
 	ld d,a
 	inc hl
-	djnz col_lp
+	djnz blit_rows_cell
 	pop de
 	ld a,e
 	add a,008h
@@ -2606,77 +2619,78 @@ col_lp:
 	pop bc
 	djnz blit_rows
 	ret
-; 6DA2h. Expand HL to E500h. A byte below F7h is copied. F7h repeats the
-; next byte 256 times, and each byte through FEh repeats it minus F7h. FFh ends.
-fill_e500:
+; 6DA2h. Unpacks a cell list to E500h: a byte below F7h is a cell, F7h (256 times) to
+; FEh repeat the next one, FFh ends.
+cells_unpack:
 	ld de,0e500h
-exp_lp:
+cells_unpack_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	sub 0f7h
-	jr nc,exp_run
+	jr nc,cells_unpack_run
 	ldi
-	jr exp_lp
-exp_run:
+	jr cells_unpack_loop
+cells_unpack_run:
 	ld b,a
 	inc hl
 	ld a,(hl)
-exp_fill:
+cells_unpack_fill:
 	ld (de),a
 	inc de
-	djnz exp_fill
+	djnz cells_unpack_fill
 	inc hl
-	jr exp_lp
-; 6DBBh. Page pair 34. draw_00 of 8114h at map 8000h, then draw_60 of 811Fh.
-; Return through banks 1-3.
-lists_00:
+	jr cells_unpack_loop
+; 6DBBh. The letters of the intro and of the title, to page 2: the large ones at the
+; top, the green ones at the bottom.
+intro_letters_load:
 	call page_pair_34
-	ld hl,bank_34_35.tile_list_8114
+	ld hl,bank_34_35.tile_list_letters
 	ld de,bank_34_35.color_sets_8000
 	call draw_00
-	ld hl,bank_34_35.tile_list_811f
+	ld hl,bank_34_35.tile_list_letters_green
 	call draw_60
 	jr page_back
-; 6DCFh. Page pair 34. draw_a0 of 812Ah at map 8000h. Return through banks 1-3.
-list_812a:
+; 6DCFh. The letters of METAL GEAR 2 SOLID SNAKE for the picture at the start.
+start_letters_load:
 	call page_pair_34
-	ld hl,bank_34_35.tile_list_812a
+	ld hl,bank_34_35.tile_list_start_letters
 	ld de,bank_34_35.color_sets_8000
-	jr draw_a0_back
-; 6DDAh. Page bank 3A at A000h. draw_a0 of B58Bh with map B567h.
-; Return through banks 1-3.
-list_b58b:
+	jr page3_letters_load
+; 6DDAh. The tiles of the fox, for the picture at the start.
+start_emblem_load:
 	call page_a000_3a
-	ld de,bank_39_3a.color_sets_b567
-	ld hl,bank_39_3a.tile_list_b58b
-draw_a0_back:
+	ld de,bank_39_3a.color_sets_start_emblem
+	ld hl,bank_39_3a.tile_list_start_emblem
+page3_letters_load:
 	call draw_a0
 page_back:
 	jp page_123
-; 6DE9h. Page pair 34. draw_a0 of 8114h at map 8000h. Return through banks 1-3.
-list_a0:
+; 6DE9h. The large letters, to page 3 at Y 40h, over the kanji: for PAUSE and the
+; continue menu. glyphs_y40 brings the kanji back.
+word_letters_load:
 	call page_pair_34
-	ld hl,bank_34_35.tile_list_8114
+	ld hl,bank_34_35.tile_list_letters
 	ld de,bank_34_35.color_sets_8000
-	jr draw_a0_back
+	jr page3_letters_load
 ; 6DF4h. Page pair 0D and set opening_pal_black. Return through banks 1-3.
 opening_colors_black:
 	call page_pair_0d
 	ld hl,bank_0e.opening_pal_black
 	call set_colors
 	jr page_back
-; 6DFFh. Page pair 2E. draw_a0 of 8037h with map 8000h. Return through banks 1-3.
-list_8037:
+; 6DFFh. The tiles of the frame beside the picture and below it.
+frame_tiles_load:
 	call page_pair_2e
 	ld de,bank_2e_2f.color_sets_8000
-	ld hl,bank_2e_2f.tile_list_8037
+	ld hl,bank_2e_2f.tile_list_frame
 	call draw_a0
 	jr page_back
-; 6E0Dh. Page pair 28 and unpack the header at BBA0h. Return through banks 1-3.
-unpack_bba0:
+; 6E0Dh. The sprites of the flames that burn Snake's things before the fight with Grey
+; Fox and Big Boss.
+flames_load:
 	call page_pair_28
-	ld de,bank_28_29.stream_bba0
+	ld de,bank_28_29.sprites_flames
 	call unpack_vram_hdr
 	jr page_back
 ; 6E18h. Loads the tiles of portrait A. Return through banks 1-3.
@@ -2687,16 +2701,16 @@ face_load:
 	ld de,bank_2c_2d.color_sets_92b8
 	call draw_60
 	jr page_back
-; 6E29h. Page pair 39. Copy A8h rows of 40h bytes from 8098h to VRAM at 0820h.
-; Each row adds 80h to the destination. Return through page pair 0D.
-rows_8098:
+; 6E29h. The picture of Metal Gear, 80h by A8h dots, at (40h, 10h). The intro ends with
+; it.
+metal_gear_picture_show:
 	ld de,00820h
-; 6E2Ch. The same copy to the VRAM address in DE.
-rows_8098_to:
+; 6E2Ch. The same picture to the VRAM address in DE. The cast shows it for METAL GEAR.
+metal_gear_picture_put:
 	call page_pair_39
-	ld hl,bank_39_3a.pic_8098
+	ld hl,bank_39_3a.pic_metal_gear
 	ld bc,0a840h
-row_lp:
+metal_gear_picture_row:
 	push bc
 	push de
 	xor a
@@ -2706,7 +2720,7 @@ row_lp:
 	pop bc
 	ld a,080h
 	call add_de_a
-	djnz row_lp
+	djnz metal_gear_picture_row
 	jp page_pair_0d
 ; 6E48h. Everything the prologue (bank_0e.prologue_run) needs: the four pictures to page
 ; 2, the belt, the knife, the face and the pistol, and the letters to page 3, drawn in
@@ -2717,7 +2731,7 @@ prologue_load:
 	ld de,00000h
 	ld hl,bank_3e_3f.prologue_belt_rows
 	ld bc,07050h
-	call rows_80
+	call picture_rows_put
 	ld de,03800h
 	ld hl,bank_3e_3f.prologue_knife_packed
 	ld bc,08040h
@@ -2760,7 +2774,7 @@ snake_face_rows:
 	ld de,00050h
 	ld hl,bank_3c_3d.pic_snake_face
 	ld bc,0702ch
-	jp rows_80
+	jp picture_rows_put
 ; 6EC0h. Snake's face alone, for SOLID SNAKE at the end of the cast.
 snake_face_load:
 	call page_pair_3c
@@ -2780,7 +2794,7 @@ unpack_rows:
 	pop de
 ; 6ED6h. B rows of C bytes from HL to VRAM at DE. C of 0 means 256.
 ; Each row adds 80h to the destination. Address bit 16 is set.
-rows_80:
+picture_rows_put:
 	push bc
 	push de
 	ld a,001h
@@ -2790,35 +2804,35 @@ rows_80:
 	pop bc
 	ld a,080h
 	call add_de_a
-	djnz rows_80
+	djnz picture_rows_put
 	ret
-; 6EE9h. Page pair 2E and draw_e0 of 86A1h with map 863Dh. Page pair 28
-; and draw_e0 of B909h with map B905h. Restore banks 1-3 and jump to grid_a412.
-draws_e0:
+; 6EE9h. The tiles of the LIFE bar, the digits, the signs in the corner and the frame,
+; and the pictures of the weapons and items, to page 3.
+hud_tiles_load:
 	call page_pair_2e
-	ld de,bank_2e_2f.color_sets_863d
-	ld hl,bank_2e_2f.tile_list_86a1
+	ld de,bank_2e_2f.color_sets_hud
+	ld hl,bank_2e_2f.tile_list_hud
 	call draw_e0
 	call page_pair_28
-	ld de,bank_28_29.color_sets_b905
-	ld hl,bank_28_29.tile_list_b909
+	ld de,bank_28_29.color_sets_items
+	ld hl,bank_28_29.tile_list_items
 	call draw_e0
 	call page_123
-	jp grid_a412
+	jp hud_sheet_arrange
 ; 6F07h. Page pair 39. Draw 26h glyphs of color 5 at (0, 80h) from B093h.
 ; Return through pair 0D.
-glyphs_26:
+ending_glyphs_load:
 	call page_pair_39
 	ld de,00080h
-	ld hl,bank_39_3a.glyphs_b093
+	ld hl,bank_39_3a.glyphs_ending
 	ld bc,02605h
 	call glyph_run
 back_0d:
 	jp after_123_pair_0d
 ; 6F19h. Page pair 34. draw_e0 of 8114h at map 8000h. Return through pair 0D.
-draw_e014:
+ending_letters_load:
 	call page_pair_34
-	ld hl,bank_34_35.tile_list_8114
+	ld hl,bank_34_35.tile_list_letters
 	ld de,bank_34_35.color_sets_8000
 	call draw_e0
 	jr back_0d
@@ -2834,51 +2848,50 @@ gas_plume_load:
 	call lookup_de
 	call unpack_vram_hdr
 	jp after_123_a000_0b
-; 6F3Ch. Page pair 2E. draw_60 of 9EB2h with map 9EA2h.
-; Return through bank 09 at A000h.
-list_9eb2:
+; 6F3Ch. The tiles of the radio.
+radio_tiles_load:
 	call page_pair_2e
-	ld de,bank_2e_2f.color_sets_9ea2
-	ld hl,bank_2e_2f.tile_list_9eb2
+	ld de,bank_2e_2f.color_sets_radio
+	ld hl,bank_2e_2f.tile_list_radio
 	call draw_60
 	jr back_a09
-; 6F4Ah. Page pair 2E and unpack the header at A81Bh.
-; Return through bank 09 at A000h.
-hdr_a81b:
-	ld de,bank_2e_2f.stream_a81b
+; 6F4Ah. The sprites of the blast on the bridge.
+blast_sprites_load:
+	ld de,bank_2e_2f.sprites_blast
 	call page_pair_2e
-hdr_go:
+scene_sprites_load:
 	call unpack_vram_hdr
 back_a09:
 	jp after_123_a000_09
-; 6F56h. Page pair 28 and unpack the header at BA0Fh.
-; Return through bank 09 at A000h.
-hdr_ba0f:
-	ld de,bank_28_29.stream_ba0f
+; 6F56h. The sprites of Snake under the glider.
+glider_sprites_load:
+	ld de,bank_28_29.sprites_glider
 	call page_pair_28
-	jr hdr_go
+	jr scene_sprites_load
 ; 6F5Eh. Page pair 2E and unpack the header at A81Bh. Return through pair 04.
 hdr_a81b_04:
-	ld de,bank_2e_2f.stream_a81b
+	ld de,bank_2e_2f.sprites_blast
 	call page_pair_2e
-hdr_04:
+unpack_hdr_04:
 	call unpack_vram_hdr
 	jp after_123_pair_04
-; 6F6Ah. Page pair 2A and unpack the header at BE79h. Return through pair 04.
-hdr_be79:
-	ld de,bank_2a_2b.stream_be79
+; 6F6Ah. Two sprites for the last talk with Grey Fox.
+grey_fox_talk_sprites_load:
+	ld de,bank_2a_2b.sprites_grey_fox_talk
 	call page_pair_2a
-	jr hdr_04
+	jr unpack_hdr_04
 ; 6F72h. Unpack 9638h and copy the column, then return through bank 09 at A000h.
-yymm_09:
-	call yymm_9638
+figure_store_load_09:
+	call figure_store_load
 	jp after_123_a000_09
-; 6F78h. Page pair 24. Unpack 9638h to E280h with address bit 16 set.
-; Restore banks 1-3. YMMM X 80h from Y D6h to Y E2h, height 6, both on page 3.
-yymm_9638:
+; 6F78h. Fills the store of sprite pictures on page 3 from Y C5h on: Snake, the guards,
+; and what they carry. Other loaders write over parts of it, so it is loaded again after
+; a scene, on some screens, and at Snake's death. The last six lines from Y D6h are also
+; copied to Y E2h.
+figure_store_load:
 	call page_pair_24
-	ld de,bank_23_24_25.stream_9638
-	ld hl,beam_slots
+	ld de,bank_23_24_25.sprites_figure_store
+	ld hl,0e280h
 	ld a,001h
 	call unpack_vram
 	call page_123
@@ -2889,7 +2902,7 @@ yymm_9638:
 ; 6F94h. Loads the tiles of Natasha lying on the ground.
 natasha_lies_load:
 	ld hl,bank_2c_2d.tile_list_b9c8
-list_b9b2:
+natasha_tiles_load:
 	ld de,bank_2c_2d.color_sets_b9b2
 	call page_pair_2c
 	call draw_60
@@ -2897,33 +2910,31 @@ list_b9b2:
 ; 6FA3h. Loads the tiles of Natasha sitting.
 natasha_sits_load:
 	ld hl,bank_2c_2d.tile_list_b9e1
-	jr list_b9b2
+	jr natasha_tiles_load
 ; 6FA8h. Unpack BC6Eh to FE00h, return through pair 04, then page bank 0E at A000h.
-unpack_fe00_0e:
-	call unpack_fe00
+boss_burst_load_0e:
+	call boss_burst_load
 	jp page_a000_0e
-; 6FAEh. Page pair 28. Unpack BC6Eh to FE00h with address bit 16 clear.
-; Return through pair 04.
-unpack_fe00:
+; 6FAEh. The sprites of the burst when a boss is beaten.
+boss_burst_load:
 	call page_pair_28
-	ld de,bank_28_29.stream_bc6e
+	ld de,bank_28_29.sprites_boss_burst
 	ld hl,0fe00h
-unpack_a0:
+unpack_page0_04:
 	xor a
 	call unpack_vram
 	jp after_123_pair_04
-; 6FBEh. Page pair 28. Unpack BD99h to FA00h with address bit 16 clear.
-; Return through pair 04.
-unpack_fa00:
+; 6FBEh. The sprites of the pieces of the helicopter.
+heli_debris_load:
 	call page_pair_28
-	ld de,bank_28_29.stream_bd99
+	ld de,bank_28_29.sprites_heli_debris
 	ld hl,0fa00h
-	jr unpack_a0
+	jr unpack_page0_04
 ; 6FC9h. Page bank 38 at A000h and set the colors at A1D8h.
 ; Return through banks 1-3.
-colors_38:
+intro_colors_set:
 	call page_a000_38
-	ld hl,bank_38.colors_a1d8
+	ld hl,bank_38.colors_intro
 	call set_colors
 	jp page_123
 ; 6FD5h. Page bank 08 at A000h. Unpack the stream at DE into HL.
@@ -2932,130 +2943,122 @@ unpack_08:
 	call page_a000_08
 	call unpack
 	jr page_ret
-; 6FDDh. Page pair 2E. HL is the word at 96ABh + 2*A.
-; Return through banks 1-3.
-word_96ab:
+; 6FDDh. The two cells of the large digit in A.
+digit_word:
 	call page_pair_2e
 	ld hl,bank_2e_2f.digit_glyph_words
 	call lookup_word
 	jr page_ret
-; 6FE8h. Page bank 38 at A000h. Draw the 8 by 20h grid at A412h
-; onto (0, 80h) with grid_hmmm3_3_c0. Return through banks 1-3.
-grid_a412:
+; 6FE8h. Puts the tiles of hud_tiles_load in order on page 3, 20h by 8 cells from Y 80h:
+; the pictures of the weapons and items as they are in the menus.
+hud_sheet_arrange:
 	call page_a000_38
-	ld hl,bank_38.grid_a412
+	ld hl,bank_38.hud_sheet_cells
 	ld de,00080h
 	ld bc,00820h
 	call grid_hmmm3_3_c0
 	jr page_ret
-; 6FF9h. Page pair 2E. Draw four grids with grid_hmmm3_both_40:
-; 965Dh at (8, C0h) is 2 by 3, 9667h at (C0h, 50h) is 2 by 8,
-; and 9677h at (C8h, 68h) and (C8h, 98h) are 6 by 6.
-; Return through banks 1-3.
-grids_40:
+; 6FF9h. The word LIFE, the stripes under the radar, and the two boxes for the weapon
+; and the item.
+hud_parts_draw:
 	call page_pair_2e
-	ld hl,bank_2e_2f.grid_965d
+	ld hl,bank_2e_2f.hud_life_cells
 	ld de,008c0h
 	ld bc,00203h
 	call grid_hmmm3_both_40
-	ld hl,bank_2e_2f.grid_9667
+	ld hl,bank_2e_2f.hud_stripes_cells
 	ld de,0c050h
 	ld bc,00208h
 	call grid_hmmm3_both_40
-	ld hl,bank_2e_2f.grid_9677
+	ld hl,bank_2e_2f.hud_box_cells
 	ld de,0c868h
 	ld bc,00606h
 	call grid_hmmm3_both_40
-	ld hl,bank_2e_2f.grid_9677
+	ld hl,bank_2e_2f.hud_box_cells
 	ld de,0c898h
 	ld bc,00606h
-	jr both_40
-; 702Bh. Draw 969Bh at (D0h, 4) as 2 by 4. Return through banks 1-3.
-grid_969b:
-	ld hl,bank_2e_2f.grid_969b
-	jr grid_d004
-; 7030h. The call signal. Draw the 2 by 4 mark at (D0h, 4). call_mark_blink plays sfx_call with it. Return through banks 1-3.
-draw_call:
-	ld hl,bank_2e_2f.grid_96a3
-grid_d004:
+	jr grid_both_back
+; 702Bh. The sign GAS in the corner.
+gas_mark_draw:
+	ld hl,bank_2e_2f.gas_mark_cells
+	jr corner_mark_draw
+; 7030h. The sign CALL in the corner. call_mark_blink plays sfx_call with it.
+call_mark_draw:
+	ld hl,bank_2e_2f.call_mark_cells
+corner_mark_draw:
 	call page_pair_2e
 	ld de,0d004h
 	ld bc,00204h
-both_40:
+grid_both_back:
 	call grid_hmmm3_both_40
 page_ret:
 	jp page_123
 ; 7042h. Draw the player_oxygen_max rectangle, then return through bank 0A at A000h.
-rect_c4_0a:
-	call rect_c4
+oxygen_frame_draw_0a:
+	call oxygen_frame_draw
 	jp after_123_a000_0a
-; 7048h. gauge_on of 0 returns. Otherwise draw the 2 by 2 grid at 9663h
-; onto (80h, C0h), then the color-7 rectangle from player_oxygen_max.
-rect_c4:
+; 7048h. The label and the frame of the oxygen meter, while gauge_on is set.
+oxygen_frame_draw:
 	ld a,(gauge_on)
 	or a
 	ret z
-	call grid_9663
+	call o2_label_draw
 	jp rect_87_c4
 ; 7053h. Draw the gas_left_max rectangle, then return through bank 0A at A000h.
-rect_54_0a:
-	call rect_54
+gas_frame_draw_0a:
+	call gas_frame_draw
 	jp after_123_a000_0a
-; 7059h. gauge_on of 0 returns. Otherwise draw the 2 by 2 grid at 9663h
-; onto (80h, C0h), then the color-7 rectangle from gas_left_max.
-rect_54:
+; 7059h. The same for the meter of the gas room.
+gas_frame_draw:
 	ld a,(gauge_on)
 	or a
 	ret z
-	call grid_9663
+	call o2_label_draw
 	jp rect_87_54
-; 7064h. Page pair 2E. Draw the 2 by 2 grid at 9663h onto (80h, C0h).
-; Return through banks 1-3.
-grid_9663:
+; 7064h. The label O2 at (80h, C0h).
+o2_label_draw:
 	call page_pair_2e
-	ld hl,bank_2e_2f.grid_9663
+	ld hl,bank_2e_2f.o2_label_cells
 	ld de,080c0h
 	ld bc,00202h
-	jr both_40
+	jr grid_both_back
 ; 7072h. Unpack the map and draw it, then page bank 08 at A000h.
-map_08:
-	call draw_dd00
+truck_inside_draw_08:
+	call truck_inside_draw
 	jp page_a000_08
 ; 7078h. Draw the map on the other page, then page bank 09 at A000h.
-map_09:
-	call map_flip
+truck_inside_draw_other_09:
+	call truck_inside_draw_other
 	jp page_a000_09
-; 707Eh. Flip vram_page, unpack and draw the map, then restore vram_page.
-map_flip:
+; 707Eh. The same on the other page.
+truck_inside_draw_other:
 	ld hl,vram_page
 	ld a,(hl)
 	push hl
 	push af
 	xor 001h
 	ld (hl),a
-	call draw_dd00
+	call truck_inside_draw
 	pop af
 	pop hl
 	ld (hl),a
 	ret
-; 708Eh. Unpack 96BFh into the map at DD00h. tile_set_shift is 55h.
-; idx0 is 06h and idx1 is 07h. Draw the 7118h list and the map.
-draw_dd00:
+; 708Eh. The inside of a truck: its cells to cell_map, its tiles, and the picture.
+truck_inside_draw:
 	call page_pair_2e
 	ld hl,cell_map
-	ld de,bank_2e_2f.ram_stream_96bf
+	ld de,bank_2e_2f.truck_map_stream
 	call unpack
 	call page_123
 	ld a,055h
 	ld hl,00706h
 	ld (tile_set_shift),a
 	ld (idx0),hl
-	call draw_7118
+	call truck_tiles_load
 	jp draw_map
-; 70AEh. Store B at scratch+3. A selects a 6 by 4 list from the words at 93FDh
-; and draws it at DE. A of 0 with equipped_item 1 also draws 95D1h at X+8, Y+20h,
-; 2 by 2. Return through banks 1-3.
-grid_93fd:
+; 70AEh. Draws face A, 6 by 4 cells, at DE. B picks the page (pick_grid). With the
+; cigarettes in hand face 0, Snake's, gets one in his mouth.
+face_put:
 	ld hl,scratch+3
 	ld (hl),b
 	push af
@@ -3083,10 +3086,8 @@ grid_93fd:
 grid_end:
 	call pick_grid
 	jp page_123
-; 70E4h. Clear scratch+3, so the draw uses grid_copy. A selects a list from the
-; word table in HL. DE is the destination and BC is the row and column counts.
-; Page pair 2C and return through banks 1-3.
-grid_e4:
+; 70E4h. Draws part A of a face from the list at HL.
+face_part_put:
 	push af
 	xor a
 	ld (scratch+3),a
@@ -3103,26 +3104,24 @@ pick_grid:
 	jp grid_hmmm2_other_c0
 ; 70FCh. Page pair 2E. Draw the 13h by 8 grid at A719h onto (40h, 0).
 ; Return through bank 09 at A000h.
-grid_a719:
+radio_picture_draw:
 	call page_pair_2e
-	ld hl,bank_2e_2f.grid_a719
+	ld hl,bank_2e_2f.radio_cells
 	ld de,04000h
 	ld bc,01308h
-	jr copy_09
-; 710Ah. Draw the 1 by 3 grid at A818h onto (60h, 40h).
-; Return through bank 09 at A000h.
-grid_a818:
-	ld hl,bank_2e_2f.grid_a818
-	jr grid_6040
-; 710Fh. Page pair 2E. Draw the 1 by 3 grid at A815h onto (60h, 40h).
-; Return through bank 09 at A000h.
-grid_a815:
-	ld hl,bank_2e_2f.grid_a815
-grid_6040:
+	jr radio_grid_copy
+; 710Ah. The mark on the radio while the other side speaks.
+codec_send_mark_off:
+	ld hl,bank_2e_2f.codec_send_off_cells
+	jr codec_send_mark
+; 710Fh. The mark on the radio while Snake speaks.
+codec_send_mark_on:
+	ld hl,bank_2e_2f.codec_send_on_cells
+codec_send_mark:
 	call page_pair_2e
 	ld de,06040h
 	ld bc,00103h
-copy_09:
+radio_grid_copy:
 	call grid_copy
 back_a09b:
 	jp after_123_a000_09
@@ -3143,29 +3142,25 @@ natasha_lies_grid:
 	ld de,08894h
 	ld bc,00303h
 	ret
-; 713Eh. Page pair 2C. Draw the 2 by 2 list at B9E7h onto (68h, 37h)
-; with grid_lmmm2_page_c0. Return through bank 09 at A000h.
-grid_b9e7:
+; 713Eh. A part of Natasha, 2 by 2 cells at (68h, 37h), in the scene where they rest.
+natasha_rest_draw:
 	call page_pair_2c
 	ld hl,bank_2c_2d.grid_b9e7
 	ld de,06837h
 	ld bc,00202h
 	call grid_lmmm2_page_c0
 	jr back_a09b
-; 714Fh. Page bank 38 at A000h. HL is the list. Draw it at (10h, 68h),
-; 0Ah by 2, with grid_hmmm2_page_40. Return through bank 0B at A000h.
-grid_1068:
+; 714Fh. One of the four pictures of the grinder in the pit on Zanzibar B2.
+grinder_grid_draw:
 	call page_a000_38
 	ld de,01068h
 	ld bc,00a02h
 	call grid_hmmm2_page_40
 	jp after_123_a000_0b
-; 715Eh. Page bank 36 at A000h. Unpack BB4Ah into E900h and draw that
-; 0Bh by 10h list at (40h, 41h) with grid_lmmm2_other_80.
-; Return through page pair 0D.
-unpack_bb4a:
+; 715Eh. The helicopter of the ending, 10h by 0Bh cells.
+ending_heli_draw:
 	call page_a000_36
-	ld de,bank_36.stream_bb4a
+	ld de,bank_36.ending_heli_stream
 	ld hl,unpack_buf
 	call unpack
 	ld hl,unpack_buf
@@ -3173,25 +3168,23 @@ unpack_bb4a:
 	ld bc,00b10h
 	call grid_lmmm2_other_80
 	jp page_pair_0d
-; 7179h. Page bank 36 at A000h. Unpack BC95h into E900h and draw that
-; 5 by 0Ch list at (50h, 50h). Return through page pair 0D.
-unpack_bc95:
+; 7179h. The MSX logo, 0Ch by 5 cells, for the end of the staff roll.
+msx_logo_draw:
 	call page_a000_36
-	ld de,bank_36.stream_bc95
+	ld de,bank_36.msx_logo_stream
 	ld hl,unpack_buf
 	call unpack
 	ld hl,unpack_buf
 	ld de,05050h
 	ld bc,0050ch
-	jr copy_0d
-; 7190h. Page bank 36 at A000h. Draw the 0Ch by 10h list at BBD5h
-; onto (40h, 38h). Return through page pair 0D.
-grid_bbd5:
+	jr grid_copy_0d
+; 7190h. The sunset over the sea, 10h by 0Ch cells.
+sunset_draw:
 	call page_a000_36
-	ld hl,bank_36.grid_bbd5
+	ld hl,bank_36.sunset_cells
 	ld de,04038h
 	ld bc,00c10h
-copy_0d:
+grid_copy_0d:
 	call grid_copy
 	jp page_pair_0d
 ; 71A2h. Page pair 24. Unpack interior_stream into saved_map and draw the car
@@ -3208,10 +3201,10 @@ draw_interior:
 	call grid_copy
 	call after_123_a000_06
 	call bank_06.car_to_map
-	jr ret_a07
+	jr elev_floor_back
 ; 71C2h. Page pair 24. elev_floor + 3 selects a 2-byte list at BF3Eh.
 ; Draw that floor at (58h, 20h). Return through bank 07 at A000h.
-draw_floor:
+elev_floor_draw:
 	call page_pair_24
 	ld a,(elev_floor)
 	add a,003h
@@ -3221,11 +3214,11 @@ draw_floor:
 	ld de,05820h
 	ld bc,00102h
 	call grid_copy
-ret_a07:
+elev_floor_back:
 	jp after_123_a000_07
-; 71DDh. Draw HL at DE, with BC the size, using the pager's HMMM copy.
-; Restore those registers and jump to row_copy.
-grid_62b1:
+; 71DDh. Draws B by C cells at DE and writes them into cell_map: a hollow wall, blown
+; open.
+hollow_wall_cells_put:
 	push hl
 	push de
 	push bc
@@ -3242,14 +3235,13 @@ hmmm_pager:
 	jp z,grid_hmmm2_page_80
 	jp grid_hmmm2_page_40
 ; 71F4h. Return the word at 96ABh + 2*A, then page bank 0A at A000h.
-word_0a:
-	call word_96ab
+digit_word_0a:
+	call digit_word
 	jp after_123_a000_0a
-; 71FAh. Page bank 38 at A000h and set the colors at BCCFh.
-; Return through pair 04 and bank 08 at A000h.
-colors_bccf:
+; 71FAh. The palette of the dark screens.
+dark_screen_colors:
 	call page_a000_38
-	ld hl,bank_38.colors_bccf
+	ld hl,bank_38.colors_dark_screen
 	call set_colors
 	jp page_04_08
 ; 7206h. Clear page 3. Draw 76h glyphs from 97E2h at Y 0, 54h from 9B92h
@@ -3261,15 +3253,15 @@ glyph_rows:
 	ld e,000h
 	ld hl,bank_2e_2f.glyphs_97e2
 	ld b,076h
-	call glyph_7
+	call font_sheet_draw
 	ld e,020h
 	ld hl,bank_2e_2f.glyphs_9b92
 	ld b,054h
-	call glyph_7
+	call font_sheet_draw
 	ld e,038h
 	ld hl,bank_2e_2f.glyphs_9e32
 	ld b,00eh
-	call glyph_7
+	call font_sheet_draw
 ; 722Ch. Page pair 2C. Draw 80h kanji from glyphs_badb at Y 40h.
 ; Return through banks 1-3.
 glyphs_y40:
@@ -3277,10 +3269,10 @@ glyphs_y40:
 	ld e,040h
 	ld hl,bank_2c_2d.glyphs_badb
 	ld b,080h
-	call glyph_7
+	call font_sheet_draw
 	jp page_123
 ; 723Ch. C is 7 and D is 0. E, HL, and B are the glyph_run arguments.
-glyph_7:
+font_sheet_draw:
 	ld c,007h
 	ld d,000h
 	jp glyph_run
@@ -3290,64 +3282,64 @@ glyph_7:
 scan_ram:
 	ld bc,00400h
 	ld hl,EXPTBL
-slot_lp:
+scan_ram_slot:
 	push bc
 	push hl
 	ld a,(hl)
 	bit 7,a
-	jr nz,slot_exp
+	jr nz,scan_ram_expanded
 	ld a,c
-	call ram_80
-slot_pop:
+	call ram_test
+scan_ram_next:
 	pop hl
 	pop bc
 	ret c
 	inc hl
 	inc c
-	djnz slot_lp
+	djnz scan_ram_slot
 	ret
-slot_exp:
+scan_ram_expanded:
 	and 080h
 	or c
-	call exp_4
-	jr slot_pop
-exp_4:
+	call scan_ram_subslots
+	jr scan_ram_next
+scan_ram_subslots:
 	ld b,004h
-ram_exp:
+scan_ram_subslot:
 	push bc
-	call ram_80
+	call ram_test
 	pop bc
 	ret c
 	add a,004h
-	djnz ram_exp
+	djnz scan_ram_subslot
 	ret
 ; 7271h. Map slot A at page 2. Carry when the 100h bytes at 8000h can be
 ; inverted and restored.
-ram_80:
+ram_test:
 	push af
 	ld hl,08000h
 	call ENASLT
 	ld hl,08000h
 	ld b,000h
-ram_lp:
+ram_test_loop:
 	ld a,(hl)
 	cpl
 	ld (hl),a
 	cp (hl)
 	cpl
 	ld (hl),a
-	jr nz,ram_no
+	jr nz,ram_test_fail
 	inc hl
-	djnz ram_lp
+	djnz ram_test_loop
 	pop af
 	scf
 	ret
-ram_no:
+ram_test_fail:
 	pop af
 	and a
 	ret
 ; 728Eh. Increment tick. C is the byte at game_mode and B is the byte at seq_id.
-; C below 3 makes the handler return to low_hook. C selects one of eight handlers.
+; C below 3 makes the handler return to attract_keys. C selects one of eight handlers.
 mode_dispatch:
 	ld hl,tick
 	inc (hl)
@@ -3355,28 +3347,27 @@ mode_dispatch:
 	ld a,c
 	cp 003h
 	jr nc,mode_dispatch_go
-	ld hl,low_hook
+	ld hl,attract_keys
 	push hl
 mode_dispatch_go:
 	call dispatch_a
 
 jt_72a2_start:
-	defw ca0
-	defw ca1
-	defw ca2
-	defw ca3
-	defw ca4
-	defw ca5
-	defw ca6
-	defw ca7
+	defw mode_logo
+	defw mode_attract
+	defw mode_title
+	defw mode_start
+	defw mode_new_game
+	defw mode_play
+	defw mode_continue
+	defw mode_ending
 jt_72a2_end:
-; 72B2h. Handler 0. B of 0 blanks the screen, calls bank_0d.mode0_init with pair 0D
-; mapped, and increments seq_id.
-ca0:
+; 72B2h. Mode 0, the Konami logo. Step 0 draws it.
+mode_logo:
 	ld a,b
 	cp 001h
-	jr z,ca0_1
-	jr nc,ca0_n
+	jr z,mode_logo_run
+	jr nc,mode_logo_leave
 	call blank_on
 	call page_pair_0d
 	call bank_0d.mode0_init
@@ -3384,7 +3375,7 @@ ca0:
 	jp seq_up
 ; 72C8h. B is 1. Call bank_0d.mode0_tick with pair 0D mapped. logo_done of 0 returns.
 ; Otherwise draw the glyph rows, clear mode_wait, and increment seq_id.
-ca0_1:
+mode_logo_run:
 	call page_pair_0d
 	call bank_0d.mode0_tick
 	call page_123
@@ -3399,7 +3390,7 @@ ca0_1:
 ; Otherwise set the colors and draw page 1. Clear the sprites and show them.
 ; Store 0001h, or 0080h when attract_flip is set, at intro_step. Toggle attract_flip and
 ; advance game_mode.
-ca0_n:
+mode_logo_leave:
 	ld hl,mode_wait
 	dec (hl)
 	ret nz
@@ -3428,15 +3419,13 @@ pick_screen:
 	ld a,(attract_flip)
 	and a
 	jp nz,prologue_load
-	call colors_38
-	jp draw_page1
-; 731Fh. Handler 1. B of 0 flips the sprite tables when intro_step is below 80h,
-; calls bank_0d.intro_run with pair 0D mapped, and uploads sprites in that same case.
-; intro_step of 0 calls open_55, clears mode_wait, and increments seq_id.
-ca1:
+	call intro_colors_set
+	jp intro_pictures_load
+; 731Fh. Mode 1, the intro and the prologue, in turns. After them the title comes up.
+mode_attract:
 	ld a,b
 	and a
-	jr nz,ca1_n
+	jr nz,mode_attract_title
 	ld a,(intro_step)
 	cp 080h
 	call c,flip_sat
@@ -3449,7 +3438,7 @@ ca1:
 	ld a,(intro_step)
 	and a
 	ret nz
-	call open_55
+	call title_picture_load
 	xor a
 ; 7345h. Store A at mode_wait and increment seq_id.
 seq_arm:
@@ -3461,7 +3450,7 @@ seq_up:
 	ret
 ; 734Dh. B is not 0. Call bank_0e.title_run with pair 0D mapped. title_anim_on set returns.
 ; Otherwise clear mode_wait, increment game_mode, and clear seq_id.
-ca1_n:
+mode_attract_title:
 	call page_pair_0d
 	call bank_0e.title_run
 	call page_123
@@ -3469,12 +3458,12 @@ ca1_n:
 	or a
 	ret nz
 	jp mode_next_wait
-; 735Eh. Handler 2. B of 0 counts mode_wait down. At 0, clear title_anim_step, store 1
-; at title_anim_on, and increment seq_id.
-ca2:
+; 735Eh. Mode 2, the title. After mode_wait it leaves again (title_leave_run), back to
+; the logo.
+mode_title:
 	ld a,b
 	and a
-	jr nz,ca2_n
+	jr nz,mode_title_leave
 	ld hl,mode_wait
 	dec (hl)
 	ret nz
@@ -3485,7 +3474,7 @@ ca2:
 	jp seq_up
 ; 7372h. B is not 0. Call bank_0e.title_leave_run with pair 0D mapped. title_anim_on set returns.
 ; Otherwise clear game_mode and seq_id.
-ca2_n:
+mode_title_leave:
 	call page_pair_0d
 	call bank_0e.title_leave_run
 	call page_123
@@ -3497,24 +3486,24 @@ mode_reset:
 	xor a
 	ld (game_mode),a
 	jr seq_clr
-; 7386h. Handler 3. B of 0 stores 50h at mode_wait and increments seq_id.
-ca3:
+; 7386h. Mode 3, a key was pressed at the title. 50h frames later the bytes from play_on
+; on are cleared for a new game.
+mode_start:
 	ld a,b
 	and a
-	jr nz,ca3_n
+	jr nz,mode_start_wait
 	ld a,050h
 	jr seq_arm
 ; 738Eh. B is not 0. mode_wait counts down. At 0, zero the bytes from play_on
 ; and advance game_mode.
-ca3_n:
+mode_start_wait:
 	ld hl,mode_wait
 	dec (hl)
 	ret nz
-	call clear_ca40
+	call play_ram_clear
 	jr mode_next
-; 7398h. Handler 4. Blank the screen, open the room, store 1 at play_on,
-; and advance game_mode.
-ca4:
+; 7398h. Mode 4. Builds the first room.
+mode_new_game:
 	call blank_0
 	call open_room
 	ld hl,play_on
@@ -3531,25 +3520,24 @@ mode_next_wait:
 seq_clr:
 	xor a
 ; 73ACh. Store A at seq_id.
-seq_a:
+seq_set:
 	ld (seq_id),a
 	ret
-; 73B0h. Pager 12h and screen 2 returns. fox_fight_due of 0 calls stub_hl and
-; jumps to the address left in HL. Otherwise store 1 at grey_fox_on, clear
-; fox_fight_due, and jump to bgm_grey_fox.
-room_12:
+; 73B0h. The song of a beaten boss is over: the song of the area comes back. On screen
+; 02h of prison B3 nothing plays. After Metal Gear, Grey Fox comes in instead.
+boss_song_over:
 	ld a,(pager_index)
 	cp 012h
-	jr nz,room_go
+	jr nz,boss_song_over_go
 	ld a,(screen_id)
 	cp 002h
 	ret z
-room_go:
+boss_song_over_go:
 	ld hl,fox_fight_due
 	ld a,(hl)
 	and a
 	jr nz,fox_fight_start
-	call stub_hl
+	call area_song_find
 	jp (hl)
 fox_fight_start:
 	ld a,001h
@@ -3559,30 +3547,29 @@ fox_theme_start:
 	xor a
 	ld (hl),a
 	jp bgm_grey_fox
-; 73D2h. Handler 5. boss_explosion_over set is cleared, and car_phase of 0 calls room_12.
-; B of 5, 6, or 0Bh skips 089D9h. fox_theme_due set clears that byte and jumps
-; to bgm_grey_fox. B then selects the next handler.
-ca5:
+; 73D2h. Mode 5, the game itself. Starts a song that is due, then runs the step in
+; seq_id: play_steps.
+mode_play:
 	ld hl,boss_explosion_over
 	ld a,(hl)
 	and a
-	jr z,ca5_b
+	jr z,mode_play_songs
 	ld (hl),000h
 	push bc
 	ld a,(car_phase)
 	and a
-	call z,room_12
+	call z,boss_song_over
 	pop bc
-ca5_b:
+mode_play_songs:
 	ld a,b
 	cp 00bh
-	jr z,ca5_fox_theme
+	jr z,mode_play_fox_song
 	sub 005h
 	cp 002h
 	push bc
-	call nc,stub_gate
+	call nc,songs_tick
 	pop bc
-ca5_fox_theme:
+mode_play_fox_song:
 	ld hl,fox_theme_due
 	ld a,(hl)
 	and a
@@ -3592,30 +3579,27 @@ ca5_fox_theme:
 	ld a,b
 	call dispatch_a
 
-jt_7400_start:
-	defw b00
-	defw b01
-	defw b02
-	defw b03
-	defw b04
-	defw b05
-	defw b06
-	defw b07
+play_steps:
+	defw play_live
+	defw play_edge
+	defw play_weapon_menu
+	defw play_equip_menu
+	defw play_radio
+	defw play_scene
+	defw play_truck_ride
+	defw play_touch_talk
 	defw mode_save_menu
-	defw b09
-	defw b0a
-	defw b0b
-	defw b0c
-jt_7400_end:
-; 741Ah. B is 0. edge_id set increments seq_id. opening_on or busy set returns.
-; box_on set stores 9 at seq_id. F2 and F3 on func_edge take fn23, F4 takes
-; fn4, and F5 takes fn5. touch_talk_step set stores 7. door_moving set stores 0Ah.
-; player_state of 14h stores 0Bh. incoming_call set arms the span. ending_on set
-; stores 7 at game_mode and clears seq_id. Otherwise play_on set returns, and
-; play_on clear draws the list and advances game_mode. death_wait clears play_on,
-; so the next pass leaves mode 5 for the continue menu.
-b00:
-	call frame_cac0
+	defw play_box
+	defw play_door
+	defw play_death
+	defw play_binoculars
+play_steps_end:
+; 741Ah. Step 0, the live game. After the frame it looks for a reason to go to another
+; step: Snake left the screen (1), a text box (9), F2 and F3 the menus, F4 the radio, F5
+; the save menu, a child touched (7), a door moving (0Ah), a fall or his death (0Bh), an
+; incoming call (4). ending_on goes to mode 7.
+play_live:
+	call live_frame
 	ld a,(edge_id)
 	and a
 	jp nz,seq_up
@@ -3625,7 +3609,7 @@ b00:
 	ld a,(box_on)
 	and a
 	ld a,009h
-	jp nz,seq_a
+	jp nz,seq_set
 	ld a,(busy)
 	and a
 	ret nz
@@ -3644,34 +3628,35 @@ b00:
 	ld a,(touch_talk_step)
 	and a
 	ld a,007h
-	jp nz,seq_a
+	jp nz,seq_set
 	ld a,(door_moving)
 	and a
 	ld a,00ah
-	jp nz,seq_a
+	jp nz,seq_set
 	ld a,(player_state)
 	cp 014h
 	ld a,00bh
-	jp z,seq_a
+	jp z,seq_set
 	cp 01bh
-	jp nc,seq_a
+	jp nc,seq_set
 	ld a,(incoming_call)
 	or a
-	jr nz,span04
+	jr nz,play_radio_open
 	ld a,(ending_on)
 	or a
-	jr z,try40
+	jr z,play_over_test
 	xor a
 	ld (vram_page),a
 	ld a,007h
 	ld (game_mode),a
 	jp seq_clr
-; 7485h. play_on set returns. Otherwise draw the A0h list and advance game_mode.
-try40:
+; 7485h. Once play_on is cleared, Snake is dead: loads the large letters and goes on to
+; mode 6.
+play_over_test:
 	ld a,(play_on)
 	or a
 	ret nz
-	call list_a0
+	call word_letters_load
 	jp mode_next
 ; 7490h. F2 passes B = 2 and F3 passes B = 3. menu_allowed_far carry clear returns.
 ; CA58h set returns. Otherwise clear menu_open and store B at seq_id.
@@ -3684,7 +3669,7 @@ fn23:
 	xor a
 	ld (menu_open),a
 	ld a,b
-	jp seq_a
+	jp seq_set
 ; 74A1h. F4. b3_arrival set returns. menu_allowed_far carry clear returns. corner_mark_on of 0
 ; arms the span. corner_mark_kind of 0 draws the list. Otherwise arm the span.
 fn4:
@@ -3695,14 +3680,12 @@ fn4:
 	ret nc
 	ld a,(corner_mark_on)
 	or a
-	jr z,span04
+	jr z,play_radio_open
 	ld a,(corner_mark_kind)
 	or a
-	jr z,try40
-; 74B6h. seq_id of 4 returns. Otherwise page bank 09, wipe the frame,
-; and store 4 at seq_id. An incoming call copies the contact into
-; freq_frac. Holly's became 15h. Bank 09 makes B68Eh radio_open.
-span04:
+	jr z,play_over_test
+; 74B6h. Opens the radio, play step 4.
+play_radio_open:
 	ld a,(seq_id)
 	cp 004h
 	ret z
@@ -3710,7 +3693,7 @@ span04:
 	call bank_09.radio_open
 	call page_123
 	ld a,004h
-	jp seq_a
+	jp seq_set
 ; 74CAh. F5. menu_allowed_far carry clear returns. split_on set returns. car_phase of 0,
 ; or elev_slot not 5, calls bosses_save_state_slot and stores 8 at seq_id. Both set,
 ; and boss_progress+10 of FFh, returns. Any other boss_progress+10 stores 8 as well.
@@ -3732,27 +3715,26 @@ fn5:
 fn5go:
 	call bosses_save_state_slot
 	ld a,008h
-	jp seq_a
-; 74EDh. B is 1. Call edge_set, clear edge_id, and clear seq_id.
-b01:
+	jp seq_set
+; 74EDh. Step 1. Builds the next screen.
+play_edge:
 	call edge_set
 	xor a
 	ld (edge_id),a
 	jp seq_clr
-; 74F7h. B is 2. call_weapon_menu_open, then the list draw. menu_done of 0 returns.
-; Otherwise clear seq_id.
-b02:
+; 74F7h. Step 2, the weapon menu, until menu_done.
+play_weapon_menu:
 	call call_weapon_menu_open
-	call try40
+	call play_over_test
 	ld a,(menu_done)
 	or a
 	ret z
 	jp seq_clr
-; 7505h. B is 3. call_equip_menu_open, then the list draw. menu_done of 0 returns.
-; equipped_item of 2 stores 0Ch at seq_id. Any other id clears seq_id.
-b03:
+; 7505h. Step 3, the equipment menu. Closed with the binoculars in hand it goes to step
+; 0Ch.
+play_equip_menu:
 	call call_equip_menu_open
-	call try40
+	call play_over_test
 	ld a,(menu_done)
 	or a
 	ret z
@@ -3762,11 +3744,10 @@ b03:
 	ld a,00ch
 	ld (seq_id),a
 	ret
-; 751Eh. B is 4. Page bank 09 and call 0B76Dh. codec_leave of 0 returns.
-; scene_id of 0 clears seq_id. Otherwise store 5. Holly's F4 took the clear.
-b04:
+; 751Eh. Step 4, the radio, until codec_leave. Then step 5 when a scene waits.
+play_radio:
 	call page_a000_09
-	call bank_09.frame_97
+	call bank_09.radio_frame
 	call page_123
 	ld a,(codec_leave)
 	or a
@@ -3775,10 +3756,9 @@ b04:
 	or a
 	jp z,seq_clr
 	ld a,005h
-	jp seq_a
-; 7538h. B is 5. Page bank 09 and call 0A5A9h. scene_id set returns.
-; Otherwise clear seq_id.
-b05:
+	jp seq_set
+; 7538h. Step 5, a scene of the story, until scene_id is 0.
+play_scene:
 	call page_a000_09
 	call bank_09.scene_frame
 	call page_123
@@ -3786,9 +3766,8 @@ b05:
 	or a
 	ret nz
 	jp seq_clr
-; 7549h. B is 6. Flip the sprite tables, page bank 08, and call 0BC53h.
-; E1F0h set returns. Otherwise clear seq_id.
-b06:
+; 7549h. Step 6, the ride in the truck, until cutscene_on is 0.
+play_truck_ride:
 	call flip_sat
 	call page_a000_08
 	call bank_08.cutscene_tick
@@ -3800,9 +3779,8 @@ b06:
 	or a
 	ret nz
 	jp seq_clr
-; 7566h. B is 7. Flip the sprite tables, call bank_08.hold_run in bank 08, and
-; actors_draw_far. touch_talk_step set returns. Otherwise clear seq_id.
-b07:
+; 7566h. Step 7, a child or the pigeon speaks.
+play_touch_talk:
 	call flip_sat
 	call snake_shape_far
 	call vdp_wait
@@ -3825,7 +3803,7 @@ mode_save_menu:
 	inc a
 	ret nz
 	call seq_clr
-; 7595h. Rebuild the room and open the pager. stub_hold is set to 1.
+; 7595h. Rebuild the room and open the pager. song_wait is set to 1.
 reopen:
 	call wipe_c0
 	call set_bars
@@ -3833,7 +3811,7 @@ reopen:
 	call page_a000_0e
 	call bank_0e.restart_zone
 	call page_123
-	call yymm_9638
+	call figure_store_load
 	call reset_room
 	call set_max_health
 	call draw_chrome
@@ -3842,17 +3820,15 @@ reopen:
 	call page_123
 	call set_pager_open
 	ld a,001h
-	ld (stub_hold),a
+	ld (song_wait),a
 	call page_a000_06
 	call bank_06.tap_room_elevator
 	call page_a000_0e
 	call bank_0e.restart_zone
 	call bank_0e.restart_boss
 	jp page_123
-; 75D6h. B is 9. Flip the sprite tables and call bank_04_05.box_tick_04 in pair 04.
-; box_on set returns. Otherwise clear seq_id. The fence punch held
-; this for the mark at mark_box_rec (84h, then C4h counting down from 18h).
-b09:
+; 75D6h. Step 9, a text box, until box_on is 0.
+play_box:
 	call flip_sat
 	call snake_shape_far
 	call vdp_wait
@@ -3865,10 +3841,8 @@ b09:
 	and a
 	ret nz
 	jp seq_clr
-; 75F6h. B is 0Ah. Flip the sprite tables. tick not divisible by 4 calls
-; upload_sat. Otherwise page bank 0F and call 0A354h. door_moving set returns.
-; Otherwise clear seq_id.
-b0a:
+; 75F6h. Step 0Ah, a door slides with Snake in it. It moves every fourth frame.
+play_door:
 	call flip_sat
 	call snake_shape_far
 	call vdp_wait
@@ -3883,9 +3857,9 @@ b0a:
 	and a
 	ret nz
 	jp seq_clr
-; 761Bh. B is 0Bh. Flip the sprite tables, call strip_follower_c, live_step, and
-; 0B4E0h, then draw the list.
-b0b:
+; 761Bh. Step 0Bh: everything stands still but Snake, who dies. It ends when play_on is
+; cleared (play_over_test).
+play_death:
 	call flip_sat
 	call snake_shape_far
 	call vdp_wait
@@ -3894,12 +3868,11 @@ b0b:
 	call draw_followers
 	call snake_put_far
 	call upload_sat
-	jp try40
-; 7636h. B is 0Ch. F3 on func_edge clear returns. Otherwise take the F3
-; path. pan_moved of 0 returns. A set byte is cleared, and tap_code_on set jumps
-; to sfx_tap_code.
-b0c:
-	call frame_fa7
+	jp play_over_test
+; 7636h. Step 0Ch, the binoculars. F3 opens the equipment menu. When they were on
+; another screen the tap code starts again.
+play_binoculars:
+	call binoculars_frame
 	ld a,(func_edge)
 	rra
 	rra
@@ -3916,29 +3889,29 @@ b0c:
 	or a
 	jp nz,sfx_tap_code
 	ret
-; 7655h. game_mode is 6. B selects one of four handlers.
-ca6:
+; 7655h. Mode 6, the game over screen with CONTINUE, SAVE and END.
+mode_continue:
 	ld a,b
 	call dispatch_a
 
 jt_7659_start:
-	defw ca6_0
-	defw ca6_1
-	defw ca6_2
+	defw continue_open
+	defw continue_wait
+	defw continue_choose
 	defw continue_save_menu
 jt_7659_end:
 ; 7661h. B is 0. Turn the screen off, call bgm_continue, and clear split_on and
-; continue_row. Reset the sprites, call colors_945, and set VDP register 0Fh to 7.
+; continue_row. Reset the sprites, call menu_colors, and set VDP register 0Fh to 7.
 ; b3_arrival set calls wipe_c0. Then turn the screen on, store C0h at mode_wait,
 ; and increment seq_id.
-ca6_0:
+continue_open:
 	call screen_off
 	call bgm_continue
 	xor a
 	ld (split_on),a
 	ld (continue_row),a
 	call reset_sprites
-	call colors_945
+	call menu_colors
 	ld bc,00f07h
 	call WRTVDP
 	call scroll_zero
@@ -3951,7 +3924,7 @@ ca6_0:
 	jp seq_arm
 ; 768Fh. B is 1. Bit 0 of tick returns. mode_wait counts down. At 0, draw
 ; open_tiles and increment seq_id.
-ca6_1:
+continue_wait:
 	ld a,(tick)
 	rra
 	ret c
@@ -3966,16 +3939,16 @@ ca6_1:
 ; continue_row of 0 (CONTINUE) stores 5 at game_mode and rebuilds the room. 1 (the
 ; SAVE row) calls bosses_save_state_slot and increments seq_id. Any other value
 ; (END) turns the screen off, silences, and clears game_mode.
-ca6_2:
+continue_choose:
 	call page_a000_06
 	call bank_06.continue_menu_move
 	call page_123
 	ret nc
 	ld a,(continue_row)
 	and a
-	jr z,ca6_c0
+	jr z,continue_go
 	dec a
-	jr z,ca6_c1
+	jr z,continue_save
 	call screen_off
 	call snd_silence
 	xor a
@@ -3986,12 +3959,12 @@ ca6_2:
 	and 0bfh
 	ld (hl),a
 	jp mode_reset
-ca6_c0:
+continue_go:
 	call bosses_save_state_far
 	call checkpoint_pack_far
 	call checkpoint_restore_far
-	jr ca6_05
-ca6_c1:
+	jr continue_play
+continue_save:
 	call bosses_save_state_slot
 	jp seq_up
 ; 76E0h. Step 3 of the continue menu, the save menu. Closed, the continue menu comes
@@ -4003,7 +3976,7 @@ continue_save_menu:
 	jr z,continue_menu_again
 	inc a
 	ret nz
-ca6_05:
+continue_play:
 	ld hl,00005h
 	ld (game_mode),hl
 	jp reopen
@@ -4011,7 +3984,7 @@ continue_menu_again:
 	ld a,002h
 	ld (seq_id),a
 	call screen_off
-	call list_a0
+	call word_letters_load
 	call game_over_screen
 	ld hl,open_tiles
 	call list_lmmm
@@ -4030,10 +4003,8 @@ game_over_screen:
 	call bank_06.game_over_draw
 	call page_123
 	jp glyphs_y40
-; 7726h. game_mode is 7. Page pair 0D, flip the sprite tables, call bank_0d.ending_tick, and
-; upload the sprites. ending_on set returns. Otherwise A is 1 through the C340h
-; stub, bit 6 of CA02h is cleared, and game_mode and seq_id are cleared.
-ca7:
+; 7726h. Mode 7, the ending, until ending_on is 0. Then the logo again.
+mode_ending:
 	call page_pair_0d
 	call flip_sat
 	call bank_0d.ending_tick
@@ -4048,12 +4019,9 @@ ca7:
 	and 0bfh
 	ld (hl),a
 	jp mode_reset
-; 7747h. Return for a handler when game_mode is below 3. Page bank 06, call
-; 0B0C8h, then bank_06.input_store_at with HL = title_keys. A of 0 returns. mode_wait is cleared.
-; game_mode of 2 with A bits 5-4 set stores 40h at CA02h, 3 at game_mode, and 0 at
-; seq_id. Any other game_mode stores 2 and 0, then calls snd_silence, glyph_rows,
-; 08427h, and bank_0e.title_draw under pair 0D.
-low_hook:
+; 7747h. Modes 0 to 2, after their step: a key goes to the title at once, and at the
+; title the trigger starts the game.
+attract_keys:
 	call page_a000_06
 	call bank_06.input_read
 	ld hl,title_keys
@@ -4067,7 +4035,7 @@ low_hook:
 	ld b,(hl)
 	dec b
 	dec b
-	jr nz,hook_set2
+	jr nz,attract_to_title
 	and 030h
 	ret z
 	ld a,040h
@@ -4076,25 +4044,21 @@ low_hook:
 	inc hl
 	ld (hl),b
 	ret
-hook_set2:
+attract_to_title:
 	ld (hl),002h
 	inc hl
 	ld (hl),000h
 	call snd_silence
 	call glyph_rows
-	call open_55
+	call title_picture_load
 	call page_pair_0d
 	call bank_0e.title_draw
 	jp page_123
-; 7789h. Flip the sprite tables and wait. paused toggles on F1 unless opening_on
-; or busy is set, and then show_4c runs. paused set jumps to upload_sat.
-; Pager 12h with screen below 0Ch takes the short list. Otherwise beret_trail_left
-; counts down, and at 0 with pager 1 it clears beret_trail. pickup_box_on set calls
-; box_input and joins the end. The long list skips two calls when seq_id
-; is set, and skips the alert calls when equipped_item is 2. sonar_tick
-; still runs in the long list, and returns itself when the binoculars
-; are equipped.
-frame_cac0:
+; 7789h. One frame of the game: the pause, then every part in its turn. While a box for
+; a pickup is open only the box runs. On prison B3 below screen 0Ch, where Metal Gear,
+; Grey Fox and Big Boss are fought, a short list takes over. The binoculars stop the
+; actors and the gas.
+live_frame:
 	call flip_sat
 	call snake_shape_far
 	call vdp_wait
@@ -4103,42 +4067,42 @@ frame_cac0:
 	ld hl,paused
 	ld a,(opening_on)
 	or a
-	jr nz,tog_skip
+	jr nz,live_frame_paused
 	ld a,(busy)
 	or a
-	jr nz,tog_skip
+	jr nz,live_frame_paused
 	ld a,(func_edge)
 	rra
-	jr nc,tog_skip
+	jr nc,live_frame_paused
 	ld a,(hl)
 	xor 001h
 	ld (hl),a
 	push hl
 	call show_4c
 	pop hl
-tog_skip:
+live_frame_paused:
 	ld a,(hl)
 	or a
-	jp nz,to_67f5
+	jp nz,live_frame_send
 	ld a,(pager_index)
 	cp 012h
-	jr nz,scr_chk
+	jr nz,live_frame_go
 	ld a,(screen_id)
 	cp 00ch
-	jp c,scr_0c
-scr_chk:
+	jp c,live_frame_b3
+live_frame_go:
 	ld hl,beret_trail_left
 	ld a,(hl)
 	and a
-	jr z,trail_ok
+	jr z,live_frame_box
 	dec (hl)
-	jr nz,trail_ok
+	jr nz,live_frame_box
 	ld a,(pager_index)
 	dec a
-	jr nz,trail_ok
+	jr nz,live_frame_box
 	xor a
 	ld (beret_trail),a
-trail_ok:
+live_frame_box:
 	ld a,(pickup_box_on)
 	or a
 	jr z,live_no_box
@@ -4187,7 +4151,7 @@ live_no_box:
 	call radar_pass_far
 	call page_a000_0b
 	call bank_0b.weapon_sprites
-	call bank_0b.id_one
+	call bank_0b.smoke_draw
 	call page_123
 	call explosions_sprites
 	call draw_followers
@@ -4200,14 +4164,14 @@ live_no_box:
 	or a
 	jp nz,live_end
 	call cars_walk_far
-	call go_c1_far
+	call car_run_far
 	call page_a000_0b
-	call bank_0b.step_f1
-	call bank_0b.go_90
+	call bank_0b.tape_run
+	call bank_0b.owl_egg_tick
 	call page_123
 	ld a,(equipped_item)
 	cp equip_binoculars
-	jr z,id_ok
+	jr z,live_frame_draw
 	call pusher_tick_far
 	call gas_room_tick
 	call page_a000_0e
@@ -4217,44 +4181,44 @@ live_no_box:
 	call bank_0a.wind_tick
 	call bank_0a.cold_catch
 	call bank_0a.collapse_run
-	call bank_0a.timer_7b_tick
+	call bank_0a.snake_egg_tick
 	call bank_0a.loose_snake_eats_unseen
 	call after_123_a000_0b
 	call bank_0b.gas_cloud_tick
 	call bank_0b.brooch_tick
 	call page_123
-	call gate_de_far
+	call tap_code_tick_far
 	call corner_mark_tick
 	call glider_take_off_far
 	call glider_fly_far
-	call scan_b_far
+	call scene_triggers_far
 	call page_a000_06
 	call bank_06.belts_draw
 	call bank_06.bubbles_tick
 	call page_a000_0b
 	ld a,(seq_id)
 	or a
-	jr nz,seq_ok
+	jr nz,live_frame_extras_done
 	call bank_0b.camo_mat_redraw
 	call bank_0b.plastics_redraw
-seq_ok:
+live_frame_extras_done:
 	call page_123
-id_ok:
-	call arm_14
+live_frame_draw:
+	call snake_stand_still
 	ld a,(equipped_item)
 	cp equip_binoculars
 	call nz,draw_follower_c
 live_end:
 	call snake_put_far
-to_67f5:
+live_frame_send:
 	jp upload_sat
-scr_0c:
+live_frame_b3:
 	ld a,(pickup_box_on)
 	or a
-	jr z,scr_go
+	jr z,live_frame_b3_go
 	call box_input
-	jp scr_end
-scr_go:
+	jp live_frame_b3_end
+live_frame_b3_go:
 	call sweep_frame
 	call page_pair_04
 	call bank_04_05.bosses_step
@@ -4276,7 +4240,7 @@ scr_go:
 	call explosions_sprites
 	ld a,(edge_id)
 	or a
-	jr nz,edge_ok
+	jr nz,live_frame_b3_draw
 	call page_a000_07
 	call bank_07.enemy_shots_hit
 	call bank_07.snake_meets_bosses
@@ -4288,40 +4252,40 @@ scr_go:
 	call bank_07.grey_fox_punch_hits
 	call bank_07.metal_gear_body
 	call page_123
-edge_ok:
+live_frame_b3_draw:
 	call walk_pins
 	call corner_mark_tick
 	call radar_pass_far
-	call arm_14
-scr_end:
+	call snake_stand_still
+live_frame_b3_end:
 	call snake_put_far
-	call spin_d8
+	call live_frame_b3_delay
 	jp upload_sat
-; 7987h. A is passed to rand_08 with banks 1-3 mapped. Pair 04 is then mapped,
+; 7987h. A is passed to aim_loose with banks 1-3 mapped. Pair 04 is then mapped,
 ; and the bank in bank_a000 is paged at A000h.
-keep_a000:
+aim_loose_04:
 	ld b,a
 	ld a,(bank_a000)
 	push af
 	ld a,b
 	call page_123
-	call rand_08
+	call aim_loose
 	call page_pair_04
 	pop af
 	push af
 	jp page_a000
 ; 799Bh. Page pair 04, call bank_04_05.no_hunters_here, and return through banks 1-3.
-c96ba:
+no_hunters_here_123:
 	call page_pair_04
 	call bank_04_05.no_hunters_here
 	jr page_jp
 ; 79A3h. Page pair 04, call bank_04_05.alert_end, and return through banks 1-3.
-c924c:
+alert_end_123:
 	call page_pair_04
 	call bank_04_05.alert_end
 	jr page_jp
 ; 79ABh. Page pair 04, call bank_04_05.say_achoo, and return through banks 1-3.
-c9cee:
+say_achoo_123:
 	call page_pair_04
 	call bank_04_05.say_achoo
 page_jp:
@@ -4332,7 +4296,7 @@ light_switch_punch_far:
 	call bank_0e.light_switch_punch
 	jr page_jp
 ; 79BCh. Page pair 04, call bank_04_05.raise_alert_far, and return through banks 1-3.
-c9949:
+raise_alert_123:
 	call page_pair_04
 	call bank_04_05.raise_alert_far
 	jr page_jp
@@ -4348,10 +4312,10 @@ text_box_close_go:
 	call page_123
 	call text_box_close_as
 	jr pair04_jp
-; 79D1h. Page bank 08, call delta_xy, and return through pair 04.
-c86c3:
+; 79D1h. Page bank 08, call aim_angle, and return through pair 04.
+aim_angle_04:
 	call after_123_a000_08
-	call delta_xy
+	call aim_angle
 	jr pair04_jp
 ; 79D9h. Page banks 1-3, arm the pop_box box, and return through pair 04.
 arm_04:
@@ -4389,19 +4353,19 @@ clear_pages_04:
 	call page_123
 	call clear_pages
 	jr pair04_jp
-; 7A12h. Call run_stub and return through pair 04.
-run_stub_04:
-	call run_stub
+; 7A12h. Call area_song_start and return through pair 04.
+area_song_start_04:
+	call area_song_start
 	jr pair04_jp
 ; 7A17h. Call explode with banks 1-3 mapped, and return through pair 04.
 place_mark_04:
 	call page_123
 	call explode
 	jr pair04_jp
-; 7A1Fh. Call colors_id with banks 1-3 mapped, and return through pair 04.
+; 7A1Fh. Call map_colors_set with banks 1-3 mapped, and return through pair 04.
 colors_id_04:
 	call page_123
-	call colors_id
+	call map_colors_set
 	jr pair04_jp
 ; 7A27h. A is stored at text_box_narrow, then text_box_restore runs.
 text_box_close_as:
@@ -4427,21 +4391,21 @@ page_0a:
 text_box_close_0a:
 	call text_box_close
 	jr page_0a
-; 7A43h. Call run_stub and page bank 0F at A000h.
-run_stub_0f:
-	call run_stub
+; 7A43h. Call area_song_start and page bank 0F at A000h.
+area_song_start_0f:
+	call area_song_start
 	jr page_0f
-; 7A48h. HL is a stub address. cmp_stub compares it with stub_ptr, then
+; 7A48h. HL is the routine of a song. area_song_change compares it with song_due, then
 ; bank 0F is paged at A000h.
-cmp_stub_0f:
-	call cmp_stub
+area_song_change_0f:
+	call area_song_change
 page_0f:
 	jp page_a000_0f
-; 7A4Eh. Call spread_b with banks 1-3 mapped, map pair 04, and page bank 0F
+; 7A4Eh. Call aim_as with banks 1-3 mapped, map pair 04, and page bank 0F
 ; at A000h.
-spread_b_0f:
+aim_as_0f:
 	call page_123
-	call spread_b
+	call aim_as
 	call after_123_pair_04
 	jr page_0f
 ; 7A59h. Store 1 at text_box_narrow and run text_box_restore. Pair 04 is mapped, then bank
@@ -4449,10 +4413,10 @@ spread_b_0f:
 text_box_close_0e:
 	call text_box_close
 	jp page_a000_0e
-; 7A5Fh. Call colors_id with banks 1-3 mapped, then map pair 04 and bank 08.
+; 7A5Fh. Call map_colors_set with banks 1-3 mapped, then map pair 04 and bank 08.
 colors_id_08:
 	call page_123
-	call colors_id
+	call map_colors_set
 	jp page_04_08
 ; 7A68h. Call warp_reset with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
@@ -4478,9 +4442,9 @@ discard_start_04:
 	call page_123
 	call discard_start_far
 	jr ret_04
-; 7A88h. Call stub_hl and return through banks 1-3 and pair 04.
-stub_hl_04:
-	call stub_hl
+; 7A88h. Call area_song_find and return through banks 1-3 and pair 04.
+area_song_find_04:
+	call area_song_find
 	jr ret_04
 ; 7A8Dh. Call draw_gas_meter with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
@@ -4555,7 +4519,7 @@ drop_13_07:
 	call bank_04_05.actor_remove
 	jr a07_jp
 ; 7AF0h. Page pair 04, call bank_04_05.guard_killed, and return through banks 1-3 and bank 07.
-clear_k3_07:
+guard_killed_07:
 	call page_pair_04
 	call bank_04_05.guard_killed
 a07_jp:
@@ -4606,7 +4570,7 @@ unpack_2e_0b:
 	call bank_04_05.actor_colors
 	jr a0b_jp
 ; 7B40h. Page pair 04, call bank_04_05.heli_picture_build, and return through banks 1-3 and pair 0D.
-d8_grid_0d:
+heli_picture_build_0d:
 	call page_pair_04
 	call bank_04_05.heli_picture_build
 	jr a0d_jp
@@ -4644,36 +4608,35 @@ dark_screen_draw_0d:
 	call page_a000_08
 	call bank_08.dark_screen_draw
 	jr a0d_jp
-; 7B76h. Call go_8e. It clears stub_ptr, loads 8Eh, and does not return,
+; 7B76h. Call alert_by_sensor. It clears song_due, loads 8Eh, and does not return,
 ; so the two instructions below are not reached. sonar_alarm takes this
 ; on a catch.
-go_8e_0e:
-	call go_8e
+alert_by_sensor_0e:
+	call alert_by_sensor
 	call page_123
 	jp page_a000_0e
 ; 7B7Fh. Page pair 04, call bank_04_05.store_2_if_clear, and return through banks 1-3 and bank 09.
-store_02_09:
+store_2_if_clear_09:
 	call page_pair_04
 	call bank_04_05.store_2_if_clear
 	jr a09_jp
-; 7B87h. Call go_8e. It does not return, so the jump below is not reached
-; from here. store_02_09 returns through it.
-go_8e_09:
-	call go_8e
+; 7B87h. Call alert_by_sensor. It does not return, so the jump below is not reached
+; from here. store_2_if_clear_09 returns through it.
+alert_by_sensor_09:
+	call alert_by_sensor
 a09_jp:
 	jp after_123_a000_09
 ; 7B8Dh. Page pair 04 and bank 0F, run probe_actors, and return through banks
 ; 1-3 and bank 09. B is the boss probe. music_radio refuses the radio when it is nonzero.
 ; Was bdb8_09.
-probe_09:
+probe_actors_09:
 	call page_pair_04
 	call page_a000_0f
 	call bank_0f.probe_actors
 	jr a09_jp
-; 7B98h. Song 8Eh, then pair 04. 9955h in that pair is alert_tail_far,
-; which pages bank 0E and enters alert_tail. Does not return. A beam
-; hit and a sonar catch come here, so raise_alert skips its song choice.
-go_8e:
+; 7B98h. A camera, the sonar or a beam has found Snake: song 8Eh, then the alert
+; (alert_tail). raise_alert, with its own songs, is left out. Does not return.
+alert_by_sensor:
 	call bgm_spotted_sensor
 	call page_pair_04
 	jp bank_04_05.alert_tail_far
@@ -4686,13 +4649,13 @@ phase_end_0f:
 ; 7BAAh. Frees all sprites: actor_flags and the sprite_slots of all 18h actors. The next
 ; guards and the nude man come after 1Eh frames, 0Ah on zones 0Ch and 10h up.
 ; enemy_shots and metal_gear_shots are cleared.
-wipe_slots:
+sprites_free_all:
 	ld hl,actor_flags
 	ld bc,00015h
 	call fill_byte
 	ld hl,actors+actor.sprite_slots
 	ld b,018h
-ce_lp:
+sprites_free_actor:
 	push hl
 	push bc
 	ld bc,00011h
@@ -4701,15 +4664,15 @@ ce_lp:
 	pop hl
 	ld a,040h
 	call add_hl_a
-	djnz ce_lp
+	djnz sprites_free_actor
 	ld a,(pager_index)
 	cp 010h
 	ld b,00ah
-	jr nc,b_0a
+	jr nc,sprites_free_wait
 	cp 00ch
-	jr z,b_0a
+	jr z,sprites_free_wait
 	ld b,01eh
-b_0a:
+sprites_free_wait:
 	ld a,b
 	ld (spawn_delay),a
 	ld (sauna_man_wait),a
@@ -4747,7 +4710,7 @@ save_map:
 	ld hl,cell_map
 	ld de,saved_map
 ; 7C14h. Copy 240h bytes from HL to DE.
-copy_240:
+copy_map:
 	ld bc,00240h
 	ldir
 	ret
@@ -4761,7 +4724,7 @@ reload_map:
 	push ix
 	ld de,cell_map
 	ld hl,saved_map
-	call copy_240
+	call copy_map
 	call naval_mines_load_far
 	ld hl,vram_page
 	ld a,(hl)
@@ -4781,10 +4744,9 @@ reload_map:
 	ld (hl),a
 	pop ix
 	ret
-; 7C52h. Pager 0 compares cell0 with 5. Pager 9 compares it with 2. A match
-; stores 1 at in_duct, and any other pager stores 0. No change returns. An
-; old value of 0 clears phase and runs the stub that loads 7. Any other
-; old value falls into run_stub.
+; 7C52h. Whether Snake is in a duct: cell0 5 of the Zanzibar exterior, cell0 2 of the
+; Tower exterior. Going in ends an alert and starts the beat of the duct; coming out
+; brings the song of the area back.
 duct_check:
 	ld hl,in_duct
 	ld c,(hl)
@@ -4792,17 +4754,17 @@ duct_check:
 	ld a,(pager_index)
 	and a
 	ld d,005h
-	jr z,cell_d
+	jr z,duct_check_row
 	cp 009h
 	ld d,002h
-	jr nz,flag_st
-cell_d:
+	jr nz,duct_check_set
+duct_check_row:
 	ld a,(cell0)
 	cp d
-	jr nz,flag_st
+	jr nz,duct_check_set
 	inc b
-	jr flag_st
-flag_st:
+	jr duct_check_set
+duct_check_set:
 	ld a,b
 	ld (hl),a
 	xor c
@@ -4810,52 +4772,49 @@ flag_st:
 	ld a,c
 	and a
 	jr z,duct_enter
-; 7C77h. anthem_phase set skips the anthem_run test. anthem_run set returns. Otherwise choose
-; a stub into HL and fall into cmp_stub.
-run_stub:
+; 7C77h. The song of the place Snake is in, unless the anthem plays.
+area_song_start:
 	ld a,(anthem_phase)
 	and a
-	jr nz,caf_go
+	jr nz,area_song_start_go
 	ld a,(anthem_run)
 	and a
 	ret nz
-caf_go:
-	call stub_hl
-; 7C85h. HL is a stub address. A match runs the F3h stub and clears stub_hold.
-; A change is stored at area_stub and stub_ptr. stub_hold set returns. Otherwise
-; stub_hold becomes 78h and the F4h stub runs.
-cmp_stub:
-	ld de,(stub_ptr)
+area_song_start_go:
+	call area_song_find
+; 7C85h. The song at HL is to play. The old one fades out first (song_wait frames), then
+; songs_tick starts it. When it is the one that plays already, the fading stops.
+area_song_change:
+	ld de,(song_due)
 	call DCOMPR
-	jr z,stub_eq
-	ld (area_stub),hl
-	ld (stub_ptr),hl
-	ld hl,stub_hold
+	jr z,area_song_same
+	ld (area_song),hl
+	ld (song_due),hl
+	ld hl,song_wait
 	ld a,(hl)
 	and a
 	ret nz
 	ld (hl),078h
 	jp snd_fade_music
-stub_eq:
+area_song_same:
 	call snd_fade_cancel
 	xor a
-	ld (stub_hold),a
+	ld (song_wait),a
 	ret
 duct_enter:
 	call clear_phase
 	ld hl,sfx_duct_beat
-	jr cmp_stub
+	jr area_song_change
 ; 7CAFh. Call clear_phase and page bank 07 at A000h.
-phase_07:
+clear_phase_07:
 	call clear_phase
 	jp page_a000_07
 ; 7CB5h. Call clear_phase and page bank 09 at A000h.
-phase_09:
+clear_phase_09:
 	call clear_phase
 	jp page_a000_09
-; 7CBBh. Phase 0 returns. Otherwise clear it, page pair 04, call bank_04_05.far_guards_clear and
-; 094DAh, fill the frame, and draw it. Handler 11h or 12h jumps to
-; strip_in. Any higher handler jumps to strip_out.
+; 7CBBh. Ends an alert as Snake gets out of reach: into a duct, down the slide, or into
+; an elevator by step 07h. The strip at the side is drawn again.
 clear_phase:
 	ld hl,phase
 	ld a,(hl)
@@ -4873,32 +4832,28 @@ clear_phase:
 	cp 002h
 	jp nc,strip_out
 	jp strip_in
-hl_7f:
+area_song_tail:
 	ld hl,bgm_tail
 	ret
-; 7CE6h. Page bank 06, choose a stub into HL, and return through banks 1-3.
-stub_hl:
+; 7CE6h. Page bank 06, the song of the place into HL, and return through banks 1-3.
+area_song_find:
 	call page_a000_06
-	call which_stub
+	call area_song_pick
 	jp page_123
-; 7CEFh. Return a stub address in HL. forest_lost set skips the beret_trail test.
-; beret_trail of 1 returns bgm_tail. Phase set skips the theme_2f_b1_on tests. theme_2f_b1_on set
-; returns bgm_zanzibar_2f_b1, theme_outdoors_on set returns bgm_outdoors, and theme_tail_on set returns
-; bgm_tail. Otherwise the list at B40Ch, indexed by area_music, supplies HL.
-; FFh takes the following word. FEh skips to the next FEh and two bytes
-; past it. A pager match takes the word after the next FEh. The return is
-; bgm_zanzibar_2f_b1 when area_music is 3, the pager is 9, and both rec_card4 and rec_blue are 0.
-which_stub:
+; 7CEFh. HL is the song of the place: theme_lists, by area_music and the zone, unless
+; one of the theme bytes says otherwise. Beside the green beret it is bgm_tail. The
+; Tower exterior has the song of Zanzibar 2F until Snake has card 4 or the blue card.
+area_song_pick:
 	ld a,(forest_lost)
 	and a
-	jr nz,which_stub_theme
+	jr nz,area_song_pick_theme
 	ld a,(beret_trail)
 	dec a
-	jr z,hl_7f
-which_stub_theme:
+	jr z,area_song_tail
+area_song_pick_theme:
 	ld a,(phase)
 	and a
-	jr nz,list_go
+	jr nz,area_song_list
 	ld a,(theme_2f_b1_on)
 	ld hl,bgm_zanzibar_2f_b1
 	and a
@@ -4911,41 +4866,41 @@ which_stub_theme:
 	ld hl,bgm_tail
 	and a
 	ret nz
-list_go:
+area_song_list:
 	ld a,(area_music)
 	ld hl,bank_06.theme_lists
 	call lookup_word
-list_lp:
+area_song_list_loop:
 	ld a,(hl)
 	inc a
-	jr z,list_ff
+	jr z,area_song_list_rest
 	inc a
-	jr z,list_fe
+	jr z,area_song_list_next
 	ld a,(pager_index)
 	cp (hl)
-	jr z,list_hit
+	jr z,area_song_list_hit
 	inc hl
-	jr list_lp
-list_fe:
-	call skip_fe
+	jr area_song_list_loop
+area_song_list_next:
+	call area_song_list_skip
 	inc hl
 	inc hl
-	jr list_lp
-list_ff:
+	jr area_song_list_loop
+area_song_list_rest:
 	inc hl
 	ld a,(hl)
 	inc hl
 	ld h,(hl)
 	ld l,a
 	ret
-skip_fe:
+area_song_list_skip:
 	ld a,(hl)
 	inc hl
 	cp 0feh
 	ret z
-	jr skip_fe
-list_hit:
-	call skip_fe
+	jr area_song_list_skip
+area_song_list_hit:
+	call area_song_list_skip
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -4963,17 +4918,15 @@ list_hit:
 	ret nz
 	ld hl,bgm_zanzibar_2f_b1
 	ret
-; 7D66h. DE is the destination. Draw 4 rows of 3 tiles, 8 by 8, from page
-; 3. A byte in tiles_12 is the source X and the source Y is 78h. FFh uses
-; source (0, 60h). X and Y step by 8.
-blit_12:
-	ld hl,tiles_12
+; 7D66h. A picture of 3 by 4 cells at DE, for the doors of bank 0F.
+door_picture_draw:
+	ld hl,door_picture_cells
 	ld b,004h
-blit_row:
+door_picture_row:
 	push de
 	push bc
 	ld b,003h
-blit_col:
+door_picture_cell:
 	push bc
 	push hl
 	push de
@@ -4981,9 +4934,9 @@ blit_col:
 	ld l,078h
 	ld h,a
 	inc a
-	jr nz,blit_xy
+	jr nz,door_picture_put
 	ld hl,00060h
-blit_xy:
+door_picture_put:
 	ld bc,00808h
 	call hmmm_page3
 	pop de
@@ -4993,56 +4946,57 @@ blit_xy:
 	ld a,d
 	add a,008h
 	ld d,a
-	djnz blit_col
+	djnz door_picture_cell
 	pop bc
 	pop de
 	ld a,e
 	add a,008h
 	ld e,a
-	djnz blit_row
+	djnz door_picture_row
 	ret
-; 7D95h. Twelve source X bytes for blit_12.
-tiles_12:
+; 7D95h. The cells of door_picture_draw: the X of each on page 3 at Y 78h. FFh is the
+; empty one.
+door_picture_cells:
 	defb 008h, 008h, 020h, 0ffh, 0ffh, 028h
 	defb 000h, 000h, 018h, 010h, 010h, 030h
-; 7DA1h. B and C are the actor's cell1 and cell0. A selects a neighbor,
-; 0 through 3.
-nbr_ix:
+; 7DA1h. The screen beside the actor at IX. A: 0 up, 1 down, 2 left, 3 right. Z when
+; there is none.
+actor_neighbor:
 	ld b,(ix+actor.cell1)
 	ld c,(ix+actor.cell0)
-	jr nbr_go
-; 7DA9h. A is saved. forest_lost set returns. Otherwise BC is cell0 and A is
-; decremented, so the neighbor index is 1 through 4.
-nbr_a:
+	jr neighbor_screen
+; 7DA9h. The screen beside Snake's in the direction A (1 up, 2 down, 3 left, 4 right). Z
+; when there is none. In the forest every side leads on while he is lost.
+snake_neighbor:
 	ld b,a
 	ld a,(forest_lost)
 	and a
 	ld a,b
-nbr_nz:
+snake_neighbor_go:
 	ret nz
 	ld bc,(cell0)
 	dec a
-nbr_go:
+neighbor_screen:
 	call dispatch_a
 
 jt_7db8_start:
-	defw nbr_c1
-	defw nbr_c0
-	defw nbr_b0
-	defw nbr_b1
+	defw neighbor_up
+	defw neighbor_down
+	defw neighbor_left
+	defw neighbor_right
 jt_7db8_end:
-nbr_c1:
+neighbor_up:
 	inc c
-	jr nbr_at
-nbr_c0:
+	jr neighbor_get
+neighbor_down:
 	dec c
-	jr nbr_at
-nbr_b0:
+	jr neighbor_get
+neighbor_left:
 	dec b
-	jr nbr_at
-nbr_b1:
+	jr neighbor_get
+neighbor_right:
 	inc b
-nbr_at:
+neighbor_get:
 	ld l,c
 	ld h,000h
 	add hl,hl
@@ -5056,39 +5010,39 @@ nbr_at:
 	ld a,(hl)
 	inc a
 	ret
-; 7DDCh. Call draw_7e and return through banks 1-3 and bank 09.
-cell_09:
-	call draw_7e
+; 7DDCh. Call map_things_draw and return through banks 1-3 and bank 09.
+map_things_draw_09:
+	call map_things_draw
 	jp after_123_a000_09
-; 7DE2h. Call walk_draw, call bank_07.id_02 under bank 07, call bank_0b.hollow_walls_draw under bank
-; 0B, and return through banks 1-3.
-draw_7e:
-	call walk_draw
+; 7DE2h. What is not in the map itself: map_signs_draw, the door of an elevator, and the
+; hollow walls.
+map_things_draw:
+	call map_signs_draw
 	call after_123_a000_07
-	call bank_07.id_02
+	call bank_07.car_door_draw
 	call after_123_a000_0b
 	call bank_0b.hollow_walls_draw
 	jp page_123
-; 7DF4h. Flip vram_page, call walk_draw, call bank_0b.hollow_walls_draw under bank 0B, restore
+; 7DF4h. Flip vram_page, call map_signs_draw, call bank_0b.hollow_walls_draw under bank 0B, restore
 ; vram_page, and return through banks 1-3.
-flip_a20:
+map_things_draw_other:
 	ld a,(vram_page)
 	push af
 	xor 001h
 	ld (vram_page),a
-	call walk_draw
+	call map_signs_draw
 	call after_123_a000_0b
 	call bank_0b.hollow_walls_draw
 	pop af
 	ld (vram_page),a
 	jp page_123
-; 7E0Dh. Call draw_lift_signs_far, bridge_check, list_gfx, and near_38, then page
-; bank 06 and jump to 0AB21h.
-walk_draw:
+; 7E0Dh. The signs over the elevators, the broken bridge, ground that has given way, the
+; sonars, the board on elevator 5, and the gate at the back of the Tower.
+map_signs_draw:
 	call draw_lift_signs_far
 	call bridge_check
-	call list_gfx
-	call near_38
+	call sunk_ground_draw
+	call sonars_draw_far
 	call page_a000_06
 	call bank_06.elev5_sign_draw
 	jp bank_06.tower_gate_gone
@@ -5109,84 +5063,83 @@ bridge_is_broken:
 	cpl
 	bit 0,a
 	ret
-; 7E3Ch. near_id set returns. Otherwise page bank 38, walk the A7CDh list,
+; 7E3Ch. in_truck set returns. Otherwise page bank 38, walk the A7CDh list,
 ; and return through banks 1-3.
-near_38:
-	ld a,(near_id)
+sonars_draw_far:
+	ld a,(in_truck)
 	or a
 	ret nz
 	call page_a000_38
-	call list_a7cd
+	call sonars_draw
 	jp page_123
-; 7E4Ah. C is cell0 and B is cell1. The byte from cell_byte is matched
-; against 4-byte records at A7CDh: pager, byte, and a word. FFh ends the
-; list. A match draws the 2 by 3 grid at A7C7h.
-list_a7cd:
+; 7E4Ah. The sonars, small machines on the floor. sonar_pictures has the zone, the
+; screen and the place of each. They are only pictures here: the squares that go out
+; from them, and the catch, are in bank 0E (sonar_tick).
+sonars_draw:
 	ld bc,(cell0)
 	call cell_byte
 	ld c,a
-	ld hl,bank_38.recs_a7cd
-a7_lp:
+	ld hl,bank_38.sonar_pictures
+sonars_draw_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,a7_next
+	jr nz,sonars_draw_next
 	inc hl
 	ld a,c
 	cp (hl)
-	jr nz,a7_next
+	jr nz,sonars_draw_next
 	inc hl
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	push bc
-	call grid_a7c7
+	call sonar_draw
 	pop bc
-a7_next:
+sonars_draw_next:
 	pop hl
 	ld de,00004h
 	add hl,de
-	jr a7_lp
+	jr sonars_draw_loop
 ; 7E75h. Draw the 2 by 3 grid at A7C7h. DE is the destination.
-grid_a7c7:
+sonar_draw:
 	ld bc,00203h
-	ld hl,bank_38.grid_a7c7
+	ld hl,bank_38.sonar_cells
 	jp grid_lmmm3_page_40
-; 7E7Eh. gfx_id 38h uses the list at BD9Bh. Pager 12h uses BD7Dh. Pager 13h
-; uses BD8Eh. Any other pager returns. Records are 4 bytes and FFh ends
-; the list.
-list_gfx:
+; 7E7Eh. Ground that has given way stays gone: draws the holes of this screen whose flag
+; is set. On prison B3 and B1 and in room 38h.
+sunk_ground_draw:
 	ld hl,bank_06.sink_grids_room_38
 	ld a,(gfx_id)
 	cp 038h
-	jr z,gfx_go
+	jr z,sunk_ground_draw_go
 	ld hl,bank_06.sink_grids_b3
 	ld a,(pager_index)
 	cp 012h
-	jr z,gfx_go
+	jr z,sunk_ground_draw_go
 	ld hl,bank_06.sink_grids_b1
 	cp 013h
 	ret nz
-gfx_go:
+sunk_ground_draw_go:
 	call page_a000_06
-gfx_lp:
+sunk_ground_draw_loop:
 	ld a,(hl)
 	cp 0ffh
 	jp z,page_123
 	push hl
-	call rec_screen
+	call sunk_ground_test
 	pop hl
 	ld de,00004h
 	add hl,de
-	jr gfx_lp
+	jr sunk_ground_draw_loop
 ; 7EACh. The first byte is the screen. The low nibble of the next byte,
-; plus 70h, is passed to 0B0FEh. A zero result returns. Otherwise the high
+; plus 70h, is passed to test_pin. A zero result returns. Otherwise the high
 ; nibble selects a word at BD1Bh, and that record's next two bytes are the
 ; grid size.
-rec_screen:
+sunk_ground_test:
 	ld a,(screen_id)
 	cp (hl)
 	ret nz
@@ -5217,14 +5170,13 @@ rec_screen:
 	ld c,(hl)
 	inc hl
 	jp grid_lmmm2_page_00
-; 7EDBh. E is pos_y and D is pos_x. water_current of 0 returns. Otherwise probe three
-; cells under bank 38.
-pos_8f:
+; 7EDBh. Three probes ahead of Snake, only while a current carries him.
+probe_in_current:
 	call load_pos
 	ld a,(water_current)
 	or a
 	ret z
-	jr probe_38
+	jr probe_ahead
 ; E = pos_y, D = pos_x
 load_pos:
 	ld a,(pos_y)
@@ -5240,14 +5192,13 @@ pos_dir:
 	or a
 	ret z
 ; 7EF6h. Page bank 38, probe three cells, and return through banks 1-3.
-probe_38:
+probe_ahead:
 	call page_a000_38
-	call probe_3
+	call probe_group
 	jp page_123
-; 7EFFh. A selects a 6-byte group and B selects the word at A30Ah. E is
-; pos_y and D is pos_x. Three cells are tested. Carry when one is blocked.
-; Each open tile is stored at probe_tiles + B - 1, using the count that is left.
-probe_3:
+; 7EFFh. Looks at three places ahead of Snake. A is his direction, B the reach
+; (probe_groups_a30a). Carry when one is blocked. The tiles are kept in probe_tiles.
+probe_group:
 	dec a
 	add a,a
 	ld c,a
@@ -5260,7 +5211,7 @@ probe_3:
 	ld a,c
 	call add_hl_a
 	ld b,003h
-probe_lp:
+probe_group_loop:
 	push bc
 	ld a,e
 	add a,(hl)
@@ -5288,11 +5239,11 @@ probe_lp:
 	ld (hl),c
 	pop bc
 	pop hl
-	djnz probe_lp
+	djnz probe_group_loop
 	and a
 	ret
 ; 7F37h.. HL is preserved. Carry when the tile at HL is blocked.
-blocked_hl:
+tile_blocked:
 	push hl
 	call map_blocked
 	pop hl
@@ -5357,23 +5308,23 @@ tile_open:
 	ret
 ; 7F88h. Carry when HL and the three cells 8 pixels below it are blocked
 ; or at Y C0h or past it.
-col_3:
-	call row_blk
+column_blocked:
+	call column_cell_blocked
 	ret nc
 	ld b,003h
-col3_lp:
+column_blocked_loop:
 	push bc
 	ld a,l
 	add a,008h
 	ld l,a
-	call row_blk
+	call column_cell_blocked
 	pop bc
 	ret nc
-	djnz col3_lp
+	djnz column_blocked_loop
 	scf
 	ret
 ; 7F9Ch. Y at least C0h returns carry. Otherwise carry follows map_blocked.
-row_blk:
+column_cell_blocked:
 	ld a,l
 	cp 0c0h
 	ccf
@@ -5382,9 +5333,9 @@ row_blk:
 	call map_blocked
 	pop hl
 	ret
-; 7FA7h. Flip the sprite tables and run the per-frame calls. gfx_id 26h
-; draws the follower_c record when follow_mode is 0. Ends at upload_sat.
-frame_fa7:
+; 7FA7h. A frame with the binoculars up. Only the bosses, the roadblock and the pictures
+; go on.
+binoculars_frame:
 	call flip_sat
 	call snake_shape_far
 	call vdp_wait
@@ -5397,7 +5348,7 @@ frame_fa7:
 	call call_roadblock_hit
 	call page_a000_0b
 	call bank_0b.weapon_sprites
-	call bank_0b.id_one
+	call bank_0b.smoke_draw
 	call bank_0b.trash_redraw
 	call bank_0b.pusher_draw
 	call page_123
@@ -5405,12 +5356,12 @@ frame_fa7:
 	call snake_put_far
 	ld a,(follow_mode)
 	or a
-	jr nz,fa7_end
+	jr nz,binoculars_frame_send
 	ld a,(gfx_id)
 	cp 026h
-	jr nz,fa7_end
+	jr nz,binoculars_frame_send
 	call draw_follower_c
-fa7_end:
+binoculars_frame_send:
 	jp upload_sat
 ; 7FF0h. Page bank 0B, run the equipped weapon's handler, and return through banks 1-3.
 use_weapon_0b:
@@ -5524,7 +5475,7 @@ zone_map_pairs:
 ; 8096h.. Clear the slot bytes, then edge_id, index base 1, selects one of
 ; four handlers. DE is cell0.
 edge_set:
-	call wipe_slots
+	call sprites_free_all
 	xor a
 	ld (box_checked),a
 	ld (mouse_noticed),a
@@ -5538,131 +5489,128 @@ edge_set:
 	call dispatch_a
 
 jt_80b4_start:
-	defw edge_0
-	defw edge_1
-	defw edge_2
-	defw edge_3
+	defw edge_up
+	defw edge_down
+	defw edge_left
+	defw edge_right
 jt_80b4_end:
-; 80BCh. edge_id is 1. Pager 7 with area_music of 1, beret_trail of 2, and screen 0Ah
-; sets theme_outdoors_on. Pager 0Fh with area_music below 4 and screen 0 sets it. Pager 0Dh
-; with cell0 of 4 sets it. Otherwise beret_trail of 2, pager 7, and screen 0Ch
-; sets it. Then cell0 increments.
-edge_0:
+; 80BCh. Snake has left at the top. The music of the outdoors starts here on zone 07h,
+; screens 0Ah and 0Ch, once the forest is crossed, on screen 0 of the Tower roof, and on
+; Tower floor 20 from cell0 4.
+edge_up:
 	ld a,(screen_id)
 	ld c,a
 	ld a,(pager_index)
 	ld b,a
 	cp 007h
-	jr z,e0_07
+	jr z,edge_up_rear
 	cp 00fh
-	jr z,e0_0f
+	jr z,edge_up_roof
 	cp 00dh
-	jr nz,e0_else
+	jr nz,edge_up_beret
 	ld a,(cell0)
 	cp 004h
-	jr nz,e0_else
-	jr e0_set
-e0_07:
+	jr nz,edge_up_beret
+	jr edge_up_outdoors
+edge_up_rear:
 	ld a,(area_music)
 	dec a
-	jr nz,e0_else
+	jr nz,edge_up_beret
 	ld a,(beret_trail)
 	cp 002h
-	jr nz,e0_else
+	jr nz,edge_up_beret
 	ld a,c
 	cp 00ah
-	jr z,e0_set
-	jr e0_else
-e0_0f:
+	jr z,edge_up_outdoors
+	jr edge_up_beret
+edge_up_roof:
 	ld a,(area_music)
 	cp 004h
-	jr nc,e0_else
+	jr nc,edge_up_beret
 	ld a,c
 	and a
-	jr z,e0_set
-e0_else:
+	jr z,edge_up_outdoors
+edge_up_beret:
 	ld a,(beret_trail)
 	cp 002h
-	jr nz,e0_inc
+	jr nz,edge_up_go
 	ld a,b
 	cp 007h
-	jr nz,e0_inc
+	jr nz,edge_up_go
 	ld a,c
 	cp 00ch
-	jr nz,e0_inc
-e0_set:
+	jr nz,edge_up_go
+edge_up_outdoors:
 	ld a,001h
 	ld (theme_outdoors_on),a
 	push de
 	ld a,(phase)
 	and a
-	call z,run_stub
+	call z,area_song_start
 	pop de
-e0_inc:
+edge_up_go:
 	ex de,hl
 	inc (hl)
 	call bump_exterior_colors
 	jr edge_end
-; 811Eh. edge_id is 2. Pager 0Fh with area_music below 4 and screen 0 clears
-; theme_outdoors_on. Pager 0Dh with cell0 of 5 clears it. Pager 7 with area_music of 1 and
-; screen 0Ch clears it. forest_lost set skips run_stub. Then cell0 decrements.
-edge_1:
+; 811Eh. At the bottom. The same places the other way: the music outdoors ends.
+edge_down:
 	ld a,(screen_id)
 	ld b,a
 	ld a,(pager_index)
 	cp 00fh
-	jr z,e1_0f
+	jr z,edge_down_roof
 	cp 00dh
-	jr z,e1_0d
+	jr z,edge_down_floor_20
 	cp 007h
-	jr nz,e1_dec
+	jr nz,edge_down_go
 	ld a,(area_music)
 	dec a
-	jr nz,e1_dec
+	jr nz,edge_down_go
 	ld a,b
 	cp 00ch
-	jr nz,e1_dec
-e1_clr:
+	jr nz,edge_down_go
+edge_down_indoors:
 	xor a
 	ld (theme_outdoors_on),a
 	ld a,(forest_lost)
 	and a
-	jr nz,e1_dec
+	jr nz,edge_down_go
 	push de
 	ld a,(phase)
 	and a
-	call z,run_stub
+	call z,area_song_start
 	pop de
-e1_dec:
+edge_down_go:
 	ex de,hl
 	dec (hl)
 	jr edge_end
-e1_0d:
+edge_down_floor_20:
 	ld a,(cell0)
 	cp 005h
-	jr z,e1_clr
-	jr e1_dec
-e1_0f:
+	jr z,edge_down_indoors
+	jr edge_down_go
+edge_down_roof:
 	ld a,(area_music)
 	cp 004h
-	jr nc,e1_dec
+	jr nc,edge_down_go
 	ld a,b
 	and a
-	jr z,e1_clr
-	jr e1_dec
+	jr z,edge_down_indoors
+	jr edge_down_go
 ; 8169h. edge_id is 3. The byte after cell0 decrements.
-edge_2:
+edge_left:
 	ex de,hl
 	inc hl
 	dec (hl)
-	call dec_scr
+	call stairs_left
 	jr edge_end
 ; 8171h. edge_id is 4. The byte after cell0 increments.
-edge_3:
+edge_right:
 	ex de,hl
 	inc hl
 	inc (hl)
-	call inc_scr
+	call stairs_right
 edge_end:
 	ld a,(gfx_id)
 	and a
@@ -5698,8 +5646,8 @@ exterior_colors_cmp:
 	ret
 ; 81A7h. Floor 20 through the tower stairs. On the stairs, screen 3,
 ; with stair_step set, decrements stair_step and clears 80h bytes at
-; CC80h. Otherwise a matching 3-byte record at scr_dec refreshes screen_id.
-dec_scr:
+; CC80h. Otherwise a matching 3-byte record at stairs_left_recs refreshes screen_id.
+stairs_left:
 	ld a,(pager_index)
 	ld b,a
 	sub zone_tower_floor_20
@@ -5709,26 +5657,26 @@ dec_scr:
 	ld c,a
 	ld a,b
 	cp zone_tower_stairs
-	jr nz,dec_list
+	jr nz,stairs_left_list
 	ld hl,stair_step
 	ld a,(hl)
 	and a
-	jr z,dec_list
+	jr z,stairs_left_list
 	ld a,c
 	cp 003h
-	jr nz,dec_list
+	jr nz,stairs_left_list
 	dec (hl)
 clear_mine_slots:
 	ld hl,mines
 	ld bc,0007fh
 	jp fill_byte
-dec_list:
-	ld hl,scr_dec
-	jr scr_lp
+stairs_left_list:
+	ld hl,stairs_left_recs
+	jr stairs_list_loop
 ; 81D4h. Floor 10 through the tower stairs. On the stairs, screen 2,
 ; with stair_step below 8, increments stair_step and clears 80h bytes
-; at CC80h. Otherwise a matching record at scr_inc refreshes screen_id.
-inc_scr:
+; at CC80h. Otherwise a matching record at stairs_right_recs refreshes screen_id.
+stairs_right:
 	ld a,(pager_index)
 	ld b,a
 	sub zone_tower_floor_10
@@ -5738,46 +5686,46 @@ inc_scr:
 	ld c,a
 	ld a,b
 	cp zone_tower_stairs
-	jr nz,inc_list
+	jr nz,stairs_right_list
 	ld hl,stair_step
 	ld a,(hl)
 	cp 008h
-	jr z,inc_list
+	jr z,stairs_right_list
 	ld a,c
 	cp 002h
-	jr nz,inc_list
+	jr nz,stairs_right_list
 	inc (hl)
 	jr clear_mine_slots
-inc_list:
-	ld hl,scr_inc
-scr_lp:
+stairs_right_list:
+	ld hl,stairs_right_recs
+stairs_list_loop:
 	ld a,(hl)
 	inc a
 	ret z
 	ld a,(hl)
 	inc hl
 	cp b
-	jr nz,scr_skip
+	jr nz,stairs_list_skip
 	ld a,(hl)
 	inc hl
 	cp c
-	jr nz,scr_next
+	jr nz,stairs_list_next
 	ld a,(hl)
 	push af
 	call set_screen
 	pop af
 	ld (hl),a
 	ret
-scr_skip:
+stairs_list_skip:
 	inc hl
-scr_next:
+stairs_list_next:
 	inc hl
-	jr scr_lp
+	jr stairs_list_loop
 ; 8212h. Pager, screen, and a saved byte. FFh ends the list.
-scr_dec:
+stairs_left_recs:
 	defb 010h, 003h, 08ch, 0ffh
-; 8216h. Same record shape as scr_dec.
-scr_inc:
+; 8216h. Same record shape as stairs_left_recs.
+stairs_right_recs:
 	defb 00ch, 002h, 090h
 	defb 00eh, 002h, 08fh
 	defb 010h, 002h, 08dh, 0ffh
@@ -5825,25 +5773,25 @@ tile_shift_load:
 fix_cell:
 	ld a,(edge_id)
 	dec a
-	jr z,cell_01
+	jr z,fix_cell_up
 	cp 002h
 	ret nc
 	ld hl,cell_fix
 	ld de,cell0
-cell_lp:
+fix_cell_loop:
 	ld a,(hl)
 	ld b,a
 	inc b
 	ret z
 	inc hl
 	cp c
-	jr z,cell_ldi
+	jr z,fix_cell_set
 	inc hl
-	jr cell_lp
-cell_ldi:
+	jr fix_cell_loop
+fix_cell_set:
 	ldi
 	ret
-cell_01:
+fix_cell_up:
 	ld hl,cell0
 	ld (hl),001h
 	ret
@@ -5857,7 +5805,7 @@ panel_copy_far:
 	push af
 	call page_a000_06
 	call bank_06.panel_copy
-rest_a0:
+panel_copy_back:
 	pop af
 	push af
 	jp page_a000
@@ -5868,35 +5816,33 @@ stair_sign_draw_far:
 	push af
 	call page_a000_06
 	call bank_06.stair_sign_draw
-	jr rest_a0
-; 829Ch.. A is vram_page. Clear that page.
-clear_vp:
+	jr panel_copy_back
+; 829Ch. Clears the page in vram_page. Nothing calls it (docs/UNUSED.md).
+clear_this_page:
 	ld a,(vram_page)
 	jp clear_c0
-; 82A2h. Draw the chrome lists, the delayed blits, and the glyph rows.
-chrome_82:
-	call list_b58b
-	call colors_c3c
-	call blit_delay
-	call list_812a
+; 82A2h. The picture at the start of a game and between the zones: the fox comes up in
+; pieces, and METAL GEAR 2 SOLID SNAKE is under it.
+start_picture_draw:
+	call start_emblem_load
+	call start_colors
+	call start_emblem_draw
+	call start_letters_load
 	call page_a000_38
-	call grids_a0
+	call start_words_draw
 	call page_123
 	jp glyphs_y40
-; 82BAh. Page bank 38. Draw the 0Ah by 0Ch grid at A03Ch onto (30h, 30h),
-; then each 5-byte record at A0B4h: source word, destination word, and a count
-; for the delay, and one more byte. FFh ends the list. An 8 by 8 copy uses
-; LMMM unless the source is (E8h, 50h) or (F0h, 50h), which uses HMMM.
-blit_delay:
+; 82BAh. The fox: a first part at once, then cell by cell, with a wait after each.
+start_emblem_draw:
 	call page_a000_38
-	ld hl,bank_38.grid_a03c
+	ld hl,bank_38.start_emblem_grid
 	ld de,03030h
 	ld bc,00a0ch
 	call grid_lmmm3_page_40
 	ld b,0ffh
-	call spin_b
-	ld hl,bank_38.blit_recs_a0b4
-blit_lp:
+	call delay_b_squared
+	ld hl,bank_38.start_emblem_cells
+start_emblem_loop:
 	ld a,(hl)
 	cp 0ffh
 	jp z,page_123
@@ -5918,17 +5864,17 @@ blit_lp:
 	call copy_pick
 	pop hl
 	pop bc
-	call spin_b
-	jr blit_lp
+	call delay_b_squared
+	jr start_emblem_loop
 ; 82F2h. B counts the outer loop, and each pass counts B down again.
-spin_b:
+delay_b_squared:
 	push bc
-spin_in:
+delay_b_squared_in:
 	push bc
 	pop bc
-	djnz spin_in
+	djnz delay_b_squared_in
 	pop bc
-	djnz spin_b
+	djnz delay_b_squared
 	ret
 ; 82FBh. HL is the source and DE is the destination. Size is 8 by 8.
 copy_pick:
@@ -5957,22 +5903,22 @@ copy_hmmm:
 ; 831Fh. Page bank 38 is already mapped by the caller. Draw three grids
 ; from A000h, A008h, and A00Ah, then 0Ah records of source, destination,
 ; and an 8 by 8 LMMM.
-grids_a0:
-	ld hl,bank_38.grid_a000
+start_words_draw:
+	ld hl,bank_38.start_words_a
 	ld de,068a8h
 	ld bc,00204h
 	call grid_lmmm3_page_40
-	ld hl,bank_38.grid_a008
+	ld hl,bank_38.start_words_b
 	ld de,084a8h
 	ld bc,00201h
 	call grid_lmmm3_page_40
-	ld hl,bank_38.grid_a00a
+	ld hl,bank_38.start_words_c
 	ld de,090a8h
 	ld bc,00205h
 	call grid_lmmm3_page_40
-	ld hl,bank_38.blits_a014
+	ld hl,bank_38.start_words_cells
 	ld b,00ah
-grid_lp:
+start_words_loop:
 	push bc
 	push hl
 	ld d,(hl)
@@ -5996,7 +5942,7 @@ grid_lp:
 	ld de,00004h
 	add hl,de
 	pop bc
-	djnz grid_lp
+	djnz start_words_loop
 	ret
 ; 836Ch.. Page bank 38 and apply both indexes. gfx_id 2 stores 1 at lim0.
 both_idx:
@@ -6012,7 +5958,7 @@ both_idx:
 	ld a,001h
 	ld (lim0),a
 	ret
-; DE points at an index. Store the byte at 0A727h + pager_index*8 + (DE) to DE+2.
+; DE points at an index. Store the byte at idx_a727 + pager_index*8 + (DE) to DE+2.
 apply_idx:
 	ld a,(pager_index)
 	add a,a
@@ -6105,9 +6051,8 @@ clear_shots:
 	cp 008h
 	ret nz
 	jp snd_stop_loop
-; 8427h.. Clear vram_page and title_anim_step. Blank the display, set register 0 to 7,
-; draw the list at AAE7h, and build the opening grids and colors.
-open_55:
+; 8427h. The words of the title, METAL GEAR 2, to page 1, with their palette.
+title_picture_load:
 	xor a
 	ld (vram_page),a
 	ld (title_anim_step),a
@@ -6115,8 +6060,8 @@ open_55:
 	ld bc,00007h
 	call set_vreg
 	call page_a000_2f
-	ld de,bank_2e_2f.color_sets_aad9
-	ld hl,bank_2e_2f.tile_list_aae7
+	ld de,bank_2e_2f.color_sets_title
+	ld hl,bank_2e_2f.tile_list_title
 	call draw_00
 	ld a,055h
 	ld (tile_set_shift),a
@@ -6126,27 +6071,27 @@ open_55:
 	call clear_page
 	ld d,l
 	ld e,l
-	ld hl,bank_2e_2f.grid_bd48
+	ld hl,bank_2e_2f.title_cells
 	ld bc,00a1bh
 	call blit_rows
-	call colors_945
+	call menu_colors
 	call page_a000_38
-	ld hl,bank_38.colors_bc23
+	ld hl,bank_38.colors_title
 	call set_colors
 	call page_123
-	jp lists_00
+	jp intro_letters_load
 ; 846Fh. Set colors and return through banks 1-3 and bank 0A.
 colors_0a:
-	call colors_id
+	call map_colors_set
 	jp after_123_a000_0a
-; 8475h. near_id set uses the colors at B98Ah. gfx_id 0 picks a palette
-; from the screen byte at E740h. gfx_id set uses the word at B8A0h.
-; opening_colors set also sets opening_pal_black.
-colors_id:
-	call colors_945
-	ld a,(near_id)
+; 8475h. The palette of the place: inside a truck, of the room, or of the screen. The
+; Zanzibar exterior has two more for the way up to the building. Rooms 18h and 39h have
+; another on screen 1.
+map_colors_set:
+	call menu_colors
+	ld a,(in_truck)
 	or a
-	jp nz,colors_98a
+	jp nz,truck_colors
 	call page_a000_38
 	ld a,(gfx_id)
 	and a
@@ -6172,10 +6117,10 @@ scr_0a:
 	ld a,(exterior_colors)
 	and a
 	jr z,colors_set
-	ld hl,bank_38.colors_b9a4
+	ld hl,bank_38.colors_exterior_1
 	dec a
 	jr z,colors_set
-	ld hl,bank_38.colors_b9b7
+	ld hl,bank_38.colors_exterior_2
 colors_set:
 	call set_colors
 	call page_123
@@ -6193,183 +6138,183 @@ colors_gfx:
 	jp nz,page_123
 	ld a,(gfx_id)
 	cp 018h
-	jr z,colors_18
+	jr z,map_colors_room_18
 	cp 039h
 	jp nz,page_123
-	ld hl,bank_38.colors_bb35
+	ld hl,bank_38.colors_room_01
 	jr colors_go
-colors_18:
-	ld hl,bank_38.colors_babe
+map_colors_room_18:
+	ld hl,bank_38.colors_room_18_dark
 colors_go:
 	call set_colors
 	jp page_123
 ; 84F4h. Set the colors at B98Ah and page bank 08.
-colors_08:
-	call colors_98a
+truck_colors_08:
+	call truck_colors
 	jp page_a000_08
-; 84FAh. HL is B98Ah. Page bank 38, set those colors, and return through
-; banks 1-3.
-colors_98a:
-	ld hl,bank_38.colors_b98a
+; 84FAh. The palette of the inside of a truck.
+truck_colors:
+	ld hl,bank_38.colors_truck
 colors_hl:
 	call page_a000_38
 	jr colors_go
-; 8502h. Set the colors at B945h.
-colors_945:
-	ld hl,bank_38.colors_b945
+; 8502h. The base palette: the frame and the items. The save menu and the continue menu
+; have only this one.
+menu_colors:
+	ld hl,bank_38.colors_menu
 	jr colors_hl
 ; 8507h. The palette for the faces (B914h).
 face_colors:
-	ld hl,bank_38.colors_b914
+	ld hl,bank_38.colors_faces
 	jr colors_hl
-; 850Ch. Set the colors at BC3Ch.
-colors_c3c:
-	ld hl,bank_38.colors_bc3c
+; 850Ch. The palette of the picture at the start.
+start_colors:
+	ld hl,bank_38.colors_start
 	jr colors_hl
-; 8511h.. Set the colors at B97Dh.
-colors_97d:
-	ld hl,bank_38.colors_b97d
+; 8511h. The palette of the slide under the Tower.
+slide_colors:
+	ld hl,bank_38.colors_slide
 	jr colors_hl
-; 8516h.. A selects a color list from the three words below.
-colors_idx:
-	ld hl,color_3
+; 8516h. The gas room flashes red: A 0 and 2 the dark red, 1 the bright one.
+gas_colors_set:
+	ld hl,gas_colors
 	call lookup_word
 	jr colors_hl
 ; 851Eh. Three color-list addresses.
-color_3:
-	defw bank_38.colors_bc9e, bank_38.colors_bc6d, bank_38.colors_bc9e
-; 8524h. Set the colors at BBF2h and return through bank 07.
-colors_bf2:
-	ld hl,bank_38.colors_bbf2
+gas_colors:
+	defw bank_38.colors_red, bank_38.colors_red_bright, bank_38.colors_red
+; 8524h. The palette of the inside of an elevator.
+elevator_colors:
+	ld hl,bank_38.colors_elevator
 	jr colors_07
-; 8529h. Set the colors at BC9Eh and return through bank 07.
-colors_c9e:
-	ld hl,bank_38.colors_bc9e
+; 8529h. Everything in red: the elevator as it comes to rest after the dark (steps 12h
+; and 13h of car_run).
+elevator_red_colors:
+	ld hl,bank_38.colors_red
 ; 852Ch. Page bank 38, set the colors at HL, and return through bank 07.
 colors_07:
 	call page_a000_38
 	call set_colors
 	jp after_123_a000_07
-; 8535h. The bridge with its middle gone. Draw the 6 by 5 grid at AE3Bh onto (60h, 40h) and return through
-; bank 09.
+; 8535h. The bridge behind the Tower with its middle gone.
 bridge_draw_broken:
-	call grid_hl
+	call bridge_broken_cells
 	call grid_hmmm2_page_40
-	call to_62b1
+	call bridge_cells_put
 	jp after_123_a000_09
 ; 8541h. Set that grid's HL, DE, and BC, then jump to row_copy.
-to_62b1:
-	call grid_hl
+bridge_cells_put:
+	call bridge_broken_cells
 	jp row_copy
 ; 8547h. Draw it with the other-page copy and page bank 09.
-grid_09a:
-	call grid_oth
+bridge_draw_broken_other_09:
+	call bridge_draw_broken_other
 	jp page_a000_09
 ; 854Dh. Draw it on the other page, then the row_copy path, and return
 ; through banks 1-3.
-grid_oth:
-	call grid_hl
+bridge_draw_broken_other:
+	call bridge_broken_cells
 	call grid_hmmm2_other_40
-	call to_62b1
+	call bridge_cells_put
 	jp page_123
 ; 8559h. Page bank 38. HL is AE3Bh, DE is (60h, 40h), and BC is 6 by 5.
-grid_hl:
+bridge_broken_cells:
 	call page_a000_38
-	ld hl,bank_38.grid_ae3b
+	ld hl,bank_38.bridge_broken_grid
 	ld de,06040h
 	ld bc,00605h
 	ret
 ; 8566h. Draw the 5 by 0Ch grid at AE59h onto (48h, 0) and return through
 ; bank 09.
-grid_ae59:
+blast_dark_draw:
 	call page_a000_38
-	ld hl,bank_38.grid_ae59
+	ld hl,bank_38.blast_dark_grid
 	ld de,04800h
 	ld bc,0050ch
 	call grid_lmmm2_other_c0
 	jp after_123_a000_09
-; 8578h. Page bank 25, draw the B845h list, and return through bank 07.
-draw_b809:
+; 8578h. The tiles of the inside of an elevator.
+elevator_tiles_load:
 	call page_a000_25
-	ld de,bank_23_24_25.color_sets_b809
-	ld hl,bank_23_24_25.tile_list_b845
+	ld de,bank_23_24_25.color_sets_elevator
+	ld hl,bank_23_24_25.tile_list_elevator
 	call draw_60
 	jp after_123_a000_07
 ; 8587h. Unpack B34Ah to E200h and return through banks 1-3.
-list_123:
-	call unpack_lists_e200
+smoke_sprites_load_123:
+	call smoke_sprites_load
 	jp page_123
 ; 858Dh. Unpack B34Ah to E200h and return through bank 09.
-list_09a:
-	call unpack_lists_e200
+smoke_sprites_load_09:
+	call smoke_sprites_load
 	jp after_123_a000_09
-; 8593h. Page bank 25 and unpack B34Ah to E200h with address bit 16 set.
-unpack_lists_e200:
+; 8593h. The sprites of the smoke of a cigarette.
+smoke_sprites_load:
 	call page_a000_25
-	ld de,bank_23_24_25.stream_b34a
+	ld de,bank_23_24_25.sprites_smoke
 	ld hl,0e200h
-	jr unpack_e0
+	jr weapon_store_unpack
 ; 859Eh. Unpack two headers and page bank 09.
-two_09:
-	call two_hdr
+shot_sprites_load_09:
+	call shot_sprites_load
 	jp page_a000_09
 ; 85A4h. Unpack two headers and return through bank 09.
-two_09b:
-	call two_hdr
+shot_sprites_load_09_b:
+	call shot_sprites_load
 	jp after_123_a000_09
 ; 85AAh. Unpack two headers and return through bank 0A.
-two_0a:
-	call two_hdr
+shot_sprites_load_0a:
+	call shot_sprites_load
 	jp after_123_a000_0a
-; 85B0h. Unpack the header at B007h, then the one at AF4Ch.
-two_hdr:
-	ld de,bank_23_24_25.stream_b007
-	call one_hdr
-	ld de,bank_23_24_25.stream_af4c
+; 85B0h. The sprites of a bullet, of the sight, and of an explosion.
+shot_sprites_load:
+	ld de,bank_23_24_25.sprites_shot_sight
+	call unpack_hdr_25
+	ld de,bank_23_24_25.sprites_explosion
 ; 85B9h. Page bank 25, unpack the header at DE, and return through banks 1-3.
-one_hdr:
+unpack_hdr_25:
 	call page_a000_25
 	call unpack_vram_hdr
 	jp page_123
-; 85C2h. Unpack the header at B7A1h.
-hdr_b7a1:
-	ld de,bank_23_24_25.stream_b7a1
-	jr one_hdr
-; 85C7h. Unpack the header at B030h and return through bank 0A.
-hdr_b030:
-	ld de,bank_23_24_25.stream_b030
-hdr_0a:
+; 85C2h. The words PLAYER and ENEMY over the two life bars of a boss fight, as sprites.
+bar_names_load:
+	ld de,bank_23_24_25.sprites_bar_names
+	jr unpack_hdr_25
+; 85C7h. The sprites of a grenade, also for the gas grenade.
+grenade_sprites_load:
+	ld de,bank_23_24_25.sprites_grenade
+weapon_sprites_load:
 	call page_a000_25
 	call unpack_vram_hdr
 	jp after_123_a000_0a
-; 85D3h.. Unpack the header at B04Ah and return through bank 0A.
-hdr_b04a:
-	ld de,bank_23_24_25.stream_b04a
-	jr hdr_0a
-; 85D8h.. Unpack the header at B060h and return through bank 0A.
-hdr_b060:
-	ld de,bank_23_24_25.stream_b060
-	jr hdr_0a
-; 85DDh.. Page bank 25 and unpack B078h to E000h with address bit 16 set.
-raw_b078:
+; 85D3h. The sprites of a plastic explosive.
+plastic_sprites_load:
+	ld de,bank_23_24_25.sprites_plastic
+	jr weapon_sprites_load
+; 85D8h. The sprites of a mine.
+mine_sprites_load:
+	ld de,bank_23_24_25.sprites_mine
+	jr weapon_sprites_load
+; 85DDh. The sprites of the Stinger's missile: far off, near, and turned.
+stinger_sprites_load:
 	call page_a000_25
-	ld de,bank_23_24_25.stream_b078
-	jr raw_e0
-; 85E5h.. Page bank 25 and unpack B159h to E000h with address bit 16 set.
-raw_b159:
+	ld de,bank_23_24_25.sprites_stinger
+	jr weapon_store_load
+; 85E5h. The sprites of the remote missile, in four directions.
+remote_sprites_load:
 	call page_a000_25
-	ld de,bank_23_24_25.stream_b159
-raw_e0:
+	ld de,bank_23_24_25.sprites_remote
+weapon_store_load:
 	ld hl,0e000h
-unpack_e0:
+weapon_store_unpack:
 	ld a,001h
 	call unpack_vram
 	jp after_123_a000_0a
-; 85F6h.. Page bank 25 and unpack B1E6h to E000h with address bit 16 set.
-raw_b1e6:
+; 85F6h. The sprites of the mouse, two for each direction.
+mouse_sprites_load:
 	call page_a000_25
-	ld de,bank_23_24_25.stream_b1e6
-	jr raw_e0
+	ld de,bank_23_24_25.sprites_mouse
+	jr weapon_store_load
 ; 85FEh.. Unpack the header at B2D5h, then reverse four bytes from F800h
 ; to F890h, and return through bank 0A.
 rev_pair:
@@ -6382,17 +6327,17 @@ rev_pair:
 	ld c,004h
 	jp vram_rev
 ; 8615h.. Unpack the pager-12 room and return through bank 0A.
-room_0a:
-	call unpack_12c
+lighter_sprites_load:
+	call big_boss_flame_load
 	jp after_123_a000_0a
 ; 861Bh.. story_has_lighter clear returns. Otherwise unpack the pager-12 room.
 door_bit:
 	ld a,(story_flags+(story_has_lighter>>3))
 	bit 7-(story_has_lighter&7),a
 	ret z
-; 8621h. Pager 12h and screen below 0Ch unpacks BF13h and BE56h, walks the
-; f800 records, and returns through banks 1-3.
-unpack_12c:
+; 8621h. The flame of the lighter and that of the lighter with the spray, only in the
+; fight with Big Boss (prison B3, screens below 0Ch).
+big_boss_flame_load:
 	ld a,(pager_index)
 	cp 012h
 	ret nz
@@ -6400,26 +6345,26 @@ unpack_12c:
 	cp 00ch
 	ret nc
 	call page_a000_2f
-	ld de,bank_2e_2f.stream_bf13
+	ld de,bank_2e_2f.sprites_lighter_flame
 	call unpack_vram_hdr
-	ld de,bank_2e_2f.stream_be56
+	ld de,bank_2e_2f.sprites_spray_flame
 	call unpack_vram_hdr
 	push ix
-	ld ix,bank_2e_2f.f800_list_bf0a
+	ld ix,bank_2e_2f.spray_flame_mirrors
 	call walk_f800
 	pop ix
 	jp page_123
-; 864Ah. Unpack the header at B3A6h and return through bank 09.
-hdr_b3a6:
+; 864Ah. The sprites of Holly walking.
+holly_sprites_load:
 	call page_a000_25
-	ld de,bank_23_24_25.stream_b3a6
+	ld de,bank_23_24_25.sprites_holly
 	call unpack_vram_hdr
 	jp after_123_a000_09
-; 8656h. B is 0 and is stored at aim_exact. A is passed to spread under bank 08.
-rand_08:
+; 8656h. The speed of a shot at Snake, a little off (spread).
+aim_loose:
 	ld b,000h
 ; 8658h. The same with B from the caller.
-spread_b:
+aim_as:
 	push af
 	ld a,b
 	ld (aim_exact),a
@@ -6432,7 +6377,7 @@ spread_b:
 ; in HL and DE.
 spread:
 	ld (aim_speed),a
-	call delta_xy
+	call aim_angle
 	ld a,(aim_slope_byte)
 	ld e,a
 	ld a,(aim_exact)
@@ -6492,7 +6437,7 @@ spread_skip4:
 ; |dx|>>4 index aim_slope (BE7Dh, bank 08 at A000h). The signed result is
 ; aim_ang: 0 right, 40h down, 80h left, C0h up. aim_dy_neg is the Y sign and
 ; aim_dx_neg the X sign. aim_slope_byte keeps the unsigned table byte.
-delta_xy:
+aim_angle:
 	ld a,h
 	push af
 	ld a,l
@@ -6606,7 +6551,7 @@ menu_allowed_far:
 	call bank_06.menu_allowed
 	jp page_123
 ; 875Dh. Store 1Eh at spawn_delay and zero 600h bytes at CE00h.
-wipe_ce:
+actors_reset:
 	ld a,01eh
 	ld (spawn_delay),a
 	ld hl,actors
@@ -6614,7 +6559,7 @@ wipe_ce:
 	jp fill_byte
 ; 876Bh. Page bank 38, walk the beam header at HL, and return through
 ; bank 0E.
-rec_0e:
+beam_load_0e:
 	call page_a000_38
 	call beam_load
 back_0e:
@@ -6622,7 +6567,7 @@ back_0e:
 	jp page_a000_0e
 ; 8777h. Page bank 38, fill the beam slots from pattern A, and return
 ; through bank 0E.
-rec_ad:
+beam_fill_0e:
 	call page_a000_38
 	call beam_fill
 	jr back_0e
@@ -6699,48 +6644,47 @@ item_stock_count:
 	call page_a000_38
 	ld hl,bank_38.item_stock_counts
 	call lookup_byte
-	jr word_ret
-; 87F4h. Page bank 38. A is the pin kind minus 1. In the freezer
-; (gfx_id 11h) pin_ration1, pin_ration2, and pin_ration3 use picture
-; index 31h. Return the word at A6AFh + 2*A through banks 1-3.
-word_gfx:
+	jr pin_icon_back
+; 87F4h. Where the picture of pickup A is on page 3. The frozen rations of the freezer
+; (room 11h) have their own.
+pin_icon_place:
 	call page_a000_38
 	ld l,a
 	ld a,(gfx_id)
 	cp 011h
 	ld a,l
-	jr nz,gfx_keep
+	jr nz,pin_icon_get
 	cp 02dh
-	jr c,gfx_keep
+	jr c,pin_icon_get
 	cp 030h
-	jr nc,gfx_keep
+	jr nc,pin_icon_get
 	ld a,031h
-gfx_keep:
-	ld hl,bank_38.words_a6af
+pin_icon_get:
+	ld hl,bank_38.icon_places
 	call lookup_word
-word_ret:
+pin_icon_back:
 	jp page_123
 ; 8813h. A is the byte at menu_id. Return the word at A6AFh + 2*(A-1)
 ; through bank 0A.
 weapon_icon_word:
 	ld a,(menu_id)
-	ld hl,bank_38.words_a6af
-	jr word_dec
+	ld hl,bank_38.icon_places
+	jr icon_place_1
 ; 881Bh. A is the byte at menu_id. A clear frozen latch uses the list at A6CBh.
 ; A frozen ration uses icon 24h, the (90h, A0h) tile. Then the same bank-0A return.
 equip_icon_word:
 	ld a,(menu_id)
 	ld hl,frozen
 	bit 0,(hl)
-	ld hl,bank_38.words_a6af+28
-	jr z,word_dec
+	ld hl,bank_38.icon_places+28
+	jr z,icon_place_1
 	cp equip_ration1
-	jr c,word_dec
+	jr c,icon_place_1
 	cp equip_empty35
-	jr nc,word_dec
+	jr nc,icon_place_1
 	ld a,024h
 ; 8832h. Page bank 38. A is the index, base 1. Return that word through bank 0A.
-word_dec:
+icon_place_1:
 	call page_a000_38
 	dec a
 	call lookup_word
@@ -6759,14 +6703,12 @@ rank_word:
 rank_word_go:
 	ld a,(rank)
 	call lookup_word
-	jr place_ret
+	jr shot_place_back
 ; 8852h. Puts the shot at the mouth of the gun, and returns through banks 1-3.
 place_muzzle:
 	ld hl,bank_06.muzzle_off
-; 8855h. Page bank 06. One byte pair per dir, index base 1.
-; actor.pos_y is pos_y + pose_dy + pair[0]. actor.pos_x is pos_x + pair[1].
-; Both fraction bytes are cleared.
-place_dir:
+; 8855h. Puts a new shot in front of Snake, by his direction.
+shot_place:
 	call page_a000_06
 	ld a,(dir)
 	dec a
@@ -6785,60 +6727,59 @@ place_dir:
 	xor a
 	ld (ix+actor.pos_y_frac),a
 	ld (ix+actor.pos_x_frac),a
-place_ret:
+shot_place_back:
 	jp page_123
 ; 887Eh. A is dir. Copy four bytes and return through banks 1-3.
 copy4_dir:
 	ld a,(dir)
-; 8881h. Page bank 06. A, index base 1, selects a 4-byte record at HL.
-; 06406h runs, then those four bytes are copied to DE. Return through banks 1-3.
-copy4_a:
+; 8881h. The speed of a shot for the direction in A, from the list at HL.
+shot_speed_set:
 	call page_a000_06
 	dec a
 	add a,a
 	add a,a
 	call add_hl_a
-	call ix_6
+	call shot_speed_ptr
 	ld bc,00004h
 	ldir
-	jr place_ret
+	jr shot_place_back
 ; 8894h. Page bank 06, call bank_06.truck_doors_load, and return through banks 1-3.
 truck_doors_load_far:
 	call page_a000_06
 	call bank_06.truck_doors_load
 	jp page_123
-; 889Dh. near_id set takes the return path. Otherwise walk eight 4-byte
-; records at truck_doors. A set first byte calls near_take, and carry returns.
-scan_near:
-	ld a,(near_id)
+; 889Dh. in_truck set takes the return path. Otherwise walk eight 4-byte
+; records at truck_doors. A set first byte calls truck_enter, and carry returns.
+truck_doors_test:
+	ld a,(in_truck)
 	and a
-	jp nz,near_back
+	jp nz,truck_leave
 	ld hl,truck_doors
 	ld b,008h
-near_lp:
+truck_doors_test_loop:
 	ld a,(hl)
 	and a
-	jr z,near_next
+	jr z,truck_doors_test_next
 	push hl
 	push bc
-	call near_take
+	call truck_enter
 	pop bc
 	pop hl
 	ret c
-near_next:
+truck_doors_test_next:
 	ld a,004h
 	call add_hl_a
-	djnz near_lp
+	djnz truck_doors_test_loop
 	ret
 ; 88BDh. The cardboard box returns. dir other than 1 (up) returns. The
 ; truck_doors record's second byte within 8 of pos_y and third within 16 of
-; pos_x is a north-facing truck. The first byte is stored at near_id,
+; pos_x is a north-facing truck. The first byte is stored at in_truck,
 ; the outside pos_y minus 20h and pos_x are saved at radar_y and radar_x,
 ; the screen is rebuilt, then the player is placed at AEh, 60h and lim0
 ; becomes 12h. Zone 00 screen 03 did that from (7Fh, 50h). Screen 09
 ; did it from (9Fh, A0h): the record was 02h, 98h, A0h. It plays
 ; song 2Eh. Carry returns.
-near_take:
+truck_enter:
 	ld a,(equipped_item)
 	cp equip_box
 	ret z
@@ -6857,11 +6798,11 @@ near_take:
 	cp 010h
 	ret nc
 	ld a,b
-	ld (near_id),a
+	ld (in_truck),a
 	push af
 	call shots_clear
 	call phase_refresh
-	call draw_dd00
+	call truck_inside_draw
 	ld a,(pos_y)
 	sub 020h
 	ld (radar_y),a
@@ -6876,7 +6817,7 @@ near_take:
 	ld (lim0),a
 	call panel_copy_far
 	call hide_sprites
-	call colors_98a
+	call truck_colors
 	call flip_page
 	call phase_strip
 	call snake_d_far
@@ -6887,11 +6828,11 @@ near_take:
 	call pins_near
 	scf
 	ret
-; near_id already set. moved set returns. dir other than 2 (down) returns.
+; in_truck already set. moved set returns. dir other than 2 (down) returns.
 ; pos_y within 8 of B0h and pos_x within 50h of 38h is the way back out
-; of the truck near_take entered: near_id is cleared and that truck_doors
+; of the truck truck_enter entered: in_truck is cleared and that truck_doors
 ; record's position is restored, then the screen is rebuilt.
-near_back:
+truck_leave:
 	ld a,(moved)
 	and a
 	ret nz
@@ -6907,20 +6848,20 @@ near_back:
 	sub 038h
 	cp 050h
 	ret nc
-	ld hl,near_id
+	ld hl,in_truck
 	ld a,(hl)
 	ld (hl),000h
 	ld hl,truck_doors
 	ld b,008h
-back_lp:
+truck_leave_find:
 	cp (hl)
-	jr z,back_pos
+	jr z,truck_leave_at
 	inc hl
 	inc hl
 	inc hl
 	inc hl
-	djnz back_lp
-back_pos:
+	djnz truck_leave_find
+truck_leave_at:
 	inc l
 	ld a,(hl)
 	add a,008h
@@ -6950,36 +6891,36 @@ shots_clear:
 	ld hl,shots
 	ld bc,0005fh
 	jp fill_byte
-; 8998h.. b3_arrival set returns. Otherwise wait 200h iterations.
-spin_d8:
+; 8998h. Waits a little in every frame of the fights on prison B3, whose frame is short.
+; Not while Metal Gear scrolls in.
+live_frame_b3_delay:
 	ld a,(b3_arrival)
 	and a
 	ret nz
 	ld bc,00200h
-spin_lp:
+live_frame_b3_wait:
 	push ix
 	pop ix
 	dec bc
 	ld a,b
 	or c
-	jr nz,spin_lp
+	jr nz,live_frame_b3_wait
 	ret
-; 89AAh. box_on, touch_talk_step, or door_moving set stores 1 at step_frame. Otherwise busy
-; clear returns, and busy set stores 1.
-arm_14:
+; 89AAh. While a box, a child, a door or busy holds the game, Snake stands on both feet.
+snake_stand_still:
 	ld a,(box_on)
 	and a
-	jr nz,set_14
+	jr nz,snake_stand_still_yes
 	ld a,(touch_talk_step)
 	and a
-	jr nz,set_14
+	jr nz,snake_stand_still_yes
 	ld a,(door_moving)
 	and a
-	jr nz,set_14
+	jr nz,snake_stand_still_yes
 	ld a,(busy)
 	and a
 	ret z
-set_14:
+snake_stand_still_yes:
 	ld a,001h
 	ld (step_frame),a
 	ret
@@ -6990,18 +6931,15 @@ clear_anthem:
 	ld (anthem_hold),a
 	ld (anthem_phase),a
 	ret
-; 89D2h. Clear anthem_done and enter the stub gate at the phase test.
+; 89D2h. Clear anthem_done and go on with song_restore.
 clear_anthem_done:
 	ld hl,anthem_done
 	ld (hl),000h
-	jr phase_stub
-; 89D9h. anthem_phase set skips the anthem_hold test. anthem_hold set and anthem_run clear
-; calls clear_anthem. alert_sting_over of 1 takes the beret_trail path. anthem_done of 1 clears
-; itself. tape_uses of 0Ah clears the tape's record
-; (rec_tape), so the ruined tape is gone, and calls sfx_switch. Phase of 2 or
-; more takes stub_late. Phase 1 jumps to 079BCh. Otherwise the stub
-; from stub_hl runs, with in_duct forcing bgm_duct.
-stub_gate:
+	jr song_restore
+; 89D9h. Once a frame. Starts the song that is due once the wait is over. Ends the
+; anthem, and after the tenth play the tape is gone. When the short song of an alert is
+; over, the long one follows.
+songs_tick:
 	ld a,(anthem_phase)
 	and a
 	jr nz,alert_sting_test
@@ -7020,33 +6958,35 @@ anthem_done_test:
 	ld hl,anthem_done
 	ld a,(hl)
 	dec a
-	jr nz,stub_hold_test
+	jr nz,song_wait_test
 	ld (hl),a
 	ld a,(tape_uses)
 	cp 00ah
-	jr nz,phase_stub
+	jr nz,song_restore
 	ld hl,00000h
 	ld (rec_tape),hl
 	ld hl,0d8a4h
 	call hud_slot_blank
 	call sfx_switch
-phase_stub:
+; The song that belongs here now: that of the alert, or that of the place, or the
+; duct's.
+song_restore:
 	call clear_anthem
 	ld a,(phase)
 	cp 002h
-	jp nc,stub_late
+	jp nc,alert_song
 	dec a
-	jp z,c9949
-	call stub_hl
+	jp z,raise_alert_123
+	call area_song_find
 	ld a,(in_duct)
 	and a
-	jr z,store_stub
+	jr z,song_restore_put
 	ld hl,bgm_duct
-store_stub:
-	ld (stub_ptr),hl
-	jr run_ptr
-stub_hold_test:
-	ld de,stub_hold
+song_restore_put:
+	ld (song_due),hl
+	jr song_due_start
+song_wait_test:
+	ld de,song_wait
 	ld a,(de)
 	and a
 	ret nz
@@ -7055,35 +6995,35 @@ stub_hold_test:
 	ld a,(de)
 	and a
 	ret z
-run_ptr:
-	ld hl,(stub_ptr)
+song_due_start:
+	ld hl,(song_due)
 	ld de,00000h
-	ld (stub_ptr),de
+	ld (song_due),de
 	ld de,sfx_duct_beat
 	call DCOMPR
-	jr nz,gfx_2a
+	jr nz,song_start
 	ld de,bgm_duct
-	ld (stub_ptr),de
+	ld (song_due),de
 	ld a,0b4h
-	ld (stub_hold),a
-gfx_2a:
+	ld (song_wait),a
+song_start:
 	ld a,(car_phase)
 	and a
-	jr nz,opening_clear
+	jr nz,song_start_opening
 	ld a,(in_duct)
 	and a
-	jr nz,opening_clear
+	jr nz,song_start_opening
 	ld a,(gfx_id)
 	cp 02ah
 	call nz,snd_stop_sfx
-opening_clear:
+song_start_opening:
 	push hl
 	ld hl,opening_on
 	ld a,(hl)
 	and a
-	jr z,jp_stub
+	jr z,song_start_go
 	ld (hl),000h
-jp_stub:
+song_start_go:
 	pop hl
 	jp (hl)
 alert_sting_ended:
@@ -7092,50 +7032,52 @@ alert_sting_ended:
 	ld a,(beret_trail)
 chase_theme_test:
 	dec a
-	jr z,stub_clr
+	jr z,alert_song_start
 	ld a,(phase)
 	cp 002h
 	jp c,anthem_done_test
-stub_clr:
+alert_song_start:
 	ld hl,00000h
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	call clear_anthem
 	ld a,(beret_trail)
 	dec a
-	jr z,radar_jam_stub
-; 8A9Ah. Call 0799Bh. Carry jumps to bgm_alert_no_backup. Pager below 11h runs bgm_alert, and any other pager runs bgm_alert_prison.
-stub_late:
-	call c96ba
+	jr z,alert_song_beret
+; 8A9Ah. The song of an alert: one when nobody can be called (no_hunters_here), one in
+; the prison zones, and one for everywhere else.
+alert_song:
+	call no_hunters_here_123
 	jp c,bgm_alert_no_backup
 	ld a,(pager_index)
 	ld hl,bgm_alert
 	cp 011h
-	jr c,gfx_2a
+	jr c,song_start
 	ld hl,bgm_alert_prison
-	jr gfx_2a
-radar_jam_stub:
+	jr song_start
+; A guard has seen Snake beside the green beret. The trail is lost.
+alert_song_beret:
 	xor a
 	ld (beret_trail),a
 	ld a,(radar_jam_room)
 	and a
-	jr z,stub_late
+	jr z,alert_song
 	ld hl,bgm_zanzibar_3f_4f
-	jr gfx_2a
+	jr song_start
 ; Page bank 0A at A000h, call bank_0a.laser_fence_save_now, and return through banks 1-3.
 call_laser_fence_save_now:
 	call page_a000_0a
 	call bank_0a.laser_fence_save_now
 	jr ret_123a
-; Page bank 07 at bank_07.fill_d8, call bank_07.fill_d8, and return through banks 1-3.
-fill_d8_far:
+; Page bank 07 at bank_07.car_state_clear, call bank_07.car_state_clear, and return through banks 1-3.
+car_state_clear_far:
 	call page_a000_07
-	call bank_07.fill_d8
+	call bank_07.car_state_clear
 ret_123a:
 	jp page_123
-; Page bank 07 at A000h, call bank_07.go_c1, and return through banks 1-3.
-go_c1_far:
+; Page bank 07 at A000h, call bank_07.car_run, and return through banks 1-3.
+car_run_far:
 	call page_a000_07
-	call bank_07.go_c1
+	call bank_07.car_run
 	jr ret_123
 ; Page bank 07 at A000h, call bank_07.cars_load, and return through banks 1-3.
 cars_load_far:
@@ -7152,10 +7094,10 @@ water_current_find_far_b:
 	call page_a000_07
 	call water_current_find_far
 	jr ret_123
-; jt_bd33 entry 0. Page bank 0A at A000h, call bank_0a.timer_7b_start, and return through banks 1-3.
-timer_7b_start_far:
+; jt_bd33 entry 0. Page bank 0A at A000h, call bank_0a.snake_egg_start, and return through banks 1-3.
+snake_egg_start_far:
 	call page_a000_0a
-	call bank_0a.timer_7b_start
+	call bank_0a.snake_egg_start
 	jr ret_123
 ; Page bank 0A at A000h, call bank_0a.loose_snake_start, and return through banks 1-3.
 loose_snake_start_far:
@@ -7187,10 +7129,10 @@ radio_open_far:
 	call page_a000_09
 	call bank_09.radio_open
 	jr ret_123
-; jt_bd33 entry 1. Page bank 0B at A000h, call bank_0b.arm_90, and return through banks 1-3.
-arm_90_far:
+; jt_bd33 entry 1. Page bank 0B at A000h, call bank_0b.owl_egg_start, and return through banks 1-3.
+owl_egg_start_far:
 	call page_a000_0b
-	call bank_0b.arm_90
+	call bank_0b.owl_egg_start
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.camo_mat_tick, and return through banks 1-3.
 camo_mat_tick_far:
@@ -7207,10 +7149,10 @@ camo_mat_lift_far:
 	call page_a000_0b
 	call bank_0b.camo_mat_lift
 	jr ret_123
-; Page bank 09 at A000h, call bank_09.scan_a, and return through banks 1-3.
-scan_a_far:
+; Page bank 09 at A000h, call bank_09.screen_people_load, and return through banks 1-3.
+screen_people_load_far:
 	call page_a000_09
-	call bank_09.scan_a
+	call bank_09.screen_people_load
 ret_123:
 	jp page_123
 ; Page bank 09 at A000h, call bank_09.follower_b_clear, and return through banks 1-3.
@@ -7219,19 +7161,19 @@ follower_b_clear_far:
 	call bank_09.follower_b_clear
 	jr ret_123
 ; Page bank 09 at A000h, call bank_09.scene_triggers, and return through banks 1-3.
-scan_b_far:
+scene_triggers_far:
 	call page_a000_09
 	call bank_09.scene_triggers
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.flame_tick, and return through banks 1-3.
-run_44_far:
+flame_tick_far:
 	call page_a000_0b
 	call bank_0b.flame_tick
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.free_6, and return through banks 1-3.
-free_6_far:
+; Page bank 0B at A000h, call bank_0b.snake_idle, and return through banks 1-3.
+snake_idle_far:
 	call page_a000_0b
-	call bank_0b.free_6
+	call bank_0b.snake_idle
 	jr ret_123
 ; Page bank 0E at A000h, call bank_0e.beam_draw, and return through banks 1-3.
 beam_draw_far:
@@ -7253,10 +7195,10 @@ mine_new_step_far:
 	call page_a000_0b
 	call bank_0b.mine_new_step
 	jr ret_123
-; jt_a216 handler act_enter. Page bank 0B at bank_0b.step_48, call step_48, and return through banks 1-3.
-step_48_far:
+; jt_a216 handler act_enter. Page bank 0B at bank_0b.landing_run, call landing_run, and return through banks 1-3.
+landing_run_far:
 	call page_a000_0b
-	call bank_0b.step_48
+	call bank_0b.landing_run
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.hollow_wall_here, and return through banks 1-3.
 hollow_wall_here_far:
@@ -7268,15 +7210,15 @@ draw_lift_signs_far:
 	call page_a000_07
 	call bank_07.draw_lift_signs
 	jr ret_123
-; Page banks 1-3, then bank 0B at A000h. Call bank_0b.gate_de and return through banks 1-3.
-gate_de_far:
+; Page banks 1-3, then bank 0B at A000h. Call bank_0b.tap_code_tick and return through banks 1-3.
+tap_code_tick_far:
 	call after_123_a000_0b
-	call bank_0b.gate_de
+	call bank_0b.tap_code_tick
 	jr ret_123
-; Page banks 1-3, then bank 0B at A000h. Call bank_0b.scan_ed and return through banks 1-3.
-scan_ed_far:
+; Page banks 1-3, then bank 0B at A000h. Call bank_0b.step_blocked and return through banks 1-3.
+step_blocked_far:
 	call after_123_a000_0b
-	call bank_0b.scan_ed
+	call bank_0b.step_blocked
 	jr ret_123
 ; Page bank 0A at A000h, call bank_0a.heal_auto, and return through banks 1-3.
 call_heal_auto:
@@ -7289,20 +7231,20 @@ box_hit_far:
 	call bank_07.box_hit
 	jr ret_123
 ; Page banks 1-3, then bank 07 at A000h. Call bank_07.punch_hits_actors and return through banks 1-3.
-ce_70_far:
+punch_hits_actors_far:
 	call after_123_a000_07
 	call bank_07.punch_hits_actors
 	jr ret_123b
 ; Page banks 1-3, then bank 07 at A000h. Call bank_07.punch_hits_bosses and return through banks 1-3.
-d8_70_far:
+punch_hits_bosses_far:
 	call after_123_a000_07
 	call bank_07.punch_hits_bosses
 	jr ret_123b
-; Page banks 1-3, then bank 07 at A000h. Call bank_07.add_43 and return through banks 1-3.
+; Page banks 1-3, then bank 07 at A000h. Call bank_07.snake_body_box and return through banks 1-3.
 ; Bit 0 of pin.coord_l clear takes this path.
-add_43_far:
+snake_body_box_far:
 	call after_123_a000_07
-	call bank_07.add_43
+	call bank_07.snake_body_box
 	jr ret_123b
 ; Page banks 1-3, then bank 07 at A000h. Call bank_07.ply_box and return through banks 1-3.
 ; Bit 0 of pin.coord_l set takes this path.
@@ -7338,7 +7280,7 @@ init_play_far:
 	call bank_06.init_play
 	jr ret_123b
 ; Page bank 06 at A000h, call bank_06.place_followers, and return through banks 1-3.
-pat_go_far:
+place_followers_far:
 	call page_a000_06
 	call bank_06.place_followers
 	jr ret_123b
@@ -7347,14 +7289,14 @@ call_hud_equip_redraw:
 	call page_a000_0a
 	call bank_0a.hud_equip_redraw
 	jr ret_123b
-; Call stub_late. That routine jumps away, so the return through banks 1-3 and bank 09 is not reached.
-stub_late_09:
-	call stub_late
+; Call alert_song. That routine jumps away, so the return through banks 1-3 and bank 09 is not reached.
+alert_song_09:
+	call alert_song
 	jr back_09a
-; Call colors_id with banks 1-3 mapped, then page them again and return through bank 09.
+; Call map_colors_set with banks 1-3 mapped, then page them again and return through bank 09.
 colors_id_09:
 	call page_123
-	call colors_id
+	call map_colors_set
 back_09a:
 	jp after_123_a000_09
 ; Page bank 0A, call roadblock_hit (bank_0a.roadblock_hit) and the colour cycle at bank_0a.laser_fence_tick, and return through bank 09.
@@ -7382,7 +7324,7 @@ draw_follower_a_09:
 	call page_123
 	call draw_follower_a
 	jr ret_09
-; Call 0B5B5h with banks 1-3 mapped, and return through bank 09.
+; Call draw_follower_c with banks 1-3 mapped, and return through bank 09.
 draw_follower_c_09:
 	call page_123
 	call draw_follower_c
@@ -7407,22 +7349,22 @@ set_story_09:
 	call page_123
 	call set_story
 	jr ret_09
-; Call 0B607h with banks 1-3 mapped, and return through bank 09.
+; Call text_box_away with banks 1-3 mapped, and return through bank 09.
 text_box_away_09:
 	call page_123
 	call text_box_away
 	jr ret_09
-; Call 0B610h with banks 1-3 mapped, and return through bank 09.
+; Call text_box_low with banks 1-3 mapped, and return through bank 09.
 text_box_low_09:
 	call page_123
 	call text_box_low
 	jr ret_09
-; Call 0B603h with banks 1-3 mapped, and return through bank 09.
+; Call text_box_top with banks 1-3 mapped, and return through bank 09.
 text_box_top_09:
 	call page_123
 	call text_box_top
 	jr ret_09
-; Call 0B5FFh with banks 1-3 mapped, and return through bank 09.
+; Call text_box_mid with banks 1-3 mapped, and return through bank 09.
 text_box_mid_09:
 	call page_123
 	call text_box_mid
@@ -7443,12 +7385,12 @@ commit_step_09:
 	call page_123
 	call commit_step
 	jr ret_09
-; Call 0B6C8h with banks 1-3 mapped, and return through bank 09.
+; Call pop_box_grow with banks 1-3 mapped, and return through bank 09.
 pop_box_grow_09:
 	call page_123
 	call pop_box_grow
 	jr ret_09
-; Call 0B68Eh with banks 1-3 mapped, and return through bank 09.
+; Call arm_span with banks 1-3 mapped, and return through bank 09.
 arm_span_09:
 	call page_123
 	call arm_span
@@ -7457,7 +7399,7 @@ arm_span_09:
 face_colors_09:
 	call face_colors
 	jr ret_09
-; Call 0B67Dh with banks 1-3 mapped, and return through bank 09.
+; Call pop_box_arm with banks 1-3 mapped, and return through bank 09.
 pop_box_arm_09:
 	call page_123
 	call pop_box_arm
@@ -7472,7 +7414,7 @@ burst_run_09:
 	call after_123_a000_0a
 	call bank_0a.burst_run
 	jr ret_09
-; Call 0B65Dh with banks 1-3 mapped, and return through bank 09.
+; Call text_box_black with banks 1-3 mapped, and return through bank 09.
 text_box_black_09:
 	call page_123
 	call text_box_black
@@ -7557,9 +7499,9 @@ draw_chrome_0f:
 set_pager_0f:
 	call set_pager
 	jr ret_0f
-; Call run_stub and return through banks 1-3 and bank 0F.
-run_stub_0f_b:
-	call run_stub
+; Call area_song_start and return through banks 1-3 and bank 0F.
+area_song_start_0f_b:
+	call area_song_start
 	jr ret_0f
 ; Page bank 0B at A000h, call bank_0b.laid_forget, and return through banks 1-3 and bank 0F.
 laid_forget_0f:
@@ -7586,9 +7528,9 @@ ret_07:
 show_list_07:
 	call show_list
 	jr ret_07
-; Call run_stub, then page banks 1-3 and return through bank 07.
-run_stub_07:
-	call run_stub
+; Call area_song_start, then page banks 1-3 and return through bank 07.
+area_song_start_07:
+	call area_song_start
 	jr ret_07a
 ; Call add_0107 with banks 1-3 mapped, then page them again and return through bank 07.
 add_0107_07:
@@ -7653,8 +7595,8 @@ unpack_08_08:
 	call page_123
 	call unpack_08
 	jr ret_08
-; Call 0B603h with banks 1-3 mapped, then page them again and return through bank 08.
-blit_0c_08:
+; Call text_box_top with banks 1-3 mapped, then page them again and return through bank 08.
+text_box_top_08:
 	call page_123
 	call text_box_top
 	jr ret_08
@@ -7664,12 +7606,12 @@ text_box_restore_08:
 	call text_box_restore
 ret_08:
 	jp after_123_a000_08
-; Call 0B67Dh with banks 1-3 mapped, then page them again and return through bank 08.
+; Call pop_box_arm with banks 1-3 mapped, then page them again and return through bank 08.
 pop_box_arm_08:
 	call page_123
 	call pop_box_arm
 	jr ret_08
-; Call 0B6C8h with banks 1-3 mapped, then page them again and return through bank 08.
+; Call pop_box_grow with banks 1-3 mapped, then page them again and return through bank 08.
 pop_box_grow_08:
 	call page_123
 	call pop_box_grow
@@ -7678,17 +7620,17 @@ pop_box_grow_08:
 set_pager_09:
 	call set_pager
 	jr ret_09b
-; Call 0B814h with banks 1-3 mapped, then page them again and return through bank 09.
+; Call portrait_arm with banks 1-3 mapped, then page them again and return through bank 09.
 portrait_arm_09:
 	call page_123
 	call portrait_arm
 	jr ret_09b
-; Call 0B8ACh with banks 1-3 mapped, then page them again and return through bank 09.
+; Call portraits_tick with banks 1-3 mapped, then page them again and return through bank 09.
 portraits_tick_09:
 	call page_123
 	call portraits_tick
 	jr ret_09b
-; Call 0B866h with banks 1-3 mapped, then page them again and return through bank 09.
+; Call portrait_clear with banks 1-3 mapped, then page them again and return through bank 09.
 portrait_clear_09:
 	call page_123
 	call portrait_clear
@@ -7728,7 +7670,7 @@ plastics_appear_09:
 	call bank_0b.plastics_appear
 	jr ret_09b
 ; Call sweep_frame and radar_pass_far with banks 1-3 mapped, and return through banks 1-3 and bank 09.
-sweep_6ce0:
+radar_tick_09:
 	call page_123
 	call sweep_frame
 	call radar_pass_far
@@ -7747,14 +7689,14 @@ flip_sat_09:
 upload_sat_09:
 	call upload_sat
 	jr ret_09b
-; Call run_stub and return through banks 1-3 and bank 09.
-run_stub_09:
-	call run_stub
+; Call area_song_start and return through banks 1-3 and bank 09.
+area_song_start_09:
+	call area_song_start
 	jr ret_09b
-; Call colors_98a with banks 1-3 mapped, then page them again and return through bank 09.
-colors_98a_09:
+; Call truck_colors with banks 1-3 mapped, then page them again and return through bank 09.
+truck_colors_09:
 	call page_123
-	call colors_98a
+	call truck_colors
 	jr ret_09b
 ; Page bank 0B at A000h, call bank_0b.heli_shot_tick, then page banks 1-3 and return through bank 09.
 heli_shot_tick_09:
@@ -7781,11 +7723,11 @@ two_7_09:
 	call after_123_a000_0b
 	call bank_0b.glider_draw
 	jr ret_09b
-; Call stub_hl, page banks 1-3 and bank 09, store HL at area_stub, and jump to HL.
-stub_now:
-	call stub_hl
+; Call area_song_find, page banks 1-3 and bank 09, store HL at area_song, and jump to HL.
+area_song_now:
+	call area_song_find
 	call after_123_a000_09
-	ld (area_stub),hl
+	ld (area_song),hl
 	jp (hl)
 ; Call draw_followers with banks 1-3 mapped, then page them again and return through bank 0A.
 draw_followers_0a:
@@ -7824,9 +7766,9 @@ phase_low_06:
 	call phase_low
 ret_06:
 	jp page_a000_06
-; Call run_stub and return through bank 06 at A000h.
-run_stub_06:
-	call run_stub
+; Call area_song_start and return through bank 06 at A000h.
+area_song_start_06:
+	call area_song_start
 	jr ret_06
 ; Call discard_start_far with banks 1-3 mapped, and return through bank 0E.
 discard_start_0e:
@@ -7848,10 +7790,10 @@ hud_slot_blank_0b:
 	call page_123
 	call hud_slot_blank
 	jr ret_0b
-; Call blocked_hl with banks 1-3 mapped, then page them again and return through bank 0B.
-blocked_hl_0b:
+; Call tile_blocked with banks 1-3 mapped, then page them again and return through bank 0B.
+tile_blocked_0b:
 	call page_123
-	call blocked_hl
+	call tile_blocked
 	jr ret_0b
 ; Call explode_at with banks 1-3 mapped, then page them again and return through bank 0B.
 explode_at_0b:
@@ -7887,13 +7829,13 @@ map_blocked_0b:
 copy4_dir_0b:
 	call copy4_dir
 	jr ret_0b
-; Call copy4_a and return through banks 1-3 and bank 0B.
-copy4_a_0b:
-	call copy4_a
+; Call shot_speed_set and return through banks 1-3 and bank 0B.
+shot_speed_set_0b:
+	call shot_speed_set
 	jr ret_0b
-; Call place_dir and return through banks 1-3 and bank 0B.
-place_dir_0b:
-	call place_dir
+; Call shot_place and return through banks 1-3 and bank 0B.
+shot_place_0b:
+	call shot_place
 	jr ret_0b
 ; Call place_muzzle and return through banks 1-3 and bank 0B.
 place_muzzle_0b:
@@ -8022,12 +7964,12 @@ pins_pager_10:
 	call draw_pins
 pins_done:
 	jp page_123
-; Return when near_id is 0. Otherwise clear the pins, look up near_id in
+; Return when in_truck is 0. Otherwise clear the pins, look up in_truck in
 ; near_pins, and fill pins from that list. Returns through banks 1-3.
 pins_near:
 	call page_a000_06
 	call clear_pins
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret z
 	ld hl,bank_06.near_pins-2
@@ -8374,7 +8316,7 @@ stair_miss:
 	scf
 	ret
 ; C is the low 6 bits of (HL). Bit 6 sets B to 80h, otherwise B is 0.
-; Bit 7 calls 0B0FEh. Clear calls 0B103h. Carry from that call skips the pin.
+; Bit 7 calls test_pin. Clear calls test_taken. Carry from that call skips the pin.
 ; Otherwise B is OR-ed with the record byte, and with 40h when bit 7 was set.
 pin_kind:
 	ld a,(hl)
@@ -8523,7 +8465,7 @@ pin_box_clear:
 	xor a
 	jp hmmv
 ; HL is a pin. Kind below 3 uses width 20h, otherwise 10h. Height is 10h.
-; word_gfx looks up kind-1 and returns the source coordinates in HL.
+; pin_icon_place looks up kind-1 and returns the source coordinates in HL.
 ; Destination is coord_h, coord_l. lmmm uses (vram_page << 4) or C8h.
 pin_lmmm:
 	ld a,(hl)
@@ -8538,7 +8480,7 @@ pin_lmmm:
 	ld b,020h
 pin_blit:
 	dec a
-	call word_gfx
+	call pin_icon_place
 	ld a,(vram_page)
 	rlca
 	rlca
@@ -8742,7 +8684,7 @@ pan_pad_far:
 	call bank_06.pad_tick
 	jp page_123
 ; Return when hold is set. A set moved, carry from bound_pos_y, or carry
-; from scan_ed_far counts down stand_wait. Otherwise fall into commit_step.
+; from step_blocked_far counts down stand_wait. Otherwise fall into commit_step.
 ; try_nudge runs first.
 try_move:
 	ld a,(hold)
@@ -8757,7 +8699,7 @@ try_move:
 	jr nz,move_wait
 	call bound_pos_y
 	jr c,move_wait
-	call scan_ed_far
+	call step_blocked_far
 	jr nc,try_move_go
 	ld a,001h
 	ld (moved),a
@@ -8794,7 +8736,7 @@ try_move_alt:
 	jr nz,move_wait
 	call bound_pos_y
 	jr c,move_wait
-	call scan_ed_far
+	call step_blocked_far
 	jr nc,commit_alt
 	ld a,001h
 	ld (moved),a
@@ -8844,7 +8786,7 @@ bound_store:
 	inc a
 	ld (moved),a
 	ret
-; Look up gait in step_words. dir 0 returns. Bit 0 of dir calls 04442h.
+; Look up gait in step_words. dir 0 returns. Bit 0 of dir calls negate_de.
 ; Store that word at step_add_y when dir is below 3, otherwise at step_add_x.
 load_step:
 	call pick_step
@@ -8988,7 +8930,7 @@ jt_9588_start:
 	defw edge_pos_x_lo
 	defw edge_pos_x_hi
 jt_9588_end:
-; Return when busy, door_used, or near_id is set, or when dir is 0.
+; Return when busy, door_used, or in_truck is set, or when dir is 0.
 ; 07DA9h returning Z returns. tile_kind and water_current both set return when
 ; the other of 1 and 2 equals dir. Handler 0Bh reloads expose_side.
 ; A set edge_id returns. Otherwise dir-1 selects an edge handler.
@@ -8999,13 +8941,13 @@ check_edge:
 	ld a,(door_used)
 	or a
 	ret nz
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret nz
 	ld a,(dir)
 	or a
 	ret z
-	call nbr_a
+	call snake_neighbor
 	ret z
 	ld a,(tile_kind)
 	or a
@@ -9254,7 +9196,7 @@ nudge_call:
 	ld a,001h
 	ld (moved),a
 	ret
-; Clear wall_nudged. B is 1 when crouched is set. pos_8f returning no carry returns.
+; Clear wall_nudged. B is 1 when crouched is set. probe_in_current returning no carry returns.
 ; Otherwise snap from water_current and set wall_nudged.
 try_nudge_alt:
 	xor a
@@ -9265,7 +9207,7 @@ try_nudge_alt:
 	jr z,nudge_alt_call
 	inc b
 nudge_alt_call:
-	call pos_8f
+	call probe_in_current
 	ret nc
 	call snap_current
 wall_nudge_set:
@@ -9355,7 +9297,7 @@ probe_keep:
 	call probe_cell
 	pop de
 	ret
-; Add DE to pos_y and pos_x, set B when crouching, and jump to probe_38.
+; Add DE to pos_y and pos_x, set B when crouching, and jump to probe_ahead.
 probe_cell:
 	ld a,(pos_y)
 	add a,e
@@ -9370,7 +9312,7 @@ probe_cell:
 	inc b
 probe_cell_go:
 	ld a,(dir)
-	jp probe_38
+	jp probe_ahead
 ; Clear the fraction bytes. water_current 0 returns. Otherwise water_current-1 selects a snap.
 snap_current:
 	call clear_pos_frac
@@ -9430,7 +9372,7 @@ snap_pos_x_store:
 ; 9841h. Set stand_wait to 4. A direction edge stores 1 at gait_wait, then gait_wait
 ; counts down. At 0, reload it from step_by_gait indexed by gait, advance
 ; step_count mod 4, and store step_pat[step_count] at step_frame. That byte being 0 or 2
-; with player_state 09h calls 0AF05h and jumps to sfx_bucket.
+; with player_state 09h calls phase_low and jumps to sfx_bucket.
 step_done:
 	ld hl,stand_wait
 	ld (hl),004h
@@ -9631,12 +9573,12 @@ ahead_pos:
 	ld d,a
 	ex de,hl
 	ret
-; 9976h. Dir 1 tests HL with map_blocked. Any other dir jumps to 07F88h.
+; 9976h. Dir 1 tests HL with map_blocked. Any other dir jumps to column_blocked.
 ahead_tile:
 	ld a,(dir)
 	dec a
 	jp z,map_blocked
-	jp col_3
+	jp column_blocked
 ; Signed pos_y, pos_x added for dir 1..4.
 dir_off:
 	defb 0e2h, 000h
@@ -9928,7 +9870,7 @@ kind_store:
 	inc (hl)
 	ret
 ; 9B31h. B is the previous tile_kind. A new kind of at least 2 that is
-; greater stores 1 at gauge_on, calls rect_c4, and jumps to meter_c4.
+; greater stores 1 at gauge_on, calls oxygen_frame_draw, and jumps to meter_c4.
 ; A new kind below 2 with a previous kind of at least 4 calls clear_80c0,
 ; copies player_oxygen_max to player_oxygen, stores 40h at oxygen_drawn, and clears gauge_on.
 tile_change:
@@ -9941,7 +9883,7 @@ tile_change:
 	ret nc
 	ld a,001h
 	ld (gauge_on),a
-	call rect_c4
+	call oxygen_frame_draw
 	jp meter_c4
 kind_drop:
 	dec b
@@ -10156,7 +10098,7 @@ ration_spend:
 	ld hl,0d8a4h
 	jp hud_slot_blank
 ; 9C9Ch. B's low nibble. 0 calls b1_acid_filled_mark. The nibble selects a D7xxh bit,
-; then nibble + 70h calls 0B0D3h with banks 1–3 mapped.
+; then nibble + 70h calls set_pin with banks 1–3 mapped.
 flag_nibble:
 	push bc
 	push de
@@ -10220,7 +10162,7 @@ blit_zone:
 	jp page_123
 ; 9CF4h. Walk 4-byte records at HL until FFh. screen_id must match.
 ; sink_box takes B and DE from the record. sink_hit 0 steps to the next.
-; Otherwise B's low nibble + 70h calls 0B0FEh. A nonzero sink_hit after that
+; Otherwise B's low nibble + 70h calls test_pin. A nonzero sink_hit after that
 ; call is returned and the byte is cleared.
 sink_scan:
 	ld a,(hl)
@@ -10347,9 +10289,9 @@ belt_scan_far:
 	call page_a000_06
 	call bank_06.belt_scan
 	jp page_123
-; 9DB1h. Call 06E0Dh, page bank 06, call bank_06.discard_start, and restore banks 1–3.
+; 9DB1h. Call flames_load, page bank 06, call bank_06.discard_start, and restore banks 1–3.
 discard_start_far:
-	call unpack_bba0
+	call flames_load
 	call page_a000_06
 	call bank_06.discard_start
 	jp page_123
@@ -10436,14 +10378,14 @@ open_room:
 	ld d,001h
 	call clear_page
 	call glyph_rows
-	call colors_945
+	call menu_colors
 	call frame_open
 	call fill_99
 	call screen_on
-	call chrome_82
+	call start_picture_draw
 	call full_list
-	call draws_e0
-	call hdr_b7a1
+	call hud_tiles_load
+	call bar_names_load
 	ld hl,00701h
 	ld (cell0),hl
 	ld hl,brooch_frame
@@ -10463,7 +10405,7 @@ open_room:
 	ld (dot_wait),a
 	ld a,005h
 	ld (radar_count),a
-	call yymm_9638
+	call figure_store_load
 	call init_play_far
 	call load_story
 	call reset_room
@@ -10471,14 +10413,14 @@ open_room:
 	ld hl,08a80h
 	ld (checkpoint+save.pos_y),hl
 	jp show_frame
-; 9E94h. area_stub becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at pins_taken,
-; then the room calls, ending at pat_go_far.
+; 9E94h. area_song becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at pins_taken,
+; then the room calls, ending at place_followers_far.
 reset_room:
 	ld a,(opening_on)
 	or a
-	call z,two_hdr
+	call z,shot_sprites_load
 	ld hl,0ffffh
-	ld (area_stub),hl
+	ld (area_song),hl
 	xor a
 	ld (alert_sting_over),a
 	dec a
@@ -10487,7 +10429,7 @@ reset_room:
 	ld bc,00007h
 	call fill_byte
 	call card_drops_init
-	call fill_d8_far
+	call car_state_clear_far
 	call cars_load_far
 	call snake_egg_restore
 	call owl_egg_restore
@@ -10502,7 +10444,7 @@ reset_room:
 	call load_spawns_far
 	call bosses_load_far
 	call save_checkpoint
-	jp pat_go_far
+	jp place_followers_far
 ; 9EE5h. With the snake egg: snake_egg_state goes back to 1 with 80h in its wait, or,
 ; once story_snake_hatched is set, to 3 with the loose snake at its start.
 snake_egg_restore:
@@ -10654,7 +10596,7 @@ sneeze_tick:
 	ld e,a
 	ld a,(pos_x)
 	ld d,a
-	call c9cee
+	call say_achoo_123
 	jp sfx_sneeze
 sneeze_hold_off:
 	ld hl,00004h
@@ -10809,7 +10751,7 @@ stat_carry:
 	scf
 	ret
 ; A0B6h. Copied to irq_ram. Calls the status routine at C2A0h. Carry
-; returns through RDVDP. paused clear counts down stub_hold, death_wait_left, and anthem_wait.
+; returns through RDVDP. paused clear counts down song_wait, death_wait_left, and anthem_wait.
 ; sound_busy 0 pages banks 10h–13h and calls 4006h. game_step_busy 0 pages bank 3Fh,
 ; calls B800h, then pages bank 03h.
 irq_src:
@@ -10823,7 +10765,7 @@ irq_tick:
 	ld a,(paused)
 	and a
 	jr nz,irq_sound
-	ld hl,stub_hold
+	ld hl,song_wait
 	ld a,(hl)
 	and a
 	jr z,irq_death_wait
@@ -11045,7 +10987,7 @@ jt_a216_start:
 	defw belt_pull
 	defw walk_scripted
 	defw lighter_hold
-	defw step_48_far
+	defw landing_run_far
 	defw inch_2
 	defw death_begin
 	defw death_wait
@@ -11200,12 +11142,12 @@ move_clear:
 	ld a,(input_edge)
 	and 020h
 	jr nz,begin_punch
-; A34Ah. Kind 6 at shots skips the four calls. Then jump to 0ADA6h.
+; A34Ah. Kind 6 at shots skips the four calls. Then jump to smoke_tick.
 step_actor:
 	ld a,(shots)
 	cp fired_remote
 	jr z,step_ada6
-	call scan_near
+	call truck_doors_test
 	call check_hold
 	call try_move
 	call aim_held
@@ -11229,8 +11171,8 @@ begin_punch:
 	or a
 	call z,test_ahead
 	call laser_fence_switch
-	call ce_70_far
-	jp d8_70_far
+	call punch_hits_actors_far
+	jp punch_hits_bosses_far
 ; A388h. Clear crouch_phase, set crouched, and enter crouch.
 ; stoop_left becomes 4 and gait becomes 1. Song 12h plays. The zone 00
 ; fence crawl started here, at screen 06, (B3h, 90h), facing up.
@@ -11301,7 +11243,7 @@ bump_phase:
 	inc (hl)
 	ret
 ; A3F0h. The dir byte masks input: 01h, 02h, 04h, 08h for dir 1..4.
-; No matching bit returns. handler 0Bh clears hold and jumps to 0986Ah.
+; No matching bit returns. handler 0Bh clears hold and jumps to step_pat_load.
 ; try_forward uses B = 2, 3, 4, and also 5 and 6 when dir is below 3.
 ; B = 2 is the standing reach (8px up, 9px left, 8px right). Carry there
 ; stays in this phase. An open B = 2 advances, and carry from a longer
@@ -11360,11 +11302,11 @@ probe_done:
 ; Bit tested in input for dir 1..4: up, down, left, right.
 dir_mask:
 	defb 001h, 002h, 004h, 008h
-; A45Eh. pos_dir returning carry returns carry. Otherwise jump to scan_ed_far.
+; A45Eh. pos_dir returning carry returns carry. Otherwise jump to step_blocked_far.
 try_forward:
 	call pos_dir
 	ret c
-	jp scan_ed_far
+	jp step_blocked_far
 ; A465h. dir different from last_dir jumps to hold_reset. A match runs
 ; try_move, caps pos_y, and scans spans. A set edge_id returns. wall_nudged 0
 ; returns. Otherwise clear wall_nudged and fall into hold_reset. That is the
@@ -11492,9 +11434,9 @@ dir_eq:
 	ld (pos_y),a
 dir_snap:
 	jp hold_reset
-; A53Ah. near_id 0 returns. pos_y at or above B0h is stored as B0h.
+; A53Ah. in_truck 0 returns. pos_y at or above B0h is stored as B0h.
 cap_near:
-	ld a,(near_id)
+	ld a,(in_truck)
 	or a
 	ret z
 	ld b,0b0h
@@ -11652,7 +11594,7 @@ mark_clr:
 	ret
 ; A634h. Handler 0Ah. phase set returns. span_skip returning carry returns.
 ; landing_belt_due set is cleared, and the belt is scanned anyway. The truck ride sets
-; landing_belt_due on its first step, and b06 does not run this handler, so the first
+; landing_belt_due on its first step, and play_truck_ride does not run this handler, so the first
 ; live frame after the ride still scans. That scan is the landing belt:
 ; room 32's ride sits in the tower rear screen 09 box, and the other rides
 ; sit in the tower exterior screen 02 box. landing_belt_due clear on tower rear screen
@@ -12092,7 +12034,7 @@ warp_reset:
 	call draw_70f9
 	ld a,(vram_page)
 	call clear_c0
-	call colors_97d
+	call slide_colors
 	call panel_copy_far
 	ld hl,idx0
 	ld (hl),000h
@@ -12224,7 +12166,7 @@ drop_tick:
 	jp set_handler
 ; A9EDh. Handler 0Eh. Count pan_wait down. At 0, run pan_reset. At the start,
 ; a direction bit in input picks a cell delta. The same direction as pan_looking
-; returns. nbr_a returning Z, or a result at least 81h, jumps to sfx_refuse.
+; returns. snake_neighbor returning Z, or a result at least 81h, jumps to sfx_refuse.
 ; Otherwise store the direction, set op 0Dh, rebuild the screen, paint it,
 ; and jump to sfx_click.
 pan_input:
@@ -12270,7 +12212,7 @@ pan_go:
 	ld a,e
 	push de
 	push bc
-	call nbr_a
+	call snake_neighbor
 	pop bc
 	pop de
 	jp z,sfx_refuse
@@ -12295,7 +12237,7 @@ pan_go:
 	ld a,(screen_id)
 	push af
 	call set_screen
-	call draw_7e
+	call map_things_draw
 	pop af
 	ld (screen_id),a
 	call paint_77
@@ -12381,19 +12323,19 @@ pan_op:
 	ld (op_id),a
 	ld a,030h
 	ld (pan_wait),a
-	call draw_7e
+	call map_things_draw
 	call vdp_wait
 	jp screen_on
-; AB10h. gfx_id other than 26h returns. equipped_item 1 jumps to 08587h.
+; AB10h. gfx_id other than 26h returns. equipped_item 1 jumps to smoke_sprites_load_123.
 ; Any other equipped_item falls into add_cell.
 gfx_26:
 	ld a,(gfx_id)
 	cp 026h
 	ret nz
-	call yymm_9638
+	call figure_store_load
 	ld a,(equipped_item)
 	dec a                         ; cigarettes
-	jp z,list_123
+	jp z,smoke_sprites_load_123
 ; AB20h. Add C to home_cell0 and B to home_cell1.
 add_cell:
 	ld a,(home_cell0)
@@ -12584,7 +12526,7 @@ die_begin:
 	ld a,0e0h
 	call fill_with
 arm_go:
-	call yymm_9638
+	call figure_store_load
 	jp bgm_death
 ; AC48h. Handler 14h. Store E0h at DC10h. die_step selects one of three steps.
 die_tick:
@@ -12673,7 +12615,7 @@ b8_hi:
 	ld c,a
 	ld b,002h
 	jp store_expose
-; ACD8h. Handler act_belt. phase set calls c924c, then pos_y counts down
+; ACD8h. Handler act_belt. phase set calls alert_end_123, then pos_y counts down
 ; one pixel a frame. gap_low sets the expose once pos_y is below belt_cover.
 ; pos_y at least belt_stop returns. At the stop, belt_mode 0 warps to tower
 ; floor 1 screen 02, cell (2, 8), at (9Fh, 68h). Mode 4 sets pos_y to 2Fh,
@@ -12682,7 +12624,7 @@ b8_hi:
 belt_pull:
 	ld a,(phase)
 	or a
-	call nz,c924c
+	call nz,alert_end_123
 	ld hl,pos_y
 	dec (hl)
 	call gap_low
@@ -12805,7 +12747,7 @@ off_id0a:
 	defb 0f0h, 0d8h
 	defb 0f0h, 018h
 ; ADA6h. gas_cloud_on set returns. equipped_item other than 1 returns. hold set
-; returns. Handler 14h, a set tile_kind, a set on_swamp, or free_6_far
+; returns. Handler 14h, a set tile_kind, a set on_swamp, or snake_idle_far
 ; returning no carry reloads smoke_wait. smoke_wait of 60h stores 1 at smoke_pose and
 ; 9 at op_id. 40h or 20h stores 2. 30h or 10h stores 3.
 smoke_tick:
@@ -12827,7 +12769,7 @@ smoke_tick:
 	ld a,(on_swamp)
 	or a
 	jr nz,smoke_restart
-	call free_6_far
+	call snake_idle_far
 	jr nc,smoke_restart
 	ld hl,smoke_wait
 	dec (hl)
@@ -12958,7 +12900,7 @@ copy_held:
 ; AE9Bh. hold set or nothing held returns. The remote missile returns
 ; when the low 7 bits of explosions are set. tile_kind at least 2 jumps to
 ; 06C77h. The lighter, a set ammo_endless, or weapon_is_empty returning no carry
-; jumps to 07FF0h. helicopter_state of 2 stores 1 at helicopter_due. The grenade or any later
+; jumps to use_weapon_0b. helicopter_state of 2 stores 1 at helicopter_due. The grenade or any later
 ; id jumps to sfx_refuse. The handgun returns unless the shoot button rises.
 ; Then jump to sfx_click.
 test_held:
@@ -13007,7 +12949,7 @@ held_flag:
 	ld a,001h
 	ld (helicopter_due),a
 	jr held_go
-; AEF3h.. Save IX. phase 0 calls noise_wait_start. phase 1 calls 079BCh.
+; AEF3h.. Save IX. phase 0 calls noise_wait_start. phase 1 calls raise_alert_123.
 phase_call:
 	push ix
 	ld a,(phase)
@@ -13016,7 +12958,7 @@ phase_call:
 	call z,noise_wait_start
 	pop af
 	dec a
-	call z,c9949
+	call z,raise_alert_123
 	pop ix
 	ret
 ; AF05h. Save IX. phase below 2 stores 4 at noise_wait.
@@ -13032,13 +12974,13 @@ noise_wait_start:
 	ld a,004h
 	ld (noise_wait),a
 	ret
-; AF18h. Walk the three actor lists, then camo_mat_tick_far and run_44_far.
+; AF18h. Walk the three actor lists, then camo_mat_tick_far and flame_tick_far.
 step_slots:
 	call shots_walk
 	call plastics_walk
 	call mines_walk
 	call camo_mat_tick_far
-	jp run_44_far
+	jp flame_tick_far
 ; AF27h. Everything in shots, once a frame.
 shots_walk:
 	ld ix,shots
@@ -13188,7 +13130,7 @@ shot_hits_wall:
 	ret c
 shot_hits_wall_go:
 	call shot_nose
-	call col_3
+	call column_blocked
 	ret nc
 	ld b,(ix+actor.kind)
 	call shot_clear
@@ -13347,7 +13289,7 @@ test_pin:
 test_taken:
 	ld hl,pins_taken
 	jr test_bit
-; B108h. opening_on clear stores 0 at incoming_call. Call 06361h. codec_hit clear returns.
+; B108h. opening_on clear stores 0 at incoming_call. Call calls_screen_find. codec_hit clear returns.
 ; Otherwise arm the call mark: A is 0, so call_mark_blink draws it and plays sfx_call.
 call_mark_open:
 	ld a,(opening_on)
@@ -13356,7 +13298,7 @@ call_mark_open:
 	ld hl,incoming_call
 	ld (hl),000h
 e1_call:
-	call word_800e
+	call calls_screen_find
 	ld a,(codec_hit)
 	or a
 	ret z
@@ -13414,7 +13356,7 @@ call_mark_blink:
 	bit 1,a
 	jr nz,clear_pages
 	push af
-	call draw_call
+	call call_mark_draw
 	pop af
 	and 001h
 	ret nz
@@ -13436,7 +13378,7 @@ gas_mark_blink:
 	jr nc,clear_pages
 	push hl
 	push af
-	call grid_969b
+	call gas_mark_draw
 	pop af
 	pop hl
 	ld a,(hl)
@@ -13710,7 +13652,7 @@ explosion_sprites:
 	call explosion_sprites_put
 	jr explosion_colors_put
 ; B35Ch. C is the pattern base. DE is restored. The origin is passed to
-; 05D41h and 05D3Dh.
+; put_sprite and put_edc.
 explosion_sprites_put:
 	push de
 	call explosion_pattern
@@ -14530,7 +14472,7 @@ wipe_0:
 ; B814h. B selects an 8-byte record at portrait_slots. A of 4 is Holly and clears
 ; story_holly_unseen. Store A+1, then 1 when portrait_wipe is set and D is at least 60h, then
 ; E and D, then four zeros. That case also writes portrait_wipe_wait through portrait_wipe_pass.
-; Jump to 070AEh with the original A.
+; Jump to face_put with the original A.
 portrait_arm:
 	cp 004h
 	jr nz,portrait_arm_id
@@ -14592,7 +14534,7 @@ portrait_arm_put:
 portrait_arm_draw:
 	ld a,c
 	dec a
-	jp grid_93fd
+	jp face_put
 ; B866h. A selects the record. An empty record returns. Clear it and HMMV
 ; a 20h by 30h rectangle at its position. scene_id set uses vram_page.
 ; Otherwise HMMV page 0, unless seq_id is not 4 and grey_fox_on or big_boss_on is set.
@@ -14874,7 +14816,7 @@ portrait_ids:
 ; 06302h with the position at HL+2 and HL = 9535h. A is 2 when equipped_item
 ; is 1 and the slot state is 1. It is 1 when scratch+2, text_state, and speaker_id are
 ; clear, text_x is at least 40h, and bit 2 of tick is set. Otherwise 0.
-; Then jump to grid_e4.
+; Then jump to face_part_put.
 slot_pat:
 	ld e,a
 	ld a,b
@@ -14897,7 +14839,7 @@ pat_eq:
 	inc l
 	ld d,(hl)
 	ld hl,bank_2c_2d.mouth_recs
-	call add_2c
+	call face_part_place
 	pop af
 	push bc
 	ld b,a
@@ -14934,9 +14876,9 @@ pat_bit:
 pat_sum:
 	add a,b
 	pop bc
-	jp grid_e4
+	jp face_part_put
 ; BA39h. DE is the position at HL+2. Store A-1 at scratch+7. Call eye_frame_far,
-; then add_2c with HL = 9611h and A = scratch+7. Jump to grid_e4.
+; then face_part_place with HL = 9611h and A = scratch+7. Jump to face_part_put.
 slot_more:
 	inc hl
 	inc hl
@@ -14949,9 +14891,9 @@ slot_more:
 	push af
 	ld hl,bank_2c_2d.eye_recs
 	ld a,(scratch+7)
-	call add_2c
+	call face_part_place
 	pop af
-	jp grid_e4
+	jp face_part_put
 ; BA53h. On a new screen: is it full of gas? gas_rooms lists them, and room 2Eh is one
 ; during an alarm. In any other the gauge goes full again and is wiped, except in room
 ; 31h during an alarm, which keeps the infrared lock.
@@ -15080,7 +15022,7 @@ gas_room_start:
 	ld (gas_alert_only),a
 	ld hl,gas_room_on
 	ld (hl),001h
-	call colors_idx
+	call gas_colors_set
 	ld a,001h
 	ld (gauge_on),a
 	call corner_mark_start
@@ -15090,7 +15032,7 @@ gas_room_start:
 	call gas_wait_load
 ; BB38h. Draw the gas_left_max meter and its frame. The frame is 40h wide with the gas mask, 20h without.
 draw_gas_meter:
-	call rect_54
+	call gas_frame_draw
 	ld a,(equipped_item)
 	cp equip_mask
 	ld a,040h
@@ -15120,7 +15062,7 @@ gas_room_tick_skip2:
 	jr nz,gas_room_breathe
 	ld (gauge_on),a
 	call clear_80c0
-	call colors_id
+	call map_colors_set
 	call gas_room_clear
 	jp clear_pages
 gas_room_breathe:
@@ -15136,7 +15078,7 @@ gas_room_breathe_skip:
 gas_room_dead:
 	xor a
 	ld (gas_room_on),a
-	call colors_id
+	call map_colors_set
 	jp die_begin
 gas_room_idle:
 	ld hl,gas_gauge_due
@@ -15232,7 +15174,7 @@ gas_wait_load_skip2:
 gas_waits:
 	defb 008h,010h,010h,018h
 ; BC29h. Return unless tick is a multiple of 4. (tick>>2)&0Fh of 0 jumps
-; to 08475h. 0Ah, 0Ch, and 0Eh jump to colors_idx with A = 0, 1, or 2.
+; to map_colors_set. 0Ah, 0Ch, and 0Eh jump to gas_colors_set with A = 0, 1, or 2.
 tick_step:
 	ld a,(tick)
 	ld b,a
@@ -15242,7 +15184,7 @@ tick_step:
 	rra
 	rra
 	and 00fh
-	jp z,colors_id
+	jp z,map_colors_set
 	ld b,000h
 	cp 00ah
 	jr z,step_hit
@@ -15254,7 +15196,7 @@ tick_step:
 	ret nz
 step_hit:
 	ld a,b
-	jp colors_idx
+	jp gas_colors_set
 ; BC4Bh. equipped_item 2 or edge_id set returns. pin_live carry returns.
 ; Otherwise walk the four pins at pins.
 walk_pins:
@@ -15321,11 +15263,11 @@ pin_mset:
 pin_sc:
 	scf
 	ret
-; BCB0h. Bit 0 of coord_l clear calls add_43_far. Set calls ply_box_far.
+; BCB0h. Bit 0 of coord_l clear calls snake_body_box_far. Set calls ply_box_far.
 pin_side:
 	ld a,(ix+pin.coord_l)
 	rra
-	jp nc,add_43_far
+	jp nc,snake_body_box_far
 	jp ply_box_far
 ; BCBAh. kind 0 is empty. Bit 0 of coord_h returns when crouched is set.
 ; (coord_l & FEh) + 10h is L, the pos_y of the box. (coord_h & FEh) + 8
@@ -15421,8 +15363,8 @@ pin_bit_skip2:
 	call dispatch_a
 
 jt_bd33_start:
-	defw timer_7b_start_far
-	defw arm_90_far
+	defw snake_egg_start_far
+	defw owl_egg_start_far
 	defw id_ret
 	defw cards_to_red
 	defw cards_to_blue
@@ -15744,7 +15686,7 @@ box_open_skip:
 	pop hl
 	call box_99
 	pop af
-	jp blit_two
+	jp pickup_text_draw
 ; BEE5h. X is 30h. Y is 0Ch when pos_y is at least 70h, and 9Ch otherwise.
 ; BC is 6018h.
 box_rect:
@@ -15776,7 +15718,7 @@ box_99:
 	jp rect
 ; BF14h.. pickup_box_more of 2 waits for an edge. Otherwise bits 4 or 5 of input,
 ; or any edge, continue. Zero clears pickup_box_on and copies the saved rectangle
-; back. A set byte clears it, fills 99h, and jumps to 0634Ch.
+; back. A set byte clears it, fills 99h, and jumps to pickup_text_useless.
 box_input:
 	ld hl,pickup_box_more
 	ld a,(hl)
@@ -15811,7 +15753,7 @@ box_fill:
 	ld (hl),000h
 	call box_rect
 	call box_99
-	jp blit_08
+	jp pickup_text_useless
 ; BF55h. Carry when this screen's hidden-room byte is set. Night vision
 ; returns clear, and pin_box then keeps the picture. A carry blacks the
 ; pin's rectangle. Pager 3 uses dark_3f_00, dark_3f_10, or dark_room_0c. Pager 4 uses
@@ -15879,7 +15821,7 @@ show_4c:
 	ld a,(b3_arrival)
 	or a
 	ret nz
-	call list_a0
+	call word_letters_load
 	ld hl,04c58h
 	ld de,0c000h
 	ld bc,02810h

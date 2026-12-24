@@ -1,5 +1,5 @@
 ; Banks 3Ch and 3Dh at 8000h and A000h. page_pair_3c maps them (prologue_load, snake_face_load). Everything in them is picture data prologue_load sends to VRAM:
-; 1bpp glyph sheets drawn with glyph_run, raw 4bpp rows copied with rows_80, and the packed stream unpack_rows expands.
+; 1bpp glyph sheets drawn with glyph_run, raw 4bpp rows copied with picture_rows_put, and the packed stream unpack_rows expands.
 
 ; 8000h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 0, color 0Fh.
 glyphs_8000:

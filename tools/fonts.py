@@ -19,7 +19,7 @@ Each file is the label it is drawn from.
   gfx/fonts/glyphs_97e2.png bank 2E. glyph_rows at Y 0, color 7. Ids 00h-75h.
   gfx/fonts/glyphs_9b92.png Y 20h, ids 80h-D3h. glyphs_9e32.png Y 38h, E0h-EDh.
   gfx/fonts/glyphs_badb.png bank 2D. An F8h text byte indexes these. Same color 7.
-  gfx/fonts/glyphs_b093.png bank 3A. glyphs_26, color 5 of scene_pal_b.
+  gfx/fonts/glyphs_ending.png bank 3A. ending_glyphs_load, color 5 of scene_pal_b.
   gfx/fonts/glyphs_8000.png bank 3C. prologue_load at Y 0, palette index 0Fh.
   gfx/fonts/glyphs_8800.png Y 40h. glyphs_9000.png Y 80h. glyphs_9800.png Y C0h
                             (8Bh glyphs). The ending copies these from page 3
@@ -48,9 +48,9 @@ FONT_DIR = os.path.join(ROOT, "gfx", "fonts")
 # Clear bits. Dark, so the white ink shows. Not a palette index.
 PAPER_DARK = (48, 52, 68)
 
-# glyph_rows / glyph_7. Play palette color 7 is 7,7,7.
+# glyph_rows / font_sheet_draw. Play palette color 7 is 7,7,7.
 INK_WHITE = (255, 255, 255)
-# glyphs_26. scene_pal_b color 5 is R 7, B 3, G 4.
+# ending_glyphs_load. scene_pal_b color 5 is R 7, B 3, G 4.
 INK_SCENE = (255, 146, 109)
 # prologue_load stores index 0Fh. prologue_text_white sets that index to 7,7,7.
 
@@ -94,7 +94,7 @@ def main():
     write_sheet("glyphs_9b92", glyphs(rom, 0x2E, 0x8000, 0x9B92, 0x54), 0x80, INK_WHITE, PAPER_DARK)
     write_sheet("glyphs_9e32", glyphs(rom, 0x2E, 0x8000, 0x9E32, 0x0E), 0xE0, INK_WHITE, PAPER_DARK)
     write_sheet("glyphs_badb", glyphs(rom, 0x2D, 0xA000, 0xBADB, 0x80), 0x00, INK_WHITE, PAPER_DARK)
-    write_sheet("glyphs_b093", glyphs(rom, 0x3A, 0xA000, 0xB093, 0x26), 0x00, INK_SCENE, PAPER_DARK)
+    write_sheet("glyphs_ending", glyphs(rom, 0x3A, 0xA000, 0xB093, 0x26), 0x00, INK_SCENE, PAPER_DARK)
     title = (
         ("glyphs_8000", 0x8000, 0x100),
         ("glyphs_8800", 0x8800, 0x100),

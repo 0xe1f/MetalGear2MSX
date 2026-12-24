@@ -66,7 +66,7 @@ CHAN_BASE = [0xC400 + 0x40 * i for i in range(8)]
 # Ids without a stem here are written as <id>_bgm / <id>_sfx.
 # A new stem is not done until that id is rendered and the old file is removed.
 TRACKS: dict[int, str] = {
-    0x6A: "zanzibar",     # opening call ends, or end_48 when E257h is set
+    0x6A: "zanzibar",     # opening call ends, or landing_end when E257h is set
     0x72: "facility",     # area_music 0Ah, pagers 0 and 1, after the building
     0x82: "anthem",       # gfx_id 02h after the fade; cassette uses 1 through 9
     0x88: "anthem_ripped",  # the cassette's tenth use, the same tune detuned
@@ -74,8 +74,8 @@ TRACKS: dict[int, str] = {
     0x84: "boss_talk",    # boss_intro_once, what any boss says before the fight
     0x86: "boss_explosion",  # a beaten boss explodes
     0xA6: "boss_intro",   # a boss shows up, before 84h
-    0x74: "alert",         # stub_late, phase set, pager below 11h
-    0x7A: "alert_prison",  # stub_late, phase set, pager 11h and above
+    0x74: "alert",         # alert_song, phase set, pager below 11h
+    0x7A: "alert_prison",  # alert_song, phase set, pager 11h and above
     0x83: "call",          # h93_0, incoming_call countdown, CA97h set
     0x8D: "death",         # health empty, the collapse, a sink, the tile countdown
     0x9B: "landing",       # wait_10, landing timer 0Ch, through the crawl
@@ -162,9 +162,9 @@ SFX: dict[int, str] = {
     0x48: "damage_low",   # kind_c hit with hits at or above the line
     0x4E: "damage_high",  # kind_c hit with hits below the line
     0x23: "gas",          # Running Man's room, after text_8c79 (nerve gas)
-    0x2E: "transceiver_cutoff",  # chk_77 at freq_idx 8; near_take on a truck entry
+    0x2E: "transceiver_cutoff",  # chk_77 at freq_idx 8; truck_enter on a truck entry
     0x26: "owl",         # the owl egg's third frame
-    0x28: "tap_code",    # gate_de, gfx 2Ah screen 0; pairs 6-1 6-4 7-5 7-3 6-2
+    0x28: "tap_code",    # tap_code_tick, gfx 2Ah screen 0; pairs 6-1 6-4 7-5 7-3 6-2
     0x34: "roadblock",   # roadblock_damage, each spent hit
     0x38: "sonar",       # sonar_begin and sonar_restart, a new square
     0x20: "sand",        # go_33 index 4, the squeaking sand step

@@ -427,16 +427,16 @@ clear_sprites:
 chrome_04:
 	call draw_chrome
 	jp after_123_pair_04
-; Call 06DFFh, then draw the frame.
+; Call frame_tiles_load, then draw the frame.
 frame_open:
-	call list_8037
-; Fill the EE square, draw the frame, copy the strip in, call grids_40,
+	call frame_tiles_load
+; Fill the EE square, draw the frame, copy the strip in, call hud_parts_draw,
 ; then draw the bar-width rectangle in color 7.
 draw_chrome:
 	call fill_ee
 	call draw_frame
 	call strip_in
-	call grids_40
+	call hud_parts_draw
 	call bar_rect
 ; Clear the bar, then paint player_health in AAh.
 ; phase 0 returns. Otherwise page pair 04 and call 9889h.
@@ -2460,14 +2460,14 @@ draw_a34b:
 	ld de,bank_20_21_22.color_sets_649c
 	call draw_20
 	jp after_123_pair_0d
-; car_phase nonzero jumps to 08578h.
+; car_phase nonzero jumps to elevator_tiles_load.
 ; Pager 0Ah and screen 1Bh clears page 2 and draws every 6E4Dh record.
 ; Otherwise the 6000h list runs with C = 1, an 8x8 at (0, E0h) on page 2
 ; is cleared, and each 6E4Dh record whose last byte is 3 is drawn.
 show_list:
 	ld a,(car_phase)
 	and a
-	jp nz,draw_b809
+	jp nz,elevator_tiles_load
 	ld a,(pager_index)
 	ld c,a
 	ld a,(screen_id)
@@ -2516,15 +2516,14 @@ draw_marked_hit:
 	call draw_record
 	jr draw_marked_n
 ; Draw the cell list at 7118h, then page bank 08 at A000h.
-draw_7118_08:
-	call draw_7118
+truck_tiles_load_08:
+	call truck_tiles_load
 	jp page_a000_08
-; Page triplet 20. Draw the cell list at 7118h into VRAM at 60xxh.
-; The nibble map is at 6112h. Returns through banks 1-3.
-draw_7118:
+; The tiles of the inside of a truck.
+truck_tiles_load:
 	call page_triplet_20
 	ld de,bank_20_21_22.color_sets_6112
-	ld hl,bank_20_21_22.tile_list_7118
+	ld hl,bank_20_21_22.tile_list_truck
 	call draw_60
 	jp page_123
 ; Page triplet 20. Draw the cell list at 70F9h into VRAM at 00xxh.
@@ -3502,7 +3501,7 @@ rebuild_go:
 	xor a
 	ld (gas_cloud_on),a
 	call page_123
-	call flip_a20
+	call map_things_draw_other
 	call clear_shots
 	call panel_copy_far
 	call clear_pages
@@ -3523,13 +3522,13 @@ rebuild_go:
 	call sprites_off
 	call door_bit
 	call load_gfx
-	call colors_id
+	call map_colors_set
 	call page_04_08
 	call bank_08.page_flip_check
 	call page_123
 	call flip_page
 	call gas_room_scan
-	call scan_a_far
+	call screen_people_load_far
 	call sprites_on
 	call redraw_12
 	ld a,(frame_done)
@@ -3688,7 +3687,7 @@ rebuild_alt:
 	call doors_redraw
 	call sprites_off
 	call load_gfx
-	call colors_id
+	call map_colors_set
 	call flip_page
 	call sprites_on
 	call page_pair_04
@@ -3761,9 +3760,9 @@ room_7:
 	ld a,001h
 	ld (theme_outdoors_on),a
 	ld hl,bgm_outdoors
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	ld a,0b4h
-	ld (stub_hold),a
+	ld (song_wait),a
 	call snd_fade_music
 	pop hl
 room_7_done:
@@ -3780,7 +3779,7 @@ map_9ee4:
 	ld a,(hl)
 	and a
 	ld (hl),000h
-	call nz,run_stub
+	call nz,area_song_start
 map_9ee4_go:
 	xor a
 	ld (beam_actors),a
@@ -3847,21 +3846,21 @@ rebuild_gfx_go:
 	call doors_redraw
 	xor a
 	ld (gas_cloud_on),a
-	call flip_a20
+	call map_things_draw_other
 	call clear_shots
 	call sprites_off
 	call gfx_apply
 	call stage_mines_far
 	call panel_copy_far
 	call both_idx
-	call colors_id
+	call map_colors_set
 	call page_04_08
 	call bank_08.page_flip_check
 	call page_123
 	call flip_page
 	call phase_strip
 	call gas_room_scan
-	call scan_a_far
+	call screen_people_load_far
 	call sprites_on
 	call tick_followers
 	call page_a000_0a
@@ -4115,17 +4114,17 @@ draw_map_step:
 draw_map_page:
 	ld c,001h
 	jr draw_map_cells
-; Call 07BAAh, put cell0 in BC, and build the screen.
+; Call sprites_free_all, put cell0 in BC, and build the screen.
 screen_keep:
-	call wipe_slots
+	call sprites_free_all
 	ld bc,(cell0)
 	jr screen_go
-; Store BC in cell0, call save_map and 07BAAh, and build the screen.
+; Store BC in cell0, call save_map and sprites_free_all, and build the screen.
 screen_set:
 	push bc
 	ld (cell0),bc
 	call save_map
-	call wipe_slots
+	call sprites_free_all
 	pop bc
 ; 07BF5h's A is the screen index. Pick the map, draw it on vram_page,
 ; clear the sprites, and pick the graphics. screen_id is that index
@@ -4141,7 +4140,7 @@ screen_go:
 	call page_123
 	call clear_sprites
 	call pick_gfx
-	call colors_id
+	call map_colors_set
 	pop bc
 	ld a,(screen_id)
 	push af
@@ -4153,7 +4152,7 @@ screen_go:
 	call follower_b_clear_far
 	ld a,(gfx_id)
 	or a
-	call nz,scan_a_far
+	call nz,screen_people_load_far
 	ld hl,vram_page
 	ld a,(hl)
 	push hl
@@ -4346,7 +4345,7 @@ expand_e500_go:
 	call expand_e500
 	jp after_123_pair_04
 ; HL is the list base and DE is the tile pointer. The actor's cell0 and
-; cell1 pick a 37-byte record through 07BFCh. Expands it into E500h.
+; cell1 pick a 37-byte record through cell_byte. Expands it into E500h.
 expand_e500:
 	push de
 	push hl
@@ -4383,7 +4382,7 @@ times_37:
 ; A is the new pager_index. Clear the play state first.
 ; The same pager refreshes and copies the strip. A pager in 0Bh-10h
 ; keeps the old index in C. Any other pager passes the new index.
-; gfx_id 0 rebuilds. Any other gfx_id calls 05CAEh and the gfx rebuild.
+; gfx_id 0 rebuilds. Any other gfx_id calls pack_screens and the gfx rebuild.
 set_pager:
 	push af
 	call reset_play
@@ -4429,7 +4428,7 @@ hide_sprites:
 	ld bc,0006fh
 	ld a,0e0h
 	call fill_with
-	call wipe_slots
+	call sprites_free_all
 	ld hl,beam_actors
 	ld bc,000ffh
 	call fill_byte
@@ -4492,7 +4491,7 @@ open_pager:
 	jr c,open_pager_go
 	call fill_99
 	call frame_other
-	call chrome_82
+	call start_picture_draw
 	call full_list
 	call walk_pagers
 	ld a,(in_duct)
@@ -4503,7 +4502,7 @@ open_pager_go:
 	call page_a000_0f
 	call bank_0f.door_flags_reset
 	call page_123
-; Call 0804Eh. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. entry_door is FFh.
+; Call load_zone_map. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. entry_door is FFh.
 ; Pager 1 with area_music clear sets area_music to 0Ah. Floor 10 clears stair_step.
 ; Floor 20 sets stair_step to 8. Pager 12h with boss_progress+1 below FFh sets b3_arrival,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
@@ -4604,7 +4603,7 @@ pager_arm_skip5:
 	ld (checkpoint+save.pos_y),a
 	ret
 ; Zero theme_2f_b1_on, theme_outdoors_on, and theme_tail_on. in_duct or a nonzero phase returns.
-; Otherwise install the stub from 07CE6h.
+; Otherwise the song of the place is picked again (area_song_find).
 clear_flags:
 	xor a
 	ld (theme_2f_b1_on),a
@@ -4616,35 +4615,35 @@ clear_flags:
 	ld a,(phase)
 	and a
 	ret nz
-; Return when anthem_run is set. 07CE6h returns the new stub in HL.
-; area_stub keeps the previous one. An unchanged stub returns.
-; A new stub is stored. theme_at_once clear sets stub_hold to B4h. theme_at_once set
-; clears that byte and sets stub_hold to 1. Then jump to l6BE4h.
-set_stub:
+; Return when anthem_run is set. area_song_find returns the new song in HL.
+; area_song keeps the previous one. The same song returns.
+; A new one is stored. theme_at_once clear sets song_wait to B4h. theme_at_once set
+; clears that byte and sets song_wait to 1. Then jump to l6BE4h.
+area_song_enter:
 	ld a,(anthem_run)
 	and a
 	ret nz
-	call stub_hl
+	call area_song_find
 	push hl
-	ld de,(area_stub)
+	ld de,(area_song)
 	call DCOMPR
 	pop hl
-	ld (area_stub),hl
+	ld (area_song),hl
 	ret z
-	ld (stub_ptr),hl
+	ld (song_due),hl
 	ld a,(theme_at_once)
 	and a
 	ld a,0b4h
-	jr z,set_stub_skip
+	jr z,area_song_enter_wait
 	xor a
 	ld (theme_at_once),a
 	inc a
-set_stub_skip:
-	ld (stub_hold),a
+area_song_enter_wait:
+	ld (song_wait),a
 	jp snd_fade_music
-; Install the stub, then bank 09 at A000h.
-stub_09:
-	call set_stub
+; Pick the song of the place, then bank 09 at A000h.
+area_song_enter_09:
+	call area_song_enter
 	jp after_123_a000_09
 ; Fill the EE square and draw the frame on the page that is not vram_page.
 frame_other:
@@ -4696,7 +4695,7 @@ walk_pagers_loop:
 	ld (hl),c
 	ret
 ; Load each screen from 0 up to this pager's screen_counts byte.
-; Set screen_id, then call both_idx and 05C12h.
+; Set screen_id, then call both_idx and pack_blocked.
 walk_screens:
 	ld a,(pager_index)
 	ld hl,screen_counts
@@ -4994,12 +4993,12 @@ bosses_save_state_far:
 	call page_6000_0c
 	call bank_0c.bosses_save_state
 	jr back_123
-; Page banks 06 and 0C, call bank_0c.bosses_save_state and colors_945, and return through banks 1-3.
+; Page banks 06 and 0C, call bank_0c.bosses_save_state and menu_colors, and return through banks 1-3.
 bosses_save_state_slot:
 	call page_06_0c
 	call bank_0c.bosses_save_state
 	call bank_0c.save_menu_open
-	call colors_945
+	call menu_colors
 	jr back_123
 ; Page banks 06 and 0C, call bank_0c.save_menu_step, and return through banks 1-3.
 save_menu_step_far:
@@ -5101,16 +5100,16 @@ redraw_go:
 	ld a,(b3_arrival)
 	and a
 	jr nz,redraw_alt
-	call colors_id
+	call map_colors_set
 	ld a,(forest_lost)
 	and a
 	jp nz,redraw_fixed
 	call redraw_map
-	call draw_7e
+	call map_things_draw
 	ld a,(in_car)
 	and a
 	jr nz,redraw_rest
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
 	jr nz,redraw_rest
 	call page_pair_04
@@ -5199,15 +5198,15 @@ active_6e4:
 	cp equip_detector
 	jp nz,clear_mines_far
 	jp draw_mines_far
-; in_car takes redraw_car_far. near_id jumps to 0707Eh.
+; in_car takes redraw_car_far. in_truck jumps to truck_inside_draw_other.
 ; Otherwise the map is drawn on vram_page.
 redraw_map:
 	ld a,(in_car)
 	and a
 	jp nz,redraw_car_far
-	ld a,(near_id)
+	ld a,(in_truck)
 	and a
-	jp nz,map_flip
+	jp nz,truck_inside_draw_other
 	jp draw_map_page
 ; Page bank 0C at 6000h, call bank_0c.load_mines, and return through bank 0F at A000h.
 load_mines_0f:
