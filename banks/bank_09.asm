@@ -3,7 +3,7 @@
 ; A000h. Takes off with the hang glider: equipped, on the terrace (pager 0Dh screen 5)
 ; at the edge (pos_y below 28h), up held, the wind north and wind_known set. Lands on
 ; the Tower's rear.
-up_9:
+glider_take_off:
 	ld a,(equipped_item)
 	cp 009h
 	ret nz
@@ -38,7 +38,7 @@ up_9:
 	ld a,00ah
 	call set_pager_09
 	ld a,001h
-up_9_skip:
+glider_take_off_skip:
 	ld (stub_hold),a
 	ld hl,stub_73
 	ld (stub_ptr),hl
@@ -47,11 +47,11 @@ up_9_skip:
 	xor a
 	ld (glider_tick),a
 	call clr_dc0
-	call set_d0
+	call glider_start
 	jp hdr_ba0f
-; A061h. Stores 1, 0, C4h, and 40h at E1D0h.
-set_d0:
-	ld hl,0e1d0h
+; A061h. Snake flies: from the bottom of the screen, Y C4h and X 40h.
+glider_start:
+	ld hl,glider_on
 	ld (hl),001h
 	inc hl
 	ld (hl),000h
@@ -68,36 +68,37 @@ clr_dc0:
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-; A07Bh. Pager 0Ah only. E1D0h clear returns. Otherwise steps that record and jumps to 8EAEh.
-tick_d0:
+; A07Bh. One frame of the flight, on the Tower's rear only.
+glider_fly:
 	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld a,(0e1d0h)
+	ld a,(glider_on)
 	or a
 	ret z
-	call go_d1
-	ld a,(0e1d0h)
+	call glider_run
+	ld a,(glider_on)
 	or a
 	call nz,ret_09
 	jp two_7_09
-; A093h. Increments glider_tick. E1D1h selects one of four steps.
-go_d1:
+; A093h. Counts glider_tick and runs the step.
+glider_run:
 	ld hl,glider_tick
 	inc (hl)
-	ld a,(0e1d1h)
+	ld a,(glider_step)
 	call dispatch_a
-	defw d1_0
-	defw d1_1
-	defw d1_2
-	defw arm_96
-; A0A5h. Screen 7 advances E1D1h. Otherwise steps E1D2h and E1D3h, and a byte in CCh..D0h becomes C8h with edge_id set.
-d1_0:
+	defw glider_climb
+	defw glider_last_climb
+	defw glider_descend
+	defw glider_landed
+; A0A5h. Step 0, up, swaying. At the top edge the next screen comes. Screen 7 goes to
+; step 1.
+glider_climb:
 	ld a,(screen_id)
 	cp 007h
-	jr z,d1_0_loop
-	call step_d3_flag
-	call step_d2_m3
+	jr z,glider_step_next
+	call glider_sway
+	call glider_up
 	ld a,(hl)
 	cp 0cch
 	ret c
@@ -107,38 +108,38 @@ d1_0:
 	ld a,001h
 	ld (edge_id),a
 	ret
-d1_0_loop:
-	ld hl,0e1d1h
+glider_step_next:
+	ld hl,glider_step
 	inc (hl)
 	ret
-; A0C6h. Bit 5 of glider_tick picks B: FCh when set, 4 otherwise. HL is E1D3h.
-step_d3_flag:
-	ld hl,0e1d3h
+; A0C6h. 4 pixels right, or left while bit 5 of glider_tick is set, every other frame.
+glider_sway:
+	ld hl,glider_x
 	ld a,(glider_tick)
 	rla
 	rla
 	rla
-	jr c,step_d3_flag_m4
+	jr c,glider_sway_left
 	ld b,004h
-	jr step_add
-step_d3_flag_m4:
+	jr glider_move_add
+glider_sway_left:
 	ld b,0fch
-	jr step_add
-; A0D9h. B is FEh and HL is E1D3h.
-step_d3_m2:
+	jr glider_move_add
+; A0D9h. 2 pixels left.
+glider_left:
 	ld b,0feh
-	ld hl,0e1d3h
-	jr step_add
-; A0E0h. B is 3 and HL is E1D2h.
-step_d2_p3:
+	ld hl,glider_x
+	jr glider_move_add
+; A0E0h. 3 pixels down.
+glider_down:
 	ld b,003h
-	jr step_d2_set
-; A0E4h. B is FDh and HL is E1D2h. A set bit 0 of glider_tick returns; otherwise B is added to the byte at HL.
-step_d2_m3:
+	jr glider_move_y
+; A0E4h. 3 pixels up. Every move is made every other frame.
+glider_up:
 	ld b,0fdh
-step_d2_set:
-	ld hl,0e1d2h
-step_add:
+glider_move_y:
+	ld hl,glider_y
+glider_move_add:
 	ld a,(glider_tick)
 	rra
 	ret c
@@ -146,25 +147,27 @@ step_add:
 	add a,b
 	ld (hl),a
 	ret
-; A0F2h. Steps E1D2h and E1D3h. Below 78h, E1D1h advances.
-d1_1:
-	call step_d3_flag
-	call step_d2_m3
+; A0F2h. Step 1, up screen 7 as far as Y 78h.
+glider_last_climb:
+	call glider_sway
+	call glider_up
 	ld a,(hl)
 	cp 078h
 	ret nc
-	jr d1_0_loop
-; A0FEh. Steps the other way. E1D2h below C0h returns. Otherwise E1D1h advances and it jumps to 6B5Dh.
-d1_2:
-	call step_d2_p3
-	call step_d3_m2
-	ld a,(0e1d2h)
+	jr glider_step_next
+; A0FEh. Step 2, down to the left behind the edge at Y C0h, where he lands
+; (sfx_glider_land).
+glider_descend:
+	call glider_down
+	call glider_left
+	ld a,(glider_y)
 	cp 0c0h
 	ret c
-	call d1_0_loop
-	jp stub_5b
-; A110h. C696h clear returns. Otherwise clears that byte and the D658h trio, sets handler 15h, and jumps to 6B85h.
-arm_96:
+	call glider_step_next
+	jp sfx_glider_land
+; A110h. Step 3, waits for the driver to clear the sound (C696h). Then the glider's
+; record is empty, Snake walks again, the cold is over and the crevasse is behind him.
+glider_landed:
 	ld hl,0c696h
 	ld a,(hl)
 	or a
@@ -177,7 +180,7 @@ arm_96:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0e1d0h
+	ld hl,glider_on
 	ld (hl),a
 	ld hl,pos_y_frac
 	ld (hl),a
@@ -1574,10 +1577,10 @@ natasha_fly:
 	call WRTVDP
 	call lmmm_page
 	jr inc_5
-; AB4Dh. E1F8h set returns. Otherwise stores 80h at scene_wait and advances scene_step.
+; AB4Dh. burst_on set returns. Otherwise stores 80h at scene_wait and advances scene_step.
 g5_4:
 	call burst_run_09
-	ld a,(0e1f8h)
+	ld a,(burst_on)
 	or a
 	ret nz
 	ld hl,scene_wait

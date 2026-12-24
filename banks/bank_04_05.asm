@@ -4522,7 +4522,7 @@ bc_8c30:
 bc_8d30:
 	ld bc,08d30h
 	jr bc_go
-; 9D39h. Kind bit 7 jumps to tick_8. Phase 0 calls scr_0e and dispatches the state. Phase 1 jumps to st_hi. Any other phase with a state below 15h jumps to state_go, and a higher state takes the scr_0e dispatch.
+; 9D39h. Kind bit 7 jumps to tick_8. Phase 0 calls laser_guard_owl and dispatches the state. Phase 1 jumps to st_hi. Any other phase with a state below 15h jumps to state_go, and a higher state takes the laser_guard_owl dispatch.
 kind_go:
 	ld a,(ix+actor.kind)
 	rla
@@ -4536,7 +4536,7 @@ kind_go:
 	cp 015h
 	jp c,state_go
 st_lo:
-	call scr_0e
+	call laser_guard_owl
 	ld a,(ix+actor.state)
 	call dispatch_a          ; word table follows
 
@@ -4573,7 +4573,7 @@ jt_9d5c_start:
 	defw y_98
 	defw x_2a
 	defw y_aa
-	defw arm_e1c
+	defw laser_guard_switch_off
 	defw timer_9e
 	defw timer_c0
 	defw mark_d519
@@ -4904,12 +4904,14 @@ pat_ff:
 	ld (0d514h),a
 st4_b:
 	jp state_4
-; A019h. The screen must be 0Eh and E1C0h must be set. The kind must be 7. State 29h returns, and so does a state in 1Ch..20h. The owl egg and owl_egg_state of 5 clear the move and set the timer to 10h. State 21h clears the frame and sets the state to 29h. Any other state becomes 1Ch.
-scr_0e:
+; A019h. The guard (kind 7) of the hut on screen 0Eh, with the laser fence on. When the
+; owl egg is equipped and hoots (owl_egg_state 5), he takes it for night and goes to
+; switch the fence off (states 1Ch on).
+laser_guard_owl:
 	ld a,(screen_id)
 	cp 00eh
 	ret nz
-	ld a,(0e1c0h)
+	ld a,(laser_fence_on)
 	and a
 	ret z
 	ld a,(ix+actor.kind)
@@ -4994,12 +4996,12 @@ y_aa:
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),010h
 	ret
-; A0BCh. The timer counts down. E1C0h becomes 2. area_music below 8 becomes 8 and run_stub_04 runs. stub_46 runs and the state increments.
-arm_e1c:
+; A0BCh. At the switch: the fence goes out. area_music becomes 8 if it was below.
+laser_guard_switch_off:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,002h
-	ld (0e1c0h),a
+	ld (laser_fence_on),a
 	ld hl,area_music
 	ld a,(hl)
 	cp 008h
@@ -6497,7 +6499,7 @@ busy_20a:
 	inc hl
 	ld (hl),020h
 	ret
-; AB23h. The next byte counts down to 40h, the first byte increments, stub_81 runs, and the jump is to call_mark_arm_04 with A of 0.
+; AB23h. The next byte counts down to 40h, the first byte increments, stub_81 runs, and the jump is to corner_mark_start_04 with A of 0.
 tmr_40:
 	ex de,hl
 	inc hl
@@ -6508,11 +6510,11 @@ tmr_40:
 	inc (hl)
 	call stub_81
 	xor a
-	jp call_mark_arm_04
-; AB32h. call_mark_tick_04 runs. The next byte counts down to 20h, the first byte increments, script_call becomes 1, call_mark_stop_04 runs, and the jump is to seq_pick with A of 0.
+	jp corner_mark_start_04
+; AB32h. corner_mark_tick_04 runs. The next byte counts down to 20h, the first byte increments, script_call becomes 1, corner_mark_stop_04 runs, and the jump is to seq_pick with A of 0.
 tmr_20b:
 	push de
-	call call_mark_tick_04
+	call corner_mark_tick_04
 	pop hl
 	inc hl
 	dec (hl)
@@ -6522,7 +6524,7 @@ tmr_20b:
 	inc (hl)
 	ld a,001h
 	ld (script_call),a
-	call call_mark_stop_04
+	call corner_mark_stop_04
 	xor a
 	jp seq_pick
 ; AB4Ah. The next byte counts down, the first byte increments, and the jump is to stub_a6.
@@ -7228,7 +7230,7 @@ st_1d:
 	ret
 st_b32:
 	defw tmr_30, tmr_20c, script_call_over, arm_16, cell_wait, cell_fr, ply_wait
-; B040h. The timer becomes 30h and busy becomes 1. story_night_sight_met is set and stub_ptr is cleared. call_mark_arm_04 runs with A of 0, and the state increments.
+; B040h. The timer becomes 30h and busy becomes 1. story_night_sight_met is set and stub_ptr is cleared. corner_mark_start_04 runs with A of 0, and the state increments.
 tmr_30:
 	ld (ix+actor.timer),030h
 	ld a,001h
@@ -7238,19 +7240,19 @@ tmr_30:
 	ld hl,00000h
 	ld (stub_ptr),hl
 	xor a
-	call call_mark_arm_04
+	call corner_mark_start_04
 	jp st_b0
-; B05Bh. The timer counts down. At or above 20h it returns. Below that, call_mark_tick_04 runs. A timer of 0 calls call_mark_stop_04 and stub_81, sets night_sight_on and script_call, calls seq_pick, and increments the state.
+; B05Bh. The timer counts down. At or above 20h it returns. Below that, corner_mark_tick_04 runs. A timer of 0 calls corner_mark_stop_04 and stub_81, sets night_sight_on and script_call, calls seq_pick, and increments the state.
 tmr_20c:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	cp 020h
 	ret nc
-	call call_mark_tick_04
+	call corner_mark_tick_04
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-	call call_mark_stop_04
+	call corner_mark_stop_04
 	call stub_81
 	ld a,001h
 	ld (night_sight_on),a
@@ -8751,11 +8753,11 @@ cp_30:
 	sub b
 	cp 030h
 	ret
-; BBA2h. Move, E1E8h, and incoming_call are cleared. busy is set, the frame becomes 0Ch, the timer becomes 20h, clear_pages_04 and stub_93 run, and the state increments.
+; BBA2h. Move, corner_mark_on, and incoming_call are cleared. busy is set, the frame becomes 0Ch, the timer becomes 20h, clear_pages_04 and stub_93 run, and the state increments.
 busy_c:
 	xor a
 	ld (ix+actor.move),a
-	ld (0e1e8h),a
+	ld (corner_mark_on),a
 	ld (incoming_call),a
 	inc a
 	ld (busy),a
@@ -9057,22 +9059,22 @@ arm_5a:
 	ld (ix+actor.timer),05ah
 	call stub_f6
 	jr st_bdf
-; BE3Bh. The timer counts down. At 0, call_mark_arm_04 runs with A of 0, stub_05 and stub_81 run, the timer becomes 20h, and the state increments.
+; BE3Bh. The timer counts down. At 0, corner_mark_start_04 runs with A of 0, stub_05 and stub_81 run, the timer becomes 20h, and the state increments.
 go_81:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
-	call call_mark_arm_04
+	call corner_mark_start_04
 	call stub_05
 	call stub_81
 	ld (ix+actor.timer),020h
 	jr st_bdf
-; BE4Fh. call_mark_tick_04 runs. The timer counts down. At 0, call_mark_stop_04 runs, script_call becomes 1, seq_pick runs with A of 2, and the state increments.
+; BE4Fh. corner_mark_tick_04 runs. The timer counts down. At 0, corner_mark_stop_04 runs, script_call becomes 1, seq_pick runs with A of 2, and the state increments.
 go_250:
-	call call_mark_tick_04
+	call corner_mark_tick_04
 	dec (ix+actor.timer)
 	ret nz
-	call call_mark_stop_04
+	call corner_mark_stop_04
 	ld a,001h
 	ld (script_call),a
 	inc a

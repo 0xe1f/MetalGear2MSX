@@ -127,7 +127,7 @@ floor_8a:
 clr_8f:
 	xor a
 	jp arm_call_0b
-; A0D7h. Counts landing_wait down. At 22h, A is cleared and arm_call_0b starts the call mark. Above that it returns. A remaining count steps the mark through tick_call_0b, which plays sfx_call. At 0 it advances landing_step and stop_call_0b clears the mark.
+; A0D7h. Counts landing_wait down. At 22h, A is cleared and arm_call_0b starts the call mark. Above that it returns. A remaining count steps the mark through call_mark_blink_0b, which plays sfx_call. At 0 it advances landing_step and stop_call_0b clears the mark.
 tick_22:
 	ld hl,landing_wait
 	dec (hl)
@@ -137,7 +137,7 @@ tick_22:
 	cp 022h
 	ret nc
 	or a
-	jp nz,tick_call_0b
+	jp nz,call_mark_blink_0b
 	call inc_48
 	jp stop_call_0b
 ; A0EDh. dbg_skip_opening set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets gait_wait to 2, and clears those three. The zone 00 opening took the span_seq path.
@@ -4470,21 +4470,21 @@ pat_e0:
 	ld a,0e0h
 	ld bc,00007h
 	jp fill_with
-; BF0Fh. Builds seven sprites from xy_7, then clips them when E1D2h is in C0h..CFh.
-two_7:
-	call lay_xy
-	jr clip_c0
-; BF14h. Adds E1D2h and E1D3h to the seven xy_7 pairs and writes two sprites for each.
-lay_xy:
-	ld de,xy_7
+; BF0Fh. Draws the hang glider.
+glider_draw:
+	call glider_sprites
+	jr glider_clip
+; BF14h. Seven pairs of sprites at glider_y and glider_x.
+glider_sprites:
+	ld de,glider_sprite_offsets
 	ld hl,sprite_attr+010h
 	exx
 	ld c,00ch
 	exx
 	ld b,007h
-lay_xy_loop:
+glider_sprites_loop:
 	push bc
-	ld a,(0e1d2h)
+	ld a,(glider_y)
 	ld b,a
 	ld a,(de)
 	add a,b
@@ -4492,7 +4492,7 @@ lay_xy_loop:
 	inc de
 	ld (hl),c
 	inc hl
-	ld a,(0e1d3h)
+	ld a,(glider_x)
 	ld b,a
 	ld a,(de)
 	add a,b
@@ -4521,27 +4521,27 @@ lay_xy_loop:
 	inc hl
 	inc hl
 	pop bc
-	djnz lay_xy_loop
+	djnz glider_sprites_loop
 	ret
-xy_7:
+glider_sprite_offsets:
 	defb 000h,010h,000h,020h,010h,000h,010h,010h
 	defb 010h,020h,010h,030h,020h,018h
-clip_c0:
-	ld a,(0e1d2h)
+glider_clip:
+	ld a,(glider_y)
 	cp 0c0h
-	jr c,clip_c0_skip2
-clip_c0_skip:
+	jr c,glider_clip_skip2
+glider_clip_skip:
 	cp 0d0h
-	jr nc,clip_c0_skip2
+	jr nc,glider_clip_skip2
 	ld hl,sprite_attr+010h
 	ld bc,00037h
 	ld a,0e0h
 	jp fill_with
-clip_c0_skip2:
-	call col_43
-	jr band_d2
-; BF78h. Fills six rows of color 0Ch and 43h, then one row of 03h and 4Eh.
-col_43:
+glider_clip_skip2:
+	call glider_colors
+	jr glider_clip_rows
+; BF78h. The colors: six pairs for the glider, one for Snake.
+glider_colors:
 	ld de,sprite_color+041h
 	ld hl,sprite_color+040h
 	ld bc,0060ch
@@ -4565,14 +4565,15 @@ fill_ca:
 	pop bc
 	djnz fill_ca
 	ret
-band_d2:
-	ld a,(0e1d2h)
+; Hides the rows that are past the bottom edge, from Y 90h on.
+glider_clip_rows:
+	ld a,(glider_y)
 	cp 090h
 	ret c
 	cp 0a0h
-	jr c,band_d2_skip2
+	jr c,glider_clip_rows_skip2
 	cp 0b0h
-	jr c,band_d2_skip
+	jr c,glider_clip_rows_skip
 	cp 0c0h
 	ret nc
 	ld hl,sprite_color+080h
@@ -4580,19 +4581,19 @@ band_d2:
 	call fill_byte
 	ld hl,sprite_color+040h
 	ld c,004h
-	jr band_d2_skip3
-band_d2_skip:
+	jr glider_clip_rows_skip3
+glider_clip_rows_skip:
 	ld hl,sprite_color+0100h
 	ld bc,0001fh
 	call fill_byte
 	ld hl,sprite_color+080h
 	ld c,008h
-	jr band_d2_skip3
-band_d2_skip2:
+	jr glider_clip_rows_skip3
+glider_clip_rows_skip2:
 	ld hl,sprite_color+0100h
 	ld c,002h
-band_d2_skip3:
-	ld a,(0e1d2h)
+glider_clip_rows_skip3:
+	ld a,(glider_y)
 	and 00fh
 	or a
 	ret z
@@ -4600,7 +4601,7 @@ band_d2_skip3:
 	ld a,010h
 	sub b
 	call add_hl_a
-band_d2_loop:
+glider_clip_rows_loop:
 	push hl
 	push bc
 band_d2_loop2:
@@ -4612,7 +4613,7 @@ band_d2_loop2:
 	ld de,00010h
 	add hl,de
 	dec c
-	jr nz,band_d2_loop
+	jr nz,glider_clip_rows_loop
 	ret
 ; BFF5h. Bank tail: the same bytes end bank 0D (game-notes "Bank tails").
 tail_bff5:

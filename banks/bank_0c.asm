@@ -1804,7 +1804,7 @@ al_go:
 	xor a
 al_run:
 	ld (dot_clear),a
-	ld a,(0e1d0h)
+	ld a,(glider_on)
 	and a
 	ret nz
 	ld a,(frame_done)

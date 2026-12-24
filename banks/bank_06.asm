@@ -1566,7 +1566,7 @@ can_go_skip2:
 	ld a,(pickup_box_on)
 	or a
 	ret nz
-	ld a,(0e1d0h)
+	ld a,(glider_on)
 	or a
 	ret nz
 	ld a,(cutscene_on)

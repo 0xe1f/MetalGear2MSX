@@ -441,9 +441,9 @@ Bank `0D` also holds the mode 1 intro. `intro_run` (`8000h`) dispatches `intro_s
 
 - Bank `0A` at `A000h` (named from `B002h` to `BFFFh`; 82 `lXXXXh` labels remain below `AE16h`).
 - `wind_*` is the wind. The account is under "The wind and the gas grenade".
-- `path_*` is a sprite that walks a zig-zag through `E1D8h` steps (`jt_path`, `walk_x_*` / `walk_y_*` move `E1DAh` / `E1DBh` one pixel until a limit). Its three slots at `D6B4h`, `D6B8h` and `D6BCh` are the equipment records for ids `20h`–`22h`, tested against the pairs at `menu_pos_ration1` (`CA7Eh`)–`menu_pos_ration3` (`CA82h`).
+- `loose_snake_*` is the snake from the snake egg. The account is under "The loose snake".
 - `collapse_*` runs two 8-byte slots at `E070h` / `E078h` that `collapse_init` fills from `collapse_list`.
-- `burst_*` is a two-point sprite burst on `E1F8h`.
+- `burst_*` is the explosion on the bridge that throws Natasha: two blasts that take turns around `burst_y` / `burst_x`.
 - `area_flags` sets the "place" story flags per `pager_index` and `screen_id` (`area_flags_NN` is pager `NN`, `area_flags_clear` clears them first).
 - `scroll_actor_run` is an `IX` actor with 13 steps (`jt_scroll`) that moves `ix+3` and the R#23 offset `split_scroll` (`D8A5h`) together.
 - `blast_*` draws up to 8 sprites from `blast_list_0`–`3`.
@@ -458,7 +458,7 @@ Bank `0D` also holds the mode 1 intro. `intro_run` (`8000h`) dispatches `intro_s
 - Items `20h`–`22h` are heals: `heal_use` from the menu, `heal_auto` when `player_health` reaches 0.
 - `roadblock_load` copies one of six `roadblock_lists` (Zanzibar B1, tower floor 20, tower floor 30, the prison escape, the tower stairs, and tower rear `gfx_id` `31h`) into the 16 slots of `0Ch` bytes at `roadblock_slots`; `roadblock_show` draws the lines and `roadblock_hit` pushes the player out and counts hits until a line breaks.
 - Which screen each line crosses is in the Roadblocks section.
-- `cycle_start` / `cycle_save` / `cycle_tick` run on pager `0Ah` screen `0Eh` only: they save and clear the 8 map cells at `DE70h` and cycle the colour of three lines drawn with `line_x`.
+- `laser_fence_*` is the fence on tower rear screen `0Eh`. The account is under "The laser fence".
 - `bcd_draw` shows three BCD digits with 8 by 16 glyphs from page 3 (Y `68h`).
 
 Bank `10` at `4000h` is the sound driver (confirmed by the code: AY-3-8910 writes through ports `A0h`/`A1h`, SCC writes at `9800h`/`9880h`). Entries: `entry_reset` (`4000h`), `entry_play` (`4003h`, A = song id) and `entry_tick` (`4006h`, once a frame). Songs are found in `song_table` at `65A9h` (bank `11h`); the header is a type byte (`10h` SCC 1 only, `30h` PSG C and SCC 1, `CFh` six channels, otherwise eight), the priority and one stream pointer per channel. `song_banks` gives the bank to put at `A000h` for ids `6Ah` and up. Ids `F0h`–`FBh` are control codes (`F4h`, `F6h`–`F9h` start a fade by a group of channels, `F1h`/`F2h` unstash/stash the SCC 1 channel and play song 6 over it, `FAh`/`FBh` pause/resume). The eight channel records of `40h` bytes at `C400h`–`C5C0h` are `STRUCT chan` in `ix.inc` (PSG A, B, C, then SCC 1 to 5); `C644h` is the channel bit. A stream byte is a note (high nibble note `0`–`0Bh` from `note_periods`, a rest from `0Ch`; low nibble length times `tempo`), `FFh` ends the channel (`chan_end` sets the song-over flags `C690h`–`C696h`, `CB58h`, `C68Eh` that the game polls), and `D0h`–`FEh` are the 47 commands of `jt_cmd` (`cmd_*`: octave, tempo, volume, slides, volume envelopes at `6430h`, ADSR, pitch envelopes at `6475h`, hardware envelope, noise, SCC waves from `wave_ptrs`, repeat, call, jump, mode). `cmd_event_d7d1` sets `story_tap_heard` for the game. Rhythm notes (`mode` bits 2–4) run the drum streams of `drum_tab_a`–`d`. `sound_tick` runs `chan_tick` on each channel, then `tick_output` writes the PSG (`psg_*`) and SCC (`scc_scan`, `scc_flush`, `scc_waves`, shadow registers at `C64Dh`). `wave_00`–`wave_38` are the SCC waveforms; waves from `38h` on continue in bank `11h`. Several `chan` fields (`field_22`–`field_2e`) are shared by the table envelope and the ADSR; the names `adsr_*`, `venv_*`, the `fade_*` groups and the `cmd_morph_*` bits are from reading the code and should be confirmed by a trace.
@@ -626,9 +626,21 @@ Leaving the room is `leave_anthem`. `anthem_phase` of 2, the fade before the ant
 
 `wind_dir` (`CA61h`) is where the wind blows: 1 north, 2 south, 3 west, 4 east. `wind_select` picks how it behaves on each new screen from `wind_rooms`. Most screens start with north and `wind_random` picks a new direction every `F0h` frames. A few always have south.
 
-The smoke of the cigarettes drifts with it, and that is how the player reads it. The terrace of Tower floor 20 (zone `0Dh` screen `05h`) has its own script: south for `FFh` frames, then north for good. After that, equipping the cigarettes sets `wind_known`, and `up_9` lets the hang glider take off only with that byte set and the wind north. So the glider does not fly without the cigarettes.
+The smoke of the cigarettes drifts with it, and that is how the player reads it. The terrace of Tower floor 20 (zone `0Dh` screen `05h`) has its own script: south for `FFh` frames, then north for good. After that, equipping the cigarettes sets `wind_known`, and `glider_take_off` lets the hang glider take off only with that byte set and the wind north. So the glider does not fly without the cigarettes.
 
 A gas grenade (`weapon_gas`) leaves a cloud where it bursts (`gas_cloud_y`, `gas_cloud_x`). The edge of the gas (`gas_plume_y`, `gas_plume_x`) blows 4 pixels a frame downwind, and the hit box is a band across the whole screen at that edge. The gas mask protects Snake. The wind does not change until the gas is off the screen. In a trace the wind was 3 and the edge went from X 82 to the left border, with Y fixed.
+
+### The flight
+
+`glider_*` (bank `09`) flies him up the Tower's rear, swaying, screen after screen to screen `07h`, then down to the left past the lower edge. The glider's record is empty after that. In a trace of screen `07h`, `glider_y` went from `C4h` to `78h` and back down to `C1h`.
+
+## The laser fence
+
+Three beams close the gap in the wall on tower rear screen `0Eh`. The eight map cells between the posts are blocked while `laser_fence_on` is 1, and the beams change color every frame. The switch is on the wall of the hut behind the fence (`laser_fence_switch`): a punch there turns it off, or on again. From outside, the guard has to do it. `laser_guard_owl` waits for the owl egg to hoot (`owl_egg_state` 5). He takes it for night and switches the fence off. A child explains why (`text_8366`): at night the place makes its own power, and the fence goes out. The map load turns it on again whenever Snake enters the zone.
+
+## The loose snake
+
+When the snake egg hatches, `loose_snake_step` is set. With the menu closed, one of each kind of ration is gone every `80h` frames. With the equipment menu open the snake can be seen: it crawls down and up the columns and back, and stops for `30h` frames to eat a ration it meets. With the cursor on the egg, pressing a trigger as the snake passes over it throws it out. A trace with its bytes and two B1 rations set by hand showed its way, and the rations going from 2 to 0 in two bites.
 
 ## Hollow walls
 
@@ -844,7 +856,8 @@ The stem comes from the callers. Two callers that are not the same event keep th
 | `48h` | `sfx_damage_low` | `kind_c` when a hit leaves `hits` at or above the line: `18h` for kinds 6, 8, and `0Ah`, otherwise 8. `unpack_fr` flashes palette `07h`, white in the common field palettes. `arm_16` and `heli_stinger_hit` play it on every non-final count of `bosses+actor.hits` (`D810h`), with no line. `heli_stinger_hit` is a kind-1 actor at `bosses` (`D800h`) hit by the kind-5 actor at `shots` (`CB80h`). A killing hit plays neither. The branch tests remaining hits, so `boss_hit` does not fit. A spawn below kind `10h` stores 3 hits and never reaches this side. |
 | `4Dh` | `sfx_recover` | `heal_use` when a ration is eaten, and `bar_kind` when the kill raises rank. |
 | `4Eh` | `sfx_damage_high` | `kind_c` when a hit leaves `hits` above 0 and below the `48h` line. `unpack_fr` flashes palette `0Ah`, red in the common field palettes. A spawn below kind `10h` stores 3 hits, under both lines, so those hits take this. A killing hit plays neither. |
-| `4Fh` | `stub_4f` | `count_e1b`, one phase of the animation `gas_room_start` starts with the hazard meter. `tick_meter` counts `player_oxygen` down with no sound. |
+| `4Fh` | `sfx_gas_mark` | `gas_mark_blink`, on one phase of the blinking GAS sign. `tick_meter` counts `player_oxygen` down with no sound. |
+| `5Bh` | `sfx_glider_land` | `glider_descend`, when the hang glider comes down. |
 | `50h` | `stub_50` | `b02_wait` when that actor's wait ends on the player's cell. The crouch is `12h`. |
 | `53h` | `sfx_sinking` | Sinking. `class_tile` on the Zanzibar rear swamp (screens `02h`, `03h`, `08h`, the low right of `04h`, and part of `09h`) while the tile is `01h`–`03h`, `06h`–`0Fh`, or `17h`–`2Ah`. `expose` at least `11h` becomes `10h` and the song plays; every eighth tick counts it down and plays it again. At 0 the death is `bgm_death`. `inch_1` plays it every frame of handler `13h`, which `sink_step` enters from a box on prison B3 screens `05h`, `07h`, and `09h`, prison B1 screen `04h`, or `gfx_id` `38h` screen 1, when the player is in the box without the B1 ration, or with it while `frozen`. `clear_kind` plays it once when kind 8 is in that box. |
 | `5Ch` | `sfx_refuse` | Every refusal: the weapon and equipment menu vetoes, `use_refused_sound`, a placement with no free slot or `weapon_used` (`D752h`) clear, `pan_go` at its limit, `test_held`, and `use_remote`, `use_mouse` and `use_gas` on screen `08h`. |

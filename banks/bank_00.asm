@@ -2724,12 +2724,12 @@ reload_gfx:
 	call load_gfx
 	jp after_123_a000_09
 ; Unpack the graphics for this pager_index and screen_id.
-; Returns when E1D0h or discard_mode is nonzero.
+; Returns when glider_on or discard_mode is nonzero.
 ; The list at 6000h + pager_index is pairs of screen id and stream index,
 ; ended by FFh. No match uses stream 1. The low byte unpacks to FA00h.
 ; A nonzero high byte unpacks a second stream to FF80h.
 load_gfx:
-	ld a,(0e1d0h)
+	ld a,(glider_on)
 	or a
 	ret nz
 	ld a,(discard_mode)
@@ -3580,7 +3580,7 @@ rebuild_store:
 	call bank_04_05.hit_ce
 	call after_123_a000_0a
 	call bank_0a.roadblock_show
-	call bank_0a.cycle_save
+	call bank_0a.laser_fence_save
 	jp page_123
 ; Clamp pos_y and pos_x. Store dir at entry_dir_kept.
 ; came_by_door clear uses entry_pos and entry_dir. Any other value uses room_entry_pos and room_entry_dir.
@@ -4546,7 +4546,7 @@ pager_arm_skip3:
 	call bank_0c.load_mines
 	call after_123_a000_0a
 	call bank_0a.roadblock_load
-	call bank_0a.cycle_start
+	call bank_0a.laser_fence_start
 	call page_pair_04_0c
 	call bank_0c.load_spawns
 	call bosses_load_far
@@ -5120,7 +5120,7 @@ redraw_go:
 	call bank_0e.camera_blit                    ; camera_blit
 	call after_123_a000_0a
 	call bank_0a.roadblock_show
-	call bank_0a.cycle_save
+	call bank_0a.laser_fence_save
 	call bank_0a.collapse_restore
 	ld hl,vram_page
 	ld a,(hl)

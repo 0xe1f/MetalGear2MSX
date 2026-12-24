@@ -613,7 +613,7 @@ home_cell1:          equ 0xCA71
 tile_set_shift:      equ 0xCA75  ; tile_src: bit 7-n set takes tile set n from 20h lines higher
 snake_egg_state:     equ 0xCA7B  ; 0 none, 1 and 2 waiting, 3 hatched
 snake_egg_wait:      equ 0xCA7C  ; word, frames to the next state
-menu_pos_ration1:    equ 0xCA7E  ; Y, X of the B1 ration on the equipment menu. path_near tests the loose snake against it
+menu_pos_ration1:    equ 0xCA7E  ; Y, X of the B1 ration on the equipment menu. loose_snake_near tests the loose snake against it
 menu_pos_ration2:    equ 0xCA80
 menu_pos_ration3:    equ 0xCA82
 menu_pos_snake_egg:  equ 0xCA84
@@ -962,3 +962,29 @@ gas_cloud_x:         equ 0xDFFC
 gas_plume_y:         equ 0xDFFD  ; the edge of the gas, blown 4 pixels a frame by wind_dir
 gas_plume_x:         equ 0xDFFE
 wind_known:          equ 0xE1D5  ; Snake has smoked on the Tower floor 20 terrace since the wind turned north: the hang glider can take off
+
+; The E1xxh page: the laser fence, the hang glider, the loose snake, the corner sign and the explosion.
+laser_fence_on:      equ 0xE1C0  ; tower rear screen 0Eh: 1 on, 2 being switched off
+laser_fence_color:   equ 0xE1C1  ; 1 to 0Eh, a new one each frame
+laser_fence_cells:   equ 0xE1C8  ; 8 bytes: the map cells the fence closes, as they were
+glider_on:           equ 0xE1D0  ; Snake is flying from the Tower with the hang glider
+glider_step:         equ 0xE1D1  ; 0 up through the screens, 1 up screen 7, 2 down to the left, 3 landed
+glider_y:            equ 0xE1D2
+glider_x:            equ 0xE1D3
+loose_snake_step:    equ 0xE1D8  ; the hatched snake in the equipment menu: 0 none, else 1 to 11h, the leg of its way
+loose_snake_wait:    equ 0xE1D9  ; frames: 80h to the next ration with the menu closed, 30h for a bite with it open
+loose_snake_y:       equ 0xE1DA
+loose_snake_x:       equ 0xE1DB
+loose_snake_eating:  equ 0xE1DC  ; 1 while it eats a ration in the menu
+corner_mark_on:      equ 0xE1E8  ; the blinking sign at the top right
+corner_mark_kind:    equ 0xE1E9  ; 0 CALL, 1 GAS
+corner_mark_blink:   equ 0xE1EA  ; counts down, its bits show and hide the sign
+corner_mark_left:    equ 0xE1EB  ; 0Eh times the CALL sign still shows. GAS does not count
+burst_on:            equ 0xE1F8  ; the explosion that kills Natasha
+burst_frame:         equ 0xE1F9  ; 0 to 3
+burst_wait:          equ 0xE1FA  ; frames to the next, from 4
+burst_place:         equ 0xE1FB  ; 0 to 4, where the two blasts are now. 5 ends
+burst_a_y:           equ 0xE1FC  ; the first blast
+burst_a_x:           equ 0xE1FD
+burst_b_y:           equ 0xE1FE  ; the second, two frames behind
+burst_b_x:           equ 0xE1FF

@@ -118,7 +118,7 @@ wind_script_turn:
 	ld (hl),001h
 	ret
 ; A0B0h. It counts as known only once the cigarettes are equipped: their smoke shows it.
-; up_9 needs that for the glider.
+; glider_take_off needs that for the glider.
 wind_script_cigarette:
 	ld a,(equipped_item)
 	dec a                         ; cigarettes
@@ -295,7 +295,7 @@ timer_7b_start:
 	ld hl,story_flags+(story_has_snake_egg>>3)
 	set 7-(story_has_snake_egg&7),(hl)
 	ret
-; A1D2h. Returns when snake_egg_state is 0 or 3. State 1 counts the word snake_egg_wait down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to path_begin.
+; A1D2h. Returns when snake_egg_state is 0 or 3. State 1 counts the word snake_egg_wait down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to loose_snake_start.
 timer_7b_tick:
 	ld a,(snake_egg_state)
 	or a
@@ -313,7 +313,7 @@ timer_7b_tick:
 	ld hl,snake_egg_state
 	inc (hl)
 	call icon_0e_draw
-	jr path_begin
+	jr loose_snake_start
 timer_7b_wait_2:
 	ld hl,(snake_egg_wait)
 	dec hl
@@ -354,9 +354,10 @@ icon_0e_blit:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; A234h. Stores 1 at E1D8h, 80h at E1D9h and 18h at E1DAh and E1DBh. Sets story_snake_hatched and clears story_snake_egg_whole.
-path_begin:
-	ld hl,0e1d8h
+; A234h. The snake egg hatches in the backpack: the snake starts at the top left of the
+; equipment menu, and takes a ration every 80h frames from now on.
+loose_snake_start:
+	ld hl,loose_snake_step
 	ld (hl),001h
 	inc hl
 	ld (hl),080h
@@ -369,28 +370,29 @@ path_begin:
 	ld hl,story_flags+(story_snake_egg_whole>>3)
 	res 7-(story_snake_egg_whole&7),(hl)
 	ret
-; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when equipped_item equals the id, falls into hud_equip_erase.
-path_slots:
-	ld a,(0e1d8h)
+; A24Dh. With the menu closed. Counts down from 80h, and in the last three frames the
+; snake eats one of each kind of ration, B1 to B3.
+loose_snake_eats_unseen:
+	ld a,(loose_snake_step)
 	or a
 	ret z
-	ld hl,0e1d9h
+	ld hl,loose_snake_wait
 	dec (hl)
-	jr z,path_slots_reset
+	jr z,loose_snake_slots_reset
 	ld a,(hl)
 	ld hl,0d6bch
 	ld b,022h
 	dec a
-	jr z,path_slot_take
+	jr z,loose_snake_slot_take
 	ld hl,0d6b8h
 	dec b
 	dec a
-	jr z,path_slot_take
+	jr z,loose_snake_slot_take
 	ld hl,0d6b4h
 	dec b
 	dec a
 	ret nz
-path_slot_take:
+loose_snake_slot_take:
 	ld a,(hl)
 	or a
 	ret z
@@ -412,154 +414,157 @@ path_slot_take:
 hud_equip_erase:
 	ld hl,0d8a4h
 	jp hud_slot_clear
-path_slots_reset:
+loose_snake_slots_reset:
 	ld (hl),080h
 	ret
-; A28Fh. Returns when E1D8h is 0. Calls path_step and path_check, then jumps to path_draw.
-path_run:
-	ld a,(0e1d8h)
+; A28Fh. With the equipment menu open: moves the snake, looks at what it meets and draws
+; it.
+loose_snake_tick:
+	ld a,(loose_snake_step)
 	or a
 	ret z
-	call path_step
-	call path_check
-	jp path_draw
-; A29Dh. When E1DCh is set it counts E1D9h down and clears E1DCh at 0, and does not return until then. Dispatches E1D8h minus 1 through jt_path.
-path_step:
-	ld a,(0e1dch)
+	call loose_snake_move
+	call loose_snake_meets
+	jp loose_snake_draw
+; A29Dh. One pixel along its way, or a frame of a bite. jt_loose_snake has the way: down
+; and up the columns of the menu, to the right, then back.
+loose_snake_move:
+	ld a,(loose_snake_eating)
 	or a
-	jr z,path_step_dispatch
-	ld hl,0e1d9h
+	jr z,loose_snake_move_go
+	ld hl,loose_snake_wait
 	dec (hl)
 	ret nz
 	xor a
-	ld (0e1dch),a
-path_step_dispatch:
-	ld a,(0e1d8h)
+	ld (loose_snake_eating),a
+loose_snake_move_go:
+	ld a,(loose_snake_step)
 	dec a
 	call dispatch_a
 
-jt_path_start:
-	defw walk_x_inc_78
-	defw walk_y_inc_38
-	defw walk_x_dec_18
-	defw walk_y_inc_58
-	defw walk_x_inc_78
-	defw walk_y_inc_78
-	defw walk_x_dec_18
-	defw walk_y_inc_98
-	defw walk_x_inc_78
-	defw walk_y_dec_78
-	defw walk_x_dec_18
-	defw walk_y_dec_58
-	defw walk_x_inc_78
-	defw walk_y_dec_38
-	defw walk_x_dec_18
-	defw walk_y_dec_18
-	defw path_restart
-jt_path_end:
-; A2D5h. Sets E1D8h to 1.
-path_restart:
-	ld hl,0e1d8h
+jt_loose_snake_start:
+	defw loose_snake_down_78
+	defw loose_snake_right_38
+	defw loose_snake_up_18
+	defw loose_snake_right_58
+	defw loose_snake_down_78
+	defw loose_snake_right_78
+	defw loose_snake_up_18
+	defw loose_snake_right_98
+	defw loose_snake_down_78
+	defw loose_snake_left_78
+	defw loose_snake_up_18
+	defw loose_snake_left_58
+	defw loose_snake_down_78
+	defw loose_snake_left_38
+	defw loose_snake_up_18
+	defw loose_snake_left_18
+	defw loose_snake_restart
+jt_loose_snake_end:
+; A2D5h. Back to the first leg.
+loose_snake_restart:
+	ld hl,loose_snake_step
 	ld (hl),001h
 	ret
-; A2DBh. Adds 1 to X at E1DAh until it is 78h, then adds 1 to E1D8h.
-walk_x_inc_78:
+; A2DBh. Down to Y 78h, then the next leg.
+loose_snake_down_78:
 	ld bc,00178h
-	jr walk_x_apply
-; A2E0h. Adds FFh to X at E1DAh until it is 18h, then adds 1 to E1D8h.
-walk_x_dec_18:
+	jr loose_snake_move_y
+; A2E0h. Up to Y 18h.
+loose_snake_up_18:
 	ld bc,0ff18h
-walk_x_apply:
-	ld hl,0e1dah
-	jr walk_apply
-; A2E8h. Adds 1 to Y at E1DBh until it is 38h, then adds 1 to E1D8h.
-walk_y_inc_38:
+loose_snake_move_y:
+	ld hl,loose_snake_y
+	jr loose_snake_move_add
+; A2E8h. Right to X 38h, the next column.
+loose_snake_right_38:
 	ld bc,00138h
-	jr walk_y_apply
-; A2EDh. Adds 1 to Y at E1DBh until it is 58h, then adds 1 to E1D8h.
-walk_y_inc_58:
+	jr loose_snake_move_x
+; A2EDh. Right to X 58h.
+loose_snake_right_58:
 	ld bc,00158h
-	jr walk_y_apply
-; A2F2h. Adds 1 to Y at E1DBh until it is 78h, then adds 1 to E1D8h.
-walk_y_inc_78:
+	jr loose_snake_move_x
+; A2F2h. Right to X 78h.
+loose_snake_right_78:
 	ld bc,00178h
-	jr walk_y_apply
-; A2F7h. Adds 1 to Y at E1DBh until it is 98h, then adds 1 to E1D8h.
-walk_y_inc_98:
+	jr loose_snake_move_x
+; A2F7h. Right to X 98h.
+loose_snake_right_98:
 	ld bc,00198h
-	jr walk_y_apply
-; A2FCh. Adds FFh to Y at E1DBh until it is 78h, then adds 1 to E1D8h.
-walk_y_dec_78:
+	jr loose_snake_move_x
+; A2FCh. Left to X 78h, on the way back.
+loose_snake_left_78:
 	ld bc,0ff78h
-	jr walk_y_apply
-; A301h. Adds FFh to Y at E1DBh until it is 58h, then adds 1 to E1D8h.
-walk_y_dec_58:
+	jr loose_snake_move_x
+; A301h. Left to X 58h.
+loose_snake_left_58:
 	ld bc,0ff58h
-	jr walk_y_apply
-; A306h. Adds FFh to Y at E1DBh until it is 38h, then adds 1 to E1D8h.
-walk_y_dec_38:
+	jr loose_snake_move_x
+; A306h. Left to X 38h.
+loose_snake_left_38:
 	ld bc,0ff38h
-	jr walk_y_apply
-; A30Bh. Adds FFh to Y at E1DBh until it is 18h, then adds 1 to E1D8h.
-walk_y_dec_18:
+	jr loose_snake_move_x
+; A30Bh. Left to X 18h.
+loose_snake_left_18:
 	ld bc,0ff18h
-walk_y_apply:
-	ld hl,0e1dbh
-walk_apply:
+loose_snake_move_x:
+	ld hl,loose_snake_x
+loose_snake_move_add:
 	ld a,(hl)
 	add a,b
 	ld (hl),a
 	cp c
 	ret nz
-	ld hl,0e1d8h
+	ld hl,loose_snake_step
 	inc (hl)
 	ret
-; A31Bh. Returns when E1D8h is 0. Calls path_sprite, then fills the colour rows at DA00h with 0Dh and DA10h with 4Eh.
-path_draw:
-	ld a,(0e1d8h)
+; A31Bh. Draws the snake and its colors.
+loose_snake_draw:
+	ld a,(loose_snake_step)
 	or a
 	ret z
-	call path_sprite
-	jr path_colors
-; A325h. Builds the sprite at DC00h at X E1DAh, Y E1DBh. C is 0 when bit 2 of tick is set, else 8, plus 10h from E1D8h of 9. While E1DCh is set Y is offset by +2 or -2 from bit 2 of E1D9h.
-path_sprite:
+	call loose_snake_sprite
+	jr loose_snake_colors
+; A325h. Two frames by bit 2 of tick, two others on the way back to the left. While it
+; eats it shakes 2 pixels to each side.
+loose_snake_sprite:
 	ld a,(tick)
 	ld c,000h
 	rra
 	rra
 	rra
-	jr c,path_sprite_frame
+	jr c,loose_snake_sprite_frame
 	ld c,008h
-path_sprite_frame:
-	ld a,(0e1d8h)
+loose_snake_sprite_frame:
+	ld a,(loose_snake_step)
 	cp 009h
-	jr c,path_sprite_pos
+	jr c,loose_snake_sprite_pos
 	ld a,c
 	add a,010h
 	ld c,a
-path_sprite_pos:
-	ld a,(0e1dbh)
+loose_snake_sprite_pos:
+	ld a,(loose_snake_x)
 	ld d,a
-	ld a,(0e1dah)
+	ld a,(loose_snake_y)
 	ld e,a
-	ld a,(0e1dch)
+	ld a,(loose_snake_eating)
 	or a
-	jr z,path_sprite_put
-	ld a,(0e1d9h)
+	jr z,loose_snake_sprite_put
+	ld a,(loose_snake_wait)
 	rra
 	rra
 	rra
 	ld a,002h
-	jr c,path_sprite_bob
+	jr c,loose_snake_sprite_bob
 	ld a,0feh
-path_sprite_bob:
+loose_snake_sprite_bob:
 	add a,d
 	ld d,a
-path_sprite_put:
+loose_snake_sprite_put:
 	ld hl,sprite_attr
 	call put_sprite
 	jp put_edc
-path_colors:
+loose_snake_colors:
 	ld hl,sprite_color
 	ld bc,0000fh
 	ld a,00dh
@@ -569,14 +574,16 @@ path_colors:
 	ld bc,0000fh
 	ld a,04eh
 	jp fill_with
-; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at menu_pos_snake_egg. On a hit it clears snake_egg_state, E1D8h and D66Ch to D66Eh, sets story_snake_gone, clears story_snake_loose, clears the 10h block at menu_pos_snake_egg with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to hud_equip_erase.
-path_check:
-	ld a,(0e1dch)
+; A376h. A ration in its way is eaten. With the cursor on the egg, a trigger throws the
+; snake out when it passes there: the egg is gone from the menu and from the records,
+; and story_snake_gone is set.
+loose_snake_meets:
+	ld a,(loose_snake_eating)
 	or a
 	ret nz
-	call path_slot_20
-	call path_slot_21
-	call path_slot_22
+	call loose_snake_slot_20
+	call loose_snake_slot_21
+	call loose_snake_slot_22
 	ld a,(menu_item)
 	cp 00eh
 	ret nz
@@ -584,11 +591,11 @@ path_check:
 	and 030h
 	ret z
 	ld hl,menu_pos_snake_egg
-	call path_near
+	call loose_snake_near
 	ret nc
 	xor a
 	ld (snake_egg_state),a
-	ld (0e1d8h),a
+	ld (loose_snake_step),a
 	ld hl,0d66ch
 	ld (hl),a
 	inc hl
@@ -613,47 +620,49 @@ path_check:
 	ld bc,0000fh
 	call fill_with
 	jp hud_equip_erase
-; A3D4h. HL points at a (X, Y) pair. Carry when E1DBh equals Y and E1DAh is from X-8 up to X+17h.
-path_near:
+; A3D4h. HL is a (Y, X) pair in the menu. Carry when the snake is in that column, from 8
+; above to 17h below.
+loose_snake_near:
 	inc hl
-	ld a,(0e1dbh)
+	ld a,(loose_snake_x)
 	cp (hl)
-	jr nz,path_miss
+	jr nz,loose_snake_miss
 	dec hl
 	ld a,(hl)
 	sub 008h
 	ld b,a
-	ld a,(0e1dah)
+	ld a,(loose_snake_y)
 	cp b
-	jr c,path_miss
+	jr c,loose_snake_miss
 	ld a,b
 	add a,020h
 	ld b,a
-	ld a,(0e1dah)
+	ld a,(loose_snake_y)
 	cp b
 	ret c
-path_miss:
+loose_snake_miss:
 	and a
 	ret
-; A3F1h. HL points at a (X, Y) pair. Carry when E1DAh equals X and E1DBh equals Y.
-path_at:
+; A3F1h. Carry when the snake is exactly at the (Y, X) pair at HL.
+loose_snake_at:
 	inc hl
-	ld a,(0e1dbh)
+	ld a,(loose_snake_x)
 	cp (hl)
-	jr nz,path_miss
+	jr nz,loose_snake_miss
 	dec hl
-	ld a,(0e1dah)
+	ld a,(loose_snake_y)
 	cp (hl)
-	jr nz,path_miss
+	jr nz,loose_snake_miss
 	scf
 	ret
 ; A401h. Checks the slot at D6B4h (id 20h) against the pair at menu_pos_ration1.
-path_slot_20:
+loose_snake_slot_20:
 	ld hl,menu_pos_ration1
 	ld de,0d6b4h
 	ld b,020h
-; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at scratch+5 and HL at scratch+1 and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and caption_reset, and runs hud_equip_erase when menu_item is the id.
-path_slot_check:
+; A409h. B is the id of a ration, DE its record and HL its place. When the snake is
+; there it stops for 30h frames and one is gone. The last one also leaves the menu.
+loose_snake_eat:
 	ld a,(de)
 	or a
 	ret z
@@ -661,13 +670,13 @@ path_slot_check:
 	ld (scratch+5),a
 	ld (scratch+1),hl
 	push de
-	call path_at
+	call loose_snake_at
 	pop hl
 	ret nc
 	ld a,001h
-	ld (0e1dch),a
+	ld (loose_snake_eating),a
 	ld a,030h
-	ld (0e1d9h),a
+	ld (loose_snake_wait),a
 	push hl
 	ld a,(scratch+5)
 	call drop_equip_0a
@@ -699,17 +708,17 @@ path_slot_check:
 	ret nz
 	jp hud_equip_erase
 ; A45Dh. Checks the slot at D6B8h (id 21h) against the pair at menu_pos_ration2.
-path_slot_21:
+loose_snake_slot_21:
 	ld hl,menu_pos_ration2
 	ld de,0d6b8h
 	ld b,021h
-	jr path_slot_check
+	jr loose_snake_eat
 ; A467h. Checks the slot at D6BCh (id 22h) against the pair at menu_pos_ration3.
-path_slot_22:
+loose_snake_slot_22:
 	ld hl,menu_pos_ration3
 	ld de,0d6bch
 	ld b,022h
-	jr path_slot_check
+	jr loose_snake_eat
 ; A471h. Calls caption_blank, then jumps to caption_blank_item.
 caption_reset:
 	call caption_blank
@@ -1099,10 +1108,11 @@ flag_2b:
 	ld hl,story_flags+(story_has_spray>>3)
 	set 7-(story_has_spray&7),(hl)
 	jr flag_clr_df4
-; A6A4h. Stores 1 at E1F8h, 0 at E1F9h, 4 at E1FAh and 0 at E1FBh. Stores E and D at E1FCh and E1FDh and E0h at E1FEh and E1FFh. Stores E and D at burst_y and burst_x.
+; A6A4h. The explosion on the bridge starts at DE. Two blasts take turns around that
+; point.
 burst_start:
 	xor a
-	ld hl,0e1f8h
+	ld hl,burst_on
 	ld (hl),001h
 	inc l
 	ld (hl),a
@@ -1127,16 +1137,17 @@ burst_start:
 burst_run:
 	call burst_step
 	jp burst_draw
-; A6C8h. Returns when E1F8h is 0. Counts E1FAh down and reloads 4. Each reload adds 1 to E1F9h. At 2 it fills E1FEh from burst_offsets_b. At 4 it clears E1F9h, adds 1 to E1FBh, ends at 6 and otherwise fills E1FCh from burst_offsets_a. Each point is burst_y and burst_x plus the offset word picked by E1FBh; at 5 it is E0h.
+; A6C8h. Every 4 frames the next frame. The first blast moves on at frame 0 and the
+; second at frame 2, each to five places. Then it ends.
 burst_step:
-	ld a,(0e1f8h)
+	ld a,(burst_on)
 	or a
 	ret z
-	ld hl,0e1fah
+	ld hl,burst_wait
 	dec (hl)
 	ret nz
 	ld (hl),004h
-	ld hl,0e1f9h
+	ld hl,burst_frame
 	inc (hl)
 	ld a,(hl)
 	cp 002h
@@ -1144,23 +1155,23 @@ burst_step:
 	cp 004h
 	ret c
 	ld (hl),000h
-	ld hl,0e1fbh
+	ld hl,burst_place
 	inc (hl)
 	ld a,(hl)
 	cp 006h
 	jr z,burst_off
 	ld hl,burst_offsets_a
-	ld de,0e1fch
+	ld de,burst_a_y
 	jr burst_point_store
 burst_off:
 	xor a
-	ld (0e1f8h),a
+	ld (burst_on),a
 	ret
 burst_b_setup:
 	ld hl,burst_offsets_b
-	ld de,0e1feh
+	ld de,burst_b_y
 burst_point_store:
-	ld a,(0e1fbh)
+	ld a,(burst_place)
 	cp 005h
 	jr z,burst_hide
 	call lookup_word
@@ -1178,44 +1189,44 @@ burst_hide:
 	inc de
 	ld (de),a
 	ret
-; A71Ah. Five (Y, X) offset words added to the burst point burst_y/burst_x for E1FCh/E1FDh by E1FBh.
+; A71Ah. The (Y, X) offsets of the first blast.
 burst_offsets_a:
 	defw 00000h,01008h,0f018h,0f810h,01008h
-; A724h. Five (Y, X) offset words for E1FEh/E1FFh.
+; A724h. The (Y, X) offsets of the second blast.
 burst_offsets_b:
 	defw 018f8h,0f0f0h,00400h,00815h,0f008h
-; A72Eh. Fills DC28h to DC5Fh with E0h. When E1F8h is set it calls burst_sprites and burst_colors.
+; A72Eh. Hides the explosion's sprites, then draws both blasts if it is on.
 burst_draw:
 	ld de,sprite_attr+029h
 	ld hl,sprite_attr+028h
 	ld (hl),0e0h
 	ld bc,00037h
 	ldir
-	ld a,(0e1f8h)
+	ld a,(burst_on)
 	or a
 	ret z
 	call burst_sprites
 	call burst_colors
 	ret
-; A747h. Draws the point at E1FCh and E1FDh with burst_points at DC28h, using E1F9h as the frame. Then the point at E1FEh and E1FFh at DC44h with the frame E1F9h plus 2, masked to 3.
+; A747h. The first blast with burst_frame, the second two frames apart from it.
 burst_sprites:
 	ld de,sprite_attr+028h
 	exx
-	ld a,(0e1fch)
+	ld a,(burst_a_y)
 	ld e,a
-	ld a,(0e1fdh)
+	ld a,(burst_a_x)
 	ld d,a
 	exx
-	ld a,(0e1f9h)
+	ld a,(burst_frame)
 	call burst_points
 	ld de,sprite_attr+044h
 	exx
-	ld a,(0e1feh)
+	ld a,(burst_b_y)
 	ld e,a
-	ld a,(0e1ffh)
+	ld a,(burst_b_x)
 	ld d,a
 	exx
-	ld a,(0e1f9h)
+	ld a,(burst_frame)
 	add a,002h
 	and 003h
 ; A76Eh. A selects a list from burst_sprite_ptrs. The first byte is the first pattern. Each (dy, dx) pair added to the point in the shadow registers is stored at DE as a sprite attribute. The pattern goes up by 4 each time. FFh ends.
@@ -1251,9 +1262,9 @@ burst_points_next:
 	inc de
 	inc de
 	jr burst_points_next
-; A793h. Takes a list from burst_color_ptrs by E1F9h and fills a 10h-byte colour row at DAA0h for each byte until FFh.
+; A793h. The colors for this frame.
 burst_colors:
-	ld a,(0e1f9h)
+	ld a,(burst_frame)
 	ld hl,burst_color_ptrs
 	call lookup_word
 	ld b,h
@@ -2288,7 +2299,7 @@ clear_marks:
 	ld hl,marks
 	ld bc,0003fh
 	jp fill_byte
-; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears drawn_weapon, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, path_gfx and upload_sprites_0a, copies cell0 and cell1 to home_cell0 and shows the screen.
+; AF30h. Like weapon_menu_open for the equipment menu. menu_open of 1 jumps to equip_menu_tick. It clears drawn_weapon, calls equip_menu_reset and equip_menu_draw, then equip_count_show, equip_caption, loose_snake_gfx and upload_sprites_0a, copies cell0 and cell1 to home_cell0 and shows the screen.
 equip_menu_open:
 	call bar_tick
 	call discard_check
@@ -2313,7 +2324,7 @@ equip_menu_open:
 	ld (menu_item),a
 	call equip_count_show
 	call equip_caption
-	call path_gfx
+	call loose_snake_gfx
 	call upload_sprites_0a
 	ld hl,(cell0)
 	ld (home_cell0),hl
@@ -2605,9 +2616,9 @@ caption_blank:
 fill_caption_rect:
 	ld a,099h
 	jp hmmv_color
-; B17Dh. Returns when E1D8h is 0. Otherwise jumps to rev_pair.
-path_gfx:
-	ld a,(0e1d8h)
+; B17Dh. Loads the snake's picture for the menu, if it is loose.
+loose_snake_gfx:
+	ld a,(loose_snake_step)
 	and a
 	ret z
 	jp rev_pair
@@ -2651,7 +2662,7 @@ weapon_menu_idle:
 	ld (item7_option),a
 	call option_marker_draw
 	jp sfx_cursor
-; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, clear_anthem_done_0a when menu_item is not 0Dh and anthem_hold is set, discard_marks_equip, equip_menu_input, path_run while menu_done is 0, then upload_sat.
+; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, clear_anthem_done_0a when menu_item is not 0Dh and anthem_hold is set, discard_marks_equip, equip_menu_input, loose_snake_tick while menu_done is 0, then upload_sat.
 equip_menu_tick:
 	call flip_sat_0a
 	ld a,(menu_item)
@@ -2667,7 +2678,7 @@ equip_menu_marks:
 	ld a,(menu_done)
 	or a
 	jr nz,equip_menu_upload
-	call path_run
+	call loose_snake_tick
 equip_menu_upload:
 	jp upload_sat_0a
 ; B204h. Like weapon_menu_input with D 4 and E 6. An F1 to F5 edge confirms at equip_confirm.
@@ -4128,7 +4139,7 @@ discard_erase:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, E1E8h and incoming_call, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
+; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, corner_mark_on and incoming_call, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
 discard_check:
 	ld a,(discard_mode)
 	or a
@@ -4148,33 +4159,34 @@ discard_check_loop:
 	res 7-(story_gear_burning&7),(hl)
 	xor a
 	ld (discard_mode),a
-	ld (0e1e8h),a
+	ld (corner_mark_on),a
 	ld (incoming_call),a
 	ld hl,gear_dropped
 	ld (hl),0ffh
 	call clear_sprites
 	jp clear_pages_0a
-; BC0Fh. Pager 0Ah only. Sets E1C0h and E1C1h to 1.
-cycle_start:
+; BC0Fh. The laser fence is on whenever Snake comes to the Tower's rear.
+laser_fence_start:
 	ld a,(pager_index)
 	cp 00ah
 	ret nz
-	ld hl,0e1c0h
+	ld hl,laser_fence_on
 	ld (hl),001h
 	inc hl
 	ld (hl),001h
 	ret
-; BC1Eh. Pager 0Ah screen 0Eh only, with E1C0h set. Saves the 8 map cells at DE70h to E1C8h and fills them with 80h. Copies the 40h by 18h block at (40h, 68h) to (0, 0) on the other page and draws the three lines in color 0Eh.
-cycle_save:
-	call cycle_room
+; BC1Eh. Puts up the fence on screen 0Eh, if it is on.
+laser_fence_save:
+	call laser_fence_room
 	ret nz
-	ld a,(0e1c0h)
+	ld a,(laser_fence_on)
 	and a
 	ret z
-; BC27h. Entry that skips the checks.
-cycle_save_now:
-	ld hl,0de70h
-	ld de,0e1c8h
+; BC27h. The same with no test. Keeps the 8 map cells between the posts and closes them
+; (80h), keeps the picture under the beams on the other page, and draws the beams.
+laser_fence_save_now:
+	ld hl,cell_map+0170h
+	ld de,laser_fence_cells
 	ld bc,00008h
 	push hl
 	ldir
@@ -4187,52 +4199,53 @@ cycle_save_now:
 	ld bc,04018h
 	call hmmm_to_other
 	ld c,00eh
-	jp cycle_lines
-; BC4Dh. Returns Z for pager 0Ah screen 0Eh.
-cycle_room:
+	jp laser_fence_lines
+; BC4Dh. Z on the fence's screen.
+laser_fence_room:
 	ld a,(pager_index)
 	cp 00ah
 	ret nz
 	ld a,(screen_id)
 	cp 00eh
 	ret
-; BC59h. Pager 0Ah screen 0Eh only. E1C0h of 0 returns. 1 steps E1C1h through 1 to 0Eh and redraws the three lines in that color. Anything above 1 clears E1C0h, restores the map cells at DE70h from E1C8h and copies the block back from the other page.
-cycle_tick:
-	call cycle_room
+; BC59h. Once a frame. On, the beams take the next of 14 colors. At 2 the fence goes
+; out: the cells and the picture come back.
+laser_fence_tick:
+	call laser_fence_room
 	ret nz
-	ld hl,0e1c0h
+	ld hl,laser_fence_on
 	ld a,(hl)
 	cp 001h
 	ret c
-	jr z,cycle_color
+	jr z,laser_fence_cycle
 	ld (hl),000h
-	ld de,0de70h
-	ld hl,0e1c8h
+	ld de,cell_map+0170h
+	ld hl,laser_fence_cells
 	ld bc,00008h
 	ldir
 	ld de,04068h
 	ld hl,00000h
 	ld bc,04018h
 	jp hmmm_from_other
-cycle_color:
+laser_fence_cycle:
 	inc hl
 	ld a,(hl)
 	ld c,a
 	inc a
 	cp 00fh
-	jr c,cycle_color_store
+	jr c,laser_fence_cycle_store
 	ld a,001h
-cycle_color_store:
+laser_fence_cycle_store:
 	ld (hl),a
-; BC8Ah. C is the color. Draws cycle_line at Y 6Ch, 74h and 7Ch.
-cycle_lines:
+; BC8Ah. The three beams in color C, at Y 6Ch, 74h and 7Ch.
+laser_fence_lines:
 	ld l,06ch
-	call cycle_line
+	call laser_fence_line
 	ld l,074h
-	call cycle_line
+	call laser_fence_line
 	ld l,07ch
-; BC96h. L is Y. Draws 40h pixels from X 40h in color C on vram_page with line_x.
-cycle_line:
+; BC96h. One beam: 40h pixels from X 40h at Y L.
+laser_fence_line:
 	ld h,040h
 	ld b,h
 	ld a,(vram_page)

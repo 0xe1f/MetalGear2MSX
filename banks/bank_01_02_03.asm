@@ -1718,7 +1718,7 @@ sfx_gunfire:
 sfx_search_end:
 	ld a,01bh
 	jr stub_jp1
-; 6A64h. Song 1Ch. The call signal. tick_call plays it while draw_call
+; 6A64h. Song 1Ch. The call signal. call_mark_blink plays it while draw_call
 ; is up. tick_22 arms that animation after the crawl. F4 during it
 ; sets incoming_call when opening_on is clear.
 sfx_call:
@@ -2016,8 +2016,8 @@ stub_59:
 stub_5a:
 	ld a,05ah
 	jr stub_jp2
-; 6B5Dh. A is 5Bh.
-stub_5b:
+; 6B5Dh. Song 5Bh. glider_descend plays it when the hang glider comes down.
+sfx_glider_land:
 	ld a,05bh
 	jr stub_jp2
 ; 6B61h. Song 74h. stub_late plays it once phase is at least phase_alert
@@ -2302,10 +2302,10 @@ sfx_recover:
 sfx_damage_high:
 	ld a,04eh
 	jr stub_jp3
-; 6C5Bh. Song 4Fh. count_e1b plays it on one phase of the animation
+; 6C5Bh. Song 4Fh. gas_mark_blink plays it on one phase of the animation
 ; gas_room_start starts with the hazard meter. tick_meter counts player_oxygen
 ; down without a sound.
-stub_4f:
+sfx_gas_mark:
 	ld a,04fh
 	jr stub_jp3
 ; 6C5Fh. Song 50h. b02_wait plays it when that actor's wait ends on
@@ -2949,7 +2949,7 @@ grids_40:
 grid_969b:
 	ld hl,bank_2e_2f.grid_969b
 	jr grid_d004
-; 7030h. The call signal. Draw the 2 by 4 mark at (D0h, 4). tick_call plays sfx_call with it. Return through banks 1-3.
+; 7030h. The call signal. Draw the 2 by 4 mark at (D0h, 4). call_mark_blink plays sfx_call with it. Return through banks 1-3.
 draw_call:
 	ld hl,bank_2e_2f.grid_96a3
 grid_d004:
@@ -3661,18 +3661,18 @@ fn23:
 	ld (menu_open),a
 	ld a,b
 	jp seq_a
-; 74A1h. F4. b3_arrival set returns. can_go_far carry clear returns. E1E8h of 0
-; arms the span. E1E9h of 0 draws the list. Otherwise arm the span.
+; 74A1h. F4. b3_arrival set returns. can_go_far carry clear returns. corner_mark_on of 0
+; arms the span. corner_mark_kind of 0 draws the list. Otherwise arm the span.
 fn4:
 	ld a,(b3_arrival)
 	or a
 	ret nz
 	call can_go_far
 	ret nc
-	ld a,(0e1e8h)
+	ld a,(corner_mark_on)
 	or a
 	jr z,span04
-	ld a,(0e1e9h)
+	ld a,(corner_mark_kind)
 	or a
 	jr z,try40
 ; 74B6h. seq_id of 4 returns. Otherwise page bank 09, wipe the frame,
@@ -4195,15 +4195,15 @@ live_no_box:
 	call bank_0a.cold_catch
 	call bank_0a.collapse_run
 	call bank_0a.timer_7b_tick
-	call bank_0a.path_slots
+	call bank_0a.loose_snake_eats_unseen
 	call after_123_a000_0b
 	call bank_0b.gas_cloud_tick
 	call bank_0b.run_89
 	call page_123
 	call gate_de_far
-	call call_mark_tick
-	call up_9_far
-	call tick_d0_far
+	call corner_mark_tick
+	call glider_take_off_far
+	call glider_fly_far
 	call scan_b_far
 	call page_a000_06
 	call bank_06.anim_9
@@ -4267,7 +4267,7 @@ scr_go:
 	call page_123
 edge_ok:
 	call walk_pins
-	call call_mark_tick
+	call corner_mark_tick
 	call radar_pass_far
 	call arm_14
 scr_end:
@@ -4340,21 +4340,21 @@ tick_04:
 	call page_123
 	call pop_box_grow
 	jr pair04_jp
-; 79E9h. Call call_mark_arm with banks 1-3 mapped, and return through pair 04.
-call_mark_arm_04:
+; 79E9h. Call corner_mark_start with banks 1-3 mapped, and return through pair 04.
+corner_mark_start_04:
 	call page_123
-	call call_mark_arm
+	call corner_mark_start
 	jr pair04_jp
-; 79F1h. Call call_mark_tick with banks 1-3 mapped, and return through pair 04.
-call_mark_tick_04:
+; 79F1h. Call corner_mark_tick with banks 1-3 mapped, and return through pair 04.
+corner_mark_tick_04:
 	call page_123
-	call call_mark_tick
+	call corner_mark_tick
 pair04_jp:
 	jp page_pair_04
-; 79FAh. Call call_mark_stop with banks 1-3 mapped, and return through pair 04.
-call_mark_stop_04:
+; 79FAh. Call corner_mark_stop with banks 1-3 mapped, and return through pair 04.
+corner_mark_stop_04:
 	call page_123
-	call call_mark_stop
+	call corner_mark_stop
 	jr pair04_jp
 ; 7A02h. Page banks 1-3, arm a span, and return through pair 04.
 span_04:
@@ -7100,10 +7100,10 @@ radar_jam_stub:
 	jr z,stub_late
 	ld hl,stub_71
 	jr gfx_2a
-; Page bank 0A at A000h, call bank_0a.cycle_save_now, and return through banks 1-3.
-call_cycle_save_now:
+; Page bank 0A at A000h, call bank_0a.laser_fence_save_now, and return through banks 1-3.
+call_laser_fence_save_now:
 	call page_a000_0a
-	call bank_0a.cycle_save_now
+	call bank_0a.laser_fence_save_now
 	jr ret_123a
 ; Page bank 07 at bank_07.fill_d8, call bank_07.fill_d8, and return through banks 1-3.
 fill_d8_far:
@@ -7136,10 +7136,10 @@ timer_7b_start_far:
 	call page_a000_0a
 	call bank_0a.timer_7b_start
 	jr ret_123
-; Page bank 0A at A000h, call bank_0a.path_begin, and return through banks 1-3.
-path_begin_far:
+; Page bank 0A at A000h, call bank_0a.loose_snake_start, and return through banks 1-3.
+loose_snake_start_far:
 	call page_a000_0a
-	call bank_0a.path_begin
+	call bank_0a.loose_snake_start
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.pusher_tick, and return through banks 1-3.
 pusher_tick_far:
@@ -7151,15 +7151,15 @@ pusher_init_far:
 	call page_a000_0b
 	call bank_0b.pusher_init
 	jr ret_123
-; Page bank 09 at bank_09.up_9, call bank_09.up_9, and return through banks 1-3.
-up_9_far:
+; Page bank 09 at bank_09.glider_take_off, call bank_09.glider_take_off, and return through banks 1-3.
+glider_take_off_far:
 	call page_a000_09
-	call bank_09.up_9
+	call bank_09.glider_take_off
 	jr ret_123
-; Page bank 09 at A000h, call bank_09.tick_d0, and return through banks 1-3.
-tick_d0_far:
+; Page bank 09 at A000h, call bank_09.glider_fly, and return through banks 1-3.
+glider_fly_far:
 	call page_a000_09
-	call bank_09.tick_d0
+	call bank_09.glider_fly
 	jr ret_123
 ; Page bank 09 at A000h, call radio_open, and return through banks 1-3.
 radio_open_far:
@@ -7295,11 +7295,11 @@ clr_c_far:
 	call bank_0b.clr_c
 ret_123b:
 	jp page_123
-; Page bank 0A, call roadblock_hit (bank_0a.roadblock_hit) and the colour cycle at bank_0a.cycle_tick, and return through banks 1-3.
+; Page bank 0A, call roadblock_hit (bank_0a.roadblock_hit) and the colour cycle at bank_0a.laser_fence_tick, and return through banks 1-3.
 call_roadblock_hit:
 	call page_a000_0a
 	call bank_0a.roadblock_hit
-	call bank_0a.cycle_tick
+	call bank_0a.laser_fence_tick
 	jr ret_123b
 ; Page bank 06 at A000h, call bank_06.tog_4, and return through banks 1-3.
 tog_4_far:
@@ -7336,11 +7336,11 @@ colors_id_09:
 	call colors_id
 back_09a:
 	jp after_123_a000_09
-; Page bank 0A, call roadblock_hit (bank_0a.roadblock_hit) and the colour cycle at bank_0a.cycle_tick, and return through bank 09.
+; Page bank 0A, call roadblock_hit (bank_0a.roadblock_hit) and the colour cycle at bank_0a.laser_fence_tick, and return through bank 09.
 call_roadblock_hit_09:
 	call page_a000_0a
 	call bank_0a.roadblock_hit
-	call bank_0a.cycle_tick
+	call bank_0a.laser_fence_tick
 	jr ret_09
 ; Call load_gfx and return through bank 09 at A000h.
 load_gfx_09:
@@ -7755,10 +7755,10 @@ spr_97_09:
 	call page_a000_0b
 	call bank_0b.spr_97
 	jr ret_09b
-; Page banks 1-3, then bank 0B at A000h, call bank_0b.two_7, and return through banks 1-3 and bank 09.
+; Page banks 1-3, then bank 0B at A000h, call bank_0b.glider_draw, and return through banks 1-3 and bank 09.
 two_7_09:
 	call after_123_a000_0b
-	call bank_0b.two_7
+	call bank_0b.glider_draw
 	jr ret_09b
 ; Call stub_hl, page banks 1-3 and bank 09, store HL at area_stub, and jump to HL.
 stub_now:
@@ -7902,17 +7902,17 @@ draw_mine_0b:
 ; 8F7Dh. Clear the call mark and return through bank 0B. tick_22 takes this when its timer hits 0.
 stop_call_0b:
 	call page_123
-	call call_mark_stop
+	call corner_mark_stop
 	jr ret_0b
 ; 8F85h. Step the call mark and return through bank 0B. tick_22 takes this while the timer is below 22h. sfx_call plays from there.
-tick_call_0b:
+call_mark_blink_0b:
 	call page_123
-	call call_mark_tick
+	call corner_mark_tick
 	jr ret_0b
 ; 8F8Dh. A is 0. Arm the call mark and return through bank 0B. tick_22 takes this when the timer is 22h.
 arm_call_0b:
 	call page_123
-	call call_mark_arm
+	call corner_mark_start
 	jr ret_0b
 ; Call clear_held with banks 1-3 mapped, then page them again and return through bank 0B.
 clear_held_0b:
@@ -10484,7 +10484,7 @@ reset_room:
 	call save_checkpoint
 	jp pat_go_far
 ; 9EE5h. D66Ch 0 returns. story_snake_hatched clear stores 01h, 80h, 00h at
-; snake_egg_state. Bit 5 set stores 03h and jumps to path_begin_far.
+; snake_egg_state. Bit 5 set stores 03h and jumps to loose_snake_start_far.
 arm_d66c:
 	ld a,(0d66ch)
 	or a
@@ -10501,7 +10501,7 @@ arm_d66c:
 	ret
 arm_d66c_on:
 	ld (hl),003h
-	jp path_begin_far
+	jp loose_snake_start_far
 ; 9F02h. D670h 0 returns. story_owl_hatched set stores 4 at owl_egg_state, otherwise 1.
 ; owl_egg_wait is 0100h either way.
 arm_d670:
@@ -11207,7 +11207,7 @@ begin_punch:
 	ld a,(text_open)
 	or a
 	call z,test_ahead
-	call zone_0e
+	call laser_fence_switch
 	call ce_70_far
 	jp d8_70_far
 ; A388h. Clear crouch_phase, set crouched, and enter crouch.
@@ -12848,10 +12848,9 @@ smoke_restart:
 	xor a
 	ld (smoke_pose),a
 	ret
-; AE14h. Pager 0Ah, screen 0Eh, pos_y in 28h..2Fh, dir 1, and pos_x in
-; A8h..AFh. E1C0h 0 stores 1 and calls call_cycle_save_now. A set value stores 2.
-; Then jump to 06C33h.
-zone_0e:
+; AE14h. A punch at the switch of the laser fence, on the wall of the hut on screen 0Eh:
+; facing up, pos_y 28h to 2Fh, pos_x A8h to AFh. Off goes on and on goes off.
+laser_fence_switch:
 	ld a,(pager_index)
 	cp 00ah
 	ret nz
@@ -12871,16 +12870,16 @@ zone_0e:
 	ret c
 	cp 0b0h
 	ret nc
-	ld hl,0e1c0h
+	ld hl,laser_fence_on
 	ld a,(hl)
 	or a
-	jr z,zone_1
+	jr z,laser_fence_switch_on
 	ld (hl),002h
-	jr zone_jp
-zone_1:
+	jr laser_fence_switch_click
+laser_fence_switch_on:
 	ld (hl),001h
-	call call_cycle_save_now
-zone_jp:
+	call call_laser_fence_save_now
+laser_fence_switch_click:
 	jp stub_46
 ; AE4Ah. Clear hidden. expose_side 0 returns. expose_side 1 compares expose with 7,
 ; and any other value compares it with 6. expose below that stores 1.
@@ -13333,7 +13332,7 @@ test_taken:
 	ld hl,pins_taken
 	jr test_bit
 ; B108h. opening_on clear stores 0 at incoming_call. Call 06361h. codec_hit clear returns.
-; Otherwise arm the call mark: A is 0, so tick_call draws it and plays sfx_call.
+; Otherwise arm the call mark: A is 0, so call_mark_blink draws it and plays sfx_call.
 call_mark_open:
 	ld a,(opening_on)
 	or a
@@ -13346,14 +13345,13 @@ e1_call:
 	or a
 	ret z
 	xor a
-	jp call_mark_arm
-; B11Fh. Clear both pages. Store 1 at E1E8h, A at E1E9h, 0 at E1EAh,
-; and 0Eh at E1EBh. A of 0 is the call mark. tick_22 and call_mark_open pass 0.
-call_mark_arm:
+	jp corner_mark_start
+; B11Fh. Starts the sign at the top right. A is 0 for CALL and 1 for GAS.
+corner_mark_start:
 	push af
 	call clear_pages
 	pop af
-	ld hl,0e1e8h
+	ld hl,corner_mark_on
 	ld (hl),001h
 	inc l
 	ld (hl),a
@@ -13362,18 +13360,18 @@ call_mark_arm:
 	inc l
 	ld (hl),00eh
 	ret
-; B132h. E1E8h 0 returns. E1E9h 0 is the call mark: tick_call runs it.
-; opening_on set returns. F4 then stores 1 at incoming_call and clears the mark.
-call_mark_tick:
-	ld hl,0e1e8h
+; B132h. Once a frame. GAS only blinks. CALL also takes F4, except in the opening: the
+; call is then answered (incoming_call) and the sign goes.
+corner_mark_tick:
+	ld hl,corner_mark_on
 	ld a,(hl)
 	or a
 	ret z
 	inc hl
 	ld a,(hl)
 	or a
-	jr nz,count_e1b
-	call tick_call
+	jr nz,gas_mark_blink
+	call call_mark_blink
 	ld a,(opening_on)
 	or a
 	ret nz
@@ -13382,13 +13380,10 @@ call_mark_tick:
 	ret z
 	ld hl,incoming_call
 	ld (hl),001h
-	jr call_mark_stop
-; B152h. HL is E1E9h. E1EBh 0 clears both pages. Count E1EAh down.
-; The low 2 bits set, bit 4 clear, or bit 2 set also clears both pages.
-; Otherwise draw_call. Bit 0 returns. A clear bit counts E1EBh down
-; and plays sfx_call.
-tick_call:
-	ld a,(0e1ebh)
+	jr corner_mark_stop
+; B152h. CALL blinks with sfx_call, and stops showing after 0Eh times.
+call_mark_blink:
+	ld a,(corner_mark_left)
 	or a
 	jr z,clear_pages
 	inc l
@@ -13407,15 +13402,13 @@ tick_call:
 	pop af
 	and 001h
 	ret nz
-	ld hl,0e1ebh
+	ld hl,corner_mark_left
 	dec (hl)
 	jp sfx_call
-; B178h. HL is E1E9h. E1EBh 0 clears both pages. Count E1EAh.
-; After a shift, a value of at least 4 clears both pages. Otherwise
-; call grid_969b. Bit 0 returns. The shifted low 3 bits equal to 3 jumps
-; to song 4Fh. gas_room_start started this animation with the hazard meter.
-count_e1b:
-	ld a,(0e1ebh)
+; B178h. GAS blinks with sfx_gas_mark for as long as Snake is in gas. Its
+; corner_mark_left never changes.
+gas_mark_blink:
+	ld a,(corner_mark_left)
 	or a
 	jr z,clear_pages
 	inc l
@@ -13435,12 +13428,12 @@ count_e1b:
 	ret c
 	and 007h
 	cp 003h
-	jp z,stub_4f
+	jp z,sfx_gas_mark
 	ret
-; B19Ah. Clear both pages and E1E8h.
-call_mark_stop:
+; B19Ah. Takes the sign away.
+corner_mark_stop:
 	call clear_pages
-	ld hl,0e1e8h
+	ld hl,corner_mark_on
 	ld (hl),000h
 	ret
 ; B1A3h. Fill both pages. X is D0h, Y is 0, width 20h, height 14h, color 0.
@@ -14961,7 +14954,7 @@ slot_more:
 ; 31h during an alarm, which keeps the infrared lock.
 gas_room_scan:
 	xor a
-	ld (0e1e8h),a
+	ld (corner_mark_on),a
 	ld (gas_room_on),a
 	ld a,(tile_kind)
 	or a
@@ -15087,7 +15080,7 @@ gas_room_start:
 	call colors_idx
 	ld a,001h
 	ld (gauge_on),a
-	call call_mark_arm
+	call corner_mark_start
 	xor a
 	ld (0dff1h),a
 	ld (0dff3h),a
@@ -15212,7 +15205,7 @@ drop_level:
 gas_room_clear:
 	xor a
 	ld (gas_room_on),a
-	ld (0e1e8h),a
+	ld (corner_mark_on),a
 	ret
 ; BC07h. The frames to the next loss: 8, or 10h with the gas mask. A crouch makes that
 ; 10h and 18h.

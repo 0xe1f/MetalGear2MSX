@@ -1492,7 +1492,7 @@ drift_skip3:
 	call rand_byte
 	and 01fh
 	ld (ix+00eh),a
-	call stub_5b
+	call sfx_glider_land
 ; ADE7h. Advances the state.
 adv_st:
 	inc (ix+001h)

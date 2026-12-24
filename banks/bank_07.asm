@@ -2237,9 +2237,9 @@ nxt_2d:
 	djnz nxt_fe
 	exx
 	ret
-; B037h. Walks CC80h when E1D0h is clear and the player box returns Z.
+; B037h. Walks CC80h when glider_on is clear and the player box returns Z.
 cc_e1:
-	ld a,(0e1d0h)
+	ld a,(glider_on)
 	or a
 	ret nz
 	call add_43
