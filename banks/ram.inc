@@ -641,7 +641,7 @@ owl_egg_wait:        equ 0xCA91  ; word, frames to the next state
 opening_on:          equ 0xCA97  ; the landing and the first call, until the call hangs up
 oxygen_wait:         equ 0xCA98  ; frames to the next drop of player_oxygen
 in_jungle:           equ 0xCA9B  ; tower rear screens 0Bh, 0Ch, 10h, and 11h, Predator's jungle
-text_box_pos:        equ 0xCAA1  ; Y, X of the hidden page where blit_go kept what the text box covers
+text_box_pos:        equ 0xCAA1  ; Y, X of the hidden page where text_box_keep kept what the text box covers
 speaker_id:          equ 0xCAA3  ; who is talking, a speaker_* id
 pickup_box_on:       equ 0xCAA8  ; the box naming a picked-up item is open
 radar_jam_room:      equ 0xCAA9  ; mark_radar_jam: 1 on the Zanzibar rear screens at cell0 1 to 3, cell1 5 and 6, while beret_trail is below 2
@@ -737,7 +737,7 @@ mark_box_rec:        equ 0xD458  ; the box over an actor or a figure: type, wait
 metal_gear_shots:    equ 0xD4C0  ; 2 slots of 10h, what scroll_obj_place fires in the Metal Gear fight
 theme_2f_b1_on:      equ 0xD4E2  ; which_stub: bgm_zanzibar_2f_b1 plays here instead of the area's
 theme_outdoors_on:   equ 0xD4E3  ; the same for bgm_outdoors. mark_told_marv_czech ends it
-theme_tail_on:       equ 0xD4E4  ; the same for bgm_tail. in_94 ends it when Natasha joins
+theme_tail_on:       equ 0xD4E4  ; the same for bgm_tail. toilet_scene_start ends it when Natasha joins
 mine_dots_staged:    equ 0xD4E5  ; stage_mines: mine_dot draws on the hidden page only
 probe_wide:          equ 0xD4E6  ; probe_bit: 0 fills bits 0 and 1, otherwise bits 2 and 3
 armor_helps:         equ 0xD4E7  ; hurt_take: the body armor halves this hit
@@ -749,7 +749,7 @@ natasha_face:        equ 0xD4EC  ; scene 05h: 1 or 2 fixes portrait 09h on frame
 fox_theme_due:       equ 0xD4F0  ; a CONTINUE at Grey Fox: ca5 plays song 89h
 door_used:           equ 0xD4F1  ; a door was entered in this frame, so the edges are not tested
 running_man_door_gone: equ 0xD4F2  ; he is beaten: the door of room 29h screen 02h is not loaded until he has spoken
-natasha_joined:      equ 0xD4F3  ; in_94 has run, so stop_3 does not start her elevator scene
+natasha_joined:      equ 0xD4F3  ; toilet_scene_start has run, so stop_3 does not start her elevator scene
 entry_dir_kept:      equ 0xD4F4  ; entry_dir as it was before the alert. up_gfx puts it back
 water_depth:         equ 0xD4F5  ; tile_kind up to 2, as it was when song 66h last played
 naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. drop_13 sets it
@@ -818,7 +818,7 @@ freq_settled:        equ 0xCB71  ; the digits have rolled to the end, so the fre
 freq_66_heard:       equ 0xCB72  ; allows Campbell's 140.24 (id_24)
 bag_rations:         equ 0xCB73  ; rations found in trash bags in this zone. After three, bag_supply gives none
 helicopter_state:    equ 0xCB75  ; the last stand: 1 no more guards come, 2 none are left
-helicopter_due:      equ 0xCB76  ; Snake has fired the empty gun. scan_b starts scene 09h once no shot is in flight
+helicopter_due:      equ 0xCB76  ; Snake has fired the empty gun. scene_triggers starts scene 09h once no shot is in flight
 freq_sounded:        equ 0xCB77  ; one sound per roll of the digits
 heli_shot_on:        equ 0xCB78  ; scene 09h: the helicopter's fire is on the screen
 heli_shot_y:         equ 0xCB79

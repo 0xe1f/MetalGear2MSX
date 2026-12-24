@@ -351,7 +351,7 @@ blit_kind2:
 	ex de,hl
 	push hl
 	call page_123
-	call blit_go
+	call text_box_keep
 	pop de
 ; 61DCh. Page pair 32. D selects the word at 8000h. Kind 2 then pages bank 0A.
 list_kind2:
@@ -393,7 +393,7 @@ blit_16:
 blit_l:
 	call page_123
 	push hl
-	call blit_go
+	call text_box_keep
 	pop de
 	call page_pair_32
 	ld a,(ix+actor.kind)
@@ -668,20 +668,20 @@ back_09c:
 list_8008:
 	ld hl,bank_30_31.slots_8000+8
 	jr list_30
-; 63CEh. Walk the list at 8004h and return through bank 09.
-list_8004:
+; 63CEh. The call in scene 8: the last stand.
+calls_last_stand:
 	ld hl,bank_30_31.slots_8000+4
 	jr list_30
-; 63D3h. Walk the list at 8006h and return through bank 09.
-list_8006:
+; 63D3h. The call in scene 9: the helicopter.
+calls_rescue:
 	ld hl,bank_30_31.slots_8000+6
 	jr list_30
-; 63D8h. Walk the list at 800Ah and return through bank 09.
-list_800a:
+; 63D8h. The call in scene 7: after Big Boss, with Holly.
+calls_holly_back:
 	ld hl,bank_30_31.slots_8000+10
 	jr list_30
-; 63DDh. Walk the list at 8002h and return through bank 09.
-list_8002:
+; 63DDh. The call in scene 3: Natasha in the toilet.
+calls_toilet:
 	ld hl,bank_30_31.slots_8000+2
 list_30:
 	call page_pair_30
@@ -1737,7 +1737,7 @@ snd_stop_loop:
 ; bosses kind is 2. That load is prison B3 (boss_load_prison_b3). Kind 2's kind-1
 ; handler is the scroll machine, and scroll_09_wait plays this when it
 ; starts a metal_gear_shots object, after screen 08h. Zone 0Ah loads kind 7
-; (boss_load_tower_rear), so a shot there stays sfx_gunfire. g5_0 plays it as its
+; (boss_load_tower_rear), so a shot there stays sfx_gunfire. blast_scene_shot plays it as its
 ; first scene step. bosses kind 2 is boss_metal_gear, so this is his gun.
 sfx_mg_shot:
 	ld a,01dh
@@ -1994,8 +1994,8 @@ bgm_zanzibar_3f_4f:
 	ld a,071h
 	jr stub_jp2
 ; 6B41h. Song 72h. The Zanzibar theme after the building is entered.
-; area_music 0Ah plays it for pagers 0 and 1. dec_e4 plays it when scene_music_wait
-; reaches 0, and h41_7 leaves it in stub_ptr.
+; area_music 0Ah plays it for pagers 0 and 1. back_scene_music plays it when scene_music_wait
+; reaches 0, and petro_scene_end leaves it in stub_ptr.
 bgm_facility:
 	ld a,072h
 	jr stub_jp2
@@ -2097,8 +2097,8 @@ bgm_zanzibar_2f_b1:
 bgm_bad_call:
 	ld a,081h
 	jr stub_jp2
-; 6B99h. Song 8Ch. A guard has seen Snake. bgm_alert follows. Tower floor 10 screen 3
-; plays it on entry, and so do the guards of scene 7.
+; 6B99h. Song 8Ch. A guard has seen Snake. bgm_alert follows. Tower floor 10 screen 3 plays it on
+; entry. In scene 7 it is a false alarm: Holly, behind him.
 bgm_spotted:
 	call clear_stub
 	ld a,08ch
@@ -2452,7 +2452,7 @@ bgm_metal_gear_stomp:
 	ld a,097h
 	jr stub_jp4
 ; 6CBEh. Song 96h. Four of Metal Gear's footsteps (bgm_metal_gear_stomp four times).
-; Scene 5: he walks off with Grey Fox.
+; Scene 5: he leaves with Grey Fox. He is not seen: the screen comes back without him.
 bgm_metal_gear_stomp_4:
 	ld a,096h
 	jr stub_jp4
@@ -2679,9 +2679,8 @@ unpack_bba0:
 	ld de,bank_28_29.stream_bba0
 	call unpack_vram_hdr
 	jr page_back
-; 6E18h. A selects a list from the words at 93E5h. draw_60 uses map 92B8h.
-; Return through banks 1-3.
-list_93e5:
+; 6E18h. Loads the tiles of portrait A. Return through banks 1-3.
+face_load:
 	call page_pair_2c
 	ld hl,bank_2c_2d.face_tile_lists
 	call lookup_word
@@ -2891,16 +2890,16 @@ yymm_9638:
 	ld de,006e2h
 	ld a,00fh
 	jp ymmm
-; 6F94h. draw_60 of B9C8h with map B9B2h. Return through bank 09 at A000h.
-list_b9c8:
+; 6F94h. Loads the tiles of Natasha lying on the ground.
+natasha_lies_load:
 	ld hl,bank_2c_2d.tile_list_b9c8
 list_b9b2:
 	ld de,bank_2c_2d.color_sets_b9b2
 	call page_pair_2c
 	call draw_60
 	jp after_123_a000_09
-; 6FA3h. draw_60 of B9E1h with map B9B2h. Return through bank 09 at A000h.
-list_b9e1:
+; 6FA3h. Loads the tiles of Natasha sitting.
+natasha_sits_load:
 	ld hl,bank_2c_2d.tile_list_b9e1
 	jr list_b9b2
 ; 6FA8h. Unpack BC6Eh to FE00h, return through pair 04, then page bank 0E at A000h.
@@ -3131,19 +3130,18 @@ copy_09:
 	call grid_copy
 back_a09b:
 	jp after_123_a000_09
-; 7121h. Draw the 3 by 3 list at B9D8h onto (88h, 94h) with
-; grid_lmmm2_page_c0. Return through bank 09 at A000h.
-lmmm_page:
-	call list_b9d8
+; 7121h. Draws her at (88h, 94h).
+natasha_lies_draw:
+	call natasha_lies_grid
 	call grid_lmmm2_page_c0
 	jr back_a09b
-; 7129h. Same list and destination, with grid_lmmm2_other_c0.
-lmmm_other:
-	call list_b9d8
+; 7129h. The same on the other page.
+natasha_lies_draw_other:
+	call natasha_lies_grid
 	call grid_lmmm2_other_c0
 	jr back_a09b
-; 7131h. Page pair 2C. HL is B9D8h, DE is (88h, 94h), and BC is 3 by 3.
-list_b9d8:
+; 7131h. Her 3 by 3 grid.
+natasha_lies_grid:
 	call page_pair_2c
 	ld hl,bank_2c_2d.grid_b9d8
 	ld de,08894h
@@ -3786,7 +3784,7 @@ b04:
 ; Otherwise clear seq_id.
 b05:
 	call page_a000_09
-	call bank_09.frame_a
+	call bank_09.scene_frame
 	call page_123
 	ld a,(scene_id)
 	or a
@@ -4503,7 +4501,7 @@ ret_04:
 ; 7A9Bh. A selects the list at 93E5h. Draw it and return through banks 1-3
 ; and pair 04.
 list_04:
-	call list_93e5
+	call face_load
 	jr ret_04
 ; 7AA0h. Call portrait_arm with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
@@ -4523,11 +4521,11 @@ portrait_clear_04:
 	call page_123
 	call portrait_clear
 	jr ret_04
-; 7AB8h. Call colors_914 with banks 1-3 mapped, and return through banks 1-3
+; 7AB8h. Call face_colors with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
 colors_914_04:
 	call page_123
-	call colors_914
+	call face_colors
 	jr ret_04
 ; 7AC0h. Call try_pin with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
@@ -4619,7 +4617,7 @@ d8_grid_0d:
 ; 7B48h. A selects the list at 93E5h. Draw it and return through banks 1-3
 ; and pair 0D.
 list_0d:
-	call list_93e5
+	call face_load
 	jr a0d_jp
 ; 7B4Dh. Call portrait_arm with banks 1-3 mapped, and return through banks 1-3
 ; and pair 0D.
@@ -6224,8 +6222,8 @@ colors_hl:
 colors_945:
 	ld hl,bank_38.colors_b945
 	jr colors_hl
-; 8507h. Set the colors at B914h.
-colors_914:
+; 8507h. The palette for the faces (B914h).
+face_colors:
 	ld hl,bank_38.colors_b914
 	jr colors_hl
 ; 850Ch. Set the colors at BC3Ch.
@@ -7224,10 +7222,10 @@ follower_b_clear_far:
 	call page_a000_09
 	call bank_09.follower_b_clear
 	jr ret_123
-; Page bank 09 at A000h, call bank_09.scan_b, and return through banks 1-3.
+; Page bank 09 at A000h, call bank_09.scene_triggers, and return through banks 1-3.
 scan_b_far:
 	call page_a000_09
-	call bank_09.scan_b
+	call bank_09.scene_triggers
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.flame_tick, and return through banks 1-3.
 run_44_far:
@@ -7414,29 +7412,29 @@ set_story_09:
 	call set_story
 	jr ret_09
 ; Call 0B607h with banks 1-3 mapped, and return through bank 09.
-blit_pos_09:
+text_box_away_09:
 	call page_123
-	call blit_pos
+	call text_box_away
 	jr ret_09
 ; Call 0B610h with banks 1-3 mapped, and return through bank 09.
-blit_7c_09:
+text_box_low_09:
 	call page_123
-	call blit_7c
+	call text_box_low
 	jr ret_09
 ; Call 0B603h with banks 1-3 mapped, and return through bank 09.
-blit_0c_09:
+text_box_top_09:
 	call page_123
-	call blit_0c
+	call text_box_top
 	jr ret_09
 ; Call 0B5FFh with banks 1-3 mapped, and return through bank 09.
-blit_4c_09:
+text_box_mid_09:
 	call page_123
-	call blit_4c
+	call text_box_mid
 	jr ret_09
-; Call blit_at_l with banks 1-3 mapped, and return through bank 09.
-blit_at_l_09:
+; Call text_box_at_l with banks 1-3 mapped, and return through bank 09.
+text_box_at_l_09:
 	call page_123
-	call blit_at_l
+	call text_box_at_l
 	jr ret_09
 ; Call text_box_restore with banks 1-3 mapped, and return through bank 09.
 text_box_restore_09:
@@ -7459,9 +7457,9 @@ arm_span_09:
 	call page_123
 	call arm_span
 	jr ret_09
-; Call colors_914 and return through bank 09 at A000h.
-colors_914_09:
-	call colors_914
+; Call face_colors and return through bank 09 at A000h.
+face_colors_09:
+	call face_colors
 	jr ret_09
 ; Call 0B67Dh with banks 1-3 mapped, and return through bank 09.
 pop_box_arm_09:
@@ -7479,9 +7477,9 @@ burst_run_09:
 	call bank_0a.burst_run
 	jr ret_09
 ; Call 0B65Dh with banks 1-3 mapped, and return through bank 09.
-copy_bed8_09:
+text_box_black_09:
 	call page_123
-	call copy_bed8
+	call text_box_black
 	jr ret_09
 ; Call show_list and return through bank 09 at A000h.
 show_list_09:
@@ -7662,7 +7660,7 @@ unpack_08_08:
 ; Call 0B603h with banks 1-3 mapped, then page them again and return through bank 08.
 blit_0c_08:
 	call page_123
-	call blit_0c
+	call text_box_top
 	jr ret_08
 ; Call text_box_restore with banks 1-3 mapped, then page them again and return through bank 08.
 text_box_restore_08:
@@ -7699,9 +7697,9 @@ portrait_clear_09:
 	call page_123
 	call portrait_clear
 	jr ret_09b
-; Call list_93e5 and return through banks 1-3 and bank 09.
-list_93e5_09:
-	call list_93e5
+; Call face_load and return through banks 1-3 and bank 09.
+face_load_09:
+	call face_load
 	jr ret_09b
 ; Page banks 1-3, then bank 0F at A000h, call bank_0f.doors_scan_active, and return through banks 1-3 and bank 09.
 doors_scan_active_09:
@@ -14162,28 +14160,28 @@ place_df:
 	ld e,a
 	call put_edc
 	jp put_edc
-; B5FFh. L is 4Ch.
-blit_4c:
+; B5FFh. The box will open at Y 4Ch.
+text_box_mid:
 	ld l,04ch
-; B601h. The same with L from the caller.
-blit_at_l:
-	jr blit_go
-; B603h. L is 0Ch.
-blit_0c:
+; B601h. At Y L.
+text_box_at_l:
+	jr text_box_keep
+; B603h. At Y 0Ch.
+text_box_top:
 	ld l,00ch
-	jr blit_go
-; B607h. pos_y at or above 80h uses L = 1Ch. Otherwise L = 7Ch.
-blit_pos:
+	jr text_box_keep
+; B607h. At Y 1Ch when Snake is in the lower half (pos_y at or above 80h), else at 7Ch.
+text_box_away:
 	ld a,(pos_y)
 	cp 080h
 	ld l,01ch
-	jr nc,blit_go
-; B610h. L is 7Ch.
-blit_7c:
+	jr nc,text_box_keep
+; B610h. At Y 7Ch.
+text_box_low:
 	ld l,07ch
-; B612h. Store HL at text_box_pos. Source is (4, L), dest is (0, D8h). split_on set
-; adds split_scroll to the dest Y. Size comes from src_bc. A is vram_page.
-blit_go:
+; B612h. Stores the box's place, Y L and X 4, at text_box_pos and keeps the ground under
+; it at (0, D8h). split_on set adds split_scroll to the dest Y. Size comes from src_bc.
+text_box_keep:
 	ld h,004h
 	ld a,l
 	ld (text_box_pos),a
@@ -14193,11 +14191,11 @@ blit_go:
 	call src_bc
 	ld a,(split_on)
 	and a
-	jr z,blit_page
+	jr z,text_box_keep_page
 	ld a,(split_scroll)
 	add a,e
 	ld e,a
-blit_page:
+text_box_keep_page:
 	ld a,(vram_page)
 	jp hmmm
 ; B633h. text_box_narrow set returns BC = B828h. Otherwise B is E0h and C stays 28h.
@@ -14219,18 +14217,17 @@ text_box_restore:
 	call src_bc
 	ld a,(split_on)
 	and a
-	jr z,rest_copy
+	jr z,text_box_restore_go
 	ld a,(split_scroll)
 	add a,l
 	ld l,a
-rest_copy:
+text_box_restore_go:
 	call hmmm_src
 	xor a
 	ld (text_box_narrow),a
 	ret
-; B65Dh. Call 046FAh with the saved coordinate and BC = C028h. Then copy
-; from box_open_skip, size 22h by 28h, to X C2h and the saved Y.
-copy_bed8:
+; B65Dh. Blacks the box's band of the screen, for a box that was opened over the faces.
+text_box_black:
 	ld hl,text_box_pos
 	ld e,(hl)
 	inc hl

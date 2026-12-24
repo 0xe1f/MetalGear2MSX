@@ -115,7 +115,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `flip_sat` tests bit 2 of `sat_color`. Clear selects `F600h`/`F400h` and R#5 = `E7h`. Set selects `F200h`/`F000h` and R#5 = `EFh`.
 - Bit 0 of `pin.coord_l` clear calls `add_43_far`. Set calls `ply_box_far`. Both page bank `07` and return through banks 1–3.
 - `call_roadblock_hit` pages bank `0A` and calls `0BED4h` and `0BC59h` before returning through banks 1–3.
-- `blit_0c_09` calls `0B603h` with banks 1–3 mapped and returns through bank `09`.
+- `text_box_top_09` calls `0B603h` with banks 1–3 mapped and returns through bank `09`.
 - `call_roadblock_load_0a` pages bank `0A` and calls `0BCE4h`, then returns through banks 1–3 and bank `0F`.
 - `weapon_put_back_07` calls `weapon_put_back` with banks 1–3 mapped and returns through bank `07`.
 - `sweep_6ce0` calls `sweep_frame` and `radar_pass_far` with banks 1–3 mapped, then returns through bank `09`.
@@ -202,9 +202,9 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` in bank `0B` dispatches the eight steps selected by `landing_step` (`CB48h`), and `use_grenade` marks slot kind 3 when `throw_ready` (`CB5Ch`) was set.
 - `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `brooch_wait` (`CA8Ah`) down while `busy` is clear.
-- `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
-- `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
-- `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
+- `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `snake_sits` stores 4 at `op_id`.
+- `natasha_sits_keep` copies the 10h square at (68h, 37h), and `holly_scene_leaves` stores 3 at `follower_c`'s `dir`.
+- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
 - `lift_sign_draw` copies the 1 by 4 grid, and `ground_explosion` walks the eight explosions at `explosions` (`DF80h`).
 - `ground_pin` walks the four pins at `pins` (`D7C0h`), and `bag_follow` returns when `phase` is set.
@@ -227,7 +227,7 @@ Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`page_pair_32`; `page_8000_
 
 Bank `36` is `banks/bank_36.asm` at `A000h` (`page_a000_36`). It is `draw_list` data: three tile lists (`BF21h` and `BF8Bh` through `draw_40` and `draw_60` in `draw_bf21_bf8b`, `BFCDh` through `draw_bfcd`), all with the color sets at `BEA0h`. The tile data fills `A000h`–`BB49h`, interrupted only by the VRAM stream at `A188h` (header `00h`, `F820h`; `unpack_a188`). `BB4Ah` and `BC95h` are `unpack` streams that expand into the `E900h` cell lists `unpack_bb4a` (11 by 16) and `unpack_bc95` (5 by 12) draw with `grid_lmmm2_other_80` and `grid_copy`, and `BBD5h` is a raw 12 by 16 cell list `grid_bbd5` draws. The slide texts from `BCE1h` on are lists of 3-byte records (two cell codes and an X step): `cast_name_type` draws one every 8 frames through `grid_36` and ends at a step of `FFh`. `cast_names` picks the list by `D706h`; `BE19h` is the second line of slide 7.
 
-Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` data (`banks/bank_20_21_22.asm`, `bank_26_27.asm`, `bank_28_29.asm`, `bank_2a_2b.asm`, `bank_2c_2d.asm`). Bank `20` stays at `6000h` for every `gfx20_map` byte, so `slot_heads` (`6000h`, one word per `pager_index`) and `record_heads` (`6E4Dh`) are the same everywhere; the other addresses name `21`/`22` for map 0 and the pair for the other maps. A slot head is a color-set table pointer and eight tile-list pointers; `slot_lists` draws slots 0 and 1 at VRAM `00xxh`, 2 and 3 at `20xxh`, 4 and 5 at `40xxh`, and 6 and 7 at `60xxh`. A record list is 6-byte records of a `gfx20_pager` index, a color-set table, a tile list, and a VRAM base byte for `record_base`; `FFh` ends it, and `draw_record` pages that index before it draws. A tile list is 5-byte records of flags (bit 7 three bitplanes, bit 6 two, low 6 bits the tile count), a color-set index, a cell (low 5 bits the column, high 3 the row), and a tile pointer, ended by `FFh`. A color-set table is words pointing at 1, 2, or 4 bytes of color nibbles (two per byte) that `draw_list` copies to `E800h`. Tiles are 8, 16, or 24 bytes each (`expand_1bpp`, `expand_2bpp`, `expand_3bpp`). From the tables the lists and tiles tile their banks exactly, with a few tiles shared at different counts and a few tile lists that share a tail; what no table reaches stays `unrefd_XXXX`. Pair `28` also holds the VRAM streams for `unpack_vram_hdr` (a header of page byte and VRAM word, then `00h` end, below `80h` runs of count and value, above `80h` copies of the low 7 bits, `80h` a new header): `stream_bba0`, `stream_ba0f`, `stream_table_bc04` (four streams `gas_plume_load` picks with `CA61h - 1`), and the headerless `stream_bc6e` and `stream_bd99` that `unpack_fe00` and `unpack_fa00` send to `FE00h` and `FA00h`. Pair `2A` holds `stream_be79`. Pair `2C` and bank `2D` are mostly not traced: other code pages that pair with fixed addresses (`list_93e5`, `list_b9b2`, `add_2c`, glyph and grid draws), and the last 110 bytes of each A000h bank from `27` to `2F` are one repeated block of words that no table reaches.
+Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` data (`banks/bank_20_21_22.asm`, `bank_26_27.asm`, `bank_28_29.asm`, `bank_2a_2b.asm`, `bank_2c_2d.asm`). Bank `20` stays at `6000h` for every `gfx20_map` byte, so `slot_heads` (`6000h`, one word per `pager_index`) and `record_heads` (`6E4Dh`) are the same everywhere; the other addresses name `21`/`22` for map 0 and the pair for the other maps. A slot head is a color-set table pointer and eight tile-list pointers; `slot_lists` draws slots 0 and 1 at VRAM `00xxh`, 2 and 3 at `20xxh`, 4 and 5 at `40xxh`, and 6 and 7 at `60xxh`. A record list is 6-byte records of a `gfx20_pager` index, a color-set table, a tile list, and a VRAM base byte for `record_base`; `FFh` ends it, and `draw_record` pages that index before it draws. A tile list is 5-byte records of flags (bit 7 three bitplanes, bit 6 two, low 6 bits the tile count), a color-set index, a cell (low 5 bits the column, high 3 the row), and a tile pointer, ended by `FFh`. A color-set table is words pointing at 1, 2, or 4 bytes of color nibbles (two per byte) that `draw_list` copies to `E800h`. Tiles are 8, 16, or 24 bytes each (`expand_1bpp`, `expand_2bpp`, `expand_3bpp`). From the tables the lists and tiles tile their banks exactly, with a few tiles shared at different counts and a few tile lists that share a tail; what no table reaches stays `unrefd_XXXX`. Pair `28` also holds the VRAM streams for `unpack_vram_hdr` (a header of page byte and VRAM word, then `00h` end, below `80h` runs of count and value, above `80h` copies of the low 7 bits, `80h` a new header): `stream_bba0`, `stream_ba0f`, `stream_table_bc04` (four streams `gas_plume_load` picks with `CA61h - 1`), and the headerless `stream_bc6e` and `stream_bd99` that `unpack_fe00` and `unpack_fa00` send to `FE00h` and `FA00h`. Pair `2A` holds `stream_be79`. Pair `2C` and bank `2D` are mostly not traced: other code pages that pair with fixed addresses (`face_load`, `list_b9b2`, `add_2c`, glyph and grid draws), and the last 110 bytes of each A000h bank from `27` to `2F` are one repeated block of words that no table reaches.
 
 `pos_y` (`CB03h`) and `pos_x` (`CB05h`) are the two axes of one position. `load_pos` returns them in E and D. `clamp_pos_y` forces `pos_y` into `11h`..`BFh` and `clamp_pos_x` forces `pos_x` into `09h`..`B7h` (each span is `0AEh`). `pos_y` is vertical and `pos_x` is horizontal. Up (`dir` 1) decreases `pos_y` and down increases it. Left (`dir` 3) decreases `pos_x` and right increases it. Leaving a screen through the low end of an axis wraps to the high end of the next screen, and the other way around. `cell0` increases up and `cell1` increases right. `player_state` (`CB00h`) selects an entry in `jt_a216`. Value `2` is `act_crouch` and value `3` is `act_punch` (`banks/state.inc`). Value `1Bh` is `act_death` and `1Ch` is `act_death_wait`. `drop_bar` enters `1Bh` when `player_health` stays 0 after `call_heal_auto`, `sink_pos` when `pos_x` falls below `10h`, and `class_tile` when its `expose` (`CB29h`) countdown hits 0. Each plays song `8Dh` (`bgm_death`). `death_begin` hides the sprite at `DC10h`, stores `012Ch` at `death_wait_left` (`CB63h`), and advances to `1Ch`. `bar_tick`, `inch_1`, `inch_2`, and `seq_end` store `1Ch` directly, each with its own `death_wait_left` (`CB63h`) count. `death_wait` holds while that count is nonzero, then clears `play_on` (`CA40h`) and plays song `01h` (eight empty streams at priority `FFh`). Mode 5 advances when `play_on` (`CA40h`) is clear, into mode 6. `open_tiles` is that menu: CONTINUE reopens the room, the middle row (SAVE, tile `F0h`, LOAD) enters the save menu, and END returns to mode 0. `0` and `1` are the two handlers `load_by_id` restores: the handgun, the submachine gun, and the remote missile select `1`, and the stinger restores handler `7`. Anything else selects `0`. Weapon ids are in `banks/weapon.inc`. Equipment ids are in `banks/equip.inc`, from the captions in `table_b4fe`.
 
@@ -930,7 +930,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `15h` | `sfx_explosion_2` | An explosion on a screen next to Snake's, and a naval mine. |
 | `17h` | `sfx_place` | A free slot for the plastic explosive (`use_plastic`), the mine (`use_mine`), or the camouflage mat (`use_camo`). A refused placement is `sfx_refuse` (`5Ch`). |
 | `1Bh` | `sfx_search_end` | `dec_wait` when the phase-1 countdown at `search_left` (`D42Bh`) reaches 0. `ph_1` then clears `phase`. |
-| `1Dh` | `sfx_mg_shot` | `guard_fire` plays it instead of `sfx_gunfire` while `bosses` (`D800h`) is kind 2 (`boss_metal_gear`). That load is prison B3 (`boss_load_prison_b3`). Kind 2's scroll machine plays it on screen `08h` when `scroll_09_wait` starts a `metal_gear_shots` (`D4C0h`) object. `g5_0` plays it as its first scene step. Zone `0Ah` loads kind 7 (`boss_load_tower_rear`), so a shot there stays `sfx_gunfire`. That zone's spawn list has one kind 7, cell `(4, 9)`, screen `0Eh`. Screens `10h`, `11h`, `0Bh`, and `0Ch` have no spawn. On entry the zone copies outdoor-mine records (byte 0 = 1) onto screens `00h` and `01h`, cells `(1, 6)` and `(1, 7)`, and that copy plays nothing. A mine the player places is `17h`. |
+| `1Dh` | `sfx_mg_shot` | `guard_fire` plays it instead of `sfx_gunfire` while `bosses` (`D800h`) is kind 2 (`boss_metal_gear`). That load is prison B3 (`boss_load_prison_b3`). Kind 2's scroll machine plays it on screen `08h` when `scroll_09_wait` starts a `metal_gear_shots` (`D4C0h`) object. `blast_scene_shot` plays it as its first scene step. Zone `0Ah` loads kind 7 (`boss_load_tower_rear`), so a shot there stays `sfx_gunfire`. That zone's spawn list has one kind 7, cell `(4, 9)`, screen `0Eh`. Screens `10h`, `11h`, `0Bh`, and `0Ch` have no spawn. On entry the zone copies outdoor-mine records (byte 0 = 1) onto screens `00h` and `01h`, cells `(1, 6)` and `(1, 7)`, and that copy plays nothing. A mine the player places is `17h`. |
 | `1Eh` | `sfx_step_jungle` | A step in the jungle behind the Tower (`floor_sound_play` index 6), and Predator's footsteps. |
 | `1Fh` | `sfx_step_swamp` | A step in the swamp (`floor_sound_play` index 5). |
 | `20h` | `sfx_sand` | `floor_sound_play` index 4, surface class 4. Zanzibar rear screens `0Eh` and `0Fh` on every step. Tower rear on tiles `01h`–`02h` and `11h`–`18h` while `cell0` is below 4 and `cell1` is below 8. Holly's line `text_8ced` is this sand. |
@@ -1011,7 +1011,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `6Fh` | `bgm_tower_late` | Inside the Tower after Natasha's death and again after Pettrovich's. Also Zanzibar 3F and 4F while `7Ch` is the way on. |
 | `70h` | `bgm_zanzibar_late` | Most of the Zanzibar building, from Black Color's end on. |
 | `71h` | `bgm_zanzibar_3f_4f` | Zanzibar 3F and 4F at first. Later also behind the building and on B3. |
-| `72h` | `bgm_facility` | `area_music` `0Ah` for pagers 0 and 1, stored by `pager_arm` on the first entry to the building. `dec_e4` when `scene_music_wait` (`CAE4h`) reaches 0. `h41_7` leaves the stub in `stub_ptr`. |
+| `72h` | `bgm_facility` | `area_music` `0Ah` for pagers 0 and 1, stored by `pager_arm` on the first entry to the building. `back_scene_music` when `scene_music_wait` (`CAE4h`) reaches 0. `petro_scene_end` leaves the stub in `stub_ptr`. |
 | `73h` | `bgm_glider` | The hang glider's flight. `glider_landed` waits for its end (`glider_song_over`). `music_radio_song` can also pick it. |
 | `75h` | `bgm_empty_75` | Empty, no caller. |
 | `76h` | `bgm_boss_fight_1` | A boss fight. The table below has who. |
@@ -1034,7 +1034,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `89h` | `bgm_grey_fox` | Grey Fox, after Metal Gear is destroyed. Big Boss's first words have it too. |
 | `8Ah` | `bgm_long_ride` | The long elevator ride down after Ultrabox, with card 7. |
 | `8Bh` | `bgm_glider_launch` | The hang glider takes off. `bgm_glider` follows. |
-| `8Ch` | `bgm_spotted` | A guard has seen Snake. The alert's song follows. Tower floor 10 screen `03h` plays it on entry, and scene 7 for its guards. |
+| `8Ch` | `bgm_spotted` | A guard has seen Snake. The alert's song follows. Tower floor 10 screen `03h` plays it on entry. In scene 7 it is a false alarm: Holly comes up behind Snake. |
 | `8Eh` | `bgm_spotted_sensor` | A camera, the sonar, or an infrared beam has found Snake. The alert's song follows. |
 | `8Fh` | `bgm_empty_8f` | Empty, no caller. |
 | `90h` | `bgm_title` | The title has come together. |
@@ -1043,7 +1043,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `93h` | `bgm_boss_down` | A boss falls who still has something to say: Black Color, Running Man, Grey Fox, and Pettrovich. |
 | `94h` | `bgm_bridge_blast` | Metal Gear blows up the bridge. |
 | `95h` | `bgm_empty_95` | Empty, no caller. |
-| `96h` | `bgm_metal_gear_stomp_4` | The same footstep four times. Scene 5: Metal Gear walks off with Grey Fox. |
+| `96h` | `bgm_metal_gear_stomp_4` | The same footstep four times. Scene 5: Metal Gear leaves with Grey Fox. He is only heard: the screen has come back without him. |
 | `97h` | `bgm_metal_gear_stomp` | One of Metal Gear's footsteps, as he comes in for the fight (`scroll_anim`, state 4). `65h` is his step during the fight. |
 | `98h` | `bgm_ending_heli` | The ending. `ending_black_cue` starts it 180 frames before the picture, and `F6h` ends it as the big helicopter leaves. Nothing else calls it. |
 | `99h` | `bgm_intro` | The intro, from `intro_step` 1. |
@@ -1117,11 +1117,31 @@ Some rules the player meets come from these:
 
 ## Out of ammunition
 
-Scene 7 sets `ammo_endless` (`CB55h`), and shots stop costing ammunition. In the last stand, `scan_b` counts `helicopter_wait` down on pager `11h` screen 5 and then sets `helicopter_state` (`CB75h`) to 1, which stops new guards. Once none are left it becomes 2 and `ammo_endless` is cleared. The next pull of the trigger only clicks (`sfx_click`) and sets `helicopter_due` (`CB76h`), which starts scene 9.
+Scene 7 sets `ammo_endless` (`CB55h`), and shots stop costing ammunition. In the last stand, `scene_triggers` counts `helicopter_wait` down on pager `11h` screen 5 and then sets `helicopter_state` (`CB75h`) to 1, which stops new guards. Once none are left it becomes 2 and `ammo_endless` is cleared. The next pull of the trigger only clicks (`sfx_click`) and sets `helicopter_due` (`CB76h`), which starts scene 9.
 
 ## Rations in the trash
 
 A trash bag Snake touches gives a random supply (`bag_supply`). `bag_rations` (`CB73h`) counts the rations and `set_pager` clears it, so after three in one zone the bags give none, only the ids from `32h` up.
+
+## Story scenes
+
+Nine scenes run in place of the game's own frame (`seq_id` 5). `scene_triggers` looks for one on each frame of play, `scene_id` says which, and `scene_step` counts its steps. `scene_run` in bank `09` holds them all.
+
+| Scene | Where it starts | What happens | What it leaves |
+| --- | --- | --- | --- |
+| 1 `petro_scene` | Pettrovich's cell | Pettrovich meets Snake and Natasha. | Card 5. Both follow Snake. |
+| 2 `rest_scene` | The waterway, Zanzibar B3 screen `0Ch` | Pettrovich asks for a rest and goes off for a while. Natasha and Snake sit down, and she tells him about her mother, her skating, and Frank Hunter. | They go on. |
+| 3 `toilet_scene` | The women's toilet, before Natasha | She says who she is, there is a call, and she shows Snake the elevator down to the waterway. | Dr. Marv's frequency, 140.51 (she says it). |
+| 4 `bridge_scene` | The bridge, tower rear screen `04h` | Only one can cross at a time. Pettrovich goes first and stops on the way to look back. Natasha stops in the middle. | Nobody follows Snake. |
+| 5 `blast_scene` | On that bridge, once Snake steps onto it | Metal Gear, out of sight, blows up the bridge and Natasha is thrown. She dies beside Snake. Two people take Pettrovich. The top of the screen goes black and Metal Gear comes out of it, with Grey Fox inside. | Card 6 and the brooch. The middle of the bridge is gone. |
+| 6 `holly_scene` | Holly's cell, before Holly | She tells of the pigeon and leaves. | Card 4. Her frequency is 140.76. |
+| 7 `back_scene` | Prison B3 screen `0Ch`, after Big Boss | Someone comes in behind Snake, with `bgm_spotted` and a small box: 「うごくな！」 ("Freeze!"). It is Holly, joking. | A handgun that never runs out. The lighter and the spray are gone. Holly follows. |
+| 8 `stand_scene` | Prison escape screen `05h` | A call. | The last stand: 384h frames until the helicopter. |
+| 9 `rescue_scene` | The same screen, when the gun is empty | Three guards surround Snake and Holly, and the helicopter shoots them. | The ending. |
+
+Metal Gear is not seen leaving in scene 5. After the talk with Grey Fox the screen is drawn again without him, and only his footsteps are heard (`bgm_metal_gear_stomp_4`).
+
+This is read from the code and the texts, not from a run in the emulator.
 
 ## Followers
 

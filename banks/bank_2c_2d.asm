@@ -709,7 +709,7 @@ tiles_3bpp_9258:
 	defb 0deh,0e1h,000h,035h,0cbh,000h,0a1h,05fh			; tile 03h
 	defb 000h,09eh,07fh,000h,035h,0f6h,008h,0f8h
 	defb 0e3h,01ch,0ffh,0ffh,000h,07fh,07fh,000h
-; 92B8h. Color-set table of the portrait tile lists, 15 words. list_93e5 passes it to draw_60.
+; 92B8h. Color-set table of the portrait tile lists, 15 words. face_load passes it to draw_60.
 color_sets_92b8:
 	defw colors_92d6, colors_92da, colors_92de, colors_92e2
 	defw colors_92e6, colors_92e8, colors_92ea, colors_92ec
@@ -882,7 +882,7 @@ tile_list_93cb:
 	defb 09ah,000h,0c4h			; 26 tiles, 3 bitplanes, cell 6/4
 	defw tiles_3bpp_b442
 	defb 0ffh
-; 93E5h. One tile list per portrait, in the order of portrait_ids. list_93e5 draws the one A selects to VRAM page 3.
+; 93E5h. One tile list per portrait, in the order of portrait_ids. face_load draws the one A selects to VRAM page 3.
 face_tile_lists:
 	defw tile_list_930d			; SNAKE
 	defw tile_list_9322			; Campbell
@@ -2538,7 +2538,7 @@ colors_b9c0:
 ; B9C4h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
 colors_b9c4:
 	defb 003h,078h,0bch,0efh
-; B9C8h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. list_b9c8 draws it.
+; B9C8h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. natasha_lies_load draws it.
 tile_list_b9c8:
 	defb 043h,000h,01bh			; 3 tiles, 2 bitplanes, cell 0/27
 	defw tiles_2bpp_b9eb
@@ -2547,12 +2547,12 @@ tile_list_b9c8:
 	defb 081h,002h,021h			; 1 tile, 3 bitplanes, cell 1/1
 	defw tiles_3bpp_ba63
 	defb 0ffh
-; B9D8h. Cell codes of a 3 by 3 grid. list_b9d8 places it at (88h, 94h).
+; B9D8h. Cell codes of a 3 by 3 grid. natasha_lies_grid places it at (88h, 94h).
 grid_b9d8:
 	defb 000h,01eh,021h
 	defb 01bh,01fh,020h
 	defb 01ch,01dh,000h
-; B9E1h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. list_b9e1 draws it.
+; B9E1h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. natasha_sits_load draws it.
 tile_list_b9e1:
 	defb 084h,003h,001h			; 4 tiles, 3 bitplanes, cell 0/1
 	defw tiles_3bpp_ba7b

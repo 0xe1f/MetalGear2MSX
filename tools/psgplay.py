@@ -111,7 +111,7 @@ TRACKS: dict[int, str] = {
     0x92: "metal_gear_stomp_2",  # The same footstep twice. Scene 5: Metal Gear comes to the bridge, after the blast that kills Natasha
     0x93: "boss_down",  # A boss falls who still has something to say: Black Color, Running Man, Grey Fox, and Pettrovich
     0x94: "bridge_blast",  # Metal Gear blows up the bridge
-    0x96: "metal_gear_stomp_4",  # The same footstep four times. Scene 5: Metal Gear walks off with Grey Fox
+    0x96: "metal_gear_stomp_4",  # The same footstep four times. Scene 5: Metal Gear leaves with Grey Fox, unseen
     0x97: "metal_gear_stomp",  # One of Metal Gear's footsteps, as he comes in for the fight
     0x99: "intro",  # The intro, from intro_step 1
     0x9A: "intro_2",  # The other intro, from intro_step 80h
@@ -156,7 +156,7 @@ SFX: dict[int, str] = {
     0x1D: "mg_shot",      # open_slot while D800h is boss_metal_gear
     0x09: "punch",        # ahead_free (a punch into an open cell), fr_8b
     0x12: "crouch",       # begin_crouch, the end of slide_be and slide_4c
-    0x22: "select",       # menu_close for a chosen item, discards, h7_d
+    0x22: "select",       # menu_close for a chosen item, discards, holly_handgun_give
     0x2F: "truck_move",   # truck ride, before the shake
     0x30: "truck_stop",   # truck ride, when the shake ends
     0x48: "damage_low",   # kind_c hit with hits at or above the line

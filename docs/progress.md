@@ -142,7 +142,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `add_43_far` and `ply_box_far` are the two `pin.coord_l` bit 0 paths.
 - `call_roadblock_hit` pages bank `0A` and calls `0BED4h` and `0BC59h`.
 - `call_roadblock_hit_09` makes those same calls and returns through bank `09`.
-- `blit_0c_09` calls `0B603h` with banks 1–3 mapped and returns through bank `09`.
+- `text_box_top_09` calls `0B603h` with banks 1–3 mapped and returns through bank `09`.
 - `grid_copy_09` calls `grid_copy` and takes that same return.
 - `call_roadblock_load_0a` pages bank `0A` and calls `0BCE4h`, then returns through bank `0F`.
 - `camo_mat_lift_07` pages bank `0B` and calls `0AEE4h`, then returns through bank `07`.
@@ -183,7 +183,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `pat_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
 - `draw_follower_b` places the `follower_b` (`E248h`) pair.
 - `strip_follower_c` issues YMMM from the `follower_c` (`DFD8h`) record.
-- `blit_pos` copies a column whose source Y depends on `pos_y`.
+- `text_box_away` puts the text box at Y `1Ch` or `7Ch`, in the half of the screen where Snake is not, and keeps the ground under it.
 - `pop_box_grow` grows the box at `pop_box` (`E270h`) by 4 and copies each open edge.
 - `pop_box_shrink` counts those edges down and wipes a strip when a count hits 0.
 - `portrait_arm` fills an 8-byte record at `portrait_slots` (`E260h`).
@@ -266,9 +266,9 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
 - `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `CA8Ah` down while `busy` is clear.
-- `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
-- `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
-- `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
+- `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `snake_sits` stores 4 at `op_id`.
+- `natasha_sits_keep` copies the 10h square at (68h, 37h), and `holly_scene_leaves` stores 3 at `follower_c`'s `dir`.
+- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
 - `lift_sign_draw` copies the 1 by 4 grid, and `ground_explosion` walks the eight explosions at `explosions` (`DF80h`).
 - `ending_tick` is mode 7, the ending. Its 31 steps are in `docs/game-notes.md` under "The ending".

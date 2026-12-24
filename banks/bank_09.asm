@@ -215,44 +215,46 @@ scan_a:
 	ld a,(scene_id)
 	or a
 	ret nz
-	call id2_a
-	call id2_b
+	call petro_through_binoculars
+	call natasha_toilet_show
 	ld a,(story_flags+(story_holly_free>>3))
 	and (080h>>(story_holly_free&7))|(080h>>(story_holly_rescued&7))
 	ret nz
 	ld a,(follower_c)
 	or a
-	call nz,on_d8
+	call nz,screen_sprites_load
 	ld hl,follower_c
 	ld (hl),000h
-	call z_26
+	call in_holly_cell
 	ret nz
 	ld hl,follower_c
 	ld de,06070h
 	ld bc,00201h
-	call rec_8
+	call follower_set
 	call hdr_b3a6
 	jp draw_follower_c_09
-; A196h. Calls 6F72h. equipped_item 1 jumps to 858Dh.
-on_d8:
+; A196h. Loads the sprites of the screen again. With the cigarettes in hand (item 1) it
+; unpacks their picture to E200h too.
+screen_sprites_load:
 	call yymm_09
 	ld a,(equipped_item)
 	dec a
 	jp z,list_09a
 	ret
-; A1A1h. scene_id set returns. Runs the room steps. On pager 11h screen 5, helicopter_wait counts down.
-scan_b:
+; A1A1h. Looks whether a scene starts on this screen. After the last stand it also
+; counts helicopter_wait down and calls the helicopter.
+scene_triggers:
 	ld a,(scene_id)
 	or a
 	ret nz
-	call open_7
-	call room_8
-	call in_94
-	call room_a
-	call low_a0
-	call in_60
-	call scr_12
-	call no_edge
+	call petro_scene_start
+	call rest_scene_start
+	call toilet_scene_start
+	call bridge_scene_start
+	call blast_scene_start
+	call holly_scene_start
+	call back_scene_start
+	call stand_scene_start
 	ld a,(story_flags)
 	bit 7-(story_last_stand&7),a
 	ret z
@@ -271,29 +273,29 @@ scan_b:
 	ld hl,(helicopter_wait)
 	ld a,h
 	or l
-	jr z,scan_b_skip
+	jr z,heli_wait_over
 	dec hl
 	ld (helicopter_wait),hl
 	ret
-scan_b_skip:
+heli_wait_over:
 	ld hl,helicopter_state
 	ld a,(hl)
 	or a
-	jr nz,scan_b_skip2
+	jr nz,heli_wait_guards
 	ld (hl),001h
-scan_b_skip2:
+heli_wait_guards:
 	call store_02_09
 	ld hl,helicopter_state
 	ld a,(hl)
 	cp 002h
-	jr nz,scan_b_skip3
+	jr nz,heli_wait_shot
 	xor a
 	ld (ammo_endless),a
-scan_b_skip3:
+heli_wait_shot:
 	ld a,(helicopter_due)
 	or a
 	ret z
-	call any_6
+	call any_shot_ix
 	ret c
 	xor a
 	ld (hold),a
@@ -307,7 +309,7 @@ scan_b_skip3:
 	ld a,story_helicopter_came
 	call set_story_09
 	ld c,009h
-	call arm_40
+	call scene_start
 	ld hl,sprite_attr+068h
 	ld a,0e0h
 	ld bc,00017h
@@ -315,31 +317,31 @@ scan_b_skip3:
 	ld hl,scene_wait
 	ld (hl),020h
 	call snd_stop_sfx
-	jp blit_0c_09
-; A239h. Calls kind_6 and keeps IX.
-any_6:
+	jp text_box_top_09
+; A239h. any_shot, keeping IX.
+any_shot_ix:
 	push ix
-	call kind_6
+	call any_shot
 	pop ix
 	ret
-; A241h. Carry when any of the six shots kinds is set.
-kind_6:
+; A241h. Carry when one of the six shots slots is in use.
+any_shot:
 	ld ix,shots
 	ld b,006h
-kind_6_loop:
+any_shot_loop:
 	ld a,(ix+actor.kind)
 	or a
-	jr z,kind_6_skip
+	jr z,any_shot_next
 	scf
 	ret
-kind_6_skip:
+any_shot_next:
 	ld de,00010h
 	add ix,de
-	djnz kind_6_loop
+	djnz any_shot_loop
 	or a
 	ret
-; A258h. equipped_item must be 2. story_petro_met returns. gfx_id 2Ah and cell1 of 8 arm the record at 1060h.
-id2_a:
+; A258h. Pettrovich in his cell, when the binoculars look into it before he is met.
+petro_through_binoculars:
 	ld a,(equipped_item)
 	cp 002h
 	ret nz
@@ -348,19 +350,19 @@ id2_a:
 	ret nz
 	ld hl,follower_b
 	ld (hl),000h
-	call z_2a
+	call in_petro_cell
 	ret nz
 	ld hl,follower_b
 	ld de,01060h
 	ld bc,00301h
-	call rec_8
+	call follower_set
 	jp draw_follower_b_09
-; A27Ch. story_petro_met returns. The same gfx test arms that record, sets dir 2, and jumps to 8C82h.
-open_7:
+; A27Ch. Scene 1 starts as Snake enters Pettrovich's cell.
+petro_scene_start:
 	ld a,(story_flags+(story_petro_met>>3))
 	bit 7-(story_petro_met&7),a
 	ret nz
-	call z_2a
+	call in_petro_cell
 	ret nz
 	ld a,story_petro_met
 	call set_story_09
@@ -369,7 +371,7 @@ open_7:
 	ld hl,follower_b
 	ld de,01060h
 	ld bc,00301h
-	call rec_8
+	call follower_set
 	call draw_follower_b_09
 	ld a,002h
 	ld (dir),a
@@ -377,18 +379,19 @@ open_7:
 	ld hl,text_box_narrow
 	ld (hl),a
 	ld c,a
-	call arm_40
-	jp blit_pos_09
-; A2B0h. Returns Z for gfx_id 2Ah and cell1 of 8.
-z_2a:
+	call scene_start
+	jp text_box_away_09
+; A2B0h. Z in the east half of room 2Ah.
+in_petro_cell:
 	ld a,(gfx_id)
 	cp 02ah
 	ret nz
 	ld a,(cell1)
 	cp 008h
 	ret
-; A2BCh. Pager 8 screen 0Ch with follow_mode of 2. Sets dir 1 and jumps to 8C8Ah.
-room_8:
+; A2BCh. Scene 2 starts on Zanzibar B3 screen 0Ch, in the waterway, with Natasha and
+; Pettrovich behind Snake.
+rest_scene_start:
 	ld a,(story_flags+(story_waterway_rest>>3))
 	rla
 	rla
@@ -407,28 +410,29 @@ room_8:
 	ld a,001h
 	ld (dir),a
 	ld c,002h
-	call arm_40
+	call scene_start
 	ld a,001h
 	ld (text_box_narrow),a
-	jp blit_7c_09
-; A2EBh. equipped_item 2 returns. Otherwise arms the record at follower_a from 4D9Dh.
-id2_b:
+	jp text_box_low_09
+; A2EBh. Natasha in the women's toilet, unless the binoculars are up.
+natasha_toilet_show:
 	ld a,(equipped_item)
 	cp 002h
 	ret z
-	call gfx_18
+	call in_womens_toilet
 	ret nz
 	ld hl,follower_a
 	ld de,04d9dh
 	ld bc,00201h
-	call rec_8
+	call follower_set
 	jp draw_follower_a_09
-; A304h. pos_y in 94h..A3h and pos_x in 3Ch..64h arms follower_a+follower.dir and jumps to A571h, which clears the six shots slots and the sprites.
-in_94:
+; A304h. Scene 3 starts when Snake stands before Natasha in the toilet: pos_y 94h to A3h
+; and pos_x 3Ch to 64h. She turns to face him.
+toilet_scene_start:
 	ld a,(natasha_joined)
 	or a
 	ret nz
-	call gfx_18
+	call in_womens_toilet
 	ret nz
 	ld a,(pos_y)
 	cp 094h
@@ -443,7 +447,7 @@ in_94:
 	xor a
 	ld (theme_tail_on),a
 	ld c,003h
-	call arm_40
+	call scene_start
 	ld a,(dir)
 	dec a
 	xor 001h
@@ -452,11 +456,11 @@ in_94:
 	ld (hl),a
 	ld a,001h
 	ld (natasha_joined),a
-	call blit_4c_09
-	call clr_60
+	call text_box_mid_09
+	call shots_wipe
 	jp scene_clear_shots
-; A341h. Returns Z for gfx_id 18h and cell1 of 8, unless story_natasha_met is set.
-gfx_18:
+; A341h. Z in the east half of room 18h, until Natasha has been met.
+in_womens_toilet:
 	ld a,(story_flags+(story_natasha_met>>3))
 	bit 7-(story_natasha_met&7),a
 	ret nz
@@ -466,8 +470,9 @@ gfx_18:
 	ld a,(cell1)
 	cp 008h
 	ret
-; A353h. Pager 0Ah screen 4. Copies two records, sets the position, and jumps to sfx_duct_beat.
-room_a:
+; A353h. Scene 4 starts at the bridge, tower rear screen 04h. Snake stands at the bottom
+; edge with Natasha on his left and Pettrovich on his right.
+bridge_scene_start:
 	ld a,(story_flags+(story_waterway_rest>>3))
 	bit 7-(story_waterway_rest&7),a
 	ret z
@@ -482,10 +487,10 @@ room_a:
 	ld hl,follower_a
 	ld de,064bch
 	ld bc,00101h
-	call rec_8
+	call follower_set
 	ld hl,follower_b
 	ld d,084h
-	call rec_8
+	call follower_set
 	ld a,e
 	push af
 	call sweep_09
@@ -503,12 +508,13 @@ room_a:
 	ld a,story_bridge_reached
 	call set_story_09
 	ld c,004h
-	call arm_40
-	call blit_0c_09
-	call clr_60
+	call scene_start
+	call text_box_top_09
+	call shots_wipe
 	jp sfx_duct_beat
-; A3B1h. pos_y below A0h and pos_x in 68h..7Fh on pager 0Ah screen 4. Stores 3 at follower_a+follower.dir and jumps to snd_stop_loop.
-low_a0:
+; A3B1h. Scene 5 starts as Snake steps onto the bridge: pos_y below A0h and pos_x 68h to
+; 7Fh. Natasha, still in the middle, looks left.
+blast_scene_start:
 	ld a,(story_flags+(story_bridge_reached>>3))
 	bit 7-(story_bridge_reached&7),a
 	ret z
@@ -532,15 +538,16 @@ low_a0:
 	ld a,story_natasha_dead
 	call set_story_09
 	ld c,005h
-	call arm_40
+	call scene_start
 	ld a,003h
 	ld (follower_a+follower.dir),a
 	ld hl,natasha_face_tick
 	ld (hl),000h
-	call clr_60
+	call shots_wipe
 	jp snd_stop_loop
-; A3F2h. pos_y in 60h..8Fh and pos_x in 50h..6Fh. Stores a dir bit at DFDE and jumps to 8C9Ah.
-in_60:
+; A3F2h. Scene 6 starts when Snake stands before Holly in her cell. She turns to face
+; him.
+holly_scene_start:
 	ld a,(story_flags+(story_holly_free>>3))
 	and 060h
 	ret nz
@@ -548,7 +555,7 @@ in_60:
 	ret nz
 	bit 7-(story_holly_rescued&7),a
 	ret nz
-	call z_26
+	call in_holly_cell
 	ret nz
 	ld a,(pos_y)
 	cp 060h
@@ -565,25 +572,26 @@ in_60:
 	ld hl,story_flags+(story_holly_captive>>3)
 	res 7-(story_holly_captive&7),(hl)
 	ld c,006h
-	call arm_40
+	call scene_start
 	ld a,(dir)
 	dec a
 	xor 001h
 	inc a
 	ld hl,follower_c+follower.dir
 	ld (hl),a
-	call clr_60
-	jp blit_4c_09
-; A434h. Returns Z for gfx_id 26h and screen 2.
-z_26:
+	call shots_wipe
+	jp text_box_mid_09
+; A434h. Z on screen 2 of room 26h.
+in_holly_cell:
 	ld a,(gfx_id)
 	cp 026h
 	ret nz
 	ld a,(screen_id)
 	cp 002h
 	ret
-; A440h. Pager 12h screen 0Ch with pos_y below 91h. Fills walker_y and calls arm_40 with C = 7.
-scr_12:
+; A440h. Scene 7 starts after Big Boss, on prison B3 screen 0Ch, once Snake is above Y
+; 91h. The walker is Holly, at the bottom edge.
+back_scene_start:
 	ld a,(story_flags+(story_holly_back>>3))
 	bit 7-(story_holly_back&7),a
 	ret nz
@@ -610,11 +618,11 @@ scr_12:
 	ld (hl),001h
 	ld a,story_holly_back
 	call set_story_09
-	call clr_60
+	call shots_wipe
 	ld c,007h
-	jp arm_40
-; A47Dh. edge_id set returns. Pager 11h screen 5 with pos_y below 9Eh sets step_frame and calls arm_40 with C = 8.
-no_edge:
+	jp scene_start
+; A47Dh. Scene 8 starts on prison escape screen 05h, once Snake is above Y 9Eh.
+stand_scene_start:
 	ld a,(edge_id)
 	or a
 	ret nz
@@ -635,8 +643,9 @@ no_edge:
 	ld a,story_last_stand
 	call set_story_09
 	ld c,008h
-; A4A6h. Stores C at scene_id, clears the next four bytes, and sets seq_id to 5.
-arm_40:
+; A4A6h. Starts scene C at its first step. seq_id 5 runs scene_frame in place of the
+; game's own frame.
+scene_start:
 	xor a
 	ld hl,scene_id
 	ld (hl),c
@@ -651,8 +660,8 @@ arm_40:
 	ld a,005h
 	ld (seq_id),a
 	ret
-; A4B9h. Clears the six shots slots and 18h sprite bytes at DC04h.
-clr_60:
+; A4B9h. Clears the six shots slots and hides their sprites.
+shots_wipe:
 	ld hl,shots
 	ld bc,0005fh
 	call fill_byte
@@ -660,8 +669,8 @@ clr_60:
 	ld bc,00017h
 	ld a,0e0h
 	jp fill_with
-; A4CDh. Writes C, 1, E, D, and B into the eight bytes at HL.
-rec_8:
+; A4CDh. Puts a follower at HL: state C, Y E, X D, dir B, and shown.
+follower_set:
 	xor a
 	ld (hl),c
 	inc l
@@ -796,56 +805,57 @@ follower_c_clear:
 	ld hl,follower_c
 	ld bc,00007h
 	jp fill_byte
-; A5A9h. Waits on the VDP, runs the scene_id step, and jumps to 67F5h.
-frame_a:
+; A5A9h. One frame of a scene.
+scene_frame:
 	call flip_sat
 	call snake_colors_b_09
 	call vdp_wait
 	call strip_follower_c_09
 	call vdp_wait
-	call step_c1
+	call scene_frame_run
 	call draw_follower_c_09
 	jp upload_sat
 ; A5C1h. Runs the scene_id step between the two 8C calls.
-step_c1:
-	call go_40
+scene_frame_run:
+	call scene_run
 	call tick_log_09
 	call snake_colors_a_09
 	jp draw_followers_09
-; A5CDh. scene_id minus 1 selects the step. The first step is the scene_step dispatch.
-go_40:
+; A5CDh. One routine for each scene, scene_id minus 1.
+scene_run:
 	ld a,(scene_id)
 	dec a
 	call dispatch_a
-	defw go_41
-	defw go_41b
-	defw go_3
-	defw go_4
-	defw go_5
-	defw go_6
-	defw go_7
-	defw go_8
-	defw go_9
-; A5E6h. scene_step selects one of eight steps.
-go_41:
+	defw petro_scene
+	defw rest_scene
+	defw toilet_scene
+	defw bridge_scene
+	defw blast_scene
+	defw holly_scene
+	defw back_scene
+	defw stand_scene
+	defw rescue_scene
+; A5E6h. Scene 1: Pettrovich in his cell. He is reunited with Natasha, gives card 5, and
+; follows.
+petro_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw h41_0
-	defw h41_1
-	defw h41_2
-	defw h41_3
-	defw h41_4
+	defw petro_scene_begin
+	defw petro_scene_down
+	defw petro_scene_left
+	defw petro_scene_music
+	defw petro_scene_talk
 	defw card5_give
-	defw h41_6
-	defw h41_7
-; A5FCh. Sets dir to 2, calls snd_fade_music, and advances scene_step.
-h41_0:
+	defw petro_scene_follow
+	defw petro_scene_end
+; A5FCh. Snake turns down and the music fades.
+petro_scene_begin:
 	ld a,002h
 	ld (dir),a
 	call snd_fade_music
-	jr inc_41
-; A606h. On even ticks, pos_y at or above 60h is pulled down and dir becomes 3.
-h41_1:
+	jr petro_scene_next
+; A606h. Snake walks down to Y 60h.
+petro_scene_down:
 	ld a,(tick)
 	rra
 	ret c
@@ -858,9 +868,9 @@ h41_1:
 	ld (hl),b
 	ld a,003h
 	ld (dir),a
-	jr inc_41
-; A61Eh. On even ticks, pos_x below 20h is pushed up, follower_b+follower.dir becomes 4, and snd_silence is called.
-h41_2:
+	jr petro_scene_next
+; A61Eh. Snake walks left to X 20h. Pettrovich turns to him.
+petro_scene_left:
 	ld a,(tick)
 	rra
 	ret c
@@ -874,16 +884,17 @@ h41_2:
 	ld a,004h
 	ld (follower_b+follower.dir),a
 	call snd_silence
-	jr inc_41
-; A639h. Calls bgm_reunion and advances scene_step.
-h41_3:
+	jr petro_scene_next
+; A639h. bgm_reunion for the three of them.
+petro_scene_music:
 	call bgm_reunion
-	jr inc_41
-; A63Eh. HL is 800Ch. Jumps to scene_talk.
-h41_4:
+	jr petro_scene_next
+; A63Eh. He is glad to see them. The three will go in a line, and he has a card for
+; Snake.
+petro_scene_talk:
 	ld hl,bank_32_33.slots_800c
 	jp scene_talk
-; A644h. Card 5. Then follower_b leaves.
+; A644h. Card 5. Then Pettrovich starts to walk.
 card5_give:
 	call text_box_restore_09
 	ld a,001h
@@ -893,12 +904,13 @@ card5_give:
 	ld (hl),a
 	inc a
 	ld (follower_b),a
-inc_41:
+petro_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; A658h. pos_x plus 20h below follower_b+follower.pos_x stores 3 at follower_b+follower.dir and follower_b.
-h41_6:
+; A658h. Pettrovich walks right, past Snake, until he is more than 20h pixels beyond
+; him. Then he follows (state 3).
+petro_scene_follow:
 	ld a,(follower_b+follower.pos_x)
 	ld b,a
 	ld a,(pos_x)
@@ -908,9 +920,10 @@ h41_6:
 	ld a,003h
 	ld (follower_b+follower.dir),a
 	ld (follower_b),a
-	jr inc_41
-; A66Dh. Clears scene_id and text_box_narrow, stores 2 at follow_mode, and fills the block at C0D4h.
-h41_7:
+	jr petro_scene_next
+; A66Dh. follow_mode 2: Natasha and Pettrovich both follow. The text box's cells are
+; wiped, and bgm_facility is left as the area's music.
+petro_scene_end:
 	xor a
 	ld (scene_id),a
 	ld (text_box_narrow),a
@@ -928,27 +941,28 @@ h41_7:
 	ld hl,stub_hold
 	ld (hl),0ffh
 	ret
-; A696h. scene_step selects one of fifteen steps.
-go_41b:
+; A696h. Scene 2: the rest in the waterway. Pettrovich goes off for a while, and Natasha
+; tells Snake about her mother, her skating, and the man she loved, Frank Hunter.
+rest_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw s6_0
-	defw s6_1
-	defw s6_2
-	defw s6_3
-	defw s6_4
-	defw s6_5
-	defw s6_6
-	defw s6_7
-	defw s6_8
-	defw s6_9
-	defw s6_a
-	defw s6_b
-	defw s6_c
-	defw s6_d
-	defw s6_e
-; A6BAh. Sets dir to 1. On even ticks, pos_y below 3Eh advances scene_step.
-s6_0:
+	defw rest_scene_up
+	defw rest_scene_talk
+	defw rest_scene_part
+	defw rest_scene_places
+	defw rest_scene_sit
+	defw rest_scene_clear
+	defw rest_scene_faces
+	defw rest_scene_face_talk
+	defw rest_scene_petro_line
+	defw rest_scene_petro_talk
+	defw rest_scene_screen
+	defw rest_scene_petro_in
+	defw rest_scene_up_again
+	defw rest_scene_last_talk
+	defw rest_scene_end
+; A6BAh. Snake walks up to Y 3Eh.
+rest_scene_up:
 	ld a,001h
 	ld (dir),a
 	ld a,(tick)
@@ -959,16 +973,16 @@ s6_0:
 	cp 03eh
 	ret nc
 ; A6CDh. Increments scene_step.
-inc_e1:
+rest_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; A6D2h. HL is 8014h. Jumps to scene_talk.
-s6_1:
+; A6D2h. Pettrovich can't go on and asks for a rest.
+rest_scene_talk:
 	ld hl,bank_32_33.slots_800c+8
 	jp scene_talk
-; A6D8h. Stores 2 at follower_a, follower_b, and follower_b+follower.dir, dir 3, and 4 at follower_a+follower.dir, then calls 8CAAh.
-s6_2:
+; A6D8h. Natasha walks right and Pettrovich walks down.
+rest_scene_part:
 	ld a,002h
 	ld (follower_a),a
 	ld (follower_b),a
@@ -977,28 +991,29 @@ s6_2:
 	ld (dir),a
 	inc a
 	ld (follower_a+follower.dir),a
-	call inc_e1
+	call rest_scene_next
 	jp text_box_restore_09
-; A6F1h. Steps pos_x toward 50h. follower_b+follower.pos_y of E0h clears follower_b and advances scene_step.
-s6_3:
-	call lift_50
+; A6F1h. Natasha stops at X 70h and faces left, Snake goes right to X 50h, and
+; Pettrovich leaves by the bottom.
+rest_scene_places:
+	call rest_scene_snake
 	ld a,(follower_a+follower.pos_x)
 	cp 070h
-	jr c,s6_3_skip
+	jr c,rest_scene_petro_out
 	ld a,001h
 	ld (follower_a),a
 	ld hl,follower_a+follower.dir
 	ld (hl),003h
-s6_3_skip:
+rest_scene_petro_out:
 	ld a,(follower_b+follower.pos_y)
 	cp 0e0h
 	ret nz
 	xor a
 	ld (follower_b),a
 	ld (follower_b+follower.shown),a
-	jr inc_e1
-; A714h. pos_x other than 50h, on every fourth tick, is pushed up to 50h and dir becomes 4.
-lift_50:
+	jr rest_scene_next
+; A714h. Snake goes to X 50h, a step every fourth tick, and faces right.
+rest_scene_snake:
 	ld a,(pos_x)
 	cp 050h
 	ret z
@@ -1016,19 +1031,19 @@ lift_50:
 	ld a,004h
 	ld (dir),a
 	jp snd_fade_all
-; A73Ch. Stores 80h at scene_wait, clears follower_a+follower.shown, and advances scene_step.
-s6_4:
+; A73Ch. Natasha and Snake sit down. She becomes a picture on the ground.
+rest_scene_sit:
 	ld hl,scene_wait
 	ld (hl),080h
 	xor a
 	ld (follower_a+follower.shown),a
-	call save_10
-	call list_b9e1
+	call natasha_sits_keep
+	call natasha_sits_load
 	call grid_b9e7
-	call hold_8
-	jp inc_e1
-; A754h. Stores 4 at op_id, 1 at hold, and 8 at pose_id.
-hold_8:
+	call snake_sits
+	jp rest_scene_next
+; A754h. Snake sits: pose 8.
+snake_sits:
 	ld a,004h
 	ld (op_id),a
 	ld a,001h
@@ -1036,37 +1051,38 @@ hold_8:
 	ld a,008h
 	ld (pose_id),a
 	ret
-; A764h. Copies the 10h square at (68h, 37h) to (DCh, C0h) on the other page.
-save_10:
-	call box_10
+; A764h. Keeps the ground where Natasha sits.
+natasha_sits_keep:
+	call natasha_sits_box
 	jp hmmm_to_other
-; A76Ah. Copies that square back.
-load_10:
-	call box_10
+; A76Ah. Puts that ground back.
+natasha_sits_lift:
+	call natasha_sits_box
 	ex de,hl
 	jp hmmm_from_other
-; A771h. HL is (68h, 37h), DE is (DCh, C0h), and BC is 10h by 10h.
-box_10:
+; A771h. HL is her place, X 68h and Y 37h. DE is where its ground is kept, X DCh and Y
+; C0h.
+natasha_sits_box:
 	ld hl,06837h
 	ld de,0dcc0h
 	ld bc,01010h
 	ret
-; A77Bh. Counts scene_wait down. At 0 it clears follower_a+follower.shown, copies the C0h square to the other page, and clears that square.
-s6_5:
+; A77Bh. After 80h frames the screen is kept and goes black for the faces.
+rest_scene_clear:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call inc_e1
-	call follower_a_hide
+	call rest_scene_next
+	call natasha_hide
 	call save_c0
 	jp clear_c0_page
-; A78Ch. Draws the two rectangles and advances scene_step.
-s6_6:
-	call colors_914_09
+; A78Ch. The faces of Snake and Natasha, and bgm_pettrovich.
+rest_scene_faces:
+	call face_colors_09
 	xor a
-	call list_93e5_09
+	call face_load_09
 	ld a,009h
-	call list_93e5_09
+	call face_load_09
 	xor a
 	ld b,a
 	ld de,01018h
@@ -1076,45 +1092,45 @@ s6_6:
 	ld de,09018h
 	call portrait_arm_09
 	call bgm_pettrovich
-	call blit_pos_09
-	jp inc_e1
-; A7B3h. Calls portraits_tick_09 and jumps to scene_talk with HL = 800Eh.
-s6_7:
+	call text_box_away_09
+	jp rest_scene_next
+; A7B3h. Natasha's story.
+rest_scene_face_talk:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+2
 	jp scene_talk
-; A7BCh. Calls portraits_tick_09, stores 1 at text_box_narrow, and advances scene_step.
-s6_8:
+; A7BCh. The text box goes narrow for Pettrovich, who is back.
+rest_scene_petro_line:
 	call portraits_tick_09
-	call copy_bed8_09
+	call text_box_black_09
 	ld a,001h
 	ld (text_box_narrow),a
-	jp inc_e1
-; A7CAh. Calls portraits_tick_09 and jumps to scene_talk with HL = 8012h.
-s6_9:
+	jp rest_scene_next
+; A7CAh. Pettrovich, from outside the picture: "Hey!! Sorry to keep you."
+rest_scene_petro_talk:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+6
 	jp scene_talk
-; A7D3h. Calls portrait_clear_09 for 0 and 1, restores the block, and advances scene_step.
-s6_a:
+; A7D3h. The faces go and the screen comes back.
+rest_scene_screen:
 	xor a
 	call portrait_clear_09
 	ld a,001h
 	call portrait_clear_09
-	call copy_bed8_09
+	call text_box_black_09
 	call colors_id_09
-	call hold_8
-	call load_c0
-	jp inc_e1
-; A7EBh. Copies the C0h square at (0, 0) back from the other page.
-load_c0:
+	call snake_sits
+	call screen_back
+	jp rest_scene_next
+; A7EBh. Copies the C0h square back from the other page (save_c0).
+screen_back:
 	ld hl,00000h
 	ld e,l
 	ld d,h
 	ld bc,0c0c0h
 	jp hmmm_from_other
-; A7F6h. Stores the follower_b+follower.pos_y record and advances scene_step.
-s6_b:
+; A7F6h. Pettrovich comes in from the bottom.
+rest_scene_petro_in:
 	ld a,001h
 	ld (text_box_narrow),a
 	ld (follower_b+follower.shown),a
@@ -1126,15 +1142,16 @@ s6_b:
 	inc l
 	inc l
 	ld (hl),060h
-	jp inc_e1
-; A811h. follower_b+follower.pos_y below 60h copies resume_state into player_state and op_id and advances scene_step.
-s6_c:
+	jp rest_scene_next
+; A811h. When he has reached Y 60h he stops, and the other two stand up.
+; story_waterway_rested is set.
+rest_scene_up_again:
 	ld a,(follower_b+follower.pos_y)
 	cp 060h
 	ret nc
 	ld a,001h
 	ld (follower_b),a
-	call load_10
+	call natasha_sits_lift
 	ld a,(resume_state)
 	ld (player_state),a
 	ld (op_id),a
@@ -1147,14 +1164,14 @@ s6_c:
 	ld (dir),a
 	ld hl,story_flags+(story_waterway_rested>>3)
 	set 7-(story_waterway_rested&7),(hl)
-	call blit_pos_09
-	jp inc_e1
-; A842h. HL is 8010h. Jumps to scene_talk.
-s6_d:
+	call text_box_away_09
+	jp rest_scene_next
+; A842h. "A long trip to the toilet." They go on.
+rest_scene_last_talk:
 	ld hl,bank_32_33.slots_800c+4
 	jp scene_talk
-; A848h. Clears scene_id and text_box_narrow, stores 3 at follow_mode, and jumps to 6BE8h.
-s6_e:
+; A848h. follow_mode 3 from here.
+rest_scene_end:
 	call text_box_restore_09
 	xor a
 	ld (scene_id),a
@@ -1165,66 +1182,67 @@ s6_e:
 	call show_list_09
 	call run_stub_09
 	jp snd_fade_all
-; A863h. scene_step selects one of thirteen steps.
-go_3:
+; A863h. Scene 3: Natasha in the women's toilet. She says who she is, there is a call,
+; and she shows Snake the elevator down to the waterway.
+toilet_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw g3_0
-	defw g3_1
-	defw g3_2
-	defw g3_3
-	defw g3_4
-	defw g3_5
-	defw g3_6
-	defw g3_7
-	defw g3_8
-	defw g3_9
-	defw g3_a
-	defw g3_b
-	defw g3_c
-; A883h. HL is 8016h. Jumps to scene_talk.
-g3_0:
+	defw toilet_scene_talk
+	defw toilet_scene_clear
+	defw toilet_scene_faces
+	defw toilet_scene_face_talk
+	defw toilet_scene_call
+	defw toilet_scene_screen
+	defw toilet_scene_talk_2
+	defw toilet_scene_right
+	defw toilet_scene_up
+	defw toilet_scene_stop
+	defw toilet_scene_turn
+	defw toilet_scene_last_talk
+	defw toilet_scene_end
+; A883h. "Natasha?"
+toilet_scene_talk:
 	ld hl,bank_32_33.slots_800c+10
 	jp scene_talk
-; A889h. Copies the C0h square, clears it, and clears follower_a+follower.shown.
-g3_1:
+; A889h. The screen is kept and goes black for the faces.
+toilet_scene_clear:
 	call text_box_restore_09
 	call save_c0
 	call clear_c0_page
-	call follower_a_hide
+	call natasha_hide
 ; A895h. Increments scene_step.
-inc_3:
+toilet_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; A89Ah. Clears follower_a+follower.shown, saves op_id at scene_op_id, and stores 0Dh.
-follower_a_hide:
+; A89Ah. Takes follower_a and Snake off the screen.
+natasha_hide:
 	xor a
 	ld (follower_a+follower.shown),a
-; A89Eh. Saves op_id at scene_op_id and stores 0Dh.
+; A89Eh. Takes Snake off the screen: op_id 0Dh. scene_op_id keeps the old one.
 snake_hide:
 	ld hl,op_id
 	ld a,(hl)
 	ld (scene_op_id),a
 	ld (hl),00dh
 	ret
-; A8A8h. Sets follower_a+follower.shown and restores op_id from scene_op_id.
-follower_a_show:
+; A8A8h. Brings both back.
+natasha_show:
 	ld a,001h
 	ld (follower_a+follower.shown),a
-; A8ADh. Stores scene_op_id at op_id.
+; A8ADh. Brings Snake back.
 snake_show:
 	ld a,(scene_op_id)
 	ld hl,op_id
 	ld (hl),a
 	ret
-; A8B5h. Draws the two rectangles and calls bgm_confession.
-g3_2:
-	call colors_914_09
+; A8B5h. The faces of Snake and Natasha, and bgm_confession.
+toilet_scene_faces:
+	call face_colors_09
 	xor a
-	call list_93e5_09
+	call face_load_09
 	ld a,009h
-	call list_93e5_09
+	call face_load_09
 	xor a
 	ld b,a
 	ld de,01018h
@@ -1234,37 +1252,37 @@ g3_2:
 	ld de,09018h
 	call portrait_arm_09
 	call bgm_confession
-	jr inc_3
-; A8D8h. Calls portraits_tick_09 and jumps to scene_talk with HL = 8018h.
-g3_3:
+	jr toilet_scene_next
+; A8D8h. She is an agent of the STB, and gives Dr. Marv's frequency, 140.51.
+toilet_scene_face_talk:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+12
 	jp scene_talk
-; A8E1h. Stores 1 at incoming_call and 4 at seq_id, then advances scene_step.
-g3_4:
+; A8E1h. The faces go and the radio rings.
+toilet_scene_call:
 	xor a
 	call portrait_clear_09
 	ld a,001h
 	call portrait_clear_09
-	call copy_bed8_09
-	call list_8002
+	call text_box_black_09
+	call calls_toilet
 	ld a,001h
 	ld (incoming_call),a
 	call radio_open
 	ld a,004h
 	ld (seq_id),a
-	jr inc_3
-; A8FFh. Sets follower_a+follower.shown, calls blit_4c_09, and advances scene_step.
-g3_5:
-	call follower_a_show
-	call blit_4c_09
-	jr inc_3
-; A907h. HL is 801Ah. Jumps to scene_talk.
-g3_6:
+	jr toilet_scene_next
+; A8FFh. After the call the two are shown again.
+toilet_scene_screen:
+	call natasha_show
+	call text_box_mid_09
+	jr toilet_scene_next
+; A907h. Marv is held in the prison beyond the crevasse. They will get him first.
+toilet_scene_talk_2:
 	ld hl,bank_32_33.slots_800c+14
 	jp scene_talk
-; A90Dh. Sets dir to 4, stores 4 at follower_a+follower.dir and 2 at follower_a, and advances scene_step.
-g3_7:
+; A90Dh. Natasha walks right.
+toilet_scene_right:
 	call text_box_restore_09
 	ld a,004h
 	ld (dir),a
@@ -1273,34 +1291,34 @@ g3_7:
 	ld (step_frame),a
 	inc a
 	ld (follower_a),a
-	jp inc_3
-; A924h. follower_a+follower.pos_x at or above ADh stores 1 at follower_a+follower.dir and advances scene_step.
-g3_8:
+	jp toilet_scene_next
+; A924h. At X ADh she walks up.
+toilet_scene_up:
 	ld a,(follower_a+follower.pos_x)
 	cp 0adh
 	ret c
 	ld a,001h
 	ld (follower_a+follower.dir),a
-	jp inc_3
-; A932h. follower_a+follower.pos_y below 4Dh stores 1 at follower_a and advances scene_step.
-g3_9:
+	jp toilet_scene_next
+; A932h. At Y 4Dh she stops.
+toilet_scene_stop:
 	ld a,(follower_a+follower.pos_y)
 	cp 04dh
 	ret nc
 	ld a,001h
 	ld (follower_a),a
-	jp inc_3
-; A940h. Stores 2 at follower_a+follower.dir and advances scene_step.
-g3_a:
+	jp toilet_scene_next
+; A940h. She turns round.
+toilet_scene_turn:
 	ld a,002h
 	ld (follower_a+follower.dir),a
-	jp inc_3
-; A948h. HL is 801Ch. Jumps to scene_talk.
-g3_b:
+	jp toilet_scene_next
+; A948h. The elevator, and the waterway under it.
+toilet_scene_last_talk:
 	ld hl,bank_32_33.slots_800c+16
 	jp scene_talk
-; A94Eh. Clears scene_id, calls snd_stop_sfx and run_stub_09, and stores FFh at stub_hold.
-g3_c:
+; A94Eh. The stub that waits in stub_ptr plays the area's music again.
+toilet_scene_end:
 	call text_box_restore_09
 	xor a
 	ld (scene_id),a
@@ -1309,71 +1327,72 @@ g3_c:
 	ld hl,stub_hold
 	ld (hl),0ffh
 	ret
-; A961h. scene_step selects one of sixteen steps.
-go_4:
+; A961h. Scene 4: at the bridge. Only one can cross at a time. Pettrovich goes first,
+; then Natasha.
+bridge_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw g4_0
-	defw g4_1
-	defw g4_2
-	defw g4_3
-	defw g4_4
-	defw g4_5
-	defw g4_6
-	defw g4_7
-	defw g4_8
-	defw g4_9
-	defw g4_a
-	defw g4_b
-	defw g4_c
-	defw g4_d
-	defw g4_e
-	defw g4_f
-; A987h. Calls snd_fade_music, stores B4h at scene_wait, and advances scene_step.
-g4_0:
+	defw bridge_scene_fade
+	defw bridge_scene_music
+	defw bridge_scene_talk
+	defw bridge_scene_petro
+	defw bridge_scene_petro_left
+	defw bridge_scene_petro_up
+	defw bridge_scene_petro_back
+	defw bridge_scene_petro_on
+	defw bridge_scene_petro_over
+	defw bridge_scene_talk_2
+	defw bridge_scene_natasha
+	defw bridge_scene_natasha_right
+	defw bridge_scene_natasha_up
+	defw bridge_scene_natasha_stop
+	defw bridge_scene_last_talk
+	defw bridge_scene_end
+; A987h. The music fades.
+bridge_scene_fade:
 	call snd_fade_music
 	ld hl,scene_wait
 	ld (hl),0b4h
-	jr inc_4
-; A991h. Counts scene_wait down. At 0 it calls bgm_outdoors and advances scene_step.
-g4_1:
+	jr bridge_scene_next
+; A991h. bgm_outdoors after B4h frames.
+bridge_scene_music:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	call bgm_outdoors
-	jr inc_4
-; A99Bh. HL is 8022h. Jumps to scene_talk.
-g4_2:
+	jr bridge_scene_next
+; A99Bh. Only one can cross at a time. Pettrovich will go first.
+bridge_scene_talk:
 	ld hl,bank_32_33.slots_800c+22
 	jp scene_talk
-; A9A1h. Calls text_box_restore_09, stores 2 at follower_b, and advances scene_step.
-g4_3:
+; A9A1h. Pettrovich sets off.
+bridge_scene_petro:
 	call text_box_restore_09
 	ld a,002h
 	ld (follower_b),a
 ; A9A9h. Increments scene_step.
-inc_4:
+bridge_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; A9AEh. follower_b+follower.pos_y below A1h stores 3 at follower_b+follower.dir and advances scene_step.
-g4_4:
+; A9AEh. At Y A1h he goes left.
+bridge_scene_petro_left:
 	ld a,(follower_b+follower.pos_y)
 	cp 0a1h
 	ret nc
 	ld a,003h
 	ld (follower_b+follower.dir),a
-	jr inc_4
-; A9BBh. follower_b+follower.pos_x below 75h stores 1 at follower_b+follower.dir and advances scene_step.
-g4_5:
+	jr bridge_scene_next
+; A9BBh. At X 75h he goes up.
+bridge_scene_petro_up:
 	ld a,(follower_b+follower.pos_x)
 	cp 075h
 	ret nc
 	ld a,001h
 	ld (follower_b+follower.dir),a
-	jr inc_4
-; A9C8h. follower_b+follower.pos_y below 68h stores 2 at follower_b+follower.dir, 1 at follower_b, and 30h at scene_wait.
-g4_6:
+	jr bridge_scene_next
+; A9C8h. At Y 68h, on the bridge, he looks back for 30h frames.
+bridge_scene_petro_back:
 	ld a,(follower_b+follower.pos_y)
 	cp 068h
 	ret nc
@@ -1383,9 +1402,9 @@ g4_6:
 	ld (follower_b),a
 	ld hl,scene_wait
 	ld (hl),030h
-	jr inc_4
-; A9DEh. Counts scene_wait down. At 0 it stores 1 at follower_b+follower.dir and 2 at follower_b.
-g4_7:
+	jr bridge_scene_next
+; A9DEh. And goes on.
+bridge_scene_petro_on:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
@@ -1393,9 +1412,9 @@ g4_7:
 	ld (follower_b+follower.dir),a
 	inc a
 	ld (follower_b),a
-	jr inc_4
-; A9EEh. follower_b+follower.pos_y below 25h stores 2 at follower_b+follower.dir and 1 at follower_b and text_box_narrow, then calls 8C9Ah.
-g4_8:
+	jr bridge_scene_next
+; A9EEh. At Y 25h he is across and turns round.
+bridge_scene_petro_over:
 	ld a,(follower_b+follower.pos_y)
 	cp 025h
 	ret nc
@@ -1404,36 +1423,36 @@ g4_8:
 	dec a
 	ld (follower_b),a
 	ld (text_box_narrow),a
-	call inc_4
-	jp blit_4c_09
-; AA06h. HL is 801Eh. Jumps to scene_talk.
-g4_9:
+	call bridge_scene_next
+	jp text_box_mid_09
+; AA06h. Pettrovich calls that it is safe. Natasha goes next.
+bridge_scene_talk_2:
 	ld hl,bank_32_33.slots_800c+18
 	jp scene_talk
-; AA0Ch. Calls text_box_restore_09, stores 2 at follower_a, and advances scene_step.
-g4_a:
+; AA0Ch. Natasha sets off.
+bridge_scene_natasha:
 	call text_box_restore_09
 	ld a,002h
 	ld (follower_a),a
-	jr inc_4
-; AA16h. follower_a+follower.pos_y below A1h stores 4 at follower_a+follower.dir and advances scene_step.
-g4_b:
+	jr bridge_scene_next
+; AA16h. At Y A1h she goes right.
+bridge_scene_natasha_right:
 	ld a,(follower_a+follower.pos_y)
 	cp 0a1h
 	ret nc
 	ld a,004h
 	ld (follower_a+follower.dir),a
-	jr inc_4
-; AA23h. follower_a+follower.pos_x at or above 74h stores 1 at follower_a+follower.dir and advances scene_step.
-g4_c:
+	jr bridge_scene_next
+; AA23h. At X 74h she goes up.
+bridge_scene_natasha_up:
 	ld a,(follower_a+follower.pos_x)
 	cp 074h
 	ret c
 	ld a,001h
 	ld (follower_a+follower.dir),a
-	jp inc_4
-; AA31h. follower_a+follower.pos_y below 68h stores 2 at follower_a+follower.dir and 1 at follower_a, clears follower_b+follower.shown, and calls 8C92h.
-g4_d:
+	jp bridge_scene_next
+; AA31h. At Y 68h, in the middle, she looks back at Snake.
+bridge_scene_natasha_stop:
 	ld a,(follower_a+follower.pos_y)
 	cp 068h
 	ret nc
@@ -1443,16 +1462,16 @@ g4_d:
 	ld (follower_a),a
 	xor a
 	ld (follower_b+follower.shown),a
-	call inc_4
+	call bridge_scene_next
 	ld a,001h
 	ld (text_box_narrow),a
-	jp blit_0c_09
-; AA4Fh. HL is 8020h. Jumps to scene_talk.
-g4_e:
+	jp text_box_top_09
+; AA4Fh. Natasha tells Snake to hurry across.
+bridge_scene_last_talk:
 	ld hl,bank_32_33.slots_800c+20
 	jp scene_talk
-; AA55h. Clears follow_mode, scene_id, and text_box_narrow, stores 1 at follower_b+follower.shown, and jumps to 98BFh.
-g4_f:
+; AA55h. follow_mode 0: nobody follows him any more.
+bridge_scene_end:
 	call text_box_restore_09
 	xor a
 	ld (follow_mode),a
@@ -1461,57 +1480,58 @@ g4_f:
 	inc a
 	ld (follower_b+follower.shown),a
 	jp load_by_id
-; AA69h. Every eighth tick increments natasha_face_tick. scene_step then selects one of thirty-two steps.
-go_5:
+; AA69h. Scene 5: Metal Gear blows up the bridge with Natasha on it. She dies,
+; Pettrovich is taken, and Grey Fox talks to Snake from Metal Gear.
+blast_scene:
 	ld a,(tick)
 	and 007h
-	jr nz,go_5_step
+	jr nz,blast_scene_step
 	ld hl,natasha_face_tick
 	inc (hl)
-go_5_step:
+blast_scene_step:
 	ld a,(scene_step)
 	call dispatch_a
-	defw g5_0
-	defw g5_1
-	defw g5_2
-	defw g5_3
-	defw g5_4
-	defw g5_5
-	defw g5_6
-	defw g5_7
-	defw g5_8
-	defw g5_9
-	defw g5_a
-	defw g5_b
+	defw blast_scene_shot
+	defw blast_scene_shot_falls
+	defw blast_scene_burst
+	defw blast_scene_thrown
+	defw blast_scene_burst_wait
+	defw blast_scene_music
+	defw blast_scene_snake_calls
+	defw blast_scene_box_shut
+	defw blast_scene_to_natasha
+	defw blast_scene_kneel
+	defw blast_scene_faces
+	defw blast_scene_natasha_talk
 	defw brooch_give
-	defw g5_d
-	defw g5_e
-	defw g5_f
-	defw g5_g
-	defw g5_h
-	defw g5_i
-	defw g5_j
-	defw g5_k
-	defw g5_l
-	defw g5_m
-	defw g5_n
-	defw g5_o
-	defw g5_p
-	defw g5_q
-	defw g5_r
-	defw g5_s
-	defw g5_t
-	defw g5_u
-	defw g5_v
-; AABAh. Clears scene_shot_y, calls sfx_mg_shot, and advances scene_step.
-g5_0:
+	defw blast_scene_stand
+	defw blast_scene_petro_shout
+	defw blast_scene_two_come
+	defw blast_scene_two_walk
+	defw blast_scene_two_turn
+	defw blast_scene_petro_taken
+	defw blast_scene_dark
+	defw blast_scene_metal_gear
+	defw blast_scene_metal_gear_wait
+	defw blast_scene_fox_calls
+	defw blast_scene_clear
+	defw blast_scene_fox_faces
+	defw blast_scene_fox_talk
+	defw blast_scene_screen
+	defw blast_scene_fox_leaves
+	defw blast_scene_snake_left
+	defw blast_scene_snake_up
+	defw blast_scene_last_talk
+	defw blast_scene_end
+; AABAh. Metal Gear fires, out of sight.
+blast_scene_shot:
 	call unpack_ff00
 	xor a
 	ld (scene_shot_y),a
 	call sfx_mg_shot
-	jr inc_5
-; AAC6h. Adds 4 to scene_shot_y. Once it passes follower_a's pos_y minus 10h it advances scene_step. Until then it jumps to scene_shot_draw.
-g5_1:
+	jr blast_scene_next
+; AAC6h. The shot comes down 4 pixels a frame until it is 10h above Natasha.
+blast_scene_shot_falls:
 	ld hl,scene_shot_y
 	inc (hl)
 	inc (hl)
@@ -1520,17 +1540,17 @@ g5_1:
 	ld a,(follower_a+follower.pos_y)
 	sub 010h
 	cp (hl)
-	jr c,inc_5
+	jr c,blast_scene_next
 	jp scene_shot_draw
-; AAD8h. Calls list_b9c8 and hdr_a81b, stores FC00h at thrown_dy, and advances scene_step.
-g5_2:
-	call list_b9c8
+; AAD8h. It goes off. The middle of the bridge is gone and she is thrown up.
+blast_scene_burst:
+	call natasha_lies_load
 	call hdr_a81b
 	ld de,06050h
 	call burst_start_09
 	call bgm_bridge_blast
 	call bridge_draw_broken
-	call blit_4c_09
+	call text_box_mid_09
 	ld a,001h
 	ld (text_box_narrow),a
 	ld (step_frame),a
@@ -1539,12 +1559,15 @@ g5_2:
 	ld h,001h
 	ld (thrown_dx),hl
 ; AB00h. Increments scene_step.
-inc_5:
+blast_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; AB05h. Natasha is thrown by the blast: thrown_dy gains 80h a frame and falls from up to down, thrown_dx stays 0100h. Once pos_y reaches A8h it clears follower_a+follower.shown and sets dir to 4. The border colour (register 7) flashes meanwhile.
-g5_3:
+; AB05h. Natasha is thrown by the blast: up 4 pixels a frame at first (thrown_dy, which
+; gains 80h a frame), then down, and one to the right each frame (thrown_dx). The border
+; flashes meanwhile (register 7). At Y A8h she comes down and lies there as a picture,
+; and Snake turns right to her.
+blast_scene_thrown:
 	ld c,007h
 	ld a,(tick)
 	ld b,000h
@@ -1575,36 +1598,36 @@ natasha_fly:
 	ld (dir),a
 	ld bc,00007h
 	call WRTVDP
-	call lmmm_page
-	jr inc_5
-; AB4Dh. burst_on set returns. Otherwise stores 80h at scene_wait and advances scene_step.
-g5_4:
+	call natasha_lies_draw
+	jr blast_scene_next
+; AB4Dh. Until the burst is over.
+blast_scene_burst_wait:
 	call burst_run_09
 	ld a,(burst_on)
 	or a
 	ret nz
 	ld hl,scene_wait
 	ld (hl),080h
-	jr inc_5
-; AB5Ch. Counts scene_wait down. At 0 it calls bgm_natasha_falls and advances scene_step.
-g5_5:
+	jr blast_scene_next
+; AB5Ch. bgm_natasha_falls after 80h frames.
+blast_scene_music:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	call bgm_natasha_falls
-	jr inc_5
-; AB66h. HL is 8024h. Jumps to scene_talk.
-g5_6:
+	jr blast_scene_next
+; AB66h. "Natasha!!"
+blast_scene_snake_calls:
 	ld hl,bank_32_33.slots_800c+24
 	jp scene_talk
-; AB6Ch. Calls text_box_restore_09, clears text_box_narrow, and advances scene_step.
-g5_7:
+; AB6Ch. Closes the text box.
+blast_scene_box_shut:
 	call text_box_restore_09
 	xor a
 	ld (text_box_narrow),a
-	jr inc_5
-; AB75h. On even ticks, pos_x at or above 88h sets op_id to 4 and stores F0h at scene_wait.
-g5_8:
+	jr blast_scene_next
+; AB75h. Snake walks right to X 88h and kneels beside her for F0h frames.
+blast_scene_to_natasha:
 	ld a,(tick)
 	rra
 	ret c
@@ -1623,27 +1646,27 @@ g5_8:
 	ld hl,scene_wait
 	ld (hl),0f0h
 	call unpack_fc00
-	jp inc_5
-; ABA2h. Counts scene_wait down. At 0 it copies the C0h square and clears the sprites.
-g5_9:
+	jp blast_scene_next
+; ABA2h. F0h frames beside her. Then the screen is kept for the faces.
+blast_scene_kneel:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	call save_c0
 	call clear_sprites
 	call clear_sat
-	jp inc_5
-; ABB3h. Clears the C0h square, clears follower_b+follower.shown, and draws the two rectangles.
-g5_a:
+	jp blast_scene_next
+; ABB3h. The faces of Snake and Natasha.
+blast_scene_faces:
 	call clear_c0_page
-	call follower_a_hide
+	call natasha_hide
 	xor a
 	ld (follower_b+follower.shown),a
-	call colors_914_09
+	call face_colors_09
 	xor a
-	call list_93e5_09
+	call face_load_09
 	ld a,009h
-	call list_93e5_09
+	call face_load_09
 	xor a
 	ld (natasha_face),a
 	ld b,a
@@ -1653,16 +1676,17 @@ g5_a:
 	ld b,001h
 	ld de,09018h
 	call portrait_arm_09
-	jp inc_5
-; ABE1h. Counts scene_music_wait down. scene_line of 9 or 0Ah is stored at natasha_face.
-g5_b:
+	jp blast_scene_next
+; ABE1h. Her last words. bgm_natasha_dies starts 3Ch frames in. Line 9 fixes her face on
+; frame 0, and line 0Ah on frame 1.
+blast_scene_natasha_talk:
 	ld hl,scene_music_wait
 	ld a,(hl)
 	or a
-	jr z,e4_0
+	jr z,blast_scene_natasha_line
 	dec (hl)
 	call z,bgm_natasha_dies
-e4_0:
+blast_scene_natasha_line:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+26
 	call scene_talk
@@ -1684,9 +1708,9 @@ brooch_give:
 	call portrait_clear_09
 	ld a,001h
 	call portrait_clear_09
-	call copy_bed8_09
+	call text_box_black_09
 	call colors_id_09
-	call load_c0
+	call screen_back
 	xor a
 	ld (frozen),a
 	ld (climate),a
@@ -1701,9 +1725,9 @@ brooch_give:
 	ld (hl),a
 	ld hl,brooch_frame
 	ld (hl),002h
-	jp inc_5
-; AC35h. Copies resume_state into player_state and op_id, sets dir to 1, and advances scene_step.
-g5_d:
+	jp blast_scene_next
+; AC35h. Snake stands up and turns up.
+blast_scene_stand:
 	ld a,(resume_state)
 	ld (player_state),a
 	ld (op_id),a
@@ -1713,13 +1737,13 @@ g5_d:
 	ld (follower_b+follower.shown),a
 	ld (dir),a
 	ld (step_frame),a
-	jp inc_5
-; AC4Fh. HL is 8028h. Jumps to scene_talk.
-g5_e:
+	jp blast_scene_next
+; AC4Fh. Pettrovich, across the gap, calls Snake.
+blast_scene_petro_shout:
 	ld hl,bank_32_33.slots_800c+28
 	jp scene_talk
-; AC55h. Calls text_box_restore_09, stores 10h at walker_y and 2 at walker_facing, and advances scene_step.
-g5_f:
+; AC55h. Two people come from the top.
+blast_scene_two_come:
 	call text_box_restore_09
 	ld a,010h
 	ld (walker_y),a
@@ -1727,9 +1751,9 @@ g5_f:
 	ld (walker_frame),a
 	ld a,002h
 	ld (walker_facing),a
-	jp inc_5
-; AC69h. Every fourth tick, walker_y counts up. When it matches follower_b+follower.pos_y, scene_wait becomes 40h.
-g5_g:
+	jp blast_scene_next
+; AC69h. They walk down until they are beside Pettrovich.
+blast_scene_two_walk:
 	ld a,(tick)
 	and 003h
 	ret nz
@@ -1743,7 +1767,7 @@ g5_g:
 	ret nz
 	ld hl,scene_wait
 	ld (hl),040h
-	jp inc_5
+	jp blast_scene_next
 ; AC89h. Changes the foot when bits 2 and 3 of tick are clear.
 walker_flip:
 	ld a,(tick)
@@ -1755,16 +1779,16 @@ walker_flip:
 	xor 001h
 	ld (walker_frame),a
 	ret
-; AC9Ah. Counts scene_wait down. At 0 it stores 1 at walker_facing and advances scene_step.
-g5_h:
+; AC9Ah. After 40h frames they turn round.
+blast_scene_two_turn:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	ld a,001h
 	ld (walker_facing),a
-	jp inc_5
-; ACA7h. Every fourth tick, walker_y and follower_b+follower.pos_y count down. Below 0 it clears follower_b+follower.shown and copies the column.
-g5_i:
+	jp blast_scene_next
+; ACA7h. They take him away over the top edge.
+blast_scene_petro_taken:
 	ld a,(tick)
 	and 003h
 	ret nz
@@ -1779,10 +1803,11 @@ g5_i:
 	ret nc
 	xor a
 	ld (follower_b+follower.shown),a
-	call copy_62
-	jp inc_5
-; ACC8h. Fills a column at X = scene_line. At 61h it draws the AE19h list and jumps to bgm_metal_gear_stomp_2.
-g5_j:
+	call blast_scene_top_copy
+	jp blast_scene_next
+; ACC8h. The upper 61h lines go black, a line a frame. Then two of Metal Gear's
+; footsteps are heard, and it is drawn on the other page.
+blast_scene_dark:
 	ld a,(scene_line)
 	ld l,a
 	ld h,000h
@@ -1799,11 +1824,11 @@ g5_j:
 	dec (hl)
 	call draw_ae19
 	call grid_ae59
-	call inc_5
+	call blast_scene_next
 	jp bgm_metal_gear_stomp_2
-; ACEEh. Counts scene_line down. At FFh it stores 0, calls bgm_metal_gear, and advances scene_step.
-g5_k:
-	call col_44
+; ACEEh. Metal Gear comes out of the dark, a line a frame from below.
+blast_scene_metal_gear:
+	call blast_scene_line
 	ld hl,scene_line
 	dec (hl)
 	ld a,(hl)
@@ -1811,9 +1836,9 @@ g5_k:
 	ret nz
 	ld (hl),000h
 	call bgm_metal_gear
-	jp inc_5
-; AD01h. Copies one column at X = scene_line between the two pages.
-col_44:
+	jp blast_scene_next
+; AD01h. Copies line scene_line from the other page.
+blast_scene_line:
 	ld a,(scene_line)
 	ld l,a
 	ld e,a
@@ -1828,32 +1853,32 @@ col_44:
 	or b
 	ld bc,0c001h
 	jp hmmm
-; AD1Ah. song_a1_over clear returns. Otherwise clears it, calls bgm_boss_talk, and advances scene_step.
-g5_l:
+; AD1Ah. Until bgm_metal_gear is over. bgm_boss_talk follows.
+blast_scene_metal_gear_wait:
 	ld hl,song_a1_over
 	ld a,(hl)
 	or a
 	ret z
 	ld (hl),000h
 	call bgm_boss_talk
-	jp inc_5
-; AD28h. HL is 802Ah. Jumps to scene_talk.
-g5_m:
+	jp blast_scene_next
+; AD28h. "Metal... Gear?" It is Grey Fox who answers.
+blast_scene_fox_calls:
 	ld hl,bank_32_33.slots_800c+30
 	jp scene_talk
-; AD2Eh. Calls text_box_restore_09, clears the C0h square, and advances scene_step.
-g5_n:
+; AD2Eh. The screen goes black for the faces.
+blast_scene_clear:
 	call text_box_restore_09
 	call clear_c0_page
-	jp inc_5
-; AD37h. Clears follower_a+follower.shown and draws the two rectangles with 8.
-g5_o:
-	call follower_a_hide
-	call colors_914_09
+	jp blast_scene_next
+; AD37h. The faces of Snake and Grey Fox.
+blast_scene_fox_faces:
+	call natasha_hide
+	call face_colors_09
 	xor a
-	call list_93e5_09
+	call face_load_09
 	ld a,008h
-	call list_93e5_09
+	call face_load_09
 	xor a
 	ld b,a
 	ld de,01018h
@@ -1862,38 +1887,40 @@ g5_o:
 	ld b,001h
 	ld de,09018h
 	call portrait_arm_09
-	jp inc_5
-; AD5Bh. Calls portraits_tick_09 and jumps to scene_talk with HL = 802Ch.
-g5_p:
+	jp blast_scene_next
+; AD5Bh. He won't let Snake cross, and takes Pettrovich with him.
+blast_scene_fox_talk:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+32
 	jp scene_talk
-; AD64h. Restores the C0h square and advances scene_step.
-g5_q:
+; AD64h. The faces go. The map, the broken bridge, and Natasha are drawn again, without
+; Metal Gear.
+blast_scene_screen:
 	xor a
 	call portrait_clear_09
 	ld a,001h
 	call portrait_clear_09
-	call copy_bed8_09
+	call text_box_black_09
 	call colors_id_09
 	call draw_map_09
 	call grid_09a
-	call lmmm_other
-	call load_c0
-	jp inc_5
-; AD82h. Restores op_id, sets dir to 3, and jumps to sweep_09.
-g5_r:
-	call blit_0c_09
+	call natasha_lies_draw_other
+	call screen_back
+	jp blast_scene_next
+; AD82h. Four of Metal Gear's footsteps are heard as it leaves. It is already off the
+; screen. Snake turns left.
+blast_scene_fox_leaves:
+	call text_box_top_09
 	ld a,(scene_op_id)
 	ld hl,op_id
 	ld (hl),a
 	ld a,003h
 	ld (dir),a
-	call inc_5
+	call blast_scene_next
 	call bgm_metal_gear_stomp_4
 	jp sweep_09
-; AD9Ah. On even ticks, pos_x below 74h sets dir to 1 and advances scene_step.
-g5_s:
+; AD9Ah. Snake walks left to X 74h.
+blast_scene_snake_left:
 	ld a,(tick)
 	rra
 	ret c
@@ -1903,9 +1930,9 @@ g5_s:
 	ret nc
 	ld a,001h
 	ld (dir),a
-	jp inc_5
-; ADB0h. On even ticks, pos_y below 80h advances scene_step.
-g5_t:
+	jp blast_scene_next
+; ADB0h. Then up to Y 80h, toward the gap.
+blast_scene_snake_up:
 	ld a,(tick)
 	rra
 	ret c
@@ -1913,13 +1940,13 @@ g5_t:
 	ld a,(pos_y)
 	cp 080h
 	ret nc
-	jp inc_5
-; ADC1h. HL is 802Eh. Jumps to scene_talk.
-g5_u:
+	jp blast_scene_next
+; ADC1h. "Fox! I won't give up!"
+blast_scene_last_talk:
 	ld hl,bank_32_33.slots_800c+34
 	jp scene_talk
-; ADC7h. Clears scene_id, follow_mode, follower_b, and follower_a, stores 5 at area_music, and jumps to 8E81h.
-g5_v:
+; ADC7h. follow_mode 0 and both followers gone. area_music 5 is the music from here.
+blast_scene_end:
 	call text_box_restore_09
 	call show_list_09
 	xor a
@@ -1933,8 +1960,8 @@ g5_v:
 	set 7-(story_natasha_dead&7),(hl)
 	call load_by_id
 	jp run_stub_09
-; ADEAh. Copies a C0h by 62h rectangle at (0, 0) through hmmm.
-copy_62:
+; ADEAh. Copies the upper 62h lines to the other page.
+blast_scene_top_copy:
 	ld a,(vram_page)
 	ld b,a
 	xor 001h
@@ -1993,11 +2020,11 @@ scene_guards_draw:
 	ld de,bank_08.list_bab5
 	ld hl,sprite_color+0150h
 	jp unpack_08_09
-; AE85h. Draws the walker at DC50h and jumps to low_db.
+; AE85h. Draws the walker at DC50h and jumps to walker_colors.
 walker_draw_one:
 	ld hl,sprite_attr+050h
 	call walker_draw
-	jp low_db
+	jp walker_colors
 ; AE8Eh. Draws two people side by side at X 68h and 80h, with the walker's Y and frame,
 ; then loads their colors.
 walker_draw_two:
@@ -2009,7 +2036,7 @@ walker_draw_two:
 	ld a,080h
 	ld (walker_x),a
 	call walker_draw
-	jr pat_04
+	jr walker_colors_two
 ; AEA6h. Copies a person's four bytes from HL to the walker and draws them at BC.
 walker_draw_record:
 	push bc
@@ -2026,16 +2053,16 @@ walker_draw_record:
 	ld a,(walker_facing)
 	dec a
 	ld c,040h
-	jr z,put_c
+	jr z,walker_draw_at
 	dec a
 	ld c,058h
-	jr z,put_c
+	jr z,walker_draw_at
 	dec a
 	ld c,070h
-	jr z,put_c
+	jr z,walker_draw_at
 	dec a
 	ld c,088h
-	jr z,put_c
+	jr z,walker_draw_at
 	ret
 ; AED4h. Draws the walker at HL: two sprites for the head, two more 10h lower, which the
 ; frame picks.
@@ -2049,9 +2076,9 @@ walker_draw:
 	ld a,(walker_facing)
 	dec a
 	ld c,080h
-	jr z,put_c
+	jr z,walker_draw_at
 	ld c,098h
-put_c:
+walker_draw_at:
 	call put_sprite
 	call put_edc
 	ld a,e
@@ -2059,14 +2086,15 @@ put_c:
 	ld e,a
 	ld a,(walker_frame)
 	or a
-	jr z,add_c
+	jr z,walker_draw_legs
 	ld a,008h
-add_c:
+walker_draw_legs:
 	add a,c
 	ld c,a
 	call put_edc
 	jp put_edc
-pat_04:
+; The colors of both people's sprites.
+walker_colors_two:
 	ld de,bank_08.list_ba97
 	ld hl,sprite_color+0100h
 	call unpack_08_09
@@ -2079,8 +2107,8 @@ pat_04:
 	ld de,bank_08.list_bab5
 	ld hl,sprite_color+0130h
 	call unpack_08_09
-; AF28h. Copies four pattern blocks into DB40h.
-low_db:
+; AF28h. The colors of the second person's four sprites.
+walker_colors:
 	ld de,bank_08.list_ba97
 	ld hl,sprite_color+0140h
 	call unpack_08_09
@@ -2096,7 +2124,7 @@ low_db:
 ; AF4Ch. Draws the scene_shot_y sprite and fills the pattern at DAA0h.
 scene_shot_draw:
 	call scene_shot_put
-	jr fill_4a
+	jr scene_shot_colors
 ; AF51h. Draws one sprite at DC28h from scene_shot_y, pattern E0h.
 scene_shot_put:
 	ld hl,sprite_attr+028h
@@ -2106,7 +2134,7 @@ scene_shot_put:
 	ld c,0e0h
 	call put_sprite
 	jp put_edc
-fill_4a:
+scene_shot_colors:
 	ld hl,sprite_color+0a0h
 	ld a,008h
 	ld bc,0000fh
@@ -2115,34 +2143,34 @@ fill_4a:
 	ld a,04ah
 	ld bc,0000fh
 	jp fill_with
-; AF76h. scene_step selects one of fourteen steps.
-go_6:
+; AF76h. Scene 6: Holly in her cell. She gives card 4 and leaves.
+holly_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw g6_0
-	defw g6_1
-	defw g6_2
-	defw g6_3
-	defw g6_4
-	defw g6_5
-	defw g6_6
+	defw holly_scene_fade
+	defw holly_scene_clear
+	defw holly_scene_faces
+	defw holly_scene_face_talk
+	defw holly_scene_screen
+	defw holly_scene_places
+	defw holly_scene_talk
 	defw card4_give
-	defw g6_8
-	defw g6_9
-	defw g6_a
-	defw g6_b
-	defw g6_c
-	defw g6_d
-; AF98h. Sets step_frame, stores 80h at scene_wait, advances scene_step, and jumps to 6BE4h.
-g6_0:
+	defw holly_scene_left
+	defw holly_scene_watch
+	defw holly_scene_goodbye
+	defw holly_scene_leaves
+	defw holly_scene_gone
+	defw holly_scene_end
+; AF98h. The music fades, for 80h frames.
+holly_scene_fade:
 	ld a,001h
 	ld (step_frame),a
 	ld hl,scene_wait
 	ld (hl),080h
-	call inc_6
+	call holly_scene_next
 	jp snd_fade_music
-; AFA8h. Counts scene_wait down. At 0 it copies the C0h square, clears follower_c+follower.shown, and stores 0Dh at op_id.
-g6_1:
+; AFA8h. After 80h frames the screen is kept and goes black for the faces.
+holly_scene_clear:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
@@ -2152,17 +2180,17 @@ g6_1:
 	ld (follower_c+follower.shown),a
 	call snake_hide
 ; AFBAh. Increments scene_step.
-inc_6:
+holly_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; AFBFh. Draws the two rectangles and calls bgm_reunion.
-g6_2:
-	call colors_914_09
+; AFBFh. The faces of Snake and Holly, and bgm_reunion.
+holly_scene_faces:
+	call face_colors_09
 	xor a
-	call list_93e5_09
+	call face_load_09
 	ld a,004h
-	call list_93e5_09
+	call face_load_09
 	xor a
 	ld b,a
 	ld de,01018h
@@ -2172,24 +2200,24 @@ g6_2:
 	ld de,09018h
 	call portrait_arm_09
 	call bgm_reunion
-	jr inc_6
-; AFE2h. Calls portraits_tick_09 and jumps to scene_talk with HL = 8034h.
-g6_3:
+	jr holly_scene_next
+; AFE2h. The pigeon, and her new frequency, 140.76.
+holly_scene_face_talk:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+40
 	jp scene_talk
-; AFEBh. Restores the C0h square and advances scene_step.
-g6_4:
+; AFEBh. The faces go and the screen comes back.
+holly_scene_screen:
 	xor a
 	call portrait_clear_09
 	ld a,001h
 	call portrait_clear_09
-	call copy_bed8_09
+	call text_box_black_09
 	call colors_id_09
-	call load_c0
-	jr inc_6
-; AFFFh. Sets pos_y to 70h and pos_x to 50h, restores op_id, and advances scene_step.
-g6_5:
+	call screen_back
+	jr holly_scene_next
+; AFFFh. Snake is put at Y 70h, X 50h, and the two face each other.
+holly_scene_places:
 	call sweep_09
 	ld a,070h
 	ld (pos_y),a
@@ -2202,13 +2230,13 @@ g6_5:
 	ld a,001h
 	ld (follower_c+follower.shown),a
 	call snake_show
-	call blit_0c_09
-	jr inc_6
-; B023h. HL is 8030h. Jumps to scene_talk.
-g6_6:
+	call text_box_top_09
+	jr holly_scene_next
+; B023h. She gives him card 4.
+holly_scene_talk:
 	ld hl,bank_32_33.slots_800c+36
 	jp scene_talk
-; B029h. Card 4. Then follower_c turns down and leaves.
+; B029h. Card 4. Then Holly turns down and leaves.
 card4_give:
 	call text_box_restore_09
 	ld a,001h
@@ -2219,63 +2247,64 @@ card4_give:
 	ld a,002h
 	ld (follower_c+follower.dir),a
 	ld (follower_c),a
-	jp inc_6
-; B03Fh. follower_c+follower.pos_y at or above 98h stores 3 at follower_c+follower.dir and advances scene_step.
-g6_8:
+	jp holly_scene_next
+; B03Fh. At Y 98h she goes left.
+holly_scene_left:
 	ld a,(follower_c+follower.pos_y)
 	cp 098h
 	ret c
 	ld a,003h
 	ld (follower_c+follower.dir),a
-	jp inc_6
-; B04Dh. follower_c+follower.pos_x below 19h stores 1 at follower_c. From 19h to 4Fh it sets dir.
-g6_9:
+	jp holly_scene_next
+; B04Dh. Snake turns after her: down once she is left of X 50h, and left once she is
+; left of X 20h. She stops at X 18h.
+holly_scene_watch:
 	ld a,(follower_c+follower.pos_x)
 	cp 019h
-	jr c,lo_19
+	jr c,holly_scene_stop
 	cp 050h
 	ret nc
 	ld b,002h
 	cp 020h
-	jr nc,hi_19
+	jr nc,holly_scene_watch_dir
 	ld b,003h
-hi_19:
+holly_scene_watch_dir:
 	ld a,b
 	ld (dir),a
 	ret
-lo_19:
+holly_scene_stop:
 	ld a,001h
 	ld (follower_c),a
-	jp inc_6
-; B06Ch. HL is 8032h. Calls scene_talk and stores 4 at follower_c+follower.dir.
-g6_a:
+	jp holly_scene_next
+; B06Ch. He calls her, and she turns round.
+holly_scene_goodbye:
 	ld hl,bank_32_33.slots_800c+38
 	call scene_talk
 	ld a,004h
 	ld (follower_c+follower.dir),a
 	ret
-; B078h. Calls text_box_restore_09, stores 3 at follower_c+follower.dir and 2 at follower_c, and advances scene_step.
-g6_b:
+; B078h. She goes on to the left.
+holly_scene_leaves:
 	call text_box_restore_09
 	ld a,003h
 	ld (follower_c+follower.dir),a
 	ld a,002h
 	ld (follower_c),a
-	jp inc_6
-; B088h. follower_c+follower.pos_x below 0Ah clears follower_c+follower.shown and advances scene_step.
-g6_c:
+	jp holly_scene_next
+; B088h. Off the screen at X 9.
+holly_scene_gone:
 	ld a,(follower_c+follower.pos_x)
 	cp 00ah
 	ret nc
 	xor a
 	ld (follower_c+follower.shown),a
-	jp inc_6
-; B095h. Clears follower_c and scene_id, sets story_freq_holly_76, and jumps to 6BE8h.
-g6_d:
+	jp holly_scene_next
+; B095h. From here she answers on 140.76.
+holly_scene_end:
 	xor a
 	ld (follower_c),a
 	ld (scene_id),a
-	call on_d8
+	call screen_sprites_load
 	ld hl,story_flags+(story_freq_holly_76>>3)
 	set 7-(story_freq_holly_76&7),(hl)
 	ld hl,codec_slots+3
@@ -2284,84 +2313,85 @@ g6_d:
 	ld hl,stub_hold
 	ld (hl),0ffh
 	jp snd_fade_all
-; B0B4h. scene_step selects one of fourteen steps.
-go_7:
+; B0B4h. Scene 7: after Big Boss. Someone comes in behind Snake, with bgm_spotted and
+; "Freeze!". It is Holly, joking. She gives him a handgun.
+back_scene:
 	call doors_scan_active_09
 	ld a,(scene_step)
 	call dispatch_a
-	defw h7_0
-	defw h7_1
-	defw h7_2
-	defw h7_3
-	defw h7_4
-	defw h7_5
-	defw h7_6
-	defw h7_7
-	defw h7_8
-	defw h7_9
-	defw h7_a
-	defw h7_b
-	defw h7_c
+	defw back_scene_door
+	defw back_scene_walks_in
+	defw back_scene_freeze
+	defw back_scene_talk
+	defw back_scene_turn
+	defw back_scene_holly
+	defw back_scene_clear
+	defw back_scene_faces
+	defw back_scene_face_talk
+	defw back_scene_call
+	defw back_scene_screen
+	defw back_scene_talk_2
+	defw back_scene_follow
 	defw holly_handgun_give
-; B0D9h. Opens the door for the one who walks in. Goes to the next step.
-h7_0:
+; B0D9h. Opens the door for her.
+back_scene_door:
 	ld a,001h
 	ld (doors+door.open_now),a
-	jr inc_7
-; B0E0h. Waits until it is open. Then every eighth tick flips walker_frame and counts
-; walker_y down.
-h7_1:
+	jr back_scene_next
+; B0E0h. Once it is open she walks up to Y B0h. Then bgm_spotted and the box.
+back_scene_walks_in:
 	ld a,(doors+door.state)
 	cp 002h
 	ret nz
 	ld a,(tick)
 	and 007h
-	jr nz,skip_f
+	jr nz,back_scene_walk
 	ld a,(walker_frame)
 	xor 001h
 	ld (walker_frame),a
-skip_f:
+back_scene_walk:
 	ld hl,walker_y
 	dec (hl)
 	ld a,(hl)
 	cp 0b0h
 	jp nc,walker_draw_one
 	call bgm_spotted
-	call open_44
+	call freeze_box_open
 	ld hl,scene_wait
 	ld (hl),080h
 ; B10Ah. Increments scene_step.
-inc_7:
+back_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B10Fh. Copies the 38h by 10h block at (44h, 48h) and paints it.
-open_44:
+; B10Fh. A box at X 44h, Y 48h, 38h wide and 10h high. The other page keeps the ground
+; under it.
+freeze_box_open:
 	ld hl,04448h
 	ld bc,03810h
 	push hl
 	push bc
-	call to_same
+	call box_keep
 	pop bc
 	pop hl
-	call paint_99
-	ld hl,list_44
+	call box_paint
+	ld hl,text_freeze
 	ld de,0484ch
 	jp list_blit
 ; B128h. Copies HL, size BC, onto the other page.
-to_same:
+box_keep:
 	ld d,h
 	ld e,l
 	jp hmmm_to_other
 ; B12Dh. Copies that 38h by 10h block back from the other page.
-back_44:
+freeze_box_shut:
 	ld hl,04448h
 	ld d,h
 	ld e,l
 	ld bc,03810h
 	jp hmmm_from_other
 ; B138h. Fills HL, size BC, with 99h on vram_page, then draws it in color 7.
-paint_99:
+box_paint:
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
@@ -2373,32 +2403,34 @@ paint_99:
 	ld a,(vram_page)
 	ld c,007h
 	jp rect
-list_44:
-	defb 027h,057h,02ch,039h,0e0h,0ffh
-; B153h. Counts scene_wait down, then rebuilds the pos_log rows and copies the block back.
-h7_2:
+; "Freeze!"
+text_freeze:
+	text "うごくな！" ; Freeze!
+	defb 0ffh
+; B153h. After 80h frames the box goes, and pos_log is filled for her to follow.
+back_scene_freeze:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	call pos_log_line
-	call back_44
-	call blit_0c_09
-	jr inc_7
-; B163h. Runs the list at 8036h.
-h7_3:
+	call freeze_box_shut
+	call text_box_top_09
+	jr back_scene_next
+; B163h. Snake's answer, his back still turned.
+back_scene_talk:
 	ld hl,bank_32_33.slots_800c+42
 	jp scene_talk
-; B169h. Stores 2 at dir and 8 at scene_wait.
-h7_4:
+; B169h. Snake turns round.
+back_scene_turn:
 	call text_box_restore_09
-	call blit_4c_09
+	call text_box_mid_09
 	ld a,002h
 	ld (dir),a
 	ld hl,scene_wait
 	ld (hl),008h
-	jr inc_7
-; B17Bh. Counts scene_wait down, then fills DC50h and records the walker_y pair.
-h7_5:
+	jr back_scene_next
+; B17Bh. The walker becomes follower_c, Holly.
+back_scene_holly:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
@@ -2413,11 +2445,11 @@ h7_5:
 	ld d,(hl)
 	ld hl,follower_c
 	ld bc,00101h
-	call rec_8
+	call follower_set
 	call hdr_b3a6
-	jp inc_7
-; B1A2h. Counts scene_wait down, then saves the C0 page and stores 0Dh at op_id.
-h7_6:
+	jp back_scene_next
+; B1A2h. After 30h frames the screen is kept and goes black for the faces.
+back_scene_clear:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
@@ -2426,14 +2458,14 @@ h7_6:
 	xor a
 	ld (follower_c+follower.shown),a
 	call snake_hide
-	jp inc_7
-; B1B7h. Calls list_93e5_09 with 0 and 4, then draws two 10h by 18h blocks.
-h7_7:
-	call colors_914_09
+	jp back_scene_next
+; B1B7h. The faces of Snake and Holly, and bgm_reunion.
+back_scene_faces:
+	call face_colors_09
 	xor a
-	call list_93e5_09
+	call face_load_09
 	ld a,004h
-	call list_93e5_09
+	call face_load_09
 	xor a
 	ld b,a
 	ld de,01018h
@@ -2443,21 +2475,20 @@ h7_7:
 	ld de,09018h
 	call portrait_arm_09
 	call bgm_reunion
-	jp inc_7
-; B1DBh. Runs the list at 8038h.
-h7_8:
+	jp back_scene_next
+; B1DBh. "Surprised?"
+back_scene_face_talk:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+44
 	jp scene_talk
-; B1E4h. Ends the scene: the two portraits go, the door is shut again (its flag is 15h),
-; and the codec opens with a call coming in.
-h7_9:
+; B1E4h. The faces go, the door is shut again (its flag is 15h), and the radio rings.
+back_scene_call:
 	xor a
 	call portrait_clear_09
 	ld a,001h
 	call portrait_clear_09
-	call copy_bed8_09
-	call list_800a
+	call text_box_black_09
+	call calls_holly_back
 	ld a,001h
 	ld (incoming_call),a
 	call radio_open
@@ -2467,25 +2498,25 @@ h7_9:
 	ld (door_flags+015h),a
 	ld a,004h
 	ld (seq_id),a
-	jp inc_7
-; B20Dh. Stores 96h at scene_music_wait, sets follower_c+follower.shown, and restores op_id.
-h7_a:
+	jp back_scene_next
+; B20Dh. After the call the two are shown again. The music comes back in 96h frames.
+back_scene_screen:
 	call snd_fade_all
 	ld hl,scene_music_wait
 	ld (hl),096h
 	ld a,001h
 	ld (follower_c+follower.shown),a
 	call snake_show
-	call blit_0c_09
-	jp inc_7
-; B223h. Runs the list at 803Ah.
-h7_b:
-	call dec_e4
+	call text_box_top_09
+	jp back_scene_next
+; B223h. They will run straight to the rescue point.
+back_scene_talk_2:
+	call back_scene_music
 	ld hl,bank_32_33.slots_800c+46
 	jp scene_talk
-; B22Ch. Stores 1 at dir and at player_state, then copies an 18h by 10h block.
-h7_c:
-	call dec_e4
+; B22Ch. Snake turns up and Holly follows him.
+back_scene_follow:
+	call back_scene_music
 	call text_box_restore_09
 	ld a,001h
 	ld (dir),a
@@ -2500,22 +2531,22 @@ h7_c:
 	ex de,hl
 	ld bc,01810h
 	call hmmv_clear
-	jp inc_7
+	jp back_scene_next
 ; B256h. After Big Boss. The handgun with ammo_endless set, already in his hand. The
 ; lighter and the spray are taken away.
 holly_handgun_give:
-	call dec_e4
+	call back_scene_music
 	ld a,(scene_music_wait)
 	or a
 	ret nz
 	ld a,001h
 	ld (equipped_weapon),a
 	ld hl,0d874h
-	call box_99
+	call slot_blank
 	ld hl,0d8a4h
 	ld a,(equipped_item)
 	cp 01dh
-	call z,box_99
+	call z,slot_blank
 	ld hl,00080h
 	ld de,0d074h
 	ld bc,02010h
@@ -2551,15 +2582,15 @@ item_write:
 	inc hl
 	ld (hl),b
 	ret
-; B2BAh. Fills a 10h square at HL with 99h on vram_page.
-box_99:
+; B2BAh. Paints a 10h square of the panel at HL, 99h.
+slot_blank:
 	ld bc,01010h
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
 	jp hmmv
-; B2C6h. scene_music_wait clear returns. At 0 it calls snd_stop_sfx and jumps to bgm_facility.
-dec_e4:
+; B2C6h. Counts scene_music_wait down. At 0 the area theme of the building starts.
+back_scene_music:
 	ld hl,scene_music_wait
 	ld a,(hl)
 	or a
@@ -2569,12 +2600,12 @@ dec_e4:
 	call snd_stop_sfx
 	jp bgm_facility
 ; B2D4h. Fills pos_log with a straight way up to the door, 2 pixels a step from Y 8Fh at
-; X 50h, so that the one behind Snake comes in along it.
+; X 50h, so that Holly comes in along it.
 pos_log_line:
 	ld hl,pos_log
 	ld b,010h
 	ld a,08fh
-nxt_80:
+pos_log_line_loop:
 	ld (hl),a
 	inc a
 	inc a
@@ -2583,17 +2614,17 @@ nxt_80:
 	inc hl
 	ld (hl),001h
 	inc hl
-	djnz nxt_80
+	djnz pos_log_line_loop
 	ret
-; B2E8h. scene_step selects one of two steps.
-go_8:
+; B2E8h. Scene 8: the last stand. A call, and 384h frames until the helicopter.
+stand_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw h8_0
-	defw h8_1
-; B2F2h. Calls list_8004, stores 1 at incoming_call, and advances scene_step.
-h8_0:
-	call list_8004
+	defw stand_scene_call
+	defw stand_scene_end
+; B2F2h. The radio rings.
+stand_scene_call:
+	call calls_last_stand
 	ld a,001h
 	ld (incoming_call),a
 	call radio_open
@@ -2602,84 +2633,85 @@ h8_0:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B307h. Stores 0384h at helicopter_wait and clears scene_id and helicopter_due.
-h8_1:
+; B307h. The game goes on, and helicopter_wait counts from 384h.
+stand_scene_end:
 	ld hl,00384h
 	ld (helicopter_wait),hl
 	xor a
 	ld (scene_id),a
 	ld (helicopter_due),a
 	ret
-; B315h. scene_step selects one of fourteen steps.
-go_9:
+; B315h. Scene 9: out of ammunition, with three guards coming in. The helicopter shoots
+; them, and the ending starts.
+rescue_scene:
 	ld a,(scene_step)
 	call dispatch_a
-	defw h9_0
-	defw h9_1
-	defw h9_2
-	defw h9_3
-	defw h9_4
-	defw h9_5
-	defw h9_6
-	defw h9_7
-	defw h9_8
-	defw h9_9
-	defw h9_a
-	defw h9_b
-	defw h9_c
-	defw h9_d
-; B337h. Counts scene_wait down. A multiple of 8 calls sfx_click.
-h9_0:
+	defw rescue_scene_empty
+	defw rescue_scene_talk
+	defw rescue_scene_box_shut
+	defw rescue_scene_guards
+	defw rescue_scene_places
+	defw rescue_scene_hold
+	defw rescue_scene_burst
+	defw rescue_scene_wait
+	defw rescue_scene_talk_2
+	defw rescue_scene_turn
+	defw rescue_scene_call
+	defw rescue_scene_call_over
+	defw rescue_scene_last_talk
+	defw rescue_scene_end
+; B337h. The gun clicks every 8 frames, for 20h.
+rescue_scene_empty:
 	ld hl,scene_wait
 	dec (hl)
-	jr z,inc_9
+	jr z,rescue_scene_next
 	ld a,(hl)
 	and 007h
 	jp z,sfx_click
 	ret
-; B344h. Runs the list at 803Ch.
-h9_1:
+; B344h. "I'm out of ammo!"
+rescue_scene_talk:
 	ld hl,bank_32_33.slots_800c+48
 	jp scene_talk
-; B34Ah. Stores 10h at scene_wait and advances scene_step.
-h9_2:
+; B34Ah. Closes the text box.
+rescue_scene_box_shut:
 	call text_box_restore_09
 	ld hl,scene_wait
 	ld (hl),010h
 ; B352h. Increments scene_step.
-inc_9:
+rescue_scene_next:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; B357h. Clears heli_scene_ready, stores 2 at follower_c, and aims the scene_guard_1 record.
-h9_3:
+; B357h. Holly sets off, and the first guard comes in.
+rescue_scene_guards:
 	xor a
 	ld (heli_scene_ready),a
 	inc a
 	inc a
 	ld (follower_c),a
 	call scene_guards_load
-	call aim_db
-	jr inc_9
-; B368h. follower_c+follower.pos_y against 58h and follower_c+follower.pos_x against 60h pick follower_c+follower.dir.
-aim_db:
+	call holly_aim
+	jr rescue_scene_next
+; B368h. Turns Holly toward (58h, 60h), first by Y, then by X.
+holly_aim:
 	ld a,(follower_c+follower.pos_y)
 	cp 058h
-	jr z,eq_58
+	jr z,holly_aim_x
 	ld a,001h
-	jr nc,hi_db
+	jr nc,holly_aim_y
 	inc a
-hi_db:
+holly_aim_y:
 	ld (follower_c+follower.dir),a
 	ret
-eq_58:
+holly_aim_x:
 	ld a,(follower_c+follower.pos_x)
 	cp 060h
-	jp z,both_60
+	jp z,scene_holly_placed
 	ld a,003h
-	jr nc,lo_db
+	jr nc,holly_aim_x_put
 	inc a
-lo_db:
+holly_aim_x_put:
 	ld (follower_c+follower.dir),a
 	ret
 ; B389h. The first guard starts at the bottom edge (Y BFh, X 50h). The other two wait
@@ -2692,8 +2724,8 @@ scene_guards_load:
 	jp scene_guards_draw
 scene_guards_start:
 	defb 0bfh,050h,000h,001h,000h,050h,000h,001h,000h,050h,000h,001h
-; B3A3h. Steps the four gates. heli_scene_ready of 1Fh stores 20h at scene_wait.
-h9_4:
+; B3A3h. Until Snake, Holly, and the three guards are all in place.
+rescue_scene_places:
 	call scene_snake_to_place
 	call scene_holly_to_place
 	call scene_guard_1_run
@@ -2706,7 +2738,7 @@ h9_4:
 	ret nz
 	ld hl,scene_wait
 	ld (hl),020h
-	jr inc_9
+	jr rescue_scene_next
 ; B3C4h. Snake walks to (58h, 50h) and faces down. heli_scene_ready bit 0.
 scene_snake_to_place:
 	ld a,(heli_scene_ready)
@@ -2717,49 +2749,49 @@ scene_snake_to_place:
 	ret nz
 	ld a,(pos_y)
 	cp 058h
-	jr z,y_50
+	jr z,scene_snake_x
 	ld a,001h
-	jr nc,hi_58
+	jr nc,scene_snake_up
 	inc a
 	ld (dir),a
 	call commit_step_09
 	ld a,(pos_y)
 	cp 058h
 	ret c
-	jr at_58
-hi_58:
+	jr scene_snake_y_put
+scene_snake_up:
 	ld (dir),a
 	call commit_step_09
 	ld a,(pos_y)
 	cp 059h
 	ret nc
-at_58:
+scene_snake_y_put:
 	ld a,058h
 	ld (pos_y),a
 	ret
-y_50:
+scene_snake_x:
 	ld a,(pos_x)
 	cp 050h
-	jr z,got_50
+	jr z,scene_snake_placed
 	ld a,003h
-	jr nc,hi_50
+	jr nc,scene_snake_left
 	inc a
 	ld (dir),a
 	call commit_step_09
 	ld a,(pos_x)
 	cp 050h
 	ret c
-	jr at_50
-hi_50:
+	jr scene_snake_x_put
+scene_snake_left:
 	ld (dir),a
 	call commit_step_09
 	ld a,(pos_x)
 	cp 051h
 	ret nc
-at_50:
+scene_snake_x_put:
 	ld a,050h
 	ld (pos_x),a
-got_50:
+scene_snake_placed:
 	ld hl,heli_scene_ready
 	set 0,(hl)
 	ld a,002h
@@ -2774,11 +2806,11 @@ scene_holly_to_place:
 	ret nz
 	ld a,(follower_c+follower.pos_y)
 	cp 058h
-	jr nz,x_58
+	jr nz,scene_holly_y
 	ld a,(follower_c+follower.pos_x)
 	cp 060h
-	jr nz,y_60
-both_60:
+	jr nz,scene_holly_x
+scene_holly_placed:
 	ld hl,heli_scene_ready
 	set 1,(hl)
 	ld a,001h
@@ -2786,38 +2818,38 @@ both_60:
 	inc a
 	ld (follower_c+follower.dir),a
 	ret
-x_58:
+scene_holly_y:
 	ld a,(follower_c+follower.dir)
 	dec a
 	ld a,(follower_c+follower.pos_y)
-	jr z,lo_59
+	jr z,scene_holly_up
 	cp 058h
 	ret c
-set_58:
+scene_holly_y_put:
 	ld a,058h
 	ld (follower_c+follower.pos_y),a
-	jp eq_58
-lo_59:
+	jp holly_aim_x
+scene_holly_up:
 	cp 059h
 	ret nc
-	jr set_58
-y_60:
+	jr scene_holly_y_put
+scene_holly_x:
 	ld a,(follower_c+follower.dir)
 	cp 003h
 	ld a,(follower_c+follower.pos_x)
-	jr z,lo_61
+	jr z,scene_holly_left
 	cp 060h
 	ret c
-set_60:
+scene_holly_x_put:
 	ld a,060h
 	ld (follower_c+follower.pos_x),a
 	ld a,001h
 	ld (follower_c),a
 	ret
-lo_61:
+scene_holly_left:
 	cp 061h
 	ret nc
-	jr set_60
+	jr scene_holly_x_put
 ; B48Fh. The first guard runs up to Y 80h, left to X 34h, and up to Y 58h, facing right.
 ; At Y 80h he lets the second one in. Bit 2.
 scene_guard_1_run:
@@ -2828,26 +2860,26 @@ scene_guard_1_run:
 	call walker_step_09
 	ld a,(scene_guard_1)
 	cp 080h
-	jr z,x_80
-	jr c,x_80
+	jr z,scene_guard_1_turn
+	jr c,scene_guard_1_turn
 	ret
-x_80:
+scene_guard_1_turn:
 	ld a,(scene_guard_1+walker.pos_x)
 	cp 050h
-	jr nz,y_34
+	jr nz,scene_guard_1_x
 	ld a,080h
 	ld (scene_guard_1),a
 	ld a,003h
 	ld (scene_guard_1+walker.facing),a
 	ld a,0bfh
 	ld (scene_guard_2),a
-y_34:
+scene_guard_1_x:
 	ld a,(scene_guard_1+walker.pos_x)
 	cp 034h
-	jr z,set_34
-	jr c,set_34
+	jr z,scene_guard_1_up
+	jr c,scene_guard_1_up
 	ret
-set_34:
+scene_guard_1_up:
 	ld a,034h
 	ld (scene_guard_1+walker.pos_x),a
 	ld a,001h
@@ -2880,25 +2912,25 @@ scene_guard_2_run:
 	call walker_step_09
 	ld a,(scene_guard_2)
 	cp 070h
-	jr z,x_70
-	jr c,x_70
+	jr z,scene_guard_2_turn
+	jr c,scene_guard_2_turn
 	ret
-x_70:
+scene_guard_2_turn:
 	ld a,(scene_guard_2+walker.pos_x)
 	cp 050h
-	jr nz,y_88
+	jr nz,scene_guard_2_x
 	ld a,070h
 	ld (scene_guard_2),a
 	ld a,004h
 	ld (scene_guard_2+walker.facing),a
 	ld a,0bfh
 	ld (scene_guard_3),a
-y_88:
+scene_guard_2_x:
 	ld a,(scene_guard_2+walker.pos_x)
 	cp 088h
-	jr nc,set_88
+	jr nc,scene_guard_2_up
 	ret
-set_88:
+scene_guard_2_up:
 	ld a,088h
 	ld (scene_guard_2+walker.pos_x),a
 	ld a,001h
@@ -2931,8 +2963,8 @@ scene_guard_3_run:
 	ld hl,heli_scene_ready
 	set 4,(hl)
 	ret
-; B56Ch. Counts scene_wait down, then clears heli_shot_step and stores 1 at heli_shot_wait.
-h9_5:
+; B56Ch. 20h frames with everyone in place.
+rescue_scene_hold:
 	call scene_guards_draw
 	ld hl,scene_wait
 	dec (hl)
@@ -2941,9 +2973,9 @@ h9_5:
 	ld (hl),000h
 	inc hl
 	ld (hl),001h
-	jp inc_9
-; B57Fh. heli_shot_on clear fills DC10h with E0h and jumps to bgm_helicopter.
-h9_6:
+	jp rescue_scene_next
+; B57Fh. The helicopter's fire, until the burst is over. Then bgm_helicopter.
+rescue_scene_burst:
 	call scene_guards_draw
 	call heli_shot_tick_09
 	call heli_shot_draw_09
@@ -2957,7 +2989,7 @@ h9_6:
 	ld (hl),000h
 	ld a,001h
 	ld (follower_c+follower.dir),a
-	call inc_9
+	call rescue_scene_next
 	jp bgm_helicopter
 ; B5A5h. The helicopter's fire reaches guard 1 at step 4, guard 3 at 0Ah, and guard 2 at
 ; 11h. He is gone, with sfx_knockout.
@@ -2965,41 +2997,41 @@ heli_shot_kills:
 	ld a,(heli_shot_step)
 	ld hl,scene_guard_1
 	cp 004h
-	jr z,clr_sl
+	jr z,heli_shot_kill
 	ld hl,scene_guard_3
 	cp 00ah
-	jr z,clr_sl
+	jr z,heli_shot_kill
 	ld hl,scene_guard_2
 	cp 011h
 	ret nz
-clr_sl:
+heli_shot_kill:
 	ld (hl),000h
 	jp sfx_knockout
-; B5C1h. Counts scene_wait down, stores 3 at follower_c+follower.dir, and jumps to 6BE8h.
-h9_7:
+; B5C1h. 100h frames. Then Holly turns left and the sound fades.
+rescue_scene_wait:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	ld a,003h
 	ld (follower_c+follower.dir),a
-	call inc_9
+	call rescue_scene_next
 	ld a,001h
 	ld (text_box_narrow),a
 	jp snd_fade_all
-; B5D6h. Runs the list at 803Eh.
-h9_8:
+; B5D6h. "A helicopter... we're saved!"
+rescue_scene_talk_2:
 	ld hl,bank_32_33.slots_800c+50
 	jp scene_talk
-; B5DCh. Stores 4 at dir and jumps to bgm_rescue.
-h9_9:
+; B5DCh. Snake turns right to Holly, and bgm_rescue.
+rescue_scene_turn:
 	call text_box_restore_09
 	ld a,004h
 	ld (dir),a
-	call inc_9
+	call rescue_scene_next
 	jp bgm_rescue
-; B5EAh. Stores 1 at incoming_call, wipes the frame, and stores B4h at scene_wait.
-h9_a:
-	call list_8006
+; B5EAh. The radio rings.
+rescue_scene_call:
+	call calls_rescue
 	ld a,001h
 	ld (incoming_call),a
 	call radio_open
@@ -3007,22 +3039,22 @@ h9_a:
 	ld (seq_id),a
 	ld hl,scene_wait
 	ld (hl),0b4h
-	jp inc_9
-; B602h. Counts scene_wait down, then stores 1 at text_box_narrow.
-h9_b:
+	jp rescue_scene_next
+; B602h. B4h frames after the call the box opens again.
+rescue_scene_call_over:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	ld a,001h
 	ld (text_box_narrow),a
-	call blit_0c_09
-	jp inc_9
-; B612h. Runs the list at 8040h.
-h9_c:
+	call text_box_top_09
+	jp rescue_scene_next
+; B612h. Dinner, and Christmas.
+rescue_scene_last_talk:
 	ld hl,bank_32_33.slots_800c+52
 	jp scene_talk
-; B618h. Clears scene_id and text_box_narrow, stores 1 at ending_on, and fills ending_block.
-h9_d:
+; B618h. ending_on starts the ending.
+rescue_scene_end:
 	call text_box_restore_09
 	xor a
 	ld (scene_id),a
@@ -3145,7 +3177,7 @@ e0_9:
 	call grid_a719
 	call show_91
 	call off_97
-	call colors_914_09
+	call face_colors_09
 	call two_0d
 	call band_18
 	call portraits_tick_09
@@ -3166,14 +3198,14 @@ clr_90:
 	ld bc,02030h
 	xor a
 	jp hmmv
-; B75Fh. scene_id of 3 calls list_93e5_09 with 0Bh. Otherwise it calls it with 0.
+; B75Fh. scene_id of 3 calls face_load_09 with 0Bh. Otherwise it calls it with 0.
 e2_0b:
 	ld a,(scene_id)
 	cp 003h
 	ld a,00bh
-	jp z,list_93e5_09
+	jp z,face_load_09
 	xor a
-	jp list_93e5_09
+	jp face_load_09
 ; B76Dh. opening_on clear walks the frame. Otherwise it brackets that walk with flip_sat_09 and 8E7Ch.
 frame_97:
 	ld a,(opening_on)
@@ -3619,7 +3651,7 @@ portrait_answer_open:
 	ld (hl),001h
 	inc a
 	push af
-	call list_93e5_09
+	call face_load_09
 	pop af
 	ld de,09018h
 	ld b,001h
