@@ -264,10 +264,10 @@ roll_lp:
 	cp (hl)
 	jr c,roll_done
 	inc hl
-	ld (0d8e5h),a
+	ld (scratch+5),a
 	ld a,b
 	or a
-	ld a,(0d8e5h)
+	ld a,(scratch+5)
 	jr nz,roll_lp
 roll_done:
 	ld a,c
@@ -340,11 +340,11 @@ pair04_0e:
 kind_0e:
 	call list_kind2
 	jr pair04_0e
-; 61CEh. Store 1 at D8A8h, blit, then fall into list_kind2.
+; 61CEh. Store 1 at text_box_narrow, blit, then fall into list_kind2.
 arm_blit:
 	ld a,001h
-	ld (0d8a8h),a
-; 61D3h. The blit and list_kind2 without storing D8A8h.
+	ld (text_box_narrow),a
+; 61D3h. The blit and list_kind2 without storing text_box_narrow.
 blit_kind2:
 	ex de,hl
 	push hl
@@ -379,10 +379,10 @@ run_0a:
 run_08:
 	call text_step_04
 	jp page_a000_08
-; 6211h.. Store 1 at D8A8h. pos_y below 60h uses L of 90h, otherwise 10h. kind_pigeon forces A to 0Fh (text_871f, the note on the pigeon's leg). Any other kind uses field_11. Then the box at the 8002h list, and page pair 04 with bank 08.
+; 6211h.. Store 1 at text_box_narrow. pos_y below 60h uses L of 90h, otherwise 10h. kind_pigeon forces A to 0Fh (text_871f, the note on the pigeon's leg). Any other kind uses field_11. Then the box at the 8002h list, and page pair 04 with bank 08.
 blit_16:
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld a,(pos_y)
 	cp 060h
 	ld l,010h
@@ -447,24 +447,24 @@ bar_step:
 	call draw_bar
 	call bar_rect
 	jr back_04p
-; 6299h.. D8E1h is 70h and D8E2h is 1. Copy the rows into the map.
+; 6299h.. scratch+1 is 70h and scratch+2 is 1. Copy the rows into the map.
 row_70:
-	ld hl,0d8e1h
+	ld hl,scratch+1
 	ld (hl),070h
 	ld a,001h
-	ld (0d8e2h),a
+	ld (scratch+2),a
 	jr map_rows
-; 62A5h.. D8E1h is 0 and D8E2h is 1. Copy the rows into the map.
+; 62A5h.. scratch+1 is 0 and scratch+2 is 1. Copy the rows into the map.
 row_00:
-	ld hl,0d8e1h
+	ld hl,scratch+1
 	ld (hl),000h
 	ld a,001h
-	ld (0d8e2h),a
+	ld (scratch+2),a
 	jr map_rows
-; 62B1h. D8E2h is cleared, then the rows are copied into the map at DD00h.
+; 62B1h. scratch+2 is cleared, then the rows are copied into the map at DD00h.
 row_copy:
 	xor a
-	ld (0d8e2h),a
+	ld (scratch+2),a
 map_rows:
 	ld a,d
 	call pix_cell
@@ -510,9 +510,9 @@ pix_cell:
 	rra
 	and 01fh
 	ret
-; 62F0h. D8E2h clear copies C bytes with ldir. Otherwise copy C bytes from (HL) without stepping HL.
+; 62F0h. scratch+2 clear copies C bytes with ldir. Otherwise copy C bytes from (HL) without stepping HL.
 copy_row:
-	ld a,(0d8e2h)
+	ld a,(scratch+2)
 	or a
 	jr nz,row_byte
 	ld b,000h
@@ -874,7 +874,7 @@ box_draw:
 	ld a,e
 	sub 004h
 	ld l,a
-	ld a,(0d8a8h)
+	ld a,(text_box_narrow)
 	and a
 	ld bc,0b828h
 	jr nz,box_bc
@@ -966,10 +966,10 @@ text_wait_blink:
 	ld a,038h
 	ld (0e228h),a
 	ret
-; 65C7h. H is 8. D8A8h set uses B of B0h, otherwise D8h. Carry from the edge test returns.
+; 65C7h. H is 8. text_box_narrow set uses B of B0h, otherwise D8h. Carry from the edge test returns.
 text_type:
 	ld h,008h
-	ld a,(0d8a8h)
+	ld a,(text_box_narrow)
 	and a
 	ld b,0b0h
 	jr nz,edge_b
@@ -994,10 +994,10 @@ text_type_set:
 	inc de
 	ld (0e223h),de
 	ret
-; 65F8h. H is 30h. D8A8h set uses B of B0h, otherwise 88h. Then the edge test.
+; 65F8h. H is 30h. text_box_narrow set uses B of B0h, otherwise 88h. Then the edge test.
 box_30:
 	ld h,030h
-	ld a,(0d8a8h)
+	ld a,(text_box_narrow)
 	and a
 	ld b,088h
 	jr nz,box_edge
@@ -1246,7 +1246,7 @@ mark_c:
 	ld a,(0e229h)
 	add a,b
 	ld e,a
-	ld a,(0d8a8h)
+	ld a,(text_box_narrow)
 	and a
 	ld d,0b0h
 	jr nz,mark_d
@@ -1300,10 +1300,10 @@ sat_0f:
 ; follow_mode clear, or E040h of 9, uploads the sprites. Otherwise the E270h box
 ; is armed and the return is through banks 1-3.
 ; discard_mode set uploads the RAM tables, and dir 1 uses the half at DA80h.
-; desert_guard_room set, or D8AAh of 2, copies the tables backwards. Pager 0Fh compares
+; desert_guard_room set, or grey_fox_on of 2, copies the tables backwards. Pager 0Fh compares
 ; the bytes at CE2Eh and CE6Eh. The other path sends 16 color rows from
 ; (6D00h + the sprite_rotate index) and 16 attribute rows from DCh. split_on set adds
-; D8A5h to a Y of D8h.
+; split_scroll to a Y of D8h.
 upload_sat:
 	call blank_e0
 	ld a,(follow_mode)
@@ -1322,16 +1322,16 @@ sat_main:
 	ld a,(desert_guard_room)
 	and a
 	jp nz,sat_rev
-	ld a,(0d8aah)
+	ld a,(grey_fox_on)
 	cp 002h
 	jp z,sat_rev
 	and a
-	jp nz,sat_d8aa
+	jp nz,sat_grey_fox
 	ld a,(pager_index)
 	ld b,a
 	cp 00fh
 	jp z,sat_pf
-	ld a,(0d8aeh)
+	ld a,(boss_burst_on)
 	and a
 	jp nz,sat_copy
 	ld a,(phase)
@@ -1480,13 +1480,13 @@ sat_dir2:
 	cp 002h
 	jp z,upload_sprites
 	jr sat_rev
-sat_d8aa:
+sat_grey_fox:
 	ld a,(screen_id)
 	cp 002h
 	jp nz,upload_sprites
 	ld a,(pos_y)
 	ld b,a
-	ld a,(0d823h)
+	ld a,(bosses+020h+actor.pos_y)
 	cp b
 	jp c,upload_sprites
 	jr sat_rev
@@ -1563,7 +1563,7 @@ sat_src:
 write_sat:
 	xor a
 	jp vram_write
-; 69DAh. Pager other than 12h returns. D881h of FFh returns. A sprite whose Y is E0h has 10h color bytes cleared.
+; 69DAh. Pager other than 12h returns. boss_progress+1 of FFh returns. A sprite whose Y is E0h has 10h color bytes cleared.
 blank_e0:
 	ld a,(pager_index)
 	cp 012h
@@ -1706,7 +1706,7 @@ sfx_elev_slow:
 	ld a,019h
 	jr stub_jp1
 ; 6A5Ch. Song 1Ah. open_slot plays it for a shot whose kind is not 5,
-; unless the actor at D800h is kind 2 or 5. State 2 on the floor-2
+; unless the actor at bosses is kind 2 or 5. State 2 on the floor-2
 ; soldier armed a kind-4 shot at enemy_shots and took this path.
 sfx_gunfire:
 	ld a,01ah
@@ -1731,11 +1731,11 @@ stub_04:
 	ld a,004h
 	jr stub_jp1
 ; 6A6Fh. Song 1Dh. open_slot plays it instead of sfx_gunfire while the
-; D800h kind is 2. That load is prison B3 (d8_b3). Kind 2's kind-1
+; bosses kind is 2. That load is prison B3 (boss_load_prison_b3). Kind 2's kind-1
 ; handler is the scroll machine, and scroll_09_wait plays this when it
 ; starts a metal_gear_shots object, after screen 08h. Zone 0Ah loads kind 7
-; (d8_ad), so a shot there stays sfx_gunfire. g5_0 plays it as its
-; first scene step. D800h kind 2 is boss_metal_gear, so this is his gun.
+; (boss_load_tower_rear), so a shot there stays sfx_gunfire. g5_0 plays it as its
+; first scene step. bosses kind 2 is boss_metal_gear, so this is his gun.
 ; Was stub_1d.
 sfx_mg_shot:
 	ld a,01dh
@@ -1895,7 +1895,7 @@ stub_35:
 stub_91:
 	ld a,091h
 	jr stub_jp2
-; 6AF2h. Song 36h. comp_screen_hit plays it while boss_heli (D800h kind 1)
+; 6AF2h. Song 36h. comp_screen_hit plays it while boss_heli (bosses kind 1)
 ; shares the player's cell on a screen at or above 10h, the Zanzibar rear
 ; sheets he flies over. Any other cell there plays sfx_heli_far.
 ; Was stub_36.
@@ -2218,7 +2218,7 @@ sfx_heli_far:
 ; then flashes the sprite in palette 07h, white in the common field
 ; palettes. Below the threshold the same hit plays song 4Eh and flashes
 ; palette 0Ah, red in those palettes. A killing hit plays neither.
-; arm_16 and hit_d8 play this on every non-final hit of the D810h
+; arm_16 and heli_stinger_hit play this on every non-final hit of the bosses+actor.hits
 ; counter, with no threshold.
 ; Was stub_48.
 sfx_damage_low:
@@ -2260,7 +2260,7 @@ stub_03:
 ; 6C3Bh. Song 42h. A pin has just been placed. timer_42 plays it as
 ; boss_black_color, boss_running_man, boss_predator, and boss_grey_fox
 ; are cleared (pin_card2, pin_card3, pin_card8, and pin_cartridge).
-; byte_42 plays it when a script drops pin_card7. Taking the pin
+; ultrabox_card_drop plays it when a script drops pin_card7. Taking the pin
 ; is sfx_pickup.
 sfx_item_drop:
 	ld a,042h
@@ -2445,7 +2445,7 @@ stub_68:
 	ld a,068h
 	jr stub_jp4
 ; 6CD6h. Song 69h. Elevator step I plays it when the blank ends.
-; Step G runs only while D88Ah is FFh and D69Ch is set. bit_0b stores
+; Step G runs only while boss_progress+10 is FFh and D69Ch is set. bit_0b stores
 ; that pair on tower floor 1. Step H turns the screen off. Step I
 ; waits, opens the doors, turns the screen on, and plays this.
 sfx_elev_arrive:
@@ -3025,11 +3025,11 @@ draw_dd00:
 	ld (idx0),hl
 	call draw_7118
 	jp draw_map
-; 70AEh. Store B at D8E3h. A selects a 6 by 4 list from the words at 93FDh
+; 70AEh. Store B at scratch+3. A selects a 6 by 4 list from the words at 93FDh
 ; and draws it at DE. A of 0 with equipped_item 1 also draws 95D1h at X+8, Y+20h,
 ; 2 by 2. Return through banks 1-3.
 grid_93fd:
-	ld hl,0d8e3h
+	ld hl,scratch+3
 	ld (hl),b
 	push af
 	push de
@@ -3056,21 +3056,21 @@ grid_93fd:
 grid_end:
 	call pick_grid
 	jp page_123
-; 70E4h. Clear D8E3h, so the draw uses grid_copy. A selects a list from the
+; 70E4h. Clear scratch+3, so the draw uses grid_copy. A selects a list from the
 ; word table in HL. DE is the destination and BC is the row and column counts.
 ; Page pair 2C and return through banks 1-3.
 grid_e4:
 	push af
 	xor a
-	ld (0d8e3h),a
+	ld (scratch+3),a
 	pop af
 	call page_pair_2c
 	call lookup_word
 	jr grid_end
-; 70F2h. D8E3h of 0 draws with grid_copy. Any other value uses
+; 70F2h. scratch+3 of 0 draws with grid_copy. Any other value uses
 ; grid_hmmm2_other_c0. HL is the list, DE the destination, BC the size.
 pick_grid:
-	ld a,(0d8e3h)
+	ld a,(scratch+3)
 	or a
 	jp z,grid_copy
 	jp grid_hmmm2_other_c0
@@ -3508,9 +3508,9 @@ seq_clr:
 seq_a:
 	ld (seq_id),a
 	ret
-; 73B0h. Pager 12h and screen 2 returns. D8BAh of 0 calls stub_hl and
-; jumps to the address left in HL. Otherwise store 1 at D8AAh, clear
-; D8BAh, and jump to stub_89.
+; 73B0h. Pager 12h and screen 2 returns. fox_fight_due of 0 calls stub_hl and
+; jumps to the address left in HL. Otherwise store 1 at grey_fox_on, clear
+; fox_fight_due, and jump to stub_89.
 room_12:
 	ld a,(pager_index)
 	cp 012h
@@ -3519,15 +3519,15 @@ room_12:
 	cp 002h
 	ret z
 room_go:
-	ld hl,0d8bah
+	ld hl,fox_fight_due
 	ld a,(hl)
 	and a
-	jr nz,mark_d8
+	jr nz,fox_fight_start
 	call stub_hl
 	jp (hl)
-mark_d8:
+fox_fight_start:
 	ld a,001h
-	ld (0d8aah),a
+	ld (grey_fox_on),a
 ; 73CDh. Clear the byte at HL and jump to stub_89.
 fox_theme_start:
 	xor a
@@ -3659,7 +3659,7 @@ fn23:
 	ld (0d701h),a
 	ld a,b
 	jp seq_a
-; 74A1h. F4. D8A4h set returns. can_go_far carry clear returns. E1E8h of 0
+; 74A1h. F4. b3_arrival set returns. can_go_far carry clear returns. E1E8h of 0
 ; arms the span. E1E9h of 0 draws the list. Otherwise arm the span.
 fn4:
 	ld a,(b3_arrival)
@@ -3687,7 +3687,7 @@ span04:
 	jp seq_a
 ; 74CAh. F5. can_go_far carry clear returns. split_on set returns. car_phase of 0,
 ; or elev_slot not 5, calls bosses_save_state_slot and stores 8 at seq_id. Both set,
-; and D88Ah of FFh, returns. Any other D88Ah stores 8 as well.
+; and boss_progress+10 of FFh, returns. Any other boss_progress+10 stores 8 as well.
 fn5:
 	call can_go_far
 	ret nc
@@ -3903,7 +3903,7 @@ jt_7659_start:
 jt_7659_end:
 ; 7661h. B is 0. Turn the screen off, call bgm_continue, and clear split_on and
 ; continue_row. Reset the sprites, call colors_945, and set VDP register 0Fh to 7.
-; D8A4h set calls wipe_c0. Then turn the screen on, store C0h at mode_wait,
+; b3_arrival set calls wipe_c0. Then turn the screen on, store C0h at mode_wait,
 ; and increment seq_id.
 ca6_0:
 	call screen_off
@@ -4126,8 +4126,8 @@ live_no_box:
 	call page_a000_06
 	call bank_06.tick_gate
 	call page_pair_04
-	call bank_04_05.d8_step
-	call bank_04_05.step_d8
+	call bank_04_05.ultrabox_fight_run
+	call bank_04_05.bosses_step
 	call after_123_a000_0f
 	call bank_0f.doors_scan_active
 	call page_123
@@ -4157,7 +4157,7 @@ live_no_box:
 	call page_a000_07
 	call bank_07.scan_41
 	call page_a000_06
-	call bank_06.hit_d8
+	call bank_06.heli_stinger_hit
 	call page_123
 	call radar_pass_far
 	call page_a000_0b
@@ -4232,7 +4232,7 @@ scr_0c:
 scr_go:
 	call sweep_frame
 	call page_pair_04
-	call bank_04_05.step_d8
+	call bank_04_05.bosses_step
 	call after_123_a000_0f
 	call bank_0f.doors_scan_active
 	call page_123
@@ -4311,17 +4311,17 @@ c9949:
 	call page_pair_04
 	call bank_04_05.raise_alert_far
 	jr page_jp
-; 79C4h. A is 0. It is stored at D8A8h, restore_d8 runs, and the return is
+; 79C4h. A is 0. It is stored at text_box_narrow, text_box_restore runs, and the return is
 ; through pair 04.
-d8_zero:
+text_box_close_wide:
 	xor a
-	jr d8_go
-; 79C7h. A is 1. Same path as d8_zero.
-d8_one:
+	jr text_box_close_go
+; 79C7h. A is 1. Same path as text_box_close_wide.
+text_box_close:
 	ld a,001h
-d8_go:
+text_box_close_go:
 	call page_123
-	call store_d8
+	call text_box_close_as
 	jr pair04_jp
 ; 79D1h. Page bank 08, call delta_xy, and return through pair 04.
 c86c3:
@@ -4378,14 +4378,14 @@ colors_id_04:
 	call page_123
 	call colors_id
 	jr pair04_jp
-; 7A27h. A is stored at D8A8h, then restore_d8 runs.
-store_d8:
-	ld (0d8a8h),a
-	jp restore_d8
-; 7A2Dh. Store 1 at D8A8h and run restore_d8. Pair 04 is mapped, then bank
+; 7A27h. A is stored at text_box_narrow, then text_box_restore runs.
+text_box_close_as:
+	ld (text_box_narrow),a
+	jp text_box_restore
+; 7A2Dh. Store 1 at text_box_narrow and run text_box_restore. Pair 04 is mapped, then bank
 ; 08 replaces the bank at A000h.
-d8_one_08:
-	call d8_one
+text_box_close_08:
+	call text_box_close
 	jp page_a000_08
 ; 7A33h. Arm the E270h box. Pair 04 is mapped, then bank 0A replaces the
 ; bank at A000h.
@@ -4397,10 +4397,10 @@ tick_0a:
 	call tick_04
 page_0a:
 	jp page_a000_0a
-; 7A3Eh. Store 1 at D8A8h and run restore_d8. Pair 04 is mapped, then bank
+; 7A3Eh. Store 1 at text_box_narrow and run text_box_restore. Pair 04 is mapped, then bank
 ; 0A replaces the bank at A000h.
-d8_one_0a:
-	call d8_one
+text_box_close_0a:
+	call text_box_close
 	jr page_0a
 ; 7A43h. Call run_stub and page bank 0F at A000h.
 run_stub_0f:
@@ -4419,10 +4419,10 @@ spread_b_0f:
 	call spread_b
 	call after_123_pair_04
 	jr page_0f
-; 7A59h. Store 1 at D8A8h and run restore_d8. Pair 04 is mapped, then bank
+; 7A59h. Store 1 at text_box_narrow and run text_box_restore. Pair 04 is mapped, then bank
 ; 0E replaces the bank at A000h.
-d8_one_0e:
-	call d8_one
+text_box_close_0e:
+	call text_box_close
 	jp page_a000_0e
 ; 7A5Fh. Call colors_id with banks 1-3 mapped, then map pair 04 and bank 08.
 colors_id_08:
@@ -4580,10 +4580,10 @@ unpack_2e_0b:
 	call page_a000_08
 	call bank_04_05.unpack_2e
 	jr a0b_jp
-; 7B40h. Page pair 04, call bank_04_05.d8_grid, and return through banks 1-3 and pair 0D.
+; 7B40h. Page pair 04, call bank_04_05.metal_gear_grid, and return through banks 1-3 and pair 0D.
 d8_grid_0d:
 	call page_pair_04
-	call bank_04_05.d8_grid
+	call bank_04_05.metal_gear_grid
 	jr a0d_jp
 ; 7B48h. A selects the list at 93E5h. Draw it and return through banks 1-3
 ; and pair 0D.
@@ -5369,7 +5369,7 @@ frame_fa7:
 	call vdp_wait
 	call live_step
 	call page_pair_04
-	call bank_04_05.step_d8
+	call bank_04_05.bosses_step
 	call page_123
 	call call_roadblock_hit
 	call page_a000_0b
@@ -6927,7 +6927,7 @@ clear_marks:
 	ld hl,shots
 	ld bc,0005fh
 	jp fill_byte
-; 8998h.. D8A4h set returns. Otherwise wait 200h iterations.
+; 8998h.. b3_arrival set returns. Otherwise wait 200h iterations.
 spin_d8:
 	ld a,(b3_arrival)
 	and a
@@ -7409,10 +7409,10 @@ blit_at_l_09:
 	call page_123
 	call blit_at_l
 	jr ret_09
-; Call restore_d8 with banks 1-3 mapped, and return through bank 09.
-restore_d8_09:
+; Call text_box_restore with banks 1-3 mapped, and return through bank 09.
+text_box_restore_09:
 	call page_123
-	call restore_d8
+	call text_box_restore
 ret_09:
 	jp page_a000_09
 ; Call commit_step with banks 1-3 mapped, and return through bank 09.
@@ -7635,10 +7635,10 @@ blit_0c_08:
 	call page_123
 	call blit_0c
 	jr ret_08
-; Call restore_d8 with banks 1-3 mapped, then page them again and return through bank 08.
-restore_d8_08:
+; Call text_box_restore with banks 1-3 mapped, then page them again and return through bank 08.
+text_box_restore_08:
 	call page_123
-	call restore_d8
+	call text_box_restore
 ret_08:
 	jp after_123_a000_08
 ; Call 0B67Dh with banks 1-3 mapped, then page them again and return through bank 08.
@@ -8058,7 +8058,7 @@ try_pin_skip2:
 ; Find an empty pin at D7C0h, four slots. Store C, E, and D.
 ; The fourth byte is 60h, 61h, 62h, or 3Fh when C is pin_card2,
 ; pin_card3, pin_card8, or any other kind. 3Fh makes pin_bit skip the
-; D8D8h bit. The three card values set a D7F0h bit instead.
+; pins_taken bit. The three card values set a D7F0h bit instead.
 ; Carry is set when a slot was free.
 place_pin:
 	ld hl,pins
@@ -9012,7 +9012,7 @@ jt_95d1_start:
 	defw edge_pos_x_lo
 	defw edge_pos_x_hi
 jt_95d1_end:
-; pos_y below 10h. Pager 07h, screen 12h, and D880h not FFh sets moved.
+; pos_y below 10h. Pager 07h, screen 12h, and boss_progress not FFh sets moved.
 ; Otherwise pos_y becomes BFh, the list at BF10h may run, and edge_id becomes 1.
 edge_pos_y_lo:
 	ld a,(pos_y)
@@ -10263,9 +10263,9 @@ box_idx:
 	push hl
 	push de
 	ld a,(pos_y)
-	ld (0d8f0h),a
+	ld (scratch+010h),a
 	ld a,(pos_x)
-	ld (0d8f1h),a
+	ld (scratch+011h),a
 	ld b,001h
 	call hit_box
 	pop de
@@ -10274,29 +10274,29 @@ box_idx:
 	cp 008h
 	ret nz
 	ld a,(shots+actor.pos_y)
-	ld (0d8f0h),a
+	ld (scratch+010h),a
 	ld a,(shots+actor.pos_x)
-	ld (0d8f1h),a
+	ld (scratch+011h),a
 	ld a,(0e25eh)
 	or a
 	ld b,002h
 	jr z,hit_box
 	inc b
-; 9D7Ah. Store B at E25Eh when D8F0h is at least E and D8F1h + 2 is at
-; least D, and after box_grow, D8F0h is below E and D8F1h - 2 is below D.
+; 9D7Ah. Store B at E25Eh when scratch+010h is at least E and scratch+011h + 2 is at
+; least D, and after box_grow, scratch+010h is below E and scratch+011h - 2 is below D.
 hit_box:
-	ld a,(0d8f0h)
+	ld a,(scratch+010h)
 	cp e
 	ret c
-	ld a,(0d8f1h)
+	ld a,(scratch+011h)
 	add a,002h
 	cp d
 	ret c
 	call box_grow
-	ld a,(0d8f0h)
+	ld a,(scratch+010h)
 	cp e
 	ret nc
-	ld a,(0d8f1h)
+	ld a,(scratch+011h)
 	sub 002h
 	cp d
 	ret nc
@@ -10448,7 +10448,7 @@ open_room:
 	ld hl,08a80h
 	ld (0c702h),hl
 	jp show_frame
-; 9E94h. area_stub becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at D8D8h,
+; 9E94h. area_stub becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at pins_taken,
 ; then the room calls, ending at pat_go_far.
 reset_room:
 	ld a,(opening_on)
@@ -10460,7 +10460,7 @@ reset_room:
 	ld (0c68eh),a
 	dec a
 	ld (entry_door),a
-	ld hl,0d8d8h
+	ld hl,pins_taken
 	ld bc,00007h
 	call fill_byte
 	call init_d770
@@ -11072,18 +11072,18 @@ idle_input:
 	jp nz,begin_punch
 	jp step_actor
 ; A29Bh. Carry when trigger B is held and trigger A rises. Returns clear
-; when D820h is 8, screen is 5, and D821h is below 0Fh. Pager 12h returns
-; clear on screen 0Ch, and on screen 2 when D8AAh is set. gfx_id 26h, a set
+; when bosses+020h is 8, screen is 5, and bosses+020h+actor.state is below 0Fh. Pager 12h returns
+; clear on screen 0Ch, and on screen 2 when grey_fox_on is set. gfx_id 26h, a set
 ; tile_kind, on_swamp, follow_mode, or discard_mode also return clear. hamster_phase set returns
 ; clear when story_hamsters_left is set.
 both_trig:
-	ld a,(0d820h)
+	ld a,(bosses+020h)
 	cp 008h
 	jr nz,trig_pager
 	ld a,(screen_id)
 	cp 005h
 	jr nz,trig_pager
-	ld a,(0d821h)
+	ld a,(bosses+020h+actor.state)
 	cp 00fh
 	jr c,trig_clear
 trig_pager:
@@ -11095,7 +11095,7 @@ trig_pager:
 	jr z,trig_clear
 	cp 002h
 	jr nz,trig_gfx
-	ld a,(0d8aah)
+	ld a,(grey_fox_on)
 	or a
 	jr z,trig_gfx
 trig_clear:
@@ -13280,9 +13280,9 @@ story_start:
 	defb %11000001         ; 90h: heli_untold, wind_untold, snake_egg_whole
 	defb %10000010         ; 98h: owl_egg_whole, roof_door_sealed
 	defb %00000100         ; A0h: freq_24_ahead
-; B0CEh. Set bit A in the bytes at D8D8h.
+; B0CEh. Set bit A in the bytes at pins_taken.
 set_taken:
-	ld hl,0d8d8h
+	ld hl,pins_taken
 	jr set_bit
 ; B0D3h. Set bit A in the bytes at D7F0h.
 set_pin:
@@ -13326,9 +13326,9 @@ test_bit:
 test_pin:
 	ld hl,pin_flags
 	jr test_bit
-; B103h.. Return bit A of the bytes at D8D8h.
+; B103h.. Return bit A of the bytes at pins_taken.
 test_taken:
-	ld hl,0d8d8h
+	ld hl,pins_taken
 	jr test_bit
 ; B108h. opening_on clear stores 0 at incoming_call. Call 06361h. codec_hit clear returns.
 ; Otherwise arm the call mark: A is 0, so tick_call draws it and plays sfx_call.
@@ -14024,7 +14024,7 @@ place_lp:
 	ld b,(hl)
 	inc l
 	ld a,(hl)
-	ld (0d8e5h),a
+	ld (scratch+5),a
 	ld a,c
 pat_add:
 	add a,018h
@@ -14038,7 +14038,7 @@ spr_two:
 	ld a,e
 	add a,010h
 	ld e,a
-	ld a,(0d8e5h)
+	ld a,(scratch+5)
 	rra
 	ld a,004h
 	jr nc,spr_c
@@ -14177,7 +14177,7 @@ blit_pos:
 blit_7c:
 	ld l,07ch
 ; B612h. Store HL at text_box_pos. Source is (4, L), dest is (0, D8h). split_on set
-; adds D8A5h to the dest Y. Size comes from src_bc. A is vram_page.
+; adds split_scroll to the dest Y. Size comes from src_bc. A is vram_page.
 blit_go:
 	ld h,004h
 	ld a,l
@@ -14195,17 +14195,17 @@ blit_go:
 blit_page:
 	ld a,(vram_page)
 	jp hmmm
-; B633h. D8A8h set returns BC = B828h. Otherwise B is E0h and C stays 28h.
+; B633h. text_box_narrow set returns BC = B828h. Otherwise B is E0h and C stays 28h.
 src_bc:
-	ld a,(0d8a8h)
+	ld a,(text_box_narrow)
 	and a
 	ld bc,0b828h
 	ret nz
 	ld b,0e0h
 	ret
 ; B63Eh. Source is (0, D8h). Dest is the word at text_box_pos. split_on set adds
-; D8A5h to the source Y. Then hmmm_src, and clear D8A8h.
-restore_d8:
+; split_scroll to the source Y. Then hmmm_src, and clear text_box_narrow.
+text_box_restore:
 	ld hl,text_box_pos
 	ld e,(hl)
 	inc hl
@@ -14221,7 +14221,7 @@ restore_d8:
 rest_copy:
 	call hmmm_src
 	xor a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ret
 ; B65Dh. Call 046FAh with the saved coordinate and BC = C028h. Then copy
 ; from box_open_skip, size 22h by 28h, to X C2h and the saved Y.
@@ -14597,7 +14597,7 @@ portrait_arm_draw:
 	jp grid_93fd
 ; B866h. A selects the record. An empty record returns. Clear it and HMMV
 ; a 20h by 30h rectangle at its position. E040h set uses vram_page.
-; Otherwise HMMV page 0, unless seq_id is not 4 and D8AAh or D8A9h is set.
+; Otherwise HMMV page 0, unless seq_id is not 4 and grey_fox_on or big_boss_on is set.
 ; intro_step clear also HMMVs page 1.
 portrait_clear:
 	rlca
@@ -14626,10 +14626,10 @@ clear_p0:
 	ld a,(seq_id)
 	cp 004h
 	jr z,clear_both
-	ld a,(0d8aah)
+	ld a,(grey_fox_on)
 	or a
 	ret nz
-	ld a,(0d8a9h)
+	ld a,(big_boss_on)
 	or a
 	ret nz
 clear_both:
@@ -14872,9 +14872,9 @@ portrait_id_hit:
 portrait_ids:
 	defb 076h,077h,079h,07ah,078h,07bh,07eh,07dh
 	defb 07fh,07ch,0d4h,0dbh,0deh,000h,000h,000h
-; B9DEh. B of 0 returns. Store 0 at D8E2h when A equals B, else 1. Call
+; B9DEh. B of 0 returns. Store 0 at scratch+2 when A equals B, else 1. Call
 ; 06302h with the position at HL+2 and HL = 9535h. A is 2 when equipped_item
-; is 1 and the slot state is 1. It is 1 when D8E2h, E221h, and speaker_id are
+; is 1 and the slot state is 1. It is 1 when scratch+2, E221h, and speaker_id are
 ; clear, E228h is at least 40h, and bit 2 of tick is set. Otherwise 0.
 ; Then jump to grid_e4.
 slot_pat:
@@ -14889,7 +14889,7 @@ slot_pat:
 	ld e,001h
 pat_eq:
 	ld a,e
-	ld (0d8e2h),a
+	ld (scratch+2),a
 	ld a,b
 	dec a
 	push af
@@ -14912,7 +14912,7 @@ pat_eq:
 	jr nz,pat_id
 	ld b,002h
 pat_id:
-	ld a,(0d8e2h)
+	ld a,(scratch+2)
 	or a
 	ld a,000h
 	jr nz,pat_sum
@@ -14937,8 +14937,8 @@ pat_sum:
 	add a,b
 	pop bc
 	jp grid_e4
-; BA39h. DE is the position at HL+2. Store A-1 at D8E7h. Call nib_rot_far,
-; then add_2c with HL = 9611h and A = D8E7h. Jump to grid_e4.
+; BA39h. DE is the position at HL+2. Store A-1 at scratch+7. Call nib_rot_far,
+; then add_2c with HL = 9611h and A = scratch+7. Jump to grid_e4.
 slot_more:
 	inc hl
 	inc hl
@@ -14946,11 +14946,11 @@ slot_more:
 	inc l
 	ld d,(hl)
 	dec a
-	ld (0d8e7h),a
+	ld (scratch+7),a
 	call nib_rot_far
 	push af
 	ld hl,bank_2c_2d.eye_recs
-	ld a,(0d8e7h)
+	ld a,(scratch+7)
 	call add_2c
 	pop af
 	jp grid_e4
@@ -15539,7 +15539,7 @@ bcd_add:
 bcd_at:
 	call slot_hl
 	inc hl
-	ld (0d8f0h),hl
+	ld (scratch+010h),hl
 	ld a,(hl)
 	add a,b
 	daa
@@ -15570,7 +15570,7 @@ sum_cmp:
 	pop hl
 	ret nc
 	ex de,hl
-	ld hl,(0d8f0h)
+	ld hl,(scratch+010h)
 	ld (hl),e
 	inc hl
 	ld (hl),d
@@ -15876,7 +15876,7 @@ screen_bit_skip3:
 ; BFB0h. A of 0 hides the panel and unstashes the channel (stub_f1).
 ; Otherwise stash the channel and play song 06h (stub_f2), then copy the
 ; 28h by 10h rectangle at (4Ch, 58h) to (C0h, 0) on the other page and the
-; 2 by 5 grid in grid_4c. D8A4h set returns.
+; 2 by 5 grid in grid_4c. b3_arrival set returns.
 show_4c:
 	or a
 	jr z,hide_4c
@@ -15898,7 +15898,7 @@ show_4c:
 grid_4c:
 	defb 01ah,001h,00fh,01dh,009h,01bh,002h,019h,01eh,00ah
 ; BFE2h. Copy that rectangle back, then a 40h by 10h block from (C0h, 0)
-; onto the other page. D8A4h set returns.
+; onto the other page. b3_arrival set returns.
 hide_4c:
 	call stub_f1
 	ld a,(b3_arrival)

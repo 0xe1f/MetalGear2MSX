@@ -272,7 +272,7 @@ timer_b7_done:
 	ld (frozen),a
 	call room_init_8e
 	ld hl,080a0h
-; A19Eh. Returns unless a ration is equipped. Calls slot_d8a4, then copies a 10h by 10h block from HL to D8A4h with lmmm, taking the page from vram_page.
+; A19Eh. Returns unless a ration is equipped. Calls hud_equip_erase, then copies a 10h by 10h block from HL to D8A4h with lmmm, taking the page from vram_page.
 icon_restore:
 	ld a,(equipped_item)
 	cp equip_ration1
@@ -335,12 +335,12 @@ timer_7b_wait_2:
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-; A204h. Returns unless equipped_item is the snake egg. Calls slot_d8a4, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of snake_egg_state, (90h, C0h) in state 2 and (90h, D0h) in state 3.
+; A204h. Returns unless equipped_item is the snake egg. Calls hud_equip_erase, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of snake_egg_state, (90h, C0h) in state 2 and (90h, D0h) in state 3.
 icon_0e_draw:
 	ld a,(equipped_item)
 	cp equip_snake_egg
 	ret nz
-	call slot_d8a4
+	call hud_equip_erase
 	ld hl,0b090h
 	ld a,(snake_egg_state)
 	or a
@@ -377,7 +377,7 @@ path_begin:
 	ld hl,story_flags+(story_snake_egg_whole>>3)
 	res 7-(story_snake_egg_whole&7),(hl)
 	ret
-; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when equipped_item equals the id, falls into slot_d8a4.
+; A24Dh. Returns when E1D8h is 0. Counts E1D9h down; at 0 it stores 80h. At counts 3, 2 and 1 it takes the slot at D6BCh, D6B8h or D6B4h (ids 22h, 21h, 20h). A nonzero slot calls 092D2h and 092DBh. On carry it clears the slot and, when equipped_item equals the id, falls into hud_equip_erase.
 path_slots:
 	ld a,(0e1d8h)
 	or a
@@ -417,7 +417,7 @@ path_slot_take:
 	cp b
 	ret nz
 ; A286h. HL is D8A4h and it jumps to B3E5h.
-slot_d8a4:
+hud_equip_erase:
 	ld hl,0d8a4h
 	jp hud_slot_clear
 path_slots_reset:
@@ -577,7 +577,7 @@ path_colors:
 	ld bc,0000fh
 	ld a,04eh
 	jp fill_with
-; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at menu_pos_snake_egg. On a hit it clears snake_egg_state, E1D8h and D66Ch to D66Eh, sets story_snake_gone, clears story_snake_loose, clears the 10h block at menu_pos_snake_egg with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to slot_d8a4.
+; A376h. Returns when E1DCh is set. Runs the three slot checks. When menu_item is the snake egg and a trigger edge is set, it tests path_near against the pair at menu_pos_snake_egg. On a hit it clears snake_egg_state, E1D8h and D66Ch to D66Eh, sets story_snake_gone, clears story_snake_loose, clears the 10h block at menu_pos_snake_egg with hmmv, calls owned_remove, caption_reset, clears DC00h and jumps to hud_equip_erase.
 path_check:
 	ld a,(0e1dch)
 	or a
@@ -620,7 +620,7 @@ path_check:
 	ld a,0e0h
 	ld bc,0000fh
 	call fill_with
-	jp slot_d8a4
+	jp hud_equip_erase
 ; A3D4h. HL points at a (X, Y) pair. Carry when E1DBh equals Y and E1DAh is from X-8 up to X+17h.
 path_near:
 	inc hl
@@ -660,14 +660,14 @@ path_slot_20:
 	ld hl,menu_pos_ration1
 	ld de,0d6b4h
 	ld b,020h
-; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at D8E5h and HL at D8E1h and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and caption_reset, and runs slot_d8a4 when D704h is the id.
+; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at scratch+5 and HL at scratch+1 and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and caption_reset, and runs hud_equip_erase when D704h is the id.
 path_slot_check:
 	ld a,(de)
 	or a
 	ret z
 	ld a,b
-	ld (0d8e5h),a
-	ld (0d8e1h),hl
+	ld (scratch+5),a
+	ld (scratch+1),hl
 	push de
 	call path_at
 	pop hl
@@ -677,17 +677,17 @@ path_slot_check:
 	ld a,030h
 	ld (0e1d9h),a
 	push hl
-	ld a,(0d8e5h)
+	ld a,(scratch+5)
 	call drop_equip_0a
 	pop hl
 	push hl
-	ld a,(0d8e5h)
+	ld a,(scratch+5)
 	call equip_empty_0a
 	pop hl
 	ret nc
 	xor a
 	ld (hl),a
-	ld hl,(0d8e1h)
+	ld hl,(scratch+1)
 	ld a,(hl)
 	inc hl
 	ld h,(hl)
@@ -697,15 +697,15 @@ path_slot_check:
 	ld d,a
 	xor a
 	call hmmv
-	ld a,(0d8e5h)
+	ld a,(scratch+5)
 	call owned_remove
 	call caption_reset
-	ld a,(0d8e5h)
+	ld a,(scratch+5)
 	ld b,a
 	ld a,(menu_item)
 	cp b
 	ret nz
-	jp slot_d8a4
+	jp hud_equip_erase
 ; A45Dh. Checks the slot at D6B8h (id 21h) against the pair at menu_pos_ration2.
 path_slot_21:
 	ld hl,menu_pos_ration2
@@ -970,7 +970,7 @@ collapse_strip_go:
 	jp lmmm
 ; The inner box is inset by 4 and is 24 pixels on each axis. The mine
 ; at shots returns in D, and the fall does not run while it is inside.
-; Prison B1 screen 05 stores 20h at D821h and leaves the slot open.
+; Prison B1 screen 05 stores 20h at bosses+020h+actor.state and leaves the slot open.
 ; Any other zone stores act_inch_2. On the 1Ah/1Bh floor expose is 0,
 ; so the next inch_2 goes straight to act_death_wait.
 collapse_fall:
@@ -995,7 +995,7 @@ collapse_fall:
 	ret
 collapse_prison:
 	ld a,020h
-	ld (0d821h),a
+	ld (bosses+020h+actor.state),a
 	ret
 ; A5ECh. HL points at (Y, X). B is the inset and C the length. The mine
 ; is tested first. Carry and D = 1 mean the mine is inside. Otherwise D
@@ -1063,7 +1063,7 @@ collapse_list:
 	defb zone_tower_stairs,001h,056h      ; (51h, 60h) flight 6
 	defb zone_prison_escape,005h,077h     ; (71h, 70h)
 	defb zone_prison_b3,010h,036h         ; (31h, 60h)
-	defb zone_prison_b1,005h,074h         ; (71h, 40h) stores D821h
+	defb zone_prison_b1,005h,074h         ; (71h, 40h) stores bosses+020h+actor.state
 	defb 0ffh
 ; A65Eh. A is an id. 17h sets story_has_glider. 2Ah sets story_has_card9 and clears story_card9_missing. 2Dh sets story_has_cartridge. 0Ch sets story_has_lighter and clears story_flame_unarmed. 2Bh sets story_has_spray and clears story_flame_unarmed. 16h clears story_detector_missing.
 item_flags:
@@ -1576,7 +1576,7 @@ area_flags_08:
 	ld hl,story_flags+(story_reached_b3>>3)
 	set 7-(story_reached_b3&7),(hl)
 	ret
-; A9EEh. Pager 10h. Clears bit 1 of D8E0h.
+; A9EEh. Pager 10h. Clears bit 1 of scratch.
 area_flags_10:
 	ld hl,scratch
 	res 1,(hl)
@@ -1663,9 +1663,9 @@ area_flags_gfx_39:
 	ld hl,story_flags+(story_at_hamsters>>3)
 	set 7-(story_at_hamsters&7),(hl)
 	ret
-; AA78h. Returns when D8A4h is 0. pager_arm sets that byte on entering
+; AA78h. Returns when b3_arrival is 0. pager_arm sets that byte on entering
 ; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
-; D800h runs it. Calls bank_04_05.once_c692 with HL 06BCCh and scroll_apply, then
+; bosses runs it. Calls bank_04_05.once_c692 with HL 06BCCh and scroll_apply, then
 ; dispatches ix+1 through jt_scroll.
 scroll_actor_run:
 	ld a,(b3_arrival)
@@ -1691,7 +1691,7 @@ jt_scroll_start:
 	defw scroll_0a_hold
 	defw scroll_0b_down
 	defw scroll_0c_up
-; AAA9h. Writes R#23 with D8A5h when split_on is set, otherwise with 0.
+; AAA9h. Writes R#23 with split_scroll when split_on is set, otherwise with 0.
 scroll_apply:
 	ld a,(split_on)
 	and a
@@ -1726,11 +1726,11 @@ scroll_01_wait:
 	ld de,00d10h
 	call arm_blit
 	jr scroll_next
-; AAEBh. Step 2. Calls run_0a and returns while that is NZ. Then calls d8_one_0a, clears D8A4h and falls into clear_busy.
+; AAEBh. Step 2. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears b3_arrival and falls into clear_busy.
 scroll_02_end:
 	call run_0a
 	ret nz
-	call d8_one_0a
+	call text_box_close_0a
 	xor a
 	ld (b3_arrival),a
 ; AAF6h. Clears busy and goes to the next step.
@@ -1738,7 +1738,7 @@ clear_busy:
 	xor a
 	ld (busy),a
 	jr scroll_next
-; AAFCh. Step 3. Returns unless screen_id is 8. Sets busy and split_on to 1 and clears D8A5h. Sets ix+0Dh to 0, ix+11h to 1, ix+0Eh to 80h, ix+3 to 0 and ix+5 to 60h, then goes to the next step.
+; AAFCh. Step 3. Returns unless screen_id is 8. Sets busy and split_on to 1 and clears split_scroll. Sets ix+0Dh to 0, ix+11h to 1, ix+0Eh to 80h, ix+3 to 0 and ix+5 to 60h, then goes to the next step.
 scroll_03_enter:
 	ld a,(screen_id)
 	cp 008h
@@ -1759,7 +1759,7 @@ scroll_03_enter:
 scroll_next:
 	inc (ix+001h)
 	ret
-; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from D8A5h, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and arm_blit with DE 0EC0h and goes to the next step.
+; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and arm_blit with DE 0EC0h and goes to the next step.
 scroll_04_run:
 	dec (ix+00eh)
 	jr z,scroll_04_end
@@ -1830,11 +1830,11 @@ scroll_anim_row:
 ; AB9Dh. Four source words for scroll_anim. The low byte is the source X.
 scroll_src:
 	defw 06030h,08868h,0b030h,0d868h
-; ABA5h. Step 5. Calls run_0a and returns while that is NZ. Then calls d8_one_0a, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and stub_05 and jumps to 08685h.
+; ABA5h. Step 5. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and stub_05 and jumps to 08685h.
 scroll_05_end:
 	call run_0a
 	ret nz
-	call d8_one_0a
+	call text_box_close_0a
 	ld a,(split_scroll)
 	add a,0d8h
 	ld e,a
@@ -1863,7 +1863,7 @@ scroll_06_tail:
 	ld (ix+00fh),a
 	ld (ix+018h),a
 	jp scroll_next
-; ABE6h. Calls scroll_anim with BC 0201h, adds 2 to ix+3, takes 2 from D8A5h and compares ix+3 with ix+0Fh.
+; ABE6h. Calls scroll_anim with BC 0201h, adds 2 to ix+3, takes 2 from split_scroll and compares ix+3 with ix+0Fh.
 scroll_down_2:
 	ld bc,00201h
 	call scroll_anim
@@ -1880,7 +1880,7 @@ scroll_08_up:
 	call scroll_up_1
 	ret nc
 	jr scroll_06_tail
-; AC04h. Calls scroll_anim with BC 04FFh, takes 1 from ix+3, adds 1 to D8A5h and compares ix+3 with ix+0Fh.
+; AC04h. Calls scroll_anim with BC 04FFh, takes 1 from ix+3, adds 1 to split_scroll and compares ix+3 with ix+0Fh.
 scroll_up_1:
 	ld bc,004ffh
 	call scroll_anim
@@ -2751,7 +2751,7 @@ use_refused:
 	ret nz
 use_refused_sound:
 	jp sfx_refuse
-; B296h. HL is the record byte, cleared here. Blanks the item cell, clears the HUD slot when D8A4h is 0, and continues into item_forget.
+; B296h. HL is the record byte, cleared here. Blanks the item cell, clears the HUD slot when b3_arrival is 0, and continues into item_forget.
 item_exhausted:
 	ld (hl),000h
 	ld de,00e1ch
@@ -2894,7 +2894,7 @@ arrow_blit:
 	ld bc,00808h
 	ld hl,05038h
 	jp lmmm
-; B38Fh. Returns when D8A4h is set. Clears the HUD slot at (D8h, 74h), then copies the icon of the cursor cell, 20h by 10h, to (D0h, 74h).
+; B38Fh. Returns when b3_arrival is set. Clears the HUD slot at (D8h, 74h), then copies the icon of the cursor cell, 20h by 10h, to (D0h, 74h).
 weapon_hud_draw:
 	ld a,(b3_arrival)
 	or a
@@ -2924,7 +2924,7 @@ hud_blit_cell:
 	or 008h
 	pop bc
 	jp lmmm
-; B3C1h. Returns when D8A4h is set. Clears the HUD slot at (D8h, A4h), then copies the icon of the cursor cell, 10h by 10h, to it.
+; B3C1h. Returns when b3_arrival is set. Clears the HUD slot at (D8h, A4h), then copies the icon of the cursor cell, 10h by 10h, to it.
 equip_hud_draw:
 	ld a,(b3_arrival)
 	or a
@@ -3055,7 +3055,7 @@ jt_weapon_gfx:
 	defw hdr_b030,raw_b1e6,room_0a,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, D8A4h refuses 4 and up, near_id refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with D821h 0Dh refuses 9.
+; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, b3_arrival refuses 4 and up, near_id refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with bosses+020h+actor.state 0Dh refuses 9.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
@@ -3090,7 +3090,7 @@ weapon_veto:
 	ld a,(screen_id)
 	cp 005h
 	jr nz,veto_allow
-	ld a,(0d821h)
+	ld a,(bosses+020h+actor.state)
 	cp 00dh
 	jr z,veto_9
 veto_allow:
@@ -3264,7 +3264,7 @@ equip_veto_pager13:
 	ld a,(screen_id)
 	cp 005h
 	jr nz,equip_allow
-	ld a,(0d821h)
+	ld a,(bosses+020h+actor.state)
 	cp 00dh
 	jr z,refuse_a_b
 equip_allow:
@@ -3361,12 +3361,12 @@ veto_0d:
 	ld (tape_on),a
 	and a
 	ret
-; B6DFh. Carry set refuses item 0Dh here. tape_on, D8A0h, gfx_id 29h or 2, Prison B3, Prison B1, and Tower floor 30 refuse it. Zanzibar 3F, the Zanzibar rear, and the Tower rear refuse it on some screens.
+; B6DFh. Carry set refuses item 0Dh here. tape_on, ultrabox_step, gfx_id 29h or 2, Prison B3, Prison B1, and Tower floor 30 refuse it. Zanzibar 3F, the Zanzibar rear, and the Tower rear refuse it on some screens.
 item_0d_veto:
 	ld a,(tape_on)
 	or a
 	jr nz,refuse
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	or a
 	jr nz,refuse
 	ld a,(gfx_id)
@@ -3729,7 +3729,7 @@ actors_clear:
 	ld hl,shots
 	ld bc,0005fh
 	jp fill_byte
-; B960h. HL is the record + 2, DE the position. The hundreds digit is the low nibble at HL, tens and units the byte before it. Leading zeros leave a gap. The record at D62Ch and D8A4h set show no count (count_clear).
+; B960h. HL is the record + 2, DE the position. The hundreds digit is the low nibble at HL, tens and units the byte before it. Leading zeros leave a gap. The record at D62Ch and b3_arrival set show no count (count_clear).
 bcd_draw:
 	push hl
 	push de
@@ -4136,7 +4136,7 @@ discard_erase:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, E1E8h and D7BBh, sets D88Ch to FFh, clears the sprites and jumps to clear_pages_0a.
+; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, E1E8h and D7BBh, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
 discard_check:
 	ld a,(discard_mode)
 	or a
@@ -4158,7 +4158,7 @@ discard_check_loop:
 	ld (discard_mode),a
 	ld (0e1e8h),a
 	ld (incoming_call),a
-	ld hl,0d88ch
+	ld hl,gear_dropped
 	ld (hl),0ffh
 	call clear_sprites
 	jp clear_pages_0a
@@ -4250,8 +4250,8 @@ cycle_line:
 	ret
 ; BCA2h. Clears the 16 slots at roadblock_slots. Zanzibar B1, tower
 ; floor 20, tower floor 30, the prison escape, or the tower stairs
-; selects list 0 to 4. Floor 30 with D885h of FFh loads none. D885h
-; is byte 5 of the D880h block pack_8 saves, and no store of it is
+; selects list 0 to 4. Floor 30 with boss_progress+5 of FFh loads none. boss_progress+5
+; is byte 5 of the boss_progress block pack_8 saves, and no store of it is
 ; in the disassembly. door_load_p0e unlocks a door on that same
 ; value. Each record is 0Ah bytes, copied until FFh. The two bytes
 ; between records stay 0.

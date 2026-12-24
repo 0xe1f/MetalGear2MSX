@@ -48,7 +48,7 @@ pin_card3:           equ 024h        ; equip_card3. boss_running_man drops it.
 pin_card4:           equ 025h        ; equip_card4.
 pin_card5:           equ 026h        ; equip_card5.
 pin_card6:           equ 027h        ; equip_card6.
-pin_card7:           equ 028h        ; equip_card7. byte_42 drops it.
+pin_card7:           equ 028h        ; equip_card7. ultrabox_card_drop drops it.
 pin_card8:           equ 029h        ; equip_card8. boss_predator drops it.
 pin_card9:           equ 02ah        ; equip_card9.
 pin_spray:           equ 02bh        ; equip_spray.

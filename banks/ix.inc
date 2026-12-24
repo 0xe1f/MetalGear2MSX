@@ -3,7 +3,7 @@
 ;
 ; actor is one layout at several strides:
 ;   CE00h, 24 slots of 40h (D2C0h and D300h are slots in that array)
-;   D800h, 4 slots of 20h
+;   bosses, 4 slots of 20h
 ;   enemy_shots, 6 slots of 10h
 ;   shots, 6 slots of 10h
 ;   CC00h, 8 slots of 10h
@@ -99,8 +99,8 @@ field_07    BYTE
 ; Bit 0 of coord_l selects a routine. (coord_l & FEh) + 10h is L, pos_y.
 ; Bit 0 of coord_h returns when crouched is set. (coord_h & FEh) + 8 is
 ; H, pos_x. field_03 bit 7 skips the background save and the restore.
-; Bit 6 selects the D7F0h bits, and clear selects D8D8h. The low 6 bits
-; are the bit pin_bit sets. 3Fh skips the D8D8h write, and 9 skips the
+; Bit 6 selects the D7F0h bits, and clear selects pins_taken. The low 6 bits
+; are the bit pin_bit sets. 3Fh skips the pins_taken write, and 9 skips the
 ; D7F0h write.
     STRUCT pin
 kind        BYTE

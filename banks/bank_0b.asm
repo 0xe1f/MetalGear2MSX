@@ -177,7 +177,7 @@ scr_bit:
 ; A124h. C is the screen. A hit whose byte is 6 sets story_roof_door_melted, clears story_roof_door_sealed, and sets story_roof_door_open. A new bit, with the screen unchanged, redraws the cell.
 open_6:
 	ld a,c
-	ld (0d8f3h),a
+	ld (scratch+013h),a
 	call find_9
 	ret nc
 	cp 006h
@@ -195,7 +195,7 @@ not_6:
 	ret c
 	call stub_62
 	push hl
-	ld a,(0d8f3h)
+	ld a,(scratch+013h)
 	ld hl,screen_id
 	cp (hl)
 	pop hl
@@ -214,10 +214,10 @@ not_6:
 ; A167h. Walks rec_9. Carry when the pager, the screen, and the point in DE sit in a record. gfx_id 26h ignores bit 7 of the screen byte. A is byte 6 and HL is the following word. DE and BC come back as that rectangle divided by 8.
 find_9:
 	ld a,c
-	ld (0d8f3h),a
+	ld (scratch+013h),a
 	ld hl,rec_9
 rec_i:
-	ld a,(0d8f3h)
+	ld a,(scratch+013h)
 	ld c,a
 	ld a,(hl)
 	cp 0ffh
@@ -1971,7 +1971,7 @@ arm_76_skip:
 nc_ret:
 	and a
 	ret
-; AE57h. Carry when the pager is 13h, the screen is 5, and D821h is 0Dh.
+; AE57h. Carry when the pager is 13h, the screen is 5, and bosses+020h+actor.state is 0Dh.
 pg13_c:
 	ld a,(pager_index)
 	cp 013h
@@ -1979,12 +1979,12 @@ pg13_c:
 	ld a,(screen_id)
 	cp 005h
 	jr nz,nc_ret
-	ld a,(0d821h)
+	ld a,(bosses+020h+actor.state)
 	cp 00dh
 	jr nz,nc_ret
 	scf
 	ret
-; AE6Eh. Carry when tile_kind, D8A4h, on_swamp, or in_jungle is set.
+; AE6Eh. Carry when tile_kind, b3_arrival, on_swamp, or in_jungle is set.
 blk_n:
 	ld a,(tile_kind)
 	or a
@@ -2897,7 +2897,7 @@ c_0a04:
 c_0a04_clear:
 	or a
 	ret
-; B494h. Walks the D880h and D680h bytes. E040h or busy returns. Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when the class matches. State 1 clears the slot and opens the cell.
+; B494h. Walks the boss_progress and D680h bytes. E040h or busy returns. Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when the class matches. State 1 clears the slot and opens the cell.
 scan_cc:
 	ld a,(boss_progress+1)
 	inc a
@@ -3979,7 +3979,7 @@ run_89_skip7:
 	ld a,(equipped_item)
 	cp 010h
 	ret nz
-	call hl_d8
+	call hud_equip_blank_0b
 	ld a,(brooch_frame)
 	ld hl,xy_89
 	call lookup_word
@@ -4000,7 +4000,7 @@ xy_89:
 	defw 0f090h
 	defb 0a0h,000h                  ; frame 4, the sauna key at (00h, A0h)
 ; BBF5h. HL is D8A4h. Jumps to 8F0Eh.
-hl_d8:
+hud_equip_blank_0b:
 	ld hl,0d8a4h
 	jp hud_slot_blank_0b
 ; BBFBh. Stores 1, 0, and 6 at owl_egg_state and sets story_has_owl_egg.

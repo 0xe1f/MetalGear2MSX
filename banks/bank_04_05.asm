@@ -913,7 +913,7 @@ aim_neg:
 ; has no shorter limit.
 step_ray:
 	xor a
-	ld (0d8bdh),a
+	ld (ray_steps),a
 ray_lp:
 	ld c,000h
 	add hl,de
@@ -931,7 +931,7 @@ ray_lp:
 	exx
 	push hl
 	ld l,a
-	ld (0d8bbh),hl
+	ld (ray_point),hl
 	exx
 	ld a,d
 	exx
@@ -948,9 +948,9 @@ ray_b1:
 	pop hl
 	ret c
 	push hl
-	ld hl,(0d8bbh)
+	ld hl,(ray_point)
 	call ray_hit
-	ld hl,0d8bdh
+	ld hl,ray_steps
 	inc (hl)
 	pop hl
 	jr nc,ray_lp
@@ -986,11 +986,11 @@ span_8:
 	add a,008h
 	cp 010h
 	ret
-; 85DFh. D840h of boss_big_boss, kind_camera, or kind_guard_sleep calls ray_lim first, and
+; 85DFh. bosses+040h of boss_big_boss, kind_camera, or kind_guard_sleep calls ray_lim first, and
 ; carry clear returns. 7F37h is then called B times, adding 8 to L.
 ; Carry means every call hit.
 ray_span:
-	ld a,(0d840h)
+	ld a,(bosses+040h)
 	cp 00ah
 	jr z,span_lp
 	ld a,(ix+actor.kind)
@@ -1024,7 +1024,7 @@ above_c0:
 	jp blocked_hl
 ; 860Fh. kind_guard_sleep uses a limit of 3. Frame 1 uses 5. Any other frame uses
 ; 1. field_11 bit 7 set returns with carry clear. Carry is set when
-; D8BDh is at or above the limit.
+; ray_steps is at or above the limit.
 ray_lim:
 	ld a,(ix+actor.kind)
 	and 07fh
@@ -1041,7 +1041,7 @@ lim_b:
 	rla
 	ccf
 	ret nc
-	ld a,(0d8bdh)
+	ld a,(ray_steps)
 	cp b
 	ccf
 	ret
@@ -1162,14 +1162,14 @@ tick_f11:
 	call flip_fr
 	xor a
 	ret
-; 86EDh. Kind must be 0Bh. D8A0h below 2 returns. The frame words are
+; 86EDh. Kind must be 0Bh. ultrabox_step below 2 returns. The frame words are
 ; loaded, the record is written at DC28h plus half the distance from
-; D800h, and the pattern is unpacked at DAA0h plus twice that distance.
+; bosses, and the pattern is unpacked at DAA0h plus twice that distance.
 pat_0b:
 	ld a,(ix+actor.kind)
 	cp 00bh
 	ret nz
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	cp 002h
 	ret c
 	call word_abe5
@@ -1235,7 +1235,7 @@ turn_a_loop_04:
 ; 8761h. DE is DC28h. Falls into spr_rec.
 de_dc28:
 	ld de,sprite_attr+028h
-; 8764h. Bank 38 is paged. The record at HL is expanded by 4 into D8E0h
+; 8764h. Bank 38 is paged. The record at HL is expanded by 4 into scratch
 ; and into DE. Two rows store pos_y+field_13 and pos_x plus the record
 ; offsets. The return is through pair 04.
 spr_rec:
@@ -1450,23 +1450,23 @@ fr_unp:
 	ld bc,00027h
 	jp fill_byte
 ; 88B7h. boss_heli draws the page-38 block. Any value other than
-; boss_metal_gear returns. A cell mismatch returns. D8A6h set skips the first
+; boss_metal_gear returns. A cell mismatch returns. metal_gear_drawn set skips the first
 ; draw. Otherwise it is set, an 80h by 1 HMMV is issued on page 1, AA35h is
 ; unpacked to E900h, and the bytes are blitted until FFh. A 40h by 80h copy
-; follows. D801h below 6 returns. Otherwise a second copy runs and bank_0a.scroll_draw is
+; follows. bosses+actor.state below 6 returns. Otherwise a second copy runs and bank_0a.scroll_draw is
 ; called twice under bank 0A.
-draw_d8:
+metal_gear_draw:
 	ld a,(bosses)
 	dec a
-	jp z,d8_alt
+	jp z,heli_picture_draw
 	dec a
 	ret nz
 	call boss_cell
 	ret nz
-	ld hl,0d8a6h
+	ld hl,metal_gear_drawn
 	ld a,(hl)
 	and a
-	jr nz,d8_more
+	jr nz,metal_gear_put
 	inc (hl)
 	xor a
 	ld h,a
@@ -1482,22 +1482,22 @@ draw_d8:
 	call unpack
 	ld hl,unpack_buf
 	ld de,00000h
-d8_blit:
+metal_gear_blit:
 	ld a,(hl)
 	ld b,a
 	inc b
-	jr z,d8_copy
+	jr z,metal_gear_copy
 	call blit8_other
 	inc hl
 	ld a,d
 	add a,008h
 	ld d,a
-	jr nc,d8_blit
+	jr nc,metal_gear_blit
 	ld a,e
 	add a,008h
 	ld e,a
-	jr d8_blit
-d8_copy:
+	jr metal_gear_blit
+metal_gear_copy:
 	call page_pair_04
 	ld h,000h
 	ld l,h
@@ -1507,9 +1507,9 @@ d8_copy:
 	ld c,080h
 	ld a,009h
 	call hmmm
-d8_more:
+metal_gear_put:
 	call copy_c0_far
-	ld a,(0d801h)
+	ld a,(bosses+actor.state)
 	cp 006h
 	ret c
 	ld hl,00040h
@@ -1518,7 +1518,7 @@ d8_more:
 	ld a,002h
 	call hmmm
 	call page_a000_0a
-	ld a,(0d80dh)
+	ld a,(bosses+actor.frame)
 	push af
 	call bank_0a.scroll_draw
 	pop af
@@ -1526,11 +1526,11 @@ d8_more:
 	and 003h
 	call bank_0a.scroll_draw
 	jp page_pair_04
-; 8940h. IX is D800h. Z when the cells match.
+; 8940h. IX is bosses. Z when the cells match.
 boss_cell:
 	ld ix,bosses
 	jp actor_cell
-d8_alt:
+heli_picture_draw:
 	call boss_cell
 	ret nz
 	ld hl,04800h
@@ -1538,9 +1538,9 @@ d8_alt:
 	ld bc,03060h
 	call hmmm_to_other
 ; 8957h. Draw grid_a9ed, 6 columns by 0Ch rows, at (30h, 0).
-d8_grid:
+metal_gear_grid:
 	ld de,03000h
-d8_page:
+metal_gear_grid_at:
 	call page_a000_38
 	ld hl,00303h
 	ld (idx0),hl
@@ -1569,8 +1569,8 @@ blit_col:
 	pop bc
 	djnz blit_rc
 	ret
-; 8986h. Pager 7, cell0 of 8, and cell1 of 7 are required. D800h must be 1.
-; D801h clear draws the page-38 block. Any other value returns.
+; 8986h. Pager 7, cell0 of 8, and cell1 of 7 are required. bosses must be 1.
+; bosses+actor.state clear draws the page-38 block. Any other value returns.
 cell_0708:
 	ld a,(pager_index)
 	cp 007h
@@ -1590,7 +1590,7 @@ cell_0708:
 	ld a,(hl)
 	and a
 	ld de,04800h
-	jp z,d8_page
+	jp z,metal_gear_grid_at
 	ret
 ; 89A8h. Bank 06 calls bank_06.rows_2 and the A000 bank is restored.
 rows_2_far:
@@ -1609,13 +1609,13 @@ pop_a6:
 	pop af
 	push af
 	jp page_a000
-; 89C3h. B1DAh runs. IX is D800h. D8A0h set walks four slots. Otherwise
+; 89C3h. B1DAh runs. IX is bosses. ultrabox_step set walks four slots. Otherwise
 ; boss_night_sight or kind 6, or car_phase clear, continues. gfx_id clear walks three slots
-; from D800h. gfx_id set runs the one actor at D860h. Kind 0Bh also calls pat_0b.
-step_d8:
-	call arm_860_far
+; from bosses. gfx_id set runs the one actor at bosses+060h. Kind 0Bh also calls pat_0b.
+bosses_step:
+	call running_man_place_far
 	ld ix,bosses
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	and a
 	jr nz,walk_4
 	ld a,(ix+actor.kind)
@@ -1631,7 +1631,7 @@ k56_go:
 	and a
 	ld b,003h
 	jr z,walk_n
-	ld ix,0d860h
+	ld ix,bosses+060h
 ; 89ECh. Kind 0 returns. disp_kind runs. field_17 clear returns. It
 ; counts down. Kind 2 or kind_mask_z3f, while it is still set, jumps to the color
 ; write with that value. At 0, boss_night_sight returns. Kind 9 clears field_13.
@@ -1756,10 +1756,10 @@ red_blaster_run:
 	call bank_0e.step_77
 back_k:
 	jp page_pair_04
-; 8ABCh. Bank 0E calls bank_0e.gate_a0 and the return is through pair 04.
+; 8ABCh. Bank 0E calls bank_0e.ultrabox_drive and the return is through pair 04.
 ultrabox_run:
 	call page_a000_0e
-	call bank_0e.gate_a0
+	call bank_0e.ultrabox_drive
 	jr back_k
 ; 8AC4h. stub_hl_04 runs and HL is called.
 go_7a88:
@@ -1791,7 +1791,7 @@ boss_end_handlers:
 	defw fa00_06                 ; state 2Bh
 	defw timer_18                ; state 2Ch
 	defw b31d_04                 ; state 2Dh
-; 8AF4h. field_0f and move are cleared. D8AEh and busy are set. Kind 2
+; 8AF4h. field_0f and move are cleared. boss_burst_on and busy are set. Kind 2
 ; sets the timer to 48h and the state to 26h. Kind 1 sets the timer to 18h
 ; and the state to 2Ah. boss_pettrovich stores 3 at slide_screens, calls warp_reset_04, and sets
 ; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
@@ -1803,7 +1803,7 @@ freeze_20:
 	ld (ix+actor.field_0f),a
 	ld (ix+actor.move),a
 	inc a
-	ld (0d8aeh),a
+	ld (boss_burst_on),a
 	ld (busy),a
 	ld a,(ix+actor.kind)
 	cp 001h
@@ -1838,7 +1838,7 @@ k8_fr:
 	ld (op_id),a
 	ret
 ; 8B52h. The timer counts down. While it is set, bits 0 and 1 both clear
-; increments the frame, and spr_kind runs. At 0, D8AEh is cleared, DC28h
+; increments the frame, and spr_kind runs. At 0, boss_burst_on is cleared, DC28h
 ; is filled with E0h, the timer becomes 18h, and the state increments.
 timer_80:
 	dec (ix+actor.timer)
@@ -1851,7 +1851,7 @@ t80_nz:
 	jp spr_kind
 t80_z:
 	xor a
-	ld (0d8aeh),a
+	ld (boss_burst_on),a
 	call fill_dc28
 t18_ld:
 	ld (ix+actor.timer),018h
@@ -1937,8 +1937,8 @@ mark_st:
 ; drops pin_card2, boss_running_man drops pin_card3, boss_predator drops
 ; pin_card8, and boss_grey_fox drops pin_cartridge. Any other kind returns.
 ; sfx_item_drop and pos_m8 run, then the kind is cleared. Clearing
-; boss_grey_fox stores boss_big_boss at D840h. Clearing boss_night_sight
-; stores boss_pettrovich at D820h.
+; boss_grey_fox stores boss_big_boss at bosses+040h. Clearing boss_night_sight
+; stores boss_pettrovich at bosses+020h.
 timer_42:
 	dec (ix+actor.timer)
 	ret nz
@@ -1964,15 +1964,15 @@ clr_kind:
 	cp boss_grey_fox
 	jr nz,k9_clr
 	ld a,001h
-	ld (0d8a9h),a
+	ld (big_boss_on),a
 	ld a,boss_big_boss
-	ld (0d840h),a
+	ld (bosses+040h),a
 k9_clr:
 	ld a,b
 	cp boss_night_sight
 	jr nz,k5_clr
 	ld a,boss_pettrovich
-	ld (0d820h),a
+	ld (bosses+020h),a
 k5_clr:
 	xor a
 	ld (alert_theme_on),a
@@ -1995,7 +1995,7 @@ pos_m8:
 	sub 008h
 	ld e,a
 	jp pin_04
-; 8C59h. The byte at D87Fh plus the kind is set to FFh.
+; 8C59h. The byte at boss_progress-1 plus the kind is set to FFh.
 mark_ff:
 	ld a,(ix+actor.kind)
 	ld hl,boss_progress-1
@@ -2015,16 +2015,16 @@ pop_06:
 	pop af
 	push af
 	jp page_a000
-; 8C77h. Bank 06 calls bank_06.arm_860 and the A000 bank is restored.
-arm_860_far:
+; 8C77h. Bank 06 calls bank_06.running_man_place and the A000 bank is restored.
+running_man_place_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.arm_860
+	call bank_06.running_man_place
 	jr pop_06
 ; 8C83h. Bank 0A calls AD12h. The timer counts down and returns until it
 ; hits 0. hdr_a81b_04 runs, the timer becomes 60h, field_0f is cleared,
-; D8BAh is set, and the state increments.
+; fox_fight_due is set, and the state increments.
 ad12_04:
 	call page_a000_0a
 	call bank_0a.blast_step_a
@@ -2036,7 +2036,7 @@ ad12_04:
 	xor a
 	ld (ix+actor.field_0f),a
 	inc a
-	ld (0d8bah),a
+	ld (fox_fight_due),a
 	jp inc_state
 ; 8CA2h. Bank 0A calls bank_0a.blast_step_b and AE9Ch. While the timer is set, bit 0 of
 ; it selects the R#7 color. At 0 the color write runs with A clear, 6B12h
@@ -2062,7 +2062,7 @@ wipe_play:
 	push ix
 	call scroll_zero
 	xor a
-	ld (0d8aeh),a
+	ld (boss_burst_on),a
 	ld (split_on),a
 	ld (split_scroll),a
 	ld (b3_arrival),a
@@ -2079,7 +2079,7 @@ wipe_play:
 	ld bc,0007fh
 	call fill_byte
 	ld a,boss_grey_fox
-	ld (0d820h),a
+	ld (bosses+020h),a
 	call join_c14
 	ld d,000h
 	call clear_page
@@ -2123,11 +2123,11 @@ t_e0:
 	ld bc,0001fh
 	call e0_row
 	jp inc_state
-; 8D5Bh. D8AEh is cleared, FA00h is unpacked, bank 06 calls bank_06.seed_46, and
+; 8D5Bh. boss_burst_on is cleared, FA00h is unpacked, bank 06 calls bank_06.seed_46, and
 ; the timer reload runs.
 fa00_06:
 	xor a
-	ld (0d8aeh),a
+	ld (boss_burst_on),a
 	call unpack_fa00
 	call page_a000_06
 	call bank_06.seed_46
@@ -2688,7 +2688,7 @@ sd_y:
 sd_ge:
 	set 3,b
 	ret
-; 90C8h. H is the actor pos_x and L is the actor pos_y. Four offset pairs are tested with try_cell. probe_wide is cleared. IX below D800h uses off_ce, and any other IX uses off_d8. A blocked cell sets one bit of C.
+; 90C8h. H is the actor pos_x and L is the actor pos_y. Four offset pairs are tested with try_cell. probe_wide is cleared. IX below bosses uses off_ce, and any other IX uses off_d8. A blocked cell sets one bit of C.
 probe_4:
 	ld h,(ix+actor.pos_x)
 	ld l,(ix+actor.pos_y)
@@ -2752,7 +2752,7 @@ bit_hi:
 bit_3:
 	set 3,c
 	ret
-; 9120h. The same four tests as probe_4, with probe_wide set. IX below D800h uses alt_ce, and any other IX uses alt_d8.
+; 9120h. The same four tests as probe_4, with probe_wide set. IX below bosses uses alt_ce, and any other IX uses alt_d8.
 probe_alt:
 	push hl
 	push ix
@@ -2784,7 +2784,7 @@ lim_30:
 	pop de
 	ld (lim0),de
 	ret
-; Four pairs added to actor pos_y then pos_x. IX below D800h uses the first list.
+; Four pairs added to actor pos_y then pos_x. IX below bosses uses the first list.
 off_ce:
 	defb 0f8h, 0fch, 0f8h, 003h, 002h, 0fch, 002h, 003h
 off_d8:
@@ -4244,9 +4244,9 @@ open_slot:
 place_pos:
 	call pos_pair
 place_slot:
-	ld (0d8e6h),hl
+	ld (scratch+6),hl
 	ld a,b
-	ld (0d8e8h),a
+	ld (scratch+8),a
 	ld iy,enemy_shots
 	ld b,006h
 iy_lp:
@@ -4259,7 +4259,7 @@ iy_lp:
 	ret
 iy_free:
 	ld hl,actor_flags+10h
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	cp 003h
 	ld bc,00610h
 	ld d,001h
@@ -4287,7 +4287,7 @@ iy_new:
 	exx
 	ld a,c
 	ex af,af'
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	cp 003h
 	jp z,spawn_3_far
 	cp 007h
@@ -4303,12 +4303,12 @@ iy_new:
 	ld a,(ix+actor.pos_y)
 	add a,l
 	ld e,a
-	ld (0d8e4h),de
-	ld hl,(0d8e6h)
+	ld (scratch+4),de
+	ld hl,(scratch+6)
 	ld a,l
 	add a,0ech
 	ld l,a
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	cp 008h
 	ld b,0f0h
 	jr z,off_b
@@ -4320,20 +4320,20 @@ off_b:
 	ld a,b
 	call keep_a000
 	ld (scratch),hl
-	ld (0d8e2h),de
+	ld (scratch+2),de
 	call band_4
 	pop bc
 	pop hl
 	ret z
 	ld (hl),001h
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	ld (iy+000h),a
 	inc (iy+001h)
 	ld (iy+00eh),c
-	ld bc,(0d8e4h)
+	ld bc,(scratch+4)
 	ld (iy+003h),c
 	ld (iy+005h),b
-	ld bc,(0d8e2h)
+	ld bc,(scratch+2)
 	ld (iy+007h),b
 	ld (iy+006h),c
 	ld bc,(scratch)
@@ -4341,7 +4341,7 @@ off_b:
 	ld (iy+008h),c
 	ex af,af'
 	ld c,a
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	cp 005h
 	ld a,00fh
 	jr z,pat_a
@@ -4353,13 +4353,13 @@ pat_a:
 	jp z,stub_4c
 	cp 002h
 	jp z,sfx_mg_shot
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	cp 005h
 	jp z,stub_49
 	jp sfx_gunfire
 iy_short:
 	ld (hl),001h
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	ld (iy+000h),a
 	ld (iy+00eh),c
 	push ix
@@ -4381,11 +4381,11 @@ fill_pat:
 	add hl,bc
 	ld bc,0000fh
 	jp fill_with
-; 9C6Ch. D8E8h must be 4. The sector byte_fr returns is compared with the
+; 9C6Ch. scratch+8 must be 4. The sector byte_fr returns is compared with the
 ; aim_ang sector. A match returns that sector with bit 0 set. A mismatch
 ; returns 0.
 band_4:
-	ld a,(0d8e8h)
+	ld a,(scratch+8)
 	cp 004h
 	ret nz
 	call bank_b842
@@ -5842,7 +5842,7 @@ c_40:
 	call open_40
 	ret nc
 	jp stub_4a
-; A675h. text_step_04 returning NZ returns carry clear. Z clears wait, stores C in the timer, calls d8_one, increments the state, and returns carry.
+; A675h. text_step_04 returning NZ returns carry clear. Z clears wait, stores C in the timer, calls text_box_close, increments the state, and returns carry.
 open_40:
 	push bc
 	call text_step_04
@@ -5850,7 +5850,7 @@ open_40:
 	ret nz
 	ld (ix+actor.wait),000h
 	ld (ix+actor.timer),c
-	call d8_one
+	call text_box_close
 	call st_up
 	scf
 	ret
@@ -6367,9 +6367,9 @@ st_20a:
 	ld (busy),a
 	ld (ix+actor.state),020h
 	ret
-; AA43h. The byte at D8A0h of 0 returns. Otherwise it is decremented and dispatched.
-d8_step:
-	ld de,0d8a0h
+; AA43h. The byte at ultrabox_step of 0 returns. Otherwise it is decremented and dispatched.
+ultrabox_fight_run:
+	ld de,ultrabox_step
 	ld a,(de)
 	and a
 	ret z
@@ -6377,15 +6377,15 @@ d8_step:
 	call dispatch_a          ; word table follows
 
 jt_aa4d_start:
-	defw fill_4
-	defw go_84b
-	defw scan_4
-	defw k0b_d8
-	defw byte_10
-	defw byte_42
+	defw ultrabox_begin
+	defw ultrabox_intro_run
+	defw ultrabox_watch
+	defw ultrabox_beaten
+	defw ultrabox_card_wait
+	defw ultrabox_card_drop
 jt_aa4d_end:
 ; AA59h. The next byte counts down. At 0 it becomes 10h, the first byte increments, and the jump is to bar_kind.
-byte_10:
+ultrabox_card_wait:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -6395,7 +6395,7 @@ byte_10:
 	inc (hl)
 	jp bar_kind
 ; AA64h. The next byte counts down. At 0 the first byte is cleared, pin_04 runs with C of pin_card7 and DE of 6070h, theme_at_once becomes 1, and the jump is to sfx_item_drop.
-byte_42:
+ultrabox_card_drop:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -6408,8 +6408,8 @@ byte_42:
 	ld a,001h
 	ld (theme_at_once),a
 	jp sfx_item_drop
-; AA7Bh. The first byte increments and the next becomes 10h. Kind 0Bh is stored at D800h, ff_b14e runs, and the kind is cleared.
-k0b_d8:
+; AA7Bh. The first byte increments and the next becomes 10h. Kind 0Bh is stored at bosses, ff_b14e runs, and the kind is cleared.
+ultrabox_beaten:
 	ex de,hl
 	inc (hl)
 	inc hl
@@ -6419,8 +6419,8 @@ k0b_d8:
 	call ff_b14e
 	ld (ix+actor.kind),000h
 	ret
-; AA90h. The first byte increments, the next becomes 40h, and the third byte and D8ACh are cleared. 80h bytes at D800h are cleared and story_ultrabox_met is set. Four kind-0Bh slots are filled from the 12-byte list, those kinds are cleared, and the jump is to 5019h.
-fill_4:
+; AA90h. The first byte increments, the next becomes 40h, and the third byte and ultrabox_intro are cleared. 80h bytes at bosses are cleared and story_ultrabox_met is set. Four kind-0Bh slots are filled from the 12-byte list, those kinds are cleared, and the jump is to 5019h.
+ultrabox_begin:
 	ex de,hl
 	inc (hl)
 	inc hl
@@ -6428,7 +6428,7 @@ fill_4:
 	inc hl
 	xor a
 	ld (hl),a
-	ld (0d8ach),a
+	ld (ultrabox_intro),a
 	ld hl,bosses
 	ld bc,0007fh
 	call fill_byte
@@ -6459,18 +6459,18 @@ fill_lp:
 	djnz fill_lp
 	xor a
 	ld (bosses),a
-	ld (0d820h),a
-	ld (0d840h),a
-	ld (0d860h),a
+	ld (bosses+020h),a
+	ld (bosses+040h),a
+	ld (bosses+060h),a
 	jp unpack_8773
 pos4:
 	defb 01ch, 060h, 009h, 0b0h, 060h, 008h
 	defb 070h, 024h, 00bh, 070h, 09ch, 00ah
-; AAFBh. stub_84 is stored through once_c693, and the byte at D8ACh is dispatched.
-go_84b:
+; AAFBh. stub_84 is stored through once_c693, and the byte at ultrabox_intro is dispatched.
+ultrabox_intro_run:
 	ld hl,stub_84
 	call once_c693
-	ld de,0d8ach
+	ld de,ultrabox_intro
 	ld a,(de)
 	call dispatch_a          ; word table follows
 
@@ -6482,7 +6482,7 @@ jt_ab08_start:
 	defw kinds_3
 	defw blit_10
 	defw text_step_next
-	defw kind_d8
+	defw ultrabox_all_in
 jt_ab08_end:
 ; AB18h. busy becomes 1, the byte increments, and the next byte becomes 20h.
 busy_20a:
@@ -6530,7 +6530,7 @@ go_a6:
 	dec hl
 	inc (hl)
 	jp stub_a6
-; AB53h. E25Ah is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at D820h, D840h, and D860h.
+; AB53h. E25Ah is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at bosses+020h, bosses+040h, and bosses+060h.
 kinds_3:
 	xor a
 	ld (0e25ah),a
@@ -6539,9 +6539,9 @@ kinds_3:
 	inc hl
 	ld (hl),008h
 	ld a,00bh
-	ld (0d820h),a
-	ld (0d840h),a
-	ld (0d860h),a
+	ld (bosses+020h),a
+	ld (bosses+040h),a
+	ld (bosses+060h),a
 	ret
 ; AB68h. The next byte counts down, the first byte increments, and arm_blit runs with DE of 0810h.
 blit_10:
@@ -6553,26 +6553,26 @@ blit_10:
 	inc (hl)
 	ld de,00810h
 	jp arm_blit
-; AB74h. text_step_04 returning NZ returns. Z calls d8_one and increments D8ACh.
+; AB74h. text_step_04 returning NZ returns. Z calls text_box_close and increments ultrabox_intro.
 text_step_next:
 	call text_step_04
 	ret nz
-	call d8_one
-	ld hl,0d8ach
+	call text_box_close
+	ld hl,ultrabox_intro
 	inc (hl)
 	ret
-; AB80h. D8A0h becomes 3, busy is cleared, D800h becomes kind 0Bh, and the jump is to the kind lookup.
-kind_d8:
+; AB80h. ultrabox_step becomes 3, busy is cleared, bosses becomes kind 0Bh, and the jump is to the kind lookup.
+ultrabox_all_in:
 	ld a,003h
-	ld (0d8a0h),a
+	ld (ultrabox_step),a
 	xor a
 	ld (busy),a
 	ld a,00bh
 	ld (bosses),a
 	ld ix,bosses
 	jp kind_ld
-; AB95h. mark_4 returning Z returns. The four D800h slots are scanned, and an empty second byte is set to 1 when cmp_4 returns carry. The timer counts down to 4. The following byte, masked with 1Fh, jumps to st_34 when it is 0.
-scan_4:
+; AB95h. mark_4 returning Z returns. The four bosses slots are scanned, and an empty second byte is set to 1 when cmp_4 returns carry. The timer counts down to 4. The following byte, masked with 1Fh, jumps to st_34 when it is 0.
+ultrabox_watch:
 	push de
 	call mark_4
 	pop hl
@@ -6620,14 +6620,14 @@ scan_sk:
 	inc c
 	djnz scan_lp
 	ret
-; ABD6h. count_d8_04 runs. C of 0 sets D8A0h to 4 and returns Z.
+; ABD6h. count_d8_04 runs. C of 0 sets ultrabox_step to 4 and returns Z.
 mark_4:
 	call count_d8_04
 	ld a,c
 	and a
 	ret nz
 	ld a,004h
-	ld (0d8a0h),a
+	ld (ultrabox_step),a
 	xor a
 	ret
 ; ABE3h. C selects one of four compares of D or E.
@@ -6663,7 +6663,7 @@ d_70:
 	ld a,d
 	cp 070h
 	ret
-; AC01h. A kind at D800h whose state is 3 or 4 calls turn_a_loop_04. Four slots are walked.
+; AC01h. A kind at bosses whose state is 3 or 4 calls turn_a_loop_04. Four slots are walked.
 st_34:
 	ld ix,bosses
 	ld b,004h
@@ -6767,7 +6767,7 @@ cell_2:
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),010h
 	jp st_next
-; ACDFh. A timer of 0 takes the e220 path. Otherwise it counts down and arm_blit runs with DE of 0350h. text_step_04 returning Z calls d8_one, sets move to 3, and increments the state.
+; ACDFh. A timer of 0 takes the e220 path. Otherwise it counts down and arm_blit runs with DE of 0350h. text_step_04 returning Z calls text_box_close, sets move to 3, and increments the state.
 blit_350:
 	ld a,(ix+actor.timer)
 	and a
@@ -6779,7 +6779,7 @@ blit_350:
 e220_3:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	ld (ix+actor.move),003h
 	jp st_next
 ; ACFDh. tick_52 runs. pos_y at or above 70h calls dpos_1b with A of 3 and increments the state.
@@ -6809,7 +6809,7 @@ cell_3:
 	call near_e
 	ret nc
 	jp st_next
-; AD2Fh. A timer of 0 takes the e220 path. Otherwise arm_blit runs with DE of 0450h. text_step_04 returning Z calls d8_one and sfx_gas, then arm_blit with DE of 0550h, and the state increments.
+; AD2Fh. A timer of 0 takes the e220 path. Otherwise arm_blit runs with DE of 0450h. text_step_04 returning Z calls text_box_close and sfx_gas, then arm_blit with DE of 0550h, and the state increments.
 blit_450:
 	ld a,(ix+actor.timer)
 	and a
@@ -6821,18 +6821,18 @@ blit_450:
 e220_4:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	call sfx_gas
 	ld de,00550h
 ; AD4Ch. arm_blit runs and the state increments.
 blit_55:
 	call arm_blit
 	jp st_next
-; AD52h. text_step_04 returning Z calls d8_one and the kind lookup. gas_alert_only is cleared. DFF0h, running_man_gas, and gauge_on are set. DFF2h becomes 10h. draw_gas_meter_04 runs and the state increments.
+; AD52h. text_step_04 returning Z calls text_box_close and the kind lookup. gas_alert_only is cleared. DFF0h, running_man_gas, and gauge_on are set. DFF2h becomes 10h. draw_gas_meter_04 runs and the state increments.
 room_10:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	call kind_ld
 	xor a
 	ld (gas_alert_only),a
@@ -6854,13 +6854,13 @@ exp_16:
 st_next:
 	inc (ix+actor.state)
 	ret
-; AD84h. which_b runs. B of 0 sets D8A3h, calls arm_b125, and clears D8A3h. Any other B stores a word from b_inc in field_19 and field_1a, sets the state to 0Dh, and jumps to axis_d.
+; AD84h. which_b runs. B of 0 sets use_map_copy, calls arm_b125, and clears use_map_copy. Any other B stores a word from b_inc in field_19 and field_1a, sets the state to 0Dh, and jumps to axis_d.
 cell_b:
 	call which_b
 	ld a,b
 	and a
 	jr nz,b_nz
-	ld hl,0d8a3h
+	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
 	call arm_b125
@@ -6947,10 +6947,10 @@ x_1b:
 	jp nc,dpos_1b
 	inc a
 	jp dpos_1b
-; AE36h. D8A3h is set. The word for field_1b is added to pos_y and pos_x, and map_blocked tests that cell. D8A3h is cleared.
+; AE36h. use_map_copy is set. The word for field_1b is added to pos_y and pos_x, and map_blocked tests that cell. use_map_copy is cleared.
 off_map:
 	ld de,off_w
-	ld hl,0d8a3h
+	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
 	ex de,hl
@@ -7134,11 +7134,11 @@ dy_abs:
 	call cmp_stub
 	ld de,00610h
 	jp blit_55
-; AF86h. text_step_04 returning Z calls d8_one and increments the state.
+; AF86h. text_step_04 returning Z calls text_box_close and increments the state.
 e220_ad:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	jp st_next
 ; AF90h. The state becomes 20h and running_man_door_gone is cleared. screen_id of 2 stores 2 at D500h.
 st_20b:
@@ -7151,12 +7151,12 @@ st_20b:
 	ld a,002h
 	ld (doors),a
 	ret
-; AFA4h. car_phase set jumps to alert_theme_clear. The byte at D8A7h of 2 decrements and calls side_h. Another nonzero value stores 2 when edge_id is set. field_18 nonzero skips the dispatch. field_1f counts down and sets field_16 at 0. The state dispatches, then move_ld. State 3 through 6 calls alert_theme_arm. A state below 9 with field_18 of 0 jumps to 8728h. Otherwise field_18 counts down, fr_1d runs, a zero calls rel_fr, and the jump is to spr_kind.
+; AFA4h. car_phase set jumps to alert_theme_clear. The byte at night_sight_on of 2 decrements and calls side_h. Another nonzero value stores 2 when edge_id is set. field_18 nonzero skips the dispatch. field_1f counts down and sets field_16 at 0. The state dispatches, then move_ld. State 3 through 6 calls alert_theme_arm. A state below 9 with field_18 of 0 jumps to 8728h. Otherwise field_18 counts down, fr_1d runs, a zero calls rel_fr, and the jump is to spr_kind.
 night_sight_run:
 	ld a,(car_phase)
 	and a
 	jp nz,alert_theme_clear
-	ld hl,0d8a7h
+	ld hl,night_sight_on
 	ld a,(hl)
 	and a
 	jp z,f1f_go
@@ -7236,7 +7236,7 @@ tmr_30:
 	xor a
 	call call_mark_arm_04
 	jp st_b0
-; B05Bh. The timer counts down. At or above 20h it returns. Below that, call_mark_tick_04 runs. A timer of 0 calls call_mark_stop_04 and stub_81, sets D8A7h and E25Ah, calls seq_pick, and increments the state.
+; B05Bh. The timer counts down. At or above 20h it returns. Below that, call_mark_tick_04 runs. A timer of 0 calls call_mark_stop_04 and stub_81, sets night_sight_on and E25Ah, calls seq_pick, and increments the state.
 tmr_20c:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
@@ -7249,7 +7249,7 @@ tmr_20c:
 	call call_mark_stop_04
 	call stub_81
 	ld a,001h
-	ld (0d8a7h),a
+	ld (night_sight_on),a
 	ld (0e25ah),a
 	call seq_pick
 	jp st_b0
@@ -7473,7 +7473,7 @@ fr_2z:
 	ld (ix+actor.frame),a
 	jp fr_3
 probe_m:
-	ld hl,0d8a3h
+	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
 	call probe_4
@@ -7636,7 +7636,7 @@ nudge_go:
 	call nudge_xy
 	ret c
 	jp expand_pager
-; B34Eh. The byte after E220h set returns. Otherwise busy is cleared, d8_one runs, and the state increments.
+; B34Eh. The byte after E220h set returns. Otherwise busy is cleared, text_box_close runs, and the state increments.
 e220_0:
 	call text_step_04
 	ld a,(0e220h)
@@ -7644,7 +7644,7 @@ e220_0:
 	ret nz
 	xor a
 	ld (busy),a
-	call d8_one
+	call text_box_close
 	jr st_b3
 ; B35Fh. field_16 becomes 1. kind_b runs, move becomes 1, the state increments, expand_pager runs, and the kind lookup runs.
 mv_1b:
@@ -7817,9 +7817,9 @@ dy_60:
 nc_ret:
 	or a
 	ret
-; B49Ch. D8A3h is set, probe_4 runs, and D8A3h is cleared.
+; B49Ch. use_map_copy is set, probe_4 runs, and use_map_copy is cleared.
 probe_on:
-	ld hl,0d8a3h
+	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
 	call probe_4
@@ -7947,9 +7947,9 @@ big_boss_draw:
 	cp 005h
 	ret c
 	jp spr_kind
-; B573h. D8A9h of 0 returns. stub_84 is stored. gfx_id set returns. Otherwise the state dispatches and move_ld runs.
+; B573h. big_boss_on of 0 returns. stub_84 is stored. gfx_id set returns. Otherwise the state dispatches and move_ld runs.
 big_boss_run:
-	ld a,(0d8a9h)
+	ld a,(big_boss_on)
 	and a
 	ret z
 	ld hl,stub_84
@@ -8005,18 +8005,18 @@ scr_1:
 blit_11:
 	ld de,01110h
 	jp arm_blit
-; B5F6h. text_step_04 returning NZ returns. Z calls d8_one and returns A of 0.
+; B5F6h. text_step_04 returning NZ returns. Z calls text_box_close and returns A of 0.
 e220_z:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	xor a
 	ret
-; B5FFh. text_step_04 returning NZ returns. Z calls d8_zero and returns A of 0.
+; B5FFh. text_step_04 returning NZ returns. Z calls text_box_close_wide and returns A of 0.
 e220_q:
 	call text_step_04
 	ret nz
-	call d8_zero
+	call text_box_close_wide
 	xor a
 	ret
 ; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, story_big_boss_met is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, stub_a6 runs, and the state increments.
@@ -8407,9 +8407,9 @@ busy_20c:
 	ld (busy),a
 	ld (ix+actor.state),020h
 	ret
-; B923h. D8AAh of 0 returns. Otherwise the state dispatches and move_ld runs.
+; B923h. grey_fox_on of 0 returns. Otherwise the state dispatches and move_ld runs.
 grey_fox_run:
-	ld a,(0d8aah)
+	ld a,(grey_fox_on)
 	and a
 	ret z
 	ld a,(ix+actor.state)
@@ -8480,9 +8480,9 @@ y_8:
 	ld (ix+actor.frame),006h
 	call call_mark_open_04
 	jr st_upb
-; B9DAh. D88Ch of FFh writes VDP register 7 with 0Fh. Otherwise the timer increments, and every eighth tick writes 0Ah.
+; B9DAh. gear_dropped of FFh writes VDP register 7 with 0Fh. Otherwise the timer increments, and every eighth tick writes 0Ah.
 vdp_7:
-	ld a,(0d88ch)
+	ld a,(gear_dropped)
 	inc a
 	jr z,bc_f
 	inc (ix+actor.timer)
@@ -8494,10 +8494,10 @@ bc_f:
 	ld bc,00f07h
 vdp_jp:
 	jp WRTVDP
-; B9F3h. vdp_7 runs. D88Ch must be FFh and screen_id must be 3. D509h becomes 1, the frame becomes 6, and the state increments.
+; B9F3h. vdp_7 runs. gear_dropped must be FFh and screen_id must be 3. D509h becomes 1, the frame becomes 6, and the state increments.
 scr_3:
 	call vdp_7
-	ld a,(0d88ch)
+	ld a,(gear_dropped)
 	inc a
 	ret nz
 	ld a,(screen_id)
@@ -8773,7 +8773,7 @@ copy_60:
 	ld de,06060h
 	call span_04
 	jp st_upb
-; BBD9h. tick_04 runs. E270h set returns. Otherwise the sprites are rebuilt, D8AAh becomes 2, and the state increments.
+; BBD9h. tick_04 runs. E270h set returns. Otherwise the sprites are rebuilt, grey_fox_on becomes 2, and the state increments.
 sat_d8:
 	call tick_04
 	ld a,(0e270h)
@@ -8782,7 +8782,7 @@ sat_d8:
 	call stub_a0
 	call sprites_off
 	ld a,002h
-	ld (0d8aah),a
+	ld (grey_fox_on),a
 	call clear_sat
 	call hdr_be79
 	ld a,0d8h
@@ -8871,7 +8871,7 @@ row_a:
 	ld hl,sprite_color+0130h
 	ld bc,00800h
 	jp line_y
-; BCB5h. tick_04 runs. E270h set returns. Otherwise the player is placed at 68h,70h facing 3, the actor pos_x becomes 50h, the timer becomes 10h, D8AAh becomes 1, and the sprites are cleared.
+; BCB5h. tick_04 runs. E270h set returns. Otherwise the player is placed at 68h,70h facing 3, the actor pos_x becomes 50h, the timer becomes 10h, grey_fox_on becomes 1, and the sprites are cleared.
 ply_68:
 	call tick_04
 	ld a,(0e270h)
@@ -8887,20 +8887,20 @@ ply_68:
 	ld (ix+actor.pos_x),050h
 	ld (ix+actor.timer),010h
 	ld a,001h
-	ld (0d8aah),a
+	ld (grey_fox_on),a
 	call clear_sat
 	call clear_sprites
 	call sprites_on
 	jp st_upb
-; BCE8h. The timer counts down. At 0, D8AAh is cleared and the state becomes 20h.
+; BCE8h. The timer counts down. At 0, grey_fox_on is cleared and the state becomes 20h.
 aa_20:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
-	ld (0d8aah),a
+	ld (grey_fox_on),a
 	ld (ix+actor.state),020h
 	ret
-; BCF5h. pager_index must be 13h and screen_id must be 5. Bank 0C is mapped, idx0 becomes 0706h, and bank_0c.tile_24 runs. D821h at or above 0Fh calls pos_10 on the slot at D820h. The return is through pair 04.
+; BCF5h. pager_index must be 13h and screen_id must be 5. Bank 0C is mapped, idx0 becomes 0706h, and bank_0c.tile_24 runs. bosses+020h+actor.state at or above 0Fh calls pos_10 on the slot at bosses+020h. The return is through pair 04.
 pg_13:
 	ld a,(pager_index)
 	cp 013h
@@ -8914,10 +8914,10 @@ pg_13:
 	ld hl,bank_0c.ids_16
 	ld de,08418h
 	call bank_0c.tile_24
-	ld a,(0d821h)
+	ld a,(bosses+020h+actor.state)
 	cp 00fh
 	push ix
-	ld ix,0d820h
+	ld ix,bosses+020h
 	call nc,pos_10
 	pop ix
 	jp after_123_pair_04
@@ -8997,17 +8997,17 @@ blit_60:
 blit_arm:
 	call arm_blit
 	jr st_bdf
-; BDD9h. text_step_04 returning Z calls d8_one, sets handler 17h, clears busy, sets the frame to 2, runs fr_3, stores 4 in dir, and increments the state.
+; BDD9h. text_step_04 returning Z calls text_box_close, sets handler 17h, clears busy, sets the frame to 2, runs fr_3, stores 4 in dir, and increments the state.
 arm_17:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	ld a,017h
 	ld (player_state),a
 	xor a
 	ld (busy),a
 	inc a
-	ld (0d8abh),a
+	ld (petro_walk),a
 	inc a
 	ld (ix+actor.frame),a
 	call fr_3
@@ -9044,12 +9044,12 @@ blit_15b:
 	ld (busy),a
 	ld d,015h
 	jr blit_60
-; BE28h. step_ab runs. text_step_04 returning Z calls d8_one, sets the timer to 5Ah, calls stub_f6, and increments the state.
+; BE28h. step_ab runs. text_step_04 returning Z calls text_box_close, sets the timer to 5Ah, calls stub_f6, and increments the state.
 arm_5a:
 	call step_ab
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	ld (ix+actor.timer),05ah
 	call stub_f6
 	jr st_bdf
@@ -9079,11 +9079,11 @@ blit_16b:
 	call stub_84
 	ld d,016h
 	jp blit_60
-; BE6Ch. text_step_04 returning Z calls d8_one. The timer becomes 20h, handler 17h is set, busy is cleared, the frame becomes 6, dpos_3 runs with A and B of 3, dir becomes 2, stub_05 runs, and the kind lookup runs.
+; BE6Ch. text_step_04 returning Z calls text_box_close. The timer becomes 20h, handler 17h is set, busy is cleared, the frame becomes 6, dpos_3 runs with A and B of 3, dir becomes 2, stub_05 runs, and the kind lookup runs.
 arm_dpos:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	ld (ix+actor.timer),020h
 	ld a,017h
 	ld (player_state),a
@@ -9097,9 +9097,9 @@ arm_dpos:
 	call set_dir
 	call stub_05
 	jp kind_ld
-; BE95h. D8ABh of 0 returns. A value of 1 runs tick_f11 until pos_y reaches 50h, then D8ABh increments and the frame becomes 4. Any other value runs tick_f11 until pos_x is below 70h, then the frame becomes 6 and move and D8ABh are cleared.
+; BE95h. petro_walk of 0 returns. A value of 1 runs tick_f11 until pos_y reaches 50h, then petro_walk increments and the frame becomes 4. Any other value runs tick_f11 until pos_x is below 70h, then the frame becomes 6 and move and petro_walk are cleared.
 step_ab:
-	ld a,(0d8abh)
+	ld a,(petro_walk)
 	and a
 	ret z
 	dec a
@@ -9108,7 +9108,7 @@ step_ab:
 	ld a,(ix+actor.pos_y)
 	cp 050h
 	ret c
-	ld hl,0d8abh
+	ld hl,petro_walk
 	inc (hl)
 	ld (ix+actor.frame),004h
 	jp fr_3
@@ -9120,7 +9120,7 @@ y_70b:
 	ld (ix+actor.frame),006h
 	xor a
 	ld (ix+actor.move),a
-	ld (0d8abh),a
+	ld (petro_walk),a
 	ret
 ; BEC6h. pos_x within 5 of the actor returns past the check. A hit clears field_11 and busy, sets walk_over and field_16, runs drop_id, and increments the state.
 near_dy:
@@ -9203,7 +9203,7 @@ mark_7:
 	ld hl,story_flags+(story_petro_done>>3)
 	set 7-(story_petro_done&7),(hl)
 	jp st_bdf
-; BF65h. idx0 becomes 0706h. vram_page is flipped, pos_10 runs under bank 0C, and the page is restored. D88Bh becomes FFh.
+; BF65h. idx0 becomes 0706h. vram_page is flipped, pos_10 runs under bank 0C, and the page is restored. petro_down becomes FFh.
 page_flip:
 	ld hl,00706h
 	ld (idx0),hl
@@ -9220,7 +9220,7 @@ page_flip:
 	pop hl
 	ld (hl),a
 	ld a,0ffh
-	ld (0d88bh),a
+	ld (petro_down),a
 	ret
 ; BF86h. The timer counts down. stub_93, stub_hl_04, cmp_stub, and fill_dc28 run, page_flip runs, and the state increments.
 tmr_page:
@@ -9263,11 +9263,11 @@ x_80b:
 blit_17:
 	ld de,01718h
 	jp blit_arm
-; BFDAh. text_step_04 returning Z calls d8_one and stub_f6, sets the timer to 20h, and increments the state.
+; BFDAh. text_step_04 returning Z calls text_box_close and stub_f6, sets the timer to 20h, and increments the state.
 arm_f6:
 	call text_step_04
 	ret nz
-	call d8_one
+	call text_box_close
 	call stub_f6
 	ld (ix+actor.timer),020h
 	jp st_bdf

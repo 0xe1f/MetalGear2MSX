@@ -298,7 +298,7 @@ save_go:
 	call pack_8
 	ld a,c
 	ld (0c70ah),a
-	ld hl,0d888h
+	ld hl,boss_progress+8
 	call pack_8
 	ld a,c
 	ld (0c70bh),a
@@ -485,7 +485,7 @@ checkpoint_restore:
 	ld hl,boss_progress
 	ld a,(0c70ah)
 	call unpack_8
-	ld hl,0d888h
+	ld hl,boss_progress+8
 	ld a,(0c70bh)
 	call unpack_8
 	ld hl,0c70ch
@@ -1604,38 +1604,38 @@ skip_3:
 	inc hl
 	inc hl
 	jr id_c
-; 6BA5h. Clears D8A6h and the four D800h slots, then dispatches the pager through d8_jt.
+; 6BA5h. Clears metal_gear_drawn and the four bosses slots, then dispatches the pager through boss_load_tab.
 bosses_load:
 	call bosses_save_state
 	xor a
-	ld (0d8a6h),a
+	ld (metal_gear_drawn),a
 	ld hl,bosses
 	ld bc,0007fh
 	call fill_byte
 	ld a,(pager_index)
-	ld hl,d8_jt
+	ld hl,boss_load_tab
 	call dispatch_a
-d8_jt:
-	defw d8_ret, d8_ret, d8_ret, d8_19, d8_ret, d8_ret, d8_ret, d8_a1
-	defw d8_ret, d8_ret, d8_ad, d8_ret, d8_ret, d8_ret, d8_a7
-	defw d8_ret, d8_ret, d8_ret, d8_b3, d8_b9
-; 6BE6h. For each live D800h slot, caps byte 1 from the table at cap_ret and writes it at D87Fh plus the kind.
+boss_load_tab:
+	defw boss_load_none, boss_load_none, boss_load_none, boss_load_zanzibar_3f, boss_load_none, boss_load_none, boss_load_none, boss_load_zanzibar_rear
+	defw boss_load_none, boss_load_none, boss_load_tower_rear, boss_load_none, boss_load_none, boss_load_none, boss_load_tower_30
+	defw boss_load_none, boss_load_none, boss_load_none, boss_load_prison_b3, boss_load_prison_b1
+; 6BE6h. For each live bosses slot, caps byte 1 from the table at cap_ret and writes it at boss_progress-1 plus the kind.
 bosses_save_state:
 	ld hl,bosses
 	ld b,004h
-d8_n:
+boss_save_loop:
 	push hl
 	ld a,(hl)
 	ld c,a
 	and a
-	jr z,d8_nx
+	jr z,boss_save_next
 	cp 00bh
-	jr z,d8_nx
+	jr z,boss_save_next
 	inc hl
 	ld a,(hl)
 	ld d,a
 	and a
-	jr z,d8_nx
+	jr z,boss_save_next
 	ld a,c
 	ld hl,boss_state_cap-1
 	call add_hl_a
@@ -1645,34 +1645,34 @@ d8_n:
 	jr nc,st_e
 	ld e,(hl)
 	cp e
-	jr c,d8_nx
+	jr c,boss_save_next
 st_e:
 	ld a,c
 	ld hl,boss_progress-1
 	call add_hl_a
 	ld a,(hl)
 	inc a
-	jr z,d8_nx
+	jr z,boss_save_next
 	ld (hl),e
-d8_nx:
+boss_save_next:
 	pop hl
 	ld a,020h
 	call add_hl_a
-	djnz d8_n
+	djnz boss_save_loop
 cap_ret:
 	ret
 ; The state each boss is held at, one byte per kind, index base 1.
 boss_state_cap:
 	defb 004h,000h,006h,00bh,003h,005h,003h,000h,000h,000h,000h
-; 6C2Ch. Copies the record at A19Bh into D800h and stores 12h at D80Dh.
-d8_19:
+; 6C2Ch. Copies the record at A19Bh into bosses and stores 12h at bosses+actor.frame.
+boss_load_zanzibar_3f:
 	ld hl,bank_38.rec_a19b
 	call copy_80
 	ld a,012h
-	ld (0d80dh),a
+	ld (bosses+actor.frame),a
 	ret
-; 6C38h. Copies A1A1h into D800h and A1D1h into D872h. Clears D860h unless story_petro_called is set.
-d8_a1:
+; 6C38h. Copies A1A1h into bosses and A1D1h into bosses+060h+actor.field_12. Clears bosses+060h unless story_petro_called is set.
+boss_load_zanzibar_rear:
 	ld hl,bank_38.rec_a1a1
 	call copy_80
 	ld hl,bank_38.rec_a1d1
@@ -1681,54 +1681,54 @@ d8_a1:
 	and 080h>>(story_petro_called&7)
 	ret nz
 	xor a
-	ld (0d860h),a
+	ld (bosses+060h),a
 	ret
-; 6C4Fh. Pager 0Ah. Copies rec_a1ad into D800h. The kind byte is boss_predator.
-d8_ad:
+; 6C4Fh. Pager 0Ah. Copies rec_a1ad into bosses. The kind byte is boss_predator.
+boss_load_tower_rear:
 	ld hl,bank_38.rec_a1ad
 	jr copy_80
-; 6C54h. Pager 12h, prison B3. Copies rec_a1b3 into D800h. The kind byte
+; 6C54h. Pager 12h, prison B3. Copies rec_a1b3 into bosses. The kind byte
 ; is boss_metal_gear, the open_slot path that plays song 1Dh. boss_grey_fox
-; and boss_big_boss go into D820h and D840h, and those two slots are then cleared.
-d8_b3:
+; and boss_big_boss go into bosses+020h and bosses+040h, and those two slots are then cleared.
+boss_load_prison_b3:
 	ld hl,bank_38.rec_a1b3
 	call copy_80
 	ld hl,bank_38.rec_a1bf
-	ld de,0d820h
+	ld de,bosses+020h
 	call put_slot
 	ld hl,bank_38.rec_a1c5
-	ld de,0d840h
+	ld de,bosses+040h
 	call put_slot
 	xor a
-	ld (0d820h),a
-	ld (0d840h),a
+	ld (bosses+020h),a
+	ld (bosses+040h),a
 	ret
-; 6C74h. Copies A1B9h (boss_night_sight) into D800h and A1CBh (boss_pettrovich) into D820h. Clears D820h unless D884h is FFh.
-d8_b9:
+; 6C74h. Copies A1B9h (boss_night_sight) into bosses and A1CBh (boss_pettrovich) into bosses+020h. Clears bosses+020h unless boss_progress+4 is FFh.
+boss_load_prison_b1:
 	ld hl,bank_38.rec_a1b9
 	call copy_80
 	ld hl,bank_38.rec_a1cb
-	ld de,0d820h
+	ld de,bosses+020h
 	call put_slot
 	ld a,(boss_progress+4)
 	inc a
 	ret z
 	xor a
-	ld (0d820h),a
+	ld (bosses+020h),a
 	ret
-; 6C8Dh. Copies the record at A1A7h into D800h.
-d8_a7:
+; 6C8Dh. Copies the record at A1A7h into bosses.
+boss_load_tower_30:
 	ld hl,bank_38.rec_a1a7
-; 6C90h. Copies one record from HL into D800h.
+; 6C90h. Copies one record from HL into bosses.
 copy_80:
 	ld de,bosses
 	jr put_slot
-; 6C95h. Copies the first byte to D872h and the record to D860h.
+; 6C95h. Copies the first byte to bosses+060h+actor.field_12 and the record to bosses+060h.
 copy_72:
-	ld de,0d872h
+	ld de,bosses+060h+actor.field_12
 	ldi
-	ld de,0d860h
-; 6C9Dh. Copies the record at HL into DE when the byte at D87Fh plus the kind is not FFh.
+	ld de,bosses+060h
+; 6C9Dh. Copies the record at HL into DE when the byte at boss_progress-1 plus the kind is not FFh.
 put_slot:
 	ld a,(hl)
 	push hl
@@ -1760,7 +1760,7 @@ put_slot:
 	ld a,(hl)
 	cp boss_pettrovich
 	ret nz
-	ld a,(0d88bh)
+	ld a,(petro_down)
 	inc a
 	ret nz
 	inc hl
@@ -1774,8 +1774,8 @@ put_slot:
 	ld a,011h
 	call add_hl_a
 	ld (hl),000h
-; 6CDFh. Returns. The D800h dispatch uses this for the kinds that copy nothing.
-d8_ret:
+; 6CDFh. Returns. The bosses dispatch uses this for the kinds that copy nothing.
+boss_load_none:
 	ret
 ; 6CE0h. Sets story_radar_jammed when row_lock or radar_jam_room is set. With phase clear, erases
 ; nothing here: sweep_step already put the floor back, and this pass plots
@@ -2498,7 +2498,7 @@ restore_actor:
 	ld a,001h
 	ld (dot_clear),a
 ; 710Fh. One actor. H and L come back as the radar pixel.
-; A slot at or above D800h is shifted: boss_heli in state 3 or more
+; A slot at or above bosses is shifted: boss_heli in state 3 or more
 ; loses one metatile on both axes, and a pixel past the first room
 ; is pulled back by 19h so it stays inside the nine cells.
 ; On a D800 slot, boss_black_color below state 3 is red.
@@ -2633,23 +2633,23 @@ b_y:
 	add a,e
 	ld l,a
 	ret
-; 71D7h. The D800h bosses inside the nine screens. A gfx_id room
-; has the one slot at D860h. The map walks the first three.
+; 71D7h. The bosses bosses inside the nine screens. A gfx_id room
+; has the one slot at bosses+060h. The map walks the first three.
 plot_bosses:
 	ld a,(gfx_id)
 	and a
 	ld ix,bosses
 	ld b,003h
-	jr z,d8_i
-	ld ix,0d860h
+	jr z,boss_plot_loop
+	ld ix,bosses+060h
 	ld b,001h
-d8_i:
+boss_plot_loop:
 	push bc
 	call boss_dot
 	ld bc,00020h
 	add ix,bc
 	pop bc
-	djnz d8_i
+	djnz boss_plot_loop
 	ret
 ; 71F6h. One boss, if its cell is inside the nine screens.
 ; boss_night_sight is skipped while dbg_unseen is clear. boss_predator
@@ -3762,7 +3762,7 @@ off_b2:
 	dec a
 	add a,a
 	jp add_hl_a
-; 7935h. Saves dir at D8E0h, places the sprite, and unpacks the dir's list.
+; 7935h. Saves dir at scratch, places the sprite, and unpacks the dir's list.
 dir_s:
 	ld a,(dir)
 	ld (scratch),a
@@ -3823,7 +3823,7 @@ unp_d:
 hl_26:
 	call off_d8
 	jp unp_b
-; 79A0h. Adds D8E0h minus 1, times 2, to HL.
+; 79A0h. Adds scratch minus 1, times 2, to HL.
 off_d8:
 	ld a,(scratch)
 	dec a

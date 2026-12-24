@@ -357,10 +357,10 @@ snap_to_cell:
 	or 008h
 	ld (ix+005h),a
 	ret
-; A2ACh. Sets D8A3h, adds the word at HL to BC, calls 07F3Dh, and clears D8A3h.
+; A2ACh. Sets use_map_copy, adds the word at HL to BC, calls 07F3Dh, and clears use_map_copy.
 probe_cell_08:
 	ld a,001h
-	ld (0d8a3h),a
+	ld (use_map_copy),a
 	ld a,c
 	add a,(hl)
 	ld e,a
@@ -376,7 +376,7 @@ probe_cell_08:
 	pop bc
 	pop hl
 	ld a,000h
-	ld (0d8a3h),a
+	ld (use_map_copy),a
 	ret
 ; A2C7h. Returns unless byte 19h is 4.
 b_tick_19:
@@ -1547,7 +1547,7 @@ hold_release:
 	ld a,(input_edge)
 	and a
 	ret z
-	call d8_one_08
+	call text_box_close_08
 	ld a,(ix+015h)
 	ld (ix+00dh),a
 	xor a

@@ -86,34 +86,34 @@ blit_recs_a0b4:
 	defb 058h,0f0h,048h,080h,001h
 	defb 058h,0b8h,040h,080h,001h
 	defb 0ffh
-; A19Bh. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A19Bh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_zanzibar_3f puts it at bosses.
 rec_a19b:
 	defb boss_black_color,070h,060h,002h,008h,014h
-; A1A1h. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1A1h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_zanzibar_rear puts it at bosses.
 rec_a1a1:
 	defb boss_heli,000h,040h,008h,007h,020h
-; A1A7h. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1A7h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_tower_30 puts it at bosses.
 rec_a1a7:
 	defb boss_red_blaster,018h,060h,003h,006h,080h
-; A1ADh. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1ADh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_tower_rear puts it at bosses.
 rec_a1ad:
 	defb boss_predator,030h,060h,005h,004h,060h
-; A1B3h. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1B3h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b3 puts it at bosses.
 rec_a1b3:
 	defb boss_metal_gear,060h,060h,003h,009h,014h
-; A1B9h. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1B9h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b1 puts it at bosses.
 rec_a1b9:
 	defb boss_night_sight,060h,060h,001h,008h,060h
-; A1BFh. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1BFh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b3 puts it at bosses+20h.
 rec_a1bf:
 	defb boss_grey_fox,080h,060h,003h,009h,030h
-; A1C5h. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1C5h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b3 puts it at bosses+40h.
 rec_a1c5:
 	defb boss_big_boss,068h,0a0h,003h,007h,070h
-; A1CBh. Six-byte record bank 0C copies into the slot at D800h (d8_19, d8_a1, d8_ad, d8_b3, d8_b9, d8_a7) or D820h and D840h (put_slot).
+; A1CBh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b1 puts it at bosses+20h.
 rec_a1cb:
 	defb boss_pettrovich,038h,0a0h,004h,008h,040h
-; A1D1h. Seven bytes. d8_a1 copies them into D872h.
+; A1D1h. gfx_id for field_12, then the same six. boss_load_zanzibar_rear puts it at bosses+60h.
 rec_a1d1:
 	defb 029h,boss_running_man,070h,060h,003h,008h,028h
 ; A1D8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
@@ -630,7 +630,7 @@ list_a9b7:
 list_a9dc:
 	defb 002h,001h,0f0h,001h,0f4h,001h,0f8h,001h,0fch,001h,0f8h,001h,0fch,001h,0f0h,001h
 	defb 0f4h
-; A9EDh. Cell codes of the 6 by 0Ch grid d8_page blits.
+; A9EDh. Cell codes of the 6 by 0Ch grid metal_gear_grid_at blits.
 grid_a9ed:
 	defb 0b8h,0ach,0adh,0aeh,08dh,082h
 	defb 0afh,0b0h,0b1h,0b2h,0a6h,082h
@@ -644,7 +644,7 @@ grid_a9ed:
 	defb 081h,0c1h,0c2h,0a3h,087h,081h
 	defb 081h,089h,0abh,088h,08ah,081h
 	defb 081h,081h,093h,081h,081h,081h
-; AA35h. Stream for unpack: 262 bytes that expand to 391 bytes at E900h, the cells draw_d8 blits. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AA35h. Stream for unpack: 262 bytes that expand to 391 bytes at E900h, the cells metal_gear_draw blits. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_aa35:
 	defb 083h			; copy 3
 	defb 040h,041h,003h

@@ -35,12 +35,12 @@ go_c1:
 	defw c1_h
 	defw c1_i
 	defw c1_j
-; A03Ah. elev_slot clear returns. D8CEh or edge_id set clears door_open and elev_doors_moving.
+; A03Ah. elev_slot clear returns. elev_left or edge_id set clears door_open and elev_doors_moving.
 gate_c2:
 	ld a,(elev_slot)
 	or a
 	ret z
-	ld a,(0d8ceh)
+	ld a,(elev_left)
 	or a
 	jr nz,doors_stop
 	ld a,(edge_id)
@@ -51,7 +51,7 @@ doors_stop:
 	ld (door_open),a
 	ld (elev_doors_moving),a
 	jp wipe_c
-; A054h. elev_slot clear returns. Otherwise it clears D8CEh and jumps to 6C33h.
+; A054h. elev_slot clear returns. Otherwise it clears elev_left and jumps to 6C33h.
 c1_0:
 	call set_cd
 	call scan_ff
@@ -59,7 +59,7 @@ c1_0:
 	or a
 	ret z
 	xor a
-	ld (0d8ceh),a
+	ld (elev_left),a
 	call draw_button_on
 	ld b,car.called
 	call slot_hl
@@ -254,13 +254,13 @@ c1_8:
 	call load_d2
 	call sfx_elev_move
 	jp inc_c1
-; A1D4h. D8A0h set returns. Otherwise it steps elev_floor toward elev_dest.
+; A1D4h. ultrabox_step set returns. Otherwise it steps elev_floor toward elev_dest.
 ; elev_dir 1 steps the floor up. 2 steps it down. A sum of 0 is stepped again.
 c1_9:
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	or a
 	ret nz
-	call c2_d1
+	call elev_shaft_move
 	call copy_8
 	ld hl,elev_wait
 	dec (hl)
@@ -301,7 +301,7 @@ store_cd:
 	ld (hl),a
 	call draw_floor
 	call id_13
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	or a
 	ret nz
 	ld b,018h
@@ -320,7 +320,7 @@ b_18:
 	ret nz
 	ld hl,elev_wait
 	ld (hl),008h
-	call c0_d1
+	call elev_shaft_erase
 	jp inc_c1
 ; A248h. Floor 13h, with D658h set, elev_slot 5, and elev_dir already 1, stores elev_dir 2 and elev_step 0Fh.
 id_13:
@@ -341,7 +341,7 @@ id_13:
 	call load_d2
 	ld a,00fh
 	ld (elev_step),a
-	call clr_d1
+	call elev_shaft_reset
 	ld hl,elev_wait
 	ld (hl),010h
 	jp sfx_elev_slow
@@ -443,7 +443,7 @@ c1_e:
 	ld a,006h
 	ld (elev_step),a
 	ret
-; A329h. Counts elev_wait down. At 0 it stores 1 at D8A0h and advances.
+; A329h. Counts elev_wait down. At 0 it stores 1 at ultrabox_step and advances.
 c1_f:
 	ld hl,elev_wait
 	dec (hl)
@@ -462,14 +462,14 @@ zero_c3:
 	xor a
 	ld (elev_running),a
 	inc a
-	ld (0d8a0h),a
+	ld (ultrabox_step),a
 	ld hl,elev_wait
 	ld (hl),002h
 	jp inc_c1
 reg_b:
 	ld c,012h
 	jp WRTVDP
-; A356h. D88Ah of FFh and D69Ch set counts elev_floor down toward elev_dest.
+; A356h. boss_progress+10 of FFh and D69Ch set counts elev_floor down toward elev_dest.
 c1_g:
 	ld a,(boss_progress+10)
 	cp 0ffh
@@ -486,7 +486,7 @@ c1_g:
 	call stub_8a
 do_39:
 	call odd_12
-	call c2_d1
+	call elev_shaft_move
 	ld hl,elev_wait
 	dec (hl)
 	ret nz
@@ -499,7 +499,7 @@ do_39:
 	cp (hl)
 	ret nz
 	call vdp_12
-	call c0_d1
+	call elev_shaft_erase
 	ld hl,elev_wait
 	ld (hl),008h
 	call stub_87
@@ -588,7 +588,7 @@ enter_car:
 	call wipe_ce
 	call hide_sprites
 	call redraw_car
-	call clr_d1
+	call elev_shaft_reset
 	ld hl,lim0
 	ld (hl),040h
 	inc hl
@@ -658,7 +658,7 @@ redraw_car:
 	call colors_bf2
 	call draw_interior
 	call stamp_door
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	or a
 	call z,erase_car_pic
 	call draw_floor
@@ -1558,20 +1558,20 @@ add_80:
 	add a,a
 	add a,a
 	jp add_hl_a
-; AB96h. Stores 0 at D8D1h.
-clr_d1:
+; AB96h. Stores 0 at elev_shaft_frame.
+elev_shaft_reset:
 	xor a
-	ld (0d8d1h),a
+	ld (elev_shaft_frame),a
 	ret
-; AB9Bh. Loads D8D1h with C of 0 and joins the page 39 draw.
-c0_d1:
-	ld a,(0d8d1h)
+; AB9Bh. Loads elev_shaft_frame with C of 0 and joins the page 39 draw.
+elev_shaft_erase:
+	ld a,(elev_shaft_frame)
 	ld c,000h
 	jr page_d
-; ABA2h. Steps D8D1h, then draws that frame with C of 2.
-c2_d1:
-	call c0_d1
-	call step_d1
+; ABA2h. Steps elev_shaft_frame, then draws that frame with C of 2.
+elev_shaft_move:
+	call elev_shaft_erase
+	call elev_shaft_next
 	ld a,(hl)
 	ld c,002h
 page_d:
@@ -1635,9 +1635,9 @@ pop_ln:
 	pop hl
 	pop bc
 	ret
-; AC0Ch. Steps D8D1h up or down and wraps it through 0..5.
-step_d1:
-	ld hl,0d8d1h
+; AC0Ch. Steps elev_shaft_frame up or down and wraps it through 0..5.
+elev_shaft_next:
+	ld hl,elev_shaft_frame
 	ld a,(elev_step)
 	cp 00fh
 	jr c,lo_c1
@@ -1963,7 +1963,7 @@ mark_db:
 	pop bc
 	pop de
 	ret
-; AE57h. Walks the four actors at D800h and skips kind 9.
+; AE57h. Walks the four actors at bosses and skips kind 9.
 d8_4:
 	call ply_box
 	ret nz
@@ -1989,7 +1989,7 @@ nxt_7a:
 	exx
 	djnz nxt_61
 	ret
-; AE84h. Walks the actors at shots against the actors at D800h.
+; AE84h. Walks the actors at shots against the actors at bosses.
 mix_80:
 	ld iy,shots
 	exx
@@ -2067,7 +2067,7 @@ nxt_03:
 	exx
 	djnz nxt_db
 	ret
-; AF0Dh. Walks D800h when the direction box returns Z, and skips kind 0Ah.
+; AF0Dh. Walks bosses when the direction box returns Z, and skips kind 0Ah.
 d8_70:
 	call off_dir
 	ret nz
@@ -2092,7 +2092,7 @@ nxt_2f:
 	exx
 	djnz nxt_17
 	ret
-; AF39h. Pager 12h walks the four actors at D800h when the flame_mode box returns Z.
+; AF39h. Pager 12h walks the four actors at bosses when the flame_mode box returns Z.
 pg_12:
 	ld a,(pager_index)
 	cp 012h
@@ -2199,7 +2199,7 @@ nxt_ed:
 	djnz nxt_91
 	exx
 	ret
-; AFF7h. Walks the marks at DF80h against the actors at D800h.
+; AFF7h. Walks the marks at DF80h against the actors at bosses.
 df_d8:
 	ld iy,marks
 	exx
@@ -2333,7 +2333,7 @@ step_db:
 	djnz nxt_8c
 	exx
 	ret
-; B0E5h. Walks 10h slots at CC80h against the actors at D800h.
+; B0E5h. Walks 10h slots at CC80h against the actors at bosses.
 cc_d8:
 	ld iy,mines
 	exx
@@ -2669,12 +2669,12 @@ step_2:
 	exx
 	djnz nxt_13
 	ret
-; B338h. Screen 2 and the kind 9 actor at D820h arm jolt_on.
+; B338h. Screen 2 and the kind 9 actor at bosses+020h arm jolt_on.
 scr_02:
 	ld a,(screen_id)
 	cp 002h
 	ret nz
-	ld ix,0d820h
+	ld ix,bosses+020h
 	ld a,(ix+000h)
 	cp 009h
 	ret nz
@@ -2961,14 +2961,14 @@ byte_34:
 tab_34:
 	ret
 	defb 002h,002h,004h,000h,004h,004h,000h,000h
-; B53Dh. C is 0Ah when D8A0h is set, 10h for kind 0Ah at D840h, otherwise the kind byte.
+; B53Dh. C is 0Ah when ultrabox_step is set, 10h for kind 0Ah at bosses+040h, otherwise the kind byte.
 c_a0:
-	ld a,(0d8a0h)
+	ld a,(ultrabox_step)
 	and a
 	ld c,00ah
 	ld a,001h
 	ret nz
-	ld a,(0d840h)
+	ld a,(bosses+040h)
 	cp 00ah
 	ld c,010h
 	ld a,001h
@@ -3571,7 +3571,7 @@ add_3:
 ret_1:
 	or 001h
 	ret
-; B97Ah. Builds the D800h box for kinds 3 through 9.
+; B97Ah. Builds the bosses box for kinds 3 through 9.
 box_d8:
 	ld de,(cell0)
 	ld a,(ix+000h)
@@ -3582,12 +3582,12 @@ box_d8:
 	jr nz,have_t
 	ld hl,t_95
 	jr have_t
-; B991h. DE comes from IY bytes 4 and 5, then that D800h box.
+; B991h. DE comes from IY bytes 4 and 5, then that bosses box.
 iy_d8:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
 	jr join_d
-; B999h. The D800h box from the IY cells, for a set kind.
+; B999h. The bosses box from the IY cells, for a set kind.
 iy_3:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
@@ -4249,7 +4249,7 @@ collapse_box:
 nc_ret:
 	and a
 	ret
-; BE40h. Screen 8 clears matching actors at shots when D800h is kind 2, D816h is set, and D801h is below 0Ah.
+; BE40h. Screen 8 clears matching actors at shots when bosses is kind 2, bosses+actor.field_16 is set, and bosses+actor.state is below 0Ah.
 scr_8:
 	ld a,(bosses)
 	cp 002h
@@ -4257,10 +4257,10 @@ scr_8:
 	ld a,(screen_id)
 	cp 008h
 	ret nz
-	ld a,(0d816h)
+	ld a,(bosses+actor.field_16)
 	and a
 	ret z
-	ld a,(0d801h)
+	ld a,(bosses+actor.state)
 	cp 00ah
 	ret nc
 	call near_y
@@ -4301,9 +4301,9 @@ near_y:
 	call dist_c
 	ret nc
 	jp die_begin_07
-; BE9Fh. Measures D803h against C. Carry when B falls in the looked-up span.
+; BE9Fh. Measures bosses+actor.pos_y against C. Carry when B falls in the looked-up span.
 dist_c:
-	ld a,(0d803h)
+	ld a,(bosses+actor.pos_y)
 	sub c
 	cp 080h
 	ret nc
@@ -4343,9 +4343,9 @@ rec_4:
 	pop hl
 	ret c
 	jr cmp_bh
-; BED8h. When D816h and DF80h are set and DF87h is clear, a hit plays song 48h and counts D810h down.
+; BED8h. When bosses+actor.field_16 and DF80h are set and DF87h is clear, a hit plays song 48h and counts bosses+actor.hits down.
 arm_16:
-	ld a,(0d816h)
+	ld a,(bosses+actor.field_16)
 	and a
 	ret z
 	ld a,(marks)
@@ -4359,7 +4359,7 @@ arm_16:
 	add hl,bc
 	ld b,h
 	ld c,l
-	ld a,(0d803h)
+	ld a,(bosses+actor.pos_y)
 	sub c
 	cp 080h
 	ret nc
@@ -4379,17 +4379,17 @@ arm_16:
 	pop bc
 	ret nc
 	call sfx_damage_low
-	ld hl,0d810h
+	ld hl,bosses+actor.hits
 	dec (hl)
 	jr nz,zero_16
 	ld a,00ah
-	ld (0d801h),a
+	ld (bosses+actor.state),a
 	jp clr_46
 zero_16:
 	xor a
-	ld (0d816h),a
+	ld (bosses+actor.field_16),a
 	ld a,010h
-	ld (0d817h),a
+	ld (bosses+actor.field_17),a
 	ret
 w_2c:
 	defw 05530h,05530h,05030h,04830h,05530h,06030h

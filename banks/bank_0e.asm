@@ -1276,11 +1276,11 @@ y_60:
 	ld d,00bh
 	call kind_0e
 	jr dec_e_loop
-; AC26h. run_0e returning nonzero returns. Otherwise it calls d8_one_0e and advances the state.
+; AC26h. run_0e returning nonzero returns. Otherwise it calls text_box_close_0e and advances the state.
 nz_26:
 	call run_0e
 	ret nz
-	call d8_one_0e
+	call text_box_close_0e
 	jp dec_e_loop
 ; AC30h. Clears busy and field 11h, sets field 16h, stores a timer of 20h, and aims.
 clr_3c:
@@ -1395,9 +1395,9 @@ wait_fe:
 	ld (ix+001h),006h
 	call aim_2
 	jr dir_b_loop2
-; AD0Fh. D8A0h set returns. field 17h clear and a state of 3 or 4 stores 0 at field 16h. Any other state stores 1. Then it dispatches the state.
-gate_a0:
-	ld a,(0d8a0h)
+; AD0Fh. ultrabox_step set returns. field 17h clear and a state of 3 or 4 stores 0 at field 16h. Any other state stores 1. Then it dispatches the state.
+ultrabox_drive:
+	ld a,(ultrabox_step)
 	and a
 	ret z
 	ld a,(ix+001h)
@@ -1529,7 +1529,7 @@ kind_1a_skip3:
 	ld (ix+009h),d
 	ld (ix+00ch),002h
 	ret
-; AE32h. bank_04_05.tick_f11, then a carry from the D800h test reverses the saved dpos and reloads the timer. Otherwise it turns at the edge.
+; AE32h. bank_04_05.tick_f11, then a carry from the bosses test reverses the saved dpos and reloads the timer. Otherwise it turns at the edge.
 turn_a:
 	call bank_04_05.tick_f11
 	call near_d8
@@ -1621,7 +1621,7 @@ near_8_skip2:
 	sub 0fch
 	cp 008h
 	ret
-; AEEEh. Counts the live D800h slots. One live slot returns zero. field 17h set returns carry. Otherwise both axes must be inside 40h of 08079h.
+; AEEEh. Counts the live bosses slots. One live slot returns zero. field 17h set returns carry. Otherwise both axes must be inside 40h of 08079h.
 near_d8:
 	call count_d8
 	or a
@@ -1795,7 +1795,7 @@ byte_1a_tab_skip2:
 byte_1a_tab_skip3:
 	ld a,b
 	ret
-; B03Ah. After a CONTINUE, entry_pos is set on pager 0Ah screen 9, and Pettrovich in D820h
+; B03Ah. After a CONTINUE, entry_pos is set on pager 0Ah screen 9, and Pettrovich in bosses+020h
 ; goes back to state 11h.
 restart_boss:
 	ld a,(pager_index)
@@ -1809,11 +1809,11 @@ restart_boss:
 	ld a,004h
 	ld (entry_dir),a
 byte_1a_tab_skip4:
-	ld hl,0d820h
+	ld hl,bosses+020h
 	ld a,(hl)
 	cp boss_pettrovich
 	ret nz
-	ld a,(0d88bh)
+	ld a,(petro_down)
 	inc a
 	ret nz
 	inc hl
@@ -1858,7 +1858,7 @@ byte_1a_tab_skip6:
 	ld (weapon_recs),a
 	ld (0d601h),a
 	ld (0d602h),a
-	ld hl,0d8d8h
+	ld hl,pins_taken
 	ld (hl),0feh
 	inc hl
 	ld (hl),0ffh
@@ -1867,11 +1867,11 @@ byte_1a_tab_skip6:
 	jr byte_1a_tab_skip10
 byte_1a_tab_skip7:
 	ld a,001h
-	ld (0d8aah),a
+	ld (grey_fox_on),a
 	ld (fox_theme_due),a
 	ld a,boss_grey_fox
-	ld (0d820h),a
-	ld a,(0d88ch)
+	ld (bosses+020h),a
+	ld a,(gear_dropped)
 	inc a
 	jr z,byte_1a_tab_skip8
 	call hud_reload_0e
@@ -1880,13 +1880,13 @@ byte_1a_tab_skip7:
 	jr byte_1a_tab_skip9
 byte_1a_tab_skip8:
 	ld a,005h
-	ld (0d821h),a
+	ld (bosses+020h+actor.state),a
 	ld hl,00802h
-	ld (0d82ah),hl
+	ld (bosses+020h+actor.cell0),hl
 	ld a,060h
-	ld (0d823h),a
+	ld (bosses+020h+actor.pos_y),a
 	ld a,050h
-	ld (0d825h),a
+	ld (bosses+020h+actor.pos_x),a
 	ld hl,00902h
 byte_1a_tab_loop:
 	ld c,003h
@@ -1909,10 +1909,10 @@ byte_1a_tab_skip11:
 	ld bc,0000fh
 	call fill_byte
 	ld a,001h
-	ld (0d8a9h),a
+	ld (big_boss_on),a
 	ld (0d6b0h),a
 	ld a,boss_big_boss
-	ld (0d840h),a
+	ld (bosses+040h),a
 	ld hl,00802h
 	jr byte_1a_tab_loop
 ; B128h. A sight ray hit. State 14h, or act_death and above, returns.
@@ -3359,7 +3359,7 @@ code_pack:
 	ld a,(tick)
 	ld (0c7c1h),a
 	call pack_rl
-	ld hl,(0d8e5h)
+	ld hl,(scratch+5)
 	ld de,0c804h
 	or a
 	sbc hl,de
@@ -3940,20 +3940,20 @@ tab_27:
 	defb 044h, 040h, 043h, 033h, 032h, 02ch, 031h, 036h
 	defb 02dh, 02ah, 042h, 041h, 048h, 049h, 046h, 045h
 	defb 034h, 03eh, 035h, 02bh, 037h, 03fh, 02eh, 030h
-; BE57h. Packs the bytes at C700h into runs at C804h and stores the end pointer at D8E5h.
+; BE57h. Packs the bytes at C700h into runs at C804h and stores the end pointer at scratch+5.
 pack_rl:
 	ld hl,scratch
 	ld bc,00006h
 	call fill_byte
 	ld hl,checkpoint
 	ld de,0c773h
-	ld (0d8e3h),de
+	ld (scratch+3),de
 	ld de,0c804h
 run_n:
 	ld a,081h
 	ld (scratch),a
 	ld c,(hl)
-	ld (0d8e1h),de
+	ld (scratch+1),de
 	inc de
 	ld a,c
 	ld (de),a
@@ -3986,12 +3986,12 @@ mark_80:
 	dec hl
 	dec de
 	push hl
-	ld hl,(0d8e1h)
+	ld hl,(scratch+1)
 	ld a,(scratch)
 	set 7,a
 	ld (hl),a
 	pop hl
-	ld (0d8e1h),de
+	ld (scratch+1),de
 	jr run_n
 run_inc:
 	ld a,(scratch)
@@ -4011,12 +4011,12 @@ run_eq:
 	cp (hl)
 	jr z,run_7f
 store_n:
-	ld de,(0d8e1h)
+	ld de,(scratch+1)
 	ld a,(scratch)
 	ld (de),a
 	inc de
 	inc de
-	ld (0d8e1h),de
+	ld (scratch+1),de
 	jp run_n
 run_7f:
 	ld a,(scratch)
@@ -4025,11 +4025,11 @@ run_7f:
 	inc a
 	ld (scratch),a
 	jr run_eq
-; BEF0h. Compares HL with the end word at D8E3h.
+; BEF0h. Compares HL with the end word at scratch+3.
 span_e3:
 	push hl
 	push de
-	ld de,(0d8e3h)
+	ld de,(scratch+3)
 	and a
 	sbc hl,de
 	pop de
@@ -4049,7 +4049,7 @@ end_80:
 	set 7,a
 	cp 080h
 	jr nz,st_80
-	ld hl,(0d8e1h)
+	ld hl,(scratch+1)
 	ld (hl),0ffh
 	ex de,hl
 	dec hl
@@ -4068,12 +4068,12 @@ st_0:
 	xor a
 	ld (de),a
 	ld a,(scratch)
-	ld hl,(0d8e1h)
+	ld hl,(scratch+1)
 	ld (hl),a
 st_de:
-	ld (0d8e5h),de
+	ld (scratch+5),de
 	ret
-; BF36h. Returns when pager_index is 12h or higher. Sets a pair of bytes when D882h, D883h, D886h, or D88Ah is FFh.
+; BF36h. Returns when pager_index is 12h or higher. Sets a pair of bytes when boss_progress+2, boss_progress+3, boss_progress+6, or boss_progress+10 is FFh.
 open_12:
 	ld a,(pager_index)
 	cp 012h
@@ -4095,7 +4095,7 @@ both_1:
 	inc hl
 	ld (hl),a
 	ret
-; BF5Ch. When D883h is FFh, sets D7F4h bit 6 and stores 1 at D68Ch and D68Dh.
+; BF5Ch. When boss_progress+3 is FFh, sets D7F4h bit 6 and stores 1 at D68Ch and D68Dh.
 bit6_d6:
 	ld a,(boss_progress+3)
 	cp 0ffh
@@ -4106,7 +4106,7 @@ bit6_d6:
 	set 6,(hl)
 	ld hl,0d68ch
 	jr both_1
-; BF6Fh. When D886h is FFh, sets D7F4h bit 5 and stores 1 at D6A0h and D6A1h.
+; BF6Fh. When boss_progress+6 is FFh, sets D7F4h bit 5 and stores 1 at D6A0h and D6A1h.
 bit5_d6:
 	ld a,(boss_progress+6)
 	cp 0ffh
@@ -4117,7 +4117,7 @@ bit5_d6:
 	set 5,(hl)
 	ld hl,0d6a0h
 	jr both_1
-; BF82h. When D88Ah is FFh and the pager is 0Bh, stores 1 at D69Ch and D69Dh.
+; BF82h. When boss_progress+10 is FFh and the pager is 0Bh, stores 1 at D69Ch and D69Dh.
 bit_0b:
 	ld a,(boss_progress+10)
 	cp 0ffh

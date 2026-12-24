@@ -36,7 +36,7 @@ boss_heli:           equ 001h        ; Zanzibar rear sheets 10-13. Record on 12.
 boss_metal_gear:     equ 002h        ; Prison B3 sheet 08. The scroll fight. Fires the enemy_shots kind 6 shot and the metal_gear_shots objects.
 boss_black_color:    equ 003h        ; Zanzibar 3F sheet 06.
 boss_running_man:    equ 004h        ; Room 29, sheets 29 2 through 29 5. Record on 29 5.
-boss_night_sight:    equ 005h        ; Prison B1 sheet 01. Clearing him stores boss_pettrovich at D820h.
+boss_night_sight:    equ 005h        ; Prison B1 sheet 01. Clearing him stores boss_pettrovich at bosses+020h.
 boss_red_blaster:    equ 006h        ; Tower floor 30 sheet 04.
 boss_predator:       equ 007h        ; Tower rear sheet 10.
 boss_pettrovich:     equ 008h        ; Prison B1 sheet 05. Starts on the bed, then sticks to Snake.

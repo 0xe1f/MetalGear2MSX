@@ -135,14 +135,14 @@ door_load_pager:
 	cp 012h
 	jr z,door_load_p12
 	jr door_load_next
-; A0F6h. D885h other than FFh takes the other path. FFh unlocks the
+; A0F6h. boss_progress+5 other than FFh takes the other path. FFh unlocks the
 ; door. roadblock_load skips the floor-30 lines on that same value.
 door_load_p0e:
 	ld a,(boss_progress+5)
 	inc a
 	jr nz,door_load_next
 	jr door_unlock_b
-; A0FEh. D884h other than FFh takes the other path.
+; A0FEh. boss_progress+4 other than FFh takes the other path.
 door_load_p13:
 	ld a,(boss_progress+4)
 	inc a
@@ -151,7 +151,7 @@ door_load_p13:
 	cp 002h
 	jr nc,door_load_next
 	jr door_unlock_b
-; A10Dh. D889h other than FFh takes the other path.
+; A10Dh. boss_progress+9 other than FFh takes the other path.
 door_load_p12:
 	ld a,(boss_progress+9)
 	inc a
@@ -1179,7 +1179,7 @@ door_split_up_open:
 	ld a,0cah
 door_split_step:
 	ld (scratch),hl
-	ld (0d8e2h),a
+	ld (scratch+2),a
 	ld d,(ix+003h)
 	push de
 	push bc
@@ -1187,20 +1187,20 @@ door_split_step:
 	add a,c
 	add a,b
 	ld d,a
-	ld a,(0d8e2h)
+	ld a,(scratch+2)
 	rra
 	ld h,0e6h
 	jr nc,door_split_page
 	inc h
 door_split_page:
-	ld a,(0d8e1h)
+	ld a,(scratch+1)
 	ld l,a
 	call door_split_blit
 	pop bc
 	pop de
-	ld a,(0d8e1h)
+	ld a,(scratch+1)
 	ld l,a
-	ld a,(0d8e2h)
+	ld a,(scratch+2)
 	add a,b
 	ld h,a
 ; A84Ch. B becomes C minus B.
@@ -1559,7 +1559,7 @@ enter_flags_clear:
 flag_or_bit0:
 	or 001h
 	ret
-; AAA2h. B becomes A. D881h of FFh takes the other path.
+; AAA2h. B becomes A. boss_progress+1 of FFh takes the other path.
 enter_prep:
 	ld b,a
 	ld a,(boss_progress+1)
@@ -1589,7 +1589,7 @@ enter_prep:
 	call WRTVDP
 	ld bc,00017h
 	jp WRTVDP
-; AADFh. Prison B3. Stores 1 at D8A4h and at vram_page.
+; AADFh. Prison B3. Stores 1 at b3_arrival and at vram_page.
 enter_prison_b3_on:
 	ld a,001h
 	ld (b3_arrival),a
@@ -1622,7 +1622,7 @@ scene_read:
 	pop hl
 	dec hl
 	ld a,001h
-	ld (0d8ceh),a
+	ld (elev_left),a
 	ld (step_frame),a
 	ld d,(ix+000h)
 	ld (ix+000h),000h
@@ -1815,13 +1815,13 @@ enter_pager_set:
 	ld hl,beam_actors
 	ld bc,000ffh
 	call fill_byte
-	ld a,(0d820h)
+	ld a,(bosses+020h)
 	cp 008h
 	jr nz,enter_pager_set_end
 	ld a,080h
-	ld (0d823h),a
+	ld (bosses+020h+actor.pos_y),a
 	ld a,078h
-	ld (0d825h),a
+	ld (bosses+020h+actor.pos_x),a
 enter_pager_set_end:
 	call rebuild_0_0f
 	call load_mines_0f
@@ -3133,9 +3133,9 @@ comp_screen_hit:
 	call bank_04_05.actor_cell
 	jp z,sfx_heli_near
 	jp sfx_heli_far
-; BB42h. Counts D8B7h down and writes the VDP register.
+; BB42h. Counts heli_hit_flash down and writes the VDP register.
 comp_flash_tick:
-	ld hl,0d8b7h
+	ld hl,heli_hit_flash
 	ld a,(hl)
 	and a
 	ret z
@@ -3171,10 +3171,10 @@ comp_shot_start:
 	ld (ix+01bh),e
 	ld h,(ix+005h)
 	ld l,(ix+004h)
-	ld (0d8b5h),hl
+	ld (heli_fire_x),hl
 	ld h,(ix+003h)
 	ld l,(ix+002h)
-	ld (0d8b3h),hl
+	ld (heli_fire_y),hl
 ; BB99h. Stores a value from 4 to 11 in byte 1Fh.
 comp_shot_delay:
 	call rand_byte
@@ -3195,13 +3195,13 @@ comp_shot_step:
 	ld h,(ix+01eh)
 	ld l,(ix+01dh)
 	call scale_by_0f
-	ld bc,(0d8b5h)
+	ld bc,(heli_fire_x)
 	add hl,bc
 	ex de,hl
 	ld h,(ix+01ch)
 	ld l,(ix+01bh)
 	call scale_by_0f
-	ld bc,(0d8b3h)
+	ld bc,(heli_fire_y)
 	add hl,bc
 	ld l,d
 	ld a,h
@@ -3376,7 +3376,7 @@ rect_call:
 	call row_00
 	pop bc
 	ret
-; BDB8h. IX is D800h. B is 4. Probes the four boss slots and returns the first
+; BDB8h. IX is bosses. B is 4. Probes the four boss slots and returns the first
 ; nonzero C in B: 1, 2 or 3 is a live boss fight here. probe_go ends an alert
 ; on it, and chk_be refuses the 140.07 radio.
 probe_actors:
@@ -3398,7 +3398,7 @@ probe_actors_done:
 ; Running Man in gfx_id 29h, Night Sight on tower floor 30, Red Blaster on
 ; tower floor 30, Predator near cells 4-5, Pettrovich, Grey Fox and Big Boss
 ; on his cell, Ultrabox never.
-; d8_b9 loads Night Sight only on prison B1, and bosses_load clears the slots on
+; boss_load_prison_b1 loads Night Sight only on prison B1, and bosses_load clears the slots on
 ; each zone, so his tower-floor-30 test cannot fire. Nothing else found stores
 ; his kind.
 probe_actor:

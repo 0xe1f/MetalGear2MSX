@@ -561,7 +561,7 @@ story_flags:         equ 0xD7D0  ; one bit per event, named in story.inc. The ch
 pin_flags:           equ 0xD7F0  ; one bit per item place, bit A by test_pin
 bosses:              equ 0xD800  ; 4 slots of 20h
 boss_progress:       equ 0xD880  ; byte 1 of each boss as it was left, by kind-1. FFh is beaten.
-b3_arrival:          equ 0xD8A4  ; set on entering Prison B3 while Metal Gear (D881h, boss_progress) is not finished. It scrolls in on page 1; scroll_02_end clears it.
+b3_arrival:          equ 0xD8A4  ; set on entering Prison B3 while Metal Gear (boss_progress+1, boss_progress) is not finished. It scrolls in on page 1; scroll_02_end clears it.
 split_scroll:        equ 0xD8A5  ; R#23 of the scrolling part
 scratch:             equ 0xD8E0  ; temporaries of whatever routine runs
 zone_map:            equ 0xD900  ; 16 by 16, the screen at each cell0, cell1 (load_zone_map). FFh is none, bit 7 another pager.
@@ -662,7 +662,7 @@ gas_left_drawn:      equ 0xCAE5  ; width of the gas gauge on the panel
 oxygen_drawn:        equ 0xCAE6  ; width of the O2 gauge on the panel
 door_moving:         equ 0xCAE7  ; a door is opening or closing: seq_id 0Ah holds the game
 door_moving_ptr:     equ 0xCAE8  ; word, its slot in doors
-stinger_aim:         equ 0xCAEB  ; cell offsets of the stinger's sight when it was fired. hit_d8 tests them on the Hind D
+stinger_aim:         equ 0xCAEB  ; cell offsets of the stinger's sight when it was fired. heli_stinger_hit tests them on the Hind D
 landing_belt_due:    equ 0xCAF0  ; the truck ride sets it, so the first live frame scans the belt anyway
 tape_on:             equ 0xCAF1  ; the cassette is starting or playing
 tape_step:           equ 0xCAF2  ; step_f1: 0 silence, 1 start the song, 2 playing
@@ -784,7 +784,7 @@ burn_wait:           equ 0xCB4E  ; frames to the next point of life lost in disc
 crawl_crossed:       equ 0xCB50  ; he left the screen inside a span. The crouch starts once he is hidden
 sneeze_noise_due:    equ 0xCB51  ; the sneeze has played. The next pass makes the noise that guards hear
 pan_wait:            equ 0xCB53  ; frames before the binoculars take the next direction
-jolt_on:             equ 0xCB54  ; a hit by the kind 9 actor at D820h: Snake is drawn 8 pixels higher
+jolt_on:             equ 0xCB54  ; a hit by the kind 9 actor at bosses+020h: Snake is drawn 8 pixels higher
 ammo_endless:        equ 0xCB55  ; after scene 07h: shots are not counted. The helicopter's coming ends it
 jolt_left:           equ 0xCB56  ; frames left of jolt_on
 car_bound:           equ 0xCB57  ; c1_j: the elevator is there and Snake has no green card (D69Ch), so pos_y stops at 50h
@@ -814,3 +814,29 @@ call_song_on:        equ 0xCB7D  ; the call has its own song. The area's comes b
 heli_scene_ready:    equ 0xCB7E  ; scene 09h, who is in place: bit 0 Snake, bit 1 Holly, bits 2 to 4 the guards
 area_music_kept:     equ 0xCB7F  ; area_music when the radio opened, compared when it closes
 truck_doors:         equ 0xCBE0  ; 8 records of 4: near_id, pos_y, pos_x (list_tab_bb13)
+
+; The rest of the D800h page, in address order: the bosses, the text box, the elevator.
+petro_down:          equ 0xD88B  ; FFh once Pettrovich lies on the cell floor. Saved with boss_progress (its byte 11), so he is put back there
+gear_dropped:        equ 0xD88C  ; FFh once the pack is empty (discard_check). Byte 12 of the same block. story_gear_dropped goes with it
+ultrabox_step:       equ 0xD8A0  ; the fight in the elevator, from 1 (ultrabox_fight_run), 0 for none. The car does not move meanwhile
+ultrabox_wait:       equ 0xD8A1
+ultrabox_tick:       equ 0xD8A2  ; every 20h steps of it all four choose anew
+use_map_copy:        equ 0xD8A3  ; tile_at reads the map at E500h, an actor's screen, and not cell_map
+metal_gear_drawn:    equ 0xD8A6  ; his picture has been put together on the other page
+night_sight_on:      equ 0xD8A7  ; 0 before his fight, 1 in it, 2 as Snake comes into his screen
+text_box_narrow:     equ 0xD8A8  ; the text box is B8h wide, inside the map, and not E0h. text_box_restore clears it
+big_boss_on:         equ 0xD8A9  ; Grey Fox is dead: big_boss_run runs
+grey_fox_on:         equ 0xD8AA  ; 1 in the ring, 2 while the last talk with him fills the screen
+petro_walk:          equ 0xD8AB  ; Pettrovich walks beside Snake: 1 down, 2 left, 0 there
+ultrabox_intro:      equ 0xD8AC  ; step of the talk before the fight (ultrabox_intro_run)
+ultrabox_intro_wait: equ 0xD8AD
+boss_burst_on:       equ 0xD8AE  ; a boss blows up: the sprites go out in order, so none of it flickers
+heli_fire_y:         equ 0xD8B3  ; word: the muzzle of boss_heli, and the start of his burst (comp_shot_step)
+heli_fire_x:         equ 0xD8B5  ; word
+heli_hit_flash:      equ 0xD8B7  ; frames left of the flash after a stinger hits
+fox_fight_due:       equ 0xD8BA  ; Metal Gear is destroyed. The next pass of room_12 starts Grey Fox
+ray_point:           equ 0xD8BB  ; word: the point step_ray tests
+ray_steps:           equ 0xD8BD  ; how far the ray has come. ray_lim cuts it for a camera and a sleeping guard
+elev_left:           equ 0xD8CE  ; Snake went through a door, so the elevator of the last screen is dropped
+elev_shaft_frame:    equ 0xD8D1  ; 0 to 5, the lines that run past the car
+pins_taken:          equ 0xD8D8  ; 8 bytes, a bit per pin that comes back in the next zone (set_taken). pin_flags are for good

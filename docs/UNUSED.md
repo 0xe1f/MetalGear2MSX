@@ -28,18 +28,18 @@ sprite, or other trace of a character behind either name.
 
 ## Night Sight's boss probe
 
-`probe_actor` (`BDCEh`, bank 0F) dispatches on the `D800h` boss kind.
+`probe_actor` (`BDCEh`, bank 0F) dispatches on the `bosses` (`D800h`) boss kind.
 Entry 5, `boss_night_sight`, is `probe_tower_floor_30`. It returns C of 2
 only when `pager_index` is `zone_tower_floor_30`. `probe_actors` feeds that
 C to `probe_go` (an alert ends) and to `chk_be` (the 140.07 radio is
 refused).
 
-`bosses_load` (`6BA5h`, bank 0C) clears all four `D800h` slots on every zone and
-loads them from `d8_jt` by pager. Only `d8_b9`, prison B1 (`13h`), loads
+`bosses_load` (`6BA5h`, bank 0C) clears all four `bosses` (`D800h`) slots on every zone and
+loads them from `boss_load_tab` by pager. Only `boss_load_prison_b1`, prison B1 (`13h`), loads
 `rec_a1b9`, which is `boss_night_sight`. Tower floor 30 (`0Eh`) takes
-`d8_a7`, `rec_a1a7`, which is `boss_red_blaster`. A search for
-`boss_night_sight` and for direct stores to `D800h` finds no other writer.
-`kind_d8` stores `boss_ultrabox` and the bank 04 clear stores 0. So the
+`boss_load_tower_30`, `rec_a1a7`, which is `boss_red_blaster`. A search for
+`boss_night_sight` and for direct stores to `bosses` (`D800h`) finds no other writer.
+`ultrabox_all_in` stores `boss_ultrabox` and the bank 04 clear stores 0. So the
 test never fires while Night Sight is loaded.
 
 Red Blaster's entry 6, `probe_pager_other`, is the same floor test with C
@@ -49,8 +49,8 @@ eleven-word table, and the kind values come from the load records, so this
 is not an off-by-one in the labels.
 
 How certain: high that the code is as described. Medium that nothing stores
-kind 5 into a `D800h` slot on floor 30, because the search covered named
-stores and the `D800h` address, not every computed `ld (ix+…)` store.
+kind 5 into a `bosses` (`D800h`) slot on floor 30, because the search covered named
+stores and the `bosses` (`D800h`) address, not every computed `ld (ix+…)` store.
 Low on intent. The ROM does not show whether a prison B1 test was
 meant, or whether Night Sight was once on floor 30. No trace has run
 through this probe.
@@ -102,7 +102,7 @@ These were checked, and none of them is passed to `try_pin`:
   records of `stair_pins` (`BB03h`).
 - `timer_42`, which drops `pin_card2`, `pin_card3`, `pin_card8`, and
   `pin_cartridge`.
-- `byte_42`, which drops `pin_card7`.
+- `ultrabox_card_drop`, which drops `pin_card7`.
 
 `list_tab_bb13` is the `truck_doors` (`CBE0h`) screen records, indexed by `pager_index`.
 `truck_doors_load` copies three bytes from the matching screen into `truck_doors` (`CBE0h`).
@@ -207,7 +207,7 @@ runs beside them.
   `tap_code_on`.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
   itself reads it.
-- `CAEAh`: `hit_d8` stores 1 when a stinger hits the Hind D.
+- `CAEAh`: `heli_stinger_hit` stores 1 when a stinger hits the Hind D.
 - `CB58h`: `end_test_8d` stores 1 when the death song ends, and `death_wait` clears
   it. The wait runs on `death_wait_left` alone.
 - `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.

@@ -1,6 +1,6 @@
 ; Bank 6 at A000h. page_a000_06 maps this window.
-; A000h. The D800h kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the shots kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
-hit_d8:
+; A000h. The bosses kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the shots kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
+heli_stinger_hit:
 	ld a,(bosses)
 	cp 001h
 	ret nz
@@ -8,10 +8,10 @@ hit_d8:
 	sub 007h
 	cp 002h
 	ret nc
-	ld a,(0d801h)
+	ld a,(bosses+actor.state)
 	cp 003h
 	ret c
-	ld a,(0d816h)
+	ld a,(bosses+actor.field_16)
 	and a
 	ret z
 	ld a,(shots)
@@ -35,17 +35,17 @@ hit_d8:
 	ld a,e
 	add a,c
 	ld e,a
-	ld a,(0d80ah)
+	ld a,(bosses+actor.cell0)
 	cp e
 	ret nz
-	ld a,(0d80bh)
+	ld a,(bosses+actor.cell1)
 	cp d
 	ret nz
-	ld a,(0d803h)
+	ld a,(bosses+actor.pos_y)
 	sub l
 	cp 040h
 	ret nc
-	ld a,(0d805h)
+	ld a,(bosses+actor.pos_x)
 	sub h
 	cp 040h
 	ret nc
@@ -56,7 +56,7 @@ hit_d8:
 	ld (0caeah),a
 	ld hl,sprite_attr+018h
 	ld (hl),0e0h
-	ld hl,0d810h
+	ld hl,bosses+actor.hits
 	ld a,(hl)
 	sub 008h
 	ld (hl),a
@@ -64,11 +64,11 @@ hit_d8:
 	jr nc,go_17
 st_20:
 	ld a,020h
-	ld (0d801h),a
+	ld (bosses+actor.state),a
 	ret
 go_17:
 	ld a,008h
-	ld (0d8b7h),a
+	ld (heli_hit_flash),a
 	jp sfx_damage_low
 ; A07Eh. B starts at FFh. A below 5 is incremented. Otherwise 5, then 6, are subtracted and B climbs. The byte is shifted left by 5 and 10h is subtracted.
 band_hi:
@@ -598,9 +598,9 @@ clr_bcd:
 	ld (frozen),a                 ; clear the ration latch
 	inc a
 	ld (busy),a
-	ld hl,0d8d9h
+	ld hl,pins_taken+1
 	set 7,(hl)
-	ld hl,0d8d8h
+	ld hl,pins_taken
 	ld a,(hl)
 	or 0fch
 	ld (hl),a
@@ -1083,7 +1083,7 @@ tog_4:
 ; after that counts expose down and plays it again. At 0, act_death and
 ; bgm_death. Tile 0 and the other ids call store_expose and play nothing.
 class_tile:
-	ld hl,0d8e2h
+	ld hl,scratch+2
 	call allow_1
 	ld a,(hl)
 	or a
@@ -1365,14 +1365,14 @@ spawn_3:
 	inc c
 	ld a,048h
 	jp bank_04_05.fill_pat
-; A924h. Fills an iy slot of kind 7 from the word at D8E6h.
+; A924h. Fills an iy slot of kind 7 from the word at scratch+6.
 spawn_7:
 	call stub_43
 	ld (hl),001h
 	ld (iy+00eh),c
 	ld (iy+000h),007h
 	ld (iy+00ch),006h
-	ld hl,(0d8e6h)
+	ld hl,(scratch+6)
 	ld (iy+003h),h
 	ld (iy+005h),l
 	ld a,007h
@@ -2555,8 +2555,8 @@ mark_ultrabox_end:
 	ld a,006h
 	ld (area_music),a
 	ret
-; B1DAh. Pager 7, with D883h not FFh, gfx_id not 29h, and D860h empty, stores 4 there when story_petro_called is set.
-arm_860:
+; B1DAh. Pager 7, with boss_progress+3 not FFh, gfx_id not 29h, and bosses+060h empty, stores 4 there when story_petro_called is set.
+running_man_place:
 	ld a,(pager_index)
 	cp 007h
 	ret nz
@@ -2566,7 +2566,7 @@ arm_860:
 	ld a,(gfx_id)
 	cp 029h
 	ret z
-	ld hl,0d860h
+	ld hl,bosses+060h
 	ld a,(hl)
 	and a
 	ret nz
@@ -2574,7 +2574,7 @@ arm_860:
 	and 080h>>(story_petro_called&7)
 	ret z
 	ld a,boss_running_man
-	ld (0d860h),a
+	ld (bosses+060h),a
 	ret
 ; B1FDh. Copies C0h by C0h from page 0 onto page 1. When D501h is below 2, copies six 8 by 8 tiles.
 copy_c0:

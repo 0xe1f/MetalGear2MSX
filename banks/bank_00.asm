@@ -521,7 +521,7 @@ fill3_aa:
 	ld d,a
 	ld a,0aah
 	jp hmmv
-; DY high for the height-3 fills. vram_page, or 1 when D8A4h is set.
+; DY high for the height-3 fills. vram_page, or 1 when b3_arrival is set.
 fill_page:
 	ld a,(b3_arrival)
 	or a
@@ -593,7 +593,7 @@ paint_88:
 	call show_frame
 	jp after_123_a000_07
 ; The nine radar rooms, then the grid. radar_rooms_far is radar_rooms.
-; Returns instead when pager_index is 12h, screen_id is 8, and D8A4h is set.
+; Returns instead when pager_index is 12h, screen_id is 8, and b3_arrival is set.
 show_frame:
 	ld a,(pager_index)
 	cp 012h
@@ -727,7 +727,7 @@ lookup_de_skip:
 	ld e,a
 	ret
 ; HL pixels to a tile address. H>>3 is the column. L>>3 is the row, stride 24.
-; The base is DD00h, or E500h when D8A3h is nonzero.
+; The base is DD00h, or E500h when use_map_copy is nonzero.
 map_addr:
 	ld a,h
 	rra
@@ -752,7 +752,7 @@ map_row:
 	inc h
 map_col:
 	ld l,a
-	ld a,(0d8a3h)
+	ld a,(use_map_copy)
 	and a
 	ld a,0ddh
 	jr z,map_base
@@ -3011,7 +3011,7 @@ unpack_8773:
 unpack_7ec6:
 	ld de,bank_23_24_25.stream_7ec6
 	jr unpack_fa
-; Pager 3 and screen 6 unpack 6A5Dh, unless D882h is FFh.
+; Pager 3 and screen 6 unpack 6A5Dh, unless boss_progress+2 is FFh.
 unpack_screen6:
 	ld a,(boss_progress+2)
 	inc a
@@ -3377,7 +3377,7 @@ copy_f800:
 	ld a,(ix+f800rec.count)
 	or a
 	ret z
-	ld (0d8f0h),a
+	ld (scratch+010h),a
 	ld l,(ix+f800rec.idx_a)
 	ld h,000h
 	add hl,hl
@@ -3385,34 +3385,34 @@ copy_f800:
 	add hl,hl
 	ld bc,0f800h
 	add hl,bc
-	ld (0d8f2h),hl
+	ld (scratch+012h),hl
 	ld l,(ix+f800rec.idx_b)
 	ld h,000h
 	add hl,hl
 	add hl,hl
 	add hl,hl
 	add hl,bc
-	ld (0d8f4h),hl
+	ld (scratch+014h),hl
 copy_f800_n:
-	ld hl,(0d8f2h)
+	ld hl,(scratch+012h)
 	ld de,0e780h
 	ld bc,00020h
 	xor a
 	call vram_read
 	call rev_halves
-	ld de,(0d8f4h)
+	ld de,(scratch+014h)
 	ld hl,0e7a0h
 	ld bc,00020h
 	xor a
 	call vram_write
 	ld bc,00020h
-	ld hl,(0d8f2h)
+	ld hl,(scratch+012h)
 	add hl,bc
-	ld (0d8f2h),hl
-	ld hl,(0d8f4h)
+	ld (scratch+012h),hl
+	ld hl,(scratch+014h)
 	add hl,bc
-	ld (0d8f4h),hl
-	ld hl,0d8f0h
+	ld (scratch+014h),hl
+	ld hl,scratch+010h
 	dec (hl)
 	jr nz,copy_f800_n
 	ret
@@ -3462,7 +3462,7 @@ rebuild_0:
 ; Store 1 in came_by_door, then rebuild the screen.
 rebuild_1:
 	ld a,001h
-; D8A4h takes the short path. Pager 7 in the cell window takes room_7.
+; b3_arrival takes the short path. Pager 7 in the cell window takes room_7.
 ; Otherwise load the map, refresh, flip the page, and set the phase counts.
 rebuild:
 	ld (came_by_door),a
@@ -3537,7 +3537,7 @@ rebuild_go:
 	call z,phase_strip
 	call page_pair_04
 	call bank_04_05.phase_gate
-	call bank_04_05.draw_d8
+	call bank_04_05.metal_gear_draw
 	call after_123_a000_0a
 	call bank_0a.room_init
 	call bank_0a.variant_select
@@ -3678,7 +3678,7 @@ phase_strip:
 	call show_frame
 	call refresh_other
 	jp stage_mines_far
-; Short rebuild used when D8A4h is set.
+; Short rebuild used when b3_arrival is set.
 rebuild_alt:
 	call set_screen
 	call tile_shift_load
@@ -3692,7 +3692,7 @@ rebuild_alt:
 	call flip_page
 	call sprites_on
 	call page_pair_04
-	call bank_04_05.draw_d8
+	call bank_04_05.metal_gear_draw
 	jp page_123
 ; fill_other on the other page, then bank 07 at A000h.
 on_other_07:
@@ -3994,7 +3994,7 @@ show_room:
 	call draw_map_page
 	jp after_123_pair_04
 ; Load the map for screen_id. Pager 12h screen 2 clears the other page
-; when D888h is below FFh. Screen 3 clears it once, while b3_screen_3_cleared is 0.
+; when boss_progress+8 is below FFh. Screen 3 clears it once, while b3_screen_3_cleared is 0.
 ; Screen 8 calls 089A8h. Anything else draws the map and steps D500h.
 open_map:
 	ld a,(screen_id)
@@ -4041,7 +4041,7 @@ step_d500:
 	call page_a000_0f
 	call bank_0f.doors_update
 	jp page_123
-; Pager 12h only. Screen 2 needs D888h below FFh. Screen 3 needs D881h
+; Pager 12h only. Screen 2 needs boss_progress+8 below FFh. Screen 3 needs boss_progress+1
 ; below FFh. Loads the map, draws it, and steps D500h. Screen 2 also
 ; copies 40h by 20h at (40h, 50h) from the other page onto vram_page.
 redraw_12:
@@ -4415,10 +4415,10 @@ set_pager_go:
 	jp z,rebuild_go
 	call pack_screens
 	jp rebuild_gfx_go
-; Zero 8 bytes at D8D8h. Blank the sprite tables and slots 4 through 31.
+; Zero 8 bytes at pins_taken. Blank the sprite tables and slots 4 through 31.
 ; Zero 256 bytes at D300h, set the phase counts, and turn sprites on.
 reset_play:
-	ld hl,0d8d8h
+	ld hl,pins_taken
 	ld bc,00007h
 	call fill_byte
 	call sprites_off
@@ -4507,7 +4507,7 @@ open_pager_go:
 	call page_123
 ; Call 0804Eh. dark_3f_00 and dark_3f_10 are 0. dark_room_0c, dark_4f_05, and dark_4f_0e are 1. entry_door is FFh.
 ; Pager 1 with area_music clear sets area_music to 0Ah. Floor 10 clears stair_step.
-; Floor 20 sets stair_step to 8. Pager 12h with D881h below FFh sets D8A4h,
+; Floor 20 sets stair_step to 8. Pager 12h with boss_progress+1 below FFh sets b3_arrival,
 ; cell0 to 0902h, and both positions to 60h, then clears C0h on vram_page.
 ; Pager 10h returns after that. Any other pager saves the pager, gfx_id,
 ; position, and cell at C700h. Pager 1 on screen 0 or 2 stores 95h at C702h.
@@ -5086,7 +5086,7 @@ redraw_pair04:
 	jp after_123_pair_04
 ; Turn the display off, rebuild the screen, and turn it back on.
 ; idx0 is saved. gfx_id 0 loads the map for screen_id.
-; D8A4h takes the other path. forest_lost draws the map at 9EE4h.
+; b3_arrival takes the other path. forest_lost draws the map at 9EE4h.
 redraw:
 	ld hl,(idx0)
 	push hl
@@ -5167,7 +5167,7 @@ redraw_alt:
 	pop hl
 	pop af
 	ld (hl),a
-	call bank_04_05.draw_d8
+	call bank_04_05.metal_gear_draw
 	pop hl
 	ld a,l
 	call page_pair_in_a

@@ -294,7 +294,7 @@ scan_b_skip3:
 	ld (hold),a
 	inc a
 	ld (step_frame),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld hl,player_state
 	ld (hl),a
 	inc hl
@@ -369,7 +369,7 @@ open_7:
 	ld a,002h
 	ld (dir),a
 	dec a
-	ld hl,0d8a8h
+	ld hl,text_box_narrow
 	ld (hl),a
 	ld c,a
 	call arm_40
@@ -404,7 +404,7 @@ room_8:
 	ld c,002h
 	call arm_40
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	jp blit_7c_09
 ; A2EBh. equipped_item 2 returns. Otherwise arms the record at E240h from 4D9Dh.
 id2_b:
@@ -491,7 +491,7 @@ room_a:
 	ld a,001h
 	ld (dir),a
 	ld (step_frame),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	call snake_colors_a_09
 	call draw_follower_a_09
 	call draw_follower_b_09
@@ -878,9 +878,9 @@ h41_3:
 h41_4:
 	ld hl,bank_32_33.slots_800c
 	jp run_42
-; A644h. Calls restore_d8_09, stores 1 at D694h and D695h, stores 2 at E248h, and advances E041h.
+; A644h. Calls text_box_restore_09, stores 1 at D694h and D695h, stores 2 at E248h, and advances E041h.
 h41_5:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,001h
 	ld hl,0d694h
 	ld (hl),a
@@ -904,11 +904,11 @@ h41_6:
 	ld (0e24eh),a
 	ld (follower_b),a
 	jr inc_41
-; A66Dh. Clears E040h and D8A8h, stores 2 at follow_mode, and fills the block at C0D4h.
+; A66Dh. Clears E040h and text_box_narrow, stores 2 at follow_mode, and fills the block at C0D4h.
 h41_7:
 	xor a
 	ld (scene_id),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld a,002h
 	ld (follow_mode),a
 	ld hl,0c0d4h
@@ -973,7 +973,7 @@ s6_2:
 	inc a
 	ld (0e246h),a
 	call inc_e1
-	jp restore_d8_09
+	jp text_box_restore_09
 ; A6F1h. Steps pos_x toward 50h. E24Bh of E0h clears E248h and advances E041h.
 s6_3:
 	call lift_50
@@ -1078,12 +1078,12 @@ s6_7:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+2
 	jp run_42
-; A7BCh. Calls portraits_tick_09, stores 1 at D8A8h, and advances E041h.
+; A7BCh. Calls portraits_tick_09, stores 1 at text_box_narrow, and advances E041h.
 s6_8:
 	call portraits_tick_09
 	call copy_bed8_09
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	jp inc_e1
 ; A7CAh. Calls portraits_tick_09 and jumps to run_42 with HL = 8012h.
 s6_9:
@@ -1111,7 +1111,7 @@ load_c0:
 ; A7F6h. Stores the E24Bh record and advances E041h.
 s6_b:
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld (0e249h),a
 	ld (0e24eh),a
 	inc a
@@ -1148,12 +1148,12 @@ s6_c:
 s6_d:
 	ld hl,bank_32_33.slots_800c+4
 	jp run_42
-; A848h. Clears E040h and D8A8h, stores 3 at follow_mode, and jumps to 6BE8h.
+; A848h. Clears E040h and text_box_narrow, stores 3 at follow_mode, and jumps to 6BE8h.
 s6_e:
-	call restore_d8_09
+	call text_box_restore_09
 	xor a
 	ld (scene_id),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld a,003h
 	ld (follow_mode),a
 	call load_by_id
@@ -1183,7 +1183,7 @@ g3_0:
 	jp run_42
 ; A889h. Copies the C0h square, clears it, and clears E241h.
 g3_1:
-	call restore_d8_09
+	call text_box_restore_09
 	call save_c0
 	call clear_c0_page
 	call clr_41
@@ -1260,7 +1260,7 @@ g3_6:
 	jp run_42
 ; A90Dh. Sets dir to 4, stores 4 at E246h and 2 at E240h, and advances E041h.
 g3_7:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,004h
 	ld (dir),a
 	ld (0e246h),a
@@ -1296,7 +1296,7 @@ g3_b:
 	jp run_42
 ; A94Eh. Clears E040h, calls stub_05 and run_stub_09, and stores FFh at stub_hold.
 g3_c:
-	call restore_d8_09
+	call text_box_restore_09
 	xor a
 	ld (scene_id),a
 	call stub_05
@@ -1341,9 +1341,9 @@ g4_1:
 g4_2:
 	ld hl,bank_32_33.slots_800c+22
 	jp run_42
-; A9A1h. Calls restore_d8_09, stores 2 at E248h, and advances E041h.
+; A9A1h. Calls text_box_restore_09, stores 2 at E248h, and advances E041h.
 g4_3:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,002h
 	ld (follower_b),a
 ; A9A9h. Increments E041h.
@@ -1389,7 +1389,7 @@ g4_7:
 	inc a
 	ld (follower_b),a
 	jr inc_4
-; A9EEh. E24Bh below 25h stores 2 at E24Eh and 1 at E248h and D8A8h, then calls 8C9Ah.
+; A9EEh. E24Bh below 25h stores 2 at E24Eh and 1 at E248h and text_box_narrow, then calls 8C9Ah.
 g4_8:
 	ld a,(0e24bh)
 	cp 025h
@@ -1398,16 +1398,16 @@ g4_8:
 	ld (0e24eh),a
 	dec a
 	ld (follower_b),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	call inc_4
 	jp blit_4c_09
 ; AA06h. HL is 801Eh. Jumps to run_42.
 g4_9:
 	ld hl,bank_32_33.slots_800c+18
 	jp run_42
-; AA0Ch. Calls restore_d8_09, stores 2 at E240h, and advances E041h.
+; AA0Ch. Calls text_box_restore_09, stores 2 at E240h, and advances E041h.
 g4_a:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,002h
 	ld (follower_a),a
 	jr inc_4
@@ -1440,19 +1440,19 @@ g4_d:
 	ld (0e249h),a
 	call inc_4
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	jp blit_0c_09
 ; AA4Fh. HL is 8020h. Jumps to run_42.
 g4_e:
 	ld hl,bank_32_33.slots_800c+20
 	jp run_42
-; AA55h. Clears follow_mode, E040h, and D8A8h, stores 1 at E249h, and jumps to 98BFh.
+; AA55h. Clears follow_mode, E040h, and text_box_narrow, stores 1 at E249h, and jumps to 98BFh.
 g4_f:
-	call restore_d8_09
+	call text_box_restore_09
 	xor a
 	ld (follow_mode),a
 	ld (scene_id),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	inc a
 	ld (0e249h),a
 	jp load_by_id
@@ -1527,7 +1527,7 @@ g5_2:
 	call grid_40
 	call blit_4c_09
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld (step_frame),a
 	ld hl,0fc00h
 	ld (0e250h),hl
@@ -1592,11 +1592,11 @@ g5_5:
 g5_6:
 	ld hl,bank_32_33.slots_800c+24
 	jp run_42
-; AB6Ch. Calls restore_d8_09, clears D8A8h, and advances E041h.
+; AB6Ch. Calls text_box_restore_09, clears text_box_narrow, and advances E041h.
 g5_7:
-	call restore_d8_09
+	call text_box_restore_09
 	xor a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	jr inc_5
 ; AB75h. On even ticks, pos_x at or above 88h sets op_id to 4 and stores F0h at E043h.
 g5_8:
@@ -1712,9 +1712,9 @@ g5_d:
 g5_e:
 	ld hl,bank_32_33.slots_800c+28
 	jp run_42
-; AC55h. Calls restore_d8_09, stores 10h at DFD0h and 2 at DFD3h, and advances E041h.
+; AC55h. Calls text_box_restore_09, stores 10h at DFD0h and 2 at DFD3h, and advances E041h.
 g5_f:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,010h
 	ld (0dfd0h),a
 	xor a
@@ -1835,9 +1835,9 @@ g5_l:
 g5_m:
 	ld hl,bank_32_33.slots_800c+30
 	jp run_42
-; AD2Eh. Calls restore_d8_09, clears the C0h square, and advances E041h.
+; AD2Eh. Calls text_box_restore_09, clears the C0h square, and advances E041h.
 g5_n:
-	call restore_d8_09
+	call text_box_restore_09
 	call clear_c0_page
 	jp inc_5
 ; AD37h. Clears E241h and draws the two rectangles with 8.
@@ -1914,7 +1914,7 @@ g5_u:
 	jp run_42
 ; ADC7h. Clears E040h, follow_mode, E248h, and E240h, stores 5 at area_music, and jumps to 8E81h.
 g5_v:
-	call restore_d8_09
+	call text_box_restore_09
 	call show_list_09
 	xor a
 	ld (scene_id),a
@@ -2200,9 +2200,9 @@ g6_5:
 g6_6:
 	ld hl,bank_32_33.slots_800c+36
 	jp run_42
-; B029h. Calls restore_d8_09, stores 1 at D690h, and stores 2 at DFD8h.
+; B029h. Calls text_box_restore_09, stores 1 at D690h, and stores 2 at DFD8h.
 g6_7:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,001h
 	ld hl,0d690h
 	ld (hl),a
@@ -2246,9 +2246,9 @@ g6_a:
 	ld a,004h
 	ld (0dfdeh),a
 	ret
-; B078h. Calls restore_d8_09, stores 3 at DFDEh and 2 at DFD8h, and advances E041h.
+; B078h. Calls text_box_restore_09, stores 3 at DFDEh and 2 at DFD8h, and advances E041h.
 g6_b:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,003h
 	ld (0dfdeh),a
 	ld a,002h
@@ -2381,7 +2381,7 @@ h7_3:
 	jp run_42
 ; B169h. Stores 2 at dir and 8 at E043h.
 h7_4:
-	call restore_d8_09
+	call text_box_restore_09
 	call blit_4c_09
 	ld a,002h
 	ld (dir),a
@@ -2476,7 +2476,7 @@ h7_b:
 ; B22Ch. Stores 1 at dir and at player_state, then copies an 18h by 10h block.
 h7_c:
 	call dec_e4
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,001h
 	ld (dir),a
 	ld (player_state),a
@@ -2631,7 +2631,7 @@ h9_1:
 	jp run_42
 ; B34Ah. Stores 10h at E043h and advances E041h.
 h9_2:
-	call restore_d8_09
+	call text_box_restore_09
 	ld hl,scene_wait
 	ld (hl),010h
 ; B352h. Increments E041h.
@@ -2969,7 +2969,7 @@ h9_7:
 	ld (0dfdeh),a
 	call inc_9
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	jp stub_f6
 ; B5D6h. Runs the list at 803Eh.
 h9_8:
@@ -2977,7 +2977,7 @@ h9_8:
 	jp run_42
 ; B5DCh. Stores 4 at dir and jumps to 6BBCh.
 h9_9:
-	call restore_d8_09
+	call text_box_restore_09
 	ld a,004h
 	ld (dir),a
 	call inc_9
@@ -2993,25 +2993,25 @@ h9_a:
 	ld hl,scene_wait
 	ld (hl),0b4h
 	jp inc_9
-; B602h. Counts E043h down, then stores 1 at D8A8h.
+; B602h. Counts E043h down, then stores 1 at text_box_narrow.
 h9_b:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	ld a,001h
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	call blit_0c_09
 	jp inc_9
 ; B612h. Runs the list at 8040h.
 h9_c:
 	ld hl,bank_32_33.slots_800c+52
 	jp run_42
-; B618h. Clears E040h and D8A8h, stores 1 at ending_on, and fills D700h.
+; B618h. Clears E040h and text_box_narrow, stores 1 at ending_on, and fills D700h.
 h9_d:
-	call restore_d8_09
+	call text_box_restore_09
 	xor a
 	ld (scene_id),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	inc a
 	ld (ending_on),a
 	ld hl,0d700h
@@ -3088,7 +3088,7 @@ wipe_68:
 	inc a
 	ld (elev_colors_due),a
 	ld (0e255h),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld a,(area_music)
 	ld (area_music_kept),a
 	ld hl,call_ends_itself
@@ -3234,7 +3234,7 @@ rst_f2:
 	xor a
 	ld (0e260h),a
 	ld (0e268h),a
-	ld (0d8a8h),a
+	ld (text_box_narrow),a
 	ld (portrait_wipe),a
 	ld (0e25ah),a
 	ld (0c696h),a
@@ -3701,7 +3701,7 @@ end_fe:
 	ld hl,stub_hold
 	ld (hl),0ffh
 	ret
-; BB12h. D800h of 1 and cell0 of 7 or 8 stores 6B6Dh at stub_ptr.
+; BB12h. bosses of 1 and cell0 of 7 or 8 stores 6B6Dh at stub_ptr.
 cell_50:
 	ld a,(bosses)
 	cp 001h
