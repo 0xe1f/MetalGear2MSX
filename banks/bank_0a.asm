@@ -143,16 +143,15 @@ wind_random:
 	inc a
 	ld (wind_dir),a
 	ret
-; A0D3h. Calls room_init_9b. When frozen is clear it falls into room_init_8e.
-room_init:
-	call room_init_9b
+; A0D3h. The jungle and the climate of the place he comes to.
+room_conditions_set:
+	call jungle_set
 	ld a,(frozen)
 	or a
 	ret nz
-; A0DBh. Clears climate. Pager 4 screen 9 is the sauna and stores climate_heat.
-; gfx_id 11h is the freezer: it stores climate_freeze, sets frozen, and
-; draws the frozen ration icon. Either room stores 40h at brooch_step_wait.
-room_init_8e:
+; A0DBh. climate: the sauna is Zanzibar 4F screen 9, and the freezer is room 11h. In the
+; freezer the rations freeze.
+climate_set:
 	ld hl,climate
 	ld (hl),000h
 	ld a,(pager_index)
@@ -161,7 +160,7 @@ room_init_8e:
 	ld b,climate_heat
 	ld a,(screen_id)
 	cp 009h
-	jr z,room_init_8e_set
+	jr z,climate_set_put
 	ld a,(gfx_id)
 	cp 011h
 	ret nz
@@ -169,19 +168,19 @@ room_init_8e:
 	ld a,001h
 	ld (frozen),a
 	push bc
-	call start_timer_b7
+	call thaw_start
 	push hl
 	ld hl,090a0h
-	call icon_restore
+	call ration_icon_draw
 	pop hl
 	pop bc
-room_init_8e_set:
+climate_set_put:
 	ld (hl),b
 	ld a,040h
 	ld (brooch_step_wait),a
 	ret
-; A10Fh. Clears in_jungle. On pager 0Ah only: screens 10h, 11h, 0Bh and 0Ch store 1 there. Otherwise cell0 of 3 or 6 stores 0 at expose_side and 20h at expose.
-room_init_9b:
+; A10Fh. in_jungle on screens 0Bh, 0Ch, 10h and 11h of the Tower's rear.
+jungle_set:
 	ld hl,in_jungle
 	ld (hl),000h
 	ld a,(pager_index)
@@ -189,25 +188,25 @@ room_init_9b:
 	ret nz
 	ld a,(screen_id)
 	cp 010h
-	jr z,room_init_9b_one
+	jr z,jungle_set_on
 	cp 011h
-	jr z,room_init_9b_one
+	jr z,jungle_set_on
 	cp 00bh
-	jr z,room_init_9b_one
+	jr z,jungle_set_on
 	cp 00ch
-	jr z,room_init_9b_one
+	jr z,jungle_set_on
 	ld a,(cell0)
 	cp 003h
-	jr z,room_init_cb28
+	jr z,jungle_set_expose
 	cp 006h
 	ret nz
-room_init_cb28:
+jungle_set_expose:
 	ld hl,expose_side
 	ld (hl),000h
 	inc l
 	ld (hl),020h
 	ret
-room_init_9b_one:
+jungle_set_on:
 	ld (hl),001h
 	ret
 ; A143h. Returns when story_cold_cured is set, story_bridge_reached is clear, tile_kind is 0 or cold_on is set. Otherwise it sets cold_on and story_cold_caught and stores 1000h at sneeze_wait.
@@ -231,41 +230,40 @@ cold_catch:
 	ld hl,01000h
 	ld (sneeze_wait),hl
 	ret
-; A168h. Stores 1000h at thaw_timer.
-start_timer_b7:
+; A168h. A frozen ration needs 1000h frames to thaw.
+thaw_start:
 	ld de,01000h
 	ld (thaw_timer),de
 	ret
-; A170h. The freezer restarts thaw_timer. Otherwise a frozen ration counts that
-; word down, and the sauna clears it at once. At 0 it clears frozen, calls
-; room_init_8e and falls into icon_restore with the thawed icon.
-tick_timer_b7:
+; A170h. In the freezer the time starts again. Elsewhere it runs, and in the sauna the
+; rations are thawed at once.
+thaw_tick:
 	ld a,(gfx_id)
 	cp 011h
-	jr z,start_timer_b7
+	jr z,thaw_start
 	ld a,(frozen)
 	or a
 	ret z
 	ld a,(pager_index)
 	cp 004h
-	jr nz,timer_b7_count
+	jr nz,thaw_count
 	ld a,(screen_id)
 	cp 009h
-	jr z,timer_b7_done
-timer_b7_count:
+	jr z,thaw_done
+thaw_count:
 	ld hl,(thaw_timer)
 	dec hl
 	ld (thaw_timer),hl
 	ld a,h
 	or l
 	ret nz
-timer_b7_done:
+thaw_done:
 	xor a
 	ld (frozen),a
-	call room_init_8e
+	call climate_set
 	ld hl,080a0h
-; A19Eh. Returns unless a ration is equipped. Calls hud_equip_erase, then copies a 10h by 10h block from HL to D8A4h with lmmm, taking the page from vram_page.
-icon_restore:
+; A19Eh. If a ration is equipped, its icon on the panel: frozen or thawed, from HL.
+ration_icon_draw:
 	ld a,(equipped_item)
 	cp equip_ration1
 	ret c
@@ -295,7 +293,7 @@ snake_egg_start:
 	ld hl,story_flags+(story_has_snake_egg>>3)
 	set 7-(story_has_snake_egg&7),(hl)
 	ret
-; A1D2h. Returns when snake_egg_state is 0 or 3. State 1 counts the word snake_egg_wait down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls icon_0e_draw and jumps to loose_snake_start.
+; A1D2h. Returns when snake_egg_state is 0 or 3. State 1 counts the word snake_egg_wait down, then moves to state 2 with 0200h. State 2 counts it down, then moves to state 3, calls snake_egg_icon_draw and jumps to loose_snake_start.
 snake_egg_tick:
 	ld a,(snake_egg_state)
 	or a
@@ -312,7 +310,7 @@ snake_egg_tick:
 	ret nz
 	ld hl,snake_egg_state
 	inc (hl)
-	call icon_0e_draw
+	call snake_egg_icon_draw
 	jr loose_snake_start
 snake_egg_tick_first:
 	ld hl,(snake_egg_wait)
@@ -327,8 +325,8 @@ snake_egg_tick_first:
 	ld (hl),000h
 	inc hl
 	ld (hl),002h
-; A204h. Returns unless equipped_item is the snake egg. Calls hud_equip_erase, then copies a 10h by 10h block to D8A4h with lmmm from (90h, B0h) in states 0 and 1 of snake_egg_state, (90h, C0h) in state 2 and (90h, D0h) in state 3.
-icon_0e_draw:
+; A204h. If the snake egg is equipped, its icon on the panel, by snake_egg_state.
+snake_egg_icon_draw:
 	ld a,(equipped_item)
 	cp equip_snake_egg
 	ret nz
@@ -336,14 +334,14 @@ icon_0e_draw:
 	ld hl,0b090h
 	ld a,(snake_egg_state)
 	or a
-	jr z,icon_0e_blit
+	jr z,snake_egg_icon_put
 	dec a
-	jr z,icon_0e_blit
+	jr z,snake_egg_icon_put
 	ld h,0c0h
 	dec a
-	jr z,icon_0e_blit
+	jr z,snake_egg_icon_put
 	ld h,0d0h
-icon_0e_blit:
+snake_egg_icon_put:
 	ld de,0d8a4h
 	ld a,(vram_page)
 	rlca
@@ -749,15 +747,15 @@ collapse_scan:
 	ld a,(pager_index)
 	cp (hl)
 	inc hl
-	jr nz,collapse_skip2
+	jr nz,collapse_scan_screen
 	ld a,(screen_id)
 	cp (hl)
 	inc hl
 	jr z,collapse_take
-	jr collapse_skip1
-collapse_skip2:
+	jr collapse_scan_next
+collapse_scan_screen:
 	inc hl
-collapse_skip1:
+collapse_scan_next:
 	inc hl
 	jr collapse_scan
 collapse_take:
@@ -831,12 +829,12 @@ collapse_slot:
 	ret z
 	ld a,(de)
 	and a
-	jr z,collapse_go
+	jr z,collapse_slot_go
 	inc de
 	ld a,(de)
 	dec a
 	ret z
-collapse_go:
+collapse_slot_go:
 	inc hl
 	ld a,(hl)
 	inc hl
@@ -920,19 +918,19 @@ collapse_stamp:
 collapse_hidden:
 	ld a,(equipped_item)
 	cp equip_night
-	jr z,collapse_nc
+	jr z,collapse_shown
 	ld a,(pager_index)
 	sub 003h
 	jr z,collapse_3f
 	dec a
 	jr z,collapse_4f
-collapse_nc:
+collapse_shown:
 	or a
 	ret
 collapse_4f:
 	ld a,(screen_id)
 	cp 005h
-	jr nz,collapse_nc
+	jr nz,collapse_shown
 	ld a,(dark_4f_05)
 	or a
 	ret z
@@ -942,7 +940,7 @@ collapse_hide:
 collapse_3f:
 	ld a,(screen_id)
 	cp 010h
-	jr nz,collapse_nc
+	jr nz,collapse_shown
 	ld a,(dark_3f_10)
 	or a
 	ret z
@@ -1003,7 +1001,7 @@ collapse_prison:
 ; and E are the player, and carry means he is inside.
 in_box:
 	push hl
-	call in_box_mine
+	call in_box_mouse
 	pop hl
 	ld d,001h
 	ret c
@@ -1028,10 +1026,10 @@ box_compare:
 	ret
 ; A609h. Carry when the shots actor is the mouse and its position is
 ; inside the box. The position bytes are actor.pos_y and actor.pos_x.
-in_box_mine:
+in_box_mouse:
 	ld a,(shots)
 	cp fired_mouse
-	jp nz,collapse_nc
+	jp nz,collapse_shown
 	ld a,(shots+actor.pos_y)
 	ld d,a
 	ld a,(shots+actor.pos_x)
@@ -1066,48 +1064,48 @@ collapse_list:
 	defb zone_prison_b3,010h,036h         ; (31h, 60h)
 	defb zone_prison_b1,005h,074h         ; (71h, 40h) stores bosses+020h+actor.state
 	defb 0ffh
-; A65Eh. A is an id. 17h sets story_has_glider. 2Ah sets story_has_card9 and clears story_card9_missing. 2Dh sets story_has_cartridge. 0Ch sets story_has_lighter and clears story_flame_unarmed. 2Bh sets story_has_spray and clears story_flame_unarmed. 16h clears story_detector_missing.
+; A65Eh. The story flag that goes with the pickup in A, for the ones that have one.
 item_flags:
-	cp 017h
-	jr z,flag_17
-	cp 02ah
-	jr z,flag_2a
-	cp 02dh
-	jr z,flag_2d
-	cp 00ch
-	jr z,flag_0c
-	cp 02bh
-	jr z,flag_2b
-	cp 016h
+	cp pin_glider
+	jr z,item_flag_glider
+	cp pin_card9
+	jr z,item_flag_card9
+	cp pin_cartridge
+	jr z,item_flag_cartridge
+	cp pin_lighter
+	jr z,item_flag_lighter
+	cp pin_spray
+	jr z,item_flag_spray
+	cp pin_detector
 	ret nz
 	ld hl,story_flags+(story_detector_missing>>3)
 	res 7-(story_detector_missing&7),(hl)
 	ret
-flag_17:
+item_flag_glider:
 	ld hl,story_flags+(story_has_glider>>3)
 	set 7-(story_has_glider&7),(hl)
 	ret
-flag_2a:
+item_flag_card9:
 	ld hl,story_flags+(story_has_card9>>3)
 	set 7-(story_has_card9&7),(hl)
 	ld hl,story_flags+(story_card9_missing>>3)
 	res 7-(story_card9_missing&7),(hl)
 	ret
-flag_2d:
+item_flag_cartridge:
 	ld hl,story_flags+(story_has_cartridge>>3)
 	set 7-(story_has_cartridge&7),(hl)
 	ret
-flag_0c:
+item_flag_lighter:
 	ld hl,story_flags+(story_has_lighter>>3)
 	set 7-(story_has_lighter&7),(hl)
-flag_clr_df4:
+item_flag_flame:
 	ld hl,story_flags+(story_flame_unarmed>>3)
 	res 7-(story_flame_unarmed&7),(hl)
 	ret
-flag_2b:
+item_flag_spray:
 	ld hl,story_flags+(story_has_spray>>3)
 	set 7-(story_has_spray&7),(hl)
-	jr flag_clr_df4
+	jr item_flag_flame
 ; A6A4h. The explosion on the bridge starts at DE. Two blasts take turns around that
 ; point.
 burst_start:
@@ -1314,12 +1312,12 @@ burst_colors_2:
 ; A820h. One colour byte per row. FFh ends.
 burst_colors_3:
 	defb 003h,003h,003h,00ah,00ah,000h,000h,00ah,00ah,00ah,00ah,007h,007h,007h,0ffh
-; A82Fh. Calls area_flags_clear, area_flags_building and area_flags_pager, then jumps to area_flags_gfx.
+; A82Fh. Calls area_flags_clear, area_flags_building and area_flags_pager, then jumps to area_flags_rooms.
 area_flags:
 	call area_flags_clear
 	call area_flags_building
 	call area_flags_pager
-	jp area_flags_gfx
+	jp area_flags_rooms
 ; A83Bh. Clears every "place" flag in story.inc, so area_flags can set the ones that fit this screen.
 area_flags_clear:
 	ld hl,story_flags+(story_at_sand>>3)
@@ -1397,34 +1395,34 @@ area_building_b3:
 area_flags_pager:
 	ld a,(pager_index)
 	or a
-	jr z,area_flags_00
+	jr z,area_flags_exterior
 	cp 001h
-	jr z,area_flags_01
+	jr z,area_flags_1f
 	cp 007h
-	jp z,area_flags_07
+	jp z,area_flags_rear
 	cp 008h
-	jp z,area_flags_08
+	jp z,area_flags_b3
 	cp 00ah
-	jp z,area_flags_0a
+	jp z,area_flags_tower_rear
 	cp 00bh
-	jp z,area_flags_0b
+	jp z,area_flags_tower_1
 	cp 00dh
-	jp z,area_flags_0d
+	jp z,area_flags_tower_20
 	cp 00eh
-	jp z,area_flags_0e
+	jp z,area_flags_tower_30
 	cp 00fh
-	jp z,area_flags_0f
+	jp z,area_flags_roof
 	cp 010h
-	jp z,area_flags_10
+	jp z,area_flags_stairs
 	cp 011h
-	jp z,area_flags_11
+	jp z,area_flags_escape
 	cp 012h
-	jp z,area_flags_12
+	jp z,area_flags_prison_b3
 	cp 013h
-	jp z,area_flags_13
+	jp z,area_flags_prison_b1
 	ret
 ; A8F1h. Pager 0. Screens 0Ah to 0Ch set story_row_5 and clear story_row_5_ahead.
-area_flags_00:
+area_flags_exterior:
 	ld a,(screen_id)
 	cp 00ah
 	ret c
@@ -1436,14 +1434,14 @@ area_flags_00:
 	res 7-(story_row_5_ahead&7),(hl)
 	ret
 ; A905h. Pager 1. Clears story_outside and sets story_entered_1f.
-area_flags_01:
+area_flags_1f:
 	ld hl,story_flags
 	res 7-(story_outside&7),(hl)
 	ld hl,story_flags+(story_entered_1f>>3)
 	set 7-(story_entered_1f&7),(hl)
 	ret
 ; A910h. Pager 0Ah. Calls set_at_jungle. Screens 9 to 18h except 0Bh, 0Ch, 10h, 11h and 15h set story_at_prison.
-area_flags_0a:
+area_flags_tower_rear:
 	call set_at_jungle
 	ld hl,story_flags+(story_at_prison>>3)
 	ld a,(screen_id)
@@ -1479,7 +1477,7 @@ set_at_jungle_hl:
 	set 7-(story_at_jungle&7),(hl)
 	ret
 ; A949h. Pager 0Bh. Sets story_reached_tower and clears story_tower_ahead. Screen 5 also sets story_at_holly_caught.
-area_flags_0b:
+area_flags_tower_1:
 	ld hl,story_flags+(story_reached_tower>>3)
 	set 7-(story_reached_tower&7),(hl)
 	ld hl,story_flags+(story_tower_ahead>>3)
@@ -1491,32 +1489,32 @@ area_flags_0b:
 	set 7-(story_at_holly_caught&7),(hl)
 	ret
 ; A95Fh. Pager 0Eh. Screens 4 and 5 set story_at_red_blaster.
-area_flags_0e:
+area_flags_tower_30:
 	ld hl,story_flags+(story_at_red_blaster>>3)
 	ld a,(screen_id)
 	cp 004h
-	jr z,area_flags_0e_set
+	jr z,area_flags_tower_30_set
 	cp 005h
 	ret nz
-area_flags_0e_set:
+area_flags_tower_30_set:
 	set 7-(story_at_red_blaster&7),(hl)
 	ret
 ; A96Fh. Pager 0Fh. Screen 0 sets story_reached_roof_door. Other screens set story_on_roof and story_reached_roof.
-area_flags_0f:
+area_flags_roof:
 	ld a,(screen_id)
 	or a
-	jr z,area_flags_0f_s0
+	jr z,area_flags_roof_door
 	ld hl,story_flags+(story_on_roof>>3)
 	set 7-(story_on_roof&7),(hl)
 	ld hl,story_flags+(story_reached_roof>>3)
 	set 7-(story_reached_roof&7),(hl)
 	ret
-area_flags_0f_s0:
+area_flags_roof_door:
 	ld hl,story_flags+(story_reached_roof_door>>3)
 	set 7-(story_reached_roof_door&7),(hl)
 	ret
 ; A986h. Pager 7. Sets story_at_rear and calls set_at_heli and set_at_forest. Screens 0Bh and 0Dh set story_at_minefield, screens 0Eh and 0Fh set story_at_sand, and all four set story_at_rear_path.
-area_flags_07:
+area_flags_rear:
 	ld hl,story_flags+(story_at_rear>>3)
 	set 7-(story_at_rear&7),(hl)
 	call set_at_heli
@@ -1524,20 +1522,20 @@ area_flags_07:
 	ld hl,story_flags+(story_at_minefield>>3)
 	ld a,(screen_id)
 	cp 00bh
-	jr z,area_flags_07_mines
+	jr z,area_flags_rear_mines
 	cp 00dh
-	jr z,area_flags_07_mines
+	jr z,area_flags_rear_mines
 	cp 00eh
-	jr z,area_flags_07_sand
+	jr z,area_flags_rear_sand
 	cp 00fh
 	ret nz
-area_flags_07_sand:
+area_flags_rear_sand:
 	ld hl,story_flags+(story_at_sand>>3)
 	set 7-(story_at_sand&7),(hl)
-	jr area_flags_07_path
-area_flags_07_mines:
+	jr area_flags_rear_path
+area_flags_rear_mines:
 	set 7-(story_at_minefield&7),(hl)
-area_flags_07_path:
+area_flags_rear_path:
 	ld hl,story_flags+(story_at_rear_path>>3)
 	set 7-(story_at_rear_path&7),(hl)
 	ret
@@ -1567,7 +1565,7 @@ set_at_forest_hl:
 	set 7-(story_at_forest&7),(hl)
 	ret
 ; A9DCh. Pager 0Dh. Screen 5 sets story_at_terrace.
-area_flags_0d:
+area_flags_tower_20:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
@@ -1575,17 +1573,17 @@ area_flags_0d:
 	set 7-(story_at_terrace&7),(hl)
 	ret
 ; A9E8h. Pager 8. Sets story_reached_b3.
-area_flags_08:
+area_flags_b3:
 	ld hl,story_flags+(story_reached_b3>>3)
 	set 7-(story_reached_b3&7),(hl)
 	ret
 ; A9EEh. Pager 10h. Clears bit 1 of scratch.
-area_flags_10:
+area_flags_stairs:
 	ld hl,scratch
 	res 1,(hl)
 	ret
 ; A9F4h. Pager 11h. Screen 5 sets story_at_escape_5.
-area_flags_11:
+area_flags_escape:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
@@ -1593,16 +1591,16 @@ area_flags_11:
 	set 7-(story_at_escape_5&7),(hl)
 	ret
 ; AA00h. Pager 12h. Calls set_at_acid_b3. Screen 0Eh sets story_at_b3_0e, other screens set story_in_prison_b3.
-area_flags_12:
+area_flags_prison_b3:
 	call set_at_acid_b3
 	ld hl,story_flags+(story_in_prison_b3>>3)
 	ld a,(screen_id)
 	cp 00eh
-	jr nz,area_flags_12_rest
+	jr nz,area_flags_prison_b3_rest
 	dec hl
 	set 7-(story_at_b3_0e&7),(hl)
 	ret
-area_flags_12_rest:
+area_flags_prison_b3_rest:
 	set 7-(story_in_prison_b3&7),(hl)
 	ret
 ; AA14h. Sets story_at_acid when screen_id is 5, 7 or 9.
@@ -1619,7 +1617,7 @@ set_at_acid_hl:
 	set 7-(story_at_acid&7),(hl)
 	ret
 ; AA28h. Pager 13h. Sets story_at_prison, calls set_at_petro_fight and set_at_acid_b1 and sets story_in_prison_b1. Screens below 4 set story_at_night_sight.
-area_flags_13:
+area_flags_prison_b1:
 	ld hl,story_flags+(story_at_prison>>3)
 	set 7-(story_at_prison&7),(hl)
 	call set_at_petro_fight
@@ -1646,11 +1644,11 @@ set_at_acid_b1:
 	cp 004h
 	jr z,set_at_acid_hl
 	ret
-; AA56h. gfx_id 39h: screen 1 sets story_at_hamsters. gfx_id 29h: screen 2 or more sets story_at_running_man.
-area_flags_gfx:
+; AA56h. Room 39h, screen 1: the hamsters. Room 29h from screen 2 on: Running Man.
+area_flags_rooms:
 	ld a,(gfx_id)
 	cp 039h
-	jr z,area_flags_gfx_39
+	jr z,area_flags_hamsters
 	cp 029h
 	ret nz
 	ld a,(screen_id)
@@ -1659,53 +1657,52 @@ area_flags_gfx:
 	ld hl,story_flags+(story_at_running_man>>3)
 	set 7-(story_at_running_man&7),(hl)
 	ret
-area_flags_gfx_39:
+area_flags_hamsters:
 	ld a,(screen_id)
 	cp 001h
 	ret nz
 	ld hl,story_flags+(story_at_hamsters>>3)
 	set 7-(story_at_hamsters&7),(hl)
 	ret
-; AA78h. Returns when b3_arrival is 0. pager_arm sets that byte on entering
-; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
-; bosses runs it. Calls bank_04_05.song_a1_once with HL bgm_boss_talk and scroll_apply, then
-; dispatches ix+1 through jt_scroll.
-scroll_actor_run:
+; AA78h. One frame of Metal Gear in prison B3, up to where he has fought. He is a
+; picture on page 1. split_scroll moves it, and pos_y goes with it.
+metal_gear_step:
 	ld a,(b3_arrival)
 	and a
 	ret z
 	ld hl,bgm_boss_talk
 	call bank_04_05.song_a1_once
-	call scroll_apply
+	call split_scroll_apply
 	ld a,(ix+actor.state)
-	ld hl,jt_scroll_start
+	ld hl,jt_metal_gear_start
 	call dispatch_a
-jt_scroll_start:
-	defw scroll_00_start
-	defw scroll_01_wait
-	defw scroll_02_end
-	defw scroll_03_enter
-	defw scroll_04_run
-	defw scroll_05_end
-	defw scroll_06_down
-	defw scroll_07_hold
-	defw scroll_08_up
-	defw scroll_09_wait
-	defw scroll_0a_hold
-	defw scroll_0b_down
-	defw scroll_0c_up
-; AAA9h. Writes R#23 with split_scroll when split_on is set, otherwise with 0.
-scroll_apply:
+jt_metal_gear_start:
+	defw metal_gear_meet
+	defw metal_gear_meet_wait
+	defw metal_gear_meet_talk
+	defw metal_gear_wait
+	defw metal_gear_come
+	defw metal_gear_talk
+	defw metal_gear_down
+	defw metal_gear_gun
+	defw metal_gear_up
+	defw metal_gear_launch
+	defw metal_gear_last_walk
+	defw metal_gear_last_down
+	defw metal_gear_last_up
+; AAA9h. The scroll of the upper part of the screen, or 0.
+split_scroll_apply:
 	ld a,(split_on)
 	and a
-	jr z,scroll_apply_write
+	jr z,split_scroll_write
 	ld a,(split_scroll)
-scroll_apply_write:
+split_scroll_write:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Step 0. Clears cold_on and song_due, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and bgm_metal_gear, then goes to the next step.
-scroll_00_start:
+; AAB8h. State 0, as Snake comes to prison B3. His cold is gone. The screen is cleared
+; for the talk, with bgm_metal_gear.
+metal_gear_meet:
 	xor a
 	ld (cold_on),a
 	ld hl,00000h
@@ -1717,32 +1714,33 @@ scroll_00_start:
 	inc a
 	ld (busy),a
 	ld de,06060h
-	call box_0a
+	call pop_box_start_0a
 	call bgm_metal_gear
-	jr scroll_next
-; AADBh. Step 1. Calls tick_0a and returns while pop_box is set. Then calls text_box_open with DE 0D10h and goes to the next step.
-scroll_01_wait:
-	call tick_0a
+	jr metal_gear_next
+; AADBh. State 1.
+metal_gear_meet_wait:
+	call pop_box_tick_0a
 	ld a,(pop_box)
 	and a
 	ret nz
 	ld de,00d10h
 	call text_box_open
-	jr scroll_next
-; AAEBh. Step 2. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears b3_arrival and falls into clear_busy.
-scroll_02_end:
-	call run_0a
+	jr metal_gear_next
+; AAEBh. State 2, the talk. Afterwards Snake can move.
+metal_gear_meet_talk:
+	call text_step_0a
 	ret nz
 	call text_box_close_0a
 	xor a
 	ld (b3_arrival),a
-; AAF6h. Clears busy and goes to the next step.
-clear_busy:
+; AAF6h. Snake can move again.
+metal_gear_free_snake:
 	xor a
 	ld (busy),a
-	jr scroll_next
-; AAFCh. Step 3. Returns unless screen_id is 8. Sets busy and split_on to 1 and clears split_scroll. Sets ix+0Dh to 0, ix+11h to 1, ix+0Eh to 80h, ix+3 to 0 and ix+5 to 60h, then goes to the next step.
-scroll_03_enter:
+	jr metal_gear_next
+; AAFCh. State 3, until Snake comes to screen 8. Then the screen is split and Metal Gear
+; is above it.
+metal_gear_wait:
 	ld a,(screen_id)
 	cp 008h
 	ret nz
@@ -1758,14 +1756,15 @@ scroll_03_enter:
 	ld (ix+actor.pos_y),000h
 	ld a,060h
 	ld (ix+actor.pos_x),a
-; AB22h. Adds 1 to ix+1.
-scroll_next:
+; AB22h. The next state.
+metal_gear_next:
 	inc (ix+actor.state)
 	ret
-; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls bgm_metal_gear and text_box_open with DE 0EC0h and goes to the next step.
-scroll_04_run:
+; AB26h. State 4, he walks in from the top, a line a frame for 80h frames. Then he
+; speaks.
+metal_gear_come:
 	dec (ix+actor.timer)
-	jr z,scroll_04_end
+	jr z,metal_gear_come_over
 	inc (ix+actor.pos_y)
 	ld hl,split_scroll
 	dec (hl)
@@ -1781,14 +1780,15 @@ scroll_04_run:
 	ld a,002h
 	call hmmm
 	ld bc,00501h
-	jr scroll_anim
-scroll_04_end:
+	jr metal_gear_walk
+metal_gear_come_over:
 	call bgm_metal_gear
 	ld de,00ec0h
 	call text_box_open
-	jr scroll_next
-; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls bgm_metal_gear_stomp when bit 0 of the frame is set in step 4 and sfx_metal_gear_step otherwise, then draws 38h rows from scroll_src with hmmm.
-scroll_anim:
+	jr metal_gear_next
+; AB58h. His legs: B frames to a picture, C is 1 forward or -1 back. Every other picture
+; is a step to be heard.
+metal_gear_walk:
 	dec (ix+boss.anim)
 	ret nz
 	ld (ix+boss.anim),b
@@ -1798,25 +1798,25 @@ scroll_anim:
 	ld (ix+actor.frame),a
 	push af
 	rr a
-	jr nc,scroll_anim_draw
+	jr nc,metal_gear_walk_put
 	ld a,(ix+actor.state)
 	cp 004h
-	jr nz,scroll_anim_b6
+	jr nz,metal_gear_walk_step
 	call bgm_metal_gear_stomp
-	jr scroll_anim_draw
-scroll_anim_b6:
+	jr metal_gear_walk_put
+metal_gear_walk_step:
 	call sfx_metal_gear_step
-scroll_anim_draw:
+metal_gear_walk_put:
 	pop af
-; AB7Dh. Draw frame A, 38h rows from scroll_src.
-scroll_draw:
-	ld hl,scroll_src
+; AB7Dh. Picture A of his legs, 28h by 38h dots.
+metal_gear_legs_put:
+	ld hl,metal_gear_legs_src
 	call lookup_word
 	ld d,l
 	ld l,040h
 	ld e,0c8h
 	ld b,038h
-scroll_anim_row:
+metal_gear_legs_row:
 	push hl
 	push de
 	push bc
@@ -1828,14 +1828,15 @@ scroll_anim_row:
 	pop hl
 	inc l
 	inc e
-	djnz scroll_anim_row
+	djnz metal_gear_legs_row
 	ret
-; AB9Dh. Four source words for scroll_anim. The low byte is the source X.
-scroll_src:
+; AB9Dh. Four source words for metal_gear_walk. The low byte is the source X.
+metal_gear_legs_src:
 	defw 06030h,08868h,0b030h,0d868h
-; ABA5h. Step 5. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and snd_stop_sfx and jumps to 08685h.
-scroll_05_end:
-	call run_0a
+; ABA5h. State 5, the talk before the fight. Then the fight starts: he can be hit, and
+; walks down to line A0h.
+metal_gear_talk:
+	call text_step_0a
 	ret nz
 	call text_box_close_0a
 	ld a,(split_scroll)
@@ -1852,24 +1853,24 @@ scroll_05_end:
 	ld (ix+boss.anim),a
 	ld (ix+boss.can_hit),a
 	ld (ix+boss.can_hit),a
-	call clear_busy
+	call metal_gear_free_snake
 	call snd_stop_sfx
 	jp bank_04_05.boss_fight_theme
-; ABD4h. Step 6. Calls scroll_down_2 and returns on carry. Then falls into scroll_06_tail.
-scroll_06_down:
-	call scroll_down_2
+; ABD4h. State 6, he walks down to the line in goal.
+metal_gear_down:
+	call metal_gear_down_2
 	ret c
-; ABD8h. Sets ix+0Eh to 31h, clears ix+0Fh and ix+18h and goes to the next step.
-scroll_06_tail:
+; ABD8h. He is there. He stands for 31h frames and shoots, which is the next state.
+metal_gear_stand:
 	ld (ix+actor.timer),031h
 	xor a
 	ld (ix+metal_gear.goal),a
 	ld (ix+metal_gear.missiles),a
-	jp scroll_next
-; ABE6h. Calls scroll_anim with BC 0201h, adds 2 to ix+3, takes 2 from split_scroll and compares ix+3 with ix+0Fh.
-scroll_down_2:
+	jp metal_gear_next
+; ABE6h. 2 lines down. Carry while he is above the goal.
+metal_gear_down_2:
 	ld bc,00201h
-	call scroll_anim
+	call metal_gear_walk
 	inc (ix+actor.pos_y)
 	inc (ix+actor.pos_y)
 	ld hl,split_scroll
@@ -1878,25 +1879,26 @@ scroll_down_2:
 	ld a,(ix+actor.pos_y)
 	cp (ix+metal_gear.goal)
 	ret
-; ABFEh. Step 8. Calls scroll_up_1 and returns while that is NC, then jumps to scroll_06_tail.
-scroll_08_up:
-	call scroll_up_1
+; ABFEh. State 8, he walks back up to the line in goal.
+metal_gear_up:
+	call metal_gear_up_1
 	ret nc
-	jr scroll_06_tail
-; AC04h. Calls scroll_anim with BC 04FFh, takes 1 from ix+3, adds 1 to split_scroll and compares ix+3 with ix+0Fh.
-scroll_up_1:
+	jr metal_gear_stand
+; AC04h. 1 line up. Carry once he is above the goal.
+metal_gear_up_1:
 	ld bc,004ffh
-	call scroll_anim
+	call metal_gear_walk
 	dec (ix+actor.pos_y)
 	ld hl,split_scroll
 	inc (hl)
 	ld a,(ix+actor.pos_y)
 	cp (ix+metal_gear.goal)
 	ret
-; AC18h. Step 7. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 8th count, unless the player is inside the box around ix+3, it adds 1 to ix+0Fh and calls 09B30h.
-scroll_07_hold:
+; AC18h. State 7, he stands low and fires his gun every 8 frames, but not while Snake
+; is right below him.
+metal_gear_gun:
 	dec (ix+actor.timer)
-	jr z,scroll_turn
+	jr z,metal_gear_turn
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
@@ -1906,13 +1908,13 @@ scroll_07_hold:
 	ld h,a
 	sub 050h
 	cp 020h
-	jr nc,scroll_07_drop
+	jr nc,metal_gear_gun_fire
 	ld a,(ix+actor.pos_y)
 	sub l
 	add a,008h
 	cp 028h
 	ret c
-scroll_07_drop:
+metal_gear_gun_fire:
 	ld a,(ix+metal_gear.goal)
 	inc (ix+metal_gear.goal)
 	add a,a
@@ -1922,12 +1924,13 @@ scroll_07_drop:
 	sub 010h
 	ld h,a
 	jp bank_04_05.metal_gear_fire
-; AC4Bh. Sets ix+11h to 1. From step 7 it takes 1 off ix+0Dh, sets ix+0Fh to 60h plus a random 0 to 1Fh and goes to step 8. Otherwise it adds 1 to ix+0Dh, sets ix+0Fh to B4h minus a random 0 to 1Fh and goes to step 6.
-scroll_turn:
+; AC4Bh. He walks again: up to a line from 60h to 7Fh after the gun, and down to one
+; from 95h to B4h after the missiles.
+metal_gear_turn:
 	ld (ix+boss.anim),001h
 	ld a,(ix+actor.state)
 	cp 007h
-	jr nz,scroll_turn_down
+	jr nz,metal_gear_turn_down
 	ld a,(ix+actor.frame)
 	dec a
 	and 003h
@@ -1938,7 +1941,7 @@ scroll_turn:
 	ld (ix+metal_gear.goal),a
 	ld (ix+actor.state),008h
 	ret
-scroll_turn_down:
+metal_gear_turn_down:
 	ld a,(ix+actor.frame)
 	inc a
 	and 003h
@@ -1950,10 +1953,10 @@ scroll_turn_down:
 	ld (ix+metal_gear.goal),a
 	ld (ix+actor.state),006h
 	ret
-; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at metal_gear_shots, then jumps to sfx_mg_shot. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
-scroll_09_wait:
+; AC88h. State 9, he stands high and launches two missiles, one from each side.
+metal_gear_launch:
 	dec (ix+actor.timer)
-	jr z,scroll_turn
+	jr z,metal_gear_turn
 	ld a,(ix+actor.timer)
 	add a,004h
 	and 00fh
@@ -1964,29 +1967,29 @@ scroll_09_wait:
 	ret nc
 	rra
 	ld a,(ix+actor.pos_y)
-	jr nc,scroll_09_even
+	jr nc,metal_gear_launch_right
 	sub 058h
 	ld e,a
 	ld d,038h
-	jr scroll_obj_place
-scroll_09_even:
+	jr metal_gear_launch_at
+metal_gear_launch_right:
 	sub 048h
 	ld e,a
 	ld d,080h
-scroll_obj_place:
+metal_gear_launch_at:
 	ld hl,metal_gear_shots
 	ld bc,00200h
-scroll_obj_find:
+metal_gear_launch_find:
 	ld a,(hl)
 	and a
-	jr z,scroll_obj_start
+	jr z,metal_gear_launch_go
 	ld a,010h
 	call add_hl_a
 	inc c
 	inc c
-	djnz scroll_obj_find
+	djnz metal_gear_launch_find
 	ret
-scroll_obj_start:
+metal_gear_launch_go:
 	push hl
 	push de
 	push bc
@@ -2007,54 +2010,55 @@ scroll_obj_start:
 	inc l
 	dec a
 	ld a,003h
-	jr z,scroll_obj_pattern
+	jr z,metal_gear_launch_kind
 	inc a
-scroll_obj_pattern:
+metal_gear_launch_kind:
 	ld (hl),a
 	ld a,007h
 	add a,l
 	ld l,a
 	ld (hl),c
 	jp sfx_mg_shot
-; ACEAh. Step 0Ah. Sets busy and ix+0Fh to 88h. ix+3 of 88h goes to step 20h, below 88h to step 0Bh and above to step 0Ch.
-scroll_0a_hold:
+; ACEAh. State 0Ah, he is beaten. He walks to line 88h, from above or below, and state
+; 20h follows.
+metal_gear_last_walk:
 	ld a,001h
 	ld (busy),a
 	ld (ix+metal_gear.goal),088h
 	ld a,(ix+actor.pos_y)
 	cp 088h
-	jr z,scroll_to_20
+	jr z,metal_gear_last_stop
 	ld a,00ch
-	jp c,scroll_next
+	jp c,metal_gear_next
 	ld (ix+actor.state),a
 	ret
-; AD03h. Step 0Bh. Calls scroll_down_2 and returns on carry. Then goes to step 20h.
-scroll_0b_down:
-	call scroll_down_2
+; AD03h. State 0Bh.
+metal_gear_last_down:
+	call metal_gear_down_2
 	ret c
 ; AD07h. Stores 20h in ix+1.
-scroll_to_20:
+metal_gear_last_stop:
 	ld (ix+actor.state),020h
 	ret
-; AD0Ch. Step 0Ch. Calls scroll_up_1 and returns while that is NC, then goes to step 20h.
-scroll_0c_up:
-	call scroll_up_1
+; AD0Ch. State 0Ch.
+metal_gear_last_up:
+	call metal_gear_up_1
 	ret nc
-	jr scroll_to_20
-; AD12h. Calls blast_pos and adds 1 to ix+0Fh. Every 8th count it jumps to sfx_explosion_2.
-blast_step_a:
-	call blast_pos
+	jr metal_gear_last_stop
+; AD12h. The first blasts on Metal Gear, with a sound every 8 frames.
+blast_1_step:
+	call blast_1_put
 	inc (ix+metal_gear.goal)
 	ld a,(ix+metal_gear.goal)
 	and 007h
 	ret nz
 	jp sfx_explosion_2
-; AD21h. Takes ix+0Fh and 0Ch, doubled, as the group in blast_offsets and copies its 4 (Y, X) pairs to DC28h at a stride of 4. Stores the pattern from blast_patterns by ix+0Fh and 3, and 4 more on every other sprite, at DC2Ah. Unpacks blast_colors to DAA0h.
-blast_pos:
+; AD21h. Takes ix+0Fh and 0Ch, doubled, as the group in blast_1_places and copies its 4 (Y, X) pairs to DC28h at a stride of 4. Stores the pattern from blast_1_patterns by ix+0Fh and 3, and 4 more on every other sprite, at DC2Ah. Unpacks blast_1_colors to DAA0h.
+blast_1_put:
 	ld a,(ix+metal_gear.goal)
 	and 00ch
 	add a,a
-	ld hl,blast_offsets
+	ld hl,blast_1_places
 	call add_hl_a
 	ld de,sprite_attr+028h
 	ldi
@@ -2097,11 +2101,11 @@ blast_pos:
 	ldi
 	ld a,(ix+metal_gear.goal)
 	and 003h
-	ld hl,blast_patterns
+	ld hl,blast_1_patterns
 	call add_hl_a
 	ld de,sprite_attr+02ah
 	ld b,004h
-blast_pattern_next:
+blast_1_pattern:
 	ld a,(hl)
 	ld (de),a
 	inc de
@@ -2114,39 +2118,39 @@ blast_pattern_next:
 	inc de
 	inc de
 	inc de
-	djnz blast_pattern_next
+	djnz blast_1_pattern
 	ld hl,sprite_color+0a0h
-	ld de,blast_colors
+	ld de,blast_1_colors
 	jp unpack
-; AD8Eh. Four groups of four (Y, X) pairs. blast_pos copies one group by ix+0Fh and 0Ch.
-blast_offsets:
+; AD8Eh. Four groups of four (Y, X) pairs. blast_1_put copies one group by ix+0Fh and 0Ch.
+blast_1_places:
 	defb 078h,030h,068h,040h,068h,070h,048h,070h
 	defb 078h,040h,058h,040h,078h,070h,060h,070h
 	defb 070h,040h,050h,040h,078h,080h,058h,070h
 	defb 068h,038h,048h,040h,068h,078h,050h,070h
-; ADAEh. Four sprite patterns for blast_pos, 28h to 3Ch.
-blast_patterns:
+; ADAEh. Four sprite patterns for blast_1_put, 28h to 3Ch.
+blast_1_patterns:
 	defb 028h,030h,038h,03ch
 ; ADB2h. Unpack stream for the colour rows at DAA0h.
-blast_colors:
+blast_1_colors:
 	defb 010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,000h
-; ADC3h. Takes bits 2 to 4 of ix+0Fh to pick a word of blast_ring and calls blast_sprites with it. Adds 1 to ix+0Fh and, every 8th count, jumps to sfx_explosion.
-blast_step_b:
+; ADC3h. The larger blasts, one after the other in eight places, with a sound for each.
+blast_2_step:
 	ld a,(ix+metal_gear.goal)
 	rrca
 	rrca
 	and 007h
-	ld hl,blast_ring
+	ld hl,blast_2_places
 	call lookup_word
 	ex de,hl
-	call blast_sprites
+	call blast_2_put
 	ld a,(ix+metal_gear.goal)
 	inc (ix+metal_gear.goal)
 	and 007h
 	jp z,sfx_explosion
 	ret
-; ADE0h. DE is a (dy, dx) offset. Fills DC28h with E0h for 20h bytes. Picks a list from blast_list_ptrs by ix+0Fh and 3. For each entry it stores Y, X and pattern in the sprite table and fills a colour row of 10h bytes at DAA0h.
-blast_sprites:
+; ADE0h. DE is a (dy, dx) offset. Fills DC28h with E0h for 20h bytes. Picks a list from blast_2_frames by ix+0Fh and 3. For each entry it stores Y, X and pattern in the sprite table and fills a colour row of 10h bytes at DAA0h.
+blast_2_put:
 	push de
 	ld hl,sprite_attr+028h
 	ld bc,0001fh
@@ -2155,7 +2159,7 @@ blast_sprites:
 	pop de
 	ld a,(ix+metal_gear.goal)
 	and 003h
-	ld hl,blast_list_ptrs
+	ld hl,blast_2_frames
 	call lookup_word
 	ld b,(hl)
 	inc hl
@@ -2163,7 +2167,7 @@ blast_sprites:
 	ld hl,sprite_attr+028h
 	ld de,sprite_color+0a0h
 	exx
-blast_sprite_next:
+blast_2_put_next:
 	ld a,(hl)
 	add a,e
 	exx
@@ -2195,31 +2199,32 @@ blast_sprite_next:
 	inc de
 	exx
 	inc hl
-	djnz blast_sprite_next
+	djnz blast_2_put_next
 	ret
-; AE28h. Four lists for blast_sprites, picked by ix+0Fh and 3.
-blast_list_ptrs:
-	defw blast_list_0,blast_list_1,blast_list_2,blast_list_3
+; AE28h. Four lists for blast_2_put, picked by ix+0Fh and 3.
+blast_2_frames:
+	defw blast_2_frame_0,blast_2_frame_1,blast_2_frame_2,blast_2_frame_3
 ; AE30h. Count, then (dy, dx, pattern, colour) entries.
-blast_list_0:
+blast_2_frame_0:
 	defb 003h,008h,009h,080h,007h,008h,009h,07ch,00ah,008h,000h,078h,00ah
 ; AE3Dh. Count, then (dy, dx, pattern, colour) entries.
-blast_list_1:
+blast_2_frame_1:
 	defb 007h,009h,010h,09ch,007h,010h,002h,098h,007h,003h,006h,094h,007h,010h,010h,090h
 	defb 00ah,010h,000h,08ch,00ah,000h,010h,088h,00ah,000h,000h,084h,00ah
 ; AE5Ah. Count, then (dy, dx, pattern, colour) entries.
-blast_list_2:
+blast_2_frame_2:
 	defb 007h,000h,008h,0b8h,00ah,010h,010h,0b4h,00ah,010h,000h,0b0h,00ah,010h,010h,0ach
 	defb 003h,010h,000h,0a8h,003h,000h,010h,0a4h,003h,000h,000h,0a0h,003h
 ; AE77h. Count, then (dy, dx, pattern, colour) entries.
-blast_list_3:
+blast_2_frame_3:
 	defb 005h,009h,004h,0cch,00ah,004h,00ch,0c8h,00ah,00bh,010h,0c4h,003h,000h,008h,0c0h
 	defb 003h,00ah,003h,0bch,003h
-; AE8Ch. Eight (dy, dx) offset words for blast_step_b, picked by bits 2 to 4 of ix+0Fh.
-blast_ring:
+; AE8Ch. Eight (dy, dx) offset words for blast_2_step, picked by bits 2 to 4 of ix+0Fh.
+blast_2_places:
 	defw 06828h,02800h,05800h,04020h,05048h,03018h,05820h,04030h
-; AE9Ch. Walks 44h positions from (80h, 30h), stepped by ix+0Eh divided by 2 times 11 modulo 60h, and clears a 2 by 2 block with hmmv on each.
-blast_wipe:
+; AE9Ch. His picture goes in small squares: 44h of them each time, in other places as
+; the timer runs down.
+metal_gear_wipe:
 	ld hl,03080h
 	ld c,(ix+actor.timer)
 	srl c
@@ -2280,7 +2285,7 @@ weapon_menu_setup:
 	call scroll_zero
 	ld bc,00f07h
 	call WRTVDP
-	call colors_0a
+	call map_colors_set_0a
 	call clear_sprites
 	call clear_sat
 	call weapon_menu_reset
@@ -2314,7 +2319,7 @@ equip_menu_open:
 	call scroll_zero
 	ld bc,00f07h
 	call WRTVDP
-	call colors_0a
+	call map_colors_set_0a
 	call clear_sprites
 	call clear_sat
 	call equip_menu_reset
@@ -2332,16 +2337,16 @@ equip_menu_open:
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
-; AF88h. Draws the weapon menu: menu_clear, weapon_frame_draw, cursor_draw_weapon, weapon_items_draw, caption_frame_draw, extra_box_draw and weapon_hud_draw, then jumps to extra_icon_draw.
+; AF88h. Draws the weapon menu: menu_clear, weapon_frame_draw, cursor_draw_weapon, weapon_items_draw, caption_frame_draw, suppressor_box_draw and weapon_hud_draw, then jumps to suppressor_icon_draw.
 weapon_menu_draw:
 	call menu_clear
 	call weapon_frame_draw
 	call cursor_draw_weapon
 	call weapon_items_draw
 	call caption_frame_draw
-	call extra_box_draw
+	call suppressor_box_draw
 	call weapon_hud_draw
-	jp extra_icon_draw
+	jp suppressor_icon_draw
 ; AFA0h. Draws the equipment menu: menu_clear, equip_frame_draw, cursor_draw_equip, equip_items_draw and caption_frame_draw, then jumps to equip_hud_draw.
 equip_menu_draw:
 	call menu_clear
@@ -2357,7 +2362,7 @@ weapon_menu_reset:
 	ld bc,0000bh
 	ldir
 	ld hl,weapon_cursor
-	jr menu_reset_tail
+	jr menu_reset_cursor
 ; AFC2h. Initial menu_block for weapon_menu_reset.
 weapon_menu_init:
 	defb 000h,001h,000h,000h,000h,000h,000h,000h,000h,000h,000h
@@ -2369,7 +2374,7 @@ equip_menu_reset:
 	ldir
 	ld hl,equip_cursor
 ; AFDBh. Copies two bytes from HL to menu_row and menu_col, then clears 40h bytes at owned_list.
-menu_reset_tail:
+menu_reset_cursor:
 	ld de,menu_row
 	ldi
 	ldi
@@ -2459,22 +2464,22 @@ equip_item_draw:
 	pop de
 	ld hl,menu_pos_snake_egg
 	ld a,(menu_id)
-	cp 00eh
-	jr z,item_pos_store
+	cp equip_snake_egg
+	jr z,ration_pos_store
 	ld hl,menu_pos_ration1
-	cp 020h
-	jr z,item_pos_store
+	cp equip_ration1
+	jr z,ration_pos_store
 	ld hl,menu_pos_ration2
-	cp 021h
-	jr z,item_pos_store
+	cp equip_ration2
+	jr z,ration_pos_store
 	ld hl,menu_pos_ration3
-	cp 022h
+	cp equip_ration3
 	ret nz
-item_pos_store:
+ration_pos_store:
 	ld (hl),e
 	inc hl
 	ld (hl),d
-item_pos_done:
+ration_pos_done:
 	ret
 ; B099h. Stores menu_id in owned_list at slot menu_cells.
 owned_add:
@@ -2529,21 +2534,21 @@ icon_copy:
 ; B0DCh. Copies the icon for menu_id. The snake egg, the owl egg and the brooch take the source from snake_egg_state, owl_egg_state and brooch_frame. Any other id uses equip_icon_word.
 equip_icon_draw:
 	ld a,(menu_id)
-	cp 00eh
-	jr z,icon_0e
-	cp 00fh
-	jr z,icon_0f
-	cp 010h
-	jr z,icon_10
+	cp equip_snake_egg
+	jr z,snake_egg_icon
+	cp equip_owl_egg
+	jr z,owl_egg_icon
+	cp equip_brooch
+	jr z,brooch_icon
 	call equip_icon_word
 icon_copy_16:
 	ld bc,01010h
 	jp hmmm_page3
-icon_0e:
-	call icon_0e_source
+snake_egg_icon:
+	call snake_egg_icon_src
 	jr icon_copy_16
 ; B0F9h. HL is the icon source: B090h for snake_egg_state of 0 or 1, C090h for 2, D090h for 3 or more.
-icon_0e_source:
+snake_egg_icon_src:
 	ld hl,0b090h
 	ld a,(snake_egg_state)
 	or a
@@ -2556,26 +2561,26 @@ icon_0e_source:
 	dec a
 	ld h,0d0h
 	ret
-icon_0f:
-	call icon_0f_source
+owl_egg_icon:
+	call owl_egg_icon_src
 	jr icon_copy_16
-; B110h. Returns the word at icon_0f_table indexed by owl_egg_state.
-icon_0f_source:
+; B110h. Returns the word at owl_egg_icon_places indexed by owl_egg_state.
+owl_egg_icon_src:
 	ld a,(owl_egg_state)
-	ld hl,icon_0f_table
+	ld hl,owl_egg_icon_places
 	jp lookup_word
 ; B119h. Icon sources (X, Y) for the owl egg.
-icon_0f_table:
+owl_egg_icon_places:
 	defw 0b090h,0b090h,0c090h,0d090h,0b0a0h,0c0a0h
-icon_10:
+brooch_icon:
 	ld a,(brooch_frame)
-	ld hl,icon_10_table
+	ld hl,brooch_icon_places
 	call lookup_word
 	jr icon_copy_16
 ; B130h. Icon sources (X, Y), indexed by brooch_frame.
 ; 0 is (10h, A0h), the freezer key. 1 and 3 are (F0h, 90h), the shape
 ; in between. 2 is (E0h, 90h), the brooch. 4 is (00h, A0h), the sauna key.
-icon_10_table:
+brooch_icon_places:
 	defw 010a0h,0f090h,0e090h,0f090h,000a0h
 ; B13Ah. Fills the caption frame with 99h, then outlines it in color 7: (6, 8Eh), B4h by 2Ch.
 caption_frame_draw:
@@ -2583,19 +2588,19 @@ caption_frame_draw:
 	ld hl,0068eh
 	ld de,0b42ch
 	jr frame_rect
-; B145h. Outlines the box at (88h, 6Ah), 30h by 20h, in color 7.
-extra_box_draw:
+; B145h. The box for the suppressor in the weapon menu.
+suppressor_box_draw:
 	ld hl,0886ah
 	ld de,03020h
 frame_rect:
 	ld c,007h
 	jp rect_page
-; B150h. Returns when suppressor is clear. Otherwise copies the 16 by 16 icon at (E0h, 80h) on page 3 to (98h, 72h), inside extra_box_draw.
-extra_icon_draw:
+; B150h. The suppressor in it, if Snake has it.
+suppressor_icon_draw:
 	ld a,(suppressor)
 	or a
 	ret z
-	ld hl,pos_log
+	ld hl,0e080h
 	ld de,09872h
 	ld bc,01010h
 	jp hmmm_page3
@@ -2621,7 +2626,7 @@ loose_snake_gfx:
 	ld a,(loose_snake_step)
 	and a
 	ret z
-	jp rev_pair
+	jp loose_snake_sprites_load
 ; B185h. Per frame while the weapon menu is open: flip_sat_0a, discard_marks_weapon, weapon_menu_input, then upload_sat.
 weapon_menu_tick:
 	call flip_sat_0a
@@ -2648,25 +2653,25 @@ weapon_menu_input:
 	ld (menu_item),a
 	call weapon_count_show
 	jp weapon_caption
-; B1C2h. Runs discard_weapon. Trigger A on item 7 flips item7_option, moves the marker and plays sfx_cursor.
+; B1C2h. Runs discard_weapon. Trigger A on item 7 flips plastic_option, moves the marker and plays sfx_cursor.
 weapon_menu_idle:
 	call discard_weapon
 	ld a,(menu_item)
-	cp 007h
+	cp weapon_plastic
 	ret nz
 	ld a,(input_edge)
 	and 010h
 	ret z
-	ld a,(item7_option)
+	ld a,(plastic_option)
 	xor 001h
-	ld (item7_option),a
-	call option_marker_draw
+	ld (plastic_option),a
+	call plastic_marker_draw
 	jp sfx_cursor
 ; B1DFh. Per frame while the equipment menu is open: flip_sat_0a, clear_anthem_done_0a when menu_item is not 0Dh and anthem_hold is set, discard_marks_equip, equip_menu_input, loose_snake_tick while menu_done is 0, then upload_sat.
 equip_menu_tick:
 	call flip_sat_0a
 	ld a,(menu_item)
-	cp 00dh
+	cp equip_tape
 	jr z,equip_menu_marks
 	ld a,(anthem_hold)
 	or a
@@ -2708,17 +2713,17 @@ equip_menu_idle:
 	and 010h
 	ret z
 	ld a,(menu_item)
-	cp 00ch
+	cp equip_medicine
 	jp z,medicine_use
 	ld hl,rec_ration1
 	ld a,(menu_item)
-	cp 020h
+	cp equip_ration1
 	jr z,heal_use
 	ld hl,rec_ration2
-	cp 021h
+	cp equip_ration2
 	jr z,heal_use
 	ld hl,rec_ration3
-	cp 022h
+	cp equip_ration3
 	ret nz
 ; B25Dh. HL is the record of a ration. Refused at use_refused when it is frozen or his
 ; health is full. Otherwise one is eaten, the last one also leaves the menu, and his
@@ -2747,7 +2752,7 @@ heal_use:
 	call c,item_exhausted
 	ld a,(player_health_max)
 	ld (player_health),a
-	call bar_0a
+	call life_bar_draw_0a
 	jp sfx_recover
 ; B28Eh. Returns when discard_mode is set. Otherwise plays sfx_refuse.
 use_refused:
@@ -2972,7 +2977,7 @@ weapon_count_show:
 equip_count_show:
 	ld de,0e0b8h
 	ld a,(menu_item)
-	cp 020h
+	cp equip_ration1
 	jp c,count_clear
 	cp 023h
 	jp nc,count_clear
@@ -3026,16 +3031,16 @@ cell_pos_y_loop:
 	jr nz,cell_pos_y_loop
 	ld e,a
 	ret
-; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with sfx_refuse. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and load_handler, copies item7_option to plastic_timer, runs weapon_apply and closes the menu.
+; B44Dh. An F1 to F5 edge in the weapon menu. Reads the item under the cursor. The three weapon vetoes can refuse it with sfx_refuse. Otherwise it saves the cursor, stores the item in equipped_weapon, calls save_held and state_restore_menu, copies plastic_option to plastic_timer, runs weapon_apply and closes the menu.
 weapon_confirm:
 	ld c,007h
 	call item_at_cursor
 	ld (menu_item),a
 	call weapon_veto
 	jp c,sfx_refuse
-	call weapon_veto_active
+	call weapon_veto_covers
 	jp c,sfx_refuse
-	call weapon_veto_state
+	call weapon_veto_low
 	jp c,sfx_refuse
 	ld de,weapon_cursor
 	ld hl,menu_row
@@ -3044,8 +3049,8 @@ weapon_confirm:
 	ld de,equipped_weapon
 	call item_store
 	call save_held
-	call load_handler
-	ld a,(item7_option)
+	call state_restore_menu
+	ld a,(plastic_option)
 	ld (plastic_timer),a
 	call weapon_apply
 	ld a,(equipped_weapon)
@@ -3061,35 +3066,41 @@ jt_weapon_gfx:
 	defw grenade_sprites_load,mouse_sprites_load,lighter_sprites_load,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, act_span or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, b3_arrival refuses 4 and up, in_truck refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with bosses+020h+actor.state 0Dh refuses 9.
+; B4B1h. Carry refuses the weapon in menu_item. The first case that fits decides:
+; while the pack burns no camouflage mat, under a bench or in a car no gas and no
+; Stinger, in the jungle nothing that is laid down (plastic explosive, mine, mat),
+; before Metal Gear nothing after the grenade in the list, in a truck and in the
+; hamsters' room no Stinger, in water or swamp no grenade, no Stinger, and nothing
+; from the plastic explosive on, and no mat while Pettrovich (state 0Dh of the actor
+; at bosses+20h) is on prison B1 screen 5.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
-	jr nz,veto_9
+	jr nz,veto_camo
 	ld a,(player_state)
 	cp act_span
-	jr z,veto_a_5
+	jr z,veto_gas_stinger
 	ld a,(in_jungle)
 	or a
-	jr nz,veto_7_to_9
+	jr nz,veto_laid
 	ld a,(b3_arrival)
 	or a
-	jp nz,veto_from_4
+	jp nz,veto_metal_gear
 	ld a,(in_car)
 	or a
-	jr nz,veto_a_5
+	jr nz,veto_gas_stinger
 	ld a,(in_truck)
 	or a
-	jr nz,veto_5_near
+	jr nz,veto_stinger_only
 	ld a,(tile_kind)
 	and a
-	jr nz,veto_tile
+	jr nz,veto_in_water
 	ld a,(on_swamp)
 	and a
-	jr nz,veto_tile
+	jr nz,veto_in_water
 	ld a,(gfx_id)
 	cp 039h
-	jr z,veto_5
+	jr z,veto_stinger
 	ld a,(pager_index)
 	cp 013h
 	jr nz,veto_allow
@@ -3098,104 +3109,104 @@ weapon_veto:
 	jr nz,veto_allow
 	ld a,(bosses+020h+actor.state)
 	cp 00dh
-	jr z,veto_9
+	jr z,veto_camo
 veto_allow:
 	and a
 	ret
-; B501h. Carry set when equipped_item is 0Ah or 0Bh and menu_item is 5.
-weapon_veto_active:
+; B501h. No Stinger in the box or under the bucket.
+weapon_veto_covers:
 	ld a,(equipped_item)
 	cp equip_box
-	jr z,veto_5
+	jr z,veto_stinger
 	cp equip_bucket
-	jr z,veto_5
+	jr z,veto_stinger
 	and a
 	ret
-veto_5:
+veto_stinger:
 	ld a,(menu_item)
-	cp 005h
+	cp weapon_stinger
 	jr nz,veto_allow
 	scf
 	ret
-veto_9:
+veto_camo:
 	ld a,(menu_item)
-	cp 009h
+	cp weapon_camo
 	jr nz,veto_allow
 	scf
 	ret
-veto_a_5:
+veto_gas_stinger:
 	ld a,(menu_item)
-	cp 00ah
+	cp weapon_gas
 	jr z,veto_refuse
-veto_5_near:
+veto_stinger_only:
 	ld a,(menu_item)
-	cp 005h
+	cp weapon_stinger
 	jr z,veto_refuse
 	and a
 	ret
-veto_7_to_9:
+veto_laid:
 	ld a,(menu_item)
-	cp 007h
-	jr c,veto_allow_b
-	cp 00ah
-	jr nc,veto_allow_b
+	cp weapon_plastic
+	jr c,veto_allow_near
+	cp weapon_gas
+	jr nc,veto_allow_near
 	ret
-veto_tile:
+veto_in_water:
 	ld a,(menu_item)
-	cp 003h
+	cp weapon_grenade
 	jr z,veto_refuse
-	cp 005h
+	cp weapon_stinger
 	jr z,veto_refuse
-	cp 007h
+	cp weapon_plastic
 	jr nc,veto_refuse
-veto_allow_b:
+veto_allow_near:
 	and a
 	ret
 veto_refuse:
 	scf
 	ret
-veto_from_4:
+veto_metal_gear:
 	ld a,(menu_item)
 	cp 004h
-	jr c,veto_allow_b
+	jr c,veto_allow_near
 	scf
 	ret
-; B558h. Carry set when menu_item is 5 and crouched is set, player_state is act_crouch or 0Bh, or op_id is 4.
-weapon_veto_state:
+; B558h. No Stinger crouched, under a bench, or while op_id is 4.
+weapon_veto_low:
 	ld a,(crouched)
 	or a
-	jr nz,state_veto_5
+	jr nz,veto_stinger_low
 	ld a,(player_state)
 	cp act_crouch
-	jr z,state_veto_5
+	jr z,veto_stinger_low
 	cp act_span
-	jr z,state_veto_5
+	jr z,veto_stinger_low
 	ld a,(op_id)
 	cp 004h
-	jr z,state_veto_5
-state_allow:
+	jr z,veto_stinger_low
+veto_low_allow:
 	and a
 	ret
-state_veto_5:
+veto_stinger_low:
 	ld a,(menu_item)
-	cp 005h
-	jr nz,state_allow
+	cp weapon_stinger
+	jr nz,veto_low_allow
 	scf
 	ret
-; B57Bh. An F1 to F5 edge in the equipment menu. Same steps as weapon_confirm with the five equipment vetoes and equipped_item as the target, then active_1_gfx, meters_set, shot_sprites_load_0a unless equipped_weapon is 0Ch, and menu_close.
+; B57Bh. An F1 to F5 edge in the equipment menu. Same steps as weapon_confirm with the five equipment vetoes and equipped_item as the target, then equip_gfx_load, meters_set, shot_sprites_load_0a unless equipped_weapon is 0Ch, and menu_close.
 equip_confirm:
 	ld c,007h
 	call item_at_cursor
 	ld (menu_item),a
 	call equip_veto
 	jp c,sfx_refuse
-	call equip_veto_held
+	call equip_veto_stinger
 	jp c,sfx_refuse
-	call equip_veto_room
+	call binoculars_veto_place
 	jp c,sfx_refuse
-	call equip_veto_item2
+	call binoculars_veto_toilet
 	jp c,sfx_refuse
-	call equip_veto_flag
+	call equip_veto_bridge
 	jp c,sfx_refuse
 	ld de,equip_cursor
 	ld hl,menu_row
@@ -3203,68 +3214,71 @@ equip_confirm:
 	ldi
 	ld de,equipped_item
 	call item_store
-	call load_handler
-	call active_1_gfx
+	call state_restore_menu
+	call equip_gfx_load
 	call meters_set
 	ld a,(equipped_weapon)
 	cp weapon_lighter
 	call nz,shot_sprites_load_0a
 	ld a,(equipped_item)
 	jp menu_close
-; B5C8h. Returns when player_state is act_span. Otherwise jumps to state_restore.
-load_handler:
+; B5C8h. Back to the state that goes with what he holds, but not under a bench or in a
+; duct.
+state_restore_menu:
 	ld a,(player_state)
 	cp act_span
 	ret z
 	jp state_restore
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, act_span, in_duct, in_car, in_truck, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
+; B5D1h. Carry refuses the item in menu_item. The glider goes only at its terrace, and
+; the tape has rules of its own. For the rest the first case that fits decides, and
+; jumps to one of the refuse_* tests below.
 equip_veto:
 	ld a,(menu_item)
-	cp 009h
-	jp z,veto_9_room
-	cp 00dh
-	jp z,veto_0d
+	cp equip_glider
+	jp z,glider_veto
+	cp equip_tape
+	jp z,tape_veto
 	ld a,(gfx_id)
 	cp 039h
-	jr nz,equip_veto_free
+	jr nz,equip_veto_state
 	ld a,(screen_id)
 	or a
-	jp z,refuse_2
-	jp refuse_2_a_b
-equip_veto_free:
+	jp z,refuse_binoculars
+	jp refuse_binoculars_covers
+equip_veto_state:
 	ld a,(discard_mode)
 	or a
-	jp nz,refuse_1_c_2_a_b
+	jp nz,refuse_burning
 	ld a,(player_state)
 	cp act_span
-	jr z,refuse_2_1_a_b
+	jr z,refuse_under
 	ld a,(in_duct)
 	or a
-	jr nz,refuse_d_2_1_a_b
+	jr nz,refuse_in_duct
 	ld a,(in_car)
 	or a
-	jp nz,refuse_2
+	jp nz,refuse_binoculars
 	ld a,(in_truck)
 	or a
-	jp nz,refuse_2
+	jp nz,refuse_binoculars
 	ld a,(in_jungle)
 	or a
-	jr nz,refuse_a_b
+	jr nz,refuse_covers
 	ld a,(tile_kind)
 	and a
-	jr nz,refuse_1_a_b
+	jr nz,refuse_in_water
 	ld a,(on_swamp)
 	and a
-	jr nz,refuse_1_a_b
+	jr nz,refuse_in_water
 	ld a,(pager_index)
 	cp 012h
-	jr z,refuse_1_2
+	jr z,refuse_prison_b3
 	cp 007h
-	jr nz,equip_veto_pager13
+	jr nz,equip_veto_petro
 	ld a,(story_flags+(story_forest_crossed>>3))
 	bit 7-(story_forest_crossed&7),a
-	jr z,refuse_2
-equip_veto_pager13:
+	jr z,refuse_binoculars
+equip_veto_petro:
 	cp 013h
 	jr nz,equip_allow
 	ld a,(screen_id)
@@ -3272,74 +3286,74 @@ equip_veto_pager13:
 	jr nz,equip_allow
 	ld a,(bosses+020h+actor.state)
 	cp 00dh
-	jr z,refuse_a_b
+	jr z,refuse_covers
 equip_allow:
 	and a
 	ret
-; B649h. Carry set when the stinger is held and menu_item is 2, 0Ah or 0Bh.
-equip_veto_held:
+; B649h. With the Stinger in hand: no binoculars, box, or bucket.
+equip_veto_stinger:
 	ld a,(equipped_weapon)
 	cp weapon_stinger
 	jr nz,equip_allow
 	ld a,(menu_item)
-	cp 002h
+	cp equip_binoculars
 	jr z,refuse
-	cp 00ah
+	cp equip_box
 	jr z,refuse
-	cp 00bh
+	cp equip_bucket
 	jr z,refuse
 	and a
 	ret
-refuse_d_2_1_a_b:
+refuse_in_duct:
 	ld a,(menu_item)
-	cp 00dh
+	cp equip_tape
 	jr z,refuse
-refuse_2_1_a_b:
+refuse_under:
 	ld a,(menu_item)
-	cp 002h
+	cp equip_binoculars
 	jr z,refuse
-refuse_1_a_b:
+refuse_in_water:
 	ld a,(menu_item)
 	dec a
 	jr z,refuse
-refuse_a_b:
+refuse_covers:
 	ld a,(menu_item)
-	cp 00ah
+	cp equip_box
 	jr z,refuse
-	cp 00bh
+	cp equip_bucket
 	jr z,refuse
 	and a
 	ret
-refuse_1_c_2_a_b:
+refuse_burning:
 	ld a,(menu_item)
-	cp 001h
+	cp equip_cigarettes
 	jr z,refuse
-	cp 00ch
+	cp equip_medicine
 	jr z,refuse
-refuse_2_a_b:
+refuse_binoculars_covers:
 	ld a,(menu_item)
-	cp 002h
+	cp equip_binoculars
 	jr z,refuse
-	cp 00ah
+	cp equip_box
 	jr z,refuse
-	cp 00bh
+	cp equip_bucket
 	jr z,refuse
 	and a
 	ret
-refuse_1_2:
+refuse_prison_b3:
 	ld a,(menu_item)
 	dec a
 	jr z,refuse
-refuse_2:
+refuse_binoculars:
 	ld a,(menu_item)
-	cp 002h
+	cp equip_binoculars
 	jr z,refuse
 	and a
 	ret
 refuse:
 	scf
 	ret
-veto_9_room:
+glider_veto:
 	ld a,(pager_index)
 	cp 00dh
 	jr nz,refuse
@@ -3349,12 +3363,13 @@ veto_9_room:
 allow:
 	and a
 	ret
-; B6BFh. Item 0Dh. Refused when in_duct is set, when item_0d_veto refuses, or when tape_uses has reached 0Ah. Otherwise it counts tape_uses up, clears tape_step and sets tape_on.
-veto_0d:
+; B6BFh. The cassette tape: not in a duct, not where tape_veto_place says, and not
+; after ten times. Otherwise it plays, and tape_uses counts it.
+tape_veto:
 	ld a,(in_duct)
 	or a
 	jr nz,refuse
-	call item_0d_veto
+	call tape_veto_place
 	ret c
 	ld a,(tape_uses)
 	cp 00ah
@@ -3367,8 +3382,10 @@ veto_0d:
 	ld (tape_on),a
 	and a
 	ret
-; B6DFh. Carry set refuses item 0Dh here. tape_on, ultrabox_step, gfx_id 29h or 2, Prison B3, Prison B1, and Tower floor 30 refuse it. Zanzibar 3F, the Zanzibar rear, and the Tower rear refuse it on some screens.
-item_0d_veto:
+; B6DFh. No tape while it plays, in the talk with Ultrabox, in rooms 29h and 2, in
+; prison B3 and B1, on tower floor 30, on Zanzibar 3F screen 6, on Zanzibar's rear
+; from screen 10h to 13h, and on the tower's rear on screens 0Bh, 0Ch, 10h and 11h.
+tape_veto_place:
 	ld a,(tape_on)
 	or a
 	jr nz,refuse
@@ -3388,26 +3405,26 @@ item_0d_veto:
 	cp zone_tower_floor_30
 	jr z,refuse
 	cp zone_zanzibar_3f
-	jr z,veto_zanzibar_3f
+	jr z,tape_veto_3f
 	cp zone_zanzibar_rear
-	jr z,veto_zanzibar_rear
+	jr z,tape_veto_rear
 	cp zone_tower_rear
-	jr z,veto_tower_rear
+	jr z,tape_veto_tower_rear
 	and a
 	ret
-veto_zanzibar_3f:
+tape_veto_3f:
 	ld a,(screen_id)
 	cp 006h
 	jr z,refuse
 	and a
 	ret
-veto_zanzibar_rear:
+tape_veto_rear:
 	ld a,(screen_id)
 	cp 010h
 	jr c,allow
 	cp 014h
 	ret
-veto_tower_rear:
+tape_veto_tower_rear:
 	ld a,(screen_id)
 	cp 00bh
 	jr c,allow
@@ -3417,9 +3434,10 @@ veto_tower_rear:
 	jr c,allow
 	cp 012h
 	ret
-; B737h. Applies to item 2 only. Calls bank_04_05.no_hunters_here with bank 04 paged, and carry from it refuses. Tower floor 30 then refuses screens below 4 and the Tower roof refuses screen 0.
-equip_veto_room:
-	call refuse_2
+; B737h. No binoculars while hunters are about (no_hunters_here), on tower floor 30
+; before screen 4, and on the first screen of the tower roof.
+binoculars_veto_place:
+	call refuse_binoculars
 	ret nc
 	call page_8000_04
 	call bank_04_05.no_hunters_here
@@ -3428,20 +3446,20 @@ equip_veto_room:
 	ld b,004h
 	ld a,(pager_index)
 	cp zone_tower_floor_30
-	jr z,veto_room_screen
+	jr z,binoculars_veto_screen
 	ld b,001h
 	cp zone_tower_roof
-	jr z,veto_room_screen
+	jr z,binoculars_veto_screen
 	and a
 	ret
-veto_room_screen:
+binoculars_veto_screen:
 	ld a,(screen_id)
 	cp b
 	ret
-; B75Bh. Carry set for item 2 when gfx_id is 18h and screen_id is not 0.
-equip_veto_item2:
+; B75Bh. No binoculars in room 18h, the toilet, beyond its first screen.
+binoculars_veto_toilet:
 	ld a,(menu_item)
-	cp 002h
+	cp equip_binoculars
 	jr nz,allow_b
 	ld a,(gfx_id)
 	cp 018h
@@ -3455,8 +3473,8 @@ refuse_b:
 allow_b:
 	and a
 	ret
-; B773h. When story_bridge_reached is set and story_natasha_dead is clear, the binoculars and the cassette tape are refused.
-equip_veto_flag:
+; B773h. On the way to Natasha at the bridge, no binoculars and no tape.
+equip_veto_bridge:
 	ld a,(story_flags+(story_bridge_reached>>3))
 	bit 7-(story_bridge_reached&7),a
 	jr z,allow_b
@@ -3465,41 +3483,43 @@ equip_veto_flag:
 	ccf
 	ret nc
 	ld a,(menu_item)
-	cp 002h
+	cp equip_binoculars
 	jr z,refuse_b
-	cp 00dh
+	cp equip_tape
 	jr z,refuse_b
 	and a
 	ret
-; B78Dh. The gas mask goes to meters_item4 and the oxygen tank to meters_item7. Any other id converts player_oxygen_max with meter_to_20 and redraws it when gas_room_on is clear (meter_c4 on pager 6), then does the same for the meter at gas_left_max when tile_kind is below 2 (meter_54 off pager 6).
+; B78Dh. The gauges after a change of equipment. The gas mask makes the gas gauge twice
+; as wide, and the oxygen tank the oxygen gauge.
 meters_set:
 	ld a,(equipped_item)
 	cp equip_mask
-	jp z,meters_item4
+	jp z,meters_mask
 	cp equip_oxygen
-	jr z,meters_item7
+	jr z,meters_tank
 	ld hl,player_oxygen_max
-	call meter_to_20
+	call gauge_halve
 	ld a,(gas_room_on)
 	or a
-	jr nz,meters_second
-	call meter_redraw
+	jr nz,meters_set_gas
+	call gauge_redraw
 	ld a,(pager_index)
 	cp 006h
-	call z,meter_c4
-meters_second:
+	call z,oxygen_gauge_draw
+meters_set_gas:
 	ld hl,gas_left_max
-	call meter_to_20
+	call gauge_halve
 	ld a,(tile_kind)
 	cp 002h
 	ret nc
-	call meter_redraw
+	call gauge_redraw
 	ld a,(pager_index)
 	cp 006h
-	jp nz,meter_54
+	jp nz,gas_gauge_draw
 	ret
-; B7C8h. Returns when the type byte at HL is 20h. Otherwise stores 20h there and halves the next byte in steps of 2, to at least 2.
-meter_to_20:
+; B7C8h. The gauge at HL goes back to 20h, if it was wider, and what is left in it is
+; halved, to no less than 2.
+gauge_halve:
 	ld a,(hl)
 	cp 020h
 	ret z
@@ -3511,34 +3531,34 @@ meter_to_20:
 	rra
 	and 07eh
 	or a
-	jr nz,meter_store
+	jr nz,gauge_halve_put
 	ld a,002h
-meter_store:
+gauge_halve_put:
 	ld (hl),a
 	ret
-; B7DDh. Calls clear_80c0 and meter_frame, then rect_87 with A 20h.
-meter_redraw:
-	call clear_80c0
-	call meter_frame
+; B7DDh. Calls gauge_clear and gauge_frame, then gauge_box_draw with A 20h.
+gauge_redraw:
+	call gauge_clear
+	call gauge_frame
 	ld a,020h
-	jp rect_87
+	jp gauge_box_draw
 ; B7E8h. Pager 6 jumps to oxygen_frame_draw_0a. Any other pager jumps to gas_frame_draw_0a.
-meter_frame:
+gauge_frame:
 	ld a,(pager_index)
 	cp 006h
 	jp nz,gas_frame_draw_0a
 	jp oxygen_frame_draw_0a
-meters_item7:
+meters_tank:
 	ld a,(tile_kind)
 	cp 002h
-	jr c,meters_item7_a
+	jr c,meters_tank_dry
 	ld hl,player_oxygen_max
-	call meter_to_40
-	call clear_80c0
+	call gauge_double
+	call gauge_clear
 	call oxygen_frame_draw_0a
-	call rect_87_c4
-	jp meter_c4
-meters_item7_a:
+	call oxygen_gauge_box
+	jp oxygen_gauge_draw
+meters_tank_dry:
 	ld a,040h
 	ld hl,player_oxygen_max
 	ld (hl),a
@@ -3547,18 +3567,18 @@ meters_item7_a:
 	ld hl,gas_left_max
 	ld a,(gas_room_on)
 	or a
-	jr nz,meters_item7_b
+	jr nz,meters_tank_gas
 	ld a,020h
 	ld (hl),a
 	inc hl
 	ld (hl),a
 	ret
-meters_item7_b:
-	call meter_to_20
-	call meter_redraw
-	jp meter_54
-; B82Ch. Returns when the type byte at HL is 40h. Otherwise stores 40h there and doubles the next byte, clearing bit 0.
-meter_to_40:
+meters_tank_gas:
+	call gauge_halve
+	call gauge_redraw
+	jp gas_gauge_draw
+; B82Ch. The gauge at HL becomes 40h wide, and what is left in it doubles.
+gauge_double:
 	ld a,(hl)
 	cp 040h
 	ret z
@@ -3569,17 +3589,17 @@ meter_to_40:
 	and 0feh
 	ld (hl),a
 	ret
-meters_item4:
+meters_mask:
 	ld a,(gas_room_on)
 	or a
-	jr z,meters_item4_a
+	jr z,meters_mask_no_gas
 	ld hl,gas_left_max
-	call meter_to_40
-	call clear_80c0
+	call gauge_double
+	call gauge_clear
 	call gas_frame_draw_0a
-	call rect_87_54
-	jp meter_54
-meters_item4_a:
+	call gas_gauge_box
+	jp gas_gauge_draw
+meters_mask_no_gas:
 	ld a,040h
 	ld hl,gas_left_max
 	ld (hl),a
@@ -3588,18 +3608,18 @@ meters_item4_a:
 	ld hl,player_oxygen_max
 	ld a,(tile_kind)
 	cp 002h
-	jr nc,meters_item4_b
+	jr nc,meters_mask_water
 	ld a,020h
 	ld (hl),a
 	inc hl
 	ld (hl),a
 	ret
-meters_item4_b:
-	call meter_to_20
-	call meter_redraw
-	jp meter_c4
-; B872h. equipped_item of 1 jumps to smoke_sprites_load.
-active_1_gfx:
+meters_mask_water:
+	call gauge_halve
+	call gauge_redraw
+	jp oxygen_gauge_draw
+; B872h. The sprites of the smoke, with the cigarettes.
+equip_gfx_load:
 	ld a,(equipped_item)
 	cp equip_cigarettes
 	jp z,smoke_sprites_load
@@ -3655,30 +3675,31 @@ caption_blank_item:
 ; B8C7h. Shows the caption of menu_item, then the options when it is 7.
 weapon_caption:
 	call weapon_caption_text
-	jr weapon_options_draw
+	jr plastic_options_draw
 ; B8CCh. Blits the caption of menu_item from the list table at 8046h.
 weapon_caption_text:
 	ld a,(menu_item)
 caption_blit:
 	ld hl,bank_32_33.slots_8042+4
 	jp caption_draw
-; B8D5h. Item 7 only. Outlines the box at (70h, 94h), 44h by 20h, draws the two option texts and the marker.
-weapon_options_draw:
+; B8D5h. For the plastic explosive: a box with SWITCH and TIMER, and the arrow at the
+; one chosen.
+plastic_options_draw:
 	ld a,(menu_item)
-	cp 007h
+	cp weapon_plastic
 	ret nz
 	ld hl,07094h
 	ld de,04420h
 	ld c,007h
 	call rect_page
-	ld hl,option_text_a
+	ld hl,plastic_text_switch
 	ld de,0809ah
 	call list_blit
-	ld hl,option_text_b
+	ld hl,plastic_text_timer
 	ld de,080a6h
 	call list_blit
-; B8F8h. Copies the 8 by 18h strip at (62h, 9Ah) to (74h, 9Ah), then draws the arrow beside the option chosen by item7_option, at Y 9Ah or A6h.
-option_marker_draw:
+; B8F8h. Copies the 8 by 18h strip at (62h, 9Ah) to (74h, 9Ah), then draws the arrow beside the option chosen by plastic_option, at Y 9Ah or A6h.
+plastic_marker_draw:
 	ld a,(vram_page)
 	ld b,a
 	rlca
@@ -3688,28 +3709,28 @@ option_marker_draw:
 	ld de,0749ah
 	ld bc,00818h
 	call hmmm
-	ld a,(item7_option)
+	ld a,(plastic_option)
 	ld de,0749ah
 	or a
-	jr z,option_marker_blit
+	jr z,plastic_marker_put
 	ld e,0a6h
-option_marker_blit:
+plastic_marker_put:
 	jp arrow_blit
-option_text_a:
+plastic_text_switch:
 	defb 01dh,021h,013h,01eh,00dh,012h,0ffh
-option_text_b:
+plastic_text_timer:
 	defb 01eh,013h,017h,00fh,01ch,0ffh
 ; B926h. Shows the caption of menu_item and, for ids 14h to 1Ch, the mark.
 equip_caption:
 	call equip_caption_text
-	jr equip_mark_draw
+	jr card_number_draw
 ; B92Bh. Blits the caption of menu_item from the list table at 8048h.
 equip_caption_text:
 	ld a,(menu_item)
 	ld hl,bank_32_33.slots_8042+6
 	jp caption_draw
-; B934h. Ids 14h to 1Ch only. Copies the 8 by 8 block at (10h + 8 * (id - 14h), 0) to (3Ch, 94h).
-equip_mark_draw:
+; B934h. For a card: its number, 1 to 9, in the caption.
+card_number_draw:
 	ld a,(menu_item)
 	sub 014h
 	ret c
@@ -3896,7 +3917,7 @@ hud_blit:
 	and 030h
 	or 0c8h
 	jp lmmm
-; BA51h. Returns when discard_mode is 0. Otherwise it runs blink_tick, clears the sprites, and checks the first two cells of owned_list, 10h pixels apart from (24h, 10h), with discard_mark_9.
+; BA51h. Returns when discard_mode is 0. Otherwise it runs blink_tick, clears the sprites, and checks the first two cells of owned_list, 10h pixels apart from (24h, 10h), with discard_mark_camo.
 discard_marks_weapon:
 	ld hl,discard_mode
 	ld a,(hl)
@@ -3913,7 +3934,7 @@ discard_marks_weapon_loop:
 	push hl
 	ld a,(hl)
 	or a
-	call nz,discard_mark_9
+	call nz,discard_mark_camo
 	pop hl
 	pop de
 	pop bc
@@ -3924,8 +3945,8 @@ discard_marks_weapon_loop:
 	djnz discard_marks_weapon_loop
 	ret
 ; BA78h. Returns unless A is 9. Puts the blink sprite in the DC00h table with mark_sprite_put and sets its colors in DA00h with mark_colors.
-discard_mark_9:
-	cp 009h
+discard_mark_camo:
+	cp weapon_camo
 	ret nz
 	ld hl,sprite_attr
 	call mark_sprite_put
@@ -4016,19 +4037,19 @@ mark_next_column:
 	ret
 ; BB00h. A is the id. Ids 2, 3, 5, 8, 0Bh, 10h and 20h up get no mark. Otherwise it puts the mark sprite and colors at the next free slots and advances them.
 mark_slot:
-	cp 002h
+	cp equip_binoculars
 	ret z
-	cp 003h
+	cp equip_night
 	ret z
-	cp 005h
+	cp equip_armor
 	ret z
-	cp 008h
+	cp equip_detector
 	ret z
-	cp 00bh
+	cp equip_bucket
 	ret z
-	cp 010h
+	cp equip_brooch
 	ret z
-	cp 020h
+	cp equip_ration1
 	ret nc
 	exx
 	push hl
@@ -4058,9 +4079,9 @@ discard_weapon:
 	and 010h
 	ret z
 	ld a,(menu_item)
-	cp 009h
+	cp weapon_camo
 	jr z,discard_camo
-	cp 00bh
+	cp weapon_mouse
 	ret nz
 	call sfx_select
 	ld hl,rec_mouse+item.count
@@ -4084,7 +4105,7 @@ discard_equip:
 	add a,a
 	call add_hl_a
 	ld a,(menu_item)
-	cp 020h
+	cp equip_ration1
 	jr c,discard_apply_equip
 	cp 023h
 	jr nc,discard_apply_equip

@@ -451,7 +451,7 @@ draw_bar:
 	call bank_04_05.alert_life_draw
 	jp page_123
 ; Draw the bar, then bank 0Ah at A000h.
-bar_0a:
+life_bar_draw_0a:
 	call draw_bar
 	jp after_123_a000_0a
 ; Draw the bar, then pair 04.
@@ -459,15 +459,15 @@ bar_04:
 	call draw_bar
 	jp after_123_pair_04
 ; A is player_oxygen_max. Draw the color-7 rectangle at (87h, CAh) when gauge_on is set.
-rect_87_c4:
+oxygen_gauge_box:
 	ld a,(player_oxygen_max)
-	jr rect_87
+	jr gauge_box_draw
 ; A is gas_left_max. Same rectangle.
-rect_87_54:
+gas_gauge_box:
 	ld a,(gas_left_max)
 ; A is the width. Return when gauge_on is 0. The rectangle is color 7 on vram_page,
 ; at (87h, CAh), width A+2, height 5.
-rect_87:
+gauge_box_draw:
 	ld b,a
 	ld a,(gauge_on)
 	or a
@@ -488,7 +488,7 @@ rect_wh:
 	ld a,(vram_page)
 	jp rect
 ; Height 3, color 0, at (88h, CBh). A is the width.
-fill3_88:
+gauge_bar_clear:
 	ld hl,088cbh
 	jr fill3
 ; Color 0 bar at (10h, CBh), height 3, width player_health_max.
@@ -530,7 +530,7 @@ fill_page:
 	ld a,001h
 	ret
 ; HMMV color 0, width 5Ah, height 10h, at (80h, C0h), on page 0 and page 1.
-clear_80c0:
+gauge_clear:
 	ld hl,080c0h
 	ld bc,05a10h
 	push hl
@@ -546,24 +546,24 @@ hmmv_0:
 ; Return when gauge_on is 0. Clear the height-3 bar at (88h, CBh) to width
 ; player_oxygen_max. player_oxygen, with bit 0 dropped, is painted in AAh
 ; when that width is not 0 and is below 80h. When the max is 40h, the level
-; is copied to oxygen_drawn. meter_54 draws the gas_left_max meter in this same slot.
-meter_c4:
+; is copied to oxygen_drawn. gas_gauge_draw draws the gas_left_max meter in this same slot.
+oxygen_gauge_draw:
 	ld a,(gauge_on)
 	or a
 	ret z
 	ld a,(player_oxygen_max)
-	call fill3_88
+	call gauge_bar_clear
 	ld hl,player_oxygen
 	ld de,oxygen_drawn
 	jr meter_copy
 ; Return when gauge_on is 0. Clear that bar to width gas_left_max.
 ; gas_left is painted the same way. When gas_left_max is 40h, gas_left is copied to gas_left_drawn.
-meter_54:
+gas_gauge_draw:
 	ld a,(gauge_on)
 	or a
 	ret z
 	ld a,(gas_left_max)
-	call fill3_88
+	call gauge_bar_clear
 	ld hl,gas_left
 	ld de,gas_left_drawn
 meter_copy:
@@ -3538,7 +3538,7 @@ rebuild_go:
 	call bank_04_05.alert_new_screen
 	call bank_04_05.metal_gear_draw
 	call after_123_a000_0a
-	call bank_0a.room_init
+	call bank_0a.room_conditions_set
 	call bank_0a.wind_select
 	call bank_0a.collapse_init
 	call page_123
@@ -3864,7 +3864,7 @@ rebuild_gfx_go:
 	call sprites_on
 	call tick_followers
 	call page_a000_0a
-	call bank_0a.room_init
+	call bank_0a.room_conditions_set
 	call bank_0a.wind_select
 	call bank_0a.area_flags
 	call after_123_a000_0b
@@ -5149,7 +5149,7 @@ redraw_rest:
 	jr redraw_on
 redraw_alt:
 	call page_a000_0a
-	call bank_0a.scroll_apply
+	call bank_0a.split_scroll_apply
 	call page_123
 	ld hl,(bank_8000)
 	push hl

@@ -4068,7 +4068,7 @@ brooch_draw:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; Same five sources as icon_10_table, in the same order.
+; Same five sources as brooch_icon_places, in the same order.
 brooch_pictures:
 	defw 010a0h
 	defw 0f090h

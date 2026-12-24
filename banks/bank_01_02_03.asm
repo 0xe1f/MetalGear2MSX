@@ -378,7 +378,7 @@ run_0e:
 	call text_step_04
 	jp page_a000_0e
 ; 61FEh.. Run the text_open handler and page bank 0A. A is the byte at text_open.
-run_0a:
+text_step_0a:
 	call text_step
 	ld a,(text_open)
 	and a
@@ -1750,7 +1750,7 @@ snd_stop_loop:
 	jr stub_jp1
 ; 6A6Fh. Song 1Dh. guard_fire plays it instead of sfx_gunfire while the
 ; bosses kind is 2. That load is prison B3 (boss_load_prison_b3). Kind 2's kind-1
-; handler is the scroll machine, and scroll_09_wait plays this when it
+; handler is the scroll machine, and metal_gear_launch plays this when it
 ; starts a metal_gear_shots object, after screen 08h. Zone 0Ah loads kind 7
 ; (boss_load_tower_rear), so a shot there stays sfx_gunfire. blast_scene_shot plays it as its
 ; first scene step. bosses kind 2 is boss_metal_gear, so this is his gun.
@@ -2460,7 +2460,7 @@ sfx_metal_gear_step:
 	ld a,065h
 	jr stub_jp4
 ; 6CBAh. Song 97h. One of Metal Gear's footsteps, on all eight channels, as he comes
-; in for the fight (scroll_anim, state 4). bgm_metal_gear_stomp_2 and
+; in for the fight (metal_gear_walk, state 4). bgm_metal_gear_stomp_2 and
 ; bgm_metal_gear_stomp_4 play the same phrases, and SCC 1 of sfx_metal_gear_step has
 ; the same data as one of them.
 bgm_metal_gear_stomp:
@@ -3003,7 +3003,7 @@ oxygen_frame_draw:
 	or a
 	ret z
 	call o2_label_draw
-	jp rect_87_c4
+	jp oxygen_gauge_box
 ; 7053h. Draw the gas_left_max rectangle, then return through bank 0A at A000h.
 gas_frame_draw_0a:
 	call gas_frame_draw
@@ -3014,7 +3014,7 @@ gas_frame_draw:
 	or a
 	ret z
 	call o2_label_draw
-	jp rect_87_54
+	jp gas_gauge_box
 ; 7064h. The label O2 at (80h, C0h).
 o2_label_draw:
 	call page_pair_2e
@@ -4177,7 +4177,7 @@ live_no_box:
 	call page_a000_0e
 	call bank_0e.beam_tick
 	call page_a000_0a
-	call bank_0a.tick_timer_b7
+	call bank_0a.thaw_tick
 	call bank_0a.wind_tick
 	call bank_0a.cold_catch
 	call bank_0a.collapse_run
@@ -4378,11 +4378,11 @@ text_box_close_08:
 	jp page_a000_08
 ; 7A33h. Arm the pop_box box. Pair 04 is mapped, then bank 0A replaces the
 ; bank at A000h.
-box_0a:
+pop_box_start_0a:
 	call arm_04
 	jr page_0a
 ; 7A38h. Tick the pop_box box, then page bank 0A.
-tick_0a:
+pop_box_tick_0a:
 	call tick_04
 page_0a:
 	jp page_a000_0a
@@ -6077,7 +6077,7 @@ title_picture_load:
 	call page_123
 	jp intro_letters_load
 ; 846Fh. Set colors and return through banks 1-3 and bank 0A.
-colors_0a:
+map_colors_set_0a:
 	call map_colors_set
 	jp after_123_a000_0a
 ; 8475h. The palette of the place: inside a truck, of the room, or of the screen. The
@@ -6313,7 +6313,7 @@ mouse_sprites_load:
 	jr weapon_store_load
 ; 85FEh.. Unpack the header at B2D5h, then reverse four bytes from F800h
 ; to F890h, and return through bank 0A.
-rev_pair:
+loose_snake_sprites_load:
 	call page_a000_25
 	ld de,bank_23_24_25.stream_b2d5
 	call unpack_vram_hdr
@@ -6819,7 +6819,7 @@ truck_enter:
 	call snake_d_far
 	pop af
 	call page_a000_0a
-	call bank_0a.room_init
+	call bank_0a.room_conditions_set
 	call page_123
 	call pins_near
 	scf
@@ -9858,8 +9858,8 @@ classify_tile_put:
 	inc (hl)
 	ret
 ; 9B31h. B is the previous tile_kind. A new kind of at least 2 that is
-; greater stores 1 at gauge_on, calls oxygen_frame_draw, and jumps to meter_c4.
-; A new kind below 2 with a previous kind of at least 4 calls clear_80c0,
+; greater stores 1 at gauge_on, calls oxygen_frame_draw, and jumps to oxygen_gauge_draw.
+; A new kind below 2 with a previous kind of at least 4 calls gauge_clear,
 ; copies player_oxygen_max to player_oxygen, stores 40h at oxygen_drawn, and clears gauge_on.
 tile_change:
 	ld a,(tile_kind)
@@ -9872,14 +9872,14 @@ tile_change:
 	ld a,001h
 	ld (gauge_on),a
 	call oxygen_frame_draw
-	jp meter_c4
+	jp oxygen_gauge_draw
 oxygen_off:
 	dec b
 	dec b
 	ld a,001h
 	cp b
 	ret nc
-	call clear_80c0
+	call gauge_clear
 	ld a,(player_oxygen_max)
 	ld (player_oxygen),a
 	ld a,040h
@@ -9889,7 +9889,7 @@ oxygen_off:
 	ret
 ; 9B60h. tile_kind below 2 stores 10h at oxygen_wait. Otherwise oxygen_wait counts
 ; down and reloads 10h. player_oxygen nonzero counts down by 2 and jumps to
-; meter_c4. player_oxygen 0 drops player_health and jumps to draw_bar.
+; oxygen_gauge_draw. player_oxygen 0 drops player_health and jumps to draw_bar.
 oxygen_tick:
 	ld hl,oxygen_wait
 	ld a,(tile_kind)
@@ -9904,7 +9904,7 @@ oxygen_tick:
 	jr z,oxygen_drown
 	dec (hl)
 	dec (hl)
-	jp meter_c4
+	jp oxygen_gauge_draw
 oxygen_drown:
 	call life_lose_2
 	jp draw_bar
@@ -14893,7 +14893,7 @@ gas_room_scan_store:
 	ld a,(tile_kind)
 	or a
 	ret nz
-	jp clear_80c0
+	jp gauge_clear
 ; BAC1h. A low nibble of 1 asks for an alarm. Carry when there is none.
 gas_room_phase:
 	ld a,(hl)
@@ -14974,8 +14974,8 @@ draw_gas_meter:
 	jr z,gas_room_start_draw
 	ld a,020h
 gas_room_start_draw:
-	call rect_87
-	jp meter_54
+	call gauge_box_draw
+	jp gas_gauge_draw
 ; BB4Ch. Once a frame. Without gas, an alarm fills the rooms listed from gas_rooms_alarm
 ; on, and rooms 0Dh, 2Eh and 31h. With gas, every gas_wait frames the gauge loses 2, and
 ; once it is empty the life bar does. The gas of an alarm ends with it.
@@ -14996,7 +14996,7 @@ gas_room_tick_over:
 	or a
 	jr nz,gas_room_breathe
 	ld (gauge_on),a
-	call clear_80c0
+	call gauge_clear
 	call map_colors_set
 	call gas_room_clear
 	jp clear_pages
@@ -15022,7 +15022,7 @@ gas_room_idle:
 	jr z,gas_room_alarm
 	ld (hl),000h
 gas_room_leave:
-	call clear_80c0
+	call gauge_clear
 	call clear_pages
 	jr gas_room_clear
 gas_room_alarm:
@@ -15057,7 +15057,7 @@ gas_room_drain:
 	or a
 	jr z,bar_drop
 	call drain_gas
-	jp meter_54
+	jp gas_gauge_draw
 ; BBE0h. Subtract 2 from gas_left, floored at 0.
 drain_gas:
 	ld hl,gas_left

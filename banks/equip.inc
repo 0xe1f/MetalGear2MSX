@@ -23,7 +23,7 @@ equip_brooch:        equ 010h        ; ブローチ. Brooch. The sauna frame is 
 equip_red:           equ 011h        ; レッド。カード. Red card.
 equip_blue:          equ 012h        ; ブルー。カード. Blue card.
 equip_green:         equ 013h        ; グリーン。カード. Green card.
-; Caption word is カード. Card. equip_mark_draw then copies digit 1-9
+; Caption word is カード. Card. card_number_draw then copies digit 1-9
 ; onto that line. The red card stands in for 1-3, blue for 4-6, green for 7-9.
 equip_card1:         equ 014h
 equip_card2:         equ 015h

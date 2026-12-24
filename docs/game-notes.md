@@ -296,9 +296,9 @@ Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` d
 - `show_frame` draws the nine rooms on that interior and then the frame. It returns instead when `pager_index` is `12h`, `screen_id` is 8, and `D8A4h` is set.
 - `phase` 0 also draws the interior lines, `13h` apart.
 - `draw_bar` clears a 3-pixel bar at (`10h`, `CBh`) to color 0, width `player_health_max`, then paints `player_health` with byte `AAh`.
-- `meter_c4` draws `player_oxygen` (`CAC5h`) the same way at (`88h`, `CBh`), to width `player_oxygen_max` (`CAC4h`).
+- `oxygen_gauge_draw` draws `player_oxygen` (`CAC5h`) the same way at (`88h`, `CBh`), to width `player_oxygen_max` (`CAC4h`).
 - The oxygen tank sets that width to `40h` and doubles the level; while `tile_kind` is at least 2 the level drops by 2, and at 0 `life_lose_2` runs.
-- `meter_54` draws the `gas_left_max` (`CA54h`) meter in that same slot.
+- `gas_gauge_draw` draws the `gas_left_max` (`CA54h`) meter in that same slot.
 - `phase` 0 stops there.
 - `tile_blit` is an 8 by 8 transparent copy from the tile sheet on page 3 onto `vram_page`. `A` is the tile, and `DE` is the destination.
 - `grid_copy` copies a grid of those 8 by 8 tiles from page 2, source Y band `C0h`, with command `D0h`. `B` is the row count and `C` the column count.
@@ -471,11 +471,14 @@ White brackets close in on a part (`brackets_close`) before it is shown larger o
 - `collapse_*` runs two 8-byte slots at `collapse_slots` (`E070h`) / `E078h` that `collapse_init` fills from `collapse_list`.
 - `burst_*` is the explosion on the bridge that throws Natasha: two blasts that take turns around `burst_y` / `burst_x`.
 - `area_flags` sets the "place" story flags per `pager_index` and `screen_id` (`area_flags_NN` is pager `NN`, `area_flags_clear` clears them first).
-- `scroll_actor_run` is an `IX` actor with 13 steps (`jt_scroll`) that moves `ix+3` and the R#23 offset `split_scroll` (`D8A5h`) together.
-- `blast_*` draws up to 8 sprites from `blast_list_0`–`3`.
+- `metal_gear_step` runs Metal Gear in prison B3, states 0 to `0Ch` (`jt_metal_gear`). He is a picture on page 1, and `split_scroll` (`D8A5h`), the scroll of the upper part of the screen, moves together with his `pos_y`.
+  - 0 to 2: he is met, and Snake's cold is gone. 3 and 4: on screen 8 he walks in from the top. 5: the talk.
+  - Then he goes round: down (6), the gun (7), up (8), two missiles (9), and down again. The gun does not fire while Snake is right below him.
+  - `0Ah` to `0Ch`: beaten, he walks to line `88h`, and state `20h` follows.
+- `blast_1_step` and `blast_2_step` draw the blasts on Metal Gear once he is beaten, the second with up to 8 sprites from `blast_2_frame_0`–`3`.
 - `weapon_menu_*` and `equip_menu_*` set up the `D700h` menu state block and the 35-byte owned list at `D710h`. They are named from `IX` of `weapon_recs` (`D600h`) and `equip_recs` (`D638h`), the `equipped_weapon` and `equipped_item` record blocks.
 - `owned_remove` clears one id from that list.
-- The item menus keep their state at `D700h` (`menu_open`, `menu_row`, `menu_col`, `menu_item`, `menu_cells`, `menu_done`, `menu_move` 1 up / 2 down / 3 left / 4 right, `menu_id`, `item7_option`, `weapon_cursor`, `equip_cursor`, `owned_list`). The ending uses the same bytes for its own state, so `banks/ram.inc` names them twice.
+- The item menus keep their state at `D700h` (`menu_open`, `menu_row`, `menu_col`, `menu_item`, `menu_cells`, `menu_done`, `menu_move` 1 up / 2 down / 3 left / 4 right, `menu_id`, `plastic_option`, `weapon_cursor`, `equip_cursor`, `owned_list`). The ending uses the same bytes for its own state, so `banks/ram.inc` names them twice.
 - `weapon_menu_open` (`seq_id` 2) and `equip_menu_open` (`seq_id` 3) run once a frame.
 - An F1–F5 edge confirms the item through `weapon_confirm` / `equip_confirm`, which first run the veto routines (carry refuses the item) and `item_store` into `equipped_weapon` (`CB20h`) / `equipped_item` (`CB21h`).
 - `weapon_apply` reloads the weapon graphics through `jt_weapon_gfx`.
@@ -772,7 +775,7 @@ While `anthem_hold` is set and `gfx_id` is `02h`, `actors_draw` draws a soldier 
 
 Leaving the room is `leave_anthem`. `anthem_phase` of 2, the fade before the anthem, jumps to `snd_fade_cancel`. `anthem_phase` of 3 clears `anthem_done` and `anthem_hold`. A sighting takes `raise_alert`, which clears `anthem_phase`.
 
-`tape_run` stores the same `anthem_hold` and plays `bgm_anthem` from the cassette. Uses 1 through 9 are that song. The tenth is `bgm_anthem_ripped` (song `88h`): the tape is ruined. It has the notes and the length of song `82h`, 15.1 s, but the SCC streams add detune, faster slides, and other pitch envelopes, so the tune bends out of key. The drum part changes its rhythm only a little. When it ends, `songs_tick` clears the tape's record in `equip_recs`, so Snake no longer has it, and `veto_0d` refuses another play at ten. `gfx_id` `02h` refuses the tape, so this room follows `anthem_tick`. Opening the equipment menu on an item other than the tape calls `clear_anthem_done` while `anthem_hold` is set, and that clears the flag.
+`tape_run` stores the same `anthem_hold` and plays `bgm_anthem` from the cassette. Uses 1 through 9 are that song. The tenth is `bgm_anthem_ripped` (song `88h`): the tape is ruined. It has the notes and the length of song `82h`, 15.1 s, but the SCC streams add detune, faster slides, and other pitch envelopes, so the tune bends out of key. The drum part changes its rhythm only a little. When it ends, `songs_tick` clears the tape's record in `equip_recs`, so Snake no longer has it, and `tape_veto` refuses another play at ten. `gfx_id` `02h` refuses the tape, so this room follows `anthem_tick`. Opening the equipment menu on an item other than the tape calls `clear_anthem_done` while `anthem_hold` is set, and that clears the flag.
 
 ## Gas rooms: crouching helps
 
@@ -915,7 +918,7 @@ Night Sight's test cannot fire. `bosses_load` reloads the slots on every zone, a
 
 - The radar is not drawn.
 - Entering ends an alert and plays `sfx_duct_beat`. `bgm_duct` joins it after 3 seconds.
-- `equip_veto` and `veto_0d` refuse items.
+- `equip_veto` and `tape_veto` refuse items.
 - `music_radio` refuses the radio.
 
 The way in and out is `duct_check`, `duct_enter`, and `duct_radio_closed`.
@@ -1053,7 +1056,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `15h` | `sfx_explosion_2` | An explosion on a screen next to Snake's, and a naval mine. |
 | `17h` | `sfx_place` | A free slot for the plastic explosive (`use_plastic`), the mine (`use_mine`), or the camouflage mat (`use_camo`). A refused placement is `sfx_refuse` (`5Ch`). |
 | `1Bh` | `sfx_search_end` | `search_count` when the phase-1 countdown at `search_left` (`D42Bh`) reaches 0. `alert_new_screen_search` then clears `phase`. |
-| `1Dh` | `sfx_mg_shot` | `guard_fire` plays it instead of `sfx_gunfire` while `bosses` (`D800h`) is kind 2 (`boss_metal_gear`). That load is prison B3 (`boss_load_prison_b3`). Kind 2's scroll machine plays it on screen `08h` when `scroll_09_wait` starts a `metal_gear_shots` (`D4C0h`) object. `blast_scene_shot` plays it as its first scene step. Zone `0Ah` loads kind 7 (`boss_load_tower_rear`), so a shot there stays `sfx_gunfire`. That zone's spawn list has one kind 7, cell `(4, 9)`, screen `0Eh`. Screens `10h`, `11h`, `0Bh`, and `0Ch` have no spawn. On entry the zone copies outdoor-mine records (byte 0 = 1) onto screens `00h` and `01h`, cells `(1, 6)` and `(1, 7)`, and that copy plays nothing. A mine the player places is `17h`. |
+| `1Dh` | `sfx_mg_shot` | `guard_fire` plays it instead of `sfx_gunfire` while `bosses` (`D800h`) is kind 2 (`boss_metal_gear`). That load is prison B3 (`boss_load_prison_b3`). Metal Gear plays it on screen `08h` when `metal_gear_launch` starts a `metal_gear_shots` (`D4C0h`) object. `blast_scene_shot` plays it as its first scene step. Zone `0Ah` loads kind 7 (`boss_load_tower_rear`), so a shot there stays `sfx_gunfire`. That zone's spawn list has one kind 7, cell `(4, 9)`, screen `0Eh`. Screens `10h`, `11h`, `0Bh`, and `0Ch` have no spawn. On entry the zone copies outdoor-mine records (byte 0 = 1) onto screens `00h` and `01h`, cells `(1, 6)` and `(1, 7)`, and that copy plays nothing. A mine the player places is `17h`. |
 | `1Eh` | `sfx_step_jungle` | A step in the jungle behind the Tower (`floor_sound_play` index 6), and Predator's footsteps. |
 | `1Fh` | `sfx_step_swamp` | A step in the swamp (`floor_sound_play` index 5). |
 | `20h` | `sfx_sand` | `floor_sound_play` index 4, surface class 4. Zanzibar rear screens `0Eh` and `0Fh` on every step. Tower rear on tiles `01h`–`02h` and `11h`–`18h` while `cell0` is below 4 and `cell1` is below 8. Holly's line `text_8ced` is this sand. |
@@ -1122,7 +1125,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `62h` | `sfx_wall_open` | A plastic explosive opens a hollow wall. |
 | `63h` | `sfx_step_hall_3` | The same on screen `02h` (index 7). |
 | `64h` | `sfx_catch_fire` | Metal Gear's blast sets Snake on fire (`metal_gear_blast_over`), and later Big Boss catches fire. |
-| `65h` | `sfx_metal_gear_step` | Metal Gear's steps in the fight (`scroll_anim`). |
+| `65h` | `sfx_metal_gear_step` | Metal Gear's steps in the fight (`metal_gear_walk`). |
 | `66h` | `sfx_water` | The water under Snake got deeper or shallower (`water_depth_set`). |
 | `67h` | `sfx_gas_cloud` | A gas grenade bursts. |
 | `68h` | `sfx_predator_cloak` | Predator turns invisible, or back (`predator_cloak_sound`). |
@@ -1167,7 +1170,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `94h` | `bgm_bridge_blast` | Metal Gear blows up the bridge. |
 | `95h` | `bgm_empty_95` | Empty, no caller. |
 | `96h` | `bgm_metal_gear_stomp_4` | The same footstep four times. Scene 5: Metal Gear leaves with Grey Fox. He is only heard: the screen has come back without him. |
-| `97h` | `bgm_metal_gear_stomp` | One of Metal Gear's footsteps, as he comes in for the fight (`scroll_anim`, state 4). `65h` is his step during the fight. |
+| `97h` | `bgm_metal_gear_stomp` | One of Metal Gear's footsteps, as he comes in for the fight (`metal_gear_walk`, state 4). `65h` is his step during the fight. |
 | `98h` | `bgm_ending_heli` | The ending. `ending_black_cue` starts it 180 frames before the picture, and `F6h` ends it as the big helicopter leaves. Nothing else calls it. |
 | `99h` | `bgm_intro` | The intro, from `intro_step` 1. |
 | `9Ah` | `bgm_intro_2` | The other intro, from `intro_step` `80h`. The two take turns (`attract_flip`). |

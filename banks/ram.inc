@@ -86,7 +86,7 @@ crouch_phase:        equ 0xCB2E
 ; Nonzero while the crouch pose is up. begin_crouch stores 1. The bank 0E
 ; path that sets player_state to act_crouch stores 1. crouch_end, slide_end,
 ; and duct_land_tick clear it. try_nudge then probes with the long group.
-; pin_reach, the door waits, predator_near, and weapon_veto_state all treat it as crouched.
+; pin_reach, the door waits, predator_near, and weapon_veto_low all treat it as crouched.
 crouched:            equ 0xCB31
 ; Three tile bytes. probe_group stores each open cell of the probe here,
 ; first sample at the last byte. step_blocked reads them. On Zanzibar rear
@@ -340,7 +340,7 @@ radio_on:            equ 0xCABE
 ; Snake is in the ventilation duct into a building: Zanzibar exterior with
 ; cell0 5, or the Tower exterior with cell0 2 (duct_check). Every room
 ; rebuild recomputes it. While it is set
-; the radar stays blank, the area song is bgm_duct, equip_veto and veto_0d
+; the radar stays blank, the area song is bgm_duct, equip_veto and tape_veto
 ; refuse items, and music_radio refuses the radio. Entering it ends an alert
 ; and plays sfx_duct_beat.
 in_duct:             equ 0xCA64
@@ -575,7 +575,7 @@ story_flags:         equ 0xD7D0  ; one bit per event, named in story.inc. The ch
 pin_flags:           equ 0xD7F0  ; one bit per item place, bit A by test_pin
 bosses:              equ 0xD800  ; 4 slots of 20h
 boss_progress:       equ 0xD880  ; byte 1 of each boss as it was left, by kind-1. FFh is beaten.
-b3_arrival:          equ 0xD8A4  ; set on entering Prison B3 while Metal Gear (boss_progress+1, boss_progress) is not finished. It scrolls in on page 1; scroll_02_end clears it.
+b3_arrival:          equ 0xD8A4  ; set on entering Prison B3 while Metal Gear (boss_progress+1, boss_progress) is not finished. It scrolls in on page 1; metal_gear_meet_talk clears it.
 split_scroll:        equ 0xD8A5  ; R#23 of the scrolling part
 scratch:             equ 0xD8E0  ; temporaries of whatever routine runs
 zone_map:            equ 0xD900  ; 16 by 16, the screen at each cell0, cell1 (load_zone_map). FFh is none, bit 7 another pager.
@@ -735,7 +735,7 @@ truck_exit_pos:      equ 0xD452  ; word, where they come out
 sauna_man_due:       equ 0xD454  ; frames from the door opening until he comes in
 elev_shut:           equ 0xD456  ; the elevator on this screen has closed, so no guard comes from the entry
 mark_box_rec:        equ 0xD458  ; the box over an actor or a figure: type, wait, Y, X, cell0, cell1. Bit 6 of the type is set once it is drawn
-metal_gear_shots:    equ 0xD4C0  ; 2 slots of 10h, what scroll_obj_place fires in the Metal Gear fight
+metal_gear_shots:    equ 0xD4C0  ; 2 slots of 10h, what metal_gear_launch_at fires in the Metal Gear fight
 theme_2f_b1_on:      equ 0xD4E2  ; area_song_pick: bgm_zanzibar_2f_b1 plays here instead of the area's
 theme_outdoors_on:   equ 0xD4E3  ; the same for bgm_outdoors. mark_told_marv_czech ends it
 theme_tail_on:       equ 0xD4E4  ; the same for bgm_tail. toilet_scene_start ends it when Natasha joins
@@ -770,7 +770,7 @@ punch_left:          equ 0xCB1D  ; frames left of the punch
 stoop_left:          equ 0xCB1E  ; frames left of the tuck, of standing up, or of setting something down
 throw_y:             equ 0xCB22  ; where the grenade or the gas comes down (throw_aim)
 throw_x:             equ 0xCB23
-plastic_timer:       equ 0xCB24  ; item7_option as it was when the plastic explosive was chosen: 0 SWITCH, 1 TIMER
+plastic_timer:       equ 0xCB24  ; plastic_option as it was when the plastic explosive was chosen: 0 SWITCH, 1 TIMER
 throw_left:          equ 0xCB25  ; frames left of the throw, act_throw
 smoke_wait:          equ 0xCB26  ; the cigarettes: 80h frames of standing still, with a pose at 60h, 40h, 30h, 20h, and 10h
 smoke_pose:          equ 0xCB27  ; 0 none, 1 to 3
@@ -902,7 +902,7 @@ menu_cells:          equ 0xD705  ; cells filled so far while the menu is drawn
 menu_done:           equ 0xD706  ; 0 while the menu is open, 1 once menu_close has run
 menu_move:           equ 0xD707  ; last cursor move: 1 up, 2 down, 3 left, 4 right, 0 none
 menu_id:             equ 0xD708  ; id of the record being drawn, counted from 1
-item7_option:        equ 0xD70A  ; 0 or 1, the option shown for weapon 7
+plastic_option:      equ 0xD70A  ; the plastic explosive goes off by 0 SWITCH or 1 TIMER
 weapon_cursor:       equ 0xD70B  ; saved menu_row and menu_col of the weapon menu
 equip_cursor:        equ 0xD70D  ; saved menu_row and menu_col of the equipment menu
 owned_list:          equ 0xD710  ; one id per cell, column by column, 23h bytes

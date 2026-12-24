@@ -1422,7 +1422,7 @@ boss_colors_put:
 ; boss_metal_gear returns. A cell mismatch returns. metal_gear_drawn set skips the first
 ; draw. Otherwise it is set, an 80h by 1 HMMV is issued on page 1, AA35h is
 ; unpacked to E900h, and the bytes are blitted until FFh. A 40h by 80h copy
-; follows. bosses+actor.state below 6 returns. Otherwise a second copy runs and bank_0a.scroll_draw is
+; follows. bosses+actor.state below 6 returns. Otherwise a second copy runs and bank_0a.metal_gear_legs_put is
 ; called twice under bank 0A.
 metal_gear_draw:
 	ld a,(bosses)
@@ -1489,11 +1489,11 @@ metal_gear_put:
 	call page_a000_0a
 	ld a,(bosses+actor.frame)
 	push af
-	call bank_0a.scroll_draw
+	call bank_0a.metal_gear_legs_put
 	pop af
 	dec a
 	and 003h
-	call bank_0a.scroll_draw
+	call bank_0a.metal_gear_legs_put
 	jp page_pair_04
 ; 8940h. IX is bosses. Z when the cells match.
 boss_cell:
@@ -1709,10 +1709,10 @@ boss_run_handlers:
 	defw grey_fox_run			; boss_grey_fox
 	defw big_boss_run			; boss_big_boss
 	defw ultrabox_run			; boss_ultrabox
-; 8AA3h. Bank 0A calls bank_0a.scroll_actor_run and the return is through pair 04.
+; 8AA3h. Bank 0A calls bank_0a.metal_gear_step and the return is through pair 04.
 metal_gear_run:
 	call page_a000_0a
-	call bank_0a.scroll_actor_run
+	call bank_0a.metal_gear_step
 	jr pair_04_ret_2
 ; 8AABh. Bank 0F calls bank_0f.heli_step and the return is through pair 04.
 heli_run:
@@ -1993,12 +1993,12 @@ running_man_place_far:
 	call page_a000_06
 	call bank_06.running_man_place
 	jr a000_back_3
-; 8C83h. Bank 0A calls bank_0a.blast_step_a. The timer counts down and returns until it
+; 8C83h. Bank 0A calls bank_0a.blast_1_step. The timer counts down and returns until it
 ; hits 0. hdr_a81b_04 runs, the timer becomes 60h, goal is cleared,
 ; fox_fight_due is set, and the state increments.
 metal_gear_blast_1:
 	call page_a000_0a
-	call bank_0a.blast_step_a
+	call bank_0a.blast_1_step
 	call page_pair_04
 	dec (ix+actor.timer)
 	ret nz
@@ -2009,14 +2009,14 @@ metal_gear_blast_1:
 	inc a
 	ld (fox_fight_due),a
 	jp boss_state_up
-; 8CA2h. Bank 0A calls bank_0a.blast_step_b and AE9Ch. While the timer is set, bit 0 of
+; 8CA2h. Bank 0A calls bank_0a.blast_2_step and AE9Ch. While the timer is set, bit 0 of
 ; it selects the R#7 color. At 0 the color write runs with A clear, snd_stop_sfx
 ; and bgm_boss_explosion run, the screen turns off, the timer becomes 30h, and the
 ; state increments.
 metal_gear_blast_2:
 	call page_a000_0a
-	call bank_0a.blast_step_b
-	call bank_0a.blast_wipe
+	call bank_0a.blast_2_step
+	call bank_0a.metal_gear_wipe
 	call page_pair_04
 	dec (ix+actor.timer)
 	jp nz,heli_flash_color
