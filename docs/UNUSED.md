@@ -111,19 +111,31 @@ slot, and `item_stock_counts` has a count for each: 0, `05h`, 1, 1, 1, and 1.
 caption is なにもない.
 
 These were checked, and none of them is passed to `try_pin`:
-- The 4-byte records of `list_tab_b7f2` and of `near_pins` (`B6FFh`).
+- The 4-byte records of `screen_pins` and of `near_pins` (`B6FFh`).
 - The records of `room_pins` (`B719h`, `gfx_id` `01h`–`39h`) and the 5-byte
   records of `stair_pins` (`BB03h`).
 - `boss_end_drop`, which drops `pin_card2`, `pin_card3`, `pin_card8`, and
   `pin_cartridge`.
 - `ultrabox_card_drop`, which drops `pin_card7`.
 
-`list_tab_bb13` is the `truck_doors` (`CBE0h`) screen records, indexed by `pager_index`.
+`truck_door_lists` is the `truck_doors` (`CBE0h`) screen records, indexed by `pager_index`.
 `truck_doors_load` copies three bytes from the matching screen into `truck_doors` (`CBE0h`).
 `init_play` stores 1 at `equip_recs` (`D638h`) and `D639h`, the cigarette record.
 `brooch_give` stores 1 at `rec_brooch` (`D674h`) and `D675h`, the brooch record. The counts
 sit in the table. No spawn uses the six kinds. The ROM does not show
 a pickup that was removed.
+
+## A mine on no screen
+
+`screen_pins_1f` (bank `06`) is one hidden mine pin at Y `6Fh`, X `52h`, with bit 2 of `pins_taken`. No record of
+`zone_pins` has the index `1Fh`, so it never appears. The lists `0Bh` and `1Ah` are not used either, and are
+empty.
+
+## Three pickups out of reach
+
+The B1 ration under the desk on Zanzibar 3F screen `12h`, and the B2 ration and the plastic explosives under the two
+trucks on Tower rear screen `08h`, cannot be taken. `add_43` refuses while `hidden` is set, and Snake is fully hidden
+before he reaches them. See "Pins" in `docs/game-notes.md`. Harmless.
 
 ## Debug menu
 

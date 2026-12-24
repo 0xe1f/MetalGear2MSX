@@ -47,7 +47,7 @@ dir:                 equ 0xCB0E
 edge_id:             equ 0xCA41
 ; Which flight of the tower stairs, 0 through 8. Entering floor 10
 ; stores 0. Entering floor 20 stores 8. Screen 2 increments it and
-; screen 3 decrements it. scr_10 draws that flight. The roadblocks
+; screen 3 decrements it. stair_sign_draw draws that flight. The roadblocks
 ; run while it is 2, and the collapses while it is 6.
 stair_step:          equ 0xCA43
 ; 4F screen 05. pager_arm stores 1 and nothing clears it. While it is set,
@@ -71,11 +71,11 @@ moved:               equ 0xCB0F
 hold:                equ 0xCB16
 ; Which end of a span the body is measured from. 0 is fully in play.
 ; 1 is the high pos_y end and 2 is the low end. span_store writes it.
-; camo_mat_tick writes 1 or 2 for a crouch on camo_mat. class_tile writes 2.
+; camo_mat_tick writes 1 or 2 for a crouch on camo_mat. swamp_tick writes 2.
 expose_side:         equ 0xCB28
 ; Pixels of the 20h body still outside that end, clamped to 20h.
 ; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
-; ply_box and roll_da clip to it. class_tile counts it down to act_death.
+; ply_box and roll_da clip to it. swamp_tick counts it down to act_death.
 expose:              equ 0xCB29
 ; Phase inside act_crouch. crouch_input indexes jt_a3de with it.
 ; 0 counts stoop_left down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
@@ -602,7 +602,7 @@ sound_busy:          equ 0xCA06  ; the interrupt is inside the sound driver: a s
 sprite_rotate:       equ 0xCA0B  ; which sprite sat_rows sends first, stepped every upload so crowded lines flicker
 logo_tick:           equ 0xCA12  ; mode 0: counts frames, two to a row of the logo box. The next byte counts the 31h rows
 logo_done:           equ 0xCA14  ; mode 0: the logo box is finished
-title_keys:          equ 0xCA16  ; edge pair for bank_06.rise on the title: held, then new
+title_keys:          equ 0xCA16  ; edge pair for bank_06.input_store_at on the title: held, then new
 split_on_saved:      equ 0xCA1D  ; split_on, kept while enter_prison_b3 redraws
 alert_theme_on:      equ 0xCA26  ; alert_theme_arm has started this actor's theme
 continue_row:        equ 0xCA29  ; row of the continue menu: 0 CONTINUE, 1 save, 2 END
@@ -635,7 +635,7 @@ codec_sending:       equ 0xCA86  ; Snake or Natasha is talking: the middle of th
 brooch_wait:         equ 0xCA8A  ; word, frames until the brooch starts back to frame 2
 brooch_step_wait:    equ 0xCA8C  ; frames to the next brooch_frame
 under_camo:          equ 0xCA8D  ; 1 or 2 while Snake lies under the camouflage mat
-water_current:       equ 0xCA8F  ; way the B2 water pushes, numbered like dir, 0 for none. span_6 reads it from span_recs
+water_current:       equ 0xCA8F  ; way the B2 water pushes, numbered like dir, 0 for none. water_current_find reads it from water_currents
 owl_egg_state:       equ 0xCA90  ; 0 none, 1 to 3 waiting, 4 hatched, 5 hooting
 owl_egg_wait:        equ 0xCA91  ; word, frames to the next state
 opening_on:          equ 0xCA97  ; the landing and the first call, until the call hangs up
@@ -779,7 +779,7 @@ crawl_mode:          equ 0xCB2F  ; third byte of the span record. Picks the test
 wall_nudged:         equ 0xCB30  ; try_nudge has just pushed him back from a wall
 floor_sound:         equ 0xCB33  ; index into floor_sound_play: 0 the grating, 4 the sand, 5 the swamp, 6 the jungle
 floor_sounded:       equ 0xCB34  ; the sound of this step has played
-on_swamp:            equ 0xCB37  ; on the ground class_tile tests, sinking or not
+on_swamp:            equ 0xCB37  ; on the ground swamp_tick tests, sinking or not
 sink_wait:           equ 0xCB38  ; frames to the next pixel he sinks
 cold_on:             equ 0xCB39  ; Snake has caught the cold
 sneeze_wait:         equ 0xCB3A  ; word: frames of standing still to the next sneeze
@@ -828,7 +828,7 @@ heli_shot_wait:      equ 0xCB7C
 call_song_on:        equ 0xCB7D  ; the call has its own song. The area's comes back after a pause
 heli_scene_ready:    equ 0xCB7E  ; scene 09h, who is in place: bit 0 Snake, bit 1 Holly, bits 2 to 4 the guards
 area_music_kept:     equ 0xCB7F  ; area_music when the radio opened, compared when it closes
-truck_doors:         equ 0xCBE0  ; 8 records of 4: near_id, pos_y, pos_x (list_tab_bb13)
+truck_doors:         equ 0xCBE0  ; 8 records of 4: near_id, pos_y, pos_x (truck_door_lists)
 
 ; The rest of the D800h page, in address order: the bosses, the text box, the elevator.
 petro_down:          equ 0xD88B  ; FFh once Pettrovich lies on the cell floor. Saved with boss_progress (its byte 11), so he is put back there

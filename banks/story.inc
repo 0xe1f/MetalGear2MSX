@@ -6,7 +6,7 @@
 ;
 ; A radio record hits only when every flag it names is set. It cannot ask for a clear
 ; flag, so most events have two: one that is set and an opposite that starts set and
-; is cleared in the same step. "Script NNh" is the index flag_go gets when that radio
+; is cleared in the same step. "Script NNh" is the index call_mark gets when that radio
 ; script ends. "Place" flags are recomputed for every screen by area_flags, and "Now"
 ; flags follow the live frame.
 ; 00h: nothing sets, clears, or tests it.
@@ -150,7 +150,7 @@ story_detector_missing:      equ 089h        ; Starts set. Taking the mine detec
 story_at_forest:             equ 08ah        ; Place: Zanzibar rear screens 00h, 01h, 05h, 06h, and 0Ah.
 story_radar_jammed:          equ 08bh        ; Now: in_duct or radar_jam_room keeps the radar blank.
 story_in_dark:               equ 08ch        ; Now: screen_gate has blacked the screen.
-story_on_loud_floor:         equ 08dh        ; Now: zone_c found a floor that carries footsteps.
+story_on_loud_floor:         equ 08dh        ; Now: loud_floor found a floor that carries footsteps.
 story_at_running_man:        equ 08eh        ; Place: room 29h past screen 01h.
 story_fox_call_due:          equ 08fh        ; Starts set. Script 18h, Kessler on Grey Fox, clears it.
 story_heli_untold:           equ 090h        ; Starts set. Script 19h, Campbell on the helicopter, clears it. Nothing tests it.

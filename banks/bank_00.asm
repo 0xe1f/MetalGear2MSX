@@ -87,7 +87,7 @@ h_stke:
 	ld (0b000h),a           ; bank 3 at A000h
 	inc hl
 	ld (hl),a
-	call mode_5_06
+	call screen_init_far
 	di
 	ld a,0c3h               ; JP
 	ld (H_KEYI),a
@@ -3504,10 +3504,10 @@ rebuild_go:
 	call page_123
 	call flip_a20
 	call clear_shots
-	call bank_ab91
+	call panel_copy_far
 	call clear_pages
 	call truck_doors_load_far
-	call bank_abbb
+	call stair_sign_draw_far
 	call pair_tiles
 	call both_idx
 	call page_pair_04_0c
@@ -3790,7 +3790,7 @@ map_9ee4_go:
 	ld bc,0007fh
 	call fill_byte
 	call snap_88
-	call bank_ab91
+	call panel_copy_far
 	call page_gfx18
 	ld de,bank_18_19_1a.tileset_9ee4
 	ld hl,bank_18_19_1a.screen_7af8
@@ -3852,7 +3852,7 @@ rebuild_gfx_go:
 	call sprites_off
 	call gfx_apply
 	call stage_mines_far
-	call bank_ab91
+	call panel_copy_far
 	call both_idx
 	call colors_id
 	call page_04_08
@@ -4030,7 +4030,7 @@ open_map_clear:
 	jp clear_c0
 open_map_8:
 	call page_pair_04
-	call bank_04_05.rows_2_far
+	call bank_04_05.metal_gear_walls_far
 	jp page_123
 open_map_draw:
 	call draw_map
@@ -4171,7 +4171,7 @@ screen_go:
 	call bank_08.sleepers_draw_4f
 	call bank_08.page_flip_check
 	call page_123
-	call bank_abbb
+	call stair_sign_draw_far
 	call pair_tiles
 	pop af
 	pop hl
@@ -5130,7 +5130,7 @@ redraw_go:
 	call bank_08.page_flip_check
 	call bank_08.sleepers_draw_4f
 	call page_123
-	call bank_abbb
+	call stair_sign_draw_far
 	call pair_tiles
 	pop af
 	pop hl
@@ -5161,7 +5161,7 @@ redraw_alt:
 	push hl
 	xor 001h
 	ld (hl),a
-	call bank_04_05.rows_2_far
+	call bank_04_05.metal_gear_walls_far
 	pop hl
 	pop af
 	ld (hl),a

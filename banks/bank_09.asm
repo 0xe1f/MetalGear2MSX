@@ -4276,7 +4276,7 @@ portrait_scan_on:
 	ld bc,02001h
 	jp hmmm
 	call run_53
-; BE53h. Calls find_24. Carry dispatches flag_go on the index. text_b04e is index 1Ch, which plays bgm_briefing. Then it jumps to 64F4h.
+; BE53h. Calls find_24. Carry dispatches call_mark on the index. text_b04e is index 1Ch, which plays bgm_briefing. Then it jumps to 64F4h.
 run_53:
 	push hl
 	call find_24

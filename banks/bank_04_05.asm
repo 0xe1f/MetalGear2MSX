@@ -1506,7 +1506,7 @@ metal_gear_copy:
 	ld a,009h
 	call hmmm
 metal_gear_put:
-	call copy_c0_far
+	call metal_gear_ground_far
 	ld a,(bosses+actor.state)
 	cp 006h
 	ret c
@@ -1590,24 +1590,24 @@ cell_0708:
 	ld de,04800h
 	jp z,metal_gear_grid_at
 	ret
-; 89A8h. Bank 06 calls bank_06.rows_2 and the A000 bank is restored.
-rows_2_far:
+; 89A8h. Bank 06 calls bank_06.metal_gear_walls and the A000 bank is restored.
+metal_gear_walls_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.rows_2
+	call bank_06.metal_gear_walls
 	jr pop_a6
-; 89B4h. Bank 06 calls bank_06.copy_c0 and the A000 bank is restored.
-copy_c0_far:
+; 89B4h. Bank 06 calls bank_06.metal_gear_ground and the A000 bank is restored.
+metal_gear_ground_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.copy_c0
+	call bank_06.metal_gear_ground
 pop_a6:
 	pop af
 	push af
 	jp page_a000
-; 89C3h. B1DAh runs. IX is bosses. ultrabox_step set walks four slots. Otherwise
+; 89C3h. running_man_place runs. IX is bosses. ultrabox_step set walks four slots. Otherwise
 ; boss_night_sight or kind 6, or car_phase clear, continues. gfx_id clear walks three slots
 ; from bosses. gfx_id set runs the one actor at bosses+060h. Kind 0Bh also calls pat_0b.
 bosses_step:
@@ -2231,26 +2231,26 @@ bit_1a:
 f1a_st:
 	ld (ix+guard.pause),a
 	ret
-; 8E25h. anim_ph_08 runs and the return is through pair 04.
-anim_ph_pair04:
-	call anim_ph_08
+; 8E25h. guard_walk_08 runs and the return is through pair 04.
+guard_walk_04:
+	call guard_walk_08
 	jr back_08
-; 8E2Ah. anim_ph_08 runs. The return goes through banks 1-3 and pair 04,
+; 8E2Ah. guard_walk_08 runs. The return goes through banks 1-3 and pair 04,
 ; then through bank 0E.
-anim_ph_0e:
-	call anim_ph_08
+guard_walk_0e:
+	call guard_walk_08
 	call after_123_pair_04
 	jp page_a000_0e
 ; 8E33h. A is the low 2 bits of the byte at HL, and HL steps. Falls into
-; anim_ph_08.
+; guard_walk_08.
 mask_03:
 	ld a,(hl)
 	and 003h
 	inc hl
-; 8E37h. Bank 06 calls bank_06.anim_ph with A, and bank 08 is left mapped.
-anim_ph_08:
+; 8E37h. Bank 06 calls bank_06.guard_walk with A, and bank 08 is left mapped.
+guard_walk_08:
 	call page_a000_06
-	call bank_06.anim_ph
+	call bank_06.guard_walk
 	jp page_a000_08
 ; 8E40h. C selects a 4-byte record at DE. The bytes fill the dpos0 and
 ; dpos1 words. C below 2 sets move to 1. Any other C sets move to 2.
@@ -2340,41 +2340,41 @@ step_b8:
 	call bank_b88f
 	or a
 	ret
-; 8EBEh. Bank 06 calls bank_06.snap_8 and the A000 bank is restored.
-snap_8_far:
+; 8EBEh. Bank 06 calls bank_06.guard_reel and the A000 bank is restored.
+guard_reel_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.snap_8
+	call bank_06.guard_reel
 pop_b5:
 	pop af
 	push af
 	jp page_a000
-; 8ECDh. Bank 06 calls bank_06.tick_w and the A000 bank is restored.
-tick_w_far:
+; 8ECDh. Bank 06 calls bank_06.guard_reel_tick and the A000 bank is restored.
+guard_reel_tick_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.tick_w
+	call bank_06.guard_reel_tick
 	jr pop_b5
 ; 8ED9h. kind_sauna_man or kind 0Ch, or a timer that hits 0, restores move, state,
 ; and frame from the saved bytes. hits becomes 3 and the timer
 ; becomes 10h. Otherwise, when tick is a multiple of 8, bank 06 calls
-; B5E2h and the return is through pair 04.
-kept_wait:
+; guard_turn_step and the return is through pair 04.
+guard_dazed:
 	ld a,(ix+actor.kind)
 	cp kind_sauna_man
-	jr z,kept_ld
+	jr z,guard_reel_over
 	cp 00ch
-	jr z,kept_ld
+	jr z,guard_reel_over
 	dec (ix+actor.timer)
-	jr z,kept_ld
-tick_8:
+	jr z,guard_reel_over
+guard_turn_tick:
 	ld a,(tick)
 	and 007h
 	ret nz
-	jp cyc_0d_04
-kept_ld:
+	jp guard_turn_step_04
+guard_reel_over:
 	ld a,(ix+actor.kept_move)
 	ld (ix+actor.move),a
 	ld a,(ix+actor.kept_state)
@@ -2384,20 +2384,20 @@ kept_ld:
 	ld (ix+actor.hits),003h
 	ld (ix+actor.timer),010h
 	ret
-cyc_0d_04:
+guard_turn_step_04:
 	call page_a000_06
-	call bank_06.cyc_0d
+	call bank_06.guard_turn_step
 	jp page_pair_04
-; 8F16h. B9DCh returning carry returns. State 8 calls B626h. State 9
+; 8F16h. B9DCh returning carry returns. State 8 calls guard_reel_tick. State 9
 ; restores the saved bytes. Any other state selects one of four handlers.
 state_go:
 	call save_b9dc
 	ret c
 	ld a,(ix+actor.state)
 	cp 008h
-	jp z,tick_w_far
+	jp z,guard_reel_tick_far
 	cp 009h
-	jp z,kept_wait
+	jp z,guard_dazed
 	call dispatch_a          ; word table follows
 
 jt_8f2a_start:
@@ -2407,7 +2407,7 @@ jt_8f2a_start:
 	defw reload_mv
 jt_8f2a_end:
 ; 8F32h. wait counts down and returns until it hits 0. The direction
-; bits are resolved, B592h runs, and the timer becomes the low nibble from
+; bits are resolved, guard_walk runs, and the timer becomes the low nibble from
 ; 4256h plus 8. The state increments.
 wait_go:
 	ld a,(ix+actor.wait)
@@ -2420,7 +2420,7 @@ wait_z:
 	call axis_3c
 	and b
 	call low_bit
-	call anim_ph_08
+	call guard_walk_08
 	call rand_byte
 	and 00fh
 	add a,008h
@@ -2456,7 +2456,7 @@ bit_hit:
 	push af
 	call flip_move
 	pop af
-	call anim_ph_08
+	call guard_walk_08
 	ld (ix+actor.timer),004h
 	ld a,(ix+actor.move)
 	ld (ix+guard.route_move),a
@@ -2818,7 +2818,7 @@ ph_nz:
 ph_2:
 	call probe_go
 	ret z
-	call ph_hit_far
+	call alert_ends_here_far
 	jp z,phase_end
 	call force_ph3
 	ld ix,actors
@@ -2877,7 +2877,7 @@ camera_keep:
 ph_1:
 	call probe_go
 	ret z
-	call ph_hit_far
+	call alert_ends_here_far
 	jp z,phase_end
 	ld hl,search_over
 	ld a,(hl)
@@ -2922,12 +2922,12 @@ force_ph3:
 	ret nc
 	ld (hl),003h
 	ret
-; 926Ch. Bank 06 calls B532h. The flags come back and the A000 bank is restored.
-ph_hit_far:
+; 926Ch. Bank 06 calls alert_ends_here. The flags come back and the A000 bank is restored.
+alert_ends_here_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.ph_hit
+	call bank_06.alert_ends_here
 	jr pop_flags
 ; 9278h. B from probe_actors selects the jump. 1 jumps to phase_end, 2 to phase_0ix, and 3 to both_frames. Any other B returns with bit 0 set in A.
 ; phase_gate takes it in alert phases 1 and 2, so a live boss probe ends the alert. tick_20 in bank 0E passes this address to 09175h.
@@ -4049,7 +4049,7 @@ st_a:
 	ld (ix+guard.kept_dir),a
 	ld a,(ix+actor.move)
 	ld (ix+actor.saved_move),a
-	call save_pair
+	call look_points_set
 	jr hold_jp
 k3_hold:
 	call actor_cell
@@ -4072,21 +4072,21 @@ k0a_hold:
 	ret nz
 	ld (ix+actor.state),001h
 	jr hold_jp
-; 9A3Ah. saved0 and saved1 take pos_y and pos_x. Two steps through B256h are stored at look1_y and look2_y.
-save_pair:
+; 9A3Ah. saved0 and saved1 take pos_y and pos_x. Two steps through look_point_next are stored at look1_y and look2_y.
+look_points_set:
 	ld l,(ix+actor.pos_x)
 	ld h,(ix+actor.pos_y)
 	ld (ix+actor.saved0),h
 	ld (ix+actor.saved1),l
-	call step_b256
+	call look_point_next
 	ld (ix+guard.look1_y),h
 	ld (ix+guard.look1_x),l
-	call step_b256
+	call look_point_next
 	ld (ix+guard.look2_y),h
 	ld (ix+guard.look2_x),l
 	ret
-; 9A59h. HL is swapped with the noise_y word. side_hl, axis_cmp, and low_bit run. Bank 06 calls bank_06.bound_l and the A000 bank is restored. H and L come back from that call.
-step_b256:
+; 9A59h. HL is swapped with the noise_y word. side_hl, axis_cmp, and low_bit run. Bank 06 calls bank_06.look_point and the A000 bank is restored. H and L come back from that call.
+look_point_next:
 	ex de,hl
 	push de
 	ld hl,(noise_y)
@@ -4105,7 +4105,7 @@ step_b256:
 	ld bc,(bank_8000)
 	push bc
 	call page_a000_06
-	call bank_06.bound_l
+	call bank_06.look_point
 	pop af
 	push af
 	jp page_a000
@@ -4524,11 +4524,11 @@ bc_8c30:
 bc_8d30:
 	ld bc,08d30h
 	jr bc_go
-; 9D39h. Kind bit 7 jumps to tick_8. Phase 0 calls laser_guard_owl and dispatches the state. Phase 1 jumps to st_hi. Any other phase with a state below 15h jumps to state_go, and a higher state takes the laser_guard_owl dispatch.
+; 9D39h. Kind bit 7 jumps to guard_turn_tick. Phase 0 calls laser_guard_owl and dispatches the state. Phase 1 jumps to st_hi. Any other phase with a state below 15h jumps to state_go, and a higher state takes the laser_guard_owl dispatch.
 kind_go:
 	ld a,(ix+actor.kind)
 	rla
-	jp c,tick_8
+	jp c,guard_turn_tick
 	ld a,(phase)
 	and a
 	jr z,st_lo
@@ -4551,8 +4551,8 @@ jt_9d5c_start:
 	defw blink_4
 	defw x_30
 	defw y_90
-	defw tick_w_far
-	defw kept_wait
+	defw guard_reel_tick_far
+	defw guard_dazed
 	defw aim_26
 	defw hold_26
 	defw walk_26
@@ -4658,7 +4658,7 @@ mv_clr:
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),07fh
 	jp state_up
-; 9E31h. mouse_claim returning Z aims through look1_y and look1_x. NZ counts the timer down. At 0 it aims the same way. A timer whose low nibble is 0 calls cyc_0d_04.
+; 9E31h. mouse_claim returning Z aims through look1_y and look1_x. NZ counts the timer down. At 0 it aims the same way. A timer whose low nibble is 0 calls guard_turn_step_04.
 walk_28:
 	call mouse_claim
 	jr z,aim_ld
@@ -4667,19 +4667,19 @@ walk_28:
 aim_ld:
 	ld h,(ix+guard.look1_y)
 	ld l,(ix+guard.look1_x)
-; 9E41h. side_de, axis_de, and low_bit pick a bit. anim_ph_pair04 runs with that bit and the state increments.
+; 9E41h. side_de, axis_de, and low_bit pick a bit. guard_walk_04 runs with that bit and the state increments.
 aim_go:
 	call side_de
 	call axis_de
 	and b
 	call low_bit
-	call anim_ph_pair04
+	call guard_walk_04
 	jp state_up
 tmr_0f:
 	ld a,(ix+actor.timer)
 	and 00fh
 	ret nz
-	jp cyc_0d_04
+	jp guard_turn_step_04
 ; 9E5Ah. look1_y and look1_x are compared with the position. Carry runs pace_fr. Otherwise the saved position goes through aim_go.
 pace_26:
 	ld d,(ix+guard.look1_y)
@@ -4690,14 +4690,14 @@ aim_sv:
 	ld h,(ix+actor.saved0)
 	ld l,(ix+actor.saved1)
 	jp aim_go
-; 9E6Fh. The saved position is compared with the actor. Carry runs pace_fr. Otherwise kept_dir goes through anim_ph_pair04, and pos_y, pos_x, state, and move are restored from the saved copies.
+; 9E6Fh. The saved position is compared with the actor. Carry runs pace_fr. Otherwise kept_dir goes through guard_walk_04, and pos_y, pos_x, state, and move are restored from the saved copies.
 restore_sv:
 	ld d,(ix+actor.saved0)
 	ld e,(ix+actor.saved1)
 	call cmp_axis
 	jp c,pace_fr
 	ld a,(ix+guard.kept_dir)
-	call anim_ph_pair04
+	call guard_walk_04
 	ld a,(ix+actor.saved0)
 	ld (ix+actor.pos_y),a
 	ld a,(ix+actor.saved1)
@@ -4950,13 +4950,13 @@ laser_guard_owl:
 st_1c:
 	ld (ix+actor.state),a
 	ret
-; A062h. The timer counts down. bc_8b20 runs, anim_ph_pair04 runs with A of 3, and the state increments.
+; A062h. The timer counts down. bc_8b20 runs, guard_walk_04 runs with A of 3, and the state increments.
 state_9d25:
 	dec (ix+actor.timer)
 	ret nz
 	call bc_8b20
 	ld a,003h
-	call anim_ph_pair04
+	call guard_walk_04
 	jp state_up
 ; A071h. The timer counts down, becomes 10h, the state becomes 20h, and bc_8b20 runs.
 state_20:
@@ -4965,13 +4965,13 @@ state_20:
 	ld (ix+actor.timer),010h
 	ld (ix+actor.state),020h
 	jp bc_8b20
-; A080h. B is 98h. y_lim returning carry calls pace_fr. Otherwise A is 0 and anim_ph_pair04 runs.
+; A080h. B is 98h. y_lim returning carry calls pace_fr. Otherwise A is 0 and guard_walk_04 runs.
 y_98:
 	ld b,098h
 	call y_lim
 	ret c
 	xor a
-	jp anim_ph_pair04
+	jp guard_walk_04
 ; A08Ah. pos_x below B returns carry after pace_fr. Otherwise the state increments and the return is carry clear.
 y_lim:
 	ld a,(ix+actor.pos_x)
@@ -4984,13 +4984,13 @@ y_lo:
 	call pace_fr
 	scf
 	ret
-; A09Ah. pos_y below 2Ah calls anim_ph_pair04 with A of 3 and increments the state. Otherwise pace_fr runs.
+; A09Ah. pos_y below 2Ah calls guard_walk_04 with A of 3 and increments the state. Otherwise pace_fr runs.
 x_2a:
 	ld a,(ix+actor.pos_y)
 	cp 02ah
 	jp nc,pace_fr
 	ld a,003h
-	call anim_ph_pair04
+	call guard_walk_04
 	jp state_up
 ; A0AAh. B is AAh. y_lim returning carry returns. Otherwise the frame and the move are cleared and the timer becomes 10h.
 y_aa:
@@ -5032,7 +5032,7 @@ x_30:
 k2_nc:
 	and a
 	ret
-; A0EEh. beret_trail of 2 returns carry clear. The kind must be 2 and actor_cell must return Z. dpos0 set uses B of 0 and C of 6. Otherwise B is 2 and C is 7. anim_ph_pair04 runs with B, the state becomes C, and the return is carry.
+; A0EEh. beret_trail of 2 returns carry clear. The kind must be 2 and actor_cell must return Z. dpos0 set uses B of 0 and C of 6. Otherwise B is 2 and C is 7. guard_walk_04 runs with B, the state becomes C, and the return is carry.
 kind2_go:
 	ld a,(beret_trail)
 	cp 002h
@@ -5051,7 +5051,7 @@ bc_27:
 set_st:
 	ld a,b
 	push bc
-	call anim_ph_pair04
+	call guard_walk_04
 	pop bc
 	ld (ix+actor.state),c
 	scf
@@ -5082,18 +5082,18 @@ x_18:
 	ld (beret_trail_left),a
 	call ix_2e
 	jp bank_ba17
-; A14Bh. pace_fr runs. pos_x below 70h sets the state to 17h and the frame to 2, then anim_ph_pair04 runs with A of 1.
+; A14Bh. pace_fr runs. pos_x below 70h sets the state to 17h and the frame to 2, then guard_walk_04 runs with A of 1.
 y_70:
 	call pace_fr
 	ld a,(ix+actor.pos_x)
 	cp 070h
 	ret nc
 	ld (ix+actor.state),017h
-; A158h. The frame becomes 2 and anim_ph_pair04 runs with A of 1.
+; A158h. The frame becomes 2 and guard_walk_04 runs with A of 1.
 fr_02:
 	ld (ix+actor.frame),002h
 	ld a,001h
-	jp anim_ph_pair04
+	jp guard_walk_04
 ; A161h. pace_fr runs. pos_x below 48h clears the state, the frame, and the move, stores 1 at dark_3f_00, and sets wait to 8. actor_cell returning Z calls sfx_switch and dark_screen_draw_08.
 y_48:
 	call pace_fr
@@ -5114,7 +5114,7 @@ clr_ca:
 	ret nz
 	call sfx_switch
 	jp dark_screen_draw_08
-; A188h. pace_fr runs. pos_y at or above B0h sets the state to 16h, the frame to 4, and calls anim_ph_pair04 with A of 2.
+; A188h. pace_fr runs. pos_y at or above B0h sets the state to 16h, the frame to 4, and calls guard_walk_04 with A of 2.
 x_b0:
 	ld de,01604h
 	ld c,002h
@@ -5126,13 +5126,13 @@ x_hi:
 	ld (ix+actor.state),d
 	ld (ix+actor.frame),e
 	ld a,c
-	jp anim_ph_pair04
-; A1A0h. pace_fr runs. pos_y at or above B0h sets the state to 1Ah, the frame to 6, and calls anim_ph_pair04 with A of 3.
+	jp guard_walk_04
+; A1A0h. pace_fr runs. pos_y at or above B0h sets the state to 1Ah, the frame to 6, and calls guard_walk_04 with A of 3.
 x_b0b:
 	ld de,01a06h
 	ld c,003h
 	jr x_hi
-; A1A7h. pace_fr runs. pos_x below 50h sets the frame to 2, calls anim_ph_pair04 with A of 1, and increments the state.
+; A1A7h. pace_fr runs. pos_x below 50h sets the frame to 2, calls guard_walk_04 with A of 1, and increments the state.
 y_50:
 	call pace_fr
 	ld a,(ix+actor.pos_x)
@@ -5291,12 +5291,12 @@ jt_a2bd_start:
 	defw pace_fr
 	defw aim_26
 	defw black_color_unused
-	defw tick_w_far
-	defw kept_wait
+	defw guard_reel_tick_far
+	defw guard_dazed
 	defw walk_26
 	defw turn_1
 jt_a2bd_end:
-; A2D5h. The state increments. turns and blocked are cleared. gfx_id of 0 uses entry_dir, and any other gfx_id uses room_entry_dir. That value minus 1 is stored in heading and passed to anim_ph_pair04. The timer is rand_byte masked with 3Fh or 1Fh, plus 20h or 18h, from bit 4 of IX.
+; A2D5h. The state increments. turns and blocked are cleared. gfx_id of 0 uses entry_dir, and any other gfx_id uses room_entry_dir. That value minus 1 is stored in heading and passed to guard_walk_04. The timer is rand_byte masked with 3Fh or 1Fh, plus 20h or 18h, from bit 4 of IX.
 arm_spawn:
 	call state_up
 	xor a
@@ -5311,7 +5311,7 @@ id_0:
 	dec a
 id_st:
 	ld (ix+guard.heading),a
-	call anim_ph_pair04
+	call guard_walk_04
 	push ix
 	pop hl
 	ld a,l
@@ -5369,13 +5369,13 @@ mv_c0:
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),0c0h
 	jp state_up
-; A367h. bc_8220 runs, the state becomes 3, and anim_ph_pair04 runs with the low 2 bits of 4256h.
+; A367h. bc_8220 runs, the state becomes 3, and guard_walk_04 runs with the low 2 bits of 4256h.
 roam_on:
 	call bc_8220
 	ld (ix+actor.state),003h
 	call rand_byte
 	and 003h
-	jp anim_ph_pair04
+	jp guard_walk_04
 ; A376h. The move is cleared and the state becomes 0Bh. pos_y and pos_x below 30h are raised to 30h, and pos_x is capped at 68h. The pair is stored at D439h. A 58h by 10h rectangle is copied, a 58h by 0Ch block is filled with 99h, and rect draws it in color 7.
 paint_box:
 	ld (ix+actor.move),000h
@@ -5557,7 +5557,7 @@ win_cp:
 	sub b
 	cp c
 	ret
-; A47Bh. search_over set jumps to roam_on. The timer counts down. A timer whose low nibble is 0 calls cyc_0d_04. At 0 the state becomes 1 and heading is toggled.
+; A47Bh. search_over set jumps to roam_on. The timer counts down. A timer whose low nibble is 0 calls guard_turn_step_04. At 0 the state becomes 1 and heading is toggled.
 roam_2:
 	ld a,(search_over)
 	and a
@@ -5567,7 +5567,7 @@ roam_2:
 	ld a,(ix+actor.timer)
 	and 00fh
 	ret nz
-	jp cyc_0d_04
+	jp guard_turn_step_04
 ; A490h. The timer counts down. Until it hits 0 the jump is to the low-nibble test in walk_28. At 0 the state becomes 1 and heading is toggled.
 turn_1:
 	dec (ix+actor.timer)
@@ -5724,7 +5724,7 @@ bit_n:
 	djnz bit_n
 	jr c,byte_lo
 	ld a,(ix+guard.heading)
-	jp anim_ph_pair04
+	jp guard_walk_04
 ; Four five-cell probes. heading picks the step and the mask.
 scan_tab:
 	defw scan_06

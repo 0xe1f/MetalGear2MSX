@@ -121,7 +121,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `sweep_6ce0` calls `sweep_frame` and `radar_pass_far` with banks 1–3 mapped, then returns through bank `09`.
 - `upload_sprites_0a` calls `upload_sprites` and returns through banks 1–3 and bank `0A`.
 - `pins_pager` clears the four pins at `pins` (`D7C0h`).
-- The tower stairs use the list at `BB03h`, and a record matches when its high nibble is `stair_step`. Any other pager looks up `B6D7h`.
+- The tower stairs use the list at `stair_pins`, and a record matches when its high nibble is `stair_step`. Any other pager looks up `zone_pins`.
 - `draw_pins` copies each pin's rectangle to `C060h`, `E060h`, `C070h`, or `E070h`, then draws the pin.
 - `load_step` stores a word from `step_words` at `step_add_y` (`CB06h`) when `dir` is below 3, and at `step_add_x` (`CB08h`) otherwise.
 - `apply_steps` adds those words to `pos_y` and `pos_x`.
@@ -193,9 +193,9 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `pettrovich_body_draw` passes a position minus `10h` to `741Eh`, and `petro_over` is the last state of the screen-5 table at the end of bank 5.
 - Bank 6 is at `A000h`.
 - `heli_stinger_hit` matches the `bosses` (`D800h`) slot, and `flag_ret` is the last named handler of the flag dispatch.
-- `mode_5` sets screen 5, and `tick_w` is the last routine in the bank.
-- From `B65Bh` on, bank 6 is data (`anim_recs`, `frame_step_tab`, `list_tab_*`, `span_recs`, `belt_list`, `tile_rows_*`; the last bytes are `tail_bfd2`).
-- `msg_tab` at `ADD7h` holds seven `list_lmmm` lists that `disk_err_handler` picks by `C`.
+- `screen_init` sets screen 5, and `guard_reel_tick` is the last routine in the bank.
+- From `B65Bh` on, bank 6 is data (`walk_speeds`, `turn_order_of`, the pin lists, `water_currents`, `belt_list`, `eye_frames`; the last bytes are `tail_bfd2`).
+- `disk_msgs` at `ADD7h` holds seven `list_lmmm` lists that `disk_err_handler` picks by `C`.
 - `show_0` copies the opening picture in bank `0E`, and `walk_ce` steps the actors at `CE00h`.
 - `kind_ce` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
 - `save_menu_open` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
@@ -229,7 +229,7 @@ Bank `36` is `banks/bank_36.asm` at `A000h` (`page_a000_36`). It is `draw_list` 
 
 Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` data (`banks/bank_20_21_22.asm`, `bank_26_27.asm`, `bank_28_29.asm`, `bank_2a_2b.asm`, `bank_2c_2d.asm`). Bank `20` stays at `6000h` for every `gfx20_map` byte, so `slot_heads` (`6000h`, one word per `pager_index`) and `record_heads` (`6E4Dh`) are the same everywhere; the other addresses name `21`/`22` for map 0 and the pair for the other maps. A slot head is a color-set table pointer and eight tile-list pointers; `slot_lists` draws slots 0 and 1 at VRAM `00xxh`, 2 and 3 at `20xxh`, 4 and 5 at `40xxh`, and 6 and 7 at `60xxh`. A record list is 6-byte records of a `gfx20_pager` index, a color-set table, a tile list, and a VRAM base byte for `record_base`; `FFh` ends it, and `draw_record` pages that index before it draws. A tile list is 5-byte records of flags (bit 7 three bitplanes, bit 6 two, low 6 bits the tile count), a color-set index, a cell (low 5 bits the column, high 3 the row), and a tile pointer, ended by `FFh`. A color-set table is words pointing at 1, 2, or 4 bytes of color nibbles (two per byte) that `draw_list` copies to `E800h`. Tiles are 8, 16, or 24 bytes each (`expand_1bpp`, `expand_2bpp`, `expand_3bpp`). From the tables the lists and tiles tile their banks exactly, with a few tiles shared at different counts and a few tile lists that share a tail; what no table reaches stays `unrefd_XXXX`. Pair `28` also holds the VRAM streams for `unpack_vram_hdr` (a header of page byte and VRAM word, then `00h` end, below `80h` runs of count and value, above `80h` copies of the low 7 bits, `80h` a new header): `stream_bba0`, `stream_ba0f`, `stream_table_bc04` (four streams `gas_plume_load` picks with `CA61h - 1`), and the headerless `stream_bc6e` and `stream_bd99` that `unpack_fe00` and `unpack_fa00` send to `FE00h` and `FA00h`. Pair `2A` holds `stream_be79`. Pair `2C` and bank `2D` are mostly not traced: other code pages that pair with fixed addresses (`face_load`, `list_b9b2`, `add_2c`, glyph and grid draws), and the last 110 bytes of each A000h bank from `27` to `2F` are one repeated block of words that no table reaches.
 
-`pos_y` (`CB03h`) and `pos_x` (`CB05h`) are the two axes of one position. `load_pos` returns them in E and D. `clamp_pos_y` forces `pos_y` into `11h`..`BFh` and `clamp_pos_x` forces `pos_x` into `09h`..`B7h` (each span is `0AEh`). `pos_y` is vertical and `pos_x` is horizontal. Up (`dir` 1) decreases `pos_y` and down increases it. Left (`dir` 3) decreases `pos_x` and right increases it. Leaving a screen through the low end of an axis wraps to the high end of the next screen, and the other way around. `cell0` increases up and `cell1` increases right. `player_state` (`CB00h`) selects an entry in `jt_a216`. Value `2` is `act_crouch` and value `3` is `act_punch` (`banks/state.inc`). Value `1Bh` is `act_death` and `1Ch` is `act_death_wait`. `drop_bar` enters `1Bh` when `player_health` stays 0 after `call_heal_auto`, `sink_pos` when `pos_x` falls below `10h`, and `class_tile` when its `expose` (`CB29h`) countdown hits 0. Each plays song `8Dh` (`bgm_death`). `death_begin` hides the sprite at `DC10h`, stores `012Ch` at `death_wait_left` (`CB63h`), and advances to `1Ch`. `bar_tick`, `inch_1`, `inch_2`, and `seq_end` store `1Ch` directly, each with its own `death_wait_left` (`CB63h`) count. `death_wait` holds while that count is nonzero, then clears `play_on` (`CA40h`) and plays song `01h` (eight empty streams at priority `FFh`). Mode 5 advances when `play_on` (`CA40h`) is clear, into mode 6. `open_tiles` is that menu: CONTINUE reopens the room, the middle row (SAVE, tile `F0h`, LOAD) enters the save menu, and END returns to mode 0. `0` and `1` are the two handlers `load_by_id` restores: the handgun, the submachine gun, and the remote missile select `1`, and the stinger restores handler `7`. Anything else selects `0`. Weapon ids are in `banks/weapon.inc`. Equipment ids are in `banks/equip.inc`, from the captions in `table_b4fe`.
+`pos_y` (`CB03h`) and `pos_x` (`CB05h`) are the two axes of one position. `load_pos` returns them in E and D. `clamp_pos_y` forces `pos_y` into `11h`..`BFh` and `clamp_pos_x` forces `pos_x` into `09h`..`B7h` (each span is `0AEh`). `pos_y` is vertical and `pos_x` is horizontal. Up (`dir` 1) decreases `pos_y` and down increases it. Left (`dir` 3) decreases `pos_x` and right increases it. Leaving a screen through the low end of an axis wraps to the high end of the next screen, and the other way around. `cell0` increases up and `cell1` increases right. `player_state` (`CB00h`) selects an entry in `jt_a216`. Value `2` is `act_crouch` and value `3` is `act_punch` (`banks/state.inc`). Value `1Bh` is `act_death` and `1Ch` is `act_death_wait`. `drop_bar` enters `1Bh` when `player_health` stays 0 after `call_heal_auto`, `sink_pos` when `pos_x` falls below `10h`, and `swamp_tick` when its `expose` (`CB29h`) countdown hits 0. Each plays song `8Dh` (`bgm_death`). `death_begin` hides the sprite at `DC10h`, stores `012Ch` at `death_wait_left` (`CB63h`), and advances to `1Ch`. `bar_tick`, `inch_1`, `inch_2`, and `seq_end` store `1Ch` directly, each with its own `death_wait_left` (`CB63h`) count. `death_wait` holds while that count is nonzero, then clears `play_on` (`CA40h`) and plays song `01h` (eight empty streams at priority `FFh`). Mode 5 advances when `play_on` (`CA40h`) is clear, into mode 6. `open_tiles` is that menu: CONTINUE reopens the room, the middle row (SAVE, tile `F0h`, LOAD) enters the save menu, and END returns to mode 0. `0` and `1` are the two handlers `load_by_id` restores: the handgun, the submachine gun, and the remote missile select `1`, and the stinger restores handler `7`. Anything else selects `0`. Weapon ids are in `banks/weapon.inc`. Equipment ids are in `banks/equip.inc`, from the captions in `table_b4fe`.
 
 `screen_id` (`CA4Bh`) is the middle byte of a 3-byte location key, `(pager_index, screen_id, player_state)`, matched by `match_room`. `dir` (`CB0Eh`) is 1..4: up, down, left, right (toward low `pos_y`, high `pos_y`, low `pos_x`, high `pos_x`). `edge_id` (`CA41h`) stores that same code when the edge is crossed, or 0.
 
@@ -258,7 +258,9 @@ Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` d
 - A soldier sees one 45-degree wedge.
 - `delta_xy` stores `aim_ang` (`CA5Dh`) from the actor to the player, 0 right, `40h` down, `80h` left, `C0h` up, and `div_20` folds that into eight sectors.
 - `byte_fr` reads `fr_lo` by the frame.
-- Walking frames look straight ahead: bits 2..1 are 0 up, 1 down, 2 left, 3 right (`anim_ph` stores that times 2), and those select sectors 6, 2, 4, and 0.
+- In `phase` 1 a guard walks at 2.75 pixels a step (`walk_speed_search`) and in 2 and 3 at 3.5 (`walk_speed_alert`).
+- In `phase` 1 and 2 an alert is over as soon as Snake is on one of four screens (`alert_end_screens`): Zanzibar 4F `05h`, the Zanzibar rear `08h`, the Tower rear `0Bh`, and Tower floor 10 `07h`.
+- Walking frames look straight ahead: bits 2..1 are 0 up, 1 down, 2 left, 3 right (`guard_walk` stores that times 2), and those select sectors 6, 2, 4, and 0.
 - The standing frames `8`..`0Fh` select the diagonal to either side of that facing.
 - The player must share the soldier's cell.
 - `step_ray` then walks from his `pos_x` and `pos_y`-`10h` toward the player until the point is in the box around him (24px above `pos_y`, 12px across `pos_x`), a tile is blocked, or a coordinate reaches `C0h`.
@@ -369,12 +371,12 @@ A dot is `pset` (`4840h`, command `50h`). The actor's `cell0` and `cell1` each h
 - A route leg is state 1 (`chase`: walk until `cell_step` reaches `guard.goal`), then state 2 (`freeze_1a`), 3 (`blink`: stand 80h steps with the idle frames), and 4 (`seq_0f`: load the next leg).
 - A route byte with bit 7 set stands still for 80h steps instead (state 5, `blink_4`).
 - A stand lasts 54 to 407 steps in the capture (median about 130) and a walking leg 5 to 379 (median 46).
-- Speed is 1.5, 1.75 or 2.25 pixels a step: `guard.speed` 0, 1 or 2 picks the `anim_recs` record, and the slots are 0, 1, 4, 7, 9 at 1.5, 3 and 6 at 1.75, and 2, 5, 8 at 2.25.
+- Speed is 1.5, 1.75 or 2.25 pixels a step: `guard.speed` 0, 1 or 2 picks the `walk_speeds` record, and the slots are 0, 1, 4, 7, 9 at 1.5, 3 and 6 at 1.75, and 2, 5, 8 at 2.25.
 - The frame's bits 2..1 are the facing (0 up, 1 down, 2 left, 3 right) and bit 0 is the walk toggle; frames 8..0Fh are the standing pair of each facing.
 - `hits` (actor +10h) is the soldier's hit count, 3 at spawn. `FFh` is not counted down.
 - A punch lowers it by 1 on the first step of `act_punch`.
 - In the three kills the soldier was 10, 17, and 24 pixels in front of the player and 2 or 3 pixels to the side.
-- `snap_8` then saves the state at `+20h`, sets state 8 and `wait` to 3Ch, and `tick_w` blinks the frame while `wait` counts down.
+- `guard_reel` then saves the state at `+20h`, sets state 8 and `wait` to 3Ch, and `guard_reel_tick` blinks the frame while `wait` counts down.
 - The third punch (5 steps after the second) sets the kind to 0 at once, and the slot stays in state 8 with kind 0.
 - A dead soldier's state is cleared on the first screen change after the kill, and the slot comes back (kind 1, `hits` 3, state 0, at a fixed point of its route, (18,22) for slot 2 both times) on a later screen change: 61 and 838 steps after the kill for slot 2, 329 for slot 4.
 - What decides which change is not traced.
@@ -531,11 +533,32 @@ Four slots at `pins` (`D7C0h`), four bytes each (`banks/ix.inc`). Kind 0 is empt
 
 A list record is a kind byte, a bit index, and the Y and X. Bit 7 of the kind byte tests that index in `pin_flags` (`D7F0h`), and a clear bit 7 tests `pins_taken` (`D8D8h`). A set bit skips the pin. Taking a listed pin sets its own kind bit in the same array, which `field_03` records. `try_pin` stores `3Fh` in `field_03` for every kind except `pin_card2`, `pin_card3`, and `pin_card8`, and `3Fh` skips that write.
 
-`pins_pager` reads `list_tab_b6d7` (one screen list per pager) and then the 4-byte records of `list_tab_b7f2`. `pins_near` reads the same shape from `B6FDh`, indexed by `near_id`. `near_id` 0 returns before the lookup. `near_id` 1 is the north truck's `pin_ration1`, and `near_id` 2 is the other truck's `pin_handgun`. `pins_gfx` reads 5-byte records from `B719h`, indexed by `gfx_id` minus 1: a cell, then the same kind, bit, Y, and X. Pager `10h` uses the stair list at `BB03h`. `boss_end_drop` drops `pin_card2`, `pin_card3`, `pin_card8`, and `pin_cartridge` when those bosses clear. `ultrabox_card_drop` drops `pin_card7`.
+`pins_pager` reads `zone_pins` (one screen list per pager) and then the 4-byte records of `screen_pins`. `pins_near` reads the same shape from `near_pins`, indexed by `near_id`. `near_id` 0 returns before the lookup. `near_id` 1 is the north truck's `pin_ration1`, and `near_id` 2 is the other truck's `pin_handgun`. `pins_gfx` reads 5-byte records from `B719h`, indexed by `gfx_id` minus 1: a cell, then the same kind, bit, Y, and X. Pager `10h` uses the stair list at `BB03h`. `boss_end_drop` drops `pin_card2`, `pin_card3`, `pin_card8`, and `pin_cartridge` when those bosses clear. `ultrabox_card_drop` drops `pin_card7`.
 
 A card that Black Color, Running Man or Predator drops is remembered, so it still lies there when Snake comes back: `card2_drop` and `card8_drop` with their pager and screen, `card3_drop` with its cell in room `29h`. If he goes on without it, `cards_missed_give` hands it over when the next checkpoint is packed on a pager below `12h`: the boss is beaten and the card's bit in `pin_flags` is still clear. `card7_missed_give` does the same for Ultrabox's card 7 on pager `0Bh`. The code shows this. No trace has run through it.
 
 `init_play` stores the cigarettes straight into `equip_recs` (`D638h`). `brooch_give` stores the brooch straight into `rec_brooch` (`D674h`). The six kinds nothing places are in `docs/UNUSED.md`.
+
+A pin with `40h` in its kind is hidden: `draw_pins` leaves it out, and Snake finds it by crawling over the spot. Most are under something he can crawl under. In the jungle behind the Tower they lie in the undergrowth, where nothing marks them.
+
+| Zone | Screen | Hidden pin |
+| --- | --- | --- |
+| Zanzibar 3F | `00h` | B1 ration under a desk |
+| | `05h` | ammo under a desk |
+| | `12h` | B1 ration under a desk (out of reach) |
+| Zanzibar rear | `13h` | ammo under the right-hand crate |
+| Tower rear | `08h` | B2 ration under the left truck, plastic explosives under the right one (both out of reach) |
+| | `0Bh` | grenades in the jungle |
+| | `0Ch`, `10h` | ammo in the jungle |
+| | `11h` | card 9 in the jungle, where Predator fights |
+| Tower floor 1 | `03h` | B3 ration under a shelf by the wall |
+| | `05h` | B2 ration under a shelf by the wall |
+| Prison B3 | `00h` | B2 ration under a table |
+| | room `38h`, cell `17h` | card 3 under the bench on the left, in the fight with Big Boss. In cell `18h`, card 2 lies in plain sight at the open end of the other bench |
+
+Three of them cannot be taken. Once Snake is almost all the way under, `set_hidden` sets `hidden`, and `add_43` then gives `walk_pins` no box to test. These three lie deeper than that, in crawl spaces with one open end. In openMSX he crawled over all three and nothing happened, and with `hidden` held at 0 the ration under the truck and the one under the desk were taken. The ones on 3F `00h` and `05h`, Zanzibar rear `13h`, Tower floor 1 `03h` and `05h`, prison B3 `00h`, and card 3 in the Big Boss room were all taken by crawling in, as was card 9 in the jungle (Snake put in each room by hand). The other jungle pins were not tried.
+
+Card 9 is not there from the start. A new game sets its bit in `pin_flags`, which means "already taken", and `b1_acid_filled_mark` clears it once the chocolate has filled the acid in prison B1. One of Snake's fans then calls: Predator was in charge of both card 8 and card 9, and must have dropped it.
 
 ### The item records
 
@@ -556,6 +579,10 @@ What he can carry grows with `rank` (`CAB5h`), 0 to 7 (`item_caps`, `cap_ration`
 | Mice | 10 | 10 | 15 | 20 | 25 | 30 | 35 | 40 |
 | Mat, lighter | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | Each ration | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 4 |
+
+### After Ultrabox
+
+Once Ultrabox is beaten, elevator 5 is sealed for good: `elev5_sign_draw` hangs a red and white board on its door, on Zanzibar B2 screen `23h`, Tower floor 1 screen `07h`, and Tower floor 20 screen `03h`. The card he leaves is above under Pins.
 
 ### What a killed guard leaves
 
@@ -650,7 +677,7 @@ The prison escape is `roadblock_p11`, the right column. Each line is horizontal.
 | `03` | `(3, 7)` | the middle opening, at Y `70h`, from X `7Ch`, `28h` right |
 | `04` | `(4, 7)` | the upper opening, at Y `48h`, from X `3Ch`, `28h` right |
 
-The tower stairs are `roadblock_p10`. `roadblock_show` and `roadblock_hit` run there only while `stair_step` is 2. Entering floor 10 stores 0 and entering floor 20 stores 8. Screen 2 increments it and screen 3 decrements it, through 8. `scr_10` draws the flight, and the spots on these screens arm when it is 6.
+The tower stairs are `roadblock_p10`. `roadblock_show` and `roadblock_hit` run there only while `stair_step` is 2. Entering floor 10 stores 0 and entering floor 20 stores 8. Screen 2 increments it and screen 3 decrements it, through 8. `stair_sign_draw` puts the floor number on the wall, 11 to 20 (`stair_signs`): 11 plus `stair_step`, and one more on screen 2. The spots on these screens arm when it is 6.
 
 | screen | cell | lines |
 |---|---|---|
@@ -940,7 +967,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `24h` | `sfx_squeak` | `hamster_touch` when a `kind_hamster` shares Snake's cell, and `use_mouse` when `weapon_mouse` (Jerry 2) is set down at `shots` (`CB80h`). PSG C and SCC 1 trill between periods `14h` and `2Dh`, several kHz, for 1.4s. Both callers are rodents. |
 | `25h` | `sfx_sneeze` | Snake sneezes, while he has the cold (`sneeze_tick`). |
 | `26h` | `sfx_owl` | The owl egg's third frame. `w90_3` plays it when `equipped_item` is the owl egg, and that step arms `noise_wait`. |
-| `27h` | `sfx_conveyor` | A conveyor belt runs (`anim_9`). |
+| `27h` | `sfx_conveyor` | A conveyor belt runs (`belts_draw`). |
 | `28h` | `sfx_tap_code` | `gate_de` once on `gfx_id` `2Ah`, screen 0, and stores the latch at `tap_code_on` (`CADEh`). `mark_petro_called` sets `story_petro_called`, clears the latch, and the room stops. `b0c` plays it again on F3 from the binoculars seq (`0Ch`) after `pan_input` has set `pan_moved` (`CB62h`), while the latch is still set. The code never names who is tapping. `song_28` repeats one knock `6,1`, `6,4`, `7,5`, `7,3`, `6,2`. `fixed_len` `28h` (40 frames) is the gap inside a pair and `50h` (80 frames) is the gap between pairs. On the 7-row tap chart, rows 6 and 7 the digits, those pairs are `1 4 0 8 2`. No script stores 140.82. The frequencies the dialogue gives are 140.15, 140.38, 140.40, 140.51, 140.76, 140.85, 140.93, and 140.99. |
 | `29h` | `sfx_radio_noise` | The noise on 140.66 (`freq_noise_check`). |
 | `2Bh` | `sfx_key_tone_1` | Number keys 0, 1, 4, and 7 on the radio (`mix_b`). |
@@ -981,7 +1008,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `50h` | `sfx_beret_stop` | The green beret stops on Snake's screen, before turning to look (`beret_stop`). The crouch is `12h`. |
 | `51h` | `sfx_run` | Running Man's steps on Snake's screen, and the green beret at a run. |
 | `52h` | `sfx_run_far` | Running Man's steps on another screen. |
-| `53h` | `sfx_sinking` | Sinking. `class_tile` on the Zanzibar rear swamp (screens `02h`, `03h`, `08h`, the low right of `04h`, and part of `09h`) while the tile is `01h`–`03h`, `06h`–`0Fh`, or `17h`–`2Ah`. `expose` at least `11h` becomes `10h` and the song plays; every eighth tick counts it down and plays it again. At 0 the death is `bgm_death`. `inch_1` plays it every frame of handler `13h`, which `sink_step` enters from a box on prison B3 screens `05h`, `07h`, and `09h`, prison B1 screen `04h`, or `gfx_id` `38h` screen 1, when the player is in the box without the B1 ration, or with it while `frozen`. `clear_kind` plays it once when kind 8 is in that box. |
+| `53h` | `sfx_sinking` | Sinking. `swamp_tick` on the Zanzibar rear swamp (screens `02h`, `03h`, `08h`, the low right of `04h`, and part of `09h`) while the tile is `01h`–`03h`, `06h`–`0Fh`, or `17h`–`2Ah`. `expose` at least `11h` becomes `10h` and the song plays; every eighth tick counts it down and plays it again. At 0 the death is `bgm_death`. `inch_1` plays it every frame of handler `13h`, which `sink_step` enters from a box on prison B3 screens `05h`, `07h`, and `09h`, prison B1 screen `04h`, or `gfx_id` `38h` screen 1, when the player is in the box without the B1 ration, or with it while `frozen`. `clear_kind` plays it once when kind 8 is in that box. |
 | `54h` | `sfx_heli_crash` | The wreck of the helicopter comes down (`heli_debris_fall`). |
 | `55h` | `sfx_tank_turn` | The tank ends a leg of its route that has `leg_sound` set. |
 | `56h` | `sfx_roadblock_break` | `roadblock_break`, when the fourth hit clears the line. One caller. |
@@ -992,7 +1019,7 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `5Bh` | `sfx_glider_land` | `glider_descend`, when the hang glider comes down. |
 | `5Ch` | `sfx_refuse` | Every refusal: the weapon and equipment menu vetoes, `use_refused_sound`, a placement with no free slot or `weapon_used` (`D752h`) clear, `pan_go` at its limit, `test_held`, and `use_remote`, `use_mouse` and `use_gas` on screen `08h`. |
 | `5Dh` | `sfx_pigeon_flap_far` | The pigeon flaps on another screen. |
-| `5Eh` | `sfx_drip` | `tick_gate` only, on a slow tick, on foot, outside a gfx room. Pager 6 except screens `07h` and `10h`. Pager 8 on screens `0Ah` through `0Fh`. The water droplet. |
+| `5Eh` | `sfx_drip` | `drip_tick` only, on a slow tick, on foot, outside a gfx room. Pager 6 except screens `07h` and `10h`. Pager 8 on screens `0Ah` through `0Fh`. The water droplet. |
 | `5Fh` | `sfx_empty_5f` | Empty, no caller. |
 | `60h` | `sfx_flame` | The flame of the lighter and the spray can. |
 | `61h` | `sfx_trash_land` | A piece of refuse from the chute lands in front of that bar. |
@@ -1096,7 +1123,7 @@ Snake's sprites take their colors from bank `3F`: `snake_ids_*` picks an id for 
 The radio is what reads most of them. A trigger record in pair 30/31 hits only when all its flags are set, and it cannot ask for a clear one. So most events have two flags. One is set, and an opposite that starts set is cleared in the same step: `story_petro_met` and `story_petro_ahead`, `story_heli_met` and `story_heli_alive`. "During the fight" is then the first of a boss's pair with the second.
 
 There are four sources:
-- `flag_go` (bank `06`) runs when a radio script ends. `find_24` turns the script into an index, and the 36 handlers clear the call's "due" flag or store that something was told.
+- `call_mark` (bank `06`) runs when a radio script ends. `find_24` turns the script into an index, and the 36 handlers clear the call's "due" flag or store that something was told.
 - `boss_story` (bank `06`) runs when a boss ends, by kind minus 1.
 - `area_flags` (bank `0A`) recomputes the "place" flags for each screen.
 - The rest are set where the event happens: `item_flags` for pickups, the scenes in bank `09`, the egg, brooch, and cold timers.

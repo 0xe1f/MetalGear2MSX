@@ -90,7 +90,7 @@ kept_frame  BYTE     ; the frame to go back to while he looks about
 route_move  BYTE     ; move from before an alert, and while he shoots
 route_frame BYTE     ; frame from before an alert
 pace        BYTE     ; frames until the next walk picture
-speed       BYTE     ; 0 to 2 pick from anim_recs. The green beret has 0, 4 and 5
+speed       BYTE     ; 0 to 2 pick from walk_speeds. The green beret has 0, 4 and 5
 pause       BYTE     ; 1: he looks about at the end of this leg
 place       BYTE     ; 0 on the map, 1 in a room, 2 by the trucks and in other small places
 skip_1c     BLOCK 01h

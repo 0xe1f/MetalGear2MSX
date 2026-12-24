@@ -651,7 +651,7 @@ redraw_car:
 	call clear_c0
 	ld a,001h
 	call clear_c0
-	call bank_ab91
+	call panel_copy_far
 	call refresh_07
 	ld a,(vram_page)
 	xor 001h
@@ -2804,7 +2804,7 @@ actor_hurt:
 	ld (ix+guard.shake),004h
 	dec (ix+actor.hits)
 	jr z,actor_hurt_dead
-	jp snap_8_far_07
+	jp guard_reel_far_07
 actor_hurt_dead:
 	call guard_drop
 	call clear_k3_07

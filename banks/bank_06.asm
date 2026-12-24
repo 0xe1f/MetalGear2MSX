@@ -1,5 +1,6 @@
-; Bank 6 at A000h. page_a000_06 maps this window.
-; A000h. The bosses kind must be 1 and cell0 must be 7 or 8. A matching cell within 40h on both axes clears the shots kind, hides the sprite at DC18h, and subtracts 8 from field 10h. A remaining count plays song 48h.
+; A Stinger in the air against the helicopter, on the two roof cells (cell0 7 or 8).
+; When the sight on the radar is within 40h of it on both axes the missile is gone and
+; it loses 8 hits, with sfx_damage_low. With none left it goes to state 20h.
 heli_stinger_hit:
 	ld a,(bosses)
 	cp 001h
@@ -22,11 +23,11 @@ heli_stinger_hit:
 	ret nz
 	ld hl,(stinger_aim)
 	ld a,l
-	call band_lo
+	call stinger_sight_to_y
 	ld c,b
 	ld l,a
 	ld a,h
-	call band_hi
+	call stinger_sight_to_x
 	ld h,a
 	ld de,(cell0)
 	ld a,d
@@ -60,43 +61,45 @@ heli_stinger_hit:
 	ld a,(hl)
 	sub 008h
 	ld (hl),a
-	jr z,st_20
-	jr nc,go_17
-st_20:
+	jr z,heli_stinger_beaten
+	jr nc,heli_stinger_hurt
+heli_stinger_beaten:
 	ld a,020h
 	ld (bosses+actor.state),a
 	ret
-go_17:
+heli_stinger_hurt:
 	ld a,008h
 	ld (heli_hit_flash),a
 	jp sfx_damage_low
-; A07Eh. B starts at FFh. A below 5 is incremented. Otherwise 5, then 6, are subtracted and B climbs. The byte is shifted left by 5 and 10h is subtracted.
-band_hi:
+; A07Eh. From the sight's X on the radar to a cell and a place on it. B is the cell from
+; Snake's (-1, 0, 1), A the X there: 20h for each radar dot.
+stinger_sight_to_x:
 	ld b,0ffh
 	cp 005h
-	jr c,band_hi_skip
+	jr c,stinger_sight_left
 	sub 005h
 	inc b
 	cp 006h
-	jr c,mul_20
+	jr c,stinger_sight_pixel
 	sub 006h
 	inc b
-	jr mul_20
-band_hi_skip:
+	jr stinger_sight_pixel
+stinger_sight_left:
 	inc a
-	jr mul_20
-; A093h. B starts at 1 and counts down across those same bands. The byte is shifted left by 5 and 10h is subtracted.
-band_lo:
+	jr stinger_sight_pixel
+; A093h. The same for its Y. Here B goes from 1 down to -1: a higher cell0 is further
+; up.
+stinger_sight_to_y:
 	ld b,001h
 	cp 005h
-	jr c,mul_20
+	jr c,stinger_sight_pixel
 	sub 005h
 	dec b
 	cp 006h
-	jr c,mul_20
+	jr c,stinger_sight_pixel
 	sub 006h
 	dec b
-mul_20:
+stinger_sight_pixel:
 	add a,a
 	add a,a
 	add a,a
@@ -104,7 +107,8 @@ mul_20:
 	add a,a
 	sub 010h
 	ret
-; A0ABh. Clears 40h bytes at CB00h and 10h bytes 40h after it, then sets act_enter and the position.
+; A0ABh. A new game: clears Snake's block, gives him the cigarettes, and puts him at
+; the start (act_enter), Y 6Eh and X A5h.
 init_play:
 	ld hl,player_state
 	ld bc,0003fh
@@ -179,22 +183,23 @@ car_wall:
 	inc hl
 	ld (hl),a
 	ret
-; A139h. in_jungle set stores 6 at floor_sound. Otherwise on_swamp set stores 5.
-arm_b:
+; A139h. The jungle's step sound (6) or the swamp's (5), where Snake is in one of them.
+floor_sound_natural:
 	ld b,006h
 	ld a,(in_jungle)
 	or a
-	jr nz,arm_b_skip
+	jr nz,floor_sound_natural_go
 	dec b
 	ld a,(on_swamp)
 	or a
 	ret z
-arm_b_skip:
+floor_sound_natural_go:
 	ld a,b
 	ld (floor_sound),a
-	jr bit_go
-; A14Dh. Clears story_on_loud_floor. A zone match sets it, stores C at floor_sound, and runs the stub when the actor is free.
-clr_bit2:
+	jr floor_sound_step
+; A14Dh. Whether Snake walks on a floor that sounds. It sets story_on_loud_floor and
+; floor_sound. Not in an elevator, nor inside a truck.
+floor_sound_tick:
 	ld hl,story_flags+(story_on_loud_floor>>3)
 	res 7-(story_on_loud_floor&7),(hl)
 	ld a,(in_car)
@@ -203,7 +208,7 @@ clr_bit2:
 	ld a,(near_id)
 	or a
 	ret nz
-	call zone_c
+	call loud_floor
 	ret nc
 	push hl
 	ld hl,story_flags+(story_on_loud_floor>>3)
@@ -211,7 +216,9 @@ clr_bit2:
 	pop hl
 	ld a,c
 	ld (floor_sound),a
-bit_go:
+; One sound as each foot comes down (step_frame 0 and 2), unless he crouches or stands.
+; On all but the jungle the guards may hear it (phase_low_06).
+floor_sound_step:
 	ld a,(moved)
 	or a
 	ret nz
@@ -221,12 +228,12 @@ bit_go:
 	ld hl,floor_sounded
 	ld a,(step_frame)
 	or a
-	jr z,bit_go_skip
+	jr z,floor_sound_foot
 	cp 002h
-	jr z,bit_go_skip
+	jr z,floor_sound_foot
 	ld (hl),000h
 	ret
-bit_go_skip:
+floor_sound_foot:
 	ld a,(hl)
 	or a
 	ret nz
@@ -236,14 +243,15 @@ bit_go_skip:
 	cp 006h
 	ret z
 	jp phase_low_06
-; A196h. floor_sound is the surface class from zone_c. Index 0 is the grating.
+; A196h. floor_sound is the surface class from loud_floor. Index 0 is the grating.
 ; Index 4 is the sand.
 floor_sound_play:
 	ld a,(floor_sound)
 	call dispatch_a
 	defw sfx_grating, sfx_step_hall_1, sfx_step_hall_4, sfx_step_hall_2, sfx_sand, sfx_step_swamp, sfx_step_jungle, sfx_step_hall_3
-; A1ACh. The position goes to 7F69h. The pager and the screen then choose C, and carry means the zone matched.
-zone_c:
+; A1ACh. Carry when the floor under Snake sounds, with its class in C for
+; floor_sound_play. By zone, screen and tile. Never in a room.
+loud_floor:
 	ld a,(pos_y)
 	ld l,a
 	ld a,(pos_x)
@@ -252,60 +260,60 @@ zone_c:
 	ld b,a
 	ld a,(gfx_id)
 	or a
-	jr nz,zone_c_none
+	jr nz,loud_floor_none
 	ld a,(pager_index)
 	dec a
-	jr z,zone_c_01
+	jr z,loud_floor_01
 	dec a
-	jp z,zone_c_02
+	jp z,loud_floor_02
 	cp 002h
-	jr z,zone_c_04
+	jr z,loud_floor_04
 	cp 005h
-	jr z,zone_c_07
+	jr z,loud_floor_07
 	cp 008h
-	jr z,zone_c_0a
+	jr z,loud_floor_0a
 	cp 009h
-	jr z,zone_c_0b
+	jr z,loud_floor_0b
 	cp 00ah
-	jr z,zone_c_0c
+	jr z,loud_floor_0c
 	cp 00bh
-	jp z,zone_c_0d
+	jp z,loud_floor_0d
 	cp 00ch
-	jp z,zone_c_0e
+	jp z,loud_floor_0e
 	cp 00dh
-	jp z,zone_c_0f
+	jp z,loud_floor_0f
 	cp 00eh
-	jp z,zone_c_10
+	jp z,loud_floor_10
 	cp 010h
-	jr z,zone_c_12
+	jr z,loud_floor_12
 	cp 011h
-	jr z,zone_c_13
-zone_c_none:
+	jr z,loud_floor_13
+loud_floor_none:
 	and a
 	ret
-zone_c_01:
+loud_floor_01:
 	ld c,000h
 	ld de,08189h
 	ld a,(screen_id)
 	cp 00bh
-	jr nz,zone_c_0b
+	jr nz,loud_floor_0b
 	ld de,0010dh
-	jr zone_c_range
-zone_c_04:
+	jr loud_floor_tiles
+loud_floor_04:
 	ld c,001h
 	ld de,00810h
 	ld a,(screen_id)
 	cp 017h
-	jr z,zone_c_range
+	jr z,loud_floor_tiles
 	cp 00dh
-	jp z,zone_c_carry
+	jp z,loud_floor_yes
 	cp 012h
-	jp z,zone_c_carry
+	jp z,loud_floor_yes
 	and a
 	ret
 ; Pager 7, screens 0Eh and 0Fh. Cells (5,7) and (6,7) on the rear path.
 ; Class 4, so every step plays sfx_sand.
-zone_c_07:
+loud_floor_07:
 	ld c,004h
 	ld a,(screen_id)
 	cp 00eh
@@ -313,16 +321,16 @@ zone_c_07:
 	ret nc
 	cp 010h
 	ret
-zone_c_0b:
+loud_floor_0b:
 	ld c,000h
 	ld de,08189h
-zone_c_range:
+loud_floor_tiles:
 	ld a,b
 	cp d
-	jr c,zone_c_none
+	jr c,loud_floor_none
 	cp e
 	ret
-zone_c_0c:
+loud_floor_0c:
 	ld a,(screen_id)
 	cp 004h
 	ret nc
@@ -331,7 +339,7 @@ zone_c_0c:
 ; Pager 0Ah. cell0 below 4 and cell1 below 8. Class 4, sfx_sand, when
 ; the tile is 11h..18h or 01h..02h. That window is screens 00h, 01h,
 ; 04h, and 05h..08h, and only those tiles.
-zone_c_0a:
+loud_floor_0a:
 	ld a,(cell0)
 	cp 004h
 	ccf
@@ -342,62 +350,62 @@ zone_c_0a:
 	ret nc
 	ld c,004h
 	ld de,01119h
-	call zone_c_range
+	call loud_floor_tiles
 	ret c
 	ld c,004h
 	ld de,00103h
-	jr zone_c_range
+	jr loud_floor_tiles
 ; Pager 2. Grating (class 0) when the 7F69h byte is in 01h..4Fh.
-zone_c_02:
+loud_floor_02:
 	ld c,000h
 	ld de,0150h
-	jr zone_c_range
-zone_c_12:
+	jr loud_floor_tiles
+loud_floor_12:
 	ld c,000h
 	ld de,0818dh
-	jr zone_c_range
-zone_c_13:
+	jr loud_floor_tiles
+loud_floor_13:
 	ld a,(screen_id)
 	cp 004h
 	ret nc
 	ld c,001h
 	or a
-	jr z,zone_c_13_carry
+	jr z,loud_floor_13_yes
 	ld c,003h
 	dec a
-	jr z,zone_c_13_carry
+	jr z,loud_floor_13_yes
 	ld c,007h
 	dec a
-	jr z,zone_c_13_carry
+	jr z,loud_floor_13_yes
 	ld c,002h
-zone_c_13_carry:
+loud_floor_13_yes:
 	scf
 	ret
-zone_c_0d:
+loud_floor_0d:
 	ld a,(screen_id)
 	or a
-	jr z,zone_c_10
+	jr z,loud_floor_10
 	cp 005h
 	ccf
 	ret nc
-zone_c_10:
+loud_floor_10:
 	ld c,000h
 	scf
 	ret
-zone_c_0e:
+loud_floor_0e:
 	ld a,(screen_id)
 	cp 004h
 	ret nc
 	ld c,000h
 	ret
-zone_c_0f:
+loud_floor_0f:
 	ld a,(screen_id)
 	or a
 	ret nz
 	scf
 	ld c,000h
 	ret
-zone_c_carry:
+loud_floor_yes:
 	scf
 	ret
 ; A2AAh. The refuse bar on B2 against Snake. pusher_block moves him, and once he is at X
@@ -539,8 +547,9 @@ belt_scan_next:
 belt_scan_none:
 	and a
 	ret
-; A387h. Both axes below C0h walk the 6-byte screen records at BB76h.
-span_6:
+; A387h. water_current from the first box of water_currents on this screen that Snake is
+; in, or 0.
+water_current_find:
 	ld a,(pos_y)
 	cp 0c0h
 	ret nc
@@ -550,8 +559,8 @@ span_6:
 	xor a
 	ld de,water_current
 	ld (de),a
-	ld hl,span_recs
-span_6_loop:
+	ld hl,water_currents
+water_current_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
@@ -559,16 +568,16 @@ span_6_loop:
 	cp (hl)
 	ret c
 	push hl
-	call z,span_st
+	call z,water_current_test
 	pop hl
 	ld a,(de)
 	or a
 	ret nz
 	ld bc,00006h
 	add hl,bc
-	jr span_6_loop
-; A3B2h. Stores the record byte when both axes sit inside the four limits.
-span_st:
+	jr water_current_loop
+; A3B2h. Takes the way of the record at HL if Snake is in its box.
+water_current_test:
 	inc hl
 	ld a,(pos_y)
 	cp (hl)
@@ -630,8 +639,11 @@ discard_start:
 	ld hl,rec_ammo
 	ld bc,00003h
 	jp fill_byte
-; A428h. near_id or phase set returns. Otherwise the 9-byte list at anim_list is walked.
-anim_9:
+; A428h. The conveyor belt of this screen, moving: two pictures, a change every 8
+; frames, and sfx_conveyor. Not inside a truck or during an alert. The one outside the
+; Tower stands still once story_box_call_due is set, and the ones on Tower floor 1 until
+; the crevasse is crossed.
+belts_draw:
 	ld a,(near_id)
 	or a
 	ret nz
@@ -640,40 +652,40 @@ anim_9:
 	ret nz
 	ld a,(pager_index)
 	cp 009h
-	jr z,anim_9_skip
+	jr z,belts_draw_exterior
 	cp 00bh
-	jr nz,anim_9_start
+	jr nz,belts_draw_all
 	ld a,(story_flags+(story_crevasse_crossed>>3))
 	bit 7-(story_crevasse_crossed&7),a
 	ret z
-	jr anim_9_start
-anim_9_skip:
+	jr belts_draw_all
+belts_draw_exterior:
 	ld a,(story_flags+(story_box_call_due>>3))
 	bit 7-(story_box_call_due&7),a
 	ret nz
-anim_9_start:
-	ld hl,anim_list
-anim_9_loop:
+belts_draw_all:
+	ld hl,belt_pictures
+belts_draw_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
 	cp 032h
-	jr nz,anim_9_skip2
+	jr nz,belts_draw_zone
 	ld a,(gfx_id)
 	cp 032h
-	jr nz,anim_9_next
+	jr nz,belts_draw_next
 	inc hl
-	jr anim_9_hit
-anim_9_skip2:
+	jr belts_draw_one
+belts_draw_zone:
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,anim_9_next
+	jr nz,belts_draw_next
 	inc hl
 	ld a,(screen_id)
 	cp (hl)
-	jr nz,anim_9_next
-anim_9_hit:
+	jr nz,belts_draw_next
+belts_draw_one:
 	push hl
 	call sfx_conveyor
 	pop hl
@@ -695,32 +707,32 @@ anim_9_hit:
 	inc hl
 	ld a,(tick)
 	and 007h
-	jr nz,anim_9_skip3
+	jr nz,belts_draw_end
 	ld a,(tick)
 	bit 3,a
-	jr z,anim_9_rows
+	jr z,belts_draw_rows
 	inc hl
 	inc hl
-	jr anim_9_rows
-anim_9_next:
+	jr belts_draw_rows
+belts_draw_next:
 	pop hl
 	ld de,00009h
 	add hl,de
-	jr anim_9_loop
-anim_9_rows:
+	jr belts_draw_loop
+belts_draw_rows:
 	push bc
 	push hl
 	ld a,c
 	ld bc,0102h
-	call mode_a
+	call belt_blit
 	pop hl
 	pop bc
-	djnz anim_9_rows
-anim_9_skip3:
+	djnz belts_draw_rows
+belts_draw_end:
 	pop hl
 	ret
-; A4ADh. A of 0, 1, or 2 jumps to the page-0, page-40h, or page-80h grid copy.
-mode_a:
+; A4ADh. A row of the belt, from the tiles of band A: 0, 40h or 80h.
+belt_blit:
 	or a
 	jp z,grid_hmmm2_page_00
 	dec a
@@ -728,23 +740,25 @@ mode_a:
 	dec a
 	jp z,grid_hmmm2_page_80
 	ret
-anim_list:
+; Zone (32h is the truck room, by gfx_id), screen, Y, X, rows and tile band, then two
+; tiles for each of the two pictures.
+belt_pictures:
 	defb 009h,002h,030h,078h,006h,0fch,0fdh,0feh
 	defb 0ffh,001h,016h,078h,068h,015h,0c0h,0c1h
 	defb 0c2h,0c3h,00ah,005h,060h,028h,014h,07ah
 	defb 07bh,07ch,07dh,00ah,009h,030h,088h,014h
 	defb 07ah,07bh,07ch,07dh,032h,0ffh,058h,068h
 	defb 027h,070h,071h,072h,073h,0ffh
-; A4E8h. in_car or gfx_id set returns. page_scf carry returns. Every 16th
-; tick, and only for six of the sixteen high nibbles, it plays sfx_drip.
-tick_gate:
+; A4E8h. Water dripping: sfx_drip six times in 256 frames, uneven. Only on foot and
+; outside the rooms.
+drip_tick:
 	ld a,(in_car)
 	or a
 	ret nz
 	ld a,(gfx_id)
 	or a
 	ret nz
-	call page_scf
+	call drip_area
 	ret c
 	ld a,(tick)
 	and 00fh
@@ -757,51 +771,54 @@ tick_gate:
 	rra
 	and 00fh
 	or a
-	jr z,tick_gate_skip
+	jr z,drip_play
 	cp 001h
-	jr z,tick_gate_skip
+	jr z,drip_play
 	cp 004h
-	jr z,tick_gate_skip
+	jr z,drip_play
 	cp 009h
-	jr z,tick_gate_skip
+	jr z,drip_play
 	cp 00ah
-	jr z,tick_gate_skip
+	jr z,drip_play
 	cp 00bh
 	ret nz
-tick_gate_skip:
+drip_play:
 	jp sfx_drip
-; A51Fh. Carry clear is the sfx_drip area. Pager 6, except screens 07h
-; and 10h. Pager 8, screens 0Ah through 0Fh. Any other pager returns carry.
-page_scf:
+; A51Fh. No carry where water drips: Zanzibar B2, but for screens 07h and 10h, and B3
+; screens 0Ah to 0Fh.
+drip_area:
 	ld a,(pager_index)
 	cp 006h
-	jr z,page_scf_skip2
+	jr z,drip_area_b2
 	cp 008h
-	jr z,page_scf_skip
-page_scf_loop:
+	jr z,drip_area_b3
+no_drip:
 	scf
 	ret
-page_scf_skip:
+drip_area_b3:
 	ld a,(screen_id)
 	cp 00ah
 	ret c
 	cp 010h
 	ccf
 	ret
-page_scf_skip2:
+drip_area_b2:
 	ld a,(screen_id)
 	cp 007h
-	jr z,page_scf_loop
+	jr z,no_drip
 	cp 010h
-	jr z,page_scf_loop
+	jr z,no_drip
 	and a
 	ret
-; A543h. Packs A into a bit index and returns those two bits of the selected byte.
-nib_rot:
+; A543h. The picture of portrait A's eyes, 0 to 3. eye_frames holds two bits for each
+; step of portrait_tick, and each portrait starts 10h steps after the last, so they
+; don't blink together. When Natasha dies (scene 5) hers come from natasha_eye_frames,
+; or from natasha_face once that is set.
+eye_frame:
 	ld c,a
 	ld b,000h
 	or a
-	jr z,nib_rot_go
+	jr z,eye_frame_table
 	ld b,020h
 	rlca
 	rlca
@@ -811,17 +828,17 @@ nib_rot:
 	ld b,a
 	ld a,c
 	cp 009h
-	jr nz,nib_rot_go
+	jr nz,eye_frame_table
 	ld a,(scene_id)
 	cp 005h
-	jr nz,nib_rot_go
+	jr nz,eye_frame_table
 	ld a,(natasha_face_tick)
-	ld hl,tile_rows_bf30
-	jr nib_rot_loop
-nib_rot_go:
+	ld hl,natasha_eye_frames
+	jr eye_frame_get
+eye_frame_table:
 	ld a,(portrait_tick)
-	ld hl,tile_rows_beec
-nib_rot_loop:
+	ld hl,eye_frames
+eye_frame_get:
 	add a,b
 	ld b,a
 	rra
@@ -833,10 +850,10 @@ nib_rot_loop:
 	inc a
 	ld b,a
 	ld a,(hl)
-nib_rot_bits:
+eye_frame_shift:
 	rlca
 	rlca
-	djnz nib_rot_bits
+	djnz eye_frame_shift
 	and 003h
 	ld b,a
 	ld a,c
@@ -854,7 +871,7 @@ nib_rot_bits:
 	ld a,(natasha_face)
 	dec a
 	ret
-; A598h. follow_mode of 0 returns. One less selects the follower_a, follower_b, or follower_c record.
+; A598h. Puts the followers of follow_mode where Snake is, following him.
 place_followers:
 	ld a,(follow_mode)
 	or a
@@ -862,19 +879,19 @@ place_followers:
 	dec a
 	call dispatch_a
 	defw place_follower_a, place_follower_ab, place_follower_ab, place_follower_c
-; A5A9h. Fills the record at HL from the position and dir. The first use is follower_a.
+; A5A9h. follower_a at Snake's place, looking his way.
 place_follower_a:
 	ld hl,follower_a
-	jr rec_dfd_skip
-; A5AEh. Fills follower_a, then fills the follower_b record from the position.
+	jr place_follower_go
+; A5AEh. Both Natasha and Pettrovich.
 place_follower_ab:
 	call place_follower_a
 	ld hl,follower_b
-	jr rec_dfd_skip
-; A5B6h. Fills the follower_c record from the position.
+	jr place_follower_go
+; A5B6h. Holly.
 place_follower_c:
 	ld hl,follower_c
-rec_dfd_skip:
+place_follower_go:
 	ld b,000h
 	ld (hl),003h
 	inc l
@@ -895,26 +912,27 @@ rec_dfd_skip:
 	inc hl
 	ld (hl),b
 	ret
-; A5D6h. Walks rows_list. FEh starts a row and FFh ends it. Each cell is drawn twice, 10h apart.
-rows_fe:
-	ld hl,rows_list
-rows_fe_loop:
+; A5D6h. GAME OVER above the continue menu, in letters two tiles high, on both pages.
+; FEh starts a row, FFh ends the list.
+game_over_draw:
+	ld hl,game_over_cells
+game_over_row:
 	ld d,(hl)
 	inc hl
 	ld e,(hl)
 	inc hl
-rows_fe_loop2:
+game_over_letter:
 	ld a,(hl)
 	ld c,a
 	inc a
 	ret z
 	inc a
-	jr z,rows_fe_skip2
+	jr z,game_over_next_row
 	push hl
 	ld a,c
 	and a
 	ld hl,0000h
-	jr z,rows_fe_skip
+	jr z,game_over_blank
 	and 01fh
 	add a,a
 	add a,a
@@ -926,22 +944,22 @@ rows_fe_loop2:
 	rrca
 	add a,040h
 	ld l,a
-rows_fe_skip:
+game_over_blank:
 	ld a,0c0h
-	call box_lmmm
+	call game_over_tile
 	ld a,0d0h
-	call box_lmmm
+	call game_over_tile
 	ld a,d
 	add a,009h
 	ld d,a
 	pop hl
 	inc hl
-	jr rows_fe_loop2
-rows_fe_skip2:
+	jr game_over_letter
+game_over_next_row:
 	inc hl
-	jr rows_fe_loop
-; A60Fh. LMMM of 8 by 8. A is passed through.
-box_lmmm:
+	jr game_over_row
+; A60Fh. One 8 by 8 tile. A is the pages and the operation for LMMM.
+game_over_tile:
 	push hl
 	push de
 	push bc
@@ -951,74 +969,76 @@ box_lmmm:
 	pop de
 	pop hl
 	ret
-rows_list:
+; X, Y, then the tiles: the upper halves, then the lower.
+game_over_cells:
 	defb 03ch,038h,00ch,001h,014h,009h,000h,018h
 	defb 021h,009h,01ah,0feh,03ch,040h,00dh,002h
 	defb 015h,00ah,000h,019h,022h,00ah,01ch,0ffh
-; A634h. read_pad, then set_moved.
-pan_pad:
+; A634h. Reads the pad, then turns Snake.
+pad_tick:
 	call read_pad
 	jr set_moved
-; A639h. Masks input and input_edge. expose_side set, or act_span, keeps only up and down.
-; The direction is stored at pad_dir and the held bits at pad_held.
+; A639h. The way the pad points, into pad_dir. The newest key wins, and when it is let
+; go the one before it counts again. Where Snake can only go up and down (expose_side
+; set, or crawling) left and right are left out.
 read_pad:
 	ld c,00fh
 	ld a,(in_jungle)
 	or a
-	jr nz,read_pad_b
+	jr nz,read_pad_mask
 	ld a,(on_swamp)
 	or a
-	jr nz,read_pad_b
+	jr nz,read_pad_mask
 	ld a,(tile_kind)
 	or a
-	jr nz,read_pad_b
+	jr nz,read_pad_mask
 	ld a,(expose_side)
 	or a
-	jr nz,read_pad_a
+	jr nz,read_pad_up_down
 	ld a,(player_state)
 	cp 00bh
-	jr nz,read_pad_b
-read_pad_a:
+	jr nz,read_pad_mask
+read_pad_up_down:
 	ld c,003h
-read_pad_b:
+read_pad_mask:
 	ld a,(input_edge)
 	and c
-	jr nz,read_pad_skip
+	jr nz,read_pad_new
 	ld hl,pad_held
 	ld a,(input)
 	and c
 	ld b,a
 	and (hl)
 	ld a,b
-	jr nz,read_pad_skip3
+	jr nz,read_pad_dir
 	ld hl,pad_held_before
 	ld a,(input)
 	and c
 	and (hl)
 	ld a,b
-	jr z,read_pad_skip3
+	jr z,read_pad_dir
 	ld a,(hl)
 	ld (hl),000h
-	jr read_pad_skip2
-read_pad_skip:
+	jr read_pad_keep
+read_pad_new:
 	ld a,(pad_held)
 	ld (pad_held_before),a
 	ld a,(input_edge)
 	and c
 	ld c,a
 	and 001h
-	jr nz,read_pad_skip2
+	jr nz,read_pad_keep
 	ld a,c
 	and 002h
-	jr nz,read_pad_skip2
+	jr nz,read_pad_keep
 	ld a,c
 	and 004h
-	jr nz,read_pad_skip2
+	jr nz,read_pad_keep
 	ld a,c
 	and 008h
-read_pad_skip2:
+read_pad_keep:
 	ld (pad_held),a
-read_pad_skip3:
+read_pad_dir:
 	ld hl,pad_dir_tab
 	call add_hl_a
 	ld a,(hl)
@@ -1027,36 +1047,36 @@ read_pad_skip3:
 pad_dir_tab:
 	defb 000h,001h,002h,000h,003h,000h,000h,000h
 	defb 004h,000h,000h,000h,000h,000h,000h,000h
-; A6B8h. Copies dir. Input outside the mask sets moved. Otherwise moved is cleared and dir becomes pad_dir.
+; A6B8h. moved is 1 while no way is held. Otherwise dir becomes pad_dir.
 set_moved:
 	ld a,(dir)
 	ld (last_dir),a
 	ld b,00fh
 	ld a,(in_jungle)
 	or a
-	jr nz,set_moved_skip2
+	jr nz,set_moved_mask
 	ld a,(on_swamp)
 	or a
-	jr nz,set_moved_skip2
+	jr nz,set_moved_mask
 	ld a,(tile_kind)
 	or a
-	jr nz,set_moved_skip2
+	jr nz,set_moved_mask
 	ld a,(expose_side)
 	or a
-	jr nz,set_moved_skip
+	jr nz,set_moved_up_down
 	ld a,(player_state)
 	cp 00bh
-	jr nz,set_moved_skip2
-set_moved_skip:
+	jr nz,set_moved_mask
+set_moved_up_down:
 	ld b,003h
-set_moved_skip2:
+set_moved_mask:
 	ld a,(input)
 	and b
-	jr nz,set_moved_skip3
+	jr nz,set_moved_turn
 	inc a
 	ld (moved),a
 	ret
-set_moved_skip3:
+set_moved_turn:
 	xor a
 	ld (moved),a
 	ld a,(pad_dir)
@@ -1064,9 +1084,10 @@ set_moved_skip3:
 	ret z
 	ld (dir),a
 	ret
-; A6F9h. class_tile and jolt_tick run. discard_mode set counts discard_blink_wait down and toggles discard_blink every four ticks.
-tog_4:
-	call class_tile
+; A6F9h. The swamp, the jolt of a blow, and while Snake throws his things away the mark
+; that blinks every 4 frames.
+ground_tick:
+	call swamp_tick
 	call jolt_tick
 	ld hl,discard_mode
 	ld a,(hl)
@@ -1081,15 +1102,12 @@ tog_4:
 	xor 001h
 	ld (hl),a
 	ret
-; A710h. The Zanzibar rear swamp. allow_1 keeps screens 02h, 03h, and 08h,
-; screen 04h at pos_y >= 8Fh and pos_x >= 4Eh, and screen 09h at pos_y < A0h
-; and pos_x >= 20h. A tile of 01h-03h, 06h-0Fh, or 17h-2Ah sets on_swamp.
-; expose at least 11h becomes 10h and plays sfx_sinking. Every eighth tick
-; after that counts expose down and plays it again. At 0, act_death and
-; bgm_death. Tile 0 and the other ids call store_expose and play nothing.
-class_tile:
+; A710h. The swamp of the Zanzibar rear. Where Snake sinks (tiles 01h to 03h, 06h to
+; 0Fh, and 17h to 2Ah) expose starts at 10h and falls every 8 frames, with sfx_sinking.
+; At 0 he is dead. On tile 0 he wades, and on the others he has firm ground.
+swamp_tick:
 	ld hl,scratch+2
-	call allow_1
+	call no_swamp
 	ld a,(hl)
 	or a
 	ret nz
@@ -1104,20 +1122,20 @@ class_tile:
 	ld h,a
 	call tile_at
 	or a
-	jr z,class_tile_skip3
+	jr z,swamp_wade
 	cp 001h
-	jr z,class_tile_skip
+	jr z,swamp_sink
 	cp 004h
-	jr c,class_tile_skip
+	jr c,swamp_sink
 	cp 006h
-	jr c,class_tile_skip4
+	jr c,swamp_firm
 	cp 010h
-	jr c,class_tile_skip
+	jr c,swamp_sink
 	cp 017h
-	jr c,class_tile_skip4
+	jr c,swamp_firm
 	cp 02bh
-	jr nc,class_tile_skip4
-class_tile_skip:
+	jr nc,swamp_firm
+swamp_sink:
 	ld a,001h
 	ld (on_swamp),a
 	ld a,002h
@@ -1126,7 +1144,7 @@ class_tile_skip:
 	or a
 	ret z
 	cp 011h
-	jr nc,class_tile_skip2
+	jr nc,swamp_sink_start
 	ld hl,sink_wait
 	dec (hl)
 	ret nz
@@ -1139,13 +1157,13 @@ class_tile_skip:
 	ld hl,player_state
 	ld (hl),act_death
 	jp bgm_death
-class_tile_skip2:
+swamp_sink_start:
 	ld hl,sink_wait
 	ld (hl),001h
 	ld a,010h
 	ld (expose),a
 	jp sfx_sinking
-class_tile_skip3:
+swamp_wade:
 	ld a,001h
 	ld (on_swamp),a
 	ld c,01ah
@@ -1154,39 +1172,41 @@ class_tile_skip3:
 	ld hl,sink_wait
 	ld (hl),001h
 	ret
-class_tile_skip4:
+swamp_firm:
 	ld bc,0020h
 	jp store_expose
-; A798h. Stores 0 or 1 at HL from gfx_id, the pager, the screen, and the position.
-allow_1:
+; A798h. 1 at HL where there is no swamp. It is on Zanzibar rear screens 02h, 03h and
+; 08h, on 04h but for the lower right (Y 8Fh, X 4Eh and up), and on 09h from X 20h and
+; above Y A0h.
+no_swamp:
 	ld (hl),000h
 	ld a,(gfx_id)
 	or a
-	jr nz,allow_1_skip
+	jr nz,no_swamp_yes
 	ld a,(pager_index)
 	cp 007h
-	jr nz,allow_1_skip
+	jr nz,no_swamp_yes
 	ld a,(screen_id)
 	cp 002h
 	ret z
 	cp 003h
 	ret z
 	cp 004h
-	jr z,allow_1_skip2
+	jr z,no_swamp_04
 	cp 008h
 	ret z
 	cp 009h
-	jr nz,allow_1_skip
+	jr nz,no_swamp_yes
 	ld a,(pos_y)
 	cp 0a0h
 	ret nc
 	ld a,(pos_x)
 	cp 020h
 	ret c
-allow_1_skip:
+no_swamp_yes:
 	ld (hl),001h
 	ret
-allow_1_skip2:
+no_swamp_04:
 	ld a,(pos_y)
 	cp 08fh
 	ret c
@@ -1544,37 +1564,37 @@ enemy_shot_hide:
 menu_allowed:
 	ld a,(boss_progress+1)
 	inc a
-	jr z,can_go_b
+	jr z,menu_allowed_car
 	ld a,(boss_progress+10)
 	inc a
-	jr nz,menu_allowed_skip
+	jr nz,menu_allowed_card3
 	ld a,(rec_green)
 	or a
-	jr nz,menu_allowed_skip
+	jr nz,menu_allowed_card3
 	ld a,(rec_card7)
 	or a
-	jr z,can_go_clear
-menu_allowed_skip:
+	jr z,menu_allowed_no
+menu_allowed_card3:
 	ld a,(boss_progress+3)
 	inc a
-	jr nz,can_go_b
+	jr nz,menu_allowed_car
 	ld a,(rec_red)
 	or a
-	jr nz,can_go_b
+	jr nz,menu_allowed_car
 	ld a,(rec_card3)
 	or a
-	jr z,can_go_clear
-can_go_b:
+	jr z,menu_allowed_no
+menu_allowed_car:
 	ld a,(elev_step)
 	cp 013h
-	jr z,can_go_clear
+	jr z,menu_allowed_no
 	ld a,(elev_slot)
 	cp 005h
-	jr nz,menu_allowed_skip2
+	jr nz,menu_allowed_state
 	ld a,(elev_running)
 	or a
-	jr nz,can_go_clear
-menu_allowed_skip2:
+	jr nz,menu_allowed_no
+menu_allowed_state:
 	ld a,(pickup_box_on)
 	or a
 	ret nz
@@ -1592,30 +1612,31 @@ menu_allowed_skip2:
 	ret nz
 	ld a,(player_state)
 	cp 010h
-	jr z,can_go_clear
+	jr z,menu_allowed_no
 	cp 011h
-	jr z,can_go_clear
+	jr z,menu_allowed_no
 	cp 018h
-	jr z,can_go_carry
+	jr z,menu_allowed_yes
 	cp act_enter
-	jr z,can_go_carry
+	jr z,menu_allowed_yes
 	cp 013h
-	jr nc,can_go_clear
+	jr nc,menu_allowed_no
 	ld a,(on_swamp)
 	or a
-	jr z,can_go_carry
+	jr z,menu_allowed_yes
 	ld a,(expose_side)
 	cp 002h
 	ccf
 	ret
-can_go_carry:
+menu_allowed_yes:
 	scf
 	ret
-can_go_clear:
+menu_allowed_no:
 	and a
 	ret
-; AAC8h. in_car clear and story_ultrabox_beaten set draws the 2 by 2 grid when scr_z matches.
-grid_02:
+; AAC8h. A red and white board on the door of elevator 5 once Ultrabox is beaten: it is
+; sealed for good. Not while Snake has just ridden in it (elev_slot 5).
+elev5_sign_draw:
 	ld a,(in_car)
 	or a
 	ret nz
@@ -1625,19 +1646,21 @@ grid_02:
 	ld a,(elev_slot)
 	cp 005h
 	ret z
-	call scr_z
+	call elev5_door_here
 	ret nz
 	ld de,02888h
 	ld bc,00202h
-	ld hl,scr_z_tiles_a
+	ld hl,elev5_sign_tower
 	jp grid_hmmm2_page_40
-; AAE9h. Pager 0Bh, 0Dh, or 6 checks the screen. Pager 6 and screen 23h also copies a 2 by 2 grid.
-scr_z:
+; AAE9h. Z on the screens with its door: Tower floor 1 screen 07h, and floor 20 screen
+; 03h. Zanzibar B2 screen 23h has other tiles, so it draws the board itself and returns
+; NZ.
+elev5_door_here:
 	ld a,(pager_index)
 	cp 00bh
-	jr z,scr_z_skip2
+	jr z,elev5_door_floor_1
 	cp 00dh
-	jr z,scr_z_skip
+	jr z,elev5_door_floor_20
 	cp 006h
 	ret nz
 	ld a,(screen_id)
@@ -1645,22 +1668,22 @@ scr_z:
 	ret nz
 	ld de,02888h
 	ld bc,00202h
-	ld hl,scr_z_tiles_b
+	ld hl,elev5_sign_b2
 	call grid_copy
 	xor a
 	sub 0a0h
 	ret
-scr_z_skip:
+elev5_door_floor_20:
 	ld a,(screen_id)
 	cp 003h
 	ret
-scr_z_skip2:
+elev5_door_floor_1:
 	ld a,(screen_id)
 	cp 007h
 	ret
-scr_z_tiles_a:
+elev5_sign_tower:
 	defb 0f5h,0f6h,0f7h,0f8h
-scr_z_tiles_b:
+elev5_sign_b2:
 	defb 0d5h,0d6h,0d7h,0d8h
 ; AB21h. Behind the Tower, screen 1. Once Natasha is dead the gate in the fence is gone:
 ; ground is drawn over it, and the four by four tiles can be walked.
@@ -1704,11 +1727,11 @@ tower_gate_erase:
 	call grid_hmmm2_page_40
 	ld hl,040a0h
 	ld de,060a0h
-	call page_cmd
+	call tower_gate_shadow
 	ld hl,050a0h
 	ld de,040a0h
-; AB6Eh. HMMM of 8 by 8. vram_page supplies the page bits.
-page_cmd:
+; AB6Eh. One 8 by 8 tile, from the page 2 picture to the page shown.
+tower_gate_shadow:
 	ld bc,00808h
 	ld a,(vram_page)
 	rlca
@@ -1720,35 +1743,36 @@ tower_gate_ground:
 	defb 003h,003h,001h,002h,003h,002h,003h,003h
 	defb 002h,001h,002h,002h,003h,002h,003h,001h
 	defb 000h,003h,002h,001h
-; AB91h. Copies the block at 80C0h, then YMMM from C060h and from 00C0h.
-y_two:
-	call blk_c0
+; AB91h. Copies the status panel to the other page: the column at the right, X C0h from
+; Y 60h, and the strip at the bottom, Y C0h.
+panel_copy:
+	call panel_copy_strip
 	ld hl,0c060h
 	ld d,074h
 	ld e,l
-	call y_page
+	call panel_copy_rows
 	ld hl,000c0h
 	ld d,010h
 	ld e,l
-; ABA3h. YMMM. vram_page clear uses page 4, and any other value uses page 1.
-y_page:
+; ABA3h. D rows from X H, Y L to the same place on the other page (YMMM).
+panel_copy_rows:
 	ld a,(vram_page)
 	and a
 	ld a,001h
-	jr nz,y_page_skip
+	jr nz,panel_copy_go
 	ld a,004h
-y_page_skip:
+panel_copy_go:
 	jp ymmm
-; ABB0h. HMMM of 58h by 10h from 80C0h onto the other page.
-blk_c0:
+; ABB0h. The 58h by 10h pixels at X 80h, Y C0h.
+panel_copy_strip:
 	ld hl,080c0h
 	ld d,h
 	ld e,l
 	ld bc,05810h
 	jp hmmm_to_other
-; ABBBh. The tower stairs, on a screen of at least 2, draw a 2 by 2
-; block from scr_10_grid. stair_step selects the flight.
-scr_10:
+; ABBBh. The floor number on the wall of the Tower stairs, 11 to 20. Screens 03h and up
+; show 11 plus stair_step, and screen 02h one more.
+stair_sign_draw:
 	ld a,(pager_index)
 	cp zone_tower_stairs
 	ret nz
@@ -1757,23 +1781,23 @@ scr_10:
 	ret c
 	ld b,004h
 	ld de,04840h
-	jr z,scr_10_skip
+	jr z,stair_sign_go
 	ld b,000h
 	ld d,068h
-scr_10_skip:
+stair_sign_go:
 	ld hl,00100h
 	ld (idx0),hl
 	ld a,(stair_step)
 	add a,a
 	add a,a
 	add a,b
-	ld hl,scr_10_grid
+	ld hl,stair_signs
 	call add_hl_a
 	ld bc,00202h
-scr_10_loop:
+stair_sign_row:
 	push bc
 	push de
-scr_10_loop2:
+stair_sign_tile:
 	ld a,(hl)
 	call hmmm8b_page2
 	inc hl
@@ -1781,15 +1805,16 @@ scr_10_loop2:
 	add a,008h
 	ld d,a
 	dec c
-	jr nz,scr_10_loop2
+	jr nz,stair_sign_tile
 	pop de
 	ld a,e
 	add a,008h
 	ld e,a
 	pop bc
-	djnz scr_10_loop
+	djnz stair_sign_row
 	ret
-scr_10_grid:
+; Two digits each, the upper halves and then the lower: 11, 12, and so on to 20.
+stair_signs:
 	defb 0a1h,0a1h,0a4h,0a4h,0a1h,0a2h,0a4h,0a5h
 	defb 0a1h,0a2h,0a4h,0a6h,0a1h,0a9h,0a4h,0a8h
 	defb 0a1h,0aah,0a4h,0a6h,0a1h,0aah,0a4h,0a7h
@@ -1929,7 +1954,8 @@ bubble_step_skip4:
 ; disk_err_handler in place of the "Abort, Retry" prompt.
 disk_err_ptr:
 	defw disk_err_handler
-; AD5Ch. Switches in the cartridge slot, calls bank_0c.disk_leave, restores the slot, and draws the list C selects.
+; AD5Ch. A disk error. Puts the game's memory and slots back, and shows a message: write
+; protect, not ready, or an I/O error.
 disk_err_handler:
 	push bc
 	ld a,(cart_slot_id)
@@ -1946,21 +1972,21 @@ disk_err_handler:
 	and 00eh
 	rrca
 	cp 002h
-	jr c,msg_c4
+	jr c,disk_err_protect
 	cp 006h
-	jr c,msg_c0
-	jr msg_c3
-msg_c4:
+	jr c,disk_err_io
+	jr disk_err_not_ready
+disk_err_protect:
 	ld c,004h
 	rrca
-	jr nc,msg_have_c
-msg_c3:
+	jr nc,disk_err_show
+disk_err_not_ready:
 	ld c,003h
-	jr msg_have_c
-msg_c0:
+	jr disk_err_show
+disk_err_io:
 	ld c,000h
-msg_have_c:
-	jp msg_draw
+disk_err_show:
+	jp disk_err_draw
 ; AD92h. Nothing calls this entry, so DATATYPEERROR is never shown.
 disk_err_type:
 	ld c,006h
@@ -1970,12 +1996,12 @@ disk_fail:
 	push bc
 	call bank_0c.disk_leave
 	pop bc
-msg_draw:
+disk_err_draw:
 	ld a,c
-	ld hl,msg_tab
+	ld hl,disk_msgs
 	call lookup_word
 	call list_lmmm
-	ld hl,msg_head
+	ld hl,disk_msg_head
 	call list_lmmm
 	call bank_0c.motor_off_ticks
 	ld a,(disk_keyi)
@@ -1998,27 +2024,44 @@ break_handler:
 	ld (H_KEYI),a
 	ld sp,(disk_sp)
 	ret
-; ADD7h. Seven list pointers indexed by C; the lists are position and tile bytes for list_lmmm.
-msg_tab:
-	defw msg_adf2,msg_ae02,msg_ae13,msg_ae1f,msg_ae30,msg_ae40,msg_ae52
-msg_head:
-	defb 040h,08ch,00eh,013h,01dh,015h,000h,00fh,01ch,01ch,019h,01ch,0ffh
-msg_adf2:
-	defb 038h,09ch,00eh,013h,01dh,015h,000h,013h,019h,000h,00fh,01ch,01ch,019h,01ch,0ffh
-msg_ae02:
-	defb 038h,09ch,010h,013h,016h,00fh,000h,018h,019h,01eh,000h,010h,019h,01fh,018h,00eh,0ffh
-msg_ae13:
-	defb 048h,09ch,00eh,013h,01dh,015h,000h,010h,01fh,016h,016h,0ffh
-msg_ae1f:
-	defb 030h,09ch,00eh,013h,01dh,015h,000h,018h,019h,01eh,000h,01ch,00fh,00bh,00eh,023h,0ffh
-msg_ae30:
-	defb 038h,09ch,021h,01ch,013h,01eh,00fh,000h,01ah,01ch,019h,01eh,00fh,00dh,01eh,0ffh
-msg_ae40:
-	defb 038h,09ch,01eh,019h,019h,000h,017h,00bh,018h,018h,023h,000h,010h,013h,016h,00fh,01dh,0ffh
-msg_ae52:
-	defb 038h,09ch,00eh,00bh,01eh,00bh,01eh,023h,01ah,00fh,00fh,01ch,01ch,019h,01ch,0ffh
-; AE62h. input_edge bit 4 or 5 returns carry. Bit 0 steps continue_row up and bit 1 steps it down, then mark_38 draws it.
-edge_29:
+; ADD7h. The seven messages, by C, for list_lmmm: X, Y and the text.
+disk_msgs:
+	defw disk_msg_io,disk_msg_not_found,disk_msg_full,disk_msg_not_ready,disk_msg_protect,disk_msg_files,disk_msg_type
+disk_msg_head:
+	defb 040h, 08ch
+	text "DISK ERROR"
+	defb 0ffh
+disk_msg_io:
+	defb 038h, 09ch
+	text "DISK IO ERROR"
+	defb 0ffh
+disk_msg_not_found:
+	defb 038h, 09ch
+	text "FILE NOT FOUND"
+	defb 0ffh
+disk_msg_full:
+	defb 048h, 09ch
+	text "DISK FULL"
+	defb 0ffh
+disk_msg_not_ready:
+	defb 030h, 09ch
+	text "DISK NOT READY"
+	defb 0ffh
+disk_msg_protect:
+	defb 038h, 09ch
+	text "WRITE PROTECT"
+	defb 0ffh
+disk_msg_files:
+	defb 038h, 09ch
+	text "TOO MANNY FILES"
+	defb 0ffh
+disk_msg_type:
+	defb 038h, 09ch
+	text "DATATYPEERROR"
+	defb 0ffh
+; AE62h. Up and down step continue_row through the three rows, around the ends. Carry
+; when a trigger is pressed.
+continue_menu_move:
 	ld hl,continue_row
 	ld a,(input_edge)
 	ld b,a
@@ -2027,34 +2070,35 @@ edge_29:
 	ret nz
 	ld a,b
 	rra
-	jr c,edge_29_down
+	jr c,continue_menu_up
 	rra
 	ret nc
 	ld a,(hl)
 	inc a
 	cp 003h
-	jr c,edge_29_store
+	jr c,continue_menu_put_down
 	xor a
-edge_29_store:
+continue_menu_put_down:
 	ld (hl),a
-	jr edge_29_draw
-edge_29_down:
+	jr continue_menu_moved
+continue_menu_up:
 	ld a,(hl)
 	dec a
 	cp 0ffh
-	jr nz,edge_29_put
+	jr nz,continue_menu_put_up
 	ld a,002h
-edge_29_put:
+continue_menu_put_up:
 	ld (hl),a
-edge_29_draw:
+continue_menu_moved:
 	call sfx_cursor
-; AE89h. Redraw the marker on the current row.
-edge_29_redraw:
+; AE89h. Draws the cursor on both pages.
+continue_cursor_show:
 	xor a
-	call mark_38
+	call continue_cursor_draw
 	ld a,001h
-; AE8Fh. Draws the block at (38h, 60h) and the 8 by 8 on the continue_row row.
-mark_38:
+; AE8Fh. On page A: wipes the column at X 38h, Y 60h, and draws the cursor beside
+; continue_row.
+continue_cursor_draw:
 	ld hl,03860h
 	ld bc,00828h
 	push af
@@ -2082,12 +2126,12 @@ mark_38:
 	call lmmm
 	or a
 	ret
-; AEBBh. Clears 20h bytes at truck_doors and copies the screen record from the pager list.
+; AEBBh. The truck doors of this screen, from the zone's list, into truck_doors.
 truck_doors_load:
 	ld hl,truck_doors
 	ld bc,0001fh
 	call fill_byte
-	ld hl,list_tab_bb13
+	ld hl,truck_door_lists
 	ld a,(pager_index)
 	call lookup_word
 	ld a,(screen_id)
@@ -2132,8 +2176,9 @@ truck_door_put:
 	inc l
 	ld (hl),e
 	ret
-; AEFFh. A selects one of the flag handlers.
-flag_go:
+; AEFFh. What a radio call does when it ends, by A: sets a story flag, starts a sound,
+; or shows the pointer on the radar.
+call_mark:
 	call dispatch_a
 	defw mark_told_crawl, mark_met_holly, mark_petro_called, mark_mines_call, mark_holly_heard, mark_marv_called, mark_told_marv_czech, mark_told_hamster
 	defw mark_told_cheese, mark_burning_call, mark_brooch_call, mark_card9_call, mark_wind_call, mark_terrace_call, mark_roof_call, mark_box_call
@@ -2340,8 +2385,8 @@ radar_pointer_hide:
 	ld hl,radar_pointer_on
 	ld (hl),000h
 	ret
-; B066h. Screen 5. Clears the four pages, writes the eight VDP registers, and turns sprites off.
-mode_5:
+; B066h. Silence, screen 5, four clean pages, eight VDP registers, and no sprites.
+screen_init:
 	call sound_reset_ram
 	call snd_silence
 	ld a,005h
@@ -2357,7 +2402,7 @@ mode_5:
 	call vdp_wait
 	ld b,008h
 	ld hl,vdp_regs
-vdp_8:
+screen_init_regs:
 	push bc
 	ld c,(hl)
 	inc hl
@@ -2367,25 +2412,26 @@ vdp_8:
 	call WRTVDP
 	pop hl
 	pop bc
-	djnz vdp_8
+	djnz screen_init_regs
 	jp sprites_off
 ; B09Dh. Eight VDP pairs. The first byte is the data and the second is the register.
 vdp_regs:
 	defb 000h,006h,001h,062h,005h,0efh,006h,01fh
 	defb 008h,008h,009h,080h,00bh,001h,013h,0b4h
-; B0ADh. Samples the joystick into input and the function keys into func.
-poll_in:
+; B0ADh. Once a frame: the joystick and the keys into input, the function keys into
+; func, and the password's keys.
+input_poll:
 	call password_keys
-	call joy_or
-	call edge_st
-	call fn_bits
+	call input_read
+	call input_store
+	call func_read
 	ld hl,func
-	jr rise
-; B0BEh. Stores A at input and the rising bits at input_edge.
-edge_st:
+	jr input_store_at
+; B0BEh. Stores A at input, and what is newly pressed at input_edge.
+input_store:
 	ld hl,input
-; B0C1h. (HL) becomes A. The byte before HL receives the bits that rose.
-rise:
+; B0C1h. The same for the pair at HL: the new keys go in the byte before it.
+input_store_at:
 	ld c,(hl)
 	ld (hl),a
 	xor c
@@ -2397,7 +2443,7 @@ rise:
 ; Row 8 bit 0 (space) is trigger A, the shoot button. Row 4 bits 2 and 3
 ; (M and N) are trigger B, the punch button. Joystick A and B are those
 ; same two bits.
-joy_or:
+input_read:
 	ld e,08fh
 	ld a,00fh
 	call WRTPSG
@@ -2444,8 +2490,9 @@ joy_or:
 	pop bc
 	or b
 	ret
-; B109h. SNSMAT rows 6 and 7. Returns the func mask in A.
-fn_bits:
+; B109h. The function keys and their neighbours, SNSMAT rows 6 and 7, as the bits of
+; func.
+func_read:
 	ld a,006h
 	call SNSMAT
 	cpl
@@ -2494,7 +2541,7 @@ password_keys_row:
 	inc de
 	djnz password_keys_row
 	ret
-; B14Eh. Dispatches on (ix+0) minus 1. Eleven handlers.
+; B14Eh. What the story remembers when the boss in IX is beaten.
 boss_story:
 	ld a,(ix+actor.kind)
 	dec a
@@ -2574,7 +2621,8 @@ mark_ultrabox_end:
 	ld a,006h
 	ld (area_music),a
 	ret
-; B1DAh. Pager 7, with boss_progress+3 not FFh, gfx_id not 29h, and bosses+060h empty, stores 4 there when story_petro_called is set.
+; B1DAh. Running Man waits on the Zanzibar rear once story_petro_called is set, until he
+; is beaten.
 running_man_place:
 	ld a,(pager_index)
 	cp 007h
@@ -2595,9 +2643,9 @@ running_man_place:
 	ld a,boss_running_man
 	ld (bosses+060h),a
 	ret
-; B1FDh. Copies C0h by C0h from page 0 onto page 1. While the first door is not open,
-; its six 8 by 8 tiles go on top.
-copy_c0:
+; B1FDh. In the fight with Metal Gear: copies the C0h square from page 0 to page 1,
+; where he is then drawn. While the door is shut its six tiles go on top.
+metal_gear_ground:
 	ld h,000h
 	ld l,h
 	ld d,h
@@ -2616,7 +2664,7 @@ copy_c0:
 	ld hl,0e838h
 	ld de,048b8h
 	ld b,006h
-tile_n:
+metal_gear_ground_door:
 	push bc
 	ld bc,00808h
 	ld a,006h
@@ -2629,57 +2677,60 @@ tile_n:
 	add a,008h
 	ld d,a
 	pop bc
-	djnz tile_n
+	djnz metal_gear_ground_door
 	ret
-; B239h. Calls clear_scroll, then one row of 20h at C B3h from (0, 0) and one at C C8h from (B8h, 0).
-rows_2:
+; B239h. The walls at the left and the right of the room of the fight, over the whole
+; height that scrolls.
+metal_gear_walls:
 	call clear_scroll
 	ld c,0b3h
 	ld de,0000h
-	call row_32
+	call metal_gear_wall
 	ld c,0c8h
 	ld de,0b800h
-; B249h. Calls blit8_other 20h times. A is C, and E gains 8 each pass.
-row_32:
+; B249h. 20h tiles C, one below the other, from X D.
+metal_gear_wall:
 	ld b,020h
-step_e:
+metal_gear_wall_loop:
 	ld a,c
 	call blit8_other
 	ld a,e
 	add a,008h
 	ld e,a
-	djnz step_e
+	djnz metal_gear_wall_loop
 	ret
-; B256h. walk_de, then L is kept inside 8..B7h.
-bound_l:
-	call walk_de
+; B256h. The next point a guard walks to after a noise. From HL (X, Y) the way A, until
+; a wall or the noise, kept inside Y 8 to B7h.
+look_point:
+	call look_point_walk
 	ld a,l
 	cp 008h
-	jr c,lo_8
+	jr c,look_point_top
 	cp 0b7h
 	ret c
 	ld l,0b7h
 	ret
-lo_8:
+look_point_top:
 	ld l,008h
 	ret
-; B267h. A selects one of four words in DE. H gains D while a map bit is clear, H stays in 20h..B7h, and C from noise_y is on the matching side of H. L then gains E on the same tests against B, inside 8..B6h.
-walk_de:
-	ld hl,step_4
+; B267h. Steps HL by 2 the way A until a wall is ahead, or it is past noise_x or
+; noise_y, or at the edge of the screen.
+look_point_walk:
+	ld hl,look_point_steps
 	call lookup_word
 	ex de,hl
 	ld bc,(noise_y)
-step_h:
+look_point_x:
 	ld a,d
 	and a
-	jr z,step_l
-	call map_c
+	jr z,look_point_y
+	call look_point_probe
 	push bc
 	bit 7,d
 	ld b,002h
-	jr z,bit_h
+	jr z,look_point_x_wall
 	ld b,001h
-bit_h:
+look_point_x_wall:
 	and b
 	pop bc
 	ret nz
@@ -2690,26 +2741,26 @@ bit_h:
 	ld a,e
 	rla
 	ld a,c
-	jr c,hi_nc
+	jr c,look_point_x_left
 	cp h
 	ret c
-	jr add_h
-hi_nc:
+	jr look_point_x_step
+look_point_x_left:
 	cp h
 	ret nc
-add_h:
+look_point_x_step:
 	ld a,h
 	add a,d
 	ld h,a
-	jr step_h
-step_l:
-	call map_c
+	jr look_point_x
+look_point_y:
+	call look_point_probe
 	push bc
 	bit 7,e
 	ld b,008h
-	jr z,bit_l
+	jr z,look_point_y_wall
 	ld b,004h
-bit_l:
+look_point_y_wall:
 	and b
 	pop bc
 	ret nz
@@ -2720,20 +2771,20 @@ bit_l:
 	ld a,e
 	rla
 	ld a,b
-	jr c,lo_nc
+	jr c,look_point_y_up
 	cp l
 	ret c
-	jr add_l
-lo_nc:
+	jr look_point_y_step
+look_point_y_up:
 	cp l
 	ret nc
-add_l:
+look_point_y_step:
 	ld a,l
 	add a,e
 	ld l,a
-	jr step_h
-; B2C0h. Swaps H with L, calls bank_04_05.probe_4_hl, and returns C in A.
-map_c:
+	jr look_point_x
+; B2C0h. A is the walls around HL (probe_4_hl).
+look_point_probe:
 	push hl
 	push de
 	push bc
@@ -2746,8 +2797,9 @@ map_c:
 	pop de
 	pop hl
 	ret
-; B2CEh. Four step words. The low byte steps L and the high byte steps H.
-step_4:
+; B2CEh. Up, down, left, right by the bit that low_bit found. The low byte steps Y and
+; the high byte X.
+look_point_steps:
 	defw 0fe00h, 00200h, 000feh, 00002h
 ; B2D6h. The helicopter is beaten. Six pieces take the place of the enemy shots.
 heli_debris_start:
@@ -3049,32 +3101,33 @@ theme_list_b513:
 	defw bgm_tower
 	defb 0ffh
 	defw bgm_tower_late
-; B532h. Phase 0 returns with bit 0 set. A matching pager and screen among the four pairs returns zero.
-ph_hit:
+; B532h. Z on four screens where an alert is over as soon as Snake enters: Zanzibar 4F
+; 05h, the Zanzibar rear 08h, the Tower rear 0Bh, and Tower floor 10 07h.
+alert_ends_here:
 	ld a,(phase)
 	and a
-	jr z,ph_nz
+	jr z,alert_ends_no
 	ld b,004h
-	ld de,pairs_4
-pair_n:
+	ld de,alert_end_screens
+alert_ends_loop:
 	ld h,d
 	ld l,e
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,pair_sk
+	jr nz,alert_ends_next
 	inc hl
 	ld a,(screen_id)
 	cp (hl)
 	ret z
-pair_sk:
+alert_ends_next:
 	inc de
 	inc de
-	djnz pair_n
-ph_nz:
+	djnz alert_ends_loop
+alert_ends_no:
 	or 001h
 	ret
-; B552h. Four pager and screen pairs.
-pairs_4:
+; B552h. Zone and screen.
+alert_end_screens:
 	defb 004h,005h,007h,008h,00ah,00bh,00ch,007h
 ; B55Ah. Carry when a guard is on Snake's screen: a kind below 10h, not one an alert
 ; sent, in the same kind of place, and not a sleeper who still sleeps.
@@ -3110,25 +3163,28 @@ guard_on_screen_next:
 guard_on_screen_end:
 	pop ix
 	ret
-; B592h. Phase 1, 2, and 3 pass that record to 08E40h. Any other phase indexes 10h-byte records by field 19h, except a field of 3 or more whose kind is not 3, which clears the four dpos bytes. frame becomes C times 2. C is 0 up, 1 down, 2 left, 3 right, from anim_recs.
-anim_ph:
+; B592h. Sets a guard walking the way A: 0 up, 1 down, 2 left, 3 right. The speed is
+; walk_speeds by guard.speed, walk_speed_search in phase 1, and walk_speed_alert in
+; phases 2 and 3. With a speed of 3 or more any kind but kind_guard_green stands still,
+; looking down, or right on Tower floor 10.
+guard_walk:
 	ld c,a
 	ld a,(phase)
-	ld de,anim_rec_3
+	ld de,walk_speed_search
 	dec a
-	jr z,ph_rec
-	ld de,anim_rec_4
+	jr z,guard_walk_go
+	ld de,walk_speed_alert
 	dec a
-	jr z,ph_rec
+	jr z,guard_walk_go
 	dec a
-	jr z,ph_rec
+	jr z,guard_walk_go
 	ld a,(ix+guard.speed)
 	ld b,a
 	cp 003h
-	jr c,idx_10
+	jr c,guard_walk_speed
 	ld a,(ix+actor.kind)
 	cp 003h
-	jr z,use_b
+	jr z,guard_walk_beret
 	xor a
 	ld (ix+actor.dpos_y_frac),a
 	ld (ix+actor.dpos0),a
@@ -3137,41 +3193,42 @@ anim_ph:
 	ld a,(pager_index)
 	cp 00ch
 	ld c,001h
-	jr nz,st_2c
+	jr nz,guard_walk_frame
 	ld c,003h
-	jr st_2c
-use_b:
+	jr guard_walk_frame
+guard_walk_beret:
 	ld a,b
-idx_10:
+guard_walk_speed:
 	add a,a
 	add a,a
 	add a,a
 	add a,a
-	ld de,anim_recs
+	ld de,walk_speeds
 	call add_de_a
-ph_rec:
+guard_walk_go:
 	call bank_04_05.load_dpos
-st_2c:
+guard_walk_frame:
 	ld a,c
 	add a,a
 	ld (ix+actor.frame),a
 	ret
-; B5E2h. frame selects a byte. One past that byte, wrapping at 0Ch, selects the byte stored back to frame.
-cyc_0d:
+; B5E2h. Turns him to the next of the 12 pictures on the way round.
+guard_turn_step:
 	ld a,(ix+actor.frame)
-	ld hl,frame_step_tab
+	ld hl,turn_order_of
 	call lookup_byte
 	inc a
 	cp 00ch
-	jr c,cyc_w
+	jr c,guard_turn_put
 	xor a
-cyc_w:
-	ld hl,step_frame_tab
+guard_turn_put:
+	ld hl,turn_order
 	call lookup_byte
 	ld (ix+actor.frame),a
 	ret
-; B5FBh. state of 8 or 9 returns. Otherwise the state is saved, state becomes 8, wait becomes 3Ch, and move is cleared.
-snap_8:
+; B5FBh. A blow, but he is not dead. Keeps what he was doing and starts state 8 for 3Ch
+; frames.
+guard_reel:
 	ld a,(ix+actor.state)
 	ld c,a
 	sub 008h
@@ -3189,334 +3246,481 @@ snap_8:
 	ld (ix+actor.frame),a
 	ld (ix+actor.move),000h
 	ret
-; B626h. Counts wait down. Kind 0Bh returns. The low bits of wait change frame. At 0, phase of 2 or more jumps to 08EF2h. Below that, timer becomes 48h and state increments.
-tick_w:
+; B626h. State 8: he shakes on the spot, except kind 0Bh. After that he carries on at
+; once in an alert, or else goes to state 9 and looks round for 48h.
+guard_reel_tick:
 	dec (ix+actor.wait)
-	jr z,hold_done
+	jr z,guard_reel_end
 	ld a,(ix+actor.kind)
 	cp 00bh
 	ret z
 	ld a,(ix+actor.wait)
 	rra
 	ld b,000h
-	jr nc,bit_f
+	jr nc,guard_reel_frame
 	rra
 	ld b,008h
-	jr c,bit_f
+	jr c,guard_reel_frame
 	inc b
-bit_f:
+guard_reel_frame:
 	ld a,(ix+guard.kept_frame)
 	and 006h
 	add a,b
 	ld (ix+actor.frame),a
 	or 001h
 	ret
-hold_done:
+guard_reel_end:
 	ld a,(phase)
 	cp 002h
-	jp nc,bank_04_05.kept_ld
+	jp nc,bank_04_05.guard_reel_over
 	ld (ix+actor.timer),048h
 	inc (ix+actor.state)
 	ret
-anim_recs:
+; The Y and X speed, two words, for up, down, left and right. Three sets for guard.speed
+; 0 to 2: 1.5, 1.75 and 2.25 pixels.
+walk_speeds:
 	defb 080h,0feh,000h,000h,080h,001h,000h,000h,000h,000h,080h,0feh,000h,000h,080h,001h
 	defb 040h,0feh,000h,000h,0c0h,001h,000h,000h,000h,000h,040h,0feh,000h,000h,0c0h,001h
 	defb 0c0h,0fdh,000h,000h,040h,002h,000h,000h,000h,000h,0c0h,0fdh,000h,000h,040h,002h
-anim_rec_3:
+; 2.75 pixels.
+walk_speed_search:
 	defb 040h,0fdh,000h,000h,0c0h,002h,000h,000h,000h,000h,040h,0fdh,000h,000h,0c0h,002h
-anim_rec_4:
+; 3.5 pixels. The set after it, 4.75, is guard.speed 5, which only the green beret has.
+walk_speed_alert:
 	defb 080h,0fch,000h,000h,080h,003h,000h,000h,000h,000h,080h,0fch,000h,000h,080h,003h
 	defb 040h,0fbh,000h,000h,0c0h,004h,000h,000h,000h,000h,040h,0fbh,000h,000h,0c0h,004h
-frame_step_tab:
+; The place of a picture in the turn.
+turn_order_of:
 	defb 000h,000h,006h,006h,009h,009h,003h,003h,00fh,001h,005h,007h,008h,00ah,002h,004h
-step_frame_tab:
+; The 12 pictures on the way round.
+turn_order:
 	defb 000h,009h,00eh,006h,00fh,00ah,002h,00bh,00ch,004h,00dh,008h
-list_tab_b6d7:
-	defw list_b7a1,list_b7a4,list_b7a7,list_b7ac,list_b7b8,list_b7b9,list_b7be,list_b7c1
-	defw list_b7c4,list_b7c7,list_b7ca,list_b7d9,list_b7de,list_b7df,list_b7e1,list_b7e1
-	defw list_b7e1,list_b7e2,list_b7e5,list_b7f1
-; B6FFh. The same for near_id, from 1.
+; For each zone the screens that have pins: the screen and an index into screen_pins.
+; FFh ends it.
+zone_pins:
+	defw zone_pins_00,zone_pins_01,zone_pins_02,zone_pins_03,zone_pins_04,zone_pins_05,zone_pins_06,zone_pins_07
+	defw zone_pins_08,zone_pins_09,zone_pins_0a,zone_pins_0b,zone_pins_0c,zone_pins_0d,zone_pins_0e,zone_pins_0e
+	defw zone_pins_0e,zone_pins_11,zone_pins_12,zone_pins_13
+; B6FFh. The pins inside the trucks, by near_id, from 1.
 near_pins:
-	defw list_b900,list_b905,list_b90a,list_b913
-	defw list_b918,list_b91d,list_b92a,list_b933,list_b940,list_b949,list_b952,list_b963
-	defw list_b970
-; B719h. The same for the rooms, from gfx_id 1.
+	defw near_pins_01,near_pins_02,near_pins_03,near_pins_04
+	defw near_pins_05,near_pins_06,near_pins_07,near_pins_08,near_pins_09,near_pins_0a,near_pins_0b,near_pins_0c
+	defw near_pins_0d
+; B719h. The pins in the rooms, by gfx_id, from 1. The cell comes first in each record.
 room_pins:
-	defw list_b975,list_b97a,list_b97b,list_b981,list_b991,list_b997,list_b9a2
-	defw list_b9a8,list_b9ad,list_b9ae,list_b9b4,list_b9b9,list_b9ba,list_b9c0,list_b9c5
-	defw list_b9c5,list_b9c6,list_b9d1,list_b9d6,list_b9d6,list_b9d6,list_b9d6,list_b9d7
-	defw list_b9dd,list_b9e3,list_b9ee,list_b9fe,list_ba04,list_ba0f,list_ba1a,list_ba25
-	defw list_ba35,list_ba40,list_ba46,list_ba4c,list_ba5c,list_ba62,list_ba6d,list_ba6e
-	defw list_ba79,list_ba84,list_ba85,list_ba85,list_ba86,list_ba96,list_ba96,list_ba96
-	defw list_ba96,list_ba97,list_baa2,list_baa3,list_bab3,list_bac3,list_bad3,list_bad3
-	defw list_bad4,list_bafd,list_bb02,list_bb02,list_bb02,list_bb02,list_bb02,list_bb02
-	defw list_bb02,list_bb02,list_bb02,list_bb02,list_bb02
-list_b7a1:
+	defw room_pins_01,room_pins_02,room_pins_03,room_pins_04,room_pins_05,room_pins_06,room_pins_07
+	defw room_pins_08,room_pins_09,room_pins_0a,room_pins_0b,room_pins_0c,room_pins_0d,room_pins_0e,room_pins_0f
+	defw room_pins_0f,room_pins_11,room_pins_12,room_pins_13,room_pins_13,room_pins_13,room_pins_13,room_pins_17
+	defw room_pins_18,room_pins_19,room_pins_1a,room_pins_1b,room_pins_1c,room_pins_1d,room_pins_1e,room_pins_1f
+	defw room_pins_20,room_pins_21,room_pins_22,room_pins_23,room_pins_24,room_pins_25,room_pins_26,room_pins_27
+	defw room_pins_28,room_pins_29,room_pins_2a,room_pins_2a,room_pins_2c,room_pins_2d,room_pins_2d,room_pins_2d
+	defw room_pins_2d,room_pins_31,room_pins_32,room_pins_33,room_pins_34,room_pins_35,room_pins_36,room_pins_36
+	defw room_pins_38,room_pins_39,room_pins_3a,room_pins_3a,room_pins_3a,room_pins_3a,room_pins_3a,room_pins_3a
+	defw room_pins_3a,room_pins_3a,room_pins_3a,room_pins_3a,room_pins_3a
+zone_pins_00:
 	defb 00ah,012h,0ffh
-list_b7a4:
+zone_pins_01:
 	defb 004h,015h,0ffh
-list_b7a7:
+zone_pins_02:
 	defb 000h,016h,008h,024h,0ffh
-list_b7ac:
+zone_pins_03:
 	defb 000h,01eh,005h,000h,00eh,001h,010h,002h,011h,003h,012h,004h
-list_b7b8:
+zone_pins_04:
 	defb 0ffh
-list_b7b9:
+zone_pins_05:
 	defb 000h,013h,003h,014h,0ffh
-list_b7be:
+zone_pins_06:
 	defb 021h,008h,0ffh
-list_b7c1:
+zone_pins_07:
 	defb 013h,020h,0ffh
-list_b7c4:
+zone_pins_08:
 	defb 001h,009h,0ffh
-list_b7c7:
+zone_pins_09:
 	defb 004h,005h,0ffh
-list_b7ca:
+zone_pins_0a:
 	defb 00ch,007h,011h,006h,008h,00ah,018h,00fh,016h,010h,010h,017h,00bh,018h,0ffh
-list_b7d9:
+zone_pins_0b:
 	defb 003h,01ch,005h,01bh,0ffh
-list_b7de:
+zone_pins_0c:
 	defb 0ffh
-list_b7df:
+zone_pins_0d:
 	defb 005h,01dh
-list_b7e1:
+zone_pins_0e:
 	defb 0ffh
-list_b7e2:
+zone_pins_11:
 	defb 000h,023h,0ffh
-list_b7e5:
+zone_pins_12:
 	defb 000h,00ch,004h,00dh,007h,021h,009h,00eh,00bh,022h,011h,019h
-list_b7f1:
+zone_pins_13:
 	defb 0ffh
-list_tab_b7f2:
-	defw list_b83c,list_b841,list_b846,list_b84b,list_b850,list_b855,list_b85a,list_b85f
-	defw list_b864,list_b869,list_b86e,list_b877,list_b878,list_b889,list_b896,list_b89b
-	defw list_b8a0,list_b8a5,list_b8a5,list_b8aa,list_b8af,list_b8b4,list_b8b9,list_b8be
-	defw list_b8c3,list_b8c8,list_b8cd,list_b8ce,list_b8d3,list_b8d8,list_b8dd,list_b8e2
-	defw list_b8e7,list_b8ec,list_b8f1,list_b8f6,list_b8fb
-list_b83c:
-	defb 071h,000h,0b0h,068h,0ffh
-list_b841:
-	defb 00bh,007h,063h,029h,0ffh
-list_b846:
-	defb 091h,002h,030h,030h,0ffh
-list_b84b:
-	defb 00bh,008h,053h,029h,0ffh
-list_b850:
-	defb 06eh,001h,028h,028h,0ffh
-list_b855:
-	defb 02fh,000h,080h,08ah,0ffh
-list_b85a:
-	defb 0eah,008h,050h,0a2h,0ffh
-list_b85f:
-	defb 071h,000h,0b0h,0a2h,0ffh
-list_b864:
-	defb 02eh,000h,02eh,02eh,0ffh
-list_b869:
-	defb 031h,000h,028h,08eh,0ffh
-list_b86e:
-	defb 06fh,001h,040h,03eh,047h,002h,040h,080h,0ffh
-list_b877:
+; The pins of a screen: kind, a bit in pin_flags (80h set in the kind) or in pins_taken,
+; Y, and X. FFh ends the list. With 40h in the kind draw_pins leaves the pin out: it
+; is hidden under a desk, a truck or a shelf, or in the jungle, and he finds it by
+; crawling there.
+screen_pins:
+	defw screen_pins_00,screen_pins_01,screen_pins_02,screen_pins_03,screen_pins_04,screen_pins_05,screen_pins_06,screen_pins_07
+	defw screen_pins_08,screen_pins_09,screen_pins_0a,screen_pins_0b,screen_pins_0c,screen_pins_0d,screen_pins_0e,screen_pins_0f
+	defw screen_pins_10,screen_pins_11,screen_pins_11,screen_pins_13,screen_pins_14,screen_pins_15,screen_pins_16,screen_pins_17
+	defw screen_pins_18,screen_pins_19,screen_pins_1a,screen_pins_1b,screen_pins_1c,screen_pins_1d,screen_pins_1e,screen_pins_1f
+	defw screen_pins_20,screen_pins_21,screen_pins_22,screen_pins_23,screen_pins_24
+screen_pins_00:
+	defb pin_ammo|040h, 000h, 0b0h, 068h
 	defb 0ffh
-list_b878:
-	defb 06fh,000h,050h,02ah,02fh,001h,060h,088h,031h,002h,080h,078h,031h,003h,08eh,058h
+screen_pins_01:
+	defb pin_mouse, 007h, 063h, 029h
 	defb 0ffh
-list_b889:
-	defb 003h,004h,080h,080h,003h,005h,040h,070h,003h,008h,058h,070h,0ffh
-list_b896:
-	defb 02eh,006h,024h,026h,0ffh
-list_b89b:
-	defb 02eh,003h,04eh,08eh,0ffh
-list_b8a0:
-	defb 02eh,004h,020h,01ch,0ffh
-list_b8a5:
-	defb 031h,000h,084h,02eh,0ffh
-list_b8aa:
-	defb 031h,000h,0a8h,010h,0ffh
-list_b8af:
-	defb 031h,001h,02eh,010h,0ffh
-list_b8b4:
-	defb 031h,001h,0a8h,0a4h,0ffh
-list_b8b9:
-	defb 031h,000h,07eh,02ch,0ffh
-list_b8be:
-	defb 071h,005h,088h,040h,0ffh
-list_b8c3:
-	defb 043h,006h,090h,014h,0ffh
-list_b8c8:
-	defb 02eh,007h,02ah,048h,0ffh
-list_b8cd:
+screen_pins_02:
+	defb pin_night|080h, 002h, 030h, 030h
 	defb 0ffh
-list_b8ce:
-	defb 06fh,000h,06ah,058h,0ffh
-list_b8d3:
-	defb 070h,001h,088h,0a6h,0ffh
-list_b8d8:
-	defb 02fh,003h,0a0h,010h,0ffh
-list_b8dd:
-	defb 06eh,006h,056h,082h,0ffh
-list_b8e2:
-	defb 048h,002h,06fh,052h,0ffh
-list_b8e7:
-	defb 071h,003h,07eh,08ah,0ffh
-list_b8ec:
-	defb 02eh,009h,080h,090h,0ffh
-list_b8f1:
-	defb 02eh,00ah,036h,044h,0ffh
-list_b8f6:
-	defb 02eh,000h,090h,050h,0ffh
-list_b8fb:
-	defb 02fh,001h,030h,080h,0ffh
-list_b900:
-	defb 02eh,001h,050h,058h,0ffh
-list_b905:
-	defb 081h,000h,050h,050h,0ffh
-list_b90a:
-	defb 031h,000h,050h,04ah,031h,001h,080h,070h,0ffh
-list_b913:
-	defb 02eh,004h,050h,058h,0ffh
-list_b918:
-	defb 098h,013h,050h,058h,0ffh
-list_b91d:
-	defb 008h,00ah,050h,046h,008h,00bh,070h,05ah,008h,00ch,050h,076h,0ffh
-list_b92a:
-	defb 006h,00dh,050h,054h,00ah,00eh,050h,074h,0ffh
-list_b933:
-	defb 031h,00fh,050h,054h,031h,010h,050h,074h,031h,011h,068h,060h,0ffh
-list_b940:
-	defb 003h,012h,050h,046h,003h,013h,070h,05ah,0ffh
-list_b949:
-	defb 007h,014h,050h,046h,02eh,015h,070h,05ah,0ffh
-list_b952:
-	defb 031h,016h,050h,046h,031h,017h,070h,05ah,031h,01bh,060h,050h,031h,01ch,080h,06ah
+screen_pins_03:
+	defb pin_mouse, 008h, 053h, 029h
 	defb 0ffh
-list_b963:
-	defb 003h,018h,050h,046h,00ah,019h,070h,05ah,02eh,01dh,080h,070h,0ffh
-list_b970:
-	defb 030h,01ah,050h,05eh,0ffh
-list_b975:
-	defb 017h,085h,009h,058h,058h
-list_b97a:
+screen_pins_04:
+	defb pin_ration1|040h, 001h, 028h, 028h
 	defb 0ffh
-list_b97b:
-	defb 017h,097h,00ah,058h,058h,0ffh
-list_b981:
-	defb 016h,0a0h,00bh,058h,058h,017h,09fh,00ch,058h,058h,018h,0a1h,00dh,058h,058h,0ffh
-list_b991:
-	defb 017h,08eh,007h,058h,058h,0ffh
-list_b997:
-	defb 017h,0a2h,006h,058h,058h,027h,090h,003h,058h,058h,0ffh
-list_b9a2:
-	defb 017h,008h,002h,058h,058h,0ffh
-list_b9a8:
-	defb 017h,006h,003h,058h,058h
-list_b9ad:
+screen_pins_05:
+	defb pin_ration2, 000h, 080h, 08ah
 	defb 0ffh
-list_b9ae:
-	defb 017h,030h,004h,058h,058h,0ffh
-list_b9b4:
-	defb 017h,00ah,005h,058h,058h
-list_b9b9:
+screen_pins_06:
+	defb pin_card9|0c0h, 008h, 050h, 0a2h
 	defb 0ffh
-list_b9ba:
-	defb 017h,092h,004h,068h,058h,0ffh
-list_b9c0:
-	defb 017h,096h,00eh,068h,058h
-list_b9c5:
+screen_pins_07:
+	defb pin_ammo|040h, 000h, 0b0h, 0a2h
 	defb 0ffh
-list_b9c6:
-	defb 017h,02fh,000h,04eh,050h,017h,030h,001h,06ah,068h,0ffh
-list_b9d1:
-	defb 017h,09ah,00fh,048h,058h
-list_b9d6:
+screen_pins_08:
+	defb pin_ration1, 000h, 02eh, 02eh
 	defb 0ffh
-list_b9d7:
-	defb 017h,09bh,010h,068h,058h,0ffh
-list_b9dd:
-	defb 017h,099h,005h,08eh,00ch,0ffh
-list_b9e3:
-	defb 017h,007h,002h,050h,058h,017h,007h,003h,070h,040h,0ffh
-list_b9ee:
-	defb 017h,031h,004h,050h,058h,017h,031h,005h,070h,040h,017h,031h,006h,070h,080h,0ffh
-list_b9fe:
-	defb 017h,082h,011h,050h,050h,0ffh
-list_ba04:
-	defb 017h,003h,007h,063h,036h,017h,003h,008h,054h,080h,0ffh
-list_ba0f:
-	defb 017h,00bh,009h,050h,058h,017h,095h,01fh,074h,078h,0ffh
-list_ba1a:
-	defb 017h,006h,00ah,050h,058h,017h,006h,00bh,070h,078h,0ffh
-list_ba25:
-	defb 017h,031h,00ch,046h,040h,017h,005h,00dh,05ah,060h,017h,031h,00eh,046h,080h,0ffh
-list_ba35:
-	defb 017h,00ah,00fh,060h,050h,017h,00ah,010h,080h,040h,0ffh
-list_ba40:
-	defb 017h,009h,011h,064h,054h,0ffh
-list_ba46:
-	defb 017h,081h,000h,060h,054h,0ffh
-list_ba4c:
-	defb 017h,031h,012h,070h,034h,017h,031h,013h,070h,074h,017h,031h,014h,080h,058h,0ffh
-list_ba5c:
-	defb 017h,093h,012h,040h,058h,0ffh
-list_ba62:
-	defb 017h,003h,015h,054h,044h,017h,003h,016h,060h,076h,0ffh
-list_ba6d:
+screen_pins_09:
+	defb pin_ammo, 000h, 028h, 08eh
 	defb 0ffh
-list_ba6e:
-	defb 017h,007h,001h,060h,044h,017h,007h,002h,07ah,080h,0ffh
-list_ba79:
-	defb 017h,031h,003h,064h,044h,017h,031h,004h,064h,070h,0ffh
-list_ba84:
+screen_pins_0a:
+	defb pin_ration2|040h, 001h, 040h, 03eh
+	defb pin_plastic|040h, 002h, 040h, 080h
 	defb 0ffh
-list_ba85:
+screen_pins_0b:
 	defb 0ffh
-list_ba86:
-	defb 017h,031h,007h,044h,040h,017h,003h,008h,060h,060h,017h,007h,009h,080h,080h,0ffh
-list_ba96:
+screen_pins_0c:
+	defb pin_ration2|040h, 000h, 050h, 02ah
+	defb pin_ration2, 001h, 060h, 088h
+	defb pin_ammo, 002h, 080h, 078h
+	defb pin_ammo, 003h, 08eh, 058h
 	defb 0ffh
-list_ba97:
-	defb 026h,09dh,014h,070h,05ch,028h,09ch,015h,070h,05ch,0ffh
-list_baa2:
+screen_pins_0d:
+	defb pin_grenade, 004h, 080h, 080h
+	defb pin_grenade, 005h, 040h, 070h
+	defb pin_grenade, 008h, 058h, 070h
 	defb 0ffh
-list_baa3:
-	defb 017h,003h,000h,064h,044h,017h,003h,001h,064h,070h,017h,003h,005h,078h,048h,0ffh
-list_bab3:
-	defb 017h,02fh,002h,080h,040h,017h,007h,003h,054h,044h,017h,031h,004h,064h,080h,0ffh
-list_bac3:
-	defb 017h,031h,000h,060h,038h,017h,031h,001h,064h,080h,017h,031h,002h,054h,058h,0ffh
-list_bad3:
+screen_pins_0e:
+	defb pin_ration1, 006h, 024h, 026h
 	defb 0ffh
-list_bad4:
-	defb 017h,0e4h,017h,020h,046h,017h,0a7h,018h,034h,08ch,017h,0abh,019h,084h,038h,017h
-	defb 0a2h,01ah,090h,080h,018h,0a6h,01bh,040h,040h,018h,0a3h,01ch,040h,06ch,018h,0a5h
-	defb 01dh,084h,020h,018h,08ch,01eh,084h,09eh,0ffh
-list_bafd:
-	defb 027h,0adh,016h,030h,05eh
-list_bb02:
+screen_pins_0f:
+	defb pin_ration1, 003h, 04eh, 08eh
+	defb 0ffh
+screen_pins_10:
+	defb pin_ration1, 004h, 020h, 01ch
+	defb 0ffh
+screen_pins_11:
+	defb pin_ammo, 000h, 084h, 02eh
+	defb 0ffh
+screen_pins_13:
+	defb pin_ammo, 000h, 0a8h, 010h
+	defb 0ffh
+screen_pins_14:
+	defb pin_ammo, 001h, 02eh, 010h
+	defb 0ffh
+screen_pins_15:
+	defb pin_ammo, 001h, 0a8h, 0a4h
+	defb 0ffh
+screen_pins_16:
+	defb pin_ammo, 000h, 07eh, 02ch
+	defb 0ffh
+screen_pins_17:
+	defb pin_ammo|040h, 005h, 088h, 040h
+	defb 0ffh
+screen_pins_18:
+	defb pin_grenade|040h, 006h, 090h, 014h
+	defb 0ffh
+screen_pins_19:
+	defb pin_ration1, 007h, 02ah, 048h
+	defb 0ffh
+screen_pins_1a:
+	defb 0ffh
+screen_pins_1b:
+	defb pin_ration2|040h, 000h, 06ah, 058h
+	defb 0ffh
+screen_pins_1c:
+	defb pin_ration3|040h, 001h, 088h, 0a6h
+	defb 0ffh
+screen_pins_1d:
+	defb pin_ration2, 003h, 0a0h, 010h
+	defb 0ffh
+screen_pins_1e:
+	defb pin_ration1|040h, 006h, 056h, 082h
+	defb 0ffh
+; No screen has this list (docs/UNUSED.md).
+screen_pins_1f:
+	defb pin_mine|040h, 002h, 06fh, 052h
+	defb 0ffh
+screen_pins_20:
+	defb pin_ammo|040h, 003h, 07eh, 08ah
+	defb 0ffh
+screen_pins_21:
+	defb pin_ration1, 009h, 080h, 090h
+	defb 0ffh
+screen_pins_22:
+	defb pin_ration1, 00ah, 036h, 044h
+	defb 0ffh
+screen_pins_23:
+	defb pin_ration1, 000h, 090h, 050h
+	defb 0ffh
+screen_pins_24:
+	defb pin_ration2, 001h, 030h, 080h
+	defb 0ffh
+near_pins_01:
+	defb pin_ration1, 001h, 050h, 058h
+	defb 0ffh
+near_pins_02:
+	defb pin_handgun|080h, 000h, 050h, 050h
+	defb 0ffh
+near_pins_03:
+	defb pin_ammo, 000h, 050h, 04ah
+	defb pin_ammo, 001h, 080h, 070h
+	defb 0ffh
+near_pins_04:
+	defb pin_ration1, 004h, 050h, 058h
+	defb 0ffh
+near_pins_05:
+	defb pin_cardboard|080h, 013h, 050h, 058h
+	defb 0ffh
+near_pins_06:
+	defb pin_mine, 00ah, 050h, 046h
+	defb pin_mine, 00bh, 070h, 05ah
+	defb pin_mine, 00ch, 050h, 076h
+	defb 0ffh
+near_pins_07:
+	defb pin_remote, 00dh, 050h, 054h
+	defb pin_gas, 00eh, 050h, 074h
+	defb 0ffh
+near_pins_08:
+	defb pin_ammo, 00fh, 050h, 054h
+	defb pin_ammo, 010h, 050h, 074h
+	defb pin_ammo, 011h, 068h, 060h
+	defb 0ffh
+near_pins_09:
+	defb pin_grenade, 012h, 050h, 046h
+	defb pin_grenade, 013h, 070h, 05ah
+	defb 0ffh
+near_pins_0a:
+	defb pin_plastic, 014h, 050h, 046h
+	defb pin_ration1, 015h, 070h, 05ah
+	defb 0ffh
+near_pins_0b:
+	defb pin_ammo, 016h, 050h, 046h
+	defb pin_ammo, 017h, 070h, 05ah
+	defb pin_ammo, 01bh, 060h, 050h
+	defb pin_ammo, 01ch, 080h, 06ah
+	defb 0ffh
+near_pins_0c:
+	defb pin_grenade, 018h, 050h, 046h
+	defb pin_gas, 019h, 070h, 05ah
+	defb pin_ration1, 01dh, 080h, 070h
+	defb 0ffh
+near_pins_0d:
+	defb pin_ration3, 01ah, 050h, 05eh
+	defb 0ffh
+room_pins_01:
+	defb 017h, pin_stinger|080h, 009h, 058h, 058h
+room_pins_02:
+	defb 0ffh
+room_pins_03:
+	defb 017h, pin_glider|080h, 00ah, 058h, 058h
+	defb 0ffh
+room_pins_04:
+	defb 016h, pin_blue|080h, 00bh, 058h, 058h
+	defb 017h, pin_red|080h, 00ch, 058h, 058h
+	defb 018h, pin_green|080h, 00dh, 058h, 058h
+	defb 0ffh
+room_pins_05:
+	defb 017h, pin_suppressor|080h, 007h, 058h, 058h
+	defb 0ffh
+room_pins_06:
+	defb 017h, pin_card1|080h, 006h, 058h, 058h
+	defb 027h, pin_binoculars|080h, 003h, 058h, 058h
+	defb 0ffh
+room_pins_07:
+	defb 017h, pin_mine, 002h, 058h, 058h
+	defb 0ffh
+room_pins_08:
+	defb 017h, pin_remote, 003h, 058h, 058h
+room_pins_09:
+	defb 0ffh
+room_pins_0a:
+	defb 017h, pin_ration3, 004h, 058h, 058h
+	defb 0ffh
+room_pins_0b:
+	defb 017h, pin_gas, 005h, 058h, 058h
+room_pins_0c:
+	defb 0ffh
+room_pins_0d:
+	defb 017h, pin_mask|080h, 004h, 068h, 058h
+	defb 0ffh
+room_pins_0e:
+	defb 017h, pin_detector|080h, 00eh, 068h, 058h
+room_pins_0f:
+	defb 0ffh
+room_pins_11:
+	defb 017h, pin_ration2, 000h, 04eh, 050h
+	defb 017h, pin_ration3, 001h, 06ah, 068h
+	defb 0ffh
+room_pins_12:
+	defb 017h, pin_medicine|080h, 00fh, 048h, 058h
+room_pins_13:
+	defb 0ffh
+room_pins_17:
+	defb 017h, pin_tape|080h, 010h, 068h, 058h
+	defb 0ffh
+room_pins_18:
+	defb 017h, pin_bucket|080h, 005h, 08eh, 00ch
+	defb 0ffh
+room_pins_19:
+	defb 017h, pin_plastic, 002h, 050h, 058h
+	defb 017h, pin_plastic, 003h, 070h, 040h
+	defb 0ffh
+room_pins_1a:
+	defb 017h, pin_ammo, 004h, 050h, 058h
+	defb 017h, pin_ammo, 005h, 070h, 040h
+	defb 017h, pin_ammo, 006h, 070h, 080h
+	defb 0ffh
+room_pins_1b:
+	defb 017h, pin_smg|080h, 011h, 050h, 050h
+	defb 0ffh
+room_pins_1c:
+	defb 017h, pin_grenade, 007h, 063h, 036h
+	defb 017h, pin_grenade, 008h, 054h, 080h
+	defb 0ffh
+room_pins_1d:
+	defb 017h, pin_mouse, 009h, 050h, 058h
+	defb 017h, pin_oxygen|080h, 01fh, 074h, 078h
+	defb 0ffh
+room_pins_1e:
+	defb 017h, pin_remote, 00ah, 050h, 058h
+	defb 017h, pin_remote, 00bh, 070h, 078h
+	defb 0ffh
+room_pins_1f:
+	defb 017h, pin_ammo, 00ch, 046h, 040h
+	defb 017h, pin_stinger, 00dh, 05ah, 060h
+	defb 017h, pin_ammo, 00eh, 046h, 080h
+	defb 0ffh
+room_pins_20:
+	defb 017h, pin_gas, 00fh, 060h, 050h
+	defb 017h, pin_gas, 010h, 080h, 040h
+	defb 0ffh
+room_pins_21:
+	defb 017h, pin_camo, 011h, 064h, 054h
+	defb 0ffh
+room_pins_22:
+	defb 017h, pin_handgun|080h, 000h, 060h, 054h
+	defb 0ffh
+room_pins_23:
+	defb 017h, pin_ammo, 012h, 070h, 034h
+	defb 017h, pin_ammo, 013h, 070h, 074h
+	defb 017h, pin_ammo, 014h, 080h, 058h
+	defb 0ffh
+room_pins_24:
+	defb 017h, pin_armor|080h, 012h, 040h, 058h
+	defb 0ffh
+room_pins_25:
+	defb 017h, pin_grenade, 015h, 054h, 044h
+	defb 017h, pin_grenade, 016h, 060h, 076h
+	defb 0ffh
+room_pins_26:
+	defb 0ffh
+room_pins_27:
+	defb 017h, pin_plastic, 001h, 060h, 044h
+	defb 017h, pin_plastic, 002h, 07ah, 080h
+	defb 0ffh
+room_pins_28:
+	defb 017h, pin_ammo, 003h, 064h, 044h
+	defb 017h, pin_ammo, 004h, 064h, 070h
+	defb 0ffh
+room_pins_29:
+	defb 0ffh
+room_pins_2a:
+	defb 0ffh
+room_pins_2c:
+	defb 017h, pin_ammo, 007h, 044h, 040h
+	defb 017h, pin_grenade, 008h, 060h, 060h
+	defb 017h, pin_plastic, 009h, 080h, 080h
+	defb 0ffh
+room_pins_2d:
+	defb 0ffh
+room_pins_31:
+	defb 026h, pin_owl_egg|080h, 014h, 070h, 05ch
+	defb 028h, pin_snake_egg|080h, 015h, 070h, 05ch
+	defb 0ffh
+room_pins_32:
+	defb 0ffh
+room_pins_33:
+	defb 017h, pin_grenade, 000h, 064h, 044h
+	defb 017h, pin_grenade, 001h, 064h, 070h
+	defb 017h, pin_grenade, 005h, 078h, 048h
+	defb 0ffh
+room_pins_34:
+	defb 017h, pin_ration2, 002h, 080h, 040h
+	defb 017h, pin_plastic, 003h, 054h, 044h
+	defb 017h, pin_ammo, 004h, 064h, 080h
+	defb 0ffh
+room_pins_35:
+	defb 017h, pin_ammo, 000h, 060h, 038h
+	defb 017h, pin_ammo, 001h, 064h, 080h
+	defb 017h, pin_ammo, 002h, 054h, 058h
+	defb 0ffh
+room_pins_36:
+	defb 0ffh
+room_pins_38:
+	defb 017h, pin_card3|0c0h, 017h, 020h, 046h
+	defb 017h, pin_card6|080h, 018h, 034h, 08ch
+	defb 017h, pin_spray|080h, 019h, 084h, 038h
+	defb 017h, pin_card1|080h, 01ah, 090h, 080h
+	defb 018h, pin_card5|080h, 01bh, 040h, 040h
+	defb 018h, pin_card2|080h, 01ch, 040h, 06ch
+	defb 018h, pin_card4|080h, 01dh, 084h, 020h
+	defb 018h, pin_lighter|080h, 01eh, 084h, 09eh
+	defb 0ffh
+room_pins_39:
+	defb 027h, pin_cartridge|080h, 016h, 030h, 05eh
+room_pins_3a:
 	defb 0ffh
 ; BB03h. The tower stairs. 5-byte records: stair_step and screen in one byte, then the pin. FFh ends the list.
 stair_pins:
-	defb 051h,031h,000h,078h,08ch,051h,031h,001h,070h,068h,080h,031h,002h,078h,048h,0ffh
-list_tab_bb13:
-	defw list_bb3d,list_bb45,list_bb45,list_bb45,list_bb45,list_bb45,list_bb45,list_bb46
-	defw list_bb4e,list_bb4f,list_bb54,list_bb75,list_bb75,list_bb75,list_bb75,list_bb75
-	defw list_bb75,list_bb75,list_bb75,list_bb75,list_bb75
-list_bb3d:
+	defb 051h, pin_ammo, 000h, 078h, 08ch
+	defb 051h, pin_ammo, 001h, 070h, 068h
+	defb 080h, pin_ammo, 002h, 078h, 048h
+	defb 0ffh
+; The truck doors of each zone: screen, near_id, Y, and X.
+truck_door_lists:
+	defw truck_doors_00,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_01,truck_doors_07
+	defw truck_doors_08,truck_doors_09,truck_doors_0a,truck_doors_0b,truck_doors_0b,truck_doors_0b,truck_doors_0b,truck_doors_0b
+	defw truck_doors_0b,truck_doors_0b,truck_doors_0b,truck_doors_0b,truck_doors_0b
+truck_doors_00:
 	defb 003h,001h,078h,048h,009h,002h,098h,0a0h
-list_bb45:
+truck_doors_01:
 	defb 0ffh
-list_bb46:
+truck_doors_07:
 	defb 00eh,003h,068h,018h,00eh,004h,020h,098h
-list_bb4e:
+truck_doors_08:
 	defb 0ffh
-list_bb4f:
+truck_doors_09:
 	defb 002h,005h,0a8h,048h,0ffh
-list_bb54:
+truck_doors_0a:
 	defb 000h,006h,088h,028h,001h,007h,050h,028h,001h,008h,050h,048h,001h,009h,050h,068h
 	defb 001h,00ah,050h,088h,008h,00bh,068h,038h,008h,00ch,068h,078h,00ah,00dh,088h,068h
 	defb 0ffh
-list_bb75:
+truck_doors_0b:
 	defb 0ffh
-span_recs:
+; The water of Zanzibar B2: screen, Y from and to, X from and to, and the way it pushes
+; (1 up, 2 down, 3 left, 4 right). The screens are in order, and FFh ends the list.
+water_currents:
 	defb 000h,000h,08ch,017h,091h,002h
 	defb 000h,08ch,0c0h,017h,0c0h,004h
 	defb 000h,077h,08ch,091h,0c0h,004h
@@ -3588,20 +3792,22 @@ span_recs:
 	defb 023h,037h,040h,000h,091h,003h
 	defb 023h,040h,0c0h,090h,091h,001h
 	defb 0ffh
-tile_list_tab:
-	defw tiles_bd27,tiles_bd27,tiles_bd39,tiles_bd47,tiles_bd5d,tiles_bd6f
-tiles_bd27:
+; The picture of the ground that sinks, by the high nibble of the flag byte in
+; sink_grids: rows, columns, and the tiles.
+sink_tiles:
+	defw sink_tiles_01,sink_tiles_01,sink_tiles_2,sink_tiles_3,sink_tiles_4,sink_tiles_5
+sink_tiles_01:
 	defb 004h,004h,041h,042h,043h,044h,045h,040h,040h,046h,045h,040h,040h,046h,000h,047h
 	defb 048h,000h
-tiles_bd39:
+sink_tiles_2:
 	defb 003h,004h,041h,042h,043h,044h,045h,040h,040h,046h,000h,047h,048h,000h
-tiles_bd47:
+sink_tiles_3:
 	defb 004h,005h,049h,04ah,04ah,04bh,04ch,045h,040h,040h,040h,046h,045h,040h,040h,040h
 	defb 046h,000h,047h,040h,048h,000h
-tiles_bd5d:
+sink_tiles_4:
 	defb 004h,004h,049h,04ah,04bh,04ch,045h,040h,040h,046h,045h,040h,040h,046h,000h,047h
 	defb 048h,000h
-tiles_bd6f:
+sink_tiles_5:
 	defb 003h,004h,049h,04ah,04bh,04ch,045h,040h,040h,046h,000h,047h,048h,000h
 ; BD7Dh. Prison B3 (zone 12h). 4-byte records: screen, tile grid and pin_flags flag in one byte, Y, X. FFh ends the list.
 sink_grids_b3:
@@ -3673,9 +3879,11 @@ cap_ration:
 	defw 00001h,00001h,00002h,00002h,00003h,00003h,00004h,00004h
 cap_one:
 	defw 00001h,00001h,00001h,00001h,00001h,00001h,00001h,00001h
-bytes_beac:
+; From Snake to the mouth of his gun, Y and X for each dir.
+muzzle_off:
 	defb 0e3h,0feh,0f8h,0feh,0e9h,0f9h,0e9h,005h
-thrown_off_beb4:
+; The same for what he throws.
+thrown_off:
 	defb 0e4h,002h,0dch,0f7h,0dch,002h,0dch,0fah
 ; BEBCh. dy, dx pairs per dir, for the robot mouse.
 mouse_off:
@@ -3686,13 +3894,15 @@ remote_off:
 ; BEDCh. The same, for the handgun shot.
 handgun_off:
 	defb 000h,0f8h,000h,000h,000h,008h,000h,000h,000h,000h,000h,0f8h,000h,000h,000h,008h
-tile_rows_beec:
+; Two bits a step, which picture of the eyes. eye_frame adds 10h steps a portrait.
+eye_frames:
 	defb 040h,000h,000h,011h,000h,000h,000h,000h,014h,000h,000h,000h,014h,0a8h,000h,000h
 	defb 000h,000h,000h,000h,014h,000h,000h,000h,000h,000h,004h,000h,000h,010h,000h,000h
 	defb 028h,000h,010h,000h,000h,010h,000h,000h,010h,000h,000h,010h,001h,000h,004h,000h
 	defb 000h,040h,000h,001h,001h,0a0h,000h,004h,000h,000h,010h,000h,004h,000h,068h,001h
 	defb 000h,010h,000h,004h
-tile_rows_bf30:
+; Natasha's while she dies.
+natasha_eye_frames:
 	defb 055h,055h,055h,055h,055h,055h,014h,055h,055h,055h,051h,055h,055h,055h,055h,000h
 	defb 055h,055h,055h,055h,055h,055h,055h,044h,055h,055h,055h,055h,014h,045h,055h,051h
 	defb 055h,055h,045h,055h,055h,055h,055h,005h,055h,054h,055h,055h,051h,055h,045h,055h

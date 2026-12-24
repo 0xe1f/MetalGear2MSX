@@ -1014,10 +1014,10 @@ sram_err_show:
 	ld sp,(disk_sp)
 	ei
 	ret
-; 672Ah. One list per SRAM error F6h-FFh. The F7h word is msg_ae02 in bank 06,
+; 672Ah. One list per SRAM error F6h-FFh. The F7h word is disk_msg_not_found in bank 06,
 ; which is at A000h here, so FILE NOT FOUND is shared with the disk messages.
 sram_err_tab:
-	defw sram_err_bad_name, bank_06.msg_ae02, sram_err_not_open, sram_err_full
+	defw sram_err_bad_name, bank_06.disk_msg_not_found, sram_err_not_open, sram_err_full
 	defw sram_err_read, sram_err_write, sram_err_out_of_data, sram_err_close
 	defw sram_err_unformat, sram_err_system
 ; list_lmmm lists: X, Y, tiles.

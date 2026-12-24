@@ -2277,7 +2277,7 @@ ce_nx:
 	add ix,de
 	djnz ce_n
 	ret
-; B399h. kind_guard_green. Returns when speed is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls bgm_spotted, stores 5 in speed, and jumps to bank_04_05.anim_ph_0e with the frame shifted right by 1.
+; B399h. kind_guard_green. Returns when speed is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls bgm_spotted, stores 5 in speed, and jumps to bank_04_05.guard_walk_0e with the frame shifted right by 1.
 k_03:
 	ld a,(ix+guard.speed)
 	cp 005h
@@ -2300,7 +2300,7 @@ rra_3:
 	ld a,(ix+actor.frame)
 	rra
 	and 003h
-	jp bank_04_05.anim_ph_0e
+	jp bank_04_05.guard_walk_0e
 id_0c:
 	ld a,(ix+actor.kind)
 	and 07fh

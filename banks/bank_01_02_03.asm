@@ -825,10 +825,10 @@ blit_c94:
 	ld de,00c94h
 	call list_blit
 	jr back_0a2
-; 64D4h.. Page bank 06, call bank_06.nib_rot, and return through banks 1-3.
-nib_rot_far:
+; 64D4h.. Page bank 06, call bank_06.eye_frame, and return through banks 1-3.
+eye_frame_far:
 	call page_a000_06
-	call bank_06.nib_rot
+	call bank_06.eye_frame
 	jp page_123
 ; 64DDh.. Fill the text_open record at (10h, 98h) with B of 4, and page pair 0D.
 rows_0d:
@@ -1790,7 +1790,7 @@ sfx_sneeze:
 sfx_owl:
 	ld a,026h
 	jr stub_jp1
-; 6A97h. Song 27h. A conveyor belt runs. anim_9, on the screens of anim_list.
+; 6A97h. Song 27h. A conveyor belt runs. belts_draw, on the screens of belt_pictures.
 sfx_conveyor:
 	ld a,027h
 	jr stub_jp1
@@ -2104,7 +2104,7 @@ bgm_spotted:
 	ld a,08ch
 	jr stub_jp2
 ; 6BA0h. Song 8Dh. The death theme. end_test_8d sets death_song_over when it ends.
-; drop_bar, sink_pos, class_tile, bar_tick, inch_1, inch_2, and die_begin play it.
+; drop_bar, sink_pos, swamp_tick, bar_tick, inch_1, inch_2, and die_begin play it.
 bgm_death:
 	ld a,08dh
 	jr stub_jp2
@@ -2345,7 +2345,7 @@ sfx_run:
 sfx_run_far:
 	ld a,052h
 	jr stub_jp3
-; 6C6Bh. Song 53h. Sinking. class_tile plays it on the Zanzibar rear
+; 6C6Bh. Song 53h. Sinking. swamp_tick plays it on the Zanzibar rear
 ; swamp: screens 02h, 03h, and 08h, the low right of screen 04h, and
 ; screen 09h above pos_y A0h and right of pos_x 20h. The tile is
 ; 01h-03h, 06h-0Fh, or 17h-2Ah. expose at least 11h becomes 10h and
@@ -2378,7 +2378,7 @@ sfx_refuse:
 sfx_pigeon_flap_far:
 	ld a,05dh
 	jr stub_jp4
-; 6C7Fh. Song 5Eh. The water droplet. tick_gate plays it on a slow tick,
+; 6C7Fh. Song 5Eh. The water droplet. drip_tick plays it on a slow tick,
 ; on foot, outside a gfx room. Pager 6 does, except screens 07h and 10h.
 ; Pager 8 does on screens 0Ah through 0Fh. No other pager does.
 sfx_drip:
@@ -3949,7 +3949,7 @@ ca6_0:
 	ld a,(b3_arrival)
 	and a
 	call nz,wipe_c0
-	call clear_y40
+	call game_over_screen
 	call screen_on
 	ld a,0c0h
 	jp seq_arm
@@ -3964,15 +3964,15 @@ ca6_1:
 	ret nz
 	ld hl,open_tiles
 	call list_lmmm
-	call edge_29_redraw_far
+	call continue_cursor_show_far
 	jp seq_up
-; 76A5h. B is 2. Page bank 06 and call edge_29. Carry clear returns.
+; 76A5h. B is 2. Page bank 06 and call continue_menu_move. Carry clear returns.
 ; continue_row of 0 (CONTINUE) stores 5 at game_mode and rebuilds the room. 1 (the
 ; SAVE row) calls bosses_save_state_slot and increments seq_id. Any other value
 ; (END) turns the screen off, silences, and clears game_mode.
 ca6_2:
 	call page_a000_06
-	call bank_06.edge_29
+	call bank_06.continue_menu_move
 	call page_123
 	ret nc
 	ld a,(continue_row)
@@ -4016,22 +4016,22 @@ continue_menu_again:
 	ld (seq_id),a
 	call screen_off
 	call list_a0
-	call clear_y40
+	call game_over_screen
 	ld hl,open_tiles
 	call list_lmmm
 	call screen_on
-; 770Bh. Page bank 06, call bank_06.edge_29_redraw, and return through banks 1-3.
-edge_29_redraw_far:
+; 770Bh. Page bank 06, call bank_06.continue_cursor_show, and return through banks 1-3.
+continue_cursor_show_far:
 	call page_a000_06
-	call bank_06.edge_29_redraw
+	call bank_06.continue_cursor_show
 	jp page_123
-; 7714h. Clear the page in vram_page. Page bank 06 and call bank_06.rows_fe, then
+; 7714h. Clear the page in vram_page. Page bank 06 and call bank_06.game_over_draw, then
 ; draw the glyphs at Y 40h.
-clear_y40:
+game_over_screen:
 	ld a,(vram_page)
 	call clear_c0
 	call page_a000_06
-	call bank_06.rows_fe
+	call bank_06.game_over_draw
 	call page_123
 	jp glyphs_y40
 ; 7726h. game_mode is 7. Page pair 0D, flip the sprite tables, call bank_0d.ending_tick, and
@@ -4053,15 +4053,15 @@ ca7:
 	ld (hl),a
 	jp mode_reset
 ; 7747h. Return for a handler when game_mode is below 3. Page bank 06, call
-; 0B0C8h, then bank_06.rise with HL = title_keys. A of 0 returns. mode_wait is cleared.
+; 0B0C8h, then bank_06.input_store_at with HL = title_keys. A of 0 returns. mode_wait is cleared.
 ; game_mode of 2 with A bits 5-4 set stores 40h at CA02h, 3 at game_mode, and 0 at
 ; seq_id. Any other game_mode stores 2 and 0, then calls snd_silence, glyph_rows,
 ; 08427h, and bank_0e.show_0 under pair 0D.
 low_hook:
 	call page_a000_06
-	call bank_06.joy_or
+	call bank_06.input_read
 	ld hl,title_keys
-	call bank_06.rise
+	call bank_06.input_store_at
 	call page_123
 	or a
 	ret z
@@ -4153,7 +4153,7 @@ live_no_box:
 	call page_a000_07
 	call bank_07.draw_lift_signs
 	call page_a000_06
-	call bank_06.tick_gate
+	call bank_06.drip_tick
 	call page_pair_04
 	call bank_04_05.ultrabox_fight_run
 	call bank_04_05.bosses_step
@@ -4233,7 +4233,7 @@ live_no_box:
 	call glider_fly_far
 	call scan_b_far
 	call page_a000_06
-	call bank_06.anim_9
+	call bank_06.belts_draw
 	call bank_06.bubbles_tick
 	call page_a000_0b
 	ld a,(seq_id)
@@ -4564,10 +4564,10 @@ clear_k3_07:
 	call bank_04_05.clear_k3
 a07_jp:
 	jp after_123_a000_07
-; 7AF9h. Page pair 04, call bank_04_05.snap_8_far, and return through banks 1-3 and bank 07.
-snap_8_far_07:
+; 7AF9h. Page pair 04, call bank_04_05.guard_reel_far, and return through banks 1-3 and bank 07.
+guard_reel_far_07:
 	call page_pair_04
-	call bank_04_05.snap_8_far
+	call bank_04_05.guard_reel_far
 	jr a07_jp
 ; 7B01h. Page pair 04, call bank_04_05.pos_m8, and return through banks 1-3 and bank 07.
 pos_m8_07:
@@ -5094,7 +5094,7 @@ walk_draw:
 	call list_gfx
 	call near_38
 	call page_a000_06
-	call bank_06.grid_02
+	call bank_06.elev5_sign_draw
 	jp bank_06.tower_gate_gone
 ; 7E22h. Behind the Tower, screen 4: draws the broken bridge once Natasha is dead.
 bridge_check:
@@ -5214,7 +5214,7 @@ rec_screen:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
-	ld hl,bank_06.tile_list_tab
+	ld hl,bank_06.sink_tiles
 	call lookup_word
 	ld b,(hl)
 	inc hl
@@ -5468,15 +5468,15 @@ shot_handlers:
 	defw bank_0b.shot_mouse      ; 8 mouse
 held_ret:
 	ret
-; 803Dh. Page bank 06, call bank_06.mode_5, and return through banks 1-3.
-mode_5_06:
+; 803Dh. Page bank 06, call bank_06.screen_init, and return through banks 1-3.
+screen_init_far:
 	call page_a000_06
-	call bank_06.mode_5
+	call bank_06.screen_init
 	jr back_b2
-; 8045h. Page bank 06, call bank_06.poll_in, and return through banks 1-3.
-poll_in_far:
+; 8045h. Page bank 06, call bank_06.input_poll, and return through banks 1-3.
+input_poll_far:
 	call page_a000_06
-	call bank_06.poll_in
+	call bank_06.input_poll
 back_b2:
 	jp page_123
 ; 804Eh. Fill 100h bytes at D900h with FFh. gfx_id 0 indexes the zone's list at
@@ -5854,24 +5854,24 @@ cell_01:
 ; 827Ah. Pairs of C and the byte stored at cell0. FFh ends the list.
 cell_fix:
 	defb 001h, 005h, 007h, 005h, 009h, 009h, 0ffh
-; 8281h. Save the bank at A000h, page bank 06, call bank_06.y_two, and page the
+; 8281h. Save the bank at A000h, page bank 06, call bank_06.panel_copy, and page the
 ; saved bank back.
-bank_ab91:
+panel_copy_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.y_two
+	call bank_06.panel_copy
 rest_a0:
 	pop af
 	push af
 	jp page_a000
-; 8290h.. Save the bank at A000h, page bank 06, call bank_06.scr_10, and page the
+; 8290h.. Save the bank at A000h, page bank 06, call bank_06.stair_sign_draw, and page the
 ; saved bank back.
-bank_abbb:
+stair_sign_draw_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_06
-	call bank_06.scr_10
+	call bank_06.stair_sign_draw
 	jr rest_a0
 ; 829Ch.. A is vram_page. Clear that page.
 clear_vp:
@@ -6764,9 +6764,9 @@ rank_word_go:
 	ld a,(rank)
 	call lookup_word
 	jr place_ret
-; 8852h. The dir pairs are at BEACh. Place the actor and return through banks 1-3.
-place_beach:
-	ld hl,bank_06.bytes_beac
+; 8852h. Puts the shot at the mouth of the gun, and returns through banks 1-3.
+place_muzzle:
+	ld hl,bank_06.muzzle_off
 ; 8855h. Page bank 06. One byte pair per dir, index base 1.
 ; actor.pos_y is pos_y + pose_dy + pair[0]. actor.pos_x is pos_x + pair[1].
 ; Both fraction bytes are cleared.
@@ -6878,7 +6878,7 @@ near_take:
 	call tick_followers
 	ld a,012h
 	ld (lim0),a
-	call bank_ab91
+	call panel_copy_far
 	call hide_sprites
 	call colors_98a
 	call flip_page
@@ -7151,10 +7151,10 @@ cars_walk_far:
 	call page_a000_07
 	call bank_07.cars_walk
 	jr ret_123
-; Page bank 07 at A000h, call span_6_far, and return through banks 1-3.
-span_6_far_b:
+; Page bank 07 at A000h, call water_current_find_far, and return through banks 1-3.
+water_current_find_far_b:
 	call page_a000_07
-	call span_6_far
+	call water_current_find_far
 	jr ret_123
 ; jt_bd33 entry 0. Page bank 0A at A000h, call bank_0a.timer_7b_start, and return through banks 1-3.
 timer_7b_start_far:
@@ -7326,10 +7326,10 @@ call_roadblock_hit:
 	call bank_0a.roadblock_hit
 	call bank_0a.laser_fence_tick
 	jr ret_123b
-; Page bank 06 at A000h, call bank_06.tog_4, and return through banks 1-3.
-tog_4_far:
+; Page bank 06 at A000h, call bank_06.ground_tick, and return through banks 1-3.
+ground_tick_far:
 	call page_a000_06
-	call bank_06.tog_4
+	call bank_06.ground_tick
 	jr ret_123b
 ; Page bank 09 at A000h, call bank_09.codec_slots_init, and return through banks 1-3.
 codec_slots_init_far:
@@ -7711,10 +7711,10 @@ unpack_08_09:
 	call page_123
 	call unpack_08
 	jr ret_09b
-; Page bank 06 at A000h, call bank_06.flag_go, then page banks 1-3 and return through bank 09.
+; Page bank 06 at A000h, call bank_06.call_mark, then page banks 1-3 and return through bank 09.
 flag_go_09:
 	call page_a000_06
-	call bank_06.flag_go
+	call bank_06.call_mark
 	jr ret_09b
 ; Call draw_pins with banks 1-3 mapped, then page them again and return through bank 09.
 draw_pins_09:
@@ -7899,9 +7899,9 @@ copy4_a_0b:
 place_dir_0b:
 	call place_dir
 	jr ret_0b
-; Call place_beach and return through banks 1-3 and bank 0B.
-place_beach_0b:
-	call place_beach
+; Call place_muzzle and return through banks 1-3 and bank 0B.
+place_muzzle_0b:
+	call place_muzzle
 ret_0b:
 	jp after_123_a000_0b
 ; Call scale_08 and return through banks 1-3 and bank 0B.
@@ -7982,19 +7982,19 @@ card_drops_init:
 	ld a,0ffh
 	jp fill_with
 ; Clear the pins, then fill them for pager_index. Pager 10h uses the list at
-; BB03h. Any other pager looks up B6D7h, matches screen_id, and on a match
-; looks up that byte in B7F2h. Returns through banks 1-3.
+; stair_pins. Any other pager looks up zone_pins, matches screen_id, and on a match
+; looks up that byte in screen_pins. Returns through banks 1-3.
 pins_pager:
 	call page_a000_06
 	call clear_pins
 	ld a,(pager_index)
 	cp 010h
 	jr z,pins_pager_10
-	ld hl,bank_06.list_tab_b6d7
+	ld hl,bank_06.zone_pins
 	call lookup_word
 	call match_screen
 	jp c,pins_rest
-	ld hl,bank_06.list_tab_b7f2
+	ld hl,bank_06.screen_pins
 	call lookup_word
 	call list_pins
 pins_rest:
@@ -8027,7 +8027,7 @@ pins_pager_10:
 pins_done:
 	jp page_123
 ; Return when near_id is 0. Otherwise clear the pins, look up near_id in
-; B6FDh, and fill pins from that list. Returns through banks 1-3.
+; near_pins, and fill pins from that list. Returns through banks 1-3.
 pins_near:
 	call page_a000_06
 	call clear_pins
@@ -8039,7 +8039,7 @@ pins_near:
 	call list_pins
 	call draw_pins
 	jr pins_done
-; Clear the pins and fill them from the list for gfx_id - 1 at B719h.
+; Clear the pins and fill them from the list for gfx_id in room_pins.
 ; Returns through banks 1-3.
 pins_gfx:
 	call page_a000_06
@@ -8740,10 +8740,10 @@ hold_wait:
 	ld a,(turn_op_id)
 	ld (op_id),a
 	ret
-; Page bank 06 at A000h, call bank_06.pan_pad, and return through banks 1-3.
+; Page bank 06 at A000h, call bank_06.pad_tick, and return through banks 1-3.
 pan_pad_far:
 	call page_a000_06
-	call bank_06.pan_pad
+	call bank_06.pad_tick
 	jp page_123
 ; Return when hold is set. A set moved, carry from bound_pos_y, or carry
 ; from scan_ed_far counts down stand_wait. Otherwise fall into commit_step.
@@ -9832,12 +9832,12 @@ rect_hit:
 rect_miss:
 	and a
 	ret
-; 9A96h. Page bank 06, call bank_06.clr_bit2, bank_06.pusher_shove, and bank_06.arm_b, and restore banks 1–3.
-pager_edges:
+; 9A96h. Page bank 06, call bank_06.floor_sound_tick, bank_06.pusher_shove, and bank_06.floor_sound_natural, and restore banks 1–3.
+floor_tick:
 	call page_a000_06
-	call bank_06.clr_bit2
+	call bank_06.floor_sound_tick
 	call bank_06.pusher_shove
-	call bank_06.arm_b
+	call bank_06.floor_sound_natural
 	jp page_123
 ; 9AA5h. Pager 06h arms diving, classifies the tile, and jumps to tick_meter.
 pager_06:
@@ -10012,7 +10012,7 @@ meter_hold:
 ; and equipped_item is not 6. water_current 0 returns. water_current-1 calls negate_de and adds
 ; pos_y, adds pos_y, calls negate_de and adds pos_x, or adds pos_x.
 slide_tile:
-	call span_6_far_b
+	call water_current_find_far_b
 	ld a,(tile_kind)
 	or a
 	ret z
@@ -10045,10 +10045,10 @@ slide_pos_x_bit:
 	call negate_de
 slide_pos_x:
 	jp add_pos_x
-; 9BDBh. Page bank 06, call bank_06.span_6, and restore banks 1–3.
-span_6_far:
+; 9BDBh. Page bank 06, call bank_06.water_current_find, and restore banks 1–3.
+water_current_find_far:
 	call page_a000_06
-	call bank_06.span_6
+	call bank_06.water_current_find
 	jp page_123
 ; 9BE4h. follow_mode set shifts the 2Dh bytes at pos_log up by 3. E is pos_y,
 ; D is pos_x. Those two bytes and dir are stored at the front.
@@ -10213,7 +10213,7 @@ blit_zone:
 	rra
 	rra
 	and 00fh
-	ld hl,bank_06.tile_list_tab
+	ld hl,bank_06.sink_tiles
 	call page_a000_06
 	call lookup_word
 	ld b,(hl)
@@ -10700,7 +10700,7 @@ hurt_flash_tick:
 	ret
 ; list_lmmm positions and tile ids. FEh starts the next position. FFh ends.
 ; Mode 6 draws the three rows: CONTINUE, SAVE then tile F0h then LOAD, and END.
-; edge_29 steps continue_row through them. 0 reopens the room, 1 enters the save
+; continue_menu_move steps continue_row through them. 0 reopens the room, 1 enters the save
 ; menu, and 2 returns to mode 0.
 open_tiles:
 	defb 040h, 060h
@@ -10893,7 +10893,7 @@ irq_sound:
 	ld (0b000h),a
 	ld (bank_a000),a
 	jr c,game_step_end
-	call poll_in_far
+	call input_poll_far
 	call mode_dispatch
 game_step_end:
 	xor a
@@ -10995,7 +10995,7 @@ arm_idle:
 	ld (smoke_wait),a
 	ret
 ; A1DEh. Handler 14h, a handler at least act_death, or equipped_item 2 returns.
-; Otherwise run the handler, the tile and zone checks, and pager_edges.
+; Otherwise run the handler, the tile and zone checks, and floor_tick.
 live_step:
 	call dispatch_handler
 	ld a,(player_state)
@@ -11006,7 +11006,7 @@ live_step:
 	ld a,(equipped_item)
 	cp equip_binoculars
 	ret z
-	call tog_4_far
+	call ground_tick_far
 	call bar_tick
 	call pager_06
 	call store_kind
@@ -11014,7 +11014,7 @@ live_step:
 	call hurt_flash_tick
 	call sink_step
 	call set_hidden
-	jp pager_edges
+	jp floor_tick
 ; A20Bh. busy set returns. player_state selects one of 29 handlers.
 dispatch_handler:
 	ld a,(busy)
@@ -12097,7 +12097,7 @@ warp_reset:
 	ld a,(vram_page)
 	call clear_c0
 	call colors_97d
-	call bank_ab91
+	call panel_copy_far
 	ld hl,idx0
 	ld (hl),000h
 	inc hl
@@ -14939,7 +14939,7 @@ pat_sum:
 	add a,b
 	pop bc
 	jp grid_e4
-; BA39h. DE is the position at HL+2. Store A-1 at scratch+7. Call nib_rot_far,
+; BA39h. DE is the position at HL+2. Store A-1 at scratch+7. Call eye_frame_far,
 ; then add_2c with HL = 9611h and A = scratch+7. Jump to grid_e4.
 slot_more:
 	inc hl
@@ -14949,7 +14949,7 @@ slot_more:
 	ld d,(hl)
 	dec a
 	ld (scratch+7),a
-	call nib_rot_far
+	call eye_frame_far
 	push af
 	ld hl,bank_2c_2d.eye_recs
 	ld a,(scratch+7)

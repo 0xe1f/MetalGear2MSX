@@ -258,7 +258,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `pettrovich_body_draw` passes a position minus `10h` to `741Eh`, and `petro_over` is the last state of the screen-5 table at the end of bank 5.
 - Bank 6 is at `A000h`.
 - `heli_stinger_hit` matches the `bosses` (`D800h`) slot, and `flag_ret` is the last named handler of the flag dispatch.
-- `mode_5` sets screen 5, and `tick_w` is the last routine in the bank.
+- `screen_init` sets screen 5, and `guard_reel_tick` is the last routine in the bank.
 - From `B65Bh` on, bank 6 is records.
 - `show_0` copies the opening picture in bank `0E`, and `walk_ce` steps the actors at `CE00h`.
 - `kind_ce` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.

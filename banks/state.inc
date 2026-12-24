@@ -18,7 +18,7 @@ act_crouch:          equ 002h
 ; Punch pressed (M, N, or joystick B). The plastic explosive does not enter.
 ; punch_left counts down from 4, then load_by_id restores 0 or 1.
 act_punch:           equ 003h
-; Life empty after the ration, pos_x below 10h, and the class_tile countdown
+; Life empty after the ration, pos_x below 10h, and the swamp_tick countdown
 ; all store this and play song 8Dh. death_begin hides the sprite and
 ; advances to act_death_wait.
 act_death:           equ 01bh

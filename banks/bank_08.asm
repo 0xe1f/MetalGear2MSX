@@ -8,13 +8,13 @@ sauna_man_run:
 	ld a,(ix+actor.state)
 	call dispatch_a
 	defw sauna_start,sauna_show,sauna_walk_in,sauna_look,sauna_walk_out,sauna_at_door,sauna_gone,sauna_fright
-	defw bank_04_05.tick_w_far, bank_04_05.kept_wait, sauna_stop, sauna_look, sauna_heard_end, sauna_away
+	defw bank_04_05.guard_reel_tick_far, bank_04_05.guard_dazed, sauna_stop, sauna_look, sauna_heard_end, sauna_away
 ; A026h. Walks down.
 sauna_start:
 	xor a
 	ld (sauna_dot_tick),a
 	inc a
-	call bank_04_05.anim_ph_08
+	call bank_04_05.guard_walk_08
 sauna_advance:
 	inc (ix+actor.state)
 	ret
@@ -65,7 +65,7 @@ sauna_step:
 sauna_fright:
 	ld (ix+actor.state),004h
 	xor a
-	jp bank_04_05.anim_ph_08
+	jp bank_04_05.guard_walk_08
 ; A086h. Another picture from blink_frames every 8 frames. At the end he turns up.
 sauna_look:
 	dec (ix+actor.timer)
@@ -84,7 +84,7 @@ sauna_look:
 	ret
 sauna_look_end:
 	xor a
-	call bank_04_05.anim_ph_08
+	call bank_04_05.guard_walk_08
 ; A0A9h. One frame more.
 sauna_at_door:
 	jp sauna_advance
@@ -107,7 +107,7 @@ sauna_away:
 ; A0C7h. After a noise he goes on as before: place, state and move from the saved bytes.
 sauna_heard_end:
 	ld a,(ix+guard.kept_dir)
-	call bank_04_05.anim_ph_08
+	call bank_04_05.guard_walk_08
 	ld a,(ix+actor.saved0)
 	ld (ix+actor.pos_y),a
 	ld a,(ix+actor.saved1)
@@ -262,8 +262,8 @@ wait_1000_loop:
 still_guard_run:
 	ld a,(ix+actor.state)
 	sub 008h
-	jp z,bank_04_05.tick_w_far
-	jp z,bank_04_05.kept_wait
+	jp z,bank_04_05.guard_reel_tick_far
+	jp z,bank_04_05.guard_dazed
 	ld a,(ix+actor.kind)
 	rla
 	ret c
@@ -277,15 +277,15 @@ still_guard_run:
 beret_run:
 	ld a,(ix+actor.state)
 	cp 008h
-	jp z,bank_04_05.tick_w_far
+	jp z,bank_04_05.guard_reel_tick_far
 	cp 009h
-	jp z,bank_04_05.kept_wait
+	jp z,bank_04_05.guard_dazed
 	call dispatch_a
 	defw beret_start,beret_walk,beret_stop,beret_look_back,beret_heard,beret_heard_end
 ; A20Eh. Walks right.
 beret_start:
 	ld a,003h
-	call bank_04_05.anim_ph_08
+	call bank_04_05.guard_walk_08
 	xor a
 	ld (ix+guard.route_pos),a
 	ld (beret_trail_left),a
@@ -508,7 +508,7 @@ beret_set_speed:
 beret_set_dir:
 	ld a,(hl)
 	and 003h
-	jp bank_04_05.anim_ph_08
+	jp bank_04_05.guard_walk_08
 ; His way, one byte a leg. Bits 0 and 1 the direction, bit 3 runs, bit 4 does not look
 ; back, bits 5 to 7 stop_line. The last two repeat.
 beret_legs:
@@ -536,7 +536,7 @@ beret_heard_end:
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
-	jp bank_04_05.anim_ph_08
+	jp bank_04_05.guard_walk_08
 ; A401h. kind_pigeon and kind_pigeon_shadow. They circle where four screens of the tower
 ; roof meet. After a random while the bird lands, unless Snake is near. On the ground it
 ; walks, and flies off when he comes close, except to the B2 ration.

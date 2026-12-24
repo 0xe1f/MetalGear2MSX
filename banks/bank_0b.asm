@@ -1371,7 +1371,7 @@ handgun_fire:
 	ld (weapon_used),a
 	ld (ix+actor.kind),fired_handgun
 	ld (ix+actor.state),000h
-	call place_beach_0b
+	call place_muzzle_0b
 	ld hl,bank_06.handgun_off
 	call copy4_dir_0b
 	ld a,(ix+actor.pos_y)
@@ -1412,7 +1412,7 @@ smg_fire:
 	ld (weapon_used),a
 	ld (ix+actor.kind),fired_smg
 	ld (ix+actor.state),000h
-	call place_beach_0b
+	call place_muzzle_0b
 	call smg_aim
 	ld a,(ix+actor.pos_y)
 	ld (ix+bullet.start_y),a
@@ -1500,7 +1500,7 @@ remote_fire:
 	ld (remote_steered),a
 	inc a
 	ld (weapon_used),a
-	call place_beach_0b
+	call place_muzzle_0b
 	ld hl,bank_06.remote_off
 	ld a,(dir)
 	ld (ix+remote.dir),a
@@ -1769,7 +1769,7 @@ throw_start:
 	ld (ix+actor.state),a
 	inc a
 	ld (weapon_used),a
-	ld hl,bank_06.thrown_off_beb4
+	ld hl,bank_06.thrown_off
 	jp place_dir_0b
 ; AC8Bh. The gas grenade, the same way. Refused where Metal Gear is, and there is only
 ; one gas cloud at a time.

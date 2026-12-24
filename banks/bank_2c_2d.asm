@@ -1168,7 +1168,7 @@ mouth_960d:
 	defb 0d5h,0d6h
 mouth_960f:
 	defb 0dch,0ddh
-; 9611h. Eyes, one record per portrait. slot_more picks the frame with nib_rot_far.
+; 9611h. Eyes, one record per portrait. slot_more picks the frame with eye_frame_far.
 eye_recs:
 	defw eyes_at_9629			; SNAKE
 	defw eyes_at_962f			; Campbell
