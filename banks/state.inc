@@ -40,7 +40,7 @@ act_span:            equ 00bh
 act_hold_end:        equ 005h
 ; init_play stores this. step_48 runs the scripted entrance, and end_48
 ; clears it. The zone 00 opening takes span_seq there. dbg_skip_opening set plays
-; bgm_zanzibar instead. can_go still allows a spawn while it is set.
+; bgm_zanzibar instead. menu_allowed still allows a spawn while it is set.
 act_enter:           equ 019h
 ; collapse_fall stores this when the opened floor's inner box holds the player.
 ; inch_2 walks pos_y down until expose is 0, then act_death_wait.

@@ -1,7 +1,7 @@
 ; Equipment ids stored in equipped_item.
 ; Readability only; not emitted. Not in msx.sym.
 ; table_b4fe[id] is the caption. item_store copies menu_item here.
-; Ids 1..22h are the 34 records equip_items_draw walks at D638h.
+; Ids 1..22h are the 34 records equip_items_draw walks at equip_recs.
 
 equip_none:          equ 000h        ; なにもない. Nothing here.
 equip_cigarettes:    equ 001h        ; タバコ. Cigarettes (Lucky Striker).
@@ -38,7 +38,7 @@ equip_spray:         equ 01dh        ; スプレー. Hairspray (Mrs. Spray).
 equip_empty30:       equ 01eh        ; same caption as equip_none
 equip_cartridge:     equ 01fh        ; カートリッジ. Cartridge.
 ; frozen is set in the freezer and cleared in the sauna. See ram.inc.
-equip_ration1:       equ 020h        ; Cレーション. C ration (B1 unit). Count at D6B4h. pin_ration1 fills that slot.
+equip_ration1:       equ 020h        ; Cレーション. C ration (B1 unit). Count at rec_ration1. pin_ration1 fills that slot.
 equip_ration2:       equ 021h        ; Cレーション. C ration (B2 unit).
 equip_ration3:       equ 022h        ; Cレーション. C ration (B3 unit). Its caption lists cheese. hamster_lure lures kind_hamster with it.
 equip_empty35:       equ 023h        ; same caption as equip_none

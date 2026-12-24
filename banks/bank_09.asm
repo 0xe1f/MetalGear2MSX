@@ -174,7 +174,7 @@ glider_landed:
 	ret z
 	xor a
 	ld (hl),a
-	ld hl,0d658h
+	ld hl,rec_glider
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -835,7 +835,7 @@ go_41:
 	defw h41_2
 	defw h41_3
 	defw h41_4
-	defw h41_5
+	defw card5_give
 	defw h41_6
 	defw h41_7
 ; A5FCh. Sets dir to 2, calls stub_f4, and advances scene_step.
@@ -883,11 +883,11 @@ h41_3:
 h41_4:
 	ld hl,bank_32_33.slots_800c
 	jp scene_talk
-; A644h. Calls text_box_restore_09, stores 1 at D694h and D695h, stores 2 at follower_b, and advances scene_step.
-h41_5:
+; A644h. Card 5. Then follower_b leaves.
+card5_give:
 	call text_box_restore_09
 	ld a,001h
-	ld hl,0d694h
+	ld hl,rec_card5
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -1483,7 +1483,7 @@ go_5_step:
 	defw g5_9
 	defw g5_a
 	defw g5_b
-	defw g5_c
+	defw brooch_give
 	defw g5_d
 	defw g5_e
 	defw g5_f
@@ -1677,8 +1677,9 @@ natasha_face_set:
 	ld a,b
 	ld (natasha_face),a
 	ret
-; AC07h. Restores the C0h square, stores 1 at D698h and D674h, and stores 2 at brooch_frame. Clears frozen and climate.
-g5_c:
+; AC07h. Natasha's parting gifts: card 6 and the brooch, plain (frame 2). Snake is
+; thawed (frozen) and the climate is back to normal.
+brooch_give:
 	xor a
 	call portrait_clear_09
 	ld a,001h
@@ -1690,11 +1691,11 @@ g5_c:
 	ld (frozen),a
 	ld (climate),a
 	inc a
-	ld hl,0d698h
+	ld hl,rec_card6
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	ld hl,0d674h
+	ld hl,rec_brooch
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -2125,7 +2126,7 @@ go_6:
 	defw g6_4
 	defw g6_5
 	defw g6_6
-	defw g6_7
+	defw card4_give
 	defw g6_8
 	defw g6_9
 	defw g6_a
@@ -2207,11 +2208,11 @@ g6_5:
 g6_6:
 	ld hl,bank_32_33.slots_800c+36
 	jp scene_talk
-; B029h. Calls text_box_restore_09, stores 1 at D690h, and stores 2 at follower_c.
-g6_7:
+; B029h. Card 4. Then follower_c turns down and leaves.
+card4_give:
 	call text_box_restore_09
 	ld a,001h
-	ld hl,0d690h
+	ld hl,rec_card4
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -2301,7 +2302,7 @@ go_7:
 	defw h7_a
 	defw h7_b
 	defw h7_c
-	defw h7_d
+	defw holly_handgun_give
 ; B0D9h. Stores 1 at D509h and advances scene_step.
 h7_0:
 	ld a,001h
@@ -2498,8 +2499,9 @@ h7_c:
 	ld bc,01810h
 	call hmmv_clear
 	jp inc_7
-; B256h. scene_music_wait clear stores 1 at equipped_weapon and fills three records.
-h7_d:
+; B256h. After Big Boss. The handgun with ammo_endless set, already in his hand. The
+; lighter and the spray are taken away.
+holly_handgun_give:
 	call dec_e4
 	ld a,(scene_music_wait)
 	or a
@@ -2534,13 +2536,13 @@ h7_d:
 	ld (ammo_endless),a
 	ld hl,weapon_recs
 	ld bc,00000h
-	call put_3
-	ld hl,0d6a8h
+	call item_write
+	ld hl,rec_spray
 	xor a
-	call put_3
-	ld hl,0d62ch
-; B2B4h. Stores A, C, and B at HL.
-put_3:
+	call item_write
+	ld hl,rec_lighter
+; B2B4h. Stores owned A and the count BC at HL.
+item_write:
 	ld (hl),a
 	inc hl
 	ld (hl),c

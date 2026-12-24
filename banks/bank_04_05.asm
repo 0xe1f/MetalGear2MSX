@@ -2066,7 +2066,7 @@ wipe_play:
 	ld (split_on),a
 	ld (split_scroll),a
 	ld (b3_arrival),a
-	ld (0d6b0h),a
+	ld (rec_cartridge),a
 	ld (equipped_item),a
 	ld (equipped_weapon),a
 	ld (resume_state),a
@@ -2085,7 +2085,7 @@ wipe_play:
 	call clear_page
 	ld d,001h
 	call clear_page
-	call hud_reload_04
+	call discard_start_04
 	call redraw_pair04
 	call chrome_04
 	ld a,001h
@@ -7968,12 +7968,13 @@ big_boss_run:
 	call dispatch_hl
 	jp move_ld
 jt_b58:
-	defw d6_go, tmr_1110, scr_1, e220_s, scr_6, tick_tmr, wipe_big, wipe_back
+	defw big_boss_wait_cartridge, tmr_1110, scr_1, e220_s, scr_6, tick_tmr, wipe_big, wipe_back
 	defw roam_bit, fr_pick2, tmr_f18, tmr_f18b, hold_clr, fe_go, fc_go, tick_win
 	defw tog_fr, tmr_20f, busy_20c
-; B5B5h. D6B0h of 0 returns. stub_89 runs, the timer becomes 8, busy becomes 1, and the state increments.
-d6_go:
-	ld a,(0d6b0h)
+; B5B5h. Big Boss does not come before Snake has picked up the cartridge Grey Fox left.
+; Then stub_89 runs, the timer becomes 8, busy becomes 1, and the state increments.
+big_boss_wait_cartridge:
+	ld a,(rec_cartridge)
 	and a
 	ret z
 	call stub_89

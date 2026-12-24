@@ -104,8 +104,8 @@ what they were.
 
 `pin_empty4` (`04h`), `pin_empty13` (`0Dh`), `pin_cigarettes` (`0Fh`),
 `pin_empty6` (`14h`), `pin_brooch` (`1Eh`), and `pin_empty30` (`2Ch`)
-are ids in `banks/pin.inc`. `apply_id` would fill the matching `D600h`
-slot, and `bytes_a67e` has a count for each: 0, `05h`, 1, 1, 1, and 1.
+are ids in `banks/pin.inc`. `item_give` would fill the matching `weapon_recs` (`D600h`)
+slot, and `item_stock_counts` has a count for each: 0, `05h`, 1, 1, 1, and 1.
 `pin_cigarettes` would fill `equip_cigarettes`. `pin_brooch` would fill
 `equip_brooch`. The four `empty` ids would fill the menu slots whose
 caption is なにもない.
@@ -120,8 +120,8 @@ These were checked, and none of them is passed to `try_pin`:
 
 `list_tab_bb13` is the `truck_doors` (`CBE0h`) screen records, indexed by `pager_index`.
 `truck_doors_load` copies three bytes from the matching screen into `truck_doors` (`CBE0h`).
-`init_play` stores 1 at `D638h` and `D639h`, the cigarette record.
-`g5_c` stores 1 at `D674h` and `D675h`, the brooch record. The counts
+`init_play` stores 1 at `equip_recs` (`D638h`) and `D639h`, the cigarette record.
+`brooch_give` stores 1 at `rec_brooch` (`D674h`) and `D675h`, the brooch record. The counts
 sit in the table. No spawn uses the six kinds. The ROM does not show
 a pickup that was removed.
 
@@ -232,6 +232,28 @@ runs beside them.
   reads the word.
 
 `box_input` also tests `pickup_box_more` for 2, and only 0 and 1 are stored.
+
+## A test in equip_spend that never does anything
+
+`equip_spend` (`BEB7h`, banks 1-3) uses up one of an equipment item. It then
+calls `weapon_is_empty` with the same id, where `equip_is_empty` would be the
+test for equipment, and clears `owned` in that record when its count is 0.
+Counted from `weapon_recs` (`D600h`), the id is another item's:
+
+| Used up | Id | Record it tests |
+| --- | --- | --- |
+| Cold medicine | `0Ch` | `rec_lighter` (`D62Ch`) |
+| B1 ration | `20h` | `rec_blue` (`D67Ch`) |
+| B2 ration | `21h` | `rec_green` (`D680h`) |
+| B3 ration | `22h` | `rec_card1` (`D684h`) |
+
+The clear never takes anything away. Those four count 1 while he has them,
+and at 0 they are not owned anyway. Only the two guns stay owned at 0, and
+their ids, 1 and 2, are the cigarettes and the binoculars. Those are spent
+only in `discard_mode`, when `discard_start` has already taken the guns.
+Each caller makes the right test itself, with `equip_is_empty`, so the used
+item does go when its last one is spent. This is from reading the code. No
+trace has run through it.
 
 ## Two sprite orders for two followers
 

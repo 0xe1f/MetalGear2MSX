@@ -300,7 +300,7 @@ neg_b:
 store_cd:
 	ld (hl),a
 	call draw_floor
-	call id_13
+	call ultrabox_ambush
 	ld a,(ultrabox_step)
 	or a
 	ret nz
@@ -322,12 +322,13 @@ b_18:
 	ld (hl),008h
 	call elev_shaft_erase
 	jp inc_c1
-; A248h. Floor 13h, with D658h set, elev_slot 5, and elev_dir already 1, stores elev_dir 2 and elev_step 0Fh.
-id_13:
+; A248h. Car 5 on its way up reaches floor 19 (13h) with the hang glider in his bag: it
+; turns round, and step 0Fh starts Ultrabox's ambush.
+ultrabox_ambush:
 	ld a,(elev_floor)
 	cp 013h
 	ret nz
-	ld a,(0d658h)
+	ld a,(rec_glider)
 	or a
 	ret z
 	ld a,(elev_slot)
@@ -469,12 +470,12 @@ zero_c3:
 reg_b:
 	ld c,012h
 	jp WRTVDP
-; A356h. boss_progress+10 of FFh and D69Ch set counts elev_floor down toward elev_dest.
+; A356h. boss_progress+10 of FFh and rec_card7 set counts elev_floor down toward elev_dest.
 c1_g:
 	ld a,(boss_progress+10)
 	cp 0ffh
 	ret nz
-	ld a,(0d69ch)
+	ld a,(rec_card7)
 	or a
 	ret z
 	ld hl,elev_running
@@ -550,7 +551,7 @@ c1_i:
 	xor a
 	ld (elev_running),a
 	jp inc_c1
-; A3F3h. elev_colors_due set calls 8529h. D69Ch set reloads the position.
+; A3F3h. elev_colors_due set calls 8529h. rec_card7 set reloads the position.
 c1_j:
 	ld hl,elev_colors_due
 	ld a,(hl)
@@ -561,7 +562,7 @@ c1_j:
 no_bd:
 	ld hl,car_bound
 	ld (hl),000h
-	ld a,(0d69ch)
+	ld a,(rec_card7)
 	or a
 	jp nz,reset_pos
 	inc (hl)
@@ -583,7 +584,7 @@ enter_car:
 	ld hl,shots
 	ld bc,0005fh
 	call fill_byte
-	call try_58
+	call ultrabox_no_alert
 	call draw_b809
 	call wipe_ce
 	call hide_sprites
@@ -609,12 +610,13 @@ op_2:
 	ld (dir),a
 	ld (last_dir),a
 	ret
-; A470h. elev_slot of 5 or 9, with phase set, calls phase_07 and 8D8Bh.
-try_58:
+; A470h. Getting into car 5 with the hang glider, or car 9, ends an alert, so the ambush
+; starts without one.
+ultrabox_no_alert:
 	ld a,(elev_slot)
 	cp 005h
 	jr nz,is_9
-	ld a,(0d658h)
+	ld a,(rec_glider)
 	or a
 	ret z
 	ld a,(pager_index)
@@ -1686,12 +1688,12 @@ scan_41:
 	call df_8
 	call df_ce
 	call df_d8
-	call cc_e1
+	call mines_touch
 	call cc_ce
 	call cc_d8
 	call trash_pickups
 	call gas_cloud_hits
-	jp tail_41
+	jp camo_mat_pick_up
 ; AC6Ah. Walks the 18h actors at CE00h.
 hit_ce:
 	ld a,(under_camo)
@@ -2237,8 +2239,9 @@ nxt_2d:
 	djnz nxt_fe
 	exx
 	ret
-; B037h. Walks CC80h when glider_on is clear and the player box returns Z.
-cc_e1:
+; B037h. The mines Snake touches. Crouching or crawling he picks one up. Standing on it
+; sets it off.
+mines_touch:
 	ld a,(glider_on)
 	or a
 	ret nz
@@ -2255,9 +2258,9 @@ nxt_46:
 	jr nc,nxt_60
 	ld a,(player_state)
 	cp 002h
-	jr z,do_6a
+	jr z,mine_pick_up
 	cp 00bh
-	jr z,do_6a
+	jr z,mine_pick_up
 	call clear_iy
 nxt_60:
 	exx
@@ -2266,7 +2269,8 @@ nxt_60:
 	exx
 	djnz nxt_46
 	ret
-do_6a:
+; One more mine.
+mine_pick_up:
 	call drop_iy
 	xor a
 	ld (iy+000h),a
@@ -2274,7 +2278,7 @@ do_6a:
 	push bc
 	push hl
 	push de
-	ld hl,0d61ch
+	ld hl,rec_mine
 	ld (hl),001h
 	call add_0107_07
 	pop de
@@ -2473,30 +2477,32 @@ nxt_d6:
 	exx
 	djnz nxt_ba
 	ret
-tail_41:
+; Snake picks up the camouflage mat he left. Not while the card of a beaten Ultrabox or
+; Running Man is still to be picked up, as in menu_allowed.
+camo_mat_pick_up:
 	ld a,(boss_progress+1)
 	inc a
-	jr z,do_08
+	jr z,camo_mat_pick_go
 	ld a,(boss_progress+10)
 	inc a
-	jr nz,nz_83
-	ld a,(0d680h)
+	jr nz,camo_mat_card3_test
+	ld a,(rec_green)
 	or a
-	jr nz,nz_83
-	ld a,(0d69ch)
+	jr nz,camo_mat_card3_test
+	ld a,(rec_card7)
 	or a
 	ret z
-nz_83:
+camo_mat_card3_test:
 	ld a,(boss_progress+3)
 	inc a
-	jr nz,do_08
-	ld a,(0d678h)
+	jr nz,camo_mat_pick_go
+	ld a,(rec_red)
 	or a
-	jr nz,do_08
-	ld a,(0d68ch)
+	jr nz,camo_mat_pick_go
+	ld a,(rec_card3)
 	or a
 	ret z
-do_08:
+camo_mat_pick_go:
 	ld a,(under_camo)
 	or a
 	ret nz
@@ -2522,7 +2528,7 @@ not_02:
 	call sfx_pickup
 	call from_ee_07
 	ld a,009h
-	jp arm_slot_07
+	jp weapon_put_back_07
 ; B23Ah. Compares camo_mat with the limit from in_car, near_id, and gfx_id.
 lim_c0:
 	ld b,003h
@@ -2784,11 +2790,14 @@ step_10:
 	jr z,hit_0
 	jp snap_8_far_07
 hit_0:
-	call phase_a
+	call guard_drop
 	call clear_k3_07
 	jp phase_tick_07
-; B401h. When phase is 0 and the kind is below 0Ah, calls 07B01h.
-phase_a:
+; B401h. A killed guard may leave a pin where he stood. Not in an alert, and only kinds
+; below 0Ah. guard_drop_odds is compared with tick*4: about 3 in 10 at rank 0, 1 in 10
+; at rank 6. The low nibble of tick then picks the B1, B2 or B3 ration or ammo, four
+; values each. Ammo needs a gun.
+guard_drop:
 	ld a,(phase)
 	and a
 	ret nz
@@ -2797,7 +2806,7 @@ phase_a:
 	cp 00ah
 	ret nc
 	ld a,(rank)
-	ld hl,tab_47
+	ld hl,guard_drop_odds
 	call add_hl_a
 	ld a,(tick)
 	ld b,a
@@ -2809,28 +2818,28 @@ phase_a:
 	and 00fh
 	ld c,000h
 	cp 004h
-	jr c,band_c
+	jr c,guard_drop_kind
 	inc c
 	cp 008h
-	jr c,band_c
+	jr c,guard_drop_kind
 	inc c
 	cp 00ch
-	jr c,band_c
+	jr c,guard_drop_kind
 	inc c
-band_c:
+guard_drop_kind:
 	ld a,c
 	add a,02eh
 	ld c,a
 	cp 031h
-	jr nz,do_44
+	jr nz,guard_drop_go
 	ld a,(weapon_recs)
 	ld b,a
-	ld a,(0d604h)
+	ld a,(rec_smg)
 	or b
 	ret z
-do_44:
+guard_drop_go:
 	jp pos_m8_07
-tab_47:
+guard_drop_odds:
 	defb 0b0h,0b8h,0c8h,0d0h,0d8h,0e0h,0e8h
 ; B44Eh. Calls box_out_07 and pops the saved registers.
 pop_c8:

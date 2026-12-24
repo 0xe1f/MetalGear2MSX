@@ -1338,7 +1338,7 @@ h6_nx:
 ; among the six at IX, marks it kind 1, and copies the record at BEDCh.
 ; suppressor clear calls phase_low_0b, so the shot is a noise. shot_sound
 ; then plays sfx_shot, or song 3Ah when suppressor is set. The screen 09
-; shot spawned at shots and the count at D601h stepped 30h, 29h, 28h.
+; shot spawned at shots and the count at weapon_recs+item.count stepped 30h, 29h, 28h.
 use_handgun:
 	ld a,(input_edge)
 	and 010h
@@ -2285,7 +2285,7 @@ shot_stinger:
 	defw st1
 	defw st2
 	defw st3
-; B064h. Trigger A advances the state, stores the position, and calls clear_held_0b with equipped_weapon. Direction bits call key_ab and pix_ab.
+; B064h. Trigger A advances the state, stores the position, and calls weapon_spend_0b with equipped_weapon. Direction bits call key_ab and pix_ab.
 st0:
 	ld a,(input_edge)
 	bit 4,a
@@ -2316,7 +2316,7 @@ st0_skip:
 	call stub_21
 	push ix
 	ld a,(equipped_weapon)
-	call clear_held_0b
+	call weapon_spend_0b
 	pop ix
 	ret
 ; B0ADh. Byte 0Eh minus byte 3 below 10h returns. Below 20h sets byte 0Fh to 2. Otherwise byte 0Eh becomes 8 and the state advances.
@@ -2921,31 +2921,34 @@ c_0a04:
 c_0a04_clear:
 	or a
 	ret
-; B494h. Walks the boss_progress and D680h bytes. scene_id or busy returns. Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when the class matches. State 1 clears the slot and opens the cell.
-scan_cc:
+; B494h. One plastic explosive in place. Waits while the card of a beaten Ultrabox or
+; Running Man is still to be picked up, as in menu_allowed. scene_id or busy returns.
+; Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when
+; the class matches. State 1 clears the slot and opens the cell.
+plastic_tick:
 	ld a,(boss_progress+1)
 	inc a
-	jr z,scan_cc_skip2
+	jr z,plastic_tick_skip2
 	ld a,(boss_progress+10)
 	inc a
-	jr nz,scan_cc_skip
-	ld a,(0d680h)
+	jr nz,plastic_tick_skip
+	ld a,(rec_green)
 	or a
-	jr nz,scan_cc_skip
-	ld a,(0d69ch)
+	jr nz,plastic_tick_skip
+	ld a,(rec_card7)
 	or a
 	ret z
-scan_cc_skip:
+plastic_tick_skip:
 	ld a,(boss_progress+3)
 	inc a
-	jr nz,scan_cc_skip2
-	ld a,(0d678h)
+	jr nz,plastic_tick_skip2
+	ld a,(rec_red)
 	or a
-	jr nz,scan_cc_skip2
-	ld a,(0d68ch)
+	jr nz,plastic_tick_skip2
+	ld a,(rec_card3)
 	or a
 	ret z
-scan_cc_skip2:
+plastic_tick_skip2:
 	ld a,(scene_id)
 	or a
 	ret nz
@@ -2954,7 +2957,7 @@ scan_cc_skip2:
 	ret nz
 	ld a,(ix+000h)
 	bit 7,a
-	jr z,scan_cc_skip3
+	jr z,plastic_tick_skip3
 	ld a,(ix+001h)
 	dec a
 	jr z,cls_lo_skip2
@@ -2964,7 +2967,7 @@ scan_cc_skip2:
 	ret nz
 	inc (ix+001h)
 	ret
-scan_cc_skip3:
+plastic_tick_skip3:
 	ld a,(ix+001h)
 	dec a
 	jr z,cls_lo_skip2
@@ -3926,60 +3929,60 @@ inc_f2_skip:
 	cp 00ah
 	jp z,bgm_anthem_ripped
 	jp bgm_anthem
-; BB49h. D674h clear returns. The freezer steps brooch_frame down toward
+; BB49h. rec_brooch clear returns. The freezer steps brooch_frame down toward
 ; the freezer key. The sauna steps it up toward the sauna key. Frame 2
 ; clears story_brooch_cold and story_brooch_hot.
 ; brooch_wait counts down while busy is clear.
-run_89:
-	ld a,(0d674h)
+brooch_tick:
+	ld a,(rec_brooch)
 	or a
 	ret z
 	ld a,(climate)
 	or a
-	jr nz,run_89_skip4
+	jr nz,brooch_tick_skip4
 	ld a,(brooch_frame)
 	cp 002h
-	jr z,run_89_loop
+	jr z,brooch_tick_loop
 	ld hl,(brooch_wait)
 	ld a,h
 	or l
-	jr z,run_89_skip
+	jr z,brooch_tick_skip
 	ld a,(busy)
 	or a
 	ret nz
 	dec hl
 	ld (brooch_wait),hl
 	ret
-run_89_loop:
+brooch_tick_loop:
 	ld hl,story_flags+(story_brooch_cold>>3)
 	ld a,(hl)
 	and 0f3h                ; not brooch_cold, brooch_hot
 	ld (hl),a
 	ret
-run_89_skip:
-	call run_89_loop
+brooch_tick_skip:
+	call brooch_tick_loop
 	ld hl,brooch_step_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
-run_89_skip2:
+brooch_tick_skip2:
 	ld hl,brooch_frame
 	ld a,(hl)
 	cp 002h
 	ld b,0ffh
-	jr nc,run_89_skip3
+	jr nc,brooch_tick_skip3
 	ld b,001h
-run_89_skip3:
+brooch_tick_skip3:
 	add a,b
 	ld (hl),a
-	jr run_89_skip7
-run_89_skip4:
+	jr brooch_tick_skip7
+brooch_tick_skip4:
 	ld bc,000ffh                 ; freezer: step down toward 0
 	ld a,(climate)
 	dec a
-	jr z,run_89_skip5
+	jr z,brooch_tick_skip5
 	ld bc,brooch_hot*100h+001h    ; sauna: step up toward brooch_hot
-run_89_skip5:
+brooch_tick_skip5:
 	ld a,(brooch_frame)
 	cp b
 	ret z
@@ -3992,19 +3995,19 @@ run_89_skip5:
 	add a,c
 	ld (hl),a
 	cp b
-	jr nz,run_89_skip7
+	jr nz,brooch_tick_skip7
 	ld hl,story_flags+(story_brooch_hot>>3)
 	or a
-	jr z,run_89_skip6
+	jr z,brooch_tick_skip6
 	set 7-(story_brooch_hot&7),(hl)
 	ld hl,00400h
 	ld (brooch_wait),hl
-	jr run_89_skip7
-run_89_skip6:
+	jr brooch_tick_skip7
+brooch_tick_skip6:
 	set 7-(story_brooch_cold&7),(hl)
 	ld hl,08000h
 	ld (brooch_wait),hl
-run_89_skip7:
+brooch_tick_skip7:
 	ld a,(equipped_item)
 	cp 010h
 	ret nz

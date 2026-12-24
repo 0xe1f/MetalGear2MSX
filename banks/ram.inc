@@ -365,17 +365,17 @@ func_f5:             equ 010h
 func_return:         equ 020h
 ; Rising edge of func.
 func_edge:           equ 0xCA09
-; Equipped equipment. Index of the 4-byte record at D638h. 0 = none.
+; Equipped equipment. Index of the 4-byte record at equip_recs. 0 = none.
 ; Names are in equip.inc. equip_confirm copies menu_item here.
 ; Use decrements its BCD count and clears this byte when the record is empty.
 ; The binoculars skip part of the live frame. One path then stores 0Ch in seq_id
 ; instead of clearing it. The cardboard box rewrites an actor within 30h on both axes.
 equipped_item:       equ 0xCB21
-; Equipped weapon. Index of the 4-byte BCD record at D600h. 0 = none.
+; Equipped weapon. Index of the 4-byte BCD record at weapon_recs. 0 = none.
 ; Names are in weapon.inc. weapon_confirm copies menu_item here.
 ; use_weapon (bank 2) dispatches held_handlers on it, 14 entries. IX is the shots slot.
-; h7_d stores the handgun. pin_handgun fills that same slot.
-; clear_held leaves the handgun and the
+; holly_handgun_give stores the handgun. pin_handgun fills that same slot.
+; weapon_spend leaves the handgun and the
 ; submachine gun selected, and clears any other id whose count is 0.
 equipped_weapon:     equ 0xCB20
 ; Nonzero is the suppressor. The handgun and the submachine gun then play
@@ -413,7 +413,7 @@ player_health_max:   equ 0xCA52
 player_health:       equ 0xCA53
 ; Rank. bar_step increments it and adds 8 to player_health_max. set_max_health
 ; stores rank*8+20h in both health bytes, and leaves them when this is 0.
-; checkpoint_take copies it. Slots 0..0Ch take a BCD cap from step_tab_bdd2.
+; checkpoint_take copies it. Slots 0..0Ch take a BCD cap from item_caps.
 ; The three rations take theirs from cap_ration. Both lists are eight
 ; words, one per rank. The screen 0Ah ammo pin was rank 0.
 rank:                equ 0xCAB5
@@ -458,9 +458,9 @@ noise_wait:          equ 0xD446
 ; 1 while the mark box at mark_box_rec is up. box_new and bc_go set it.
 ; box_run and draw_map clear it. b00 holds seq_id at 9 until it clears.
 box_on:              equ 0xCA28
-; Nonzero while the pack is being emptied. clr_bcd (bank 06) sets it to 1 and clears most item records.
+; Nonzero while the pack is being emptied. discard_start (bank 06) sets it to 1 and clears most item records.
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
-; bar_tick drains player_health. discard_check clears it once every record at D600h..D6C4h is empty.
+; bar_tick drains player_health. discard_check clears it once every record of weapon_recs and equip_recs is empty.
 discard_mode:        equ 0xCB4B
 ; Truck ride (seq_id 6, bank 08 at BC53h). belt_pull stores 1 here and 0
 ; in cutscene_state when belt_mode is not 0 or 4. b06 runs it instead of
@@ -788,7 +788,7 @@ pan_wait:            equ 0xCB53  ; frames before the binoculars take the next di
 jolt_on:             equ 0xCB54  ; a hit by the kind 9 actor at bosses+020h: Snake is drawn 8 pixels higher
 ammo_endless:        equ 0xCB55  ; after scene 07h: shots are not counted. The helicopter's coming ends it
 jolt_left:           equ 0xCB56  ; frames left of jolt_on
-car_bound:           equ 0xCB57  ; c1_j: the elevator is there and Snake has no green card (D69Ch), so pos_y stops at 50h
+car_bound:           equ 0xCB57  ; c1_j: the elevator is there and Snake has no card 7 (rec_card7), so pos_y stops at 50h
 slide_screens:       equ 0xCB5A  ; heights of the screen left to fall (slide_be)
 natasha_face_tick:   equ 0xCB5B  ; scene 05h: every eighth tick. Moves portrait 09h
 throw_ready:         equ 0xCB5C  ; throw_y and throw_x are set and the shot has not been made
@@ -1004,3 +1004,36 @@ trash_dy:            equ 0xE066  ; word
 trash_dx:            equ 0xE068  ; word
 trash_wait_left:     equ 0xE06A
 trash_color:         equ 0xE06B
+
+; The D6xxh page: struct item records inside weapon_recs and equip_recs, at id-1.
+rec_smg:             equ 0xD604
+rec_mine:            equ 0xD61C
+rec_camo:            equ 0xD620
+rec_gas:             equ 0xD624
+rec_mouse:           equ 0xD628
+rec_lighter:         equ 0xD62C
+rec_oxygen:          equ 0xD650
+rec_detector:        equ 0xD654
+rec_glider:          equ 0xD658
+rec_medicine:        equ 0xD664
+rec_tape:            equ 0xD668
+rec_snake_egg:       equ 0xD66C
+rec_owl_egg:         equ 0xD670
+rec_brooch:          equ 0xD674
+rec_red:             equ 0xD678
+rec_blue:            equ 0xD67C
+rec_green:           equ 0xD680
+rec_card1:           equ 0xD684
+rec_card2:           equ 0xD688
+rec_card3:           equ 0xD68C
+rec_card4:           equ 0xD690
+rec_card5:           equ 0xD694
+rec_card6:           equ 0xD698
+rec_card7:           equ 0xD69C
+rec_card8:           equ 0xD6A0
+rec_spray:           equ 0xD6A8
+rec_cartridge:       equ 0xD6B0
+rec_ration1:         equ 0xD6B4
+rec_ration2:         equ 0xD6B8
+rec_ration3:         equ 0xD6BC
+rec_ammo:            equ 0xD6C0  ; the slot of pin_ammo. item_own sets it, and only discard_check looks

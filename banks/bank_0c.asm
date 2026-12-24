@@ -313,9 +313,9 @@ save_go:
 	ld de,weapon_recs
 	ld hl,0c726h
 	ld c,006h
-bit6:
+save_owned_byte:
 	ld b,008h
-rl8:
+save_owned_bit:
 	ld a,(de)
 	rra
 	rl (hl)
@@ -323,14 +323,14 @@ rl8:
 	inc de
 	inc de
 	inc de
-	djnz rl8
+	djnz save_owned_bit
 	inc hl
 	dec c
-	jr nz,bit6
-	ld hl,0d601h
+	jr nz,save_owned_byte
+	ld hl,weapon_recs+item.count
 	ld de,0c72ch
 	ld b,030h
-cp30:
+save_count:
 	ld a,(hl)
 	ld (de),a
 	inc de
@@ -338,11 +338,11 @@ cp30:
 	inc hl
 	inc hl
 	inc hl
-	djnz cp30
-	ld hl,0d602h
+	djnz save_count
+	ld hl,weapon_recs+item.count_hi
 	ld de,0c75ch
 	ld b,018h
-nyb_n:
+save_hundreds:
 	ld a,(hl)
 	rlca
 	rlca
@@ -363,7 +363,7 @@ nyb_n:
 	inc hl
 	inc hl
 	inc hl
-	djnz nyb_n
+	djnz save_hundreds
 	ret
 ; 62A4h. Packs eight bytes at HL into the bits of C. A byte of FFh sets the bit.
 pack_8:
@@ -499,9 +499,9 @@ checkpoint_restore:
 	ld hl,0c726h
 	ld de,weapon_recs
 	ld c,006h
-bitn:
+load_owned_byte:
 	ld b,008h
-rlb:
+load_owned_bit:
 	xor a
 	rl (hl)
 	rla
@@ -510,14 +510,14 @@ rlb:
 	inc de
 	inc de
 	inc de
-	djnz rlb
+	djnz load_owned_bit
 	inc hl
 	dec c
-	jr nz,bitn
+	jr nz,load_owned_byte
 	ld hl,0c72ch
-	ld de,0d601h
+	ld de,weapon_recs+item.count
 	ld b,030h
-cp_b:
+load_count:
 	ld a,(hl)
 	ld (de),a
 	inc hl
@@ -525,11 +525,11 @@ cp_b:
 	inc de
 	inc de
 	inc de
-	djnz cp_b
+	djnz load_count
 	ld hl,0c75ch
-	ld de,0d602h
+	ld de,weapon_recs+item.count_hi
 	ld b,018h
-nyb_b:
+load_hundreds:
 	ld a,(hl)
 	rrca
 	rrca
@@ -549,7 +549,7 @@ nyb_b:
 	inc de
 	inc de
 	inc de
-	djnz nyb_b
+	djnz load_hundreds
 	ret
 ; 63DEh. Expands the bits of A into eight bytes at HL. A set bit writes FFh. Stores 1 at play_on.
 unpack_8:
@@ -1991,13 +1991,13 @@ mine_gate:
 	ld a,(radar_jam_room)
 	and a
 	ret nz
-; 6E1Ch. Carry when the mines belong on the radar: pager 12h, or D654h
+; 6E1Ch. Carry when the mines belong on the radar: pager 12h, or rec_detector
 ; set and either gfx_id is 29h or the mine detector is equipped.
 mine_carry:
 	ld a,(pager_index)
 	cp zone_prison_b3
 	jr z,carry_g
-	ld a,(0d654h)
+	ld a,(rec_detector)
 	and a
 	ret z
 	ld a,(gfx_id)

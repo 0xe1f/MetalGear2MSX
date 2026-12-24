@@ -435,9 +435,9 @@ beam_recs:
 	defb 04bh,0a0h,002h,01eh
 	defb 08bh,0a0h,002h,01eh
 ; A67Eh. One BCD count per pin kind, index = kind minus 1.
-; byte_67e returns the byte at A. pin_ammo is the only FFh: add_ammo
+; item_stock_count returns the byte at A. pin_ammo is the only FFh: add_ammo
 ; runs instead of adding a count to that slot. Names are in pin.inc.
-bytes_a67e:
+item_stock_counts:
 	defb 030h                       ; pin_handgun
 	defb 030h                       ; pin_smg
 	defb 015h                       ; pin_grenade

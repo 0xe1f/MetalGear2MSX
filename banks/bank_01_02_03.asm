@@ -1660,8 +1660,8 @@ stub_8e:
 	call clear_stub
 	ld a,08eh
 	jr stub_jp1
-; 6A38h. Song 10h. A world pickup. pin_06a plays it after apply_id
-; grants the pin. do_6a plays it on a crouch or span overlap, tail_41
+; 6A38h. Song 10h. A world pickup. pin_06a plays it after item_give
+; grants the pin. mine_pick_up plays it on a crouch or span overlap, camo_mat_pick_up
 ; on a standing overlap, trash_bag_touch on a kind 18h actor, and trash_touch on
 ; the piece of refuse on B2.
 sfx_pickup:
@@ -1763,7 +1763,7 @@ stub_21:
 	ld a,021h
 	jr stub_jp1
 ; 6A83h. Song 22h. menu_close plays it for a chosen item. discard_weapon
-; and discard_apply_equip play it, item_0c_use plays it, and h7_d plays
+; and discard_apply_equip play it, medicine_use plays it, and holly_handgun_give plays
 ; it when the handgun is granted. Eating a ration is sfx_recover.
 ; Was stub_22.
 sfx_select:
@@ -2447,7 +2447,7 @@ stub_68:
 	ld a,068h
 	jr stub_jp4
 ; 6CD6h. Song 69h. Elevator step I plays it when the blank ends.
-; Step G runs only while boss_progress+10 is FFh and D69Ch is set. card7_missed_give stores
+; Step G runs only while boss_progress+10 is FFh and rec_card7 is set. card7_missed_give stores
 ; that pair on tower floor 1. Step H turns the screen off. Step I
 ; waits, opens the doors, turns the screen on, and plays this.
 sfx_elev_arrive:
@@ -3649,10 +3649,10 @@ try40:
 	ret nz
 	call list_a0
 	jp mode_next
-; 7490h. F2 passes B = 2 and F3 passes B = 3. can_go_far carry clear returns.
+; 7490h. F2 passes B = 2 and F3 passes B = 3. menu_allowed_far carry clear returns.
 ; CA58h set returns. Otherwise clear menu_open and store B at seq_id.
 fn23:
-	call can_go_far
+	call menu_allowed_far
 	ret nc
 	ld a,(0ca58h)
 	or a
@@ -3661,13 +3661,13 @@ fn23:
 	ld (menu_open),a
 	ld a,b
 	jp seq_a
-; 74A1h. F4. b3_arrival set returns. can_go_far carry clear returns. corner_mark_on of 0
+; 74A1h. F4. b3_arrival set returns. menu_allowed_far carry clear returns. corner_mark_on of 0
 ; arms the span. corner_mark_kind of 0 draws the list. Otherwise arm the span.
 fn4:
 	ld a,(b3_arrival)
 	or a
 	ret nz
-	call can_go_far
+	call menu_allowed_far
 	ret nc
 	ld a,(corner_mark_on)
 	or a
@@ -3687,11 +3687,11 @@ span04:
 	call page_123
 	ld a,004h
 	jp seq_a
-; 74CAh. F5. can_go_far carry clear returns. split_on set returns. car_phase of 0,
+; 74CAh. F5. menu_allowed_far carry clear returns. split_on set returns. car_phase of 0,
 ; or elev_slot not 5, calls bosses_save_state_slot and stores 8 at seq_id. Both set,
 ; and boss_progress+10 of FFh, returns. Any other boss_progress+10 stores 8 as well.
 fn5:
-	call can_go_far
+	call menu_allowed_far
 	ret nc
 	ld a,(split_on)
 	and a
@@ -4198,7 +4198,7 @@ live_no_box:
 	call bank_0a.loose_snake_eats_unseen
 	call after_123_a000_0b
 	call bank_0b.gas_cloud_tick
-	call bank_0b.run_89
+	call bank_0b.brooch_tick
 	call page_123
 	call gate_de_far
 	call corner_mark_tick
@@ -4257,7 +4257,7 @@ scr_go:
 	call page_a000_07
 	call bank_07.hit_46
 	call bank_07.d8_4
-	call bank_07.cc_e1
+	call bank_07.mines_touch
 	call bank_07.df_8
 	call bank_07.pg_12
 	call bank_07.mg_shots_hit
@@ -4449,11 +4449,11 @@ hud_slot_blank_04:
 	call page_123
 	call hud_slot_blank
 	jr ret_04
-; 7A80h. Call hud_reload with banks 1-3 mapped, and return through banks 1-3
+; 7A80h. Call discard_start_far with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
-hud_reload_04:
+discard_start_04:
 	call page_123
-	call hud_reload
+	call discard_start_far
 	jr ret_04
 ; 7A88h. Call stub_hl and return through banks 1-3 and pair 04.
 stub_hl_04:
@@ -4865,7 +4865,7 @@ stub_hl:
 ; stub_7f. Otherwise the list at B40Ch, indexed by area_music, supplies HL.
 ; FFh takes the following word. FEh skips to the next FEh and two bytes
 ; past it. A pager match takes the word after the next FEh. The return is
-; stub_80 when area_music is 3, the pager is 9, and both D690h and D67Ch are 0.
+; stub_80 when area_music is 3, the pager is 9, and both rec_card4 and rec_blue are 0.
 which_stub:
 	ld a,(forest_lost)
 	and a
@@ -4934,9 +4934,9 @@ list_hit:
 	ld a,(pager_index)
 	cp 009h
 	ret nz
-	ld a,(0d690h)
+	ld a,(rec_card4)
 	ld b,a
-	ld a,(0d67ch)
+	ld a,(rec_blue)
 	or b
 	ret nz
 	ld hl,stub_80
@@ -5426,7 +5426,7 @@ held_handlers:
 	defw bank_0b.use_mouse       ; weapon_mouse
 	defw bank_0b.use_lighter     ; weapon_lighter
 	defw held_ret                ; weapon_empty13
-	defw held_ret                ; the last D600h slot, the suppressor
+	defw held_ret                ; the last weapon_recs slot, the suppressor
 ; 8028h. A is the kind of the shots slot at IX, index base 1. One frame of a
 ; shot in flight. shot_step_0b calls it from shot_slot.
 shot_step:
@@ -6579,10 +6579,10 @@ scale_de_loop2:
 	ex de,hl
 	pop hl
 	ret
-; 8754h. Page bank 06, call bank_06.can_go, and return through banks 1-3.
-can_go_far:
+; 8754h. Page bank 06, call bank_06.menu_allowed, and return through banks 1-3.
+menu_allowed_far:
 	call page_a000_06
-	call bank_06.can_go
+	call bank_06.menu_allowed
 	jp page_123
 ; 875Dh. Store 1Eh at spawn_delay and zero 600h bytes at CE00h.
 wipe_ce:
@@ -6674,9 +6674,9 @@ beam_fill_next:
 	jr beam_fill_next
 ; 87E9h.. Page bank 38, return the byte at A67Eh + A, and return through
 ; banks 1-3.
-byte_67e:
+item_stock_count:
 	call page_a000_38
-	ld hl,bank_38.bytes_a67e
+	ld hl,bank_38.item_stock_counts
 	call lookup_byte
 	jr word_ret
 ; 87F4h. Page bank 38. A is the pin kind minus 1. In the freezer
@@ -6726,9 +6726,9 @@ word_dec:
 	jp after_123_a000_0a
 ; 883Ch. Page bank 06. The word at BDD2h + 2*A is a list. rank selects
 ; its word, the carry cap for that slot. Return through banks 1-3.
-word_bdd2:
+item_cap:
 	call page_a000_06
-	ld hl,bank_06.step_tab_bdd2
+	ld hl,bank_06.item_caps
 	call lookup_word
 	jr rank_word_go
 ; 8847h. Page bank 06. rank selects a word from the list at HL.
@@ -6977,7 +6977,7 @@ clear_anthem_done:
 ; 89D9h. anthem_phase set skips the anthem_hold test. anthem_hold set and anthem_run clear
 ; calls clear_anthem. C68Eh of 1 takes the beret_trail path. anthem_done of 1 clears
 ; itself. tape_uses of 0Ah clears the tape's record
-; (D668h), so the ruined tape is gone, and calls stub_46. Phase of 2 or
+; (rec_tape), so the ruined tape is gone, and calls stub_46. Phase of 2 or
 ; more takes stub_late. Phase 1 jumps to 079BCh. Otherwise the stub
 ; from stub_hl runs, with row_lock forcing stub_7e.
 stub_gate:
@@ -7005,7 +7005,7 @@ anthem_done_test:
 	cp 00ah
 	jr nz,phase_stub
 	ld hl,00000h
-	ld (equip_recs+(equip_tape-1)*4),hl
+	ld (rec_tape),hl
 	ld hl,0d8a4h
 	call hud_slot_blank
 	call stub_46
@@ -7222,10 +7222,10 @@ item_flags_far:
 	call page_a000_0a
 	call bank_0a.item_flags
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.scan_cc, and return through banks 1-3.
-scan_cc_far:
+; Page bank 0B at A000h, call bank_0b.plastic_tick, and return through banks 1-3.
+plastic_tick_far:
 	call page_a000_0b
-	call bank_0b.scan_cc
+	call bank_0b.plastic_tick
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.bump_st, and return through banks 1-3.
 bump_st_far:
@@ -7569,7 +7569,7 @@ show_list_07:
 run_stub_07:
 	call run_stub
 	jr ret_07a
-; Call 0BDA5h with banks 1-3 mapped, then page them again and return through bank 07.
+; Call add_0107 with banks 1-3 mapped, then page them again and return through bank 07.
 add_0107_07:
 	call page_123
 	call add_0107
@@ -7583,10 +7583,10 @@ from_ee_07:
 	call page_a000_0b
 	call bank_0b.from_ee
 	jr ret_07a
-; Call arm_slot with banks 1-3 mapped, then page them again and return through bank 07.
-arm_slot_07:
+; Call weapon_put_back with banks 1-3 mapped, then page them again and return through bank 07.
+weapon_put_back_07:
 	call page_123
-	call arm_slot
+	call weapon_put_back
 	jr ret_07a
 ; Page bank 0A at A000h, call bank_0a.heal_auto, then page banks 1-3 and return through bank 07.
 call_heal_auto_07:
@@ -7696,10 +7696,10 @@ draw_pins_09:
 	call page_123
 	call draw_pins
 	jr ret_09b
-; Call arm_slot with banks 1-3 mapped, then page them again and return through bank 09.
-arm_slot_09:
+; Call weapon_put_back with banks 1-3 mapped, then page them again and return through bank 09.
+weapon_put_back_09:
 	call page_123
-	call arm_slot
+	call weapon_put_back
 	jr ret_09b
 ; Page banks 1-3, then bank 0B at A000h, call bank_0b.take_cc, and return through banks 1-3 and bank 09.
 take_cc_09:
@@ -7807,10 +7807,10 @@ ret_06:
 run_stub_06:
 	call run_stub
 	jr ret_06
-; Call hud_reload with banks 1-3 mapped, and return through bank 0E.
-hud_reload_0e:
+; Call discard_start_far with banks 1-3 mapped, and return through bank 0E.
+discard_start_0e:
 	call page_123
-	call hud_reload
+	call discard_start_far
 	jr ret_0e
 ; Call load_gfx and return through bank 0E at A000h.
 load_gfx_0e:
@@ -7914,10 +7914,10 @@ arm_call_0b:
 	call page_123
 	call corner_mark_start
 	jr ret_0b
-; Call clear_held with banks 1-3 mapped, then page them again and return through bank 0B.
-clear_held_0b:
+; Call weapon_spend with banks 1-3 mapped, then page them again and return through bank 0B.
+weapon_spend_0b:
 	call page_123
-	call clear_held
+	call weapon_spend
 	jr ret_0b
 ; Call call_mark_open with banks 1-3 mapped, then page them again and return through bank 0B.
 call_mark_open_0b:
@@ -8525,26 +8525,26 @@ pin_blit:
 	rlca
 	or 0c8h
 	jp lmmm
-; Call drop_equip with banks 1-3 mapped, then page them again and return through bank 0A.
-drop_equip_0a:
+; Call equip_spend with banks 1-3 mapped, then page them again and return through bank 0A.
+equip_spend_0a:
 	call page_123
-	call drop_equip
+	call equip_spend
 ret_0ab:
 	jp after_123_a000_0a
-; Call equip_empty with banks 1-3 mapped, then page them again and return through bank 0A.
-equip_empty_0a:
+; Call equip_is_empty with banks 1-3 mapped, then page them again and return through bank 0A.
+equip_is_empty_0a:
 	call page_123
-	call equip_empty
+	call equip_is_empty
 	jr ret_0ab
-; Call clear_held with banks 1-3 mapped, then page them again and return through bank 0A.
-clear_held_0a:
+; Call weapon_spend with banks 1-3 mapped, then page them again and return through bank 0A.
+weapon_spend_0a:
 	call page_123
-	call clear_held
+	call weapon_spend
 	jr ret_0ab
-; Call slot_empty with banks 1-3 mapped, then page them again and return through bank 0A.
-slot_empty_0a:
+; Call weapon_is_empty with banks 1-3 mapped, then page them again and return through bank 0A.
+weapon_is_empty_0a:
 	call page_123
-	call slot_empty
+	call weapon_is_empty
 	jr ret_0ab
 ; Call redraw, then page banks 1-3 and return through bank 0A.
 redraw_0a:
@@ -10103,30 +10103,30 @@ clear_kind:
 	xor a
 	ld (shots),a
 	jp sfx_sinking
-; 9C65h. Call stub_44, flag the nibble, blit it, and drop D6B4h.
+; 9C65h. Call stub_44, flag the nibble, blit it, and drop rec_ration1.
 ; Set story_acid_filled and clear story_acid_ahead.
 zone_take:
 	call stub_44
 	call flag_nibble
 	call blit_zone
-	call drop_held
+	call ration_spend
 	ld hl,story_flags+(story_acid_filled>>3)
 	set 7-(story_acid_filled&7),(hl)
 	ld hl,story_flags+(story_acid_ahead>>3)
 	res 7-(story_acid_ahead&7),(hl)
 	ret
-; 9C7Ch. D6B4h 0 returns. drop_equip and equip_empty take equipped_item. Carry clears
-; D6B4h and equipped_item and jumps to hud_slot_blank with HL = D8A4h.
-drop_held:
-	ld hl,0d6b4h
+; 9C7Ch. One B1 ration goes into the acid. The last one also leaves his hand and the
+; HUD.
+ration_spend:
+	ld hl,rec_ration1
 	ld a,(hl)
 	or a
 	ret z
 	push hl
 	ld a,(equipped_item)
-	call drop_equip
+	call equip_spend
 	ld a,(equipped_item)
-	call equip_empty
+	call equip_is_empty
 	pop hl
 	ret nc
 	xor a
@@ -10326,11 +10326,11 @@ belt_scan_far:
 	call page_a000_06
 	call bank_06.belt_scan
 	jp page_123
-; 9DB1h. Call 06E0Dh, page bank 06, call bank_06.clr_bcd, and restore banks 1–3.
-hud_reload:
+; 9DB1h. Call 06E0Dh, page bank 06, call bank_06.discard_start, and restore banks 1–3.
+discard_start_far:
 	call unpack_bba0
 	call page_a000_06
-	call bank_06.clr_bcd
+	call bank_06.discard_start
 	jp page_123
 ; 9DBDh. Bit 0 of B is set when FFA7h is not C9h. Bit 1 is set when C38Ah
 ; is not FFh. B is stored at C38Bh.
@@ -10469,9 +10469,9 @@ reset_room:
 	call card_drops_init
 	call fill_d8_far
 	call load_80_far
-	call arm_d66c
-	call arm_d670
-	call arm_d674
+	call snake_egg_restore
+	call owl_egg_restore
+	call brooch_restore
 	call cold_restore
 	call acid_flags_to_pins
 	call codec_slots_init_far
@@ -10483,10 +10483,10 @@ reset_room:
 	call bosses_load_far
 	call save_checkpoint
 	jp pat_go_far
-; 9EE5h. D66Ch 0 returns. story_snake_hatched clear stores 01h, 80h, 00h at
-; snake_egg_state. Bit 5 set stores 03h and jumps to loose_snake_start_far.
-arm_d66c:
-	ld a,(0d66ch)
+; 9EE5h. With the snake egg: snake_egg_state goes back to 1 with 80h in its wait, or,
+; once story_snake_hatched is set, to 3 with the loose snake at its start.
+snake_egg_restore:
+	ld a,(rec_snake_egg)
 	or a
 	ret z
 	ld hl,snake_egg_state
@@ -10502,10 +10502,10 @@ arm_d66c:
 arm_d66c_on:
 	ld (hl),003h
 	jp loose_snake_start_far
-; 9F02h. D670h 0 returns. story_owl_hatched set stores 4 at owl_egg_state, otherwise 1.
-; owl_egg_wait is 0100h either way.
-arm_d670:
-	ld a,(0d670h)
+; 9F02h. With the owl egg: owl_egg_state is 4 once story_owl_hatched is set, otherwise
+; 1. owl_egg_wait is 0100h either way.
+owl_egg_restore:
+	ld a,(rec_owl_egg)
 	or a
 	ret z
 	ld hl,owl_egg_state
@@ -10525,10 +10525,11 @@ arm_d670_store:
 	inc hl
 	ld (hl),d
 	ret
-; 9F23h. D674h 0 returns. story_brooch_hot stores 4 at brooch_frame and 0200h at
-; brooch_wait. Bit 3 stores 0 and 4000h. Neither stores 2 at brooch_frame and 10h at brooch_step_wait.
-arm_d674:
-	ld a,(0d674h)
+; 9F23h. With the brooch: story_brooch_hot gives the sauna key again with 0200h in
+; brooch_wait, story_brooch_cold the freezer key with 4000h. Neither is the plain
+; brooch, frame 2.
+brooch_restore:
+	ld a,(rec_brooch)
 	or a
 	ret z
 	ld hl,brooch_frame
@@ -12900,7 +12901,7 @@ cb32_cmp:
 	ld (hl),001h
 	ret
 ; AE63h. Clear weapon_used. test_held leaving it 0 returns. The lighter or the
-; stinger returns, as do helicopter_state of 2 and a set ammo_endless. Otherwise jump to clear_held.
+; stinger returns, as do helicopter_state of 2 and a set ammo_endless. Otherwise jump to weapon_spend.
 try_held:
 	xor a
 	ld (weapon_used),a
@@ -12922,7 +12923,7 @@ try_held:
 	or a
 	ret nz
 	ld a,b
-	jp clear_held
+	jp weapon_spend
 ; AE8Bh. drawn_weapon is equipped_weapon when that id is at least the submachine gun and is not the lighter.
 copy_held:
 	ld hl,drawn_weapon
@@ -12936,7 +12937,7 @@ copy_held:
 	ret
 ; AE9Bh. hold set or nothing held returns. The remote missile returns
 ; when the low 7 bits of marks are set. tile_kind at least 2 jumps to
-; 06C77h. The lighter, a set ammo_endless, or slot_empty returning no carry
+; 06C77h. The lighter, a set ammo_endless, or weapon_is_empty returning no carry
 ; jumps to 07FF0h. helicopter_state of 2 stores 1 at helicopter_due. The grenade or any later
 ; id jumps to 06C77h. The handgun returns unless the shoot button rises.
 ; Then jump to 06AFAh.
@@ -12968,7 +12969,7 @@ held_tile:
 	cp 002h
 	jr z,held_flag
 	ld a,b
-	call slot_empty
+	call weapon_is_empty
 	jr nc,held_ff
 	ld a,(equipped_weapon)
 	cp weapon_grenade
@@ -13050,7 +13051,7 @@ shot_slot:
 	cp 005h
 	ret z
 	jp slot_b8
-; AF5Ch. Eight 10h-byte actors at CC00h. A set kind calls scan_cc_far.
+; AF5Ch. Eight 10h-byte actors at CC00h. A set kind calls plastic_tick_far.
 plastics_walk:
 	ld ix,plastics
 	ld b,008h
@@ -13058,7 +13059,7 @@ plastics_walk_loop:
 	push bc
 	ld a,(ix+actor.kind)
 	or a
-	call nz,scan_cc_far
+	call nz,plastic_tick_far
 	ld de,00010h
 	add ix,de
 	pop bc
@@ -15352,8 +15353,8 @@ pin_xy_skip:
 	ret
 ; BCDFh. Bit 7 of byte 3 set skips open_pin. pin_bit grants the item,
 ; then pin_06a plays sfx_pickup. The zone 00 truck's B1 ration was
-; pin_ration1 at pins: the kind cleared, then D6B4h and its BCD count
-; became 1, and the song followed once apply_id returned.
+; pin_ration1 at pins: the kind cleared, then rec_ration1 and its BCD count
+; became 1, and the song followed once item_give returned.
 pin_use:
 	push bc
 	push ix
@@ -15379,8 +15380,8 @@ pin_use:
 pin_06a:
 	jp sfx_pickup
 ; BCFDh. Byte 3: bit 6 selects set_pin, and the low 6 bits are the index.
-; 3Fh skips set_taken. 9 skips set_pin. Clear the pin, call apply_id,
-; then item_flags_far. A-1Ch below 6 dispatches jt_bd33. apply_id runs the id.
+; 3Fh skips set_taken. 9 skips set_pin. Clear the pin, call item_give,
+; then item_flags_far. A-1Ch below 6 dispatches jt_bd33. item_give runs the id.
 pin_bit:
 	ld e,l
 	ld d,h
@@ -15408,7 +15409,7 @@ pin_bit_skip:
 pin_bit_skip2:
 	ld a,(hl)
 	ld (hl),000h
-	call apply_id
+	call item_give
 	push af
 	call item_flags_far
 	pop af
@@ -15421,37 +15422,38 @@ jt_bd33_start:
 	defw timer_7b_start_far
 	defw arm_90_far
 	defw id_ret
-	defw id_14
-	defw id_17
-	defw id_1a
+	defw cards_to_red
+	defw cards_to_blue
+	defw cards_to_green
 jt_bd33_end:
-; BD3Fh. Clear 0Ch bytes at D684h. Cards 1 through 3 become the red card.
-id_14:
-	ld hl,0d684h
-	call fill_0c
+; BD3Fh. The red card replaces cards 1 to 3: their records are cleared.
+cards_to_red:
+	ld hl,rec_card1
+	call cards_clear
 	ld bc,equip_card1*100h+equip_card4
 	ld e,equip_red
-	jr set_active
-; BD4Ch. Clear 0Ch bytes at D690h. Cards 4 through 6 become the blue card.
-id_17:
-	ld hl,0d690h
-	call fill_0c
+	jr card_equip_swap
+; BD4Ch. The blue card replaces cards 4 to 6.
+cards_to_blue:
+	ld hl,rec_card4
+	call cards_clear
 	ld bc,equip_card4*100h+equip_card7
 	ld e,equip_blue
-	jr set_active
-; BD59h. Clear 0Ch bytes at D69Ch. Cards 7 through 9 become the green card.
-id_1a:
-	ld hl,0d69ch
-	call fill_0c
+	jr card_equip_swap
+; BD59h. The green card replaces cards 7 to 9.
+cards_to_green:
+	ld hl,rec_card7
+	call cards_clear
 	ld bc,equip_card7*100h+equip_spray
 	ld e,equip_green
-	jr set_active
-; BD66h. Clear 0Ch bytes at HL.
-fill_0c:
+	jr card_equip_swap
+; BD66h. Clears three records at HL.
+cards_clear:
 	ld bc,0000bh
 	jp fill_byte
-; BD6Ch. equipped_item in B..C-1 is replaced with E. Then call_hud_equip_redraw.
-set_active:
+; BD6Ch. If the equipped card is one of the three, ids B to C-1, the new one E is
+; equipped in its place.
+card_equip_swap:
 	ld a,(equipped_item)
 	cp b
 	ret c
@@ -15470,20 +15472,20 @@ open_pin:
 id_lim:
 	cp 032h
 	jr nc,id_32
-; BD86h. Call slot_one with A-1, then slot_sum and note_held. Call
-; box_open with A-1. pin_handgun is slot 0, the record at D600h.
+; BD86h. Call item_own with A-1, then item_stock and note_held. Call
+; box_open with A-1. pin_handgun is slot 0, the record at weapon_recs.
 ; The screen 09 truck pin did that, and byte 1 became 30h.
-; pin_ammo is slot 30h. byte_67e returns FFh, and add_ammo fills the
-; handgun and the submachine gun. slot_one also stores 1 at D6C0h,
-; which clr_bcd later clears.
-; pin_ration1 is slot 2Dh, the 4-byte record at D6B4h.
-apply_id:
+; pin_ammo is slot 30h. item_stock_count returns FFh, and add_ammo fills the
+; handgun and the submachine gun. item_own also stores 1 at rec_ammo,
+; which discard_start later clears.
+; pin_ration1 is slot 2Dh, the 4-byte record at rec_ration1.
+item_give:
 	push af
 	dec a
 	push af
-	call slot_one
+	call item_own
 	pop af
-	call slot_sum
+	call item_stock
 	call note_held
 	pop af
 	push af
@@ -15503,17 +15505,17 @@ add_0107:
 	ld bc,00107h
 	call bcd_add
 	jr note_held
-; BDADh. Store 1 at D600h+4*A. The ret is dispatch index 2.
-slot_one:
-	call slot_hl
+; BDADh. Sets owned in record A. The ret is dispatch index 2.
+item_own:
+	call item_rec_at
 	ld (hl),001h
 id_ret:
 	ret
-; BDB3h. C is A. byte_67e returns the addend. FFh is pin_ammo, the only
+; BDB3h. C is A. item_stock_count returns the addend. FFh is pin_ammo, the only
 ; FFh in that table. It jumps to add_ammo. Any other byte is added to slot C.
-slot_sum:
+item_stock:
 	ld c,a
-	call byte_67e
+	call item_stock_count
 	ld b,a
 	cp 0ffh
 	jr z,add_ammo
@@ -15522,10 +15524,10 @@ bcd_add:
 	ld a,c
 ; BDBDh. Add B as BCD to byte 1 of slot A. A carry increments byte 2.
 ; C below 0Dh, or in 2Dh..2Fh, compares the sum with the rank word from
-; word_bdd2 or rank_word. A smaller word replaces the sum. Slots 2Dh..2Fh
+; item_cap or rank_word. A smaller word replaces the sum. Slots 2Dh..2Fh
 ; are the three rations, and their list is cap_ration.
-bcd_at:
-	call slot_hl
+item_count_add:
+	call item_rec_at
 	inc hl
 	ld (scratch+010h),hl
 	ld a,(hl)
@@ -15550,7 +15552,7 @@ sum_pair:
 	call rank_word
 	jr sum_cmp
 sum_lo:
-	call word_bdd2
+	call item_cap
 sum_cmp:
 	and a
 	push hl
@@ -15564,19 +15566,19 @@ sum_cmp:
 	ld (hl),d
 	ret
 ; BDC8h. Add 50h BCD to the handgun and 60h BCD to the submachine gun.
-; bcd_at caps each at the rank word of its list. Rank 0 caps the
+; item_count_add caps each at the rank word of its list. Rank 0 caps the
 ; handgun at 60h and the submachine gun at 100h. The screen 0Ah pin
 ; took the handgun from 28h to that cap, and stored 60h in the
 ; submachine gun while its owned byte stayed 0.
 add_ammo:
 	xor a
 	ld bc,05000h
-	call bcd_at
+	call item_count_add
 	ld a,001h
 	ld bc,06001h
-	jr bcd_at
-; BE03h. HL is D600h+4*A.
-slot_hl:
+	jr item_count_add
+; BE03h. HL is record A of weapon_recs, from 0. The equipment follows from 0Eh.
+item_rec_at:
 	ld hl,weapon_recs
 	add a,a
 	add a,a
@@ -15613,16 +15615,16 @@ note_actid:
 	ld de,0e0b8h
 ; HL is byte 2 of slot A. call_bcd_draw.
 note_de:
-	call slot_hl
+	call item_rec_at
 	inc hl
 	inc hl
 	call call_bcd_draw
 	ret
-; BE42h. Carry when both BCD bytes of slot A-1 at D600h are 0.
-slot_empty:
+; BE42h. Carry when the count of weapon A is 0.
+weapon_is_empty:
 	ld de,weapon_recs
 empty_at:
-	call slot_off
+	call item_count_ptr
 	ld a,(hl)
 	or a
 	ret nz
@@ -15632,21 +15634,21 @@ empty_at:
 	ret nz
 	scf
 	ret
-; BE51h. Store 1 in byte 0 of that slot, increment the BCD, then note_id.
-arm_slot:
+; BE51h. One more of weapon A, and he owns it.
+weapon_put_back:
 	ld de,weapon_recs
-	call slot_off
+	call item_count_ptr
 	dec hl
 	ld (hl),001h
 	inc hl
 	call bcd_inc
 	jr note_id
-; BE60h. Ids 1 and 2 stay selected. Any other id is cleared, with
-; player_state and op_id, when the D600h count is 0.
-clear_held:
+; BE60h. Uses up one of weapon A. The guns stay selected at 0. Anything else is gone
+; when its count is 0: not owned, not equipped, and off the HUD.
+weapon_spend:
 	push af
 	ld de,weapon_recs
-	call slot_off
+	call item_count_ptr
 	call bcd_dec
 	call note_id
 	pop af
@@ -15654,7 +15656,7 @@ clear_held:
 	ret z
 	cp 001h
 	ret z
-	call slot_empty
+	call weapon_is_empty
 	ret nc
 	dec hl
 	dec hl
@@ -15666,12 +15668,12 @@ clear_held:
 	ld (resume_state),a
 	ld a,(b3_arrival)
 	or a
-clear_held_skip:
+weapon_spend_skip:
 	ret nz
 	ld hl,0d874h
 	jp hud_slot_blank
-; BE93h. HL is DE+4*(A-1)+1.
-slot_off:
+; BE93h. HL is the count of record A, from 1, of the table at DE.
+item_count_ptr:
 	dec a
 	ld l,a
 	ld h,000h
@@ -15703,20 +15705,23 @@ bcd_one:
 	daa
 	ld (hl),a
 	ret
-; BEB2h. Same test as slot_empty, at D638h.
-equip_empty:
+; BEB2h. Carry when the count of equipment A is 0.
+equip_is_empty:
 	ld de,equip_recs
 	jr empty_at
-; BEB7h. Decrement the D638h slot and record equipped_item. When the D600h
-; slot is empty, clear its first byte.
-drop_equip:
+; BEB7h. Uses up one of equipment A. Then it tests the weapon record of the same number,
+; not the equipment's, and clears owned there when that count is 0. For the rations that
+; lands on the blue card, the green card and card 1, for the medicine on the lighter.
+; One he has counts 1, so nothing is lost. The callers test the right record with
+; equip_is_empty.
+equip_spend:
 	push af
 	ld de,equip_recs
-	call slot_off
+	call item_count_ptr
 	call bcd_dec
 	call note_act
 	pop af
-	call slot_empty
+	call weapon_is_empty
 	ret nc
 	dec hl
 	dec hl

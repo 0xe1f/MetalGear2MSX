@@ -1537,17 +1537,17 @@ enter_tower_floor_20:
 	cp 002h
 	jr nz,enter_screen_on
 	jr enter_phase_gate
-; AA85h. Calls the D694h check and leaves when that is NZ.
+; AA85h. Calls the rec_card5 check and leaves when that is NZ.
 enter_screen_6:
 	call enter_flags_clear
 	jr nz,enter_screen_on
 	jr enter_set_flags
-; AA8Ch. Returns when D694h is set.
+; AA8Ch. NZ when Snake has card 5 or the blue card, or story_told_marv_czech is set.
 enter_flags_clear:
-	ld a,(0d694h)
+	ld a,(rec_card5)
 	and a
 	ret nz
-	ld a,(0d67ch)
+	ld a,(rec_blue)
 	and a
 	ret nz
 	ld a,(story_flags+(story_told_marv_czech>>3))

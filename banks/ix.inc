@@ -91,10 +91,19 @@ delay       BYTE
 field_07    BYTE
     ENDS
 
+; weapon_recs and equip_recs. The count is BCD, and the hundreds are in the low nibble
+; of count_hi. The checkpoint and the save keep owned, count and that nibble.
+    STRUCT item
+owned       BYTE
+count       BYTE
+count_hi    BYTE
+field_03    BYTE
+    ENDS
+
 ; pins, 4 slots of 4. kind 0 is empty. Names are in pin.inc.
-; apply_id decrements the kind and fills that D600h slot. pin_handgun
-; is slot 0. pin_ration1 is the B1 ration at D6B4h. pin_ammo makes
-; byte_67e return FFh, and add_ammo adds 50h to the handgun and 60h
+; item_give decrements the kind and fills that weapon_recs slot. pin_handgun
+; is slot 0. pin_ration1 is the B1 ration at rec_ration1. pin_ammo makes
+; item_stock_count return FFh, and add_ammo adds 50h to the handgun and 60h
 ; to the submachine gun.
 ; Bit 0 of coord_l selects a routine. (coord_l & FEh) + 10h is L, pos_y.
 ; Bit 0 of coord_h returns when crouched is set. (coord_h & FEh) + 8 is

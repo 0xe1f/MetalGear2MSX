@@ -145,7 +145,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `grid_copy_09` calls `grid_copy` and takes that same return.
 - `call_roadblock_load_0a` pages bank `0A` and calls `0BCE4h`, then returns through bank `0F`.
 - `from_ee_07` pages bank `0B` and calls `0AEE4h`, then returns through bank `07`.
-- `arm_slot_07` calls `0BE51h` with banks 1–3 mapped and returns through bank `07`.
+- `weapon_put_back_07` calls `weapon_put_back` with banks 1–3 mapped and returns through bank `07`.
 - `doors_scan_active_09` pages bank `0F` and calls `0A316h`, then returns through bank `09`.
 - `unpack_08_09` calls `06FD5h` with banks 1–3 mapped and returns through bank `09`.
 - `sweep_6ce0` calls `sweep_frame` and `radar_pass_far`, then takes that same return.
@@ -192,9 +192,9 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `gas_room_take` stores the record's low nibble and arms the alert.
 - `gas_room_tick` clears the pages or restarts it from `gfx_id`.
 - `walk_pins` steps the four pins at `pins` (`D7C0h`).
-- `id_14`, `id_17`, and `id_1a` clear a 0Ch-byte block and may change `equipped_item`.
-- `bcd_at` adds a BCD byte to a 4-byte slot at `D600h`.
-- `clear_held` drops the held id when that count is 0.
+- `cards_to_red`, `cards_to_blue`, and `cards_to_green` clear a 0Ch-byte block and may change `equipped_item`.
+- `item_count_add` adds a BCD byte to a 4-byte slot at `weapon_recs` (`D600h`).
+- `weapon_spend` drops the held id when that count is 0.
 - `box_open` saves a `60h` by `18h` rectangle and fills it with `99h`.
 - `show_4c` copies the block at (`4Ch`, `58h`) onto the other page.
 - `stub_jp2` jumps to `C340h`.
@@ -264,7 +264,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `open_0c` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
 - `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
-- `mark_b` stores a `shots` (`CB80h`) kind when `marks` (`DF80h`) is clear, and `run_89` counts `CA8Ah` down while `busy` is clear.
+- `mark_b` stores a `shots` (`CB80h`) kind when `marks` (`DF80h`) is clear, and `brooch_tick` counts `CA8Ah` down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
 - `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
 - `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
@@ -322,7 +322,7 @@ Kinds named from the notes: `kind_hamster` (`12h`, room `39h`, lured by the chee
 
 `kind_guard_4f16`, `kind_guard_4f02`, and `kind_guard_4f08` are one soldier each on Zanzibar 4F screens `16h`, `02h`, and `08h`. They use `kind_go` and the guard picture. The account is in `docs/game-notes.md` under "Three guards on Zanzibar 4F".
 
-The pins are the four slots at `pins` (`D7C0h`). The kind is the `D600h` slot plus one (`banks/pin.inc`). `bytes_a67e` is the BCD count that slot receives. `pin_ammo` is the `FFh`: `add_ammo` adds `50h` to the handgun and `60h` to the submachine gun. `pin_suppressor` is the slot between the weapons and the equipment. Bosses drop `pin_card2`, `pin_card3`, `pin_card8`, and `pin_cartridge`. Six kinds are never placed (`docs/UNUSED.md`). The account is in `docs/game-notes.md`.
+The pins are the four slots at `pins` (`D7C0h`). The kind is the `weapon_recs` (`D600h`) slot plus one (`banks/pin.inc`). `item_stock_counts` is the BCD count that slot receives. `pin_ammo` is the `FFh`: `add_ammo` adds `50h` to the handgun and `60h` to the submachine gun. `pin_suppressor` is the slot between the weapons and the equipment. Bosses drop `pin_card2`, `pin_card3`, `pin_card8`, and `pin_cartridge`. Six kinds are never placed (`docs/UNUSED.md`). The account is in `docs/game-notes.md`.
 
 Zanzibar rear screens `02h`, `03h`, `04h`, `08h`, and `09h` are the swamp. The water is walkable. `off_path` blocks a crawl, the box, or the bucket when one of the three `probe_tiles` is off the path. The banks and the grass are the path. Screen `03h` keeps only the northwest corner. The account is in `docs/game-notes.md`.
 
@@ -336,6 +336,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 300 direct operands and 444 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D7xxh`, `D8xxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The largest pages left are `C6xxh` (the sound driver), `D6xxh` (the weapon and equipment records) and `C4xxh`. Part of every count is VRAM positions that only look like RAM addresses.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 269 direct operands and 396 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The largest pages left are `C6xxh` (the sound driver), `C4xxh` and `C0xxh`. Part of every count is VRAM positions that only look like RAM addresses.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

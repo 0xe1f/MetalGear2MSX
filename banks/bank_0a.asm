@@ -380,15 +380,15 @@ loose_snake_eats_unseen:
 	dec (hl)
 	jr z,loose_snake_slots_reset
 	ld a,(hl)
-	ld hl,0d6bch
+	ld hl,rec_ration3
 	ld b,022h
 	dec a
 	jr z,loose_snake_slot_take
-	ld hl,0d6b8h
+	ld hl,rec_ration2
 	dec b
 	dec a
 	jr z,loose_snake_slot_take
-	ld hl,0d6b4h
+	ld hl,rec_ration1
 	dec b
 	dec a
 	ret nz
@@ -399,10 +399,10 @@ loose_snake_slot_take:
 	push hl
 	push bc
 	ld a,b
-	call drop_equip_0a
+	call equip_spend_0a
 	pop af
 	push af
-	call equip_empty_0a
+	call equip_is_empty_0a
 	pop bc
 	pop hl
 	ret nc
@@ -581,9 +581,9 @@ loose_snake_meets:
 	ld a,(loose_snake_eating)
 	or a
 	ret nz
-	call loose_snake_slot_20
-	call loose_snake_slot_21
-	call loose_snake_slot_22
+	call loose_snake_at_ration1
+	call loose_snake_at_ration2
+	call loose_snake_at_ration3
 	ld a,(menu_item)
 	cp 00eh
 	ret nz
@@ -596,7 +596,7 @@ loose_snake_meets:
 	xor a
 	ld (snake_egg_state),a
 	ld (loose_snake_step),a
-	ld hl,0d66ch
+	ld hl,rec_snake_egg
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -655,10 +655,10 @@ loose_snake_at:
 	jr nz,loose_snake_miss
 	scf
 	ret
-; A401h. Checks the slot at D6B4h (id 20h) against the pair at menu_pos_ration1.
-loose_snake_slot_20:
+; A401h. Checks the slot at rec_ration1 (id 20h) against the pair at menu_pos_ration1.
+loose_snake_at_ration1:
 	ld hl,menu_pos_ration1
-	ld de,0d6b4h
+	ld de,rec_ration1
 	ld b,020h
 ; A409h. B is the id of a ration, DE its record and HL its place. When the snake is
 ; there it stops for 30h frames and one is gone. The last one also leaves the menu.
@@ -679,11 +679,11 @@ loose_snake_eat:
 	ld (loose_snake_wait),a
 	push hl
 	ld a,(scratch+5)
-	call drop_equip_0a
+	call equip_spend_0a
 	pop hl
 	push hl
 	ld a,(scratch+5)
-	call equip_empty_0a
+	call equip_is_empty_0a
 	pop hl
 	ret nc
 	xor a
@@ -707,16 +707,16 @@ loose_snake_eat:
 	cp b
 	ret nz
 	jp hud_equip_erase
-; A45Dh. Checks the slot at D6B8h (id 21h) against the pair at menu_pos_ration2.
-loose_snake_slot_21:
+; A45Dh. Checks the slot at rec_ration2 (id 21h) against the pair at menu_pos_ration2.
+loose_snake_at_ration2:
 	ld hl,menu_pos_ration2
-	ld de,0d6b8h
+	ld de,rec_ration2
 	ld b,021h
 	jr loose_snake_eat
-; A467h. Checks the slot at D6BCh (id 22h) against the pair at menu_pos_ration3.
-loose_snake_slot_22:
+; A467h. Checks the slot at rec_ration3 (id 22h) against the pair at menu_pos_ration3.
+loose_snake_at_ration3:
 	ld hl,menu_pos_ration3
-	ld de,0d6bch
+	ld de,rec_ration3
 	ld b,022h
 	jr loose_snake_eat
 ; A471h. Calls caption_blank, then jumps to caption_blank_item.
@@ -2400,7 +2400,7 @@ weapon_frame_draw:
 equip_frame_draw:
 	ld hl,bank_32_33.slots_8042+8
 	jp lmmm_32
-; B00Eh. Walks the 0Dh weapon records at D600h, 4 bytes each, with menu_id counting from 1. A record whose first byte is set goes to weapon_item_draw.
+; B00Eh. Walks the 0Dh weapon records at weapon_recs, 4 bytes each, with menu_id counting from 1. A record whose first byte is set goes to weapon_item_draw.
 weapon_items_draw:
 	ld ix,weapon_recs
 	ld b,00dh
@@ -2408,7 +2408,7 @@ weapon_items_draw:
 	ld (menu_id),a
 weapon_items_next:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+item.owned)
 	or a
 	call nz,weapon_item_draw
 	ld de,00004h
@@ -2428,7 +2428,7 @@ weapon_item_draw:
 	ld hl,menu_cells
 	inc (hl)
 	ret
-; B042h. Walks the 22h equipment records at D638h with menu_id counting from 1. A record whose first byte is set goes to equip_item_draw.
+; B042h. Walks the 22h equipment records at equip_recs with menu_id counting from 1. A record whose first byte is set goes to equip_item_draw.
 equip_items_draw:
 	ld ix,equip_recs
 	ld b,022h
@@ -2436,7 +2436,7 @@ equip_items_draw:
 	ld (menu_id),a
 equip_items_next:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+item.owned)
 	or a
 	call nz,equip_item_draw
 	ld de,00004h
@@ -2701,7 +2701,7 @@ equip_menu_input:
 	ld (menu_item),a
 	call equip_count_show
 	jp equip_caption
-; B235h. Runs discard_equip. Trigger A uses item 0Ch (item_0c_use) or one of the items 20h to 22h (heal_use).
+; B235h. Runs discard_equip. Trigger A uses item 0Ch (medicine_use) or one of the items 20h to 22h (heal_use).
 equip_menu_idle:
 	call discard_equip
 	ld a,(input_edge)
@@ -2709,18 +2709,20 @@ equip_menu_idle:
 	ret z
 	ld a,(menu_item)
 	cp 00ch
-	jp z,item_0c_use
-	ld hl,0d6b4h
+	jp z,medicine_use
+	ld hl,rec_ration1
 	ld a,(menu_item)
 	cp 020h
 	jr z,heal_use
-	ld hl,0d6b8h
+	ld hl,rec_ration2
 	cp 021h
 	jr z,heal_use
-	ld hl,0d6bch
+	ld hl,rec_ration3
 	cp 022h
 	ret nz
-; B25Dh. HL is the count byte of a ration. Refused at use_refused when frozen is set or player_health equals player_health_max. Otherwise it drops one with drop_equip_0a, removes the item when its count is empty, sets player_health to player_health_max, calls bar_0a and plays sfx_recover.
+; B25Dh. HL is the record of a ration. Refused at use_refused when it is frozen or his
+; health is full. Otherwise one is eaten, the last one also leaves the menu, and his
+; health is full, with sfx_recover.
 heal_use:
 	ld a,(frozen)
 	or a
@@ -2738,9 +2740,9 @@ heal_use:
 	ret z
 	push hl
 	ld a,(menu_item)
-	call drop_equip_0a
+	call equip_spend_0a
 	ld a,(menu_item)
-	call equip_empty_0a
+	call equip_is_empty_0a
 	pop hl
 	call c,item_exhausted
 	ld a,(player_health_max)
@@ -2781,16 +2783,17 @@ item_forget:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; B2CBh. Item 0Ch. Refused with sfx_refuse when cold_on is 0. Otherwise it drops one at D664h, clears cold_on, sets story_cold_cured, clears story_cold_uncured and plays sfx_select.
-item_0c_use:
+; B2CBh. Cold medicine. Refused with sfx_refuse without a cold. Otherwise one is gone,
+; cold_on ends, story_cold_cured is set and story_cold_uncured cleared.
+medicine_use:
 	ld a,(cold_on)
 	or a
 	jr z,use_refused_sound
 	ld a,(menu_item)
-	call drop_equip_0a
+	call equip_spend_0a
 	ld a,(menu_item)
-	call equip_empty_0a
-	ld hl,0d664h
+	call equip_is_empty_0a
+	ld hl,rec_medicine
 	call c,item_exhausted
 	xor a
 	ld (cold_on),a
@@ -2960,12 +2963,12 @@ hud_slot_clear:
 fill_rect_99:
 	ld a,099h
 	jp hmmv_color
-; B3F9h. Shows the count of menu_item: count_show with HL D600h and DE E088h.
+; B3F9h. Shows the count of menu_item: count_show with HL weapon_recs and DE E088h.
 weapon_count_show:
 	ld hl,weapon_recs
 	ld de,0e088h
 	jr count_show
-; B401h. DE is E0B8h. Ids outside 20h to 22h clear the count area. Otherwise HL is D638h and it runs count_show.
+; B401h. DE is E0B8h. Ids outside 20h to 22h clear the count area. Otherwise HL is equip_recs and it runs count_show.
 equip_count_show:
 	ld de,0e0b8h
 	ld a,(menu_item)
@@ -3732,13 +3735,13 @@ actors_clear:
 	ld hl,shots
 	ld bc,0005fh
 	jp fill_byte
-; B960h. HL is the record + 2, DE the position. The hundreds digit is the low nibble at HL, tens and units the byte before it. Leading zeros leave a gap. The record at D62Ch and b3_arrival set show no count (count_clear).
+; B960h. HL is the record + 2, DE the position. The hundreds digit is the low nibble at HL, tens and units the byte before it. Leading zeros leave a gap. The record at rec_lighter and b3_arrival set show no count (count_clear).
 bcd_draw:
 	push hl
 	push de
 	dec hl
 	dec hl
-	ld de,0d62ch
+	ld de,rec_lighter
 	and a
 	sbc hl,de
 	pop de
@@ -4045,7 +4048,8 @@ mark_slot:
 	pop de
 	exx
 	ret
-; BB2Bh. Returns when discard_mode is 0 or there is no trigger A edge. Items 9 and 0Bh play sfx_select and go to discard_apply with HL at D621h or D629h.
+; BB2Bh. In discard_mode trigger A throws away one of the marked weapon: the camouflage
+; mat or a mouse. Nothing else is left by then (discard_start).
 discard_weapon:
 	ld a,(discard_mode)
 	or a
@@ -4055,17 +4059,17 @@ discard_weapon:
 	ret z
 	ld a,(menu_item)
 	cp 009h
-	jr z,discard_weapon_9
+	jr z,discard_camo
 	cp 00bh
 	ret nz
 	call sfx_select
-	ld hl,0d629h
+	ld hl,rec_mouse+item.count
 	jr discard_apply
-discard_weapon_9:
+discard_camo:
 	call sfx_select
-	ld hl,0d621h
+	ld hl,rec_camo+item.count
 	jr discard_apply
-; BB50h. Returns when discard_mode is 0 or there is no trigger A edge. HL is the record of menu_item at D638h. Items 20h to 22h need player_health to equal player_health_max.
+; BB50h. Returns when discard_mode is 0 or there is no trigger A edge. HL is the record of menu_item at equip_recs. Items 20h to 22h need player_health to equal player_health_max.
 discard_equip:
 	ld a,(discard_mode)
 	or a
@@ -4090,29 +4094,29 @@ discard_equip:
 	cp b
 	ret nz
 	jr discard_apply_equip
-; BB7Dh. HL is the record byte. Drops one with clear_held_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D874h and BC 3810h.
+; BB7Dh. HL is the record byte. Drops one with weapon_spend_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D874h and BC 3810h.
 discard_apply:
 	push hl
 	ld a,(menu_item)
-	call clear_held_0a
+	call weapon_spend_0a
 	ld a,(menu_item)
-	call slot_empty_0a
+	call weapon_is_empty_0a
 	pop hl
 	ret nc
 	ld (hl),000h
 	ld hl,0d874h
 	ld bc,03810h
 	jr discard_erase
-; BB96h. Plays sfx_select for a nonzero item, drops one with drop_equip_0a and tests it with equip_empty_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D8A4h and BC 2010h.
+; BB96h. Plays sfx_select for a nonzero item, drops one with equip_spend_0a and tests it with equip_is_empty_0a. When the record is empty it clears the byte and erases the cell with discard_erase, HL D8A4h and BC 2010h.
 discard_apply_equip:
 	push hl
 	ld a,(menu_item)
 	or a
 	call nz,sfx_select
 	ld a,(menu_item)
-	call drop_equip_0a
+	call equip_spend_0a
 	ld a,(menu_item)
-	call equip_empty_0a
+	call equip_is_empty_0a
 	pop hl
 	ret nc
 	ld (hl),000h
@@ -4139,7 +4143,7 @@ discard_erase:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, corner_mark_on and incoming_call, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
+; BBDDh. Returns when discard_mode is 0 or any of the 31h records at weapon_recs has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, corner_mark_on and incoming_call, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
 discard_check:
 	ld a,(discard_mode)
 	or a
@@ -4602,7 +4606,8 @@ roadblock_row_far:
 roadblock_row_store:
 	ld (pos_y),a
 	jr roadblock_damage
-; BFBCh. Called when player_health reaches 0. Returns when frozen is set. A ration selects HL as D6B4h, D6B8h or D6BCh, and any other id returns. Sets player_health to player_health_max. When the count is set it drops one with drop_equip_0a and equip_empty_0a, and when that empties the item it clears its count byte and equipped_item and clears the HUD slot.
+; BFBCh. His health has reached 0. With a ration equipped, and not frozen, he eats one
+; and his health is full again. The last one also leaves his hand and the HUD.
 heal_auto:
 	ld a,(frozen)
 	or a
@@ -4610,13 +4615,13 @@ heal_auto:
 	ld a,(equipped_item)
 	ld b,equip_ration1
 	cp b
-	ld hl,0d6b4h
+	ld hl,rec_ration1
 	jr z,heal_auto_use
-	ld hl,0d6b8h
+	ld hl,rec_ration2
 	inc b
 	cp b
 	jr z,heal_auto_use
-	ld hl,0d6bch
+	ld hl,rec_ration3
 	inc b
 	cp b
 	ret nz
@@ -4629,10 +4634,10 @@ heal_auto_use:
 	push hl
 	push bc
 	ld a,b
-	call drop_equip_0a
+	call equip_spend_0a
 	pop af
 	push af
-	call equip_empty_0a
+	call equip_is_empty_0a
 	pop bc
 	pop hl
 	ret nc

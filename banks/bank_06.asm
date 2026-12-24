@@ -586,8 +586,10 @@ span_st:
 	ld a,(hl)
 	ld (de),a
 	ret
-; A3C8h. Sets the discard_mode pair, sets busy, and clears the BCD slots at D600h.
-clr_bcd:
+; A3C8h. Metal Gear is beaten and Snake has to throw everything away. Sets discard_mode
+; and busy, and takes at once what the menus cannot throw: all weapons but the mat and
+; the mice, the suppressor, the oxygen tank, both eggs, the spray, and the ammo slot.
+discard_start:
 	xor a
 	ld hl,discard_mode
 	ld (hl),001h
@@ -609,22 +611,22 @@ clr_bcd:
 	ld hl,weapon_recs
 	ld bc,0001fh
 	call fill_byte
-	ld hl,0d624h
+	ld hl,rec_gas
 	ld bc,00003h
 	call fill_byte
-	ld hl,0d62ch
+	ld hl,rec_lighter
 	ld bc,0000bh
 	call fill_byte
-	ld hl,0d650h
+	ld hl,rec_oxygen
 	ld bc,00003h
 	call fill_byte
-	ld hl,0d66ch
+	ld hl,rec_snake_egg
 	ld bc,00007h
 	call fill_byte
-	ld hl,0d6a8h
+	ld hl,rec_spray
 	ld bc,00007h
 	call fill_byte
-	ld hl,0d6c0h
+	ld hl,rec_ammo
 	ld bc,00003h
 	jp fill_byte
 ; A428h. near_id or phase set returns. Otherwise the 9-byte list at anim_list is walked.
@@ -1528,28 +1530,31 @@ hide_e0:
 	inc hl
 	ld (hl),d
 	ret
-; AA49h. Returns carry when the spawn is allowed, and carry clear when a slot, a handler, or paused blocks it.
-can_go:
+; AA49h. Carry when F2 to F5 may open a menu. Not while the card of a beaten Ultrabox (7
+; or green) or Running Man (3 or red) is still to be picked up, unless Metal Gear is
+; beaten. Nor in the moving elevator car 5, with a pickup box on, gliding, in a
+; cutscene, while the camera looks ahead, paused, or in the player states listed.
+menu_allowed:
 	ld a,(boss_progress+1)
 	inc a
 	jr z,can_go_b
 	ld a,(boss_progress+10)
 	inc a
-	jr nz,can_go_skip
-	ld a,(0d680h)
+	jr nz,menu_allowed_skip
+	ld a,(rec_green)
 	or a
-	jr nz,can_go_skip
-	ld a,(0d69ch)
+	jr nz,menu_allowed_skip
+	ld a,(rec_card7)
 	or a
 	jr z,can_go_clear
-can_go_skip:
+menu_allowed_skip:
 	ld a,(boss_progress+3)
 	inc a
 	jr nz,can_go_b
-	ld a,(0d678h)
+	ld a,(rec_red)
 	or a
 	jr nz,can_go_b
-	ld a,(0d68ch)
+	ld a,(rec_card3)
 	or a
 	jr z,can_go_clear
 can_go_b:
@@ -1558,11 +1563,11 @@ can_go_b:
 	jr z,can_go_clear
 	ld a,(elev_slot)
 	cp 005h
-	jr nz,can_go_skip2
+	jr nz,menu_allowed_skip2
 	ld a,(elev_running)
 	or a
 	jr nz,can_go_clear
-can_go_skip2:
+menu_allowed_skip2:
 	ld a,(pickup_box_on)
 	or a
 	ret nz
@@ -3621,39 +3626,38 @@ belt_list:
 ; returns on this screen, so the belt runs only for that landing scan.
 	defb 00ah,009h,034h,04fh,07eh,0a2h,004h,01fh,031h
 	defb 0ffh
-; BDD2h. One list per D600h slot. word_bdd2 indexes it by the slot,
-; then rank selects the BCD cap. Eight words, ranks 0..7. bcd_at stores
-; the cap when the sum is larger.
-step_tab_bdd2:
-	defw cap_handgun,cap_smg,steps_be0c,steps_be0c,steps_be3c,steps_be2c,steps_be4c,steps_be5c
-	defw steps_be9c,steps_be1c,steps_be6c,steps_be9c,steps_be7c
+; BDD2h. The most he can carry, one list per weapon slot. rank selects one of the eight
+; BCD words. item_count_add stores it when the sum is larger.
+item_caps:
+	defw cap_handgun,cap_smg,cap_grenade,cap_grenade,cap_stinger,cap_remote,cap_plastic,cap_mine
+	defw cap_one,cap_gas,cap_mouse,cap_one,cap_empty13
 ; Slot 0, the handgun. Rank 0 is 60h. The screen 0Ah ammo pin stopped here.
 cap_handgun:
 	defw 00060h,00090h,00120h,00150h,00200h,00250h,00300h,00400h
 ; Slot 1, the submachine gun. Rank 0 is 100h. The same pin stored 60h, under this cap.
 cap_smg:
 	defw 00100h,00150h,00200h,00250h,00300h,00400h,00500h,00600h
-steps_be0c:
+cap_grenade:
 	defw 00020h,00020h,00030h,00040h,00050h,00060h,00060h,00060h
-steps_be1c:
+cap_gas:
 	defw 00003h,00003h,00006h,00009h,00012h,00015h,00020h,00030h
-steps_be2c:
+cap_remote:
 	defw 00005h,00010h,00015h,00020h,00025h,00030h,00035h,00040h
-steps_be3c:
+cap_stinger:
 	defw 00006h,00006h,00006h,00006h,00008h,00008h,00008h,00008h
-steps_be4c:
+cap_plastic:
 	defw 00005h,00010h,00015h,00020h,00025h,00030h,00035h,00040h
-steps_be5c:
+cap_mine:
 	defw 00010h,00015h,00020h,00025h,00030h,00035h,00040h,00045h
-steps_be6c:
+cap_mouse:
 	defw 00010h,00010h,00015h,00020h,00025h,00030h,00035h,00040h
 ; Slot 0Ch. Eight rank caps.
-steps_be7c:
+cap_empty13:
 	defw 00000h,00000h,00005h,00010h,00015h,00020h,00025h,00030h
 ; BE8Ch. The three rations, slots 2Dh..2Fh. Ranks 0..7 carry 1, 1, 2, 2, 3, 3, 4, 4.
 cap_ration:
 	defw 00001h,00001h,00002h,00002h,00003h,00003h,00004h,00004h
-steps_be9c:
+cap_one:
 	defw 00001h,00001h,00001h,00001h,00001h,00001h,00001h,00001h
 bytes_beac:
 	defb 0e3h,0feh,0f8h,0feh,0e9h,0f9h,0e9h,005h

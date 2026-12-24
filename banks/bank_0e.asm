@@ -1856,8 +1856,8 @@ byte_1a_tab_skip6:
 	xor a
 	ld (follow_mode),a
 	ld (weapon_recs),a
-	ld (0d601h),a
-	ld (0d602h),a
+	ld (weapon_recs+item.count),a
+	ld (weapon_recs+item.count_hi),a
 	ld hl,pins_taken
 	ld (hl),0feh
 	inc hl
@@ -1874,7 +1874,7 @@ byte_1a_tab_skip7:
 	ld a,(gear_dropped)
 	inc a
 	jr z,byte_1a_tab_skip8
-	call hud_reload_0e
+	call discard_start_0e
 	ld hl,00903h
 	ld c,002h
 	jr byte_1a_tab_skip9
@@ -1910,7 +1910,7 @@ byte_1a_tab_skip11:
 	call fill_byte
 	ld a,001h
 	ld (big_boss_on),a
-	ld (0d6b0h),a
+	ld (rec_cartridge),a
 	ld a,boss_big_boss
 	ld (bosses+040h),a
 	ld hl,00802h
@@ -4090,8 +4090,9 @@ cards_missed_give:
 	bit 7,(hl)
 	ret nz
 	set 7,(hl)
-	ld hl,0d688h
-both_1:
+	ld hl,rec_card2
+; Owned, and one of it.
+card_put:
 	ld a,001h
 	ld (hl),a
 	inc hl
@@ -4107,8 +4108,8 @@ card3_missed_give:
 	bit 6,(hl)
 	ret nz
 	set 6,(hl)
-	ld hl,0d68ch
-	jr both_1
+	ld hl,rec_card3
+	jr card_put
 ; BF6Fh. Card 8: Predator (boss_progress+6) is beaten and pin index 22h was never taken.
 card8_missed_give:
 	ld a,(boss_progress+6)
@@ -4118,8 +4119,8 @@ card8_missed_give:
 	bit 5,(hl)
 	ret nz
 	set 5,(hl)
-	ld hl,0d6a0h
-	jr both_1
+	ld hl,rec_card8
+	jr card_put
 ; BF82h. Card 7: Ultrabox (boss_progress+10) is beaten and the pager is 0Bh. It has no
 ; pin flag to test, so a card he already has is simply stored again.
 card7_missed_give:
@@ -4130,8 +4131,8 @@ card7_missed_give:
 pg_0b:
 	cp 00bh
 	ret nz
-	ld hl,0d69ch
-	jr both_1
+	ld hl,rec_card7
+	jr card_put
 ; BF93h. Copy of the tail of song 29h. The driver reads that song from bank 11h
 ; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
 ; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at

@@ -2080,7 +2080,7 @@ key_z_loadout:
 	ld a,001h
 	ld (wind_dir),a
 	ret
-; BE11h. Copy full_loadout over the records at D600h.
+; BE11h. Copy full_loadout over the records at weapon_recs.
 give_loadout:
 	ld hl,full_loadout
 	ld de,weapon_recs
@@ -2101,15 +2101,15 @@ full_loadout:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,001h,001h,000h,000h,000h,000h,000h,000h
 	defb 001h,001h,000h,000h,001h,010h,000h,000h,001h,010h,000h,000h,001h,010h,000h,000h
 	defb 001h,099h,000h,000h
-; BEE1h. X marks the twelve records from D678h, the red, blue, and green cards, cards 1 to 9, as owned.
+; BEE1h. X marks the twelve records from rec_red, the red, blue, and green cards, cards 1 to 9, as owned.
 key_x_cards:
 	ld a,005h
 	call SNSMAT
 	cpl
 	and 020h
 	ret z
-	ld hl,0d678h
-	ld de,0d679h
+	ld hl,rec_red
+	ld de,rec_red+1
 	ld (hl),001h
 	ld bc,0002fh
 	ldir
@@ -2159,15 +2159,15 @@ key_r_rations:
 	call SNSMAT
 	bit 7,a
 	ret nz
-	ld hl,0d6b4h
+	ld hl,rec_ration1
 	ld (hl),001h
 	inc hl
 	ld (hl),020h
-	ld hl,0d6b8h
+	ld hl,rec_ration2
 	ld (hl),001h
 	inc hl
 	ld (hl),040h
-	ld hl,0d6bch
+	ld hl,rec_ration3
 	ld (hl),001h
 	inc hl
 	ld (hl),060h
