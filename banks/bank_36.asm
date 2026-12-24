@@ -1,4 +1,4 @@
-; Bank 36h at A000h. page_a000_36 maps it alone. It holds the draw_list data of draw_bf21_bf8b and draw_bfcd (tile lists, color sets and tiles), three VRAM streams, one cell grid, and the glyph lists slide_type prints.
+; Bank 36h at A000h. page_a000_36 maps it alone. It holds the draw_list data of draw_bf21_bf8b and draw_bfcd (tile lists, color sets and tiles), three VRAM streams, one cell grid, and the glyph lists cast_name_type prints.
 
 ; A000h. 2 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
 tiles_1bpp_a000:
@@ -1609,16 +1609,16 @@ stream_bc95:
 	defb 0c1h,0c1h,0c3h,0c4h,0c5h,0c6h,0c7h,0c8h
 	defb 0c9h,0cah,0cbh,0c1h
 	defb 000h				; end
-; BCD3h. Cell codes of the 2 by 4 grid bank 0D draws at (70h, 55h).
-grid_bcd3:
+; BCD3h. The word CAST, 2 rows of 4 cells, drawn at (70h, 55h).
+cast_title_cells:
 	defb 005h,001h,01dh,01fh
 	defb 006h,002h,01eh,020h
-; BCDBh. Cell codes of the 2 by 3 grid bank 0D draws at (74h, 58h).
-grid_bcdb:
+; BCDBh. The word AND, 2 rows of 3 cells, drawn at (74h, 58h) before Snake.
+cast_and_cells:
 	defb 001h,016h,007h
 	defb 002h,017h,008h
-; BCE1h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bce1:
+; BCE1h. KIO MARV. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_marv:
 	defb 012h,013h,008h
 	defb 00bh,00bh,004h
 	defb 018h,019h,00eh
@@ -1626,8 +1626,8 @@ glyphs_bce1:
 	defb 001h,002h,008h
 	defb 01ah,01ch,008h
 	defb 021h,022h,0ffh			; end
-; BCF6h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bcf6:
+; BCF6h. METAL GEAR D. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_metal_gear:
 	defb 014h,015h,00ah
 	defb 009h,00ah,008h
 	defb 01fh,020h,008h
@@ -1638,8 +1638,8 @@ glyphs_bcf6:
 	defb 001h,002h,008h
 	defb 01ah,01ch,00eh
 	defb 007h,008h,0ffh			; end
-; BD14h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bd14:
+; BD14h. YOZEV NORDEN. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_norden:
 	defb 025h,020h,008h
 	defb 018h,019h,008h
 	defb 03fh,040h,008h
@@ -1651,15 +1651,15 @@ glyphs_bd14:
 	defb 007h,008h,008h
 	defb 009h,00ah,008h
 	defb 016h,017h,0ffh			; end
-; BD35h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bd35:
+; BD35h. HIND D. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_hind_d:
 	defb 00eh,00fh,008h
 	defb 00bh,00bh,004h
 	defb 016h,017h,008h
 	defb 007h,008h,00eh
 	defb 007h,008h,0ffh			; end
-; BD44h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bd44:
+; BD44h. HORRY WHITE. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_holly:
 	defb 00eh,00fh,008h
 	defb 018h,019h,008h
 	defb 01ah,01ch,008h
@@ -1670,8 +1670,8 @@ glyphs_bd44:
 	defb 00bh,00bh,004h
 	defb 01fh,020h,008h
 	defb 009h,00ah,0ffh			; end
-; BD62h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bd62:
+; BD62h. ROY KYANBEL. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_campbell:
 	defb 01ah,01ch,008h
 	defb 018h,019h,008h
 	defb 025h,020h,00eh
@@ -1682,7 +1682,7 @@ glyphs_bd62:
 	defb 003h,004h,008h
 	defb 009h,00ah,008h
 	defb 00bh,00ah,0ffh			; end
-; BD80h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position. No traced table points at this list.
+; BD80h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. cast_name_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position. No traced table points at this list.
 unrefd_bd80:
 	defb 00ch,00dh,008h
 	defb 018h,019h,008h
@@ -1691,8 +1691,8 @@ unrefd_bd80:
 	defb 001h,002h,008h
 	defb 01fh,020h,008h
 	defb 009h,00ah,0ffh			; end
-; BD95h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bd95:
+; BD95h. BIG BOSS. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_big_boss:
 	defb 003h,004h,008h
 	defb 00bh,00bh,004h
 	defb 00ch,00dh,00eh
@@ -1700,8 +1700,8 @@ glyphs_bd95:
 	defb 018h,019h,008h
 	defb 01dh,01eh,008h
 	defb 01dh,01eh,0ffh			; end
-; BDAAh. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bdaa:
+; BDAAh. MASTER MILLER. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_miller:
 	defb 014h,015h,00ah
 	defb 001h,002h,008h
 	defb 01dh,01eh,008h
@@ -1714,8 +1714,8 @@ glyphs_bdaa:
 	defb 00bh,00ah,008h
 	defb 009h,00ah,008h
 	defb 01ah,01ch,0ffh			; end
-; BDCEh. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bdce:
+; BDCEh. NATASHA MARCOVA. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_natasha:
 	defb 016h,017h,008h
 	defb 001h,002h,008h
 	defb 01fh,020h,008h
@@ -1730,8 +1730,8 @@ glyphs_bdce:
 	defb 018h,019h,008h
 	defb 021h,022h,008h
 	defb 001h,002h,0ffh			; end
-; BDF8h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_bdf8:
+; BDF8h. FRANK YEAGER. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_yeager:
 	defb 009h,00bh,008h
 	defb 01ah,01ch,008h
 	defb 001h,002h,008h
@@ -1743,8 +1743,8 @@ glyphs_bdf8:
 	defb 00ch,00dh,008h
 	defb 009h,00ah,008h
 	defb 01ah,01ch,0ffh			; end
-; BE19h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_be19:
+; BE19h. GREY FOX. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_grey_fox:
 	defb 00ch,00dh,008h
 	defb 01ah,01ch,008h
 	defb 009h,00ah,008h
@@ -1752,8 +1752,8 @@ glyphs_be19:
 	defb 009h,00bh,008h
 	defb 018h,019h,008h
 	defb 041h,042h,0ffh			; end
-; BE2Eh. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_be2e:
+; BE2Eh. PETOROVICH MADNAR. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_madnar:
 	defb 01ah,01bh,008h
 	defb 009h,00ah,008h
 	defb 01fh,020h,008h
@@ -1770,8 +1770,8 @@ glyphs_be2e:
 	defb 016h,017h,008h
 	defb 001h,002h,008h
 	defb 01ah,01ch,0ffh			; end
-; BE5Eh. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_be5e:
+; BE5Eh. GEORGE KESLER. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_kesler:
 	defb 00ch,00dh,008h
 	defb 009h,00ah,008h
 	defb 018h,019h,008h
@@ -1784,8 +1784,8 @@ glyphs_be5e:
 	defb 00bh,00ah,008h
 	defb 009h,00ah,008h
 	defb 01ah,01ch,0ffh			; end
-; BE82h. Glyph list: 3-byte records of two cell codes and a step; the step FFh ends it. slide_type draws one record at a time with grid_36 (a 2 by 1 grid) and adds the step to its X position.
-glyphs_be82:
+; BE82h. SOLID SNAKE. 3-byte records: the two cells of a letter and the step to the next. FFh ends it.
+cast_name_snake:
 	defb 01dh,01eh,008h
 	defb 018h,019h,008h
 	defb 00bh,00ah,008h

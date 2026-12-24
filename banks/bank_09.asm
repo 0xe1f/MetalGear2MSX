@@ -3006,7 +3006,7 @@ h9_b:
 h9_c:
 	ld hl,bank_32_33.slots_800c+52
 	jp scene_talk
-; B618h. Clears scene_id and text_box_narrow, stores 1 at ending_on, and fills D700h.
+; B618h. Clears scene_id and text_box_narrow, stores 1 at ending_on, and fills ending_block.
 h9_d:
 	call text_box_restore_09
 	xor a
@@ -3014,7 +3014,7 @@ h9_d:
 	ld (text_box_narrow),a
 	inc a
 	ld (ending_on),a
-	ld hl,0d700h
+	ld hl,ending_block
 	ld bc,0001fh
 	jp fill_byte
 ; B62Fh. Fills freq_frac with 00, 40, 01 (140.00) and copies pat_a0 to D7A0h.
@@ -4446,8 +4446,8 @@ go_tick:
 	defw stub_9e
 	defw stub_9f
 	defw stub_a2
-	defw stub_a3
-	defw stub_a4
+	defw bgm_staff_roll
+	defw bgm_cast
 	defw stub_a0
 	defw stub_73
 	defw bgm_alert_prison

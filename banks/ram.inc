@@ -875,3 +875,45 @@ pop_box_x_done:      equ 0xE275  ; the same for left and right
 pop_span_y:          equ 0xE271  ; pop_box_shrink: count, reload, and row from the top, then the same from the bottom
 pop_span_x:          equ 0xE277  ; the same for columns
 saved_map:           equ 0xE2C0  ; 240h bytes, cell_map as it was (save_map). draw_interior unpacks the car here
+
+; D700h holds two things. The weapon and equipment menus (seq_id 2 and 3) keep their
+; state here, and the ending (mode 7) uses the same bytes for its own.
+menu_block:          equ 0xD700  ; copied from weapon_menu_init or equip_menu_init, 0Bh and 8 bytes
+menu_open:           equ 0xD701  ; 1 once weapon_menu_open or equip_menu_open has built the menu, cleared by menu_close
+menu_row:            equ 0xD702  ; cursor row, 0 to 6
+menu_col:            equ 0xD703  ; cursor column, 0 to 1 in the weapon menu and 0 to 4 in the equipment menu
+menu_item:           equ 0xD704  ; id of the item under the cursor, 0 for an empty cell
+menu_cells:          equ 0xD705  ; cells filled so far while the menu is drawn
+menu_done:           equ 0xD706  ; 0 while the menu is open, 1 once menu_close has run
+menu_move:           equ 0xD707  ; last cursor move: 1 up, 2 down, 3 left, 4 right, 0 none
+menu_id:             equ 0xD708  ; id of the record being drawn, counted from 1
+item7_option:        equ 0xD70A  ; 0 or 1, the option shown for weapon 7
+weapon_cursor:       equ 0xD70B  ; saved menu_row and menu_col of the weapon menu
+equip_cursor:        equ 0xD70D  ; saved menu_row and menu_col of the equipment menu
+owned_list:          equ 0xD710  ; one id per cell, column by column, 23h bytes
+
+; The ending.
+ending_block:        equ 0xD700  ; 20h bytes, cleared before mode 7 starts
+ending_step:         equ 0xD701  ; ending_tick, index into jt_ending_start
+ending_substep:      equ 0xD702  ; epilogue_run and cast_run
+ending_wait:         equ 0xD703
+ending_count:        equ 0xD705  ; goes up every frame. The helicopter's lights and new particles use it
+ending_scroll:       equ 0xD706  ; heli_rise_a and heli_rise_b: R#23, how far the helicopter has risen
+ending_gray:         equ 0xD706  ; 0 to 7, the gray of the sky and of the CAST title
+epilogue_text_id:    equ 0xD706  ; 0 to 12h, index into epilogue_texts
+cast_id:             equ 0xD706  ; 0 to 0Ch, index into cast_pics, cast_palettes, cast_names, and cast_name_pos
+rotor_attr_ptr:      equ 0xD707  ; word, where rotor_put stores its next sprite
+far_heli_x:          equ 0xD709  ; the helicopter flying off in front of the sun
+far_heli_frame:      equ 0xD70A  ; 0 to 9: it turns away and gets smaller
+particle_kind:       equ 0xD70C  ; 0 to 7, index into particle_templates
+heli_light_cells:    equ 0xD70D  ; 1 or 2 cell codes for grid_hmmm2_page_80
+staff_row_y:         equ 0xD70F  ; 0 to 0Fh, pixels the staff roll has moved since its last row
+staff_page:          equ 0xD710  ; page staff_roll shows
+staff_row_ptr:       equ 0xD711  ; word, the row of staff_rows drawn last
+ending_black_wait:   equ 0xD713  ; word
+msx_logo_row:        equ 0xD717  ; msx_logo_wipe: rows copied so far
+cast_and_gray:       equ 0xD717  ; 0 to 7, the gray of AND, before Snake
+cast_name_ptr:       equ 0xD718  ; word
+cast_name_y:         equ 0xD71B  ; where the next letter goes
+cast_name_x:         equ 0xD71C
+cast_name_line:      equ 0xD71D  ; person 7 has a second line, GREY FOX

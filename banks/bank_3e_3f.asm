@@ -2172,14 +2172,14 @@ key_r_rations:
 	inc hl
 	ld (hl),060h
 	ret
-; BF50h. The key after - (^ on a Japanese keyboard) clears D700h to D71Fh and sets ending_on.
+; BF50h. The key after - (^ on a Japanese keyboard) clears the 20h bytes at ending_block and sets ending_on.
 key_caret:
 	ld a,001h
 	call SNSMAT
 	bit 3,a
 	ret nz
-	ld hl,0d700h
-	ld de,0d701h
+	ld hl,ending_block
+	ld de,ending_step
 	ld (hl),000h
 	ld bc,0001fh
 	ldir

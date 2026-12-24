@@ -1,17 +1,3 @@
-; Menu state at D700h. The scene code in bank 0D uses the same bytes for its own state, so these names stay in this bank.
-menu_block:          equ 0d700h  ; copied from weapon_menu_init or equip_menu_init, 0Bh and 8 bytes
-menu_open:           equ 0d701h  ; 1 once weapon_menu_open or equip_menu_open has built the menu, cleared by menu_close
-menu_row:            equ 0d702h  ; cursor row, 0 to 6
-menu_col:            equ 0d703h  ; cursor column, 0 to 1 in the weapon menu and 0 to 4 in the equipment menu
-menu_item:           equ 0d704h  ; id of the item under the cursor, 0 for an empty cell
-menu_cells:          equ 0d705h  ; cells filled so far while the menu is drawn
-menu_done:           equ 0d706h  ; 0 while the menu is open, 1 once menu_close has run
-menu_move:           equ 0d707h  ; last cursor move: 1 up, 2 down, 3 left, 4 right, 0 none
-menu_id:             equ 0d708h  ; id of the record being drawn, counted from 1
-item7_option:        equ 0d70ah  ; 0 or 1, the option shown for weapon 7
-weapon_cursor:       equ 0d70bh  ; saved menu_row and menu_col of the weapon menu
-equip_cursor:        equ 0d70dh  ; saved menu_row and menu_col of the equipment menu
-owned_list:          equ 0d710h  ; one id per cell, column by column, 23h bytes
 ; A000h. Clears E1D5h. A nonzero near_id sets pic_variant to 1 and a nonzero in_car sets it to 2. Otherwise it sets variant_wait_count to F0h and looks the room up in variant_rooms: a hit stores the third byte at variant_kind and returns, a miss stores 2 at variant_kind and sets pic_variant to 1.
 variant_select:
 	xor a
@@ -660,7 +646,7 @@ path_slot_20:
 	ld hl,menu_pos_ration1
 	ld de,0d6b4h
 	ld b,020h
-; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at scratch+5 and HL at scratch+1 and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and caption_reset, and runs hud_equip_erase when D704h is the id.
+; A409h. B is the id, DE the slot and HL the pair. Returns when the slot is 0. Stores B at scratch+5 and HL at scratch+1 and tests path_at. On a hit it sets E1DCh, stores 30h at E1D9h, calls 092D2h and 092DBh and, on carry, clears the slot, clears a 10h block with hmmv, calls owned_remove and caption_reset, and runs hud_equip_erase when menu_item is the id.
 path_slot_check:
 	ld a,(de)
 	or a
@@ -2355,7 +2341,7 @@ weapon_menu_reset:
 	ldir
 	ld hl,weapon_cursor
 	jr menu_reset_tail
-; AFC2h. Initial D700h block for weapon_menu_reset.
+; AFC2h. Initial menu_block for weapon_menu_reset.
 weapon_menu_init:
 	defb 000h,001h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 ; AFCDh. Copies 8 bytes from equip_menu_init to menu_block, copies equip_cursor to menu_row and menu_col, and clears owned_list.
@@ -2373,7 +2359,7 @@ menu_reset_tail:
 	ld hl,owned_list
 	ld bc,0003fh
 	jp fill_byte
-; AFEBh. Initial D700h block for equip_menu_reset.
+; AFEBh. Initial menu_block for equip_menu_reset.
 equip_menu_init:
 	defb 001h,001h,000h,000h,000h,000h,000h,000h
 ; AFF3h. Walks the 23h bytes of owned_list and clears the first one equal to A.
@@ -2503,9 +2489,9 @@ cell_xy_row:
 	add a,e
 	ld e,a
 	ret
-; B0BEh. Copies the icon for menu_id from page 3 to DE, with the source from word_d708. Ids 1 and 2 are 32 wide, the rest 16, and those move 8 pixels right.
+; B0BEh. Copies the icon for menu_id from page 3 to DE, with the source from weapon_icon_word. Ids 1 and 2 are 32 wide, the rest 16, and those move 8 pixels right.
 weapon_icon_draw:
-	call word_d708
+	call weapon_icon_word
 	push hl
 	ld a,(menu_id)
 	dec a
@@ -2523,7 +2509,7 @@ icon_check_width:
 icon_copy:
 	pop hl
 	jp hmmm_page3
-; B0DCh. Copies the icon for menu_id. The snake egg, the owl egg and the brooch take the source from snake_egg_state, owl_egg_state and brooch_frame. Any other id uses word_a6cb.
+; B0DCh. Copies the icon for menu_id. The snake egg, the owl egg and the brooch take the source from snake_egg_state, owl_egg_state and brooch_frame. Any other id uses equip_icon_word.
 equip_icon_draw:
 	ld a,(menu_id)
 	cp 00eh
@@ -2532,7 +2518,7 @@ equip_icon_draw:
 	jr z,icon_0f
 	cp 010h
 	jr z,icon_10
-	call word_a6cb
+	call equip_icon_word
 icon_copy_16:
 	ld bc,01010h
 	jp hmmm_page3

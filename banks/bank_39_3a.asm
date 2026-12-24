@@ -704,8 +704,8 @@ pic_8098:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-; AA98h. 85 strips of 12h cell codes. strip_advance steps D711h through them 12h at a time; grid_f0 draws each one as a 1 by 12h grid at (0, F0h), and cmp_39 stops at the FFh that ends the list.
-strips_aa98:
+; AA98h. 85 strips of 12h cell codes. staff_row_next steps staff_row_ptr through them 12h at a time; grid_f0 draws each one as a 1 by 12h grid at (0, F0h), and cmp_39 stops at the FFh that ends the list.
+staff_rows:
 	defb 000h,000h,000h,000h,000h,000h,01dh,01eh,00bh,010h,010h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h

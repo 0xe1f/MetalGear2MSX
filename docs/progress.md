@@ -22,11 +22,11 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Bank `3E` is the raw 4bpp rows `pic_e48_raw` that `screen_e48` copies with `rows_80`.
 - Banks `34h`/`35h` are `banks/bank_34_35.asm` at `8000h` / `A000h` (`MODULE bank_34_35`; bank `35h` alone is `page_a000_35`): `color_sets_8000`, `colors_XXXX`, six `tile_list_XXXX` and their `tiles_Nbpp_XXXX`, the three `cell_recs_XXXX` lists `walk_recs` draws with their `cells_XXXX` streams, `stream_bbca`, and the `glyphs_row1_XXXX` / `glyphs_row2_XXXX` lists that bank `0D` picks through `text_ptr1` and `text_ptr2`.
 - Every byte is reached.
-- Banks `39h`/`3Ah` are `banks/bank_39_3a.asm` at `8000h` / `A000h` (`MODULE bank_39_3a`; bank `3A` alone is `page_a000_3a`): `slots_8000`, `lines_8050`, `cells_8080`, the raw picture rows `pic_8098` that `rows_8098` copies, the `strips_aa98` strips, `glyphs_b093`, `stream_b1c3` with its `f800rec` list, and the `draw_list` data of `list_b58b`.
+- Banks `39h`/`3Ah` are `banks/bank_39_3a.asm` at `8000h` / `A000h` (`MODULE bank_39_3a`; bank `3A` alone is `page_a000_3a`): `slots_8000`, `lines_8050`, `cells_8080`, the raw picture rows `pic_8098` that `rows_8098` copies, the `staff_rows` strips, `glyphs_b093`, `stream_b1c3` with its `f800rec` list, and the `draw_list` data of `list_b58b`.
 - `tail_bc0f` and `tail_bc16` are the only bytes no code reaches.
 - Banks `3C`/`3D` are `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`MODULE bank_3c_3d`; `page_pair_3c`): the four 1bpp sheets `glyphs_8000`, `glyphs_8800`, `glyphs_9000`, `glyphs_9800`, the raw rows `pic_9c58`, and the packed stream `pic_af99_packed`, all read by `screen_e48`.
 - `unrefd_af98` is one byte.
-- Bank `36h` is `banks/bank_36.asm` at `A000h` (`MODULE bank_36`; `page_a000_36`): `tile_list_bf21`, `tile_list_bf8b`, `tile_list_bfcd` with `color_sets_bea0` and their tiles, the streams `stream_a188`, `stream_bb4a` and `stream_bc95`, `grid_bbd5`, and the 3-byte-record glyph lists `glyphs_XXXX` that `slide_text_ptr` picks.
+- Bank `36h` is `banks/bank_36.asm` at `A000h` (`MODULE bank_36`; `page_a000_36`): `tile_list_bf21`, `tile_list_bf8b`, `tile_list_bfcd` with `color_sets_bea0` and their tiles, the streams `stream_a188`, `stream_bb4a` and `stream_bc95`, `grid_bbd5`, and the 3-byte-record glyph lists `glyphs_XXXX` that `cast_names` picks.
 - `unrefd_bd80` (a glyph list) and `tail_bfdd` are the bytes no code reaches.
 - Bank `0D` is `banks/bank_0d.asm` at `8000h` (`MODULE bank_0d`).
 - Banks `10h`–`13h` are `banks/bank_10_11_12_13.asm` at `4000h` / `6000h` / `8000h` / `A000h` (`MODULE bank_10_11_12_13`), the four banks the `C340h` stub maps together.
@@ -270,20 +270,10 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `D7A0h` scan hits.
 - `scan_a0` searches `D7A0h` for `D790h`, and `grid_85` draws the rows for `DC85h` and `DC8Dh`.
 - `copy_14` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `DF80h`.
-- `scene_tick` is mode 7: it counts `D705h` up and dispatches `D701h` through `jt_955f` (31 entries, index base 0).
-- The script ends in `scene_end`, which clears `CA00h`, `CA01h`, `CAAFh`, and `D700h`, so the game returns to mode 0.
+- `ending_tick` is mode 7, the ending. Its 31 steps are in `docs/game-notes.md` under "The ending".
 - The fade engine at `9371h`–`9506h` keeps a 31h-byte palette at `E900h` (16 records of index, `R<<4|B`, `G`, then `FFh`).
 - `CADAh` is the mode (1 `fade_out_begin`/`fade_out_step` to black, 2 `fade_in_begin`/`fade_in_step` up to the palette at `DE`, 3 `fade_white_begin`/`fade_white_step` to 7,7,7), `CADBh` is the delay counter, and the `fade_*_done` routines clear `CADAh`.
-- Entries 0–2 are `scene_start`, `scene_fade_wait`, and `scene_hold`.
-- `scroll_up_a` and `scroll_up_b` (entries 3 and 5) add 1 to `D706h` every 4 and 2 frames, write it to R#23 with `set_scroll`, and feed rows with `ymmm`, while `put_sprites_10`, `particles_tick`, and `blink_tiles` run.
-- `particles_tick` runs 16 slots of 16h bytes at `CB00h` (`+1`/`+3` position words, `+5`/`+7` velocity words, `+9` pattern) and takes velocities from `particle_templates`.
-- `gray_down` and `gray_up_a` step palette colour 7 through greys with `set_gray_07`.
-- Entries 9–19 move and hold sprite pairs (`put_pair_*`), run the `strip_frame` page flip, and call `stage_setup`.
-- Entry 20 `substep_run` dispatches `D702h` through `jt_9928` (`ssub_*`).
-- Entry 27 `slide_run` dispatches `D702h` through `jt_9a61` (`slide_*`).
-- `D706h` picks one of 13 slides (`slide_pics`, `slide_palettes`, `slide_text_ptr`, `slide_text_pos`), and `slide_type` prints its glyph list one glyph every 8 frames.
-- Entries 28–30 are `white_start`, `white_wait`, and `scene_end`.
-- `scene_pal_b` runs on into bank `0E` at `A000h`.
+- `ending_pal_heli` runs on into bank `0E` at `A000h`.
 - Banks `10h`–`17h`, `37h`, and `3Bh` are labelled: `wave_38_tail` to `wave_59`, `venv_*`, `pitch_env_*`, `song_table`, the 170 `song_NN` headers, and the streams after them (220 in `11h`/`12h`, 120 in `13h`, 112 in `14h`, 182 in `15h`, 65 in `16h`, 55 in `17h`, 71 in `37h`, 93 in `3Bh`), named `song_NN_<channel>`, `song_NN_phrase_N`, and `song_NN_loop_N` for the first song that uses them.
 - Banks `18h`–`1Ah` are `banks/bank_18_19_1a.asm` at `6000h` / `8000h` / `A000h` (`MODULE bank_18_19_1a`): `screen_lists`, `tile_set_lists`, `tile_set_pool`, the 66-tile `tileset_6098`, `gfx_streams` with its `ids_gfx_NN` unpack streams, a `screens_pager_NN` record list per pager_index, and a `tileset_XXXX` label at every tile-set base.
 - Pagers whose `gfx18_map` byte is not 0 have their lists and tile sets in the paged banks, so those are separate modules: `banks/bank_1b_1c.asm` and `bank_1d_1e.asm` at `8000h` / `A000h`, and `banks/bank_1f.asm` at `A000h`.
@@ -346,6 +336,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 600 direct operands and 675 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D8xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are the scene bytes at `D700h`-`D71Fh`, `DFxxh`, and `E1xxh`.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 533 direct operands and 586 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D8xxh` and `E2xxh` pages and `D700h`-`D71Fh` are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are the rest of `D7xxh` (codec and slots), `DFxxh`, and `E1xxh`.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

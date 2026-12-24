@@ -128,7 +128,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`near_hold`), and Night Sight shows on the radar (`boss_dot`) |
 | `T` | `key_t_freeze` | `climate_freeze` |
 | `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
-| `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `ending_on` (`CAAFh`) |
+| `^` (`=` on an international keyboard) | `key_caret` | clears `ending_block` (`D700h`-`D71Fh`) and sets `ending_on` (`CAAFh`) |
 | keypad `.` | `key_kp_dot` | `dbg_skip_opening` (`E257h`) = 1: `end_48` skips `span_seq` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
 | `0`-`9`, `A`-`J` | `warp_key_go` | go to pager `00h`-`13h` |
@@ -194,7 +194,7 @@ any of them was for beyond the event that writes it.
 ## Flags that do nothing
 
 Each of these bytes is written but no instruction was found that acts on it.
-The search covered every operand in `CA00h`-`CBFFh` and `D400h`-`D4FFh` and the `inc l` / `inc hl`
+The search covered every operand in `CA00h`-`CBFFh`, `D400h`-`D4FFh` and `D700h`-`D71Fh` and the `inc l` / `inc hl`
 runs beside them.
 
 - `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
@@ -211,6 +211,8 @@ runs beside them.
 - `CB58h`: `end_test_8d` stores 1 when the death song ends, and `death_wait` clears
   it. The wait runs on `death_wait_left` alone.
 - `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.
+- `D70Bh`: `ending_black` stores 1 before the helicopter rises. In the ending nothing reads it. The
+  weapon menu uses the byte as `weapon_cursor`.
 - `D439h`: `paint_box` stores a position there. It has no caller and nothing
   reads the word.
 

@@ -2820,63 +2820,68 @@ unpack_a188:
 	ld de,bank_36.stream_a188
 	call unpack_vram_hdr
 	jp page_pair_0d
-; 9555h. Counts D705h up and dispatches on D701h. This is the mode 7 script. It ends by clearing game_mode, so the game returns to mode 0.
-scene_tick:
-	ld hl,0d705h
+; 9555h. The ending, mode 7. Counts ending_count up and runs the step ending_step picks.
+; Traced from start to end: the helicopter rises (3-5), the sky fades (6, 7), the helicopter
+; flies off into the sunset (8-13), the staff roll (14-16), the talk with Holly and Campbell
+; (17-21), the cast (22-27), and a fade to white (28-30). ending_end clears game_mode, so
+; the game returns to mode 0 and its logo.
+ending_tick:
+	ld hl,ending_count
 	inc (hl)
-	ld a,(0d701h)
+	ld a,(ending_step)
 	call dispatch_a
 
-jt_955f_start:
-	defw scene_start
-	defw scene_fade_wait
-	defw scene_hold
-	defw scroll_up_a
-	defw fill_box_wait
-	defw scroll_up_b
-	defw gray_arm
-	defw gray_down
-	defw scene_reset
-	defw sprites_hold
-	defw pair_slide_in
-	defw pair_walk
-	defw pause_80
-	defw pair_hold
-	defw strip_setup
-	defw strip_frame
-	defw strip_fade_start
-	defw stage_setup
-	defw wait_f0
-	defw wait_next
-	defw substep_run
-	defw fade_wait_clear
-	defw text_draw_a
-	defw gray_up_a
-	defw delay_6
-	defw gray_down_b
-	defw color7_set
-	defw slide_run
-	defw white_start
-	defw white_wait
-	defw scene_end
-; 959Dh. Writes VDP register 0 with 06h. Starts a fade to black from scene_pal_a with delay 1, calls stub_f6, and goes to the next step.
-scene_start:
+jt_ending_start:
+	defw ending_start
+	defw ending_fade_wait
+	defw ending_black
+	defw heli_rise_a
+	defw heli_hover
+	defw heli_rise_b
+	defw sky_fade_arm
+	defw sky_fade
+	defw sunset_start
+	defw sunset_hold
+	defw far_heli_in
+	defw far_heli_turn
+	defw far_heli_gone
+	defw far_heli_gone_hold
+	defw staff_start
+	defw staff_roll
+	defw staff_fade
+	defw epilogue_start
+	defw epilogue_wait_a
+	defw epilogue_wait_b
+	defw epilogue_run
+	defw epilogue_fade
+	defw cast_title
+	defw cast_title_in
+	defw cast_title_hold
+	defw cast_title_out
+	defw cast_start
+	defw cast_run
+	defw ending_white_start
+	defw ending_white_wait
+	defw ending_end
+; 959Dh. Writes VDP register 0 with 06h. Starts a fade to black from ending_pal_play with
+; delay 1 and calls stub_f6.
+ending_start:
 	ld bc,00600h
 	call WRTVDP
 	ld c,001h
-	ld hl,scene_pal_a
+	ld hl,ending_pal_play
 	call fade_out_begin
 	call stub_f6
-	jr next_step
-; 95B0h. Steps the fade to black with delay 1. While fade_mode is set it returns. Then it loads D713h with 01A4h, blanks the screen, clears pages 2, 1 and 0, clears the sprites and the sprite attribute table, and goes to the next step.
-scene_fade_wait:
+	jr ending_step_next
+; 95B0h. Steps the fade to black with delay 1. While fade_mode is set it returns. Then it loads ending_black_wait with 01A4h, blanks the screen, clears pages 2, 1 and 0, clears the sprites and the sprite attribute table, and goes to the next step.
+ending_fade_wait:
 	ld c,001h
 	call fade_out_step
 	ld a,(fade_mode)
 	or a
 	ret nz
 	ld hl,001a4h
-	ld (0d713h),hl
+	ld (ending_black_wait),hl
 	call screen_off
 	xor a
 	ld hl,vram_page
@@ -2885,19 +2890,19 @@ scene_fade_wait:
 	call clear_pages_210
 	call clear_sprites
 	call clear_sat
-	jr next_step
-; 95D6h. Calls event_b4 and counts the word at D713h down. At 0 it blanks the screen, fills pages 0 and 1, sets scene_pal_b, draws the bank 36h lists, sets D703h to 6 and D70Bh to 1, and goes to the next step.
-scene_hold:
-	call event_b4
-	ld hl,(0d713h)
+	jr ending_step_next
+; 95D6h. Calls ending_black_cue and counts the word at ending_black_wait down. At 0 it blanks the screen, fills pages 0 and 1, sets ending_pal_heli, draws the bank 36h lists, sets ending_wait to 6 and particle_kind to 0, and goes to the next step.
+ending_black:
+	call ending_black_cue
+	ld hl,(ending_black_wait)
 	dec hl
-	ld (0d713h),hl
+	ld (ending_black_wait),hl
 	ld a,h
 	or l
 	ret nz
 	call screen_off
 	call fill_pages_01
-	ld hl,scene_pal_b
+	ld hl,ending_pal_heli
 	call set_colors
 	call screen_on
 	call glyphs_26
@@ -2905,24 +2910,24 @@ scene_hold:
 	call draw_bf21_bf8b
 	call unpack_bb4a
 	call unpack_a188
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),006h
 	ld hl,0d70bh
 	ld (hl),001h
 	inc l
 	ld (hl),000h
-; 960Eh. Adds 1 to D701h.
-next_step:
-	ld hl,0d701h
+; 960Eh. Adds 1 to ending_step.
+ending_step_next:
+	ld hl,ending_step
 	inc (hl)
 	ret
-; 9613h. The word at D713h equal to 00B4h jumps to 6CB2h.
-event_b4:
-	ld hl,(0d713h)
+; 9613h. Plays bgm_ending_heli (song 98h) once ending_black_wait is down to 180.
+ending_black_cue:
+	ld hl,(ending_black_wait)
 	ld de,000b4h
 	and a
 	sbc hl,de
-	jp z,stub_98
+	jp z,bgm_ending_heli
 	ret
 ; 9620h. Clears page 2, then falls into clear_pages_10.
 clear_pages_210:
@@ -2950,46 +2955,47 @@ fill_page_a:
 	ld d,a
 	ld a,077h
 	jp hmmv
-; 9640h. Calls put_sprites_10, particles_tick and blink_tiles. Every 4 frames it sets the scroll, copies two rows and adds 1 to D706h. At 58h it goes to the next step.
-scroll_up_a:
-	call put_sprites_10
+; 9640h. The helicopter comes up from below, 1 line every 4 frames through ending_scroll, to
+; 58h. ending_wait is left at 0, so heli_hover lasts 256 frames.
+heli_rise_a:
+	call rotor_put
 	call particles_tick
-	call blink_tiles
-	ld hl,0d703h
+	call heli_lights
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),004h
 	call set_scroll
 	call scroll_feed_a
 	call scroll_feed_b
-	ld hl,0d706h
+	ld hl,ending_scroll
 	inc (hl)
 	ld a,(hl)
 	cp 058h
 	ret c
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),000h
-	jr next_step
-; 9668h. Writes VDP register 23 (17h, the display offset) with D706h.
+	jr ending_step_next
+; 9668h. Writes VDP register 23 (17h, the display offset) with ending_scroll.
 set_scroll:
 	call vdp_wait
-	ld a,(0d706h)
+	ld a,(ending_scroll)
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; 9674h. Copies a line of the source at 4000h on page 1 to row D706h plus 40h (ymmm).
+; 9674h. Copies a line of the source at 4000h on page 1 to row ending_scroll plus 40h (ymmm).
 scroll_feed_a:
 	ld a,040h
-	ld hl,0d706h
+	ld hl,ending_scroll
 	add a,(hl)
 	ld e,a
 	ld hl,04000h
 	ld d,001h
 	ld a,001h
 	jp ymmm
-; 9685h. Copies a line of the source at 4000h on page 1 to row D706h plus 98h, wrapping the source row at 58h (ymmm).
+; 9685h. Copies a line of the source at 4000h on page 1 to row ending_scroll plus 98h, wrapping the source row at 58h (ymmm).
 scroll_feed_b:
-	ld hl,0d706h
+	ld hl,ending_scroll
 	ld e,(hl)
 	ld a,e
 	ld b,e
@@ -3008,59 +3014,63 @@ scroll_feed_b_skip:
 	ld e,a
 	ld a,001h
 	jp ymmm
-; 96A3h. Calls put_sprites_10, particles_tick and blink_tiles. Every 2 frames it calls fill_page_1 and goes to the next step.
-fill_box_wait:
-	call put_sprites_10
+; 96A3h. The helicopter hangs there for 256 frames, with its rotor, lights and particles.
+; Then it fills the picture on page 1 with white, so the lines fed in from here on are empty
+; sky.
+heli_hover:
+	call rotor_put
 	call particles_tick
-	call blink_tiles
-	ld hl,0d703h
+	call heli_lights
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),002h
 	call fill_page_1
-	jp next_step
-; 96B9h. Calls put_sprites_10, particles_tick and blink_tiles. Every 2 frames it scrolls like scroll_up_a. D706h of 84h calls 6BE8h. At B0h it sets D703h to 40h and goes to the next step.
-scroll_up_b:
-	call put_sprites_10
+	jp ending_step_next
+; 96B9h. The helicopter leaves at the top, 1 line every 2 frames. ending_scroll of 84h calls
+; stub_f6. At B0h it sets ending_wait to 40h and goes to the next step.
+heli_rise_b:
+	call rotor_put
 	call particles_tick
-	call blink_tiles
-	ld hl,0d703h
+	call heli_lights
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),002h
 	call set_scroll
 	call scroll_feed_a
 	call scroll_feed_b
-	ld hl,0d706h
+	ld hl,ending_scroll
 	inc (hl)
 	ld a,(hl)
 	cp 084h
 	jp z,stub_f6
 	cp 0b0h
 	ret c
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),040h
-	jp next_step
-; 96E7h. Calls particles_tick. Counts D703h down. Reloads it with 8, sets D706h to 7 and goes to the next step.
-gray_arm:
+	jp ending_step_next
+; 96E7h. Waits for ending_wait with the particles still moving, then sets ending_gray to 7.
+sky_fade_arm:
 	call particles_tick
-	ld hl,0d703h
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
-	ld hl,0d706h
+	ld hl,ending_gray
 	ld (hl),007h
-	jp next_step
-; 96F9h. Every 6 frames subtracts 1 from D706h and sets colour 7 to that grey. At 0 it goes to the next step.
-gray_down:
-	ld hl,0d703h
+	jp ending_step_next
+; 96F9h. Every 6 frames the white of the sky, colour 7, goes one gray darker. At 0 it goes
+; to the next step.
+sky_fade:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0d706h
+	ld hl,ending_gray
 	dec (hl)
 	ld a,(hl)
-	call z,next_step
+	call z,ending_step_next
 ; 9708h. Sets palette colour 7 to the grey with all three channels equal to A.
 set_gray_07:
 	ld e,a
@@ -3073,90 +3083,93 @@ set_gray_07:
 	ld d,a
 	ld a,007h
 	jp set_color
-; 9715h. Blanks the screen, clears page 0, writes VDP register 23 with 0, clears the sprites, sets scene_pal_strip, calls grid_bbd5 and stub_a3, shows the screen, sets D709h to C0h and D703h to 80h, and goes to the next step.
-scene_reset:
+; 9715h. Draws the sunset over the sea (grid_bbd5) with ending_pal_sunset, puts the scroll
+; back to 0, starts bgm_staff_roll (song A3h), and sets far_heli_x to C0h.
+sunset_start:
 	call screen_off
 	call clear_page_0
 	ld b,000h
 	ld c,017h
 	call WRTVDP
 	call clear_sprites
-	ld hl,bank_0e.scene_pal_strip
+	ld hl,bank_0e.ending_pal_sunset
 	call set_colors
 	call grid_bbd5
 	call screen_on
-	call stub_a3
+	call bgm_staff_roll
 	ld a,0c0h
-	ld (0d709h),a
-	ld hl,0d703h
+	ld (far_heli_x),a
+	ld hl,ending_wait
 	ld (hl),080h
-	jp next_step
-; 9741h. Calls put_pair_static. Counts D703h down. Reloads it with 4 and goes to the next step.
-sprites_hold:
-	call put_pair_static
-	ld hl,0d703h
+	jp ending_step_next
+; 9741h. Holds the sunset for 80h frames.
+sunset_hold:
+	call sea_glint_put
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),004h
-	jp next_step
-; 974Eh. Calls put_pair_move and put_pair_static. Every 4 frames subtracts 1 from D709h. Once it is below 80h it clears D70Ah and goes to the next step.
-pair_slide_in:
-	call put_pair_move
-	call put_pair_static
-	ld hl,0d703h
+	jp ending_step_next
+; 974Eh. The small helicopter flies in from the right, 1 pixel every 4 frames, until
+; far_heli_x is below 80h.
+far_heli_in:
+	call far_heli_put
+	call sea_glint_put
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),004h
-	ld hl,0d709h
+	ld hl,far_heli_x
 	dec (hl)
 	ld a,(hl)
 	cp 080h
 	ret nc
-	ld hl,0d70ah
+	ld hl,far_heli_frame
 	ld (hl),000h
-	jp next_step
-; 976Bh. Calls put_pair_walk and put_pair_static. Every 6 frames (12h once D70Ah is 6 or more) it calls walk_frame_next. C below 6 subtracts 1 from D709h. C of 9 or more sets D70Ah to 9 and goes to the next step.
-pair_walk:
-	call put_pair_walk
-	call put_pair_static
-	ld hl,0d703h
+	jp ending_step_next
+; 976Bh. It turns away. far_heli_frame_next picks the frame every 6 frames, or every 12h
+; from frame 6 on. It still moves left before frame 6. At frame 9 it goes to the next step.
+far_heli_turn:
+	call far_heli_put_turn
+	call sea_glint_put
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
-	ld a,(0d70ah)
+	ld a,(far_heli_frame)
 	cp 006h
 	ld a,012h
-	jr nc,pair_walk_skip
+	jr nc,far_heli_turn_wait
 	ld a,006h
-pair_walk_skip:
+far_heli_turn_wait:
 	ld (hl),a
-	call walk_frame_next
+	call far_heli_frame_next
 	ld a,c
 	cp 006h
-	jr nc,pair_walk_skip2
-	ld hl,0d709h
+	jr nc,far_heli_turn_end
+	ld hl,far_heli_x
 	dec (hl)
-pair_walk_skip2:
+far_heli_turn_end:
 	cp 009h
 	ret c
-	ld hl,0d70ah
+	ld hl,far_heli_frame
 	ld (hl),009h
-	jp next_step
-; 9799h. Sets C and D70Ah from the position in D709h: below 6 it is the frame, otherwise D70Ah counts up.
-walk_frame_next:
-	call walk_frame_by_x
-	ld hl,0d70ah
+	jp ending_step_next
+; 9799h. Sets C and far_heli_frame from the position in far_heli_x: below 6 it is the frame, otherwise far_heli_frame counts up.
+far_heli_frame_next:
+	call far_heli_frame_by_x
+	ld hl,far_heli_frame
 	ld a,c
 	cp 006h
-	jr nc,walk_frame_next_skip
+	jr nc,far_heli_frame_count
 	ld (hl),c
 	ret
-walk_frame_next_skip:
+far_heli_frame_count:
 	inc (hl)
 	ld c,(hl)
 	ret
-; 97A9h. C is 0 for D709h of 7Ch or more, then 1 to 6 as D709h falls through 78h, 74h, 70h, 6Eh and 6Ch.
-walk_frame_by_x:
-	ld a,(0d709h)
+; 97A9h. C is 0 for far_heli_x of 7Ch or more, then 1 to 6 as far_heli_x falls through 78h, 74h, 70h, 6Eh and 6Ch.
+far_heli_frame_by_x:
+	ld a,(far_heli_x)
 	cp 07ch
 	ret nc
 	ld c,001h
@@ -3176,28 +3189,30 @@ walk_frame_by_x:
 	ret nc
 	inc c
 	ret
-; 97C6h. Sets D703h to 80h and goes to the next step.
-pause_80:
-	ld hl,0d703h
+; 97C6h. Sets ending_wait to 80h and goes to the next step.
+far_heli_gone:
+	ld hl,ending_wait
 	ld (hl),080h
-	jp next_step
-; 97CEh. Calls put_pair_walk and put_pair_static. Counts D703h down. Reloads it with 80h and goes to the next step.
-pair_hold:
-	call put_pair_walk
-	call put_pair_static
-	ld hl,0d703h
+	jp ending_step_next
+; 97CEh. Holds the last frame for 80h frames.
+far_heli_gone_hold:
+	call far_heli_put_turn
+	call sea_glint_put
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),080h
-	jp next_step
-; 97DEh. Calls put_pair_static. Counts D703h down. Then clears the sprites, copies and fills two areas, sets D70Fh, D710h and the pointer D711h to AA98h, calls grid_f0 and goes to the next step.
-strip_setup:
-	call put_pair_static
-	ld hl,0d703h
+	jp ending_step_next
+; 97DEh. After 80h frames, keeps the sunset at (0, 0) of page 2 and clears 90h by A0h below
+; it on that page for the staff roll. Points staff_row_ptr at staff_rows and draws the first
+; row.
+staff_start:
+	call sea_glint_put
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	call clear_sprites
-	ld hl,0d706h
+	ld hl,ending_scroll
 	ld (hl),000h
 	ld hl,04038h
 	ld de,00000h
@@ -3210,28 +3225,31 @@ strip_setup:
 	xor a
 	call hmmv
 	xor a
-	ld hl,0d70fh
+	ld hl,staff_row_y
 	ld (hl),a
 	inc l
 	ld (hl),a
 	inc l
-	ld de,bank_39_3a.strips_aa98
+	ld de,bank_39_3a.staff_rows
 	ld (hl),e
 	inc l
 	ld (hl),d
-	ld hl,bank_39_3a.strips_aa98
+	ld hl,bank_39_3a.staff_rows
 	call grid_f0
-	jp next_step
-; 981Fh. Adds 1 to D70Fh and flips the page in D710h. Every 16 frames it calls strip_advance. Redraws a 60h-wide area with hmmv, hmmm and lmmm and shows page D710h.
-strip_frame:
-	ld hl,0d70fh
+	jp ending_step_next
+; 981Fh. The staff roll. Each pass copies the sunset to the page that is not shown, draws
+; the text over it from staff_row_y lines further down, and shows that page. Every 16
+; passes staff_row_next feeds a row. A pass takes about 10 frames, so the roll takes 231
+; seconds.
+staff_roll:
+	ld hl,staff_row_y
 	inc (hl)
 	ld a,(hl)
 	and 00fh
-	call z,strip_advance
-	ld a,(0d710h)
+	call z,staff_row_next
+	ld a,(staff_page)
 	xor 001h
-	ld (0d710h),a
+	ld (staff_page),a
 	ld hl,03838h
 	ld bc,09060h
 	ld d,a
@@ -3243,16 +3261,16 @@ strip_frame:
 	ld de,04038h
 	ld bc,08060h
 	rlca
-strip_frame_skip:
+staff_roll_src:
 	rlca
 	or 002h
 	call hmmm
 	ld hl,00090h
-	ld a,(0d70fh)
+	ld a,(staff_row_y)
 	add a,l
 	ld l,a
 	ld de,03838h
-	ld a,(0d710h)
+	ld a,(staff_page)
 	rlca
 	rlca
 	rlca
@@ -3261,41 +3279,45 @@ strip_frame_skip:
 	ld bc,09060h
 	call lmmm
 	call vdp_wait
-	ld a,(0d710h)
+	ld a,(staff_page)
 	jp show_page
-; 9871h. Clears D70Fh, copies a block, adds 12h to D711h and calls 646Fh. When that reports the end it sets D703h to FFh, calls draw_bfcd and goes to the next step. Otherwise it calls 6460h.
-strip_advance:
+; 9871h. Moves the text up 16 lines on page 2 and draws the next 12h cells of staff_rows
+; under it. At the end of the list it sets ending_wait to FFh, calls draw_bfcd and goes to
+; the next step.
+staff_row_next:
 	ld (hl),000h
 	ld hl,000a0h
 	ld de,00090h
 	ld bc,09060h
 	ld a,00ah
 	call hmmm
-	ld hl,(0d711h)
+	ld hl,(staff_row_ptr)
 	ld de,00012h
 	add hl,de
-	ld (0d711h),hl
+	ld (staff_row_ptr),hl
 	call cmp_39
-	jr z,strip_advance_skip
-	ld hl,(0d711h)
+	jr z,staff_roll_end
+	ld hl,(staff_row_ptr)
 	jp grid_f0
-strip_advance_skip:
-	ld hl,0d703h
+staff_roll_end:
+	ld hl,ending_wait
 	ld (hl),0ffh
 	call draw_bfcd
-	jp next_step
-; 98A1h. Counts D703h down. Then starts a fade to black from the palette at A01Dh with delay 1, calls stub_f6 and goes to the next step.
-strip_fade_start:
-	ld hl,0d703h
+	jp ending_step_next
+; 98A1h. Counts ending_wait down. Then starts a fade to black from the palette at A01Dh with delay 1, calls stub_f6 and goes to the next step.
+staff_fade:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld c,001h
-	ld hl,bank_0e.scene_pal_strip
+	ld hl,bank_0e.ending_pal_sunset
 	call fade_out_begin
 	call stub_f6
-	jp next_step
-; 98B4h. Steps the fade to black. When fade_mode is 0 it blanks the screen, clears the sprites and page 1, shows page 0, sets scene_pal_strip, calls stage_boxes, clears D706h, D702h and D703h and goes to the next step.
-stage_setup:
+	jp ending_step_next
+; 98B4h. Steps the fade to black. When it is over it clears the pages and sprites, loads the
+; MSX screen on page 1, and clears epilogue_text_id, ending_substep and ending_wait. That
+; makes epilogue_wait_a 256 frames long.
+epilogue_start:
 	ld c,001h
 	call fade_out_step
 	ld a,(fade_mode)
@@ -3308,19 +3330,20 @@ stage_setup:
 	ld (vram_page),a
 	call show_page
 	call screen_on
-	ld hl,bank_0e.scene_pal_strip
+	ld hl,bank_0e.ending_pal_sunset
 	call set_colors
-	call stage_boxes
+	call msx_screen_load
 	xor a
-	ld hl,0d706h
+	ld hl,epilogue_text_id
 	ld (hl),a
-	ld hl,0d702h
+	ld hl,ending_substep
 	ld (hl),a
 	xor a
-	ld (0d703h),a
-	jp next_step
-; 98EAh. Fills two boxes on page 1 (BBh at 50h,30h and 0 at C0h,30h), then calls unpack_bc95 with vram_page set.
-stage_boxes:
+	ld (ending_wait),a
+	jp ending_step_next
+; 98EAh. On page 1, draws a blue box with the MSX logo, as an MSX shows it at power on, and
+; a black box beside it.
+msx_screen_load:
 	ld hl,05030h
 	ld bc,07040h
 	ld a,0bbh
@@ -3337,60 +3360,61 @@ stage_boxes:
 	xor a
 	ld (vram_page),a
 	ret
-; 9910h. Counts D703h down. Reloads it with F0h and goes to the next step.
-wait_f0:
-	ld hl,0d703h
+; 9910h. Counts ending_wait down. Reloads it with F0h and goes to the next step.
+epilogue_wait_a:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),0f0h
-	jp next_step
-; 991Ah. Counts D703h down, then goes to the next step.
-wait_next:
-	ld hl,0d703h
+	jp ending_step_next
+; 991Ah. Counts ending_wait down, then goes to the next step.
+epilogue_wait_b:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
-	jp next_step
-; 9922h. Dispatches on D702h through jt_9928.
-substep_run:
-	ld a,(0d702h)
+	jp ending_step_next
+; 9922h. The last talk, 13h texts. ending_substep picks the step.
+epilogue_run:
+	ld a,(ending_substep)
 	call dispatch_a
 
-jt_9928_start:
-	defw ssub_init
-	defw ssub_wait
-	defw ssub_next
-	defw ssub_reveal
-; 9930h. Calls word_d706 and rows_0d, then adds 1 to D702h.
-ssub_init:
-	call word_d706
+jt_epilogue_start:
+	defw epilogue_text
+	defw epilogue_type
+	defw epilogue_next
+	defw msx_logo_wipe
+; 9930h. Opens the text epilogue_text_id picks.
+epilogue_text:
+	call epilogue_text_word
 	call rows_0d
-; 9936h. Adds 1 to D702h.
-ssub_advance:
-	ld hl,0d702h
+; 9936h. Adds 1 to ending_substep.
+ending_substep_next:
+	ld hl,ending_substep
 	inc (hl)
 	ret
-; 993Bh. Calls 6585h. While text_open is non-zero it returns. Then it sets D703h to C0h and adds 1 to D702h.
-ssub_wait:
+; 993Bh. Types the text. When it is done, waits C0h frames.
+epilogue_type:
 	call text_step_0d
 	ld a,(text_open)
 	or a
 	ret nz
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),0c0h
-	jr ssub_advance
-; 994Ah. Counts D703h down. Then adds 1 to D706h and clears D702h. D706h of 6 calls ssub_clear. At 13h it clears a box, starts a fade to black from the palette at A01Dh and goes to the next step.
-ssub_next:
-	ld hl,0d703h
+	jr ending_substep_next
+; 994Ah. Clears the text box and goes to the next text. Before text 6 the MSX screen comes
+; on (msx_screen_on). After text 12h it starts a fade to black and goes to the next step.
+epilogue_next:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
-	ld hl,0d706h
+	ld hl,epilogue_text_id
 	inc (hl)
 	ld a,(hl)
-	ld hl,0d702h
+	ld hl,ending_substep
 	ld (hl),000h
 	cp 006h
 	push af
-	call z,ssub_clear
+	call z,msx_screen_on
 	ld hl,00898h
 	ld bc,0e828h
 	xor a
@@ -3404,18 +3428,19 @@ ssub_next:
 	xor a
 	ld d,002h
 	call hmmv
-	ld hl,bank_0e.scene_pal_strip
+	ld hl,bank_0e.ending_pal_sunset
 	ld c,001h
 	call fade_out_begin
-	ld hl,0d702h
+	ld hl,ending_substep
 	xor a
 	ld (hl),a
-	jp next_step
-; 998Ah. Sets D702h to 3, clears D717h, fills the box at 40h,30h with BBh on page 0 and jumps to stub_3f.
-ssub_clear:
-	ld hl,0d702h
+	jp ending_step_next
+; 998Ah. The MSX starts: fills the box at (40h, 30h) with blue, plays 3Fh (stub_3f),
+; and runs msx_logo_wipe next.
+msx_screen_on:
+	ld hl,ending_substep
 	ld (hl),003h
-	ld hl,0d717h
+	ld hl,msx_logo_row
 	ld (hl),000h
 	ld hl,04030h
 	ld bc,08060h
@@ -3423,140 +3448,144 @@ ssub_clear:
 	ld d,000h
 	call hmmv
 	jp stub_3f
-; 99A4h. Adds 1 to D717h. Up to 20h it copies one row to 20h,48h (ymmm). After that it copies a 48h by 08h block and clears D702h.
-ssub_reveal:
-	ld hl,0d717h
+; 99A4h. The MSX logo appears one line a frame, 20h lines, and then the line of text under
+; it.
+msx_logo_wipe:
+	ld hl,msx_logo_row
 	inc (hl)
 	ld a,(hl)
 	cp 021h
-	jr nc,ssub_reveal_skip
+	jr nc,msx_logo_done
 	ld hl,05030h
 	add a,l
 	ld l,a
 	ld de,02048h
 	ld a,001h
 	jp ymmm
-ssub_reveal_skip:
+msx_logo_done:
 	ld hl,06070h
 	ld de,06068h
 	ld bc,04808h
 	ld a,001h
 	call hmmm
-	ld hl,0d702h
+	ld hl,ending_substep
 	ld (hl),000h
 	ret
-; 99CEh. Steps the fade to black with delay 1. When fade_mode is 0 it clears page 0, sets D703h to 40h and goes to the next step.
-fade_wait_clear:
+; 99CEh. Steps the fade to black with delay 1. When fade_mode is 0 it clears page 0, sets ending_wait to 40h and goes to the next step.
+epilogue_fade:
 	ld c,001h
 	call fade_out_step
 	ld a,(fade_mode)
 	or a
 	ret nz
 	call clear_page_0
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),040h
-	jp next_step
-; 99E3h. Counts D703h down. Reloads it with 6, clears D706h, draws the glyph list at BCD3h at 7055h through grid_36_bc, calls stub_a4 and goes to the next step.
-text_draw_a:
-	ld hl,0d703h
+	jp ending_step_next
+; 99E3h. After 40h frames draws CAST in colour 7, still black, and starts song A4h
+; (bgm_cast).
+cast_title:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0d706h
+	ld hl,ending_gray
 	ld (hl),000h
-	ld hl,bank_36.grid_bcd3
+	ld hl,bank_36.cast_title_cells
 	ld de,07055h
 	ld bc,00204h
 	call grid_36_bc
-	call next_step
-	jp stub_a4
-; 9A01h. Every 6 frames adds 1 to D706h and sets colour 7 to that grey. At 7 it sets D703h to 80h and goes to the next step.
-gray_up_a:
-	ld hl,0d703h
-gray_up_a_skip:
+	call ending_step_next
+	jp bgm_cast
+; 9A01h. Every 6 frames colour 7 goes one gray lighter, so CAST fades in. At 7 it holds for
+; 80h frames.
+cast_title_in:
+	ld hl,ending_wait
+cast_title_in_wait:
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0d706h
+	ld hl,ending_gray
 	inc (hl)
 	ld a,(hl)
-gray_up_a_skip2:
+cast_title_in_gray:
 	cp 007h
 	push af
-	call z,set_d703_80
+	call z,cast_title_shown
 	pop af
 	jp set_gray_07
-; 9A17h. Stores 80h at D703h and goes to the next step.
-set_d703_80:
-	ld hl,0d703h
+; 9A17h. Stores 80h at ending_wait and goes to the next step.
+cast_title_shown:
+	ld hl,ending_wait
 	ld (hl),080h
-	jp next_step
-; 9A1Fh. Counts D703h down. Reloads it with 6 and goes to the next step.
-delay_6:
-	ld hl,0d703h
+	jp ending_step_next
+; 9A1Fh. Counts ending_wait down. Reloads it with 6 and goes to the next step.
+cast_title_hold:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	jp next_step
-; 9A29h. Every 6 frames subtracts 1 from D706h and sets colour 7 to that grey. At 0 it clears page 1, sets D703h to 40h and goes to the next step.
-gray_down_b:
-	ld hl,0d703h
+	jp ending_step_next
+; 9A29h. CAST fades out the same way. Then it clears page 1.
+cast_title_out:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0d706h
+	ld hl,ending_gray
 	dec (hl)
 	ld a,(hl)
 	or a
-	jr z,gray_down_b_skip
+	jr z,cast_title_gone
 	jp set_gray_07
-gray_down_b_skip:
+cast_title_gone:
 	call clear_pages_10
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),040h
-	jp next_step
-; 9A46h. Counts D703h down. Sets colour 7 to 6706h, clears D71Dh and goes to the next step.
-color7_set:
-	ld hl,0d703h
+	jp ending_step_next
+; 9A46h. Sets colour 7 to the color of the names and clears cast_name_line.
+cast_start:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld de,06706h
 	ld a,007h
 	call set_color
-	ld hl,0d71dh
+	ld hl,cast_name_line
 	ld (hl),000h
-	jp next_step
-; 9A5Bh. Dispatches on D702h through jt_9a61. D706h selects the slide (0 to 0Ch).
-slide_run:
-	ld a,(0d702h)
+	jp ending_step_next
+; 9A5Bh. The cast, 0Dh pictures and names. ending_substep picks the step and cast_id the
+; person.
+cast_run:
+	ld a,(ending_substep)
 	call dispatch_a
 
-jt_9a61_start:
-	defw slide_load
-	defw slide_fade_in
-	defw slide_text_arm
-	defw slide_type
-	defw slide_fade_out
-	defw slide_swap
-	defw last_gray_up
-	defw last_hold
-	defw last_gray_down
-; 9A73h. Adds 1 to D702h and blacks the palette. Loads the picture of slide D706h (slide_pics, or a hmmm copy for slides 0Ah to 0Ch), then starts a fade up to the slide palette with delay 1.
-slide_load:
-	call ssub_advance
+jt_cast_start:
+	defw cast_load
+	defw cast_fade_in
+	defw cast_name_arm
+	defw cast_name_type
+	defw cast_fade_out
+	defw cast_swap
+	defw cast_and_in
+	defw cast_and_hold
+	defw cast_and_out
+; 9A73h. Adds 1 to ending_substep and blacks the palette. Loads the picture cast_id picks (cast_pics, or a hmmm copy for pictures 0Ah to 0Ch), then starts a fade up to the picture palette with delay 1.
+cast_load:
+	call ending_substep_next
 	ld hl,bank_0e.pal_black
 	call set_colors
-	ld a,(0d706h)
+	ld a,(cast_id)
 	cp 00ah
-	jr z,slide_load_skip
+	jr z,cast_load_10
 	cp 00bh
-	jr z,slide_load_skip2
+	jr z,cast_load_11
 	cp 00ch
-	jr z,slide_load_skip3
+	jr z,cast_load_12
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,slide_pics
+	ld hl,cast_pics
 	call add_hl_a
 	ld a,(hl)
 	inc hl
@@ -3565,61 +3594,61 @@ slide_load:
 	ld d,(hl)
 	ld b,000h
 	call portrait_far
-slide_load_loop:
-	ld a,(0d706h)
-	ld hl,slide_palettes
+cast_load_fade:
+	ld a,(cast_id)
+	ld hl,cast_palettes
 	call lookup_word
 	ld c,001h
 	jp fade_in_begin
-slide_load_skip:
+cast_load_10:
 	ld hl,02000h
 	ld de,08840h
 	ld bc,04058h
 	ld a,001h
 	call hmmm
-	jr slide_load_loop
-slide_load_skip2:
+	jr cast_load_fade
+cast_load_11:
 	ld hl,00000h
 	ld de,01010h
 	ld bc,080a8h
 	ld a,001h
 	call hmmm
-	jr slide_load_loop
-slide_load_skip3:
+	jr cast_load_fade
+cast_load_12:
 	ld hl,0a000h
 	ld de,02030h
 	ld bc,05870h
 	ld a,002h
 	call hmmm
-	jr slide_load_loop
-; 9ADCh. Calls tick_0d and steps the fade up to the slide palette with delay 1. When fade_mode is 0 it sets D703h to 20h and adds 1 to D702h.
-slide_fade_in:
+	jr cast_load_fade
+; 9ADCh. Calls tick_0d and steps the fade up to the picture palette with delay 1. When fade_mode is 0 it sets ending_wait to 20h and adds 1 to ending_substep.
+cast_fade_in:
 	call tick_0d
-	ld a,(0d706h)
-	ld de,slide_palettes
+	ld a,(cast_id)
+	ld de,cast_palettes
 	call lookup_de
 	ld c,001h
 	call fade_in_step
 	ld a,(fade_mode)
 	or a
 	ret nz
-	call ssub_advance
-	ld hl,0d703h
+	call ending_substep_next
+	ld hl,ending_wait
 	ld (hl),020h
 	ret
-; 9AFBh. Calls tick_0d and counts D703h down. Then it loads D718h with the text of the slide and D71Bh with its position, and adds 1 to D702h.
-slide_text_arm:
+; 9AFBh. Calls tick_0d and counts ending_wait down. Then it loads cast_name_ptr with the text of the picture and cast_name_y with its position, and adds 1 to ending_substep.
+cast_name_arm:
 	call tick_0d
-	ld hl,0d703h
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
-	ld a,(0d706h)
-	ld hl,slide_text_ptr
+	ld a,(cast_id)
+	ld hl,cast_names
 	call lookup_word
-	ld (0d718h),hl
-	ld hl,slide_text_pos
-	ld a,(0d706h)
+	ld (cast_name_ptr),hl
+	ld hl,cast_name_pos
+	ld a,(cast_id)
 	add a,a
 	ld e,a
 	ld d,000h
@@ -3627,91 +3656,92 @@ slide_text_arm:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
-	ld hl,0d71bh
+	ld hl,cast_name_y
 	ld (hl),e
 	inc l
 	ld (hl),d
-	jp ssub_advance
-; 9B28h. Calls 7B55h. Every 8 frames it prints one more glyph of the slide text with grid_36 and 6482h. The list ends with FFh. Slide 7 prints the list at BE19h a second time. At the end it sets D703h to FFh and adds 1 to D702h.
-slide_type:
+	jp ending_substep_next
+; 9B28h. Every 8 frames prints one more letter of the name. Person 7, FRANK YEAGER, gets a
+; second line, GREY FOX.
+cast_name_type:
 	call tick_0d
-	ld hl,0d703h
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
-	ld hl,0d71bh
+	ld hl,cast_name_y
 	ld e,(hl)
 	inc l
 	ld d,(hl)
-	ld hl,(0d718h)
+	ld hl,(cast_name_ptr)
 	call grid_36
-	ld hl,(0d718h)
+	ld hl,(cast_name_ptr)
 	inc hl
 	inc hl
 	call byte_36
 	cp 0ffh
-	jr z,slide_type_skip
+	jr z,cast_name_line_end
 	inc hl
-	ld (0d718h),hl
-	ld hl,0d71ch
+	ld (cast_name_ptr),hl
+	ld hl,cast_name_x
 	add a,(hl)
 	ld (hl),a
 	ret
-slide_type_skip:
-	ld a,(0d706h)
+cast_name_line_end:
+	ld a,(cast_id)
 	cp 007h
-	jr nz,slide_type_skip2
-	ld hl,0d71dh
+	jr nz,cast_name_end
+	ld hl,cast_name_line
 	inc (hl)
 	ld a,(hl)
 	cp 002h
-	jr nc,slide_type_skip2
-	ld hl,bank_36.glyphs_be19
+	jr nc,cast_name_end
+	ld hl,bank_36.cast_name_grey_fox
 	ld de,03840h
-	ld (0d718h),hl
-	ld hl,0d71bh
+	ld (cast_name_ptr),hl
+	ld hl,cast_name_y
 	ld (hl),e
 	inc l
 	ld (hl),d
 	ret
-slide_type_skip2:
-	ld hl,0d703h
+cast_name_end:
+	ld hl,ending_wait
 	ld (hl),0ffh
-	jp ssub_advance
-; 9B7Ch. Calls tick_0d and counts D703h down. Then adds 1 to D702h, calls slide_next and starts a fade to black from the previous slide palette. D706h of 0Ch or more goes to the next step instead.
-slide_fade_out:
+	jp ending_substep_next
+; 9B7Ch. Calls tick_0d and counts ending_wait down. Then adds 1 to ending_substep, calls cast_next and starts a fade to black from the previous picture palette. cast_id of 0Ch or more goes to the next step instead.
+cast_fade_out:
 	call tick_0d
-	ld hl,0d703h
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld a,(0d706h)
+	ld a,(cast_id)
 	cp 00ch
-	jp nc,last_gray_down_skip4
-	call ssub_advance
-	call slide_next
-	ld a,(0d706h)
+	jp nc,cast_end
+	call ending_substep_next
+	call cast_next
+	ld a,(cast_id)
 	dec a
-	ld hl,slide_palettes
+	ld hl,cast_palettes
 	call lookup_word
 	ld c,001h
 	jp fade_out_begin
-; 9BA3h. Adds 1 to D706h. Slide 0Ah calls draw_a34b and 7B40h. Slide 0Bh calls rows_8098_to with DE of 8000h.
-slide_next:
-	ld hl,0d706h
+; 9BA3h. Adds 1 to cast_id. Picture 0Ah calls draw_a34b and 7B40h. Picture 0Bh calls rows_8098_to with DE of 8000h.
+cast_next:
+	ld hl,cast_id
 	inc (hl)
 	ld a,(hl)
 	cp 00bh
-	jr z,slide_next_skip
+	jr z,cast_next_11
 	cp 00ah
 	ret nz
 	call draw_a34b
 	jp d8_grid_0d
-slide_next_skip:
+cast_next_11:
 	ld de,08000h
 	jp rows_8098_to
-; 9BBBh. Calls tick_0d and steps the fade to black. When fade_mode is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with clr_0d and shows the screen. Slides before 0Ch clear D702h and start over. Slide 0Ch sets colour 7 to 0, clears D717h, draws the glyph list at BCDBh at 7458h and adds 1 to D702h.
-slide_swap:
+; 9BBBh. Calls tick_0d and steps the fade to black. When fade_mode is 0 it blanks the screen, clears page 0, loads pages 0 and 1 with clr_0d and shows the screen. Pictures before 0Ch clear ending_substep and start over. Picture 0Ch sets colour 7 to 0, clears cast_and_gray, draws the glyph list at BCDBh at 7458h and adds 1 to ending_substep.
+cast_swap:
 	call tick_0d
 	ld c,001h
 	call fade_out_step
@@ -3725,77 +3755,80 @@ slide_swap:
 	ld a,001h
 	call clr_0d
 	call screen_on
-	ld a,(0d706h)
+	ld a,(cast_id)
 	cp 00ch
-	jr z,slide_swap_skip
+	jr z,cast_and
 	xor a
-	ld (0d702h),a
+	ld (ending_substep),a
 	ret
-slide_swap_skip:
+; Before Snake: AND, drawn in black.
+cast_and:
 	ld de,00000h
 	ld a,007h
 	call set_color
-	ld hl,0d717h
+	ld hl,cast_and_gray
 	ld (hl),000h
-	ld hl,bank_36.grid_bcdb
+	ld hl,bank_36.cast_and_cells
 	ld de,07458h
 	ld bc,00203h
 	call grid_36_bc
-	jp ssub_advance
-; 9C02h. Every 6 frames adds 1 to D717h and sets colour 7 to that grey. At 7 it calls last_hold_arm.
-last_gray_up:
-	ld hl,0d703h
+	jp ending_substep_next
+; 9C02h. Every 6 frames adds 1 to cast_and_gray and sets colour 7 to that grey. At 7 it calls cast_and_shown.
+cast_and_in:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0d717h
+	ld hl,cast_and_gray
 	inc (hl)
 	ld a,(hl)
 	cp 007h
 	push af
-	call z,last_hold_arm
+	call z,cast_and_shown
 	pop af
 	jp set_gray_07
-; 9C18h. Sets D703h to 80h and adds 1 to D702h.
-last_hold_arm:
-	ld hl,0d703h
+; 9C18h. Sets ending_wait to 80h and adds 1 to ending_substep.
+cast_and_shown:
+	ld hl,ending_wait
 	ld (hl),080h
-	jp ssub_advance
-; 9C20h. Counts D703h down. Reloads it with 6 and adds 1 to D702h.
-last_hold:
-	ld hl,0d703h
+	jp ending_substep_next
+; 9C20h. Counts ending_wait down. Reloads it with 6 and adds 1 to ending_substep.
+cast_and_hold:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	jp ssub_advance
-; 9C2Ah. Every 6 frames subtracts 1 from D717h and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls copy_3c, shows the screen, clears D702h and sets the palette at A06Dh.
-last_gray_down:
-	ld hl,0d703h
+	jp ending_substep_next
+; 9C2Ah. Every 6 frames subtracts 1 from cast_and_gray and sets colour 7 to that grey. At 0 it blanks the screen, clears page 1, calls copy_3c, shows the screen, clears ending_substep and sets the palette at A06Dh.
+cast_and_out:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	ld (hl),006h
-	ld hl,0d717h
+	ld hl,cast_and_gray
 	dec (hl)
 	ld a,(hl)
 	or a
-last_gray_down_skip:
-	jr z,last_gray_down_skip2
+cast_and_out_test:
+	jr z,cast_and_gone
 	jp set_gray_07
-last_gray_down_skip2:
+cast_and_gone:
 	call screen_off
 	call clear_pages_10
 	call copy_3c
 	call screen_on
 	call vdp_wait
-	ld hl,0d702h
+	ld hl,ending_substep
 	ld (hl),000h
-	ld hl,bank_0e.slide_pal_last
-last_gray_down_skip3:
+	ld hl,bank_0e.cast_pal_last
+cast_and_pal:
 	jp set_colors
-last_gray_down_skip4:
-	jp next_step
-; 9C59h. Thirteen 3-byte records indexed by D706h: A, E, D for portrait_far (B is 0).
-slide_pics:
+cast_end:
+	jp ending_step_next
+; 9C59h. Cast, 3-byte records by cast_id: A, E, D for portrait_far (B is 0). 0 Campbell, 1
+; Holly, 2 Kesler, 3 Madnar, 4 Norden, 5 Miller, 6 Kio Marv, 7 Grey Fox, 8 Natasha, 9 Big
+; Boss. 0Ah the Hind D, 0Bh Metal Gear D and 0Ch Snake are pictures cast_load copies itself.
+cast_pics:
 	defb 001h,020h,010h
 	defb 004h,080h,0d0h
 	defb 005h,020h,0d0h
@@ -3809,45 +3842,45 @@ slide_pics:
 	defb 000h,000h,000h
 	defb 000h,000h,000h
 	defb 000h,000h,000h
-; 9C80h. Thirteen words indexed by D706h: the glyph list slide_type prints (bank 36h).
-slide_text_ptr:
-	defw bank_36.glyphs_bd62,bank_36.glyphs_bd44,bank_36.glyphs_be5e,bank_36.glyphs_be2e,bank_36.glyphs_bd14,bank_36.glyphs_bdaa,bank_36.glyphs_bce1,bank_36.glyphs_bdf8,bank_36.glyphs_bdce,bank_36.glyphs_bd95,bank_36.glyphs_bd35,bank_36.glyphs_bcf6,bank_36.glyphs_be82
-; 9C9Ah. Thirteen words indexed by D706h: the VRAM position where slide_type starts printing.
-slide_text_pos:
+; 9C80h. Thirteen words indexed by cast_id: the glyph list cast_name_type prints (bank 36h).
+cast_names:
+	defw bank_36.cast_name_campbell,bank_36.cast_name_holly,bank_36.cast_name_kesler,bank_36.cast_name_madnar,bank_36.cast_name_norden,bank_36.cast_name_miller,bank_36.cast_name_marv,bank_36.cast_name_yeager,bank_36.cast_name_natasha,bank_36.cast_name_big_boss,bank_36.cast_name_hind_d,bank_36.cast_name_metal_gear,bank_36.cast_name_snake
+; 9C9Ah. Thirteen words indexed by cast_id: the VRAM position where cast_name_type starts printing.
+cast_name_pos:
 	defw 03840h,070a0h,06040h,038a0h,068b0h,03840h,08840h,03820h,050b0h,038a0h,05888h,09088h,08880h
-; 9CB4h. Thirteen words indexed by D706h: the palette that slide_load fades in (bank 0Eh at A000h).
-slide_palettes:
-	defw bank_0e.slide_pal, bank_0e.slide_pal_1, bank_0e.slide_pal, bank_0e.slide_pal
-	defw bank_0e.slide_pal, bank_0e.slide_pal, bank_0e.slide_pal_6, bank_0e.slide_pal
-	defw bank_0e.slide_pal_8, bank_0e.slide_pal, bank_0e.slide_pal, bank_0e.slide_pal_11
-	defw bank_0e.slide_pal_last
-; 9CCEh. C is 2. Starts a fade to white from slide_pal_last, calls stub_f6 and goes to the next step.
-white_start:
+; 9CB4h. Thirteen words indexed by cast_id: the palette that cast_load fades in (bank 0Eh at A000h).
+cast_palettes:
+	defw bank_0e.cast_pal, bank_0e.cast_pal_1, bank_0e.cast_pal, bank_0e.cast_pal
+	defw bank_0e.cast_pal, bank_0e.cast_pal, bank_0e.cast_pal_6, bank_0e.cast_pal
+	defw bank_0e.cast_pal_8, bank_0e.cast_pal, bank_0e.cast_pal, bank_0e.cast_pal_11
+	defw bank_0e.cast_pal_last
+; 9CCEh. C is 2. Starts a fade to white from cast_pal_last, calls stub_f6 and goes to the next step.
+ending_white_start:
 	ld c,002h
-	ld hl,bank_0e.slide_pal_last
+	ld hl,bank_0e.cast_pal_last
 	call fade_white_begin
 	call stub_f6
-	jp next_step
-; 9CDCh. C is 2. Steps the fade to white. While fade_mode is set it returns. Then it sets D703h to FFh and goes to the next step.
-white_wait:
+	jp ending_step_next
+; 9CDCh. C is 2. Steps the fade to white. While fade_mode is set it returns. Then it sets ending_wait to FFh and goes to the next step.
+ending_white_wait:
 	ld c,002h
 	call fade_white_step
 	ld a,(fade_mode)
 	or a
 	ret nz
-	ld hl,0d703h
+	ld hl,ending_wait
 	ld (hl),0ffh
-	jp next_step
-; 9CEEh. Counts D703h down. At 0 it clears game_mode, seq_id, ending_on and D700h, which returns the game to mode 0.
-scene_end:
-	ld hl,0d703h
+	jp ending_step_next
+; 9CEEh. Counts ending_wait down. At 0 it clears game_mode, seq_id, ending_on and ending_block, which returns the game to mode 0.
+ending_end:
+	ld hl,ending_wait
 	dec (hl)
 	ret nz
 	xor a
 	ld (game_mode),a
 	ld (seq_id),a
 	ld (ending_on),a
-	ld (0d700h),a
+	ld (ending_block),a
 	ret
 ; 9D01h. Saves BC, DE and AF, calls list_0d, restores them and jumps to 7B4D.
 portrait_far:
@@ -3859,71 +3892,73 @@ portrait_far:
 	pop de
 	pop bc
 	jp arm_0d
-; 9D0Dh. Calls blink_tile_a, blink_tile_b and blink_tile_c, then falls into blink_tile_d.
-blink_tiles:
-	call blink_tile_a
-	call blink_tile_b
-	call blink_tile_c
-	jr blink_tile_d
-; 9D18h. For D706h from 10h to 5Fh, draws tile 55h or 56h at A0,A1 (bit 3 of D705h picks it) with grid_hmmm2_page_80.
-blink_tile_a:
-	ld a,(0d706h)
+; 9D0Dh. Calls heli_light_a, heli_light_b and heli_light_c, then falls into heli_light_d.
+heli_lights:
+	call heli_light_a
+	call heli_light_b
+	call heli_light_c
+	jr heli_light_d
+; 9D18h. The lights of the helicopter. Each one is drawn as one of two cells, by bit 3 of
+; ending_count, while ending_scroll has it inside the picture. This one is 55h or 56h at
+; A0,A1.
+heli_light_a:
+	ld a,(ending_scroll)
 	cp 010h
 	ret c
 	cp 060h
 	ret nc
-	ld a,(0d705h)
+	ld a,(ending_count)
 	rra
 	rra
 	rra
 	rra
 	ld a,055h
-	jr nc,blink_tile_a_skip
+	jr nc,heli_light_a_draw
 	inc a
-blink_tile_a_skip:
-	ld hl,0d70dh
+heli_light_a_draw:
+	ld hl,heli_light_cells
 	ld (hl),a
 	ld de,0a0a1h
 	ld bc,00101h
 	jp grid_hmmm2_page_80
-; 9D3Ah. For D706h from 38h to 87h, draws tile 5Ch or 5Fh at 48,C9 with grid_hmmm2_page_80.
-blink_tile_b:
-	ld a,(0d706h)
+; 9D3Ah. For ending_scroll from 38h to 87h, draws tile 5Ch or 5Fh at 48,C9 with grid_hmmm2_page_80.
+heli_light_b:
+	ld a,(ending_scroll)
 	cp 038h
 	ret c
 	cp 088h
 	ret nc
-	ld a,(0d705h)
+	ld a,(ending_count)
 	rra
 	rra
 	rra
 	rra
 	ld a,05ch
-	jr c,blink_tile_b_skip
+	jr c,heli_light_b_draw
 	ld a,05fh
-blink_tile_b_skip:
-	ld hl,0d70dh
+heli_light_b_draw:
+	ld hl,heli_light_cells
 	ld (hl),a
 	ld de,048c9h
 	ld bc,00101h
 	jp grid_hmmm2_page_80
-; 9D5Dh. For D706h from 38h to 87h, draws the tile pair 5D,5E or 60,61 at A8,C9 (1 by 2) with grid_hmmm2_page_80.
-blink_tile_c:
-	ld a,(0d706h)
+; 9D5Dh. For ending_scroll from 38h to 87h, draws the tile pair 5D,5E or 60,61 at A8,C9 (1 by 2) with grid_hmmm2_page_80.
+heli_light_c:
+	ld a,(ending_scroll)
 	cp 038h
 	ret c
 	cp 088h
 	ret nc
-	ld a,(0d705h)
+	ld a,(ending_count)
 	rra
 	rra
 	rra
 	rra
 	ld de,05d5eh
-	jr c,blink_tile_c_skip
+	jr c,heli_light_c_draw
 	ld de,06061h
-blink_tile_c_skip:
-	ld hl,0d70dh
+heli_light_c_draw:
+	ld hl,heli_light_cells
 	ld (hl),d
 	inc hl
 	ld (hl),e
@@ -3931,23 +3966,23 @@ blink_tile_c_skip:
 	ld de,0a8c9h
 	ld bc,00102h
 	jp grid_hmmm2_page_80
-; 9D85h. For D706h from 40h to 8Fh, draws tile 57h or 58h at 58,D1 with grid_hmmm2_page_80.
-blink_tile_d:
-	ld a,(0d706h)
+; 9D85h. For ending_scroll from 40h to 8Fh, draws tile 57h or 58h at 58,D1 with grid_hmmm2_page_80.
+heli_light_d:
+	ld a,(ending_scroll)
 	cp 040h
 	ret c
 	cp 090h
 	ret nc
-	ld a,(0d705h)
+	ld a,(ending_count)
 	rra
 	rra
 	rra
 	rra
 	ld a,057h
-	jr nc,blink_tile_d_skip
+	jr nc,heli_light_d_draw
 	inc a
-blink_tile_d_skip:
-	ld hl,0d70dh
+heli_light_d_draw:
+	ld hl,heli_light_cells
 	ld (hl),a
 	ld de,058d1h
 	ld bc,00101h
@@ -3958,7 +3993,7 @@ particles_tick:
 	call particles_move
 	call particles_put
 	ret
-; 9DB1h. Walks the 16 slots of 16h bytes at CB00h and calls particle_move for each one that is in use.
+; 9DB1h. Moves the 22 slots of 10h bytes at CB00h that are in use.
 particles_move:
 	ld ix,player_state
 	ld b,016h
@@ -4020,21 +4055,21 @@ particles_put_skip:
 	ld a,00fh
 	ld bc,0015fh
 	jp fill_with
-; 9E2Ah. E is the byte at +2 plus D706h. D is the byte at +4. C is the pattern at +9. Puts the sprite at HL.
+; 9E2Ah. E is the byte at +2 plus ending_scroll. D is the byte at +4. C is the pattern at +9. Puts the sprite at HL.
 particle_put:
 	ld e,(ix+002h)
-	ld a,(0d706h)
+	ld a,(ending_scroll)
 	add a,e
 	ld e,a
 	ld d,(ix+004h)
 	ld c,(ix+009h)
 	jp put_sprite
-; 9E3Bh. Adds 1 to D70Ch (mod 8). Finds a free slot among 16h at CB00h, initialises it with particle_init and copies the template D70Ch into it.
+; 9E3Bh. Adds 1 to particle_kind (mod 8). Finds a free slot among the 22 at CB00h, initialises it with particle_init and copies the template particle_kind into it.
 particle_spawn:
-	ld a,(0d70ch)
+	ld a,(particle_kind)
 	inc a
 	and 007h
-	ld (0d70ch),a
+	ld (particle_kind),a
 	ld ix,player_state
 	ld b,016h
 particle_spawn_loop:
@@ -4048,7 +4083,7 @@ particle_spawn_loop:
 particle_spawn_skip:
 	call particle_init
 	jr particle_template
-; 9E5Dh. Marks the slot in use. Clears +1 and +3, sets +2 to 90h and +4 to 30h plus 8 times the low bits of D705h.
+; 9E5Dh. Marks the slot in use. Clears +1 and +3, sets +2 to 90h and +4 to 30h plus 8 times the low bits of ending_count.
 particle_init:
 	xor a
 	ld (ix+001h),a
@@ -4056,7 +4091,7 @@ particle_init:
 	inc a
 	ld (ix+000h),a
 	ld (ix+002h),090h
-	ld a,(0d705h)
+	ld a,(ending_count)
 	rla
 	rla
 	rla
@@ -4064,9 +4099,9 @@ particle_init:
 	add a,030h
 	ld (ix+004h),a
 	ret
-; 9E7Ah. Copies the 5-byte template D70Ch of particle_templates into +5 to +9 of the slot.
+; 9E7Ah. Copies the 5-byte template particle_kind of particle_templates into +5 to +9 of the slot.
 particle_template:
-	ld a,(0d70ch)
+	ld a,(particle_kind)
 	ld b,a
 	add a,a
 	add a,a
@@ -4098,19 +4133,20 @@ particle_templates:
 	defb 000h,0ffh,000h,0f8h,04ch
 	defb 000h,0fdh,000h,008h,044h
 	defb 000h,0fch,000h,0fch,048h
-; 9EC8h. Puts the 10 sprites of sprlist_a or sprlist_b (tick bit 1 picks) at DC00h with put_edc and fills A0h bytes at DA00h with 0Fh.
-put_sprites_10:
+; 9EC8h. The two rotors: ten sprites from rotor_sprites_a or rotor_sprites_b, by bit 1 of
+; tick. Fills their colors with 0Fh.
+rotor_put:
 	ld hl,sprite_attr
-	ld (0d707h),hl
+	ld (rotor_attr_ptr),hl
 	ld a,(tick)
 	rra
 	rra
-	ld hl,sprlist_a
-	jr c,put_sprites_10_skip
-	ld hl,sprlist_b
-put_sprites_10_skip:
+	ld hl,rotor_sprites_a
+	jr c,rotor_put_list
+	ld hl,rotor_sprites_b
+rotor_put_list:
 	ld b,00ah
-put_sprites_10_loop:
+rotor_put_loop:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -4119,27 +4155,27 @@ put_sprites_10_loop:
 	inc hl
 	push bc
 	push hl
-	ld hl,(0d707h)
+	ld hl,(rotor_attr_ptr)
 	call put_sprite
-	ld (0d707h),hl
+	ld (rotor_attr_ptr),hl
 	pop hl
 	pop bc
-	djnz put_sprites_10_loop
+	djnz rotor_put_loop
 	ld hl,sprite_color
 	ld a,00fh
 	ld bc,0009fh
 	jp fill_with
-; 9EFDh. Calls clear_attr_da00. Puts a pair of sprites at X D709h, Y 68h with pattern 50h or 58h (tick bit 1 picks).
-put_pair_move:
+; 9EFDh. The small helicopter flying left. Patterns 50h and 58h alternate by bit 1 of tick.
+far_heli_put:
 	call clear_attr_da00
 	ld a,(tick)
 	rra
 	rra
 	ld c,050h
-	jr c,put_pair_move_skip
+	jr c,far_heli_put_go
 	ld c,058h
-put_pair_move_skip:
-	ld a,(0d709h)
+far_heli_put_go:
+	ld a,(far_heli_x)
 	ld d,a
 	ld e,068h
 	ld hl,sprite_attr
@@ -4156,13 +4192,13 @@ clear_attr_da00:
 	ld a,00fh
 	ld bc,0001fh
 	jp fill_with
-; 9F29h. Calls clear_attr_da00 and walk_pattern. Puts a sprite at X D709h, Y 68h with pattern C, then one 10h to the right with pattern C plus 4 (0 once that reaches 80h).
-put_pair_walk:
+; 9F29h. Calls clear_attr_da00 and far_heli_pattern. Puts a sprite at X far_heli_x, Y 68h with pattern C, then one 10h to the right with pattern C plus 4 (0 once that reaches 80h).
+far_heli_put_turn:
 	call clear_attr_da00
-	call walk_pattern
-	ld a,(0d709h)
+	call far_heli_pattern
+	ld a,(far_heli_x)
 	ld d,a
-put_pair_walk_skip:
+far_heli_put_turn_y:
 	ld e,068h
 	ld hl,sprite_attr
 	call put_sprite
@@ -4170,22 +4206,23 @@ put_pair_walk_skip:
 	add a,004h
 	ld c,a
 	cp 080h
-	jr c,put_pair_walk_skip2
+	jr c,far_heli_put_turn_b
 	ld c,000h
-put_pair_walk_skip2:
+far_heli_put_turn_b:
 	ld a,d
 	add a,010h
 	ld d,a
 	jp put_sprite
-; 9F4Ch. Puts a pair of sprites at 70h,87h with pattern 98h or A0h (tick bit 1 picks) and fills 20h bytes at DA20h with 7.
-put_pair_static:
+; 9F4Ch. Two sprites on the sea below the sun, at 70h,87h. Patterns 98h and A0h alternate by
+; bit 1 of tick, in colour 7.
+sea_glint_put:
 	ld a,(tick)
 	rra
 	rra
 	ld c,098h
-	jr c,put_pair_static_skip
+	jr c,sea_glint_put_go
 	ld c,0a0h
-put_pair_static_skip:
+sea_glint_put_go:
 	ld hl,sprite_attr+8
 	ld de,07087h
 	call put_pair
@@ -4193,11 +4230,11 @@ put_pair_static_skip:
 	ld a,007h
 	ld bc,0001fh
 	jp fill_with
-; 9F6Bh. C is the walk pattern for D70Ah: 60h plus 8 per frame for frames 0 to 3, then 80h plus 4 per frame.
-walk_pattern:
-	ld a,(0d70ah)
+; 9F6Bh. C is the walk pattern for far_heli_frame: 60h plus 8 per frame for frames 0 to 3, then 80h plus 4 per frame.
+far_heli_pattern:
+	ld a,(far_heli_frame)
 	cp 004h
-	jr nc,walk_pattern_skip
+	jr nc,far_heli_pattern_small
 	rla
 	rla
 	rla
@@ -4205,7 +4242,7 @@ walk_pattern:
 	add a,060h
 	ld c,a
 	ret
-walk_pattern_skip:
+far_heli_pattern_small:
 	sub 004h
 	rla
 	rla
@@ -4213,8 +4250,8 @@ walk_pattern_skip:
 	add a,080h
 	ld c,a
 	ret
-; 9F85h. Ten sprites of 3 bytes: Y, X, pattern. put_sprites_10 uses this list when tick bit 1 is set.
-sprlist_a:
+; 9F85h. Ten sprites of 3 bytes: Y, X, pattern. rotor_put uses this list when tick bit 1 is set.
+rotor_sprites_a:
 	defb 098h,040h,004h
 	defb 098h,050h,004h
 	defb 098h,060h,008h
@@ -4225,8 +4262,8 @@ sprlist_a:
 	defb 098h,0b0h,004h
 	defb 0a8h,0a0h,030h
 	defb 0b8h,0a0h,034h
-; 9FA3h. Ten sprites of 3 bytes: Y, X, pattern. put_sprites_10 uses this list when tick bit 1 is clear.
-sprlist_b:
+; 9FA3h. Ten sprites of 3 bytes: Y, X, pattern. rotor_put uses this list when tick bit 1 is clear.
+rotor_sprites_b:
 	defb 098h,040h,01ch
 	defb 098h,050h,004h
 	defb 098h,060h,020h
@@ -4238,7 +4275,7 @@ sprlist_b:
 	defb 0e0h,0e0h,000h
 	defb 0e0h,0e0h,000h
 ; 9FC1h. Palette of 16 records (index, R<<4|B, G) and an FFh end. The fade out at the start of the scene starts from it.
-scene_pal_a:
+ending_pal_play:
 	defb 000h,000h,000h
 	defb 001h,001h,001h
 	defb 002h,033h,003h
@@ -4258,7 +4295,7 @@ scene_pal_a:
 	defb 0ffh
 ; 9FF2h. Palette (index, R<<4|B, G records). It runs on into bank 0Eh at A000h,
 ; whose first 1Dh bytes finish it. The scene loads it after the first hold.
-scene_pal_b:
+ending_pal_heli:
 	defb 001h,000h,001h
 	defb 002h,001h,002h
 	defb 003h,001h,003h

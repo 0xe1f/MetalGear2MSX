@@ -42,9 +42,9 @@ slots_800c:
 	defw 081cch
 	defw 081d3h
 	defw 081d7h
-; 8042h. Five words. 8042h is the table word_d706 indexes by D706h; 8044h and 804Ah are texts and 8046h and 8048h are tables of words.
+; 8042h. Five words. 8042h is the table epilogue_text_word indexes by ending_scroll; 8044h and 804Ah are the tile lists of the weapon and equipment menus, and 8046h and 8048h are tables of words.
 slots_8042:
-	defw table_b487
+	defw epilogue_texts
 	defw lmmm_b4ad
 	defw table_b4d9
 	defw table_b4fe
@@ -3242,8 +3242,8 @@ word_b47f:
 word_b483:
 	text "へいし" ; Soldier.
 	defb 0ffh                       ; end
-; B487h. 19 words, each a text or script in this pair.
-table_b487:
+; B487h. The 13h texts of the last talk, by epilogue_text_id.
+epilogue_texts:
 	defw text_9d2c
 	defw text_9d57
 	defw text_9d6c

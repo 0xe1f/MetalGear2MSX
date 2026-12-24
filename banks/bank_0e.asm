@@ -1,7 +1,7 @@
 ; Bank 0E at A000h. page_a000_0e maps this window.
 ; Palettes for the ending in bank 0D, which is mapped at 8000h with this bank.
 ; set_colors records: index, R<<4|B, G, and FFh ends each list.
-; The first bytes are the end of bank_0d.scene_pal_b.
+; The first bytes are the end of bank_0d.ending_pal_heli.
 	defb 004h
 	defb 006h,030h,002h
 	defb 007h,077h,007h
@@ -13,8 +13,8 @@
 	defb 00eh,022h,002h
 	defb 00fh,000h,000h
 	defb 0ffh
-; A01Dh. The palette of the strip_frame steps in bank 0D.
-scene_pal_strip:
+; A01Dh. The palette of the staff_roll steps in bank 0D.
+ending_pal_sunset:
 	defb 001h,040h,002h
 	defb 002h,050h,002h
 	defb 003h,060h,002h
@@ -28,7 +28,7 @@ scene_pal_strip:
 	defb 00bh,007h,000h
 	defb 0ffh
 ; A03Fh. Slide 0Bh.
-slide_pal_11:
+cast_pal_11:
 	defb 000h,000h,000h
 	defb 001h,011h,001h
 	defb 002h,023h,002h
@@ -46,7 +46,7 @@ slide_pal_11:
 	defb 00eh,012h,001h
 	defb 0ffh
 ; A06Dh. Slide 0Ch, and the fade to white after it.
-slide_pal_last:
+cast_pal_last:
 	defb 000h,000h,000h
 	defb 001h,077h,007h
 	defb 002h,012h,001h
@@ -64,8 +64,8 @@ slide_pal_last:
 	defb 00eh,055h,005h
 	defb 00fh,000h,000h
 	defb 0ffh
-; A09Eh. Most of the thirteen slides (slide_palettes in bank 0D).
-slide_pal:
+; A09Eh. Most of the thirteen slides (cast_palettes in bank 0D).
+cast_pal:
 	defb 000h,000h,000h
 	defb 001h,023h,002h
 	defb 002h,034h,003h
@@ -83,7 +83,7 @@ slide_pal:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; A0CCh. Slide 1.
-slide_pal_1:
+cast_pal_1:
 	defb 000h,000h,000h
 	defb 001h,023h,002h
 	defb 002h,034h,003h
@@ -101,7 +101,7 @@ slide_pal_1:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; A0FAh. Slide 6.
-slide_pal_6:
+cast_pal_6:
 	defb 000h,000h,000h
 	defb 001h,023h,002h
 	defb 002h,023h,002h
@@ -119,7 +119,7 @@ slide_pal_6:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; A128h. Slide 8.
-slide_pal_8:
+cast_pal_8:
 	defb 000h,000h,000h
 	defb 001h,023h,002h
 	defb 002h,034h,003h
@@ -136,7 +136,7 @@ slide_pal_8:
 	defb 00eh,012h,001h
 	defb 00fh,000h,000h
 	defb 0ffh
-; A156h. Every color black. slide_load sets it before each slide.
+; A156h. Every color black. cast_load sets it before each slide.
 pal_black:
 	defb 000h,000h,000h
 	defb 001h,000h,000h

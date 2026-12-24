@@ -800,12 +800,12 @@ word_38:
 	call page_a000_38
 	call lookup_word
 	jp after_123_a000_0a
-; 64A5h.. Page pair 32. D706h selects a word from the list at 8042h. Return through pair 0D.
-word_d706:
+; 64A5h.. Page pair 32. epilogue_text_id selects a word from the list at 8042h. Return through pair 0D.
+epilogue_text_word:
 	call page_pair_32
 	ld hl,bank_32_33.slots_8042
 	call lookup_word_skip
-	ld a,(0d706h)
+	ld a,(epilogue_text_id)
 	call lookup_word
 	jp after_123_pair_0d
 ; 64B7h.. Page pair 32, draw the list at HL, and return through bank 0A.
@@ -2118,12 +2118,12 @@ stub_9f:
 stub_a2:
 	ld a,0a2h
 	jr stub_jp3
-; 6BC0h. A is A3h.
-stub_a3:
+; 6BC0h. Song A3h. The ending, from the sunset to the end of the staff roll.
+bgm_staff_roll:
 	ld a,0a3h
 	jr stub_jp3
-; 6BC4h. A is A4h.
-stub_a4:
+; 6BC4h. Song A4h. The ending, from the CAST title on.
+bgm_cast:
 	ld a,0a4h
 	jr stub_jp3
 ; 6BC8h. Song A5h. ca6_0 plays it when mode 6 opens the continue menu.
@@ -2408,8 +2408,8 @@ stub_8a:
 stub_64:
 	ld a,064h
 	jr stub_jp4
-; 6CB2h. A is 98h.
-stub_98:
+; 6CB2h. Song 98h. The ending, from the last 180 black frames until the big helicopter leaves.
+bgm_ending_heli:
 	ld a,098h
 	jr stub_jp4
 ; 6CB6h. A is 65h.
@@ -3648,7 +3648,7 @@ try40:
 	call list_a0
 	jp mode_next
 ; 7490h. F2 passes B = 2 and F3 passes B = 3. can_go_far carry clear returns.
-; CA58h set returns. Otherwise clear D701h and store B at seq_id.
+; CA58h set returns. Otherwise clear menu_open and store B at seq_id.
 fn23:
 	call can_go_far
 	ret nc
@@ -3656,7 +3656,7 @@ fn23:
 	or a
 	ret nz
 	xor a
-	ld (0d701h),a
+	ld (menu_open),a
 	ld a,b
 	jp seq_a
 ; 74A1h. F4. b3_arrival set returns. can_go_far carry clear returns. E1E8h of 0
@@ -3713,21 +3713,21 @@ b01:
 	xor a
 	ld (edge_id),a
 	jp seq_clr
-; 74F7h. B is 2. call_weapon_menu_open, then the list draw. D706h of 0 returns.
+; 74F7h. B is 2. call_weapon_menu_open, then the list draw. menu_done of 0 returns.
 ; Otherwise clear seq_id.
 b02:
 	call call_weapon_menu_open
 	call try40
-	ld a,(0d706h)
+	ld a,(menu_done)
 	or a
 	ret z
 	jp seq_clr
-; 7505h. B is 3. call_equip_menu_open, then the list draw. D706h of 0 returns.
+; 7505h. B is 3. call_equip_menu_open, then the list draw. menu_done of 0 returns.
 ; equipped_item of 2 stores 0Ch at seq_id. Any other id clears seq_id.
 b03:
 	call call_equip_menu_open
 	call try40
-	ld a,(0d706h)
+	ld a,(menu_done)
 	or a
 	ret z
 	ld a,(equipped_item)
@@ -4005,13 +4005,13 @@ clear_y40:
 	call bank_06.rows_fe
 	call page_123
 	jp glyphs_y40
-; 7726h. game_mode is 7. Page pair 0D, flip the sprite tables, call bank_0d.scene_tick, and
+; 7726h. game_mode is 7. Page pair 0D, flip the sprite tables, call bank_0d.ending_tick, and
 ; upload the sprites. ending_on set returns. Otherwise A is 1 through the C340h
 ; stub, bit 6 of CA02h is cleared, and game_mode and seq_id are cleared.
 ca7:
 	call page_pair_0d
 	call flip_sat
-	call bank_0d.scene_tick
+	call bank_0d.ending_tick
 	call upload_sprites
 	call page_123
 	ld a,(ending_on)
@@ -6697,16 +6697,16 @@ gfx_keep:
 	call lookup_word
 word_ret:
 	jp page_123
-; 8813h. A is the byte at D708h. Return the word at A6AFh + 2*(A-1)
+; 8813h. A is the byte at menu_id. Return the word at A6AFh + 2*(A-1)
 ; through bank 0A.
-word_d708:
-	ld a,(0d708h)
+weapon_icon_word:
+	ld a,(menu_id)
 	ld hl,bank_38.words_a6af
 	jr word_dec
-; 881Bh. A is the byte at D708h. A clear frozen latch uses the list at A6CBh.
+; 881Bh. A is the byte at menu_id. A clear frozen latch uses the list at A6CBh.
 ; A frozen ration uses icon 24h, the (90h, A0h) tile. Then the same bank-0A return.
-word_a6cb:
-	ld a,(0d708h)
+equip_icon_word:
+	ld a,(menu_id)
 	ld hl,frozen
 	bit 0,(hl)
 	ld hl,bank_38.words_a6af+28
@@ -15597,25 +15597,25 @@ slot_hl:
 note_held:
 	call note_id
 	jr note_act
-; BE10h. seq_id 0 uses equipped_weapon. Otherwise D704h. Pass A-1 with DE = E088h.
+; BE10h. seq_id 0 uses equipped_weapon. Otherwise menu_item. Pass A-1 with DE = E088h.
 note_id:
 	ld a,(seq_id)
 	or a
 	ld a,(equipped_weapon)
 	jr z,note_heldid
-	ld a,(0d704h)
+	ld a,(menu_item)
 note_heldid:
 	dec a
 	ld de,0e088h
 	jr note_de
-; BE22h. seq_id 0 uses equipped_item. Otherwise D704h. A ration becomes
+; BE22h. seq_id 0 uses equipped_item. Otherwise menu_item. A ration becomes
 ; that id plus 0Dh, with DE = E0B8h.
 note_act:
 	ld a,(seq_id)
 	or a
 	ld a,(equipped_item)
 	jr z,note_actid
-	ld a,(0d704h)
+	ld a,(menu_item)
 note_actid:
 	cp equip_ration1
 	ret c
