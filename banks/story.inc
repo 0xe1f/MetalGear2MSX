@@ -171,7 +171,7 @@ story_roof_door_sealed:      equ 09eh        ; Starts set. hollow_wall_open clea
 story_told_mines:            equ 09fh        ; Script 03h done. Nothing tests it.
 story_heli_beaten:           equ 0a0h        ; Its end sets it. Nothing tests it.
 story_freq_campbell_24:      equ 0a1h        ; Campbell was reached on 140.24. codec_slots 0 is 24h from then on.
-story_freq_norden_99:        equ 0a2h        ; Script 1Eh done: Carrie. codec_slots 1 becomes 99h.
+story_freq_miller_99:        equ 0a2h        ; Script 1Eh done: Carrie. Miller moves to 140.99. That script never runs (docs/UNUSED.md).
 story_freq_holly_76:         equ 0a3h        ; Scene 6 has run: codec_slots 3 is 76h.
 story_freq_campbell_66:      equ 0a4h        ; Script 0Fh done: codec_slots 0 is 66h.
 story_freq_24_ahead:         equ 0a5h        ; Starts set. Cleared with freq_campbell_24.

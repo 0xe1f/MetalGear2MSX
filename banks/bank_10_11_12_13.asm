@@ -3647,6 +3647,7 @@ song_28:
 	defb 030h,090h
 	defw song_28_psg_c,song_28_scc_1
 ; 680Dh. Song 29h header: type 30h (PSG C and SCC 1), priority 90h, then one stream pointer per channel.
+; The knocks of song 28h with other counts: 6,1, 6,4, 7,5, 6,2, 6,4, which is 1 4 0 2 4.
 song_29:
 	defb 030h,090h
 	defw song_29_psg_c,song_29_scc_1

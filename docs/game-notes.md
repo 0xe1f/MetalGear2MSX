@@ -204,7 +204,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `brooch_wait` (`CA8Ah`) down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `snake_sits` stores 4 at `op_id`.
 - `natasha_sits_keep` copies the 10h square at (68h, 37h), and `holly_scene_leaves` stores 3 at `follower_c`'s `dir`.
-- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
+- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `codec_find_answer` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
 - `lift_sign_draw` copies the 1 by 4 grid, and `ground_explosion` walks the eight explosions at `explosions` (`DF80h`).
 - `ground_pin` walks the four pins at `pins` (`D7C0h`), and `bag_follow` returns when `phase` is set.
@@ -812,7 +812,7 @@ Screen `10h` has a pit with a grinder on the left. While Snake is in the lower p
 
 ## Codec calls
 
-Captured on pager `01h`, screen `00h`, with `bgm_facility` playing. `seq_id` 4 is the codec. Left and right step `freq_frac` as BCD. Up or down transmits: `codec_send` grows the bar and jumps to `rows_09`, which boxes `text_8018` ("This is Solid Snake. Please respond..."). Step 6 waits for the box, and step 7 counts `codec_wait` from `30h` down to `clr_9c`.
+Captured on pager `01h`, screen `00h`, with `bgm_facility` playing. `seq_id` 4 is the codec. Left and right step `freq_frac` as BCD. Up or down transmits: `codec_send` grows the bar and jumps to `snake_call_box_09`, which boxes `text_8018` ("This is Solid Snake. Please respond..."). Step 6 waits for the box, and step 7 counts `codec_wait` from `30h` down to `codec_find_answer`.
 
 `codec_step` runs 0, 5, 6, 7, 8, 9, `0Bh`, 4 for a call Snake makes and 0, 2, `0Ch`, 2, 9, `0Bh`, 4 for one that comes in:
 
@@ -832,6 +832,23 @@ Captured on pager `01h`, screen `00h`, with `bgm_facility` playing. `seq_id` 4 i
 | `0Bh` | `codec_talk_end` | Waits for a key |
 | `0Ch` | `codec_meter_climb` | The meter climbs before a caller speaks |
 
+Who is where (`codec_slots`). An incoming call sets the dial to the caller's entry:
+
+| Slot | Who | Frequency | Later |
+| --- | --- | --- | --- |
+| 0 | Campbell | 140.85 | 140.66 after his call about the box, then 140.24 |
+| 1 | Miller | 140.38 | 140.99, cut from the game (`docs/UNUSED.md`, "Carrie's call") |
+| 2 | Norden | 140.40 | |
+| 3 | Holly | 140.15 | 140.76 after her cell |
+| 4 | Kessler | 140.93 | |
+| 5 | Petro | 140.82, by tap code | |
+| 6 | Marv, and Natasha when she calls | 140.51 | |
+| 7 | Grey Fox | 140.27 | His list is empty, so he only calls and never answers |
+
+Campbell's last move is a puzzle. After the crevasse he answers on 140.66 that he will send the next
+frequency by tap code, and the radio starts to knock `1 4 0 2 4` (song `29h`). Calling 140.24 finds him only
+once that has been heard: until then `campbell_24_found` returns, and nobody answers there.
+
 `codec_slot_find` looks for `freq_frac` in `codec_slots` and stores the slot in `codec_slot`. `codec_slot_answer` indexes `lists_8037` with that slot and walks the trigger list. The first record whose test bytes match sets `codec_hit`. `take_rec` stores the record position in `codec_rec` and the script in `codec_script`, or rolls it from a roll table. `codec_hit` clear sends step 7 to step 4, the hangup: no answer. Set, step 8 climbs `freq_idx` to 9, and step 9 runs the script.
 
 Of the six calls in the capture, two were answered. Both answers were rolls from the list's last record:
@@ -843,7 +860,7 @@ Entry 0 of both rolls is script 0. It clears `codec_hit`, so a repeat call can g
 
 140.05 is in no slot, so the scan misses. 140.07 is slot 9, but `lists_8037` has eight words. Transmitting there reads index 9, `00A1h`, the bytes after the table. The walk then runs on the page-0 bytes, and `codec_rec` read `01A7h` every time. That walk ended with `codec_hit` clear, so these calls went unanswered. What it does depends on the page-0 ROM, not on this cart.
 
-The music on 140.07 does not need a transmission. `radio_frame_go` calls `music_radio` every codec frame. With `freq_frac` `07h` and `equip_cigarettes` equipped, it sets `radio_on` once and `music_radio_song` plays one of sixteen songs, picked by `tick`. While the song plays, `freq_idx` follows the driver byte `C58Eh` through `music_radio_levels`, so the meter moves with the music. Tuning away clears `radio_on`, and `end_8b` restores the area song. Each of these refuses the radio:
+The music on 140.07 does not need a transmission. `radio_frame_go` calls `music_radio` every codec frame. With `freq_frac` `07h` and `equip_cigarettes` equipped, it sets `radio_on` once and `music_radio_song` plays one of sixteen songs, picked by `tick`. While the song plays, `freq_idx` follows the driver byte `C58Eh` through `music_radio_levels`, so the meter moves with the music. Tuning away clears `radio_on`, and `radio_song_end` restores the area song. Each of these refuses the radio:
 
 - A live boss probe (`probe_actors_09`, see "Boss probe").
 - `in_duct`.
@@ -851,7 +868,7 @@ The music on 140.07 does not need a transmission. `radio_frame_go` calls `music_
 - `in_car`.
 - `gfx_id` `02h` (the anthem room) or `2Ah` (the tap-code room, where `tap_code_tick` plays `sfx_tap_code`).
 
-In this capture the cigarettes were on from the second codec session, but `gfx_id` was `02h`, the anthem room, so the radio never started. That room owns its music through `anthem_tick`. Slot 12 (`00h`) never hits, because `hit_a0` returns clear on 0. Slots 8, 10 and 11 hold `A0h`, `A1h` and `A2h`, which BCD stepping never reaches. Story flags rewrite slots 0, 1 and 3 (`st_66`, `id_24`, `st_99`, `codec_slots_init`).
+In this capture the cigarettes were on from the second codec session, but `gfx_id` was `02h`, the anthem room, so the radio never started. That room owns its music through `anthem_tick`. Slot 12 (`00h`) never hits, because `codec_slot_found` returns clear on 0. Slots 8, 10 and 11 hold `A0h`, `A1h` and `A2h`, which BCD stepping never reaches. Story flags rewrite slots 0, 1 and 3 (`mark_box_call`, `campbell_24_found`, `mark_carrie`, `holly_scene_end`, `codec_slots_init`).
 
 ## Boss probe
 
@@ -1029,8 +1046,8 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `26h` | `sfx_owl` | The owl egg's third frame. `owl_quiet` plays it when `equipped_item` is the owl egg, and that step arms `noise_wait`. |
 | `27h` | `sfx_conveyor` | A conveyor belt runs (`belts_draw`). |
 | `28h` | `sfx_tap_code` | `tap_code_tick` once on `gfx_id` `2Ah`, screen 0, and stores the latch at `tap_code_on` (`CADEh`). `mark_petro_called` sets `story_petro_called`, clears the latch, and the room stops. `play_binoculars` plays it again on F3 from the binoculars seq (`0Ch`) after `look_tick` has set `pan_moved` (`CB62h`), while the latch is still set. The code never names who is tapping. `song_28` repeats one knock `6,1`, `6,4`, `7,5`, `7,3`, `6,2`. `fixed_len` `28h` (40 frames) is the gap inside a pair and `50h` (80 frames) is the gap between pairs. On the 7-row tap chart, rows 6 and 7 the digits, those pairs are `1 4 0 8 2`. No script stores 140.82. The frequencies the dialogue gives are 140.15, 140.38, 140.40, 140.51, 140.76, 140.85, 140.93, and 140.99. |
-| `29h` | `sfx_radio_noise` | The noise on 140.66 (`freq_noise_check`). |
-| `2Bh` | `sfx_key_tone_1` | Number keys 0, 1, 4, and 7 on the radio (`mix_b`). |
+| `29h` | `sfx_tap_code_campbell` | Campbell's tap code on 140.66 (`freq_tap_code_check`): the knocks of song `28h` with the counts `6,1`, `6,4`, `7,5`, `6,2`, `6,4`, which is `1 4 0 2 4`, his next frequency 140.24. |
+| `2Bh` | `sfx_key_tone_1` | Number keys 0, 1, 4, and 7 on the radio (`number_key_tone`). |
 | `2Ch` | `sfx_key_tone_2` | Number keys 2, 5, and 8. |
 | `2Dh` | `sfx_key_tone_3` | Number keys 3, 6, and 9. |
 | `2Eh` | `sfx_transceiver_cutoff` | `freq_sound_check` when `freq_idx` passes 8, and `truck_enter` on a truck entry. |

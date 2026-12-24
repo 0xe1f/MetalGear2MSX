@@ -268,7 +268,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `CA8Ah` down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `snake_sits` stores 4 at `op_id`.
 - `natasha_sits_keep` copies the 10h square at (68h, 37h), and `holly_scene_leaves` stores 3 at `follower_c`'s `dir`.
-- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
+- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `codec_find_answer` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
 - `lift_sign_draw` copies the 1 by 4 grid, and `ground_explosion` walks the eight explosions at `explosions` (`DF80h`).
 - `ending_tick` is mode 7, the ending. Its 31 steps are in `docs/game-notes.md` under "The ending".

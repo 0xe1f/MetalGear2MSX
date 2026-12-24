@@ -293,7 +293,7 @@ codec_step:          equ 0xD793
 ; Codec frequency index, 0 through 9. meter_climb climbs it and meter_draw redraws it.
 ; freq_sound_check plays song 2Eh when it passes 8 on the way down.
 freq_idx:            equ 0xD79A
-; Two BCD digits after the decimal of the codec frequency. show_91 draws
+; Two BCD digits after the decimal of the codec frequency. freq_draw_all draws
 ; this byte, then the next, then the low nibble of the third, from the right.
 ; 01h 40h 85h is 140.85. 01h 40h 15h is 140.15. freq_set_caller copies a saved
 ; contact here. dial_move adds or subtracts 1 as BCD. Left and right tune it.
@@ -321,11 +321,11 @@ hamster_back:        equ 0xD44E
 bag_slot:            equ 0xD2C0
 ; Sixteen saved contacts, one BCD freq_frac each. codec_slots_init copies codec_slots_start here.
 ; codec_slot_find matches freq_frac against them and stores the slot in codec_slot.
-; Story flags overwrite slots 0, 1 and 3 (st_66, id_24, st_99).
+; Story flags overwrite slots 0, 1 and 3 (mark_box_call, campbell_24_found, holly_scene_end).
 codec_slots:         equ 0xD7A0
 ; Slot of the last codec_slot_find hit. codec_slot_answer indexes lists_8037 with it.
 codec_slot:          equ 0xD7BE
-; 1 when a trigger record matched. calls_find and clr_9c clear it. codec_send_wait hangs
+; 1 when a trigger record matched. calls_find and codec_find_answer clear it. codec_send_wait hangs
 ; up (step 4) while it is 0, so a roll of script 0 is no answer.
 codec_hit:           equ 0xCA9C
 ; The script take_rec picked. script_speaker reads its speaker. codec_answer runs it.
@@ -334,7 +334,7 @@ codec_script:        equ 0xD7B7
 ; the FEh records after it.
 codec_rec:           equ 0xD7B9
 ; 1 while the 140.07 radio plays. music_radio sets it once and starts music_radio_song.
-; Tuning away clears it and end_8b restores the area song. The codec
+; Tuning away clears it and radio_song_end restores the area song. The codec
 ; strips (portrait_scan_off, portrait_scan_step, portrait_scan_on) hold still while it is set.
 radio_on:            equ 0xCABE
 ; Snake is in the ventilation duct into a building: Zanzibar exterior with
@@ -814,13 +814,13 @@ plastic_placed:      equ 0xCB60  ; set down in this press. shoot_press shows the
 mine_placed:         equ 0xCB61  ; the same for a mine
 pan_moved:           equ 0xCB62  ; the binoculars show another screen than Snake's
 death_wait_left:     equ 0xCB63  ; word: frames until death_wait goes on to the continue menu. The interrupt counts it
-freq_noise_on:       equ 0xCB70  ; song 29h plays because the radio is on 140.66
-freq_settled:        equ 0xCB71  ; the digits have rolled to the end, so the frequency counts
-freq_66_heard:       equ 0xCB72  ; allows Campbell's 140.24 (id_24)
+freq_tap_code_on:    equ 0xCB70  ; the tap code of 140.24 is playing on 140.66
+codec_answered:      equ 0xCB71  ; the contact has answered this call
+freq_66_heard:       equ 0xCB72  ; allows Campbell's 140.24 (campbell_24_found)
 bag_rations:         equ 0xCB73  ; rations found in trash bags in this zone. After three, bag_supply gives none
 helicopter_state:    equ 0xCB75  ; the last stand: 1 no more guards come, 2 none are left
 helicopter_due:      equ 0xCB76  ; Snake has fired the empty gun. scene_triggers starts scene 09h once no shot is in flight
-freq_sounded:        equ 0xCB77  ; one sound per roll of the digits
+freq_sounded:        equ 0xCB77  ; the meter has made its sound on this climb or fall
 heli_shot_on:        equ 0xCB78  ; scene 09h: the helicopter's fire is on the screen
 heli_shot_y:         equ 0xCB79
 heli_shot_x:         equ 0xCB7A

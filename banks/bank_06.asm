@@ -2370,10 +2370,11 @@ mark_told_pigeon:
 	ld hl,story_flags+(story_told_pigeon>>3)
 	set 7-(story_told_pigeon&7),(hl)
 	ret
-; B054h. Sets story_freq_norden_99 and stores 99h at codec_slots+1.
+; B054h. Miller is on 140.99 from now on. Nothing starts Carrie's script, so this
+; never runs (docs/UNUSED.md).
 mark_carrie:
-	ld hl,story_flags+(story_freq_norden_99>>3)
-	set 7-(story_freq_norden_99&7),(hl)
+	ld hl,story_flags+(story_freq_miller_99>>3)
+	set 7-(story_freq_miller_99&7),(hl)
 	ld hl,codec_slots+1
 	ld (hl),099h
 	ret

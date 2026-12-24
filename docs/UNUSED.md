@@ -60,8 +60,8 @@ through this probe.
 `codec_slots_start` (bank 09) seeds `codec_slots` with `A0h`, `A1h` and `A2h` in slots
 8, 10 and 11, and `00h` in slot 12. `codec_slot_find` would select a slot when
 `freq_frac` matches it. `dial_move` tunes `freq_frac` by BCD add and subtract
-with `daa`, so `A0h`–`A2h` are never reached. `hit_a0` returns no hit for
-`00h`. The story writers (`st_66`, `id_24`, `st_99`, `codec_slots_init`) touch slots
+with `daa`, so `A0h`–`A2h` are never reached. `codec_slot_found` returns no hit for
+`00h`. The story writers (`mark_box_call`, `campbell_24_found`, `mark_carrie`, `holly_scene_end`, `codec_slots_init`) touch slots
 0, 1 and 3 only. Slot 9 (`07h`) is reachable, and it is in game-notes:
 it reads past `lists_8037`. Those eight lists stop at slot 7, so even a
 match on slots 8–12 would index past the table.
@@ -207,6 +207,19 @@ pair 30/31 sets bit 4. The branch also has a fault: a set flag that is not the
 last leaves through `nib_rest`, which clears carry, so it would hit only when
 the last flag is set and the others are clear.
 
+## Carrie's call
+
+A call that nobody gets to hear: `text_9d50`. A child answers on Campbell's portrait: "Mister, Mr.
+Snake? I'm Carrie. Papa went fishing. It's all right, he took the radio with him. The frequency is
+140.99." Its follow-up is still there. `mark_carrie` sets `story_freq_miller_99` and moves slot 1, Miller,
+from 140.38 to 140.99. The word `9D50h` occurs once in the whole ROM, in `scripts_be76`, the list of
+scripts with a follow-up, and that list only tells what to do when a script starts. No trigger list, roll
+table or incoming call names it.
+
+The two places that know the new frequency disagree. `mark_carrie` stores `99h`, and `codec_slots_init`,
+which sets the contacts again after CONTINUE or a load, stores `98h`. With the flag set by hand in an
+emulator, Miller answered on 140.98 after CONTINUE, and nobody on 140.99 or 140.38.
+
 ## Story flags nothing uses
 
 Ids `00h` and `95h` of `banks/story.inc` are never set, cleared, or tested.
@@ -227,7 +240,7 @@ runs beside them.
   the continue menu and the end of the ending clear bit 6. Nothing reads it.
 - `CA58h`: `stand_tick` and `fn23` return when it is set. The only stores,
   in `stand_reset`, `init_play`, and `play_ram_clear`, are 0, so neither ever does.
-- `CAB4h`: `arm_b4` stores 1.
+- `CAB4h`: `radio_radar_tick` stores 1.
 - `CABFh`: `tap_code_unused` stores 1 and has no caller. `tap_code_tick` clears the byte with
   `tap_code_on`.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count

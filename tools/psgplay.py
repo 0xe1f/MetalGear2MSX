@@ -193,10 +193,10 @@ SFX: dict[int, str] = {
     0x21: "missile",  # The remote missile and the Stinger leave
     0x25: "sneeze",  # Snake sneezes
     0x27: "conveyor",  # A conveyor belt runs
-    0x29: "radio_noise",  # The noise on 140.66
-    0x2B: "key_tone_1",  # The tone of number keys 0, 1, 4, and 7 on the radio (mix_b)
-    0x2C: "key_tone_2",  # The tone of number keys 2, 5, and 8 on the radio (mix_b)
-    0x2D: "key_tone_3",  # The tone of number keys 3, 6, and 9 on the radio (mix_b)
+    0x29: "tap_code_campbell",  # Campbell knocks 1 4 0 2 4 on 140.66
+    0x2B: "key_tone_1",  # The tone of number keys 0, 1, 4, and 7 on the radio (number_key_tone)
+    0x2C: "key_tone_2",  # The tone of number keys 2, 5, and 8 on the radio (number_key_tone)
+    0x2D: "key_tone_3",  # The tone of number keys 3, 6, and 9 on the radio (number_key_tone)
     0x31: "bucket",  # The bucket scrapes over the floor
     0x32: "tank",  # tank_run, the tank on Snake's cell
     0x39: "click",  # The binoculars go to another screen (look_go), and an empty gun (weapon_click)

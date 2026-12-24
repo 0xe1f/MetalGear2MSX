@@ -4206,7 +4206,7 @@ card7_missed_give:
 ; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
 ; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at
 ; 7FD2h. Both are mode 2 and call the drum bytes at 8026h and 8047h in bank
-; 12h. freq_noise_check plays it, through sfx_radio_noise, when freq_frac is 66h. No word in the
+; 12h. freq_tap_code_check plays it, through sfx_tap_code_campbell, when freq_frac is 66h. No word in the
 ; ROM is BF93h, so this copy is not the one stream_next reads. Was tail_recs.
 song_29_tail:
 	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h

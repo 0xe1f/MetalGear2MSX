@@ -38,7 +38,7 @@ glider_take_off:
 	ld a,00ah
 	call set_pager_09
 	ld a,001h
-glider_take_off_skip:
+glider_take_off_song:
 	ld (song_wait),a
 	ld hl,bgm_glider
 	ld (song_due),hl
@@ -46,7 +46,7 @@ glider_take_off_skip:
 	ld (player_state),a
 	xor a
 	ld (glider_tick),a
-	call clr_dc0
+	call snake_sprites_off_09
 	call glider_start
 	jp glider_sprites_load
 ; A061h. Snake flies: from the bottom of the screen, Y C4h and X 40h.
@@ -60,10 +60,10 @@ glider_start:
 	inc hl
 	ld (hl),040h
 ; A06Fh. Returns.
-ret_09:
+glider_return:
 	ret
 ; A070h. Fills 10h bytes at DC00h with E0h.
-clr_dc0:
+snake_sprites_off_09:
 	ld hl,sprite_attr
 	ld a,0e0h
 	ld bc,0000fh
@@ -79,8 +79,8 @@ glider_fly:
 	call glider_run
 	ld a,(glider_on)
 	or a
-	call nz,ret_09
-	jp two_7_09
+	call nz,glider_return
+	jp glider_draw_09
 ; A093h. Counts glider_tick and runs the step.
 glider_run:
 	ld hl,glider_tick
@@ -782,7 +782,7 @@ scene_clear_shots:
 	call fill_byte
 	jp clear_sprites
 ; A57Dh. Copies a C0h square from (0, 0) onto the other page.
-save_c0:
+screen_to_other_page:
 	ld h,000h
 	ld l,h
 	ld d,h
@@ -1075,7 +1075,7 @@ rest_scene_clear:
 	ret nz
 	call rest_scene_next
 	call natasha_hide
-	call save_c0
+	call screen_to_other_page
 	jp clear_c0_page
 ; A78Ch. The faces of Snake and Natasha, and bgm_pettrovich.
 rest_scene_faces:
@@ -1123,7 +1123,7 @@ rest_scene_screen:
 	call snake_sits
 	call screen_back
 	jp rest_scene_next
-; A7EBh. Copies the C0h square back from the other page (save_c0).
+; A7EBh. Copies the C0h square back from the other page (screen_to_other_page).
 screen_back:
 	ld hl,00000h
 	ld e,l
@@ -1208,7 +1208,7 @@ toilet_scene_talk:
 ; A889h. The screen is kept and goes black for the faces.
 toilet_scene_clear:
 	call text_box_restore_09
-	call save_c0
+	call screen_to_other_page
 	call clear_c0_page
 	call natasha_hide
 ; A895h. Increments scene_step.
@@ -1653,7 +1653,7 @@ blast_scene_kneel:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call save_c0
+	call screen_to_other_page
 	call clear_sprites
 	call clear_sat
 	jp blast_scene_next
@@ -2175,7 +2175,7 @@ holly_scene_clear:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call save_c0
+	call screen_to_other_page
 	call clear_c0_page
 	xor a
 	ld (follower_c+follower.shown),a
@@ -2454,7 +2454,7 @@ back_scene_clear:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call save_c0
+	call screen_to_other_page
 	call clear_c0_page
 	xor a
 	ld (follower_c+follower.shown),a
@@ -3087,35 +3087,38 @@ codec_slots_init:
 	ld hl,codec_slots
 	ld b,066h
 	bit 7-(story_freq_campbell_66&7),a
-	call nz,put_b
+	call nz,codec_slot_change
 	bit 6,a
-	jr z,bit_5
+	jr z,codec_slots_init_2
 	ld hl,codec_slots
 	ld b,024h
-	call put_b
-bit_5:
+	call codec_slot_change
+codec_slots_init_2:
 	ld hl,codec_slots+1
-	ld b,098h
+	ld b,098h		; Carrie says 99, and mark_carrie stores 99h
 	bit 5,a
-	call nz,put_b
+	call nz,codec_slot_change
 	ld hl,codec_slots+3
 	ld b,076h
 	bit 4,a
 	ret z
-; B67Ch. Stores B at HL.
-put_b:
+; B67Ch. A contact has a new frequency.
+codec_slot_change:
 	ld (hl),b
 	ret
-; Saved contacts. Slot 0 is 85h (140.85, Campbell). Slot 3 is 15h (140.15, Holly).
-; lists_8037 has eight lists, so only slots 0-7 index a real one. Transmitting on
-; slot 9 (140.07) reads the word 00A1h past it. Tuning 07h is music_radio's radio. Slot 12 (00h) never hits, because hit_a0 skips 0.
-; A0h, A1h and A2h are not BCD, so dial_move never reaches slots 8, 10 and 11.
+; The contacts: Campbell 140.85, Miller .38, Norden .40, Holly .15, Kessler .93, Petro
+; .82, Marv .51, Grey Fox .27. lists_8037 has a list for each of these eight, and Grey
+; Fox's is empty. Transmitting on slot 9 (140.07, the music) reads past the lists.
+; A0h, A1h and A2h are not BCD, so the dial never reaches slots 8, 10 and 11. Slot 12
+; (00h) never hits, because codec_slot_found skips 0.
 codec_slots_start:
 	defb 085h,038h,040h,015h,093h,082h,051h,027h,0a0h,007h,0a1h,0a2h,000h,0ffh,0ffh,0ffh
-; B68Eh. Clears the frame bytes, the sprites, and a strip at Y D8h.
+; B68Eh. F4 or an incoming call: the picture of the radio, the portrait on the left, the
+; frequency, and everything of the last call cleared. In the tail of the game (scene 9)
+; the call ends by itself.
 radio_open:
 	call radio_tiles_load
-	call e2_0b
+	call radio_face_load
 	ld bc,00f07h
 	call WRTVDP
 	ld hl,explosions
@@ -3131,7 +3134,7 @@ radio_open:
 	ld (radio_on),a
 	ld (text_key),a
 	ld (codec_sending),a
-	ld (freq_settled),a
+	ld (codec_answered),a
 	ld (freq_sounded),a
 	ld (drawn_weapon),a
 	inc a
@@ -3144,11 +3147,11 @@ radio_open:
 	ld b,000h
 	ld a,(scene_id)
 	cp 009h
-	jr nz,e0_9
+	jr nz,radio_open_end_kind
 	ld a,0c0h
 	ld (call_end_wait),a
 	ld b,001h
-e0_9:
+radio_open_end_kind:
 	ld (hl),b
 	ld a,003h
 	ld (dial_wait),a
@@ -3172,42 +3175,42 @@ e0_9:
 	call hmmv
 	ld a,(vram_page)
 	xor 001h
-	call clr_90
+	call portrait_place_clear
 	ld a,(vram_page)
-	call clr_90
+	call portrait_place_clear
 	call radio_picture_draw
-	call show_91
-	call off_97
+	call freq_draw_all
+	call radio_sprites_off
 	call face_colors_09
-	call two_0d
-	call band_18
+	call face_frames_draw
+	call radio_face_open
 	call portraits_tick_09
 	ld a,(opening_on)
 	or a
 	ret z
 	jp snd_silence
 ; B74Ah. opening_on clear turns sprites off. Otherwise it clears the sprite tables.
-off_97:
+radio_sprites_off:
 	ld a,(opening_on)
 	or a
 	jp z,sprites_off
 	jp clear_sprites
 ; B754h. Page A is in D. Clears a 20h by 30h block at (90h, 18h).
-clr_90:
+portrait_place_clear:
 	ld d,a
 	ld hl,09018h
 	ld bc,02030h
 	xor a
 	jp hmmv
-; B75Fh. scene_id of 3 calls face_load_09 with 0Bh. Otherwise it calls it with 0.
-e2_0b:
+; B75Fh. The face on the left: Snake, or in scene 3 Natasha.
+radio_face_load:
 	ld a,(scene_id)
 	cp 003h
 	ld a,00bh
 	jp z,face_load_09
 	xor a
 	jp face_load_09
-; B76Dh. opening_on clear walks the frame. Otherwise it brackets that walk with flip_sat_09 and 8E7Ch.
+; B76Dh. One frame of the radio. In the opening the radar pointer is drawn with it.
 radio_frame:
 	ld a,(opening_on)
 	or a
@@ -3215,7 +3218,7 @@ radio_frame:
 	call flip_sat_09
 	call clear_sprites
 	call radio_frame_go
-	call spr_97_09
+	call radar_pointer_draw_09
 	jp upload_sat_09
 ; B782h. Runs the codec step and the checks that follow it. Once the call
 ; is idle, a func edge stores 1 at codec_leave. Holly's F4 did, and
@@ -3223,30 +3226,30 @@ radio_frame:
 radio_frame_go:
 	call codec_run
 	call music_radio
-	call freq_noise_check
-	call show_90
+	call freq_tap_code_check
+	call freq_draw
 	call meter_draw
 	call freq_sound_check
 	ld a,(freq_idx)
 	cp 009h
-	jr c,past_9
+	jr c,radio_frame_faces
 	ld a,(portrait_wipe)
 	or a
-	jr nz,past_9
+	jr nz,radio_frame_faces
 	call portrait_scan_off
 	call portrait_scan_step
-past_9:
+radio_frame_faces:
 	call portraits_tick_09
 	call codec_speaker_mark
 	ld a,(freq_idx)
 	cp 009h
-	jr c,draw_b
+	jr c,radio_frame_end
 	ld a,(portrait_wipe)
 	or a
-	jr nz,draw_b
+	jr nz,radio_frame_end
 	call portrait_scan_on
-draw_b:
-	call arm_b4
+radio_frame_end:
+	call radio_radar_tick
 	ld a,(incoming_call)
 	or a
 	ret nz
@@ -3298,18 +3301,18 @@ radio_close:
 	ld hl,area_music
 	ld a,(area_music_kept)
 	cp (hl)
-	jp nz,end_8b
+	jp nz,radio_song_end
 	ld hl,radio_on
 	ld a,(hl)
 	or a
 	ld (hl),000h
-	jp nz,end_8b
+	jp nz,radio_song_end
 	ld hl,opening_on
 	ld a,(hl)
 	or a
 	ret z
 	ld (hl),000h
-	call hide_10_09
+	call radar_pointer_clear_09
 	call shot_sprites_load_09
 	call snd_stop_sfx
 	jp bgm_zanzibar
@@ -3319,8 +3322,8 @@ duct_radio_closed:
 	or a
 	ret z
 	jp sfx_duct_beat
-; B84Bh. opening_call_over or frame_done set returns. Otherwise it stores 1 at CAB4h, which nothing reads, and jumps to 8E63h.
-arm_b4:
+; B84Bh. The radar goes on turning, but not in the opening call.
+radio_radar_tick:
 	ld a,(opening_call_over)
 	or a
 	ret nz
@@ -3337,23 +3340,23 @@ codec_speaker_mark:
 	ld a,(freq_idx)
 	cp 009h
 	ld a,(speaker_id)
-	jr c,st_a3
+	jr c,codec_speaker_changed
 	cp (hl)
 	ret z
-st_a3:
+codec_speaker_changed:
 	ld (hl),a
 	ld hl,codec_sending
 	cp 076h
-	jr z,use_76
+	jr z,codec_speaker_sends
 	cp 07ch
-	jr z,use_76
+	jr z,codec_speaker_sends
 	ld a,(hl)
 	or a
 	ret z
 	ld (hl),000h
 	jp codec_send_mark_off
-; B880h. codec_sending of 1 returns. Otherwise it stores 1 and jumps to plot_one.
-use_76:
+; B880h. Snake speaks: the middle of the set shows his sending marks.
+codec_speaker_sends:
 	ld a,(hl)
 	dec a
 	ret z
@@ -3363,7 +3366,7 @@ use_76:
 ; The normal ways through are 0, 5, 6, 7, 8, 9, 0Bh, 4 for a call Snake makes (0, 5, 6,
 ; 7, 4 with no answer) and 0, 2, 0Ch, 2, 9, 0Bh, 4 for one that comes in.
 codec_run:
-	call read_key
+	call number_keys_read
 	ld a,(codec_step)
 	call dispatch_a
 	defw codec_dial
@@ -3395,12 +3398,12 @@ codec_dial:
 	call dial_tick
 	ld a,(input)
 	and 003h
-	jr z,no_dir
-	call copy_88
+	jr z,codec_dial_idle
+	call codec_box_start
 	ld hl,codec_step
 	ld (hl),005h
 	ret
-no_dir:
+codec_dial_idle:
 	ld a,(freq_idx)
 	cp 009h
 	ret c
@@ -3410,7 +3413,7 @@ no_dir:
 	ld a,(input)
 	and 00ch
 	ret nz
-	jr set_2
+	jr codec_dial_open
 codec_dial_call:
 	ld hl,codec_wait
 	dec (hl)
@@ -3419,13 +3422,13 @@ codec_dial_call:
 	ld a,(opening_on)
 	or a
 	call nz,bgm_call
-set_2:
-	call copy_88
+codec_dial_open:
+	call codec_box_start
 	ld hl,codec_step
 	ld (hl),002h
 	ret
-; B8F6h. Copies a 40h by 20h block from (40h, 88h) to (0, D8h).
-copy_88:
+; B8F6h. Keeps the picture under the box at (0, D8h) and sets the box to a short line.
+codec_box_start:
 	ld hl,04088h
 	ld de,000d8h
 	ld bc,04020h
@@ -3442,7 +3445,7 @@ codec_box_closed:
 ; The first number key. It goes in the last place with Ah to its left, the glyph after 9,
 ; and the meter drops to 0.
 codec_digit_1:
-	call digit_pick
+	call number_key_pick
 	ld a,0a0h
 	or b
 	ld (freq_frac),a
@@ -3458,25 +3461,25 @@ codec_digit_1:
 	inc (hl)
 	ret
 ; B931h. B is the lowest number key pressed, 0 to 9. Plays its tone.
-digit_pick:
+number_key_pick:
 	ld b,000h
 	ld a,(digits_new)
 	or a
-	jr nz,sh_96
+	jr nz,number_key_pick_loop
 	ld b,008h
 	ld a,(digits_new+1)
-sh_96:
+number_key_pick_loop:
 	rra
-	jr c,got_b
+	jr c,number_key_picked
 	inc b
-	jr sh_96
-got_b:
+	jr number_key_pick_loop
+number_key_picked:
 	push bc
-	call mix_b
+	call number_key_tone
 	pop bc
 	ret
 ; B94Ah. The tone of number key B, one of three.
-mix_b:
+number_key_tone:
 	ld a,b
 	call dispatch_a
 	defw sfx_key_tone_1
@@ -3497,7 +3500,7 @@ codec_digit_2:
 	inc hl
 	or (hl)
 	ret z
-	call digit_pick
+	call number_key_pick
 	ld hl,freq_frac
 	ld a,(hl)
 	rla
@@ -3524,7 +3527,7 @@ codec_open:
 	ld hl,codec_step
 	ld (hl),009h
 	ld hl,(codec_script)
-	jp run_53
+	jp codec_script_start
 ; B99Ah. Once per call, before the other side speaks: keeps codec_step and goes to step
 ; 0Ch for the meter to climb. Not when Snake is the first to speak, nor when speaker 7Ch
 ; is in scene 3. codec_meter_done is 1 once it is done.
@@ -3540,11 +3543,11 @@ codec_meter_due:
 	ret z
 	ld a,(scene_id)
 	cp 003h
-	jr nz,not_7c
+	jr nz,codec_meter_due_go
 	ld a,b
 	cp 07ch
 	ret z
-not_7c:
+codec_meter_due_go:
 	ld a,(codec_step)
 	ld (codec_step_kept),a
 	ld a,00ch
@@ -3620,26 +3623,26 @@ codec_box_rect:
 	ld h,b
 	ld a,(vram_page)
 	ret
-; BA1Eh. Draws color-0Dh rectangles at (0Eh, 16h) and (8Eh, 16h).
-two_0d:
+; BA1Eh. The frames around the two portraits.
+face_frames_draw:
 	ld hl,00e16h
 	ld de,02434h
-	call rect_0d
+	call face_frame_draw
 	ld hl,08e16h
 	ld de,02434h
 ; BA2Dh. Draws a color-0Dh rectangle at HL, size DE, on vram_page.
-rect_0d:
+face_frame_draw:
 	ld a,(vram_page)
 	ld c,00dh
 	jp rect
-; BA35h. scene_id of 3 uses A of 0Bh. Otherwise A is 0. DE is 1018h.
-band_18:
+; BA35h. Snake's portrait at (10h, 18h), Natasha's in scene 3.
+radio_face_open:
 	ld a,(scene_id)
 	cp 003h
 	ld a,00bh
-	jr z,a_0b
+	jr z,radio_face_open_go
 	xor a
-a_0b:
+radio_face_open_go:
 	ld b,000h
 	ld de,01018h
 	jp portrait_arm_09
@@ -3672,15 +3675,15 @@ codec_read_unused:
 	call text_step_09
 	ld a,(text_key)
 	cp 002h
-	jr z,do_9b
+	jr z,codec_read_key
 	ld a,(text_open)
 	or a
 	ret nz
-do_9b:
-	call set_dd
+codec_read_key:
+	call text_key_take
 	ld a,(text_key)
 	cp 003h
-	jr nc,do_a8
+	jr nc,codec_read_done
 	ld a,(input_edge)
 	and 030h
 	jr nz,codec_step_next
@@ -3688,24 +3691,24 @@ do_9b:
 	call SNSMAT
 	rla
 	ret c
-do_a8:
-	call clr_dd
+codec_read_done:
+	call text_key_clear
 ; BA96h. Goes to the next step.
 codec_step_next:
 	ld hl,codec_step
 	inc (hl)
 	ret
-; BA9Bh. text_key of 2 stores 3. Otherwise it clears text_key and text_open.
-set_dd:
+; BA9Bh. The button is taken. Without one the text is over.
+text_key_take:
 	ld a,(text_key)
 	cp 002h
-	jr nz,clr_dd
+	jr nz,text_key_clear
 	ld a,003h
-st_3:
+text_key_put:
 	ld (text_key),a
 	ret
 ; BAA8h. Clears text_key and text_open.
-clr_dd:
+text_key_clear:
 	xor a
 	ld (text_key),a
 	ld (text_open),a
@@ -3715,20 +3718,20 @@ clr_dd:
 ; the area's back.
 codec_hang_up:
 	xor a
-	ld (freq_settled),a
-	ld a,(freq_noise_on)
+	ld (codec_answered),a
+	ld a,(freq_tap_code_on)
 	or a
-	jr z,do_27
+	jr z,codec_hang_up_go
 	xor a
-	ld (freq_noise_on),a
+	ld (freq_tap_code_on),a
 	call snd_stop_sfx
-do_27:
+codec_hang_up_go:
 	call codec_box_close_step
 	ld a,(codec_box_x)
 	cp 05ch
 	ret nz
-	call portrait_b_wipe
-	call row_e3
+	call portrait_contact_wipe
+	call codec_box_line_back
 	xor a
 	ld (codec_step),a
 	ld (incoming_call),a
@@ -3743,27 +3746,28 @@ do_27:
 	ld (hl),000h
 	ld a,(freq_frac)
 	cp 051h
-	jr z,end_fe
+	jr z,codec_song_back_late
 	cp 082h
-	jr z,end_fe
-; BAF4h. phase set jumps to 8C24h. Otherwise it jumps to 8E81h.
-end_f4:
+	jr z,codec_song_back_late
+; BAF4h. The song of the place, or of the alert.
+codec_song_back:
 	ld a,(phase)
 	or a
 	jp nz,alert_song_09
 	jp area_song_start_09
-end_fe:
+; After a call on 140.51 or 140.82 the song of the place takes its time to come back.
+codec_song_back_late:
 	call snd_stop_sfx
-	call end_f4
-	call cell_50
+	call codec_song_back
+	call helicopter_song_due
 	ld a,(phase)
 	or a
 	ret nz
 	ld hl,song_wait
 	ld (hl),0ffh
 	ret
-; BB12h. bosses of 1 and cell0 of 7 or 8 stores bgm_boss_fight_2 at song_due.
-cell_50:
+; BB12h. If the helicopter is there, its fight song comes back instead.
+helicopter_song_due:
 	ld a,(bosses)
 	cp 001h
 	ret nz
@@ -3801,23 +3805,23 @@ codec_box_shrink:
 	ld a,(hl)
 	sub 008h
 	ld (hl),a
-	call row_e3
+	call codec_box_line_back
 	call codec_box_rect
 	ld b,d
 	ld c,007h
 	jp line_x
-; BB5Bh. Copies one row of the strip with hmmm.
-row_e3:
+; BB5Bh. Puts back the picture where the line of the box was.
+codec_box_line_back:
 	xor a
 	ld c,002h
-	jr row_c
-row_h:
+	jr codec_box_rows_copy
+codec_box_rows_back:
 	ld a,(codec_box_height)
 	cp 016h
 	ret nc
 	inc a
 	ld c,004h
-row_c:
+codec_box_rows_copy:
 	add a,0e3h
 	ld l,a
 	sub 050h
@@ -3841,9 +3845,9 @@ codec_box_shrink_y:
 	call codec_box_rect
 	ld c,007h
 	call rect
-	jp row_h
+	jp codec_box_rows_back
 ; BB95h. portrait_slots+8 set stores 2 at portrait_wipe and portrait_slots+8+1.
-portrait_b_wipe:
+portrait_contact_wipe:
 	ld a,(portrait_slots+8)
 	or a
 	ret z
@@ -3859,10 +3863,11 @@ codec_send:
 	ret c
 	ld hl,codec_step
 	inc (hl)
-	call id_24
-	jp @rows_09
-; BBB6h. freq_frac of 24h, with freq_66_heard set, sets story_freq_campbell_24 and stores 24h at codec_slots.
-id_24:
+	call campbell_24_found
+	jp @snake_call_box_09
+; BBB6h. Snake calls 140.24. Once he has heard the tap code on 140.66 (freq_66_heard),
+; that is where Campbell is from now on.
+campbell_24_found:
 	ld a,(freq_frac)
 	cp 024h
 	ret nz
@@ -3892,20 +3897,20 @@ codec_send_wait:
 	ld hl,codec_wait
 	dec (hl)
 	ret nz
-	call clr_9c
+	call codec_find_answer
 	ld a,(codec_hit)
 	or a
-	jr z,set_4
-	call box_98
+	jr z,codec_send_no_answer
+	call codec_text_clear
 	ld hl,codec_wait
 	ld (hl),003h
 	jp codec_step_next
-set_4:
+codec_send_no_answer:
 	ld hl,codec_step
 	ld (hl),004h
 	ret
-; BC00h. Clears codec_hit. A hit in the codec_slots scan jumps to 63C0h.
-clr_9c:
+; BC00h. Sets codec_hit if the frequency is a contact who has something to say now.
+codec_find_answer:
 	xor a
 	ld (codec_hit),a
 	call codec_slot_find
@@ -3916,24 +3921,24 @@ clr_9c:
 codec_slot_find:
 	ld a,(scene_id)
 	cp 008h
-	jr z,miss_a0
+	jr z,codec_slot_find_no
 	ld a,(scene_id)
 	cp 009h
-	jr z,miss_a0
+	jr z,codec_slot_find_no
 	ld a,(freq_frac)
 	ld c,a
 	ld b,010h
 	ld hl,codec_slots
-scan_22:
+codec_slot_find_loop:
 	ld a,(hl)
 	cp c
-	jr z,hit_a0
+	jr z,codec_slot_found
 	inc hl
-	djnz scan_22
-miss_a0:
+	djnz codec_slot_find_loop
+codec_slot_find_no:
 	or a
 	ret
-hit_a0:
+codec_slot_found:
 	or a
 	ret z
 	ld a,010h
@@ -3953,9 +3958,9 @@ codec_answer:
 	cp 009h
 	ret c
 	inc a
-	ld (freq_settled),a
+	ld (codec_answered),a
 	ld hl,(codec_script)
-	call run_53
+	call codec_script_start
 	call codec_step_next
 	ld hl,codec_meter_done
 	ld (hl),001h
@@ -3973,12 +3978,12 @@ codec_talk:
 	call text_step_09
 	ld a,(text_key)
 	cp 002h
-	jr z,skip_20
+	jr z,codec_talk_go
 	ld a,(text_open)
 	or a
 	ret nz
-skip_20:
-	call set_dd
+codec_talk_go:
+	call text_key_take
 	jp codec_list_resume
 ; BC7Eh. Step 0Ah, a pause between two texts. Then the next script starts and step 9
 ; goes on.
@@ -3986,9 +3991,9 @@ codec_talk_pause:
 	ld hl,codec_wait
 	dec (hl)
 	ret nz
-	call box_98
+	call codec_text_clear
 	ld hl,(codec_script)
-	call run_53
+	call codec_script_start
 	ld hl,codec_step
 	ld (hl),009h
 	ret
@@ -3997,24 +4002,24 @@ codec_talk_pause:
 codec_talk_end:
 	ld a,(text_key)
 	cp 003h
-	jr z,to_4b
+	jr z,codec_talk_over
 	ld a,(call_ends_itself)
 	or a
-	jr z,key_a6
+	jr z,codec_talk_end_key
 	ld hl,call_end_wait
 	dec (hl)
-	jr z,to_4b
+	jr z,codec_talk_over
 	ret
-key_a6:
+codec_talk_end_key:
 	ld a,(input_edge)
 	and 030h
-	jr nz,to_4b
+	jr nz,codec_talk_over
 	ld a,007h
 	call SNSMAT
 	rla
 	ret c
-to_4b:
-	call clr_dd
+codec_talk_over:
+	call text_key_clear
 	ld a,(opening_on)
 	or a
 	call nz,snd_fade_all
@@ -4027,7 +4032,7 @@ codec_meter_climb:
 	ld hl,codec_meter_done
 	ld a,(hl)
 	or a
-	jr z,arm_ec
+	jr z,codec_meter_climb_start
 	call meter_climb
 	ld a,(portrait_wipe)
 	cp 001h
@@ -4038,7 +4043,7 @@ codec_meter_climb:
 	ld a,(codec_step_kept)
 	ld (codec_step),a
 	ret
-arm_ec:
+codec_meter_climb_start:
 	ld (hl),001h
 	jp portrait_answer_open
 ; BCE6h. Every third frame: left and right step the frequency, and the meter moves.
@@ -4064,15 +4069,15 @@ dial_move:
 	bit 3,a
 	ld hl,freq_frac
 	ld a,(hl)
-	jr nz,add_90
+	jr nz,dial_up
 	sub 001h
-store_da:
+dial_put:
 	daa
 	ld (hl),a
 	ret
-add_90:
+dial_up:
 	add a,001h
-	jr store_da
+	jr dial_put
 ; The meter climbs while the frequency is on a contact that codec_slot_on has marked,
 ; unless dial_idle is set. Otherwise it falls. Nothing marks one, so tuning alone never
 ; moves it up.
@@ -4105,30 +4110,30 @@ codec_slot_test:
 	ld c,a
 	ld b,010h
 	ld hl,codec_slots
-scan_3f:
+codec_slot_test_loop:
 	ld a,(hl)
 	cp c
-	jr z,hit_3f
+	jr z,codec_slot_test_bit
 	inc hl
-	djnz scan_3f
+	djnz codec_slot_test_loop
 	or a
 	ret
-hit_3f:
+codec_slot_test_bit:
 	ld a,010h
 	sub b
 	inc a
 	cp 009h
 	ld hl,codec_slot_on
-	jr c,hi_bit
+	jr c,codec_slot_test_byte
 	sub 008h
 	inc hl
-hi_bit:
+codec_slot_test_byte:
 	ld b,a
 	ld a,(hl)
-rot_c:
+codec_slot_test_shift:
 	rra
 	rr c
-	djnz rot_c
+	djnz codec_slot_test_shift
 	rl c
 	ret
 ; BD60h. Moves the meter up by 1, or straight to 9 in a scene, with sfx_freq on the
@@ -4142,15 +4147,15 @@ meter_climb:
 	ld a,(scene_id)
 	or a
 	ld a,009h
-	jr nz,cap_77
+	jr nz,meter_climb_cap
 	ld hl,freq_idx
 	ld a,(hl)
 	inc a
-cap_77:
+meter_climb_cap:
 	cp 009h
-	jr c,store_9
+	jr c,meter_climb_put
 	ld a,009h
-store_9:
+meter_climb_put:
 	ld (hl),a
 	ld hl,freq_sounded
 	ld a,(hl)
@@ -4158,39 +4163,38 @@ store_9:
 	ret nz
 	ld (hl),001h
 	jp sfx_freq
-; BD89h. Draws freq_frac at (70h, 48h).
-show_90:
+; BD89h. The two digits after the point, at (70h, 48h). The others never change.
+freq_draw:
 	ld hl,freq_frac
 	ld de,07048h
-	jr one_nyb
-; BD91h. Draws freq_frac, then freq_frac+1, then the low nibble of freq_frac+2, stepping
-; X left by 8. 01h 40h 15h is 140.15.
-show_91:
-	call show_90
+	jr freq_byte_draw
+; BD91h. The whole frequency, from the right: freq_frac, the 40 and the 1.
+freq_draw_all:
+	call freq_draw
 	inc hl
 	ld a,d
 	sub 008h
 	ld d,a
-	call one_nyb
+	call freq_byte_draw
 	inc hl
 	ld a,(hl)
-	jr glyph_f
+	jr freq_digit_draw
 ; BDA0h. Draws both nibbles of the byte at HL, at DE.
-one_nyb:
+freq_byte_draw:
 	ld a,(hl)
-	call glyph_f
+	call freq_digit_draw
 	ld a,(hl)
 	rra
 	rra
 	rra
 	rra
 ; BDA9h. Draws the low nibble of A at DE and steps X left by 8.
-glyph_f:
+freq_digit_draw:
 	push hl
 	push de
 	and 00fh
 	add a,a
-	ld hl,nyb_w
+	ld hl,freq_digit_tiles
 	call add_hl_a
 	ld bc,00201h
 	call grid_copy_09
@@ -4200,7 +4204,7 @@ glyph_f:
 	sub 008h
 	ld d,a
 	ret
-nyb_w:
+freq_digit_tiles:
 	defb 008h,009h,00ah,00bh,00ch,00dh,00eh,00fh,010h,011h,012h,013h,014h,015h,016h,017h,018h,019h,018h,013h,01bh,01bh
 ; BDD7h. Draws the meter when it has moved.
 meter_draw:
@@ -4212,10 +4216,10 @@ meter_draw:
 	cp 009h
 	jp c,draw_a7
 	ld (freq_idx_shown),a
-dr_a7:
+meter_draw_go:
 	jp draw_a7
-; BDEBh. Fills the B0h by 20h block at (8, 98h) with 99h on vram_page.
-box_98:
+; BDEBh. The inside of the text box.
+codec_text_clear:
 	ld hl,00898h
 	ld bc,0b020h
 	ld a,(vram_page)
@@ -4276,22 +4280,23 @@ portrait_scan_on:
 	or 003h
 	ld bc,02001h
 	jp hmmm
-	call run_53
-; BE53h. Calls script_mark_find. Carry dispatches call_mark on the index. text_b04e is index 1Ch, which plays bgm_briefing. Then it jumps to 64F4h.
-run_53:
+	call codec_script_start
+; BE53h. Starts the script at HL. If it is one of those with something to do as it
+; begins (script_mark_find), that is done first.
+codec_script_start:
 	push hl
 	call script_mark_find
-	jr nc,no_43
+	jr nc,codec_script_start_go
 	call flag_go_09
-no_43:
+codec_script_start_go:
 	pop hl
 	jp arm_box_09
 ; BE60h. Reads the number keys. digits_down is what is held, digits_new what was not
 ; held before.
-read_key:
-	call rows_09
+number_keys_read:
+	call number_keys_0_7
 	call digits_store_low
-	call rows_1a
+	call number_keys_8_9
 	jr digits_store_high
 ; BE6Bh. The low byte, keys 0 to 7.
 digits_store_low:
@@ -4311,8 +4316,8 @@ digits_store:
 	dec hl
 	ld (hl),a
 	ret
-; BE7Dh. Returns keyboard rows 0, 9, and 10 in A.
-rows_09:
+; BE7Dh. Keys 0 to 7 of the keyboard and of the number pad.
+number_keys_0_7:
 	xor a
 	call SNSMAT
 	cpl
@@ -4335,8 +4340,8 @@ rows_09:
 	pop bc
 	or b
 	ret
-; BE9Eh. Returns row 1 bits 0-1 and row 10 bits 3-4 in A.
-rows_1a:
+; BE9Eh. Keys 8 and 9 of the keyboard and of the number pad.
+number_keys_8_9:
 	ld a,001h
 	call SNSMAT
 	cpl
@@ -4357,13 +4362,13 @@ rows_1a:
 freq_set_caller:
 	ld a,(scene_id)
 	cp 007h
-	jr nc,clr_d0
+	jr nc,freq_set_caller_00
 	call script_speaker
 	cp 0d0h
 	ld b,076h
-	jr c,sub_b
+	jr c,freq_set_caller_slot
 	ld b,0cah
-sub_b:
+freq_set_caller_slot:
 	sub b
 	ld hl,caller_slots
 	call add_hl_a
@@ -4373,15 +4378,15 @@ sub_b:
 	ld a,(hl)
 	ld (freq_frac),a
 	ret
-clr_d0:
+freq_set_caller_00:
 	xor a
 	ld (freq_frac),a
 	ret
-; BEDFh. freq_noise_on or radio_on set returns. freq_idx of 1 plays sfx_freq.
+; BEDFh. freq_tap_code_on or radio_on set returns. freq_idx of 1 plays sfx_freq.
 ; freq_idx of 8 plays song 2Eh. Holly's countdown passed 8. truck_enter
 ; plays that id too (sfx_transceiver_cutoff). Either step stores 1 at freq_sounded.
 freq_sound_check:
-	ld a,(freq_noise_on)
+	ld a,(freq_tap_code_on)
 	or a
 	ret nz
 	ld a,(radio_on)
@@ -4390,11 +4395,11 @@ freq_sound_check:
 	ld hl,freq_sounded
 	ld a,(freq_idx)
 	or a
-	jr z,zero_77
+	jr z,freq_sound_ready
 	cp 009h
-	jr z,zero_77
+	jr z,freq_sound_ready
 	cp 001h
-	jr z,one_77
+	jr z,freq_sound_start
 	cp 008h
 	ret nz
 	ld a,(hl)
@@ -4402,30 +4407,33 @@ freq_sound_check:
 	ret nz
 	ld (hl),001h
 	jp sfx_transceiver_cutoff
-one_77:
+freq_sound_start:
 	ld a,(hl)
 	or a
 	ret nz
 	ld (hl),001h
 	jp sfx_freq
-zero_77:
+freq_sound_ready:
 	ld (hl),000h
 	ret
-; BF10h. freq_frac of 66h sets freq_noise_on and plays song 29h through sfx_radio_noise. 7 returns.
-freq_noise_check:
+; BF10h. Campbell answers on 140.66 after the crevasse is crossed and says that he
+; will send his next frequency by tap code. This starts it: song 29h knocks 1 4 0 2 4.
+; It plays until the hangup or until the dial is moved. freq_66_heard then lets him be
+; found on 140.24.
+freq_tap_code_check:
 	ld a,(story_flags+(story_freq_campbell_66>>3))
 	bit 7-(story_freq_campbell_66&7),a
 	ret z
 	ld a,(story_flags+(story_crevasse_crossed>>3))
 	bit 7-(story_crevasse_crossed&7),a
 	ret z
-	ld a,(freq_settled)
+	ld a,(codec_answered)
 	or a
 	ret z
-	ld hl,freq_noise_on
+	ld hl,freq_tap_code_on
 	ld a,(freq_frac)
 	cp 066h
-	jr z,set_70
+	jr z,freq_tap_code_start
 	cp 007h
 	ret z
 	ld a,(hl)
@@ -4433,19 +4441,19 @@ freq_noise_check:
 	ret z
 	ld (hl),000h
 	jp snd_stop_sfx
-set_70:
+freq_tap_code_start:
 	ld a,(hl)
 	or a
 	ret nz
 	ld a,001h
 	ld (hl),a
 	ld (freq_66_heard),a
-	jp sfx_radio_noise
+	jp sfx_tap_code_campbell
 ; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and music_radio_song plays a song picked by tick. freq_idx then follows the
 ; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_actors_09), in_duct,
 ; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
-; clears radio_on and end_8b restores the area song. 66h returns.
+; clears radio_on and radio_song_end restores the area song. 66h returns.
 music_radio:
 	call probe_actors_09
 	ld hl,radio_on
@@ -4489,8 +4497,8 @@ music_radio_off:
 	or a
 	ret z
 	ld (hl),000h
-; BF8Bh. Calls snd_stop_all. phase set jumps to 8C24h. Otherwise it jumps to 8EB6h.
-end_8b:
+; BF8Bh. Stops everything and starts the song of the place, or of the alert.
+radio_song_end:
 	call snd_stop_all
 	ld a,(phase)
 	or a
@@ -4528,7 +4536,8 @@ music_radio_song:
 	defw bgm_alert_prison
 	defw bgm_alert_no_backup
 	defw bgm_bad_call
-; Index is the speaker minus 76h. Holly (78h) is 2, and that byte is 3.
+; The slot whose frequency an incoming call shows, by speaker from 76h (Snake) on.
+; Natasha shows Marv's. 0Ch is 00.
 caller_slots:
 	defb 000h,000h,003h,001h,002h,004h,006h,006h,005h,007h
 	defb 00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch,00ch

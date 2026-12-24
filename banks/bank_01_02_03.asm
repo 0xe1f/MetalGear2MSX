@@ -848,8 +848,8 @@ rows_0d:
 	ld b,004h
 	call arm_box
 	jp page_pair_0d
-; 64E8h.. Page pair 30, walk the list at 8016h, then fill the same record. Return through bank 09.
-rows_09:
+; 64E8h. Snake calls: "This is Solid Snake. Please respond..." (text_8018).
+snake_call_box_09:
 	call page_pair_30
 	ld hl,bank_30_31.slots_8000+22
 	call lookup_word_skip
@@ -1818,9 +1818,9 @@ sfx_conveyor:
 sfx_tap_code:
 	ld a,028h
 	jr stub_jp1
-; 6A9Fh. Song 29h. The noise on 140.66. freq_noise_check plays it when freq_frac is
-; 66h, and snd_stop_sfx ends it.
-sfx_radio_noise:
+; 6A9Fh. Song 29h. The tap code of Campbell's 140.24, sent on 140.66.
+; freq_tap_code_check starts it, and snd_stop_sfx ends it.
+sfx_tap_code_campbell:
 	ld a,029h
 	jr stub_jp1
 ; 6AA3h. Song 2Ah. meter_climb plays it when freq_idx advances from 0,
@@ -1829,15 +1829,15 @@ sfx_radio_noise:
 sfx_freq:
 	ld a,02ah
 	jr stub_jp1
-; 6AA7h. Song 2Bh. The tone of number keys 0, 1, 4, and 7 on the radio (mix_b).
+; 6AA7h. Song 2Bh. The tone of number keys 0, 1, 4, and 7 on the radio (number_key_tone).
 sfx_key_tone_1:
 	ld a,02bh
 	jr stub_jp1
-; 6AABh. Song 2Ch. The tone of number keys 2, 5, and 8 on the radio (mix_b).
+; 6AABh. Song 2Ch. The tone of number keys 2, 5, and 8 on the radio (number_key_tone).
 sfx_key_tone_2:
 	ld a,02ch
 	jr stub_jp1
-; 6AAFh. Song 2Dh. The tone of number keys 3, 6, and 9 on the radio (mix_b).
+; 6AAFh. Song 2Dh. The tone of number keys 3, 6, and 9 on the radio (number_key_tone).
 sfx_key_tone_3:
 	ld a,02dh
 	jr stub_jp1
@@ -2221,7 +2221,7 @@ stub_jp3:
 bgm_call:
 	ld a,083h
 	jr stub_jp3
-; 6BFFh. Song A8h. Eight channels. run_53 plays it when the script
+; 6BFFh. Song A8h. Eight channels. codec_script_start plays it when the script
 ; pointer is text_b04e, Campbell's sensors line. bgm_call is the bed
 ; until then. This stays until the hangup fade.
 bgm_briefing:
@@ -7708,18 +7708,18 @@ heli_shot_draw_09:
 	call page_a000_0b
 	call bank_0b.heli_shot_draw
 	jr ret_09b
-; Page bank 0B at A000h, call bank_0b.radar_pointer_clear, then page banks 1-3 and return through bank 09.
-hide_10_09:
+; bank_0b.radar_pointer_clear for bank 09.
+radar_pointer_clear_09:
 	call page_a000_0b
 	call bank_0b.radar_pointer_clear
 	jr ret_09b
-; Page bank 0B at A000h, call bank_0b.radar_pointer_draw, then page banks 1-3 and return through bank 09.
-spr_97_09:
+; bank_0b.radar_pointer_draw for bank 09.
+radar_pointer_draw_09:
 	call page_a000_0b
 	call bank_0b.radar_pointer_draw
 	jr ret_09b
-; Page banks 1-3, then bank 0B at A000h, call bank_0b.glider_draw, and return through banks 1-3 and bank 09.
-two_7_09:
+; bank_0b.glider_draw for bank 09.
+glider_draw_09:
 	call after_123_a000_0b
 	call bank_0b.glider_draw
 	jr ret_09b

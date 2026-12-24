@@ -3,7 +3,7 @@
 ; Text grammar (fill_text_box and text_letter in bank 01; the pair 32/33 texts use the same one):
 ; An optional type byte below 4 starts a text (type_fast, type_slow, or none for medium). The next byte is the speaker (speaker_holly and the other ids in banks/font.inc). The other bytes are the dialogue font, and text "..." emits them, kanji included. Inside a script those speaker ids print the name from table_b3fa. What the box controls do is commented on their definitions.
 
-; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table slot_records_walk indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists calls_find runs; 800Ch is the table of 24h script words script_mark_find searches; 800Eh is a trigger list calls_screen_find returns; 8010h, 8012h and 8014h are the trigger lists boss_call_start runs; 8016h is the script rows_09 hands to bank 09.
+; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table slot_records_walk indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists calls_find runs; 800Ch is the table of 24h script words script_mark_find searches; 800Eh is a trigger list calls_screen_find returns; 8010h, 8012h and 8014h are the trigger lists boss_call_start runs; 8016h is the script snake_call_box_09 hands to bank 09.
 slots_8000:
 	defw lists_8037
 	defw recs_8452
@@ -17,7 +17,7 @@ slots_8000:
 	defw recs_8498
 	defw recs_847a
 	defw text_8018
-; 8018h. Dialogue text. rows_09 boxes it when Snake transmits (codec_send jumps there, then step 6 waits on it).
+; 8018h. Dialogue text. snake_call_box_09 boxes it when Snake transmits (codec_send jumps there, then step 6 waits on it).
 text_8018:
 	defb type_fast
 	defb speaker_snake
