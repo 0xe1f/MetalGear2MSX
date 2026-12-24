@@ -2115,7 +2115,7 @@ key_x_cards:
 	ldir
 	ret
 ; BEF8h. INS stores 1 at dbg_unseen and DEL 0. Guards do not notice Snake while it is 1
-; (near_hold), and Night Sight shows on the radar (boss_dot).
+; (guard_sight), and Night Sight shows on the radar (boss_dot).
 key_ins_del:
 	ld a,008h
 	call SNSMAT

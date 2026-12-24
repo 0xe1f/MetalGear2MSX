@@ -162,7 +162,7 @@ unrefd_a217:
 	defb 00dh,030h,000h
 	defb 00eh,020h,000h
 	defb 0ffh
-; A242h. 100 bytes. phase_gfx passes them to 6FC4h when phase is 1.
+; A242h. 100 bytes. alert_sign_draw passes them to 6FC4h when phase is 1.
 gfx_a242:
 	defb 07fh,0ffh,0f7h,0ffh,0ffh,060h,000h,036h,000h,003h
 	defb 060h,000h,036h,03fh,0e3h,063h,0feh,036h,030h,063h
@@ -174,7 +174,7 @@ gfx_a242:
 	defb 003h,01fh,0ffh,03fh,018h,0f3h,0f1h,083h,0f3h,0ffh
 	defb 03fh,03fh,0f3h,0b3h,018h,033h,0f1h,083h,03fh,018h
 	defb 07bh,031h,08fh,0e0h,000h,0efh,0ffh,0f4h,03fh,0ffh
-; A2A6h. 100 bytes. phase_gfx passes them to 6FC4h when phase is not 1.
+; A2A6h. 100 bytes. alert_sign_draw passes them to 6FC4h when phase is not 1.
 gfx_a2a6:
 	defb 003h,0c0h,000h,038h,030h,007h,0ffh,080h,0ffh,0f0h
 	defb 01ch,00eh,007h,081h,0c0h,03fh,0ffh,0f0h,0ffh,0ffh
@@ -630,7 +630,7 @@ list_a9b7:
 list_a9dc:
 	defb 002h,001h,0f0h,001h,0f4h,001h,0f8h,001h,0fch,001h,0f8h,001h,0fch,001h,0f0h,001h
 	defb 0f4h
-; A9EDh. Cell codes of the 6 by 0Ch grid metal_gear_grid_at blits.
+; A9EDh. Cell codes of the 6 by 0Ch grid heli_picture_build_at blits.
 grid_a9ed:
 	defb 0b8h,0ach,0adh,0aeh,08dh,082h
 	defb 0afh,0b0h,0b1h,0b2h,0a6h,082h
@@ -717,7 +717,7 @@ stream_aa35:
 	defb 082h			; copy 2
 	defb 0bdh,0ffh
 	defb 000h				; end
-; AB3Bh. Nine words. word_ab35 indexes the table from AB35h by actor kind, so kinds 0-2 would fall in the bytes before it. Each word is a list that the frame (below 80h) indexes for a record number.
+; AB3Bh. Nine words. boss_record_find indexes the table from AB35h by actor kind, so kinds 0-2 would fall in the bytes before it. Each word is a list that the frame (below 80h) indexes for a record number.
 frames_ab3b:
 	defw frame_list_ab55
 	defw frame_list_ab55
@@ -748,10 +748,10 @@ frame_list_ab77:
 frame_list_ab84:
 	defb 000h,001h,000h,001h,000h,001h,000h,001h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
-; AB9Ch. Three bytes. word_ab35 indexes them by the frame (above 80h) and picks a record from recs_ab9f.
+; AB9Ch. Three bytes. boss_record_find indexes them by the frame (above 80h) and picks a record from recs_ab9f.
 bytes_ab9c:
 	defb 00eh,000h,000h
-; AB9Fh. Four-byte frame records. word_ab35 returns the one the byte from bytes_ab9c selects.
+; AB9Fh. Four-byte frame records. boss_record_find returns the one the byte from bytes_ab9c selects.
 recs_ab9f:
 	defb 0e1h,0f8h,0f1h,0f8h
 	defb 0e2h,0f8h,0f2h,0f8h
@@ -774,7 +774,7 @@ recs_ab9f:
 ; ABE5h. 6 bytes that no traced table reaches.
 unrefd_abe5:
 	defb 0f1h,000h,0f8h,0f8h,008h,0f8h
-; ABEBh. Nine words. word_abe5 indexes the table from ABE5h by actor kind, so kinds 0-2 would fall in the bytes before it. Each word is a list of 2-byte offsets that the frame (below 80h) indexes.
+; ABEBh. Nine words. boss_offsets_find indexes the table from ABE5h by actor kind, so kinds 0-2 would fall in the bytes before it. Each word is a list of 2-byte offsets that the frame (below 80h) indexes.
 offsets_abeb:
 	defw offset_list_ac31
 	defw offset_list_ac57
@@ -821,7 +821,7 @@ offset_list_acb1:
 offset_list_acc3:
 	defb 040h,048h,040h,050h,060h,068h,060h,070h,080h,088h,080h,090h,0b0h,0b8h,0b0h,0c0h
 	defb 058h,050h,078h,070h,098h,090h,0c8h,0c0h,0a0h,0a8h
-; ACDDh. Three 2-byte offsets. word_abe5 adds twice the frame (bit 7 cleared) to this address when the frame is 80h or more.
+; ACDDh. Three 2-byte offsets. boss_offsets_find adds twice the frame (bit 7 cleared) to this address when the frame is 80h or more.
 offsets_acdd:
 	defb 0c0h,0c0h,0c8h,0d0h,0d8h,0e0h
 ; ACE3h. 11 words, by boss kind from 1. boss_colors indexes them from ACE1h while the frame is below 80h. Each is an unpack stream of the boss's sprite colors. Kinds 1 and 2, the helicopter and Metal Gear, never get here and share Black Color's.

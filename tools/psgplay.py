@@ -92,7 +92,7 @@ TRACKS: dict[int, str] = {
     0x77: "boss_fight_2",  # A boss fight: the helicopter and Metal Gear (boss_fight_songs)
     0x78: "boss_fight_3",  # A boss fight: Night Sight (boss_fight_songs)
     0x79: "boss_fight_4",  # A boss fight: Black Color, Red Blaster, Pettrovich, Grey Fox, and Ultrabox (boss_fight_songs)
-    0x7B: "alert_no_backup",  # An alert where no more guards come (spawn_block): the Tower stairs, the first four screens of floor 10, and the first of floor 20
+    0x7B: "alert_no_backup",  # An alert where no more guards come (no_hunters_here): the Tower stairs, the first four screens of floor 10, and the first of floor 20
     0x7C: "waterway",  # The area theme of Zanzibar B3 and behind the Tower, once Marv's death is told (area_music 4): through the waterway to the bridge
     0x7D: "outdoors",  # Past the forest, the Tower's terrace and roof, where the hang glider landed, and the talk at the bridge
     0x7E: "duct",  # The ventilation ducts into the Zanzibar building and the Tower (in_duct)
@@ -137,7 +137,7 @@ SFX: dict[int, str] = {
     0x0D: "shot",        # d634 when suppressor is clear: handgun and SMG
     0x0A: "blocked",     # ahead_tail, a punch into a plain blocked cell
     0x0B: "notice",      # step_0 frame 4, then the mark if phase is 0
-    0x0F: "knockout",    # clear_k3 when the actor is removed
+    0x0F: "knockout",    # guard_killed when the actor is removed
     0x10: "pickup",      # pin_06a, do_6a, tail_41, kind_18, e0_60
     0x11: "cursor",      # a menu cursor or the item-7 toggle moved
     0x13: "hit",         # step_10, hits counted down

@@ -1055,7 +1055,7 @@ mg_shots_loop:
 	jr z,mg_shots_next
 	call mg_shot_step
 	ld a,003h
-	call bank_04_05.add_dxy_bc
+	call bank_04_05.actor_move_by
 	call mg_shot_bounds
 	call mg_shot_draw
 mg_shots_next:
@@ -1227,7 +1227,7 @@ red_blaster_step:
 	ld hl,red_blaster_states
 	call dispatch_hl
 	ld a,(ix+actor.move)
-	call bank_04_05.add_dxy_bc
+	call bank_04_05.actor_move_by
 	ld a,(ix+actor.state)
 	sub 005h
 	cp 004h
@@ -1266,7 +1266,7 @@ red_blaster_talk:
 ; AC08h. State 3. On Snake's screen he stops at X 60h and speaks again.
 red_blaster_come_in:
 	call red_blaster_cross
-	call bank_04_05.flip_fr
+	call bank_04_05.walk_frame_flip
 	call bank_04_05.actor_cell1
 	ret nz
 	ld a,(ix+actor.pos_x)
@@ -1321,7 +1321,7 @@ red_blaster_walk:
 	inc (ix+boss.anim)
 	ld a,(ix+boss.anim)
 	and 003h
-	call z,bank_04_05.flip_fr
+	call z,bank_04_05.walk_frame_flip
 	ld a,(ix+actor.timer)
 	and a
 	jr nz,tick_11_skip
@@ -1367,7 +1367,7 @@ red_blaster_edge:
 	ret c
 red_blaster_back:
 	ld (ix+actor.timer),010h
-	call bank_04_05.neg_dpos1
+	call bank_04_05.dpos_x_negate
 red_blaster_face:
 	ld a,(ix+actor.dpos1)
 	rla
@@ -1422,7 +1422,7 @@ gate_a0_skip2:
 	ld hl,ultrabox_states
 	call dispatch_hl
 	ld a,(ix+actor.move)
-	jp bank_04_05.add_dxy_bc
+	jp bank_04_05.actor_move_by
 ultrabox_states:
 	defw ultrabox_at_side,ultrabox_jump,ultrabox_in_air,ultrabox_walk,ultrabox_shoot,ultrabox_back,ultrabox_one_beaten,ultrabox_burst
 ; State 0. Waits at its side of the car.
@@ -1558,14 +1558,14 @@ turn_a_skip2:
 	sub 050h
 	cp 058h
 	ret c
-	call bank_04_05.neg_dpos0
+	call bank_04_05.dpos_y_negate
 	jr turn_a_skip4
 turn_a_skip3:
 	ld a,(ix+actor.pos_x)
 	sub 038h
 	cp 050h
 	ret c
-	call bank_04_05.neg_dpos1
+	call bank_04_05.dpos_x_negate
 turn_a_skip4:
 	ld a,(ix+actor.frame)
 	rra
@@ -1641,7 +1641,7 @@ ultrabox_in_danger:
 	and a
 	scf
 	ret nz
-	call bank_04_05.pos_pair
+	call bank_04_05.snake_pos
 	ld a,l
 	sub (ix+actor.pos_y)
 	sub 0e0h
@@ -1944,7 +1944,7 @@ raise_alert:
 	ret z
 	sub 01bh
 	ret nc
-	call bank_04_05.spawn_tick_full
+	call bank_04_05.send_soon
 	call clr_slot
 	xor a
 	ld (anthem_phase),a
@@ -2070,7 +2070,7 @@ byte_1a_tab_skip23:
 	ld a,b
 	ld (phase),a
 	call count_ce
-	jp bank_04_05.page_6f49
+	jp bank_04_05.radar_reset_0e
 ; B214h. Of the four slots at D300h, kind_camera, or a kind below 10h, is kept. Any other kind is cleared for 40h bytes.
 clr_slot:
 	ld hl,beam_actors
@@ -2175,7 +2175,7 @@ kind_ce:
 st_07:
 	ld (ix+actor.state),007h
 	ret
-; B2D6h. When phase is 0, copies frame and move to route_frame and route_move. Clears move. Sets kind bit 7 unless bank_04_05.save_b9dc returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments guards_here. Kinds 2 and 3 return; any other kind becomes 1.
+; B2D6h. When phase is 0, copies frame and move to route_frame and route_move. Clears move. Sets kind bit 7 unless bank_04_05.place_test_keep returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments guards_here. Kinds 2 and 3 return; any other kind becomes 1.
 mark_lo:
 	ld a,(phase)
 	and a
@@ -2186,7 +2186,7 @@ mark_lo:
 	ld (ix+guard.route_move),a
 no_ph:
 	ld (ix+actor.move),000h
-	call bank_04_05.save_b9dc
+	call bank_04_05.place_test_keep
 	jr c,set_k7
 	call bank_04_05.actor_cell
 	jr z,clr_k7
@@ -2220,7 +2220,7 @@ st_4:
 	ld hl,guards_here
 	inc (hl)
 	ret
-; B32Ch. Kind 15h. When state is below 3, saves it at camera.kept_state, copies move and frame to route_move and route_frame, and stores state 3. On Z from bank_04_05.actor_cell, calls bank_04_05.ix_2e and 80F3h.
+; B32Ch. Kind 15h. When state is below 3, saves it at camera.kept_state, copies move and frame to route_move and route_frame, and stores state 3. On Z from bank_04_05.actor_cell, calls bank_04_05.sprite_slots_addr and 80F3h.
 save_3:
 	ld a,(ix+actor.state)
 	cp 003h
@@ -2233,8 +2233,8 @@ save_3:
 	ld (ix+actor.state),003h
 	call bank_04_05.actor_cell
 	ret nz
-	call bank_04_05.ix_2e
-	call bank_04_05.bank_ba17
+	call bank_04_05.sprite_slots_addr
+	call bank_04_05.sprite_slots_free_far
 ; B34Fh. Copies a 10h by 10h rectangle through lmmm. Source X is frame times 16 plus 28h and source Y is B0h. Destination is pos_x minus 8 and pos_y minus 0Fh. The page byte is C8h when vram_page is 0 and D8h otherwise.
 blit_fr:
 	ld a,(ix+actor.frame)
@@ -2340,7 +2340,7 @@ aim_k:
 	call walk_ce
 	ld a,003h
 	ld (phase),a
-	call bank_04_05.page_6f49
+	call bank_04_05.radar_reset_0e
 	pop bc
 	pop de
 	pop hl
@@ -3016,11 +3016,11 @@ beam_box:
 	call go_8e_0e
 	jp load_gfx_0e
 ; B842h. The sight sector for this frame. kind_camera reads camera_fr, kind_child
-; returns FFh (near_hold rejects it), kind_sauna_man reads fr_0b, kind_guard_sleep reads
+; returns FFh (guard_sight rejects it), kind_sauna_man reads fr_0b, kind_guard_sleep reads
 ; fr_0a, and any other kind, including kind_guard, reads fr_lo. Walking
 ; frames 0..7 look straight along the facing: up is 6, down 2, left 4,
 ; right 0. Frames 8..0Fh look along the diagonal to either side of it.
-byte_fr:
+look_sector:
 	ld a,(ix+actor.kind)
 	and 07fh
 	ld hl,camera_fr
@@ -3108,7 +3108,7 @@ actor_cross_up:
 	ld (ix+actor.pos_y_frac),000h
 	inc (ix+actor.cell0)
 actor_crossed:
-	call bank_04_05.ix_2e
+	call bank_04_05.sprite_slots_addr
 	ld a,(de)
 	and a
 	jr z,none_z
@@ -3146,7 +3146,7 @@ clr_one:
 none_z:
 	call bank_04_05.actor_cell
 	jr nz,or_clr
-	call bank_04_05.pat_0e
+	call bank_04_05.actor_colors_load_0e
 or_clr:
 	or a
 	ret
@@ -3242,8 +3242,10 @@ hit_d12:
 	neg
 	cp 00ch
 	ret
-; B9DCh. Returns carry when place does not match the gate from gfx_id, near_id, and car_phase. Kind 9 returns carry unless gfx_id is 0 or 18h.
-gate_1b:
+; B9DCh. Carry when the actor is not in the same kind of place as Snake: on the map, in
+; a room, by the trucks, or in the elevator car (guard.place). kind_guard_4f08 counts
+; only on the map and in room 18h.
+place_test:
 	ld a,(gfx_id)
 	ld b,a
 	cp 018h
@@ -3282,8 +3284,9 @@ carry_1:
 ok_1b:
 	or a
 	ret
-; BA17h. Clears up to 12h slots from DE. Each byte selects a actor_flags entry and writes E0h at the matching DC28h slot.
-clr_12:
+; BA17h. Frees the sprite slots in the list at DE, up to 12h of them: clears each one's
+; actor_flags byte and puts its sprite off the screen.
+sprite_slots_free:
 	ld b,012h
 clr_n2:
 	ld a,(de)

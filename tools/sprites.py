@@ -48,11 +48,11 @@ sheet. A clear pixel is the same off-colour as the catalogue.
 
 On Zanzibar 3F, and on the tower rear when the screen's column is at
 least 4, load_gfx follows stream 1 with unpack_cell. That rewrites the
-head patterns, and unpack_2e then takes kind 1's colours from BA2Fh.
+head patterns, and actor_colors then takes kind 1's colours from BA2Fh.
 Those rows are the gas mask. Other screens keep the beret.
 
-gfx/sprites/bosses.png is the D800 bosses spr_kind draws. word_ab35 is
-the placement record and word_abe5 is the two pattern numbers; each
+gfx/sprites/bosses.png is the D800 bosses spr_kind draws. boss_record_find is
+the placement record and boss_offsets_find is the two pattern numbers; each
 number is drawn again four higher. A placement byte of 00h or 80h hides
 that pair. The colours are the unpack_fr stream for that kind and frame,
 including the flat streams that routine selects. The hit flash is left
@@ -559,7 +559,7 @@ MINE_PAGER = 0x06
 MINE_SCREENS = (0x01, 0x02, 0x08, 0x1C, 0x1D, 0x1E, 0x1F, 0x21)
 CAMERA_TAB = 0xBBA9
 CAMERA_END = 0xBC53
-# unpack_2e reads this instead of the kind-1 list while D437h is set.
+# actor_colors reads this instead of the kind-1 list while D437h is set.
 CELL_COLORS = 0xBA2F
 # unpack_cell, in the order load_gfx writes them over stream 1.
 CELL_STREAMS = (
@@ -682,7 +682,7 @@ def picture(rom, kind):
     body = end - (addr + 1)
     if count == 0 or body % stride:
         raise SystemExit(f"kind {kind:02X} picture at {addr:04X}h does not divide")
-    # pat_08 pages bank 08 before unpack_2e reads this table.
+    # actor_colors_load pages bank 08 before actor_colors reads this table.
     base = rom.word(0x08, 0xA000, 0xB9FB + 2 * kind)
     if not 0xA000 <= base < 0xC000:
         return None
@@ -930,7 +930,7 @@ def pose_rows(rom, kinds, contexts, gens):
 
 
 def pair_hidden(byte):
-    """spr_rec hides a pair when doubling the placement byte is zero."""
+    """boss_attr_put hides a pair when doubling the placement byte is zero."""
     return ((byte << 1) & 0xFF) == 0
 
 
@@ -957,7 +957,7 @@ def fr_stream(rom, kind, frame):
 
 
 def fr_colors(rom, kind, frame):
-    """Four 16-byte colour rows, in the order spr_rec writes the sprites."""
+    """Four 16-byte colour rows, in the order boss_attr_put writes the sprites."""
     stream = fr_stream(rom, kind, frame)
     if stream is None:
         return None
@@ -971,7 +971,7 @@ def fr_colors(rom, kind, frame):
 
 
 def boss_pose(rom, kind, frame, rec, patterns):
-    """One spr_rec frame. patterns is the two bases; each is also drawn at +4."""
+    """One boss_attr_put frame. patterns is the two bases; each is also drawn at +4."""
     colors = fr_colors(rom, kind, frame)
     if colors is None or rec > REC_LAST:
         return None
@@ -1085,7 +1085,7 @@ def boss_rows(rom, gens):
         kind = rom.b38(addr)
         frames = boss_frames(rom, kind)
         if frames is None:
-            missing.append(f"{kind:02X} has no spr_rec list")
+            missing.append(f"{kind:02X} has no boss_attr_put list")
             continue
         if kind == 0x09:
             found = fox_context(rom)

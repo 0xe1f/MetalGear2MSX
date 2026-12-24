@@ -2688,7 +2688,7 @@ heli_state_2:
 	cp 004h
 	jp nc,heli_cell_step
 	ld bc,00040h
-	call bank_04_05.e0_row
+	call bank_04_05.sprites_hide_4
 	ld a,(ix+actor.frame)
 	ld hl,parts_tab
 	call lookup_word
@@ -2759,7 +2759,7 @@ heli_cell_step:
 	sub 007h
 	cp 002h
 	ld bc,0001fh
-	call c,bank_04_05.e0_row
+	call c,bank_04_05.sprites_hide_4
 	call bank_04_05.actor_cell
 	ret nz
 	ld a,(ix+actor.frame)
@@ -2834,7 +2834,7 @@ heli_step:
 	ret c
 	call heli_area
 	ld a,(ix+actor.move)
-	call bank_04_05.add_dxy_bc
+	call bank_04_05.actor_move_by
 	ld a,(ix+actor.state)
 	cp 004h
 	ret c
@@ -3167,7 +3167,7 @@ heli_burst_start:
 	and a
 	jr nz,heli_burst_delay
 	ld (ix+heli.burst),00ch
-	call bank_04_05.pos_pair
+	call bank_04_05.snake_pos
 	ld a,l
 	sub 010h
 	ld l,a
@@ -3390,7 +3390,7 @@ rect_call:
 	pop bc
 	ret
 ; BDB8h. IX is bosses. B is 4. Probes the four boss slots and returns the first
-; nonzero C in B: 1, 2 or 3 is a live boss fight here. probe_go ends an alert
+; nonzero C in B: 1, 2 or 3 is a live boss fight here. boss_ends_alert ends an alert
 ; on it, and music_radio refuses the 140.07 radio.
 probe_actors:
 	ld ix,bosses

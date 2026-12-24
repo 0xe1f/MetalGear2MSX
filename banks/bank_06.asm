@@ -1235,7 +1235,7 @@ enemy_shot_step:
 	defw notice_step, enemy_shot_step_none, red_grenade_step, enemy_shot_step_none, enemy_shot_step_none, enemy_shot_step_none, heli_round_step, enemy_shot_step_none
 ; A800h. The question mark over a guard who heard a noise. It hops from side to side,
 ; four times, 2 frames each. Then sfx_notice, and without an alert he says something
-; (bc_8418). It goes at once when he does something else.
+; (say_what_sound). It goes at once when he does something else.
 notice_step:
 	call notice_owner_gone
 	ret z
@@ -1293,7 +1293,7 @@ notice_hop:
 	pop ix
 	ld a,(phase)
 	and a
-	call z,bank_04_05.bc_8418
+	call z,bank_04_05.say_what_sound
 	pop ix
 ; A86Fh. The kinds with no step.
 enemy_shot_step_none:
@@ -2783,7 +2783,7 @@ look_point_y_step:
 	add a,e
 	ld l,a
 	jr look_point_x
-; B2C0h. A is the walls around HL (probe_4_hl).
+; B2C0h. A is the walls around HL (walls_around_at).
 look_point_probe:
 	push hl
 	push de
@@ -2791,13 +2791,13 @@ look_point_probe:
 	ld a,h
 	ld h,l
 	ld l,a
-	call bank_04_05.probe_4_hl
+	call bank_04_05.walls_around_at
 	ld a,c
 	pop bc
 	pop de
 	pop hl
 	ret
-; B2CEh. Up, down, left, right by the bit that low_bit found. The low byte steps Y and
+; B2CEh. Up, down, left, right by the bit that lowest_bit found. The low byte steps Y and
 ; the high byte X.
 look_point_steps:
 	defw 0fe00h, 00200h, 000feh, 00002h
@@ -3143,7 +3143,7 @@ guard_on_screen_loop:
 	jr nc,guard_on_screen_next
 	rla
 	jr c,guard_on_screen_next
-	call bank_04_05.save_b9dc
+	call bank_04_05.place_test_keep
 	jr c,guard_on_screen_next
 	ld a,(ix+actor.kind)
 	cp kind_guard_sleep
@@ -3206,7 +3206,7 @@ guard_walk_speed:
 	ld de,walk_speeds
 	call add_de_a
 guard_walk_go:
-	call bank_04_05.load_dpos
+	call bank_04_05.dpos_load
 guard_walk_frame:
 	ld a,c
 	add a,a

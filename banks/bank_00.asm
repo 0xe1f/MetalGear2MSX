@@ -448,7 +448,7 @@ draw_bar:
 	and a
 	ret z
 	call page_pair_04
-	call bank_04_05.bar_ph
+	call bank_04_05.alert_life_draw
 	jp page_123
 ; Draw the bar, then bank 0Ah at A000h.
 bar_0a:
@@ -3536,7 +3536,7 @@ rebuild_go:
 	and a
 	call z,phase_strip
 	call page_pair_04
-	call bank_04_05.phase_gate
+	call bank_04_05.alert_new_screen
 	call bank_04_05.metal_gear_draw
 	call after_123_a000_0a
 	call bank_0a.room_init
@@ -3577,7 +3577,7 @@ rebuild_store:
 	ld a,b
 	ld (phase_wait),a
 	call page_pair_04
-	call bank_04_05.hit_ce
+	call bank_04_05.actors_colors_all
 	call after_123_a000_0a
 	call bank_0a.roadblock_show
 	call bank_0a.laser_fence_save
@@ -3716,7 +3716,7 @@ on_other:
 	ld (hl),a
 	ret
 ; phase 0 returns. Otherwise fill 38h by 38h at (C4h, 17h) with FFh
-; and call bank_04_05.draw_phase and 098FBh.
+; and call bank_04_05.alert_level_draw and 098FBh.
 fill_other:
 	ld a,(phase)
 	and a
@@ -3729,8 +3729,8 @@ fill_other:
 	ld bc,03838h
 	call hmmv
 	call page_pair_04
-	call bank_04_05.draw_phase
-	call bank_04_05.phase_gfx
+	call bank_04_05.alert_level_draw
+	call bank_04_05.alert_sign_draw
 	call page_123
 	exx
 	ret
@@ -3875,8 +3875,8 @@ rebuild_gfx_go:
 	call page_a000_0e
 	call bank_0e.beam_arm
 	call page_pair_04
-	call bank_04_05.phase_gate
-	call bank_04_05.hit_ce
+	call bank_04_05.alert_new_screen
+	call bank_04_05.actors_colors_all
 	call page_a000_08
 	call bank_08.hamster_arm
 	call after_123_a000_0a
@@ -4166,7 +4166,7 @@ screen_go:
 	call page_pair_04_0c
 	call pic_pg1_far
 	call after_123_pair_04
-	call bank_04_05.cell_0708
+	call bank_04_05.heli_picture_prepare
 	call page_04_08
 	call bank_08.sleepers_draw_4f
 	call bank_08.page_flip_check
@@ -4179,7 +4179,7 @@ screen_go:
 	call page_a000_0a
 	call bank_0a.roadblock_show
 	call page_pair_04
-	call bank_04_05.hit_ce
+	call bank_04_05.actors_colors_all
 	call page_123
 	jp reload_map
 ; gfx_id 0 jumps to pins_pager. Any other value jumps to pins_gfx.
@@ -4982,12 +4982,12 @@ naval_mines_load_far:
 	call page_pair_04_0c
 	call bank_0c.naval_mines_load
 	call after_123_pair_04
-; Zero 16h bytes at actor_flags, call bank_04_05.hit_ce, and return through banks 1-3.
+; Zero 16h bytes at actor_flags, call bank_04_05.actors_colors_all, and return through banks 1-3.
 clear_actor_flags:
 	ld hl,actor_flags
 	ld bc,00015h
 	call fill_byte
-	call bank_04_05.hit_ce
+	call bank_04_05.actors_colors_all
 	jr back_123
 ; Page bank 0C at 6000h, call bank_0c.bosses_save_state, and return through banks 1-3.
 bosses_save_state_far:

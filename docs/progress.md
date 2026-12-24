@@ -248,10 +248,10 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `scan_near` walks the eight records at `truck_doors` (`CBE0h`).
 - `walk_8000` walks the record list at `8000h`.
 - `text_step` selects one of five handlers from the byte after `text_open` (`E220h`).
-- `upload_sat` sends the sprite tables to VRAM, the stubs from `snd_silence` through `bgm_unused_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
-- `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
-- `flip_move` negates one dpos word from the move bit, and `enemy_shot_color` fills 10h bytes of a pattern at `DAA0h`.
-- `guard_shot_ahead` compares the `aim_ang` sector with the value from `B842h`, and `fill_e0` fills 20h bytes at `DC60h` with `E0h`.
+- `upload_sat` sends the sprite tables to VRAM, the stubs from `snd_silence` through `bgm_unused_6e` load `A` and jump to `C340h`, and `actors_step` walks the 18h actors at `CE00h`.
+- `actor_colors` unpacks the kind's pattern list into `DAA0h`, and `attack_run` is the second handler after `guard_attack`.
+- `step_back` negates one dpos word from the move bit, and `enemy_shot_color` fills 10h bytes of a pattern at `DAA0h`.
+- `guard_shot_ahead` compares the `aim_ang` sector with the value from `B842h`, and `column_sprites_hide` fills 20h bytes at `DC60h` with `E0h`.
 - `black_color_talk_2` calls `black_color_talk_step` with `C` of 0, and a carry enters `alert_theme_arm` at the kind lookup.
 - `night_sight_steps` jumps to the word for the actor's cell.
 - `night_sight_roam` calls `night_sight_steps`, and `pettrovich_floor_draw` runs when the pager is `13h` and the screen is `5`.
@@ -320,7 +320,7 @@ Codec calls: `codec_slot_find` matches the dialled `freq_frac` against `codec_sl
 
 Kinds named from the notes: `kind_hamster` (`12h`, room `39h`, lured by the cheese in `equip_ration3`, Norden's `text_a38e`), `kind_trash_bag` (`18h`, `objects.png` 1800), and `kind_unused_0d`–`0f` (dispatch word 0, never made; `docs/UNUSED.md`). The account is in `docs/game-notes.md` under "Codec calls".
 
-`kind_guard_4f16`, `kind_guard_4f02`, and `kind_guard_4f08` are one soldier each on Zanzibar 4F screens `16h`, `02h`, and `08h`. They use `kind_go` and the guard picture. The account is in `docs/game-notes.md` under "Three guards on Zanzibar 4F".
+`kind_guard_4f16`, `kind_guard_4f02`, and `kind_guard_4f08` are one soldier each on Zanzibar 4F screens `16h`, `02h`, and `08h`. They use `guard_run` and the guard picture. The account is in `docs/game-notes.md` under "Three guards on Zanzibar 4F".
 
 The pins are the four slots at `pins` (`D7C0h`). The kind is the `weapon_recs` (`D600h`) slot plus one (`banks/pin.inc`). `item_stock_counts` is the BCD count that slot receives. `pin_ammo` is the `FFh`: `add_ammo` adds `50h` to the handgun and `60h` to the submachine gun. `pin_suppressor` is the slot between the weapons and the equipment. Bosses drop `pin_card2`, `pin_card3`, `pin_card8`, and `pin_cartridge`. Six kinds are never placed (`docs/UNUSED.md`). The account is in `docs/game-notes.md`.
 
@@ -332,7 +332,7 @@ Zanzibar 1F room `02h` (`gfx_id` `02h`, screen `00h`) plays the anthem. `arm_ant
 
 The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `collapse_slots` (`E070h`) and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_inch_2`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
 
-Revisit: many names describe what a routine does, not what it is for in the game (`dy_2`, `ultrabox_all_in`, and similar names built from an operand, in every bank except 0D and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
+Revisit: many names describe what a routine does, not what it is for in the game (`rra_3`, `cb32_cmp`, and similar names built from an operand, in every bank except 04–06, 09, 0D and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 

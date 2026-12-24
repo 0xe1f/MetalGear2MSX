@@ -1626,7 +1626,7 @@ sfx_blocked:
 	jr stub_jp1
 ; 6A1Dh. Song 0Bh. notice_step plays it when the question mark over
 ; a guard has hopped four times. Without an alert he then says something
-; (bc_8418).
+; (say_what_sound).
 sfx_notice:
 	ld a,00bh
 	jr stub_jp1
@@ -1647,7 +1647,7 @@ sfx_shot:
 sfx_throw:
 	ld a,00eh
 	jr stub_jp1
-; 6A2Dh. Song 0Fh. clear_k3 plays it when an actor is removed.
+; 6A2Dh. Song 0Fh. guard_killed plays it when an actor is removed.
 ; actor_hurt reaches that once hits hits 0. actor_kill reaches the same
 ; call without counting hits. heli_shot_kills jumps here when it clears
 ; one of three cutscene slots.
@@ -1713,8 +1713,8 @@ sfx_elev_slow:
 sfx_gunfire:
 	ld a,01ah
 	jr stub_jp1
-; 6A60h. Song 1Bh. dec_wait plays it when the phase-1 countdown at
-; search_left reaches 0. ph_1 then clears phase.
+; 6A60h. Song 1Bh. search_count plays it when the phase-1 countdown at
+; search_left reaches 0. alert_new_screen_search then clears phase.
 sfx_search_end:
 	ld a,01bh
 	jr stub_jp1
@@ -2062,7 +2062,7 @@ bgm_metal_gear:
 bgm_alert_prison:
 	ld a,07ah
 	jr stub_jp2
-; 6B7Dh. Song 7Bh. An alert where no more guards come (spawn_block): the Tower stairs,
+; 6B7Dh. Song 7Bh. An alert where no more guards come (no_hunters_here): the Tower stairs,
 ; the first four screens of floor 10, and the first of floor 20.
 bgm_alert_no_backup:
 	ld a,07bh
@@ -4172,14 +4172,14 @@ live_no_box:
 	call page_04_08
 	call bank_08.hamster_tick
 	call page_pair_04
-	call bank_04_05.bed7_end
-	call bank_04_05.phase2_tick
-	call bank_04_05.spawn_ph
+	call bank_04_05.alert_place_test
+	call bank_04_05.alert_tick
+	call bank_04_05.search_tick
 	call arm_0b_04
 	ld a,(equipped_item)
 	cp equip_binoculars
-	call nz,bank_04_05.step_ce
-	call bank_04_05.drop_ce
+	call nz,bank_04_05.actors_step
+	call bank_04_05.guards_leave
 	call bank_04_05.noise_tick
 	call page_123
 	call call_roadblock_hit
@@ -4314,20 +4314,20 @@ keep_a000:
 	pop af
 	push af
 	jp page_a000
-; 799Bh. Page pair 04, call bank_04_05.spawn_block, and return through banks 1-3.
+; 799Bh. Page pair 04, call bank_04_05.no_hunters_here, and return through banks 1-3.
 c96ba:
 	call page_pair_04
-	call bank_04_05.spawn_block
+	call bank_04_05.no_hunters_here
 	jr page_jp
-; 79A3h. Page pair 04, call bank_04_05.phase_end, and return through banks 1-3.
+; 79A3h. Page pair 04, call bank_04_05.alert_end, and return through banks 1-3.
 c924c:
 	call page_pair_04
-	call bank_04_05.phase_end
+	call bank_04_05.alert_end
 	jr page_jp
-; 79ABh. Page pair 04, call bank_04_05.bc_0820, and return through banks 1-3.
+; 79ABh. Page pair 04, call bank_04_05.say_achoo, and return through banks 1-3.
 c9cee:
 	call page_pair_04
-	call bank_04_05.bc_0820
+	call bank_04_05.say_achoo
 page_jp:
 	jp page_123
 ; 79B4h. Page pair 0D, call bank_0e.scan_cb, and return through banks 1-3.
@@ -4538,30 +4538,30 @@ enemy_shot_end_07:
 	call page_pair_04
 	call bank_04_05.enemy_shot_end
 	jr a07_jp
-; 7AD0h. Page pair 04, call bank_04_05.phase_end, and return through banks 1-3 and bank 07.
+; 7AD0h. Page pair 04, call bank_04_05.alert_end, and return through banks 1-3 and bank 07.
 phase_end_07:
 	call page_pair_04
-	call bank_04_05.phase_end
+	call bank_04_05.alert_end
 	jr a07_jp
 ; 7AD8h. Page pair 04, call bank_04_05.raise_alert_far, and return through banks 1-3 and bank 07.
 raise_alert_far_07:
 	call page_pair_04
 	call bank_04_05.raise_alert_far
 	jr a07_jp
-; 7AE0h. Page pair 04, call bank_04_05.phase_tick, and return through banks 1-3 and bank 07.
+; 7AE0h. Page pair 04, call bank_04_05.hunter_gone, and return through banks 1-3 and bank 07.
 phase_tick_07:
 	call page_pair_04
-	call bank_04_05.phase_tick
+	call bank_04_05.hunter_gone
 	jr a07_jp
-; 7AE8h. Page pair 04, call bank_04_05.drop_13, and return through banks 1-3 and bank 07.
+; 7AE8h. Page pair 04, call bank_04_05.actor_remove, and return through banks 1-3 and bank 07.
 drop_13_07:
 	call page_pair_04
-	call bank_04_05.drop_13
+	call bank_04_05.actor_remove
 	jr a07_jp
-; 7AF0h. Page pair 04, call bank_04_05.clear_k3, and return through banks 1-3 and bank 07.
+; 7AF0h. Page pair 04, call bank_04_05.guard_killed, and return through banks 1-3 and bank 07.
 clear_k3_07:
 	call page_pair_04
-	call bank_04_05.clear_k3
+	call bank_04_05.guard_killed
 a07_jp:
 	jp after_123_a000_07
 ; 7AF9h. Page pair 04, call bank_04_05.guard_reel_far, and return through banks 1-3 and bank 07.
@@ -4569,10 +4569,10 @@ guard_reel_far_07:
 	call page_pair_04
 	call bank_04_05.guard_reel_far
 	jr a07_jp
-; 7B01h. Page pair 04, call bank_04_05.pos_m8, and return through banks 1-3 and bank 07.
+; 7B01h. Page pair 04, call bank_04_05.boss_drop_pin, and return through banks 1-3 and bank 07.
 pos_m8_07:
 	call page_pair_04
-	call bank_04_05.pos_m8
+	call bank_04_05.boss_drop_pin
 	jr a07_jp
 ; 7B09h. Map pair 04 and bank 0E, call bank_0e.mg_shot_burst, and return through banks 1-3
 ; and bank 07.
@@ -4602,17 +4602,17 @@ fade_in_step_0b:
 	call after_123_pair_0d
 	call bank_0d.fade_in_step
 	jr a0b_jp
-; 7B35h. Page pair 04 and bank 08, call bank_04_05.unpack_2e, and return through banks 1-3
+; 7B35h. Page pair 04 and bank 08, call bank_04_05.actor_colors, and return through banks 1-3
 ; and bank 0B.
 unpack_2e_0b:
 	call page_pair_04
 	call page_a000_08
-	call bank_04_05.unpack_2e
+	call bank_04_05.actor_colors
 	jr a0b_jp
-; 7B40h. Page pair 04, call bank_04_05.metal_gear_grid, and return through banks 1-3 and pair 0D.
+; 7B40h. Page pair 04, call bank_04_05.heli_picture_build, and return through banks 1-3 and pair 0D.
 d8_grid_0d:
 	call page_pair_04
-	call bank_04_05.metal_gear_grid
+	call bank_04_05.heli_picture_build
 	jr a0d_jp
 ; 7B48h. A selects the list at 93E5h. Draw it and return through banks 1-3
 ; and pair 0D.
@@ -4655,10 +4655,10 @@ go_8e_0e:
 	call go_8e
 	call page_123
 	jp page_a000_0e
-; 7B7Fh. Page pair 04, call bank_04_05.store_02, and return through banks 1-3 and bank 09.
+; 7B7Fh. Page pair 04, call bank_04_05.store_2_if_clear, and return through banks 1-3 and bank 09.
 store_02_09:
 	call page_pair_04
-	call bank_04_05.store_02
+	call bank_04_05.store_2_if_clear
 	jr a09_jp
 ; 7B87h. Call go_8e. It does not return, so the jump below is not reached
 ; from here. store_02_09 returns through it.
@@ -4674,18 +4674,18 @@ probe_09:
 	call page_a000_0f
 	call bank_0f.probe_actors
 	jr a09_jp
-; 7B98h. Song 8Eh, then pair 04. 9955h in that pair is call_alert_tail,
+; 7B98h. Song 8Eh, then pair 04. 9955h in that pair is alert_tail_far,
 ; which pages bank 0E and enters alert_tail. Does not return. A beam
 ; hit and a sonar catch come here, so raise_alert skips its song choice.
 go_8e:
 	call bgm_spotted_sensor
 	call page_pair_04
-	jp bank_04_05.call_alert_tail
-; 7BA1h. Page banks 1-3 and pair 04, call bank_04_05.phase_end, and return through banks
+	jp bank_04_05.alert_tail_far
+; 7BA1h. Page banks 1-3 and pair 04, call bank_04_05.alert_end, and return through banks
 ; 1-3 and bank 0F.
 phase_end_0f:
 	call after_123_pair_04
-	call bank_04_05.phase_end
+	call bank_04_05.alert_end
 	jp after_123_a000_0f
 ; 7BAAh. Frees all sprites: actor_flags and the sprite_slots of all 18h actors. The next
 ; guards and the nude man come after 1Eh frames, 0Ah on zones 0Ch and 10h up.
@@ -4857,7 +4857,7 @@ phase_07:
 phase_09:
 	call clear_phase
 	jp page_a000_09
-; 7CBBh. Phase 0 returns. Otherwise clear it, page pair 04, call bank_04_05.clear_far and
+; 7CBBh. Phase 0 returns. Otherwise clear it, page pair 04, call bank_04_05.far_guards_clear and
 ; 094DAh, fill the frame, and draw it. Handler 11h or 12h jumps to
 ; strip_in. Any higher handler jumps to strip_out.
 clear_phase:
@@ -4867,8 +4867,8 @@ clear_phase:
 	ret z
 	ld (hl),000h
 	call page_pair_04
-	call bank_04_05.clear_far
-	call bank_04_05.restore_mv
+	call bank_04_05.far_guards_clear
+	call bank_04_05.guards_to_routes
 	call page_123
 	call fill_ee
 	call draw_frame

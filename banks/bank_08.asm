@@ -21,7 +21,7 @@ sauna_advance:
 ; A032h. Claims his sprites.
 sauna_show:
 	ld (ix+actor.move),001h
-	call bank_04_05.unpack_2e
+	call bank_04_05.actor_colors
 	jp sauna_advance
 ; A03Ch. Down to Y 70h, then falls into sauna_stop.
 sauna_walk_in:
@@ -60,7 +60,7 @@ sauna_out_door:
 	jr sauna_advance
 sauna_step:
 	ld b,006h
-	jp bank_04_05.fr_inc
+	jp bank_04_05.walk_frame_tick_b
 ; A07Eh. The alert (kind_ce): he turns and runs up.
 sauna_fright:
 	ld (ix+actor.state),004h
@@ -93,17 +93,17 @@ blink_frames:
 ; A0B0h. Out of the door: his sprites go.
 sauna_gone:
 	defb 0cdh,073h,082h
-	call bank_04_05.bank_ba17
+	call bank_04_05.sprite_slots_free_far
 	ld (ix+actor.state),00dh
 	ret
-; A0BBh. The slot is free. In an alert drop_13 clears sauna_man_room, and the guards
+; A0BBh. The slot is free. In an alert actor_remove clears sauna_man_room, and the guards
 ; come 20h frames later.
 sauna_away:
 	xor a
 	ld (guards_here),a
 	ld a,020h
 	ld (spawn_delay),a
-	jp bank_04_05.drop_13
+	jp bank_04_05.actor_remove
 ; A0C7h. After a noise he goes on as before: place, state and move from the saved bytes.
 sauna_heard_end:
 	ld a,(ix+guard.kept_dir)
@@ -242,7 +242,7 @@ screen_reshow:
 	ld a,(phase)
 	and a
 	ret nz
-	call bank_04_05.scan_ce_far
+	call bank_04_05.guard_on_screen_far
 	ret nc
 	jp bank_04_05.raise_alert_far
 ; A1CBh. Counts BC down from 1000h.
@@ -257,7 +257,7 @@ wait_1000_loop:
 	jr nz,wait_1000_loop
 	ret
 ; A1D6h. kind_guard_still. He stands. States 8 and 9 are the hit guard's. Only
-; phase_alert makes him act, through state_go. mark_lo turns him into kind_guard when he
+; phase_alert makes him act, through guard_attack. mark_lo turns him into kind_guard when he
 ; shares the player's cell.
 still_guard_run:
 	ld a,(ix+actor.state)
@@ -271,7 +271,7 @@ still_guard_run:
 	cp phase_alert
 	ret nz
 	ld c,(ix+actor.state)
-	jp bank_04_05.state_go
+	jp bank_04_05.guard_attack
 ; A1F2h. kind_guard_green, the green beret to follow. States 8 and 9 are the hit
 ; guard's.
 beret_run:
@@ -305,7 +305,7 @@ beret_walk:
 	and a
 	jr z,beret_lost
 beret_walk_step:
-	call bank_04_05.pace_fr
+	call bank_04_05.walk_frame_tick
 	call beret_run_sound
 	ld c,(ix+actor.pos_y)
 	ld b,(ix+actor.pos_x)
@@ -324,7 +324,7 @@ beret_walk_step:
 	call beret_stop_check
 	jr nc,beret_walk_blocked
 beret_walk_edge:
-	call bank_04_05.bank_b88f
+	call bank_04_05.actor_cross_edge_far
 	ret c
 	ld a,(ix+actor.frame)
 	rrca
@@ -631,7 +631,7 @@ pigeon_flap:
 	ld a,b
 	and c
 	jr nz,pigeon_orbit_pos
-	call bank_04_05.flip_fr
+	call bank_04_05.walk_frame_flip
 	ld a,(screen_id)
 	and a
 	call nz,pigeon_flap_sound
@@ -684,7 +684,7 @@ pigeon_orbit_back:
 pigeon_orbit_quarter:
 	inc (ix+pigeon.quarter)
 pigeon_orbit_cell:
-	call bank_04_05.bank_b88f
+	call bank_04_05.actor_cross_edge_far
 	ret c
 ; A51Ch. The circle lies round the corner where the four screens meet. Its centre is
 ; seen from each of them at another place, from pigeon_centres.
@@ -864,7 +864,7 @@ pigeon_calm_edge:
 	jr nc,pigeon_walk_back
 	call bank_04_05.actor_cell
 	jr nz,pigeon_walk
-	call bank_04_05.probe_4
+	call bank_04_05.walls_around
 	ld a,(ix+actor.dpos0)
 	and a
 	ld a,003h
@@ -879,9 +879,9 @@ pigeon_walk:
 	ld a,(ix+pigeon.steps)
 	and 003h
 	ret nz
-	jp bank_04_05.flip_fr
+	jp bank_04_05.walk_frame_flip
 pigeon_walk_back:
-	call bank_04_05.neg_both
+	call bank_04_05.dpos_negate
 	ld (ix+pigeon.steps),008h
 	ld a,(ix+pigeon.heading)
 	rra
@@ -984,7 +984,7 @@ pigeon_rise:
 	jr z,pigeon_shadow_shrink
 	ld a,(tick)
 	rra
-	call c,bank_04_05.flip_fr
+	call c,bank_04_05.walk_frame_flip
 	jr pigeon_rise_move
 pigeon_shadow_shrink:
 	ld a,(ix+pigeon.wait)
@@ -1156,7 +1156,7 @@ hamster_tick:
 	ld (ix+actor.move),003h
 	ld (ix+hamster.home_y),048h
 	ld (ix+hamster.home_x),030h
-	call bank_04_05.unpack_2e
+	call bank_04_05.actor_colors
 	ld bc,0100fh
 ; A8B2h. timer is B plus a random number masked with C.
 rand_delay:
@@ -1307,7 +1307,7 @@ hamster_wander_wait:
 	ret nz
 	jp hamster_new_dir
 hamster_turn_back:
-	call bank_04_05.neg_both
+	call bank_04_05.dpos_negate
 	ld a,(ix+actor.frame)
 	rra
 	rra
@@ -1323,7 +1323,7 @@ hamster_pace:
 	ret nz
 	call hamster_pace_reset
 flip_frame:
-	jp bank_04_05.flip_fr
+	jp bank_04_05.walk_frame_flip
 ; A9F5h. Runs at him, and takes a new aim every 4 frames.
 hamster_dash:
 	dec (ix+actor.timer)
@@ -1352,8 +1352,8 @@ hamster_charge_dir:
 	jp dpos_set
 ; AA24h. Calls 090A9h and 0908Ch.
 probe_two:
-	call bank_04_05.side_bits
-	call bank_04_05.axis_3c
+	call bank_04_05.snake_side
+	call bank_04_05.snake_axis
 	and b
 	ld bc,00400h
 probe_dir_loop:
@@ -1384,7 +1384,7 @@ child_start:
 	call child_route
 	call child_leg_dir
 	inc hl
-	call bank_04_05.split_12
+	call bank_04_05.route_goal
 	xor a
 	ld a,(ix+child.talk_wait)
 	inc a
@@ -1399,12 +1399,12 @@ child_route:
 	jp lookup_word
 ; AA75h. Walks until the leg is done.
 child_walk:
-	call bank_04_05.cell_step
+	call bank_04_05.goal_reached
 	jr c,child_next_leg
 	ld a,(tick)
 	rra
 	ret c
-	jp bank_04_05.flip_fr
+	jp bank_04_05.walk_frame_flip
 child_next_leg:
 	call child_route
 	ld a,(ix+guard.route_pos)
@@ -1418,7 +1418,7 @@ child_next_leg:
 	call z,child_route_again
 	call child_leg_dir
 	inc hl
-	jp bank_04_05.split_12
+	jp bank_04_05.route_goal
 ; AA9Dh. From the first leg.
 child_route_again:
 	ld (ix+guard.route_pos),001h
@@ -1434,7 +1434,7 @@ child_wander_stop:
 	ret
 ; AABAh. Picks a direction with no wall, and 40h to 7Fh frames to walk it.
 child_wander_turn:
-	call bank_04_05.probe_4
+	call bank_04_05.walls_around
 	call rand_byte
 	rra
 	and 003h
@@ -1470,7 +1470,7 @@ child_leg_dir:
 dir_set:
 	ld c,a
 	ld de,dpos_tab
-	call bank_04_05.load_dpos
+	call bank_04_05.dpos_load
 	ld a,c
 	add a,a
 	ld (ix+actor.frame),a
@@ -1478,7 +1478,7 @@ dir_set:
 dpos_tab:
 	defb 0e0h,0feh,000h,000h,020h,001h,000h,000h,000h,000h,0e0h,0feh,000h,000h,020h,001h
 child_wander_walk:
-	call bank_04_05.probe_4
+	call bank_04_05.walls_around
 	ld a,(ix+actor.move)
 	rra
 	ld a,003h
@@ -1500,7 +1500,7 @@ child_wander_wall:
 	ld a,(tick)
 	and 007h
 	ret nz
-	jp bank_04_05.flip_fr
+	jp bank_04_05.walk_frame_flip
 child_wander_pause:
 	call rand_byte
 	srl a
@@ -1513,10 +1513,10 @@ child_wander_pause_set:
 	ld (ix+actor.move),000h
 	jp child_advance
 child_wander_flip_y:
-	call bank_04_05.neg_dpos0
+	call bank_04_05.dpos_y_negate
 	jr child_wander_back
 child_wander_flip_x:
-	call bank_04_05.neg_dpos1
+	call bank_04_05.dpos_x_negate
 child_wander_back:
 	call rand_byte
 	srl a
@@ -1639,10 +1639,10 @@ bag_x:
 	ld a,(ix+actor.sprite_slots)
 	and a
 	ret nz
-	jp bank_04_05.unpack_2e
+	jp bank_04_05.actor_colors
 bag_off:
-	call bank_04_05.ix_2e
-	jp bank_04_05.bank_ba17
+	call bank_04_05.sprite_slots_addr
+	jp bank_04_05.sprite_slots_free_far
 ; AC2Ah. kind_tank. sfx_tank on its screen. It drives its list from tank_routes and
 ; never shoots. actor_cross_edge lets it use the screen edge (0 and C0h) where a soldier stops at
 ; 10h.
@@ -1691,7 +1691,7 @@ tank_leg_flag:
 	inc hl
 	ld a,(ix+guard.heading)
 	push af
-	call bank_04_05.split_12
+	call bank_04_05.route_goal
 	pop af
 	ld hl,tank_steps
 	call lookup_word
@@ -1711,7 +1711,7 @@ tank_advance:
 	inc (ix+actor.state)
 	ret
 tank_drive:
-	call bank_04_05.bank_b88f
+	call bank_04_05.actor_cross_edge_far
 	ld a,(ix+actor.cell0)
 	cp (ix+guard.goal_cell0)
 	ret nz
@@ -1848,7 +1848,7 @@ camera_axis:
 	ld (ix+guard.goal),b
 	ld de,camera_vel
 	push hl
-	call bank_04_05.load_dpos
+	call bank_04_05.dpos_load
 	pop hl
 	inc hl
 	ld a,(hl)
@@ -1876,10 +1876,10 @@ camera_hold:
 	ld a,(ix+camera.route_move)
 	ld (ix+actor.move),a
 	ret
-; AE1Dh. Carry from cell_step means the stop cell and the axis limit are
+; AE1Dh. Carry from goal_reached means the stop cell and the axis limit are
 ; both reached, so the state advances into the turn.
 camera_glide:
-	call bank_04_05.cell_step
+	call bank_04_05.goal_reached
 	ret nc
 camera_step:
 	inc (ix+actor.state)
@@ -1887,7 +1887,7 @@ camera_step:
 ; AE25h. Reverses the Y delta. The limit and the stop cell swap with the
 ; other end of the track, and the state returns to the glide.
 camera_flip_y:
-	call bank_04_05.neg_dpos0
+	call bank_04_05.dpos_y_negate
 	ld b,(ix+camera.near_y)
 	ld c,(ix+camera.far_y)
 camera_swap:
@@ -1913,11 +1913,11 @@ camera_x:
 	defw camera_step,camera_glide,camera_flip_x,camera_hold
 ; AE60h. Reverses the X delta and swaps to the other end of the track.
 camera_flip_x:
-	call bank_04_05.neg_dpos1
+	call bank_04_05.dpos_x_negate
 	ld b,(ix+camera.near_x)
 	ld c,(ix+camera.far_x)
 	jr camera_swap
-; One pixel per frame: up, down, left, right. load_dpos copies four bytes.
+; One pixel per frame: up, down, left, right. dpos_load copies four bytes.
 camera_vel:
 	defb 000h,0ffh,000h,000h,000h,001h,000h,000h,000h,000h,000h,0ffh,000h,000h,000h,001h
 sleepers_draw_4f:
@@ -2083,7 +2083,7 @@ sleeper_get_up:
 	xor a
 	ld (ix+actor.state),a
 	ld (ix+actor.frame),a
-	jp bank_04_05.unpack_2e
+	jp bank_04_05.actor_colors
 blit_tab:
 	defw blit_afb3,blit_afc3,blit_afcd,blit_afd2,blit_afd7,blit_afdc
 blit_afb3:
@@ -2108,7 +2108,7 @@ naval_mine_run:
 naval_mine_bob:
 	dec (ix+actor.timer)
 	ret nz
-	call bank_04_05.flip_fr
+	call bank_04_05.walk_frame_flip
 	jr naval_mine_wait
 ; B003h. First wait.
 naval_mine_start:
@@ -2143,7 +2143,7 @@ fill_pat_08:
 ; B032h. Colours 7 and 0Ah in turn.
 naval_mine_blast:
 	dec (ix+actor.timer)
-	jp z,bank_04_05.drop_13
+	jp z,bank_04_05.actor_remove
 	ld a,(ix+actor.sprite_slots)
 	ld c,007h
 	call fill_pat_08
@@ -2152,7 +2152,7 @@ naval_mine_blast:
 	call fill_pat_08
 	ld a,(ix+actor.timer)
 	rra
-	jp c,bank_04_05.flip_fr
+	jp c,bank_04_05.walk_frame_flip
 	ret
 ; B050h. The guards' routes: a list for each zone, and guard.route picks one in it.
 seq_pager_tab:

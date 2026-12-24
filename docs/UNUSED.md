@@ -31,7 +31,7 @@ sprite, or other trace of a character behind either name.
 `probe_actor` (`BDCEh`, bank 0F) dispatches on the `bosses` (`D800h`) boss kind.
 Entry 5, `boss_night_sight`, is `probe_tower_floor_30`. It returns C of 2
 only when `pager_index` is `zone_tower_floor_30`. `probe_actors` feeds that
-C to `probe_go` (an alert ends) and to `music_radio` (the 140.07 radio is
+C to `boss_ends_alert` (an alert ends) and to `music_radio` (the 140.07 radio is
 refused).
 
 `bosses_load` (`6BA5h`, bank 0C) clears all four `bosses` (`D800h`) slots on every zone and
@@ -83,7 +83,7 @@ difference either.
 ## CE00 kinds 0Dh, 0Eh and 0Fh
 
 `kind_unused_0d`, `kind_unused_0e` and `kind_unused_0f` (`banks/kind.inc`)
-are three ids in the middle of the CE00 kind range. `kind_disp` (bank 04,
+are three ids in the middle of the CE00 kind range. `actor_run_go` (bank 04,
 `810Eh`) would dispatch them through `kind_handlers` (`815Bh`). Their three words are `0000h`, so a dispatch would jump to the
 reset vector. Their neighbours have real handlers: `0Ch` is `A1D6h` in
 bank 08, and `10h` is `AA3Bh`.
@@ -95,7 +95,7 @@ These were checked, and none of them makes one:
   record, a constant (0, 1, 2, `kind_guard`, `kind_guard_still`,
   `kind_naval_mine`), or a slot that is not CE00.
 
-The alert retag in `phase_gate` writes 1 or 2. Nothing else in the ROM
+The alert retag in `alert_new_screen` writes 1 or 2. Nothing else in the ROM
 names the three ids. They are holes in the kind numbering. No routine,
 picture list, or colour list survives for them, so the ROM does not show
 what they were.
@@ -151,7 +151,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `Z` | `key_z_loadout` | every weapon and equipment record from `full_loadout` |
 | `X` | `key_x_cards` | the red, blue, and green cards and cards 1 to 9 |
 | `R` | `key_r_rations` | `20h`, `40h`, and `60h` (BCD) of the three rations |
-| `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`near_hold`), and Night Sight shows on the radar (`boss_dot`) |
+| `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`guard_sight`), and Night Sight shows on the radar (`boss_dot`) |
 | `T` | `key_t_freeze` | `climate_freeze` |
 | `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
 | `^` (`=` on an international keyboard) | `key_caret` | clears `ending_block` (`D700h`-`D71Fh`) and sets `ending_on` (`CAAFh`) |
@@ -164,7 +164,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `STOP`, `TAB` | `viewer_step` | magnified sprite patterns, up and down step them |
 | `STOP`, `HOME` | `cursor_step` | a cursor moved by the arrows, with its Y and X |
 
-The live game still reads three of the flags: `CA3Ch` (`near_hold`,
+The live game still reads three of the flags: `CA3Ch` (`guard_sight`,
 `boss_dot`), `ending_on` (`page_seq` and others), and `dbg_skip_opening` (`end_48`). `clear_ca40`
 starts at `CA40h`, so `CA3Ch`-`CA3Fh` are outside the area a new game clears.
 

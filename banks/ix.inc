@@ -9,14 +9,14 @@
 ; The shorter arrays only use the low bytes. 0 in kind means the slot is empty.
 ; Bit 7 is not part of the type. A spawn while phase is set stores it, and
 ; mark_lo sets it on every actor except the one whose cell matches. Readers
-; mask it off. kind_step leaves a kind below 10h with that bit clear, and
+; mask it off. actor_run leaves a kind below 10h with that bit clear, and
 ; off the player's cell, with move and state cleared for as long as phase is set.
 ; pos_y and pos_x are the high bytes; the previous byte is the fraction.
 ; dpos0 and dpos1 are added into those words. cell0 and cell1 match the
 ; work-RAM pair. timer counts down and is reloaded with a delay.
 ; frame indexes the sprite tables; bit 7 selects which table. Bits 2..1 are
 ; a soldier's facing (0 up, 1 down, 2 left, 3 right) and bit 0 is the walk
-; step. byte_fr maps the byte to a sight sector.
+; step. look_sector maps the byte to a sight sector.
 ; move 0 means still. Bit 0 set uses the pos_y delta, clear uses the pos_x delta.
 ; kept_state/kept_move are restored together. saved_state/saved_move/saved0/
 ; saved1 are the other snapshot, restored together with the position.
@@ -70,7 +70,7 @@ field_2a    BYTE
 field_2b    BYTE
 field_2c    BYTE
 field_2d    BYTE
-; Which of actor_flags its sprite pairs hold, 1-based, 0 for none (claim_2e).
+; Which of actor_flags its sprite pairs hold, 1-based, 0 for none (sprite_slots_claim).
 sprite_slots BLOCK 12h
     ENDS
 

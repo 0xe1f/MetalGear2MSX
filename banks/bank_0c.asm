@@ -1198,7 +1198,7 @@ clr_ix:
 hit_2:
 	ld hl,(cell0)
 	ld a,b
-	call bank_04_05.split_nib
+	call bank_04_05.split_nibble_de
 	ex de,hl
 	ld a,(pager_index)
 	cp 00ch
@@ -1318,7 +1318,7 @@ pos_go:
 	ld a,(hl)
 	and a
 	ld de,(cell0)
-	call nz,bank_04_05.split_nib
+	call nz,bank_04_05.split_nibble_de
 	ld (ix+actor.cell0),e
 	ld (ix+actor.cell1),d
 	inc hl
@@ -1500,7 +1500,7 @@ snake_d:
 rec_65:
 	ld a,(hl)
 	inc a
-	jp z,bank_04_05.hit_ce
+	jp z,bank_04_05.actors_colors_all
 	call arm_ix
 	ld (ix+guard.place),002h
 	inc hl
@@ -3235,7 +3235,7 @@ wide_b:
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,box_3
+	ld hl,speech_lines
 	call add_hl_a
 	ld e,(hl)
 	inc hl
@@ -3355,52 +3355,73 @@ y_ok:
 	inc hl
 	ld (hl),b
 	ret
-box_3:
-	defb 025h, 076h, 004h
-	defb 030h, 076h, 00ch
-	defb 039h, 076h, 00ch
-	defb 042h, 076h, 00ch
-	defb 047h, 076h, 004h
-	defb 04eh, 076h, 008h
-	defb 053h, 076h, 006h
-	defb 05ah, 076h, 00ch
-	defb 06bh, 076h, 004h
-	defb 060h, 076h, 00ch
-	defb 072h, 076h, 004h
-	defb 07dh, 076h, 004h
-	defb 02eh, 02eh, 03ah
-	defb 03eh, 026h, 039h
-	defb 026h, 04ah, 027h
-	defb 05dh, 0ffh, 039h
-	defb 052h, 05dh, 0f0h
-	defb 03ch, 05ah, 044h
-	defb 02ah, 0ffh, 039h
-	defb 052h, 03dh, 0f0h
-	defb 029h, 038h, 05dh
-	defb 0e0h, 0ffh, 039h
-	defb 052h, 05dh, 0e1h
-	defb 0ffh, 026h, 059h
-	defb 074h, 027h, 039h
-	defb 030h, 0ffh, 02bh
-	defb 029h, 036h, 02dh
-	defb 0ffh, 03eh, 071h
-	defb 02ch, 030h, 074h
-	defb 052h, 0ffh, 02ch
-	defb 04dh, 030h, 026h
-	defb 0e0h, 0ffh, 047h
-	defb 027h, 02eh, 052h
-	defb 039h, 0f8h, 028h
-	defb 0f8h, 069h, 02ah
-	defb 0ffh, 08ch, 097h
-	defb 0ebh, 087h, 0e0h
-	defb 0e0h, 0ffh, 043h
-	defb 05dh, 05dh, 0e4h
-	defb 0e4h, 043h, 05dh
-	defb 05dh, 0e4h, 0e4h
-	defb 0ffh, 08ch, 097h
-	defb 0ebh, 087h, 0e4h
-	defb 0e4h, 08ch, 0e4h
-	defb 097h, 0e4h, 0ffh
+; What a guard, Snake or a boss says over his head (say_line), from line 2: the text and
+; its X in the box.
+speech_lines:
+	defw line_not_here
+	defb 004h
+	defw line_a_mouse
+	defb 00ch
+	defw line_what_sound
+	defb 00ch
+	defw line_whats_this
+	defb 00ch
+	defw line_nothing_wrong
+	defb 004h
+	defw line_attention
+	defb 008h
+	defw line_achoo
+	defb 006h
+	defw line_cant_breathe
+	defb 00ch
+	defw line_snake
+	defb 004h
+	defw line_so_late
+	defb 00ch
+	defw line_not_yet
+	defb 004h
+	defw line_snake_last
+	defb 004h
+line_not_here:
+	text "ここにはいないようだ"
+	defb end_delay
+line_a_mouse:
+	text "なんだ"
+	defb 0f0h
+	text "ねずみか"
+	defb end_delay
+line_what_sound:
+	text "なんの"
+	defb 0f0h
+	text "おとだ！"
+	defb end_delay
+line_whats_this:
+	text "なんだ？"
+	defb end_delay
+line_nothing_wrong:
+	text "いじょうなし"
+	defb end_delay
+line_attention:
+	text "きおつけ"
+	defb end_delay
+line_achoo:
+	text "はっくしょん"
+	defb end_delay
+line_cant_breathe:
+	text "くるしい！"
+	defb end_delay
+line_so_late:
+	text "もうこんな時間か"
+	defb end_delay
+line_snake:
+	text "スネーク！！"
+	defb end_delay
+line_not_yet:
+	text "まだだ。。まだだ。。"
+	defb end_delay
+line_snake_last:
+	text "スネーク。。ス。ネ。"
+	defb end_delay
 ; 7688h. Returns when seq_id or the handler is 4, or tile_kind is 2 or more. Runs the op_id handlers under bank 3Fh.
 snake_colors_step_a:
 	ld a,(seq_id)
@@ -4523,7 +4544,7 @@ add_f:
 	djnz add_f
 do_82:
 	call add_hl_a
-	call bank_04_05.ix_2e
+	call bank_04_05.sprite_slots_addr
 	call row_12
 act_nx:
 	ld bc,00040h
@@ -4537,12 +4558,12 @@ try_80:
 	call call_04
 	pop bc
 	ret
-; 7E3Bh. Pages bank 4 at 8000h, calls bank_04_05.save_b9dc, and pages the saved bank back.
+; 7E3Bh. Pages bank 4 at 8000h, calls bank_04_05.place_test_keep, and pages the saved bank back.
 call_04:
 	ld a,(bank_8000)
 	push af
 	call page_8000_04
-	call bank_04_05.save_b9dc
+	call bank_04_05.place_test_keep
 	pop bc
 	ld a,b
 	push af

@@ -92,26 +92,26 @@ crouched:            equ 0xCB31
 ; screens 02h, 03h, 04h, 08h, and 09h, off_path blocks the step when one
 ; is off the path and the player is crawling, in the box, or in the bucket.
 probe_tiles:         equ 0xCAED
-; Set once expose is under that threshold. near_hold returns, so the sight
+; Set once expose is under that threshold. guard_sight returns, so the sight
 ; ray does not run, unless near_id is 0Dh. ply_box, wide_0a, and add_43
 ; return NZ, so there is no hurtbox. set_hidden clears it when the
 ; threshold is not met.
 hidden:              equ 0xCB32
-; Alarm phase. 0 is patrol: near_hold may sight the player, and a noise
+; Alarm phase. 0 is patrol: guard_sight may sight the player, and a noise
 ; sends a same-cell soldier to state 0Ah. The fence punch stayed here.
-; 1 is the search to_phase1 stores after an alert. spawn_ph and phase_tick
+; 1 is the search search_begin stores after an alert. search_tick and hunter_gone
 ; run only then, and a noise sends the soldier to state 6. 2 is
-; phase_alert: raise_alert stores it when the sight ray hits, near_hold
-; stops retesting, and stub_late plays the alert theme. phase2_tick can
+; phase_alert: raise_alert stores it when the sight ray hits, guard_sight
+; stops retesting, and stub_late plays the alert theme. alert_tick can
 ; step 2 down to 1. 3 is phase_lock: raise_alert stores it for its pager,
-; screen, and gfx_id tests, and force_ph3 stores it on pager 4 screen 6.
+; screen, and gfx_id tests, and alert_lasts_4f06 stores it on pager 4 screen 6.
 ; The infrared beams enter at alert_tail and store it for gfx 31h.
-; phase2_tick does not step 3 down. phase_gate does not call phase_end
-; while gfx_id is 31h, so the lock holds in that room. phase_end and
-; phase_0ix clear it. A word store here also zeros scan_empty.
+; alert_tick does not step 3 down. alert_new_screen does not call alert_end
+; while gfx_id is 31h, so the lock holds in that room. alert_end and
+; alert_off_quiet clear it. A word store here also zeros scan_empty.
 phase:               equ 0xCA5F
 ; Angle from an actor to the player, in a 256-unit circle. delta_xy writes
-; it: 0 is right, 40h down, 80h left, C0h up. div_20 folds it into eight
+; it: 0 is right, 40h down, 80h left, C0h up. aim_sector folds it into eight
 ; 45-degree sectors. 0 is right, 2 down, 4 left, 6 up.
 aim_ang:             equ 0xCA5D
 phase_alert:         equ 002h
@@ -162,7 +162,7 @@ sonar_save:          equ 0xE236
 sonar_hit:           equ 0xCA73
 ; Frames from that catch to the alarm. The catch stores 4.
 sonar_delay:         equ 0xCA74
-; Sweep column. 0 walks it right and 1 walks it left. reset_radar
+; Sweep column. 0 walks it right and 1 walks it left. radar_back
 ; clears this word, so the next byte starts the column at 0.
 sweep_dir:           equ 0xE202
 ; Column index, 0 through 1Ch. X is this times 2, plus C3h.
@@ -183,7 +183,7 @@ blink_phase:         equ 0xE208
 ; Frames left before blink_phase steps. Reloaded from the phase bit.
 blink_wait:          equ 0xE209
 ; Frames left before the dots are erased and drawn. open_room and
-; reset_radar store 1Ch. 0 keeps the pass running every frame.
+; radar_back store 1Ch. 0 keeps the pass running every frame.
 dot_wait:            equ 0xE20B
 ; Eight beam slots. yymm_9638's ld hl,0e280h is a VRAM address, not this.
 beam_slots:          equ 0xE280
@@ -207,7 +207,7 @@ belt_stop:           equ 0xCAA7
 ; Elevator view. 0 on the map. enter_car stores 1. Step 7 stores 2
 ; once door_open has shut. pair_tiles skips the map doors while it is set.
 car_phase:           equ 0xCA77
-; Sweep passes left on the radar. open_room and reset_radar store 5.
+; Sweep passes left on the radar. open_room and radar_back store 5.
 ; Each time the column restarts this counts down, and sfx_radar plays
 ; while the result is still at least 2. 0 stops the column. The dots keep moving.
 radar_count:         equ 0xCA7A
@@ -258,7 +258,7 @@ anthem_phase:        equ 0xCAF6
 anthem_wait:         equ 0xCAF7
 ; Set while song 82h or 88h is the song the driver started. Other songs
 ; clear it, and chan_end clears it when that song's PSG A ends. set_stub,
-; door_up_close, sauna_man_tick, to_phase1, and arm_f4 return while it is set, so
+; door_up_close, sauna_man_tick, search_begin, and area_song_back return while it is set, so
 ; the area theme and those spawns wait.
 anthem_run:          equ 0xC697
 ; chan_end sets this when song 82h or 88h ends on PSG A. stub_gate clears
@@ -266,8 +266,8 @@ anthem_run:          equ 0xC697
 ; it too.
 anthem_done:         equ 0xC690
 ; Nonzero while the anthem holds the soldiers. anthem_tick and the cassette
-; store 1. anthem_cell steps 1 to 2 when a soldier shares the player's cell,
-; and skips that soldier's step. spawn_ph and the phase-2 spawn return.
+; store 1. at_attention steps 1 to 2 when a soldier shares the player's cell,
+; and skips that soldier's step. search_tick and the phase-2 spawn return.
 ; In gfx_id 02h, actors_draw draws the attention pose. clear_anthem stores 0.
 anthem_hold:         equ 0xD443
 ; Hotspot byte. scan_near stores a truck_doors record's first byte when the
@@ -315,7 +315,7 @@ hamster_wait:        equ 0xD44D
 ; Next hamster to return, 0 through 0Ah. hamster_tick re-arms that CE00
 ; slot at state 8, (4Ch, 60h). enter_gfx and hamster_lure clear these three.
 hamster_back:        equ 0xD44E
-; CE00 slot 13h (D2C0h). arm_bag stores kind_trash_bag here and drop_bag
+; CE00 slot 13h (D2C0h). bag_take stores kind_trash_bag here and bag_put_down
 ; clears it.
 bag_slot:            equ 0xD2C0
 ; Sixteen saved contacts, one BCD freq_frac each. codec_slots_init copies codec_slots_start here.
@@ -462,7 +462,7 @@ noise_x:             equ 0xD41D
 ; draw_map stores 0. noise_tick counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
 noise_wait:          equ 0xD446
-; 1 while the mark box at mark_box_rec is up. box_new and bc_go set it.
+; 1 while the mark box at mark_box_rec is up. box_new and say_line set it.
 ; box_run and draw_map clear it. b00 holds seq_id at 9 until it clears.
 box_on:              equ 0xCA28
 ; Nonzero while the pack is being emptied. discard_start (bank 06) sets it to 1 and clears most item records.
@@ -560,7 +560,7 @@ mines_placed:        equ 0xCD00  ; the other 20h, already lying in the open (cc_
 actors:              equ 0xCE00  ; 18h slots of 40h, struct actor: the guards, people and animals
 rows_buf:          equ 0xD000  ; unpack_rows unpacks a picture here, over the actors
 naval_mines:         equ 0xD200  ; the actors from slot 10h, 8 of them, on Zanzibar B2
-beam_actors:         equ 0xD300  ; the last 4 actors. spawn_go fills them: the guards an alert sends
+beam_actors:         equ 0xD300  ; the last 4 actors. send_hunter fills them: the guards an alert sends
 sauna_man:           equ 0xD340  ; the second of those, in the sauna
 actor_flags:         equ 0xD400  ; 16h bytes, one per sprite pair slot from sprite_attr+28h: 1 while an actor or a shot holds it
 enemy_shots:         equ 0xD460  ; 6 slots of 10h
@@ -696,18 +696,18 @@ tile_rows_col:       equ 0xCA37  ; tiles drawn in this row
 intro_fade_left:     equ 0xCA38  ; steps left of fade_pal and tick_38
 
 ; The D400h page, in address order: the alert, the forest chase, doors, themes.
-guards_here:         equ 0xD416  ; guards after Snake on this screen: walk_ce counts them, spawn_go adds one, zero_kind takes one off
+guards_here:         equ 0xD416  ; guards after Snake on this screen: walk_ce counts them, send_hunter adds one, actor_free takes one off
 spawn_delay:         equ 0xD417  ; frames before the first guard comes in on a new screen
 entry_pos:           equ 0xD418  ; Y, X where Snake came onto this map screen. The guards after him come in there
 entry_dir:           equ 0xD41E  ; dir he came in by. edge_seek_cell puts the edge it picked here
 sauna_man_wait:   equ 0xD420  ; frames to the next visit of the nude man (sauna_man_tick)
 sauna_dot_tick:   equ 0xD422  ; counts frames for the swing of his black dot (dot_sprite)
 actors_armed:        equ 0xD424  ; records of the screen's spawn list now in actors
-alert_losses:        equ 0xD425  ; guards lost in this alert. phase_up ends the alert when it reaches alert_quota
+alert_losses:        equ 0xD425  ; guards lost in this alert. alert_guard_down ends the alert when it reaches alert_quota
 alert_guards:        equ 0xD426  ; guards this alert has used. One who only leaves the screen is given back (guard_left)
 alert_quota:         equ 0xD427  ; how many the alert may use: a base for the rank plus the guards on the screen (count_ce)
-search_cell:         equ 0xD428  ; cell0, cell1 where phase 1 began. ph_1 ends it two cells away
-search_over:         equ 0xD42A  ; the countdown has run out: guards walk off and ph_1 clears phase
+search_cell:         equ 0xD428  ; cell0, cell1 where phase 1 began. alert_new_screen_search ends it two cells away
+search_over:         equ 0xD42A  ; the countdown has run out: guards walk off and alert_new_screen_search clears phase
 search_left:         equ 0xD42B  ; word, the phase 1 countdown. The panel shows an eighth of it
 box_checked:         equ 0xD42E  ; a guard on this screen has stopped to look at the cardboard box
 beret_trail:         equ 0xD430  ; following the green beret: 0 no, 1 he is ahead, 2 the forest is crossed
@@ -739,7 +739,7 @@ theme_2f_b1_on:      equ 0xD4E2  ; which_stub: bgm_zanzibar_2f_b1 plays here ins
 theme_outdoors_on:   equ 0xD4E3  ; the same for bgm_outdoors. mark_told_marv_czech ends it
 theme_tail_on:       equ 0xD4E4  ; the same for bgm_tail. toilet_scene_start ends it when Natasha joins
 mine_dots_staged:    equ 0xD4E5  ; stage_mines: mine_dot draws on the hidden page only
-probe_wide:          equ 0xD4E6  ; probe_bit: 0 fills bits 0 and 1, otherwise bits 2 and 3
+probe_wide:          equ 0xD4E6  ; walls_put: 0 fills bits 0 and 1, otherwise bits 2 and 3
 armor_helps:         equ 0xD4E7  ; hurt_take: the body armor halves this hit
 trash_landed:        equ 0xD4E8  ; song 61h has played for the piece of trash that lands in the B2 refuse room
 elev_doors_moving:   equ 0xD4E9  ; doors_scan_active waits while it is set
@@ -750,9 +750,9 @@ fox_theme_due:       equ 0xD4F0  ; a CONTINUE at Grey Fox: ca5 plays song 89h
 door_used:           equ 0xD4F1  ; a door was entered in this frame, so the edges are not tested
 running_man_door_gone: equ 0xD4F2  ; he is beaten: the door of room 29h screen 02h is not loaded until he has spoken
 natasha_joined:      equ 0xD4F3  ; toilet_scene_start has run, so stop_3 does not start her elevator scene
-entry_dir_kept:      equ 0xD4F4  ; entry_dir as it was before the alert. up_gfx puts it back
+entry_dir_kept:      equ 0xD4F4  ; entry_dir as it was before the alert. alert_guard_down_dir puts it back
 water_depth:         equ 0xD4F5  ; tile_kind up to 2, as it was when song 66h last played
-naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. drop_13 sets it
+naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. actor_remove sets it
 
 ; The rest of the CB00h page, in address order: how Snake moves and what he
 ; does, the radio, scene 09h. The intro and particles_tick put slots over it.
@@ -851,7 +851,7 @@ heli_fire_x:         equ 0xD8B5  ; word
 heli_hit_flash:      equ 0xD8B7  ; frames left of the flash after a stinger hits
 fox_fight_due:       equ 0xD8BA  ; Metal Gear is destroyed. The next pass of room_12 starts Grey Fox
 ray_point:           equ 0xD8BB  ; word: the point step_ray tests
-ray_steps:           equ 0xD8BD  ; how far the ray has come. ray_lim cuts it for a camera and a sleeping guard
+ray_steps:           equ 0xD8BD  ; how far the ray has come. ray_wall_counts cuts it for a camera and a sleeping guard
 elev_left:           equ 0xD8CE  ; Snake went through a door, so the elevator of the last screen is dropped
 elev_shaft_frame:    equ 0xD8D1  ; 0 to 5, the lines that run past the car
 pins_taken:          equ 0xD8D8  ; 8 bytes, a bit per pin that comes back in the next zone (set_taken). pin_flags are for good

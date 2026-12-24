@@ -3417,12 +3417,12 @@ veto_tower_rear:
 	jr c,allow
 	cp 012h
 	ret
-; B737h. Applies to item 2 only. Calls bank_04_05.spawn_block with bank 04 paged, and carry from it refuses. Tower floor 30 then refuses screens below 4 and the Tower roof refuses screen 0.
+; B737h. Applies to item 2 only. Calls bank_04_05.no_hunters_here with bank 04 paged, and carry from it refuses. Tower floor 30 then refuses screens below 4 and the Tower roof refuses screen 0.
 equip_veto_room:
 	call refuse_2
 	ret nc
 	call page_8000_04
-	call bank_04_05.spawn_block
+	call bank_04_05.no_hunters_here
 	call after_123_a000_0a
 	ret c
 	ld b,004h
