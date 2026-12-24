@@ -1086,7 +1086,7 @@ held_ray:
 	ld (mouse_noticed),a
 	jp bc_8318
 ; 8671h. alert_theme_on set returns. stub_hold is cleared, alert_theme_on is set, and stub_ptr
-; is cleared. The kind byte at 8698h selects stub_76 through stub_79.
+; is cleared. The kind byte at 8698h selects bgm_boss_fight_1 through bgm_boss_fight_4.
 alert_theme_arm:
 	ld hl,alert_theme_on
 	ld a,(hl)
@@ -1107,10 +1107,10 @@ boss_fight_theme:
 	call dispatch_a          ; word table follows
 
 jt_8691_start:
-	defw stub_76
-	defw stub_77
-	defw stub_78
-	defw stub_79
+	defw bgm_boss_fight_1
+	defw bgm_boss_fight_2
+	defw bgm_boss_fight_3
+	defw bgm_boss_fight_4
 ; The index above. It is read with the kind itself, index base 1.
 boss_fight_songs:
 	defb 001h,001h,003h,000h,002h,003h,000h,003h,003h,000h,003h
@@ -1143,7 +1143,7 @@ song_a1_once:
 	ld de,song_a1_over
 	jr flag_once
 ; 86D5h. When the boss intro, song A6h, has ended, plays the song at HL, once: bgm_boss_talk,
-; or stub_91 for the helicopter.
+; or bgm_helicopter for the helicopter.
 boss_intro_once:
 	ld de,boss_intro_over
 flag_once:
@@ -1790,7 +1790,7 @@ boss_end_handlers:
 ; sets the timer to 48h and the state to 26h. Kind 1 sets the timer to 18h
 ; and the state to 2Ah. boss_pettrovich stores 3 at slide_screens, calls warp_reset_04, and sets
 ; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
-; unpacks FE00h, and calls boss_mark_beaten, kind_ix_far, and inc_state. stub_05 runs
+; unpacks FE00h, and calls boss_mark_beaten, kind_ix_far, and inc_state. snd_stop_sfx runs
 ; and the jump is to bgm_boss_explosion, except for kind 2 and boss_pettrovich.
 boss_beaten:
 	call boss_mark_beaten
@@ -1822,7 +1822,7 @@ k1_fr:
 	ld (ix+actor.state),02ah
 	call actor_cell
 fr_86:
-	call stub_05
+	call snd_stop_sfx
 	jp bgm_boss_explosion
 k8_fr:
 	call join_c14
@@ -2034,7 +2034,7 @@ metal_gear_blast_1:
 	ld (fox_fight_due),a
 	jp inc_state
 ; 8CA2h. Bank 0A calls bank_0a.blast_step_b and AE9Ch. While the timer is set, bit 0 of
-; it selects the R#7 color. At 0 the color write runs with A clear, 6B12h
+; it selects the R#7 color. At 0 the color write runs with A clear, snd_stop_sfx
 ; and bgm_boss_explosion run, the screen turns off, the timer becomes 30h, and the
 ; state increments.
 metal_gear_blast_2:
@@ -2052,7 +2052,7 @@ metal_gear_blast_2:
 	jp inc_state
 ; 8CC5h. IX is saved. The play bytes are cleared, busy is set, 80h bytes
 ; at CC80h are zeroed, and both pages are cleared. The screen is rebuilt
-; with pos_y and pos_x at 60h and dir 2. stub_64 runs and the screen turns on.
+; with pos_y and pos_x at 60h and dir 2. sfx_catch_fire runs and the screen turns on.
 metal_gear_blast_over:
 	push ix
 	call scroll_zero
@@ -2096,7 +2096,7 @@ metal_gear_blast_over:
 	call vdp_wait
 	ld bc,00600h
 	call WRTVDP
-	call stub_64
+	call sfx_catch_fire
 	pop ix
 	jp screen_on
 ; 8D40h. The timer counts down. Until it hits 0, bit 0 picks R#7 color
@@ -4355,12 +4355,12 @@ enemy_shot_colored:
 	call enemy_shot_color
 	ld a,(bosses)
 	cp 005h
-	jp z,stub_4c
+	jp z,sfx_night_sight_shot
 	cp 002h
 	jp z,sfx_mg_shot
 	ld a,(scratch+8)
 	cp 005h
-	jp z,stub_49
+	jp z,sfx_star
 	jp sfx_gunfire
 notice_new:
 	ld (hl),001h
@@ -5016,7 +5016,7 @@ laser_guard_switch_off:
 	ld (area_music),a
 	call run_stub_04
 ca_8:
-	call stub_46
+	call sfx_switch
 	jp state_up
 ; A0DBh. The timer increments and the jump is to the low-nibble test in walk_28.
 timer_9e:
@@ -5094,7 +5094,7 @@ fr_02:
 	ld (ix+actor.frame),002h
 	ld a,001h
 	jp anim_ph_pair04
-; A161h. pace_fr runs. pos_x below 48h clears the state, the frame, and the move, stores 1 at dark_3f_00, and sets wait to 8. actor_cell returning Z calls stub_46 and dark_screen_draw_08.
+; A161h. pace_fr runs. pos_x below 48h clears the state, the frame, and the move, stores 1 at dark_3f_00, and sets wait to 8. actor_cell returning Z calls sfx_switch and dark_screen_draw_08.
 y_48:
 	call pace_fr
 	ld a,(ix+actor.pos_x)
@@ -5112,7 +5112,7 @@ clr_ca:
 	ld (ix+actor.wait),a
 	call actor_cell
 	ret nz
-	call stub_46
+	call sfx_switch
 	jp dark_screen_draw_08
 ; A188h. pace_fr runs. pos_y at or above B0h sets the state to 16h, the frame to 4, and calls anim_ph_pair04 with A of 2.
 x_b0:
@@ -5857,7 +5857,7 @@ black_color_talk_run:
 	ld c,040h
 	call black_color_talk_step
 	ret nc
-	jp stub_4a
+	jp sfx_black_color_change
 ; A675h. Runs the text box. At its end the timer is C, the next state comes, and carry
 ; is set.
 black_color_talk_step:
@@ -5991,7 +5991,7 @@ black_color_pick_spot:
 	ld (ix+actor.move),a
 	ld (ix+boss.can_hit),a
 	ld (ix+actor.timer),008h
-	jp stub_4b
+	jp sfx_black_color_move
 black_color_corners:
 	defw 1830h, 7030h, 18a8h, 70a8h
 ; A767h. Carry when Snake is in the middle of the room: X 38h to C7h, Y 50h to 7Fh.
@@ -6312,8 +6312,8 @@ black_color_kneel:
 	ld (ix+actor.timer),020h
 	ld (ix+actor.frame),010h
 	call black_color_step_aside
-	call stub_93
-	ld hl,stub_03
+	call bgm_boss_down
+	ld hl,snd_stop_music
 	call cmp_stub
 	jp black_color_next
 ; A9B9h. Moves his X to one of three columns when he stopped at certain places of the
@@ -6348,7 +6348,7 @@ st_c:
 black_color_last_talk:
 	dec (ix+actor.timer)
 	ret nz
-	call stub_9c
+	call bgm_confession
 	ld (ix+boss.anim),000h
 	ld b,000h
 	ld a,(pos_y)
@@ -6387,7 +6387,7 @@ black_color_last_talk_run:
 	ret nc
 	ld (ix+actor.timer),010h
 	inc (ix+actor.frame)
-	jp stub_93
+	jp bgm_boss_down
 ; AA36h. State 11h. Then he goes to the common end of a boss, state 20h.
 black_color_over:
 	dec (ix+actor.timer)
@@ -6533,7 +6533,7 @@ ultrabox_intro_2:
 	ld (hl),040h
 	dec hl
 	inc (hl)
-	call stub_81
+	call bgm_bad_call
 	xor a
 	jp corner_mark_start_04
 ; AB32h. The mark blinks for 40h frames, then the call starts.
@@ -6753,8 +6753,8 @@ running_man_steps:
 	call boss_anim_step
 	ret nz
 	call actor_cell
-	jp z,stub_51
-	jp stub_52
+	jp z,sfx_run
+	jp sfx_run_far
 ; AC95h. States 1 and 7. Runs on to the screens at cell1 7.
 running_man_to_col_7:
 	call running_man_steps
@@ -7150,7 +7150,7 @@ running_man_fall:
 	inc a
 	ld (running_man_gas),a
 	call clear_pages_04
-	call stub_93
+	call bgm_boss_down
 	ld (ix+actor.pos_y),080h
 	ld (ix+actor.pos_x),060h
 	jp running_man_next
@@ -7172,7 +7172,7 @@ dy_abs:
 	ret nc
 	ld a,001h
 	ld (busy),a
-	ld hl,stub_9c
+	ld hl,bgm_confession
 	call cmp_stub
 	ld de,00610h
 	jp running_man_say
@@ -7292,7 +7292,7 @@ night_sight_mark:
 	and a
 	ret nz
 	call corner_mark_stop_04
-	call stub_81
+	call bgm_bad_call
 	ld a,001h
 	ld (night_sight_on),a
 	ld (script_call),a
@@ -7367,7 +7367,7 @@ night_sight_steps:
 	call lookup_word
 	jp (hl)
 night_sight_step_songs:
-	defw stub_3c, stub_3e, stub_63, stub_3d
+	defw sfx_step_hall_1, sfx_step_hall_2, sfx_step_hall_3, sfx_step_hall_4
 ; B102h. State 4. Walks about on Snake's screen. At the end of the wait he stands and
 ; shoots.
 night_sight_roam:
@@ -7774,7 +7774,7 @@ predator_steps:
 	ld a,(tick)
 	and 003h
 	ret nz
-	jp stub_1e
+	jp sfx_step_jungle
 ; A new wait until he changes.
 predator_wait_new:
 	call rand_byte
@@ -8001,7 +8001,7 @@ predator_pose_end:
 predator_cloak_sound:
 	call actor_cell
 	ret nz
-	jp stub_68
+	jp sfx_predator_cloak
 ; B56Ah. Not drawn until he has come in.
 big_boss_draw:
 	ld a,(ix+actor.state)
@@ -8027,12 +8027,12 @@ big_boss_states:
 	defw big_boss_roam, big_boss_shoot, big_boss_look_about, big_boss_look_shoot, big_boss_lit, big_boss_lit_2, big_boss_catch_fire, big_boss_burn
 	defw big_boss_burn_kneel, big_boss_burn_down, big_boss_over
 ; B5B5h. Big Boss does not come before Snake has picked up the cartridge Grey Fox left.
-; Then stub_89 runs, the timer becomes 8, busy becomes 1, and the state increments.
+; Then bgm_grey_fox runs, the timer becomes 8, busy becomes 1, and the state increments.
 big_boss_wait_cartridge:
 	ld a,(rec_cartridge)
 	and a
 	ret z
-	call stub_89
+	call bgm_grey_fox
 	ld (ix+actor.timer),008h
 	ld a,001h
 	ld (busy),a
@@ -8350,7 +8350,7 @@ big_boss_catch_fire_end:
 	ld (ix+actor.frame),014h
 	ld (ix+actor.timer),0c0h
 	call big_boss_next
-	call stub_64
+	call sfx_catch_fire
 	jp bc_0a30
 ; B84Eh. A way at random with no wall.
 big_boss_burn_way:
@@ -8584,7 +8584,7 @@ grey_fox_meet:
 	ld (busy),a
 	ld hl,story_flags+(story_grey_fox_met>>3)
 	set 7-(story_grey_fox_met&7),(hl)
-	call stub_81
+	call bgm_bad_call
 	ld (ix+actor.timer),010h
 	jr grey_fox_next
 ; BA25h. State 7. They talk. Then pop_box starts to open.
@@ -8828,7 +8828,7 @@ grey_fox_down:
 	ld (ix+actor.frame),00ch
 	ld (ix+actor.timer),020h
 	call clear_pages_04
-	call stub_93
+	call bgm_boss_down
 	jp grey_fox_next
 ; BBC1h. State 11h. The screen closes to a box.
 grey_fox_box_out:
@@ -8849,7 +8849,7 @@ grey_fox_last_talk:
 	ld a,(pop_box)
 	and a
 	ret nz
-	call stub_a0
+	call bgm_grey_fox_dies
 	call sprites_off
 	ld a,002h
 	ld (grey_fox_on),a
@@ -9025,7 +9025,7 @@ pettrovich_states:
 	defw petro_fall, petro_cartridge, petro_snake_leaves, petro_last_talk, petro_last_talk_run, petro_over
 ; BD84h. Pettrovich's scene. Takes the two doors of the screen away, and the trap floor
 ; with them. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame
-; becomes 4, stub_9f is compared, and stub_hold becomes B4h.
+; becomes 4, bgm_natasha_dies is compared, and stub_hold becomes B4h.
 petro_doors_off:
 	xor a
 	ld (collapse_slots),a
@@ -9037,7 +9037,7 @@ petro_doors_off:
 	set 7-(story_petro_met_again&7),(hl)
 	ld (ix+actor.timer),010h
 	ld (ix+actor.frame),004h
-	ld hl,stub_9f
+	ld hl,bgm_natasha_dies
 	call cmp_stub
 	ld a,0b4h
 	ld (stub_hold),a
@@ -9134,8 +9134,8 @@ petro_mark:
 	ret nz
 	xor a
 	call corner_mark_start_04
-	call stub_05
-	call stub_81
+	call snd_stop_sfx
+	call bgm_bad_call
 	ld (ix+actor.timer),020h
 	jr petro_next
 ; BE4Fh. State 9. The call.
@@ -9171,7 +9171,7 @@ petro_rush:
 	call boss_walk_set
 	ld a,002h
 	call petro_snake_dir
-	call stub_05
+	call snd_stop_sfx
 	jp boss_fight_theme
 ; BE95h. His own walk while Snake walks, by petro_walk: down to Y 50h, then left to X
 ; 70h.
@@ -9305,7 +9305,7 @@ petro_down_draw:
 petro_fall:
 	dec (ix+actor.timer)
 	ret nz
-	call stub_93
+	call bgm_boss_down
 	call stub_hl_04
 	call cmp_stub
 	call boss_sprites_hide
@@ -9335,7 +9335,7 @@ petro_snake_leaves:
 	ld (walk_over),a
 	ld a,004h
 	ld (dir),a
-	ld hl,stub_9d
+	ld hl,bgm_pettrovich
 	call cmp_stub
 	jp petro_next
 ; BFD4h. State 13h. The last text.
@@ -9350,14 +9350,14 @@ petro_last_talk_run:
 	call snd_fade_all
 	ld (ix+actor.timer),020h
 	jp petro_next
-; BFEBh. A timer of 0 turns the trap floor on and jumps to ff_b14e. Otherwise it counts down and the jump is to 6B12h.
+; BFEBh. A timer of 0 turns the trap floor on and jumps to ff_b14e. Otherwise it counts down and the jump is to snd_stop_sfx.
 petro_over:
 	ld a,(ix+actor.timer)
 	and a
 	jr z,pettrovich_floor_on
 	dec (ix+actor.timer)
 	ret nz
-	jp stub_05
+	jp snd_stop_sfx
 ; BFF8h. The trap floor of this screen (collapse_slots) works again.
 pettrovich_floor_on:
 	ld a,001h

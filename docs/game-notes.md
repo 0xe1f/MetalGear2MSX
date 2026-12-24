@@ -165,7 +165,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `item_count_add` adds a BCD byte to a 4-byte slot at `weapon_recs` (`D600h`).
 - `box_open` saves a `60h` by `18h` rectangle and fills it with `99h`.
 - `stub_jp2` jumps to `C340h`, and the stubs that jump to it load `A` first.
-- `stub_8c` clears `stub_ptr` before loading `8Ch`.
+- `bgm_spotted` clears `stub_ptr` before loading `8Ch`.
 - The stubs after `stub_jp3` load `A` and jump back to it.
 - `stub_jp4` is the fourth jump to `C340h`.
 - `clear_stub` stores 0 at `stub_ptr`.
@@ -183,7 +183,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `use_weapon` uses `equipped_weapon`, index base 1, to pick one of 14 handlers for the slot at `shots` (`CB80h`), and `shot_step` picks one of 8 by the kind of a slot in flight.
 - `edge_set` then changes `cell0` from `edge_id`.
 - `walk_8000` walks the record list whose address is the word at `8000h`, and `text_step` runs one of five handlers from the byte after `text_open` (`E220h`).
-- `upload_sat` sends the sprite tables to VRAM, the stubs from `stub_01` through `stub_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
+- `upload_sat` sends the sprite tables to VRAM, the stubs from `snd_silence` through `bgm_unused_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
 - `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
 - `flip_move` negates one dpos word from the move bit, and `fill_pat_08` fills 10h bytes of a pattern at `DAA0h`.
 - `guard_shot_ahead` compares the `aim_ang` (`CA5Dh`) band with the value from `B842h`, and `fill_e0` fills 20h bytes at `DC60h` with `E0h`.
@@ -329,7 +329,7 @@ Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` d
 
 `stub_ptr` (`CA19h`) points at an `ld a,imm` / `jp sound_play_ram` stub. `cmp_stub` stores a new stub and runs the `F4h` stub, or runs the `F3h` stub when the pointer is unchanged. `near_id` (`CA65h`) is the hotspot byte stored when `pos_y` is within 8 and `pos_x` within 16; callers branch when it is nonzero. `lim0` (`CA4Eh`) and `lim1` (`CA4Fh`) are the two compare bytes `apply_idx` writes: bytes below `81h` use `lim0`, and the rest use `lim1`. `map_blocked` uses that split on the tile at `HL` and returns carry when the tile is at or above the limit. `map_addr` turns those pixels into an address: `H>>3` is the column, `L>>3` is the row, stride 24, base `DD00h` or `E500h`. `load_map` fills the `DD00h` map, 24 by 24, from 36 tile ids. `B` is the screen index. `expand_gfx` does that from the `gfx_id` tile set: the 36 ids are at `E780h + B*36`. `doors_redraw` reloads the 8 slots at `D500h` for this screen and then steps each one. `split_on` (`CA1Ch`) nonzero reloads them and returns without stepping. A slot is `10h` bytes, and byte 0 clear means empty. `tile_ptr` is the base of the 16-byte tiles. `draw_map` draws that map from (0, 0), one 8 by 8 `hmmm` (command `D0h`) per cell, from page 2 onto the other `vram_page`. `draw_map_page` draws it onto `vram_page`.
 
-The radar is the nine screens around Snake, north up. `cell0` increases up and `cell1` increases right, and the center cell is his. `show_frame` calls `radar_rooms` (`6EC8h`), which draws on the page that is not `vram_page`. It starts with `fill_radar`, an HMMV of color `EEh` across `38h` by `38h` at (`C4h`, `17h`). That is the wall color, so a missing neighbor has no floor. The `D900h` grid has stride 16 and the walk starts one cell north and one cell west of Snake, index `cell0`*16+`cell1`. A byte at or above the limit is left as the fill. Pager 0 keeps a screen id below `0Ah`, so its north row stays blank. `zone_tower_exterior` keeps an id below 3. Every other floor takes a byte below `80h`. `row_lock` (`CA64h`), `car_phase`, or `radar_jam_room` (`CAA9h`) set leaves the fill. A room change leaves `radar_count` alone. `flip_page` is what shows the new nine after the sweep has stopped.
+The radar is the nine screens around Snake, north up. `cell0` increases up and `cell1` increases right, and the center cell is his. `show_frame` calls `radar_rooms` (`6EC8h`), which draws on the page that is not `vram_page`. It starts with `fill_radar`, an HMMV of color `EEh` across `38h` by `38h` at (`C4h`, `17h`). That is the wall color, so a missing neighbor has no floor. The `D900h` grid has stride 16 and the walk starts one cell north and one cell west of Snake, index `cell0`*16+`cell1`. A byte at or above the limit is left as the fill. Pager 0 keeps a screen id below `0Ah`, so its north row stays blank. `zone_tower_exterior` keeps an id below 3. Every other floor takes a byte below `80h`. `in_duct` (`CA64h`), `car_phase`, or `radar_jam_room` (`CAA9h`) set leaves the fill. A room change leaves `radar_count` alone. `flip_page` is what shows the new nine after the sweep has stopped.
 
 Each room picture is the 24 by 24 walk map packed by `pack_blocked` into an 18 by 18 1bpp block, `29h` bytes. A set bit is a wall, the same test as `map_blocked`. Each 4 cells become 3 through the masks `80h`, `60h`, `10h`, `08h`, `06h`, and `01h`, and the middle pair is OR'd, so a wall in either cell shows. Each 4 rows become 3, and the middle pair is AND'd, so a one-cell horizontal wall on a merged row drops. The loop runs 24 times and the copy keeps the first `29h` bytes. `walk_pagers` stores those pictures in the RAM slot at `C386h`, mapped at `8000h`. Floors `0Bh`–`10h` are one run, and `tower_pic` is each floor's start (`00h`, `09h`, `12h`, `19h`, `1Fh`, `24h`). `open_pager` packs only when the pager it was given is outside that range, so a move between tower floors keeps the run. `pack_screens` packs a `gfx_id` room at `8C00h`. `radar_base` holds whichever base `blit_room` reads. `expand_bits` turns a set bit into nibble `0Eh` and a clear bit into `0Fh`, and the 18 by 18 block is an LMMM onto the cell. `radar_origin` (`6E05h`) is the nine top-lefts, low byte Y and high byte X, 19 pixels apart: `C417h`, `D717h`, `EA17h`, `C42Ah`, `D72Ah`, `EA2Ah`, `C43Dh`, `D73Dh`, `EA3Dh`. On screen that is X 196, 215, 234 and Y 23, 42, 61.
 
@@ -391,7 +391,7 @@ On zone 00 screen 04, after that pause, a sighting at (`9Bh`, `48h`) played song
 
 Facing right at (`50h`, `14h`), `use_handgun` spawned a kind 1 actor at `shots` (`CB80h`) and `shot_sound` played `sfx_shot` (song `0Dh`). `suppressor` was 0, so `phase_low_0b` stored 4 at `noise_wait`. At 0 the point was (`50h`, `1Ch`) and the soldier at (`4Dh`, `6Ah`) entered state `0Ah`, turned left, and the sight ray stored `phase` 2. The count at `D601h` stepped `30h`, `29h`, `28h`. The second shot overlapped him. `shots_hit_actors` cleared the bullet and `actor_kill` removed the soldier: hits stayed 3, `sfx_knockout` played, and `sfx_hit` did not. A crouch at (`44h`, `70h`) entered the span `09 00 00 58 70 06`. Crawling up through `pos_y` `00h` left the screen onto screen `0Ch` (cell 5,8) at `pos_y` `BFh`.
 
-The next snap is already `act_crouch` on zone 00 screen `0Bh` (cell 5,7). Song `7Eh` (`stub_7e`) plays for the whole screen. Crawling runs `try_nudge` with probe group 1: 28px up, 17px left, 16px right. Down is 1px either way. A block sets `wall_nudged` (`CB30h`), and `hold_walk` falls into `hold_reset`: `crouch_phase` 0, `hold` set, four frames. `hold_probe` tests group 2 first, the standing reach (8px up, 9px left, 8px right). Facing left he stopped at `pos_x` `38h`, and phase 3 inched to `30h`, the 8px the 17px body could not enter, then he faced up. Facing up the probe snapped `pos_y` from `6Ah` back to `6Dh`, and phase 3 inched to `5Dh`, then he faced left. Facing down he stopped at (`9Fh`, `78h`) and the turn left landed at (`9Ch`, `70h`). During the inch `step_alt` steps the pose at `pose_id` (`CB17h`) by 8: `05h` to `0Dh` facing up, `07h` to `0Fh` facing left.
+The next snap is already `act_crouch` on zone 00 screen `0Bh` (cell 5,7). Song `7Eh` (`bgm_duct`) plays for the whole screen. Crawling runs `try_nudge` with probe group 1: 28px up, 17px left, 16px right. Down is 1px either way. A block sets `wall_nudged` (`CB30h`), and `hold_walk` falls into `hold_reset`: `crouch_phase` 0, `hold` set, four frames. `hold_probe` tests group 2 first, the standing reach (8px up, 9px left, 8px right). Facing left he stopped at `pos_x` `38h`, and phase 3 inched to `30h`, the 8px the 17px body could not enter, then he faced up. Facing up the probe snapped `pos_y` from `6Ah` back to `6Dh`, and phase 3 inched to `5Dh`, then he faced left. Facing down he stopped at (`9Fh`, `78h`) and the turn left landed at (`9Ch`, `70h`). During the inch `step_alt` steps the pose at `pose_id` (`CB17h`) by 8: `05h` to `0Dh` facing up, `07h` to `0Fh` facing left.
 
 The next snap is already on zone 00 screen `0Ah` (cell 5,6), still crouched, handgun count `28h`. Facing down at (`85h`, `38h`) he took `pin_ammo` at `84h`, `2Eh`. That box is Y `94h` and X `36h`. `pin_ammo` is the only id whose `item_stock_counts` byte is `FFh`. `add_ammo` adds `50h` BCD to the handgun and `60h` BCD to the submachine gun. `rank` was 0, so the handgun cap is the first word, `60h`: `28h` plus `50h` was stored as `60h`. The submachine gun count went from `00h` to `60h` and its owned byte stayed 0, so the weapon menu still skips that slot. `sfx_pickup` played in the same step. `bar_step` is what increments `rank`, and it adds 8 to the health cap at the same time. Each weapon slot then takes the `rank` word of its eight-word list. The three rations use `cap_ration`: ranks 0 and 1 carry 1, 2 and 3 carry 2, 4 and 5 carry 3, and 6 and 7 carry 4.
 
@@ -593,7 +593,7 @@ Tower rear screen `09h` is the outdoor map (cell0 3, cell1 8). The origin `(50h,
 
 `sonar_tick` runs from `frame_cac0` on every live frame. The radius starts at 4 and grows by 8 every other frame. The rings drawn are 4, 12, 20, and 28. The next add would pass `30h`, so the radius returns to 4 and the state advances. State 1 wipes those rings from the saved background. State 2 waits `30h` frames, then state 0 draws again and plays `sfx_sonar` (song `38h`). A new ring plays that song. One event.
 
-The player is caught when both axes of `(pos_y - 8, pos_x)` fall inside the reach. During the wipe the reach is `30h`, larger than the last ring. The pause does not test. The first `shots` (`CB80h`) slot is tested first, when it is the remote missile or the mouse, at `pos_y - 8` and `pos_x + 10h`. A catch stores `sonar_hit` and waits 4 frames, then wipes a `30h` square, clears the ping, and calls `go_8e`. Song `8Eh` plays and `alert_tail` stores `phase_alert`. Tower rear screen `09h` is not on the lock list (pager `0Ah` locks screen `15h`). `stub_late` then starts song `74h` (`bgm_alert`), the same theme as any other phase 2 below the prison. Song `8Eh` is also kind `15h`'s sighting and an infrared-beam hit, so that stem stays `stub_8e`.
+The player is caught when both axes of `(pos_y - 8, pos_x)` fall inside the reach. During the wipe the reach is `30h`, larger than the last ring. The pause does not test. The first `shots` (`CB80h`) slot is tested first, when it is the remote missile or the mouse, at `pos_y - 8` and `pos_x + 10h`. A catch stores `sonar_hit` and waits 4 frames, then wipes a `30h` square, clears the ping, and calls `go_8e`. Song `8Eh` plays and `alert_tail` stores `phase_alert`. Tower rear screen `09h` is not on the lock list (pager `0Ah` locks screen `15h`). `stub_late` then starts song `74h` (`bgm_alert`), the same theme as any other phase 2 below the prison. Song `8Eh` is also kind `15h`'s sighting and an infrared-beam hit, so that stem stays `bgm_spotted_sensor`.
 
 Tower floor 10 skips the pause and XORs the Y byte with `C0h`, so screen `06h` alternates `48h` and `88h`. Its background copy is `62h` wide and `C4h` tall from Y `18h`, which covers both origins. The other screens copy a `62h` square from the origin minus `30h`.
 
@@ -690,7 +690,7 @@ While `phase` is below `phase_alert` the kind is `kind_guard_still`. `still_guar
 
 `anthem_tick` runs from the live loop. `anthem_phase` of 1 waits until the IRQ has counted `anthem_wait` to 0, then stores `00B4h` and plays `snd_fade_music`. That is control code `F4h`: bit 4 of `vol_fade_flags` (`C640h`), the fade. `anthem_phase` of 2 waits out `00B4h`, stores 1 at `anthem_hold`, and plays `bgm_anthem` (song `82h`). In the capture `anthem_wait` is `012Ch` on the frame `anthem_phase` becomes 1, `00B3h` on the frame it becomes 2, and song `82h` is on the PSG channels the frame after `anthem_hold` becomes 1. The driver sets `anthem_run` as that song starts.
 
-Song `82h` runs until the channels go idle. `chan_end` on PSG A sets `anthem_done` and clears `anthem_run`. `stub_gate` sees `anthem_done` and `clear_anthem` clears `anthem_phase` and `anthem_hold`. The same path calls `stub_05` (song `05h`) and then the area stub, so `bgm_facility` is back on the music channels and song `05h` sits on two others for a few frames.
+Song `82h` runs until the channels go idle. `chan_end` on PSG A sets `anthem_done` and clears `anthem_run`. `stub_gate` sees `anthem_done` and `clear_anthem` clears `anthem_phase` and `anthem_hold`. The same path calls `snd_stop_sfx` (song `05h`) and then the area stub, so `bgm_facility` is back on the music channels and song `05h` sits on two others for a few frames.
 
 While `anthem_hold` is set and `gfx_id` is `02h`, `actors_draw` draws a soldier with a nonzero frame from offset 0 of `list_a852`. That first frame is `0100` on `figures.png`: facing forward, arms at his sides. The walk steps and the look-around frames `08h`–`0Fh` are later groups. The frame byte keeps changing through those values, and `byte_fr` still reads it, so the sight sector keeps the facing and the diagonal look. A frame byte of 0 leaves A holding the stride, and that soldier is drawn from the second group.
 
@@ -776,7 +776,7 @@ Entry 0 of both rolls is script 0. It clears `codec_hit`, so a repeat call can g
 The music on 140.07 does not need a transmission. `walk_82` calls `music_radio` every codec frame. With `freq_frac` `07h` and `equip_cigarettes` equipped, it sets `radio_on` once and `music_radio_song` plays one of sixteen songs, picked by `tick`. While the song plays, `freq_idx` follows the driver byte `C58Eh` through `music_radio_levels`, so the meter moves with the music. Tuning away clears `radio_on`, and `end_8b` restores the area song. Each of these refuses the radio:
 
 - A live boss probe (`probe_09`, see "Boss probe").
-- `row_lock`.
+- `in_duct`.
 - `phase` (an alert).
 - `in_car`.
 - `gfx_id` `02h` (the anthem room) or `2Ah` (the tap-code room, where `gate_de` plays `sfx_tap_code`).
@@ -805,14 +805,14 @@ The result has two consumers:
 
 Night Sight's test cannot fire. `bosses_load` reloads the slots on every zone, and only prison B1 (`boss_load_prison_b1`) loads him. Floor 30 loads Red Blaster (`boss_load_tower_30`), whose entry is the same floor test. The kind values come from the load records in bank 38, not from the names, so this is not a label mix-up. I am highly certain of the code path. I am moderately certain that nothing else stores his kind into a `bosses` (`D800h`) slot: no named store or direct `bosses` (`D800h`) write does, but computed `ix` stores were not all checked. The intent is unknown. The entry is in `docs/UNUSED.md`.
 
-`row_lock` (`CA64h`) is the row `flag_64` picks on each rebuild: Zanzibar exterior with `cell0` 5, Tower exterior with `cell0` 2. The zone 00 crawl capture on screen `0Bh`, cell (5, 7), was on that row. On it:
+`in_duct` (`CA64h`) is set while Snake is in the ventilation duct into a building: Zanzibar exterior screens `0Ah` to `0Ch` (`cell0` 5) and Tower exterior screens `03h` and `04h` (`cell0` 2). `duct_check` recomputes it on each rebuild. In the duct:
 
 - The radar is not drawn.
-- The area song is `stub_7e`, and entering the row plays song `07h`.
+- Entering ends an alert and plays `sfx_duct_beat`. `bgm_duct` joins it after 3 seconds.
 - `equip_veto` and `veto_0d` refuse items.
 - `music_radio` refuses the radio.
 
-What the row is in the game is not yet established.
+The way in and out is `duct_check`, `duct_enter`, and `duct_radio_closed`.
 
 ## Hamsters and the trash bag
 
@@ -913,68 +913,163 @@ Screen `02h` keeps the path on the bank under the north trees and on the bank in
 
 ## Sound ids checked
 
-The stem comes from the callers. Two callers that are not the same event keep the stub, even when one of them matches a guess. The preview name follows the label (`tools/psgplay.py`). Naming a stem renders that id and replaces `snd/sfx/NN_sfx.ogg` (or `snd/music/NN_bgm.ogg`) in the same edit. Banners in `banks/bank_01_02_03.asm` are the detail.
+The stem comes from the callers. A sound with more than one use is named for the main one, or for what the uses share, and its row lists the rest. `snd_` marks the ids that only silence something. The preview name follows the label (`tools/psgplay.py`). Naming a stem renders that id and replaces `snd/sfx/NN_sfx.ogg` (or `snd/music/NN_bgm.ogg`) in the same edit. Banners in `banks/bank_01_02_03.asm` are the detail.
 
 | id | stem | callers |
 |---|---|---|
+| `01h` | `snd_silence` | Everything stops: eight empty streams at priority `FFh`. A new game mode, a scene's start, and the cassette before its tune. |
+| `02h` | `snd_stop_all` | The same at `E0h`. The 140.07 radio, before its song and when it is tuned away. |
+| `03h` | `snd_stop_music` | The six music channels alone. `black_color_kneel` leaves it as the area's song, so the room stays quiet. |
+| `04h` | `snd_stop_loop` | The two effect channels at priority `90h`. Ends a loop: the duct beat, the mouse. |
+| `05h` | `snd_stop_sfx` | The two effect channels at priority `E0h`. Ends any effect: the tap code, the radio noise, the elevator. |
+| `07h` | `sfx_duct_beat` | The beat of the duct music. It uses PSG C and SCC 1, the two channels `bgm_duct` (`7Eh`) leaves free, and nothing stops it when `7Eh` starts, so the two play together. It starts alone and `7Eh` joins after 3 seconds. It starts again when the radio closes in a duct. On the bridge it plays alone, until Metal Gear shoots. |
 | `09h` | `sfx_punch` | `ahead_free` when a punch's cell is open, and `grey_fox_throw_punch` from an actor timer in `grey_fox_punch`. A landed hit is `sfx_hit` (`13h`). A punch into a plain blocked cell is `sfx_blocked` (`0Ah`). Carry from that test plays `47h`. |
+| `0Eh` | `sfx_throw` | A grenade is thrown, by Snake or by Red Blaster. |
 | `12h` | `sfx_crouch` | `begin_crouch`, the end of `slide_be`, and the end of `slide_4c`. |
+| `14h` | `sfx_explosion` | An explosion on Snake's screen. |
+| `15h` | `sfx_explosion_2` | An explosion on a screen next to Snake's, and a naval mine. |
 | `17h` | `sfx_place` | A free slot for the plastic explosive (`use_plastic`), the mine (`use_mine`), or the camouflage mat (`use_camo`). A refused placement is `sfx_refuse` (`5Ch`). |
 | `1Bh` | `sfx_search_end` | `dec_wait` when the phase-1 countdown at `search_left` (`D42Bh`) reaches 0. `ph_1` then clears `phase`. |
 | `1Dh` | `sfx_mg_shot` | `guard_fire` plays it instead of `sfx_gunfire` while `bosses` (`D800h`) is kind 2 (`boss_metal_gear`). That load is prison B3 (`boss_load_prison_b3`). Kind 2's scroll machine plays it on screen `08h` when `scroll_09_wait` starts a `metal_gear_shots` (`D4C0h`) object. `g5_0` plays it as its first scene step. Zone `0Ah` loads kind 7 (`boss_load_tower_rear`), so a shot there stays `sfx_gunfire`. That zone's spawn list has one kind 7, cell `(4, 9)`, screen `0Eh`. Screens `10h`, `11h`, `0Bh`, and `0Ch` have no spawn. On entry the zone copies outdoor-mine records (byte 0 = 1) onto screens `00h` and `01h`, cells `(1, 6)` and `(1, 7)`, and that copy plays nothing. A mine the player places is `17h`. |
+| `1Eh` | `sfx_step_jungle` | A step in the jungle behind the Tower (`floor_sound_play` index 6), and Predator's footsteps. |
+| `1Fh` | `sfx_step_swamp` | A step in the swamp (`floor_sound_play` index 5). |
 | `20h` | `sfx_sand` | `floor_sound_play` index 4, surface class 4. Zanzibar rear screens `0Eh` and `0Fh` on every step. Tower rear on tiles `01h`–`02h` and `11h`–`18h` while `cell0` is below 4 and `cell1` is below 8. Holly's line `text_8ced` is this sand. |
+| `21h` | `sfx_missile` | The remote missile and the Stinger leave. |
 | `22h` | `sfx_select` | `menu_close` for a chosen item, `discard_weapon`, `discard_apply_equip`, `medicine_use`, and `holly_handgun_give` when the handgun is granted. Eating a ration is `4Dh`. |
 | `23h` | `sfx_gas` | The nerve gas in Running Man's room. `running_man_talk_2` in the `gfx_id` `29h` actor, once the message box returns. His `text_8c79` asks if Snake can hear the sound and calls it nerve gas. |
 | `24h` | `sfx_squeak` | `hamster_touch` when a `kind_hamster` shares Snake's cell, and `use_mouse` when `weapon_mouse` (Jerry 2) is set down at `shots` (`CB80h`). PSG C and SCC 1 trill between periods `14h` and `2Dh`, several kHz, for 1.4s. Both callers are rodents. |
+| `25h` | `sfx_sneeze` | Snake sneezes, while he has the cold (`sneeze_tick`). |
 | `26h` | `sfx_owl` | The owl egg's third frame. `w90_3` plays it when `equipped_item` is the owl egg, and that step arms `noise_wait`. |
+| `27h` | `sfx_conveyor` | A conveyor belt runs (`anim_9`). |
 | `28h` | `sfx_tap_code` | `gate_de` once on `gfx_id` `2Ah`, screen 0, and stores the latch at `tap_code_on` (`CADEh`). `mark_petro_called` sets `story_petro_called`, clears the latch, and the room stops. `b0c` plays it again on F3 from the binoculars seq (`0Ch`) after `pan_input` has set `pan_moved` (`CB62h`), while the latch is still set. The code never names who is tapping. `song_28` repeats one knock `6,1`, `6,4`, `7,5`, `7,3`, `6,2`. `fixed_len` `28h` (40 frames) is the gap inside a pair and `50h` (80 frames) is the gap between pairs. On the 7-row tap chart, rows 6 and 7 the digits, those pairs are `1 4 0 8 2`. No script stores 140.82. The frequencies the dialogue gives are 140.15, 140.38, 140.40, 140.51, 140.76, 140.85, 140.93, and 140.99. |
+| `29h` | `sfx_radio_noise` | The noise on 140.66 (`freq_noise_check`). |
+| `2Bh` | `sfx_key_tone_1` | Number keys 0, 1, 4, and 7 on the radio (`mix_b`). |
+| `2Ch` | `sfx_key_tone_2` | Number keys 2, 5, and 8. |
+| `2Dh` | `sfx_key_tone_3` | Number keys 3, 6, and 9. |
 | `2Eh` | `sfx_transceiver_cutoff` | `freq_sound_check` when `freq_idx` passes 8, and `near_take` on a truck entry. |
 | `2Fh` | `sfx_truck_move` | `cutscene_box_a_end` in the truck ride (`cutscene_tick`), as the first box closes and before the shake. |
 | `30h` | `sfx_truck_stop` | `cutscene_shake` in the truck ride, when the screen shake ends. |
+| `31h` | `sfx_bucket` | The bucket scrapes over the floor as Snake moves under it (`step_mark`, `step_done`). |
 | `32h` | `sfx_tank` | `tank_run` while `kind_tank` shares the player's cell. One caller. |
 | `33h` | `sfx_pusher` | The refuse bar on Zanzibar B2 screen `10h`, each frame it moves. |
 | `34h` | `sfx_roadblock` | `roadblock_damage`, each time a hit is spent. The clearing hit also plays `56h`. One caller. |
-| `56h` | `sfx_roadblock_break` | `roadblock_break`, when the fourth hit clears the line. One caller. |
-| `35h` | `stub_35` | `cell1_7_gate` on entering `gfx_id` `26h` when `cell1` is 7. That gfx id spawns one `kind_child_room` (`spawn_list_b399`, `guard.route` `18h`), whose touch text is `text_828a`: the one-eyed man asked him to tell anyone in green that the lady is not here. The text says nothing about a noise. The room also has the `follower_c` (`DFD8h`) record on screen 2 (`z_26`) and a fixed radar dot in the east cell when `cell1` is 7 (`plot_fixed`), until `D7D3h` bit 5 or 6 is set. |
+| `35h` | `sfx_pump` | A low hum with chirps, on entering room `26h` on Zanzibar B2 by its middle screen (`pump_sound`, `cell1` 7). The child is on the screen to the west and Holly is held on the one to the east. In her call (`text_88e1`) she hears an elevator on her left, something like a pump on her right, and running water in front and behind. The game shows no pump, so the link is from her words and the place. |
 | `36h` | `sfx_heli_near` | `heli_screen_hit` while `boss_heli` (`D800h` kind 1) shares the player's cell on a screen at or above `10h`. Any other cell on those screens plays `37h`. |
 | `37h` | `sfx_heli_far` | `heli_screen_hit` on screens `10h` and up while `boss_heli` is on another cell. |
-| `38h` | `sfx_sonar` | `sonar_begin` and `sonar_restart`, when a square starts. The catch is song `8Eh` (`stub_8e`), shared with kind `15h` and the infrared beams. |
+| `38h` | `sfx_sonar` | `sonar_begin` and `sonar_restart`, when a square starts. The catch is song `8Eh` (`bgm_spotted_sensor`), shared with kind `15h` and the infrared beams. |
+| `39h` | `sfx_click` | The binoculars go to another screen (`pan_go`), and an empty gun (`held_go`). Scene 9 opens with it, as Snake runs out of ammunition. |
 | `3Ah` | `sfx_shot_silenced` | `shot_sound` when the suppressor is set, in place of `sfx_shot`. That shot does not call `phase_low`. One caller. |
+| `3Bh` | `sfx_pigeon_flap` | The pigeon flaps on Snake's screen. |
+| `3Ch` | `sfx_step_hall_1` | A step on Zanzibar 4F and on screen `00h` of prison B1 (`floor_sound_play` index 1). Prison B1 has a different one on each of screens `00h` to `03h`, and Night Sight's steps use the same four, so the ear tells which screen he is on. |
+| `3Dh` | `sfx_step_hall_4` | The same on screen `03h` (index 2). |
+| `3Eh` | `sfx_step_hall_2` | The same on screen `01h` (index 3). |
+| `3Fh` | `sfx_error` | A disk or SRAM error and a wrong password. The ending uses it too, as the MSX screen comes on (`msx_screen_on`). |
 | `42h` | `sfx_item_drop` | A pin has just been placed. `boss_end_drop` as `boss_black_color`, `boss_running_man`, `boss_predator`, and `boss_grey_fox` are cleared (`pin_card2`, `pin_card3`, `pin_card8`, and `pin_cartridge`). `ultrabox_card_drop` when a script drops `pin_card7`. Taking the pin is `sfx_pickup`. |
+| `43h` | `sfx_heli_gun` | One round of a helicopter's burst: the boss, and the one that comes for Snake and Holly. |
+| `44h` | `sfx_acid_fill` | The ration goes into the acid (`zone_take`). |
 | `45h` | `sfx_collapse` | `collapse_slot`, when a 32 by 32 floor is entered and the opening starts. One caller. The fall afterwards is `bgm_death` (`8Dh`). |
+| `46h` | `sfx_switch` | A switch clicks: the elevator buttons, the laser fence, a light, a card door, the cassette player, the lighter. |
 | `47h` | `sfx_hollow_wall` | Punching a hollow wall that is still closed (`ahead_tail`). |
 | `48h` | `sfx_damage_low` | `boss_hurt_sound` when a hit leaves `hits` at or above the line: `18h` for kinds 6, 8, and `0Ah`, otherwise 8. `boss_colors` flashes palette `07h`, white in the common field palettes. `metal_gear_foot_blast` and `heli_stinger_hit` play it on every non-final count of `bosses+actor.hits` (`D810h`), with no line. `heli_stinger_hit` is a kind-1 actor at `bosses` (`D800h`) hit by the kind-5 actor at `shots` (`CB80h`). A killing hit plays neither. The branch tests remaining hits, so `boss_hit` does not fit. A spawn below kind `10h` stores 3 hits and never reaches this side. |
+| `49h` | `sfx_star` | Black Color throws a star. |
+| `4Ah` | `sfx_black_color_change` | Black Color changes, before the fight. |
+| `4Bh` | `sfx_black_color_move` | Black Color flickers over to another spot (`black_color_pick_spot`). |
+| `4Ch` | `sfx_night_sight_shot` | Night Sight's shot, in place of `sfx_gunfire`. |
 | `4Dh` | `sfx_recover` | `heal_use` when a ration is eaten, and `boss_reward` when the kill raises rank. |
 | `4Eh` | `sfx_damage_high` | `boss_hurt_sound` when a hit leaves `hits` above 0 and below the `48h` line. `boss_colors` flashes palette `0Ah`, red in the common field palettes. Only bosses take these two: a guard's hit is `sfx_hit`. A killing hit plays neither. |
 | `4Fh` | `sfx_gas_mark` | `gas_mark_blink`, on one phase of the blinking GAS sign. `tick_meter` counts `player_oxygen` down with no sound. |
-| `5Bh` | `sfx_glider_land` | `glider_descend`, when the hang glider comes down. |
-| `50h` | `stub_50` | `beret_stop` when that actor's wait ends on the player's cell. The crouch is `12h`. |
+| `50h` | `sfx_beret_stop` | The green beret stops on Snake's screen, before turning to look (`beret_stop`). The crouch is `12h`. |
+| `51h` | `sfx_run` | Running Man's steps on Snake's screen, and the green beret at a run. |
+| `52h` | `sfx_run_far` | Running Man's steps on another screen. |
 | `53h` | `sfx_sinking` | Sinking. `class_tile` on the Zanzibar rear swamp (screens `02h`, `03h`, `08h`, the low right of `04h`, and part of `09h`) while the tile is `01h`–`03h`, `06h`–`0Fh`, or `17h`–`2Ah`. `expose` at least `11h` becomes `10h` and the song plays; every eighth tick counts it down and plays it again. At 0 the death is `bgm_death`. `inch_1` plays it every frame of handler `13h`, which `sink_step` enters from a box on prison B3 screens `05h`, `07h`, and `09h`, prison B1 screen `04h`, or `gfx_id` `38h` screen 1, when the player is in the box without the B1 ration, or with it while `frozen`. `clear_kind` plays it once when kind 8 is in that box. |
+| `54h` | `sfx_heli_crash` | The wreck of the helicopter comes down (`heli_debris_fall`). |
+| `55h` | `sfx_tank_turn` | The tank ends a leg of its route that has `leg_sound` set. |
+| `56h` | `sfx_roadblock_break` | `roadblock_break`, when the fourth hit clears the line. One caller. |
+| `57h` | `sfx_pigeon_coo` | The pigeon turns another way on Snake's screen. |
+| `58h` | `sfx_empty_58` | Empty, no caller. |
+| `59h` | `sfx_ultrabox_coming` | Grey Fox's call in the elevator (`text_bacf`) asks if Snake can hear that sound, and it plays as the call ends: Ultrabox, on the roof of the car. |
+| `5Ah` | `sfx_ultrabox_jump` | One of Ultrabox jumps. |
+| `5Bh` | `sfx_glider_land` | `glider_descend`, when the hang glider comes down. |
 | `5Ch` | `sfx_refuse` | Every refusal: the weapon and equipment menu vetoes, `use_refused_sound`, a placement with no free slot or `weapon_used` (`D752h`) clear, `pan_go` at its limit, `test_held`, and `use_remote`, `use_mouse` and `use_gas` on screen `08h`. |
+| `5Dh` | `sfx_pigeon_flap_far` | The pigeon flaps on another screen. |
+| `5Eh` | `sfx_drip` | `tick_gate` only, on a slow tick, on foot, outside a gfx room. Pager 6 except screens `07h` and `10h`. Pager 8 on screens `0Ah` through `0Fh`. The water droplet. |
+| `5Fh` | `sfx_empty_5f` | Empty, no caller. |
+| `60h` | `sfx_flame` | The flame of the lighter and the spray can. |
 | `61h` | `sfx_trash_land` | A piece of refuse from the chute lands in front of that bar. |
 | `62h` | `sfx_wall_open` | A plastic explosive opens a hollow wall. |
+| `63h` | `sfx_step_hall_3` | The same on screen `02h` (index 7). |
+| `64h` | `sfx_catch_fire` | Metal Gear's blast sets Snake on fire (`metal_gear_blast_over`), and later Big Boss catches fire. |
+| `65h` | `sfx_metal_gear_step` | Metal Gear's steps in the fight (`scroll_anim`). |
+| `66h` | `sfx_water` | The water under Snake got deeper or shallower (`store_kind`). |
 | `67h` | `sfx_gas_cloud` | A gas grenade bursts. |
-| `5Eh` | `sfx_drip` | `tick_gate` only, on a slow tick, on foot, outside a gfx room. Pager 6 except screens `07h` and `10h`. Pager 8 on screens `0Ah` through `0Fh`. The water droplet. |
-| `69h` | `sfx_elev_arrive` | Elevator step I, when the blank ends and the screen comes back on with the doors open. Step G runs only while `boss_progress+10` (`D88Ah`) is `FFh` and `rec_card7` (`D69Ch`) is set. `card7_missed_give` stores that pair on tower floor 1. The camera's sighting is song `8Eh` (`stub_8e`), in `snd/music/8E_bgm.ogg`, shared with a sonar catch and an infrared hit. |
+| `68h` | `sfx_predator_cloak` | Predator turns invisible, or back (`predator_cloak_sound`). |
+| `69h` | `sfx_elev_arrive` | Elevator step I, when the blank ends and the screen comes back on with the doors open. Step G runs only while `boss_progress+10` (`D88Ah`) is `FFh` and `rec_card7` (`D69Ch`) is set. `card7_missed_give` stores that pair on tower floor 1. The camera's sighting is song `8Eh` (`bgm_spotted_sensor`), in `snd/music/8E_bgm.ogg`, shared with a sonar catch and an infrared hit. |
+| `6Bh` | `bgm_unused_6b` | A whole song that nothing plays. |
+| `6Ch` | `bgm_zanzibar_b2` | The area theme of Zanzibar B2. |
+| `6Dh` | `bgm_tower` | Inside the Tower, once the helicopter is beaten. |
+| `6Eh` | `bgm_unused_6e` | A whole song that nothing plays. |
+| `6Fh` | `bgm_tower_late` | Inside the Tower after Natasha's death and again after Pettrovich's. Also Zanzibar 3F and 4F while `7Ch` is the way on. |
+| `70h` | `bgm_zanzibar_late` | Most of the Zanzibar building, from Black Color's end on. |
+| `71h` | `bgm_zanzibar_3f_4f` | Zanzibar 3F and 4F at first. Later also behind the building and on B3. |
 | `72h` | `bgm_facility` | `area_music` `0Ah` for pagers 0 and 1, stored by `pager_arm` on the first entry to the building. `dec_e4` when `scene_music_wait` (`CAE4h`) reaches 0. `h41_7` leaves the stub in `stub_ptr`. |
 | `73h` | `bgm_glider` | The hang glider's flight. `glider_landed` waits for its end (`glider_song_over`). `music_radio_song` can also pick it. |
+| `75h` | `bgm_empty_75` | Empty, no caller. |
+| `76h` | `bgm_boss_fight_1` | A boss fight. The table below has who. |
+| `77h` | `bgm_boss_fight_2` | A boss fight. The table below has who. |
+| `78h` | `bgm_boss_fight_3` | A boss fight. The table below has who. |
+| `79h` | `bgm_boss_fight_4` | A boss fight. The table below has who. |
+| `7Bh` | `bgm_alert_no_backup` | An alert where no more guards come (`spawn_block`): the Tower stairs, screens `00h` to `03h` of floor 10, and `00h` of floor 20. |
+| `7Ch` | `bgm_waterway` | Zanzibar B3 and behind the Tower, from the news about Marv to Natasha's death: through the waterway to the bridge. |
+| `7Dh` | `bgm_outdoors` | Past the forest, the Tower's terrace and roof, where the hang glider landed, and the talk at the bridge (`theme_outdoors_on`). |
+| `7Eh` | `bgm_duct` | The ventilation ducts into the Zanzibar building and the Tower (`in_duct`). |
+| `7Fh` | `bgm_tail` | Following someone: the green beret through the forest, and Natasha in uniform on Zanzibar 4F (`theme_tail_on`). |
+| `80h` | `bgm_zanzibar_2f_b1` | Zanzibar 2F and B1 at first. Also in front of the Tower until Snake has card 4 or the blue card, and rooms `31h` and `39h` (`theme_2f_b1_on`). |
+| `81h` | `bgm_bad_call` | A call or a meeting that brings trouble: before Ultrabox, Night Sight, Grey Fox, and Pettrovich, and when Holly is caught. |
 | `82h` | `bgm_anthem` | `anthem_tick` in `gfx_id` `02h`, after the `F4h` fade. The cassette's first nine uses (`step_f1`). The tenth is `bgm_anthem_ripped`. `anthem_run` is set while either song is the one the driver started, and `anthem_done` is set when its PSG A ends. |
 | `84h` | `bgm_boss_talk` | What a boss says before the fight, once `bgm_boss_intro` has ended: Black Color, Running Man, Red Blaster, Predator, Ultrabox, Pettrovich, and Big Boss. Metal Gear has it after song `A1h`. The helicopter has `91h` instead. |
+| `85h` | `bgm_slide_down` | Snake slides down to a lower floor (`warp_reset`). |
 | `86h` | `bgm_boss_explosion` | A beaten boss explodes. The area theme comes back at its end (`boss_explosion_over`). |
+| `87h` | `bgm_long_ride_end` | The long elevator ride ends. |
 | `88h` | `bgm_anthem_ripped` | The cassette's tenth use (`step_f1`). Song `82h` detuned and sliding, a ruined tape. |
+| `89h` | `bgm_grey_fox` | Grey Fox, after Metal Gear is destroyed. Big Boss's first words have it too. |
+| `8Ah` | `bgm_long_ride` | The long elevator ride down after Ultrabox, with card 7. |
+| `8Bh` | `bgm_glider_launch` | The hang glider takes off. `bgm_glider` follows. |
+| `8Ch` | `bgm_spotted` | A guard has seen Snake. The alert's song follows. Tower floor 10 screen `03h` plays it on entry, and scene 7 for its guards. |
+| `8Eh` | `bgm_spotted_sensor` | A camera, the sonar, or an infrared beam has found Snake. The alert's song follows. |
+| `8Fh` | `bgm_empty_8f` | Empty, no caller. |
+| `90h` | `bgm_title` | The title has come together. |
+| `91h` | `bgm_helicopter` | The helicopter turns up, in place of `bgm_boss_intro`. The one that comes for Snake and Holly has it too. |
+| `92h` | `bgm_metal_gear_stomp_2` | The same footstep twice. Scene 5: Metal Gear comes to the bridge, after the blast that kills Natasha. |
+| `93h` | `bgm_boss_down` | A boss falls who still has something to say: Black Color, Running Man, Grey Fox, and Pettrovich. |
+| `94h` | `bgm_bridge_blast` | Metal Gear blows up the bridge. |
+| `95h` | `bgm_empty_95` | Empty, no caller. |
+| `96h` | `bgm_metal_gear_stomp_4` | The same footstep four times. Scene 5: Metal Gear walks off with Grey Fox. |
+| `97h` | `bgm_metal_gear_stomp` | One of Metal Gear's footsteps, as he comes in for the fight (`scroll_anim`, state 4). `65h` is his step during the fight. |
 | `98h` | `bgm_ending_heli` | The ending. `ending_black_cue` starts it 180 frames before the picture, and `F6h` ends it as the big helicopter leaves. Nothing else calls it. |
+| `99h` | `bgm_intro` | The intro, from `intro_step` 1. |
+| `9Ah` | `bgm_intro_2` | The other intro, from `intro_step` `80h`. The two take turns (`attract_flip`). |
+| `9Ch` | `bgm_confession` | Someone tells who they are: Black Color and Running Man as they die, Natasha (scene 3), and Pettrovich by radio. |
+| `9Dh` | `bgm_pettrovich` | Natasha talks about Pettrovich (scene 2), and Snake leaves him behind. |
+| `9Eh` | `bgm_reunion` | A meeting again: Pettrovich and Natasha (scene 1), and Holly (scenes 6 and 7). |
+| `9Fh` | `bgm_natasha_dies` | Natasha's last words (scene 5), and Pettrovich's. |
+| `A0h` | `bgm_grey_fox_dies` | Grey Fox's last words. |
+| `A1h` | `bgm_metal_gear` | Metal Gear shows, at the bridge and before the fight. `bgm_boss_talk` follows once `song_a1_over` is set. |
+| `A2h` | `bgm_rescue` | The helicopter has come for Snake and Holly (scene 9). |
 | `A3h` | `bgm_staff_roll` | The ending, from `sunset_start` to the fade after the staff roll. `music_radio_song` can also pick it. |
 | `A4h` | `bgm_cast` | The ending, from `cast_title` on. `music_radio_song` can also pick it. |
 | `A6h` | `bgm_boss_intro` | A boss shows up. `boss_intro_over` then starts `bgm_boss_talk`. |
+| `A7h` | `bgm_natasha_falls` | After the blast at the bridge, as Snake calls for Natasha. |
+| `A9h` | `bgm_radio_1` | Only the 140.07 radio plays it. |
+| `AAh` | `bgm_radio_2` | Only the 140.07 radio plays it. |
 
 The fights have songs of their own, which `boss_fight_theme` picks from `boss_fight_songs` when the talk is over:
 
 | Song | Bosses |
 | --- | --- |
-| `76h` | Running Man, Predator, Big Boss |
-| `77h` | the helicopter, Metal Gear |
-| `78h` | Night Sight |
-| `79h` | Black Color, Red Blaster, Pettrovich, Grey Fox, Ultrabox |
+| `76h` `bgm_boss_fight_1` | Running Man, Predator, Big Boss |
+| `77h` `bgm_boss_fight_2` | the helicopter, Metal Gear |
+| `78h` `bgm_boss_fight_3` | Night Sight |
+| `79h` `bgm_boss_fight_4` | Black Color, Red Blaster, Pettrovich, Grey Fox, Ultrabox |
 
 ## Raster split
 
@@ -1022,7 +1117,7 @@ Some rules the player meets come from these:
 
 ## Out of ammunition
 
-Scene 7 sets `ammo_endless` (`CB55h`), and shots stop costing ammunition. In the last stand, `scan_b` counts `helicopter_wait` down on pager `11h` screen 5 and then sets `helicopter_state` (`CB75h`) to 1, which stops new guards. Once none are left it becomes 2 and `ammo_endless` is cleared. The next pull of the trigger only clicks (`stub_39`) and sets `helicopter_due` (`CB76h`), which starts scene 9.
+Scene 7 sets `ammo_endless` (`CB55h`), and shots stop costing ammunition. In the last stand, `scan_b` counts `helicopter_wait` down on pager `11h` screen 5 and then sets `helicopter_state` (`CB75h`) to 1, which stops new guards. Once none are left it becomes 2 and `ammo_endless` is cleared. The next pull of the trigger only clicks (`sfx_click`) and sets `helicopter_due` (`CB76h`), which starts scene 9.
 
 ## Rations in the trash
 

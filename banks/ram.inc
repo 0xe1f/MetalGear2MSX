@@ -336,12 +336,13 @@ codec_rec:           equ 0xD7B9
 ; Tuning away clears it and end_8b restores the area song. The codec
 ; strips (portrait_scan_off, portrait_scan_step, portrait_scan_on) hold still while it is set.
 radio_on:            equ 0xCABE
-; 1 on a row flag_64 picks: Zanzibar exterior with cell0 5, or the Tower
-; exterior with cell0 2. Every room rebuild recomputes it. While it is set
-; the radar stays blank, the area song is stub_7e, equip_veto and veto_0d
-; refuse items, and music_radio refuses the radio. Entering the row plays song
-; 07h. What the row is in the game is not established.
-row_lock:            equ 0xCA64
+; Snake is in the ventilation duct into a building: Zanzibar exterior with
+; cell0 5, or the Tower exterior with cell0 2 (duct_check). Every room
+; rebuild recomputes it. While it is set
+; the radar stays blank, the area song is bgm_duct, equip_veto and veto_0d
+; refuse items, and music_radio refuses the radio. Entering it ends an alert
+; and plays sfx_duct_beat.
+in_duct:             equ 0xCA64
 ; 1 arms an incoming call. span_seq and seq_pick set it. codec_dial plays
 ; bgm_call once the countdown ends, when opening_on is set. The hangup clears it.
 incoming_call:       equ 0xD7BB
@@ -734,9 +735,9 @@ sauna_man_due:    equ 0xD454  ; frames from the door opening until he comes in
 elev_shut:           equ 0xD456  ; the elevator on this screen has closed, so no guard comes from the entry
 mark_box_rec:        equ 0xD458  ; the box over an actor or a figure: type, wait, Y, X, cell0, cell1. Bit 6 of the type is set once it is drawn
 metal_gear_shots:    equ 0xD4C0  ; 2 slots of 10h, what scroll_obj_place fires in the Metal Gear fight
-theme_80_on:         equ 0xD4E2  ; which_stub: song 80h plays here instead of the area's
-theme_7d_on:         equ 0xD4E3  ; the same for song 7Dh. mark_told_marv_czech ends it
-theme_7f_on:         equ 0xD4E4  ; the same for song 7Fh. in_94 ends it when Natasha joins
+theme_2f_b1_on:      equ 0xD4E2  ; which_stub: bgm_zanzibar_2f_b1 plays here instead of the area's
+theme_outdoors_on:   equ 0xD4E3  ; the same for bgm_outdoors. mark_told_marv_czech ends it
+theme_tail_on:       equ 0xD4E4  ; the same for bgm_tail. in_94 ends it when Natasha joins
 mine_dots_staged:    equ 0xD4E5  ; stage_mines: mine_dot draws on the hidden page only
 probe_wide:          equ 0xD4E6  ; probe_bit: 0 fills bits 0 and 1, otherwise bits 2 and 3
 armor_helps:         equ 0xD4E7  ; hurt_take: the body armor halves this hit

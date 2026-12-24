@@ -225,7 +225,7 @@ wipe_e_skip:
 	ld a,01ch
 	ld (title_anim_rows),a
 	jr next_fb
-; A208h. Counts title_anim_wait down, then title_anim_rows. Zero copies (1Ah, 0) to (69h, 14h). A wrap calls stub_90, draws the list, and clears title_anim_on.
+; A208h. Counts title_anim_wait down, then title_anim_rows. Zero copies (1Ah, 0) to (69h, 14h). A wrap calls bgm_title, draws the list, and clears title_anim_on.
 wipe_end:
 	ld hl,title_anim_wait
 	dec (hl)
@@ -241,7 +241,7 @@ wipe_end:
 	ld bc,0d81ch
 	jp band_c
 wipe_end_skip:
-	call stub_90
+	call bgm_title
 	call row_8
 	xor a
 	ld (title_anim_on),a
@@ -358,7 +358,7 @@ go_2c:
 	defw step_6f, step_7a, nz_2e, step_6e, arm_c0, nz_2e, clr_6d
 	defw step_73, nz_2e, step_72, arm_c0, nz_2e, clr_73, arm_c0
 	defw nz_2e, clr_28, zero_2c
-; A323h. Blacks the first colors, arms the list at A7DEh, clears page 0, and calls 06C27h.
+; A323h. Blacks the first colors, arms the list at A7DEh, clears page 0, and calls bgm_intro_2.
 open_0:
 	call black_f
 	ld hl,list_a7de
@@ -367,7 +367,7 @@ open_0:
 	call arm_list
 	ld d,000h
 	call clear_page
-	call stub_9a
+	call bgm_intro_2
 	jp next_2c
 ; A33Ch. While the 10h blit returns carry, it stays. Then intro_fade_left becomes 41h and the intro_delay count becomes 00C0h.
 arm_c0:
@@ -1454,7 +1454,7 @@ ultrabox_jump:
 	ld (ix+boss.anim),a
 	ld (ix+ultrabox.rounds),a
 	ld (ix+actor.move),003h
-	call stub_5a
+	call sfx_ultrabox_jump
 	jp ultrabox_next
 ; dy whole, dx word and frames of the jump, by number.
 ultrabox_jumps:
@@ -1598,7 +1598,7 @@ ultrabox_jump_back:
 	ld (ix+actor.timer),a
 	ld (ix+actor.move),003h
 	ld (ix+actor.state),005h
-	call stub_5a
+	call sfx_ultrabox_jump
 	ld hl,ultrabox_back_frames
 ; AEB3h. Frame by number, from HL.
 ultrabox_frame:
@@ -1717,7 +1717,7 @@ ultrabox_one_beaten:
 	call ultrabox_count
 	dec c
 	jp nz,sfx_explosion
-	call stub_05
+	call snd_stop_sfx
 	jp bgm_boss_explosion
 ; C is how many of the four are left.
 ultrabox_count:
@@ -1971,10 +1971,10 @@ byte_1a_tab_loop2:
 	ld a,(ix+actor.kind)
 	cp kind_camera
 	jr z,byte_1a_tab_skip13
-	call stub_8c
+	call bgm_spotted
 	jr byte_1a_tab_skip15
 byte_1a_tab_skip13:
-	call stub_8e
+	call bgm_spotted_sensor
 	jr byte_1a_tab_skip15
 ; B176h. go_8e enters here. Song 8Eh has already played, so the choice
 ; above is skipped. The tail is the same: walk_ce, then phase_lock for
@@ -2277,7 +2277,7 @@ ce_nx:
 	add ix,de
 	djnz ce_n
 	ret
-; B399h. kind_guard_green. Returns when speed is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls stub_8c, stores 5 in speed, and jumps to bank_04_05.anim_ph_0e with the frame shifted right by 1.
+; B399h. kind_guard_green. Returns when speed is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls bgm_spotted, stores 5 in speed, and jumps to bank_04_05.anim_ph_0e with the frame shifted right by 1.
 k_03:
 	ld a,(ix+guard.speed)
 	cp 005h
@@ -2285,7 +2285,7 @@ k_03:
 	ld a,(screen_id)
 	cp 00ch
 	jr z,id_0c
-	call stub_8c
+	call bgm_spotted
 	ld a,005h
 	ld (ix+guard.speed),a
 	ld a,(ix+actor.state)
@@ -2331,12 +2331,12 @@ k_05:
 	ld hl,01804h
 	ld de,01a06h
 	ld b,019h
-; B403h. Calls stub_8c and walk_ce, stores 3 in phase, and calls 9814h. Then picks an aim state and frame from which side of the span pos_y is on.
+; B403h. Calls bgm_spotted and walk_ce, stores 3 in phase, and calls 9814h. Then picks an aim state and frame from which side of the span pos_y is on.
 aim_k:
 	push hl
 	push de
 	push bc
-	call stub_8c
+	call bgm_spotted
 	call walk_ce
 	ld a,003h
 	ld (phase),a
@@ -2419,7 +2419,7 @@ id_b:
 	xor 001h
 	ld (hl),a
 	push af
-	call stub_46
+	call sfx_switch
 	pop af
 	jp z,screen_reshow_0d
 	jp dark_screen_draw_0d
@@ -3805,7 +3805,7 @@ password_packed:
 	jp unpack
 ; BD1Eh. A sound, the box that says it is wrong, and menu_result 2.
 password_wrong:
-	call stub_3f
+	call sfx_error
 	ld a,002h
 	ld (menu_result),a
 	ld hl,03074h
@@ -4167,7 +4167,7 @@ pg_0b:
 ; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
 ; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at
 ; 7FD2h. Both are mode 2 and call the drum bytes at 8026h and 8047h in bank
-; 12h. freq_noise_check plays it, through stub_29, when freq_frac is 66h. No word in the
+; 12h. freq_noise_check plays it, through sfx_radio_noise, when freq_frac is 66h. No word in the
 ; ROM is BF93h, so this copy is not the one stream_next reads. Was tail_recs.
 song_29_tail:
 	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h

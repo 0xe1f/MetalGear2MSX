@@ -392,7 +392,7 @@ beret_run_sound:
 	ld a,(tick)
 	rra
 	ret nc
-	jp stub_51
+	jp sfx_run
 ; A2D5h. Carry when he is not yet at the line of A, 1 to 6: X A4h, Y 5Ch, X 84h, X 44h,
 ; Y 8Ch, Y 44h.
 beret_stop_check:
@@ -452,7 +452,7 @@ beret_stop:
 	and 0f8h
 	ld (ix+actor.pos_x),a
 	call bank_04_05.actor_cell
-	call z,stub_50
+	call z,sfx_beret_stop
 beret_stop_wait:
 	ld (ix+actor.timer),010h
 	jp beret_advance
@@ -727,8 +727,8 @@ pigeon_flap_sound:
 	and c
 	ret nz
 	call bank_04_05.actor_cell
-	jp nz,stub_5d
-	jp stub_3b
+	jp nz,sfx_pigeon_flap_far
+	jp sfx_pigeon_flap
 ; A567h. Which way it faces.
 pigeon_orbit_frame:
 	ld a,(ix+pigeon.angle)
@@ -770,7 +770,7 @@ pigeon_landed:
 	ld (ix+pigeon.wait),000h
 pigeon_new_dir:
 	call bank_04_05.actor_cell
-	call z,stub_57
+	call z,sfx_pigeon_coo
 	ld a,(ix+actor.kind)
 	cp kind_pigeon_shadow
 	jr z,pigeon_shadow_off
@@ -1662,7 +1662,7 @@ tank_next_leg:
 	and a
 	jr z,tank_leg_read
 	call bank_04_05.actor_cell
-	call z,stub_55
+	call z,sfx_tank_turn
 tank_leg_read:
 	ld a,(ix+guard.route)
 	ld hl,tank_routes
@@ -2727,7 +2727,7 @@ cutscene_box_draw:
 ; BD14h. Text list for cutscene_box_a.
 cutscene_text_a:
 	defb 026h,026h,05ch,0e6h,026h,071h,037h,02ch,04eh,0e0h,0ffh
-; BD1Fh. Step 3. Counts cutscene_wait down. At 0 it restores the strip, calls 06AB7h, reloads cutscene_wait with F0h and goes to the next step.
+; BD1Fh. Step 3. Counts cutscene_wait down. At 0 it restores the strip, calls sfx_truck_move, reloads cutscene_wait with F0h and goes to the next step.
 cutscene_box_a_end:
 	ld hl,cutscene_wait
 	dec (hl)
@@ -2737,7 +2737,7 @@ cutscene_box_a_end:
 	call cutscene_box_restore
 	call sfx_truck_move
 	jp cutscene_next
-; BD32h. Step 4. Writes cutscene_shake_value to R#18 each frame. When cutscene_wait runs out it clears R#18, calls 06ABBh and goes to the next step.
+; BD32h. Step 4. Writes cutscene_shake_value to R#18 each frame. When cutscene_wait runs out it clears R#18, calls sfx_truck_stop and goes to the next step.
 cutscene_shake:
 	call cutscene_shake_value
 	ld hl,cutscene_wait

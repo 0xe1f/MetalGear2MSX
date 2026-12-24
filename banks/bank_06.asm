@@ -241,7 +241,7 @@ bit_go_skip:
 floor_sound_play:
 	ld a,(floor_sound)
 	call dispatch_a
-	defw sfx_grating, stub_3c, stub_3d, stub_3e, sfx_sand, stub_1f, stub_1e, stub_63
+	defw sfx_grating, sfx_step_hall_1, sfx_step_hall_4, sfx_step_hall_2, sfx_sand, sfx_step_swamp, sfx_step_jungle, sfx_step_hall_3
 ; A1ACh. The position goes to 7F69h. The pager and the screen then choose C, and carry means the zone matched.
 zone_c:
 	ld a,(pos_y)
@@ -675,7 +675,7 @@ anim_9_skip2:
 	jr nz,anim_9_next
 anim_9_hit:
 	push hl
-	call stub_27
+	call sfx_conveyor
 	pop hl
 	inc hl
 	ld e,(hl)
@@ -1374,7 +1374,7 @@ red_grenade_new:
 	jp bank_04_05.enemy_shot_color
 ; A924h. One round of the helicopter's burst, where the burst has got to.
 heli_round_new:
-	call stub_43
+	call sfx_heli_gun
 	ld (hl),001h
 	ld (iy+enemy_shot.slot),c
 	ld (iy+actor.kind),enemy_heli_round
@@ -2139,7 +2139,7 @@ flag_go:
 	defw mark_told_cheese, mark_burning_call, mark_brooch_call, mark_card9_call, mark_wind_call, mark_terrace_call, mark_roof_call, mark_box_call
 	defw mark_sand_call, mark_tap_call, mark_duct_call, mark_petro_thanks, mark_natasha_clue, mark_told_names, mark_told_chocolate, mark_told_wis_ohio
 	defw mark_fox_call, mark_told_heli, mark_told_hind, radar_pointer_show, bgm_briefing, mark_told_pigeon, mark_carrie, flag_ret
-	defw radar_pointer_hide, mark_night_sight_call, item_none, stub_59
+	defw radar_pointer_hide, mark_night_sight_call, item_none, sfx_ultrabox_coming
 ; AF4Ah. Sets story_told_crawl and clears story_crawl_call_due.
 mark_told_crawl:
 	ld hl,story_flags
@@ -2155,7 +2155,7 @@ mark_met_holly:
 	ld hl,story_flags+(story_holly_call_due>>3)
 	res 7-(story_holly_call_due&7),(hl)
 	ret
-; AF60h. Sets story_petro_called, clears tap_code_on, sets call_song_on, and jumps through 6B12h.
+; AF60h. Sets story_petro_called, clears tap_code_on, sets call_song_on, and jumps through snd_stop_sfx.
 mark_petro_called:
 	ld hl,story_flags+(story_petro_called>>3)
 	set 7-(story_petro_called&7),(hl)
@@ -2163,8 +2163,8 @@ mark_petro_called:
 	ld (hl),000h
 	ld hl,call_song_on
 	ld (hl),001h
-	call stub_05
-	jp stub_9c
+	call snd_stop_sfx
+	jp bgm_confession
 ; AF75h. Clears story_mines_call_due and sets story_told_mines.
 mark_mines_call:
 	ld hl,story_flags+(story_mines_call_due>>3)
@@ -2172,7 +2172,7 @@ mark_mines_call:
 	ld hl,story_flags+(story_told_mines>>3)
 	set 7-(story_told_mines&7),(hl)
 	ret
-; AF80h. Clears story_holly_free, sets story_holly_heard, and jumps to 6B95h.
+; AF80h. Clears story_holly_free, sets story_holly_heard, and jumps to bgm_bad_call.
 mark_holly_heard:
 	ld hl,story_flags+(story_holly_free>>3)
 	res 7-(story_holly_free&7),(hl)
@@ -2180,7 +2180,7 @@ mark_holly_heard:
 	set 7-(story_holly_heard&7),(hl)
 	ld hl,call_song_on
 	ld (hl),001h
-	jp stub_81
+	jp bgm_bad_call
 ; AF92h. Sets story_marv_called and clears story_marv_uncalled.
 mark_marv_called:
 	ld hl,story_flags+(story_marv_called>>3)
@@ -2188,14 +2188,14 @@ mark_marv_called:
 	ld hl,story_flags+(story_marv_uncalled>>3)
 	res 7-(story_marv_uncalled&7),(hl)
 	ret
-; AF9Dh. Sets story_told_marv_czech, stores 4 at area_music, and clears theme_7d_on.
+; AF9Dh. Sets story_told_marv_czech, stores 4 at area_music, and clears theme_outdoors_on.
 mark_told_marv_czech:
 	ld hl,story_flags+(story_told_marv_czech>>3)
 	set 7-(story_told_marv_czech&7),(hl)
 	ld a,004h
 	ld (area_music),a
 	xor a
-	ld (theme_7d_on),a
+	ld (theme_outdoors_on),a
 	ret
 ; AFACh. Sets story_told_hamster and clears story_hamster_untold.
 mark_told_hamster:
@@ -2343,7 +2343,7 @@ radar_pointer_hide:
 ; B066h. Screen 5. Clears the four pages, writes the eight VDP registers, and turns sprites off.
 mode_5:
 	call sound_reset_ram
-	call stub_01
+	call snd_silence
 	ld a,005h
 	call CHGMOD
 	ld d,000h
@@ -2829,7 +2829,7 @@ heli_debris_fall:
 	jr nz,heli_debris_fall_go
 	ld a,(ix+debris.left)
 	cp 004h
-	call z,stub_54
+	call z,sfx_heli_crash
 heli_debris_fall_go:
 	dec (ix+debris.left)
 	jr z,heli_debris_gone
@@ -2922,133 +2922,133 @@ theme_list_b422:
 	defb 001h,0feh
 	defw bgm_facility
 	defb 002h,005h,0feh
-	defw stub_80
+	defw bgm_zanzibar_2f_b1
 	defb 003h,004h,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 0ffh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 ; area_music 10.
 theme_list_b437:
 	defb 000h,001h,0feh
 	defw bgm_facility
 	defb 002h,005h,0feh
-	defw stub_80
+	defw bgm_zanzibar_2f_b1
 	defb 003h,004h,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 0ffh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 ; area_music 1.
 theme_list_b449:
 	defb 000h,001h,003h,004h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 002h,0feh
-	defw stub_80
+	defw bgm_zanzibar_2f_b1
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 0ffh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 ; area_music 2.
 theme_list_b45b:
 	defb 000h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 001h,002h,003h,004h,005h,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 0ffh
 	defw bgm_facility
 ; area_music 3.
 theme_list_b46e:
 	defb 000h,001h,002h,003h,004h,005h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 008h,00ch,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 007h,009h,00ah,0feh
 	defw bgm_facility
 	defb 0ffh
-	defw stub_6d
+	defw bgm_tower
 ; area_music 4.
 theme_list_b489:
 	defb 000h,001h,002h,005h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 003h,004h,0feh
-	defw stub_6f
+	defw bgm_tower_late
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 007h,009h,0feh
 	defw bgm_facility
 	defb 008h,00ah,0feh
-	defw stub_7c
+	defw bgm_waterway
 	defb 0ffh
-	defw stub_70
+	defw bgm_zanzibar_late
 ; area_music 5.
 theme_list_b4a6:
 	defb 000h,002h,003h,004h,005h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 001h,0feh
 	defw bgm_zanzibar
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 008h,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 007h,009h,0feh
 	defw bgm_facility
 	defb 0ffh
-	defw stub_6f
+	defw bgm_tower_late
 ; area_music 6.
 theme_list_b4c2:
 	defb 000h,002h,003h,004h,005h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 008h,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 001h,007h,009h,0feh
 	defw bgm_facility
 	defb 0ffh
-	defw stub_6d
+	defw bgm_tower
 ; area_music 7.
 theme_list_b4db:
 	defb 000h,001h,002h,003h,004h,005h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 007h,009h,0feh
 	defw bgm_facility
 	defb 008h,0feh
-	defw stub_7d
+	defw bgm_outdoors
 	defb 013h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 0ffh
-	defw stub_6d
+	defw bgm_tower
 ; area_music 8.
 theme_list_b4f8:
 	defb 000h,001h,002h,003h,004h,005h,0feh
 	defw bgm_zanzibar
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 008h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 007h,009h,00ah,013h,0feh
 	defw bgm_facility
 	defb 0ffh
-	defw stub_6d
+	defw bgm_tower
 ; area_music 9.
 theme_list_b513:
 	defb 000h,001h,002h,003h,005h,0feh
-	defw stub_70
+	defw bgm_zanzibar_late
 	defb 006h,0feh
-	defw stub_6c
+	defw bgm_zanzibar_b2
 	defb 008h,0feh
-	defw stub_71
+	defw bgm_zanzibar_3f_4f
 	defb 004h,007h,009h,00ah,012h,0feh
 	defw bgm_facility
 	defb 013h,0feh
-	defw stub_6d
+	defw bgm_tower
 	defb 0ffh
-	defw stub_6f
+	defw bgm_tower_late
 ; B532h. Phase 0 returns with bit 0 set. A matching pager and screen among the four pairs returns zero.
 ph_hit:
 	ld a,(phase)

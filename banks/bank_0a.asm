@@ -1668,7 +1668,7 @@ area_flags_gfx_39:
 	ret
 ; AA78h. Returns when b3_arrival is 0. pager_arm sets that byte on entering
 ; pager 12h. Kind 2's kind-1 handler is this, so the prison B3 actor at
-; bosses runs it. Calls bank_04_05.song_a1_once with HL 06BCCh and scroll_apply, then
+; bosses runs it. Calls bank_04_05.song_a1_once with HL bgm_boss_talk and scroll_apply, then
 ; dispatches ix+1 through jt_scroll.
 scroll_actor_run:
 	ld a,(b3_arrival)
@@ -1704,7 +1704,7 @@ scroll_apply_write:
 	ld b,a
 	ld c,017h
 	jp WRTVDP
-; AAB8h. Step 0. Clears cold_on and stub_ptr, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and stub_a1, then goes to the next step.
+; AAB8h. Step 0. Clears cold_on and stub_ptr, sets story_cold_cured, clears story_cold_uncured and sets busy to 1. Calls box_0a with DE 6060h and bgm_metal_gear, then goes to the next step.
 scroll_00_start:
 	xor a
 	ld (cold_on),a
@@ -1718,7 +1718,7 @@ scroll_00_start:
 	ld (busy),a
 	ld de,06060h
 	call box_0a
-	call stub_a1
+	call bgm_metal_gear
 	jr scroll_next
 ; AADBh. Step 1. Calls tick_0a and returns while pop_box is set. Then calls text_box_open with DE 0D10h and goes to the next step.
 scroll_01_wait:
@@ -1762,7 +1762,7 @@ scroll_03_enter:
 scroll_next:
 	inc (ix+actor.state)
 	ret
-; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and text_box_open with DE 0EC0h and goes to the next step.
+; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls bgm_metal_gear and text_box_open with DE 0EC0h and goes to the next step.
 scroll_04_run:
 	dec (ix+actor.timer)
 	jr z,scroll_04_end
@@ -1783,11 +1783,11 @@ scroll_04_run:
 	ld bc,00501h
 	jr scroll_anim
 scroll_04_end:
-	call stub_a1
+	call bgm_metal_gear
 	ld de,00ec0h
 	call text_box_open
 	jr scroll_next
-; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls stub_97 when bit 0 of the frame is set in step 4 and stub_65 otherwise, then draws 38h rows from scroll_src with hmmm.
+; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls bgm_metal_gear_stomp when bit 0 of the frame is set in step 4 and sfx_metal_gear_step otherwise, then draws 38h rows from scroll_src with hmmm.
 scroll_anim:
 	dec (ix+boss.anim)
 	ret nz
@@ -1802,10 +1802,10 @@ scroll_anim:
 	ld a,(ix+actor.state)
 	cp 004h
 	jr nz,scroll_anim_b6
-	call stub_97
+	call bgm_metal_gear_stomp
 	jr scroll_anim_draw
 scroll_anim_b6:
-	call stub_65
+	call sfx_metal_gear_step
 scroll_anim_draw:
 	pop af
 ; AB7Dh. Draw frame A, 38h rows from scroll_src.
@@ -1833,7 +1833,7 @@ scroll_anim_row:
 ; AB9Dh. Four source words for scroll_anim. The low byte is the source X.
 scroll_src:
 	defw 06030h,08868h,0b030h,0d868h
-; ABA5h. Step 5. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and stub_05 and jumps to 08685h.
+; ABA5h. Step 5. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears a block with hmmm, sets ix+0Fh to A0h and ix+11h and ix+16h to 1, calls clear_busy and snd_stop_sfx and jumps to 08685h.
 scroll_05_end:
 	call run_0a
 	ret nz
@@ -1853,7 +1853,7 @@ scroll_05_end:
 	ld (ix+boss.can_hit),a
 	ld (ix+boss.can_hit),a
 	call clear_busy
-	call stub_05
+	call snd_stop_sfx
 	jp bank_04_05.boss_fight_theme
 ; ABD4h. Step 6. Calls scroll_down_2 and returns on carry. Then falls into scroll_06_tail.
 scroll_06_down:
@@ -1950,7 +1950,7 @@ scroll_turn_down:
 	ld (ix+metal_gear.goal),a
 	ld (ix+actor.state),006h
 	ret
-; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at metal_gear_shots, then jumps to 06A6Fh. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
+; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at metal_gear_shots, then jumps to sfx_mg_shot. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
 scroll_09_wait:
 	dec (ix+actor.timer)
 	jr z,scroll_turn
@@ -2041,7 +2041,7 @@ scroll_0c_up:
 	call scroll_up_1
 	ret nc
 	jr scroll_to_20
-; AD12h. Calls blast_pos and adds 1 to ix+0Fh. Every 8th count it jumps to 06A48h.
+; AD12h. Calls blast_pos and adds 1 to ix+0Fh. Every 8th count it jumps to sfx_explosion_2.
 blast_step_a:
 	call blast_pos
 	inc (ix+metal_gear.goal)
@@ -2130,7 +2130,7 @@ blast_patterns:
 ; ADB2h. Unpack stream for the colour rows at DAA0h.
 blast_colors:
 	defb 010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,000h
-; ADC3h. Takes bits 2 to 4 of ix+0Fh to pick a word of blast_ring and calls blast_sprites with it. Adds 1 to ix+0Fh and, every 8th count, jumps to 06A44h.
+; ADC3h. Takes bits 2 to 4 of ix+0Fh to pick a word of blast_ring and calls blast_sprites with it. Adds 1 to ix+0Fh and, every 8th count, jumps to sfx_explosion.
 blast_step_b:
 	ld a,(ix+metal_gear.goal)
 	rrca
@@ -3217,7 +3217,7 @@ load_handler:
 	cp 00bh
 	ret z
 	jp load_by_id
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, row_lock, in_car, near_id, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
+; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, in_duct, in_car, near_id, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
 equip_veto:
 	ld a,(menu_item)
 	cp 009h
@@ -3238,7 +3238,7 @@ equip_veto_free:
 	ld a,(player_state)
 	cp 00bh
 	jr z,refuse_2_1_a_b
-	ld a,(row_lock)
+	ld a,(in_duct)
 	or a
 	jr nz,refuse_d_2_1_a_b
 	ld a,(in_car)
@@ -3349,9 +3349,9 @@ veto_9_room:
 allow:
 	and a
 	ret
-; B6BFh. Item 0Dh. Refused when row_lock is set, when item_0d_veto refuses, or when tape_uses has reached 0Ah. Otherwise it counts tape_uses up, clears tape_step and sets tape_on.
+; B6BFh. Item 0Dh. Refused when in_duct is set, when item_0d_veto refuses, or when tape_uses has reached 0Ah. Otherwise it counts tape_uses up, clears tape_step and sets tape_on.
 veto_0d:
-	ld a,(row_lock)
+	ld a,(in_duct)
 	or a
 	jr nz,refuse
 	call item_0d_veto

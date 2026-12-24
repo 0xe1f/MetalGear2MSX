@@ -51,7 +51,7 @@ doors_stop:
 	ld (door_open),a
 	ld (elev_doors_moving),a
 	jp wipe_c
-; A054h. elev_slot clear returns. Otherwise it clears elev_left and jumps to 6C33h.
+; A054h. elev_slot clear returns. Otherwise it clears elev_left and jumps to sfx_switch.
 c1_0:
 	call set_cd
 	call scan_ff
@@ -66,7 +66,7 @@ c1_0:
 	ld (hl),001h
 	call inc_c1
 	call stamp_door
-	jp stub_46
+	jp sfx_switch
 ; A076h. Increments elev_step.
 inc_c1:
 	ld hl,elev_step
@@ -224,7 +224,7 @@ c1_6:
 	ld a,002h
 	ld (elev_wait),a
 	call inc_c1
-	jp stub_46
+	jp sfx_switch
 ; A19Ch. Counts elev_wait down and subtracts 2 from door_open. At 0 it stores 2 at car_phase.
 c1_7:
 	ld hl,elev_wait
@@ -385,7 +385,7 @@ c1_b:
 	ld (elev_step),a
 	ld a,010h
 	ld (elev_wait),a
-	jp stub_46
+	jp sfx_switch
 two_c3:
 	ld a,002h
 	ld (elev_wait),a
@@ -483,8 +483,8 @@ c1_g:
 	or a
 	jr nz,do_39
 	ld (hl),001h
-	call stub_05
-	call stub_8a
+	call snd_stop_sfx
+	call bgm_long_ride
 do_39:
 	call odd_12
 	call elev_shaft_move
@@ -503,7 +503,7 @@ do_39:
 	call elev_shaft_erase
 	ld hl,elev_wait
 	ld (hl),008h
-	call stub_87
+	call bgm_long_ride_end
 	jp inc_c1
 ; A39Dh. Odd elev_wait writes E0h to register 12. Even writes 0.
 odd_12:

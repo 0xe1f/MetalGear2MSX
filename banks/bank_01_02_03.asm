@@ -1601,12 +1601,14 @@ blank_skip:
 	inc c
 	djnz blank_lp
 	ret
-; 6A0Dh. Song 01h: eight empty streams at priority FFh, so this silences.
-stub_01:
+; 6A0Dh. Song 01h. Eight empty streams at priority FFh: everything stops.
+snd_silence:
 	ld a,001h
 	jr stub_jp1
-; 6A11h. A is 7. flag_7 loads this address.
-stub_07:
+; 6A11h. Song 07h. The beat of the duct music, on the two channels bgm_duct leaves
+; free. It starts alone, and bgm_duct joins it after 3 seconds. Plays alone on the
+; bridge too, until Metal Gear shoots.
+sfx_duct_beat:
 	ld a,007h
 	jr stub_jp1
 ; 6A15h. Song 09h. ahead_free plays it when a punch's cell is open.
@@ -1652,10 +1654,9 @@ sfx_throw:
 sfx_knockout:
 	ld a,00fh
 	jr stub_jp1
-; 6A31h. Song 8Eh. Kind 15h's sighting calls it from raise_alert. go_8e
-; calls it for a sonar catch and an infrared-beam hit, then alert_tail.
-; Two events, so the stem stays stub_8e.
-stub_8e:
+; 6A31h. Song 8Eh. A camera, the sonar, or an infrared beam has found Snake. The
+; alert's song follows.
+bgm_spotted_sensor:
 	call clear_stub
 	ld a,08eh
 	jr stub_jp1
@@ -1668,7 +1669,6 @@ sfx_pickup:
 	jr stub_jp1
 ; 6A3Ch. Song 12h. begin_crouch plays it. slide_be and the end of
 ; slide_4c play it too, when the slide ends in the crouch.
-; Was stub_12.
 sfx_crouch:
 	ld a,012h
 	jr stub_jp1
@@ -1694,7 +1694,6 @@ sfx_door:
 ; 6A50h. Song 17h. A placement that finds a free slot plays it: the
 ; plastic explosive (use_plastic), the mine (use_mine), and the camouflage
 ; mat (use_camo). A refused placement plays sfx_refuse instead.
-; Was stub_17.
 sfx_place:
 	ld a,017h
 	jr stub_jp1
@@ -1729,8 +1728,9 @@ sfx_call:
 ; and restores the mapper.
 stub_jp1:
 	jp sound_play_ram
-; 6A6Bh. A is 04h.
-stub_04:
+; 6A6Bh. Song 04h. The two effect channels, at priority 90h: ends a loop such as the
+; duct beat or the mouse's squeak.
+snd_stop_loop:
 	ld a,004h
 	jr stub_jp1
 ; 6A6Fh. Song 1Dh. guard_fire plays it instead of sfx_gunfire while the
@@ -1739,16 +1739,16 @@ stub_04:
 ; starts a metal_gear_shots object, after screen 08h. Zone 0Ah loads kind 7
 ; (boss_load_tower_rear), so a shot there stays sfx_gunfire. g5_0 plays it as its
 ; first scene step. bosses kind 2 is boss_metal_gear, so this is his gun.
-; Was stub_1d.
 sfx_mg_shot:
 	ld a,01dh
 	jr stub_jp1
-; 6A73h. A is 1Eh.
-stub_1e:
+; 6A73h. Song 1Eh. A step in the jungle behind the Tower: floor_sound_play index 6.
+; Predator's footsteps are the same.
+sfx_step_jungle:
 	ld a,01eh
 	jr stub_jp1
-; 6A77h. A is 1Fh.
-stub_1f:
+; 6A77h. Song 1Fh. A step in the swamp: floor_sound_play index 5.
+sfx_step_swamp:
 	ld a,01fh
 	jr stub_jp1
 ; 6A7Bh. Song 20h. The sand step. floor_sound_play index 4, surface class 4.
@@ -1766,25 +1766,23 @@ sfx_missile:
 ; 6A83h. Song 22h. menu_close plays it for a chosen item. discard_weapon
 ; and discard_apply_equip play it, medicine_use plays it, and holly_handgun_give plays
 ; it when the handgun is granted. Eating a ration is sfx_recover.
-; Was stub_22.
 sfx_select:
 	ld a,022h
 	jr stub_jp1
 ; 6A87h. Song 23h. The nerve gas in Running Man's room (gfx_id 29h).
 ; running_man_talk_2 plays it once the message box returns. His text_8c79 asks
 ; whether Snake hears the sound, and says it is nerve gas.
-; Was stub_23.
 sfx_gas:
 	ld a,023h
 	jr stub_jp1
 ; 6A8Bh. Song 24h, a high warble on PSG C and SCC 1. hamster_touch plays it when a
 ; kind_hamster shares Snake's cell. use_mouse plays it when weapon_mouse (Jerry 2) is set
-; down at shots. Was stub_24.
+; down at shots.
 sfx_squeak:
 	ld a,024h
 	jr stub_jp1
-; 6A8Fh. A is 25h.
-stub_25:
+; 6A8Fh. Song 25h. Snake sneezes. sneeze_tick, while he has the cold.
+sfx_sneeze:
 	ld a,025h
 	jr stub_jp1
 ; 6A93h. Song 26h. The owl egg's third frame. w90_3 plays it when
@@ -1792,8 +1790,8 @@ stub_25:
 sfx_owl:
 	ld a,026h
 	jr stub_jp1
-; 6A97h. A is 27h.
-stub_27:
+; 6A97h. Song 27h. A conveyor belt runs. anim_9, on the screens of anim_list.
+sfx_conveyor:
 	ld a,027h
 	jr stub_jp1
 ; 6A9Bh. Song 28h. The tap code. gate_de plays it once on gfx_id 2Ah,
@@ -1805,8 +1803,9 @@ stub_27:
 sfx_tap_code:
 	ld a,028h
 	jr stub_jp1
-; 6A9Fh. A is 29h. freq_noise_check plays this when freq_frac is 66h.
-stub_29:
+; 6A9Fh. Song 29h. The noise on 140.66. freq_noise_check plays it when freq_frac is
+; 66h, and snd_stop_sfx ends it.
+sfx_radio_noise:
 	ld a,029h
 	jr stub_jp1
 ; 6AA3h. Song 2Ah. meter_climb plays it when freq_idx advances from 0,
@@ -1815,33 +1814,30 @@ stub_29:
 sfx_freq:
 	ld a,02ah
 	jr stub_jp1
-; 6AA7h. A is 2Bh.
-stub_2b:
+; 6AA7h. Song 2Bh. The tone of number keys 0, 1, 4, and 7 on the radio (mix_b).
+sfx_key_tone_1:
 	ld a,02bh
 	jr stub_jp1
-; 6AABh. A is 2Ch.
-stub_2c:
+; 6AABh. Song 2Ch. The tone of number keys 2, 5, and 8 on the radio (mix_b).
+sfx_key_tone_2:
 	ld a,02ch
 	jr stub_jp1
-; 6AAFh. A is 2Dh.
-stub_2d:
+; 6AAFh. Song 2Dh. The tone of number keys 3, 6, and 9 on the radio (mix_b).
+sfx_key_tone_3:
 	ld a,02dh
 	jr stub_jp1
 ; 6AB3h. Song 2Eh. freq_sound_check plays it when freq_idx passes 8, as the
 ; transmission cuts off. near_take reuses it when the box boards a truck.
-; Was stub_2e.
 sfx_transceiver_cutoff:
 	ld a,02eh
 	jr stub_jp1
 ; 6AB7h. Song 2Fh. cutscene_box_a_end plays it in the truck ride when the
 ; first box closes, before cutscene_shake rocks the screen.
-; Was stub_2f.
 sfx_truck_move:
 	ld a,02fh
 	jr stub_jp1
 ; 6ABBh. Song 30h. cutscene_shake plays it in the truck ride when the
 ; screen shake ends, before the second box.
-; Was stub_30.
 sfx_truck_stop:
 	ld a,030h
 	jr stub_jp1
@@ -1853,24 +1849,25 @@ bgm_anthem:
 	call clear_stub
 	ld a,082h
 	jr stub_jp1
-; 6AC6h. A is 31h.
-stub_31:
+; 6AC6h. Song 31h. The bucket scrapes over the floor. step_mark and step_done, as
+; Snake moves in player_state 09h.
+sfx_bucket:
 	ld a,031h
 	jr stub_jp1
 ; 6ACAh. Song 47h. ahead_tail plays it when a punch meets a closed hollow wall.
 sfx_hollow_wall:
 	ld a,047h
 	jr stub_jp1
-; 6ACEh. A is 44h.
-stub_44:
+; 6ACEh. Song 44h. The ration goes into the acid. zone_take.
+sfx_acid_fill:
 	ld a,044h
 	jr stub_jp1
-; 6AD2h. A is 8Fh.
-stub_8f:
+; 6AD2h. Song 8Fh. Empty streams, and no caller.
+bgm_empty_8f:
 	ld a,08fh
 	jr stub_jp1
-; 6AD6h. A is 90h.
-stub_90:
+; 6AD6h. Song 90h. The title has come together.
+bgm_title:
 	ld a,090h
 	jr stub_jp2
 ; 6ADAh. Song 32h. tank_run plays it while kind_tank shares the player's cell.
@@ -1881,27 +1878,28 @@ sfx_tank:
 sfx_pusher:
 	ld a,033h
 	jr stub_jp2
-; 6AE2h. A is 85h.
-stub_85:
+; 6AE2h. Song 85h. Snake slides down to a lower floor (warp_reset).
+bgm_slide_down:
 	ld a,085h
 	jr stub_jp2
 ; 6AE6h. Song 34h. roadblock_damage plays it each time a hit is spent.
 sfx_roadblock:
 	ld a,034h
 	jr stub_jp2
-; 6AEAh. Song 35h. cell1_7_gate plays it on entering gfx_id 26h when
-; cell1 is 7. That gfx id is one of the three B2 rooms.
-stub_35:
+; 6AEAh. Song 35h. The pump beside Holly's cell on Zanzibar B2: a low hum with chirps,
+; on entering the middle screen of room 26h. She hears it by radio, on her right
+; (text_88e1).
+sfx_pump:
 	ld a,035h
 	jr stub_jp2
-; 6AEEh. A is 91h.
-stub_91:
+; 6AEEh. Song 91h. The helicopter turns up, in place of bgm_boss_intro. The one that
+; comes for Snake and Holly has it too.
+bgm_helicopter:
 	ld a,091h
 	jr stub_jp2
 ; 6AF2h. Song 36h. heli_screen_hit plays it while boss_heli (bosses kind 1)
 ; shares the player's cell on a screen at or above 10h, the Zanzibar rear
 ; sheets he flies over. Any other cell there plays sfx_heli_far.
-; Was stub_36.
 sfx_heli_near:
 	ld a,036h
 	jr stub_jp2
@@ -1910,34 +1908,39 @@ sfx_heli_near:
 sfx_sonar:
 	ld a,038h
 	jr stub_jp2
-; 6AFAh. A is 39h.
-stub_39:
+; 6AFAh. Song 39h. The binoculars go to another screen (pan_go), and an empty gun
+; (held_go). Scene 9 opens with it: Snake is out of ammunition.
+sfx_click:
 	ld a,039h
 	jr stub_jp2
 ; 6AFEh. Song 3Ah. shot_sound plays it when suppressor is set, in place of
 ; sfx_shot, and the shot does not call phase_low.
-; Was stub_3a.
 sfx_shot_silenced:
 	ld a,03ah
 	jr stub_jp2
-; 6B02h. A is 3Bh.
-stub_3b:
+; 6B02h. Song 3Bh. The pigeon flaps on Snake's screen.
+sfx_pigeon_flap:
 	ld a,03bh
 	jr stub_jp2
-; 6B06h. A is 3Ch.
-stub_3c:
+; 6B06h. Song 3Ch. A step on a floor that sounds: floor_sound_play index 1, on
+; Zanzibar 4F and the first screen of prison B1. The first of the four that Night
+; Sight's steps use, one for each screen.
+sfx_step_hall_1:
 	ld a,03ch
 	jr stub_jp2
-; 6B0Ah. A is 3Dh.
-stub_3d:
+; 6B0Ah. Song 3Dh. The same on the fourth screen of prison B1: floor_sound_play index
+; 2.
+sfx_step_hall_4:
 	ld a,03dh
 	jr stub_jp2
-; 6B0Eh. A is 3Eh.
-stub_3e:
+; 6B0Eh. Song 3Eh. The same on the second screen of prison B1: floor_sound_play index
+; 3.
+sfx_step_hall_2:
 	ld a,03eh
 	jr stub_jp2
-; 6B12h. A is 05h.
-stub_05:
+; 6B12h. Song 05h. The two effect channels, at priority E0h: ends any effect, such as
+; the tap code, the radio noise, or the elevator.
+snd_stop_sfx:
 	ld a,005h
 	jr stub_jp2
 ; 6B16h. Song 40h. hurt plays it when a hit lands on the player.
@@ -1955,36 +1958,39 @@ sfx_elev_move:
 bgm_zanzibar:
 	ld a,06ah
 	jr stub_jp2
-; 6B22h. A is 6Bh.
-stub_6b:
+; 6B22h. Song 6Bh. A whole song that nothing plays.
+bgm_unused_6b:
 	ld a,06bh
 	jr stub_jp2
-; 6B26h. A is 6Ch.
-stub_6c:
+; 6B26h. Song 6Ch. The area theme of Zanzibar B2.
+bgm_zanzibar_b2:
 	ld a,06ch
 	jr stub_jp2
-; 6B2Ah. A is 6Dh.
-stub_6d:
+; 6B2Ah. Song 6Dh. The area theme inside the Tower, once the helicopter is beaten.
+bgm_tower:
 	ld a,06dh
 	jr stub_jp2
-; 6B2Eh. A is 6Eh.
-stub_6e:
+; 6B2Eh. Song 6Eh. A whole song that nothing plays.
+bgm_unused_6e:
 	ld a,06eh
 	jr stub_jp2
 ; 6B32h. Jump to sound_play_ram. That copy maps banks 10h-13h, calls 4003h,
 ; and restores the mapper.
 stub_jp2:
 	jp sound_play_ram
-; 6B35h. A is 6Fh.
-stub_6f:
+; 6B35h. Song 6Fh. The area theme inside the Tower after Natasha's death, and again
+; after Pettrovich's. On Zanzibar 3F and 4F while bgm_waterway is the way on.
+bgm_tower_late:
 	ld a,06fh
 	jr stub_jp2
-; 6B39h. A is 70h.
-stub_70:
+; 6B39h. Song 70h. The area theme of most of the Zanzibar building, from Black Color's
+; end on.
+bgm_zanzibar_late:
 	ld a,070h
 	jr stub_jp2
-; 6B3Dh. A is 71h.
-stub_71:
+; 6B3Dh. Song 71h. The area theme of Zanzibar 3F and 4F at first. Later also behind
+; the building and on B3.
+bgm_zanzibar_3f_4f:
 	ld a,071h
 	jr stub_jp2
 ; 6B41h. Song 72h. The Zanzibar theme after the building is entered.
@@ -2002,20 +2008,21 @@ bgm_glider:
 sfx_roadblock_break:
 	ld a,056h
 	jr stub_jp2
-; 6B4Dh. A is 57h.
-stub_57:
+; 6B4Dh. Song 57h. The pigeon turns another way on Snake's screen.
+sfx_pigeon_coo:
 	ld a,057h
 	jr stub_jp2
-; 6B51h. A is 58h.
-stub_58:
+; 6B51h. Song 58h. An empty stream, and no caller.
+sfx_empty_58:
 	ld a,058h
 	jr stub_jp2
-; 6B55h. A is 59h.
-stub_59:
+; 6B55h. Song 59h. Grey Fox's call in the elevator has ended. Its text_bacf asks Snake
+; whether he hears that sound: Ultrabox, on the roof of the car.
+sfx_ultrabox_coming:
 	ld a,059h
 	jr stub_jp2
-; 6B59h. A is 5Ah.
-stub_5a:
+; 6B59h. Song 5Ah. One of Ultrabox jumps.
+sfx_ultrabox_jump:
 	ld a,05ah
 	jr stub_jp2
 ; 6B5Dh. Song 5Bh. glider_descend plays it when the hang glider comes down.
@@ -2028,24 +2035,26 @@ sfx_glider_land:
 bgm_alert:
 	ld a,074h
 	jr stub_jp2
-; 6B65h. A is 75h.
-stub_75:
+; 6B65h. Song 75h. Empty streams, and no caller.
+bgm_empty_75:
 	ld a,075h
 	jr stub_jp2
-; 6B69h. A is 76h.
-stub_76:
+; 6B69h. Song 76h. A boss fight: Running Man, Predator, and Big Boss
+; (boss_fight_songs).
+bgm_boss_fight_1:
 	ld a,076h
 	jr stub_jp2
-; 6B6Dh. A is 77h.
-stub_77:
+; 6B6Dh. Song 77h. A boss fight: the helicopter and Metal Gear (boss_fight_songs).
+bgm_boss_fight_2:
 	ld a,077h
 	jr stub_jp2
-; 6B71h. A is 78h.
-stub_78:
+; 6B71h. Song 78h. A boss fight: Night Sight (boss_fight_songs).
+bgm_boss_fight_3:
 	ld a,078h
 	jr stub_jp2
-; 6B75h. A is A1h.
-stub_a1:
+; 6B75h. Song A1h. Metal Gear shows, at the bridge and before the fight. bgm_boss_talk
+; follows when song_a1_over is set.
+bgm_metal_gear:
 	ld a,0a1h
 	jr stub_jp2
 ; 6B79h. Song 7Ah. stub_late plays it once phase is at least phase_alert
@@ -2053,38 +2062,44 @@ stub_a1:
 bgm_alert_prison:
 	ld a,07ah
 	jr stub_jp2
-; 6B7Dh. A is 7Bh.
-stub_7b:
+; 6B7Dh. Song 7Bh. An alert where no more guards come (spawn_block): the Tower stairs,
+; the first four screens of floor 10, and the first of floor 20.
+bgm_alert_no_backup:
 	ld a,07bh
 	jr stub_jp2
-; 6B81h. A is 7Ch.
-stub_7c:
+; 6B81h. Song 7Ch. The area theme of Zanzibar B3 and behind the Tower, once Marv's
+; death is told (area_music 4): through the waterway to the bridge.
+bgm_waterway:
 	ld a,07ch
 	jr stub_jp2
-; 6B85h. A is 7Dh.
-stub_7d:
+; 6B85h. Song 7Dh. Past the forest, the Tower's terrace and roof, where the hang
+; glider landed, and the talk at the bridge.
+bgm_outdoors:
 	ld a,07dh
 	jr stub_jp2
-; 6B89h. A is 7Eh.
-stub_7e:
+; 6B89h. Song 7Eh. The ventilation ducts into the Zanzibar building and the Tower
+; (in_duct).
+bgm_duct:
 	ld a,07eh
 	jr stub_jp2
-; 6B8Dh. A is 7Fh.
-stub_7f:
+; 6B8Dh. Song 7Fh. Following someone: the green beret through the forest, and Natasha
+; in uniform on Zanzibar 4F.
+bgm_tail:
 	ld a,07fh
 	jr stub_jp2
-; 6B91h. A is 80h.
-stub_80:
+; 6B91h. Song 80h. The area theme of Zanzibar 2F and B1 at first. Also in front of the
+; Tower until Snake has card 4 or the blue card, and wherever theme_2f_b1_on is set.
+bgm_zanzibar_2f_b1:
 	ld a,080h
 	jr stub_jp2
-; 6B95h. A is 81h.
-stub_81:
+; 6B95h. Song 81h. A call or a meeting that brings trouble: before Ultrabox, Night
+; Sight, Grey Fox, and Pettrovich, and when Holly is caught.
+bgm_bad_call:
 	ld a,081h
 	jr stub_jp2
-; 6B99h. Song 8Ch. raise_alert plays it for a kind other than 15h.
-; Kind 3 and kinds 4 and 5 play it too, as do tower floor 10 screen 3
-; and one bank 09 countdown.
-stub_8c:
+; 6B99h. Song 8Ch. A guard has seen Snake. bgm_alert follows. Tower floor 10 screen 3
+; plays it on entry, and so do the guards of scene 7.
+bgm_spotted:
 	call clear_stub
 	ld a,08ch
 	jr stub_jp2
@@ -2093,8 +2108,8 @@ stub_8c:
 bgm_death:
 	ld a,08dh
 	jr stub_jp2
-; 6BA4h. A is 99h.
-stub_99:
+; 6BA4h. Song 99h. The intro, from intro_step 1.
+bgm_intro:
 	ld a,099h
 	jr stub_jp2
 ; 6BA8h. Song 9Bh. wait_10 plays it when the landing timer hits 0Ch,
@@ -2102,24 +2117,25 @@ stub_99:
 bgm_landing:
 	ld a,09bh
 	jr stub_jp2
-; 6BACh. A is 9Ch.
-stub_9c:
+; 6BACh. Song 9Ch. Someone tells who they are: Black Color and Running Man as they
+; die, Natasha, and Pettrovich by radio.
+bgm_confession:
 	ld a,09ch
 	jr stub_jp2
-; 6BB0h. A is 9Dh.
-stub_9d:
+; 6BB0h. Song 9Dh. Natasha talks about Pettrovich, and Snake leaves him behind.
+bgm_pettrovich:
 	ld a,09dh
 	jr stub_jp3
-; 6BB4h. A is 9Eh.
-stub_9e:
+; 6BB4h. Song 9Eh. A meeting again: Pettrovich and Natasha, and Holly twice.
+bgm_reunion:
 	ld a,09eh
 	jr stub_jp3
-; 6BB8h. A is 9Fh.
-stub_9f:
+; 6BB8h. Song 9Fh. Natasha's last words, and Pettrovich's.
+bgm_natasha_dies:
 	ld a,09fh
 	jr stub_jp3
-; 6BBCh. A is A2h.
-stub_a2:
+; 6BBCh. Song A2h. The helicopter has come for Snake and Holly.
+bgm_rescue:
 	ld a,0a2h
 	jr stub_jp3
 ; 6BC0h. Song A3h. The ending, from the sunset to the end of the staff roll.
@@ -2136,7 +2152,7 @@ bgm_continue:
 	ld a,0a5h
 	jr stub_jp3
 ; 6BCCh. Song 84h. Any boss's words before the fight, once bgm_boss_intro has ended. Metal Gear
-; has it after song A1h. The fight's own song is one of stub_76 to stub_79 (boss_fight_theme).
+; has it after song A1h. The fight's own song is one of bgm_boss_fight_1 to bgm_boss_fight_4 (boss_fight_theme).
 bgm_boss_talk:
 	ld a,084h
 	jr stub_jp3
@@ -2144,8 +2160,8 @@ bgm_boss_talk:
 bgm_boss_intro:
 	ld a,0a6h
 	jr stub_jp3
-; 6BD4h. A is A7h.
-stub_a7:
+; 6BD4h. Song A7h. After the blast at the bridge, as Snake calls for Natasha.
+bgm_natasha_falls:
 	ld a,0a7h
 	jr stub_jp3
 ; 6BD8h. Control code F1h, sfx_unstash.
@@ -2196,25 +2212,26 @@ bgm_call:
 bgm_briefing:
 	ld a,0a8h
 	jr stub_jp3
-; 6C03h. A is A9h.
-stub_a9:
+; 6C03h. Song A9h. Only the 140.07 radio plays it.
+bgm_radio_1:
 	ld a,0a9h
 	jr stub_jp3
-; 6C07h. A is AAh.
-stub_aa:
+; 6C07h. Song AAh. Only the 140.07 radio plays it.
+bgm_radio_2:
 	ld a,0aah
 	jr stub_jp3
-; 6C0Bh. A is 79h.
-stub_79:
+; 6C0Bh. Song 79h. A boss fight: Black Color, Red Blaster, Pettrovich, Grey Fox, and
+; Ultrabox (boss_fight_songs).
+bgm_boss_fight_4:
 	ld a,079h
 	jr stub_jp3
-; 6C0Fh. A is 02h.
-stub_02:
+; 6C0Fh. Song 02h. Eight empty streams at priority E0h. The 140.07 radio plays it
+; before its song and when it is tuned away.
+snd_stop_all:
 	ld a,002h
 	jr stub_jp3
 ; 6C13h. Song 37h. heli_screen_hit plays it on screens 10h and up while
 ; boss_heli is on another cell.
-; Was stub_37.
 sfx_heli_far:
 	ld a,037h
 	jr stub_jp3
@@ -2225,28 +2242,31 @@ sfx_heli_far:
 ; palette 0Ah, red in those palettes. A killing hit plays neither.
 ; metal_gear_foot_blast and heli_stinger_hit play this on every non-final hit of the bosses+actor.hits
 ; counter, with no threshold.
-; Was stub_48.
 sfx_damage_low:
 	ld a,048h
 	jr stub_jp3
-; 6C1Bh. A is 93h.
-stub_93:
+; 6C1Bh. Song 93h. A boss falls who still has something to say: Black Color, Running
+; Man, Grey Fox, and Pettrovich.
+bgm_boss_down:
 	ld a,093h
 	jr stub_jp3
-; 6C1Fh. A is 49h.
-stub_49:
+; 6C1Fh. Song 49h. Black Color throws a star.
+sfx_star:
 	ld a,049h
 	jr stub_jp3
-; 6C23h. A is 92h.
-stub_92:
+; 6C23h. Song 92h. Two of Metal Gear's footsteps (bgm_metal_gear_stomp twice). Scene
+; 5: he comes to the bridge after the blast that kills Natasha.
+bgm_metal_gear_stomp_2:
 	ld a,092h
 	jr stub_jp3
-; 6C27h. A is 9Ah.
-stub_9a:
+; 6C27h. Song 9Ah. The other intro, from intro_step 80h. The two take turns
+; (attract_flip).
+bgm_intro_2:
 	ld a,09ah
 	jr stub_jp3
-; 6C2Bh. A is 43h.
-stub_43:
+; 6C2Bh. Song 43h. One round of a helicopter's burst: the boss, and the one that comes
+; for Snake and Holly.
+sfx_heli_gun:
 	ld a,043h
 	jr stub_jp3
 ; 6C2Fh. Song 45h. collapse_slot plays it when a 32 by 32 floor is
@@ -2254,12 +2274,14 @@ stub_43:
 sfx_collapse:
 	ld a,045h
 	jr stub_jp3
-; 6C33h. A is 46h.
-stub_46:
+; 6C33h. Song 46h. A switch clicks: the elevator buttons, the laser fence, a light, a
+; card door, the cassette player, and the lighter.
+sfx_switch:
 	ld a,046h
 	jr stub_jp3
-; 6C37h. A is 03h.
-stub_03:
+; 6C37h. Song 03h. Six empty streams, the music channels alone. black_color_kneel
+; leaves it as the area's song, so the room stays quiet.
+snd_stop_music:
 	ld a,003h
 	jr stub_jp3
 ; 6C3Bh. Song 42h. A pin has just been placed. boss_end_drop plays it as
@@ -2274,25 +2296,24 @@ sfx_item_drop:
 bgm_boss_explosion:
 	ld a,086h
 	jr stub_jp3
-; 6C43h. A is 94h.
-stub_94:
+; 6C43h. Song 94h. Metal Gear blows up the bridge.
+bgm_bridge_blast:
 	ld a,094h
 	jr stub_jp3
-; 6C47h. A is 4Ah.
-stub_4a:
+; 6C47h. Song 4Ah. Black Color changes, before his fight.
+sfx_black_color_change:
 	ld a,04ah
 	jr stub_jp3
-; 6C4Bh. A is 4Bh.
-stub_4b:
+; 6C4Bh. Song 4Bh. Black Color flickers over to another spot.
+sfx_black_color_move:
 	ld a,04bh
 	jr stub_jp3
-; 6C4Fh. A is 4Ch.
-stub_4c:
+; 6C4Fh. Song 4Ch. Night Sight's shot, in place of sfx_gunfire.
+sfx_night_sight_shot:
 	ld a,04ch
 	jr stub_jp3
 ; 6C53h. Song 4Dh. heal_use plays it when a ration is eaten. boss_reward
 ; plays it when the kill raises rank, which also raises player_health_max.
-; Was stub_4d.
 sfx_recover:
 	ld a,04dh
 	jr stub_jp3
@@ -2301,7 +2322,6 @@ sfx_recover:
 ; A spawn below kind 10h stores 3 hits. That is under 8, and under 18h
 ; for kinds 6, 8, and 0Ah, so those hits take this. A killing hit
 ; plays neither.
-; Was stub_4e.
 sfx_damage_high:
 	ld a,04eh
 	jr stub_jp3
@@ -2311,17 +2331,18 @@ sfx_damage_high:
 sfx_gas_mark:
 	ld a,04fh
 	jr stub_jp3
-; 6C5Fh. Song 50h. beret_stop plays it when that actor's wait ends on
-; the player's cell. The crouch is song 12h.
-stub_50:
+; 6C5Fh. Song 50h. The green beret stops on Snake's screen, before turning to look
+; (beret_stop).
+sfx_beret_stop:
 	ld a,050h
 	jr stub_jp3
-; 6C63h. A is 51h.
-stub_51:
+; 6C63h. Song 51h. Running Man's steps on Snake's screen, and the green beret at a
+; run.
+sfx_run:
 	ld a,051h
 	jr stub_jp3
-; 6C67h. A is 52h.
-stub_52:
+; 6C67h. Song 52h. Running Man's steps on another screen.
+sfx_run_far:
 	ld a,052h
 	jr stub_jp3
 ; 6C6Bh. Song 53h. Sinking. class_tile plays it on the Zanzibar rear
@@ -2338,24 +2359,23 @@ stub_52:
 sfx_sinking:
 	ld a,053h
 	jr stub_jp3
-; 6C6Fh. A is 54h.
-stub_54:
+; 6C6Fh. Song 54h. The wreck of the helicopter comes down (heli_debris_fall).
+sfx_heli_crash:
 	ld a,054h
 	jr stub_jp3
-; 6C73h. A is 55h.
-stub_55:
+; 6C73h. Song 55h. The tank ends a leg of its route that has leg_sound set.
+sfx_tank_turn:
 	ld a,055h
 	jr stub_jp3
 ; 6C77h. Song 5Ch. Every refusal: the weapon and equipment menu vetoes,
 ; use_refused_sound, a placement with no free slot or weapon_used clear, the
 ; binocular pan at its limit (pan_go), test_held, and use_remote, use_mouse and
 ; use_gas on screen 08h.
-; Was stub_5c.
 sfx_refuse:
 	ld a,05ch
 	jr stub_jp4
-; 6C7Bh. A is 5Dh.
-stub_5d:
+; 6C7Bh. Song 5Dh. The pigeon flaps on another screen.
+sfx_pigeon_flap_far:
 	ld a,05dh
 	jr stub_jp4
 ; 6C7Fh. Song 5Eh. The water droplet. tick_gate plays it on a slow tick,
@@ -2364,12 +2384,12 @@ stub_5d:
 sfx_drip:
 	ld a,05eh
 	jr stub_jp4
-; 6C83h. A is 5Fh.
-stub_5f:
+; 6C83h. Song 5Fh. An empty stream, and no caller.
+sfx_empty_5f:
 	ld a,05fh
 	jr stub_jp4
-; 6C87h. A is 60h.
-stub_60:
+; 6C87h. Song 60h. The flame of the lighter and the spray can.
+sfx_flame:
 	ld a,060h
 	jr stub_jp4
 ; 6C8Bh. Song 61h. trash_land plays it.
@@ -2380,12 +2400,13 @@ sfx_trash_land:
 sfx_wall_open:
 	ld a,062h
 	jr stub_jp4
-; 6C93h. A is 63h.
-stub_63:
+; 6C93h. Song 63h. The same on the third screen of prison B1: floor_sound_play index
+; 7.
+sfx_step_hall_3:
 	ld a,063h
 	jr stub_jp4
-; 6C97h. A is 87h.
-stub_87:
+; 6C97h. Song 87h. The long elevator ride ends.
+bgm_long_ride_end:
 	ld a,087h
 	jr stub_jp4
 ; 6C9Bh. Song 88h, the anthem on a ruined tape: the notes of song 82h, detuned
@@ -2393,60 +2414,66 @@ stub_87:
 bgm_anthem_ripped:
 	ld a,088h
 	jr stub_jp4
-; 6C9Fh. A is 95h.
-stub_95:
+; 6C9Fh. Song 95h. Empty streams, and no caller.
+bgm_empty_95:
 	ld a,095h
 	jr stub_jp4
 ; 6CA3h. Jump to sound_play_ram. That copy maps banks 10h-13h, calls 4003h,
 ; and restores the mapper.
 stub_jp4:
 	jp sound_play_ram
-; 6CA6h. A is 89h.
-stub_89:
+; 6CA6h. Song 89h. Grey Fox, after Metal Gear is destroyed. Big Boss's first words
+; have it too.
+bgm_grey_fox:
 	ld a,089h
 	jr stub_jp4
-; 6CAAh. A is 8Ah.
-stub_8a:
+; 6CAAh. Song 8Ah. The long elevator ride down after Ultrabox, with card 7.
+bgm_long_ride:
 	ld a,08ah
 	jr stub_jp4
-; 6CAEh. A is 64h.
-stub_64:
+; 6CAEh. Song 64h. Metal Gear's blast sets Snake on fire, and later Big Boss catches
+; fire.
+sfx_catch_fire:
 	ld a,064h
 	jr stub_jp4
 ; 6CB2h. Song 98h. The ending, from the last 180 black frames until the big helicopter leaves.
 bgm_ending_heli:
 	ld a,098h
 	jr stub_jp4
-; 6CB6h. A is 65h.
-stub_65:
+; 6CB6h. Song 65h. Metal Gear's steps in the fight.
+sfx_metal_gear_step:
 	ld a,065h
 	jr stub_jp4
-; 6CBAh. A is 97h.
-stub_97:
+; 6CBAh. Song 97h. One of Metal Gear's footsteps, on all eight channels, as he comes
+; in for the fight (scroll_anim, state 4). bgm_metal_gear_stomp_2 and
+; bgm_metal_gear_stomp_4 play the same phrases, and SCC 1 of sfx_metal_gear_step has
+; the same data as one of them.
+bgm_metal_gear_stomp:
 	ld a,097h
 	jr stub_jp4
-; 6CBEh. A is 96h.
-stub_96:
+; 6CBEh. Song 96h. Four of Metal Gear's footsteps (bgm_metal_gear_stomp four times).
+; Scene 5: he walks off with Grey Fox.
+bgm_metal_gear_stomp_4:
 	ld a,096h
 	jr stub_jp4
-; 6CC2h. A is A0h.
-stub_a0:
+; 6CC2h. Song A0h. Grey Fox's last words.
+bgm_grey_fox_dies:
 	ld a,0a0h
 	jr stub_jp4
-; 6CC6h. A is 8Bh.
-stub_8b:
+; 6CC6h. Song 8Bh. The hang glider takes off. bgm_glider follows.
+bgm_glider_launch:
 	ld a,08bh
 	jr stub_jp4
-; 6CCAh. A is 66h.
-stub_66:
+; 6CCAh. Song 66h. The water under Snake got deeper or shallower (store_kind).
+sfx_water:
 	ld a,066h
 	jr stub_jp4
 ; 6CCEh. Song 67h. gas_cloud_start plays it.
 sfx_gas_cloud:
 	ld a,067h
 	jr stub_jp4
-; 6CD2h. A is 68h.
-stub_68:
+; 6CD2h. Song 68h. Predator turns invisible, or back.
+sfx_predator_cloak:
 	ld a,068h
 	jr stub_jp4
 ; 6CD6h. Song 69h. Elevator step I plays it when the blank ends.
@@ -3515,7 +3542,7 @@ seq_a:
 	ret
 ; 73B0h. Pager 12h and screen 2 returns. fox_fight_due of 0 calls stub_hl and
 ; jumps to the address left in HL. Otherwise store 1 at grey_fox_on, clear
-; fox_fight_due, and jump to stub_89.
+; fox_fight_due, and jump to bgm_grey_fox.
 room_12:
 	ld a,(pager_index)
 	cp 012h
@@ -3533,14 +3560,14 @@ room_go:
 fox_fight_start:
 	ld a,001h
 	ld (grey_fox_on),a
-; 73CDh. Clear the byte at HL and jump to stub_89.
+; 73CDh. Clear the byte at HL and jump to bgm_grey_fox.
 fox_theme_start:
 	xor a
 	ld (hl),a
-	jp stub_89
+	jp bgm_grey_fox
 ; 73D2h. Handler 5. boss_explosion_over set is cleared, and car_phase of 0 calls room_12.
 ; B of 5, 6, or 0Bh skips 089D9h. fox_theme_due set clears that byte and jumps
-; to stub_89. B then selects the next handler.
+; to bgm_grey_fox. B then selects the next handler.
 ca5:
 	ld hl,boss_explosion_over
 	ld a,(hl)
@@ -3956,7 +3983,7 @@ ca6_2:
 	dec a
 	jr z,ca6_c1
 	call screen_off
-	call stub_01
+	call snd_silence
 	xor a
 	ld (vram_page),a
 	call show_page
@@ -4021,7 +4048,7 @@ ca7:
 	ld a,(ending_on)
 	or a
 	ret nz
-	call stub_01
+	call snd_silence
 	ld hl,0ca02h
 	ld a,(hl)
 	and 0bfh
@@ -4030,7 +4057,7 @@ ca7:
 ; 7747h. Return for a handler when game_mode is below 3. Page bank 06, call
 ; 0B0C8h, then bank_06.rise with HL = title_keys. A of 0 returns. mode_wait is cleared.
 ; game_mode of 2 with A bits 5-4 set stores 40h at CA02h, 3 at game_mode, and 0 at
-; seq_id. Any other game_mode stores 2 and 0, then calls stub_01, glyph_rows,
+; seq_id. Any other game_mode stores 2 and 0, then calls snd_silence, glyph_rows,
 ; 08427h, and bank_0e.show_0 under pair 0D.
 low_hook:
 	call page_a000_06
@@ -4059,7 +4086,7 @@ hook_set2:
 	ld (hl),002h
 	inc hl
 	ld (hl),000h
-	call stub_01
+	call snd_silence
 	call glyph_rows
 	call open_55
 	call page_pair_0d
@@ -4653,7 +4680,7 @@ probe_09:
 ; which pages bank 0E and enters alert_tail. Does not return. A beam
 ; hit and a sonar catch come here, so raise_alert skips its song choice.
 go_8e:
-	call stub_8e
+	call bgm_spotted_sensor
 	call page_pair_04
 	jp bank_04_05.call_alert_tail
 ; 7BA1h. Page banks 1-3 and pair 04, call bank_04_05.phase_end, and return through banks
@@ -4761,11 +4788,11 @@ reload_map:
 	pop ix
 	ret
 ; 7C52h. Pager 0 compares cell0 with 5. Pager 9 compares it with 2. A match
-; stores 1 at row_lock, and any other pager stores 0. No change returns. An
+; stores 1 at in_duct, and any other pager stores 0. No change returns. An
 ; old value of 0 clears phase and runs the stub that loads 7. Any other
 ; old value falls into run_stub.
-flag_64:
-	ld hl,row_lock
+duct_check:
+	ld hl,in_duct
 	ld c,(hl)
 	ld b,000h
 	ld a,(pager_index)
@@ -4788,7 +4815,7 @@ flag_st:
 	ret z
 	ld a,c
 	and a
-	jr z,flag_7
+	jr z,duct_enter
 ; 7C77h. anthem_phase set skips the anthem_run test. anthem_run set returns. Otherwise choose
 ; a stub into HL and fall into cmp_stub.
 run_stub:
@@ -4820,9 +4847,9 @@ stub_eq:
 	xor a
 	ld (stub_hold),a
 	ret
-flag_7:
+duct_enter:
 	call clear_phase
-	ld hl,stub_07
+	ld hl,sfx_duct_beat
 	jr cmp_stub
 ; 7CAFh. Call clear_phase and page bank 07 at A000h.
 phase_07:
@@ -4853,7 +4880,7 @@ clear_phase:
 	jp nc,strip_out
 	jp strip_in
 hl_7f:
-	ld hl,stub_7f
+	ld hl,bgm_tail
 	ret
 ; 7CE6h. Page bank 06, choose a stub into HL, and return through banks 1-3.
 stub_hl:
@@ -4861,12 +4888,12 @@ stub_hl:
 	call which_stub
 	jp page_123
 ; 7CEFh. Return a stub address in HL. forest_lost set skips the beret_trail test.
-; beret_trail of 1 returns stub_7f. Phase set skips the theme_80_on tests. theme_80_on set
-; returns stub_80, theme_7d_on set returns stub_7d, and theme_7f_on set returns
-; stub_7f. Otherwise the list at B40Ch, indexed by area_music, supplies HL.
+; beret_trail of 1 returns bgm_tail. Phase set skips the theme_2f_b1_on tests. theme_2f_b1_on set
+; returns bgm_zanzibar_2f_b1, theme_outdoors_on set returns bgm_outdoors, and theme_tail_on set returns
+; bgm_tail. Otherwise the list at B40Ch, indexed by area_music, supplies HL.
 ; FFh takes the following word. FEh skips to the next FEh and two bytes
 ; past it. A pager match takes the word after the next FEh. The return is
-; stub_80 when area_music is 3, the pager is 9, and both rec_card4 and rec_blue are 0.
+; bgm_zanzibar_2f_b1 when area_music is 3, the pager is 9, and both rec_card4 and rec_blue are 0.
 which_stub:
 	ld a,(forest_lost)
 	and a
@@ -4878,16 +4905,16 @@ which_stub_theme:
 	ld a,(phase)
 	and a
 	jr nz,list_go
-	ld a,(theme_80_on)
-	ld hl,stub_80
+	ld a,(theme_2f_b1_on)
+	ld hl,bgm_zanzibar_2f_b1
 	and a
 	ret nz
-	ld a,(theme_7d_on)
-	ld hl,stub_7d
+	ld a,(theme_outdoors_on)
+	ld hl,bgm_outdoors
 	and a
 	ret nz
-	ld a,(theme_7f_on)
-	ld hl,stub_7f
+	ld a,(theme_tail_on)
+	ld hl,bgm_tail
 	and a
 	ret nz
 list_go:
@@ -4940,7 +4967,7 @@ list_hit:
 	ld a,(rec_blue)
 	or b
 	ret nz
-	ld hl,stub_80
+	ld hl,bgm_zanzibar_2f_b1
 	ret
 ; 7D66h. DE is the destination. Draw 4 rows of 3 tiles, 8 by 8, from page
 ; 3. A byte in tiles_12 is the source X and the source Y is 78h. FFh uses
@@ -5523,7 +5550,7 @@ jt_80b4_start:
 	defw edge_3
 jt_80b4_end:
 ; 80BCh. edge_id is 1. Pager 7 with area_music of 1, beret_trail of 2, and screen 0Ah
-; sets theme_7d_on. Pager 0Fh with area_music below 4 and screen 0 sets it. Pager 0Dh
+; sets theme_outdoors_on. Pager 0Fh with area_music below 4 and screen 0 sets it. Pager 0Dh
 ; with cell0 of 4 sets it. Otherwise beret_trail of 2, pager 7, and screen 0Ch
 ; sets it. Then cell0 increments.
 edge_0:
@@ -5571,7 +5598,7 @@ e0_else:
 	jr nz,e0_inc
 e0_set:
 	ld a,001h
-	ld (theme_7d_on),a
+	ld (theme_outdoors_on),a
 	push de
 	ld a,(phase)
 	and a
@@ -5583,7 +5610,7 @@ e0_inc:
 	call bump_exterior_colors
 	jr edge_end
 ; 811Eh. edge_id is 2. Pager 0Fh with area_music below 4 and screen 0 clears
-; theme_7d_on. Pager 0Dh with cell0 of 5 clears it. Pager 7 with area_music of 1 and
+; theme_outdoors_on. Pager 0Dh with cell0 of 5 clears it. Pager 7 with area_music of 1 and
 ; screen 0Ch clears it. forest_lost set skips run_stub. Then cell0 decrements.
 edge_1:
 	ld a,(screen_id)
@@ -5603,7 +5630,7 @@ edge_1:
 	jr nz,e1_dec
 e1_clr:
 	xor a
-	ld (theme_7d_on),a
+	ld (theme_outdoors_on),a
 	ld a,(forest_lost)
 	and a
 	jr nz,e1_dec
@@ -6075,7 +6102,7 @@ pair_tiles:
 pair_ids:
 	defw 09597h, 09598h, 09599h, 0959ah, 09796h, 09896h
 ; 8415h. A is compared with 8 after 60h bytes at shots are cleared. A of 8
-; jumps to 06A6Bh.
+; jumps to snd_stop_loop.
 clear_shots:
 	ld a,(shots)
 	ld hl,shots
@@ -6083,7 +6110,7 @@ clear_shots:
 	call fill_byte
 	cp 008h
 	ret nz
-	jp stub_04
+	jp snd_stop_loop
 ; 8427h.. Clear vram_page and title_anim_step. Blank the display, set register 0 to 7,
 ; draw the list at AAE7h, and build the opening grids and colors.
 open_55:
@@ -6977,9 +7004,9 @@ clear_anthem_done:
 ; 89D9h. anthem_phase set skips the anthem_hold test. anthem_hold set and anthem_run clear
 ; calls clear_anthem. alert_sting_over of 1 takes the beret_trail path. anthem_done of 1 clears
 ; itself. tape_uses of 0Ah clears the tape's record
-; (rec_tape), so the ruined tape is gone, and calls stub_46. Phase of 2 or
+; (rec_tape), so the ruined tape is gone, and calls sfx_switch. Phase of 2 or
 ; more takes stub_late. Phase 1 jumps to 079BCh. Otherwise the stub
-; from stub_hl runs, with row_lock forcing stub_7e.
+; from stub_hl runs, with in_duct forcing bgm_duct.
 stub_gate:
 	ld a,(anthem_phase)
 	and a
@@ -7008,7 +7035,7 @@ anthem_done_test:
 	ld (rec_tape),hl
 	ld hl,0d8a4h
 	call hud_slot_blank
-	call stub_46
+	call sfx_switch
 phase_stub:
 	call clear_anthem
 	ld a,(phase)
@@ -7017,10 +7044,10 @@ phase_stub:
 	dec a
 	jp z,c9949
 	call stub_hl
-	ld a,(row_lock)
+	ld a,(in_duct)
 	and a
 	jr z,store_stub
-	ld hl,stub_7e
+	ld hl,bgm_duct
 store_stub:
 	ld (stub_ptr),hl
 	jr run_ptr
@@ -7038,10 +7065,10 @@ run_ptr:
 	ld hl,(stub_ptr)
 	ld de,00000h
 	ld (stub_ptr),de
-	ld de,stub_07
+	ld de,sfx_duct_beat
 	call DCOMPR
 	jr nz,gfx_2a
-	ld de,stub_7e
+	ld de,bgm_duct
 	ld (stub_ptr),de
 	ld a,0b4h
 	ld (stub_hold),a
@@ -7049,12 +7076,12 @@ gfx_2a:
 	ld a,(car_phase)
 	and a
 	jr nz,opening_clear
-	ld a,(row_lock)
+	ld a,(in_duct)
 	and a
 	jr nz,opening_clear
 	ld a,(gfx_id)
 	cp 02ah
-	call nz,stub_05
+	call nz,snd_stop_sfx
 opening_clear:
 	push hl
 	ld hl,opening_on
@@ -7082,10 +7109,10 @@ stub_clr:
 	ld a,(beret_trail)
 	dec a
 	jr z,radar_jam_stub
-; 8A9Ah. Call 0799Bh. Carry jumps to stub_7b. Pager below 11h runs bgm_alert, and any other pager runs bgm_alert_prison.
+; 8A9Ah. Call 0799Bh. Carry jumps to bgm_alert_no_backup. Pager below 11h runs bgm_alert, and any other pager runs bgm_alert_prison.
 stub_late:
 	call c96ba
-	jp c,stub_7b
+	jp c,bgm_alert_no_backup
 	ld a,(pager_index)
 	ld hl,bgm_alert
 	cp 011h
@@ -7098,7 +7125,7 @@ radar_jam_stub:
 	ld a,(radar_jam_room)
 	and a
 	jr z,stub_late
-	ld hl,stub_71
+	ld hl,bgm_zanzibar_3f_4f
 	jr gfx_2a
 ; Page bank 0A at A000h, call bank_0a.laser_fence_save_now, and return through banks 1-3.
 call_laser_fence_save_now:
@@ -9409,7 +9436,7 @@ snap_pos_x_store:
 ; 9841h. Set stand_wait to 4. A direction edge stores 1 at gait_wait, then gait_wait
 ; counts down. At 0, reload it from step_by_gait indexed by gait, advance
 ; step_count mod 4, and store step_pat[step_count] at step_frame. That byte being 0 or 2
-; with player_state 09h calls 0AF05h and jumps to 06AC6h.
+; with player_state 09h calls 0AF05h and jumps to sfx_bucket.
 step_done:
 	ld hl,stand_wait
 	ld (hl),004h
@@ -9445,7 +9472,7 @@ step_fire:
 	cp 009h
 	ret nz
 	call phase_low
-	jp stub_31
+	jp sfx_bucket
 ; step_count cycles through the first four bytes. gait indexes from the third.
 step_pat:
 	defb 000h, 001h
@@ -9575,7 +9602,7 @@ held_slot:
 	ret z
 	dec b
 	ret
-; 9942h. Probe the cell ahead of dir. A free cell jumps to 06A15h.
+; 9942h. Probe the cell ahead of dir. A free cell jumps to sfx_punch.
 ; A blocked cell calls hollow_wall_here, then ahead_tail, then phase_low, which
 ; stores 4 at noise_wait while phase is below 2. Punching the fence on
 ; zone 00 screen 02 took that path.
@@ -10103,10 +10130,10 @@ clear_kind:
 	xor a
 	ld (shots),a
 	jp sfx_sinking
-; 9C65h. Call stub_44, flag the nibble, blit it, and drop rec_ration1.
+; 9C65h. Call sfx_acid_fill, flag the nibble, blit it, and drop rec_ration1.
 ; Set story_acid_filled and clear story_acid_ahead.
 zone_take:
-	call stub_44
+	call sfx_acid_fill
 	call flag_nibble
 	call blit_zone
 	call ration_spend
@@ -10582,7 +10609,7 @@ acid_flags_to_pins_1:
 	set 6,(hl)
 	ret
 ; 9F7Dh. edge_id set returns. tile_kind is stored at water_depth, clamped to 2.
-; A changed value jumps to stub_66.
+; A changed value jumps to sfx_water.
 store_kind:
 	ld a,(edge_id)
 	or a
@@ -10596,7 +10623,7 @@ kind_cap:
 	cp (hl)
 	ret z
 	ld (hl),a
-	jp stub_66
+	jp sfx_water
 ; 9F94h. cold_on 0, phase set, moved clear, or busy set returns. tile_kind
 ; set stores 0004h at sneeze_wait. Otherwise sneeze_wait counts down, reloads 0100h,
 ; and increments sneeze_noise_due. sneeze_noise_due already 1 calls phase_low and clears it.
@@ -10634,7 +10661,7 @@ sneeze_tick:
 	ld a,(pos_x)
 	ld d,a
 	call c9cee
-	jp stub_25
+	jp sfx_sneeze
 sneeze_hold_off:
 	ld hl,00004h
 	ld (sneeze_wait),hl
@@ -11041,7 +11068,7 @@ death_begin:
 	ret
 ; A260h. Handler act_death_wait. Keep E0h at DC10h and return while death_wait_left
 ; is nonzero. Then clear death_song_over (song 8Dh sets it when it ends) and play_on,
-; and jump to stub_01. play_on clear lets mode 5 advance to the continue menu.
+; and jump to snd_silence. play_on clear lets mode 5 advance to the continue menu.
 death_wait:
 	ld a,0e0h
 	ld (sprite_attr+010h),a
@@ -11053,7 +11080,7 @@ death_wait:
 	ld hl,death_song_over
 	ld (hl),a
 	ld (play_on),a
-	jp stub_01
+	jp snd_silence
 ; A276h. CA58h set returns. both_trig carry starts a crouch. hold set, or no
 ; trigger edge, steps the actor. The shoot button's edge jumps to use_held.
 ; The punch button's edge starts a punch.
@@ -11402,7 +11429,7 @@ align_off:
 	defb 000h, 0f8h
 	defb 000h, 008h
 ; A4C5h. in_jungle set skips the guards. under_camo clear and expose 0 returns.
-; row_lock set returns. gfx_id 39h returns when the screen is not 0.
+; in_duct set returns. gfx_id 39h returns when the screen is not 0.
 ; Otherwise clear crouched, start a hold, and set handler 5 with op 4.
 ; expose_side becomes 0 and expose becomes 20h.
 hold_end:
@@ -11411,12 +11438,12 @@ hold_end:
 	jr nz,arm_h5
 	ld a,(under_camo)
 	or a
-	jr nz,hold_row_lock
+	jr nz,hold_in_duct
 	ld a,(expose)
 	or a
 	ret z
-hold_row_lock:
-	ld a,(row_lock)
+hold_in_duct:
+	ld a,(in_duct)
 	or a
 	ret nz
 	ld a,(gfx_id)
@@ -11592,7 +11619,7 @@ use_clear:
 	ld (hold),a
 	jp try_held
 ; A5FCh. Handler 8. Count throw_left down. The pass that finds 2 increments
-; shots+1, stores 2 at pose_id, and jumps to 06A29h. Reaching 0 clears
+; shots+1, stores 2 at pose_id, and jumps to sfx_throw. Reaching 0 clears
 ; player_state and op_id.
 throw_tick:
 	ld hl,throw_left
@@ -11613,7 +11640,7 @@ throw_end:
 	ld (player_state),a
 	ret
 ; A61Bh. Handler 9. Step the actor. The first time moved is set, store 1
-; at bucket_scraped and jump to 06AC6h. moved clear stores 0 there.
+; at bucket_scraped and jump to sfx_bucket. moved clear stores 0 there.
 step_mark:
 	call arm_0a
 	call step_actor
@@ -11625,7 +11652,7 @@ step_mark:
 	or a
 	ret nz
 	inc (hl)
-	jp stub_31
+	jp sfx_bucket
 mark_clr:
 	ld (hl),000h
 	ret
@@ -12095,8 +12122,8 @@ warp_reset:
 	inc hl
 	ld (hl),002h
 	call clear_phase
-	call stub_05
-	jp stub_85
+	call snd_stop_sfx
+	jp bgm_slide_down
 ; A931h. Handler 11h. op_id becomes 2 and pos_y advances by 4 until it
 ; reaches BEh. slide_screens above 1 reloads pos_y with 20h and counts down.
 ; At 0, pos_y becomes 50h and pos_x becomes 90h, and the handler advances.
@@ -12203,9 +12230,9 @@ drop_tick:
 	jp set_handler
 ; A9EDh. Handler 0Eh. Count pan_wait down. At 0, run pan_reset. At the start,
 ; a direction bit in input picks a cell delta. The same direction as pan_looking
-; returns. nbr_a returning Z, or a result at least 81h, jumps to 06C77h.
+; returns. nbr_a returning Z, or a result at least 81h, jumps to sfx_refuse.
 ; Otherwise store the direction, set op 0Dh, rebuild the screen, paint it,
-; and jump to 06AFAh.
+; and jump to sfx_click.
 pan_input:
 	ld hl,pan_wait
 	ld a,(hl)
@@ -12279,7 +12306,7 @@ pan_go:
 	ld (screen_id),a
 	call paint_77
 	call screen_on
-	jp stub_39
+	jp sfx_click
 ; AA76h. Bit 0 clear returns with carry clear. Pager 9 returns carry.
 ; Pager 0 returns carry unless the screen is below 7. Any other pager
 ; returns with carry clear.
@@ -12880,7 +12907,7 @@ laser_fence_switch_on:
 	ld (hl),001h
 	call call_laser_fence_save_now
 laser_fence_switch_click:
-	jp stub_46
+	jp sfx_switch
 ; AE4Ah. Clear hidden. expose_side 0 returns. expose_side 1 compares expose with 7,
 ; and any other value compares it with 6. expose below that stores 1.
 set_hidden:
@@ -12938,8 +12965,8 @@ copy_held:
 ; when the low 7 bits of explosions are set. tile_kind at least 2 jumps to
 ; 06C77h. The lighter, a set ammo_endless, or weapon_is_empty returning no carry
 ; jumps to 07FF0h. helicopter_state of 2 stores 1 at helicopter_due. The grenade or any later
-; id jumps to 06C77h. The handgun returns unless the shoot button rises.
-; Then jump to 06AFAh.
+; id jumps to sfx_refuse. The handgun returns unless the shoot button rises.
+; Then jump to sfx_click.
 test_held:
 	ld a,(hold)
 	or a
@@ -12979,7 +13006,7 @@ held_tile:
 	and 010h
 	ret z
 held_go:
-	jp stub_39
+	jp sfx_click
 held_ff:
 	jp use_weapon_0b
 held_flag:
@@ -13236,7 +13263,7 @@ shot_end:
 	ld a,(ix+actor.kind)
 	cp fired_mouse
 	jr nz,shot_clear
-	call stub_04
+	call snd_stop_loop
 	xor a
 	ld (mouse_noticed),a
 ; B0A4h. Empties the slot, and drawn_weapon.

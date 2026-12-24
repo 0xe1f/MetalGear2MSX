@@ -468,7 +468,8 @@ ids_gfx_39:
 	defb 008h,06eh                 ; 8 x 06eh
 	defb 0a3h,080h,082h,082h,081h,06eh,06eh,084h,083h,083h,085h,06eh,06eh,086h,08eh,08fh,087h,06eh,06eh,08ah,08fh,08eh,08bh,06eh,06eh,086h,08eh,08eh,087h,06eh,06eh,088h,08ch,08dh,089h,06eh ; copy 35
 	defb 000h                      ; end
-; 6B51h. No pointer reaches here. 62 tiles of 16 bytes, up to the tile set at 6F31h.
+; 6B51h. The tile set of Zanzibar 2F, B1, and the area behind the building (tile_sets).
+; 62 tiles of 16 bytes, up to the tile set at 6F31h.
 tileset_6b51:
 	defb 058h,038h,03dh,038h,059h,03ah,039h,03ah,05ah,03ch,037h,03eh,05bh,040h,03fh,041h; tile 00h
 	defb 03dh,038h,03dh,038h,039h,03ah,039h,03ah,03bh,03ch,037h,03eh,03fh,040h,03fh,041h; tile 01h

@@ -81,6 +81,53 @@ TRACKS: dict[int, str] = {
     0x9B: "landing",       # wait_10, landing timer 0Ch, through the crawl
     0xA5: "continue",      # mode 6 opens the continue menu
     0xA8: "briefing",      # text_b04e, Campbell's sensors line, until the hangup
+    0x6B: "unused",  # A whole song that nothing plays
+    0x6C: "zanzibar_b2",  # The area theme of Zanzibar B2
+    0x6D: "tower",  # The area theme inside the Tower, once the helicopter is beaten
+    0x6E: "unused",  # A whole song that nothing plays
+    0x6F: "tower_late",  # The area theme inside the Tower after Natasha's death, and again after Pettrovich's
+    0x70: "zanzibar_late",  # The area theme of most of the Zanzibar building, from Black Color's end on
+    0x71: "zanzibar_3f_4f",  # The area theme of Zanzibar 3F and 4F at first
+    0x76: "boss_fight_1",  # A boss fight: Running Man, Predator, and Big Boss (boss_fight_songs)
+    0x77: "boss_fight_2",  # A boss fight: the helicopter and Metal Gear (boss_fight_songs)
+    0x78: "boss_fight_3",  # A boss fight: Night Sight (boss_fight_songs)
+    0x79: "boss_fight_4",  # A boss fight: Black Color, Red Blaster, Pettrovich, Grey Fox, and Ultrabox (boss_fight_songs)
+    0x7B: "alert_no_backup",  # An alert where no more guards come (spawn_block): the Tower stairs, the first four screens of floor 10, and the first of floor 20
+    0x7C: "waterway",  # The area theme of Zanzibar B3 and behind the Tower, once Marv's death is told (area_music 4): through the waterway to the bridge
+    0x7D: "outdoors",  # Past the forest, the Tower's terrace and roof, where the hang glider landed, and the talk at the bridge
+    0x7E: "duct",  # The ventilation ducts into the Zanzibar building and the Tower (in_duct)
+    0x7F: "tail",  # Following someone: the green beret through the forest, and Natasha in uniform on Zanzibar 4F
+    0x80: "zanzibar_2f_b1",  # The area theme of Zanzibar 2F and B1 at first
+    0x81: "bad_call",  # A call or a meeting that brings trouble: before Ultrabox, Night Sight, Grey Fox, and Pettrovich, and when Holly is caught
+    0x85: "slide_down",  # Snake slides down to a lower floor (warp_reset)
+    0x87: "long_ride_end",  # The long elevator ride ends
+    0x89: "grey_fox",  # Grey Fox, after Metal Gear is destroyed
+    0x8A: "long_ride",  # The long elevator ride down after Ultrabox, with card 7
+    0x8B: "glider_launch",  # The hang glider takes off
+    0x8C: "spotted",  # A guard has seen Snake
+    0x8E: "spotted_sensor",  # A camera, the sonar, or an infrared beam has found Snake
+    0x90: "title",  # The title has come together
+    0x91: "helicopter",  # The helicopter turns up, in place of bgm_boss_intro
+    0x92: "metal_gear_stomp_2",  # The same footstep twice. Scene 5: Metal Gear comes to the bridge, after the blast that kills Natasha
+    0x93: "boss_down",  # A boss falls who still has something to say: Black Color, Running Man, Grey Fox, and Pettrovich
+    0x94: "bridge_blast",  # Metal Gear blows up the bridge
+    0x96: "metal_gear_stomp_4",  # The same footstep four times. Scene 5: Metal Gear walks off with Grey Fox
+    0x97: "metal_gear_stomp",  # One of Metal Gear's footsteps, as he comes in for the fight
+    0x99: "intro",  # The intro, from intro_step 1
+    0x9A: "intro_2",  # The other intro, from intro_step 80h
+    0x9C: "confession",  # Someone tells who they are: Black Color and Running Man as they die, Natasha, and Pettrovich by radio
+    0x9D: "pettrovich",  # Natasha talks about Pettrovich, and Snake leaves him behind
+    0x9E: "reunion",  # A meeting again: Pettrovich and Natasha, and Holly twice
+    0x9F: "natasha_dies",  # Natasha's last words, and Pettrovich's
+    0xA0: "grey_fox_dies",  # Grey Fox's last words
+    0xA1: "metal_gear",  # Metal Gear shows, at the bridge and before the fight
+    0xA2: "rescue",  # The helicopter has come for Snake and Holly
+    0xA7: "natasha_falls",  # After the blast at the bridge, as Snake calls for Natasha
+    0xA9: "radio_1",  # Only the 140.07 radio plays it
+    0xAA: "radio_2",  # Only the 140.07 radio plays it
+    0x98: "ending_heli",  # the ending, until the big helicopter leaves
+    0xA3: "staff_roll",   # the ending, from the sunset on
+    0xA4: "cast",         # the ending, from the CAST title on
 }
 SFX: dict[int, str] = {
     0x06: "pause",       # F1 opens the pause panel; sfx_stash plays it
@@ -137,6 +184,50 @@ SFX: dict[int, str] = {
     0x69: "elev_arrive", # c1_i, the blanked ride's screen comes back on
     0x5E: "drip",        # tick_gate, the basement water droplet
     0x41: "elev_move",   # elevator step 8, loops while the floor walks
+    0x07: "duct_beat",  # the beat of the duct music, under 7Eh
+    0x0E: "throw",  # A grenade is thrown, by Snake or by Red Blaster
+    0x14: "explosion",  # An explosion on Snake's screen
+    0x15: "explosion_2",  # An explosion on a screen next to Snake's, and a naval mine
+    0x1E: "step_jungle",  # A step in the jungle behind the Tower: floor_sound_play index 6
+    0x1F: "step_swamp",  # A step in the swamp: floor_sound_play index 5
+    0x21: "missile",  # The remote missile and the Stinger leave
+    0x25: "sneeze",  # Snake sneezes
+    0x27: "conveyor",  # A conveyor belt runs
+    0x29: "radio_noise",  # The noise on 140.66
+    0x2B: "key_tone_1",  # The tone of number keys 0, 1, 4, and 7 on the radio (mix_b)
+    0x2C: "key_tone_2",  # The tone of number keys 2, 5, and 8 on the radio (mix_b)
+    0x2D: "key_tone_3",  # The tone of number keys 3, 6, and 9 on the radio (mix_b)
+    0x31: "bucket",  # The bucket scrapes over the floor
+    0x32: "tank",  # tank_run, the tank on Snake's cell
+    0x39: "click",  # The binoculars go to another screen (pan_go), and an empty gun (held_go)
+    0x3B: "pigeon_flap",  # The pigeon flaps on Snake's screen
+    0x3C: "step_hall_1",  # A step on a floor that sounds: floor_sound_play index 1, on Zanzibar 4F and the first screen of prison B1
+    0x3D: "step_hall_4",  # The same on the fourth screen of prison B1: floor_sound_play index 2
+    0x3E: "step_hall_2",  # The same on the second screen of prison B1: floor_sound_play index 3
+    0x3F: "error",  # A disk or SRAM error, and a wrong password
+    0x43: "heli_gun",  # One round of a helicopter's burst: the boss, and the one that comes for Snake and Holly
+    0x44: "acid_fill",  # The ration goes into the acid
+    0x46: "switch",  # A switch clicks: the elevator buttons, the laser fence, a light, a card door, the cassette player, and the lighter
+    0x49: "star",  # Black Color throws a star
+    0x4A: "black_color_change",  # Black Color changes, before his fight
+    0x4B: "black_color_move",  # Black Color flickers over to another spot
+    0x4C: "night_sight_shot",  # Night Sight's shot, in place of sfx_gunfire
+    0x50: "beret_stop",  # The green beret stops on Snake's screen, before turning to look (beret_stop)
+    0x51: "run",  # Running Man's steps on Snake's screen, and the green beret at a run
+    0x52: "run_far",  # Running Man's steps on another screen
+    0x54: "heli_crash",  # The wreck of the helicopter comes down (heli_debris_fall)
+    0x55: "tank_turn",  # The tank ends a leg of its route that has leg_sound set
+    0x57: "pigeon_coo",  # The pigeon turns another way on Snake's screen
+    0x59: "ultrabox_coming",  # Grey Fox's call in the elevator has ended
+    0x5A: "ultrabox_jump",  # One of Ultrabox jumps
+    0x5D: "pigeon_flap_far",  # The pigeon flaps on another screen
+    0x60: "flame",  # The flame of the lighter and the spray can
+    0x63: "step_hall_3",  # The same on the third screen of prison B1: floor_sound_play index 7
+    0x64: "catch_fire",  # Metal Gear's blast sets Snake on fire, and later Big Boss catches fire
+    0x65: "metal_gear_step",  # Metal Gear's steps in the fight
+    0x66: "water",  # The water under Snake got deeper or shallower (store_kind)
+    0x68: "predator_cloak",  # Predator turns invisible, or back
+    0x35: "pump",  # beside Holly's cell on Zanzibar B2, on entering room 26h by its middle screen
 }
 
 

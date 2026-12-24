@@ -1700,7 +1700,7 @@ mouse_gone:
 	ld (ix+actor.kind),a
 	ld (drawn_weapon),a
 	ld (mouse_noticed),a
-	jp stub_04
+	jp snd_stop_loop
 ; AC1Dh. HL is the point it runs into.
 mouse_ahead:
 	ld a,(ix+mouse.dir)
@@ -2541,7 +2541,7 @@ stinger_sight_steps:
 	defb 001h,004h,007h,00ah,00dh,010h,014h,017h
 	defb 01ah,01dh,020h,023h,027h,02ah,02dh,030h
 	defb 033h,036h
-; B211h. story_big_boss_beaten returns. flame_mode set returns. equipped_item 1Dh stores 2 and jumps to 6C87h. Otherwise stores 1 and jumps to 6C33h.
+; B211h. story_big_boss_beaten returns. flame_mode set returns. equipped_item 1Dh stores 2 and jumps to sfx_flame. Otherwise stores 1 and jumps to sfx_switch.
 use_lighter:
 	ld a,(story_flags+(story_big_boss_beaten>>3))
 	bit 7-(story_big_boss_beaten&7),a
@@ -2572,8 +2572,8 @@ set_44_skip3:
 	ld a,001h
 	ld (weapon_used),a
 	dec c
-	jp z,stub_46
-	jp stub_60
+	jp z,sfx_switch
+	jp sfx_flame
 ; B23Fh. flame_mode clear returns. Blanks the sprite row and paints its color. A count of 1 finishes the run. Otherwise the phase steps and the sprites are placed.
 flame_tick:
 	ld a,(flame_mode)
@@ -3687,7 +3687,7 @@ gas_plume_color:
 	ld bc,0000fh
 	ldir
 	ret
-; B9C1h. story_petro_called, which mark_petro_called sets, clears tap_code_on and CABFh. gfx_id 2Ah on screen 0 with no edge sets tap_code_on and jumps to sfx_tap_code. Any other case clears tap_code_on and jumps to stub_05 when it was set.
+; B9C1h. story_petro_called, which mark_petro_called sets, clears tap_code_on and CABFh. gfx_id 2Ah on screen 0 with no edge sets tap_code_on and jumps to sfx_tap_code. Any other case clears tap_code_on and jumps to snd_stop_sfx when it was set.
 gate_de:
 	ld a,(story_flags+(story_petro_called>>3))
 	bit 7-(story_petro_called&7),a
@@ -3716,7 +3716,7 @@ gate_de_skip:
 	ld (hl),a
 	ld hl,0cabfh
 	ld (hl),a
-	jp stub_05
+	jp snd_stop_sfx
 ; B9F5h. Stores 1 at CABFh. No caller, and nothing reads the byte.
 set_bf:
 	ld hl,0cabfh
@@ -3936,7 +3936,7 @@ pg6_rng_skip2:
 	djnz pg6_rng_loop
 	or a
 	ret
-; BB1Eh. tape_on clear returns. tape_step of 1 stores 1 at anthem_hold and jumps to 6C33h, then to 6C9Bh or 6ABFh from tape_uses. tape_step of 2 returns. Any other value calls stub_01 and increments tape_step.
+; BB1Eh. tape_on clear returns. tape_step of 1 stores 1 at anthem_hold and jumps to sfx_switch, then to bgm_anthem_ripped or bgm_anthem from tape_uses. tape_step of 2 returns. Any other value calls snd_silence and increments tape_step.
 step_f1:
 	ld hl,tape_on
 	ld a,(hl)
@@ -3948,7 +3948,7 @@ step_f1:
 	jr z,inc_f2_skip
 	dec a
 	ret z
-	call stub_01
+	call snd_silence
 ; BB2Eh. Increments tape_step.
 inc_f2:
 	ld hl,tape_step
@@ -3958,7 +3958,7 @@ inc_f2_skip:
 	call inc_f2
 	ld hl,anthem_hold
 	ld (hl),001h
-	call stub_46
+	call sfx_switch
 	ld a,(tape_uses)
 	cp 00ah
 	jp z,bgm_anthem_ripped
@@ -4367,7 +4367,7 @@ camo_mat_clear:
 	xor a
 	ld (camo_mat),a
 	ret
-; BE0Fh. heli_shot_wait counts down and reloads 2. heli_shot_step of 17h clears heli_shot_on. Otherwise the next heli_shot_path word is stored at heli_shot_y, heli_shot_on is set, and it jumps to 6C2Bh.
+; BE0Fh. heli_shot_wait counts down and reloads 2. heli_shot_step of 17h clears heli_shot_on. Otherwise the next heli_shot_path word is stored at heli_shot_y, heli_shot_on is set, and it jumps to sfx_heli_gun.
 heli_shot_tick:
 	ld hl,heli_shot_wait
 	dec (hl)
@@ -4390,7 +4390,7 @@ heli_shot_tick:
 	ld (hl),d
 	ld hl,heli_shot_step
 	inc (hl)
-	jp stub_43
+	jp sfx_heli_gun
 heli_shot_end:
 	ld hl,heli_shot_on
 	ld (hl),000h

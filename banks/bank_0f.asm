@@ -591,7 +591,7 @@ door_trigger_draw:
 	call door_xy
 	ex de,hl
 	call blit_12
-	call stub_46
+	call sfx_switch
 	jp door_up_done
 ; A41Ch. A door in the wall above.
 door_up_run:
@@ -1512,9 +1512,9 @@ enter_finish:
 	jr nz,enter_screen_on
 enter_set_flags:
 	ld a,b
-	ld (theme_7f_on),a
+	ld (theme_tail_on),a
 	ld a,c
-	ld (theme_80_on),a
+	ld (theme_2f_b1_on),a
 	ld a,(phase)
 	and a
 	call z,run_stub_0f
@@ -1535,7 +1535,7 @@ enter_tower_floor_10:
 	jr z,enter_phase_gate
 	cp 003h
 	jr nz,enter_screen_on
-	call stub_8c
+	call bgm_spotted
 	jr enter_screen_on
 ; AA7Ch. Tower floor 20. screen_id other than 2 takes the other path.
 enter_tower_floor_20:
@@ -1684,14 +1684,14 @@ enter_gfx:
 	cp 002h
 	jr z,arm_anthem
 	cp 026h
-	jr z,cell1_7_gate
+	jr z,pump_sound
 	cp 031h
 	jr z,enter_gfx_flag
 	cp 039h
 	ret nz
 enter_gfx_flag:
 	ld a,001h
-	ld (theme_80_on),a
+	ld (theme_2f_b1_on),a
 	jp run_stub_0f_b
 ; ABA4h. Entering gfx_id 02h. 012Ch goes to anthem_wait and anthem_phase becomes 1.
 ; anthem_tick waits that out, fades, then plays bgm_anthem. Was timer_set_12c.
@@ -1701,12 +1701,12 @@ arm_anthem:
 	ld a,001h
 	ld (anthem_phase),a
 	ret
-; ABB0h. Returns unless cell1 is 7, then jumps to 06AEAh.
-cell1_7_gate:
+; ABB0h. Returns unless cell1 is 7, then jumps to sfx_pump.
+pump_sound:
 	ld a,(cell1)
 	cp 007h
 	ret nz
-	jp stub_35
+	jp sfx_pump
 ; ABB9h. Pager 12h with cell 2,8 stores pos_y 60h and pos_x 70h.
 place_player:
 	ld a,(pager_index)
@@ -1844,7 +1844,7 @@ enter_pager_set_end:
 	ld (hamster_phase),a
 enter_theme_80_off:
 	xor a
-	ld (theme_80_on),a
+	ld (theme_2f_b1_on),a
 	jp run_stub_0f
 ; ACB9h. Leaving gfx_id 02h. anthem_phase of 2 is the fade, before the anthem,
 ; and jumps to snd_fade_cancel. anthem_phase of 3 clears anthem_done and anthem_hold and jumps to 08D60h.
@@ -2824,7 +2824,7 @@ heli_row_next:
 heli_step:
 	call heli_area
 	jp nc,bank_04_05.alert_theme_clear
-	ld hl,stub_91
+	ld hl,bgm_helicopter
 	call bank_04_05.boss_intro_once
 	ld a,(ix+actor.state)
 	ld hl,heli_state_tab
@@ -2951,8 +2951,8 @@ heli_s4_reset:
 	ld (ix+actor.dpos0),004h
 	ld (ix+actor.move),003h
 	call heli_burst_delay
-	call stub_77
-	call stub_05
+	call bgm_boss_fight_2
+	call snd_stop_sfx
 	jp heli_next_state
 ; B9FAh. Saves BC and calls the 8 by 8 copy.
 heli_s2_frame:

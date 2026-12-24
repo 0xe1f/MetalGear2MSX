@@ -3494,7 +3494,7 @@ rebuild_skip:
 	cp 003h
 	jp c,room_7
 rebuild_go:
-	call flag_64
+	call duct_check
 	call mark_radar_jam
 	call mark_sauna_room
 	call tile_shift_load
@@ -3759,8 +3759,8 @@ room_7:
 	set 7-(story_forest_crossed&7),(hl)
 	res 7-(story_forest_ahead&7),(hl)
 	ld a,001h
-	ld (theme_7d_on),a
-	ld hl,stub_7d
+	ld (theme_outdoors_on),a
+	ld hl,bgm_outdoors
 	ld (stub_ptr),hl
 	ld a,0b4h
 	ld (stub_hold),a
@@ -3981,8 +3981,8 @@ no_tile_set:
 	ret
 ; One tile-set pointer per pager_index.
 tile_sets:
-	defw no_tile_set, bank_1b_1c.tileset_b0a9, stub_58, bank_1d_1e.tileset_8e05, bank_1b_1c.tileset_9909
-	defw stub_58, bank_1d_1e.tileset_a655, stub_58, no_tile_set, no_tile_set
+	defw no_tile_set, bank_1b_1c.tileset_b0a9, bank_18_19_1a.tileset_6b51, bank_1d_1e.tileset_8e05, bank_1b_1c.tileset_9909
+	defw bank_18_19_1a.tileset_6b51, bank_1d_1e.tileset_a655, bank_18_19_1a.tileset_6b51, no_tile_set, no_tile_set
 	defw bank_18_19_1a.tileset_b9c4, bank_1f.tileset_ab80, bank_1d_1e.tileset_8e05, bank_1d_1e.tileset_8e05, no_tile_set
 	defw no_tile_set, no_tile_set, no_tile_set, bank_1b_1c.tileset_b3b9, bank_1f.tileset_b330
 ; Draw the frame, load the map, and draw it on vram_page.
@@ -4483,7 +4483,7 @@ pager_from_go:
 ; C is the pager. Outside 0Bh-10h, fill color 99h, frame the other page,
 ; draw the full list, and pack the radar pictures. A pager already in
 ; 0Bh-10h skips that, so a move between tower floors does not pack again.
-; row_lock also calls 06A6Bh.
+; in_duct also calls snd_stop_loop.
 ; Then unpack E740h and call bank_0f.door_flags_reset in bank 0Fh.
 open_pager:
 	ld a,c
@@ -4495,9 +4495,9 @@ open_pager:
 	call chrome_82
 	call full_list
 	call walk_pagers
-	ld a,(row_lock)
+	ld a,(in_duct)
 	and a
-	call nz,stub_04
+	call nz,snd_stop_loop
 open_pager_go:
 	call unpack_e740
 	call page_a000_0f
@@ -4603,14 +4603,14 @@ pager_arm_skip5:
 	ld a,095h
 	ld (checkpoint+save.pos_y),a
 	ret
-; Zero theme_80_on, theme_7d_on, and theme_7f_on. row_lock or a nonzero phase returns.
+; Zero theme_2f_b1_on, theme_outdoors_on, and theme_tail_on. in_duct or a nonzero phase returns.
 ; Otherwise install the stub from 07CE6h.
 clear_flags:
 	xor a
-	ld (theme_80_on),a
-	ld (theme_7d_on),a
-	ld (theme_7f_on),a
-	ld a,(row_lock)
+	ld (theme_2f_b1_on),a
+	ld (theme_outdoors_on),a
+	ld (theme_tail_on),a
+	ld a,(in_duct)
 	and a
 	ret nz
 	ld a,(phase)
@@ -5272,8 +5272,9 @@ snd_resume:
 sfx_cursor:
 	ld a,011h
 	jr stub_go
-; A is 3Fh.
-stub_3f:
+; Song 3Fh. A disk or SRAM error, and a wrong password. The ending uses it too, as the
+; MSX screen comes on.
+sfx_error:
 	ld a,03fh
 	jr stub_go
 ; Step the frame column, then return through bank 09 at A000h.

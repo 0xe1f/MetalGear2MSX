@@ -26,7 +26,7 @@ glider_take_off:
 	and 001h
 	ret z
 	call phase_09
-	call stub_8b
+	call bgm_glider_launch
 	ld hl,cell0
 	ld (hl),001h
 	inc hl
@@ -209,7 +209,7 @@ glider_landed:
 	call hud_slot_blank_09
 	ld hl,area_music
 	ld (hl),007h
-	jp stub_7d
+	jp bgm_outdoors
 ; A163h. scene_id set returns. Runs the equipped_item 2 steps. story_holly_free or story_holly_rescued set returns. Otherwise clears follower_c and may arm the record at 6070h.
 scan_a:
 	ld a,(scene_id)
@@ -314,7 +314,7 @@ scan_b_skip3:
 	call fill_with
 	ld hl,scene_wait
 	ld (hl),020h
-	call stub_05
+	call snd_stop_sfx
 	jp blit_0c_09
 ; A239h. Calls kind_6 and keeps IX.
 any_6:
@@ -441,7 +441,7 @@ in_94:
 	cp 065h
 	ret nc
 	xor a
-	ld (theme_7f_on),a
+	ld (theme_tail_on),a
 	ld c,003h
 	call arm_40
 	ld a,(dir)
@@ -466,7 +466,7 @@ gfx_18:
 	ld a,(cell1)
 	cp 008h
 	ret
-; A353h. Pager 0Ah screen 4. Copies two records, sets the position, and jumps to 6A11h.
+; A353h. Pager 0Ah screen 4. Copies two records, sets the position, and jumps to sfx_duct_beat.
 room_a:
 	ld a,(story_flags+(story_waterway_rest>>3))
 	bit 7-(story_waterway_rest&7),a
@@ -506,8 +506,8 @@ room_a:
 	call arm_40
 	call blit_0c_09
 	call clr_60
-	jp stub_07
-; A3B1h. pos_y below A0h and pos_x in 68h..7Fh on pager 0Ah screen 4. Stores 3 at follower_a+follower.dir and jumps to 6A6Bh.
+	jp sfx_duct_beat
+; A3B1h. pos_y below A0h and pos_x in 68h..7Fh on pager 0Ah screen 4. Stores 3 at follower_a+follower.dir and jumps to snd_stop_loop.
 low_a0:
 	ld a,(story_flags+(story_bridge_reached>>3))
 	bit 7-(story_bridge_reached&7),a
@@ -538,7 +538,7 @@ low_a0:
 	ld hl,natasha_face_tick
 	ld (hl),000h
 	call clr_60
-	jp stub_04
+	jp snd_stop_loop
 ; A3F2h. pos_y in 60h..8Fh and pos_x in 50h..6Fh. Stores a dir bit at DFDE and jumps to 8C9Ah.
 in_60:
 	ld a,(story_flags+(story_holly_free>>3))
@@ -859,7 +859,7 @@ h41_1:
 	ld a,003h
 	ld (dir),a
 	jr inc_41
-; A61Eh. On even ticks, pos_x below 20h is pushed up, follower_b+follower.dir becomes 4, and stub_01 is called.
+; A61Eh. On even ticks, pos_x below 20h is pushed up, follower_b+follower.dir becomes 4, and snd_silence is called.
 h41_2:
 	ld a,(tick)
 	rra
@@ -873,11 +873,11 @@ h41_2:
 	ld (hl),b
 	ld a,004h
 	ld (follower_b+follower.dir),a
-	call stub_01
+	call snd_silence
 	jr inc_41
-; A639h. Calls stub_9e and advances scene_step.
+; A639h. Calls bgm_reunion and advances scene_step.
 h41_3:
-	call stub_9e
+	call bgm_reunion
 	jr inc_41
 ; A63Eh. HL is 800Ch. Jumps to scene_talk.
 h41_4:
@@ -921,7 +921,7 @@ h41_7:
 	xor a
 	ld d,a
 	call hmmv
-	call stub_05
+	call snd_stop_sfx
 	call run_stub_09
 	ld hl,bgm_facility
 	ld (stub_ptr),hl
@@ -1075,7 +1075,7 @@ s6_6:
 	ld b,001h
 	ld de,09018h
 	call portrait_arm_09
-	call stub_9d
+	call bgm_pettrovich
 	call blit_pos_09
 	jp inc_e1
 ; A7B3h. Calls portraits_tick_09 and jumps to scene_talk with HL = 800Eh.
@@ -1218,7 +1218,7 @@ snake_show:
 	ld hl,op_id
 	ld (hl),a
 	ret
-; A8B5h. Draws the two rectangles and calls 6BACh.
+; A8B5h. Draws the two rectangles and calls bgm_confession.
 g3_2:
 	call colors_914_09
 	xor a
@@ -1233,7 +1233,7 @@ g3_2:
 	ld b,001h
 	ld de,09018h
 	call portrait_arm_09
-	call stub_9c
+	call bgm_confession
 	jr inc_3
 ; A8D8h. Calls portraits_tick_09 and jumps to scene_talk with HL = 8018h.
 g3_3:
@@ -1299,12 +1299,12 @@ g3_a:
 g3_b:
 	ld hl,bank_32_33.slots_800c+16
 	jp scene_talk
-; A94Eh. Clears scene_id, calls stub_05 and run_stub_09, and stores FFh at stub_hold.
+; A94Eh. Clears scene_id, calls snd_stop_sfx and run_stub_09, and stores FFh at stub_hold.
 g3_c:
 	call text_box_restore_09
 	xor a
 	ld (scene_id),a
-	call stub_05
+	call snd_stop_sfx
 	call run_stub_09
 	ld hl,stub_hold
 	ld (hl),0ffh
@@ -1335,12 +1335,12 @@ g4_0:
 	ld hl,scene_wait
 	ld (hl),0b4h
 	jr inc_4
-; A991h. Counts scene_wait down. At 0 it calls stub_7d and advances scene_step.
+; A991h. Counts scene_wait down. At 0 it calls bgm_outdoors and advances scene_step.
 g4_1:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call stub_7d
+	call bgm_outdoors
 	jr inc_4
 ; A99Bh. HL is 8022h. Jumps to scene_talk.
 g4_2:
@@ -1503,7 +1503,7 @@ go_5_step:
 	defw g5_t
 	defw g5_u
 	defw g5_v
-; AABAh. Clears scene_shot_y, calls 6A6Fh, and advances scene_step.
+; AABAh. Clears scene_shot_y, calls sfx_mg_shot, and advances scene_step.
 g5_0:
 	call unpack_ff00
 	xor a
@@ -1528,7 +1528,7 @@ g5_2:
 	call hdr_a81b
 	ld de,06050h
 	call burst_start_09
-	call stub_94
+	call bgm_bridge_blast
 	call bridge_draw_broken
 	call blit_4c_09
 	ld a,001h
@@ -1586,12 +1586,12 @@ g5_4:
 	ld hl,scene_wait
 	ld (hl),080h
 	jr inc_5
-; AB5Ch. Counts scene_wait down. At 0 it calls stub_a7 and advances scene_step.
+; AB5Ch. Counts scene_wait down. At 0 it calls bgm_natasha_falls and advances scene_step.
 g5_5:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
-	call stub_a7
+	call bgm_natasha_falls
 	jr inc_5
 ; AB66h. HL is 8024h. Jumps to scene_talk.
 g5_6:
@@ -1661,7 +1661,7 @@ g5_b:
 	or a
 	jr z,e4_0
 	dec (hl)
-	call z,stub_9f
+	call z,bgm_natasha_dies
 e4_0:
 	call portraits_tick_09
 	ld hl,bank_32_33.slots_800c+26
@@ -1781,7 +1781,7 @@ g5_i:
 	ld (follower_b+follower.shown),a
 	call copy_62
 	jp inc_5
-; ACC8h. Fills a column at X = scene_line. At 61h it draws the AE19h list and jumps to 6C23h.
+; ACC8h. Fills a column at X = scene_line. At 61h it draws the AE19h list and jumps to bgm_metal_gear_stomp_2.
 g5_j:
 	ld a,(scene_line)
 	ld l,a
@@ -1800,8 +1800,8 @@ g5_j:
 	call draw_ae19
 	call grid_ae59
 	call inc_5
-	jp stub_92
-; ACEEh. Counts scene_line down. At FFh it stores 0, calls stub_a1, and advances scene_step.
+	jp bgm_metal_gear_stomp_2
+; ACEEh. Counts scene_line down. At FFh it stores 0, calls bgm_metal_gear, and advances scene_step.
 g5_k:
 	call col_44
 	ld hl,scene_line
@@ -1810,7 +1810,7 @@ g5_k:
 	cp 0ffh
 	ret nz
 	ld (hl),000h
-	call stub_a1
+	call bgm_metal_gear
 	jp inc_5
 ; AD01h. Copies one column at X = scene_line between the two pages.
 col_44:
@@ -1890,7 +1890,7 @@ g5_r:
 	ld a,003h
 	ld (dir),a
 	call inc_5
-	call stub_96
+	call bgm_metal_gear_stomp_4
 	jp sweep_09
 ; AD9Ah. On even ticks, pos_x below 74h sets dir to 1 and advances scene_step.
 g5_s:
@@ -2156,7 +2156,7 @@ inc_6:
 	ld hl,scene_step
 	inc (hl)
 	ret
-; AFBFh. Draws the two rectangles and calls 6BB4h.
+; AFBFh. Draws the two rectangles and calls bgm_reunion.
 g6_2:
 	call colors_914_09
 	xor a
@@ -2171,7 +2171,7 @@ g6_2:
 	ld b,001h
 	ld de,09018h
 	call portrait_arm_09
-	call stub_9e
+	call bgm_reunion
 	jr inc_6
 ; AFE2h. Calls portraits_tick_09 and jumps to scene_talk with HL = 8034h.
 g6_3:
@@ -2326,7 +2326,7 @@ skip_f:
 	ld a,(hl)
 	cp 0b0h
 	jp nc,walker_draw_one
-	call stub_8c
+	call bgm_spotted
 	call open_44
 	ld hl,scene_wait
 	ld (hl),080h
@@ -2442,7 +2442,7 @@ h7_7:
 	ld b,001h
 	ld de,09018h
 	call portrait_arm_09
-	call stub_9e
+	call bgm_reunion
 	jp inc_7
 ; B1DBh. Runs the list at 8038h.
 h7_8:
@@ -2558,7 +2558,7 @@ box_99:
 	ld d,a
 	ld a,099h
 	jp hmmv
-; B2C6h. scene_music_wait clear returns. At 0 it calls stub_05 and jumps to 6B41h.
+; B2C6h. scene_music_wait clear returns. At 0 it calls snd_stop_sfx and jumps to bgm_facility.
 dec_e4:
 	ld hl,scene_music_wait
 	ld a,(hl)
@@ -2566,7 +2566,7 @@ dec_e4:
 	ret z
 	dec (hl)
 	ret nz
-	call stub_05
+	call snd_stop_sfx
 	jp bgm_facility
 ; B2D4h. Fills pos_log with a straight way up to the door, 2 pixels a step from Y 8Fh at
 ; X 50h, so that the one behind Snake comes in along it.
@@ -2628,14 +2628,14 @@ go_9:
 	defw h9_b
 	defw h9_c
 	defw h9_d
-; B337h. Counts scene_wait down. A multiple of 8 calls 6AFAh.
+; B337h. Counts scene_wait down. A multiple of 8 calls sfx_click.
 h9_0:
 	ld hl,scene_wait
 	dec (hl)
 	jr z,inc_9
 	ld a,(hl)
 	and 007h
-	jp z,stub_39
+	jp z,sfx_click
 	ret
 ; B344h. Runs the list at 803Ch.
 h9_1:
@@ -2942,7 +2942,7 @@ h9_5:
 	inc hl
 	ld (hl),001h
 	jp inc_9
-; B57Fh. heli_shot_on clear fills DC10h with E0h and jumps to 6AEEh.
+; B57Fh. heli_shot_on clear fills DC10h with E0h and jumps to bgm_helicopter.
 h9_6:
 	call scene_guards_draw
 	call heli_shot_tick_09
@@ -2958,7 +2958,7 @@ h9_6:
 	ld a,001h
 	ld (follower_c+follower.dir),a
 	call inc_9
-	jp stub_91
+	jp bgm_helicopter
 ; B5A5h. The helicopter's fire reaches guard 1 at step 4, guard 3 at 0Ah, and guard 2 at
 ; 11h. He is gone, with sfx_knockout.
 heli_shot_kills:
@@ -2990,13 +2990,13 @@ h9_7:
 h9_8:
 	ld hl,bank_32_33.slots_800c+50
 	jp scene_talk
-; B5DCh. Stores 4 at dir and jumps to 6BBCh.
+; B5DCh. Stores 4 at dir and jumps to bgm_rescue.
 h9_9:
 	call text_box_restore_09
 	ld a,004h
 	ld (dir),a
 	call inc_9
-	jp stub_a2
+	jp bgm_rescue
 ; B5EAh. Stores 1 at incoming_call, wipes the frame, and stores B4h at scene_wait.
 h9_a:
 	call list_8006
@@ -3152,7 +3152,7 @@ e0_9:
 	ld a,(opening_on)
 	or a
 	ret z
-	jp stub_01
+	jp snd_silence
 ; B74Ah. opening_on clear turns sprites off. Otherwise it clears the sprite tables.
 off_97:
 	ld a,(opening_on)
@@ -3261,7 +3261,7 @@ radio_close:
 	ld (sonar_save),a             ; next sonar tick recopies the background
 	call show_list_09
 	call redraw_09
-	call try_64
+	call duct_radio_closed
 	ld hl,area_music
 	ld a,(area_music_kept)
 	cp (hl)
@@ -3278,14 +3278,14 @@ radio_close:
 	ld (hl),000h
 	call hide_10_09
 	call two_09
-	call stub_05
+	call snd_stop_sfx
 	jp bgm_zanzibar
-; B843h. row_lock set jumps to 6A11h.
-try_64:
-	ld a,(row_lock)
+; B843h. in_duct set jumps to sfx_duct_beat.
+duct_radio_closed:
+	ld a,(in_duct)
 	or a
 	ret z
-	jp stub_07
+	jp sfx_duct_beat
 ; B84Bh. opening_call_over or frame_done set returns. Otherwise it stores 1 at CAB4h, which nothing reads, and jumps to 8E63h.
 arm_b4:
 	ld a,(opening_call_over)
@@ -3446,16 +3446,16 @@ got_b:
 mix_b:
 	ld a,b
 	call dispatch_a
-	defw stub_2b
-	defw stub_2b
-	defw stub_2c
-	defw stub_2d
-	defw stub_2b
-	defw stub_2c
-	defw stub_2d
-	defw stub_2b
-	defw stub_2c
-	defw stub_2d
+	defw sfx_key_tone_1
+	defw sfx_key_tone_1
+	defw sfx_key_tone_2
+	defw sfx_key_tone_3
+	defw sfx_key_tone_1
+	defw sfx_key_tone_2
+	defw sfx_key_tone_3
+	defw sfx_key_tone_1
+	defw sfx_key_tone_2
+	defw sfx_key_tone_3
 ; B962h. Step 1, waiting for the second number key. It shifts the first digit up, adds
 ; this one and goes back to step 0.
 codec_digit_2:
@@ -3688,7 +3688,7 @@ codec_hang_up:
 	jr z,do_27
 	xor a
 	ld (freq_noise_on),a
-	call stub_05
+	call snd_stop_sfx
 do_27:
 	call codec_box_close_step
 	ld a,(codec_box_x)
@@ -3720,7 +3720,7 @@ end_f4:
 	jp nz,stub_late_09
 	jp run_stub_09
 end_fe:
-	call stub_05
+	call snd_stop_sfx
 	call end_f4
 	call cell_50
 	ld a,(phase)
@@ -3729,7 +3729,7 @@ end_fe:
 	ld hl,stub_hold
 	ld (hl),0ffh
 	ret
-; BB12h. bosses of 1 and cell0 of 7 or 8 stores 6B6Dh at stub_ptr.
+; BB12h. bosses of 1 and cell0 of 7 or 8 stores bgm_boss_fight_2 at stub_ptr.
 cell_50:
 	ld a,(bosses)
 	cp 001h
@@ -3738,7 +3738,7 @@ cell_50:
 	sub 007h
 	cp 002h
 	ret nc
-	ld hl,stub_77
+	ld hl,bgm_boss_fight_2
 	ld (stub_ptr),hl
 	ret
 ; BB27h. One frame of the box closing.
@@ -4378,7 +4378,7 @@ one_77:
 zero_77:
 	ld (hl),000h
 	ret
-; BF10h. freq_frac of 66h sets freq_noise_on and plays song 29h through stub_29. 7 returns.
+; BF10h. freq_frac of 66h sets freq_noise_on and plays song 29h through sfx_radio_noise. 7 returns.
 freq_noise_check:
 	ld a,(story_flags+(story_freq_campbell_66>>3))
 	bit 7-(story_freq_campbell_66&7),a
@@ -4399,7 +4399,7 @@ freq_noise_check:
 	or a
 	ret z
 	ld (hl),000h
-	jp stub_05
+	jp snd_stop_sfx
 set_70:
 	ld a,(hl)
 	or a
@@ -4407,10 +4407,10 @@ set_70:
 	ld a,001h
 	ld (hl),a
 	ld (freq_66_heard),a
-	jp stub_29
+	jp sfx_radio_noise
 ; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and music_radio_song plays a song picked by tick. freq_idx then follows the
-; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_09), row_lock,
+; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_09), in_duct,
 ; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
 ; clears radio_on and end_8b restores the area song. 66h returns.
 music_radio:
@@ -4419,7 +4419,7 @@ music_radio:
 	ld a,b
 	or a
 	jr nz,music_radio_off
-	ld a,(row_lock)
+	ld a,(in_duct)
 	or a
 	jr nz,music_radio_off
 	ld a,(gfx_id)
@@ -4456,9 +4456,9 @@ music_radio_off:
 	or a
 	ret z
 	ld (hl),000h
-; BF8Bh. Calls 6C0Fh. phase set jumps to 8C24h. Otherwise it jumps to 8EB6h.
+; BF8Bh. Calls snd_stop_all. phase set jumps to 8C24h. Otherwise it jumps to 8EB6h.
 end_8b:
-	call stub_02
+	call snd_stop_all
 	ld a,(phase)
 	or a
 	jp nz,stub_late_09
@@ -4474,27 +4474,27 @@ music_radio_levels:
 	defb 001h,001h,001h,001h,001h,001h,002h,002h,003h,003h,004h,005h,006h,007h,008h,009h
 ; BFB5h. Picks one of sixteen songs by tick.
 music_radio_song:
-	call stub_02
+	call snd_stop_all
 	ld a,(tick)
 	rra
 	and 00fh
 	call dispatch_a
-	defw stub_a9
-	defw stub_aa
-	defw stub_99
-	defw stub_9a
-	defw stub_9c
-	defw stub_9d
-	defw stub_9e
-	defw stub_9f
-	defw stub_a2
+	defw bgm_radio_1
+	defw bgm_radio_2
+	defw bgm_intro
+	defw bgm_intro_2
+	defw bgm_confession
+	defw bgm_pettrovich
+	defw bgm_reunion
+	defw bgm_natasha_dies
+	defw bgm_rescue
 	defw bgm_staff_roll
 	defw bgm_cast
-	defw stub_a0
+	defw bgm_grey_fox_dies
 	defw bgm_glider
 	defw bgm_alert_prison
-	defw stub_7b
-	defw stub_81
+	defw bgm_alert_no_backup
+	defw bgm_bad_call
 ; Index is the speaker minus 76h. Holly (78h) is 2, and that byte is 3.
 caller_slots:
 	defb 000h,000h,003h,001h,002h,004h,006h,006h,005h,007h

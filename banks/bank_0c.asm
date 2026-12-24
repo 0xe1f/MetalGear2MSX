@@ -439,7 +439,7 @@ menu_disk_run:
 	jr nz,menu_disk_ok
 	ld a,040h
 	ld (menu_wait),a
-	call stub_3f
+	call sfx_error
 	jp menu_step_next
 menu_disk_ok:
 	ld a,(save_mode)
@@ -608,7 +608,7 @@ menu_sram_run:
 	jr z,menu_sram_ok
 	ld a,040h
 	ld (menu_wait),a
-	call stub_3f
+	call sfx_error
 	jp menu_step_next
 menu_sram_ok:
 	ld a,(save_mode)
@@ -1800,12 +1800,12 @@ put_slot:
 ; 6CDFh. Returns. The bosses dispatch uses this for the kinds that copy nothing.
 boss_load_none:
 	ret
-; 6CE0h. Sets story_radar_jammed when row_lock or radar_jam_room is set. With phase clear, erases
+; 6CE0h. Sets story_radar_jammed when in_duct or radar_jam_room is set. With phase clear, erases
 ; nothing here: sweep_step already put the floor back, and this pass plots
 ; the dots at the new positions. While radar_count is at least 2, a restart
 ; of the column counts it down, plays sfx_radar, and draws the sweep line.
 radar_pass:
-	ld a,(row_lock)
+	ld a,(in_duct)
 	ld hl,radar_jam_room
 	or (hl)
 	ld hl,story_flags+(story_radar_jammed>>3)
@@ -1836,7 +1836,7 @@ al_run:
 	ld a,(phase)
 	and a
 	jp nz,blink_corners
-	ld a,(row_lock)
+	ld a,(in_duct)
 	and a
 	ret nz
 	ld a,(player_state)
@@ -2182,7 +2182,7 @@ col3:
 	push bc
 	push de
 	push hl
-	ld a,(row_lock)
+	ld a,(in_duct)
 	and a
 	jr nz,next_e
 	ld a,(car_phase)

@@ -73,9 +73,9 @@ jt_800d_start:
 	defw intro_3f_fade_back
 	defw intro_40_wait_be8
 	defw intro_41_end
-; 808Fh. Step 01h. Calls stub_99 and pal_clear, sets the palette at E900h, draws the list at 92B8h with list_lmmm, and sets the delay to 0.
+; 808Fh. Step 01h. Calls bgm_intro and pal_clear, sets the palette at E900h, draws the list at 92B8h with list_lmmm, and sets the delay to 0.
 intro_01_init:
-	call stub_99
+	call bgm_intro
 	call pal_clear
 	ld hl,unpack_buf
 	call set_colors
@@ -3435,7 +3435,7 @@ epilogue_next:
 	xor a
 	ld (hl),a
 	jp ending_step_next
-; 998Ah. The MSX starts: fills the box at (40h, 30h) with blue, plays 3Fh (stub_3f),
+; 998Ah. The MSX starts: fills the box at (40h, 30h) with blue, plays 3Fh (sfx_error),
 ; and runs msx_logo_wipe next.
 msx_screen_on:
 	ld hl,ending_substep
@@ -3447,7 +3447,7 @@ msx_screen_on:
 	ld a,0bbh
 	ld d,000h
 	call hmmv
-	jp stub_3f
+	jp sfx_error
 ; 99A4h. The MSX logo appears one line a frame, 20h lines, and then the line of text under
 ; it.
 msx_logo_wipe:

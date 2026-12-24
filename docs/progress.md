@@ -40,7 +40,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`MODULE bank_32_33`; `page_pair_32`): `slots_8000`, `slots_800c` (27 array words that bank 09 steps with `scene_talk_run` through `scene_talk`), `slots_8042`, the 3-byte-record arrays `list_XXXX`, the word tables `table_XXXX`, and the texts, decoded by class: box texts `text_XXXX` (the same grammar as pair `30`/`31`), the macro dictionary `word_XXXX` (`table_b3fa`), `list_blit` strings `str_XXXX` and `list_lmmm` lists `lmmm_XXXX`.
 - From `BE5Fh` the bytes are the same glyph lists as in bank `35h`, labelled `unrefd_XXXX` (and in pair `30`/`31` from `BEBEh`) since `text_put1` and `text_put2` read bank `35h`.
 
-- Named work RAM in that window: `pager_index`, `screen_id`, `player_state`, `op_id`, `pos_y`, `pos_x`, `pos_y_frac`, `pos_x_frac`, `dir`, `edge_id`, `idx0`, `idx1`, `lim0`, `lim1`, `moved`, `hold`, `crouch_phase`, `crouched`, `phase`, `aim_ang`, `vram_page`, `gfx_id`, `cell0`, `cell1`, `busy`, `stub_ptr`, `area_stub`, `area_music`, `anthem_phase`, `anthem_wait`, `anthem_run`, `anthem_done`, `anthem_hold`, `near_id`, `tick`, `tile_kind`, `seq_id`, `input`, `input_edge`, `func`, `func_edge`, `equipped_item`, `equipped_weapon`, `player_health`, `player_health_max`, `rank`, `freq_frac`, `codec_leave`, `codec_slots`, `codec_slot`, `codec_hit`, `codec_script`, `codec_rec`, `radio_on`, `row_lock`, `hamster_phase`, `hamster_out`, `hamster_wait`, `hamster_back`, `bag_slot`, `player_oxygen`, `player_oxygen_max` (see `banks/ram.inc`).
+- Named work RAM in that window: `pager_index`, `screen_id`, `player_state`, `op_id`, `pos_y`, `pos_x`, `pos_y_frac`, `pos_x_frac`, `dir`, `edge_id`, `idx0`, `idx1`, `lim0`, `lim1`, `moved`, `hold`, `crouch_phase`, `crouched`, `phase`, `aim_ang`, `vram_page`, `gfx_id`, `cell0`, `cell1`, `busy`, `stub_ptr`, `area_stub`, `area_music`, `anthem_phase`, `anthem_wait`, `anthem_run`, `anthem_done`, `anthem_hold`, `near_id`, `tick`, `tile_kind`, `seq_id`, `input`, `input_edge`, `func`, `func_edge`, `equipped_item`, `equipped_weapon`, `player_health`, `player_health_max`, `rank`, `freq_frac`, `codec_leave`, `codec_slots`, `codec_slot`, `codec_hit`, `codec_script`, `codec_rec`, `radio_on`, `in_duct`, `hamster_phase`, `hamster_out`, `hamster_wait`, `hamster_back`, `bag_slot`, `player_oxygen`, `player_oxygen_max` (see `banks/ram.inc`).
 - `hmmv` issues VDP command `C0h`.
 - `lmmm` issues command `90h`.
 - `add_de_a` adds `A` to `DE`.
@@ -200,7 +200,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `show_4c` copies the block at (`4Ch`, `58h`) onto the other page.
 - `stub_jp2` jumps to `C340h`.
 - The twenty-four stubs after it load `A` and jump there.
-- `stub_8c` clears `stub_ptr` and loads `8Ch`.
+- `bgm_spotted` clears `stub_ptr` and loads `8Ch`.
 - `stub_jp3` is the next jump to `C340h`.
 - `show_4c` calls `snd_stash` and `hide_4c` calls `snd_unstash`.
 - The twenty-five stubs after `stub_jp3` load `A` and jump back to it.
@@ -221,7 +221,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `glyph_rows` clears page 3 and draws the glyph rows.
 - `scan_ram` returns a slot whose page 2 at `8000h` is RAM. `mode_dispatch` increments `tick` and dispatches on the byte at `CA00h`.
 - Handlers 0 through 4 blank the screen, draw page 1, and advance that byte.
-- `room_12` clears `fox_fight_due` (`D8BAh`) and jumps to `stub_89`.
+- `room_12` clears `fox_fight_due` (`D8BAh`) and jumps to `bgm_grey_fox`.
 - `ca5` uses `B` to select `b00` through `b0c`.
 - F2 and F3 store 2 or 3 at `seq_id`, and F5 stores 8.
 - `CA00h` of 6 selects `ca6`.
@@ -248,7 +248,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `scan_near` walks the eight records at `truck_doors` (`CBE0h`).
 - `walk_8000` walks the record list at `8000h`.
 - `text_step` selects one of five handlers from the byte after `text_open` (`E220h`).
-- `upload_sat` sends the sprite tables to VRAM, the stubs from `stub_01` through `stub_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
+- `upload_sat` sends the sprite tables to VRAM, the stubs from `snd_silence` through `bgm_unused_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
 - `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
 - `flip_move` negates one dpos word from the move bit, and `enemy_shot_color` fills 10h bytes of a pattern at `DAA0h`.
 - `guard_shot_ahead` compares the `aim_ang` sector with the value from `B842h`, and `fill_e0` fills 20h bytes at `DC60h` with `E0h`.
@@ -316,7 +316,7 @@ The sonar is `sonar_arm` and `sonar_tick` in bank `0E`. `sonar_on` (`E230h`) is 
 
 Zanzibar 4F screen `01h` paints three columns of guard metatiles. Screen `06h`, the room above it, does not: `pic_pg` blits sixteen figures on `reload_map`, and three of them are actors. `dummy_trio` picks which three. Zanzibar 1F screen `0Dh` is the same blit with five figures. The upper one on the left is the `kind_guard_still` spawn. The account is in `docs/game-notes.md`.
 
-Codec calls: `codec_slot_find` matches the dialled `freq_frac` against `codec_slots`, and `walk_09` walks the slot's list in `lists_8037`. 140.15 (Holly) and 140.85 (Campbell) answered from roll tables. Transmitting on 140.07 (slot 9) reads past the eight-word table and never answers. The cigarette radio on 140.07 is `music_radio`, which refuses in the anthem room (`gfx_id` `02h`), during a live boss probe, and on `row_lock`. `probe_actors` is that boss probe; Night Sight's entry tests tower floor 30 and never fires (game-notes "Boss probe", `docs/UNUSED.md`).
+Codec calls: `codec_slot_find` matches the dialled `freq_frac` against `codec_slots`, and `walk_09` walks the slot's list in `lists_8037`. 140.15 (Holly) and 140.85 (Campbell) answered from roll tables. Transmitting on 140.07 (slot 9) reads past the eight-word table and never answers. The cigarette radio on 140.07 is `music_radio`, which refuses in the anthem room (`gfx_id` `02h`), during a live boss probe, and on `in_duct`. `probe_actors` is that boss probe; Night Sight's entry tests tower floor 30 and never fires (game-notes "Boss probe", `docs/UNUSED.md`).
 
 Kinds named from the notes: `kind_hamster` (`12h`, room `39h`, lured by the cheese in `equip_ration3`, Norden's `text_a38e`), `kind_trash_bag` (`18h`, `objects.png` 1800), and `kind_unused_0d`–`0f` (dispatch word 0, never made; `docs/UNUSED.md`). The account is in `docs/game-notes.md` under "Codec calls".
 

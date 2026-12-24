@@ -268,6 +268,14 @@ LOAD, PASSWORD shows the empty grid, but only the cursor, the space and RETURN w
 password can be typed. In an emulator the same four keys gave four characters from F5 and none from the continue
 menu. The way round it is to choose CONTINUE and then press F5.
 
+## Two songs that never play
+
+Songs `6Bh` and `6Eh` are whole pieces that nothing starts, not even the 140.07 radio. Hear them in
+`snd/music/6B_unused.ogg` (54 seconds) and `snd/music/6E_unused.ogg` (1:44). Their stubs are
+`bgm_unused_6b` and `bgm_unused_6e`.
+
+Ids `58h`, `5Fh`, `75h`, `8Fh`, and `95h` have stubs without a caller too, but they are empty.
+
 ## Two fades of the sound driver
 
 The driver takes the control codes `F8h` and `F9h`, and `snd_fade_f8` and `snd_fade_sfx` would send
@@ -327,8 +335,8 @@ variants of a routine the game does use.
   `unpack_vram_hdr_rev`, `vram_write1_d`, `draw_80`, `draw_c0`, `hide_mid`,
   `hide_tail`, and ten of the `grid_*` copies (`grid_lmmm2_other_00` to
   `grid_hmmm2_0_c0`).
-- Banks 01–03: the sound stubs `stub_8f`, `stub_6b`, `stub_6e`, `stub_75`,
-  `snd_fade_f8`, `snd_fade_sfx`, `stub_5f`, and `stub_95`, plus `flip_follower_a`,
+- Banks 01–03: the sound stubs `bgm_empty_8f`, `bgm_unused_6b`, `bgm_unused_6e`, `bgm_empty_75`,
+  `snd_fade_f8`, `snd_fade_sfx`, `sfx_empty_5f`, and `bgm_empty_95`, plus `flip_follower_a`,
   `flip_follower_b`, `try_nudge_alt`, and `probe_e4`.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
