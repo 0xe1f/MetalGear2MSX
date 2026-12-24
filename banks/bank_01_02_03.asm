@@ -3822,7 +3822,7 @@ reopen:
 	ld a,001h
 	ld (stub_hold),a
 	call page_a000_06
-	call bank_06.rec_2a
+	call bank_06.tap_room_elevator
 	call page_a000_0e
 	call bank_0e.restart_zone
 	call bank_0e.restart_boss
@@ -4177,7 +4177,7 @@ live_no_box:
 	ld a,(pickup_box_on)
 	or a
 	jp nz,live_end
-	call walk_80_far
+	call cars_walk_far
 	call go_c1_far
 	call page_a000_0b
 	call bank_0b.step_f1
@@ -5060,24 +5060,23 @@ flip_a20:
 	pop af
 	ld (vram_page),a
 	jp page_123
-; 7E0Dh. Call draw_lift_signs_far, gate_0a, list_gfx, and near_38, then page
+; 7E0Dh. Call draw_lift_signs_far, bridge_check, list_gfx, and near_38, then page
 ; bank 06 and jump to 0AB21h.
 walk_draw:
 	call draw_lift_signs_far
-	call gate_0a
+	call bridge_check
 	call list_gfx
 	call near_38
 	call page_a000_06
 	call bank_06.grid_02
-	jp bank_06.fill_15
-; 7E22h. Pager 0Ah, screen 4, and story_natasha_dead set jumps to 08535h.
-gate_0a:
-	call bit_d7da
+	jp bank_06.tower_gate_gone
+; 7E22h. Behind the Tower, screen 4: draws the broken bridge once Natasha is dead.
+bridge_check:
+	call bridge_is_broken
 	ret nz
-	jp grid_40
-; 7E29h. Pager other than 0Ah, or screen other than 4, returns nonzero.
-; Otherwise Z is the complement of story_natasha_dead.
-bit_d7da:
+	jp bridge_draw_broken
+; 7E29h. Z on the bridge screen, zone 0Ah screen 4, when story_natasha_dead is set.
+bridge_is_broken:
 	ld a,(pager_index)
 	cp 00ah
 	ret nz
@@ -6229,9 +6228,9 @@ colors_07:
 	call page_a000_38
 	call set_colors
 	jp after_123_a000_07
-; 8535h. Draw the 6 by 5 grid at AE3Bh onto (60h, 40h) and return through
+; 8535h. The bridge with its middle gone. Draw the 6 by 5 grid at AE3Bh onto (60h, 40h) and return through
 ; bank 09.
-grid_40:
+bridge_draw_broken:
 	call grid_hl
 	call grid_hmmm2_page_40
 	call to_62b1
@@ -7116,15 +7115,15 @@ go_c1_far:
 	call page_a000_07
 	call bank_07.go_c1
 	jr ret_123
-; Page bank 07 at A000h, call bank_07.load_80, and return through banks 1-3.
-load_80_far:
+; Page bank 07 at A000h, call bank_07.cars_load, and return through banks 1-3.
+cars_load_far:
 	call page_a000_07
-	call bank_07.load_80
+	call bank_07.cars_load
 	jr ret_123
-; Page bank 07 at A000h, call bank_07.walk_80, and return through banks 1-3.
-walk_80_far:
+; Page bank 07 at A000h, call bank_07.cars_walk, and return through banks 1-3.
+cars_walk_far:
 	call page_a000_07
-	call bank_07.walk_80
+	call bank_07.cars_walk
 	jr ret_123
 ; Page bank 07 at A000h, call span_6_far, and return through banks 1-3.
 span_6_far_b:
@@ -10467,7 +10466,7 @@ reset_room:
 	call fill_byte
 	call card_drops_init
 	call fill_d8_far
-	call load_80_far
+	call cars_load_far
 	call snake_egg_restore
 	call owl_egg_restore
 	call brooch_restore

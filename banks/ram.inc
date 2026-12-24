@@ -474,7 +474,7 @@ cutscene_on:         equ 0xE1F0
 in_car:              equ 0xD8C0
 ; Step of go_c1. The 1F call ran 1, 2, 3, 4, then 6.
 elev_step:           equ 0xD8C1
-; 1-based car slot at DC80h. 0 means no car is selected. The 1F call stored 2.
+; 1-based slot in cars. 0 means no car is selected. The 1F call stored 2.
 elev_slot:           equ 0xD8C2
 ; Countdown for the current elev_step. Step 2 loads 20h, step 4 loads 40h.
 elev_wait:           equ 0xD8C3
@@ -572,6 +572,7 @@ b3_arrival:          equ 0xD8A4  ; set on entering Prison B3 while Metal Gear (b
 split_scroll:        equ 0xD8A5  ; R#23 of the scrolling part
 scratch:             equ 0xD8E0  ; temporaries of whatever routine runs
 zone_map:            equ 0xD900  ; 16 by 16, the screen at each cell0, cell1 (load_zone_map). FFh is none, bit 7 another pager.
+cars:                equ 0xDC80  ; struct car, the ten elevators, by elev_slot minus 1
 cell_map:            equ 0xDD00  ; 24 by 24, the tiles of the screen
 marks:               equ 0xDF80  ; 8 slots of 8
 follower_c:          equ 0xDFD8  ; struct follower

@@ -228,6 +228,7 @@ runs beside them.
 - `disk_saves_found` (`C395h`): a bit for each slot with a file. Only `disk_find_saves` sets it, which
   nothing calls.
 - `song_94_over` (`C695h`): the driver stores 1 when song `94h` ends. Nothing reads it.
+- `DCD0h` to `DCFFh`: `cars_walk` goes over 16 elevators, but only ten exist. Nothing fills the rest, so it skips them.
 - `D421h`: `sauna_man_place` stores a random 1 to 4 when it sends the nude man into the sauna.
 - `D70Bh`: `ending_black` stores 1 before the helicopter rises. In the ending nothing reads it. The
   weapon menu uses the byte as `weapon_cursor`.

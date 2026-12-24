@@ -141,10 +141,11 @@ init_play:
 	ld (opening_on),a
 	ld (opening_colors),a
 	ret
-; A0F9h. Copies 14h rows of 0Eh bytes from saved_map to DD4Dh, then fills 48h bytes at DEF8h with 45h.
+; A0F9h. Inside an elevator: the car's 14h by 0Eh tiles go to cell_map. The rows below
+; them, and two columns at the right of the doorway, become tile 45h, a wall.
 car_to_map:
 	ld hl,saved_map
-	ld de,0dd4dh
+	ld de,cell_map+3*018h+5
 	ld bc,0140eh
 car_to_map_row:
 	push bc
@@ -160,19 +161,19 @@ car_to_map_col:
 	call add_de_a
 	pop bc
 	djnz car_to_map_row
-	ld hl,0def8h
+	ld hl,cell_map+21*018h+0
 	ld bc,0047h
 	ld a,045h
 	call fill_with
-	ld hl,0deabh
-	call st_45
-	ld hl,0dec3h
-	call st_45
-	ld hl,0dedbh
-	call st_45
-	ld hl,0def3h
-; A133h. Stores 45h at HL and at the next byte.
-st_45:
+	ld hl,cell_map+17*018h+19
+	call car_wall
+	ld hl,cell_map+18*018h+19
+	call car_wall
+	ld hl,cell_map+19*018h+19
+	call car_wall
+	ld hl,cell_map+20*018h+19
+; A133h. Two tiles of wall at HL.
+car_wall:
 	ld a,045h
 	ld (hl),a
 	inc hl
@@ -1655,8 +1656,9 @@ scr_z_tiles_a:
 	defb 0f5h,0f6h,0f7h,0f8h
 scr_z_tiles_b:
 	defb 0d5h,0d6h,0d7h,0d8h
-; AB21h. Pager 0Ah and screen 1 fill four bytes at DE88h after grid_54.
-fill_15:
+; AB21h. Behind the Tower, screen 1. Once Natasha is dead the gate in the fence is gone:
+; ground is drawn over it, and the four by four tiles can be walked.
+tower_gate_gone:
 	ld a,(story_flags+(story_natasha_dead>>3))
 	rra
 	ret nc
@@ -1672,12 +1674,12 @@ fill_15:
 	ld a,(screen_id)
 	dec a
 	ret nz
-	call grid_54
-	ld hl,0de88h
+	call tower_gate_erase
+	ld hl,cell_map+16*018h+8
 	ld b,004h
 	ld a,001h
 	ld de,00015h
-fill_15_loop:
+tower_gate_gone_row:
 	ld (hl),a
 	inc hl
 	ld (hl),a
@@ -1686,11 +1688,11 @@ fill_15_loop:
 	inc hl
 	ld (hl),a
 	add hl,de
-	djnz fill_15_loop
+	djnz tower_gate_gone_row
 	ret
-; AB53h. Draws the 5 by 4 grid at page_cmd_grid and copies two 8 by 8 blocks.
-grid_54:
-	ld hl,page_cmd_grid
+; AB53h. Draws ground over the gate, and two 8 by 8 tiles of the shadow beside it.
+tower_gate_erase:
+	ld hl,tower_gate_ground
 	ld de,04080h
 	ld bc,00504h
 	call grid_hmmm2_page_40
@@ -1708,7 +1710,7 @@ page_cmd:
 	and 00ch
 	or 002h
 	jp hmmm
-page_cmd_grid:
+tower_gate_ground:
 	defb 003h,003h,001h,002h,003h,002h,003h,003h
 	defb 002h,001h,002h,002h,003h,002h,003h,001h
 	defb 000h,003h,002h,001h
@@ -2873,8 +2875,9 @@ blk_da:
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
 	defb 010h,007h,010h,048h,010h,007h,010h,048h
 	defb 000h
-; B3C9h. gfx_id 2Ah and cell1 of 8 copies 18h bytes to in_car and 8 bytes to DCB8h.
-rec_2a:
+; B3C9h. Continuing in the tap code room, gfx_id 2Ah: elevator 8 stands there with its
+; doors open, waiting for Snake.
+tap_room_elevator:
 	ld a,(gfx_id)
 	cp 02ah
 	ret nz
@@ -2882,21 +2885,22 @@ rec_2a:
 	cp 008h
 	ret nz
 	ld de,in_car
-	ld hl,rec_18
+	ld hl,tap_room_elev
 	ld bc,0018h
 	ldir
-	ld de,0dcb8h
-	ld hl,rec_08
+	ld de,cars+7*008h
+	ld hl,tap_room_car
 	ld bc,0008h
 	ldir
 	ret
-; B3ECh. 18h bytes copied to in_car.
-rec_18:
+; B3ECh. The elevator block for that, from in_car on: slot 8, elev_step 0Eh, door_open
+; 10h.
+tap_room_elev:
 	defb 000h,00eh,008h,002h,000h,000h,000h,060h
 	defb 029h,010h,000h,001h,001h,001h,000h,048h
 	defb 040h,000h,001h,000h,000h,000h,000h,000h
-; B404h. Eight bytes copied to DCB8h.
-rec_08:
+; B404h. Its car: list 8, called to floor 1.
+tap_room_car:
 	defb 008h,000h,007h,001h,001h,001h,001h,000h
 ; B40Ch. One word per area_music value. list_go walks the list for the theme to resume.
 ; A list is a run of pagers, FEh, and the routine that starts their theme, as often as needed. FFh and

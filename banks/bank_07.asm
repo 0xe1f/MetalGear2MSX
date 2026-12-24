@@ -62,7 +62,7 @@ c1_0:
 	ld (elev_left),a
 	call draw_button_on
 	ld b,car.called
-	call slot_hl
+	call car_field
 	ld (hl),001h
 	call inc_c1
 	call stamp_door
@@ -75,33 +75,33 @@ inc_c1:
 ; A07Bh. car.floor matching elev_floor copies the slot's last, idx, and floor, stores 20h at elev_wait, and plays sfx_elev_slow.
 c1_1:
 	ld b,car.floor
-	call slot_hl
+	call car_field
 	ld a,(elev_floor)
 	cp (hl)
 	ret nz
-	call copy_cb
+	call car_to_elev
 	call inc_c1
 	ld hl,elev_wait
 	ld (hl),020h
 	jp sfx_elev_slow
-; A093h. Copies three bytes from the slot to floor_lim.
-copy_cb:
+; A093h. last, idx and floor of the car go to floor_lim, floor_idx and elev_floor.
+car_to_elev:
 	ld b,car.last
-	call slot_hl
+	call car_field
 	ld de,floor_lim
 	ldi
 	ldi
 	ldi
 	ret
-; A0A2h. HL is DC80h plus 8 times elev_slot minus 1, plus B.
-slot_hl:
+; A0A2h. HL is byte B of the car in elev_slot.
+car_field:
 	ld a,(elev_slot)
 	dec a
 	add a,a
 	add a,a
 	add a,a
 	add a,b
-	ld hl,0dc80h
+	ld hl,cars
 	jp add_hl_a
 ; A0B0h. Counts elev_wait down, stores 1 at elev_doors_moving, and plays sfx_door.
 c1_2:
@@ -202,7 +202,7 @@ c1_5:
 	or a
 	ret nz
 	ld b,car.called
-	call slot_hl
+	call car_field
 	xor a
 	ld (hl),a
 	ld (elev_doors_moving),a
@@ -424,7 +424,7 @@ c1_d:
 	ret nz
 wipe_c:
 	ld b,car.called
-	call slot_hl
+	call car_field
 	xor a
 	ld (hl),a
 	ld (elev_step),a
@@ -946,7 +946,7 @@ reset_pos:
 	xor a
 	ld (in_car),a
 	call clr_df
-	ld hl,kind_list_tab
+	ld hl,car_floors
 	ld a,(elev_slot)
 	dec a
 	call lookup_word
@@ -979,7 +979,7 @@ reset_pos:
 	call slide_door
 	call arm_d
 	ld b,001h
-	call slot_hl
+	call car_field
 	ld (hl),000h
 	inc hl
 	inc hl
@@ -1299,7 +1299,7 @@ shift_origin:
 ; A918h. Steps floor_idx by elev_dir and stores that list floor at elev_dest.
 load_d2:
 	call step_cc
-	ld hl,kind_list_tab
+	ld hl,car_floors
 	ld a,(elev_slot)
 	dec a
 	call lookup_word
@@ -1329,7 +1329,7 @@ load_cd:
 	or a
 	ret z
 	dec a
-	ld hl,kind_list_tab
+	ld hl,car_floors
 	call lookup_word
 	ld a,(floor_idx)
 	add a,a
@@ -1360,49 +1360,50 @@ add_10:
 	rlca
 	or 002h
 	jp hmmm
-; A985h. Copies 50h bytes from 8000h to DC80h and returns through bank 07.
-load_80:
+; A985h. All ten elevators at their first floors, for a new or a continued game.
+cars_load:
 	call page_8000_39
-	ld de,0dc80h
-	ld hl,bank_39_3a.slots_8000
+	ld de,cars
+	ld hl,bank_39_3a.cars_start
 	ld bc,00050h
 	ldir
 	jp after_123_a000_07
-; A996h. Walks the sixteen car slots at DC80h.
-walk_80:
-	ld ix,0dc80h
+; A996h. Moves the elevators, once a frame. Number 10 only runs while Snake uses it. The
+; loop goes on over six more slots that nothing fills.
+cars_walk:
+	ld ix,cars
 	ld b,010h
-slot_i:
+cars_loop:
 	ld a,(ix+car.list)
 	or a
-	jr z,next_i
+	jr z,cars_next
 	cp 00ah
-	jr nz,do_ba
+	jr nz,cars_one
 	ld a,(elev_slot)
 	cp 00ah
-	jr nz,next_i
-do_ba:
+	jr nz,cars_next
+cars_one:
 	push bc
-	call tick_20
+	call car_tick
 	pop bc
-next_i:
+cars_next:
 	ld de,00008h
 	add ix,de
-	djnz slot_i
+	djnz cars_loop
 	ret
-; A9BAh. Counts byte 2 down. At 0 it reloads 20h and steps the record.
-tick_20:
+; A9BAh. Every 20h frames it goes one floor.
+car_tick:
 	dec (ix+car.wait)
 	ret nz
 	ld (ix+car.wait),020h
-	call step_ix
-	call kind_0
+	call car_step
+	call car_floor_set
 	ret
-; A9C9h. car.called clear wanders. Otherwise car.idx moves until car.floor matches elev_floor.
-step_ix:
+; A9C9h. Called, it comes nearer to elev_floor. Otherwise it goes up or down at random.
+car_step:
 	ld a,(ix+car.called)
 	or a
-	jr z,rnd_4
+	jr z,car_wander
 	ld a,(ix+car.floor)
 	add a,010h
 	ld b,a
@@ -1410,29 +1411,29 @@ step_ix:
 	add a,010h
 	cp b
 	ret z
-	jr c,dec_4
-	jr inc_4
-rnd_4:
+	jr c,car_idx_down
+	jr car_idx_up
+car_wander:
 	ld a,r
 	rra
-	jr c,inc_4
-dec_4:
+	jr c,car_idx_up
+car_idx_down:
 	ld a,(ix+car.idx)
 	or a
 	ret z
 	dec (ix+car.idx)
 	ret
-inc_4:
+car_idx_up:
 	ld a,(ix+car.idx)
 	cp (ix+car.last)
 	ret z
 	inc (ix+car.idx)
 	ret
-; A9F9h. car.list selects the word. car.idx selects the floor stored at car.floor.
-kind_0:
+; A9F9h. floor from idx, by the list in car_floors.
+car_floor_set:
 	ld a,(ix+car.list)
 	dec a
-	ld hl,kind_list_tab
+	ld hl,car_floors
 	call lookup_word
 	ld a,(ix+car.idx)
 	add a,a
@@ -1442,42 +1443,42 @@ kind_0:
 	ret
 ; Byte 0 is the floor id. Byte 1 is passed to cells_50 in B.
 ; Bytes 2 and 3 are the exit pos_y and pos_x reset_pos stores.
-; kind_list_aa2f is slot 2, the 1F car: floors 1, 2, 3, 4.
-kind_list_tab:
-	defw kind_list_aa23,kind_list_aa2f,kind_list_aa3f,kind_list_aa47,kind_list_aa4f
-	defw kind_list_aa5b,kind_list_aa63,kind_list_aa6b,kind_list_aa73,kind_list_aa7b
-kind_list_aa23:
+; car_floors_2 is slot 2, the 1F car: floors 1, 2, 3, 4.
+car_floors:
+	defw car_floors_1,car_floors_2,car_floors_3,car_floors_4,car_floors_5
+	defw car_floors_6,car_floors_7,car_floors_8,car_floors_9,car_floors_10
+car_floors_1:
 	defb 0feh,006h,0ach,040h
 	defb 0ffh,005h,0ach,040h
 	defb 002h,002h,0ach,040h
-kind_list_aa2f:
+car_floors_2:
 	defb 001h,001h,0ach,080h
 	defb 002h,002h,0ach,080h
 	defb 003h,003h,0ach,080h
 	defb 004h,004h,0ach,080h
-kind_list_aa3f:
+car_floors_3:
 	defb 0fdh,008h,06ch,080h
 	defb 004h,004h,04ch,090h
-kind_list_aa47:
+car_floors_4:
 	defb 001h,00bh,04ch,050h
 	defb 01eh,00eh,04ch,050h
-kind_list_aa4f:
+car_floors_5:
 	defb 0ffh,006h,0ach,030h
 	defb 001h,00bh,0ach,030h
 	defb 014h,00dh,0ach,030h
-kind_list_aa5b:
+car_floors_6:
 	defb 001h,00bh,04ch,090h
 	defb 00ah,00ch,04ch,090h
-kind_list_aa63:
+car_floors_7:
 	defb 0fdh,008h,06ch,060h
 	defb 001h,00ah,08ch,060h
-kind_list_aa6b:
+car_floors_8:
 	defb 0fdh,008h,06ch,060h
 	defb 001h,007h,029h,070h
-kind_list_aa73:
+car_floors_9:
 	defb 0ffh,013h,02ch,060h
 	defb 001h,00ah,02ch,060h
-kind_list_aa7b:
+car_floors_10:
 	defb 0fdh,012h,070h,050h
 	defb 001h,011h,070h,050h
 ; Eight bytes: pager, screen, slot, button Y, button X, door_y, door_x, door_top.
@@ -1510,7 +1511,8 @@ call_recs:
 	defb 012h,013h,00ah,048h,078h,03fh,050h,068h
 	defb 013h,002h,009h,008h,078h,000h,050h,028h
 	defb 0ffh
-; AB44h. Outside the car, on pagers 1 to 6 at cell0 3, cell1 7, draw the two signs of grid_85.
+; AB44h. The floor signs over the two elevators of the Zanzibar Building, on the screen
+; at cell (3,7) of each floor.
 draw_lift_signs:
 	ld a,(in_car)
 	or a
@@ -1527,36 +1529,37 @@ draw_lift_signs:
 	cp 007h
 	ret nz
 	call page_8000_39
-	call grid_85
+	call lift_signs
 	jp after_123_a000_07
-; AB66h. DC85h set draws a row at (30h, 7Ch). DC8Dh set draws one at (70h, 7Ch).
-grid_85:
-	ld a,(0dc85h)
+; AB66h. The left sign shows where car 1 is, at (30h, 7Ch), the right one car 2, at
+; (70h, 7Ch).
+lift_signs:
+	ld a,(cars+car.floor)
 	or a
-	jr z,grid_85_skip
-	call band_80
+	jr z,lift_sign_right
+	call lift_sign_cells
 	ld de,0307ch
-	call copy_14
-grid_85_skip:
-	ld a,(0dc8dh)
+	call lift_sign_draw
+lift_sign_right:
+	ld a,(cars+008h+car.floor)
 	or a
 	ret z
-	call band_80
+	call lift_sign_cells
 	ld de,0707ch
-; AB80h. Copies a 1 by 4 grid at DE through grid_copy.
-copy_14:
+; AB80h. Draws a sign, 1 by 4 tiles.
+lift_sign_draw:
 	ld bc,00104h
 	jp grid_copy
-; AB86h. Bit 7 of A selects 1 or 2, and HL is 8080h plus 4 times A plus that.
-band_80:
+; AB86h. HL is the four tiles for floor A.
+lift_sign_cells:
 	bit 7,a
-lo_80:
+lift_sign_floor:
 	ld b,001h
-	jr z,add_80
+	jr z,lift_sign_add
 	inc b
-add_80:
+lift_sign_add:
 	add a,b
-	ld hl,bank_39_3a.cells_8080
+	ld hl,bank_39_3a.lift_sign_tiles
 	add a,a
 	add a,a
 	jp add_hl_a

@@ -1,9 +1,9 @@
 ; Banks 39h and 3Ah at 8000h and A000h. page_pair_39 maps them; page_a000_3a maps bank 3Ah alone (gfx_bank3a, list_b58b).
-; Bank 39h opens with the slot records bank 07 copies to DC80h and the line and cell tables it reads, then 40h-byte picture rows that run on into bank 3Ah.
+; Bank 39h opens with the elevators bank 07 copies to cars and the line and cell tables it reads, then 40h-byte picture rows that run on into bank 3Ah.
 ; Bank 3Ah then holds the cell strips, the 1bpp glyphs, a VRAM stream with its f800rec list, and the draw_list color sets, tile list and tiles of list_b58b.
 
-; 8000h. Ten 8-byte records. load_80 copies them to DC80h, and walk_80 steps them. Byte 0 is the kind (0 skips it), byte 2 a timer, byte 3 a limit, and byte 4 an index stepped between 0 and that limit. Byte 5 is the value kind_0 looks up from it.
-slots_8000:
+; 8000h. The ten elevators at the start, struct car. cars_load copies them.
+cars_start:
 	defb 001h,000h,020h,002h,000h,0feh,000h,000h			; slot 0h
 	defb 002h,000h,010h,003h,000h,001h,000h,000h			; slot 1h
 	defb 003h,000h,008h,001h,000h,0fdh,000h,000h			; slot 2h
@@ -22,8 +22,8 @@ lines_8050:
 	defb 00ch,018h,00ch,0a8h,078h,018h,078h,0a8h			; record 3h
 	defb 008h,014h,008h,0ach,074h,014h,074h,0ach			; record 4h
 	defb 004h,010h,004h,0b0h,070h,010h,070h,0b0h			; record 5h
-; 8080h. Six 4-byte groups of cell codes. band_80 returns the address of one (8080h plus 4 times A plus 1 or 2) for the grids grid_85 copies.
-cells_8080:
+; 8080h. The floor signs, four tiles each: B2, B1, 1, 2, 3, 4.
+lift_sign_tiles:
 	defb 0e3h,0e1h,0e1h,0e2h
 	defb 0e0h,0e4h,0e1h,0e2h
 	defb 0e0h,0e5h,0e1h,0e2h

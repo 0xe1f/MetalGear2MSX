@@ -205,8 +205,8 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
 - `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
 - `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
-- `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `grid_85` draws the rows for `DC85h` and `DC8Dh`.
-- `copy_14` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `marks` (`DF80h`).
+- `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
+- `lift_sign_draw` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `marks` (`DF80h`).
 - `pin_4` walks the four pins at `pins` (`D7C0h`), and `bag_follow` returns when `phase` is set.
 - `ending_tick` is mode 7, the ending: see "The ending" below.
 - The fade engine at `9371h`–`9506h` keeps a 31h-byte palette at `E900h` (16 records of index, `R<<4|B`, `G`, then `FFh`).
@@ -217,7 +217,7 @@ Pair `2E`/`2F` is `banks/bank_2e_2f.asm` at `8000h` / `A000h` (`page_pair_2e`; b
 
 Pair `34`/`35` is `banks/bank_34_35.asm` at `8000h` / `A000h` (`page_pair_34`; bank `35` alone is `page_a000_35`). Bank `34` opens with the `draw_list` color-set table `color_sets_8000`; its six tile lists (`draw_page1`, `lists_00`, `list_812a`, `list_a0`, `draw_e014` in banks 1–3) point at tile data that runs on through bank `35` to `BBC9h`. Three `walk_recs` lists follow the color sets: 6-byte records of Y, X, row count, column count and a cell stream (`fill_e500` expands it: below `F7h` a cell code, `F7h`–`FEh` a run of that count less `F6h`, `FFh` ends it). `stream_bbca` is the VRAM stream `draw_page1` unpacks to `F800h`. The last 516 bytes are the glyph lists bank `0D` shows one glyph at a time: `text_put1` reads a glyph code and an X step (the step `FFh` ends the list), `text_put2` reads two glyph codes and an optional step with bit 7 set (`FFh` ends). Every byte is reached from a table, up to 5 bytes of `FFh` padding.
 
-Pair `39`/`3A` is `banks/bank_39_3a.asm` at `8000h` / `A000h` (`page_pair_39`; bank `3A` alone is `page_a000_3a`). `load_80` (bank 7) copies the ten 8-byte slot records at `8000h` to `DC80h`, `lines_50` and `band_80` read `8050h` and `8080h`, and `rows_8098` copies 168 rows of 64 bytes from `8098h` to VRAM, so the raw 4bpp picture runs from `8098h` through bank `3A` to `AA97h`. `AA98h` holds 85 strips of 18 cell codes that `staff_row_next` (bank `0D`) steps through with `grid_f0`; `cmp_39` tests for the `FFh` that ends them at `B092h`. `glyphs_26` draws the 38 1bpp glyphs at `B093h`; `gfx_bank3a` unpacks the stream at `B1C3h` to `FA00h` and walks the `f800rec` list after it; `list_b58b` draws the tile list at `B58Bh` with the color sets at `B567h`. A 7-byte tail and a 76-byte VRAM stream after the tiles are not read by any traced code, then `FFh` to the end.
+Pair `39`/`3A` is `banks/bank_39_3a.asm` at `8000h` / `A000h` (`page_pair_39`; bank `3A` alone is `page_a000_3a`). `cars_load` (bank 7) copies the ten elevators at `8000h` to `cars` (`DC80h`), `lines_50` and `lift_sign_cells` read `8050h` and `8080h`, and `rows_8098` copies 168 rows of 64 bytes from `8098h` to VRAM, so the raw 4bpp picture runs from `8098h` through bank `3A` to `AA97h`. `AA98h` holds 85 strips of 18 cell codes that `staff_row_next` (bank `0D`) steps through with `grid_f0`; `cmp_39` tests for the `FFh` that ends them at `B092h`. `glyphs_26` draws the 38 1bpp glyphs at `B093h`; `gfx_bank3a` unpacks the stream at `B1C3h` to `FA00h` and walks the `f800rec` list after it; `list_b58b` draws the tile list at `B58Bh` with the color sets at `B567h`. A 7-byte tail and a 76-byte VRAM stream after the tiles are not read by any traced code, then `FFh` to the end.
 
 Pair `3C`/`3D` is `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`page_pair_3c`). `screen_e48` and `copy_3c` in banks 1–3 read all of it: three 256-glyph 1bpp sheets at `8000h`, `8800h` and `9000h` and a 139-glyph one at `9800h` (`glyph_run`, color `0Fh`, Y `0`, `40h`, `80h`, `C0h`), 112 rows of 44 bytes of raw 4bpp from `9C58h` (`block_9c58`), and the packed stream at `AF99h`, which `unpack` expands to 7680 bytes at `D000h` before `unpack_rows` copies 80h rows of 40h bytes to VRAM at `3840h`. The stream ends at `BC60h`, then `FFh` to the end.
 
@@ -403,8 +403,8 @@ The next snap is already on pager `01` screen `03`, with `sfx_call` playing and 
 - `door_open` then climbs `00h` to `10h` by 2, and step 4 holds the doors for `40h`.
 - Walking in runs `enter_car`: `in_car` and `car_phase` become 1, then `pos_y`/`pos_x` snap to `50h`/`60h` and handler `0Fh` walks `pos_y` to `78h`.
 - `elev_floor` stays 1, which `draw_floor` paints at (`58h`, `20h`).
-- The ten slots at `DC80h` are `car` records.
-- Each `car.floor` matched byte 0 of the `kind_list_tab` entry its `car.idx` selected, and `car.called` clear was wandering.
+- `cars` (`DC80h`) holds the ten elevators, struct `car`. One that nobody has called wanders a floor up or down every `20h` frames.
+- Each `car.floor` matched byte 0 of the `car_floors` entry its `car.idx` selected, and `car.called` clear was wandering.
 - The car picture is `interior_stream`.
 - `draw_interior` draws it at (`28h`, `18h`), and `stamp_door` copies a window of it into the doorway once `in_car` is set.
 - Inside that car, slot 2 was on floor 1 (`floor_idx` 0, `floor_lim` 3, doors open, `elev_step` 6).
@@ -727,6 +727,14 @@ When the snake egg hatches, `loose_snake_step` is set. With the menu closed, one
 ## The swamp's bubbles
 
 `bubbles` (`E000h`) is eight slots of `bubble` (`banks/ix.inc`) on Zanzibar rear screens `02h`, `03h`, `04h`, and `08h`. Each one has its own place and its own period, 1 to `10h` frames, and shows four frames of a bubble that grows and bursts. They are only a picture. Nothing tests them. Screen `09h` is swamp too and has none.
+
+## Behind the Tower after Natasha's death
+
+`story_natasha_dead` changes two screens of zone `0Ah`.
+
+Screen `04h` is the bridge. Metal Gear blows it up, and from then on its middle is missing.
+
+Screen `01h`, below it and to the right, has a fenced yard with a gate at the bottom. Once Natasha is dead (`story_natasha_dead`) the gate is gone and Snake can walk through: `tower_gate_gone` draws ground over it and clears its tiles in `cell_map`. Emulator runs with the flag clear and set show the change on both screens.
 
 ## The refuse room on Zanzibar B2
 

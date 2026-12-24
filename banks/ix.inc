@@ -330,18 +330,17 @@ idx_a       BYTE
 idx_b       BYTE
     ENDS
 
-; DC80h, 16 slots of 8. load_80 copies the first 10 from bank 39.
-; list is 1-based into kind_list_tab. floor is byte 0 of the entry idx selects.
-; called 0 wanders. The 1F punch set called on slot 2, and that floor walked 3, 2, 1.
+; cars, one for each of the ten elevators, copied from cars_start. An elevator nobody has
+; called wanders: every 20h frames it goes a floor up or down.
     STRUCT car
-list        BYTE
-field_1     BYTE
-wait        BYTE
-last        BYTE
-idx         BYTE
-floor       BYTE
-called      BYTE
-field_7     BYTE
+list        BYTE     ; 1-based into car_floors
+field_1     BYTE     ; 0, never used
+wait        BYTE     ; frames to its next move
+last        BYTE     ; idx of its top floor
+idx         BYTE     ; which floor of its list
+floor       BYTE     ; that floor: 1 up, FFh B1, FEh B2, FDh B3
+called      BYTE     ; 1: it comes to elev_floor
+field_7     BYTE     ; 0, never used
     ENDS
 
 ; C400h, 8 channel records of 40h (C400h, C440h, C480h = PSG A, B, C;

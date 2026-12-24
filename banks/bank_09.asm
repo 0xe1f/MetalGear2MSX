@@ -1529,7 +1529,7 @@ g5_2:
 	ld de,06050h
 	call burst_start_09
 	call stub_94
-	call grid_40
+	call bridge_draw_broken
 	call blit_4c_09
 	ld a,001h
 	ld (text_box_narrow),a
