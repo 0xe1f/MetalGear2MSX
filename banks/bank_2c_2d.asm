@@ -1006,7 +1006,7 @@ face_grid_951d:
 	defb 0d0h,0d1h,0d2h,0d3h
 	defb 0d4h,0d5h,0d6h,0d7h
 	defb 0c1h,0d8h,0c2h,0c3h
-; 9535h. Mouths, one record per portrait. slot_pat picks the frame: 0 closed, 1 open, and 2 and 3 are Snake with a cigarette.
+; 9535h. Mouths, one record per portrait. portrait_mouth picks the frame: 0 closed, 1 open, and 2 and 3 are Snake with a cigarette.
 mouth_recs:
 	defw mouth_at_954d			; SNAKE
 	defw mouth_at_9553			; Campbell
@@ -1168,7 +1168,7 @@ mouth_960d:
 	defb 0d5h,0d6h
 mouth_960f:
 	defb 0dch,0ddh
-; 9611h. Eyes, one record per portrait. slot_more picks the frame with eye_frame_far.
+; 9611h. Eyes, one record per portrait. portrait_eyes picks the frame with eye_frame_far.
 eye_recs:
 	defw eyes_at_9629			; SNAKE
 	defw eyes_at_962f			; Campbell

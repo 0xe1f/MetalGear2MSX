@@ -452,7 +452,7 @@ field_03    BYTE
 ; Bit 0 of coord_h returns when crouched is set. (coord_h & FEh) + 8 is
 ; H, pos_x. field_03 bit 7 skips the background save and the restore.
 ; Bit 6 selects the pin_flags bits, and clear selects pins_taken. The low 6 bits
-; are the bit pin_bit sets. 3Fh skips the pins_taken write, and 9 skips the
+; are the bit pin_take sets. 3Fh skips the pins_taken write, and 9 skips the
 ; pin_flags write.
     STRUCT pin
 kind        BYTE

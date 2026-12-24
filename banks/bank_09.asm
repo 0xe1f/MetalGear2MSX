@@ -42,7 +42,7 @@ glider_take_off_skip:
 	ld (song_wait),a
 	ld hl,bgm_glider
 	ld (song_due),hl
-	ld a,004h
+	ld a,act_away
 	ld (player_state),a
 	xor a
 	ld (glider_tick),a
@@ -187,7 +187,7 @@ glider_landed:
 	inc hl
 	ld (hl),0ffh
 	ld hl,player_state
-	ld (hl),015h
+	ld (hl),act_glider_land
 	ld hl,last_dir
 	ld a,001h
 	ld (hl),a
@@ -1179,7 +1179,7 @@ rest_scene_end:
 	ld (text_box_narrow),a
 	ld a,003h
 	ld (follow_mode),a
-	call load_by_id
+	call state_restore
 	call show_list_09
 	call area_song_start_09
 	jp snd_fade_all
@@ -1480,7 +1480,7 @@ bridge_scene_end:
 	ld (text_box_narrow),a
 	inc a
 	ld (follower_b+follower.shown),a
-	jp load_by_id
+	jp state_restore
 ; AA69h. Scene 5: Metal Gear blows up the bridge with Natasha on it. She dies,
 ; Pettrovich is taken, and Grey Fox talks to Snake from Metal Gear.
 blast_scene:
@@ -1959,7 +1959,7 @@ blast_scene_end:
 	ld (area_music),a
 	ld hl,story_flags+(story_natasha_dead>>3)
 	set 7-(story_natasha_dead&7),(hl)
-	call load_by_id
+	call state_restore
 	jp area_song_start_09
 ; ADEAh. Copies the upper 62h lines to the other page.
 blast_scene_top_copy:

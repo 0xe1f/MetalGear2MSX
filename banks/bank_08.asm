@@ -2551,7 +2551,7 @@ list_bb14:
 	defb 010h,00bh,000h
 list_bb17:
 	defb 010h,048h,000h
-; BB1Ah, BB2Ch. Color rows of the two follower_b sprites. pat_follower_b unpacks them.
+; BB1Ah, BB2Ch. Color rows of the two follower_b sprites. colors_follower_b unpacks them.
 follower_b_colors_a:
 	defb 085h,007h,00bh,007h,007h,00bh,00bh,007h,086h,048h,04ch,04bh,04ch,04ch,04bh
 	defb 00ah,048h,000h

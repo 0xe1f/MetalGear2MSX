@@ -709,7 +709,7 @@ guard_sight_cell:
 	cp equip_bucket
 	jr nz,guard_sight_alert
 guard_sight_moved:
-	ld a,(moved)
+	ld a,(stopped)
 	and a
 	ret nz
 guard_sight_alert:
@@ -787,7 +787,7 @@ camera_sight:
 	sub equip_box
 	cp 002h                       ; box or bucket
 	jp nc,raise_alert_far
-	ld a,(moved)
+	ld a,(stopped)
 	and a
 	ret nz
 	jp raise_alert_far
@@ -1664,7 +1664,7 @@ bosses_step_loop:
 ; boss_run_handlers does, by kind. Then he is drawn.
 boss_run:
 	ld a,(player_state)
-	cp 00eh
+	cp act_look
 	jr z,boss_run_choking
 	ld a,(ix+actor.state)
 	sub 020h
@@ -9081,7 +9081,7 @@ petro_walk_start:
 	call text_step_04
 	ret nz
 	call text_box_close
-	ld a,017h
+	ld a,act_walk
 	ld (player_state),a
 	xor a
 	ld (busy),a
@@ -9165,7 +9165,7 @@ petro_rush:
 	ret nz
 	call text_box_close
 	ld (ix+actor.timer),020h
-	ld a,017h
+	ld a,act_walk
 	ld (player_state),a
 	xor a
 	ld (busy),a
@@ -9315,7 +9315,7 @@ petro_fall:
 	call boss_sprites_hide
 	call petro_down_draw
 	jp petro_next
-; BF9Ch. The trap floor goes off again. story_has_cartridge clear returns. Otherwise story_cartridge_scene is set, dir becomes 2, handler 17h is set, and the state increments.
+; BF9Ch. The trap floor goes off again. story_has_cartridge clear returns. Otherwise story_cartridge_scene is set, dir becomes 2, act_walk is set, and the state increments.
 petro_cartridge:
 	xor a
 	ld (collapse_slots),a
@@ -9326,7 +9326,7 @@ petro_cartridge:
 	set 7-(story_cartridge_scene&7),(hl)
 	ld a,002h
 	ld (dir),a
-	ld a,017h
+	ld a,act_walk
 	ld (player_state),a
 	jp petro_next
 ; BFB8h. State 12h. Below Y 80h Snake stops and turns.

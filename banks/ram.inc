@@ -27,7 +27,7 @@ bank_a000:           equ 0xC383  ; mirror of the bank at A000h
 
 pager_index:         equ 0xCA4A  ; the zone. Ids are in zone.inc. Indexes gfx20_map and gfx18_map.
 screen_id:           equ 0xCA4B  ; second byte of the (pager_index, screen_id, player_state) key
-player_state:        equ 0xCB00  ; the player's action. dispatch_handler indexes jt_a216. Ids are in state.inc. set_handler writes op_id too. Scene particle slots also start at this address.
+player_state:        equ 0xCB00  ; the player's action. dispatch_handler indexes player_states. Ids are in state.inc. set_handler writes op_id too. Scene particle slots also start at this address.
 ; Two axes of one position. load_pos returns pos_y in E and pos_x in D.
 ; clamp_pos_y keeps pos_y in 11h..BFh; clamp_pos_x keeps pos_x in 09h..B7h.
 ; Both windows are 0AEh units wide. pos_y is vertical and pos_x is horizontal.
@@ -51,7 +51,7 @@ edge_id:             equ 0xCA41
 ; run while it is 2, and the collapses while it is 6.
 stair_step:          equ 0xCA43
 ; 4F screen 05. pager_arm stores 1 and nothing clears it. While it is set,
-; screen_gate wipes the playfield, screen_bit blacks a pin, and the
+; screen_gate wipes the playfield, pin_in_dark blacks a pin, and the
 ; collapse opening is not stamped. equip_night skips all three, so the
 ; room and its holes show only with the goggles. dark_3f_00, dark_3f_10, dark_room_0c,
 ; and dark_4f_0e are the same flag for other screens.
@@ -65,8 +65,9 @@ dark_3f_10:          equ 0xCACA
 ; load_map stores the same split of the BD28h byte for this screen.
 idx0:                equ 0xCA4C
 idx1:                equ 0xCA4D
-; Set to 1 when a step snaps position or takes an edge. Nonzero skips the rest of that step.
-moved:               equ 0xCB0F
+; Snake made no way this frame: no arrow is held, or a wall, an edge or a door stopped him.
+; Nonzero skips the rest of the step. Guards and the bucket ask it whether he walks.
+stopped:             equ 0xCB0F
 ; Nonzero makes the step and handler paths return early.
 hold:                equ 0xCB16
 ; Which end of a span the body is measured from. 0 is fully in play.
@@ -77,15 +78,15 @@ expose_side:         equ 0xCB28
 ; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
 ; ply_box and snake_hide_part clip to it. swamp_tick counts it down to act_death.
 expose:              equ 0xCB29
-; Phase inside act_crouch. crouch_input indexes jt_a3de with it.
+; Phase inside act_crouch. crouch_tick indexes crouch_phases with it.
 ; 0 counts stoop_left down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
 ; dir sends it back to 1. begin_crouch stores 0. enter_crouch stores 2.
-; A blocked crawl probe makes hold_walk fall into hold_reset, which stores 0.
+; A blocked crawl probe makes crouch_crawl fall into crouch_again, which stores 0.
 crouch_phase:        equ 0xCB2E
 ; Nonzero while the crouch pose is up. begin_crouch stores 1. The bank 0E
-; path that sets player_state to act_crouch stores 1. hold_end, drop_crouched,
-; and drop_tick clear it. try_nudge then probes with the long group.
-; pin_xy, the door waits, predator_near, and weapon_veto_state all treat it as crouched.
+; path that sets player_state to act_crouch stores 1. crouch_end, slide_end,
+; and duct_land_tick clear it. try_nudge then probes with the long group.
+; pin_reach, the door waits, predator_near, and weapon_veto_state all treat it as crouched.
 crouched:            equ 0xCB31
 ; Three tile bytes. probe_group stores each open cell of the probe here,
 ; first sample at the last byte. step_blocked reads them. On Zanzibar rear
@@ -141,7 +142,7 @@ roadblock_slots:     equ 0xE100
 ; Sonar. sonar_rooms is the list. sonar_arm matches pager and screen and
 ; stores the origin. sonar_tick draws the square and catches the player.
 ; Nonzero while a ping is armed. A match increments it. The alarm, a
-; phase already set, and warp_room store 0.
+; phase already set, and slide_enter store 0.
 sonar_on:            equ 0xE230
 ; 0 grows the square and draws it. 1 wipes it. 2 is the pause.
 sonar_state:         equ 0xE231
@@ -200,7 +201,7 @@ gfx_id:              equ 0xCA76
 ; 0 warps to tower floor 1 screen 02. 4 sets pos_y to 2Fh.
 ; Any other value starts the truck ride (seq_id 6).
 belt_mode:           equ 0xCAA5
-; pos_y below this makes gap_low set expose_side while the belt pulls.
+; pos_y below this makes belt_hide set expose_side while the belt pulls.
 belt_cover:          equ 0xCAA6
 ; belt_pull stops when pos_y falls below this, then belt_mode runs.
 belt_stop:           equ 0xCAA7
@@ -304,7 +305,7 @@ codec_leave:         equ 0xD7B4
 codec_wait:          equ 0xD7B6
 ; Hamster room (gfx_id 39h). 0 until hamster_arm stores 1 on screen 1.
 ; hamster_lure increments it to 2 when the cheese ration draws them out.
-; both_trig refuses the crouch while it is set and story_hamsters_left is set.
+; crouch_keys refuses the crouch while it is set and story_hamsters_left is set.
 ; enter_pager_set clears it on leaving room 39h.
 hamster_phase:       equ 0xD43B
 ; Hamsters that have left off the bottom (hamster_run state 6). At 0Bh, all
@@ -386,7 +387,7 @@ equipped_item:       equ 0xCB21
 ; submachine gun selected, and clears any other id whose count is 0.
 equipped_weapon:     equ 0xCB20
 ; Nonzero is the suppressor. The handgun and the submachine gun then play
-; song 3Ah and skip phase_low. Clear plays sfx_shot and the shot is a noise.
+; song 3Ah and skip noise_make. Clear plays sfx_shot and the shot is a noise.
 ; The HUD copies its icon when this is set.
 suppressor:          equ 0xD634
 ; 32 slots of 16. One color byte per sprite line. sprite_attr follows.
@@ -415,7 +416,7 @@ draw_base:           equ 0xCA46
 ; Maximum health. Also the width of the 3-pixel bar at (10h, CBh).
 ; set_bars stores 20h here and in player_health. set_max_health stores rank*8+20h in both.
 player_health_max:   equ 0xCA52
-; Current health. A ration fills it to player_health_max. drop_bar subtracts 2.
+; Current health. A ration fills it to player_health_max. life_lose_2 subtracts 2.
 ; Staying 0 after call_heal_auto enters act_death. Painted in AAh; bit 0 is ignored.
 player_health:       equ 0xCA53
 ; Rank. bar_step increments it and adds 8 to player_health_max. set_max_health
@@ -457,7 +458,7 @@ dummy_trio:          equ 0xD42D
 noise_y:             equ 0xD41C
 noise_x:             equ 0xD41D
 ; Countdown to that store. The metal-grating step stores 4, and so
-; does any other surface except class 6. A blocked punch takes phase_low,
+; does any other surface except class 6. A blocked punch takes noise_make,
 ; which stores 4 here while phase is below 2. A roadblock stores 2.
 ; draw_map stores 0. noise_tick counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
@@ -517,7 +518,7 @@ cutscene_y:          equ 0xE1F3
 ram_slot:            equ 0xC386  ; slot id of the page 2 RAM that holds the disk work area and the radar pictures
 boot_slots:          equ 0xC388  ; primary slot register, as INIT found it
 sram_id:             equ 0xC38A  ; slot id of the SRAM cartridge, FFh with none
-save_medium:         equ 0xC38B  ; bit 0 a disk drive, bit 1 the SRAM cartridge. slot_bits. 0 leaves only the password
+save_medium:         equ 0xC38B  ; bit 0 a disk drive, bit 1 the SRAM cartridge. save_medium_find. 0 leaves only the password
 fcb_ptr:             equ 0xC390  ; the FCB of the slot being read or written
 disk_sp:             equ 0xC392  ; stack to restore when a disk or SRAM call fails
 disk_keyi:           equ 0xC394  ; H.KEYI opcode to restore after a disk call
@@ -759,18 +760,18 @@ naval_mines_gone:    equ 0xD4F8  ; 8 bytes, one per slot at D200h. actor_remove 
 step_add_y:          equ 0xCB06  ; word added to pos_y_frac by this step (load_step)
 step_add_x:          equ 0xCB08  ; the same for pos_x_frac
 pad_dir:             equ 0xCB0C  ; dir the pad asks for, 0 for none. Among several keys the newest wins (read_pad)
-last_dir:            equ 0xCB0D  ; dir before set_moved. hold_walk and check_hold compare it to see a turn
+last_dir:            equ 0xCB0D  ; dir before set_moved. crouch_crawl and turn_tick compare it to see a turn
 pad_held:            equ 0xCB10  ; the key pad_dir came from
 pad_held_before:     equ 0xCB11  ; the key held before that one, taken up again when the newer is let go
-turn_op_id:          equ 0xCB12  ; op_id kept while check_hold shows the turn
-pose_wait:           equ 0xCB18  ; frames left of the turn, and between the poses of the inch (step_alt)
+turn_op_id:          equ 0xCB12  ; op_id kept while turn_tick shows the turn
+pose_wait:           equ 0xCB18  ; frames left of the turn, and between the poses of the inch (inch_pose)
 stand_wait:          equ 0xCB1A  ; frames without a step until step_frame goes back to 1
 punch_left:          equ 0xCB1D  ; frames left of the punch
 stoop_left:          equ 0xCB1E  ; frames left of the tuck, of standing up, or of setting something down
-throw_y:             equ 0xCB22  ; where the grenade or the gas comes down (aim_held)
+throw_y:             equ 0xCB22  ; where the grenade or the gas comes down (throw_aim)
 throw_x:             equ 0xCB23
 plastic_timer:       equ 0xCB24  ; item7_option as it was when the plastic explosive was chosen: 0 SWITCH, 1 TIMER
-throw_left:          equ 0xCB25  ; frames left of the throw, handler 8
+throw_left:          equ 0xCB25  ; frames left of the throw, act_throw
 smoke_wait:          equ 0xCB26  ; the cigarettes: 80h frames of standing still, with a pose at 60h, 40h, 30h, 20h, and 10h
 smoke_pose:          equ 0xCB27  ; 0 none, 1 to 3
 crawl_range:         equ 0xCB2A  ; word: the pos_y range of the crawl span he is in
@@ -785,9 +786,9 @@ cold_on:             equ 0xCB39  ; Snake has caught the cold
 sneeze_wait:         equ 0xCB3A  ; word: frames of standing still to the next sneeze
 hurt_flash:          equ 0xCB3D  ; Snake flickers and takes no more damage
 hurt_flash_left:     equ 0xCB3E  ; frames left of it
-die_wait:            equ 0xCB40  ; handler 14h: Snake's life is gone, or kind_tank or kind_hamster touched him. Frames left of the step
+die_wait:            equ 0xCB40  ; act_dying: Snake's life is gone, or kind_tank or kind_hamster touched him. Frames left of the step
 die_step:            equ 0xCB41  ; 0 spins, 1 falls, 2 waits
-walk_over:           equ 0xCB42  ; ends handler 17h, the walk an actor's script leads
+walk_over:           equ 0xCB42  ; ends act_walk, the walk an actor's script leads
 flame_mode:          equ 0xCB44  ; the lighter: 0 off, 1 a flicker, 2 the long flame with equip_spray
 flame_phase:         equ 0xCB45  ; of the long flame: 0 grows, 1 holds, 2 shrinks
 flame_len:           equ 0xCB46  ; sprites long, up to 4
@@ -803,13 +804,13 @@ jolt_on:             equ 0xCB54  ; a hit by the kind 9 actor at bosses+020h: Sna
 ammo_endless:        equ 0xCB55  ; after scene 07h: shots are not counted. The helicopter's coming ends it
 jolt_left:           equ 0xCB56  ; frames left of jolt_on
 car_bound:           equ 0xCB57  ; c1_j: the elevator is there and Snake has no card 7 (rec_card7), so pos_y stops at 50h
-slide_screens:       equ 0xCB5A  ; heights of the screen left to fall (slide_be)
+slide_screens:       equ 0xCB5A  ; heights of the screen left to fall (slide_tick)
 natasha_face_tick:   equ 0xCB5B  ; scene 05h: every eighth tick. Moves portrait 09h
 throw_ready:         equ 0xCB5C  ; throw_y and throw_x are set and the shot has not been made
 call_ends_itself:    equ 0xCB5D  ; the call of scene 09h: no button is needed at the end
 call_end_wait:       equ 0xCB5E  ; frames until it closes
 elev_running:        equ 0xCB5F  ; the elevator is between floors
-plastic_placed:      equ 0xCB60  ; set down in this press. use_held shows the stoop
+plastic_placed:      equ 0xCB60  ; set down in this press. shoot_press shows the stoop
 mine_placed:         equ 0xCB61  ; the same for a mine
 pan_moved:           equ 0xCB62  ; the binoculars show another screen than Snake's
 death_wait_left:     equ 0xCB63  ; word: frames until death_wait goes on to the continue menu. The interrupt counts it
@@ -935,7 +936,7 @@ cast_name_line:      equ 0xD71D  ; person 7 has a second line, GREY FOX
 ; The rest of the D7xxh page: weapons, the cards bosses drop, and the codec.
 smg_wait:            equ 0xD750  ; frames until the submachine gun's next round
 smg_spray:           equ 0xD751  ; 0 to 7, the round's place in its fan (smg_fan)
-weapon_used:         equ 0xD752  ; try_held clears it. A shot, a throw or a placement stores 1, and that spends one
+weapon_used:         equ 0xD752  ; weapon_fire clears it. A shot, a throw or a placement stores 1, and that spends one
 camo_mat:            equ 0xD760  ; the mat on the ground, one 10h slot like plastics. Byte 0 is where it lies: 1 outside, 2 in_truck, 3 in_car, 4 gfx_id
 card2_drop:          equ 0xD770  ; a card a boss dropped, kept so it is still there on the way back: kind plus 80h (FFh for none), index, Y, X, and a byte nothing uses
 card8_drop:          equ 0xD775  ; the same for card 8

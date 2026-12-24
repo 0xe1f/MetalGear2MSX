@@ -8,7 +8,7 @@ weapon_handgun:      equ 001h        ; Beretta M92F. The shoot button is an edge
 weapon_smg:          equ 002h        ; Ingram M11. Holding the shoot button fires. pin_ammo adds 60h BCD at rec_smg even while byte 0 is 0, so the menu walker skips it.
 weapon_grenade:      equ 003h        ; M68
 weapon_empty4:       equ 004h        ; same caption as weapon_none
-weapon_stinger:      equ 005h        ; Stinger. pick_rec restores handler 7.
+weapon_stinger:      equ 005h        ; Stinger. state_pick restores act_stinger.
 weapon_remote:       equ 006h        ; M47 Dragon
 weapon_plastic:      equ 007h        ; Plastic explosive. Punch does not start.
 weapon_mine:         equ 008h        ; M78

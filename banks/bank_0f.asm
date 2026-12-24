@@ -1633,9 +1633,9 @@ door_target_read:
 	ld d,(ix+door.kind)
 	ld (ix+door.kind),000h
 	ld a,(player_state)
-	cp 002h
+	cp act_crouch
 	jr z,door_target_player
-	cp 00bh
+	cp act_span
 	ld a,d
 	ret nz
 door_target_player:

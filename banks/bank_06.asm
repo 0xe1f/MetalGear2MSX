@@ -217,9 +217,9 @@ floor_sound_tick:
 	ld a,c
 	ld (floor_sound),a
 ; One sound as each foot comes down (step_frame 0 and 2), unless he crouches or stands.
-; On all but the jungle the guards may hear it (phase_low_06).
+; On all but the jungle the guards may hear it (noise_make_06).
 floor_sound_step:
-	ld a,(moved)
+	ld a,(stopped)
 	or a
 	ret nz
 	ld a,(crouched)
@@ -242,7 +242,7 @@ floor_sound_foot:
 	ld a,(floor_sound)
 	cp 006h
 	ret z
-	jp phase_low_06
+	jp noise_make_06
 ; A196h. floor_sound is the surface class from loud_floor. Index 0 is the grating.
 ; Index 4 is the sand.
 floor_sound_play:
@@ -412,7 +412,7 @@ loud_floor_yes:
 ; 20h to 3Fh he falls into the grinder pit (player_state 10h) and dies.
 pusher_shove:
 	ld a,(player_state)
-	cp 010h
+	cp act_pit
 	ret z
 	ld a,(pusher_on)
 	or a
@@ -425,7 +425,7 @@ pusher_shove:
 	ret c
 	cp 040h
 	ld (pos_x),a
-	ld a,010h
+	ld a,act_pit
 	ld (player_state),a
 	ret
 ; A2CCh. Keeps Snake out of the bar. On its left it pushes him along, except on its way
@@ -996,7 +996,7 @@ read_pad:
 	or a
 	jr nz,read_pad_up_down
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	jr nz,read_pad_mask
 read_pad_up_down:
 	ld c,003h
@@ -1047,7 +1047,7 @@ read_pad_dir:
 pad_dir_tab:
 	defb 000h,001h,002h,000h,003h,000h,000h,000h
 	defb 004h,000h,000h,000h,000h,000h,000h,000h
-; A6B8h. moved is 1 while no way is held. Otherwise dir becomes pad_dir.
+; A6B8h. stopped is 1 while no way is held. Otherwise dir becomes pad_dir.
 set_moved:
 	ld a,(dir)
 	ld (last_dir),a
@@ -1065,7 +1065,7 @@ set_moved:
 	or a
 	jr nz,set_moved_up_down
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	jr nz,set_moved_mask
 set_moved_up_down:
 	ld b,003h
@@ -1074,11 +1074,11 @@ set_moved_mask:
 	and b
 	jr nz,set_moved_turn
 	inc a
-	ld (moved),a
+	ld (stopped),a
 	ret
 set_moved_turn:
 	xor a
-	ld (moved),a
+	ld (stopped),a
 	ld a,(pad_dir)
 	and a
 	ret z
@@ -1611,15 +1611,15 @@ menu_allowed_state:
 	or a
 	ret nz
 	ld a,(player_state)
-	cp 010h
+	cp act_pit
 	jr z,menu_allowed_no
-	cp 011h
+	cp act_slide
 	jr z,menu_allowed_no
-	cp 018h
+	cp act_lighter
 	jr z,menu_allowed_yes
 	cp act_enter
 	jr z,menu_allowed_yes
-	cp 013h
+	cp act_sink
 	jr nc,menu_allowed_no
 	ld a,(on_swamp)
 	or a
@@ -3842,7 +3842,7 @@ belt_list:
 	defb 032h,000h,06eh,09bh,05eh,082h,002h,063h,044h
 ; Tower rear screen 09. The box is the right side of the screen, at the
 ; back of that truck. Snap X is 90h. Mode 4 sets pos_y to 2Fh. The room 32
-; ride stores (40h, 90h), which is inside this box, and handler 0Ah then
+; ride stores (40h, 90h), which is inside this box, and act_box then
 ; returns on this screen, so the belt runs only for that landing scan.
 	defb 00ah,009h,034h,04fh,07eh,0a2h,004h,01fh,031h
 	defb 0ffh

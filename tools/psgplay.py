@@ -99,7 +99,7 @@ TRACKS: dict[int, str] = {
     0x7F: "tail",  # Following someone: the green beret through the forest, and Natasha in uniform on Zanzibar 4F
     0x80: "zanzibar_2f_b1",  # The area theme of Zanzibar 2F and B1 at first
     0x81: "bad_call",  # A call or a meeting that brings trouble: before Ultrabox, Night Sight, Grey Fox, and Pettrovich, and when Holly is caught
-    0x85: "slide_down",  # Snake slides down to a lower floor (warp_reset)
+    0x85: "slide_down",  # Snake slides down to a lower floor (slide_start)
     0x87: "long_ride_end",  # The long elevator ride ends
     0x89: "grey_fox",  # Grey Fox, after Metal Gear is destroyed
     0x8A: "long_ride",  # The long elevator ride down after Ultrabox, with card 7
@@ -138,7 +138,7 @@ SFX: dict[int, str] = {
     0x0A: "blocked",     # ahead_tail, a punch into a plain blocked cell
     0x0B: "notice",      # step_0 frame 4, then the mark if phase is 0
     0x0F: "knockout",    # guard_killed when the actor is removed
-    0x10: "pickup",      # pin_06a, do_6a, tail_41, kind_18, e0_60
+    0x10: "pickup",      # pin_sound, do_6a, tail_41, kind_18, e0_60
     0x11: "cursor",      # a menu cursor or the item-7 toggle moved
     0x13: "hit",         # step_10, hits counted down
     0x16: "door",        # elevator steps 3, 5, C, and a map door opening
@@ -155,7 +155,7 @@ SFX: dict[int, str] = {
     0x4D: "recover",      # heal_use (ration), bar_kind (rank up)
     0x1D: "mg_shot",      # open_slot while D800h is boss_metal_gear
     0x09: "punch",        # ahead_free (a punch into an open cell), fr_8b
-    0x12: "crouch",       # begin_crouch, the end of slide_be and slide_4c
+    0x12: "crouch",       # begin_crouch, the end of slide_tick and duct_fall_tick
     0x22: "select",       # menu_close for a chosen item, discards, holly_handgun_give
     0x2F: "truck_move",   # truck ride, before the shake
     0x30: "truck_stop",   # truck ride, when the shake ends
@@ -199,7 +199,7 @@ SFX: dict[int, str] = {
     0x2D: "key_tone_3",  # The tone of number keys 3, 6, and 9 on the radio (mix_b)
     0x31: "bucket",  # The bucket scrapes over the floor
     0x32: "tank",  # tank_run, the tank on Snake's cell
-    0x39: "click",  # The binoculars go to another screen (pan_go), and an empty gun (held_go)
+    0x39: "click",  # The binoculars go to another screen (look_go), and an empty gun (weapon_click)
     0x3B: "pigeon_flap",  # The pigeon flaps on Snake's screen
     0x3C: "step_hall_1",  # A step on a floor that sounds: floor_sound_play index 1, on Zanzibar 4F and the first screen of prison B1
     0x3D: "step_hall_4",  # The same on the fourth screen of prison B1: floor_sound_play index 2
@@ -225,7 +225,7 @@ SFX: dict[int, str] = {
     0x63: "step_hall_3",  # The same on the third screen of prison B1: floor_sound_play index 7
     0x64: "catch_fire",  # Metal Gear's blast sets Snake on fire, and later Big Boss catches fire
     0x65: "metal_gear_step",  # Metal Gear's steps in the fight
-    0x66: "water",  # The water under Snake got deeper or shallower (store_kind)
+    0x66: "water",  # The water under Snake got deeper or shallower (water_depth_set)
     0x68: "predator_cloak",  # Predator turns invisible, or back
     0x35: "pump",  # beside Holly's cell on Zanzibar B2, on entering room 26h by its middle screen
 }

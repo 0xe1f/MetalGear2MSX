@@ -4,7 +4,7 @@
 ; 6000h. Opens the save menu: SAVE and LOAD on the left. Step 1.
 save_menu_open:
 	call screen_off
-	call slot_bits
+	call save_medium_find
 	xor a
 	ld (menu_slot),a
 	ld (menu_medium),a
@@ -1147,7 +1147,7 @@ spawns_refill:
 ; 685Fh. The same without the phase test.
 spawns_refill_go:
 	ld a,(player_state)
-	cp 011h
+	cp act_slide
 	ret z
 	ld a,(pager_index)
 	cp 008h
@@ -1855,7 +1855,7 @@ radar_dots:
 	and a
 	ret nz
 	ld a,(player_state)
-	cp 011h
+	cp act_slide
 	ret z
 	ld a,(car_phase)
 	and a
@@ -2436,7 +2436,7 @@ corner_se:
 ; edge_id leaves it off. dot_clear copies 2 by 1 back from the other page.
 plot_snake:
 	ld a,(player_state)
-	cp 011h
+	cp act_slide
 	ret z
 	ld a,(in_truck)
 	and a
@@ -3453,7 +3453,7 @@ snake_put:
 	cp 004h
 	ret z
 	ld a,(player_state)
-	cp 004h
+	cp act_away
 	ret z
 	call dive_put
 	ld a,(tile_kind)
@@ -3488,7 +3488,7 @@ snake_puts:
 ; pattern table. A line of the pictures on page 3 is four sprites, half a line two.
 snake_shape:
 	ld a,(player_state)
-	cp 004h
+	cp act_away
 	ret z
 	call dive_shape
 	ld a,(tile_kind)
@@ -3817,7 +3817,7 @@ snake_shape_turn_armed:
 	jp snake_shape_line
 turn_lines_armed:
 	defb 0ddh, 0e0h, 0e3h, 0e6h
-; 7911h. 7. The same for crawling. check_hold does not turn him while he is down
+; 7911h. 7. The same for crawling. turn_tick does not turn him while he is down
 ; (crouched), so this is not seen.
 snake_put_crawl_turn:
 	call snake_sprites
@@ -3945,10 +3945,10 @@ smoke_ids:
 	dec a
 	add a,a
 	jp add_hl_a
-; 79E3h. 0Ah. The bucket, and his legs under it while he walks (moved clear).
+; 79E3h. 0Ah. The bucket, and his legs under it while he walks (stopped clear).
 snake_shape_bucket:
 	call bucket_shape
-	ld a,(moved)
+	ld a,(stopped)
 	or a
 	ret nz
 	jp bucket_legs
@@ -3956,7 +3956,7 @@ snake_shape_bucket:
 ; he stands still it is on the ground.
 snake_put_bucket:
 	call bucket_colors
-	ld a,(moved)
+	ld a,(stopped)
 	or a
 	jr nz,snake_put_bucket_down
 	ld hl,sprite_attr

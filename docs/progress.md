@@ -40,7 +40,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`MODULE bank_32_33`; `page_pair_32`): `slots_8000`, `slots_800c` (27 array words that bank 09 steps with `scene_talk_run` through `scene_talk`), `slots_8042`, the 3-byte-record arrays `list_XXXX`, the word tables `table_XXXX`, and the texts, decoded by class: box texts `text_XXXX` (the same grammar as pair `30`/`31`), the macro dictionary `word_XXXX` (`table_b3fa`), `list_blit` strings `str_XXXX` and `list_lmmm` lists `lmmm_XXXX`.
 - From `BE5Fh` the bytes are the same glyph lists as in bank `35h`, labelled `unrefd_XXXX` (and in pair `30`/`31` from `BEBEh`) since `text_put1` and `text_put2` read bank `35h`.
 
-- Named work RAM in that window: `pager_index`, `screen_id`, `player_state`, `op_id`, `pos_y`, `pos_x`, `pos_y_frac`, `pos_x_frac`, `dir`, `edge_id`, `idx0`, `idx1`, `lim0`, `lim1`, `moved`, `hold`, `crouch_phase`, `crouched`, `phase`, `aim_ang`, `vram_page`, `gfx_id`, `cell0`, `cell1`, `busy`, `song_due`, `area_song`, `area_music`, `anthem_phase`, `anthem_wait`, `anthem_run`, `anthem_done`, `anthem_hold`, `in_truck`, `tick`, `tile_kind`, `seq_id`, `input`, `input_edge`, `func`, `func_edge`, `equipped_item`, `equipped_weapon`, `player_health`, `player_health_max`, `rank`, `freq_frac`, `codec_leave`, `codec_slots`, `codec_slot`, `codec_hit`, `codec_script`, `codec_rec`, `radio_on`, `in_duct`, `hamster_phase`, `hamster_out`, `hamster_wait`, `hamster_back`, `bag_slot`, `player_oxygen`, `player_oxygen_max` (see `banks/ram.inc`).
+- Named work RAM in that window: `pager_index`, `screen_id`, `player_state`, `op_id`, `pos_y`, `pos_x`, `pos_y_frac`, `pos_x_frac`, `dir`, `edge_id`, `idx0`, `idx1`, `lim0`, `lim1`, `stopped`, `hold`, `crouch_phase`, `crouched`, `phase`, `aim_ang`, `vram_page`, `gfx_id`, `cell0`, `cell1`, `busy`, `song_due`, `area_song`, `area_music`, `anthem_phase`, `anthem_wait`, `anthem_run`, `anthem_done`, `anthem_hold`, `in_truck`, `tick`, `tile_kind`, `seq_id`, `input`, `input_edge`, `func`, `func_edge`, `equipped_item`, `equipped_weapon`, `player_health`, `player_health_max`, `rank`, `freq_frac`, `codec_leave`, `codec_slots`, `codec_slot`, `codec_hit`, `codec_script`, `codec_rec`, `radio_on`, `in_duct`, `hamster_phase`, `hamster_out`, `hamster_wait`, `hamster_back`, `bag_slot`, `player_oxygen`, `player_oxygen_max` (see `banks/ram.inc`).
 - `hmmv` issues VDP command `C0h`.
 - `lmmm` issues command `90h`.
 - `add_de_a` adds `A` to `DE`.
@@ -155,34 +155,34 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `draw_pins` saves each pin's `20h` by `10h` rectangle, then draws the pin.
 - `call_weapon_menu_open` pages bank `0A` and calls `0AED6h`, then returns through banks 1–3.
 - `load_step` stores one word from `step_words` at `step_add_y` (`CB06h`) or `step_add_x` (`CB08h`).
-- `edge_kind` dispatches `CA8Fh - 1` to the four edge handlers.
-- `probe_dir` steps `D` or `E` until a cell is free, and `snap_dir` aligns `pos_y` or `pos_x` to 8 pixels.
+- `drift_off_screen` dispatches `CA8Fh - 1` to the four edge handlers.
+- `nudge_by_dir` steps `D` or `E` until a cell is free, and `snap_dir` aligns `pos_y` or `pos_x` to 8 pixels.
 - `step_done` counts `gait_wait` (`CB15h`) down and reloads it from the table at `9888h`.
-- `scan_spans` walks span records and sets `player_state` to `0Bh` on a hit.
+- `scan_spans` walks span records and sets `player_state` to `act_span` on a hit.
 - `apply_tile` classifies the tile at `pos_y`/`pos_x` and either slides or loads a handler.
 - `sink_step` walks a 4-byte list and sets `player_state` to `13h` when `sink_hit` (`E25Eh`) bit 0 is set.
-- `find_slot` scans the four slots for `59h` `5Ah` at `4010h`.
+- `sram_find` scans the four slots for `59h` `5Ah` at `4010h`.
 - Boot copies `irq_status_src` to `C2A0h`, `irq_src` to `irq_ram`, and `sound_play_src` to `C340h`.
 - `dispatch_handler` selects one of 29 handlers from `player_state`.
-- `both_trig` returns carry when trigger B is held and trigger A rises.
-- `hold_end` sets handler 5.
-- Handler `0Bh` is `span_input`.
-- `warp_room` clears the actors at `CE00h` and sets handler `11h`.
-- `hold_walk` is the third hold step.
-- Handler `0Eh` is `pan_input`, which moves the cell from the direction bits.
-- Handler `14h` is `die_tick`.
-- `seq_end` stores `act_death_wait`.
-- `aim_held` stores a dir offset at `throw_y` (`CB22h`) and `throw_x` (`CB23h`).
-- `step_slots` walks the actors at `shots` (`CB80h`), `CC00h`, and `CC80h`.
+- `crouch_keys` returns carry when trigger B is held and trigger A rises.
+- `crouch_end` sets `act_stand_up`.
+- `act_span` is `span_tick`.
+- `slide_enter` clears the actors at `CE00h` and sets `act_slide`.
+- `crouch_crawl` is the third hold step.
+- `act_look` is `look_tick`, which moves the cell from the direction bits.
+- `act_dying` is `die_tick`.
+- `die_end` stores `act_death_wait`.
+- `throw_aim` stores a dir offset at `throw_y` (`CB22h`) and `throw_x` (`CB23h`).
+- `objects_walk` walks the actors at `shots` (`CB80h`), `CC00h`, and `CC80h`.
 - `shot_nose` returns an actor position, and kind 6 adds a `cell1` pair.
 - `bit_mask` addresses one bit in `story_flags` (`D7D0h`, ids in `banks/story.inc`), `pin_flags` (`D7F0h`), or `pins_taken` (`D8D8h`).
 - `explosion_sound` hits when both cells are within 1 of the explosion's.
 - `explosion_save_under` copies the `10h` square under an explosion onto the other page.
 - `explosions_walk` steps the eight explosions at `explosions` (`DF80h`).
-- `push_log` stores the position at `pos_log` (`E080h`) and shifts that log down by 3.
-- `pat_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
+- `pos_log_fill` stores the position at `pos_log` (`E080h`) and shifts that log down by 3.
+- `colors_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
 - `draw_follower_b` places the `follower_b` (`E248h`) pair.
-- `strip_follower_c` issues YMMM from the `follower_c` (`DFD8h`) record.
+- `shape_follower_c` issues YMMM from the `follower_c` (`DFD8h`) record.
 - `text_box_away` puts the text box at Y `1Ch` or `7Ch`, in the half of the screen where Snake is not, and keeps the ground under it.
 - `pop_box_grow` grows the box at `pop_box` (`E270h`) by 4 and copies each open edge.
 - `pop_box_shrink` counts those edges down and wipes a strip when a count hits 0.
@@ -192,17 +192,17 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `gas_room_match` compares `screen_id` when the record's high nibble is 0.
 - `gas_room_take` stores the record's low nibble and arms the alert.
 - `gas_room_tick` clears the pages or restarts it from `gfx_id`.
-- `walk_pins` steps the four pins at `pins` (`D7C0h`).
+- `pins_touch` steps the four pins at `pins` (`D7C0h`).
 - `cards_to_red`, `cards_to_blue`, and `cards_to_green` clear a 0Ch-byte block and may change `equipped_item`.
 - `item_count_add` adds a BCD byte to a 4-byte slot at `weapon_recs` (`D600h`).
 - `weapon_spend` drops the held id when that count is 0.
 - `box_open` saves a `60h` by `18h` rectangle and fills it with `99h`.
-- `show_4c` copies the block at (`4Ch`, `58h`) onto the other page.
+- `pause_box` copies the block at (`4Ch`, `58h`) onto the other page.
 - `stub_jp2` jumps to `C340h`.
 - The twenty-four stubs after it load `A` and jump there.
 - `bgm_spotted` clears `song_due` and loads `8Ch`.
 - `stub_jp3` is the next jump to `C340h`.
-- `show_4c` calls `snd_stash` and `hide_4c` calls `snd_unstash`.
+- `pause_box` calls `snd_stash` and `pause_box_off` calls `snd_unstash`.
 - The twenty-five stubs after `stub_jp3` load `A` and jump back to it.
 - Twelve of them are called or stored from the other banks.
 - `stub_jp4` is the fourth jump to `C340h`.
@@ -227,7 +227,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `CA00h` of 6 selects `mode_continue`.
 - `mode_ending` is `CA00h` of 7.
 - `attract_keys` is the return when that byte is below 3.
-- `live_frame` toggles `CAC0h` on F1 and calls `show_4c`.
+- `live_frame` toggles `CAC0h` on F1 and calls `pause_box`.
 - `text_box_close` stores 1 at `text_box_narrow` (`D8A8h`) and jumps to `text_box_restore`.
 - `arm_04` and `tick_04` run the `pop_box` (`E270h`) box and return through pair `04`.
 - `text_box_close_as` stores `A` at `text_box_narrow` (`D8A8h`) and runs `text_box_restore`.
@@ -295,8 +295,8 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Kinds `0Dh`–`0Fh` are `kind_unused_0d`–`0f`, a zero dispatch word.
 - D800 boss kinds are in that file too (`boss_heli`, `boss_metal_gear`, `boss_black_color`, `boss_running_man`, `boss_night_sight`, `boss_red_blaster`, `boss_predator`, `boss_pettrovich`, `boss_grey_fox`, `boss_big_boss`, `boss_ultrabox`).
 - The same number is a different actor on each table.
-- The handgun, the submachine gun, and the remote missile restore handler 1.
-- The stinger restores handler 7.
+- The handgun, the submachine gun, and the remote missile restore `act_armed`.
+- The stinger restores `act_stinger`.
 - No code bank has an `lXXXXh` or `sub_XXXXh` label left.
 - Local labels are rule-named (`<routine>_loop/_skip/_ret/_carry/_clear/_tab`), so they say how control flows and are not guesses about purpose; a better name per routine is still welcome.
 - Fake code was converted to data in banks `06`, `0B`, `0E`, `07`, and `3F` (`A000h`–`B7FFh` of bank `3F` is the picture data `prologue_load` reads through pair `3E`: raw 4bpp rows `prologue_belt_rows_tail` to `A2FFh`, then the packed stream `prologue_knife_packed`).
@@ -310,7 +310,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `beam` at `E280h` is the infrared-beam slot.
 - Every song stream bank is now labelled; the song ids are reached through `song_banks`, not a static pager.
 
-The conveyor belts are `belt_list` (bank `06`, `BDA4h`). `belt_scan` hits one and handler `0Ah` stores `act_belt`. `belt_pull` walks `pos_y` up to `belt_stop`. `belt_mode` 0 warps to tower floor 1 screen `02h`. Mode 4 sets `pos_y` to `2Fh`. Any other mode starts the truck ride (`seq_id` 6). Leaving room `32h` lands in the tower rear screen `09h` belt, which steps him off. Any other departure lands in the tower exterior screen `02h` belt, whose mode 0 continues into floor 1. Room `32h` is the departure, not where a ride ends.
+The conveyor belts are `belt_list` (bank `06`, `BDA4h`). `belt_scan` hits one and `act_box` stores `act_belt`. `belt_pull` walks `pos_y` up to `belt_stop`. `belt_mode` 0 warps to tower floor 1 screen `02h`. Mode 4 sets `pos_y` to `2Fh`. Any other mode starts the truck ride (`seq_id` 6). Leaving room `32h` lands in the tower rear screen `09h` belt, which steps him off. Any other departure lands in the tower exterior screen `02h` belt, whose mode 0 continues into floor 1. Room `32h` is the departure, not where a ride ends.
 
 The sonar is `sonar_arm` and `sonar_tick` in bank `0E`. `sonar_on` (`E230h`) is armed from `sonar_rooms`, seven screens. Tower rear screen `09h` is the open-road ping at (`50h`, `48h`), left of the truck. A ping draws square outlines and plays `sfx_sonar` (song `38h`). A catch plays song `8Eh` and enters `alert_tail`. The camouflage mat, the plastic explosive, and the mine are refused on the sonar box.
 
@@ -330,9 +330,9 @@ The roadblocks are `roadblock_lists` in bank `0A` (`BCFDh`), 16 slots at `roadbl
 
 Zanzibar 1F room `02h` (`gfx_id` `02h`, screen `00h`) plays the anthem. `arm_anthem` stores `012Ch` at `anthem_wait`. `anthem_tick` fades with `F4h` for `00B4h`, then `bgm_anthem` (song `82h`) starts and `anthem_hold` is set. `actors_draw` draws the soldiers from frame 0 of `list_a852` while that byte is set. The song ending clears it and `bgm_facility` (song `72h`) returns. The account is in `docs/game-notes.md`.
 
-The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `collapse_slots` (`E070h`) and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_inch_2`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
+The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `collapse_slots` (`E070h`) and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_hole`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
 
-Revisit: many names describe what a routine does, not what it is for in the game (`green_guard_go`, `cb32_cmp`, and similar names built from an operand, in every bank except 04–06, 09, 01–03 up to `90FFh`, 0C–0E and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
+Revisit: many names describe what a routine does, not what it is for in the game (`green_guard_go` and similar names built from an operand, in every bank except 04–06, 09, 01–03, 0C–0E and the named parts of 0A). Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 

@@ -520,7 +520,7 @@ pusher_step_next:
 ; A409h. Its noise, but not when Snake is dead or in player_state 14h.
 pusher_sound:
 	ld a,(player_state)
-	cp 014h
+	cp act_dying
 	ret z
 	cp act_death
 	ret nc
@@ -969,9 +969,9 @@ plastics_put_back_next:
 ; when he changes weapons.
 weapon_sprites:
 	ld a,(player_state)
-	cp 009h
+	cp act_bucket
 	ret z
-	cp 00ah
+	cp act_box
 	ret z
 	ld a,(mine_placed)
 	or a
@@ -1114,17 +1114,18 @@ thrown_colors:
 	ld a,c
 	ld bc,0000fh
 	jp fill_with
-; A7E3h. The sight where the grenade would land. Not in handlers 2, 5, 0Bh and 0Fh, not
+; A7E3h. The sight where the grenade would land. Not in act_crouch, act_stand_up,
+; act_span and act_car_in, not
 ; through the binoculars, not while an explosion or a shot is there, nor off the screen.
 throw_spot_draw:
 	ld a,(player_state)
-	cp 002h
+	cp act_crouch
 	ret z
-	cp 005h
+	cp act_stand_up
 	ret z
-	cp 00bh
+	cp act_span
 	ret z
-	cp 00fh
+	cp act_car_in
 	ret z
 	ld a,(equipped_item)
 	cp 002h
@@ -2178,9 +2179,9 @@ camo_mat_tick:
 	call camo_mat_class
 	ret nz
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	ret z
-	cp 002h
+	cp act_crouch
 	jr nz,camo_mat_tick_skip3
 	ld a,(cell0)
 	cp (ix+laid.cell0)
@@ -4188,25 +4189,25 @@ blit_91:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. snake_idle not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set wind_dir and smoke_pose of at least 2 draw the sprite.
+; BCD1h. act_stoop returns. equipped_item must be 1. act_dying or act_death and above hides the sprite. snake_idle not set returns. act_crouch and act_span blank four sprite bytes. Otherwise a set wind_dir and smoke_pose of at least 2 draw the sprite.
 smoke_draw:
 	ld a,(player_state)
-	cp 006h
+	cp act_stoop
 	ret z
 	ld a,(equipped_item)
 	dec a
 	ret nz
 	ld a,(player_state)
-	cp 014h
+	cp act_dying
 	jr z,hid_e0
 	cp act_death
 	jr nc,hid_e0
 	call snake_idle
 	ret nc
 	ld a,(player_state)
-	cp 002h
+	cp act_crouch
 	jr z,hid_4
-	cp 00bh
+	cp act_span
 	jr z,hid_4
 	ld a,(wind_dir)
 	or a
@@ -4228,7 +4229,7 @@ hid_e0:
 	ret
 hid_4:
 	ld a,(player_state)
-	cp 006h
+	cp act_stoop
 	ret z
 	ld hl,sprite_attr+010h
 	ld de,sprite_attr+011h
@@ -4239,7 +4240,7 @@ hid_4:
 	ret
 ; BD31h. Carry when Snake stands still and nothing he has shot or thrown is about.
 snake_idle:
-	ld a,(moved)
+	ld a,(stopped)
 	or a
 	ret z
 	ld hl,shots

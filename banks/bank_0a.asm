@@ -972,8 +972,8 @@ collapse_strip_go:
 ; The inner box is inset by 4 and is 24 pixels on each axis. The mouse
 ; at shots returns in D, and the fall does not run while it is inside.
 ; Prison B1 screen 05 stores 20h at bosses+020h+actor.state and leaves the slot open.
-; Any other zone stores act_inch_2. On the 1Ah/1Bh floor expose is 0,
-; so the next inch_2 goes straight to act_death_wait.
+; Any other zone stores act_hole. On the 1Ah/1Bh floor expose is 0,
+; so the next hole_tick goes straight to act_death_wait.
 collapse_fall:
 	ld bc,00418h
 	call in_box
@@ -984,7 +984,7 @@ collapse_fall:
 	ld a,(pager_index)
 	cp 013h
 	jr z,collapse_prison
-	ld a,act_inch_2
+	ld a,act_hole
 	ld (player_state),a
 	xor a
 	ld (op_id),a
@@ -3061,13 +3061,13 @@ jt_weapon_gfx:
 	defw grenade_sprites_load,mouse_sprites_load,lighter_sprites_load,weapon_gfx_none,weapon_gfx_none
 weapon_gfx_none:
 	ret
-; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, handler 0Bh or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, b3_arrival refuses 4 and up, in_truck refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with bosses+020h+actor.state 0Dh refuses 9.
+; B4B1h. Carry set refuses the weapon in menu_item. The first situation that matches decides: discard_mode refuses 9, act_span or in_car refuse 0Ah and 5, in_jungle refuses 7 to 9, b3_arrival refuses 4 and up, in_truck refuses 5, tile_kind or on_swamp refuse 3, 5 and 7 up, gfx_id 39h refuses 5, and pager 13h screen 5 with bosses+020h+actor.state 0Dh refuses 9.
 weapon_veto:
 	ld a,(discard_mode)
 	or a
 	jr nz,veto_9
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	jr z,veto_a_5
 	ld a,(in_jungle)
 	or a
@@ -3168,7 +3168,7 @@ weapon_veto_state:
 	ld a,(player_state)
 	cp act_crouch
 	jr z,state_veto_5
-	cp 00bh
+	cp act_span
 	jr z,state_veto_5
 	ld a,(op_id)
 	cp 004h
@@ -3211,13 +3211,13 @@ equip_confirm:
 	call nz,shot_sprites_load_0a
 	ld a,(equipped_item)
 	jp menu_close
-; B5C8h. Returns when player_state is 0Bh. Otherwise jumps to load_by_id.
+; B5C8h. Returns when player_state is act_span. Otherwise jumps to state_restore.
 load_handler:
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	ret z
-	jp load_by_id
-; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, handler 0Bh, in_duct, in_car, in_truck, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
+	jp state_restore
+; B5D1h. Carry set refuses menu_item. Item 9 is allowed only on pager 0Dh screen 5, and item 0Dh goes to veto_0d. For the rest the situation (gfx_id 39h, discard_mode, act_span, in_duct, in_car, in_truck, in_jungle, tile_kind, on_swamp, pager) picks the refuse_* label whose chain of refused ids applies.
 equip_veto:
 	ld a,(menu_item)
 	cp 009h
@@ -3236,7 +3236,7 @@ equip_veto_free:
 	or a
 	jp nz,refuse_1_c_2_a_b
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	jr z,refuse_2_1_a_b
 	ld a,(in_duct)
 	or a
@@ -4403,14 +4403,14 @@ roadblock_p0a:
 	defb 001h,018h,090h,002h,007h,028h,004h,004h,000h,004h	; vertical, X 90h
 	defb 0ffh
 ; BE6Dh. Draws the white lines on the current screen. Returns when
-; car_phase is set or player_state is act_inch_2. The tower stairs
+; car_phase is set or player_state is act_hole. The tower stairs
 ; draw only while stair_step is 2. Walks the 16 slots.
 roadblock_show:
 	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(player_state)
-	cp act_inch_2
+	cp act_hole
 	ret z
 	ld a,(pager_index)
 	cp zone_tower_stairs

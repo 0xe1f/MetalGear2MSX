@@ -48,7 +48,7 @@ h_stke:
 	ld (ram_slot),a
 	ld a,(boot_slots)
 	call WSLREG             ; restore slot register
-	call find_slot
+	call sram_find
 	ld a,(H_PHYD)
 	cp 0c9h
 	call nz,disk_stash

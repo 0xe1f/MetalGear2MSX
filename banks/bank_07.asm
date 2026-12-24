@@ -10,7 +10,7 @@ car_state_clear:
 ; The punch there hits call_recs record 0 and sets elev_slot 2. That car's
 ; floor walks 3, 2, 1. Step 2 waits 20h once the floor matches elev_floor.
 ; Step 3 opens the doors and step 4 holds them. Walking in skips step 5.
-; enter_car then sets in_car, and handler 0Fh walks pos_y from 50h to 78h.
+; enter_car then sets in_car, and act_car_in walks pos_y from 50h to 78h.
 car_run:
 	call gate_c2
 	ld a,(elev_step)
@@ -568,7 +568,7 @@ no_bd:
 	inc (hl)
 	ret
 ; A40Dh. Enter the car. Sets in_car and car_phase, draws the interior,
-; then stores pos_y 50h, pos_x 60h, dir 2, and handler 0Fh.
+; then stores pos_y 50h, pos_x 60h, dir 2, and act_car_in.
 enter_car:
 	xor a
 	ld (gas_cloud_on),a
@@ -598,7 +598,7 @@ enter_car:
 	ld (pos_y),a
 	ld a,060h
 	ld (pos_x),a
-	ld a,00fh
+	ld a,act_car_in
 	ld (player_state),a
 	ld a,(crouched)
 	or a
@@ -691,10 +691,10 @@ car_door_draw_go:
 	cp 001h
 	call z,draw_button_on
 	jp slide_door
-; A50Ah. player_state of 3 and dir of 1 walks the FFh-ended list.
+; A50Ah. player_state of act_punch and dir of 1 walks the FFh-ended list.
 scan_ff:
 	ld a,(player_state)
-	cp 003h
+	cp act_punch
 	ret nz
 	ld a,(dir)
 	dec a
@@ -869,7 +869,7 @@ arm_panel:
 	xor a
 	ld (elev_dir),a
 	ld a,(player_state)
-	cp 003h
+	cp act_punch
 	ret nz
 	ld a,(dir)
 	dec a
@@ -2267,9 +2267,9 @@ mines_touch_loop:
 	call box_hit
 	jr nc,mines_touch_next
 	ld a,(player_state)
-	cp 002h
+	cp act_crouch
 	jr z,mine_pick_up
-	cp 00bh
+	cp act_span
 	jr z,mine_pick_up
 	call mine_goes_off
 mines_touch_next:
@@ -2523,9 +2523,9 @@ camo_mat_pick_go:
 	call lim_c0
 	ret nz
 	ld a,(player_state)
-	cp 00bh
+	cp act_span
 	ret z
-	cp 002h
+	cp act_crouch
 	jr nz,not_02
 	ld a,(dir)
 	cp 003h
@@ -2753,14 +2753,14 @@ hurt:
 	pop de
 	pop hl
 	jp sfx_hurt
-; B3A5h. Nothing while he still flashes from the last hit, or in handler 14h. At 0 a
+; B3A5h. Nothing while he still flashes from the last hit, or in act_dying. At 0 a
 ; ration heals him, or he dies.
 hurt_take:
 	ld a,(hurt_flash)
 	or a
 	ret nz
 	ld a,(player_state)
-	cp 014h
+	cp act_dying
 	ret z
 	ld a,(armor_helps)
 	or a

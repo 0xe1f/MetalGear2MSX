@@ -225,8 +225,8 @@ runs beside them.
 
 - `CA02h`: `attract_keys` stores `40h` when a button starts the game, and END on
   the continue menu and the end of the ending clear bit 6. Nothing reads it.
-- `CA58h`: `idle_input` and `fn23` return when it is set. The only stores,
-  in `arm_idle`, `init_play`, and `play_ram_clear`, are 0, so neither ever does.
+- `CA58h`: `stand_tick` and `fn23` return when it is set. The only stores,
+  in `stand_reset`, `init_play`, and `play_ram_clear`, are 0, so neither ever does.
 - `CAB4h`: `arm_b4` stores 1.
 - `CABFh`: `set_bf` stores 1 and has no caller. `tap_code_tick` clears the byte with
   `tap_code_on`.
@@ -247,7 +247,7 @@ runs beside them.
 - `D439h`: `paint_box` stores a position there. It has no caller and nothing
   reads the word.
 
-`box_input` also tests `pickup_box_more` for 2, and only 0 and 1 are stored.
+`pickup_box_tick` also tests `pickup_box_more` for 2, and only 0 and 1 are stored.
 
 ## A test in equip_spend that never does anything
 
@@ -339,7 +339,7 @@ there would vanish and take points off a sprite color. This was not seen happeni
 ## The turn while crawling
 
 `snake_puts` and `snake_shapes` (bank `0C`) have a picture 7: the short turn between two directions
-while Snake crawls, like 5 and 6 for walking. `check_hold` makes that number from `player_state` 2
+while Snake crawls, like 5 and 6 for walking. `turn_tick` makes that number from `player_state` 2
 plus 5, but it returns first when `crouched` is set, and Snake cannot crawl without it. No other way
 to picture 7 was found. Forced in the emulator it comes out as two loose pieces, one above the other.
 
@@ -355,7 +355,7 @@ variants of a routine the game does use.
   `grid_hmmm2_0_c0`).
 - Banks 01–03: the sound stubs `bgm_empty_8f`, `bgm_unused_6b`, `bgm_unused_6e`, `bgm_empty_75`,
   `snd_fade_f8`, `snd_fade_sfx`, `sfx_empty_5f`, and `bgm_empty_95`, plus `flip_follower_a`,
-  `flip_follower_b`, `try_nudge_alt`, `probe_e4`, `map_fill_70`, `actor_neighbor`, and
+  `flip_follower_b`, `try_nudge_alt`, `nudge_y_4`, `map_fill_70`, `actor_neighbor`, and
   `clear_this_page`.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.

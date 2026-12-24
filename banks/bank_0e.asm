@@ -1961,9 +1961,9 @@ restart_big_boss:
 ; in a place where the alert never ends by itself. The anthem is called off.
 raise_alert:
 	ld a,(player_state)
-	cp 014h
+	cp act_dying
 	ret z
-	sub 01bh
+	sub act_death
 	ret nc
 	call bank_04_05.send_soon
 	call sent_slots_clear
@@ -1985,9 +1985,9 @@ raise_alert_way:
 	jp z,mask_z3f_2_alert
 raise_alert_song:
 	ld a,(player_state)
-	cp 014h
+	cp act_dying
 	ret z
-	sub 01bh
+	sub act_death
 	ret nc
 	ld a,(ix+actor.kind)
 	cp kind_camera

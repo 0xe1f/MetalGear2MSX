@@ -1784,7 +1784,7 @@ room_crawl_spans:
 	defb 031h,000h,000h,07fh,0b9h,04fh,006h
 	defb 031h,000h,000h,07fh,0b9h,06fh,006h
 	defb 0ffh
-; BE92h. in_rect walks these 6-byte records: pager, screen, the pos_y range, and the pos_x range. No crawl starts inside one.
+; BE92h. in_no_crawl_rect walks these 6-byte records: pager, screen, the pos_y range, and the pos_x range. No crawl starts inside one.
 no_crawl_rects:
 	defb 001h,005h,027h,05ah,030h,070h
 	defb 001h,006h,060h,07ah,000h,0a0h

@@ -193,7 +193,7 @@ gfx_a2a6:
 ; B 3: up 16, down 8, left 17, right 16.
 ; B 4: up 24, down 16, left 25, right 24.
 ; B 5: up 32, down 24. B 6: up 40, down 32. Those two are up and down only.
-; B 7 is the align probe hold_probe calls last.
+; B 7 is the align probe crouch_probe calls last.
 probe_groups_a30a:
 	defw probe_group_a31a
 	defw probe_group_a332
@@ -2923,7 +2923,7 @@ mines_prison_28:
 	defb 040h,030h,040h,040h,040h,050h,040h,060h,040h,070h,040h,080h,094h,030h,094h,040h
 	defb 094h,050h,094h,060h,094h,070h,094h,080h,050h,02ch,060h,02ch,070h,02ch,080h,02ch
 	defb 050h,08ch,060h,08ch,070h,08ch,080h,08ch,0ffh
-; BF10h. 3-byte records: pager, screen, player_state. edge_list clears expose for a match at the low pos_y edge.
+; BF10h. 3-byte records: pager, screen, player_state. expose_by_list clears expose for a match at the low pos_y edge.
 expose_list_low:
 	defb 000h,00ah,002h
 	defb 000h,00ch,002h
