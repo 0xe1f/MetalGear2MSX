@@ -3111,18 +3111,18 @@ anim_ph:
 	jr z,ph_rec
 	dec a
 	jr z,ph_rec
-	ld a,(ix+019h)
+	ld a,(ix+guard.speed)
 	ld b,a
 	cp 003h
 	jr c,idx_10
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 003h
 	jr z,use_b
 	xor a
-	ld (ix+006h),a
-	ld (ix+007h),a
-	ld (ix+008h),a
-	ld (ix+009h),a
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+actor.dpos0),a
+	ld (ix+actor.dpos_x_frac),a
+	ld (ix+actor.dpos1),a
 	ld a,(pager_index)
 	cp 00ch
 	ld c,001h
@@ -3143,11 +3143,11 @@ ph_rec:
 st_2c:
 	ld a,c
 	add a,a
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	ret
 ; B5E2h. frame selects a byte. One past that byte, wrapping at 0Ch, selects the byte stored back to frame.
 cyc_0d:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	ld hl,frame_step_tab
 	call lookup_byte
 	inc a
@@ -3157,35 +3157,35 @@ cyc_0d:
 cyc_w:
 	ld hl,step_frame_tab
 	call lookup_byte
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	ret
 ; B5FBh. state of 8 or 9 returns. Otherwise the state is saved, state becomes 8, wait becomes 3Ch, and move is cleared.
 snap_8:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	ld c,a
 	sub 008h
 	cp 002h
 	ret c
-	ld (ix+020h),c
-	ld (ix+001h),008h
+	ld (ix+actor.kept_state),c
+	ld (ix+actor.state),008h
 	ld a,03ch
-	ld (ix+01ch),a
-	ld a,(ix+00ch)
-	ld (ix+022h),a
-	ld a,(ix+00dh)
+	ld (ix+actor.wait),a
+	ld a,(ix+actor.move)
+	ld (ix+actor.kept_move),a
+	ld a,(ix+actor.frame)
 	and 007h
-	ld (ix+015h),a
-	ld (ix+00dh),a
-	ld (ix+00ch),000h
+	ld (ix+guard.kept_frame),a
+	ld (ix+actor.frame),a
+	ld (ix+actor.move),000h
 	ret
 ; B626h. Counts wait down. Kind 0Bh returns. The low bits of wait change frame. At 0, phase of 2 or more jumps to 08EF2h. Below that, timer becomes 48h and state increments.
 tick_w:
-	dec (ix+01ch)
+	dec (ix+actor.wait)
 	jr z,hold_done
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 00bh
 	ret z
-	ld a,(ix+01ch)
+	ld a,(ix+actor.wait)
 	rra
 	ld b,000h
 	jr nc,bit_f
@@ -3194,18 +3194,18 @@ tick_w:
 	jr c,bit_f
 	inc b
 bit_f:
-	ld a,(ix+015h)
+	ld a,(ix+guard.kept_frame)
 	and 006h
 	add a,b
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	or 001h
 	ret
 hold_done:
 	ld a,(phase)
 	cp 002h
 	jp nc,bank_04_05.kept_ld
-	ld (ix+00eh),048h
-	inc (ix+001h)
+	ld (ix+actor.timer),048h
+	inc (ix+actor.state)
 	ret
 anim_recs:
 	defb 080h,0feh,000h,000h,080h,001h,000h,000h,000h,000h,080h,0feh,000h,000h,080h,001h

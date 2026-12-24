@@ -71,10 +71,134 @@ field_2a    BYTE
 field_2b    BYTE
 field_2c    BYTE
 field_2d    BYTE
-field_2e    BYTE
-field_2f    BYTE
-field_30    BYTE
-field_31    BYTE
+; Which of actor_flags its sprite pairs hold, 1-based, 0 for none (claim_2e).
+sprite_slots BLOCK 12h
+    ENDS
+
+; The bytes of an actor that depend on its kind. Each struct below lies over actor and
+; names only those. A boss uses the same bytes its own way, and those are still
+; actor.field_xx.
+
+; Guards, and the walkers that share their routes: beret, child and tank.
+    STRUCT guard
+skip_00     BLOCK 0Fh
+route_pos   BYTE     ; place in the route list
+skip_10     BLOCK 01h
+route       BYTE     ; which list, from the spawn record
+goal_cell0  BYTE     ; where this leg ends: the screen,
+goal_cell1  BYTE
+goal        BYTE     ; and the Y or X on it
+kept_frame  BYTE     ; the frame to go back to while he looks about
+route_move  BYTE     ; move from before an alert, and while he shoots
+route_frame BYTE     ; frame from before an alert
+pace        BYTE     ; frames until the next walk picture
+speed       BYTE     ; 0 to 2 pick from anim_recs. The green beret has 0, 4 and 5
+pause       BYTE     ; 1: he looks about at the end of this leg
+place       BYTE     ; 0 on the map, 1 in a room, 2 by the trucks and in other small places
+skip_1c     BLOCK 01h
+heading     BYTE     ; 0 up, 1 down, 2 left, 3 right
+kept_dir    BYTE     ; the way he went before a noise
+shake       BYTE     ; frames he shakes after a hit
+skip_20     BLOCK 06h
+look1_y     BYTE     ; the two points he walks to after a noise
+look1_x     BYTE
+look2_y     BYTE
+look2_x     BYTE
+blocked     BYTE     ; steps with a wall ahead
+skip_2b     BLOCK 02h
+bag_trip    BYTE     ; the guard with the trash bag counts his stops: at one he fetches a bag, at the next he puts it down
+    ENDS
+
+; A guard an alert sent. He roams instead of walking a route.
+    STRUCT hunter
+skip_00     BLOCK 0Fh
+turns       BYTE     ; every fourth one he stands still
+    ENDS
+
+; The green beret Snake follows.
+    STRUCT beret
+skip_00     BLOCK 2Bh
+stop_line   BYTE     ; 0, or the line beret_stop_check ends this leg at
+no_look     BYTE     ; 0: he looks back at the end of this leg
+    ENDS
+
+; A child. talk_wait is the pigeon's too.
+    STRUCT child
+skip_00     BLOCK 21h
+talk_wait   BYTE     ; frames until touching speaks to it again
+    ENDS
+
+; The man in the sauna.
+    STRUCT sauna
+skip_00     BLOCK 0Fh
+look_step   BYTE     ; place in blink_frames
+    ENDS
+
+; A guard asleep.
+    STRUCT sleeper
+skip_00     BLOCK 0Fh
+tosses      BYTE     ; times he turns before he lies still
+    ENDS
+
+; The tank.
+    STRUCT tank
+skip_00     BLOCK 20h
+leg_sound   BYTE     ; 1: song 55h at the end of this leg
+    ENDS
+
+; A hamster.
+    STRUCT hamster
+skip_00     BLOCK 20h
+home_y      BYTE     ; corner of the 20h by 28h box it stays in
+home_x      BYTE
+    ENDS
+
+; The pigeon in slot 0 and its shadow in slot 1. Both fly the same circle, the shadow
+; 20h lower and 10h to the right.
+    STRUCT pigeon
+skip_00     BLOCK 0Eh
+angle       BYTE     ; within the quarter, 0 to 3Fh
+quarter     BYTE     ; of the circle
+skip_10     BLOCK 02h
+centre_y    BYTE     ; centre of the circle
+centre_x    BYTE
+skip_14     BLOCK 04h
+field_18    BYTE
+skip_19     BLOCK 04h
+heading     BYTE     ; on the ground
+skip_1e     BLOCK 03h
+talk_wait   BYTE
+corner      BYTE     ; which of the four screens, for pigeon_centres
+wait        BYTE
+off_y_frac  BYTE     ; from the circle, in the air. The bird has 0 up there and
+off_y       BYTE     ; the offset of its shadow on the ground
+off_x_frac  BYTE
+off_x       BYTE
+steps       BYTE     ; until it turns, on the ground
+passes      BYTE     ; frames at the middle of a quarter until it lands, from 2 to 5
+    ENDS
+
+; A camera. One end of its track is near, the other far.
+    STRUCT camera
+skip_00     BLOCK 0Fh
+leg         BYTE
+skip_10     BLOCK 01h
+track       BYTE     ; from the spawn record
+skip_12     BLOCK 04h
+route_move  BYTE     ; move and frame from before an alert
+route_frame BYTE
+skip_18     BLOCK 01h
+sideways    BYTE     ; 1: along X
+skip_1a     BLOCK 06h
+near_y      BYTE
+near_x      BYTE
+near_cell0  BYTE
+near_cell1  BYTE
+far_y       BYTE
+far_x       BYTE
+far_cell0   BYTE
+far_cell1   BYTE
+kept_state  BYTE     ; state from before an alert
     ENDS
 
 ; DF80h, 8 slots of 8. flags = 0 means empty (bit 7 is masked off for that test).

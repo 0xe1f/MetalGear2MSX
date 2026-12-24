@@ -253,7 +253,7 @@ anthem_phase:        equ 0xCAF6
 anthem_wait:         equ 0xCAF7
 ; Set while song 82h or 88h is the song the driver started. Other songs
 ; clear it, and chan_end clears it when that song's PSG A ends. set_stub,
-; door_up_close, arm_0b, to_phase1, and arm_f4 return while it is set, so
+; door_up_close, sauna_man_tick, to_phase1, and arm_f4 return while it is set, so
 ; the area theme and those spawns wait.
 anthem_run:          equ 0xC697
 ; chan_end sets this when song 82h or 88h ends on PSG A. stub_gate clears
@@ -549,9 +549,13 @@ landing_wait:        equ 0xCB49
 drawn_weapon:        equ 0xCB52  ; the weapon the pose shows, 0 for the handgun, lighter, or none
 shots:               equ 0xCB80  ; 6 slots of 10h, what Snake fired or threw
 plastics:            equ 0xCC00  ; 8 slots of 10h, the plastic explosives in place
-mines:               equ 0xCC80  ; 16 slots of 8, the land mines
-actors:              equ 0xCE00  ; 18h slots of 40h, the guards and people
-beam_actors:         equ 0xD300  ; 4 slots of 40h that spawn_go fills: the guards an alert sends
+mines:               equ 0xCC80  ; 30h slots of 8, the land mines. The first 10h are the ones Snake lays
+mines_placed:        equ 0xCD00  ; the other 20h, already lying in the open (cc_fill)
+actors:              equ 0xCE00  ; 18h slots of 40h, struct actor: the guards, people and animals
+rows_buf:          equ 0xD000  ; unpack_rows unpacks a picture here, over the actors
+naval_mines:         equ 0xD200  ; the actors from slot 10h, 8 of them, on Zanzibar B2
+beam_actors:         equ 0xD300  ; the last 4 actors. spawn_go fills them: the guards an alert sends
+sauna_man:           equ 0xD340  ; the second of those, in the sauna
 actor_flags:         equ 0xD400  ; 16h bytes, one per sprite pair slot from sprite_attr+28h: 1 while an actor or a shot holds it
 enemy_shots:         equ 0xD460  ; 6 slots of 10h
 doors:               equ 0xD500  ; 8 slots, struct door, in the order of the screen's door list
@@ -610,7 +614,7 @@ aim_dy_neg:          equ 0xCA5A  ; delta_xy: the target is up
 aim_dx_neg:          equ 0xCA5B  ; delta_xy: the target is left
 aim_slope_byte:      equ 0xCA5C  ; delta_xy: the aim_slope byte before the signs are applied
 aim_speed:           equ 0xCA5E  ; spread: what mul8 scales by
-desert_guard_room:   equ 0xCA67  ; 1 on Zanzibar 4F screen 09h, where arm_0b keeps sending kind_guard_desert. drop_13 clears it when one falls during an alert. While set the sprites go out in reverse order
+sauna_man_room:   equ 0xCA67  ; 1 in the sauna, Zanzibar 4F screen 09h, until the nude man has got away or fallen in an alert. No guards come before that. While set the sprites go out in reverse order
 home_cell0:          equ 0xCA70  ; cell0 of Snake himself while the binoculars look elsewhere
 home_cell1:          equ 0xCA71
 tile_set_shift:      equ 0xCA75  ; tile_src: bit 7-n set takes tile set n from 20h lines higher
@@ -689,8 +693,8 @@ guards_here:         equ 0xD416  ; guards after Snake on this screen: walk_ce co
 spawn_delay:         equ 0xD417  ; frames before the first guard comes in on a new screen
 entry_pos:           equ 0xD418  ; Y, X where Snake came onto this map screen. The guards after him come in there
 entry_dir:           equ 0xD41E  ; dir he came in by. edge_seek_cell puts the edge it picked here
-desert_guard_wait:   equ 0xD420  ; frames to the next kind_guard_desert (arm_0b)
-desert_guard_tick:   equ 0xD422  ; counts frames for his bob (k_0b)
+sauna_man_wait:   equ 0xD420  ; frames to the next visit of the nude man (sauna_man_tick)
+sauna_dot_tick:   equ 0xD422  ; counts frames for the swing of his black dot (dot_sprite)
 actors_armed:        equ 0xD424  ; records of the screen's spawn list now in actors
 alert_losses:        equ 0xD425  ; guards lost in this alert. phase_up ends the alert when it reaches alert_quota
 alert_guards:        equ 0xD426  ; guards this alert has used. One who only leaves the screen is given back (guard_left)
@@ -708,7 +712,7 @@ touch_talk_actor:    equ 0xD435  ; word, that actor
 alt_guard_sprites:   equ 0xD437  ; gfx 01h was loaded with unpack_cell's patterns: kind_guard takes list_tab_ba2f, and gas_cloud_hit_actors skips the actors
 shot_offset:         equ 0xD43C  ; word, X and Y from the actor to the muzzle, X in the high byte
 spawn_tick:          equ 0xD43E  ; spaces the guards sent in. FFh sends the first at once
-pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 ration out. c0_init clears it
+pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 ration out. pigeon_start clears it
 came_by_door:        equ 0xD440  ; how this screen was entered: 0 over an edge, 1 by a door, a truck, or a rebuild. Picks entry_pos or room_entry_pos
 natasha_away:        equ 0xD441  ; kind_guard_4f02 has gone through her door: not drawn, no dot, and the door of kind 0Ch opens
 spawn_blocked:       equ 0xD444  ; no edge had room for a guard
@@ -720,7 +724,7 @@ mouse_noticed:       equ 0xD44F  ; the Jerry 2: 1 a guard has seen it, 2 one is 
 ray_to_mouse:        equ 0xD450  ; ray_hit's target: 0 Snake, 1 the mouse at shots
 truck_guards_left:   equ 0xD451  ; guards still to come out of the truck after Snake. back_pos stores guards_here
 truck_exit_pos:      equ 0xD452  ; word, where they come out
-desert_guard_arm:    equ 0xD454  ; frames from the wait's end until arm_0b places him
+sauna_man_due:    equ 0xD454  ; frames from the door opening until he comes in
 elev_shut:           equ 0xD456  ; the elevator on this screen has closed, so no guard comes from the entry
 mark_box_rec:        equ 0xD458  ; the box over an actor or a figure: type, wait, Y, X, cell0, cell1. Bit 6 of the type is set once it is drawn
 metal_gear_shots:    equ 0xD4C0  ; 2 slots of 10h, what scroll_obj_place fires in the Metal Gear fight

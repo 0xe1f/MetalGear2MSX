@@ -1074,11 +1074,10 @@ load_mines:
 	pop af
 	push af
 	jp page_a000
-; 67F0h. Clears the 30h mine slots at CC80h. When gfx_id is 0, pager 0Ah
-; copies pos_list_bec5 into CD00h and pos_list_beda into CD50h. Byte 0
-; is 1, the same value make_80 stores for an outdoor mine. Every bec5
-; record is cell (1,6) and every beda record is cell (1,7): screens 00h
-; and 01h. The copy plays no song.
+; 67F0h. Clears all mines. In the open the ones already lying there are put in
+; mines_placed: zone 07, zone 12h until its boss is beaten, and zone 0Ah, whose second
+; screen starts at slot 0Ah of them. In zone 07 the second list goes over the first four
+; mines of the first (docs/UNUSED.md).
 cc_fill:
 	ld hl,mines
 	ld bc,0017fh
@@ -1112,11 +1111,12 @@ nz_0a:
 	call rec_cd
 	ld bc,00107h
 	ld hl,bank_38.pos_list_beda
-	ld de,0cd50h
+	ld de,mines_placed+050h
 	jr rec_n
-; 683Dh. Copies records from HL into DE until FFh. B and C are stored in each record.
+; 683Dh. Fills slots from the Y and X pairs at HL until FFh. B and C are cell0 and
+; cell1. Kind 1 lies in the open.
 rec_cd:
-	ld de,0cd00h
+	ld de,mines_placed
 rec_n:
 	ld a,(hl)
 	inc a
@@ -1262,10 +1262,10 @@ rec_ce:
 	ld a,(phase)
 	and a
 	jr z,next_ix
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	jr z,next_ix
-	set 7,(ix+000h)
+	set 7,(ix+actor.kind)
 next_ix:
 	ld bc,00040h
 	add ix,bc
@@ -1273,7 +1273,7 @@ next_ix:
 ; 6930h. kind_guard_4f02 is Natasha in uniform. She is on 4F only from the call where
 ; Pettrovich mentions Marv's languages (story_told_marv_czech) until she dies.
 drop_8:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 008h
 	ret nz
 	ld a,(story_flags+(story_told_marv_czech>>3))
@@ -1283,15 +1283,16 @@ drop_8:
 	and 080h>>(story_natasha_dead&7)
 	ret z
 clr_k:
-	ld (ix+000h),000h
+	ld (ix+actor.kind),000h
 	ret
-; 6948h. Fills the actor at IX from the five bytes at HL. Kind 0Ch sets the frame from the pager.
-; 6943h. Copies one 5-byte spawn record onto IX. kind_guard_still
-; stands facing right, or down on prison B3.
+; 6948h. Fills the actor at IX from the spawn record at HL: kind, Y, X, cell, and a byte
+; with guard.route in bits 0 to 5 and guard.speed in 6 and 7. A cell of 0 is this one.
+; kind_guard_still faces down on prison B3 and right elsewhere. Guards take 3 hits,
+; children and hamsters 1, the rest FFh.
 arm_ix:
 	xor a
-	ld (ix+001h),a
-	ld (ix+01fh),a
+	ld (ix+actor.state),a
+	ld (ix+guard.shake),a
 	ld a,(hl)
 	ld c,a
 	ld (ix+actor.kind),a
@@ -1309,26 +1310,26 @@ fr_6:
 pos_go:
 	inc hl
 	ld a,(hl)
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	inc hl
 	ld a,(hl)
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 	inc hl
 	ld a,(hl)
 	and a
 	ld de,(cell0)
 	call nz,bank_04_05.split_nib
-	ld (ix+00ah),e
-	ld (ix+00bh),d
+	ld (ix+actor.cell0),e
+	ld (ix+actor.cell1),d
 	inc hl
 	ld a,(hl)
 	and 03fh
-	ld (ix+011h),a
+	ld (ix+guard.route),a
 	ld a,(hl)
 	rlca
 	rlca
 	and 003h
-	ld (ix+019h),a
+	ld (ix+guard.speed),a
 	ld a,c
 	ld c,003h
 	cp 010h
@@ -1408,7 +1409,7 @@ rec_z:
 	pop hl
 	call arm_ix
 	inc hl
-	ld (ix+01bh),001h
+	ld (ix+guard.place),001h
 	ld bc,00040h
 	add ix,bc
 	jr rec_z
@@ -1501,68 +1502,69 @@ rec_65:
 	inc a
 	jp z,bank_04_05.hit_ce
 	call arm_ix
-	ld (ix+01bh),002h
+	ld (ix+guard.place),002h
 	inc hl
 	ld bc,00040h
 	add ix,bc
 	jr rec_65
-; 6AD4h. On Zanzibar 4F screen 09h, with no alert and no anthem, opens the door when
-; desert_guard_wait has run out, and 4 frames later kind_guard_desert comes through it.
-arm_0b:
+; 6AD4h. Zanzibar 4F screen 9, the sauna. With no alert and no anthem, opens the door
+; when sauna_man_wait has run out, and 4 frames later the nude man comes in.
+sauna_man_tick:
 	ld a,(anthem_run)
 	and a
 	ret nz
-	ld a,(desert_guard_arm)
+	ld a,(sauna_man_due)
 	and a
-	jr nz,desert_guard_place
+	jr nz,sauna_man_place
 	ld a,(phase)
 	and a
 	ret nz
-	ld a,(desert_guard_room)
+	ld a,(sauna_man_room)
 	and a
 	ret z
-	ld a,(0d340h)
+	ld a,(sauna_man)
 	and a
 	ret nz
-	ld hl,desert_guard_wait
+	ld hl,sauna_man_wait
 	dec (hl)
 	ret nz
 	ld a,001h
 	ld (doors+door.open_now),a
 	ld a,004h
-	ld (desert_guard_arm),a
-	ld hl,0d340h
+	ld (sauna_man_due),a
+	ld hl,sauna_man
 	ld bc,0003fh
 	jp fill_byte
-desert_guard_place:
-	ld hl,desert_guard_arm
+sauna_man_place:
+	ld hl,sauna_man_due
 	dec (hl)
 	ret nz
-	ld a,00bh
-	ld (0d340h),a
+	ld a,kind_sauna_man
+	ld (sauna_man),a
 	ld a,020h
 	ld d,a
-	ld (0d343h),a
+	ld (sauna_man+actor.pos_y),a
 	ld a,0a0h
 	ld e,a
-	ld (0d345h),a
+	ld (sauna_man+actor.pos_x),a
 	ld a,009h
-	ld (0d34bh),a
+	ld (sauna_man+actor.cell1),a
 	ld a,002h
-	ld (0d34ah),a
-	ld (0d34dh),a
+	ld (sauna_man+actor.cell0),a
+	ld (sauna_man+actor.frame),a
 	inc a
-	ld (0d350h),a
+	ld (sauna_man+actor.hits),a
 	ld a,03ch
-	ld (desert_guard_wait),a
+	ld (sauna_man_wait),a
 	call rand_byte
 	and 003h
 	inc a
 	ld (0d421h),a
 	ld hl,00000h
-	ld (desert_guard_tick),hl
+	ld (sauna_dot_tick),hl
 	ret
-; 6B42h. On Zanzibar B2 with gfx_id 0, fills D200h from recs_b431. A clear naval_mines_gone byte stores kind_naval_mine.
+; 6B42h. Zanzibar B2, on the map: fills naval_mines from recs_b431 for this cell,
+; leaving out those in naval_mines_gone.
 naval_mines_load:
 	ld a,(pager_index)
 	cp 006h
@@ -1570,11 +1572,11 @@ naval_mines_load:
 	ld a,(gfx_id)
 	and a
 	ret nz
-	ld hl,0d200h
+	ld hl,naval_mines
 	ld bc,001ffh
 	call fill_byte
 	ld de,naval_mines_gone
-	ld ix,0d200h
+	ld ix,naval_mines
 	ld bc,(cell0)
 	ld a,c
 	rlca
@@ -1593,10 +1595,10 @@ id_c:
 	cp c
 	jr nz,skip_3
 	ld a,(hl)
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	inc hl
 	ld a,(hl)
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 	inc hl
 	ld a,c
 	rrca
@@ -1604,10 +1606,10 @@ id_c:
 	rrca
 	rrca
 	and 00fh
-	ld (ix+00ah),a
+	ld (ix+actor.cell0),a
 	ld a,c
 	and 00fh
-	ld (ix+00bh),a
+	ld (ix+actor.cell1),a
 	ld a,(de)
 	inc de
 	and a
@@ -1615,7 +1617,7 @@ id_c:
 	jr z,k_13
 	xor a
 k_13:
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	push bc
 	ld bc,00040h
 	add ix,bc
@@ -2452,7 +2454,7 @@ bc_21:
 	jp hmm_1
 ; 70A0h. The CE00h actors inside the nine screens. Fast pigeons, kind 18h,
 ; and naval mines are not dots. kind_guard_4f02 is not a dot while natasha_away is set. near_id cuts the walk from 24 slots to 20.
-; On the zone map field_1b must be 0. In a gfx_id room it must be 1,
+; On the zone map place must be 0. In a gfx_id room it must be 1,
 ; and kind_guard_4f08 is left out of those rooms, except gfx_id 18h.
 plot_near:
 	ld ix,actors
@@ -2466,7 +2468,7 @@ ce_n:
 	ld c,a
 	and a
 	jr z,ce_nx
-	cp kind_pigeon_fast
+	cp kind_pigeon_shadow
 	jr z,ce_nx
 	cp kind_trash_bag
 	jr z,ce_nx
@@ -2481,7 +2483,7 @@ k_8:
 	ld a,(gfx_id)
 	ld d,a
 	and a
-	ld a,(ix+actor.field_1b)
+	ld a,(ix+guard.place)
 	jr z,k_9
 	dec a
 	jr nz,ce_nx
@@ -4482,7 +4484,7 @@ actors_draw:
 	ld b,018h
 act_i:
 	push bc
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	ld c,a
 	and a
 	jr z,act_nx
@@ -4503,7 +4505,7 @@ k_ok:
 	add a,a
 	ld c,a
 	inc hl
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	and a
 	jr z,do_82
 	ld b,a
@@ -4545,12 +4547,12 @@ call_04:
 	ld a,b
 	push af
 	jp page_8000
-; 7E4Bh. Walks 12h pattern bytes. A zero ends the row.
+; 7E4Bh. Draws from the sprite_slots at DE. 0 ends the list. shake counts down here.
 row_12:
-	ld a,(ix+01fh)
+	ld a,(ix+guard.shake)
 	and a
 	jr z,t_z
-	dec (ix+01fh)
+	dec (ix+guard.shake)
 t_z:
 	ld b,012h
 spr_i2:
@@ -4565,7 +4567,7 @@ spr_i2:
 	inc e
 	djnz spr_i2
 	ret
-; 7E64h. Writes one sprite from the pattern byte. Kind 0Bh uses the wave instead.
+; 7E64h. One sprite. The fifth of the nude man is his black dot (dot_sprite).
 one_spr:
 	dec a
 	ld c,a
@@ -4577,9 +4579,9 @@ one_spr:
 	ld a,c
 	cp 004h
 	jr nz,not_4
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 00bh
-	jp z,k_0b
+	jp z,dot_sprite
 not_4:
 	ld a,(hl)
 	exx
@@ -4587,7 +4589,7 @@ not_4:
 	call lookup_word
 	ld a,l
 	exx
-	add a,(ix+003h)
+	add a,(ix+actor.pos_y)
 	cp 0f0h
 	jr nc,x_cl2
 	cp 0b4h
@@ -4595,14 +4597,14 @@ not_4:
 	ld a,0e0h
 x_cl2:
 	push bc
-	call bob_x
+	call shake_y
 	pop bc
 	ld (de),a
 	inc e
 	exx
 	ld a,h
 	exx
-	add a,(ix+005h)
+	add a,(ix+actor.pos_x)
 	cp 0b1h
 	jr c,y_ok2
 	push af
@@ -4619,57 +4621,60 @@ y_ok2:
 	ld (de),a
 	inc hl
 	ret
-; 7EB0h. Adds the bob_t byte to the sprite X when field 1Fh is set and the kind is below 10h.
-bob_x:
+; 7EB0h. Shakes a guard who was hit: adds shake_tab[shake] to the Y. Not from kind 10h
+; up.
+shake_y:
 	ld b,a
 	cp 0e0h
 	ret z
-	ld a,(ix+01fh)
+	ld a,(ix+guard.shake)
 	and a
-	jr z,no_bob
+	jr z,shake_none
 	ld c,a
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 010h
-	jr nc,no_bob
+	jr nc,shake_none
 	push hl
-	ld hl,bob_t
+	ld hl,shake_tab
 	ld a,c
 	call add_hl_a
 	ld a,(hl)
 	pop hl
 	add a,b
 	ret
-no_bob:
+shake_none:
 	ld a,b
-bob_t:
+shake_tab:
 	defb 0c9h, 0ffh, 0feh, 0fdh, 0ffh
-k_0b:
-	ld a,(desert_guard_tick)
+; The black dot over the nude man's privates. It swings on its own, by sauna_dot_tick,
+; in Y at half the speed of X. Not drawn from frame 4 up, while he looks about.
+dot_sprite:
+	ld a,(sauna_dot_tick)
 	rra
-	call tri_a
-	add a,(ix+003h)
+	call dot_swing
+	add a,(ix+actor.pos_y)
 	sub 01ch
 	ld b,a
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	cp 004h
-	jr c,y_0b
+	jr c,dot_y
 	ld b,0e0h
-y_0b:
+dot_y:
 	ld a,b
 	ld (de),a
 	inc hl
 	inc e
-	ld a,(desert_guard_tick)
-	call tri_a
-	add a,(ix+005h)
+	ld a,(sauna_dot_tick)
+	call dot_swing
+	add a,(ix+actor.pos_x)
 	sub 00ch
 	ld (de),a
 	inc e
 	ld a,090h
 	ld (de),a
 	ret
-; 7EFFh. Folds the low 5 bits into 0..0Fh and returns the tri_t byte.
-tri_a:
+; 7EFFh. The swing for A: 0 up to 7 and back, 20h steps.
+dot_swing:
 	push hl
 	and 01fh
 	cp 010h
@@ -4678,12 +4683,12 @@ tri_a:
 	neg
 n_lo:
 	and 00fh
-	ld hl,tri_t
+	ld hl,dot_swing_tab
 	call add_hl_a
 	ld a,(hl)
 	pop hl
 	ret
-tri_t:
+dot_swing_tab:
 	defb 000h, 000h, 000h, 000h, 001h, 001h, 002h, 002h
 	defb 003h, 004h, 005h, 005h, 006h, 006h, 007h, 007h
 ; 7F25h. Pages bank 38, reads one beam rectangle, counts beam_step up

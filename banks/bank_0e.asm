@@ -2133,7 +2133,7 @@ walk_ce:
 	ld ix,actors
 	ld b,018h
 walk_ce_loop:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	push hl
 	push bc
@@ -2145,12 +2145,12 @@ walk_ce_loop:
 	djnz walk_ce_loop
 	pop ix
 	ret
-; B2ABh. Masks the kind with 7Fh. kind_guard_sleep jumps to k_0a, kind_guard_desert sets state 7, and a kind below 10h goes to mark_lo. A kind from 10h dispatches on kind minus 10h.
+; B2ABh. Masks the kind with 7Fh. kind_guard_sleep jumps to k_0a, kind_sauna_man sets state 7, and a kind below 10h goes to mark_lo. A kind from 10h dispatches on kind minus 10h.
 kind_ce:
 	and 07fh
 	cp kind_guard_sleep
 	jp z,k_0a
-	cp kind_guard_desert
+	cp kind_sauna_man
 	jr z,st_07
 	cp 010h
 	jr c,mark_lo
@@ -2159,37 +2159,37 @@ kind_ce:
 	defw k_ret, k_ret, k_ret, k_ret, k_ret, save_3, k_ret, k_ret, k_ret
 ; B2D1h. Kind 0Bh stores 7 in state.
 st_07:
-	ld (ix+001h),007h
+	ld (ix+actor.state),007h
 	ret
-; B2D6h. When phase is 0, copies frame and move to field_17 and field_16. Clears move. Sets kind bit 7 unless bank_04_05.save_b9dc returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments guards_here. Kinds 2 and 3 return; any other kind becomes 1.
+; B2D6h. When phase is 0, copies frame and move to route_frame and route_move. Clears move. Sets kind bit 7 unless bank_04_05.save_b9dc returns carry-clear and bank_04_05.actor_cell returns Z. Then clears that bit, stores state 0 and wait 4, and increments guards_here. Kinds 2 and 3 return; any other kind becomes 1.
 mark_lo:
 	ld a,(phase)
 	and a
 	jr nz,no_ph
-	ld a,(ix+00dh)
-	ld (ix+017h),a
-	ld a,(ix+00ch)
-	ld (ix+016h),a
+	ld a,(ix+actor.frame)
+	ld (ix+guard.route_frame),a
+	ld a,(ix+actor.move)
+	ld (ix+guard.route_move),a
 no_ph:
-	ld (ix+00ch),000h
+	ld (ix+actor.move),000h
 	call bank_04_05.save_b9dc
 	jr c,set_k7
 	call bank_04_05.actor_cell
 	jr z,clr_k7
 set_k7:
-	set 7,(ix+000h)
+	set 7,(ix+actor.kind)
 	ret
 clr_k7:
-	res 7,(ix+000h)
-	ld (ix+001h),000h
+	res 7,(ix+actor.kind)
+	ld (ix+actor.state),000h
 	ld hl,guards_here
 	inc (hl)
-	ld (ix+01ch),004h
-	ld a,(ix+000h)
+	ld (ix+actor.wait),004h
+	ld a,(ix+actor.kind)
 	sub 002h
 	cp 002h
 	ret c
-	ld (ix+000h),001h
+	ld (ix+actor.kind),001h
 ; B317h. Returns. The kind dispatch uses this for every index except 5.
 k_ret:
 	ret
@@ -2200,30 +2200,30 @@ k_0a:
 	jr nz,st_4
 	inc a
 st_4:
-	ld (ix+001h),a
+	ld (ix+actor.state),a
 	call bank_04_05.actor_cell
 	ret nz
 	ld hl,guards_here
 	inc (hl)
 	ret
-; B32Ch. Kind 15h. When state is below 3, saves it at field_28, copies move and frame to field_16 and field_17, and stores state 3. On Z from bank_04_05.actor_cell, calls bank_04_05.ix_2e and 80F3h.
+; B32Ch. Kind 15h. When state is below 3, saves it at camera.kept_state, copies move and frame to route_move and route_frame, and stores state 3. On Z from bank_04_05.actor_cell, calls bank_04_05.ix_2e and 80F3h.
 save_3:
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 003h
 	ret nc
-	ld (ix+028h),a
-	ld a,(ix+00ch)
-	ld (ix+016h),a
-	ld a,(ix+00dh)
-	ld (ix+017h),a
-	ld (ix+001h),003h
+	ld (ix+camera.kept_state),a
+	ld a,(ix+actor.move)
+	ld (ix+camera.route_move),a
+	ld a,(ix+actor.frame)
+	ld (ix+camera.route_frame),a
+	ld (ix+actor.state),003h
 	call bank_04_05.actor_cell
 	ret nz
 	call bank_04_05.ix_2e
 	call bank_04_05.bank_ba17
 ; B34Fh. Copies a 10h by 10h rectangle through lmmm. Source X is frame times 16 plus 28h and source Y is B0h. Destination is pos_x minus 8 and pos_y minus 0Fh. The page byte is C8h when vram_page is 0 and D8h otherwise.
 blit_fr:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	add a,a
 	add a,a
 	add a,a
@@ -2231,10 +2231,10 @@ blit_fr:
 	add a,028h
 	ld h,a
 	ld l,0b0h
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	sub 008h
 	ld d,a
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	sub 00fh
 	ld e,a
 	ld bc,01010h
@@ -2250,12 +2250,12 @@ camera_blit:
 	ld ix,actors
 	ld b,018h
 ce_n:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp kind_camera
 	jr nz,ce_nx
 	call bank_04_05.actor_cell
 	jr nz,ce_nx
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 003h
 	call z,blit_fr
 ce_nx:
@@ -2263,9 +2263,9 @@ ce_nx:
 	add ix,de
 	djnz ce_n
 	ret
-; B399h. kind_guard_green. Returns when field_19 is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls stub_8c, stores 5 in field_19, and jumps to bank_04_05.anim_ph_0e with the frame shifted right by 1.
+; B399h. kind_guard_green. Returns when speed is 5. Screen 0Ch rewrites him to kind_guard_tail. Otherwise calls stub_8c, stores 5 in speed, and jumps to bank_04_05.anim_ph_0e with the frame shifted right by 1.
 k_03:
-	ld a,(ix+019h)
+	ld a,(ix+guard.speed)
 	cp 005h
 	ret z
 	ld a,(screen_id)
@@ -2273,22 +2273,22 @@ k_03:
 	jr z,id_0c
 	call stub_8c
 	ld a,005h
-	ld (ix+019h),a
-	ld a,(ix+001h)
+	ld (ix+guard.speed),a
+	ld a,(ix+actor.state)
 	dec a
 	jr z,rra_3
-	ld (ix+00eh),001h
+	ld (ix+actor.timer),001h
 	cp 008h
 	ret nz
-	ld a,(ix+015h)
-	ld (ix+00dh),a
+	ld a,(ix+guard.kept_frame)
+	ld (ix+actor.frame),a
 rra_3:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	rra
 	and 003h
 	jp bank_04_05.anim_ph_0e
 id_0c:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 00ah
 	jr z,st_k
@@ -2298,7 +2298,7 @@ id_0c:
 	jr c,st_k
 	ld a,001h
 st_k:
-	ld (ix+000h),a
+	ld (ix+actor.kind),a
 	jp byte_1a_tab_loop2
 ; B3E3h. Kind 4. Jumps to B15Ch when dark_3f_00 is set. Otherwise aims with HL 1504h, DE 1604h, and B 17h.
 k_04:
@@ -3002,12 +3002,12 @@ beam_box:
 	call go_8e_0e
 	jp load_gfx_0e
 ; B842h. The sight sector for this frame. kind_camera reads camera_fr, kind_child
-; returns FFh (near_hold rejects it), kind_guard_desert reads fr_0b, kind_guard_sleep reads
+; returns FFh (near_hold rejects it), kind_sauna_man reads fr_0b, kind_guard_sleep reads
 ; fr_0a, and any other kind, including kind_guard, reads fr_lo. Walking
 ; frames 0..7 look straight along the facing: up is 6, down 2, left 4,
 ; right 0. Frames 8..0Fh look along the diagonal to either side of it.
 byte_fr:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	ld hl,camera_fr
 	cp kind_camera
@@ -3015,14 +3015,14 @@ byte_fr:
 	cp kind_child
 	jr z,fr_ff
 	ld hl,fr_0b
-	cp kind_guard_desert
+	cp kind_sauna_man
 	jr z,fr_a
 	ld hl,fr_0a
 	cp kind_guard_sleep
 	jr z,fr_a
 	ld hl,fr_lo
 fr_a:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	call add_hl_a
 	ld a,(hl)
 	ret
@@ -3227,7 +3227,7 @@ hit_d12:
 	neg
 	cp 00ch
 	ret
-; B9DCh. Returns carry when field_1b does not match the gate from gfx_id, near_id, and car_phase. Kind 9 returns carry unless gfx_id is 0 or 18h.
+; B9DCh. Returns carry when place does not match the gate from gfx_id, near_id, and car_phase. Kind 9 returns carry unless gfx_id is 0 or 18h.
 gate_1b:
 	ld a,(gfx_id)
 	ld b,a
@@ -3235,7 +3235,7 @@ gate_1b:
 	jr z,id_18
 	and a
 	jr z,id_18
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 009h
 	jr z,carry_1
@@ -3252,13 +3252,13 @@ id_18:
 	and a
 	ld c,003h
 	jr nz,sub_c
-	ld a,(ix+01bh)
+	ld a,(ix+guard.place)
 	and a
 	ret z
 	scf
 	ret
 sub_c:
-	ld a,(ix+01bh)
+	ld a,(ix+guard.place)
 	sub c
 	jr z,ok_1b
 carry_1:

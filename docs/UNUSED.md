@@ -228,7 +228,7 @@ runs beside them.
 - `disk_saves_found` (`C395h`): a bit for each slot with a file. Only `disk_find_saves` sets it, which
   nothing calls.
 - `song_94_over` (`C695h`): the driver stores 1 when song `94h` ends. Nothing reads it.
-- `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.
+- `D421h`: `sauna_man_place` stores a random 1 to 4 when it sends the nude man into the sauna.
 - `D70Bh`: `ending_black` stores 1 before the helicopter rises. In the ending nothing reads it. The
   weapon menu uses the byte as `weapon_cursor`.
 - `DFF1h` and `DFF3h`: `gas_room_start` clears both. Nothing else touches them.
@@ -290,6 +290,14 @@ as well. In a trace with Snake at 80h and `follower_a` at A0h or B0h, only `lay_
 `break_ptr` (`ADBCh`, bank 06) points at `break_handler`, beside
 `disk_err_ptr`, which `DISKVE` (`F323h`) takes. No instruction loads `ADBCh`,
 so the handler never runs. `disk_err_type` (`AD92h`) has no caller either.
+
+## Four mines that never appear
+
+Behind the Zanzibar Building (zone `07h`) `cc_fill` puts the mines of two screens into
+`mines_placed`: 15 for cell (3,7) from `pos_list_be9d`, then 4 for cell (4,7) from
+`pos_list_bebc`. Both lists start at the first slot, so the second overwrites the first four
+of the other: (10h, 40h), (18h, 18h), (18h, 58h) and (18h, 78h). A RAM dump in the emulator
+shows it. Zone `0Ah` does the same with two lists but starts the second at slot `0Ah`.
 
 ## Routines without a caller
 

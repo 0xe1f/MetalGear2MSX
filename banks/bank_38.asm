@@ -1698,7 +1698,7 @@ spawn_list_b2ec:
 ; B30Bh. List of 5-byte records, FFh ends it.
 spawn_list_b30b:
 	defb kind_pigeon,000h,000h,046h,000h
-	defb kind_pigeon_fast,000h,000h,046h,000h
+	defb kind_pigeon_shadow,000h,000h,046h,000h
 	defb 0ffh
 ; B316h. List of 5-byte records, FFh ends it.
 spawn_list_b316:

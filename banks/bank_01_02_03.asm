@@ -1302,7 +1302,7 @@ sat_0f:
 ; follow_mode clear, or scene_id of 9, uploads the sprites. Otherwise the pop_box box
 ; is armed and the return is through banks 1-3.
 ; discard_mode set uploads the RAM tables, and dir 1 uses the half at DA80h.
-; desert_guard_room set, or grey_fox_on of 2, copies the tables backwards. Pager 0Fh compares
+; sauna_man_room set, or grey_fox_on of 2, copies the tables backwards. Pager 0Fh compares
 ; the bytes at CE2Eh and CE6Eh. The other path sends 16 color rows from
 ; (6D00h + the sprite_rotate index) and 16 attribute rows from DCh. split_on set adds
 ; split_scroll to a Y of D8h.
@@ -1321,7 +1321,7 @@ sat_main:
 	ld a,(discard_mode)
 	or a
 	jp nz,sat_cb4b
-	ld a,(desert_guard_room)
+	ld a,(sauna_man_room)
 	and a
 	jp nz,sat_rev
 	ld a,(grey_fox_on)
@@ -1529,9 +1529,9 @@ rev_attr:
 	djnz rev_attr
 	ret
 sat_pf:
-	ld a,(0ce2eh)
+	ld a,(actors+actor.sprite_slots)
 	ld b,a
-	ld a,(0ce6eh)
+	ld a,(actors+040h+actor.sprite_slots)
 	cp b
 	jr c,sat_rev
 sat_part:
@@ -1872,7 +1872,7 @@ stub_8f:
 stub_90:
 	ld a,090h
 	jr stub_jp2
-; 6ADAh. Song 32h. patrol_run plays it while kind_tank shares the player's cell.
+; 6ADAh. Song 32h. tank_run plays it while kind_tank shares the player's cell.
 sfx_tank:
 	ld a,032h
 	jr stub_jp2
@@ -2310,7 +2310,7 @@ sfx_damage_high:
 sfx_gas_mark:
 	ld a,04fh
 	jr stub_jp3
-; 6C5Fh. Song 50h. b02_wait plays it when that actor's wait ends on
+; 6C5Fh. Song 50h. beret_stop plays it when that actor's wait ends on
 ; the player's cell. The crouch is song 12h.
 stub_50:
 	ld a,050h
@@ -2743,13 +2743,13 @@ copy_3c:
 	call page_pair_3c
 	call block_9c58
 	jp after_123_pair_0d
-; 6EC9h. Unpack the stream at HL into D000h, then copy B rows of C bytes
-; from there to VRAM at DE.
+; 6EC9h. Unpacks the stream at HL into rows_buf, then copies B rows of C bytes from
+; there to VRAM at DE.
 unpack_rows:
 	push de
 	push bc
 	ex de,hl
-	ld hl,0d000h
+	ld hl,rows_buf
 	push hl
 	call unpack
 	pop hl
@@ -4661,15 +4661,14 @@ phase_end_0f:
 	call after_123_pair_04
 	call bank_04_05.phase_end
 	jp after_123_a000_0f
-; 7BAAh. Zero 16h bytes at actor_flags. Zero 12h bytes in each of 18h records at
-; CE2Eh, stride 40h. Pager 0Ch or 10h and above stores 0Ah at spawn_delay and
-; desert_guard_wait. Any other pager stores 1Eh. Zero 60h bytes at enemy_shots and 20h at
-; metal_gear_shots.
+; 7BAAh. Frees all sprites: actor_flags and the sprite_slots of all 18h actors. The next
+; guards and the nude man come after 1Eh frames, 0Ah on zones 0Ch and 10h up.
+; enemy_shots and metal_gear_shots are cleared.
 wipe_slots:
 	ld hl,actor_flags
 	ld bc,00015h
 	call fill_byte
-	ld hl,0ce2eh
+	ld hl,actors+actor.sprite_slots
 	ld b,018h
 ce_lp:
 	push hl
@@ -4691,7 +4690,7 @@ ce_lp:
 b_0a:
 	ld a,b
 	ld (spawn_delay),a
-	ld (desert_guard_wait),a
+	ld (sauna_man_wait),a
 	ld hl,enemy_shots
 	ld bc,0005fh
 	call fill_byte
@@ -6030,19 +6029,19 @@ radar_jam_store:
 	ld a,c
 	ld (radar_jam_room),a
 	ret
-; 83C6h.. Pager 4 and screen 9 stores 1 at desert_guard_room. Otherwise it stores 0.
-mark_desert_room:
+; 83C6h. sauna_man_room is 1 on Zanzibar 4F screen 9, the sauna, else 0.
+mark_sauna_room:
 	ld b,000h
 	ld a,(pager_index)
 	cp 004h
-	jr nz,desert_room_store
+	jr nz,mark_sauna_store
 	ld a,(screen_id)
 	cp 009h
-	jr nz,desert_room_store
+	jr nz,mark_sauna_store
 	inc b
-desert_room_store:
+mark_sauna_store:
 	ld a,b
-	ld (desert_guard_room),a
+	ld (sauna_man_room),a
 	ret
 ; 83DCh. car_phase set returns. Pager 1 through 6, cell1 of 7, and cell0 of 3
 ; copy two tiles from the word pair_ids[pager-1]. L goes to (88h, 58h) and

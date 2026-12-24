@@ -1718,7 +1718,7 @@ nxt_ce:
 	jr nz,nxt_40
 	call box_hit
 	jr nc,nxt_40
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	ld c,a
 	cp 018h
@@ -1734,12 +1734,12 @@ nxt_ce:
 	cp 013h
 	ld c,004h
 	jr nz,set_c
-	ld (ix+001h),002h
+	ld (ix+actor.state),002h
 	ld c,00ch
 set_c:
 	xor a
 	call hit_armor
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	cp 010h
 	jr nc,nxt_40
@@ -1763,10 +1763,10 @@ k_16:
 	ld a,(equipped_item)
 	cp 021h
 	jr nz,nxt_40
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 003h
 	jr nz,nxt_40
-	ld a,(ix+021h)
+	ld a,(ix+child.talk_wait)
 	and a
 	jr nz,nxt_40
 	ld a,001h
@@ -1777,7 +1777,7 @@ k_16:
 	res 7-(story_pigeon_loose&7),(hl)
 	jr arm_3c
 k_10:
-	ld a,(ix+021h)
+	ld a,(ix+child.talk_wait)
 	and a
 	jr nz,nxt_40
 arm_3c:
@@ -1786,7 +1786,7 @@ arm_3c:
 	push ix
 	pop hl
 	ld (touch_talk_actor),hl
-	ld (ix+021h),03ch
+	ld (ix+child.talk_wait),03ch
 	ret
 nz_8d:
 	call ply_box
@@ -2302,14 +2302,14 @@ nxt_98:
 	jr z,k_01
 	cp 004h
 	jr z,k_01
-	cp (ix+01bh)
+	cp (ix+guard.place)
 	jr z,nxt_d2
 k_01:
-	ld a,(ix+00ah)
+	ld a,(ix+actor.cell0)
 	cp (iy+004h)
 	jr nz,nxt_d2
 y_eq:
-	ld a,(ix+00bh)
+	ld a,(ix+actor.cell1)
 	cp (iy+005h)
 	jr nz,nxt_d2
 	exx
@@ -2318,7 +2318,7 @@ y_eq:
 	jr nz,nxt_d2
 	call box_hit
 	jr nc,nxt_d2
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and 07fh
 	sub 016h
 	cp 002h
@@ -2785,7 +2785,7 @@ step_10:
 	cp 0ffh
 	ret z
 	call sfx_hit
-	ld (ix+01fh),004h
+	ld (ix+guard.shake),004h
 	dec (ix+actor.hits)
 	jr z,hit_0
 	jp snap_8_far_07

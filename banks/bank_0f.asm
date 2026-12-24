@@ -685,9 +685,8 @@ door_up_grow_rest:
 	rrca
 	and 030h
 	jp lmmm
-; A4C3h. An open door that shuts by itself: the toilets, and the desert guard's (13h)
-; while there is no alert. shut_wait counts down. Then the flag goes to 0 and the state
-; to 4.
+; A4C3h. An open door that shuts by itself: the toilets, and the sauna's (13h) while
+; there is no alert. shut_wait counts down. Then the flag goes to 0 and the state to 4.
 door_timed:
 	ld a,(ix+door.kind)
 	cp 00bh

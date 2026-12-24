@@ -3496,7 +3496,7 @@ rebuild_skip:
 rebuild_go:
 	call flag_64
 	call mark_radar_jam
-	call mark_desert_room
+	call mark_sauna_room
 	call tile_shift_load
 	call open_map
 	xor a
@@ -3517,7 +3517,7 @@ rebuild_go:
 	call after_123_pair_04
 	call bank_04_05.pg_13
 	call page_a000_08
-	call bank_08.kind0a_blit_p4
+	call bank_08.sleepers_draw_4f
 	call page_123
 	call phase_refresh
 	call sprites_off
@@ -4168,7 +4168,7 @@ screen_go:
 	call after_123_pair_04
 	call bank_04_05.cell_0708
 	call page_04_08
-	call bank_08.kind0a_blit_p4
+	call bank_08.sleepers_draw_4f
 	call bank_08.page_flip_check
 	call page_123
 	call bank_abbb
@@ -5128,7 +5128,7 @@ redraw_go:
 	ld (hl),a
 	call page_04_08
 	call bank_08.page_flip_check
-	call bank_08.kind0a_blit_p4
+	call bank_08.sleepers_draw_4f
 	call page_123
 	call bank_abbb
 	call pair_tiles
@@ -5222,10 +5222,10 @@ load_room_spawns_0f:
 	call bank_0c.load_room_spawns
 	jr back_0f
 ; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
-; Call bank_0c.arm_0b and return through pair 04.
+; Call bank_0c.sauna_man_tick and return through pair 04.
 arm_0b_04:
 	call page_pair_04_0c
-	call bank_0c.arm_0b
+	call bank_0c.sauna_man_tick
 	jp after_123_pair_04
 ; Page banks 1-3 and enter redraw_map. redraw_map jumps away,
 ; so the return through bank 09 is not reached.
