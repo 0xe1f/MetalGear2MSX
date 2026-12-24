@@ -198,8 +198,8 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `disk_msgs` at `ADD7h` holds seven `list_lmmm` lists that `disk_err_handler` picks by `C`.
 - `title_draw` copies the opening picture in bank `0E`, and `actors_alert` steps the actors at `CE00h`.
 - `actor_alert` masks the actor kind, and `card7_missed_give` is the last routine before `song_29_tail` at `BF93h`, a copy of the end of song `29h` in bank `11h` that nothing plays.
-- `save_menu_open` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
-- `col_d8` walks the grid cells in bank `0C`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
+- `save_menu_open` draws the save menu in bank `0C`, and `radar_picture_send` sends a picture of crowded rooms for the radar.
+- `mannequins_draw` puts up the mannequins of 4F screen `06h`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `step_48` in bank `0B` dispatches the eight steps selected by `landing_step` (`CB48h`), and `use_grenade` marks slot kind 3 when `throw_ready` (`CB5Ch`) was set.
 - `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `brooch_wait` (`CA8Ah`) down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `snake_sits` stores 4 at `op_id`.
@@ -336,13 +336,15 @@ Triplet `20–22` and the pairs `26`, `28`, `2A`, and `2C` are the `draw_list` d
 
 The radar is the nine screens around Snake, north up. `cell0` increases up and `cell1` increases right, and the center cell is his. `show_frame` calls `radar_rooms` (`6EC8h`), which draws on the page that is not `vram_page`. It starts with `fill_radar`, an HMMV of color `EEh` across `38h` by `38h` at (`C4h`, `17h`). That is the wall color, so a missing neighbor has no floor. The `D900h` grid has stride 16 and the walk starts one cell north and one cell west of Snake, index `cell0`*16+`cell1`. A byte at or above the limit is left as the fill. Pager 0 keeps a screen id below `0Ah`, so its north row stays blank. `zone_tower_exterior` keeps an id below 3. Every other floor takes a byte below `80h`. `in_duct` (`CA64h`), `car_phase`, or `radar_jam_room` (`CAA9h`) set leaves the fill. A room change leaves `radar_count` alone. `flip_page` is what shows the new nine after the sweep has stopped.
 
-Each room picture is the 24 by 24 walk map packed by `pack_blocked` into an 18 by 18 1bpp block, `29h` bytes. A set bit is a wall, the same test as `map_blocked`. Each 4 cells become 3 through the masks `80h`, `60h`, `10h`, `08h`, `06h`, and `01h`, and the middle pair is OR'd, so a wall in either cell shows. Each 4 rows become 3, and the middle pair is AND'd, so a one-cell horizontal wall on a merged row drops. The loop runs 24 times and the copy keeps the first `29h` bytes. `walk_pagers` stores those pictures in the RAM slot at `C386h`, mapped at `8000h`. Floors `0Bh`–`10h` are one run, and `tower_pic` is each floor's start (`00h`, `09h`, `12h`, `19h`, `1Fh`, `24h`). `open_pager` packs only when the pager it was given is outside that range, so a move between tower floors keeps the run. `pack_screens` packs a `gfx_id` room at `8C00h`. `radar_base` holds whichever base `blit_room` reads. `expand_bits` turns a set bit into nibble `0Eh` and a clear bit into `0Fh`, and the 18 by 18 block is an LMMM onto the cell. `radar_origin` (`6E05h`) is the nine top-lefts, low byte Y and high byte X, 19 pixels apart: `C417h`, `D717h`, `EA17h`, `C42Ah`, `D72Ah`, `EA2Ah`, `C43Dh`, `D73Dh`, `EA3Dh`. On screen that is X 196, 215, 234 and Y 23, 42, 61.
+Each room picture is the 24 by 24 walk map packed by `pack_blocked` into an 18 by 18 1bpp block, `29h` bytes. A set bit is a wall, the same test as `map_blocked`. Each 4 cells become 3 through the masks `80h`, `60h`, `10h`, `08h`, `06h`, and `01h`, and the middle pair is OR'd, so a wall in either cell shows. Each 4 rows become 3, and the middle pair is AND'd, so a one-cell horizontal wall on a merged row drops. The loop runs 24 times and the copy keeps the first `29h` bytes. `walk_pagers` stores those pictures in the RAM slot at `C386h`, mapped at `8000h`. Floors `0Bh`–`10h` are one run, and `radar_tower_rooms` is each floor's start (`00h`, `09h`, `12h`, `19h`, `1Fh`, `24h`). `open_pager` packs only when the pager it was given is outside that range, so a move between tower floors keeps the run. `pack_screens` packs a `gfx_id` room at `8C00h`. `radar_base` holds whichever base `blit_room` reads. `expand_bits` turns a set bit into nibble `0Eh` and a clear bit into `0Fh`, and the 18 by 18 block is an LMMM onto the cell. `radar_origin` (`6E05h`) is the nine top-lefts, low byte Y and high byte X, 19 pixels apart: `C417h`, `D717h`, `EA17h`, `C42Ah`, `D72Ah`, `EA2Ah`, `C43Dh`, `D73Dh`, `EA3Dh`. On screen that is X 196, 215, 234 and Y 23, 42, 61.
 
 `draw_frame` draws the grid in color `0Dh`. The outer box is from (`C3h`, `16h`), `3Ah` by `3Ah`. `phase` 0 also draws the interior lines, `13h` apart. An alert stops the sweep and the dot pass, leaves those lines out, and `blink_corners` paints the brackets. `blink_phase` 0 paints the northwest pair and `blink_phase` 2 paints the southeast pair. Phase 1 uses `CCh` and any other phase uses `AAh`. A blink that does not match that bracket uses `FFh`. `radar_reset` stores `0800h` at `blink_phase`, so the wait starts at 8 and the phase starts at 0, then paints the `EEh` square on `vram_page`.
 
 `open_room` stores `1Ch` at `dot_wait` and 5 at `radar_count`, and sets `frame_done`. `radar_pointer_show` and `end_ba` clear `frame_done`. While it is set the radar stays off. `radar_back` stores 5 again, and `radar_sweep_start` clears `sweep_dir` and `sweep_col` and reloads `dot_wait`. The binoculars skip the update. `sweep_step` runs before the actors move. Once `dot_wait` hits 0 it sets `dot_clear`, and the dots are erased at the old positions. `radar_pass` then plots them at the new ones. `sweep_copy` copies a 2-pixel column from the other page onto `vram_page` while `radar_count` is at least 1. X is `sweep_col`*2+`C3h`. `sweep_col` runs 0 through `1Ch`, and `sweep_dir` is 0 going right and 1 going left. A restart while the count is at least 2 decrements it and plays `sfx_radar` (song `08h`). The line in color `0Ch` is the cursor on those passes. Count 0 stops the column, and the dots continue. Mines are drawn on both pages. `stage_mines` draws them on the hidden page only, while `mine_dots_staged` (`D4E5h`) is set. `active_6e4` calls `draw_mines` when the detector is equipped and `clear_mines` otherwise. `erase_mine` is one `CC80h` slot. Byte 0 of `1` or `4` is a mine, and the cell has to sit inside the nine screens. `mine_gate` stops the walkers while `radar_jam_room` (`CAA9h`) is set. `mine_carry` allows them on `zone_prison_b3`, or when `rec_detector` (`D654h`) is set and either `gfx_id` is `29h` or the detector is equipped.
 
 A dot is `pset` (`4840h`, command `50h`). The actor's `cell0` and `cell1` each have to differ from Snake's by at most 1. `pos_radar` turns a position into a pixel inside the 18-pixel room. Bits 7–5 are the metatile, 3 pixels each. The low 5 bits pick the pixel: 0–7 the left, 8–23 the center, 24–31 the right, so the playable range lands on pixels 1–17. `plot_snake` uses the center cell `D72Ah`. State `11h` returns. `near_id` keeps `radar_y` and `radar_x`, the point `near_take` stored outside the truck. The dot is color `0Ah`, only while bit 2 of `tick` is set, and `edge_id` leaves it off. `plot_near` walks the `CE00h` actors, 24 slots, or 20 while `near_id` is set. `kind_pigeon_shadow`, `kind_trash_bag`, and `kind_naval_mine` are skipped, and `kind_guard_4f02` is skipped while `natasha_away` (`D441h`) is set. On the zone map `field_1b` must be 0. In a `gfx_id` room it must be 1, and `kind_guard_4f08` is left out except in room `18h`. `plot_bosses` walks three `bosses` (`D800h`) slots, or the one at `bosses+060h` (`D860h`) when `gfx_id` is set. `boss_night_sight` is skipped while `dbg_unseen` (`CA3Ch`) is clear. `boss_predator` is skipped while `field_14` is set. `boss_heli` below state 4, and `boss_metal_gear`, are three vertical strokes of 5 pixels in color 7. `boss_metal_gear` uses a shifted position. `plot_one` draws one actor. A `bosses` (`D800h`) slot whose pixel falls past one room is pulled back by `19h`. `boss_heli` in state 3 or more loses one metatile on both axes first. A pixel whose Y lands below `16h` is left off. `boss_black_color` below state 3 is red. `boss_red_blaster` at state 9 or above is left off, and every lower state is white. `kind_camera` blinks with bit 2 of `tick`. Anything else is white. `dot_clear` copies the floor back from the other page, 2 by 1 for a dot and 4 by 5 for the strokes. `plot_fixed` draws a white dot in the east cell when `cell1` is 7. Room `26h` uses pixel `F334h` unless `D7D3h` bit 6 or bit 5 is set. Room `2Ah` uses `EC34h` unless `D7D5h` bit 7 is set.
+
+Rooms full of figures show on the radar as if the figures were guards. `radar_figures` picks a small ready picture for each of the nine screens: rows of dots for the two rooms on Zanzibar 1F (screens `08h` and `0Dh`), solid white blocks for the crowds on 4F. Screen `06h` on 4F gets a dot for each mannequin instead (`mannequins_draw`), so the three live guards there do not stand out.
 
 `colors_b945`, set from `open_room` through `colors_945`, is the palette those dots use. Index 7 is `077h`/`007h` (white), `0Ah` is `070h`/`000h` (red), `0Ch` is `050h`/`003h` (the sweep), `0Dh` is `002h`/`004h` (the grid), `0Eh` is `001h`/`002h` (the wall), and `0Fh` and 0 are black.
 
@@ -587,6 +589,10 @@ What he can carry grows with `rank` (`CAB5h`), 0 to 7 (`item_caps`, `cap_ration`
 
 Once Ultrabox is beaten, elevator 5 is sealed for good: `elev5_sign_draw` hangs a red and white board on its door, on Zanzibar B2 screen `23h`, Tower floor 1 screen `07h`, and Tower floor 20 screen `03h`. The card he leaves is above under Pins.
 
+### Killed guards come back
+
+`spawns_refill` fills the empty slots of the zone's spawn list again when a screen is drawn and there is no alert, and `guards_to_routes` does it when an alert ends. A slot is left empty while its cell is Snake's or one beside it, so nobody appears next to him. On Tower floor 10 (zone `0Ch`) only his own cell counts. Nobody comes back on Zanzibar B3 and the Tower roof.
+
 ### What a killed guard leaves
 
 `guard_drop` may place a pin where a guard fell. It needs `phase` 0, so a kill in an alert leaves nothing. The chance falls with the rank, from about 31% at rank 0 to 9% at rank 6 (`guard_drop_odds`, compared with `tick` times 4). The low nibble of `tick` picks what it is: 0 to 3 the B1 ration, 4 to 7 the B2 ration, 8 to `0Bh` the B3 ration, and `0Ch` to `0Fh` ammo, which only comes when he owns a gun. Both tests read the same counter, so from rank 3 on there is no B1 ration.
@@ -693,11 +699,11 @@ Room `31h` screen 2 is `roadblock_p0a`, cell `(2, 7)`, the upper corridor. Three
 
 Screen `01h` and screen `06h` are the two rooms one above the other, cells `(1, 6)` and `(2, 6)`. The map sheet draws the guards on `01h` and leaves `06h` empty because the pictures live in different places.
 
-Screen `01h` paints three columns of guard metatiles in `screens_pager_04`. Those tiles are the decoration. `pg4_sp` arms one actor at `D300h`. `rand_byte` masked with 3 picks a pair from `tab_b6e1`: an index into `tab_b701` and a frame. The four positions are `(78h, 18h)`, `(9Ch, 48h)`, `(9Ch, 58h)`, and `(ACh, 88h)`. `48h` and `58h` are both in the middle column.
+Screen `01h` paints three columns of guard metatiles in `screens_pager_04`. Those tiles are the decoration. `mannequin_guards_load` arms one actor at `D300h`. `rand_byte` masked with 3 picks a pair from `mannequin_guard_01`: an index into `mannequin_guard_places` and a frame. The four positions are `(78h, 18h)`, `(9Ch, 48h)`, `(9Ch, 58h)`, and `(ACh, 88h)`. `48h` and `58h` are both in the middle column.
 
-Screen `06h` has an open floor in that same list, tile `A0h`. Nothing in the map is a figure, so the sheet does not draw any. `reload_map` calls `pic_pg`. On this screen that walks the 16 positions in `tab_b709` (`col_d8`). Each position is `(Y, X)`. Four rows, low Y at the top. Even rows sit at X `28h`, `48h`, `68h`, `88h`. Odd rows sit at X `38h`, `58h`, `78h`, `98h`. The index order is not the row order. Row Y `40h` is indexes 9, 10, 11, 0. Y `60h` is 12, 13, 14, 1. Y `80h` is 15, 2, 3, 4. Y `A0h` is 5, 6, 7, 8.
+Screen `06h` has an open floor in that same list, tile `A0h`. Nothing in the map is a figure, so the sheet does not draw any. `reload_map` calls `figures_draw`. On this screen that walks the 16 positions in `mannequin_places` (`mannequins_draw`). Each position is `(Y, X)`. Four rows, low Y at the top. Even rows sit at X `28h`, `48h`, `68h`, `88h`. Odd rows sit at X `38h`, `58h`, `78h`, `98h`. The index order is not the row order. Row Y `40h` is indexes 9, 10, 11, 0. Y `60h` is 12, 13, 14, 1. Y `80h` is 15, 2, 3, 4. Y `A0h` is 5, 6, 7, 8.
 
-`dummy_trio` (`D42Dh`) is `rand_byte` masked with 3. It selects one six-byte record at `recs_b6e9`, three `(index, frame)` pairs. Those three indexes are not blitted. They are the actors at `D300h`, `D340h`, and `D380h`, cell `(2, 6)`, three hits. The other thirteen are the mannequins: a 2 by 4 blit from `(X - 8, Y - 1Fh)`, picture `cells_b6c1` or `cells_b6c9` from the low bit of another `rand_byte`. Each of those also stamps three rows of cell `80h`. On this screen a cell below `81h` is blocked at `lim0` (`25h`), so the stamp is a wall. The three actors are not stamped. Binoculars skip the stamp and the radar dot. The blit still runs.
+`dummy_trio` (`D42Dh`) is `rand_byte` masked with 3. It selects one six-byte record at `mannequin_guard_trios`, three `(index, frame)` pairs. Those three indexes are not blitted. They are the actors at `D300h`, `D340h`, and `D380h`, cell `(2, 6)`, three hits. The other thirteen are the mannequins: a 2 by 4 blit from `(X - 8, Y - 1Fh)`, picture `mannequin_4f_a` or `mannequin_4f_b` from the low bit of another `rand_byte`. Each of those also stamps three rows of cell `80h`. On this screen a cell below `81h` is blocked at `lim0` (`25h`), so the stamp is a wall. The three actors are not stamped. Binoculars skip the stamp and the radar dot. The blit still runs.
 
 The four records, figures counted from the left:
 
@@ -712,7 +718,7 @@ Record 0 is the layout with the guard on the right of the top row, the second fi
 
 While `phase` is below `phase_alert` the kind is `kind_guard_still`. `still_guard_run` returns, so he stands. The picture-list word is `kind_guard`'s. `guard_alert` rewrites him to `kind_guard` when he shares the player's cell and `place_test_keep` returns clear. Entering with `phase` already at `phase_alert` or above stores `kind_guard` immediately. Once `phase` is `phase_alert`, `alert_lasts_4f06` stores `phase_lock` on this screen, and that value is not stepped back down.
 
-`kind_guard_still` is also three spawns on prison B3 (`spawn_list_b316`). `arm_ix` stands those facing down. On any other pager he faces right.
+`kind_guard_still` is also three spawns on prison B3 (`spawn_list_b316`). `spawn_put` stands those facing down. On any other pager he faces right.
 
 ## Zanzibar 1F room 02h
 
@@ -852,7 +858,7 @@ The way in and out is `duct_check`, `duct_enter`, and `duct_radio_closed`.
 - `equip_ration3` is equipped. Its caption lists cheese.
 - The ration is not `frozen`.
 
-`hamster_run` then walks them toward X `5Ch` and off the bottom (Y at least `B8h`), and `hamster_out` counts each one that leaves. Once all eleven are out, `hamster_tick` sends one back every `10h` frames (`hamster_wait`, `hamster_back`), at state 8 from (`4Ch`, `60h`). A hamster on Snake's cell plays song `24h` (`hamster_touch`). When no CE00 actor is left, `scan_actors` clears `story_hamsters_left`, and `gfx_sp` stops arming the room. The table that picks the list is `gfx_spawn_tab` (bank 38), which arms room `39h` at `CE00h` and every other room at `D300h`. Leaving the room clears `hamster_phase`.
+`hamster_run` then walks them toward X `5Ch` and off the bottom (Y at least `B8h`), and `hamster_out` counts each one that leaves. Once all eleven are out, `hamster_tick` sends one back every `10h` frames (`hamster_wait`, `hamster_back`), at state 8 from (`4Ch`, `60h`). A hamster on Snake's cell plays song `24h` (`hamster_touch`). When no CE00 actor is left, `scan_actors` clears `story_hamsters_left`, and `map_spawns_load` stops arming the room. The table that picks the list is `room_spawn_lists` (bank 38), which arms room `39h` at `CE00h` and every other room at `D300h`. Leaving the room clears `hamster_phase`.
 
 Norden's `text_a38e` names them: a poisonous variant of the hamster, wary of people, that eats cheese, so cheese lures it out. It is a record in `recs_8112`, the slot 2 list (140.40), on test bytes `46h,49h`. The 24h-script table at `800Ch` holds it too. `objects.png` has no hamster, because only zone screens feed that sheet.
 
@@ -868,7 +874,7 @@ Norden's `text_a38e` names them: a poisonous variant of the hamster, wary of peo
 | `kind_guard_4f02` | `02h` | `(1, 7)` | `(8Eh, 2Eh)` | 4 |
 | `kind_guard_4f08` | `08h` | `(2, 8)` | `(34h, 8Eh)` | 5 |
 
-`kind_guard_4f02` is Natasha in uniform. `drop_8` removes her unless `story_told_marv_czech` is set and `story_natasha_dead` is clear, so she appears after Pettrovich's call that Marv speaks only Czech and Slovak, and never after the bridge. The calls that follow say there are no women soldiers in the fortress, and to wait where only a woman can go.
+`kind_guard_4f02` is Natasha in uniform. `spawn_natasha` removes her unless `story_told_marv_czech` is set and `story_natasha_dead` is clear, so she appears after Pettrovich's call that Marv speaks only Czech and Slovak, and never after the bridge. The calls that follow say there are no women soldiers in the fortress, and to wait where only a woman can go.
 
 All three dispatch through `guard_run`, the same handler as `kind_guard`. `actors_draw` draws them from `list_a852`, and `actor_colors` takes `list_tab_ba37`, both of which are his. The walk is the ordinary soldier.
 
@@ -880,15 +886,15 @@ The remote missile stores byte 6 on its `shots` (`CB80h`) slot, and the Jerry 2 
 
 ## Zanzibar 1F screen 0Dh
 
-The map sheet leaves this room empty. The floor metatiles have no figures. `pic_pg` blits them, from `tab_b729`, on the same rebuild as the 4F room.
+The map sheet leaves this room empty. The floor metatiles have no figures. `figures_draw` blits them, from `figure_places_0d`, on the same rebuild as the 4F room.
 
 Five positions, `(Y, X)` of the blit origin. The left column is X `08h`, at Y `70h` and `90h`. The right column is X `68h`, at Y `50h`, `70h`, and `90h`. The right column starts higher, so the uppermost figure is a dummy. The upper figure on the left is the guard.
 
 That one is the `kind_guard_still` record in `spawn_list_b0f1`, cell `(3, 9)`, position `(70h, 10h)`. The blit origin is 8 pixels to the left of that X, the soldier's usual anchor, and the Y byte is the same. He faces right. The other four are only the blit. Every figure, including his, also gets the three-row `80h` wall stamp. On this screen `lim0` is `35h`, so cell `80h` is blocked.
 
-The picture changes with `C`. It starts at 1, so the two on the left use `cells_b6d9` and the three on the right use `cells_b6d1`.
+The picture changes with `C`. It starts at 1, so the two on the left use `figure_1f_b` and the three on the right use `figure_1f_a`.
 
-Screen `08h` is the same blit with ten figures and no actor. `tab_b733` is two columns, X `08h` and X `68h`, five rows from Y `08h` to `88h`. The first five use `cells_b6d9` and the second five use `cells_b6d1`.
+Screen `08h` is the same blit with ten figures and no actor. `figure_places_08` is two columns, X `08h` and X `68h`, five rows from Y `08h` to `88h`. The first five use `figure_1f_b` and the second five use `figure_1f_a`.
 
 ## Collapsing floors
 
@@ -1115,9 +1121,30 @@ The fights have songs of their own, which `boss_fight_theme` picks from `boss_fi
 
 Bank `2C`/`2D` from `92B8h` on holds the faces, in the order of `portrait_ids`. `face_tile_lists` loads the tiles to VRAM page 3, and `face_grids` lays out 6 rows of 4 cells. `mouth_recs` and `eye_recs` are the pieces redrawn while a face talks and blinks. `portrait_arm`, `portraits_tick`, and `portrait_clear` run the two 8-byte records at `portrait_slots` (`E260h`).
 
-## Snake's colors
+## Snake's pictures
 
-Snake's sprites take their colors from bank `3F`: `snake_ids_*` picks an id for the action, the frame, and `dir`, and `snake_colors_a` and `snake_colors_b` are the unpack streams, one color byte per sprite line. `snake_colors_step_a` and `snake_colors_step_b` (bank `0C`) read them.
+Snake is four sprites. `op_id` (`CB01h`) is his picture, not his action (`player_state`), though the two are often the same number. `snake_shape` loads the shapes from page 3, and `snake_put` sets the places and the colors (both bank `0C`). Each picture was forced in openMSX and looked at:
+
+| `op_id` | Picture | Chosen by |
+| --- | --- | --- |
+| 0 | Walking or standing | `dir`, `step_frame` |
+| 1 | The same with a weapon in his hands | `dir`, `step_frame` |
+| 2 | Crawling. Crouched while `hold` is set | `dir`, `step_frame` |
+| 3 | A punch | `pose_id` 9 to `0Ch` |
+| 4 | Crouched, or kneeling | `pose_id` 5 to 8, or `0Dh` to `10h` |
+| 5, 6 | The short turn between two directions, without and with a weapon | `pose_id` 1 to 4 |
+| 7 | The turn while crawling, never seen (`docs/UNUSED.md`) | |
+| 8 | A throw | `pose_id` 1 with the arm back, then the punch |
+| 9 | He lights a cigarette | `dir` |
+| `0Ah` | The bucket: on two legs while he walks, on the ground when he stands still | `dir`, `step_frame` |
+| `0Bh` | The cardboard box | |
+| `0Ch` | The turn in the bucket | `pose_id` |
+| `0Dh` | Nothing | |
+| `0Eh` | The landing at the start of the game | `landing_pic` |
+
+Then come the changes for the place. Waist deep in water the legs give way to a ring of water, and under water only rings are left. In the swamp and in Predator's jungle he is drawn lower, and `snake_hide_part` hides the part that is covered. `snake_blink` makes him flicker after a hit and while his gear burns. While he fires he is pushed back by a pixel (`snake_recoil`).
+
+The colors come from bank `3F`: `snake_ids_*` has two numbers for each picture, for the streams of `snake_colors_a` and `snake_colors_b`, one color byte per sprite line.
 
 ## Story flags
 
@@ -1139,7 +1166,7 @@ Some rules the player meets come from these:
 
 ## The green beret's trail
 
-`beret_trail` (`D430h`) is 1 once the green beret has walked off (`beret_trail_out`), and `tail_ce` puts him on each screen ahead. When he leaves a screen, `beret_walk_edge` stores the edge at `beret_trail_edge` (`D432h`) and `2Dh` frames at `beret_trail_left` (`D431h`), or 1 when his `guard.speed` is 5. In the forest behind Zanzibar, `room_7` lets Snake through only if he crosses that same edge while the count runs. At `cell0` 4 the trail becomes 2, the forest is crossed for good, and `story_forest_crossed` is set. Any other edge, or a count that has run out, draws the screen that repeats and sets `forest_lost` (`D433h`), and only down or left leads back out, to cell `(1, 5)`. Knocking the green beret out ends the trail unless the forest is already crossed (`guard_killed`).
+`beret_trail` (`D430h`) is 1 once the green beret has walked off (`beret_trail_out`), and `load_spawns_end` puts him on each screen ahead. When he leaves a screen, `beret_walk_edge` stores the edge at `beret_trail_edge` (`D432h`) and `2Dh` frames at `beret_trail_left` (`D431h`), or 1 when his `guard.speed` is 5. In the forest behind Zanzibar, `room_7` lets Snake through only if he crosses that same edge while the count runs. At `cell0` 4 the trail becomes 2, the forest is crossed for good, and `story_forest_crossed` is set. Any other edge, or a count that has run out, draws the screen that repeats and sets `forest_lost` (`D433h`), and only down or left leads back out, to cell `(1, 5)`. Knocking the green beret out ends the trail unless the forest is already crossed (`guard_killed`).
 
 ## The cold
 

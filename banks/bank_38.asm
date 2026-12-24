@@ -87,34 +87,34 @@ blit_recs_a0b4:
 	defb 058h,0b8h,040h,080h,001h
 	defb 0ffh
 ; A19Bh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_zanzibar_3f puts it at bosses.
-rec_a19b:
+boss_rec_black_color:
 	defb boss_black_color,070h,060h,002h,008h,014h
 ; A1A1h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_zanzibar_rear puts it at bosses.
-rec_a1a1:
+boss_rec_heli:
 	defb boss_heli,000h,040h,008h,007h,020h
 ; A1A7h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_tower_30 puts it at bosses.
-rec_a1a7:
+boss_rec_red_blaster:
 	defb boss_red_blaster,018h,060h,003h,006h,080h
 ; A1ADh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_tower_rear puts it at bosses.
-rec_a1ad:
+boss_rec_predator:
 	defb boss_predator,030h,060h,005h,004h,060h
 ; A1B3h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b3 puts it at bosses.
-rec_a1b3:
+boss_rec_metal_gear:
 	defb boss_metal_gear,060h,060h,003h,009h,014h
 ; A1B9h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b1 puts it at bosses.
-rec_a1b9:
+boss_rec_night_sight:
 	defb boss_night_sight,060h,060h,001h,008h,060h
 ; A1BFh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b3 puts it at bosses+20h.
-rec_a1bf:
+boss_rec_grey_fox:
 	defb boss_grey_fox,080h,060h,003h,009h,030h
 ; A1C5h. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b3 puts it at bosses+40h.
-rec_a1c5:
+boss_rec_big_boss:
 	defb boss_big_boss,068h,0a0h,003h,007h,070h
 ; A1CBh. kind, pos_y, pos_x, cell0, cell1, hits. boss_load_prison_b1 puts it at bosses+20h.
-rec_a1cb:
+boss_rec_pettrovich:
 	defb boss_pettrovich,038h,0a0h,004h,008h,040h
 ; A1D1h. gfx_id for field_12, then the same six. boss_load_zanzibar_rear puts it at bosses+60h.
-rec_a1d1:
+boss_rec_running_man:
 	defb 029h,boss_running_man,070h,060h,003h,008h,028h
 ; A1D8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
 colors_a1d8:
@@ -383,32 +383,32 @@ idx_list_a5df:
 idx_list_a5e4:
 	defb 001h,00dh,00eh,00fh,013h,0ffh
 ; A5EAh. Three screen ids, the same three as the first beam headers.
-; pick_a6 matches the screen against them and uses the index to pick a
-; word from idx_words_a5ed.
-screens_a5ea:
+; beam_rect_pick matches the screen against them and uses the index to pick a
+; word from beam_lists_3f.
+beam_screens_3f:
 	defb 00fh,00bh,014h
 ; A5EDh. Three words, each a list of record indexes into beam_recs.
-idx_words_a5ed:
-	defw idx_list_a5f3
-	defw idx_list_a5fe
-	defw idx_list_a604
-; A5F3h. List of record indexes, FFh ends it. pick_a6 reads one per step.
-idx_list_a5f3:
+beam_lists_3f:
+	defw beam_list_0f
+	defw beam_list_0b
+	defw beam_list_14
+; A5F3h. List of record indexes, FFh ends it. beam_rect_pick reads one per step.
+beam_list_0f:
 	defb 000h,001h,002h,003h,004h,005h,006h,007h,008h,009h,0ffh
-; A5FEh. List of record indexes, FFh ends it. pick_a6 reads one per step.
-idx_list_a5fe:
+; A5FEh. List of record indexes, FFh ends it. beam_rect_pick reads one per step.
+beam_list_0b:
 	defb 000h,001h,006h,009h,00ch,0ffh
-; A604h. List of record indexes, FFh ends it. pick_a6 reads one per step.
-idx_list_a604:
+; A604h. List of record indexes, FFh ends it. beam_rect_pick reads one per step.
+beam_list_14:
 	defb 001h,003h,004h,005h,008h,009h,00ah,00bh,0ffh
 ; A60Dh. Room 31 screen 1, one rectangle per beam_step.
-idx_list_a60d:
+beam_list_31_1:
 	defb 001h,002h,003h,006h,00bh,00dh,00eh,00fh,010h,011h,0ffh
 ; A618h. Room 31 screen 3, one rectangle per beam_step.
-idx_list_a618:
+beam_list_31_3:
 	defb 001h,003h,00bh,00dh,00eh,00fh,010h,011h,012h,013h,0ffh
 ; A623h. gfx 0Dh, one rectangle per beam_step.
-idx_list_a623:
+beam_list_room_0d:
 	defb 001h,003h,00bh,00dh,00eh,00fh,010h,011h,012h,013h,0ffh
 ; A62Eh. Twenty rectangles: Y, X, len_y, len_x. beam_line draws them
 ; in color 0Ah. len_y of 3 or more is vertical. Otherwise the line is
@@ -535,12 +535,13 @@ recs_a7cd:
 	defb 00ch,006h,048h,034h
 	defb 00ch,006h,088h,034h
 	defb 0ffh
-; A7EEh. Offset pairs and bytes bank 0C reads (not decoded).
-offsets_a7ee:
+; A7EEh. Y and X offsets of an actor's sprites, by the first byte of each pair in the
+; pictures.
+sprite_offsets:
 	defb 0e0h,0f8h,0f0h,0f8h,0e1h,0f8h,0f1h,0f8h,020h,010h,0e9h,0e8h,0e9h,0f8h
 	defb 0e9h,008h,0f9h,0e8h,0f9h,0f8h,0f9h,008h,009h,0e8h,009h,0f8h,009h,008h
 ; A80Ah. Twelve words. Bank 0C indexes the table from A808h by A (index 0 is unused); each word is a list in this bank.
-lists_a80a:
+actor_pictures:
 	defw list_a852
 	defw list_a852
 	defw list_a852
@@ -1507,8 +1508,8 @@ glyphs_afb6:
 	defb %10100000
 	defb %01000000
 	defb %10000000
-; B086h. Twenty words, one per pager_index. Each is a list of 5-byte records that spawn_ce arms into actors at CE00h; FFh ends the list.
-spawn_lists_b086:
+; B086h. Twenty words, one per pager_index. Each is a list of 5-byte records that spawns_refill arms into actors at CE00h; FFh ends the list.
+spawn_lists:
 	defw spawn_list_b0be
 	defw spawn_list_b0f1
 	defw spawn_list_b13d
@@ -1529,8 +1530,8 @@ spawn_lists_b086:
 	defw 0b0f0h
 	defw spawn_list_b316
 	defw 0b0f0h
-; B0AEh. List of 5-byte records snake_d arms into the actor at D300h when near_id is 0Dh; FFh ends it.
-spawn_list_b0ae:
+; B0AEh. List of 5-byte records truck_guards_load arms into the actor at D300h when near_id is 0Dh; FFh ends it.
+spawn_list_truck:
 	defb kind_guard,040h,048h,000h,0c0h
 	defb kind_guard,040h,078h,000h,0c0h
 	defb kind_guard,070h,060h,000h,0c0h
@@ -1706,9 +1707,9 @@ spawn_list_b316:
 	defb kind_guard_still,050h,040h,077h,000h
 	defb kind_guard_still,050h,0a0h,077h,000h
 	defb 0ffh
-; B326h. 19 records of a gfx_id and its spawn list, FFh ends the table. gfx_sp matches gfx_id (id_n) and arms the list at D300h,
+; B326h. 19 records of a gfx_id and its spawn list, FFh ends the table. map_spawns_load matches gfx_id (room_spawns_find) and arms the list at D300h,
 ; or at CE00h for room 39h (the hamsters) while story_hamsters_left is set. Was id_table_b326.
-gfx_spawn_tab:
+room_spawn_lists:
 	defb 002h				; gfx_id 02h
 	defw spawn_list_b360
 	defb 009h				; gfx_id 09h
@@ -1843,8 +1844,8 @@ spawn_list_b3f9:
 	defb kind_hamster,078h,060h,027h,009h
 	defb kind_hamster,080h,070h,027h,00ah
 	defb 0ffh
-; B431h. 3-byte records, FFh ends the list. id_c walks them.
-recs_b431:
+; B431h. The naval mines of Zanzibar B2: cell, Y and X. FFh ends the list.
+naval_mine_recs:
 	defb 026h,080h,040h
 	defb 026h,090h,070h
 	defb 026h,0a0h,090h
@@ -1878,8 +1879,9 @@ recs_b431:
 	defb 0c5h,090h,050h
 	defb 0c5h,0a0h,050h
 	defb 0ffh
-; B492h. Four-bit pixel rows put_grid draws for pager other than 1 and a first byte of 1.
-pixels_b492:
+; B492h. 18 by 14 pictures of those screens, one color per nibble: 7 is white, a figure.
+; 1F has single dots for screens 08h and 0Dh, 4F whole crowds.
+radar_picture_4f_1:
 	defb 0e7h,077h,000h,000h,0eeh,0eeh,0eeh,0eeh,0eeh,0e7h,077h,000h,000h,0eeh
 	defb 0eeh,0eeh,0eeh,0eeh,0e7h,077h,000h,000h,077h,077h,077h,077h,07eh,0e7h
 	defb 077h,000h,000h,077h,077h,077h,077h,07eh,0e7h,077h,000h,000h,077h,077h
@@ -1889,8 +1891,8 @@ pixels_b492:
 	defb 000h,000h,000h,000h,000h,00eh,0e7h,077h,077h,000h,000h,000h,000h,000h
 	defb 00eh,0e7h,077h,077h,077h,077h,077h,077h,077h,07eh,0e7h,077h,077h,077h
 	defb 077h,077h,077h,077h,07eh,0e7h,077h,077h,077h,077h,077h,077h,077h,07eh
-; B510h. Four-bit pixel rows put_grid draws for pager other than 1 and a first byte of 2.
-pixels_b510:
+; B510h. Four-bit pixel rows radar_figures_put draws for pager other than 1 and a first byte of 2.
+radar_picture_4f_2:
 	defb 0e7h,070h,000h,077h,070h,000h,077h,077h,07eh,0e7h,070h,000h,077h,070h
 	defb 000h,077h,077h,07eh,0e7h,070h,000h,077h,070h,000h,077h,077h,07eh,0e7h
 	defb 070h,000h,077h,070h,000h,077h,077h,07eh,0e7h,070h,000h,077h,070h,000h
@@ -1900,8 +1902,8 @@ pixels_b510:
 	defb 077h,070h,000h,077h,077h,07eh,0e0h,000h,000h,077h,070h,000h,077h,077h
 	defb 07eh,0e0h,000h,000h,077h,070h,000h,077h,077h,07eh,0e0h,000h,000h,000h
 	defb 000h,000h,000h,000h,00eh,0e0h,000h,000h,000h,000h,000h,000h,000h,00eh
-; B58Eh. Four-bit pixel rows put_grid draws for pager 1 and a first byte above 1.
-pixels_b58e:
+; B58Eh. Four-bit pixel rows radar_figures_put draws for pager 1 and a first byte above 1.
+radar_picture_1f_2:
 	defb 0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh
 	defb 0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh
 	defb 0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh,0eeh
@@ -1911,8 +1913,8 @@ pixels_b58e:
 	defb 000h,000h,00eh,0eeh,0eeh,0eeh,0e7h,000h,000h,000h,000h,07eh,0eeh,0eeh
 	defb 0eeh,0e0h,000h,000h,000h,000h,00eh,0eeh,0eeh,0eeh,0e0h,000h,000h,000h
 	defb 000h,00eh,0eeh,0eeh,0eeh,0e7h,000h,000h,000h,000h,07eh,0eeh,0eeh,0eeh
-; B60Ch. Four-bit pixel rows put_grid draws for pager 1 and a first byte of 1.
-pixels_b60c:
+; B60Ch. Four-bit pixel rows radar_figures_put draws for pager 1 and a first byte of 1.
+radar_picture_1f_1:
 	defb 0e7h,000h,000h,000h,000h,07eh,0eeh,0eeh,0eeh,0e0h,000h,000h,000h,000h
 	defb 00eh,0eeh,0eeh,0eeh,0e0h,000h,000h,000h,000h,00eh,0eeh,0eeh,0eeh,0e7h
 	defb 000h,000h,000h,000h,07eh,0eeh,0eeh,0eeh,0e0h,000h,000h,000h,000h,00eh
@@ -1922,79 +1924,80 @@ pixels_b60c:
 	defb 000h,000h,07eh,0eeh,0eeh,0eeh,0e0h,000h,000h,000h,000h,00eh,0eeh,0eeh
 	defb 0eeh,0e0h,000h,000h,000h,000h,00eh,0eeh,0eeh,0eeh,0e7h,000h,000h,000h
 	defb 000h,07eh,0eeh,0eeh,0eeh,0e0h,000h,000h,000h,000h,00eh,0eeh,0eeh,0eeh
-; B68Ah. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b68a:
+; B68Ah. What the nine screens on the radar get when Snake is on a cell of Zanzibar 4F,
+; three rows of three. A step right in the list is a step in cell1. 0 is nothing.
+radar_figures_4f_c:
 	defb 000h,000h,000h,000h,000h
 ; B68Fh. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b68f:
+radar_figures_4f_b:
 	defb 000h,000h,000h,000h,000h
 ; B694h. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b694:
+radar_figures_4f_a:
 	defb 000h,000h,003h,000h,000h
 	defb 000h,001h,002h,000h,000h
 	defb 000h,000h,000h,000h,000h
-; B6A3h. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b6a3:
+; B6A3h. The same for Zanzibar 1F.
+radar_figures_1f_d:
 	defb 000h,000h,000h,000h,000h
 ; B6A8h. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b6a8:
+radar_figures_1f_c:
 	defb 000h,000h,000h,000h,000h
 ; B6ADh. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b6ad:
+radar_figures_1f_b:
 	defb 000h,000h,002h,000h,000h
 ; B6B2h. Byte table the save-menu code (bank 0C) indexes with add_hl_a.
-tab_b6b2:
+radar_figures_1f_a:
 	defb 000h,000h,001h,000h,000h
 	defb 000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h
-; B6C1h. One mannequin, 2 by 4 cells. scr6_bl picks this when rand_byte's low bit is set.
-cells_b6c1:
+; B6C1h. One mannequin, 2 by 4 cells. mannequin_picture picks this when rand_byte's low bit is set.
+mannequin_4f_a:
 	defb 0e8h,0e9h,0eah,0ebh
 	defb 0e0h,0e1h,0e2h,0e3h
-; B6C9h. The other mannequin, 2 by 4 cells. scr6_bl picks this when that bit is clear.
-cells_b6c9:
+; B6C9h. The other mannequin, 2 by 4 cells. mannequin_picture picks this when that bit is clear.
+mannequin_4f_b:
 	defb 0ech,0edh,0eeh,0efh
 	defb 0e4h,0e5h,0e6h,0e7h
-; B6D1h. One mannequin, 2 by 4 cells. pic_i uses this once C has wrapped.
-cells_b6d1:
+; B6D1h. One mannequin, 2 by 4 cells. figures_draw_loop uses this once C has wrapped.
+figure_1f_a:
 	defb 068h,069h,06ah,06bh
 	defb 060h,061h,062h,063h
-; B6D9h. The other mannequin, 2 by 4 cells. pic_i uses this while C has not wrapped.
-cells_b6d9:
+; B6D9h. The other mannequin, 2 by 4 cells. figures_draw_loop uses this while C has not wrapped.
+figure_1f_b:
 	defb 06ch,06dh,06eh,06fh
 	defb 064h,065h,066h,067h
-; B6E1h. Four pairs, index then frame. pg4_sp picks one with twice
+; B6E1h. Four pairs, index then frame. mannequin_guards_load picks one with twice
 ; rand_byte masked with 3, for the single actor on screen 01h.
-tab_b6e1:
+mannequin_guard_01:
 	defb 000h,002h,001h,002h,002h,006h,003h,004h
 ; B6E9h. Four records of three (index, frame) pairs. dummy_trio picks one.
-; The indexes are the real guards in tab_b709. The frame is the soldier's.
+; The indexes are the real guards in mannequin_places. The frame is the soldier's.
 ; Record 0 is row 1 figure 4, row 3 figure 2, row 4 figure 4.
-recs_b6e9:
+mannequin_guard_trios:
 	defb 000h,006h,002h,002h,008h,002h
 	defb 001h,006h,006h,002h,007h,002h
 	defb 002h,002h,001h,006h,004h,002h
 	defb 005h,002h,003h,002h,004h,006h
 ; B701h. Four (Y, X) positions for the screen 01h actor. Two of the X
 ; values, 48h and 58h, sit in the middle column of guard tiles.
-tab_b701:
+mannequin_guard_places:
 	defb 078h,018h,09ch,048h,09ch,058h,0ach,088h
 ; B709h. Sixteen (Y, X) positions, the figures on screen 06h.
 ; Four rows, low Y at the top. Even rows use X 28h, 48h, 68h, 88h.
 ; Odd rows use X 38h, 58h, 78h, 98h. Index order is not row order:
 ; row Y 40h is 9, 10, 11, 0; Y 60h is 12, 13, 14, 1;
 ; Y 80h is 15, 2, 3, 4; Y A0h is 5, 6, 7, 8.
-tab_b709:
+mannequin_places:
 	defb 040h,088h,060h,098h,080h,048h,080h,068h,080h,088h,0a0h,038h,0a0h,058h,0a0h,078h
 	defb 0a0h,098h,040h,028h,040h,048h,040h,068h,060h,038h,060h,058h,060h,078h,080h,028h
 ; B729h. Five (Y, X) blit origins, Zanzibar 1F screen 0Dh.
 ; Left column X 08h, Y 70h then 90h. Right column X 68h, Y 50h, 70h, 90h.
 ; The first is the real guard: spawn_list_b0f1 stands him at (70h, 10h).
-tab_b729:
+figure_places_0d:
 	defb 070h,008h,090h,008h,050h,068h,070h,068h,090h,068h
 ; B733h. Ten (Y, X) blit origins, Zanzibar 1F screen 08h.
 ; Left column X 08h, then right column X 68h. Y steps 08h, 28h, 48h, 68h, 88h.
-tab_b733:
+figure_places_08:
 	defb 008h,008h,028h,008h,048h,008h,068h,008h,088h,008h
 	defb 008h,068h,028h,068h,048h,068h,068h,068h,088h,068h
 ; B747h. Twenty words, one per pager_index. unpack_e740 unpacks the stream the pager selects into E740h.
@@ -2898,22 +2901,23 @@ bytes_be63:
 	defb 003h,002h,003h,003h,003h,005h,005h,005h,045h,021h,021h,021h,021h,021h,021h,021h
 	defb 021h,021h,021h,021h,021h,021h,005h,005h,005h,067h,067h,067h,067h,067h,067h,067h
 	defb 067h,067h,045h,023h,023h,023h,023h,023h,001h,007h
-; BE9Dh. List of 2-byte positions, FFh ends it. rec_cd copies them into actor records.
-pos_list_be9d:
+; BE9Dh. The mines that lie in the open, Y and X, FFh ends each list. Behind the
+; Zanzibar Building, cell (3, 7).
+mines_rear_37:
 	defb 010h,040h,018h,018h,018h,058h,018h,078h,028h,038h,038h,088h,050h,088h,060h,038h
 	defb 060h,050h,078h,058h,080h,0a0h,088h,070h,090h,018h,090h,058h,090h,088h,0ffh
-; BEBCh. List of 2-byte positions, FFh ends it. rec_cd copies them into actor records.
-pos_list_bebc:
+; BEBCh. The same place, cell (4, 7).
+mines_rear_47:
 	defb 030h,010h,038h,0a0h,070h,030h,070h,080h,0ffh
-; BEC5h. List of 2-byte positions, FFh ends it. rec_cd copies them into actor records.
-pos_list_bec5:
+; BEC5h. Behind the Tower, cell (1, 6).
+mines_tower_16:
 	defb 030h,010h,028h,028h,038h,028h,050h,048h,068h,048h,090h,048h,048h,080h,028h,0a0h
 	defb 048h,0a0h,068h,0a0h,0ffh
-; BEDAh. List of 2-byte positions, FFh ends it. rec_cd copies them into actor records.
-pos_list_beda:
+; BEDAh. Behind the Tower, cell (1, 7).
+mines_tower_17:
 	defb 058h,028h,058h,048h,058h,068h,058h,088h,068h,028h,068h,088h,0ffh
-; BEE7h. List of 2-byte positions, FFh ends it. rec_cd copies them into actor records.
-pos_list_bee7:
+; BEE7h. Prison B3, cell (2, 8).
+mines_prison_28:
 	defb 040h,030h,040h,040h,040h,050h,040h,060h,040h,070h,040h,080h,094h,030h,094h,040h
 	defb 094h,050h,094h,060h,094h,070h,094h,080h,050h,02ch,060h,02ch,070h,02ch,080h,02ch
 	defb 050h,08ch,060h,08ch,070h,08ch,080h,08ch,0ffh

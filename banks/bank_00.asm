@@ -3511,8 +3511,8 @@ rebuild_go:
 	call pair_tiles
 	call both_idx
 	call page_pair_04_0c
-	call bank_0c.spawn_ce
-	call bank_0c.gfx_sp
+	call bank_0c.spawns_refill
+	call bank_0c.map_spawns_load
 	call pic_pg1_far
 	call after_123_pair_04
 	call bank_04_05.pettrovich_floor_draw
@@ -5043,28 +5043,28 @@ load_spawns_far:
 	call bank_0c.load_spawns
 	jr back_123
 ; Page bank 04 at 8000h, bank 0C at 6000h, and bank 38 at A000h.
-; Call bank_0c.snake_d and return through banks 1-3.
+; Call bank_0c.truck_guards_load and return through banks 1-3.
 snake_d_far:
 	call page_pair_04_0c
-	call bank_0c.snake_d
+	call bank_0c.truck_guards_load
 	jr back_123
-; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_colors_step_a and return through banks 1-3.
-snake_colors_a_far:
+; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_put and return through banks 1-3.
+snake_put_far:
 	call after_123_6000_0c
-	call bank_0c.snake_colors_step_a
+	call bank_0c.snake_put
 	jr back_123
-; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_colors_step_b and return through banks 1-3.
-snake_colors_b_far:
+; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_shape and return through banks 1-3.
+snake_shape_far:
 	call after_123_6000_0c
-	call bank_0c.snake_colors_step_b
+	call bank_0c.snake_shape
 	jr back_123
-; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_colors_step_b, wait for the VDP,
-; call bank_0c.snake_colors_step_a, and return through pair 04.
-snake_colors_ab:
+; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_shape, wait for the VDP,
+; call bank_0c.snake_put, and return through pair 04.
+snake_shape_put:
 	call after_123_6000_0c
-	call bank_0c.snake_colors_step_b
+	call bank_0c.snake_shape
 	call vdp_wait
-	call bank_0c.snake_colors_step_a
+	call bank_0c.snake_put
 	jp after_123_pair_04
 ; Rebuild the screen with banks 1-3 mapped, then return through bank 0C at 6000h.
 redraw_0c:
@@ -5238,16 +5238,16 @@ redraw_09:
 	call page_123
 	call redraw
 	jr back_09
-; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_colors_step_a and return through bank 09.
-snake_colors_a_09:
+; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_put and return through bank 09.
+snake_put_09:
 	call after_123_6000_0c
-	call bank_0c.snake_colors_step_a
+	call bank_0c.snake_put
 back_09:
 	jp after_123_a000_09
-; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_colors_step_b and return through bank 09.
-snake_colors_b_09:
+; Page banks 1-3, then bank 0C at 6000h. Call bank_0c.snake_shape and return through bank 09.
+snake_shape_09:
 	call after_123_6000_0c
-	call bank_0c.snake_colors_step_b
+	call bank_0c.snake_shape
 	jr back_09
 ; 5F3Ch. Song 08h. The radar sweep plays it when the column restarts
 ; and radar_count is still at least 2. The opening did that on Campbell's
@@ -5318,7 +5318,7 @@ erase_mine_far:
 	call bank_0c.erase_mine
 	jr back_123b
 ; Page bank 0C at 6000h, call bank_0c.draw_mine, and return through banks 1-3.
-; 06E70h is the xor a in front of mine_go, so the one slot is drawn.
+; 06E70h is the xor a in front of mine_draw_go, so the one slot is drawn.
 draw_mine_far:
 	call page_6000_0c
 	call bank_0c.draw_mine
@@ -5334,35 +5334,35 @@ fill_ee:
 	call page_6000_0c
 	call bank_0c.fill_radar
 	jr back_123b
-; Bank 0C at bank_0c.grid_pg, with page_span 0 so the refresh hits both pages.
+; Bank 0C at bank_0c.radar_figures, with page_span 0 so the refresh hits both pages.
 refresh_both:
 	call page_a000_38
 	call page_6000_0c
 	xor a
 	ld (page_span),a
-	call bank_0c.grid_pg
+	call bank_0c.radar_figures
 	jr back_123b
-; Bank 0C at bank_0c.grid_pg, with page_span 1 so the refresh hits the other page.
+; Bank 0C at bank_0c.radar_figures, with page_span 1 so the refresh hits the other page.
 refresh_other:
 	call page_a000_38
 	call page_6000_0c
 	ld a,001h
 	ld (page_span),a
-	call bank_0c.grid_pg
+	call bank_0c.radar_figures
 	jr back_123b
-; Page bank 0C at 6000h and bank 38 at A000h. Call bank_0c.pic_pg1 and return through banks 1-3.
-; 0746Bh is nine bytes into pic_pg, past the Zanzibar 4F test, so only pager 1 draws.
+; Page bank 0C at 6000h and bank 38 at A000h. Call bank_0c.figures_draw_1f and return through banks 1-3.
+; 0746Bh is nine bytes into figures_draw, past the Zanzibar 4F test, so only pager 1 draws.
 pic_pg1_far:
 	call page_6000_0c
 	call page_a000_38
-	call bank_0c.pic_pg1
+	call bank_0c.figures_draw_1f
 	jr back_123b
-; Page bank 0C at 6000h and bank 38 at A000h. Call bank_0c.pic_pg (pic_pg) and return through banks 1-3.
+; Page bank 0C at 6000h and bank 38 at A000h. Call bank_0c.figures_draw (figures_draw) and return through banks 1-3.
 ; reload_map uses this. Zanzibar 4F screen 06h blits its figures from here.
 pic_pg_far:
 	call page_6000_0c
 	call page_a000_38
-	call bank_0c.pic_pg
+	call bank_0c.figures_draw
 	jr back_123b
 ; Page bank 0C, call 06E70h, and return through pair 04.
 draw_mine_04:

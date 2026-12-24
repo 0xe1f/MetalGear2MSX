@@ -3793,7 +3793,7 @@ b06:
 	call page_a000_08
 	call bank_08.cutscene_tick
 	call page_123
-	call snake_colors_a_far
+	call snake_put_far
 	call upload_sat
 	call page_123
 	ld a,(cutscene_on)
@@ -3804,7 +3804,7 @@ b06:
 ; actors_draw_far. touch_talk_step set returns. Otherwise clear seq_id.
 b07:
 	call flip_sat
-	call snake_colors_b_far
+	call snake_shape_far
 	call vdp_wait
 	call page_a000_08
 	call bank_08.hold_run
@@ -3854,7 +3854,7 @@ reopen:
 ; this for the mark at mark_box_rec (84h, then C4h counting down from 18h).
 b09:
 	call flip_sat
-	call snake_colors_b_far
+	call snake_shape_far
 	call vdp_wait
 	call page_pair_04
 	call bank_04_05.box_tick_04
@@ -3870,7 +3870,7 @@ b09:
 ; Otherwise clear seq_id.
 b0a:
 	call flip_sat
-	call snake_colors_b_far
+	call snake_shape_far
 	call vdp_wait
 	ld a,(tick)
 	and 003h
@@ -3887,12 +3887,12 @@ b0a:
 ; 0B4E0h, then draw the list.
 b0b:
 	call flip_sat
-	call snake_colors_b_far
+	call snake_shape_far
 	call vdp_wait
 	call strip_follower_c
 	call live_step
 	call draw_followers
-	call snake_colors_a_far
+	call snake_put_far
 	call upload_sat
 	jp try40
 ; 7636h. B is 0Ch. F3 on func_edge clear returns. Otherwise take the F3
@@ -4096,7 +4096,7 @@ hook_set2:
 ; are equipped.
 frame_cac0:
 	call flip_sat
-	call snake_colors_b_far
+	call snake_shape_far
 	call vdp_wait
 	call strip_follower_c
 	call vdp_wait
@@ -4245,7 +4245,7 @@ id_ok:
 	cp equip_binoculars
 	call nz,draw_follower_c
 live_end:
-	call snake_colors_a_far
+	call snake_put_far
 to_67f5:
 	jp upload_sat
 scr_0c:
@@ -4294,7 +4294,7 @@ edge_ok:
 	call radar_pass_far
 	call arm_14
 scr_end:
-	call snake_colors_a_far
+	call snake_put_far
 	call spin_d8
 	jp upload_sat
 ; 7987h. A is passed to rand_08 with banks 1-3 mapped. Pair 04 is then mapped,
@@ -5386,7 +5386,7 @@ row_blk:
 ; draws the follower_c record when follow_mode is 0. Ends at upload_sat.
 frame_fa7:
 	call flip_sat
-	call snake_colors_b_far
+	call snake_shape_far
 	call vdp_wait
 	call strip_follower_c
 	call vdp_wait
@@ -5402,7 +5402,7 @@ frame_fa7:
 	call bank_0b.pusher_draw
 	call page_123
 	call actors_draw_far
-	call snake_colors_a_far
+	call snake_put_far
 	ld a,(follow_mode)
 	or a
 	jr nz,fa7_end

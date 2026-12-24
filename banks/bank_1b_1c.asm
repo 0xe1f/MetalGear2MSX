@@ -208,7 +208,7 @@ screens_pager_04:
 	defb 0c8h,0c9h,0c9h,0c9h,0cah,0cbh
 	defb 0c0h,0c4h,0c4h,0c4h,0c4h,0d7h
 	defb 0bch,0eeh,0bdh,0bdh,0bdh,0ceh
-	defb 000h                      ; screen 06h. Open floor. col_d8 blits the sixteen figures.
+	defb 000h                      ; screen 06h. Open floor. mannequins_draw blits the sixteen figures.
 	defb 024h,028h,029h,028h,029h,021h
 	defb 0c0h,0c4h,0c4h,0c4h,0c4h,0d7h
 	defb 0c2h,0a0h,0a0h,0a0h,0a0h,0dah

@@ -3562,7 +3562,7 @@ actor_box_by_kind:
 actor_box_place:
 	call page_6000_0c
 	push de
-	call bank_0c.try_80
+	call bank_0c.place_test_0c
 	pop de
 	call after_123_a000_07
 	jr c,actor_box_none
@@ -4464,13 +4464,13 @@ sensor_test:
 	call page_6000_0c
 	call loop_74
 	jp after_123_a000_07
-; BF7Dh. Clears beam_step, calls page_38 for the next beam rectangle,
+; BF7Dh. Clears beam_step, calls beam_rect_next for the next beam rectangle,
 ; and returns carry when the box hits.
 loop_74:
 	ld hl,beam_step
 	ld (hl),000h
 n_74:
-	call bank_0c.page_38
+	call bank_0c.beam_rect_next
 chk_ff:
 	ld a,(beam_step)
 	cp 0ffh

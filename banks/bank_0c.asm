@@ -377,16 +377,16 @@ save_hundreds:
 pack_8:
 	ld c,000h
 	ld b,008h
-bit_i:
+pack_8_bit:
 	ld a,(hl)
 	inc a
 	or a
-	jr nz,bit_on
+	jr nz,pack_8_put
 	scf
-bit_on:
+pack_8_put:
 	rl c
 	inc hl
-	djnz bit_i
+	djnz pack_8_bit
 	ret
 ; 62B4h. Step 3. Up and down choose the slot, a trigger takes it. Then the disk, or the
 ; SRAM when row 2 was chosen or there is no disk.
@@ -398,7 +398,7 @@ menu_slot_key:
 	rra
 	jr c,slot_up
 	rra
-	jr c,slot_dn
+	jr c,slot_down
 	and 00ch
 	ret z
 	call snd_pause
@@ -412,7 +412,7 @@ slot_to_sram:
 	ld a,006h
 	ld (menu_step),a
 	ret
-slot_dn:
+slot_down:
 	ld a,(hl)
 	inc a
 	cp 003h
@@ -565,15 +565,15 @@ load_hundreds:
 unpack_8:
 	ld c,a
 	ld b,008h
-bit_u:
+unpack_8_bit:
 	rl c
 	ld a,000h
-	jr nc,st_ff
+	jr nc,unpack_8_put
 	ld a,0ffh
-st_ff:
+unpack_8_put:
 	ld (hl),a
 	inc hl
-	djnz bit_u
+	djnz unpack_8_bit
 	ld a,001h
 	ld (play_on),a
 	ret
@@ -1065,12 +1065,12 @@ sram_err_system:
 	defb 038h,09ch
 	text "SYSTEM ERROR"
 	defb 0ffh
-; 67E1h. cc_fill with bank 38 at A000h. The caller's bank is restored.
+; 67E1h. mines_load with bank 38 at A000h. The caller's bank is restored.
 load_mines:
 	ld a,(bank_a000)
 	push af
 	call page_a000_38
-	call cc_fill
+	call mines_load
 	pop af
 	push af
 	jp page_a000
@@ -1078,7 +1078,7 @@ load_mines:
 ; mines_placed: zone 07, zone 12h until its boss is beaten, and zone 0Ah, whose second
 ; screen starts at slot 0Ah of them. In zone 07 the second list goes over the first four
 ; mines of the first (docs/UNUSED.md).
-cc_fill:
+mines_load:
 	ld hl,mines
 	ld bc,0017fh
 	call fill_byte
@@ -1087,37 +1087,37 @@ cc_fill:
 	ret nz
 	ld a,(pager_index)
 	cp 007h
-	jr nz,pg_12
+	jr nz,mines_load_prison
 	ld bc,00307h
-	ld hl,bank_38.pos_list_be9d
-	call rec_cd
+	ld hl,bank_38.mines_rear_37
+	call mines_lay
 	ld bc,00407h
-	ld hl,bank_38.pos_list_bebc
-	jr rec_cd
-pg_12:
+	ld hl,bank_38.mines_rear_47
+	jr mines_lay
+mines_load_prison:
 	cp 012h
 	ld bc,00208h
-	ld hl,bank_38.pos_list_bee7
-	jr nz,pg_0a
+	ld hl,bank_38.mines_prison_28
+	jr nz,mines_load_tower
 	ld a,(boss_progress+8)
 	inc a
-	jr nz,rec_cd
-pg_0a:
+	jr nz,mines_lay
+mines_load_tower:
 	cp 00ah
-nz_0a:
+mines_load_none:
 	ret nz
 	ld bc,00106h
-	ld hl,bank_38.pos_list_bec5
-	call rec_cd
+	ld hl,bank_38.mines_tower_16
+	call mines_lay
 	ld bc,00107h
-	ld hl,bank_38.pos_list_beda
+	ld hl,bank_38.mines_tower_17
 	ld de,mines_placed+050h
-	jr rec_n
+	jr mines_lay_next
 ; 683Dh. Fills slots from the Y and X pairs at HL until FFh. B and C are cell0 and
 ; cell1. Kind 1 lies in the open.
-rec_cd:
+mines_lay:
 	ld de,mines_placed
-rec_n:
+mines_lay_next:
 	ld a,(hl)
 	inc a
 	ret z
@@ -1136,14 +1136,16 @@ rec_n:
 	ld (de),a
 	ld a,003h
 	call add_de_a
-	jr rec_n
-; 685Ah. Returns while phase is set, the handler is 11h, or the pager is 8 or 0Fh. Clears the actors at CE00h and arms one from the pager's list.
-spawn_ce:
+	jr mines_lay_next
+; 685Ah. Guards who were killed come back. Not in an alert, nor in player_state 11h, nor
+; on zones 08h and 0Fh. Each empty slot of the screen's spawn list is filled again,
+; unless its cell is near Snake.
+spawns_refill:
 	ld a,(phase)
 	and a
 	ret nz
 ; 685Fh. The same without the phase test.
-spawn_ce_go:
+spawns_refill_go:
 	ld a,(player_state)
 	cp 011h
 	ret z
@@ -1158,19 +1160,20 @@ spawn_ce_go:
 	ld b,a
 	ld ix,actors
 	ld c,000h
-act_n:
+spawns_refill_loop:
 	push bc
 	ld a,(ix+actor.kind)
 	and a
-	call z,clr_ix
+	call z,spawn_refill
 	ld de,00040h
 	add ix,de
 	pop bc
 	inc c
-	djnz act_n
+	djnz spawns_refill_loop
 	ret
-; 688Ch. Clears 40h bytes at IX and returns Z when the record's cell is not the player's.
-clr_ix:
+; 688Ch. Fills the slot at IX again from record C of the spawn list. Not while
+; spawn_near says its cell is near.
+spawn_refill:
 	push bc
 	push ix
 	pop hl
@@ -1178,7 +1181,7 @@ clr_ix:
 	call fill_byte
 	pop bc
 	ld a,(pager_index)
-	ld hl,bank_38.spawn_lists_b086
+	ld hl,bank_38.spawn_lists
 	call lookup_word
 	ld a,c
 	add a,a
@@ -1190,70 +1193,72 @@ clr_ix:
 	inc hl
 	inc hl
 	ld b,(hl)
-	call hit_2
+	call spawn_near
 	pop hl
 	ret z
-	jp arm_ix
-; 68B4h. Compares the cell in B with the player's cell. Pager 0Ch, or a gfx_id, must match exactly. Otherwise both cells must be within 1.
-hit_2:
+	jp spawn_put
+; 68B4h. Z when the cell in B is near Snake: his own or one beside it, also slantwise.
+; On zone 0Ch and in a room only his own counts.
+spawn_near:
 	ld hl,(cell0)
 	ld a,b
 	call bank_04_05.split_nibble_de
 	ex de,hl
 	ld a,(pager_index)
 	cp 00ch
-	jr z,same_p
+	jr z,spawn_near_same
 	ld a,(gfx_id)
 	and a
-	jr z,near_3
-same_p:
+	jr z,spawn_near_around
+spawn_near_same:
 	ld a,h
 	cp d
 	ret nz
 	ld a,l
 	cp e
 	ret
-near_3:
+spawn_near_around:
 	ld a,h
 	sub d
 	inc a
 	cp 003h
-	jr nc,miss_3
+	jr nc,spawn_near_no
 	ld a,l
 	sub e
 	inc a
 	cp 003h
-	jr nc,miss_3
+	jr nc,spawn_near_no
 	xor a
 	ret
-miss_3:
+spawn_near_no:
 	ld a,001h
 	and a
 	ret
-; 68E3h. Clears the CE00h actors and arms every record of the pager's list at B086h.
-; Pager 8 returns once follow_mode is 2.
+; 68E3h. Clears the actors and puts in every record of the zone's spawn list. In an
+; alert they come in on hold, bit 7 of the kind. Zone 08h has none once two people
+; follow Snake.
 load_spawns:
 	ld a,(pager_index)
 	cp 008h
-	jr nz,not_8
+	jr nz,load_spawns_go
 	ld a,(follow_mode)
 	cp 002h
 	ret nc
-not_8:
+load_spawns_go:
 	ld hl,actors
 	ld bc,005ffh
 	call fill_byte
 	xor a
 	ld (actors_armed),a
 	ld a,(pager_index)
-	ld hl,bank_38.spawn_lists_b086
+	ld hl,bank_38.spawn_lists
 	call lookup_word
 	ld ix,actors
-rec_ce:
+load_spawns_loop:
 	ld a,(hl)
 	inc a
-	jp z,tail_ce
-	call arm_ix
+	jp z,load_spawns_end
+	call spawn_put
 	inc hl
 	ex de,hl
 	ld hl,actors_armed
@@ -1261,53 +1266,53 @@ rec_ce:
 	ex de,hl
 	ld a,(phase)
 	and a
-	jr z,next_ix
+	jr z,load_spawns_next
 	ld a,(ix+actor.kind)
 	and a
-	jr z,next_ix
+	jr z,load_spawns_next
 	set 7,(ix+actor.kind)
-next_ix:
+load_spawns_next:
 	ld bc,00040h
 	add ix,bc
-	jr rec_ce
+	jr load_spawns_loop
 ; 6930h. kind_guard_4f02 is Natasha in uniform. She is on 4F only from the call where
 ; Pettrovich mentions Marv's languages (story_told_marv_czech) until she dies.
-drop_8:
+spawn_natasha:
 	ld a,(ix+actor.kind)
 	cp 008h
 	ret nz
 	ld a,(story_flags+(story_told_marv_czech>>3))
 	and 080h>>(story_told_marv_czech&7)
-	jr z,clr_k
+	jr z,spawn_natasha_none
 	ld a,(story_flags+(story_natasha_dead>>3))
 	and 080h>>(story_natasha_dead&7)
 	ret z
-clr_k:
+spawn_natasha_none:
 	ld (ix+actor.kind),000h
 	ret
 ; 6948h. Fills the actor at IX from the spawn record at HL: kind, Y, X, cell, and a byte
 ; with guard.route in bits 0 to 5 and guard.speed in 6 and 7. A cell of 0 is this one.
 ; kind_guard_still faces down on prison B3 and right elsewhere. Guards take 3 hits,
 ; children and hamsters 1, the rest FFh.
-arm_ix:
+spawn_put:
 	xor a
 	ld (ix+actor.state),a
 	ld (ix+guard.shake),a
 	ld a,(hl)
 	ld c,a
 	ld (ix+actor.kind),a
-	call drop_8
+	call spawn_natasha
 	ld a,c
 	cp kind_guard_still
-	jr nz,pos_go
+	jr nz,spawn_put_place
 	ld a,(pager_index)
 	cp zone_prison_b3
 	ld a,006h               ; facing right
-	jr nz,fr_6
+	jr nz,spawn_put_frame
 	ld a,002h               ; facing down
-fr_6:
+spawn_put_frame:
 	ld (ix+actor.frame),a
-pos_go:
+spawn_put_place:
 	inc hl
 	ld a,(hl)
 	ld (ix+actor.pos_y),a
@@ -1333,26 +1338,28 @@ pos_go:
 	ld a,c
 	ld c,003h
 	cp 010h
-	jr c,st_10
+	jr c,spawn_put_hits
 	ld c,001h
 	cp 013h
-	jr c,st_10
+	jr c,spawn_put_hits
 	ld c,0ffh
-st_10:
+spawn_put_hits:
 	ld (ix+actor.hits),c
 	ret
-tail_ce:
-	call pg_08
+; After the list: the camera, and the green beret at cell (1, 5) of the forest while his
+; trail runs.
+load_spawns_end:
+	call camera_arm_0c
 	ld a,(beret_trail)
 	dec a
 	ret nz
 	ld ix,beam_actors
-	ld hl,rec_03
-	jp arm_ix
-rec_03:
+	ld hl,spawn_green_beret
+	jp spawn_put
+spawn_green_beret:
 	defb kind_guard_green, 08ah, 080h, 015h, 000h
 ; 69BDh. Pages bank 08 at A000h, calls camera_arm, and pages bank 06 back.
-pg_08:
+camera_arm_0c:
 	ld a,(bank_a000)
 	push af
 	call page_a000_08
@@ -1360,8 +1367,9 @@ pg_08:
 	pop af
 	push af
 	jp page_a000
-; 69CCh. Returns when gfx_id is set. Clears naval_mines_gone, fills the pager-6 slots, then arms the gfx_id list. gfx_id 39h uses CE00h when story_hamsters_left is set.
-gfx_sp:
+; 69CCh. Back on the map from a room: the naval mines of Zanzibar B2 are whole again,
+; and 4F gets its men among the mannequins.
+map_spawns_load:
 	ld a,(gfx_id)
 	and a
 	ret nz
@@ -1369,22 +1377,24 @@ gfx_sp:
 	ld bc,00007h
 	call fill_byte
 	call naval_mines_load
-	jp pg4_sp
-; 69E0h. The same for a room: gfx_spawn_tab picks the list by gfx_id.
+	jp mannequin_guards_load
+; 69E0h. The actors of a room: room_spawn_lists picks the list by gfx_id. They go in the
+; last four slots. The hamsters of room 39h take the first ones, and are left out once
+; story_hamsters_left is clear.
 load_room_spawns:
-	ld hl,bank_38.gfx_spawn_tab
+	ld hl,bank_38.room_spawn_lists
 	ld a,(gfx_id)
-id_n:
+room_spawns_find:
 	ld b,(hl)
 	inc b
 	ret z
 	cp (hl)
 	inc hl
-	jr z,got_id
+	jr z,room_spawns_found
 	inc hl
 	inc hl
-	jr id_n
-got_id:
+	jr room_spawns_find
+room_spawns_found:
 	ld a,(hl)
 	inc hl
 	ld h,(hl)
@@ -1392,71 +1402,70 @@ got_id:
 	ld a,(gfx_id)
 	cp 039h
 	ld ix,beam_actors
-	jr nz,rec_z
+	jr nz,room_spawns_loop
 	ld ix,actors
 	ld a,(story_flags+(story_hamsters_left>>3))
 	and 080h>>(story_hamsters_left&7)
 	ret z
-rec_z:
+room_spawns_loop:
 	ld a,(hl)
 	inc a
-	jr z,pg_08
+	jr z,camera_arm_0c
 	push hl
 	push ix
 	pop hl
 	ld bc,0003fh
 	call fill_byte
 	pop hl
-	call arm_ix
+	call spawn_put
 	inc hl
 	ld (ix+guard.place),001h
 	ld bc,00040h
 	add ix,bc
-	jr rec_z
-; 6A28h. Zanzibar 4F only. Screen 06h arms three actors from one recs_b6e9
-; record. Screen 01h arms one from tab_b6e1. Any other screen returns.
-; Phase below phase_alert stores kind_guard_still. phase_alert and above
-; store kind_guard. Both use the soldier picture list.
-pg4_sp:
+	jr room_spawns_loop
+; 6A28h. Zanzibar 4F only: the live guards who stand among the mannequins. One on screen
+; 01h, three on screen 06h, at random places. They stand still (kind_guard_still) until
+; an alert, and are plain guards during one.
+mannequin_guards_load:
 	ld a,(pager_index)
 	cp zone_zanzibar_4f
 	ret nz
 	ld a,(screen_id)
 	cp 006h
-	jr z,scr_6
+	jr z,mannequin_guards_trio
 	dec a
 	ret nz
 	call rand_byte
 	and 003h
 	add a,a
-	ld hl,bank_38.tab_b6e1
+	ld hl,bank_38.mannequin_guard_01
 	call add_hl_a
 	ld bc,00101h            ; one actor, cell0 1
-	ld de,bank_38.tab_b701
-	jr fill_d3
+	ld de,bank_38.mannequin_guard_places
+	jr mannequin_guards_put
 ; Screen 06h. rand_byte masked with 3 is the trio. Three actors, cell0 2.
-scr_6:
+mannequin_guards_trio:
 	call rand_byte
 	and 003h
 	ld (dummy_trio),a
-	call off_6e
+	call mannequin_trio_rec
 	ld bc,00302h
-	ld de,bank_38.tab_b709
-fill_d3:
+	ld de,bank_38.mannequin_places
+mannequin_guards_put:
 	exx
 	ld hl,beam_actors
 	ld bc,000ffh
 	call fill_byte
 	exx
 	ld ix,beam_actors
-one_d3:
+mannequin_guards_loop:
 	push de
 	ld a,(phase)
 	cp phase_alert
 	ld a,kind_guard_still
-	jr c,k_0c
+	jr c,mannequin_guard_kind
 	ld a,kind_guard
-k_0c:
+mannequin_guard_kind:
 	ld (ix+actor.kind),a
 	ld (ix+actor.cell0),c
 	ld (ix+actor.cell1),006h
@@ -1477,36 +1486,36 @@ k_0c:
 	ld de,00040h
 	add ix,de
 	pop de
-	djnz one_d3
+	djnz mannequin_guards_loop
 	ret
-; 6AA6h. dummy_trio selects one six-byte record at recs_b6e9.
-off_a:
+; 6AA6h. dummy_trio selects one six-byte record at mannequin_guard_trios.
+dummy_trio_rec:
 	ld a,(dummy_trio)
-; 6AA9h. A times 6 is the offset of one recs_b6e9 record.
-off_6e:
+; 6AA9h. A times 6 is the offset of one mannequin_guard_trios record.
+mannequin_trio_rec:
 	add a,a
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,bank_38.recs_b6e9
+	ld hl,bank_38.mannequin_guard_trios
 	jp add_hl_a
-; 6AB3h. When near_id is 0Dh, arms the D300h actor from the list at B0AEh until FFh.
-snake_d:
+; 6AB3h. In the truck with near_id 0Dh: three guards wait in the back.
+truck_guards_load:
 	ld a,(near_id)
 	cp 00dh
 	ret nz
-	ld hl,bank_38.spawn_list_b0ae
+	ld hl,bank_38.spawn_list_truck
 	ld ix,beam_actors
-rec_65:
+truck_guards_loop:
 	ld a,(hl)
 	inc a
 	jp z,bank_04_05.actors_colors_all
-	call arm_ix
+	call spawn_put
 	ld (ix+guard.place),002h
 	inc hl
 	ld bc,00040h
 	add ix,bc
-	jr rec_65
+	jr truck_guards_loop
 ; 6AD4h. Zanzibar 4F screen 9, the sauna. With no alert and no anthem, opens the door
 ; when sauna_man_wait has run out, and 4 frames later the nude man comes in.
 sauna_man_tick:
@@ -1563,7 +1572,7 @@ sauna_man_place:
 	ld hl,00000h
 	ld (sauna_dot_tick),hl
 	ret
-; 6B42h. Zanzibar B2, on the map: fills naval_mines from recs_b431 for this cell,
+; 6B42h. Zanzibar B2, on the map: fills naval_mines from naval_mine_recs for this cell,
 ; leaving out those in naval_mines_gone.
 naval_mines_load:
 	ld a,(pager_index)
@@ -1585,15 +1594,15 @@ naval_mines_load:
 	rlca
 	or b
 	ld c,a
-	ld hl,bank_38.recs_b431
-id_c:
+	ld hl,bank_38.naval_mine_recs
+naval_mines_loop:
 	ld a,(hl)
 	inc a
 	ret z
 	ld a,(hl)
 	inc hl
 	cp c
-	jr nz,skip_3
+	jr nz,naval_mines_skip
 	ld a,(hl)
 	ld (ix+actor.pos_y),a
 	inc hl
@@ -1614,20 +1623,21 @@ id_c:
 	inc de
 	and a
 	ld a,kind_naval_mine
-	jr z,k_13
+	jr z,naval_mine_kind
 	xor a
-k_13:
+naval_mine_kind:
 	ld (ix+actor.kind),a
 	push bc
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	jr id_c
-skip_3:
+	jr naval_mines_loop
+naval_mines_skip:
 	inc hl
 	inc hl
-	jr id_c
-; 6BA5h. Clears metal_gear_drawn and the four bosses slots, then dispatches the pager through boss_load_tab.
+	jr naval_mines_loop
+; 6BA5h. Keeps the state of the bosses, clears the four slots, and puts in the zone's
+; own.
 bosses_load:
 	call bosses_save_state
 	xor a
@@ -1642,7 +1652,10 @@ boss_load_tab:
 	defw boss_load_none, boss_load_none, boss_load_none, boss_load_zanzibar_3f, boss_load_none, boss_load_none, boss_load_none, boss_load_zanzibar_rear
 	defw boss_load_none, boss_load_none, boss_load_tower_rear, boss_load_none, boss_load_none, boss_load_none, boss_load_tower_30
 	defw boss_load_none, boss_load_none, boss_load_none, boss_load_prison_b3, boss_load_prison_b1
-; 6BE6h. For each live bosses slot, caps byte 1 from the table at cap_ret and writes it at boss_progress-1 plus the kind.
+; 6BE6h. Keeps byte 1, the state, of each boss that is left, in boss_progress by its
+; kind. It is kept no higher than boss_state_cap, so that the fight can be taken up
+; again. From 20h on he is beaten. One already beaten (FFh) is left alone, and Ultrabox
+; is not kept.
 bosses_save_state:
 	ld hl,bosses
 	ld b,004h
@@ -1665,11 +1678,11 @@ boss_save_loop:
 	ld a,d
 	ld e,a
 	cp 020h
-	jr nc,st_e
+	jr nc,boss_save_put
 	ld e,(hl)
 	cp e
 	jr c,boss_save_next
-st_e:
+boss_save_put:
 	ld a,c
 	ld hl,boss_progress-1
 	call add_hl_a
@@ -1682,77 +1695,79 @@ boss_save_next:
 	ld a,020h
 	call add_hl_a
 	djnz boss_save_loop
-cap_ret:
+boss_save_ret:
 	ret
-; The state each boss is held at, one byte per kind, index base 1.
+; The highest state that is kept, one byte per kind from 1. 0 keeps nothing.
 boss_state_cap:
 	defb 004h,000h,006h,00bh,003h,005h,003h,000h,000h,000h,000h
-; 6C2Ch. Copies the record at A19Bh into bosses and stores 12h at bosses+actor.frame.
+; 6C2Ch. Black Color, at frame 12h.
 boss_load_zanzibar_3f:
-	ld hl,bank_38.rec_a19b
-	call copy_80
+	ld hl,bank_38.boss_rec_black_color
+	call boss_put_first
 	ld a,012h
 	ld (bosses+actor.frame),a
 	ret
-; 6C38h. Copies A1A1h into bosses and A1D1h into bosses+060h+boss.room. Clears bosses+060h unless story_petro_called is set.
+; 6C38h. The helicopter, and Running Man in room 29h, who is only there once
+; story_petro_called is set.
 boss_load_zanzibar_rear:
-	ld hl,bank_38.rec_a1a1
-	call copy_80
-	ld hl,bank_38.rec_a1d1
-	call copy_72
+	ld hl,bank_38.boss_rec_heli
+	call boss_put_first
+	ld hl,bank_38.boss_rec_running_man
+	call boss_put_room
 	ld a,(story_flags+(story_petro_called>>3))
 	and 080h>>(story_petro_called&7)
 	ret nz
 	xor a
 	ld (bosses+060h),a
 	ret
-; 6C4Fh. Pager 0Ah. Copies rec_a1ad into bosses. The kind byte is boss_predator.
+; 6C4Fh. Predator.
 boss_load_tower_rear:
-	ld hl,bank_38.rec_a1ad
-	jr copy_80
-; 6C54h. Pager 12h, prison B3. Copies rec_a1b3 into bosses. The kind byte
-; is boss_metal_gear, the guard_fire path that plays song 1Dh. boss_grey_fox
-; and boss_big_boss go into bosses+020h and bosses+040h, and those two slots are then cleared.
+	ld hl,bank_38.boss_rec_predator
+	jr boss_put_first
+; 6C54h. Metal Gear. Grey Fox and Big Boss are put in the second and third slot with
+; their kinds cleared: they come later.
 boss_load_prison_b3:
-	ld hl,bank_38.rec_a1b3
-	call copy_80
-	ld hl,bank_38.rec_a1bf
+	ld hl,bank_38.boss_rec_metal_gear
+	call boss_put_first
+	ld hl,bank_38.boss_rec_grey_fox
 	ld de,bosses+020h
-	call put_slot
-	ld hl,bank_38.rec_a1c5
+	call boss_put
+	ld hl,bank_38.boss_rec_big_boss
 	ld de,bosses+040h
-	call put_slot
+	call boss_put
 	xor a
 	ld (bosses+020h),a
 	ld (bosses+040h),a
 	ret
-; 6C74h. Copies A1B9h (boss_night_sight) into bosses and A1CBh (boss_pettrovich) into bosses+020h. Clears bosses+020h unless boss_progress+4 is FFh.
+; 6C74h. Night Sight, and Pettrovich once Night Sight is beaten.
 boss_load_prison_b1:
-	ld hl,bank_38.rec_a1b9
-	call copy_80
-	ld hl,bank_38.rec_a1cb
+	ld hl,bank_38.boss_rec_night_sight
+	call boss_put_first
+	ld hl,bank_38.boss_rec_pettrovich
 	ld de,bosses+020h
-	call put_slot
+	call boss_put
 	ld a,(boss_progress+4)
 	inc a
 	ret z
 	xor a
 	ld (bosses+020h),a
 	ret
-; 6C8Dh. Copies the record at A1A7h into bosses.
+; 6C8Dh. Red Blaster.
 boss_load_tower_30:
-	ld hl,bank_38.rec_a1a7
+	ld hl,bank_38.boss_rec_red_blaster
 ; 6C90h. Copies one record from HL into bosses.
-copy_80:
+boss_put_first:
 	ld de,bosses
-	jr put_slot
+	jr boss_put
 ; 6C95h. Copies the first byte to bosses+060h+boss.room and the record to bosses+060h.
-copy_72:
+boss_put_room:
 	ld de,bosses+060h+boss.room
 	ldi
 	ld de,bosses+060h
-; 6C9Dh. Copies the record at HL into DE when the byte at boss_progress-1 plus the kind is not FFh.
-put_slot:
+; 6C9Dh. Fills the boss slot at DE from the record at HL: kind, Y, X, cell and hits. Not
+; when he is beaten. Pettrovich is put back lying on the floor when he has fallen
+; (petro_down).
+boss_put:
 	ld a,(hl)
 	push hl
 	ld hl,boss_progress-1
@@ -1809,12 +1824,12 @@ radar_pass:
 	ld hl,radar_jam_room
 	or (hl)
 	ld hl,story_flags+(story_radar_jammed>>3)
-	jr z,res_4
+	jr z,radar_not_jammed
 	set 7-(story_radar_jammed&7),(hl)
-	jr al_go
-res_4:
+	jr radar_pass_go
+radar_not_jammed:
 	res 4,(hl)
-al_go:
+radar_pass_go:
 	ld a,(equipped_item)
 	cp equip_binoculars
 	ret z
@@ -1825,7 +1840,7 @@ al_go:
 	and a
 	ret nz
 	xor a
-al_run:
+radar_dots:
 	ld (dot_clear),a
 	ld a,(glider_on)
 	and a
@@ -1851,12 +1866,12 @@ al_run:
 	ld hl,dot_wait
 	ld a,(hl)
 	and a
-	jr nz,al_2
+	jr nz,radar_pass_sweep
 	call plot_snake
 	call plot_near
 	call plot_bosses
 	call plot_fixed
-al_2:
+radar_pass_sweep:
 	ld a,(dot_clear)
 	and a
 	ret nz
@@ -1908,14 +1923,14 @@ sweep_step:
 	ld hl,dot_wait
 	ld a,(hl)
 	and a
-	jr z,arm_1
+	jr z,sweep_step_dots
 	dec (hl)
 	ret
-arm_1:
+sweep_step_dots:
 	ld a,001h
-	jp al_run
+	jp radar_dots
 ; 6D99h. Stores 0 at HL.
-hl_0:
+sweep_stop:
 	ld (hl),000h
 	ret
 ; 6D9Ch. Step sweep_col while radar_count is at least 1, then copy that
@@ -1929,39 +1944,40 @@ sweep_copy:
 	ld a,(hl)
 	cp 001h
 	ret c
-	call z,hl_0
+	call z,sweep_stop
 	ld hl,sweep_dir
 	ld a,(hl)
 	inc hl
 	ld c,(hl)
 	and a
-	jr nz,dec_c
+	jr nz,sweep_copy_left
 	inc (hl)
 	ld a,(hl)
 	cp 01ch
-	jr c,do_bar
+	jr c,sweep_copy_put
 	dec hl
 	ld (hl),001h
-	jr do_bar
-dec_c:
+	jr sweep_copy_put
+sweep_copy_left:
 	dec (hl)
 	ld a,(hl)
 	and a
-	jr nz,do_bar
+	jr nz,sweep_copy_put
 	dec hl
 	ld (hl),000h
-do_bar:
+sweep_copy_put:
 	call sweep_pos
 	ld bc,0023ch
-hmm_1:
+; Copies B by C at HL from the other page, where the radar is clean.
+radar_restore:
 	ld d,h
 	ld e,l
 	ld a,(vram_page)
 	and a
 	ld a,001h
-	jr z,a_4
+	jr z,radar_restore_go
 	ld a,004h
-a_4:
+radar_restore_go:
 	jp hmmm
 plot_white:
 	ld d,a
@@ -2019,19 +2035,19 @@ mine_gate:
 mine_carry:
 	ld a,(pager_index)
 	cp zone_prison_b3
-	jr z,carry_g
+	jr z,mine_carry_yes
 	ld a,(rec_detector)
 	and a
 	ret z
 	ld a,(gfx_id)
 	cp 029h
-	jr z,carry_g
+	jr z,mine_carry_yes
 	ld a,(equipped_item)
 	cp equip_detector
-	jr z,carry_g
+	jr z,mine_carry_yes
 	or a
 	ret
-carry_g:
+mine_carry_yes:
 	scf
 	ret
 ; 6E3Ah. On carry from mine_gate, draws every mine on the hidden page.
@@ -2049,19 +2065,19 @@ stage_mines:
 ; 6E4Bh. dot_clear becomes 1 and every mine slot is drawn, which puts the floor back.
 clear_mines:
 	ld a,001h
-	jr mines_go
+	jr mines_draw_go
 ; 6E4Fh. dot_clear stays 0. The 30h slots at CC80h are drawn in white.
 ; active_6e4 takes this path when the mine detector is equipped.
 draw_mines:
 	xor a
-mines_go:
+mines_draw_go:
 	ld (dot_clear),a
 	ld a,(radar_jam_room)
 	and a
 	ret nz
 	ld hl,mines
 	ld b,030h
-cc_n:
+mines_draw_loop:
 	push hl
 	push bc
 	call mine_dot
@@ -2069,17 +2085,17 @@ cc_n:
 	pop hl
 	ld a,008h
 	call add_hl_a
-	djnz cc_n
+	djnz mines_draw_loop
 	ret
 ; 6E6Ch. One slot, HL on entry. dot_clear is 1, so the dot is removed.
 ; mine_goes_off calls this as a mine slot is wiped. mine_gate must carry.
 erase_mine:
 	ld a,001h
-	jr mine_go
+	jr mine_draw_go
 ; 6E70h. dot_clear is 0, so the dot is drawn.
 draw_mine:
 	xor a
-mine_go:
+mine_draw_go:
 	ld (dot_clear),a
 	call mine_gate
 	ret nc
@@ -2089,10 +2105,10 @@ mine_go:
 mine_dot:
 	ld a,(hl)
 	cp 004h
-	jr z,cc_ok
+	jr z,mine_dot_place
 	dec a
 	ret nz
-cc_ok:
+mine_dot_place:
 	inc hl
 	inc hl
 	ld e,(hl)
@@ -2122,9 +2138,9 @@ cc_ok:
 	ld a,(dot_clear)
 	and a
 	ld a,007h
-	jr z,a_0b
+	jr z,mine_dot_color
 	xor a
-a_0b:
+mine_dot_color:
 	push af
 	call plot_dot
 	pop bc
@@ -2152,14 +2168,14 @@ radar_rooms:
 	ld a,(pager_index)
 	sub zone_tower_floor_1
 	cp 006h
-	jr nc,have_h
-	ld hl,tower_pic
+	jr nc,radar_rooms_go
+	ld hl,radar_tower_rooms
 	call add_hl_a
 	ld a,(hl)
-	call times_29
+	call radar_room_offset
 	ld de,08000h
 	add hl,de
-have_h:
+radar_rooms_go:
 	ld (radar_base),hl
 	ld hl,(cell0)
 	inc l
@@ -2174,52 +2190,52 @@ have_h:
 	call add_hl_a
 	ld bc,00303h
 	ld e,000h
-row3:
+radar_rooms_row:
 	push bc
 	push hl
 	ld b,c
-col3:
+radar_rooms_room:
 	push bc
 	push de
 	push hl
 	ld a,(in_duct)
 	and a
-	jr nz,next_e
+	jr nz,radar_rooms_next
 	ld a,(car_phase)
 	and a
-	jr nz,next_e
+	jr nz,radar_rooms_next
 	ld a,(radar_jam_room)
 	and a
-	jr nz,next_e
+	jr nz,radar_rooms_next
 	ld a,(pager_index)
 	and a
 	ld c,00ah
-	jr z,cmp_c
+	jr z,radar_rooms_test
 	cp zone_tower_exterior
 	ld c,003h
-	jr z,cmp_c
+	jr z,radar_rooms_test
 	ld c,080h
-cmp_c:
+radar_rooms_test:
 	ld a,(hl)
 	cp c
 	call c,blit_room
-next_e:
+radar_rooms_next:
 	pop hl
 	pop de
 	pop bc
 	inc hl
 	inc e
-	djnz col3
+	djnz radar_rooms_room
 	pop hl
 	ld a,l
 	sub 010h                        ; next row south
 	ld l,a
 	pop bc
-	djnz row3
+	djnz radar_rooms_row
 	ret
 ; Screen index where each tower floor's pictures start. Floors 0Bh-10h
 ; are packed as one run, so a move between them does not pack again.
-tower_pic:
+radar_tower_rooms:
 	defb 000h, 009h, 012h, 019h, 01fh, 024h
 ; 6F41h. The radar interior, 38h by 38h at (C4h, 17h), color EEh.
 ; That is the wall color, so a missing neighbor has no floor.
@@ -2234,7 +2250,7 @@ fill_radar_a:
 	ld bc,03838h
 	jp hmmv
 ; 6F52h. HL = A * 29h, the packed-screen stride.
-times_29:
+radar_room_offset:
 	ld l,a
 	ld h,000h
 	ld b,h
@@ -2253,13 +2269,13 @@ times_29:
 ; the 18 by 18 block onto the cell. A gfx_id room is taken from 8C00h.
 blit_room:
 	push de
-	call times_29
+	call radar_room_offset
 	ld a,(gfx_id)
 	and a
 	ld bc,(radar_base)
-	jr z,bc_8c
+	jr z,blit_room_from
 	ld bc,08c00h
-bc_8c:
+blit_room_from:
 	add hl,bc
 	call expand_room
 	pop de
@@ -2271,9 +2287,9 @@ bc_8c:
 	ld a,(vram_page)
 	and a
 	ld b,010h
-	jr z,b_0
+	jr z,blit_room_page
 	ld b,000h
-b_0:
+blit_room_page:
 	ld a,b
 	ld bc,01212h
 	jp lmmm
@@ -2294,7 +2310,7 @@ expand_room:
 	ld hl,0ea00h
 	ld de,07000h
 	ld b,012h
-row12:
+expand_room_row:
 	push bc
 	xor a
 	ld bc,00009h
@@ -2302,39 +2318,39 @@ row12:
 	ld a,080h
 	call add_de_a
 	pop bc
-	djnz row12
+	djnz expand_room_row
 	ret
 ; 6FC4h. B bytes of 1bpp at HL become 4bpp at EA00h.
 ; A set bit is nibble C, the wall. A clear bit is 0Fh, the floor.
 expand_bits:
 	ld de,0ea00h
-col_ea:
+expand_bits_byte:
 	push bc
 	push hl
 	ex de,hl
 	ld a,(de)
 	ld d,a
 	ld b,004h
-bit4:
+expand_bits_pair:
 	ld a,c
 	rl d
-	jr c,nib_f
+	jr c,expand_bits_put
 	ld a,00fh
-nib_f:
+expand_bits_put:
 	rld
 	ld a,c
 	rl d
-	jr c,nib_2
+	jr c,expand_bits_put_2
 	ld a,00fh
-nib_2:
+expand_bits_put_2:
 	rld
 	inc hl
-	djnz bit4
+	djnz expand_bits_pair
 	ex de,hl
 	pop hl
 	inc hl
 	pop bc
-	djnz col_ea
+	djnz expand_bits_byte
 	ret
 ; 6FEAh. The alert corners. blink_wait counts down, then blink_phase
 ; steps through 0..3 and the two brackets are painted again.
@@ -2352,9 +2368,9 @@ blink_corners:
 	ld (hl),a
 	rra
 	ld a,008h
-	jr nc,a_4b
+	jr nc,blink_corners_wait
 	ld a,004h
-a_4b:
+blink_corners_wait:
 	inc hl
 	ld (hl),a
 ; 6FFEh. Paint the bracket corners for blink_phase.
@@ -2363,13 +2379,13 @@ paint_corners:
 	ld a,(blink_phase)
 	and a
 	ld c,0ffh
-	jr nz,c_go2
+	jr nz,paint_corners_go
 	ld a,(phase)
 	ld c,0cch
 	dec a
-	jr z,c_go2
+	jr z,paint_corners_go
 	ld c,0aah
-c_go2:
+paint_corners_go:
 	call paint_pair
 	ld hl,corner_se
 	ld a,(blink_phase)
@@ -2386,7 +2402,7 @@ c_go2:
 paint_pair:
 	ld a,c
 	ld b,002h
-box_n:
+paint_pair_loop:
 	push af
 	push bc
 	ld d,(hl)
@@ -2407,7 +2423,7 @@ box_n:
 	pop hl
 	pop bc
 	pop af
-	djnz box_n
+	djnz paint_pair_loop
 	ret
 ; Northwest bracket, then the southeast one. Each is two rectangles.
 corner_nw:
@@ -2424,19 +2440,19 @@ plot_snake:
 	ret z
 	ld a,(near_id)
 	and a
-	jr nz,have_p
+	jr nz,plot_snake_go
 	ld a,(pos_y)
 	ld (radar_y),a
 	ld a,(pos_x)
 	ld (radar_x),a
-have_p:
+plot_snake_go:
 	ld de,(radar_y)
 	call pos_radar
 	ld de,0d72ah                    ; center cell of radar_origin
 	add hl,de
 	ld a,(dot_clear)
 	and a
-	jr nz,bc_21
+	jr nz,radar_dot_clear
 	ld a,(vram_page)
 	ld d,a
 	ld a,(tick)
@@ -2449,9 +2465,9 @@ have_p:
 	ld a,e
 	ld e,000h
 	jp pset
-bc_21:
+radar_dot_clear:
 	ld bc,00201h
-	jp hmm_1
+	jp radar_restore
 ; 70A0h. The CE00h actors inside the nine screens. Fast pigeons, kind 18h,
 ; and naval mines are not dots. kind_guard_4f02 is not a dot while natasha_away is set. near_id cuts the walk from 24 slots to 20.
 ; On the zone map place must be 0. In a gfx_id room it must be 1,
@@ -2461,48 +2477,48 @@ plot_near:
 	ld a,(near_id)
 	and a
 	ld b,018h
-	jr z,ce_n
+	jr z,plot_near_loop
 	ld b,014h
-ce_n:
+plot_near_loop:
 	ld a,(ix+actor.kind)
 	ld c,a
 	and a
-	jr z,ce_nx
+	jr z,plot_near_next
 	cp kind_pigeon_shadow
-	jr z,ce_nx
+	jr z,plot_near_next
 	cp kind_trash_bag
-	jr z,ce_nx
+	jr z,plot_near_next
 	cp kind_naval_mine
-	jr z,ce_nx
+	jr z,plot_near_next
 	cp kind_guard_4f02
-	jr nz,k_8
+	jr nz,plot_near_place
 	ld a,(natasha_away)
 	and a
-	jr nz,ce_nx
-k_8:
+	jr nz,plot_near_next
+plot_near_place:
 	ld a,(gfx_id)
 	ld d,a
 	and a
 	ld a,(ix+guard.place)
-	jr z,k_9
+	jr z,plot_near_cell
 	dec a
-	jr nz,ce_nx
+	jr nz,plot_near_next
 	ld e,a
 	ld a,(ix+actor.kind)
 	cp kind_guard_4f08
 	ld a,e
-	jr nz,k_9
+	jr nz,plot_near_cell
 	ld a,d
 	cp 018h                        ; 18h falls through with A still set
-	jr nz,ce_nx
-k_9:
+	jr nz,plot_near_next
+plot_near_cell:
 	and a
-	jr nz,ce_nx
+	jr nz,plot_near_next
 	ld a,(cell0)
 	sub (ix+actor.cell0)
 	inc a
 	cp 003h
-	jr nc,ce_nx
+	jr nc,plot_near_next
 	ld a,(cell1)
 	sub (ix+actor.cell1)
 	inc a
@@ -2510,10 +2526,10 @@ k_9:
 	exx
 	call c,plot_one
 	exx
-ce_nx:
+plot_near_next:
 	ld de,00040h
 	add ix,de
-	djnz ce_n
+	djnz plot_near_loop
 	ret
 ; 710Ah. dot_clear becomes 1, then the actor at IX is drawn, which
 ; copies the floor back over the dot. codec_speaker_mark takes this when codec_sending drops.
@@ -2541,86 +2557,86 @@ plot_one:
 	pop de
 	pop hl
 	ld c,000h
-	jr c,adj_20
+	jr c,plot_one_pixel
 	ld c,001h
 	ld a,(ix+actor.state)
 	cp 020h
 	ret nc
 	ld a,(ix+actor.kind)
 	cp boss_heli
-	jr nz,adj_20
+	jr nz,plot_one_pixel
 	ld a,(ix+actor.state)
 	cp 003h
-	jr c,adj_20
+	jr c,plot_one_pixel
 	ld a,d
 	sub 020h
 	ld d,a
 	ld a,e
 	sub 020h
 	ld e,a
-adj_20:
+plot_one_pixel:
 	push bc
 	call pos_radar
 	pop bc
 	ld a,c
 	and a
-	jr z,sub_y
+	jr z,plot_one_cell
 	ld a,h
 	cp 012h
-	jr c,sub_x
+	jr c,plot_one_y
 	sub 019h
 	ld h,a
-sub_x:
+plot_one_y:
 	ld a,l
 	cp 012h
-	jr c,sub_y
+	jr c,plot_one_cell
 	sub 019h
 	ld l,a
-sub_y:
+plot_one_cell:
 	push bc
-	call load_cell
+	call actor_radar_cell
 	pop bc
 	ld a,l
 	cp 016h
 	ret c
 	ld a,(dot_clear)
 	and a
-	jp nz,bc_21
+	jp nz,radar_dot_clear
 	ld a,(vram_page)
 	ld b,a
 	ld a,c
 	and a
-	jr z,k_15
+	jr z,plot_one_camera
 	ld a,(ix+actor.state)
 	ld c,a
 	ld a,(ix+actor.kind)
 	cp boss_black_color
-	jr z,k_36
+	jr z,plot_one_red
 	cp boss_red_blaster
-	jr nz,k_15
+	jr nz,plot_one_camera
 	ld a,c
 	cp 009h
 	ret nc
-	jr nz,k_15
-k_36:
+	jr nz,plot_one_camera
+plot_one_red:
 	ld a,c
 	cp 003h
-	jr nc,k_15
+	jr nc,plot_one_camera
 	ld d,b
 	ld a,00ah                       ; red, the same dot as Snake
 	jp plot_color
-k_15:
+plot_one_camera:
 	ld a,(ix+actor.kind)
 	cp kind_camera
-	jr nz,do_a
+	jr nz,plot_one_white
 	ld a,(tick)
 	and 004h                       ; the camera sprite is drawn on this bit
 	ret z
-do_a:
+plot_one_white:
 	ld a,b
 	jp plot_white
 ; 71A6h. The actor's cell, then the radar cell that cell falls in.
-load_cell:
+actor_radar_cell:
 	ld b,(ix+actor.cell0)
 	ld c,(ix+actor.cell1)
 ; 71ACh. Add the origin of whichever of the nine cells this one is.
@@ -2629,22 +2645,22 @@ add_origin:
 	ld a,(cell0)
 	cp b
 	ld b,000h
-	jr c,b_set
+	jr c,add_origin_column
 	ld b,003h
-	jr z,b_set
+	jr z,add_origin_column
 	ld b,006h
-b_set:
+add_origin_column:
 	inc b
 	inc b
 	ld a,(cell1)
 	cp c
-	jr c,b_y
+	jr c,add_origin_go
 	ex af,af'
 	dec b
 	ex af,af'
-	jr z,b_y
+	jr z,add_origin_go
 	dec b
-b_y:
+add_origin_go:
 	ex de,hl
 	ld a,b
 	ld hl,radar_origin
@@ -2684,18 +2700,18 @@ boss_dot:
 	ret z
 	ld a,(dbg_unseen)
 	and a
-	jr nz,k_5
+	jr nz,boss_dot_seen
 	ld a,(ix+actor.kind)
 	cp boss_night_sight
 	ret z
-k_5:
+boss_dot_seen:
 	ld a,(ix+actor.kind)
 	cp boss_predator
-	jr nz,k_7
+	jr nz,boss_dot_cell
 	ld a,(ix+predator.unseen)
 	and a
 	ret nz
-k_7:
+boss_dot_cell:
 	ld a,(cell0)
 	sub (ix+actor.cell0)
 	inc a
@@ -2708,29 +2724,29 @@ k_7:
 	ret nc
 	ld a,(ix+actor.kind)
 	cp boss_metal_gear
-	jr z,k_2
+	jr z,boss_dot_metal_gear
 	cp boss_heli
 	jp nz,plot_one
 	ld a,(ix+actor.state)
 	cp 004h
 	jp nc,plot_one
 	ld de,05000h
-	jr draw_it
-k_2:
+	jr boss_dot_big
+boss_dot_metal_gear:
 	ld a,(ix+actor.pos_x)
 	sub 010h
 	ld d,a
 	ld a,(ix+actor.pos_y)
 	sub 030h
 	ld e,a
-draw_it:
+boss_dot_big:
 	call pos_radar
-	call load_cell
+	call actor_radar_cell
 	ld a,(dot_clear)
 	and a
-	jp nz,bc_45
+	jp nz,boss_dot_clear
 	ld bc,00307h
-line_5:
+boss_dot_line:
 	push hl
 	push bc
 	ld b,005h
@@ -2739,11 +2755,11 @@ line_5:
 	pop bc
 	pop hl
 	inc h
-	djnz line_5
+	djnz boss_dot_line
 	ret
-bc_45:
+boss_dot_clear:
 	ld bc,00405h
-	jp hmm_1
+	jp radar_restore
 ; 7272h. A white dot at a fixed pixel in the east cell. cell1 must be 7.
 ; Room 26h, unless story_holly_free or story_holly_rescued is set. Room 2Ah, unless story_petro_met is set.
 plot_fixed:
@@ -2752,7 +2768,7 @@ plot_fixed:
 	ret nz
 	ld a,(gfx_id)
 	cp 02ah
-	jr z,id_2a
+	jr z,plot_fixed_petro
 	cp 026h
 	ret nz
 	ld a,(story_flags+(story_holly_free>>3))
@@ -2763,17 +2779,19 @@ plot_fixed:
 	and 020h
 	ret nz
 	ld hl,0f334h
-do_mk:
+plot_fixed_go:
 	ld a,(vram_page)
 	jp plot_white
-id_2a:
+plot_fixed_petro:
 	ld a,(story_flags+(story_petro_met>>3))
 	and 080h>>(story_petro_met&7)
 	ret nz
 	ld hl,0ec34h
-	jr do_mk
-; 72A1h. Returns when gfx_id or car_phase is set. Pager 1 or 4 picks a 3 by 3 list from the cell and places each nonzero byte.
-grid_pg:
+	jr plot_fixed_go
+; 72A1h. The rooms of Zanzibar 1F and 4F that are full of figures: the radar shows the
+; figures as if they were guards, in white. Not in a room or the elevator. The zone and
+; the cell pick a list of nine: what each of the nine screens on the radar gets.
+radar_figures:
 	ld a,(gfx_id)
 	and a
 	ret nz
@@ -2783,7 +2801,7 @@ grid_pg:
 	ld bc,(cell0)
 	ld a,(pager_index)
 	cp 004h
-	jr z,pg_4
+	jr z,radar_figures_4f
 	dec a
 	ret nz
 	ld a,b
@@ -2797,18 +2815,18 @@ grid_pg:
 	cp 004h
 	ret nc
 	ld a,c
-	ld hl,bank_38.tab_b6ad
+	ld hl,bank_38.radar_figures_1f_b
 	dec a
-	jr z,use_hl
-	ld hl,bank_38.tab_b6a8
+	jr z,radar_figures_go
+	ld hl,bank_38.radar_figures_1f_c
 	dec a
-	jr z,use_hl
-	ld hl,bank_38.tab_b6a3
+	jr z,radar_figures_go
+	ld hl,bank_38.radar_figures_1f_d
 	dec a
-	jr z,use_hl
-	ld hl,bank_38.tab_b6b2
-	jr use_hl
-pg_4:
+	jr z,radar_figures_go
+	ld hl,bank_38.radar_figures_1f_a
+	jr radar_figures_go
+radar_figures_4f:
 	ld a,c
 	dec a
 	ld c,a
@@ -2820,61 +2838,62 @@ pg_4:
 	cp 003h
 	ret nc
 	ld a,c
-	ld hl,bank_38.tab_b68f
+	ld hl,bank_38.radar_figures_4f_b
 	cp 001h
-	jr z,use_hl
-	ld hl,bank_38.tab_b68a
-	jr nc,use_hl
-	ld hl,bank_38.tab_b694
-use_hl:
+	jr z,radar_figures_go
+	ld hl,bank_38.radar_figures_4f_c
+	jr nc,radar_figures_go
+	ld hl,bank_38.radar_figures_4f_a
+radar_figures_go:
 	ld a,b
 	call add_hl_a
 	ld b,003h
 	ld d,000h
-row_b:
+radar_figures_row:
 	ld c,003h
-col_c:
+radar_figures_col:
 	ld a,(hl)
 	and a
-	jr z,nz_b
+	jr z,radar_figures_next
 	push hl
 	push de
 	push bc
-	call put_grid
+	call radar_figures_put
 	pop bc
 	pop de
 	pop hl
-nz_b:
+radar_figures_next:
 	inc hl
 	inc d
 	dec c
-	jr nz,col_c
+	jr nz,radar_figures_col
 	inc hl
 	inc hl
-	djnz row_b
+	djnz radar_figures_row
 	ret
-; 731Bh. Pager 1 uses the lists at B60Ch and B58Eh. Any other pager uses B492h or B510h, or the actor record when the byte is past 2. D selects the cell in radar_origin.
-put_grid:
+; 731Bh. One of them, at radar cell D: a ready picture of 18 by 14, or on 4F, for a 3,
+; the mannequins of screen 06h as dots (mannequins_draw).
+radar_figures_put:
 	ld a,(pager_index)
 	dec a
-	jr z,put_grid_skip
+	jr z,radar_figures_put_1f
 	ld a,(hl)
 	dec a
-	ld hl,bank_38.pixels_b492
-	jr z,put_grid_skip2
+	ld hl,bank_38.radar_picture_4f_1
+	jr z,radar_figures_put_go
 	dec a
-	ld hl,bank_38.pixels_b510
-	jr nz,col_d8
-	jr put_grid_skip2
-put_grid_skip:
+	ld hl,bank_38.radar_picture_4f_2
+	jr nz,mannequins_draw
+	jr radar_figures_put_go
+radar_figures_put_1f:
 	ld a,(hl)
 	dec a
-	ld hl,bank_38.pixels_b60c
-	jr z,put_grid_skip2
-	ld hl,bank_38.pixels_b58e
-put_grid_skip2:
+	ld hl,bank_38.radar_picture_1f_1
+	jr z,radar_figures_put_go
+	ld hl,bank_38.radar_picture_1f_2
+radar_figures_put_go:
 	push de
-	call clr_70
+	call radar_picture_send
 	pop de
 	ld a,d
 	ex de,hl
@@ -2891,12 +2910,12 @@ put_grid_skip2:
 	push de
 	ld a,b
 	push af
-	call z,blit_e0
+	call z,radar_figures_blit
 	pop af
 	pop de
 	xor 001h
-; 735Dh. Returns when equipped_item is 2. Otherwise copies the 12h by 0Eh block at (E0h, A).
-blit_e0:
+; 735Dh. Puts the picture on page A. Not while the binoculars are used.
+radar_figures_blit:
 	ex af,af'
 	ld a,(equipped_item)
 	cp 002h
@@ -2909,11 +2928,11 @@ blit_e0:
 	ld hl,000e0h
 	ld bc,0120eh
 	jp lmmm
-; 7372h. Clears 0Eh rows of 9 bytes at VRAM 7000h.
-clr_70:
+; 7372h. Sends the 18 by 14 picture at HL, 9 bytes a row, to (0, E0h).
+radar_picture_send:
 	ld de,07000h
 	ld b,00eh
-clr_70_loop:
+radar_picture_row:
 	push bc
 	ld bc,00009h
 	xor a
@@ -2923,16 +2942,15 @@ clr_70_loop:
 	add hl,bc
 	ex de,hl
 	pop bc
-	djnz clr_70_loop
+	djnz radar_picture_row
 	ret
-; 7389h. Zanzibar 4F screen 06h. Walks the 16 positions at tab_b709.
-; The three indexes in the dummy_trio record are the actors, so they are
-; not drawn. Each other spot gets a 2 by 4 mannequin and a wall stamp.
-; D selects the cell in radar_origin. page_span 0 draws both pages.
-col_d8:
+; 7389h. The mannequins of Zanzibar 4F screen 06h: sixteen places, less the three where
+; the live guards stand (dummy_trio). Each gets its dot on the radar at cell D, and on
+; the screen itself its picture and a wall. page_span of 0 puts the dots on both pages.
+mannequins_draw:
 	ld a,d
 	ld (scratch),a
-	call off_a
+	call dummy_trio_rec
 	ld c,(hl)
 	inc hl
 	inc hl
@@ -2942,14 +2960,14 @@ col_d8:
 	ld e,(hl)
 	ld a,(screen_id)
 	cp 006h
-	jr z,ff_3
+	jr z,mannequins_draw_go
 	ld c,0ffh
 	ld d,c
 	ld e,c
-ff_3:
-	ld hl,bank_38.tab_b709
+mannequins_draw_go:
+	ld hl,bank_38.mannequin_places
 	ld b,010h
-cell_i:
+mannequins_draw_loop:
 	push bc
 	push de
 	push hl
@@ -2957,11 +2975,11 @@ cell_i:
 	sub 010h
 	neg
 	cp c
-	jr z,skip_i
+	jr z,mannequins_draw_next
 	cp d
-	jr z,skip_i
+	jr z,mannequins_draw_next
 	cp e
-	jr z,skip_i
+	jr z,mannequins_draw_next
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -2979,11 +2997,11 @@ cell_i:
 	push hl
 	ld a,b
 	push af
-	call z,page_a7
+	call z,mannequin_dot
 	pop af
 	pop hl
 	xor 001h
-	call page_a7
+	call mannequin_dot
 	pop de
 	ld a,d
 	sub 008h
@@ -2992,28 +3010,27 @@ cell_i:
 	sub 01fh
 	ld e,a
 	push de
-	call scr6_bl
+	call mannequin_picture
 	pop hl
-	call scr6_mk
-skip_i:
+	call mannequin_wall
+mannequins_draw_next:
 	pop hl
 	pop de
 	pop bc
 	inc hl
 	inc hl
-	djnz cell_i
+	djnz mannequins_draw_loop
 	ret
-; 73F8h. Binoculars return. Otherwise the point in HL is drawn on the page in A.
-page_a7:
+; 73F8h. A white dot at HL on page A. Not while the binoculars are used.
+mannequin_dot:
 	ld d,a
 	ld a,(equipped_item)
 	cp equip_binoculars
 	ld a,d
 	ret z
 	jp plot_white
-; 7403h. Returns unless the screen is 6. Blits a 2 by 4 mannequin.
-; The low bit of rand_byte picks cells_b6c1 or cells_b6c9.
-scr6_bl:
+; 7403h. On screen 06h only. One of the two pictures, at random.
+mannequin_picture:
 	ld a,(screen_id)
 	cp 006h
 	ret nz
@@ -3021,66 +3038,69 @@ scr6_bl:
 	ld (idx0),hl
 	call rand_byte
 	rra
-	ld hl,bank_38.cells_b6c1
-	jr c,tile_24
-	ld hl,bank_38.cells_b6c9
-; 741Bh. Blits B by C 8-pixel tiles from HL at DE. The entry sets B to 2 and C to 4.
-tile_24:
+	ld hl,bank_38.mannequin_4f_a
+	jr c,figure_blit
+	ld hl,bank_38.mannequin_4f_b
+; 741Bh. Draws a figure 2 tiles wide and 4 high from the list at HL.
+figure_blit:
 	ld bc,00204h
-row_4:
+; Draws B by C tiles of 8 by 8 from the list at HL, at DE.
+tiles_blit:
 	push bc
 	push de
-col_2:
+tiles_blit_loop:
 	ld a,(hl)
 	call lmmm8_other
 	inc hl
 	ld a,d
 	add a,008h
 	ld d,a
-	djnz col_2
+	djnz tiles_blit_loop
 	pop de
 	pop bc
 	ld a,e
 	add a,008h
 	ld e,a
 	dec c
-	jr nz,row_4
+	jr nz,tiles_blit
 	ret
-ids_16:
+; Two lists for Pettrovich's room, prison B1 screen 5: a piece of the room 2 by 4, and
+; Pettrovich on the floor, 4 by 2.
+prison_b1_tiles:
 	defb 005h, 006h, 001h, 002h, 007h, 008h, 003h, 004h
 	defb 009h, 00ah, 00dh, 00eh, 00fh, 00bh, 010h, 00ch
-; 7445h. Binoculars return. Any screen but 6 returns. Otherwise the wall stamp.
-scr6_mk:
+; 7445h. The wall under a mannequin, on screen 06h only. Not while the binoculars are
+; used.
+mannequin_wall:
 	ld a,(equipped_item)
 	cp equip_binoculars
 	ret z
 	ld a,(screen_id)
 	cp 006h
 	ret nz
-; 7451h. Three rows of two cells of 80h, from the mannequin's top-left.
-; HL is left on the second cell, so adding 17h steps one row down.
-; On this screen a cell below 81h is blocked at lim0, and 80h is.
-map_80:
+; 7451h. A figure is solid: three rows of two cells of 80h in the walk map, from its top
+; left. A cell of 80h is blocked by lim0 there.
+figure_wall:
 	call map_addr
 	ld bc,00380h
-pair_i:
+figure_wall_loop:
 	ld (hl),c
 	inc hl
 	ld (hl),c
 	ld a,017h
 	call add_hl_a
-	djnz pair_i
+	djnz figure_wall_loop
 	ret
-; 7462h. Zanzibar 4F screen 06h enters col_d8. Pager 1 draws the
-; screen-8 or screen-0Dh list. 0746Bh is the pager 1 entry.
-pic_pg:
+; 7462h. The figures that stand in rooms and are not in the map: 4F screen 06h, and 1F
+; screens 08h and 0Dh.
+figures_draw:
 	ld a,(pager_index)
 	cp zone_zanzibar_4f
-	jr z,pg_4b
+	jr z,figures_draw_4f
 	dec a
 	ret nz
-; 746Bh. The pager 1 part.
-pic_pg1:
+; 746Bh. Only those of 1F.
+figures_draw_1f:
 	ld a,(pager_index)
 	dec a
 	ret nz
@@ -3091,19 +3111,19 @@ pic_pg1:
 	ld (idx0),hl
 	ld a,(screen_id)
 	cp 008h
-	jr z,scr_8
+	jr z,figures_draw_08
 	cp 00dh
 	ret nz
-; Screen 0Dh. Five figures. C+1 is how many leading ones use cells_b6d9.
-	ld hl,bank_38.tab_b729
+; Screen 0Dh. Five figures. C+1 is how many leading ones use figure_1f_b.
+	ld hl,bank_38.figure_places_0d
 	ld bc,00501h
-	jr pic_i
-; Screen 08h. Ten figures, five with cells_b6d9 and then five with cells_b6d1.
-scr_8:
-	ld hl,bank_38.tab_b733
+	jr figures_draw_loop
+; Screen 08h. Ten figures, five with figure_1f_b and then five with figure_1f_a.
+figures_draw_08:
+	ld hl,bank_38.figure_places_08
 	ld bc,00a04h
 ; B counts the figures. C counts down, and the picture changes once it wraps.
-pic_i:
+figures_draw_loop:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -3113,39 +3133,41 @@ pic_i:
 	push de
 	ld a,c
 	rla
-	ld hl,bank_38.cells_b6d1
-	jr c,list_c
-	ld hl,bank_38.cells_b6d9
-list_c:
-	call tile_24
+	ld hl,bank_38.figure_1f_a
+	jr c,figures_draw_one
+	ld hl,bank_38.figure_1f_b
+figures_draw_one:
+	call figure_blit
 	pop hl
-	call map_80
+	call figure_wall
 	pop hl
 	pop bc
 	dec c
-	djnz pic_i
+	djnz figures_draw_loop
 	ret
-pg_4b:
+figures_draw_4f:
 	ld a,(screen_id)
 	cp 006h
 	ret nz
 	ld d,004h
-	jp col_d8
-; 74BCh. Counts the byte after mark_box_rec. Bit 6 clear opens the box. The count hitting 0 closes it.
+	jp mannequins_draw
+; 74BCh. The mark or speech box over somebody's head. A new one is drawn, one that has
+; been up long enough goes.
 box_tick:
 	ld hl,mark_box_rec
 	ld a,(hl)
 	and a
 	ret z
 	and 040h
-	jr z,open_bx
+	jr z,box_open_up
 	ld a,(hl)
 	inc hl
 	dec (hl)
 	dec hl
 	ret nz
-; 74CBh. Clears mark_box_rec and box_on. Restores the saved rectangle when the cells match and the low 6 bits were 1.
-box_run:
+; 74CBh. Takes the box away and puts the screen under it back, if Snake is still on that
+; screen.
+box_close:
 	ex af,af'
 	xor a
 	ld (box_on),a
@@ -3169,11 +3191,11 @@ box_run:
 	and 03fh
 	dec a
 	ld a,b
-	jp nz,rest_b
+	jp nz,box_close_speech
 	ld hl,0c080h
 	ld bc,01010h
 	jp hmmm_from_other
-open_bx:
+box_open_up:
 	set 6,(hl)
 	ld a,(hl)
 	ld b,a
@@ -3184,7 +3206,7 @@ open_bx:
 	ld d,(hl)
 	and 03fh
 	dec a
-	jr nz,box_n1
+	jr nz,box_draw_speech
 	push de
 	ex de,hl
 	ld de,0c080h
@@ -3201,7 +3223,7 @@ open_bx:
 	rrca
 	or 0c8h
 	jp lmmm
-box_n1:
+box_draw_speech:
 	push de
 	push bc
 	ex de,hl
@@ -3214,9 +3236,9 @@ box_n1:
 	pop af
 	rla
 	ld b,058h
-	jr c,wide_b
+	jr c,box_draw_frame
 	ld b,038h
-wide_b:
+box_draw_frame:
 	ld c,00ch
 	ld a,(vram_page)
 	ld d,a
@@ -3249,7 +3271,7 @@ wide_b:
 	ld a,e
 	add a,002h
 	ld e,a
-tile_i:
+box_draw_letter:
 	ld a,(hl)
 	ld c,a
 	inc c
@@ -3258,26 +3280,27 @@ tile_i:
 	ld a,d
 	add a,008h
 	ld d,a
-	jr tile_i
-rest_b:
+	jr box_draw_letter
+box_close_speech:
 	rla
 	ld b,05ah
-	jr c,rest_w
+	jr c,box_close_size
 	ld b,03ah
-rest_w:
+box_close_size:
 	ld hl,000e0h
 	ld c,00ch
 	ld a,(vram_page)
 	rlca
 	rlca
 	jp hmmm
-; 758Dh. Closes an open box, then sets box_on and arms mark_box_rec from IX with type 1 and a delay of 10h.
-box_new:
+; 758Dh. The mark over IX, for 10h frames: he has noticed something. A box already up is
+; closed first.
+box_mark:
 	ld hl,mark_box_rec
 	ld a,(hl)
 	and a
 	push hl
-	call nz,box_run
+	call nz,box_close
 	pop hl
 	ld a,001h
 	ld (box_on),a
@@ -3287,18 +3310,18 @@ box_new:
 	inc hl
 	ld a,(ix+actor.pos_y)
 	sub 028h
-	jr nc,x_ok
+	jr nc,box_mark_y
 	xor a
-x_ok:
+box_mark_y:
 	ld (hl),a
 	ld e,a
 	inc hl
 	ld a,(ix+actor.pos_x)
 	cp 080h
 	ld c,004h
-	jr c,y_hi
+	jr c,box_mark_x
 	ld c,0ech
-y_hi:
+box_mark_x:
 	add a,c
 	ld (hl),a
 	ld d,a
@@ -3308,8 +3331,9 @@ y_hi:
 	inc hl
 	ld (hl),b
 	ret
-; 75C3h. Arms mark_box_rec from B and C when it is empty. B of 8 keeps the position already in DE.
-box_set:
+; 75C3h. Speech line B over IX for C frames. Bit 7 of B is a wide box. Line 8, Snake's
+; sneeze, takes the place in DE. Nothing if a box is up.
+box_say:
 	ld hl,mark_box_rec
 	ld a,(hl)
 	and a
@@ -3320,34 +3344,34 @@ box_set:
 	inc hl
 	ld a,b
 	cp 008h
-	jr z,have_e
+	jr z,box_say_at
 	ld e,(ix+actor.pos_y)
 	ld d,(ix+actor.pos_x)
-have_e:
+box_say_at:
 	ld a,e
 	sub 030h
-	jr nc,x_cl
+	jr nc,box_say_y
 	xor a
-x_cl:
+box_say_y:
 	ld e,a
 	ld (hl),e
 	inc hl
 	ld a,b
 	rla
 	ld c,02ch
-	jr c,y_lo
+	jr c,box_say_x
 	ld c,01ch
-y_lo:
+box_say_x:
 	ld a,d
 	and 0feh
 	sub c
 	ld d,000h
-	jr c,y_ok
+	jr c,box_say_put
 	ld d,068h
 	cp d
-	jr nc,y_ok
+	jr nc,box_say_put
 	ld d,a
-y_ok:
+box_say_put:
 	ld (hl),d
 	inc hl
 	ld bc,(cell0)
@@ -3422,85 +3446,91 @@ line_not_yet:
 line_snake_last:
 	text "スネーク。。ス。ネ。"
 	defb end_delay
-; 7688h. Returns when seq_id or the handler is 4, or tile_kind is 2 or more. Runs the op_id handlers under bank 3Fh.
-snake_colors_step_a:
+; 7688h. Snake's four sprites: their places and colors, by op_id. The shapes are loaded
+; by snake_shape. In the water only a part of him shows.
+snake_put:
 	ld a,(seq_id)
 	cp 004h
 	ret z
 	ld a,(player_state)
 	cp 004h
 	ret z
-	call hide_2
+	call dive_put
 	ld a,(tile_kind)
 	cp 002h
 	ret nc
-step_run:
+snake_put_go:
 	xor a
 	ld (pose_dy),a
 	call page_a000_3f
-	call op_a
-	call spr_78
-	call mov_40
-	call blink_da
-	call gap_20
-	call spr_sh
-	call set_28
-	call add_spr
+	call snake_put_picture
+	call gear_fire_put
+	call snake_colors_put
+	call snake_blink
+	call swamp_lower
+	call wade_put
+	call jungle_hide
+	call snake_lower
 	call jolt_draw
-	call roll_da
+	call snake_hide_part
 	jp after_123_6000_0c
-; 76C5h. Dispatches op_id through the 15 words at op_jt.
-op_a:
+; 76C5h. By op_id, the picture of Snake: 0 walking, 1 with a weapon, 2 crawling, 3 a
+; punch, 4 crouched, 5 and 6 the turn of 0 and 1, 7 the turn of 2, 8 a throw, 9 smoking,
+; 0Ah the bucket, 0Bh the cardboard box, 0Ch the turn in the bucket, 0Dh nothing, 0Eh
+; the landing. Each was looked at in openMSX.
+snake_put_picture:
 	ld a,(op_id)
 	call dispatch_a
-op_jt:
-	defw spr_u, spr_u, hold_u, spr_3, hold_s, spr_5, spr_5, spr_7
-	defw dir_s, spr_9, z_mv, pos_18, spr_b2, clr_dc, id_sp
-; 76E9h. Returns when the handler is 4 or tile_kind is 2 or more. Runs the second op_id table under bank 3Fh.
-snake_colors_step_b:
+snake_puts:
+	defw snake_put_walk, snake_put_walk, snake_put_crawl, snake_put_punch, snake_put_crouch, snake_put_turn, snake_put_turn, snake_put_crawl_turn
+	defw snake_put_throw, snake_put_smoke, snake_put_bucket, snake_put_box, snake_put_bucket_turn, snake_put_none, snake_put_landing
+; 76E9h. The shapes of the same sprites. Line F0h of page 1 is Snake's place in the
+; pattern table. A line of the pictures on page 3 is four sprites, half a line two.
+snake_shape:
 	ld a,(player_state)
 	cp 004h
 	ret z
-	call alt_bar
+	call dive_shape
 	ld a,(tile_kind)
 	cp 002h
 	ret nc
 	call page_a000_3f
-	call op_b
-	call one_bar
+	call snake_shape_picture
+	call wade_shape
 	jp after_123_6000_0c
-; 7704h. Dispatches op_id through the 15 words at op_b_jt.
-op_b:
+; 7704h. Dispatches op_id through the 15 words at snake_shapes.
+snake_shape_picture:
 	ld a,(op_id)
 	call dispatch_a
-op_b_jt:
-	defw bar_d0, bar_dc, hold_b, lbar_3, lbar_h, b4_w, b4_w2, lbar_7
-	defw xy_op, y_dir, mv_b, y_c9, bar_17, op_ret, rec_bar
-; 7728h. Places the sprite, then unpacks the pattern for op_id.
-spr_u:
-	call put_spr
-	jp unp_op
-; 772Eh. Adds dir and step_frame to D0h and copies the bar.
-bar_d0:
+snake_shapes:
+	defw snake_shape_walk, snake_shape_armed, snake_shape_crawl, snake_shape_punch, snake_shape_crouch, snake_shape_turn, snake_shape_turn_armed, snake_shape_crawl_turn
+	defw snake_shape_throw, snake_shape_smoke, snake_shape_bucket, snake_shape_box, snake_shape_bucket_turn, snake_shape_none, snake_shape_landing
+; 7728h. 0 and 1: walking, by dir and step_frame.
+snake_put_walk:
+	call snake_sprites
+	jp snake_colors_walk
+; 772Eh. Lines D0h to DBh.
+snake_shape_walk:
 	ld l,0d0h
-	call add_l
-; 7733h. Copies an 80h by 1 bar at Y F0h. tile_kind selects X 0 or X 1.
-wipe_f0:
+	call snake_shape_way
+; 7733h. Copies line L of page 3 to F0h. In the water only its first half, his upper
+; body.
+snake_shape_line:
 	ld h,000h
 	ld a,(tile_kind)
 	or a
-	jr nz,y_f0
+	jr nz,snake_shape_half
 	ld de,001f0h
 	ld a,007h
 	jp ymmm
-y_f0:
+snake_shape_half:
 	ld de,000f0h
-x_f0:
+snake_shape_half_at:
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-; 774Eh. Adds dir times 3 and step_frame to L.
-add_l:
+; 774Eh. Adds the picture for dir and step_frame to L, three for each dir.
+snake_shape_way:
 	ld a,(dir)
 	dec a
 	ld b,a
@@ -3512,19 +3542,20 @@ add_l:
 	add a,l
 	ld l,a
 	ret
-; 775Dh. Places the sprite at pos_y minus 20h and pos_x minus 8. tile_kind 0 places two more.
-put_spr:
+; 775Dh. The four sprites: two at 20h above his Y and 8 left of his X, and two 10h below
+; them. In the water only the upper two.
+snake_sprites:
 	ld a,(pos_y)
 	sub 020h
 	ld e,a
-y_sub:
+snake_sprites_y:
 	ld a,(pos_x)
 	sub 008h
-	jr nc,y_clp
+	jr nc,snake_sprites_x
 	xor a
-y_clp:
+snake_sprites_x:
 	ld d,a
-	call pat_adj
+	call snake_recoil
 	ld hl,sprite_attr
 	ld c,000h
 	call put_sprite
@@ -3537,8 +3568,9 @@ y_clp:
 	ld e,a
 	call put_edc
 	jp put_edc
-; 7789h. Nudges the sprite when weapon_used is set, the handler is 1, and equipped_weapon is 3, 5, or 6.
-pat_adj:
+; 7789h. He is pushed back by a pixel while he fires the handgun, the submachine gun, a
+; Stinger or a remote missile.
+snake_recoil:
 	ld a,(weapon_used)
 	or a
 	ret z
@@ -3547,46 +3579,46 @@ pat_adj:
 	ret nz
 	ld a,(equipped_weapon)
 	cp 003h
-	jr c,dir_go
+	jr c,snake_recoil_go
 	cp 005h
-	jr z,dir_go
+	jr z,snake_recoil_go
 	cp 006h
 	ret nz
-dir_go:
+snake_recoil_go:
 	ld a,(dir)
 	dec a
 	call dispatch_a
-	defw p0_inc, p0_dec, p1_inc, p1_dec
+	defw snake_recoil_down, snake_recoil_up, snake_recoil_right, snake_recoil_left
 ; 77B0h. Adds 1 to the pos_y axis of the sprite.
-p0_inc:
+snake_recoil_down:
 	inc e
 	ret
 ; 77B2h. Subtracts 1 from the pos_y axis of the sprite.
-p0_dec:
+snake_recoil_up:
 	dec e
 	ret
 ; 77B4h. Adds 1 to the pos_x axis of the sprite.
-p1_inc:
+snake_recoil_right:
 	inc d
 	ret
 ; 77B6h. Subtracts 1 from the pos_x axis of the sprite.
-p1_dec:
+snake_recoil_left:
 	dec d
 	ret
-; 77B8h. Unpacks the pattern list op_id selects at B1CCh.
-unp_op:
+; 77B8h. The colors for op_id, dir and step_frame.
+snake_colors_walk:
 	ld a,(op_id)
-	ld hl,bank_3e_3f.snake_color_ids
+	ld hl,bank_3e_3f.snake_ids_walking
 	call lookup_word
 ; 77C1h. Indexes HL by dir and step_frame.
-dir_ix:
+snake_colors_way:
 	ld a,(dir)
-dec_d:
+snake_colors_way_go:
 	dec a
-	call mul6
-	jr unp_b
+	call snake_ids_way
+	jr snake_colors_load
 ; 77CAh. Adds A times 6 and step_frame times 2 to HL.
-mul6:
+snake_ids_way:
 	add a,a
 	ld b,a
 	add a,a
@@ -3596,22 +3628,23 @@ mul6:
 	add a,a
 	add a,b
 	jp add_hl_a
-; 77D7h. Unpacks the byte at HL through the list at B620h, then one more list 20h bytes later.
-unp_a:
+; 77D7h. Two color streams, by the two bytes at HL. Both from snake_colors_b.
+snake_colors_landing:
 	ld de,unpack_buf
 	push hl
 	push de
 	ld a,(hl)
 	ld hl,bank_3e_3f.snake_colors_b
-	jr unp_go
-; 77E2h. Unpacks the byte at HL through the list at B282h, then one more list 20h bytes later.
-unp_b:
+	jr snake_colors_load_go
+; 77E2h. Two color streams, by the two bytes at HL: the first from snake_colors_a for
+; the first two sprites, the second from snake_colors_b for the others.
+snake_colors_load:
 	ld de,unpack_buf
 	push hl
 	push de
 	ld a,(hl)
 	ld hl,bank_3e_3f.snake_colors_a
-unp_go:
+snake_colors_load_go:
 	call lookup_word
 	ex de,hl
 	call unpack
@@ -3625,53 +3658,54 @@ unp_go:
 	call add_de_a
 	ex de,hl
 	jp unpack
-; 7805h. Adds dir and step_frame to DCh and copies the bar.
-bar_dc:
+; 7805h. Lines DCh to E7h.
+snake_shape_armed:
 	ld l,0dch
-	call add_l
-	jp wipe_f0
-; 780Dh. The held pose uses hold_s. Otherwise places the sprite and unpacks op_id.
-hold_u:
+	call snake_shape_way
+	jp snake_shape_line
+; 780Dh. 2. While hold is set he is not down yet: crouched.
+snake_put_crawl:
 	ld a,(hold)
 	or a
-	jp nz,hold_s
-	call spr_alt
-	jp unp_op
-; 781Ah. The held pose uses lbar_h. Otherwise adds dir and step_frame to E8h and copies the bar.
-hold_b:
+	jp nz,snake_put_crouch
+	call snake_sprites_crawl
+	jp snake_colors_walk
+; 781Ah. Lines E8h to F3h, or crouched.
+snake_shape_crawl:
 	ld a,(hold)
 	or a
-	jp nz,lbar_h
+	jp nz,snake_shape_crouch
 	ld l,0e8h
-	call add_l
-	jp wipe_f0
-; 7829h. Places the sprite 10h or 18h back from the position. hold and dir pick the pair.
-spr_alt:
+	call snake_shape_way
+	jp snake_shape_line
+; 7829h. Left and right the four sprites lie side by side, 10h above his Y. Up and down
+; they are as when he stands.
+snake_sprites_crawl:
 	ld a,(hold)
 	or a
-	jr nz,hold_y
+	jr nz,snake_sprites_crouch
 	ld a,(dir)
 	cp 003h
-	jp c,put_spr
-	jr x_10
-hold_y:
+	jp c,snake_sprites
+	jr snake_sprites_crawl_side
+snake_sprites_crouch:
 	ld a,(pose_id)
 	cp 003h
-	jr nc,y_18
+	jr nc,snake_sprites_crouch_side
 	ld a,(pos_y)
 	sub 018h
 	ld e,a
-	jp y_sub
-y_18:
+	jp snake_sprites_y
+snake_sprites_crouch_side:
 	ld a,(pos_y)
 	sub 018h
 	ld e,a
-	jr y_10b
-x_10:
+	jr snake_sprites_side
+snake_sprites_crawl_side:
 	ld a,(pos_y)
 	sub 010h
 	ld e,a
-y_10b:
+snake_sprites_side:
 	ld a,(pos_x)
 	sub 010h
 	ld d,a
@@ -3680,9 +3714,9 @@ y_10b:
 	push de
 	ld a,d
 	cp 0f0h
-	jr c,x_ok2
+	jr c,snake_sprites_side_go
 	ld e,0e0h
-x_ok2:
+snake_sprites_side_go:
 	call put_sprite
 	call put_edc
 	pop de
@@ -3691,83 +3725,84 @@ x_ok2:
 	ld d,a
 	call put_edc
 	jp put_edc
-; 787Bh. Places the sprite, then unpacks the list pose_id selects.
-spr_3:
-	call put_spr
-	jp unp_17
-; 7881h. Copies the bar at the X cb17 selects.
-lbar_3:
-	call l_17
-	jp wipe_f0
-; 7887h. Returns an X in L from pose_id. Values below 0Dh and from 0Dh up use different bases.
-l_17:
+; 787Bh. 3. The poses 9 to 0Ch, by dir.
+snake_put_punch:
+	call snake_sprites
+	jp snake_colors_punch
+; 7881h. The line of pose_line.
+snake_shape_punch:
+	call pose_line
+	jp snake_shape_line
+; 7887h. The line of the crouched and punching poses: F4h up for 5 to 0Ch, CCh up for
+; 0Dh to 10h.
+pose_line:
 	ld a,(pose_id)
 	cp 00dh
-	jr nc,l_hi
+	jr nc,pose_line_kneel
 	sub 005h
 	add a,0f4h
 	ld l,a
 	ret
-l_hi:
+pose_line_kneel:
 	sub 00dh
 	add a,0cch
 	ld l,a
 	ret
-unp_17:
+snake_colors_punch:
 	ld a,(pose_id)
-	call off_9
-	jp unp_b
-; 78A3h. Points HL at B26Ah plus A minus 9, times 2.
-off_9:
-	ld hl,bank_3e_3f.snake_ids_b26a
+	call snake_ids_of_punch
+	jp snake_colors_load
+; 78A3h. Two bytes for each pose from 9.
+snake_ids_of_punch:
+	ld hl,bank_3e_3f.snake_ids_punch
 	sub 009h
 	add a,a
 	jp add_hl_a
-; 78ACh. Places the held sprite and unpacks the list pose_id selects.
-hold_s:
-	call put_spr
-	jp held_u
-; 78B2h. Copies the bar at the X the held pose_id selects.
-lbar_h:
-	call l_17
-	jp wipe_f0
-held_u:
+; 78ACh. 4. Crouched: the poses 5 to 8 by dir. The poses 0Dh to 10h are kneeling.
+snake_put_crouch:
+	call snake_sprites
+	jp snake_colors_crouch
+; 78B2h. The line of pose_line.
+snake_shape_crouch:
+	call pose_line
+	jp snake_shape_line
+snake_colors_crouch:
 	ld a,(pose_id)
-	ld hl,bank_3e_3f.snake_ids_b25a
+	ld hl,bank_3e_3f.snake_ids_crouch
 	cp 00dh
-	jr c,ix_5
+	jr c,snake_colors_crouch_go
 	sub 00dh
 	add a,009h
-ix_5:
+snake_colors_crouch_go:
 	sub 005h
 	add a,a
 	call add_hl_a
-	jp unp_b
-; 78CFh. Places the sprite, then unpacks the list the handler and pose_id select.
-spr_5:
-	call put_spr
-	jp unp_4
-; 78D5h. Copies the bar at the X the four bytes at byte_4a select.
-b4_w:
-	ld hl,byte_4a
-	call byte_l
-	jp wipe_f0
+	jp snake_colors_load
+; 78CFh. 5 and 6. The short turn between two dirs. pose_id is 1 to 4.
+snake_put_turn:
+	call snake_sprites
+	jp snake_colors_turn
+; 78D5h. Lines D1h, D4h, D7h and DAh.
+snake_shape_turn:
+	ld hl,turn_lines
+	call turn_line
+	jp snake_shape_line
 ; 78DEh. Returns the byte at HL plus pose_id minus 1 in L.
-byte_l:
+turn_line:
 	ld a,(pose_id)
 	dec a
 	call add_hl_a
 	ld l,(hl)
 	ret
-byte_4a:
+turn_lines:
 	defb 0d1h, 0d4h, 0d7h, 0dah
-unp_4:
+snake_colors_turn:
 	ld a,(pose_id)
-	ld hl,bank_3e_3f.snake_color_ids_4
-	call off_h
-	jp unp_b
+	ld hl,bank_3e_3f.snake_ids_turning
+	call turn_ids
+	jp snake_colors_load
 ; 78F7h. Looks up the handler in the table at HL, then adds pose_id minus 1, times 2.
-off_h:
+turn_ids:
 	ld b,a
 	ld a,(player_state)
 	call lookup_word
@@ -3775,82 +3810,83 @@ off_h:
 	dec a
 	add a,a
 	jp add_hl_a
-; 7904h. Copies the bar at the X the four bytes at byte_4b select.
-b4_w2:
-	ld hl,byte_4b
-	call byte_l
-	jp wipe_f0
-byte_4b:
+; 7904h. Lines DDh, E0h, E3h and E6h.
+snake_shape_turn_armed:
+	ld hl,turn_lines_armed
+	call turn_line
+	jp snake_shape_line
+turn_lines_armed:
 	defb 0ddh, 0e0h, 0e3h, 0e6h
-; 7911h. Places the sprite, then unpacks the list pose_id selects at B25Ah.
-spr_7:
-	call put_spr
-	jp unp_7
-; 7917h. Copies the bar at X = pose_id plus EFh.
-lbar_7:
-	call l_ef
-	jp wipe_f0
+; 7911h. 7. The same for crawling. check_hold does not turn him while he is down
+; (crouched), so this is not seen.
+snake_put_crawl_turn:
+	call snake_sprites
+	jp snake_colors_crawl_turn
+; 7917h. Lines F0h up.
+snake_shape_crawl_turn:
+	call crawl_turn_line
+	jp snake_shape_line
 ; 791Dh. Returns pose_id plus EFh in L.
-l_ef:
+crawl_turn_line:
 	ld a,(pose_id)
 	add a,0efh
 	ld l,a
 	ret
-unp_7:
+snake_colors_crawl_turn:
 	ld a,(pose_id)
-	call off_b2
-	jp unp_b
-; 792Dh. Points HL at B25Ah plus A minus 1, times 2.
-off_b2:
-	ld hl,bank_3e_3f.snake_ids_b25a
+	call crawl_turn_ids
+	jp snake_colors_load
+; 792Dh. Two bytes for each pose from 1.
+crawl_turn_ids:
+	ld hl,bank_3e_3f.snake_ids_crouch
 	dec a
 	add a,a
 	jp add_hl_a
-; 7935h. Saves dir at scratch, places the sprite, and unpacks the dir's list.
-dir_s:
+; 7935h. 8. A throw: pose_id 1 has the arm back, any other is the punch.
+snake_put_throw:
 	ld a,(dir)
 	ld (scratch),a
-	call put_spr
-	jr unp_d
+	call snake_sprites
+	jr snake_colors_throw
 ; 7940h. Builds a point from dir and pose_id, then copies the bar and a column.
-xy_op:
-	call xy_hl
-	call h_f0
-	jp y_80
-; 7949h. Returns a point in HL from dir and pose_id. pose_id of 1 uses FCh or FDh.
-xy_hl:
+snake_shape_throw:
+	call throw_lines
+	call snake_shape_upper
+	jp snake_shape_throw_legs
+; 7949h. HL is the first half: X and line by dir and pose_id.
+throw_lines:
 	ld a,(dir)
 	ld (scratch),a
 	ld a,(pose_id)
 	dec a
-	jr nz,l_f8
+	jr nz,throw_lines_out
 	ld l,0fch
 	ld a,(scratch)
 	cp 003h
-	jr c,h_80
+	jr c,throw_lines_x
 	inc l
-h_80:
+throw_lines_x:
 	ld h,080h
 	ld a,(scratch)
 	rra
 	ret nc
 	ld h,000h
 	ret
-l_f8:
+throw_lines_out:
 	ld h,000h
 	ld a,(scratch)
 	dec a
 	add a,0f8h
 	ld l,a
 	ret
-; 7973h. Copies an 80h by 1 bar at (0, F0h).
-h_f0:
+; 7973h. Copies half a line, the first two sprites.
+snake_shape_upper:
 	ld de,000f0h
-do_hm:
+snake_shape_half_go:
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-y_80:
+snake_shape_throw_legs:
 	ld a,(scratch)
 	add a,0f7h
 	ld l,a
@@ -3858,70 +3894,71 @@ y_80:
 	ld de,001f0h
 	ld a,007h
 	jp ymmm
-unp_d:
+snake_colors_throw:
 	ld a,(pose_id)
-	ld hl,bank_3e_3f.snake_ids_b272
+	ld hl,bank_3e_3f.snake_ids_arm_back
 	dec a
-	jr z,hl_26
-	ld hl,bank_3e_3f.snake_ids_b26a
-hl_26:
-	call off_d8
-	jp unp_b
+	jr z,snake_colors_throw_go
+	ld hl,bank_3e_3f.snake_ids_punch
+snake_colors_throw_go:
+	call throw_ids
+	jp snake_colors_load
 ; 79A0h. Adds scratch minus 1, times 2, to HL.
-off_d8:
+throw_ids:
 	ld a,(scratch)
 	dec a
 	add a,a
 	jp add_hl_a
-; 79A8h. Places the sprite, then unpacks the list dir selects.
-spr_9:
-	call put_spr
-	jr unp_9
-; 79ADh. Copies a column at the X dir selects, then the bar.
-y_dir:
-	call h_fe
-	call h_f0
+; 79A8h. 9. He lights a cigarette, by dir.
+snake_put_smoke:
+	call snake_sprites
+	jr snake_colors_smoke
+; 79ADh. Half of line FEh or FFh, and his legs from line D0h up.
+snake_shape_smoke:
+	call smoke_line
+	call snake_shape_upper
 	ld hl,080d0h
-	call add_l
+	call snake_shape_way
 	ld de,001f0h
 	ld a,007h
 	jp ymmm
 ; 79C1h. Returns FEh or FFh in L and 0 or 80h in H from dir.
-h_fe:
+smoke_line:
 	ld a,(dir)
 	ld l,0feh
 	cp 003h
-	jr c,h_00
+	jr c,smoke_line_x
 	inc l
-h_00:
+smoke_line_x:
 	ld h,000h
 	rra
 	ret c
 	ld h,080h
 	ret
-unp_9:
+snake_colors_smoke:
 	ld a,(dir)
-	call off_27
-	jp unp_b
-; 79DBh. Points HL at B27Ah plus A minus 1, times 2.
-off_27:
-	ld hl,bank_3e_3f.snake_ids_b27a
+	call smoke_ids
+	jp snake_colors_load
+; 79DBh. Two bytes for each dir from 1.
+smoke_ids:
+	ld hl,bank_3e_3f.snake_ids_smoke
 	dec a
 	add a,a
 	jp add_hl_a
-; 79E3h. Copies the bar. moved clear then copies the dir's strip.
-mv_b:
-	call v_c8
+; 79E3h. 0Ah. The bucket, and his legs under it while he walks (moved clear).
+snake_shape_bucket:
+	call bucket_shape
 	ld a,(moved)
 	or a
 	ret nz
-	jp v_word
-; 79EEh. Clears the pattern bytes. moved clear then places the sprite and clears two colors.
-z_mv:
-	call z_pat
+	jp bucket_legs
+; 79EEh. 0Ah. The bucket. While he walks it is higher, and bobs, and his legs show. When
+; he stands still it is on the ground.
+snake_put_bucket:
+	call bucket_colors
 	ld a,(moved)
 	or a
-	jr nz,spr_mv
+	jr nz,snake_put_bucket_down
 	ld hl,sprite_attr
 	ld c,000h
 	ld a,(pos_x)
@@ -3934,9 +3971,9 @@ z_mv:
 	ld a,(step_frame)
 	dec a
 	ld a,002h
-	jr z,e_2
+	jr z,snake_put_bucket_bob
 	inc a
-e_2:
+snake_put_bucket_bob:
 	add a,b
 	ld e,a
 	call put_sprite
@@ -3947,7 +3984,7 @@ e_2:
 	ld e,a
 	call put_edc
 	jp put_edc
-spr_mv:
+snake_put_bucket_down:
 	ld hl,sprite_attr
 	ld a,(pos_y)
 	sub 010h
@@ -3966,24 +4003,24 @@ spr_mv:
 	inc l
 	ld (hl),a
 	ret
-; 7A45h. Copies an 80h by 1 bar from (0, C8h) or (80h, C8h). step_frame of 1 selects 80h.
-v_c8:
+; 7A45h. Line C8h: two pictures of the bucket.
+bucket_shape:
 	ld l,0c8h
 	ld h,080h
 	ld a,(step_frame)
 	dec a
-	jr z,h_00b
+	jr z,bucket_shape_go
 	ld h,000h
-h_00b:
+bucket_shape_go:
 	ld de,000f0h
-hmm_80:
+bucket_shape_copy:
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-; 7A5Ch. Copies an 80h by 1 bar from the word dir and step_frame select in bar_w.
-v_word:
+; 7A5Ch. The legs, by dir and step_frame.
+bucket_legs:
 	ld a,(dir)
-ix_dw:
+bucket_legs_way:
 	dec a
 	add a,a
 	ld b,a
@@ -3993,23 +4030,23 @@ ix_dw:
 	ld a,(step_frame)
 	add a,a
 	add a,b
-	ld hl,bar_w
+	ld hl,bucket_leg_lines
 	call add_hl_a
 	ld a,(hl)
 	inc hl
 	ld h,(hl)
 	ld l,a
 	ld de,080f0h
-	jr hmm_80
-; 7A79h. Clears two or three pattern bytes at E920h and at E930h. step_frame of 1 clears two.
-z_pat:
-	ld hl,bank_3e_3f.snake_ids_b242
-	call dir_ix
+	jr bucket_shape_copy
+; 7A79h. The colors of the legs. The first lines are clear, under the rim.
+bucket_colors:
+	ld hl,bank_3e_3f.snake_ids_bucket
+	call snake_colors_way
 	ld hl,0e920h
-	call z_3
+	call bucket_colors_rim
 	ld hl,0e930h
 ; 7A88h. Clears the byte at HL and the next one. step_frame above 1 clears one more.
-z_3:
+bucket_colors_rim:
 	ld (hl),000h
 	inc l
 	ld (hl),000h
@@ -4019,31 +4056,31 @@ z_3:
 	inc l
 	ld (hl),000h
 	ret
-dir_26:
-	ld hl,bank_3e_3f.snake_ids_b26a
+snake_colors_throw_unused:
+	ld hl,bank_3e_3f.snake_ids_punch
 	ld a,(dir)
 	dec a
 	add a,a
 	call add_hl_a
-	jp unp_b
-bar_w:
+	jp snake_colors_load
+bucket_leg_lines:
 	defb 0d0h, 080h, 0d1h, 080h, 0d2h, 080h, 0d3h, 080h, 0d4h, 080h, 0d5h, 080h
 	defb 0d6h, 080h, 0d7h, 080h, 0d8h, 080h, 0d9h, 080h, 0dah, 080h, 0dbh, 080h
-; 7ABCh. Places the sprite 18h above pos_y, then paints the 0Bh 4Ch 03h 4Ch pattern.
-pos_18:
+; 7ABCh. 0Bh. The cardboard box.
+snake_put_box:
 	ld a,(pos_y)
 	sub 018h
 	ld e,a
-	call y_sub
-	jr pat_0b
-; 7AC7h. Copies the column at (C9h, 1F0h).
-y_c9:
+	call snake_sprites_y
+	jr box_colors
+; 7AC7h. Line C9h.
+snake_shape_box:
 	ld hl,000c9h
 	ld de,001f0h
 	ld a,007h
 	jp ymmm
 ; 7AD2h. Places one sprite at pos_y minus 10h and pos_x plus 8.
-fr_bar:
+snake_sprite_five:
 	ld a,(pos_y)
 	sub 010h
 	ld e,a
@@ -4053,47 +4090,47 @@ fr_bar:
 	ld c,010h
 	jp put_sprite
 ; 7AE5h. Paints 0Bh, 4Ch, 03h, and 4Ch across sprite_color.
-pat_0b:
+box_colors:
 	ld de,sprite_color+1
 	ld hl,sprite_color
 	ld (hl),00bh
-	call copy_f
+	call box_colors_fill
 	ld (hl),04ch
-	call copy_f
+	call box_colors_fill
 	ld (hl),003h
-	call copy_f
+	call box_colors_fill
 	ld (hl),04ch
 ; 7AFCh. Copies 0Fh bytes from DE to HL and steps both past the following byte.
-copy_f:
+box_colors_fill:
 	ld bc,0000fh
 	ldir
 	inc hl
 	inc de
 	ret
-; 7B04h. Copies the bar, then the strip pose_id selects.
-bar_17:
-	call v_c8
+; 7B04h. The bucket, and the legs by pose_id.
+snake_shape_bucket_turn:
+	call bucket_shape
 	ld a,(pose_id)
-	jp ix_dw
-; 7B0Dh. Places the sprite, then unpacks the list pose_id selects at B242h.
-spr_b2:
-	call put_spr
-	ld hl,bank_3e_3f.snake_ids_b242
+	jp bucket_legs_way
+; 7B0Dh. 0Ch. The turn in the bucket.
+snake_put_bucket_turn:
+	call snake_sprites
+	ld hl,bank_3e_3f.snake_ids_bucket
 	ld a,(pose_id)
-	jp dec_d
-; 7B19h. Fills 10h sprite-attribute bytes with E0h.
-clr_dc:
+	jp snake_colors_way_go
+; 7B19h. 0Dh. Snake is not shown.
+snake_put_none:
 	ld hl,sprite_attr
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-; 7B24h. Copies the bar from the word landing_pic selects, then the strip at 80C7h.
-rec_bar:
-	call rec_4a
-	call h_f0
-	jp bar_c7
+; 7B24h. 0Eh. The landing on the shore, by landing_pic.
+snake_shape_landing:
+	call landing_line
+	call snake_shape_upper
+	jp snake_shape_landing_low
 ; 7B2Dh. Places the sprite at pos_y and pos_x, then unpacks the list landing_pic selects.
-id_sp:
+snake_put_landing:
 	ld hl,sprite_attr
 	ld a,(pos_y)
 	ld e,a
@@ -4108,23 +4145,23 @@ id_sp:
 	call put_edc
 	call put_edc
 	ld a,(landing_pic)
-	ld hl,bank_3e_3f.snake_ids_b1d8
+	ld hl,bank_3e_3f.snake_ids_landing
 	add a,a
 	call add_hl_a
-	jp unp_a
-; 7B57h. Returns the word landing_pic selects at rec_w.
-rec_4a:
+	jp snake_colors_landing
+; 7B57h. The half line of landing_pic.
+landing_line:
 	ld a,(landing_pic)
-	ld hl,rec_w
+	ld hl,landing_lines
 	jp lookup_word
-rec_w:
+landing_lines:
 	defb 0c5h, 000h, 0c5h, 080h, 0c6h, 000h, 0c6h, 080h, 0c7h, 000h
-bar_c7:
+snake_shape_landing_low:
 	ld hl,080c7h
 	ld de,080f0h
-	jp do_hm
-; 7B73h. Copies 40h bytes from E900h to sprite_color unless op_id is 0Bh.
-mov_40:
+	jp snake_shape_half_go
+; 7B73h. Puts the colors in the sprite table. The box has done that itself.
+snake_colors_put:
 	ld a,(op_id)
 	cp 00bh
 	ret z
@@ -4132,18 +4169,18 @@ mov_40:
 	ld de,sprite_color
 	ld bc,00040h
 	ldir
-; 7B84h. Returns.
-op_ret:
+; 7B84h. 0Dh needs no shape.
+snake_shape_none:
 	ret
-; 7B85h. Returns when equipped_item is 2 and pan_moved is set, or tile_kind is below 2. Copies the bar. tick bit 2 picks the X.
-alt_bar:
+; 7B85h. Under water (tile_kind 2 up): only rings and bubbles, two pictures by turns.
+dive_shape:
 	ld a,(equipped_item)
 	cp 002h
-	jr nz,kind_2
+	jr nz,dive_shape_test
 	ld a,(pan_moved)
 	or a
 	ret nz
-kind_2:
+dive_shape_test:
 	ld a,(tile_kind)
 	or a
 	ret z
@@ -4153,28 +4190,28 @@ kind_2:
 	ld a,(tick)
 	rra
 	rra
-	jr c,hl_cb
+	jr c,dive_shape_go
 	ld hl,000cbh
-hl_cb:
+dive_shape_go:
 	ld de,000f0h
 	ld bc,08001h
 	ld a,007h
 	jp hmmm
-; 7BB0h. Returns on the same tests as alt_bar. Places the sprite and fills two color rows with 7 and 0Fh.
-hide_2:
+; 7BB0h. Under water: the two sprites of the rings, white and black.
+dive_put:
 	ld a,(equipped_item)
 	cp 002h
-	jr nz,go_2
+	jr nz,dive_put_test
 	ld a,(pan_moved)
 	or a
 	ret nz
-go_2:
+dive_put_test:
 	ld a,(tile_kind)
 	or a
 	ret z
 	dec a
 	ret z
-	call spr_e0
+	call dive_sprites
 	ld hl,sprite_color
 	ld bc,0000fh
 	ld a,007h
@@ -4184,7 +4221,7 @@ go_2:
 	ld a,00fh
 	jp fill_with
 ; 7BDAh. Places the sprite 10h and 8 back from the position and writes E0h over two attributes.
-spr_e0:
+dive_sprites:
 	ld a,(pos_y)
 	sub 010h
 	ld e,a
@@ -4203,8 +4240,8 @@ spr_e0:
 	inc l
 	ld (hl),a
 	ret
-; 7BFAh. Returns unless tile_kind is 1. Clears a bar and copies the column. tick bit 2 picks the X.
-one_bar:
+; 7BFAh. Waist deep (tile_kind 1): no legs, but a ring of water, two pictures by turns.
+wade_shape:
 	ld a,(tile_kind)
 	or a
 	ret z
@@ -4219,15 +4256,16 @@ one_bar:
 	ld a,(tick)
 	rra
 	rra
-	jr c,h_40
+	jr c,wade_shape_go
 	ld h,040h
-h_40:
+wade_shape_go:
 	ld de,080f0h
 	ld bc,04001h
 	ld a,007h
 	jp hmmm
-; 7C25h. Returns unless tile_kind is 1. Shifts one sprite by 10h and fills a color row with 7.
-spr_sh:
+; 7C25h. Waist deep: the third sprite is the ring, in white, the fourth is gone, and he
+; stands 0Bh lower.
+wade_put:
 	ld a,(tile_kind)
 	or a
 	ret z
@@ -4252,13 +4290,13 @@ spr_sh:
 	ld a,007h
 	jp fill_with
 ; 7C53h. Fills 10h sprite-attribute bytes with E0h.
-clr_at:
+snake_sprites_off:
 	ld hl,sprite_attr
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-; 7C5Eh. When on_swamp is set, stores 20h minus expose at pose_dy.
-gap_20:
+; 7C5Eh. In the swamp he is drawn lower by what has sunk.
+swamp_lower:
 	ld a,(on_swamp)
 	or a
 	ret z
@@ -4268,20 +4306,20 @@ gap_20:
 	sub b
 	ld (pose_dy),a
 	ret
-; 7C6Eh. Adds C to the four sprite bytes at DC00h.
-add_spr:
+; 7C6Eh. Moves Snake down by pose_dy.
+snake_lower:
 	ld a,(pose_dy)
 	ld c,a
-add_lp:
+snake_move_y:
 	ld hl,sprite_attr
 	ld de,00004h
 	ld b,004h
-spr_i:
+snake_move_y_loop:
 	ld a,(hl)
 	add a,c
 	ld (hl),a
 	add hl,de
-	djnz spr_i
+	djnz snake_move_y_loop
 	ret
 ; 7C81h. When jolt_on is set, subtracts 8 from the four sprite bytes.
 jolt_draw:
@@ -4289,23 +4327,25 @@ jolt_draw:
 	or a
 	ret z
 	ld c,0f8h
-	jr add_lp
-; 7C8Ah. Scrolls the sprite colors from expose_side and expose. Dir 3 or 4 with op_id 2 and hold clear blanks them.
-roll_da:
+	jr snake_move_y
+; 7C8Ah. Hides the part of Snake that expose says is covered: from the top for
+; expose_side 1, from the bottom for 2. The lines of those sprites get color 0. A crawl
+; to the left or right is hidden whole.
+snake_hide_part:
 	ld hl,expose_side
 	ld a,(hl)
 	or a
 	ret z
 	ld a,(op_id)
 	cp 002h
-	jr nz,wide_c
+	jr nz,hide_part_count
 	ld a,(hold)
 	or a
-	jr nz,wide_c
+	jr nz,hide_part_count
 	ld a,(dir)
 	cp 003h
-	jr nc,clr_3f
-wide_c:
+	jr nc,hide_whole
+hide_part_count:
 	ld a,(expose)
 	cp 020h
 	ret z
@@ -4315,30 +4355,30 @@ wide_c:
 	ld c,a
 	ld b,000h
 	sub 010h
-	jr c,c_lo
-	jr z,c_lo
+	jr c,hide_part_go
+	jr z,hide_part_go
 	ld b,a
-c_lo:
+hide_part_go:
 	ld a,(hl)
 	dec a
-	jr nz,roll_l
-	jr roll_r
-roll_l:
-	jr roll_l2
-clr_3f:
+	jr nz,hide_part_low
+	jr hide_top
+hide_part_low:
+	jr hide_bottom
+hide_whole:
 	ld hl,sprite_color
 	ld bc,0003fh
 	jp fill_byte
-roll_r:
+hide_top:
 	push bc
 	ld b,000h
 	ld hl,sprite_color
 	ld de,sprite_color+1
 	ld (hl),000h
 	dec c
-	jr z,row_10
+	jr z,hide_top_2
 	ldir
-row_10:
+hide_top_2:
 	pop bc
 	push bc
 	ld b,000h
@@ -4346,9 +4386,9 @@ row_10:
 	ld de,sprite_color+011h
 	ld (hl),000h
 	dec c
-	jr z,row_20
+	jr z,hide_top_3
 	ldir
-row_20:
+hide_top_3:
 	pop bc
 	ld a,b
 	or a
@@ -4360,9 +4400,9 @@ row_20:
 	ld de,sprite_color+021h
 	ld (hl),000h
 	dec c
-	jr z,row_30
+	jr z,hide_top_4
 	ldir
-row_30:
+hide_top_4:
 	pop bc
 	ld hl,sprite_color+030h
 	ld de,sprite_color+031h
@@ -4371,16 +4411,16 @@ row_30:
 	ret z
 	ldir
 	ret
-roll_l2:
+hide_bottom:
 	push bc
 	ld b,000h
 	ld hl,sprite_color+02fh
 	ld de,sprite_color+02eh
 	ld (hl),000h
 	dec c
-	jr z,row_3f
+	jr z,hide_bottom_2
 	lddr
-row_3f:
+hide_bottom_2:
 	pop bc
 	push bc
 	ld b,000h
@@ -4388,9 +4428,9 @@ row_3f:
 	ld de,sprite_color+03eh
 	ld (hl),000h
 	dec c
-	jr z,row_0f
+	jr z,hide_bottom_3
 	lddr
-row_0f:
+hide_bottom_3:
 	pop bc
 	ld a,b
 	or a
@@ -4402,9 +4442,9 @@ row_0f:
 	ld de,sprite_color+00eh
 	ld (hl),000h
 	dec c
-	jr z,row_1f
+	jr z,hide_bottom_4
 	lddr
-row_1f:
+hide_bottom_4:
 	pop bc
 	ld hl,sprite_color+01fh
 	ld de,sprite_color+01eh
@@ -4413,8 +4453,9 @@ row_1f:
 	ret z
 	lddr
 	ret
-; 7D51h. Blanks the sprite colors while scene_id and pickup_box_on are clear and the discard_mode or hurt_flash blink is on.
-blink_da:
+; 7D51h. Snake flickers every other frame, after a hit and while his gear burns. Not in
+; a scene or while a pickup box is up.
+snake_blink:
 	ld a,(scene_id)
 	or a
 	ret nz
@@ -4423,12 +4464,12 @@ blink_da:
 	ret nz
 	ld a,(discard_mode)
 	or a
-	jr z,no_4b
+	jr z,snake_blink_hurt
 	ld a,(tick)
 	rra
 	ret c
-	jr do_z
-no_4b:
+	jr snake_blink_off
+snake_blink_hurt:
 	ld hl,hurt_flash
 	ld a,(hl)
 	or a
@@ -4437,12 +4478,13 @@ no_4b:
 	ld a,(hl)
 	rra
 	ret c
-do_z:
+snake_blink_off:
 	ld hl,sprite_color
 	ld bc,0003fh
 	jp fill_byte
-; 7D7Bh. When in_jungle is set, stores 10h at pose_dy and arms expose_side. op_id 2 with hold clear uses a zero count.
-set_28:
+; 7D7Bh. In Predator's jungle he is drawn 10h lower and his lower half is hidden by the
+; leaves, all of him when he crawls.
+jungle_hide:
 	ld a,(in_jungle)
 	or a
 	ret z
@@ -4451,19 +4493,20 @@ set_28:
 	ld bc,00210h
 	ld a,(hold)
 	or a
-	jp nz,bc_10
+	jp nz,jungle_hide_put
 	ld a,(op_id)
 	cp 002h
-	jr nz,bc_10
+	jr nz,jungle_hide_put
 	ld bc,00200h
-bc_10:
+jungle_hide_put:
 	ld hl,expose_side
 	ld (hl),b
 	inc l
 	ld (hl),c
 	ret
-; 7DA0h. When discard_mode is set, places the sprite at DC78h and paints 0Ah and 0Bh at DBE0h.
-spr_78:
+; 7DA0h. While his gear burns: the flames on his back, two sprites, two pictures by
+; turns.
+gear_fire_put:
 	ld hl,discard_mode
 	ld a,(hl)
 	or a
@@ -4473,9 +4516,9 @@ spr_78:
 	ld c,0f0h
 	ld a,(hl)
 	or a
-	jr z,have_c
+	jr z,gear_fire_go
 	ld c,0f8h
-have_c:
+gear_fire_go:
 	ld hl,sprite_attr+078h
 	ld a,(pos_y)
 	sub 028h
@@ -4496,31 +4539,31 @@ have_c:
 	ld bc,0000fh
 	ldir
 	ret
-; 7DDCh. Walks the 18h actors at CE00h. kind_guard_4f02 is not drawn while natasha_away is set. A kind that passes the bank-4 test is drawn as sprites.
-; The picture is the word at A808h. anthem_hold set and gfx_id 02h, with a nonzero
-; frame, draws offset 0: the first frame of that list, facing forward with
-; the arms at the sides. A zero frame keeps the stride already in A.
+; 7DDCh. Every actor on Snake's screen and in the same kind of place, from
+; actor_pictures by its kind and frame. Natasha in uniform is left out once she has gone
+; through her door (natasha_away). While the anthem plays in room 02h all stand at
+; attention, frame 0.
 actors_draw:
 	ld ix,actors
 	ld b,018h
-act_i:
+actors_draw_each:
 	push bc
 	ld a,(ix+actor.kind)
 	ld c,a
 	and a
-	jr z,act_nx
+	jr z,actors_draw_skip
 	cp kind_guard_4f02
-	jr nz,k_ok
+	jr nz,actors_draw_here
 	ld a,(natasha_away)
 	and a
-	jr nz,act_nx
-k_ok:
-	call try_80
-	jr c,act_nx
+	jr nz,actors_draw_skip
+actors_draw_here:
+	call place_test_0c
+	jr c,actors_draw_skip
 	call bank_04_05.actor_cell
-	jr nz,act_nx
+	jr nz,actors_draw_skip
 	ld a,c
-	ld hl,bank_38.lists_a80a-2
+	ld hl,bank_38.actor_pictures-2
 	call lookup_word
 	ld a,(hl)
 	add a,a
@@ -4528,38 +4571,39 @@ k_ok:
 	inc hl
 	ld a,(ix+actor.frame)
 	and a
-	jr z,do_82
+	jr z,actors_draw_put
 	ld b,a
 	ld a,(anthem_hold)
 	and a
-	jr z,use_f
+	jr z,actors_draw_frame
 	ld a,(gfx_id)
 	cp 002h
 	ld a,000h
-	jr z,do_82
-use_f:
+	jr z,actors_draw_put
+actors_draw_frame:
 	xor a
-add_f:
+actors_draw_stride:
 	add a,c
-	djnz add_f
-do_82:
+	djnz actors_draw_stride
+actors_draw_put:
 	call add_hl_a
 	call bank_04_05.sprite_slots_addr
-	call row_12
-act_nx:
+	call actor_sprites_put
+actors_draw_skip:
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	djnz act_i
+	djnz actors_draw_each
 	ret
-; 7E35h. Calls 806Fh in bank 4 and keeps BC.
-try_80:
+; 7E35h. place_test_keep with BC kept: carry when the actor is in another kind of place
+; than Snake.
+place_test_0c:
 	push bc
-	call call_04
+	call place_test_0c_page
 	pop bc
 	ret
-; 7E3Bh. Pages bank 4 at 8000h, calls bank_04_05.place_test_keep, and pages the saved bank back.
-call_04:
+; 7E3Bh. With bank 04 at 8000h.
+place_test_0c_page:
 	ld a,(bank_8000)
 	push af
 	call page_8000_04
@@ -4568,28 +4612,29 @@ call_04:
 	ld a,b
 	push af
 	jp page_8000
-; 7E4Bh. Draws from the sprite_slots at DE. 0 ends the list. shake counts down here.
-row_12:
+; 7E4Bh. Sets the sprites in the actor's list at DE, from the picture at HL: for each an
+; offset and a pattern. 0 ends the list. shake counts down here.
+actor_sprites_put:
 	ld a,(ix+guard.shake)
 	and a
-	jr z,t_z
+	jr z,actor_sprites_go
 	dec (ix+guard.shake)
-t_z:
+actor_sprites_go:
 	ld b,012h
-spr_i2:
+actor_sprites_loop:
 	ld a,(de)
 	and a
 	ret z
 	push bc
 	push de
-	call one_spr
+	call actor_sprite_put
 	pop de
 	pop bc
 	inc e
-	djnz spr_i2
+	djnz actor_sprites_loop
 	ret
 ; 7E64h. One sprite. The fifth of the nude man is his black dot (dot_sprite).
-one_spr:
+actor_sprite_put:
 	dec a
 	ld c,a
 	add a,a
@@ -4599,26 +4644,26 @@ one_spr:
 	ld e,a
 	ld a,c
 	cp 004h
-	jr nz,not_4
+	jr nz,actor_sprite_y
 	ld a,(ix+actor.kind)
 	cp 00bh
 	jp z,dot_sprite
-not_4:
+actor_sprite_y:
 	ld a,(hl)
 	exx
-	ld hl,bank_38.offsets_a7ee
+	ld hl,bank_38.sprite_offsets
 	call lookup_word
 	ld a,l
 	exx
 	add a,(ix+actor.pos_y)
 	cp 0f0h
-	jr nc,x_cl2
+	jr nc,actor_sprite_shake
 	cp 0b4h
-	jr c,x_cl2
+	jr c,actor_sprite_shake
 	ld a,0e0h
-x_cl2:
+actor_sprite_shake:
 	push bc
-	call shake_y
+	call guard_shake
 	pop bc
 	ld (de),a
 	inc e
@@ -4627,14 +4672,14 @@ x_cl2:
 	exx
 	add a,(ix+actor.pos_x)
 	cp 0b1h
-	jr c,y_ok2
+	jr c,actor_sprite_x
 	push af
 	dec e
 	ld a,0e0h
 	ld (de),a
 	inc e
 	pop af
-y_ok2:
+actor_sprite_x:
 	ld (de),a
 	inc e
 	inc hl
@@ -4642,30 +4687,31 @@ y_ok2:
 	ld (de),a
 	inc hl
 	ret
-; 7EB0h. Shakes a guard who was hit: adds shake_tab[shake] to the Y. Not from kind 10h
+; 7EB0h. Shakes a guard who was hit: adds guard_shakes[shake] to the Y. Not from kind 10h
 ; up.
-shake_y:
+guard_shake:
 	ld b,a
 	cp 0e0h
 	ret z
 	ld a,(ix+guard.shake)
 	and a
-	jr z,shake_none
+	jr z,guard_shake_no
 	ld c,a
 	ld a,(ix+actor.kind)
 	cp 010h
-	jr nc,shake_none
+	jr nc,guard_shake_no
 	push hl
-	ld hl,shake_tab
+	ld hl,guard_shakes
 	ld a,c
 	call add_hl_a
 	ld a,(hl)
 	pop hl
 	add a,b
 	ret
-shake_none:
+guard_shake_no:
 	ld a,b
-shake_tab:
+; Entry 0 is never read. Its byte is C9h, the return of the code above.
+guard_shakes:
 	defb 0c9h, 0ffh, 0feh, 0fdh, 0ffh
 ; The black dot over the nude man's privates. It swings on its own, by sauna_dot_tick,
 ; in Y at half the speed of X. Not drawn from frame 4 up, while he looks about.
@@ -4699,10 +4745,10 @@ dot_swing:
 	push hl
 	and 01fh
 	cp 010h
-	jr c,n_lo
+	jr c,dot_swing_up
 	sub 01fh
 	neg
-n_lo:
+dot_swing_up:
 	and 00fh
 	ld hl,dot_swing_tab
 	call add_hl_a
@@ -4712,55 +4758,53 @@ n_lo:
 dot_swing_tab:
 	defb 000h, 000h, 000h, 000h, 001h, 001h, 002h, 002h
 	defb 003h, 004h, 005h, 005h, 006h, 006h, 007h, 007h
-; 7F25h. Pages bank 38, reads one beam rectangle, counts beam_step up
-; unless it is FFh, and pages bank 07.
-page_38:
+; 7F25h. The next beam of this screen, for the box tests in bank 07. beam_step counts
+; up. FFh is the end.
+beam_rect_next:
 	call page_a000_38
 	exx
-	call pick_a6
+	call beam_rect_pick
 	exx
 	push hl
 	ld hl,beam_step
 	ld a,(hl)
 	cp 0ffh
-	jr z,no_ff
+	jr z,beam_rect_next_end
 	inc (hl)
-no_ff:
+beam_rect_next_end:
 	pop hl
 	jp page_a000_07
-; 7F3Bh. One beam rectangle per beam_step. Pager 3 matches screen_id
-; against screens_a5ea. gfx 0Dh uses idx_list_a623. gfx 31h cell1 6
-; (room 31 screen 1) uses idx_list_a60d. cell1 8 (screen 3) uses
-; idx_list_a618. No match stores FFh at beam_step. Returns E = Y,
-; D = X, L = len_y, H = len_x.
-pick_a6:
+; 7F3Bh. Beam number beam_step of this place, from the lists for 3F screens 0Bh, 0Fh and
+; 14h, room 0Dh, and room 31h screens 1 and 3. E is Y, D is X, L and H are the height
+; and the width. FFh at beam_step when there is none.
+beam_rect_pick:
 	ld a,(pager_index)
 	cp 003h
-	jr nz,not_3
+	jr nz,beam_rect_room
 	ld b,000h
 	ld a,(screen_id)
-	ld hl,bank_38.screens_a5ea
-scr_i:
+	ld hl,bank_38.beam_screens_3f
+beam_rect_screen:
 	cp (hl)
-	jr z,got_s
+	jr z,beam_rect_found
 	inc hl
 	inc b
 	ld c,a
 	ld a,b
 	cp 003h
 	ld a,c
-	jr c,scr_i
-	jr no_rec
-got_s:
-	ld hl,bank_38.idx_words_a5ed
+	jr c,beam_rect_screen
+	jr beam_rect_none
+beam_rect_found:
+	ld hl,bank_38.beam_lists_3f
 	ld a,b
 	call lookup_word
-rec_i:
+beam_rect_read:
 	ld a,(beam_step)
 	call add_hl_a
 	ld a,(hl)
 	cp 0ffh
-	jr z,no_rec
+	jr z,beam_rect_none
 	ld hl,bank_38.beam_recs
 	add a,a
 	add a,a
@@ -4774,21 +4818,21 @@ rec_i:
 	ld h,(hl)
 	ld l,a
 	ret
-not_3:
-	ld hl,bank_38.idx_list_a623
+beam_rect_room:
+	ld hl,bank_38.beam_list_room_0d
 	ld a,(gfx_id)
 	cp 00dh
-	jr z,rec_i
-	ld hl,bank_38.idx_list_a60d
+	jr z,beam_rect_read
+	ld hl,bank_38.beam_list_31_1
 	cp 031h
-	jr nz,no_rec
+	jr nz,beam_rect_none
 	ld a,(cell1)
 	cp 006h
-	jr z,rec_i
-	ld hl,bank_38.idx_list_a618
+	jr z,beam_rect_read
+	ld hl,bank_38.beam_list_31_3
 	cp 008h
-	jr z,rec_i
-no_rec:
+	jr z,beam_rect_read
+beam_rect_none:
 	ld hl,beam_step
 	ld (hl),0ffh
 	ret

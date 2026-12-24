@@ -502,7 +502,7 @@ bridge_scene_start:
 	ld (dir),a
 	ld (step_frame),a
 	ld (text_box_narrow),a
-	call snake_colors_a_09
+	call snake_put_09
 	call draw_follower_a_09
 	call draw_follower_b_09
 	ld a,story_bridge_reached
@@ -808,7 +808,7 @@ follower_c_clear:
 ; A5A9h. One frame of a scene.
 scene_frame:
 	call flip_sat
-	call snake_colors_b_09
+	call snake_shape_09
 	call vdp_wait
 	call strip_follower_c_09
 	call vdp_wait
@@ -819,7 +819,7 @@ scene_frame:
 scene_frame_run:
 	call scene_run
 	call tick_log_09
-	call snake_colors_a_09
+	call snake_put_09
 	jp draw_followers_09
 ; A5CDh. One routine for each scene, scene_id minus 1.
 scene_run:

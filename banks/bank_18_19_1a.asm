@@ -875,7 +875,7 @@ screens_pager_07:
 	defb 04bh,046h,045h,045h,047h,00fh
 	defb 04eh,051h,04fh,04fh,052h,054h
 	defb 09ch,053h,053h,010h,055h,000h
-	defb 000h                      ; screen 0Dh. Open floor. pic_pg blits the five figures.
+	defb 000h                      ; screen 0Dh. Open floor. figures_draw blits the five figures.
 	defb 000h,001h,001h,001h,001h,003h
 	defb 000h,034h,034h,034h,034h,033h
 	defb 028h,02ch,01fh,01fh,030h,023h

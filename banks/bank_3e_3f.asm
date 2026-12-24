@@ -805,66 +805,66 @@ prologue_knife_packed:
 	defb 022h,056h,066h,055h,041h,01ch,038h,0cch,087h,024h,055h,066h,066h,054h,031h,01ch
 	defb 038h,0cch,086h,0c2h,045h,055h,054h,043h,011h,03ah,0cch,085h,024h,054h,043h,031h
 	defb 01ch,03bh,0cch,083h,013h,031h,01ch,07fh,0cch,03bh,0cch,000h
-; B1CCh. Color streams of the player sprites. unp_op looks op_id up here, then dir and step_frame pick a pair: indexes into snake_colors_a, then snake_colors_b.
-snake_color_ids:
-	defw snake_ids_b1e2, snake_ids_b202, snake_ids_b222
-; B1D2h. unp_4 looks player_state up here (off_h), then pose_id from 1 picks a pair.
-snake_color_ids_4:
-	defw snake_ids_b1fa, snake_ids_b21a, snake_ids_b23a
-; B1D8h. id_sp. One pair per landing_pic.
-snake_ids_b1d8:
+; B1CCh. Color streams of the player sprites. snake_colors_walk looks op_id up here, then dir and step_frame pick a pair: indexes into snake_colors_a, then snake_colors_b.
+snake_ids_walking:
+	defw snake_ids_walk, snake_ids_armed, snake_ids_crawl
+; B1D2h. snake_colors_turn looks player_state up here (turn_ids), then pose_id from 1 picks a pair.
+snake_ids_turning:
+	defw snake_ids_turn, snake_ids_turn_armed, snake_ids_turn_crawl
+; B1D8h. snake_put_landing. One pair per landing_pic.
+snake_ids_landing:
 	defb 010h,01ah,010h,01ah,011h,01ah
 	defb 012h,01ah,013h,019h
 ; B1E2h. op_id 0. Three pairs for each dir from 1.
-snake_ids_b1e2:
+snake_ids_walk:
 	defb 000h,000h,001h,001h,000h,000h
 	defb 002h,000h,003h,001h,002h,000h
 	defb 004h,002h,005h,001h,006h,003h
 	defb 004h,002h,005h,001h,006h,003h
 ; B1FAh. player_state 0. One pair per pose_id from 1.
-snake_ids_b1fa:
+snake_ids_turn:
 	defb 001h,001h,003h,001h,005h,001h
 	defb 005h,001h
 ; B202h. op_id 1. Three pairs for each dir from 1.
-snake_ids_b202:
+snake_ids_armed:
 	defb 007h,000h,008h,003h,007h,000h
 	defb 009h,004h,00ah,005h,009h,004h
 	defb 00bh,002h,00ch,001h,00bh,003h
 	defb 00dh,002h,00eh,001h,00dh,003h
 ; B21Ah. player_state 1. One pair per pose_id from 1.
-snake_ids_b21a:
+snake_ids_turn_armed:
 	defb 008h,003h,00ah,005h,00ch,001h
 	defb 00eh,001h
 ; B222h. op_id 2. Three pairs for each dir from 1.
-snake_ids_b222:
+snake_ids_crawl:
 	defb 00fh,006h,010h,006h,00fh,006h
 	defb 012h,014h,012h,015h,012h,014h
 	defb 013h,008h,014h,008h,015h,008h
 	defb 023h,016h,023h,017h,023h,018h
 ; B23Ah. player_state 2. One pair per pose_id from 1.
-snake_ids_b23a:
+snake_ids_turn_crawl:
 	defb 010h,006h,012h,015h,014h,008h
 	defb 008h,014h
-; B242h. z_pat and spr_b2. Three pairs for each dir from 1.
-snake_ids_b242:
+; B242h. bucket_colors and snake_put_bucket_turn. Three pairs for each dir from 1.
+snake_ids_bucket:
 	defb 024h,000h,024h,001h,024h,000h
 	defb 024h,000h,024h,001h,024h,000h
 	defb 024h,002h,024h,001h,024h,003h
 	defb 024h,002h,024h,001h,024h,003h
-; B25Ah. held_u with pose_id from 5, and unp_7 with it from 1. The held poses 0Dh and up run on into the next list.
-snake_ids_b25a:
+; B25Ah. snake_colors_crouch with pose_id from 5, and snake_colors_crawl_turn with it from 1. The held poses 0Dh and up run on into the next list.
+snake_ids_crouch:
 	defb 016h,009h,017h,00ah,018h,00bh,018h,00bh
 	defb 025h,00dh,026h,00eh,027h,00fh,027h,00fh
-; B26Ah. unp_17 with pose_id from 9, and dir_26 and unp_d with dir from 1.
-snake_ids_b26a:
+; B26Ah. snake_colors_punch with pose_id from 9, and snake_colors_throw_unused and snake_colors_throw with dir from 1.
+snake_ids_punch:
 	defb 019h,003h,01ah,00ch,01bh,00ch,01ch,00ch
-; B272h. unp_d with pose_id of 1. One pair per dir from 1.
-snake_ids_b272:
+; B272h. snake_colors_throw with pose_id of 1. One pair per dir from 1.
+snake_ids_arm_back:
 	defb 01dh,003h,01eh,00ch,01fh,00ch,020h,00ch
-; B27Ah. unp_9. One pair per dir from 1.
-snake_ids_b27a:
+; B27Ah. snake_colors_smoke. One pair per dir from 1.
+snake_ids_smoke:
 	defb 021h,001h,022h,001h,011h,001h,011h,001h
-; B282h. 40 unpack streams for E900h, the colors of the first sprites, one byte a line. mov_40 copies E900h to sprite_color.
+; B282h. 40 unpack streams for E900h, the colors of the first sprites, one byte a line. snake_colors_put copies E900h to sprite_color.
 snake_colors_a:
 	defw snake_stream_b2d2, snake_stream_b2e9, snake_stream_b300, snake_stream_b316, snake_stream_b331, snake_stream_b34c, snake_stream_b366, snake_stream_b37e
 	defw snake_stream_b390, snake_stream_b3a2, snake_stream_b3bc, snake_stream_b3d8, snake_stream_b3f4, snake_stream_b411, snake_stream_b42d, snake_stream_b449

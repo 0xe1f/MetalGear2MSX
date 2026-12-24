@@ -75,7 +75,7 @@ hold:                equ 0xCB16
 expose_side:         equ 0xCB28
 ; Pixels of the 20h body still outside that end, clamped to 20h.
 ; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
-; ply_box and roll_da clip to it. swamp_tick counts it down to act_death.
+; ply_box and snake_hide_part clip to it. swamp_tick counts it down to act_death.
 expose:              equ 0xCB29
 ; Phase inside act_crouch. crouch_input indexes jt_a3de with it.
 ; 0 counts stoop_left down, the tuck. 1 probes. 2 crawls. 3 inches, and a new
@@ -131,8 +131,8 @@ beam_timer:          equ 0xCA69
 beam_pat:            equ 0xCA6A
 ; Four pattern indexes, copied from the header.
 beam_pats:           equ 0xCA6B
-; Next rectangle in the flat list. loop_74 clears it, page_38 counts it
-; up, and pick_a6 reads one record per step. FFh ends the walk.
+; Next rectangle in the flat list. loop_74 clears it, beam_rect_next counts it
+; up, and beam_rect_pick reads one record per step. FFh ends the walk.
 beam_step:           equ 0xCB74
 ; 16 roadblock slots, 0Ch each. roadblock_load copies 0Ah bytes and
 ; leaves the last two 0. roadblock_show draws the line. roadblock_hit
@@ -449,8 +449,8 @@ spawn_left:          equ 0xD41A
 ; Starts equal to spawn_left. Counted down while phase is 1.
 ; Hitting 0 clears phase.
 phase_wait:          equ 0xD41F
-; Zanzibar 4F screen 06h. pg4_sp stores rand_byte masked with 3.
-; col_d8 reads it as the recs_b6e9 record: which three figures are actors.
+; Zanzibar 4F screen 06h. mannequin_guards_load stores rand_byte masked with 3.
+; mannequins_draw reads it as the mannequin_guard_trios record: which three figures are actors.
 dummy_trio:          equ 0xD42D
 ; Where a noise was heard. noise_tick stores pos_y then pos_x when
 ; noise_wait hits 0. The actor path reads them back.
@@ -462,8 +462,8 @@ noise_x:             equ 0xD41D
 ; draw_map stores 0. noise_tick counts it down, and 0 may send a
 ; same-cell actor into state 0Ah toward noise_y/noise_x.
 noise_wait:          equ 0xD446
-; 1 while the mark box at mark_box_rec is up. box_new and say_line set it.
-; box_run and draw_map clear it. b00 holds seq_id at 9 until it clears.
+; 1 while the mark box at mark_box_rec is up. box_mark and say_line set it.
+; box_close and draw_map clear it. b00 holds seq_id at 9 until it clears.
 box_on:              equ 0xCA28
 ; Nonzero while the pack is being emptied. discard_start (bank 06) sets it to 1 and clears most item records.
 ; In this mode the item menus mark the items that can go, trigger A throws the selected one away, and
@@ -556,7 +556,7 @@ drawn_weapon:        equ 0xCB52  ; the weapon the pose shows, 0 for the handgun,
 shots:               equ 0xCB80  ; 6 slots of 10h, what Snake fired or threw
 plastics:            equ 0xCC00  ; 8 slots of 10h, the plastic explosives in place
 mines:               equ 0xCC80  ; 30h slots of 8, the land mines. The first 10h are the ones Snake lays
-mines_placed:        equ 0xCD00  ; the other 20h, already lying in the open (cc_fill)
+mines_placed:        equ 0xCD00  ; the other 20h, already lying in the open (mines_load)
 actors:              equ 0xCE00  ; 18h slots of 40h, struct actor: the guards, people and animals
 rows_buf:          equ 0xD000  ; unpack_rows unpacks a picture here, over the actors
 naval_mines:         equ 0xD200  ; the actors from slot 10h, 8 of them, on Zanzibar B2

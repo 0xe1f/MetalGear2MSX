@@ -1165,7 +1165,7 @@ rand_delay:
 	add a,b
 	ld (ix+actor.timer),a
 	ret
-; A8BBh. Walks the 18h actors at CE00h. With none left, clears story_hamsters_left, so gfx_sp stops
+; A8BBh. Walks the 18h actors at CE00h. With none left, clears story_hamsters_left, so map_spawns_load stops
 ; arming the room 39h hamsters.
 scan_actors:
 	ld hl,actors
@@ -2006,7 +2006,7 @@ blit_sprite_ix:
 	ld e,a
 	inc hl
 	call page_6000_0c
-	call bank_0c.row_4
+	call bank_0c.tiles_blit
 	jp page_04_08
 ; AF0Bh. kind_guard_sleep. A noise makes him turn in his sleep (state 1) until tosses is
 ; 0. An alert on his screen gets him up.

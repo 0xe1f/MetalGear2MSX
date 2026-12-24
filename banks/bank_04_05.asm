@@ -713,7 +713,7 @@ guard_sight_moved:
 	and a
 	ret nz
 guard_sight_alert:
-	call box_new_04
+	call box_mark_04
 	jp raise_alert_far
 guard_sight_box:
 	ld a,(ix+actor.kind)
@@ -3295,7 +3295,7 @@ guards_to_routes_next:
 	ld (entry_door),a
 	call hunters_clear
 	call page_pair_04_0c
-	call bank_0c.spawn_ce_go
+	call bank_0c.spawns_refill_go
 	jp after_123_pair_04
 ; 9518h. In each of the four slots at D300h, a kind below 10h is cleared.
 hunters_clear:
@@ -4446,16 +4446,16 @@ box_tick_04:
 	call page_6000_0c
 	call bank_0c.box_tick
 	jr box_back_04
-; 9CDDh. Bank 0C at 6000h calls bank_0c.box_run. The return is through bank 01.
-box_run_04:
+; 9CDDh. Bank 0C at 6000h calls bank_0c.box_close. The return is through bank 01.
+box_close_04:
 	call page_6000_0c
-	call bank_0c.box_run
+	call bank_0c.box_close
 box_back_04:
 	jp page_6000_01
-; 9CE6h. Bank 0C at 6000h calls bank_0c.box_new. The return is through bank 01.
-box_new_04:
+; 9CE6h. Bank 0C at 6000h calls bank_0c.box_mark. The return is through bank 01.
+box_mark_04:
 	call page_6000_0c
-	call bank_0c.box_new
+	call bank_0c.box_mark
 	jr box_back_04
 ; 9CEEh. Snake sneezes.
 say_achoo:
@@ -4466,7 +4466,7 @@ say_line:
 	ld a,001h
 	ld (box_on),a
 	call page_6000_0c
-	call bank_0c.box_set
+	call bank_0c.box_say
 	jr box_back_04
 ; 9CFEh. "It's only a mouse."
 say_a_mouse:
@@ -8334,7 +8334,7 @@ big_boss_lit_2:
 	call unpack_fe00
 	call sfx_explosion
 	call big_boss_next
-	jp snake_colors_ab
+	jp snake_shape_put
 ; B81Dh. State 0Eh. It goes off, and he burns.
 big_boss_catch_fire:
 	dec (ix+actor.timer)
@@ -8918,7 +8918,7 @@ grey_fox_last_talk_run:
 	ld (hold),a
 	inc a
 	ld (step_frame),a
-	call snake_colors_ab
+	call snake_shape_put
 	call portrait_clear_04
 	ld a,001h
 	call portrait_clear_04
@@ -8986,9 +8986,9 @@ pettrovich_floor_draw:
 	call page_6000_0c
 	ld hl,00706h
 	ld (idx0),hl
-	ld hl,bank_0c.ids_16
+	ld hl,bank_0c.prison_b1_tiles
 	ld de,08418h
-	call bank_0c.tile_24
+	call bank_0c.figure_blit
 	ld a,(bosses+020h+actor.state)
 	cp 00fh
 	push ix
@@ -9004,9 +9004,9 @@ pettrovich_body_draw:
 	ld a,(ix+actor.pos_y)
 	sub 010h
 	ld e,a
-	ld hl,bank_0c.ids_16+8
+	ld hl,bank_0c.prison_b1_tiles+8
 	ld bc,00402h
-	jp bank_0c.row_4
+	jp bank_0c.tiles_blit
 ; BD3Bh. Not drawn as sprites from state 0Fh on: he lies on the floor, which is a
 ; picture.
 pettrovich_draw:

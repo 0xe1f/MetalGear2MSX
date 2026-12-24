@@ -39,7 +39,7 @@ attention pose. actors_draw draws it while anthem_hold is set and gfx_id is
 02h, whenever the frame byte is nonzero.
 
 A frame is drawn only with a graphics entry and a palette from a screen
-that shows that kind. spawn_ce supplies those screens. The wall camera
+that shows that kind. spawns_refill supplies those screens. The wall camera
 uses camera_tab, and the naval mine uses the Zanzibar B2 screens that
 arm it. A kind with no such screen is left off the sheet. People are
 figures.png. The pigeon, tank, camera, mine, and trash bag are
@@ -63,12 +63,12 @@ Gear, and the UltraBox are not in this table. Grey Fox's arming cell is
 the Metal Gear room, whose slots are props; the cell stored with him is
 the one on prison B3 screen 2.
 
-gfx/sprites/snake.png is the player. put_spr names patterns 0, 4, 8, and
+gfx/sprites/snake.png is the player. snake_sprites names patterns 0, 4, 8, and
 0Ch, two CC pairs. The four planes are one scanline of stream_9638,
 which yymm_9638 unpacks to E280h on the high page, and ymmm copies that
 line to F800h. The line is dir and the walk step for a standing pose, and
-CB17h for a crouch, an inch, or a punch. put_spr stacks the two pairs.
-On the span, dir 3 or 4 uses spr_alt, which sets the second pair 16
+CB17h for a crouch, an inch, or a punch. snake_sprites stacks the two pairs.
+On the span, dir 3 or 4 uses snake_sprites_crawl, which sets the second pair 16
 pixels to the right of the first. The colours are the pair those
 same bytes select in the B1CCh, B25Ah, and B26Ah lists. The colours
 are the palette the rooms share. The tower's later screens recolor a
@@ -568,7 +568,7 @@ CELL_STREAMS = (
     (0x95B0, 0xFAC0, False),
     (0x95F2, 0xFC40, True),
 )
-# spr_kind bosses. d8_jt copies one six-byte record per pager. put_slot
+# spr_kind bosses. d8_jt copies one six-byte record per pager. boss_put
 # stores bytes 3 and 4 as cell0 and cell1. The Running Man is gfx room 29h:
 # screens 2 and up unpack 7AD8h. Zanzibar 3F screen 6 then unpacks 6A5Dh.
 BOSS_ARMS = (
@@ -638,7 +638,7 @@ def cell_patterns(pager, column, stream):
 
 
 def spawn_contexts(rom):
-    """(entry, palette, mask) triples spawn_ce shows this kind with.
+    """(entry, palette, mask) triples spawns_refill shows this kind with.
 
     The list at B086h is one word per pager. Byte 3 of each record is the
     cell, and load_grid turns that cell into the screen. mask is set when
@@ -670,7 +670,7 @@ def spawn_contexts(rom):
 def picture(rom, kind):
     """Frames and per-sprite colour streams for one actors_draw kind.
 
-    A frame is (dx, dy, pattern) per sprite, in the order one_spr writes
+    A frame is (dx, dy, pattern) per sprite, in the order actor_sprite_put writes
     them. The colour list is one 16-byte unpack per sprite.
     """
     addr = rom.w38(0xA808 + 2 * kind)
@@ -707,7 +707,7 @@ def picture(rom, kind):
 
 
 def render_pose(vram, filled, sprites, colors, pal):
-    """One frame the way one_spr places it. No reseating.
+    """One frame the way actor_sprite_put places it. No reseating.
 
     Sprites are painted from the last slot backward, so an earlier slot
     stays on top. A later slot whose colour byte has CC set ORs onto the
@@ -840,7 +840,7 @@ def mine_contexts(rom, found):
 
 
 def bag_contexts(rom, gens, found):
-    """The trash bag is kind 18h. It is not in spawn_ce.
+    """The trash bag is kind 18h. It is not in spawns_refill.
 
     Keep an entry whose E8h and ECh planes are still the bag stream 6113
     wrote, and use that entry's first play palette.
@@ -1033,7 +1033,7 @@ def placed_context(rom, pager, column, row):
 
 
 def boss_context(rom, pager, addr):
-    """The screen put_slot's cell shows this boss on."""
+    """The screen boss_put's cell shows this boss on."""
     return placed_context(rom, pager, rom.b38(addr + 3), rom.b38(addr + 4))
 
 
@@ -1207,9 +1207,9 @@ SNAKE_COLOR_A = 0xB282
 SNAKE_COLOR_B = 0xB620
 SNAKE_HELD = 0xB25A
 SNAKE_PUNCH = 0xB26A
-# put_spr: two CC pairs, the lower pair 16 pixels down.
+# snake_sprites: two CC pairs, the lower pair 16 pixels down.
 SNAKE_TALL = ((0, 0, 0), (0, 0, 4), (0, 16, 8), (0, 16, 0x0C))
-# spr_alt when dir is 3 or 4: the second pair is 16 pixels to the right.
+# snake_sprites_crawl when dir is 3 or 4: the second pair is 16 pixels to the right.
 SNAKE_WIDE = ((0, 0, 0), (0, 0, 4), (16, 0, 8), (16, 0, 0x0C))
 
 
@@ -1273,7 +1273,7 @@ def snake_groups(rom):
     A standing pose is four directions and the three steps step_pat stores
     (0, 1, 2). Crouch, the inch, and the punch are the CB17h values those
     handlers store. The span clears hold, so op 2 takes its own lines, and
-    spr_alt lays the left and right facings out in a row.
+    snake_sprites_crawl lays the left and right facings out in a row.
     """
     groups = []
 

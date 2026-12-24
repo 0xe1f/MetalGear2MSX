@@ -36,8 +36,8 @@ refused).
 
 `bosses_load` (`6BA5h`, bank 0C) clears all four `bosses` (`D800h`) slots on every zone and
 loads them from `boss_load_tab` by pager. Only `boss_load_prison_b1`, prison B1 (`13h`), loads
-`rec_a1b9`, which is `boss_night_sight`. Tower floor 30 (`0Eh`) takes
-`boss_load_tower_30`, `rec_a1a7`, which is `boss_red_blaster`. A search for
+`boss_rec_night_sight`, which is `boss_night_sight`. Tower floor 30 (`0Eh`) takes
+`boss_load_tower_30`, `boss_rec_red_blaster`, which is `boss_red_blaster`. A search for
 `boss_night_sight` and for direct stores to `bosses` (`D800h`) finds no other writer.
 `ultrabox_all_in` stores `boss_ultrabox` and the bank 04 clear stores 0. So the
 test never fires while Night Sight is loaded.
@@ -313,9 +313,9 @@ so the handler never runs. `disk_err_type` (`AD92h`) has no caller either.
 
 ## Four mines that never appear
 
-Behind the Zanzibar Building (zone `07h`) `cc_fill` puts the mines of two screens into
-`mines_placed`: 15 for cell (3,7) from `pos_list_be9d`, then 4 for cell (4,7) from
-`pos_list_bebc`. Both lists start at the first slot, so the second overwrites the first four
+Behind the Zanzibar Building (zone `07h`) `mines_load` puts the mines of two screens into
+`mines_placed`: 15 for cell (3,7) from `mines_rear_37`, then 4 for cell (4,7) from
+`mines_rear_47`. Both lists start at the first slot, so the second overwrites the first four
 of the other: (10h, 40h), (18h, 18h), (18h, 58h) and (18h, 78h). A RAM dump in the emulator
 shows it. Zone `0Ah` does the same with two lists but starts the second at slot `0Ah`.
 
@@ -336,6 +336,13 @@ cell bytes match Snake's cell. RAM dumps of a few screens show candidates only a
 colors: on a screen of cell (3,3), with a guard in color 3, one stood in the top left corner. A shot
 there would vanish and take points off a sprite color. This was not seen happening in the game.
 
+## The turn while crawling
+
+`snake_puts` and `snake_shapes` (bank `0C`) have a picture 7: the short turn between two directions
+while Snake crawls, like 5 and 6 for walking. `check_hold` makes that number from `player_state` 2
+plus 5, but it returns first when `crouched` is set, and Snake cannot crawl without it. No other way
+to picture 7 was found. Forced in the emulator it comes out as two loose pieces, one above the other.
+
 ## Routines without a caller
 
 These are whole routines that no call, jump, or table word reaches. Most are
@@ -352,8 +359,8 @@ variants of a routine the game does use.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
 - Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `load_cd`. Bank 0B:
-  `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `dir_26`, `fr_bar`,
-  `clr_at`. Bank 0F: `heli_copy_pic`.
+  `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `snake_colors_throw_unused`, `snake_sprite_five`,
+  `snake_sprites_off`. Bank 0F: `heli_copy_pic`.
 
 This comes from the assembled names and the traced dispatch tables. A computed
 jump the trace missed would show up as one of these.
