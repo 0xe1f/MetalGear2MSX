@@ -4369,7 +4369,7 @@ row_1f:
 	ret z
 	lddr
 	ret
-; 7D51h. Blanks the sprite colors while E040h and pickup_box_on are clear and the discard_mode or hurt_flash blink is on.
+; 7D51h. Blanks the sprite colors while scene_id and pickup_box_on are clear and the discard_mode or hurt_flash blink is on.
 blink_da:
 	ld a,(scene_id)
 	or a

@@ -133,7 +133,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - A hit sets `player_state` to `0Bh`.
 - `classify_tile` stores 1 for tiles `90h`..`B3h` and 2 for `B8h`..`DBh`.
 - `diving` (`CAAAh`) set increments that.
-- `zone_scan` pages bank `06` and walks 4-byte records.
+- `sink_step` pages bank `06` and walks 4-byte records.
 - Bit 0 of the result sets `player_state` to `13h`.
 - `find_slot` stores a slot id at `C38Ah` when `4010h` is `59h` and `4011h` is `5Ah`.
 - Boot copies `vdp_stat` to `C2A0h` and `map_4003` to `C340h`.
@@ -155,9 +155,9 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `mark_save` copies a `10h` square from the mark origin onto the other page.
 - `blit_mark` draws the step frame with a transparent copy.
 - `push_log` stores `pos_y`, `pos_x`, and `dir` at `E080h`.
-- `draw_follower_b` places the `E248h` pair the way `draw_follower_a` places `E240h`.
-- `strip_follower_c` issues YMMM from the `DFD8h` record.
-- `pop_box_grow` grows the box at `E270h` by 4 and copies each open edge from the other page.
+- `draw_follower_b` places the `follower_b` (`E248h`) pair the way `draw_follower_a` places `follower_a` (`E240h`).
+- `strip_follower_c` issues YMMM from the `follower_c` (`DFD8h`) record.
+- `pop_box_grow` grows the box at `pop_box` (`E270h`) by 4 and copies each open edge from the other page.
 - `pop_box_shrink` wipes a strip when one of those counts hits 0.
 - `scan_dff0` walks the 3-byte records in `alert_list` and clears both pages when nothing matches.
 - `take_alert` stores the record's low nibble at `gas_alert_only` (`CAC8h`) and arms the alert.
@@ -182,7 +182,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `cell_byte` returns the `D900h` byte at `cell1`*16+`cell0`, and `which_stub` returns a stub address in `HL`.
 - `use_weapon` uses `equipped_weapon`, index base 1, to pick one of 14 handlers for the slot at `shots` (`CB80h`), and `shot_step` picks one of 8 by the kind of a slot in flight.
 - `edge_set` then changes `cell0` from `edge_id`.
-- `walk_8000` walks the record list whose address is the word at `8000h`, and `text_step` runs one of five handlers from the byte after `E220h`.
+- `walk_8000` walks the record list whose address is the word at `8000h`, and `text_step` runs one of five handlers from the byte after `text_open` (`E220h`).
 - `upload_sat` sends the sprite tables to VRAM, the stubs from `stub_01` through `stub_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
 - `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
 - `flip_move` negates one dpos word from the move bit, and `fill_pat_08` fills 10h bytes of a pattern at `DAA0h`.
@@ -203,8 +203,8 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `step_48` in bank `0B` dispatches the eight steps selected by `landing_step` (`CB48h`), and `use_grenade` marks slot kind 3 when `throw_ready` (`CB5Ch`) was set.
 - `mark_b` stores a `shots` (`CB80h`) kind when `DF80h` is clear, and `run_89` counts `brooch_wait` (`CA8Ah`) down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
-- `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `DFDEh`.
-- `g6_c` clears `DFD9h` while `DFDDh` is below `0Ah`, and `clr_9c` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `D7A0h` scan hits.
+- `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
+- `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `codec_hit` (`CA9Ch`) and jumps to `63C0h` when the `D7A0h` scan hits.
 - `scan_a0` searches `D7A0h` for `D790h`, and `grid_85` draws the rows for `DC85h` and `DC8Dh`.
 - `copy_14` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `DF80h`.
 - `pin_4` walks the four pins at `D7C0h`, and `bag_follow` returns when `phase` is set.
@@ -233,7 +233,7 @@ Pair `3C`/`3D` is `banks/bank_3c_3d.asm` at `8000h` / `A000h` (`page_pair_3c`). 
 
 Pair `30`/`31` is `banks/bank_30_31.asm` at `8000h` (`page_pair_30`) and is the event database. `8000h` holds twelve words: the index table `8037h` (`walk_8000`, A picks one of eight trigger lists), the trigger lists `8002h`–`800Ah`, `800Eh` and `8010h`–`8014h` (`walk_30`, `seq_pick`), the table of 24 script words at `BE76h` (`find_24`, 36 words) and the script `8016h`. A trigger-list record is a header byte (low nibble N, bit 7), N story flags (`banks/story.inc`) that all have to be set, with bit 7 two more bytes (pager and screen, or a gfx_id marker of at least `14h` and the gfx_id), an action byte and a word. Action `0` stores the word at `D7B7h` (a script), action `1` points at a roll table (`rec_roll`: a count, that many script words, that many thresholds, and a draw below `64h`). A record that starts with `FEh` (counter, `0`, script word) continues the hit, and `FFh` ends the list. `take_rec` keeps the position in `D7B9h`; `resume_d7` steps to the next record with `fe_mark`. Every script starts after an `FBh` byte; `FBh` also appears inside the scripts, so an entry point is only known to end at the next one.
 
-Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`page_pair_32`; `page_8000_32` in bank 09) and holds texts. `8000h` has six words read from banks 1–3: a table `list_kind2` indexes by D, a table `blit_16` indexes by `actor.field_11` (`0Fh` for kind `16h`), a table `blit_speaker` indexes by A, the texts `blit_two` and `blit_08` blit, and a table `blit_two` and `blit_c94` index by A. `800Ch`–`8040h` are 27 words, each the base of an array of 3-byte records (a text word and a byte: `01h` more follow, `FFh` the last); bank 09 `go_42` indexes the array by `E044h` times 3 (`run_42`). A tag byte (`01h`, `02h`, `20h`, `60h`, `C0h`) sits in front of each array. `8042h` is the table `word_d706` indexes by `D706h`; `8044h`–`804Ah` are two texts and two tables. Texts here use the box grammar of the text engine (`fill_text_box`, `step_e22` in bank 01): an optional type byte below 4 (2 fast, 3 slow, none medium), glyph tile ids (`00h` blank, `01h`–`0Ah` digits, `0Bh`–`24h` A–Z, `25h`–`75h` hiragana, `80h`–`D3h` katakana, punctuation at `E0h`–`E9h` and `EBh`; `banks/font.inc` turns those into `text "..."`). The 128 kanji at `glyphs_badb` are in that same `text` macro. The box controls are `newline`, `wait_key`, `wait_type`, `end_delay` and `end_key`; `76h`–`7Fh` and `D4h`–`DFh` draw dictionary string 0–15h from the table at `8004h`. Slots that table holds and no script selects are in `docs/UNUSED.md`. Pair `30`/`31` trigger lists can also point into this pair (the `AF42h` family). Bank `33h` from `BE5Fh` repeats the glyph lists of bank `35h` byte for byte (bank `31h` from `BEBEh` too), which `text_put1` and `text_put2` read from bank `35h`.
+Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`page_pair_32`; `page_8000_32` in bank 09) and holds texts. `8000h` has six words read from banks 1–3: a table `list_kind2` indexes by D, a table `blit_16` indexes by `actor.field_11` (`0Fh` for kind `16h`), a table `blit_speaker` indexes by A, the texts `blit_two` and `blit_08` blit, and a table `blit_two` and `blit_c94` index by A. `800Ch`–`8040h` are 27 words, each the base of an array of 3-byte records (a text word and a byte: `01h` more follow, `FFh` the last); bank 09 `scene_talk_run` indexes the array by `E044h` times 3 (`scene_talk`). A tag byte (`01h`, `02h`, `20h`, `60h`, `C0h`) sits in front of each array. `8042h` is the table `word_d706` indexes by `D706h`; `8044h`–`804Ah` are two texts and two tables. Texts here use the box grammar of the text engine (`fill_text_box`, `text_letter` in bank 01): an optional type byte below 4 (2 fast, 3 slow, none medium), glyph tile ids (`00h` blank, `01h`–`0Ah` digits, `0Bh`–`24h` A–Z, `25h`–`75h` hiragana, `80h`–`D3h` katakana, punctuation at `E0h`–`E9h` and `EBh`; `banks/font.inc` turns those into `text "..."`). The 128 kanji at `glyphs_badb` are in that same `text` macro. The box controls are `newline`, `wait_key`, `wait_type`, `end_delay` and `end_key`; `76h`–`7Fh` and `D4h`–`DFh` draw dictionary string 0–15h from the table at `8004h`. Slots that table holds and no script selects are in `docs/UNUSED.md`. Pair `30`/`31` trigger lists can also point into this pair (the `AF42h` family). Bank `33h` from `BE5Fh` repeats the glyph lists of bank `35h` byte for byte (bank `31h` from `BEBEh` too), which `text_put1` and `text_put2` read from bank `35h`.
 
 Bank `36` is `banks/bank_36.asm` at `A000h` (`page_a000_36`). It is `draw_list` data: three tile lists (`BF21h` and `BF8Bh` through `draw_40` and `draw_60` in `draw_bf21_bf8b`, `BFCDh` through `draw_bfcd`), all with the color sets at `BEA0h`. The tile data fills `A000h`–`BB49h`, interrupted only by the VRAM stream at `A188h` (header `00h`, `F820h`; `unpack_a188`). `BB4Ah` and `BC95h` are `unpack` streams that expand into the `E900h` cell lists `unpack_bb4a` (11 by 16) and `unpack_bc95` (5 by 12) draw with `grid_lmmm2_other_80` and `grid_copy`, and `BBD5h` is a raw 12 by 16 cell list `grid_bbd5` draws. The slide texts from `BCE1h` on are lists of 3-byte records (two cell codes and an X step): `slide_type` draws one every 8 frames through `grid_36` and ends at a step of `FFh`. `slide_text_ptr` picks the list by `D706h`; `BE19h` is the second line of slide 7.
 
@@ -405,7 +405,7 @@ The next snap is already `act_crouch` on zone 00 screen `0Bh` (cell 5,7). Song `
 
 The next snap is already on zone 00 screen `0Ah` (cell 5,6), still crouched, handgun count `28h`. Facing down at (`85h`, `38h`) he took `pin_ammo` at `84h`, `2Eh`. That box is Y `94h` and X `36h`. `pin_ammo` is the only id whose `bytes_a67e` byte is `FFh`. `add_ammo` adds `50h` BCD to the handgun and `60h` BCD to the submachine gun. `rank` was 0, so the handgun cap is the first word, `60h`: `28h` plus `50h` was stored as `60h`. The submachine gun count went from `00h` to `60h` and its owned byte stayed 0, so the weapon menu still skips that slot. `sfx_pickup` played in the same step. `bar_step` is what increments `rank`, and it adds 8 to the health cap at the same time. Each weapon slot then takes the `rank` word of its eight-word list. The three rations use `cap_ration`: ranks 0 and 1 carry 1, 2 and 3 carry 2, 4 and 5 carry 3, and 6 and 7 carry 4.
 
-The next snap is already on pager `01` screen `03`, with `sfx_call` playing and `text_854c` queued. That script is Holly. F4 set `incoming_call`, and `wipe_68` stored `15h` at `freq_frac`: the displayed frequency went from 140.85 to 140.15. `opening_on` (`CA97h`) was clear, so `h93_0` did not play `bgm_call`. Holly is not Snake, so `arm_0c` saved the step and stored `0Ch`. `cap_9a` climbed `freq_idx` from 1 through 9 under `sfx_freq`, and `h93_c` restored the step. The bar reached `2Ah` and `h93_2` ran `text_854c`. `speaker_id` (`CAA3h`) became `speaker_holly`. Return advanced the lines. The hangup is `h93_b` into step 4, and `opening_on` (`CA97h`) clear meant no fade. `h93_4` then cleared `incoming_call` and `codec_step`. `freq_idx` counted from 9 down to 0, and passing 8 played song `2Eh`. `near_take` plays that same id, so it stays `sfx_transceiver_cutoff`. F4 stored `codec_leave` and `seq_id` returned to 0. `opening_on` (`CA97h`) was still clear, so the exit did not play `bgm_zanzibar`.
+The next snap is already on pager `01` screen `03`, with `sfx_call` playing and `text_854c` queued. That script is Holly. F4 set `incoming_call`, and `radio_open` stored `15h` at `freq_frac`: the displayed frequency went from 140.85 to 140.15. `opening_on` (`CA97h`) was clear, so `h93_0` did not play `bgm_call`. Holly is not Snake, so `arm_0c` saved the step and stored `0Ch`. `cap_9a` climbed `freq_idx` from 1 through 9 under `sfx_freq`, and `h93_c` restored the step. The bar reached `2Ah` and `h93_2` ran `text_854c`. `speaker_id` (`CAA3h`) became `speaker_holly`. Return advanced the lines. The hangup is `h93_b` into step 4, and `opening_on` (`CA97h`) clear meant no fade. `h93_4` then cleared `incoming_call` and `codec_step`. `freq_idx` counted from 9 down to 0, and passing 8 played song `2Eh`. `near_take` plays that same id, so it stays `sfx_transceiver_cutoff`. F4 stored `codec_leave` and `seq_id` returned to 0. `opening_on` (`CA97h`) was still clear, so the exit did not play `bgm_zanzibar`.
 
 - The Zanzibar 1F elevator save is screen `0Bh` with `gfx_id` still 0.
 - The punch facing up at `pos_y` `A7h`, `pos_x` `90h` hits `call_recs` record 0 and sets `elev_slot` 2. That `car` was on floor 3 (`car.idx` 2).
@@ -808,7 +808,7 @@ The stem comes from the callers. Two callers that are not the same event keep th
 | `32h` | `sfx_tank` | `patrol_run` while `kind_tank` shares the player's cell. One caller. |
 | `34h` | `sfx_roadblock` | `roadblock_damage`, each time a hit is spent. The clearing hit also plays `56h`. One caller. |
 | `56h` | `sfx_roadblock_break` | `roadblock_break`, when the fourth hit clears the line. One caller. |
-| `35h` | `stub_35` | `cell1_7_gate` on entering `gfx_id` `26h` when `cell1` is 7. That gfx id spawns one `kind_child_room` (`spawn_list_b399`, `field_11` `18h`), whose touch text is `text_828a`: the one-eyed man asked him to tell anyone in green that the lady is not here. The text says nothing about a noise. The room also has the `DFD8h` record on screen 2 (`z_26`) and a fixed radar dot in the east cell when `cell1` is 7 (`plot_fixed`), until `D7D3h` bit 5 or 6 is set. |
+| `35h` | `stub_35` | `cell1_7_gate` on entering `gfx_id` `26h` when `cell1` is 7. That gfx id spawns one `kind_child_room` (`spawn_list_b399`, `field_11` `18h`), whose touch text is `text_828a`: the one-eyed man asked him to tell anyone in green that the lady is not here. The text says nothing about a noise. The room also has the `follower_c` (`DFD8h`) record on screen 2 (`z_26`) and a fixed radar dot in the east cell when `cell1` is 7 (`plot_fixed`), until `D7D3h` bit 5 or 6 is set. |
 | `36h` | `sfx_heli_near` | `comp_screen_hit` while `boss_heli` (`D800h` kind 1) shares the player's cell on a screen at or above `10h`. Any other cell on those screens plays `37h`. |
 | `37h` | `sfx_heli_far` | `comp_screen_hit` on screens `10h` and up while `boss_heli` is on another cell. |
 | `38h` | `sfx_sonar` | `sonar_begin` and `sonar_restart`, when a square starts. The catch is song `8Eh` (`stub_8e`), shared with kind `15h` and the infrared beams. |
@@ -820,7 +820,7 @@ The stem comes from the callers. Two callers that are not the same event keep th
 | `4Eh` | `sfx_damage_high` | `kind_c` when a hit leaves `hits` above 0 and below the `48h` line. `unpack_fr` flashes palette `0Ah`, red in the common field palettes. A spawn below kind `10h` stores 3 hits, under both lines, so those hits take this. A killing hit plays neither. |
 | `4Fh` | `stub_4f` | `count_e1b`, one phase of the animation `arm_alert` starts with the hazard meter. `tick_meter` counts `player_oxygen` down with no sound. |
 | `50h` | `stub_50` | `b02_wait` when that actor's wait ends on the player's cell. The crouch is `12h`. |
-| `53h` | `sfx_sinking` | Sinking. `class_tile` on the Zanzibar rear swamp (screens `02h`, `03h`, `08h`, the low right of `04h`, and part of `09h`) while the tile is `01h`–`03h`, `06h`–`0Fh`, or `17h`–`2Ah`. `expose` at least `11h` becomes `10h` and the song plays; every eighth tick counts it down and plays it again. At 0 the death is `bgm_death`. `inch_1` plays it every frame of handler `13h`, which `zone_scan` enters from a box on prison B3 screens `05h`, `07h`, and `09h`, prison B1 screen `04h`, or `gfx_id` `38h` screen 1, when the player is in the box without the B1 ration, or with it while `frozen`. `clear_kind` plays it once when kind 8 is in that box. |
+| `53h` | `sfx_sinking` | Sinking. `class_tile` on the Zanzibar rear swamp (screens `02h`, `03h`, `08h`, the low right of `04h`, and part of `09h`) while the tile is `01h`–`03h`, `06h`–`0Fh`, or `17h`–`2Ah`. `expose` at least `11h` becomes `10h` and the song plays; every eighth tick counts it down and plays it again. At 0 the death is `bgm_death`. `inch_1` plays it every frame of handler `13h`, which `sink_step` enters from a box on prison B3 screens `05h`, `07h`, and `09h`, prison B1 screen `04h`, or `gfx_id` `38h` screen 1, when the player is in the box without the B1 ration, or with it while `frozen`. `clear_kind` plays it once when kind 8 is in that box. |
 | `5Ch` | `sfx_refuse` | Every refusal: the weapon and equipment menu vetoes, `use_refused_sound`, a placement with no free slot or `D752h` clear, `pan_go` at its limit, `test_held`, and `use_remote`, `use_mouse` and `use_gas` on screen `08h`. |
 | `5Eh` | `sfx_drip` | `tick_gate` only, on a slow tick, on foot, outside a gfx room. Pager 6 except screens `07h` and `10h`. Pager 8 on screens `0Ah` through `0Fh`. The water droplet. |
 | `69h` | `sfx_elev_arrive` | Elevator step I, when the blank ends and the screen comes back on with the doors open. Step G runs only while `boss_progress+10` (`D88Ah`) is `FFh` and `D69Ch` is set. `bit_0b` stores that pair on tower floor 1. The camera's sighting is song `8Eh` (`stub_8e`), in `snd/music/8E_bgm.ogg`, shared with a sonar catch and an infrared hit. |
@@ -840,7 +840,7 @@ The stem comes from the callers. Two callers that are not the same event keep th
 
 ## Codec portraits
 
-Bank `2C`/`2D` from `92B8h` on holds the faces, in the order of `portrait_ids`. `face_tile_lists` loads the tiles to VRAM page 3, and `face_grids` lays out 6 rows of 4 cells. `mouth_recs` and `eye_recs` are the pieces redrawn while a face talks and blinks. `portrait_arm`, `portraits_tick`, and `portrait_clear` run the two 8-byte records at `E260h`.
+Bank `2C`/`2D` from `92B8h` on holds the faces, in the order of `portrait_ids`. `face_tile_lists` loads the tiles to VRAM page 3, and `face_grids` lays out 6 rows of 4 cells. `mouth_recs` and `eye_recs` are the pieces redrawn while a face talks and blinks. `portrait_arm`, `portraits_tick`, and `portrait_clear` run the two 8-byte records at `portrait_slots` (`E260h`).
 
 ## Snake's colors
 
@@ -883,6 +883,14 @@ A trash bag Snake touches gives a random supply (`bag_supply`). `bag_rations` (`
 ## Followers
 
 `follow_mode` (`CAA0h`) says who walks behind Snake. `pos_log` (`E080h`) keeps his last 16 positions, newest first, and `follower_a` (`E240h`) and `follower_b` (`E248h`) stand on older entries. `follower_c` (`DFD8h`) is the record of a third person, who walks alone with him in mode 4. `strip_follower_c` copies that one's picture column in VRAM.
+
+The three records share the `follower` struct in `banks/ix.inc`. `state` is 0 for nobody, 1 standing, 2 walking along `dir`, and 3 copying `pos_log`. `shown` 0 hides the sprites. The scenes in bank `09` drive the walks by setting `state` and `dir`. With two followers and Snake above `follower_a`, the sprite order is always the same one: the test reads the wrong byte (`docs/UNUSED.md`).
+
+## The text box
+
+`text_step` types the text at `text_ptr`, one letter each time `text_letter_wait` runs out. `text_open` is 0 when the box is done and otherwise the pace: 2 is a letter every frame, 4 every second frame, and 3 every fourth. A trigger sets `text_skip`, which writes the rest of the page at once. `text_state` says what happens at the end of a page: wait for a key and go on, wait for a key before the next text, close after a delay, or close on a key.
+
+`scene_talk` plays an array of texts for a scene. `scene_line` is the text and `scene_talk_step` whether it is being opened, read, or paused after.
 
 ## Bosses that stay beaten
 

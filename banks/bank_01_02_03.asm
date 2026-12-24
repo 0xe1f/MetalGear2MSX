@@ -332,7 +332,7 @@ page_call_text:
 	jp page_pair_32
 ; 61C0h. Blit, then page pair 04 and bank 0E.
 blit_0e:
-	call arm_blit
+	call text_box_open
 pair04_0e:
 	call page_pair_04
 	jp page_a000_0e
@@ -341,7 +341,7 @@ kind_0e:
 	call list_kind2
 	jr pair04_0e
 ; 61CEh. Store 1 at text_box_narrow, blit, then fall into list_kind2.
-arm_blit:
+text_box_open:
 	ld a,001h
 	ld (text_box_narrow),a
 ; 61D3h. The blit and list_kind2 without storing text_box_narrow.
@@ -364,18 +364,18 @@ list_kind2:
 	cp 002h
 	ret nz
 	jp page_a000_0a
-; 61F8h.. Run the E220h handler and page bank 0E.
+; 61F8h.. Run the text_open handler and page bank 0E.
 run_0e:
 	call text_step_04
 	jp page_a000_0e
-; 61FEh.. Run the E220h handler and page bank 0A. A is the byte at E220h.
+; 61FEh.. Run the text_open handler and page bank 0A. A is the byte at text_open.
 run_0a:
 	call text_step
-	ld a,(0e220h)
+	ld a,(text_open)
 	and a
 	call after_123_pair_04
 	jp page_a000_0a
-; 620Bh.. Run the E220h handler and page bank 08.
+; 620Bh.. Run the text_open handler and page bank 08.
 run_08:
 	call text_step_04
 	jp page_a000_08
@@ -405,10 +405,10 @@ kind_16:
 	call lookup_word
 	call text_box_redraw
 	jp page_04_08
-; 6247h. Run the E220h handler and return through pair 04.
+; 6247h. Run the text_open handler and return through pair 04.
 text_step_04:
 	call text_step
-	ld a,(0e220h)
+	ld a,(text_open)
 	and a
 	jr back_04p
 ; 6250h.. A below 1 uses the list at 8010h, A of 1 uses 8012h, and any other A uses 8014h. seq_id becomes 4. Return through pair 04.
@@ -425,7 +425,7 @@ seq_hl:
 	call walk_30
 	ld a,001h
 	ld (incoming_call),a
-	call wipe_68_far
+	call radio_open_far
 	ld a,004h
 	ld (seq_id),a
 back_04p:
@@ -704,14 +704,14 @@ ix_6:
 	ld a,006h
 	jp add_de_a
 ; 640Eh. Walk the 8008h list, arm incoming_call, and set seq_id to 4.
-; Bank 09 is mapped, so the call at B68Eh is wipe_68. Return through bank 0B.
+; Bank 09 is mapped, so the call at B68Eh is radio_open. Return through bank 0B.
 ; end_48 takes this on the zone 00 opening.
 span_seq:
 	call after_123_a000_09
 	call list_8008
 	ld a,001h
 	ld (incoming_call),a
-	call bank_09.wipe_68
+	call bank_09.radio_open
 	ld a,004h
 	ld (seq_id),a
 back_0b:
@@ -828,7 +828,7 @@ nib_rot_far:
 	call page_a000_06
 	call bank_06.nib_rot
 	jp page_123
-; 64DDh.. Fill the E220h record at (10h, 98h) with B of 4, and page pair 0D.
+; 64DDh.. Fill the text_open record at (10h, 98h) with B of 4, and page pair 0D.
 rows_0d:
 	ld de,01098h
 	ld b,004h
@@ -891,12 +891,12 @@ box_bc:
 	ld c,007h
 	ld a,(vram_page)
 	jp rect
-; 6546h. Page for the box, fill the E220h record, and return through banks 1-3.
+; 6546h. Page for the box, fill the text_open record, and return through banks 1-3.
 arm_box:
 	call page_seq
 	call fill_text_box
 	jp page_123
-; 654Fh. A below 4 is stored at E220h, otherwise 4. The record bytes land at E220h through E22Dh.
+; 654Fh. A below 4 is stored at text_open, otherwise 4. The record bytes land at text_open through text_skip.
 fill_text_box:
 	ld a,(hl)
 	cp 004h
@@ -905,34 +905,34 @@ fill_text_box:
 	dec hl
 	ld a,004h
 text_box_start:
-	ld (0e220h),a
+	ld (text_open),a
 	ld a,(hl)
 	ld (speaker_id),a
-	ld (0e225h),hl
-	ld (0e229h),de
-	ld (0e227h),de
+	ld (text_ptr),hl
+	ld (text_top),de
+	ld (text_y),de
 	ld a,b
-	ld (0e22bh),a
+	ld (text_lines),a
 	xor a
 	ld h,a
 	ld l,a
-	ld (0e223h),hl
-	ld (0e221h),a
-	ld (0e22dh),a
+	ld (text_pos),hl
+	ld (text_state),a
+	ld (text_skip),a
 	inc a
-	ld (0e222h),a
+	ld (text_letter_wait),a
 	ret
-; 657Fh.. Run the E220h handler and page bank 09.
+; 657Fh.. Run the text_open handler and page bank 09.
 text_step_09:
 	call text_step
 	jp page_a000_09
-; 6585h.. Run the E220h handler and page pair 0D.
+; 6585h.. Run the text_open handler and page pair 0D.
 text_step_0d:
 	call text_step
 	jp page_pair_0d
-; 658Bh. E220h clear returns. The next byte selects one of five handlers.
+; 658Bh. text_open clear returns. The next byte selects one of five handlers.
 text_step:
-	ld hl,0e220h
+	ld hl,text_open
 	ld a,(hl)
 	and a
 	ret z
@@ -956,15 +956,15 @@ text_page:
 	call dispatch_hl
 	jp page_123
 	defw wait_1,wait_4,wait_2			; the type byte 2, 3, 4 picks the wait
-; 65B4h. Carry from the edge test returns. Otherwise blit tile E2h at E227h and store 38h at E228h.
+; 65B4h. Carry from the edge test returns. Otherwise blit tile E2h at text_y and store 38h at text_x.
 text_wait_blink:
-	call box_30
+	call text_key_test_box
 	ret c
-	ld de,(0e227h)
+	ld de,(text_y)
 	ld a,0e2h
 	call tile_blit
 	ld a,038h
-	ld (0e228h),a
+	ld (text_x),a
 	ret
 ; 65C7h. H is 8. text_box_narrow set uses B of B0h, otherwise D8h. Carry from the edge test returns.
 text_type:
@@ -975,12 +975,12 @@ text_type:
 	jr nz,edge_b
 	ld b,0d8h
 edge_b:
-	call box_edge
+	call text_key_test
 	ret c
 	call page_seq
-	ld de,(0e223h)
-	ld hl,(0e225h)
-	ld bc,0e220h
+	ld de,(text_pos)
+	ld hl,(text_ptr)
+	ld bc,text_open
 	add hl,de
 	ld a,(hl)
 	call page_123
@@ -992,60 +992,60 @@ edge_b:
 text_type_set:
 	ld (bc),a
 	inc de
-	ld (0e223h),de
+	ld (text_pos),de
 	ret
 ; 65F8h. H is 30h. text_box_narrow set uses B of B0h, otherwise 88h. Then the edge test.
-box_30:
+text_key_test_box:
 	ld h,030h
 	ld a,(text_box_narrow)
 	and a
 	ld b,088h
-	jr nz,box_edge
+	jr nz,text_key_test
 	ld b,0b0h
-; 6604h. L is the byte at E229h. A trigger edge wipes the box. Otherwise tick bit 3 picks C and calls mark_c.
-box_edge:
-	ld a,(0e229h)
+; 6604h. L is the byte at text_top. A trigger edge wipes the box. Otherwise tick bit 3 picks C and calls mark_c.
+text_key_test:
+	ld a,(text_top)
 	ld l,a
 	ld a,(func_edge)
 	and 020h
-	jr nz,edge_hit
+	jr nz,text_key_hit
 	ld a,(input_edge)
 	and 030h
-	jr z,edge_tick
-edge_hit:
+	jr z,text_mark_blink
+text_key_hit:
 	ex de,hl
 	ld hl,text_key
 	ld a,(hl)
 	dec a
-	jr nz,edge_inc
+	jr nz,text_box_wipe
 	inc (hl)
-edge_inc:
+text_box_wipe:
 	ex de,hl
-	ld (0e227h),hl
-	ld a,(0e22bh)
+	ld (text_y),hl
+	ld a,(text_lines)
 	add a,a
 	add a,a
 	add a,a
 	ld c,a
-	ld a,(0e221h)
+	ld a,(text_state)
 	cp 004h
-	jr nz,edge_04
+	jr nz,text_box_wipe_go
 	ld a,h
 	sub 028h
 	ld h,a
 	ld a,b
 	add a,028h
 	ld b,a
-edge_04:
+text_box_wipe_go:
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
 	call hmmv
 	xor a
-	ld (0e221h),a
-	ld (0e22dh),a
+	ld (text_state),a
+	ld (text_skip),a
 	ret
-edge_tick:
+text_mark_blink:
 	ld a,(tick)
 	and 008h
 	ld c,001h
@@ -1055,19 +1055,19 @@ edge_c:
 	call mark_c
 	scf
 	ret
-; 665Ah. E22Ch counts down. At 0 the record is cleared.
+; 665Ah. text_close_wait counts down. At 0 the record is cleared.
 text_delay:
-	ld hl,0e22ch
+	ld hl,text_close_wait
 	dec (hl)
 	ret nz
 	jr text_close
-; 6661h. Carry from the edge test returns. Otherwise clear E220h.
+; 6661h. Carry from the edge test returns. Otherwise clear text_open.
 text_wait_close:
-	call box_30
+	call text_key_test_box
 	ret c
 text_close:
 	xor a
-	ld (0e220h),a
+	ld (text_open),a
 	ret
 ; 666Ah. opening_on or ending_on set pages pair 32. seq_id 4 pages pair 30. Otherwise pair 32.
 page_seq:
@@ -1081,69 +1081,69 @@ page_seq:
 	cp 004h
 	jp z,page_pair_30
 	jp page_pair_32
-; 6683h.. E22Dh set steps the record. A trigger edge stores 1 and returns. Otherwise C is 2 and E222h counts down into the step.
+; 6683h.. text_skip set steps the record. A trigger edge stores 1 and returns. Otherwise C is 2 and text_letter_wait counts down into the step.
 wait_2:
-	ld hl,0e22dh
+	ld hl,text_skip
 	ld a,(hl)
 	and a
-	jr nz,step_e22
+	jr nz,text_letter
 	ld a,(input_edge)
 	and 030h
-	jr nz,trig_ret
+	jr nz,text_skip_on
 	ld c,002h
 	jr wait_dec
-trig_ret:
+text_skip_on:
 	ld (hl),001h
 	ret
 ; 6698h.. The same wait, with C of 1.
 wait_1:
-	ld hl,0e22dh
+	ld hl,text_skip
 	ld a,(hl)
 	and a
-	jr nz,step_e22
+	jr nz,text_letter
 	ld a,(input_edge)
 	and 030h
-	jr nz,trig_ret
+	jr nz,text_skip_on
 	ld c,001h
 	jr wait_dec
 ; 66AAh.. The same wait, with C of 4.
 wait_4:
-	ld hl,0e22dh
+	ld hl,text_skip
 	ld a,(hl)
 	and a
-	jr nz,step_e22
+	jr nz,text_letter
 	ld a,(input_edge)
 	and 030h
-	jr nz,trig_ret
+	jr nz,text_skip_on
 	ld c,004h
 wait_dec:
-	ld hl,0e222h
+	ld hl,text_letter_wait
 	ld a,(hl)
 	and a
-	jr z,step_e22
+	jr z,text_letter
 	dec (hl)
 	ret nz
 	ld (hl),c
-step_e22:
-	ld hl,(0e223h)
+text_letter:
+	ld hl,(text_pos)
 	inc hl
-	ld (0e223h),hl
+	ld (text_pos),hl
 	dec hl
-	ld de,(0e225h)
+	ld de,(text_ptr)
 	add hl,de
 	ld a,(hl)
-	ld de,(0e227h)
+	ld de,(text_y)
 	ld b,a
 	inc a
-	jr z,byte_ff
+	jr z,text_end
 	inc a
-	jp z,byte_fe
+	jp z,text_newline
 	inc a
-	jp z,byte_fd
+	jp z,text_next_page
 	inc a
-	jp z,byte_fc
+	jp z,text_next_box
 	inc a
-	jp z,byte_fb
+	jp z,text_end_key
 	ld a,b
 	sub 076h
 	cp 00ah
@@ -1160,29 +1160,29 @@ step_tile:
 	ld a,c
 	and a
 	jr z,step_inc
-	ld hl,(0e223h)
+	ld hl,(text_pos)
 	inc hl
-	ld (0e223h),hl
+	ld (text_pos),hl
 step_inc:
-	ld hl,0e228h
+	ld hl,text_x
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
-	ld a,(0e22dh)
+	ld a,(text_skip)
 	and a
 	ret z
-	jp step_e22
+	jp text_letter
 step_id:
 	call page_pair_32
 	call blit_speaker
 	jp page_seq
-; 6723h. B is stored at speaker_id and 38h at E228h. A selects the blit list at 8004h, then tile E2h is drawn at Y 30h.
+; 6723h. B is stored at speaker_id and 38h at text_x. A selects the blit list at 8004h, then tile E2h is drawn at Y 30h.
 blit_speaker:
 	push af
 	ld a,b
 	ld (speaker_id),a
 	ld a,038h
-	ld (0e228h),a
+	ld (text_x),a
 	pop af
 	ld d,008h
 	ld hl,bank_32_33.slots_8000+4
@@ -1202,48 +1202,48 @@ blit_speaker_mark:
 	ld d,030h
 	ld a,0e2h
 	jp tile_blit
-byte_ff:
+text_end:
 	ld a,0e3h
 	call tile_blit
 	ld a,01eh
-	ld (0e22ch),a
+	ld (text_close_wait),a
 	ld a,003h
-	ld (0e221h),a
+	ld (text_state),a
 	xor a
 	ld (speaker_id),a
 	ret
-byte_fe:
-	ld hl,0e227h
+text_newline:
+	ld hl,text_y
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
 	inc hl
 	ld (hl),038h
-	ld a,(0e22dh)
+	ld a,(text_skip)
 	and a
 	ret z
-	jp step_e22
-byte_fd:
+	jp text_letter
+text_next_page:
 	ld a,030h
-	ld (0e228h),a
-; 6779h. Draw tile E3h, draw the C mark, and increment E221h.
+	ld (text_x),a
+; 6779h. Draw tile E3h, draw the C mark, and increment text_state.
 blit_e3:
 	ld a,0e3h
 	call tile_blit
 	ld c,001h
 	call mark_c
-	ld hl,0e221h
+	ld hl,text_state
 	inc (hl)
 	ret
 ; 6788h. C set draws tile ECh. C clear fills 8 by 8 with 99h, or with 0 when ending_on is set.
 mark_c:
-	ld a,(0e22bh)
+	ld a,(text_lines)
 	dec a
 	add a,a
 	add a,a
 	add a,a
 	ld b,a
-	ld a,(0e229h)
+	ld a,(text_top)
 	add a,b
 	ld e,a
 	ld a,(text_box_narrow)
@@ -1268,11 +1268,11 @@ mark_box:
 	jp z,hmmv
 	xor a
 	jp hmmv
-byte_fc:
+text_next_box:
 	call blit_e3
 	inc (hl)
 	ret
-byte_fb:
+text_end_key:
 	call blit_e3
 	ld (hl),004h
 	ld a,001h
@@ -1297,7 +1297,7 @@ sat_0f:
 	call upload_sat
 	jp page_a000_0f
 ; 67F5h. Pager 12h clears the color bytes of a sprite whose Y is E0h.
-; follow_mode clear, or E040h of 9, uploads the sprites. Otherwise the E270h box
+; follow_mode clear, or scene_id of 9, uploads the sprites. Otherwise the pop_box box
 ; is armed and the return is through banks 1-3.
 ; discard_mode set uploads the RAM tables, and dir 1 uses the half at DA80h.
 ; desert_guard_room set, or grey_fox_on of 2, copies the tables backwards. Pager 0Fh compares
@@ -1948,7 +1948,7 @@ sfx_elev_move:
 	jr stub_jp2
 ; 6B1Eh. Song 6Ah. The Zanzibar exterior theme. The opening call's
 ; exit silences, then plays this as seq_id returns to 0. end_48 plays
-; it instead of the call when E257h is set.
+; it instead of the call when dbg_skip_opening is set.
 bgm_zanzibar:
 	ld a,06ah
 	jr stub_jp2
@@ -2325,7 +2325,7 @@ stub_52:
 ; 01h-03h, 06h-0Fh, or 17h-2Ah. expose at least 11h becomes 10h and
 ; the song plays; every eighth tick after that counts expose down and
 ; plays it again. At 0 the death is bgm_death. inch_1 plays it every
-; frame of handler 13h. zone_scan enters that from a box on prison B3
+; frame of handler 13h. sink_step enters that from a box on prison B3
 ; (screens 05h, 07h, 09h), prison B1 screen 04h, or gfx 38h screen 1,
 ; when the player is in the box without the B1 ration, or with it
 ; while frozen.
@@ -3168,20 +3168,20 @@ grid_bbd5:
 copy_0d:
 	call grid_copy
 	jp page_pair_0d
-; 71A2h. Page pair 24. Unpack interior_stream into E2C0h and draw the car
+; 71A2h. Page pair 24. Unpack interior_stream into saved_map and draw the car
 ; picture, 14h by 0Eh tiles at (28h, 18h). Page bank 06 at A000h, call
 ; 0A0F9h, and return through bank 07 at A000h.
 draw_interior:
 	call page_pair_24
 	ld de,bank_23_24_25.interior_stream
-	ld hl,0e2c0h
+	ld hl,saved_map
 	call unpack
-	ld hl,0e2c0h
+	ld hl,saved_map
 	ld de,02818h
 	ld bc,0140eh
 	call grid_copy
 	call after_123_a000_06
-	call bank_06.copy_e2
+	call bank_06.car_to_map
 	jr ret_a07
 ; 71C2h. Page pair 24. elev_floor + 3 selects a 2-byte list at BF3Eh.
 ; Draw that floor at (58h, 20h). Return through bank 07 at A000h.
@@ -3675,13 +3675,13 @@ fn4:
 	jr z,try40
 ; 74B6h. seq_id of 4 returns. Otherwise page bank 09, wipe the frame,
 ; and store 4 at seq_id. An incoming call copies the contact into
-; freq_frac. Holly's became 15h. Bank 09 makes B68Eh wipe_68.
+; freq_frac. Holly's became 15h. Bank 09 makes B68Eh radio_open.
 span04:
 	ld a,(seq_id)
 	cp 004h
 	ret z
 	call page_a000_09
-	call bank_09.wipe_68
+	call bank_09.radio_open
 	call page_123
 	ld a,004h
 	jp seq_a
@@ -3737,7 +3737,7 @@ b03:
 	ld (seq_id),a
 	ret
 ; 751Eh. B is 4. Page bank 09 and call 0B76Dh. codec_leave of 0 returns.
-; E040h of 0 clears seq_id. Otherwise store 5. Holly's F4 took the clear.
+; scene_id of 0 clears seq_id. Otherwise store 5. Holly's F4 took the clear.
 b04:
 	call page_a000_09
 	call bank_09.frame_97
@@ -3750,7 +3750,7 @@ b04:
 	jp z,seq_clr
 	ld a,005h
 	jp seq_a
-; 7538h. B is 5. Page bank 09 and call 0A5A9h. E040h set returns.
+; 7538h. B is 5. Page bank 09 and call 0A5A9h. scene_id set returns.
 ; Otherwise clear seq_id.
 b05:
 	call page_a000_09
@@ -3865,7 +3865,7 @@ b0b:
 	call vdp_wait
 	call strip_follower_c
 	call live_step
-	call draw_log
+	call draw_followers
 	call snake_colors_a_far
 	call upload_sat
 	jp try40
@@ -4165,7 +4165,7 @@ live_no_box:
 	call bank_0b.id_one
 	call page_123
 	call mark_spr
-	call draw_log
+	call draw_followers
 	call actors_draw_far
 	call page_pair_04
 	call bank_04_05.enemy_shots_walk
@@ -4328,12 +4328,12 @@ c86c3:
 	call after_123_a000_08
 	call delta_xy
 	jr pair04_jp
-; 79D9h. Page banks 1-3, arm the E270h box, and return through pair 04.
+; 79D9h. Page banks 1-3, arm the pop_box box, and return through pair 04.
 arm_04:
 	call page_123
 	call pop_box_arm
 	jr pair04_jp
-; 79E1h. Page banks 1-3, tick the E270h box, and return through pair 04.
+; 79E1h. Page banks 1-3, tick the pop_box box, and return through pair 04.
 tick_04:
 	call page_123
 	call pop_box_grow
@@ -4387,12 +4387,12 @@ text_box_close_as:
 text_box_close_08:
 	call text_box_close
 	jp page_a000_08
-; 7A33h. Arm the E270h box. Pair 04 is mapped, then bank 0A replaces the
+; 7A33h. Arm the pop_box box. Pair 04 is mapped, then bank 0A replaces the
 ; bank at A000h.
 box_0a:
 	call arm_04
 	jr page_0a
-; 7A38h. Tick the E270h box, then page bank 0A.
+; 7A38h. Tick the pop_box box, then page bank 0A.
 tick_0a:
 	call tick_04
 page_0a:
@@ -4476,19 +4476,19 @@ list_04:
 	jr ret_04
 ; 7AA0h. Call portrait_arm with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
-arm260_04:
+portrait_arm_04:
 	call page_123
 	call portrait_arm
 	jr ret_04
 ; 7AA8h. Call portraits_tick with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
-tick260_04:
+portraits_tick_04:
 	call page_123
 	call portraits_tick
 	jr ret_04
 ; 7AB0h. Call portrait_clear with banks 1-3 mapped, and return through banks 1-3
 ; and pair 04.
-clr260_04:
+portrait_clear_04:
 	call page_123
 	call portrait_clear
 	jr ret_04
@@ -4718,25 +4718,25 @@ cell_byte:
 	add hl,de
 	ld a,(hl)
 	ret
-; 7C0Eh. Copy the 24 by 24 map at DD00h to E2C0h.
+; 7C0Eh. Copy the 24 by 24 map at DD00h to saved_map.
 save_map:
 	ld hl,cell_map
-	ld de,0e2c0h
+	ld de,saved_map
 ; 7C14h. Copy 240h bytes from HL to DE.
 copy_240:
 	ld bc,00240h
 	ldir
 	ret
-; 7C1Ah. Copy E2C0h back onto the map, then map pair 04 and bank 08.
+; 7C1Ah. Copy saved_map back onto the map, then map pair 04 and bank 08.
 reload_08:
 	call reload_map
 	jp page_04_08
-; 7C20h. Copy the saved map at E2C0h back to DD00h. Flip vram_page around
+; 7C20h. Copy the saved map at saved_map back to DD00h. Flip vram_page around
 ; the calls, then restore it.
 reload_map:
 	push ix
 	ld de,cell_map
-	ld hl,0e2c0h
+	ld hl,saved_map
 	call copy_240
 	call naval_mines_load_far
 	ld hl,vram_page
@@ -5360,7 +5360,7 @@ row_blk:
 	pop hl
 	ret
 ; 7FA7h. Flip the sprite tables and run the per-frame calls. gfx_id 26h
-; draws the DFD8h record when follow_mode is 0. Ends at upload_sat.
+; draws the follower_c record when follow_mode is 0. Ends at upload_sat.
 frame_fa7:
 	call flip_sat
 	call snake_colors_b_far
@@ -7159,10 +7159,10 @@ tick_d0_far:
 	call page_a000_09
 	call bank_09.tick_d0
 	jr ret_123
-; Page bank 09 at A000h, call wipe_68, and return through banks 1-3.
-wipe_68_far:
+; Page bank 09 at A000h, call radio_open, and return through banks 1-3.
+radio_open_far:
 	call page_a000_09
-	call bank_09.wipe_68
+	call bank_09.radio_open
 	jr ret_123
 ; jt_bd33 entry 1. Page bank 0B at A000h, call bank_0b.arm_90, and return through banks 1-3.
 arm_90_far:
@@ -7190,10 +7190,10 @@ scan_a_far:
 	call bank_09.scan_a
 ret_123:
 	jp page_123
-; Page bank 09 at A000h, call bank_09.wipe_48, and return through banks 1-3.
-wipe_48_far:
+; Page bank 09 at A000h, call bank_09.follower_b_clear, and return through banks 1-3.
+follower_b_clear_far:
 	call page_a000_09
-	call bank_09.wipe_48
+	call bank_09.follower_b_clear
 	jr ret_123
 ; Page bank 09 at A000h, call bank_09.scan_b, and return through banks 1-3.
 scan_b_far:
@@ -7369,10 +7369,10 @@ strip_follower_c_09:
 	call page_123
 	call strip_follower_c
 	jr ret_09
-; Call draw_log with banks 1-3 mapped, and return through bank 09.
-draw_log_09:
+; Call draw_followers with banks 1-3 mapped, and return through bank 09.
+draw_followers_09:
 	call page_123
-	call draw_log
+	call draw_followers
 	jr ret_09
 ; Call tick_log with banks 1-3 mapped, and return through bank 09.
 tick_log_09:
@@ -7764,10 +7764,10 @@ stub_now:
 	call after_123_a000_09
 	ld (area_stub),hl
 	jp (hl)
-; Call draw_log with banks 1-3 mapped, then page them again and return through bank 0A.
-draw_log_0a:
+; Call draw_followers with banks 1-3 mapped, then page them again and return through bank 0A.
+draw_followers_0a:
 	call page_123
-	call draw_log
+	call draw_followers
 	jr ret_0a
 ; Call set_pager and return through banks 1-3 and bank 0A.
 set_pager_0a:
@@ -10044,10 +10044,10 @@ log_pos:
 	ret
 ; 9C02h. gfx_id 38h and screen 1 uses BD9Bh. Pager 12h with gfx_id 0
 ; uses BD7Dh. Pager 13h with gfx_id 0 uses BD8Eh. The walk's result in
-; E25Eh: bit 1 calls clear_kind, which plays sfx_sinking once. Bit 0 with
+; sink_hit: bit 1 calls clear_kind, which plays sfx_sinking once. Bit 0 with
 ; the B1 ration and frozen clear takes zone_take. Otherwise player_state
 ; becomes 13h (inch_1, sfx_sinking every frame) and op_id is bit 0 of resume_state.
-zone_scan:
+sink_step:
 	ld a,(gfx_id)
 	cp 038h
 	jr nz,zone_pager
@@ -10069,16 +10069,16 @@ zone_gfx:
 	ret nz
 zone_go:
 	xor a
-	ld (0e25eh),a
+	ld (sink_hit),a
 	call page_a000_06
-	call walk_alert
+	call sink_scan
 	call page_123
-	ld a,(0e25eh)
+	ld a,(sink_hit)
 	or a
 	ret z
 	bit 1,a
 	call nz,clear_kind
-	ld a,(0e25eh)
+	ld a,(sink_hit)
 	rra
 	ret nc
 	ld a,(equipped_item)
@@ -10195,17 +10195,17 @@ blit_zone:
 	call grid_lmmm2_page_00
 	jp page_123
 ; 9CF4h. Walk 4-byte records at HL until FFh. screen_id must match.
-; alert_box takes B and DE from the record. E25Eh 0 steps to the next.
-; Otherwise B's low nibble + 70h calls 0B0FEh. A nonzero E25Eh after that
+; sink_box takes B and DE from the record. sink_hit 0 steps to the next.
+; Otherwise B's low nibble + 70h calls 0B0FEh. A nonzero sink_hit after that
 ; call is returned and the byte is cleared.
-walk_alert:
+sink_scan:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
 	ld a,(screen_id)
 	cp (hl)
-	jr nz,alert_next
+	jr nz,sink_next
 	inc hl
 	ld b,(hl)
 	push bc
@@ -10214,13 +10214,13 @@ walk_alert:
 	inc hl
 	ld d,(hl)
 	push de
-	call alert_box
+	call sink_box
 	pop de
 	pop bc
-	ld hl,0e25eh
+	ld hl,sink_hit
 	ld a,(hl)
 	or a
-	jr z,alert_next
+	jr z,sink_next
 	ld a,b
 	and 00fh
 	add a,070h
@@ -10232,21 +10232,21 @@ walk_alert:
 	pop de
 	pop bc
 	pop hl
-	ld hl,0e25eh
+	ld hl,sink_hit
 	ld a,(hl)
 	ld (hl),000h
 	ret nz
 	ld (hl),a
 	ret
-alert_next:
+sink_next:
 	pop hl
 	ld de,00004h
 	add hl,de
-	jr walk_alert
+	jr sink_scan
 ; 9D36h. B's high nibble, minus 3 when it is at least 3, picks a pair from
 ; box_off. Test pos_y/pos_x with B = 1. Kind 8 at shots then tests that
-; actor's pos_y and pos_x with B = 2, or 3 when E25Eh is already set.
-alert_box:
+; actor's pos_y and pos_x with B = 2, or 3 when sink_hit is already set.
+sink_box:
 	ld a,b
 	rra
 	rra
@@ -10277,12 +10277,12 @@ box_idx:
 	ld (scratch+010h),a
 	ld a,(shots+actor.pos_x)
 	ld (scratch+011h),a
-	ld a,(0e25eh)
+	ld a,(sink_hit)
 	or a
 	ld b,002h
 	jr z,hit_box
 	inc b
-; 9D7Ah. Store B at E25Eh when scratch+010h is at least E and scratch+011h + 2 is at
+; 9D7Ah. Store B at sink_hit when scratch+010h is at least E and scratch+011h + 2 is at
 ; least D, and after box_grow, scratch+010h is below E and scratch+011h - 2 is below D.
 hit_box:
 	ld a,(scratch+010h)
@@ -10301,7 +10301,7 @@ hit_box:
 	cp d
 	ret nc
 	ld a,b
-	ld (0e25eh),a
+	ld (sink_hit),a
 	ret
 ; Add the box_off pair at HL to DE.
 box_grow:
@@ -10985,7 +10985,7 @@ live_step:
 	call store_kind
 	call sneeze_tick
 	call hurt_flash_tick
-	call zone_scan
+	call sink_step
 	call set_hidden
 	jp pager_edges
 ; A20Bh. busy set returns. player_state selects one of 29 handlers.
@@ -11190,7 +11190,7 @@ step_ada6:
 	jp smoke_tick
 ; A360h. The plastic explosive returns. pose_id becomes dir + 8, the pose list.
 ; punch_left becomes 4, and player_state and op_id become the punch.
-; E220h 0 calls test_ahead, which plays sfx_blocked on a plain blocked cell.
+; text_open 0 calls test_ahead, which plays sfx_blocked on a plain blocked cell.
 begin_punch:
 	ld a,(equipped_weapon)
 	cp weapon_plastic
@@ -11202,7 +11202,7 @@ begin_punch:
 	ld (punch_left),a
 	ld a,act_punch
 	call set_handler
-	ld a,(0e220h)
+	ld a,(text_open)
 	or a
 	call z,test_ahead
 	call zone_0e
@@ -11503,7 +11503,7 @@ tick_h5:
 	xor a
 	ld (hold),a
 	jp load_by_id
-; A56Ch. Shoot button, rising edge, from handler 0. E040h or busy set
+; A56Ch. Shoot button, rising edge, from handler 0. scene_id or busy set
 ; returns. D752h 0, after try_held, returns.
 ; The plastic explosive, the mine, the mouse, or the camouflage mat
 ; starts handler 6. The lighter sets handler 18h and op 3, and stores
@@ -12200,7 +12200,7 @@ drop_tick:
 	ld a,(resume_state)
 	jp set_handler
 ; A9EDh. Handler 0Eh. Count pan_wait down. At 0, run pan_reset. At the start,
-; a direction bit in input picks a cell delta. The same direction as E256h
+; a direction bit in input picks a cell delta. The same direction as pan_looking
 ; returns. nbr_a returning Z, or a result at least 81h, jumps to 06C77h.
 ; Otherwise store the direction, set op 0Dh, rebuild the screen, paint it,
 ; and jump to 06AFAh.
@@ -12213,7 +12213,7 @@ pan_input:
 	jp z,pan_reset
 	ret
 pan_dir:
-	ld hl,0e256h
+	ld hl,pan_looking
 	ld a,(input)
 	and 00fh
 	ret z
@@ -12257,7 +12257,7 @@ pan_go:
 	ld a,001h
 	ld (pan_moved),a
 	pop af
-	ld hl,0e256h
+	ld hl,pan_looking
 	ld (hl),e
 	call add_cell
 	push bc
@@ -12328,11 +12328,11 @@ paint_go:
 	ld d,a
 	ld a,077h
 	jp hmmv
-; AACFh. E256h 0 returns. Clear E256h and pan_moved, copy home_cell0 to cell0,
+; AACFh. pan_looking 0 returns. Clear pan_looking and pan_moved, copy home_cell0 to cell0,
 ; rebuild the screen, and turn it back on. resume_state 0 stores op 0, and any
 ; other value stores op 1. pan_wait becomes 30h.
 pan_reset:
-	ld hl,0e256h
+	ld hl,pan_looking
 	ld a,(hl)
 	or a
 	ret z
@@ -12346,7 +12346,7 @@ pan_reset:
 	call clear_sat
 	call gfx_26
 	call screen_keep
-	call draw_log
+	call draw_followers
 	call draw_follower_c
 	ld a,(resume_state)
 	or a
@@ -12530,7 +12530,7 @@ inch_pg:
 	jr set_1c
 ; AC02h. Handler 14h returns. Otherwise store E0h at DC10h, set handler
 ; 14h with dir 2 and expose = 20h, and clear die_step, expose_side, op_id, and hold.
-; DFD8h set clears it and fills 10h bytes at DC58h with E0h.
+; follower_c set clears it and fills 10h bytes at DC58h with E0h.
 die_begin:
 	ld a,(player_state)
 	cp 014h
@@ -13785,8 +13785,8 @@ blit_mark:
 	rlca
 	or 0c8h
 	jp lmmm
-; B3C7h. Push the position log. follow_mode of 4 stores 3 at DFD8h.
-; Otherwise store 3 at E240h, and also at E248h when follow_mode is at least 2.
+; B3C7h. Push the position log. follow_mode of 4 stores 3 at follower_c.
+; Otherwise store 3 at follower_a, and also at follower_b when follow_mode is at least 2.
 arm_log:
 	call push_log
 	ld a,(follow_mode)
@@ -13823,8 +13823,8 @@ push_log:
 	ld bc,0002dh
 	ldir
 	ret
-; B404h. follow_mode of 3 runs log_dir. Otherwise step the E240h, E248h, and
-; DFD8h records. DE is 0100h, 0080h, and 00C0h.
+; B404h. follow_mode of 3 runs log_dir. Otherwise step the follower_a, follower_b, and
+; follower_c records. DE is 0100h, 0080h, and 00C0h.
 tick_log:
 	ld a,(follow_mode)
 	cp 003h
@@ -13834,14 +13834,14 @@ tick_log:
 	ld hl,follower_c
 	ld de,000c0h
 	jr trail_a4
-; B41Ah. HL is E248h and DE is 0080h. The byte source is E0A4h.
+; B41Ah. HL is follower_b and DE is 0080h. The byte source is E0A4h.
 trail_248:
 	ld hl,follower_b
 	ld de,00080h
 trail_a4:
 	ld bc,0e0a4h
 	jr log_step
-; B425h. HL is E240h, DE is 0100h, and the byte source is E08Ch.
+; B425h. HL is follower_a, DE is 0100h, and the byte source is E08Ch.
 trail_240:
 	ld hl,follower_a
 	ld de,00100h
@@ -13916,7 +13916,7 @@ log_de:
 	pop hl
 	ld a,007h
 	call add_hl_a
-log_flip:
+follower_step_flip:
 	ld a,(tick)
 	and 007h
 	ret nz
@@ -13924,14 +13924,14 @@ log_flip:
 	xor 001h
 	ld (hl),a
 	ret
-; B48Bh. HL is E247h. Bit 0 toggles when tick is a multiple of 8.
+; B48Bh. HL is follower_a+follower.step. Bit 0 toggles when tick is a multiple of 8.
 flip_follower_a:
-	ld hl,0e247h
-	jr log_flip
-; B490h. HL is E24Fh. Bit 0 toggles when tick is a multiple of 8.
+	ld hl,follower_a+follower.step
+	jr follower_step_flip
+; B490h. HL is follower_b+follower.step. Bit 0 toggles when tick is a multiple of 8.
 flip_follower_b:
-	ld hl,0e24fh
-	jr log_flip
+	ld hl,follower_b+follower.step
+	jr follower_step_flip
 ; B495h. A selects how BC is combined into DE. 2 uses BC as HL.
 ; 3 calls negate_de first. 4 adds DE. Any other value calls negate_de and
 ; then uses BC as HL.
@@ -13958,7 +13958,7 @@ add_de:
 	pop af
 	ret
 ; B4AFh. moved set returns. dir of 3 or 4 returns. Otherwise store dir
-; at E24Eh and E246h and run the move state on E248h and E240h.
+; at follower_b+follower.dir and follower_a+follower.dir and run the move state on follower_b and follower_a.
 log_dir:
 	ld a,(moved)
 	or a
@@ -13966,8 +13966,8 @@ log_dir:
 	ld a,(dir)
 	cp 003h
 	ret nc
-	ld (0e24eh),a
-	ld (0e246h),a
+	ld (follower_b+follower.dir),a
+	ld (follower_a+follower.dir),a
 	ld hl,follower_b
 	ld de,00080h
 	call log_move
@@ -13984,27 +13984,27 @@ tick_followers:
 	jp nz,arm_log
 	dec (hl)
 	jp arm_log
-; B4E0h. Draw the E240h sprites, then the E248h pair.
-draw_log:
+; B4E0h. Draw the follower_a sprites, then the follower_b pair.
+draw_followers:
 	call draw_follower_a
 	jp draw_follower_b
-; B4E6h. E240h 0 returns. Place its sprites. E241h set calls pat_follower_a.
+; B4E6h. follower_a 0 returns. Place its sprites. follower_a+follower.shown set calls pat_follower_a.
 draw_follower_a:
 	ld a,(follower_a)
 	or a
 	ret z
 	call place_follower_a
-	ld a,(0e241h)
+	ld a,(follower_a+follower.shown)
 	or a
 	call nz,pat_follower_a
 	ret
-; B4F6h. E241h is the count. Zero, or the byte at HL at least C0h, fills
+; B4F6h. follower_a+follower.shown is the count. Zero, or the byte at HL at least C0h, fills
 ; 10h attribute bytes at DE with E0h. Otherwise place two sprites from
 ; the record at HL. C starts at 88h and DE at DC70h.
 place_follower_a:
-	ld a,(0e241h)
+	ld a,(follower_a+follower.shown)
 	ld de,sprite_attr+070h
-	ld hl,0e243h
+	ld hl,follower_a+follower.pos_y
 	ld c,088h
 place_lp:
 	or a
@@ -14048,7 +14048,7 @@ spr_c:
 	ld c,a
 	djnz spr_two
 	ret
-; B53Ch. Unpack two bank 08 patterns: list_bb64 when E040h is 5 and list_bb47
+; B53Ch. Unpack two bank 08 patterns: list_bb64 when scene_id is 5 and list_bb47
 ; otherwise to DBC0h, then list_bb5f to DBE0h.
 pat_follower_a:
 	ld de,bank_08.list_bb47
@@ -14071,21 +14071,21 @@ sat_e0:
 	ld bc,0000fh
 	ldir
 	ret
-; B563h. E248h 0 returns. Place its sprites. E249h set copies the patterns.
+; B563h. follower_b 0 returns. Place its sprites. follower_b+follower.shown set copies the patterns.
 draw_follower_b:
 	ld a,(follower_b)
 	or a
 	ret z
 	call place_follower_b
-	ld a,(0e249h)
+	ld a,(follower_b+follower.shown)
 	or a
 	call nz,pat_follower_b
 	ret
-; B573h. A is E249h. DE is DC60h, HL is E24Bh, C is 28h.
+; B573h. A is follower_b+follower.shown. DE is DC60h, HL is follower_b+follower.pos_y, C is 28h.
 place_follower_b:
-	ld a,(0e249h)
+	ld a,(follower_b+follower.shown)
 	ld de,sprite_attr+060h
-	ld hl,0e24bh
+	ld hl,follower_b+follower.pos_y
 	ld c,028h
 	jp place_lp
 ; B581h. Copy BB1Ah to DB80h and BB2Ch to DBA0h through unpack_08.
@@ -14096,21 +14096,21 @@ pat_follower_b:
 	ld de,bank_08.follower_b_colors_b
 	ld hl,sprite_color+01a0h
 	jp unpack_08
-; B593h. DFD8h or DFD9h 0 returns. DX is DFDFh+(DFDEh-1)*2+E8h, DY is 0,
+; B593h. follower_c or follower_c+follower.shown 0 returns. DX is step+(dir-1)*2+E8h, DY is 0,
 ; NX is FEh, D is 1, A is 7. YMMM.
 strip_follower_c:
 	ld a,(follower_c)
 	or a
 	ret z
-	ld a,(0dfd9h)
+	ld a,(follower_c+follower.shown)
 	or a
 	ret z
-	ld a,(0dfdeh)
+	ld a,(follower_c+follower.dir)
 	dec a
 	add a,a
 	add a,0e8h
 	ld c,a
-	ld a,(0dfdfh)
+	ld a,(follower_c+follower.step)
 	add a,c
 	ld l,a
 	ld h,000h
@@ -14118,14 +14118,14 @@ strip_follower_c:
 	ld e,0feh
 	ld a,007h
 	jp ymmm
-; B5B5h. DFD8h 0 returns. DFD9h 0 fills DC58h with E0h. Otherwise place
+; B5B5h. follower_c 0 returns. follower_c+follower.shown 0 fills DC58h with E0h. Otherwise place
 ; the sprites and copy the two patterns.
 draw_follower_c:
 	ld a,(follower_c)
 	or a
 	ret z
 	ld de,sprite_attr+058h
-	ld a,(0dfd9h)
+	ld a,(follower_c+follower.shown)
 	or a
 	jr z,sat_e0
 	call place_df
@@ -14135,18 +14135,18 @@ draw_follower_c:
 	ld de,bank_08.list_bb9e
 	ld hl,sprite_color+0180h
 	jp unpack_08
-; B5D8h. DFDBh at or above C0h fills the attribute with E0h. Y is
-; DFDBh-20h, X is DFDDh-8, pattern base E0h. The second sprite is 10h
+; B5D8h. follower_c+follower.pos_y at or above C0h fills the attribute with E0h. Y is
+; pos_y-20h, X is pos_x-8, pattern base E0h. The second sprite is 10h
 ; lower and is written by put_edc twice.
 place_df:
-	ld a,(0dfdbh)
+	ld a,(follower_c+follower.pos_y)
 	cp 0c0h
 	jp nc,sat_e0
 	ex de,hl
-	ld a,(0dfdbh)
+	ld a,(follower_c+follower.pos_y)
 	sub 020h
 	ld e,a
-	ld a,(0dfddh)
+	ld a,(follower_c+follower.pos_x)
 	sub 008h
 	ld d,a
 	ld c,0e0h
@@ -14245,10 +14245,10 @@ hmmm_src:
 	rlca
 	rlca
 	jp hmmm
-; B67Dh. Store 2, E, D, and three zeros at E270h.
+; B67Dh. Store 2, E, D, and three zeros at pop_box.
 pop_box_arm:
 	xor a
-	ld hl,0e270h
+	ld hl,pop_box
 	ld (hl),002h
 	inc l
 	ld (hl),e
@@ -14261,9 +14261,9 @@ pop_box_arm:
 	inc l
 	ld (hl),a
 	ret
-; B68Eh. Store 1 at E270h, then a span record for E and one for D.
+; B68Eh. Store 1 at pop_box, then a span record for E and one for D.
 arm_span:
-	ld hl,0e270h
+	ld hl,pop_box
 	ld (hl),001h
 	inc l
 	ld c,e
@@ -14311,19 +14311,19 @@ quot_lp:
 	sub c
 	jr nz,quot_lp
 	ret
-; B6C8h. E270h of 1 jumps to pop_box_shrink. Bits 0 and 1 set in both E274h and
-; E275h clears E270h. Otherwise E273h grows by 4, capped at C0h, and each
+; B6C8h. pop_box of 1 jumps to pop_box_shrink. Bits 0 and 1 set in both pop_box_y_done and
+; pop_box_x_done clears pop_box. Otherwise pop_box_size grows by 4, capped at C0h, and each
 ; edge copies while its bit is clear.
 pop_box_grow:
-	ld a,(0e270h)
+	ld a,(pop_box)
 	dec a
 	jp z,pop_box_shrink
-	ld a,(0e274h)
-	ld hl,0e275h
+	ld a,(pop_box_y_done)
+	ld hl,pop_box_x_done
 	and (hl)
 	cp 003h
 	jp z,box_clear
-	ld hl,0e273h
+	ld hl,pop_box_size
 	ld a,(hl)
 	add a,004h
 	ld (hl),a
@@ -14333,35 +14333,35 @@ pop_box_grow:
 box_cap:
 	call pop_box_pull_y
 	call pop_box_pull_x
-	ld hl,0e271h
+	ld hl,pop_box_y
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	push de
-	ld a,(0e274h)
+	ld a,(pop_box_y_done)
 	bit 0,a
 	call z,strip_x
 	pop de
 	push de
-	ld a,(0e274h)
+	ld a,(pop_box_y_done)
 	bit 1,a
 	call z,clip_e
 	pop de
 	push de
-	ld a,(0e275h)
+	ld a,(pop_box_x_done)
 	bit 0,a
 	call z,strip_y
 	pop de
-	ld a,(0e275h)
+	ld a,(pop_box_x_done)
 	bit 1,a
 	ret nz
 	jr clip_d
-; B71Ah. Add E273h to X and clamp the width so the copy ends at C0h.
+; B71Ah. Add pop_box_size to X and clamp the width so the copy ends at C0h.
 ; Height is 2. Copy from the other page.
 strip_x:
 	ld h,d
 	ld l,e
-	ld a,(0e273h)
+	ld a,(pop_box_size)
 	ld b,a
 	add a,h
 	jr c,strip_xc
@@ -14374,28 +14374,28 @@ strip_xc:
 strip_xw:
 	ld c,002h
 	jr edge_copy
-; B72Fh. E = E+E273h-2, clamped to BEh. Past BEh sets bit 1 of E274h.
+; B72Fh. E = E+pop_box_size-2, clamped to BEh. Past BEh sets bit 1 of pop_box_y_done.
 clip_e:
-	ld a,(0e273h)
+	ld a,(pop_box_size)
 	add a,e
 	sub 002h
 	cp 0beh
 	jr c,clip_eok
-	ld a,(0e274h)
+	ld a,(pop_box_y_done)
 	or 002h
-	ld (0e274h),a
+	ld (pop_box_y_done),a
 	ld a,0beh
 clip_eok:
 	ld e,a
 	cp 0c0h
 	ret nc
 	jr strip_x
-; B749h. Add E273h to Y and clamp the height so the copy ends at C0h.
+; B749h. Add pop_box_size to Y and clamp the height so the copy ends at C0h.
 ; Width is 2.
 strip_y:
 	ld h,d
 	ld l,e
-	ld a,(0e273h)
+	ld a,(pop_box_size)
 	ld c,a
 	add a,l
 	jr c,strip_yc
@@ -14409,78 +14409,78 @@ strip_yw:
 	ld b,002h
 edge_copy:
 	jp hmmm_from_other
-; B75Fh. D = D+E273h-2, clamped to BEh. Past BEh sets bit 1 of E275h.
+; B75Fh. D = D+pop_box_size-2, clamped to BEh. Past BEh sets bit 1 of pop_box_x_done.
 clip_d:
-	ld a,(0e273h)
+	ld a,(pop_box_size)
 	add a,d
 	sub 002h
 	cp 0beh
 	jr c,clip_dok
-	ld a,(0e275h)
+	ld a,(pop_box_x_done)
 	or 002h
-	ld (0e275h),a
+	ld (pop_box_x_done),a
 	ld a,0beh
 clip_dok:
 	ld d,a
 	cp 0c0h
 	ret nc
 	jr strip_y
-; B779h. Subtract 2 from E271h. Underflow stores 0 and sets bit 0 of E274h.
+; B779h. Subtract 2 from pop_box_y. Underflow stores 0 and sets bit 0 of pop_box_y_done.
 pop_box_pull_y:
-	ld a,(0e271h)
+	ld a,(pop_box_y)
 	sub 002h
 	jr nc,pull_xok
-	ld a,(0e274h)
+	ld a,(pop_box_y_done)
 	or 001h
-	ld (0e274h),a
+	ld (pop_box_y_done),a
 	xor a
 pull_xok:
-	ld (0e271h),a
+	ld (pop_box_y),a
 	ret
-; B78Dh. Subtract 2 from E272h. Underflow stores 0 and sets bit 0 of E275h.
+; B78Dh. Subtract 2 from pop_box_x. Underflow stores 0 and sets bit 0 of pop_box_x_done.
 pop_box_pull_x:
-	ld a,(0e272h)
+	ld a,(pop_box_x)
 	sub 002h
 	jr nc,pull_yok
-	ld a,(0e275h)
+	ld a,(pop_box_x_done)
 	or 001h
-	ld (0e275h),a
+	ld (pop_box_x_done),a
 	xor a
 pull_yok:
-	ld (0e272h),a
+	ld (pop_box_x),a
 	ret
-; B7A1h. Step the countdowns at E271h, E274h, E277h, and E27Ah. A count
+; B7A1h. Step the countdowns at pop_span_y, pop_span_y+3, pop_span_x, and pop_span_x+3. A count
 ; that hits 0 shifts the next byte down, adds 2 or -2 to the byte after
-; that, and wipes a strip. E273h + C0h - E276h at or above C0h clears E270h.
+; that, and wipes a strip. pop_span_y+2 + C0h - pop_span_y+5 at or above C0h clears pop_box.
 pop_box_shrink:
-	ld hl,0e271h
+	ld hl,pop_span_y
 	ld b,002h
 	call count_rec
 	call c,wipe_row
-	ld hl,0e274h
+	ld hl,pop_span_y+3
 	ld b,0feh
 	call count_rec
 	call c,wipe_rowb
-	ld hl,0e277h
+	ld hl,pop_span_x
 	ld b,002h
 	call count_rec
 	call c,wipe_col
-	ld hl,0e27ah
+	ld hl,pop_span_x+3
 	ld b,0feh
 	call count_rec
 	call c,wipe_colb
-	ld a,(0e276h)
+	ld a,(pop_span_y+5)
 	ld b,a
 	ld a,0c0h
 	sub b
 	ld b,a
-	ld a,(0e273h)
+	ld a,(pop_span_y+2)
 	add a,b
 	cp 0c0h
 	ret c
 box_clear:
 	xor a
-	ld (0e270h),a
+	ld (pop_box),a
 	ret
 ; B7E1h. Decrement (HL). Nonzero returns with carry clear. At 0, copy the
 ; next byte down, add B to the byte after that, and return carry.
@@ -14529,7 +14529,7 @@ wipe_colb:
 	ld bc,002c0h
 wipe_0:
 	jp hmmv_clear
-; B814h. B selects an 8-byte record at E260h. A of 4 is Holly and clears
+; B814h. B selects an 8-byte record at portrait_slots. A of 4 is Holly and clears
 ; story_holly_unseen. Store A+1, then 1 when portrait_wipe is set and D is at least 60h, then
 ; E and D, then four zeros. That case also writes portrait_wipe_wait through portrait_wipe_pass.
 ; Jump to 070AEh with the original A.
@@ -14545,7 +14545,7 @@ portrait_arm_id:
 	rlca
 	rlca
 	rlca
-	ld hl,0e260h
+	ld hl,portrait_slots
 	call add_hl_a
 	ld (hl),c
 	ld b,000h
@@ -14596,14 +14596,14 @@ portrait_arm_draw:
 	dec a
 	jp grid_93fd
 ; B866h. A selects the record. An empty record returns. Clear it and HMMV
-; a 20h by 30h rectangle at its position. E040h set uses vram_page.
+; a 20h by 30h rectangle at its position. scene_id set uses vram_page.
 ; Otherwise HMMV page 0, unless seq_id is not 4 and grey_fox_on or big_boss_on is set.
 ; intro_step clear also HMMVs page 1.
 portrait_clear:
 	rlca
 	rlca
 	rlca
-	ld hl,0e260h
+	ld hl,portrait_slots
 	call add_hl_a
 	ld a,(hl)
 	or a
@@ -14646,7 +14646,7 @@ clear_both:
 	xor a
 	ld d,001h
 	jp hmmv
-; B8ACh. Every 8th tick increments portrait_tick, then steps both E260h records.
+; B8ACh. Every 8th tick increments portrait_tick, then steps both portrait_slots records.
 portraits_tick:
 	ld a,(tick)
 	and 007h
@@ -14654,7 +14654,7 @@ portraits_tick:
 	ld hl,portrait_tick
 	inc (hl)
 portraits_loop:
-	ld hl,0e260h
+	ld hl,portrait_slots
 	ld b,002h
 portraits_next:
 	ld a,(hl)
@@ -14837,14 +14837,14 @@ row_zero:
 	xor a
 	ld bc,02001h
 	jp hmmv
-; B9A0h. E040h of 3 with E255h set returns 0Ch when speaker_id is 7Ch, and 8
+; B9A0h. scene_id of 3 with call_going set returns 0Ch when speaker_id is 7Ch, and 8
 ; otherwise. Otherwise return one more than the index of speaker_id in
 ; portrait_ids. No match returns 1.
 portrait_id:
 	ld a,(scene_id)
 	cp 003h
 	jr nz,portrait_id_skip
-	ld a,(0e255h)
+	ld a,(call_going)
 	or a
 	jr z,portrait_id_skip
 	ld a,(speaker_id)
@@ -14874,8 +14874,8 @@ portrait_ids:
 	defb 07fh,07ch,0d4h,0dbh,0deh,000h,000h,000h
 ; B9DEh. B of 0 returns. Store 0 at scratch+2 when A equals B, else 1. Call
 ; 06302h with the position at HL+2 and HL = 9535h. A is 2 when equipped_item
-; is 1 and the slot state is 1. It is 1 when scratch+2, E221h, and speaker_id are
-; clear, E228h is at least 40h, and bit 2 of tick is set. Otherwise 0.
+; is 1 and the slot state is 1. It is 1 when scratch+2, text_state, and speaker_id are
+; clear, text_x is at least 40h, and bit 2 of tick is set. Otherwise 0.
 ; Then jump to grid_e4.
 slot_pat:
 	ld e,a
@@ -14916,14 +14916,14 @@ pat_id:
 	or a
 	ld a,000h
 	jr nz,pat_sum
-	ld a,(0e221h)
+	ld a,(text_state)
 	or a
 	ld a,000h
 	jr nz,pat_sum
 	ld a,(speaker_id)
 	or a
 	jr z,pat_sum
-	ld a,(0e228h)
+	ld a,(text_x)
 	cp 040h
 	jr nc,pat_bit
 	xor a
@@ -15106,7 +15106,7 @@ draw_gas_meter:
 arm_alert_skip:
 	call rect_87
 	jp meter_54
-; BB4Ch. DFF0h 0 clears E258h, or restarts the alert when phase is at
+; BB4Ch. DFF0h 0 clears gas_gauge_due, or restarts the alert when phase is at
 ; least 2 and gfx_id is 0, 0Dh, 2Eh, or 31h. Otherwise store DFF0h at
 ; gauge_on. gas_alert_only set and phase 0 clears both pages. A bar of 0 clears
 ; DFF0h and sets handler 14h. edge_id set clears the alert. Otherwise
@@ -15148,7 +15148,7 @@ alert_h14:
 	call colors_id
 	jp die_begin
 alert_idle:
-	ld hl,0e258h
+	ld hl,gas_gauge_due
 	ld a,(hl)
 	or a
 	jr z,alert_phase

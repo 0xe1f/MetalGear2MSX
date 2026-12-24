@@ -112,6 +112,21 @@ field_03    BYTE
 ; CC80h is 16 slots of 8. The walker only tests byte 0. It has no second
 ; use in this window.
 
+; follower_a, follower_b, and follower_c. state 0 is nobody, 1 stands, 2 walks
+; along dir, and 3 copies an older entry of pos_log. The scenes in bank 09 set
+; state and dir. shown 0 leaves the sprites out. step is the foot,
+; flipped every eighth tick.
+    STRUCT follower
+state       BYTE
+shown       BYTE
+pos_y_frac  BYTE
+pos_y       BYTE
+pos_x_frac  BYTE
+pos_x       BYTE
+dir         BYTE
+step        BYTE
+    ENDS
+
 ; E280h, 8 slots of 8. beam_fill copies one rectangle per slot from
 ; beam_recs. slot 0 is empty and ends the walk. len_y of 3 or more is a
 ; vertical line of that length. Anything shorter is horizontal, and the

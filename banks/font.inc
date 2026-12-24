@@ -4,7 +4,7 @@
 ; kanji glyphs_badb in bank 2C. A kanji in a string emits F8h and its index.
 ;   00h blank (a space). 01h-0Ah digits. 0Bh-24h A-Z. 25h-75h hiragana.
 ;   80h-D3h katakana. E0h-E9h and EBh punctuation.
-; The box controls, read by byte_fe, byte_fd, byte_fc, byte_fb and byte_ff:
+; The box controls, read by text_newline, text_next_page, text_next_box, text_end_key and text_end:
 newline:   equ 0feh        ; next row
 wait_key:  equ 0fdh        ; wait for a key, clear the box, continue
 wait_type: equ 0fch        ; the same, and a type byte may follow

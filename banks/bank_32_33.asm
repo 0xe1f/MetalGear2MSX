@@ -13,7 +13,7 @@ slots_8000:
 	defw str_b1d9
 	defw str_b1e4
 	defw table_b24e
-; 800Ch. 27 words, one array per slot. Bank 09 steps its E044h counter through the array with go_42 (3 bytes a record).
+; 800Ch. 27 words, one array per slot. Bank 09 steps its scene_line counter through the array with scene_talk_run (3 bytes a record).
 slots_800c:
 	defw list_804c
 	defw 08078h
@@ -49,7 +49,7 @@ slots_8042:
 	defw table_b4d9
 	defw table_b4fe
 	defw lmmm_b4c6
-; 804Ch. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h.
+; 804Ch. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line.
 list_804c:
 	defw text_a765
 	defb 001h
@@ -71,7 +71,7 @@ list_804c:
 	defb 001h
 	defw text_a861
 	defb 0ffh
-; 806Ah. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 806Ah. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_806b:
 	defw text_a2ab
@@ -82,7 +82,7 @@ list_806b:
 	defb 001h
 	defw text_a2f0
 	defb 0ffh
-; 8077h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8077h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_8078:
 	defw text_a307
@@ -123,24 +123,24 @@ list_8078:
 	defb 001h
 	defw text_a70c
 	defb 0ffh
-; 80B1h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80B1h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80b2:
 	defw text_a73a
 	defb 0ffh
-; 80B5h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80B5h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80b6:
 	defw text_a746
 	defb 001h
 	defw text_a753
 	defb 0ffh
-; 80BCh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80BCh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80bd:
 	defw text_a878
 	defb 0ffh
-; 80C0h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80C0h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80c1:
 	defw text_a881
@@ -165,21 +165,21 @@ list_80c1:
 	defb 001h
 	defw text_a9e8
 	defb 0ffh
-; 80E2h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80E2h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80e3:
 	defw text_a9f9
 	defb 001h
 	defw text_aa62
 	defb 0ffh
-; 80E9h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80E9h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80ea:
 	defw text_aa8d
 	defb 020h
 	defw text_aacf
 	defb 0ffh
-; 80F0h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80F0h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 001h				; tag
 list_80f1:
 	defw text_9fa9
@@ -188,24 +188,24 @@ list_80f1:
 	defb 001h
 	defw text_9fc2
 	defb 0ffh
-; 80FAh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 80FAh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_80fb:
 	defw text_9fea
 	defb 001h
 	defw text_9ffc
 	defb 0ffh
-; 8101h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8101h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8102:
 	defw text_a017
 	defb 0ffh
-; 8105h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8105h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8106:
 	defw text_a036
 	defb 0ffh
-; 8109h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8109h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_810a:
 	defw text_a041
@@ -230,31 +230,31 @@ list_810a:
 	defb 0c0h
 	defw text_a1d3
 	defb 0ffh
-; 812Bh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 812Bh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_812c:
 	defw text_a1d3
 	defb 0ffh
-; 812Fh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 812Fh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8130:
 	defw text_a1dd
 	defb 001h
 	defw text_a1ec
 	defb 0ffh
-; 8136h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8136h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8137:
 	defw text_a20a
 	defb 001h
 	defw text_a21b
 	defb 0ffh
-; 813Dh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 813Dh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_813e:
 	defw text_a295
 	defb 0ffh
-; 8141h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8141h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8142:
 	defw text_ac8d
@@ -291,14 +291,14 @@ list_8142:
 	defb 001h
 	defw text_ae7d
 	defb 0ffh
-; 8175h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8175h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8176:
 	defw text_aea9
 	defb 001h
 	defw text_aecb
 	defb 0ffh
-; 817Ch. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 817Ch. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_817d:
 	defw text_aedf
@@ -313,12 +313,12 @@ list_817d:
 	defb 001h
 	defw text_af36
 	defb 0ffh
-; 818Fh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 818Fh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8190:
 	defw text_aae9
 	defb 0ffh
-; 8193h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 8193h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_8194:
 	defw text_ab02
@@ -351,7 +351,7 @@ list_8194:
 	defb 001h
 	defw text_ac2f
 	defb 0ffh
-; 81C1h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 81C1h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_81c2:
 	defw text_ac44
@@ -360,19 +360,19 @@ list_81c2:
 	defb 001h
 	defw text_ac7c
 	defb 0ffh
-; 81CBh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 81CBh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 002h				; tag
 list_81cc:
 	defw text_9cb9
 	defb 060h
 	defw text_9ccf
 	defb 0ffh
-; 81D2h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 81D2h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 060h				; tag
 list_81d3:
 	defw text_9cd9
 	defb 0ffh
-; 81D6h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). go_42 indexes it by E044h; the byte before it is a tag.
+; 81D6h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
 	defb 060h				; tag
 list_81d7:
 	defw text_9ceb

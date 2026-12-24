@@ -4152,7 +4152,7 @@ screen_go:
 	call finish_gfx
 	pop af
 	ld (screen_id),a
-	call wipe_48_far
+	call follower_b_clear_far
 	ld a,(gfx_id)
 	or a
 	call nz,scan_a_far

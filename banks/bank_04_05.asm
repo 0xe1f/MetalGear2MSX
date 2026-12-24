@@ -3289,7 +3289,7 @@ f4_sk:
 	pop ix
 	xor a
 	ret
-; 94D2h. radar_count becomes 5 and the frame whose base is E202h is drawn. The sweep then runs until the count hits 0.
+; 94D2h. radar_count becomes 5 and the frame whose base is sweep_dir is drawn. The sweep then runs until the count hits 0.
 reset_radar:
 	ld a,005h
 	ld (radar_count),a
@@ -5828,13 +5828,13 @@ near_box:
 	ld (ix+actor.timer),020h
 	call st_up
 	jp alert_theme_set
-; A65Fh. The timer counts down. DE is 0010h, arm_blit runs, and the state increments.
+; A65Fh. The timer counts down. DE is 0010h, text_box_open runs, and the state increments.
 arm_10:
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00010h
 blit_de:
-	call arm_blit
+	call text_box_open
 	jp st_up
 ; A66Ch. C is 40h. open_40 returning carry jumps to stub_4a.
 c_40:
@@ -5854,7 +5854,7 @@ open_40:
 	call st_up
 	scf
 	ret
-; A68Ah. rows_3 runs. The timer counts down. At 1Dh the frame becomes 2. At 10h the frame becomes 7. At 0 the DC60h bytes are filled with E0h and arm_blit runs with DE of 0110h.
+; A68Ah. rows_3 runs. The timer counts down. At 1Dh the frame becomes 2. At 10h the frame becomes 7. At 0 the DC60h bytes are filled with E0h and text_box_open runs with DE of 0110h.
 anim_1d:
 	call rows_3
 	dec (ix+actor.timer)
@@ -6505,7 +6505,7 @@ tmr_40:
 	call stub_81
 	xor a
 	jp call_mark_arm_04
-; AB32h. call_mark_tick_04 runs. The next byte counts down to 20h, the first byte increments, E25Ah becomes 1, call_mark_stop_04 runs, and the jump is to seq_pick with A of 0.
+; AB32h. call_mark_tick_04 runs. The next byte counts down to 20h, the first byte increments, script_call becomes 1, call_mark_stop_04 runs, and the jump is to seq_pick with A of 0.
 tmr_20b:
 	push de
 	call call_mark_tick_04
@@ -6517,7 +6517,7 @@ tmr_20b:
 	dec hl
 	inc (hl)
 	ld a,001h
-	ld (0e25ah),a
+	ld (script_call),a
 	call call_mark_stop_04
 	xor a
 	jp seq_pick
@@ -6530,10 +6530,10 @@ go_a6:
 	dec hl
 	inc (hl)
 	jp stub_a6
-; AB53h. E25Ah is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at bosses+020h, bosses+040h, and bosses+060h.
+; AB53h. script_call is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at bosses+020h, bosses+040h, and bosses+060h.
 kinds_3:
 	xor a
-	ld (0e25ah),a
+	ld (script_call),a
 	ex de,hl
 	inc (hl)
 	inc hl
@@ -6543,7 +6543,7 @@ kinds_3:
 	ld (bosses+040h),a
 	ld (bosses+060h),a
 	ret
-; AB68h. The next byte counts down, the first byte increments, and arm_blit runs with DE of 0810h.
+; AB68h. The next byte counts down, the first byte increments, and text_box_open runs with DE of 0810h.
 blit_10:
 	ex de,hl
 	inc hl
@@ -6552,7 +6552,7 @@ blit_10:
 	dec hl
 	inc (hl)
 	ld de,00810h
-	jp arm_blit
+	jp text_box_open
 ; AB74h. text_step_04 returning NZ returns. Z calls text_box_close and increments ultrabox_intro.
 text_step_next:
 	call text_step_04
@@ -6767,7 +6767,7 @@ cell_2:
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),010h
 	jp st_next
-; ACDFh. A timer of 0 takes the e220 path. Otherwise it counts down and arm_blit runs with DE of 0350h. text_step_04 returning Z calls text_box_close, sets move to 3, and increments the state.
+; ACDFh. A timer of 0 takes the e220 path. Otherwise it counts down and text_box_open runs with DE of 0350h. text_step_04 returning Z calls text_box_close, sets move to 3, and increments the state.
 blit_350:
 	ld a,(ix+actor.timer)
 	and a
@@ -6775,7 +6775,7 @@ blit_350:
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00350h
-	jp arm_blit
+	jp text_box_open
 e220_3:
 	call text_step_04
 	ret nz
@@ -6809,7 +6809,7 @@ cell_3:
 	call near_e
 	ret nc
 	jp st_next
-; AD2Fh. A timer of 0 takes the e220 path. Otherwise arm_blit runs with DE of 0450h. text_step_04 returning Z calls text_box_close and sfx_gas, then arm_blit with DE of 0550h, and the state increments.
+; AD2Fh. A timer of 0 takes the e220 path. Otherwise text_box_open runs with DE of 0450h. text_step_04 returning Z calls text_box_close and sfx_gas, then text_box_open with DE of 0550h, and the state increments.
 blit_450:
 	ld a,(ix+actor.timer)
 	and a
@@ -6817,16 +6817,16 @@ blit_450:
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00450h
-	jp arm_blit
+	jp text_box_open
 e220_4:
 	call text_step_04
 	ret nz
 	call text_box_close
 	call sfx_gas
 	ld de,00550h
-; AD4Ch. arm_blit runs and the state increments.
+; AD4Ch. text_box_open runs and the state increments.
 blit_55:
-	call arm_blit
+	call text_box_open
 	jp st_next
 ; AD52h. text_step_04 returning Z calls text_box_close and the kind lookup. gas_alert_only is cleared. DFF0h, running_man_gas, and gauge_on are set. DFF2h becomes 10h. draw_gas_meter_04 runs and the state increments.
 room_10:
@@ -7096,14 +7096,14 @@ e_hi:
 	cp 070h
 	ccf
 	ret
-; AF32h. The frame becomes 8 and move is cleared. DFF0h is cleared. E258h and running_man_door_gone are set. running_man_gas becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
+; AF32h. The frame becomes 8 and move is cleared. DFF0h is cleared. gas_gauge_due and running_man_door_gone are set. running_man_gas becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
 fr_08:
 	ld (ix+actor.frame),008h
 	xor a
 	ld (ix+actor.move),a
 	ld (0dff0h),a
 	inc a
-	ld (0e258h),a
+	ld (gas_gauge_due),a
 	ld (running_man_door_gone),a
 	inc a
 	ld (running_man_gas),a
@@ -7223,7 +7223,7 @@ st_1d:
 	ld (ix+actor.frame),a
 	ret
 st_b32:
-	defw tmr_30, tmr_20c, clr_e25, arm_16, cell_wait, cell_fr, ply_wait
+	defw tmr_30, tmr_20c, script_call_over, arm_16, cell_wait, cell_fr, ply_wait
 ; B040h. The timer becomes 30h and busy becomes 1. story_night_sight_met is set and stub_ptr is cleared. call_mark_arm_04 runs with A of 0, and the state increments.
 tmr_30:
 	ld (ix+actor.timer),030h
@@ -7236,7 +7236,7 @@ tmr_30:
 	xor a
 	call call_mark_arm_04
 	jp st_b0
-; B05Bh. The timer counts down. At or above 20h it returns. Below that, call_mark_tick_04 runs. A timer of 0 calls call_mark_stop_04 and stub_81, sets night_sight_on and E25Ah, calls seq_pick, and increments the state.
+; B05Bh. The timer counts down. At or above 20h it returns. Below that, call_mark_tick_04 runs. A timer of 0 calls call_mark_stop_04 and stub_81, sets night_sight_on and script_call, calls seq_pick, and increments the state.
 tmr_20c:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
@@ -7250,13 +7250,13 @@ tmr_20c:
 	call stub_81
 	ld a,001h
 	ld (night_sight_on),a
-	ld (0e25ah),a
+	ld (script_call),a
 	call seq_pick
 	jp st_b0
-; B080h. E25Ah and busy are cleared, the kind lookup runs, and the state increments.
-clr_e25:
+; B080h. script_call and busy are cleared, the kind lookup runs, and the state increments.
+script_call_over:
 	xor a
-	ld (0e25ah),a
+	ld (script_call),a
 	ld (busy),a
 	call kind_ld
 	jp st_b0
@@ -7622,7 +7622,7 @@ x_step:
 	ld (ix+actor.move),000h
 	ld (ix+actor.frame),001h
 	ld de,00c50h
-	call arm_blit
+	call text_box_open
 	jr st_b3
 ; B33Ch. field_14 is cleared.
 clr_14:
@@ -7636,10 +7636,10 @@ nudge_go:
 	call nudge_xy
 	ret c
 	jp expand_pager
-; B34Eh. The byte after E220h set returns. Otherwise busy is cleared, text_box_close runs, and the state increments.
+; B34Eh. The byte after text_open set returns. Otherwise busy is cleared, text_box_close runs, and the state increments.
 e220_0:
 	call text_step_04
-	ld a,(0e220h)
+	ld a,(text_open)
 	and a
 	ret nz
 	xor a
@@ -7975,7 +7975,7 @@ d6_go:
 	ld a,001h
 	ld (busy),a
 	jr st_b5
-; B5C8h. A timer of 0 runs e220_z. Z clears busy, sets D509h, and increments the state. Otherwise the timer counts down and arm_blit runs with DE of 1110h.
+; B5C8h. A timer of 0 runs e220_z. Z clears busy, sets D509h, and increments the state. Otherwise the timer counts down and text_box_open runs with DE of 1110h.
 tmr_1110:
 	ld a,(ix+actor.timer)
 	and a
@@ -8004,7 +8004,7 @@ scr_1:
 	call st_b5
 blit_11:
 	ld de,01110h
-	jp arm_blit
+	jp text_box_open
 ; B5F6h. text_step_04 returning NZ returns. Z calls text_box_close and returns A of 0.
 e220_z:
 	call text_step_04
@@ -8071,27 +8071,27 @@ e220_w:
 	ld de,02020h
 	xor a
 	ld b,a
-	call arm260_04
+	call portrait_arm_04
 	ld de,08020h
 	ld a,00ah
 	ld b,001h
-	call arm260_04
+	call portrait_arm_04
 	call sprites_off
 	ld de,00770h
 	call blit_kind2
 	jp st_b5
-; B69Bh. tick260_04 runs. e220_q returning Z turns the screen off, copies the other page back, turns the screen on, and returns to the walk.
+; B69Bh. portraits_tick_04 runs. e220_q returning Z turns the screen off, copies the other page back, turns the screen on, and returns to the walk.
 wipe_back:
-	call tick260_04
+	call portraits_tick_04
 	call e220_q
 	ret nz
 	call screen_off
 	xor a
 	ld (busy),a
 	ld (ix+actor.field_0f),a
-	call clr260_04
+	call portrait_clear_04
 	ld a,001h
-	call clr260_04
+	call portrait_clear_04
 	call colors_id_04
 	ld hl,00000h
 	ld de,00000h
@@ -8428,7 +8428,7 @@ fr_18:
 	ld (busy),a
 	ld (ix+actor.timer),018h
 	jp st_upb
-; B96Fh. The timer counts down. At 0, arm_blit runs with D of 9 and E of 10h.
+; B96Fh. The timer counts down. At 0, text_box_open runs with D of 9 and E of 10h.
 tmr_d:
 	dec (ix+actor.timer)
 	ret nz
@@ -8519,7 +8519,7 @@ scr_2d:
 	call stub_81
 	ld (ix+actor.timer),010h
 	jr st_upb
-; BA25h. The timer counts down and arm_blit runs with DE of 0F10h. At 0, e220_z returning Z sets field_16, runs arm_04 with DE of 6060h, and increments the state.
+; BA25h. The timer counts down and text_box_open runs with DE of 0F10h. At 0, e220_z returning Z sets field_16, runs arm_04 with DE of 6060h, and increments the state.
 blit_f10:
 	ld a,(ix+actor.timer)
 	and a
@@ -8527,7 +8527,7 @@ blit_f10:
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00f10h
-	jp arm_blit
+	jp text_box_open
 e220_f:
 	call e220_z
 	ret nz
@@ -8535,16 +8535,16 @@ e220_f:
 	ld de,06060h
 	call arm_04
 	jr st_upb
-; BA45h. tick_04 runs. E270h set returns. Otherwise arm_blit runs with D of 13h and E of 10h, and the state increments.
+; BA45h. tick_04 runs. pop_box set returns. Otherwise text_box_open runs with D of 13h and E of 10h, and the state increments.
 box_e:
 	call tick_04
-	ld a,(0e270h)
+	ld a,(pop_box)
 	and a
 	ret nz
 	ld d,013h
 blit_e:
 	ld e,010h
-	call arm_blit
+	call text_box_open
 ; BA54h. The state increments.
 st_upb:
 	inc (ix+actor.state)
@@ -8773,10 +8773,10 @@ copy_60:
 	ld de,06060h
 	call span_04
 	jp st_upb
-; BBD9h. tick_04 runs. E270h set returns. Otherwise the sprites are rebuilt, grey_fox_on becomes 2, and the state increments.
+; BBD9h. tick_04 runs. pop_box set returns. Otherwise the sprites are rebuilt, grey_fox_on becomes 2, and the state increments.
 sat_d8:
 	call tick_04
-	ld a,(0e270h)
+	ld a,(pop_box)
 	and a
 	ret nz
 	call stub_a0
@@ -8816,17 +8816,17 @@ sat_d8:
 	ld de,02020h
 	xor a
 	ld b,a
-	call arm260_04
+	call portrait_arm_04
 	ld de,08020h
 	ld a,008h
 	ld b,001h
-	call arm260_04
+	call portrait_arm_04
 	ld de,01070h
 	call blit_kind2
 	jp st_upb
-; BC4Ah. tick260_04 runs. e220_q returning Z turns the screen off, fills CD00h, and copies the page back on.
+; BC4Ah. portraits_tick_04 runs. e220_q returning Z turns the screen off, fills CD00h, and copies the page back on.
 page_cd:
-	call tick260_04
+	call portraits_tick_04
 	call e220_q
 	ret nz
 	call screen_off
@@ -8845,9 +8845,9 @@ page_cd:
 	inc a
 	ld (step_frame),a
 	call snake_colors_ab
-	call clr260_04
+	call portrait_clear_04
 	ld a,001h
-	call clr260_04
+	call portrait_clear_04
 	call colors_id_04
 	call clear_c0_page
 	ld de,06060h
@@ -8871,10 +8871,10 @@ row_a:
 	ld hl,sprite_color+0130h
 	ld bc,00800h
 	jp line_y
-; BCB5h. tick_04 runs. E270h set returns. Otherwise the player is placed at 68h,70h facing 3, the actor pos_x becomes 50h, the timer becomes 10h, grey_fox_on becomes 1, and the sprites are cleared.
+; BCB5h. tick_04 runs. pop_box set returns. Otherwise the player is placed at 68h,70h facing 3, the actor pos_x becomes 50h, the timer becomes 10h, grey_fox_on becomes 1, and the sprites are cleared.
 ply_68:
 	call tick_04
-	ld a,(0e270h)
+	ld a,(pop_box)
 	and a
 	ret nz
 	ld a,068h
@@ -8975,7 +8975,7 @@ tmr_09:
 	ld (ix+actor.timer),009h
 	ld (ix+actor.field_0f),000h
 	jr st_bdf
-; BDBAh. The timer counts down. Every eighth tick steps the frame by 2. At 0, arm_blit runs with DE of 1460h and the state increments.
+; BDBAh. The timer counts down. Every eighth tick steps the frame by 2. At 0, text_box_open runs with DE of 1460h and the state increments.
 fr_step:
 	dec (ix+actor.timer)
 	jr z,d_14
@@ -8990,12 +8990,12 @@ fr_step:
 ; BDD0h. D is 14h. Falls into the blit with E of 60h.
 d_14:
 	ld d,014h
-; BDD2h. E is 60h. arm_blit runs and the state increments.
+; BDD2h. E is 60h. text_box_open runs and the state increments.
 blit_60:
 	ld e,060h
-; BDD4h. arm_blit runs and the state increments.
+; BDD4h. text_box_open runs and the state increments.
 blit_arm:
-	call arm_blit
+	call text_box_open
 	jr st_bdf
 ; BDD9h. text_step_04 returning Z calls text_box_close, sets handler 17h, clears busy, sets the frame to 2, runs fr_3, stores 4 in dir, and increments the state.
 arm_17:
@@ -9037,7 +9037,7 @@ x_38b:
 	ld (walk_over),a
 	ld a,003h
 	jr set_dir
-; BE1Ch. step_ab runs, busy is set, and arm_blit runs with DE of 1560h.
+; BE1Ch. step_ab runs, busy is set, and text_box_open runs with DE of 1560h.
 blit_15b:
 	call step_ab
 	ld a,001h
@@ -9063,18 +9063,18 @@ go_81:
 	call stub_81
 	ld (ix+actor.timer),020h
 	jr st_bdf
-; BE4Fh. call_mark_tick_04 runs. The timer counts down. At 0, call_mark_stop_04 runs, E25Ah becomes 1, seq_pick runs with A of 2, and the state increments.
+; BE4Fh. call_mark_tick_04 runs. The timer counts down. At 0, call_mark_stop_04 runs, script_call becomes 1, seq_pick runs with A of 2, and the state increments.
 go_250:
 	call call_mark_tick_04
 	dec (ix+actor.timer)
 	ret nz
 	call call_mark_stop_04
 	ld a,001h
-	ld (0e25ah),a
+	ld (script_call),a
 	inc a
 	call seq_pick
 	jr st_bdf
-; BE64h. stub_84 runs and arm_blit runs with DE of 1660h.
+; BE64h. stub_84 runs and text_box_open runs with DE of 1660h.
 blit_16b:
 	call stub_84
 	ld d,016h
@@ -9259,7 +9259,7 @@ x_80b:
 	ld hl,stub_9d
 	call cmp_stub
 	jp st_bdf
-; BFD4h. arm_blit runs with DE of 1718h and the state increments.
+; BFD4h. text_box_open runs with DE of 1718h and the state increments.
 blit_17:
 	ld de,01718h
 	jp blit_arm

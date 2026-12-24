@@ -291,7 +291,7 @@ freq_idx:            equ 0xD79A
 ; 01h 40h 85h is 140.85. 01h 40h 15h is 140.15. map_d0 copies a saved
 ; contact here. step_90 adds or subtracts 1 as BCD. Left and right tune it.
 freq_frac:           equ 0xD790
-; 1 leaves the codec. rst_f2 stores it. wipe_68 clears it on entry.
+; 1 leaves the codec. radio_close stores it. radio_open clears it on entry.
 ; b04 returns while it is 0. Set, with E040h clear, clears seq_id.
 codec_leave:         equ 0xD7B4
 ; Countdown the codec steps reload. A script's FEh counter is stored here too.
@@ -567,15 +567,16 @@ scratch:             equ 0xD8E0  ; temporaries of whatever routine runs
 zone_map:            equ 0xD900  ; 16 by 16, the screen at each cell0, cell1 (load_zone_map). FFh is none, bit 7 another pager.
 cell_map:            equ 0xDD00  ; 24 by 24, the tiles of the screen
 marks:               equ 0xDF80  ; 8 slots of 8
-follower_c:          equ 0xDFD8  ; 8 bytes
+follower_c:          equ 0xDFD8  ; struct follower
 scene_id:            equ 0xE040  ; the story scene bank 09 runs, 0 for none
 scene_step:          equ 0xE041
+scene_talk_step:     equ 0xE042  ; scene_talk: 0 opens a text, 1 waits for it, 2 pauses before the next, 3 after the last, 4 done
 scene_wait:          equ 0xE043
 scene_line:          equ 0xE044  ; next text of the scene
 collapse_slots:      equ 0xE070  ; 2 slots of 8, the floor that falls in
 pos_log:             equ 0xE080  ; 16 records of pos_y, pos_x, dir, the newest first
-follower_a:          equ 0xE240  ; 8 bytes
-follower_b:          equ 0xE248  ; 8 bytes
+follower_a:          equ 0xE240  ; struct follower
+follower_b:          equ 0xE248  ; struct follower
 dbg_skip_opening:    equ 0xE257  ; debug menu keypad .
 dbg_show_pos:        equ 0xE25F  ; debug menu P
 unpack_buf:          equ 0xE900  ; scratch for unpacked pictures, palettes, and sprite colors
@@ -840,3 +841,37 @@ ray_steps:           equ 0xD8BD  ; how far the ray has come. ray_lim cuts it for
 elev_left:           equ 0xD8CE  ; Snake went through a door, so the elevator of the last screen is dropped
 elev_shaft_frame:    equ 0xD8D1  ; 0 to 5, the lines that run past the car
 pins_taken:          equ 0xD8D8  ; 8 bytes, a bit per pin that comes back in the next zone (set_taken). pin_flags are for good
+
+; The rest of the E200h page, in address order: the text box, scenes, the radio, the wipe.
+text_open:           equ 0xE220  ; 0 once the text box is done. Otherwise the pace: a letter every 1 (2), 4 (3), or 2 frames (4)
+text_state:          equ 0xE221  ; text_step: 0 writes, 1 waits for a key and goes on, 2 waits for a key before the next text, 3 closes after text_close_wait, 4 closes on a key
+text_letter_wait:    equ 0xE222
+text_pos:            equ 0xE223  ; word: how far into text_ptr
+text_ptr:            equ 0xE225  ; word
+text_y:              equ 0xE227  ; where the next letter goes
+text_x:              equ 0xE228
+text_top:            equ 0xE229  ; Y of the first line. The byte after it is the box's X
+text_lines:          equ 0xE22B
+text_close_wait:     equ 0xE22C
+text_skip:           equ 0xE22D  ; a trigger was pressed: the rest of the page is written at once
+thrown_dy:           equ 0xE250  ; word, scene 05h: the blast throws follower_a (natasha_fly). 80h is added each frame
+thrown_dx:           equ 0xE252  ; word
+scene_op_id:         equ 0xE254  ; op_id kept while snake_hide has him off the screen
+call_going:          equ 0xE255  ; 1 once the radio opens, 0 when an incoming call has ended, which closes the radio
+pan_looking:         equ 0xE256  ; dir the binoculars look to, 0 for Snake's own screen
+gas_gauge_due:       equ 0xE258  ; Running Man is beaten: alert_idle wipes the gas gauge
+script_call:         equ 0xE25A  ; a fight opened this call (seq_pick), so the radio closes when it is over
+scene_shot_y:        equ 0xE25B  ; scene 05h: the shot that comes down on follower_a
+burst_y:             equ 0xE25C  ; centre of burst_start's explosion
+burst_x:             equ 0xE25D
+sink_hit:            equ 0xE25E  ; sink_scan: 1 Snake stands in a sinking floor, 2 the mouse, 3 both
+portrait_slots:      equ 0xE260  ; 2 of 8 bytes: portrait_ids index plus 1, wipe (1 in, 2 out), Y, X
+pop_box:             equ 0xE270  ; the wipe that uncovers or clears the screen: 0 none, 1 pop_box_shrink, 2 pop_box_grow
+pop_box_y:           equ 0xE271  ; pop_box_grow: the corner and the side of the square
+pop_box_x:           equ 0xE272
+pop_box_size:        equ 0xE273
+pop_box_y_done:      equ 0xE274  ; bit 0 the top edge has reached the border, bit 1 the bottom
+pop_box_x_done:      equ 0xE275  ; the same for left and right
+pop_span_y:          equ 0xE271  ; pop_box_shrink: count, reload, and row from the top, then the same from the bottom
+pop_span_x:          equ 0xE277  ; the same for columns
+saved_map:           equ 0xE2C0  ; 240h bytes, cell_map as it was (save_map). draw_interior unpacks the car here

@@ -37,7 +37,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Pair `30`/`31` is `banks/bank_30_31.asm` at `8000h` (`MODULE bank_30_31`; `page_pair_30`): the `slots_8000` word table, the trigger lists `recs_XXXX` (`match_5`, `take_rec`), the roll tables `roll_XXXX` (`rec_roll`), the `scripts_be76` flag table `find_24` searches, the 188 dialogue texts `text_XXXX` plus seven `unrefd_XXXX` texts no table reaches, each decoded one line per control code (type byte, glyph tiles, `FEh` newline, `FDh`/`FCh` key waits, `FBh`/`FFh` end; mapped tiles are written with `text "..."` (`banks/font.inc`)).
 - The twelve words of `recs_84b1` from `AF42h` on point into pair `32`/`33` (`bank_32_33.text_XXXX`).
 - `unrefd_bebe` holds the 316 bytes after the flag table that no traced code reaches.
-- Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`MODULE bank_32_33`; `page_pair_32`): `slots_8000`, `slots_800c` (27 array words that bank 09 steps with `go_42` through `run_42`), `slots_8042`, the 3-byte-record arrays `list_XXXX`, the word tables `table_XXXX`, and the texts, decoded by class: box texts `text_XXXX` (the same grammar as pair `30`/`31`), the macro dictionary `word_XXXX` (`table_b3fa`), `list_blit` strings `str_XXXX` and `list_lmmm` lists `lmmm_XXXX`.
+- Pair `32`/`33` is `banks/bank_32_33.asm` at `8000h` (`MODULE bank_32_33`; `page_pair_32`): `slots_8000`, `slots_800c` (27 array words that bank 09 steps with `scene_talk_run` through `scene_talk`), `slots_8042`, the 3-byte-record arrays `list_XXXX`, the word tables `table_XXXX`, and the texts, decoded by class: box texts `text_XXXX` (the same grammar as pair `30`/`31`), the macro dictionary `word_XXXX` (`table_b3fa`), `list_blit` strings `str_XXXX` and `list_lmmm` lists `lmmm_XXXX`.
 - From `BE5Fh` the bytes are the same glyph lists as in bank `35h`, labelled `unrefd_XXXX` (and in pair `30`/`31` from `BEBEh`) since `text_put1` and `text_put2` read bank `35h`.
 
 - Named work RAM in that window: `pager_index`, `screen_id`, `player_state`, `op_id`, `pos_y`, `pos_x`, `pos_y_frac`, `pos_x_frac`, `dir`, `edge_id`, `idx0`, `idx1`, `lim0`, `lim1`, `moved`, `hold`, `crouch_phase`, `crouched`, `phase`, `aim_ang`, `vram_page`, `gfx_id`, `cell0`, `cell1`, `busy`, `stub_ptr`, `area_stub`, `area_music`, `anthem_phase`, `anthem_wait`, `anthem_run`, `anthem_done`, `anthem_hold`, `near_id`, `tick`, `tile_kind`, `seq_id`, `input`, `input_edge`, `func`, `func_edge`, `equipped_item`, `equipped_weapon`, `player_health`, `player_health_max`, `rank`, `freq_frac`, `codec_leave`, `codec_slots`, `codec_slot`, `codec_hit`, `codec_script`, `codec_rec`, `radio_on`, `row_lock`, `hamster_phase`, `hamster_out`, `hamster_wait`, `hamster_back`, `bag_slot`, `player_oxygen`, `player_oxygen_max` (see `banks/ram.inc`).
@@ -137,7 +137,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `swap_bc` exchanges `BC` bytes between `HL` and `DE`.
 - `lookup_de` returns the word at `DE + 2*A` in `DE`.
 - `flip_sat` switches the sprite tables between `F400h`/`F600h` and `F000h`/`F200h` and sets R#5.
-- `wipe_48_far` pages bank `09` and calls `0A588h`.
+- `follower_b_clear_far` pages bank `09` and calls `0A588h`.
 - `add_43_far` and `ply_box_far` are the two `pin.coord_l` bit 0 paths.
 - `call_roadblock_hit` pages bank `0A` and calls `0BED4h` and `0BC59h`.
 - `call_roadblock_hit_09` makes those same calls and returns through bank `09`.
@@ -159,7 +159,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `step_done` counts `gait_wait` (`CB15h`) down and reloads it from the table at `9888h`.
 - `scan_spans` walks span records and sets `player_state` to `0Bh` on a hit.
 - `apply_tile` classifies the tile at `pos_y`/`pos_x` and either slides or loads a handler.
-- `zone_scan` walks a 4-byte list and sets `player_state` to `13h` when `E25Eh` bit 0 is set.
+- `sink_step` walks a 4-byte list and sets `player_state` to `13h` when `sink_hit` (`E25Eh`) bit 0 is set.
 - `find_slot` scans the four slots for `59h` `5Ah` at `4010h`.
 - Boot copies `vdp_stat` to `C2A0h`, `irq_src` to `irq_ram`, and `map_4003` to `C340h`.
 - `dispatch_handler` selects one of 29 handlers from `player_state`.
@@ -179,13 +179,13 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `mark_save` copies the mark's `10h` square onto the other page.
 - `walk_marks` steps the eight marks at `DF80h`.
 - `push_log` stores the position at `E080h` and shifts that log down by 3.
-- `pat_follower_a` copies the `E240h` patterns through `unpack_08`.
-- `draw_follower_b` places the `E248h` pair.
-- `strip_follower_c` issues YMMM from the `DFD8h` record.
+- `pat_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
+- `draw_follower_b` places the `follower_b` (`E248h`) pair.
+- `strip_follower_c` issues YMMM from the `follower_c` (`DFD8h`) record.
 - `blit_pos` copies a column whose source Y depends on `pos_y`.
-- `pop_box_grow` grows the box at `E270h` by 4 and copies each open edge.
+- `pop_box_grow` grows the box at `pop_box` (`E270h`) by 4 and copies each open edge.
 - `pop_box_shrink` counts those edges down and wipes a strip when a count hits 0.
-- `portrait_arm` fills an 8-byte record at `E260h`.
+- `portrait_arm` fills an 8-byte record at `portrait_slots` (`E260h`).
 - `portraits_tick` steps both records.
 - `scan_dff0` walks `alert_list` and clears both pages when nothing matches.
 - `match_rec` compares `screen_id` when the record's high nibble is 0.
@@ -228,11 +228,11 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `low_hook` is the return when that byte is below 3.
 - `frame_cac0` toggles `CAC0h` on F1 and calls `show_4c`.
 - `text_box_close` stores 1 at `text_box_narrow` (`D8A8h`) and jumps to `text_box_restore`.
-- `arm_04` and `tick_04` run the `E270h` box and return through pair `04`.
+- `arm_04` and `tick_04` run the `pop_box` (`E270h`) box and return through pair `04`.
 - `text_box_close_as` stores `A` at `text_box_narrow` (`D8A8h`) and runs `text_box_restore`.
 - `text_box_close_08`, `box_0a`, and `tick_0a` then page a bank at `A000h`.
 - `pager_04` takes the new pager in `A`.
-- `arm260_04`, `tick260_04`, and `clr260_04` run the `E260h` records and return through banks 1–3 and pair `04`.
+- `portrait_arm_04`, `portraits_tick_04`, and `portrait_clear_04` run the `portrait_slots` (`E260h`) records and return through banks 1–3 and pair `04`.
 - `pin_04` calls `try_pin` and returns through banks 1–3 and pair `04`.
 - Six callers page pair `04` and return through bank `07`.
 - `go_8e_0e` and `go_8e_09` call `go_8e`, which loads `8Eh` and does not return.
@@ -246,7 +246,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `word_gfx` returns a word from `A6AFh`.
 - `scan_near` walks the eight records at `truck_doors` (`CBE0h`).
 - `walk_8000` walks the record list at `8000h`.
-- `text_step` selects one of five handlers from the byte after `E220h`.
+- `text_step` selects one of five handlers from the byte after `text_open` (`E220h`).
 - `upload_sat` sends the sprite tables to VRAM, the stubs from `stub_01` through `stub_6e` load `A` and jump to `C340h`, and `step_ce` walks the 18h actors at `CE00h`.
 - `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
 - `flip_move` negates one dpos word from the move bit, and `fill_pat` fills 10h bytes of a pattern at `DAA0h`.
@@ -266,8 +266,8 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
 - `mark_b` stores a `shots` (`CB80h`) kind when `DF80h` is clear, and `run_89` counts `CA8Ah` down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
-- `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `DFDEh`.
-- `g6_c` clears `DFD9h` while `DFDDh` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `D7A0h` scan hits.
+- `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
+- `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `D7A0h` scan hits.
 - `scan_a0` searches `D7A0h` for `D790h`, and `grid_85` draws the rows for `DC85h` and `DC8Dh`.
 - `copy_14` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `DF80h`.
 - `scene_tick` is mode 7: it counts `D705h` up and dispatches `D701h` through `jt_955f` (31 entries, index base 0).
@@ -346,6 +346,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 800 direct operands and 725 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh` and `D8xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are the scene bytes at `D700h`-`D71Fh`, `E2xxh`, `DFxxh`, and `E1xxh`.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 600 direct operands and 675 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D8xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are the scene bytes at `D700h`-`D71Fh`, `DFxxh`, and `E1xxh`.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

@@ -8,7 +8,7 @@ are, what would select them, and what was checked.
 ## speaker_cop and speaker_soldier
 
 `speaker_cop` (`D6h`) and `speaker_soldier` (`DDh`) are slots 12 and 19 of
-`table_b3fa` (`B3FAh`, pair 32/33). `step_e22` turns a script byte of
+`table_b3fa` (`B3FAh`, pair 32/33). `text_letter` turns a script byte of
 `76h`–`7Fh` into dictionary index 0–9, and `D4h`–`DFh` into index 10–21.
 `blit_speaker` (`6723h`) then prints the word that slot points at.
 `word_b461` is `COP`. `word_b483` is `へいし`. The table's last slot,
@@ -129,7 +129,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `T` | `key_t_freeze` | `climate_freeze` |
 | `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
 | `^` (`=` on an international keyboard) | `key_caret` | clears `D700h`-`D71Fh` and sets `ending_on` (`CAAFh`) |
-| keypad `.` | `key_kp_dot` | `E257h` = 1: `end_48` skips `span_seq` |
+| keypad `.` | `key_kp_dot` | `dbg_skip_opening` (`E257h`) = 1: `end_48` skips `span_seq` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
 | `0`-`9`, `A`-`J` | `warp_key_go` | go to pager `00h`-`13h` |
 | keypad `2` `4` `6` `8` | `debug_warp` | step to the neighbouring cell |
@@ -139,7 +139,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `STOP`, `HOME` | `cursor_step` | a cursor moved by the arrows, with its Y and X |
 
 The live game still reads three of the flags: `CA3Ch` (`near_hold`,
-`boss_dot`), `ending_on` (`page_seq` and others), and `E257h` (`end_48`). `clear_ca40`
+`boss_dot`), `ending_on` (`page_seq` and others), and `dbg_skip_opening` (`end_48`). `clear_ca40`
 starts at `CA40h`, so `CA3Ch`-`CA3Fh` are outside the area a new game clears.
 
 A warp puts Snake at cell (1,7), (1,5) for pager `07h`, or (1,6) for `0Fh`,
@@ -215,6 +215,17 @@ runs beside them.
   reads the word.
 
 `box_input` also tests `pickup_box_more` for 2, and only 0 and 1 are stored.
+
+## Two sprite orders for two followers
+
+`sprites_order_unused_a` and `sprites_order_unused_b` (bank `0B`) are two of the orders in which the
+sprite tables of Snake and his followers are uploaded. Their only branches are in
+`sprites_two_followers`, when Snake is above `follower_a`. The two tests there compare
+`follower_a`'s and Snake's `pos_y` with the first byte of `follower_b`, which is its `state` (1 to
+3). That is below any `pos_y` on the screen, so `lay_9b` is always taken. The other half of the
+routine reads `follower_b`'s `pos_y`, the byte at `E24Bh`, and these tests were probably meant to
+as well. In a trace with Snake at 80h and `follower_a` at A0h or B0h, only `lay_9b` ran, with
+`follower_b` at 60h, A0h, and B0h.
 
 ## break_handler
 

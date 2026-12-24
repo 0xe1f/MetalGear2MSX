@@ -1107,7 +1107,7 @@ flag_2b:
 	ld hl,story_flags+(story_has_spray>>3)
 	set 7-(story_has_spray&7),(hl)
 	jr flag_clr_df4
-; A6A4h. Stores 1 at E1F8h, 0 at E1F9h, 4 at E1FAh and 0 at E1FBh. Stores E and D at E1FCh and E1FDh and E0h at E1FEh and E1FFh. Stores E and D at E25Ch and E25Dh.
+; A6A4h. Stores 1 at E1F8h, 0 at E1F9h, 4 at E1FAh and 0 at E1FBh. Stores E and D at E1FCh and E1FDh and E0h at E1FEh and E1FFh. Stores E and D at burst_y and burst_x.
 burst_start:
 	xor a
 	ld hl,0e1f8h
@@ -1126,7 +1126,7 @@ burst_start:
 	ld (hl),0e0h
 	inc l
 	ld (hl),0e0h
-	ld hl,0e25ch
+	ld hl,burst_y
 	ld (hl),e
 	inc l
 	ld (hl),d
@@ -1135,7 +1135,7 @@ burst_start:
 burst_run:
 	call burst_step
 	jp burst_draw
-; A6C8h. Returns when E1F8h is 0. Counts E1FAh down and reloads 4. Each reload adds 1 to E1F9h. At 2 it fills E1FEh from burst_offsets_b. At 4 it clears E1F9h, adds 1 to E1FBh, ends at 6 and otherwise fills E1FCh from burst_offsets_a. Each point is E25Ch and E25Dh plus the offset word picked by E1FBh; at 5 it is E0h.
+; A6C8h. Returns when E1F8h is 0. Counts E1FAh down and reloads 4. Each reload adds 1 to E1F9h. At 2 it fills E1FEh from burst_offsets_b. At 4 it clears E1F9h, adds 1 to E1FBh, ends at 6 and otherwise fills E1FCh from burst_offsets_a. Each point is burst_y and burst_x plus the offset word picked by E1FBh; at 5 it is E0h.
 burst_step:
 	ld a,(0e1f8h)
 	or a
@@ -1172,11 +1172,11 @@ burst_point_store:
 	cp 005h
 	jr z,burst_hide
 	call lookup_word
-	ld a,(0e25ch)
+	ld a,(burst_y)
 	add a,l
 	ld (de),a
 	inc de
-	ld a,(0e25dh)
+	ld a,(burst_x)
 	add a,h
 	ld (de),a
 	ret
@@ -1186,7 +1186,7 @@ burst_hide:
 	inc de
 	ld (de),a
 	ret
-; A71Ah. Five (Y, X) offset words added to the burst point E25Ch/E25Dh for E1FCh/E1FDh by E1FBh.
+; A71Ah. Five (Y, X) offset words added to the burst point burst_y/burst_x for E1FCh/E1FDh by E1FBh.
 burst_offsets_a:
 	defw 00000h,01008h,0f018h,0f810h,01008h
 ; A724h. Five (Y, X) offset words for E1FEh/E1FFh.
@@ -1717,14 +1717,14 @@ scroll_00_start:
 	call box_0a
 	call stub_a1
 	jr scroll_next
-; AADBh. Step 1. Calls tick_0a and returns while E270h is set. Then calls arm_blit with DE 0D10h and goes to the next step.
+; AADBh. Step 1. Calls tick_0a and returns while pop_box is set. Then calls text_box_open with DE 0D10h and goes to the next step.
 scroll_01_wait:
 	call tick_0a
-	ld a,(0e270h)
+	ld a,(pop_box)
 	and a
 	ret nz
 	ld de,00d10h
-	call arm_blit
+	call text_box_open
 	jr scroll_next
 ; AAEBh. Step 2. Calls run_0a and returns while that is NZ. Then calls text_box_close_0a, clears b3_arrival and falls into clear_busy.
 scroll_02_end:
@@ -1759,7 +1759,7 @@ scroll_03_enter:
 scroll_next:
 	inc (ix+001h)
 	ret
-; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and arm_blit with DE 0EC0h and goes to the next step.
+; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and text_box_open with DE 0EC0h and goes to the next step.
 scroll_04_run:
 	dec (ix+00eh)
 	jr z,scroll_04_end
@@ -1782,7 +1782,7 @@ scroll_04_run:
 scroll_04_end:
 	call stub_a1
 	ld de,00ec0h
-	call arm_blit
+	call text_box_open
 	jr scroll_next
 ; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls stub_97 when bit 0 of the frame is set in step 4 and stub_65 otherwise, then draws 38h rows from scroll_src with hmmm.
 scroll_anim:
@@ -3620,7 +3620,7 @@ item_index_add:
 	call add_hl_a
 	ld a,(hl)
 	ret
-; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at shots, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to draw_log_0a.
+; B897h. A is the chosen id. A nonzero id plays sfx_select. Then it redraws with redraw_0a, clears the actors at shots, menu_block and menu_open, clears hold, and sets menu_done, beam_timer and sonar_save to 1. beam_timer of 1 makes the next beam tick change pattern. sonar_save asks the next sonar tick to copy the background again. equipped_item 2 jumps to draw_followers_0a.
 menu_close:
 	or a
 	call nz,sfx_select
@@ -3636,7 +3636,7 @@ menu_close:
 	ld (sonar_save),a
 	ld a,(equipped_item)
 	cp equip_binoculars
-	jp z,draw_log_0a
+	jp z,draw_followers_0a
 	ret
 ; B8BEh. Draws the rectangle HL, DE in color C on vram_page.
 rect_page:

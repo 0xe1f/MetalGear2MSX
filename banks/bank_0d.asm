@@ -3369,10 +3369,10 @@ ssub_advance:
 	ld hl,0d702h
 	inc (hl)
 	ret
-; 993Bh. Calls 6585h. While E220h is non-zero it returns. Then it sets D703h to C0h and adds 1 to D702h.
+; 993Bh. Calls 6585h. While text_open is non-zero it returns. Then it sets D703h to C0h and adds 1 to D702h.
 ssub_wait:
 	call text_step_0d
-	ld a,(0e220h)
+	ld a,(text_open)
 	or a
 	ret nz
 	ld hl,0d703h

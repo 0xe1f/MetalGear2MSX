@@ -1285,7 +1285,7 @@ add_de_a_3f:
 	ret nc
 	inc d
 	ret
-; B94Dh. Keypad . stores 1 at E257h. end_48 in bank 0B then skips span_seq and starts bgm_zanzibar.
+; B94Dh. Keypad . stores 1 at dbg_skip_opening. end_48 in bank 0B then skips span_seq and starts bgm_zanzibar.
 key_kp_dot:
 	ld a,00ah
 	call SNSMAT
@@ -1493,7 +1493,7 @@ debug_sprites_out:
 	call sprites_out
 	scf
 	ret
-; BAD0h. Once P has set E25Fh, print pos_y and pos_x every frame.
+; BAD0h. Once P has set dbg_show_pos, print pos_y and pos_x every frame.
 show_pos_step:
 	ld a,(dbg_show_pos)
 	or a
@@ -1502,7 +1502,7 @@ show_pos_step:
 	ld hl,pos_y
 	ld de,pos_x
 	jp print_pair
-; BAE2h. P stores 1 at E25Fh.
+; BAE2h. P stores 1 at dbg_show_pos.
 key_p:
 	ld a,004h
 	call SNSMAT

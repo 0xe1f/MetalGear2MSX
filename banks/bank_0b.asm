@@ -140,7 +140,7 @@ tick_22:
 	jp nz,tick_call_0b
 	call inc_48
 	jp stop_call_0b
-; A0EDh. E257h set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets gait_wait to 2, and clears those three. The zone 00 opening took the span_seq path.
+; A0EDh. dbg_skip_opening set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls span_seq, sets gait_wait to 2, and clears those three. The zone 00 opening took the span_seq path.
 end_48:
 	ld a,(dbg_skip_opening)
 	or a
@@ -2897,7 +2897,7 @@ c_0a04:
 c_0a04_clear:
 	or a
 	ret
-; B494h. Walks the boss_progress and D680h bytes. E040h or busy returns. Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when the class matches. State 1 clears the slot and opens the cell.
+; B494h. Walks the boss_progress and D680h bytes. scene_id or busy returns. Kind bit 7 counts byte 6 down and advances the state. Otherwise trigger B does, when the class matches. State 1 clears the slot and opens the cell.
 scan_cc:
 	ld a,(boss_progress+1)
 	inc a
@@ -3167,14 +3167,14 @@ go_a0:
 	ld a,(follow_mode)
 	dec a
 	call dispatch_a
-	defw a0_0
-	defw a0_1
-	defw a0_1
-	defw a0_3
-; B68Ch. Compares pos_y with E243h and sets B. follower_flip bit 0 picks the copy.
-a0_0:
+	defw sprites_one_follower
+	defw sprites_two_followers
+	defw sprites_two_followers
+	defw sprites_follower_c
+; B68Ch. Compares pos_y with follower_a+follower.pos_y and sets B. follower_flip bit 0 picks the copy.
+sprites_one_follower:
 	ld b,000h
-	ld hl,0e243h
+	ld hl,follower_a+follower.pos_y
 	ld a,(pos_y)
 	cp (hl)
 	jr nc,a0_0_skip
@@ -3187,42 +3187,45 @@ a0_0_skip:
 	jr c,a0_0_skip2
 	ld a,b
 	or a
-	jr z,a0_3_skip3
+	jr z,sprites_snake_below
 	jp lay_9b
 a0_0_skip2:
 	ld a,b
 	or a
 	jp z,lay_d5
 	jp lay_07
-; B6B0h. Compares pos_y with E243h, E248h, and E24Bh and picks the copy.
-a0_1:
+; B6B0h. Orders the sprites of Snake and two followers by pos_y. With Snake above
+; follower_a the two tests read follower_b's state (1-3) where the other branch
+; reads its pos_y. A state is below any pos_y on the screen, so that side always takes
+; lay_9b and neither sprites_order_unused_a nor sprites_order_unused_b.
+sprites_two_followers:
 	ld a,(pos_y)
-	ld hl,0e243h
+	ld hl,follower_a+follower.pos_y
 	cp (hl)
 	jr nc,a0_1_skip
 	ld a,(follower_b)
 	cp (hl)
-	jr nc,a0_3_skip
+	jr nc,sprites_order_unused_a
 	ld hl,pos_y
 	cp (hl)
-	jr nc,a0_3_skip2
+	jr nc,sprites_order_unused_b
 	jp lay_9b
 a0_1_skip:
-	ld hl,0e24bh
+	ld hl,follower_b+follower.pos_y
 	cp (hl)
 	jp c,lay_47
-	ld a,(0e243h)
+	ld a,(follower_a+follower.pos_y)
 	cp (hl)
 	jp c,upload_sprites
-	jr a0_3_skip3
-; B6D8h. pos_y below DFDB jumps to lay_9b. Otherwise jumps to upload_sprites.
-a0_3:
-	ld hl,0dfdbh
+	jr sprites_snake_below
+; B6D8h. pos_y below follower_c+follower.pos_y jumps to lay_9b. Otherwise jumps to upload_sprites.
+sprites_follower_c:
+	ld hl,follower_c+follower.pos_y
 	ld a,(pos_y)
 	cp (hl)
 	jp c,lay_9b
 	jp upload_sprites
-a0_3_skip:
+sprites_order_unused_a:
 	ld de,00080h
 	ld bc,00480h
 	ld hl,sprite_color
@@ -3231,7 +3234,7 @@ a0_3_skip:
 	ld bc,00420h
 	ld hl,sprite_attr
 	jp rows_at
-a0_3_skip2:
+sprites_order_unused_b:
 	ld de,00040h
 	ld bc,00840h
 	ld hl,sprite_color
@@ -3240,7 +3243,7 @@ a0_3_skip2:
 	ld bc,00810h
 	ld hl,sprite_attr
 	jp rows_at
-a0_3_skip3:
+sprites_snake_below:
 	ld de,00200h
 	ld hl,sprite_color
 	call de_sat

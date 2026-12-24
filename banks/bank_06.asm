@@ -141,25 +141,25 @@ init_play:
 	ld (opening_on),a
 	ld (opening_colors),a
 	ret
-; A0F9h. Copies 14h rows of 0Eh bytes from E2C0h to DD4Dh, then fills 48h bytes at DEF8h with 45h.
-copy_e2:
-	ld hl,0e2c0h
+; A0F9h. Copies 14h rows of 0Eh bytes from saved_map to DD4Dh, then fills 48h bytes at DEF8h with 45h.
+car_to_map:
+	ld hl,saved_map
 	ld de,0dd4dh
 	ld bc,0140eh
-copy_e2_row:
+car_to_map_row:
 	push bc
 	ld b,c
-copy_e2_col:
+car_to_map_col:
 	ld a,(hl)
 	ld (de),a
 	inc hl
 	inc de
-	djnz copy_e2_col
+	djnz car_to_map_col
 	ld a,018h
 	sub c
 	call add_de_a
 	pop bc
-	djnz copy_e2_row
+	djnz car_to_map_row
 	ld hl,0def8h
 	ld bc,0047h
 	ld a,045h
@@ -849,7 +849,7 @@ nib_rot_bits:
 	ld a,(natasha_face)
 	dec a
 	ret
-; A598h. follow_mode of 0 returns. One less selects the E240h, E248h, or DFD8h record.
+; A598h. follow_mode of 0 returns. One less selects the follower_a, follower_b, or follower_c record.
 place_followers:
 	ld a,(follow_mode)
 	or a
@@ -857,16 +857,16 @@ place_followers:
 	dec a
 	call dispatch_a
 	defw place_follower_a, place_follower_ab, place_follower_ab, place_follower_c
-; A5A9h. Fills the record at HL from the position and dir. The first use is E240h.
+; A5A9h. Fills the record at HL from the position and dir. The first use is follower_a.
 place_follower_a:
 	ld hl,follower_a
 	jr rec_dfd_skip
-; A5AEh. Fills E240h, then fills the E248h record from the position.
+; A5AEh. Fills follower_a, then fills the follower_b record from the position.
 place_follower_ab:
 	call place_follower_a
 	ld hl,follower_b
 	jr rec_dfd_skip
-; A5B6h. Fills the DFD8h record from the position.
+; A5B6h. Fills the follower_c record from the position.
 place_follower_c:
 	ld hl,follower_c
 rec_dfd_skip:
@@ -1570,7 +1570,7 @@ can_go_skip2:
 	ld a,(cutscene_on)
 	or a
 	ret nz
-	ld a,(0e256h)
+	ld a,(pan_looking)
 	or a
 	ret nz
 	ld a,(paused)
