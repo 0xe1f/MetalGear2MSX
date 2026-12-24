@@ -2522,8 +2522,8 @@ sonar_backup_size:
 	ld d,h
 	ld e,l
 	jp hmmm_to_other
-; B558h. One frame of the sonar. A room, a hotspot, or the B2 lift at
-; DFE8h returns. sonar_on clear returns. sonar_save set recopies the
+; B558h. One frame of the sonar. A room, a hotspot, or the B2 refuse bar at
+; pusher_on returns. sonar_on clear returns. sonar_save set recopies the
 ; background. Binoculars leave the square where it is. A catch counts
 ; sonar_delay down and then raises the alarm.
 sonar_tick:
@@ -2533,7 +2533,7 @@ sonar_tick:
 	ld a,(near_id)
 	or a
 	ret nz
-	ld a,(0dfe8h)
+	ld a,(pusher_on)
 	or a
 	ret nz
 	ld a,(sonar_on)

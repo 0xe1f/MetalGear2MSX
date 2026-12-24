@@ -3500,7 +3500,7 @@ rebuild_go:
 	call tile_shift_load
 	call open_map
 	xor a
-	ld (0dff8h),a
+	ld (gas_cloud_on),a
 	call page_123
 	call flip_a20
 	call clear_shots
@@ -3528,7 +3528,7 @@ rebuild_go:
 	call bank_08.page_flip_check
 	call page_123
 	call flip_page
-	call scan_dff0
+	call gas_room_scan
 	call scan_a_far
 	call sprites_on
 	call redraw_12
@@ -3540,7 +3540,7 @@ rebuild_go:
 	call bank_04_05.metal_gear_draw
 	call after_123_a000_0a
 	call bank_0a.room_init
-	call bank_0a.variant_select
+	call bank_0a.wind_select
 	call bank_0a.collapse_init
 	call page_123
 	call tick_followers
@@ -3559,7 +3559,7 @@ rebuild_go:
 	call after_123_a000_0f
 	call bank_0f.pager7_gate
 	call page_123
-	call arm_a8_far
+	call pusher_init_far
 	call save_pos
 	ld a,(phase)
 	and a
@@ -3846,7 +3846,7 @@ rebuild_gfx_go:
 	call draw_screen
 	call step_d500
 	xor a
-	ld (0dff8h),a
+	ld (gas_cloud_on),a
 	call flip_a20
 	call clear_shots
 	call sprites_off
@@ -3860,13 +3860,13 @@ rebuild_gfx_go:
 	call page_123
 	call flip_page
 	call phase_strip
-	call scan_dff0
+	call gas_room_scan
 	call scan_a_far
 	call sprites_on
 	call tick_followers
 	call page_a000_0a
 	call bank_0a.room_init
-	call bank_0a.variant_select
+	call bank_0a.wind_select
 	call bank_0a.area_flags
 	call after_123_a000_0b
 	call bank_0b.take_cc

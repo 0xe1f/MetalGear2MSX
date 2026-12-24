@@ -177,7 +177,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `bit_mask` addresses one bit in `story_flags` (`D7D0h`, ids in `banks/story.inc`), `pin_flags` (`D7F0h`), or `pins_taken` (`D8D8h`).
 - `near_mark` hits when both cells are within 1 of the mark.
 - `mark_save` copies the mark's `10h` square onto the other page.
-- `walk_marks` steps the eight marks at `DF80h`.
+- `walk_marks` steps the eight marks at `marks` (`DF80h`).
 - `push_log` stores the position at `E080h` and shifts that log down by 3.
 - `pat_follower_a` copies the `follower_a` (`E240h`) patterns through `unpack_08`.
 - `draw_follower_b` places the `follower_b` (`E248h`) pair.
@@ -187,10 +187,10 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `pop_box_shrink` counts those edges down and wipes a strip when a count hits 0.
 - `portrait_arm` fills an 8-byte record at `portrait_slots` (`E260h`).
 - `portraits_tick` steps both records.
-- `scan_dff0` walks `alert_list` and clears both pages when nothing matches.
-- `match_rec` compares `screen_id` when the record's high nibble is 0.
-- `take_alert` stores the record's low nibble and arms the alert.
-- `tick_alert` clears the pages or restarts it from `gfx_id`.
+- `gas_room_scan` walks `gas_rooms` and clears both pages when nothing matches.
+- `gas_room_match` compares `screen_id` when the record's high nibble is 0.
+- `gas_room_take` stores the record's low nibble and arms the alert.
+- `gas_room_tick` clears the pages or restarts it from `gfx_id`.
 - `walk_pins` steps the four pins at `pins` (`D7C0h`).
 - `id_14`, `id_17`, and `id_1a` clear a 0Ch-byte block and may change `equipped_item`.
 - `bcd_at` adds a BCD byte to a 4-byte slot at `D600h`.
@@ -264,12 +264,12 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `open_0c` draws the save menu in bank `0C`, and `clr_70` clears the grid rows at VRAM `7000h`.
 - `col_d8` walks the grid cells in bank `0C`, and `flip_2` is the last routine before the records at `7FD4h`.
 - `step_48` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
-- `mark_b` stores a `shots` (`CB80h`) kind when `DF80h` is clear, and `run_89` counts `CA8Ah` down while `busy` is clear.
+- `mark_b` stores a `shots` (`CB80h`) kind when `marks` (`DF80h`) is clear, and `run_89` counts `CA8Ah` down while `busy` is clear.
 - `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `hold_8` stores 4 at `op_id`.
 - `save_10` copies the 10h square at (68h, 37h), and `g6_b` stores 3 at `follower_c`'s `dir`.
 - `g6_c` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `clr_9c` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `grid_85` draws the rows for `DC85h` and `DC8Dh`.
-- `copy_14` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `DF80h`.
+- `copy_14` copies the 1 by 4 grid, and `scan_df` walks the eight marks at `marks` (`DF80h`).
 - `ending_tick` is mode 7, the ending. Its 31 steps are in `docs/game-notes.md` under "The ending".
 - The fade engine at `9371h`–`9506h` keeps a 31h-byte palette at `E900h` (16 records of index, `R<<4|B`, `G`, then `FFh`).
 - `CADAh` is the mode (1 `fade_out_begin`/`fade_out_step` to black, 2 `fade_in_begin`/`fade_in_step` up to the palette at `DE`, 3 `fade_white_begin`/`fade_white_step` to 7,7,7), `CADBh` is the delay counter, and the `fade_*_done` routines clear `CADAh`.
@@ -336,6 +336,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 484 direct operands and 541 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D7xxh`, `D8xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are `DFxxh` and `E1xxh`.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 410 direct operands and 500 pointer loads. The `CAxxh`, `CBxxh`, `D4xxh`, `D7xxh`, `D8xxh`, `DFxxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The next names worth finding are `E1xxh`, then `E0xxh`.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

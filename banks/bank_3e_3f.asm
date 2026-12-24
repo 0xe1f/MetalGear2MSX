@@ -2069,7 +2069,7 @@ read_status_3f:
 	pop bc
 	ei
 	ret
-; BDFFh. Z fills every weapon and equipment record from full_loadout and sets pic_variant, so the HUD is redrawn.
+; BDFFh. Z fills every weapon and equipment record from full_loadout and sets wind_dir, so the HUD is redrawn.
 key_z_loadout:
 	ld a,005h
 	call SNSMAT
@@ -2078,7 +2078,7 @@ key_z_loadout:
 	ret z
 	call give_loadout
 	ld a,001h
-	ld (pic_variant),a
+	ld (wind_dir),a
 	ret
 ; BE11h. Copy full_loadout over the records at D600h.
 give_loadout:

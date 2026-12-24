@@ -1,5 +1,5 @@
 ; Banks 28h and 29h at 8000h and A000h. page_pair_28 maps them. gfx20_map selects them for pager_index 03h, 04h, and 0Bh to 10h.
-; Besides the draw_slots data, bank 29h holds the VRAM streams unpack_bba0, unpack_61, hdr_ba0f, unpack_fe00, and unpack_fa00 read, and the tile list draws_e0 draws.
+; Besides the draw_slots data, bank 29h holds the VRAM streams unpack_bba0, gas_plume_load, hdr_ba0f, unpack_fe00, and unpack_fa00 read, and the tile list draws_e0 draws.
 
 ; 8000h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_8000:
@@ -2738,7 +2738,7 @@ stream_bba0:
 	defb 085h			; copy 5
 	defb 080h,0c0h,0c0h,080h,000h
 	defb 000h
-; BC04h. Four words: the stream headers unpack_61 picks with pic_variant - 1.
+; BC04h. Four words: the stream headers gas_plume_load picks with wind_dir - 1.
 stream_table_bc04:
 	defw stream_bc0c,stream_bc23,stream_bc3a,stream_bc54
 ; BC0Ch. VRAM stream for unpack_vram[_hdr]: a control byte of 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).

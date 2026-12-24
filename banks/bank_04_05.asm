@@ -3597,23 +3597,26 @@ s02_nx:
 	ret
 ; 96FFh. Four cell searches, index in C.
 dir_tab:
-	defw seek_dd
-	defw seek_28
-	defw seek_col
-	defw seek_17
-; 9707h. 18h bytes are copied from DD00h to DF40h. Pager 1 may fill DF48h. DE is 1200h and A is 2. Falls into the cell search.
-seek_dd:
+	defw edge_seek_top
+	defw edge_seek_bottom
+	defw edge_seek_left
+	defw edge_seek_right
+; 9707h. A guard comes in from the top: the first row of cell_map. Falls into the
+; search.
+edge_seek_top:
 	ld hl,cell_map
-	ld de,0df40h
+	ld de,edge_row
 	ld bc,00018h
 	ldir
-	call fill_df48
+	call edge_row_block
 	ld de,01200h
 	ld a,002h
-; 971Ah. A is stored at entry_dir. Rows of the copy at DF40h are counted against lim0 or lim1. Fewer than 2 open cells returns carry. rand_byte picks a column below 17h, and the first open cell becomes a pixel coordinate. D clear uses D, and any other D uses E. C is cleared and the spawn runs.
-seek_cell:
+; 971Ah. Looks along edge_row for a place to come in: two open tiles side by side, from
+; a random start. A is the side (entry_dir). DE gives the fixed coordinate, and the
+; place found gives the other. Carry when there is none.
+edge_seek_cell:
 	ld (entry_dir),a
-	ld hl,0df40h
+	ld hl,edge_row
 	ld bc,01800h
 row_sc:
 	ld a,(hl)
@@ -3640,7 +3643,7 @@ row_c:
 	xor a
 pick_c:
 	ld c,a
-	ld hl,0df40h
+	ld hl,edge_row
 	call add_hl_a
 	ld b,017h
 scan_c:
@@ -3656,7 +3659,7 @@ scan_nx:
 	ld a,c
 	cp 017h
 	jr c,scan_w
-	ld hl,0df40h
+	ld hl,edge_row
 	ld c,000h
 scan_w:
 	djnz scan_c
@@ -3715,8 +3718,9 @@ empty_ok:
 	call pat_08
 	or a
 	ret
-; 97ADh. Pager 1, cell1 of 5, and cell0 in 2..4 fill 0Ch bytes at DF48h with 81h.
-fill_df48:
+; 97ADh. On Zanzibar 1F, cell1 5 and cell0 2 to 4, closes 0Ch tiles of the row, so that
+; nobody comes in there.
+edge_row_block:
 	ld a,(pager_index)
 	dec a
 	ret nz
@@ -3727,30 +3731,30 @@ fill_df48:
 	sub 002h
 	cp 003h
 	ret nc
-	ld hl,0df48h
+	ld hl,edge_row+8
 	ld bc,0000bh
 	ld a,081h
 	jp fill_with
-; 97CBh. 18h bytes are copied from DF28h to DF40h. DE is C000h and A is 1.
-seek_28:
-	ld hl,0df28h
-	ld de,0df40h
+; 97CBh. From the bottom: the last row of cell_map.
+edge_seek_bottom:
+	ld hl,cell_map+017h*018h
+	ld de,edge_row
 	ld bc,00018h
 	ldir
-	call fill_df48
+	call edge_row_block
 	ld de,0c000h
 	ld a,001h
-	jp seek_cell
-; 97E1h. One byte from each row at DD00h is copied to DF40h. DE is 0008h and A is 4.
-seek_col:
+	jp edge_seek_cell
+; 97E1h. From the left: the first column.
+edge_seek_left:
 	ld hl,cell_map
-	call col_stride
+	call edge_row_from_column
 	ld de,00008h
 	ld a,004h
-	jp seek_cell
-; 97EFh. B is 18h. Each byte at HL is stored at DF40h, and HL steps by 18h.
-col_stride:
-	ld de,0df40h
+	jp edge_seek_cell
+; 97EFh. Copies a column of cell_map at HL to edge_row.
+edge_row_from_column:
+	ld de,edge_row
 	ld b,018h
 col_byte:
 	ld a,(hl)
@@ -3760,13 +3764,13 @@ col_byte:
 	call add_hl_a
 	djnz col_byte
 	ret
-; 97FFh. The column copy starts at DD17h. DE is 00B8h and A is 3.
-seek_17:
-	ld hl,0dd17h
-	call col_stride
+; 97FFh. From the right: the last column.
+edge_seek_right:
+	ld hl,cell_map+017h
+	call edge_row_from_column
 	ld de,000b8h
 	ld a,003h
-	jp seek_cell
+	jp edge_seek_cell
 ; 980Dh. Carry when alert_guards is below the next byte.
 alert_quota_cmp:
 	ld hl,alert_guards
@@ -6828,7 +6832,7 @@ e220_4:
 blit_55:
 	call text_box_open
 	jp st_next
-; AD52h. text_step_04 returning Z calls text_box_close and the kind lookup. gas_alert_only is cleared. DFF0h, running_man_gas, and gauge_on are set. DFF2h becomes 10h. draw_gas_meter_04 runs and the state increments.
+; AD52h. text_step_04 returning Z calls text_box_close and the kind lookup. gas_alert_only is cleared. gas_room_on, running_man_gas, and gauge_on are set. gas_wait becomes 10h. draw_gas_meter_04 runs and the state increments.
 room_10:
 	call text_step_04
 	ret nz
@@ -6837,11 +6841,11 @@ room_10:
 	xor a
 	ld (gas_alert_only),a
 	inc a
-	ld (0dff0h),a
+	ld (gas_room_on),a
 	ld (running_man_gas),a
 	ld (gauge_on),a
 	ld a,010h
-	ld (0dff2h),a
+	ld (gas_wait),a
 	call draw_gas_meter_04
 	jr st_next
 ; AD74h. field_16 becomes 1, dpos_1b runs with A of 3, expand_actor runs, and the state increments.
@@ -7096,12 +7100,12 @@ e_hi:
 	cp 070h
 	ccf
 	ret
-; AF32h. The frame becomes 8 and move is cleared. DFF0h is cleared. gas_gauge_due and running_man_door_gone are set. running_man_gas becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
+; AF32h. The frame becomes 8 and move is cleared. gas_room_on is cleared. gas_gauge_due and running_man_door_gone are set. running_man_gas becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
 fr_08:
 	ld (ix+actor.frame),008h
 	xor a
 	ld (ix+actor.move),a
-	ld (0dff0h),a
+	ld (gas_room_on),a
 	inc a
 	ld (gas_gauge_due),a
 	ld (running_man_door_gone),a

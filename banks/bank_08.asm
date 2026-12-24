@@ -2832,20 +2832,20 @@ ride_to_rear:
 	ld a,004h
 	ld (entry_dir),a
 	ret
-; BDFAh. Flips bit 0 of DFD2h every 8 ticks.
+; BDFAh. Changes the foot of the person in the cutscene every 8 ticks.
 cutscene_flip_frame:
 	ld a,(tick)
 	and 007h
 	ret nz
-	ld a,(0dfd2h)
+	ld a,(walker_frame)
 	xor 001h
-	ld (0dfd2h),a
+	ld (walker_frame),a
 	ret
 ; BE09h. Draws the cutscene sprites with cutscene_sprites, then falls into cutscene_lists.
 cutscene_draw:
 	call cutscene_sprites
 	jr cutscene_lists
-; BE0Eh. Puts the sprite pair at X 58h, Y cutscene_y minus 20h, and one 10h lower, offset by 8 in X when DFD2h is set.
+; BE0Eh. Puts the sprite pair at X 58h, Y cutscene_y minus 20h, and one 10h lower, offset by 8 in X when walker_frame is set.
 cutscene_sprites:
 	ld hl,sprite_attr+040h
 	ld a,(cutscene_y)
@@ -2858,7 +2858,7 @@ cutscene_sprites:
 	ld a,e
 	add a,010h
 	ld e,a
-	ld a,(0dfd2h)
+	ld a,(walker_frame)
 	or a
 	jr z,cutscene_sprite_x
 	ld a,008h

@@ -121,6 +121,11 @@ SFX: dict[int, str] = {
     0x40: "hurt",        # do_dc, a hit lands on the player
     0x42: "item_drop",   # a pin placed: kinds 3, 4, 7, 9, and script pin 28h
     0x45: "collapse",    # collapse_slot, a 32x32 floor starts to open
+    0x33: "pusher",       # pusher_sound, the refuse bar on Zanzibar B2
+    0x47: "hollow_wall",  # ahead_tail, a punch on a closed hollow wall
+    0x61: "trash_land",  # refuse from the chute lands in front of the bar
+    0x62: "wall_open",    # hollow_wall_open, a plastic explosive
+    0x67: "gas_cloud",    # gas_cloud_start, a gas grenade bursts
     0x53: "sinking",   # class_tile on the swamp, and the prison-box sink
     0x56: "roadblock_break",  # roadblock_break, the fourth hit clears the line
     0x69: "elev_arrive", # c1_i, the blanked ride's screen comes back on

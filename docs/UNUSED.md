@@ -208,7 +208,7 @@ any of them was for beyond the event that writes it.
 ## Flags that do nothing
 
 Each of these bytes is written but no instruction was found that acts on it.
-The search covered every operand in `CA00h`-`CBFFh`, `D400h`-`D4FFh` and `D700h`-`D7FFh` and the `inc l` / `inc hl`
+The search covered every operand in `CA00h`-`CBFFh`, `D400h`-`D4FFh` `D700h`-`D7FFh` and `DF00h`-`DFFFh` and the `inc l` / `inc hl`
 runs beside them.
 
 - `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on
@@ -227,6 +227,7 @@ runs beside them.
 - `D421h`: `desert_guard_place` stores a random 1 to 4 when it places a desert guard.
 - `D70Bh`: `ending_black` stores 1 before the helicopter rises. In the ending nothing reads it. The
   weapon menu uses the byte as `weapon_cursor`.
+- `DFF1h` and `DFF3h`: `gas_room_start` clears both. Nothing else touches them.
 - `D439h`: `paint_box` stores a position there. It has no caller and nothing
   reads the word.
 

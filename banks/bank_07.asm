@@ -570,7 +570,7 @@ no_bd:
 ; then stores pos_y 50h, pos_x 60h, dir 2, and handler 0Fh.
 enter_car:
 	xor a
-	ld (0dff8h),a
+	ld (gas_cloud_on),a
 	ld (elev_dir),a
 	ld (hold),a
 	inc a
@@ -636,7 +636,7 @@ is_9:
 	or a
 	ret z
 	jr do_af
-; A49Dh. Fills 40h bytes at DF80h with 0.
+; A49Dh. Fills 40h bytes at marks with 0.
 clr_df:
 	ld hl,marks
 	ld bc,0003fh
@@ -1690,7 +1690,7 @@ scan_41:
 	call cc_ce
 	call cc_d8
 	call both_18
-	call on_f8
+	call gas_cloud_hits
 	jp tail_41
 ; AC6Ah. Walks the 18h actors at CE00h.
 hit_ce:
@@ -2117,7 +2117,7 @@ nxt_5a:
 	exx
 	djnz nxt_49
 	ret
-; AF64h. Walks the eight marks at DF80h when the player box returns Z.
+; AF64h. Walks the eight marks at marks when the player box returns Z.
 df_8:
 	call add_43
 	ret nz
@@ -2140,7 +2140,7 @@ nxt_80:
 	exx
 	djnz nxt_6e
 	ret
-; AF8Ah. Walks the marks at DF80h against the actors at CE00h.
+; AF8Ah. Walks the marks at marks against the actors at CE00h.
 df_ce:
 	ld iy,marks
 	exx
@@ -2199,7 +2199,7 @@ nxt_ed:
 	djnz nxt_91
 	exx
 	ret
-; AFF7h. Walks the marks at DF80h against the actors at bosses.
+; AFF7h. Walks the marks at marks against the actors at bosses.
 df_d8:
 	ld iy,marks
 	exx
@@ -2387,23 +2387,23 @@ nxt_3f:
 	djnz nxt_ec
 	exx
 	ret
-; B149h. When DFF8h is set, runs the three hit passes.
-on_f8:
-	ld a,(0dff8h)
+; B149h. While a gas cloud is out, tests it against Snake, the actors and the bosses.
+gas_cloud_hits:
+	ld a,(gas_cloud_on)
 	or a
 	ret z
-	call id_04
-	call ce_37
-	jr d8_f8
-; B156h. Returns when equipped_item is 4. A hit uses C of 10h.
-id_04:
+	call gas_cloud_hit_snake
+	call gas_cloud_hit_actors
+	jr gas_cloud_hit_bosses
+; B156h. The gas against Snake. The gas mask keeps it off. A hit is C of 10h.
+gas_cloud_hit_snake:
 	ld a,(equipped_item)
 	cp 004h
 	ret z
 	call ply_box
 	ret nz
 	exx
-	call at_f8
+	call gas_cloud_box
 	exx
 	ret nz
 	call box_hit
@@ -2412,11 +2412,11 @@ id_04:
 	xor a
 	jp hit_armor
 ; B170h. Walks CE00h when alt_guard_sprites is clear. Kinds below 13h are the hits.
-ce_37:
+gas_cloud_hit_actors:
 	ld a,(alt_guard_sprites)
 	or a
 	ret nz
-	call at_f8
+	call gas_cloud_box
 	ld ix,actors
 	ld b,018h
 nxt_7e:
@@ -2447,8 +2447,8 @@ nxt_a7:
 	exx
 	djnz nxt_7e
 	ret
-d8_f8:
-	call at_f8
+gas_cloud_hit_bosses:
+	call gas_cloud_box
 	ld ix,bosses
 	ld b,004h
 nxt_ba:
@@ -3435,28 +3435,28 @@ add_h:
 tab_79:
 	defb 040h,004h,0e0h,000h,040h,004h,030h,0feh
 	defb 010h,020h,0eah,0d8h,010h,020h,0eah,028h
-; B889h. DFF8h and pic_variant pick one of the two boxes.
-at_f8:
-	ld a,(0dff8h)
+; B889h. The box of the gas, for the wind it blows in. NZ when there is none.
+gas_cloud_box:
+	ld a,(gas_cloud_on)
 	or a
 	jp z,ret_nz
-	ld a,(pic_variant)
+	ld a,(wind_dir)
 	or a
 	jp z,ret_nz
 	dec a
 	call dispatch_a
-	defw box_60,box_60,at_fe,at_fe
-; B8A3h. L is DFFDh and H is 60h. DE is 6010h.
-box_60:
-	ld a,(0dffdh)
+	defw gas_cloud_box_row,gas_cloud_box_row,gas_cloud_box_column,gas_cloud_box_column
+; B8A3h. Wind north or south: a band across the whole screen at gas_plume_y.
+gas_cloud_box_row:
+	ld a,(gas_plume_y)
 	ld l,a
 	ld h,060h
 	ld de,06010h
 	xor a
 	ret
-; B8AEh. H is DFFEh plus 8 and L is C0h. DE is 08C0h.
-at_fe:
-	ld a,(0dffeh)
+; B8AEh. Wind west or east: a band down the whole screen at gas_plume_x.
+gas_cloud_box_column:
+	ld a,(gas_plume_x)
 	add a,008h
 	ld h,a
 	ld l,0c0h
@@ -3847,7 +3847,7 @@ sk_76:
 	djnz n_76
 	or a
 	ret
-; BBA9h. Walks the eight marks at DF80h and returns carry on a hit.
+; BBA9h. Walks the eight marks at marks and returns carry on a hit.
 scan_df:
 	ld ix,marks
 	ld b,008h
@@ -4344,7 +4344,7 @@ rec_4:
 	pop hl
 	ret c
 	jr cmp_bh
-; BED8h. When bosses+actor.field_16 and DF80h are set and DF87h is clear, a hit plays song 48h and counts bosses+actor.hits down.
+; BED8h. When bosses+actor.field_16 and marks are set and marks+mark.field_07 is clear, a hit plays song 48h and counts bosses+actor.hits down.
 arm_16:
 	ld a,(bosses+actor.field_16)
 	and a
@@ -4352,10 +4352,10 @@ arm_16:
 	ld a,(marks)
 	and a
 	ret z
-	ld a,(0df87h)
+	ld a,(marks+mark.field_07)
 	and a
 	ret nz
-	ld hl,(0df82h)
+	ld hl,(marks+mark.origin_lo)
 	ld bc,00808h
 	add hl,bc
 	ld b,h

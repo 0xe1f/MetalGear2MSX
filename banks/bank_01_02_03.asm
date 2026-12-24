@@ -1615,7 +1615,7 @@ stub_07:
 sfx_punch:
 	ld a,009h
 	jr stub_jp1
-; 6A19h. Song 0Ah. ahead_tail plays it when scr_bit returns carry
+; 6A19h. Song 0Ah. ahead_tail plays it when hollow_wall_here returns carry
 ; clear: the punch landed on a plain blocked cell. The zone 00 screen 02
 ; fence did that, and phase_low then stored 4 at noise_wait. Carry set
 ; plays song 47h instead.
@@ -1856,8 +1856,8 @@ bgm_anthem:
 stub_31:
 	ld a,031h
 	jr stub_jp1
-; 6ACAh. A is 47h.
-stub_47:
+; 6ACAh. Song 47h. ahead_tail plays it when a punch meets a closed hollow wall.
+sfx_hollow_wall:
 	ld a,047h
 	jr stub_jp1
 ; 6ACEh. A is 44h.
@@ -1876,8 +1876,8 @@ stub_90:
 sfx_tank:
 	ld a,032h
 	jr stub_jp2
-; 6ADEh. A is 33h.
-stub_33:
+; 6ADEh. Song 33h. pusher_sound plays it each frame the refuse bar on Zanzibar B2 moves.
+sfx_pusher:
 	ld a,033h
 	jr stub_jp2
 ; 6AE2h. A is 85h.
@@ -2303,7 +2303,7 @@ sfx_damage_high:
 	ld a,04eh
 	jr stub_jp3
 ; 6C5Bh. Song 4Fh. count_e1b plays it on one phase of the animation
-; arm_alert starts with the hazard meter. tick_meter counts player_oxygen
+; gas_room_start starts with the hazard meter. tick_meter counts player_oxygen
 ; down without a sound.
 stub_4f:
 	ld a,04fh
@@ -2369,12 +2369,12 @@ stub_5f:
 stub_60:
 	ld a,060h
 	jr stub_jp4
-; 6C8Bh. A is 61h.
-stub_61:
+; 6C8Bh. Song 61h. trash_land plays it.
+sfx_trash_land:
 	ld a,061h
 	jr stub_jp4
-; 6C8Fh. A is 62h.
-stub_62:
+; 6C8Fh. Song 62h. hollow_wall_open plays it.
+sfx_wall_open:
 	ld a,062h
 	jr stub_jp4
 ; 6C93h. A is 63h.
@@ -2438,8 +2438,8 @@ stub_8b:
 stub_66:
 	ld a,066h
 	jr stub_jp4
-; 6CCEh. A is 67h.
-stub_67:
+; 6CCEh. Song 67h. gas_cloud_start plays it.
+sfx_gas_cloud:
 	ld a,067h
 	jr stub_jp4
 ; 6CD2h. A is 68h.
@@ -2797,10 +2797,10 @@ draw_e014:
 	ld de,bank_34_35.color_sets_8000
 	call draw_e0
 	jr back_0d
-; 6F27h. pic_variant of 0 returns. A-1 selects a header from the words at BC04h.
+; 6F27h. wind_dir of 0 returns. A-1 selects a header from the words at BC04h.
 ; Page pair 28, unpack that header, and return through bank 0B at A000h.
-unpack_61:
-	ld a,(pic_variant)
+gas_plume_load:
+	ld a,(wind_dir)
 	or a
 	ret z
 	call page_pair_28
@@ -4185,19 +4185,19 @@ live_no_box:
 	ld a,(equipped_item)
 	cp equip_binoculars
 	jr z,id_ok
-	call run_a8_far
-	call tick_alert
+	call pusher_tick_far
+	call gas_room_tick
 	call page_a000_0e
 	call bank_0e.beam_tick
 	call page_a000_0a
 	call bank_0a.tick_timer_b7
-	call bank_0a.variant_tick
+	call bank_0a.wind_tick
 	call bank_0a.cold_catch
 	call bank_0a.collapse_run
 	call bank_0a.timer_7b_tick
 	call bank_0a.path_slots
 	call after_123_a000_0b
-	call bank_0b.edge_f8
+	call bank_0b.gas_cloud_tick
 	call bank_0b.run_89
 	call page_123
 	call gate_de_far
@@ -5038,16 +5038,16 @@ nbr_at:
 cell_09:
 	call draw_7e
 	jp after_123_a000_09
-; 7DE2h. Call walk_draw, call bank_07.id_02 under bank 07, call bank_0b.show_9 under bank
+; 7DE2h. Call walk_draw, call bank_07.id_02 under bank 07, call bank_0b.hollow_walls_draw under bank
 ; 0B, and return through banks 1-3.
 draw_7e:
 	call walk_draw
 	call after_123_a000_07
 	call bank_07.id_02
 	call after_123_a000_0b
-	call bank_0b.show_9
+	call bank_0b.hollow_walls_draw
 	jp page_123
-; 7DF4h. Flip vram_page, call walk_draw, call bank_0b.show_9 under bank 0B, restore
+; 7DF4h. Flip vram_page, call walk_draw, call bank_0b.hollow_walls_draw under bank 0B, restore
 ; vram_page, and return through banks 1-3.
 flip_a20:
 	ld a,(vram_page)
@@ -5056,7 +5056,7 @@ flip_a20:
 	ld (vram_page),a
 	call walk_draw
 	call after_123_a000_0b
-	call bank_0b.show_9
+	call bank_0b.hollow_walls_draw
 	pop af
 	ld (vram_page),a
 	jp page_123
@@ -5377,8 +5377,8 @@ frame_fa7:
 	call page_a000_0b
 	call bank_0b.spr_cb
 	call bank_0b.id_one
-	call bank_0b.gate_18
-	call bank_0b.at_58
+	call bank_0b.trash_redraw
+	call bank_0b.pusher_draw
 	call page_123
 	call actors_draw_far
 	call snake_colors_a_far
@@ -6919,10 +6919,10 @@ back_pos:
 	call show_list_go
 	call hide_sprites
 	jp rebuild_1
-; 8982h. Store 0 at DFF8h. Zero 40h bytes at DF80h and 60h at shots.
+; 8982h. Store 0 at gas_cloud_on. Zero 40h bytes at marks and 60h at shots.
 clear_marks:
 	xor a
-	ld (0dff8h),a
+	ld (gas_cloud_on),a
 	ld hl,marks
 	ld bc,0003fh
 	call fill_byte
@@ -7141,15 +7141,15 @@ path_begin_far:
 	call page_a000_0a
 	call bank_0a.path_begin
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.run_a8, and return through banks 1-3.
-run_a8_far:
+; Page bank 0B at A000h, call bank_0b.pusher_tick, and return through banks 1-3.
+pusher_tick_far:
 	call page_a000_0b
-	call bank_0b.run_a8
+	call bank_0b.pusher_tick
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.arm_a8, and return through banks 1-3.
-arm_a8_far:
+; Page bank 0B at A000h, call bank_0b.pusher_init, and return through banks 1-3.
+pusher_init_far:
 	call page_a000_0b
-	call bank_0b.arm_a8
+	call bank_0b.pusher_init
 	jr ret_123
 ; Page bank 09 at bank_09.up_9, call bank_09.up_9, and return through banks 1-3.
 up_9_far:
@@ -7237,10 +7237,10 @@ step_48_far:
 	call page_a000_0b
 	call bank_0b.step_48
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.scr_bit, and return through banks 1-3.
-scr_bit_far:
+; Page bank 0B at A000h, call bank_0b.hollow_wall_here, and return through banks 1-3.
+hollow_wall_here_far:
 	call page_a000_0b
-	call bank_0b.scr_bit
+	call bank_0b.hollow_wall_here
 	jr ret_123
 ; Page bank 07 at A000h, call bank_07.draw_lift_signs, and return through banks 1-3.
 draw_lift_signs_far:
@@ -9576,7 +9576,7 @@ held_slot:
 	dec b
 	ret
 ; 9942h. Probe the cell ahead of dir. A free cell jumps to 06A15h.
-; A blocked cell calls scr_bit, then ahead_tail, then phase_low, which
+; A blocked cell calls hollow_wall_here, then ahead_tail, then phase_low, which
 ; stores 4 at noise_wait while phase is below 2. Punching the fence on
 ; zone 00 screen 02 took that path.
 test_ahead:
@@ -9585,13 +9585,13 @@ test_ahead:
 	call ahead_tile
 	pop de
 	jr nc,ahead_free
-	call scr_bit_far
+	call hollow_wall_here_far
 	call ahead_tail
 	jp phase_low
 ; 9955h. Carry clear plays sfx_blocked. Carry set plays song 47h.
 ahead_tail:
 	jp nc,sfx_blocked
-	jp stub_47
+	jp sfx_hollow_wall
 ahead_free:
 	jp sfx_punch
 ; 995Eh. HL is pos_y and pos_x plus the dir_off pair for dir.
@@ -9807,11 +9807,11 @@ rect_hit:
 rect_miss:
 	and a
 	ret
-; 9A96h. Page bank 06, call bank_06.clr_bit2, bank_06.h_10, and bank_06.arm_b, and restore banks 1–3.
+; 9A96h. Page bank 06, call bank_06.clr_bit2, bank_06.pusher_shove, and bank_06.arm_b, and restore banks 1–3.
 pager_edges:
 	call page_a000_06
 	call bank_06.clr_bit2
-	call bank_06.h_10
+	call bank_06.pusher_shove
 	call bank_06.arm_b
 	jp page_123
 ; 9AA5h. Pager 06h arms diving, classifies the tile, and jumps to tick_meter.
@@ -12783,12 +12783,12 @@ off_id0a:
 	defb 008h, 0f8h
 	defb 0f0h, 0d8h
 	defb 0f0h, 018h
-; ADA6h. DFF8h set returns. equipped_item other than 1 returns. hold set
+; ADA6h. gas_cloud_on set returns. equipped_item other than 1 returns. hold set
 ; returns. Handler 14h, a set tile_kind, a set on_swamp, or free_6_far
 ; returning no carry reloads smoke_wait. smoke_wait of 60h stores 1 at smoke_pose and
 ; 9 at op_id. 40h or 20h stores 2. 30h or 10h stores 3.
 smoke_tick:
-	ld a,(0dff8h)
+	ld a,(gas_cloud_on)
 	or a
 	ret nz
 	ld a,(equipped_item)
@@ -12936,7 +12936,7 @@ copy_held:
 	ld (hl),a
 	ret
 ; AE9Bh. hold set or nothing held returns. The remote missile returns
-; when the low 7 bits of DF80h are set. tile_kind at least 2 jumps to
+; when the low 7 bits of marks are set. tile_kind at least 2 jumps to
 ; 06C77h. The lighter, a set ammo_endless, or slot_empty returning no carry
 ; jumps to 07FF0h. helicopter_state of 2 stores 1 at helicopter_due. The grenade or any later
 ; id jumps to 06C77h. The handgun returns unless the shoot button rises.
@@ -13413,7 +13413,7 @@ tick_call:
 ; B178h. HL is E1E9h. E1EBh 0 clears both pages. Count E1EAh.
 ; After a shift, a value of at least 4 clears both pages. Otherwise
 ; call grid_969b. Bit 0 returns. The shifted low 3 bits equal to 3 jumps
-; to song 4Fh. arm_alert started this animation with the hazard meter.
+; to song 4Fh. gas_room_start started this animation with the hazard meter.
 count_e1b:
 	ld a,(0e1ebh)
 	or a
@@ -13616,7 +13616,7 @@ same_cell:
 	ld a,(cell1)
 	cp (ix+mark.cell1)
 	ret
-; B2BCh. Eight marks at DF80h. flags with bit 7 cleared and still nonzero
+; B2BCh. Eight marks at marks. flags with bit 7 cleared and still nonzero
 ; runs tick_mark.
 walk_marks:
 	ld ix,marks
@@ -14956,66 +14956,63 @@ slot_more:
 	call add_2c
 	pop af
 	jp grid_e4
-; BA53h. Clear E1E8h and DFF0h. tile_kind 0 also clears gauge_on. gfx_id 2Eh
-; with phase set stores 1 and takes the hit path. Otherwise walk
-; alert_list. No hit with gfx_id 31h and phase set returns, so the
-; infrared lock is left alone. Otherwise
-; store 20h, or 40h when equipped_item is 4, at gas_left, store 40h at gas_left_drawn,
-; and clear both pages. tile_kind 0 also jumps to clear_80c0.
-scan_dff0:
+; BA53h. On a new screen: is it full of gas? gas_rooms lists them, and room 2Eh is one
+; during an alarm. In any other the gauge goes full again and is wiped, except in room
+; 31h during an alarm, which keeps the infrared lock.
+gas_room_scan:
 	xor a
 	ld (0e1e8h),a
-	ld (0dff0h),a
+	ld (gas_room_on),a
 	ld a,(tile_kind)
 	or a
-	jr nz,dff0_gfx
+	jr nz,gas_room_scan_gfx
 	xor a
 	ld (gauge_on),a
-dff0_gfx:
+gas_room_scan_gfx:
 	ld a,(gfx_id)
 	cp 02eh
-	jr nz,alert_walk
+	jr nz,gas_room_walk
 	ld a,(phase)
 	or a
-	jr z,alert_walk
+	jr z,gas_room_walk
 	ld a,001h
-	jp arm_alert
-alert_walk:
-	ld hl,alert_list
+	jp gas_room_start
+gas_room_walk:
+	ld hl,gas_rooms
 ; Three-byte records: pager, flags, screen. FFh ends the list.
-alert_lp:
+gas_room_walk_loop:
 	ld a,(hl)
 	cp 0ffh
-	jr z,dff0_miss
+	jr z,gas_room_scan_miss
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,alert_skip
+	jr nz,gas_room_walk_next
 	inc hl
-	call nibble_phase
-	jr c,alert_skip
-	call match_rec
-	jp z,take_alert
-alert_skip:
+	call gas_room_phase
+	jr c,gas_room_walk_next
+	call gas_room_match
+	jp z,gas_room_take
+gas_room_walk_next:
 	pop hl
 	inc hl
 	inc hl
 	inc hl
-	jr alert_lp
-dff0_miss:
+	jr gas_room_walk_loop
+gas_room_scan_miss:
 	ld a,(gfx_id)
 	cp 031h
-	jr nz,dff0_40
+	jr nz,gas_room_scan_refill
 	ld a,(phase)
 	or a
 	ret nz
-dff0_40:
+gas_room_scan_refill:
 	ld a,(equipped_item)
 	cp equip_mask
 	ld a,020h
-	jr nz,dff0_store
+	jr nz,gas_room_scan_store
 	ld a,040h
-dff0_store:
+gas_room_scan_store:
 	ld (gas_left),a
 	ld a,040h
 	ld (gas_left_drawn),a
@@ -15024,9 +15021,8 @@ dff0_store:
 	or a
 	ret nz
 	jp clear_80c0
-; BAC1h. Low nibble 0 returns with carry clear. Phase 0 returns with
-; carry set. Any other phase returns with carry clear.
-nibble_phase:
+; BAC1h. A low nibble of 1 asks for an alarm. Carry when there is none.
+gas_room_phase:
 	ld a,(hl)
 	and 00fh
 	ret z
@@ -15036,29 +15032,28 @@ nibble_phase:
 	ret z
 	and a
 	ret
-; BACDh. A high nibble of 0 returns Z when screen_id matches the next byte.
-; Otherwise gfx_id must be 29h. running_man_gas of 1 takes that same compare.
-; Any other value returns nonzero.
-match_rec:
+; BACDh. Z when screen_id is this record's. A high nibble of 1 is Running Man's room,
+; and only while running_man_gas is 1.
+gas_room_match:
 	ld a,(hl)
 	inc hl
 	and 0f0h
-	jr nz,match_rec_skip
-match_rec_loop:
+	jr nz,gas_room_match_skip
+gas_room_match_loop:
 	ld a,(screen_id)
 	cp (hl)
 	ret
-match_rec_skip:
+gas_room_match_skip:
 	ld a,(gfx_id)
 	cp 029h
 	ret nz
 	ld a,(running_man_gas)
 	dec a
-	jr z,match_rec_loop
+	jr z,gas_room_match_loop
 	xor a
 	sub 0a0h
 	ret
-alert_list:
+gas_rooms:
 	defb 003h,000h,001h
 	defb 003h,000h,002h
 	defb 003h,000h,007h
@@ -15066,7 +15061,7 @@ alert_list:
 	defb 007h,010h,003h
 	defb 007h,010h,004h
 	defb 007h,010h,005h
-alert_mid:
+gas_rooms_alarm:
 	defb 003h,001h,003h
 	defb 003h,001h,004h
 	defb 003h,001h,008h
@@ -15077,17 +15072,17 @@ alert_mid:
 	defb 003h,001h,012h
 	defb 0ffh
 ; BB16h. Pop the record and take its low nibble.
-take_alert:
+gas_room_take:
 	pop hl
 	inc hl
 	ld a,(hl)
 	and 00fh
-; BB1Bh. Store A at gas_alert_only and 1 at DFF0h. Call colors_idx, set gauge_on, and arm
-; the E1 timer. Clear DFF1h and DFF3h, load DFF2h, and call rect_54.
-; The gas mask uses color 40h. Otherwise 20h. Then meter_54.
-arm_alert:
+; BB1Bh. Snake is in gas. A is 1 when it ends with the alarm (gas_alert_only). Clears
+; the count and draws the gauge. DFF1h and DFF3h are cleared too, and nothing reads
+; them.
+gas_room_start:
 	ld (gas_alert_only),a
-	ld hl,0dff0h
+	ld hl,gas_room_on
 	ld (hl),001h
 	call colors_idx
 	ld a,001h
@@ -15096,97 +15091,95 @@ arm_alert:
 	xor a
 	ld (0dff1h),a
 	ld (0dff3h),a
-	call load_dff2
+	call gas_wait_load
 ; BB38h. Draw the gas_left_max meter and its frame. The frame is 40h wide with the gas mask, 20h without.
 draw_gas_meter:
 	call rect_54
 	ld a,(equipped_item)
 	cp equip_mask
 	ld a,040h
-	jr z,arm_alert_skip
+	jr z,gas_room_start_skip
 	ld a,020h
-arm_alert_skip:
+gas_room_start_skip:
 	call rect_87
 	jp meter_54
-; BB4Ch. DFF0h 0 clears gas_gauge_due, or restarts the alert when phase is at
-; least 2 and gfx_id is 0, 0Dh, 2Eh, or 31h. Otherwise store DFF0h at
-; gauge_on. gas_alert_only set and phase 0 clears both pages. A bar of 0 clears
-; DFF0h and sets handler 14h. edge_id set clears the alert. Otherwise
-; count DFF2h and drop gas_left or the bar.
-tick_alert:
-	ld a,(0dff0h)
+; BB4Ch. Once a frame. Without gas, an alarm fills the rooms listed from gas_rooms_alarm
+; on, and rooms 0Dh, 2Eh and 31h. With gas, every gas_wait frames the gauge loses 2, and
+; once it is empty the life bar does. The gas of an alarm ends with it.
+gas_room_tick:
+	ld a,(gas_room_on)
 	or a
-	jr z,alert_idle
+	jr z,gas_room_idle
 	ld (gauge_on),a
 	ld a,(in_car)
 	or a
-	jr nz,alert_clr
+	jr nz,gas_room_leave
 	ld a,(gas_alert_only)
 	or a
-tick_alert_skip:
-	jr z,alert_bar
+gas_room_tick_skip:
+	jr z,gas_room_breathe
 	ld a,(phase)
-tick_alert_skip2:
+gas_room_tick_skip2:
 	or a
-	jr nz,alert_bar
+	jr nz,gas_room_breathe
 	ld (gauge_on),a
 	call clear_80c0
 	call colors_id
-	call clear_dff0
+	call gas_room_clear
 	jp clear_pages
-alert_bar:
+gas_room_breathe:
 	ld a,(player_health)
 	or a
-	jr z,alert_h14
+	jr z,gas_room_dead
 	call tick_step
-alert_bar_skip:
+gas_room_breathe_skip:
 	ld a,(edge_id)
 	or a
-	jr nz,clear_dff0
-	jr alert_wait
-alert_h14:
+	jr nz,gas_room_clear
+	jr gas_room_drain
+gas_room_dead:
 	xor a
-	ld (0dff0h),a
+	ld (gas_room_on),a
 	call colors_id
 	jp die_begin
-alert_idle:
+gas_room_idle:
 	ld hl,gas_gauge_due
 	ld a,(hl)
 	or a
-	jr z,alert_phase
+	jr z,gas_room_alarm
 	ld (hl),000h
-alert_clr:
+gas_room_leave:
 	call clear_80c0
 	call clear_pages
-	jr clear_dff0
-alert_phase:
+	jr gas_room_clear
+gas_room_alarm:
 	ld a,(phase)
 	cp 002h
 	ret c
 	ld a,(gfx_id)
 	or a
-	jr nz,alert_gfx
-	ld hl,alert_mid
-	jp alert_lp
-alert_gfx:
+	jr nz,gas_room_alarm_gfx
+	ld hl,gas_rooms_alarm
+	jp gas_room_walk_loop
+gas_room_alarm_gfx:
 	ld a,(gfx_id)
 	cp 00dh
-	jr z,alert_again
+	jr z,gas_room_alarm_start
 	cp 02eh
-	jr z,alert_again
+	jr z,gas_room_alarm_start
 	cp 031h
 	ret nz
-alert_again:
+gas_room_alarm_start:
 	ld a,001h
-	jp arm_alert
-alert_wait:
+	jp gas_room_start
+gas_room_drain:
 	ld a,(busy)
 	or a
 	ret nz
-	ld hl,0dff2h
+	ld hl,gas_wait
 	dec (hl)
 	ret nz
-	call load_dff2
+	call gas_wait_load
 	ld a,(gas_left)
 	or a
 	jr z,bar_drop
@@ -15215,32 +15208,32 @@ drop_level:
 	or a
 	ret nz
 	jp call_heal_auto
-; BBFFh. Clear DFF0h and E1E8h.
-clear_dff0:
+; BBFFh. No gas here.
+gas_room_clear:
 	xor a
-	ld (0dff0h),a
+	ld (gas_room_on),a
 	ld (0e1e8h),a
 	ret
-; BC07h. Crouching sets the base to 2. The gas mask adds 1. Store the
-; dff2_n byte for that index at DFF2h.
-load_dff2:
+; BC07h. The frames to the next loss: 8, or 10h with the gas mask. A crouch makes that
+; 10h and 18h.
+gas_wait_load:
 	ld b,000h
 	ld a,(player_state)
 	cp act_crouch
-	jr nz,load_dff2_skip
+	jr nz,gas_wait_load_skip
 	ld b,002h
-load_dff2_skip:
+gas_wait_load_skip:
 	ld a,(equipped_item)
 	cp equip_mask
-	jr nz,load_dff2_skip2
+	jr nz,gas_wait_load_skip2
 	inc b
-load_dff2_skip2:
+gas_wait_load_skip2:
 	ld a,b
-	ld hl,dff2_n
+	ld hl,gas_waits
 	call lookup_byte
-	ld (0dff2h),a
+	ld (gas_wait),a
 	ret
-dff2_n:
+gas_waits:
 	defb 008h,010h,010h,018h
 ; BC29h. Return unless tick is a multiple of 4. (tick>>2)&0Fh of 0 jumps
 ; to 08475h. 0Ah, 0Ch, and 0Eh jump to colors_idx with A = 0, 1, or 2.
@@ -15296,7 +15289,7 @@ pin_next:
 	djnz pin_lp
 	ret
 ; BC7Ch. Pager 12h returns carry clear. pin_card2, pin_card3, or
-; pin_card8 returns carry when any mark at DF80h is set. Otherwise carry clear.
+; pin_card8 returns carry when any mark at marks is set. Otherwise carry clear.
 pin_live:
 	ld a,(pager_index)
 	cp 012h

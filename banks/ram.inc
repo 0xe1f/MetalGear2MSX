@@ -527,12 +527,12 @@ dbg_unseen:          equ 0xCA3C  ; debug menu INS and DEL: guards do not notice 
 dbg_pause:           equ 0xCA3E  ; debug menu: 1 paused, 2 sprite viewer, 3 cursor
 dbg_scroll:          equ 0xCA3F  ; debug menu: R#23 while paused
 gas_left_max:        equ 0xCA54  ; width of the gas gauge, 20h or 40h
-gas_left:            equ 0xCA55  ; gas gauge level. tick_gas in the rooms of alert_list drains it by 2.
-pic_variant:         equ 0xCA61  ; picture variant, 1 to 4
+gas_left:            equ 0xCA55  ; gas gauge level. tick_gas in the rooms of gas_rooms drains it by 2.
+wind_dir:            equ 0xCA61  ; 1 north, 2 south, 3 west, 4 east: where it blows gas and smoke
 follow_mode:         equ 0xCAA0  ; who walks behind Snake: 0 nobody, 1 follower_a, 2 and up follower_b as well, 4 follower_c alone
-variant_kind:        equ 0xCAB0  ; jt_variant index for this room
-variant_count:       equ 0xCAB1
-variant_wait_count:  equ 0xCAB2
+wind_kind:           equ 0xCAB0  ; jt_wind index for this screen: 0 the terrace script, 1 always south, 2 changes at random
+wind_step:           equ 0xCAB1
+wind_wait:           equ 0xCAB2
 fade_mode:           equ 0xCADA  ; 1 fading out, 2 fading in, 0 done
 fade_wait:           equ 0xCADB
 gauge_on:            equ 0xCAE2  ; the O2 or gas gauge is on the panel
@@ -685,7 +685,7 @@ intro_fade_left:     equ 0xCA38  ; steps left of fade_pal and tick_38
 guards_here:         equ 0xD416  ; guards after Snake on this screen: walk_ce counts them, spawn_go adds one, zero_kind takes one off
 spawn_delay:         equ 0xD417  ; frames before the first guard comes in on a new screen
 entry_pos:           equ 0xD418  ; Y, X where Snake came onto this map screen. The guards after him come in there
-entry_dir:           equ 0xD41E  ; dir he came in by. seek_cell puts the edge it picked here
+entry_dir:           equ 0xD41E  ; dir he came in by. edge_seek_cell puts the edge it picked here
 desert_guard_wait:   equ 0xD420  ; frames to the next kind_guard_desert (arm_0b)
 desert_guard_tick:   equ 0xD422  ; counts frames for his bob (k_0b)
 actors_armed:        equ 0xD424  ; records of the screen's spawn list now in actors
@@ -702,7 +702,7 @@ beret_trail_edge:    equ 0xD432  ; edge_id he left by. room_7 compares Snake's
 forest_lost:         equ 0xD433  ; Snake is on the screen that repeats (screen_7af8) until he leaves by the left or down
 touch_talk_step:     equ 0xD434  ; hold_run: 0 none, 1 to 3 the talk with a child or the pigeon Snake touched
 touch_talk_actor:    equ 0xD435  ; word, that actor
-alt_guard_sprites:   equ 0xD437  ; gfx 01h was loaded with unpack_cell's patterns: kind_guard takes list_tab_ba2f, and ce_37 skips the actors
+alt_guard_sprites:   equ 0xD437  ; gfx 01h was loaded with unpack_cell's patterns: kind_guard takes list_tab_ba2f, and gas_cloud_hit_actors skips the actors
 shot_offset:         equ 0xD43C  ; word, X and Y from the actor to the muzzle, X in the high byte
 spawn_tick:          equ 0xD43E  ; spaces the guards sent in. FFh sends the first at once
 pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 ration out. c0_init clears it
@@ -727,7 +727,7 @@ theme_7f_on:         equ 0xD4E4  ; the same for song 7Fh. in_94 ends it when Nat
 mine_dots_staged:    equ 0xD4E5  ; stage_mines: mine_dot draws on the hidden page only
 probe_wide:          equ 0xD4E6  ; probe_bit: 0 fills bits 0 and 1, otherwise bits 2 and 3
 armor_helps:         equ 0xD4E7  ; gate_3d: the body armor halves this hit
-lift_object_sounded: equ 0xD4E8  ; song 61h has played for the object falling off the B2 lift
+trash_landed:        equ 0xD4E8  ; song 61h has played for the piece of trash that lands in the B2 refuse room
 elev_doors_moving:   equ 0xD4E9  ; doors_scan_active waits while it is set
 glider_tick:         equ 0xD4EA  ; the hang glider flight: bit 0 halves its speed, bit 5 swings it
 theme_at_once:       equ 0xD4EB  ; set_stub changes the theme after 1 frame, not B4h
@@ -859,7 +859,7 @@ thrown_dx:           equ 0xE252  ; word
 scene_op_id:         equ 0xE254  ; op_id kept while snake_hide has him off the screen
 call_going:          equ 0xE255  ; 1 once the radio opens, 0 when an incoming call has ended, which closes the radio
 pan_looking:         equ 0xE256  ; dir the binoculars look to, 0 for Snake's own screen
-gas_gauge_due:       equ 0xE258  ; Running Man is beaten: alert_idle wipes the gas gauge
+gas_gauge_due:       equ 0xE258  ; Running Man is beaten: gas_room_idle wipes the gas gauge
 script_call:         equ 0xE25A  ; a fight opened this call (seq_pick), so the radio closes when it is over
 scene_shot_y:        equ 0xE25B  ; scene 05h: the shot that comes down on follower_a
 burst_y:             equ 0xE25C  ; centre of burst_start's explosion
@@ -939,3 +939,26 @@ codec_box_height:    equ 0xD7B2  ; 0 while it is a line, 2Ah open
 dial_idle:           equ 0xD7B5  ; 1 from the hangup until the frequency changes: the meter only falls
 portrait_scan:       equ 0xD7BC  ; 0 to 2Fh, the row of the scan line on the contact's portrait
 speaker_shown:       equ 0xD7BF  ; speaker_id as codec_speaker_mark last saw it
+
+; The DFxxh page: the edge guards come in by, hollow walls, scenes, the B2 refuse bar and gas.
+edge_row:            equ 0xDF40  ; 18h bytes: the tiles along the edge a guard is about to come in by
+hollow_walls_open:   equ 0xDFC0  ; 0Bh bytes, by byte 6 of hollow_walls: 1 once the wall is blown open
+walker_y:            equ 0xDFD0  ; a person walking in a scene: Y, X, frame, facing
+walker_x:            equ 0xDFD1
+walker_frame:        equ 0xDFD2  ; 0 or 1, the foot
+walker_facing:       equ 0xDFD3  ; 1 up, 2 down
+pusher_on:           equ 0xDFE8  ; Zanzibar B2 screen 10h, the bar that pushes refuse into the grinder pit
+pusher_step:         equ 0xDFE9  ; 0 waits for a piece of trash, 1 pushes it left, 2 goes back
+pusher_x:            equ 0xDFEA  ; A8h at rest, 40h at the pit
+codec_meter_done:    equ 0xDFEC  ; the meter of this call has climbed, or is climbing
+codec_step_kept:     equ 0xDFED  ; the step that goes on after codec_meter_climb
+gas_room_on:         equ 0xDFF0  ; Snake is in a room full of gas
+gas_wait:            equ 0xDFF2  ; frames until the gas takes 2 more
+gas_cloud_on:        equ 0xDFF8  ; a gas grenade has burst. No other weapon can follow until the gas is off the screen
+gas_cloud_wait:      equ 0xDFF9  ; counts down for the frame
+gas_cloud_frame:     equ 0xDFFA  ; 0 to 2
+gas_cloud_y:         equ 0xDFFB  ; where it burst
+gas_cloud_x:         equ 0xDFFC
+gas_plume_y:         equ 0xDFFD  ; the edge of the gas, blown 4 pixels a frame by wind_dir
+gas_plume_x:         equ 0xDFFE
+wind_known:          equ 0xE1D5  ; Snake has smoked on the Tower floor 20 terrace since the wind turned north: the hang glider can take off

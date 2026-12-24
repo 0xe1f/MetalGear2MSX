@@ -1,6 +1,8 @@
 ; Bank 09 at A000h. page_a000_09 maps this window.
 
-; A000h. equipped_item 9, pager 0Dh, and screen 5. E1D5h must be set, pic_variant must be 1, pos_y must be below 28h, and up must be held. Stores the cells, sets handler 4, and jumps to 6F56h.
+; A000h. Takes off with the hang glider: equipped, on the terrace (pager 0Dh screen 5)
+; at the edge (pos_y below 28h), up held, the wind north and wind_known set. Lands on
+; the Tower's rear.
 up_9:
 	ld a,(equipped_item)
 	cp 009h
@@ -11,10 +13,10 @@ up_9:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
-	ld a,(0e1d5h)
+	ld a,(wind_known)
 	or a
 	ret z
-	ld a,(pic_variant)
+	ld a,(wind_dir)
 	dec a
 	ret nz
 	ld a,(pos_y)
@@ -577,7 +579,7 @@ z_26:
 	ld a,(screen_id)
 	cp 002h
 	ret
-; A440h. Pager 12h screen 0Ch with pos_y below 91h. Fills DFD0h and calls arm_40 with C = 7.
+; A440h. Pager 12h screen 0Ch with pos_y below 91h. Fills walker_y and calls arm_40 with C = 7.
 scr_12:
 	ld a,(story_flags+(story_holly_back>>3))
 	bit 7-(story_holly_back&7),a
@@ -594,7 +596,7 @@ scr_12:
 	ld a,001h
 	ld (step_frame),a
 	call unpack_fc00
-	ld hl,0dfd0h
+	ld hl,walker_y
 	ld (hl),0beh
 	inc l
 	ld a,(pos_x)
@@ -1712,60 +1714,60 @@ g5_d:
 g5_e:
 	ld hl,bank_32_33.slots_800c+28
 	jp scene_talk
-; AC55h. Calls text_box_restore_09, stores 10h at DFD0h and 2 at DFD3h, and advances scene_step.
+; AC55h. Calls text_box_restore_09, stores 10h at walker_y and 2 at walker_facing, and advances scene_step.
 g5_f:
 	call text_box_restore_09
 	ld a,010h
-	ld (0dfd0h),a
+	ld (walker_y),a
 	xor a
-	ld (0dfd2h),a
+	ld (walker_frame),a
 	ld a,002h
-	ld (0dfd3h),a
+	ld (walker_facing),a
 	jp inc_5
-; AC69h. Every fourth tick, DFD0h counts up. When it matches follower_b+follower.pos_y, scene_wait becomes 40h.
+; AC69h. Every fourth tick, walker_y counts up. When it matches follower_b+follower.pos_y, scene_wait becomes 40h.
 g5_g:
 	ld a,(tick)
 	and 003h
 	ret nz
-	ld hl,0dfd0h
+	ld hl,walker_y
 	inc (hl)
-	call flip_d2
-	call mid_40
-	ld a,(0dfd0h)
+	call walker_flip
+	call walker_draw_two
+	ld a,(walker_y)
 	ld hl,follower_b+follower.pos_y
 	cp (hl)
 	ret nz
 	ld hl,scene_wait
 	ld (hl),040h
 	jp inc_5
-; AC89h. When bits 2 and 3 of tick are clear, flips bit 0 of DFD2h.
-flip_d2:
+; AC89h. Changes the foot when bits 2 and 3 of tick are clear.
+walker_flip:
 	ld a,(tick)
 	rra
 	rra
 	and 003h
 	ret nz
-	ld a,(0dfd2h)
+	ld a,(walker_frame)
 	xor 001h
-	ld (0dfd2h),a
+	ld (walker_frame),a
 	ret
-; AC9Ah. Counts scene_wait down. At 0 it stores 1 at DFD3h and advances scene_step.
+; AC9Ah. Counts scene_wait down. At 0 it stores 1 at walker_facing and advances scene_step.
 g5_h:
 	ld hl,scene_wait
 	dec (hl)
 	ret nz
 	ld a,001h
-	ld (0dfd3h),a
+	ld (walker_facing),a
 	jp inc_5
-; ACA7h. Every fourth tick, DFD0h and follower_b+follower.pos_y count down. Below 0 it clears follower_b+follower.shown and copies the column.
+; ACA7h. Every fourth tick, walker_y and follower_b+follower.pos_y count down. Below 0 it clears follower_b+follower.shown and copies the column.
 g5_i:
 	ld a,(tick)
 	and 003h
 	ret nz
-	ld hl,0dfd0h
+	ld hl,walker_y
 	dec (hl)
-	call flip_d2
-	call mid_40
+	call walker_flip
+	call walker_draw_two
 	ld hl,follower_b+follower.pos_y
 	dec (hl)
 	ld a,(hl)
@@ -1944,13 +1946,13 @@ copy_62:
 pat_dc:
 	ld bc,sprite_attr+028h
 	ld hl,0e050h
-	call blit_4
+	call walker_draw_record
 	ld bc,sprite_attr+038h
 	ld hl,0e054h
-	call blit_4
+	call walker_draw_record
 	ld bc,sprite_attr+048h
 	ld hl,0e058h
-	call blit_4
+	call walker_draw_record
 	ld de,bank_08.list_ba97
 	ld hl,sprite_color+0a0h
 	call unpack_08_09
@@ -1987,36 +1989,37 @@ pat_dc:
 	ld de,bank_08.list_bab5
 	ld hl,sprite_color+0150h
 	jp unpack_08_09
-; AE85h. Draws the sprite at DC50h and jumps to low_db.
-top_50:
+; AE85h. Draws the walker at DC50h and jumps to low_db.
+walker_draw_one:
 	ld hl,sprite_attr+050h
-	call spr_d0
+	call walker_draw
 	jp low_db
-; AE8Eh. Draws the sprites at DC40h and DC50h, then copies the pattern blocks.
-mid_40:
+; AE8Eh. Draws two people side by side at X 68h and 80h, with the walker's Y and frame,
+; then loads their colors.
+walker_draw_two:
 	ld hl,sprite_attr+040h
 	ld a,068h
-	ld (0dfd1h),a
-	call spr_d0
+	ld (walker_x),a
+	call walker_draw
 	ld hl,sprite_attr+050h
 	ld a,080h
-	ld (0dfd1h),a
-	call spr_d0
+	ld (walker_x),a
+	call walker_draw
 	jr pat_04
-; AEA6h. Copies four bytes from HL to DFD0h and draws that sprite at BC.
-blit_4:
+; AEA6h. Copies a person's four bytes from HL to the walker and draws them at BC.
+walker_draw_record:
 	push bc
-	ld de,0dfd0h
+	ld de,walker_y
 	ld bc,00004h
 	ldir
 	pop hl
-	ld a,(0dfd0h)
+	ld a,(walker_y)
 	sub 020h
 	ld e,a
-	ld a,(0dfd1h)
+	ld a,(walker_x)
 	sub 008h
 	ld d,a
-	ld a,(0dfd3h)
+	ld a,(walker_facing)
 	dec a
 	ld c,040h
 	jr z,put_c
@@ -2030,15 +2033,16 @@ blit_4:
 	ld c,088h
 	jr z,put_c
 	ret
-; AED4h. Draws the DFD0h sprite at HL, then again 10h to the right.
-spr_d0:
-	ld a,(0dfd0h)
+; AED4h. Draws the walker at HL: two sprites for the head, two more 10h lower, which the
+; frame picks.
+walker_draw:
+	ld a,(walker_y)
 	sub 020h
 	ld e,a
-	ld a,(0dfd1h)
+	ld a,(walker_x)
 	sub 008h
 	ld d,a
-	ld a,(0dfd3h)
+	ld a,(walker_facing)
 	dec a
 	ld c,080h
 	jr z,put_c
@@ -2049,7 +2053,7 @@ put_c:
 	ld a,e
 	add a,010h
 	ld e,a
-	ld a,(0dfd2h)
+	ld a,(walker_frame)
 	or a
 	jr z,add_c
 	ld a,008h
@@ -2300,7 +2304,7 @@ h7_0:
 	ld a,001h
 	ld (0d509h),a
 	jr inc_7
-; B0E0h. D501h must be 2. Every eighth tick flips DFD2h and counts DFD0h down.
+; B0E0h. D501h must be 2. Every eighth tick flips walker_frame and counts walker_y down.
 h7_1:
 	ld a,(0d501h)
 	cp 002h
@@ -2308,15 +2312,15 @@ h7_1:
 	ld a,(tick)
 	and 007h
 	jr nz,skip_f
-	ld a,(0dfd2h)
+	ld a,(walker_frame)
 	xor 001h
-	ld (0dfd2h),a
+	ld (walker_frame),a
 skip_f:
-	ld hl,0dfd0h
+	ld hl,walker_y
 	dec (hl)
 	ld a,(hl)
 	cp 0b0h
-	jp nc,top_50
+	jp nc,walker_draw_one
 	call stub_8c
 	call open_44
 	ld hl,scene_wait
@@ -2388,7 +2392,7 @@ h7_4:
 	ld hl,scene_wait
 	ld (hl),008h
 	jr inc_7
-; B17Bh. Counts scene_wait down, then fills DC50h and records the DFD0h pair.
+; B17Bh. Counts scene_wait down, then fills DC50h and records the walker_y pair.
 h7_5:
 	ld hl,scene_wait
 	dec (hl)
@@ -2398,7 +2402,7 @@ h7_5:
 	ld a,0e0h
 	ld bc,0000fh
 	call fill_with
-	ld hl,0dfd0h
+	ld hl,walker_y
 	ld e,(hl)
 	inc l
 	ld d,(hl)
@@ -2516,7 +2520,7 @@ h7_d:
 	and 030h
 	or 0c8h
 	call lmmm
-	ld hl,0df30h
+	ld hl,cell_map+017h*018h+8
 	ld bc,00003h
 	ld a,080h
 	call fill_with
@@ -3075,7 +3079,7 @@ radio_open:
 	call fill_byte
 	xor a
 	ld (codec_step),a
-	ld (0dfech),a
+	ld (codec_meter_done),a
 	ld (freq_idx),a
 	ld (freq_idx_shown),a
 	ld (codec_leave),a
@@ -3479,9 +3483,9 @@ codec_open:
 	jp run_53
 ; B99Ah. Once per call, before the other side speaks: keeps codec_step and goes to step
 ; 0Ch for the meter to climb. Not when Snake is the first to speak, nor when speaker 7Ch
-; is in scene 3. DFECh is 1 once it is done.
+; is in scene 3. codec_meter_done is 1 once it is done.
 codec_meter_due:
-	ld hl,0dfech
+	ld hl,codec_meter_done
 	ld a,(hl)
 	or a
 	ret nz
@@ -3498,7 +3502,7 @@ codec_meter_due:
 	ret z
 not_7c:
 	ld a,(codec_step)
-	ld (0dfedh),a
+	ld (codec_step_kept),a
 	ld a,00ch
 	ld (codec_step),a
 	ret
@@ -3909,7 +3913,7 @@ codec_answer:
 	ld hl,(codec_script)
 	call run_53
 	call codec_step_next
-	ld hl,0dfech
+	ld hl,codec_meter_done
 	ld (hl),001h
 	jp portrait_answer_open
 ; BC5Ah. Step 9, the other side talks. When a text is done, codec_list_resume goes on
@@ -3974,9 +3978,9 @@ to_4b:
 	ld (hl),004h
 	ret
 ; BCC4h. Step 0Ch, an incoming call before the caller speaks. The first frame starts the
-; portrait. Then the meter climbs to 9, and the step kept in DFEDh goes on.
+; portrait. Then the meter climbs to 9, and the step kept in codec_step_kept goes on.
 codec_meter_climb:
-	ld hl,0dfech
+	ld hl,codec_meter_done
 	ld a,(hl)
 	or a
 	jr z,arm_ec
@@ -3987,7 +3991,7 @@ codec_meter_climb:
 	ld a,(freq_idx)
 	cp 009h
 	ret c
-	ld a,(0dfedh)
+	ld a,(codec_step_kept)
 	ld (codec_step),a
 	ret
 arm_ec:

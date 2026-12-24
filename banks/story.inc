@@ -39,7 +39,7 @@ story_holly_rescued:         equ 01ah        ; Scene 6 has run.
 story_red_blaster_met:       equ 01bh        ; His booby trap has caught Snake.
 story_red_blaster_alive:     equ 01ch        ; Starts set. His end clears it.
 story_reached_roof_door:     equ 01dh        ; Tower roof screen 00h reached.
-story_roof_door_open:        equ 01eh        ; open_6 opened the sealed roof door. Set with roof_door_melted. Nothing tests it.
+story_roof_door_open:        equ 01eh        ; hollow_wall_open opened the sealed roof door. Set with roof_door_melted. Nothing tests it.
 story_reached_roof:          equ 01fh        ; Tower roof past the door.
 story_told_pigeon:           equ 020h        ; Script 1Dh done: Norden on the wood pigeon.
 story_pigeon_caught:         equ 021h        ; The pigeon took the B2 ration.
@@ -167,7 +167,7 @@ story_holly_heard:           equ 09ah        ; Script 04h done: Holly's call for
 story_at_rear:               equ 09bh        ; Place: Zanzibar rear.
 story_told_hind:             equ 09ch        ; Script 1Ah done: Kessler on the Hind D. Nothing tests it.
 story_at_jungle:             equ 09dh        ; Place: tower rear screens 0Bh, 0Ch, 10h, and 11h, Predator's jungle.
-story_roof_door_sealed:      equ 09eh        ; Starts set. open_6 clears it.
+story_roof_door_sealed:      equ 09eh        ; Starts set. hollow_wall_open clears it.
 story_told_mines:            equ 09fh        ; Script 03h done. Nothing tests it.
 story_heli_beaten:           equ 0a0h        ; Its end sets it. Nothing tests it.
 story_freq_campbell_24:      equ 0a1h        ; Campbell was reached on 140.24. codec_slots 0 is 24h from then on.

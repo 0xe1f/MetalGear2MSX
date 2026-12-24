@@ -399,15 +399,16 @@ zone_c_0f:
 zone_c_carry:
 	scf
 	ret
-; A2AAh. Handler 10h returns. A live DFE8h pulls pos_x and sets the handler to 10h when pos_x is in 20h..3Fh.
-h_10:
+; A2AAh. The refuse bar on B2 against Snake. pusher_block moves him, and once he is at X
+; 20h to 3Fh he falls into the grinder pit (player_state 10h) and dies.
+pusher_shove:
 	ld a,(player_state)
 	cp 010h
 	ret z
-	ld a,(0dfe8h)
+	ld a,(pusher_on)
 	or a
 	ret z
-	call pull_y
+	call pusher_block
 	ld a,(pos_x)
 	cp 040h
 	ret nc
@@ -418,58 +419,59 @@ h_10:
 	ld a,010h
 	ld (player_state),a
 	ret
-; A2CCh. Moves pos_x toward DFEAh plus 8 when it is inside the limit in B.
-pull_y:
-	ld a,(0dfeah)
+; A2CCh. Keeps Snake out of the bar. On its left it pushes him along, except on its way
+; back. On its right he cannot pass it.
+pusher_block:
+	ld a,(pusher_x)
 	add a,008h
 	ld hl,pos_x
 	cp (hl)
-	jr nc,pull_y_skip2
-	ld a,(0dfe9h)
+	jr nc,pusher_block_skip2
+	ld a,(pusher_step)
 	dec a
 	ret z
 	ld b,018h
 	ld a,(op_id)
 	cp 002h
-	jr nz,pull_y_skip
+	jr nz,pusher_block_skip
 	ld a,(hold)
 	or a
-	jr nz,pull_y_skip
+	jr nz,pusher_block_skip
 	ld a,(dir)
 	cp 003h
-	jr c,pull_y_skip
+	jr c,pusher_block_skip
 	ld b,020h
-pull_y_skip:
-	ld a,(0dfeah)
+pusher_block_skip:
+	ld a,(pusher_x)
 	sub (hl)
 	neg
 	cp b
 	ret nc
-	ld a,(0dfeah)
+	ld a,(pusher_x)
 	add a,b
 	ld (pos_x),a
 	ret
-pull_y_skip2:
-	ld a,(0dfe9h)
+pusher_block_skip2:
+	ld a,(pusher_step)
 	cp 002h
 	ret z
 	ld b,006h
 	ld a,(op_id)
 	cp 002h
-	jr nz,pull_y_skip3
+	jr nz,pusher_block_skip3
 	ld a,(hold)
 	or a
-	jr nz,pull_y_skip3
+	jr nz,pusher_block_skip3
 	ld a,(dir)
 	cp 003h
-	jr c,pull_y_skip3
+	jr c,pusher_block_skip3
 	ld b,00eh
-pull_y_skip3:
-	ld a,(0dfeah)
+pusher_block_skip3:
+	ld a,(pusher_x)
 	sub (hl)
 	cp b
 	ret nc
-	ld a,(0dfeah)
+	ld a,(pusher_x)
 	sub b
 	ld (pos_x),a
 	ret

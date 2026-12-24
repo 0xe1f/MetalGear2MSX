@@ -165,20 +165,23 @@ end_ba:
 	ld (hl),a
 	ld (hold),a
 	jp bgm_zanzibar
-; A117h. C is screen_id. No hit returns with carry clear. A hit returns the complement of that record's DFC0h bit.
-scr_bit:
+; A117h. Carry when the point in DE is on a hollow wall that is still closed. test_ahead
+; then plays sfx_hollow_wall for the punch, not sfx_blocked.
+hollow_wall_here:
 	ld a,(screen_id)
 	ld c,a
-	call find_9
+	call hollow_wall_find
 	ret nc
-	call bit_c0
+	call hollow_wall_bit
 	ccf
 	ret
-; A124h. C is the screen. A hit whose byte is 6 sets story_roof_door_melted, clears story_roof_door_sealed, and sets story_roof_door_open. A new bit, with the screen unchanged, redraws the cell.
-open_6:
+; A124h. A plastic explosive has gone off at DE on screen C. A hollow wall there opens,
+; and its other side with it. If Snake is still on that screen it is redrawn. Wall 6 is
+; the roof door.
+hollow_wall_open:
 	ld a,c
 	ld (scratch+013h),a
-	call find_9
+	call hollow_wall_find
 	ret nc
 	cp 006h
 	jr nz,not_6
@@ -191,9 +194,9 @@ open_6:
 	set 7-(story_roof_door_open&7),(hl)
 	pop hl
 not_6:
-	call set_c0
+	call hollow_wall_set
 	ret c
-	call stub_62
+	call sfx_wall_open
 	push hl
 	ld a,(scratch+013h)
 	ld hl,screen_id
@@ -211,11 +214,11 @@ not_6:
 	call grid_62b1
 	call both_8
 	jp hit_36
-; A167h. Walks rec_9. Carry when the pager, the screen, and the point in DE sit in a record. gfx_id 26h ignores bit 7 of the screen byte. A is byte 6 and HL is the following word. DE and BC come back as that rectangle divided by 8.
-find_9:
+; A167h. Walks hollow_walls. Carry when the pager, the screen, and the point in DE sit in a record. gfx_id 26h ignores bit 7 of the screen byte. A is byte 6 and HL is the following word. DE and BC come back as that rectangle divided by 8.
+hollow_wall_find:
 	ld a,c
 	ld (scratch+013h),a
-	ld hl,rec_9
+	ld hl,hollow_walls
 rec_i:
 	ld a,(scratch+013h)
 	ld c,a
@@ -300,39 +303,41 @@ rec_nx:
 rec_no:
 	and a
 	ret
-; A1DAh. Carry is bit 0 of the DFC0h byte A selects.
-bit_c0:
-	ld hl,0dfc0h
+; A1DAh. Carry when wall A is open.
+hollow_wall_bit:
+	ld hl,hollow_walls_open
 	call lookup_byte
 	rra
 	ret
-; A1E2h. Sets that DFC0h byte. Unless idx_c says FFh, it sets the byte that table selects too. Carry means the bit was already set.
-set_c0:
+; A1E2h. Opens wall A and the one hollow_wall_backs pairs it with. Carry when it was
+; open already.
+hollow_wall_set:
 	push hl
 	exx
 	ld b,a
 	exx
-	call bit_c0
+	call hollow_wall_bit
 	jr c,pop_df
 	ld (hl),001h
 	exx
 	ld a,b
 	exx
-	ld hl,idx_c
+	ld hl,hollow_wall_backs
 	call lookup_byte
 	cp 0ffh
 	jr z,bit_ok
-	call bit_c0
+	call hollow_wall_bit
 	ld (hl),001h
 bit_ok:
 	and a
 pop_df:
 	pop hl
 	ret
-idx_c:
+hollow_wall_backs:
 	defb 004h, 0ffh, 003h, 002h, 000h, 0ffh, 0ffh, 0ffh, 0ffh, 00ah, 009h
-; A20Dh. Returns when in_car is set, and when the pager is 0Ch with gfx_id clear. Otherwise calls grid_62b1 for each matching record whose DFC0h bit is set.
-show_9:
+; A20Dh. Draws the open walls of this screen. Not in the car, nor in a room of pager
+; 0Ch.
+hollow_walls_draw:
 	ld a,(in_car)
 	or a
 	ret nz
@@ -343,7 +348,7 @@ show_9:
 	or a
 	ret nz
 pg_0c:
-	ld hl,rec_9
+	ld hl,hollow_walls
 rec_b:
 	ld a,(hl)
 	cp 0ffh
@@ -383,7 +388,7 @@ id_eq:
 	inc hl
 	ld a,(hl)
 	push hl
-	call bit_c0
+	call hollow_wall_bit
 	pop hl
 	jr nc,rec_bn
 	inc hl
@@ -397,8 +402,9 @@ rec_bn:
 	ld a,009h
 	call add_hl_a
 	jr rec_b
-; Nine-byte records. A byte of FFh ends the list.
-rec_9:
+; Nine bytes each: pager, screen, Y, X, height, width, the wall's index, and the tiles
+; once it is open. FFh ends. Bit 7 of the screen marks the two in room 26h.
+hollow_walls:
 	defb 00ch, 004h, 000h, 000h, 048h, 028h, 000h, 0c1h, 0a2h
 	defb 00ch, 005h, 060h, 038h, 048h, 030h, 001h, 0eeh, 0a2h
 	defb 00ch, 006h, 020h, 0a0h, 040h, 020h, 002h, 024h, 0a3h
@@ -432,10 +438,12 @@ rec9_tiles_4:
 rec9_tiles_5:
 	defb 049h,082h,04ah,085h,04bh,082h,04ch,082h,085h,085h,081h,081h,081h,081h,088h,088h
 	defb 0f0h,081h,02bh,083h,02bh,085h
-; A389h. Clears DFE8h and E060h. On pager 6, screen 10h, starts the lift at DFEAh = A8h and draws it.
-arm_a8:
+; A389h. The refuse room, Zanzibar B2 screen 10h: a bar that pushes the trash from the
+; chute at the top into the grinder pit on the left. Puts the bar at A8h. Any other
+; screen has none.
+pusher_init:
 	xor a
-	ld (0dfe8h),a
+	ld (pusher_on),a
 	ld (0e060h),a
 	ld a,(pager_index)
 	cp 006h
@@ -444,12 +452,12 @@ arm_a8:
 	cp 010h
 	ret nz
 	xor a
-	ld (0dfe9h),a
+	ld (pusher_step),a
 	inc a
-	ld (0dfe8h),a
+	ld (pusher_on),a
 	ld a,0a8h
-	ld (0dfeah),a
-	call spr_ea
+	ld (pusher_x),a
+	call pusher_sprites
 	call pat_t
 	ld hl,0dd96h
 	call put_9d
@@ -463,70 +471,70 @@ put_9d:
 	inc hl
 	ld (hl),a
 	ret
-; A3C4h. While DFE8h is set, steps the lift, draws it, and runs the actor at E060h.
-run_a8:
-	ld a,(0dfe8h)
+; A3C4h. One frame of the bar and of the piece of trash.
+pusher_tick:
+	ld a,(pusher_on)
 	or a
 	ret z
-	call step_e9
-	call spr_ea
+	call pusher_run
+	call pusher_sprites
 	call pat_t
-	call spawn_60
+	call trash_new
 	ld a,(0e060h)
 	or a
 	ret z
-	call step_61
-	jp obj_spr
-; A3E0h. DFE9h selects one of three lift steps.
-step_e9:
-	ld a,(0dfe9h)
+	call trash_run
+	jp trash_draw
+; A3E0h. pusher_step selects one of three steps: wait, push, go back.
+pusher_run:
+	ld a,(pusher_step)
 	call dispatch_a
-	defw e9_0
-	defw e9_1
-	defw e9_2
-; A3ECh. While E060h is set and E067h is below 3, advances DFE9h.
-e9_0:
+	defw pusher_wait
+	defw pusher_push
+	defw pusher_return
+; A3ECh. Step 0. Once a piece of trash has almost landed, starts to push.
+pusher_wait:
 	ld a,(0e060h)
 	or a
 	ret z
 	ld a,(0e067h)
 	cp 003h
 	ret nc
-	jr e9_inc
-; A3F9h. Calls the handler gate, then counts DFEAh down. Below 41h it advances DFE9h.
-e9_1:
-	call gate_cb
-	ld hl,0dfeah
+	jr pusher_step_next
+; A3F9h. Step 1. One pixel left a frame, down to 40h, the edge of the pit.
+pusher_push:
+	call pusher_sound
+	ld hl,pusher_x
 	dec (hl)
 	ld a,(hl)
 	cp 041h
 	ret nc
-e9_inc:
-	ld hl,0dfe9h
+pusher_step_next:
+	ld hl,pusher_step
 	inc (hl)
 	ret
-; A409h. Returns when player_state is 14h or at least act_death. Otherwise jumps to 6ADEh.
-gate_cb:
+; A409h. Its noise, but not when Snake is dead or in player_state 14h.
+pusher_sound:
 	ld a,(player_state)
 	cp 014h
 	ret z
 	cp act_death
 	ret nc
-	jp stub_33
-; A415h. Calls the handler gate, then counts DFEAh up by 2. At A8h it clears DFE9h.
-e9_2:
-	call gate_cb
-	ld hl,0dfeah
+	jp sfx_pusher
+; A415h. Step 2. Two pixels right a frame, back to A8h.
+pusher_return:
+	call pusher_sound
+	ld hl,pusher_x
 	inc (hl)
 	inc (hl)
 	ld a,(hl)
 	cp 0a8h
 	ret c
-	ld hl,0dfe9h
+	ld hl,pusher_step
 	ld (hl),000h
 	ret
-; A427h. Pager 6 and cell 5,8. DFEAh of 0 is planted at A8h, then pattern 0 is drawn.
-at_58:
+; A427h. Draws it on a redraw of the screen, also seen from cell 5,8.
+pusher_draw:
 	ld a,(pager_index)
 	cp 006h
 	ret nz
@@ -536,7 +544,7 @@ at_58:
 	ld a,(cell1)
 	cp 008h
 	ret nz
-	ld hl,0dfeah
+	ld hl,pusher_x
 	ld a,(hl)
 	or a
 	jr nz,ea_ok
@@ -544,21 +552,21 @@ at_58:
 ea_ok:
 	xor a
 	call pat_a
-; A446h. Places the sprite at DFEAh and the eight below it, then paints nine color pairs.
-spr_ea:
-	call one_f0
-	call col_f8
-	jr paint_9
-; A44Eh. One sprite at X 27h, Y DFEAh, pattern F0h, and the three patterns after it.
-one_f0:
-	ld hl,0dfeah
+; A446h. One sprite at the top and eight below it, then their colors.
+pusher_sprites:
+	call pusher_sprites_top
+	call pusher_sprites_column
+	jr pusher_colors
+; A44Eh. One sprite at X 27h, Y pusher_x, pattern F0h, and the three patterns after it.
+pusher_sprites_top:
+	ld hl,pusher_x
 	ld d,(hl)
 	ld e,027h
 	ld c,0f0h
 	ld hl,sprite_attr+028h
 	jp pat_4
 ; A45Ch. Eight sprites from Y 37h, pattern F8h, 10h apart.
-col_f8:
+pusher_sprites_column:
 	ld e,037h
 	ld b,008h
 f8_lp:
@@ -578,7 +586,7 @@ pat_4:
 	bit 2,a
 	jr nz,pat_4
 	ret
-paint_9:
+pusher_colors:
 	ld hl,sprite_color+0a0h
 	ld de,sprite_color+0a1h
 	ld b,009h
@@ -613,22 +621,23 @@ pat_w:
 	defw 0a3eah
 	defw 0a3feh
 
-; A4AEh. When E060h and DFE9h are clear and pos_y is at least 78h, copies act_b to E060h and stores a value from 8 to 14. 15 is rewritten to 10.
-spawn_60:
+; A4AEh. With the bar at rest, no trash left and Snake in the lower part of the room
+; (pos_y from 78h), drops the next piece from the chute. Its color is random.
+trash_new:
 	ld a,(0e060h)
 	or a
 	ret nz
-	ld a,(0dfe9h)
+	ld a,(pusher_step)
 	or a
 	ret nz
 	ld a,(pos_y)
 	cp 078h
 	ret c
 	ld de,0e060h
-	ld hl,act_b
+	ld hl,trash_start
 	ld bc,0000bh
 	ldir
-	ld hl,lift_object_sounded
+	ld hl,trash_landed
 	ld (hl),000h
 	ld a,r
 	ld hl,tick
@@ -646,29 +655,30 @@ spawn_60:
 rnd_ok:
 	ld (de),a
 	ret
-act_b:
+trash_start:
 	defb 001h, 000h, 000h, 022h, 000h, 088h, 000h, 004h, 000h, 000h, 000h
 
-; A4F0h. E061h selects one of four motion steps.
-step_61:
+; A4F0h. One frame of the trash: falls, is pushed, drops into the grinder pit, and waits
+; before the next.
+trash_run:
 	ld a,(0e061h)
 	call dispatch_a
-	defw v_d0
-	defw y_0c
-	defw y_10
-	defw wait_8a
-; A4FEh. Subtracts 30h from the word at E066h. A negative high byte lands the actor. Otherwise E061h advances.
-v_d0:
+	defw trash_drop
+	defw trash_pushed
+	defw trash_thrown
+	defw trash_wait
+; A4FEh. Falls, 30h slower each frame, until it lies still.
+trash_drop:
 	ld de,0ffd0h
 	ld hl,(0e066h)
 	add hl,de
 	ld (0e066h),hl
 	rl h
-	jp nc,land_34
-	jr s61_inc
-; A50Fh. DFEAh of at least 94h returns. Otherwise 0Ch is subtracted into E065h. At 38h or below, the velocity words are set and E061h advances.
-y_0c:
-	ld a,(0dfeah)
+	jp nc,trash_land
+	jr trash_next
+; A50Fh. Moves with the bar, 0Ch left of it. At 38h it goes over the edge of the pit.
+trash_pushed:
+	ld a,(pusher_x)
 	cp 094h
 	ret nc
 	sub 00ch
@@ -685,41 +695,41 @@ y_0c:
 	ld (hl),a
 	inc hl
 	ld (hl),0feh
-s61_inc:
+trash_next:
 	ld hl,0e061h
 	inc (hl)
 	ret
-; A530h. Adds the velocity. Below Y 10h, the wait is set to 8 and E061h advances.
-y_10:
-	call add_xy
+; A530h. Falls into the grinder pit, down and to the left. Then waits 8 frames.
+trash_thrown:
+	call trash_move
 	ld a,(0e065h)
 	cp 010h
 	ret nc
 	ld hl,0e06ah
 	ld (hl),008h
-	jr s61_inc
-; A540h. Counts E06Ah down, then clears E060h.
-wait_8a:
+	jr trash_next
+; A540h. The wait before the next piece may come.
+trash_wait:
 	ld hl,0e06ah
 	dec (hl)
 	ret nz
 	xor a
 	ld (0e060h),a
 	ret
-; A54Ah. Adds the velocity. At Y 34h, with lift_object_sounded clear, sets that byte and jumps to 6C8Bh.
-land_34:
-	call add_xy
+; A54Ah. The noise of landing, once.
+trash_land:
+	call trash_move
 	ld a,(0e063h)
 	cp 034h
 	ret c
-	ld hl,lift_object_sounded
+	ld hl,trash_landed
 	ld a,(hl)
 	or a
 	ret nz
 	ld (hl),001h
-	jp stub_61
-; A55Eh. Adds the word at E066h into E062h and the word at E068h into E064h.
-add_xy:
+	jp sfx_trash_land
+; A55Eh. Adds the two speed words to Y and X.
+trash_move:
 	ld hl,(0e066h)
 	ld d,h
 	ld e,l
@@ -734,7 +744,7 @@ add_xy:
 	ld (0e064h),hl
 	ret
 ; A577h. Pager 6 and a screen below 18h fall through into the actor draw. Any other pager or screen returns.
-gate_18:
+trash_redraw:
 	ld a,(pager_index)
 	cp 006h
 	ret nz
@@ -742,7 +752,7 @@ gate_18:
 	cp 018h
 	ret nc
 ; A583h. E060h clear blanks the eight sprite bytes at DC70h. On pager 6, screen 10h, it draws the actor and clips the color rows.
-obj_spr:
+trash_draw:
 	ld a,(0e060h)
 	or a
 	jr z,blank_8
@@ -1093,7 +1103,7 @@ fill_7c:
 	ld a,c
 	ld bc,0000fh
 	jp fill_with
-; A7E3h. Returns for handlers 2, 5, 0Bh, and 0Fh, and for equipped_item 2. When the eight DF80h bytes and the actor kind are clear, throw_y and throw_x below B1h place pattern 1Ch in color 7.
+; A7E3h. Returns for handlers 2, 5, 0Bh, and 0Fh, and for equipped_item 2. When the eight marks bytes and the actor kind are clear, throw_y and throw_x below B1h place pattern 1Ch in color 7.
 aim_1c:
 	ld a,(player_state)
 	cp 002h
@@ -1127,7 +1137,7 @@ aim_1c:
 	ld a,007h
 	ld bc,0000fh
 	jp fill_with
-; A822h. Carry when all eight bytes at DF80h are clear.
+; A822h. Carry when all eight bytes at marks are clear.
 df_clear:
 	ld hl,marks
 	ld b,008h
@@ -1724,7 +1734,7 @@ use_grenade:
 	or a
 	ret z
 	jr copy_a
-; AC6Ch. B is the kind. Returns when shots already has that kind, or when DF80h is set. Otherwise stores the kind, clears the state, sets weapon_used, and jumps to place_dir_0b with HL = BEB4h.
+; AC6Ch. B is the kind. Returns when shots already has that kind, or when marks is set. Otherwise stores the kind, clears the state, sets weapon_used, and jumps to place_dir_0b with HL = BEB4h.
 mark_b:
 	ld ix,shots
 	ld a,(ix+000h)
@@ -1740,7 +1750,7 @@ mark_b:
 	ld (weapon_used),a
 	ld hl,bank_06.thrown_off_beb4
 	jp place_dir_0b
-; AC8Bh. throw_ready set clears it. Pager 12h and screen 8 jump to 6C77h. DFF8h set returns. Otherwise marks kind 7 and copies six bytes for dir from dir_b.
+; AC8Bh. throw_ready set clears it. Pager 12h and screen 8 jump to 6C77h. gas_cloud_on set returns. Otherwise marks kind 7 and copies six bytes for dir from dir_b.
 use_gas:
 	ld hl,throw_ready
 	ld a,(hl)
@@ -1754,7 +1764,7 @@ use_gas:
 	cp 008h
 	jp z,sfx_refuse
 use_gas_go:
-	ld a,(0dff8h)
+	ld a,(gas_cloud_on)
 	or a
 	ret nz
 	ld b,007h
@@ -1862,7 +1872,7 @@ clr_k:
 k7_go:
 	ld e,l
 	ld d,h
-	jp save_f8
+	jp gas_cloud_start
 s4_lo:
 	ld a,(throw_y)
 	cp (ix+003h)
@@ -3000,7 +3010,7 @@ cls_lo_skip2:
 	add a,004h
 	ld d,a
 	push ix
-	call open_6
+	call hollow_wall_open
 	pop ix
 	ld a,(ix+002h)
 	sub 004h
@@ -3430,9 +3440,10 @@ de_attr:
 	ex de,hl
 	pop hl
 	ret
-; B885h. Stores 1 at DFF8h, clears the next two bytes, stores DE, adds the pic_variant word, calls unpack_61, and jumps to 6CCEh.
-save_f8:
-	ld hl,0dff8h
+; B885h. A gas grenade has burst at DE. The gas starts there, loads its picture for
+; wind_dir and plays its sound.
+gas_cloud_start:
+	ld hl,gas_cloud_on
 	ld (hl),001h
 	inc hl
 	ld (hl),000h
@@ -3442,54 +3453,55 @@ save_f8:
 	ld (hl),e
 	inc hl
 	ld (hl),d
-	call add_61
-	ld hl,0dffdh
+	call gas_plume_start
+	ld hl,gas_plume_y
 	ld (hl),e
 	inc hl
 	ld (hl),d
-	call unpack_61
-	jp stub_67
-; B8A3h. pic_variant minus 1 indexes off_61. The word is added to DFFBh and DFFCh.
-add_61:
-	ld a,(pic_variant)
+	call gas_plume_load
+	jp sfx_gas_cloud
+; B8A3h. The edge of the gas starts 10h from the grenade, on the side the wind blows to.
+gas_plume_start:
+	ld a,(wind_dir)
 	dec a
 	add a,a
-	ld hl,off_61
+	ld hl,gas_plume_offsets
 	call add_hl_a
-	ld a,(0dffbh)
+	ld a,(gas_cloud_y)
 	add a,(hl)
 	ld e,a
 	inc hl
-	ld a,(0dffch)
+	ld a,(gas_cloud_x)
 	add a,(hl)
 	ld d,a
 	ret
-off_61:
+gas_plume_offsets:
 	defw 000f0h
 	defw 00010h
 	defw 0f000h
 	defw 01000h
-; B8C2h. edge_id set clears DFF8h and returns. DFF8h clear returns. Otherwise steps the record and draws it.
-edge_f8:
+; B8C2h. Once a frame. Leaving the screen ends the gas.
+gas_cloud_tick:
 	ld a,(edge_id)
 	or a
-	jr z,f8_on
-	ld hl,0dff8h
+	jr z,gas_cloud_go
+	ld hl,gas_cloud_on
 	ld (hl),000h
-edge_f8_ret:
+gas_cloud_tick_ret:
 	ret
-f8_on:
-	ld hl,0dff8h
-f8_on_skip:
+gas_cloud_go:
+	ld hl,gas_cloud_on
+gas_cloud_go_skip:
 	ld a,(hl)
 	or a
 	ret z
-	call step_f8
-	jr y_p4_skip
-; B8D9h. A limit hit clears DFF8h. Otherwise DFF9h counts down, and every other tick DFFAh advances until 3.
-step_f8:
-	call lim_f8
-	ld hl,0dff8h
+	call gas_cloud_step
+	jr gas_cloud_draw
+; B8D9h. Moves the edge of the gas and, every other frame, goes to the next of the three
+; frames of the burst.
+gas_cloud_step:
+	call gas_plume_step
+	ld hl,gas_cloud_on
 	ld a,(hl)
 	or a
 	ret z
@@ -3505,97 +3517,97 @@ step_f8:
 	ret c
 	ld (hl),000h
 	ret
-; B8F1h. Steps the point. DFFDh or DFFEh at or above C0h clears DFF8h.
-lim_f8:
-	call go_61
-	ld hl,0dffdh
+; B8F1h. Off the screen (C0h) the gas is gone.
+gas_plume_step:
+	call gas_plume_drift
+	ld hl,gas_plume_y
 	ld a,(hl)
 	cp 0c0h
-	jr nc,lim_f8_skip2
+	jr nc,gas_plume_step_skip2
 	inc hl
-lim_f8_skip:
+gas_plume_step_skip:
 	ld a,(hl)
 	cp 0c0h
 	ret c
-lim_f8_skip2:
-	ld hl,0dff8h
+gas_plume_step_skip2:
+	ld hl,gas_cloud_on
 	ld (hl),000h
 	ret
-; B907h. pic_variant clear returns. Otherwise pic_variant minus 1 selects one of four steps.
-go_61:
-	ld a,(pic_variant)
+; B907h. 4 pixels a frame the way the wind blows.
+gas_plume_drift:
+	ld a,(wind_dir)
 	or a
 	ret z
 	dec a
 	call dispatch_a
-	defw x_m4
-	defw x_p4
-	defw y_m4
-	defw y_p4
-; B918h. Subtracts 4 from DFFDh.
-x_m4:
-	ld hl,0dffdh
+	defw gas_plume_north
+	defw gas_plume_south
+	defw gas_plume_west
+	defw gas_plume_east
+; B918h. Up.
+gas_plume_north:
+	ld hl,gas_plume_y
 	ld a,(hl)
 	sub 004h
 	ld (hl),a
 	ret
-; B920h. Adds 4 to DFFDh.
-x_p4:
-	ld hl,0dffdh
+; B920h. Down.
+gas_plume_south:
+	ld hl,gas_plume_y
 	ld a,(hl)
 	add a,004h
 	ld (hl),a
 	ret
-; B928h. Subtracts 4 from DFFEh.
-y_m4:
-	ld hl,0dffeh
+; B928h. Left.
+gas_plume_west:
+	ld hl,gas_plume_x
 	ld a,(hl)
 	sub 004h
 	ld (hl),a
 	ret
-; B930h. Adds 4 to DFFEh.
-y_p4:
-	ld hl,0dffeh
+; B930h. Right.
+gas_plume_east:
+	ld hl,gas_plume_x
 	ld a,(hl)
 	add a,004h
 	ld (hl),a
 	ret
-y_p4_skip:
+gas_cloud_draw:
 	ld hl,sprite_attr+010h
 	ld de,sprite_attr+011h
 	ld (hl),0e0h
 	ld bc,0000bh
 	ldir
-	ld a,(0dff8h)
+	ld a,(gas_cloud_on)
 	or a
 	ret z
-	call spr_fa
-	call col_fa
-	ld a,(pic_variant)
+	call gas_cloud_sprites
+	call gas_cloud_colors
+	ld a,(wind_dir)
 	or a
 	ret z
-	call spr_fd
-	jr spr_fd_skip
-; B95Ah. Places one sprite from DFFAh, DFFBh, and DFFCh.
-spr_fa:
+	call gas_plume_sprite
+	jr gas_plume_color
+; B95Ah. The burst, where the grenade went off.
+gas_cloud_sprites:
 	ld hl,sprite_attr+010h
-	ld a,(0dffah)
+	ld a,(gas_cloud_frame)
 	rlca
 	rlca
 	rlca
 	add a,028h
 	ld c,a
-	ld a,(0dffbh)
+	ld a,(gas_cloud_y)
 	ld e,a
-	ld a,(0dffch)
+	ld a,(gas_cloud_x)
 	ld d,a
 	call put_sprite
 	jp put_edc
-; B974h. DFFAh selects two colors and fills 10h bytes of each at DA40h.
-col_fa:
-	ld a,(0dffah)
+; B974h. The two colors of the burst for this frame.
+gas_cloud_colors:
+	ld a,(gas_cloud_frame)
 	add a,a
-	ld hl,col_fa_tab
+	ld hl,gas_cloud_color_pairs
 	call add_hl_a
 	ld b,(hl)
 	inc hl
@@ -3615,18 +3627,18 @@ col_fa:
 	ld bc,0000fh
 	ldir
 	ret
-col_fa_tab:
+gas_cloud_color_pairs:
 	defb 007h,04bh,00ah,04bh,003h,04ch
-; B99Eh. Places the sprite at DC18h from DFFDh and DFFEh.
-spr_fd:
-	ld hl,0dffdh
+; B99Eh. The edge of the gas.
+gas_plume_sprite:
+	ld hl,gas_plume_y
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	ld hl,sprite_attr+018h
 	ld c,010h
 	jp put_sprite
-spr_fd_skip:
+gas_plume_color:
 	ld a,(tick)
 	rra
 	and 007h
@@ -4139,7 +4151,7 @@ blit_91:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set pic_variant and smoke_pose of at least 2 draw the sprite.
+; BCD1h. player_state 6 returns. equipped_item must be 1. Handler 14h or act_death and above hides the sprite. free_6 not set returns. Handlers 2 and 0Bh blank four sprite bytes. Otherwise a set wind_dir and smoke_pose of at least 2 draw the sprite.
 id_one:
 	ld a,(player_state)
 	cp 006h
@@ -4159,7 +4171,7 @@ id_one:
 	jr z,hid_4
 	cp 00bh
 	jr z,hid_4
-	ld a,(pic_variant)
+	ld a,(wind_dir)
 	or a
 	ret z
 	ld a,(smoke_pose)
@@ -4211,10 +4223,10 @@ hmmm_61:
 	ld bc,04001h
 	ld a,007h
 	jp hmmm
-; BD54h. HL is the source. pic_variant picks the low byte and bit 0 of that id picks the high byte. smoke_pose of 3 adds 40h.
+; BD54h. HL is the source. wind_dir picks the low byte and bit 0 of that id picks the high byte. smoke_pose of 3 adds 40h.
 org_61:
 	ld l,0c4h
-	ld a,(pic_variant)
+	ld a,(wind_dir)
 	cp 003h
 	jr c,org_61_skip
 	inc l
@@ -4231,7 +4243,7 @@ org_61_skip2:
 	add a,040h
 	ld h,a
 	ret
-; BD70h. dir and pic_variant pick a pair from off_d. The pair is added to pos_y, pose_dy, and pos_x and stored as a sprite at DC10h, pattern 14h.
+; BD70h. dir and wind_dir pick a pair from off_d. The pair is added to pos_y, pose_dy, and pos_x and stored as a sprite at DC10h, pattern 14h.
 put_61:
 	ld a,(dir)
 	dec a
@@ -4239,7 +4251,7 @@ put_61:
 	add a,a
 	add a,a
 	ld b,a
-	ld a,(pic_variant)
+	ld a,(wind_dir)
 	dec a
 	add a,a
 	add a,b

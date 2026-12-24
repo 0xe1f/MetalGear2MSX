@@ -1,57 +1,61 @@
-; A000h. Clears E1D5h. A nonzero near_id sets pic_variant to 1 and a nonzero in_car sets it to 2. Otherwise it sets variant_wait_count to F0h and looks the room up in variant_rooms: a hit stores the third byte at variant_kind and returns, a miss stores 2 at variant_kind and sets pic_variant to 1.
-variant_select:
+; A000h. Sets the wind up for a new screen. Inside a truck or a car it is fixed.
+; Otherwise wind_rooms gives the way it behaves here, and a screen not listed starts
+; with north and wind_random. Clears wind_known.
+wind_select:
 	xor a
-	ld (0e1d5h),a
+	ld (wind_known),a
 	ld a,(near_id)
 	or a
-	jr nz,variant_pic_1
+	jr nz,wind_north
 	ld a,(in_car)
 	or a
-	jr nz,variant_pic_2
-	ld hl,variant_wait_count
+	jr nz,wind_south
+	ld hl,wind_wait
 	ld (hl),0f0h
-	ld hl,variant_rooms
-variant_scan:
+	ld hl,wind_rooms
+wind_select_scan:
 	push hl
 	ld a,(hl)
 	cp 0ffh
-	jr z,variant_default
+	jr z,wind_select_default
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,variant_next
+	jr nz,wind_select_next
 	inc hl
 	ld a,(hl)
 	cp 039h
 	ld a,(gfx_id)
-	jr z,variant_match_screen
+	jr z,wind_select_screen
 	ld a,(screen_id)
-variant_match_screen:
+wind_select_screen:
 	cp (hl)
-	jr nz,variant_next
+	jr nz,wind_select_next
 	inc hl
 	ld a,(hl)
-	ld (variant_kind),a
+	ld (wind_kind),a
 	pop hl
 	ret
-variant_next:
+wind_select_next:
 	pop hl
 	ld a,003h
 	call add_hl_a
-	jr variant_scan
-variant_default:
+	jr wind_select_scan
+wind_select_default:
 	pop hl
 	ld a,002h
-	ld (variant_kind),a
-variant_pic_1:
-	ld hl,pic_variant
+	ld (wind_kind),a
+wind_north:
+	ld hl,wind_dir
 	ld (hl),001h
 	ret
-variant_pic_2:
-	ld hl,pic_variant
+wind_south:
+	ld hl,wind_dir
 	ld (hl),002h
 	ret
-; A054h. Records of (pager_index, screen_id, variant_kind). A second byte of 39h compares gfx_id with 39h instead. FFh ends.
-variant_rooms:
+; A054h. Records of (pager_index, screen_id, wind_kind). A second byte of 39h compares
+; gfx_id with 39h instead. FFh ends. The entry with kind 0 is the terrace of Tower floor
+; 20, where the hang glider starts.
+wind_rooms:
 	defb 00eh,004h,001h
 	defb 00eh,005h,001h
 	defb 013h,039h,001h
@@ -59,70 +63,72 @@ variant_rooms:
 	defb 001h,008h,001h
 	defb 00dh,005h,000h
 	defb 0ffh
-; A067h. Returns when near_id, in_car or DFF8h is set. Dispatches variant_kind through jt_variant.
-variant_tick:
+; A067h. Once a frame: runs this screen's wind_kind. The wind holds still while a gas
+; cloud is out.
+wind_tick:
 	ld a,(near_id)
 	or a
 	ret nz
 	ld a,(in_car)
 	or a
 	ret nz
-	ld a,(0dff8h)
+	ld a,(gas_cloud_on)
 	or a
 	ret nz
-	ld a,(variant_kind)
+	ld a,(wind_kind)
 	call dispatch_a
 
-jt_variant_start:
-	defw variant_script
-	defw variant_two
-	defw variant_random
-jt_variant_end:
-; A082h. Sets pic_variant to 2.
-variant_two:
-	ld hl,pic_variant
+jt_wind_start:
+	defw wind_script
+	defw wind_stay_south
+	defw wind_random
+jt_wind_end:
+; A082h. Kind 1, always south.
+wind_stay_south:
+	ld hl,wind_dir
 	ld (hl),002h
 	ret
-; A088h. Dispatches variant_count through jt_variant_script.
-variant_script:
-	ld a,(variant_count)
+; A088h. Kind 0, the terrace: south, then north for good.
+wind_script:
+	ld a,(wind_step)
 	call dispatch_a
 
-jt_variant_script_start:
-	defw variant_start
-	defw variant_wait
-	defw variant_mark
-jt_variant_script_end:
-; A094h. Sets pic_variant to 2, adds 1 to variant_count and sets variant_wait_count to FFh.
-variant_start:
-	ld hl,pic_variant
+jt_wind_script_start:
+	defw wind_script_south
+	defw wind_script_turn
+	defw wind_script_cigarette
+jt_wind_script_end:
+; A094h. The wind blows south for FFh frames.
+wind_script_south:
+	ld hl,wind_dir
 	ld (hl),002h
-	ld hl,variant_count
+	ld hl,wind_step
 	inc (hl)
 	inc hl
 	ld (hl),0ffh
 	ret
-; A0A1h. Counts variant_wait_count down. At 0 it adds 1 to variant_count and sets pic_variant to 1.
-variant_wait:
-	ld hl,variant_wait_count
+; A0A1h. Then it turns north.
+wind_script_turn:
+	ld hl,wind_wait
 	dec (hl)
 	ret nz
-	ld hl,variant_count
+	ld hl,wind_step
 	inc (hl)
-	ld hl,pic_variant
+	ld hl,wind_dir
 	ld (hl),001h
 	ret
-; A0B0h. Returns unless the cigarettes are equipped. Then sets E1D5h.
-variant_mark:
+; A0B0h. It counts as known only once the cigarettes are equipped: their smoke shows it.
+; up_9 needs that for the glider.
+wind_script_cigarette:
 	ld a,(equipped_item)
 	dec a                         ; cigarettes
 	ret nz
-	ld hl,0e1d5h
+	ld hl,wind_known
 	ld (hl),001h
 	ret
-; A0BBh. Counts variant_wait_count down. At 0 it reloads F0h and sets pic_variant to a random value from 1 to 4 made from tick and R.
-variant_random:
-	ld hl,variant_wait_count
+; A0BBh. Kind 2: a new direction every F0h frames.
+wind_random:
+	ld hl,wind_wait
 	dec (hl)
 	ret nz
 	ld (hl),0f0h
@@ -135,7 +141,7 @@ variant_random:
 	rlca
 	and 003h
 	inc a
-	ld (pic_variant),a
+	ld (wind_dir),a
 	ret
 ; A0D3h. Calls room_init_9b. When frozen is clear it falls into room_init_8e.
 room_init:
@@ -2277,7 +2283,7 @@ weapon_menu_setup:
 	ld (hl),001h
 	call vdp_wait
 	jp screen_on
-; AF27h. Fills 40h bytes at DF80h with 0.
+; AF27h. Fills 40h bytes at marks with 0.
 clear_marks:
 	ld hl,marks
 	ld bc,0003fh
@@ -3451,7 +3457,7 @@ equip_veto_flag:
 	jr z,refuse_b
 	and a
 	ret
-; B78Dh. The gas mask goes to meters_item4 and the oxygen tank to meters_item7. Any other id converts player_oxygen_max with meter_to_20 and redraws it when DFF0h is clear (meter_c4 on pager 6), then does the same for the meter at gas_left_max when tile_kind is below 2 (meter_54 off pager 6).
+; B78Dh. The gas mask goes to meters_item4 and the oxygen tank to meters_item7. Any other id converts player_oxygen_max with meter_to_20 and redraws it when gas_room_on is clear (meter_c4 on pager 6), then does the same for the meter at gas_left_max when tile_kind is below 2 (meter_54 off pager 6).
 meters_set:
 	ld a,(equipped_item)
 	cp equip_mask
@@ -3460,7 +3466,7 @@ meters_set:
 	jr z,meters_item7
 	ld hl,player_oxygen_max
 	call meter_to_20
-	ld a,(0dff0h)
+	ld a,(gas_room_on)
 	or a
 	jr nz,meters_second
 	call meter_redraw
@@ -3525,7 +3531,7 @@ meters_item7_a:
 	inc hl
 	ld (hl),a
 	ld hl,gas_left_max
-	ld a,(0dff0h)
+	ld a,(gas_room_on)
 	or a
 	jr nz,meters_item7_b
 	ld a,020h
@@ -3550,7 +3556,7 @@ meter_to_40:
 	ld (hl),a
 	ret
 meters_item4:
-	ld a,(0dff0h)
+	ld a,(gas_room_on)
 	or a
 	jr z,meters_item4_a
 	ld hl,gas_left_max
