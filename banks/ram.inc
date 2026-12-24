@@ -793,7 +793,7 @@ flame_mode:          equ 0xCB44  ; the lighter: 0 off, 1 a flicker, 2 the long f
 flame_phase:         equ 0xCB45  ; of the long flame: 0 grows, 1 holds, 2 shrinks
 flame_len:           equ 0xCB46  ; sprites long, up to 4
 flame_wait:          equ 0xCB47  ; frames to its next change
-landing_pic:         equ 0xCB4A  ; picture and place of the landing (pos_5)
+landing_pic:         equ 0xCB4A  ; picture and place of the landing (landing_climb)
 discard_blink_wait:  equ 0xCB4C
 discard_blink:       equ 0xCB4D  ; which of the two mark patterns shows
 burn_wait:           equ 0xCB4E  ; frames to the next point of life lost in discard_mode

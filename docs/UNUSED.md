@@ -228,7 +228,7 @@ runs beside them.
 - `CA58h`: `stand_tick` and `fn23` return when it is set. The only stores,
   in `stand_reset`, `init_play`, and `play_ram_clear`, are 0, so neither ever does.
 - `CAB4h`: `arm_b4` stores 1.
-- `CABFh`: `set_bf` stores 1 and has no caller. `tap_code_tick` clears the byte with
+- `CABFh`: `tap_code_unused` stores 1 and has no caller. `tap_code_tick` clears the byte with
   `tap_code_on`.
 - `CADCh`: the two fade steps count it 0 to 2 and start over. Only the count
   itself reads it.
@@ -300,9 +300,9 @@ were run in the driver on their own.
 sprite tables of Snake and his followers are uploaded. Their only branches are in
 `sprites_two_followers`, when Snake is above `follower_a`. The two tests there compare
 `follower_a`'s and Snake's `pos_y` with the first byte of `follower_b`, which is its `state` (1 to
-3). That is below any `pos_y` on the screen, so `lay_9b` is always taken. The other half of the
+3). That is below any `pos_y` on the screen, so `sprites_snake_above` is always taken. The other half of the
 routine reads `follower_b`'s `pos_y`, the byte at `E24Bh`, and these tests were probably meant to
-as well. In a trace with Snake at 80h and `follower_a` at A0h or B0h, only `lay_9b` ran, with
+as well. In a trace with Snake at 80h and `follower_a` at A0h or B0h, only `sprites_snake_above` ran, with
 `follower_b` at 60h, A0h, and B0h.
 
 ## break_handler
@@ -360,7 +360,7 @@ variants of a routine the game does use.
 - Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
   a caller's bank that never calls them.
 - Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `elev_floor_unused`. Bank 0B:
-  `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `snake_colors_throw_unused`, `snake_sprite_five`,
+  `tap_code_unused`. Bank 0C: `disk_find_saves`, `restore_actor`, `snake_colors_throw_unused`, `snake_sprite_five`,
   `snake_sprites_off`. Bank 0F: `heli_copy_pic`.
 
 This comes from the assembled names and the traced dispatch tables. A computed

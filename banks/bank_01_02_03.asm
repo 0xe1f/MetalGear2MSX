@@ -1734,7 +1734,7 @@ sfx_search_end:
 	ld a,01bh
 	jr stub_jp1
 ; 6A64h. Song 1Ch. The call signal. call_mark_blink plays it while call_mark_draw
-; is up. tick_22 arms that animation after the crawl. F4 during it
+; is up. landing_call arms that animation after the crawl. F4 during it
 ; sets incoming_call when opening_on is clear.
 sfx_call:
 	ld a,01ch
@@ -1800,7 +1800,7 @@ sfx_squeak:
 sfx_sneeze:
 	ld a,025h
 	jr stub_jp1
-; 6A93h. Song 26h. The owl egg's third frame. w90_3 plays it when
+; 6A93h. Song 26h. The owl egg's third frame. owl_quiet plays it when
 ; equipped_item is the owl egg, and that step also arms noise_wait.
 sfx_owl:
 	ld a,026h
@@ -2127,7 +2127,7 @@ bgm_death:
 bgm_intro:
 	ld a,099h
 	jr stub_jp2
-; 6BA8h. Song 9Bh. wait_10 plays it when the landing timer hits 0Ch,
+; 6BA8h. Song 9Bh. landing_wait_music plays it when the landing timer hits 0Ch,
 ; before the crawl onto the platform. It kept playing through that crawl.
 bgm_landing:
 	ld a,09bh
@@ -7703,20 +7703,20 @@ heli_shot_tick_09:
 	call page_a000_0b
 	call bank_0b.heli_shot_tick
 	jr ret_09b
-; Page bank 0B at A000h, call bank_0b.spr_78, then page banks 1-3 and return through bank 09.
+; Page bank 0B at A000h, call bank_0b.heli_shot_draw, then page banks 1-3 and return through bank 09.
 heli_shot_draw_09:
 	call page_a000_0b
-	call bank_0b.spr_78
+	call bank_0b.heli_shot_draw
 	jr ret_09b
-; Page bank 0B at A000h, call bank_0b.hide_10, then page banks 1-3 and return through bank 09.
+; Page bank 0B at A000h, call bank_0b.radar_pointer_clear, then page banks 1-3 and return through bank 09.
 hide_10_09:
 	call page_a000_0b
-	call bank_0b.hide_10
+	call bank_0b.radar_pointer_clear
 	jr ret_09b
-; Page bank 0B at A000h, call bank_0b.spr_97, then page banks 1-3 and return through bank 09.
+; Page bank 0B at A000h, call bank_0b.radar_pointer_draw, then page banks 1-3 and return through bank 09.
 spr_97_09:
 	call page_a000_0b
-	call bank_0b.spr_97
+	call bank_0b.radar_pointer_draw
 	jr ret_09b
 ; Page banks 1-3, then bank 0B at A000h, call bank_0b.glider_draw, and return through banks 1-3 and bank 09.
 two_7_09:
@@ -7862,17 +7862,17 @@ phase_low_0b:
 draw_mine_0b:
 	call draw_mine_far
 	jr ret_0b
-; 8F7Dh. Clear the call mark and return through bank 0B. tick_22 takes this when its timer hits 0.
+; 8F7Dh. Clear the call mark and return through bank 0B. landing_call takes this when its timer hits 0.
 stop_call_0b:
 	call page_123
 	call corner_mark_stop
 	jr ret_0b
-; 8F85h. Step the call mark and return through bank 0B. tick_22 takes this while the timer is below 22h. sfx_call plays from there.
+; 8F85h. Step the call mark and return through bank 0B. landing_call takes this while the timer is below 22h. sfx_call plays from there.
 call_mark_blink_0b:
 	call page_123
 	call corner_mark_tick
 	jr ret_0b
-; 8F8Dh. A is 0. Arm the call mark and return through bank 0B. tick_22 takes this when the timer is 22h.
+; 8F8Dh. A is 0. Arm the call mark and return through bank 0B. landing_call takes this when the timer is 22h.
 arm_call_0b:
 	call page_123
 	call corner_mark_start

@@ -45,7 +45,7 @@ story_told_pigeon:           equ 020h        ; Script 1Dh done: Norden on the wo
 story_pigeon_caught:         equ 021h        ; The pigeon took the B2 ration.
 story_marv_called:           equ 022h        ; Script 05h done: Dr. Marv answered.
 story_told_marv_czech:       equ 023h        ; Script 06h done: Pettrovich says Marv speaks only Czech and Slovak. From then until natasha_dead, spawn_natasha keeps kind_guard_4f02: Natasha in uniform.
-story_brooch_cold:           equ 024h        ; The brooch is at its freezer frame. brooch_tick_loop clears both.
+story_brooch_cold:           equ 024h        ; The brooch is at its freezer frame. brooch_normal clears both.
 story_brooch_hot:            equ 025h        ; The brooch is at its sauna frame.
 story_natasha_met:           equ 026h        ; She joined in the elevator of room 18h. A checkpoint on 4F before B3 takes it back.
 story_reached_b3:            equ 027h        ; Entered Zanzibar B3.

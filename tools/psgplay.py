@@ -78,7 +78,7 @@ TRACKS: dict[int, str] = {
     0x7A: "alert_prison",  # alert_song, phase set, pager 11h and above
     0x83: "call",          # h93_0, incoming_call countdown, CA97h set
     0x8D: "death",         # health empty, the collapse, a sink, the tile countdown
-    0x9B: "landing",       # wait_10, landing timer 0Ch, through the crawl
+    0x9B: "landing",       # landing_wait_music, landing timer 0Ch, through the crawl
     0xA5: "continue",      # mode 6 opens the continue menu
     0xA8: "briefing",      # text_b04e, Campbell's sensors line, until the hangup
     0x6B: "unused",  # A whole song that nothing plays

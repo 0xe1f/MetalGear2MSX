@@ -1,19 +1,19 @@
 ; Bank 0B at A000h. page_a000_0b maps this window.
 
 
-; A000h. landing_step selects one of eight steps. act_enter runs this.
-; The zone 00 opening caught steps 4 to 7: op_2 walks pos_x down to 8Ah,
-; floor_8a waits 40h steps, and landing_end returns control.
+; A000h. act_enter: the start of the game on the shore, by landing_step. The picture
+; fades in, Snake climbs ashore in five pictures, crawls to X 8Ah, and the first call
+; begins.
 landing_run:
 	ld a,(landing_step)
 	call dispatch_a
 	defw landing_fade_start
 	defw landing_fade
-	defw wait_10
-	defw pos_5
-	defw op_2
-	defw floor_8a
-	defw tick_22
+	defw landing_wait_music
+	defw landing_climb
+	defw landing_crawl_start
+	defw landing_crawl
+	defw landing_call
 	defw landing_end
 ; A016h. Clears opening_colors, calls fade_in_begin_0b with HL = bank_0e.opening_pal_up and C = 4, and advances landing_step.
 landing_fade_start:
@@ -22,7 +22,7 @@ landing_fade_start:
 	ld hl,bank_0e.opening_pal_up
 	ld c,004h
 	call fade_in_begin_0b
-	jr inc_48
+	jr landing_next
 ; A024h. Calls fade_in_step_0b with DE = bank_0e.opening_pal_up and C = 4. fade_mode set returns. Otherwise landing_step advances.
 landing_fade:
 	ld de,bank_0e.opening_pal_up
@@ -31,27 +31,29 @@ landing_fade:
 	ld a,(fade_mode)
 	or a
 	ret nz
-	jr inc_48
-; A033h. Counts landing_wait down. The value 0Ch plays bgm_landing. At 0 it reloads 10h, increments op_id, and advances landing_step.
-wait_10:
+	jr landing_next
+; A033h. landing_step 2. Waits, starts bgm_landing 0Ch frames before he moves, then the
+; first picture of the climb.
+landing_wait_music:
 	ld hl,landing_wait
 	dec (hl)
-	jr nz,c_0c
+	jr nz,landing_music
 	ld (hl),010h
 	ld hl,op_id
 	inc (hl)
 ; A03Fh. Increments landing_step.
-inc_48:
+landing_next:
 	ld hl,landing_step
 	inc (hl)
 	ret
-c_0c:
+landing_music:
 	ld a,(hl)
 	cp 00ch
 	ret nz
 	jp bgm_landing
-; A04Bh. Counts landing_wait down from 8. landing_pic below 5 copies that word of pos_w into pos_y and pos_x. From 5 on, pos_y gains 20h, pos_x gains 8, and the op_id 4 step runs.
-pos_5:
+; A04Bh. landing_step 3. A new picture and place every 8 frames, four of them from
+; landing_places. Then he stands on the shore, crouched.
+landing_climb:
 	ld hl,landing_wait
 	dec (hl)
 	ret nz
@@ -60,8 +62,8 @@ pos_5:
 	inc (hl)
 	ld a,(hl)
 	cp 005h
-	jr nc,slide_p
-	ld hl,pos_w
+	jr nc,landing_ashore
+	ld hl,landing_places
 	add a,a
 	call add_hl_a
 	ld a,(hl)
@@ -70,7 +72,7 @@ pos_5:
 	ld a,(hl)
 	ld (pos_x),a
 	ret
-slide_p:
+landing_ashore:
 	ld a,(pos_y)
 	add a,020h
 	ld (pos_y),a
@@ -79,22 +81,22 @@ slide_p:
 	ld (pos_x),a
 	ld hl,landing_wait
 	ld (hl),014h
-set_4:
+landing_crouch:
 	ld hl,op_id
 	ld (hl),004h
 	ld a,001h
 	ld (hold),a
 	ld a,007h
 	ld (pose_id),a
-; Falling through runs the first word as jr inc_48.
-pos_w:
-	jr inc_48
+; Falling through runs the first word as jr landing_next.
+landing_places:
+	jr landing_next
 	defw 0a56eh
 	defw 0a36dh
 	defw 0a169h
 	defw 0a160h
-; A098h. Counts landing_wait down, then sets op_id to 2, clears hold, sets gait and gait_wait, and subtracts 8 from pos_x.
-op_2:
+; A098h. landing_step 4. He lies down to crawl to the left.
+landing_crawl_start:
 	ld hl,landing_wait
 	dec (hl)
 	ret nz
@@ -110,9 +112,9 @@ op_2:
 	ld a,(pos_x)
 	sub 008h
 	ld (pos_x),a
-	jr inc_48
-; A0BBh. Calls 9430h. pos_x of at least 8Ah returns. Otherwise it is clamped to 8Ah, landing_wait is set to 40h, gait is cleared, and the op_id 4 step runs.
-floor_8a:
+	jr landing_next
+; A0BBh. landing_step 5. Crawls to X 8Ah and crouches there for 40h frames.
+landing_crawl:
 	call commit_step
 	ld hl,pos_x
 	ld a,(hl)
@@ -123,28 +125,28 @@ floor_8a:
 	ld (hl),040h
 	ld a,000h
 	ld (gait),a
-	jr set_4
-clr_8f:
+	jr landing_crouch
+landing_call_mark:
 	xor a
 	jp arm_call_0b
-; A0D7h. Counts landing_wait down. At 22h, A is cleared and arm_call_0b starts the call mark. Above that it returns. A remaining count steps the mark through call_mark_blink_0b, which plays sfx_call. At 0 it advances landing_step and stop_call_0b clears the mark.
-tick_22:
+; A0D7h. landing_step 6. In the last 22h frames the call mark blinks and sounds.
+landing_call:
 	ld hl,landing_wait
 	dec (hl)
 	ld a,(hl)
 	cp 022h
-	jr z,clr_8f
+	jr z,landing_call_mark
 	cp 022h
 	ret nc
 	or a
 	jp nz,call_mark_blink_0b
-	call inc_48
+	call landing_next
 	jp stop_call_0b
 ; A0EDh. dbg_skip_opening set clears frame_done, player_state, op_id, and hold, then plays bgm_zanzibar. Otherwise it calls opening_call_start, sets gait_wait to 2, and clears those three. The zone 00 opening took the opening_call_start path.
 landing_end:
 	ld a,(dbg_skip_opening)
 	or a
-	jr nz,end_ba
+	jr nz,landing_end_skip
 	call opening_call_start
 	ld a,002h
 	ld (gait_wait),a
@@ -155,7 +157,7 @@ landing_end:
 	ld (hl),a
 	ld (hold),a
 	ret
-end_ba:
+landing_end_skip:
 	xor a
 	ld hl,frame_done
 	ld (hl),a
@@ -184,7 +186,7 @@ hollow_wall_open:
 	call hollow_wall_find
 	ret nc
 	cp 006h
-	jr nz,not_6
+	jr nz,hollow_wall_open_set
 	push hl
 	ld hl,story_flags+(story_roof_door_melted>>3)
 	set 7-(story_roof_door_melted&7),(hl)
@@ -193,7 +195,7 @@ hollow_wall_open:
 	ld hl,story_flags+(story_roof_door_open>>3)
 	set 7-(story_roof_door_open&7),(hl)
 	pop hl
-not_6:
+hollow_wall_open_set:
 	call hollow_wall_set
 	ret c
 	call sfx_wall_open
@@ -219,40 +221,40 @@ hollow_wall_find:
 	ld a,c
 	ld (scratch+013h),a
 	ld hl,hollow_walls
-rec_i:
+hollow_wall_find_loop:
 	ld a,(scratch+013h)
 	ld c,a
 	ld a,(hl)
 	cp 0ffh
-	jr z,rec_no
+	jr z,hollow_wall_find_no
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,rec_nx
+	jr nz,hollow_wall_find_next
 	inc hl
 	ld b,(hl)
 	ld a,(gfx_id)
 	or a
-	jr z,scr_eq
+	jr z,hollow_wall_find_screen
 	cp 026h
-	jr nz,rec_nx
+	jr nz,hollow_wall_find_next
 	ld a,b
 	and 07fh
 	ld b,a
-scr_eq:
+hollow_wall_find_screen:
 	ld a,c
 	cp b
-	jr nz,rec_nx
+	jr nz,hollow_wall_find_next
 	inc hl
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
 	ld a,e
 	cp c
-	jr c,rec_nx
+	jr c,hollow_wall_find_next
 	ld a,d
 	cp b
-	jr c,rec_nx
+	jr c,hollow_wall_find_next
 	inc hl
 	ld a,(hl)
 	add a,c
@@ -263,10 +265,10 @@ scr_eq:
 	ld b,a
 	ld a,e
 	cp c
-	jr nc,rec_nx
+	jr nc,hollow_wall_find_next
 	ld a,d
 	cp b
-	jr nc,rec_nx
+	jr nc,hollow_wall_find_next
 	pop de
 	push hl
 	ld c,(hl)
@@ -294,13 +296,13 @@ scr_eq:
 	pop af
 	scf
 	ret
-rec_nx:
+hollow_wall_find_next:
 	pop hl
 	ld a,009h
 	call add_hl_a
-	jr rec_i
+	jr hollow_wall_find_loop
 	pop hl
-rec_no:
+hollow_wall_find_no:
 	and a
 	ret
 ; A1DAh. Carry when wall A is open.
@@ -317,7 +319,7 @@ hollow_wall_set:
 	ld b,a
 	exx
 	call hollow_wall_bit
-	jr c,pop_df
+	jr c,hollow_wall_set_end
 	ld (hl),001h
 	exx
 	ld a,b
@@ -325,12 +327,12 @@ hollow_wall_set:
 	ld hl,hollow_wall_backs
 	call lookup_byte
 	cp 0ffh
-	jr z,bit_ok
+	jr z,hollow_wall_set_ok
 	call hollow_wall_bit
 	ld (hl),001h
-bit_ok:
+hollow_wall_set_ok:
 	and a
-pop_df:
+hollow_wall_set_end:
 	pop hl
 	ret
 hollow_wall_backs:
@@ -343,34 +345,34 @@ hollow_walls_draw:
 	ret nz
 	ld a,(pager_index)
 	cp 00ch
-	jr nz,pg_0c
+	jr nz,hollow_walls_draw_go
 	ld a,(gfx_id)
 	or a
 	ret nz
-pg_0c:
+hollow_walls_draw_go:
 	ld hl,hollow_walls
-rec_b:
+hollow_walls_draw_loop:
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,rec_bn
+	jr nz,hollow_walls_draw_next
 	inc hl
 	ld b,(hl)
 	ld a,(gfx_id)
 	or a
-	jr z,id_eq
+	jr z,hollow_walls_draw_screen
 	cp 026h
-	jr nz,rec_bn
+	jr nz,hollow_walls_draw_next
 	ld a,b
 	and 07fh
 	ld b,a
-id_eq:
+hollow_walls_draw_screen:
 	ld a,(screen_id)
 	cp b
-	jr nz,rec_bn
+	jr nz,hollow_walls_draw_next
 	inc hl
 	ld e,(hl)
 	inc hl
@@ -390,18 +392,18 @@ id_eq:
 	push hl
 	call hollow_wall_bit
 	pop hl
-	jr nc,rec_bn
+	jr nc,hollow_walls_draw_next
 	inc hl
 	ld a,(hl)
 	inc hl
 	ld h,(hl)
 	ld l,a
 	call hollow_wall_cells_put
-rec_bn:
+hollow_walls_draw_next:
 	pop hl
 	ld a,009h
 	call add_hl_a
-	jr rec_b
+	jr hollow_walls_draw_loop
 ; Nine bytes each: pager, screen, Y, X, height, width, the wall's index, and the tiles
 ; once it is open. FFh ends. Bit 7 of the screen marks the two in room 26h.
 hollow_walls:
@@ -416,7 +418,7 @@ hollow_walls:
 	defb 006h, 082h, 060h, 000h, 058h, 010h, 00ah, 073h, 0a3h
 	defb 0ffh
 
-rec_9_tab:
+hollow_wall_tiles:
 rec9_tiles_0:
 	defb 041h,004h,001h,034h,078h,041h,004h,001h,034h,078h,041h,004h,001h,034h,078h,041h
 	defb 004h,001h,034h,07ah,041h,004h,001h,035h,030h,041h,004h,001h,036h,032h,041h,004h
@@ -551,9 +553,9 @@ pusher_draw:
 	ld hl,pusher_x
 	ld a,(hl)
 	or a
-	jr nz,ea_ok
+	jr nz,pusher_draw_go
 	ld (hl),0a8h
-ea_ok:
+pusher_draw_go:
 	xor a
 	call grinder_draw
 ; A446h. One sprite at the top and eight below it, then their colors.
@@ -568,33 +570,33 @@ pusher_sprites_top:
 	ld e,027h
 	ld c,0f0h
 	ld hl,sprite_attr+028h
-	jp pat_4
+	jp pusher_sprite_put
 ; A45Ch. Eight sprites from Y 37h, pattern F8h, 10h apart.
 pusher_sprites_column:
 	ld e,037h
 	ld b,008h
-f8_lp:
+pusher_sprites_loop:
 	ld c,0f8h
-	call pat_4
+	call pusher_sprite_put
 	ld a,e
 	add a,010h
 	ld e,a
-	djnz f8_lp
+	djnz pusher_sprites_loop
 	ret
 ; A46Ch. Writes one sprite, then three more whose patterns are 4 apart.
-pat_4:
+pusher_sprite_put:
 	call put_sprite
 	ld a,c
 	add a,004h
 	ld c,a
 	bit 2,a
-	jr nz,pat_4
+	jr nz,pusher_sprite_put
 	ret
 pusher_colors:
 	ld hl,sprite_color+0a0h
 	ld de,sprite_color+0a1h
 	ld b,009h
-row_i:
+pusher_colors_loop:
 	push bc
 	ld (hl),008h
 	ld bc,0000fh
@@ -607,7 +609,7 @@ row_i:
 	inc hl
 	inc de
 	pop bc
-	djnz row_i
+	djnz pusher_colors_loop
 	ret
 ; A497h. The grinder in the pit turns: another of its four pictures every second frame.
 grinder_turn:
@@ -654,9 +656,9 @@ trash_new:
 	and 007h
 	add a,008h
 	cp 00fh
-	jr nz,rnd_ok
+	jr nz,trash_new_color
 	ld a,00ah
-rnd_ok:
+trash_new_color:
 	ld (de),a
 	ret
 trash_start:
@@ -1999,17 +2001,17 @@ camo_mat_place:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,camo_mat_place_skip
+	jr nz,camo_mat_place_put
 	dec b
 	ld a,(in_truck)
 	or a
-	jr nz,camo_mat_place_skip
+	jr nz,camo_mat_place_put
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,camo_mat_place_skip
+	jr nz,camo_mat_place_put
 	ld b,001h
-camo_mat_place_skip:
+camo_mat_place_put:
 	ld (ix+laid.place),b
 nc_ret:
 	and a
@@ -2120,8 +2122,8 @@ camo_mat_on_screen:
 	ld ix,camo_mat
 	ld a,(ix+laid.place)
 	or a
-	jr z,camo_mat_on_screen_skip
-	call camo_mat_class
+	jr z,camo_mat_on_screen_no
+	call camo_mat_place_same
 	ret nz
 	ld a,(cell0)
 	cp (ix+laid.cell0)
@@ -2129,7 +2131,7 @@ camo_mat_on_screen:
 	ld a,(cell1)
 	cp (ix+laid.cell1)
 	ret
-camo_mat_on_screen_skip:
+camo_mat_on_screen_no:
 	ld a,0ffh
 	sub 050h
 	ret
@@ -2172,17 +2174,17 @@ camo_mat_tick:
 	ld a,(ix+laid.place)
 	or a
 	ret z
-	call camo_mat_class
+	call camo_mat_place_same
 	ret nz
 	call camo_mat_keep
 	ret nc
-	call camo_mat_class
+	call camo_mat_place_same
 	ret nz
 	ld a,(player_state)
 	cp act_span
 	ret z
 	cp act_crouch
-	jr nz,camo_mat_tick_skip3
+	jr nz,camo_mat_tick_seen
 	ld a,(cell0)
 	cp (ix+laid.cell0)
 	ret nz
@@ -2192,37 +2194,37 @@ camo_mat_tick:
 	ld a,(pos_x)
 	sub 008h
 	sub (ix+laid.pos_x)
-	jr nc,camo_mat_tick_skip
+	jr nc,camo_mat_tick_beside
 	neg
-camo_mat_tick_skip:
+camo_mat_tick_beside:
 	cp 004h
-	jr nc,camo_mat_tick_skip3
+	jr nc,camo_mat_tick_seen
 	ld a,(pos_y)
 	inc a
 	sub (ix+laid.pos_y)
 	ret c
 	cp 020h
-	jr nc,camo_mat_tick_skip2
+	jr nc,camo_mat_tick_above
 	ld b,a
 	ld a,020h
 	sub b
 	cp 020h
-	jr nc,camo_mat_tick_skip3
+	jr nc,camo_mat_tick_seen
 	ld (expose),a
 	ld a,002h
 	ld (expose_side),a
 	ld (under_camo),a
 	ret
-camo_mat_tick_skip2:
+camo_mat_tick_above:
 	sub 020h
 	cp 020h
-	jr nc,camo_mat_tick_skip3
+	jr nc,camo_mat_tick_seen
 	ld (expose),a
 	ld a,001h
 	ld (expose_side),a
 	ld (under_camo),a
 	ret
-camo_mat_tick_skip3:
+camo_mat_tick_seen:
 	xor a
 	ld (under_camo),a
 	ld (expose_side),a
@@ -2231,21 +2233,21 @@ camo_mat_tick_skip3:
 	ret
 ; AFC3h. Z when Snake is in the kind of place the mat lies in. B is that place: 3
 ; in_car, 2 in_truck, 4 gfx_id, 1 none of them.
-camo_mat_class:
+camo_mat_place_same:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,camo_mat_class_skip
+	jr nz,camo_mat_place_test
 	dec b
 	ld a,(in_truck)
 	or a
-	jr nz,camo_mat_class_skip
+	jr nz,camo_mat_place_test
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,camo_mat_class_skip
+	jr nz,camo_mat_place_test
 	ld b,001h
-camo_mat_class_skip:
+camo_mat_place_test:
 	ld a,b
 	cp (ix+laid.place)
 	ret
@@ -2254,19 +2256,19 @@ camo_mat_class_skip:
 camo_mat_keep:
 	ld a,(cell0)
 	sub (ix+laid.cell0)
-	jr nc,camo_mat_keep_skip
+	jr nc,camo_mat_keep_cell0
 	neg
-camo_mat_keep_skip:
+camo_mat_keep_cell0:
 	cp 002h
-	jr nc,camo_mat_keep_skip3
+	jr nc,camo_mat_lost
 	ld a,(cell1)
 	sub (ix+laid.cell1)
-	jr nc,camo_mat_keep_skip2
+	jr nc,camo_mat_keep_cell1
 	neg
-camo_mat_keep_skip2:
+camo_mat_keep_cell1:
 	cp 002h
 	ret c
-camo_mat_keep_skip3:
+camo_mat_lost:
 	xor a
 	ld (ix+laid.place),a
 	ld (drawn_weapon),a
@@ -2542,13 +2544,15 @@ stinger_sight_steps:
 	defb 001h,004h,007h,00ah,00dh,010h,014h,017h
 	defb 01ah,01dh,020h,023h,027h,02ah,02dh,030h
 	defb 033h,036h
-; B211h. story_big_boss_beaten returns. flame_mode set returns. equipped_item 1Dh stores 2 and jumps to sfx_flame. Otherwise stores 1 and jumps to sfx_switch.
+; B211h. The lighter. With the hairspray equipped it throws the long flame (flame_mode
+; 2), otherwise it only flickers for 0Ch frames (flame_mode 1). Not after Big Boss is
+; beaten.
 use_lighter:
 	ld a,(story_flags+(story_big_boss_beaten>>3))
 	bit 7-(story_big_boss_beaten&7),a
 	ret nz
 	ld hl,flame_mode
-set_44_skip:
+use_lighter_go:
 	ld a,(hl)
 	or a
 	ret nz
@@ -2556,15 +2560,15 @@ set_44_skip:
 	cp 01dh
 	ld a,002h
 	ld b,a
-	jr z,set_44_skip2
+	jr z,use_lighter_mode
 	dec a
 	ld b,00ch
-set_44_skip2:
+use_lighter_mode:
 	ld (hl),a
 	ld c,a
 	inc l
 	xor a
-set_44_skip3:
+use_lighter_put:
 	ld (hl),a
 	inc l
 	ld (hl),a
@@ -2580,20 +2584,20 @@ flame_tick:
 	ld a,(flame_mode)
 	or a
 	ret z
-	call wipe_10
-	call fill_0a
+	call flame_sprites_hide
+	call flame_colors
 	ld a,(flame_mode)
 	dec a
 	jp z,flame_flicker
 	call flame_grow
-	jr bump_46_skip
+	jr flame_draw
 ; B256h. flame_phase selects the phase. The count at flame_wait steps flame_len up, holds, then steps it down until flame_mode clears.
 flame_grow:
 	ld a,(flame_phase)
 	dec a
-	jr z,ph_45_skip
+	jr z,flame_hold
 	dec a
-	jr z,ph_45_skip2
+	jr z,flame_shrink
 	ld hl,flame_wait
 	dec (hl)
 	ret nz
@@ -2608,7 +2612,7 @@ flame_grow:
 	inc l
 	ld (hl),004h
 	ret
-ph_45_skip:
+flame_hold:
 	ld hl,flame_wait
 	dec (hl)
 	ret nz
@@ -2617,7 +2621,7 @@ ph_45_skip:
 	dec l
 	inc (hl)
 	ret
-ph_45_skip2:
+flame_shrink:
 	ld hl,flame_wait
 	dec (hl)
 	ret nz
@@ -2635,45 +2639,46 @@ flame_len_add:
 	add a,(hl)
 	ld (hl),a
 	ret
-bump_46_skip:
+flame_draw:
 	ld a,(flame_len)
 	or a
 	ret z
 	ld b,a
-	call xy_378
+	call flame_place
 	ld a,e
 	cp 0b1h
 	ret nc
 	ld a,d
 	cp 0b1h
 	ret nc
-	call pat_d
+	call flame_pattern
 	ld hl,sprite_attr+010h
-bump_46_loop:
-	call put_sat
+flame_draw_loop:
+	call flame_sprite_put
 	ld a,c
 	add a,004h
 	ld c,a
-	call move_10
-	djnz bump_46_loop
+	call flame_next_place
+	djnz flame_draw_loop
 	ret
-; B2BFh. C is the pat_c byte for dir.
-pat_d:
+; B2BFh. C is the flame_patterns byte for dir.
+flame_pattern:
 	ld a,(dir)
 	dec a
-	ld hl,pat_c
+	ld hl,flame_patterns
 	call add_hl_a
 	ld c,(hl)
 	ret
-; B2CBh. Steps X or Y by 10h from dir. Past B1h, or when X is already E0h, X becomes E0h.
-move_10:
+; B2CBh. The next piece of the flame, 10h further in dir. Past the edge of the screen it
+; is hidden.
+flame_next_place:
 	ld a,(dir)
 	dec a
-	jr z,move_10_skip
+	jr z,flame_next_up
 	dec a
-	jr z,move_10_skip2
+	jr z,flame_next_down
 	dec a
-	jr z,move_10_skip3
+	jr z,flame_next_left
 	ld a,d
 	add a,010h
 	ld d,a
@@ -2681,7 +2686,7 @@ move_10:
 	ret c
 	ld e,0e0h
 	ret
-move_10_skip:
+flame_next_up:
 	ld a,e
 	cp 0e0h
 	ret z
@@ -2691,7 +2696,7 @@ move_10_skip:
 	ret c
 	ld e,0e0h
 	ret
-move_10_skip2:
+flame_next_down:
 	ld a,e
 	cp 0e0h
 	ret z
@@ -2701,7 +2706,7 @@ move_10_skip2:
 	ret c
 	ld e,0e0h
 	ret
-move_10_skip3:
+flame_next_left:
 	ld a,d
 	sub 010h
 	ld d,a
@@ -2713,15 +2718,15 @@ move_10_skip3:
 flame_flicker:
 	ld hl,flame_wait
 	dec (hl)
-	jr z,die_44_skip
-	call pat_14
-	jr pat_14_skip
-die_44_skip:
+	jr z,flame_out
+	call flicker_pattern
+	jr flicker_draw
+flame_out:
 	xor a
 	ld (flame_mode),a
 	ret
 ; B315h. Pattern 10h or 14h from tick bits 1 and 2.
-pat_14:
+flicker_pattern:
 	ld a,(tick)
 	rra
 	rra
@@ -2729,24 +2734,24 @@ pat_14:
 	ret z
 	ld c,014h
 	ret
-pat_14_skip:
-	call xy_370
+flicker_draw:
+	call flicker_place
 	ld hl,sprite_attr+010h
 ; B326h. Y at or above C0h forces X to E0h, then places the sprite.
-put_sat:
+flame_sprite_put:
 	ld a,d
 	cp 0c0h
 	jp c,put_sprite
 	ld e,0e0h
 	jp put_sprite
-; B331h. DE is pos_y and pos_x plus the xy_w word for dir.
-xy_370:
-	ld hl,xy_w
-	jr xy_378_skip
-; B336h. DE is pos_y and pos_x plus the xy_x word for dir. Both must be below B1h.
-xy_378:
-	ld hl,xy_x
-xy_378_skip:
+; B331h. DE is pos_y and pos_x plus the flicker_places word for dir.
+flicker_place:
+	ld hl,flicker_places
+	jr flame_place_go
+; B336h. DE is pos_y and pos_x plus the flame_places word for dir. Both must be below B1h.
+flame_place:
+	ld hl,flame_places
+flame_place_go:
 	ld a,(dir)
 	dec a
 	add a,a
@@ -2760,34 +2765,34 @@ xy_378_skip:
 	ld a,(pos_x)
 	add a,d
 	ld d,a
-xy_378_ret:
+flame_ret:
 	ret
 ; B34Fh. Fills 10h bytes at DC10h with E0h.
-wipe_10:
+flame_sprites_hide:
 	ld hl,sprite_attr+010h
 	ld bc,0000fh
 	ld a,0e0h
 	jp fill_with
-; B35Ah. Fills 40h bytes at DA40h with 0Ah or 09h from tick bit 0.
-fill_0a:
+; B35Ah. The flame flashes between two colors, every frame.
+flame_colors:
 	ld a,(tick)
 	rra
 	ld a,00ah
-fill_0a_skip:
-	jr c,fill_0a_skip2
+flame_colors_pick:
+	jr c,flame_colors_put
 	dec a
-fill_0a_skip2:
+flame_colors_put:
 	ld hl,sprite_color+040h
 	ld bc,0003fh
 	jp fill_with
-pat_c:
+flame_patterns:
 	defb 020h,0e0h,030h,0f0h
-xy_w:
+flicker_places:
 	defw 0f8d0h
 	defw 0f6deh
 	defw 0f0d5h
 	defw 000d5h
-xy_x:
+flame_places:
 	defw 0f8d0h
 	defw 0f6f0h
 	defw 0e8ddh
@@ -2822,7 +2827,7 @@ plastic_slot_free:
 ; button.
 plastic_place:
 	call plastic_spot
-	call laid_min_4
+	call laid_place_min
 	ld a,e
 	cp 0b9h
 	ret nc
@@ -2896,12 +2901,12 @@ plastic_class_put_end:
 	ld (ix+laid.place),b
 	ret
 ; B438h. At least 4 in Y and X.
-laid_min_4:
+laid_place_min:
 	ld a,e
 	cp 004h
-	jr nc,laid_min_4_x
+	jr nc,laid_place_min_x
 	ld e,004h
-laid_min_4_x:
+laid_place_min_x:
 	ld a,d
 	cp 004h
 	ret nc
@@ -2966,14 +2971,14 @@ plastic_tick:
 	jr z,plastic_tick_go
 	ld a,(boss_progress+10)
 	inc a
-	jr nz,plastic_tick_skip
+	jr nz,plastic_tick_card3
 	ld a,(rec_green)
 	or a
-	jr nz,plastic_tick_skip
+	jr nz,plastic_tick_card3
 	ld a,(rec_card7)
 	or a
 	ret z
-plastic_tick_skip:
+plastic_tick_card3:
 	ld a,(boss_progress+3)
 	inc a
 	jr nz,plastic_tick_go
@@ -3117,7 +3122,7 @@ mine_place:
 	ld a,(ix+laid.pos_x)
 	cp 0c0h
 	ret nc
-	call laid_min_4
+	call laid_place_min
 	ld a,(ix+laid.pos_y)
 	add a,00ch
 	ld l,a
@@ -3224,7 +3229,10 @@ mine_new_step:
 	ret z
 	inc (ix+laid.state)
 	ret
-; B67Dh. follow_mode minus 1 selects the sprite copy. The second and third entries are the same.
+; B67Dh. Sends the sprites when people walk with Snake, in an order that puts the one
+; lower on the screen in front. The rows go to the tables back to front, and
+; follower_flip changes the order every frame, so that not always the same ones drop out
+; when a line has too many.
 follow_sprites_send:
 	ld a,(follow_mode)
 	dec a
@@ -3239,197 +3247,197 @@ sprites_one_follower:
 	ld hl,follower_a+follower.pos_y
 	ld a,(pos_y)
 	cp (hl)
-	jr nc,a0_0_skip
+	jr nc,sprites_one_flip
 	ld b,001h
-a0_0_skip:
+sprites_one_flip:
 	ld hl,follower_flip
 	inc (hl)
 	ld a,(hl)
 	rra
-	jr c,a0_0_skip2
+	jr c,sprites_one_other
 	ld a,b
 	or a
 	jr z,sprites_snake_below
-	jp lay_9b
-a0_0_skip2:
+	jp sprites_snake_above
+sprites_one_other:
 	ld a,b
 	or a
-	jp z,lay_d5
-	jp lay_07
+	jp z,sprites_snake_below_flip
+	jp sprites_snake_above_flip
 ; B6B0h. Orders the sprites of Snake and two followers by pos_y. With Snake above
 ; follower_a the two tests read follower_b's state (1-3) where the other branch
 ; reads its pos_y. A state is below any pos_y on the screen, so that side always takes
-; lay_9b and neither sprites_order_unused_a nor sprites_order_unused_b.
+; sprites_snake_above and neither sprites_order_unused_a nor sprites_order_unused_b.
 sprites_two_followers:
 	ld a,(pos_y)
 	ld hl,follower_a+follower.pos_y
 	cp (hl)
-	jr nc,a0_1_skip
+	jr nc,sprites_two_below
 	ld a,(follower_b)
 	cp (hl)
 	jr nc,sprites_order_unused_a
 	ld hl,pos_y
 	cp (hl)
 	jr nc,sprites_order_unused_b
-	jp lay_9b
-a0_1_skip:
+	jp sprites_snake_above
+sprites_two_below:
 	ld hl,follower_b+follower.pos_y
 	cp (hl)
-	jp c,lay_47
+	jp c,sprites_snake_between
 	ld a,(follower_a+follower.pos_y)
 	cp (hl)
 	jp c,upload_sprites
 	jr sprites_snake_below
-; B6D8h. pos_y below follower_c+follower.pos_y jumps to lay_9b. Otherwise jumps to upload_sprites.
+; B6D8h. pos_y below follower_c+follower.pos_y jumps to sprites_snake_above. Otherwise jumps to upload_sprites.
 sprites_follower_c:
 	ld hl,follower_c+follower.pos_y
 	ld a,(pos_y)
 	cp (hl)
-	jp c,lay_9b
+	jp c,sprites_snake_above
 	jp upload_sprites
 sprites_order_unused_a:
 	ld de,00080h
 	ld bc,00480h
 	ld hl,sprite_color
-	call rows_da
+	call color_rows_send
 	ld de,00020h
 	ld bc,00420h
 	ld hl,sprite_attr
-	jp rows_at
+	jp attr_rows_send
 sprites_order_unused_b:
 	ld de,00040h
 	ld bc,00840h
 	ld hl,sprite_color
-	call rows_da
+	call color_rows_send
 	ld de,00010h
 	ld bc,00810h
 	ld hl,sprite_attr
-	jp rows_at
+	jp attr_rows_send
 sprites_snake_below:
 	ld de,00200h
 	ld hl,sprite_color
-	call de_sat
+	call color_place
 	ld bc,00040h
 	xor a
 	call vram_write
 	ld de,00040h
 	ld bc,00740h
-	call rows_da
+	call color_rows_send
 	ld de,00080h
 	ld hl,sprite_attr
-	call de_attr
+	call attr_place
 	ld bc,00010h
 	xor a
 	call vram_write
 	ld de,00010h
 	ld bc,00710h
-	jp rows_at
-; B747h. Copies color and attribute rows into the sprite tables.
-lay_47:
+	jp attr_rows_send
+; B747h. Snake between the two followers.
+sprites_snake_between:
 	ld de,00080h
 	ld hl,sprite_color
-	call de_sat
+	call color_place
 	ld bc,00040h
 	xor a
 	call vram_write
 	ld de,00200h
-	call de_sat
+	call color_place
 	ld bc,00180h
 	xor a
 	call vram_write
 	ld de,00040h
-	call de_sat
+	call color_place
 	ld bc,00040h
 	xor a
 	call vram_write
 	ld de,00020h
 	ld hl,sprite_attr
-	call de_attr
+	call attr_place
 	ld bc,00010h
 	xor a
 	call vram_write
 	ld de,00080h
-	call de_attr
+	call attr_place
 	ld bc,00060h
 	xor a
 	call vram_write
 	ld de,00010h
-	call de_attr
+	call attr_place
 	ld bc,00010h
 	xor a
 	jp vram_write
-; B79Bh. Copies color and attribute rows into the sprite tables.
-lay_9b:
+; B79Bh. Snake behind everybody.
+sprites_snake_above:
 	ld de,00040h
 	ld hl,sprite_color
-	call de_sat
+	call color_place
 	ld bc,00040h
 	xor a
 	call vram_write
 	ld de,00200h
-	call de_sat
+	call color_place
 	ld bc,001c0h
 	xor a
 	call vram_write
 	ld de,00010h
 	ld hl,sprite_attr
-	call de_attr
+	call attr_place
 	ld bc,00010h
 	xor a
 	call vram_write
 	ld de,00080h
-	call de_attr
+	call attr_place
 	ld bc,00070h
 	xor a
 	jp vram_write
-; B7D5h. Copies color and attribute rows into the sprite tables.
-lay_d5:
+; B7D5h. Snake in front, the other order.
+sprites_snake_below_flip:
 	ld de,00080h
 	ld bc,00740h
 	ld hl,sprite_color
-	call rows_da
+	call color_rows_send
 	ld de,00040h
-	call de_sat
+	call color_place
 	ld bc,00040h
 	xor a
 	call vram_write
 	ld de,00020h
 	ld bc,00710h
 	ld hl,sprite_attr
-	call rows_at
+	call attr_rows_send
 	ld de,00010h
-	call de_attr
+	call attr_place
 	ld bc,00010h
 	xor a
 	jp vram_write
-; B807h. Copies color and attribute rows into the sprite tables.
-lay_07:
+; B807h. Snake behind, the other order.
+sprites_snake_above_flip:
 	ld de,00160h
 	ld hl,sprite_color
-	call de_sat
+	call color_place
 	ld bc,00160h
 	xor a
 	call vram_write
 	ld de,00200h
-	call de_sat
+	call color_place
 	ld bc,000a0h
 	xor a
 	call vram_write
 	ld de,00058h
 	ld hl,sprite_attr
-	call de_attr
+	call attr_place
 	ld bc,00058h
 	xor a
 	call vram_write
 	ld de,00080h
-	call de_attr
+	call attr_place
 	ld bc,00028h
 	xor a
 	jp vram_write
 ; B841h. Writes B color rows, stepping the destination back by the row length.
-rows_da:
-	call de_sat
-rows_da_loop:
+color_rows_send:
+	call color_place
+color_rows_loop:
 	push bc
 	ld b,000h
 	push bc
@@ -3441,10 +3449,10 @@ rows_da_loop:
 	sbc hl,bc
 	ex de,hl
 	pop bc
-	djnz rows_da_loop
+	djnz color_rows_loop
 	ret
 ; B856h. DE becomes the word at sat_color plus 200h minus the old DE.
-de_sat:
+color_place:
 	push hl
 	and a
 	ld hl,00200h
@@ -3455,9 +3463,9 @@ de_sat:
 	pop hl
 	ret
 ; B865h. Writes B attribute rows, stepping E back by C.
-rows_at:
-	call de_attr
-rows_at_loop:
+attr_rows_send:
+	call attr_place
+attr_rows_loop:
 	push bc
 	ld b,000h
 	xor a
@@ -3466,10 +3474,10 @@ rows_at_loop:
 	pop bc
 	sub c
 	ld e,a
-	djnz rows_at_loop
+	djnz attr_rows_loop
 	ret
 ; B876h. DE becomes the word at sat_attr plus 80h minus the old DE.
-de_attr:
+attr_place:
 	push hl
 	and a
 	ld hl,00080h
@@ -3526,11 +3534,11 @@ gas_cloud_tick:
 	jr z,gas_cloud_go
 	ld hl,gas_cloud_on
 	ld (hl),000h
-gas_cloud_tick_ret:
+gas_cloud_ret:
 	ret
 gas_cloud_go:
 	ld hl,gas_cloud_on
-gas_cloud_go_skip:
+gas_cloud_go_test:
 	ld a,(hl)
 	or a
 	ret z
@@ -3562,13 +3570,13 @@ gas_plume_step:
 	ld hl,gas_plume_y
 	ld a,(hl)
 	cp 0c0h
-	jr nc,gas_plume_step_skip2
+	jr nc,gas_plume_gone
 	inc hl
-gas_plume_step_skip:
+gas_plume_step_x:
 	ld a,(hl)
 	cp 0c0h
 	ret c
-gas_plume_step_skip2:
+gas_plume_gone:
 	ld hl,gas_cloud_on
 	ld (hl),000h
 	ret
@@ -3720,7 +3728,7 @@ tap_code_stop:
 	ld (hl),a
 	jp snd_stop_sfx
 ; B9F5h. Stores 1 at CABFh. No caller, and nothing reads the byte.
-set_bf:
+tap_code_unused:
 	ld hl,0cabfh
 	ld (hl),001h
 	ret
@@ -3754,97 +3762,98 @@ step_blocked_no:
 	or a
 	ret
 step_blocked_crawl:
-	call rng_3
+	call steps_ahead
 	ret c
-	jr pg_rng_skip9
+	jr swamp_ahead
 step_blocked_box:
-	call rng_3
+	call steps_ahead
 	ret c
-	call pg6_w
+	call water_ahead
 	ret c
-	jr pg_rng_skip9
+	jr swamp_ahead
 step_blocked_bucket:
-	call pg6_w
+	call water_ahead
 	ret c
-	jr pg_rng_skip9
-; BA42h. Calls pg_rng and keeps HL.
-rng_3:
+	jr swamp_ahead
+; BA42h. Whether there are steps or a ladder ahead. Snake does not climb them while he
+; crawls, nor in the cardboard box. The bucket is no hindrance.
+steps_ahead:
 	push hl
-	call pg_rng
+	call steps_ahead_go
 	pop hl
 	ret
-; BA48h. Three bytes at HL. Carry when one sits in the range for pager 1, 6, 7, or 0Ah.
-; Pager 7 carries on 96h-97h or 9Ch-A1h. step_blocked runs this before off_path
-; for a crouch or the box, so those doorway cells block both. The bucket skips it.
-pg_rng:
+; BA48h. Carry when one of the three tiles at HL is one of the steps: 2Ch-31h on
+; Zanzibar 1F, 12h-13h on Zanzibar B2, 96h-97h and 9Ch-A1h on the Zanzibar rear, 98h-9Fh
+; behind the Tower.
+steps_ahead_go:
 	ld a,(pager_index)
 	cp 001h
-	jr z,pg_rng_skip
+	jr z,steps_1f
 	cp 006h
-	jr z,pg_rng_skip3
+	jr z,steps_b2
 	cp zone_zanzibar_rear
-	jr z,pg_rng_skip5
+	jr z,steps_rear
 	cp 00ah
-	jr z,pg_rng_skip7
+	jr z,steps_tower
 	or a
 	ret
-pg_rng_skip:
+steps_1f:
 	ld b,003h
-pg_rng_loop:
+steps_1f_loop:
 	ld a,(hl)
 	cp 02ch
-	jr c,pg_rng_skip2
+	jr c,steps_1f_next
 	cp 032h
 	ret c
-pg_rng_skip2:
+steps_1f_next:
 	inc hl
-	djnz pg_rng_loop
+	djnz steps_1f_loop
 	or a
 	ret
-pg_rng_skip3:
+steps_b2:
 	ld b,003h
-pg_rng_loop2:
+steps_b2_loop:
 	ld a,(hl)
 	cp 012h
-	jr c,pg_rng_skip4
+	jr c,steps_b2_next
 	cp 014h
 	ret c
-pg_rng_skip4:
+steps_b2_next:
 	inc hl
-	djnz pg_rng_loop2
+	djnz steps_b2_loop
 	or a
 	ret
-pg_rng_skip5:
+steps_rear:
 	ld b,003h
-pg_rng_loop3:
+steps_rear_loop:
 	ld a,(hl)
 	cp 096h
-	jr c,pg_rng_skip6
+	jr c,steps_rear_next
 	cp 098h
 	ret c
 	cp 09ch
-	jr c,pg_rng_skip6
+	jr c,steps_rear_next
 	cp 0a2h
 	ret c
-pg_rng_skip6:
+steps_rear_next:
 	inc hl
-	djnz pg_rng_loop3
+	djnz steps_rear_loop
 	or a
 	ret
-pg_rng_skip7:
+steps_tower:
 	ld b,003h
-pg_rng_loop4:
+steps_tower_loop:
 	ld a,(hl)
 	cp 098h
-	jr c,pg_rng_skip8
+	jr c,steps_tower_next
 	cp 0a0h
 	ret c
-pg_rng_skip8:
+steps_tower_next:
 	inc hl
-	djnz pg_rng_loop4
+	djnz steps_tower_loop
 	or a
 	ret
-pg_rng_skip9:
+swamp_ahead:
 	push hl
 	call off_path
 	pop hl
@@ -3864,76 +3873,77 @@ off_path:
 	cp 002h
 	jr c,off_path_clear
 	cp 005h
-	jr c,off_path_skip
+	jr c,off_path_test
 	cp 008h
-	jr z,off_path_skip
+	jr z,off_path_test
 	cp 009h
-	jr z,off_path_skip
+	jr z,off_path_test
 off_path_clear:
 	or a
 	ret
-off_path_skip:
+off_path_test:
 	ld b,003h
 off_path_loop:
 	ld a,(hl)
 	or a
-	jr z,off_path_carry
+	jr z,off_path_yes
 	cp 004h
 	ret c
 	cp 006h
-	jr c,off_path_skip2
+	jr c,off_path_next
 	cp 010h
 	ret c
 	cp 017h
-	jr c,off_path_skip2
+	jr c,off_path_next
 	cp 020h
 	ret c
 	cp 02ah
-	jr z,off_path_carry
+	jr z,off_path_yes
 	cp 030h
-	jr c,off_path_skip2
+	jr c,off_path_next
 	cp 037h
-	jr c,off_path_carry
+	jr c,off_path_yes
 	cp 043h
-	jr c,off_path_skip2
+	jr c,off_path_next
 	cp 04bh
 	ret c
-off_path_skip2:
+off_path_next:
 	inc hl
 	djnz off_path_loop
 	or a
 	ret
-off_path_carry:
+off_path_yes:
 	scf
 	ret
-; BAF9h. Calls pg6_rng and keeps HL.
-pg6_w:
+; BAF9h. Whether there is water ahead, on Zanzibar B2: the box and the bucket stay out
+; of it.
+water_ahead:
 	push hl
-	call pg6_rng
+	call water_ahead_go
 	pop hl
 	ret
 ; BAFFh. Pager 6 only. Carry when one of three bytes is in 90h..B3h or B8h..DBh.
-pg6_rng:
+water_ahead_go:
 	ld a,(pager_index)
 	cp 006h
-	jr z,pg6_rng_skip
+	jr z,water_ahead_b2
 	or a
 	ret
-pg6_rng_skip:
+water_ahead_b2:
 	ld b,003h
-pg6_rng_loop:
+water_ahead_loop:
 	ld a,(hl)
 	cp 090h
-	jr c,pg6_rng_skip2
+	jr c,water_ahead_next
 	cp 0b4h
 	ret c
 	cp 0b8h
-	jr c,pg6_rng_skip2
+	jr c,water_ahead_next
 	cp 0dch
 	ret c
-pg6_rng_skip2:
+water_ahead_next:
 	inc hl
-	djnz pg6_rng_loop
+	djnz water_ahead_loop
 	or a
 	ret
 ; BB1Eh. tape_on clear returns. tape_step of 1 stores 1 at anthem_hold and jumps to sfx_switch, then to bgm_anthem_ripped or bgm_anthem from tape_uses. tape_step of 2 returns. Any other value calls snd_silence and increments tape_step.
@@ -3950,12 +3960,12 @@ tape_run:
 	ret z
 	call snd_silence
 ; BB2Eh. Increments tape_step.
-inc_f2:
+tape_next_step:
 	ld hl,tape_step
 	inc (hl)
 	ret
 tape_run_song:
-	call inc_f2
+	call tape_next_step
 	ld hl,anthem_hold
 	ld (hl),001h
 	call sfx_switch
@@ -3973,50 +3983,50 @@ brooch_tick:
 	ret z
 	ld a,(climate)
 	or a
-	jr nz,brooch_tick_skip4
+	jr nz,brooch_change
 	ld a,(brooch_frame)
 	cp 002h
-	jr z,brooch_tick_loop
+	jr z,brooch_normal
 	ld hl,(brooch_wait)
 	ld a,h
 	or l
-	jr z,brooch_tick_skip
+	jr z,brooch_back
 	ld a,(busy)
 	or a
 	ret nz
 	dec hl
 	ld (brooch_wait),hl
 	ret
-brooch_tick_loop:
+brooch_normal:
 	ld hl,story_flags+(story_brooch_cold>>3)
 	ld a,(hl)
 	and 0f3h                ; not brooch_cold, brooch_hot
 	ld (hl),a
 	ret
-brooch_tick_skip:
-	call brooch_tick_loop
+brooch_back:
+	call brooch_normal
 	ld hl,brooch_step_wait
 	dec (hl)
 	ret nz
 	ld (hl),008h
-brooch_tick_skip2:
+brooch_back_step:
 	ld hl,brooch_frame
 	ld a,(hl)
 	cp 002h
 	ld b,0ffh
-	jr nc,brooch_tick_skip3
+	jr nc,brooch_back_put
 	ld b,001h
-brooch_tick_skip3:
+brooch_back_put:
 	add a,b
 	ld (hl),a
-	jr brooch_tick_skip7
-brooch_tick_skip4:
+	jr brooch_draw
+brooch_change:
 	ld bc,000ffh                 ; freezer: step down toward 0
 	ld a,(climate)
 	dec a
-	jr z,brooch_tick_skip5
+	jr z,brooch_change_step
 	ld bc,brooch_hot*100h+001h    ; sauna: step up toward brooch_hot
-brooch_tick_skip5:
+brooch_change_step:
 	ld a,(brooch_frame)
 	cp b
 	ret z
@@ -4029,25 +4039,25 @@ brooch_tick_skip5:
 	add a,c
 	ld (hl),a
 	cp b
-	jr nz,brooch_tick_skip7
+	jr nz,brooch_draw
 	ld hl,story_flags+(story_brooch_hot>>3)
 	or a
-	jr z,brooch_tick_skip6
+	jr z,brooch_cold_now
 	set 7-(story_brooch_hot&7),(hl)
 	ld hl,00400h
 	ld (brooch_wait),hl
-	jr brooch_tick_skip7
-brooch_tick_skip6:
+	jr brooch_draw
+brooch_cold_now:
 	set 7-(story_brooch_cold&7),(hl)
 	ld hl,08000h
 	ld (brooch_wait),hl
-brooch_tick_skip7:
+brooch_draw:
 	ld a,(equipped_item)
 	cp 010h
 	ret nz
 	call hud_equip_blank_0b
 	ld a,(brooch_frame)
-	ld hl,xy_89
+	ld hl,brooch_pictures
 	call lookup_word
 	ld de,0d8a4h
 	ld a,(vram_page)
@@ -4059,7 +4069,7 @@ brooch_tick_skip7:
 	ld bc,01010h
 	jp lmmm
 ; Same five sources as icon_10_table, in the same order.
-xy_89:
+brooch_pictures:
 	defw 010a0h
 	defw 0f090h
 	defw 0e090h
@@ -4087,55 +4097,56 @@ owl_egg_tick:
 	ret z
 	dec a
 	call dispatch_a
-	defw w90_0
-	defw w90_1
-	defw w90_2
-	defw w90_3
-	defw w90_4
-; BC1Fh. Counts owl_egg_wait down from 0300h, then copies a 10h square from C090h and advances owl_egg_state.
-w90_0:
-	call dec_91
+	defw owl_egg_whole
+	defw owl_egg_cracked
+	defw owl_egg_hatches
+	defw owl_quiet
+	defw owl_hooting
+; BC1Fh. State 1. After the first wait the egg cracks.
+owl_egg_whole:
+	call owl_egg_count
 	ret nz
 	ld de,00300h
-	call set_91
+	call owl_egg_wait_set
 	ld hl,0c090h
-	call blit_91
+	call owl_egg_draw
 ; BC2Fh. Increments owl_egg_state.
-inc_90:
+owl_egg_next:
 	ld hl,owl_egg_state
 	inc (hl)
 	ret
-; BC34h. Counts owl_egg_wait down from 0080h, then copies a 10h square from D090h and advances owl_egg_state.
-w90_1:
-	call dec_91
+; BC34h. State 2. The crack grows.
+owl_egg_cracked:
+	call owl_egg_count
 	ret nz
 	ld de,00080h
-	call set_91
+	call owl_egg_wait_set
 	ld hl,0d090h
-	call blit_91
-	jr inc_90
-; BC46h. Counts owl_egg_wait down from 0020h, copies a 10h square from B0A0h, sets story_owl_hatched, clears story_owl_egg_whole, and advances owl_egg_state.
-w90_2:
-	call dec_91
+	call owl_egg_draw
+	jr owl_egg_next
+; BC46h. State 3. The owl is out.
+owl_egg_hatches:
+	call owl_egg_count
 	ret nz
 	ld de,00020h
-	call set_91
+	call owl_egg_wait_set
 	ld hl,0b0a0h
-	call blit_91
+	call owl_egg_draw
 	ld hl,story_flags+(story_owl_hatched>>3)
 	set 7-(story_owl_hatched&7),(hl)
 	ld hl,story_flags+(story_owl_egg_whole>>3)
 	res 7-(story_owl_egg_whole&7),(hl)
-	jr inc_90
-; BC62h. Counts owl_egg_wait down from 0010h and copies a 10h square from C0A0h. The owl egg sets story_owl_hooted, clears story_owl_silent, arms noise_wait, and plays sfx_owl.
-w90_3:
-	call dec_91
+	jr owl_egg_next
+; BC62h. State 4. The owl hoots, if it is in his hand: the guards hear it, and
+; story_owl_hooted is set.
+owl_quiet:
+	call owl_egg_count
 	ret nz
 	ld de,00010h
-	call set_91
+	call owl_egg_wait_set
 	ld hl,0c0a0h
-	call blit_91
-	call inc_90
+	call owl_egg_draw
+	call owl_egg_next
 	ld a,(equipped_item)
 	cp 00fh
 	ret nz
@@ -4145,19 +4156,19 @@ w90_3:
 	res 7-(story_owl_silent&7),(hl)
 	call phase_low_0b
 	jp sfx_owl
-; BC8Bh. Counts owl_egg_wait down from 0100h, copies a 10h square from B0A0h, and steps owl_egg_state back.
-w90_4:
-	call dec_91
+; BC8Bh. State 5. The hoot is over, back to state 4 for 100h frames.
+owl_hooting:
+	call owl_egg_count
 	ret nz
 	ld de,00100h
-	call set_91
+	call owl_egg_wait_set
 	ld hl,0b0a0h
-	call blit_91
+	call owl_egg_draw
 	ld hl,owl_egg_state
 	dec (hl)
 	ret
 ; BCA0h. Counts the word at owl_egg_wait down. Returns Z when it reaches 0.
-dec_91:
+owl_egg_count:
 	ld hl,(owl_egg_wait)
 	dec hl
 	ld (owl_egg_wait),hl
@@ -4165,14 +4176,14 @@ dec_91:
 	or h
 	ret
 ; BCAAh. Stores DE at owl_egg_wait.
-set_91:
+owl_egg_wait_set:
 	ld hl,owl_egg_wait
 	ld (hl),e
 	inc hl
 	ld (hl),d
 	ret
 ; BCB1h. Returns unless the owl egg is equipped. Calls hud_slot_blank_0b for D8A4h, then copies a 10h square from HL onto D8A4h.
-blit_91:
+owl_egg_draw:
 	ld a,(equipped_item)
 	cp 00fh
 	ret nz
@@ -4189,7 +4200,8 @@ blit_91:
 	or 0c8h
 	ld bc,01010h
 	jp lmmm
-; BCD1h. act_stoop returns. equipped_item must be 1. act_dying or act_death and above hides the sprite. snake_idle not set returns. act_crouch and act_span blank four sprite bytes. Otherwise a set wind_dir and smoke_pose of at least 2 draw the sprite.
+; BCD1h. The smoke of the cigarette, blown the way of the wind. Only while Snake stands
+; still.
 smoke_draw:
 	ld a,(player_state)
 	cp act_stoop
@@ -4199,35 +4211,35 @@ smoke_draw:
 	ret nz
 	ld a,(player_state)
 	cp act_dying
-	jr z,hid_e0
+	jr z,smoke_hide_put
 	cp act_death
-	jr nc,hid_e0
+	jr nc,smoke_hide_put
 	call snake_idle
 	ret nc
 	ld a,(player_state)
 	cp act_crouch
-	jr z,hid_4
+	jr z,smoke_hide
 	cp act_span
-	jr z,hid_4
+	jr z,smoke_hide
 	ld a,(wind_dir)
 	or a
 	ret z
 	ld a,(smoke_pose)
 	cp 002h
-	jr c,hid_4
-	call hmmm_61
-	call put_61
+	jr c,smoke_hide
+	call smoke_shape
+	call smoke_sprite
 	ld hl,sprite_color+040h
 	ld de,sprite_color+041h
 	ld (hl),007h
 	ld bc,0000fh
 	ldir
 	ret
-hid_e0:
+smoke_hide_put:
 	ld a,0e0h
 	ld (sprite_attr+010h),a
 	ret
-hid_4:
+smoke_hide:
 	ld a,(player_state)
 	cp act_stoop
 	ret z
@@ -4254,26 +4266,26 @@ snake_idle_loop:
 	djnz snake_idle_loop
 	scf
 	ret
-; BD46h. Copies a 40h by 1 strip. org_61 chooses the source.
-hmmm_61:
-	call org_61
+; BD46h. Copies a 40h by 1 strip. smoke_source chooses the source.
+smoke_shape:
+	call smoke_source
 	ld de,040f1h
 	ld bc,04001h
 	ld a,007h
 	jp hmmm
 ; BD54h. HL is the source. wind_dir picks the low byte and bit 0 of that id picks the high byte. smoke_pose of 3 adds 40h.
-org_61:
+smoke_source:
 	ld l,0c4h
 	ld a,(wind_dir)
 	cp 003h
-	jr c,org_61_skip
+	jr c,smoke_source_way
 	inc l
-org_61_skip:
+smoke_source_way:
 	ld h,000h
 	rra
-	jr c,org_61_skip2
+	jr c,smoke_source_pose
 	ld h,080h
-org_61_skip2:
+smoke_source_pose:
 	ld a,(smoke_pose)
 	cp 003h
 	ret nz
@@ -4281,8 +4293,8 @@ org_61_skip2:
 	add a,040h
 	ld h,a
 	ret
-; BD70h. dir and wind_dir pick a pair from off_d. The pair is added to pos_y, pose_dy, and pos_x and stored as a sprite at DC10h, pattern 14h.
-put_61:
+; BD70h. dir and wind_dir pick a pair from smoke_places. The pair is added to pos_y, pose_dy, and pos_x and stored as a sprite at DC10h, pattern 14h.
+smoke_sprite:
 	ld a,(dir)
 	dec a
 	add a,a
@@ -4293,7 +4305,7 @@ put_61:
 	dec a
 	add a,a
 	add a,b
-	ld hl,off_d
+	ld hl,smoke_places
 	call add_hl_a
 	ld a,(pos_y)
 	add a,(hl)
@@ -4311,7 +4323,7 @@ put_61:
 	inc l
 	ld (hl),014h
 	ret
-off_d:
+smoke_places:
 	defb 0d8h,0f8h,0e3h,0f8h,0dfh,0f3h,0deh,003h
 	defb 0ddh,0f8h,0e8h,0fch,0e1h,0f2h,0e2h,001h
 	defb 0dah,0f7h,0e6h,0f9h,0dfh,0f1h,0e0h,0feh
@@ -4420,7 +4432,7 @@ heli_shot_path:
 	defw 08034h
 	defw 09034h
 ; BE6Bh. heli_shot_on clear returns. Places the sprite at heli_shot_y with pattern F0h or F4h and fills its color with 7.
-spr_78:
+heli_shot_draw:
 	ld a,(heli_shot_on)
 	or a
 	ret z
@@ -4434,38 +4446,39 @@ spr_78:
 	ld a,(heli_shot_wait)
 	cp 002h
 	ld c,0f0h
-	jr z,spr_78_skip
+	jr z,heli_shot_draw_go
 	ld c,0f4h
-spr_78_skip:
+heli_shot_draw_go:
 	ld (hl),c
 	ld hl,sprite_color+040h
 	ld bc,0000fh
 	ld a,007h
 	jp fill_with
 ; BE94h. Fills 10h sprite bytes at DC10h with E0h.
-hide_10:
+radar_pointer_clear:
 	ld hl,sprite_attr+010h
 	ld de,sprite_attr+011h
 	ld (hl),0e0h
-hide_10_skip:
+radar_pointer_clear_go:
 	ld bc,0000fh
 	ldir
 	ret
-; BEA2h. opening_on clear returns. radar_pointer_on clear hides the sprite. Otherwise blanks it, places the tick pattern, and fills 20h color bytes with 7.
-spr_97:
+; BEA2h. While Campbell explains the radar in the first call, two sprites point at it in
+; turn, each blinking twice at its own place.
+radar_pointer_draw:
 	ld a,(opening_on)
 	or a
 	ret z
 	ld a,(radar_pointer_on)
 	or a
-	jr z,hide_10
+	jr z,radar_pointer_clear
 	ld hl,sprite_attr+010h
-spr_97_skip:
+radar_pointer_go:
 	ld de,sprite_attr+011h
 	ld (hl),0e0h
 	ld bc,0000fh
 	ldir
-	call tick_pat
+	call radar_pointer_blink
 	ld hl,sprite_color+040h
 	ld de,sprite_color+041h
 	ld (hl),007h
@@ -4473,22 +4486,22 @@ spr_97_skip:
 	ldir
 	ret
 ; BECBh. tick shifted right, masked to 7, selects the sprite pattern.
-tick_pat:
+radar_pointer_blink:
 	ld a,(tick)
 	rra
 	and 007h
 	call dispatch_a
-	defw pat_18
-	defw pat_e0
-	defw pat_18
-	defw pat_e0
-pat_w4:
-	defw pat_20
-	defw pat_e0
-	defw pat_20
-	defw pat_e0
+	defw radar_pointer_a
+	defw radar_pointer_off
+	defw radar_pointer_a
+	defw radar_pointer_off
+radar_pointer_table_2:
+	defw radar_pointer_b
+	defw radar_pointer_off
+	defw radar_pointer_b
+	defw radar_pointer_off
 ; BEE4h. Places a 20h sprite from C810h and sets the color base to D8h.
-pat_20:
+radar_pointer_b:
 	ld hl,sprite_attr+010h
 	ld c,020h
 	ld de,0c810h
@@ -4496,7 +4509,7 @@ pat_20:
 	ld d,0d8h
 	jp put_edc
 ; BEF4h. Places an 18h sprite from C42Eh and sets the color base to D4h.
-pat_18:
+radar_pointer_a:
 	ld hl,sprite_attr+010h
 	ld c,018h
 	ld de,0c42eh
@@ -4504,7 +4517,7 @@ pat_18:
 	ld d,0d4h
 	jp put_edc
 ; BF04h. Fills 8 sprite bytes at DC10h with E0h.
-pat_e0:
+radar_pointer_off:
 	ld hl,sprite_attr+010h
 	ld a,0e0h
 	ld bc,00007h
@@ -4568,15 +4581,15 @@ glider_sprite_offsets:
 glider_clip:
 	ld a,(glider_y)
 	cp 0c0h
-	jr c,glider_clip_skip2
-glider_clip_skip:
+	jr c,glider_clip_go
+glider_clip_test:
 	cp 0d0h
-	jr nc,glider_clip_skip2
+	jr nc,glider_clip_go
 	ld hl,sprite_attr+010h
 	ld bc,00037h
 	ld a,0e0h
 	jp fill_with
-glider_clip_skip2:
+glider_clip_go:
 	call glider_colors
 	jr glider_clip_rows
 ; BF78h. The colors: six pairs for the glider, one for Snake.
@@ -4585,11 +4598,11 @@ glider_colors:
 	ld hl,sprite_color+040h
 	ld bc,0060ch
 	ld a,043h
-	call fill_ca
+	call glider_color_rows
 	ld bc,00103h
 	ld a,04eh
 ; BF8Bh. B rows. Each row is C for 10h bytes, then A for 10h bytes.
-fill_ca:
+glider_color_rows:
 	push bc
 	ld (hl),c
 	ld bc,0000fh
@@ -4602,7 +4615,7 @@ fill_ca:
 	inc hl
 	inc de
 	pop bc
-	djnz fill_ca
+	djnz glider_color_rows
 	ret
 ; Hides the rows that are past the bottom edge, from Y 90h on.
 glider_clip_rows:
@@ -4610,9 +4623,9 @@ glider_clip_rows:
 	cp 090h
 	ret c
 	cp 0a0h
-	jr c,glider_clip_rows_skip2
+	jr c,glider_clip_rows_a0
 	cp 0b0h
-	jr c,glider_clip_rows_skip
+	jr c,glider_clip_rows_b0
 	cp 0c0h
 	ret nc
 	ld hl,sprite_color+080h
@@ -4620,18 +4633,18 @@ glider_clip_rows:
 	call fill_byte
 	ld hl,sprite_color+040h
 	ld c,004h
-	jr glider_clip_rows_skip3
-glider_clip_rows_skip:
+	jr glider_clip_rows_go
+glider_clip_rows_b0:
 	ld hl,sprite_color+0100h
 	ld bc,0001fh
 	call fill_byte
 	ld hl,sprite_color+080h
 	ld c,008h
-	jr glider_clip_rows_skip3
-glider_clip_rows_skip2:
+	jr glider_clip_rows_go
+glider_clip_rows_a0:
 	ld hl,sprite_color+0100h
 	ld c,002h
-glider_clip_rows_skip3:
+glider_clip_rows_go:
 	ld a,(glider_y)
 	and 00fh
 	or a
@@ -4643,10 +4656,10 @@ glider_clip_rows_skip3:
 glider_clip_rows_loop:
 	push hl
 	push bc
-band_d2_loop2:
+glider_clip_row:
 	ld (hl),000h
 	inc hl
-	djnz band_d2_loop2
+	djnz glider_clip_row
 	pop bc
 	pop hl
 	ld de,00010h
