@@ -4,7 +4,7 @@
 [![in source](https://img.shields.io/badge/in_source-512_%2F_512_KiB-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
 [![named](https://img.shields.io/badge/named-0_left-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
 [![op comments](https://img.shields.io/badge/op_comments-0.2%25-lightgrey?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
-[![sub comments](https://img.shields.io/badge/sub_comments-2376_%2F_2491-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
+[![sub comments](https://img.shields.io/badge/sub_comments-2388_%2F_2498-brightgreen?style=flat)](https://github.com/0xe1f/MetalGear2MSX/actions/workflows/verify.yml)
 
 > This project is a human-guided, largely AI-executed workflow.
 
