@@ -827,7 +827,7 @@ motor_off_ticks:
 	ld b,000h
 motor_off_tick:
 	push bc
-	call 0c39ah
+	call saved_htimi
 	pop bc
 	djnz motor_off_tick
 	ret
@@ -1694,7 +1694,7 @@ boss_load_zanzibar_3f:
 	ld a,012h
 	ld (bosses+actor.frame),a
 	ret
-; 6C38h. Copies A1A1h into bosses and A1D1h into bosses+060h+actor.field_12. Clears bosses+060h unless story_petro_called is set.
+; 6C38h. Copies A1A1h into bosses and A1D1h into bosses+060h+boss.room. Clears bosses+060h unless story_petro_called is set.
 boss_load_zanzibar_rear:
 	ld hl,bank_38.rec_a1a1
 	call copy_80
@@ -1746,9 +1746,9 @@ boss_load_tower_30:
 copy_80:
 	ld de,bosses
 	jr put_slot
-; 6C95h. Copies the first byte to bosses+060h+actor.field_12 and the record to bosses+060h.
+; 6C95h. Copies the first byte to bosses+060h+boss.room and the record to bosses+060h.
 copy_72:
-	ld de,bosses+060h+actor.field_12
+	ld de,bosses+060h+boss.room
 	ldi
 	ld de,bosses+060h
 ; 6C9Dh. Copies the record at HL into DE when the byte at boss_progress-1 plus the kind is not FFh.
@@ -2676,7 +2676,7 @@ boss_plot_loop:
 	ret
 ; 71F6h. One boss, if its cell is inside the nine screens.
 ; boss_night_sight is skipped while dbg_unseen is clear. boss_predator
-; is skipped while field_14 is set. boss_heli in an early state, and
+; is skipped while predator.unseen is set. boss_heli in an early state, and
 ; boss_metal_gear, are a block of strokes instead of one pixel.
 boss_dot:
 	ld a,(ix+actor.kind)
@@ -2692,7 +2692,7 @@ k_5:
 	ld a,(ix+actor.kind)
 	cp boss_predator
 	jr nz,k_7
-	ld a,(ix+actor.field_14)
+	ld a,(ix+predator.unseen)
 	and a
 	ret nz
 k_7:

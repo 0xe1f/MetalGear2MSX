@@ -79,7 +79,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `gfx_idx` pages bank `38` and splits the `gfx_id` byte at `0BE63h` into `idx0` and `idx1`.
 - `show_list` clears an 8 by 8 at (0, `E0h`) on page 2 and draws the selected `6E4Dh` records.
 - `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `bosses` (`D800h`), `enemy_shots` (`D460h`), `shots` (`CB80h`), `CC00h`), `mark` (`DF80h`), and `f800rec` (walked from `BF0Ah`).
-- Named actor fields are `kind`, `state`, the `pos_y`/`pos_x` words, the `dpos0`/`dpos1` words, `cell0`/`cell1`, `move`, `frame`, `timer`, `wait`, and the `kept_*` / `saved_*` snapshot. The other actor bytes are still `field_xx`.
+- Named actor fields are `kind`, `state`, the `pos_y`/`pos_x` words, the `dpos0`/`dpos1` words, `cell0`/`cell1`, `move`, `frame`, `timer`, `wait`, and the `kept_*` / `saved_*` snapshot. The bytes that depend on the kind have a struct each in `ix.inc`: guards and other walkers, `boss` for what every boss uses, and one for each boss.
 - `pin` is the 4-byte slot at `pins` (`D7C0h`).
 - `beam` is the 8-byte infrared slot at `E280h`.
 - `CC80h` is a separate `IX` layout, still raw offsets.
@@ -161,7 +161,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `apply_tile` classifies the tile at `pos_y`/`pos_x` and either slides or loads a handler.
 - `sink_step` walks a 4-byte list and sets `player_state` to `13h` when `sink_hit` (`E25Eh`) bit 0 is set.
 - `find_slot` scans the four slots for `59h` `5Ah` at `4010h`.
-- Boot copies `vdp_stat` to `C2A0h`, `irq_src` to `irq_ram`, and `map_4003` to `C340h`.
+- Boot copies `irq_status_src` to `C2A0h`, `irq_src` to `irq_ram`, and `sound_play_src` to `C340h`.
 - `dispatch_handler` selects one of 29 handlers from `player_state`.
 - `both_trig` returns carry when trigger B is held and trigger A rises.
 - `hold_end` sets handler 5.
@@ -251,10 +251,10 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `unpack_2e` unpacks the kind's pattern list into `DAA0h`, and `frame_bit` is the second handler after `state_go`.
 - `flip_move` negates one dpos word from the move bit, and `fill_pat` fills 10h bytes of a pattern at `DAA0h`.
 - `band_4` compares the `aim_ang` sector with the value from `B842h`, and `fill_e0` fills 20h bytes at `DC60h` with `E0h`.
-- `open_00` calls `open_40` with `C` of 0, and a carry enters `alert_theme_arm` at the kind lookup.
-- `cell_jp` jumps to the word for the actor's cell.
-- `cell_wait` calls `cell_jp`, and `pg_13` runs when the pager is `13h` and the screen is `5`.
-- `pos_10` passes a position minus `10h` to `741Eh`, and `tmr_b12` is the last state of the screen-5 table at the end of bank 5.
+- `black_color_talk_2` calls `black_color_talk_step` with `C` of 0, and a carry enters `alert_theme_arm` at the kind lookup.
+- `night_sight_steps` jumps to the word for the actor's cell.
+- `night_sight_roam` calls `night_sight_steps`, and `pettrovich_floor_draw` runs when the pager is `13h` and the screen is `5`.
+- `pettrovich_body_draw` passes a position minus `10h` to `741Eh`, and `petro_over` is the last state of the screen-5 table at the end of bank 5.
 - Bank 6 is at `A000h`.
 - `heli_stinger_hit` matches the `bosses` (`D800h`) slot, and `flag_ret` is the last named handler of the flag dispatch.
 - `mode_5` sets screen 5, and `tick_w` is the last routine in the bank.
@@ -305,7 +305,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - Digits, kana, and punctuation are written with `text "..."` (`banks/font.inc`).
 - The 128 kanji at `glyphs_badb` are in that macro too.
 - Bank `10` (sound driver) has no register-shaped names left (`slide_*`, `drum_sel_*`, `venv_*`, `morph_*`, `fade_test_*`); `tools/psgplay.py` plays every song id from the ROM (`music/`, `sfx/`); every song id still needs a name from its callers.
-- Banner addresses match the listing in every bank (95 stale ones in `bank_01_02_03.asm` and `bank_06.asm` were corrected from it).  Remaining actor `field_xx` bytes disagree across uses.
+- Banner addresses match the listing in every bank (95 stale ones in `bank_01_02_03.asm` and `bank_06.asm` were corrected from it).
 - `beam` at `E280h` is the infrared-beam slot.
 - `CC80h` has no second use in this window.
 - Every song stream bank is now labelled; the song ids are reached through `song_banks`, not a static pager.
@@ -336,6 +336,6 @@ Revisit: many names describe what a routine does, not what it is for in the game
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `pack_blocked` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 14 direct operands and 185 pointer loads. The `C3xxh` to `C7xxh`, `CAxxh`, `CBxxh`, `CDxxh` to `D3xxh`, `D4xxh`, `D5xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DCxxh` to `DExxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. What is left to name is a few bytes on `C0`, `C2`, `C8` and `C9xxh`. The bytes of an actor that depend on its kind have structs of their own in `banks/ix.inc` (`guard`, `hunter`, `pigeon`, `camera` and others). The bosses still use `actor.field_xx`. Part of every count is VRAM positions that only look like RAM addresses.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 14 direct operands and 182 pointer loads. The `C3xxh` to `C7xxh`, `CAxxh`, `CBxxh`, `CDxxh` to `D3xxh`, `D4xxh`, `D5xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DCxxh` to `DExxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The numbers left on `C0`, `C2` and `C8xxh` are all VRAM positions, and `C9xxh` has none. The bytes of an actor that depend on its kind have structs of their own in `banks/ix.inc` (`guard`, `hunter`, `pigeon`, `camera`, `boss` and others). Part of every count is VRAM positions that only look like RAM addresses.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

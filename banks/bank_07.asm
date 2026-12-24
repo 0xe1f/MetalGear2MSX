@@ -1841,7 +1841,7 @@ nxt_6b:
 	jr nz,nxt_82
 	call box_hit
 	jr nc,nxt_82
-	call c_a0
+	call boss_shot_damage
 	ld a,001h
 	call hit_armor
 	call pop_c8
@@ -1976,7 +1976,7 @@ d8_4:
 	ld b,004h
 nxt_61:
 	exx
-	call box_d8
+	call boss_box
 	exx
 	jr nz,nxt_7a
 	ld a,(ix+000h)
@@ -2023,8 +2023,8 @@ nxt_97:
 	call mark_db
 	jr nxt_be
 not_06:
-	call byte_34
-	call pop_71
+	call boss_hurt_by_shot
+	call boss_hurt_saved
 nxt_be:
 	exx
 	ld de,00020h
@@ -2089,7 +2089,7 @@ nxt_17:
 	call box_hit
 	jr nc,nxt_2f
 	ld c,001h
-	call pop_71
+	call boss_hurt_saved
 nxt_2f:
 	exx
 	ld de,00020h
@@ -2114,7 +2114,7 @@ nxt_49:
 	call box_hit
 	jr nc,nxt_5a
 	ld c,006h
-	call pop_71
+	call boss_hurt_saved
 nxt_5a:
 	exx
 	ld de,00020h
@@ -2228,7 +2228,7 @@ nxt_0a:
 	jr nz,c_03
 	ld c,006h
 c_03:
-	call pop_71
+	call boss_hurt_saved
 nxt_24:
 	exx
 	ld de,00020h
@@ -2472,7 +2472,7 @@ do_cc:
 	call box_hit
 	jr nc,nxt_d6
 	ld c,003h
-	call pop_71
+	call boss_hurt_saved
 nxt_d6:
 	exx
 	ld de,00020h
@@ -2868,17 +2868,18 @@ pop_3:
 	pop de
 	pop hl
 	ret
-; B469h. Subtracts C from hits and pops the saved registers.
-pop_71:
+; B469h. boss_hurt with the registers saved.
+boss_hurt_saved:
 	push hl
 	push de
 	push bc
-	call sub_10
+	call boss_hurt
 	jr pop_3
-; B471h. Subtracts C from hits.
-sub_10:
+; B471h. Takes C off his hits. If some are left, he flashes for four frames a point, 0Ah
+; at least, and nothing hits him until then. Grey Fox jumps up 3.
+boss_hurt:
 	push bc
-	call kind_5
+	call night_sight_hurt
 	pop bc
 	ld a,(ix+actor.hits)
 	sub c
@@ -2887,11 +2888,11 @@ sub_10:
 st_10:
 	ld (ix+actor.hits),a
 	and a
-	jr z,end_10
+	jr z,boss_hurt_dead
 	push bc
-	call kind_c
+	call boss_hurt_sound
 	pop bc
-	ld (ix+016h),000h
+	ld (ix+boss.can_hit),000h
 	ld a,c
 	add a,a
 	add a,a
@@ -2899,16 +2900,17 @@ st_10:
 	jr nc,cap_a
 	ld a,00ah
 cap_a:
-	ld (ix+017h),a
-	ld a,(ix+000h)
+	ld (ix+boss.flash),a
+	ld a,(ix+actor.kind)
 	cp 009h
 	ret nz
-	ld (ix+013h),0fdh
+	ld (ix+boss.draw_dy),0fdh
 	ret
-; B4A3h. Kind bytes 6, 8, and 0Ah use C of 18h. On CE00 those are kind_guard_4f16, kind_guard_4f02, and kind_guard_sleep. On D800 they are boss_red_blaster, boss_pettrovich, and boss_big_boss. The others use 8.
-; hits still at least that high plays song 48h. Otherwise song 4Eh.
-kind_c:
-	ld a,(ix+000h)
+; B4A3h. Song 48h with many hits left, 4Eh with few: below 18h for Red Blaster,
+; Pettrovich and Big Boss, below 8 for the others. Only bosses come here. A guard's hit
+; is step_10 and sfx_hit.
+boss_hurt_sound:
+	ld a,(ix+actor.kind)
 	ld c,018h
 	cp 006h
 	jr z,c_18
@@ -2922,14 +2924,16 @@ c_18:
 	cp c
 	jp nc,sfx_damage_low
 	jp sfx_damage_high
-end_10:
-	ld hl,st_20
-	ld a,(ix+000h)
+; Beaten. The state his end begins with comes from boss_beaten_states, and he flashes 4
+; frames.
+boss_hurt_dead:
+	ld hl,boss_beaten_states
+	ld a,(ix+actor.kind)
 	call add_hl_a
 	ld a,(hl)
-	ld (ix+001h),a
-	ld (ix+016h),000h
-	ld (ix+017h),004h
+	ld (ix+actor.state),a
+	ld (ix+boss.can_hit),000h
+	ld (ix+boss.flash),004h
 ; B4D5h. Clears enemy_shots and metal_gear_shots, then fills DC68h with E0h.
 clr_46:
 	ld hl,enemy_shots
@@ -2949,34 +2953,34 @@ clr_46:
 	ld bc,0000fh
 	ld a,0e0h
 	jp fill_with
-; B502h. Kind 5 copies the pair at bytes 0Ch and 0Dh and clears it.
-kind_5:
-	ld a,(ix+000h)
+; B502h. Night Sight stands still for 6 frames, and his move and frame are kept.
+night_sight_hurt:
+	ld a,(ix+actor.kind)
 	cp 005h
 	ret nz
-	ld (ix+018h),006h
-	ld a,(ix+00ch)
-	ld (ix+015h),a
-	ld a,(ix+00dh)
-	ld (ix+01dh),a
+	ld (ix+night_sight.flinch),006h
+	ld a,(ix+actor.move)
+	ld (ix+night_sight.kept_move),a
+	ld a,(ix+actor.frame)
+	ld (ix+night_sight.kept_frame),a
 	xor a
-	ld (ix+00ch),a
-	ld (ix+016h),a
+	ld (ix+actor.move),a
+	ld (ix+boss.can_hit),a
 	or a
-st_20:
+boss_beaten_states:
 	ret
 	defb 000h,000h,00dh,00fh,020h,020h,020h,00fh,010h,00ch,006h
-; B52Ch. C is the byte at tab_34 plus the kind in C.
-byte_34:
+; B52Ch. C is the byte at boss_hurt_by_shot_tab plus the kind in C.
+boss_hurt_by_shot:
 	ld a,c
-	ld hl,tab_34
+	ld hl,boss_hurt_by_shot_tab
 	call add_hl_a
 	ld c,(hl)
-tab_34:
+boss_hurt_by_shot_tab:
 	ret
 	defb 002h,002h,004h,000h,004h,004h,000h,000h
 ; B53Dh. C is 0Ah when ultrabox_step is set, 10h for kind 0Ah at bosses+040h, otherwise the kind byte.
-c_a0:
+boss_shot_damage:
 	ld a,(ultrabox_step)
 	and a
 	ld c,00ah
@@ -2987,7 +2991,7 @@ c_a0:
 	ld c,010h
 	ld a,001h
 	ret z
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	ld hl,tab_5a
 	call add_hl_a
 	ld c,(hl)
@@ -3586,10 +3590,11 @@ add_3:
 ret_1:
 	or 001h
 	ret
-; B97Ah. Builds the bosses box for kinds 3 through 9.
-box_d8:
+; B97Ah. The box of a boss for Snake's screen. NZ when there is none: he cannot be hit
+; now, he is on another screen, or he is Predator unseen or in his pose.
+boss_box:
 	ld de,(cell0)
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	sub 003h
 	jr c,ret_1
 	cp 007h
@@ -3606,7 +3611,7 @@ iy_d8:
 iy_3:
 	ld d,(iy+005h)
 	ld e,(iy+004h)
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	and a
 	jr z,ret_1
 	cp 003h
@@ -3620,7 +3625,7 @@ iy_3:
 cell_3:
 	ld de,(cell0)
 join_d:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 003h
 	jr c,ret_1
 	cp 007h
@@ -3628,33 +3633,33 @@ join_d:
 	jr nz,have_t
 	ld hl,t_b3
 have_t:
-	ld a,(ix+016h)
+	ld a,(ix+boss.can_hit)
 	and a
 	jr z,ret_1
 	ld a,(gfx_id)
 	and a
 	jr z,xy_eq
-	ld a,(ix+012h)
+	ld a,(ix+boss.room)
 	cp 029h
 	jr nz,ret_1
 xy_eq:
 	ld a,e
-	cp (ix+00ah)
+	cp (ix+actor.cell0)
 	jr nz,ret_1
 	ld a,d
-	cp (ix+00bh)
+	cp (ix+actor.cell1)
 	jr nz,ret_1
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 007h
 	jr nz,k_07
-	ld a,(ix+014h)
+	ld a,(ix+predator.unseen)
 	and a
 	jp nz,ret_1
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	cp 008h
 	jp z,ret_1
 k_07:
-	ld a,(ix+000h)
+	ld a,(ix+actor.kind)
 	cp 00bh
 	jr z,take_d
 	ld a,(car_phase)
@@ -3667,9 +3672,9 @@ take_d:
 	ld d,(hl)
 	inc hl
 	ld a,(hl)
-	add a,(ix+003h)
+	add a,(ix+actor.pos_y)
 	ld c,a
-	ld h,(ix+005h)
+	ld h,(ix+actor.pos_x)
 	ld l,c
 	xor a
 	ret
@@ -4264,7 +4269,7 @@ collapse_box:
 nc_ret:
 	and a
 	ret
-; BE40h. Screen 8 clears matching actors at shots when bosses is kind 2, bosses+actor.field_16 is set, and bosses+actor.state is below 0Ah.
+; BE40h. Screen 8 clears matching actors at shots when bosses is kind 2, bosses+boss.can_hit is set, and bosses+actor.state is below 0Ah.
 scr_8:
 	ld a,(bosses)
 	cp 002h
@@ -4272,7 +4277,7 @@ scr_8:
 	ld a,(screen_id)
 	cp 008h
 	ret nz
-	ld a,(bosses+actor.field_16)
+	ld a,(bosses+boss.can_hit)
 	and a
 	ret z
 	ld a,(bosses+actor.state)
@@ -4358,9 +4363,9 @@ rec_4:
 	pop hl
 	ret c
 	jr cmp_bh
-; BED8h. When bosses+actor.field_16 and marks are set and marks+mark.field_07 is clear, a hit plays song 48h and counts bosses+actor.hits down.
+; BED8h. When bosses+boss.can_hit and marks are set and marks+mark.field_07 is clear, a hit plays song 48h and counts bosses+actor.hits down.
 arm_16:
-	ld a,(bosses+actor.field_16)
+	ld a,(bosses+boss.can_hit)
 	and a
 	ret z
 	ld a,(marks)
@@ -4402,9 +4407,9 @@ arm_16:
 	jp clr_46
 zero_16:
 	xor a
-	ld (bosses+actor.field_16),a
+	ld (bosses+boss.can_hit),a
 	ld a,010h
-	ld (bosses+actor.field_17),a
+	ld (bosses+boss.flash),a
 	ret
 w_2c:
 	defw 05530h,05530h,05030h,04830h,05530h,06030h

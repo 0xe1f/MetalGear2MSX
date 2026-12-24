@@ -460,15 +460,16 @@ pusher_init:
 	call pusher_sprites
 	call pat_t
 	ld hl,cell_map+6*018h+6
-	call pusher_posts_open
+	call pusher_pipes_open
 	ld hl,cell_map+7*018h+6
-	call pusher_posts_open
+	call pusher_pipes_open
 	ld hl,cell_map+8*018h+6
 ; A3BEh. Tile 9Dh, open ground, in the two bytes at HL. The three calls cover the two
-; white posts at the edge of the pit (tiles EBh, ECh, EDh, X 30h to 3Fh), which then no
-; longer block. They stay on the screen. Not the chute: that is at X 88h, where
+; white pipes that come out of the wall and bend down into the ground at the edge of the
+; pit (tiles EBh, ECh, EDh, X 30h to 3Fh). They are decoration: they stay on the screen
+; but no longer block. Not the chute: that is at X 88h, where
 ; trash_start drops the refuse.
-pusher_posts_open:
+pusher_pipes_open:
 	ld a,09dh
 	ld (hl),a
 	inc hl

@@ -398,7 +398,7 @@ blit_l:
 	call page_pair_32
 	ld a,(ix+actor.kind)
 	cp kind_pigeon
-	ld a,(ix+actor.field_11)
+	ld a,(ix+guard.route)
 	jr nz,kind_16
 	ld a,00fh
 kind_16:
@@ -432,7 +432,7 @@ seq_hl:
 	ld (seq_id),a
 back_04p:
 	jp after_123_pair_04
-; 6278h. Increment rank, add 8 to player_health_max, clear the bar, and redraw it. Return through pair 04. bar_kind calls this when the kind's byte is 0.
+; 6278h. Increment rank, add 8 to player_health_max, clear the bar, and redraw it. Return through pair 04. boss_reward calls this when the kind's byte is 0.
 bar_step:
 	ld hl,rank
 	inc (hl)
@@ -1610,7 +1610,7 @@ stub_07:
 	ld a,007h
 	jr stub_jp1
 ; 6A15h. Song 09h. ahead_free plays it when a punch's cell is open.
-; fr_8b plays it from an actor timer in tmr_f0. The punch swing.
+; grey_fox_throw_punch plays it from an actor timer in grey_fox_punch. The punch swing.
 ; Was stub_09a.
 sfx_punch:
 	ld a,009h
@@ -1724,10 +1724,10 @@ sfx_search_end:
 sfx_call:
 	ld a,01ch
 	jr stub_jp1
-; 6A68h. Jump to C340h. That copy maps banks 10h-13h, calls 4003h,
+; 6A68h. Jump to sound_play_ram. That copy maps banks 10h-13h, calls 4003h,
 ; and restores the mapper.
 stub_jp1:
-	jp 0c340h
+	jp sound_play_ram
 ; 6A6Bh. A is 04h.
 stub_04:
 	ld a,004h
@@ -1770,7 +1770,7 @@ sfx_select:
 	ld a,022h
 	jr stub_jp1
 ; 6A87h. Song 23h. The nerve gas in Running Man's room (gfx_id 29h).
-; blit_450 plays it once the message box returns. His text_8c79 asks
+; running_man_talk_2 plays it once the message box returns. His text_8c79 asks
 ; whether Snake hears the sound, and says it is nerve gas.
 ; Was stub_23.
 sfx_gas:
@@ -1897,7 +1897,7 @@ stub_35:
 stub_91:
 	ld a,091h
 	jr stub_jp2
-; 6AF2h. Song 36h. comp_screen_hit plays it while boss_heli (bosses kind 1)
+; 6AF2h. Song 36h. heli_screen_hit plays it while boss_heli (bosses kind 1)
 ; shares the player's cell on a screen at or above 10h, the Zanzibar rear
 ; sheets he flies over. Any other cell there plays sfx_heli_far.
 ; Was stub_36.
@@ -1970,10 +1970,10 @@ stub_6d:
 stub_6e:
 	ld a,06eh
 	jr stub_jp2
-; 6B32h. Jump to C340h. That copy maps banks 10h-13h, calls 4003h,
+; 6B32h. Jump to sound_play_ram. That copy maps banks 10h-13h, calls 4003h,
 ; and restores the mapper.
 stub_jp2:
-	jp 0c340h
+	jp sound_play_ram
 ; 6B35h. A is 6Fh.
 stub_6f:
 	ld a,06fh
@@ -2179,10 +2179,10 @@ snd_fade_f8:
 snd_fade_sfx:
 	ld a,0f9h
 	jr stub_jp3
-; 6BF8h. Jump to C340h. That copy maps banks 10h-13h, calls 4003h,
+; 6BF8h. Jump to sound_play_ram. That copy maps banks 10h-13h, calls 4003h,
 ; and restores the mapper.
 stub_jp3:
-	jp 0c340h
+	jp sound_play_ram
 ; 6BFBh. Song 83h. The incoming-call theme. codec_dial plays it when
 ; incoming_call's countdown ends and opening_on is set. The opening call
 ; ran it under Snake's first line and Campbell's answer.
@@ -2211,14 +2211,14 @@ stub_79:
 stub_02:
 	ld a,002h
 	jr stub_jp3
-; 6C13h. Song 37h. comp_screen_hit plays it on screens 10h and up while
+; 6C13h. Song 37h. heli_screen_hit plays it on screens 10h and up while
 ; boss_heli is on another cell.
 ; Was stub_37.
 sfx_heli_far:
 	ld a,037h
 	jr stub_jp3
-; 6C17h. Song 48h. kind_c plays it when a hit leaves hits at or above
-; the threshold: 18h for kinds 6, 8, and 0Ah, otherwise 8. unpack_fr
+; 6C17h. Song 48h. boss_hurt_sound plays it when a hit leaves hits at or above
+; the threshold: 18h for kinds 6, 8, and 0Ah, otherwise 8. boss_colors
 ; then flashes the sprite in palette 07h, white in the common field
 ; palettes. Below the threshold the same hit plays song 4Eh and flashes
 ; palette 0Ah, red in those palettes. A killing hit plays neither.
@@ -2261,7 +2261,7 @@ stub_46:
 stub_03:
 	ld a,003h
 	jr stub_jp3
-; 6C3Bh. Song 42h. A pin has just been placed. timer_42 plays it as
+; 6C3Bh. Song 42h. A pin has just been placed. boss_end_drop plays it as
 ; boss_black_color, boss_running_man, boss_predator, and boss_grey_fox
 ; are cleared (pin_card2, pin_card3, pin_card8, and pin_cartridge).
 ; ultrabox_card_drop plays it when a script drops pin_card7. Taking the pin
@@ -2289,14 +2289,14 @@ stub_4b:
 stub_4c:
 	ld a,04ch
 	jr stub_jp3
-; 6C53h. Song 4Dh. heal_use plays it when a ration is eaten. bar_kind
+; 6C53h. Song 4Dh. heal_use plays it when a ration is eaten. boss_reward
 ; plays it when the kill raises rank, which also raises player_health_max.
 ; Was stub_4d.
 sfx_recover:
 	ld a,04dh
 	jr stub_jp3
-; 6C57h. Song 4Eh. kind_c plays it when a hit leaves hits above 0 and
-; below the sfx_damage_low threshold, and unpack_fr flashes palette 0Ah.
+; 6C57h. Song 4Eh. boss_hurt_sound plays it when a hit leaves hits above 0 and
+; below the sfx_damage_low threshold, and boss_colors flashes palette 0Ah.
 ; A spawn below kind 10h stores 3 hits. That is under 8, and under 18h
 ; for kinds 6, 8, and 0Ah, so those hits take this. A killing hit
 ; plays neither.
@@ -2396,10 +2396,10 @@ bgm_anthem_ripped:
 stub_95:
 	ld a,095h
 	jr stub_jp4
-; 6CA3h. Jump to C340h. That copy maps banks 10h-13h, calls 4003h,
+; 6CA3h. Jump to sound_play_ram. That copy maps banks 10h-13h, calls 4003h,
 ; and restores the mapper.
 stub_jp4:
-	jp 0c340h
+	jp sound_play_ram
 ; 6CA6h. A is 89h.
 stub_89:
 	ld a,089h
@@ -4748,7 +4748,7 @@ reload_map:
 	xor 001h
 	ld (hl),a
 	call page_pair_04
-	call bank_04_05.pg_13
+	call bank_04_05.pettrovich_floor_draw
 	call page_a000_38
 	call pic_pg_far
 	call page_a000_0f
@@ -10694,7 +10694,7 @@ open_tiles:
 ; page 0 (R#2 = 1Fh), scrolls it (R#23), and sets the line interrupt (R#19) to
 ; line B4h of the screen, where the panel starts. The line interrupt then turns
 ; the sprites off and shows page 1 unscrolled, which is the panel.
-vdp_stat:
+irq_status_src:
 	ld hl,(00006h)
 	inc h
 	inc l
@@ -10792,7 +10792,7 @@ stat_carry:
 ; calls B800h, then pages bank 03h.
 irq_src:
 	di
-	call 0c2a0h
+	call irq_status_ram
 	jr nc,irq_tick
 	call RDVDP
 	ei
@@ -10878,7 +10878,7 @@ irq_ret:
 	ret
 ; A14Bh. Copied to C340h. Pages banks 10h–13h, calls 4003h, restores the
 ; mapper bytes at bank_4000, and returns.
-map_4003:
+sound_play_src:
 	di
 	push hl
 	push de
@@ -10917,7 +10917,7 @@ map_4003:
 	ret
 ; A186h. Copied to C000h. Pages banks 10h–13h, calls 4000h, restores the
 ; mapper bytes at bank_4000, and returns.
-map_c000:
+sound_reset_src:
 	di
 	push hl
 	push de

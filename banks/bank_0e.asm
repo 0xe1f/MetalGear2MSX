@@ -1215,86 +1215,87 @@ fill_f:
 	jp fill_with
 step_77_tab:
 	defb 040h,048h,050h,058h,060h,068h,030h,038h
-; AB9Eh. car_phase set jumps to 086A4h. Otherwise it dispatches the state through the word table that follows the call.
-step_77:
+; AB9Eh. Red Blaster, on Tower floor 30. Not while Snake is in the elevator.
+red_blaster_step:
 	ld a,(car_phase)
 	and a
 	jp nz,bank_04_05.alert_theme_clear
 	ld hl,bgm_boss_talk
 	call bank_04_05.boss_intro_once
-	ld a,(ix+001h)
-	ld hl,step_77_jt
+	ld a,(ix+actor.state)
+	ld hl,red_blaster_states
 	call dispatch_hl
-	ld a,(ix+00ch)
+	ld a,(ix+actor.move)
 	call bank_04_05.add_dxy_bc
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	sub 005h
 	cp 004h
 	ret nc
 	jp bank_04_05.alert_theme_arm
-step_77_jt:
-	defw step_77_s0,dec_e,nz_f8,y_60,nz_26,clr_3c,tick_11,wait_ed
-	defw wait_fe
-step_77_s0:
+red_blaster_states:
+	defw red_blaster_meet,red_blaster_intro,red_blaster_talk,red_blaster_come_in,red_blaster_talk_2,red_blaster_fight,red_blaster_walk,red_blaster_throw
+	defw red_blaster_throw_end
+; State 0. Snake is on his row of screens.
+red_blaster_meet:
 	ld a,(cell0)
-	cp (ix+00ah)
+	cp (ix+actor.cell0)
 	ret nz
 	ld a,001h
 	ld (busy),a
 	ld hl,story_flags+(story_red_blaster_met>>3)
 	set 7-(story_red_blaster_met&7),(hl)
-	ld (ix+00eh),01eh
-	jr dec_e_loop
-; ABEEh. Counts the timer down. Zero calls bank_04_05.alert_theme_set and blit_0e with DE = 0A80h, then advances the state.
-dec_e:
-	dec (ix+00eh)
+	ld (ix+actor.timer),01eh
+	jr red_blaster_next
+; ABEEh. State 1. After 1Eh frames the boss song, and he speaks.
+red_blaster_intro:
+	dec (ix+actor.timer)
 	ret nz
 	call bank_04_05.alert_theme_set
 	ld de,00a80h
 	call blit_0e
-dec_e_loop:
-	inc (ix+001h)
+red_blaster_next:
+	inc (ix+actor.state)
 	ret
-; ABFFh. run_0e returning nonzero returns. Otherwise it aims and advances the state.
-nz_f8:
+; ABFFh. State 2. The rest. Then he walks toward Snake.
+red_blaster_talk:
 	call run_0e
 	ret nz
-	call aim_2
-	jr dec_e_loop
-; AC08h. pos_x of 60h or more clears move and frame, calls kind_0e with D = 0Bh, and advances the state.
-y_60:
-	call clamp_y
+	call red_blaster_aim
+	jr red_blaster_next
+; AC08h. State 3. On Snake's screen he stops at X 60h and speaks again.
+red_blaster_come_in:
+	call red_blaster_cross
 	call bank_04_05.flip_fr
 	call bank_04_05.actor_cell1
 	ret nz
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	cp 060h
 	ret c
 	xor a
-	ld (ix+00ch),a
-	ld (ix+00dh),a
+	ld (ix+actor.move),a
+	ld (ix+actor.frame),a
 	ld d,00bh
 	call kind_0e
-	jr dec_e_loop
-; AC26h. run_0e returning nonzero returns. Otherwise it calls text_box_close_0e and advances the state.
-nz_26:
+	jr red_blaster_next
+; AC26h. State 4. The rest of it.
+red_blaster_talk_2:
 	call run_0e
 	ret nz
 	call text_box_close_0e
-	jp dec_e_loop
-; AC30h. Clears busy and field 11h, sets field 16h, stores a timer of 20h, and aims.
-clr_3c:
+	jp red_blaster_next
+; AC30h. State 5. The fight starts.
+red_blaster_fight:
 	call bank_04_05.boss_fight_theme
 	xor a
 	ld (busy),a
-	ld (ix+011h),a
+	ld (ix+boss.anim),a
 	inc a
-	ld (ix+016h),a
-	ld (ix+00eh),020h
-	call aim_2
-	jp dec_e_loop
-; AC48h. Calls bank_04_05.actor_cell1 with DE = 0200h. The sign picks the dpos1 word, and move becomes 2.
-aim_2:
+	ld (ix+boss.can_hit),a
+	ld (ix+actor.timer),020h
+	call red_blaster_aim
+	jp red_blaster_next
+; AC48h. Walks left or right, toward Snake.
+red_blaster_aim:
 	ld de,00200h
 	call bank_04_05.actor_cell1
 	jr z,aim_2_skip
@@ -1302,107 +1303,109 @@ aim_2:
 	jr aim_2_skip2
 aim_2_skip:
 	ld a,(pos_x)
-	cp (ix+005h)
+	cp (ix+actor.pos_x)
 	jr nc,aim_2_skip3
 aim_2_skip2:
 	call negate_de
 aim_2_skip3:
-	ld (ix+009h),d
-	ld (ix+008h),e
-	ld (ix+00ch),002h
-	jr dir_b_loop2
-; AC6Bh. Clamps pos_x, steps field 11h, and re-aims while the timer lasts. Within 8 of pos_x it advances the state.
-tick_11:
-	call clamp_y
-	call dir_b
-	inc (ix+011h)
-	ld a,(ix+011h)
+	ld (ix+actor.dpos1),d
+	ld (ix+actor.dpos_x_frac),e
+	ld (ix+actor.move),002h
+	jr red_blaster_face
+; AC6Bh. State 6. Walks until he is within 8 of Snake's X, then stops to throw. When the
+; timer has run out he turns to Snake again.
+red_blaster_walk:
+	call red_blaster_cross
+	call red_blaster_edge
+	inc (ix+boss.anim)
+	ld a,(ix+boss.anim)
 	and 003h
 	call z,bank_04_05.flip_fr
-	ld a,(ix+00eh)
+	ld a,(ix+actor.timer)
 	and a
 	jr nz,tick_11_skip
 	call bank_04_05.actor_cell1
 	jr z,tick_11_skip2
 tick_11_skip:
-	dec (ix+00eh)
+	dec (ix+actor.timer)
 	ret nz
-	jp aim_2
+	jp red_blaster_aim
 tick_11_skip2:
 	ld a,(pos_x)
-	sub (ix+005h)
+	sub (ix+actor.pos_x)
 	jr nc,tick_11_skip3
 	neg
 tick_11_skip3:
 	cp 008h
 	ret nc
-	ld (ix+00ch),000h
-	ld (ix+00dh),002h
-	ld (ix+00eh),004h
-	jp dec_e_loop
-; ACAAh. pos_x below 10h becomes B0h and field 0Bh decreases. pos_x of B1h or more becomes 10h and field 0Bh increases.
-clamp_y:
-	ld a,(ix+005h)
+	ld (ix+actor.move),000h
+	ld (ix+actor.frame),002h
+	ld (ix+actor.timer),004h
+	jp red_blaster_next
+; ACAAh. Goes to the next screen at an edge.
+red_blaster_cross:
+	ld a,(ix+actor.pos_x)
 	cp 010h
 	jr c,clamp_y_skip
 	cp 0b1h
 	ret c
-	ld (ix+005h),010h
-	inc (ix+00bh)
+	ld (ix+actor.pos_x),010h
+	inc (ix+actor.cell1)
 	ret
 clamp_y_skip:
-	ld (ix+005h),0b0h
-	dec (ix+00bh)
+	ld (ix+actor.pos_x),0b0h
+	dec (ix+actor.cell1)
 	ret
-; ACC4h. field 0Bh of 6 with pos_x below 14h, or any pos_x of ACh or more, reloads the timer and calls 0808Eh. frame follows the sign of dpos1.
-dir_b:
-	ld a,(ix+00bh)
+; ACC4h. At the ends of his way he turns back.
+red_blaster_edge:
+	ld a,(ix+actor.cell1)
 	cp 006h
 	jr z,dir_b_skip2
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	cp 0ach
 	ret c
-dir_b_loop:
-	ld (ix+00eh),010h
+red_blaster_back:
+	ld (ix+actor.timer),010h
 	call bank_04_05.neg_dpos1
-dir_b_loop2:
-	ld a,(ix+009h)
+red_blaster_face:
+	ld a,(ix+actor.dpos1)
 	rla
 	ld a,004h
 	jr c,dir_b_skip
 	xor a
 dir_b_skip:
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	ret
 dir_b_skip2:
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	cp 014h
 	ret nc
-	jr dir_b_loop
-; ACEDh. Counts the timer down. Zero increments frame, reloads 4, calls bank_04_05.b3_go, and advances the state.
-wait_ed:
-	dec (ix+00eh)
+	jr red_blaster_back
+; ACEDh. State 7. Throws.
+red_blaster_throw:
+	dec (ix+actor.timer)
 	ret nz
-	inc (ix+00dh)
-	ld (ix+00eh),004h
+	inc (ix+actor.frame)
+	ld (ix+actor.timer),004h
 	call bank_04_05.b3_go
-	jp dec_e_loop
-; ACFEh. Counts the timer down. Zero stores 8, sets the state to 6, and aims.
-wait_fe:
-	dec (ix+00eh)
+	jp red_blaster_next
+; ACFEh. State 8. Then he walks on.
+red_blaster_throw_end:
+	dec (ix+actor.timer)
 	ret nz
-	ld (ix+00eh),008h
-	ld (ix+001h),006h
-	call aim_2
-	jr dir_b_loop2
-; AD0Fh. ultrabox_step set returns. field 17h clear and a state of 3 or 4 stores 0 at field 16h. Any other state stores 1. Then it dispatches the state.
-ultrabox_drive:
+	ld (ix+actor.timer),008h
+	ld (ix+actor.state),006h
+	call red_blaster_aim
+	jr red_blaster_face
+; AD0Fh. One of the four of Ultrabox, while the fight runs. It can be hit on the floor,
+; in states 3 and 4, but not just after a hit.
+ultrabox_step_one:
 	ld a,(ultrabox_step)
 	and a
 	ret z
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	ld b,a
-	ld a,(ix+017h)
+	ld a,(ix+boss.flash)
 	and a
 	jr nz,gate_a0_skip
 	ld a,b
@@ -1413,71 +1416,73 @@ ultrabox_drive:
 gate_a0_skip:
 	xor a
 gate_a0_skip2:
-	ld (ix+016h),a
+	ld (ix+boss.can_hit),a
 	ld a,b
-	ld hl,kind_jt_ad38
+	ld hl,ultrabox_states
 	call dispatch_hl
-	ld a,(ix+00ch)
+	ld a,(ix+actor.move)
 	jp bank_04_05.add_dxy_bc
-kind_jt_ad38:
-	defw kind_s0,load_4,drift,turn_a,tick_f0,pick_3,kind_s6,tick_e
-kind_s0:
-	ld (ix+016h),000h
+ultrabox_states:
+	defw ultrabox_at_side,ultrabox_jump,ultrabox_in_air,ultrabox_walk,ultrabox_shoot,ultrabox_back,ultrabox_one_beaten,ultrabox_burst
+; State 0. Waits at its side of the car.
+ultrabox_at_side:
+	ld (ix+boss.can_hit),000h
 	ret
-; AD4Dh. field 1Ah selects four bytes at AD86h for the two dpos words and the timer. move becomes 3.
-load_4:
-	ld a,(ix+01ah)
+; AD4Dh. State 1. Jumps in.
+ultrabox_jump:
+	ld a,(ix+ultrabox.number)
 	add a,a
 	add a,a
-	ld hl,load_4_tab
+	ld hl,ultrabox_jumps
 	call add_hl_a
 	ld a,(hl)
-	ld (ix+007h),a
+	ld (ix+actor.dpos0),a
 	inc hl
 	ld a,(hl)
-	ld (ix+008h),a
+	ld (ix+actor.dpos_x_frac),a
 	inc hl
 	ld a,(hl)
-	ld (ix+009h),a
+	ld (ix+actor.dpos1),a
 	inc hl
 	ld a,(hl)
-	ld (ix+00eh),a
+	ld (ix+actor.timer),a
 	xor a
-	ld (ix+006h),a
-	ld (ix+019h),a
-	ld (ix+018h),080h
-	ld (ix+011h),a
-	ld (ix+00fh),a
-	ld (ix+00ch),003h
+	ld (ix+actor.dpos_y_frac),a
+	ld (ix+ultrabox.fall),a
+	ld (ix+ultrabox.fall_frac),080h
+	ld (ix+boss.anim),a
+	ld (ix+ultrabox.rounds),a
+	ld (ix+actor.move),003h
 	call stub_5a
-	jp adv_st
-load_4_tab:
+	jp ultrabox_next
+; dy whole, dx word and frames of the jump, by number.
+ultrabox_jumps:
 	defb 0feh,000h,000h,014h,0fdh,000h,000h,008h
 	defb 0feh,080h,001h,00fh,0feh,080h,0feh,00fh
-; AD96h. Counts the timer down. Zero saves the dpos words, clamps pos_y to 4Ah..A8h, and stores a new timer of 0..1Fh.
-drift:
-	dec (ix+00eh)
-	jr z,drift_skip
-drift_loop:
-	ld h,(ix+007h)
-	ld l,(ix+006h)
-	ld d,(ix+019h)
-	ld e,(ix+018h)
+; AD96h. State 2. Falls. When it lands, its speed is kept for the jump back.
+ultrabox_in_air:
+	dec (ix+actor.timer)
+	jr z,ultrabox_land
+ultrabox_fall_step:
+	ld h,(ix+actor.dpos0)
+	ld l,(ix+actor.dpos_y_frac)
+	ld d,(ix+ultrabox.fall)
+	ld e,(ix+ultrabox.fall_frac)
 	add hl,de
-	ld (ix+007h),h
-	ld (ix+006h),l
+	ld (ix+actor.dpos0),h
+	ld (ix+actor.dpos_y_frac),l
 	ret
-drift_skip:
-	ld a,(ix+006h)
-	ld (ix+01bh),a
-	ld a,(ix+007h)
-	ld (ix+01ch),a
-	ld a,(ix+008h)
-	ld (ix+01dh),a
-	ld a,(ix+009h)
-	ld (ix+01eh),a
-	call kind_1a
-	ld a,(ix+003h)
+ultrabox_land:
+	ld a,(ix+actor.dpos_y_frac)
+	ld (ix+ultrabox.jump_dy_frac),a
+	ld a,(ix+actor.dpos0)
+	ld (ix+ultrabox.jump_dy),a
+	ld a,(ix+actor.dpos_x_frac)
+	ld (ix+ultrabox.jump_dx_frac),a
+	ld a,(ix+actor.dpos1)
+	ld (ix+ultrabox.jump_dx),a
+	call ultrabox_chase
+	ld a,(ix+actor.pos_y)
 	ld b,0a8h
 	cp b
 	jr c,drift_skip2
@@ -1488,226 +1493,233 @@ drift_skip2:
 	jr nc,drift_skip3
 	ld a,b
 drift_skip3:
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	call rand_byte
 	and 01fh
-	ld (ix+00eh),a
+	ld (ix+actor.timer),a
 	call sfx_glider_land
-; ADE7h. Advances the state.
-adv_st:
-	inc (ix+001h)
+; ADE7h. The next state.
+ultrabox_next:
+	inc (ix+actor.state)
 	ret
-; ADEBh. field 1Ah below 2 chases on pos_x. Otherwise it chases on pos_y. The sign picks the dpos word and move.
-kind_1a:
-	ld a,(ix+01ah)
+; ADEBh. Those from the top and the bottom walk left or right to get in line with Snake,
+; the two from the sides up or down.
+ultrabox_chase:
+	ld a,(ix+ultrabox.number)
 	cp 002h
 	jr c,kind_1a_skip2
 	ld a,(pos_y)
-	cp (ix+003h)
+	cp (ix+actor.pos_y)
 	ld de,00400h
 	ld b,002h
 	jr nc,kind_1a_skip
 	call negate_de
 	ld b,000h
 kind_1a_skip:
-	ld (ix+00dh),b
-	ld (ix+006h),e
-	ld (ix+007h),d
-	ld (ix+00ch),001h
+	ld (ix+actor.frame),b
+	ld (ix+actor.dpos_y_frac),e
+	ld (ix+actor.dpos0),d
+	ld (ix+actor.move),001h
 	ret
 kind_1a_skip2:
 	ld a,(pos_x)
-	cp (ix+005h)
+	cp (ix+actor.pos_x)
 	ld de,00400h
 	ld b,006h
 	jr nc,kind_1a_skip3
 	call negate_de
 	ld b,004h
 kind_1a_skip3:
-	ld (ix+00dh),b
-	ld (ix+008h),e
-	ld (ix+009h),d
-	ld (ix+00ch),002h
+	ld (ix+actor.frame),b
+	ld (ix+actor.dpos_x_frac),e
+	ld (ix+actor.dpos1),d
+	ld (ix+actor.move),002h
 	ret
-; AE32h. bank_04_05.tick_f11, then a carry from the bosses test reverses the saved dpos and reloads the timer. Otherwise it turns at the edge.
-turn_a:
-	call bank_04_05.tick_f11
-	call near_d8
-	jr c,turn_a_loop
-	ld a,(ix+00eh)
+; AE32h. State 3. Walks up and down, and stops to shoot once in line with Snake. If
+; Snake comes close, or it was hit, it jumps back.
+ultrabox_walk:
+	call bank_04_05.boss_anim_step
+	call ultrabox_in_danger
+	jr c,ultrabox_jump_back
+	ld a,(ix+actor.timer)
 	and a
 	jr z,turn_a_skip
-	dec (ix+00eh)
+	dec (ix+actor.timer)
 	jr turn_a_skip2
 turn_a_skip:
-	call near_8
-	jp c,byte_1a_skip
+	call ultrabox_in_line
+	jp c,ultrabox_stand
 turn_a_skip2:
-	ld a,(ix+01ah)
+	ld a,(ix+ultrabox.number)
 	cp 002h
 	jr c,turn_a_skip3
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	sub 050h
 	cp 058h
 	ret c
 	call bank_04_05.neg_dpos0
 	jr turn_a_skip4
 turn_a_skip3:
-	ld a,(ix+005h)
+	ld a,(ix+actor.pos_x)
 	sub 038h
 	cp 050h
 	ret c
 	call bank_04_05.neg_dpos1
 turn_a_skip4:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	rra
 	rra
 	ccf
 	rla
 	rla
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	ret
-turn_a_loop:
-	ld e,(ix+01bh)
-	ld d,(ix+01ch)
+; State 5 comes: back the way it came.
+ultrabox_jump_back:
+	ld e,(ix+ultrabox.jump_dy_frac)
+	ld d,(ix+ultrabox.jump_dy)
 	call negate_de
-	ld (ix+006h),e
-	ld (ix+007h),d
-	ld e,(ix+01dh)
-	ld d,(ix+01eh)
+	ld (ix+actor.dpos_y_frac),e
+	ld (ix+actor.dpos0),d
+	ld e,(ix+ultrabox.jump_dx_frac)
+	ld d,(ix+ultrabox.jump_dx)
 	call negate_de
-	ld (ix+008h),e
-	ld (ix+009h),d
-	ld a,(ix+01ah)
+	ld (ix+actor.dpos_x_frac),e
+	ld (ix+actor.dpos1),d
+	ld a,(ix+ultrabox.number)
 	inc a
 	add a,a
 	add a,a
-	ld hl,load_4_tab
+	ld hl,ultrabox_jumps
 	call add_hl_a
 	dec hl
 	ld a,(hl)
-	ld (ix+00eh),a
-	ld (ix+00ch),003h
-	ld (ix+001h),005h
+	ld (ix+actor.timer),a
+	ld (ix+actor.move),003h
+	ld (ix+actor.state),005h
 	call stub_5a
-	ld hl,frame_tab_af6f
-; AEB3h. field 1Ah selects the byte at HL, and that byte is stored as frame.
-byte_1a:
-	ld a,(ix+01ah)
+	ld hl,ultrabox_back_frames
+; AEB3h. Frame by number, from HL.
+ultrabox_frame:
+	ld a,(ix+ultrabox.number)
 	call add_hl_a
 	ld a,(hl)
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	ret
-byte_1a_skip:
-	call near_d8
-	jr c,turn_a_loop
-	ld hl,frame_tab_af73
-	call byte_1a
-	ld (ix+00ch),000h
-	ld (ix+00eh),018h
-	jp adv_st
-; AED4h. The matching position minus this slot, minus FCh, compared with 8. The flags return.
-near_8:
-	ld a,(ix+01ah)
+ultrabox_stand:
+	call ultrabox_in_danger
+	jr c,ultrabox_jump_back
+	ld hl,ultrabox_shoot_frames
+	call ultrabox_frame
+	ld (ix+actor.move),000h
+	ld (ix+actor.timer),018h
+	jp ultrabox_next
+; AED4h. Carry when Snake is within 4 of its line.
+ultrabox_in_line:
+	ld a,(ix+ultrabox.number)
 	cp 002h
 	jr c,near_8_skip
 	ld a,(pos_y)
-	sub (ix+003h)
+	sub (ix+actor.pos_y)
 	jr near_8_skip2
 near_8_skip:
 	ld a,(pos_x)
-	sub (ix+005h)
+	sub (ix+actor.pos_x)
 near_8_skip2:
 	sub 0fch
 	cp 008h
 	ret
-; AEEEh. Counts the live bosses slots. One live slot returns zero. field 17h set returns carry. Otherwise both axes must be inside 40h of 08079h.
-near_d8:
-	call count_d8
+; AEEEh. Carry when it was hit, or Snake is within 20h on both axes. The last one left
+; never flees.
+ultrabox_in_danger:
+	call ultrabox_count
 	or a
 	dec c
 	ret z
-	ld a,(ix+017h)
+	ld a,(ix+boss.flash)
 	and a
 	scf
 	ret nz
 	call bank_04_05.pos_pair
 	ld a,l
-	sub (ix+003h)
+	sub (ix+actor.pos_y)
 	sub 0e0h
 	cp 040h
 	ret nc
 	ld a,h
-	sub (ix+005h)
+	sub (ix+actor.pos_x)
 	sub 0e0h
 	cp 040h
 	ret
-; AF0Fh. Counts the timer down. Every 8 it calls 09B3Bh. At 0, field 0Fh of 2 or more reverses the chase. Otherwise it reloads a timer of 0..1Fh.
-tick_f0:
-	dec (ix+00eh)
-	jr z,tick_f0_skip
-	ld a,(ix+00eh)
+; AF0Fh. State 4. Shoots every 8 frames, for 18h frames. After two such rounds it jumps
+; back. Otherwise it walks again.
+ultrabox_shoot:
+	dec (ix+actor.timer)
+	jr z,ultrabox_shoot_end
+	ld a,(ix+actor.timer)
 	and 007h
 	jp z,bank_04_05.b6_ad
 	ret
-tick_f0_skip:
-	inc (ix+00fh)
-	ld a,(ix+00fh)
+ultrabox_shoot_end:
+	inc (ix+ultrabox.rounds)
+	ld a,(ix+ultrabox.rounds)
 	cp 002h
-	jp nc,turn_a_loop
-	call kind_1a
+	jp nc,ultrabox_jump_back
+	call ultrabox_chase
 	call rand_byte
 	and 01fh
-	ld (ix+00eh),a
-	dec (ix+001h)
+	ld (ix+actor.timer),a
+	dec (ix+actor.state)
 	ret
-; AF37h. Counts the timer down and keeps adding the saved delta. At 0, field 1Ah selects a 3-byte record and the state returns to 0.
-pick_3:
-	dec (ix+00eh)
-	jp nz,drift_loop
-	ld a,(ix+01ah)
+; AF37h. State 5. In the air, then at its side again, state 0.
+ultrabox_back:
+	dec (ix+actor.timer)
+	jp nz,ultrabox_fall_step
+	ld a,(ix+ultrabox.number)
 	ld b,a
 	add a,a
 	add a,b
-	ld hl,byte_1a_tab
+	ld hl,ultrabox_places
 	call add_hl_a
-	ld a,(ix+01ah)
+	ld a,(ix+ultrabox.number)
 	cp 002h
 	jr nc,pick_3_skip
 	ld a,(hl)
-	ld (ix+003h),a
+	ld (ix+actor.pos_y),a
 	inc hl
 	jr pick_3_skip2
 pick_3_skip:
 	inc hl
 	ld a,(hl)
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 pick_3_skip2:
 	inc hl
 	ld a,(hl)
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	xor a
-	ld (ix+002h),a
-	ld (ix+004h),a
-	ld (ix+00ch),a
-	ld (ix+001h),a
+	ld (ix+actor.pos_y_frac),a
+	ld (ix+actor.pos_x_frac),a
+	ld (ix+actor.move),a
+	ld (ix+actor.state),a
 	ret
-frame_tab_af6f:
+ultrabox_back_frames:
 	defb 008h,009h,00ah,00bh
-frame_tab_af73:
+ultrabox_shoot_frames:
 	defb 002h,000h,006h,004h
-kind_s6:
-	ld (ix+00eh),00ch
-	ld (ix+00dh),080h
-	ld (ix+00ch),000h
+; State 6. It explodes. For the last one the boss explosion song plays.
+ultrabox_one_beaten:
+	ld (ix+actor.timer),00ch
+	ld (ix+actor.frame),080h
+	ld (ix+actor.move),000h
 	call unpack_fe00_0e
-	call adv_st
-	call count_d8
+	call ultrabox_next
+	call ultrabox_count
 	dec c
 	jp nz,stub_14
 	call stub_05
 	jp bgm_boss_explosion
-count_d8:
+; C is how many of the four are left.
+ultrabox_count:
 	ld hl,bosses
 	ld bc,00400h
 count_d8_loop:
@@ -1722,18 +1734,18 @@ count_d8_skip:
 	call add_hl_a
 	djnz count_d8_loop
 	ret
-; AFABh. Counts the timer down. Every 4 it increments frame. At 0 the slot is cleared and its sprite is filled with E0h.
-tick_e:
-	dec (ix+00eh)
-	jr z,hide_8
-	ld a,(ix+00eh)
+; AFABh. State 7. The pictures of that, then its slot is empty.
+ultrabox_burst:
+	dec (ix+actor.timer)
+	jr z,ultrabox_gone
+	ld a,(ix+actor.timer)
 	and 003h
 	ret nz
-	inc (ix+00dh)
+	inc (ix+actor.frame)
 	ret
-; AFBAh. Clears the kind and fills 10h bytes at the sprite with E0h.
-hide_8:
-	ld (ix+000h),000h
+; AFBAh. Empties the slot and hides its sprites.
+ultrabox_gone:
+	ld (ix+actor.kind),000h
 	push ix
 	pop hl
 	ld de,bosses
@@ -1745,7 +1757,8 @@ hide_8:
 	ld a,0e0h
 	ld bc,0000fh
 	jp fill_with
-byte_1a_tab:
+; Y, X and frame at the sides, as in ultrabox_spots.
+ultrabox_places:
 	defb 01ch,060h,009h,0b0h,060h,008h,070h,024h,00bh,070h,09ch,00ah
 ; AFE1h. Facing and pose after a CONTINUE. Zanzibar 1F cell0 5 and up starts in the
 ; crawl, and prison B1 with story_has_cartridge set starts at (32h, 52h) on screen 5.

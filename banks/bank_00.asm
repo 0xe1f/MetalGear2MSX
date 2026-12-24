@@ -59,16 +59,16 @@ h_stke:
 	ld de,irq_ram
 	ld bc,000a0h
 	ldir
-	ld hl,vdp_stat
-	ld de,0c2a0h
+	ld hl,irq_status_src
+	ld de,irq_status_ram
 	ld bc,000a0h
 	ldir
-	ld hl,map_4003
-	ld de,0c340h
+	ld hl,sound_play_src
+	ld de,sound_play_ram
 	ld bc,00040h
 	ldir
-	ld hl,map_c000
-	ld de,0c000h
+	ld hl,sound_reset_src
+	ld de,sound_reset_ram
 	ld bc,00040h
 	ldir
 	ld hl,bank_4000
@@ -3515,7 +3515,7 @@ rebuild_go:
 	call bank_0c.gfx_sp
 	call pic_pg1_far
 	call after_123_pair_04
-	call bank_04_05.pg_13
+	call bank_04_05.pettrovich_floor_draw
 	call page_a000_08
 	call bank_08.sleepers_draw_4f
 	call page_123
@@ -5257,7 +5257,7 @@ snake_colors_b_09:
 sfx_radar:
 	ld a,008h
 stub_go:
-	jp 0c340h
+	jp sound_play_ram
 ; A is FAh. Jump to the same RAM routine.
 snd_pause:
 	ld a,0fah

@@ -114,7 +114,7 @@ These were checked, and none of them is passed to `try_pin`:
 - The 4-byte records of `list_tab_b7f2` and of `near_pins` (`B6FFh`).
 - The records of `room_pins` (`B719h`, `gfx_id` `01h`–`39h`) and the 5-byte
   records of `stair_pins` (`BB03h`).
-- `timer_42`, which drops `pin_card2`, `pin_card3`, `pin_card8`, and
+- `boss_end_drop`, which drops `pin_card2`, `pin_card3`, `pin_card8`, and
   `pin_cartridge`.
 - `ultrabox_card_drop`, which drops `pin_card7`.
 
@@ -317,7 +317,7 @@ variants of a routine the game does use.
   a caller's bank that never calls them.
 - Bank 04/05: `edge_cmp`, `paint_box`, `b6_f0`. Bank 07: `load_cd`. Bank 0B:
   `set_bf`. Bank 0C: `disk_find_saves`, `restore_actor`, `dir_26`, `fr_bar`,
-  `clr_at`. Bank 0F: `comp_copy_pic`.
+  `clr_at`. Bank 0F: `heli_copy_pic`.
 
 This comes from the assembled names and the traced dispatch tables. A computed
 jump the trace missed would show up as one of these.

@@ -824,7 +824,7 @@ offset_list_acc3:
 ; ACDDh. Three 2-byte offsets. word_abe5 adds twice the frame (bit 7 cleared) to this address when the frame is 80h or more.
 offsets_acdd:
 	defb 0c0h,0c0h,0c8h,0d0h,0d8h,0e0h
-; ACE3h. 11 words, kind_guard through kind_child_room. unpack_fr indexes the table from ACE1h by the actor kind (kind 0 is not used) when the frame is below 80h; each word is an unpack stream for the actor pattern list. kind_guard and kind_guard_tail share stream_acf9 with kind_guard_green. kind_child is stream_adbd. kind_child_room is stream_ae05.
+; ACE3h. 11 words, by boss kind from 1. boss_colors indexes them from ACE1h while the frame is below 80h. Each is an unpack stream of the boss's sprite colors. Kinds 1 and 2, the helicopter and Metal Gear, never get here and share Black Color's.
 streams_ace3:
 	defw stream_acf9
 	defw stream_acf9
@@ -837,7 +837,7 @@ streams_ace3:
 	defw stream_ada3
 	defw stream_adbd
 	defw stream_ae05
-; ACF9h. Picture for kind_guard, kind_guard_tail, and kind_guard_green. Stream for unpack: 27 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ACF9h. Black Color. Stream for unpack: 27 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_acf9:
 	defb 005h,005h			; 5 x 05h
 	defb 081h			; copy 1
@@ -856,7 +856,7 @@ stream_acf9:
 	defb 008h,04eh			; 8 x 4Eh
 	defb 008h,04ch			; 8 x 4Ch
 	defb 000h				; end
-; AD14h. Stream for unpack: 40 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD14h. Running Man. Stream for unpack: 40 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad14:
 	defb 085h			; copy 5
 	defb 00dh,007h,007h,00dh,00bh
@@ -877,7 +877,7 @@ stream_ad14:
 	defb 002h,048h			; 2 x 48h
 	defb 006h,04ch			; 6 x 4Ch
 	defb 000h				; end
-; AD3Ch. Stream for unpack: 25 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD3Ch. Night Sight. Stream for unpack: 25 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad3c:
 	defb 002h,00dh			; 2 x 0Dh
 	defb 005h,00bh			; 5 x 0Bh
@@ -892,7 +892,7 @@ stream_ad3c:
 	defb 007h,04ch			; 7 x 4Ch
 	defb 009h,04eh			; 9 x 4Eh
 	defb 000h				; end
-; AD55h. unpack_fr's stream for kind byte 6. spr_kind draws a D800 actor through it, so this is boss_red_blaster. The 4F soldier (kind_guard_4f16) is drawn by actors_draw from the guard picture. Stream for unpack: 23 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD55h. Red Blaster. Stream for unpack: 23 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad55:
 	defb 082h			; copy 2
 	defb 00dh,003h
@@ -907,14 +907,14 @@ stream_ad55:
 	defb 00bh,04eh			; 11 x 4Eh
 	defb 005h,04ch			; 5 x 4Ch
 	defb 000h				; end
-; AD6Ch. Stream for unpack: 9 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD6Ch. Running Man, frame 8 and up. Stream for unpack: 9 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad6c:
 	defb 010h,003h			; 16 x 03h
 	defb 010h,04ch			; 16 x 4Ch
 	defb 010h,003h			; 16 x 03h
 	defb 010h,04ch			; 16 x 4Ch
 	defb 000h				; end
-; AD75h. Stream for unpack: 20 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD75h. Predator. Stream for unpack: 20 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad75:
 	defb 006h,00dh			; 6 x 0Dh
 	defb 082h			; copy 2
@@ -928,7 +928,7 @@ stream_ad75:
 	defb 010h,007h			; 16 x 07h
 	defb 010h,049h			; 16 x 49h
 	defb 000h				; end
-; AD89h. unpack_fr's stream for kind byte 8, so boss_pettrovich. kind_guard_green frame 12h uses it too. kind_guard_4f02 walks with the guard picture. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AD89h. Pettrovich, and Black Color in frame 12h. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ad89:
 	defb 085h			; copy 5
 	defb 007h,00bh,007h,007h,00bh
@@ -941,7 +941,7 @@ stream_ad89:
 	defb 00ah,048h			; 10 x 48h
 	defb 006h,04ch			; 6 x 4Ch
 	defb 000h				; end
-; ADA3h. unpack_fr's stream for kind byte 9, so boss_grey_fox. kind_guard_4f08 walks with the guard picture. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ADA3h. Grey Fox. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ada3:
 	defb 081h			; copy 1
 	defb 00dh
@@ -960,7 +960,7 @@ stream_ada3:
 	defb 010h,003h			; 16 x 03h
 	defb 010h,04ch			; 16 x 4Ch
 	defb 000h				; end
-; ADBDh. Picture for kind_child. Stream for unpack: 37 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ADBDh. Big Boss. Stream for unpack: 37 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_adbd:
 	defb 081h			; copy 1
 	defb 00dh
@@ -981,34 +981,34 @@ stream_adbd:
 	defb 009h,04eh			; 9 x 4Eh
 	defb 007h,04ch			; 7 x 4Ch
 	defb 000h				; end
-; ADE2h. Four words. unpack_fr indexes it by the timer low bits for kind_guard_sleep at frame 14h or more.
+; ADE2h. Four words. boss_colors indexes them by the low bits of the timer for Big Boss in flames, frame 14h and up.
 streams_ade2:
 	defw stream_adea
 	defw stream_adf3
 	defw stream_adea
 	defw stream_adfc
-; ADEAh. Stream for unpack: 9 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ADEAh. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_adea:
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00fh			; 16 x 0Fh
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00fh			; 16 x 0Fh
 	defb 000h				; end
-; ADF3h. Stream for unpack: 9 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ADF3h. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_adf3:
 	defb 010h,002h			; 16 x 02h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 010h,002h			; 16 x 02h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 000h				; end
-; ADFCh. Stream for unpack: 9 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; ADFCh. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_adfc:
 	defb 010h,009h			; 16 x 09h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 010h,009h			; 16 x 09h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 000h				; end
-; AE05h. Picture for kind_child_room. Stream for unpack: 30 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AE05h. Ultrabox. Stream for unpack: 30 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ae05:
 	defb 004h,007h			; 4 x 07h
 	defb 081h			; copy 1
@@ -1027,25 +1027,25 @@ stream_ae05:
 	defb 009h,048h			; 9 x 48h
 	defb 007h,04ch			; 7 x 4Ch
 	defb 000h				; end
-; AE23h. Stream for unpack: 9 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AE23h. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ae23:
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00bh			; 16 x 0Bh
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00bh			; 16 x 0Bh
 	defb 000h				; end
-; AE2Ch. Stream for unpack: 9 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
+; AE2Ch. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
 stream_ae2c:
 	defb 010h,003h			; 16 x 03h
 	defb 010h,00ch			; 16 x 0Ch
 	defb 010h,003h			; 16 x 03h
 	defb 010h,00ch			; 16 x 0Ch
 	defb 000h				; end
-; AE35h. Stream for unpack: 3 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The high-hits flash: 64 bytes of palette 07h.
+; AE35h. Stream for unpack: 3 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The high-hits flash: 64 bytes of palette 07h.
 stream_ae35:
 	defb 040h,007h			; 64 x 07h
 	defb 000h				; end
-; AE38h. Stream for unpack: 3 bytes that expand to 64 bytes (an actor pattern list unpack_fr unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The low-hits flash: 64 bytes of palette 0Ah.
+; AE38h. Stream for unpack: 3 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The low-hits flash: 64 bytes of palette 0Ah.
 stream_ae38:
 	defb 040h,00ah			; 64 x 0Ah
 	defb 000h				; end

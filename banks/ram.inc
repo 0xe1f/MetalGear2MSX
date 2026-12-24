@@ -14,7 +14,12 @@ H_STKE:              equ 0xFEDA  ; stack-ready hook (BIOS calls this after INIT 
 
 cart_slot_id:        equ 0xC399  ; cartridge slot id, built by cart_slot
 saved_htimi:         equ 0xC39A  ; 5-byte copy of the BIOS H.TIMI hook
-irq_ram:             equ 0xC200  ; H.KEYI target after boot
+; Four routines run from RAM, since they change banks or run in the interrupt. h_stke
+; copies them here.
+sound_reset_ram:     equ 0xC000  ; sound_reset_src: silences the sound driver
+irq_ram:             equ 0xC200  ; irq_src, the target of H.KEYI
+irq_status_ram:      equ 0xC2A0  ; irq_status_src: which VDP interrupt it is, and the raster split
+sound_play_ram:      equ 0xC340  ; sound_play_src: starts song A
 bank_4000:           equ 0xC380  ; mirror of the bank at 4000h
 bank_6000:           equ 0xC381  ; mirror of the bank at 6000h
 bank_8000:           equ 0xC382  ; mirror of the bank at 8000h
@@ -80,7 +85,7 @@ crouch_phase:        equ 0xCB2E
 ; Nonzero while the crouch pose is up. begin_crouch stores 1. The bank 0E
 ; path that sets player_state to act_crouch stores 1. hold_end, drop_crouched,
 ; and drop_tick clear it. try_nudge then probes with the long group.
-; pin_xy, the door waits, near_60, and weapon_veto_state all treat it as crouched.
+; pin_xy, the door waits, predator_near, and weapon_veto_state all treat it as crouched.
 crouched:            equ 0xCB31
 ; Three tile bytes. probe_3 stores each open cell of the probe here,
 ; first sample at the last byte. scan_ed reads them. On Zanzibar rear
@@ -233,7 +238,7 @@ cell1:               equ 0xCA51
 ; 0/1 flag on actor steps. Handler dispatch returns when it is set.
 ; One path sets step_frame when it is set.
 busy:                equ 0xCB3C
-; Points at an ld a,imm / jp 0C340h stub. sub_7c85h keeps it in step with HL.
+; Points at an ld a,imm / jp sound_play_ram stub. sub_7c85h keeps it in step with HL.
 stub_ptr:            equ 0xCA19
 ; The area-music stub which_stub last chose. cmp_stub and set_stub store
 ; it and skip the fade when the new stub matches. reset_room stores FFFFh.
@@ -519,7 +524,7 @@ save_mode:           equ 0xC39F  ; 0 SAVE, 1 LOAD
 checkpoint:          equ 0xC700  ; struct save. save_checkpoint writes the place, checkpoint_pack the rest
 game_mode:           equ 0xCA00  ; mode_dispatch dispatches it. seq_id is the step inside the mode.
 stub_hold:           equ 0xCA18  ; frames before cmp_stub may change the theme again
-split_on:            equ 0xCA1C  ; the raster split: vdp_stat switches page and scroll at the panel line
+split_on:            equ 0xCA1C  ; the raster split: irq_status_src switches page and scroll at the panel line
 intro_step:          equ 0xCA2C  ; intro_run step, from 1
 intro_substep:       equ 0xCA2D
 intro_delay:         equ 0xCA2E  ; word
@@ -840,7 +845,7 @@ petro_walk:          equ 0xD8AB  ; Pettrovich walks beside Snake: 1 down, 2 left
 ultrabox_intro:      equ 0xD8AC  ; step of the talk before the fight (ultrabox_intro_run)
 ultrabox_intro_wait: equ 0xD8AD
 boss_burst_on:       equ 0xD8AE  ; a boss blows up: the sprites go out in order, so none of it flickers
-heli_fire_y:         equ 0xD8B3  ; word: the muzzle of boss_heli, and the start of his burst (comp_shot_step)
+heli_fire_y:         equ 0xD8B3  ; word: the muzzle of boss_heli, and the start of his burst (heli_burst_step)
 heli_fire_x:         equ 0xD8B5  ; word
 heli_hit_flash:      equ 0xD8B7  ; frames left of the flash after a stinger hits
 fox_fight_due:       equ 0xD8BA  ; Metal Gear is destroyed. The next pass of room_12 starts Grey Fox

@@ -1153,11 +1153,11 @@ flag_once:
 	xor a
 	ld (de),a
 	jp (hl)
-; 86DEh. field_11 increments. Bit 0 set returns. Otherwise 902Eh runs and A is 0.
-tick_f11:
+; 86DEh. Every second frame the walk picture changes. A is 0 then, otherwise not.
+boss_anim_step:
 	ld b,001h
-	inc (ix+actor.field_11)
-	ld a,(ix+actor.field_11)
+	inc (ix+boss.anim)
+	ld a,(ix+boss.anim)
 	and b
 	ret nz
 	call flip_fr
@@ -1196,24 +1196,24 @@ pat_0b:
 	ld de,sprite_color+0a0h
 	add hl,de
 	ex de,hl
-	jp unpack_fr
-; 8728h. 10h bytes at DC28h are filled with E0h.
-fill_dc28:
+	jp boss_colors
+; 8728h. Takes his four sprites off the screen.
+boss_sprites_hide:
 	ld bc,0000fh
 e0_row:
 	ld hl,sprite_attr+028h
 	ld a,0e0h
 	jp fill_with
-; 8733h. spr_kind runs and the return is through bank 0E.
+; 8733h. boss_sprites runs and the return is through bank 0E.
 spr_0e:
-	call spr_kind
+	call boss_sprites
 	jp page_a000_0e
 ; 8739h. DC28h is filled with E0h. Kind 0 returns. A cell mismatch
 ; returns. The frame words are loaded and the pattern is unpacked at DAA0h.
-spr_kind:
-	call fill_dc28
+boss_sprites:
+	call boss_sprites_hide
 ; 873Ch. The same without hiding the DC28h sprites first.
-spr_kind_draw:
+boss_sprites_draw:
 	ld a,(ix+actor.kind)
 	and a
 	ret z
@@ -1223,21 +1223,21 @@ spr_kind_draw:
 	call word_ab35
 	call de_dc28
 	jp de_daa0
-; 8751h. Bank 0E calls bank_0e.count_d8 and the return is through pair 04.
+; 8751h. Bank 0E calls bank_0e.ultrabox_count and the return is through pair 04.
 count_d8_04:
 	call page_a000_0e
-	call bank_0e.count_d8
+	call bank_0e.ultrabox_count
 	jr back_38
-; 8759h. Bank 0E calls bank_0e.turn_a_loop and the return is through pair 04.
+; 8759h. Bank 0E calls bank_0e.ultrabox_jump_back and the return is through pair 04.
 turn_a_loop_04:
 	call page_a000_0e
-	call bank_0e.turn_a_loop
+	call bank_0e.ultrabox_jump_back
 	jr back_38
 ; 8761h. DE is DC28h. Falls into spr_rec.
 de_dc28:
 	ld de,sprite_attr+028h
 ; 8764h. Bank 38 is paged. The record at HL is expanded by 4 into scratch
-; and into DE. Two rows store pos_y+field_13 and pos_x plus the record
+; and into DE. Two rows store pos_y+draw_dy and pos_x plus the record
 ; offsets. The return is through pair 04.
 spr_rec:
 	call page_a000_38
@@ -1269,7 +1269,7 @@ spr_rec:
 	ld b,002h
 rec_row:
 	ld a,(ix+actor.pos_y)
-	add a,(ix+actor.field_13)
+	add a,(ix+boss.draw_dy)
 	ld c,a
 	ld a,(hl)
 	add a,a
@@ -1354,19 +1354,16 @@ ab35_lo:
 	add a,a
 	call add_hl_a
 	jr back_38
-; 8807h. DE is DAA0h. Falls into unpack_fr.
+; 8807h. DE is DAA0h. Falls into boss_colors.
 de_daa0:
 	ld de,sprite_color+0a0h
-; 880Ah. Bank 38 is paged. Frame below 82h uses AE23h, and any higher
-; frame uses AE2Ch. Frame below 80h instead uses the kind word at ACE1h.
-; kind_mask_z3f with frame at or above 8 uses AD6Ch. kind_guard_green with frame 12h uses
-; AD89h. kind_guard_sleep with frame at or above 14h uses the timer low bits at
-; ADE2h. field_17 clear, boss_night_sight, or field_17 odd keeps that list. Kind
-; byte 6 (kind_guard_4f16, or boss_red_blaster on D800), kind_guard_sleep, or boss_pettrovich compares hits with 18h. Any other kind compares it
-; with 8. Below the limit uses AE38h, and at or above it uses AE35h.
-; The stream is unpacked at DE. kind_mask_prison with frame 8 also zeros 8 bytes
-; at DAA8h and 28h bytes at DAB8h.
-unpack_fr:
+; 880Ah. The colors of a boss's sprites, unpacked at DE. By kind, except: frames 80h and
+; up are the explosion, Black Color has Pettrovich's in frame 12h, Running Man his own
+; from frame 8 on, and Big Boss flickers in flames from 14h on. Every other frame of a
+; flash they are all white, or red with few hits left: below 18h for Red Blaster,
+; Pettrovich and Big Boss, below 8 for the others. Night Sight does not flash.
+; Predator's pose, frame 8, is drawn in black.
+boss_colors:
 	call page_a000_38
 	ld a,(ix+actor.frame)
 	ld b,a
@@ -1383,11 +1380,11 @@ fr_lo:
 	ld hl,bank_38.streams_ace3-2
 	call lookup_word
 	ld a,b
-	cp kind_guard_green
+	cp boss_black_color
 	jr z,fr_k3
-	cp kind_mask_z3f
+	cp boss_running_man
 	jr z,fr_k4
-	cp kind_guard_sleep
+	cp boss_big_boss
 	jr nz,fr_use
 	ld a,(ix+actor.frame)
 	cp 014h
@@ -1409,7 +1406,7 @@ fr_k3:
 	jr nz,fr_use
 	ld hl,bank_38.stream_ad89
 fr_use:
-	ld a,(ix+actor.field_17)
+	ld a,(ix+boss.flash)
 	ld b,a
 	and a
 	jr z,fr_unp
@@ -1423,7 +1420,7 @@ fr_use:
 	ld c,018h
 	cp 006h
 	jr z,fr_c18
-	cp kind_guard_sleep
+	cp boss_big_boss
 	jr z,fr_c18
 	cp boss_pettrovich
 	jr z,fr_c18
@@ -1439,7 +1436,7 @@ fr_unp:
 	call unpack
 	call page_pair_04
 	ld a,(ix+actor.kind)
-	cp kind_mask_prison
+	cp boss_predator
 	ret nz
 	ld a,(ix+actor.frame)
 	cp 008h
@@ -1633,56 +1630,54 @@ k56_go:
 	ld b,003h
 	jr z,walk_n
 	ld ix,bosses+060h
-; 89ECh. Kind 0 returns. disp_kind runs. field_17 clear returns. It
-; counts down. Kind 2 or kind_mask_z3f, while it is still set, jumps to the color
-; write with that value. At 0, boss_night_sight returns. Kind 9 clears field_13.
-; hits clear returns. Kind 0Bh returns when state-3 is 4 or more.
-; Otherwise field_16 is set.
-tick_f17:
+; 89ECh. One boss for one frame. Then flash counts down, and at 0 he can be hit again:
+; not Night Sight, who has guard_wait, nor a boss with no hits left, nor an Ultrabox
+; that is not on the floor. Metal Gear and Running Man flash the whole screen.
+boss_slot_run:
 	ld a,(ix+actor.kind)
 	and a
 	ret z
-	call disp_kind
-	ld a,(ix+actor.field_17)
+	call boss_run
+	ld a,(ix+boss.flash)
 	and a
 	ret z
-	dec (ix+actor.field_17)
-	jr nz,f17_nz
+	dec (ix+boss.flash)
+	jr nz,boss_flashing
 	ld a,(ix+actor.kind)
 	ld c,a
 	cp boss_night_sight
 	ret z
 	cp 009h
 	jr nz,f17_09
-	ld (ix+actor.field_13),000h
+	ld (ix+boss.draw_dy),000h
 f17_09:
 	ld a,(ix+actor.hits)
 	and a
 	ret z
 	ld a,c
 	cp 00bh
-	jr nz,f17_on
+	jr nz,boss_can_hit_again
 	ld a,(ix+actor.state)
 	sub 003h
 	cp 004h
 	ret nc
-f17_on:
-	ld (ix+actor.field_16),001h
+boss_can_hit_again:
+	ld (ix+boss.can_hit),001h
 	ret
-f17_nz:
+boss_flashing:
 	ld a,(ix+actor.kind)
 	cp 002h
-	jr z,f17_col
-	cp kind_mask_z3f
+	jr z,boss_flash_screen
+	cp boss_running_man
 	ret nz
-f17_col:
-	ld a,(ix+actor.field_17)
+boss_flash_screen:
+	ld a,(ix+boss.flash)
 	jp vdp_bit
 walk_4:
 	ld b,004h
 walk_n:
 	push bc
-	call tick_f17
+	call boss_slot_run
 	ld a,(ix+actor.kind)
 	cp 00bh
 	call z,pat_0b
@@ -1691,10 +1686,9 @@ walk_n:
 	pop bc
 	djnz walk_n
 	ret
-; 8A4Bh. Handler 0Eh with state at or above 20h returns. A higher state
-; jumps through boss_end_handlers. Otherwise kind-1 jumps through
-; boss_run_handlers, and the kind then selects one of the twelve handlers.
-disp_kind:
+; 8A4Bh. From state 20h on he is beaten, and boss_end_handlers runs. Below that
+; boss_run_handlers does, by kind. Then he is drawn.
+boss_run:
 	ld a,(player_state)
 	cp 00eh
 	jr z,st_0e
@@ -1719,13 +1713,13 @@ boss_draw_handlers:
 	defw boss_no_draw
 	defw heli_draw
 	defw boss_no_draw
-	defw spr_kind
-	defw spr_kind
+	defw boss_sprites
+	defw boss_sprites
 	defw boss_no_draw
 	defw red_blaster_draw
 	defw predator_draw
 	defw pettrovich_draw
-	defw spr_kind
+	defw boss_sprites
 	defw big_boss_draw
 	defw boss_no_draw
 ; 8A8Dh. Indexed by the kind minus one.
@@ -1746,62 +1740,62 @@ metal_gear_run:
 	call page_a000_0a
 	call bank_0a.scroll_actor_run
 	jr back_k
-; 8AABh. Bank 0F calls bank_0f.comp_run and the return is through pair 04.
+; 8AABh. Bank 0F calls bank_0f.heli_step and the return is through pair 04.
 heli_run:
 	call page_a000_0f
-	call bank_0f.comp_run
+	call bank_0f.heli_step
 	jr back_k
-; 8AB3h. Bank 0E calls bank_0e.step_77 and the return is through pair 04.
+; 8AB3h. Bank 0E calls bank_0e.red_blaster_step and the return is through pair 04.
 red_blaster_run:
 	call page_a000_0e
-	call bank_0e.step_77
+	call bank_0e.red_blaster_step
 back_k:
 	jp page_pair_04
-; 8ABCh. Bank 0E calls bank_0e.ultrabox_drive and the return is through pair 04.
+; 8ABCh. Bank 0E calls bank_0e.ultrabox_step_one and the return is through pair 04.
 ultrabox_run:
 	call page_a000_0e
-	call bank_0e.ultrabox_drive
+	call bank_0e.ultrabox_step_one
 	jr back_k
 ; 8AC4h. stub_hl_04 runs and HL is called.
 go_7a88:
 	call stub_hl_04
 	jp (hl)
-; 8AC8h. car_phase set returns. Otherwise spr_kind runs.
+; 8AC8h. car_phase set returns. Otherwise boss_sprites runs.
 red_blaster_draw:
 	ld a,(car_phase)
 	and a
 	ret nz
-	jp spr_kind
-; 8AD0h. Bank 0F calls bank_0f.comp_step and the return is through pair 04.
+	jp boss_sprites
+; 8AD0h. Bank 0F calls bank_0f.heli_parts_draw and the return is through pair 04.
 heli_draw:
 	call page_a000_0f
-	call bank_0f.comp_step
+	call bank_0f.heli_parts_draw
 	jr back_k
 boss_end_handlers:
-	defw freeze_20               ; state 20h
-	defw timer_80                ; state 21h
-	defw timer_18                ; state 22h
-	defw timer_42                ; state 23h
-	defw busy_off                ; state 24h
+	defw boss_beaten               ; state 20h
+	defw boss_burst                ; state 21h
+	defw boss_burst_wait                ; state 22h
+	defw boss_end_drop                ; state 23h
+	defw boss_end_free                ; state 24h
 	defw boss_gone_door                 ; state 25h
-	defw ad12_04                 ; state 26h
-	defw adc3_04                 ; state 27h
-	defw timer_18                ; state 28h
-	defw wipe_play               ; state 29h
-	defw timer_vdp               ; state 2Ah
-	defw fa00_06                 ; state 2Bh
-	defw timer_18                ; state 2Ch
-	defw b31d_04                 ; state 2Dh
-; 8AF4h. field_0f and move are cleared. boss_burst_on and busy are set. Kind 2
+	defw metal_gear_blast_1                 ; state 26h
+	defw metal_gear_blast_2                 ; state 27h
+	defw boss_burst_wait                ; state 28h
+	defw metal_gear_blast_over               ; state 29h
+	defw heli_flash               ; state 2Ah
+	defw heli_explode                 ; state 2Bh
+	defw boss_burst_wait                ; state 2Ch
+	defw heli_debris                 ; state 2Dh
+; 8AF4h. goal and move are cleared. boss_burst_on and busy are set. Kind 2
 ; sets the timer to 48h and the state to 26h. Kind 1 sets the timer to 18h
 ; and the state to 2Ah. boss_pettrovich stores 3 at slide_screens, calls warp_reset_04, and sets
 ; op_id to 0Dh. Any other kind sets the timer to 0Ch and the frame to 80h,
-; unpacks FE00h, and calls mark_ff, kind_ix_far, and inc_state. stub_05 runs
+; unpacks FE00h, and calls boss_mark_beaten, kind_ix_far, and inc_state. stub_05 runs
 ; and the jump is to bgm_boss_explosion, except for kind 2 and boss_pettrovich.
-freeze_20:
-	call mark_ff
+boss_beaten:
+	call boss_mark_beaten
 	xor a
-	ld (ix+actor.field_0f),a
+	ld (ix+metal_gear.goal),a
 	ld (ix+actor.move),a
 	inc a
 	ld (boss_burst_on),a
@@ -1839,9 +1833,9 @@ k8_fr:
 	ld (op_id),a
 	ret
 ; 8B52h. The timer counts down. While it is set, bits 0 and 1 both clear
-; increments the frame, and spr_kind runs. At 0, boss_burst_on is cleared, DC28h
+; increments the frame, and boss_sprites runs. At 0, boss_burst_on is cleared, DC28h
 ; is filled with E0h, the timer becomes 18h, and the state increments.
-timer_80:
+boss_burst:
 	dec (ix+actor.timer)
 	jr z,t80_z
 	ld a,(ix+actor.timer)
@@ -1849,22 +1843,22 @@ timer_80:
 	jr nz,t80_nz
 	inc (ix+actor.frame)
 t80_nz:
-	jp spr_kind
+	jp boss_sprites
 t80_z:
 	xor a
 	ld (boss_burst_on),a
-	call fill_dc28
+	call boss_sprites_hide
 t18_ld:
 	ld (ix+actor.timer),018h
 	jp inc_state
-; 8B72h. The timer counts down and returns until it hits 0. bar_kind runs
+; 8B72h. The timer counts down and returns until it hits 0. boss_reward runs
 ; and DC28h is filled. boss_night_sight, 0Ah, or 6 sets the state to 24h. Any other
 ; kind reloads the timer with 18h and increments the state.
-timer_18:
+boss_burst_wait:
 	dec (ix+actor.timer)
 	ret nz
-	call bar_kind
-	call fill_dc28
+	call boss_reward
+	call boss_sprites_hide
 	ld a,(ix+actor.kind)
 	cp boss_night_sight
 	jr z,st_24
@@ -1878,30 +1872,30 @@ st_24:
 ; 8B90h. The kind byte at 8BAAh selects the path. A zero byte calls
 ; bar_step and sfx_recover, so that kind raises rank. player_health is set
 ; from player_health_max, and the jump is to 42A2h.
-bar_kind:
+boss_reward:
 	ld a,(ix+actor.kind)
 	ld hl,boss_no_rank-1
 	call lookup_byte
 	and a
-	jr nz,bar_set
+	jr nz,boss_reward_health
 	call bar_step
 	call sfx_recover
-bar_set:
+boss_reward_health:
 	ld a,(player_health_max)
 	ld (player_health),a
 	jp bar_04
 ; One byte per boss kind, index base 1. 0 raises the rank as well as healing.
 boss_no_rank:
 	defb 000h,001h,000h,000h,000h,000h,000h,001h,001h,001h,000h
-; 8BB6h. busy and field_16 are cleared. kind_guard_sleep compares screen_id
+; 8BB6h. busy and can_hit are cleared. boss_big_boss compares screen_id
 ; with 0Ah, kind 9 with 2, kind 6 with 4, and any other kind with 3. A
 ; match stores 1 at busy. The state increments.
-busy_off:
+boss_end_free:
 	xor a
 	ld (busy),a
-	ld (ix+actor.field_16),a
+	ld (ix+boss.can_hit),a
 	ld a,(ix+actor.kind)
-	cp kind_guard_sleep
+	cp boss_big_boss
 	ld b,00ah
 	jr z,scr_cp
 	cp 009h
@@ -1940,7 +1934,7 @@ boss_gone_open:
 ; sfx_item_drop and pos_m8 run, then the kind is cleared. Clearing
 ; boss_grey_fox stores boss_big_boss at bosses+040h. Clearing boss_night_sight
 ; stores boss_pettrovich at bosses+020h.
-timer_42:
+boss_end_drop:
 	dec (ix+actor.timer)
 	ret nz
 	ld a,(ix+actor.kind)
@@ -1997,15 +1991,15 @@ pos_m8:
 	ld e,a
 	jp pin_04
 ; 8C59h. The byte at boss_progress-1 plus the kind is set to FFh.
-mark_ff:
+boss_mark_beaten:
 	ld a,(ix+actor.kind)
 	ld hl,boss_progress-1
 	call add_hl_a
 	ld (hl),0ffh
 	ret
-; 8C65h. mark_ff runs and falls into kind_ix_far.
+; 8C65h. boss_mark_beaten runs and falls into kind_ix_far.
 ff_b14e:
-	call mark_ff
+	call boss_mark_beaten
 ; 8C68h. Bank 06 calls bank_06.boss_story and the A000 bank is restored.
 kind_ix_far:
 	ld a,(bank_a000)
@@ -2024,9 +2018,9 @@ running_man_place_far:
 	call bank_06.running_man_place
 	jr pop_06
 ; 8C83h. Bank 0A calls AD12h. The timer counts down and returns until it
-; hits 0. hdr_a81b_04 runs, the timer becomes 60h, field_0f is cleared,
+; hits 0. hdr_a81b_04 runs, the timer becomes 60h, goal is cleared,
 ; fox_fight_due is set, and the state increments.
-ad12_04:
+metal_gear_blast_1:
 	call page_a000_0a
 	call bank_0a.blast_step_a
 	call page_pair_04
@@ -2035,7 +2029,7 @@ ad12_04:
 	call hdr_a81b_04
 	ld (ix+actor.timer),060h
 	xor a
-	ld (ix+actor.field_0f),a
+	ld (ix+metal_gear.goal),a
 	inc a
 	ld (fox_fight_due),a
 	jp inc_state
@@ -2043,7 +2037,7 @@ ad12_04:
 ; it selects the R#7 color. At 0 the color write runs with A clear, 6B12h
 ; and bgm_boss_explosion run, the screen turns off, the timer becomes 30h, and the
 ; state increments.
-adc3_04:
+metal_gear_blast_2:
 	call page_a000_0a
 	call bank_0a.blast_step_b
 	call bank_0a.blast_wipe
@@ -2059,7 +2053,7 @@ adc3_04:
 ; 8CC5h. IX is saved. The play bytes are cleared, busy is set, 80h bytes
 ; at CC80h are zeroed, and both pages are cleared. The screen is rebuilt
 ; with pos_y and pos_x at 60h and dir 2. stub_64 runs and the screen turns on.
-wipe_play:
+metal_gear_blast_over:
 	push ix
 	call scroll_zero
 	xor a
@@ -2108,7 +2102,7 @@ wipe_play:
 ; 8D40h. The timer counts down. Until it hits 0, bit 0 picks R#7 color
 ; 0Fh or 07h. At 0, 20h bytes at DC28h are filled with E0h and the state
 ; increments.
-timer_vdp:
+heli_flash:
 	dec (ix+actor.timer)
 	jr z,t_e0
 col_a:
@@ -2126,7 +2120,7 @@ t_e0:
 	jp inc_state
 ; 8D5Bh. boss_burst_on is cleared, FA00h is unpacked, bank 06 calls bank_06.seed_46, and
 ; the timer reload runs.
-fa00_06:
+heli_explode:
 	xor a
 	ld (boss_burst_on),a
 	call unpack_fa00
@@ -2134,9 +2128,9 @@ fa00_06:
 	call bank_06.seed_46
 	call page_pair_04
 	jp t18_ld
-; 8D6Eh. Bank 06 calls B31Dh. Carry returns. Otherwise mark_ff runs and
+; 8D6Eh. Bank 06 calls B31Dh. Carry returns. Otherwise boss_mark_beaten runs and
 ; the kind is cleared.
-b31d_04:
+heli_debris:
 	call page_a000_06
 	call bank_06.run_46
 	call page_pair_04
@@ -2146,7 +2140,7 @@ join_c14:
 	call kind_ix_far
 	jp clr_kind
 ; 8D7Eh. Bank 08 loads the kind word, then bit_1a, mask_03, and split_12
-; run. field_0f becomes 3 and the state increments. The return is through
+; run. goal becomes 3 and the state increments. The return is through
 ; pair 04.
 seq_08:
 	call page_a000_08
@@ -2156,7 +2150,7 @@ seq_08:
 	call split_12
 	call page_pair_04
 	ld a,003h
-	ld (ix+actor.field_0f),a
+	ld (ix+guard.route_pos),a
 st_inc:
 	inc (ix+actor.state)
 	ret
@@ -4211,19 +4205,19 @@ b8_ad:
 	ld (shot_offset),hl
 	ld b,008h
 	jr place_pos
-; 9B19h. B is 8. A95Ah runs, then field_19 and field_18 are stored as the position.
+; 9B19h. Shot kind 8, at where Predator aims.
 b8_ae:
 	ld b,008h
 	call word_7_far
 	jr f0_hl
-; 9B20h. shot_offset becomes 00F0h and B is 6. field_19 and field_18 become the position.
+; 9B20h. Shot kind 6 with the offset 00F0h, at the same place.
 b6_f0:
 	ld hl,000f0h
 	ld (shot_offset),hl
 	ld b,006h
 f0_hl:
-	ld h,(ix+actor.field_19)
-	ld l,(ix+actor.field_18)
+	ld h,(ix+predator.aim_x)
+	ld l,(ix+predator.aim_y)
 	jr place_slot
 ; 9B30h. shot_offset becomes 00E0h and B is 6. The position already in HL is used.
 b6_e0:
@@ -5290,7 +5284,7 @@ jt_a2bd_start:
 	defw step_dir
 	defw pace_fr
 	defw aim_26
-	defw state_0a
+	defw black_color_unused
 	defw tick_w_far
 	defw kept_wait
 	defw walk_26
@@ -5782,12 +5776,12 @@ byte_tab:
 byte_2:
 	defb 003h, 002h, 000h, 001h
 ; A5EAh. hold_d returning carry sets the state to 0Ah.
-state_0a:
+black_color_unused:
 	call hold_d
 	ret nc
 	ld (ix+actor.state),00ah
 	ret
-; A5F3h. actor_cell returning NZ jumps to alert_theme_clear. Z stores bgm_boss_talk through boss_intro_once, dispatches the state, and calls move_ld. A state below 6 returns. Otherwise alert_theme_arm runs.
+; A5F3h. Black Color. Only while Snake is on his screen.
 black_color_run:
 	call actor_cell
 	jp nz,alert_theme_clear
@@ -5803,30 +5797,30 @@ black_color_run:
 	jp alert_theme_arm
 ; State picks one handler.
 st_tab:
-	defw st_up
-	defw near_box
-	defw arm_10
-	defw c_40
-	defw anim_1d
-	defw open_00
-	defw clr_11
-	defw f17_go
-	defw f17_90
-	defw st_08
-	defw st_07
-	defw tmr_0b
-	defw tmr_0b
-	defw aim_18
-	defw tmr_20
-	defw blit_9c
-	defw open_20
-	defw st_20a
+	defw black_color_next
+	defw black_color_meet
+	defw black_color_talk
+	defw black_color_talk_run
+	defw black_color_change
+	defw black_color_talk_2
+	defw black_color_fight
+	defw black_color_middle
+	defw black_color_corner
+	defw black_color_flicker_out
+	defw black_color_flicker_in
+	defw black_color_throwing
+	defw black_color_throwing
+	defw black_color_leave
+	defw black_color_kneel
+	defw black_color_last_talk
+	defw black_color_last_talk_run
+	defw black_color_over
 ; A638h. The state increments.
-st_up:
+black_color_next:
 	inc (ix+actor.state)
 	ret
-; A63Ch. pos_y in 50h..7Fh and pos_x in 78h..7Fh sets story_black_color_met and sets busy. The timer becomes 20h, the state increments, and alert_theme_set runs.
-near_box:
+; A63Ch. State 1. Snake has come to the middle of the room.
+black_color_meet:
 	call pos_pair
 	ld a,l
 	sub 050h
@@ -5841,24 +5835,26 @@ near_box:
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.timer),020h
-	call st_up
+	call black_color_next
 	jp alert_theme_set
-; A65Fh. The timer counts down. DE is 0010h, text_box_open runs, and the state increments.
-arm_10:
+; A65Fh. State 2. His first words, after 20h frames.
+black_color_talk:
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00010h
-blit_de:
+; Opens the text box for DE and goes to the next state.
+black_color_say:
 	call text_box_open
-	jp st_up
-; A66Ch. C is 40h. open_40 returning carry jumps to stub_4a.
-c_40:
+	jp black_color_next
+; A66Ch. State 3. The rest of that text. Then song 4Ah, and 40h frames for the change.
+black_color_talk_run:
 	ld c,040h
-	call open_40
+	call black_color_talk_step
 	ret nc
 	jp stub_4a
-; A675h. text_step_04 returning NZ returns carry clear. Z clears wait, stores C in the timer, calls text_box_close, increments the state, and returns carry.
-open_40:
+; A675h. Runs the text box. At its end the timer is C, the next state comes, and carry
+; is set.
+black_color_talk_step:
 	push bc
 	call text_step_04
 	pop bc
@@ -5866,35 +5862,37 @@ open_40:
 	ld (ix+actor.wait),000h
 	ld (ix+actor.timer),c
 	call text_box_close
-	call st_up
+	call black_color_next
 	scf
 	ret
-; A68Ah. rows_3 runs. The timer counts down. At 1Dh the frame becomes 2. At 10h the frame becomes 7. At 0 the DC60h bytes are filled with E0h and text_box_open runs with DE of 0110h.
-anim_1d:
-	call rows_3
+; A68Ah. State 4. A flickering column of sprites stands over him while his picture
+; changes: frame 2, then 7. Then he speaks again.
+black_color_change:
+	call black_color_column
 	dec (ix+actor.timer)
-	jr z,fr_set_skip
+	jr z,black_color_change_end
 	ld a,(ix+actor.timer)
 	cp 01dh
-	call z,fr_set
+	call z,black_color_change_frame
 	cp 010h
 	ret nz
 	ld (ix+actor.frame),007h
 	ret
 ; A6A2h. The frame becomes 2.
-fr_set:
+black_color_change_frame:
 	ld (ix+actor.frame),002h
 	ret
-fr_set_skip:
+black_color_change_end:
 	call fill_e0
 	ld de,00110h
-	jr blit_de
-; A6AFh. Three records are written at DC60h, with Y stepping down by 0Ah from 60h. Timer bit 0 picks X of 28h and 2Ch. Bit 0 clear picks 30h and 34h. The stream at rows_pat is unpacked to DB80h.
-rows_3:
+	jr black_color_say
+; A6AFh. Three pairs of sprites one above the other at X 58h, with two patterns by
+; turns.
+black_color_column:
 	ld hl,sprite_attr+060h
 	ld b,003h
 	ld d,060h
-row_3:
+black_color_column_loop:
 	ld (hl),d
 	inc hl
 	ld (hl),058h
@@ -5903,10 +5901,10 @@ row_3:
 	rra
 	ld a,028h
 	ld e,02ch
-	jr c,row_x
+	jr c,black_color_column_pat
 	ld a,030h
 	ld e,034h
-row_x:
+black_color_column_pat:
 	ld (hl),a
 	inc hl
 	inc hl
@@ -5920,11 +5918,11 @@ row_x:
 	ld a,d
 	sub 00ah
 	ld d,a
-	djnz row_3
+	djnz black_color_column_loop
 	ld hl,sprite_color+0180h
-	ld de,rows_pat
+	ld de,black_color_column_colors
 	jp unpack
-rows_pat:
+black_color_column_colors:
 	defb 010h, 007h, 010h, 008h, 010h, 007h, 010h, 008h
 	defb 010h, 007h, 010h, 008h, 000h
 ; A6F0h. HL is DC60h. 20h bytes there are filled with E0h.
@@ -5934,61 +5932,64 @@ e0_hl:
 	ld bc,0001fh
 	ld a,0e0h
 	jp fill_with
-; A6FBh. C is 0. open_40 returning carry enters alert_theme_arm at the kind lookup.
-open_00:
+; A6FBh. State 5. That text, then the song of the fight.
+black_color_talk_2:
 	ld c,000h
-	call open_40
+	call black_color_talk_step
 	ret nc
 	jp boss_fight_theme
-; A704h. busy, field_11, and the timer are cleared. The frame becomes 0, field_16 becomes 1, and the state increments.
-clr_11:
+; A704h. State 6. Snake can move again, and he can be hit.
+black_color_fight:
 	xor a
 	ld (busy),a
-	ld (ix+actor.field_11),a
+	ld (ix+boss.anim),a
 	ld (ix+actor.timer),a
 fr_a:
 	ld (ix+actor.frame),a
 	inc a
-	ld (ix+actor.field_16),a
-	jp st_up
-; A718h. field_17 of 1, or in_box returning carry, sets state 9 and picks a word. Otherwise dpos0 of 0 and pos_x at or above 80h jumps to fr_46b. box_tick then runs, and a timer of 0 jumps to fr_0b.
-f17_go:
-	ld a,(ix+actor.field_17)
+	ld (ix+boss.can_hit),a
+	jp black_color_next
+; A718h. State 7. Snake is away from the middle of the room, and he walks about there.
+; When Snake comes in, or he was hit, he goes to a corner.
+black_color_middle:
+	ld a,(ix+boss.flash)
 	dec a
-	jr z,st_9
-	call in_box
-	jr c,st_9
+	jr z,black_color_to_corner
+	call snake_in_middle
+	jr c,black_color_to_corner
 	ld a,(ix+actor.dpos0)
 	and a
 	jr nz,d0_on
 	ld a,(ix+actor.pos_x)
 	cp 080h
-	jp nc,fr_46b
+	jp nc,boss_turn_side
 d0_on:
-	call box_tick
+	call boss_roam_step
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-	jp fr_0b
-st_9:
+	jp black_color_throw
+; State 9 takes him to one of the four corners, picked at random.
+black_color_to_corner:
 	ld (ix+actor.state),009h
-	ld hl,xy_75
-; A743h. The low 2 bits of rand_byte pick a word from HL into field_18 and field_19. Move and field_16 are cleared, the timer becomes 8, and the jump is to stub_4b.
-pick_18:
+	ld hl,black_color_corners
+; A743h. One of the four places at HL, at random, becomes other_y and other_x. For 8
+; frames nothing hits him.
+black_color_pick_spot:
 	call rand_byte
 	and 003h
 	call lookup_word
-	ld (ix+actor.field_18),l
-	ld (ix+actor.field_19),h
+	ld (ix+black_color.other_y),l
+	ld (ix+black_color.other_x),h
 	xor a
 	ld (ix+actor.move),a
-	ld (ix+actor.field_16),a
+	ld (ix+boss.can_hit),a
 	ld (ix+actor.timer),008h
 	jp stub_4b
-xy_75:
+black_color_corners:
 	defw 1830h, 7030h, 18a8h, 70a8h
-; A767h. Carry when pos_x is in 38h..C7h and pos_y is in 50h..7Fh.
-in_box:
+; A767h. Carry when Snake is in the middle of the room: X 38h to C7h, Y 50h to 7Fh.
+snake_in_middle:
 	call pos_pair
 	ex de,hl
 	ld a,d
@@ -5999,22 +6000,22 @@ in_box:
 	sub 050h
 	cp 030h
 	ret
-; A777h. A is the frame rotated right and masked to 3. Falls into kind_b.
-fr_3:
+; A777h. Sets his speed for the way his frame looks.
+boss_walk_frame:
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
-; A77Dh. B keeps A, and A becomes the kind. Falls into dpos_3.
-kind_b:
+; A77Dh. The same, for way A: 0 up, 1 down, 2 left, 3 right.
+boss_walk_dir:
 	ld b,a
 	ld a,(ix+actor.kind)
-; A781h. The kind selects a word at A7ADh. B selects a tail that splits that word across the two dpos words. Move becomes 3.
-dpos_3:
-	ld hl,step_words-6
+; A781h. Speed from boss_speeds by kind A, and way B.
+boss_walk_set:
+	ld hl,boss_speeds-6
 	call lookup_word
 	ex de,hl
 	ld a,b
-	ld hl,words_79
+	ld hl,boss_walk_dirs
 	call dispatch_hl
 	call st_dpos1
 	ex de,hl
@@ -6022,7 +6023,7 @@ dpos_3:
 	ld a,003h
 	ld (ix+actor.move),a
 	ret
-words_79:
+boss_walk_dirs:
 	defw neg_de, clr_de, neg_hl, clr_hl
 ; A7A4h. DE is negated. HL keeps that word and DE becomes 0.
 neg_de:
@@ -6039,56 +6040,58 @@ neg_hl:
 clr_hl:
 	ld hl,00000h
 	ret
-; A7B3h. One word per kind from 3, the speed dpos_3 stores. lookup_word indexes
-; them from A7ADh, so kinds 1 and 2 would read code.
-step_words:
+; A7B3h. Speeds by kind, from boss_black_color on. boss_walk_set reads them from 6 bytes
+; before, so kinds 1 and 2 would read code.
+boss_speeds:
 	defb 000h, 004h, 000h, 004h, 000h, 002h, 000h, 003h
 	defb 080h, 003h, 080h, 001h, 080h, 003h, 080h, 002h
-; A7C3h. field_17 of 1, or in_box returning carry clear, jumps to st_0a. Otherwise dpos0 of 0 and pos_x at or above 90h jumps to fr_46b. box_tick then runs, and a timer of 0 falls into fr_0b.
-f17_90:
-	ld a,(ix+actor.field_17)
+; A7C3h. State 8. Snake is in the middle, and he walks about outside it. When Snake
+; leaves it, or he was hit, he goes back in.
+black_color_corner:
+	ld a,(ix+boss.flash)
 	dec a
-	jp z,st_0a
-	call in_box
-	jp nc,st_0a
+	jp z,black_color_to_middle
+	call snake_in_middle
+	jp nc,black_color_to_middle
 	ld a,(ix+actor.dpos0)
 d0_nz:
 	and a
 	jr nz,tick_90
 	ld a,(ix+actor.pos_x)
 	cp 090h
-	jp nc,fr_46b
+	jp nc,boss_turn_side
 tick_90:
-	call box_tick
+	call boss_roam_step
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-; A7E6h. The frame is saved in field_1b. fr_b2 runs. The timer becomes 0Ch, move is cleared, the old state is saved in field_1a, and the state becomes 0Bh.
-fr_0b:
+; A7E6h. He stops, turns to Snake and throws. State 0Bh does it.
+black_color_throw:
 	ld a,(ix+actor.frame)
-	ld (ix+actor.field_1b),a
-	call fr_b2
+	ld (ix+black_color.kept_frame),a
+	call boss_face_throw
 	ld bc,00c0bh
 	ld (ix+actor.timer),b
 	ld (ix+actor.move),000h
 	ld a,(ix+actor.state)
-	ld (ix+actor.field_1a),a
+	ld (ix+black_color.kept_state),a
 	ld (ix+actor.state),c
 	ret
-; A803h. tick_f11 runs and field_0f is cleared. A timer of 0 returns. Inside the window, move bit 0 keeps mask 3 and bit 0 clear keeps 0Ch, and a zero result returns. A hit, or a position outside 20h..BFh by 08h..B7h, clears the timer, sets field_0f, negates both dpos words, and calls BA36h with A of 3.
-box_tick:
-	call tick_f11
-	ld (ix+actor.field_0f),000h
+; A803h. One step of a walk at random. At the edge of the screen or at a wall he turns
+; back, at_wall is set and the timer is 0.
+boss_roam_step:
+	call boss_anim_step
+	ld (ix+black_color.at_wall),000h
 	dec (ix+actor.timer)
 	ret z
 	ld a,(ix+actor.pos_y)
 	sub 020h
 	cp 0a0h
-	jr nc,out_box
+	jr nc,boss_roam_back
 	ld a,(ix+actor.pos_x)
 	sub 008h
 	cp 0b0h
-	jr nc,out_box
+	jr nc,boss_roam_back
 	call probe_4
 	ld a,(ix+actor.move)
 	rra
@@ -6098,21 +6101,21 @@ box_tick:
 msk_3:
 	and c
 	ret z
-out_box:
+boss_roam_back:
 	ld (ix+actor.timer),000h
-	ld (ix+actor.field_0f),001h
+	ld (ix+black_color.at_wall),001h
 	call neg_both
 	ld a,003h
 	jp add_dxy_bc
-; A83Fh. fr_46 runs, then the timer is loaded.
-fr_pick:
-	call fr_46
-	jr tmr_k5
-; A844h. fr_26 runs, then the timer is loaded.
-fr_hi:
-	call fr_26
-tmr_k5:
-	call fr_3
+; A83Fh. Turns left or right of the way he goes, at random, for a new walk.
+boss_turn:
+	call boss_pick_side
+	jr boss_turn_go
+; A844h. Any way that is free, at random, for a new walk.
+boss_turn_any:
+	call boss_pick_any
+boss_turn_go:
+	call boss_walk_frame
 	call rand_byte
 	and 007h
 	add a,008h
@@ -6125,55 +6128,55 @@ tmr_k5:
 	add a,010h
 	ld (ix+actor.timer),a
 	ret
-; A862h. A word from xy_86 is stored through pick_18, and the state becomes 0Ah.
-st_0a:
-	ld hl,xy_86
-	call pick_18
+; A862h. State 0Ah takes him to one of four places in the middle.
+black_color_to_middle:
+	ld hl,black_color_middles
+	call black_color_pick_spot
 	ld (ix+actor.state),00ah
 	ret
-xy_86:
+black_color_middles:
 	defw 4860h, 6860h, 4878h, 6878h
-; A875h. rand_byte bit 0 picks 4 or 6 when the frame is below 4, and 0 or 2 otherwise. bit_d may replace that value from the 4-byte list.
-fr_46:
+; A875h. Up or down when he goes left or right, and the other way round.
+boss_pick_side:
 	call rand_byte
 	ld d,a
 	ld a,(ix+actor.frame)
 	cp 004h
-	jr nc,hi_fr
+	jr nc,boss_pick_side_hi
 	ld a,d
 	rra
 	ld d,004h
-	jr c,apply_d
+	jr c,boss_pick_open
 	ld d,006h
-	jr apply_d
-hi_fr:
+	jr boss_pick_open
+boss_pick_side_hi:
 	ld a,d
 	rra
 	ld d,000h
-	jr c,apply_d
+	jr c,boss_pick_open
 	ld d,002h
-	jr apply_d
-; A894h. The frame candidate is bits 2 and 1 of 4256h. bit_d may replace it.
-fr_26:
+	jr boss_pick_open
+; A894h. A way at random.
+boss_pick_any:
 	call rand_byte
 	rlca
 	rlca
 	and 006h
 	ld d,a
-apply_d:
-	call bit_d
-	jr nc,st_fr
+boss_pick_open:
+	call boss_way_blocked
+	jr nc,boss_pick_put
 	ld a,d
 	rrca
 	and 003h
-	ld hl,fr_4b
+	ld hl,boss_way_back
 	call add_hl_a
 	ld d,(hl)
-st_fr:
+boss_pick_put:
 	ld (ix+actor.frame),d
 	ret
-; A8B0h. Carry is the bit of C selected by D rotated right and masked to 3.
-bit_d:
+; A8B0h. Carry when way D has a wall. C has the bits of probe_4.
+boss_way_blocked:
 	ld a,d
 	rrca
 	and 003h
@@ -6184,10 +6187,10 @@ bit_r:
 	rra
 	djnz bit_r
 	ret
-fr_4b:
+boss_way_back:
 	defb 002h, 000h, 006h, 004h
-; A8BFh. A frame of 4 with bit 0 clear becomes 6. Any other value becomes 4. Then fr_3 runs.
-fr_46b:
+; A8BFh. Turns him left, or right if he goes left already.
+boss_turn_side:
 	ld a,(ix+actor.frame)
 	and 0feh
 	cp 004h
@@ -6196,66 +6199,68 @@ fr_46b:
 	ld a,004h
 st_46:
 	ld (ix+actor.frame),a
-	jp fr_3
-; A8D2h. B comes back from band_b. The frame becomes B*2+9.
-fr_b2:
-	call band_b
+	jp boss_walk_frame
+; A8D2h. The throwing picture that looks at Snake.
+boss_face_throw:
+	call boss_snake_quarter
 	ld a,b
 	add a,a
 	add a,008h
 	inc a
 	ld (ix+actor.frame),a
 	ret
-; A8DEh. swap_18 returning Z sets field_16, sets the state to 8, and runs fr_3.
-st_08:
-	call swap_18
+; A8DEh. State 9. For 8 frames he is seen at both places by turns. Then he is in the
+; corner, state 8.
+black_color_flicker_out:
+	call black_color_swap
 	ret nz
-	ld (ix+actor.field_16),001h
+	ld (ix+boss.can_hit),001h
 	ld (ix+actor.state),008h
-	jp fr_3
-; A8EDh. The timer counts down, and 0 returns Z. Otherwise pos_y swaps with field_18 and pos_x swaps with field_19.
-swap_18:
+	jp boss_walk_frame
+; A8EDh. Changes his place with the other one. Z at the end of the 8 frames.
+black_color_swap:
 	dec (ix+actor.timer)
 	ret z
 	ld a,(ix+actor.pos_y)
-	ld b,(ix+actor.field_18)
+	ld b,(ix+black_color.other_y)
 	ld (ix+actor.pos_y),b
-	ld (ix+actor.field_18),a
+	ld (ix+black_color.other_y),a
 	ld a,(ix+actor.pos_x)
-	ld b,(ix+actor.field_19)
+	ld b,(ix+black_color.other_x)
 	ld (ix+actor.pos_x),b
-	ld (ix+actor.field_19),a
+	ld (ix+black_color.other_x),a
 	ret
-; A90Ah. swap_18 returning Z sets field_16, sets the state to 7, and runs fr_3.
-st_07:
-	call swap_18
+; A90Ah. State 0Ah. The same into the middle, then state 7.
+black_color_flicker_in:
+	call black_color_swap
 	ret nz
-	ld (ix+actor.field_16),001h
+	ld (ix+boss.can_hit),001h
 	ld (ix+actor.state),007h
-	jp fr_3
-; A919h. The timer counts down. Low 2 bits of 0 return, and low 2 bits of 2 jump to b5_go. At 0 the state is restored from field_1a. field_0f of 0 jumps to fr_hi. Otherwise the frame is restored from field_1b and the jump is to fr_pick.
-tmr_0b:
+	jp boss_walk_frame
+; A919h. States 0Bh and 0Ch. Throws every fourth frame, three times. Then he goes on as
+; before, and turns if a wall had stopped him.
+black_color_throwing:
 	dec (ix+actor.timer)
-	jr z,rst_st
+	jr z,black_color_throw_end
 	ld a,(ix+actor.timer)
 	and 003h
 	ret z
 	cp 002h
 	ret nz
 	jp b5_go
-rst_st:
-	ld a,(ix+actor.field_1a)
+black_color_throw_end:
+	ld a,(ix+black_color.kept_state)
 	ld (ix+actor.state),a
 	call probe_4
-	ld a,(ix+actor.field_0f)
+	ld a,(ix+black_color.at_wall)
 	and a
-	jp z,fr_hi
-	ld a,(ix+actor.field_1b)
+	jp z,boss_turn_any
+	ld a,(ix+black_color.kept_frame)
 	ld (ix+actor.frame),a
-	jp fr_pick
-; A943h. The state increments, busy is set, and the timer becomes 18h. pos_y outside 40h..8Fh, or pos_x inside 28h..97h, sets move 2 and stores DE in the dpos1 word. pos_y inside that range with pos_x outside it sets move 1 and stores DE in the dpos0 word. pos_x at or above 80h, or pos_y at or above 60h, negates DE first.
-aim_18:
-	call st_up
+	jp boss_turn
+; A943h. State 0Dh, beaten. He walks away from the edge of the room for 18h frames.
+black_color_leave:
+	call black_color_next
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.timer),018h
@@ -6292,21 +6297,22 @@ mv_1:
 fr_b0:
 	ld (ix+actor.frame),b
 	jp st_dpos0
-; A998h. A nonzero timer jumps to tick_f11. At 0, move is cleared, the timer becomes 20h, the frame becomes 10h, snap_y and stub_93 run, stub_03 is compared, and the state increments.
-tmr_20:
+; A998h. State 0Eh. Then frame 10h, and song 93h.
+black_color_kneel:
 	dec (ix+actor.timer)
-	jp nz,tick_f11
+	jp nz,boss_anim_step
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),020h
 	ld (ix+actor.frame),010h
-	call snap_y
+	call black_color_step_aside
 	call stub_93
 	ld hl,stub_03
 	call cmp_stub
-	jp st_up
-; A9B9h. pos_y outside 40h..97h returns. pos_x below 30h becomes 18h, below 48h becomes 48h, and at or above 98h becomes A8h. pos_x in 78h..97h with pos_y in 70h..7Fh stores C.
-snap_y:
+	jp black_color_next
+; A9B9h. Moves his X to one of three columns when he stopped at certain places of the
+; room.
+black_color_step_aside:
 	ld a,(ix+actor.pos_y)
 	ld b,a
 	sub 040h
@@ -6331,12 +6337,13 @@ snap_y:
 st_c:
 	ld (ix+actor.pos_x),c
 	ret
-; A9E4h. The timer counts down. stub_9c runs and field_11 is cleared. pos_y and the actor pos_y are each scored 0, 1, or 2 at 40h and 80h. B*3+C indexes the 9-byte list. D is 2, and blit_de runs.
-blit_9c:
+; A9E4h. State 0Fh. His last words. The box is put where it covers neither him nor
+; Snake.
+black_color_last_talk:
 	dec (ix+actor.timer)
 	ret nz
 	call stub_9c
-	ld (ix+actor.field_11),000h
+	ld (ix+boss.anim),000h
 	ld b,000h
 	ld a,(pos_y)
 	cp 040h
@@ -6359,23 +6366,24 @@ c_sc:
 	add a,a
 	add a,b
 	add a,c
-	ld hl,x9
+	ld hl,black_color_talk_rows
 	call add_hl_a
 	ld e,(hl)
 	ld d,002h
-	jp blit_de
-x9:
+	jp black_color_say
+; Where that box goes, by the third of the screen Snake is in, then the one he is in.
+black_color_talk_rows:
 	defb 050h, 090h, 050h, 090h, 010h, 010h, 050h, 010h, 050h
-; AA26h. C is 20h. open_40 returning carry sets the timer to 10h, increments the frame, and jumps to stub_93.
-open_20:
+; AA26h. State 10h. The rest of that text.
+black_color_last_talk_run:
 	ld c,020h
-	call open_40
+	call black_color_talk_step
 	ret nc
 	ld (ix+actor.timer),010h
 	inc (ix+actor.frame)
 	jp stub_93
-; AA36h. The timer counts down. busy is cleared and the state becomes 20h.
-st_20a:
+; AA36h. State 11h. Then he goes to the common end of a boss, state 20h.
+black_color_over:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
@@ -6399,7 +6407,7 @@ jt_aa4d_start:
 	defw ultrabox_card_wait
 	defw ultrabox_card_drop
 jt_aa4d_end:
-; AA59h. The next byte counts down. At 0 it becomes 10h, the first byte increments, and the jump is to bar_kind.
+; AA59h. Step 5. A wait, then the reward.
 ultrabox_card_wait:
 	ex de,hl
 	inc hl
@@ -6408,8 +6416,8 @@ ultrabox_card_wait:
 	ld (hl),010h
 	dec hl
 	inc (hl)
-	jp bar_kind
-; AA64h. The next byte counts down. At 0 the first byte is cleared, pin_04 runs with C of pin_card7 and DE of 6070h, theme_at_once becomes 1, and the jump is to sfx_item_drop.
+	jp boss_reward
+; AA64h. Step 6. The card falls, and the fight is over.
 ultrabox_card_drop:
 	ex de,hl
 	inc hl
@@ -6423,7 +6431,7 @@ ultrabox_card_drop:
 	ld a,001h
 	ld (theme_at_once),a
 	jp sfx_item_drop
-; AA7Bh. The first byte increments and the next becomes 10h. Kind 0Bh is stored at bosses, ff_b14e runs, and the kind is cleared.
+; AA7Bh. Step 4. All four are gone. The beaten boss is marked and its story flags set.
 ultrabox_beaten:
 	ex de,hl
 	inc (hl)
@@ -6434,7 +6442,8 @@ ultrabox_beaten:
 	call ff_b14e
 	ld (ix+actor.kind),000h
 	ret
-; AA90h. The first byte increments, the next becomes 40h, and the third byte and ultrabox_intro are cleared. 80h bytes at bosses are cleared and story_ultrabox_met is set. Four kind-0Bh slots are filled from the 12-byte list, those kinds are cleared, and the jump is to 5019h.
+; AA90h. Step 1. Clears the four slots and puts the four at the sides of the car, unseen
+; yet.
 ultrabox_begin:
 	ex de,hl
 	inc (hl)
@@ -6449,10 +6458,10 @@ ultrabox_begin:
 	call fill_byte
 	ld hl,story_flags+(story_ultrabox_met>>3)
 	set 7-(story_ultrabox_met&7),(hl)
-	ld hl,pos4
+	ld hl,ultrabox_spots
 	ld ix,bosses
 	ld bc,00400h
-fill_lp:
+ultrabox_begin_loop:
 	ld (ix+actor.kind),boss_ultrabox
 	ld a,(hl)
 	ld (ix+actor.pos_y),a
@@ -6463,7 +6472,7 @@ fill_lp:
 	ld a,(hl)
 	ld (ix+actor.frame),a
 	inc hl
-	ld (ix+actor.field_1a),c
+	ld (ix+ultrabox.number),c
 	ld de,(cell0)
 	ld (ix+actor.cell0),e
 	ld (ix+actor.cell1),d
@@ -6471,17 +6480,18 @@ fill_lp:
 	ld de,00020h
 	add ix,de
 	inc c
-	djnz fill_lp
+	djnz ultrabox_begin_loop
 	xor a
 	ld (bosses),a
 	ld (bosses+020h),a
 	ld (bosses+040h),a
 	ld (bosses+060h),a
 	jp unpack_8773
-pos4:
+; Y, X and frame of the four: top, bottom, left, right.
+ultrabox_spots:
 	defb 01ch, 060h, 009h, 0b0h, 060h, 008h
 	defb 070h, 024h, 00bh, 070h, 09ch, 00ah
-; AAFBh. bgm_boss_talk is stored through boss_intro_once, and the byte at ultrabox_intro is dispatched.
+; AAFBh. Step 2. The scene before the fight, by ultrabox_intro.
 ultrabox_intro_run:
 	ld hl,bgm_boss_talk
 	call boss_intro_once
@@ -6490,17 +6500,17 @@ ultrabox_intro_run:
 	call dispatch_a          ; word table follows
 
 jt_ab08_start:
-	defw busy_20a
-	defw tmr_40
-	defw tmr_20b
-	defw go_a6
-	defw kinds_3
-	defw blit_10
-	defw text_step_next
+	defw ultrabox_intro_1
+	defw ultrabox_intro_2
+	defw ultrabox_intro_3
+	defw ultrabox_intro_4
+	defw ultrabox_intro_5
+	defw ultrabox_intro_talk
+	defw ultrabox_intro_talk_run
 	defw ultrabox_all_in
 jt_ab08_end:
-; AB18h. busy becomes 1, the byte increments, and the next byte becomes 20h.
-busy_20a:
+; AB18h. The radio mark comes up next, after 20h frames.
+ultrabox_intro_1:
 	ex de,hl
 	ld a,001h
 	ld (busy),a
@@ -6508,8 +6518,8 @@ busy_20a:
 	inc hl
 	ld (hl),020h
 	ret
-; AB23h. The next byte counts down to 40h, the first byte increments, stub_81 runs, and the jump is to corner_mark_start_04 with A of 0.
-tmr_40:
+; AB23h. Song 81h, and the mark appears.
+ultrabox_intro_2:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -6520,8 +6530,8 @@ tmr_40:
 	call stub_81
 	xor a
 	jp corner_mark_start_04
-; AB32h. corner_mark_tick_04 runs. The next byte counts down to 20h, the first byte increments, script_call becomes 1, corner_mark_stop_04 runs, and the jump is to seq_pick with A of 0.
-tmr_20b:
+; AB32h. The mark blinks for 40h frames, then the call starts.
+ultrabox_intro_3:
 	push de
 	call corner_mark_tick_04
 	pop hl
@@ -6536,8 +6546,8 @@ tmr_20b:
 	call corner_mark_stop_04
 	xor a
 	jp seq_pick
-; AB4Ah. The next byte counts down, the first byte increments, and the jump is to bgm_boss_intro.
-go_a6:
+; AB4Ah. After the call, the boss song.
+ultrabox_intro_4:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -6545,8 +6555,8 @@ go_a6:
 	dec hl
 	inc (hl)
 	jp bgm_boss_intro
-; AB53h. script_call is cleared. The byte increments, the next becomes 8, and kind 0Bh is stored at bosses+020h, bosses+040h, and bosses+060h.
-kinds_3:
+; AB53h. Three of the four are there.
+ultrabox_intro_5:
 	xor a
 	ld (script_call),a
 	ex de,hl
@@ -6558,8 +6568,8 @@ kinds_3:
 	ld (bosses+040h),a
 	ld (bosses+060h),a
 	ret
-; AB68h. The next byte counts down, the first byte increments, and text_box_open runs with DE of 0810h.
-blit_10:
+; AB68h. They speak.
+ultrabox_intro_talk:
 	ex de,hl
 	inc hl
 	dec (hl)
@@ -6568,15 +6578,15 @@ blit_10:
 	inc (hl)
 	ld de,00810h
 	jp text_box_open
-; AB74h. text_step_04 returning NZ returns. Z calls text_box_close and increments ultrabox_intro.
-text_step_next:
+; AB74h. The rest of that text.
+ultrabox_intro_talk_run:
 	call text_step_04
 	ret nz
 	call text_box_close
 	ld hl,ultrabox_intro
 	inc (hl)
 	ret
-; AB80h. ultrabox_step becomes 3, busy is cleared, bosses becomes kind 0Bh, and the jump is to the kind lookup.
+; AB80h. The fourth one comes, and the fight starts.
 ultrabox_all_in:
 	ld a,003h
 	ld (ultrabox_step),a
@@ -6586,19 +6596,21 @@ ultrabox_all_in:
 	ld (bosses),a
 	ld ix,bosses
 	jp boss_fight_theme
-; AB95h. mark_4 returning Z returns. The four bosses slots are scanned, and an empty second byte is set to 1 when cmp_4 returns carry. The timer counts down to 4. The following byte, masked with 1Fh, jumps to st_34 when it is 0.
+; AB95h. Step 3, the fight. Every fourth frame, each one still at its side may jump in
+; when Snake is on the other half of the car. Every 80h frames all of them on the floor
+; jump back.
 ultrabox_watch:
 	push de
-	call mark_4
+	call ultrabox_any_left
 	pop hl
 	ret z
 	dec c
-	jr nz,tmr_4
+	jr nz,ultrabox_watch_tick
 	inc de
 	ld a,(de)
 	and a
 	ret nz
-tmr_4:
+ultrabox_watch_tick:
 	inc hl
 	dec (hl)
 	ret nz
@@ -6607,36 +6619,36 @@ tmr_4:
 	inc (hl)
 	ld a,(hl)
 	and 01fh
-	jr z,st_34
+	jr z,ultrabox_all_back
 	call pos_pair
 	ex de,hl
 	ld hl,bosses
 	ld bc,00400h
-scan_lp:
+ultrabox_watch_loop:
 	push bc
 	push hl
 	ld a,(hl)
 	and a
-	jr z,scan_sk
+	jr z,ultrabox_watch_next
 	inc hl
 	ld a,(hl)
 	and a
-	jr nz,scan_sk
+	jr nz,ultrabox_watch_next
 	push hl
-	call cmp_4
+	call ultrabox_may_jump
 	pop hl
-	jr nc,scan_sk
+	jr nc,ultrabox_watch_next
 	ld (hl),001h
-scan_sk:
+ultrabox_watch_next:
 	pop hl
 	ld bc,00020h
 	add hl,bc
 	pop bc
 	inc c
-	djnz scan_lp
+	djnz ultrabox_watch_loop
 	ret
-; ABD6h. count_d8_04 runs. C of 0 sets ultrabox_step to 4 and returns Z.
-mark_4:
+; ABD6h. Z when all four are beaten, and step 4 comes.
+ultrabox_any_left:
 	call count_d8_04
 	ld a,c
 	and a
@@ -6645,57 +6657,57 @@ mark_4:
 	ld (ultrabox_step),a
 	xor a
 	ret
-; ABE3h. C selects one of four compares of D or E.
-cmp_4:
+; ABE3h. Carry when number C may jump in: Snake is not close to its side.
+ultrabox_may_jump:
 	ld a,c
 	call dispatch_a          ; word table follows
 
 jt_abe7_start:
-	defw e_60
-	defw e_80
-	defw d_50
-	defw d_70
+	defw ultrabox_top_may
+	defw ultrabox_bottom_may
+	defw ultrabox_left_may
+	defw ultrabox_right_may
 jt_abe7_end:
 ; ABEFh. Carry when E is at or above 60h.
-e_60:
+ultrabox_top_may:
 	ld a,e
 	cp 060h
 	ccf
 	ret
 ; ABF4h. Carry when E is below 80h.
-e_80:
+ultrabox_bottom_may:
 	ld a,e
 	cp 080h
 	ret
 ; ABF8h. Carry when D is at or above 50h.
-d_50:
+ultrabox_left_may:
 	ld a,d
 	cp 050h
 	ccf
 	ret
 ; ABFDh. Carry when D is below 70h.
-d_70:
+ultrabox_right_may:
 	ld a,d
 	cp 070h
 	ret
-; AC01h. A kind at bosses whose state is 3 or 4 calls turn_a_loop_04. Four slots are walked.
-st_34:
+; AC01h. Those that walk or shoot jump back to their sides.
+ultrabox_all_back:
 	ld ix,bosses
 	ld b,004h
-k4_lp:
+ultrabox_all_back_loop:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,k4_sk
+	jr z,ultrabox_all_back_next
 	ld a,(ix+actor.state)
 	sub 003h
 	cp 002h
 	call c,turn_a_loop_04
-k4_sk:
+ultrabox_all_back_next:
 	ld de,00020h
 	add ix,de
-	djnz k4_lp
+	djnz ultrabox_all_back_loop
 	ret
-; AC1Fh. gfx_id must be 29h, or alert_theme_clear runs. bgm_boss_talk is stored, the state dispatches, and move_ld runs. A screen below 2 returns. A state below 0Fh calls alert_theme_arm.
+; AC1Fh. Running Man. Only in his rooms, gfx_id 29h.
 running_man_run:
 	ld a,(gfx_id)
 	cp 029h
@@ -6703,7 +6715,7 @@ running_man_run:
 	ld hl,bgm_boss_talk
 	call boss_intro_once
 	ld a,(ix+actor.state)
-	ld hl,st_ac
+	ld hl,running_man_states
 	call dispatch_hl
 	call move_ld
 	ld a,(screen_id)
@@ -6713,47 +6725,48 @@ running_man_run:
 	cp 00fh
 	ret nc
 	jp alert_theme_arm
-st_ac:
-	defw scr_2, cell_7, cell_2, blit_350, x_70, cell_8, cell_3
-	defw cell_7, cell_2, blit_450, room_10, exp_16, cell_b
-	defw edge_nc, aim_nc, fr_08, near_ply, e220_ad, st_20b
-; AC6Eh. A screen below 2 returns. busy becomes 1, dpos_1b runs with A of 2, story_running_man_met is set, alert_theme_set runs, and the state increments.
-scr_2:
+running_man_states:
+	defw running_man_meet, running_man_to_col_7, running_man_to_row_2, running_man_talk, running_man_on, running_man_to_col_8, running_man_to_row_3
+	defw running_man_to_col_7, running_man_to_row_2, running_man_talk_2, running_man_gas_start, running_man_fight, running_man_roam
+	defw running_man_run_out, running_man_run_in, running_man_fall, running_man_last_talk, running_man_last_talk_run, running_man_over
+; AC6Eh. State 0. Snake has come to screen 2 or further. He starts to run.
+running_man_meet:
 	ld a,(screen_id)
 	cp 002h
 	ret c
 	ld a,001h
 	ld (busy),a
 	inc a
-	call dpos_1b
+	call running_man_go
 	ld hl,story_flags+(story_running_man_met>>3)
 	set 7-(story_running_man_met&7),(hl)
 	call alert_theme_set
-	jp st_next
-; AC88h. tick_f11 returning NZ returns. actor_cell Z jumps to stub_51, and any other result jumps to stub_52.
-tick_52:
-	call tick_f11
+	jp running_man_next
+; AC88h. His walk, and his footsteps: song 51h on Snake's screen, 52h on another.
+running_man_steps:
+	call boss_anim_step
 	ret nz
 	call actor_cell
 	jp z,stub_51
 	jp stub_52
-; AC95h. tick_52 runs. cell1 is compared with 7 and pos_x with 64h. B is 1. A hit increments the state.
-cell_7:
-	call tick_52
+; AC95h. States 1 and 7. Runs on to the screens at cell1 7.
+running_man_to_col_7:
+	call running_man_steps
 	ld l,007h
 	ld e,064h
 	ld b,001h
-; AC9Eh. H is cell1 and D is pos_x. near_e returning carry increments the state.
-hit_y:
+; AC9Eh. Next state once he is at X E on the column of screens L. He then turns to way
+; B.
+running_man_at_x:
 	ld h,(ix+actor.cell1)
 	ld d,(ix+actor.pos_x)
-	call near_e
+	call running_man_at
 	ret nc
-	jp st_next
-; ACABh. edge_de runs. H must match L, and D within 8 of E calls dpos_1b with A equal to B and returns carry. Otherwise carry is clear.
-near_e:
+	jp running_man_next
+; ACABh. Carry when screen H is L and D is from E to E+7. He then turns to way B.
+running_man_at:
 	exx
-	call edge_de
+	call running_man_cross
 	exx
 	ld a,h
 	cp l
@@ -6763,88 +6776,89 @@ near_e:
 	cp 008h
 	ret nc
 	ld a,b
-	call dpos_1b
+	call running_man_go
 	scf
 	ret
 no_hit:
 	or a
 	ret
-; ACC1h. tick_52 runs. cell0 is compared with 2 and pos_y with 38h. B is 1. A hit clears move, sets the timer to 10h, and increments the state.
-cell_2:
-	call tick_52
+; ACC1h. States 2 and 8. Runs to the screens at cell0 2 and stops.
+running_man_to_row_2:
+	call running_man_steps
 	ld h,(ix+actor.cell0)
 	ld l,002h
 	ld d,(ix+actor.pos_y)
 	ld e,038h
 	ld b,001h
-	call near_e
+	call running_man_at
 	ret nc
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),010h
-	jp st_next
-; ACDFh. A timer of 0 takes the e220 path. Otherwise it counts down and text_box_open runs with DE of 0350h. text_step_04 returning Z calls text_box_close, sets move to 3, and increments the state.
-blit_350:
+	jp running_man_next
+; ACDFh. State 3. What he says there. Then he runs on.
+running_man_talk:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,e220_3
+	jr z,running_man_talk_run
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00350h
 	jp text_box_open
-e220_3:
+running_man_talk_run:
 	call text_step_04
 	ret nz
 	call text_box_close
 	ld (ix+actor.move),003h
-	jp st_next
-; ACFDh. tick_52 runs. pos_y at or above 70h calls dpos_1b with A of 3 and increments the state.
-x_70:
-	call tick_52
+	jp running_man_next
+; ACFDh. State 4. Runs to Y 70h, then right.
+running_man_on:
+	call running_man_steps
 	ld a,(ix+actor.pos_y)
 	cp 070h
 	ret c
 	ld a,003h
-	call dpos_1b
-	jr st_next
-; AD0Dh. tick_52 runs, then hit_y compares cell1 with 8 and pos_x with 64h. B is 0.
-cell_8:
-	call tick_52
+	call running_man_go
+	jr running_man_next
+; AD0Dh. State 5. Runs to the screens at cell1 8, then up.
+running_man_to_col_8:
+	call running_man_steps
 	ld l,008h
 	ld e,064h
 	ld b,000h
-	jp hit_y
-; AD19h. tick_52 runs. cell0 is compared with 3 and pos_y with 64h. B is 2. A hit increments the state.
-cell_3:
-	call tick_52
+	jp running_man_at_x
+; AD19h. State 6. Runs to the screens at cell0 3, then left.
+running_man_to_row_3:
+	call running_man_steps
 	ld l,003h
 	ld e,064h
 	ld b,002h
 	ld h,(ix+actor.cell0)
 	ld d,(ix+actor.pos_y)
-	call near_e
+	call running_man_at
 	ret nc
-	jp st_next
-; AD2Fh. A timer of 0 takes the e220 path. Otherwise text_box_open runs with DE of 0450h. text_step_04 returning Z calls text_box_close and sfx_gas, then text_box_open with DE of 0550h, and the state increments.
-blit_450:
+	jp running_man_next
+; AD2Fh. State 9. Tells Snake of the gas, which hisses.
+running_man_talk_2:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,e220_4
+	jr z,running_man_talk_2_run
 	dec (ix+actor.timer)
 	ret nz
 	ld de,00450h
 	jp text_box_open
-e220_4:
+running_man_talk_2_run:
 	call text_step_04
 	ret nz
 	call text_box_close
 	call sfx_gas
 	ld de,00550h
 ; AD4Ch. text_box_open runs and the state increments.
-blit_55:
+running_man_say:
 	call text_box_open
-	jp st_next
-; AD52h. text_step_04 returning Z calls text_box_close and the kind lookup. gas_alert_only is cleared. gas_room_on, running_man_gas, and gauge_on are set. gas_wait becomes 10h. draw_gas_meter_04 runs and the state increments.
-room_10:
+	jp running_man_next
+; AD52h. State 0Ah. The gas is on in his rooms, with its meter, and the song of the
+; fight starts.
+running_man_gas_start:
 	call text_step_04
 	ret nz
 	call text_box_close
@@ -6858,44 +6872,47 @@ room_10:
 	ld a,010h
 	ld (gas_wait),a
 	call draw_gas_meter_04
-	jr st_next
-; AD74h. field_16 becomes 1, dpos_1b runs with A of 3, expand_actor runs, and the state increments.
-exp_16:
-	ld (ix+actor.field_16),001h
+	jr running_man_next
+; AD74h. State 0Bh. He can be hit from now on.
+running_man_fight:
+	ld (ix+boss.can_hit),001h
 	ld a,003h
-	call dpos_1b
+	call running_man_go
 	call expand_actor
 ; AD80h. The state increments.
-st_next:
+running_man_next:
 	inc (ix+actor.state)
 	ret
-; AD84h. which_b runs. B of 0 sets use_map_copy, calls arm_b125, and clears use_map_copy. Any other B stores a word from b_inc in field_19 and field_1a, sets the state to 0Dh, and jumps to axis_d.
-cell_b:
-	call which_b
+; AD84h. State 0Ch. Walks about on a screen of his own. When Snake is on a screen in
+; line with his, he runs for the way out.
+running_man_roam:
+	call running_man_in_line
 	ld a,b
 	and a
-	jr nz,b_nz
+	jr nz,running_man_flee
 	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
-	call arm_b125
+	call running_man_roam_step
 	pop hl
 	ld (hl),000h
 	ret
-b_nz:
+; Way out B. State 0Dh runs there.
+running_man_flee:
 	ld a,b
 	ld hl,b_inc
 	call lookup_word
-	ld (ix+actor.field_19),l
-	ld (ix+actor.field_1a),h
+	ld (ix+running_man.goal_y),l
+	ld (ix+running_man.goal_x),h
 	ld (ix+actor.state),00dh
-	jp axis_d
-; ADACh. tick_52 runs, then the jump is to B125h.
-arm_b125:
-	call tick_52
-	jp k5_box
-; ADB2h. A cell1 match sets B to 3 when the cell is 8 and to 4 otherwise. A cell0 match sets B to 1 when the cell is 2 and to 2 otherwise. No match leaves B at 0.
-which_b:
+	jp running_man_toward_goal
+; ADACh. running_man_steps runs, then the jump is to B125h.
+running_man_roam_step:
+	call running_man_steps
+	jp boss_roam
+; ADB2h. B is 0 when he and Snake share neither row nor column of screens. Otherwise it
+; is the way out that leaves it: 1 up, 2 down, 3 left, 4 right.
+running_man_in_line:
 	ld b,000h
 	ld a,(cell1)
 	cp (ix+actor.cell1)
@@ -6915,56 +6932,57 @@ c0_hit:
 b_inc:
 	inc b
 	ret
-b_w:
+running_man_ways_out:
 	defw 06e00h, 06ec0h, 0006eh, 0c06eh
-; ADD9h. edge_de returning carry clear increments the state. Otherwise tick_52 runs. field_1b below 2, or off_map returning carry, tests pos_y against 6Eh. field_1b of 2 or more tests pos_x against 3Ch when cell0 is 7 and against 6Ch otherwise. A difference below 8 jumps to axis_d.
-edge_nc:
-	call edge_de
-	jp nc,st_next
-	call tick_52
-	ld a,(ix+actor.field_1b)
-	call off_map
-	jr c,y_1b
-	ld a,(ix+actor.field_1b)
+; ADD9h. State 0Dh. Runs until he has left the screen. In the middle of a wall, or at
+; one, he turns to the way out again.
+running_man_run_out:
+	call running_man_cross
+	jp nc,running_man_next
+	call running_man_steps
+	ld a,(ix+running_man.way)
+	call running_man_wall_ahead
+	jr c,running_man_blocked
+	ld a,(ix+running_man.way)
 	cp 002h
-	jr c,x_6e
+	jr c,running_man_row_mid
 	ld a,(ix+actor.cell0)
 	cp 007h
 	ld b,03ch
-	jr z,y_sub
+	jr z,running_man_col_mid
 	ld b,06ch
-y_sub:
+running_man_col_mid:
 	ld a,(ix+actor.pos_x)
 	sub b
 	cp 008h
 	ret nc
-	jp axis_d
-x_6e:
+	jp running_man_toward_goal
+running_man_row_mid:
 	ld a,(ix+actor.pos_y)
 	sub 06eh
 	cp 008h
 	ret nc
-	jp axis_d
-y_1b:
-	ld a,(ix+actor.field_1b)
+	jp running_man_toward_goal
+running_man_blocked:
+	ld a,(ix+running_man.way)
 	cp 002h
-	jr c,x_1b
+	jr c,running_man_blocked_x
 	ld a,(ix+actor.pos_y)
-	sub (ix+actor.field_19)
+	sub (ix+running_man.goal_y)
 	ld a,000h
-	jp nc,dpos_1b
+	jp nc,running_man_go
 	inc a
-	jp dpos_1b
-x_1b:
+	jp running_man_go
+running_man_blocked_x:
 	ld a,(ix+actor.pos_x)
-	sub (ix+actor.field_1a)
+	sub (ix+running_man.goal_x)
 	ld a,002h
-	jp nc,dpos_1b
+	jp nc,running_man_go
 	inc a
-	jp dpos_1b
-; AE36h. use_map_copy is set. The word for field_1b is added to pos_y and pos_x, and map_blocked tests that cell. use_map_copy is cleared.
-off_map:
-	ld de,off_w
+	jp running_man_go
+; AE36h. Carry when there is a wall ahead of him.
+running_man_wall_ahead:
+	ld de,running_man_ahead
 	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
@@ -6980,19 +6998,20 @@ off_map:
 	pop hl
 	ld (hl),000h
 	ret
-off_w:
+running_man_ahead:
 	defw 00f0h, 0008h, 0f500h, 0c00h
-; AE5Ch. pos_y outside 20h..C0h or pos_x outside 08h..B8h is nudged and returns carry clear. Inside both windows returns carry. Carry clear also calls expand_actor.
-edge_de:
+; AE5Ch. Goes to the next screen at an edge. Carry when he is still on his own.
+running_man_cross:
 	ld de,020c1h
 	ld hl,008b9h
-	call nudge_xy
+	call boss_cross
 	ret c
 	call expand_actor
 	or a
 	ret
-; AE6Bh. pos_y below D increments cell0 and stores E-1. pos_y at or above E decrements cell0 and stores D. pos_x below H decrements cell1 and stores L-1. pos_x at or above L increments cell1 and stores H. A position inside both windows returns carry.
-nudge_xy:
+; AE6Bh. The same with the edges in DE (top, bottom) and HL (left, right). cell0 grows
+; upward.
+boss_cross:
 	ld a,(ix+actor.pos_y)
 	cp d
 	jr c,x_lo
@@ -7005,35 +7024,35 @@ nudge_xy:
 	ret c
 	inc (ix+actor.cell1)
 	ld (ix+actor.pos_x),h
-	jr nudged
+	jr boss_crossed
 x_lo:
 	inc (ix+actor.cell0)
 	dec e
 	ld (ix+actor.pos_y),e
-	jr nudged
+	jr boss_crossed
 x_hi2:
 	dec (ix+actor.cell0)
 	ld (ix+actor.pos_y),d
-	jr nudged
+	jr boss_crossed
 y_lo2:
 	dec (ix+actor.cell1)
 	dec l
 	ld (ix+actor.pos_x),l
-nudged:
+boss_crossed:
 	or a
 	ret
-; AE9Eh. The larger gap, from pos_y to field_19 or from pos_x to field_1a, selects the axis. The side that was below the field becomes A of 0..3, and dpos_1b runs.
-axis_d:
+; AE9Eh. Turns to the goal, first along the longer way.
+running_man_toward_goal:
 	ld de,00000h
 	ld a,(ix+actor.pos_y)
-	sub (ix+actor.field_19)
+	sub (ix+running_man.goal_y)
 	jr nc,dx_ok
 	inc d
 	neg
 dx_ok:
 	ld b,a
 	ld a,(ix+actor.pos_x)
-	sub (ix+actor.field_1a)
+	sub (ix+running_man.goal_x)
 	jr nc,dy_ok
 	inc e
 	neg
@@ -7043,23 +7062,23 @@ dy_ok:
 	ld a,d
 	and a
 	ld a,000h
-	jr z,dpos_1b
+	jr z,running_man_go
 	inc a
-	jr dpos_1b
+	jr running_man_go
 use_y:
 	ld a,e
 	and a
 	ld a,002h
-	jr z,dpos_1b
+	jr z,running_man_go
 	inc a
-; AECBh. field_1b becomes A and the frame becomes A*2. The word for A is stored in the two dpos words, with zero fractions. Move becomes 3.
-dpos_1b:
-	ld (ix+actor.field_1b),a
+; AECBh. Runs way A.
+running_man_go:
+	ld (ix+running_man.way),a
 	ld b,a
 	add a,a
 	ld (ix+actor.frame),a
 	ld a,b
-	ld hl,dpos_w
+	ld hl,running_man_speeds
 	call lookup_word
 	xor a
 	ld (ix+actor.dpos0),l
@@ -7068,26 +7087,27 @@ dpos_1b:
 	ld (ix+actor.dpos_x_frac),a
 	ld (ix+actor.move),003h
 	ret
-dpos_w:
+running_man_speeds:
 	defw 00fah, 0006h, 0fa00h, 0600h
-; AEF4h. tick_52 and which_b run. B nonzero jumps to the word path in cell_b. Otherwise field_1b selects a compare of the actor position with 70h. Carry clear returns. Carry clears busy and sets the state to 0Ch.
-aim_nc:
-	call tick_52
-	call which_b
+; AEF4h. State 0Eh. On the next screen he runs on to the middle, then roams again. If
+; Snake is in line again he flees at once.
+running_man_run_in:
+	call running_man_steps
+	call running_man_in_line
 	ld a,b
 	and a
-	jp nz,b_nz
+	jp nz,running_man_flee
 	ld d,(ix+actor.pos_y)
 	ld e,(ix+actor.pos_x)
-	ld a,(ix+actor.field_1b)
-	ld hl,cmp_w
+	ld a,(ix+running_man.way)
+	ld hl,running_man_past_mid
 	call dispatch_hl
 	ret nc
 	xor a
 	ld (busy),a
 	ld (ix+actor.state),00ch
 	ret
-cmp_w:
+running_man_past_mid:
 	defw d_lo, d_hi, e_lo, e_hi
 ; AF20h. Carry when D is below 70h.
 d_lo:
@@ -7111,8 +7131,9 @@ e_hi:
 	cp 070h
 	ccf
 	ret
-; AF32h. The frame becomes 8 and move is cleared. gas_room_on is cleared. gas_gauge_due and running_man_door_gone are set. running_man_gas becomes 2. clear_pages_04 and stub_93 run. pos_y becomes 80h and pos_x becomes 60h, and the state increments.
-fr_08:
+; AF32h. State 0Fh, beaten. The gas is turned off, the door of his room is gone, and he
+; lies on the ground.
+running_man_fall:
 	ld (ix+actor.frame),008h
 	xor a
 	ld (ix+actor.move),a
@@ -7126,9 +7147,9 @@ fr_08:
 	call stub_93
 	ld (ix+actor.pos_y),080h
 	ld (ix+actor.pos_x),060h
-	jp st_next
-; AF59h. actor_cell returning NZ returns. pos_x within 20h, and pos_y within 50h of the player pos_y plus 28h, sets busy, compares stub_9c, and jumps to blit_55 with DE of 0610h.
-near_ply:
+	jp running_man_next
+; AF59h. State 10h. When Snake comes close, his last words.
+running_man_last_talk:
 	call actor_cell
 	ret nz
 	ld a,(pos_x)
@@ -7148,16 +7169,16 @@ dy_abs:
 	ld hl,stub_9c
 	call cmp_stub
 	ld de,00610h
-	jp blit_55
-; AF86h. text_step_04 returning Z calls text_box_close and increments the state.
-e220_ad:
+	jp running_man_say
+; AF86h. State 11h. The rest of that text.
+running_man_last_talk_run:
 	call text_step_04
 	ret nz
 	call text_box_close
-	jp st_next
+	jp running_man_next
 ; AF90h. The scene is over. The door of screen 2, kind 2, is put back, which
 ; running_man_door_gone had kept away. The state becomes 20h.
-st_20b:
+running_man_over:
 	ld (ix+actor.state),020h
 	xor a
 	ld (running_man_door_gone),a
@@ -7167,7 +7188,9 @@ st_20b:
 	ld a,002h
 	ld (doors),a
 	ret
-; AFA4h. car_phase set jumps to alert_theme_clear. The byte at night_sight_on of 2 decrements and calls side_h. Another nonzero value stores 2 when edge_id is set. field_18 nonzero skips the dispatch. field_1f counts down and sets field_16 at 0. The state dispatches, then move_ld. State 3 through 6 calls alert_theme_arm. A state below 9 with field_18 of 0 jumps to 8728h. Otherwise field_18 counts down, fr_1d runs, a zero calls rel_fr, and the jump is to spr_kind.
+; AFA4h. Night Sight, on the four screens of prison B1 with cell0 1 and 2. He is not
+; drawn and does not show on the radar, only his shots and his steps give him away.
+; After a hit he is seen while he stands still, for 6 frames.
 night_sight_run:
 	ld a,(car_phase)
 	and a
@@ -7175,61 +7198,61 @@ night_sight_run:
 	ld hl,night_sight_on
 	ld a,(hl)
 	and a
-	jp z,f1f_go
+	jp z,night_sight_guard
 	cp 002h
-	jr nz,d8_2
+	jr nz,night_sight_door
 	dec (hl)
-	call side_h
-	jr f18_go
-d8_2:
+	call night_sight_find
+	jr night_sight_go
+night_sight_door:
 	ld a,(edge_id)
 	and a
-	jr z,f18_go
+	jr z,night_sight_go
 	ld (hl),002h
-f18_go:
-	ld a,(ix+actor.field_18)
+night_sight_go:
+	ld a,(ix+night_sight.flinch)
 	and a
-	jr nz,f18_on
-f1f_go:
-	ld a,(ix+actor.field_1f)
+	jr nz,night_sight_draw
+night_sight_guard:
+	ld a,(ix+night_sight.guard_wait)
 	and a
-	jr z,st_disp
-	dec (ix+actor.field_1f)
-	jr nz,st_disp
-	ld (ix+actor.field_16),001h
-st_disp:
+	jr z,night_sight_state
+	dec (ix+night_sight.guard_wait)
+	jr nz,night_sight_state
+	ld (ix+boss.can_hit),001h
+night_sight_state:
 	ld a,(ix+actor.state)
-	ld hl,st_b32
+	ld hl,night_sight_states
 	call dispatch_hl
 	call move_ld
-f18_on:
+night_sight_draw:
 	ld a,(ix+actor.state)
 	sub 003h
 	cp 004h
 	call c,alert_theme_arm
 	ld a,(ix+actor.state)
 	cp 009h
-	jp nc,fill_dc28
-	ld a,(ix+actor.field_18)
+	jp nc,boss_sprites_hide
+	ld a,(ix+night_sight.flinch)
 	and a
-	jp z,fill_dc28
-	call fr_1d
-	dec (ix+actor.field_18)
-	call z,rel_fr
-	jp spr_kind
-; B00Bh. field_1f becomes 8 and field_16 becomes 0. Move is copied from field_15 and the frame from field_1d.
-rel_fr:
-	ld (ix+actor.field_1f),008h
-	ld (ix+actor.field_16),000h
-	ld a,(ix+actor.field_15)
+	jp z,boss_sprites_hide
+	call night_sight_flinching
+	dec (ix+night_sight.flinch)
+	call z,night_sight_flinch_end
+	jp boss_sprites
+; B00Bh. He goes on as before the hit. Nothing hits him for 8 more frames.
+night_sight_flinch_end:
+	ld (ix+night_sight.guard_wait),008h
+	ld (ix+boss.can_hit),000h
+	ld a,(ix+night_sight.kept_move)
 	ld (ix+actor.move),a
-	ld a,(ix+actor.field_1d)
+	ld a,(ix+night_sight.kept_frame)
 	ld (ix+actor.frame),a
 	ret
-; B020h. The frame is field_1d, plus 1 when field_18 is 2, 3, or 4.
-fr_1d:
-	ld b,(ix+actor.field_1d)
-	ld a,(ix+actor.field_18)
+; B020h. The picture of a hit, frames 4 to 2.
+night_sight_flinching:
+	ld b,(ix+night_sight.kept_frame)
+	ld a,(ix+night_sight.flinch)
 	sub 002h
 	cp 003h
 	jr nc,st_1d
@@ -7238,10 +7261,10 @@ st_1d:
 	ld a,b
 	ld (ix+actor.frame),a
 	ret
-st_b32:
-	defw tmr_30, tmr_20c, script_call_over, arm_16, cell_wait, cell_fr, ply_wait
-; B040h. The timer becomes 30h and busy becomes 1. story_night_sight_met is set and stub_ptr is cleared. corner_mark_start_04 runs with A of 0, and the state increments.
-tmr_30:
+night_sight_states:
+	defw night_sight_meet, night_sight_mark, night_sight_fight, night_sight_look, night_sight_roam, night_sight_follow, night_sight_shoot
+; B040h. State 0. The radio mark appears.
+night_sight_meet:
 	ld (ix+actor.timer),030h
 	ld a,001h
 	ld (busy),a
@@ -7251,9 +7274,9 @@ tmr_30:
 	ld (stub_ptr),hl
 	xor a
 	call corner_mark_start_04
-	jp st_b0
-; B05Bh. The timer counts down. At or above 20h it returns. Below that, corner_mark_tick_04 runs. A timer of 0 calls corner_mark_stop_04 and stub_81, sets night_sight_on and script_call, calls seq_pick, and increments the state.
-tmr_20c:
+	jp night_sight_next
+; B05Bh. State 1. The mark blinks, then the call starts.
+night_sight_mark:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	cp 020h
@@ -7268,58 +7291,60 @@ tmr_20c:
 	ld (night_sight_on),a
 	ld (script_call),a
 	call seq_pick
-	jp st_b0
-; B080h. script_call and busy are cleared, the kind lookup runs, and the state increments.
-script_call_over:
+	jp night_sight_next
+; B080h. State 2. After the call, the song of the fight.
+night_sight_fight:
 	xor a
 	ld (script_call),a
 	ld (busy),a
 	call boss_fight_theme
-	jp st_b0
-; B08Dh. field_1e is reloaded. field_1f of 0 sets field_16. wait becomes 10h and side_h runs. field_1b of 0 sets the frame from the low 3 bits of rand_byte, runs fr_3 and wait_r, and increments the state. Otherwise 5955h runs and the state becomes 5.
-arm_16:
-	call rnd_1e
-	ld a,(ix+actor.field_1f)
+	jp night_sight_next
+; B08Dh. State 3. Looks where Snake is. On his screen he walks about, state 4. Otherwise
+; he goes after him, state 5.
+night_sight_look:
+	call night_sight_steps_new
+	ld a,(ix+night_sight.guard_wait)
 	and a
 	jr nz,f16_nz
-	ld (ix+actor.field_16),001h
+	ld (ix+boss.can_hit),001h
 f16_nz:
 	ld (ix+actor.wait),010h
-	call side_h
-	ld a,(ix+actor.field_1b)
+	call night_sight_find
+	ld a,(ix+night_sight.side)
 	and a
-	jr nz,fr_05
+	jr nz,night_sight_leave
 	call rand_byte
 	and 007h
 	ld (ix+actor.frame),a
-	call fr_3
-	call wait_r
+	call boss_walk_frame
+	call night_sight_wait_new
 ; B0B5h. The state increments.
-st_b0:
+night_sight_next:
 	inc (ix+actor.state)
 	ret
-; B0B9h. expand_pager runs. The frame becomes (field_1b-1)*2, the state becomes 5, and fr_3 runs.
-fr_05:
+; B0B9h. Toward the side Snake is on.
+night_sight_leave:
 	call expand_pager
-fr_05_loop:
-	ld a,(ix+actor.field_1b)
+night_sight_leave_go:
+	ld a,(ix+night_sight.side)
 	dec a
 	add a,a
 	ld (ix+actor.frame),a
 	ld (ix+actor.state),005h
-	jp fr_3
-; B0CBh. field_1e becomes 30h plus the low 6 bits of 4256h.
-rnd_1e:
+	jp boss_walk_frame
+; B0CBh. How long until the next pause of his footsteps.
+night_sight_steps_new:
 	call rand_byte
 	and 03fh
 	add a,030h
-	ld (ix+actor.field_1e),a
+	ld (ix+night_sight.step_wait),a
 	ret
-; B0D6h. field_1e counts down, and 0 reloads it. At or above 18h, every fourth tick jumps to the word for (cell0-1)*2+(cell1-7).
-cell_jp:
-	dec (ix+actor.field_1e)
-	jr z,rnd_1e
-	ld a,(ix+actor.field_1e)
+; B0D6h. His footsteps, every fourth frame. Each of the four screens has its own song
+; for them.
+night_sight_steps:
+	dec (ix+night_sight.step_wait)
+	jr z,night_sight_steps_new
+	ld a,(ix+night_sight.step_wait)
 	cp 018h
 	ret c
 	ld a,(tick)
@@ -7332,58 +7357,60 @@ cell_jp:
 	ld a,(ix+actor.cell1)
 	sub 007h
 	add a,b
-	ld hl,jp_w
+	ld hl,night_sight_step_songs
 	call lookup_word
 	jp (hl)
-jp_w:
+night_sight_step_songs:
 	defw stub_3c, stub_3e, stub_63, stub_3d
-; B102h. cell_jp runs. field_1b set jumps to the frame update. Otherwise k5_box runs and wait counts down. actor_cell returning NZ sets state 3. A hit clears move, sets wait to 18h, and sets state 6.
-cell_wait:
-	call cell_jp
-	ld a,(ix+actor.field_1b)
+; B102h. State 4. Walks about on Snake's screen. At the end of the wait he stands and
+; shoots.
+night_sight_roam:
+	call night_sight_steps
+	ld a,(ix+night_sight.side)
 	and a
-	jr nz,fr_05_loop
-	call k5_box
+	jr nz,night_sight_leave_go
+	call boss_roam
 	dec (ix+actor.wait)
 	ret nz
 	call actor_cell
-	jp nz,st_3
+	jp nz,night_sight_shoot_end
 	ld (ix+actor.move),000h
 	ld (ix+actor.wait),018h
 	ld (ix+actor.state),006h
 	ret
-; B125h. box_tick runs. boss_night_sight clears frame bit 0. Outside 18h..B7h by 08h..B7h, both dpos words are negated and the timer becomes 10h. A probe hit jumps to fr_hi. A timer of 0 jumps to fr_pick.
-k5_box:
-	call box_tick
+; B125h. Walks about at random, within the screen.
+boss_roam:
+	call boss_roam_step
 	ld a,(ix+actor.kind)
 	cp boss_night_sight
-	jr nz,k5_fr
+	jr nz,boss_roam_edge
 	ld a,(ix+actor.frame)
 	and 0feh
 	ld (ix+actor.frame),a
-k5_fr:
+boss_roam_edge:
 	ld a,(ix+actor.pos_y)
 	sub 018h
 	cp 0a0h
-	jr nc,out_win
+	jr nc,boss_roam_edge_back
 	ld a,(ix+actor.pos_x)
 	sub 008h
 	cp 0b0h
-	jr nc,out_win
+	jr nc,boss_roam_edge_back
 	call probe_4
 	ld a,c
 	and a
-	jp nz,fr_hi
+	jp nz,boss_turn_any
 	ld a,(ix+actor.timer)
 	and a
 	ret nz
-	jp fr_pick
-out_win:
+	jp boss_turn
+boss_roam_edge_back:
 	call neg_both
 	ld (ix+actor.timer),010h
 	ret
-; B161h. field_1b is 0 when both cells match. Otherwise it is 1 plus the lowest set side bit: bit 0 cell0 is not to the left, bit 1 it is, bit 2 cell1 is above, bit 3 it is not.
-side_h:
+; B161h. side is where Snake's screen is from his. Up or down comes before left or
+; right.
+night_sight_find:
 	ld h,000h
 	ld c,(ix+actor.cell0)
 	ld b,(ix+actor.cell1)
@@ -7403,15 +7430,15 @@ x_side:
 	ld a,h
 	and a
 	ld bc,00300h
-	jr z,st_1b
+	jr z,night_sight_find_put
 	inc c
 sh_lp:
 	rra
-	jr c,st_1b
+	jr c,night_sight_find_put
 	inc c
 	djnz sh_lp
-st_1b:
-	ld (ix+actor.field_1b),c
+night_sight_find_put:
+	ld (ix+night_sight.side),c
 	ret
 ; B193h. Bit 3 of H is set.
 h_3:
@@ -7429,23 +7456,24 @@ h_1:
 h_2:
 	set 2,h
 	ret
-; B19Fh. cell_jp runs. field_1b of 0 sets state 3. Otherwise a position inside the window picks a frame from the cell and field_1b, and a probe hit does the same. Outside the window the cell and the position are nudged and the timer becomes 20h.
-cell_fr:
-	call cell_jp
-	ld a,(ix+actor.field_1b)
+; B19Fh. State 5. Walks to Snake's screen. In the middle of the way through he turns to
+; the side he can go on.
+night_sight_follow:
+	call night_sight_steps
+	ld a,(ix+night_sight.side)
 	and a
-	jp z,st_3
+	jp z,night_sight_shoot_end
 	ld a,(ix+actor.pos_y)
 	sub 018h
 	cp 0a7h
-	jp nc,x_edge
+	jp nc,night_sight_cross_y
 	ld a,(ix+actor.pos_x)
 	sub 008h
 	cp 0b0h
-	jp nc,y_edge
+	jp nc,night_sight_cross_x
 	ld a,(ix+actor.dpos0)
 	and a
-	ld a,(ix+actor.field_1b)
+	ld a,(ix+night_sight.side)
 	jr z,y_fr
 	cp 003h
 	jr c,probe_m
@@ -7466,7 +7494,7 @@ x_48:
 	ld a,004h
 fr_46c:
 	ld (ix+actor.frame),a
-	jp fr_3
+	jp boss_walk_frame
 y_fr:
 	cp 003h
 	jr nc,probe_m
@@ -7487,7 +7515,7 @@ y_8c:
 	xor a
 fr_2z:
 	ld (ix+actor.frame),a
-	jp fr_3
+	jp boss_walk_frame
 probe_m:
 	ld hl,use_map_copy
 	ld (hl),001h
@@ -7519,8 +7547,8 @@ fr_e:
 	dec a
 	add a,a
 	ld (ix+actor.frame),a
-	jp fr_3
-x_edge:
+	jp boss_walk_frame
+night_sight_cross_y:
 	ld a,(ix+actor.dpos0)
 	rla
 	jr c,x_bf
@@ -7532,8 +7560,8 @@ x_bf:
 	ld a,0bfh
 st_x:
 	ld (ix+actor.pos_y),a
-	jr tmr_55
-y_edge:
+	jr night_sight_crossed
+night_sight_cross_x:
 	ld a,(ix+actor.dpos1)
 	rla
 	jr c,y_b6
@@ -7545,60 +7573,60 @@ y_b6:
 	ld a,0b6h
 st_y:
 	ld (ix+actor.pos_x),a
-tmr_55:
+night_sight_crossed:
 	ld (ix+actor.timer),020h
 	call expand_pager
-	jp side_h
-; B27Dh. field_18 set returns. actor_cell returning NZ, or wait hitting 0, sets state 3. Every fourth count jumps to 9B40h.
-ply_wait:
-	ld a,(ix+actor.field_18)
+	jp night_sight_find
+; B27Dh. State 6. Shoots every fourth frame, for 18h frames.
+night_sight_shoot:
+	ld a,(ix+night_sight.flinch)
 	and a
 	ret nz
 	call actor_cell
-	jr nz,st_3
+	jr nz,night_sight_shoot_end
 	ld a,(ix+actor.wait)
 	dec (ix+actor.wait)
-	jr z,st_3
+	jr z,night_sight_shoot_end
 	and 003h
 	ret nz
 	jp b6_k
-; B295h. The state becomes 3 and move becomes 3. wait_r then loads wait.
-st_3:
+; B295h. Goes on walking.
+night_sight_shoot_end:
 	ld (ix+actor.state),003h
 	ld (ix+actor.move),003h
-; B29Dh. wait becomes 10h plus the low 5 bits of 4256h.
-wait_r:
+; B29Dh. How long until he shoots.
+night_sight_wait_new:
 	call rand_byte
 	and 01fh
 	add a,010h
 	ld (ix+actor.wait),a
 	ret
-; B2A8h. field_18 and field_19 copy the player position.
-save_ph:
+; B2A8h. He aims at where Snake is now.
+predator_take_aim:
 	call pos_pair
-	ld (ix+actor.field_18),l
-	ld (ix+actor.field_19),h
+	ld (ix+predator.aim_y),l
+	ld (ix+predator.aim_x),h
 	ret
-; B2B2h. in_44 returning carry clear jumps to alert_theme_clear. Otherwise bgm_boss_talk is stored, the state dispatches, move_ld runs, and alert_theme_arm runs.
+; B2B2h. Predator. Only on his four screens.
 predator_run:
-	call in_44
+	call predator_area
 	jp nc,alert_theme_clear
 	ld hl,bgm_boss_talk
 	call boss_intro_once
 	ld a,(ix+actor.state)
-	ld hl,jt_b2
+	ld hl,predator_states
 	call dispatch_hl
 	call move_ld
 	jp alert_theme_arm
-; B2CDh. fill_dc28 runs. field_14 of 0 jumps to 873Ch.
+; B2CDh. Not drawn while he is unseen.
 predator_draw:
-	call fill_dc28
-	ld a,(ix+actor.field_14)
+	call boss_sprites_hide
+	ld a,(ix+predator.unseen)
 	and a
-	jp z,spr_kind_draw
+	jp z,boss_sprites_draw
 	ret
-; B2D8h. Carry clear when cell0 or cell1 is outside 4..5.
-in_44:
+; B2D8h. Carry when Snake is on his four screens, cell0 and cell1 4 and 5.
+predator_area:
 	ld a,(cell0)
 	sub 004h
 	cp 002h
@@ -7607,10 +7635,10 @@ in_44:
 	sub 004h
 	cp 002h
 	ret
-jt_b2:
-	defw busy_8, x_step, e220_0, mv_1b, roam_b, cell_tmr, cell_tmr2, fr_back
-; B2F8h. busy becomes 1 and the frame becomes 8. story_predator_met is set, move becomes 1, dpos0 becomes 2, alert_theme_set runs, and the state increments.
-busy_8:
+predator_states:
+	defw predator_meet, predator_come_in, predator_talk, predator_fight, predator_roam, predator_shoot, predator_shoot_on, predator_pose_end
+; B2F8h. State 0. He comes, unseen, from another screen.
+predator_meet:
 	ld a,001h
 	ld (busy),a
 	ld (ix+actor.frame),008h
@@ -7620,40 +7648,40 @@ busy_8:
 	ld (ix+actor.dpos0),002h
 	call alert_theme_set
 ; B310h. The state increments.
-st_b3:
+predator_next:
 	inc (ix+actor.state)
 	ret
-; B314h. cell_3t and nudge_10 run. cell0 must match. pos_y at or above 18h clears field_14, and pos_y at or above 30h clears move, sets the frame to 1, blits DE of 0C50h, and increments the state.
-x_step:
-	call cell_3t
-	call nudge_10
+; B314h. State 1. On Snake's screen he is seen from Y 18h on, stops at Y 30h and speaks.
+predator_come_in:
+	call predator_steps
+	call predator_cross
 	ld a,(cell0)
 	cp (ix+actor.cell0)
 	ret nz
 	ld a,(ix+actor.pos_y)
 	cp 018h
-	call nc,clr_14
+	call nc,predator_seen
 	cp 030h
 	ret c
 	ld (ix+actor.move),000h
 	ld (ix+actor.frame),001h
 	ld de,00c50h
 	call text_box_open
-	jr st_b3
-; B33Ch. field_14 is cleared.
-clr_14:
-	ld (ix+actor.field_14),000h
+	jr predator_next
+; B33Ch. He can be seen.
+predator_seen:
+	ld (ix+predator.unseen),000h
 	ret
-; B341h. pos_y outside 10h..C0h or pos_x outside 0Ch..B4h is nudged. Inside both windows returns carry. Carry clear jumps to 5955h.
-nudge_10:
+; B341h. Goes to the next screen at an edge.
+predator_cross:
 	ld de,010c1h
 	ld hl,00cb5h
-nudge_go:
-	call nudge_xy
+boss_cross_draw:
+	call boss_cross
 	ret c
 	jp expand_pager
-; B34Eh. The byte after text_open set returns. Otherwise busy is cleared, text_box_close runs, and the state increments.
-e220_0:
+; B34Eh. State 2. The rest of that text.
+predator_talk:
 	call text_step_04
 	ld a,(text_open)
 	and a
@@ -7661,35 +7689,36 @@ e220_0:
 	xor a
 	ld (busy),a
 	call text_box_close
-	jr st_b3
-; B35Fh. field_16 becomes 1. kind_b runs, move becomes 1, the state increments, expand_pager runs, and the kind lookup runs.
-mv_1b:
+	jr predator_next
+; B35Fh. State 3. The fight starts.
+predator_fight:
 	ld a,001h
-	ld (ix+actor.field_16),a
-	call kind_b
+	ld (ix+boss.can_hit),a
+	call boss_walk_dir
 	ld (ix+actor.move),001h
-	call st_b3
+	call predator_next
 	call expand_pager
 	call boss_fight_theme
-; B374h. The timer becomes the low 4 bits of rand_byte plus 4 when the kind is 0Ah, and plus 10h otherwise.
-tmr_k:
+; B374h. How long he walks one way. Big Boss turns sooner.
+boss_walk_time:
 	ld a,(ix+actor.kind)
 	cp 00ah
 	ld b,010h
-	jr nz,tmr_add
+	jr nz,boss_walk_time_put
 	ld b,004h
-tmr_add:
+boss_walk_time_put:
 	call rand_byte
 	and 00fh
 	add a,b
 	ld (ix+actor.timer),a
 	ret
-; B389h. near_60 returning carry clears move, sets the timer to 20h, and increments the state. Otherwise the actor walks until a probe hit or the timer expires, then reloads the timer and may arm field_1e.
-roam_b:
-	call near_60
-	jp c,still_b
-	call cell_3t
-	call probe_on
+; B389h. State 4. Walks toward Snake. From time to time he turns invisible or comes
+; back. When Snake is close and stands, he stops and shoots.
+predator_roam:
+	call predator_near
+	jp c,predator_stop
+	call predator_steps
+	call boss_probe_map
 	ld a,(ix+actor.frame)
 	cp 002h
 	ld a,003h
@@ -7697,117 +7726,124 @@ roam_b:
 	ld a,00ch
 hit_c:
 	and c
-	jr nz,hit_tm
+	jr nz,predator_turn
 	dec (ix+actor.timer)
-	jr z,hit_tm
-	call tog_13
-	call nudge_10
+	jr z,predator_turn
+	call predator_bob
+	call predator_cross
 	dec (ix+actor.wait)
-	jr z,wait_10
+	jr z,predator_wait_new
 	ld a,(ix+actor.wait)
 	cp 010h
 	ret nz
-	ld a,(ix+actor.field_14)
+	ld a,(ix+predator.unseen)
 	and a
 	ret z
-arm_1:
-	call cell_68
+; Starts the pose he vanishes with.
+predator_vanish:
+	call predator_cloak_sound
 	ld a,001h
-st_7:
-	ld (ix+actor.field_1e),a
+; State 7. He stands for 4 frames, and nothing hits him.
+predator_pose:
+	ld (ix+predator.vanish),a
 	ld a,(ix+actor.frame)
-	ld (ix+actor.field_1d),a
+	ld (ix+predator.kept_frame),a
 	ld (ix+actor.frame),008h
 	ld (ix+actor.move),000h
 	ld (ix+actor.timer),004h
 	ld (ix+actor.state),007h
 	ret
-clr_14b:
+; Starts the pose he comes back with.
+predator_appear:
 	xor a
-	ld (ix+actor.field_14),a
-	jr st_7
-; B3E3h. actor_cell returning NZ returns. field_14 set returns. Every fourth tick jumps to 6A73h.
-cell_3t:
+	ld (ix+predator.unseen),a
+	jr predator_pose
+; B3E3h. On Snake's screen, song 1Eh every fourth frame while he is seen.
+predator_steps:
 	call actor_cell
 	ret nz
-	ld a,(ix+actor.field_14)
+	ld a,(ix+predator.unseen)
 	and a
 	ret nz
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp stub_1e
-wait_10:
+; A new wait until he changes.
+predator_wait_new:
 	call rand_byte
 	and 01fh
 	add a,010h
 	ld (ix+actor.wait),a
-f14_on:
-	ld a,(ix+actor.field_14)
+predator_toggle:
+	ld a,(ix+predator.unseen)
 	and a
-	jr z,arm_1
-	jr clr_14b
-hit_tm:
-	call tmr_k
+	jr z,predator_vanish
+	jr predator_appear
+; At a wall, or at the end of a walk. While Snake crouches he goes any way and vanishes.
+; Otherwise he goes toward Snake.
+predator_turn:
+	call boss_walk_time
 	ld a,(crouched)
 	and a
-	jr z,no_31
+	jr z,predator_hunt
 	call rand_byte
 	and 003h
 	ld b,a
-	call rot_c
-	call fr_c
-	jr arm_1
-no_31:
-	call dir_b
-	call fr_c
-	jr f14_on
-; B426h. The frame becomes C, and kind_b runs with that value.
-fr_c:
+	call boss_open_way
+	call predator_walk
+	jr predator_vanish
+predator_hunt:
+	call boss_toward_snake
+	call predator_walk
+	jr predator_toggle
+; B426h. Walks way C.
+predator_walk:
 	ld (ix+actor.frame),c
 	ld a,c
-	jp kind_b
-; B42Dh. field_13 is FFh when tick bit 2 is clear, and 0 otherwise.
-tog_13:
+	jp boss_walk_dir
+; B42Dh. Moves his picture up and down a pixel as he walks.
+predator_bob:
 	ld a,(tick)
 	and 004h
 	ld a,0ffh
-	jr z,fld_0
+	jr z,predator_bob_put
 	xor a
-fld_0:
-	ld (ix+actor.field_13),a
+predator_bob_put:
+	ld (ix+boss.draw_dy),a
 	ret
-; B43Bh. Move is cleared, the timer becomes 20h, and the state increments. field_14 set clears it and arms field_1e.
-still_b:
+; B43Bh. Stops to shoot, for 20h frames. If he was unseen he comes back first.
+predator_stop:
 	xor a
 	ld (ix+actor.move),a
 	ld (ix+actor.timer),020h
-	call st_b3
-	call fr_ang
-	ld a,(ix+actor.field_14)
+	call predator_next
+	call predator_face
+	ld a,(ix+predator.unseen)
 	and a
 	ret z
-	jr clr_14b
-; B450h. The byte from pair_dy, plus 10h and shifted, indexes eight frame bytes.
-fr_ang:
-	call pair_dy
+	jr predator_appear
+; B450h. The picture that looks at Snake, one of eight.
+predator_face:
+	call boss_snake_angle
 	add a,010h
 	rlca
 	rlca
 	rlca
 	and 007h
-	ld hl,fr8
+	ld hl,predator_face_frames
 	call lookup_byte
 	ld (ix+actor.frame),a
 	ret
-fr8:
+predator_face_frames:
 	defb 003h, 007h, 001h, 006h, 002h, 004h, 000h, 005h
-; B46Ch. field_1b set counts down and returns carry clear. Otherwise carry means the player is within 60h on both axes, actor_cell matched, and crouched is 0.
-near_60:
-	ld a,(ix+actor.field_1b)
+; B46Ch. Carry when Snake is on his screen, stands, and is within 60h of him. Not while
+; rest counts down.
+predator_near:
+	ld a,(ix+predator.rest)
 	and a
 	jr z,cell_nz
-	dec (ix+actor.field_1b)
+	dec (ix+predator.rest)
 	jr nc_ret
 cell_nz:
 	call actor_cell
@@ -7833,8 +7869,8 @@ dy_60:
 nc_ret:
 	or a
 	ret
-; B49Ch. use_map_copy is set, probe_4 runs, and use_map_copy is cleared.
-probe_on:
+; B49Ch. probe_4 on the map of the screen he is on, which need not be Snake's.
+boss_probe_map:
 	ld hl,use_map_copy
 	ld (hl),001h
 	push hl
@@ -7842,13 +7878,13 @@ probe_on:
 	pop hl
 	ld (hl),000h
 	ret
-; B4A9h. B is the cell0 side, then rot_c runs.
-dir_b:
-	call cell_dir
-; B4ACh. Probe bits are shifted by B. Carry reloads B from the low 2 bits of C, flipped by R bit 0, and shifts again.
-rot_c:
+; B4A9h. C is a way toward Snake that has no wall.
+boss_toward_snake:
+	call boss_snake_way
+; B4ACh. C is way B, or another when that one has a wall.
+boss_open_way:
 	push bc
-	call probe_on
+	call boss_probe_map
 	ld a,c
 	pop bc
 	ld c,b
@@ -7863,30 +7899,31 @@ sh_bit:
 	ld b,a
 	ld a,r
 	rra
-	jr c,rot_c
+	jr c,boss_open_way
 	rr b
 	ccf
 	rl b
-	jr rot_c
-; B4CAh. B is 0 or 1 from cell0 against the player cell. When the cells match, actor_cell1 returning Z uses band_b, and carry returns 2 or else 3.
-cell_dir:
+	jr boss_open_way
+; B4CAh. B is the way to Snake: 0 up, 1 down, 2 left, 3 right. It goes by screens first,
+; then by the angle.
+boss_snake_way:
 	ld a,(cell0)
 	cp (ix+actor.cell0)
-	jr z,cell_eq
+	jr z,boss_snake_way_col
 	ld b,001h
 	ret c
 	dec b
 	ret
-cell_eq:
+boss_snake_way_col:
 	call actor_cell1
-	jr z,band_b
+	jr z,boss_snake_quarter
 	ld b,002h
 	ret c
 	inc b
 	ret
-; B4E1h. B is 3 below 20h, 0 at or above E0h, 1 below 60h, 2 below A0h, and 0 otherwise, from the byte pair_dy returns.
-band_b:
-	call pair_dy
+; B4E1h. B is the way to Snake on the same screen, by the angle.
+boss_snake_quarter:
+	call boss_snake_angle
 	ld b,003h
 	cp 020h
 	ret c
@@ -7901,69 +7938,71 @@ band_b:
 	ld b,000h
 	ret
 ; B4F8h. D is pos_x and E is pos_y. The player position is loaded and the jump is to 79D1h.
-pair_dy:
+boss_snake_angle:
 	ld d,(ix+actor.pos_x)
 	ld e,(ix+actor.pos_y)
 	call pos_pair
 	jp c86c3
-; B504h. actor_cell returning NZ sets state 4. The timer counts down. near_60 returning carry reloads the timer to 20h and increments the state. Otherwise the frame is refreshed and every fourth tick jumps to 9B19h. The timer hitting 0 sets field_1b to 10h and state 4.
-cell_tmr:
+; B504h. State 5. Shoots at Snake every fourth frame, and turns after him. A hit makes
+; him go away for 10h steps.
+predator_shoot:
 	call actor_cell
-	jr nz,st_4b
+	jr nz,predator_hunt_again
 	dec (ix+actor.timer)
-	jr z,f1b_10
-	call near_60
+	jr z,predator_rest
+	call predator_near
 	jr nc,tmr_20g
-	ld a,(ix+actor.field_17)
+	ld a,(ix+boss.flash)
 	and a
-	jr nz,f1b_10
-	call fr_ang
-	call save_ph
-tick_4:
+	jr nz,predator_rest
+	call predator_face
+	call predator_take_aim
+predator_shot:
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp b8_ae
 tmr_20g:
 	ld (ix+actor.timer),020h
-	jp st_b3
-f1b_10:
-	ld (ix+actor.field_1b),010h
-	jr st_4b
-; B535h. actor_cell returning NZ sets state 4. The timer counts down through the fourth-tick jump, and 0 sets state 4.
-cell_tmr2:
+	jp predator_next
+predator_rest:
+	ld (ix+predator.rest),010h
+	jr predator_hunt_again
+; B535h. State 6. Snake got away or crouched. He shoots on at the last place for 20h
+; frames.
+predator_shoot_on:
 	call actor_cell
-	jr nz,st_4b
+	jr nz,predator_hunt_again
 	dec (ix+actor.timer)
-	jr nz,tick_4
-st_4b:
+	jr nz,predator_shot
+predator_hunt_again:
 	ld (ix+actor.state),004h
-	jp no_31
-; B546h. The timer counts down. Move becomes 3, the frame is restored from field_1d, and the state becomes 4. field_1e set stores 1 in field_14. Otherwise cell_68 runs.
-fr_back:
+	jp predator_hunt
+; B546h. The end of the pose. He walks on, unseen or seen.
+predator_pose_end:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.move),003h
-	ld a,(ix+actor.field_1d)
+	ld a,(ix+predator.kept_frame)
 	ld (ix+actor.frame),a
 	ld (ix+actor.state),004h
-	ld a,(ix+actor.field_1e)
+	ld a,(ix+predator.vanish)
 	and a
-	jr z,cell_68
-	ld (ix+actor.field_14),001h
+	jr z,predator_cloak_sound
+	ld (ix+predator.unseen),001h
 	ret
-; B563h. actor_cell returning NZ returns. Otherwise the jump is to stub_68.
-cell_68:
+; B563h. Song 68h, on Snake's screen.
+predator_cloak_sound:
 	call actor_cell
 	ret nz
 	jp stub_68
-; B56Ah. A state below 5 returns. Otherwise spr_kind runs.
+; B56Ah. Not drawn until he has come in.
 big_boss_draw:
 	ld a,(ix+actor.state)
 	cp 005h
 	ret c
-	jp spr_kind
-; B573h. big_boss_on of 0 returns. bgm_boss_talk is stored. gfx_id set returns. Otherwise the state dispatches and move_ld runs.
+	jp boss_sprites
+; B573h. Big Boss, once Grey Fox is dead.
 big_boss_run:
 	ld a,(big_boss_on)
 	and a
@@ -7974,13 +8013,13 @@ big_boss_run:
 	and a
 	ret nz
 	ld a,(ix+actor.state)
-	ld hl,jt_b58
+	ld hl,big_boss_states
 	call dispatch_hl
 	jp move_ld
-jt_b58:
-	defw big_boss_wait_cartridge, tmr_1110, scr_1, e220_s, scr_6, tick_tmr, wipe_big, wipe_back
-	defw roam_bit, fr_pick2, tmr_f18, tmr_f18b, hold_clr, fe_go, fc_go, tick_win
-	defw tog_fr, tmr_20f, busy_20c
+big_boss_states:
+	defw big_boss_wait_cartridge, big_boss_voice, big_boss_voice_2, big_boss_voice_run, big_boss_meet, big_boss_come_in, big_boss_talk, big_boss_fight
+	defw big_boss_roam, big_boss_shoot, big_boss_look_about, big_boss_look_shoot, big_boss_lit, big_boss_lit_2, big_boss_catch_fire, big_boss_burn
+	defw big_boss_burn_kneel, big_boss_burn_down, big_boss_over
 ; B5B5h. Big Boss does not come before Snake has picked up the cartridge Grey Fox left.
 ; Then stub_89 runs, the timer becomes 8, busy becomes 1, and the state increments.
 big_boss_wait_cartridge:
@@ -7991,60 +8030,60 @@ big_boss_wait_cartridge:
 	ld (ix+actor.timer),008h
 	ld a,001h
 	ld (busy),a
-	jr st_b5
-; B5C8h. A timer of 0 runs e220_z. Z clears busy, sets open_now of the first door, and increments the state. Otherwise the timer counts down and text_box_open runs with DE of 1110h.
-tmr_1110:
+	jr big_boss_next
+; B5C8h. State 1. A voice speaks. Then the door opens.
+big_boss_voice:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,e220_s
+	jr z,big_boss_voice_run
 	dec (ix+actor.timer)
 	ret nz
-	jr blit_11
-; B5D4h. e220_z returning Z clears busy, sets open_now of the first door, and increments the state.
-e220_s:
-	call e220_z
+	jr big_boss_voice_text
+; B5D4h. States 1 and 3. The rest of that text. Then the first door opens.
+big_boss_voice_run:
+	call boss_talk_done
 	ret nz
 	ld (busy),a
 	inc a
 	ld (doors+door.open_now),a
 ; B5DFh. The state increments.
-st_b5:
+big_boss_next:
 	inc (ix+actor.state)
 	ret
-; B5E3h. screen_id must be 1. busy becomes 1 and the state increments.
-scr_1:
+; B5E3h. State 2. On screen 1 it speaks again.
+big_boss_voice_2:
 	ld a,(screen_id)
 	dec a
 	ret nz
 	ld a,001h
 	ld (busy),a
-	call st_b5
-blit_11:
+	call big_boss_next
+big_boss_voice_text:
 	ld de,01110h
 	jp text_box_open
-; B5F6h. text_step_04 returning NZ returns. Z calls text_box_close and returns A of 0.
-e220_z:
+; B5F6h. Runs the text box. Z at the end.
+boss_talk_done:
 	call text_step_04
 	ret nz
 	call text_box_close
 	xor a
 	ret
-; B5FFh. text_step_04 returning NZ returns. Z calls text_box_close_wide and returns A of 0.
-e220_q:
+; B5FFh. The same for a box over the whole width.
+boss_talk_done_wide:
 	call text_step_04
 	ret nz
 	call text_box_close_wide
 	xor a
 	ret
-; B608h. screen_id must be 6. The frame becomes 4, busy and field_16 are set, story_big_boss_met is set, the timer becomes 20h, move becomes 2, dpos1 becomes FFFFh, bgm_boss_intro runs, and the state increments.
-scr_6:
+; B608h. State 4. On screen 6 he comes in from the right.
+big_boss_meet:
 	ld a,(screen_id)
 	cp 006h
 	ret nz
 	ld (ix+actor.frame),004h
 	ld a,001h
 	ld (busy),a
-	ld (ix+actor.field_16),a
+	ld (ix+boss.can_hit),a
 	ld hl,story_flags+(story_big_boss_met>>3)
 	set 7-(story_big_boss_met&7),(hl)
 	ld (ix+actor.timer),020h
@@ -8052,27 +8091,28 @@ scr_6:
 	ld (ix+actor.dpos1),0ffh
 	ld (ix+actor.dpos_x_frac),000h
 	call bgm_boss_intro
-	jr st_b5
-; B634h. tick_f11 runs. The timer counts down, then move is cleared, the frame becomes 2, the timer becomes 20h, and the state increments.
-tick_tmr:
-	call tick_f11
+	jr big_boss_next
+; B634h. State 5. He walks for 20h frames and stops.
+big_boss_come_in:
+	call boss_anim_step
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.move),000h
 	ld (ix+actor.frame),002h
 	ld (ix+actor.timer),020h
-	jr st_b5
-; B649h. The timer counts down and blit_kind2 runs with DE of 126Ch. At 0, e220_q returning Z copies the screen aside, clears it, and draws two strips.
-wipe_big:
+	jr big_boss_next
+; B649h. State 6. He speaks. Then the screen is cleared for two faces, portraits 0 and
+; 0Ah.
+big_boss_talk:
 	ld a,(ix+actor.timer)
 	and a
-	jr z,e220_w
+	jr z,big_boss_faces
 	dec (ix+actor.timer)
 	ret nz
 	ld de,0126ch
 	jp blit_kind2
-e220_w:
-	call e220_q
+big_boss_faces:
+	call boss_talk_done_wide
 	ret nz
 	call list_04
 	ld a,00ah
@@ -8096,16 +8136,16 @@ e220_w:
 	call sprites_off
 	ld de,00770h
 	call blit_kind2
-	jp st_b5
-; B69Bh. portraits_tick_04 runs. e220_q returning Z turns the screen off, copies the other page back, turns the screen on, and returns to the walk.
-wipe_back:
+	jp big_boss_next
+; B69Bh. State 7. When they have talked, the room comes back and the fight starts.
+big_boss_fight:
 	call portraits_tick_04
-	call e220_q
+	call boss_talk_done_wide
 	ret nz
 	call screen_off
 	xor a
 	ld (busy),a
-	ld (ix+actor.field_0f),a
+	ld (ix+big_boss.turns),a
 	call portrait_clear_04
 	ld a,001h
 	call portrait_clear_04
@@ -8117,16 +8157,17 @@ wipe_back:
 	call vdp_wait
 	call screen_on
 	call expand_pager
-	call tmr_k
-	call fr_3
+	call boss_walk_time
+	call boss_walk_frame
 	call boss_fight_theme
-	jp st_b5
-; B6D8h. hit_b returning carry clear clears move and increments the state. Otherwise a probe bit or a timer of 0 reloads the frame, and the actor is nudged while the timer counts.
-roam_bit:
-	call hit_b
-	jp nc,mv_0
-	call tick_f11
-	call probe_on
+	jp big_boss_next
+; B6D8h. State 8. Walks toward Snake. When he sees him he stops and shoots. Every fourth
+; turn he stops to look about.
+big_boss_roam:
+	call big_boss_sight
+	jp nc,big_boss_stop
+	call boss_anim_step
+	call boss_probe_map
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
@@ -8135,63 +8176,65 @@ roam_bit:
 bit_rr:
 	rr c
 	djnz bit_rr
-	jr c,hit_f
+	jr c,big_boss_roam_turn
 	dec (ix+actor.timer)
-	jr z,hit_f
+	jr z,big_boss_roam_turn
 	ld de,020c1h
 	ld hl,008b9h
-	jp nudge_go
-hit_f:
-	call fr_c2
+	jp boss_cross_draw
+big_boss_roam_turn:
+	call big_boss_hunt
 	call actor_cell
 	ret nz
-	inc (ix+actor.field_0f)
-	ld a,(ix+actor.field_0f)
+	inc (ix+big_boss.turns)
+	ld a,(ix+big_boss.turns)
 	and 003h
 	ret nz
 	xor a
 	ld (ix+actor.move),a
-	ld (ix+actor.field_18),a
+	ld (ix+big_boss.look),a
 	ld (ix+actor.timer),020h
 	ld (ix+actor.state),00ah
 	ld a,(ix+actor.frame)
 	and 0feh
-	ld (ix+actor.field_1b),a
+	ld (ix+big_boss.look_frame),a
 	ret
-; B728h. dir_b runs and the frame becomes C*2. The timer is then reloaded.
-fr_c2:
-	call dir_b
+; B728h. Turns toward Snake.
+big_boss_hunt:
+	call boss_toward_snake
 	ld a,c
 	add a,a
 	ld (ix+actor.frame),a
-; B730h. The timer is reloaded and fr_3 runs.
-fr_tmr:
-	call tmr_k
-	jp fr_3
-mv_0:
+; B730h. The timer is reloaded and boss_walk_frame runs.
+big_boss_walk_new:
+	call boss_walk_time
+	jp boss_walk_frame
+big_boss_stop:
 	ld (ix+actor.move),000h
-	jp st_b5
-; B73Dh. actor_cell returning NZ returns carry. Otherwise B is the byte at the frame index and the jump is to 84A4h.
-hit_b:
+	jp big_boss_next
+; B73Dh. Carry clear when he sees Snake: he is on his screen, and his frame looks that
+; way.
+big_boss_sight:
 	call actor_cell
 	jr nz,scf_ret
 	ld a,(ix+actor.frame)
-	ld hl,fr16
+	ld hl,big_boss_sight_ways
 	call add_hl_a
 	ld b,(hl)
 	jp range_z
 scf_ret:
 	scf
 	ret
-fr16:
+big_boss_sight_ways:
 	defb 006h, 006h, 002h, 002h, 004h, 004h, 000h, 000h
 	defb 005h, 007h, 003h, 001h, 005h, 003h, 001h, 007h
-; B761h. field_17 set picks a random frame. Otherwise hit_b returning carry sets move to 3 and decrements the state. Carry clear jumps to b8_ad every fourth tick.
-fr_pick2:
-	ld a,(ix+actor.field_17)
+; B761h. State 9. Shoots every fourth frame while he sees Snake. A hit makes him run off
+; to a side.
+big_boss_shoot:
+	ld a,(ix+boss.flash)
 	and a
-	jr z,hit_c2
-fr_rnd:
+	jr z,big_boss_shoot_go
+big_boss_dodge:
 	ld a,(ix+actor.frame)
 	and 007h
 	ld b,004h
@@ -8203,33 +8246,34 @@ fr_add0:
 	and 002h
 	add a,b
 	ld (ix+actor.frame),a
-	call fr_tmr
-	jr mv_3
-hit_c2:
-	call hit_b
-	jr c,mv_3
+	call big_boss_walk_new
+	jr big_boss_shoot_end
+big_boss_shoot_go:
+	call big_boss_sight
+	jr c,big_boss_shoot_end
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp b8_ad
-mv_3:
+big_boss_shoot_end:
 	ld (ix+actor.move),003h
 	dec (ix+actor.state)
 	ret
-; B797h. field_17 set picks a random frame. hit_b returning carry clear clears move and increments the state. The timer counts down and updates the frame from field_18 and field_1b.
-tmr_f18:
-	ld a,(ix+actor.field_17)
+; B797h. State 0Ah. Looks to one side and the other, for 20h frames. State 0Bh if he
+; sees Snake.
+big_boss_look_about:
+	ld a,(ix+boss.flash)
 	and a
-	jr nz,fr_rnd
-	call hit_b
-	jr nc,mv_0
+	jr nz,big_boss_dodge
+	call big_boss_sight
+	jr nc,big_boss_stop
 	dec (ix+actor.timer)
-	jr z,st_8b
+	jr z,big_boss_roam_again
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
-	ld a,(ix+actor.field_18)
-	inc (ix+actor.field_18)
+	ld a,(ix+big_boss.look)
+	inc (ix+big_boss.look)
 	rra
 	ld b,000h
 	jr nc,fr_addb
@@ -8238,29 +8282,29 @@ tmr_f18:
 	jr nc,fr_addb
 	inc b
 fr_addb:
-	ld a,(ix+actor.field_1b)
+	ld a,(ix+big_boss.look_frame)
 	add a,b
 	ld (ix+actor.frame),a
 	ret
-; B7C6h. field_17 set picks a random frame. hit_b returning carry sets state 8. Carry clear jumps to b8_ad every fourth tick.
-tmr_f18b:
-	ld a,(ix+actor.field_17)
+; B7C6h. State 0Bh. Shoots from there.
+big_boss_look_shoot:
+	ld a,(ix+boss.flash)
 	and a
-	jr nz,fr_rnd
-	call hit_b
-	jr c,st_8b
+	jr nz,big_boss_dodge
+	call big_boss_sight
+	jr c,big_boss_roam_again
 	ld a,(tick)
 	and 003h
 	ret nz
 	jp b8_ad
-st_8b:
+big_boss_roam_again:
 	ld (ix+actor.state),008h
-	jp fr_c2
-; B7E1h. Move, field_16, op_id, player_state, and hold are cleared. busy and step_frame are set, the timer becomes 0Ch, the frame becomes 80h, 11h bytes at DC10h are filled with E0h, and the state increments.
-hold_clr:
+	jp big_boss_hunt
+; B7E1h. State 0Ch, beaten. Snake can no longer act.
+big_boss_lit:
 	xor a
 	ld (ix+actor.move),a
-	ld (ix+actor.field_16),a
+	ld (ix+boss.can_hit),a
 	ld (op_id),a
 	ld (player_state),a
 	ld (hold),a
@@ -8274,36 +8318,36 @@ hold_clr:
 	ld bc,00010h
 	ld a,0e0h
 	call fill_with
-	jp st_b5
-; B811h. unpack_fe00 and stub_14 run, the state increments, and the jump is to snake_colors_ab.
-fe_go:
+	jp big_boss_next
+; B811h. State 0Dh. The patterns of an explosion are loaded, and song 14h plays.
+big_boss_lit_2:
 	call unpack_fe00
 	call stub_14
-	call st_b5
+	call big_boss_next
 	jp snake_colors_ab
-; B81Dh. The timer counts down. Every fourth tick increments the frame. At 0, unpack_fc80 runs, a dpos word is stored, move becomes 3, the frame becomes 14h, the timer becomes C0h, the state increments, stub_64 runs, and the jump is to 9D2Ah.
-fc_go:
+; B81Dh. State 0Eh. It goes off, and he burns.
+big_boss_catch_fire:
 	dec (ix+actor.timer)
-	jr z,fc_arm
+	jr z,big_boss_catch_fire_end
 	ld a,(ix+actor.timer)
 	and 003h
 	ret nz
 	inc (ix+actor.frame)
 	ret
-fc_arm:
+big_boss_catch_fire_end:
 	push ix
 	call unpack_fc80
 	pop ix
 	call probe_4
-	call dpos_r
+	call big_boss_burn_way
 	ld (ix+actor.move),003h
 	ld (ix+actor.frame),014h
 	ld (ix+actor.timer),0c0h
-	call st_b5
+	call big_boss_next
 	call stub_64
 	jp bc_0a30
-; B84Eh. C's bits pick one of four dpos words. The fractions are cleared.
-dpos_r:
+; B84Eh. A way at random with no wall.
+big_boss_burn_way:
 	call rand_byte
 	rrca
 	rrca
@@ -8316,15 +8360,15 @@ d_lp:
 d_rra:
 	rra
 	djnz d_rra
-	jr nc,st_dw
+	jr nc,big_boss_burn_way_put
 	ld a,d
 	inc a
 	and 003h
 	ld d,a
 	jr d_lp
-st_dw:
+big_boss_burn_way_put:
 	ld a,d
-	ld hl,dpos4
+	ld hl,big_boss_burn_ways
 	call lookup_word
 	xor a
 	ld (ix+actor.dpos_x_frac),a
@@ -8332,11 +8376,11 @@ st_dw:
 	ld (ix+actor.dpos_y_frac),a
 	ld (ix+actor.dpos0),h
 	ret
-dpos4:
+big_boss_burn_ways:
 	defw 00ffh, 0001h, 0ff00h, 0100h
-; B882h. tick_f11 runs. dpos0 set and pos_y outside 18h..BBh jumps to neg_dpos0. dpos0 clear and pos_x outside 0Ch..B3h jumps to neg_dpos1. A probe hit negates both dpos words. Otherwise a timer low 5 bits of 0 reloads the dpos word.
-tick_win:
-	call tick_f11
+; B882h. State 0Fh. He runs about in flames for C0h frames, and turns every 20h.
+big_boss_burn:
+	call boss_anim_step
 	ld a,(ix+actor.dpos0)
 	and a
 	jr z,y_win
@@ -8377,7 +8421,7 @@ and_c:
 	and 01fh
 	jr nz,tmr_60
 	ld c,b
-	call dpos_r
+	call big_boss_burn_way
 	jr tmr_60
 neg_mv:
 	call neg_both
@@ -8390,11 +8434,11 @@ tmr_60:
 	ret nz
 	call bc_8c30
 	ld (ix+actor.move),000h
-	jr fr_16
-; B8EAh. The timer counts down. Every eighth tick toggles frame bit 0. At 0 the frame becomes 16h, the timer becomes 40h, and the state increments.
-tog_fr:
+	jr big_boss_burn_fall
+; B8EAh. State 10h. The last flames.
+big_boss_burn_kneel:
 	dec (ix+actor.timer)
-	jr z,fr_16
+	jr z,big_boss_burn_fall
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
@@ -8404,69 +8448,69 @@ tog_fr:
 	rla
 	ld (ix+actor.frame),a
 	ret
-fr_16:
+big_boss_burn_fall:
 	ld (ix+actor.frame),016h
 	ld (ix+actor.timer),040h
 st_jp:
-	jp st_b5
-; B90Ah. The timer counts down. At 20h the jump is to 9D34h. At 0 the state increments.
-tmr_20f:
+	jp big_boss_next
+; B90Ah. State 11h. He lies there.
+big_boss_burn_down:
 	dec (ix+actor.timer)
 	ld a,(ix+actor.timer)
 	cp 020h
 	jp z,bc_8d30
 	and a
 	ret nz
-	jp st_b5
-; B91Ah. busy is cleared and the state becomes 20h.
-busy_20c:
+	jp big_boss_next
+; B91Ah. State 12h. Then the common end, state 20h.
+big_boss_over:
 	xor a
 	ld (busy),a
 	ld (ix+actor.state),020h
 	ret
-; B923h. grey_fox_on of 0 returns. Otherwise the state dispatches and move_ld runs.
+; B923h. Grey Fox, while grey_fox_on is set.
 grey_fox_run:
 	ld a,(grey_fox_on)
 	and a
 	ret z
 	ld a,(ix+actor.state)
-	ld hl,jt_b934
+	ld hl,grey_fox_states
 	call dispatch_hl
 	jp move_ld
-jt_b934:
-	defw fr_18, tmr_d, e220_fr, x_5e, y_8, scr_3, scr_2d, blit_f10
-	defw box_e, clr_k, probe_mv, tmr_f0, tick_fr, st_nop, st_nop, st_nop
-	defw busy_c, copy_60, sat_d8, page_cd, ply_68, aa_20
-; B960h. The frame is cleared, busy becomes 1, the timer becomes 18h, and the state increments.
-fr_18:
+grey_fox_states:
+	defw grey_fox_wait, grey_fox_voice, grey_fox_voice_run, grey_fox_walk_off, grey_fox_walk_off_2, grey_fox_open_door, grey_fox_meet, grey_fox_talk
+	defw grey_fox_talk_2, grey_fox_fight, grey_fox_close_in, grey_fox_punch, grey_fox_circle, grey_fox_nothing, grey_fox_nothing, grey_fox_nothing
+	defw grey_fox_down, grey_fox_box_out, grey_fox_last_talk, grey_fox_last_talk_run, grey_fox_box_in, grey_fox_over
+; B960h. State 0. The scene right after Metal Gear.
+grey_fox_wait:
 	xor a
 	ld (ix+actor.frame),a
 	inc a
 	ld (busy),a
 	ld (ix+actor.timer),018h
-	jp st_upb
-; B96Fh. The timer counts down. At 0, text_box_open runs with D of 9 and E of 10h.
-tmr_d:
+	jp grey_fox_next
+; B96Fh. State 1. He speaks.
+grey_fox_voice:
 	dec (ix+actor.timer)
 	ret nz
 	ld d,009h
-	jp blit_e
-; B978h. e220_z returning Z clears the timer, sets open_now of the first door and busy, sets the frame to 2, runs fr_3, and increments the state.
-e220_fr:
-	call e220_z
+	jp grey_fox_say
+; B978h. State 2. The rest. The door opens and he goes.
+grey_fox_voice_run:
+	call boss_talk_done
 	ret nz
 	ld (ix+actor.timer),a
 	inc a
 	ld (doors+door.open_now),a
 	ld (busy),a
 	ld (ix+actor.frame),002h
-	call fr_3
-	jp st_upb
-; B990h. vdp_7, tick_f11, and nudge_20 run. cell0 of 2 and pos_y at or above 5Eh set the frame to 4, run fr_3, and increment the state.
-x_5e:
-	call vdp_7
-	call tick_f11
-	call nudge_20
+	call boss_walk_frame
+	jp grey_fox_next
+; B990h. State 3. Walks down to Y 5Eh on the screens at cell0 2, then left.
+grey_fox_walk_off:
+	call grey_fox_gear_fire
+	call boss_anim_step
+	call grey_fox_cross
 	ld a,(ix+actor.cell0)
 	cp 002h
 	ret nz
@@ -8474,17 +8518,17 @@ x_5e:
 	cp 05eh
 	ret c
 	ld (ix+actor.frame),004h
-	call fr_3
-	jp st_upb
+	call boss_walk_frame
+	jp grey_fox_next
 ; B9AFh. Nudge pos_y to 20h..C0h and pos_x to 08h..B8h.
-nudge_20:
+grey_fox_cross:
 	ld de,020c1h
 	ld hl,008b9h
-	jp nudge_xy
-; B9B8h. vdp_7 and nudge_20 run. cell1 of 8 and pos_x below 50h clear move and busy, set the frame to 6, call call_mark_open_04, and increment the state.
-y_8:
-	call vdp_7
-	call nudge_20
+	jp boss_cross
+; B9B8h. State 4. Walks to X 50h at cell1 8 and waits there. Snake can move.
+grey_fox_walk_off_2:
+	call grey_fox_gear_fire
+	call grey_fox_cross
 	ld a,(ix+actor.cell1)
 	cp 008h
 	ret nz
@@ -8496,9 +8540,10 @@ y_8:
 	ld (busy),a
 	ld (ix+actor.frame),006h
 	call call_mark_open_04
-	jr st_upb
-; B9DAh. gear_dropped of FFh writes VDP register 7 with 0Fh. Otherwise the timer increments, and every eighth tick writes 0Ah.
-vdp_7:
+	jr grey_fox_next
+; B9DAh. Until Snake has thrown off all his burning gear (gear_dropped), the border
+; flickers.
+grey_fox_gear_fire:
 	ld a,(gear_dropped)
 	inc a
 	jr z,bc_f
@@ -8511,9 +8556,9 @@ bc_f:
 	ld bc,00f07h
 vdp_jp:
 	jp WRTVDP
-; B9F3h. vdp_7 runs. gear_dropped must be FFh and screen_id must be 3. open_now of the first door becomes 1, the frame becomes 6, and the state increments.
-scr_3:
-	call vdp_7
+; B9F3h. State 5. When the gear is off, the door on screen 3 opens.
+grey_fox_open_door:
+	call grey_fox_gear_fire
 	ld a,(gear_dropped)
 	inc a
 	ret nz
@@ -8523,9 +8568,9 @@ scr_3:
 	ld a,001h
 	ld (doors+door.open_now),a
 	ld (ix+actor.frame),006h
-	jr st_upb
-; BA0Ch. screen_id must be 2. busy is set, story_grey_fox_met is set, stub_81 runs, the timer becomes 10h, and the state increments.
-scr_2d:
+	jr grey_fox_next
+; BA0Ch. State 6. Snake has come to screen 2.
+grey_fox_meet:
 	ld a,(screen_id)
 	cp 002h
 	ret nz
@@ -8535,9 +8580,9 @@ scr_2d:
 	set 7-(story_grey_fox_met&7),(hl)
 	call stub_81
 	ld (ix+actor.timer),010h
-	jr st_upb
-; BA25h. The timer counts down and text_box_open runs with DE of 0F10h. At 0, e220_z returning Z sets field_16, runs arm_04 with DE of 6060h, and increments the state.
-blit_f10:
+	jr grey_fox_next
+; BA25h. State 7. They talk. Then pop_box starts to open.
+grey_fox_talk:
 	ld a,(ix+actor.timer)
 	and a
 	jr z,e220_f
@@ -8546,52 +8591,53 @@ blit_f10:
 	ld de,00f10h
 	jp text_box_open
 e220_f:
-	call e220_z
+	call boss_talk_done
 	ret nz
-	ld (ix+actor.field_16),001h
+	ld (ix+boss.can_hit),001h
 	ld de,06060h
 	call arm_04
-	jr st_upb
-; BA45h. tick_04 runs. pop_box set returns. Otherwise text_box_open runs with D of 13h and E of 10h, and the state increments.
-box_e:
+	jr grey_fox_next
+; BA45h. State 8. When pop_box is done he speaks again.
+grey_fox_talk_2:
 	call tick_04
 	ld a,(pop_box)
 	and a
 	ret nz
 	ld d,013h
-blit_e:
+grey_fox_say:
 	ld e,010h
 	call text_box_open
-; BA54h. The state increments.
-st_upb:
+; BA54h. The next state.
+grey_fox_next:
 	inc (ix+actor.state)
 ; BA57h. Return without changing the state.
-st_nop:
+grey_fox_nothing:
 	ret
-; BA58h. e220_z returning Z clears busy, field_11, and field_0f. The kind lookup and call_mark_open_04 run, and the state increments.
-clr_k:
-	call e220_z
+; BA58h. State 9. The fight starts.
+grey_fox_fight:
+	call boss_talk_done
 	ret nz
 	ld (busy),a
-	ld (ix+actor.field_11),a
-	ld (ix+actor.field_0f),a
+	ld (ix+boss.anim),a
+	ld (ix+grey_fox.count),a
 	call boss_fight_theme
 	call call_mark_open_04
-	call st_upb
-zero_fr:
+	call grey_fox_next
+; Turns to Snake and walks.
+grey_fox_toward:
 	xor a
-	jr both_fr
-; BA71h. A is 1. band_fr stores the frame and kind_b runs.
-one_fr:
+	jr grey_fox_go
+; BA71h. The same, a quarter turn aside.
+grey_fox_aside:
 	ld a,001h
-both_fr:
-	call band_fr
+grey_fox_go:
+	call grey_fox_face
 	ld a,b
-	jp kind_b
-; BA7Ah. band_b runs. A set flips bit 0 of B. field_18 and the frame become that value.
-band_fr:
+	jp boss_walk_dir
+; BA7Ah. Turns to Snake. With A set, to the way opposite in the pair.
+grey_fox_face:
 	push af
-	call band_b
+	call boss_snake_quarter
 	pop af
 	and a
 	jr z,st_18
@@ -8599,14 +8645,14 @@ band_fr:
 	ccf
 	rl b
 st_18:
-	ld (ix+actor.field_18),b
+	ld (ix+grey_fox.facing),b
 	ld a,b
 	add a,a
 	ld (ix+actor.frame),a
 	ret
-; BA90h. f17_c returning NZ returns. A probe hit clears the frame path. Otherwise the actor walks until it is close, then move is cleared, the timer becomes 18h, and the state increments.
-probe_mv:
-	call f17_c
+; BA90h. State 0Ah. Walks up to Snake. Close to him he stands and punches.
+grey_fox_close_in:
+	call grey_fox_when_hit
 	ret nz
 	call probe_4
 	ld a,(ix+actor.dpos0)
@@ -8616,9 +8662,9 @@ probe_mv:
 	ld a,00ch
 msk_d:
 	and c
-	jr nz,zero_fr
-	call tick_f11
-	call pos_de
+	jr nz,grey_fox_toward
+	call boss_anim_step
+	call grey_fox_gaps
 	ld a,(ix+actor.dpos0)
 	and a
 	ld bc,00c06h
@@ -8639,10 +8685,10 @@ gap_h:
 	neg
 gap_d:
 	cp c
-	jr c,still_18
+	jr c,grey_fox_stand
 far_ax:
-	call pos_de
-	ld a,(ix+actor.field_18)
+	call grey_fox_gaps
+	ld a,(ix+grey_fox.facing)
 	cp 002h
 	jr c,sub_e
 	ld a,h
@@ -8657,35 +8703,34 @@ sub_l:
 gap_4:
 	cp 004h
 	ret nc
-	jp zero_fr
-still_18:
+	jp grey_fox_toward
+grey_fox_stand:
 	xor a
 	ld (ix+actor.move),a
-	ld (ix+actor.field_0f),a
+	ld (ix+grey_fox.count),a
 	ld (ix+actor.timer),018h
-	jp st_upb
-; BAF1h. D is the player pos_y, E is the actor pos_y, L is the actor pos_x, and H is the player pos_x.
-pos_de:
+	jp grey_fox_next
+; BAF1h. Snake is D, H and he is E, L: Y first, then X.
+grey_fox_gaps:
 	call pos_pair
 	ld d,l
 	ld l,(ix+actor.pos_x)
 	ld e,(ix+actor.pos_y)
 	ret
-; BAF1h is pos_de. This frame step plays song 09h. tmr_f0 reaches it,
-; and so does a punch into an open cell (sfx_punch).
-fr_8b:
-	call band_b
+; The punch picture, with its sound.
+grey_fox_throw_punch:
+	call boss_snake_quarter
 	ld a,008h
 	add a,b
 	ld (ix+actor.frame),a
 	jp sfx_punch
-; BB08h. field_17 of 0 returns Z. Otherwise the state becomes 0Ch and the frame is stepped.
-f17_c:
-	ld a,(ix+actor.field_17)
+; BB08h. Z when he was not hit. Otherwise he circles away, state 0Ch.
+grey_fox_when_hit:
+	ld a,(ix+boss.flash)
 	and a
 	ret z
 	ld (ix+actor.state),00ch
-	call f0_rnd
+	call grey_fox_turns_new
 	ld a,(ix+actor.frame)
 	cp 008h
 	jr nc,fr_sub8
@@ -8697,62 +8742,64 @@ fr_add2:
 	add a,a
 	ld (ix+actor.frame),a
 	ld a,b
-	jp kind_b
+	jp boss_walk_dir
 fr_sub8:
 	sub 008h
 	jr fr_add2
-; BB2Eh. field_0f becomes 1 plus the low 2 bits of 4256h.
-f0_rnd:
+; BB2Eh. 1 to 4 turns.
+grey_fox_turns_new:
 	call rand_byte
 	and 003h
 	inc a
-	ld (ix+actor.field_0f),a
+	ld (ix+grey_fox.count),a
 	ret
-; BB38h. f17_c returning NZ returns. The timer counts down. Every fourth tick updates the frame. At 0 the state increments, unless rand_byte bit 0 jumps to state 0Ah.
-tmr_f0:
-	call f17_c
+; BB38h. State 0Bh. Punches every eighth frame. After 18h frames he closes in again or
+; circles, at random.
+grey_fox_punch:
+	call grey_fox_when_hit
 	ret nz
 	dec (ix+actor.timer)
 	jr z,tmr_z
 	ld a,(ix+actor.timer)
 	and 003h
 	ret nz
-	ld a,(ix+actor.field_0f)
-	inc (ix+actor.field_0f)
+	ld a,(ix+grey_fox.count)
+	inc (ix+grey_fox.count)
 	rra
-	jr nc,fr_8b
+	jr nc,grey_fox_throw_punch
 	xor a
-	jp band_fr
+	jp grey_fox_face
 tmr_z:
 	call rand_byte
 	rra
-	jr c,st_0ab
-	call one_fr
-	call f0_rnd
-	jp st_upb
-; BB63h. tick_f11 runs. axis_30 returning carry returns. field_0f counts down to the zero-frame path. Otherwise the frame indexes four bytes and kind_b runs.
-tick_fr:
-	call tick_f11
-	call axis_30
+	jr c,grey_fox_close_again
+	call grey_fox_aside
+	call grey_fox_turns_new
+	jp grey_fox_next
+; BB63h. State 0Ch. Walks a square round the middle, a quarter turn at each corner. Then
+; he closes in.
+grey_fox_circle:
+	call boss_anim_step
+	call grey_fox_mid_side
 	ret c
-	dec (ix+actor.field_0f)
-	jr z,st_0ab
+	dec (ix+grey_fox.count)
+	jr z,grey_fox_close_again
 	ld a,(ix+actor.frame)
 	rrca
 	and 003h
-	ld hl,fr4
+	ld hl,grey_fox_circle_ways
 	call lookup_byte
 	add a,a
 	ld (ix+actor.frame),a
 	ld a,(hl)
-	jp kind_b
-fr4:
+	jp boss_walk_dir
+grey_fox_circle_ways:
 	defb 002h, 003h, 001h, 000h
-st_0ab:
+grey_fox_close_again:
 	ld (ix+actor.state),00ah
-	jp zero_fr
-; BB8Eh. dpos0 set tests pos_y against 58h. dpos0 clear tests pos_x against 48h. Carry when the position is within 30h above that base.
-axis_30:
+	jp grey_fox_toward
+; BB8Eh. Carry while he is on the middle part of a side.
+grey_fox_mid_side:
 	ld a,(ix+actor.dpos0)
 	and a
 	ld a,(ix+actor.pos_y)
@@ -8764,8 +8811,8 @@ cp_30:
 	sub b
 	cp 030h
 	ret
-; BBA2h. Move, corner_mark_on, and incoming_call are cleared. busy is set, the frame becomes 0Ch, the timer becomes 20h, clear_pages_04 and stub_93 run, and the state increments.
-busy_c:
+; BBA2h. State 10h, beaten. Frame 0Ch, and song 93h.
+grey_fox_down:
 	xor a
 	ld (ix+actor.move),a
 	ld (corner_mark_on),a
@@ -8776,9 +8823,9 @@ busy_c:
 	ld (ix+actor.timer),020h
 	call clear_pages_04
 	call stub_93
-	jp st_upb
-; BBC1h. The timer counts down. The other page is copied, span_04 runs with DE of 6060h, and the state increments.
-copy_60:
+	jp grey_fox_next
+; BBC1h. State 11h. The screen closes to a box.
+grey_fox_box_out:
 	dec (ix+actor.timer)
 	ret nz
 	ld h,000h
@@ -8789,9 +8836,9 @@ copy_60:
 	call hmmm_to_other
 	ld de,06060h
 	call span_04
-	jp st_upb
-; BBD9h. tick_04 runs. pop_box set returns. Otherwise the sprites are rebuilt, grey_fox_on becomes 2, and the state increments.
-sat_d8:
+	jp grey_fox_next
+; BBD9h. State 12h. Two faces, portraits 0 and 8, and song A0h.
+grey_fox_last_talk:
 	call tick_04
 	ld a,(pop_box)
 	and a
@@ -8840,22 +8887,22 @@ sat_d8:
 	call portrait_arm_04
 	ld de,01070h
 	call blit_kind2
-	jp st_upb
-; BC4Ah. portraits_tick_04 runs. e220_q returning Z turns the screen off, fills CD00h, and copies the page back on.
-page_cd:
+	jp grey_fox_next
+; BC4Ah. State 13h. When they have talked, the room comes back. The mines are cleared.
+grey_fox_last_talk_run:
 	call portraits_tick_04
-	call e220_q
+	call boss_talk_done_wide
 	ret nz
 	call screen_off
 	ld hl,mines_placed
 	ld bc,000ffh
 	call fill_byte
 	xor a
-	call row_a
+	call grey_fox_clear_row
 	ld a,001h
-	call row_a
+	call grey_fox_clear_row
 	xor a
-	ld (ix+actor.field_0f),a
+	ld (ix+grey_fox.count),a
 	ld (op_id),a
 	ld (player_state),a
 	ld (hold),a
@@ -8874,9 +8921,9 @@ page_cd:
 	ld bc,0000fh
 	ld a,0e0h
 	call fill_with
-	jp st_upb
+	jp grey_fox_next
 ; BC9Fh. A is passed to line_y. An HMMV of 0Ah by 08h clears DC30h, then line_y runs at DB30h.
-row_a:
+grey_fox_clear_row:
 
 	ld d,a
 	push af
@@ -8888,8 +8935,8 @@ row_a:
 	ld hl,sprite_color+0130h
 	ld bc,00800h
 	jp line_y
-; BCB5h. tick_04 runs. pop_box set returns. Otherwise the player is placed at 68h,70h facing 3, the actor pos_x becomes 50h, the timer becomes 10h, grey_fox_on becomes 1, and the sprites are cleared.
-ply_68:
+; BCB5h. State 14h. The screen opens again, with Snake beside him.
+grey_fox_box_in:
 	call tick_04
 	ld a,(pop_box)
 	and a
@@ -8908,17 +8955,18 @@ ply_68:
 	call clear_sat
 	call clear_sprites
 	call sprites_on
-	jp st_upb
-; BCE8h. The timer counts down. At 0, grey_fox_on is cleared and the state becomes 20h.
-aa_20:
+	jp grey_fox_next
+; BCE8h. State 15h. Then the common end, state 20h.
+grey_fox_over:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
 	ld (grey_fox_on),a
 	ld (ix+actor.state),020h
 	ret
-; BCF5h. pager_index must be 13h and screen_id must be 5. Bank 0C is mapped, idx0 becomes 0706h, and bank_0c.tile_24 runs. bosses+020h+actor.state at or above 0Fh calls pos_10 on the slot at bosses+020h. The return is through pair 04.
-pg_13:
+; BCF5h. Prison B1 screen 5, redrawn: tiles of the room, and Pettrovich on the floor
+; from state 0Fh on.
+pettrovich_floor_draw:
 	ld a,(pager_index)
 	cp 013h
 	ret nz
@@ -8935,11 +8983,11 @@ pg_13:
 	cp 00fh
 	push ix
 	ld ix,bosses+020h
-	call nc,pos_10
+	call nc,pettrovich_body_draw
 	pop ix
 	jp after_123_pair_04
-; BD26h. pos_y and pos_x minus 10h are passed to bank_0c.row_4 with HL of 743Dh and BC of 0402h.
-pos_10:
+; BD26h. Draws him lying at his place.
+pettrovich_body_draw:
 	ld a,(ix+actor.pos_x)
 	sub 010h
 	ld d,a
@@ -8949,25 +8997,26 @@ pos_10:
 	ld hl,bank_0c.ids_16+8
 	ld bc,00402h
 	jp bank_0c.row_4
-; BD3Bh. A state at or above 0Fh jumps to 8728h. Any other state jumps to spr_kind.
+; BD3Bh. Not drawn as sprites from state 0Fh on: he lies on the floor, which is a
+; picture.
 pettrovich_draw:
 	ld a,(ix+actor.state)
 	cp 00fh
-	jp nc,fill_dc28
-	jp spr_kind
-; BD46h. screen_id must be 5. The state dispatches and move_ld runs.
+	jp nc,boss_sprites_hide
+	jp boss_sprites
+; BD46h. Pettrovich, on screen 5 of prison B1.
 pettrovich_run:
 	ld a,(screen_id)
 	cp 005h
 	ret nz
 	ld a,(ix+actor.state)
-	ld hl,jt_bd58
+	ld hl,pettrovich_states
 	call dispatch_hl
 	jp move_ld
-jt_bd58:
-	defw petro_doors_off, tmr_09, fr_step, arm_17, y_98b, x_38b, blit_15b, arm_5a
-	defw go_81, go_250, blit_16b, arm_dpos, near_dy, walk_dir, cell_inc, petro_doors_back
-	defw tmr_page, bit5_go, x_80b, blit_17, arm_f6, tmr_b12
+pettrovich_states:
+	defw petro_doors_off, petro_lie_wait, petro_get_up, petro_walk_start, petro_snake_right, petro_snake_up, petro_talk_2, petro_talk_2_run
+	defw petro_mark, petro_call, petro_talk_3, petro_rush, petro_grab, petro_choke, petro_wait_snake, petro_doors_back
+	defw petro_fall, petro_cartridge, petro_snake_leaves, petro_last_talk, petro_last_talk_run, petro_over
 ; BD84h. Pettrovich's scene. Takes the two doors of the screen away, and the trap floor
 ; with them. busy is set, story_petro_met_again is set, the timer becomes 10h, the frame
 ; becomes 4, stub_9f is compared, and stub_hold becomes B4h.
@@ -8986,38 +9035,39 @@ petro_doors_off:
 	call cmp_stub
 	ld a,0b4h
 	ld (stub_hold),a
-	jr st_bdf
-; BDACh. The timer counts down. At 0 it becomes 9, field_0f is cleared, and the state increments.
-tmr_09:
+	jr petro_next
+; BDACh. State 1. He still lies there.
+petro_lie_wait:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.timer),009h
-	ld (ix+actor.field_0f),000h
-	jr st_bdf
-; BDBAh. The timer counts down. Every eighth tick steps the frame by 2. At 0, text_box_open runs with DE of 1460h and the state increments.
-fr_step:
+	ld (ix+pettrovich.pose),000h
+	jr petro_next
+; BDBAh. State 2. Gets up, a picture every 8 frames. Then he speaks.
+petro_get_up:
 	dec (ix+actor.timer)
-	jr z,d_14
+	jr z,petro_get_up_end
 	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
-	inc (ix+actor.field_0f)
-	ld a,(ix+actor.field_0f)
+	inc (ix+pettrovich.pose)
+	ld a,(ix+pettrovich.pose)
 	add a,a
 	ld (ix+actor.frame),a
 	ret
 ; BDD0h. D is 14h. Falls into the blit with E of 60h.
-d_14:
+petro_get_up_end:
 	ld d,014h
-; BDD2h. E is 60h. text_box_open runs and the state increments.
-blit_60:
+; BDD2h. The text box for text D at Y 60h, and the next state.
+petro_say:
 	ld e,060h
 ; BDD4h. text_box_open runs and the state increments.
-blit_arm:
+petro_say_at:
 	call text_box_open
-	jr st_bdf
-; BDD9h. text_step_04 returning Z calls text_box_close, sets handler 17h, clears busy, sets the frame to 2, runs fr_3, stores 4 in dir, and increments the state.
-arm_17:
+	jr petro_next
+; BDD9h. State 3. The rest of that text. Then he walks, and Snake walks up by himself,
+; player_state 17h.
+petro_walk_start:
 	call text_step_04
 	ret nz
 	call text_box_close
@@ -9029,51 +9079,51 @@ arm_17:
 	ld (petro_walk),a
 	inc a
 	ld (ix+actor.frame),a
-	call fr_3
+	call boss_walk_frame
 	ld a,004h
 ; BDF6h. dir becomes A and the state increments.
-set_dir:
+petro_snake_dir:
 	ld (dir),a
-; BDF9h. The state increments.
-st_bdf:
+; BDF9h. The next state.
+petro_next:
 	inc (ix+actor.state)
 	ret
-; BDFDh. step_ab runs. pos_x at or above 98h stores 1 in dir and increments the state.
-y_98b:
-	call step_ab
+; BDFDh. State 4. Snake goes right to X 98h, then up.
+petro_snake_right:
+	call petro_walk_step
 	ld a,(pos_x)
 	cp 098h
 	ret c
 	ld a,001h
-	jr set_dir
-; BE0Ah. step_ab runs. pos_y below 38h sets walk_over, stores 3 in dir, and increments the state.
-x_38b:
-	call step_ab
+	jr petro_snake_dir
+; BE0Ah. State 5. Snake goes up to Y 38h, then left.
+petro_snake_up:
+	call petro_walk_step
 	ld a,(pos_y)
 	cp 038h
 	ret nc
 	ld a,001h
 	ld (walk_over),a
 	ld a,003h
-	jr set_dir
-; BE1Ch. step_ab runs, busy is set, and text_box_open runs with DE of 1560h.
-blit_15b:
-	call step_ab
+	jr petro_snake_dir
+; BE1Ch. State 6. He speaks again.
+petro_talk_2:
+	call petro_walk_step
 	ld a,001h
 	ld (busy),a
 	ld d,015h
-	jr blit_60
-; BE28h. step_ab runs. text_step_04 returning Z calls text_box_close, sets the timer to 5Ah, calls snd_fade_all, and increments the state.
-arm_5a:
-	call step_ab
+	jr petro_say
+; BE28h. State 7. The rest of it. The song fades.
+petro_talk_2_run:
+	call petro_walk_step
 	call text_step_04
 	ret nz
 	call text_box_close
 	ld (ix+actor.timer),05ah
 	call snd_fade_all
-	jr st_bdf
-; BE3Bh. The timer counts down. At 0, corner_mark_start_04 runs with A of 0, stub_05 and stub_81 run, the timer becomes 20h, and the state increments.
-go_81:
+	jr petro_next
+; BE3Bh. State 8. The radio mark appears.
+petro_mark:
 	dec (ix+actor.timer)
 	ret nz
 	xor a
@@ -9081,9 +9131,9 @@ go_81:
 	call stub_05
 	call stub_81
 	ld (ix+actor.timer),020h
-	jr st_bdf
-; BE4Fh. corner_mark_tick_04 runs. The timer counts down. At 0, corner_mark_stop_04 runs, script_call becomes 1, seq_pick runs with A of 2, and the state increments.
-go_250:
+	jr petro_next
+; BE4Fh. State 9. The call.
+petro_call:
 	call corner_mark_tick_04
 	dec (ix+actor.timer)
 	ret nz
@@ -9092,14 +9142,15 @@ go_250:
 	ld (script_call),a
 	inc a
 	call seq_pick
-	jr st_bdf
-; BE64h. bgm_boss_talk runs and text_box_open runs with DE of 1660h.
-blit_16b:
+	jr petro_next
+; BE64h. State 0Ah. He speaks, with the song of a boss.
+petro_talk_3:
 	call bgm_boss_talk
 	ld d,016h
-	jp blit_60
-; BE6Ch. text_step_04 returning Z calls text_box_close. The timer becomes 20h, handler 17h is set, busy is cleared, the frame becomes 6, dpos_3 runs with A and B of 3, dir becomes 2, stub_05 runs, and the kind lookup runs.
-arm_dpos:
+	jp petro_say
+; BE6Ch. State 0Bh. The rest of it. Then he comes at Snake, and the song of the fight
+; starts.
+petro_rush:
 	call text_step_04
 	ret nz
 	call text_box_close
@@ -9111,28 +9162,29 @@ arm_dpos:
 	ld (ix+actor.frame),006h
 	ld a,003h
 	ld b,a
-	call dpos_3
+	call boss_walk_set
 	ld a,002h
-	call set_dir
+	call petro_snake_dir
 	call stub_05
 	jp boss_fight_theme
-; BE95h. petro_walk of 0 returns. A value of 1 runs tick_f11 until pos_y reaches 50h, then petro_walk increments and the frame becomes 4. Any other value runs tick_f11 until pos_x is below 70h, then the frame becomes 6 and move and petro_walk are cleared.
-step_ab:
+; BE95h. His own walk while Snake walks, by petro_walk: down to Y 50h, then left to X
+; 70h.
+petro_walk_step:
 	ld a,(petro_walk)
 	and a
 	ret z
 	dec a
-	jr nz,y_70b
-	call tick_f11
+	jr nz,petro_walk_left
+	call boss_anim_step
 	ld a,(ix+actor.pos_y)
 	cp 050h
 	ret c
 	ld hl,petro_walk
 	inc (hl)
 	ld (ix+actor.frame),004h
-	jp fr_3
-y_70b:
-	call tick_f11
+	jp boss_walk_frame
+petro_walk_left:
+	call boss_anim_step
 	ld a,(ix+actor.pos_x)
 	cp 070h
 	ret nc
@@ -9141,8 +9193,8 @@ y_70b:
 	ld (ix+actor.move),a
 	ld (petro_walk),a
 	ret
-; BEC6h. pos_x within 5 of the actor returns past the check. A hit clears field_11 and busy, sets walk_over and field_16, runs drop_id, and increments the state.
-near_dy:
+; BEC6h. State 0Ch. Within 5 of Snake he grabs him. From now on he can be hit.
+petro_grab:
 	ld a,(pos_x)
 	sub (ix+actor.pos_x)
 	jr nc,dy_5
@@ -9151,15 +9203,15 @@ dy_5:
 	cp 005h
 	ret nc
 	xor a
-	ld (ix+actor.field_11),a
+	ld (ix+boss.anim),a
 	ld (busy),a
 	inc a
 	ld (walk_over),a
-	ld (ix+actor.field_16),a
-	call drop_id
-	jp st_bdf
-; BEE7h. equipped_item outside 0Ah..0Bh returns. Otherwise it is cleared. resume_state bit 0 is stored in player_state and op_id, and 46F2h paints 99h.
-drop_id:
+	ld (ix+boss.can_hit),a
+	call petro_drop_box
+	jp petro_next
+; BEE7h. Items 0Ah and 0Bh are put down, and Snake stands or crouches as before them.
+petro_drop_box:
 	ld hl,equipped_item
 	ld a,(hl)
 	sub 00ah
@@ -9174,10 +9226,11 @@ drop_id:
 	ld bc,01810h
 	ld a,099h
 	jp hmmv_color
-; BF08h. field_11 counts up. Every 40h counts, player_health set calls 9D20h. dir selects a word that is added to the player position, and the frame becomes dir+7.
-walk_dir:
-	ld a,(ix+actor.field_11)
-	inc (ix+actor.field_11)
+; BF08h. State 0Dh. He hangs on to Snake and moves with him. Every 40h frames, while
+; Snake lives, a mark box of type 9 comes up over him.
+petro_choke:
+	ld a,(ix+boss.anim)
+	inc (ix+boss.anim)
 	and 03fh
 	jr nz,dir_add
 	ld a,(player_health)
@@ -9186,7 +9239,7 @@ walk_dir:
 dir_add:
 	ld a,(dir)
 	ld b,a
-	ld hl,walk_dirs-2
+	ld hl,petro_choke_spots-2
 	call lookup_word
 	ex de,hl
 	call pos_pair
@@ -9201,20 +9254,20 @@ dir_add:
 	add a,008h
 	ld (ix+actor.frame),a
 	ret
-; BF39h. dy, dx per dir from 1.
-walk_dirs:
+; BF39h. dy, dx from Snake, per dir from 1.
+petro_choke_spots:
 	defb 000h, 0fah, 0fch, 000h, 0feh, 003h, 0feh, 0f6h
-; BF41h. actor_cell returning NZ returns. A match increments the state.
-cell_inc:
+; BF41h. State 0Eh. Waits until he is on Snake's screen.
+petro_wait_snake:
 	call actor_cell
 	ret nz
-	jp st_bdf
-; BF48h. Puts the two doors back, kinds 2 and 0Dh. Move and field_16 are cleared, the
-; timer becomes 18h, story_petro_done is set, and the state increments.
+	jp petro_next
+; BF48h. State 0Fh, beaten. The two doors come back, kinds 2 and 0Dh, nothing hits him
+; any more, and story_petro_done is set.
 petro_doors_back:
 	xor a
 	ld (ix+actor.move),a
-	ld (ix+actor.field_16),a
+	ld (ix+boss.can_hit),a
 	ld (ix+actor.timer),018h
 	ld a,002h
 	ld (doors),a
@@ -9222,9 +9275,9 @@ petro_doors_back:
 	ld (doors+010h),a
 	ld hl,story_flags+(story_petro_done>>3)
 	set 7-(story_petro_done&7),(hl)
-	jp st_bdf
-; BF65h. idx0 becomes 0706h. vram_page is flipped, pos_10 runs under bank 0C, and the page is restored. petro_down becomes FFh.
-page_flip:
+	jp petro_next
+; BF65h. Draws him on the floor, on the other page. petro_down remembers it.
+petro_down_draw:
 	ld hl,00706h
 	ld (idx0),hl
 	ld hl,vram_page
@@ -9234,7 +9287,7 @@ page_flip:
 	xor 001h
 	ld (hl),a
 	call page_6000_0c
-	call pos_10
+	call pettrovich_body_draw
 	call after_123_pair_04
 	pop af
 	pop hl
@@ -9242,18 +9295,18 @@ page_flip:
 	ld a,0ffh
 	ld (petro_down),a
 	ret
-; BF86h. The timer counts down. stub_93, stub_hl_04, cmp_stub, and fill_dc28 run, page_flip runs, and the state increments.
-tmr_page:
+; BF86h. State 10h. He falls, and the song of the zone comes back.
+petro_fall:
 	dec (ix+actor.timer)
 	ret nz
 	call stub_93
 	call stub_hl_04
 	call cmp_stub
-	call fill_dc28
-	call page_flip
-	jp st_bdf
+	call boss_sprites_hide
+	call petro_down_draw
+	jp petro_next
 ; BF9Ch. The trap floor goes off again. story_has_cartridge clear returns. Otherwise story_cartridge_scene is set, dir becomes 2, handler 17h is set, and the state increments.
-bit5_go:
+petro_cartridge:
 	xor a
 	ld (collapse_slots),a
 	ld a,(story_flags+(story_has_cartridge>>3))
@@ -9265,9 +9318,9 @@ bit5_go:
 	ld (dir),a
 	ld a,017h
 	ld (player_state),a
-	jp st_bdf
-; BFB8h. pos_y below 80h returns. Otherwise busy and walk_over are set, dir becomes 4, stub_9d is compared, and the state increments.
-x_80b:
+	jp petro_next
+; BFB8h. State 12h. Below Y 80h Snake stops and turns.
+petro_snake_leaves:
 	ld a,(pos_y)
 	cp 080h
 	ret c
@@ -9278,21 +9331,21 @@ x_80b:
 	ld (dir),a
 	ld hl,stub_9d
 	call cmp_stub
-	jp st_bdf
-; BFD4h. text_box_open runs with DE of 1718h and the state increments.
-blit_17:
+	jp petro_next
+; BFD4h. State 13h. The last text.
+petro_last_talk:
 	ld de,01718h
-	jp blit_arm
-; BFDAh. text_step_04 returning Z calls text_box_close and snd_fade_all, sets the timer to 20h, and increments the state.
-arm_f6:
+	jp petro_say_at
+; BFDAh. State 14h. The rest of it. The song fades.
+petro_last_talk_run:
 	call text_step_04
 	ret nz
 	call text_box_close
 	call snd_fade_all
 	ld (ix+actor.timer),020h
-	jp st_bdf
+	jp petro_next
 ; BFEBh. A timer of 0 turns the trap floor on and jumps to ff_b14e. Otherwise it counts down and the jump is to 6B12h.
-tmr_b12:
+petro_over:
 	ld a,(ix+actor.timer)
 	and a
 	jr z,pettrovich_floor_on

@@ -1677,7 +1677,7 @@ scroll_actor_run:
 	ld hl,bgm_boss_talk
 	call bank_04_05.song_a1_once
 	call scroll_apply
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	ld hl,jt_scroll_start
 	call dispatch_a
 jt_scroll_start:
@@ -1751,25 +1751,25 @@ scroll_03_enter:
 	ld (split_on),a
 	xor a
 	ld (split_scroll),a
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	inc a
-	ld (ix+011h),a
-	ld (ix+00eh),080h
-	ld (ix+003h),000h
+	ld (ix+boss.anim),a
+	ld (ix+actor.timer),080h
+	ld (ix+actor.pos_y),000h
 	ld a,060h
-	ld (ix+005h),a
+	ld (ix+actor.pos_x),a
 ; AB22h. Adds 1 to ix+1.
 scroll_next:
-	inc (ix+001h)
+	inc (ix+actor.state)
 	ret
 ; AB26h. Step 4. Counts ix+0Eh down. While it runs it adds 1 to ix+3, takes 1 from split_scroll, copies a strip with hmmm and calls scroll_anim with BC 0501h. At 0 it calls stub_a1 and text_box_open with DE 0EC0h and goes to the next step.
 scroll_04_run:
-	dec (ix+00eh)
+	dec (ix+actor.timer)
 	jr z,scroll_04_end
-	inc (ix+003h)
+	inc (ix+actor.pos_y)
 	ld hl,split_scroll
 	dec (hl)
-	ld a,(ix+00eh)
+	ld a,(ix+actor.timer)
 	ld b,a
 	add a,040h
 	ld l,a
@@ -1789,17 +1789,17 @@ scroll_04_end:
 	jr scroll_next
 ; AB58h. B reloads ix+11h and C steps the frame ix+0Dh. Counts ix+11h down. At 0 it reloads B, adds C to ix+0Dh (mod 4), calls stub_97 when bit 0 of the frame is set in step 4 and stub_65 otherwise, then draws 38h rows from scroll_src with hmmm.
 scroll_anim:
-	dec (ix+011h)
+	dec (ix+boss.anim)
 	ret nz
-	ld (ix+011h),b
-	ld a,(ix+00dh)
+	ld (ix+boss.anim),b
+	ld a,(ix+actor.frame)
 	add a,c
 	and 003h
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	push af
 	rr a
 	jr nc,scroll_anim_draw
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 004h
 	jr nz,scroll_anim_b6
 	call stub_97
@@ -1847,11 +1847,11 @@ scroll_05_end:
 	ld d,a
 	ld bc,0c028h
 	call hmmm
-	ld (ix+00fh),0a0h
+	ld (ix+metal_gear.goal),0a0h
 	ld a,001h
-	ld (ix+011h),a
-	ld (ix+016h),a
-	ld (ix+016h),a
+	ld (ix+boss.anim),a
+	ld (ix+boss.can_hit),a
+	ld (ix+boss.can_hit),a
 	call clear_busy
 	call stub_05
 	jp bank_04_05.boss_fight_theme
@@ -1861,22 +1861,22 @@ scroll_06_down:
 	ret c
 ; ABD8h. Sets ix+0Eh to 31h, clears ix+0Fh and ix+18h and goes to the next step.
 scroll_06_tail:
-	ld (ix+00eh),031h
+	ld (ix+actor.timer),031h
 	xor a
-	ld (ix+00fh),a
-	ld (ix+018h),a
+	ld (ix+metal_gear.goal),a
+	ld (ix+metal_gear.missiles),a
 	jp scroll_next
 ; ABE6h. Calls scroll_anim with BC 0201h, adds 2 to ix+3, takes 2 from split_scroll and compares ix+3 with ix+0Fh.
 scroll_down_2:
 	ld bc,00201h
 	call scroll_anim
-	inc (ix+003h)
-	inc (ix+003h)
+	inc (ix+actor.pos_y)
+	inc (ix+actor.pos_y)
 	ld hl,split_scroll
 	dec (hl)
 	dec (hl)
-	ld a,(ix+003h)
-	cp (ix+00fh)
+	ld a,(ix+actor.pos_y)
+	cp (ix+metal_gear.goal)
 	ret
 ; ABFEh. Step 8. Calls scroll_up_1 and returns while that is NC, then jumps to scroll_06_tail.
 scroll_08_up:
@@ -1887,17 +1887,17 @@ scroll_08_up:
 scroll_up_1:
 	ld bc,004ffh
 	call scroll_anim
-	dec (ix+003h)
+	dec (ix+actor.pos_y)
 	ld hl,split_scroll
 	inc (hl)
-	ld a,(ix+003h)
-	cp (ix+00fh)
+	ld a,(ix+actor.pos_y)
+	cp (ix+metal_gear.goal)
 	ret
 ; AC18h. Step 7. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 8th count, unless the player is inside the box around ix+3, it adds 1 to ix+0Fh and calls 09B30h.
 scroll_07_hold:
-	dec (ix+00eh)
+	dec (ix+actor.timer)
 	jr z,scroll_turn
-	ld a,(ix+00eh)
+	ld a,(ix+actor.timer)
 	and 007h
 	ret nz
 	ld a,(pos_y)
@@ -1907,14 +1907,14 @@ scroll_07_hold:
 	sub 050h
 	cp 020h
 	jr nc,scroll_07_drop
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	sub l
 	add a,008h
 	cp 028h
 	ret c
 scroll_07_drop:
-	ld a,(ix+00fh)
-	inc (ix+00fh)
+	ld a,(ix+metal_gear.goal)
+	inc (ix+metal_gear.goal)
 	add a,a
 	add a,a
 	add a,00ch
@@ -1924,46 +1924,46 @@ scroll_07_drop:
 	jp bank_04_05.b6_e0
 ; AC4Bh. Sets ix+11h to 1. From step 7 it takes 1 off ix+0Dh, sets ix+0Fh to 60h plus a random 0 to 1Fh and goes to step 8. Otherwise it adds 1 to ix+0Dh, sets ix+0Fh to B4h minus a random 0 to 1Fh and goes to step 6.
 scroll_turn:
-	ld (ix+011h),001h
-	ld a,(ix+001h)
+	ld (ix+boss.anim),001h
+	ld a,(ix+actor.state)
 	cp 007h
 	jr nz,scroll_turn_down
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	dec a
 	and 003h
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	call rand_byte
 	and 01fh
 	add a,060h
-	ld (ix+00fh),a
-	ld (ix+001h),008h
+	ld (ix+metal_gear.goal),a
+	ld (ix+actor.state),008h
 	ret
 scroll_turn_down:
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	inc a
 	and 003h
-	ld (ix+00dh),a
+	ld (ix+actor.frame),a
 	call rand_byte
 	and 01fh
 	neg
 	add a,0b4h
-	ld (ix+00fh),a
-	ld (ix+001h),006h
+	ld (ix+metal_gear.goal),a
+	ld (ix+actor.state),006h
 	ret
 ; AC88h. Step 9. Counts ix+0Eh down; at 0 it goes to scroll_turn. Every 16th count it adds 1 to ix+18h, up to 3, and starts an object in the first free of two 10h-byte slots at metal_gear_shots, then jumps to 06A6Fh. An odd count uses X-58h and Y 38h, an even count X-48h and Y 80h.
 scroll_09_wait:
-	dec (ix+00eh)
+	dec (ix+actor.timer)
 	jr z,scroll_turn
-	ld a,(ix+00eh)
+	ld a,(ix+actor.timer)
 	add a,004h
 	and 00fh
 	ret nz
-	inc (ix+018h)
-	ld a,(ix+018h)
+	inc (ix+metal_gear.missiles)
+	ld a,(ix+metal_gear.missiles)
 	cp 003h
 	ret nc
 	rra
-	ld a,(ix+003h)
+	ld a,(ix+actor.pos_y)
 	jr nc,scroll_09_even
 	sub 058h
 	ld e,a
@@ -2020,13 +2020,13 @@ scroll_obj_pattern:
 scroll_0a_hold:
 	ld a,001h
 	ld (busy),a
-	ld (ix+00fh),088h
-	ld a,(ix+003h)
+	ld (ix+metal_gear.goal),088h
+	ld a,(ix+actor.pos_y)
 	cp 088h
 	jr z,scroll_to_20
 	ld a,00ch
 	jp c,scroll_next
-	ld (ix+001h),a
+	ld (ix+actor.state),a
 	ret
 ; AD03h. Step 0Bh. Calls scroll_down_2 and returns on carry. Then goes to step 20h.
 scroll_0b_down:
@@ -2034,7 +2034,7 @@ scroll_0b_down:
 	ret c
 ; AD07h. Stores 20h in ix+1.
 scroll_to_20:
-	ld (ix+001h),020h
+	ld (ix+actor.state),020h
 	ret
 ; AD0Ch. Step 0Ch. Calls scroll_up_1 and returns while that is NC, then goes to step 20h.
 scroll_0c_up:
@@ -2044,14 +2044,14 @@ scroll_0c_up:
 ; AD12h. Calls blast_pos and adds 1 to ix+0Fh. Every 8th count it jumps to 06A48h.
 blast_step_a:
 	call blast_pos
-	inc (ix+00fh)
-	ld a,(ix+00fh)
+	inc (ix+metal_gear.goal)
+	ld a,(ix+metal_gear.goal)
 	and 007h
 	ret nz
 	jp stub_15
 ; AD21h. Takes ix+0Fh and 0Ch, doubled, as the group in blast_offsets and copies its 4 (Y, X) pairs to DC28h at a stride of 4. Stores the pattern from blast_patterns by ix+0Fh and 3, and 4 more on every other sprite, at DC2Ah. Unpacks blast_colors to DAA0h.
 blast_pos:
-	ld a,(ix+00fh)
+	ld a,(ix+metal_gear.goal)
 	and 00ch
 	add a,a
 	ld hl,blast_offsets
@@ -2095,7 +2095,7 @@ blast_pos:
 	dec hl
 	ldi
 	ldi
-	ld a,(ix+00fh)
+	ld a,(ix+metal_gear.goal)
 	and 003h
 	ld hl,blast_patterns
 	call add_hl_a
@@ -2132,7 +2132,7 @@ blast_colors:
 	defb 010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,010h,007h,010h,04ah,000h
 ; ADC3h. Takes bits 2 to 4 of ix+0Fh to pick a word of blast_ring and calls blast_sprites with it. Adds 1 to ix+0Fh and, every 8th count, jumps to 06A44h.
 blast_step_b:
-	ld a,(ix+00fh)
+	ld a,(ix+metal_gear.goal)
 	rrca
 	rrca
 	and 007h
@@ -2140,8 +2140,8 @@ blast_step_b:
 	call lookup_word
 	ex de,hl
 	call blast_sprites
-	ld a,(ix+00fh)
-	inc (ix+00fh)
+	ld a,(ix+metal_gear.goal)
+	inc (ix+metal_gear.goal)
 	and 007h
 	jp z,stub_14
 	ret
@@ -2153,7 +2153,7 @@ blast_sprites:
 	ld a,0e0h
 	call fill_with
 	pop de
-	ld a,(ix+00fh)
+	ld a,(ix+metal_gear.goal)
 	and 003h
 	ld hl,blast_list_ptrs
 	call lookup_word

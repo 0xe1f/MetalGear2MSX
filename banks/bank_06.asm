@@ -11,7 +11,7 @@ heli_stinger_hit:
 	ld a,(bosses+actor.state)
 	cp 003h
 	ret c
-	ld a,(bosses+actor.field_16)
+	ld a,(bosses+boss.can_hit)
 	and a
 	ret z
 	ld a,(shots)
@@ -2336,7 +2336,7 @@ radar_pointer_hide:
 	ret
 ; B066h. Screen 5. Clears the four pages, writes the eight VDP registers, and turns sprites off.
 mode_5:
-	call 0c000h
+	call sound_reset_ram
 	call stub_01
 	ld a,005h
 	call CHGMOD

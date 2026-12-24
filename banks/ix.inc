@@ -39,7 +39,7 @@ move        BYTE
 frame       BYTE
 timer       BYTE
 field_0f    BYTE
-; Remaining hits. step_10 and sub_10 count it down, and 0 is the kill.
+; Remaining hits. step_10 and boss_hurt count it down, and 0 is the kill.
 ; FFh is not counted. Spawn stores 3, 1, 20h, or FFh by kind.
 hits        BYTE
 field_11    BYTE
@@ -76,8 +76,7 @@ sprite_slots BLOCK 12h
     ENDS
 
 ; The bytes of an actor that depend on its kind. Each struct below lies over actor and
-; names only those. A boss uses the same bytes its own way, and those are still
-; actor.field_xx.
+; names only those. The bosses follow from boss on.
 
 ; Guards, and the walkers that share their routes: beret, child and tank.
     STRUCT guard
@@ -199,6 +198,116 @@ far_x       BYTE
 far_cell0   BYTE
 far_cell1   BYTE
 kept_state  BYTE     ; state from before an alert
+    ENDS
+
+; What every boss uses, over actor. The structs after it add the bytes of one boss.
+    STRUCT boss
+skip_00     BLOCK 11h
+anim        BYTE     ; counts frames for the walk pictures
+room        BYTE     ; gfx_id of the room he is in, for the fourth slot
+draw_dy     BYTE     ; added to Y when he is drawn. Grey Fox jumps 3 up when hit
+skip_14     BLOCK 02h
+can_hit     BYTE     ; 0: nothing hurts him, during a scene or just after a hit
+flash       BYTE     ; frames he flashes after a hit. can_hit is set again at the end
+    ENDS
+
+; Black Color, and the walk of Running Man and Night Sight in boss_roam.
+    STRUCT black_color
+skip_00     BLOCK 0Fh
+at_wall     BYTE     ; 1: this step ran into something
+skip_10     BLOCK 08h
+other_y     BYTE     ; the other of the two places he flickers between
+other_x     BYTE
+kept_state  BYTE     ; to go back to after a throw
+kept_frame  BYTE
+    ENDS
+
+    STRUCT running_man
+skip_00     BLOCK 19h
+goal_y      BYTE     ; the way out he runs for
+goal_x      BYTE
+way         BYTE     ; 0 up, 1 down, 2 left, 3 right
+    ENDS
+
+    STRUCT night_sight
+skip_00     BLOCK 15h
+kept_move   BYTE     ; move and frame from before a hit
+skip_16     BLOCK 02h
+flinch      BYTE     ; frames he stands still after a hit
+skip_19     BLOCK 02h
+side        BYTE     ; where Snake's screen is: 0 the same, 1 up, 2 down, 3 left, 4 right
+skip_1c     BLOCK 01h
+kept_frame  BYTE
+step_wait   BYTE     ; his footsteps are heard until this is below 18h
+guard_wait  BYTE     ; frames until can_hit is set again
+    ENDS
+
+    STRUCT predator
+skip_00     BLOCK 14h
+unseen      BYTE     ; 1: he is invisible, and nothing hits him
+skip_15     BLOCK 03h
+aim_y       BYTE     ; where he shoots
+aim_x       BYTE
+skip_1a     BLOCK 01h
+rest        BYTE     ; steps before he shoots again
+skip_1c     BLOCK 01h
+kept_frame  BYTE     ; the frame from before the pose
+vanish      BYTE     ; 1: the pose ends with him invisible, 0: with him seen
+    ENDS
+
+    STRUCT big_boss
+skip_00     BLOCK 0Fh
+turns       BYTE     ; every fourth one on Snake's screen he stands and looks about
+skip_10     BLOCK 08h
+look        BYTE     ; which way he looks, counted
+skip_19     BLOCK 02h
+look_frame  BYTE     ; the frame to look about from
+    ENDS
+
+    STRUCT grey_fox
+skip_00     BLOCK 0Fh
+count       BYTE     ; punches thrown. While he circles, the turns left
+skip_10     BLOCK 08h
+facing      BYTE     ; 0 up, 1 down, 2 left, 3 right
+    ENDS
+
+    STRUCT pettrovich
+skip_00     BLOCK 0Fh
+pose        BYTE     ; the pictures of him getting up
+    ENDS
+
+; One of the four of Ultrabox.
+    STRUCT ultrabox
+skip_00     BLOCK 0Fh
+rounds      BYTE     ; bursts since he landed. After the second he jumps back
+skip_10     BLOCK 08h
+fall_frac   BYTE     ; word, added to dpos0 each frame of a jump
+fall        BYTE
+number      BYTE     ; 0 to 3: from the top, the bottom, the left, the right
+jump_dy_frac BYTE    ; the speed he landed with, turned round for the jump back
+jump_dy     BYTE
+jump_dx_frac BYTE
+jump_dx     BYTE
+    ENDS
+
+    STRUCT metal_gear
+skip_00     BLOCK 0Fh
+goal        BYTE     ; the Y it walks to. While it stands, its shots so far. In the explosion, the frame
+skip_10     BLOCK 08h
+missiles    BYTE     ; fired in this stop
+    ENDS
+
+    STRUCT heli
+skip_00     BLOCK 0Fh
+burst       BYTE     ; shots left of a burst, from 0Ch. While it rises, its top row
+skip_10     BLOCK 08h
+blades      BYTE     ; 0 or 1, the two pictures of the rotor
+skip_19     BLOCK 02h
+aim_dy_frac BYTE     ; the step from one shot of the burst to the next
+aim_dy      BYTE
+aim_dx_frac BYTE
+aim_dx      BYTE
+burst_wait  BYTE     ; frames until the next burst
     ENDS
 
 ; DF80h, 8 slots of 8. flags = 0 means empty (bit 7 is masked off for that test).

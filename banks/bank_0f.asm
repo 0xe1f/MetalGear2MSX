@@ -2675,65 +2675,65 @@ door_targets_b7ed:
 	defb 079h,017h,005h
 	defb 093h,048h,004h
 	defb 0ffh
-; B800h. Byte 1 below 2 returns carry. 4 or more jumps to the cell check.
-comp_step:
-	ld a,(ix+001h)
+; B800h. The helicopter's sprites. While it rises, what is below row burst is not drawn.
+heli_parts_draw:
+	ld a,(ix+actor.state)
 	cp 002h
 	ret c
-	jr nz,comp_state_2
-	ld a,(ix+01fh)
+	jr nz,heli_state_2
+	ld a,(ix+heli.burst_wait)
 	and a
 	ret nz
-comp_state_2:
+heli_state_2:
 	cp 004h
-	jp nc,comp_cell_step
+	jp nc,heli_cell_step
 	ld bc,00040h
 	call bank_04_05.e0_row
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	ld hl,parts_tab
 	call lookup_word
 	exx
-	ld a,(ix+00fh)
+	ld a,(ix+heli.burst)
 	sub 028h
 	ld d,a
 	ld e,0c0h
 	ld c,080h
 	exx
-	call comp_parts_load
-	jp comp_clear_rows
+	call heli_parts_load
+	jp heli_clear_rows
 ; B833h. DE is DC28h, then it copies the record at HL.
-comp_parts_load:
+heli_parts_load:
 	ld de,sprite_attr+028h
 ; B836h. C is the count at HL. Each step writes a pair.
-comp_parts_pairs:
+heli_parts_pairs:
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
 	inc hl
-comp_pair_loop:
+heli_pair_loop:
 	ld a,(hl)
-	add a,(ix+003h)
+	add a,(ix+actor.pos_y)
 	exx
 	add a,d
 	cp c
 	exx
-	jr c,comp_y_store
+	jr c,heli_y_store
 	ld a,0e0h
-comp_y_store:
+heli_y_store:
 	ld (de),a
 	inc hl
 	ld a,(hl)
-	add a,(ix+005h)
+	add a,(ix+actor.pos_x)
 	exx
 	add a,e
 	exx
 	cp 0b0h
-	jr c,comp_x_store
+	jr c,heli_x_store
 	push af
 	ld a,0e0h
 	ld (de),a
 	pop af
-comp_x_store:
+heli_x_store:
 	inc de
 	ld (de),a
 	inc hl
@@ -2746,7 +2746,7 @@ comp_x_store:
 	inc c
 	inc c
 	inc c
-	djnz comp_pair_loop
+	djnz heli_pair_loop
 	ret
 ; B867h. Fills 80h bytes at DAA0h with A.
 fill_daa0:
@@ -2754,7 +2754,7 @@ fill_daa0:
 	ld bc,0007fh
 	jp fill_with
 ; B870h. cell0 minus 7, compared with 2.
-comp_cell_step:
+heli_cell_step:
 	ld a,(cell0)
 	sub 007h
 	cp 002h
@@ -2762,43 +2762,43 @@ comp_cell_step:
 	call c,bank_04_05.e0_row
 	call bank_04_05.actor_cell
 	ret nz
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	ld hl,chunk_tab
 	call lookup_word
 	exx
 	ld de,00000h
 	ld c,0c0h
 	exx
-	call comp_parts_load
-	ld a,(ix+018h)
+	call heli_parts_load
+	ld a,(ix+heli.blades)
 	and a
 	ld hl,chunk_bca0
-	jr z,comp_chunk_pick
+	jr z,heli_chunk_pick
 	ld hl,chunk_bcaa
-comp_chunk_pick:
+heli_chunk_pick:
 	exx
-	ld a,(ix+00dh)
-	ld hl,step8_tab
+	ld a,(ix+actor.frame)
+	ld hl,heli_rotor_spots
 	call lookup_word
 	ex de,hl
 	ld c,0c0h
 	exx
 	ld de,sprite_attr+038h
-	call comp_parts_pairs
+	call heli_parts_pairs
 	ld a,00fh
 	call fill_daa0
-comp_clear_rows:
+heli_clear_rows:
 	ld hl,sprite_attr+028h
 	ld de,sprite_color+0a0h
 	ld b,008h
-comp_row_loop:
+heli_row_loop:
 	push bc
 	push hl
 	push de
 	ld a,(hl)
 	sub 0b0h
 	cp 010h
-	jr nc,comp_row_next
+	jr nc,heli_row_next
 	inc a
 	ld c,a
 	sub 010h
@@ -2810,7 +2810,7 @@ comp_row_loop:
 	ld b,000h
 	ld (hl),b
 	ldir
-comp_row_next:
+heli_row_next:
 	pop de
 	pop hl
 	ld a,004h
@@ -2818,38 +2818,38 @@ comp_row_next:
 	ld a,010h
 	call add_de_a
 	pop bc
-	djnz comp_row_loop
+	djnz heli_row_loop
 	ret
-; B8ECh. The screen check returning NC jumps to 086A4h.
-comp_run:
-	call screen_near_10
+; B8ECh. One frame of the helicopter, on screens 10h to 13h of Zanzibar rear.
+heli_step:
+	call heli_area
 	jp nc,bank_04_05.alert_theme_clear
 	ld hl,stub_91
 	call bank_04_05.boss_intro_once
-	ld a,(ix+001h)
-	ld hl,comp_state_tab
+	ld a,(ix+actor.state)
+	ld hl,heli_state_tab
 	call dispatch_hl
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 004h
 	ret c
-	call screen_near_10
-	ld a,(ix+00ch)
+	call heli_area
+	ld a,(ix+actor.move)
 	call bank_04_05.add_dxy_bc
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 004h
 	ret c
 	jp bank_04_05.alert_theme_arm
 ; B919h. Six states of the composite actor, selected by byte 1.
-comp_state_tab:
-	defw comp_s0_start,comp_s1_wait,comp_s2_anim,comp_s3_shrink,comp_s4_reset,comp_s5_move
-; B925h. Returns the carry of screen_id minus 10h compared with 4.
-screen_near_10:
+heli_state_tab:
+	defw heli_s0_start,heli_s1_wait,heli_s2_anim,heli_s3_shrink,heli_s4_reset,heli_s5_move
+; B925h. Carry on its four screens.
+heli_area:
 	ld a,(screen_id)
 	sub 010h
 	cp 004h
 	ret
 ; B92Dh. Returns when bank_04_05.actor_cell is NZ. Sets story_heli_met and stores 1 at busy.
-comp_s0_start:
+heli_s0_start:
 	call bank_04_05.actor_cell
 	ret nz
 	ld hl,story_flags+(story_heli_met>>3)
@@ -2858,62 +2858,62 @@ comp_s0_start:
 	ld (busy),a
 	ld l,000h
 	ld c,060h
-	call comp_from_other
+	call heli_from_other
 	xor a
-	ld (ix+00dh),a
-	ld (ix+00fh),060h
+	ld (ix+actor.frame),a
+	ld (ix+heli.burst),060h
 	call unpack_6860
 	ld a,007h
 	call fill_daa0
-	ld (ix+00eh),010h
-	jp comp_next_state
+	ld (ix+actor.timer),010h
+	jp heli_next_state
 ; B959h. Counts byte 0Eh down.
-comp_s1_wait:
-	dec (ix+00eh)
+heli_s1_wait:
+	dec (ix+actor.timer)
 	ret nz
 	call bank_04_05.alert_theme_set
-	ld (ix+00eh),000h
-	ld (ix+01fh),014h
-comp_next_state:
-	inc (ix+001h)
+	ld (ix+actor.timer),000h
+	ld (ix+heli.burst_wait),014h
+heli_next_state:
+	inc (ix+actor.state)
 	ret
 ; B96Ch. vram_page of 0 uses 48h, otherwise 18h, then issues lmmm.
-comp_copy_pic:
+heli_copy_pic:
 	ld a,(vram_page)
 	and a
 	ld a,048h
-	jr z,comp_copy_go
+	jr z,heli_copy_go
 	ld a,018h
-comp_copy_go:
+heli_copy_go:
 	ld b,030h
 	ld h,b
 	ld de,04800h
 	jp lmmm
 ; B97Fh. Byte 1Fh clear skips the countdown.
-comp_s2_anim:
-	ld a,(ix+01fh)
+heli_s2_anim:
+	ld a,(ix+heli.burst_wait)
 	and a
-	jr z,comp_s2_step
-	dec (ix+01fh)
+	jr z,heli_s2_step
+	dec (ix+heli.burst_wait)
 	ret nz
-comp_s2_step:
+heli_s2_step:
 	ld c,003h
-	call comp_s2_frame
-	ld a,(ix+00eh)
+	call heli_s2_frame
+	ld a,(ix+actor.timer)
 	cp 040h
 	ret c
-	jp comp_next_state
+	jp heli_next_state
 ; B997h. Byte 0Fh compared with 50h.
-comp_s3_shrink:
-	ld a,(ix+00fh)
+heli_s3_shrink:
+	ld a,(ix+heli.burst)
 	cp 050h
 	ld c,001h
-	jr nc,comp_s3_step
+	jr nc,heli_s3_step
 	dec c
-comp_s3_step:
-	call comp_s2_frame
-	dec (ix+00fh)
-	ld a,(ix+00fh)
+heli_s3_step:
+	call heli_s2_frame
+	dec (ix+heli.burst)
+	ld a,(ix+heli.burst)
 	ld l,a
 	ld e,a
 	push af
@@ -2922,76 +2922,76 @@ comp_s3_step:
 	ld bc,03001h
 	call hmmm_from_other
 	pop af
-	jr z,comp_s3_end
-	ld c,(ix+00fh)
+	jr z,heli_s3_end
+	ld c,(ix+heli.burst)
 	ld a,060h
 	sub c
 	ld l,a
 ; B9C1h. DE is 4800h. H and B are 30h. Copies from the other page.
-comp_from_other:
+heli_from_other:
 	ld de,04800h
 	ld h,030h
 	ld b,030h
 	jp hmmm_from_other
 ; B9CBh. Clears busy and unpacks 670Eh.
-comp_s3_end:
+heli_s3_end:
 	xor a
 	ld (busy),a
 	call unpack_670e
-	jp comp_next_state
+	jp heli_next_state
 ; B9D5h. Clears bytes 0Fh, 0Dh, 18h, and 9.
-comp_s4_reset:
+heli_s4_reset:
 	xor a
-	ld (ix+00fh),a
-	ld (ix+00dh),a
-	ld (ix+018h),a
-	ld (ix+009h),a
+	ld (ix+heli.burst),a
+	ld (ix+actor.frame),a
+	ld (ix+heli.blades),a
+	ld (ix+actor.dpos1),a
 	inc a
-	ld (ix+016h),a
-	ld (ix+007h),004h
-	ld (ix+00ch),003h
-	call comp_shot_delay
+	ld (ix+boss.can_hit),a
+	ld (ix+actor.dpos0),004h
+	ld (ix+actor.move),003h
+	call heli_burst_delay
 	call stub_77
 	call stub_05
-	jp comp_next_state
+	jp heli_next_state
 ; B9FAh. Saves BC and calls the 8 by 8 copy.
-comp_s2_frame:
+heli_s2_frame:
 	push bc
-	call comp_blink
+	call heli_blink
 	pop bc
-	inc (ix+00eh)
-	ld a,(ix+00eh)
+	inc (ix+actor.timer)
+	ld a,(ix+actor.timer)
 	and c
 	ret nz
-	ld a,(ix+00dh)
+	ld a,(ix+actor.frame)
 	inc a
 	cp 003h
-	jr c,comp_frame_store
+	jr c,heli_frame_store
 	xor a
-comp_frame_store:
-	ld (ix+00dh),a
+heli_frame_store:
+	ld (ix+actor.frame),a
 	ret
 ; BA14h. Bit 3 of byte 0Eh selects 2038h or 5058h.
-comp_blink:
-	ld a,(ix+00eh)
+heli_blink:
+	ld a,(ix+actor.timer)
 	and 008h
 	ld hl,02038h
-	jr z,comp_blink_go
+	jr z,heli_blink_go
 	ld hl,05058h
-comp_blink_go:
+heli_blink_go:
 	push hl
 	ld e,018h
-	call comp_blit
+	call heli_blit
 	pop hl
 	ld h,l
 	ld e,030h
 ; BA2Bh. L is 70h and BC is 0808h.
-comp_blit:
+heli_blit:
 	ld l,070h
 	ld bc,00808h
-	ld a,(ix+001h)
+	ld a,(ix+actor.state)
 	cp 002h
-	jr z,comp_blit_alt
+	jr z,heli_blit_alt
 	ld d,040h
 	ld a,(vram_page)
 	xor 001h
@@ -3000,7 +3000,7 @@ comp_blit:
 	or 002h
 	jp hmmm
 ; BA45h. D is 58h. vram_page is shifted left twice.
-comp_blit_alt:
+heli_blit_alt:
 	ld d,058h
 	ld a,(vram_page)
 	rlca
@@ -3008,42 +3008,43 @@ comp_blit_alt:
 	or 002h
 	jp hmmm
 ; BA51h. Calls the screen check, the countdown, and the 08100h path.
-comp_s5_move:
-	call comp_screen_hit
-	call comp_flash_tick
-	call comp_hit_check
-	call comp_edge_check
-	ld a,(ix+00dh)
-	ld b,(ix+003h)
-	ld c,(ix+005h)
-	ld d,(ix+00ah)
-	ld e,(ix+00bh)
-	ld hl,edge_tab
+heli_s5_move:
+	call heli_screen_hit
+	call heli_flash_tick
+	call heli_hit_check
+	call heli_edge_check
+	ld a,(ix+actor.frame)
+	ld b,(ix+actor.pos_y)
+	ld c,(ix+actor.pos_x)
+	ld d,(ix+actor.cell0)
+	ld e,(ix+actor.cell1)
+	ld hl,heli_turn_points
 	call dispatch_hl
-	call c,comp_dir_next
-	ld a,(ix+018h)
+	call c,heli_dir_next
+	ld a,(ix+heli.blades)
 	xor 001h
-	ld (ix+018h),a
+	ld (ix+heli.blades),a
 	ret
-; BA7Eh. Byte 0Dh increments and is masked to 7.
-comp_dir_next:
-	ld a,(ix+00dh)
+; BA7Eh. The next of its eight ways: down, down right, right, and on round.
+heli_dir_next:
+	ld a,(ix+actor.frame)
 	inc a
 	and 007h
-	ld (ix+00dh),a
-	ld hl,step8_pairs_tab
+	ld (ix+actor.frame),a
+	ld hl,heli_ways
 	call lookup_word
-	ld (ix+009h),h
-	ld (ix+007h),l
+	ld (ix+actor.dpos1),h
+	ld (ix+actor.dpos0),l
 	ret
-step8_pairs_tab:
+; dy and dx for the eight ways it can fly.
+heli_ways:
 	defb 004h,000h,004h,004h,000h,004h,0fch,004h,0fch,000h,0fch,0fch,000h,0fch,004h,0fch
 ; BAA4h. Eight edge tests, one per direction of byte 0Dh. Each compares D and B with a screen edge and returns the carry.
-edge_tab:
+heli_turn_points:
 	defw edge_dir0,edge_dir1,edge_dir2,edge_dir3,edge_dir4,edge_dir5,edge_dir6,edge_dir7
 edge_dir0:
 	ld hl,00740h
-comp_edge_cmp:
+heli_edge_cmp:
 	ld a,d
 	cp h
 	jr nz,edge_none
@@ -3058,19 +3059,19 @@ edge_none:
 ; BAC1h. HL is 0780h.
 edge_dir1:
 	ld hl,00780h
-	jr comp_edge_cmp
+	jr heli_edge_cmp
 ; BAC6h. HL is 0840h.
 edge_dir2:
 	ld hl,00840h
 	ld d,e
 	ld b,c
-	jr comp_edge_cmp
+	jr heli_edge_cmp
 ; BACDh. HL is 0880h.
 edge_dir3:
 	ld hl,00880h
 	ld d,e
 	ld b,c
-	jr comp_edge_cmp
+	jr heli_edge_cmp
 ; BAD4h. HL is 0880h, then D is compared with H.
 edge_dir4:
 	ld hl,00880h
@@ -3098,52 +3099,52 @@ edge_dir7:
 	ld b,c
 	jr edge_cmp_b
 ; BAF1h. Byte 7 clear tests byte 5 against C0h.
-comp_edge_check:
-	ld a,(ix+007h)
+heli_edge_check:
+	ld a,(ix+actor.dpos0)
 	and a
-	jr nz,comp_edge_x
-	ld a,(ix+005h)
+	jr nz,heli_edge_x
+	ld a,(ix+actor.pos_x)
 	sub 0c0h
 	cp 040h
 	ret nc
-	ld a,(ix+009h)
+	ld a,(ix+actor.dpos1)
 	rla
-	jr c,comp_wrap_y_dec
-	inc (ix+00bh)
-	ld (ix+005h),000h
+	jr c,heli_wrap_y_dec
+	inc (ix+actor.cell1)
+	ld (ix+actor.pos_x),000h
 	ret
 ; BB0Dh. Counts byte 0Bh down and stores C0h in byte 5.
-comp_wrap_y_dec:
-	dec (ix+00bh)
-	ld (ix+005h),0c0h
+heli_wrap_y_dec:
+	dec (ix+actor.cell1)
+	ld (ix+actor.pos_x),0c0h
 	ret
 ; BB15h. Byte 3 minus C0h, compared with 40h.
-comp_edge_x:
-	ld a,(ix+003h)
+heli_edge_x:
+	ld a,(ix+actor.pos_y)
 	sub 0c0h
 	cp 040h
 	ret nc
-	ld a,(ix+007h)
+	ld a,(ix+actor.dpos0)
 	rla
-	jr c,comp_wrap_x_inc
-	dec (ix+00ah)
-	ld (ix+003h),000h
+	jr c,heli_wrap_x_inc
+	dec (ix+actor.cell0)
+	ld (ix+actor.pos_y),000h
 	ret
 ; BB2Bh. Counts byte 0Ah up and stores C0h in byte 3.
-comp_wrap_x_inc:
-	inc (ix+00ah)
-	ld (ix+003h),0c0h
+heli_wrap_x_inc:
+	inc (ix+actor.cell0)
+	ld (ix+actor.pos_y),0c0h
 	ret
 ; BB33h. Returns carry when screen_id is below 10h.
-comp_screen_hit:
+heli_screen_hit:
 	ld a,(screen_id)
 	cp 010h
 	ret c
 	call bank_04_05.actor_cell
 	jp z,sfx_heli_near
 	jp sfx_heli_far
-; BB42h. Counts heli_hit_flash down and writes the VDP register.
-comp_flash_tick:
+; BB42h. The screen flickers while heli_hit_flash counts down.
+heli_flash_tick:
 	ld hl,heli_hit_flash
 	ld a,(hl)
 	and a
@@ -3151,64 +3152,67 @@ comp_flash_tick:
 	dec (hl)
 	rra
 	ld bc,00f07h
-	jr c,comp_flash_vdp
+	jr c,heli_flash_vdp
 	ld b,007h
-comp_flash_vdp:
+heli_flash_vdp:
 	jp WRTVDP
-; BB54h. Counts byte 1Fh down.
-comp_shot_start:
-	dec (ix+01fh)
+; BB54h. At the end of the wait, on Snake's screen, a burst of 0Ch shots begins. It is
+; aimed once, at its start.
+heli_burst_start:
+	dec (ix+heli.burst_wait)
 	ret nz
 	call bank_04_05.actor_cell
-	jr nz,comp_shot_delay
-	ld a,(ix+00fh)
+	jr nz,heli_burst_delay
+	ld a,(ix+heli.burst)
 	and a
-	jr nz,comp_shot_delay
-	ld (ix+00fh),00ch
+	jr nz,heli_burst_delay
+	ld (ix+heli.burst),00ch
 	call bank_04_05.pos_pair
 	ld a,l
 	sub 010h
 	ld l,a
-	ld d,(ix+005h)
-	ld e,(ix+003h)
+	ld d,(ix+actor.pos_x)
+	ld e,(ix+actor.pos_y)
 	ld a,0f0h
 	ld b,001h
 	call spread_b_0f
-	ld (ix+01eh),h
-	ld (ix+01dh),l
-	ld (ix+01ch),d
-	ld (ix+01bh),e
-	ld h,(ix+005h)
-	ld l,(ix+004h)
+	ld (ix+heli.aim_dx),h
+	ld (ix+heli.aim_dx_frac),l
+	ld (ix+heli.aim_dy),d
+	ld (ix+heli.aim_dy_frac),e
+	ld h,(ix+actor.pos_x)
+	ld l,(ix+actor.pos_x_frac)
 	ld (heli_fire_x),hl
-	ld h,(ix+003h)
-	ld l,(ix+002h)
+	ld h,(ix+actor.pos_y)
+	ld l,(ix+actor.pos_y_frac)
 	ld (heli_fire_y),hl
-; BB99h. Stores a value from 4 to 11 in byte 1Fh.
-comp_shot_delay:
+; BB99h. 4 to 11 frames until the next burst.
+heli_burst_delay:
 	call rand_byte
 	and 007h
 	add a,004h
-	ld (ix+01fh),a
+	ld (ix+heli.burst_wait),a
 	ret
 ; BBA4h. bank_04_05.actor_cell returning NZ clears byte 0Fh.
-comp_hit_check:
+heli_hit_check:
 	call bank_04_05.actor_cell
-	jr z,comp_shot_step
-	ld (ix+00fh),000h
-comp_shot_step:
-	ld a,(ix+00fh)
+	jr z,heli_burst_step
+	ld (ix+heli.burst),000h
+; One shot of the burst, each a step further on the line. It ends at the edge of the
+; screen.
+heli_burst_step:
+	ld a,(ix+heli.burst)
 	and a
-	jr z,comp_shot_start
-	dec (ix+00fh)
-	ld h,(ix+01eh)
-	ld l,(ix+01dh)
+	jr z,heli_burst_start
+	dec (ix+heli.burst)
+	ld h,(ix+heli.aim_dx)
+	ld l,(ix+heli.aim_dx_frac)
 	call scale_by_0f
 	ld bc,(heli_fire_x)
 	add hl,bc
 	ex de,hl
-	ld h,(ix+01ch)
-	ld l,(ix+01bh)
+	ld h,(ix+heli.aim_dy)
+	ld l,(ix+heli.aim_dy_frac)
 	call scale_by_0f
 	ld bc,(heli_fire_y)
 	add hl,bc
@@ -3216,17 +3220,17 @@ comp_shot_step:
 	ld a,h
 	sub 008h
 	cp 0a8h
-	jr nc,comp_shot_end
+	jr nc,heli_burst_end
 	ld a,l
 	sub 008h
 	cp 0a8h
 	jp c,bank_04_05.b7_go
-comp_shot_end:
-	ld (ix+00fh),000h
+heli_burst_end:
+	ld (ix+heli.burst),000h
 	ret
 ; BBE8h. Returns when byte 0Fh is 0Ch.
 scale_by_0f:
-	ld a,(ix+00fh)
+	ld a,(ix+heli.burst)
 	sub 00ch
 	ret z
 	neg
@@ -3241,9 +3245,9 @@ scale_loop:
 	pop de
 	ret
 ; BBFAh. dx, dy for the 8 directions of byte 0Dh, read with lookup_word.
-step8_tab:
+heli_rotor_spots:
 	defb 000h,004h,004h,004h,004h,000h,004h,0fch,000h,0fch,0fch,0fch,0fch,000h,0fch,004h
-; BC0Ah. Three sprite part lists for comp_parts_load, selected by byte 0Dh.
+; BC0Ah. Three sprite part lists for heli_parts_load, selected by byte 0Dh.
 parts_tab:
 	defw parts_bc10,parts_bc22,parts_bc32
 parts_bc10:

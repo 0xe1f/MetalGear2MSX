@@ -1,4 +1,4 @@
-; Banks 10h to 13h at 4000h, 6000h, 8000h, and A000h. The C340h stub (map_4003) maps them together before it calls the sound driver
+; Banks 10h to 13h at 4000h, 6000h, 8000h, and A000h. The C340h stub (sound_play_src) maps them together before it calls the sound driver
 ; at 4003h. Bank 10h is the driver, banks 11h and 12h hold the waveforms' tail, envelopes, song table, headers, and channel streams,
 ; and bank 13h is the A000h bank for song ids below 6Ah. song_banks swaps another bank into A000h for some higher ids: banks 14h to
 ; 17h, 37h, and 3Bh are their own modules (bank_14 and so on).
