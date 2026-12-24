@@ -17,7 +17,7 @@ slots_8000:
 	defw recs_8498
 	defw recs_847a
 	defw text_8018
-; 8018h. Dialogue text. rows_09 boxes it when Snake transmits (h93_5 jumps there, then step 6 waits on it).
+; 8018h. Dialogue text. rows_09 boxes it when Snake transmits (codec_send jumps there, then step 6 waits on it).
 text_8018:
 	defb type_fast
 	defb speaker_snake

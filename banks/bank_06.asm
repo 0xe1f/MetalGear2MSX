@@ -2229,7 +2229,7 @@ mark_roof_call:
 	ld hl,story_flags+(story_roof_call_due>>3)
 	res 7-(story_roof_call_due&7),(hl)
 	ret
-; AFECh.. Clears story_box_call_due, sets story_freq_campbell_66, and stores 66h at D7A0h.
+; AFECh.. Clears story_box_call_due, sets story_freq_campbell_66, and stores 66h at codec_slots.
 mark_box_call:
 	ld hl,story_flags+(story_box_call_due>>3)
 	res 7-(story_box_call_due&7),(hl)
@@ -2308,7 +2308,7 @@ mark_told_pigeon:
 	ld hl,story_flags+(story_told_pigeon>>3)
 	set 7-(story_told_pigeon&7),(hl)
 	ret
-; B054h. Sets story_freq_norden_99 and stores 99h at D7A1h.
+; B054h. Sets story_freq_norden_99 and stores 99h at codec_slots+1.
 mark_carrie:
 	ld hl,story_flags+(story_freq_norden_99>>3)
 	set 7-(story_freq_norden_99&7),(hl)
@@ -2482,9 +2482,9 @@ boss_story:
 	call dispatch_a
 	defw mark_heli_end, mark_metal_gear_end, mark_black_color_end, mark_running_man_end, mark_night_sight_end, mark_red_blaster_end, mark_predator_end
 	defw mark_pettrovich_end, mark_grey_fox_end, mark_big_boss_end, mark_ultrabox_end
-; B16Bh. Sets D7F1h bit 6, clears story_heli_alive, sets story_heli_beaten, and stores 3 at area_music.
+; B16Bh. Sets pin_flags+1 bit 6, clears story_heli_alive, sets story_heli_beaten, and stores 3 at area_music.
 mark_heli_end:
-	ld hl,0d7f1h
+	ld hl,pin_flags+1
 	set 6,(hl)
 	ld hl,story_flags+(story_heli_alive>>3)
 	res 7-(story_heli_alive&7),(hl)
@@ -3580,7 +3580,7 @@ tiles_bd5d:
 	defb 048h,000h
 tiles_bd6f:
 	defb 003h,004h,049h,04ah,04bh,04ch,045h,040h,040h,046h,000h,047h,048h,000h
-; BD7Dh. Prison B3 (zone 12h). 4-byte records: screen, tile grid and D7F0h flag in one byte, Y, X. FFh ends the list.
+; BD7Dh. Prison B3 (zone 12h). 4-byte records: screen, tile grid and pin_flags flag in one byte, Y, X. FFh ends the list.
 sink_grids_b3:
 	defb 005h,043h
 	defb 060h,080h,007h,024h,020h,080h,007h,015h,080h,060h,009h,026h,060h,060h,0ffh

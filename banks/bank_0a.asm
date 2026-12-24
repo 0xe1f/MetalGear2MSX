@@ -4122,7 +4122,7 @@ discard_erase:
 	ld (menu_item),a
 	call caption_blank
 	jp caption_blank_item
-; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, E1E8h and D7BBh, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
+; BBDDh. Returns when discard_mode is 0 or any of the 31h records at D600h has its first byte set. Otherwise it ends the mode: sets story_gear_dropped, clears story_gear_burning, discard_mode, E1E8h and incoming_call, sets gear_dropped to FFh, clears the sprites and jumps to clear_pages_0a.
 discard_check:
 	ld a,(discard_mode)
 	or a

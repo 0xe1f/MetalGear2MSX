@@ -1,4 +1,4 @@
-; Pin kinds in the four slots at D7C0h.
+; Pin kinds in the four slots at pins.
 ; Readability only; not emitted. Not in msx.sym.
 ; apply_id decrements the kind and uses that as the D600h slot.
 ; slot_one sets byte 0. bytes_a67e is the BCD added to byte 1.

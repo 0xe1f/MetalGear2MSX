@@ -91,7 +91,7 @@ delay       BYTE
 field_07    BYTE
     ENDS
 
-; D7C0h, 4 slots of 4. kind 0 is empty. Names are in pin.inc.
+; pins, 4 slots of 4. kind 0 is empty. Names are in pin.inc.
 ; apply_id decrements the kind and fills that D600h slot. pin_handgun
 ; is slot 0. pin_ration1 is the B1 ration at D6B4h. pin_ammo makes
 ; byte_67e return FFh, and add_ammo adds 50h to the handgun and 60h
@@ -99,9 +99,9 @@ field_07    BYTE
 ; Bit 0 of coord_l selects a routine. (coord_l & FEh) + 10h is L, pos_y.
 ; Bit 0 of coord_h returns when crouched is set. (coord_h & FEh) + 8 is
 ; H, pos_x. field_03 bit 7 skips the background save and the restore.
-; Bit 6 selects the D7F0h bits, and clear selects pins_taken. The low 6 bits
+; Bit 6 selects the pin_flags bits, and clear selects pins_taken. The low 6 bits
 ; are the bit pin_bit sets. 3Fh skips the pins_taken write, and 9 skips the
-; D7F0h write.
+; pin_flags write.
     STRUCT pin
 kind        BYTE
 coord_l     BYTE

@@ -267,7 +267,7 @@ checkpoint_take:
 ; 61F8h. The pack without the C39Fh test.
 checkpoint_pack:
 	call page_a000_0e
-	call bank_0e.open_12
+	call bank_0e.cards_missed_give
 	call page_a000_06
 	ld a,(pager_index)
 	cp 004h
@@ -2493,7 +2493,7 @@ ce_nx:
 	djnz ce_n
 	ret
 ; 710Ah. dot_clear becomes 1, then the actor at IX is drawn, which
-; copies the floor back over the dot. id_a3 takes this when codec_sending drops.
+; copies the floor back over the dot. codec_speaker_mark takes this when codec_sending drops.
 restore_actor:
 	ld a,001h
 	ld (dot_clear),a
@@ -3493,9 +3493,9 @@ y_clp:
 	ld e,a
 	call put_edc
 	jp put_edc
-; 7789h. Nudges the sprite when D752h is set, the handler is 1, and equipped_weapon is 3, 5, or 6.
+; 7789h. Nudges the sprite when weapon_used is set, the handler is 1, and equipped_weapon is 3, 5, or 6.
 pat_adj:
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	ret z
 	ld a,(player_state)

@@ -31,7 +31,7 @@ sprite, or other trace of a character behind either name.
 `probe_actor` (`BDCEh`, bank 0F) dispatches on the `bosses` (`D800h`) boss kind.
 Entry 5, `boss_night_sight`, is `probe_tower_floor_30`. It returns C of 2
 only when `pager_index` is `zone_tower_floor_30`. `probe_actors` feeds that
-C to `probe_go` (an alert ends) and to `chk_be` (the 140.07 radio is
+C to `probe_go` (an alert ends) and to `music_radio` (the 140.07 radio is
 refused).
 
 `bosses_load` (`6BA5h`, bank 0C) clears all four `bosses` (`D800h`) slots on every zone and
@@ -57,14 +57,28 @@ through this probe.
 
 ## Codec contact slots 8, 10, 11 and 12
 
-`pat_a0` (bank 09) seeds `codec_slots` with `A0h`, `A1h` and `A2h` in slots
-8, 10 and 11, and `00h` in slot 12. `scan_a0` would select a slot when
-`freq_frac` matches it. `step_90` tunes `freq_frac` by BCD add and subtract
+`codec_slots_start` (bank 09) seeds `codec_slots` with `A0h`, `A1h` and `A2h` in slots
+8, 10 and 11, and `00h` in slot 12. `codec_slot_find` would select a slot when
+`freq_frac` matches it. `dial_move` tunes `freq_frac` by BCD add and subtract
 with `daa`, so `A0h`–`A2h` are never reached. `hit_a0` returns no hit for
-`00h`. The story writers (`st_66`, `id_24`, `st_99`, `lay_90`) touch slots
+`00h`. The story writers (`st_66`, `id_24`, `st_99`, `codec_slots_init`) touch slots
 0, 1 and 3 only. Slot 9 (`07h`) is reachable, and it is in game-notes:
 it reads past `lists_8037`. Those eight lists stop at slot 7, so even a
 match on slots 8–12 would index past the table.
+
+## The codec's marked contacts
+
+`codec_slot_on` (`D79Ch`) has a bit for each entry of `codec_slots`. While the dial is on a
+contact whose bit is set, `meter_move` raises the meter, and at 9 `codec_dial` opens the text box
+by itself, without a call being sent. `codec_slots_init` clears the four bytes and no instruction
+was found that sets a bit, so tuning alone never raises the meter. The search covered every operand
+in `D700h`-`D7FFh`. In a trace the dial went from `85h` round to `05h`, past `93h`, and the meter
+stayed at 0. With bit 0 written by hand, the meter rose to 9 on 140.85 and the step after it ran.
+
+`dial_idle` (`D7B5h`) keeps the meter falling after a hangup on such a contact, so it makes no
+difference either.
+
+`codec_read_unused` is step 3 of the codec. No store or step leads to it.
 
 ## CE00 kinds 0Dh, 0Eh and 0Fh
 
@@ -187,14 +201,14 @@ Ids `00h` and `95h` of `banks/story.inc` are never set, cleared, or tested.
 `story_always` (`86h`) starts set and nothing clears it. Holly's record for the
 spiral staircase tests it with two others, so that test always passes. The
 flags marked "Nothing tests it" in `story.inc` are written and never read. The
-search covered every operand from `D7D0h` to `D7E4h`, the ids passed to
+search covered every operand from `story_flags` (`D7D0h`) to `D7E4h`, the ids passed to
 `set_story` and `test_story`, and every trigger record. The ROM does not show what
 any of them was for beyond the event that writes it.
 
 ## Flags that do nothing
 
 Each of these bytes is written but no instruction was found that acts on it.
-The search covered every operand in `CA00h`-`CBFFh`, `D400h`-`D4FFh` and `D700h`-`D71Fh` and the `inc l` / `inc hl`
+The search covered every operand in `CA00h`-`CBFFh`, `D400h`-`D4FFh` and `D700h`-`D7FFh` and the `inc l` / `inc hl`
 runs beside them.
 
 - `CA02h`: `low_hook` stores `40h` when a button starts the game, and END on

@@ -2514,7 +2514,7 @@ not_02:
 	call add_43
 	ret nz
 	exx
-	call slot_76
+	call camo_mat_box
 	exx
 	ret nz
 	call box_hit
@@ -2523,23 +2523,23 @@ not_02:
 	call from_ee_07
 	ld a,009h
 	jp arm_slot_07
-; B23Ah. Compares D760h with the limit from in_car, near_id, and gfx_id.
+; B23Ah. Compares camo_mat with the limit from in_car, near_id, and gfx_id.
 lim_c0:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,cmp_c0
+	jr nz,camo_mat_here
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,cmp_c0
+	jr nz,camo_mat_here
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,cmp_c0
+	jr nz,camo_mat_here
 	ld b,001h
-cmp_c0:
-	ld a,(0d760h)
+camo_mat_here:
+	ld a,(camo_mat)
 	cp b
 	ret
 ; B258h. Runs the kind 18h pass, then the E060h pass.
@@ -3362,9 +3362,10 @@ box_0c:
 	ld de,0060ch
 	xor a
 	ret
-; B804h. The D760h kind must match the limit, and the cells must match.
-slot_76:
-	ld ix,0d760h
+; B804h. The mat as something to walk into, tested against the box, when it lies in the
+; place and the cell Snake is in.
+camo_mat_box:
+	ld ix,camo_mat
 	ld a,(ix+000h)
 	or a
 	jp z,ret_nz
@@ -3765,7 +3766,7 @@ scan_all:
 	jr c,pop_ix
 	call scan_80
 	jr c,pop_ix
-	call scan_76
+	call camo_mat_scan
 	jr c,pop_ix
 	call pg_0e
 	jr c,pop_ix
@@ -3827,9 +3828,9 @@ sk_80:
 	djnz n_80
 	or a
 	ret
-; BB8Dh. Tests the slot at D760h and returns carry on a hit.
-scan_76:
-	ld ix,0d760h
+; BB8Dh. Tests the mat against the box. Carry is a hit.
+camo_mat_scan:
+	ld ix,camo_mat
 	ld b,001h
 n_76:
 	exx
@@ -3865,7 +3866,7 @@ sk_df:
 	djnz n_df
 	or a
 	ret
-; BBC5h. Walks the four pins at D7C0h. Carry when one hits the box.
+; BBC5h. Walks the four pins at pins. Carry when one hits the box.
 pin_4:
 	ld ix,pins
 	ld b,004h

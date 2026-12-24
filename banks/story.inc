@@ -75,7 +75,7 @@ story_night_sight_met:       equ 03eh        ; His fight has started.
 story_night_sight_alive:     equ 03fh        ; Starts set. His end clears it.
 story_at_acid:               equ 040h        ; Place: the acid floors, prison B3 screens 05h, 07h, and 09h, and prison B1 screen 04h.
 story_acid_filled:           equ 041h        ; Chocolate went into some acid.
-story_b1_acid_filled:        equ 042h        ; The chocolate went into nibble 0, the prison B1 acid. mark_d7.
+story_b1_acid_filled:        equ 042h        ; The chocolate went into nibble 0, the prison B1 acid. b1_acid_filled_mark.
 story_has_card9:             equ 043h        ; Taken. Set with card9_missing cleared. Nothing tests it.
 story_petro_met_again:       equ 044h        ; His fight has started. Nothing tests it; petro_done and petro_beaten follow.
 story_petro_beaten:          equ 045h        ; His end sets it. Nothing tests it.
@@ -128,7 +128,7 @@ story_natasha_ahead:         equ 073h        ; Starts set. Cleared with natasha_
 story_petro_ahead:           equ 074h        ; Starts set. Cleared with petro_met.
 story_hamster_untold:        equ 075h        ; Starts set. Cleared with told_hamster.
 story_names_untold:          equ 076h        ; Starts set. Script 15h, Norden on code names, clears it.
-story_acid_filled_0:         equ 077h        ; Chocolate in nibble 0. copy_d7fe turns the three into pin flags.
+story_acid_filled_0:         equ 077h        ; Chocolate in nibble 0. acid_flags_to_pins turns the three into pin flags.
 story_snake_loose:           equ 078h        ; Starts set. Cleared with snake_gone.
 story_owl_silent:            equ 079h        ; Starts set. Cleared with owl_hooted.
 story_big_boss_alive:        equ 07ah        ; Starts set. His end clears it.

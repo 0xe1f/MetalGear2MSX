@@ -4073,18 +4073,20 @@ st_0:
 st_de:
 	ld (scratch+5),de
 	ret
-; BF36h. Returns when pager_index is 12h or higher. Sets a pair of bytes when boss_progress+2, boss_progress+3, boss_progress+6, or boss_progress+10 is FFh.
-open_12:
+; BF36h. Before a checkpoint is packed, hands over the card of a beaten boss that Snake
+; left lying, so that he cannot be locked out. Card 2 is Black Color's, 3 Running Man's,
+; 8 Predator's and 7 Ultrabox's. Pagers from 12h on return. This part does card 2.
+cards_missed_give:
 	ld a,(pager_index)
 	cp 012h
 	ret nc
-	call bit6_d6
-	call bit5_d6
-	call bit_0b
+	call card3_missed_give
+	call card8_missed_give
+	call card7_missed_give
 	ld a,(boss_progress+2)
 	cp 0ffh
 	ret nz
-	ld hl,0d7f4h
+	ld hl,pin_flags+4
 	bit 7,(hl)
 	ret nz
 	set 7,(hl)
@@ -4095,30 +4097,32 @@ both_1:
 	inc hl
 	ld (hl),a
 	ret
-; BF5Ch. When boss_progress+3 is FFh, sets D7F4h bit 6 and stores 1 at D68Ch and D68Dh.
-bit6_d6:
+; BF5Ch. Card 3: Running Man (boss_progress+3) is beaten and pin index 21h was never
+; taken.
+card3_missed_give:
 	ld a,(boss_progress+3)
 	cp 0ffh
 	ret nz
-	ld hl,0d7f4h
+	ld hl,pin_flags+4
 	bit 6,(hl)
 	ret nz
 	set 6,(hl)
 	ld hl,0d68ch
 	jr both_1
-; BF6Fh. When boss_progress+6 is FFh, sets D7F4h bit 5 and stores 1 at D6A0h and D6A1h.
-bit5_d6:
+; BF6Fh. Card 8: Predator (boss_progress+6) is beaten and pin index 22h was never taken.
+card8_missed_give:
 	ld a,(boss_progress+6)
 	cp 0ffh
 	ret nz
-	ld hl,0d7f4h
+	ld hl,pin_flags+4
 	bit 5,(hl)
 	ret nz
 	set 5,(hl)
 	ld hl,0d6a0h
 	jr both_1
-; BF82h. When boss_progress+10 is FFh and the pager is 0Bh, stores 1 at D69Ch and D69Dh.
-bit_0b:
+; BF82h. Card 7: Ultrabox (boss_progress+10) is beaten and the pager is 0Bh. It has no
+; pin flag to test, so a card he already has is simply stored again.
+card7_missed_give:
 	ld a,(boss_progress+10)
 	cp 0ffh
 	ret nz
@@ -4132,7 +4136,7 @@ pg_0b:
 ; at 6000h: type 30h, streams at 7F7Eh and 7FD2h (7FD2h is 3Fh bytes into this
 ; copy). Channel 0 reaches 7F93h after its repeat, and channel 1 starts at
 ; 7FD2h. Both are mode 2 and call the drum bytes at 8026h and 8047h in bank
-; 12h. freq_noise_check plays it, through stub_29, when D790h is 66h. No word in the
+; 12h. freq_noise_check plays it, through stub_29, when freq_frac is 66h. No word in the
 ; ROM is BF93h, so this copy is not the one stream_next reads. Was tail_recs.
 song_29_tail:
 	defb 0e0h,028h,0f5h,0f9h,026h,080h,0fbh,004h

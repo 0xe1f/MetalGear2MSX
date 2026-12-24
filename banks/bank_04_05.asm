@@ -2072,7 +2072,7 @@ wipe_play:
 	ld (resume_state),a
 	ld (player_state),a
 	ld (op_id),a
-	ld (0d760h),a
+	ld (camo_mat),a
 	inc a
 	ld (busy),a
 	ld hl,mines
@@ -8747,7 +8747,7 @@ cp_30:
 	sub b
 	cp 030h
 	ret
-; BBA2h. Move, E1E8h, and D7BBh are cleared. busy is set, the frame becomes 0Ch, the timer becomes 20h, clear_pages_04 and stub_93 run, and the state increments.
+; BBA2h. Move, E1E8h, and incoming_call are cleared. busy is set, the frame becomes 0Ch, the timer becomes 20h, clear_pages_04 and stub_93 run, and the state increments.
 busy_c:
 	xor a
 	ld (ix+actor.move),a

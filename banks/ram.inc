@@ -65,7 +65,7 @@ moved:               equ 0xCB0F
 hold:                equ 0xCB16
 ; Which end of a span the body is measured from. 0 is fully in play.
 ; 1 is the high pos_y end and 2 is the low end. span_store writes it.
-; run_76 writes 1 or 2 for a crouch on the D760h slot. class_tile writes 2.
+; camo_mat_tick writes 1 or 2 for a crouch on camo_mat. class_tile writes 2.
 expose_side:         equ 0xCB28
 ; Pixels of the 20h body still outside that end, clamped to 20h.
 ; set_hidden sets hidden when this is below 7 on side 1, or below 6 on side 2.
@@ -281,15 +281,15 @@ lim1:                equ 0xCA4F
 seq_id:              equ 0xCA01
 ; Incremented on the game_mode dispatch. Low 2 bits gate one path; also mixed with R.
 tick:                equ 0xCA03
-; Codec step. go_93 dispatches h93_0 through h93_c on it.
+; Codec step. codec_run dispatches codec_dial through codec_meter_climb on it.
 codec_step:          equ 0xD793
-; Codec frequency index, 0 through 9. cap_9a climbs it and chg_9a redraws it.
+; Codec frequency index, 0 through 9. meter_climb climbs it and meter_draw redraws it.
 ; freq_sound_check plays song 2Eh when it passes 8 on the way down.
 freq_idx:            equ 0xD79A
 ; Two BCD digits after the decimal of the codec frequency. show_91 draws
-; this byte, then D791h, then the low nibble of D792h, from the right.
-; 01h 40h 85h is 140.85. 01h 40h 15h is 140.15. map_d0 copies a saved
-; contact here. step_90 adds or subtracts 1 as BCD. Left and right tune it.
+; this byte, then the next, then the low nibble of the third, from the right.
+; 01h 40h 85h is 140.85. 01h 40h 15h is 140.15. freq_set_caller copies a saved
+; contact here. dial_move adds or subtracts 1 as BCD. Left and right tune it.
 freq_frac:           equ 0xD790
 ; 1 leaves the codec. radio_close stores it. radio_open clears it on entry.
 ; b04 returns while it is 0. Set, with E040h clear, clears seq_id.
@@ -312,31 +312,31 @@ hamster_back:        equ 0xD44E
 ; CE00 slot 13h (D2C0h). arm_bag stores kind_trash_bag here and drop_bag
 ; clears it.
 bag_slot:            equ 0xD2C0
-; Sixteen saved contacts, one BCD freq_frac each. lay_90 copies pat_a0 here.
-; scan_a0 matches freq_frac against them and stores the slot in codec_slot.
+; Sixteen saved contacts, one BCD freq_frac each. codec_slots_init copies codec_slots_start here.
+; codec_slot_find matches freq_frac against them and stores the slot in codec_slot.
 ; Story flags overwrite slots 0, 1 and 3 (st_66, id_24, st_99).
 codec_slots:         equ 0xD7A0
-; Slot of the last scan_a0 hit. walk_09 indexes lists_8037 with it.
+; Slot of the last codec_slot_find hit. walk_09 indexes lists_8037 with it.
 codec_slot:          equ 0xD7BE
-; 1 when a trigger record matched. walk_30 and clr_9c clear it. h93_7 hangs
+; 1 when a trigger record matched. walk_30 and clr_9c clear it. codec_send_wait hangs
 ; up (step 4) while it is 0, so a roll of script 0 is no answer.
 codec_hit:           equ 0xCA9C
-; The script take_rec picked. byte_b7 reads its speaker. h93_8 runs it.
+; The script take_rec picked. byte_b7 reads its speaker. codec_answer runs it.
 codec_script:        equ 0xD7B7
-; One past the action byte of the record take_rec took. resume_d7 continues
+; One past the action byte of the record take_rec took. codec_list_resume continues
 ; the FEh records after it.
 codec_rec:           equ 0xD7B9
-; 1 while the 140.07 radio plays. chk_be sets it once and starts go_tick.
+; 1 while the 140.07 radio plays. music_radio sets it once and starts music_radio_song.
 ; Tuning away clears it and end_8b restores the area song. The codec
-; strips (pull_bc, inc_bc, push_bc) hold still while it is set.
+; strips (portrait_scan_off, portrait_scan_step, portrait_scan_on) hold still while it is set.
 radio_on:            equ 0xCABE
 ; 1 on a row flag_64 picks: Zanzibar exterior with cell0 5, or the Tower
 ; exterior with cell0 2. Every room rebuild recomputes it. While it is set
 ; the radar stays blank, the area song is stub_7e, equip_veto and veto_0d
-; refuse items, and chk_be refuses the radio. Entering the row plays song
+; refuse items, and music_radio refuses the radio. Entering the row plays song
 ; 07h. What the row is in the game is not established.
 row_lock:            equ 0xCA64
-; 1 arms an incoming call. span_seq and seq_pick set it. h93_0 plays
+; 1 arms an incoming call. span_seq and seq_pick set it. codec_dial plays
 ; bgm_call once the countdown ends, when opening_on is set. The hangup clears it.
 incoming_call:       equ 0xD7BB
 ; Class of the tile at pos_y/pos_x. 1 = tiles 90h..B3h, 2 = B8h..DBh, 0 otherwise.
@@ -917,3 +917,25 @@ cast_name_ptr:       equ 0xD718  ; word
 cast_name_y:         equ 0xD71B  ; where the next letter goes
 cast_name_x:         equ 0xD71C
 cast_name_line:      equ 0xD71D  ; person 7 has a second line, GREY FOX
+
+; The rest of the D7xxh page: weapons, the cards bosses drop, and the codec.
+smg_wait:            equ 0xD750  ; frames until the submachine gun's next round
+smg_spray:           equ 0xD751  ; 0 to 7, the round's place in its fan (dir_t)
+weapon_used:         equ 0xD752  ; try_held clears it. A shot, a throw or a placement stores 1, and that spends one
+camo_mat:            equ 0xD760  ; the mat on the ground, one 10h slot like plastics. Byte 0 is where it lies: 1 outside, 2 near_id, 3 in_car, 4 gfx_id
+card2_drop:          equ 0xD770  ; a card a boss dropped, kept so it is still there on the way back: kind plus 80h (FFh for none), index, Y, X, and a byte nothing uses
+card8_drop:          equ 0xD775  ; the same for card 8
+card3_drop:          equ 0xD77A  ; the same for card 3 in Running Man's room, with cell0 and cell1 packed in a byte before it (FFh for none)
+card2_place:         equ 0xD780  ; pager and screen of card2_drop
+card8_place:         equ 0xD782  ; pager and screen of card8_drop
+dial_wait:           equ 0xD795  ; frames until left or right moves the frequency again
+digits_new:          equ 0xD796  ; word: number keys pressed this frame, bit 0 is 0
+digits_down:         equ 0xD798  ; word: number keys held
+freq_idx_shown:      equ 0xD79B  ; the freq_idx draw_a7 drew last
+codec_slot_on:       equ 0xD79C  ; word, bit n for codec_slots n: the meter rises as soon as the dial is on that contact. Only ever cleared
+codec_box_y:         equ 0xD7B0  ; the text box as it opens and closes: Y, X, height, width
+codec_box_x:         equ 0xD7B1  ; 5Ch closed, 0 open
+codec_box_height:    equ 0xD7B2  ; 0 while it is a line, 2Ah open
+dial_idle:           equ 0xD7B5  ; 1 from the hangup until the frequency changes: the meter only falls
+portrait_scan:       equ 0xD7BC  ; 0 to 2Fh, the row of the scan line on the contact's portrait
+speaker_shown:       equ 0xD7BF  ; speaker_id as codec_speaker_mark last saw it

@@ -3378,7 +3378,7 @@ rect_call:
 	ret
 ; BDB8h. IX is bosses. B is 4. Probes the four boss slots and returns the first
 ; nonzero C in B: 1, 2 or 3 is a live boss fight here. probe_go ends an alert
-; on it, and chk_be refuses the 140.07 radio.
+; on it, and music_radio refuses the 140.07 radio.
 probe_actors:
 	ld ix,bosses
 	ld b,004h

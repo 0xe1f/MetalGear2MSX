@@ -112,7 +112,7 @@ rec_go:
 	ld a,(codec_hit)
 	or a
 	jr z,w8000_lp
-; 60A3h. A is the record byte and HL+1 is stored at D7B9h. 0 stores the following word at D7B7h. 1 picks a record. Any other value clears codec_hit.
+; 60A3h. A is the record byte and HL+1 is stored at codec_rec. 0 stores the following word at codec_script. 1 picks a record. Any other value clears codec_hit.
 take_rec:
 	ld a,(hl)
 	inc hl
@@ -291,8 +291,10 @@ roll_100:
 	ret c
 	sub 064h
 	ret
-; 6182h. Resume the list at D7B9h. Carry stores the byte at D7B6h and takes the record. Otherwise call bank_09.inc_93 and increment (HL).
-resume_d7:
+; 6182h. Goes on with the script list at codec_rec. An FEh entry is a pause: its count
+; goes to codec_wait, the next script is picked and codec_step goes to codec_talk_pause.
+; The end of the list goes two steps on, to codec_talk_end.
+codec_list_resume:
 	ld hl,(codec_rec)
 	call page_pair_30
 	call fe_mark
@@ -304,9 +306,9 @@ resume_d7:
 	inc hl
 	call take_rec
 	call after_123_a000_09
-	jp bank_09.inc_93
+	jp bank_09.codec_step_next
 list_nc:
-	call bank_09.inc_93
+	call bank_09.codec_step_next
 	inc (hl)
 	ret
 ; 61A6h. HL steps two bytes. FFh returns with carry clear. FEh steps one more and returns carry.
@@ -646,7 +648,7 @@ byte_97:
 	ld a,(hl)
 	jr back_09c
 ; 63B6h.. Page from opening_on. A is the script's second byte, the speaker.
-; map_d0 indexes off_d0 from it. Return through bank 09.
+; freq_set_caller indexes caller_slots from it. Return through bank 09.
 byte_b7:
 	call page_call_text
 	ld hl,(codec_script)
@@ -686,7 +688,7 @@ list_30:
 	call lookup_word_skip
 	call walk_30
 	jr back_09c
-; 63EBh.. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at D760h.
+; 63EBh.. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at camo_mat.
 clear_slots:
 	ld hl,mines
 	ld bc,0007fh
@@ -694,7 +696,7 @@ clear_slots:
 	ld hl,plastics
 	ld bc,0007fh
 	call fill_byte
-	ld hl,0d760h
+	ld hl,camo_mat
 	ld bc,0000fh
 	jp fill_byte
 ; 6406h.. DE is IX+6.
@@ -1633,7 +1635,7 @@ sfx_notice:
 sfx_grating:
 	ld a,00ch
 	jr stub_jp1
-; 6A25h. Song 0Dh. d634 plays it when suppressor is clear.
+; 6A25h. Song 0Dh. shot_sound plays it when suppressor is clear.
 ; use_handgun and use_smg both take that
 ; branch. The handgun on screen 09 did, and phase_low stored 4 at
 ; noise_wait in the same step. suppressor set plays song 3Ah instead.
@@ -1806,7 +1808,7 @@ sfx_tap_code:
 stub_29:
 	ld a,029h
 	jr stub_jp1
-; 6AA3h. Song 2Ah. cap_9a plays it when freq_idx advances from 0,
+; 6AA3h. Song 2Ah. meter_climb plays it when freq_idx advances from 0,
 ; and freq_sound_check plays it when freq_idx is 1. The opening call climbed
 ; freq_idx from 1 to 9 under this.
 sfx_freq:
@@ -1911,7 +1913,7 @@ sfx_sonar:
 stub_39:
 	ld a,039h
 	jr stub_jp2
-; 6AFEh. Song 3Ah. d634 plays it when suppressor is set, in place of
+; 6AFEh. Song 3Ah. shot_sound plays it when suppressor is set, in place of
 ; sfx_shot, and the shot does not call phase_low.
 ; Was stub_3a.
 sfx_shot_silenced:
@@ -2179,7 +2181,7 @@ stub_f9:
 ; and restores the mapper.
 stub_jp3:
 	jp 0c340h
-; 6BFBh. Song 83h. The incoming-call theme. h93_0 plays it when
+; 6BFBh. Song 83h. The incoming-call theme. codec_dial plays it when
 ; incoming_call's countdown ends and opening_on is set. The opening call
 ; ran it under Snake's first line and Campbell's answer.
 bgm_call:
@@ -2342,7 +2344,7 @@ stub_55:
 	ld a,055h
 	jr stub_jp3
 ; 6C77h. Song 5Ch. Every refusal: the weapon and equipment menu vetoes,
-; use_refused_sound, a placement with no free slot or D752h clear, the
+; use_refused_sound, a placement with no free slot or weapon_used clear, the
 ; binocular pan at its limit (pan_go), test_held, and use_remote, use_mouse and
 ; use_gas on screen 08h.
 ; Was stub_5c.
@@ -2445,7 +2447,7 @@ stub_68:
 	ld a,068h
 	jr stub_jp4
 ; 6CD6h. Song 69h. Elevator step I plays it when the blank ends.
-; Step G runs only while boss_progress+10 is FFh and D69Ch is set. bit_0b stores
+; Step G runs only while boss_progress+10 is FFh and D69Ch is set. card7_missed_give stores
 ; that pair on tower floor 1. Step H turns the screen off. Step I
 ; waits, opens the doors, turns the screen on, and plays this.
 sfx_elev_arrive:
@@ -3584,7 +3586,7 @@ jt_7400_end:
 ; 741Ah. B is 0. edge_id set increments seq_id. opening_on or busy set returns.
 ; box_on set stores 9 at seq_id. F2 and F3 on func_edge take fn23, F4 takes
 ; fn4, and F5 takes fn5. touch_talk_step set stores 7. door_moving set stores 0Ah.
-; player_state of 14h stores 0Bh. D7BBh set arms the span. ending_on set
+; player_state of 14h stores 0Bh. incoming_call set arms the span. ending_on set
 ; stores 7 at game_mode and clears seq_id. Otherwise play_on set returns, and
 ; play_on clear draws the list and advances game_mode. death_wait clears play_on,
 ; so the next pass leaves mode 5 for the continue menu.
@@ -4210,7 +4212,7 @@ live_no_box:
 	ld a,(seq_id)
 	or a
 	jr nz,seq_ok
-	call bank_0b.rect_2
+	call bank_0b.camo_mat_redraw
 	call bank_0b.show_cc
 seq_ok:
 	call page_123
@@ -4638,7 +4640,7 @@ go_8e_09:
 a09_jp:
 	jp after_123_a000_09
 ; 7B8Dh. Page pair 04 and bank 0F, run probe_actors, and return through banks
-; 1-3 and bank 09. B is the boss probe. chk_be refuses the radio when it is nonzero.
+; 1-3 and bank 09. B is the boss probe. music_radio refuses the radio when it is nonzero.
 ; Was bdb8_09.
 probe_09:
 	call page_pair_04
@@ -7169,10 +7171,10 @@ arm_90_far:
 	call page_a000_0b
 	call bank_0b.arm_90
 	jr ret_123
-; Page bank 0B at A000h, call bank_0b.run_76, and return through banks 1-3.
-run_76_far:
+; Page bank 0B at A000h, call bank_0b.camo_mat_tick, and return through banks 1-3.
+camo_mat_tick_far:
 	call page_a000_0b
-	call bank_0b.run_76
+	call bank_0b.camo_mat_tick
 	jr ret_123
 ; Page bank 0B at A000h, call bank_0b.shot_stinger, and return through banks 1-3.
 shot_stinger_far:
@@ -7304,10 +7306,10 @@ tog_4_far:
 	call page_a000_06
 	call bank_06.tog_4
 	jr ret_123b
-; Page bank 09 at A000h, call bank_09.lay_90, and return through banks 1-3.
-lay_90_far:
+; Page bank 09 at A000h, call bank_09.codec_slots_init, and return through banks 1-3.
+codec_slots_init_far:
 	call page_a000_09
-	call bank_09.lay_90
+	call bank_09.codec_slots_init
 	jr ret_123b
 ; Page bank 06 at A000h, call bank_06.init_play, and return through banks 1-3.
 init_play_far:
@@ -7923,7 +7925,7 @@ call_mark_open_0b:
 	call call_mark_open
 	jr ret_0b
 ; Page bank 07 at A000h, call sensor_place, and return through banks 1-3
-; and bank 0B. arm_76, make_cc, and make_80 call it. Carry means the box
+; and bank 0B. camo_mat_place, make_cc, and make_80 call it. Carry means the box
 ; met the sonar, the floor-10 box, or a beam, and the placement is refused.
 call_sensor:
 	call page_a000_07
@@ -7934,23 +7936,23 @@ scan_all_far:
 	call page_a000_07
 	call bank_07.scan_all
 	jp page_123
-; Fill D770h with 10h bytes of FFh, then store 20h, 22h, A4h, and 21h
-; at D771h, D776h, D77Bh, and D77Ch. Fill D780h with four FFh.
-init_d770:
-	ld hl,0d770h
+; Forgets the cards the bosses dropped. The kind bytes become FFh, and the pin_flags
+; indexes 20h, 22h and 21h (cards 2, 8 and 3) and the kind of card 3 are filled in.
+card_drops_init:
+	ld hl,card2_drop
 	ld bc,0000fh
 	ld a,0ffh
 	call fill_with
-	ld hl,0d771h
+	ld hl,card2_drop+1
 	ld (hl),020h
-	ld hl,0d776h
+	ld hl,card8_drop+1
 	ld (hl),022h
-	ld hl,0d77ah
+	ld hl,card3_drop
 	inc l
 	ld (hl),0a4h
 	inc l
 	ld (hl),021h
-	ld hl,0d780h
+	ld hl,card2_place
 	ld bc,00003h
 	ld a,0ffh
 	jp fill_with
@@ -7971,7 +7973,7 @@ pins_pager:
 	call lookup_word
 	call list_pins
 pins_rest:
-	call pin_from_rec
+	call card_drop_pin
 	call draw_pins
 	jr pins_done
 ; Walk pairs at HL. FFh sets carry. A screen_id match returns the next byte in A.
@@ -8022,7 +8024,7 @@ pins_gfx:
 	ld hl,bank_06.room_pins
 	call lookup_word
 	call list_cells
-	call pin_d77a
+	call card3_drop_pin
 	call draw_pins
 	jr pins_done
 ; C, D, and E are the pin bytes. Clear bit 0 of D and of E. C below
@@ -8049,16 +8051,16 @@ try_pin_skip:
 try_pin_skip2:
 	push bc
 	push de
-	call note_pin
+	call card_drop_note
 	pop de
 	pop bc
 	call place_pin
 	ret nc
 	jp pin_show
-; Find an empty pin at D7C0h, four slots. Store C, E, and D.
+; Find an empty pin at pins, four slots. Store C, E, and D.
 ; The fourth byte is 60h, 61h, 62h, or 3Fh when C is pin_card2,
 ; pin_card3, pin_card8, or any other kind. 3Fh makes pin_bit skip the
-; pins_taken bit. The three card values set a D7F0h bit instead.
+; pins_taken bit. The three card values set a pin_flags bit instead.
 ; Carry is set when a slot was free.
 place_pin:
 	ld hl,pins
@@ -8101,23 +8103,24 @@ place_pin_skip3:
 	pop hl
 	scf
 	ret
-; gfx_id 29h packs cell0 and cell1 at D77Ah, then stores E and D.
-; C = 23h stores C+80h at D770h and the pager and screen at D780h.
-; C = 29h uses D775h and D782h. Any other C returns.
-note_pin:
+; Remembers where a boss dropped a card, so that it still lies there when Snake comes
+; back. C is the pin's kind, E and D its Y and X. In room 29h it is Running Man's card 3
+; and its cell is kept. Elsewhere card 2 (Black Color) and card 8 (Predator) keep the
+; pager and screen. Other pins return.
+card_drop_note:
 	ld a,(gfx_id)
 	cp 029h
-	jr z,note_pin_skip2
+	jr z,card_drop_note_skip2
 	ld a,c
-	ld hl,0d770h
-	ld bc,0d780h
+	ld hl,card2_drop
+	ld bc,card2_place
 	cp pin_card2
-	jr z,note_pin_skip
-	ld hl,0d775h
-	ld bc,0d782h
+	jr z,card_drop_note_skip
+	ld hl,card8_drop
+	ld bc,card8_place
 	cp pin_card8
 	ret nz
-note_pin_skip:
+card_drop_note_skip:
 	add a,080h
 	ld (hl),a
 	call store_ed
@@ -8127,8 +8130,8 @@ note_pin_skip:
 	ld a,(screen_id)
 	ld (bc),a
 	ret
-note_pin_skip2:
-	ld hl,0d77ah
+card_drop_note_skip2:
+	ld hl,card3_drop
 	ld a,(cell0)
 	rlca
 	rlca
@@ -8149,19 +8152,19 @@ store_ed:
 	inc l
 	ld (hl),d
 	ret
-; 90FFh. D77Ah of FFh returns. Otherwise write that cell record into the
-; first pin slot.
-pin_d77a:
-	ld hl,0d77ah
+; 90FFh. Puts card 3 back in the first pin slot on entering its room, if Running Man has
+; dropped it.
+card3_drop_pin:
+	ld hl,card3_drop
 	ld a,(hl)
 	cp 0ffh
 	ret z
 	ld de,pins
 	jp cell_one
-; Match pager_index and screen_id against D780h. On a match whose D770h
-; byte is not FFh, write one pin into the first empty slot.
-pin_from_rec:
-	call find_rec
+; Puts card 2 or card 8 back on the screen where it was dropped, in the first empty pin
+; slot.
+card_drop_pin:
+	call card_drop_find
 	ret nc
 	ld a,(hl)
 	cp 0ffh
@@ -8181,11 +8184,11 @@ pin_slot:
 	inc de
 	inc de
 	jr pin_slot
-; Two records. D780h/D781h pair with D770h, and D782h/D783h pair with D775h.
-; Carry returns HL at the matched D770h record.
-find_rec:
-	ld de,0d770h
-	ld hl,0d780h
+; Carry when card2_place or card8_place is this pager and screen. HL is then its
+; card2_drop or card8_drop.
+card_drop_find:
+	ld de,card2_drop
+	ld hl,card2_place
 	ld b,002h
 find_next:
 	push hl
@@ -8212,7 +8215,7 @@ find_skip:
 	djnz find_next
 	and a
 	ret
-; Zero the 16 bytes at D7C0h.
+; Zero the 16 bytes at pins.
 clear_pins:
 	ld hl,pins
 	ld bc,0000fh
@@ -10131,7 +10134,7 @@ drop_held:
 	ld (equipped_item),a
 	ld hl,0d8a4h
 	jp hud_slot_blank
-; 9C9Ch. B's low nibble. 0 calls mark_d7. The nibble selects a D7xxh bit,
+; 9C9Ch. B's low nibble. 0 calls b1_acid_filled_mark. The nibble selects a D7xxh bit,
 ; then nibble + 70h calls 0B0D3h with banks 1–3 mapped.
 flag_nibble:
 	push bc
@@ -10139,7 +10142,7 @@ flag_nibble:
 	ld a,b
 	and 00fh
 	or a
-	call z,mark_d7
+	call z,b1_acid_filled_mark
 	push af
 	call set_d7bit
 	pop af
@@ -10167,10 +10170,10 @@ d7_other:
 	jr nz,d7_bit0
 	set 7-(story_acid_filled_1&7),(hl)
 	ret
-; 9CCDh. Clear bit 7 of D7F1h and set story_b1_acid_filled.
-mark_d7:
+; 9CCDh. Clear bit 7 of pin_flags+1 and set story_b1_acid_filled.
+b1_acid_filled_mark:
 	push hl
-	ld hl,0d7f1h
+	ld hl,pin_flags+1
 	res 7,(hl)
 	ld hl,story_flags+(story_b1_acid_filled>>3)
 	set 7-(story_b1_acid_filled&7),(hl)
@@ -10425,7 +10428,7 @@ open_room:
 	ld (cell0),hl
 	ld hl,brooch_frame
 	ld (hl),002h
-	ld hl,0d7f1h
+	ld hl,pin_flags+1
 	set 7,(hl)
 	ld hl,00000h
 	ld (phase),hl
@@ -10463,15 +10466,15 @@ reset_room:
 	ld hl,pins_taken
 	ld bc,00007h
 	call fill_byte
-	call init_d770
+	call card_drops_init
 	call fill_d8_far
 	call load_80_far
 	call arm_d66c
 	call arm_d670
 	call arm_d674
 	call cold_restore
-	call copy_d7fe
-	call lay_90_far
+	call acid_flags_to_pins
+	call codec_slots_init_far
 	call clear_sprites
 	call unpack_e740
 	call walk_pagers
@@ -10561,20 +10564,19 @@ cold_restore:
 	ld hl,00080h
 	ld (sneeze_wait),hl
 	ret
-; 9F65h. story_acid_filled_0 sets bit 7 of D7FEh. story_acid_filled_2 sets bit 5.
-; story_acid_filled_1 sets bit 6.
-copy_d7fe:
-	ld hl,0d7feh
+; 9F65h. Copies story_acid_filled_0, 1 and 2 to pin_flags indexes 70h, 71h and 72h.
+acid_flags_to_pins:
+	ld hl,pin_flags+14
 	ld a,(story_flags+(story_acid_filled_0>>3))
 	rra
-	jr nc,d7fe_lo
+	jr nc,acid_flags_to_pins_2
 	set 7,(hl)
-d7fe_lo:
+acid_flags_to_pins_2:
 	ld a,(story_flags+(story_acid_filled_2>>3)) ; acid_filled_2, then acid_filled_1
 	rra
-	jr nc,d7fe_hi
+	jr nc,acid_flags_to_pins_1
 	set 5,(hl)
-d7fe_hi:
+acid_flags_to_pins_1:
 	rra
 	ret nc
 	set 6,(hl)
@@ -11139,7 +11141,7 @@ trig_free:
 handler_ret:
 	ret
 ; A302h. both_trig carry starts a crouch. hold set, or tile_kind set with
-; diving set, clears D750h and D751h. The shoot button held, with on_swamp
+; diving set, clears smg_wait and smg_spray. The shoot button held, with on_swamp
 ; clear or expose at least 0Bh, stores 1 at gait_wait and step_count and jumps to
 ; try_held. The punch button's edge starts a punch.
 move_input:
@@ -11172,8 +11174,8 @@ move_go:
 	jp try_held
 move_clear:
 	xor a
-	ld (0d750h),a
-	ld (0d751h),a
+	ld (smg_wait),a
+	ld (smg_spray),a
 	ld a,(input_edge)
 	and 020h
 	jr nz,begin_punch
@@ -11504,7 +11506,7 @@ tick_h5:
 	ld (hold),a
 	jp load_by_id
 ; A56Ch. Shoot button, rising edge, from handler 0. scene_id or busy set
-; returns. D752h 0, after try_held, returns.
+; returns. weapon_used 0, after try_held, returns.
 ; The plastic explosive, the mine, the mouse, or the camouflage mat
 ; starts handler 6. The lighter sets handler 18h and op 3, and stores
 ; dir + 8 at pose_id. Kind 3 or 7 at shots sets
@@ -11518,7 +11520,7 @@ use_held:
 	or a
 	ret nz
 	call try_held
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	ret z
 	ld a,(equipped_weapon)
@@ -12898,13 +12900,13 @@ cb32_cmp:
 	ret nc
 	ld (hl),001h
 	ret
-; AE63h. Clear D752h. test_held leaving it 0 returns. The lighter or the
+; AE63h. Clear weapon_used. test_held leaving it 0 returns. The lighter or the
 ; stinger returns, as do helicopter_state of 2 and a set ammo_endless. Otherwise jump to clear_held.
 try_held:
 	xor a
-	ld (0d752h),a
+	ld (weapon_used),a
 	call test_held
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	ret z
 	call copy_held
@@ -13010,12 +13012,12 @@ noise_wait_start:
 	ld a,004h
 	ld (noise_wait),a
 	ret
-; AF18h. Walk the three actor lists, then run_76_far and run_44_far.
+; AF18h. Walk the three actor lists, then camo_mat_tick_far and run_44_far.
 step_slots:
 	call shots_walk
 	call plastics_walk
 	call mines_walk
-	call run_76_far
+	call camo_mat_tick_far
 	jp run_44_far
 ; AF27h. Six 10h-byte actors at shots. A set kind runs shot_slot.
 shots_walk:
@@ -13284,7 +13286,7 @@ story_start:
 set_taken:
 	ld hl,pins_taken
 	jr set_bit
-; B0D3h. Set bit A in the bytes at D7F0h.
+; B0D3h. Set bit A in the bytes at pin_flags.
 set_pin:
 	ld hl,pin_flags
 set_bit:
@@ -13322,7 +13324,7 @@ test_bit:
 	call bit_mask
 	and (hl)
 	ret
-; B0FEh. Return bit A of the bytes at D7F0h.
+; B0FEh. Return bit A of the bytes at pin_flags.
 test_pin:
 	ld hl,pin_flags
 	jr test_bit
@@ -15265,7 +15267,7 @@ step_hit:
 	ld a,b
 	jp colors_idx
 ; BC4Bh. equipped_item 2 or edge_id set returns. pin_live carry returns.
-; Otherwise walk the four pins at D7C0h.
+; Otherwise walk the four pins at pins.
 walk_pins:
 	ld a,(equipped_item)
 	cp equip_binoculars
@@ -15364,7 +15366,7 @@ pin_xy_skip:
 	ret
 ; BCDFh. Bit 7 of byte 3 set skips open_pin. pin_bit grants the item,
 ; then pin_06a plays sfx_pickup. The zone 00 truck's B1 ration was
-; pin_ration1 at D7C0h: the kind cleared, then D6B4h and its BCD count
+; pin_ration1 at pins: the kind cleared, then D6B4h and its BCD count
 ; became 1, and the song followed once apply_id returned.
 pin_use:
 	push bc

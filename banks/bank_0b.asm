@@ -809,10 +809,10 @@ clip_n:
 	ld (hl),000h
 	ldir
 	ret
-; A601h. Copies the matching CC00h tiles off the page, then jumps to z_76.
+; A601h. Copies the matching CC00h tiles off the page, then jumps to camo_mat_appear.
 take_cc:
 	call cc_hide
-	jp z_76
+	jp camo_mat_appear
 ; A607h. For each live CC00h slot on this cell, copies the 8 by 8 tile off the page.
 cc_hide:
 	ld ix,plastics
@@ -1325,7 +1325,7 @@ h6_nx:
 	ret
 ; A97Dh. The handgun. Trigger A finds an empty actor
 ; among the six at IX, marks it kind 1, and copies the record at BEDCh.
-; suppressor clear calls phase_low_0b, so the shot is a noise. d634
+; suppressor clear calls phase_low_0b, so the shot is a noise. shot_sound
 ; then plays sfx_shot, or song 3Ah when suppressor is set. The screen 09
 ; shot spawned at shots and the count at D601h stepped 30h, 29h, 28h.
 use_handgun:
@@ -1336,14 +1336,14 @@ use_handgun:
 s1_lp:
 	ld a,(ix+000h)
 	or a
-	jr z,s1_new
+	jr z,handgun_fire
 	ld de,00010h
 	add ix,de
 	djnz s1_lp
 	ret
-s1_new:
+handgun_fire:
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld (ix+000h),001h
 	ld (ix+001h),000h
 	call place_beach_0b
@@ -1356,36 +1356,39 @@ s1_new:
 	ld a,(suppressor)
 	or a
 	call z,phase_low_0b
-	jp d634
+	jp shot_sound
 ; A9BFh. Jumps to the distance check.
 shot_handgun:
 	jp shot_range
-; A9C2h. The submachine gun. Every two ticks, marks an empty actor kind 2 and steps a byte of dir_t. D751h wraps at 8. suppressor clear calls phase_low_0b, then d634 plays the same shot as the handgun.
+; A9C2h. The submachine gun, while the button is held: a round every third call. A free
+; slot in shots takes it, as kind 2. smg_spray steps through the eight directions of the
+; fan and starts over at 8, and letting go starts it over too. Without the suppressor
+; the shot is a noise.
 use_smg:
-	ld hl,0d750h
+	ld hl,smg_wait
 	ld a,(hl)
 	or a
-	jr z,d7_go
+	jr z,smg_go
 	dec (hl)
 	ret
-d7_go:
+smg_go:
 	ld (hl),002h
 	ld b,006h
 s2_lp:
 	ld a,(ix+000h)
 	or a
-	jr z,s2_new
+	jr z,smg_fire
 	ld de,00010h
 	add ix,de
 	djnz s2_lp
 	ret
-s2_new:
+smg_fire:
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld (ix+000h),002h
 	ld (ix+001h),000h
 	call place_beach_0b
-	call byte_8
+	call smg_aim
 	ld a,(ix+003h)
 	ld (ix+00ah),a
 	ld a,(ix+005h)
@@ -1393,8 +1396,8 @@ s2_new:
 	ld a,(suppressor)
 	or a
 	call z,phase_low_0b
-	call d634
-	ld hl,0d751h
+	call shot_sound
+	ld hl,smg_spray
 	inc (hl)
 	ld a,(hl)
 	cp 008h
@@ -1402,21 +1405,22 @@ s2_new:
 	xor a
 	ld (hl),a
 	ret
-; AA11h. suppressor clear plays sfx_shot. Set plays song 3Ah.
-d634:
+; AA11h. The shot of either gun: sfx_shot, or sfx_shot_silenced with the suppressor.
+shot_sound:
 	ld a,(suppressor)
 	or a
 	jp z,sfx_shot
 	jp sfx_shot_silenced
-; AA1Bh. dir minus one, times 8, plus D751h, selects a byte of dir_t. The four bytes scale_08_0b returns are stored in the dpos words.
-byte_8:
+; AA1Bh. The direction of this round: entry smg_spray of the eight dir_t has for dir.
+; scale_08_0b turns it into the slot's two speed words.
+smg_aim:
 	ld a,(dir)
 	dec a
 	add a,a
 	add a,a
 	add a,a
 	ld b,a
-	ld a,(0d751h)
+	ld a,(smg_spray)
 	add a,b
 	ld hl,dir_t
 	call add_hl_a
@@ -1470,7 +1474,7 @@ set_6:
 	ld (ix+001h),a
 	ld (remote_steered),a
 	inc a
-	ld (0d752h),a
+	ld (weapon_used),a
 	call place_beach_0b
 	ld hl,bank_06.remote_off
 	ld a,(dir)
@@ -1523,7 +1527,7 @@ set_8:
 	ld (ix+00eh),a
 	ld (ix+00ch),a
 	inc a
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld a,(pos_y)
 	ld b,a
 	ld a,(pose_dy)
@@ -1707,7 +1711,7 @@ tog_e:
 	xor 001h
 	ld (ix+00fh),a
 	ret
-; AC58h. throw_ready set clears it and calls mark_b with B = 3. D752h set then copies six bytes for dir.
+; AC58h. throw_ready set clears it and calls mark_b with B = 3. weapon_used set then copies six bytes for dir.
 use_grenade:
 	ld hl,throw_ready
 	ld a,(hl)
@@ -1716,11 +1720,11 @@ use_grenade:
 	ld (hl),000h
 	ld b,003h
 	call mark_b
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	ret z
 	jr copy_a
-; AC6Ch. B is the kind. Returns when shots already has that kind, or when DF80h is set. Otherwise stores the kind, clears the state, sets D752h, and jumps to place_dir_0b with HL = BEB4h.
+; AC6Ch. B is the kind. Returns when shots already has that kind, or when DF80h is set. Otherwise stores the kind, clears the state, sets weapon_used, and jumps to place_dir_0b with HL = BEB4h.
 mark_b:
 	ld ix,shots
 	ld a,(ix+000h)
@@ -1733,7 +1737,7 @@ mark_b:
 	xor a
 	ld (ix+001h),a
 	inc a
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld hl,bank_06.thrown_off_beb4
 	jp place_dir_0b
 ; AC8Bh. throw_ready set clears it. Pager 12h and screen 8 jump to 6C77h. DFF8h set returns. Otherwise marks kind 7 and copies six bytes for dir from dir_b.
@@ -1745,17 +1749,17 @@ use_gas:
 	ld (hl),000h
 	ld a,(pager_index)
 	cp 012h
-	jr nz,arm_7_skip
+	jr nz,use_gas_go
 	ld a,(screen_id)
 	cp 008h
 	jp z,sfx_refuse
-arm_7_skip:
+use_gas_go:
 	ld a,(0dff8h)
 	or a
 	ret nz
 	ld b,007h
 	call mark_b
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	ret z
 	ld hl,dir_b
@@ -1892,8 +1896,8 @@ s4_3:
 	ret nc
 	jr clr_k
 ; ADC0h. The camouflage mat. story_natasha_dead clear, dir at or above 3,
-; a taken D760h slot, or arm_76 carry refuses it with sfx_refuse.
-; A free slot sets D752h and plays song 17h. The mine and the
+; a taken camo_mat slot, or camo_mat_place carry refuses it with sfx_refuse.
+; A free slot sets weapon_used and plays song 17h. The mine and the
 ; plastic explosive play that same id.
 use_camo:
 	ld a,(story_flags+(story_bridge_reached>>3))
@@ -1906,18 +1910,20 @@ d4_ok:
 	ld a,(dir)
 	cp 003h
 	jp nc,sfx_refuse
-	ld ix,0d760h
+	ld ix,camo_mat
 	ld a,(ix+000h)
 	or a
 	ret nz
-	call arm_76
+	call camo_mat_place
 	jp c,sfx_refuse
-	call rect_76
+	call camo_mat_draw
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	jp sfx_place
-; ADF0h. Places D760h from dir. Out of range, or any probe set, returns carry. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise stores cell0 and cell1, clears bytes 1 and 6, sets byte 7, and stores kind 3, 2, 4, or 1.
-arm_76:
+; ADF0h. Lays the mat in front of Snake. Carry refuses it: off the screen, an actor or a
+; wall in the way, the sonar, the floor-10 box or a beam under it, or ground blk_n and
+; pg13_c refuse. Otherwise the slot gets the cell and where it lies (the kind).
+camo_mat_place:
 	call at_d
 	call off_b0
 	ret c
@@ -1956,17 +1962,17 @@ arm_76:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,arm_76_skip
+	jr nz,camo_mat_place_skip
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,arm_76_skip
+	jr nz,camo_mat_place_skip
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,arm_76_skip
+	jr nz,camo_mat_place_skip
 	ld b,001h
-arm_76_skip:
+camo_mat_place_skip:
 	ld (ix+000h),b
 nc_ret:
 	and a
@@ -2027,12 +2033,13 @@ off_b0:
 	cp 0b0h
 	ccf
 	ret
-; AEB2h. eq_cell nonzero returns. Otherwise falls into rect_76.
-z_76:
-	call eq_cell
+; AEB2h. The mat appearing on a page, if it is on this screen. Falls into camo_mat_draw.
+camo_mat_appear:
+	call camo_mat_on_screen
 	ret nz
-; AEB6h. Copies the 12h by 22h block at EEB0h onto the other page, then draws a 10h by 20h rectangle in color 0Dh on vram_page.
-rect_76:
+; AEB6h. Saves the 12h by 22h block of the picture under the mat to EEB0h on the other
+; page, then draws the mat, a 10h by 20h rectangle of color 0Dh, on vram_page.
+camo_mat_draw:
 	call hl_xy
 	push hl
 	call to_ee
@@ -2041,9 +2048,9 @@ rect_76:
 	ld c,00dh
 	ld a,(vram_page)
 	jp rect
-; AEC9h. eq_cell nonzero returns. Otherwise draws that rectangle without the copy.
-rect_2:
-	call eq_cell
+; AEC9h. Draws the mat again if it is on this screen, without saving what is under it.
+camo_mat_redraw:
+	call camo_mat_on_screen
 	ret nz
 	call hl_xy
 	ld de,01020h
@@ -2070,13 +2077,13 @@ hl_xy:
 	ld l,(ix+002h)
 	ld h,(ix+003h)
 	ret
-; AEFFh. Kind 0 returns nonzero. Otherwise returns Z when cell0 and cell1 match bytes 4 and 5.
-eq_cell:
-	ld ix,0d760h
+; AEFFh. Z when there is a mat and it lies here: the same kind of place, the same cell.
+camo_mat_on_screen:
+	ld ix,camo_mat
 	ld a,(ix+000h)
 	or a
-	jr z,eq_cell_skip
-	call eq_cls
+	jr z,camo_mat_on_screen_skip
+	call camo_mat_class
 	ret nz
 	ld a,(cell0)
 	cp (ix+004h)
@@ -2084,7 +2091,7 @@ eq_cell:
 	ld a,(cell1)
 	cp (ix+005h)
 	ret
-eq_cell_skip:
+camo_mat_on_screen_skip:
 	ld a,0ffh
 	sub 050h
 	ret
@@ -2117,23 +2124,27 @@ probe_y_loop:
 	djnz probe_y_loop
 	and a
 	ret
-; AF47h. Kind 0 returns. A class mismatch returns. Cells more than 1 apart clear the kind. Handler 0Bh returns. Handler 2 with matching cells stores a gap at expose and 1 or 2 at expose_side and under_camo. Anything else clears those and stores 20h at expose.
-run_76:
-	ld ix,0d760h
+; AF47h. Once a frame while a mat lies here. It is gone when Snake is more than one cell
+; away. A crouch (player_state 2) within 4 pixels of it sideways hides him: under_camo
+; and expose_side get 1 or 2 for the side he sticks out of, and expose how much of him
+; still shows. Anywhere else, or on his feet, he is in full view (expose 20h).
+; player_state 0Bh leaves it alone.
+camo_mat_tick:
+	ld ix,camo_mat
 	ld a,(ix+000h)
 	or a
 	ret z
-	call eq_cls
+	call camo_mat_class
 	ret nz
-	call near_2
+	call camo_mat_keep
 	ret nc
-	call eq_cls
+	call camo_mat_class
 	ret nz
 	ld a,(player_state)
 	cp 00bh
 	ret z
 	cp 002h
-	jr nz,run_76_skip3
+	jr nz,camo_mat_tick_skip3
 	ld a,(cell0)
 	cp (ix+004h)
 	ret nz
@@ -2143,84 +2154,86 @@ run_76:
 	ld a,(pos_x)
 	sub 008h
 	sub (ix+003h)
-	jr nc,run_76_skip
+	jr nc,camo_mat_tick_skip
 	neg
-run_76_skip:
+camo_mat_tick_skip:
 	cp 004h
-	jr nc,run_76_skip3
+	jr nc,camo_mat_tick_skip3
 	ld a,(pos_y)
 	inc a
 	sub (ix+002h)
 	ret c
 	cp 020h
-	jr nc,run_76_skip2
+	jr nc,camo_mat_tick_skip2
 	ld b,a
 	ld a,020h
 	sub b
 	cp 020h
-	jr nc,run_76_skip3
+	jr nc,camo_mat_tick_skip3
 	ld (expose),a
 	ld a,002h
 	ld (expose_side),a
 	ld (under_camo),a
 	ret
-run_76_skip2:
+camo_mat_tick_skip2:
 	sub 020h
 	cp 020h
-	jr nc,run_76_skip3
+	jr nc,camo_mat_tick_skip3
 	ld (expose),a
 	ld a,001h
 	ld (expose_side),a
 	ld (under_camo),a
 	ret
-run_76_skip3:
+camo_mat_tick_skip3:
 	xor a
 	ld (under_camo),a
 	ld (expose_side),a
 	ld a,020h
 	ld (expose),a
 	ret
-; AFC3h. B is 3 when in_car is set, 2 when near_id is set, 4 when gfx_id is set, and 1 otherwise. Returns Z when that equals the kind.
-eq_cls:
+; AFC3h. Z when Snake is in the kind of place the mat lies in. B is that place: 3
+; in_car, 2 near_id, 4 gfx_id, 1 none of them.
+camo_mat_class:
 	ld b,003h
 	ld a,(in_car)
 	or a
-	jr nz,eq_cls_skip
+	jr nz,camo_mat_class_skip
 	dec b
 	ld a,(near_id)
 	or a
-	jr nz,eq_cls_skip
+	jr nz,camo_mat_class_skip
 	ld b,004h
 	ld a,(gfx_id)
 	or a
-	jr nz,eq_cls_skip
+	jr nz,camo_mat_class_skip
 	ld b,001h
-eq_cls_skip:
+camo_mat_class_skip:
 	ld a,b
 	cp (ix+000h)
 	ret
-; AFE1h. Carry when both cells are within 1 of bytes 4 and 5. Otherwise clears the kind and drawn_weapon.
-near_2:
+; AFE1h. Carry when Snake is within one cell of the mat both ways. Otherwise the mat is
+; gone and drawn_weapon is cleared.
+camo_mat_keep:
 	ld a,(cell0)
 	sub (ix+004h)
-	jr nc,near_2_skip
+	jr nc,camo_mat_keep_skip
 	neg
-near_2_skip:
+camo_mat_keep_skip:
 	cp 002h
-	jr nc,near_2_skip3
+	jr nc,camo_mat_keep_skip3
 	ld a,(cell1)
 	sub (ix+005h)
-	jr nc,near_2_skip2
+	jr nc,camo_mat_keep_skip2
 	neg
-near_2_skip2:
+camo_mat_keep_skip2:
 	cp 002h
 	ret c
-near_2_skip3:
+camo_mat_keep_skip3:
 	xor a
 	ld (ix+000h),a
 	ld (drawn_weapon),a
 	ret
-; B004h. gfx_id 39h returns. Kind 5 returns. Otherwise sets D752h and kind 5, clears the state and the delta bytes, stores a position from pos_y, pose_dy, and pos_x, and jumps to pix_ab.
+; B004h. gfx_id 39h returns. Kind 5 returns. Otherwise sets weapon_used and kind 5, clears the state and the delta bytes, stores a position from pos_y, pose_dy, and pos_x, and jumps to pix_ab.
 use_stinger:
 	ld a,(gfx_id)
 	cp 039h
@@ -2230,7 +2243,7 @@ use_stinger:
 	cp 005h
 	ret z
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld (ix+000h),005h
 	xor a
 	ld (ix+001h),a
@@ -2515,7 +2528,7 @@ set_44_skip3:
 	inc l
 	ld (hl),b
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	dec c
 	jp z,stub_46
 	jp stub_60
@@ -2736,8 +2749,8 @@ xy_x:
 	defw 0f6f0h
 	defw 0e8ddh
 	defw 008ddh
-; B380h. The plastic explosive. An empty CC00h slot with D752h set
-; plays song 17h. No free slot, or D752h clear, plays sfx_refuse.
+; B380h. The plastic explosive. An empty CC00h slot with weapon_used set
+; plays song 17h. No free slot, or weapon_used clear, plays sfx_refuse.
 use_plastic:
 	ld ix,plastics
 	ld b,008h
@@ -2753,14 +2766,14 @@ hunt_cc_skip:
 	push bc
 	call make_cc
 	pop bc
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	jp z,sfx_refuse
 	ld hl,plastic_placed
 	ld (hl),001h
 	call away_8
 	jp sfx_place
-; B3ADh. Places the slot from dir. A probe or a set flag returns. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise sets D752h, stores the class as the kind, adds 80h when plastic_timer is set, and stores the cells.
+; B3ADh. Places the slot from dir. A probe or a set flag returns. call_sensor returns carry when the box meets the sonar, the floor-10 box, or a beam. Otherwise sets weapon_used, stores the class as the kind, adds 80h when plastic_timer is set, and stores the cells.
 make_cc:
 	call even_pd
 	call min_ed
@@ -2802,7 +2815,7 @@ make_cc:
 	or a
 	ret nz
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld (ix+001h),000h
 	call cls_ix
 	ld a,(plastic_timer)
@@ -2951,7 +2964,7 @@ scan_cc_skip3:
 	ret nz
 	inc (ix+001h)
 	ret
-; B4F3h. Same class as eq_cls, compared with the kind masked by 7.
+; B4F3h. Same class as camo_mat_class, compared with the kind masked by 7.
 cls_lo:
 	ld b,003h
 	ld a,(in_car)
@@ -3022,8 +3035,8 @@ same_c:
 	cp (ix+005h)
 	ret nz
 	jp from_pg
-; B574h. The mine. An empty CC80h slot with D752h set plays song 17h.
-; No free slot, or D752h clear, plays sfx_refuse.
+; B574h. The mine. An empty CC80h slot with weapon_used set plays song 17h.
+; No free slot, or weapon_used clear, plays sfx_refuse.
 use_mine:
 	ld ix,mines
 	ld b,010h
@@ -3037,7 +3050,7 @@ hunt_80_loop:
 	jp sfx_refuse
 hunt_80_skip:
 	call make_80
-	ld a,(0d752h)
+	ld a,(weapon_used)
 	or a
 	jp z,sfx_refuse
 	push ix
@@ -3110,7 +3123,7 @@ make_80:
 	or a
 	ret nz
 	ld a,001h
-	ld (0d752h),a
+	ld (weapon_used),a
 	ld b,004h
 	ld a,(gfx_id)
 	or a
@@ -4253,12 +4266,12 @@ off_d:
 	defb 0ddh,0f8h,0e8h,0fch,0e1h,0f2h,0e2h,001h
 	defb 0dah,0f7h,0e6h,0f9h,0dfh,0f1h,0e0h,0feh
 	defb 0dah,002h,0e5h,000h,0dfh,0f7h,0dfh,005h
-; BDBDh. C is the kind. Clears a matching CC00h slot, CC80h slot, and the D760h kind.
+; BDBDh. C is the kind. Clears a matching CC00h slot, CC80h slot, and the camo_mat kind.
 clr_c:
 	push ix
 	call clr_cc
 	call clr_80
-	call clr_76
+	call camo_mat_clear
 	pop ix
 	ret
 ; BDCBh. Clears a CC00h kind whose low 7 bits equal C.
@@ -4293,15 +4306,15 @@ clr_80_skip:
 	add ix,de
 	djnz clr_80_loop
 	ret
-; BE03h. Clears D760h when its low 7 bits equal C.
-clr_76:
-	ld a,(0d760h)
+; BE03h. Forgets the mat when it lies in the kind of place in C.
+camo_mat_clear:
+	ld a,(camo_mat)
 	or a
 	ret z
 	cp c
 	ret nz
 	xor a
-	ld (0d760h),a
+	ld (camo_mat),a
 	ret
 ; BE0Fh. heli_shot_wait counts down and reloads 2. heli_shot_step of 17h clears heli_shot_on. Otherwise the next heli_shot_path word is stored at heli_shot_y, heli_shot_on is set, and it jumps to 6C2Bh.
 heli_shot_tick:
