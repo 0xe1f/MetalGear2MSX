@@ -146,7 +146,7 @@ landing_call:
 landing_end:
 	ld a,(dbg_skip_opening)
 	or a
-	jr nz,landing_end_skip
+	jr nz,landing_end_debug
 	call opening_call_start
 	ld a,002h
 	ld (gait_wait),a
@@ -157,7 +157,7 @@ landing_end:
 	ld (hl),a
 	ld (hold),a
 	ret
-landing_end_skip:
+landing_end_debug:
 	xor a
 	ld hl,frame_done
 	ld (hl),a

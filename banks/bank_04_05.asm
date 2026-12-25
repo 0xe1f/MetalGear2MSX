@@ -364,13 +364,13 @@ sprite_slots_claim:
 sprite_slots_loop:
 	ld a,(hl)
 	and a
-	jr nz,sprite_slots_skip
+	jr nz,sprite_slots_next
 	ld a,c
 	rra
 	jr c,sprite_slots_take
 	ld a,l
 	rra
-	jr c,sprite_slots_skip
+	jr c,sprite_slots_next
 sprite_slots_take:
 	ld (hl),001h
 	ld a,b
@@ -384,7 +384,7 @@ sprite_slots_take:
 	cp c
 	jr z,sprite_slots_dot
 	ex af,af'
-sprite_slots_skip:
+sprite_slots_next:
 	inc hl
 	djnz sprite_slots_loop
 sprite_slots_dot:
@@ -3559,19 +3559,19 @@ alert_send_no_edge:
 any_door_open:
 	ld hl,doors
 	ld b,008h
-any_door_next:
+any_door_loop:
 	ld a,(hl)
 	and a
-	jr z,any_door_skip
+	jr z,any_door_on
 	inc hl
 	ld a,(hl)
 	cp 002h
 	ret z
 	dec hl
-any_door_skip:
+any_door_on:
 	ld a,010h
 	call add_hl_a
-	djnz any_door_next
+	djnz any_door_loop
 	or 001h
 	ret
 ; 96FFh. Four cell searches, index in C.

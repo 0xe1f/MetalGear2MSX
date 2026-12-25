@@ -2410,7 +2410,7 @@ light_switch_next:
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,light_switch_skip
+	jr nz,light_switch_miss
 	inc hl
 	ld a,(hl)
 	cp 0ffh
@@ -2421,27 +2421,27 @@ light_switch_next:
 	ld a,(gfx_id)
 light_switch_box:
 	cp b
-	jr nz,light_switch_skip
+	jr nz,light_switch_miss
 	inc hl
 	ld a,(pos_y)
 	cp (hl)
-	jr c,light_switch_skip
+	jr c,light_switch_miss
 	ld a,(hl)
 	add a,014h
 	ld b,a
 	ld a,(pos_y)
 	cp b
-	jr nc,light_switch_skip
+	jr nc,light_switch_miss
 	inc hl
 	ld a,(pos_x)
 	cp (hl)
-	jr c,light_switch_skip
+	jr c,light_switch_miss
 	ld a,(hl)
 	add a,010h
 	ld b,a
 	ld a,(pos_x)
 	cp b
-	jr nc,light_switch_skip
+	jr nc,light_switch_miss
 	inc hl
 	ld e,(hl)
 	pop hl
@@ -2456,7 +2456,7 @@ light_switch_box:
 	pop af
 	jp z,lights_on_0d
 	jp dark_screen_draw_0d
-light_switch_skip:
+light_switch_miss:
 	pop hl
 	ld a,005h
 	call add_hl_a
@@ -3203,15 +3203,15 @@ guard_at_open_door:
 guard_door_next:
 	ld a,(iy+door.kind)
 	and a
-	jr z,guard_door_skip
+	jr z,guard_door_on
 	ld a,(iy+door.state)
 	cp 002h
-	jr nz,guard_door_skip
+	jr nz,guard_door_on
 	ld d,(iy+door.pos_x)
 	ld e,(iy+door.pos_y)
 	call guard_door_hit
 	ret c
-guard_door_skip:
+guard_door_on:
 	ld de,00010h
 	add iy,de
 	djnz guard_door_next

@@ -72,7 +72,7 @@ doors_load_loop:
 	ret z
 	ld a,(screen_id)
 	cp (hl)
-	jp nz,door_load_skip
+	jp nz,door_load_on
 	push hl
 	inc hl
 	push ix
@@ -166,7 +166,7 @@ door_load_no_card_b:
 door_load_next:
 	ld de,00010h
 	add ix,de
-door_load_skip:
+door_load_on:
 	ld a,006h
 	call add_hl_a
 	jp doors_load_loop

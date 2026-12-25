@@ -431,6 +431,15 @@ from bank 3A.
 `zone_tiles_restore` (bank 00) compares `pager_index` with 4 and jumps to the next
 instruction if it is another zone. Both ways lead to the same place.
 
+## A repeat count that never counts
+
+The bends and vibratos of the music (`pitch_env_step`, bank 10h) are lists that end with `FBh` and
+how often to repeat, `E0h` or `A0h` times. `pitch_env_loop` compares that number with
+`pitch_loop_cnt`, but adds 1 to `field_24`, the counter of the volume. So `pitch_loop_cnt` stays 0
+and a vibrato goes on until the note ends. The volume counter gets counts that are not its own.
+`venv_loop`, the same routine for the volume, counts in the byte it compares. This is from reading
+the code. What it does to the volume was not listened for.
+
 ## Routines without a caller
 
 These are whole routines that no call, jump, or table word reaches. Most are

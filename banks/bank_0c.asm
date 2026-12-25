@@ -858,7 +858,7 @@ find_save_next:
 	call BDOS
 	pop bc
 	inc a
-	jr z,find_save_skip
+	jr z,find_save_on
 	ld a,c
 	ld d,001h
 	and a
@@ -872,7 +872,7 @@ find_save_mark:
 	ld a,(hl)
 	or d
 	ld (hl),a
-find_save_skip:
+find_save_on:
 	inc c
 	djnz find_save_next
 	ret
@@ -1602,7 +1602,7 @@ naval_mines_loop:
 	ld a,(hl)
 	inc hl
 	cp c
-	jr nz,naval_mines_skip
+	jr nz,naval_mines_other
 	ld a,(hl)
 	ld (ix+actor.pos_y),a
 	inc hl
@@ -1632,7 +1632,7 @@ naval_mine_kind:
 	add ix,bc
 	pop bc
 	jr naval_mines_loop
-naval_mines_skip:
+naval_mines_other:
 	inc hl
 	inc hl
 	jr naval_mines_loop
@@ -4551,17 +4551,17 @@ actors_draw_each:
 	ld a,(ix+actor.kind)
 	ld c,a
 	and a
-	jr z,actors_draw_skip
+	jr z,actors_draw_on
 	cp kind_guard_4f02
 	jr nz,actors_draw_here
 	ld a,(natasha_away)
 	and a
-	jr nz,actors_draw_skip
+	jr nz,actors_draw_on
 actors_draw_here:
 	call place_test_0c
-	jr c,actors_draw_skip
+	jr c,actors_draw_on
 	call bank_04_05.actor_cell
-	jr nz,actors_draw_skip
+	jr nz,actors_draw_on
 	ld a,c
 	ld hl,bank_38.actor_pictures-2
 	call lookup_word
@@ -4589,7 +4589,7 @@ actors_draw_put:
 	call add_hl_a
 	call bank_04_05.sprite_slots_addr
 	call actor_sprites_put
-actors_draw_skip:
+actors_draw_on:
 	ld bc,00040h
 	add ix,bc
 	pop bc

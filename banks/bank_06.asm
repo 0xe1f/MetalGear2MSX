@@ -435,22 +435,22 @@ pusher_block:
 	add a,008h
 	ld hl,pos_x
 	cp (hl)
-	jr nc,pusher_block_skip2
+	jr nc,pusher_block_left
 	ld a,(pusher_step)
 	dec a
 	ret z
 	ld b,018h
 	ld a,(op_id)
 	cp 002h
-	jr nz,pusher_block_skip
+	jr nz,pusher_block_right
 	ld a,(hold)
 	or a
-	jr nz,pusher_block_skip
+	jr nz,pusher_block_right
 	ld a,(dir)
 	cp 003h
-	jr c,pusher_block_skip
+	jr c,pusher_block_right
 	ld b,020h
-pusher_block_skip:
+pusher_block_right:
 	ld a,(pusher_x)
 	sub (hl)
 	neg
@@ -460,22 +460,22 @@ pusher_block_skip:
 	add a,b
 	ld (pos_x),a
 	ret
-pusher_block_skip2:
+pusher_block_left:
 	ld a,(pusher_step)
 	cp 002h
 	ret z
 	ld b,006h
 	ld a,(op_id)
 	cp 002h
-	jr nz,pusher_block_skip3
+	jr nz,pusher_block_left_set
 	ld a,(hold)
 	or a
-	jr nz,pusher_block_skip3
+	jr nz,pusher_block_left_set
 	ld a,(dir)
 	cp 003h
-	jr c,pusher_block_skip3
+	jr c,pusher_block_left_set
 	ld b,00eh
-pusher_block_skip3:
+pusher_block_left_set:
 	ld a,(pusher_x)
 	sub (hl)
 	cp b
@@ -1911,21 +1911,21 @@ bubbles_tick_next:
 bubble_step:
 	ld a,(ix+bubble.rest)
 	dec a
-	jr z,bubble_step_skip4
+	jr z,bubble_step_rest
 	dec (ix+bubble.wait)
 	ret nz
 	inc (ix+bubble.frame)
 	ld a,(ix+bubble.frame)
 	cp 005h
-	jr c,bubble_step_skip
+	jr c,bubble_step_grown
 	ld (ix+bubble.frame),000h
 	inc (ix+bubble.rest)
 	ld a,(ix+bubble.period)
 	ld (ix+bubble.wait),a
-	jr bubble_step_skip2
-bubble_step_skip:
+	jr bubble_step_draw
+bubble_step_grown:
 	ld (ix+bubble.wait),002h
-bubble_step_skip2:
+bubble_step_draw:
 	ld a,(ix+bubble.frame)
 	ld e,(ix+bubble.pos_y)
 	ld d,(ix+bubble.pos_x)
@@ -1934,11 +1934,11 @@ bubble_step_skip2:
 	rlca
 	rlca
 	or a
-	jr z,bubble_step_skip3
+	jr z,bubble_step_copy
 	add a,0d0h
 	ld h,a
 	ld l,018h
-bubble_step_skip3:
+bubble_step_copy:
 	ld a,(vram_page)
 	rlca
 	rlca
@@ -1946,7 +1946,7 @@ bubble_step_skip3:
 	or 002h
 	ld bc,00808h
 	jp hmmm
-bubble_step_skip4:
+bubble_step_rest:
 	dec (ix+bubble.wait)
 	ret nz
 	ld (ix+bubble.wait),002h

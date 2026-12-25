@@ -49,11 +49,10 @@ disk_stash:
 	di
 	ld a,(sram_id)
 	inc a
-cart_slot_skip:
 	ld bc,002ffh
-	jr nz,cart_slot_skip2
+	jr nz,disk_stash_copy
 	ld bc,01680h
-cart_slot_skip2:
+disk_stash_copy:
 	ld hl,cell_map
 	ld de,09600h
 	ldir
@@ -4878,7 +4877,7 @@ area_song_list_loop:
 	inc hl
 	jr area_song_list_loop
 area_song_list_next:
-	call area_song_list_skip
+	call area_song_list_pass
 	inc hl
 	inc hl
 	jr area_song_list_loop
@@ -4889,14 +4888,15 @@ area_song_list_rest:
 	ld h,(hl)
 	ld l,a
 	ret
-area_song_list_skip:
+; To the byte after the next FEh.
+area_song_list_pass:
 	ld a,(hl)
 	inc hl
 	cp 0feh
 	ret z
-	jr area_song_list_skip
+	jr area_song_list_pass
 area_song_list_hit:
-	call area_song_list_skip
+	call area_song_list_pass
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -5701,7 +5701,7 @@ stairs_list_loop:
 	ld a,(hl)
 	inc hl
 	cp b
-	jr nz,stairs_list_skip
+	jr nz,stairs_list_other
 	ld a,(hl)
 	inc hl
 	cp c
@@ -5712,7 +5712,7 @@ stairs_list_loop:
 	pop af
 	ld (hl),a
 	ret
-stairs_list_skip:
+stairs_list_other:
 	inc hl
 stairs_list_next:
 	inc hl
@@ -6378,28 +6378,28 @@ spread:
 	ld e,a
 	ld a,(aim_exact)
 	and a
-	jr nz,spread_skip4
+	jr nz,spread_steps
 	ld a,r
 	ld b,a
 	and 007h
 	bit 6,b
-	jr z,spread_skip2
+	jr z,spread_more
 	ld b,a
 	ld a,c
 	sub b
-	jr nc,spread_skip
+	jr nc,spread_less
 	xor a
-spread_skip:
+spread_less:
 	ld e,a
-	jr spread_skip4
-spread_skip2:
+	jr spread_steps
+spread_more:
 	add a,e
 	cp 03fh
-	jr c,spread_skip3
+	jr c,spread_more_set
 	ld a,03fh
-spread_skip3:
+spread_more_set:
 	ld e,a
-spread_skip4:
+spread_steps:
 	ld d,000h
 	ld a,e
 	sub 03fh
@@ -6440,20 +6440,20 @@ aim_angle:
 	ld hl,aim_dy_neg
 	ld (hl),000h
 	sub e
-	jr nc,delta_xy_skip
+	jr nc,aim_angle_dx
 	neg
 	inc (hl)
-delta_xy_skip:
+aim_angle_dx:
 	inc hl
 	ld (hl),000h
 	and 0f0h
 	ld e,a
 	pop af
 	sub d
-	jr nc,delta_xy_skip2
+	jr nc,aim_angle_slope
 	neg
 	inc (hl)
-delta_xy_skip2:
+aim_angle_slope:
 	ld d,a
 	ld a,d
 	rra
@@ -6470,14 +6470,14 @@ delta_xy_skip2:
 	ld a,h
 	ld b,000h
 	and a
-	jr z,delta_xy_skip3
+	jr z,aim_angle_side
 	ld b,080h
-delta_xy_skip3:
+aim_angle_side:
 	cp l
 	ld a,c
-	jr z,delta_xy_skip4
+	jr z,aim_angle_sum
 	neg
-delta_xy_skip4:
+aim_angle_sum:
 	add a,b
 	ld (aim_ang),a
 	ret
@@ -6504,9 +6504,9 @@ mul_b:
 	ld d,l
 mul_b_loop:
 	add hl,hl
-	jr nc,mul_b_skip
+	jr nc,mul_b_next
 	add hl,de
-mul_b_skip:
+mul_b_next:
 	djnz mul_b_loop
 	ret
 ; 8725h. Page bank 08, scale A, and return through banks 1-3.
@@ -6518,26 +6518,26 @@ scale_08:
 ; more goes round. HL and DE are B times the two words of cos_24.
 scale_de:
 	cp 018h
-	jr c,scale_de_skip
+	jr c,scale_de_cos
 	sub 018h
-scale_de_skip:
+scale_de_cos:
 	push af
 	ld de,bank_08.cos_24
 	call lookup_word_de
 	ld hl,00000h
 	push bc
-scale_de_loop:
+scale_de_cos_loop:
 	add hl,de
-	djnz scale_de_loop
+	djnz scale_de_cos_loop
 	pop bc
 	pop af
 	push hl
 	ld de,bank_08.cos_24_quarter
 	call lookup_word_de
 	ld hl,00000h
-scale_de_loop2:
+scale_de_sin_loop:
 	add hl,de
-	djnz scale_de_loop2
+	djnz scale_de_sin_loop
 	ex de,hl
 	pop hl
 	ret
@@ -7998,16 +7998,16 @@ try_pin:
 	ld e,a
 	ld a,c
 	cp pin_card2
-	jr c,try_pin_skip
+	jr c,try_pin_ground
 	cp pin_card9
-	jr c,try_pin_skip2
-try_pin_skip:
+	jr c,try_pin_place
+try_pin_ground:
 	push de
 	push bc
 	call ground_taken_far
 	pop bc
 	pop de
-try_pin_skip2:
+try_pin_place:
 	push bc
 	push de
 	call card_drop_note
@@ -8027,7 +8027,7 @@ place_pin:
 place_pin_loop:
 	ld a,(hl)
 	or a
-	jr z,place_pin_skip
+	jr z,place_pin_store
 	push de
 	ld de,00004h
 	add hl,de
@@ -8035,7 +8035,7 @@ place_pin_loop:
 	djnz place_pin_loop
 	and a
 	ret
-place_pin_skip:
+place_pin_store:
 	push hl
 	push bc
 	ld (hl),c
@@ -8047,16 +8047,15 @@ place_pin_skip:
 	ld a,c
 	ld b,060h
 	cp pin_card2
-	jr z,place_pin_skip3
+	jr z,place_pin_flag
 	ld b,061h
-place_pin_skip2:
 	cp pin_card3
-	jr z,place_pin_skip3
+	jr z,place_pin_flag
 	ld b,062h
 	cp pin_card8
-	jr z,place_pin_skip3
+	jr z,place_pin_flag
 	ld b,03fh
-place_pin_skip3:
+place_pin_flag:
 	ld (hl),b
 	pop bc
 	pop hl
@@ -8069,17 +8068,17 @@ place_pin_skip3:
 card_drop_note:
 	ld a,(gfx_id)
 	cp 029h
-	jr z,card_drop_note_skip2
+	jr z,card_drop_note_card3
 	ld a,c
 	ld hl,card2_drop
 	ld bc,card2_place
 	cp pin_card2
-	jr z,card_drop_note_skip
+	jr z,card_drop_note_put
 	ld hl,card8_drop
 	ld bc,card8_place
 	cp pin_card8
 	ret nz
-card_drop_note_skip:
+card_drop_note_put:
 	add a,080h
 	ld (hl),a
 	call store_ed
@@ -8089,7 +8088,7 @@ card_drop_note_skip:
 	ld a,(screen_id)
 	ld (bc),a
 	ret
-card_drop_note_skip2:
+card_drop_note_card3:
 	ld hl,card3_drop
 	ld a,(cell0)
 	rlca
@@ -8149,20 +8148,20 @@ card_drop_find:
 	ld de,card2_drop
 	ld hl,card2_place
 	ld b,002h
-find_next:
+card_drop_find_loop:
 	push hl
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,find_skip
+	jr nz,card_drop_find_on
 	inc l
 	ld a,(screen_id)
 	cp (hl)
-	jr nz,find_skip
+	jr nz,card_drop_find_on
 	pop hl
 	ex de,hl
 	scf
 	ret
-find_skip:
+card_drop_find_on:
 	pop hl
 	inc l
 	inc l
@@ -8171,7 +8170,7 @@ find_skip:
 	inc e
 	inc e
 	inc e
-	djnz find_next
+	djnz card_drop_find_loop
 	and a
 	ret
 ; Zero the 16 bytes at pins.
@@ -8256,9 +8255,9 @@ match_cell:
 cell_miss:
 	inc hl
 	bit 7,(hl)
-	jr z,cell_skip
+	jr z,cell_miss_end
 	inc hl
-cell_skip:
+cell_miss_end:
 	scf
 	ret
 ; Walk HL until FFh. Write a pin when the high nibble matches stair_step
@@ -14721,17 +14720,17 @@ portrait_row_wipe:
 portrait_id:
 	ld a,(scene_id)
 	cp 003h
-	jr nz,portrait_id_skip
+	jr nz,portrait_id_find
 	ld a,(call_going)
 	or a
-	jr z,portrait_id_skip
+	jr z,portrait_id_find
 	ld a,(speaker_id)
 	cp 07ch
 	ld a,00ch
 	ret z
 	ld a,008h
 	ret
-portrait_id_skip:
+portrait_id_find:
 	ld a,(speaker_id)
 	ld b,000h
 	ld hl,portrait_ids
@@ -14911,18 +14910,18 @@ gas_room_match:
 	ld a,(hl)
 	inc hl
 	and 0f0h
-	jr nz,gas_room_match_skip
-gas_room_match_loop:
+	jr nz,gas_room_match_room
+gas_room_match_screen:
 	ld a,(screen_id)
 	cp (hl)
 	ret
-gas_room_match_skip:
+gas_room_match_room:
 	ld a,(gfx_id)
 	cp 029h
 	ret nz
 	ld a,(running_man_gas)
 	dec a
-	jr z,gas_room_match_loop
+	jr z,gas_room_match_screen
 	xor a
 	sub 0a0h
 	ret
