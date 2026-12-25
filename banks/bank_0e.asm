@@ -2454,7 +2454,7 @@ light_switch_box:
 	push af
 	call sfx_switch
 	pop af
-	jp z,screen_reshow_0d
+	jp z,lights_on_0d
 	jp dark_screen_draw_0d
 light_switch_skip:
 	pop hl
@@ -3050,7 +3050,7 @@ beam_box:
 	ret c
 	call alert_by_sensor_0e
 	jp load_gfx_0e
-; B842h. The sight sector for this frame. kind_camera reads camera_sectors, kind_child
+; B842h. The sight sector for this frame. kind_camera reads camera_sectors, kind_boy
 ; returns FFh (guard_sight rejects it), kind_sauna_man reads sauna_man_sectors, kind_guard_sleep reads
 ; sleep_guard_sectors, and any other kind, including kind_guard, reads guard_sectors. Walking
 ; frames 0..7 look straight along the facing: up is 6, down 2, left 4,
@@ -3061,7 +3061,7 @@ look_sector:
 	ld hl,camera_sectors
 	cp kind_camera
 	jr z,look_sector_get
-	cp kind_child
+	cp kind_boy
 	jr z,look_sector_none
 	ld hl,sauna_man_sectors
 	cp kind_sauna_man

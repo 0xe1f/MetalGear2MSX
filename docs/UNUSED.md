@@ -356,6 +356,20 @@ while Snake crawls, like 5 and 6 for walking. `turn_tick` makes that number from
 plus 5, but it returns first when `crouched` is set, and Snake cannot crawl without it. No other way
 to picture 7 was found. Forced in the emulator it comes out as two loose pieces, one above the other.
 
+## Eight routes no guard walks
+
+`guard_routes` (bank `08`) has a route for a guard that no spawn record asks for: `route_3f_4` on Zanzibar 3F,
+`route_b1_2`, `route_b1_3` and `route_b1_6` on Zanzibar B1, and `route_tower_rear_2`, `route_tower_rear_3`,
+`route_tower_rear_5` and `route_tower_rear_11` on the Tower rear. Only `spawn_put` writes `guard.route`, so nobody
+ever gets one. They are whole routes through those screens. It looks as if these places once had more guards.
+
+## The still guard's dazed state
+
+`still_guard_run` (bank `08`) tests the state of a guard who only stands. It takes 8 from it, jumps away on zero, and
+then jumps on zero again, where one more `dec a` is missing. So the jump to `guard_dazed` for state 9 is never taken.
+Hit outside an alert, he stays in state 9 until an alert, and his `hits` do not go back to 3 as another guard's do.
+He only stands anyway. Harmless. This is read from the code, not tried.
+
 ## Routines without a caller
 
 These are whole routines that no call, jump, or table word reaches. Most are

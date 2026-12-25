@@ -26,7 +26,7 @@ actors_step_loop:
 	dec b
 	jr z,actors_step_next			; elsewhere, in an alert
 	ld a,(ix+actor.kind)
-	cp kind_child
+	cp kind_boy
 	jr nc,actors_step_see
 	call at_attention
 	jr c,actors_step_next
@@ -196,7 +196,7 @@ actor_run:
 actor_run_here:
 	ld a,(ix+actor.kind)
 	ld c,a
-	cp kind_child
+	cp kind_boy
 	jr nc,actor_run_go
 	ld a,b
 	and a
@@ -252,8 +252,8 @@ kind_handlers:
 	defw 0                       ; kind_unused_0d
 	defw 0                       ; kind_unused_0e
 	defw 0                       ; kind_unused_0f
-	defw bank_08.child_run   ; kind_child
-	defw bank_08.child_run   ; kind_child_room
+	defw bank_08.child_run   ; kind_boy
+	defw bank_08.child_run   ; kind_girl
 	defw bank_08.hamster_run     ; kind_hamster
 	defw bank_08.naval_mine_run      ; kind_naval_mine
 	defw bank_08.tank_run      ; kind_tank
@@ -297,20 +297,20 @@ actor_colors_load_0e:
 	call actor_colors_load
 	jp page_a000_0e
 ; 81C5h. Claims his sprite slots and unpacks the colors of each into sprite_color, from
-; the list of his kind. Guards have a second list for alt_guard_sprites.
+; the list of his kind. Guards with gas masks (guards_masked) have another.
 actor_colors:
 	call sprite_slots_claim
 	ld a,(ix+actor.kind)
 	ld c,a
-	ld hl,bank_08.list_tab_b9fd-2
+	ld hl,bank_08.kind_colors-2
 	call lookup_word
 	ld a,c
 	cp 001h
 	jr nz,actor_colors_slots
-	ld a,(alt_guard_sprites)
+	ld a,(guards_masked)
 	and a
 	jr z,actor_colors_slots
-	ld hl,bank_08.list_tab_ba2f
+	ld hl,bank_08.guard_colors_masked
 actor_colors_slots:
 	call sprite_slots_addr
 	ex de,hl
@@ -626,7 +626,7 @@ bed_draw_empty:
 	push af
 	call page_a000_08
 	ld de,00001h
-	call bank_08.blit_other_page_go2
+	call bank_08.sleeper_draw_other_lit
 	pop af
 	push af
 	jp page_a000
@@ -2132,7 +2132,7 @@ actor_state_up:
 ; returned in HL.
 route_find:
 	ld a,(pager_index)
-	ld hl,bank_08.seq_pager_tab
+	ld hl,bank_08.guard_routes
 	call lookup_word
 	ld a,(ix+guard.route)
 	jp lookup_word

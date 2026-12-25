@@ -1846,12 +1846,12 @@ sfx_key_tone_3:
 sfx_transceiver_cutoff:
 	ld a,02eh
 	jr stub_jp1
-; 6AB7h. Song 2Fh. cutscene_box_a_end plays it in the truck ride when the
-; first box closes, before cutscene_shake rocks the screen.
+; 6AB7h. Song 2Fh. truck_ride_box_a_end plays it in the truck ride when the
+; first box closes, before truck_ride_shake rocks the screen.
 sfx_truck_move:
 	ld a,02fh
 	jr stub_jp1
-; 6ABBh. Song 30h. cutscene_shake plays it in the truck ride when the
+; 6ABBh. Song 30h. truck_ride_shake plays it in the truck ride when the
 ; screen shake ends, before the second box.
 sfx_truck_stop:
 	ld a,030h
@@ -3766,16 +3766,16 @@ play_scene:
 	or a
 	ret nz
 	jp seq_clr
-; 7549h. Step 6, the ride in the truck, until cutscene_on is 0.
+; 7549h. Step 6, the ride in the truck, until truck_ride_on is 0.
 play_truck_ride:
 	call flip_sat
 	call page_a000_08
-	call bank_08.cutscene_tick
+	call bank_08.truck_ride_tick
 	call page_123
 	call snake_put_far
 	call upload_sat
 	call page_123
-	ld a,(cutscene_on)
+	ld a,(truck_ride_on)
 	or a
 	ret nz
 	jp seq_clr
@@ -3785,7 +3785,7 @@ play_touch_talk:
 	call snake_shape_far
 	call vdp_wait
 	call page_a000_08
-	call bank_08.hold_run
+	call bank_08.touch_talk_run
 	call page_123
 	call actors_draw_far
 	call upload_sat
@@ -4593,10 +4593,10 @@ portrait_clear_0d:
 	call page_123
 	call portrait_clear
 	jr a0d_jp
-; 7B65h. Page bank 08, call bank_08.screen_reshow, and return through banks 1-3 and pair 0D.
-screen_reshow_0d:
+; 7B65h. Page bank 08, call bank_08.lights_on, and return through banks 1-3 and pair 0D.
+lights_on_0d:
 	call page_a000_08
-	call bank_08.screen_reshow
+	call bank_08.lights_on
 a0d_jp:
 	jp after_123_pair_0d
 ; 7B6Eh. Page bank 08, call bank_08.dark_screen_draw, and return through banks 1-3 and pair 0D.
@@ -6368,9 +6368,9 @@ aim_as:
 	call page_a000_08
 	call spread
 	jp page_123
-; 8667h. A is stored at aim_speed. aim_exact clear nudges E by the R register.
-; The two bytes at BF7Dh, indexed from both ends, are scaled and returned
-; in HL and DE.
+; 8667h. Aims with an error. The angle from aim_angle, moved a little at random unless
+; aim_exact is set, times A (aim_speed): the Y step goes to HL and the X step to DE.
+; The two come from sine_quarter, read from its two ends.
 spread:
 	ld (aim_speed),a
 	call aim_angle
@@ -6404,7 +6404,7 @@ spread_skip4:
 	ld a,e
 	sub 03fh
 	neg
-	ld hl,bank_08.curve_bf7d
+	ld hl,bank_08.sine_quarter
 	push hl
 	add hl,de
 	ld c,(hl)
@@ -6514,15 +6514,15 @@ scale_08:
 	call page_a000_08
 	call scale_de
 	jp page_123
-; 872Eh. A at least 18h subtracts 18h. HL is B times the word at BFBDh + 2*A.
-; DE is B times the word at BFC9h + 2*A.
+; 872Eh. A step of length B in direction A, 0 to 17h, 15 degrees each. A of 18h and
+; more goes round. HL and DE are B times the two words of cos_24.
 scale_de:
 	cp 018h
 	jr c,scale_de_skip
 	sub 018h
 scale_de_skip:
 	push af
-	ld de,0bfbdh
+	ld de,bank_08.cos_24
 	call lookup_de
 	ld hl,00000h
 	push bc
@@ -6532,7 +6532,7 @@ scale_de_loop:
 	pop bc
 	pop af
 	push hl
-	ld de,0bfc9h
+	ld de,bank_08.cos_24_quarter
 	call lookup_de
 	ld hl,00000h
 scale_de_loop2:
@@ -12588,9 +12588,9 @@ belt_pull:
 	ld a,006h
 	ld (seq_id),a
 	xor a
-	ld (cutscene_state),a
+	ld (truck_ride_state),a
 	inc a
-	ld (cutscene_on),a
+	ld (truck_ride_on),a
 belt_done:
 	call reset_expose
 	ld a,act_box
@@ -13928,19 +13928,19 @@ follower_sprites_next:
 	ld c,a
 	djnz follower_sprites_loop
 	ret
-; B53Ch. Unpack two bank 08 patterns: list_bb64 when scene_id is 5 and list_bb47
-; otherwise to DBC0h, then list_bb5f to DBE0h.
+; B53Ch. Unpack two bank 08 patterns: follower_a_colors_upper_5 when scene_id is 5 and follower_a_colors_upper
+; otherwise to DBC0h, then follower_a_colors_lower to DBE0h.
 colors_follower_a:
-	ld de,bank_08.list_bb47
+	ld de,bank_08.follower_a_colors_upper
 	ld a,(scene_id)
 	cp 005h
 	jr nz,colors_follower_a_put
-	ld de,bank_08.list_bb64
+	ld de,bank_08.follower_a_colors_upper_5
 colors_follower_a_put:
 	ld hl,sprite_color+01c0h
 	call unpack_08
 	ld hl,sprite_color+01e0h
-	ld de,bank_08.list_bb5f
+	ld de,bank_08.follower_a_colors_lower
 	jp unpack_08
 ; B558h. Fill 10h bytes at DE with E0h.
 sprites_four_off:
@@ -14009,10 +14009,10 @@ draw_follower_c:
 	or a
 	jr z,sprites_four_off
 	call follower_c_sprites
-	ld de,bank_08.list_bb7f
+	ld de,bank_08.follower_c_colors_upper
 	ld hl,sprite_color+0160h
 	call unpack_08
-	ld de,bank_08.list_bb9e
+	ld de,bank_08.follower_c_colors_lower
 	ld hl,sprite_color+0180h
 	jp unpack_08
 ; B5D8h. follower_c+follower.pos_y at or above C0h fills the attribute with E0h. Y is

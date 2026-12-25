@@ -40,7 +40,7 @@ attention pose. actors_draw draws it while anthem_hold is set and gfx_id is
 
 A frame is drawn only with a graphics entry and a palette from a screen
 that shows that kind. spawns_refill supplies those screens. The wall camera
-uses camera_tab, and the naval mine uses the Zanzibar B2 screens that
+uses camera_tracks, and the naval mine uses the Zanzibar B2 screens that
 arm it. A kind with no such screen is left off the sheet. People are
 figures.png. The pigeon, tank, camera, mine, and trash bag are
 objects.png, and the question mark at E0h is a single sprite on that
@@ -803,10 +803,10 @@ def add_screen(found, rom, kind, pager, screen, column, e740):
 
 
 def camera_contexts(rom, found):
-    """Screens named by camera_tab. Pagers that point at the truck ride are skipped."""
+    """Screens named by camera_tracks. Pagers that point at the truck ride are skipped."""
     spans = []
     for pager in range(0x14):
-        # camera_tab is in bank 08, read while that bank is paged.
+        # camera_tracks is in bank 08, read while that bank is paged.
         ptr = rom.word(0x08, 0xA000, CAMERA_TAB + 2 * pager)
         if 0xA000 <= ptr < CAMERA_END:
             spans.append((pager, ptr))

@@ -92,7 +92,7 @@ blink_frames:
 	defb 004h,005h,004h,006h
 ; A0B0h. Out of the door: his sprites go.
 sauna_gone:
-	defb 0cdh,073h,082h
+	call bank_04_05.sprite_slots_addr
 	call bank_04_05.sprite_slots_free_far
 	ld (ix+actor.state),00dh
 	ret
@@ -117,8 +117,8 @@ sauna_heard_end:
 	ld a,(ix+actor.saved_move)
 	ld (ix+actor.move),a
 	ret
-; A0E6h. Flips vram_page around the screen check, then restores it.
-page_flip_check:
+; A0E6h. The dark-room check on the page that is not shown.
+dark_room_other_page:
 	ld hl,story_flags+(story_in_dark>>3)
 	res 7-(story_in_dark&7),(hl)
 	ld hl,vram_page
@@ -127,50 +127,50 @@ page_flip_check:
 	push hl
 	xor 001h
 	ld (hl),a
-	call screen_gate
+	call dark_room_check
 	pop hl
 	pop af
 	ld (hl),a
 	ret
-; A0FBh. Pager 3 or 4 selects one hidden-room byte at dark_3f_00 through dark_4f_0e.
-; A set byte wipes the playfield. Night vision uses dark_screen_colors and leaves
-; the map. 4F screen 05 is dark_4f_05, and that wipe is left as it is.
-; Screen 0Eh then blits the 8 by 8 at (10h, 48h).
-screen_gate:
+; A0FBh. The dark rooms of Zanzibar 3F and 4F: a byte for each, dark_3f_00 to
+; dark_4f_0e. While it is set the playfield is wiped, unless Snake has the night
+; vision goggles on. Where there is a light switch (light_switches), its tile is
+; drawn.
+dark_room_check:
 	ld a,(screen_id)
 	ld b,a
 	ld a,(pager_index)
-	cp 003h
-	jr z,screen_gate_p3
-	cp 004h
+	cp zone_zanzibar_3f
+	jr z,dark_room_check_3f
+	cp zone_zanzibar_4f
 	ret nz
 	ld a,b
 	ld hl,dark_4f_05
 	cp 005h
-	jr z,screen_gate_test
+	jr z,dark_room_test
 	inc hl
 	cp 00eh
-	jr z,screen_gate_test
+	jr z,dark_room_test
 	cp 013h
 	ret nz
-	jr screen_gate_test
-screen_gate_p3:
+	jr dark_room_test
+dark_room_check_3f:
 	ld hl,dark_room_0c
 	ld a,(gfx_id)
 	cp 00ch
-	jr z,screen_gate_test
+	jr z,dark_room_test
 	and a
 	ret nz
 	ld a,b
 	ld hl,dark_3f_00
 	and a
-	jr z,screen_gate_test
+	jr z,dark_room_test
 	cp 005h
-	jr z,screen_gate_test
+	jr z,dark_room_test
 	cp 010h
 	ret nz
 	inc hl
-screen_gate_test:
+dark_room_test:
 	ld a,(hl)
 	and a
 	jp z,colors_id_08
@@ -184,9 +184,9 @@ dark_screen_draw:
 	ld b,a
 	ld a,(equipped_item)
 	cp equip_night
-	jr nz,screen_gate_draw
+	jr nz,dark_screen_wipe
 	jp dark_screen_colors
-screen_gate_draw:
+dark_screen_wipe:
 	ld a,(vram_page)
 	push bc
 	call clear_c0
@@ -195,29 +195,31 @@ screen_gate_draw:
 	set 7-(story_in_dark&7),(hl)
 	ld a,b
 	and a
-	jr nz,screen_gate_alt
+	jr nz,dark_screen_4f
 	ld a,(gfx_id)
 	cp 00ch
 	ld de,08828h
-	jr z,screen_gate_blit
+	jr z,dark_screen_tile
 	ld a,(screen_id)
 	and a
 	ld de,04888h
-	jr z,screen_gate_blit
+	jr z,dark_screen_tile
 	cp 010h
 	ld d,0a8h
 	ret nz
-screen_gate_blit:
+dark_screen_tile:
 	ld a,053h
 	jp blit8_page
-screen_gate_alt:
+dark_screen_4f:
 	ld a,(screen_id)
 	cp 00eh
 	ld de,01048h
-	jr z,screen_gate_blit
+	jr z,dark_screen_tile
 	ret                            ; 4F screens 05 and 13 stay black
-; A187h. Clears story_in_dark, then blanks the display, redraws, and shows it again.
-screen_reshow:
+; A187h. The light goes on in a dark room: clears story_in_dark, draws the screen again,
+; and it flickers twice. On Zanzibar 4F with cell1 9, a guard on the screen raises the
+; alert.
+lights_on:
 	ld hl,story_flags+(story_in_dark>>3)
 	res 7-(story_in_dark&7),(hl)
 	call save_map
@@ -225,16 +227,16 @@ screen_reshow:
 	call redraw_0408
 	call display_on
 	call reload_08
-	call wait_1000
+	call flicker_wait
 	call display_off
-	call wait_1000
+	call flicker_wait
 	call display_on
-	call wait_1000
+	call flicker_wait
 	call display_off
-	call wait_1000
+	call flicker_wait
 	call display_on
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	ret nz
 	ld a,(cell1)
 	cp 009h
@@ -245,25 +247,25 @@ screen_reshow:
 	call bank_04_05.guard_on_screen_far
 	ret nc
 	jp bank_04_05.raise_alert_far
-; A1CBh. Counts BC down from 1000h.
-wait_1000:
+; A1CBh. A short wait, 1000h turns of a loop.
+flicker_wait:
 	ld bc,01000h
-wait_1000_loop:
+flicker_wait_loop:
 	push bc
 	pop bc
 	dec bc
 	ld a,b
 	or c
-	jr nz,wait_1000_loop
+	jr nz,flicker_wait_loop
 	ret
-; A1D6h. kind_guard_still. He stands. States 8 and 9 are the hit guard's. Only
-; phase_alert makes him act, through guard_attack. guard_alert turns him into kind_guard when he
-; shares the player's cell.
+; A1D6h. kind_guard_still. He stands, and only an alert makes him act, through
+; guard_attack. guard_alert turns him into kind_guard when he is on Snake's screen.
+; State 8 is the hit guard's. State 9 should be too, but the test for it is wrong.
 still_guard_run:
 	ld a,(ix+actor.state)
 	sub 008h
 	jp z,bank_04_05.guard_reel_tick_far
-	jp z,bank_04_05.guard_dazed
+	jp z,bank_04_05.guard_dazed	; never: Z has just been tested (docs/UNUSED.md)
 	ld a,(ix+actor.kind)
 	rla
 	ret c
@@ -312,11 +314,11 @@ beret_walk_step:
 	ld a,(ix+actor.frame)
 	add a,a
 	and 00ch
-	ld hl,probe_off_tab
+	ld hl,beret_probe_points
 	call add_hl_a
-	call probe_cell_08
+	call beret_probe
 	jr c,beret_walk_blocked
-	call probe_cell_08
+	call beret_probe
 	jr c,beret_walk_blocked
 	ld a,(ix+beret.stop_line)
 	and a
@@ -363,8 +365,9 @@ snap_to_cell:
 	or 008h
 	ld (ix+actor.pos_x),a
 	ret
-; A2ACh. Sets use_map_copy, adds the word at HL to BC, calls map_blocked, and clears use_map_copy.
-probe_cell_08:
+; A2ACh. Carry when the map is blocked at the point he is about to step on: BC plus
+; the next Y and X at HL. It reads the map copy (use_map_copy).
+beret_probe:
 	ld a,001h
 	ld (use_map_copy),a
 	ld a,c
@@ -400,40 +403,40 @@ beret_stop_check:
 	ld e,(ix+actor.pos_y)
 	dec a
 	call dispatch_a
-	defw edge_x_a4,edge_y_5c,edge_x_84,edge_x_44,edge_y_8c,edge_y_44
-; A2EBh. Returns the flags of D compared with A4h.
-edge_x_a4:
+	defw beret_at_x_a4,beret_at_y_5c,beret_at_x_84,beret_at_x_44,beret_at_y_8c,beret_at_y_44
+; A2EBh. X A4h.
+beret_at_x_a4:
 	ld a,d
 	cp 0a4h
 	ret
-; A2EFh. Carry when E is at least 5Ch.
-edge_y_5c:
+; A2EFh. Y 5Ch.
+beret_at_y_5c:
 	ld a,e
 	cp 05ch
 	ccf
 	ret
-; A2F4h. Returns the flags of D compared with 84h.
-edge_x_84:
+; A2F4h. X 84h.
+beret_at_x_84:
 	ld a,d
 	cp 084h
 	ret
-; A2F8h. Returns the flags of D compared with 44h.
-edge_x_44:
+; A2F8h. X 44h.
+beret_at_x_44:
 	ld a,d
 	cp 044h
 	ret
-; A2FCh. Returns the flags of E compared with 8Ch.
-edge_y_8c:
+; A2FCh. Y 8Ch.
+beret_at_y_8c:
 	ld a,e
 	cp 08ch
 	ret
-; A300h. Carry when E is at least 44h.
-edge_y_44:
+; A300h. Y 44h.
+beret_at_y_44:
 	ld a,e
 	cp 044h
 	ccf
 	ret
-probe_off_tab:
+beret_probe_points:
 	defb 0f4h,0fch,0f4h,003h,004h,0fch,004h,003h,0fah,0f8h,003h,0f8h,0fah,007h,003h,007h
 ; A315h. He stands 10h frames, then turns round to look, with song 50h.
 beret_stop:
@@ -558,7 +561,7 @@ pigeon_start:
 	ld (ix+pigeon.off_x),a
 	call pigeon_passes_new
 	ld a,(ix+actor.kind)
-	cp 017h
+	cp kind_pigeon_shadow
 	jr nz,pigeon_start_centre
 	ld (ix+pigeon.off_y),020h
 	ld (ix+pigeon.off_x),010h
@@ -596,7 +599,7 @@ pigeon_near_no:
 ; and then lands. The shadow is told to land with it.
 pigeon_circle:
 	ld a,(ix+actor.kind)
-	cp 017h
+	cp kind_pigeon_shadow
 	jr z,pigeon_orbit
 	ld a,(ix+pigeon.angle)
 	cp 020h
@@ -619,7 +622,7 @@ pigeon_orbit:
 	ld a,(tick)
 	ld b,a
 	ld a,(ix+actor.kind)
-	cp 017h
+	cp kind_pigeon_shadow
 	jr z,pigeon_orbit_pos
 	call pigeon_orbit_frame
 	ld a,(ix+actor.state)
@@ -639,7 +642,7 @@ pigeon_orbit_pos:
 	rr b
 	ret c
 	ld a,(ix+pigeon.angle)
-	ld hl,curve_bf7d
+	ld hl,sine_quarter
 	call add_hl_a
 	ld a,(hl)
 	srl a
@@ -654,7 +657,7 @@ pigeon_orbit_pos:
 pigeon_orbit_y:
 	add a,(ix+pigeon.centre_y)
 	ld (ix+actor.pos_y),a
-	ld hl,curve_bf7d
+	ld hl,sine_quarter
 	ld a,03fh
 	sub (ix+pigeon.angle)
 	call add_hl_a
@@ -755,7 +758,7 @@ pigeon_land:
 	dec (ix+pigeon.wait)
 	jr z,pigeon_landed
 	ld a,(ix+actor.kind)
-	cp 017h
+	cp kind_pigeon_shadow
 	jp z,pigeon_shadow_grow
 	inc (ix+pigeon.off_y)
 	ld a,(ix+pigeon.wait)
@@ -891,7 +894,7 @@ pigeon_walk_back:
 ; The shadow is made again under it, at frame 2.
 pigeon_fly_off:
 	ld iy,actors+040h
-	ld (iy+actor.kind),017h
+	ld (iy+actor.kind),kind_pigeon_shadow
 	ld (iy+actor.state),003h
 	ld a,(ix+actor.pos_y)
 	ld b,(iy+actor.pos_y)
@@ -934,7 +937,7 @@ pigeon_fly_go:
 ; A70Eh. The way back to the circle in 20h steps.
 pigeon_rise_speed:
 	ld a,(ix+actor.kind)
-	cp 016h
+	cp kind_pigeon
 	ld bc,00000h
 	jr z,pigeon_rise_offset
 	ld bc,02010h
@@ -942,35 +945,36 @@ pigeon_rise_offset:
 	ld a,(ix+pigeon.off_y)
 	sub b
 	push bc
-	call vel_scale
+	call pigeon_step_32
 	pop bc
 	ld (ix+actor.dpos0),d
 	ld (ix+actor.dpos_y_frac),e
 	ld a,(ix+pigeon.off_x)
 	sub c
-	call vel_scale
+	call pigeon_step_32
 	ld (ix+actor.dpos1),d
 	ld (ix+actor.dpos_x_frac),e
 	ld (ix+pigeon.wait),020h
 	ld (ix+actor.move),000h
 	jp pigeon_advance
-; A742h. B is 5. A of 0 returns.
-vel_scale:
+; A742h. DE is A, a signed distance in pixels, divided by 32 and with the sign turned
+; round: the step that takes it back to 0 in 20h frames.
+pigeon_step_32:
 	ld b,005h
 	ld de,00000h
 	and a
 	ret z
 	ld c,e
 	bit 7,a
-	jr z,vel_pos
+	jr z,pigeon_step_32_pos
 	neg
 	ld c,001h
-vel_pos:
+pigeon_step_32_pos:
 	ld d,a
-vel_shift:
+pigeon_step_32_loop:
 	srl d
 	rr e
-	djnz vel_shift
+	djnz pigeon_step_32_loop
 	ld a,c
 	and a
 	call z,negate_de
@@ -980,7 +984,7 @@ pigeon_rise:
 	dec (ix+pigeon.wait)
 	jr z,pigeon_risen
 	ld a,(ix+actor.kind)
-	cp 017h
+	cp kind_pigeon_shadow
 	jr z,pigeon_shadow_shrink
 	ld a,(tick)
 	rra
@@ -989,7 +993,7 @@ pigeon_rise:
 pigeon_shadow_shrink:
 	ld a,(ix+pigeon.wait)
 	ld b,002h
-	cp 016h
+	cp kind_pigeon
 	jr nc,pigeon_shadow_set
 	cp 00ch
 	dec b
@@ -1017,7 +1021,7 @@ pigeon_rise_move:
 	ret
 pigeon_risen:
 	ld a,(ix+actor.kind)
-	cp 016h
+	cp kind_pigeon
 	ld bc,00000h
 	jr z,pigeon_risen_set
 	ld bc,02010h
@@ -1046,21 +1050,20 @@ hamster_arm:
 	ret nz
 	ld (hl),001h
 	ret
-; A7EBh. Walks the actors at CE00h for kind_hamster. One on Snake's cell plays song 24h (sfx_squeak).
-; Was find_kind_12.
+; A7EBh. Snake steps on a hamster: it squeaks, song 24h.
 hamster_touch:
 	ld ix,actors
 	ld b,018h
-touch_loop:
+hamster_touch_loop:
 	ld a,(ix+actor.kind)
 	cp kind_hamster
-	jr nz,touch_next
+	jr nz,hamster_touch_next
 	call bank_04_05.actor_cell
 	jp z,sfx_squeak
-touch_next:
+hamster_touch_next:
 	ld de,00040h
 	add ix,de
-	djnz touch_loop
+	djnz hamster_touch_loop
 	ret
 ; A806h. The hamster lure. Returns unless the screen is 0. A frozen ration, a crouch, or an item other than
 ; equip_ration3 (the ration with cheese) returns. hamster_phase of 1 (hamster_arm) becomes 2, clears the return
@@ -1076,7 +1079,7 @@ hamster_lure:
 	and a
 	ret nz
 	ld a,(equipped_item)
-	cp 022h
+	cp equip_ration3
 	ret nz
 	ld hl,hamster_phase
 	ld a,(hl)
@@ -1089,20 +1092,20 @@ hamster_lure:
 	ld (hamster_back),a
 	ld hl,actors
 	ld b,018h
-lure_loop:
+hamster_lure_loop:
 	ld a,(hl)
 	cp kind_hamster
-	jr nz,lure_next
+	jr nz,hamster_lure_next
 	inc hl
 	ld (hl),004h
 	dec hl
-lure_next:
+hamster_lure_next:
 	ld a,040h
 	call add_hl_a
-	djnz lure_loop
+	djnz hamster_lure_loop
 	ret
 ; A842h. gfx_id 39h runs hamster_touch. Once hamster_phase is set, on screen 0 and standing:
-; scan_actors, then with hamster_out at 0Bh, every 10h frames of hamster_wait one more
+; hamsters_left_check, then with hamster_out at 0Bh, every 10h frames of hamster_wait one more
 ; hamster (hamster_back) returns at state 8 from (4Ch, 60h). Was room_39_tick.
 hamster_tick:
 	ld a,(gfx_id)
@@ -1118,7 +1121,7 @@ hamster_tick:
 	ld a,(crouched)
 	and a
 	ret nz
-	call scan_actors
+	call hamsters_left_check
 	ld a,(hamster_out)
 	cp 00bh
 	ret c
@@ -1159,24 +1162,24 @@ hamster_tick:
 	call bank_04_05.actor_colors
 	ld bc,0100fh
 ; A8B2h. timer is B plus a random number masked with C.
-rand_delay:
+hamster_wait_random:
 	call rand_byte
 	and c
 	add a,b
 	ld (ix+actor.timer),a
 	ret
-; A8BBh. Walks the 18h actors at CE00h. With none left, clears story_hamsters_left, so map_spawns_load stops
-; arming the room 39h hamsters.
-scan_actors:
+; A8BBh. With no actor left in the room, all the hamsters are gone: clears
+; story_hamsters_left, so they do not come back.
+hamsters_left_check:
 	ld hl,actors
 	ld b,018h
-scan_actors_loop:
+hamsters_left_loop:
 	ld a,(hl)
 	and a
 	ret nz
 	ld a,040h
 	call add_hl_a
-	djnz scan_actors_loop
+	djnz hamsters_left_loop
 	ld hl,story_flags+(story_hamsters_left>>3)
 	res 7-(story_hamsters_left&7),(hl)
 	ret
@@ -1249,23 +1252,24 @@ hamster_new_dir:
 	jr c,hamster_new_speed
 	add hl,hl
 hamster_new_speed:
-	call dpos_set
+	call hamster_step_set
 	ld (ix+actor.move),003h
 	ld bc,00407h
-	call rand_delay
+	call hamster_wait_random
 ; A974h. pace from speed.
 hamster_pace_reset:
 	ld a,(ix+guard.speed)
 	ld (ix+guard.pace),a
 	ret
-; A97Bh. C below 2 leaves DE at 0.
-dpos_set:
+; A97Bh. The step HL goes to Y for direction C 0 or 1, and to X for 2 or 3. The other
+; is 0.
+hamster_step_set:
 	ld de,00000h
 	ld a,c
 	cp 002h
-	jr c,dpos_store
+	jr c,hamster_step_store
 	ex de,hl
-dpos_store:
+hamster_step_store:
 	ld (ix+actor.dpos_y_frac),l
 	ld (ix+actor.dpos0),h
 	ld (ix+actor.dpos_x_frac),e
@@ -1284,7 +1288,7 @@ hamster_wander:
 	and a
 	jr nz,hamster_wander_step
 	ld a,(equipped_item)
-	cp 022h
+	cp equip_ration3
 	jp z,hamster_charge
 hamster_wander_step:
 	call hamster_pace
@@ -1316,18 +1320,18 @@ hamster_turn_back:
 	rla
 	ld (ix+actor.frame),a
 	ld bc,00407h
-	jp rand_delay
+	jp hamster_wait_random
 ; A9EBh. The next walk picture when pace runs out.
 hamster_pace:
 	dec (ix+guard.pace)
 	ret nz
 	call hamster_pace_reset
-flip_frame:
+hamster_flip_frame:
 	jp bank_04_05.walk_frame_flip
 ; A9F5h. Runs at him, and takes a new aim every 4 frames.
 hamster_dash:
 	dec (ix+actor.timer)
-	jr nz,flip_frame
+	jr nz,hamster_flip_frame
 	jr hamster_charge_dir
 ; Only every fourth hamster, by its slot. The others wander on.
 hamster_charge:
@@ -1339,7 +1343,7 @@ hamster_charge:
 	inc (ix+actor.state)
 ; At Snake, along the longer distance, at 4 pixels a frame.
 hamster_charge_dir:
-	call probe_two
+	call hamster_aim
 	ld (ix+actor.timer),004h
 	ld (ix+guard.pace),001h
 	ld a,(ix+actor.frame)
@@ -1349,25 +1353,26 @@ hamster_charge_dir:
 	ld hl,00400h
 	rra
 	call nc,negate_hl
-	jp dpos_set
-; AA24h. Calls 090A9h and 0908Ch.
-probe_two:
+	jp hamster_step_set
+; AA24h. Turns to Snake along the longer distance: C and frame are 0, 2, 4 or 6 for up,
+; down, left and right.
+hamster_aim:
 	call bank_04_05.snake_side
 	call bank_04_05.snake_axis
 	and b
 	ld bc,00400h
-probe_dir_loop:
+hamster_aim_loop:
 	rra
-	jr c,probe_dir_store
+	jr c,hamster_aim_set
 	inc c
 	inc c
-	djnz probe_dir_loop
+	djnz hamster_aim_loop
 	ld c,002h
-probe_dir_store:
+hamster_aim_set:
 	ld (ix+actor.frame),c
 	ret
-; AA3Bh. kind_child and kind_child_room. Routes below 10h come from seq_tab_b976. From
-; 10h on the child wanders.
+; AA3Bh. kind_boy and kind_girl. A guard.route below 10h walks that list of
+; child_routes. From 10h on the child wanders about the room.
 child_run:
 	ld a,(ix+child.talk_wait)
 	and a
@@ -1395,7 +1400,7 @@ child_advance:
 ; AA6Ch. HL is its route: 3 bytes a leg, direction, cell, coordinate. FFh starts again.
 child_route:
 	ld a,(ix+guard.route)
-	ld hl,seq_tab_b976
+	ld hl,child_routes
 	jp lookup_word
 ; AA75h. Walks until the leg is done.
 child_walk:
@@ -1439,13 +1444,13 @@ child_wander_turn:
 	rra
 	and 003h
 child_wander_pick:
-	call dir_rotate
+	call child_wall_bit
 	jr nc,child_wander_go
 	inc a
 	and 003h
 	jr child_wander_pick
 child_wander_go:
-	call dir_set
+	call child_way_set
 	call rand_byte
 	res 7,a
 	set 6,a
@@ -1453,29 +1458,30 @@ child_wander_go:
 	xor a
 	ld a,(ix+child.talk_wait)
 	jp child_advance
-; AAE1h. Shifts C into B.
-dir_rotate:
+; AAE1h. Carry when the bit of direction A is set in C: a wall is there.
+child_wall_bit:
 	ld d,c
 	ld b,a
 	inc b
-dir_rotate_loop:
+child_wall_bit_loop:
 	rr d
-	djnz dir_rotate_loop
+	djnz child_wall_bit_loop
 	ret
 ; AAE9h. The direction of the leg at HL.
 child_leg_dir:
 	ld a,(hl)
 	and 003h
-; AAECh. Plays the pattern selected by C.
-dir_set:
+; AAECh. Walks in direction A.
+child_way_set:
 	ld c,a
-	ld de,dpos_tab
+	ld de,child_speeds
 	call bank_04_05.dpos_load
 	ld a,c
 	add a,a
 	ld (ix+actor.frame),a
 	ret
-dpos_tab:
+; Up, down, left and right, 1.125 pixels a frame.
+child_speeds:
 	defb 0e0h,0feh,000h,000h,020h,001h,000h,000h,000h,000h,0e0h,0feh,000h,000h,020h,001h
 child_wander_walk:
 	call bank_04_05.walls_around
@@ -1541,31 +1547,31 @@ child_wander_rest:
 	ld (ix+actor.state),000h
 	ret
 ; AB7Dh. IX comes from touch_talk_actor. touch_talk_step minus 1 picks the handler.
-hold_run:
+touch_talk_run:
 	ld ix,(touch_talk_actor)
 	ld a,(touch_talk_step)
 	dec a
 	call dispatch_a
-	defw hold_start,hold_wait_08,hold_release
+	defw touch_talk_start,touch_talk_wait,touch_talk_end
 ; AB8Eh. Snake touched a child or the pigeon. The child turns to him.
-hold_start:
+touch_talk_start:
 	ld a,(ix+actor.frame)
 	ld (ix+guard.kept_frame),a
 	ld a,(ix+actor.kind)
 	cp kind_pigeon
-	call nz,face_player
+	call nz,child_face_snake
 	call touch_text_open
-hold_next:
+touch_talk_next:
 	ld hl,touch_talk_step
 	inc (hl)
 	ret
 ; ABA4h. Waits for the text to end.
-hold_wait_08:
+touch_talk_wait:
 	call run_08
 	ret nz
-	jr hold_next
+	jr touch_talk_next
 ; ABAAh. Waits for a key. Then the box goes and the frame comes back.
-hold_release:
+touch_talk_end:
 	ld a,(input_edge)
 	and a
 	ret z
@@ -1576,27 +1582,27 @@ hold_release:
 	ld (touch_talk_step),a
 	ret
 ; ABBDh. Faces Snake, along the longer distance.
-face_player:
+child_face_snake:
 	ld bc,00202h
 	ld a,(pos_y)
 	sub (ix+actor.pos_y)
-	jr nc,face_x
+	jr nc,child_face_snake_x
 	ld b,000h
 	neg
-face_x:
+child_face_snake_x:
 	ld d,a
 	ld a,(pos_x)
 	sub (ix+actor.pos_x)
-	jr nc,face_y
+	jr nc,child_face_snake_pick
 	ld c,000h
 	neg
-face_y:
+child_face_snake_pick:
 	cp d
 	ld a,004h
-	jr nc,face_pick
+	jr nc,child_face_snake_set
 	xor a
 	ld c,b
-face_pick:
+child_face_snake_set:
 	add a,c
 	ld (ix+actor.frame),a
 	ret
@@ -1769,22 +1775,22 @@ camera_y:
 camera_arm:
 	ld ix,actors
 	ld b,018h
-camera_arm_lp:
+camera_arm_loop:
 	ld a,(ix+actor.kind)
 	and 07fh
 	cp kind_camera
 	push bc
-	jr nz,camera_arm_nx
+	jr nz,camera_arm_next
 	ld a,(ix+actor.state)
 	and a
 	call z,camera_load
-camera_arm_nx:
+camera_arm_next:
 	ld bc,00040h
 	add ix,bc
 	pop bc
-	djnz camera_arm_lp
+	djnz camera_arm_loop
 	ret
-; AD78h. camera_tab[pager_index], then the low 6 bits of track, selects a 10-byte track.
+; AD78h. camera_tracks[pager_index], then the low 6 bits of track, selects a 10-byte track.
 ; 0 pos_y, 1 pos_x, 2 cell0 and 3 cell1: the near end, kept in near_y to near_cell1.
 ; 4 and 5 are the far stop, far_y and far_x.
 ; Direction 0 or 1 uses byte 4 first. Direction 2 or 3 uses byte 5.
@@ -1796,7 +1802,7 @@ camera_arm_nx:
 camera_load:
 	ld (ix+camera.leg),000h
 	ld a,(pager_index)
-	ld hl,camera_tab
+	ld hl,camera_tracks
 	call lookup_word
 	ld a,(ix+camera.track)
 	and 03fh
@@ -1897,11 +1903,11 @@ camera_swap:
 	rra
 	ld d,(ix+camera.near_cell0)
 	ld e,(ix+camera.near_cell1)
-	jr nc,camera_swap_st
+	jr nc,camera_swap_set
 	ld b,c
 	ld d,(ix+camera.far_cell0)
 	ld e,(ix+camera.far_cell1)
-camera_swap_st:
+camera_swap_set:
 	ld (ix+guard.goal),b
 	ld (ix+guard.goal_cell0),d
 	ld (ix+guard.goal_cell1),e
@@ -1922,7 +1928,7 @@ camera_vel:
 	defb 000h,0ffh,000h,000h,000h,001h,000h,000h,000h,000h,000h,0ffh,000h,000h,000h,001h
 sleepers_draw_4f:
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	ret nz
 ; AE81h. Draws the guards asleep, frame 0. Those of cell1 9 only while the room is lit,
 ; or with night vision.
@@ -1938,60 +1944,61 @@ sleepers_loop:
 	jr nz,sleepers_next
 	ld a,(ix+actor.cell1)
 	cp 009h
-	jr nz,sleepers_one
+	jr nz,sleepers_draw_one
 	ld a,(equipped_item)
-	cp 003h
-	jr z,sleepers_one
+	cp equip_night
+	jr z,sleepers_draw_one
 	ld a,(dark_4f_0e)
 	and a
 	jr nz,sleepers_next
-sleepers_one:
+sleepers_draw_one:
 	ld (ix+actor.frame),000h
-	call blit_de_0706
+	call sleeper_draw
 sleepers_next:
 	ld bc,00040h
 	add ix,bc
 	pop bc
 	djnz sleepers_loop
 	ret
-; AEB8h. DE is 0706h, then it checks 08100h.
-blit_flip_76:
+; AEB8h. Draws him on the page that is not shown, in the usual colors.
+sleeper_draw_hidden:
 	ld de,00706h
 ; AEBBh. Draws him on the page that is not shown. Nothing when he is on another screen.
-blit_other_page:
+sleeper_draw_other:
 	call bank_04_05.actor_cell
 	ret nz
-; AEBFh. The same without the cell test.
-blit_other_page_go2:
+; AEBFh. The same without the cell test. Those of cell1 9 only while the room is lit, or
+; with night vision.
+sleeper_draw_other_lit:
 	ld a,(ix+actor.cell1)
 	cp 009h
-	jr nz,blit_other_page_go
+	jr nz,sleeper_draw_other_go
 	ld a,(equipped_item)
-	cp 003h
-	jr z,blit_other_page_go
+	cp equip_night
+	jr z,sleeper_draw_other_go
 	ld a,(dark_4f_0e)
 	and a
 	ret nz
-blit_other_page_go:
+sleeper_draw_other_go:
 	ld hl,vram_page
 	ld a,(hl)
 	push af
 	xor 001h
 	ld (hl),a
 	push hl
-	call blit_sprite_ix
+	call sleeper_blit
 	pop hl
 	pop af
 	ld (hl),a
 	ret
-; AEE2h. DE is 0706h, then it blits.
-blit_de_0706:
+; AEE2h. Draws him in the usual colors.
+sleeper_draw:
 	ld de,00706h
-; AEE5h. Stores DE in idx0 and idx1 and calls 0741Eh.
-blit_sprite_ix:
+; AEE5h. Draws the picture of frame. E and D are the two colors (idx0 and idx1).
+sleeper_blit:
 	ld (idx0),de
 	ld a,(ix+actor.frame)
-	ld hl,blit_tab
+	ld hl,sleeper_pictures
 	call lookup_word
 	ld b,(hl)
 	inc hl
@@ -2023,7 +2030,7 @@ sleeper_stir:
 	dec (ix+actor.timer)
 	ret nz
 	ld (ix+actor.frame),001h
-	call blit_flip_76
+	call sleeper_draw_hidden
 	ld (ix+sleeper.tosses),008h
 sleeper_next:
 	call sleeper_new_wait
@@ -2038,7 +2045,7 @@ sleeper_new_wait:
 	add a,004h
 	ld (ix+actor.timer),a
 	ret
-; AF43h. The next picture from dir_frame_tab. At 0 he lies as before.
+; AF43h. The next picture from sleeper_toss_frames. At 0 he lies as before.
 sleeper_toss:
 	dec (ix+actor.timer)
 	ret nz
@@ -2047,17 +2054,17 @@ sleeper_toss:
 	call sleeper_new_wait
 	ld a,(ix+sleeper.tosses)
 	and 003h
-	ld hl,dir_frame_tab
+	ld hl,sleeper_toss_frames
 	call add_hl_a
 	ld a,(hl)
 	ld (ix+actor.frame),a
-	jp blit_flip_76
+	jp sleeper_draw_hidden
 sleeper_settle:
 	xor a
 	ld (ix+actor.state),a
 	ld (ix+actor.frame),a
-	jp blit_flip_76
-dir_frame_tab:
+	jp sleeper_draw_hidden
+sleeper_toss_frames:
 	defb 002h,003h,002h,004h
 ; AF6Fh. On his screen with phase 2 or more he gets up. Below that he sleeps on.
 sleeper_alarm:
@@ -2072,31 +2079,33 @@ sleeper_alarm:
 sleeper_get_up:
 	ld (ix+actor.frame),005h
 	ld de,00100h
-	call blit_other_page
+	call sleeper_draw_other
 	ld a,(ix+actor.pos_y)
 	add a,008h
 	ld (ix+actor.pos_y),a
 	ld a,(ix+actor.pos_x)
 	sub 014h
 	ld (ix+actor.pos_x),a
-	ld (ix+actor.kind),001h
+	ld (ix+actor.kind),kind_guard
 	xor a
 	ld (ix+actor.state),a
 	ld (ix+actor.frame),a
 	jp bank_04_05.actor_colors
-blit_tab:
-	defw blit_afb3,blit_afc3,blit_afcd,blit_afd2,blit_afd7,blit_afdc
-blit_afb3:
+; By frame: asleep (0), four pictures of him tossing (1 to 4), and the empty bed (5).
+; Each is tiles wide and high, X and Y of the corner before his place, then the tiles.
+sleeper_pictures:
+	defw sleeper_picture_0,sleeper_picture_1,sleeper_picture_2,sleeper_picture_3,sleeper_picture_4,sleeper_picture_5
+sleeper_picture_0:
 	defb 003h,004h,00ch,00fh,00fh,011h,010h,001h,002h,003h,004h,005h,006h,007h,008h,009h
-blit_afc3:
+sleeper_picture_1:
 	defb 003h,002h,00ch,00fh,00dh,012h,00eh,00ah,00bh,00ch
-blit_afcd:
+sleeper_picture_2:
 	defb 001h,001h,004h,00fh,012h
-blit_afd2:
+sleeper_picture_3:
 	defb 001h,001h,004h,00fh,014h
-blit_afd7:
+sleeper_picture_4:
 	defb 001h,001h,004h,00fh,013h
-blit_afdc:
+sleeper_picture_5:
 	defb 003h,004h,00ch,00fh,0bch,0bdh,0beh,095h,087h,096h,086h,086h,088h,086h,086h,088h
 ; AFECh. kind_naval_mine. It bobs. Hit, it plays song 15h, blinks for 10h frames and is
 ; gone.
@@ -2112,7 +2121,7 @@ naval_mine_bob:
 	jr naval_mine_wait
 ; B003h. First wait.
 naval_mine_start:
-	call st_inc_08
+	call naval_mine_next
 naval_mine_wait:
 	call rand_byte
 	and 007h
@@ -2124,12 +2133,12 @@ naval_mine_hit:
 	ld (ix+actor.frame),002h
 	ld (ix+actor.timer),010h
 	call sfx_explosion_2
-; B01Ch. Advances the state.
-st_inc_08:
+; B01Ch. The next state.
+naval_mine_next:
 	inc (ix+actor.state)
 	ret
-; B020h. Fills 10h bytes of the pattern at DAA0h.
-fill_pat_08:
+; B020h. Colors sprite A, counted from 1, with C: 10h rows of sprite_color.
+naval_mine_color:
 	dec a
 	ld hl,sprite_color+0a0h
 	add a,a
@@ -2146,410 +2155,537 @@ naval_mine_blast:
 	jp z,bank_04_05.actor_remove
 	ld a,(ix+actor.sprite_slots)
 	ld c,007h
-	call fill_pat_08
+	call naval_mine_color
 	ld a,(ix+actor.sprite_slots+1)
 	ld c,00ah
-	call fill_pat_08
+	call naval_mine_color
 	ld a,(ix+actor.timer)
 	rra
 	jp c,bank_04_05.walk_frame_flip
 	ret
-; B050h. The guards' routes: a list for each zone, and guard.route picks one in it.
-seq_pager_tab:
-	defw seq_tab_6c,seq_tab_80,seq_tab_a0,seq_tab_aa,seq_tab_be,seq_tab_ce,seq_tab_e2,seq_tab_e2
-	defw seq_tab_6c,seq_tab_ec,seq_tab_f6,seq_tab_14,seq_tab_6c,seq_tab_1e
-seq_tab_6c:
-	defw seq_b126,seq_b147,seq_b161,seq_b19d,seq_b1c7,seq_b1da,seq_b1f2,seq_b205
-	defw seq_b20c,seq_b21f
-seq_tab_80:
-	defw seq_b235,seq_b24e,seq_b25f,seq_b27c,seq_b2ab,seq_b2e2,seq_b307,seq_b307
-	defw seq_b314,seq_b32a,seq_b332,seq_b33f,seq_b353,seq_b353,seq_b35c,seq_b365
-seq_tab_a0:
-	defw seq_b37e,seq_b39c,seq_b3b0,seq_b3ca,seq_b3e3
-seq_tab_aa:
-	defw seq_b407,seq_b41c,seq_b42b,seq_b43a,seq_b447,seq_b454,seq_b461,seq_b474
-	defw seq_b47b,seq_b482
-seq_tab_be:
-	defw seq_b489,seq_b4a5,seq_b4a5,seq_b4b8,seq_b4cd,seq_b4ff,seq_b555,seq_b563
-seq_tab_ce:
-	defw seq_b58a,seq_b5a7,seq_b5b7,seq_b5be,seq_b5d5,seq_b5e0,seq_b5f8,seq_b60d
-	defw seq_b61e,seq_b628
-seq_tab_e2:
-	defw seq_b63e,seq_b655,seq_b666,seq_b67e,seq_b68f
-seq_tab_ec:
-	defw seq_b6a3,seq_b6b4,seq_b6c2,seq_b6d6,seq_b6ed
-seq_tab_f6:
-	defw seq_b6f5,seq_b702,seq_b70b,seq_b716,seq_b72b,seq_b73f,seq_b750,seq_b760
-	defw seq_b776,seq_b793,seq_b7a8,seq_b7bf,seq_b7c7,seq_b7ce,seq_b7e2
-seq_tab_14:
-	defw seq_b7eb,seq_b801,seq_b85c,seq_b8b1,seq_b900
-seq_tab_1e:
-	defw seq_b921,seq_b92c,seq_b945,seq_b964
-seq_b126:
+; B050h. The guards' routes: a list for each zone, and guard.route picks one in it
+; (route_find). A leg is three bytes: the way, the screen it ends on (cell0 and
+; cell1), and Y or X there. In the way, bits 0 and 1 are up, down, left, right, and
+; bit 6 makes him look about at the end. A byte with bit 7 is a stop: he turns that
+; way and looks about. After FFh the route starts again.
+guard_routes:
+	defw routes_ext,routes_1f,routes_2f,routes_3f,routes_4f,routes_b1,routes_rear,routes_rear
+	defw routes_ext,routes_tower_ext,routes_tower_rear,routes_floor_1,routes_ext,routes_floor_20
+; Zanzibar exterior. B3 and Tower floor 10 have this list too, but nobody there walks a
+; route.
+routes_ext:
+	defw route_ext_0,route_ext_1,route_ext_2,route_ext_3,route_ext_4,route_ext_5,route_ext_6,route_ext_7
+	defw route_ext_8,route_ext_9
+; Zanzibar 1F.
+routes_1f:
+	defw route_1f_0,route_1f_1,route_1f_2,route_1f_3,route_1f_4,route_1f_5,route_1f_7,route_1f_7
+	defw route_1f_8,route_1f_9,route_1f_10,route_1f_11,route_1f_13,route_1f_13,route_1f_14,route_1f_15
+; Zanzibar 2F.
+routes_2f:
+	defw route_2f_0,route_2f_1,route_2f_2,route_2f_3,route_2f_4
+; Zanzibar 3F.
+routes_3f:
+	defw route_3f_0,route_3f_1,route_3f_2,route_3f_3,route_3f_4,route_3f_5,route_3f_6,route_3f_7
+	defw route_3f_8,route_3f_9
+; Zanzibar 4F.
+routes_4f:
+	defw route_4f_0,route_4f_2,route_4f_2,route_4f_3,route_4f_4,route_4f_5,route_4f_6,route_4f_7
+; Zanzibar B1.
+routes_b1:
+	defw route_b1_0,route_b1_1,route_b1_2,route_b1_3,route_b1_4,route_b1_5,route_b1_6,route_b1_7
+	defw route_b1_8,route_b1_9
+; Zanzibar rear. B2 has this list too, and no guards.
+routes_rear:
+	defw route_rear_0,route_rear_1,route_rear_2,route_rear_3,route_rear_4
+; Tower exterior.
+routes_tower_ext:
+	defw route_tower_ext_0,route_tower_ext_1,route_tower_ext_2,route_tower_ext_3,route_tower_ext_4
+; Tower rear.
+routes_tower_rear:
+	defw route_tower_rear_0,route_tower_rear_1,route_tower_rear_2,route_tower_rear_3,route_tower_rear_4,route_tower_rear_5,route_tower_rear_6,route_tower_rear_7
+	defw route_tower_rear_8,route_tower_rear_9,route_tower_rear_10,route_tower_rear_11,route_tower_rear_12,route_tower_rear_13,route_tower_rear_14
+; Tower floor 1.
+routes_floor_1:
+	defw route_floor_1_0,route_floor_1_1,route_floor_1_2,route_floor_1_3,route_floor_1_4
+; Tower floor 20.
+routes_floor_20:
+	defw route_floor_20_0,route_floor_20_1,route_floor_20_2,route_floor_20_3
+; The guard who starts on cell (3, 8).
+route_ext_0:
 	defb 001h,028h,0a4h,002h,027h,074h,080h,042h,027h,017h,000h,027h,06fh,003h,027h,06ch
 	defb 081h,003h,028h,030h,001h,028h,080h,043h,028h,069h,040h,038h,0adh,002h,038h,02bh
 	defb 0ffh
-seq_b147:
+; The guard who starts on cell (2, 6).
+route_ext_1:
 	defb 041h,026h,07ah,043h,027h,073h,041h,027h,0a9h,002h,026h,09ch,000h,036h,0adh,002h
 	defb 036h,06ah,001h,026h,02bh,083h,042h,026h,029h,0ffh
-seq_b161:
+; The guard who starts on cell (3, 6).
+route_ext_2:
 	defb 001h,036h,0b0h,003h,036h,04ch,000h,036h,07bh,003h,036h,0abh,001h,026h,038h,003h
 	defb 028h,00bh,000h,038h,070h,003h,038h,088h,000h,038h,030h,001h,038h,069h,002h,038h
 	defb 016h,001h,028h,036h,002h,026h,0b5h,000h,036h,080h,002h,036h,050h,083h,001h,036h
 	defb 0b0h,002h,036h,030h,080h,002h,036h,017h,000h,036h,060h,0ffh
-seq_b19d:
+; The guard who starts on cell (3, 8).
+route_ext_3:
 	defb 002h,037h,0afh,001h,037h,0aeh,002h,037h,06fh,080h,002h,037h,015h,000h,037h,03ah
 	defb 002h,036h,036h,041h,036h,060h,000h,036h,03ah,003h,037h,012h,001h,037h,0a9h,003h
 	defb 037h,0aah,000h,037h,02ch,003h,038h,06ch,081h,0ffh
-seq_b1c7:
+; The guard who starts on cell (3, 7).
+route_ext_4:
 	defb 002h,037h,036h,083h,001h,037h,074h,003h,037h,074h,081h,003h,037h,08ah,082h,000h
 	defb 037h,033h,0ffh
-seq_b1da:
+; The guard who starts on cell (4, 8).
+route_ext_5:
 	defb 002h,048h,070h,080h,002h,048h,013h,001h,048h,0ach,003h,048h,0a5h,080h,002h,048h
 	defb 013h,000h,048h,054h,003h,048h,08ch,0ffh
-seq_b1f2:
+; The guard who starts on cell (4, 7).
+route_ext_6:
 	defb 042h,047h,05fh,003h,047h,0a7h,001h,047h,0aah,002h,047h,06fh,003h,047h,0a6h,000h
 	defb 047h,079h,0ffh
-seq_b205:
+; The guard who starts on cell (4, 7).
+route_ext_7:
 	defb 043h,047h,083h,042h,047h,034h,0ffh
-seq_b20c:
+; The guard who starts on cell (4, 6).
+route_ext_8:
 	defb 002h,046h,07bh,040h,046h,058h,043h,047h,058h,002h,046h,09ah,041h,046h,0abh,003h
 	defb 046h,0a3h,0ffh
-seq_b21f:
+; The guard who starts on cell (4, 6).
+route_ext_9:
 	defb 000h,046h,05ah,081h,002h,046h,016h,083h,041h,046h,099h,000h,046h,05ah,003h,046h
 	defb 043h,082h,041h,046h,0a5h,0ffh
-seq_b235:
+; The guard who starts on cell (1, 7).
+route_1f_0:
 	defb 002h,016h,020h,000h,016h,020h,003h,016h,0a0h,081h,003h,017h,09eh,081h,003h,018h
 	defb 0a7h,001h,018h,076h,002h,017h,059h,080h,0ffh
-seq_b24e:
+; The guard who starts on cell (1, 6).
+route_1f_1:
 	defb 041h,016h,093h,043h,017h,09ch,000h,017h,020h,002h,017h,05ah,081h,042h,016h,09dh
 	defb 0ffh
-seq_b25f:
+; The guard who starts on cell (2, 5).
+route_1f_2:
 	defb 000h,025h,03ah,082h,000h,035h,034h,042h,035h,026h,003h,035h,0a9h,040h,045h,099h
 	defb 001h,025h,02eh,002h,025h,06bh,003h,025h,0a9h,041h,025h,05dh,0ffh
-seq_b27c:
+; The guard who starts on cell (4, 5).
+route_1f_3:
 	defb 000h,045h,031h,002h,045h,035h,001h,045h,0aah,002h,045h,016h,001h,035h,076h,003h
 	defb 035h,02ch,041h,025h,06dh,000h,035h,079h,002h,035h,015h,000h,035h,036h,083h,000h
 	defb 045h,0b0h,003h,045h,02bh,000h,045h,031h,003h,045h,0a8h,041h,045h,05dh,0ffh
-seq_b2ab:
+; The guard who starts on cell (2, 8).
+route_1f_4:
 	defb 002h,027h,092h,040h,027h,0a0h,002h,026h,0b5h,001h,026h,0b6h,002h,026h,04ch,000h
 	defb 026h,080h,002h,026h,013h,000h,046h,061h,003h,047h,010h,001h,047h,077h,003h,047h
 	defb 06ah,000h,047h,061h,003h,048h,00bh,000h,048h,03eh,003h,048h,0ach,001h,028h,058h
 	defb 002h,028h,096h,001h,028h,0b5h,0ffh
-seq_b2e2:
+; The guard who starts on cell (2, 6).
+route_1f_5:
 	defb 003h,027h,0abh,001h,027h,08fh,003h,028h,06ch,000h,028h,019h,002h,028h,055h,040h
 	defb 048h,099h,002h,046h,0b4h,000h,046h,07bh,002h,046h,056h,001h,036h,035h,003h,036h
 	defb 069h,041h,026h,070h,0ffh
-seq_b307:
+; The guard who starts on cell (4, 8); numbers 6h and 7h are the same.
+route_1f_7:
 	defb 002h,048h,059h,001h,038h,05ch,003h,038h,08bh,000h,048h,059h,0ffh
-seq_b314:
+; The guard who starts on cell (3, 8).
+route_1f_8:
 	defb 002h,037h,0b4h,000h,037h,033h,002h,037h,015h,001h,037h,0ach,003h,037h,0aah,000h
 	defb 037h,073h,043h,038h,050h,0ffh
-seq_b32a:
+; The guard who starts on cell (4, 6).
+route_1f_9:
 	defb 042h,046h,02ah,003h,046h,093h,080h,0ffh
-seq_b332:
+; The guard who starts on cell (4, 7).
+route_1f_10:
 	defb 042h,047h,031h,041h,047h,05dh,000h,047h,02eh,043h,047h,08fh,0ffh
-seq_b33f:
+; The guard who starts on cell (5, 9).
+route_1f_11:
 	defb 001h,059h,0a6h,042h,059h,053h,040h,059h,046h,001h,059h,0a6h,003h,059h,088h,082h
 	defb 000h,059h,059h,0ffh
-seq_b353:
+; A guard of room 02h; numbers Ch and Dh are the same.
+route_1f_13:
 	defb 043h,017h,057h,080h,042h,017h,01bh,080h,0ffh
-seq_b35c:
+; The other guard of room 02h.
+route_1f_14:
 	defb 042h,017h,06bh,080h,043h,017h,0aah,080h,0ffh
-seq_b365:
+; The green beret on patrol, from cell (5, 6).
+route_1f_15:
 	defb 002h,056h,05bh,001h,056h,090h,002h,055h,098h,000h,055h,030h,003h,056h,056h,001h
 	defb 056h,090h,003h,056h,098h,000h,056h,030h,0ffh
-seq_b37e:
+; The guard who starts on cell (2, 8).
+route_2f_0:
 	defb 000h,038h,0ach,002h,038h,078h,000h,038h,04dh,083h,002h,037h,0b6h,001h,037h,0a8h
 	defb 042h,037h,08fh,001h,027h,081h,003h,028h,069h,080h,003h,028h,08bh,0ffh
-seq_b39c:
+; The guard who starts on cell (2, 6).
+route_2f_1:
 	defb 043h,027h,02ah,000h,037h,0ach,083h,002h,037h,00eh,040h,037h,08ah,042h,036h,053h
 	defb 041h,026h,070h,0ffh
-seq_b3b0:
+; The guard who starts on cell (4, 6).
+route_2f_2:
 	defb 001h,036h,034h,003h,036h,050h,041h,036h,086h,003h,037h,009h,000h,037h,02fh,043h
 	defb 037h,028h,000h,047h,08dh,083h,002h,046h,031h,0ffh
-seq_b3ca:
+; The guard who starts on cell (4, 8).
+route_2f_3:
 	defb 042h,047h,04fh,001h,047h,085h,002h,047h,033h,001h,037h,02ch,003h,037h,0aah,001h
 	defb 037h,047h,043h,038h,06ah,000h,048h,04dh,0ffh
-seq_b3e3:
+; The guard who starts on cell (4, 6).
+route_2f_4:
 	defb 003h,047h,050h,081h,003h,048h,069h,080h,001h,028h,018h,003h,028h,084h,001h,028h
 	defb 082h,002h,026h,056h,000h,036h,033h,002h,036h,032h,040h,046h,07eh,003h,046h,04ah
 	defb 000h,046h,04dh,0ffh
-seq_b407:
+; The guard who starts on cell (3, 5).
+route_3f_0:
 	defb 001h,035h,0abh,083h,001h,025h,093h,003h,026h,089h,000h,036h,0b2h,082h,000h,036h
 	defb 032h,002h,035h,035h,0ffh
-seq_b41c:
+; The guard who starts on cell (2, 5).
+route_3f_1:
 	defb 000h,035h,0b2h,082h,040h,035h,03fh,001h,035h,0afh,0c3h,001h,025h,07ch,0ffh
-seq_b42b:
+; The guard who starts on cell (3, 6).
+route_3f_2:
 	defb 001h,036h,0aeh,083h,041h,026h,079h,000h,036h,0b2h,082h,040h,036h,03dh,0ffh
-seq_b43a:
+; The guard who starts on cell (5, 6).
+route_3f_3:
 	defb 041h,056h,0aah,042h,056h,073h,040h,056h,04fh,043h,056h,0abh,0ffh
-seq_b447:
+; Nobody walks this one.
+route_3f_4:
 	defb 000h,057h,032h,002h,056h,02fh,001h,046h,093h,003h,047h,08eh,0ffh
-seq_b454:
+; The guard with a gas mask who starts on cell (1, 7).
+route_3f_5:
 	defb 003h,017h,0aah,000h,017h,032h,002h,017h,076h,001h,017h,0ach,0ffh
-seq_b461:
+; The other guard with a gas mask who starts on cell (4, 9).
+route_3f_6:
 	defb 002h,049h,054h,001h,049h,0ach,003h,049h,080h,002h,049h,054h,000h,049h,034h,003h
 	defb 049h,0ach,0ffh
-seq_b474:
+; The guard who starts on cell (3, 9).
+route_3f_7:
 	defb 041h,039h,060h,040h,039h,050h,0ffh
-seq_b47b:
+; The guard who starts on cell (3, 9).
+route_3f_8:
 	defb 041h,039h,080h,040h,039h,070h,0ffh
-seq_b482:
+; The guard who starts on cell (3, 9).
+route_3f_9:
 	defb 041h,039h,0a0h,040h,039h,090h,0ffh
-seq_b489:
+; The guard who starts on cell (3, 5).
+route_4f_0:
 	defb 000h,055h,050h,003h,056h,06bh,001h,056h,091h,083h,041h,046h,03bh,000h,056h,050h
 	defb 002h,055h,015h,001h,035h,033h,083h,001h,035h,08bh,083h,0ffh
-seq_b4a5:
+; The guard who starts on cell (3, 6); numbers 1h and 2h are the same.
+route_4f_2:
 	defb 001h,036h,0adh,002h,036h,073h,040h,046h,067h,001h,036h,0adh,003h,036h,0adh,000h
 	defb 036h,049h,0ffh
-seq_b4b8:
+; The guard who starts on cell (4, 7).
+route_4f_3:
 	defb 003h,047h,0aah,082h,040h,047h,050h,042h,046h,07bh,003h,047h,0aah,080h,001h,047h
 	defb 0aeh,002h,047h,011h,0ffh
-seq_b4cd:
+; Natasha, from cell (1, 7).
+route_4f_4:
 	defb 003h,017h,090h,000h,027h,02fh,003h,028h,02fh,001h,018h,092h,003h,018h,094h,001h
 	defb 018h,0a8h,003h,019h,050h,000h,019h,070h,002h,019h,02eh,080h,003h,019h,06fh,000h
 	defb 019h,05fh,001h,019h,072h,002h,018h,08ch,000h,028h,030h,002h,027h,02eh,001h,017h
 	defb 08eh,0ffh
-seq_b4ff:
+; The soldier who starts on cell (2, 8).
+route_4f_5:
 	defb 002h,028h,030h,081h,002h,027h,090h,081h,002h,027h,030h,001h,027h,0a0h,002h,027h
 	defb 03bh,082h,001h,017h,08dh,003h,017h,08fh,080h,003h,018h,08ah,080h,000h,018h,071h
 	defb 003h,019h,06fh,080h,003h,019h,0ach,001h,019h,0a8h,002h,019h,04dh,000h,019h,074h
 	defb 002h,019h,030h,000h,019h,060h,000h,017h,090h,002h,017h,017h,000h,017h,034h,003h
 	defb 017h,0a8h,001h,017h,098h,002h,017h,074h,001h,017h,0b8h,001h,019h,06eh,002h,018h
 	defb 08eh,000h,028h,034h,081h,0ffh
-seq_b555:
+; The guard who starts on cell (2, 8).
+route_4f_6:
 	defb 041h,018h,06ah,002h,018h,03bh,081h,000h,028h,07dh,003h,028h,035h,0ffh
-seq_b563:
+; The guard with the trash bag, from cell (5, 7).
+route_4f_7:
 	defb 003h,057h,0aah,000h,057h,02eh,002h,057h,016h,001h,057h,064h,003h,057h,02ch,080h
 	defb 003h,058h,020h,000h,058h,04ch,003h,058h,07bh,080h,002h,057h,0b0h,000h,057h,02dh
 	defb 002h,057h,016h,001h,057h,0ach,0ffh
-seq_b58a:
+; The guard who starts on cell (4, 6).
+route_b1_0:
 	defb 001h,036h,036h,082h,083h,001h,026h,027h,003h,026h,06ch,000h,036h,078h,083h,000h
 	defb 046h,036h,082h,001h,026h,059h,002h,026h,034h,000h,046h,036h,0ffh
-seq_b5a7:
+; The guard who starts on cell (2, 7).
+route_b1_1:
 	defb 041h,027h,053h,001h,027h,0b0h,043h,027h,030h,002h,027h,015h,000h,027h,029h,0ffh
-seq_b5b7:
+; Nobody walks this one.
+route_b1_2:
 	defb 042h,037h,060h,043h,037h,079h,0ffh
-seq_b5be:
+; Nobody walks this one.
+route_b1_3:
 	defb 002h,027h,074h,000h,027h,059h,082h,000h,027h,031h,003h,027h,0adh,002h,027h,074h
 	defb 041h,027h,08eh,003h,027h,0b0h,0ffh
-seq_b5d5:
+; The guard who starts on cell (4, 7).
+route_b1_4:
 	defb 002h,047h,064h,081h,002h,047h,018h,043h,047h,08dh,0ffh
-seq_b5e0:
+; The guard who starts on cell (2, 8).
+route_b1_5:
 	defb 003h,028h,06bh,000h,028h,060h,082h,001h,028h,093h,003h,028h,09fh,080h,002h,028h
 	defb 076h,001h,028h,0ach,002h,028h,015h,0ffh
-seq_b5f8:
+; Nobody walks this one.
+route_b1_6:
 	defb 002h,028h,075h,041h,028h,057h,002h,028h,016h,081h,003h,028h,06ch,081h,000h,028h
 	defb 031h,003h,028h,0b1h,0ffh
-seq_b60d:
+; The guard who starts on cell (3, 8).
+route_b1_7:
 	defb 003h,038h,0abh,000h,038h,031h,042h,038h,054h,001h,038h,0abh,082h,000h,038h,091h
 	defb 0ffh
-seq_b61e:
+; The guard who starts on cell (4, 8).
+route_b1_8:
 	defb 002h,048h,071h,042h,048h,025h,003h,048h,0aah,0ffh
-seq_b628:
+; The guard who starts on cell (4, 8).
+route_b1_9:
 	defb 003h,048h,04ah,041h,048h,047h,003h,048h,0abh,080h,081h,002h,048h,056h,081h,000h
 	defb 048h,031h,002h,048h,016h,0ffh
-seq_b63e:
+; The guard who starts on cell (2, 9).
+route_rear_0:
 	defb 041h,029h,068h,002h,029h,090h,081h,002h,029h,032h,000h,029h,02fh,041h,029h,068h
 	defb 003h,029h,0aeh,000h,029h,033h,0ffh
-seq_b655:
+; The guard who starts on cell (5, 7).
+route_rear_1:
 	defb 042h,057h,06eh,001h,057h,0abh,083h,002h,057h,03bh,040h,057h,038h,003h,057h,0aah
 	defb 0ffh
-seq_b666:
+; The guard who starts on cell (5, 7).
+route_rear_2:
 	defb 003h,057h,035h,081h,000h,057h,02ch,043h,057h,066h,001h,057h,0afh,083h,002h,057h
 	defb 037h,000h,057h,077h,002h,057h,017h,0ffh
-seq_b67e:
+; The guard who starts on cell (6, 7).
+route_rear_3:
 	defb 000h,067h,090h,082h,083h,040h,067h,021h,001h,067h,072h,083h,082h,041h,067h,0a7h
 	defb 0ffh
-seq_b68f:
+; The guard who starts on cell (6, 7).
+route_rear_4:
 	defb 001h,067h,073h,082h,041h,067h,08eh,003h,067h,066h,002h,067h,03dh,001h,067h,0b1h
 	defb 000h,067h,020h,0ffh
-seq_b6a3:
+; The guard who starts on cell (1, 6).
+route_tower_ext_0:
 	defb 000h,016h,05dh,003h,016h,03eh,080h,003h,016h,071h,041h,016h,09ch,002h,016h,017h
 	defb 0ffh
-seq_b6b4:
+; The guard who starts on cell (1, 6).
+route_tower_ext_1:
 	defb 003h,017h,04fh,041h,017h,074h,000h,017h,059h,083h,002h,016h,0a7h,0ffh
-seq_b6c2:
+; The guard who starts on cell (1, 8).
+route_tower_ext_2:
 	defb 041h,018h,073h,000h,018h,05ah,083h,042h,017h,077h,041h,017h,078h,000h,017h,05ah
 	defb 003h,018h,032h,0ffh
-seq_b6d6:
+; The guard who starts on cell (1, 8).
+route_tower_ext_3:
 	defb 001h,018h,0aeh,042h,018h,06bh,000h,018h,088h,001h,018h,0aeh,042h,018h,036h,003h
 	defb 018h,0a7h,000h,018h,05fh,082h,0ffh
-seq_b6ed:
+; The guard who starts on cell (1, 8).
+route_tower_ext_4:
 	defb 041h,018h,061h,000h,018h,05ch,083h,0ffh
-seq_b6f5:
+; The guard who starts on cell (3, 7).
+route_tower_rear_0:
 	defb 002h,037h,05ch,040h,037h,03eh,041h,037h,07bh,043h,037h,098h,0ffh
-seq_b702:
+; The guard who starts on cell (3, 7).
+route_tower_rear_1:
 	defb 003h,037h,055h,080h,002h,037h,023h,080h,0ffh
-seq_b70b:
+; Nobody walks this one.
+route_tower_rear_2:
 	defb 003h,049h,056h,080h,043h,04ah,085h,042h,048h,01dh,0ffh
-seq_b716:
+; Nobody walks this one.
+route_tower_rear_3:
 	defb 001h,05ah,06ch,082h,001h,04ah,091h,042h,04ah,06bh,003h,04ah,0a9h,000h,05ah,033h
 	defb 082h,000h,06ah,039h,0ffh
-seq_b72b:
+; The guard who starts on cell (6, 8).
+route_tower_rear_4:
 	defb 003h,068h,032h,001h,058h,056h,003h,058h,052h,001h,048h,053h,083h,002h,048h,017h
 	defb 000h,068h,05fh,0ffh
-seq_b73f:
+; Nobody walks this one.
+route_tower_rear_5:
 	defb 001h,049h,026h,002h,049h,026h,081h,002h,048h,072h,040h,058h,075h,003h,059h,02eh
 	defb 0ffh
-seq_b750:
+; The guard who starts on cell (5, 10).
+route_tower_rear_6:
 	defb 002h,059h,072h,081h,000h,069h,092h,082h,003h,06ah,06fh,080h,041h,05ah,073h,0ffh
-seq_b760:
+; The guard who starts on cell (6, 10).
+route_tower_rear_7:
 	defb 002h,069h,094h,041h,059h,048h,003h,05ah,041h,041h,05ah,073h,000h,05ah,050h,003h
 	defb 05ah,04eh,000h,06ah,0b4h,0ffh
-seq_b776:
+; The guard who starts on cell (6, 9).
+route_tower_rear_8:
 	defb 001h,059h,028h,002h,058h,072h,081h,002h,058h,050h,000h,068h,02ch,002h,068h,01dh
 	defb 003h,068h,04dh,001h,058h,027h,003h,059h,00dh,000h,069h,079h,0ffh
-seq_b793:
+; The guard who starts on cell (6, 9).
+route_tower_rear_9:
 	defb 001h,069h,068h,003h,06ah,02eh,000h,06ah,03dh,083h,001h,06ah,068h,002h,069h,051h
 	defb 000h,069h,02ch,082h,0ffh
-seq_b7a8:
+; The guard who starts on cell (6, 4).
+route_tower_rear_10:
 	defb 001h,064h,068h,002h,064h,029h,081h,002h,064h,013h,000h,064h,02eh,001h,064h,068h
 	defb 003h,064h,08fh,000h,064h,020h,0ffh
-seq_b7bf:
+; Nobody walks this one.
+route_tower_rear_11:
 	defb 003h,064h,0a3h,080h,002h,064h,019h,0ffh
-seq_b7c7:
+; A guard of room 2Eh.
+route_tower_rear_12:
 	defb 043h,017h,0a0h,042h,017h,020h,0ffh
-seq_b7ce:
+; The other guard of room 2Eh.
+route_tower_rear_13:
 	defb 001h,017h,079h,080h,002h,017h,019h,041h,017h,0a0h,000h,017h,079h,003h,017h,0adh
 	defb 000h,017h,050h,0ffh
-seq_b7e2:
+; The guard with a gas mask who starts on cell (4, 9).
+route_tower_rear_14:
 	defb 003h,049h,080h,081h,002h,049h,050h,081h,0ffh
-seq_b7eb:
+; The guard who starts on cell (2, 8).
+route_floor_1_0:
 	defb 000h,038h,095h,003h,038h,08bh,000h,048h,075h,042h,048h,034h,001h,038h,095h,003h
 	defb 038h,064h,041h,028h,03ah,0ffh
-seq_b801:
+; The guard who starts on cell (4, 8).
+route_floor_1_1:
 	defb 002h,048h,033h,000h,048h,051h,002h,046h,017h,001h,026h,0a8h,003h,027h,0aah,000h
 	defb 047h,0afh,002h,046h,057h,001h,026h,047h,003h,027h,06bh,000h,037h,0afh,002h,036h
 	defb 093h,000h,036h,030h,003h,037h,00ah,001h,037h,047h,003h,037h,06ah,002h,037h,015h
 	defb 000h,037h,02eh,002h,036h,095h,001h,036h,0a3h,003h,037h,06bh,001h,027h,047h,002h
 	defb 026h,054h,000h,046h,0aeh,003h,047h,0ach,001h,027h,0a8h,002h,026h,015h,000h,046h
 	defb 04eh,003h,048h,02ch,001h,048h,063h,003h,048h,08fh,0ffh
-seq_b85c:
+; The guard who starts on cell (4, 7).
+route_floor_1_2:
 	defb 001h,047h,04fh,002h,046h,016h,001h,026h,0adh,003h,027h,0aah,000h,047h,0b0h,002h
 	defb 046h,056h,001h,026h,052h,003h,027h,06bh,000h,037h,0b2h,002h,036h,094h,000h,036h
 	defb 032h,003h,037h,00bh,001h,037h,050h,003h,037h,05eh,002h,037h,015h,000h,037h,034h
 	defb 002h,036h,096h,001h,036h,0aeh,003h,037h,06bh,001h,027h,052h,002h,026h,055h,000h
 	defb 046h,0afh,003h,047h,0ach,001h,027h,0adh,002h,026h,013h,000h,046h,053h,003h,047h
 	defb 02eh,000h,047h,02ch,0ffh
-seq_b8b1:
+; The guard who starts on cell (4, 6).
+route_floor_1_3:
 	defb 002h,046h,017h,001h,026h,0b0h,003h,027h,0ach,000h,047h,0b5h,002h,046h,056h,001h
 	defb 026h,04dh,003h,027h,06bh,000h,037h,0b7h,002h,036h,096h,000h,036h,03ch,003h,037h
 	defb 00ah,001h,037h,057h,003h,037h,041h,002h,037h,013h,000h,037h,03ch,002h,036h,096h
 	defb 001h,036h,0afh,003h,037h,06bh,001h,027h,048h,002h,026h,055h,000h,046h,0b5h,003h
 	defb 047h,0abh,001h,027h,0afh,002h,026h,015h,000h,046h,05bh,003h,046h,040h,0ffh
-seq_b900:
+; The guard of room 32h.
+route_floor_1_4:
 	defb 003h,017h,0adh,080h,001h,017h,0b0h,002h,017h,013h,000h,017h,079h,043h,017h,050h
 	defb 002h,017h,013h,080h,001h,017h,0b0h,003h,017h,0afh,000h,017h,079h,042h,017h,088h
 	defb 0ffh
-seq_b921:
+; The guard who starts on cell (3, 7).
+route_floor_20_0:
 	defb 002h,037h,014h,080h,003h,037h,0aeh,002h,037h,070h,0ffh
-seq_b92c:
+; The guard who starts on cell (5, 7).
+route_floor_20_1:
 	defb 001h,047h,054h,082h,043h,047h,08ch,001h,047h,0afh,082h,001h,037h,053h,082h,000h
 	defb 047h,054h,002h,047h,053h,040h,057h,0aah,0ffh
-seq_b945:
+; The guard who starts on cell (5, 7).
+route_floor_20_2:
 	defb 000h,057h,04fh,003h,058h,054h,041h,058h,089h,002h,058h,097h,001h,058h,0adh,002h
 	defb 058h,02eh,000h,058h,065h,002h,057h,019h,001h,057h,089h,002h,057h,010h,0ffh
-seq_b964:
+; The guard who starts on cell (4, 8).
+route_floor_20_3:
 	defb 001h,048h,0ach,080h,042h,047h,0a2h,003h,048h,06ch,000h,048h,05bh,082h,001h,048h
 	defb 080h,0ffh
-seq_tab_b976:
-	defw seq_b995,seq_b9a8,seq_b9b5,seq_b9c5,seq_b9cc,seq_b9d3,seq_b9da,seq_b9e1
-	defw seq_b9e8,seq_b9ef,seq_b9f6,seq_b98e
-seq_b98e:
+; The routes of the children, by guard.route.
+child_routes:
+	defw child_route_0,child_route_1,child_route_2,child_route_3,child_route_4,child_route_5,child_route_6,child_route_7
+	defw child_route_8,child_route_9,child_route_10,child_route_11
+; Zanzibar 4F, from cell (2, 5).
+child_route_11:
 	defb 002h,025h,069h,003h,025h,0a6h,0ffh
-seq_b995:
+; Zanzibar B2, from cell (2, 7).
+child_route_0:
 	defb 001h,027h,055h,002h,026h,0abh,000h,036h,04bh,001h,026h,055h,003h,027h,015h,000h
 	defb 027h,02ch,0ffh
-seq_b9a8:
+; Zanzibar B2, from cell (4, 7).
+child_route_1:
 	defb 002h,046h,076h,001h,046h,0afh,000h,046h,06eh,003h,047h,04eh,0ffh
-seq_b9b5:
+; Zanzibar B2, from cell (B, 6).
+child_route_2:
 	defb 002h,0b5h,07eh,000h,0b5h,025h,003h,0b5h,0a5h,001h,0b5h,04dh,003h,0b6h,05dh,0ffh
-seq_b9c5:
+; Zanzibar B2, from cell (C, 7).
+child_route_3:
 	defb 001h,0c7h,0ach,000h,0c7h,029h,0ffh
-seq_b9cc:
+; Zanzibar B2, from cell (B, 9).
+child_route_4:
 	defb 002h,0b9h,013h,003h,0b9h,08ch,0ffh
-seq_b9d3:
+; Zanzibar rear, from cell (2, 8).
+child_route_5:
 	defb 001h,028h,056h,000h,028h,04ah,0ffh
-seq_b9da:
+; Zanzibar rear, from cell (1, 9).
+child_route_6:
 	defb 002h,019h,07ch,003h,019h,0a1h,0ffh
-seq_b9e1:
+; Tower floor 10, from cell (3, 8).
+child_route_7:
 	defb 002h,038h,019h,003h,038h,0a9h,0ffh
-seq_b9e8:
+; Tower floor 10, from cell (3, 7).
+child_route_8:
 	defb 003h,038h,08ch,002h,037h,010h,0ffh
-seq_b9ef:
+; Tower floor 10, from cell (4, 8).
+child_route_9:
 	defb 002h,047h,010h,003h,048h,0ach,0ffh
-seq_b9f6:
+; Tower floor 10, from cell (4, 7).
+child_route_10:
 	defb 003h,048h,0a8h,002h,047h,010h,0ffh
-list_tab_b9fd:
-	defw list_tab_ba37,list_tab_ba47,list_tab_ba47,list_tab_ba3f,list_tab_ba3f,list_tab_ba37,list_tab_ba3f,list_tab_ba37
-	defw list_tab_ba37,list_tab_ba37,list_tab_ba5f,list_tab_ba37,00000h,00000h,00000h,list_tab_ba57
-	defw list_tab_ba5b,list_tab_ba6f,list_tab_ba53,list_tab_ba73,list_tab_ba6b,list_tab_ba6b,list_tab_ba69,list_tab_ba4f
-	defw list_tab_ba4f
-; BA2Fh. Kind 1 with alt_guard_sprites set.
-list_tab_ba2f:
-	defw list_bb35,list_bb3e,list_bab2,list_bab5
-list_tab_ba37:
-	defw list_ba97,list_baa4,list_bab2,list_bab5
-list_tab_ba3f:
-	defw list_bb35,list_bb3e,list_bab2,list_bab5
-list_tab_ba47:
-	defw list_ba97,list_baab,list_bab2,list_bab5
-list_tab_ba4f:
-	defw list_bab8,list_bb17
-list_tab_ba53:
-	defw list_bab8,list_babb
-list_tab_ba57:
-	defw list_bac1,list_bad2
-list_tab_ba5b:
-	defw list_bae4,list_baf2
-list_tab_ba5f:
-	defw list_baff,list_bb0a,list_bb14,list_bab5,list_babe
-list_tab_ba69:
-	defw list_babe
+; The sprite colors of each kind of actor, by kind minus 1. One list for each of its
+; sprites, packed. The last word has no kind. In a color, 40h is the CC bit: the sprite
+; mixes with the one before it.
+kind_colors:
+	defw guard_colors,beret_colors,beret_colors,mask_colors,mask_colors,guard_colors,mask_colors,guard_colors
+	defw guard_colors,guard_colors,sauna_man_colors,guard_colors,00000h,00000h,00000h,boy_colors
+	defw girl_colors,hamster_colors,naval_mine_colors,tank_colors,pigeon_colors,pigeon_colors,pigeon_shadow_colors,bag_colors
+	defw bag_colors
+; BA2Fh. The guards of Zanzibar 3F and the upper half of the Tower rear, who wear gas
+; masks (guards_masked).
+guard_colors_masked:
+	defw colors_mask_upper_a,colors_mask_upper_b,colors_solid_03,colors_solid_4c
+; A red beret: the upper half in two sprites, then the lower.
+guard_colors:
+	defw colors_guard_upper_a,colors_guard_upper_b,colors_solid_03,colors_solid_4c
+; The three kinds who always wear a gas mask. The same as guard_colors_masked.
+mask_colors:
+	defw colors_mask_upper_a,colors_mask_upper_b,colors_solid_03,colors_solid_4c
+; A green beret.
+beret_colors:
+	defw colors_guard_upper_a,colors_beret_upper_b,colors_solid_03,colors_solid_4c
+bag_colors:
+	defw colors_solid_07,colors_solid_48
+naval_mine_colors:
+	defw colors_solid_07,colors_solid_49
+boy_colors:
+	defw colors_boy_a,colors_boy_b
+girl_colors:
+	defw colors_girl_a,colors_girl_b
+; The fifth is the black dot.
+sauna_man_colors:
+	defw colors_sauna_man_a,colors_sauna_man_b,colors_solid_0b,colors_solid_4c,colors_solid_0f
+pigeon_shadow_colors:
+	defw colors_solid_0f
 ; kind_camera and kind_pigeon. White, then the grey body.
-list_tab_ba6b:
-	defw list_bab8,list_bb17
-list_tab_ba6f:
-	defw list_bab2,list_bab5
-list_tab_ba73:
-	defw list_bab8,list_bb17,list_bab8,list_bb17,list_bab8,list_bb17,list_bb14,list_bab5
-	defw list_bb14,list_bab5,list_bb14,list_bab5,list_bb14,list_bab5,list_bb14,list_bab5
-	defw list_bb14,list_bab5
-list_ba97:
+pigeon_colors:
+	defw colors_solid_07,colors_solid_48
+hamster_colors:
+	defw colors_solid_03,colors_solid_4c
+tank_colors:
+	defw colors_solid_07,colors_solid_48,colors_solid_07,colors_solid_48,colors_solid_07,colors_solid_48,colors_solid_0b,colors_solid_4c
+	defw colors_solid_0b,colors_solid_4c,colors_solid_0b,colors_solid_4c,colors_solid_0b,colors_solid_4c,colors_solid_0b,colors_solid_4c
+	defw colors_solid_0b,colors_solid_4c
+colors_guard_upper_a:
 	defb 081h,003h,003h,007h,002h,00bh,004h,003h,003h,00bh,003h,003h,000h
-list_baa4:
+colors_guard_upper_b:
 	defb 081h,04ch,003h,04ah,00ch,04ch,000h
-list_baab:
+colors_beret_upper_b:
 	defb 081h,04ch,003h,04eh,00ch,04ch,000h
-list_bab2:
+colors_solid_03:
 	defb 010h,003h,000h
-list_bab5:
+colors_solid_4c:
 	defb 010h,04ch,000h
-list_bab8:
+colors_solid_07:
 	defb 010h,007h,000h
-list_babb:
+colors_solid_49:
 	defb 010h,049h,000h
-list_babe:
+colors_solid_0f:
 	defb 010h,00fh,000h
-list_bac1:
+colors_boy_a:
 	defb 003h,00dh,08dh,003h,00bh,003h,007h,007h,00bh,009h,00ch,00ch,00bh,00dh,00dh,000h
 	defb 000h
-list_bad2:
+colors_boy_b:
 	defb 083h,04eh,04ah,04ah,003h,04ch,002h,04bh,084h,04ch,04eh,04bh,04bh,003h,04eh,081h
 	defb 040h,000h
-list_bae4:
+colors_girl_a:
 	defb 005h,00bh,003h,007h,002h,00ah,086h,003h,00bh,00bh,00ah,00bh,000h,000h
-list_baf2:
+colors_girl_b:
 	defb 006h,04ch,002h,04ah,002h,047h,003h,04ch,083h,04dh,04ch,040h,000h
-list_baff:
+colors_sauna_man_a:
 	defb 081h,00bh,003h,007h,002h,00bh,002h,007h,008h,00bh,000h
-list_bb0a:
+colors_sauna_man_b:
 	defb 081h,04ch,003h,04ah,082h,04ch,047h,00ah,04ch,000h
-list_bb14:
+colors_solid_0b:
 	defb 010h,00bh,000h
-list_bb17:
+colors_solid_48:
 	defb 010h,048h,000h
 ; BB1Ah, BB2Ch. Color rows of the two follower_b sprites. colors_follower_b unpacks them.
 follower_b_colors_a:
@@ -2557,52 +2693,52 @@ follower_b_colors_a:
 	defb 00ah,048h,000h
 follower_b_colors_b:
 	defb 00ah,007h,006h,003h,00ah,048h,006h,04ch,000h
-list_bb35:
+colors_mask_upper_a:
 	defb 008h,007h,002h,003h,003h,00bh,003h,003h,000h
-list_bb3e:
+colors_mask_upper_b:
 	defb 004h,048h,081h,04ah,003h,048h,008h,04ch,000h
-list_bb47:
+follower_a_colors_upper:
 	defb 008h,00bh,083h,007h,00bh,007h,003h
 	defb 00bh,002h,003h,004h,04ch,081h,04eh,004h,04ch,084h,047h,048h,047h,047h,003h,04ch
 	defb 000h
-list_bb5f:
+follower_a_colors_lower:
 	defb 010h,003h,010h,04ch,000h
-list_bb64:
+follower_a_colors_upper_5:
 	defb 003h,000h,006h,00bh,002h,007h,085h,00bh,007h,00bh
 	defb 007h,007h,003h,040h,003h,04ch,081h,04eh,004h,04ch,085h,047h,04ch,04ch,048h,048h
 	defb 000h
-list_bb7f:
+follower_c_colors_upper:
 	defb 088h,00dh,00bh,00bh,00dh,00dh,00bh,003h,00bh,003h,00dh,004h,00bh,08ah,00dh
 	defb 04eh,04ch,04ch,04bh,04bh,04ch,04ch,04eh,04bh,004h,04eh,083h,04ch,04eh,04bh,000h
-list_bb9e:
+follower_c_colors_lower:
 	defb 008h,00dh,008h,003h,003h,043h,006h,04eh,007h,04ch,000h
-; BBA9h. One track list per pager. Pagers 0Eh through 13h point at
-; cutscene_tick. Those areas do not spawn a camera.
-camera_tab:
-	defw camera_1f,camera_1f,camera_3f,camera_3f,camera_4f,camera_b1,camera_rear,camera_rear
-	defw camera_rear,camera_rear,camera_rear,camera_t20,camera_t20,camera_t20,cutscene_tick,cutscene_tick
-	defw cutscene_tick,cutscene_tick,cutscene_tick,cutscene_tick
+; BBA9h. The tracks of each zone, 10 bytes a track (camera_load). The zones from 0Eh
+; on have no camera, and their words point behind the last track.
+camera_tracks:
+	defw camera_tracks_1f,camera_tracks_1f,camera_tracks_3f,camera_tracks_3f,camera_tracks_4f,camera_tracks_b1,camera_tracks_rear,camera_tracks_rear
+	defw camera_tracks_rear,camera_tracks_rear,camera_tracks_rear,camera_tracks_floor_20,camera_tracks_floor_20,camera_tracks_floor_20,truck_ride_tick,truck_ride_tick
+	defw truck_ride_tick,truck_ride_tick,truck_ride_tick,truck_ride_tick
 ; Pagers 0 and 1. Zanzibar 1F spawns both.
 ; Screen 0Eh, cell (4,5). Y 79h to 40h at X 1Ch. Looks right.
-camera_1f:
+camera_tracks_1f:
 	defb 079h,01ch,004h,005h,040h,01ch,004h,005h,000h,003h
 ; Screen 0Ah, cell (3,6), down onto screen 05h, cell (2,6). X 83h. Looks left.
 	defb 029h,083h,003h,006h,03ah,083h,002h,006h,001h,002h
 ; Pagers 2 and 3. Zanzibar 3F spawns both. The first reverses X.
 ; Screen 07h, cell (2,9). X 10h to B0h at Y 1Eh. Looks down.
-camera_3f:
+camera_tracks_3f:
 	defb 01eh,010h,002h,009h,01eh,0b0h,002h,009h,003h,001h
 ; Screen 14h, cell (5,9). Y 20h to B0h at X A7h. Looks left.
 	defb 020h,0a7h,005h,009h,0b0h,0a7h,005h,009h,001h,002h
 ; Pager 4. Zanzibar 4F.
 ; Screen 15h, cell (5,6). Y 50h to 18h at X 87h, the right wall. Looks left.
-camera_4f:
+camera_tracks_4f:
 	defb 050h,087h,005h,006h,018h,087h,005h,006h,000h,002h
 ; Screen 0Dh, cell (3,8), up onto screen 12h, cell (4,8). X 1Bh. Looks right.
 	defb 0b0h,01bh,003h,008h,018h,01bh,004h,008h,000h,003h
 ; Pager 5. Zanzibar B1.
 ; Screen 06h, cell (4,6), down onto screen 03h, cell (3,6). X 9Bh. Looks right.
-camera_b1:
+camera_tracks_b1:
 	defb 01bh,09bh,004h,006h,03bh,09bh,003h,006h,001h,003h
 ; Screen 00h, cell (2,6). Y 12h to 79h at X 1Bh. Looks right.
 	defb 012h,01bh,002h,006h,079h,01bh,002h,006h,001h,003h
@@ -2610,39 +2746,39 @@ camera_b1:
 	defb 090h,09bh,003h,006h,070h,09bh,002h,006h,001h,003h
 ; Pagers 06h through 0Ah. gfx_id 31h arms both, on tower rear screen 01h, cell (1,7).
 ; Y 15h to 7Ah at X 1Ah. Looks right.
-camera_rear:
+camera_tracks_rear:
 	defb 015h,01ah,001h,007h,07ah,01ah,001h,007h,001h,003h
 ; Y 5Ah to 15h at X A9h. Looks left.
 	defb 05ah,0a9h,001h,007h,015h,0a9h,001h,007h,000h,002h
 ; Pagers 0Bh through 0Dh. Tower floor 20 spawns both, and they reverse X.
 ; Screen 02h, cell (4,6), right onto screen 03h, cell (4,7). Y 1Eh. Looks down.
-camera_t20:
+camera_tracks_floor_20:
 	defb 01eh,089h,004h,006h,01eh,039h,004h,007h,003h,001h
 ; Screen 04h, cell (4,8), left onto screen 03h, cell (4,7). Y 7Eh. Looks down.
 	defb 07eh,020h,004h,008h,07eh,0a9h,004h,007h,002h,001h
 ; BC53h. The truck ride. seq_id 6 runs this once a frame, from play_truck_ride, in place
-; of the live frame. cutscene_step advances the ride. While cutscene_on is
-; set it draws the sprite pair and the lists with cutscene_draw.
-cutscene_tick:
-	call cutscene_step
-	ld a,(cutscene_on)
+; of the live frame. truck_ride_step advances the ride. While truck_ride_on is
+; set it draws the sprite pair and the lists with truck_ride_draw.
+truck_ride_tick:
+	call truck_ride_step
+	ld a,(truck_ride_on)
 	or a
 	ret z
-	jp cutscene_draw
-; BC5Eh. Dispatches cutscene_state.
-cutscene_step:
-	ld a,(cutscene_state)
+	jp truck_ride_draw
+; BC5Eh. Dispatches truck_ride_state.
+truck_ride_step:
+	ld a,(truck_ride_state)
 	call dispatch_a
-	defw cutscene_init,cutscene_set_y,cutscene_box_a,cutscene_box_a_end,cutscene_shake,cutscene_box_b,cutscene_box_b_end,cutscene_scroll
-	defw cutscene_end
-; BC76h. Step 0. Sets cutscene_y to FFh and landing_belt_due to 1, redraws the picture,
+	defw truck_ride_init,truck_ride_set_y,truck_ride_box_a,truck_ride_box_a_end,truck_ride_shake,truck_ride_box_b,truck_ride_box_b_end,truck_ride_scroll
+	defw truck_ride_end
+; BC76h. Step 0. Sets truck_ride_y to FFh and landing_belt_due to 1, redraws the picture,
 ; draws the frame, and sets pos_y to A8h and pos_x to 60h. landing_belt_due stays set
 ; for the whole ride, because play_truck_ride does not run the belt handler. The first
 ; live frame after the ride clears it and scans. A8h is below room 32's
 ; belt, whose Y1 is 9Bh.
-cutscene_init:
+truck_ride_init:
 	ld a,0ffh
-	ld (cutscene_y),a
+	ld (truck_ride_y),a
 	ld hl,landing_belt_due
 	ld (hl),001h
 	call screen_off
@@ -2667,42 +2803,43 @@ cutscene_init:
 	call strip_in
 	call vdp_wait
 	call screen_on
-; BCB6h. Adds 1 to cutscene_state.
-cutscene_next:
-	ld hl,cutscene_state
+; BCB6h. The next step.
+truck_ride_next:
+	ld hl,truck_ride_state
 	inc (hl)
 	ret
-; BCBBh. Step 1. Sets cutscene_y to 70h and goes to the next step.
-cutscene_set_y:
+; BCBBh. Step 1. The people start at 70h.
+truck_ride_set_y:
 	ld a,070h
-	ld (cutscene_y),a
-	jr cutscene_next
-; BCC2h. Step 2. Saves the 60h by 10h strip at (30h, 24h), draws the box there, blits cutscene_text_a at (28h, 38h), sets cutscene_wait to 40h and goes to the next step.
-cutscene_box_a:
+	ld (truck_ride_y),a
+	jr truck_ride_next
+; BCC2h. Step 2. A box, with what is under it kept, and the first line in it for 40h
+; frames.
+truck_ride_box_a:
 	ld hl,03024h
 	ld bc,06010h
 	push hl
 	push bc
-	call cutscene_box_save
+	call truck_ride_box_save
 	pop bc
 	pop hl
-	call cutscene_box_draw
-	ld hl,cutscene_text_a
+	call truck_ride_box_draw
+	ld hl,truck_ride_text_a
 	ld de,03828h
 	call list_blit
-	ld hl,cutscene_wait
+	ld hl,truck_ride_wait
 	ld (hl),040h
-	jr cutscene_next
-; BCE2h. Copies the box strip at HL to (30h, E0h), on vram_page bit 0.
-cutscene_box_save:
+	jr truck_ride_next
+; BCE2h. Keeps what is under the box at HL, on the other page at (30h, E0h).
+truck_ride_box_save:
 	ld de,030e0h
 	ld a,(vram_page)
 	and 001h
-; BCEAh. Runs the HMMM for cutscene_box_save and cutscene_box_restore.
-cutscene_box_copy:
+; BCEAh. A is the two pages, for hmmm.
+truck_ride_box_copy:
 	jp hmmm
-; BCEDh. Copies the saved strip at (30h, E0h) back to (30h, 24h) on the other page.
-cutscene_box_restore:
+; BCEDh. The box goes.
+truck_ride_box_restore:
 	ld de,03024h
 	ld hl,030e0h
 	ld bc,06010h
@@ -2710,9 +2847,9 @@ cutscene_box_restore:
 	rlca
 	rlca
 	and 00ch
-	jr cutscene_box_copy
-; BCFFh. Fills the box HL, BC with 99h and outlines it in color 7.
-cutscene_box_draw:
+	jr truck_ride_box_copy
+; BCFFh. A box at HL, BC wide and high, with a white frame.
+truck_ride_box_draw:
 	ld a,(vram_page)
 	ld d,a
 	ld a,099h
@@ -2724,81 +2861,84 @@ cutscene_box_draw:
 	ld a,(vram_page)
 	ld c,007h
 	jp rect
-; BD14h. Text list for cutscene_box_a.
-cutscene_text_a:
-	defb 026h,026h,05ch,0e6h,026h,071h,037h,02ch,04eh,0e0h,0ffh
-; BD1Fh. Step 3. Counts cutscene_wait down. At 0 it restores the strip, calls sfx_truck_move, reloads cutscene_wait with F0h and goes to the next step.
-cutscene_box_a_end:
-	ld hl,cutscene_wait
+; BD14h. "All right, go!"
+truck_ride_text_a:
+	text "いいぞ・いってくれ！"
+	defb 0ffh
+; BD1Fh. Step 3. After the wait the box goes and the truck starts, with song 2Fh.
+truck_ride_box_a_end:
+	ld hl,truck_ride_wait
 	dec (hl)
 	ret nz
-	ld hl,cutscene_wait
+	ld hl,truck_ride_wait
 	ld (hl),0f0h
-	call cutscene_box_restore
+	call truck_ride_box_restore
 	call sfx_truck_move
-	jp cutscene_next
-; BD32h. Step 4. Writes cutscene_shake_value to R#18 each frame. When cutscene_wait runs out it clears R#18, calls sfx_truck_stop and goes to the next step.
-cutscene_shake:
-	call cutscene_shake_value
-	ld hl,cutscene_wait
+	jp truck_ride_next
+; BD32h. Step 4. The picture shakes for F0h frames. Then the truck stops, with song
+; 30h.
+truck_ride_shake:
+	call truck_ride_shake_value
+	ld hl,truck_ride_wait
 	dec (hl)
 	ret nz
 	ld b,000h
-	call cutscene_set_r18
+	call truck_ride_set_r18
 	call sfx_truck_stop
-	jp cutscene_next
-; BD45h. B is bit 0 of tick, moved to bit 6.
-cutscene_shake_value:
+	jp truck_ride_next
+; BD45h. B is 0 or 40h, by bit 1 of tick: the picture jumps by 4 lines every 2 frames.
+truck_ride_shake_value:
 	ld a,(tick)
 	rra
 	and 001h
 	rrca
 	rrca
 	ld b,a
-; BD4Eh. Writes B to R#18.
-cutscene_set_r18:
+; BD4Eh. R#18, the adjustment of the picture.
+truck_ride_set_r18:
 	ld c,012h
 	jp WRTVDP
-; BD53h. Step 5. Like cutscene_box_a with cutscene_text_b at (48h, 28h).
-cutscene_box_b:
+; BD53h. Step 5. The second line, in the same box.
+truck_ride_box_b:
 	ld hl,03024h
 	ld bc,06010h
 	push hl
 	push bc
-	call cutscene_box_save
+	call truck_ride_box_save
 	pop bc
 	pop hl
-	call cutscene_box_draw
-	ld hl,cutscene_text_b
+	call truck_ride_box_draw
+	ld hl,truck_ride_text_b
 	ld de,04828h
 	call list_blit
-	ld hl,cutscene_wait
+	ld hl,truck_ride_wait
 	ld (hl),040h
-	jp cutscene_next
-; BD74h. Text list for cutscene_box_b.
-cutscene_text_b:
-	defb 036h,026h,034h,05ch,0e0h,0ffh
-; BD7Ah. Step 6. Counts cutscene_wait down, restores the strip and goes to the next step.
-cutscene_box_b_end:
-	ld hl,cutscene_wait
+	jp truck_ride_next
+; BD74h. "We're here!"
+truck_ride_text_b:
+	text "ついたぞ！"
+	defb 0ffh
+; BD7Ah. Step 6. The box goes.
+truck_ride_box_b_end:
+	ld hl,truck_ride_wait
 	dec (hl)
 	ret nz
-	call cutscene_box_restore
-	jp cutscene_next
-; BD85h. Step 7. Flips the frame every 8 ticks, adds 1 to cutscene_y and cutscene_follow. At B8h it sets cutscene_wait to 40h and goes to the next step.
-cutscene_scroll:
-	call cutscene_flip_frame
-	ld hl,cutscene_y
+	call truck_ride_box_restore
+	jp truck_ride_next
+; BD85h. Step 7. The other person walks down to B8h, and Snake goes ahead.
+truck_ride_scroll:
+	call truck_ride_flip_frame
+	ld hl,truck_ride_y
 	inc (hl)
-	call cutscene_follow
+	call truck_ride_follow
 	ld a,(hl)
 	cp 0b8h
 	ret c
-	ld hl,cutscene_wait
+	ld hl,truck_ride_wait
 	ld (hl),040h
-	jp cutscene_next
-; BD9Bh. Adds 1 to pos_y when it is more than 16h below cutscene_y.
-cutscene_follow:
+	jp truck_ride_next
+; BD9Bh. Keeps Snake at least 16h below the other person.
+truck_ride_follow:
 	ld a,(pos_y)
 	sub 016h
 	cp (hl)
@@ -2806,20 +2946,20 @@ cutscene_follow:
 	ld hl,pos_y
 	inc (hl)
 	ret
-; BDA7h. Step 8. Counts cutscene_wait down. At 0 it clears cutscene_on and
-; sets cutscene_y to FFh. gfx_id 32h, the room the belt just left, lands on
+; BDA7h. Step 8. Counts truck_ride_wait down. At 0 it clears truck_ride_on and
+; sets truck_ride_y to FFh. gfx_id 32h, the room the belt just left, lands on
 ; the tower rear. Any other departure lands on the tower exterior. Both
 ; points sit in the belt at that screen, and landing_belt_due is still set, so the
 ; next live frame takes it. The rear belt steps him off. The exterior belt
 ; is mode 0, which warps on to tower floor 1 screen 02.
-cutscene_end:
-	ld hl,cutscene_wait
+truck_ride_end:
+	ld hl,truck_ride_wait
 	dec (hl)
 	ret nz
 	xor a
-	ld (cutscene_on),a
+	ld (truck_ride_on),a
 	ld a,0ffh
-	ld (cutscene_y),a
+	ld (truck_ride_y),a
 	ld a,(gfx_id)
 	cp 032h
 	jr z,ride_to_rear
@@ -2855,8 +2995,8 @@ ride_to_rear:
 	ld a,004h
 	ld (entry_dir),a
 	ret
-; BDFAh. Changes the foot of the person in the cutscene every 8 ticks.
-cutscene_flip_frame:
+; BDFAh. The other foot every 8 frames.
+truck_ride_flip_frame:
 	ld a,(tick)
 	and 007h
 	ret nz
@@ -2864,14 +3004,15 @@ cutscene_flip_frame:
 	xor 001h
 	ld (walker_frame),a
 	ret
-; BE09h. Draws the cutscene sprites with cutscene_sprites, then falls into cutscene_lists.
-cutscene_draw:
-	call cutscene_sprites
-	jr cutscene_lists
-; BE0Eh. Puts the sprite pair at X 58h, Y cutscene_y minus 20h, and one 10h lower, offset by 8 in X when walker_frame is set.
-cutscene_sprites:
+; BE09h. The other person's sprites and their colors.
+truck_ride_draw:
+	call truck_ride_sprites
+	jr truck_ride_lists
+; BE0Eh. Two sprites at X 58h, 20h above truck_ride_y, and two 10h lower. walker_frame
+; moves the lower ones 8 to the right.
+truck_ride_sprites:
 	ld hl,sprite_attr+040h
-	ld a,(cutscene_y)
+	ld a,(truck_ride_y)
 	sub 020h
 	ld e,a
 	ld d,058h
@@ -2883,37 +3024,37 @@ cutscene_sprites:
 	ld e,a
 	ld a,(walker_frame)
 	or a
-	jr z,cutscene_sprite_x
+	jr z,truck_ride_sprite_x
 	ld a,008h
-cutscene_sprite_x:
+truck_ride_sprite_x:
 	add a,c
 	ld c,a
 	call put_edc
 	jp put_edc
-; BE35h. Blits list_ba97, list_baa4, list_bab2 and list_bab5 to the tables at DB00h to DB30h, then again to DB40h to DB70h with call unpack_08_08.
-cutscene_lists:
-	ld de,list_ba97
+; BE35h. The colors, those of a guard, for two people. Only one is drawn.
+truck_ride_lists:
+	ld de,colors_guard_upper_a
 	ld hl,sprite_color+0100h
 	call unpack_08_08
-	ld de,list_baa4
+	ld de,colors_guard_upper_b
 	ld hl,sprite_color+0110h
 	call unpack_08_08
-	ld de,list_bab2
+	ld de,colors_solid_03
 	ld hl,sprite_color+0120h
 	call unpack_08_08
-	ld de,list_bab5
+	ld de,colors_solid_4c
 	ld hl,sprite_color+0130h
 	call unpack_08_08
-	ld de,list_ba97
+	ld de,colors_guard_upper_a
 	ld hl,sprite_color+0140h
 	call unpack_08_08
-	ld de,list_baa4
+	ld de,colors_guard_upper_b
 	ld hl,sprite_color+0150h
 	call unpack_08_08
-	ld de,list_bab2
+	ld de,colors_solid_03
 	ld hl,sprite_color+0160h
 	call unpack_08_08
-	ld de,list_bab5
+	ld de,colors_solid_4c
 	ld hl,sprite_color+0170h
 	jp unpack_08_08
 ; BE7Dh. Coarse slope to an angle. aim_angle indexes it with |dy|'s top
@@ -2936,15 +3077,19 @@ aim_slope:
 	defb 03eh,03bh,038h,036h,033h,030h,02eh,02bh,029h,027h,025h,023h,021h,020h,01eh,01dh
 	defb 03eh,03ch,039h,036h,034h,031h,02fh,02ch,02ah,028h,026h,025h,023h,021h,020h,01eh
 	defb 03fh,03ch,039h,037h,034h,032h,030h,02dh,02bh,029h,028h,026h,024h,023h,021h,020h
-curve_bf7d:
+; A quarter of a sine wave in 40h steps, 0 to FFh.
+sine_quarter:
 	defb 000h,006h,00ch,012h,019h,01fh,026h,02ch,032h,038h,03eh,044h,04ah,050h,056h,05ch
 	defb 062h,068h,06dh,073h,079h,07eh,084h,089h,08eh,093h,099h,09eh,0a2h,0a7h,0ach,0b1h
 	defb 0b5h,0b9h,0beh,0c2h,0c6h,0cah,0ceh,0d1h,0d5h,0d8h,0dch,0dfh,0e2h,0e5h,0e7h,0eah
 	defb 0edh,0efh,0f1h,0f3h,0f5h,0f7h,0f8h,0fah,0fbh,0fch,0fdh,0feh,0feh,0ffh,0ffh,0ffh
-	defb 000h,001h,0f7h,000h,0ddh,000h,0b5h,000h,080h,000h,042h,000h,000h,000h,0beh,0ffh
-	defb 080h,0ffh,04bh,0ffh,023h,0ffh,009h,0ffh,000h,0ffh,009h,0ffh,023h,0ffh,04bh,0ffh
-	defb 080h,0ffh,0beh,0ffh,000h,000h,042h,000h,080h,000h,0b5h,000h,0ddh,000h,0f7h,000h
-	defb 000h,001h,0f7h,000h,0ddh,000h,0b5h,000h,080h,000h,042h,000h
-	ret nz
-	ld hl,0d8a4h
-	jp bank_0a.hud_slot_clear
+; BFBDh. Cosines in 24 steps of 15 degrees, words, 0100h is 1. scale_de reads them from here for
+; the one axis and from cos_24_quarter, 90 degrees on, for the other. The last six repeat the first.
+cos_24:
+	defw 00100h,000f7h,000ddh,000b5h,00080h,00042h
+cos_24_quarter:
+	defw 00000h,0ffbeh,0ff80h,0ff4bh,0ff23h,0ff09h,0ff00h,0ff09h,0ff23h,0ff4bh,0ff80h,0ffbeh
+	defw 00000h,00042h,00080h,000b5h,000ddh,000f7h,00100h,000f7h,000ddh,000b5h,00080h,00042h
+; BFF9h. Bank tail: the live end of bank 0A (game-notes "Bank tails").
+tail_bff9:
+	defb 0c0h,021h,0a4h,0d8h,0c3h,0e5h,0b3h

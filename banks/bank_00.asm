@@ -2823,7 +2823,7 @@ gfx_cell:
 	ld c,001h
 gfx_store:
 	ld a,c
-	ld (alt_guard_sprites),a
+	ld (guards_masked),a
 	pop de
 gfx_second:
 	ld a,d
@@ -3524,7 +3524,7 @@ rebuild_go:
 	call load_gfx
 	call map_colors_set
 	call page_04_08
-	call bank_08.page_flip_check
+	call bank_08.dark_room_other_page
 	call page_123
 	call flip_page
 	call gas_room_scan
@@ -3855,7 +3855,7 @@ rebuild_gfx_go:
 	call both_idx
 	call map_colors_set
 	call page_04_08
-	call bank_08.page_flip_check
+	call bank_08.dark_room_other_page
 	call page_123
 	call flip_page
 	call phase_strip
@@ -4168,7 +4168,7 @@ screen_go:
 	call bank_04_05.heli_picture_prepare
 	call page_04_08
 	call bank_08.sleepers_draw_4f
-	call bank_08.page_flip_check
+	call bank_08.dark_room_other_page
 	call page_123
 	call stair_sign_draw_far
 	call pair_tiles
@@ -5126,7 +5126,7 @@ redraw_go:
 	xor 001h
 	ld (hl),a
 	call page_04_08
-	call bank_08.page_flip_check
+	call bank_08.dark_room_other_page
 	call bank_08.sleepers_draw_4f
 	call page_123
 	call stair_sign_draw_far

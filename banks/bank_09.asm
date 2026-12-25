@@ -1985,40 +1985,40 @@ scene_guards_draw:
 	ld bc,sprite_attr+048h
 	ld hl,scene_guard_3
 	call walker_draw_record
-	ld de,bank_08.list_ba97
+	ld de,bank_08.colors_guard_upper_a
 	ld hl,sprite_color+0a0h
 	call unpack_08_09
-	ld de,bank_08.list_baa4
+	ld de,bank_08.colors_guard_upper_b
 	ld hl,sprite_color+0b0h
 	call unpack_08_09
-	ld de,bank_08.list_bab2
+	ld de,bank_08.colors_solid_03
 	ld hl,sprite_color+0c0h
 	call unpack_08_09
-	ld de,bank_08.list_bab5
+	ld de,bank_08.colors_solid_4c
 	ld hl,sprite_color+0d0h
 	call unpack_08_09
-	ld de,bank_08.list_ba97
+	ld de,bank_08.colors_guard_upper_a
 	ld hl,sprite_color+0e0h
 	call unpack_08_09
-	ld de,bank_08.list_baa4
+	ld de,bank_08.colors_guard_upper_b
 	ld hl,sprite_color+0f0h
 	call unpack_08_09
-	ld de,bank_08.list_bab2
+	ld de,bank_08.colors_solid_03
 	ld hl,sprite_color+0100h
 	call unpack_08_09
-	ld de,bank_08.list_bab5
+	ld de,bank_08.colors_solid_4c
 	ld hl,sprite_color+0110h
 	call unpack_08_09
-	ld de,bank_08.list_ba97
+	ld de,bank_08.colors_guard_upper_a
 	ld hl,sprite_color+0120h
 	call unpack_08_09
-	ld de,bank_08.list_baa4
+	ld de,bank_08.colors_guard_upper_b
 	ld hl,sprite_color+0130h
 	call unpack_08_09
-	ld de,bank_08.list_bab2
+	ld de,bank_08.colors_solid_03
 	ld hl,sprite_color+0140h
 	call unpack_08_09
-	ld de,bank_08.list_bab5
+	ld de,bank_08.colors_solid_4c
 	ld hl,sprite_color+0150h
 	jp unpack_08_09
 ; AE85h. Draws the walker at DC50h and jumps to walker_colors.
@@ -2096,30 +2096,30 @@ walker_draw_legs:
 	jp put_edc
 ; The colors of both people's sprites.
 walker_colors_two:
-	ld de,bank_08.list_ba97
+	ld de,bank_08.colors_guard_upper_a
 	ld hl,sprite_color+0100h
 	call unpack_08_09
-	ld de,bank_08.list_baa4
+	ld de,bank_08.colors_guard_upper_b
 	ld hl,sprite_color+0110h
 	call unpack_08_09
-	ld de,bank_08.list_bab2
+	ld de,bank_08.colors_solid_03
 	ld hl,sprite_color+0120h
 	call unpack_08_09
-	ld de,bank_08.list_bab5
+	ld de,bank_08.colors_solid_4c
 	ld hl,sprite_color+0130h
 	call unpack_08_09
 ; AF28h. The colors of the second person's four sprites.
 walker_colors:
-	ld de,bank_08.list_ba97
+	ld de,bank_08.colors_guard_upper_a
 	ld hl,sprite_color+0140h
 	call unpack_08_09
-	ld de,bank_08.list_baa4
+	ld de,bank_08.colors_guard_upper_b
 	ld hl,sprite_color+0150h
 	call unpack_08_09
-	ld de,bank_08.list_bab2
+	ld de,bank_08.colors_solid_03
 	ld hl,sprite_color+0160h
 	call unpack_08_09
-	ld de,bank_08.list_bab5
+	ld de,bank_08.colors_solid_4c
 	ld hl,sprite_color+0170h
 	jp unpack_08_09
 ; AF4Ch. Draws the scene_shot_y sprite and fills the pattern at DAA0h.

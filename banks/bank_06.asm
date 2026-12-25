@@ -1601,7 +1601,7 @@ menu_allowed_state:
 	ld a,(glider_on)
 	or a
 	ret nz
-	ld a,(cutscene_on)
+	ld a,(truck_ride_on)
 	or a
 	ret nz
 	ld a,(pan_looking)

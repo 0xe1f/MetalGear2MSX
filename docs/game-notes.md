@@ -185,7 +185,7 @@ Startup writes banks 0, 1, 2, 3 to `5000h` / `7000h` / `9000h` / `B000h` and mir
 - `slot_records_walk` walks the record list whose address is the word at `8000h`, and `text_step` runs one of five handlers from the byte after `text_open` (`E220h`).
 - `upload_sat` sends the sprite tables to VRAM, the stubs from `snd_silence` through `bgm_unused_6e` load `A` and jump to `C340h`, and `actors_step` walks the 18h actors at `CE00h`.
 - `actor_colors` unpacks the kind's pattern list into `DAA0h`, and `attack_run` is the second handler after `guard_attack`.
-- `step_back` negates one dpos word from the move bit, and `fill_pat_08` fills 10h bytes of a pattern at `DAA0h`.
+- `step_back` negates one dpos word from the move bit, and `naval_mine_color` fills 10h bytes of a pattern at `DAA0h`.
 - `guard_shot_ahead` compares the `aim_ang` (`CA5Dh`) band with the value from `B842h`, and `column_sprites_hide` fills 20h bytes at `DC60h` with `E0h`.
 - `black_color_talk_2` calls `black_color_talk_step` with `C` of 0, and a carry enters `alert_theme_arm` at the kind lookup.
 - `night_sight_steps` jumps to the word for the actor's cell.
@@ -374,6 +374,7 @@ Rooms full of figures show on the radar as if the figures were guards. `radar_fi
 - The ten soldiers are kind 1 actors in the first ten slots at `CE00h`, all spawned on the step the zone is entered, each tied to one screen by `cell0`/`cell1` (`goal_cell0`/`goal_cell1` of struct `guard` are the cell of the current leg of its route and `route` is the slot's index into the `B050h` route list).
 - With `phase` 0 `actor_run` steps them whether or not their screen is showing, and the capture shows them walking on screens the player was not on.
 - A route leg is state 1 (`route_walk`: walk until `goal_reached` reaches `guard.goal`), then state 2 (`route_pause_start`), 3 (`route_look`: stand 80h steps with the idle frames), and 4 (`route_next`: load the next leg).
+- The routes are in bank `08`, one list for each zone (`guard_routes`). A leg is three bytes: the way he walks, the screen it ends on, and Y or X there.
 - A route byte with bit 7 set stands still for 80h steps instead (state 5, `route_stop_look`).
 - A stand lasts 54 to 407 steps in the capture (median about 130) and a walking leg 5 to 379 (median 46).
 - Speed is 1.5, 1.75 or 2.25 pixels a step: `guard.speed` 0, 1 or 2 picks the `walk_speeds` record, and the slots are 0, 1, 4, 7, 9 at 1.5, 3 and 6 at 1.75, and 2, 5, 8 at 2.25.
@@ -516,7 +517,7 @@ Songs (bank `11h` table at `65A9h`, ids `01h`–`AAh`; `table[0]` overlaps the e
 
 `tools/psgplay.py` renders them (`make music`, `make sfx`, `--survey --run`): it runs the real driver of bank `10h` on `tools/z80.py` (a small Z80 interpreter that also models the Konami SCC mapper and the PSG/SCC ports) and feeds the PSG and SCC writes to the workbench synthesisers, so every `cmd_*` is the game's own code. Music plays until every channel has jumped back once, then fades for 3 s (240 s cap); effects end when all channels are idle. Output is Ogg Vorbis through ffmpeg (stereo with the native encoder when `libvorbis` is missing).
 
-Bank `08` (`A000h`, paged by `page_a000_08`): actor state machines with inline `dispatch_a` tables, grouped by what they drive: `sauna_man_run` (states 0–0Dh, `sauna_start`...), `beret_run`, `pigeon_run` (the pigeon and its shadow), `hamster_run`, `child_run`/`child_wander` (walk `child_route` lists via `guard.route` and `guard.route_pos`), `hold_run` (`D434h`/`touch_talk_actor` (`D435h`)), `tank_run` (`tank_routes` routes), `camera_y`/`camera_x` (`kind_camera`; `camera_load` copies a track of `camera_tab`), `sleeper_run` (`kind_guard_sleep`, drawn onto the other page by `sleepers_draw`), `naval_mine_run`. `B050h`–`BC52h` are sequence/record tables. `BC53h`–`BE76h` is the cutscene: `cutscene_on` (`E1F0h`), `cutscene_state` (`E1F1h`), `cutscene_wait` (`E1F2h`), `cutscene_y` (`E1F3h`), `seq_id` 6. Names in the state machines are by observed behaviour, not by in-game meaning.
+Bank `08` (`A000h`, paged by `page_a000_08`): actor state machines with inline `dispatch_a` tables, grouped by what they drive: `sauna_man_run` (states 0–0Dh, `sauna_start`...), `beret_run`, `pigeon_run` (the pigeon and its shadow), `hamster_run`, `child_run`/`child_wander` (walk `child_route` lists via `guard.route` and `guard.route_pos`), `touch_talk_run` (`D434h`/`touch_talk_actor` (`D435h`)), `tank_run` (`tank_routes` routes), `camera_y`/`camera_x` (`kind_camera`; `camera_load` copies a track of `camera_tracks`), `sleeper_run` (`kind_guard_sleep`, drawn onto the other page by `sleepers_draw`), `naval_mine_run`. `B050h`–`BC52h` are the routes of the guards (`guard_routes`) and the children (`child_routes`), the sprite colors of each kind of actor (`kind_colors`) and the camera tracks. `BC53h`–`BE76h` is the ride in the truck: `truck_ride_on` (`E1F0h`), `truck_ride_state` (`E1F1h`), `truck_ride_wait` (`E1F2h`), `truck_ride_y` (`E1F3h`), `seq_id` 6. Names in the state machines are by observed behaviour, not by in-game meaning.
 
 Bank `0F` (`A000h`, paged by `page_a000_0f`) is the door system. `doors_update` reloads `doors` (`D500h`, struct `door`) from the record list of the pager (`door_lists_zone`) or of `gfx_id` (`door_lists_room`, index base 1) and steps the eight slots; `door_flags` (`D580h`) has a byte per door that `door_flags_tick` counts down. A door record is `screen, kind (1-21), Y, X, card level, id`, FFh ends the list, and `door_open_draw` and `door_run_kind` dispatch on the kind through two 21-word tables. Kinds are grouped by side (`door_up_run`, `door_down_run`, `door_left_run`, `door_right_run` and the split variants). `pushing_up`, `pushing_down`, `pushing_left` and `pushing_right` test `dir` and `input`. `door_card_ok` compares the equipped item (`equipped_item` 11h-1Ch) with `door.card`. `door_enter` reads the `door_targets` record for `door.id` (byte 0 bits 7-6 pick `enter_pager`, `enter_gfx`, `enter_pager_set` or `enter_plain`) and `place_player` puts the player beside the matching door of the new screen with `door_arrive_offsets`. `B800h`-`BC..h` is a composite-sprite actor (`comp_*`, eight directions from `heli_rotor_spots`, parts from `parts_tab` and `chunk_tab`), and `BDB8h` (`probe_actors`) scans the four `bosses` (`D800h`) slots with a kind-dispatched `probe_*` test. The 4-byte `guard_list` at `BE9Eh` holds pager, screen, Y and X of the spots `guard_check` compares with the player.
 
@@ -648,7 +649,7 @@ Once Ultrabox is beaten, elevator 5 is sealed for good: `elev5_sign_draw` hangs 
 
 `belt_list` (bank `06`, `BDA4h`) is five 9-byte belts: zone, screen, Y0, Y1, X0, X1, then `belt_mode`, `belt_cover`, and `belt_stop`. Y0 is inclusive and Y1 and X1 are exclusive. A zone byte of `32h` matches `gfx_id` `32h` instead, and the screen byte is skipped. `belt_scan` hits one and returns the snap X, `(X1 - 10h) & F8h`. `act_box` stores that X and `act_belt`. `belt_pull` then walks `pos_y` up one pixel a frame. Once `pos_y` is below `belt_cover`, `belt_hide` sets the expose. Below `belt_stop`, `belt_mode` runs.
 
-Mode 0 warps to tower floor 1 screen `02h`, cell `(2, 8)`, at `(9Fh, 68h)`. Mode 4 sets `pos_y` to `2Fh`. Any other mode starts the truck ride, `seq_id` 6 (`cutscene_tick` in bank `08`, run by `play_truck_ride` instead of the live frame). The ride scrolls a sprite pair down from `cutscene_y` `70h` to `B8h` and the player follows. It sets `landing_belt_due` (`CAF0h`), which stays set until the ride ends.
+Mode 0 warps to tower floor 1 screen `02h`, cell `(2, 8)`, at `(9Fh, 68h)`. Mode 4 sets `pos_y` to `2Fh`. Any other mode starts the truck ride (いいぞ・いってくれ！ "All right, go!", and at the end ついたぞ！ "We're here!"), `seq_id` 6 (`truck_ride_tick` in bank `08`, run by `play_truck_ride` instead of the live frame). The ride scrolls a sprite pair down from `truck_ride_y` `70h` to `B8h` and the player follows. It sets `landing_belt_due` (`CAF0h`), which stays set until the ride ends.
 
 Leaving room `32h` (the truck and conveyor on tower floor 1) lands at cell `(3, 8)`, `(40h, 90h)`, on tower rear screen `09h`. That point is inside the screen `09h` belt, mode 4, so the landing scan steps him off to `pos_y` `2Fh`. `act_box` returns on that screen once `landing_belt_due` (`CAF0h`) is clear, so walking onto the belt later does not take it. Any other departure lands at cell `(1, 8)`, `(5Fh, 80h)`, on tower exterior screen `02h`. That point is inside the north-facing truck's belt, mode 0, so the landing scan continues into the floor 1 warp. The same mode 0 belt is what a walk onto that truck takes, with no ride. The other two rides are tower rear screen `05h` (mode 3) and Zanzibar 1F screen `16h` (mode 1). Both end on the exterior belt and then take the warp. Room `32h` is only a departure. The door on floor 1 screen `08h` is what enters it.
 
@@ -759,7 +760,7 @@ Record 0 is the layout with the guard on the right of the top row, the second fi
 
 While `phase` is below `phase_alert` the kind is `kind_guard_still`. `still_guard_run` returns, so he stands. The picture-list word is `kind_guard`'s. `guard_alert` rewrites him to `kind_guard` when he shares the player's cell and `place_test_keep` returns clear. Entering with `phase` already at `phase_alert` or above stores `kind_guard` immediately. Once `phase` is `phase_alert`, `alert_lasts_4f06` stores `phase_lock` on this screen, and that value is not stepped back down.
 
-`kind_guard_still` is also three spawns on prison B3 (`spawn_list_b316`). `spawn_put` stands those facing down. On any other pager he faces right.
+`kind_guard_still` is also three spawns on prison B3 (`spawns_prison_b3`). `spawn_put` stands those facing down. On any other pager he faces right.
 
 ## Zanzibar 1F room 02h
 
@@ -925,13 +926,13 @@ The way in and out is `duct_check`, `duct_enter`, and `duct_radio_closed`.
 
 ## Hamsters and the trash bag
 
-`kind_hamster` (`12h`) is the Zanzibar hamster. All eleven are in `spawn_list_b3f9`, packed into one cell of room `39h` (Y `38h`–`80h`, X `40h`–`78h`, byte 4 counting `00h`–`0Ah`). `hamster_tick` runs their walk only in `gfx_id` `39h`. Screen 1 sets `hamster_phase` to 1 (`hamster_arm`). Back on screen 0, `hamster_lure` raises it to 2 and starts every hamster at state 4 when all of these hold:
+`kind_hamster` (`12h`) is the Zanzibar hamster. All eleven are in `spawns_room_39`, packed into one cell of room `39h` (Y `38h`–`80h`, X `40h`–`78h`, byte 4 counting `00h`–`0Ah`). `hamster_tick` runs their walk only in `gfx_id` `39h`. Screen 1 sets `hamster_phase` to 1 (`hamster_arm`). Back on screen 0, `hamster_lure` raises it to 2 and starts every hamster at state 4 when all of these hold:
 
 - Snake is standing, not crouched.
 - `equip_ration3` is equipped. Its caption lists cheese.
 - The ration is not `frozen`.
 
-`hamster_run` then walks them toward X `5Ch` and off the bottom (Y at least `B8h`), and `hamster_out` counts each one that leaves. Once all eleven are out, `hamster_tick` sends one back every `10h` frames (`hamster_wait`, `hamster_back`), at state 8 from (`4Ch`, `60h`). A hamster on Snake's cell plays song `24h` (`hamster_touch`). When no CE00 actor is left, `scan_actors` clears `story_hamsters_left`, and `map_spawns_load` stops arming the room. The table that picks the list is `room_spawn_lists` (bank 38), which arms room `39h` at `CE00h` and every other room at `D300h`. Leaving the room clears `hamster_phase`.
+`hamster_run` then walks them toward X `5Ch` and off the bottom (Y at least `B8h`), and `hamster_out` counts each one that leaves. Once all eleven are out, `hamster_tick` sends one back every `10h` frames (`hamster_wait`, `hamster_back`), at state 8 from (`4Ch`, `60h`). A hamster on Snake's cell plays song `24h` (`hamster_touch`). When no CE00 actor is left, `hamsters_left_check` clears `story_hamsters_left`, and `map_spawns_load` stops arming the room. The table that picks the list is `room_spawn_lists` (bank 38), which arms room `39h` at `CE00h` and every other room at `D300h`. Leaving the room clears `hamster_phase`.
 
 Norden's `text_a38e` names them: a poisonous variant of the hamster, wary of people, that eats cheese, so cheese lures it out. It is a record in `recs_8112`, the slot 2 list (140.40), on test bytes `46h,49h`. The 24h-script table at `800Ch` holds it too. `objects.png` has no hamster, because only zone screens feed that sheet.
 
@@ -939,7 +940,7 @@ Norden's `text_a38e` names them: a poisonous variant of the hamster, wary of peo
 
 ## Three guards on Zanzibar 4F
 
-`kind_guard_4f16`, `kind_guard_4f02`, and `kind_guard_4f08` (`banks/kind.inc`) are the last three CE00 soldier ids. Each is one record in `spawn_list_b18f`, the zone 04 list.
+`kind_guard_4f16`, `kind_guard_4f02`, and `kind_guard_4f08` (`banks/kind.inc`) are the last three CE00 soldier ids. Each is one record in `spawns_zanzibar_4f`, the zone 04 list.
 
 | Kind | Screen | Cell | Position | `guard.route` |
 |---|---|---|---|---|
@@ -949,7 +950,7 @@ Norden's `text_a38e` names them: a poisonous variant of the hamster, wary of peo
 
 `kind_guard_4f02` is Natasha in uniform. `spawn_natasha` removes her unless `story_told_marv_czech` is set and `story_natasha_dead` is clear, so she appears after Pettrovich's call that Marv speaks only Czech and Slovak, and never after the bridge. The calls that follow say there are no women soldiers in the fortress, and to wait where only a woman can go.
 
-All three dispatch through `guard_run`, the same handler as `kind_guard`. `actors_draw` draws them from `list_a852`, and `actor_colors` takes `list_tab_ba37`, both of which are his. The walk is the ordinary soldier.
+All three dispatch through `guard_run`, the same handler as `kind_guard`. `actors_draw` draws them from `list_a852`, and `actor_colors` takes `guard_colors`, both of which are his. The walk is the ordinary soldier.
 
 `boss_colors` is the other colour table, the one `boss_sprites` uses for a D800 actor. Kind byte 6 there is `boss_red_blaster` (`stream_ad55`), byte 8 is `boss_pettrovich` (`stream_ad89`), and byte 9 is `boss_grey_fox` (`stream_ada3`). Those streams are not the 4F soldiers' walk.
 
@@ -963,7 +964,7 @@ The map sheet leaves this room empty. The floor metatiles have no figures. `figu
 
 Five positions, `(Y, X)` of the blit origin. The left column is X `08h`, at Y `70h` and `90h`. The right column is X `68h`, at Y `50h`, `70h`, and `90h`. The right column starts higher, so the uppermost figure is a dummy. The upper figure on the left is the guard.
 
-That one is the `kind_guard_still` record in `spawn_list_b0f1`, cell `(3, 9)`, position `(70h, 10h)`. The blit origin is 8 pixels to the left of that X, the soldier's usual anchor, and the Y byte is the same. He faces right. The other four are only the blit. Every figure, including his, also gets the three-row `80h` wall stamp. On this screen `lim0` is `35h`, so cell `80h` is blocked.
+That one is the `kind_guard_still` record in `spawns_zanzibar_1f`, cell `(3, 9)`, position `(70h, 10h)`. The blit origin is 8 pixels to the left of that X, the soldier's usual anchor, and the Y byte is the same. He faces right. The other four are only the blit. Every figure, including his, also gets the three-row `80h` wall stamp. On this screen `lim0` is `35h`, so cell `80h` is blocked.
 
 The picture changes with `C`. It starts at 1, so the two on the left use `figure_1f_b` and the three on the right use `figure_1f_a`.
 
@@ -975,7 +976,7 @@ Screen `08h` is the same blit with ten figures and no actor. `figure_places_08` 
 
 State 0 is the closed floor. The player, or the mouse at `shots` (`CB80h`), entering the 32 by 32 saves that rectangle on the hidden page at `(C0h, 90h)` and plays `sfx_collapse` (song `45h`). State 1 counts from `10h` down by 2. Each frame the 32 by 32 at page 3 `(E0h, A0h)` is copied to a scratch at `(E0h, 90h)`, and a strip of the saved floor as wide as the count is laid over each side. Seven frames are stamped onto the floor. `collapse_hidden` skips that stamp while `dark_4f_05` is set, and while `dark_3f_10` is set on 3F screen `10h`. Night vision never skips it. State 2 is open. `redraw` copies the page-3 picture back. The inner box is inset by 4 and is 24 by 24. The mine inside it keeps the fall from running. Prison B1 screen `05` stores `20h` at `bosses+020h+actor.state` (`D821h`) and leaves the slot open. Every other zone stores `act_hole` and clears the slot. The `1Ah`/`1Bh` floor leaves `expose` at 0, so the next `hole_tick` is `act_death_wait`.
 
-Zanzibar 4F screen `05` is cell `(2, 5)`, the left room of that row. `dark_4f_05` (`CACCh`) is stored as 1 by `pager_arm` and nothing clears it. On a redraw `screen_gate` wipes the `C0h` by `C0h` playfield. Night vision takes `colors_dark_screen` instead, so the room shows, and the opening is stamped. `pin_in_dark` carry blacks a pin's rectangle on the same test. `lim0` is `25h` and `lim1` is `81h`. The floor you walk is cells `1Ah` and `1Bh`. Metatile row 3, `C8 C9 C9 C9 CA CB`, is a solid stripe at Y `60h`–`7Fh`. The outer walls and the bottom row are solid too. The crawl at `BC74h` is the way through the stripe: screen `05`, Y `5Fh`–`A0h`, and `pos_x` snapped to `90h`.
+Zanzibar 4F screen `05` is cell `(2, 5)`, the left room of that row. `dark_4f_05` (`CACCh`) is stored as 1 by `pager_arm` and nothing clears it. On a redraw `dark_room_check` wipes the `C0h` by `C0h` playfield. Night vision takes `colors_dark_screen` instead, so the room shows, and the opening is stamped. `pin_in_dark` carry blacks a pin's rectangle on the same test. `lim0` is `25h` and `lim1` is `81h`. The floor you walk is cells `1Ah` and `1Bh`. Metatile row 3, `C8 C9 C9 C9 CA CB`, is a solid stripe at Y `60h`–`7Fh`. The outer walls and the bottom row are solid too. The crawl at `BC74h` is the way through the stripe: screen `05`, Y `5Fh`–`A0h`, and `pos_x` snapped to `90h`.
 
 The two floors are on the open checkerboard under that stripe. Neither is a special map tile.
 
@@ -1073,8 +1074,8 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `2Ch` | `sfx_key_tone_2` | Number keys 2, 5, and 8. |
 | `2Dh` | `sfx_key_tone_3` | Number keys 3, 6, and 9. |
 | `2Eh` | `sfx_transceiver_cutoff` | `freq_sound_check` when `freq_idx` passes 8, and `truck_enter` on a truck entry. |
-| `2Fh` | `sfx_truck_move` | `cutscene_box_a_end` in the truck ride (`cutscene_tick`), as the first box closes and before the shake. |
-| `30h` | `sfx_truck_stop` | `cutscene_shake` in the truck ride, when the screen shake ends. |
+| `2Fh` | `sfx_truck_move` | `truck_ride_box_a_end` in the truck ride (`truck_ride_tick`), as the first box closes and before the shake. |
+| `30h` | `sfx_truck_stop` | `truck_ride_shake` in the truck ride, when the screen shake ends. |
 | `31h` | `sfx_bucket` | The bucket scrapes over the floor as Snake moves under it (`bucket_tick`, `step_done`). |
 | `32h` | `sfx_tank` | `tank_run` while `kind_tank` shares the player's cell. One caller. |
 | `33h` | `sfx_pusher` | The refuse bar on Zanzibar B2 screen `10h`, each frame it moves. |
@@ -1520,7 +1521,7 @@ From the code. `shots` holds what Snake fires or throws, `enemy_shots` what is f
 - **Stinger.** The sight steps over the 3 by 3 screens of the radar, six steps to a screen. The missile goes up, is away for 8 frames, and comes down there, on Snake's screen or on the one next to it.
 - **Remote missile.** Once Snake has steered it, it can hit him too.
 - **Mouse.** It runs straight on and turns at a wall, to a free side at random. At the sixth turn it is gone. It turns back at the refuse pit of Zanzibar B2. It sets off a trap floor like Snake does, and while it is on the open one, Snake does not fall in.
-- **Gas grenade.** The gas kills guards. Of the bosses it hurts only Pettrovich and Night Sight.
+- **Gas grenade.** The gas kills guards, but not those of Zanzibar 3F and the upper half of the Tower rear, who wear gas masks (`guards_masked`). Of the bosses it hurts only Pettrovich and Night Sight.
 - **Plastic explosive, mine, mat.** Each remembers the kind of place it lies in (`laid.place`) as well as the cell. When Snake leaves a room, an elevator car or a truck, `laid_forget` clears what he laid there.
 - **Metal Gear.** Its body stops rounds and the remote missile. Only an explosion at its feet hurts it, by 1: a grenade or a Stinger.
 - **The question mark** over a guard who heard something is a slot in `enemy_shots` too (`enemy_notice`). It hops from side to side four times, then he says something.
@@ -1540,7 +1541,8 @@ The unused end of a bank is not blank. It holds the end of some other bank, at t
 
 | banks | from | the bytes are |
 |---|---|---|
-| `06` `07` `08` | `1FC3h` to `1FD2h` | each other's tails, the last 7 bytes from the live end of `0A` |
+| `06` `07` | `1FD2h` `1FC3h` | the live end of `08` (`cos_24`), then the live end of `0A` |
+| `08` | `1FF9h` | the live end of `0A` |
 | `09` | `1FF9h` | the live end of `0A` |
 | `0B` | `1FF5h` | the live end of `0D` |
 | `0C` | `1FD4h` | the live end of `0D` |

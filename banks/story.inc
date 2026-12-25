@@ -149,7 +149,7 @@ story_at_heli:               equ 088h        ; Place: Zanzibar rear screens 10h-
 story_detector_missing:      equ 089h        ; Starts set. Taking the mine detector clears it.
 story_at_forest:             equ 08ah        ; Place: Zanzibar rear screens 00h, 01h, 05h, 06h, and 0Ah.
 story_radar_jammed:          equ 08bh        ; Now: in_duct or radar_jam_room keeps the radar blank.
-story_in_dark:               equ 08ch        ; Now: screen_gate has blacked the screen.
+story_in_dark:               equ 08ch        ; Now: dark_room_check has blacked the screen.
 story_on_loud_floor:         equ 08dh        ; Now: loud_floor found a floor that carries footsteps.
 story_at_running_man:        equ 08eh        ; Place: room 29h past screen 01h.
 story_fox_call_due:          equ 08fh        ; Starts set. Script 18h, Kessler on Grey Fox, clears it.

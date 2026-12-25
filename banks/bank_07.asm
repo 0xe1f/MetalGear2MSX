@@ -2442,10 +2442,10 @@ gas_cloud_hit_snake:
 	ld c,010h
 	xor a
 	jp hurt_maybe_armor
-; B170h. The gas kills guards. Not while alt_guard_sprites is set. A child in it costs
+; B170h. The gas kills guards. Not while guards_masked is set. A child in it costs
 ; Snake 6.
 gas_cloud_hit_actors:
-	ld a,(alt_guard_sprites)
+	ld a,(guards_masked)
 	or a
 	ret nz
 	call gas_cloud_box

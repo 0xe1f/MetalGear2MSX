@@ -51,7 +51,7 @@ edge_id:             equ 0xCA41
 ; run while it is 2, and the collapses while it is 6.
 stair_step:          equ 0xCA43
 ; 4F screen 05. pager_arm stores 1 and nothing clears it. While it is set,
-; screen_gate wipes the playfield, pin_in_dark blacks a pin, and the
+; dark_room_check wipes the playfield, pin_in_dark blacks a pin, and the
 ; collapse opening is not stamped. equip_night skips all three, so the
 ; room and its holes show only with the goggles. dark_3f_00, dark_3f_10, dark_room_0c,
 ; and dark_4f_0e are the same flag for other screens.
@@ -471,10 +471,10 @@ box_on:              equ 0xCA28
 ; bar_tick drains player_health. discard_check clears it once every record of weapon_recs and equip_recs is empty.
 discard_mode:        equ 0xCB4B
 ; Truck ride (seq_id 6, bank 08 at BC53h). belt_pull stores 1 here and 0
-; in cutscene_state when belt_mode is not 0 or 4. play_truck_ride runs it instead of
+; in truck_ride_state when belt_mode is not 0 or 4. play_truck_ride runs it instead of
 ; the live frame, so landing_belt_due stays set until the ride ends. The first live
 ; frame then scans the belt the landing point sits in.
-cutscene_on:         equ 0xE1F0
+truck_ride_on:       equ 0xE1F0
 ; Elevator block. car_run dispatches elev_step. The 1F screen 0Bh call is
 ; call_recs record 0: elev_slot 2, door at (70h, 7Fh), walk-in top A8h.
 ; in_car is 0 on the map. enter_car stores 1, and door_origin then uses (50h, 28h).
@@ -507,12 +507,12 @@ btn_x:               equ 0xD8D0
 ; Floor elev_dest_next stores after it steps floor_idx. car_rides walks elev_floor
 ; until it matches. ambush_ride counts elev_floor down to it.
 elev_dest:           equ 0xD8D2
-; Step of the cutscene, dispatched by cutscene_step.
-cutscene_state:      equ 0xE1F1
+; Step of the truck ride, dispatched by truck_ride_step.
+truck_ride_state:    equ 0xE1F1
 ; Frames to wait in the current step.
-cutscene_wait:       equ 0xE1F2
-; Y of the cutscene sprite pair, 0FFh at the start. cutscene_scroll counts it up.
-cutscene_y:          equ 0xE1F3
+truck_ride_wait:     equ 0xE1F2
+; Y of the other person in the truck, 0FFh at the start. truck_ride_scroll counts it up.
+truck_ride_y:        equ 0xE1F3
 
 ; State the routines share, in address order. Slots are arrays of the structs in the .inc files.
 ram_slot:            equ 0xC386  ; slot id of the page 2 RAM that holds the disk work area and the radar pictures
@@ -715,9 +715,9 @@ beret_trail:         equ 0xD430  ; following the green beret: 0 no, 1 he is ahea
 beret_trail_left:    equ 0xD431  ; frames left to follow him to the next screen
 beret_trail_edge:    equ 0xD432  ; edge_id he left by. room_7 compares Snake's
 forest_lost:         equ 0xD433  ; Snake is on the screen that repeats (screen_7af8) until he leaves by the left or down
-touch_talk_step:     equ 0xD434  ; hold_run: 0 none, 1 to 3 the talk with a child or the pigeon Snake touched
+touch_talk_step:     equ 0xD434  ; touch_talk_run: 0 none, 1 to 3 the talk with a child or the pigeon Snake touched
 touch_talk_actor:    equ 0xD435  ; word, that actor
-alt_guard_sprites:   equ 0xD437  ; gfx 01h was loaded with unpack_cell's patterns: kind_guard takes list_tab_ba2f, and gas_cloud_hit_actors skips the actors
+guards_masked:       equ 0xD437  ; the guards here wear gas masks (Zanzibar 3F and the upper half of the Tower rear, gfx_cell): they take guard_colors_masked, and the gas does not kill them
 shot_offset:         equ 0xD43C  ; word, X and Y from the actor to the muzzle, X in the high byte
 spawn_tick:          equ 0xD43E  ; spaces the guards sent in. FFh sends the first at once
 pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 ration out. pigeon_start clears it

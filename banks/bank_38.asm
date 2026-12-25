@@ -1512,34 +1512,34 @@ konami_logo_tiles_letters:
 	defb %10000000
 ; B086h. Twenty words, one per pager_index. Each is a list of 5-byte records that spawns_refill arms into actors at CE00h; FFh ends the list.
 spawn_lists:
-	defw spawn_list_b0be
-	defw spawn_list_b0f1
-	defw spawn_list_b13d
-	defw spawn_list_b157
-	defw spawn_list_b18f
-	defw spawn_list_b1ef
-	defw spawn_list_b222
-	defw spawn_list_b23c
-	defw spawn_list_b260
-	defw spawn_list_b270
-	defw spawn_list_b28a
-	defw spawn_list_b2b8
-	defw spawn_list_b2cd
-	defw spawn_list_b2ec
-	defw 0b0f0h
-	defw spawn_list_b30b
-	defw 0b0f0h
-	defw 0b0f0h
-	defw spawn_list_b316
-	defw 0b0f0h
+	defw spawns_zanzibar_exterior
+	defw spawns_zanzibar_1f
+	defw spawns_zanzibar_2f
+	defw spawns_zanzibar_3f
+	defw spawns_zanzibar_4f
+	defw spawns_zanzibar_b1
+	defw spawns_zanzibar_b2
+	defw spawns_zanzibar_rear
+	defw spawns_zanzibar_b3
+	defw spawns_tower_exterior
+	defw spawns_tower_rear
+	defw spawns_floor_1
+	defw spawns_floor_10
+	defw spawns_floor_20
+	defw spawns_none
+	defw spawns_tower_roof
+	defw spawns_none
+	defw spawns_none
+	defw spawns_prison_b3
+	defw spawns_none
 ; B0AEh. List of 5-byte records truck_guards_load arms into the actor at D300h when in_truck is 0Dh; FFh ends it.
 spawn_list_truck:
 	defb kind_guard,040h,048h,000h,0c0h
 	defb kind_guard,040h,078h,000h,0c0h
 	defb kind_guard,070h,060h,000h,0c0h
 	defb 0ffh
-; B0BEh. List of 5-byte records, FFh ends it.
-spawn_list_b0be:
+; B0BEh. Zanzibar exterior.
+spawns_zanzibar_exterior:
 	defb kind_guard,0adh,02bh,038h,000h
 	defb kind_guard,029h,02bh,026h,001h
 	defb kind_guard,012h,016h,036h,082h
@@ -1550,9 +1550,10 @@ spawn_list_b0be:
 	defb kind_guard,061h,034h,047h,007h
 	defb kind_guard,0abh,0a3h,046h,088h
 	defb kind_guard,0a5h,043h,046h,009h
+spawns_none:
 	defb 0ffh
-; B0F1h. List of 5-byte records, FFh ends it.
-spawn_list_b0f1:
+; B0F1h. Zanzibar 1F.
+spawns_zanzibar_1f:
 	defb kind_guard,079h,059h,017h,080h
 	defb kind_guard,020h,09dh,016h,001h
 	defb kind_guard,05dh,0a9h,025h,082h
@@ -1569,16 +1570,16 @@ spawn_list_b0f1:
 	defb kind_camera,000h,000h,000h,001h	; track 1. Screen 0Ah.
 	defb kind_guard_still,070h,010h,039h,000h	; screen 0Dh. The upper figure of the left pair.
 	defb 0ffh
-; B13Dh. List of 5-byte records, FFh ends it.
-spawn_list_b13d:
+; B13Dh. Zanzibar 2F.
+spawns_zanzibar_2f:
 	defb kind_guard,081h,08bh,028h,040h
 	defb kind_guard,070h,052h,026h,041h
 	defb kind_guard,087h,02ch,046h,042h
 	defb kind_guard,04ah,06ah,048h,043h
 	defb kind_guard,04ch,04ah,046h,084h
 	defb 0ffh
-; B157h. List of 5-byte records, FFh ends it.
-spawn_list_b157:
+; B157h. Zanzibar 3F.
+spawns_zanzibar_3f:
 	defb kind_guard,030h,031h,035h,080h
 	defb kind_guard,07ch,08eh,025h,041h
 	defb kind_guard,03dh,030h,036h,082h
@@ -1591,15 +1592,15 @@ spawn_list_b157:
 	defb kind_camera,000h,000h,000h,040h	; track 0. Reverses X. Screen 07h.
 	defb kind_camera,000h,000h,000h,001h	; track 1. Screen 14h.
 	defb 0ffh
-; B18Fh. List of 5-byte records, FFh ends it.
-spawn_list_b18f:
+; B18Fh. Zanzibar 4F.
+spawns_zanzibar_4f:
 	defb kind_guard,08bh,013h,035h,080h
 	defb kind_guard,046h,0adh,036h,002h
 	defb kind_guard,0aeh,00fh,047h,043h
 	defb kind_guard_4f02,08eh,02eh,017h,084h	; screen 02h, cell (1,7). field_11 4.
 	defb kind_guard_4f08,034h,08eh,028h,085h	; screen 08h, cell (2,8). field_11 5.
 	defb kind_guard,07dh,036h,028h,006h
-	defb kind_child_room,0b4h,0a6h,025h,00bh
+	defb kind_girl,0b4h,0a6h,025h,00bh
 	defb kind_guard_4f16,0b0h,010h,057h,007h	; screen 16h, cell (5,7). field_11 7. Guard picture.
 	defb kind_camera,000h,000h,000h,000h	; track 0. Screen 15h, the right wall.
 	defb kind_camera,000h,000h,000h,001h	; track 1. Screen 0Dh.
@@ -1613,8 +1614,8 @@ spawn_list_b18f:
 	defb kind_guard_sleep,037h,074h,048h,000h
 	defb kind_guard_sleep,0a7h,074h,048h,000h
 	defb 0ffh
-; B1EFh. List of 5-byte records, FFh ends it.
-spawn_list_b1ef:
+; B1EFh. Zanzibar B1.
+spawns_zanzibar_b1:
 	defb kind_guard,036h,030h,046h,000h
 	defb kind_guard,029h,010h,027h,041h
 	defb kind_guard,02eh,08dh,047h,004h
@@ -1626,20 +1627,20 @@ spawn_list_b1ef:
 	defb kind_camera,000h,000h,000h,001h	; track 1. Screen 00h.
 	defb kind_camera,000h,000h,000h,002h	; track 2. Screen 03h.
 	defb 0ffh
-; B222h. List of 5-byte records, FFh ends it.
-spawn_list_b222:
-	defb kind_child,02ch,015h,027h,040h
-	defb kind_child,06fh,04eh,047h,041h
-	defb kind_child,04dh,05dh,0b6h,042h
-	defb kind_child_room,029h,0ach,0c7h,003h
-	defb kind_child,029h,04ch,0b9h,004h
+; B222h. Zanzibar B2.
+spawns_zanzibar_b2:
+	defb kind_boy,02ch,015h,027h,040h
+	defb kind_boy,06fh,04eh,047h,041h
+	defb kind_boy,04dh,05dh,0b6h,042h
+	defb kind_girl,029h,0ach,0c7h,003h
+	defb kind_boy,029h,04ch,0b9h,004h
 	defb 0ffh
-; B23Ch. List of 5-byte records, FFh ends it. Zone 07. The kind_child on
+; B23Ch. List of 5-byte records, FFh ends it. Zone 07. The kind_boy on
 ; sheet 08 stands at the left edge, the screen right of 07, and warns about
-; the swamp. The kind_child on sheet 04, the hut under 09, talks about trucks.
-spawn_list_b23c:
-	defb kind_child,04ah,020h,028h,005h	; cell (2,8), sheet 08. field_11 05.
-	defb kind_child,08dh,0a1h,019h,006h	; cell (1,9), sheet 04. field_11 06.
+; the swamp. The kind_boy on sheet 04, the hut under 09, talks about trucks.
+spawns_zanzibar_rear:
+	defb kind_boy,04ah,020h,028h,005h	; cell (2,8), sheet 08. field_11 05.
+	defb kind_boy,08dh,0a1h,019h,006h	; cell (1,9), sheet 04. field_11 06.
 	defb kind_guard,033h,0b3h,029h,040h
 	defb kind_guard,038h,0aah,057h,041h
 	defb kind_guard,075h,016h,057h,042h
@@ -1647,21 +1648,21 @@ spawn_list_b23c:
 	defb kind_guard,01dh,03dh,067h,044h
 	defb 0ffh
 ; B260h. List of 5-byte records, FFh ends it. kind_tank on Zanzibar B3 sheets 08, 03, and 04.
-spawn_list_b260:
+spawns_zanzibar_b3:
 	defb kind_tank,080h,060h,056h,000h	; cell (5,6), sheet 08. field_11 0.
 	defb kind_tank,020h,020h,036h,001h	; cell (3,6), sheet 03. field_11 1.
 	defb kind_tank,020h,060h,037h,002h	; cell (3,7), sheet 04. field_11 2.
 	defb 0ffh
-; B270h. List of 5-byte records, FFh ends it.
-spawn_list_b270:
+; B270h. Tower exterior.
+spawns_tower_exterior:
 	defb kind_guard,09ch,015h,016h,040h
 	defb kind_guard,057h,0a7h,016h,001h
 	defb kind_guard,057h,035h,018h,002h
 	defb kind_guard,05dh,0a7h,018h,043h
 	defb kind_guard,054h,069h,018h,004h
 	defb 0ffh
-; B28Ah. List of 5-byte records, FFh ends it.
-spawn_list_b28a:
+; B28Ah. Tower rear.
+spawns_tower_rear:
 	defb kind_guard,07bh,09ah,037h,040h
 	defb kind_guard,07ch,023h,037h,041h
 	defb kind_guard,05fh,017h,068h,084h
@@ -1673,24 +1674,24 @@ spawn_list_b28a:
 ; Kind 7. Cell byte 49h is cell0 4, cell1 9: screen 0Eh of zone 0Ah.
 	defb kind_mask_prison,058h,050h,049h,04eh
 	defb 0ffh
-; B2B8h. List of 5-byte records, FFh ends it.
-spawn_list_b2b8:
+; B2B8h. Tower floor 1.
+spawns_floor_1:
 	defb kind_guard,03ah,064h,028h,040h
 	defb kind_guard,067h,08fh,048h,081h
 	defb kind_guard,02ch,03eh,047h,082h
 	defb kind_guard,05bh,040h,046h,083h
 	defb 0ffh
-; B2CDh. List of 5-byte records, FFh ends it.
-spawn_list_b2cd:
-	defb kind_child,0aah,0a9h,038h,047h
-	defb kind_child,054h,010h,037h,088h
-	defb kind_child,0aeh,0ach,048h,089h
-	defb kind_child,054h,010h,047h,04ah
+; B2CDh. Tower floor 10. The two guards have speed 3: they stand and look right.
+spawns_floor_10:
+	defb kind_boy,0aah,0a9h,038h,047h
+	defb kind_boy,054h,010h,037h,088h
+	defb kind_boy,0aeh,0ach,048h,089h
+	defb kind_boy,054h,010h,047h,04ah
 	defb kind_guard,030h,050h,036h,0c0h
 	defb kind_guard,050h,050h,036h,0c0h
 	defb 0ffh
-; B2ECh. List of 5-byte records, FFh ends it.
-spawn_list_b2ec:
+; B2ECh. Tower floor 20.
+spawns_floor_20:
 	defb kind_guard,0adh,070h,037h,000h
 	defb kind_guard,0a8h,051h,057h,041h
 	defb kind_guard,089h,00ch,057h,082h
@@ -1698,13 +1699,13 @@ spawn_list_b2ec:
 	defb kind_camera,000h,000h,000h,040h	; track 0. Reverses X. Screen 02h.
 	defb kind_camera,000h,000h,000h,041h	; track 1. Reverses X. Screen 04h.
 	defb 0ffh
-; B30Bh. List of 5-byte records, FFh ends it.
-spawn_list_b30b:
+; B30Bh. Tower roof.
+spawns_tower_roof:
 	defb kind_pigeon,000h,000h,046h,000h
 	defb kind_pigeon_shadow,000h,000h,046h,000h
 	defb 0ffh
-; B316h. List of 5-byte records, FFh ends it.
-spawn_list_b316:
+; B316h. Prison B3.
+spawns_prison_b3:
 	defb kind_guard_still,040h,070h,077h,000h
 	defb kind_guard_still,050h,040h,077h,000h
 	defb kind_guard_still,050h,0a0h,077h,000h
@@ -1713,127 +1714,127 @@ spawn_list_b316:
 ; or at CE00h for room 39h (the hamsters) while story_hamsters_left is set. Was id_table_b326.
 room_spawn_lists:
 	defb 002h				; gfx_id 02h
-	defw spawn_list_b360
+	defw spawns_room_02
 	defb 009h				; gfx_id 09h
-	defw spawn_list_b36b
+	defw spawns_room_09
 	defb 00fh				; gfx_id 0Fh
-	defw spawn_list_b371
+	defw spawns_room_0f
 	defb 010h				; gfx_id 10h
-	defw spawn_list_b37c
+	defw spawns_room_10
 	defb 013h				; gfx_id 13h
-	defw spawn_list_b382
+	defw spawns_room_13
 	defb 014h				; gfx_id 14h
-	defw spawn_list_b388
+	defw spawns_room_14
 	defb 015h				; gfx_id 15h
-	defw spawn_list_b393
+	defw spawns_room_15
 	defb 026h				; gfx_id 26h
-	defw spawn_list_b399
+	defw spawns_room_26
 	defb 029h				; gfx_id 29h
-	defw spawn_list_b39f
+	defw spawns_room_29
 	defb 02bh				; gfx_id 2Bh
-	defw spawn_list_b3aa
+	defw spawns_room_2b
 	defb 02dh				; gfx_id 2Dh
-	defw spawn_list_b3b0
+	defw spawns_room_2d
 	defb 02eh				; gfx_id 2Eh
-	defw spawn_list_b3b6
+	defw spawns_room_2e
 	defb 02fh				; gfx_id 2Fh
-	defw spawn_list_b3c1
+	defw spawns_room_2f
 	defb 030h				; gfx_id 30h
-	defw spawn_list_b3cc
+	defw spawns_room_30
 	defb 031h				; gfx_id 31h
-	defw spawn_list_b3dc
+	defw spawns_room_31
 	defb 032h				; gfx_id 32h
-	defw spawn_list_b3e7
+	defw spawns_room_32
 	defb 036h				; gfx_id 36h
-	defw spawn_list_b3ed
+	defw spawns_room_36
 	defb 037h				; gfx_id 37h
-	defw spawn_list_b3f3
+	defw spawns_room_37
 	defb 039h				; gfx_id 39h
-	defw spawn_list_b3f9
+	defw spawns_room_39
 	defb 0ffh
-; B360h. List of 5-byte records, FFh ends it.
-spawn_list_b360:
+; B360h. Room 02h.
+spawns_room_02:
 	defb kind_guard,06ah,01bh,017h,00dh
 	defb kind_guard,06dh,0aah,017h,00eh
 	defb 0ffh
-; B36Bh. List of 5-byte records, FFh ends it.
-spawn_list_b36b:
-	defb kind_child_room,060h,060h,017h,010h
+; B36Bh. Room 09h.
+spawns_room_09:
+	defb kind_girl,060h,060h,017h,010h
 	defb 0ffh
-; B371h. List of 5-byte records, FFh ends it.
-spawn_list_b371:
-	defb kind_child,060h,040h,017h,011h
-	defb kind_child,060h,090h,017h,012h
+; B371h. Room 0Fh.
+spawns_room_0f:
+	defb kind_boy,060h,040h,017h,011h
+	defb kind_boy,060h,090h,017h,012h
 	defb 0ffh
-; B37Ch. List of 5-byte records, FFh ends it.
-spawn_list_b37c:
-	defb kind_child_room,060h,060h,017h,013h
+; B37Ch. Room 10h.
+spawns_room_10:
+	defb kind_girl,060h,060h,017h,013h
 	defb 0ffh
-; B382h. List of 5-byte records, FFh ends it.
-spawn_list_b382:
-	defb kind_child_room,070h,060h,017h,014h
+; B382h. Room 13h.
+spawns_room_13:
+	defb kind_girl,070h,060h,017h,014h
 	defb 0ffh
-; B388h. List of 5-byte records, FFh ends it.
-spawn_list_b388:
-	defb kind_child_room,080h,040h,017h,015h
-	defb kind_child,080h,080h,017h,016h
+; B388h. Room 14h.
+spawns_room_14:
+	defb kind_girl,080h,040h,017h,015h
+	defb kind_boy,080h,080h,017h,016h
 	defb 0ffh
-; B393h. List of 5-byte records, FFh ends it.
-spawn_list_b393:
-	defb kind_child_room,060h,05ch,017h,017h
+; B393h. Room 15h.
+spawns_room_15:
+	defb kind_girl,060h,05ch,017h,017h
 	defb 0ffh
-; B399h. List of 5-byte records, FFh ends it.
-spawn_list_b399:
-	defb kind_child_room,060h,060h,016h,018h
+; B399h. Room 26h.
+spawns_room_26:
+	defb kind_girl,060h,060h,016h,018h
 	defb 0ffh
-; B39Fh. List of 5-byte records, FFh ends it.
-spawn_list_b39f:
-	defb kind_child,060h,040h,018h,019h
-	defb kind_child_room,080h,090h,018h,01ah
+; B39Fh. Room 29h.
+spawns_room_29:
+	defb kind_boy,060h,040h,018h,019h
+	defb kind_girl,080h,090h,018h,01ah
 	defb 0ffh
-; B3AAh. List of 5-byte records, FFh ends it.
-spawn_list_b3aa:
-	defb kind_child,060h,060h,017h,01bh
+; B3AAh. Room 2Bh.
+spawns_room_2b:
+	defb kind_boy,060h,060h,017h,01bh
 	defb 0ffh
-; B3B0h. List of 5-byte records, FFh ends it.
-spawn_list_b3b0:
+; B3B0h. Room 2Dh.
+spawns_room_2d:
 	defb kind_tank,080h,060h,027h,003h	; room 2Dh, cell (2,7). field_11 3.
 	defb 0ffh
-; B3B6h. List of 5-byte records, FFh ends it.
-spawn_list_b3b6:
+; B3B6h. Room 2Eh.
+spawns_room_2e:
 	defb kind_guard,030h,020h,017h,04ch
 	defb kind_guard,050h,0b0h,017h,04dh
 	defb 0ffh
-; B3C1h. List of 5-byte records, FFh ends it.
-spawn_list_b3c1:
-	defb kind_child,059h,040h,017h,01ch
-	defb kind_child,080h,080h,017h,01dh
+; B3C1h. Room 2Fh.
+spawns_room_2f:
+	defb kind_boy,059h,040h,017h,01ch
+	defb kind_boy,080h,080h,017h,01dh
 	defb 0ffh
-; B3CCh. List of 5-byte records, FFh ends it.
-spawn_list_b3cc:
-	defb kind_child,059h,035h,017h,01eh
-	defb kind_child_room,080h,050h,017h,01fh
-	defb kind_child_room,060h,080h,017h,020h
+; B3CCh. Room 30h.
+spawns_room_30:
+	defb kind_boy,059h,035h,017h,01eh
+	defb kind_girl,080h,050h,017h,01fh
+	defb kind_girl,060h,080h,017h,020h
 	defb 0ffh
 ; B3DCh. gfx_id 31h. Tower rear screen 01h. Two cameras, FFh ends the list.
-spawn_list_b3dc:
+spawns_room_31:
 	defb kind_camera,000h,000h,000h,000h	; track 0. X 1Ah, looks right.
 	defb kind_camera,000h,000h,000h,001h	; track 1. X A9h, looks left.
 	defb 0ffh
-; B3E7h. List of 5-byte records, FFh ends it.
-spawn_list_b3e7:
+; B3E7h. Room 32h.
+spawns_room_32:
 	defb kind_guard,079h,088h,017h,004h
 	defb 0ffh
-; B3EDh. List of 5-byte records, FFh ends it.
-spawn_list_b3ed:
-	defb kind_child,060h,060h,017h,021h
+; B3EDh. Room 36h.
+spawns_room_36:
+	defb kind_boy,060h,060h,017h,021h
 	defb 0ffh
-; B3F3h. List of 5-byte records, FFh ends it.
-spawn_list_b3f3:
-	defb kind_child,060h,060h,017h,022h
+; B3F3h. Room 37h.
+spawns_room_37:
+	defb kind_boy,060h,060h,017h,022h
 	defb 0ffh
-; B3F9h. List of 5-byte records, FFh ends it.
-spawn_list_b3f9:
+; B3F9h. Room 39h.
+spawns_room_39:
 	defb kind_hamster,038h,048h,027h,000h
 	defb kind_hamster,038h,060h,027h,001h
 	defb kind_hamster,040h,068h,027h,002h
@@ -1994,7 +1995,7 @@ mannequin_places:
 	defb 0a0h,098h,040h,028h,040h,048h,040h,068h,060h,038h,060h,058h,060h,078h,080h,028h
 ; B729h. Five (Y, X) blit origins, Zanzibar 1F screen 0Dh.
 ; Left column X 08h, Y 70h then 90h. Right column X 68h, Y 50h, 70h, 90h.
-; The first is the real guard: spawn_list_b0f1 stands him at (70h, 10h).
+; The first is the real guard: spawns_zanzibar_1f stands him at (70h, 10h).
 figure_places_0d:
 	defb 070h,008h,090h,008h,050h,068h,070h,068h,090h,068h
 ; B733h. Ten (Y, X) blit origins, Zanzibar 1F screen 08h.
