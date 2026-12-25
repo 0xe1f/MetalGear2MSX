@@ -2826,7 +2826,7 @@ actor_hurt_dead:
 	jp phase_tick_07
 ; B401h. A killed guard may leave a pin where he stood. Not in an alert, and only kinds
 ; below 0Ah. guard_drop_odds is compared with tick*4: about 3 in 10 at rank 0, 1 in 10
-; at rank 6. The low nibble of tick then picks the B1, B2 or B3 ration or ammo, four
+; at rank 6. Rank 7 reads the byte behind the table, which comes to the same. The low nibble of tick then picks the B1, B2 or B3 ration or ammo, four
 ; values each. Ammo needs a gun.
 guard_drop:
 	ld a,(phase)
@@ -4565,7 +4565,7 @@ sine_07_b:
 	defw 00080h
 	defw 00042h
 	ret nz
-; BFFAh. HL is D8A4h and it jumps to actor_hurt plus 2.
+; BFFAh. Bank tail: the last two instructions of bank 0A, where B3E5h is hud_slot_clear.
 tail_jump:
 	ld hl,0d8a4h
 	jp actor_hurt+2

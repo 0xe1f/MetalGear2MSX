@@ -1,6 +1,6 @@
 # Area grids
 
-`load_zone_map` (bank 1E at `B8A5h`, one word per zone) fills `D900h`.
+`load_zone_map` fills `zone_map` (`D900h`) from `zone_cells` (bank `1E`, `B8A5h`, one word per zone).
 Each byte of a zone's list is `cell0 * 16 + cell1`, and the list order is `screen_id`.
 `cell0` increases through the up edge and `cell1` through the right edge, so the top of each grid is up and the right is right.
 A cell written after the list's `FFh` is shown as the stored byte, not the running screen count.

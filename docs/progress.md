@@ -4,7 +4,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 
 - Source files are named `banks/bank_<id>[_<id>...]`: two-digit lowercase hex bank ids in CPU order, so `bank_3f` is only bank `3F` and `bank_01_02_03` is banks 1–3.
 - The same stem names the `.blocks` file and the `MODULE`.
-- Bank ids are hex in `workbench.cfg` (`migrated`, `scan_banks`, `bank_org`) and in the tool arguments, and the leftover `INCBIN` banks are `banks/bank_NN.bin` with hex ids (`bank_18.bin` is bank `18h`).
+- Bank ids are hex in `workbench.cfg` (`migrated`, `scan_banks`, `bank_org`) and in the tool arguments. No `INCBIN` bank is left.
 - `banks = 64` is a count.
 - Bank 0 (`banks/bank_00.asm`) is the fixed page at `4000h`: cartridge header, `init`, `h_stke`, and the SCC pagers. Its two `dispatch_a` word tables and the `pager_index` byte maps in front of them are labelled.
 - Banks 1–3 are `banks/bank_01_02_03.asm` at `6000h` / `8000h` / `A000h`.
@@ -76,9 +76,9 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `tile_lmmm3` copies one 8 by 8 tile from page 3 with a transparent `lmmm`.
 - `radar_show` fills the frame interior with `EEh` and draws the frame.
 - `doors_redraw` reloads the 8 slots at `doors` (`D500h`) and steps each one.
-- `room_tile_sets` pages bank `38` and splits the `gfx_id` byte at `0BE63h` into `idx0` and `idx1`.
-- `zone_tiles_restore` clears an 8 by 8 at (0, `E0h`) on page 2 and draws the selected `6E4Dh` records.
-- `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `bosses` (`D800h`), `enemy_shots` (`D460h`), `shots` (`CB80h`)), `explosion` (`DF80h`), and `sprite_copy` (walked from `BF0Ah`).
+- `room_tile_sets` pages bank `38` and splits the `gfx_id` byte of `room_tile_set_pairs` into `idx0` and `idx1`.
+- `zone_tiles_restore` clears an 8 by 8 at (0, `E0h`) on page 2 and draws the selected `record_heads` records.
+- `IX` layouts are in `banks/ix.inc`: `actor` (slots at `CE00h`, `bosses` (`D800h`), `enemy_shots` (`D460h`), `shots` (`CB80h`)), `explosion` (`DF80h`), and `sprite_copy`.
 - Named actor fields are `kind`, `state`, the `pos_y`/`pos_x` words, the `dpos0`/`dpos1` words, `cell0`/`cell1`, `move`, `frame`, `timer`, `wait`, and the `kept_*` / `saved_*` snapshot. The bytes that depend on the kind have a struct each in `ix.inc`: guards and other walkers, `boss` for what every boss uses, and one for each boss.
 - `pin` is the 4-byte slot at `pins` (`D7C0h`).
 - `beam` is the 8-byte infrared slot at `E280h`.
@@ -108,10 +108,10 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `page_gfx20` reads `gfx20_map` and pages triplet `20`, triplet `23`, or pair `26`, `28`, `2A`, or `2C`.
 - `tile_slots_load` draws the eight lists at `6000h` for `pager_index`.
 - `C` = 0 draws all eight, and any other value draws the last two.
-- `tile_records_load` draws the `6E4Dh` list.
+- `tile_records_load` draws the zone's list in `record_heads`.
 - `tile_records_load_3` draws the records whose last byte is 3.
 - `fill_with` fills `BC+1` bytes at `HL` with `A`.
-- `blast_tiles_load` pages `gfx20` and draws the cell list at `AE19h`.
+- `blast_tiles_load` pages `gfx20` and draws `tile_list_prison_b3_slot_2`, the tiles of Metal Gear for scene 5.
 - `room_sprites_pick` picks an unpack stream from `gfx_id`.
 - The rooms in `child_rooms` load `sprites_children`.
 - `grid_draw` copies one grid cell.
@@ -119,7 +119,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - The `grid_*` entries store that style and draw.
 - `vram_read` copies VRAM to RAM. `vram_rev` copies VRAM to VRAM with each byte's bits reversed.
 - `sprites_flip` reverses the two halves of a `20h`-byte row.
-- `heli_sprites_load` unpacks `670Eh` to `FA00h` and `6A29h` to `FF80h`.
+- `heli_sprites_load` unpacks `sprites_heli` to `FA00h` and `sprites_heli_shot` to `FF80h`.
 - `play_area_clear_a` is an HMMV of `C0h` by `C0h`, color 0.
 - `new_screen_edge` stores 0 in `came_by_door` (`D440h`) and rebuilds the screen.
 - `new_screen_door` stores 1.
@@ -131,33 +131,33 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `screen_counts` is one screen count per pager.
 - `radar_picture_make` packs the 24 by 24 map into `E900h`, one bit per cell.
 - `radar_pictures_room` copies `29h` bytes of that pack for each screen of the current `gfx_id`.
-- `actors_draw_far` pages bank `04` at `8000h`, bank `0C` at `6000h`, and bank `38` at `A000h`, then calls `07DDCh`.
+- `actors_draw_far` pages bank `04` at `8000h`, bank `0C` at `6000h`, and bank `38` at `A000h`, then calls `actors_draw`.
 - `mines_show` shows the mines while the mine detector is worn, except on prison B3, in room `29h` and in the forest while lost.
 - `set_colors` walks a palette list and sets each entry from its two color bytes.
 - `rect` draws a rectangle from X, Y, width, height, color, and page.
 - `swap_bytes` exchanges `BC` bytes between `HL` and `DE`.
 - `lookup_word_de` returns the word at `DE + 2*A` in `DE`.
 - `flip_sat` switches the sprite tables between `F400h`/`F600h` and `F000h`/`F200h` and sets R#5.
-- `follower_b_clear_far` pages bank `09` and calls `0A588h`.
+- `follower_b_clear_far` pages bank `09` and calls `follower_b_clear`.
 - `snake_body_box_far` and `ply_box_far` are the two `pin.coord_l` bit 0 paths.
-- `call_roadblock_hit` pages bank `0A` and calls `0BED4h` and `0BC59h`.
+- `call_roadblock_hit` pages bank `0A` and calls `roadblock_hit` and `laser_fence_tick`.
 - `call_roadblock_hit_09` makes those same calls and returns through bank `09`.
-- `text_box_top_09` calls `0B603h` with banks 1–3 mapped and returns through bank `09`.
+- `text_box_top_09` calls `text_box_top` with banks 1–3 mapped and returns through bank `09`.
 - `grid_copy_09` calls `grid_copy` and takes that same return.
-- `call_roadblock_load_0a` pages bank `0A` and calls `0BCE4h`, then returns through bank `0F`.
-- `camo_mat_lift_07` pages bank `0B` and calls `0AEE4h`, then returns through bank `07`.
+- `call_roadblock_load_0a` pages bank `0A` and calls `roadblock_load_0a`, then returns through bank `0F`.
+- `camo_mat_lift_07` pages bank `0B` and calls `camo_mat_lift`, then returns through bank `07`.
 - `weapon_put_back_07` calls `weapon_put_back` with banks 1–3 mapped and returns through bank `07`.
-- `doors_scan_active_09` pages bank `0F` and calls `0A316h`, then returns through bank `09`.
-- `unpack_08_09` calls `06FD5h` with banks 1–3 mapped and returns through bank `09`.
+- `doors_scan_active_09` pages bank `0F` and calls `doors_scan_active`, then returns through bank `09`.
+- `unpack_08_09` calls `unpack_08` with banks 1–3 mapped and returns through bank `09`.
 - `radar_tick_09` calls `radar_sweep_far` and `radar_pass_far`, then takes that same return.
 - `upload_sprites_0a` calls `upload_sprites` and returns through bank `0A`.
 - `pins_pager` clears the pins at `pins` (`D7C0h`) and fills them from the pager's list.
 - `draw_pins` saves each pin's `20h` by `10h` rectangle, then draws the pin.
-- `call_weapon_menu_open` pages bank `0A` and calls `0AED6h`, then returns through banks 1–3.
+- `call_weapon_menu_open` pages bank `0A` and calls `weapon_menu_open`, then returns through banks 1–3.
 - `load_step` stores one word from `step_words` at `step_add_y` (`CB06h`) or `step_add_x` (`CB08h`).
-- `drift_off_screen` dispatches `CA8Fh - 1` to the four edge handlers.
+- `drift_off_screen` dispatches `water_current - 1` to the four edge handlers.
 - `nudge_by_dir` steps `D` or `E` until a cell is free, and `snap_dir` aligns `pos_y` or `pos_x` to 8 pixels.
-- `step_done` counts `gait_wait` (`CB15h`) down and reloads it from the table at `9888h`.
+- `step_done` counts `gait_wait` (`CB15h`) down and reloads it from `step_by_gait`.
 - `scan_spans` walks span records and sets `player_state` to `act_span` on a hit.
 - `apply_tile` classifies the tile at `pos_y`/`pos_x` and either slides or loads a handler.
 - `sink_step` walks a 4-byte list and sets `player_state` to `13h` when `sink_hit` (`E25Eh`) bit 0 is set.
@@ -212,12 +212,12 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `cell_recs_draw` expands records to `E500h` and blits them.
 - `prologue_load` copies the glyph rows.
 - `picture_rows_put` copies `B` rows of `C` bytes and adds `80h` to the destination.
-- `figure_store_load` unpacks `9638h` and copies a column on page 3.
+- `figure_store_load` unpacks `sprites_figure_store` and copies a column on page 3.
 - `boss_burst_load` and `heli_debris_load` unpack streams to `FE00h` and `FA00h`.
 - `unpack_08` pages bank `08` and unpacks the stream at `DE` into `HL`.
-- `intro_colors_set` sets the colors at `A1D8h`.
+- `intro_colors_set` sets the colors at `colors_intro`.
 - `oxygen_frame_draw` and `gas_frame_draw` draw the color-7 rectangle when `CAE2h` is set.
-- `codec_send_mark_on` draws the 1 by 3 grid at `A815h` onto (`60h`, `40h`).
+- `codec_send_mark_on` draws the 1 by 3 grid `codec_send_on_cells` onto (`60h`, `40h`).
 - `glyph_rows` clears page 3 and draws the glyph rows.
 - `scan_ram` returns a slot whose page 2 at `8000h` is RAM. `mode_dispatch` increments `tick` and dispatches on the byte at `CA00h`.
 - Handlers 0 through 4 blank the screen, draw page 1, and advance that byte.
@@ -243,19 +243,19 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `probe_group` tests three cells around `pos_y` and `pos_x`.
 - `load_zone_map` fills the screen-byte table.
 - `edge_set` changes `cell0` from `edge_id`.
-- `spread` scales two bytes from `BF7Dh`.
-- `pin_icon_place` returns a word from `A6AFh`.
+- `spread` scales two bytes from `sine_quarter`.
+- `pin_icon_place` returns a word from `icon_places`.
 - `truck_doors_test` walks the eight records at `truck_doors` (`CBE0h`).
 - `slot_records_walk` walks the record list at `8000h`.
 - `text_step` selects one of five handlers from the byte after `text_open` (`E220h`).
 - `upload_sat` sends the sprite tables to VRAM, the stubs from `snd_silence` through `bgm_unused_6e` load `A` and jump to `C340h`, and `actors_step` walks the 18h actors at `CE00h`.
 - `actor_colors` unpacks the kind's pattern list into `DAA0h`, and `attack_run` is the second handler after `guard_attack`.
 - `step_back` negates one dpos word from the move bit, and `enemy_shot_color` fills 10h bytes of a pattern at `DAA0h`.
-- `guard_shot_ahead` compares the `aim_ang` sector with the value from `B842h`, and `column_sprites_hide` fills 20h bytes at `DC60h` with `E0h`.
+- `guard_shot_ahead` compares the `aim_ang` sector with the one `look_sector` returns, and `column_sprites_hide` fills 20h bytes at `DC60h` with `E0h`.
 - `black_color_talk_2` calls `black_color_talk_step` with `C` of 0, and a carry enters `alert_theme_arm` at the kind lookup.
 - `night_sight_steps` jumps to the word for the actor's cell.
 - `night_sight_roam` calls `night_sight_steps`, and `pettrovich_floor_draw` runs when the pager is `13h` and the screen is `5`.
-- `pettrovich_body_draw` passes a position minus `10h` to `741Eh`, and `petro_over` is the last state of the screen-5 table at the end of bank 5.
+- `pettrovich_body_draw` passes a position minus `10h` to `tiles_blit`, and `petro_over` is the last state of the screen-5 table at the end of bank 5.
 - Bank 6 is at `A000h`.
 - `heli_stinger_hit` matches the `bosses` (`D800h`) slot, and `flag_ret` is the last named handler of the flag dispatch.
 - `screen_init` sets screen 5, and `guard_reel_tick` is the last routine in the bank.
@@ -266,16 +266,16 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - `mannequins_draw` puts up the mannequins of 4F screen `06h`, and `walker_step_frame` is the last routine before the records at `7FD4h`.
 - `landing_run` dispatches `landing_step` (`CB48h`) in bank `0B`, and `use_grenade` marks slot kind 3.
 - `throw_start` stores a `shots` (`CB80h`) kind when `explosions` (`DF80h`) is clear, and `brooch_tick` counts `CA8Ah` down while `busy` is clear.
-- `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `08F0Eh`, and `snake_sits` stores 4 at `op_id`.
+- `hud_equip_blank_0b` loads `HL` with the panel position (`D8h`, `A4h`) and jumps to `hud_slot_blank_0b`, and `snake_sits` stores 4 at `op_id`.
 - `natasha_sits_keep` copies the 10h square at (68h, 37h), and `holly_scene_leaves` stores 3 at `follower_c`'s `dir`.
-- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `codec_find_answer` clears `CA9Ch` and jumps to `63C0h` when the `codec_slots` (`D7A0h`) scan hits.
+- `holly_scene_gone` clears `follower_c`'s `shown` while its `pos_x` is below `0Ah`, and `codec_find_answer` clears `codec_hit` and jumps to `codec_slot_answer` when the `codec_slots` (`D7A0h`) scan hits.
 - `codec_slot_find` searches `codec_slots` (`D7A0h`) for `freq_frac` (`D790h`), and `lift_signs` draws the floor signs over the two elevators of the Zanzibar Building.
 - `lift_sign_draw` copies the 1 by 4 grid, and `ground_explosion` walks the eight explosions at `explosions` (`DF80h`).
 - `ending_tick` is mode 7, the ending. Its 31 steps are in `docs/game-notes.md` under "The ending".
 - The fade engine at `9371h`–`9506h` keeps a 31h-byte palette at `E900h` (16 records of index, `R<<4|B`, `G`, then `FFh`).
-- `CADAh` is the mode (1 `fade_out_begin`/`fade_out_step` to black, 2 `fade_in_begin`/`fade_in_step` up to the palette at `DE`, 3 `fade_white_begin`/`fade_white_step` to 7,7,7), `CADBh` is the delay counter, and the `fade_*_done` routines clear `CADAh`.
+- `fade_mode` (`CADAh`) is the mode (1 `fade_out_begin`/`fade_out_step` to black, 2 `fade_in_begin`/`fade_in_step` up to the palette at `DE`, 3 `fade_white_begin`/`fade_white_step` to 7,7,7), `fade_wait` (`CADBh`) is the delay counter, and the `fade_*_done` routines clear `fade_mode`.
 - `ending_pal_heli` runs on into bank `0E` at `A000h`.
-- Banks `10h`–`17h`, `37h`, and `3Bh` are labelled: `wave_38_tail` to `wave_59`, `venv_*`, `pitch_env_*`, `song_table`, the 170 `song_NN` headers, and the streams after them (220 in `11h`/`12h`, 120 in `13h`, 112 in `14h`, 182 in `15h`, 65 in `16h`, 55 in `17h`, 71 in `37h`, 93 in `3Bh`), named `song_NN_<channel>`, `song_NN_phrase_N`, and `song_NN_loop_N` for the first song that uses them.
+- Banks `10h`–`17h`, `37h`, and `3Bh` are labelled: `wave_38_tail` to `wave_59`, `venv_*`, `pitch_env_*`, `song_table`, the 170 `song_NN` headers, and the streams after them, named `song_NN_<channel>`, `song_NN_phrase_N`, and `song_NN_loop_N` for the first song that uses them.
 - Banks `18h`–`1Ah` are `banks/bank_18_19_1a.asm` at `6000h` / `8000h` / `A000h` (`MODULE bank_18_19_1a`): `screen_lists`, `tile_set_lists`, `tile_set_pool`, the 66-tile `tileset_zanzibar_common`, `gfx_streams` with its `ids_gfx_NN` unpack streams, a `screens_pager_NN` record list per pager_index, and a `tileset_<zone>_N` label at every tile-set base.
 - Pagers whose `gfx18_map` byte is not 0 have their lists and tile sets in the paged banks, so those are separate modules: `banks/bank_1b_1c.asm` and `bank_1d_1e.asm` at `8000h` / `A000h`, and `banks/bank_1f.asm` at `A000h`.
 - Every list and tile-set length comes out an exact multiple of 37 or 16 bytes between pointers.
@@ -284,7 +284,7 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - What no traced table reaches is `unrefd_XXXX`.
 - Banks `23h`–`25h` are `banks/bank_23_24_25.asm` at `6000h` / `8000h` / `A000h`: `zone_sprite_lists`, `sprite_entries`, `sprite_streams`, `sprites_XXXX` VRAM streams named after who they show, with their `sprite_copy` lists, and the bank `25` lists and header streams.
 - Every byte is reached from a table.
-- Banks `2Eh` and `2Fh` are `banks/bank_2e_2f.asm` at `8000h` / `A000h`: tile lists, color sets, `*_cells` grids, `meter_top_N` and `meter_bottom_N` with their `meter_grids_*` tables, `glyphs_text`, `glyphs_katakana`, `glyphs_punctuation`, `digit_glyph_words`, header streams, and `unrefd_XXXX` for the three unreached blocks.
+- Banks `2Eh` and `2Fh` are `banks/bank_2e_2f.asm` at `8000h` / `A000h`: tile lists, color sets, `*_cells` grids, `meter_top_N` and `meter_bottom_N` with their `meter_grids_*` tables, `glyphs_text`, `glyphs_katakana`, `glyphs_punctuation`, `digit_glyph_words`, header streams, `title_cells`, and the two blocks nothing reaches, `unrefd_94c5` and `tail_bf2e`.
 
 - Next: `player_state` 2 is `act_crouch`, 3 is `act_punch`, `1Bh` is `act_death`, and `1Ch` is `act_death_wait` (`banks/state.inc`).
 - `death_begin` hides the sprite and `death_wait` holds out `death_wait_left` (`CB63h`), then clears `CA40h` so mode 5 advances to the CONTINUE / SAVE / END menu.
@@ -298,14 +298,11 @@ Retail Japanese dump verified (No-Intro SHA-1). Scaffold assembles and `make ver
 - The handgun, the submachine gun, and the remote missile restore `act_armed`.
 - The stinger restores `act_stinger`.
 - No code bank has an `lXXXXh` or `sub_XXXXh` label left.
-- Local labels are rule-named (`<routine>_loop/_skip/_ret/_carry/_clear/_tab`), so they say how control flows and are not guesses about purpose; a better name per routine is still welcome.
 - Fake code was converted to data in banks `06`, `0B`, `0E`, `07`, and `3F` (`A000h`–`B7FFh` of bank `3F` is the picture data `prologue_load` reads through pair `3E`: raw 4bpp rows `prologue_belt_rows_tail` to `A2FFh`, then the packed stream `prologue_knife_packed`).
-- Bank `08` keeps its guessed actor-state names.
-- Open: descriptive names for the rule-named locals; every song id still needs a name from its callers.
-- No INCBIN bank is left, and the text grammars of pairs `30h`/`31h` and `32h`/`33h` are decoded.
+- The text grammars of pairs `30h`/`31h` and `32h`/`33h` are decoded.
 - Digits, kana, and punctuation are written with `text "..."` (`banks/font.inc`).
 - The 128 kanji at `glyphs_kanji` are in that macro too.
-- Bank `10` (sound driver) has no register-shaped names left (`slide_*`, `drum_sel_*`, `venv_*`, `morph_*`, `fade_test_*`); `tools/psgplay.py` plays every song id from the ROM (`music/`, `sfx/`); every song id still needs a name from its callers.
+- Bank `10` (sound driver) has no register-shaped names left (`slide_*`, `drum_sel_*`, `venv_*`, `morph_*`, `fade_test_*`); `tools/psgplay.py` plays every song id from the ROM (`snd/music/`, `snd/sfx/`), and every id is named after its callers (game-notes "Sound ids checked").
 - Banner addresses match the listing in every bank (95 stale ones in `bank_01_02_03.asm` and `bank_06.asm` were corrected from it).
 - `beam` at `E280h` is the infrared-beam slot.
 - Every song stream bank is now labelled; the song ids are reached through `song_banks`, not a static pager.
@@ -318,7 +315,7 @@ Zanzibar 4F screen `01h` paints three columns of guard metatiles. Screen `06h`, 
 
 Codec calls: `codec_slot_find` matches the dialled `freq_frac` against `codec_slots`, and `codec_slot_answer` walks the slot's list in `codec_answers`. 140.15 (Holly) and 140.85 (Campbell) answered from roll tables. Transmitting on 140.07 (slot 9) reads past the eight-word table and never answers. The cigarette radio on 140.07 is `music_radio`, which refuses in the anthem room (`gfx_id` `02h`), during a live boss probe, and on `in_duct`. `boss_probe` is that boss probe; Night Sight's entry tests tower floor 30 and never fires (game-notes "Boss probe", `docs/UNUSED.md`).
 
-Kinds named from the notes: `kind_hamster` (`12h`, room `39h`, lured by the cheese in `equip_ration3`, Norden's `text_norden_hamster`), `kind_trash_bag` (`18h`, `objects.png` 1800), and `kind_unused_0d`–`0f` (dispatch word 0, never made; `docs/UNUSED.md`). The account is in `docs/game-notes.md` under "Codec calls".
+Kinds named from the notes: `kind_hamster` (`12h`, room `39h`, lured by the cheese in `equip_ration3`, Norden's `text_norden_hamster`), `kind_trash_bag` (`18h`, `objects.png` 1800), and `kind_unused_0d`–`0f` (dispatch word 0, never made; `docs/UNUSED.md`). The account is in `docs/game-notes.md` under "Hamsters and the trash bag".
 
 `kind_guard_4f16`, `kind_guard_4f02`, and `kind_guard_4f08` are one soldier each on Zanzibar 4F screens `16h`, `02h`, and `08h`. They use `guard_run` and the guard picture. The account is in `docs/game-notes.md` under "Three guards on Zanzibar 4F".
 
@@ -332,10 +329,10 @@ Zanzibar 1F room `02h` (`gfx_id` `02h`, screen `00h`) plays the anthem. `arm_ant
 
 The collapsing floors are `collapse_list` in bank `0A` (`A61Bh`). Two slots at `collapse_slots` (`E070h`) and `E078h`. Stepping into the 32 by 32 plays `sfx_collapse` (song `45h`) and opens the picture at page 3 `(E0h, A0h)` over seven frames. The inner 24 by 24 then stores `act_hole`, and on the ordinary floor that is `act_death_wait`. Zanzibar 4F screen `05` is `dark_4f_05`: the playfield is wiped unless the night vision is equipped, and that is also when its two holes are drawn. The bottom-right one is `(91h, 90h)`. The account is in `docs/game-notes.md`.
 
-Revisit: many names describe what a routine does, not what it is for in the game (`green_guard_go` and similar names built from an operand). Every code bank has been gone through once for this. Treat them as provisional. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. Examples to confirm first: the bank `0A` names `blast_*`, `weapon_menu_*` / `equip_menu_*` are inferred from the code only. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. The owl egg's six icon frames at `CA90h` are still open. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
+Revisit: many names describe what a routine does, not what it is for in the game (`green_guard_go` and similar names built from an operand). Every code bank has been gone through for this. When a caller, a table, a RAM byte or a trace shows the role, rename the routine and add a why-comment in the same edit. When a rename is a guess, keep the old name in the banner (`was save_c`) so it can still be searched. `equip_snake_egg` (`0Eh`) and `equip_owl_egg` (`0Fh`) share the caption タマゴ. Zone ids are named in `banks/zone.inc`. A room is `gfx_id` `01h`–`39h`, on one zone.
 
 The radar in bank `0C` is named. `radar_pass` plots the dots after the actors move, and `sweep_step` erases them first. `sweep_copy` walks the 2-pixel column. `plot_snake`, `plot_near`, `plot_bosses`, `plot_one`, and `plot_fixed` are the dots. `radar_rooms` blits the nine screens, `fill_radar` is the `EEh` interior, and `blit_room` expands one 18 by 18 picture onto `radar_origin`. `radar_picture_make` builds that picture. `draw_mines`, `clear_mines`, `stage_mines`, and `erase_mine` are the mine dots. `blink_corners` paints the alert brackets. `pset` is the pixel command. Work RAM: `sweep_dir`, `sweep_col`, `radar_y`, `radar_x`, `dot_clear`, `pack_bits`, `blink_phase`, `blink_wait`, `dot_wait`, `radar_base`. The account is in `docs/game-notes.md`.
 
-`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric: about 14 direct operands and 182 pointer loads. The `C3xxh` to `C7xxh`, `CAxxh`, `CBxxh`, `CDxxh` to `D3xxh`, `D4xxh`, `D5xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DCxxh` to `DExxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The numbers left on `C0`, `C2` and `C8xxh` are all VRAM positions, and `C9xxh` has none. The bytes of an actor that depend on its kind have structs of their own in `banks/ix.inc` (`guard`, `hunter`, `pigeon`, `camera`, `boss` and others). Part of every count is VRAM positions that only look like RAM addresses.
+`tools/refs.py` lists operands that are still numbers: a call or jump to a raw address, a `$+n` jump, or a direct RAM operand whose address `banks/ram.inc` names. It finds none now. RAM addresses that `ram.inc` does not name yet stay numeric. The `C3xxh` to `C7xxh`, `CAxxh`, `CBxxh`, `CDxxh` to `D3xxh`, `D4xxh`, `D5xxh`, `D6xxh`, `D7xxh`, `D8xxh`, `DCxxh` to `DExxh`, `DFxxh`, `E0xxh`, `E1xxh` and `E2xxh` pages are done: what is left there is listed in `docs/UNUSED.md`. The numbers left on `C0`, `C2` and `C8xxh` are all VRAM positions, and `C9xxh` has none. The bytes of an actor that depend on its kind have structs of their own in `banks/ix.inc` (`guard`, `hunter`, `pigeon`, `camera`, `boss` and others). Part of every count is VRAM positions that only look like RAM addresses.
 
 The 168 story flags are named in `banks/story.inc`, and every record, setter, and test uses the names. The account is in `docs/game-notes.md` under "Story flags".

@@ -2519,7 +2519,7 @@ sonar_match:
 	ld hl,sonar_on
 	inc (hl)
 	ret
-; B4FAh. One sonar. Zone, screen, Y, X. FFh ends the list.
+; B4FEh. One sonar. Zone, screen, Y, X. FFh ends the list.
 sonar_rooms:
 	defb zone_zanzibar_3f, 003h, 068h, 050h	; screen 03. Y 68h, X 50h.
 	defb zone_zanzibar_3f, 004h, 078h, 070h	; screen 04. Y 78h, X 70h.
@@ -2603,7 +2603,7 @@ sonar_tick:
 sonar_resave:
 	ld (hl),000h
 	jr sonar_backup
-; B58Ah. At 0 the square is wiped at radius 30h, the ping is disarmed,
+; B589h. At 0 the square is wiped at radius 30h, the ping is disarmed,
 ; and alert_by_sensor_0e plays song 8Eh and enters alert_tail. That tail stores
 ; phase_alert except on its lock list. Tower rear screen 09 is not on
 ; the list.
@@ -2714,7 +2714,7 @@ sonar_corner:
 	sub b
 	ld h,a
 	ret
-; B63Ah. Phase is up. Wipe a 30h square and disarm.
+; B63Bh. Phase is up. Wipe a 30h square and disarm.
 sonar_clear:
 	ld a,030h
 	ld (sonar_radius),a
@@ -2757,7 +2757,7 @@ sonar_catch_x:
 sonar_catch_y:
 	cp c
 	ret nc
-; B67Ch. The catch. sonar_delay is 4 frames.
+; B67Eh. The catch. sonar_delay is 4 frames.
 sonar_mark:
 	ld hl,sonar_hit
 	ld (hl),001h

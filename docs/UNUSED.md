@@ -18,7 +18,7 @@ word. `COP` sits between `BLACK` and `ランニング`. `へいし` sits after
 `こども`. Scripts select each of those neighbors.
 
 No text in pair 30/31 or 32/33 contains `D6h` or `DDh`, so the dictionary
-path never runs for them. `portrait_ids` (`B9A3h`) omits both bytes as well.
+path never runs for them. `portrait_ids` (`B9CEh`) omits both bytes as well.
 Several speakers that do have lines are omitted there too
 (`speaker_black_color`, `speaker_running_man`, `speaker_red_blaster`,
 `speaker_ultrabox`, `speaker_predator`, `speaker_child`), so a missing
@@ -84,7 +84,7 @@ difference either.
 
 `kind_unused_0d`, `kind_unused_0e` and `kind_unused_0f` (`banks/kind.inc`)
 are three ids in the middle of the CE00 kind range. `actor_run_go` (bank 04,
-`810Eh`) would dispatch them through `kind_handlers` (`815Bh`). Their three words are `0000h`, so a dispatch would jump to the
+`8137h`) would dispatch them through `kind_handlers` (`815Bh`). Their three words are `0000h`, so a dispatch would jump to the
 reset vector. Their neighbours have real handlers: `0Ch` is `A1D6h` in
 bank 08, and `10h` is `AA3Bh`.
 
@@ -96,9 +96,9 @@ These were checked, and none of them makes one:
   `kind_naval_mine`), or a slot that is not CE00.
 
 The alert retag in `alert_new_screen` writes 1 or 2. Nothing else in the ROM
-names the three ids. They are holes in the kind numbering. No routine,
-picture list, or colour list survives for them, so the ROM does not show
-what they were.
+names the three ids. They are holes in the kind numbering. The tables of the
+pictures (`actor_pictures`) and the colors (`kind_colors`) have `0000h` for
+them too, so the ROM does not show what they were.
 
 ## Pin kinds nothing places
 
@@ -438,6 +438,13 @@ from bank 3A.
 `zone_tiles_restore` (bank 00) compares `pager_index` with 4 and jumps to the next
 instruction if it is another zone. Both ways lead to the same place.
 
+## Odds one rank short
+
+`guard_drop_odds` (bank `07`, `B447h`) says how likely a killed guard leaves something, by `rank`. It has
+seven entries, and `rank` goes to 7, once all seven bosses that raise it are beaten. The eighth byte is the
+`push hl` after the table, `E5h`. The entry for rank 6 is `E8h`, and because only every fourth value is
+compared, both come to the same 6 in 64. Harmless. This is read from the code.
+
 ## A repeat count that never counts
 
 The bends and vibratos of the music (`pitch_env_step`, bank 10h) are lists that end with `FBh` and
@@ -463,13 +470,14 @@ variants of a routine the game does use.
   `alert_panel_other_07`, `alert_panel_other_07b`, `area_song_enter_09`,
   `redraw_map_09`, `draw_mine_04`, `erase_mine_04` and `radar_blank_07`.
 - Banks 01–03: the sound stubs `bgm_empty_8f`, `bgm_unused_6b`, `bgm_unused_6e`, `bgm_empty_75`,
-  `snd_fade_f8`, `snd_fade_sfx`, `sfx_empty_5f`, and `bgm_empty_95`, plus `flip_follower_a`,
-  `flip_follower_b`, `try_nudge_alt`, `nudge_y_4`, `map_fill_70`, `actor_neighbor`, and
-  `clear_this_page`.
-- Banks 01–03 also hold about 50 far-call wrappers (`<routine>_<bank>`) for
-  a caller's bank that never calls them.
-- Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`. Bank 07: `elev_floor_unused`. Bank 0B:
-  `tap_code_unused`. Bank 0C: `disk_find_saves`, `restore_actor`, `snake_colors_throw_unused`, `snake_sprite_five`,
+  `sfx_empty_58`, `snd_fade_f8`, `snd_fade_sfx`, `sfx_empty_5f`, and `bgm_empty_95`, plus `flip_follower_a`,
+  `flip_follower_b`, `try_nudge_alt`, `nudge_y_4`, `map_fill_70`, `actor_neighbor`,
+  `noise_call_unused`, `box_pos`, and `clear_this_page`.
+- Banks 01–03 also hold 41 far-call wrappers (`<routine>_<bank>`,
+  `<routine>_far`, `call_<routine>`) that nothing calls.
+- Bank 04/05: `edge_cmp`, `paint_box`, `shot_6_unused`, `area_song_play`, and the wrappers
+  `boss_sprites_0e`, `actors_alert_far`, `notice_show_08` and `box_close_04`. Bank 07:
+  `elev_floor_unused`, `collapse_ret`. Bank 0A: `collapse_stamp_x`. Bank 0B: `tap_code_unused`. Bank 0C: `disk_find_saves`, `restore_actor`, `snake_colors_throw_unused`, `snake_sprite_five`,
   `snake_sprites_off`. Bank 0F: `heli_copy_pic`.
 
 This comes from the assembled names and the traced dispatch tables. A computed

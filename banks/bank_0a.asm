@@ -1053,8 +1053,8 @@ collapse_list:
 	defb zone_zanzibar_b1,007h,021h       ; (21h, 10h)
 	defb zone_zanzibar_b1,008h,066h       ; (61h, 60h)
 	defb zone_zanzibar_b1,008h,068h       ; (61h, 80h)
-	defb zone_zanzibar_b3,001h,017h       ; (01h, 70h)
-	defb zone_zanzibar_b3,003h,019h       ; (01h, 90h)
+	defb zone_zanzibar_b3,001h,017h       ; (11h, 70h)
+	defb zone_zanzibar_b3,003h,019h       ; (11h, 90h)
 	defb zone_zanzibar_b3,004h,095h       ; (91h, 50h)
 	defb zone_zanzibar_b3,006h,098h       ; (91h, 80h)
 	defb zone_tower_floor_30,004h,057h    ; (51h, 70h)
@@ -4280,10 +4280,8 @@ laser_fence_line:
 	ret
 ; BCA2h. Clears the 16 slots at roadblock_slots. Zanzibar B1, tower
 ; floor 20, tower floor 30, the prison escape, or the tower stairs
-; selects list 0 to 4. Floor 30 with boss_progress+5 of FFh loads none. boss_progress+5
-; is byte 5 of the boss_progress block pack_8 saves, and no store of it is
-; in the disassembly. door_load_floor_30 unlocks a door on that same
-; value. Each record is 0Ah bytes, copied until FFh. The two bytes
+; selects list 0 to 4. Floor 30 with boss_progress+5 of FFh loads none:
+; Red Blaster is beaten. door_load_floor_30 tests the same byte. Each record is 0Ah bytes, copied until FFh. The two bytes
 ; between records stay 0.
 roadblock_load:
 	ld hl,roadblock_slots

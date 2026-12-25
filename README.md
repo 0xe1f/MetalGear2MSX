@@ -27,7 +27,7 @@ banks/              one file per paging window
   font.inc          dialogue tiles and the box controls (newline, wait_key, …)
   bios.inc          MSX BIOS entry points
   ram.inc           named work RAM
-  ix.inc            IX layouts (actor, mark, f800rec)
+  ix.inc            IX layouts (actor, guard, boss, explosion, …)
   msx.sym           symbols regen reads
 tools/              game-specific helpers
   psgplay.py        plays the ROM's BGM and SFX

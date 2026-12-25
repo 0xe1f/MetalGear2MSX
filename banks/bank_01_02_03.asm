@@ -15443,7 +15443,7 @@ item_count_cap_test:
 	inc hl
 	ld (hl),d
 	ret
-; BDC8h. Add 50h BCD to the handgun and 60h BCD to the submachine gun.
+; BDF5h. Add 50h BCD to the handgun and 60h BCD to the submachine gun.
 ; item_count_add caps each at the rank word of its list. Rank 0 caps the
 ; handgun at 60h and the submachine gun at 100h. The screen 0Ah pin
 ; took the handgun from 28h to that cap, and stored 60h in the

@@ -1724,7 +1724,7 @@ spawns_prison_b3:
 	defb kind_guard_still,050h,040h,077h,000h
 	defb kind_guard_still,050h,0a0h,077h,000h
 	defb 0ffh
-; B326h. 19 records of a gfx_id and its spawn list, FFh ends the table. map_spawns_load matches gfx_id (room_spawns_find) and arms the list at D300h,
+; B326h. 19 records of a gfx_id and its spawn list, FFh ends the table. load_room_spawns matches gfx_id (room_spawns_find) and arms the list at D300h,
 ; or at CE00h for room 39h (the hamsters) while story_hamsters_left is set. Was id_table_b326.
 room_spawn_lists:
 	defb 002h				; gfx_id 02h
