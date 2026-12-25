@@ -12002,7 +12002,7 @@ slide_start:
 	inc hl
 	ld (hl),001h
 	ld hl,bank_18_19_1a.screen_slide
-	ld de,08eb4h
+	ld de,bank_18_19_1a.tileset_zanzibar_exterior_1
 	call slide_screen_draw
 	call reset_expose
 	ld hl,pos_y_frac

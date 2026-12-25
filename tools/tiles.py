@@ -148,6 +148,8 @@ def tile_uses(rom, pager):
         ids = [rom.rd(mapping, rec + 1 + i) for i in range(36)]
         which = e740[sid] if sid < len(e740) else 0
         use(ptr, rom.b38(idx_base + sid), palette_for(rom, pager, which), ids)
+    if pager == maps.REAR:
+        use(maps.TILESET_FOREST, 0x01, palette_for(rom, pager, 0), maps.forest_lost_ids(rom))
     for gid in sorted(room_ids(rom, pager)):
         raw = unpack_stream(rom, pager, rom.word(0x18, 0x6000, GFX_STREAMS + 2 * gid))
         ptr = tileset_ptr(rom, pager, gid)

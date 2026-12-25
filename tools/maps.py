@@ -32,6 +32,10 @@ list in room_palettes instead. Its tile indexes are the nibbles of room_tile_set
 room_tile_sets_go replaces those when the screen's cell0 is 2: gfx 0Fh becomes
 00h/01h and gfx 39h becomes 04h/05h.
 
+Two screens are on no zone's list. The one of the forest while Snake is lost
+(screen_forest_lost) is under the map of the Zanzibar rear. The slide
+(screen_slide) is gfx/maps/slide.png. Their header is the CPU address of the ids.
+
 Usage (from repo root, after make):
   python3 tools/maps.py              # gfx/maps/zone_00_zanzibar_exterior.png and the rest
   python3 tools/maps.py 0            # one pager
@@ -445,6 +449,11 @@ SCENE_TAB = 0xB4B5
 ROOM_GRIDS = 0xBA18
 GFX_IDX = 0xBE63
 GFX_COLORS = 0xB8A0
+# Screens that no zone's list has: the forest while Snake is lost, and the slide.
+REAR = 0x07
+FOREST_LOST, TILESET_FOREST = 0x7AF8, 0x9EE4
+SLIDE, TILESET_SLIDE, COLORS_SLIDE = 0x8050, 0x8EB4, 0xB97D
+SLIDE_TILES, SLIDE_SETS = 0x70F9, 0x6112
 
 
 def read_gfx(rom, pager, addr):
@@ -632,6 +641,33 @@ def place_rooms(rom, pager, page, ca75, positions, images, labels):
     return len(ids)
 
 
+def forest_lost_ids(rom):
+    return [rom.cpu(0x18, 0x6000, FOREST_LOST + i) for i in range(36)]
+
+
+def forest_lost(rom, page, ca75):
+    """screen_forest_lost, with the indexes and palette of the forest around it."""
+    cells = expand_ids(rom, REAR, forest_lost_ids(rom), TILESET_FOREST)
+    return render_room(page, cells, 0, 1, ca75, palette_for(rom, REAR, 0))
+
+
+def slide_sheet(rom, pager=1):
+    """screen_slide, as slide_start draws it over the tiles of the zone Snake falls from."""
+    page = build_page2(rom, pager)
+    mapping = {0x6000: 0x20, 0x8000: 0x21, 0xA000: 0x22}
+    draw_list(rom, mapping, page, SLIDE_TILES, SLIDE_SETS, 0x00)
+    ids = [rom.cpu(0x19, 0x8000, SLIDE + i) for i in range(36)]
+    cells = expand_ids(rom, 0, ids, TILESET_SLIDE)
+    pal = palette_for(rom, pager, 0)
+    apply_colors(pal, rom, COLORS_SLIDE)
+    key = f"{SLIDE:04X}"
+    rooms = {key: render_room(page, cells, 0, 1, rom.b38(0xA713 + pager), pal)}
+    width, height, rgb = contact(rooms, {key: (0, 0)}, {key: key})
+    path = os.path.join(GFX_DIR, "slide.png")
+    write_rgb(path, width, height, rgb)
+    print(f"{os.path.relpath(path, ROOT)}  {width}x{height}  1 screen")
+
+
 def render_room(page, cells, idx0, idx1, ca75, pal):
     rgb = bytearray(192 * 192 * 3)
     for cy in range(24):
@@ -745,6 +781,11 @@ def pager_sheet(rom, pager, atlas):
     labels = {sid: f"{sid:02X}" for sid in rooms}
     floor_n = len(rooms)
     nrooms = place_rooms(rom, pager, page, ca75, positions, rooms, labels)
+    if pager == REAR:
+        key = f"{FOREST_LOST:04X}"
+        rooms[key] = forest_lost(rom, page, ca75)
+        positions[key] = (0, max(r for _, r in positions.values()) + 2)
+        labels[key] = key
     width, height, rgb = contact(rooms, positions, labels)
     path = os.path.join(GFX_DIR, f"zone_{pager:02X}_{ZONE_SLUG[pager]}.png")
     write_rgb(path, width, height, rgb)
@@ -766,6 +807,8 @@ def main():
         if not 0 <= pager <= 0x13:
             raise SystemExit(f"pager {pager} is outside 00h-13h")
         pager_sheet(rom, pager, args.atlas)
+    if not args.pagers:
+        slide_sheet(rom)
 
 
 if __name__ == "__main__":

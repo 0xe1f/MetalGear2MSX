@@ -20,7 +20,8 @@ The generator is VRAM F800h (VDP R#6 = 1Fh). Each plane is the 32 bytes
 the VDP reads for one pattern: sixteen rows of the left eight pixels,
 then sixteen of the right eight. MSB is the left pixel. A cell is one
 plane a stream writes in full. sprite_copies_make mirrors a plane into another
-slot; that copy is the same art and is not a second cell.
+slot; that copy is the same art and is not a second cell. The planes of Snake
+(sprites_figure_store) are not here but on snake.png.
 
 On-pixels there are palette index 7 of colors_menu, which is 7,7,7.
 A clear pixel is a visible off-colour, not palette index 0. The header
@@ -54,7 +55,7 @@ front.
 On Zanzibar 3F, and on the tower rear when the screen's column is at
 least 4, actor_sprites_load follows stream 1 with mask_sprites_load. That rewrites the
 head patterns, and actor_colors then takes guard_colors_masked for kind 1.
-Those rows are the gas mask. Other screens keep the beret.
+The guards of room 2Eh, behind the Tower, keep both. Those rows are the gas mask. Other screens keep the beret.
 
 gfx/sprites/bosses.png is the bosses made of sprites. boss_record_find is
 the placement record and boss_patterns_find is the two pattern numbers; each
@@ -77,8 +78,10 @@ step for a standing pose, and pose_id for a crouch, an inch, or a punch.
 snake_sprites stacks the two pairs. On the span, dir 3 or 4 uses
 snake_sprites_crawl, which sets the second pair 16 pixels to the right of the
 first. The colours are the pair those same bytes select in snake_ids_walking,
-snake_ids_crouch, and snake_ids_punch. His other poses, such as the throw, the
-box, and the bucket, are not on the sheet; their planes are on patterns.png. They
+snake_ids_crouch, and snake_ids_punch. The rows after those are the arm back for a
+throw, lighting a cigarette, the bucket (standing still, then walking), the box, the
+climb ashore, waist deep in water, and under water. A turn shows a walking pose and
+is not repeated. His planes are not on patterns.png. The colours
 are the palette the rooms share. The tower's later screens recolor a
 few brown pixels of these same poses, and those copies are left out.
 A line the field does not select is left out.
@@ -571,6 +574,9 @@ CAMERA_END = 0xBC53
 # sprites of the guards.
 ROOM_SPAWNS = 0xB326
 CHILDREN, HAMSTERS, TANK, CAMERA_SIDE = 0x100, 0x101, 0x102, 0x103
+# The guards of room 2Eh keep the sprites of the Tower rear screen 17h, where its door
+# is, and those have gas masks. The room fills with gas in an alarm.
+MASK_ROOM = 0x2E
 CHILD_ROOMS = frozenset({0x09, 0x0F, 0x10, 0x13, 0x14, 0x15, 0x26, 0x2B, 0x2F, 0x30, 0x36, 0x37})
 # actor_colors reads this instead of the kind-1 list while guards_masked is set.
 CELL_COLORS = 0xBA2F
@@ -868,7 +874,7 @@ def room_contexts(rom, found):
                 frames = (2, 3) if kind == CAMERA else ()
                 if entry is not None:
                     pal = tuple(palette_for_room(rom, gid, screen))
-                    found[kind].add((entry, pal, False, frames))
+                    found[kind].add((entry, pal, gid == MASK_ROOM, frames))
 
 
 def add_screen(found, rom, kind, pager, screen, column, e740, frames=()):
@@ -1322,6 +1328,10 @@ SNAKE_COLOR_A = 0xB282
 SNAKE_COLOR_B = 0xB620
 SNAKE_HELD = 0xB25A
 SNAKE_PUNCH = 0xB26A
+SNAKE_ARM_BACK = 0xB272
+SNAKE_SMOKE = 0xB27A
+SNAKE_BUCKET = 0xB242
+SNAKE_LANDING = 0xB1D8
 # snake_sprites: two CC pairs, the lower pair 16 pixels down.
 SNAKE_TALL = ((0, 0, 0), (0, 0, 4), (0, 16, 8), (0, 16, 0x0C))
 # snake_sprites_crawl when dir is 3 or 4: the second pair is 16 pixels to the right.
@@ -1363,33 +1373,30 @@ def snake_byte(rom, addr):
     return rom.cpu(0x3F, 0xA000, addr)
 
 
-def snake_line(vram, src_y):
-    base = src_y * 128
-    return bytes(vram[base:base + 128])
-
-
-def snake_colors(rom, index_a, index_b):
+def snake_colors(rom, index_a, index_b, table_a=SNAKE_COLOR_A):
     cols = []
-    for table, index in ((SNAKE_COLOR_A, index_a), (SNAKE_COLOR_B, index_b)):
+    for table, index in ((table_a, index_a), (SNAKE_COLOR_B, index_b)):
         raw = bytes(unpack_at(rom, 0x3F, snake_word(rom, table + 2 * index), 32))
         cols.append(list(raw[:16]))
         cols.append(list(raw[16:]))
     return cols
 
 
-def snake_image(vram, src_y, colors, pal, sprites):
-    block = snake_line(vram, src_y)
-    if not any(block):
-        return None
+def snake_image(vram, halves, colors, pal, sprites):
+    """halves is where each pair of planes is: a line of page 3, and byte 0 or 64 of it."""
     fv, ff = fresh()
-    for index, value in enumerate(block):
-        fv[0xF800 + index] = value
-        ff.add(0xF800 + index)
+    for number, (line, off) in enumerate(halves):
+        base = (0x300 + line) * 128 + off
+        for index in range(64):
+            slot = 0xF800 + number * 64 + index
+            fv[slot] = vram[base + index]
+            ff.add(slot)
     return render_pose(fv, ff, sprites, colors, pal)
 
 
 def snake_groups(rom):
-    """Lines ymmm copies while that pose is up, in the order the field steps them.
+    """The poses, a row each: (label, halves, colors, sprites). The label's first byte is
+    the row.
 
     A standing pose is four directions and the three steps step_pat stores
     (0, 1, 2). Crouch, the inch, and the punch are the pose_id values those
@@ -1398,68 +1405,80 @@ def snake_groups(rom):
     """
     groups = []
 
-    def standing(op, base, tag, wide):
-        listing = snake_word(rom, SNAKE_OPS + 2 * op)
-        frames = []
-        number = 0
-        for direction in range(4):
-            sprites = SNAKE_WIDE if wide and direction >= 2 else SNAKE_TALL
-            for step in range(3):
-                src_y = 0x300 + base + direction * 3 + step
-                pair = direction * 6 + step * 2
-                frames.append((
-                    f"{tag:02X}{number:02X}",
-                    src_y,
-                    snake_byte(rom, listing + pair),
-                    snake_byte(rom, listing + pair + 1),
-                    sprites,
-                ))
-                number += 1
-        groups.append(frames)
+    def pair(table, index):
+        return snake_byte(rom, table + 2 * index), snake_byte(rom, table + 2 * index + 1)
 
-    standing(0, 0xD0, 0x00, False)
-    standing(1, 0xDC, 0x01, False)
+    def row(poses):
+        tag = len(groups)
+        groups.append([(f"{tag:02X}{n:02X}", *pose) for n, pose in enumerate(poses)])
 
-    def held_pair(pose_id):
-        adjusted = pose_id - 0x0D + 9 if pose_id >= 0x0D else pose_id
-        offset = (adjusted - 5) * 2
-        return snake_byte(rom, SNAKE_HELD + offset), snake_byte(rom, SNAKE_HELD + offset + 1)
+    def whole(line):
+        return (line, 0), (line, 64)
 
-    def low_line(pose_id):
-        if pose_id >= 0x0D:
-            return 0x300 + (pose_id - 0x0D) + 0xCC
-        return 0x300 + (pose_id - 5) + 0xF4
+    def ways():
+        return ((way, step) for way in range(4) for step in range(3))
 
-    for tag, values in ((0x02, range(5, 9)), (0x03, range(0x0D, 0x11))):
-        frames = []
-        for number, pose_id in enumerate(values):
-            index_a, index_b = held_pair(pose_id)
-            frames.append((f"{tag:02X}{number:02X}", low_line(pose_id), index_a, index_b, SNAKE_TALL))
-        groups.append(frames)
+    def standing(op, base, wide):
+        ids = snake_word(rom, SNAKE_OPS + 2 * op)
+        row([(
+            whole(base + way * 3 + step),
+            snake_colors(rom, *pair(ids, way * 3 + step)),
+            SNAKE_WIDE if wide and way >= 2 else SNAKE_TALL,
+        ) for way, step in ways()])
 
-    punch = []
-    for number, pose_id in enumerate(range(9, 13)):
-        offset = (pose_id - 9) * 2
-        punch.append((
-            f"04{number:02X}",
-            low_line(pose_id),
-            snake_byte(rom, SNAKE_PUNCH + offset),
-            snake_byte(rom, SNAKE_PUNCH + offset + 1),
-            SNAKE_TALL,
+    standing(0, 0xD0, False)
+    standing(1, 0xDC, False)
+    # Crouched (pose_id 5 to 8), kneeling (0Dh to 10h), and the punch (9 to 0Ch).
+    row([(whole(0xF4 + n), snake_colors(rom, *pair(SNAKE_HELD, n)), SNAKE_TALL) for n in range(4)])
+    row([(whole(0xCC + n), snake_colors(rom, *pair(SNAKE_HELD, 4 + n)), SNAKE_TALL) for n in range(4)])
+    row([(whole(0xF8 + n), snake_colors(rom, *pair(SNAKE_PUNCH, n)), SNAKE_TALL) for n in range(4)])
+    standing(2, 0xE8, True)
+    # A throw starts with the arm back. The rest of it is the punch.
+    row([(
+        ((0xFC + way // 2, 64 * (way & 1)), (0xF8 + way, 64)),
+        snake_colors(rom, *pair(SNAKE_ARM_BACK, way)), SNAKE_TALL,
+    ) for way in range(4)])
+    # He lights a cigarette, on the legs of the middle step.
+    row([(
+        ((0xFE + way // 2, 64 * (way & 1)), (0xD0 + way * 3 + 1, 64)),
+        snake_colors(rom, *pair(SNAKE_SMOKE, way)), SNAKE_TALL,
+    ) for way in range(4)])
+    # Under the bucket: standing still, then walking.
+    poses = []
+    for step in range(2):
+        cols = snake_colors(rom, *pair(SNAKE_BUCKET, step))
+        poses.append((((0xC8, 64 * step),), cols[:2], SNAKE_TALL[:2]))
+    for way, step in ways():
+        cols = snake_colors(rom, *pair(SNAKE_BUCKET, way * 3 + step))
+        dy = 2 if step == 1 else 3
+        for col in cols[2:]:
+            col[:dy] = [0] * dy
+        poses.append((
+            ((0xC8, 64 * (step == 1)), (0xD0 + way * 3 + step, 64)), cols,
+            ((1, dy, 0), (1, dy, 4), (0, 16, 8), (0, 16, 0x0C)),
         ))
-    groups.append(punch)
-    standing(2, 0xE8, 0x05, True)
+    row(poses)
+    # The cardboard box.
+    row([(whole(0xC9), [[c] * 16 for c in (0x0B, 0x4C, 0x03, 0x4C)], SNAKE_TALL)])
+    # He climbs ashore, by landing_pic.
+    row([(
+        ((0xC5 + n // 2, 64 * (n & 1)), (0xC7, 64)),
+        snake_colors(rom, *pair(SNAKE_LANDING, n), SNAKE_COLOR_B), SNAKE_TALL,
+    ) for n in range(5)])
+    # Waist deep, by dir, with the two pictures of the ring by turns.
+    row([(
+        ((0xD0 + way * 3 + 1, 0), (0xCA, 32 * ring)),
+        snake_colors(rom, *pair(snake_word(rom, SNAKE_OPS), way * 3 + 1))[:2] + [[7] * 16],
+        SNAKE_TALL[:3],
+    ) for way in range(4) for ring in range(2)])
+    # Under water.
+    row([(((0xCA + n, 64 * (1 - n)),), [[7] * 16, [0x0F] * 16], SNAKE_TALL[:2]) for n in range(2)])
     return groups
 
 
 def snake_palettes(rom, groups):
     """Room palettes, common first. Only the indexes these poses name matter."""
-    used = set()
-    for frames in groups:
-        for _label, _src_y, index_a, index_b, _sprites in frames:
-            for table, index in ((SNAKE_COLOR_A, index_a), (SNAKE_COLOR_B, index_b)):
-                raw = unpack_at(rom, 0x3F, snake_word(rom, table + 2 * index), 32)
-                used.update(value & 0x0F for value in raw)
+    used = {value & 0x0F for frames in groups for _l, _h, cols, _s in frames for col in cols for value in col}
     used.discard(0)
     counts = {}
     for pager in range(0x14):
@@ -1479,10 +1498,8 @@ def snake_rows(rom):
     rows = []
     for frames in groups:
         row = []
-        for label, src_y, index_a, index_b, sprites in frames:
-            image = snake_image(
-                vram, src_y, snake_colors(rom, index_a, index_b), pal, sprites,
-            )
+        for label, halves, colors, sprites in frames:
+            image = snake_image(vram, halves, colors, pal, sprites)
             if image is None:
                 raise SystemExit(f"snake pose {label} has no pixels")
             width, height, rgb = image

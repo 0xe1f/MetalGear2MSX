@@ -1814,7 +1814,9 @@ spawns_room_2b:
 spawns_room_2d:
 	defb kind_tank,080h,060h,027h,003h	; room 2Dh, cell (2,7). field_11 3.
 	defb 0ffh
-; B3B6h. Room 2Eh.
+; B3B6h. Room 2Eh. The two wear gas masks: the room loads no sprites of its own, and its
+; door is on Tower rear screen 17h, whose guards have them (guards_masked). By the
+; elevator Snake finds nobody, because only enter_room loads this list.
 spawns_room_2e:
 	defb kind_guard,030h,020h,017h,04ch
 	defb kind_guard,050h,0b0h,017h,04dh

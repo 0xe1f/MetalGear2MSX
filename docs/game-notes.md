@@ -802,6 +802,8 @@ The frames were measured in openMSX with the gas switched on by hand in an ordin
 
 Crawling counts too, since that is still `act_crouch`. Under a bench or in a duct (`act_span`) it does not: there the gas works as if he stood. Those two come from the code.
 
+Room `2Eh`, behind the Tower, fills with gas in an alert, and its two guards wear gas masks. `room_sprites_pick` loads nothing for it, so they keep the sprites and `guards_masked` of Tower rear screen `17h`, where the door is. The gas grenade does not kill them (`gas_cloud_hit_actors`). Who comes by elevator 9 finds the room empty: only `enter_room` loads the guards of a room.
+
 ## The wind and the gas grenade
 
 `wind_dir` (`CA61h`) is where the wind blows: 1 north, 2 south, 3 west, 4 east. `wind_select` picks how it behaves on each new screen from `wind_rooms`. Most screens start with north and `wind_random` picks a new direction every `F0h` frames. A few always have south.
