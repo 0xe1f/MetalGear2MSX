@@ -30,7 +30,9 @@
                  `10 n` the brooch by brooch_frame (0 the freezer key, 4 the sauna key).
                  The snake that hatches is made of sprites: gfx/sprites/objects.png.
   hud.png        The sheet hud_sheet_arrange makes, and the parts of the status panel:
-                 LIFE, O2, the stripes under the radar, the box, GAS and CALL.
+                 LIFE, O2, the stripes under the radar, the box, GAS and CALL. The last
+                 row is the signs over the radar for danger and evasion, and the figures the
+                 radar shows on Zanzibar 1F (two) and 4F (two).
   title.png, start.png, konami.png, msx.png
                  The title, the fox at the start of a game, and the two logos.
   prologue.png   The belt, the knife, Snake's face and the pistol, each in its colors.
@@ -328,7 +330,17 @@ def hud(rom):
         vram.pages[0] = bytearray(0x8000)
         vram.grid(read(rom, PAIR_2E, addr, height * width), width, 3, 0x40, 0, 0, 0)
         parts.append((f"{addr:04X}", *vram.cut(0, 0, 0, width * 8, height * 8, pal)))
-    return rows + [parts]
+    rows.append(parts)
+    signs = []
+    for addr in (0xA2A6, 0xA242):                                   # alert_sign_danger, alert_sign_evasion
+        for i, byte in enumerate(read(rom, BANK_38, addr, 5 * 20)):
+            for bit in range(8):                                    # expand_bits
+                vram.put(0, i % 5 * 8 + bit, i // 5, 7 if byte & (0x80 >> bit) else 15)
+        signs.append((f"{addr:04X}", *vram.cut(0, 0, 0, 40, 20, pal)))
+    for addr in (0xB60C, 0xB58E, 0xB492, 0xB510):                   # radar_picture_1f_1 to _4f_2
+        vram.rows(read(rom, BANK_38, addr, 9 * 14), 9, 0, 0, 0)
+        signs.append((f"{addr:04X}", *vram.cut(0, 0, 0, 18, 14, pal)))
+    return rows + [signs]
 
 
 def title(rom):

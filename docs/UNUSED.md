@@ -457,6 +457,16 @@ for the volume, counts in the byte it compares. In a note with ADSR the same byt
 which counts the steps of its fall, so each round of a vibrato counts as one more step. This is from
 reading the code. What it does to the sound was not listened for.
 
+## Color lines that slip in two explosions
+
+A harmless bug. A sprite has 16 color bytes, one a line. `blast_2_put` (bank `0A`), the large blasts on
+Metal Gear, steps 17 on from one sprite to the next, so the colors of each sprite start a line later than
+those of the one before. The bytes it steps over keep the colors of the small blasts (`blast_1_colors`),
+which shows as white streaks. `mg_shot_draw` (bank `0E`), Metal Gear's missile, steps only 15, so the last line of the first
+sprite takes the second one's color. That shows only while the missile explodes. The bridge explosion has
+the same four frames as the large blasts, and its code (`burst_colors`, bank `0A`) steps 16. Run in the
+emulator, all three come out as on `gfx/sprites/effects.png`.
+
 ## Four frames of Big Boss
 
 `boss_patterns_big_boss` and `boss_frames_big_boss` hold 24 frames. Frames `10h` to
