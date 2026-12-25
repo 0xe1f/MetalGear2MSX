@@ -6,7 +6,7 @@
 ; in its label.
 ; Sheets: gfx/maps/zone_NN_<name>.png
 ; gfx_id 01h-39h is one room off that map (an elevator, the freezer).
-; enter_gfx stores the room and leaves the zone selected. ids_gfx_05 is
+; enter_room stores the room and leaves the zone selected. ids_gfx_05 is
 ; shared by 2F and B1, and ids_gfx_07 by 3F and tower floors 10 and 20.
 
 ; Zanzibar Building. The floor words are the game's: 1F, 2F, 3F, 4F, B1, B2, B3.
@@ -18,7 +18,7 @@ zone_zanzibar_4f:       equ 004h        ; 4F. Rooms 0Fh-18h. Screen 01h paints t
 zone_zanzibar_b1:       equ 005h        ; B1. Rooms 19h-25h. Screens 00, 03, and 06: roadblocks.
 zone_zanzibar_b2:       equ 006h        ; B2. Rooms 26h-28h.
 ; Behind the building, north toward the Tower. Jungle, then desert.
-zone_zanzibar_rear:     equ 007h        ; Rooms 29h-2Ah. Screens 02h, 03h, 04h, 08h, and 09h: off_path.
+zone_zanzibar_rear:     equ 007h        ; Rooms 29h-2Ah. Screens 02h, 03h, 04h, 08h, and 09h: swamp_ahead_go.
 zone_zanzibar_b3:       equ 008h        ; B3
 
 ; Tower Building. These floors are numbered 1, 10, 20, and 30.

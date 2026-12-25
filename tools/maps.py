@@ -20,7 +20,7 @@ cell map at DD00h, each cell an 8 by 8 drawn from VRAM page 2. Cells sit on the
 grid load_zone_map writes at D900h. High cell0 is up and high cell1 is right.
 A cell whose stored byte is not a screen id is left empty.
 
-A room (gfx_id 01h-39h) is not on that grid. enter_gfx leaves the zone selected,
+A room (gfx_id 01h-39h) is not on that grid. enter_room leaves the zone selected,
 so the room uses the zone's page 2 and the tile set at tile_sets. Its own screens
 come from the gfx stream at 64B6h and the layout at BA18h. Those screens are
 drawn under the zone map, one cluster per gfx id.

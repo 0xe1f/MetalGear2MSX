@@ -169,9 +169,9 @@ car_entered_test:
 	dec a
 	jr nz,car_entered_no
 	ld a,(equipped_item)
-	cp 00ah
+	cp equip_box
 	jr z,car_entered_no
-	cp 00bh
+	cp equip_bucket
 	jr z,car_entered_no
 	ld a,(door_top)
 	ld b,a
@@ -631,7 +631,7 @@ ultrabox_no_alert:
 	or a
 	ret z
 	ld a,(pager_index)
-	cp 00dh
+	cp zone_tower_floor_20
 	ret z
 	ld a,(phase)
 	or a
@@ -643,7 +643,7 @@ ultrabox_no_alert_9:
 	cp 009h
 	ret nz
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(phase)
 	or a
@@ -687,7 +687,7 @@ redraw_car_end:
 ; A4EBh. equipped_item 2 and gfx_id 2Ah returns. elev_step of 1 draws the lit button and the door.
 car_door_draw:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	jr nz,car_door_draw_go
 	ld a,(gfx_id)
 	cp 02ah
@@ -836,7 +836,7 @@ copy_button:
 draw_button_on:
 	call button_origin
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	ld a,010h
 	jr c,draw_button_lit
 	ld a,008h
@@ -848,19 +848,19 @@ draw_button_lit:
 button_origin:
 	ld a,(pager_index)
 	ld hl,07028h
-	cp 012h
+	cp zone_prison_b3
 	ret z
-	cp 013h
+	cp zone_prison_b1
 	ret z
 	ld hl,0e878h
-	cp 00ch
+	cp zone_tower_floor_10
 	ret z
-	cp 00dh
+	cp zone_tower_floor_20
 	ret z
-	cp 00eh
+	cp zone_tower_floor_30
 	ret z
 	ld hl,070a8h
-	cp 00bh
+	cp zone_tower_floor_1
 	ret z
 	ld l,0f8h
 	cp 00ah
@@ -911,9 +911,9 @@ car_button_up:
 	ret
 car_button_down:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret z
-	cp 011h
+	cp zone_prison_escape
 	ret z
 	ld a,(floor_idx)
 	or a
@@ -925,7 +925,7 @@ car_button_down:
 ; Zanzibar B2, elevator 5, says B1.
 elev_floor_here:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jr z,elev_floor_b2
 	ld hl,elev_floor_tab
 	call lookup_byte
@@ -1720,7 +1720,7 @@ snake_meets_actors:
 	or a
 	jp nz,mat_meets_actors
 	ld a,(pager_index)
-	cp 00fh
+	cp zone_tower_roof
 	jr nz,snake_meets_wide
 	call snake_box
 	ret nz
@@ -1764,7 +1764,7 @@ snake_meets_hurt:
 	cp 010h
 	jr nc,snake_meets_next
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jr nc,snake_meets_next
 	ld a,(equipped_item)
 	sub 00ah
@@ -1781,7 +1781,7 @@ snake_meets_next:
 	ret
 snake_meets_pigeon:
 	ld a,(equipped_item)
-	cp 021h
+	cp equip_ration2
 	jr nz,snake_meets_next
 	ld a,(ix+actor.state)
 	cp 003h
@@ -2121,7 +2121,7 @@ punch_hits_boss_next:
 ; AF39h. The lighter with the hairspray, on Prison B3 only: 6.
 flame_hits_bosses:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	call flame_box
 	ret nz
@@ -2183,7 +2183,7 @@ explosions_hit_actor:
 	exx
 	jr nz,explosions_hit_actor_next
 	ld a,(pager_index)
-	cp 00ch
+	cp zone_tower_floor_10
 	jr nz,explosions_hit_actor_box
 	ld a,(ix+actor.cell0)
 	cp 003h
@@ -2429,7 +2429,7 @@ gas_cloud_hits:
 ; B156h. The gas against Snake. The gas mask keeps it off. A hit is C of 10h.
 gas_cloud_hit_snake:
 	ld a,(equipped_item)
-	cp 004h
+	cp equip_mask
 	ret z
 	call snake_box
 	ret nz
@@ -2781,7 +2781,7 @@ hurt_take:
 	or a
 	jr z,hurt_take_off
 	ld a,(equipped_item)
-	cp 005h
+	cp equip_armor
 	jr nz,hurt_take_off
 	ld a,c
 	rra
@@ -3109,7 +3109,7 @@ box_hit_y:
 ; the box and the bucket do not work he always has one.
 snake_box:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,snake_box_hidden
 	ld a,(screen_id)
 	cp 00bh
@@ -3204,7 +3204,7 @@ snake_box_carton:
 ; B670h. The box for touching somebody: a small one at his middle when he stands.
 snake_touch_box:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,snake_touch_box_hidden
 	ld a,(screen_id)
 	cp 00bh
@@ -3964,7 +3964,7 @@ ground_no:
 ; call_recs.
 ground_lift_rear:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,ground_no
 	ld a,(screen_id)
 	cp 00eh
@@ -4098,7 +4098,7 @@ ground_door_height:
 ; BCD1h. The three puddles of acid on prison B1 screen 4.
 ground_acid:
 	ld a,(pager_index)
-	cp 013h
+	cp zone_prison_b1
 	jr nz,ground_acid_no
 	ld a,(screen_id)
 	cp 004h
@@ -4129,7 +4129,7 @@ ground_acid_boxes:
 ; BD08h. The beds on Zanzibar 4F, screens 0Dh, 0Eh, 12h, 13h and 17h.
 ground_beds:
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,ground_acid_no
 	call ground_beds_find
 	jr nz,ground_acid_no

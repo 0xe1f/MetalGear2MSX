@@ -155,7 +155,7 @@ climate_set:
 	ld hl,climate
 	ld (hl),000h
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	ret nz
 	ld b,climate_heat
 	ld a,(screen_id)
@@ -184,7 +184,7 @@ jungle_set:
 	ld hl,in_jungle
 	ld (hl),000h
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 010h
@@ -245,7 +245,7 @@ thaw_tick:
 	or a
 	ret z
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,thaw_count
 	ld a,(screen_id)
 	cp 009h
@@ -727,7 +727,7 @@ caption_reset:
 ; 0, byte 2 the Y, byte 3 the X, byte 4 the count 10h. Y is the high
 ; nibble kept in place, plus 1. X is the low nibble times 16. The box
 ; is that point and 32 pixels on each axis. A third record overwrites
-; the second slot. FFh ends the list. enter_gfx clears both slots.
+; the second slot. FFh ends the list. enter_room clears both slots.
 collapse_init:
 	ld hl,collapse_slots
 	ld bc,0000fh
@@ -980,7 +980,7 @@ collapse_fall:
 	and a
 	ret nz
 	ld a,(pager_index)
-	cp 013h
+	cp zone_prison_b1
 	jr z,collapse_prison
 	ld a,act_hole
 	ld (player_state),a
@@ -1361,17 +1361,17 @@ area_flags_clear:
 area_flags_building:
 	ld hl,story_flags+(story_in_zanzibar>>3)
 	ld a,(pager_index)
-	cp 001h
+	cp zone_zanzibar_1f
 	ret c
-	cp 006h
+	cp zone_zanzibar_b2
 	jr z,area_building_b2
-	cp 007h
+	cp zone_zanzibar_rear
 	jr c,area_in_zanzibar
-	cp 008h
+	cp zone_zanzibar_b3
 	jr z,area_building_b3
-	cp 00bh
+	cp zone_tower_floor_1
 	ret c
-	cp 010h
+	cp zone_tower_stairs
 	jr c,area_in_tower
 area_in_zanzibar:
 	set 7-(story_in_zanzibar&7),(hl)
@@ -3102,7 +3102,7 @@ weapon_veto:
 	cp 039h
 	jr z,veto_stinger
 	ld a,(pager_index)
-	cp 013h
+	cp zone_prison_b1
 	jr nz,veto_allow
 	ld a,(screen_id)
 	cp 005h
@@ -3271,9 +3271,9 @@ equip_veto_state:
 	and a
 	jr nz,refuse_in_water
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr z,refuse_prison_b3
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,equip_veto_petro
 	ld a,(story_flags+(story_forest_crossed>>3))
 	bit 7-(story_forest_crossed&7),a
@@ -3355,7 +3355,7 @@ refuse:
 	ret
 glider_veto:
 	ld a,(pager_index)
-	cp 00dh
+	cp zone_tower_floor_20
 	jr nz,refuse
 	ld a,(screen_id)
 	cp 005h
@@ -3504,7 +3504,7 @@ meters_set:
 	jr nz,meters_set_gas
 	call gauge_redraw
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	call z,oxygen_gauge_draw
 meters_set_gas:
 	ld hl,gas_left_max
@@ -3514,7 +3514,7 @@ meters_set_gas:
 	ret nc
 	call gauge_redraw
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jp nz,gas_gauge_draw
 	ret
 ; B7C8h. The gauge at HL goes back to 20h, if it was wider, and what is left in it is
@@ -3545,7 +3545,7 @@ gauge_redraw:
 ; B7E8h. Pager 6 jumps to oxygen_frame_draw_0a. Any other pager jumps to gas_frame_draw_0a.
 gauge_frame:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jp nz,gas_frame_draw_0a
 	jp oxygen_frame_draw_0a
 meters_tank:
@@ -4193,7 +4193,7 @@ discard_check_loop:
 ; BC0Fh. The laser fence is on whenever Snake comes to the Tower's rear.
 laser_fence_start:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld hl,laser_fence_on
 	ld (hl),001h
@@ -4228,7 +4228,7 @@ laser_fence_save_now:
 ; BC4Dh. Z on the fence's screen.
 laser_fence_room:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 00eh
@@ -4282,7 +4282,7 @@ laser_fence_line:
 ; floor 20, tower floor 30, the prison escape, or the tower stairs
 ; selects list 0 to 4. Floor 30 with boss_progress+5 of FFh loads none. boss_progress+5
 ; is byte 5 of the boss_progress block pack_8 saves, and no store of it is
-; in the disassembly. door_load_p0e unlocks a door on that same
+; in the disassembly. door_load_floor_30 unlocks a door on that same
 ; value. Each record is 0Ah bytes, copied until FFh. The two bytes
 ; between records stay 0.
 roadblock_load:
@@ -4567,7 +4567,7 @@ roadblock_damage:
 	ld (ix+roadblock.delay),004h
 	call sfx_roadblock
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jr nc,roadblock_break
 	ld a,002h
 	ld (noise_wait),a

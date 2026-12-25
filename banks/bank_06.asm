@@ -651,9 +651,9 @@ belts_draw:
 	or a
 	ret nz
 	ld a,(pager_index)
-	cp 009h
+	cp zone_tower_exterior
 	jr z,belts_draw_exterior
-	cp 00bh
+	cp zone_tower_floor_1
 	jr nz,belts_draw_all
 	ld a,(story_flags+(story_crevasse_crossed>>3))
 	bit 7-(story_crevasse_crossed&7),a
@@ -788,9 +788,9 @@ drip_play:
 ; screens 0Ah to 0Fh.
 drip_area:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jr z,drip_area_b2
-	cp 008h
+	cp zone_zanzibar_b3
 	jr z,drip_area_b3
 no_drip:
 	scf
@@ -1102,9 +1102,11 @@ ground_tick:
 	xor 001h
 	ld (hl),a
 	ret
-; A710h. The swamp of the Zanzibar rear. Where Snake sinks (tiles 01h to 03h, 06h to
-; 0Fh, and 17h to 2Ah) expose starts at 10h and falls every 8 frames, with sfx_sinking.
-; At 0 he is dead. On tile 0 he wades, and on the others he has firm ground.
+; A710h. The swamp of the Zanzibar rear. On the hidden path (tile 0, swamp_path_lay)
+; he wades. Beside it (tiles 01h to 03h, 06h to 0Fh, and 17h to 2Ah) he sinks: expose
+; starts at 10h and falls every 8 frames, with sfx_sinking, and at 0 he is dead, about 120
+; frames in all. Back on the path or on firm ground expose is filled up again, so a
+; wrong step can be taken back. The other tiles are firm ground.
 swamp_tick:
 	ld hl,scratch+2
 	call no_swamp
@@ -1184,7 +1186,7 @@ no_swamp:
 	or a
 	jr nz,no_swamp_yes
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,no_swamp_yes
 	ld a,(screen_id)
 	cp 002h
@@ -1657,11 +1659,11 @@ elev5_sign_draw:
 ; NZ.
 elev5_door_here:
 	ld a,(pager_index)
-	cp 00bh
+	cp zone_tower_floor_1
 	jr z,elev5_door_floor_1
-	cp 00dh
+	cp zone_tower_floor_20
 	jr z,elev5_door_floor_20
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	ld a,(screen_id)
 	cp 023h
@@ -1698,7 +1700,7 @@ tower_gate_gone:
 	or a
 	ret nz
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	dec a
@@ -1827,7 +1829,7 @@ bubbles_init:
 	ld bc,0003fh
 	call fill_byte
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	ret nz
 	ld hl,bubbles_screen_02
 	ld a,(screen_id)
@@ -1888,7 +1890,7 @@ bubbles_screen_08:
 ; ACE2h. Once a frame on the Zanzibar rear: steps the eight bubbles.
 bubbles_tick:
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	ret nz
 	ld ix,bubbles
 	ld b,008h
@@ -2626,7 +2628,7 @@ mark_ultrabox_end:
 ; is beaten.
 running_man_place:
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	ret nz
 	ld a,(boss_progress+3)
 	inc a
@@ -3192,7 +3194,7 @@ guard_walk:
 	ld (ix+actor.dpos_x_frac),a
 	ld (ix+actor.dpos1),a
 	ld a,(pager_index)
-	cp 00ch
+	cp zone_tower_floor_10
 	ld c,001h
 	jr nz,guard_walk_frame
 	ld c,003h
@@ -3272,7 +3274,7 @@ guard_reel_frame:
 	ret
 guard_reel_end:
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jp nc,bank_04_05.guard_reel_over
 	ld (ix+actor.timer),048h
 	inc (ix+actor.state)

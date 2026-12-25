@@ -7,7 +7,7 @@ doors_load_step:
 	jr doors_step
 ; A005h. The same on a new screen: door_flags count down first.
 doors_update:
-	call doors_clear_all
+	call doors_load_tick
 doors_step:
 	ld a,(split_on)
 	and a
@@ -47,11 +47,12 @@ doors_next:
 	djnz doors_loop
 	ret
 ; A049h. Counts door_flags down, then loads.
-doors_clear_all:
+doors_load_tick:
 	call door_flags_tick
-; A04Ch. Clears doors and fills a slot from each record of this screen, from
-; door_lists_zone or door_lists_room. The story changes some: Natasha dead opens the
-; women's toilet, and three boss_progress bytes take the card off a door.
+; A04Ch. Clears doors and fills a slot from each record of this screen, from doors_...
+; of the zone or room. The story changes some. On Zanzibar B3 door 0 stands open until
+; Natasha is dead. Once she is dead the women's toilet needs no card, and beaten
+; bosses take the card off a few more.
 doors_load:
 	ld hl,doors
 	ld bc,0007fh
@@ -85,7 +86,7 @@ doors_load_loop:
 	call door_size_set
 	pop hl
 	ld a,(pager_index)
-	cp 008h
+	cp zone_zanzibar_b3
 	jr nz,door_load_special
 	ld a,(ix+door.id)
 	and a
@@ -98,70 +99,69 @@ door_load_special:
 	ld a,(gfx_id)
 	ld b,a
 	cp 018h
-	jr nz,door_load_kind_0c
+	jr nz,door_load_toilet
 	ld a,(ix+door.id)
 	cp 01ch
-	jr nz,door_load_kind_0c
+	jr nz,door_load_toilet
 	ld a,(story_flags+(story_natasha_dead>>3))
 	and 080h>>(story_natasha_dead&7)
-	jr nz,door_unlock_a
-door_load_kind_0c:
+	jr nz,door_load_no_card
+door_load_toilet:
 	ld a,(ix+door.kind)
 	cp 00ch
-	jr nz,door_load_gfx_29
+	jr nz,door_load_room_29
 	ld a,(story_flags+(story_natasha_dead>>3))
 	and 080h>>(story_natasha_dead&7)
-	jr nz,door_unlock_a
+	jr nz,door_load_no_card
 	ld a,(natasha_away)
 	and a
-	jr z,door_load_gfx_29
-door_unlock_a:
+	jr z,door_load_room_29
+door_load_no_card:
 	ld (ix+door.card),000h
-door_load_gfx_29:
+door_load_room_29:
 	ld a,b
 	cp 029h
-	jr nz,door_load_pager
+	jr nz,door_load_zone
 	ld a,(screen_id)
 	cp 002h
-	jr nz,door_load_pager
+	jr nz,door_load_zone
 	ld a,(running_man_door_gone)
 	and a
-	jr z,door_load_pager
+	jr z,door_load_zone
 	ld (ix+door.kind),000h
-door_load_pager:
+door_load_zone:
 	ld a,(pager_index)
-	cp 00eh
-	jr z,door_load_p0e
-	cp 013h
-	jr z,door_load_p13
-	cp 012h
-	jr z,door_load_p12
+	cp zone_tower_floor_30
+	jr z,door_load_floor_30
+	cp zone_prison_b1
+	jr z,door_load_prison_b1
+	cp zone_prison_b3
+	jr z,door_load_prison_b3
 	jr door_load_next
-; A0F6h. boss_progress+5 other than FFh takes the other path. FFh unlocks the
-; door. roadblock_load skips the floor-30 lines on that same value.
-door_load_p0e:
+; A0F6h. Tower floor 30: no card once Red Blaster is beaten.
+door_load_floor_30:
 	ld a,(boss_progress+5)
 	inc a
 	jr nz,door_load_next
-	jr door_unlock_b
-; A0FEh. boss_progress+4 other than FFh takes the other path.
-door_load_p13:
+	jr door_load_no_card_b
+; A0FEh. Prison B1: doors 0 and 1 need no card once Night Sight is beaten.
+door_load_prison_b1:
 	ld a,(boss_progress+4)
 	inc a
 	jr nz,door_load_next
 	ld a,(ix+door.id)
 	cp 002h
 	jr nc,door_load_next
-	jr door_unlock_b
-; A10Dh. boss_progress+9 other than FFh takes the other path.
-door_load_p12:
+	jr door_load_no_card_b
+; A10Dh. Prison B3: door 13h needs no card once Big Boss is beaten.
+door_load_prison_b3:
 	ld a,(boss_progress+9)
 	inc a
 	jr nz,door_load_next
 	ld a,(ix+door.id)
 	cp 013h
 	jr nz,door_load_next
-door_unlock_b:
+door_load_no_card_b:
 	ld (ix+door.card),000h
 door_load_next:
 	ld de,00010h
@@ -172,17 +172,17 @@ door_load_skip:
 	jp doors_load_loop
 ; A12Bh. Kinds 3 and 4 are drawn as 7 pieces, unless the screen is dark.
 door_draw_closed:
-	call door_draw_gate
+	call door_in_dark
 	ret c
 	ld a,(ix+door.kind)
 	sub 003h
 	cp 002h
 	ret nc
 	and a
-	ld hl,src_x_a
-	jr z,door_draw_pick
-	ld hl,src_x_b
-door_draw_pick:
+	ld hl,door_left_cells
+	jr z,door_draw_side
+	ld hl,door_right_cells
+door_draw_side:
 	ld e,(ix+door.pos_y)
 	ld a,(ix+door.pos_x)
 	and 0f8h
@@ -212,33 +212,36 @@ door_draw_loop:
 	ld e,a
 	djnz door_draw_loop
 	ret
-; A16Dh. Source X of the 7 pieces that door_draw_closed copies for kind 3 (the other list is for kind 4).
-src_x_a:
+; A16Dh. Source X of the 7 pieces that door_draw_closed copies for kind 3, a door on
+; the left.
+door_left_cells:
 	defb 088h,098h,0e8h,0d8h,0a8h,0b8h,0c8h
-src_x_b:
+; The same for kind 4, on the right.
+door_right_cells:
 	defb 080h,090h,0e0h,0d0h,0a0h,0b0h,0c0h
-; A17Bh. equipped_item of 3 takes the other path.
-door_draw_gate:
+; A17Bh. Carry when the screen is dark and Snake has no night vision: 3F screen 00h and
+; 4F screen 0Eh.
+door_in_dark:
 	ld a,(equipped_item)
-	cp 003h
-	jr z,carry_clear
+	cp equip_night
+	jr z,door_in_light
 	ld a,(screen_id)
 	ld b,a
 	ld a,(pager_index)
 	sub 003h
-	jr z,door_draw_gate_b
+	jr z,door_in_dark_3f
 	dec a
-	jr nz,carry_clear
+	jr nz,door_in_light
 	ld a,b
 	cp 00eh
-	jr nz,carry_clear
+	jr nz,door_in_light
 	ld a,(dark_4f_0e)
 	and a
 	ret z
 	scf
 	ret
 ; A19Ch. Returns when B is set.
-door_draw_gate_b:
+door_in_dark_3f:
 	ld a,b
 	and a
 	ret nz
@@ -248,7 +251,7 @@ door_draw_gate_b:
 	scf
 	ret
 ; A1A6h. Clears carry and returns.
-carry_clear:
+door_in_light:
 	or a
 	ret
 ; A1A8h. height and width from door_sizes.
@@ -261,27 +264,27 @@ door_size_set:
 	ret
 ; A1B8h. Height and width in pixels of each kind of door, index base 1.
 door_sizes:
-	defb 020h,018h
-	defb 008h,018h
-	defb 020h,008h
-	defb 020h,008h
-	defb 020h,030h
-	defb 008h,030h
-	defb 01ah,018h
-	defb 008h,020h
-	defb 01eh,018h
-	defb 01ch,020h
-	defb 020h,018h
-	defb 020h,018h
-	defb 020h,018h
-	defb 008h,050h
-	defb 008h,028h
-	defb 008h,020h
-	defb 020h,020h
-	defb 010h,020h
-	defb 020h,018h
-	defb 008h,070h
-	defb 01eh,019h
+	defb 020h,018h	; 01h, above
+	defb 008h,018h	; 02h, below
+	defb 020h,008h	; 03h, left
+	defb 020h,008h	; 04h, right
+	defb 020h,030h	; 05h, above, in two halves
+	defb 008h,030h	; 06h, below, in two halves
+	defb 01ah,018h	; 07h, above, in two halves, slanted at the top
+	defb 008h,020h	; 08h, below, in two halves
+	defb 01eh,018h	; 09h, above
+	defb 01ch,020h	; 0Ah, above
+	defb 020h,018h	; 0Bh, the men's toilet
+	defb 020h,018h	; 0Ch, the women's toilet
+	defb 020h,018h	; 0Dh, a flap
+	defb 008h,050h	; 0Eh, a way out below
+	defb 008h,028h	; 0Fh, below
+	defb 008h,020h	; 10h, below
+	defb 020h,020h	; 11h, above, in two halves
+	defb 010h,020h	; 12h, above, in two halves
+	defb 020h,018h	; 13h, the sauna
+	defb 008h,070h	; 14h, a way out below
+	defb 01eh,019h	; 15h, above
 ; A1E2h. Takes one off every flag, except 0 and FFh.
 door_flags_tick:
 	ld hl,door_flags
@@ -302,7 +305,7 @@ door_open_draw:
 	ld a,(ix+door.kind)
 	dec a
 	call dispatch_a
-	defw door_erase,door_erase,door_frame_1,door_frame_ff,door_erase,door_erase,door_bar_draw,door_erase
+	defw door_erase,door_erase,door_frame_left,door_frame_right,door_erase,door_erase,door_bar_draw,door_erase
 	defw door_erase,door_erase,door_erase,door_erase,door_flip_draw,door_none,door_erase,door_erase
 	defw door_erase,door_erase,door_erase,door_none,door_erase
 door_flip_draw:
@@ -319,7 +322,7 @@ door_flip_draw:
 	pop hl
 	ld (hl),a
 	ret
-; A238h. C is height and B is width.
+; A238h. Paints it black, and opens it in cell_map.
 door_erase:
 	ld c,(ix+door.height)
 	ld b,(ix+door.width)
@@ -335,29 +338,29 @@ door_erase_map:
 	ld a,(ix+door.height)
 	sub 008h
 	jp door_map_fill
-; A255h. Loads pos_y and pos_x, then uses the other page.
+; A255h. Fills C lines by B pixels at the door, on the page that is not shown.
 rect_fill_other:
 	call door_xy
-; A258h. D is vram_page with bit 0 flipped.
+; A258h. The same at HL.
 rect_fill_other_hl:
 	ld a,(vram_page)
 	xor 001h
 	ld d,a
 	ld a,0ffh
 	jp hmmv
-; A263h. L is pos_y and H is pos_x.
+; A263h. L is its Y and H its X.
 door_xy:
 	ld l,(ix+door.pos_y)
 	ld h,(ix+door.pos_x)
 	ret
-; A26Ah. E is 1, then it draws from pos_y and pos_x.
-door_frame_1:
+; A26Ah. Kind 3 open: the frame of a door on the left, eight lines side by side.
+door_frame_left:
 	ld e,001h
 	call door_frame_box
 	call door_xy
 	xor a
 	jp door_hgt_clear
-; A276h. C is 0Fh and D is 8. The position is pos_y and pos_x.
+; A276h. E is the step from one line to the next, 1 or FFh.
 door_frame_box:
 	call door_xy
 	ld c,00fh
@@ -368,7 +371,7 @@ door_frame_loop:
 	push bc
 	ld a,d
 	dec a
-	ld de,box_step_tab
+	ld de,door_frame_lengths
 	call add_de_a
 	ld a,(de)
 	ld b,a
@@ -393,16 +396,17 @@ door_frame_next:
 	jr nz,door_frame_loop
 door_none:
 	ret
-; A2A5h. Step of H for each line of door_frame_box.
-box_step_tab:
+; A2A5h. The lengths of the lines, from the last to the first.
+door_frame_lengths:
 	defb 024h,028h,02ch,02ch,02ch,02ch,028h,024h
-door_frame_ff:
+; The same for kind 4, on the right.
+door_frame_right:
 	ld e,0ffh
 	call door_frame_box
 	call door_xy
 	ld a,0ffh
 	jp door_hgt_clear
-; A2BAh. Adds 3 to H after loading pos_y and pos_x.
+; A2BAh. Kind 7 open: four lines, each wider than the last, over the black.
 door_bar_draw:
 	call door_xy
 	ld a,h
@@ -437,14 +441,14 @@ door_flags_reset:
 	ld bc,0007fh
 	call fill_byte
 	ld a,(pager_index)
-	cp 002h
+	cp zone_zanzibar_2f
 	ld hl,door_flags+004h
 	ld de,door_flags+001h
 	jr z,door_flags_set_pair
-	cp 003h
+	cp zone_zanzibar_3f
 	ld de,door_flags+025h
 	jr z,door_flags_set_pair
-	cp 005h
+	cp zone_zanzibar_b1
 	ld hl,door_flags+00eh
 	ld de,door_flags+01bh
 	ret nz
@@ -453,7 +457,8 @@ door_flags_set_pair:
 	ld (hl),a
 	ld (de),a
 	ret
-; A316h. Returns when elev_doors_moving is set.
+; A316h. Runs each door of the screen. One that starts to slide becomes the moving
+; one. Not while an elevator's doors move, or as Snake leaves the screen.
 doors_scan_active:
 	ld a,(elev_doors_moving)
 	and a
@@ -482,7 +487,7 @@ doors_scan_next:
 	add ix,de
 	djnz doors_scan_loop
 	ret
-; A348h. Stores 1 at door_moving.
+; A348h. This door is moving: door_active_step runs it alone until it is done.
 door_active_set:
 	ld a,001h
 	ld (door_moving),a
@@ -490,7 +495,7 @@ door_active_set:
 	pop hl
 	ld (door_moving_ptr),hl
 	ret
-; A354h. IX is the word at door_moving_ptr.
+; A354h. One frame of the moving door.
 door_active_step:
 	ld ix,(door_moving_ptr)
 	call door_run_kind
@@ -508,9 +513,10 @@ door_run_kind:
 	dec a
 	call dispatch_a
 	defw door_up_run,door_down_run,door_left_run,door_right_run,door_split_up_run,door_split_down_run,door_split_up_b_run,door_split_down_run
-	defw door_up_run,door_up_run,door_up_run,door_up_run,door_trigger_run,door_down_b_run,door_down_run,door_down_run
-	defw door_split_up_run,door_split_up_run,door_up_run,door_down_b_run,door_up_run
-; A399h. Returns when discard_mode is set.
+	defw door_up_run,door_up_run,door_up_run,door_up_run,door_flap_run,door_way_run,door_down_run,door_down_run
+	defw door_split_up_run,door_split_up_run,door_up_run,door_way_run,door_up_run
+; A399h. Carry when the door needs no card or Snake has the right one out. Not while
+; he throws his things away.
 door_card_ok:
 	ld a,(discard_mode)
 	and a
@@ -535,11 +541,12 @@ door_card_test:
 	jr nz,door_card_no
 	scf
 	ret
-; A3BAh. Clears carry and returns.
+; A3BAh. The wrong card.
 door_card_no:
 	or a
 	ret
-; A3BCh. Increments A and doubles it.
+; A3BCh. A color card is good for three doors in a row: A is 0 for red, 1 for blue and
+; 2 for green.
 door_card_range:
 	inc a
 	ld b,a
@@ -548,46 +555,46 @@ door_card_range:
 	sub c
 	cp 003h
 	ret
-; A3C4h. Kind 0Dh. It does not slide.
-door_trigger_run:
+; A3C4h. Kind 0Dh, a flap that does not slide. Some want the brooch in its other shape.
+door_flap_run:
 	ld a,(ix+door.state)
 	call dispatch_a
-	defw door_trigger_wait,door_trigger_draw,door_up_enter,door_enter
-door_trigger_wait:
-	call door_up_touch
+	defw door_flap_wait,door_flap_draw,door_up_enter,door_enter
+door_flap_wait:
+	call door_up_asked
 	ret nc
 	ld a,(pager_index)
 	ld b,01ah
 	cp 004h
-	jr z,door_trigger_card
+	jr z,door_flap_test
 	ld b,004h
-door_trigger_card:
+door_flap_test:
 	ld a,(ix+door.id)
 	cp b
-	jr nz,door_trigger_open
+	jr nz,door_flap_open
 	ld a,(equipped_item)
 	cp equip_brooch
 	ret nz
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	ld b,brooch_hot               ; pager 4 wants the sauna key
-	jr z,door_trigger_item
+	jr z,door_flap_brooch
 	ld b,000h                     ; anywhere else, the freezer key
-door_trigger_item:
+door_flap_brooch:
 	ld a,(brooch_frame)
 	cp b
 	ret nz
 	ld a,b
 	and a
-	jr nz,door_trigger_open
+	jr nz,door_flap_open
 	ld hl,story_flags+(story_cold_key_unused>>3)
 	res 7-(story_cold_key_unused&7),(hl)
-door_trigger_open:
+door_flap_open:
 	ld a,(ix+door.id)
 	call door_flag_set
 	jp door_next_state
-; A40Fh. Loads pos_y and pos_x into DE and calls door_picture_draw.
-door_trigger_draw:
+; A40Fh. It opens at once.
+door_flap_draw:
 	call door_xy
 	ex de,hl
 	call door_picture_draw
@@ -599,7 +606,7 @@ door_up_run:
 	call dispatch_a
 	defw door_up_wait,door_up_grow,door_timed,door_enter,door_up_close
 door_up_wait:
-	call door_up_touch
+	call door_up_asked
 	ret nc
 	ld (ix+door.shut_wait),014h
 	call door_flag_open
@@ -607,14 +614,15 @@ door_up_wait:
 	ld c,(ix+door.height)
 	ld b,(ix+door.width)
 	ld de,0c8d8h
-; A443h. Masks vram_page to 3 and jumps to hmmm.
-copy_rect_page:
+; A443h. Copies B by C pixels from HL to DE on this page: the door is kept there while
+; it slides.
+door_part_keep:
 	ld a,(vram_page)
 	and 003h
 	jp hmmm
 ; A44Bh. Carry when the door should open: open_now, or he has the card, is not crouched
 ; and walks up against it.
-door_up_touch:
+door_up_asked:
 	ld a,(ix+door.open_now)
 	and a
 	scf
@@ -646,7 +654,7 @@ door_up_touch_x:
 	sub 004h
 	cp b
 	ret
-; A483h. Returns when anthem_run is set.
+; A483h. It shuts again, but not while the guards stand at attention.
 door_up_close:
 	ld a,(anthem_run)
 	and a
@@ -702,14 +710,14 @@ door_timed_count:
 	dec (ix+door.shut_wait)
 	jr nz,door_up_enter
 	ld (ix+door.slide),000h
-	call door_tiles_draw
+	call door_picture_keep
 	ld (ix+door.state),004h
 	ld a,(ix+door.id)
 	ld hl,door_flags
 	call add_hl_a
 	ld (hl),000h
 	ret
-; A4F4h. Calls the dir step and returns when that is NZ.
+; A4F4h. Snake walks up through the open door.
 door_up_enter:
 	call pushing_up
 	ret nz
@@ -727,7 +735,7 @@ door_up_enter:
 	cp (ix+door.width)
 	ret nc
 	jp door_next_state
-; A514h. BC is 0101h. A is dir minus B.
+; A514h. Z when he faces up and the stick is held up.
 pushing_up:
 	ld bc,00100h+in_up
 pushing_dir:
@@ -739,43 +747,44 @@ pushing_dir:
 	jr z,not_pushing
 	xor a
 	ret
-; A524h. A is 1 and it returns.
+; A524h. NZ.
 not_pushing:
 	ld a,001h
 	and a
 	ret
-; A528h. BC is 0202h.
+; A528h. The same down.
 pushing_down:
 	ld bc,00200h+in_down
 	jr pushing_dir
-; A52Dh. BC is 0304h.
+; A52Dh. Left.
 pushing_left:
 	ld bc,00300h+in_left
 	jr pushing_dir
-; A532h. BC is 0408h.
+; A532h. Right.
 pushing_right:
 	ld bc,00400h+in_right
 	jr pushing_dir
-; A537h. Calls page_8000_1b. kind of 0Bh takes the other path.
-door_tiles_draw:
+; A537h. Draws the shut door at (C0h, D8h), for a door that shuts by itself. The toilets
+; have their own pictures.
+door_picture_keep:
 	call page_8000_1b
 	ld a,(ix+door.kind)
 	cp 00bh
 	ld hl,bank_1b_1c.tileset_89f9+08ch*16
-	jr z,door_tiles_start
+	jr z,door_picture_keep_go
 	cp 00ch
 	ld hl,bank_1b_1c.tileset_89f9+08dh*16
-	jr z,door_tiles_start
-	ld hl,tile_ids_a572
-door_tiles_start:
+	jr z,door_picture_keep_go
+	ld hl,door_picture_tiles
+door_picture_keep_go:
 	ld bc,00404h
 	ld a,002h
 	ld (blit_cmd),a
 	ld de,0c0d8h
-door_tiles_row:
+door_picture_keep_row:
 	push de
 	ld c,004h
-door_tiles_col:
+door_picture_keep_cell:
 	ld a,(hl)
 	call blit8_run
 	ld a,d
@@ -783,21 +792,22 @@ door_tiles_col:
 	ld d,a
 	inc hl
 	dec c
-	jr nz,door_tiles_col
+	jr nz,door_picture_keep_cell
 	pop de
 	ld a,e
 	add a,008h
 	ld e,a
-	djnz door_tiles_row
+	djnz door_picture_keep_row
 	jp after_123_a000_0f
-; A572h. Tile ids that door_tiles_draw uses for kinds other than 0Bh and 0Ch.
-tile_ids_a572:
+; A572h. The door of every kind but the toilets, 4 by 4 tiles.
+door_picture_tiles:
 	defb 0d8h,09fh,0a0h,0d9h,0dah,0deh,0dfh,0dch,0dah,0cfh,090h,0dch,0dbh,0adh,0aeh,0ddh
-door_down_b_run:
+; Kinds 0Eh and 14h, a way out in the wall below with no door in it.
+door_way_run:
 	ld a,(ix+door.state)
 	call dispatch_a
-	defw door_down_b_wait,door_down_close,door_down_enter,door_enter
-door_down_b_wait:
+	defw door_way_wait,door_down_close,door_down_enter,door_enter
+door_way_wait:
 	call pushing_down
 	ret nz
 	call door_down_near
@@ -834,13 +844,13 @@ door_flag_open:
 	call door_gap_clear
 	call door_next_state
 	jp sfx_door
-; A5DCh. HL is C0D4h. BC is 402Ch.
+; A5DCh. Clears the place at (C0h, D4h) where a door is kept while it slides.
 door_gap_clear:
 	ld hl,0c0d4h
 	ld bc,0402ch
 	ld d,000h
 	jr door_fill_hmmv
-; A5E6h. Compares pos_y with L from pos_y and pos_x.
+; A5E6h. Carry when he stands right above it, clear of its sides.
 door_down_near:
 	call door_xy
 	ld a,(pos_y)
@@ -856,7 +866,7 @@ door_down_near:
 	sub 004h
 	cp b
 	ret
-; A600h. Compares slide with width.
+; A600h. It slides to one side, 2 pixels a frame.
 door_down_open:
 	ld a,(ix+door.slide)
 	cp (ix+door.width)
@@ -877,7 +887,7 @@ door_fill_black:
 door_fill_hmmv:
 	xor a
 	jp hmmv
-; A628h. Rotates width right twice.
+; A628h. Open: the way is free in cell_map.
 door_down_close:
 	ld a,(ix+door.width)
 	rrca
@@ -886,8 +896,8 @@ door_down_close:
 	and 01fh
 	ld b,a
 	xor a
-	jp door_map_unblock
-; A635h. Calls the 0202h step and returns when that is NZ.
+	jp door_map_open
+; A635h. Snake walks down through it.
 door_down_enter:
 	call pushing_down
 	ret nz
@@ -958,7 +968,7 @@ door_left_draw_loop:
 	inc l
 	djnz door_left_draw_loop
 	ret
-; A6B1h. Doubles slide into C.
+; A6B1h. It slides up its slanted track, 2 pixels a frame.
 door_left_open:
 	ld a,(ix+door.slide)
 	add a,a
@@ -993,13 +1003,13 @@ door_left_open_loop:
 	inc e
 	djnz door_left_open_loop
 	ret
-; A6E1h. Loads pos_y and pos_x and adds A of 0.
+; A6E1h. Open: the way is free in cell_map.
 door_left_done:
 	call door_xy
 	xor a
 	call door_hgt_clear
 	jp door_next_state
-; A6EBh. Adds A to H.
+; A6EBh. Clears three rows of cell_map at the door, A to the side of it.
 door_hgt_clear:
 	add a,h
 	ld h,a
@@ -1014,7 +1024,7 @@ door_hgt_loop:
 	call add_hl_a
 	djnz door_hgt_loop
 	jp door_map_done
-; A702h. Calls the 0304h step and returns when that is NZ.
+; A702h. Snake walks left through it.
 door_left_enter:
 	call pushing_left
 	ret nz
@@ -1085,7 +1095,7 @@ door_right_draw_loop:
 	inc l
 	djnz door_right_draw_loop
 	ret
-; A77Ch. Doubles slide into C.
+; A77Ch. The same on the right.
 door_right_open:
 	ld a,(ix+door.slide)
 	add a,a
@@ -1120,14 +1130,14 @@ door_right_open_loop:
 	inc e
 	djnz door_right_open_loop
 	ret
-; A7ACh. Steps H down after loading pos_y and pos_x.
+; A7ACh. Open: the way is free in cell_map.
 door_right_done:
 	call door_xy
 	dec h
 	ld a,0ffh
 	call door_hgt_clear
 	jp door_next_state
-; A7B8h. Calls the 0408h step and returns when that is NZ.
+; A7B8h. Snake walks right through it.
 door_right_enter:
 	call pushing_right
 	ret nz
@@ -1149,7 +1159,7 @@ door_split_up_run:
 	call dispatch_a
 	defw door_split_up_wait,door_split_up_open,door_up_enter,door_enter
 door_split_up_wait:
-	call door_up_touch
+	call door_up_asked
 	ret nc
 	call door_flag_open
 door_split_draw:
@@ -1160,15 +1170,15 @@ door_split_draw:
 	push hl
 	push bc
 	ld de,0c8d8h
-	call copy_rect_page
+	call door_part_keep
 	pop bc
 	pop hl
 	ld a,h
 	add a,b
 	ld h,a
 	ld de,0e8d8h
-	jp copy_rect_page
-; A807h. Shifts width right into C.
+	jp door_part_keep
+; A807h. The halves slide apart, 2 pixels a frame each.
 door_split_up_open:
 	ld a,(ix+door.width)
 	srl a
@@ -1209,14 +1219,14 @@ door_split_page:
 	ld a,(scratch+2)
 	add a,b
 	ld h,a
-; A84Ch. B becomes C minus B.
+; A84Ch. What is left of one half: C less B pixels wide.
 door_split_blit:
 	ld a,c
 	sub b
 	ld b,a
 	ld a,(scratch)
 	ld c,a
-; A853h. Masks vram_page to 3 and shifts it left.
+; A853h. lmmm on this page.
 blit_page_shift:
 	ld a,(vram_page)
 	and 003h
@@ -1225,7 +1235,8 @@ blit_page_shift:
 	rlca
 	rlca
 	jp lmmm
-; A85Fh. Rotates width right twice.
+; A85Fh. Open or shut: the row in cell_map. A door that has shut again goes back to
+; state 0.
 door_up_done:
 	ld a,(ix+door.width)
 	rrca
@@ -1235,7 +1246,7 @@ door_up_done:
 	ld b,a
 	ld a,(ix+door.height)
 	sub 004h
-door_map_unblock:
+door_map_open:
 	call door_xy
 	call door_map_fill
 	ld a,(ix+door.state)
@@ -1254,7 +1265,7 @@ door_next_state:
 door_reset_state:
 	ld (ix+door.state),000h
 	ret
-; A890h. L becomes L plus A, minus 8.
+; A890h. Two rows of cell_map, B cells wide, A less 8 below L.
 door_map_fill:
 	add a,l
 	sub 008h
@@ -1275,7 +1286,7 @@ door_map_done:
 	xor a
 	ld (busy),a
 	ret
-; A8B0h. state of 4 selects A of 80h.
+; A8B0h. 0 is free. In state 4 the door is shut again, 80h.
 door_map_row:
 	ld a,(ix+door.state)
 	cp 004h
@@ -1318,7 +1329,7 @@ door_split_down_wait:
 	cp b
 	ret nc
 	jp door_flag_open
-; A8FEh. Shifts width right into B.
+; A8FEh. The black gap grows from the middle.
 door_split_down_open:
 	ld b,(ix+door.width)
 	srl b
@@ -1341,11 +1352,11 @@ door_split_up_b_run:
 	call dispatch_a
 	defw door_split_up_b_wait,door_split_up_b_open,door_up_enter,door_enter
 door_split_up_b_wait:
-	call door_up_touch
+	call door_up_asked
 	ret nc
 	call door_flag_open
 	jp door_split_draw
-; A938h. Shifts width right into C.
+; A938h. The same as door_split_up_open, with three slanted lines at the top.
 door_split_up_b_open:
 	ld a,(ix+door.width)
 	srl a
@@ -1367,7 +1378,7 @@ door_split_up_b_open:
 	ld h,0dbh
 	ld a,0c9h
 	jp door_split_step
-; A961h. Saves BC and pos_y and pos_x.
+; A961h. The slanted top of both halves, three lines, each one pixel further.
 door_split_save:
 	push bc
 	call door_xy
@@ -1382,15 +1393,15 @@ door_split_save:
 	ld l,0d8h
 	ld b,008h
 	ld c,003h
-door_split_save_loop:
-	call blit_if_b
+door_split_save_left:
+	call door_split_save_line
 	inc b
 	dec h
 	inc l
 	dec d
 	inc e
 	dec c
-	jr nz,door_split_save_loop
+	jr nz,door_split_save_left
 	pop hl
 	pop bc
 	ld e,l
@@ -1403,16 +1414,16 @@ door_split_save_loop:
 	sub b
 	ld b,a
 	ld c,003h
-door_split_restore_loop:
-	call blit_if_b
+door_split_save_right:
+	call door_split_save_line
 	inc b
 	inc l
 	inc e
 	dec c
-	jr nz,door_split_restore_loop
+	jr nz,door_split_save_right
 	ret
-; A99Ah. Returns when B is 0.
-blit_if_b:
+; A99Ah. One line, B pixels wide. None when B is 0 or less.
+door_split_save_line:
 	ld a,b
 	and a
 	ret z
@@ -1427,7 +1438,8 @@ blit_if_b:
 	pop de
 	pop hl
 	ret
-; A9ABh. Clears spawn_blocked.
+; A9ABh. Snake goes through. The record of the door in door_targets has where to: a
+; zone, a room, back to the map, or on in the same room.
 door_enter:
 	xor a
 	ld (spawn_blocked),a
@@ -1452,7 +1464,7 @@ door_enter:
 	inc hl
 	ex de,hl
 	call dispatch_a
-	defw enter_pager,enter_gfx,enter_pager_set,enter_plain
+	defw enter_zone,enter_room,leave_room,enter_same_room
 ; A9DCh. Hides the four player sprites.
 door_hide_player:
 	ld hl,sprite_attr
@@ -1461,8 +1473,8 @@ door_hide_player:
 	call fill_with
 	call upload_sat_0f
 	jp flip_sat
-; A9EDh. Calls the stream reader and saves AF and BC.
-enter_pager:
+; A9EDh. Through a door to another zone, or to another screen of this one.
+enter_zone:
 	call door_target_read
 	push af
 	push bc
@@ -1477,7 +1489,7 @@ enter_pager:
 	call place_player
 	call save_checkpoint
 	jr enter_finish
-; AA08h. Calls the pager check, then sprites_free_all and load_zone_map_0f.
+; AA08h. Another screen of this zone.
 enter_place:
 	call place_player
 enter_finish:
@@ -1485,7 +1497,7 @@ enter_finish:
 	call load_zone_map_0f
 	pop bc
 	pop af
-	call enter_prep
+	call enter_metal_gear
 	call rebuild_0_0f
 	ld a,(pager_index)
 	cp zone_tower_floor_10
@@ -1496,19 +1508,19 @@ enter_finish:
 	jr nz,enter_screen_on
 	ld a,(screen_id)
 	cp 009h
-	jr z,enter_phase_gate
+	jr z,enter_alert_off
 	ld bc,00000h
 	cp 011h
 	jr z,enter_set_flags
 	cp 006h
-	jr z,enter_screen_6
+	jr z,enter_4f_screen_06
 	ld bc,00001h
 	cp 016h
 	jr z,enter_set_flags
 	ld bc,00100h
 	cp 007h
 	jr nz,enter_screen_on
-	call enter_flags_clear
+	call natasha_can_come
 	jr nz,enter_screen_on
 enter_set_flags:
 	ld a,b
@@ -1520,36 +1532,37 @@ enter_set_flags:
 	call z,area_song_start_0f
 enter_screen_on:
 	jp screen_on
-; AA5Fh. Returns when phase is 0.
-enter_phase_gate:
+; AA5Fh. An alert ends here.
+enter_alert_off:
 	ld a,(phase)
 	and a
 	ret z
 	call hide_sprites
 	call phase_end_0f
 	jr enter_screen_on
-; AA6Ch. Tower floor 10. screen_id of 6 joins the phase check.
+; AA6Ch. The alert ends on screen 06h. On screen 03h the song is bgm_spotted.
 enter_tower_floor_10:
 	ld a,(screen_id)
 	cp 006h
-	jr z,enter_phase_gate
+	jr z,enter_alert_off
 	cp 003h
 	jr nz,enter_screen_on
 	call bgm_spotted
 	jr enter_screen_on
-; AA7Ch. Tower floor 20. screen_id other than 2 takes the other path.
+; AA7Ch. The alert ends on screen 02h.
 enter_tower_floor_20:
 	ld a,(screen_id)
 	cp 002h
 	jr nz,enter_screen_on
-	jr enter_phase_gate
-; AA85h. Calls the rec_card5 check and leaves when that is NZ.
-enter_screen_6:
-	call enter_flags_clear
+	jr enter_alert_off
+; AA85h. bgm_tail stops while Natasha can come.
+enter_4f_screen_06:
+	call natasha_can_come
 	jr nz,enter_screen_on
 	jr enter_set_flags
-; AA8Ch. NZ when Snake has card 5 or the blue card, or story_told_marv_czech is set.
-enter_flags_clear:
+; AA8Ch. Z when Natasha in uniform is on 4F: Pettrovich has told of her
+; (story_told_marv_czech) and Snake has neither card 5 nor the blue card yet.
+natasha_can_come:
 	ld a,(rec_card5)
 	and a
 	ret nz
@@ -1558,15 +1571,16 @@ enter_flags_clear:
 	ret nz
 	ld a,(story_flags+(story_told_marv_czech>>3))
 	and 080h>>(story_told_marv_czech&7)
-	jr z,flag_or_bit0
+	jr z,natasha_can_come_no
 	xor a
 	ret
-; AA9Fh. Sets bit 0 of A and returns.
-flag_or_bit0:
+; AA9Fh. NZ.
+natasha_can_come_no:
 	or 001h
 	ret
-; AAA2h. B becomes A. boss_progress+1 of FFh takes the other path.
-enter_prep:
+; AAA2h. Coming into Prison B3 to Metal Gear, by door kind A: 5 is the way to him, and 6
+; the way back. Not once he is beaten.
+enter_metal_gear:
 	ld b,a
 	ld a,(boss_progress+1)
 	inc a
@@ -1576,7 +1590,7 @@ enter_prep:
 	ret nz
 	ld a,b
 	cp 005h
-	jr z,enter_prison_b3_on
+	jr z,enter_metal_gear_in
 	cp 006h
 	ret nz
 	call screen_off
@@ -1595,8 +1609,8 @@ enter_prep:
 	call WRTVDP
 	ld bc,00017h
 	jp WRTVDP
-; AADFh. Prison B3. Stores 1 at b3_arrival and at vram_page.
-enter_prison_b3_on:
+; AADFh. To him: he scrolls in on page 1.
+enter_metal_gear_in:
 	ld a,001h
 	ld (b3_arrival),a
 	ld (vram_page),a
@@ -1605,7 +1619,9 @@ enter_prison_b3_on:
 	ld bc,01600h
 	call WRTVDP
 	jp screen_off
-; AAF6h. Swaps DE with HL and reads the byte there.
+; AAF6h. The new cell and the door Snake comes out of, which opens. He stands up, if
+; he was crouching. A is the kind of the door he went in by, B the one he comes out
+; of, and HL the record.
 door_target_read:
 	ex de,hl
 	push hl
@@ -1653,9 +1669,9 @@ door_target_player:
 	ld (expose),a
 	ld a,d
 	ret
-; AB4Fh. Enter a room. The low 6 bits are the gfx_id. The zone stays.
-; Both collapse slots are cleared.
-enter_gfx:
+; AB4Fh. Into a room. Bits 0 to 5 of the target are the gfx_id, and the zone stays.
+; The collapsed floors are whole again.
+enter_room:
 	call door_target_read
 	ld a,(hl)
 	and 03fh
@@ -1675,7 +1691,7 @@ enter_gfx:
 	pop bc
 	call place_player
 	pop de
-	call gfx_gate
+	call enter_room_alert
 	call load_room_spawns_0f
 	call call_roadblock_load_0a
 	call rebuild_gfx_1_0f
@@ -1686,10 +1702,10 @@ enter_gfx:
 	cp 026h
 	jr z,pump_sound
 	cp 031h
-	jr z,enter_gfx_flag
+	jr z,enter_room_song
 	cp 039h
 	ret nz
-enter_gfx_flag:
+enter_room_song:
 	ld a,001h
 	ld (theme_2f_b1_on),a
 	jp area_song_start_0f_b
@@ -1701,13 +1717,14 @@ arm_anthem:
 	ld a,001h
 	ld (anthem_phase),a
 	ret
-; ABB0h. Returns unless cell1 is 7, then jumps to sfx_pump.
+; ABB0h. Room 26h by its middle screen: song 35h.
 pump_sound:
 	ld a,(cell1)
 	cp 007h
 	ret nz
 	jp sfx_pump
-; ABB9h. Pager 12h with cell 2,8 stores pos_y 60h and pos_x 70h.
+; ABB9h. Puts Snake beside the door he comes out of, B. At cell (2, 8) of Prison B3 he
+; stands at Y 60h, X 70h.
 place_player:
 	ld a,(pager_index)
 	ld c,a
@@ -1725,7 +1742,7 @@ place_player:
 	ld a,070h
 	ld (pos_x),a
 	ret
-; ABD9h. gfx_id of 0 uses the list at AD0Ch. Any other value uses B1FEh.
+; ABD9h. The door list of the room or the zone.
 place_from_list:
 	ld a,(gfx_id)
 	and a
@@ -1744,7 +1761,7 @@ place_find:
 	ld a,006h
 	call add_hl_a
 	jr place_find
-; ABF9h. Adds the looked-up pair to pos_y and pos_x.
+; ABF9h. The door's Y and X, plus the offsets of its kind.
 place_apply:
 	dec hl
 	dec hl
@@ -1785,7 +1802,9 @@ door_arrive_offsets:
 	defb 00ch,024h
 	defb 038h,000h
 	defb 00dh,022h
-gfx_gate:
+; Rooms 02h, 29h, 2Dh and 31h end an alert, and so does the women's toilet (door kind
+; D 0Ch).
+enter_room_alert:
 	ld a,(phase)
 	and a
 	ret z
@@ -1802,8 +1821,8 @@ gfx_gate:
 	cp 00ch
 	ret nz
 	jp phase_end_0f
-; AC5Eh. The stream byte's low 6 bits become the pager.
-enter_pager_set:
+; AC5Eh. Out of a room, back to the map. bits 0 to 5 of the target are the zone.
+leave_room:
 	call door_target_read
 	ld a,(hl)
 	and 03fh
@@ -1823,12 +1842,12 @@ enter_pager_set:
 	call fill_byte
 	ld a,(bosses+020h)
 	cp 008h
-	jr nz,enter_pager_set_end
+	jr nz,leave_room_draw
 	ld a,080h
 	ld (bosses+020h+actor.pos_y),a
 	ld a,078h
 	ld (bosses+020h+actor.pos_x),a
-enter_pager_set_end:
+leave_room_draw:
 	call rebuild_0_0f
 	call load_mines_0f
 	ld c,004h
@@ -1837,12 +1856,12 @@ enter_pager_set_end:
 	cp 002h
 	jr z,leave_anthem
 	cp 031h
-	jr z,enter_theme_80_off
+	jr z,leave_room_song
 	cp 039h
 	ret nz
 	xor a
 	ld (hamster_phase),a
-enter_theme_80_off:
+leave_room_song:
 	xor a
 	ld (theme_2f_b1_on),a
 	jp area_song_start_0f
@@ -1860,8 +1879,8 @@ leave_anthem:
 	ld (anthem_done),a
 	ld (anthem_hold),a
 	jp area_song_start_0f_b
-; ACCDh. Calls the stream reader, then the pager check, and jumps to rebuild_gfx_1_0f.
-enter_plain:
+; ACCDh. From one screen of a room to another.
+enter_same_room:
 	call door_target_read
 	push bc
 	call sprites_free_all
@@ -1909,13 +1928,15 @@ door_flag_one:
 	ret
 ; AD0Ch. One word per pager_index: the list of 6-byte door records for that pager. Record: +0 screen, +1 door kind (1-21), +2 and +3 position, +4 card level that opens it (0 is open), +5 door id. FFh ends a list. Only used when gfx_id is 0.
 door_lists_zone:
-	defw door_list_ad34,door_list_ad3b,door_list_ad8a,door_list_ad9d,door_list_ae88,door_list_af2b,door_list_af92,door_list_afcf
-	defw door_list_afe2,door_list_affb,door_list_b002,door_list_b057,door_list_b06a,door_list_b083,door_list_b0a2,door_list_ad89
-	defw door_list_ad89,door_list_ad89,door_list_b0af,door_list_b134
-door_list_ad34:
+	defw doors_zanzibar_exterior,doors_zanzibar_1f,doors_zanzibar_2f,doors_zanzibar_3f,doors_zanzibar_4f,doors_zanzibar_b1,doors_zanzibar_b2,doors_zanzibar_rear
+	defw doors_zanzibar_b3,doors_tower_exterior,doors_tower_rear,doors_floor_1,doors_floor_10,doors_floor_20,doors_floor_30,doors_none
+	defw doors_none,doors_none,doors_prison_b3,doors_prison_b1
+; Zanzibar exterior.
+doors_zanzibar_exterior:
 	defb 008h,00ah,01ah,050h,001h,000h
 	defb 0ffh
-door_list_ad3b:
+; Zanzibar 1F.
+doors_zanzibar_1f:
 	defb 001h,010h,0b8h,050h,001h,000h
 	defb 003h,005h,010h,028h,006h,001h
 	defb 004h,003h,068h,020h,003h,002h
@@ -1929,14 +1950,17 @@ door_list_ad3b:
 	defb 013h,002h,0b8h,064h,002h,00ah
 	defb 014h,002h,0a0h,054h,003h,00bh
 	defb 016h,007h,006h,064h,004h,00ch
-door_list_ad89:
+; Tower roof, Tower stairs, Prison escape. No doors.
+doors_none:
 	defb 0ffh
-door_list_ad8a:
+; Zanzibar 2F.
+doors_zanzibar_2f:
 	defb 003h,003h,068h,040h,002h,000h
 	defb 005h,004h,020h,07fh,001h,001h
 	defb 008h,004h,080h,07fh,001h,002h
 	defb 0ffh
-door_list_ad9d:
+; Zanzibar 3F.
+doors_zanzibar_3f:
 	defb 000h,004h,078h,0bfh,002h,000h
 	defb 000h,004h,028h,0bfh,001h,001h
 	defb 001h,003h,078h,000h,002h,002h
@@ -1977,7 +2001,8 @@ door_list_ad9d:
 	defb 00ch,001h,000h,064h,001h,02eh
 	defb 010h,002h,0b8h,064h,001h,02fh
 	defb 0ffh
-door_list_ae88:
+; Zanzibar 4F.
+doors_zanzibar_4f:
 	defb 000h,001h,000h,024h,003h,000h
 	defb 000h,004h,060h,0bfh,003h,001h
 	defb 001h,003h,060h,000h,003h,002h
@@ -2006,7 +2031,8 @@ door_list_ae88:
 	defb 016h,00dh,040h,028h,000h,019h
 	defb 016h,00dh,040h,088h,000h,01ah
 	defb 0ffh
-door_list_af2b:
+; Zanzibar B1.
+doors_zanzibar_b1:
 	defb 000h,003h,048h,020h,004h,000h
 	defb 000h,004h,048h,0bfh,005h,001h
 	defb 001h,009h,082h,034h,001h,002h
@@ -2025,7 +2051,8 @@ door_list_af2b:
 	defb 007h,002h,040h,094h,001h,00fh
 	defb 008h,009h,022h,074h,004h,010h
 	defb 0ffh
-door_list_af92:
+; Zanzibar B2.
+doors_zanzibar_b2:
 	defb 002h,001h,000h,064h,001h,000h
 	defb 007h,002h,0b8h,064h,001h,001h
 	defb 007h,001h,000h,064h,004h,002h
@@ -2037,21 +2064,25 @@ door_list_af92:
 	defb 021h,001h,080h,094h,003h,008h
 	defb 022h,001h,080h,024h,001h,009h
 	defb 0ffh
-door_list_afcf:
+; Zanzibar rear.
+doors_zanzibar_rear:
 	defb 004h,002h,0b8h,064h,004h,000h
 	defb 009h,009h,042h,064h,002h,001h
 	defb 00ch,009h,042h,044h,002h,002h
 	defb 0ffh
-door_list_afe2:
+; Zanzibar B3.
+doors_zanzibar_b3:
 	defb 000h,015h,002h,014h,006h,000h
 	defb 002h,002h,0b8h,014h,006h,001h
 	defb 009h,015h,002h,054h,005h,002h
 	defb 00ah,002h,0b8h,054h,005h,003h
 	defb 0ffh
-door_list_affb:
+; Tower exterior.
+doors_tower_exterior:
 	defb 001h,00ah,01ah,050h,004h,000h
 	defb 0ffh
-door_list_b002:
+; Tower rear.
+doors_tower_rear:
 	defb 000h,002h,0b8h,044h,006h,000h
 	defb 005h,011h,000h,060h,007h,001h
 	defb 00bh,008h,0b8h,060h,007h,002h
@@ -2067,29 +2098,34 @@ door_list_b002:
 	defb 016h,002h,030h,084h,001h,00ch
 	defb 017h,009h,042h,074h,008h,00dh
 	defb 0ffh
-door_list_b057:
+; Tower floor 1.
+doors_floor_1:
 	defb 001h,002h,0b8h,054h,004h,000h
 	defb 006h,001h,000h,044h,006h,001h
 	defb 008h,001h,040h,064h,007h,002h
 	defb 0ffh
-door_list_b06a:
+; Tower floor 10.
+doors_floor_10:
 	defb 003h,001h,000h,064h,007h,000h
 	defb 004h,001h,080h,024h,004h,001h
 	defb 005h,001h,080h,084h,001h,002h
 	defb 006h,002h,0b8h,064h,007h,003h
 	defb 0ffh
-door_list_b083:
+; Tower floor 20.
+doors_floor_20:
 	defb 000h,001h,000h,064h,007h,000h
 	defb 001h,001h,080h,084h,006h,001h
 	defb 002h,002h,0b8h,064h,007h,002h
 	defb 002h,001h,080h,034h,003h,003h
 	defb 004h,001h,080h,024h,006h,004h
 	defb 0ffh
-door_list_b0a2:
+; Tower floor 30.
+doors_floor_30:
 	defb 003h,001h,000h,064h,0ffh,000h
 	defb 004h,002h,0b8h,064h,0ffh,001h
 	defb 0ffh
-door_list_b0af:
+; Prison B3.
+doors_prison_b3:
 	defb 000h,001h,020h,054h,003h,000h
 	defb 001h,001h,000h,034h,0ffh,001h
 	defb 001h,004h,040h,0bfh,0ffh,002h
@@ -2113,7 +2149,8 @@ door_list_b0af:
 	defb 00bh,002h,0b8h,024h,001h,014h
 	defb 00ch,002h,0b8h,044h,0ffh,015h
 	defb 0ffh
-door_list_b134:
+; Prison B1.
+doors_prison_b1:
 	defb 003h,001h,000h,084h,0ffh,000h
 	defb 004h,002h,0b8h,084h,0ffh,001h
 	defb 004h,001h,000h,094h,009h,002h
@@ -2122,66 +2159,87 @@ door_list_b134:
 	defb 0ffh
 ; B153h. One word per pager_index: a list of door ids that door_flag_set matches. Bit 7 of an id makes the door flag FFh, otherwise 4. FFh ends a list.
 door_flag_lists:
-	defw door_flag_list_b180,door_flag_list_b17b,door_flag_list_b181,door_flag_list_b188,door_flag_list_b1a0,door_flag_list_b1a7,door_flag_list_b1c6,door_flag_list_b180
-	defw door_flag_list_b1cb,door_flag_list_b1cf,door_flag_list_b1d0,door_flag_list_b1d9,door_flag_list_b1dc,door_flag_list_b1e1,door_flag_list_b1e4,door_flag_list_b1e6
-	defw door_flag_list_b1e6,door_flag_list_b1e6,door_flag_list_b1ea,door_flag_list_b1e7
-door_flag_list_b17b:
+	defw follow_doors_zanzibar_exterior,follow_doors_zanzibar_1f,follow_doors_zanzibar_2f,follow_doors_zanzibar_3f,follow_doors_zanzibar_4f,follow_doors_zanzibar_b1,follow_doors_zanzibar_b2,follow_doors_zanzibar_exterior
+	defw follow_doors_zanzibar_b3,follow_doors_tower_exterior,follow_doors_tower_rear,follow_doors_floor_1,follow_doors_floor_10,follow_doors_floor_20,follow_doors_floor_30,follow_doors_tower_roof
+	defw follow_doors_tower_roof,follow_doors_tower_roof,follow_doors_prison_b3,follow_doors_prison_b1
+; Zanzibar 1F.
+follow_doors_zanzibar_1f:
 	defb 006h,007h,009h,00ah,00ch
-door_flag_list_b180:
+; Zanzibar exterior, Zanzibar rear.
+follow_doors_zanzibar_exterior:
 	defb 0ffh
-door_flag_list_b181:
+; Zanzibar 2F.
+follow_doors_zanzibar_2f:
 	defb 000h,081h,002h,003h,084h,005h,0ffh
-door_flag_list_b188:
+; Zanzibar 3F.
+follow_doors_zanzibar_3f:
 	defb 084h,005h,088h,00ah,00dh,013h,094h,099h,09ah,01bh,09ch,09dh,09eh,09fh,0a0h,0a1h
 	defb 022h,023h,0a4h,0a5h,026h,028h,0adh,0ffh
-door_flag_list_b1a0:
+; Zanzibar 4F.
+follow_doors_zanzibar_4f:
 	defb 00dh,00eh,014h,095h,017h,0a4h,0ffh
-door_flag_list_b1a7:
+; Zanzibar B1.
+follow_doors_zanzibar_b1:
 	defb 000h,001h,002h,003h,004h,005h,086h,007h,008h,009h,00ah,00bh,00ch,00dh,08eh,00fh
 	defb 010h,011h,012h,013h,014h,015h,016h,017h,018h,019h,01ah,09bh,01ch,01dh,0ffh
-door_flag_list_b1c6:
+; Zanzibar B2.
+follow_doors_zanzibar_b2:
 	defb 000h,001h,002h,003h,0ffh
-door_flag_list_b1cb:
+; Zanzibar B3.
+follow_doors_zanzibar_b3:
 	defb 080h,081h,082h,083h
-door_flag_list_b1cf:
+; Tower exterior.
+follow_doors_tower_exterior:
 	defb 0ffh
-door_flag_list_b1d0:
+; Tower rear.
+follow_doors_tower_rear:
 	defb 008h,089h,08bh,08ch,017h,098h,099h,09ah,0ffh
-door_flag_list_b1d9:
+; Tower floor 1.
+follow_doors_floor_1:
 	defb 002h,003h,0ffh
-door_flag_list_b1dc:
+; Tower floor 10.
+follow_doors_floor_10:
 	defb 001h,002h,004h,005h,0ffh
-door_flag_list_b1e1:
+; Tower floor 20.
+follow_doors_floor_20:
 	defb 001h,005h,0ffh
-door_flag_list_b1e4:
+; Tower floor 30.
+follow_doors_floor_30:
 	defb 080h,081h
-door_flag_list_b1e6:
+; Tower roof, Tower stairs, Prison escape.
+follow_doors_tower_roof:
 	defb 0ffh
-door_flag_list_b1e7:
+; Prison B1.
+follow_doors_prison_b1:
 	defb 080h,081h,0ffh
-door_flag_list_b1ea:
+; Prison B3.
+follow_doors_prison_b3:
 	defb 080h,085h,086h,087h,089h,08ah,08ch,08dh,08eh,090h,091h,092h,094h,096h,097h,098h
 	defb 099h,09ah,09bh,09ch,09dh,0ffh
 ; B200h. One word per gfx_id (1 to 39h): the door records for that gfx_id, in the same 6-byte layout as door_lists_zone.
 door_lists_room:
-	defw door_list_b272,door_list_b279,door_list_b280,door_list_b287,door_list_b2ac,door_list_b2b3,door_list_b2c0,door_list_b2c7
-	defw door_list_b2ce,door_list_b2d5,door_list_b2dc,door_list_b2e3,door_list_b2f0,door_list_b2f7,door_list_b2fe,door_list_b311
-	defw door_list_b318,door_list_b31f,door_list_b326,door_list_b32d,door_list_b334,door_list_b33b,door_list_b342,door_list_b349
-	defw door_list_b356,door_list_b35d,door_list_b364,door_list_b36b,door_list_b372,door_list_b379,door_list_b380,door_list_b387
-	defw door_list_b38e,door_list_b395,door_list_b39c,door_list_b3a3,door_list_b3aa,door_list_b3b1,door_list_b3be,door_list_b3c5
-	defw door_list_b3cc,door_list_b3eb,door_list_b3f2,door_list_b3f9,door_list_b400,door_list_b413,door_list_b41a,door_list_b421
-	defw door_list_b428,door_list_b453,door_list_b45a,door_list_b461,door_list_b468,door_list_b46f,door_list_b476,door_list_b47d
-	defw door_list_b4ae
-door_list_b272:
+	defw doors_room_01,doors_room_02,doors_room_03,doors_room_04,doors_room_05,doors_room_06,doors_room_07,doors_room_08
+	defw doors_room_09,doors_room_0a,doors_room_0b,doors_room_0c,doors_room_0d,doors_room_0e,doors_room_0f,doors_room_10
+	defw doors_room_11,doors_room_12,doors_room_13,doors_room_14,doors_room_15,doors_room_16,doors_room_17,doors_room_18
+	defw doors_room_19,doors_room_1a,doors_room_1b,doors_room_1c,doors_room_1d,doors_room_1e,doors_room_1f,doors_room_20
+	defw doors_room_21,doors_room_22,doors_room_23,doors_room_24,doors_room_25,doors_room_26,doors_room_27,doors_room_28
+	defw doors_room_29,doors_room_2a,doors_room_2b,doors_room_2c,doors_room_2d,doors_room_2e,doors_room_2f,doors_room_30
+	defw doors_room_31,doors_room_32,doors_room_33,doors_room_34,doors_room_35,doors_room_36,doors_room_37,doors_room_38
+	defw doors_room_39
+; Room 01h.
+doors_room_01:
 	defb 000h,004h,048h,09fh,003h,00dh
 	defb 0ffh
-door_list_b279:
+; Room 02h.
+doors_room_02:
 	defb 000h,002h,0b8h,044h,000h,00eh
 	defb 0ffh
-door_list_b280:
+; Room 03h.
+doors_room_03:
 	defb 000h,002h,098h,054h,006h,00fh
 	defb 0ffh
-door_list_b287:
+; Room 04h.
+doors_room_04:
 	defb 000h,004h,048h,09fh,006h,010h
 	defb 001h,002h,098h,054h,003h,011h
 	defb 001h,003h,048h,020h,006h,012h
@@ -2189,151 +2247,196 @@ door_list_b287:
 	defb 001h,007h,026h,054h,003h,014h
 	defb 002h,003h,048h,020h,009h,015h
 	defb 0ffh
-door_list_b2ac:
+; Room 05h.
+doors_room_05:
 	defb 000h,004h,048h,09fh,002h,003h
 	defb 0ffh
-door_list_b2b3:
+; Room 06h.
+doors_room_06:
 	defb 000h,003h,048h,020h,001h,004h
 	defb 001h,003h,048h,020h,001h,005h
 	defb 0ffh
-door_list_b2c0:
+; Room 07h.
+doors_room_07:
 	defb 000h,002h,098h,054h,001h,025h
 	defb 0ffh
-door_list_b2c7:
+; Room 08h.
+doors_room_08:
 	defb 000h,002h,098h,054h,003h,026h
 	defb 0ffh
-door_list_b2ce:
+; Room 09h.
+doors_room_09:
 	defb 000h,002h,098h,054h,004h,027h
 	defb 0ffh
-door_list_b2d5:
+; Room 0Ah.
+doors_room_0a:
 	defb 000h,002h,098h,054h,004h,028h
 	defb 0ffh
-door_list_b2dc:
+; Room 0Bh.
+doors_room_0b:
 	defb 000h,002h,098h,054h,004h,029h
 	defb 0ffh
-door_list_b2e3:
+; Room 0Ch.
+doors_room_0c:
 	defb 000h,002h,098h,054h,004h,02ah
 	defb 000h,001h,020h,054h,004h,02bh
 	defb 0ffh
-door_list_b2f0:
+; Room 0Dh.
+doors_room_0d:
 	defb 000h,002h,0b8h,054h,001h,02ch
 	defb 0ffh
-door_list_b2f7:
+; Room 0Eh.
+doors_room_0e:
 	defb 000h,003h,048h,020h,002h,02dh
 	defb 0ffh
-door_list_b2fe:
+; Room 0Fh.
+doors_room_0f:
 	defb 000h,002h,0b8h,044h,004h,01fh
 	defb 000h,003h,048h,000h,001h,020h
 	defb 000h,004h,048h,0bfh,001h,021h
 	defb 0ffh
-door_list_b311:
+; Room 10h.
+doors_room_10:
 	defb 000h,003h,048h,020h,002h,022h
 	defb 0ffh
-door_list_b318:
+; Room 11h.
+doors_room_11:
 	defb 000h,003h,048h,020h,001h,023h
 	defb 0ffh
-door_list_b31f:
+; Room 12h.
+doors_room_12:
 	defb 000h,002h,098h,064h,006h,024h
 	defb 0ffh
-door_list_b326:
+; Room 13h.
+doors_room_13:
 	defb 000h,002h,098h,064h,006h,025h
 	defb 0ffh
-door_list_b32d:
+; Room 14h.
+doors_room_14:
 	defb 000h,002h,098h,064h,005h,026h
 	defb 0ffh
-door_list_b334:
+; Room 15h.
+doors_room_15:
 	defb 000h,00eh,07ch,028h,000h,027h
 	defb 0ffh
-door_list_b33b:
+; Room 16h.
+doors_room_16:
 	defb 000h,00eh,07ch,028h,000h,028h
 	defb 0ffh
-door_list_b342:
+; Room 17h.
+doors_room_17:
 	defb 000h,00eh,07ch,028h,000h,029h
 	defb 0ffh
-door_list_b349:
+; Room 18h.
+doors_room_18:
 	defb 000h,002h,0b8h,064h,000h,01bh
 	defb 001h,002h,0b8h,064h,0ffh,01ch
 	defb 0ffh
-door_list_b356:
+; Room 19h.
+doors_room_19:
 	defb 000h,002h,098h,054h,001h,012h
 	defb 0ffh
-door_list_b35d:
+; Room 1Ah.
+doors_room_1a:
 	defb 000h,002h,098h,054h,004h,013h
 	defb 0ffh
-door_list_b364:
+; Room 1Bh.
+doors_room_1b:
 	defb 000h,002h,098h,054h,002h,014h
 	defb 0ffh
-door_list_b36b:
+; Room 1Ch.
+doors_room_1c:
 	defb 000h,002h,098h,054h,004h,015h
 	defb 0ffh
-door_list_b372:
+; Room 1Dh.
+doors_room_1d:
 	defb 000h,003h,048h,020h,005h,016h
 	defb 0ffh
-door_list_b379:
+; Room 1Eh.
+doors_room_1e:
 	defb 000h,002h,098h,054h,003h,017h
 	defb 0ffh
-door_list_b380:
+; Room 1Fh.
+doors_room_1f:
 	defb 000h,002h,098h,054h,005h,018h
 	defb 0ffh
-door_list_b387:
+; Room 20h.
+doors_room_20:
 	defb 000h,004h,048h,09fh,005h,019h
 	defb 0ffh
-door_list_b38e:
+; Room 21h.
+doors_room_21:
 	defb 000h,004h,048h,09fh,006h,01ah
 	defb 0ffh
-door_list_b395:
+; Room 22h.
+doors_room_22:
 	defb 000h,002h,098h,054h,001h,01bh
 	defb 0ffh
-door_list_b39c:
+; Room 23h.
+doors_room_23:
 	defb 000h,001h,020h,054h,001h,01ch
 	defb 0ffh
-door_list_b3a3:
+; Room 24h.
+doors_room_24:
 	defb 000h,002h,098h,054h,004h,01dh
 	defb 0ffh
-door_list_b3aa:
+; Room 25h.
+doors_room_25:
 	defb 000h,004h,048h,09fh,005h,011h
 	defb 0ffh
-door_list_b3b1:
+; Room 26h.
+doors_room_26:
 	defb 000h,002h,0b8h,054h,003h,00ah
 	defb 001h,002h,0b8h,054h,001h,00bh
 	defb 0ffh
-door_list_b3be:
+; Room 27h.
+doors_room_27:
 	defb 000h,002h,098h,054h,003h,00ch
 	defb 0ffh
-door_list_b3c5:
+; Room 28h.
+doors_room_28:
 	defb 000h,002h,098h,054h,002h,00dh
 	defb 0ffh
-door_list_b3cc:
+; Room 29h.
+doors_room_29:
 	defb 000h,002h,0b8h,074h,002h,003h
 	defb 000h,004h,068h,0bfh,003h,004h
 	defb 000h,001h,000h,054h,001h,005h
 	defb 001h,003h,068h,000h,003h,006h
 	defb 002h,002h,0b8h,054h,001h,007h
 	defb 0ffh
-door_list_b3eb:
+; Room 2Ah.
+doors_room_2a:
 	defb 000h,002h,0b8h,054h,002h,008h
 	defb 0ffh
-door_list_b3f2:
+; Room 2Bh.
+doors_room_2b:
 	defb 000h,002h,098h,054h,001h,016h
 	defb 0ffh
-door_list_b3f9:
+; Room 2Ch.
+doors_room_2c:
 	defb 000h,002h,098h,054h,002h,017h
 	defb 0ffh
-door_list_b400:
+; Room 2Dh.
+doors_room_2d:
 	defb 000h,002h,0b8h,054h,008h,018h
 	defb 001h,003h,048h,000h,004h,019h
 	defb 001h,001h,000h,054h,001h,01ah
 	defb 0ffh
-door_list_b413:
+; Room 2Eh.
+doors_room_2e:
 	defb 000h,002h,0b8h,054h,008h,01bh
 	defb 0ffh
-door_list_b41a:
+; Room 2Fh.
+doors_room_2f:
 	defb 000h,002h,098h,054h,004h,01ch
 	defb 0ffh
-door_list_b421:
+; Room 30h.
+doors_room_30:
 	defb 000h,002h,098h,054h,008h,015h
 	defb 0ffh
-door_list_b428:
+; Room 31h.
+doors_room_31:
 	defb 000h,002h,0b8h,054h,008h,00eh
 	defb 000h,001h,000h,054h,008h,00fh
 	defb 001h,004h,060h,0bfh,006h,010h
@@ -2342,25 +2445,32 @@ door_list_b428:
 	defb 002h,004h,060h,0bfh,007h,013h
 	defb 003h,003h,060h,000h,007h,014h
 	defb 0ffh
-door_list_b453:
+; Room 32h.
+doors_room_32:
 	defb 000h,002h,0b8h,054h,007h,003h
 	defb 0ffh
-door_list_b45a:
+; Room 33h.
+doors_room_33:
 	defb 000h,002h,098h,054h,004h,004h
 	defb 0ffh
-door_list_b461:
+; Room 34h.
+doors_room_34:
 	defb 000h,002h,098h,054h,001h,005h
 	defb 0ffh
-door_list_b468:
+; Room 35h.
+doors_room_35:
 	defb 000h,002h,098h,054h,006h,005h
 	defb 0ffh
-door_list_b46f:
+; Room 36h.
+doors_room_36:
 	defb 000h,002h,098h,054h,003h,006h
 	defb 0ffh
-door_list_b476:
+; Room 37h.
+doors_room_37:
 	defb 000h,002h,098h,054h,006h,007h
 	defb 0ffh
-door_list_b47d:
+; Room 38h.
+doors_room_38:
 	defb 000h,002h,0b8h,024h,005h,016h
 	defb 000h,002h,0b8h,084h,000h,017h
 	defb 000h,001h,000h,024h,002h,018h
@@ -2370,18 +2480,21 @@ door_list_b47d:
 	defb 001h,001h,000h,024h,004h,01ch
 	defb 001h,001h,000h,084h,001h,01dh
 	defb 0ffh
-door_list_b4ae:
+; Room 39h.
+doors_room_39:
 	defb 000h,014h,098h,028h,000h,005h
 	defb 0ffh
-; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_pager, enter_gfx, enter_pager_set or enter_plain, and its low 6 bits are the new zone or room. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to entry_door and, through door_flag_set, to the door flags.
+; B4B5h. One word per pager_index: 3-byte records indexed by the door id. Bits 7-6 of byte 0 select enter_zone, enter_room, leave_room or enter_same_room, and its low 6 bits are the new zone or room. Byte 1 holds cell0 (high nibble) and cell1. Byte 2 goes to entry_door and, through door_flag_set, to the door flags.
 door_targets:
-	defw door_targets_b4dd,door_targets_b4e1,door_targets_b524,door_targets_b537,door_targets_b5c8,door_targets_b647,door_targets_b6a2,door_targets_b6cd
-	defw door_targets_b6e9,door_targets_b6f6,door_targets_b6fa,door_targets_b752,door_targets_b75f,door_targets_b772,door_targets_b78b,door_targets_b523
-	defw door_targets_b523,door_targets_b523,door_targets_b792,door_targets_b7ed
-door_targets_b4dd:
+	defw door_targets_zanzibar_exterior,door_targets_zanzibar_1f,door_targets_zanzibar_2f,door_targets_zanzibar_3f,door_targets_zanzibar_4f,door_targets_zanzibar_b1,door_targets_zanzibar_b2,door_targets_zanzibar_rear
+	defw door_targets_zanzibar_b3,door_targets_tower_exterior,door_targets_tower_rear,door_targets_floor_1,door_targets_floor_10,door_targets_floor_20,door_targets_floor_30,door_targets_none
+	defw door_targets_none,door_targets_none,door_targets_prison_b3,door_targets_prison_b1
+; Zanzibar exterior.
+door_targets_zanzibar_exterior:
 	defb 001h,017h,000h
 	defb 0ffh
-door_targets_b4e1:
+; Zanzibar 1F.
+door_targets_zanzibar_1f:
 	defb 000h,047h,000h
 	defb 001h,029h,004h
 	defb 041h,017h,00dh
@@ -2404,9 +2517,11 @@ door_targets_b4e1:
 	defb 0c4h,018h,015h
 	defb 081h,057h,00bh
 	defb 0c4h,017h,013h
-door_targets_b523:
+; Tower roof, Tower stairs, Prison escape. No doors.
+door_targets_none:
 	defb 0ffh
-door_targets_b524:
+; Zanzibar 2F.
+door_targets_zanzibar_2f:
 	defb 045h,017h,003h
 	defb 046h,017h,004h
 	defb 046h,027h,005h
@@ -2414,7 +2529,8 @@ door_targets_b524:
 	defb 082h,038h,001h
 	defb 082h,048h,002h
 	defb 0ffh
-door_targets_b537:
+; Zanzibar 3F.
+door_targets_zanzibar_3f:
 	defb 003h,018h,002h
 	defb 003h,018h,003h
 	defb 003h,017h,000h
@@ -2464,7 +2580,8 @@ door_targets_b537:
 	defb 003h,049h,02fh
 	defb 003h,039h,02eh
 	defb 0ffh
-door_targets_b5c8:
+; Zanzibar 4F.
+door_targets_zanzibar_4f:
 	defb 004h,025h,005h
 	defb 004h,016h,002h
 	defb 004h,015h,001h
@@ -2508,7 +2625,8 @@ door_targets_b5c8:
 	defb 084h,057h,019h
 	defb 084h,057h,01ah
 	defb 0ffh
-door_targets_b647:
+; Zanzibar B1.
+door_targets_zanzibar_b1:
 	defb 065h,017h,011h
 	defb 005h,027h,003h
 	defb 059h,017h,012h
@@ -2540,7 +2658,8 @@ door_targets_b647:
 	defb 085h,047h,00fh
 	defb 085h,048h,010h
 	defb 0ffh
-door_targets_b6a2:
+; Zanzibar B2.
+door_targets_zanzibar_b2:
 	defb 006h,037h,001h
 	defb 006h,027h,000h
 	defb 006h,047h,003h
@@ -2556,7 +2675,8 @@ door_targets_b6a2:
 	defb 086h,0b6h,006h
 	defb 086h,0b6h,007h
 	defb 0ffh
-door_targets_b6cd:
+; Zanzibar rear.
+door_targets_zanzibar_rear:
 	defb 001h,059h,00ch
 	defb 069h,017h,003h
 	defb 06ah,017h,008h
@@ -2567,16 +2687,19 @@ door_targets_b6cd:
 	defb 0e9h,017h,005h
 	defb 087h,045h,002h
 	defb 0ffh
-door_targets_b6e9:
+; Zanzibar B3.
+door_targets_zanzibar_b3:
 	defb 008h,027h,001h
 	defb 008h,017h,000h
 	defb 008h,067h,003h
 	defb 008h,057h,002h
 	defb 0ffh
-door_targets_b6f6:
+; Tower exterior.
+door_targets_tower_exterior:
 	defb 00bh,027h,000h
 	defb 0ffh
-door_targets_b6fa:
+; Tower rear.
+door_targets_tower_rear:
 	defb 00bh,046h,001h
 	defb 00ah,044h,002h
 	defb 00ah,034h,001h
@@ -2607,13 +2730,15 @@ door_targets_b6fa:
 	defb 08ah,069h,00dh
 	defb 08ah,05ah,00ah
 	defb 0ffh
-door_targets_b752:
+; Tower floor 1.
+door_targets_floor_1:
 	defb 009h,017h,000h
 	defb 00ah,016h,000h
 	defb 072h,017h,003h
 	defb 08bh,048h,002h
 	defb 0ffh
-door_targets_b75f:
+; Tower floor 10.
+door_targets_floor_10:
 	defb 00ch,046h,003h
 	defb 073h,017h,004h
 	defb 074h,017h,005h
@@ -2621,7 +2746,8 @@ door_targets_b75f:
 	defb 08ch,037h,001h
 	defb 08ch,038h,002h
 	defb 0ffh
-door_targets_b772:
+; Tower floor 20.
+door_targets_floor_20:
 	defb 00dh,046h,002h
 	defb 075h,017h,005h
 	defb 00dh,036h,000h
@@ -2631,11 +2757,13 @@ door_targets_b772:
 	defb 08dh,046h,003h
 	defb 08dh,048h,004h
 	defb 0ffh
-door_targets_b78b:
+; Tower floor 30.
+door_targets_floor_30:
 	defb 00eh,036h,001h
 	defb 00eh,026h,000h
 	defb 0ffh
-door_targets_b792:
+; Prison B3.
+door_targets_prison_b3:
 	defb 012h,029h,006h
 	defb 012h,037h,00bh
 	defb 012h,028h,003h
@@ -2667,7 +2795,8 @@ door_targets_b792:
 	defb 092h,047h,012h
 	defb 092h,048h,014h
 	defb 0ffh
-door_targets_b7ed:
+; Prison B1.
+door_targets_prison_b1:
 	defb 013h,038h,001h
 	defb 013h,028h,000h
 	defb 013h,048h,003h
@@ -2680,17 +2809,17 @@ heli_parts_draw:
 	ld a,(ix+actor.state)
 	cp 002h
 	ret c
-	jr nz,heli_state_2
+	jr nz,heli_rise_draw
 	ld a,(ix+heli.burst_wait)
 	and a
 	ret nz
-heli_state_2:
+heli_rise_draw:
 	cp 004h
-	jp nc,heli_cell_step
+	jp nc,heli_fly_draw
 	ld bc,00040h
 	call bank_04_05.sprites_hide_4
 	ld a,(ix+actor.frame)
-	ld hl,parts_tab
+	ld hl,heli_rise_sprites
 	call lookup_word
 	exx
 	ld a,(ix+heli.burst)
@@ -2700,11 +2829,13 @@ heli_state_2:
 	ld c,080h
 	exx
 	call heli_parts_load
-	jp heli_clear_rows
-; B833h. DE is DC28h, then it copies the record at HL.
+	jp heli_clip_panel
+; B833h. The sprites from the sixth on.
 heli_parts_load:
 	ld de,sprite_attr+028h
-; B836h. C is the count at HL. Each step writes a pair.
+; B836h. Puts the sprites of the list at HL: the first pattern, how many, then Y and X
+; of each. D and E are added to them, and a sprite below line C or too far to the
+; right is hidden.
 heli_parts_pairs:
 	ld c,(hl)
 	inc hl
@@ -2748,13 +2879,14 @@ heli_x_store:
 	inc c
 	djnz heli_pair_loop
 	ret
-; B867h. Fills 80h bytes at DAA0h with A.
-fill_daa0:
+; B867h. All eight sprites in color A.
+heli_color_fill:
 	ld hl,sprite_color+0a0h
 	ld bc,0007fh
 	jp fill_with
-; B870h. cell0 minus 7, compared with 2.
-heli_cell_step:
+; B870h. The helicopter in flight, from above: four sprites for the body, by the way it
+; flies, and four for the rotor.
+heli_fly_draw:
 	ld a,(cell0)
 	sub 007h
 	cp 002h
@@ -2763,7 +2895,7 @@ heli_cell_step:
 	call bank_04_05.actor_cell
 	ret nz
 	ld a,(ix+actor.frame)
-	ld hl,chunk_tab
+	ld hl,heli_fly_sprites
 	call lookup_word
 	exx
 	ld de,00000h
@@ -2772,13 +2904,13 @@ heli_cell_step:
 	call heli_parts_load
 	ld a,(ix+heli.blades)
 	and a
-	ld hl,chunk_bca0
-	jr z,heli_chunk_pick
-	ld hl,chunk_bcaa
-heli_chunk_pick:
+	ld hl,heli_rotor_a
+	jr z,heli_rotor_draw
+	ld hl,heli_rotor_b
+heli_rotor_draw:
 	exx
 	ld a,(ix+actor.frame)
-	ld hl,heli_rotor_spots
+	ld hl,heli_rotor_offsets
 	call lookup_word
 	ex de,hl
 	ld c,0c0h
@@ -2786,19 +2918,20 @@ heli_chunk_pick:
 	ld de,sprite_attr+038h
 	call heli_parts_pairs
 	ld a,00fh
-	call fill_daa0
-heli_clear_rows:
+	call heli_color_fill
+; Blanks the lines of its sprites that would lie over the panel, from line C0h.
+heli_clip_panel:
 	ld hl,sprite_attr+028h
 	ld de,sprite_color+0a0h
 	ld b,008h
-heli_row_loop:
+heli_clip_loop:
 	push bc
 	push hl
 	push de
 	ld a,(hl)
 	sub 0b0h
 	cp 010h
-	jr nc,heli_row_next
+	jr nc,heli_clip_next
 	inc a
 	ld c,a
 	sub 010h
@@ -2810,7 +2943,7 @@ heli_row_loop:
 	ld b,000h
 	ld (hl),b
 	ldir
-heli_row_next:
+heli_clip_next:
 	pop de
 	pop hl
 	ld a,004h
@@ -2818,7 +2951,7 @@ heli_row_next:
 	ld a,010h
 	call add_de_a
 	pop bc
-	djnz heli_row_loop
+	djnz heli_clip_loop
 	ret
 ; B8ECh. One frame of the helicopter, on screens 10h to 13h of Zanzibar rear.
 heli_step:
@@ -2841,15 +2974,16 @@ heli_step:
 	jp bank_04_05.alert_theme_arm
 ; B919h. Six states of the composite actor, selected by byte 1.
 heli_state_tab:
-	defw heli_s0_start,heli_s1_wait,heli_s2_anim,heli_s3_shrink,heli_s4_reset,heli_s5_move
+	defw heli_start,heli_wait,heli_warm_up,heli_rise,heli_fight_start,heli_fly
 ; B925h. Carry on its four screens.
 heli_area:
 	ld a,(screen_id)
 	sub 010h
 	cp 004h
 	ret
-; B92Dh. Returns when bank_04_05.actor_cell is NZ. Sets story_heli_met and stores 1 at busy.
-heli_s0_start:
+; B92Dh. State 0. Once Snake is on its screen he cannot act (busy), and its sprites are
+; unpacked.
+heli_start:
 	call bank_04_05.actor_cell
 	ret nz
 	ld hl,story_flags+(story_heli_met>>3)
@@ -2858,26 +2992,27 @@ heli_s0_start:
 	ld (busy),a
 	ld l,000h
 	ld c,060h
-	call heli_from_other
+	call heli_picture_copy
 	xor a
 	ld (ix+actor.frame),a
 	ld (ix+heli.burst),060h
 	call unpack_6860
 	ld a,007h
-	call fill_daa0
+	call heli_color_fill
 	ld (ix+actor.timer),010h
 	jp heli_next_state
-; B959h. Counts byte 0Eh down.
-heli_s1_wait:
+; B959h. State 1. 10h frames.
+heli_wait:
 	dec (ix+actor.timer)
 	ret nz
 	call bank_04_05.alert_theme_set
 	ld (ix+actor.timer),000h
 	ld (ix+heli.burst_wait),014h
+; The next state.
 heli_next_state:
 	inc (ix+actor.state)
 	ret
-; B96Ch. vram_page of 0 uses 48h, otherwise 18h, then issues lmmm.
+; B96Ch. Nothing calls it.
 heli_copy_pic:
 	ld a,(vram_page)
 	and a
@@ -2889,29 +3024,30 @@ heli_copy_go:
 	ld h,b
 	ld de,04800h
 	jp lmmm
-; B97Fh. Byte 1Fh clear skips the countdown.
-heli_s2_anim:
+; B97Fh. State 2. The rotor turns for 40h frames before it comes up.
+heli_warm_up:
 	ld a,(ix+heli.burst_wait)
 	and a
-	jr z,heli_s2_step
+	jr z,heli_warm_up_go
 	dec (ix+heli.burst_wait)
 	ret nz
-heli_s2_step:
+heli_warm_up_go:
 	ld c,003h
-	call heli_s2_frame
+	call heli_rotor_turn
 	ld a,(ix+actor.timer)
 	cp 040h
 	ret c
 	jp heli_next_state
-; B997h. Byte 0Fh compared with 50h.
-heli_s3_shrink:
+; B997h. State 3. It comes up, a line a frame (burst counts the lines from 60h down).
+; The rotor turns faster in the last 50h.
+heli_rise:
 	ld a,(ix+heli.burst)
 	cp 050h
 	ld c,001h
-	jr nc,heli_s3_step
+	jr nc,heli_rise_go
 	dec c
-heli_s3_step:
-	call heli_s2_frame
+heli_rise_go:
+	call heli_rotor_turn
 	dec (ix+heli.burst)
 	ld a,(ix+heli.burst)
 	ld l,a
@@ -2922,25 +3058,25 @@ heli_s3_step:
 	ld bc,03001h
 	call hmmm_from_other
 	pop af
-	jr z,heli_s3_end
+	jr z,heli_rise_end
 	ld c,(ix+heli.burst)
 	ld a,060h
 	sub c
 	ld l,a
-; B9C1h. DE is 4800h. H and B are 30h. Copies from the other page.
-heli_from_other:
+; B9C1h. 30h by 30h pixels from the other page to (48h, 0).
+heli_picture_copy:
 	ld de,04800h
 	ld h,030h
 	ld b,030h
 	jp hmmm_from_other
-; B9CBh. Clears busy and unpacks 670Eh.
-heli_s3_end:
+; B9CBh. Up: Snake can act again.
+heli_rise_end:
 	xor a
 	ld (busy),a
 	call unpack_670e
 	jp heli_next_state
-; B9D5h. Clears bytes 0Fh, 0Dh, 18h, and 9.
-heli_s4_reset:
+; B9D5h. State 4. The fight: it can be hit, flies down, and the song changes.
+heli_fight_start:
 	xor a
 	ld (ix+heli.burst),a
 	ld (ix+actor.frame),a
@@ -2954,8 +3090,8 @@ heli_s4_reset:
 	call bgm_boss_fight_2
 	call snd_stop_sfx
 	jp heli_next_state
-; B9FAh. Saves BC and calls the 8 by 8 copy.
-heli_s2_frame:
+; B9FAh. The blinking pieces, and the next of three rotor pictures every C+1 frames.
+heli_rotor_turn:
 	push bc
 	call heli_blink
 	pop bc
@@ -2966,32 +3102,32 @@ heli_s2_frame:
 	ld a,(ix+actor.frame)
 	inc a
 	cp 003h
-	jr c,heli_frame_store
+	jr c,heli_rotor_frame
 	xor a
-heli_frame_store:
+heli_rotor_frame:
 	ld (ix+actor.frame),a
 	ret
-; BA14h. Bit 3 of byte 0Eh selects 2038h or 5058h.
+; BA14h. Two 8 by 8 pieces of the picture that change every 8 frames.
 heli_blink:
 	ld a,(ix+actor.timer)
 	and 008h
 	ld hl,02038h
-	jr z,heli_blink_go
+	jr z,heli_blink_put
 	ld hl,05058h
-heli_blink_go:
+heli_blink_put:
 	push hl
 	ld e,018h
-	call heli_blit
+	call heli_blink_piece
 	pop hl
 	ld h,l
 	ld e,030h
-; BA2Bh. L is 70h and BC is 0808h.
-heli_blit:
+; BA2Bh. One of them, from the row at Y 70h, to (40h, E) on the other page.
+heli_blink_piece:
 	ld l,070h
 	ld bc,00808h
 	ld a,(ix+actor.state)
 	cp 002h
-	jr z,heli_blit_alt
+	jr z,heli_blink_piece_rise
 	ld d,040h
 	ld a,(vram_page)
 	xor 001h
@@ -2999,26 +3135,26 @@ heli_blit:
 	rlca
 	or 002h
 	jp hmmm
-; BA45h. D is 58h. vram_page is shifted left twice.
-heli_blit_alt:
+; BA45h. While it warms up: to (58h, E).
+heli_blink_piece_rise:
 	ld d,058h
 	ld a,(vram_page)
 	rlca
 	rlca
 	or 002h
 	jp hmmm
-; BA51h. Calls the screen check, the countdown, and the 08100h path.
-heli_s5_move:
-	call heli_screen_hit
+; BA51h. State 5. It flies round its four screens, shoots in bursts and can be hit.
+heli_fly:
+	call heli_sound
 	call heli_flash_tick
-	call heli_hit_check
-	call heli_edge_check
+	call heli_shoot
+	call heli_cross_edge
 	ld a,(ix+actor.frame)
 	ld b,(ix+actor.pos_y)
 	ld c,(ix+actor.pos_x)
 	ld d,(ix+actor.cell0)
 	ld e,(ix+actor.cell1)
-	ld hl,heli_turn_points
+	ld hl,heli_turn_tests
 	call dispatch_hl
 	call c,heli_dir_next
 	ld a,(ix+heli.blades)
@@ -3039,104 +3175,107 @@ heli_dir_next:
 ; dy and dx for the eight ways it can fly.
 heli_ways:
 	defb 004h,000h,004h,004h,000h,004h,0fch,004h,0fch,000h,0fch,0fch,000h,0fch,004h,0fch
-; BAA4h. Eight edge tests, one per direction of byte 0Dh. Each compares D and B with a screen edge and returns the carry.
-heli_turn_points:
-	defw edge_dir0,edge_dir1,edge_dir2,edge_dir3,edge_dir4,edge_dir5,edge_dir6,edge_dir7
-edge_dir0:
+; BAA4h. Carry when it is time to turn, by the way it flies. The four screens are rows 7
+; and 8 and columns 7 and 8, and it goes round them: down, right, up, left. D and B are
+; its row and Y, E and C its column and X.
+heli_turn_tests:
+	defw heli_turn_down,heli_turn_down_right,heli_turn_right,heli_turn_up_right,heli_turn_up,heli_turn_up_left,heli_turn_left,heli_turn_down_left
+; Down: row 7, from Y 40h.
+heli_turn_down:
 	ld hl,00740h
-heli_edge_cmp:
+heli_turn_past:
 	ld a,d
 	cp h
-	jr nz,edge_none
+	jr nz,heli_turn_no
 	ld a,b
 	cp l
 	ccf
 	ret
 ; BABFh. Clears carry and returns.
-edge_none:
+heli_turn_no:
 	or a
 	ret
-; BAC1h. HL is 0780h.
-edge_dir1:
+; BAC1h. Down and right: row 7, from Y 80h.
+heli_turn_down_right:
 	ld hl,00780h
-	jr heli_edge_cmp
-; BAC6h. HL is 0840h.
-edge_dir2:
+	jr heli_turn_past
+; BAC6h. Right: column 8, from X 40h.
+heli_turn_right:
 	ld hl,00840h
 	ld d,e
 	ld b,c
-	jr heli_edge_cmp
-; BACDh. HL is 0880h.
-edge_dir3:
+	jr heli_turn_past
+; BACDh. Up and right: column 8, from X 80h.
+heli_turn_up_right:
 	ld hl,00880h
 	ld d,e
 	ld b,c
-	jr heli_edge_cmp
-; BAD4h. HL is 0880h, then D is compared with H.
-edge_dir4:
+	jr heli_turn_past
+; BAD4h. Up: row 8, above Y 80h.
+heli_turn_up:
 	ld hl,00880h
-edge_cmp_b:
+heli_turn_before:
 	ld a,d
 	cp h
-	jr nz,edge_none
+	jr nz,heli_turn_no
 	ld a,b
 	cp l
 	ret
-; BADEh. HL is 0840h.
-edge_dir5:
+; BADEh. Up and left: row 8, above Y 40h.
+heli_turn_up_left:
 	ld hl,00840h
-	jr edge_cmp_b
-; BAE3h. HL is 0780h.
-edge_dir6:
+	jr heli_turn_before
+; BAE3h. Left: column 7, left of X 80h.
+heli_turn_left:
 	ld hl,00780h
 	ld d,e
 	ld b,c
-	jr edge_cmp_b
-; BAEAh. HL is 0740h.
-edge_dir7:
+	jr heli_turn_before
+; BAEAh. Down and left: column 7, left of X 40h.
+heli_turn_down_left:
 	ld hl,00740h
 	ld d,e
 	ld b,c
-	jr edge_cmp_b
-; BAF1h. Byte 7 clear tests byte 5 against C0h.
-heli_edge_check:
+	jr heli_turn_before
+; BAF1h. Over the edge of a screen it goes on to the next. First left and right.
+heli_cross_edge:
 	ld a,(ix+actor.dpos0)
 	and a
-	jr nz,heli_edge_x
+	jr nz,heli_cross_y
 	ld a,(ix+actor.pos_x)
 	sub 0c0h
 	cp 040h
 	ret nc
 	ld a,(ix+actor.dpos1)
 	rla
-	jr c,heli_wrap_y_dec
+	jr c,heli_cross_left
 	inc (ix+actor.cell1)
 	ld (ix+actor.pos_x),000h
 	ret
-; BB0Dh. Counts byte 0Bh down and stores C0h in byte 5.
-heli_wrap_y_dec:
+; BB0Dh. To the screen on the left.
+heli_cross_left:
 	dec (ix+actor.cell1)
 	ld (ix+actor.pos_x),0c0h
 	ret
-; BB15h. Byte 3 minus C0h, compared with 40h.
-heli_edge_x:
+; BB15h. Up and down.
+heli_cross_y:
 	ld a,(ix+actor.pos_y)
 	sub 0c0h
 	cp 040h
 	ret nc
 	ld a,(ix+actor.dpos0)
 	rla
-	jr c,heli_wrap_x_inc
+	jr c,heli_cross_up
 	dec (ix+actor.cell0)
 	ld (ix+actor.pos_y),000h
 	ret
-; BB2Bh. Counts byte 0Ah up and stores C0h in byte 3.
-heli_wrap_x_inc:
+; BB2Bh. To the screen above.
+heli_cross_up:
 	inc (ix+actor.cell0)
 	ld (ix+actor.pos_y),0c0h
 	ret
-; BB33h. Returns carry when screen_id is below 10h.
-heli_screen_hit:
+; BB33h. The rotor: loud on its own screen, and low on the others.
+heli_sound:
 	ld a,(screen_id)
 	cp 010h
 	ret c
@@ -3193,8 +3332,8 @@ heli_burst_delay:
 	add a,004h
 	ld (ix+heli.burst_wait),a
 	ret
-; BBA4h. bank_04_05.actor_cell returning NZ clears byte 0Fh.
-heli_hit_check:
+; BBA4h. On another screen the burst stops.
+heli_shoot:
 	call bank_04_05.actor_cell
 	jr z,heli_burst_step
 	ld (ix+heli.burst),000h
@@ -3207,13 +3346,13 @@ heli_burst_step:
 	dec (ix+heli.burst)
 	ld h,(ix+heli.aim_dx)
 	ld l,(ix+heli.aim_dx_frac)
-	call scale_by_0f
+	call heli_burst_far
 	ld bc,(heli_fire_x)
 	add hl,bc
 	ex de,hl
 	ld h,(ix+heli.aim_dy)
 	ld l,(ix+heli.aim_dy_frac)
-	call scale_by_0f
+	call heli_burst_far
 	ld bc,(heli_fire_y)
 	add hl,bc
 	ld l,d
@@ -3228,8 +3367,9 @@ heli_burst_step:
 heli_burst_end:
 	ld (ix+heli.burst),000h
 	ret
-; BBE8h. Returns when byte 0Fh is 0Ch.
-scale_by_0f:
+; BBE8h. The step HL for this shot of the burst: 4 times for the first, 6 for the
+; second, and so on.
+heli_burst_far:
 	ld a,(ix+heli.burst)
 	sub 00ch
 	ret z
@@ -3239,76 +3379,83 @@ scale_by_0f:
 	push de
 	ld d,h
 	ld e,l
-scale_loop:
+heli_burst_far_loop:
 	add hl,de
-	djnz scale_loop
+	djnz heli_burst_far_loop
 	pop de
 	ret
-; BBFAh. dx, dy for the 8 directions of byte 0Dh, read with lookup_word.
-heli_rotor_spots:
+; BBFAh. Where the rotor sits on the body: X and Y for the eight ways.
+heli_rotor_offsets:
 	defb 000h,004h,004h,004h,004h,000h,004h,0fch,000h,0fch,0fch,0fch,0fch,000h,0fch,004h
-; BC0Ah. Three sprite part lists for heli_parts_load, selected by byte 0Dh.
-parts_tab:
-	defw parts_bc10,parts_bc22,parts_bc32
-parts_bc10:
+; BC0Ah. Three pictures of its rise. Each is the first pattern and the number of
+; sprites, then Y and X of each.
+heli_rise_sprites:
+	defw heli_rise_sprites_0,heli_rise_sprites_1,heli_rise_sprites_2
+heli_rise_sprites_0:
 	defb 040h,008h,0f8h,028h,0e8h,020h,0e8h,030h,0d8h,038h,0f8h,088h,0e8h,078h,0e8h,088h,0d8h,078h
-parts_bc22:
+heli_rise_sprites_1:
 	defb 060h,007h,000h,040h,000h,050h,0f0h,048h,0e0h,050h,0e0h,08ah,0d0h,08ah,0d0h,07ah
-parts_bc32:
+heli_rise_sprites_2:
 	defb 07ch,006h,0c8h,020h,000h,04ah,000h,05ah,0f0h,052h,0e0h,052h,0c8h,090h
-; BC40h. Eight sprite chunk lists, one per direction. Each is a header pair and four y, x pairs.
-chunk_tab:
-	defw chunk_bc50,chunk_bc5a,chunk_bc64,chunk_bc6e,chunk_bc78,chunk_bc82,chunk_bc8c,chunk_bc96
-chunk_bc50:
+; BC40h. The four sprites of the helicopter for each of its eight ways, in the same
+; form.
+heli_fly_sprites:
+	defw heli_fly_down,heli_fly_down_right,heli_fly_right,heli_fly_up_right,heli_fly_up,heli_fly_up_left,heli_fly_left,heli_fly_down_left
+heli_fly_down:
 	defb 090h,004h,004h,0f8h,0f4h,0f0h,0f4h,000h,0e4h,0f8h
-chunk_bc5a:
+heli_fly_down_right:
 	defb 080h,004h,0fch,004h,0fch,0f4h,0ech,0fch,0ech,0ech
-chunk_bc64:
+heli_fly_right:
 	defb 060h,004h,0f9h,004h,0f1h,0f4h,001h,0f4h,0f9h,0e4h
-chunk_bc6e:
+heli_fly_up_right:
 	defb 050h,004h,0f5h,004h,0f5h,0f4h,005h,0fch,005h,0ech
-chunk_bc78:
+heli_fly_up:
 	defb 040h,004h,0ech,0f9h,0fch,0f1h,0fch,001h,00ch,0f9h
-chunk_bc82:
+heli_fly_up_left:
 	defb 0c0h,004h,0f5h,0edh,0f5h,0fdh,005h,0f5h,005h,005h
-chunk_bc8c:
+heli_fly_left:
 	defb 0b0h,004h,0f9h,0edh,0f1h,0fdh,001h,0fdh,0f9h,00dh
-chunk_bc96:
+heli_fly_down_left:
 	defb 0a0h,004h,0fch,0edh,0fch,0fdh,0ech,0f5h,0ech,005h
-chunk_bca0:
+; The two pictures of the rotor.
+heli_rotor_a:
 	defb 0d0h,004h,0e9h,0f8h,0f9h,0e8h,009h,0f8h,0f9h,008h
-chunk_bcaa:
+heli_rotor_b:
 	defb 0e0h,004h,0f1h,0f1h,001h,0f1h,0f1h,000h,001h,001h
-pager7_gate:
+; The way through the swamp of the Zanzibar rear. It cannot be seen: the water looks
+; the same everywhere, and here pieces of cell_map get tile 0. On those Snake wades,
+; and beside them he sinks (swamp_tick). The map of it is in game-notes.
+swamp_path_lay:
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	ret nz
-; BCBAh. screen_id of 2, 3, 4, 8, or 9 picks a placement list.
-rects_pick:
+; BCBAh. The pieces of this screen. DE is X and Y, and BC the rows and the cells in a
+; row, 8 pixels each.
+swamp_path_screen:
 	ld a,(screen_id)
 	cp 002h
-	jr z,rects_screen_2
+	jr z,swamp_path_02
 	cp 003h
-	jr z,rects_screen_3
+	jr z,swamp_path_03
 	cp 004h
-	jp z,rects_screen_4
+	jp z,swamp_path_04
 	cp 008h
-	jp z,rects_screen_8
+	jp z,swamp_path_08
 	cp 009h
-	jp z,rects_screen_9
+	jp z,swamp_path_09
 	ret
-; BCD5h. DE is 3040h and BC is 0206h.
-rects_screen_2:
+; BCD5h. Screen 02h.
+swamp_path_02:
 	ld de,03040h
 	ld bc,00206h
-	call rect_call
+	call swamp_path_piece
 	ld de,05030h
-	call rect_call
+	call swamp_path_piece
 	ld de,09040h
 	call map_fill_0
 	ld de,03050h
 	ld bc,00602h
-	call rect_call
+	call swamp_path_piece
 	ld de,04070h
 	call map_fill_0
 	ld de,08030h
@@ -3316,17 +3463,17 @@ rects_screen_2:
 	call map_fill_0
 	ld de,05090h
 	ld bc,0020eh
-	jr rects_last
-; BD0Ah. DE is 0040h and BC is 0206h.
-rects_screen_3:
+	jr swamp_path_last
+; BD0Ah. Screen 03h.
+swamp_path_03:
 	ld de,00040h
 	ld bc,00206h
-	call rect_call
+	call swamp_path_piece
 	ld de,09060h
 	call map_fill_0
 	ld de,09000h
 	ld bc,00402h
-	call rect_call
+	call swamp_path_piece
 	ld de,09070h
 	call map_fill_0
 	ld de,03020h
@@ -3337,20 +3484,20 @@ rects_screen_3:
 	call map_fill_0
 	ld de,00090h
 	ld bc,00218h
-rects_last:
+swamp_path_last:
 	jp map_fill_0
-; BD43h. DE is 6030h and BC is 0206h.
-rects_screen_4:
+; BD43h. Screen 04h.
+swamp_path_04:
 	ld de,06030h
 	ld bc,00206h
-	call rect_call
+	call swamp_path_piece
 	ld de,00060h
 	call map_fill_0
 	ld de,03060h
 	ld bc,00602h
-	call rect_call
+	call swamp_path_piece
 	ld de,06050h
-	call rect_call
+	call swamp_path_piece
 	ld de,09030h
 	call map_fill_0
 	ld de,04000h
@@ -3361,12 +3508,12 @@ rects_screen_4:
 	call map_fill_0
 	ld bc,00202h
 	ld de,00090h
-	jr rects_last
-; BD81h. DE is 4050h and BC is 0206h.
-rects_screen_8:
+	jr swamp_path_last
+; BD81h. Screen 08h.
+swamp_path_08:
 	ld de,04050h
 	ld bc,00206h
-	call rect_call
+	call swamp_path_piece
 	ld de,06080h
 	call map_fill_0
 	ld bc,00802h
@@ -3377,164 +3524,165 @@ rects_screen_8:
 	call map_fill_0
 	ld de,02080h
 	ld bc,00408h
-	jr rects_last
-; BDAAh. DE is 0020h and BC is 0204h.
-rects_screen_9:
+	jr swamp_path_last
+; BDAAh. Screen 09h, only its left edge.
+swamp_path_09:
 	ld de,00020h
 	ld bc,00204h
-	jr rects_last
-; BDB2h. Saves BC and calls map_fill_0.
-rect_call:
+	jr swamp_path_last
+; BDB2h. One piece, with BC kept for the next.
+swamp_path_piece:
 	push bc
 	call map_fill_0
 	pop bc
 	ret
-; BDB8h. IX is bosses. B is 4. Probes the four boss slots and returns the first
-; nonzero C in B: 1, 2 or 3 is a live boss fight here. boss_ends_alert ends an alert
-; on it, and music_radio refuses the 140.07 radio.
-probe_actors:
+; BDB8h. Whether a boss fight goes on here. B is 1, 2 or 3 for the first boss who says
+; so: boss_ends_alert ends an alert by it, and music_radio refuses the 140.07 radio.
+boss_probe:
 	ld ix,bosses
 	ld b,004h
-probe_loop:
-	call probe_actor
+boss_probe_loop:
+	call boss_probe_one
 	ld a,c
 	and a
-	jr nz,probe_actors_done
+	jr nz,boss_probe_done
 	ld de,00020h
 	add ix,de
-	djnz probe_loop
-probe_actors_done:
+	djnz boss_probe_loop
+boss_probe_done:
 	ld b,c
 	ret
-; BDCEh. Byte 0 clear leaves C at 0. One entry per boss kind, from boss_heli:
-; heli on screens 10h-13h, Metal Gear on Snake's cell, Black Color on his cell,
-; Running Man in gfx_id 29h, Night Sight on tower floor 30, Red Blaster on
-; tower floor 30, Predator near cells 4-5, Pettrovich, Grey Fox and Big Boss
-; on his cell, Ultrabox never.
-; boss_load_prison_b1 loads Night Sight only on prison B1, and bosses_load clears the slots on
-; each zone, so his tower-floor-30 test cannot fire. Nothing else found stores
-; his kind.
-probe_actor:
+; BDCEh. C for one slot, by the kind of boss. Ultrabox never says so. Night Sight's
+; test is for Tower floor 30, where he never is: boss_load_prison_b1 loads him only on
+; Prison B1.
+boss_probe_one:
 	ld a,(ix+actor.kind)
 	and a
-	jr z,probe_0
+	jr z,boss_probe_0
 	dec a
 	call dispatch_a
-	defw probe_screen_10,probe_cell_hit,probe_cell_state,probe_gfx_29,probe_tower_floor_30,probe_pager_other,probe_near_cell,probe_cell_hit
-	defw probe_cell_hit,probe_cell_hit,probe_0
-probe_cell_state:
+	defw boss_probe_heli,boss_probe_cell,boss_probe_black_color,boss_probe_running_man,boss_probe_night_sight,boss_probe_red_blaster,boss_probe_predator,boss_probe_cell
+	defw boss_probe_cell,boss_probe_cell,boss_probe_0
+; On his cell: 1 before the fight, 3 in it.
+boss_probe_black_color:
 	call bank_04_05.actor_cell
-	jr nz,probe_0
+	jr nz,boss_probe_0
 	ld a,(ix+actor.state)
 	cp 002h
 	ld c,001h
 	ret c
-	jr probe_three
-; BDFDh. bank_04_05.actor_cell returning NZ leaves C at 0.
-probe_cell_hit:
+	jr boss_probe_3
+; BDFDh. 2 on his cell.
+boss_probe_cell:
 	call bank_04_05.actor_cell
-	jr nz,probe_0
-probe_2:
+	jr nz,boss_probe_0
+boss_probe_2:
 	ld c,002h
 	ret
-; BE05h. gfx_id of 29h returns C of 2.
-probe_gfx_29:
+; BE05h. 2 in room 29h.
+boss_probe_running_man:
 	ld a,(gfx_id)
 	cp 029h
-	jr z,probe_2
-probe_0:
+	jr z,boss_probe_2
+boss_probe_0:
 	ld c,000h
 	ret
-; BE0Fh. screen_id minus 10h, compared with 4.
-probe_screen_10:
+; BE0Fh. Its four screens.
+boss_probe_heli:
 	ld a,(screen_id)
 	sub 010h
 	cp 004h
-	jr nc,probe_0
-probe_state:
+	jr nc,boss_probe_0
+; 1 before the fight, 3 in it.
+boss_probe_state:
 	ld a,(ix+actor.state)
 	and a
 	ld c,001h
 	ret z
-probe_three:
+boss_probe_3:
 	ld c,003h
 	ret
-; BE22h. Tower floor 30 returns C of 2.
-probe_tower_floor_30:
+; BE22h. 2 on Tower floor 30, where he never is.
+boss_probe_night_sight:
 	ld a,(pager_index)
 	cp zone_tower_floor_30
-	jr z,probe_2
-	jr probe_0
-; BE2Bh. A pager other than Tower floor 30 leaves C at 0.
-probe_pager_other:
+	jr z,boss_probe_2
+	jr boss_probe_0
+; BE2Bh. 1 on Tower floor 30.
+boss_probe_red_blaster:
 	ld a,(pager_index)
 	cp zone_tower_floor_30
-	jr nz,probe_0
+	jr nz,boss_probe_0
 	ld c,001h
 	ret
-; BE35h. Both cells within 4 of the low nibble take C of 1.
-probe_near_cell:
+; BE35h. His four screens, cells (4, 4) to (5, 5).
+boss_probe_predator:
 	ld hl,(cell0)
 	ld a,l
 	sub 004h
 	cp 002h
-	jr nc,probe_0
+	jr nc,boss_probe_0
 	ld a,h
 	sub 004h
 	cp 002h
-	jr nc,probe_0
-	jr probe_state
-; BE48h. Looks up rank and stores the word at search_left.
-limit_b5_set:
+	jr nc,boss_probe_0
+	jr boss_probe_state
+; BE48h. How long the search lasts, by rank. The ret is missing. The Z80 runs on into
+; search_times, whose first bytes happen to be ld a,b, sub b and and b, and its ret z,
+; C8h, leaves (docs/UNUSED.md).
+search_time_set:
 	ld a,(rank)
-	ld hl,limit_b5_tab
+	ld hl,search_times
 	call lookup_word
 	ld (search_left),hl
-; BE54h. Eight words for limit_b5_set, one per rank.
-limit_b5_tab:
+; BE54h. By rank, in steps of 8 for each count on the panel: 15, 15, 18, 20, 20, 20,
+; 25 and 25.
+search_times:
 	defw 00078h,00078h,00090h,000a0h,000a0h,000a0h,000c8h,000c8h
-; BE64h. Returns when car_phase or gfx_id is set.
-guard_check:
+; BE64h. Carry when Snake came in by a place where no guard can follow, from
+; entry_no_follow_spots. Not in a room or an elevator.
+entry_no_followers:
 	ld a,(car_phase)
 	and a
 	ret nz
 	ld a,(gfx_id)
 	and a
 	ret nz
-	ld de,guard_list
-guard_loop:
+	ld de,entry_no_follow_spots
+entry_no_followers_loop:
 	ld h,d
 	ld l,e
 	ld a,(hl)
 	inc a
-	jr z,guard_none
+	jr z,entry_no_followers_no
 	ld a,(pager_index)
 	cp (hl)
-	jr nz,guard_next
+	jr nz,entry_no_followers_next
 	inc hl
 	ld a,(screen_id)
 	cp (hl)
-	jr nz,guard_next
+	jr nz,entry_no_followers_next
 	inc hl
 	ld a,(entry_pos)
 	sub (hl)
 	cp 010h
-	jr nc,guard_next
+	jr nc,entry_no_followers_next
 	inc hl
 	ld a,(entry_pos+1)
 	sub (hl)
 	cp 020h
 	ret c
-guard_next:
+entry_no_followers_next:
 	ld a,004h
 	call add_de_a
-	jr guard_loop
+	jr entry_no_followers_loop
 ; BE9Ch. Clears carry and returns.
-guard_none:
+entry_no_followers_no:
 	or a
 	ret
-; BE9Eh. 4-byte records: pager, screen, Y and X of a spot guard_check compares with the player. FFh ends the list.
-guard_list:
+; BE9Eh. Zone, screen, Y and X of a place 10h high and 20h wide, compared with
+; entry_pos. FFh ends the list.
+entry_no_follow_spots:
 	defb 000h,008h,02fh,050h
 	defb 001h,00bh,09fh,070h
 	defb 001h,016h,01fh,060h
@@ -3550,41 +3698,45 @@ guard_list:
 	defb 00bh,007h,03fh,080h
 	defb 00dh,003h,09fh,020h
 	defb 0ffh
-; BED7h. follow_mode of 4, or phase of 0, returns with bit 0 set.
-phase_or_gate:
+; BED7h. NZ while the alert goes on: guards are left, or more can come. Z when nobody
+; is left and none can come. NZ too without an alert, and while Holly is with Snake
+; (follow_mode 4).
+alert_guards_left:
 	ld a,(follow_mode)
 	cp 004h
-	jr z,slot_or_bit0
+	jr z,alert_guards_yes
 	ld a,(phase)
 	and a
-	jr z,slot_or_bit0
+	jr z,alert_guards_yes
 	ld hl,story_flags+(story_holly_back>>3)
 	and 080h>>(story_holly_back&7)
-	ret nz
+	ret nz				; never: A is still phase, ld a,(hl) is missing (docs/UNUSED.md)
 	ld a,(spawn_blocked)
 	and a
-	jr nz,slot_find
+	jr nz,alert_guards_find
 	ld a,(car_phase)
 	cp 002h
 	ret nz
-slot_find:
+alert_guards_find:
 	ld ix,beam_actors
 	ld b,004h
-slot_find_loop:
+alert_guards_loop:
 	ld a,(ix+actor.kind)
 	and a
 	ret nz
 	ld de,00040h
 	add ix,de
-	djnz slot_find_loop
+	djnz alert_guards_loop
 	xor a
 	ret
-; BF0Ah. Sets bit 0 of A and returns.
-slot_or_bit0:
+; BF0Ah. NZ.
+alert_guards_yes:
 	or 001h
 	ret
-; BF0Dh. Clears 40h bytes at IX and stores 1 in byte 0.
-slot_init:
+; BF0Dh. A guard an alert sends, in the slot IX: at Y D, X E on this screen. C is where
+; he comes from (guard.place), which gives the way he looks: 0 the edge or door Snake
+; came by, 1 the same in a room, 2 up, 3 down.
+hunter_init:
 	exx
 	push ix
 	pop hl
@@ -3606,26 +3758,27 @@ slot_init:
 	ld hl,entry_dir
 	ld a,c
 	and a
-	jr z,slot_dir_from_hl
+	jr z,hunter_face_entry
 	dec a
 	ld hl,room_entry_dir
-	jr z,slot_dir_from_hl
+	jr z,hunter_face_entry
 	dec a
 	ld c,000h
-	jr z,slot_dir_store
+	jr z,hunter_face_store
 	ld c,002h
-	jr slot_dir_store
-; BF53h. The byte at HL, minus 1, is doubled into C.
-slot_dir_from_hl:
+	jr hunter_face_store
+; BF53h. The way he looks: the way Snake came in.
+hunter_face_entry:
 	ld a,(hl)
 	dec a
 	add a,a
 	ld c,a
-slot_dir_store:
+hunter_face_store:
 	ld (ix+actor.frame),c
 	ret
-; BF5Bh. cell0 minus 2, doubled, plus cell1 minus 5.
-slot_pick_spot:
+; BF5Bh. Where a guard comes from on the few screens that only have fixed spots: the
+; stairs, Tower floor 10 screens 00h to 03h and Tower floor 20 screen 00h.
+hunter_spot_pick:
 	ld bc,(cell0)
 	ld a,c
 	sub 002h
@@ -3636,17 +3789,17 @@ slot_pick_spot:
 	add a,c
 	ld c,a
 	cp 003h
-	jr c,slot_pick_store
+	jr c,hunter_spot_read
 	ld a,(pager_index)
-	cp 00ch
+	cp zone_tower_floor_10
 	ld a,c
-	jr nz,slot_pick_store
+	jr nz,hunter_spot_read
 	ld a,004h
-slot_pick_store:
+hunter_spot_read:
 	ld c,a
 	add a,a
 	add a,c
-	ld hl,spot_tab
+	ld hl,hunter_spots
 	call add_hl_a
 	ld d,(hl)
 	inc hl
@@ -3655,28 +3808,29 @@ slot_pick_store:
 	ld a,(hl)
 	ld (entry_dir),a
 	ret
-; BF89h. Five 3-byte records for slot_pick_spot: Y, X and the byte stored at entry_dir.
-spot_tab:
+; BF89h. Y, X, and the way Snake came in (entry_dir), which gives the way the guard
+; looks. The last is Tower floor 10.
+hunter_spots:
 	defb 06ch,0b8h,003h
 	defb 018h,070h,002h
 	defb 0c0h,050h,001h
 	defb 048h,008h,004h
 	defb 0c0h,070h,001h
-; BF98h. Turns A into decimal digits: B counts how many times 0Ah fits, and A keeps the rest.
-bcd_div_10:
+; BF98h. Draws A, below 100, in two digits on the panel, at (CFh, 40h) and (D5h, 40h).
+number_draw:
 	ld b,000h
-bcd_div_10_loop:
+number_draw_tens:
 	cp 00ah
-	jr c,bcd_pack
+	jr c,number_draw_pack
 	sub 00ah
 	inc b
-	jr bcd_div_10_loop
-; BFA3h. Shifts B left twice.
-bcd_pack:
+	jr number_draw_tens
+; BFA3h. B is the tens and A the units.
+number_draw_pack:
 	sla b
 	sla b
-; BFA7h. Shifts B left twice more and ORs it into A.
-bcd_pack_b:
+; BFA7h. A becomes two decimal digits.
+number_draw_or:
 	sla b
 	sla b
 	or b
@@ -3691,7 +3845,7 @@ bcd_pack_b:
 	pop af
 	and 00fh
 	ld de,0d540h
-; BFBFh. A times 8, plus 68h, is the row passed to lmmm.
+; BFBFh. One digit A at DE.
 digit_blit:
 	add a,a
 	add a,a
@@ -3703,9 +3857,9 @@ digit_blit:
 	ld a,(vram_page)
 	and a
 	ld a,0c8h
-	jr z,digit_blit_go
+	jr z,digit_blit_page
 	ld a,0d8h
-digit_blit_go:
+digit_blit_page:
 	jp lmmm
 tail_bfd7:
 	defb 080h,060h,080h,07fh,080h,060h,080h,040h,080h,020h,080h,000h,080h,0e0h,080h,0c0h

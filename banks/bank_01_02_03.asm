@@ -1583,7 +1583,7 @@ write_sat:
 ; colors, as the scroll would bring it into view.
 sat_blank_hidden:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	ld a,(boss_progress+1)
 	inc a
@@ -1912,7 +1912,7 @@ sfx_pump:
 bgm_helicopter:
 	ld a,091h
 	jr stub_jp2
-; 6AF2h. Song 36h. heli_screen_hit plays it while boss_heli (bosses kind 1)
+; 6AF2h. Song 36h. heli_sound plays it while boss_heli (bosses kind 1)
 ; shares the player's cell on a screen at or above 10h, the Zanzibar rear
 ; sheets he flies over. Any other cell there plays sfx_heli_far.
 sfx_heli_near:
@@ -2245,7 +2245,7 @@ bgm_boss_fight_4:
 snd_stop_all:
 	ld a,002h
 	jr stub_jp3
-; 6C13h. Song 37h. heli_screen_hit plays it on screens 10h and up while
+; 6C13h. Song 37h. heli_sound plays it on screens 10h and up while
 ; boss_heli is on another cell.
 sfx_heli_far:
 	ld a,037h
@@ -3231,7 +3231,7 @@ hollow_wall_cells_put:
 ; grid_hmmm2_page_40.
 hmmm_pager:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jp z,grid_hmmm2_page_80
 	jp grid_hmmm2_page_40
 ; 71F4h. Return the word at 96ABh + 2*A, then page bank 0A at A000h.
@@ -3527,7 +3527,7 @@ seq_set:
 ; 02h of prison B3 nothing plays. After Metal Gear, Grey Fox comes in instead.
 boss_song_over:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,boss_song_over_go
 	ld a,(screen_id)
 	cp 002h
@@ -4085,7 +4085,7 @@ live_frame_paused:
 	or a
 	jp nz,live_frame_send
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,live_frame_go
 	ld a,(screen_id)
 	cp 00ch
@@ -4622,13 +4622,13 @@ alert_by_sensor_09:
 	call alert_by_sensor
 a09_jp:
 	jp after_123_a000_09
-; 7B8Dh. Page pair 04 and bank 0F, run probe_actors, and return through banks
+; 7B8Dh. Page pair 04 and bank 0F, run boss_probe, and return through banks
 ; 1-3 and bank 09. B is the boss probe. music_radio refuses the radio when it is nonzero.
 ; Was bdb8_09.
-probe_actors_09:
+boss_probe_09:
 	call page_pair_04
 	call page_a000_0f
-	call bank_0f.probe_actors
+	call bank_0f.boss_probe
 	jr a09_jp
 ; 7B98h. A camera, the sonar or a beam has found Snake: song 8Eh, then the alert
 ; (alert_tail). raise_alert, with its own songs, is left out. Does not return.
@@ -4662,7 +4662,7 @@ sprites_free_actor:
 	call add_hl_a
 	djnz sprites_free_actor
 	ld a,(pager_index)
-	cp 010h
+	cp zone_tower_stairs
 	ld b,00ah
 	jr nc,sprites_free_wait
 	cp 00ch
@@ -4905,7 +4905,7 @@ area_song_list_hit:
 	cp 003h
 	ret nz
 	ld a,(pager_index)
-	cp 009h
+	cp zone_tower_exterior
 	ret nz
 	ld a,(rec_card4)
 	ld b,a
@@ -5050,7 +5050,7 @@ bridge_check:
 ; 7E29h. Z on the bridge screen, zone 0Ah screen 4, when story_natasha_dead is set.
 bridge_is_broken:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 004h
@@ -5114,10 +5114,10 @@ sunk_ground_draw:
 	jr z,sunk_ground_draw_go
 	ld hl,bank_06.sink_grids_b3
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr z,sunk_ground_draw_go
 	ld hl,bank_06.sink_grids_b1
-	cp 013h
+	cp zone_prison_b1
 	ret nz
 sunk_ground_draw_go:
 	call page_a000_06
@@ -5554,11 +5554,11 @@ edge_down:
 	ld a,(screen_id)
 	ld b,a
 	ld a,(pager_index)
-	cp 00fh
+	cp zone_tower_roof
 	jr z,edge_down_roof
-	cp 00dh
+	cp zone_tower_floor_20
 	jr z,edge_down_floor_20
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,edge_down_go
 	ld a,(area_music)
 	dec a
@@ -5977,7 +5977,7 @@ mark_radar_jam:
 	cp 002h
 	jr nc,radar_jam_store
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,radar_jam_store
 	ld a,(cell0)
 	dec a
@@ -5996,7 +5996,7 @@ radar_jam_store:
 mark_sauna_room:
 	ld b,000h
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,mark_sauna_store
 	ld a,(screen_id)
 	cp 009h
@@ -6335,7 +6335,7 @@ door_bit:
 ; fight with Big Boss (prison B3, screens below 0Ch).
 big_boss_flame_load:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	ld a,(screen_id)
 	cp 00ch
@@ -6969,7 +6969,7 @@ anthem_done_test:
 song_restore:
 	call clear_anthem
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jp nc,alert_song
 	dec a
 	jp z,raise_alert_123
@@ -7030,7 +7030,7 @@ chase_theme_test:
 	dec a
 	jr z,alert_song_start
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jp c,anthem_done_test
 alert_song_start:
 	ld hl,00000h
@@ -7046,7 +7046,7 @@ alert_song:
 	jp c,bgm_alert_no_backup
 	ld a,(pager_index)
 	ld hl,bgm_alert
-	cp 011h
+	cp zone_prison_escape
 	jr c,song_start
 	ld hl,bgm_alert_prison
 	jr song_start
@@ -7922,7 +7922,7 @@ pins_pager:
 	call page_a000_06
 	call clear_pins
 	ld a,(pager_index)
-	cp 010h
+	cp zone_tower_stairs
 	jr z,pins_pager_10
 	ld hl,bank_06.zone_pins
 	call lookup_word
@@ -8976,7 +8976,7 @@ leave_up:
 	cp 010h
 	ret nc
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,leave_up_go
 	ld a,(screen_id)
 	cp 012h
@@ -9065,7 +9065,7 @@ leave_down:
 	cp 0c0h
 	ret c
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,leave_down_go
 	ld a,(screen_id)
 	cp 004h
@@ -9768,7 +9768,7 @@ floor_tick:
 ; 9AA5h. Zanzibar B2 only: the dive, the depth of the water, and the oxygen.
 water_tick:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	call toggle_diving
 	call apply_tile
@@ -10008,11 +10008,11 @@ sink_step:
 	jr z,sink_step_test
 sink_step_map:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ld hl,bank_06.sink_grids_b3
 	jr z,sink_step_map_only
 	ld hl,bank_06.sink_grids_b1
-	cp 013h
+	cp zone_prison_b1
 	ret nz
 sink_step_map_only:
 	ld a,(gfx_id)
@@ -11034,7 +11034,7 @@ crouch_keys:
 	jr c,crouch_keys_no
 crouch_keys_b3:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,crouch_keys_room
 	ld a,(screen_id)
 	cp 00ch
@@ -11195,9 +11195,9 @@ crouch_tick:
 	or a
 	jp nz,crouch_end
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,crouch_tick_phase
-	cp 00ch
+	cp zone_tower_floor_10
 	jp z,crouch_end
 crouch_tick_phase:
 	ld a,(input_edge)
@@ -11583,7 +11583,7 @@ cardboard_tick:
 	jr box_belt_scan
 box_belt_test:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,box_belt_scan
 	ld a,(screen_id)
 	cp 009h
@@ -11602,7 +11602,7 @@ box_belt_scan:
 ; about the box, on Tower floor 1 until the crevasse is crossed.
 box_belt_off:
 	ld a,(pager_index)
-	cp 009h
+	cp zone_tower_exterior
 	jr nz,box_belt_off_floor_1
 	ld a,(story_flags+(story_box_call_due>>3))
 	bit 7-(story_box_call_due&7),a
@@ -11624,7 +11624,7 @@ box_belt_on:
 ; as if they were not there.
 no_disguise:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 00bh
@@ -11954,11 +11954,11 @@ span_no_wall_yes:
 ; slide_screens is how many screens of it there are, more from further up.
 slide_enter:
 	ld a,(pager_index)
-	cp 001h
+	cp zone_zanzibar_1f
 	jr z,slide_enter_test
-	cp 003h
+	cp zone_zanzibar_3f
 	jr z,slide_enter_test
-	cp 004h
+	cp zone_zanzibar_4f
 	ret nz
 slide_enter_test:
 	ld a,(cell0)
@@ -11974,7 +11974,7 @@ slide_enter_test:
 	cp 001h
 	ret nz
 	ld a,(pager_index)
-	cp 002h
+	cp zone_zanzibar_2f
 	ld a,001h
 	jr c,slide_enter_go
 	ld a,002h
@@ -12437,7 +12437,7 @@ hole_tick_put:
 	ret
 hole_end:
 	ld a,(pager_index)
-	cp 011h
+	cp zone_prison_escape
 	ld hl,00108h
 	jr nz,death_wait_set
 	ld hl,0018ch
@@ -12760,7 +12760,7 @@ smoke_restart:
 ; facing up, pos_y 28h to 2Fh, pos_x A8h to AFh. Off goes on and on goes off.
 laser_fence_switch:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 00eh
@@ -12908,7 +12908,7 @@ noise_call_unused:
 noise_make:
 	push ix
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	call c,noise_wait_start
 	pop ix
 	ret
@@ -13058,7 +13058,7 @@ shot_hits_wall:
 	call shot_meets_walls
 	ret nc
 	ld a,(pager_index)
-	cp 003h
+	cp zone_zanzibar_3f
 	jr nz,shot_hits_wall_go
 	ld a,(screen_id)
 	cp 006h
@@ -13358,9 +13358,9 @@ explode:
 ; 0Ch from screen 4 on, and for part of zone 0Fh screen 0, always.
 explode_at:
 	ld a,(pager_index)
-	cp 00ch
+	cp zone_tower_floor_10
 	jr z,explode_at_floor_10
-	cp 00fh
+	cp zone_tower_roof
 	jr nz,explode_if_open
 	ld a,(screen_id)
 	or a
@@ -15027,7 +15027,7 @@ gas_room_leave:
 	jr gas_room_clear
 gas_room_alarm:
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret c
 	ld a,(gfx_id)
 	or a
@@ -15165,7 +15165,7 @@ pins_touch_next:
 ; has just been beaten. Not on prison B3.
 pins_wait:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr z,pins_wait_no
 	ld hl,pins
 	ld b,004h
@@ -15697,7 +15697,7 @@ pin_in_dark:
 	cp equip_night
 	jr z,pin_in_dark_no
 	ld a,(pager_index)
-	cp 003h
+	cp zone_zanzibar_3f
 	jr nz,pin_in_dark_4f
 	ld a,(gfx_id)
 	or a
@@ -15722,7 +15722,7 @@ pin_in_dark_no:
 	ret
 pin_in_dark_4f:
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,pin_in_dark_no
 	ld a,(gfx_id)
 	or a

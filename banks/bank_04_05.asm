@@ -435,7 +435,7 @@ sprite_slots_addr:
 ; screen. Zanzibar 4F screen 09h makes the test of the open door without an alert too.
 guards_leave:
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,guards_leave_alert
 	ld a,(screen_id)
 	cp 009h
@@ -495,7 +495,7 @@ guards_leave_next:
 	ld e,a
 	djnz guards_leave_loop
 	ld a,(phase)
-	cp 003h
+	cp phase_lock
 	ret c
 	ld a,(gfx_id)
 	and a
@@ -670,7 +670,7 @@ guard_sight_go:
 	and a
 	ret nz
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret nc
 	ld a,(in_truck)
 	cp 00dh
@@ -699,7 +699,7 @@ guard_sight_cell:
 	call guard_sight_ray
 	ret c
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jr nc,guard_sight_alert
 	call no_hunters_here
 	jr c,guard_sight_alert
@@ -1029,7 +1029,7 @@ mouse_sight:
 	and a
 	ret nz
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret nc
 	ld a,(ix+actor.kind)
 	and 07fh
@@ -1545,7 +1545,7 @@ tiles_draw_grid_loop:
 ; picture is built at X 48h.
 heli_picture_prepare:
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	ret nz
 	ld hl,(cell0)
 	ld a,l
@@ -2737,7 +2737,7 @@ wall_at:
 	ld de,(lim0)
 	push de
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,wall_at_go
 	ld a,(screen_id)
 	cp 009h
@@ -2769,9 +2769,9 @@ alert_new_screen:
 	cp 004h
 	jp z,set_counts
 	ld a,(pager_index)
-	cp 010h
+	cp zone_tower_stairs
 	jp nc,set_counts
-	cp 00ch
+	cp zone_tower_floor_10
 	jr nz,alert_new_screen_phase
 	ld a,(screen_id)
 	cp 003h
@@ -2886,7 +2886,7 @@ alert_end:
 ; 9256h. Pager 4 and screen 6 store 3 at phase when it is below 3.
 alert_lasts_4f06:
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	ret nz
 	ld a,(screen_id)
 	cp 006h
@@ -2907,7 +2907,7 @@ alert_ends_here_far:
 ; 9278h. A boss fight on this screen ends the alert, in one of three ways. A is not 0
 ; when there is none.
 boss_ends_alert:
-	call probe_actors_far
+	call boss_probe_far
 	ld a,b
 	dec b
 	jp z,alert_end
@@ -2917,12 +2917,12 @@ boss_ends_alert:
 	jp z,alert_off_redraw
 	or 001h
 	ret
-; 928Bh. Bank 0F runs probe_actors and the A000 bank is restored. Was call_bdb8.
-probe_actors_far:
+; 928Bh. Bank 0F runs boss_probe and the A000 bank is restored. Was call_bdb8.
+boss_probe_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0f
-	call bank_0f.probe_actors
+	call bank_0f.boss_probe
 a000_back_5:
 	pop af
 a000_put:
@@ -2938,45 +2938,45 @@ a000_back_flags:
 	pop bc
 	ld a,b
 	jr a000_put
-; 92A8h. Bank 0F calls bank_0f.limit_b5_set and the A000 bank is restored.
-limit_b5_set_far:
+; 92A8h. Bank 0F calls bank_0f.search_time_set and the A000 bank is restored.
+search_time_set_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0f
-	call bank_0f.limit_b5_set
+	call bank_0f.search_time_set
 	jr a000_back_5
-; 92B4h. Bank 0F calls bank_0f.guard_check. The flags come back and the A000 bank is restored.
-guard_check_far:
+; 92B4h. Bank 0F calls bank_0f.entry_no_followers. The flags come back and the A000 bank is restored.
+entry_no_followers_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0f
-	call bank_0f.guard_check
+	call bank_0f.entry_no_followers
 	jr a000_back_flags
-; 92C0h. Ends the alert where phase_or_gate says there can be none.
+; 92C0h. Ends the alert where alert_guards_left says there can be none.
 alert_place_test:
-	call phase_or_gate_far
+	call alert_guards_left_far
 	ret nz
 	jp alert_end
-; 92C7h. Bank 0F calls bank_0f.phase_or_gate. The flags come back and the A000 bank is restored.
-phase_or_gate_far:
+; 92C7h. Bank 0F calls bank_0f.alert_guards_left. The flags come back and the A000 bank is restored.
+alert_guards_left_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0f
-	call bank_0f.phase_or_gate
+	call bank_0f.alert_guards_left
 	jr a000_back_flags
-; 92D3h. Bank 0F calls bank_0f.slot_pick_spot and the A000 bank is restored.
-slot_pick_spot_far:
+; 92D3h. Bank 0F calls bank_0f.hunter_spot_pick and the A000 bank is restored.
+hunter_spot_pick_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0f
-	call bank_0f.slot_pick_spot
+	call bank_0f.hunter_spot_pick
 	jr a000_back_5
-; 92DFh. Bank 0F calls bank_0f.slot_init and the A000 bank is restored.
-slot_init_far:
+; 92DFh. Bank 0F calls bank_0f.hunter_init and the A000 bank is restored.
+hunter_init_far:
 	ld a,(bank_a000)
 	push af
 	call page_a000_0f
-	call bank_0f.slot_init
+	call bank_0f.hunter_init
 	jr a000_back_5
 ; 92EBh. HL is kept. guard_on_screen_far returning carry returns. Otherwise 2 is stored at HL.
 store_2_if_clear:
@@ -2995,7 +2995,7 @@ alert_guard_down:
 	call no_hunters_here
 	ret c
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret c
 	jr z,alert_guard_down_count
 alert_end_if_clear:
@@ -3006,9 +3006,9 @@ alert_guard_down_count:
 	call no_hunters_here
 	ret c
 	ld a,(pager_index)
-	cp 011h
+	cp zone_prison_escape
 	ret z
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,alert_guard_down_go
 	ld a,(screen_id)
 	cp 009h
@@ -3044,7 +3044,7 @@ search_begin:
 	ld (search_over),a
 	inc a
 	ld (phase),a
-	call limit_b5_set_far
+	call search_time_set_far
 	call search_cell_set
 	call alert_panel_draw
 	ld a,(anthem_run)
@@ -3116,7 +3116,7 @@ search_send_room:
 	ld c,001h
 	jr search_send_go
 search_send_map:
-	call guard_check_far
+	call entry_no_followers_far
 	jp c,alert_end_if_clear
 	call entry_door_shut
 	jp z,alert_end
@@ -3183,7 +3183,7 @@ far_guards_loop:
 	cp kind_guard_sleep
 	jr nz,far_guards_other
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jr nc,far_guards_next
 	ld a,(ix+actor.state)
 	dec a
@@ -3320,7 +3320,7 @@ alert_tick:
 	and a
 	ret nz
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret nz
 	ld a,(sauna_man_room)
 	and a
@@ -3484,7 +3484,7 @@ alert_send_entry_test:
 	ld a,(elev_shut)
 	and a
 	jr nz,alert_send_edge
-	call guard_check_far
+	call entry_no_followers_far
 	jr c,alert_send_edge
 alert_send_entry_go:
 	ld hl,spawn_left
@@ -3532,11 +3532,11 @@ no_hunters_here:
 	and a
 	ret nz
 	ld a,(pager_index)
-	cp 010h
+	cp zone_tower_stairs
 	jr z,no_hunters_yes
-	cp 00ch
+	cp zone_tower_floor_10
 	jr z,no_hunters_floor_10
-	cp 00dh
+	cp zone_tower_floor_20
 	jr nz,no_hunters_no
 	ld a,(screen_id)
 	and a
@@ -3553,7 +3553,7 @@ no_hunters_no:
 	or a
 	ret
 alert_send_no_edge:
-	call slot_pick_spot_far
+	call hunter_spot_pick_far
 	jp send_hunter_map
 ; 96E6h. Z when a door of this screen is open.
 any_door_open:
@@ -3695,7 +3695,7 @@ send_hunter_loop:
 	or a
 	ret
 send_hunter_go:
-	call slot_init_far
+	call hunter_init_far
 	call actor_colors_load
 	or a
 	ret
@@ -3814,7 +3814,7 @@ alert_level_number:
 	ld a,(phase)
 	dec a
 	jr nz,alert_life_draw
-; 9877h. The search_left word is shifted right 3. The bar is cleared and bank_0f.bcd_div_10 draws that value.
+; 9877h. The search_left word is shifted right 3. The bar is cleared and bank_0f.number_draw draws that value.
 search_left_draw:
 	ld hl,(search_left)
 	srl h
@@ -3827,7 +3827,7 @@ search_left_draw:
 	jr alert_number_draw
 alert_life_draw:
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret c
 	ld a,(player_health)
 alert_number_draw:
@@ -3842,7 +3842,7 @@ alert_number_draw:
 	ld bc,(bank_8000)
 	push bc
 	call page_a000_0f
-	call bank_0f.bcd_div_10
+	call bank_0f.number_draw
 a000_back_6:
 	jp a000_back_5
 ; 98B1h. Bank 0F calls bank_0f.digit_blit with DE and the A000 bank is restored.
@@ -3972,7 +3972,7 @@ noise_tick:
 	dec (hl)
 	ret nz
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	ret nc
 	call snake_pos
 	ex de,hl
@@ -5631,7 +5631,7 @@ leave_find_wall:
 leave_find_open:
 	inc (ix+guard.blocked)
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ld b,005h
 	jr nz,leave_find_count
 	ld a,(cell0)
@@ -8978,7 +8978,7 @@ grey_fox_over:
 ; from state 0Fh on.
 pettrovich_floor_draw:
 	ld a,(pager_index)
-	cp 013h
+	cp zone_prison_b1
 	ret nz
 	ld a,(screen_id)
 	cp 005h

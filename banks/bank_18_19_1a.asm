@@ -847,7 +847,7 @@ screens_pager_07:
 	defb 071h,072h,089h,089h,05fh,061h
 	defb 007h,070h,061h,05eh,060h,05fh
 	defb 073h,072h,089h,062h,061h,05fh
-	defb 001h                      ; screen 09h. Hut floor and the ground in front. West water is off the path. Doorway is 96h-97h and 9Ch-A1h.
+	defb 001h                      ; screen 09h. Hut floor and the ground in front. The water on the west is swamp. Doorway is 96h-97h and 9Ch-A1h.
 	defb 06fh,050h,03ch,03dh,03eh,048h
 	defb 06dh,04ch,03fh,040h,041h,049h
 	defb 0a4h,04dh,042h,043h,044h,04ah

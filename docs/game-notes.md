@@ -519,7 +519,16 @@ Songs (bank `11h` table at `65A9h`, ids `01h`–`AAh`; `table[0]` overlaps the e
 
 Bank `08` (`A000h`, paged by `page_a000_08`): actor state machines with inline `dispatch_a` tables, grouped by what they drive: `sauna_man_run` (states 0–0Dh, `sauna_start`...), `beret_run`, `pigeon_run` (the pigeon and its shadow), `hamster_run`, `child_run`/`child_wander` (walk `child_route` lists via `guard.route` and `guard.route_pos`), `touch_talk_run` (`D434h`/`touch_talk_actor` (`D435h`)), `tank_run` (`tank_routes` routes), `camera_y`/`camera_x` (`kind_camera`; `camera_load` copies a track of `camera_tracks`), `sleeper_run` (`kind_guard_sleep`, drawn onto the other page by `sleepers_draw`), `naval_mine_run`. `B050h`–`BC52h` are the routes of the guards (`guard_routes`) and the children (`child_routes`), the sprite colors of each kind of actor (`kind_colors`) and the camera tracks. `BC53h`–`BE76h` is the ride in the truck: `truck_ride_on` (`E1F0h`), `truck_ride_state` (`E1F1h`), `truck_ride_wait` (`E1F2h`), `truck_ride_y` (`E1F3h`), `seq_id` 6. Names in the state machines are by observed behaviour, not by in-game meaning.
 
-Bank `0F` (`A000h`, paged by `page_a000_0f`) is the door system. `doors_update` reloads `doors` (`D500h`, struct `door`) from the record list of the pager (`door_lists_zone`) or of `gfx_id` (`door_lists_room`, index base 1) and steps the eight slots; `door_flags` (`D580h`) has a byte per door that `door_flags_tick` counts down. A door record is `screen, kind (1-21), Y, X, card level, id`, FFh ends the list, and `door_open_draw` and `door_run_kind` dispatch on the kind through two 21-word tables. Kinds are grouped by side (`door_up_run`, `door_down_run`, `door_left_run`, `door_right_run` and the split variants). `pushing_up`, `pushing_down`, `pushing_left` and `pushing_right` test `dir` and `input`. `door_card_ok` compares the equipped item (`equipped_item` 11h-1Ch) with `door.card`. `door_enter` reads the `door_targets` record for `door.id` (byte 0 bits 7-6 pick `enter_pager`, `enter_gfx`, `enter_pager_set` or `enter_plain`) and `place_player` puts the player beside the matching door of the new screen with `door_arrive_offsets`. `B800h`-`BC..h` is a composite-sprite actor (`comp_*`, eight directions from `heli_rotor_spots`, parts from `parts_tab` and `chunk_tab`), and `BDB8h` (`probe_actors`) scans the four `bosses` (`D800h`) slots with a kind-dispatched `probe_*` test. The 4-byte `guard_list` at `BE9Eh` holds pager, screen, Y and X of the spots `guard_check` compares with the player.
+Bank `0F` (`A000h`, paged by `page_a000_0f`) is the door system. `doors_update` reloads `doors` (`D500h`, struct `door`) from the record list of the pager (`door_lists_zone`) or of `gfx_id` (`door_lists_room`, index base 1) and steps the eight slots; `door_flags` (`D580h`) has a byte per door that `door_flags_tick` counts down. A door record is `screen, kind (1-21), Y, X, card level, id`, FFh ends the list, and `door_open_draw` and `door_run_kind` dispatch on the kind through two 21-word tables. Kinds are grouped by side (`door_up_run`, `door_down_run`, `door_left_run`, `door_right_run` and the split variants). `pushing_up`, `pushing_down`, `pushing_left` and `pushing_right` test `dir` and `input`. `door_card_ok` compares the equipped item (`equipped_item` 11h-1Ch) with `door.card`. `door_enter` reads the `door_targets` record for `door.id` (byte 0 bits 7-6 pick `enter_zone`, `enter_room`, `leave_room` or `enter_same_room`) and `place_player` puts the player beside the matching door of the new screen with `door_arrive_offsets`. Kinds `0Bh` and `0Ch` are the toilets, `13h` the sauna, `0Dh` a flap that does not slide, and `0Eh` and `14h` ways out with no door in them. The table `door_sizes` has a note on each kind.
+
+The rest of the bank:
+
+- `heli_step` and `heli_parts_draw` (`B800h`) are the fight with the helicopter. It warms up, rises, and then flies round its four screens: down, right, up, left, with a turn of 45 degrees at each corner (`heli_turn_tests`).
+- `swamp_path_lay` lays the hidden path through the swamp of the Zanzibar rear (see "The swamp").
+- `boss_probe` (`BDB8h`) says whether a boss fight goes on here (see "Boss probe").
+- `search_time_set` sets how long a search lasts. It depends on `rank`: the count on the panel starts at 15, 15, 18, 20, 20, 20, 25 or 25.
+- `entry_no_follow_spots` lists 14 places where Snake can come in and no guard can follow. `entry_no_followers` tests them.
+- `hunter_init` makes a guard that an alert sends, and `hunter_spots` has the fixed places they come from on Tower floors 10 and 20.
 
 ### What keeps a door open
 
@@ -687,7 +696,7 @@ Placing the camouflage mat, the plastic explosive, or the mine calls `sensor_pla
 
 `roadblock_hit` runs from the live frame. A vertical line pushes `pos_x` 6 away when he is within 6, or within `0Eh` while crouched. A horizontal line pushes `pos_y` up 6 from within 4 above, or down 8 from within 8 below. The push puts him back outside the standing reach, so the next frame counts only if he walks in again. `delay` counts each frame of contact and reloads with 4. Each reload plays `sfx_roadblock` (song `34h`) and spends one `hits`. While `phase` is below 2 it also stores 2 at `noise_wait`. These records start at 4 hits. The fourth plays `sfx_roadblock_break` (song `56h`), clears the slot, and copies the strip back.
 
-Tower floor 30 is `roadblock_p0e`. `boss_progress+5` (`D885h`) of `FFh` loads none. That byte is byte 5 of the `boss_progress` (`D880h`) block `pack_8` saves, and no store of it is in the disassembly. `door_load_p0e` unlocks a door on the same value. Screen `04` is cell `(3, 6)` and screen `05` is cell `(3, 7)`, the two rooms at the top of the floor. The door between them is open floor. The lines cross the openings inside each room.
+Tower floor 30 is `roadblock_p0e`. `boss_progress+5` (`D885h`) of `FFh` loads none. That byte is byte 5 of the `boss_progress` (`D880h`) block `pack_8` saves, and no store of it is in the disassembly. `door_load_floor_30` unlocks a door on the same value. Screen `04` is cell `(3, 6)` and screen `05` is cell `(3, 7)`, the two rooms at the top of the floor. The door between them is open floor. The lines cross the openings inside each room.
 
 | screen | cell | lines |
 |---|---|---|
@@ -764,7 +773,7 @@ While `phase` is below `phase_alert` the kind is `kind_guard_still`. `still_guar
 
 ## Zanzibar 1F room 02h
 
-`gfx_id` `02h` is the room on pager `01h`, screen `00h`. `enter_gfx` reaches it and `arm_anthem` stores `012Ch` at `anthem_wait` and 1 at `anthem_phase`. `bgm_facility` (song `72h`) is already playing. `pager_arm` stored `area_music` `0Ah` on the way into the building, and that list plays `bgm_facility` for pagers 0 and 1.
+`gfx_id` `02h` is the room on pager `01h`, screen `00h`. `enter_room` reaches it and `arm_anthem` stores `012Ch` at `anthem_wait` and 1 at `anthem_phase`. `bgm_facility` (song `72h`) is already playing. `pager_arm` stored `area_music` `0Ah` on the way into the building, and that list plays `bgm_facility` for pagers 0 and 1.
 
 `anthem_tick` runs from the live loop. `anthem_phase` of 1 waits until the IRQ has counted `anthem_wait` to 0, then stores `00B4h` and plays `snd_fade_music`. That is control code `F4h`: bit 4 of `vol_fade_flags` (`C640h`), the fade. `anthem_phase` of 2 waits out `00B4h`, stores 1 at `anthem_hold`, and plays `bgm_anthem` (song `82h`). In the capture `anthem_wait` is `012Ch` on the frame `anthem_phase` becomes 1, `00B3h` on the frame it becomes 2, and song `82h` is on the PSG channels the frame after `anthem_hold` becomes 1. The driver sets `anthem_run` as that song starts.
 
@@ -885,7 +894,7 @@ Entry 0 of both rolls is script 0. It clears `codec_hit`, so a repeat call can g
 
 The music on 140.07 does not need a transmission. `radio_frame_go` calls `music_radio` every codec frame. With `freq_frac` `07h` and `equip_cigarettes` equipped, it sets `radio_on` once and `music_radio_song` plays one of sixteen songs, picked by `tick`. While the song plays, `freq_idx` follows the driver byte `C58Eh` through `music_radio_levels`, so the meter moves with the music. Tuning away clears `radio_on`, and `radio_song_end` restores the area song. Each of these refuses the radio:
 
-- A live boss probe (`probe_actors_09`, see "Boss probe").
+- A live boss probe (`boss_probe_09`, see "Boss probe").
 - `in_duct`.
 - `phase` (an alert).
 - `in_car`.
@@ -895,7 +904,7 @@ In this capture the cigarettes were on from the second codec session, but `gfx_i
 
 ## Boss probe
 
-`probe_actors` (`BDB8h`, bank 0F) walks the four `bosses` (`D800h`) boss slots and returns the first nonzero result in `B`. `probe_actor` picks a test by boss kind:
+`boss_probe` (`BDB8h`, bank 0F) walks the four `bosses` (`D800h`) boss slots and returns the first nonzero result in `B`. `boss_probe_one` picks a test by boss kind:
 
 | Kind | Result |
 |---|---|
@@ -972,7 +981,7 @@ Screen `08h` is the same blit with ten figures and no actor. `figure_places_08` 
 
 ## Collapsing floors
 
-`collapse_list` (bank `0A`, `A61Bh`) is 22 records of zone, screen, and a packed point, ended by `FFh`. The high nibble, kept in place, plus 1 is `pos_y`. The low nibble times 16 is `pos_x`. `collapse_init` copies the two records for this screen into the slots at `collapse_slots` (`E070h`) and `E078h`. A third record would overwrite the second. The tower stairs load only while `stair_step` is 6. `enter_gfx` clears both slots. Byte 0 set means the slot is live. `ground_collapse` walks them from `ground_taken` while `gfx_id` is 0, and `collapse_box` is the hit.
+`collapse_list` (bank `0A`, `A61Bh`) is 22 records of zone, screen, and a packed point, ended by `FFh`. The high nibble, kept in place, plus 1 is `pos_y`. The low nibble times 16 is `pos_x`. `collapse_init` copies the two records for this screen into the slots at `collapse_slots` (`E070h`) and `E078h`. A third record would overwrite the second. The tower stairs load only while `stair_step` is 6. `enter_room` clears both slots. Byte 0 set means the slot is live. `ground_collapse` walks them from `ground_taken` while `gfx_id` is 0, and `collapse_box` is the hit.
 
 State 0 is the closed floor. The player, or the mouse at `shots` (`CB80h`), entering the 32 by 32 saves that rectangle on the hidden page at `(C0h, 90h)` and plays `sfx_collapse` (song `45h`). State 1 counts from `10h` down by 2. Each frame the 32 by 32 at page 3 `(E0h, A0h)` is copied to a scratch at `(E0h, 90h)`, and a strip of the saved floor as wide as the count is laid over each side. Seven frames are stamped onto the floor. `collapse_hidden` skips that stamp while `dark_4f_05` is set, and while `dark_3f_10` is set on 3F screen `10h`. Night vision never skips it. State 2 is open. `redraw` copies the page-3 picture back. The inner box is inset by 4 and is 24 by 24. The mine inside it keeps the fall from running. Prison B1 screen `05` stores `20h` at `bosses+020h+actor.state` (`D821h`) and leaves the slot open. Every other zone stores `act_hole` and clears the slot. The `1Ah`/`1Bh` floor leaves `expose` at 0, so the next `hole_tick` is `act_death_wait`.
 
@@ -1028,15 +1037,51 @@ Once Snake has it (`owl_egg_start`), it cracks after `600h` frames, cracks furth
 
 ## Zanzibar rear paths
 
-Screens `02h`, `03h`, `04h`, `08h`, and `09h` are the swamp south of the desert, cells `(1, 7)`, `(1, 8)`, `(1, 9)`, `(2, 8)`, and `(2, 9)`. The water is walkable. A crawl, the cardboard box, and the bucket are held to a path through it.
+Screens `02h`, `03h`, `04h`, `08h`, and `09h` are the swamp south of the desert, cells `(1, 7)`, `(1, 8)`, `(1, 9)`, `(2, 8)`, and `(2, 9)`.
 
-`probe_group` stores the three open cells of the probe at `probe_tiles` (`CAEDh`). `step_blocked` reads them. `act_span` returns clear. `act_crouch` runs `steps_ahead_go` and then `off_path`. The box runs `steps_ahead_go` and `water_ahead_go`, then `off_path`. The bucket runs `water_ahead_go`, then `off_path`. Any other state returns clear, so a standing walk never takes the test. Carry makes `try_move` reject the step.
+There is a path through the water, and nothing on the screen shows it. `swamp_path_lay` (bank `0F`) puts tile 0 in `cell_map` along it when the screen is drawn. On tile 0 Snake wades. Beside the path he sinks (`swamp_tick`): `expose` starts at 16 and loses 1 every 8 frames, and at 0, after about 120 frames, he drowns. A step back onto the path fills `expose` up again, so he can feel his way: walk off, and turn back at once if he starts to sink.
 
-`off_path` runs only on this zone, with `gfx_id` 0, on those five screens. Carry when one of the three tiles is off the path. On the path: `04h`-`05h`, `10h`-`16h`, `20h`-`2Fh` except `2Ah`, `37h`-`42h`, and `4Bh` and above. Off it: `00h`, `01h`-`03h`, `06h`-`0Fh`, `17h`-`1Fh`, `2Ah`, `30h`-`36h`, and `43h`-`4Ah`. The water is the low ids, mostly `01h`. The banks and the grass are the path ids.
+The path as the code lays it, one sign for 16 by 16 pixels. Screen `09h` has only a short piece at its left edge.
 
-`steps_ahead_go` on this zone carries on `96h`-`97h` or `9Ch`-`A1h`. A crouch or the box hits that before `off_path`. The bucket does not. Those cells are `4Bh` and above, so `off_path` alone would let them through.
+```
+               screen 08h     screen 09h
+               ............   ............
+               ............   ............
+               ............   ##..........
+               ............   ............
+               ..##........   ............
+               ..#####.....   ............
+               ............   ............
+               ............   ............
+               ..########..   ............
+               ..####...#..   ............
+               .........#..   ............
+               .........#..   ............
 
-Screen `02h` keeps the path on the bank under the north trees and on the bank inside the west trees. Screen `03h`, the next screen east, keeps it only in the northwest corner, where those banks meet. The rest of that water is off the path. Screen `08h`, north of `03h`, keeps the north bank and two grass ledges on the west, between the bushes. Screen `04h` keeps the lip under the northeast trees and the southeast grass. The grass row against the water is `30h`-`36h` and `44h`, which is off the path. Screen `09h` keeps the hut floor and the ground in front of it. The water on the west side is off the path. The doorway is a 3 by 3 of `96h`-`97h` and `9Ch`-`A1h`, so a crouch or the box stops there and the bucket does not.
+screen 02h     screen 03h     screen 04h
+............   .........#..   ....##......
+............   .........#..   ....##......
+............   ...#######..   ....##......
+.....####...   ...#........   ....######..
+...###..####   ####........   .........#..
+...#....#...   ............   ......####..
+...#....#...   .........###   ####..#.....
+...##.......   .........#..   ...#..#.....
+....#.......   .........#..   ...#........
+....########   ############   #...........
+............   ............   ............
+............   ............   ............
+```
+
+A crawl, the cardboard box, and the bucket stop at the edge of the swamp and cannot go in, not even on the path.
+
+`probe_group` stores the three open cells of the probe at `probe_tiles` (`CAEDh`). `step_blocked` reads them. `act_span` returns clear. `act_crouch` runs `steps_ahead_go` and then `swamp_ahead_go`. The box runs `steps_ahead_go` and `water_ahead_go`, then `swamp_ahead_go`. The bucket runs `water_ahead_go`, then `swamp_ahead_go`. Any other state returns clear, so a standing walk never takes the test. Carry makes `try_move` reject the step.
+
+`swamp_ahead_go` runs only on this zone, with `gfx_id` 0, on those five screens. Carry when one of the three tiles is swamp or the grass at its edge. Free: `04h`-`05h`, `10h`-`16h`, `20h`-`2Fh` except `2Ah`, `37h`-`42h`, and `4Bh` and above. Not free: `00h`, which is the hidden path, `01h`-`03h`, `06h`-`0Fh`, `17h`-`1Fh`, `2Ah`, `30h`-`36h`, and `43h`-`4Ah`. The water is the low ids, mostly `01h`. The banks and most of the grass are free.
+
+`steps_ahead_go` on this zone carries on `96h`-`97h` or `9Ch`-`A1h`. A crouch or the box hits that before `swamp_ahead_go`. The bucket does not. Those cells are `4Bh` and above, so `swamp_ahead_go` alone would let them through.
+
+Screen `02h` leaves free the bank under the north trees and the bank inside the west trees. Screen `03h`, the next screen east, leaves only the northwest corner free, where those banks meet. The rest of it is water. Screen `08h`, north of `03h`, keeps the north bank and two grass ledges on the west, between the bushes. Screen `04h` keeps the lip under the northeast trees and the southeast grass. The grass row against the water is `30h`-`36h` and `44h`, which is not free. Screen `09h` keeps the hut floor and the ground in front of it. The water on the west side is not free. The doorway is a 3 by 3 of `96h`-`97h` and `9Ch`-`A1h`, so a crouch or the box stops there and the bucket does not.
 
 ## Sound ids checked
 
@@ -1081,8 +1126,8 @@ The stem comes from the callers. A sound with more than one use is named for the
 | `33h` | `sfx_pusher` | The refuse bar on Zanzibar B2 screen `10h`, each frame it moves. |
 | `34h` | `sfx_roadblock` | `roadblock_damage`, each time a hit is spent. The clearing hit also plays `56h`. One caller. |
 | `35h` | `sfx_pump` | A low hum with chirps, on entering room `26h` on Zanzibar B2 by its middle screen (`pump_sound`, `cell1` 7). The child is on the screen to the west and Holly is held on the one to the east. In her call (`text_88e1`) she hears an elevator on her left, something like a pump on her right, and running water in front and behind. The game shows no pump, so the link is from her words and the place. |
-| `36h` | `sfx_heli_near` | `heli_screen_hit` while `boss_heli` (`D800h` kind 1) shares the player's cell on a screen at or above `10h`. Any other cell on those screens plays `37h`. |
-| `37h` | `sfx_heli_far` | `heli_screen_hit` on screens `10h` and up while `boss_heli` is on another cell. |
+| `36h` | `sfx_heli_near` | `heli_sound` while `boss_heli` (`D800h` kind 1) shares the player's cell on a screen at or above `10h`. Any other cell on those screens plays `37h`. |
+| `37h` | `sfx_heli_far` | `heli_sound` on screens `10h` and up while `boss_heli` is on another cell. |
 | `38h` | `sfx_sonar` | `sonar_begin` and `sonar_restart`, when a square starts. The catch is song `8Eh` (`bgm_spotted_sensor`), shared with kind `15h` and the infrared beams. |
 | `39h` | `sfx_click` | The binoculars go to another screen (`look_go`), and an empty gun (`weapon_click`). Scene 9 opens with it, as Snake runs out of ammunition. |
 | `3Ah` | `sfx_shot_silenced` | `shot_sound` when the suppressor is set, in place of `sfx_shot`. That shot does not call `noise_make`. One caller. |

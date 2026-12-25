@@ -28,9 +28,9 @@ sprite, or other trace of a character behind either name.
 
 ## Night Sight's boss probe
 
-`probe_actor` (`BDCEh`, bank 0F) dispatches on the `bosses` (`D800h`) boss kind.
-Entry 5, `boss_night_sight`, is `probe_tower_floor_30`. It returns C of 2
-only when `pager_index` is `zone_tower_floor_30`. `probe_actors` feeds that
+`boss_probe_one` (`BDCEh`, bank 0F) dispatches on the `bosses` (`D800h`) boss kind.
+Entry 5, `boss_night_sight`, is `boss_probe_night_sight`. It returns C of 2
+only when `pager_index` is `zone_tower_floor_30`. `boss_probe` feeds that
 C to `boss_ends_alert` (an alert ends) and to `music_radio` (the 140.07 radio is
 refused).
 
@@ -42,7 +42,7 @@ loads them from `boss_load_tab` by pager. Only `boss_load_prison_b1`, prison B1 
 `ultrabox_all_in` stores `boss_ultrabox` and the bank 04 clear stores 0. So the
 test never fires while Night Sight is loaded.
 
-Red Blaster's entry 6, `probe_pager_other`, is the same floor test with C
+Red Blaster's entry 6, `boss_probe_red_blaster`, is the same floor test with C
 of 1. The other nine entries each test where that boss is fought. Night
 Sight's entry tests Red Blaster's floor. The dispatch is `dec a` into an
 eleven-word table, and the kind values come from the load records, so this
@@ -369,6 +369,18 @@ ever gets one. They are whole routes through those screens. It looks as if these
 then jumps on zero again, where one more `dec a` is missing. So the jump to `guard_dazed` for state 9 is never taken.
 Hit outside an alert, he stays in state 9 until an alert, and his `hits` do not go back to 3 as another guard's do.
 He only stands anyway. Harmless. This is read from the code, not tried.
+
+## A routine that ends in its own table
+
+`search_time_set` (bank `0F`, `BE48h`) stores the time a search lasts and has no `ret`. The Z80 runs on into the table
+behind it, `search_times`. The bytes there are `ld a,b`, `sub b`, `and b` and `nop`, which leave A at 0 with the zero flag
+set, and then the low byte of the entry for rank 6, `C8h`, is a `ret z`. So it comes back, and nothing goes wrong.
+
+## The flag for Holly in the alert test
+
+`alert_guards_left` (bank `0F`) means to test `story_holly_back`, which is set once scene 7 has run and
+Holly waits by the elevator. Set, it would keep an alert going. The `ld a,(hl)` is missing. It tests `phase` instead, 1 to 3, against the mask `08h`, so the test never
+holds, and an alert after that scene ends like any other. This is read from the code, not tried.
 
 ## Routines without a caller
 

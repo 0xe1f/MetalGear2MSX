@@ -5,10 +5,10 @@
 ; the Tower's rear.
 glider_take_off:
 	ld a,(equipped_item)
-	cp 009h
+	cp equip_glider
 	ret nz
 	ld a,(pager_index)
-	cp 00dh
+	cp zone_tower_floor_20
 	ret nz
 	ld a,(screen_id)
 	cp 005h
@@ -71,7 +71,7 @@ snake_sprites_off_09:
 ; A07Bh. One frame of the flight, on the Tower's rear only.
 glider_fly:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(glider_on)
 	or a
@@ -266,7 +266,7 @@ scene_triggers:
 	bit 7-(story_helicopter_came&7),a
 	ret nz
 	ld a,(pager_index)
-	cp 011h
+	cp zone_prison_escape
 	ret nz
 	ld a,(screen_id)
 	cp 005h
@@ -344,7 +344,7 @@ any_shot_next:
 ; A258h. Pettrovich in his cell, when the binoculars look into it before he is met.
 petro_through_binoculars:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret nz
 	ld a,(story_flags+(story_petro_met>>3))
 	bit 7-(story_petro_met&7),a
@@ -401,7 +401,7 @@ rest_scene_start:
 	cp 002h
 	ret nz
 	ld a,(pager_index)
-	cp 008h
+	cp zone_zanzibar_b3
 	ret nz
 	ld a,(screen_id)
 	cp 00ch
@@ -418,7 +418,7 @@ rest_scene_start:
 ; A2EBh. Natasha in the women's toilet, unless the binoculars are up.
 natasha_toilet_show:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
 	call in_womens_toilet
 	ret nz
@@ -480,7 +480,7 @@ bridge_scene_start:
 	bit 7-(story_bridge_reached&7),a
 	ret nz
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 004h
@@ -523,7 +523,7 @@ blast_scene_start:
 	bit 7-(story_natasha_dead&7),a
 	ret nz
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(screen_id)
 	cp 004h
@@ -597,7 +597,7 @@ back_scene_start:
 	bit 7-(story_holly_back&7),a
 	ret nz
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	ld a,(screen_id)
 	cp 00ch
@@ -631,7 +631,7 @@ stand_scene_start:
 	bit 7-(story_last_stand&7),a
 	ret nz
 	ld a,(pager_index)
-	cp 011h
+	cp zone_prison_escape
 	ret nz
 	ld a,(screen_id)
 	cp 005h
@@ -2546,7 +2546,7 @@ holly_handgun_give:
 	call slot_blank
 	ld hl,0d8a4h
 	ld a,(equipped_item)
-	cp 01dh
+	cp equip_spray
 	call z,slot_blank
 	ld hl,00080h
 	ld de,0d074h
@@ -4451,11 +4451,11 @@ freq_tap_code_start:
 	jp sfx_tap_code_campbell
 ; BF42h. The 140.07 radio. Tuned to 07h with equip_cigarettes, it sets radio_on
 ; once and music_radio_song plays a song picked by tick. freq_idx then follows the
-; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (probe_actors_09), in_duct,
+; driver's scc_4+chan.out_volume through music_radio_levels. A live boss probe (boss_probe_09), in_duct,
 ; phase, in_car, or gfx_id 02h (the anthem room) or 2Ah (the tap-code room) refuses. Tuning away
 ; clears radio_on and radio_song_end restores the area song. 66h returns.
 music_radio:
-	call probe_actors_09
+	call boss_probe_09
 	ld hl,radio_on
 	ld a,b
 	or a

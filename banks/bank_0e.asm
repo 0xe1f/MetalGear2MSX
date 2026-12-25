@@ -1060,7 +1060,7 @@ opening_pal_up:
 ; AA5Eh. Metal Gear's two missiles, on its screen.
 mg_shots_walk:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	ld a,(screen_id)
 	cp 008h
@@ -1833,7 +1833,7 @@ restart_facing_end:
 ; goes back to state 11h.
 restart_boss:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,restart_pettrovich
 	ld a,(screen_id)
 	cp 009h
@@ -1867,7 +1867,7 @@ restart_pettrovich:
 ; else.
 restart_zone:
 	ld a,(pager_index)
-	cp 011h
+	cp zone_prison_escape
 	jr nz,restart_after_metal_gear
 	ld a,012h
 	ld (checkpoint),a
@@ -2827,7 +2827,7 @@ beam_arm:
 	jr nz,beam_arm_room
 	ld a,(pager_index)
 	ld hl,bank_38.beam_hdrs
-	cp 003h
+	cp zone_zanzibar_3f
 	ret nz
 beam_arm_go:
 	call beam_load_0e
@@ -4148,7 +4148,7 @@ squeeze_end:
 ; 8 Predator's and 7 Ultrabox's. Pagers from 12h on return. This part does card 2.
 cards_missed_give:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nc
 	call card3_missed_give
 	call card8_missed_give
@@ -4198,7 +4198,7 @@ card7_missed_give:
 	cp 0ffh
 	ret nz
 	ld a,(pager_index)
-	cp 00bh
+	cp zone_tower_floor_1
 	ret nz
 	ld hl,rec_card7
 	jr card_give

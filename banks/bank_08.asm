@@ -2071,7 +2071,7 @@ sleeper_alarm:
 	call bank_04_05.actor_cell
 	ret nz
 	ld a,(phase)
-	cp 002h
+	cp phase_alert
 	jr nc,sleeper_advance
 	ld (ix+actor.state),000h
 	ret

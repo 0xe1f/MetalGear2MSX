@@ -278,7 +278,7 @@ checkpoint_pack:
 	call bank_0e.cards_missed_give
 	call page_a000_06
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr nz,save_go
 	ld hl,story_flags+(story_natasha_met>>3)
 	ld a,(hl)
@@ -1086,7 +1086,7 @@ mines_load:
 	and a
 	ret nz
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,mines_load_prison
 	ld bc,00307h
 	ld hl,bank_38.mines_rear_37
@@ -1150,9 +1150,9 @@ spawns_refill_go:
 	cp act_slide
 	ret z
 	ld a,(pager_index)
-	cp 008h
+	cp zone_zanzibar_b3
 	ret z
-	cp 00fh
+	cp zone_tower_roof
 	ret z
 	ld a,(actors_armed)
 	and a
@@ -1205,7 +1205,7 @@ spawn_near:
 	call bank_04_05.split_nibble_de
 	ex de,hl
 	ld a,(pager_index)
-	cp 00ch
+	cp zone_tower_floor_10
 	jr z,spawn_near_same
 	ld a,(gfx_id)
 	and a
@@ -1239,7 +1239,7 @@ spawn_near_no:
 ; follow Snake.
 load_spawns:
 	ld a,(pager_index)
-	cp 008h
+	cp zone_zanzibar_b3
 	jr nz,load_spawns_go
 	ld a,(follow_mode)
 	cp 002h
@@ -1576,7 +1576,7 @@ sauna_man_place:
 ; leaving out those in naval_mines_gone.
 naval_mines_load:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	ld a,(gfx_id)
 	and a
@@ -2800,7 +2800,7 @@ radar_figures:
 	ret nz
 	ld bc,(cell0)
 	ld a,(pager_index)
-	cp 004h
+	cp zone_zanzibar_4f
 	jr z,radar_figures_4f
 	dec a
 	ret nz
@@ -2918,7 +2918,7 @@ radar_figures_put_go:
 radar_figures_blit:
 	ex af,af'
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
 	ex af,af'
 	rlca
@@ -4175,7 +4175,7 @@ snake_shape_none:
 ; 7B85h. Under water (tile_kind 2 up): only rings and bubbles, two pictures by turns.
 dive_shape:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	jr nz,dive_shape_test
 	ld a,(pan_moved)
 	or a
@@ -4200,7 +4200,7 @@ dive_shape_go:
 ; 7BB0h. Under water: the two sprites of the rings, white and black.
 dive_put:
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	jr nz,dive_put_test
 	ld a,(pan_moved)
 	or a
@@ -4779,7 +4779,7 @@ beam_rect_next_end:
 ; and the width. FFh at beam_step when there is none.
 beam_rect_pick:
 	ld a,(pager_index)
-	cp 003h
+	cp zone_zanzibar_3f
 	jr nz,beam_rect_room
 	ld b,000h
 	ld a,(screen_id)

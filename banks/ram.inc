@@ -90,8 +90,8 @@ crouch_phase:        equ 0xCB2E
 crouched:            equ 0xCB31
 ; Three tile bytes. probe_group stores each open cell of the probe here,
 ; first sample at the last byte. step_blocked reads them. On Zanzibar rear
-; screens 02h, 03h, 04h, 08h, and 09h, off_path blocks the step when one
-; is off the path and the player is crawling, in the box, or in the bucket.
+; screens 02h, 03h, 04h, 08h, and 09h, swamp_ahead_go blocks the step when one
+; is swamp and the player is crawling, in the box, or in the bucket.
 probe_tiles:         equ 0xCAED
 ; Set once expose is under that threshold. guard_sight returns, so the sight
 ; ray does not run, unless in_truck is 0Dh. snake_box, snake_touch_box, and snake_body_box
@@ -194,7 +194,7 @@ scan_empty:          equ 0xCA60
 ; DY high byte in hmmv. Writers store 0 or flip bit 0, so this is the VRAM page.
 vram_page:           equ 0xCA42
 ; 0 while the zone's own map is showing. 01h-39h is one room on that zone
-; (an elevator, the freezer). enter_gfx stores it with AND 3Fh and leaves
+; (an elevator, the freezer). enter_room stores it with AND 3Fh and leaves
 ; the zone selected. Indexes the word table at 64B6h and the byte at 0BE63h.
 gfx_id:              equ 0xCA76
 ; Conveyor outcome, copied with the next two bytes by belt_scan.
@@ -251,7 +251,7 @@ area_song:           equ 0xCA20
 ; bgm_facility for both. Scripts store other indexes as the story moves.
 area_music:          equ 0xCA22
 ; Zanzibar anthem in gfx_id 02h. 0 is idle. 1 waits out anthem_wait (012Ch
-; after enter_gfx). 2 waits out the fade (00B4h). 3 means the anthem is
+; after enter_room). 2 waits out the fade (00B4h). 3 means the anthem is
 ; playing. raise_alert and clear_anthem store 0, so a sighting or the song
 ; ending drops the sequence.
 anthem_phase:        equ 0xCAF6
@@ -306,7 +306,7 @@ codec_wait:          equ 0xD7B6
 ; Hamster room (gfx_id 39h). 0 until hamster_arm stores 1 on screen 1.
 ; hamster_lure increments it to 2 when the cheese ration draws them out.
 ; crouch_keys refuses the crouch while it is set and story_hamsters_left is set.
-; enter_pager_set clears it on leaving room 39h.
+; leave_room clears it on leaving room 39h.
 hamster_phase:       equ 0xD43B
 ; Hamsters that have left off the bottom (hamster_run state 6). At 0Bh, all
 ; eleven, hamster_tick starts sending them back.
@@ -314,7 +314,7 @@ hamster_out:         equ 0xD44C
 ; Frames between returns. hamster_tick counts it to 10h.
 hamster_wait:        equ 0xD44D
 ; Next hamster to return, 0 through 0Ah. hamster_tick re-arms that CE00
-; slot at state 8, (4Ch, 60h). enter_gfx and hamster_lure clear these three.
+; slot at state 8, (4Ch, 60h). enter_room and hamster_lure clear these three.
 hamster_back:        equ 0xD44E
 ; CE00 slot 13h (D2C0h). bag_take stores kind_trash_bag here and bag_put_down
 ; clears it.

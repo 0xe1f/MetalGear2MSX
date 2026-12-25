@@ -344,7 +344,7 @@ hollow_walls_draw:
 	or a
 	ret nz
 	ld a,(pager_index)
-	cp 00ch
+	cp zone_tower_floor_10
 	jr nz,hollow_walls_draw_go
 	ld a,(gfx_id)
 	or a
@@ -448,7 +448,7 @@ pusher_init:
 	ld (pusher_on),a
 	ld (trash_on),a
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	ld a,(screen_id)
 	cp 010h
@@ -542,7 +542,7 @@ pusher_return:
 ; A427h. Draws it on a redraw of the screen, also seen from cell 5,8.
 pusher_draw:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	ld a,(cell0)
 	cp 005h
@@ -752,7 +752,7 @@ trash_move:
 ; A577h. Pager 6 and a screen below 18h fall through into the actor draw. Any other pager or screen returns.
 trash_redraw:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	ld a,(screen_id)
 	cp 018h
@@ -763,7 +763,7 @@ trash_draw:
 	or a
 	jr z,trash_hide
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	ret nz
 	ld a,(screen_id)
 	cp 010h
@@ -1130,7 +1130,7 @@ throw_spot_draw:
 	cp act_car_in
 	ret z
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	ret z
 	call no_explosion
 	ret nc
@@ -1287,7 +1287,7 @@ stinger_sight_draw:
 	sub 007h
 	ld e,a
 	ld a,(equipped_item)
-	cp 002h
+	cp equip_binoculars
 	jr nz,stinger_sight_y
 	ld e,0e0h
 stinger_sight_y:
@@ -1488,7 +1488,7 @@ shot_range_end:
 ; AA80h. The remote missile, one at a time. Refused where Metal Gear is.
 use_remote:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,remote_fire
 	ld a,(screen_id)
 	cp 008h
@@ -1536,7 +1536,7 @@ remote_turn:
 ; Metal Gear is.
 use_mouse:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,mouse_go
 	ld a,(screen_id)
 	cp 008h
@@ -1632,7 +1632,7 @@ mouse_turn_shifts:
 ; at X 48h. It turns as at a wall.
 mouse_at_refuse_pit:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jr nz,mouse_at_refuse_pit_no
 	ld a,(screen_id)
 	cp 010h
@@ -1783,7 +1783,7 @@ use_gas:
 	ret z
 	ld (hl),000h
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,use_gas_go
 	ld a,(screen_id)
 	cp 008h
@@ -2019,7 +2019,7 @@ nc_ret:
 ; AE57h. Carry on Pettrovich's screen while he hangs on to Snake.
 camo_while_choked:
 	ld a,(pager_index)
-	cp 013h
+	cp zone_prison_b1
 	jr nz,nc_ret
 	ld a,(screen_id)
 	cp 005h
@@ -2557,7 +2557,7 @@ use_lighter_go:
 	or a
 	ret nz
 	ld a,(equipped_item)
-	cp 01dh
+	cp equip_spray
 	ld a,002h
 	ld b,a
 	jr z,use_lighter_mode
@@ -2946,7 +2946,7 @@ plastic_spots:
 ; reached it and until Natasha is dead.
 bridge_scene_here:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,bridge_scene_here_no
 	ld a,(screen_id)
 	cp 004h
@@ -3787,13 +3787,13 @@ steps_ahead:
 ; behind the Tower.
 steps_ahead_go:
 	ld a,(pager_index)
-	cp 001h
+	cp zone_zanzibar_1f
 	jr z,steps_1f
-	cp 006h
+	cp zone_zanzibar_b2
 	jr z,steps_b2
 	cp zone_zanzibar_rear
 	jr z,steps_rear
-	cp 00ah
+	cp zone_tower_rear
 	jr z,steps_tower
 	or a
 	ret
@@ -3855,64 +3855,64 @@ steps_tower_next:
 	ret
 swamp_ahead:
 	push hl
-	call off_path
+	call swamp_ahead_go
 	pop hl
 	ret
-; BAA6h. Zanzibar rear, gfx_id 0, screens 02h-04h, 08h, and 09h.
-; Three tiles at HL. Carry when one is off the path, and the step stops.
-; On the path: 04h-05h, 10h-16h, 20h-2Fh except 2Ah, 37h-42h, and 4Bh up.
-; 00h, 01h-03h, 06h-0Fh, 17h-1Fh, 2Ah, 30h-36h, and 43h-4Ah are off it.
-off_path:
+; BAA6h. Zanzibar rear, gfx_id 0, screens 02h-04h, 08h, and 09h. Three tiles at HL.
+; Carry when one is swamp, the hidden path included, or the grass at its edge: 00h,
+; 01h-03h, 06h-0Fh, 17h-1Fh, 2Ah, 30h-36h, and 43h-4Ah. A crawl, the box and the
+; bucket stop there, so he has to go through the swamp on foot.
+swamp_ahead_go:
 	ld a,(pager_index)
 	cp zone_zanzibar_rear
-	jr nz,off_path_clear
+	jr nz,swamp_ahead_no
 	ld a,(gfx_id)
 	or a
-	jr nz,off_path_clear
+	jr nz,swamp_ahead_no
 	ld a,(screen_id)
 	cp 002h
-	jr c,off_path_clear
+	jr c,swamp_ahead_no
 	cp 005h
-	jr c,off_path_test
+	jr c,swamp_ahead_test
 	cp 008h
-	jr z,off_path_test
+	jr z,swamp_ahead_test
 	cp 009h
-	jr z,off_path_test
-off_path_clear:
+	jr z,swamp_ahead_test
+swamp_ahead_no:
 	or a
 	ret
-off_path_test:
+swamp_ahead_test:
 	ld b,003h
-off_path_loop:
+swamp_ahead_loop:
 	ld a,(hl)
 	or a
-	jr z,off_path_yes
+	jr z,swamp_ahead_yes
 	cp 004h
 	ret c
 	cp 006h
-	jr c,off_path_next
+	jr c,swamp_ahead_next
 	cp 010h
 	ret c
 	cp 017h
-	jr c,off_path_next
+	jr c,swamp_ahead_next
 	cp 020h
 	ret c
 	cp 02ah
-	jr z,off_path_yes
+	jr z,swamp_ahead_yes
 	cp 030h
-	jr c,off_path_next
+	jr c,swamp_ahead_next
 	cp 037h
-	jr c,off_path_yes
+	jr c,swamp_ahead_yes
 	cp 043h
-	jr c,off_path_next
+	jr c,swamp_ahead_next
 	cp 04bh
 	ret c
-off_path_next:
+swamp_ahead_next:
 	inc hl
-	djnz off_path_loop
+	djnz swamp_ahead_loop
 	or a
 	ret
-off_path_yes:
+swamp_ahead_yes:
 	scf
 	ret
 ; BAF9h. Whether there is water ahead, on Zanzibar B2: the box and the bucket stay out
@@ -3925,7 +3925,7 @@ water_ahead:
 ; BAFFh. Pager 6 only. Carry when one of three bytes is in 90h..B3h or B8h..DBh.
 water_ahead_go:
 	ld a,(pager_index)
-	cp 006h
+	cp zone_zanzibar_b2
 	jr z,water_ahead_b2
 	or a
 	ret
@@ -4053,7 +4053,7 @@ brooch_cold_now:
 	ld (brooch_wait),hl
 brooch_draw:
 	ld a,(equipped_item)
-	cp 010h
+	cp equip_brooch
 	ret nz
 	call hud_equip_blank_0b
 	ld a,(brooch_frame)
@@ -4148,7 +4148,7 @@ owl_quiet:
 	call owl_egg_draw
 	call owl_egg_next
 	ld a,(equipped_item)
-	cp 00fh
+	cp equip_owl_egg
 	ret nz
 	ld hl,story_flags+(story_owl_hooted>>3)
 	set 7-(story_owl_hooted&7),(hl)
@@ -4185,7 +4185,7 @@ owl_egg_wait_set:
 ; BCB1h. Returns unless the owl egg is equipped. Calls hud_slot_blank_0b for D8A4h, then copies a 10h square from HL onto D8A4h.
 owl_egg_draw:
 	ld a,(equipped_item)
-	cp 00fh
+	cp equip_owl_egg
 	ret nz
 	push hl
 	ld hl,0d8a4h

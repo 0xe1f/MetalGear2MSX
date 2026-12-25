@@ -596,7 +596,7 @@ paint_88:
 ; Returns instead when pager_index is 12h, screen_id is 8, and b3_arrival is set.
 show_frame:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,show_frame_go
 	ld a,(screen_id)
 	cp 008h
@@ -2477,7 +2477,7 @@ show_list:
 	jr nz,show_list_go
 show_list_go:
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,show_list_draw
 	ld a,(screen_id)
 	cp 01bh
@@ -2738,7 +2738,7 @@ load_gfx:
 	and a
 	jr z,gfx_list
 	ld a,(pager_index)
-	cp 008h
+	cp zone_zanzibar_b3
 	jr nz,gfx_list
 	call unpack_fd00
 	ld a,(follow_mode)
@@ -2811,9 +2811,9 @@ gfx_e1:
 	call unpack_walk
 	ld c,000h
 	ld a,(pager_index)
-	cp 003h
+	cp zone_zanzibar_3f
 	jr z,gfx_cell
-	cp 00ah
+	cp zone_tower_rear
 	jr nz,gfx_store
 	ld a,(cell0)
 	cp 004h
@@ -2835,7 +2835,7 @@ gfx_finish:
 	call unpack_screen6
 	call page_123
 	ld a,(pager_index)
-	cp 00ah
+	cp zone_tower_rear
 	ret nz
 	ld a,(follow_mode)
 	and a
@@ -3016,7 +3016,7 @@ unpack_screen6:
 	inc a
 	ret z
 	ld a,(pager_index)
-	cp 003h
+	cp zone_zanzibar_3f
 	ret nz
 	ld a,(screen_id)
 	cp 006h
@@ -3481,7 +3481,7 @@ rebuild_skip:
 	cp 002h
 	jr z,rebuild_go
 	ld a,(pager_index)
-	cp 007h
+	cp zone_zanzibar_rear
 	jr nz,rebuild_go
 	ld bc,(cell0)
 	ld a,c
@@ -3556,7 +3556,7 @@ rebuild_go:
 	call bank_0e.sonar_arm
 	call bank_0e.beam_arm
 	call after_123_a000_0f
-	call bank_0f.pager7_gate
+	call bank_0f.swamp_path_lay
 	call page_123
 	call pusher_init_far
 	call save_pos
@@ -4000,7 +4000,7 @@ open_map:
 	ld b,a
 	call load_map
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,open_map_draw
 	ld a,(boss_progress+8)
 	inc a
@@ -4043,7 +4043,7 @@ doors_redraw:
 ; copies 40h by 20h at (40h, 50h) from the other page onto vram_page.
 redraw_12:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret nz
 	ld a,(screen_id)
 	ld b,a
@@ -4331,11 +4331,11 @@ expand_actor:
 ; Returns through pair 04.
 expand_pager:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ld hl,bank_1b_1c.screens_pager_12
 	ld de,bank_1b_1c.tileset_b3b9
 	jr z,expand_e500_go
-	cp 00ah
+	cp zone_tower_rear
 	ld hl,bank_18_19_1a.screens_pager_0a
 	ld de,bank_18_19_1a.tileset_a994
 	jr z,expand_e500_go
@@ -4550,7 +4550,7 @@ pager_arm_skip3:
 	call page_123
 	call clear_slots
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	jr nz,pager_arm_skip4
 	ld a,(boss_progress+1)
 	inc a
@@ -4571,7 +4571,7 @@ pager_arm_skip4:
 ; CONTINUE restarts from. Pager 10h is not saved.
 save_checkpoint:
 	ld a,(pager_index)
-	cp 010h
+	cp zone_tower_stairs
 	ret z
 	ld hl,checkpoint
 	ld (hl),a
@@ -5186,7 +5186,7 @@ redraw_fixed:
 ; calls clear_mines (06E4Bh). Both run in bank 0C and return through banks 1-3.
 active_6e4:
 	ld a,(pager_index)
-	cp 012h
+	cp zone_prison_b3
 	ret z
 	ld a,(gfx_id)
 	cp 029h
