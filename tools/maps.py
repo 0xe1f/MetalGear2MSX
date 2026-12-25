@@ -16,19 +16,19 @@
 """Render one contact sheet per zone, the way Vampire Killer's stage sheets do.
 
 Each cell is one screen: the 6 by 6 metatiles load_map expands into the 24 by 24
-cell map at DD00h, each cell an 8 by 8 drawn from VRAM page 2. Cells sit on the
-grid load_zone_map writes at D900h. High cell0 is up and high cell1 is right.
+cell_map, each cell an 8 by 8 drawn from VRAM page 2. Cells sit on the
+grid load_zone_map writes to zone_map. High cell0 is up and high cell1 is right.
 A cell whose stored byte is not a screen id is left empty.
 
 A room (gfx_id 01h-39h) is not on that grid. enter_room leaves the zone selected,
 so the room uses the zone's page 2 and the tile set at tile_sets. Its own screens
-come from the gfx stream at 64B6h and the layout at BA18h. Those screens are
+come from the room's stream (room_tiles_load) and its grid in room_cells. Those screens are
 drawn under the zone map, one cluster per gfx id.
 
-Page 2 is what zone_tiles_load builds: clear, then the 6E4Dh records, then the eight
-6000h slot lists. tile_src picks the 8 by 8. The palette is colors_menu, then
-the list map_colors_set selects from the screen byte at E740h. A room uses the list
-at B8A0h indexed by gfx_id instead. Its tile indexes are the BE63h nibbles.
+Page 2 is what zone_tiles_load builds: clear, then the records of record_heads, then the eight
+lists of slot_heads. tile_src picks the 8 by 8. The palette is colors_menu, then
+the list map_colors_set selects from the screen's byte in screen_colors. A room uses its
+list in room_palettes instead. Its tile indexes are the nibbles of room_tile_set_pairs.
 room_tile_sets_go replaces those when the screen's cell0 is 2: gfx 0Fh becomes
 00h/01h and gfx 39h becomes 04h/05h.
 
@@ -549,7 +549,7 @@ def palette_for_room(rom, gid, screen):
 
 
 def room_layout(rom, gid, count):
-    """BA18h grid for this gfx id, origin at the top-left of its own screens.
+    """The room_cells grid for this gfx id, origin at the top-left of its own screens.
 
     The cell numbers are inside the room. They are not a position on the zone map.
     Also returns each screen's cell0. room_tile_sets_go reads that while the screen is up.
@@ -732,7 +732,7 @@ def pager_sheet(rom, pager, atlas):
             continue
         if sid >= len(e740):
             # The stream stops short of this screen. screen_colors_load leaves the
-            # byte unwritten; a cold E740h is 0, which is this pager's first palette.
+            # byte unwritten; screen_colors is 0 after a cold start, which is this pager's first palette.
             which = 0
         else:
             which = e740[sid]

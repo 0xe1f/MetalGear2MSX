@@ -28,49 +28,57 @@ is the CPU address of the plane's first byte. Two banks that both use
 that address keep it for one plane; the other is headed by the VRAM slot.
 
 gfx/sprites/figures.png and gfx/sprites/objects.png are the compound
-sheets. actors_draw indexes the picture list at A808h by kind. The first byte
-is the sprite count. Each frame is that many pairs: an index into the
-offset words at A7EEh, then the pattern number. The offset's low byte
-is added to pos_y and the high byte to pos_x. A later sprite whose
-colour byte has CC set ORs onto the sprite under it. EC shifts that
-line 32 pixels left. The colour streams are the kind's list at B9FBh,
-one 16-byte unpack per sprite. Frame 0 of kind_guard's list is the
-attention pose. actors_draw draws it while anthem_hold is set and gfx_id is
-02h, whenever the frame byte is nonzero.
+sheets. actors_draw indexes actor_pictures by kind. The first byte of a picture
+is the sprite count. Each frame is that many pairs: an index into
+sprite_offsets, then the pattern number. The offset's low byte is added to
+pos_y and the high byte to pos_x. A later sprite whose colour byte has CC set
+ORs onto the sprite under it. EC shifts that line 32 pixels left. The colour
+streams are the kind's list in kind_colors, one 16-byte unpack per sprite.
+Frame 0 of picture_guard is the attention pose. actors_draw draws it while
+anthem_hold is set and gfx_id is 02h, whenever the frame byte is nonzero.
+A header is the kind, then the frame.
 
-A frame is drawn only with a graphics entry and a palette from a screen
-that shows that kind. spawns_refill supplies those screens. The wall camera
-uses camera_tracks, and the naval mine uses the Zanzibar B2 screens that
-arm it. A kind with no such screen is left off the sheet. People are
-figures.png. The pigeon, tank, camera, mine, and trash bag are
-objects.png, and the question mark at E0h is a single sprite on that
-sheet. A clear pixel is the same off-colour as the catalogue.
+A frame is drawn only with the sprites and a palette of a screen that shows
+that kind: the zones from spawn_lists, the rooms from room_spawn_lists, the
+camera from both ends of its track in camera_tracks, and the naval mine from
+the Zanzibar B2 screens that arm it. A camera that looks up or down has other
+sprites than one that looks to a side. People are figures.png. The hamster, the
+pigeon, tank, camera, mine, and trash bag are objects.png, and the question mark
+at E0h is a single sprite on that sheet. A clear pixel is the same off-colour as
+the catalogue.
+
+The man of the sauna (kind_sauna_man, 0Bh) has a fifth
+sprite, the black dot, and sat_rev sends his sprites in reverse so that it is in
+front.
 
 On Zanzibar 3F, and on the tower rear when the screen's column is at
 least 4, actor_sprites_load follows stream 1 with mask_sprites_load. That rewrites the
-head patterns, and actor_colors then takes kind 1's colours from BA2Fh.
+head patterns, and actor_colors then takes guard_colors_masked for kind 1.
 Those rows are the gas mask. Other screens keep the beret.
 
-gfx/sprites/bosses.png is the D800 bosses spr_kind draws. boss_record_find is
+gfx/sprites/bosses.png is the bosses made of sprites. boss_record_find is
 the placement record and boss_patterns_find is the two pattern numbers; each
 number is drawn again four higher. A placement byte of 00h or 80h hides
-that pair. The colours are the unpack_fr stream for that kind and frame,
-including the flat streams that routine selects. The hit flash is left
-out. A frame past either list is left out, and a pattern the screen did
-not write is left out. Frame 80h is the defeated pose: freeze_20 unpacks
-BC6Eh to FE00h first, so that pose uses those bytes. The Hind, Metal
-Gear, and the UltraBox are not in this table. Grey Fox's arming cell is
-the Metal Gear room, whose slots are props; the cell stored with him is
-the one on prison B3 screen 2.
+that pair. The colours are the stream boss_colors picks for that kind and frame,
+including the flat ones. The hit flash is left out. A frame past either list is
+left out, and so is a pattern the screen did not write. Frames 80h to 82h are the
+explosion of a beaten boss: boss_burst_load unpacks sprites_boss_burst first.
+Ultrabox has no placement in a zone; ultrabox_begin puts four of them in the
+elevator. The helicopter and Metal Gear are tiles and are not here. Grey Fox's
+arming cell is the Metal Gear room, whose slots are props; the cell stored with
+him is the one on prison B3 screen 2.
 
 gfx/sprites/snake.png is the player. snake_sprites names patterns 0, 4, 8, and
 0Ch, two CC pairs. The four planes are one scanline of sprites_figure_store,
-which figure_store_load unpacks to E280h on the high page, and ymmm copies that
-line to F800h. The line is dir and the walk step for a standing pose, and
-CB17h for a crouch, an inch, or a punch. snake_sprites stacks the two pairs.
-On the span, dir 3 or 4 uses snake_sprites_crawl, which sets the second pair 16
-pixels to the right of the first. The colours are the pair those
-same bytes select in the B1CCh, B25Ah, and B26Ah lists. The colours
+which figure_store_load unpacks to the high page, and ymmm copies that
+line to F800h. Snake with a gun walks left and right on the legs of the poses
+without one, which figure_store_load copies over. The line is dir and the walk
+step for a standing pose, and pose_id for a crouch, an inch, or a punch.
+snake_sprites stacks the two pairs. On the span, dir 3 or 4 uses
+snake_sprites_crawl, which sets the second pair 16 pixels to the right of the
+first. The colours are the pair those same bytes select in snake_ids_walking,
+snake_ids_crouch, and snake_ids_punch. His other poses, such as the throw, the
+box, and the bucket, are not on the sheet; their planes are on patterns.png. They
 are the palette the rooms share. The tower's later screens recolor a
 few brown pixels of these same poses, and those copies are left out.
 A line the field does not select is left out.
@@ -89,7 +97,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 from maps import (  # noqa: E402
     LABEL_RGB, ROM_PATH, SHEET_BG, Rom, apply_colors, draw_text, load_grid,
-    palette_for, palette_for_room, screen_colors_load,
+    ROOM_GRIDS, load_list, palette_for, palette_for_room, screen_colors_load,
 )
 from pngwrite import write_rgb  # noqa: E402
 from tiles import sheet  # noqa: E402
@@ -129,8 +137,12 @@ class Cursor:
         return value
 
 
-def planes_from(rom, mapping, addr, dest, header):
-    """Fully written 32-byte planes. Each is (bytes, source of byte 0, vram slot)."""
+def planes_from(rom, mapping, addr, dest, header, store=False):
+    """Fully written 32-byte planes. Each is (bytes, source of byte 0, vram slot).
+
+    store takes a stream that goes to the high page, where the game keeps planes
+    it copies to the generator later. Those can lie anywhere from E000h on.
+    """
     vram = bytearray(0x10000)
     src = {}
     cur = Cursor(rom, mapping, addr)
@@ -141,7 +153,7 @@ def planes_from(rom, mapping, addr, dest, header):
         lo = cur.byte()
         hi = cur.byte()
         vaddr = lo | (hi << 8)
-        skip = bool(page & 1)
+        skip = bool(page & 1) and not store
     while True:
         ctrl = cur.byte()
         if ctrl == 0:
@@ -170,7 +182,7 @@ def planes_from(rom, mapping, addr, dest, header):
                 src[vaddr] = at
                 vaddr = (vaddr + 1) & 0xFFFF
     found = []
-    for slot in range(0xF800, 0x10000, 0x20):
+    for slot in range(0xE000 if store else 0xF800, 0x10000, 0x20):
         if sum(1 for i in range(0x20) if slot + i in src) != 0x20:
             continue
         raw = bytes(vram[slot:slot + 0x20])
@@ -183,9 +195,9 @@ def jobs(rom):
     """Every unpack that writes the generator, in the order the sheet groups them."""
     out = []
 
-    def add(mapping, addr, dest=0, header=False):
+    def add(mapping, addr, dest=0, header=False, store=False):
         bank = mapping[addr & 0xE000]
-        out.append((bank, addr, mapping, dest, header))
+        out.append((bank, addr, mapping, dest, header, store))
 
     add({0xA000: 0x35}, 0xBBCA, dest=0xF800)
     for index in range(1, 0x1C):
@@ -197,8 +209,17 @@ def jobs(rom):
         (0x93E6, 0xFD00), (0x956F, 0xFA00), (0x95B0, 0xFAC0),
         (0x95F2, 0xFC40), (0x6A29, 0xFF80), (0x858D, 0xFC80),
         (0x6517, 0xFC00), (0x6517, 0xFA00), (0x935D, 0xFF00),
+        # The helicopter as it rises, and Ultrabox.
+        (0x6860, 0xFA00), (0x8773, 0xFA00),
     ):
         add(TRIPLET, addr, dest=dest)
+    # On the high page: the Stinger's missile, the remote missile, the mouse,
+    # the smoke of a cigarette, and Holly.
+    for addr, dest in (
+        (0xB078, 0xE000), (0xB159, 0xE000), (0xB1E6, 0xE000), (0xB34A, 0xE200),
+    ):
+        add(TRIPLET, addr, dest=dest, store=True)
+    add(TRIPLET, 0xB3A6, header=True, store=True)
     add({0x8000: 0x39, 0xA000: 0x3A}, 0xB1C3, dest=0xFA00)
     add(PAIR_28, 0xBC6E, dest=0xFE00)
     add(PAIR_28, 0xBD99, dest=0xFA00)
@@ -217,8 +238,8 @@ def collect(rom):
     """First full write of each distinct plane. Later copies keep that address."""
     order = []
     info = {}
-    for bank, addr, mapping, dest, header in jobs(rom):
-        for raw, src, slot in planes_from(rom, mapping, addr, dest, header):
+    for bank, addr, mapping, dest, header, store in jobs(rom):
+        for raw, src, slot in planes_from(rom, mapping, addr, dest, header, store):
             if raw in info:
                 continue
             info[raw] = {"src": src, "slot": slot, "bank": bank, "stream": addr}
@@ -378,8 +399,10 @@ def load_stream(rom, vram, filled, mapping, addr, dest, header, walk):
         sprite_copies_make(rom, mapping, end, vram, filled)
 
 
-def preload_bbca(rom, vram, filled):
-    load_stream(rom, vram, filled, {0xA000: 0x35}, 0xBBCA, 0xF800, False, False)
+def preload_shots(rom, vram, filled):
+    """shot_sprites_load: the bullet, the sight and the explosion, below pattern 40h."""
+    for addr in (0xB007, 0xAF4C):
+        load_stream(rom, vram, filled, TRIPLET, addr, 0, True, False)
 
 
 def stream_ptr(rom, index):
@@ -398,7 +421,7 @@ def load_index(rom, vram, filled, index, dest):
 
 def _entry_vram(rom, first, second):
     vram, filled = fresh()
-    preload_bbca(rom, vram, filled)
+    preload_shots(rom, vram, filled)
     if first != 0x1A:
         load_index(rom, vram, filled, first, 0xFA00)
         if first == 1:
@@ -427,16 +450,10 @@ def play_palettes(rom):
     uses entry 0 (stream 1). The value is the distinct play palettes, most
     common first. Entry 0 keeps pager 0's first list at the front, which is
     the outdoor guard. Pager 0 and a screen below 0Ah also take colors_exterior_1
-    and colors_exterior_2 when CAAD is set; those follow the daytime lists.
-
-    mask_sprites_load runs for stream 1 on pager 3, and on pager 0Ah (only while
-    cell0 is at least 4; every stream-1 palette on that pager is included).
-    The pager-12 room (screen below 0Ch) unpacks BF13h.
+    and colors_exterior_2 as the night falls; those follow the daytime lists.
     """
     counts = defaultdict(lambda: defaultdict(int))
     nights = defaultdict(list)
-    cell = []
-    room12 = []
     exterior = tuple(palette_for(rom, 0, 0))
 
     def add(bucket, pal):
@@ -462,11 +479,6 @@ def play_palettes(rom):
             if pager == 0 and sid < 0x0A:
                 for addr in (0xB9A4, 0xB9B7):
                     add(nights[entry], _listed_pal(rom, addr))
-            first = 1 if entry == 0x12 else rom.cpu(0x23, 0x6000, 0x60B7 + 2 * entry)
-            if first == 1 and pager in (3, 0x0A):
-                add(cell, pal)
-            if pager == 0x12 and sid < 0x0C:
-                add(room12, pal)
         for sid, which in enumerate(e740):
             if sid in matched:
                 continue
@@ -475,10 +487,6 @@ def play_palettes(rom):
             if pager == 0 and sid < 0x0A:
                 for addr in (0xB9A4, 0xB9B7):
                     add(nights[0], _listed_pal(rom, addr))
-            if pager in (3, 0x0A):
-                add(cell, pal)
-            if pager == 0x12 and sid < 0x0C:
-                add(room12, pal)
 
     by_entry = {}
     for entry in range(0x13):
@@ -489,7 +497,7 @@ def play_palettes(rom):
             if pal not in ranked:
                 ranked.append(pal)
         by_entry[entry] = ranked or [exterior]
-    return by_entry, cell or [exterior], room12 or [exterior]
+    return by_entry
 
 
 def entry_generators(rom):
@@ -500,7 +508,7 @@ def entry_generators(rom):
     12h is the first word of sprite_streams (stream 1, then stream 1Bh).
     Each generator carries the play palettes of the screens that load it.
     """
-    by_entry, cell_pals, room12_pals = play_palettes(rom)
+    by_entry = play_palettes(rom)
     out = []
     for entry in range(0x13):
         if entry == 0x12:
@@ -510,20 +518,6 @@ def entry_generators(rom):
             second = rom.cpu(0x23, 0x6000, 0x60B8 + 2 * entry)
         tag = 0xB1C3 if first == 0x1A else stream_ptr(rom, first)
         out.append((*_entry_vram(rom, first, second), tag, by_entry[entry]))
-    vram, filled = fresh()
-    preload_bbca(rom, vram, filled)
-    load_stream(rom, vram, filled, TRIPLET, 0x6113, 0xFB80, False, True)
-    load_stream(rom, vram, filled, TRIPLET, 0x93E6, 0xFD00, False, True)
-    load_stream(rom, vram, filled, TRIPLET, 0x956F, 0xFA00, False, False)
-    load_stream(rom, vram, filled, TRIPLET, 0x95B0, 0xFAC0, False, False)
-    load_stream(rom, vram, filled, TRIPLET, 0x95F2, 0xFC40, False, True)
-    out.append((vram, filled, 0x956F, cell_pals))
-    vram, filled = fresh()
-    preload_bbca(rom, vram, filled)
-    load_stream(rom, vram, filled, PAIR_2E, 0xBF13, 0, True, False)
-    load_stream(rom, vram, filled, PAIR_2E, 0xBE56, 0, True, False)
-    sprite_copies_make(rom, PAIR_2E, 0xBF0A, vram, filled)
-    out.append((vram, filled, 0xBF13, room12_pals))
     return out
 
 
@@ -553,13 +547,32 @@ PEOPLE = frozenset({
     0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
     0x10, 0x11,
 })
-OBJECTS = frozenset({0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19})
+OBJECTS = frozenset({0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18})
+CAMERA = 0x15
+# The green beret's trail: load_spawns_end puts him here, in the forest.
+BERET = (0x03, 0x07, (1, 5))
+# The nude man in the sauna. sauna_man_tick sends him in. The black dot is a fifth
+# sprite that is not in his picture: dot_sprite puts it at Y - 1Ch and X - 0Ch plus a
+# swing of 0 to 7, and leaves it out from frame 4 up. 3 and 1 are the swing at tick 8.
+SAUNA_MAN = 0x0B
+SAUNA_PAGER, SAUNA_SCREEN = 0x04, 0x09
+DOT = (-0x0C + 3, -0x1C + 1, 0x90)
+DOT_FRAMES = 4
+# naval_mine_blast: frames 2 and 3, one sprite in color 7 and the other in 0Ah.
+MINE = 0x13
+MINE_BLAST = 2
 # Zanzibar B2 screens that arm the naval mine. Pager is zone_zanzibar_b2.
 MINE_PAGER = 0x06
 MINE_SCREENS = (0x01, 0x02, 0x08, 0x1C, 0x1D, 0x1E, 0x1F, 0x21)
 CAMERA_TAB = 0xBBA9
 CAMERA_END = 0xBC53
-# actor_colors reads this instead of the kind-1 list while D437h is set.
+# Rooms that have actors (load_room_spawns), and the sprites room_sprites_pick gives
+# them. The keys follow the sprite_entries rows. A room not named here keeps the
+# sprites of the guards.
+ROOM_SPAWNS = 0xB326
+CHILDREN, HAMSTERS, TANK, CAMERA_SIDE = 0x100, 0x101, 0x102, 0x103
+CHILD_ROOMS = frozenset({0x09, 0x0F, 0x10, 0x13, 0x14, 0x15, 0x26, 0x2B, 0x2F, 0x30, 0x36, 0x37})
+# actor_colors reads this instead of the kind-1 list while guards_masked is set.
 CELL_COLORS = 0xBA2F
 # mask_sprites_load, in the order actor_sprites_load writes them over stream 1.
 CELL_STREAMS = (
@@ -568,9 +581,9 @@ CELL_STREAMS = (
     (0x95B0, 0xFAC0, False),
     (0x95F2, 0xFC40, True),
 )
-# spr_kind bosses. d8_jt copies one six-byte record per pager. boss_put
-# stores bytes 3 and 4 as cell0 and cell1. The Running Man is gfx room 29h:
-# screens 2 and up unpack 7AD8h. Zanzibar 3F screen 6 then unpacks 6A5Dh.
+# The bosses. bosses_load copies one six-byte record per pager (boss_rec_*). Bytes 3
+# and 4 are cell0 and cell1. The Running Man is gfx room 29h: screens 2 and up unpack
+# sprites_running_man. Zanzibar 3F screen 6 then unpacks sprites_black_color.
 BOSS_ARMS = (
     (0x03, 0xA19B),
     (0x0A, 0xA1AD),
@@ -584,10 +597,10 @@ RUNNING_MAN = 0x04
 RUNNING_GFX = 0x29
 RUNNING_STREAM = 0x7AD8
 SCREEN6_STREAM = 0x6A5D
-# freeze_20 unpacks this to FE00h, which is pattern C0h, before frame 80h.
+# sprites_boss_burst. boss_burst_load unpacks it to FE00h, pattern C0h, for frame 80h.
 DEATH_STREAM = 0xBC6E
-# B0DCh. ld hl,0802h / ld (D82Ah),hl when Grey Fox is stored and D88Ch is FF.
-# d8_b3 has already cleared the kind in the arming slot.
+# The operand of the ld hl,0802h at B0DCh, the cell stored with Grey Fox. The record
+# that arms him has another.
 FOX_CELL = 0xB0DD
 FOX_PAGER = 0x12
 # Frame-index lists and pattern lists. The address is the first byte.
@@ -602,6 +615,16 @@ OFFSET_END = {
     0xAC57: 0xAC69, 0xAC69: 0xAC81, 0xAC81: 0xACB1, 0xACB1: 0xACC3,
     0xACC3: 0xACDD,
 }
+# Big Boss burns from frame 14h on, and big_boss_fire_sprites_load has then unpacked
+# his flames at pattern 90h. No code sets frames 10h to 13h.
+BIG_BOSS = 0x0A
+FIRE_FRAME = 0x14
+FIRE_STREAM, FIRE_DEST = 0x858D, 0xFC80
+NEVER_SHOWN = {BIG_BOSS: range(0x10, 0x14)}
+# Ultrabox has no record. ultrabox_begin puts four of them in the elevator.
+ULTRABOX = 0x0B
+ULTRABOX_STREAM = 0x8773
+ELEVATOR_COLORS = 0xBBF2
 REC_BASE = 0xAB9F
 REC_LAST = 0x12
 HIGH_FRAME = 0x80
@@ -629,7 +652,7 @@ def stream_index(rom, entry):
 
 
 def cell_patterns(pager, column, stream):
-    """actor_sprites_load calls mask_sprites_load on these screens and sets D437h."""
+    """actor_sprites_load calls mask_sprites_load on these screens and sets guards_masked."""
     if stream != 1:
         return False
     if pager == 3:
@@ -638,12 +661,13 @@ def cell_patterns(pager, column, stream):
 
 
 def spawn_contexts(rom):
-    """(entry, palette, mask) triples spawns_refill shows this kind with.
+    """(entry, palette, mask, frames) contexts spawns_refill shows this kind with.
 
-    The list at B086h is one word per pager. Byte 3 of each record is the
+    spawn_lists is one word per pager. Byte 3 of each record is the
     cell, and load_grid turns that cell into the screen. mask is set when
-    that screen runs mask_sprites_load. A kind armed some other way (the green
-    guard) is absent.
+    that screen runs mask_sprites_load. The last item of a context is the frames
+    to show, and () is all of them. The green beret and the man in the sauna
+    have no record and are added here.
     """
     found = defaultdict(set)
     for pager in range(0x14):
@@ -663,7 +687,12 @@ def spawn_contexts(rom):
             entry = gfx_entry_for(rom, pager, screen)
             pal = tuple(palette_for(rom, pager, e740[screen]))
             mask = cell_patterns(pager, column, stream_index(rom, entry))
-            found[kind & 0x7F].add((entry, pal, mask))
+            found[kind & 0x7F].add((entry, pal, mask, ()))
+    kind, pager, cell = BERET
+    add_screen(found, rom, kind, pager, load_grid(rom, pager)[0].get(cell), cell[0],
+               screen_colors_load(rom, pager))
+    add_screen(found, rom, SAUNA_MAN, SAUNA_PAGER, SAUNA_SCREEN, 0,
+               screen_colors_load(rom, SAUNA_PAGER))
     return found
 
 
@@ -702,7 +731,11 @@ def picture(rom, kind):
             pos += 2
             off = 0xA7EE + 2 * index
             sprites.append((signed(rom.b38(off + 1)), signed(rom.b38(off)), pat))
+        if kind == SAUNA_MAN and _frame < DOT_FRAMES:
+            sprites.append(DOT)
         frames.append(sprites)
+    if kind == SAUNA_MAN:
+        colors.append(unpack_at(rom, 0x08, rom.word(0x08, 0xA000, base + 2 * count), 16))
     return frames, colors
 
 
@@ -786,12 +819,59 @@ def render_pose(vram, filled, sprites, colors, pal):
 
 
 def entry_map(rom):
-    """gfx entry -> (vram, filled, palettes). The tail of entry_generators is not an entry."""
+    """sprite_entries row -> (vram, filled, tag, palettes). The rooms' sprites follow
+    under their own keys."""
     gens = entry_generators(rom)
-    return {entry: gens[entry] for entry in range(0x13)}
+    out = {entry: gens[entry] for entry in range(0x13)}
+    for key, addr, dest in (
+        (CHILDREN, stream_ptr(rom, 3), 0xFA00),
+        (HAMSTERS, stream_ptr(rom, 4), 0xFA00),
+        (TANK, stream_ptr(rom, 5), 0xFA00),
+        (CAMERA_SIDE, 0x64DB, 0xFF80),
+    ):
+        vram, filled = fresh()
+        preload_shots(rom, vram, filled)
+        load_stream(rom, vram, filled, TRIPLET, addr, dest, False, True)
+        out[key] = (vram, filled, addr, [])
+    return out
 
 
-def add_screen(found, rom, kind, pager, screen, column, e740):
+def room_sprites(gid, screen):
+    """room_sprites_pick, for the rooms that have actors."""
+    if gid == 0x29:
+        return CHILDREN if screen < 2 else None
+    if gid in CHILD_ROOMS:
+        return CHILDREN
+    return {0x2D: TANK, 0x31: CAMERA_SIDE, 0x39: HAMSTERS}.get(gid, 0)
+
+
+def room_contexts(rom, found):
+    """The actors of the rooms, with the room's sprites and palette."""
+    addr = ROOM_SPAWNS
+    while True:
+        gid = rom.b38(addr)
+        if gid == 0xFF:
+            return
+        ptr = rom.w38(addr + 1)
+        addr += 3
+        cells, _count = load_list(rom, rom.word(0x1E, 0xA000, ROOM_GRIDS + 2 * (gid - 1)))
+        while rom.b38(ptr) != 0xFF:
+            kind = rom.b38(ptr) & 0x7F
+            cell = rom.b38(ptr + 3)
+            ptr += 5
+            if cell:
+                screens = {cells[(cell >> 4, cell & 0x0F)]}
+            else:
+                screens = {0}
+            for screen in screens:
+                entry = room_sprites(gid, screen)
+                frames = (2, 3) if kind == CAMERA else ()
+                if entry is not None:
+                    pal = tuple(palette_for_room(rom, gid, screen))
+                    found[kind].add((entry, pal, False, frames))
+
+
+def add_screen(found, rom, kind, pager, screen, column, e740, frames=()):
     if screen is None or screen >= len(e740):
         return
     entry = gfx_entry_for(rom, pager, screen)
@@ -799,38 +879,37 @@ def add_screen(found, rom, kind, pager, screen, column, e740):
         entry,
         tuple(palette_for(rom, pager, e740[screen])),
         cell_patterns(pager, column, stream_index(rom, entry)),
+        frames,
     ))
 
 
 def camera_contexts(rom, found):
-    """Screens named by camera_tracks. Pagers that point at the truck ride are skipped."""
-    spans = []
+    """The screens at both ends of each camera's track.
+
+    camera_tracks has one list for several zones. A zone has the cameras its spawn
+    records name, and the low 6 bits of the last byte are the track. A track is ten
+    bytes: Y, X and cell of the two ends, the move, and the frame, which is the way the
+    camera looks: 0 up, 1 down, 2 left, 3 right. The sprites that look up and down are
+    only loaded where a camera looks down, so a screen shows one pair or the other.
+    """
     for pager in range(0x14):
-        # camera_tracks is in bank 08, read while that bank is paged.
-        ptr = rom.word(0x08, 0xA000, CAMERA_TAB + 2 * pager)
-        if 0xA000 <= ptr < CAMERA_END:
-            spans.append((pager, ptr))
-    order = sorted({ptr for _pager, ptr in spans})
-    end_at = {}
-    for index, ptr in enumerate(order):
-        end_at[ptr] = order[index + 1] if index + 1 < len(order) else CAMERA_END
-    seen = set()
-    for pager, ptr in spans:
-        if ptr in seen:
-            continue
-        seen.add(ptr)
         cells, _count = load_grid(rom, pager)
         e740 = screen_colors_load(rom, pager)
-        addr = ptr
-        while addr + 10 <= end_at[ptr]:
+        tracks = rom.word(0x08, 0xA000, CAMERA_TAB + 2 * pager)
+        ptr = rom.w38(0xB086 + 2 * pager)
+        while rom.b38(ptr) != 0xFF:
+            kind, track = rom.b38(ptr) & 0x7F, rom.b38(ptr + 4) & 0x3F
+            ptr += 5
+            if kind != CAMERA:
+                continue
+            addr = tracks + 10 * track
+            if not 0xA000 <= addr < CAMERA_END:
+                raise SystemExit(f"zone {pager:02X} camera track {track} is past the last track")
+            frames = (0, 1) if rom.cpu(0x08, 0xA000, addr + 9) < 2 else (2, 3)
             for off in (2, 6):
                 column = rom.cpu(0x08, 0xA000, addr + off)
-                add_screen(
-                    found, rom, 0x15, pager,
-                    cells.get((column, rom.cpu(0x08, 0xA000, addr + off + 1))),
-                    column, e740,
-                )
-            addr += 10
+                row = rom.cpu(0x08, 0xA000, addr + off + 1)
+                add_screen(found, rom, CAMERA, pager, cells.get((column, row)), column, e740, frames)
 
 
 def mine_contexts(rom, found):
@@ -858,13 +937,13 @@ def bag_contexts(rom, gens, found):
             continue
         got = (plane_bytes(vram, 0xE8), plane_bytes(vram, 0xEC))
         if got == bag:
-            found[0x18].add((entry, pals[0], False))
+            found[0x18].add((entry, pals[0], False, ()))
             break
     return mark
 
 
 def cell_colors(rom, count):
-    """The four colour streams at BA2Fh. Kind 1 uses them while D437h is set."""
+    """The four streams of guard_colors_masked. Kind 1 uses them while guards_masked is set."""
     colors = []
     for index in range(count):
         stream = rom.word(0x08, 0xA000, CELL_COLORS + 2 * index)
@@ -884,7 +963,7 @@ def with_cell_patterns(rom, vram, filled):
 
 
 def pose_rows(rom, kinds, contexts, gens):
-    """One row per kind and (entry, palette, mask). Columns are frames, in order."""
+    """One row per kind and context. Columns are frames, in order."""
     rows = []
     missing = []
     masked = {}
@@ -899,7 +978,7 @@ def pose_rows(rom, kinds, contexts, gens):
             missing.append(f"{kind:02X} is not shown on a screen")
             continue
         seen = set()
-        for entry, pal, mask in pairs:
+        for entry, pal, mask, only in pairs:
             if entry not in gens:
                 missing.append(f"{kind:02X} entry {entry:02X} has no generator")
                 continue
@@ -913,7 +992,17 @@ def pose_rows(rom, kinds, contexts, gens):
                     use_colors = cell_colors(rom, len(colors))
             row = []
             for frame, sprites in enumerate(frames):
-                image = render_pose(vram, filled, sprites, use_colors, pal)
+                if only and frame not in only:
+                    continue
+                frame_colors = use_colors
+                if kind == MINE and frame >= MINE_BLAST:
+                    frame_colors = [[0x07] * 16, [0x0A] * 16]
+                if kind == SAUNA_MAN:
+                    # sat_rev sends the pairs in reverse here, so the dot is in front.
+                    order = [4, 2, 3, 0, 1] if len(sprites) > 4 else [2, 3, 0, 1]
+                    sprites = [sprites[i] for i in order]
+                    frame_colors = [frame_colors[i] for i in order]
+                image = render_pose(vram, filled, sprites, frame_colors, pal)
                 if image is None:
                     continue
                 width, height, rgb = image
@@ -935,10 +1024,10 @@ def pair_hidden(byte):
 
 
 def fr_stream(rom, kind, frame):
-    """unpack_fr's stream for this kind and frame. The hit flash is left out.
+    """boss_colors' stream for this kind and frame. The hit flash is left out.
 
-    Big Boss shares kind 0Ah with the sleeping guard, so frame 14h and
-    above use the timer-0 colour. The other timer steps are the blink.
+    Big Boss burns from frame 14h on, in the first color of sprite_colors_flames.
+    The other timer steps are the flicker.
     """
     if frame >= 0x82:
         return 0xAE2C
@@ -994,7 +1083,7 @@ def boss_pose(rom, kind, frame, rec, patterns):
 
 
 def boss_frames(rom, kind):
-    """Low frames both lists contain, then frame 80h except for Pettrovich."""
+    """Low frames both lists contain, then the explosion except for Pettrovich."""
     frame_ptr = rom.w38(0xAB35 + 2 * kind)
     off_ptr = rom.w38(0xABE5 + 2 * kind)
     frame_end = FRAME_END.get(frame_ptr)
@@ -1008,11 +1097,15 @@ def boss_frames(rom, kind):
     pairs = list(zip(raw[0::2], raw[1::2]))
     frames = []
     for frame, (rec, patterns) in enumerate(zip(indexes, pairs)):
+        if frame in NEVER_SHOWN.get(kind, ()):
+            continue
         pose = boss_pose(rom, kind, frame, rec, patterns)
         frames.append((frame, pose))
     if kind != 0x08:
-        high = boss_pose(rom, kind, HIGH_FRAME, rom.b38(0xAB9C), (0xC0, 0xC0))
-        frames.append((HIGH_FRAME, high))
+        for step in range(3):
+            patterns = (rom.b38(0xACDD + 2 * step), rom.b38(0xACDE + 2 * step))
+            pose = boss_pose(rom, kind, HIGH_FRAME + step, rom.b38(0xAB9C + step), patterns)
+            frames.append((HIGH_FRAME + step, pose))
     return frames
 
 
@@ -1063,16 +1156,23 @@ def boss_vram(rom, gens, entry, mask, screen6, cache):
 
 
 def with_death_patterns(rom, vram, filled):
-    """The FE00h bytes freeze_20 writes before it stores frame 80h."""
+    """The explosion boss_burst_load unpacks for frames 80h to 82h."""
     out, touched = bytearray(vram), set(filled)
     load_stream(rom, out, touched, PAIR_28, DEATH_STREAM, 0xFE00, False, False)
     return out, touched
 
 
 def running_vram(rom):
-    """gfx room 29h, screen 2 and up. Only the bytes 7AD8h writes are ready."""
+    """gfx room 29h, screen 2 and up. Only what sprites_running_man writes is ready."""
     vram, filled = fresh()
     load_stream(rom, vram, filled, TRIPLET, RUNNING_STREAM, 0xFA00, False, True)
+    return vram, filled
+
+
+def ultrabox_vram(rom):
+    vram, filled = fresh()
+    preload_shots(rom, vram, filled)
+    load_stream(rom, vram, filled, TRIPLET, ULTRABOX_STREAM, 0xFA00, False, True)
     return vram, filled
 
 
@@ -1100,7 +1200,7 @@ def boss_rows(rom, gens):
             continue
         vram, filled = boss_vram(rom, gens, entry, mask, screen6, cache)
         row, skipped = paint_boss(
-            vram, filled, with_death_patterns(rom, vram, filled), kind, frames, pal,
+            rom, vram, filled, with_death_patterns(rom, vram, filled), kind, frames, pal,
         )
         if not row:
             missing.append(f"{kind:02X} entry {entry:02X} has no complete frame")
@@ -1110,7 +1210,7 @@ def boss_rows(rom, gens):
     frames = boss_frames(rom, RUNNING_MAN)
     room = running_vram(rom)
     row, skipped = paint_boss(
-        room[0], room[1], with_death_patterns(rom, room[0], room[1]),
+        rom, room[0], room[1], with_death_patterns(rom, room[0], room[1]),
         RUNNING_MAN, frames, tuple(palette_for_room(rom, RUNNING_GFX, 5)),
     )
     if row:
@@ -1118,20 +1218,35 @@ def boss_rows(rom, gens):
         missing.extend(skipped)
     else:
         missing.append("04 room 29h has no complete frame")
+    box = ultrabox_vram(rom)
+    row, skipped = paint_boss(
+        rom, box[0], box[1], with_death_patterns(rom, box[0], box[1]),
+        ULTRABOX, boss_frames(rom, ULTRABOX), _listed_pal(rom, ELEVATOR_COLORS),
+    )
+    rows.append(row)
+    missing.extend(skipped)
     rows.sort(key=lambda row: row[0][0])
     return rows, missing
 
 
-def paint_boss(vram, filled, death, kind, frames, pal):
+def paint_boss(rom, vram, filled, death, kind, frames, pal):
     row = []
     skipped = []
     death_vram, death_filled = death
+    fire = None
+    if kind == BIG_BOSS:
+        fire = bytearray(vram), set(filled)
+        load_stream(rom, *fire, TRIPLET, FIRE_STREAM, FIRE_DEST, False, True)
     for frame, pose in frames:
         if pose is None:
             skipped.append(f"{kind:02X}{frame:02X} has no record")
             continue
         sprites, colors = pose
-        use_vram, use_filled = (death_vram, death_filled) if frame >= HIGH_FRAME else (vram, filled)
+        use_vram, use_filled = vram, filled
+        if frame >= HIGH_FRAME:
+            use_vram, use_filled = death_vram, death_filled
+        elif fire and frame >= FIRE_FRAME:
+            use_vram, use_filled = fire
         image = render_pose(use_vram, use_filled, sprites, colors, pal)
         if image is None:
             skipped.append(f"{kind:02X}{frame:02X} is not in this screen's patterns")
@@ -1198,10 +1313,10 @@ def sprite_rgb(raw, ink):
     return bytes(rgb)
 
 
-# sprites_figure_store unpacked at E280h on the high page. One pose is one scanline.
+# sprites_figure_store, unpacked on the high page. One pose is one scanline.
 SNAKE_STREAM = 0x9638
 SNAKE_PAIR = {0x8000: 0x24, 0xA000: 0x25}
-# Bank 3Fh. op_id indexes B1CCh. The two colour-stream tables follow.
+# Bank 3Fh. snake_ids_walking goes by op_id. snake_colors_a and _b are the streams.
 SNAKE_OPS = 0xB1CC
 SNAKE_COLOR_A = 0xB282
 SNAKE_COLOR_B = 0xB620
@@ -1222,6 +1337,12 @@ def snake_sheet(rom):
     while True:
         ctrl = cur.byte()
         if ctrl == 0:
+            # figure_store_load copies the right half of lines D6h to DBh, the legs of
+            # Snake as he walks left and right, to E2h: the same poses with a gun.
+            for line in range(6):
+                src = (0x3D6 + line) * 128 + 64
+                dst = (0x3E2 + line) * 128 + 64
+                vram[dst:dst + 64] = vram[src:src + 64]
             return vram
         if ctrl == 0x80:
             page = cur.byte() & 1
@@ -1271,7 +1392,7 @@ def snake_groups(rom):
     """Lines ymmm copies while that pose is up, in the order the field steps them.
 
     A standing pose is four directions and the three steps step_pat stores
-    (0, 1, 2). Crouch, the inch, and the punch are the CB17h values those
+    (0, 1, 2). Crouch, the inch, and the punch are the pose_id values those
     handlers store. The span clears hold, so op 2 takes its own lines, and
     snake_sprites_crawl lays the left and right facings out in a row.
     """
@@ -1299,29 +1420,29 @@ def snake_groups(rom):
     standing(0, 0xD0, 0x00, False)
     standing(1, 0xDC, 0x01, False)
 
-    def held_pair(cb17):
-        adjusted = cb17 - 0x0D + 9 if cb17 >= 0x0D else cb17
+    def held_pair(pose_id):
+        adjusted = pose_id - 0x0D + 9 if pose_id >= 0x0D else pose_id
         offset = (adjusted - 5) * 2
         return snake_byte(rom, SNAKE_HELD + offset), snake_byte(rom, SNAKE_HELD + offset + 1)
 
-    def low_line(cb17):
-        if cb17 >= 0x0D:
-            return 0x300 + (cb17 - 0x0D) + 0xCC
-        return 0x300 + (cb17 - 5) + 0xF4
+    def low_line(pose_id):
+        if pose_id >= 0x0D:
+            return 0x300 + (pose_id - 0x0D) + 0xCC
+        return 0x300 + (pose_id - 5) + 0xF4
 
     for tag, values in ((0x02, range(5, 9)), (0x03, range(0x0D, 0x11))):
         frames = []
-        for number, cb17 in enumerate(values):
-            index_a, index_b = held_pair(cb17)
-            frames.append((f"{tag:02X}{number:02X}", low_line(cb17), index_a, index_b, SNAKE_TALL))
+        for number, pose_id in enumerate(values):
+            index_a, index_b = held_pair(pose_id)
+            frames.append((f"{tag:02X}{number:02X}", low_line(pose_id), index_a, index_b, SNAKE_TALL))
         groups.append(frames)
 
     punch = []
-    for number, cb17 in enumerate(range(9, 13)):
-        offset = (cb17 - 9) * 2
+    for number, pose_id in enumerate(range(9, 13)):
+        offset = (pose_id - 9) * 2
         punch.append((
             f"04{number:02X}",
-            low_line(cb17),
+            low_line(pose_id),
             snake_byte(rom, SNAKE_PUNCH + offset),
             snake_byte(rom, SNAKE_PUNCH + offset + 1),
             SNAKE_TALL,
@@ -1390,6 +1511,7 @@ def main():
     contexts = spawn_contexts(rom)
     camera_contexts(rom, contexts)
     mine_contexts(rom, contexts)
+    room_contexts(rom, contexts)
     mark = bag_contexts(rom, gens, contexts)
     people, missed_people = pose_rows(rom, PEOPLE, contexts, gens)
     objects, missed_objects = pose_rows(rom, OBJECTS, contexts, gens)

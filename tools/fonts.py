@@ -19,7 +19,7 @@ Each file is the label it is drawn from.
   gfx/fonts/glyphs_text.png bank 2E. glyph_rows at Y 0, color 7. Ids 00h-75h.
   gfx/fonts/glyphs_katakana.png Y 20h, ids 80h-D3h. glyphs_punctuation.png Y 38h, E0h-EDh.
   gfx/fonts/glyphs_kanji.png bank 2D. An F8h text byte indexes these. Same color 7.
-  gfx/fonts/glyphs_ending.png bank 3A. ending_glyphs_load, color 5 of scene_pal_b.
+  gfx/fonts/glyphs_ending.png bank 3A. ending_glyphs_load, color 5 of ending_pal_heli.
   gfx/fonts/glyphs_prologue_0.png bank 3C. prologue_load at Y 0, palette index 0Fh.
   gfx/fonts/glyphs_prologue_1.png Y 40h. glyphs_prologue_2.png Y 80h. glyphs_prologue_3.png Y C0h
                             (8Bh glyphs). The ending copies these from page 3
@@ -50,7 +50,7 @@ PAPER_DARK = (48, 52, 68)
 
 # glyph_rows / font_sheet_draw. Play palette color 7 is 7,7,7.
 INK_WHITE = (255, 255, 255)
-# ending_glyphs_load. scene_pal_b color 5 is R 7, B 3, G 4.
+# ending_glyphs_load. ending_pal_heli color 5 is R 7, B 3, G 4.
 INK_SCENE = (255, 146, 109)
 # prologue_load stores index 0Fh. prologue_text_white sets that index to 7,7,7.
 

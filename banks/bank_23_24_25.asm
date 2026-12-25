@@ -5067,7 +5067,7 @@ sprites_mine:
 	defb 07eh,0dfh,0bfh,0dfh,0ffh,0dfh,07eh
 	defb 019h,000h			; 25 x 00h
 	defb 000h
-; B078h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
+; B078h. The Stinger's missile, for the high page of VRAM. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 sprites_stinger:
 	defb 007h,000h			; 7 x 00h
 	defb 089h			; copy 9
@@ -5122,7 +5122,7 @@ sprites_stinger:
 	defb 080h,0c0h,0f0h,0e0h,0c0h,0c0h,0e0h,0c0h
 	defb 080h
 	defb 000h
-; B159h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
+; B159h. The remote missile, for the high page. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 sprites_remote:
 	defb 002h,030h			; 2 x 30h
 	defb 082h			; copy 2
@@ -5188,7 +5188,7 @@ sprites_remote:
 	defb 0f8h,08dh,0ffh,0f8h
 	defb 00bh,000h			; 11 x 00h
 	defb 000h
-; B1E6h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
+; B1E6h. The mouse, for the high page. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 sprites_mouse:
 	defb 08dh			; copy 13
 	defb 030h,068h,0cch,0f4h,0cch,0cch,0fch,058h
@@ -5299,7 +5299,7 @@ sprites_loose_snake:
 	defb 0bfh,0beh,0d8h,05ch,0ach,0b6h,0d6h,0eeh
 	defb 0fch,038h,000h
 	defb 000h
-; B34Ah. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
+; B34Ah. The smoke of the cigarette, for the high page. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 sprites_smoke:
 	defb 08ah			; copy 10
 	defb 020h,008h,050h,080h,060h,008h,008h,010h
@@ -5334,7 +5334,7 @@ sprites_smoke:
 	defb 001h,000h,014h,001h,010h,088h,030h
 	defb 018h,000h			; 24 x 00h
 	defb 000h
-; B3A6h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
+; B3A6h. Holly, for the high page. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
 sprites_holly:
 	defb 003h,000h,0f4h			; page 03h, VRAM F400h
 	defb 0b3h			; copy 51

@@ -455,6 +455,27 @@ for the volume, counts in the byte it compares. In a note with ADSR the same byt
 which counts the steps of its fall, so each round of a vibrato counts as one more step. This is from
 reading the code. What it does to the sound was not listened for.
 
+## Four frames of Big Boss
+
+`boss_patterns_big_boss` and `boss_frames_big_boss` hold 24 frames. Frames `10h` to
+`13h` name the patterns `40h/48h`, `50h/58h`, `60h/68h` and `70h/78h` for his upper
+and lower half. The first is the same as frame 0. Going by how frames 0 to
+`0Fh` use those patterns, the second has the two halves the wrong way round, the third
+is two upper halves and the fourth two lower ones, so none of them shows a whole man.
+
+Every write to his frame in `big_boss_run` was followed. The walk and the dodge give 0
+to 7, the look to a side adds 8 or 9 to an even one of those, the explosion is `80h`
+to `82h`, and in flames he is `14h` to `17h`. Nothing gives `10h` to `13h`. The ROM
+does not show what they were for.
+
+## The camera that looks up
+
+`kind_camera` has four frames: 0 up, 1 down, 2 left, 3 right. `camera_load` takes the
+frame from the last byte of a track in `camera_tracks`, and nothing changes it later.
+All 13 tracks hold 1, 2 or 3. The picture that looks up is loaded with the one that
+looks down (`sprites_camera_down`, on Zanzibar 3F and Tower floor 20). It is `1500` on
+`objects.png`.
+
 ## Routines without a caller
 
 These are whole routines that no call, jump, or table word reaches. Most are

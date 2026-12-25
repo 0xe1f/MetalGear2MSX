@@ -60,7 +60,7 @@ import maps  # noqa: E402
 from maps import (  # noqa: E402
     GFX18_MAP, GFX_IDX, ROM_PATH, ROOT, SHEET_BG, LABEL_RGB, Rom, build_page2,
     draw_text, gfx18_mapping, page_pixel, palette_for, palette_for_room,
-    read_gfx, room_ids, tile_src, tileset_ptr, screen_colors_load, unpack_stream,
+    read_gfx, room_ids, room_layout, split_indexes, tile_src, tileset_ptr, screen_colors_load, unpack_stream,
     ZONE_SLUG, GFX_STREAMS,
 )
 from pngwrite import write_rgb  # noqa: E402
@@ -151,9 +151,11 @@ def tile_uses(rom, pager):
     for gid in sorted(room_ids(rom, pager)):
         raw = unpack_stream(rom, pager, rom.word(0x18, 0x6000, GFX_STREAMS + 2 * gid))
         ptr = tileset_ptr(rom, pager, gid)
-        nib = rom.b38(GFX_IDX + gid)
-        for sid in range(len(raw) // 36):
-            use(ptr, nib, palette_for_room(rom, gid, sid), raw[sid * 36:(sid + 1) * 36])
+        count = len(raw) // 36
+        _local, cell0_of = room_layout(rom, gid, count)
+        for sid in range(count):
+            idx0, idx1 = split_indexes(rom.b38(GFX_IDX + gid), gid, cell0_of.get(sid))
+            use(ptr, idx0 << 4 | idx1, palette_for_room(rom, gid, sid), raw[sid * 36:(sid + 1) * 36])
     return list(uses.values())
 
 
@@ -254,8 +256,9 @@ def zone(rom, pager, used, uses, seen, page):
     starts = sorted(k[1] for k in used)
     for ptr, _top, _idx0, _idx1, _pal in runs:
         # One group per index-nibble pair, in the order the screens use them.
-        # An id is drawn with a pair that names it. A later pair is drawn only
-        # when it picks different page-2 tiles.
+        # An id is drawn with a pair that names it, and the palette of the first
+        # screen that names it with that pair. A later pair is drawn only when it
+        # picks different page-2 tiles.
         groups = []
         by_nib = {}
         for uptr, u0, u1, upal, uids in uses:
@@ -264,11 +267,11 @@ def zone(rom, pager, used, uses, seen, page):
             key = (u0, u1)
             if key not in by_nib:
                 by_nib[key] = len(groups)
-                groups.append([u0, u1, upal, set(uids)])
-            else:
-                groups[by_nib[key]][3].update(uids)
+                groups.append([u0, u1, upal, {}])
+            for tid in uids:
+                groups[by_nib[key]][3].setdefault(tid, upal)
         shown = {}
-        for u0, u1, upal, uids in groups:
+        for u0, u1, _upal, uids in groups:
             row = []
             for tid in sorted(uids):
                 idx = metatile_idx(rom, pager, page, ptr, tid, u0, u1, ca75)
@@ -278,7 +281,7 @@ def zone(rom, pager, used, uses, seen, page):
                 shown[tid] = (prev or []) + [idx]
                 addr = ptr + tid * 16
                 label = f"{addr:04X}" if len(shown[tid]) == 1 else f"{u0:X}{u1:X} {addr:04X}"
-                row.append((label, colorize(idx, upal)))
+                row.append((label, colorize(idx, uids[tid])))
             if not row:
                 continue
             mcells.extend(row)
