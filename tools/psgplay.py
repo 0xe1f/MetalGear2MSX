@@ -80,7 +80,7 @@ TRACKS: dict[int, str] = {
     0x8D: "death",         # health empty, the collapse, a sink, the tile countdown
     0x9B: "landing",       # landing_wait_music, landing timer 0Ch, through the crawl
     0xA5: "continue",      # mode 6 opens the continue menu
-    0xA8: "briefing",      # text_b04e, Campbell's sensors line, until the hangup
+    0xA8: "briefing",      # text_opening_06, Campbell's sensors line, until the hangup
     0x6B: "unused",  # A whole song that nothing plays
     0x6C: "zanzibar_b2",  # The area theme of Zanzibar B2
     0x6D: "tower",  # The area theme inside the Tower, once the helicopter is beaten
@@ -161,7 +161,7 @@ SFX: dict[int, str] = {
     0x30: "truck_stop",   # truck ride, when the shake ends
     0x48: "damage_low",   # kind_c hit with hits at or above the line
     0x4E: "damage_high",  # kind_c hit with hits below the line
-    0x23: "gas",          # Running Man's room, after text_8c79 (nerve gas)
+    0x23: "gas",          # Running Man's room, after text_running_man_gas (nerve gas)
     0x2E: "transceiver_cutoff",  # chk_77 at freq_idx 8; truck_enter on a truck entry
     0x26: "owl",         # the owl egg's third frame
     0x28: "tap_code",    # tap_code_tick, gfx 2Ah screen 0; pairs 6-1 6-4 7-5 7-3 6-2

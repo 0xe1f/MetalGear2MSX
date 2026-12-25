@@ -8,10 +8,10 @@ are, what would select them, and what was checked.
 ## speaker_cop and speaker_soldier
 
 `speaker_cop` (`D6h`) and `speaker_soldier` (`DDh`) are slots 12 and 19 of
-`table_b3fa` (`B3FAh`, pair 32/33). `text_letter` turns a script byte of
+`speaker_names` (`B3FAh`, pair 32/33). `text_letter` turns a script byte of
 `76h`–`7Fh` into dictionary index 0–9, and `D4h`–`DFh` into index 10–21.
 `blit_speaker` (`6723h`) then prints the word that slot points at.
-`word_b461` is `COP`. `word_b483` is `へいし`. The table's last slot,
+`speaker_name_cop` is `COP`. `speaker_name_soldier` is `へいし`. The table's last slot,
 `speaker_nameless` (`DEh`, index 20), is a pointer at `B429h`, the end
 marker after `SNAKE`, so a blank name is a bare end and not a leftover
 word. `COP` sits between `BLACK` and `ランニング`. `へいし` sits after
@@ -63,7 +63,7 @@ through this probe.
 with `daa`, so `A0h`–`A2h` are never reached. `codec_slot_found` returns no hit for
 `00h`. The story writers (`mark_box_call`, `campbell_24_found`, `mark_carrie`, `holly_scene_end`, `codec_slots_init`) touch slots
 0, 1 and 3 only. Slot 9 (`07h`) is reachable, and it is in game-notes:
-it reads past `lists_8037`. Those eight lists stop at slot 7, so even a
+it reads past `codec_answers`. Those eight lists stop at slot 7, so even a
 match on slots 8–12 would index past the table.
 
 ## The codec's marked contacts
@@ -209,16 +209,34 @@ the last flag is set and the others are clear.
 
 ## Carrie's call
 
-A call that nobody gets to hear: `text_9d50`. A child answers on Campbell's portrait: "Mister, Mr.
+A call that nobody gets to hear: `text_carrie`. A child answers on Campbell's portrait: "Mister, Mr.
 Snake? I'm Carrie. Papa went fishing. It's all right, he took the radio with him. The frequency is
 140.99." Its follow-up is still there. `mark_carrie` sets `story_freq_miller_99` and moves slot 1, Miller,
-from 140.38 to 140.99. The word `9D50h` occurs once in the whole ROM, in `scripts_be76`, the list of
+from 140.38 to 140.99. The word `9D50h` occurs once in the whole ROM, in `marked_scripts`, the list of
 scripts with a follow-up, and that list only tells what to do when a script starts. No trigger list, roll
 table or incoming call names it.
 
 The two places that know the new frequency disagree. `mark_carrie` stores `99h`, and `codec_slots_init`,
 which sets the contacts again after CONTINUE or a load, stores `98h`. With the flag set by hand in an
 emulator, Miller answered on 140.98 after CONTINUE, and nobody on 140.99 or 140.38.
+
+## Lines nobody says
+
+Six texts are written out in full, and no trigger list, roll table or table of texts points at them:
+
+- `unrefd_miller_wind` (pair 30/31): Miller says that a cigarette shows the wind. In the game the fan
+  tells Snake about the wind (`text_fan_wind`).
+- `unrefd_campbell_searchlight` (pair 30/31): Campbell on timing the searchlight and moving from shadow
+  to shadow. It follows his two tips on the trucks before Zanzibar.
+- `unrefd_child_night_binoculars` (pair 32/33): a child asks if Snake has heard of binoculars that see
+  at night.
+- `unrefd_big_boss_1` to `unrefd_big_boss_3` (pair 32/33): Big Boss shouts "Snake!!", "Not yet... not
+  yet..." and "Snake... not yet...". What he shouts while he burns is in `speech_lines` instead, in the
+  small box over his head.
+
+The other `unrefd_` texts of the two pairs are the last line of the text before them a second time, or
+the whole of it in the case of `unrefd_petro_past_01`. All of this is from reading the tables, not from a
+trace.
 
 ## Story flags nothing uses
 

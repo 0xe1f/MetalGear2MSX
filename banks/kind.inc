@@ -19,13 +19,13 @@ kind_guard_still:   equ 00ch        ; Stands. still_guard_run returns, so he doe
 kind_unused_0d:      equ 00dh        ; 0Dh-0Fh. The dispatch word is 0000, and no spawn record or store makes them. Was kind_unknown_0d. See docs/UNUSED.md.
 kind_unused_0e:      equ 00eh        ; Was kind_unknown_0e.
 kind_unused_0f:      equ 00fh        ; Was kind_unknown_0f.
-kind_boy:            equ 010h        ; A boy in a cap. Walks the guard.route path, or wanders from route 10h on. Sight ray is FFh, so guard_sight rejects him. Touch reads table_81e1[guard.route], speaker_child.
+kind_boy:            equ 010h        ; A boy in a cap. Walks the guard.route path, or wanders from route 10h on. Sight ray is FFh, so guard_sight rejects him. Touch reads child_texts[guard.route], speaker_child.
 kind_girl:           equ 011h        ; A girl with pigtails. The same walker and the same texts.
-kind_hamster:        equ 012h        ; Zanzibar hamster. Eleven in spawns_room_39, room 39h. hamster_run. hamster_lure lures them out on screen 0 with equip_ration3, the ration with cheese, unfrozen. Norden's text_a38e names them. Was kind_unknown_12.
+kind_hamster:        equ 012h        ; Zanzibar hamster. Eleven in spawns_room_39, room 39h. hamster_run. hamster_lure lures them out on screen 0 with equip_ration3, the ration with cheese, unfrozen. Norden's text_norden_hamster names them. Was kind_unknown_12.
 kind_naval_mine:    equ 013h        ; Zanzibar B2 sheets 01, 02, 08, 1C, 1D, 1E, 1F, and 21. naval_mines_load arms one at D200h per naval_mine_recs cell while that naval_mines_gone byte is clear. naval_mine_run toggles the frame. State 2 plays song 15h. State 3 blinks colors 7 and 0Ah, then actor_remove clears it and sets the byte.
 kind_tank:           equ 014h        ; Zanzibar B3 sheets 08, 03, and 04, and room 2Dh cell (2,7). Patrols the guard.route list. sfx_tank while it shares the player's cell. No shot. actor_cross_edge uses the screen edge.
 kind_camera:         equ 015h        ; Wall camera. camera_y slides one pixel a frame along a camera_tracks track and reverses at the far stop. The sprite blinks. State 3 holds it while phase is set and blits the frame into the map. It looks along its frame: 0 up, 1 down, 2 left, 3 right. Spotting Snake plays song 8Eh. 4F screen 15h rides the right wall and looks left.
-kind_pigeon:         equ 016h        ; The carrier pigeon, Tower roof screen 03h. Touch forces text_871f, the note on its leg. It circles, lands, and flies off when Snake comes near without the B2 ration, or with a frozen one.
+kind_pigeon:         equ 016h        ; The carrier pigeon, Tower roof screen 03h. Touch forces text_pigeon_note, the note on its leg. It circles, lands, and flies off when Snake comes near without the B2 ration, or with a frozen one.
 kind_pigeon_shadow:    equ 017h        ; Its shadow: one black sprite that shrinks as the bird lands and goes when it is down. Was kind_pigeon_fast.
 kind_trash_bag:      equ 018h        ; Trash bag, objects.png 1800. No spawn: bag_take arms it at bag_slot (D2C0h). bag_follow keeps it by actor slot 7, the guard who carries it on Zanzibar 4F. plot_near skips it. Seen in play dropping out of a chute on Zanzibar B2 (zone 06), room 10. Which screen id that is has not been traced. Was kind_unknown_18.
 

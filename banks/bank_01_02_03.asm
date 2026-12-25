@@ -602,7 +602,7 @@ pickup_text_useless:
 	call list_blit
 	jr page_done
 ; 6361h. Whether somebody has something to say on this screen: codec_hit, from the
-; trigger list the word at 800Eh points at. CALL then blinks.
+; trigger list place_calls. CALL then blinks.
 calls_screen_find:
 	call page_pair_30
 	ld hl,bank_30_31.slots_8000+14
@@ -671,7 +671,7 @@ script_speaker:
 	ld a,(hl)
 	jr back_09c
 ; 63C0h. The answer of slot A on the radio, if there is one: codec_hit. Slot 9 (140.07)
-; indexes past lists_8037, so the walk reads page 0 and ends with codec_hit clear: no
+; indexes past codec_answers, so the walk reads page 0 and ends with codec_hit clear: no
 ; answer.
 codec_slot_answer:
 	call page_pair_30
@@ -814,7 +814,7 @@ icon_place:
 	call page_a000_38
 	call lookup_word
 	jp after_123_a000_0a
-; 64A5h.. Page pair 32. epilogue_text_id selects a word from the list at 8042h. Return through pair 0D.
+; 64A5h.. Page pair 32. epilogue_text_id selects a word from epilogue_texts. Return through pair 0D.
 epilogue_text_word:
 	call page_pair_32
 	ld hl,bank_32_33.slots_8042
@@ -848,7 +848,7 @@ text_box_open_0d:
 	ld b,004h
 	call arm_box
 	jp page_pair_0d
-; 64E8h. Snake calls: "This is Solid Snake. Please respond..." (text_8018).
+; 64E8h. Snake calls: "This is Solid Snake. Please respond..." (text_snake_calling).
 snake_call_box_09:
 	call page_pair_30
 	ld hl,bank_30_31.slots_8000+22
@@ -1190,7 +1190,7 @@ text_speaker_draw:
 	call page_pair_32
 	call blit_speaker
 	jp page_seq
-; 6723h. B is stored at speaker_id and 38h at text_x. A selects the blit list at 8004h, then tile E2h is drawn at Y 30h.
+; 6723h. B is stored at speaker_id and 38h at text_x. A selects a name from speaker_names, then tile E2h is drawn at Y 30h.
 blit_speaker:
 	push af
 	ld a,b
@@ -1770,7 +1770,7 @@ sfx_step_swamp:
 ; Zanzibar rear screens 0Eh and 0Fh play it on every step. Tower rear
 ; plays it on tiles 01h..02h and 11h..18h while cell0 is below 4 and
 ; cell1 is below 8. The step then arms noise_wait. Holly's line
-; text_8ced is this sand: it squeaks, and they find you.
+; text_holly_sand is this sand: it squeaks, and they find you.
 sfx_sand:
 	ld a,020h
 	jr stub_jp1
@@ -1785,7 +1785,7 @@ sfx_select:
 	ld a,022h
 	jr stub_jp1
 ; 6A87h. Song 23h. The nerve gas in Running Man's room (gfx_id 29h).
-; running_man_talk_2 plays it once the message box returns. His text_8c79 asks
+; running_man_talk_2 plays it once the message box returns. His text_running_man_gas asks
 ; whether Snake hears the sound, and says it is nerve gas.
 sfx_gas:
 	ld a,023h
@@ -1903,7 +1903,7 @@ sfx_roadblock:
 	jr stub_jp2
 ; 6AEAh. Song 35h. The pump beside Holly's cell on Zanzibar B2: a low hum with chirps,
 ; on entering the middle screen of room 26h. She hears it by radio, on her right
-; (text_88e1).
+; (text_holly_caught_04).
 sfx_pump:
 	ld a,035h
 	jr stub_jp2
@@ -2031,7 +2031,7 @@ sfx_pigeon_coo:
 sfx_empty_58:
 	ld a,058h
 	jr stub_jp2
-; 6B55h. Song 59h. Grey Fox's call in the elevator has ended. Its text_bacf asks Snake
+; 6B55h. Song 59h. Grey Fox's call in the elevator has ended. Its text_ultrabox_call_06 asks Snake
 ; whether he hears that sound: Ultrabox, on the roof of the car.
 sfx_ultrabox_coming:
 	ld a,059h
@@ -2222,7 +2222,7 @@ bgm_call:
 	ld a,083h
 	jr stub_jp3
 ; 6BFFh. Song A8h. Eight channels. codec_script_start plays it when the script
-; pointer is text_b04e, Campbell's sensors line. bgm_call is the bed
+; pointer is text_opening_06, Campbell's sensors line. bgm_call is the bed
 ; until then. This stays until the hangup fade.
 bgm_briefing:
 	ld a,0a8h

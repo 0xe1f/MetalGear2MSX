@@ -1,6 +1,6 @@
 ; Equipment ids stored in equipped_item.
 ; Readability only; not emitted. Not in msx.sym.
-; table_b4fe[id] is the caption. item_store copies menu_item here.
+; equip_captions[id] is the caption. item_store copies menu_item here.
 ; Ids 1..22h are the 34 records equip_items_draw walks at equip_recs.
 
 equip_none:          equ 000h        ; なにもない. Nothing here.

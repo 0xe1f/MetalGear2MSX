@@ -1,442 +1,453 @@
-; Pair 32/33 at 8000h / A000h. page_pair_32 maps it (fixed addresses read from banks 1-3 and bank 09).
-; The pair is a text database: six table slots at 8000h, 27 arrays of text words, and the texts they point at. The tail from BE5Fh is the same glyph-list data that bank 35h carries.
-; Box texts use the text grammar documented in bank_30_31.asm. Other classes in this pair:
-; word_XXXX  dictionary strings (table_b3fa), FFh-ended tile strings drawn by blit_speaker for the macro codes of the text engine.
-; str_XXXX   list_blit strings: tile ids, FEh new row, F8h escape, FFh end.
-; lmmm_XXXX  list_lmmm lists: X, Y, tile ids, FEh then a new X, Y, FFh end.
+; Pair 32/33 at 8000h / A000h. page_pair_32 maps it (page_8000_32 in bank 09).
+;
+; The texts that are not said on the radio: the bosses, the children, the scenes and the
+; last talk, the names of the things and the captions of the two menus. The call at the
+; start of the game (text_opening_01 on) is here too, and its list, call_opening, is in
+; pair 30/31. From BE5Fh on the pair holds the same glyph lists as bank 35h.
+;
+; The box texts use the grammar described in bank_30_31.asm. The names and captions are
+; plain strings: tile ids, FEh for a new row, F8h for an escape, FFh at the end. The two
+; titles of the menus start with X and Y, and FEh is followed by a new X and Y.
+;
+; Labels: text_ is a box text, _lines the texts of one part of a scene, pickup_name_ the
+; name of a thing, caption_ a caption of the menus, speaker_name_ a name that a text can
+; print.
 
-; 8000h. Six words read by fixed address from banks 1-3: 8000h a table list_kind2 indexes by D, 8002h a table touch_text_open indexes by guard.route, 8004h a table blit_speaker indexes by A, 8006h and 8008h two texts (pickup_text_draw, pickup_text_useless), 800Ah a table pickup_text_draw and caption_draw index by A.
+; 8000h. Six words that banks 1-3 read by fixed address.
 slots_8000:
-	defw table_877c
-	defw table_81e1
-	defw table_b3fa
-	defw str_b1d9
-	defw str_b1e4
-	defw table_b24e
-; 800Ch. 27 words, one array per slot. Bank 09 steps its scene_line counter through the array with scene_talk_run (3 bytes a record).
+	defw scene_texts             ; list_kind2, by D
+	defw child_texts             ; touch_text_open, by guard.route
+	defw speaker_names           ; blit_speaker, by A
+	defw pickup_obtained         ; pickup_text_draw
+	defw pickup_no_use           ; pickup_text_useless
+	defw pickup_names            ; pickup_text_draw, by A
+; 800Ch. 27 words, one for each part of a scene in which somebody talks. scene_talk_run
+; (bank 09) goes through the lines with scene_line. A record is 3 bytes: a text, and the
+; frames to wait before the next one. FFh there is the last line, and the byte after it
+; is the frames to wait before the scene goes on.
 slots_800c:
-	defw list_804c
-	defw 08078h
-	defw 080b6h
-	defw 080b2h
-	defw 0806bh
-	defw 080bdh
-	defw 080c1h
-	defw 080e3h
-	defw 080eah
-	defw 080fbh
-	defw 08102h
-	defw 080f1h
-	defw 08106h
-	defw 0810ah
-	defw 0812ch
-	defw 08130h
-	defw 08137h
-	defw 0813eh
-	defw 08176h
-	defw 0817dh
-	defw 08142h
-	defw 08190h
-	defw 08194h
-	defw 081c2h
-	defw 081cch
-	defw 081d3h
-	defw 081d7h
-; 8042h. Five words. 8042h is the table epilogue_text_word indexes by ending_scroll; 8044h and 804Ah are the tile lists of the weapon and equipment menus, and 8046h and 8048h are tables of words.
+	defw petro_scene_lines
+	defw rest_scene_face_lines
+	defw rest_scene_last_lines
+	defw rest_scene_petro_lines
+	defw rest_scene_lines
+	defw toilet_scene_lines
+	defw toilet_scene_face_lines
+	defw toilet_scene_lines_2
+	defw toilet_scene_last_lines
+	defw bridge_scene_lines_2
+	defw bridge_scene_last_lines
+	defw bridge_scene_lines
+	defw blast_scene_snake_lines
+	defw blast_scene_natasha_lines
+	defw blast_scene_petro_lines
+	defw blast_scene_fox_calls_lines
+	defw blast_scene_fox_lines
+	defw blast_scene_last_lines
+	defw holly_scene_lines
+	defw holly_scene_goodbye_lines
+	defw holly_scene_face_lines
+	defw back_scene_lines
+	defw back_scene_face_lines
+	defw back_scene_lines_2
+	defw rescue_scene_lines
+	defw rescue_scene_lines_2
+	defw rescue_scene_last_lines
+; 8042h. Five words: the texts of the last talk (epilogue_text_word), then what the two
+; menus draw, the title of the first, the captions of both, and the title of the second.
 slots_8042:
 	defw epilogue_texts
-	defw lmmm_b4ad
-	defw table_b4d9
-	defw table_b4fe
-	defw lmmm_b4c6
-; 804Ch. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line.
-list_804c:
-	defw text_a765
+	defw weapon_menu_title
+	defw weapon_captions
+	defw equip_captions
+	defw equip_menu_title
+; 804Ch. The lines of petro_scene_talk.
+petro_scene_lines:
+	defw text_petro_free_01
 	defb 001h
-	defw text_a77b
+	defw text_petro_free_02
 	defb 001h
-	defw text_a787
+	defw text_petro_free_03
 	defb 001h
-	defw text_a79f
+	defw text_petro_free_04
 	defb 001h
-	defw text_a7b0
+	defw text_petro_free_05
 	defb 001h
-	defw text_a7ce
+	defw text_petro_free_06
 	defb 001h
-	defw text_a810
+	defw text_petro_free_07
 	defb 001h
-	defw text_a82b
+	defw text_petro_free_08
 	defb 001h
-	defw text_a847
+	defw text_petro_free_09
 	defb 001h
-	defw text_a861
+	defw text_petro_free_10
 	defb 0ffh
-; 806Ah. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_806b:
-	defw text_a2ab
 	defb 001h
-	defw text_a2cd
+; 806Bh. The lines of rest_scene_talk.
+rest_scene_lines:
+	defw text_rest_01
 	defb 001h
-	defw text_a2d9
+	defw text_rest_02
 	defb 001h
-	defw text_a2f0
+	defw text_rest_03
+	defb 001h
+	defw text_rest_04
 	defb 0ffh
-; 8077h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_8078:
-	defw text_a307
 	defb 001h
-	defw text_a313
+; 8078h. The lines of rest_scene_face_talk.
+rest_scene_face_lines:
+	defw text_rest_05
 	defb 001h
-	defw text_a32f
+	defw text_rest_06
 	defb 001h
-	defw text_a37b
+	defw text_rest_07
 	defb 001h
-	defw text_a386
+	defw text_rest_08
 	defb 001h
-	defw text_a45f
+	defw text_rest_09
 	defb 001h
-	defw text_a4a8
+	defw text_rest_10
 	defb 001h
-	defw text_a4d6
+	defw text_rest_11
 	defb 001h
-	defw text_a4df
+	defw text_rest_12
 	defb 001h
-	defw text_a4f1
+	defw text_rest_13
 	defb 001h
-	defw text_a506
+	defw text_rest_14
 	defb 001h
-	defw text_a530
+	defw text_rest_15
 	defb 001h
-	defw text_a539
+	defw text_rest_16
 	defb 001h
-	defw text_a5ef
+	defw text_rest_17
 	defb 001h
-	defw text_a5f8
+	defw text_rest_18
 	defb 001h
-	defw text_a63f
+	defw text_rest_19
 	defb 001h
-	defw text_a666
+	defw text_rest_20
 	defb 001h
-	defw text_a6fb
+	defw text_rest_21
 	defb 001h
-	defw text_a70c
+	defw text_rest_22
+	defb 001h
+	defw text_rest_23
 	defb 0ffh
-; 80B1h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80b2:
-	defw text_a73a
+	defb 001h
+; 80B2h. The lines of rest_scene_petro_talk.
+rest_scene_petro_lines:
+	defw text_rest_24
 	defb 0ffh
-; 80B5h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80b6:
-	defw text_a746
 	defb 001h
-	defw text_a753
+; 80B6h. The lines of rest_scene_last_talk.
+rest_scene_last_lines:
+	defw text_rest_25
+	defb 001h
+	defw text_rest_26
 	defb 0ffh
-; 80BCh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80bd:
-	defw text_a878
+	defb 001h
+; 80BDh. The lines of toilet_scene_talk.
+toilet_scene_lines:
+	defw text_toilet_01
 	defb 0ffh
-; 80C0h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80c1:
-	defw text_a881
 	defb 001h
-	defw text_a8a5
+; 80C1h. The lines of toilet_scene_face_talk.
+toilet_scene_face_lines:
+	defw text_toilet_02
 	defb 001h
-	defw text_a8dd
+	defw text_toilet_03
 	defb 001h
-	defw text_a8f0
+	defw text_toilet_04
 	defb 001h
-	defw text_a913
+	defw text_toilet_05
 	defb 001h
-	defw text_a955
+	defw text_toilet_06
 	defb 001h
-	defw text_a962
+	defw text_toilet_07
 	defb 001h
-	defw text_a975
+	defw text_toilet_08
 	defb 001h
-	defw text_a989
+	defw text_toilet_09
 	defb 001h
-	defw text_a9a8
+	defw text_toilet_10
 	defb 001h
-	defw text_a9e8
+	defw text_toilet_11
+	defb 001h
+	defw text_toilet_12
 	defb 0ffh
-; 80E2h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80e3:
-	defw text_a9f9
 	defb 001h
-	defw text_aa62
+; 80E3h. The lines of toilet_scene_talk_2.
+toilet_scene_lines_2:
+	defw text_toilet_13
+	defb 001h
+	defw text_toilet_14
 	defb 0ffh
-; 80E9h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80ea:
-	defw text_aa8d
+	defb 001h
+; 80EAh. The lines of toilet_scene_last_talk.
+toilet_scene_last_lines:
+	defw text_toilet_15
 	defb 020h
-	defw text_aacf
+	defw text_toilet_16
 	defb 0ffh
-; 80F0h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 001h				; tag
-list_80f1:
-	defw text_9fa9
 	defb 001h
-	defw text_9fb2
+; 80F1h. The lines of bridge_scene_talk.
+bridge_scene_lines:
+	defw text_bridge_01
 	defb 001h
-	defw text_9fc2
+	defw text_bridge_02
+	defb 001h
+	defw text_bridge_03
 	defb 0ffh
-; 80FAh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_80fb:
-	defw text_9fea
+	defb 002h
+; 80FBh. The lines of bridge_scene_talk_2.
+bridge_scene_lines_2:
+	defw text_bridge_04
 	defb 001h
-	defw text_9ffc
+	defw text_bridge_05
 	defb 0ffh
-; 8101h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8102:
-	defw text_a017
+	defb 002h
+; 8102h. The lines of bridge_scene_last_talk.
+bridge_scene_last_lines:
+	defw text_bridge_06
 	defb 0ffh
-; 8105h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8106:
-	defw text_a036
+	defb 002h
+; 8106h. The lines of blast_scene_snake_calls.
+blast_scene_snake_lines:
+	defw text_blast_01
 	defb 0ffh
-; 8109h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_810a:
-	defw text_a041
+	defb 002h
+; 810Ah. The lines of blast_scene_natasha_line.
+blast_scene_natasha_lines:
+	defw text_blast_02
 	defb 001h
-	defw text_a04e
+	defw text_blast_03
 	defb 001h
-	defw text_a059
+	defw text_blast_04
 	defb 001h
-	defw text_a0b3
+	defw text_blast_05
 	defb 001h
-	defw text_a111
+	defw text_blast_06
 	defb 001h
-	defw text_a165
+	defw text_blast_07
 	defb 001h
-	defw text_a17c
+	defw text_blast_08
 	defb 001h
-	defw text_a1b0
+	defw text_blast_09
 	defb 001h
-	defw text_a1ba
+	defw text_blast_10
 	defb 001h
-	defw text_a1c6
+	defw text_blast_11
 	defb 0c0h
-	defw text_a1d3
+	defw text_blast_12
 	defb 0ffh
-; 812Bh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_812c:
-	defw text_a1d3
+	defb 002h
+; 812Ch. The lines of blast_scene_petro_shout.
+blast_scene_petro_lines:
+	defw text_blast_12
 	defb 0ffh
-; 812Fh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8130:
-	defw text_a1dd
+	defb 002h
+; 8130h. The lines of blast_scene_fox_calls.
+blast_scene_fox_calls_lines:
+	defw text_blast_13
 	defb 001h
-	defw text_a1ec
+	defw text_blast_14
 	defb 0ffh
-; 8136h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8137:
-	defw text_a20a
+	defb 002h
+; 8137h. The lines of blast_scene_fox_talk.
+blast_scene_fox_lines:
+	defw text_blast_15
 	defb 001h
-	defw text_a21b
+	defw text_blast_16
 	defb 0ffh
-; 813Dh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_813e:
-	defw text_a295
+	defb 002h
+; 813Eh. The lines of blast_scene_last_talk.
+blast_scene_last_lines:
+	defw text_blast_17
 	defb 0ffh
-; 8141h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8142:
-	defw text_ac8d
+	defb 002h
+; 8142h. The lines of holly_scene_face_talk.
+holly_scene_face_lines:
+	defw text_holly_free_01
 	defb 001h
-	defw text_ac9c
+	defw text_holly_free_02
 	defb 001h
-	defw text_aca3
+	defw text_holly_free_03
 	defb 001h
-	defw text_acab
+	defw text_holly_free_04
 	defb 001h
-	defw text_acc0
+	defw text_holly_free_05
 	defb 001h
-	defw text_accf
+	defw text_holly_free_06
 	defb 001h
-	defw text_ace4
+	defw text_holly_free_07
 	defb 001h
-	defw text_ad03
+	defw text_holly_free_08
 	defb 001h
-	defw text_ad19
+	defw text_holly_free_09
 	defb 001h
-	defw text_ad63
+	defw text_holly_free_10
 	defb 001h
-	defw text_ad72
+	defw text_holly_free_11
 	defb 001h
-	defw text_adb0
+	defw text_holly_free_12
 	defb 001h
-	defw text_adbb
+	defw text_holly_free_13
 	defb 001h
-	defw text_adf8
+	defw text_holly_free_14
 	defb 001h
-	defw text_ae0c
+	defw text_holly_free_15
 	defb 001h
-	defw text_ae6a
+	defw text_holly_free_16
 	defb 001h
-	defw text_ae7d
+	defw text_holly_free_17
 	defb 0ffh
-; 8175h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8176:
-	defw text_aea9
+	defb 002h
+; 8176h. The lines of holly_scene_talk.
+holly_scene_lines:
+	defw text_holly_free_18
 	defb 001h
-	defw text_aecb
+	defw text_holly_free_19
 	defb 0ffh
-; 817Ch. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_817d:
-	defw text_aedf
+	defb 002h
+; 817Dh. The lines of holly_scene_goodbye.
+holly_scene_goodbye_lines:
+	defw text_holly_free_20
 	defb 001h
-	defw text_aee7
+	defw text_holly_free_21
 	defb 001h
-	defw text_aef0
+	defw text_holly_free_22
 	defb 001h
-	defw text_af08
+	defw text_holly_free_23
 	defb 001h
-	defw text_af23
+	defw text_holly_free_24
 	defb 001h
-	defw text_af36
+	defw text_holly_free_25
 	defb 0ffh
-; 818Fh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8190:
-	defw text_aae9
+	defb 002h
+; 8190h. The lines of back_scene_talk.
+back_scene_lines:
+	defw text_back_01
 	defb 0ffh
-; 8193h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_8194:
-	defw text_ab02
+	defb 002h
+; 8194h. The lines of back_scene_face_talk.
+back_scene_face_lines:
+	defw text_back_02
 	defb 001h
-	defw text_ab0b
+	defw text_back_03
 	defb 001h
-	defw text_ab14
+	defw text_back_04
 	defb 001h
-	defw text_ab3a
+	defw text_back_05
 	defb 001h
-	defw text_ab56
+	defw text_back_06
 	defb 001h
-	defw text_ab5f
+	defw text_back_07
 	defb 001h
-	defw text_ab83
+	defw text_back_08
 	defb 001h
-	defw text_ab9d
+	defw text_back_09
 	defb 001h
-	defw text_abba
+	defw text_back_10
 	defb 001h
-	defw text_abcf
+	defw text_back_11
 	defb 001h
-	defw text_abe8
+	defw text_back_12
 	defb 001h
-	defw text_abf3
+	defw text_back_13
 	defb 001h
-	defw text_ac01
+	defw text_back_14
 	defb 001h
-	defw text_ac15
+	defw text_back_15
 	defb 001h
-	defw text_ac2f
+	defw text_back_16
 	defb 0ffh
-; 81C1h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_81c2:
-	defw text_ac44
+	defb 002h
+; 81C2h. The lines of back_scene_talk_2.
+back_scene_lines_2:
+	defw text_back_17
 	defb 001h
-	defw text_ac6a
+	defw text_back_18
 	defb 001h
-	defw text_ac7c
+	defw text_back_19
 	defb 0ffh
-; 81CBh. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 002h				; tag
-list_81cc:
-	defw text_9cb9
+	defb 002h
+; 81CCh. The lines of rescue_scene_talk.
+rescue_scene_lines:
+	defw text_escape_01
 	defb 060h
-	defw text_9ccf
+	defw text_escape_02
 	defb 0ffh
-; 81D2h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 060h				; tag
-list_81d3:
-	defw text_9cd9
+	defb 060h
+; 81D3h. The lines of rescue_scene_talk_2.
+rescue_scene_lines_2:
+	defw text_escape_03
 	defb 0ffh
-; 81D6h. Array of 3-byte records: a text word and a byte (01h more follow, FFh the last). scene_talk_run indexes it by scene_line; the byte before it is a tag.
-	defb 060h				; tag
-list_81d7:
-	defw text_9ceb
+	defb 060h
+; 81D7h. The lines of rescue_scene_last_talk.
+rescue_scene_last_lines:
+	defw text_escape_04
 	defb 0c0h
-	defw text_9cfd
+	defw text_escape_05
 	defb 0c0h
-	defw text_9d17
+	defw text_escape_06
 	defb 0ffh
-; 81E0h. One byte (C0h) in front of table_81e1, in the place of the tag byte of an array.
-tag_81e0:
 	defb 0c0h
-; 81E1h. 35 words, each a text or script in this pair.
-table_81e1:
-	defw text_8264
-	defw text_8227
-	defw text_8247
-	defw text_82e3
-	defw text_82c0
-	defw text_851b
-	defw text_856a
-	defw text_83bc
-	defw text_846a
-	defw text_846a
-	defw text_8444
-	defw text_869e
-	defw 00000h
-	defw 00000h
-	defw 00000h
-	defw text_871f
-	defw text_85cb
-	defw text_86e6
-	defw text_86ba
-	defw text_866f
-	defw text_863c
-	defw text_85e4
-	defw text_86e6
-	defw text_8620
-	defw text_828a
-	defw text_8580
-	defw text_85cb
-	defw text_84d2
-	defw text_848f
-	defw text_83bc
-	defw text_8366
-	defw text_8347
-	defw text_83e7
-	defw text_83bc
-	defw text_8403
-; 8227h. Box text.
-text_8227:
+; 81E1h. 35 words, one text for each guard.route of a child. 0Ch to 0Eh have none, and
+; 0Fh is the pigeon's.
+child_texts:
+	defw text_child_jet_stream      ; 00h
+	defw text_child_cold_water      ; 01h
+	defw text_child_blonde          ; 02h
+	defw text_child_current         ; 03h
+	defw text_child_waterway        ; 04h
+	defw text_child_swamp           ; 05h
+	defw text_child_trucks          ; 06h
+	defw text_child_parent          ; 07h
+	defw text_child_pineapples      ; 08h
+	defw text_child_pineapples      ; 09h
+	defw text_child_filled_in       ; 0Ah
+	defw text_child_mannequins      ; 0Bh
+	defw 00000h                     ; 0Ch
+	defw 00000h                     ; 0Dh
+	defw 00000h                     ; 0Eh
+	defw text_pigeon_note           ; 0Fh
+	defw text_child_guns            ; 10h
+	defw text_child_medicine        ; 11h
+	defw text_child_anthem          ; 12h
+	defw text_child_toilet          ; 13h
+	defw text_child_locker          ; 14h
+	defw text_child_brooch          ; 15h
+	defw text_child_medicine        ; 16h
+	defw text_child_hide_and_seek   ; 17h
+	defw text_child_not_here        ; 18h
+	defw text_child_stinger         ; 19h
+	defw text_child_guns            ; 1Ah
+	defw text_child_acid            ; 1Bh
+	defw text_child_chocolate       ; 1Ch
+	defw text_child_parent          ; 1Dh
+	defw text_child_laser_fence     ; 1Eh
+	defw text_child_animals         ; 1Fh
+	defw text_child_owl             ; 20h
+	defw text_child_parent          ; 21h
+	defw text_child_terrace         ; 22h
+; 8227h. A child on Zanzibar B2: the reservoir gives a cold.
+text_child_cold_water:
 	defb speaker_child
 	text "スイコウの水はつめたいからながく" ; The reservoir water is cold, so if you stay
 	defb newline
 	text "入っているとカゼひくよ" ; in it too long you'll catch a cold.
 	defb end_delay
-; 8247h. Box text.
-text_8247:
+; 8247h. A child on Zanzibar B2: the blonde lady.
+text_child_blonde:
 	defb speaker_child
 	text "おにいちゃん、あのブロンドのおね" ; Hey mister, that blonde
 	defb newline
 	text "ぇちゃんとトモダチ？" ; lady, are you friends?
 	defb end_delay
-; 8264h. Box text.
-text_8264:
+; 8264h. A child on Zanzibar B2: a jet stream leads to the other building.
+text_child_jet_stream:
 	defb speaker_child
 	text "このスイコウはジェット水リュウで" ; This reservoir connects by a jet stream
 	defb newline
@@ -444,8 +455,8 @@ text_8264:
 	defb newline
 	text "て" ; they say.
 	defb end_delay
-; 828Ah. Box text.
-text_828a:
+; 828Ah. A child in room 26h, Zanzibar B2: the young lady isn't here.
+text_child_not_here:
 	defb speaker_child
 	text "かた目のおじちゃんにミドリのフク" ; The one-eyed man asked me to tell
 	defb newline
@@ -455,16 +466,16 @@ text_828a:
 	defb newline
 	text "って" ; here.
 	defb end_delay
-; 82C0h. Box text.
-text_82c0:
+; 82C0h. A child on Zanzibar B2: the old waterway.
+text_child_waterway:
 	defb type_slow
 	defb speaker_child
 	text "スイコウの下にね。。。" ; Under the reservoir...
 	defb newline
 	text "ふるい地下水道があるんだってさ" ; there's an old underground waterway, they say.
 	defb end_delay
-; 82E3h. Box text.
-text_82e3:
+; 82E3h. A child on Zanzibar B2: give yourself to the current.
+text_child_current:
 	defb speaker_child
 	text "ながれにさからってはいけない" ; You mustn't fight the current,
 	defb newline
@@ -476,23 +487,23 @@ text_82e3:
 	defb newline
 	text "なんのことかわかる？" ; Do you know what that means?
 	defb end_delay
-; 8331h. Box text that no traced table points at. It follows the text before it.
-unrefd_8331:
+; 8331h. The last line of the text before it, a second time. No table points at it.
+unrefd_child_current_1:
 	text "なんのことかわかる？" ; Do you know what that means?
 	defb end_delay
-; 833Ch. Box text that no traced table points at. It follows the text before it.
-unrefd_833c:
+; 833Ch. The same line again.
+unrefd_child_current_2:
 	text "なんのことかわかる？" ; Do you know what that means?
 	defb end_delay
-; 8347h. Box text.
-text_8347:
+; 8347h. A child in room 30h: animals are kept in the northwest.
+text_child_animals:
 	defb speaker_child
 	text "ここから、西北のところに動物のシ" ; Northwest of here there's a place
 	defb newline
 	text "イク所があるの" ; where they keep animals.
 	defb end_delay
-; 8366h. Box text.
-text_8366:
+; 8366h. A child in room 30h: at night the laser fence goes out.
+text_child_laser_fence:
 	defb speaker_child
 	text "ここはね、夜になるとジカハツデン" ; At night this place makes its own
 	defb newline
@@ -504,8 +515,9 @@ text_8366:
 	defb newline
 	text "んだ・見つかるとおこられるけど" ; We get scolded if we're caught, though.
 	defb end_delay
-; 83BCh. Box text.
-text_83bc:
+; 83BCh. Three children, on Tower floor 10 and in rooms 2Fh and 36h: the one-eyed man is
+; like a parent.
+text_child_parent:
 	defb speaker_child
 	text "かた目のおじちゃんはボクらのおや" ; The one-eyed man is like a parent
 	defb newline
@@ -513,15 +525,15 @@ text_83bc:
 	defb newline
 	text "いなんだ" ; grown-ups.
 	defb end_delay
-; 83E7h. Box text.
-text_83e7:
+; 83E7h. A child in room 30h: the owl cries at night.
+text_child_owl:
 	defb speaker_child
 	text "夜、ふくろうがなくから。。。" ; At night the owl cries...
 	defb newline
 	text "こわくてねむれないの" ; I'm too scared to sleep.
 	defb end_delay
-; 8403h. Box text.
-text_8403:
+; 8403h. A child in room 37h, Tower floor 20: the terrace and the hang glider.
+text_child_terrace:
 	defb speaker_child
 	text "そこのベランダはパラシュートこう" ; That terrace was built for parachute
 	defb newline
@@ -531,15 +543,15 @@ text_8403:
 	defb newline
 	text "もっととおくへいけるだろうなぁ" ; you could go much farther, I bet.
 	defb end_delay
-; 8444h. Box text.
-text_8444:
+; 8444h. A child on Tower floor 10: the way to a terrace was filled in.
+text_child_filled_in:
 	defb speaker_child
 	text "この前までこの南にベランダがあっ" ; Until recently there was a terrace south
 	defb newline
 	text "たんだけど通路がうめられたんだ" ; of here, but the passage was filled in.
 	defb end_delay
-; 846Ah. Box text.
-text_846a:
+; 846Ah. Two children on Tower floor 10: the green things like pineapples.
+text_child_pineapples:
 	defb speaker_child
 	text "この南にミドリのパイナップルみ" ; South of here there used to be lots
 	defb newline
@@ -547,8 +559,8 @@ text_846a:
 	defb newline
 	text "ど" ; there were.
 	defb end_delay
-; 848Fh. Box text.
-text_848f:
+; 848Fh. A child in room 2Fh: chocolate is in the B1 ration.
+text_child_chocolate:
 	defb speaker_child
 	text "ギブ。ミー。キョコレート！" ; Give me chocolate!
 	defb newline
@@ -560,12 +572,12 @@ text_848f:
 	defb newline
 	text "いってるんだ" ; in it.
 	defb end_delay
-; 84CBh. Box text that no traced table points at. It follows the text before it.
-unrefd_84cb:
+; 84CBh. The last line of the text before it, a second time. No table points at it.
+unrefd_child_chocolate:
 	text "いってるんだ" ; in it.
 	defb end_delay
-; 84D2h. Box text.
-text_84d2:
+; 84D2h. A child in room 2Bh: the acid keeps the rats away.
+text_child_acid:
 	defb speaker_child
 	text "収容所の中はネズミがおおいんだ・" ; There are lots of rats in the prison.
 	defb newline
@@ -577,8 +589,8 @@ text_84d2:
 	defb newline
 	text "をおいてあるんだってさ" ; out to keep the rats away, they say.
 	defb end_delay
-; 851Bh. Box text.
-text_851b:
+; 851Bh. A child behind Zanzibar: a truck went over the swamp.
+text_child_swamp:
 	defb speaker_child
 	text "ここはそこなしぬまだからちかづく" ; This is a bottomless swamp, so they say
 	defb newline
@@ -590,15 +602,15 @@ text_851b:
 	defb newline
 	text "くのを・しんじてくれる？" ; over it. Do you believe me?
 	defb end_delay
-; 856Ah. Box text.
-text_856a:
+; 856Ah. A child behind Zanzibar: the trucks.
+text_child_trucks:
 	defb speaker_child
 	text "ここからよくトラックがではいりし" ; Trucks come and go
 	defb newline
 	text "てるよ" ; from here a lot.
 	defb end_delay
-; 8580h. Box text.
-text_8580:
+; 8580h. A child in room 29h: where the Stinger went.
+text_child_stinger:
 	defb speaker_child
 	text "タイクウミサイル、スティンガー" ; An anti-air missile, a Stinger,
 	defb newline
@@ -610,16 +622,16 @@ text_8580:
 	defb newline
 	text "ガワのコウジョウにもってったよ" ; on the west side of 1F in the Zanzibar Building.
 	defb end_delay
-; 85CBh. Box text.
-text_85cb:
+; 85CBh. Two children, in rooms 09h and 29h: people who carry guns.
+text_child_guns:
 	defb type_fast
 	defb speaker_child
 	text "わたし、ジュウをもった人、" ; I hate people
 	defb newline
 	text "大きらい！！" ; who carry guns!!
 	defb end_delay
-; 85E4h. Box text.
-text_85e4:
+; 85E4h. A child in room 14h, Zanzibar 4F: the brooch in the sauna and the freezer.
+text_child_brooch:
 	defb speaker_child
 	text "ヒミツをおしえてあげる？" ; Want me to tell you a secret?
 	defb wait_key
@@ -629,16 +641,16 @@ text_85e4:
 	defb newline
 	text "に入るとかたちがかわるのよ" ; freezer and its shape changes.
 	defb end_delay
-; 8620h. Box text.
-text_8620:
+; 8620h. A child in room 15h, Zanzibar 4F: hide and seek.
+text_child_hide_and_seek:
 	defb type_fast
 	defb speaker_child
 	text "あっ、みつかっちゃった！" ; Ah, you found me!
 	defb newline
 	text "。。。かくれんぼしてたの" ; ...We were playing hide and seek.
 	defb end_delay
-; 863Ch. Box text.
-text_863c:
+; 863Ch. A child in room 13h, Zanzibar 4F: Natasha's locker.
+text_child_locker:
 	defb speaker_child
 	text "ナターシャねえちゃんのロッカーは" ; Natasha's locker is
 	defb newline
@@ -646,8 +658,8 @@ text_863c:
 	defb newline
 	text "てきた時によく見たわ" ; when I came up from the sauna.
 	defb end_delay
-; 866Fh. Box text.
-text_866f:
+; 866Fh. A child in room 10h, Zanzibar 4F: where the toilet is.
+text_child_toilet:
 	defb speaker_child
 	text "ここにはトイレがひとつしかないの" ; There's only one toilet here.
 	defb newline
@@ -655,15 +667,15 @@ text_866f:
 	defb newline
 	text "。。。夜、こわくて" ; ...and at night I'm scared.
 	defb end_delay
-; 869Eh. Box text.
-text_869e:
+; 869Eh. A child on Zanzibar 4F: the mannequins.
+text_child_mannequins:
 	defb speaker_child
 	text "このオクにマネキンの兵タイさんが" ; Further in there are lots of
 	defb newline
 	text "いっぱいあるよ・" ; soldier mannequins.
 	defb end_delay
-; 86BAh. Box text.
-text_86ba:
+; 86BAh. A child in room 0Fh, Zanzibar 4F: the grown-ups stand still for the anthem.
+text_child_anthem:
 	defb speaker_child
 	text "ここの大人たちはコッカがかかると" ; The grown-ups here stand at attention
 	defb newline
@@ -671,22 +683,22 @@ text_86ba:
 	defb newline
 	text "それがきまりなんだって" ; That's the rule, they say.
 	defb end_delay
-; 86E6h. Box text.
-text_86e6:
+; 86E6h. Two children, in rooms 0Fh and 14h, Zanzibar 4F: medicine for a cold.
+text_child_medicine:
 	defb speaker_child
 	text "カゼをひいた時はイム室にいってク" ; When you catch a cold, go to the medical room
 	defb newline
 	text "スリをもらえばいいんだ" ; and get medicine.
 	defb end_delay
-; 8706h. Box text that no traced table points at. It follows the text before it.
-unrefd_8706:
+; 8706h. A child: binoculars that see at night. No table points at it (docs/UNUSED.md).
+unrefd_child_night_binoculars:
 	defb speaker_child
 	text "夜でも見えるソウガンキョウってし" ; Have you heard of binoculars
 	defb newline
 	text "ってる？" ; you can see with even at night?
 	defb end_delay
-; 871Fh. Box text.
-text_871f:
+; 871Fh. Snake reads the note on the pigeon's leg.
+text_pigeon_note:
 	defb type_slow
 	defb speaker_snake
 	text "ん？。。。" ; Hmm?...
@@ -703,34 +715,34 @@ text_871f:
 	defb newline
 	text "なんの意味だろうか？" ; What could it mean?
 	defb end_delay
-; 877Ch. 24 words, each a text or script in this pair.
-table_877c:
-	defw text_87ac
-	defw text_8807
-	defw text_887b
-	defw text_8bda
-	defw text_8c4e
-	defw text_8c79
-	defw text_8cbf
-	defw text_92ff
-	defw text_8de4
-	defw text_9c93
-	defw text_8d27
-	defw text_8d64
-	defw text_8d95
-	defw text_979a
-	defw text_9802
-	defw text_9844
-	defw text_990c
-	defw text_92ae
-	defw text_92bb
-	defw text_9866
-	defw text_8e35
-	defw text_8e6d
-	defw text_8fc4
-	defw text_9182
-; 87ACh. Box text.
-text_87ac:
+; 877Ch. 24 words, the texts before and after the bosses. list_kind2 picks one by D.
+scene_texts:
+	defw text_black_color_trick     ; 00h
+	defw text_black_color           ; 01h
+	defw text_black_color_end       ; 02h
+	defw text_running_man           ; 03h
+	defw text_running_man_back      ; 04h
+	defw text_running_man_gas       ; 05h
+	defw text_running_man_end       ; 06h
+	defw text_big_boss_talk         ; 07h
+	defw text_ultrabox              ; 08h
+	defw text_grey_fox_burning      ; 09h
+	defw text_red_blaster_trap      ; 0Ah
+	defw text_red_blaster           ; 0Bh
+	defw text_predator              ; 0Ch
+	defw text_metal_gear_fox        ; 0Dh
+	defw text_metal_gear_fox_2      ; 0Eh
+	defw text_grey_fox              ; 0Fh
+	defw text_grey_fox_end          ; 10h
+	defw text_big_boss_voice        ; 11h
+	defw text_big_boss              ; 12h
+	defw text_grey_fox_talk         ; 13h
+	defw text_petro_marv_dead       ; 14h
+	defw text_petro_neck            ; 15h
+	defw text_petro_beaten          ; 16h
+	defw text_petro_end             ; 17h
+; 87ACh. The voice that is not Dr. Marv's, before Black Color shows himself.
+text_black_color_trick:
 	defb type_slow
 	defb speaker_marv
 	text "ふふ。。。おろかな、" ; Heh... foolish
@@ -746,8 +758,8 @@ text_87ac:
 	defb newline
 	text "ウ、ジダイおくれだな" ; behind the times.
 	defb end_key
-; 8807h. Box text.
-text_8807:
+; 8807h. Black Color, before his fight.
+text_black_color:
 	defb speaker_black_color
 	text "オレはBLACK COLOR" ; I am Black Color,
 	defb newline
@@ -763,8 +775,8 @@ text_8807:
 	defb wait_key
 	text "こいっ！FOX HOUNDER" ; Come on, Fox Hounder!
 	defb end_key
-; 887Bh. Box text.
-text_887b:
+; 887Bh. Black Color, beaten: he is Schneider.
+text_black_color_end:
 	defb type_slow
 	defb speaker_black_color
 	text "。。。SNAKE"
@@ -903,8 +915,8 @@ text_887b:
 	text "グリーンベレーの男をビコウしろ！" ; Tail the man in the green beret!
 	defb newline
 	defb end_key
-; 8BDAh. Box text.
-text_8bda:
+; 8BDAh. Running Man, before his run.
+text_running_man:
 	defb speaker_running_man
 	text "ひさしぶりのキャクジンか？" ; A guest, after all this time?
 	defb newline
@@ -923,8 +935,8 @@ text_8bda:
 	defb speaker_running_man
 	text "見てろっ！！" ; Watch this!!
 	defb end_delay
-; 8C4Eh. Box text.
-text_8c4e:
+; 8C4Eh. Running Man, back from his run.
+text_running_man_back:
 	defb type_slow
 	defb speaker_running_man
 	text "。。。ハァ。。ハァ。。。どうだ？" ; ...Hah... hah... well?
@@ -933,8 +945,8 @@ text_8c4e:
 	defb newline
 	text "そろそろホンバンといこうかっ！" ; Time for the real thing!
 	defb end_delay
-; 8C79h. Box text.
-text_8c79:
+; 8C79h. Running Man lets the nerve gas in.
+text_running_man_gas:
 	defb speaker_running_man
 	text "きこえるか。。。この音・" ; Can you hear it... this sound?
 	defb newline
@@ -946,8 +958,8 @@ text_8c79:
 	defb wait_key
 	text "時間のショウブだ。。いくぞっ！" ; It's a race against time... here I come!
 	defb end_delay
-; 8CBFh. Box text.
-text_8cbf:
+; 8CBFh. Running Man, beaten.
+text_running_man_end:
 	defb type_slow
 	defb speaker_running_man
 	text "。。オレの。。オレのはやさをサカ" ; ...You turned my own speed
@@ -971,8 +983,8 @@ text_8cbf:
 	defb speaker_snake
 	text "。。。死にいそいだんだろう？" ; ...You were in a hurry to die, weren't you?
 	defb end_delay
-; 8D27h. Box text.
-text_8d27:
+; 8D27h. Snake is caught in the booby trap.
+text_red_blaster_trap:
 	defb type_slow
 	defb speaker_snake
 	text "こ、これは？" ; Wh-what's this?
@@ -986,8 +998,8 @@ text_8d27:
 	defb newline
 	text "FOX HOUNDER！" ; Fox Hounder!
 	defb end_delay
-; 8D64h. Box text.
-text_8d64:
+; 8D64h. Red Blaster, before his fight.
+text_red_blaster:
 	defb speaker_red_blaster
 	text "おれはRED BLASTER" ; I am Red Blaster.
 	defb newline
@@ -995,8 +1007,8 @@ text_8d64:
 	defb newline
 	text "でゆっくりリョウリしてやろう" ; slowly with my grenades.
 	defb end_delay
-; 8D95h. Box text.
-text_8d95:
+; 8D95h. Predator, before his fight.
+text_predator:
 	defb speaker_predator
 	text "まってたぞ・SNAKE！" ; I've been waiting, Snake!
 	defb newline
@@ -1008,8 +1020,8 @@ text_8d95:
 	defb wait_key
 	text "本物のヘビかどうかためしてやる" ; I'll test whether you're a real snake.
 	defb end_delay
-; 8DE4h. Box text.
-text_8de4:
+; 8DE4h. Ultrabox, before their fight.
+text_ultrabox:
 	defb speaker_ultrabox
 	text "おれたちはみっ室専門のアンサ" ; We are an assassination unit
 	defb newline
@@ -1025,8 +1037,8 @@ text_8de4:
 	defb newline
 	text "をホコリにおもえ" ; by us.
 	defb end_delay
-; 8E35h. Box text.
-text_8e35:
+; 8E35h. Pettrovich beside Dr. Marv, who has just died.
+text_petro_marv_dead:
 	defb speaker_petro
 	text "あっ！。。。SNAKE・" ; Ah! ...Snake.
 	defb newline
@@ -1036,8 +1048,8 @@ text_8e35:
 	defb wait_key
 	text "シンゾウがもたんかったんじゃ" ; His heart couldn't take it.
 	defb end_delay
-; 8E6Dh. Box text.
-text_8e6d:
+; 8E6Dh. Snake sees the mark on Marv's neck, and Pettrovich explains.
+text_petro_neck:
 	defb speaker_snake
 	text "ん？クビスジにアザが？" ; Hmm? A mark on the nape of his neck?
 	defb wait_type
@@ -1092,8 +1104,8 @@ text_8e6d:
 	defb newline
 	text "いや。。。なにもきいておらん！" ; No... I didn't hear a thing!
 	defb end_delay
-; 8FC4h. Box text.
-text_8fc4:
+; 8FC4h. Pettrovich, beaten.
+text_petro_beaten:
 	defb type_fast
 	defb speaker_petro
 	text "そんなところかのう・SNAKE" ; So this is how it ends, Snake.
@@ -1161,8 +1173,8 @@ text_8fc4:
 	defb newline
 	text "カーのカギをわたせ！！" ; not Marv... hand it over!!
 	defb end_delay
-; 9182h. Box text.
-text_9182:
+; 9182h. Pettrovich's last words: how to destroy Metal Gear.
+text_petro_end:
 	defb speaker_petro
 	text "ス、スネーク。。。。" ; S-Snake....
 	defb wait_type,type_slow
@@ -1213,13 +1225,13 @@ text_9182:
 	defb newline
 	text "足に。。。グレネードを・" ; In the legs... a grenade.
 	defb end_key
-; 92AEh. Box text.
-text_92ae:
+; 92AEh. A voice calls Snake to Big Boss.
+text_big_boss_voice:
 	defb speaker_nameless
 	text "こっちだ、SNAKE！" ; This way, Snake!
 	defb end_key
-; 92BBh. Box text.
-text_92bb:
+; 92BBh. Big Boss and Snake meet.
+text_big_boss:
 	defb type_slow
 	defb speaker_snake
 	text "BIG BOSS。。。生きていたのか" ; Big Boss... you were alive.
@@ -1231,8 +1243,8 @@ text_92bb:
 	defb newline
 	text "やはりもどってきたな・わたしのもとへ" ; So you came back after all. To me.
 	defb end_key
-; 92FFh. Box text.
-text_92ff:
+; 92FFh. Big Boss and Snake talk, with their faces shown.
+text_big_boss_talk:
 	defb speaker_snake
 	text "オレは3年間とりついているアクムをはらいに" ; I've come to drive off the nightmare
 	defb newline
@@ -1370,26 +1382,27 @@ text_92ff:
 	defb newline
 	text "イッカイきりの。。。こいっ！！" ; Once only... come!!
 	defb end_key
-; 9770h. Box text that no traced table points at. It follows the text before it.
-unrefd_9770:
+; 9770h. Big Boss calls Snake. No table points at it: what he shouts while he burns is
+; in speech_lines (docs/UNUSED.md).
+unrefd_big_boss_1:
 	defb type_slow
 	defb speaker_big_boss
 	text "SNAKE！！"
 	defb end_delay
-; 977Ah. Box text that no traced table points at. It follows the text before it.
-unrefd_977a:
+; 977Ah. Big Boss: not yet. No table points at it.
+unrefd_big_boss_2:
 	defb type_slow
 	defb speaker_big_boss
 	text "まだだ。。。まだまだ。。。" ; Not yet... not yet...
 	defb end_delay
-; 978Ah. Box text that no traced table points at. It follows the text before it.
-unrefd_978a:
+; 978Ah. Big Boss: Snake, not yet. No table points at it.
+unrefd_big_boss_3:
 	defb type_slow
 	defb speaker_big_boss
 	text "SNAKE。。。まだだ。。" ; Snake... not yet...
 	defb end_delay
-; 979Ah. Box text.
-text_979a:
+; 979Ah. Grey Fox out of Metal Gear: come through the door.
+text_metal_gear_fox:
 	defb type_fast
 	defb speaker_grey_fox
 	text "SNAKE！このMETAL GE" ; Snake! This Metal Gear
@@ -1406,8 +1419,8 @@ text_979a:
 	defb newline
 	text "ショウメンのドアを通ってこい！" ; Come through the door in front of you!
 	defb end_delay
-; 9802h. Box text.
-text_9802:
+; 9802h. Grey Fox, as Metal Gear comes over.
+text_metal_gear_fox_2:
 	defb type_fast
 	defb speaker_grey_fox
 	text "SNAKE！" ; Snake!
@@ -1420,8 +1433,8 @@ text_9802:
 	defb newline
 	text "あわせてやる！" ; and the feeling of defeat!
 	defb end_delay
-; 9844h. Box text.
-text_9844:
+; 9844h. Snake and Grey Fox in the minefield, before their faces are shown.
+text_grey_fox:
 	defb type_slow
 	defb speaker_snake
 	text "ここは？" ; Where is this?
@@ -1431,8 +1444,8 @@ text_9844:
 	defb newline
 	text "リングじゃないか" ; for settling it, wouldn't you say?
 	defb end_delay
-; 9866h. Box text.
-text_9866:
+; 9866h. Snake and Grey Fox talk, before their fight.
+text_grey_fox_talk:
 	defb speaker_grey_fox
 	text "SNAKE・ひさしぶりだな。。。" ; Snake. It's been a while...
 	defb newline
@@ -1462,8 +1475,8 @@ text_9866:
 	defb newline
 	text "もいしれ！" ; the title of FOX is!
 	defb end_key
-; 990Ch. Box text.
-text_990c:
+; 990Ch. Grey Fox, beaten: his past, and Natasha's.
+text_grey_fox_end:
 	defb speaker_grey_fox
 	text "SNAKE。。。" ; Snake...
 	defb newline
@@ -1578,8 +1591,8 @@ text_990c:
 	defb speaker_grey_fox
 	text "。。。ありがとう。。。SNAKE" ; ...Thank you... Snake.
 	defb end_key
-; 9C93h. Box text.
-text_9c93:
+; 9C93h. Grey Fox takes the cartridge and leaves Snake to burn.
+text_grey_fox_burning:
 	defb type_fast
 	defb speaker_grey_fox
 	text "SNAKE！" ; Snake!
@@ -1588,49 +1601,49 @@ text_9c93:
 	defb newline
 	text "。。。やけ死ぬがいい！" ; ...Burn to death!
 	defb end_delay
-; 9CB9h. Box text.
-text_9cb9:
+; 9CB9h. The last stand and the helicopter: line 1 of 6, Snake.
+text_escape_01:
 	defb speaker_snake
 	text "し、しまった！！" ; D-damn!!
 	defb newline
 	text "。。。タマがきれたっ！" ; ...I'm out of ammo!
 	defb end_delay
-; 9CCFh. Box text.
-text_9ccf:
+; 9CCFh. The last stand and the helicopter: line 2 of 6, Holly.
+text_escape_02:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE？！"
 	defb end_delay
-; 9CD9h. Box text.
-text_9cd9:
+; 9CD9h. The last stand and the helicopter: line 3 of 6, Holly.
+text_escape_03:
 	defb type_fast
 	defb speaker_holly
 	text "ヘリだわっ。。たすかったのよ！" ; A helicopter... we're saved!
 	defb end_delay
-; 9CEBh. Box text.
-text_9ceb:
+; 9CEBh. The last stand and the helicopter: line 4 of 6, Snake.
+text_escape_04:
 	defb type_slow
 	defb speaker_snake
 	text "クリスマスに間に合うかな？" ; Will we make it for Christmas?
 	defb end_delay
-; 9CFDh. Box text.
-text_9cfd:
+; 9CFDh. The last stand and the helicopter: line 5 of 6, Holly.
+text_escape_05:
 	defb type_slow
 	defb speaker_holly
 	text "まだユウショクには間に合うわ・" ; We'll still make it for dinner,
 	defb newline
 	text "SNAKE" ; Snake.
 	defb end_delay
-; 9D17h. Box text.
-text_9d17:
+; 9D17h. The last stand and the helicopter: line 6 of 6, Snake.
+text_escape_06:
 	defb type_slow
 	defb speaker_snake
 	text "いこうか。。。" ; Shall we go...
 	defb newline
 	text "キリストはにげないさ" ; Christ isn't going anywhere.
 	defb end_delay
-; 9D2Ch. Box text.
-text_9d2c:
+; 9D2Ch. The last talk, text 00h (epilogue_text_id), Campbell.
+text_epilogue_00:
 	defb speaker_campbell
 	text "ごくろうだったな、SNAKE。。。" ; Well done, Snake...
 	defb newline
@@ -1638,14 +1651,14 @@ text_9d2c:
 	defb newline
 	text "もういちど。。ブタイへもどらないか？" ; Won't you come back to the unit, one more time?
 	defb end_delay
-; 9D57h. Box text.
-text_9d57:
+; 9D57h. The last talk, text 01h (epilogue_text_id), Snake.
+text_epilogue_01:
 	defb type_slow
 	defb speaker_snake
 	text "。。。アクムははれた・オレはジユウだ" ; ...The nightmare has lifted. I am free.
 	defb end_delay
-; 9D6Ch. Box text.
-text_9d6c:
+; 9D6Ch. The last talk, text 02h (epilogue_text_id), Campbell.
+text_epilogue_02:
 	defb speaker_campbell
 	text "そうか。。。ザンネンだ・" ; I see... a pity.
 	defb newline
@@ -1653,13 +1666,13 @@ text_9d6c:
 	defb newline
 	text "ルフ博士ののこしたものなのか？？" ; what Dr. Marv left behind??
 	defb end_delay
-; 9DA5h. Box text.
-text_9da5:
+; 9DA5h. The last talk, text 03h (epilogue_text_id), Holly.
+text_epilogue_03:
 	defb speaker_holly
 	text "カートリッジをあけてみたら？" ; Why not open the cartridge?
 	defb end_delay
-; 9DB5h. Box text.
-text_9db5:
+; 9DB5h. The last talk, text 04h (epilogue_text_id), Snake.
+text_epilogue_04:
 	defb speaker_snake
 	text "そのヒツヨウはない・オレがもちかえったのは" ; No need. What I brought back
 	defb newline
@@ -1669,19 +1682,19 @@ text_9db5:
 	defb newline
 	text "そのままMSXにさしこんでみろ" ; Put it in the MSX as it is.
 	defb end_delay
-; 9DF8h. Box text.
-text_9df8:
+; 9DF8h. The last talk, text 05h (epilogue_text_id), Campbell.
+text_epilogue_05:
 	defb speaker_campbell
 	text "わかった。。。よしっ" ; All right... here goes.
 	defb end_delay
-; 9E04h. Box text.
-text_9e04:
+; 9E04h. The last talk, text 06h (epilogue_text_id), Holly.
+text_epilogue_06:
 	defb type_slow
 	defb speaker_holly
 	text "。。。なに？。。。なにもかわらないわ" ; ...What? ...Nothing's changed.
 	defb end_delay
-; 9E19h. Box text.
-text_9e19:
+; 9E19h. The last talk, text 07h (epilogue_text_id), Campbell.
+text_epilogue_07:
 	defb speaker_campbell
 	text "こ、これは。。。" ; Th-this is...
 	defb newline
@@ -1691,13 +1704,13 @@ text_9e19:
 	defb newline
 	text "トリッジ" ; Dr. Marv left behind.
 	defb end_delay
-; 9E54h. Box text.
-text_9e54:
+; 9E54h. The last talk, text 08h (epilogue_text_id), Holly.
+text_epilogue_08:
 	defb speaker_holly
 	text "なんの事？。。わたしにはなにも見えないわ" ; What do you mean? ...I can't see anything.
 	defb end_delay
-; 9E6Ch. Box text.
-text_9e6c:
+; 9E6Ch. The last talk, text 09h (epilogue_text_id), Snake.
+text_epilogue_09:
 	defb speaker_snake
 	text "ほらっ、よく見るんだ。。。マルフ博士のサイ" ; Look, look closely... Dr. Marv's
 	defb newline
@@ -1705,58 +1718,58 @@ text_9e6c:
 	defb newline
 	text "ここ、KIO MARVのフルネームが" ; Here, the full name Kio Marv.
 	defb end_delay
-; 9EA6h. Box text.
-text_9ea6:
+; 9EA6h. The last talk, text 0Ah (epilogue_text_id), Holly.
+text_epilogue_0a:
 	defb speaker_holly
 	text "あっ、ほんと。。さかさまになっているのね" ; Ah, it's true... it's upside down.
 	defb end_delay
-; 9EBCh. Box text.
-text_9ebc:
+; 9EBCh. The last talk, text 0Bh (epilogue_text_id), Campbell.
+text_epilogue_0b:
 	defb speaker_campbell
 	text "これで世界は救われる。。。" ; With this, the world is saved...
 	defb end_delay
-; 9ECEh. Box text.
-text_9ece:
+; 9ECEh. The last talk, text 0Ch (epilogue_text_id), Snake.
+text_epilogue_0c:
 	defb type_slow
 	defb speaker_snake
 	text "マルフ博士のさいごのパフォーマンス" ; Dr. Marv's last performance.
 	defb end_delay
-; 9EE4h. Box text.
-text_9ee4:
+; 9EE4h. The last talk, text 0Dh (epilogue_text_id), Holly.
+text_epilogue_0d:
 	defb speaker_holly
 	text "カレは心からゲームをあいしていたのよ。。。" ; He truly loved games...
 	defb newline
 	text "きっと" ; I'm sure of it.
 	defb end_delay
-; 9F00h. Box text.
-text_9f00:
+; 9F00h. The last talk, text 0Eh (epilogue_text_id), Campbell.
+text_epilogue_0e:
 	defb speaker_campbell
 	text "マルフ博士はバカげた政治ゲームにまきこ" ; Dr. Marv was dragged into a foolish
 	defb newline
 	text "まれて死んだ" ; political game, and died.
 	defb end_delay
-; 9F21h. Box text.
-text_9f21:
+; 9F21h. The last talk, text 0Fh (epilogue_text_id), Holly.
+text_epilogue_0f:
 	defb speaker_holly
 	text "でも。。。カレののこしたゲームはみんなを救" ; But... the game he left behind saved everyone.
 	defb newline
 	text "ったわ・ね、SNAKE？" ; Didn't it, Snake?
 	defb end_delay
-; 9F46h. Box text.
-text_9f46:
+; 9F46h. The last talk, text 10h (epilogue_text_id), Holly.
+text_epilogue_10:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE？。。。どこいったの？" ; Snake? ...Where did he go?
 	defb newline
 	text "ねぇ、SNAKEがいないわ！" ; Hey, Snake is gone!
 	defb end_delay
-; 9F68h. Box text.
-text_9f68:
+; 9F68h. The last talk, text 11h (epilogue_text_id), Campbell.
+text_epilogue_11:
 	defb speaker_campbell
 	text "。。。SNAKE？。。。にげられたか？" ; ...Snake? ...Did he get away?
 	defb end_delay
-; 9F7Dh. Box text.
-text_9f7d:
+; 9F7Dh. The last talk, text 12h (epilogue_text_id), Holly.
+text_epilogue_12:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE！SNAKE！" ; Snake! Snake!
@@ -1765,20 +1778,20 @@ text_9f7d:
 	defb newline
 	text "いわ。。。。" ; That's cruel....
 	defb end_delay
-; 9FA9h. Box text.
-text_9fa9:
+; 9FA9h. The bridge: line 1 of 6, Snake.
+text_bridge_01:
 	defb type_fast
 	defb speaker_snake
 	text "ハシだっ！！" ; The bridge!!
 	defb end_key
-; 9FB2h. Box text.
-text_9fb2:
+; 9FB2h. The bridge: line 2 of 6, Natasha.
+text_bridge_02:
 	defb type_fast
 	defb speaker_natasha
 	text "ー人ずつしかわたれないわ" ; Only one person can cross at a time.
 	defb end_key
-; 9FC2h. Box text.
-text_9fc2:
+; 9FC2h. The bridge: line 3 of 6, Pettrovich.
+text_bridge_03:
 	defb type_fast
 	defb speaker_petro
 	text "わしからいこう・オイサキみじかい" ; I'll go first. Someone with little time left
@@ -1787,48 +1800,48 @@ text_9fc2:
 	defb newline
 	text "んわい" ; whatever happens.
 	defb end_key
-; 9FEAh. Box text.
-text_9fea:
+; 9FEAh. The bridge: line 4 of 6, Pettrovich.
+text_bridge_04:
 	defb type_fast
 	defb speaker_petro
 	text "大ジョウブじゃ！わたってこい" ; It's all right! Come across.
 	defb end_key
-; 9FFCh. Box text.
-text_9ffc:
+; 9FFCh. The bridge: line 5 of 6, Natasha.
+text_bridge_05:
 	defb type_fast
 	defb speaker_natasha
 	text "じゃ、次はわたしね。。。" ; Then I'm next...
 	defb newline
 	text "おさきに、SNAKE" ; I'll go ahead, Snake.
 	defb end_key
-; A017h. Box text.
-text_a017:
+; A017h. The bridge: line 6 of 6, Natasha.
+text_bridge_06:
 	defb type_fast
 	defb speaker_natasha
 	text "大ジョウブみたいよ・SNAKE、" ; It looks all right. Snake,
 	defb newline
 	text "はやくわたってきて！" ; hurry and come across!
 	defb end_key
-; A036h. Box text.
-text_a036:
+; A036h. The end of Natasha: line 1 of 17, Snake.
+text_blast_01:
 	defb type_fast
 	defb speaker_snake
 	text "ナターシャっ！！" ; Natasha!!
 	defb end_key
-; A041h. Box text.
-text_a041:
+; A041h. The end of Natasha: line 2 of 17, Snake.
+text_blast_02:
 	defb type_slow
 	defb speaker_snake
 	text "。。。ナ、ナターシャ" ; ...N-Natasha.
 	defb end_key
-; A04Eh. Box text.
-text_a04e:
+; A04Eh. The end of Natasha: line 3 of 17, Natasha.
+text_blast_03:
 	defb type_slow
 	defb speaker_natasha
 	text "。。。あ、わたし" ; ...Ah, me.
 	defb end_key
-; A059h. Box text.
-text_a059:
+; A059h. The end of Natasha: line 4 of 17, Natasha.
+text_blast_04:
 	defb type_slow
 	defb speaker_natasha
 	text "わたし、やっぱり。。。" ; I knew it, after all...
@@ -1842,8 +1855,8 @@ text_a059:
 	text "ふみしめてあるくことをしなかったわ。。。" ; both feet planted firmly on the ground...
 	defb newline
 	defb end_key
-; A0B3h. Box text.
-text_a0b3:
+; A0B3h. The end of Natasha: line 5 of 17, Snake.
+text_blast_05:
 	defb type_slow
 	defb speaker_snake
 	text "東西の氷はとけはじめているんだ・" ; The ice of East and West is beginning to melt.
@@ -1858,8 +1871,8 @@ text_a0b3:
 	defb newline
 	text "まだだ、まだだ。。。" ; Not yet, not yet...
 	defb end_key
-; A111h. Box text.
-text_a111:
+; A111h. The end of Natasha: line 6 of 17, Natasha.
+text_blast_06:
 	defb type_slow
 	defb speaker_natasha
 	text "もういいのよ。。。わたし、なん人もの死を見" ; It's all right now... I've watched
@@ -1872,14 +1885,14 @@ text_a111:
 	defb newline
 	text "またいい人にめぐりあえたのに" ; And I'd met a good person again.
 	defb end_key
-; A165h. Box text.
-text_a165:
+; A165h. The end of Natasha: line 7 of 17, Snake.
+text_blast_07:
 	defb type_slow
 	defb speaker_snake
 	text "キミのスケートをもういちど、見たかった" ; I wanted to see your skating one more time.
 	defb end_key
-; A17Ch. Box text.
-text_a17c:
+; A17Ch. The end of Natasha: line 8 of 17, Natasha.
+text_blast_08:
 	defb type_slow
 	defb speaker_natasha
 	text "あ、ありがとう。。。" ; Th-thank you...
@@ -1888,52 +1901,52 @@ text_a17c:
 	defb newline
 	text "。。。ブローチ、つかい方は。。。" ; ...the brooch, how to use it...
 	defb end_key
-; A1B0h. Box text.
-text_a1b0:
+; A1B0h. The end of Natasha: line 9 of 17, Snake.
+text_blast_09:
 	defb type_fast
 	defb speaker_snake
 	text "つかい方は？" ; How to use it?
 	defb end_key
-; A1BAh. Box text.
-text_a1ba:
+; A1BAh. The end of Natasha: line 10 of 17, Natasha.
+text_blast_10:
 	defb type_slow
 	defb speaker_natasha
 	text "。。。あ、もうだめ" ; ...Ah, I can't anymore.
 	defb end_key
-; A1C6h. Box text.
-text_a1c6:
+; A1C6h. The end of Natasha: line 11 of 17, Natasha.
+text_blast_11:
 	defb type_slow
 	defb speaker_natasha
 	text "。。。フランク。。。" ; ...Frank...
 	defb end_delay
-; A1D3h. Box text.
-text_a1d3:
+; A1D3h. The end of Natasha: line 12 of 17, Pettrovich.
+text_blast_12:
 	defb type_fast
 	defb speaker_petro
 	text "SNAKE！！"
 	defb end_key
-; A1DDh. Box text.
-text_a1dd:
+; A1DDh. The end of Natasha: line 13 of 17, Snake.
+text_blast_13:
 	defb type_slow
 	defb speaker_snake
 	text "。。。。メタル。。ギア？" ; ...Metal... Gear?
 	defb end_key
-; A1ECh. Box text.
-text_a1ec:
+; A1ECh. The end of Natasha: line 14 of 17, Grey Fox.
+text_blast_14:
 	defb type_fast
 	defb speaker_grey_fox
 	text "SNAKEっ！！オレだ・" ; Snake!! It's me.
 	defb newline
 	text "。。。。GREY FOXだ！" ; ...Grey Fox!
 	defb end_key
-; A20Ah. Box text.
-text_a20a:
+; A20Ah. The end of Natasha: line 15 of 17, Snake.
+text_blast_15:
 	defb type_slow
 	defb speaker_snake
 	text "GREY。。 FOX。。。。"
 	defb end_key
-; A21Bh. Box text.
-text_a21b:
+; A21Bh. The end of Natasha: line 16 of 17, Grey Fox.
+text_blast_16:
 	defb speaker_grey_fox
 	text "きさまにこのハシはわたらせん！！" ; I won't let you cross this bridge!!
 	defb newline
@@ -1949,14 +1962,14 @@ text_a21b:
 	defb wait_key
 	text "わかったな。。。ハハハァ。。。" ; You understand... ha ha ha...
 	defb end_key
-; A295h. Box text.
-text_a295:
+; A295h. The end of Natasha: line 17 of 17, Snake.
+text_blast_17:
 	defb type_slow
 	defb speaker_snake
 	text "FOX！。。。。オレはあきらめんぞっ！" ; Fox! ...I won't give up!
 	defb end_key
-; A2ABh. Box text.
-text_a2ab:
+; A2ABh. The rest in the waterway: line 1 of 26, Pettrovich.
+text_rest_01:
 	defb type_fast
 	defb speaker_petro
 	text "おーい！SNAKE" ; Hey! Snake.
@@ -1965,44 +1978,44 @@ text_a2ab:
 	defb newline
 	text "すこしやすませてくれ" ; Let me rest a little.
 	defb end_key
-; A2CDh. Box text.
-text_a2cd:
+; A2CDh. The rest in the waterway: line 2 of 26, Natasha.
+text_rest_02:
 	defb type_slow
 	defb speaker_natasha
 	text "SNAKE。。。？"
 	defb end_key
-; A2D9h. Box text.
-text_a2d9:
+; A2D9h. The rest in the waterway: line 3 of 26, Snake.
+text_rest_03:
 	defb type_slow
 	defb speaker_snake
 	text "わかった。。。" ; All right...
 	defb newline
 	text "すこしキュウケイしようか" ; Shall we take a short break?
 	defb end_key
-; A2F0h. Box text.
-text_a2f0:
+; A2F0h. The rest in the waterway: line 4 of 26, Pettrovich.
+text_rest_04:
 	defb type_fast
 	defb speaker_petro
 	text "わしは。。。" ; I'll...
 	defb newline
 	text "ちょっと用を足してくる" ; go take care of something.
 	defb end_key
-; A307h. Box text.
-text_a307:
+; A307h. The rest in the waterway: line 5 of 26, Natasha.
+text_rest_05:
 	defb type_slow
 	defb speaker_natasha
 	text "。。。おかしいわね" ; ...That's odd.
 	defb end_key
-; A313h. Box text.
-text_a313:
+; A313h. The rest in the waterway: line 6 of 26, Snake.
+text_rest_06:
 	defb type_fast
 	defb speaker_snake
 	text "シカタない、" ; It can't be helped.
 	defb newline
 	text "ペトロヴィッチはああ見えても年だ" ; Pettrovich is old, however he looks.
 	defb end_key
-; A32Fh. Box text.
-text_a32f:
+; A32Fh. The rest in the waterway: line 7 of 26, Natasha.
+text_rest_07:
 	defb type_fast
 	defb speaker_natasha
 	text "ちがうわよ・わたしたち。。。" ; That's not it. We...
@@ -2013,14 +2026,14 @@ text_a32f:
 	defb newline
 	text "な下水道で。。。" ; in a sewer like this...
 	defb end_key
-; A37Bh. Box text.
-text_a37b:
+; A37Bh. The rest in the waterway: line 8 of 26, Snake.
+text_rest_08:
 	defb type_slow
 	defb speaker_snake
 	text "。。。ウンメイさ" ; ...Fate.
 	defb end_key
-; A386h. Box text.
-text_a386:
+; A386h. The rest in the waterway: line 9 of 26, Natasha.
+text_rest_09:
 	defb type_fast
 	defb speaker_natasha
 	text "ウンメイ？そうね、そうかもしれないわ。。。" ; Fate? Yes, maybe it is...
@@ -2045,8 +2058,8 @@ text_a386:
 	defb newline
 	text "戦そうにとりつかれているのよ・きっと" ; we're possessed by war. I'm sure of it.
 	defb end_key
-; A45Fh. Box text.
-text_a45f:
+; A45Fh. The rest in the waterway: line 10 of 26, Snake.
+text_rest_10:
 	defb type_fast
 	defb speaker_snake
 	text "。。。ナターシャ・スケートをやめてどうして" ; ...Natasha. After you quit skating, why
@@ -2057,8 +2070,8 @@ text_a45f:
 	defb newline
 	text "るとタイグウがいいんじゃないのか" ; must have been treated well, no?
 	defb end_key
-; A4A8h. Box text.
-text_a4a8:
+; A4A8h. The rest in the waterway: line 11 of 26, Natasha.
+text_rest_11:
 	defb type_slow
 	defb speaker_natasha
 	text "。。。そうでもないわ・" ; ...Not really.
@@ -2067,40 +2080,40 @@ text_a4a8:
 	defb newline
 	text "かんじたから" ; cold.
 	defb end_key
-; A4D6h. Box text.
-text_a4d6:
+; A4D6h. The rest in the waterway: line 12 of 26, Snake.
+text_rest_12:
 	defb type_slow
 	defb speaker_snake
 	text "氷。。。？" ; The ice...?
 	defb end_key
-; A4DFh. Box text.
-text_a4df:
+; A4DFh. The rest in the waterway: line 13 of 26, Natasha.
+text_rest_13:
 	defb type_fast
 	defb speaker_natasha
 	text "SNAKE、おくさんはいるの？" ; Snake, do you have a wife?
 	defb end_key
-; A4F1h. Box text.
-text_a4f1:
+; A4F1h. The rest in the waterway: line 14 of 26, Snake.
+text_rest_14:
 	defb type_slow
 	defb speaker_snake
 	text "。。。いや、カゾクはいない・キミは？" ; ...No. I have no family. You?
 	defb end_key
-; A506h. Box text.
-text_a506:
+; A506h. The rest in the waterway: line 15 of 26, Natasha.
+text_rest_15:
 	defb type_slow
 	defb speaker_natasha
 	text "ひとりよ。。。べつにドクシンシュギシャ" ; I'm alone... I'm not exactly
 	defb newline
 	text "でもないわ・チャンスがなかったのかしら" ; a believer in staying single. Maybe I never had the chance.
 	defb end_key
-; A530h. Box text.
-text_a530:
+; A530h. The rest in the waterway: line 16 of 26, Snake.
+text_rest_16:
 	defb type_fast
 	defb speaker_snake
 	text "恋人は？" ; A lover?
 	defb end_key
-; A539h. Box text.
-text_a539:
+; A539h. The rest in the waterway: line 17 of 26, Natasha.
+text_rest_17:
 	defb type_fast
 	defb speaker_natasha
 	text "。。。いちどだけ、" ; ...Only once.
@@ -2121,14 +2134,14 @@ text_a539:
 	defb newline
 	text "。。。どこまでもおいかけていきたかった" ; ...and follow him anywhere.
 	defb end_key
-; A5EFh. Box text.
-text_a5ef:
+; A5EFh. The rest in the waterway: line 18 of 26, Snake.
+text_rest_18:
 	defb type_fast
 	defb speaker_snake
 	text "ボウメイを？" ; To defect?
 	defb end_key
-; A5F8h. Box text.
-text_a5f8:
+; A5F8h. The rest in the waterway: line 19 of 26, Natasha.
+text_rest_19:
 	defb type_fast
 	defb speaker_natasha
 	text "そう。。。でもだめだった・" ; Yes... but it didn't work.
@@ -2139,16 +2152,16 @@ text_a5f8:
 	defb newline
 	text "よくわからないけど、政治的なリユウで。。" ; I don't really understand it, but for political reasons...
 	defb end_key
-; A63Fh. Box text.
-text_a63f:
+; A63Fh. The rest in the waterway: line 20 of 26, Snake.
+text_rest_20:
 	defb type_fast
 	defb speaker_snake
 	text "レセプション。コミュニティーがととのってい" ; The reception community wasn't
 	defb newline
 	text "なかったんだ・よくあることだ" ; in place. It happens often.
 	defb end_key
-; A666h. Box text.
-text_a666:
+; A666h. The rest in the waterway: line 21 of 26, Natasha.
+text_rest_21:
 	defb type_fast
 	defb speaker_natasha
 	text "それ以来、わたしやカゾクはひどいセイカツを" ; After that, my family and I lived terribly...
@@ -2167,76 +2180,76 @@ text_a666:
 	defb newline
 	text "。。。人もころした" ; ...I've killed people too.
 	defb end_key
-; A6FBh. Box text.
-text_a6fb:
+; A6FBh. The rest in the waterway: line 22 of 26, Snake.
+text_rest_22:
 	defb type_fast
 	defb speaker_snake
 	text "カレには。。。それ以来？" ; Him... since then?
 	defb end_key
-; A70Ch. Box text.
-text_a70c:
+; A70Ch. The rest in the waterway: line 23 of 26, Natasha.
+text_rest_23:
 	defb type_fast
 	defb speaker_natasha
 	text "会ってないわ・。。。わたしたちの中のベルリ" ; I haven't seen him. ...The Berlin Wall
 	defb newline
 	text "ンのカべはいつまでものこっていたのね・" ; inside us stayed up all that time.
 	defb end_key
-; A73Ah. Box text.
-text_a73a:
+; A73Ah. The rest in the waterway: line 24 of 26, Pettrovich.
+text_rest_24:
 	defb type_fast
 	defb speaker_petro
 	text "おーい！！おまたせ" ; Hey!! Sorry to keep you.
 	defb end_key
-; A746h. Box text.
-text_a746:
+; A746h. The rest in the waterway: line 25 of 26, Snake.
+text_rest_25:
 	defb type_slow
 	defb speaker_snake
 	text "。。。ながいトイレだ" ; ...A long trip to the toilet.
 	defb end_key
-; A753h. Box text.
-text_a753:
+; A753h. The rest in the waterway: line 26 of 26, Natasha.
+text_rest_26:
 	defb type_fast
 	defb speaker_natasha
 	text "。。。いきましょう・SNAKE" ; ...Let's go, Snake.
 	defb end_key
-; A765h. Box text.
-text_a765:
+; A765h. Pettrovich let out of his cell: line 1 of 10, Pettrovich.
+text_petro_free_01:
 	defb type_fast
 	defb speaker_petro
 	text "おう！。。。ナターシャ、" ; Oh! ...Natasha,
 	defb newline
 	text "SNAKE！" ; Snake!
 	defb end_key
-; A77Bh. Box text.
-text_a77b:
+; A77Bh. Pettrovich let out of his cell: line 2 of 10, Natasha.
+text_petro_free_02:
 	defb type_slow
 	defb speaker_natasha
 	text "よくゴブジで。。。" ; Good to see you safe...
 	defb end_key
-; A787h. Box text.
-text_a787:
+; A787h. Pettrovich let out of his cell: line 3 of 10, Snake.
+text_petro_free_03:
 	defb type_fast
 	defb speaker_snake
 	text "。。。すこしやせたな" ; ...You've lost a little weight,
 	defb newline
 	text "。。。ペトロヴィッチ" ; ...Pettrovich.
 	defb end_key
-; A79Fh. Box text.
-text_a79f:
+; A79Fh. Pettrovich let out of his cell: line 4 of 10, Pettrovich.
+text_petro_free_04:
 	defb type_fast
 	defb speaker_petro
 	text "きみはかわらんな、SNAKE" ; You haven't changed, Snake.
 	defb end_key
-; A7B0h. Box text.
-text_a7b0:
+; A7B0h. Pettrovich let out of his cell: line 5 of 10, Natasha.
+text_petro_free_05:
 	defb type_fast
 	defb speaker_natasha
 	text "SNAKE、いそぎましょう！" ; Snake, let's hurry!
 	defb newline
 	text "マルフ博士のところへ" ; To Dr. Marv.
 	defb end_key
-; A7CEh. Box text.
-text_a7ce:
+; A7CEh. Pettrovich let out of his cell: line 6 of 10, Pettrovich.
+text_petro_free_06:
 	defb type_fast
 	defb speaker_petro
 	text "なにっ、マルフはブジか・" ; What, Marv is safe?
@@ -2247,54 +2260,54 @@ text_a7ce:
 	defb newline
 	text "ターは内がわからひらかんのじゃ" ; won't open from the inside.
 	defb end_key
-; A810h. Box text.
-text_a810:
+; A810h. Pettrovich let out of his cell: line 7 of 10, Snake.
+text_petro_free_07:
 	defb type_fast
 	defb speaker_snake
 	text "ナターシャ、3人でいちれつになっ" ; Natasha, the three of us should
 	defb newline
 	text "てすすもう！" ; advance in a line!
 	defb end_key
-; A82Bh. Box text.
-text_a82b:
+; A82Bh. Pettrovich let out of his cell: line 8 of 10, Pettrovich.
+text_petro_free_08:
 	defb type_fast
 	defb speaker_petro
 	text "まってくれ！SNAKE、" ; Wait! Snake,
 	defb newline
 	text "あんたにわたすもんがある" ; I have something to give you.
 	defb end_key
-; A847h. Box text.
-text_a847:
+; A847h. Pettrovich let out of his cell: line 9 of 10, Pettrovich.
+text_petro_free_09:
 	defb type_fast
 	defb speaker_petro
 	text "ミハリからくすねておいたんじゃ" ; I filched it from the guard.
 	defb newline
 	text "。。。カード5" ; ...Card 5.
 	defb end_key
-; A861h. Box text.
-text_a861:
+; A861h. Pettrovich let out of his cell: line 10 of 10, Natasha.
+text_petro_free_10:
 	defb type_fast
 	defb speaker_natasha
 	text "あなたのあとについていくわ、" ; I'll follow after you,
 	defb newline
 	text "SNAKE" ; Snake.
 	defb end_key
-; A878h. Box text.
-text_a878:
+; A878h. Natasha in the toilet: line 1 of 16, Snake.
+text_toilet_01:
 	defb type_slow
 	defb speaker_snake
 	text "ナターシャ？" ; Natasha?
 	defb end_key
-; A881h. Box text.
-text_a881:
+; A881h. Natasha in the toilet: line 2 of 16, Natasha.
+text_toilet_02:
 	defb type_fast
 	defb speaker_natasha
 	text "。。。そうよ、私。。。" ; ...That's right. I...
 	defb newline
 	text "STBキョクインのナターシャ。マルコヴァ" ; Natasha Markova, an agent of the STB.
 	defb end_key
-; A8A5h. Box text.
-text_a8a5:
+; A8A5h. Natasha in the toilet: line 3 of 16, Natasha.
+text_toilet_03:
 	defb type_fast
 	defb speaker_natasha
 	text "SOLID SNAKEね。。。" ; Solid Snake...
@@ -2303,22 +2316,22 @@ text_a8a5:
 	defb newline
 	text "マルフ博士をたすけましょう" ; and save Dr. Marv.
 	defb end_key
-; A8DDh. Box text.
-text_a8dd:
+; A8DDh. Natasha in the toilet: line 4 of 16, Snake.
+text_toilet_04:
 	defb type_slow
 	defb speaker_snake
 	text "。。。どこかであったことがある？" ; ...Have we met somewhere?
 	defb end_key
-; A8F0h. Box text.
-text_a8f0:
+; A8F0h. Natasha in the toilet: line 5 of 16, Natasha.
+text_toilet_05:
 	defb type_fast
 	defb speaker_natasha
 	text "それっ？西がわの男たちのダイヒョウ的な" ; That? The classic line
 	defb newline
 	text "くどきモンクでしょ" ; of men from the West, isn't it?
 	defb end_key
-; A913h. Box text.
-text_a913:
+; A913h. Natasha in the toilet: line 6 of 16, Snake.
+text_toilet_06:
 	defb type_fast
 	defb speaker_snake
 	text "そうだっ！。。。おもいだしたぞ・" ; That's it! ...I remember.
@@ -2329,34 +2342,34 @@ text_a913:
 	defb newline
 	text "ト" ; Olympics.
 	defb end_key
-; A955h. Box text.
-text_a955:
+; A955h. Natasha in the toilet: line 7 of 16, Natasha.
+text_toilet_07:
 	defb type_fast
 	defb speaker_natasha
 	text "。。。人ちがいだわ" ; ...You have the wrong person.
 	defb end_key
-; A962h. Box text.
-text_a962:
+; A962h. Natasha in the toilet: line 8 of 16, Snake.
+text_toilet_08:
 	defb type_slow
 	defb speaker_snake
 	text "そんなはずはない・たしかに。。。" ; That can't be. I'm sure...
 	defb end_key
-; A975h. Box text.
-text_a975:
+; A975h. Natasha in the toilet: line 9 of 16, Natasha.
+text_toilet_09:
 	defb type_fast
 	defb speaker_natasha
 	text "そんなことより、マルフ博士は？" ; Never mind that. What about Dr. Marv?
 	defb end_key
-; A989h. Box text.
-text_a989:
+; A989h. Natasha in the toilet: line 10 of 16, Snake.
+text_toilet_10:
 	defb type_fast
 	defb speaker_snake
 	text "ムセンキでコンタクトしたんだが。。。" ; I made contact by radio, but...
 	defb newline
 	text "コトバが通じない" ; we can't understand each other.
 	defb end_key
-; A9A8h. Box text.
-text_a9a8:
+; A9A8h. Natasha in the toilet: line 11 of 16, Natasha.
+text_toilet_11:
 	defb type_fast
 	defb speaker_natasha
 	text "ブジなのね。。。よかった・" ; He's safe... thank goodness.
@@ -2367,14 +2380,14 @@ text_a9a8:
 	defb newline
 	text "SNAKE、ムセンキかして。。。" ; Snake, lend me the radio...
 	defb end_key
-; A9E8h. Box text.
-text_a9e8:
+; A9E8h. Natasha in the toilet: line 12 of 16, Snake.
+text_toilet_12:
 	defb type_fast
 	defb speaker_snake
 	text "シュウハスウは140。51だ" ; The frequency is 140.51.
 	defb end_key
-; A9F9h. Box text.
-text_a9f9:
+; A9F9h. Natasha in the toilet: line 13 of 16, Natasha.
+text_toilet_13:
 	defb type_fast
 	defb speaker_natasha
 	text "SNAKE、今のところマルフはブジよ・" ; Snake, for now Marv is safe.
@@ -2387,16 +2400,16 @@ text_a9f9:
 	defb newline
 	text "シンパイしていたわ" ; about Dr. Pettrovich.
 	defb end_key
-; AA62h. Box text.
-text_aa62:
+; AA62h. Natasha in the toilet: line 14 of 16, Snake.
+text_toilet_14:
 	defb type_fast
 	defb speaker_snake
 	text "ペトロヴィッチはブジだ・シンパイない・" ; Pettrovich is safe. Don't worry.
 	defb newline
 	text "さきにマルフを救出する・。。。いいな" ; We rescue Marv first. ...All right?
 	defb end_key
-; AA8Dh. Box text.
-text_aa8d:
+; AA8Dh. Natasha in the toilet: line 15 of 16, Natasha.
+text_toilet_15:
 	defb type_fast
 	defb speaker_natasha
 	text "クレバスへならチカミチがあるわ・" ; There's a shortcut to the crevasse.
@@ -2407,189 +2420,189 @@ text_aa8d:
 	defb newline
 	text "いきましょう" ; Let's go.
 	defb end_key
-; AACFh. Box text.
-text_aacf:
+; AACFh. Natasha in the toilet: line 16 of 16, Snake.
+text_toilet_16:
 	defb type_fast
 	defb speaker_snake
 	text "ヒューッ！こんなところに。。。" ; Whew! In a place like this...
 	defb newline
 	text "エレベーターが" ; an elevator.
 	defb end_key
-; AAE9h. Box text.
-text_aae9:
+; AAE9h. Holly again, after Big Boss: line 1 of 19, Holly.
+text_back_01:
 	defb type_slow
 	defb speaker_holly
 	text "。。。ごめん・" ; ...Sorry.
 	defb newline
 	text "大ジョウブ。。。わ。た。し" ; I'm all right... I am.
 	defb end_key
-; AB02h. Box text.
-text_ab02:
+; AB02h. Holly again, after Big Boss: line 2 of 19, Snake.
+text_back_02:
 	defb type_fast
 	defb speaker_snake
 	text "ホーリー！？" ; Holly!?
 	defb end_key
-; AB0Bh. Box text.
-text_ab0b:
+; AB0Bh. Holly again, after Big Boss: line 3 of 19, Holly.
+text_back_03:
 	defb type_slow
 	defb speaker_holly
 	text "おどろいた？" ; Surprised?
 	defb end_key
-; AB14h. Box text.
-text_ab14:
+; AB14h. Holly again, after Big Boss: line 4 of 19, Snake.
+text_back_04:
 	defb type_slow
 	defb speaker_snake
 	text "フウーッ。。。命びろいした・" ; Whew... I made it out alive.
 	defb newline
 	text "で、どうした？。。。こんなところまで？" ; So what happened? ...All the way to a place like this?
 	defb end_key
-; AB3Ah. Box text.
-text_ab3a:
+; AB3Ah. Holly again, after Big Boss: line 5 of 19, Holly.
+text_back_05:
 	defb speaker_holly
 	text "ヤクソクしたでしょ？" ; We promised, didn't we?
 	defb newline
 	text "生きていたらいつでも会える" ; If we're alive, we can meet anytime.
 	defb end_key
-; AB56h. Box text.
-text_ab56:
+; AB56h. Holly again, after Big Boss: line 6 of 19, Snake.
+text_back_06:
 	defb type_slow
 	defb speaker_snake
 	text "。。。そうか" ; ...I see.
 	defb end_key
-; AB5Fh. Box text.
-text_ab5f:
+; AB5Fh. Holly again, after Big Boss: line 7 of 19, Holly.
+text_back_07:
 	defb speaker_holly
 	text "あぁー。。。このセイフク、" ; Ahh... this uniform.
 	defb newline
 	text "ムネの所がくるしくて。。。すっとしたわ" ; The chest was so tight... that's a relief.
 	defb end_key
-; AB83h. Box text.
-text_ab83:
+; AB83h. Holly again, after Big Boss: line 8 of 19, Holly.
+text_back_08:
 	defb speaker_holly
 	text "これ、テキからうばったジュウよ・" ; This is a gun I took from the enemy.
 	defb newline
 	text "つかって。。。" ; Use it...
 	defb end_key
-; AB9Dh. Box text.
-text_ab9d:
+; AB9Dh. Holly again, after Big Boss: line 9 of 19, Snake.
+text_back_09:
 	defb speaker_snake
 	text "たしかに。。。女にはつかいにくいジュウだ・" ; True... a hard gun for a woman to use.
 	defb newline
 	text "たすかる" ; It helps.
 	defb end_key
-; ABBAh. Box text.
-text_abba:
+; ABBAh. Holly again, after Big Boss: line 10 of 19, Holly.
+text_back_10:
 	defb speaker_holly
 	text "。。。みんな、すんだのね・SNAKE？" ; ...Is it all over, Snake?
 	defb end_key
-; ABCFh. Box text.
-text_abcf:
+; ABCFh. Holly again, after Big Boss: line 11 of 19, Snake.
+text_back_11:
 	defb speaker_snake
 	text "いや。。。" ; No...
 	defb newline
 	text "まだやらなければいけないことがある" ; there's still something I have to do.
 	defb end_key
-; ABE8h. Box text.
-text_abe8:
+; ABE8h. Holly again, after Big Boss: line 12 of 19, Holly.
+text_back_12:
 	defb type_slow
 	defb speaker_holly
 	text "。。。ま。さ。か" ; ...You don't mean...
 	defb end_key
-; ABF3h. Box text.
-text_abf3:
+; ABF3h. Holly again, after Big Boss: line 13 of 19, Snake.
+text_back_13:
 	defb type_slow
 	defb speaker_snake
 	text "そうだ。。。ホーリー？" ; That's right... Holly?
 	defb end_key
-; AC01h. Box text.
-text_ac01:
+; AC01h. Holly again, after Big Boss: line 14 of 19, Holly.
+text_back_14:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE？まさか。。。わたしを？" ; Snake? You don't mean... me?
 	defb end_key
-; AC15h. Box text.
-text_ac15:
+; AC15h. Holly again, after Big Boss: line 15 of 19, Snake.
+text_back_15:
 	defb type_slow
 	defb speaker_snake
 	text "。。。フフフ" ; ...Heh heh.
 	defb newline
 	text "。。。むかえのクルマをよぼうか？" ; ...Shall I call a car to pick you up?
 	defb end_key
-; AC2Fh. Box text.
-text_ac2f:
+; AC2Fh. Holly again, after Big Boss: line 16 of 19, Holly.
+text_back_16:
 	defb type_fast
 	defb speaker_holly
 	text "。。。なんだぁ。。。ジョウダンきつい" ; ...What... that's a harsh joke.
 	defb end_key
-; AC44h. Box text.
-text_ac44:
+; AC44h. Holly again, after Big Boss: line 17 of 19, Snake.
+text_back_17:
 	defb type_fast
 	defb speaker_snake
 	text "ホーリー、救出地テンまでー気にはしる・" ; Holly, we run straight to the rescue point.
 	defb newline
 	text "。。。ついてこれるか？" ; ...Can you keep up?
 	defb end_key
-; AC6Ah. Box text.
-text_ac6a:
+; AC6Ah. Holly again, after Big Boss: line 18 of 19, Holly.
+text_back_18:
 	defb type_slow
 	defb speaker_holly
 	text "。。。それっ、プロポーズなの？" ; ...Is that a proposal?
 	defb end_key
-; AC7Ch. Box text.
-text_ac7c:
+; AC7Ch. Holly again, after Big Boss: line 19 of 19, Snake.
+text_back_19:
 	defb speaker_snake
 	text "そのヨウスだと大ジョウブだな" ; Looking like that, you'll be fine.
 	defb end_key
-; AC8Dh. Box text.
-text_ac8d:
+; AC8Dh. Holly in her cell: line 1 of 25, Holly.
+text_holly_free_01:
 	defb type_fast
 	defb speaker_holly
 	text "たすかったわ、SNAKE" ; I'm saved, Snake.
 	defb end_key
-; AC9Ch. Box text.
-text_ac9c:
+; AC9Ch. Holly in her cell: line 2 of 25, Snake.
+text_holly_free_02:
 	defb type_slow
 	defb speaker_snake
 	text "。。。。"
 	defb end_key
-; ACA3h. Box text.
-text_aca3:
+; ACA3h. Holly in her cell: line 3 of 25, Holly.
+text_holly_free_03:
 	defb speaker_holly
 	text "どうしたの？" ; What's wrong?
 	defb end_key
-; ACABh. Box text.
-text_acab:
+; ACABh. Holly in her cell: line 4 of 25, Snake.
+text_holly_free_04:
 	defb speaker_snake
 	text "いや、キミがこんなにビジンだとは。。。" ; Nothing. I didn't know you were this beautiful...
 	defb end_key
-; ACC0h. Box text.
-text_acc0:
+; ACC0h. Holly in her cell: line 5 of 25, Holly.
+text_holly_free_05:
 	defb speaker_holly
 	text "まぁ、イメージがちがって？" ; Well, not what you pictured?
 	defb end_key
-; ACCFh. Box text.
-text_accf:
+; ACCFh. Holly in her cell: line 6 of 25, Snake.
+text_holly_free_06:
 	defb type_slow
 	defb speaker_snake
 	text "もっとはやくゴウリュウすればよかった" ; We should have joined up sooner.
 	defb end_key
-; ACE4h. Box text.
-text_ace4:
+; ACE4h. Holly in her cell: line 7 of 25, Holly.
+text_holly_free_07:
 	defb speaker_holly
 	text "SNAKE、マルフ博士のことだけど。。。" ; Snake, about Dr. Marv...
 	defb newline
 	text "ブジらしいわ" ; he seems to be safe.
 	defb end_key
-; AD03h. Box text.
-text_ad03:
+; AD03h. Holly in her cell: line 8 of 25, Snake.
+text_holly_free_08:
 	defb type_fast
 	defb speaker_snake
 	text "らしい？" ; Seems?
 	defb newline
 	text "セッショクがとれたって。。。" ; You said you made contact...
 	defb end_key
-; AD19h. Box text.
-text_ad19:
+; AD19h. Holly in her cell: line 9 of 25, Holly.
+text_holly_free_09:
 	defb speaker_holly
 	text "あったわけじゃないのよ・" ; It wasn't me who met him.
 	defb newline
@@ -2599,14 +2612,14 @@ text_ad19:
 	defb newline
 	text "なにかてがかりがかかれているはずよ" ; There should be some clue written on it.
 	defb end_key
-; AD63h. Box text.
-text_ad63:
+; AD63h. Holly in her cell: line 10 of 25, Snake.
+text_holly_free_10:
 	defb type_slow
 	defb speaker_snake
 	text "ハト？。。。今どこに？" ; A pigeon? ...Where is it now?
 	defb end_key
-; AD72h. Box text.
-text_ad72:
+; AD72h. Holly in her cell: line 11 of 25, Holly.
+text_holly_free_11:
 	defb speaker_holly
 	text "それが見つけたんだけどもうちょっとのところ" ; I found it, but it got away
 	defb newline
@@ -2616,14 +2629,14 @@ text_ad72:
 	defb newline
 	text "たわ" ; of the tower.
 	defb end_key
-; ADB0h. Box text.
-text_adb0:
+; ADB0h. Holly in her cell: line 12 of 25, Snake.
+text_holly_free_12:
 	defb type_fast
 	defb speaker_snake
 	text "オクジョウか？！" ; The roof?!
 	defb end_key
-; ADBBh. Box text.
-text_adbb:
+; ADBBh. Holly in her cell: line 13 of 25, Holly.
+text_holly_free_13:
 	defb speaker_holly
 	text "ここの連中もヒッシになってさがしているわ・" ; The people here are searching desperately too.
 	defb newline
@@ -2631,13 +2644,13 @@ text_adbb:
 	defb newline
 	text "のユイイツのてがかりよ" ; the only clue to Dr. Marv.
 	defb end_key
-; ADF8h. Box text.
-text_adf8:
+; ADF8h. Holly in her cell: line 14 of 25, Snake.
+text_holly_free_14:
 	defb speaker_snake
 	text "ハトさがしか？。。。キミはどうする？" ; Hunting a pigeon? ...What will you do?
 	defb end_key
-; AE0Ch. Box text.
-text_ae0c:
+; AE0Ch. Holly in her cell: line 15 of 25, Holly.
+text_holly_free_15:
 	defb speaker_holly
 	text "わたし、足でまといになるわ・" ; I'd only slow you down.
 	defb newline
@@ -2649,13 +2662,13 @@ text_ae0c:
 	defb wait_key
 	text "このままではおさまらないわ！" ; I won't let it end like this!
 	defb end_key
-; AE6Ah. Box text.
-text_ae6a:
+; AE6Ah. Holly in her cell: line 16 of 25, Snake.
+text_holly_free_16:
 	defb speaker_snake
 	text "こころづよいな。。。ムリはするなよ" ; That's reassuring... don't overdo it.
 	defb end_key
-; AE7Dh. Box text.
-text_ae7d:
+; AE7Dh. Holly in her cell: line 17 of 25, Holly.
+text_holly_free_17:
 	defb speaker_holly
 	text "トウチョウされるといけないからシュウハスウ" ; They might be listening, so I'll change
 	defb newline
@@ -2663,72 +2676,72 @@ text_ae7d:
 	defb newline
 	text "140。76ね・SNAKE" ; 140.76, Snake.
 	defb end_key
-; AEA9h. Box text.
-text_aea9:
+; AEA9h. Holly in her cell: line 18 of 25, Holly.
+text_holly_free_18:
 	defb speaker_holly
 	text "それから、カードをコピーしておいたわ・" ; Also, I copied a card.
 	defb newline
 	text "カード4、つかって。。。" ; Card 4. Use it...
 	defb end_key
-; AECBh. Box text.
-text_aecb:
+; AECBh. Holly in her cell: line 19 of 25, Holly.
+text_holly_free_19:
 	defb speaker_holly
 	text "じゃあね、SNAKE。。。またあとで" ; See you, Snake... later.
 	defb end_key
-; AEDFh. Box text.
-text_aedf:
+; AEDFh. Holly in her cell: line 20 of 25, Snake.
+text_holly_free_20:
 	defb type_fast
 	defb speaker_snake
 	text "ホーリー！" ; Holly!
 	defb end_key
-; AEE7h. Box text.
-text_aee7:
+; AEE7h. Holly in her cell: line 21 of 25, Holly.
+text_holly_free_21:
 	defb type_slow
 	defb speaker_holly
 	text "えっ？。。。" ; Huh?...
 	defb end_key
-; AEF0h. Box text.
-text_aef0:
+; AEF0h. Holly in her cell: line 22 of 25, Snake.
+text_holly_free_22:
 	defb speaker_snake
 	text "今のは、恋人同士のわかれのコトバだ" ; What I just said is how lovers say goodbye.
 	defb end_key
-; AF08h. Box text.
-text_af08:
+; AF08h. Holly in her cell: line 23 of 25, Holly.
+text_holly_free_23:
 	defb speaker_holly
 	text "。。。じゃあ、私たちは？" ; ...Then what about us?
 	defb newline
 	text "。。。なんて言うの？" ; ...What do we say?
 	defb end_key
-; AF23h. Box text.
-text_af23:
+; AF23h. Holly in her cell: line 24 of 25, Snake.
+text_holly_free_24:
 	defb type_slow
 	defb speaker_snake
 	text "いきていればいつでもあえる。。。" ; If we're alive, we can meet anytime...
 	defb end_key
-; AF36h. Box text.
-text_af36:
+; AF36h. Holly in her cell: line 25 of 25, Holly.
+text_holly_free_25:
 	defb type_slow
 	defb speaker_holly
 	text "。。。。わかったわ" ; ...I understand.
 	defb end_key
-; AF42h. Box text.
-text_af42:
+; AF42h. The call at the start of the game (call_opening): line 1 of 12, Snake.
+text_opening_01:
 	defb type_slow
 	defb speaker_snake
 	text "こちらSNAKE。。。" ; This is Snake...
 	defb newline
 	text "潜入ポイントにトウチャク" ; I've reached the infiltration point.
 	defb end_key
-; AF5Fh. Box text.
-text_af5f:
+; AF5Fh. The call at the start of the game (call_opening): line 2 of 12, Campbell.
+text_opening_02:
 	defb type_slow
 	defb speaker_campbell
 	text "SNAKE。。。あいかわらず、" ; Snake... as always,
 	defb newline
 	text "時間通りだな" ; right on time.
 	defb end_key
-; AF7Bh. Box text.
-text_af7b:
+; AF7Bh. The call at the start of the game (call_opening): line 3 of 12, Campbell.
+text_opening_03:
 	defb type_slow
 	defb speaker_campbell
 	text "よし。。。OPERATION" ; Good... Operation
@@ -2749,14 +2762,14 @@ text_af7b:
 	defb newline
 	text "入れてみろ" ; sensor.
 	defb end_key
-; B00Fh. Box text.
-text_b00f:
+; B00Fh. The call at the start of the game (call_opening): line 4 of 12, Snake.
+text_opening_04:
 	defb type_slow
 	defb speaker_snake
 	text "ラジャー。。。スイッチをいれる" ; Roger... switching it on.
 	defb end_delay
-; B021h. Box text.
-text_b021:
+; B021h. The call at the start of the game (call_opening): line 5 of 12, Campbell.
+text_opening_05:
 	defb type_slow
 	defb speaker_campbell
 	text "このレーダー上のしろいコウテンが" ; The white dots on this radar
@@ -2765,8 +2778,8 @@ text_b021:
 	defb newline
 	text "きみのイチだ・" ; is your position.
 	defb end_key
-; B04Eh. Box text.
-text_b04e:
+; B04Eh. The call at the start of the game (call_opening): line 6 of 12, Campbell.
+text_opening_06:
 	defb type_slow
 	defb speaker_campbell
 	text "このレーダーは動体はんのうのほか" ; Besides motion response, this radar
@@ -2777,14 +2790,14 @@ text_b04e:
 	defb newline
 	text "コクしてくれるはずだ" ; of unknown dangers.
 	defb end_key
-; B091h. Box text.
-text_b091:
+; B091h. The call at the start of the game (call_opening): line 7 of 12, Snake.
+text_opening_07:
 	defb type_fast
 	defb speaker_snake
 	text "レーダーの有こうレンジは？" ; The radar's effective range?
 	defb end_key
-; B0A2h. Box text.
-text_b0a2:
+; B0A2h. The call at the start of the game (call_opening): line 8 of 12, Campbell.
+text_opening_08:
 	defb type_slow
 	defb speaker_campbell
 	text "今、きみが見ているそのまま。。。" ; Just what you're looking at now...
@@ -2803,16 +2816,16 @@ text_b0a2:
 	defb newline
 	text "だ" ; That's why.
 	defb end_key
-; B11Fh. Box text.
-text_b11f:
+; B11Fh. The call at the start of the game (call_opening): line 9 of 12, Snake.
+text_opening_09:
 	defb type_slow
 	defb speaker_snake
 	text "わかった・" ; Understood.
 	defb newline
 	text "。。。マルフ博士のイチは？" ; ...Dr. Marv's position?
 	defb end_key
-; B137h. Box text.
-text_b137:
+; B137h. The call at the start of the game (call_opening): line 10 of 12, Campbell.
+text_opening_10:
 	defb type_slow
 	defb speaker_campbell
 	text "うむ。。。マルフ博士のおくばに発" ; Hmm... a transmitter is implanted
@@ -2825,16 +2838,16 @@ text_b137:
 	defb newline
 	text "あかいコウテンだ" ; A red dot.
 	defb end_key
-; B182h. Box text.
-text_b182:
+; B182h. The call at the start of the game (call_opening): line 11 of 12, Snake.
+text_opening_11:
 	defb type_fast
 	defb speaker_snake
 	text "つまりあかいコウテンをさがせばい" ; So I just have to look for
 	defb newline
 	text "いんだな。。。" ; the red dot...
 	defb end_key
-; B19Dh. Box text.
-text_b19d:
+; B19Dh. The call at the start of the game (call_opening): line 12 of 12, Campbell.
+text_opening_12:
 	defb type_slow
 	defb speaker_campbell
 	text "SNAKE。。。" ; Snake...
@@ -2847,495 +2860,497 @@ text_b19d:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; B1D9h. Tile string.
-str_b1d9:
+; B1D9h. "Obtained", under the name of the thing.
+pickup_obtained:
 	text "を、ニュウシュした・" ; Obtained.
 	defb 0ffh                       ; end
-; B1E4h. Tile string.
-str_b1e4:
+; B1E4h. "But there's no way to use it, so I'll throw it away!"
+pickup_no_use:
 	text "しかし、つかいみちが" ; But there's no way to use it,
 	defb 0feh                       ; next row
 	text "ないのですてよう！" ; so I'll throw it away!
 	defb 0ffh                       ; end
-; B1F9h. Tile string.
-str_b1f9:
+; B1F9h. The name of a thing.
+pickup_name_fish_bones:
 	text "サカナのホネ" ; Fish bones.
 	defb 0ffh                       ; end
-; B200h. Tile string.
-str_b200:
+; B200h. The name of a thing.
+pickup_name_droppings:
 	text "ハトのフン" ; Pigeon droppings.
 	defb 0ffh                       ; end
-; B206h. Tile string.
-str_b206:
+; B206h. The name of a thing.
+pickup_name_snakeskin:
 	text "ヘビのヌケガラ" ; A shed snakeskin.
 	defb 0ffh                       ; end
-; B20Eh. Tile string.
-str_b20e:
+; B20Eh. The name of a thing.
+pickup_name_mannequin_arm:
 	text "マネキンのみぎうで" ; A mannequin's right arm.
 	defb 0ffh                       ; end
-; B218h. Tile string.
-str_b218:
+; B218h. The name of a thing.
+pickup_name_dead_rat:
 	text "ネズミのしがい" ; A rat's carcass.
 	defb 0ffh                       ; end
-; B220h. Tile string.
-str_b220:
+; B220h. The name of a thing.
+pickup_name_bug_list:
 	text "バグチェックリスト" ; Bug checklist.
 	defb 0ffh                       ; end
-; B22Ah. Tile string.
-str_b22a:
+; B22Ah. The name of a thing.
+pickup_name_cigarette_butt:
 	text "タバコのすいがら" ; A cigarette butt.
 	defb 0ffh                       ; end
-; B233h. Tile string.
-str_b233:
+; B233h. The name of a thing.
+pickup_name_banana_peel:
 	text "バナナのかわ" ; A banana peel.
 	defb 0ffh                       ; end
-; B23Ah. Tile string.
-str_b23a:
+; B23Ah. The name of a thing.
+pickup_name_konami_paradigm:
 	text "コナミ パラダイム" ; Konami Paradigm.
 	defb 0ffh                       ; end
-; B244h. Tile string.
-str_b244:
+; B244h. The name of a thing.
+pickup_name_empty_bottle:
 	text "ドリンクのアキビン" ; An empty drink bottle.
 	defb 0ffh                       ; end
-; B24Eh. 59 words, each a text or script in this pair.
-table_b24e:
-	defw str_b2c4
-	defw str_b2ca
-	defw str_b2d2
-	defw str_b2d2
-	defw str_b2d8
-	defw str_b2e1
-	defw str_b2ea
-	defw str_b2f6
-	defw str_b2fa
-	defw str_b306
-	defw str_b30e
-	defw str_b312
-	defw str_b317
-	defw str_b31c
-	defw str_b323
-	defw str_b327
-	defw str_b32f
-	defw str_b336
-	defw str_b33c
-	defw str_b345
-	defw str_b345
-	defw str_b34c
-	defw str_b354
-	defw str_b35c
-	defw str_b362
-	defw str_b366
-	defw str_b36c
-	defw str_b374
-	defw str_b374
-	defw str_b37a
-	defw str_b37f
-	defw str_b387
-	defw str_b38f
-	defw str_b398
-	defw str_b39e
-	defw str_b3a4
-	defw str_b3aa
-	defw str_b3b0
-	defw str_b3b6
-	defw str_b3bc
-	defw str_b3c2
-	defw str_b3c8
-	defw str_b3ce
-	defw str_b3ce
-	defw str_b3d3
-	defw str_b3da
-	defw str_b3e3
-	defw str_b3ec
-	defw str_b3f5
-	defw str_b1f9
-	defw str_b200
-	defw str_b206
-	defw str_b20e
-	defw str_b218
-	defw str_b220
-	defw str_b22a
-	defw str_b233
-	defw str_b23a
-	defw str_b244
-; B2C4h. Tile string.
-str_b2c4:
+; B24Eh. 59 words, one name for each thing one can pick up. The last ten are the useless
+; ones.
+pickup_names:
+	defw pickup_name_handgun        ; 00h
+	defw pickup_name_smg            ; 01h
+	defw pickup_name_grenade        ; 02h
+	defw pickup_name_grenade        ; 03h
+	defw pickup_name_stinger        ; 04h
+	defw pickup_name_remote         ; 05h
+	defw pickup_name_plastic        ; 06h
+	defw pickup_name_mine           ; 07h
+	defw pickup_name_camo           ; 08h
+	defw pickup_name_gas            ; 09h
+	defw pickup_name_mouse          ; 0Ah
+	defw pickup_name_lighter        ; 0Bh
+	defw pickup_name_wire           ; 0Ch
+	defw pickup_name_silencer       ; 0Dh
+	defw pickup_name_cigarettes     ; 0Eh
+	defw pickup_name_binoculars     ; 0Fh
+	defw pickup_name_night          ; 10h
+	defw pickup_name_mask           ; 11h
+	defw pickup_name_armor          ; 12h
+	defw pickup_name_oxygen         ; 13h
+	defw pickup_name_oxygen         ; 14h
+	defw pickup_name_detector       ; 15h
+	defw pickup_name_glider         ; 16h
+	defw pickup_name_box            ; 17h
+	defw pickup_name_bucket         ; 18h
+	defw pickup_name_medicine       ; 19h
+	defw pickup_name_tape           ; 1Ah
+	defw pickup_name_egg            ; 1Bh
+	defw pickup_name_egg            ; 1Ch
+	defw pickup_name_brooch         ; 1Dh
+	defw pickup_name_red            ; 1Eh
+	defw pickup_name_blue           ; 1Fh
+	defw pickup_name_green          ; 20h
+	defw pickup_name_card1          ; 21h
+	defw pickup_name_card2          ; 22h
+	defw pickup_name_card3          ; 23h
+	defw pickup_name_card4          ; 24h
+	defw pickup_name_card5          ; 25h
+	defw pickup_name_card6          ; 26h
+	defw pickup_name_card7          ; 27h
+	defw pickup_name_card8          ; 28h
+	defw pickup_name_card9          ; 29h
+	defw pickup_name_spray          ; 2Ah
+	defw pickup_name_spray          ; 2Bh
+	defw pickup_name_cartridge      ; 2Ch
+	defw pickup_name_ration1        ; 2Dh
+	defw pickup_name_ration2        ; 2Eh
+	defw pickup_name_ration3        ; 2Fh
+	defw pickup_name_ammo           ; 30h
+	defw pickup_name_fish_bones     ; 31h
+	defw pickup_name_droppings      ; 32h
+	defw pickup_name_snakeskin      ; 33h
+	defw pickup_name_mannequin_arm  ; 34h
+	defw pickup_name_dead_rat       ; 35h
+	defw pickup_name_bug_list       ; 36h
+	defw pickup_name_cigarette_butt ; 37h
+	defw pickup_name_banana_peel    ; 38h
+	defw pickup_name_konami_paradigm; 39h
+	defw pickup_name_empty_bottle   ; 3Ah
+; B2C4h. The name of a thing.
+pickup_name_handgun:
 	text "ハンドガン" ; Handgun.
 	defb 0ffh                       ; end
-; B2CAh. Tile string.
-str_b2ca:
+; B2CAh. The name of a thing.
+pickup_name_smg:
 	text "サブマシンガン" ; Submachine gun.
 	defb 0ffh                       ; end
-; B2D2h. Tile string.
-str_b2d2:
+; B2D2h. The name of a thing.
+pickup_name_grenade:
 	text "グレネード" ; Grenade.
 	defb 0ffh                       ; end
-; B2D8h. Tile string.
-str_b2d8:
+; B2D8h. The name of a thing.
+pickup_name_stinger:
 	text "タイクウミサイル" ; Anti-air missile.
 	defb 0ffh                       ; end
-; B2E1h. Tile string.
-str_b2e1:
+; B2E1h. The name of a thing.
+pickup_name_remote:
 	text "リモコンミサイル" ; Remote-control missile.
 	defb 0ffh                       ; end
-; B2EAh. Tile string.
-str_b2ea:
+; B2EAh. The name of a thing.
+pickup_name_plastic:
 	text "プラスチック。バクダン" ; Plastic explosive.
 	defb 0ffh                       ; end
-; B2F6h. Tile string.
-str_b2f6:
+; B2F6h. The name of a thing.
+pickup_name_mine:
 	text "ジライ" ; Mine.
 	defb 0ffh                       ; end
-; B2FAh. Tile string.
-str_b2fa:
+; B2FAh. The name of a thing.
+pickup_name_camo:
 	text "カモフラージュ。マット" ; Camouflage mat.
 	defb 0ffh                       ; end
-; B306h. Tile string.
-str_b306:
+; B306h. The name of a thing.
+pickup_name_gas:
 	text "ムリョクカガス" ; Incapacitating gas.
 	defb 0ffh                       ; end
-; B30Eh. Tile string.
-str_b30e:
+; B30Eh. The name of a thing.
+pickup_name_mouse:
 	text "マウス" ; Mouse.
 	defb 0ffh                       ; end
-; B312h. Tile string.
-str_b312:
+; B312h. The name of a thing.
+pickup_name_lighter:
 	text "ライター" ; Lighter.
 	defb 0ffh                       ; end
-; B317h. Tile string.
-str_b317:
+; B317h. The name of a thing.
+pickup_name_wire:
 	text "ワイヤー" ; Wire.
 	defb 0ffh                       ; end
-; B31Ch. Tile string.
-str_b31c:
+; B31Ch. The name of a thing.
+pickup_name_silencer:
 	text "サイレンサー" ; Silencer.
 	defb 0ffh                       ; end
-; B323h. Tile string.
-str_b323:
+; B323h. The name of a thing.
+pickup_name_cigarettes:
 	text "タバコ" ; Cigarettes.
 	defb 0ffh                       ; end
-; B327h. Tile string.
-str_b327:
+; B327h. The name of a thing.
+pickup_name_binoculars:
 	text "ソウガンキョウ" ; Binoculars.
 	defb 0ffh                       ; end
-; B32Fh. Tile string.
-str_b32f:
+; B32Fh. The name of a thing.
+pickup_name_night:
 	text "ナイトビュア" ; Night vision.
 	defb 0ffh                       ; end
-; B336h. Tile string.
-str_b336:
+; B336h. The name of a thing.
+pickup_name_mask:
 	text "ガスマスク" ; Gas mask.
 	defb 0ffh                       ; end
-; B33Ch. Tile string.
-str_b33c:
+; B33Ch. The name of a thing.
+pickup_name_armor:
 	text "ボデイ。アーマー" ; Body armor.
 	defb 0ffh                       ; end
-; B345h. Tile string.
-str_b345:
+; B345h. The name of a thing.
+pickup_name_oxygen:
 	text "サンソボンベ" ; Oxygen tank.
 	defb 0ffh                       ; end
-; B34Ch. Tile string.
-str_b34c:
+; B34Ch. The name of a thing.
+pickup_name_detector:
 	text "ジライタンチキ" ; Mine detector.
 	defb 0ffh                       ; end
-; B354h. Tile string.
-str_b354:
+; B354h. The name of a thing.
+pickup_name_glider:
 	text "ハングライダー" ; Hang glider.
 	defb 0ffh                       ; end
-; B35Ch. Tile string.
-str_b35c:
+; B35Ch. The name of a thing.
+pickup_name_box:
 	text "ダンボール" ; Cardboard box.
 	defb 0ffh                       ; end
-; B362h. Tile string.
-str_b362:
+; B362h. The name of a thing.
+pickup_name_bucket:
 	text "バケツ" ; Bucket.
 	defb 0ffh                       ; end
-; B366h. Tile string.
-str_b366:
+; B366h. The name of a thing.
+pickup_name_medicine:
 	text "カゼグスリ" ; Cold medicine.
 	defb 0ffh                       ; end
-; B36Ch. Tile string.
-str_b36c:
+; B36Ch. The name of a thing.
+pickup_name_tape:
 	text "カセットテープ" ; Cassette tape.
 	defb 0ffh                       ; end
-; B374h. Tile string.
-str_b374:
+; B374h. The name of a thing.
+pickup_name_egg:
 	text "タマゴ ？" ; Egg?
 	defb 0ffh                       ; end
-; B37Ah. Tile string.
-str_b37a:
+; B37Ah. The name of a thing.
+pickup_name_brooch:
 	text "ブローチ" ; Brooch.
 	defb 0ffh                       ; end
-; B37Fh. Tile string.
-str_b37f:
+; B37Fh. The name of a thing.
+pickup_name_red:
 	text "レッド カード" ; Red card.
 	defb 0ffh                       ; end
-; B387h. Tile string.
-str_b387:
+; B387h. The name of a thing.
+pickup_name_blue:
 	text "ブルー カード" ; Blue card.
 	defb 0ffh                       ; end
-; B38Fh. Tile string.
-str_b38f:
+; B38Fh. The name of a thing.
+pickup_name_green:
 	text "グレーン カード" ; Green card.
 	defb 0ffh                       ; end
-; B398h. Tile string.
-str_b398:
+; B398h. The name of a thing.
+pickup_name_card1:
 	text "カード 1" ; Card 1.
 	defb 0ffh                       ; end
-; B39Eh. Tile string.
-str_b39e:
+; B39Eh. The name of a thing.
+pickup_name_card2:
 	text "カード 2" ; Card 2.
 	defb 0ffh                       ; end
-; B3A4h. Tile string.
-str_b3a4:
+; B3A4h. The name of a thing.
+pickup_name_card3:
 	text "カード 3" ; Card 3.
 	defb 0ffh                       ; end
-; B3AAh. Tile string.
-str_b3aa:
+; B3AAh. The name of a thing.
+pickup_name_card4:
 	text "カード 4" ; Card 4.
 	defb 0ffh                       ; end
-; B3B0h. Tile string.
-str_b3b0:
+; B3B0h. The name of a thing.
+pickup_name_card5:
 	text "カード 5" ; Card 5.
 	defb 0ffh                       ; end
-; B3B6h. Tile string.
-str_b3b6:
+; B3B6h. The name of a thing.
+pickup_name_card6:
 	text "カード 6" ; Card 6.
 	defb 0ffh                       ; end
-; B3BCh. Tile string.
-str_b3bc:
+; B3BCh. The name of a thing.
+pickup_name_card7:
 	text "カード 7" ; Card 7.
 	defb 0ffh                       ; end
-; B3C2h. Tile string.
-str_b3c2:
+; B3C2h. The name of a thing.
+pickup_name_card8:
 	text "カード 8" ; Card 8.
 	defb 0ffh                       ; end
-; B3C8h. Tile string.
-str_b3c8:
+; B3C8h. The name of a thing.
+pickup_name_card9:
 	text "カード 9" ; Card 9.
 	defb 0ffh                       ; end
-; B3CEh. Tile string.
-str_b3ce:
+; B3CEh. The name of a thing.
+pickup_name_spray:
 	text "スプレー" ; Spray.
 	defb 0ffh                       ; end
-; B3D3h. Tile string.
-str_b3d3:
+; B3D3h. The name of a thing.
+pickup_name_cartridge:
 	text "カートリッジ" ; Cartridge.
 	defb 0ffh                       ; end
-; B3DAh. Tile string.
-str_b3da:
+; B3DAh. The name of a thing.
+pickup_name_ration1:
 	text "B1 レーション" ; B1 ration.
 	defb 0ffh                       ; end
-; B3E3h. Tile string.
-str_b3e3:
+; B3E3h. The name of a thing.
+pickup_name_ration2:
 	text "B2 レーション" ; B2 ration.
 	defb 0ffh                       ; end
-; B3ECh. Tile string.
-str_b3ec:
+; B3ECh. The name of a thing.
+pickup_name_ration3:
 	text "B3 レーション" ; B3 ration.
 	defb 0ffh                       ; end
-; B3F5h. Tile string.
-str_b3f5:
+; B3F5h. The name of a thing.
+pickup_name_ammo:
 	text "ダンヤク" ; Ammunition.
 	defb 0ffh                       ; end
-; B3FAh. 21 words, each a text or script in this pair.
-table_b3fa:
-	defw word_b424
-	defw word_b42a
-	defw word_b430
-	defw word_b435
-	defw word_b43a
-	defw word_b43f
-	defw word_b444
-	defw word_b44a
-	defw word_b44e
-	defw word_b452
-	defw word_b456
-	defw word_b45b
-	defw word_b461
-	defw word_b465
-	defw word_b46b
-	defw word_b46f
-	defw word_b473
-	defw word_b479
-	defw word_b47f
-	defw word_b483
-	defw 0b429h
-; B424h. Dictionary string (macro code).
-word_b424:
+; B3FAh. 21 words: the names of the speakers. blit_speaker draws one by A.
+speaker_names:
+	defw speaker_name_snake         ; 00h
+	defw speaker_name_campbell      ; 01h
+	defw speaker_name_holly         ; 02h
+	defw speaker_name_miller        ; 03h
+	defw speaker_name_norden        ; 04h
+	defw speaker_name_kessler       ; 05h
+	defw speaker_name_natasha       ; 06h
+	defw speaker_name_marv          ; 07h
+	defw speaker_name_petro         ; 08h
+	defw speaker_name_grey_fox      ; 09h
+	defw speaker_name_big_boss      ; 0Ah
+	defw speaker_name_black_color   ; 0Bh
+	defw speaker_name_cop           ; 0Ch
+	defw speaker_name_running_man   ; 0Dh
+	defw speaker_name_red_blaster   ; 0Eh
+	defw speaker_name_ultrabox      ; 0Fh
+	defw speaker_name_predator      ; 10h
+	defw speaker_name_pilot         ; 11h
+	defw speaker_name_child         ; 12h
+	defw speaker_name_soldier       ; 13h
+	defw speaker_name_none                     ; 14h
+; B424h. The name of a speaker.
+speaker_name_snake:
 	text "SNAKE"
-word_b429:
+; The end of the name before it, for speaker_nameless.
+speaker_name_none:
 	defb 0ffh                       ; end
-; B42Ah. Dictionary string (macro code).
-word_b42a:
+; B42Ah. The name of a speaker.
+speaker_name_campbell:
 	text "キャンベル" ; Campbell.
 	defb 0ffh                       ; end
-; B430h. Dictionary string (macro code).
-word_b430:
+; B430h. The name of a speaker.
+speaker_name_holly:
 	text "ホーリー" ; Holly.
 	defb 0ffh                       ; end
-; B435h. Dictionary string (macro code).
-word_b435:
+; B435h. The name of a speaker.
+speaker_name_miller:
 	text "マスター" ; Master.
 	defb 0ffh                       ; end
-; B43Ah. Dictionary string (macro code).
-word_b43a:
+; B43Ah. The name of a speaker.
+speaker_name_norden:
 	text "ノルデン" ; Norden.
 	defb 0ffh                       ; end
-; B43Fh. Dictionary string (macro code).
-word_b43f:
+; B43Fh. The name of a speaker.
+speaker_name_kessler:
 	text "ケスラー" ; Kessler.
 	defb 0ffh                       ; end
-; B444h. Dictionary string (macro code).
-word_b444:
+; B444h. The name of a speaker.
+speaker_name_natasha:
 	text "ナターシャ" ; Natasha.
 	defb 0ffh                       ; end
-; B44Ah. Dictionary string (macro code).
-word_b44a:
+; B44Ah. The name of a speaker.
+speaker_name_marv:
 	text "マルフ" ; Marv.
 	defb 0ffh                       ; end
-; B44Eh. Dictionary string (macro code).
-word_b44e:
+; B44Eh. The name of a speaker.
+speaker_name_petro:
 	text "ペトロ" ; Petro.
 	defb 0ffh                       ; end
-; B452h. Dictionary string (macro code).
-word_b452:
+; B452h. The name of a speaker.
+speaker_name_grey_fox:
 	text "FOX"
 	defb 0ffh                       ; end
-; B456h. Dictionary string (macro code).
-word_b456:
+; B456h. The name of a speaker.
+speaker_name_big_boss:
 	text "BOSS"
 	defb 0ffh                       ; end
-; B45Bh. Dictionary string (macro code).
-word_b45b:
+; B45Bh. The name of a speaker.
+speaker_name_black_color:
 	text "BLACK"
 	defb 0ffh                       ; end
-; B461h. Dictionary string (macro code).
-word_b461:
+; B461h. The name of a speaker.
+speaker_name_cop:
 	text "COP"
 	defb 0ffh                       ; end
-; B465h. Dictionary string (macro code).
-word_b465:
+; B465h. The name of a speaker.
+speaker_name_running_man:
 	text "ランニング" ; Running.
 	defb 0ffh                       ; end
-; B46Bh. Dictionary string (macro code).
-word_b46b:
+; B46Bh. The name of a speaker.
+speaker_name_red_blaster:
 	text "RED"
 	defb 0ffh                       ; end
-; B46Fh. Dictionary string (macro code).
-word_b46f:
+; B46Fh. The name of a speaker.
+speaker_name_ultrabox:
 	text "BOX"
 	defb 0ffh                       ; end
-; B473h. Dictionary string (macro code).
-word_b473:
+; B473h. The name of a speaker.
+speaker_name_predator:
 	text "プレデター" ; Predator.
 	defb 0ffh                       ; end
-; B479h. Dictionary string (macro code).
-word_b479:
+; B479h. The name of a speaker.
+speaker_name_pilot:
 	text "パイロット" ; Pilot.
 	defb 0ffh                       ; end
-; B47Fh. Dictionary string (macro code).
-word_b47f:
+; B47Fh. The name of a speaker.
+speaker_name_child:
 	text "こども" ; Child.
 	defb 0ffh                       ; end
-; B483h. Dictionary string (macro code).
-word_b483:
+; B483h. The name of a speaker.
+speaker_name_soldier:
 	text "へいし" ; Soldier.
 	defb 0ffh                       ; end
 ; B487h. The 13h texts of the last talk, by epilogue_text_id.
 epilogue_texts:
-	defw text_9d2c
-	defw text_9d57
-	defw text_9d6c
-	defw text_9da5
-	defw text_9db5
-	defw text_9df8
-	defw text_9e04
-	defw text_9e19
-	defw text_9e54
-	defw text_9e6c
-	defw text_9ea6
-	defw text_9ebc
-	defw text_9ece
-	defw text_9ee4
-	defw text_9f00
-	defw text_9f21
-	defw text_9f46
-	defw text_9f68
-	defw text_9f7d
-; B4ADh. Tile list.
-lmmm_b4ad:
+	defw text_epilogue_00
+	defw text_epilogue_01
+	defw text_epilogue_02
+	defw text_epilogue_03
+	defw text_epilogue_04
+	defw text_epilogue_05
+	defw text_epilogue_06
+	defw text_epilogue_07
+	defw text_epilogue_08
+	defw text_epilogue_09
+	defw text_epilogue_0a
+	defw text_epilogue_0b
+	defw text_epilogue_0c
+	defw text_epilogue_0d
+	defw text_epilogue_0e
+	defw text_epilogue_0f
+	defw text_epilogue_10
+	defw text_epilogue_11
+	defw text_epilogue_12
+; B4ADh. The title of the weapon menu, and OPTION.
+weapon_menu_title:
 	defb 030h,008h
 	text "WEAPON SELECT"
 	defb 0feh                       ; row at the next X, Y
 	defb 088h,060h
 	text "OPTION"
 	defb 0ffh                       ; end
-; B4C6h. Tile list.
-lmmm_b4c6:
+; B4C6h. The title of the equipment menu.
+equip_menu_title:
 	defb 020h,008h
 	text "EQUIPMENT SELECT"
 	defb 0ffh                       ; end
 ; B4D9h. 14 words, one caption per equipped_weapon. Names are in weapon.inc.
-table_b4d9:
-	defw str_b4f5                   ; weapon_none
-	defw str_b546                   ; weapon_handgun
-	defw str_b59a                   ; weapon_smg
-	defw str_b5ed                   ; weapon_grenade
-	defw str_b4f5                   ; weapon_empty4
-	defw str_b63b                   ; weapon_stinger
-	defw str_b690                   ; weapon_remote
-	defw str_b6e7                   ; weapon_plastic
-	defw str_b70e                   ; weapon_mine
-	defw str_b808                   ; weapon_camo
-	defw str_b761                   ; weapon_gas
-	defw str_b7b3                   ; weapon_mouse
-	defw str_b866                   ; weapon_lighter
-	defw str_b4f5                   ; weapon_empty13
-; B4F5h. Tile string.
-str_b4f5:
+weapon_captions:
+	defw caption_none                   ; weapon_none
+	defw caption_handgun                   ; weapon_handgun
+	defw caption_smg                   ; weapon_smg
+	defw caption_grenade                   ; weapon_grenade
+	defw caption_none                   ; weapon_empty4
+	defw caption_stinger                   ; weapon_stinger
+	defw caption_remote                   ; weapon_remote
+	defw caption_plastic                   ; weapon_plastic
+	defw caption_mine                   ; weapon_mine
+	defw caption_camo                   ; weapon_camo
+	defw caption_gas                   ; weapon_gas
+	defw caption_mouse                   ; weapon_mouse
+	defw caption_lighter                   ; weapon_lighter
+	defw caption_none                   ; weapon_empty13
+; B4F5h. A caption.
+caption_none:
 	text "なにもない ！！" ; Nothing here!!
 	defb 0ffh                       ; end
 ; B4FEh. 36 words, one caption per equipped_item. Names are in equip.inc.
-table_b4fe:
-	defw str_b4f5                   ; equip_none
-	defw str_b89a                   ; equip_cigarettes
-	defw str_ba39                   ; equip_binoculars
-	defw str_bb19                   ; equip_night
-	defw str_b943                   ; equip_mask
-	defw str_b8f2                   ; equip_armor
-	defw str_b4f5                   ; equip_empty6
-	defw str_b9e7                   ; equip_oxygen
-	defw str_b99f                   ; equip_detector
-	defw str_baf4                   ; equip_glider
-	defw str_ba77                   ; equip_box
-	defw str_babf                   ; equip_bucket
-	defw str_bbf4                   ; equip_medicine
-	defw str_bb84                   ; equip_tape
-	defw str_bb5a                   ; equip_snake_egg
-	defw str_bb5a                   ; equip_owl_egg
-	defw str_bc4e                   ; equip_brooch
-	defw str_bd04                   ; equip_red
-	defw str_bd25                   ; equip_blue
-	defw str_bd46                   ; equip_green
-	defw str_bce7                   ; equip_card1
-	defw str_bce7                   ; equip_card2
-	defw str_bce7                   ; equip_card3
-	defw str_bce7                   ; equip_card4
-	defw str_bce7                   ; equip_card5
-	defw str_bce7                   ; equip_card6
-	defw str_bce7                   ; equip_card7
-	defw str_bce7                   ; equip_card8
-	defw str_bce7                   ; equip_card9
-	defw str_bc94                   ; equip_spray
-	defw str_b4f5                   ; equip_empty30
-	defw str_bbbc                   ; equip_cartridge
-	defw str_bd68                   ; equip_ration1
-	defw str_bdbb                   ; equip_ration2
-	defw str_be0d                   ; equip_ration3
-	defw str_b4f5                   ; equip_empty35
-; B546h. Tile string.
-str_b546:
+equip_captions:
+	defw caption_none                   ; equip_none
+	defw caption_cigarettes                   ; equip_cigarettes
+	defw caption_binoculars                   ; equip_binoculars
+	defw caption_night                   ; equip_night
+	defw caption_mask                   ; equip_mask
+	defw caption_armor                   ; equip_armor
+	defw caption_none                   ; equip_empty6
+	defw caption_oxygen                   ; equip_oxygen
+	defw caption_detector                   ; equip_detector
+	defw caption_glider                   ; equip_glider
+	defw caption_box                   ; equip_box
+	defw caption_bucket                   ; equip_bucket
+	defw caption_medicine                   ; equip_medicine
+	defw caption_tape                   ; equip_tape
+	defw caption_egg                   ; equip_snake_egg
+	defw caption_egg                   ; equip_owl_egg
+	defw caption_brooch                   ; equip_brooch
+	defw caption_red                   ; equip_red
+	defw caption_blue                   ; equip_blue
+	defw caption_green                   ; equip_green
+	defw caption_card                   ; equip_card1
+	defw caption_card                   ; equip_card2
+	defw caption_card                   ; equip_card3
+	defw caption_card                   ; equip_card4
+	defw caption_card                   ; equip_card5
+	defw caption_card                   ; equip_card6
+	defw caption_card                   ; equip_card7
+	defw caption_card                   ; equip_card8
+	defw caption_card                   ; equip_card9
+	defw caption_spray                   ; equip_spray
+	defw caption_none                   ; equip_empty30
+	defw caption_cartridge                   ; equip_cartridge
+	defw caption_ration1                   ; equip_ration1
+	defw caption_ration2                   ; equip_ration2
+	defw caption_ration3                   ; equip_ration3
+	defw caption_none                   ; equip_empty35
+; B546h. A caption.
+caption_handgun:
 	text "ハンドガン  （ベレッタM92F）" ; Handgun (Beretta M92F).
 	defb 0feh                       ; next row
 	text "アメリカ軍用セイシキピストルとしてサイヨウ" ; Adopted as the official pistol of the US military.
@@ -3344,8 +3359,8 @@ str_b546:
 	defb 0feh                       ; next row
 	text "レンサーソウチャクカ・タマホキュウカ・" ; and it can be reloaded.
 	defb 0ffh                       ; end
-; B59Ah. Tile string.
-str_b59a:
+; B59Ah. A caption.
+caption_smg:
 	text "サブマシンガン （イングラムM11）" ; Submachine gun (Ingram M11).
 	defb 0feh                       ; next row
 	text "アメリカのコガタケイリョウSMG・ショット" ; A small, light American SMG. Hold the shot
@@ -3354,8 +3369,8 @@ str_b59a:
 	defb 0feh                       ; next row
 	text "レンサーソウチャクカ・タマホキュウカ・" ; can be fitted, and it can be reloaded.
 	defb 0ffh                       ; end
-; B5EDh. Tile string.
-str_b5ed:
+; B5EDh. A caption.
+caption_grenade:
 	text "グレネード  （M68）" ; Grenade (M68).
 	defb 0feh                       ; next row
 	text "アメリカセイ、チャクハツシンカンシキハヘン" ; American-made impact-fuse fragmentation
@@ -3364,8 +3379,8 @@ str_b5ed:
 	defb 0feh                       ; next row
 	text "ハツする・ラッカチテンはターゲット上・" ; The landing point is on the target.
 	defb 0ffh                       ; end
-; B63Bh. Tile string.
-str_b63b:
+; B63Bh. A caption.
+caption_stinger:
 	text "タイクウミサイル （スティンガー）" ; Anti-air missile (Stinger).
 	defb 0feh                       ; next row
 	text "ケイタイシキ、タイクウミサイル・レーダー内" ; A portable anti-air missile. Move the reticle
@@ -3374,8 +3389,8 @@ str_b63b:
 	defb 0feh                       ; next row
 	text "トキーでハッシャする・レーダー内カノウ・" ; with the shot key. Usable inside the radar.
 	defb 0ffh                       ; end
-; B690h. Tile string.
-str_b690:
+; B690h. A caption.
+caption_remote:
 	text "リモコンミサイル （M47ドラゴン）" ; Remote missile (M47 Dragon).
 	defb 0feh                       ; next row
 	text "シュ動モクシセン司令ホウシキによりハッシャ" ; A manually sighted command system. After launch,
@@ -3384,8 +3399,8 @@ str_b690:
 	defb 0feh                       ; next row
 	text "ソルソウサでホウコウをシュウセイできる・" ; by sight, with the cursor.
 	defb 0ffh                       ; end
-; B6E7h. Tile string.
-str_b6e7:
+; B6E7h. A caption.
+caption_plastic:
 	text "プラスチック。バクダン" ; Plastic explosive.
 	defb 0feh                       ; next row
 	text "ヘンケイカノウなケイ" ; A light, high-performance explosive
@@ -3394,8 +3409,8 @@ str_b6e7:
 	defb 0feh                       ; next row
 	text "クヤク・" ; shaped.
 	defb 0ffh                       ; end
-; B70Eh. Tile string.
-str_b70e:
+; B70Eh. A caption.
+caption_mine:
 	text "ジライ  （M 78）" ; Mine (M78).
 	defb 0feh                       ; next row
 	text "ショットキーでセット、ホフクで真上を通ると" ; Set it with the shot key. Crawl over it
@@ -3404,8 +3419,8 @@ str_b70e:
 	defb 0feh                       ; next row
 	text "つる・レーダー内にサイダイ16コセットカ・" ; on the radar. Up to 16 can be set inside the radar.
 	defb 0ffh                       ; end
-; B761h. Tile string.
-str_b761:
+; B761h. A caption.
+caption_gas:
 	text "ムリョク化ガス （ABC M25A2）" ; Incapacitating gas (ABC M25A2).
 	defb 0feh                       ; next row
 	text "ボウドウチンアツ用シュリュウダン・バクハツ" ; A riot-suppression grenade. When it bursts
@@ -3414,8 +3429,8 @@ str_b761:
 	defb 0feh                       ; next row
 	text "かざ上でのシヨウはキケン・" ; Using it upwind is dangerous.
 	defb 0ffh                       ; end
-; B7B3h. Tile string.
-str_b7b3:
+; B7B3h. A caption.
+caption_mouse:
 	text "マウス  （ジェリー2）" ; Mouse (Jerry 2).
 	defb 0feh                       ; next row
 	text "シカケやセンサーを発見するのにつかうダミー" ; A dummy robot for finding traps and sensors.
@@ -3424,8 +3439,8 @@ str_b7b3:
 	defb 0feh                       ; next row
 	text "・ショットキーでプレイヤーの前方へはしる・" ; The shot key sends it running ahead of the player.
 	defb 0ffh                       ; end
-; B808h. Tile string.
-str_b808:
+; B808h. A caption.
+caption_camo:
 	text "カモフラージュ。マット （ファントム07）" ; Camouflage mat (Phantom 07).
 	defb 0feh                       ; next row
 	text "あらゆるVRAMにタイオウできるカモフラー" ; A camouflage mat that works on any VRAM.
@@ -3434,16 +3449,16 @@ str_b808:
 	defb 0feh                       ; next row
 	text "通るとカイシュウ・下に潜れば見えなくなる・" ; to recover it. Hide under it and you vanish.
 	defb 0ffh                       ; end
-; B866h. Tile string.
-str_b866:
+; B866h. A caption.
+caption_lighter:
 	text "ライター  （JR TOKAI）・" ; Lighter (JR Tokai).
 	defb 0feh                       ; next row
 	text "どこにでもうっている100エンライター・" ; A 100-yen lighter sold everywhere.
 	defb 0feh                       ; next row
 	text "シヨウホウホウはフメイ・" ; How to use it is unknown.
 	defb 0ffh                       ; end
-; B89Ah. Tile string.
-str_b89a:
+; B89Ah. A caption.
+caption_cigarettes:
 	text "タバコ  （ラッキー。ストライカー）" ; Cigarettes (Lucky Striker).
 	defb 0feh                       ; next row
 	text "ゼンカイにひきつづき、SNAKEアイヨウの" ; As before, Snake's favorite
@@ -3452,8 +3467,8 @@ str_b89a:
 	defb 0feh                       ; next row
 	text "・しかし。。。真のシヨウホウホウはフメイ・" ; But... their true use is unknown.
 	defb 0ffh                       ; end
-; B8F2h. Tile string.
-str_b8f2:
+; B8F2h. A caption.
+caption_armor:
 	text "ボディ。アーマー  （S。P。S）" ; Body armor (S.P.S.).
 	defb 0feh                       ; next row
 	text "テキからのダメージがハンゲンするボウダンチ" ; A bulletproof vest that halves damage from the enemy.
@@ -3462,8 +3477,8 @@ str_b8f2:
 	defb 0feh                       ; next row
 	text "といわれ、ジュウダンにのみユウコウ・" ; and effective only against gunfire.
 	defb 0ffh                       ; end
-; B943h. Tile string.
-str_b943:
+; B943h. A caption.
+caption_mask:
 	text "ガスマスク（ライアット。フェイス。マスク）" ; Gas mask (riot face mask).
 	defb 0feh                       ; next row
 	text "これをソウビするとドクガス。エリアでO2ゲ" ; Equip it and in a poison-gas area the O2
@@ -3472,8 +3487,8 @@ str_b943:
 	defb 0feh                       ; next row
 	text "キュウ時間がのびる・ムリョク化ガスにもカ・" ; you last longer. It also works on incapacitating gas.
 	defb 0ffh                       ; end
-; B99Fh. Tile string.
-str_b99f:
+; B99Fh. A caption.
+caption_detector:
 	text "ジライタンチキ" ; Mine detector.
 	defb 0feh                       ; next row
 	text "これをソウビするとジライがレーダー上にしろ" ; Equip it and mines appear on the radar
@@ -3482,8 +3497,8 @@ str_b99f:
 	defb 0feh                       ; next row
 	text "けたジライもドウヨウにハンノウする・" ; respond the same way.
 	defb 0ffh                       ; end
-; B9E7h. Tile string.
-str_b9e7:
+; B9E7h. A caption.
+caption_oxygen:
 	text "サンソボンベ" ; Oxygen tank.
 	defb 0feh                       ; next row
 	text "これをソウビすると水中でのO2ゲージが2バ" ; Equip it and underwater the O2 gauge
@@ -3492,16 +3507,16 @@ str_b9e7:
 	defb 0feh                       ; next row
 	text "くなる・水上に上がればマンタンにもどる・" ; stay under longer. Surface and it refills.
 	defb 0ffh                       ; end
-; BA39h. Tile string.
-str_ba39:
+; BA39h. A caption.
+caption_binoculars:
 	text "ソウガンキョウ （ニコス F500）" ; Binoculars (Nikos F500).
 	defb 0feh                       ; next row
 	text "これをつかうとプレイヤーを中心に上下左右の" ; Use them to see the screens above, below,
 	defb 0feh                       ; next row
 	text "ガメンを見ることができる・" ; left and right of the player.
 	defb 0ffh                       ; end
-; BA77h. Tile string.
-str_ba77:
+; BA77h. A caption.
+caption_box:
 	text "ダンボール" ; Cardboard box.
 	defb 0feh                       ; next row
 	text "タッキュウビンのどこにでもあるようなダンボ" ; An ordinary cardboard box, the kind
@@ -3510,8 +3525,8 @@ str_ba77:
 	defb 0feh                       ; next row
 	text "ウがはられている・シヨウホウホウはフメイ・" ; is stuck on it. How to use it is unknown.
 	defb 0ffh                       ; end
-; BABFh. Tile string.
-str_babf:
+; BABFh. A caption.
+caption_bucket:
 	text "バケツ" ; Bucket.
 	defb 0feh                       ; next row
 	text "トイレそうじ用のカネセイのゴミバケツ・かな" ; A metal trash bucket for cleaning toilets.
@@ -3520,16 +3535,16 @@ str_babf:
 	defb 0feh                       ; next row
 	text "シヨウホウホウはフメイ・" ; How to use it is unknown.
 	defb 0ffh                       ; end
-; BAF4h. Tile string.
-str_baf4:
+; BAF4h. A caption.
+caption_glider:
 	text "ハングライダー" ; Hang glider.
 	defb 0feh                       ; next row
 	text "戦場でのリヨウカチはなし・シヨウホウホウは" ; No use on a battlefield. How to use it
 	defb 0feh                       ; next row
 	text "フメイ・" ; is unknown.
 	defb 0ffh                       ; end
-; BB19h. Tile string.
-str_bb19:
+; BB19h. A caption.
+caption_night:
 	text "ナイトビュア" ; Night vision.
 	defb 0feh                       ; next row
 	text "クラヤミでも真ヒルのように見えるアンシゴー" ; Goggles that let you see in the dark
@@ -3538,16 +3553,16 @@ str_bb19:
 	defb 0feh                       ; next row
 	text "も見えるようになる・" ; in any darkness.
 	defb 0ffh                       ; end
-; BB5Ah. Tile string.
-str_bb5a:
+; BB5Ah. A caption.
+caption_egg:
 	text "タマゴ" ; Egg.
 	defb 0feh                       ; next row
 	text "バイオラボにあったタマゴ・たべられそうには" ; An egg from the bio lab. It doesn't look
 	defb 0feh                       ; next row
 	text "ない・シヨウホウホウはフメイ・" ; edible. How to use it is unknown.
 	defb 0ffh                       ; end
-; BB84h. Tile string.
-str_bb84:
+; BB84h. A caption.
+caption_tape:
 	text "カセットテープ" ; Cassette tape.
 	defb 0feh                       ; next row
 	text "ナターシャのロッカーにあったカセットテープ" ; A cassette from Natasha's locker.
@@ -3556,8 +3571,8 @@ str_bb84:
 	defb 0feh                       ; next row
 	text "いる・" ; is recorded on it.
 	defb 0ffh                       ; end
-; BBBCh. Tile string.
-str_bbbc:
+; BBBCh. A caption.
+caption_cartridge:
 	text "カートリッジ" ; Cartridge.
 	defb 0feh                       ; next row
 	text "マルフののこしたゲームカートリッジ・この中" ; The game cartridge Marv left behind. The OILIX
@@ -3566,8 +3581,8 @@ str_bbbc:
 	defb 0feh                       ; next row
 	text "いる・" ; inside it.
 	defb 0ffh                       ; end
-; BBF4h. Tile string.
-str_bbf4:
+; BBF4h. A caption.
+caption_medicine:
 	text "カゼグスリ （PLカル ホワイト）" ; Cold medicine (PL Cal White).
 	defb 0feh                       ; next row
 	text "エン化リゾチームハイゴウのビエン用カゼグス" ; A rhinitis cold medicine compounded with lysozyme chloride.
@@ -3576,8 +3591,8 @@ str_bbf4:
 	defb 0feh                       ; next row
 	text "にきく・15サイ以上、1かい、1カプセル・" ; Ages 15 and up, one capsule at a time.
 	defb 0ffh                       ; end
-; BC4Eh. Tile string.
-str_bc4e:
+; BC4Eh. A caption.
+caption_brooch:
 	text "ブローチ" ; Brooch.
 	defb 0feh                       ; next row
 	text "ナターシャがくれたブローチ・ザンジバーラン" ; The brooch Natasha gave you. Zanzibar Land's
@@ -3586,8 +3601,8 @@ str_bc4e:
 	defb 0feh                       ; next row
 	text "ホウはフメイ・ナターシャのにおいがする・" ; is unknown. It smells of Natasha.
 	defb 0ffh                       ; end
-; BC94h. Tile string.
-str_bc94:
+; BC94h. A caption.
+caption_spray:
 	text "スプレー  （ミセス。スプレー）" ; Hairspray (Mrs. Spray).
 	defb 0feh                       ; next row
 	text "ジメチエーテル、LPガスをつかったキョウネ" ; A flammable hairspray using dimethyl ether
@@ -3596,40 +3611,40 @@ str_bc94:
 	defb 0feh                       ; next row
 	text "かかれている・イロはメタリックグレイだ・" ; The color is metallic gray.
 	defb 0ffh                       ; end
-; BCE7h. Tile string.
-str_bce7:
+; BCE7h. A caption.
+caption_card:
 	text "カード" ; Card.
 	defb 0feh                       ; next row
 	text "ザンジバーランドでシヨウされているICカー" ; The IC card used
 	defb 0feh                       ; next row
 	text "ド・" ; in Zanzibar Land.
 	defb 0ffh                       ; end
-; BD04h. Tile string.
-str_bd04:
+; BD04h. A caption.
+caption_red:
 	text "レッド。カード" ; Red card.
 	defb 0feh                       ; next row
 	text "カード1から3をダイヨウするマスター。カー" ; A master card that stands in
 	defb 0feh                       ; next row
 	text "ド・" ; for cards 1 through 3.
 	defb 0ffh                       ; end
-; BD25h. Tile string.
-str_bd25:
+; BD25h. A caption.
+caption_blue:
 	text "ブルー。カード" ; Blue card.
 	defb 0feh                       ; next row
 	text "カード4から6をダイヨウするマスター。カー" ; A master card that stands in
 	defb 0feh                       ; next row
 	text "ド・" ; for cards 4 through 6.
 	defb 0ffh                       ; end
-; BD46h. Tile string.
-str_bd46:
+; BD46h. A caption.
+caption_green:
 	text "グリーン。カード" ; Green card.
 	defb 0feh                       ; next row
 	text "カード7から9をダイヨウするマスター。カー" ; A master card that stands in
 	defb 0feh                       ; next row
 	text "ド・" ; for cards 7 through 9.
 	defb 0ffh                       ; end
-; BD68h. Tile string.
-str_bd68:
+; BD68h. A caption.
+caption_ration1:
 	text "Cレーション  （B1ユニット）" ; C ration (B1 unit).
 	defb 0feh                       ; next row
 	text "ショットキーでタイリョクのカイフクができる" ; The shot key restores stamina. Contains
@@ -3638,8 +3653,8 @@ str_bd68:
 	defb 0feh                       ; next row
 	text "ッシュ、チョコレート、クラッカーをふくむ・" ; fish, chocolate, and crackers.
 	defb 0ffh                       ; end
-; BDBBh. Tile string.
-str_bdbb:
+; BDBBh. A caption.
+caption_ration2:
 	text "Cレーション  （B2ユニット）" ; C ration (B2 unit).
 	defb 0feh                       ; next row
 	text "ショットキーでタイリョクのカイフクができる" ; The shot key restores stamina. Contains
@@ -3648,8 +3663,8 @@ str_bdbb:
 	defb 0feh                       ; next row
 	text "クフルト、ギュウニクのポテトニをふくむ・" ; frankfurter, and beef and potatoes.
 	defb 0ffh                       ; end
-; BE0Dh. Tile string.
-str_be0d:
+; BE0Dh. A caption.
+caption_ration3:
 	text "Cレーション  （B3ユニット）" ; C ration (B3 unit).
 	defb 0feh                       ; next row
 	text "ショットキーでタイリョクのカイフクができる" ; The shot key restores stamina. Contains
@@ -3658,67 +3673,82 @@ str_be0d:
 	defb 0feh                       ; next row
 	text "パゲッティ、チーズ、コーヒーをふくむ・" ; spaghetti, cheese, and coffee.
 	defb 0ffh                       ; end
-; BE5Eh. Box text that no traced table points at. It follows the text before it.
+; BE5Eh. One FFh that nothing points at.
 unrefd_be5e:
 	defb end_delay
-; BE5Fh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_be5f:
+; BE5Fh. The same bytes as credit_shuko_iwamoto in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_shuko_iwamoto:
 	defb 01dh,01eh,00eh,00fh,00fh,019h,012h,013h,018h,019h,090h,00bh,00bh,084h,023h,024h
 	defb 08ah,001h,002h,014h,015h,08ah,018h,019h,01fh,020h,018h,019h,0ffh
-; BE7Ch. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_be7c:
+; BE7Ch. The same bytes as credit_yoshihiko_ohta in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_yoshihiko_ohta:
 	defb 025h,020h,018h,019h,01dh,01eh,00eh,00fh,00bh,00bh,084h,00eh,00fh,00bh,00bh,084h
 	defb 012h,013h,018h,019h,090h,018h,019h,00eh,00fh,01fh,020h,001h,002h,0ffh
-; BE9Ah. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_be9a:
+; BE9Ah. The same bytes as credit_tomohiro_nishio in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_tomohiro_nishio:
 	defb 01fh,020h,018h,019h,014h,015h,08ah,018h,019h,00eh,00fh,00bh,00bh,084h,01ah,01ch
 	defb 018h,019h,090h,016h,017h,00bh,00bh,084h,01dh,01eh,00eh,00fh,00bh,00bh,084h,018h
 	defb 019h,0ffh
-; BEBCh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bebc:
+; BEBCh. The same bytes as credit_tae_yabu in bank 35h, which the credits read. Nothing
+; reads this copy.
+unrefd_credit_tae_yabu:
 	defb 01fh,020h,001h,002h,009h,00ah,090h,025h,020h,001h,002h,003h,004h,00fh,019h,0ffh
-; BECCh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_becc:
+; BECCh. The same bytes as credit_kazuhiko_uehara in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_kazuhiko_uehara:
 	defb 012h,013h,001h,002h,03fh,040h,00fh,019h,00eh,00fh,00bh,00bh,084h,012h,013h,018h
 	defb 019h,090h,00fh,019h,009h,00ah,00eh,00fh,001h,002h,01ah,01ch,001h,002h,0ffh
-; BEEBh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_beeb:
+; BEEBh. The same bytes as credit_masahiro_ikariko in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_masahiro_ikariko:
 	defb 014h,015h,08ah,001h,002h,01dh,01eh,001h,002h,00eh,00fh,00bh,00bh,084h,01ah,01ch
 	defb 018h,019h,090h,00bh,00bh,084h,012h,013h,001h,002h,01ah,01ch,00bh,00bh,084h,012h
 	defb 013h,018h,019h,0ffh
-; BF0Fh. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf0f:
+; BF0Fh. The same bytes as credit_sound_effect in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_sound_effect:
 	defb 035h,004h,032h,004h,037h,004h,031h,006h,029h,008h,02ah,004h,02bh,004h,02bh,004h
 	defb 02ah,004h,028h,004h,036h,0ffh
-; BF25h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf25:
+; BF25h. The same bytes as credit_scenario in bank 35h, which the credits read. Nothing
+; reads this copy.
+unrefd_credit_scenario:
 	defb 035h,004h,028h,004h,02ah,004h,031h,006h,026h,004h,034h,004h,02eh,002h,032h,0ffh
-; BF35h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf35:
+; BF35h. The same bytes as credit_game_programming in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_game_programming:
 	defb 02ch,004h,026h,004h,030h,006h,02ah,008h,033h,004h,034h,004h,032h,004h,02ch,004h
 	defb 034h,004h,026h,004h,030h,006h,030h,006h,02eh,002h,031h,006h,02ch,0ffh
-; BF53h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf53:
+; BF53h. The same bytes as credit_demo_programming in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_demo_programming:
 	defb 029h,004h,02ah,004h,030h,006h,032h,008h,033h,004h,034h,004h,032h,004h,02ch,004h
 	defb 034h,004h,026h,004h,030h,006h,030h,006h,02eh,002h,031h,006h,02ch,0ffh
-; BF71h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf71:
+; BF71h. The same bytes as credit_music_compose in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_music_compose:
 	defb 030h,006h,037h,004h,035h,004h,02eh,002h,028h,008h,028h,004h,032h,004h,030h,006h
 	defb 033h,004h,032h,004h,035h,004h,02ah,0ffh
-; BF89h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf89:
+; BF89h. The same bytes as credit_character_design in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_character_design:
 	defb 028h,004h,02dh,004h,026h,004h,034h,004h,026h,004h,028h,004h,036h,004h,02ah,004h
 	defb 034h,008h,029h,004h,02ah,004h,035h,004h,02eh,002h,02ch,004h,031h,0ffh
-; BFA7h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bfa7:
+; BFA7h. The same bytes as credit_character_support in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_character_support:
 	defb 028h,004h,02dh,004h,026h,004h,034h,004h,026h,004h,028h,004h,036h,004h,02ah,004h
 	defb 034h,008h,035h,004h,037h,004h,033h,004h,033h,004h,032h,004h,034h,004h,036h,0ffh
-; BFC7h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bfc7:
+; BFC7h. The same bytes as credit_game_design in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_game_design:
 	defb 02ch,004h,026h,004h,030h,006h,02ah,008h,029h,004h,02ah,004h,035h,004h,02eh,002h
 	defb 02ch,004h,031h,0ffh
-; BFDBh. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bfdb:
+; BFDBh. The same bytes as credit_mechanical_design in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_mechanical_design:
 	defb 030h,006h,02ah,004h,028h,004h,02dh,004h,026h,004h,031h,006h,02eh,002h,028h,004h
 	defb 026h,004h,02fh,008h,029h,004h,02ah,004h,035h,004h,02eh,002h,02ch,004h,031h,0ffh
 ; BFFBh. 5 bytes of FFh padding.

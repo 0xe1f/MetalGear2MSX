@@ -16,7 +16,7 @@ kanji:     equ 0f8h        ; the next byte indexes glyphs_badb
 type_fast: equ 002h        ; type 2, fast (a wait of 1)
 type_slow: equ 003h        ; type 3, slow (a wait of 4)
 ; Speaker ids. fill_text_box stores the byte after the type at speaker_id, and portrait_id picks the portrait from it.
-; The same byte inside a script prints that name from table_b3fa.
+; The same byte inside a script prints that name from speaker_names.
 speaker_snake:       equ 076h        ; SNAKE
 speaker_campbell:    equ 077h        ; Roy Kyanbel (Campbell)
 speaker_holly:       equ 078h        ; Horry (Holly) White

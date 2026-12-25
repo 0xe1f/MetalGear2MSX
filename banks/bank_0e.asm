@@ -2812,7 +2812,7 @@ sonar_reach:
 ; and matches screen_id. gfx 0Dh uses beam_hdr_0d. gfx 31h uses
 ; beam_hdr_31_6 when cell1 is 6 (room 31 screen 1) and beam_hdr_31
 ; otherwise (room 31 screen 3, cell1 8). cell1 7 is the corridor and
-; returns. Sets story_at_beams, which Miller's cigarette record (text_960e) tests.
+; returns. Sets story_at_beams, which Miller's cigarette record (text_miller_beams) tests.
 beam_arm:
 	xor a
 	ld (beam_on),a

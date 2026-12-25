@@ -324,7 +324,7 @@ bag_slot:            equ 0xD2C0
 ; codec_slot_find matches freq_frac against them and stores the slot in codec_slot.
 ; Story flags overwrite slots 0, 1 and 3 (mark_box_call, campbell_24_found, holly_scene_end).
 codec_slots:         equ 0xD7A0
-; Slot of the last codec_slot_find hit. codec_slot_answer indexes lists_8037 with it.
+; Slot of the last codec_slot_find hit. codec_slot_answer indexes codec_answers with it.
 codec_slot:          equ 0xD7BE
 ; 1 when a trigger record matched. calls_find and codec_find_answer clear it. codec_send_wait hangs
 ; up (step 4) while it is 0, so a roll of script 0 is no answer.

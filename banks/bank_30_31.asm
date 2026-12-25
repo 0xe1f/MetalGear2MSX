@@ -1,523 +1,549 @@
-; Pair 30/31 at 8000h / A000h. page_pair_30 maps it (fixed addresses read from banks 1-3 and bank 09).
-; The whole pair is one event database: trigger lists (record_match, take_rec), roll tables (rec_roll), the flag-to-script table script_mark_find searches, and the dialogue scripts they point at.
-; Text grammar (fill_text_box and text_letter in bank 01; the pair 32/33 texts use the same one):
-; An optional type byte below 4 starts a text (type_fast, type_slow, or none for medium). The next byte is the speaker (speaker_holly and the other ids in banks/font.inc). The other bytes are the dialogue font, and text "..." emits them, kanji included. Inside a script those speaker ids print the name from table_b3fa. What the box controls do is commented on their definitions.
+; Pair 30/31 at 8000h / A000h. page_pair_30 maps it.
+;
+; Everything that is said on the radio: the trigger lists, which find the call that
+; fits, the roll tables, the list of scripts that change something, and the texts.
+;
+; A trigger list is walked from the top, and the first record that fits is taken
+; (record_match, take_rec). A record is a header byte with the number of story flags in
+; its low nibble, those flags (story.inc), which all have to be set, with bit 7 of the
+; header a pager and a screen (or a gfx_id marker and a gfx_id), an action byte and a
+; word. Action 0 is a text and 1 a roll table. FEh, a count and an action byte start the
+; next line of the same talk, which comes after that many frames. FFh ends the list.
+;
+; A roll table is a count, that many texts (0 is none, so nobody answers), and that many
+; thresholds. rec_roll draws a number below 64h and takes the first entry whose
+; threshold it is under.
+;
+; A text may start with a type byte below 4: type_fast, type_slow, or none for medium.
+; The next byte is the speaker (banks/font.inc). The other bytes are the dialogue font,
+; and text "..." emits them, kanji included. Inside a text the speaker ids print the
+; name from speaker_names. What the controls of the box do is commented on their
+; definitions. The texts of pair 32/33 are the same.
+;
+; Labels: answers_ is what a contact answers, call_ a talk that starts by itself, roll_
+; a roll table. text_ is followed by who speaks and about what, or by the talk and the
+; number of the line.
 
-; 8000h. Twelve words, read by fixed address from banks 1-3. 8000h is the word table slot_records_walk indexes by A (eight trigger lists); 8002h, 8004h, 8006h, 8008h and 800Ah are trigger lists calls_find runs; 800Ch is the table of 24h script words script_mark_find searches; 800Eh is a trigger list calls_screen_find returns; 8010h, 8012h and 8014h are the trigger lists boss_call_start runs; 8016h is the script snake_call_box_09 hands to bank 09.
+; 8000h. Twelve words that banks 1-3 read by fixed address.
 slots_8000:
-	defw lists_8037
-	defw recs_8452
-	defw recs_8533
-	defw recs_8542
-	defw recs_84b1
-	defw recs_84ed
-	defw scripts_be76
-	defw recs_82aa
-	defw recs_850b
-	defw recs_8498
-	defw recs_847a
-	defw text_8018
-; 8018h. Dialogue text. snake_call_box_09 boxes it when Snake transmits (codec_send jumps there, then step 6 waits on it).
-text_8018:
+	defw codec_answers           ; slot_records_walk, by codec_slot
+	defw call_toilet             ; calls_toilet
+	defw call_last_stand         ; calls_last_stand
+	defw call_rescue             ; calls_rescue
+	defw call_opening            ; calls_opening
+	defw call_holly_back         ; calls_holly_back
+	defw marked_scripts          ; script_mark_find
+	defw place_calls             ; calls_screen_find
+	defw call_ultrabox           ; boss_call_start 0
+	defw call_night_sight        ; boss_call_start 1
+	defw call_petro_past         ; boss_call_start 2
+	defw text_snake_calling      ; snake_call_box_09
+; 8018h. Snake calls: snake_call_box_09 opens it when he transmits (codec_send jumps
+; there, then step 6 waits on it).
+text_snake_calling:
 	defb type_fast
 	defb speaker_snake
 	text "こちらSOLID SNAKE・" ; This is Solid Snake.
 	defb newline
 	text "オウトウねがいます。。。" ; Please respond...
 	defb end_delay
-; 8037h. Eight words, one trigger list per index. slot_records_walk picks one with lookup_word.
-; The index is the codec_slot of the dialled frequency: 0 is 140.85 (Campbell), 3 is 140.15 (Holly).
-lists_8037:
-	defw recs_8047
-	defw recs_80af
-	defw recs_8112
-	defw recs_813f
-	defw recs_8188
-	defw recs_81ca
-	defw recs_8296
-	defw recs_82a9
-; 8047h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8047:
+; 8037h. Eight words, one trigger list per contact: who answers what. slot_records_walk
+; picks one with codec_slot, the slot of the dialled frequency.
+codec_answers:
+	defw answers_campbell
+	defw answers_miller
+	defw answers_norden
+	defw answers_holly
+	defw answers_kessler
+	defw answers_petro
+	defw answers_marv
+	defw answers_grey_fox
+; 8047h. Trigger list: what Campbell answers.
+answers_campbell:
 	defb 002h,story_big_boss_beaten,story_freq_campbell_24,000h	; script
-	defw text_9636
+	defw text_campbell_fight
 	defb 003h,story_big_boss_met,story_big_boss_alive,story_freq_campbell_24,000h	; script
-	defw text_9df2
+	defw text_campbell_big_boss
 	defb 004h,story_metal_gear_beaten,story_in_prison_b3,story_gear_burning,story_freq_campbell_24,000h	; script
-	defw text_9db3
+	defw text_campbell_burning
 	defb 004h,story_night_sight_met,story_night_sight_alive,story_at_night_sight,story_freq_campbell_24,000h	; script
-	defw text_9bd4
+	defw text_campbell_night_sight
 	defb 003h,story_freq_campbell_66,story_freq_24_ahead,story_crevasse_crossed,000h	; script
-	defw text_9f58
+	defw text_campbell_tap_frequency
 	defb 003h,story_pigeon_caught,story_marv_uncalled,story_in_tower,001h	; roll table
-	defw roll_8415
+	defw roll_campbell_wis_ohio
 	defb 082h,story_black_color_met,story_black_color_alive,003h,006h,000h	; at pager 03h screen 06h, script
-	defw text_9ab8
+	defw text_campbell_kessler
 	defb 003h,story_running_man_met,story_running_man_alive,story_at_running_man,000h	; script
-	defw text_9ab8
+	defw text_campbell_kessler
 	defb 003h,story_heli_met,story_heli_alive,story_at_heli,001h	; roll table
-	defw roll_8404
+	defw roll_campbell_heli
 	defb 001h,story_at_minefield,000h	; script
-	defw text_9eb6
+	defw text_campbell_mines
 	defb 001h,story_in_dark,001h	; roll table
-	defw roll_840e
+	defw roll_campbell_dark
 	defb 001h,story_on_loud_floor,001h	; roll table
-	defw roll_83f7
+	defw roll_campbell_loud_floor
 	defb 001h,story_radar_jammed,000h	; script
-	defw text_9e8a
+	defw text_campbell_no_radar
 	defb 081h,story_row_5_ahead,000h,003h,001h	; at pager 00h screen 03h, roll table
-	defw roll_83ed
+	defw roll_campbell_trucks
 	defb 081h,story_row_5_ahead,000h,009h,001h	; at pager 00h screen 09h, roll table
-	defw roll_83ed
+	defw roll_campbell_trucks
 	defb 000h,001h		; no flags, roll table
-	defw roll_83d4
+	defw roll_campbell
 	defb 0ffh
-; 80AFh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_80af:
+; 80AFh. Trigger list: what Miller answers.
+answers_miller:
 	defb 002h,story_big_boss_alive,story_has_spray,000h	; script
-	defw text_95e9
+	defw text_miller_flamethrower
 	defb 002h,story_big_boss_alive,story_has_lighter,000h	; script
-	defw text_95e9
+	defw text_miller_flamethrower
 	defb 003h,story_flame_unarmed,story_big_boss_met,story_big_boss_alive,000h	; script
-	defw text_95af
+	defw text_miller_big_boss
 	defb 002h,story_told_hamster,story_hamsters_left,000h	; script
-	defw text_94af
+	defw text_miller_cheese
 	defb 082h,story_at_acid,story_told_chocolate,013h,004h,000h	; at pager 13h screen 04h, script
-	defw text_9447
+	defw text_miller_chocolate
 	defb 082h,story_at_acid,story_chocolate_untold,013h,004h,000h	; at pager 13h screen 04h, script
-	defw text_9394
+	defw text_miller_acid
 	defb 002h,story_snake_loose,story_snake_hatched,000h	; script
-	defw text_927f
+	defw text_miller_snake
 	defb 002h,story_cold_caught,story_cold_uncured,000h	; script
-	defw text_9554
+	defw text_miller_sneeze
 	defb 002h,story_snake_gone,story_night_sight_alive,001h	; roll table
-	defw roll_841c
+	defw roll_miller
 	defb 004h,story_pigeon_caught,story_marv_uncalled,story_told_wis_ohio,story_in_tower,000h	; script
-	defw text_91f9
+	defw text_miller_wis_ohio_again
 	defb 004h,story_pigeon_caught,story_marv_uncalled,story_wis_ohio_untold,story_in_tower,000h	; script
-	defw text_91af
+	defw text_miller_wis_ohio
 	defb 004h,story_told_pigeon,story_pigeon_loose,story_reached_roof,story_in_tower,000h	; script
-	defw text_9300
+	defw text_miller_beans
 	defb 001h,story_at_rear_path,001h	; roll table
-	defw roll_8441
+	defw roll_miller_rear_path
 	defb 001h,story_at_beams,000h	; script
-	defw text_960e
+	defw text_miller_beams
 	defb 001h,story_entered_1f,001h	; roll table
-	defw roll_841c
+	defw roll_miller
 	defb 0ffh
-; 8112h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8112:
+; 8112h. Trigger list: what Norden answers.
+answers_norden:
 	defb 002h,story_at_hamsters,story_hamsters_left,000h	; script
-	defw text_a38e
+	defw text_norden_hamster
 	defb 002h,story_snake_hatched,story_snake_loose,000h	; script
-	defw text_a2fd
+	defw text_norden_snake
 	defb 002h,story_owl_hatched,story_owl_silent,000h	; script
-	defw text_a1cd
+	defw text_norden_owl
 	defb 002h,story_has_snake_egg,story_snake_egg_whole,000h	; script
-	defw text_a13f
+	defw text_norden_eggs
 	defb 002h,story_has_owl_egg,story_owl_egg_whole,000h	; script
-	defw text_a13f
+	defw text_norden_eggs
 	defb 004h,story_reached_roof,story_hamster_untold,story_in_tower,story_on_roof,000h	; script
-	defw text_a024
+	defw text_norden_pigeon
 	defb 002h,story_names_untold,story_petro_called,000h	; script
-	defw text_9fc3
+	defw text_norden_names
 	defb 0ffh
-; 813Fh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_813f:
+; 813Fh. Trigger list: what Holly answers.
+answers_holly:
 	defb 002h,story_holly_heard,story_holly_captive,000h	; script
-	defw text_88e1
+	defw text_holly_caught_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_8944
+	defw text_holly_caught_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_897a
+	defw text_holly_caught_06
 	defb 002h,story_metal_gear_beaten,story_big_boss_alive,000h	; script
-	defw text_87cc
+	defw text_holly_busy
 	defb 001h,story_at_prison,000h	; script
-	defw text_8be7
+	defw text_holly_prison
 	defb 003h,story_ultrabox_beaten,story_always,story_in_tower,000h	; script
-	defw text_8a90
+	defw text_holly_stairs
 	defb 003h,story_at_red_blaster,story_red_blaster_alive,story_red_blaster_met,000h	; script
-	defw text_8dc3
+	defw text_holly_grenades
 	defb 003h,story_heli_met,story_heli_alive,story_at_heli,000h	; script
-	defw text_8d37
+	defw text_holly_stinger
 	defb 002h,story_detector_missing,story_at_minefield,000h	; script
-	defw text_8ae0
+	defw text_holly_detector
 	defb 002h,story_forest_ahead,story_at_forest,000h	; script
-	defw text_8ac3
+	defw text_holly_compass
 	defb 002h,story_in_tower,story_big_boss_alive,001h	; roll table
-	defw roll_83b2
+	defw roll_holly_tower
 	defb 002h,story_in_zanzibar,story_big_boss_alive,001h	; roll table
-	defw roll_8396
+	defw roll_holly_zanzibar
 	defb 0ffh
-; 8188h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8188:
+; 8188h. Trigger list: what Kessler answers. Only while a boss he knows is alive.
+answers_kessler:
 	defb 002h,story_big_boss_met,story_big_boss_alive,000h	; script
-	defw text_b5b9
+	defw text_boss_past_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b5ff
+	defw text_boss_past_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b61e
+	defw text_boss_past_03
 	defb 003h,story_night_sight_alive,story_night_sight_met,story_at_night_sight,000h	; script
-	defw text_b233
+	defw text_kessler_night_sight
 	defb 003h,story_predator_alive,story_predator_met,story_at_jungle,000h	; script
-	defw text_b1a9
+	defw text_kessler_predator
 	defb 002h,story_ultrabox_alive,story_ultrabox_met,000h	; script
-	defw text_b11b
+	defw text_kessler_ultrabox
 	defb 003h,story_at_red_blaster,story_red_blaster_alive,story_red_blaster_met,000h	; script
-	defw text_b042
+	defw text_kessler_red_blaster
 	defb 003h,story_heli_alive,story_heli_met,story_at_heli,000h	; script
-	defw text_af2e
+	defw text_kessler_hind
 	defb 003h,story_running_man_alive,story_running_man_met,story_at_running_man,000h	; script
-	defw text_ae2f
+	defw text_kessler_running_man
 	defb 082h,story_black_color_alive,story_black_color_met,003h,006h,000h	; at pager 03h screen 06h, script
-	defw text_ad09
+	defw text_kessler_black_color
 	defb 0ffh
-; 81CAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_81ca:
+; 81CAh. Trigger list: what Pettrovich answers.
+answers_petro:
 	defb 003h,story_petro_ahead,story_natasha_met,story_at_petro_fight,001h	; roll table
-	defw roll_844b
+	defw roll_petro
 	defb 002h,story_natasha_ahead,story_told_marv_czech,000h	; script
-	defw text_ac80
+	defw text_petro_toilets
 	defb 003h,story_natasha_clue_due,story_marv_called,story_in_tower,000h	; script
-	defw text_aa88
+	defw text_natasha_clue_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_aac6
+	defw text_natasha_clue_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_aad5
+	defw text_natasha_clue_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_aaff
+	defw text_natasha_clue_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ab21
+	defw text_natasha_clue_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ab43
+	defw text_natasha_clue_06
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ab50
+	defw text_natasha_clue_07
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_abda
+	defw text_natasha_clue_08
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_abe8
+	defw text_natasha_clue_09
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ac24
+	defw text_natasha_clue_10
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ac32
+	defw text_natasha_clue_11
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ac80
+	defw text_petro_toilets
 	defb 002h,story_marv_uncalled,story_petro_called,001h	; roll table
-	defw roll_844b
+	defw roll_petro
 	defb 003h,story_tap_heard,story_petro_unthanked,story_at_rear,000h	; script
-	defw text_a548
+	defw text_petro_first_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a567
+	defw text_petro_first_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a572
+	defw text_petro_first_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a589
+	defw text_petro_first_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a5a0
+	defw text_petro_first_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a606
+	defw text_petro_first_06
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a612
+	defw text_petro_first_07
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a64b
+	defw text_petro_first_08
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a668
+	defw text_petro_first_09
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a685
+	defw text_petro_first_10
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a6a1
+	defw text_petro_first_11
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a752
+	defw text_petro_first_12
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a77d
+	defw text_petro_first_13
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a830
+	defw text_petro_first_14
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a83f
+	defw text_petro_first_15
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a8d3
+	defw text_petro_first_16
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a8e8
+	defw text_petro_first_17
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a94e
+	defw text_petro_first_18
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a962
+	defw text_petro_first_19
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a9a4
+	defw text_petro_first_20
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a9b5
+	defw text_petro_first_21
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a9be
+	defw text_petro_first_22
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_aa4f
+	defw text_petro_first_23
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_aa77
+	defw text_petro_first_24
 	defb 0ffh
-; 8296h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8296:
+; 8296h. Trigger list: what Dr. Marv answers.
+answers_marv:
 	defb 002h,story_natasha_clue_due,story_told_marv_czech,000h	; script
-	defw text_a4b3
+	defw text_marv_czech_01
 	defb 003h,story_natasha_clue_due,story_pigeon_caught,story_in_tower,000h	; script
-	defw text_a4b3
+	defw text_marv_czech_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_a51e
+	defw text_marv_czech_02
 	defb 0ffh
-; 82A9h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_82a9:
+; 82A9h. Trigger list: Grey Fox never answers.
+answers_grey_fox:
 	defb 0ffh
-; 82AAh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_82aa:
+; 82AAh. Trigger list: the calls that come in by themselves, by place. calls_screen_find
+; walks it on every screen. CALL then blinks.
+place_calls:
 	defb 083h,story_grey_fox_met,story_grey_fox_alive,story_fox_call_due,012h,002h,000h	; at pager 12h screen 02h, script
-	defw text_b346
+	defw text_fox_past_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b3a4
+	defw text_fox_past_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b416
+	defw text_fox_past_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b50f
+	defw text_fox_past_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b51c
+	defw text_fox_past_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b558
+	defw text_fox_past_06
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b56d
+	defw text_fox_past_07
 	defb 005h,story_burning_call_due,story_metal_gear_beaten,story_in_prison_b3,story_gear_burning,story_freq_campbell_24,000h	; script
-	defw text_9db3
+	defw text_campbell_burning
 	defb 006h,story_brooch_call_due,story_petro_done,story_in_prison_b1,story_hamsters_left,story_freq_campbell_24,story_cold_key_unused,000h	; script
-	defw text_9f8c
+	defw text_campbell_brooch
 	defb 084h,story_card9_call_due,story_b1_acid_filled,story_acid_filled,story_card9_missing,013h,004h,000h	; at pager 13h screen 04h, script
-	defw text_b8cf
+	defw text_card9_call_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b8e6
+	defw text_card9_call_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b904
+	defw text_card9_call_03
 	defb 004h,story_night_sight_call_due,story_night_sight_met,story_at_night_sight,story_night_sight_alive,000h	; script
-	defw text_b957
+	defw text_night_sight_call_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b9a9
+	defw text_night_sight_call_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b9ba
+	defw text_night_sight_call_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ba29
+	defw text_night_sight_call_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ba3d
+	defw text_night_sight_call_05
 	defb 083h,story_ultrabox_beaten,story_at_terrace,story_wind_call_due,00dh,005h,000h	; at pager 0Dh screen 05h, script
-	defw text_8b80
+	defw text_fan_wind
 	defb 084h,story_terrace_call_due,story_bridge_reached,story_not_gliding,story_crevasse_ahead,00ah,000h,000h	; at pager 0Ah screen 00h, script
-	defw text_8afa
+	defw text_holly_glider
 	defb 083h,story_roof_call_due,story_reached_roof_door,story_roof_door_sealed,00fh,000h,000h	; at pager 0Fh screen 00h, script
-	defw text_8d71
+	defw text_holly_roof_door
 	defb 082h,story_holly_free,story_at_holly_caught,00bh,005h,000h	; at pager 0Bh screen 05h, script
-	defw text_8859
+	defw text_holly_caught_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_889e
+	defw text_holly_caught_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_88af
+	defw text_holly_caught_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_88e1
+	defw text_holly_caught_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_8944
+	defw text_holly_caught_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_897a
+	defw text_holly_caught_06
 	defb 082h,story_box_call_due,story_tower_ahead,009h,002h,000h	; at pager 09h screen 02h, script
-	defw text_9ef4
+	defw text_campbell_box
 	defb 002h,story_sand_call_due,story_at_sand,000h	; script
-	defw text_8ced
+	defw text_holly_sand
 	defb 083h,story_mines_call_due,story_at_minefield,story_ultrabox_alive,007h,00bh,000h	; at pager 07h screen 0Bh, script
-	defw text_b899
+	defw text_mines_call_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b8b2
+	defw text_mines_call_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b8ba
+	defw text_mines_call_03
 	defb 083h,story_tap_call_due,story_tap_heard,story_petro_unthanked,007h,00ch,000h	; at pager 07h screen 0Ch, script
-	defw text_96b4
+	defw text_campbell_tap_code
 	defb 083h,story_entered_1f,story_holly_call_due,story_holly_unseen,001h,003h,000h	; at pager 01h screen 03h, script
-	defw text_854c
+	defw text_holly_hello
 	defb 083h,story_row_3,story_duct_call_due,story_row_5_ahead,000h,008h,000h	; at pager 00h screen 08h, script
-	defw text_99cd
+	defw text_campbell_duct
 	defb 082h,story_crawl_call_due,story_fence_ahead,000h,006h,000h	; at pager 00h screen 06h, script
-	defw text_97c2
+	defw text_campbell_crawl
 	defb 0ffh
-; 8396h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_8396:
+; 8396h. Roll table: Holly, in Zanzibar.
+roll_holly_zanzibar:
 	defb 009h				; 9 entries
-	defw 00000h,text_85d3,text_865d,text_86e7,text_8738,text_8780,text_87cc,text_87ea,text_8825
+	defw 00000h,text_holly_zanzibar_floors,text_holly_zanzibar_elevators,text_holly_4f,text_holly_dust_chutes,text_holly_children,text_holly_busy,text_holly_cards,text_holly_map
 	defb 01eh,023h,028h,02dh,032h,037h,05ah,05fh,064h
-; 83B2h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_83b2:
+; 83B2h. Roll table: Holly, in the Tower.
+roll_holly_tower:
 	defb 00bh				; 11 entries
-	defw 00000h,text_89ad,text_89fd,text_8a36,text_8a90,text_8780,text_87cc,text_87ea,text_8c0f,text_8c55,text_8c9e
+	defw 00000h,text_holly_tower_floors,text_holly_tower_view,text_holly_tower_elevators,text_holly_stairs,text_holly_children,text_holly_busy,text_holly_cards,text_holly_water,text_holly_underground,text_holly_hiding_places
 	defb 019h,01eh,023h,028h,02dh,032h,04bh,050h,055h,05ah,064h
-; 83D4h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_83d4:
+; 83D4h. Roll table: Campbell, when nothing else fits.
+roll_campbell:
 	defb 008h				; 8 entries
-	defw 00000h,text_9636,text_9670,text_972c,text_9790,text_986e,text_9ab8,text_9cc7
+	defw 00000h,text_campbell_fight,text_campbell_avoid,text_campbell_think_enemy,text_campbell_supplies,text_campbell_sound,text_campbell_kessler,text_campbell_miller
 	defb 019h,023h,02dh,037h,041h,04bh,055h,064h
-; 83EDh. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_83ed:
+; 83EDh. Roll table: Campbell, at the trucks before Zanzibar.
+roll_campbell_trucks:
 	defb 003h				; 3 entries
-	defw 00000h,text_97f0,text_9814
+	defw 00000h,text_campbell_under_truck,text_campbell_into_truck
 	defb 014h,03ch,064h
-; 83F7h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_83f7:
+; 83F7h. Roll table: Campbell, on a floor that carries footsteps.
+roll_campbell_loud_floor:
 	defb 004h				; 4 entries
-	defw 00000h,text_986e,text_990f,text_996e
+	defw 00000h,text_campbell_sound,text_campbell_loud_floor,text_campbell_quiet_steps
 	defb 014h,028h,03ch,064h
-; 8404h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_8404:
+; 8404h. Roll table: Campbell, at the Hind D.
+roll_campbell_heli:
 	defb 003h				; 3 entries
-	defw text_99fa,text_9a7b,text_9ab8
+	defw text_campbell_heli,text_campbell_heli_radar,text_campbell_kessler
 	defb 028h,050h,064h
-; 840Eh. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_840e:
+; 840Eh. Roll table: Campbell, in the dark.
+roll_campbell_dark:
 	defb 002h				; 2 entries
-	defw text_9b71,text_9bb2
+	defw text_campbell_dark_senses,text_campbell_light_switch
 	defb 032h,064h
-; 8415h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_8415:
+; 8415h. Roll table: Campbell, on the pigeon's note.
+roll_campbell_wis_ohio:
 	defb 002h				; 2 entries
-	defw text_9c45,text_9cc7
+	defw text_campbell_wis_ohio,text_campbell_miller
 	defb 050h,064h
-; 841Ch. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_841c:
+; 841Ch. Roll table: Miller, when nothing else fits.
+roll_miller:
 	defb 00ch				; 12 entries
-	defw 00000h,text_8dee,text_8e40,text_8e60,text_8e8f,text_8ec9,text_8f08,text_8f34,text_8fb2,text_9071,text_90eb,text_916c
+	defw 00000h,text_miller_hero,text_miller_obstacle,text_miller_effort,text_miller_will_to_live,text_miller_loneliness,text_miller_judgment,text_miller_after_meals,text_miller_water,text_miller_saliva,text_miller_conviction,text_miller_sweat
 	defb 01eh,028h,032h,037h,03ch,041h,046h,04bh,050h,055h,05ah,064h
-; 8441h. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_8441:
+; 8441h. Roll table: Miller, on the rear path of Zanzibar.
+roll_miller_rear_path:
 	defb 003h				; 3 entries
-	defw 00000h,text_8fb2,text_9071
+	defw 00000h,text_miller_water,text_miller_saliva
 	defb 028h,046h,064h
-; 844Bh. Roll table: a count, that many script words (0 is none), and that many thresholds. rec_roll draws a number below 64h and takes the first entry whose threshold it is under.
-roll_844b:
+; 844Bh. Roll table: Pettrovich, before Marv is reached, and again at his fight.
+roll_petro:
 	defb 002h				; 2 entries
-	defw 00000h,text_acc8
+	defw 00000h,text_petro_hurry
 	defb 032h,064h
-; 8452h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8452:
+; 8452h. Trigger list of one talk: Natasha calls Dr. Marv in the toilet (scene 3).
+call_toilet:
 	defb 000h,000h		; no flags, script
-	defw text_b7b6
+	defw text_marv_natasha_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b7c8
+	defw text_marv_natasha_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b7d9
+	defw text_marv_natasha_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b7f7
+	defw text_marv_natasha_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b82e
+	defw text_marv_natasha_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b846
+	defw text_marv_natasha_06
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b870
+	defw text_marv_natasha_07
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_b883
+	defw text_marv_natasha_08
 	defb 0ffh
-; 847Ah. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_847a:
+; 847Ah. Trigger list of one talk: Holly about Pettrovich's past (boss_call_start 2).
+call_petro_past:
 	defb 000h,000h		; no flags, script
-	defw text_bb3c
+	defw text_petro_past_01
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_bb5b
+	defw text_petro_past_02
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_bb67
+	defw text_petro_past_03
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_bcad
+	defw text_petro_past_04
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_bcc2
+	defw text_petro_past_05
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_bd04
+	defw text_petro_past_06
 	defb 0ffh
-; 8498h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8498:
+; 8498h. Trigger list of one talk: the fan about Night Sight (boss_call_start 1). The
+; same lines are in place_calls.
+call_night_sight:
 	defb 000h,000h		; no flags, script
-	defw text_b957
+	defw text_night_sight_call_01
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_b9a9
+	defw text_night_sight_call_02
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_b9ba
+	defw text_night_sight_call_03
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_ba29
+	defw text_night_sight_call_04
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_ba3d
+	defw text_night_sight_call_05
 	defb 0ffh
-; 84B1h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_84b1:
+; 84B1h. Trigger list of one talk: Snake and Campbell at the start of the game. Its
+; texts are in pair 32/33.
+call_opening:
 	defb 000h,000h		; no flags, script
-	defw bank_32_33.text_af42
+	defw bank_32_33.text_opening_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_af5f
+	defw bank_32_33.text_opening_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_af7b
+	defw bank_32_33.text_opening_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b00f
+	defw bank_32_33.text_opening_04
 	defb 0feh,010h,000h			; counter 16, then the script
-	defw bank_32_33.text_b021
+	defw bank_32_33.text_opening_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b04e
+	defw bank_32_33.text_opening_06
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b091
+	defw bank_32_33.text_opening_07
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b0a2
+	defw bank_32_33.text_opening_08
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b11f
+	defw bank_32_33.text_opening_09
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b137
+	defw bank_32_33.text_opening_10
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b182
+	defw bank_32_33.text_opening_11
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw bank_32_33.text_b19d
+	defw bank_32_33.text_opening_12
 	defb 0ffh
-; 84EDh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_84ed:
+; 84EDh. Trigger list of one talk: Snake calls the helicopter after Big Boss, with Holly
+; beside him (scene 7).
+call_holly_back:
 	defb 000h,000h		; no flags, script
-	defw text_bd33
+	defw text_holly_back_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bd52
+	defw text_holly_back_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bd6c
+	defw text_holly_back_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bd94
+	defw text_holly_back_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bdb4
+	defw text_holly_back_05
 	defb 0feh,020h,000h			; counter 32, then the script
-	defw text_bdcb
+	defw text_holly_back_06
 	defb 0ffh
-; 850Bh. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_850b:
+; 850Bh. Trigger list of one talk: Grey Fox, before Ultrabox comes (boss_call_start 0).
+call_ultrabox:
 	defb 000h,000h		; no flags, script
-	defw text_ba59
+	defw text_ultrabox_call_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ba62
+	defw text_ultrabox_call_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ba7a
+	defw text_ultrabox_call_03
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_ba82
+	defw text_ultrabox_call_04
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bac7
+	defw text_ultrabox_call_05
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bacf
+	defw text_ultrabox_call_06
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bb0e
+	defw text_ultrabox_call_07
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bb19
+	defw text_ultrabox_call_08
 	defb 0ffh
-; 8533h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8533:
+; 8533h. Trigger list of one talk: Snake asks where the helicopter is (scene 8).
+call_last_stand:
 	defb 000h,000h		; no flags, script
-	defw text_bddf
+	defw text_last_stand_01
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_bdfe
+	defw text_last_stand_02
 	defb 0feh,001h,000h			; counter 1, then the script
-	defw text_be3e
+	defw text_last_stand_03
 	defb 0ffh
-; 8542h. Trigger list. A record is a header byte (low nibble N, bit 7), N story flags that all have to be set (story.inc), with bit 7 a pager and screen (or a gfx_id marker and gfx_id) pair, then an action byte and a word: action 0 the script to run, action 1 a roll table. FEh records (a counter, 0, and a script word) continue the previous hit; FFh ends the list. record_match and take_rec read it.
-recs_8542:
+; 8542h. Trigger list of one talk: the helicopter is there (scene 9).
+call_rescue:
 	defb 000h,000h		; no flags, script
-	defw text_be4a
+	defw text_rescue_01
 	defb 0feh,0a0h,000h			; counter 160, then the script
-	defw text_be5b
+	defw text_rescue_02
 	defb 0ffh
-; 854Ch. Holly, on pager 01 screen 03. The frequency she gives is 140.15.
-text_854c:
+; 854Ch. Holly's first call, on pager 01 screen 03. The frequency she gives is 140.15.
+text_holly_hello:
 	defb type_fast
 	defb speaker_holly
 	text "わたし、ホーリー。。" ; I'm Holly...
@@ -540,8 +566,8 @@ text_854c:
 	defb newline
 	text "連絡して？。。。じゃあね" ; Will you call? ...See you.
 	defb end_key
-; 85D3h. Dialogue text.
-text_85d3:
+; 85D3h. Holly, in Zanzibar: what is on each floor.
+text_holly_zanzibar_floors:
 	defb type_fast
 	defb speaker_holly
 	text "ザンジバービルのコウゾウは地下2" ; The Zanzibar Building runs two floors underground
@@ -562,8 +588,8 @@ text_85d3:
 	defb newline
 	text "コウよ。。。じゃあね" ; reservoir. ...See you.
 	defb end_key
-; 865Dh. Dialogue text.
-text_865d:
+; 865Dh. Holly, in Zanzibar: its two elevators.
+text_holly_zanzibar_elevators:
 	defb type_fast
 	defb speaker_holly
 	text "ザンジバービルにはエレベーターが" ; The Zanzibar Building has
@@ -584,8 +610,8 @@ text_865d:
 	defb wait_key
 	text "わかった？。。。じゃあね" ; Got it? ...See you.
 	defb end_key
-; 86E7h. Dialogue text.
-text_86e7:
+; 86E7h. Holly, in Zanzibar: the soldiers live on 4F.
+text_holly_4f:
 	defb type_fast
 	defb speaker_holly
 	text "トイレなら4Fにあるわ・" ; The toilets are on 4F.
@@ -600,8 +626,8 @@ text_86e7:
 	defb newline
 	text "の。。。じゃあね" ; ...See you.
 	defb end_key
-; 8738h. Dialogue text.
-text_8738:
+; 8738h. Holly, in Zanzibar: the dust chutes end in the waste plant on B2.
+text_holly_dust_chutes:
 	defb type_fast
 	defb speaker_holly
 	text "各かいのダストシュートはB2のゴ" ; Every floor's dust chute connects to the waste
@@ -612,8 +638,8 @@ text_8738:
 	defb newline
 	text "には気をつけてね。。。じゃあね" ; for the waste processor. ...See you.
 	defb end_key
-; 8780h. Dialogue text.
-text_8780:
+; 8780h. Holly, in Zanzibar and in the Tower: the children.
+text_holly_children:
 	defb type_fast
 	defb speaker_holly
 	text "ザンジバーランドには大ぜいのこど" ; Zanzibar Land is full of
@@ -626,16 +652,16 @@ text_8780:
 	defb newline
 	text "ないわ。。。じゃあね" ; hurt you. ...See you.
 	defb end_key
-; 87CCh. Dialogue text.
-text_87cc:
+; 87CCh. Holly has no time: in both of her rolls, and once Metal Gear is beaten.
+text_holly_busy:
 	defb type_fast
 	defb speaker_holly
 	text "今はタイミングがわるいの！。。。" ; This is a bad time!
 	defb newline
 	text "あとにして、ゴメン" ; Later. Sorry.
 	defb end_key
-; 87EAh. Dialogue text.
-text_87ea:
+; 87EAh. Holly, in Zanzibar and in the Tower: the doors need cards.
+text_holly_cards:
 	defb type_fast
 	defb speaker_holly
 	text "ここのドアはすべてコンピュータせ" ; Every door here is under computer
@@ -646,8 +672,8 @@ text_87ea:
 	defb newline
 	text "られないわ。。。じゃあね" ; its IC card. ...See you.
 	defb end_key
-; 8825h. Dialogue text.
-text_8825:
+; 8825h. Holly, in Zanzibar: the map in the command room.
+text_holly_map:
 	defb type_fast
 	defb speaker_holly
 	text "司令室にはこのヨウサイのゼンボウ" ; The command room has a map of this fortress
@@ -656,8 +682,8 @@ text_8825:
 	defb wait_key
 	text "注意して見て。。。じゃあね" ; Look it over carefully. ...See you.
 	defb end_key
-; 8859h. Dialogue text.
-text_8859:
+; 8859h. Holly calls: they have caught her: line 1 of 6, Holly.
+text_holly_caught_01:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE！わたし。。。" ; Snake! I...
@@ -670,14 +696,14 @@ text_8859:
 	defb newline
 	text "れたのに" ; with Dr. Marv.
 	defb end_key
-; 889Eh. Dialogue text.
-text_889e:
+; 889Eh. Holly calls: they have caught her: line 2 of 6, Snake.
+text_holly_caught_02:
 	defb type_fast
 	defb speaker_snake
 	text "どこだ？！。。。場所は？" ; Where?! ...Where are you?
 	defb end_key
-; 88AFh. Dialogue text.
-text_88af:
+; 88AFh. Holly calls: they have caught her: line 3 of 6, Holly.
+text_holly_caught_03:
 	defb type_fast
 	defb speaker_holly
 	text "。。。わからない・目かくしされて" ; ...I don't know. I was blindfolded,
@@ -686,8 +712,8 @@ text_88af:
 	defb newline
 	text "もうけど。。。そうだわ！" ; I think. ...That's it!
 	defb end_key
-; 88E1h. Dialogue text.
-text_88e1:
+; 88E1h. Holly calls: they have caught her: line 4 of 6, Holly.
+text_holly_caught_04:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE！音。。。音がするの・" ; Snake! A sound... I hear a sound.
@@ -702,8 +728,8 @@ text_88e1:
 	defb newline
 	text "らは水のながれる音がする" ; I hear water running.
 	defb end_key
-; 8944h. Dialogue text.
-text_8944:
+; 8944h. Holly calls: they have caught her: line 5 of 6, Snake.
+text_holly_caught_05:
 	defb type_slow
 	defb speaker_snake
 	text "前ごから水の音。。。右からポンプ" ; Water in front, a pump
@@ -712,8 +738,8 @@ text_8944:
 	defb newline
 	text "音のマップができたな" ; That makes a map of the sounds.
 	defb end_key
-; 897Ah. Dialogue text.
-text_897a:
+; 897Ah. Holly calls: they have caught her: line 6 of 6, Holly.
+text_holly_caught_06:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE！かれらわたしのムセン" ; Snake! They don't seem to have noticed
@@ -722,8 +748,8 @@ text_897a:
 	defb newline
 	text "だけどはやくきてっ！まってるわ" ; But hurry! I'm waiting.
 	defb end_key
-; 89ADh. Dialogue text.
-text_89ad:
+; 89ADh. Holly, in the Tower: its floors.
+text_holly_tower_floors:
 	defb type_fast
 	defb speaker_holly
 	text "タワービルはたかさ600メートル" ; The tower building is 600 meters tall:
@@ -736,8 +762,8 @@ text_89ad:
 	defb newline
 	text "わ。。じゃあね" ; on 20F. ...See you.
 	defb end_key
-; 89FDh. Dialogue text.
-text_89fd:
+; 89FDh. Holly, in the Tower: what it was built for.
+text_holly_tower_view:
 	defb type_fast
 	defb speaker_holly
 	text "タワービルはザンジバーランドゼン" ; The tower was built so you can look out
@@ -746,8 +772,8 @@ text_89fd:
 	defb newline
 	text "事的なキョテンよ。。。じゃあね" ; strongpoint. ...See you.
 	defb end_key
-; 8A36h. Dialogue text.
-text_8a36:
+; 8A36h. Holly, in the Tower: its three elevators.
+text_holly_tower_elevators:
 	defb type_fast
 	defb speaker_holly
 	text "エレベーターは3本あるわ・北エレ" ; There are three elevators. The north
@@ -762,8 +788,9 @@ text_8a36:
 	defb newline
 	text "まるわ。。。じゃあね" ; ...See you.
 	defb end_key
-; 8A90h. Dialogue text.
-text_8a90:
+; 8A90h. Holly, in the Tower: the spiral staircase from floor 10 to 20. After Ultrabox
+; it is all she says there.
+text_holly_stairs:
 	defb type_fast
 	defb speaker_holly
 	text "10Fから20Fにはラセンカイダ" ; There should be a spiral staircase
@@ -772,24 +799,24 @@ text_8a90:
 	defb newline
 	text "ウンドウになるわ。。じゃあね" ; but it's good exercise. ...See you.
 	defb end_key
-; 8AC3h. Dialogue text.
-text_8ac3:
+; 8AC3h. Holly, in the forest one gets lost in: a compass is no use.
+text_holly_compass:
 	defb type_fast
 	defb speaker_holly
 	text "まよいのモリはコンパスもつかえな" ; A compass is no use in the forest
 	defb newline
 	text "いわ。。。じゃあね" ; of confusion. ...See you.
 	defb end_key
-; 8AE0h. Dialogue text.
-text_8ae0:
+; 8AE0h. Holly, in the minefield without the detector: it is on 3F.
+text_holly_detector:
 	defb type_fast
 	defb speaker_holly
 	text "ジライタンチキなら3Fにあるわ" ; The mine detector is on 3F.
 	defb newline
 	text "。。。じゃあね" ; ...See you.
 	defb end_key
-; 8AFAh. Dialogue text.
-text_8afa:
+; 8AFAh. Holly calls at the broken bridge: the terrace and the hang glider.
+text_holly_glider:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE、タワービルにパラシュ" ; Snake, the tower has a terrace for
@@ -810,8 +837,8 @@ text_8afa:
 	defb newline
 	text "の。。。じゃあね" ; festival. ...See you.
 	defb end_key
-; 8B80h. Dialogue text.
-text_8b80:
+; 8B80h. The fan calls on the terrace: the wind has to come from the north.
+text_fan_wind:
 	defb type_fast
 	defb speaker_nameless
 	text "オレだ・ファンのー人だ・そこから" ; It's me. One of your fans. You can dive
@@ -828,8 +855,8 @@ text_8b80:
 	defb newline
 	text "。。。うまくやれよ" ; ...Good luck.
 	defb end_key
-; 8BE7h. Dialogue text.
-text_8be7:
+; 8BE7h. Holly, in the prison and near it: she knows nothing of it.
+text_holly_prison:
 	defb type_fast
 	defb speaker_holly
 	text "収容所の中のことはわたしでもわか" ; Even I don't know what goes on
@@ -838,8 +865,8 @@ text_8be7:
 	defb newline
 	text "ゴメン。。。じゃあね" ; Sorry. ...See you.
 	defb end_key
-; 8C0Fh. Dialogue text.
-text_8c0f:
+; 8C0Fh. Holly, in the Tower: the water pipes join the two buildings.
+text_holly_water:
 	defb type_fast
 	defb speaker_holly
 	text "ザンジバービルとタワービルのスイ" ; The Zanzibar Building and the tower
@@ -852,8 +879,8 @@ text_8c0f:
 	defb newline
 	text "。。。じゃあね" ; ...See you.
 	defb end_key
-; 8C55h. Dialogue text.
-text_8c55:
+; 8C55h. Holly, in the Tower: the two buildings are joined underground.
+text_holly_underground:
 	defb type_fast
 	defb speaker_holly
 	text "アオジャシンにはのってないけど" ; It isn't on the blueprints, but
@@ -866,8 +893,8 @@ text_8c55:
 	defb newline
 	text "。。じゃあね" ; ...See you.
 	defb end_key
-; 8C9Eh. Dialogue text.
-text_8c9e:
+; 8C9Eh. Holly, in the Tower: the children's hiding places.
+text_holly_hiding_places:
 	defb type_fast
 	defb speaker_holly
 	text "ザンジバーランドにはおおくのこど" ; There are a lot of children
@@ -880,9 +907,8 @@ text_8c9e:
 	defb newline
 	text "のよ。。。じゃあね" ; ...See you.
 	defb end_key
-; 8CEDh. Holly. The sand on the Zanzibar rear, brought from Okinawa.
-; Walking it plays sfx_sand.
-text_8ced:
+; 8CEDh. Holly calls at the sand: it squeaks.
+text_holly_sand:
 	defb type_fast
 	defb speaker_holly
 	text "はるばるニホンのオキナワからとり" ; Apparently it's sand they brought
@@ -895,8 +921,8 @@ text_8ced:
 	defb newline
 	text "。。。じゃあね" ; ...See you.
 	defb end_key
-; 8D37h. Dialogue text.
-text_8d37:
+; 8D37h. Holly, at the Hind D: where the missiles are.
+text_holly_stinger:
 	defb type_fast
 	defb speaker_holly
 	text "タイクウミサイルはハインドDにソ" ; I heard the anti-air missiles, for arming
@@ -907,8 +933,8 @@ text_8d37:
 	defb wait_key
 	text "。。。じゃあね" ; ...See you.
 	defb end_key
-; 8D71h. Dialogue text.
-text_8d71:
+; 8D71h. Holly calls at the sealed door of the roof: a plastic explosive opens it.
+text_holly_roof_door:
 	defb type_fast
 	defb speaker_holly
 	text "オクジョウへのドアはシン入者をふ" ; The door to the roof was sealed
@@ -923,8 +949,8 @@ text_8d71:
 	defb newline
 	text "。。。じゃあね" ; ...See you.
 	defb end_key
-; 8DC3h. Dialogue text.
-text_8dc3:
+; 8DC3h. Holly, at Red Blaster: grenades are on floor 10.
+text_holly_grenades:
 	defb type_fast
 	defb speaker_holly
 	text "グレネード？" ; Grenades?
@@ -933,8 +959,8 @@ text_8dc3:
 	defb newline
 	text "あるってきいたわ。。。じゃあね" ; of the 10th floor of the tower. ...See you.
 	defb end_key
-; 8DEEh. Dialogue text.
-text_8dee:
+; 8DEEh. Miller, in his roll: a hero and a coward.
+text_miller_hero:
 	defb type_fast
 	defb speaker_miller
 	text "エイユウとヒキョウ者のちがいはキ" ; What separates a hero from a coward
@@ -948,16 +974,16 @@ text_8dee:
 	defb newline
 	text "だ。。。OVER" ; ...Over.
 	defb end_key
-; 8E40h. Dialogue text.
-text_8e40:
+; 8E40h. Miller, in his roll: an obstacle strengthens the will.
+text_miller_obstacle:
 	defb type_fast
 	defb speaker_miller
 	text "ショウガイが人間のいしをつよくす" ; An obstacle strengthens
 	defb newline
 	text "るのだ。。。OVER" ; the will. ...Over.
 	defb end_key
-; 8E60h. Dialogue text.
-text_8e60:
+; 8E60h. Miller, in his roll: make the greatest effort.
+text_miller_effort:
 	defb type_fast
 	defb speaker_miller
 	text "さいごまであきらめず生きのびびる" ; To survive to the end without giving up,
@@ -966,8 +992,8 @@ text_8e60:
 	defb newline
 	text "ろ！。。。OVER" ; you can! ...Over.
 	defb end_key
-; 8E8Fh. Dialogue text.
-text_8e8f:
+; 8E8Fh. Miller, in his roll: the will to live.
+text_miller_will_to_live:
 	defb type_fast
 	defb speaker_miller
 	text "サバイバルとはセイシン的ゲンカイ" ; Survival is a problem at the limit
@@ -978,8 +1004,8 @@ text_8e8f:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 8EC9h. Dialogue text.
-text_8ec9:
+; 8EC9h. Miller, in his roll: loneliness.
+text_miller_loneliness:
 	defb type_fast
 	defb speaker_miller
 	text "さびしさというのは心のスキマにし" ; Loneliness is something that creeps
@@ -990,8 +1016,8 @@ text_8ec9:
 	defb newline
 	text "にできる・。。。OVER" ; when you are bored. ...Over.
 	defb end_key
-; 8F08h. Dialogue text.
-text_8f08:
+; 8F08h. Miller, in his roll: trust yourself.
+text_miller_judgment:
 	defb type_fast
 	defb speaker_miller
 	text "戦場でのハンダンにモハンカイトウ" ; A judgment on the battlefield has
@@ -1000,8 +1026,8 @@ text_8f08:
 	defb newline
 	text "自分をしんじろ・。。。OVER" ; Trust yourself. ...Over.
 	defb end_key
-; 8F34h. Dialogue text.
-text_8f34:
+; 8F34h. Miller, in his roll: do not play for 30 minutes after a meal.
+text_miller_after_meals:
 	defb type_fast
 	defb speaker_miller
 	text "ショクゴの30分間はゲームをさけ" ; You should stay away from the game
@@ -1018,8 +1044,8 @@ text_8f34:
 	defb newline
 	text "イをさけたほうがいい・OVER" ; for 30 minutes after a meal. Over.
 	defb end_key
-; 8FB2h. Dialogue text.
-text_8fb2:
+; 8FB2h. Miller, in his roll and on the rear path of Zanzibar: how to drink.
+text_miller_water:
 	defb type_fast
 	defb speaker_miller
 	text "水分をおぎなうさい、いちどに10" ; When you replace water, don't drink more
@@ -1045,8 +1071,8 @@ text_8fb2:
 	text "イはキケンだ・。。。OVER" ; is dangerous. ...Over.
 	defb newline
 	defb end_key
-; 9071h. Dialogue text.
-text_9071:
+; 9071h. Miller, in his roll and on the rear path of Zanzibar: never spit.
+text_miller_saliva:
 	defb type_fast
 	defb speaker_miller
 	text "ダエキをのむことはあってもゼッタ" ; You may swallow your saliva,
@@ -1065,8 +1091,8 @@ text_9071:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 90EBh. Dialogue text.
-text_90eb:
+; 90EBh. Miller, in his roll: never picture the game over.
+text_miller_conviction:
 	defb type_fast
 	defb speaker_miller
 	text "やってしまうんだ、できるんだとい" ; Do it with the conviction
@@ -1087,8 +1113,8 @@ text_90eb:
 	defb newline
 	text "だ・。。。OVER" ; the suggestion. ...Over.
 	defb end_key
-; 916Ch. Dialogue text.
-text_916c:
+; 916Ch. Miller, in his roll: sweat, blood and tears.
+text_miller_sweat:
 	defb type_fast
 	defb speaker_miller
 	text "ながしたアセのリョウがながすチの" ; The sweat you shed reduces
@@ -1099,8 +1125,8 @@ text_916c:
 	defb newline
 	text "をすくなくする・。。OVER" ; ...Over.
 	defb end_key
-; 91AFh. Dialogue text.
-text_91af:
+; 91AFh. Miller, asked about the pigeon's note for the first time: digital numerals.
+text_miller_wis_ohio:
 	defb type_fast
 	defb speaker_miller
 	text "WIS。OHIO。。。" ; WIS. OHIO...
@@ -1115,8 +1141,8 @@ text_91af:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 91F9h. Dialogue text.
-text_91f9:
+; 91F9h. Miller, asked about the note again: read it upside down. It says 140.51.
+text_miller_wis_ohio_again:
 	defb type_fast
 	defb speaker_miller
 	text "WIS。OHIO。。。さかさによ" ; WIS. OHIO... Read it
@@ -1137,8 +1163,8 @@ text_91f9:
 	defb wait_key
 	text "0140。51M。。。OVER"
 	defb end_key
-; 927Fh. Dialogue text.
-text_927f:
+; 927Fh. Miller, once the snake has hatched: how to cook one.
+text_miller_snake:
 	defb type_fast
 	defb speaker_miller
 	text "スネークにこんなことをいうのはな" ; Odd thing to tell a snake,
@@ -1159,8 +1185,8 @@ text_927f:
 	defb newline
 	text "い・。。。OVER" ; ...Over.
 	defb end_key
-; 9300h. Dialogue text.
-text_9300:
+; 9300h. Miller, on the roof, after Norden on the pigeon: beans are in the B2 ration.
+text_miller_beans:
 	defb type_fast
 	defb speaker_miller
 	text "マメやこくもつならCレーションの" ; Beans and grain? They're in
@@ -1183,8 +1209,8 @@ text_9300:
 	defb newline
 	text "・。。。OVER" ; the pigeon. ...Over.
 	defb end_key
-; 9394h. Dialogue text.
-text_9394:
+; 9394h. Miller, at the acid of prison B1: it takes chocolate.
+text_miller_acid:
 	defb type_fast
 	defb speaker_miller
 	text "ノウリュウサンのタイショ法？。。" ; A way to deal with concentrated sulfuric acid?
@@ -1211,8 +1237,8 @@ text_9394:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9447h. Dialogue text.
-text_9447:
+; 9447h. Miller, at that acid again: chocolate is in the B1 ration.
+text_miller_chocolate:
 	defb type_fast
 	defb speaker_miller
 	text "そうだ！チョコレートならCレーシ" ; Right! Chocolate is in the C
@@ -1229,8 +1255,8 @@ text_9447:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 94AFh. Dialogue text.
-text_94af:
+; 94AFh. Miller, after Norden on the hamsters: cheese is in the B3 ration.
+text_miller_cheese:
 	defb type_fast
 	defb speaker_miller
 	text "チーズなら。。。もうわかっている" ; Cheese... I think you already
@@ -1251,16 +1277,17 @@ text_94af:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9534h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_9534:
+; 9534h. Miller: read the wind with a cigarette. No list or table points at it
+; (docs/UNUSED.md).
+unrefd_miller_wind:
 	defb type_fast
 	defb speaker_miller
 	text "タバコでカザムキきがわかるぞ・" ; You can read the wind with a cigarette.
 	defb newline
 	text "うまくつかえ。。。OVER" ; Use it well. ...Over.
 	defb end_key
-; 9554h. Dialogue text.
-text_9554:
+; 9554h. Miller, while Snake has a cold.
+text_miller_sneeze:
 	defb type_fast
 	defb speaker_miller
 	text "クシャミをとめるにはコップいっぱ" ; To stop a sneeze, drink a full glass
@@ -1275,8 +1302,8 @@ text_9554:
 	defb newline
 	text "んだな。。。OVER" ; cold medicine. ...Over.
 	defb end_key
-; 95AFh. Dialogue text.
-text_95af:
+; 95AFh. Miller, at Big Boss, without lighter and spray: there must be a weapon.
+text_miller_big_boss:
 	defb type_fast
 	defb speaker_miller
 	text "SNAKE、やつはモンスターだ・" ; Snake, that thing is a monster.
@@ -1287,8 +1314,8 @@ text_95af:
 	defb newline
 	text "はずだ" ; use as a weapon.
 	defb end_key
-; 95E9h. Dialogue text.
-text_95e9:
+; 95E9h. Miller, with the lighter or the spray in hand: the two make a flamethrower.
+text_miller_flamethrower:
 	defb type_fast
 	defb speaker_miller
 	text "ライターとスプレーのカンがあれば" ; A lighter and a spray can
@@ -1296,8 +1323,8 @@ text_95e9:
 	text "カエンホウシャキのかわりになるぞ" ; will stand in for a flamethrower.
 	defb newline
 	defb end_key
-; 960Eh. Dialogue text.
-text_960e:
+; 960Eh. Miller, at the infrared beams: cigarette smoke shows them.
+text_miller_beams:
 	defb type_fast
 	defb speaker_miller
 	text "セキガイセンセンサーはタバコのけ" ; An infrared sensor becomes visible
@@ -1306,8 +1333,8 @@ text_960e:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9636h. Dialogue text.
-text_9636:
+; 9636h. Campbell, in his roll, and after Big Boss: fight when you should.
+text_campbell_fight:
 	defb type_fast
 	defb speaker_campbell
 	text "たたかうべき時はたたかう・たおす" ; Fight when you should fight. Finish them
@@ -1316,8 +1343,8 @@ text_9636:
 	defb newline
 	text "ングゲームの基本だ。。OVER" ; of a battlefield and a shooting game. ...Over.
 	defb end_key
-; 9670h. Dialogue text.
-text_9670:
+; 9670h. Campbell, in his roll: avoid the enemy.
+text_campbell_avoid:
 	defb type_fast
 	defb speaker_campbell
 	text "ニンムはセッショクをさけることで" ; The mission is to avoid contact,
@@ -1328,8 +1355,8 @@ text_9670:
 	defb newline
 	text "とはわすれろ。。。OVER" ; you've seen. ...Over.
 	defb end_key
-; 96B4h. Dialogue text.
-text_96b4:
+; 96B4h. Campbell calls when the knocking is heard: it is a tap code.
+text_campbell_tap_code:
 	defb type_fast
 	defb speaker_campbell
 	text "タップ。コードだ・ベトナムのハノ" ; It's a tap code. It was widely used
@@ -1346,8 +1373,9 @@ text_96b4:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 972Ch. Dialogue text.
-text_972c:
+; 972Ch. Campbell, in his roll: think like the enemy commander, or like the game's
+; designer.
+text_campbell_think_enemy:
 	defb type_fast
 	defb speaker_campbell
 	text "テキの立場になってかんがえろ・イ" ; Think from the enemy's position. Turn it around
@@ -1362,8 +1390,8 @@ text_972c:
 	defb newline
 	text "だ。。。OVER" ; what you couldn't. ...Over.
 	defb end_key
-; 9790h. Dialogue text.
-text_9790:
+; 9790h. Campbell, in his roll: plan without supplies.
+text_campbell_supplies:
 	defb type_fast
 	defb speaker_campbell
 	text "ホキュウがカンゼンにできないとい" ; Make the plan on the assumption
@@ -1372,8 +1400,8 @@ text_9790:
 	defb newline
 	text "カクをたてろ。。。OVER" ; resupply. ...Over.
 	defb end_key
-; 97C2h. Dialogue text.
-text_97c2:
+; 97C2h. Campbell calls at the fence: crawl through the gap.
+text_campbell_crawl:
 	defb type_fast
 	defb speaker_campbell
 	text "ホフクゼンシンをユウコウにつかい" ; Use a crawl well,
@@ -1382,24 +1410,25 @@ text_97c2:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 97F0h. Dialogue text.
-text_97f0:
+; 97F0h. Campbell, at the trucks before Zanzibar: hide under one.
+text_campbell_under_truck:
 	defb type_fast
 	defb speaker_campbell
 	text "ホフクでトラックなどの下にかくれ" ; Crawling under a truck
 	defb newline
 	text "ることもタイセツだ。。OVER" ; to hide matters too. ...Over.
 	defb end_key
-; 9814h. Dialogue text.
-text_9814:
+; 9814h. Campbell, at those trucks: get into one that faces north.
+text_campbell_into_truck:
 	defb type_fast
 	defb speaker_campbell
 	text "北むきのトラックには入ることがで" ; You can get into a truck
 	defb newline
 	text "きる。。。OVER" ; that faces north. ...Over.
 	defb end_key
-; 9833h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_9833:
+; 9833h. Campbell: time the searchlight and move from shadow to shadow. No list or table
+; points at it (docs/UNUSED.md).
+unrefd_campbell_searchlight:
 	defb type_fast
 	defb speaker_campbell
 	text "サーチライトは動きをよみとり、タ" ; Read the searchlight's movement,
@@ -1410,8 +1439,8 @@ unrefd_9833:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 986Eh. Dialogue text.
-text_986e:
+; 986Eh. Campbell, in his roll and on a loud floor: how sound travels.
+text_campbell_sound:
 	defb type_fast
 	defb speaker_campbell
 	text "テキに発見される場合、そのだいい" ; When the enemy finds you, first
@@ -1434,8 +1463,8 @@ text_986e:
 	defb newline
 	text "はいれ。。。OVER" ; at once. ...Over.
 	defb end_key
-; 990Fh. Dialogue text.
-text_990f:
+; 990Fh. Campbell, on a loud floor: crawl.
+text_campbell_loud_floor:
 	defb type_fast
 	defb speaker_campbell
 	text "足音のしそうなゆか、ジメンに" ; Watch the floors and ground
@@ -1450,8 +1479,8 @@ text_990f:
 	defb newline
 	text "ですすめ。。。OVER" ; crawling. ...Over.
 	defb end_key
-; 996Eh. Dialogue text.
-text_996e:
+; 996Eh. Campbell, on a loud floor: how to set the feet.
+text_campbell_quiet_steps:
 	defb type_fast
 	defb speaker_campbell
 	text "足音をちいさくするにはカカトか" ; To quiet your steps, set
@@ -1466,8 +1495,8 @@ text_996e:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 99CDh. Dialogue text.
-text_99cd:
+; 99CDh. Campbell calls before Zanzibar: go in through the duct.
+text_campbell_duct:
 	defb type_fast
 	defb speaker_campbell
 	text "ショウメンからの潜入はフカノウだ" ; Going in from the front is impossible.
@@ -1476,8 +1505,9 @@ text_99cd:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 99FAh. Dialogue text.
-text_99fa:
+; 99FAh. Campbell, at the Hind D: it is weak in a turn. This one leaves a mark
+; (marked_scripts).
+text_campbell_heli:
 	defb type_fast
 	defb speaker_campbell
 	text "ヘリコプターの戦とうソクドはだい" ; A helicopter's combat speed is about
@@ -1496,8 +1526,8 @@ text_99fa:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9A7Bh. Dialogue text.
-text_9a7b:
+; 9A7Bh. Campbell, at the Hind D: trust the radar, not the shadow.
+text_campbell_heli_radar:
 	defb type_fast
 	defb speaker_campbell
 	text "ヘリのインエイを気にするな・レー" ; Don't worry about the helicopter's shadow.
@@ -1508,8 +1538,8 @@ text_9a7b:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9AB8h. Dialogue text.
-text_9ab8:
+; 9AB8h. Campbell, in his roll and at three bosses: ask Kessler, on 140.93.
+text_campbell_kessler:
 	defb type_fast
 	defb speaker_campbell
 	text "よう兵やテキヘイキにかんすること" ; For mercenaries and enemy weapons,
@@ -1534,8 +1564,8 @@ text_9ab8:
 	defb newline
 	text "なんかきくなよ。。。OVER" ; a whale restaurant. ...Over.
 	defb end_key
-; 9B71h. Dialogue text.
-text_9b71:
+; 9B71h. Campbell, in the dark: use the other senses.
+text_campbell_dark_senses:
 	defb type_fast
 	defb speaker_campbell
 	text "やみの中ではシリョクのことはわす" ; In the dark, forget
@@ -1546,16 +1576,16 @@ text_9b71:
 	defb newline
 	text "るんだ。。。OVER" ; is. ...Over.
 	defb end_key
-; 9BB2h. Dialogue text.
-text_9bb2:
+; 9BB2h. Campbell, in the dark: find the switch.
+text_campbell_light_switch:
 	defb type_fast
 	defb speaker_campbell
 	text "デントウのスイッチをさがせ・どこ" ; Find the light switch.
 	defb newline
 	text "かにあるはずだ。。。OVER" ; It has to be somewhere. ...Over.
 	defb end_key
-; 9BD4h. Dialogue text.
-text_9bd4:
+; 9BD4h. Campbell, at Night Sight: listen to his steps.
+text_campbell_night_sight:
 	defb type_fast
 	defb speaker_campbell
 	text "やつの足音に注意しろ・足音で" ; Listen to his footsteps.
@@ -1572,8 +1602,8 @@ text_9bd4:
 	defb newline
 	text "つがいる。。。OVER" ; of the burst. ...Over.
 	defb end_key
-; 9C45h. Dialogue text.
-text_9c45:
+; 9C45h. Campbell, asked about the pigeon's note: two American states.
+text_campbell_wis_ohio:
 	defb type_fast
 	defb speaker_campbell
 	text "WIS、OHIO。。。WISはウ" ; WIS, OHIO... WIS is the abbreviation
@@ -1594,8 +1624,8 @@ text_9c45:
 	defb newline
 	text "れん。。。OVER" ; know. ...Over.
 	defb end_key
-; 9CC7h. Dialogue text.
-text_9cc7:
+; 9CC7h. Campbell, in his roll and about the note: ask Miller, on 140.38.
+text_campbell_miller:
 	defb type_fast
 	defb speaker_campbell
 	text "こまったことがあればマクドネル。" ; If you're in trouble, contact
@@ -1616,8 +1646,9 @@ text_9cc7:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9D50h. Dialogue text.
-text_9d50:
+; 9D50h. Carrie, a child, on Campbell's portrait: Papa went fishing. Nothing opens it
+; (docs/UNUSED.md).
+text_carrie:
 	defb type_fast
 	defb speaker_campbell
 	text "おじちゃん、スネークさん？。。" ; Mister, Mr. Snake? ...
@@ -1634,8 +1665,8 @@ text_9d50:
 	defb newline
 	text "こんどあそびにきてね・バーイ" ; Come play again. Bye.
 	defb end_key
-; 9DB3h. Dialogue text.
-text_9db3:
+; 9DB3h. Campbell, while Snake's things burn: drop them all.
+text_campbell_burning:
 	defb type_fast
 	defb speaker_campbell
 	text "SNAKE！アイテムがもえてい" ; Snake! Your items are
@@ -1646,8 +1677,8 @@ text_9db3:
 	defb newline
 	text "スキーですてるんだ！" ; Drop them with the space key!
 	defb end_key
-; 9DF2h. Dialogue text.
-text_9df2:
+; 9DF2h. Campbell, at Big Boss: he is a madman.
+text_campbell_big_boss:
 	defb type_fast
 	defb speaker_campbell
 	text "SNAKE！BIG BOSSは" ; Snake! Big Boss
@@ -1672,8 +1703,8 @@ text_9df2:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9E8Ah. Dialogue text.
-text_9e8a:
+; 9E8Ah. Campbell, where the radar is blank: Minovsky particles.
+text_campbell_no_radar:
 	defb type_fast
 	defb speaker_campbell
 	text "ミノフスキーリュウシのノウドが" ; The concentration of Minovsky particles
@@ -1682,8 +1713,8 @@ text_9e8a:
 	defb newline
 	text "ずだ。。。OVER" ; shouldn't work. ...Over.
 	defb end_key
-; 9EB6h. Dialogue text.
-text_9eb6:
+; 9EB6h. Campbell, in the minefield: the detector, and crawling to pick mines up.
+text_campbell_mines:
 	defb type_fast
 	defb speaker_campbell
 	text "ジライゲンはジライタンチキをつ" ; If you use the mine detector, mines
@@ -1694,8 +1725,9 @@ text_9eb6:
 	defb newline
 	text "できる。。。OVER" ; by crawling. ...Over.
 	defb end_key
-; 9EF4h. Dialogue text.
-text_9ef4:
+; 9EF4h. Campbell calls before the Tower: travel as a package. His next frequency is on
+; the photo on the back of the box of the game.
+text_campbell_box:
 	defb type_fast
 	defb speaker_campbell
 	text "おもいきって、ニモツになってみ" ; Why not try becoming
@@ -1714,8 +1746,8 @@ text_9ef4:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9F58h. Dialogue text.
-text_9f58:
+; 9F58h. Campbell, beyond the crevasse: his next frequency comes by tap code.
+text_campbell_tap_frequency:
 	defb type_fast
 	defb speaker_campbell
 	text "シュウハスウをヘンコウする・" ; The frequency is changing.
@@ -1726,8 +1758,8 @@ text_9f58:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; 9F8Ch. Dialogue text.
-text_9f8c:
+; 9F8Ch. Campbell calls in prison B1 after Pettrovich's fight: warm or cool the brooch.
+text_campbell_brooch:
 	defb type_fast
 	defb speaker_campbell
 	text "ナターシャからもらったブローチは" ; The brooch you got from Natasha
@@ -1738,8 +1770,9 @@ text_9f8c:
 	defb newline
 	text "ブローチのオンドをかえてみろ・" ; Try changing the brooch's temperature.
 	defb end_key
-; 9FC3h. Dialogue text.
-text_9fc3:
+; 9FC3h. Norden, once Pettrovich has answered: he dislikes FOXHOUND's animal names. He
+; says it once.
+text_norden_names:
 	defb type_fast
 	defb speaker_norden
 	text "FOX HOUNDではどうしてコ" ; In FOXHOUND, why do we use
@@ -1754,8 +1787,8 @@ text_9fc3:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; A024h. Dialogue text.
-text_a024:
+; A024h. Norden, on the roof: the wood pigeon likes beans.
+text_norden_pigeon:
 	defb type_fast
 	defb speaker_norden
 	text "それはデンショばとにクンレンされ" ; That is a wood pigeon trained
@@ -1794,8 +1827,8 @@ text_a024:
 	defb newline
 	text "な？。。。OVER" ; on a battlefield, are there? ...Over.
 	defb end_key
-; A13Fh. Dialogue text.
-text_a13f:
+; A13Fh. Norden, with an egg that has not hatched: he can't tell which it is.
+text_norden_eggs:
 	defb type_fast
 	defb speaker_norden
 	text "きみのハナシだけではなんのタマゴ" ; From your description alone I can't tell
@@ -1814,20 +1847,20 @@ text_a13f:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; A1B5h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_a1b5:
+; A1B5h. The end of a text, a second time. No list or table points at it.
+unrefd_over_1:
 	text "。。。OVER"
 	defb end_key
-; A1BDh. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_a1bd:
+; A1BDh. The same end again.
+unrefd_over_2:
 	text "。。。OVER"
 	defb end_key
-; A1C5h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_a1c5:
+; A1C5h. The same end again.
+unrefd_over_3:
 	text "。。。OVER"
 	defb end_key
-; A1CDh. Dialogue text.
-text_a1cd:
+; A1CDh. Norden, once the owl has hatched and before it hoots.
+text_norden_owl:
 	defb type_fast
 	defb speaker_norden
 	text "それはザンジバー。モリフクロウだ" ; That's a Zanzibar wood owl.
@@ -1868,8 +1901,8 @@ text_a1cd:
 	defb newline
 	text "だ。。。OVER" ; ...Over.
 	defb end_key
-; A2FDh. Dialogue text.
-text_a2fd:
+; A2FDh. Norden, once the snake has hatched: it eats the rations.
+text_norden_snake:
 	defb type_fast
 	defb speaker_norden
 	text "おそらくボアのイッシュだろう・ヤ" ; Probably a kind of boa. Nocturnal,
@@ -1890,8 +1923,8 @@ text_a2fd:
 	defb newline
 	text "時にすてろ・。。。OVER" ; for the eggshell. ...Over.
 	defb end_key
-; A38Eh. Dialogue text. Norden on the Zanzibar hamster (kind_hamster): cheese lures it out.
-text_a38e:
+; A38Eh. Norden on the Zanzibar hamster (kind_hamster): cheese lures it out.
+text_norden_hamster:
 	defb type_fast
 	defb speaker_norden
 	text "それは、モウドクをもつといわれる" ; That would be the Zanzibar hamster,
@@ -1930,8 +1963,8 @@ text_a38e:
 	defb newline
 	text "すまん。。。OVER" ; pizza. Sorry. ...Over.
 	defb end_key
-; A4B3h. Dialogue text.
-text_a4b3:
+; A4B3h. Dr. Marv answers, and Snake does not understand him: line 1 of 2, Dr. Marv.
+text_marv_czech_01:
 	defb type_fast
 	defb speaker_marv
 	text "メニャー ザビート マルフ・" ; My name is Marv.
@@ -1950,8 +1983,8 @@ text_a4b3:
 	defb wait_key
 	text "モィ タヴァーリシィ。。。" ; My comrade...
 	defb end_key
-; A51Eh. Dialogue text.
-text_a51e:
+; A51Eh. Dr. Marv answers, and Snake does not understand him: line 2 of 2, Snake.
+text_marv_czech_02:
 	defb type_fast
 	defb speaker_snake
 	text "。。。なんのことだ？。。。" ; ...What was that? ...
@@ -1960,38 +1993,38 @@ text_a51e:
 	defb newline
 	text "にきいてみようか" ; Pettrovich?
 	defb end_key
-; A548h. Dialogue text.
-text_a548:
+; A548h. Pettrovich answers for the first time: line 1 of 24, Pettrovich.
+text_petro_first_01:
 	defb type_fast
 	defb speaker_petro
 	text "おう、わかってくれたか。。。" ; Oh, you understood...
 	defb newline
 	text "タップ。コードの意味を" ; the meaning of the tap code.
 	defb end_key
-; A567h. Dialogue text.
-text_a567:
+; A567h. Pettrovich answers for the first time: line 2 of 24, Snake.
+text_petro_first_02:
 	defb type_slow
 	defb speaker_snake
 	text "マルフ博士？" ; Dr. Marv?
 	defb end_key
-; A572h. Dialogue text.
-text_a572:
+; A572h. Pettrovich answers for the first time: line 3 of 24, Pettrovich.
+text_petro_first_03:
 	defb type_fast
 	defb speaker_petro
 	text "ひしぶりだな、" ; It's been a while,
 	defb newline
 	text "SOLID SNAKE！" ; Solid Snake!
 	defb end_key
-; A589h. Dialogue text.
-text_a589:
+; A589h. Pettrovich answers for the first time: line 4 of 24, Snake.
+text_petro_first_04:
 	defb type_fast
 	defb speaker_snake
 	text "ペトロビッチ博士？" ; Dr. Pettrovich?
 	defb newline
 	text "。。。どうして！" ; ...How?!
 	defb end_key
-; A5A0h. Dialogue text.
-text_a5a0:
+; A5A0h. Pettrovich answers for the first time: line 5 of 24, Pettrovich.
+text_petro_first_05:
 	defb type_fast
 	defb speaker_petro
 	text "マルフとわしはプラハの学会でよく" ; Marv and I often met
@@ -2006,14 +2039,14 @@ text_a5a0:
 	defb newline
 	text "まったのじゃ・" ; to America.
 	defb end_key
-; A606h. Dialogue text.
-text_a606:
+; A606h. Pettrovich answers for the first time: line 6 of 24, Snake.
+text_petro_first_06:
 	defb type_fast
 	defb speaker_snake
 	text "マルフ博士は？" ; Dr. Marv?
 	defb end_key
-; A612h. Dialogue text.
-text_a612:
+; A612h. Pettrovich answers for the first time: line 7 of 24, Pettrovich.
+text_petro_first_07:
 	defb type_fast
 	defb speaker_petro
 	text "かれはすうじつ前、ここからタワー" ; A few days ago he was moved
@@ -2024,32 +2057,32 @@ text_a612:
 	defb newline
 	text "ゃ" ; north of here.
 	defb end_key
-; A64Bh. Dialogue text.
-text_a64b:
+; A64Bh. Pettrovich answers for the first time: line 8 of 24, Snake.
+text_petro_first_08:
 	defb type_fast
 	defb speaker_snake
 	text "くそっ、またておくれかっ！" ; Damn, too late again!
 	defb newline
 	text "マルフはタワービル。。。" ; Marv is in the tower...
 	defb end_key
-; A668h. Dialogue text.
-text_a668:
+; A668h. Pettrovich answers for the first time: line 9 of 24, Pettrovich.
+text_petro_first_09:
 	defb type_fast
 	defb speaker_petro
 	text "SNAKE、わしがいかされている" ; Snake, can you guess
 	defb newline
 	text "ケントウがつくか？" ; why they've kept me alive?
 	defb end_key
-; A685h. Dialogue text.
-text_a685:
+; A685h. Pettrovich answers for the first time: line 10 of 24, Snake.
+text_petro_first_10:
 	defb type_fast
 	defb speaker_snake
 	text "。。。あんたがヒツヨウだからだ・" ; ...Because they need you.
 	defb newline
 	text "。。。すると？？" ; ...And so??
 	defb end_key
-; A6A1h. Dialogue text.
-text_a6a1:
+; A6A1h. Pettrovich answers for the first time: line 11 of 24, Pettrovich.
+text_petro_first_11:
 	defb type_fast
 	defb speaker_petro
 	text "そう。。。METAL GEARじ" ; Yes... Metal Gear,
@@ -2075,8 +2108,8 @@ text_a6a1:
 	defb newline
 	text "ョウサンもすすめられている・" ; is going into mass production.
 	defb end_key
-; A752h. Dialogue text.
-text_a752:
+; A752h. Pettrovich answers for the first time: line 12 of 24, Snake.
+text_petro_first_12:
 	defb type_fast
 	defb speaker_snake
 	text "すると、あのハイキ用カクチョゾウ" ; Then that attack on the nuclear
@@ -2085,8 +2118,8 @@ text_a752:
 	defb newline
 	text "Rが。。。" ; Gear...
 	defb end_key
-; A77Dh. Dialogue text.
-text_a77d:
+; A77Dh. Pettrovich answers for the first time: line 13 of 24, Pettrovich.
+text_petro_first_13:
 	defb type_fast
 	defb speaker_petro
 	text "その通り・METAL GEARは" ; Exactly. Metal Gear is
@@ -2111,14 +2144,14 @@ text_a77d:
 	defb newline
 	text "ゃろう？" ; behind them, can't you?
 	defb end_key
-; A830h. Dialogue text.
-text_a830:
+; A830h. Pettrovich answers for the first time: line 14 of 24, Snake.
+text_petro_first_14:
 	defb type_slow
 	defb speaker_snake
 	text "BIG。。。BOSS？？"
 	defb end_key
-; A83Fh. Dialogue text.
-text_a83f:
+; A83Fh. Pettrovich answers for the first time: line 15 of 24, Pettrovich.
+text_petro_first_15:
 	defb type_fast
 	defb speaker_petro
 	text "やつじゃ！やつはMETAL GE" ; It's him! He means to seize the world
@@ -2141,16 +2174,16 @@ text_a83f:
 	defb newline
 	text "れるかわからん" ; their torture.
 	defb end_key
-; A8D3h. Dialogue text.
-text_a8d3:
+; A8D3h. Pettrovich answers for the first time: line 16 of 24, Snake.
+text_petro_first_16:
 	defb type_fast
 	defb speaker_snake
 	text "ヤクヒンをつかわれるとヤッカイだ" ; It will be trouble if they
 	defb newline
 	text "な" ; use drugs on him.
 	defb end_key
-; A8E8h. Dialogue text.
-text_a8e8:
+; A8E8h. Pettrovich answers for the first time: line 17 of 24, Pettrovich.
+text_petro_first_17:
 	defb type_fast
 	defb speaker_petro
 	text "マルフはわたしと同じ、コガタムセ" ; Marv, like me, should have a miniature
@@ -2165,16 +2198,16 @@ text_a8e8:
 	defb newline
 	text "センキで連絡できる" ; radio can reach him.
 	defb end_key
-; A94Eh. Dialogue text.
-text_a94e:
+; A94Eh. Pettrovich answers for the first time: line 18 of 24, Snake.
+text_petro_first_18:
 	defb type_fast
 	defb speaker_snake
 	text "ペトロビッチ、" ; Pettrovich,
 	defb newline
 	text "あんたはどうする？" ; what will you do?
 	defb end_key
-; A962h. Dialogue text.
-text_a962:
+; A962h. Pettrovich answers for the first time: line 19 of 24, Pettrovich.
+text_petro_first_19:
 	defb type_fast
 	defb speaker_petro
 	text "きみとわしをへだてるカベはチョバ" ; What separates you and me is
@@ -2185,20 +2218,20 @@ text_a962:
 	defb newline
 	text "たすけてくれ・SNAKE" ; Marv. Snake.
 	defb end_key
-; A9A4h. Dialogue text.
-text_a9a4:
+; A9A4h. Pettrovich answers for the first time: line 20 of 24, Snake.
+text_petro_first_20:
 	defb type_fast
 	defb speaker_snake
 	text "わかった・あとでむかえにくる" ; Understood. I'll come back for you.
 	defb end_key
-; A9B5h. Dialogue text.
-text_a9b5:
+; A9B5h. Pettrovich answers for the first time: line 21 of 24, Pettrovich.
+text_petro_first_21:
 	defb type_slow
 	defb speaker_petro
 	text "SNAKE？"
 	defb end_key
-; A9BEh. Dialogue text.
-text_a9be:
+; A9BEh. Pettrovich answers for the first time: line 22 of 24, Pettrovich.
+text_petro_first_22:
 	defb type_fast
 	defb speaker_petro
 	text "むすめのエレンがきみのファンでね" ; My daughter Ellen is a fan of yours.
@@ -2219,8 +2252,8 @@ text_a9be:
 	defb newline
 	text "くれるじゃろう。。。" ; be able to help with...
 	defb end_key
-; AA4Fh. Dialogue text.
-text_aa4f:
+; AA4Fh. Pettrovich answers for the first time: line 23 of 24, Snake.
+text_petro_first_23:
 	defb type_fast
 	defb speaker_snake
 	text "大ジョウブだ・むすめのケッコンシ" ; It's all right. I'll come for you
@@ -2228,14 +2261,14 @@ text_aa4f:
 	text "キには間に合うようにむかえにくる" ; in time for your daughter's wedding.
 	defb newline
 	defb end_key
-; AA77h. Dialogue text.
-text_aa77:
+; AA77h. Pettrovich answers for the first time: line 24 of 24, Pettrovich.
+text_petro_first_24:
 	defb type_slow
 	defb speaker_petro
 	text "ありがとう・SNAKE。。。" ; Thank you, Snake...
 	defb end_key
-; AA88h. Dialogue text.
-text_aa88:
+; AA88h. Pettrovich on Natasha, who can speak with Marv: line 1 of 11, Pettrovich.
+text_natasha_clue_01:
 	defb type_fast
 	defb speaker_petro
 	text "マルフはチェコごとスロバキアごし" ; Marv speaks only Czech
@@ -2246,14 +2279,14 @@ text_aa88:
 	defb newline
 	text "はなおさらじゃ" ; in a situation like this.
 	defb end_key
-; AAC6h. Dialogue text.
-text_aac6:
+; AAC6h. Pettrovich on Natasha, who can speak with Marv: line 2 of 11, Snake.
+text_natasha_clue_02:
 	defb type_fast
 	defb speaker_snake
 	text "あんたは、ペトロビッチ？" ; You're Pettrovich?
 	defb end_key
-; AAD5h. Dialogue text.
-text_aad5:
+; AAD5h. Pettrovich on Natasha, who can speak with Marv: line 3 of 11, Pettrovich.
+text_natasha_clue_03:
 	defb type_fast
 	defb speaker_petro
 	text "わしはロシアごとえいごしかはなせ" ; I speak only Russian
@@ -2264,8 +2297,8 @@ text_aad5:
 	defb newline
 	text "ナターシャならはなせる" ; Natasha can speak with him.
 	defb end_key
-; AAFFh. Dialogue text.
-text_aaff:
+; AAFFh. Pettrovich on Natasha, who can speak with Marv: line 4 of 11, Snake.
+text_natasha_clue_04:
 	defb type_slow
 	defb speaker_snake
 	text "ナターシャ？" ; Natasha?
@@ -2274,22 +2307,22 @@ text_aaff:
 	defb newline
 	text "TBの女か？" ; who was guarding you?
 	defb end_key
-; AB21h. Dialogue text.
-text_ab21:
+; AB21h. Pettrovich on Natasha, who can speak with Marv: line 5 of 11, Pettrovich.
+text_natasha_clue_05:
 	defb type_fast
 	defb speaker_petro
 	text "カノジョならコトバもわかるし、マ" ; She understands the language, and Marv
 	defb newline
 	text "ルフも気をゆるしているはず" ; should be willing to relax with her.
 	defb end_key
-; AB43h. Dialogue text.
-text_ab43:
+; AB43h. Pettrovich on Natasha, who can speak with Marv: line 6 of 11, Snake.
+text_natasha_clue_06:
 	defb type_fast
 	defb speaker_snake
 	text "ぶじなのか？その女" ; Is she safe? That woman.
 	defb end_key
-; AB50h. Dialogue text.
-text_ab50:
+; AB50h. Pettrovich on Natasha, who can speak with Marv: line 7 of 11, Pettrovich.
+text_natasha_clue_07:
 	defb type_fast
 	defb speaker_petro
 	text "大じょうぶ、ナターシャはふつうの" ; She's fine. Natasha is no
@@ -2312,14 +2345,14 @@ text_ab50:
 	defb newline
 	text "ているはずじゃ・" ; waiting for her chance.
 	defb end_key
-; ABDAh. Dialogue text.
-text_abda:
+; ABDAh. Pettrovich on Natasha, who can speak with Marv: line 8 of 11, Snake.
+text_natasha_clue_08:
 	defb type_fast
 	defb speaker_snake
 	text "カノジョもムセンキを？" ; Does she have a radio too?
 	defb end_key
-; ABE8h. Dialogue text.
-text_abe8:
+; ABE8h. Pettrovich on Natasha, who can speak with Marv: line 9 of 11, Pettrovich.
+text_natasha_clue_09:
 	defb type_fast
 	defb speaker_petro
 	text "いや、つかまった時に真っさきにう" ; No. It was the first thing they took
@@ -2330,14 +2363,14 @@ text_abe8:
 	defb newline
 	text "だけじゃ" ; an enemy uniform.
 	defb end_key
-; AC24h. Dialogue text.
-text_ac24:
+; AC24h. Pettrovich on Natasha, who can speak with Marv: line 10 of 11, Snake.
+text_natasha_clue_10:
 	defb type_slow
 	defb speaker_snake
 	text "てがかりはなしか。。。" ; So the only clue is that she's a woman...
 	defb end_key
-; AC32h. Dialogue text.
-text_ac32:
+; AC32h. Pettrovich on Natasha, who can speak with Marv: line 11 of 11, Pettrovich.
+text_natasha_clue_11:
 	defb type_slow
 	defb speaker_petro
 	text "てがかりはかのじょが女ということ" ; The clue is that she is a woman.
@@ -2350,8 +2383,9 @@ text_ac32:
 	defb wait_key
 	text "それがてがかりじゃ" ; That is the clue.
 	defb end_key
-; AC80h. Dialogue text.
-text_ac80:
+; AC80h. Pettrovich on Natasha: wait at the women's toilets. The last line of his talk
+; about her, and his answer from then on until she is met.
+text_petro_toilets:
 	defb type_fast
 	defb speaker_petro
 	text "ナターシャは女じゃ・女しかいけな" ; Natasha is a woman. Why not wait
@@ -2362,12 +2396,12 @@ text_ac80:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; ACC0h. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_acc0:
+; ACC0h. The end of the text before it, a second time. No list or table points at it.
+unrefd_over_4:
 	text "。。。OVER"
 	defb end_key
-; ACC8h. Dialogue text.
-text_acc8:
+; ACC8h. Pettrovich, in his roll: hurry to Marv.
+text_petro_hurry:
 	defb type_fast
 	defb speaker_petro
 	text "SNAKE、マルフはまだみつから" ; Snake, you still haven't
@@ -2378,8 +2412,8 @@ text_acc8:
 	defb newline
 	text "てくれ・。。。OVER" ; and save him. ...Over.
 	defb end_key
-; AD09h. Dialogue text.
-text_ad09:
+; AD09h. Kessler on Black Color, once his fight has started.
+text_kessler_black_color:
 	defb type_fast
 	defb speaker_kessler
 	text "BLACK COLORか。。" ; Black Color...
@@ -2420,8 +2454,8 @@ text_ad09:
 	defb newline
 	text "ローンレンジャー。。。OVER" ; Lone Ranger. ...Over.
 	defb end_key
-; AE2Fh. Dialogue text.
-text_ae2f:
+; AE2Fh. Kessler on Running Man, once his fight has started: mines.
+text_kessler_running_man:
 	defb type_fast
 	defb speaker_kessler
 	text "RUNNING MANか。。" ; Running Man...
@@ -2458,8 +2492,8 @@ text_ae2f:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; AF2Eh. Dialogue text.
-text_af2e:
+; AF2Eh. Kessler on the Hind D: anti-air missiles.
+text_kessler_hind:
 	defb type_fast
 	defb speaker_kessler
 	text "HIND。Dか。。。" ; Hind D...
@@ -2500,8 +2534,8 @@ text_af2e:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; B042h. Dialogue text.
-text_b042:
+; B042h. Kessler on Red Blaster: grenades.
+text_kessler_red_blaster:
 	defb type_fast
 	defb speaker_kessler
 	text "RED BLASTERか。" ; Red Blaster.
@@ -2532,8 +2566,8 @@ text_b042:
 	defb newline
 	text "ゲキできるぜ・。。。OVER" ; even there. ...Over.
 	defb end_key
-; B11Bh. Dialogue text.
-text_b11b:
+; B11Bh. Kessler on Ultrabox: one at a time.
+text_kessler_ultrabox:
 	defb type_fast
 	defb speaker_kessler
 	text "ULTRABOXか。。。" ; Ultrabox...
@@ -2554,8 +2588,8 @@ text_b11b:
 	defb newline
 	text "ぜ。。。OVER" ; one at a time. ...Over.
 	defb end_key
-; B1A9h. Dialogue text.
-text_b1a9:
+; B1A9h. Kessler on Predator.
+text_kessler_predator:
 	defb type_fast
 	defb speaker_kessler
 	text "PREDATORか。。。" ; Predator...
@@ -2574,8 +2608,8 @@ text_b1a9:
 	defb newline
 	text "させたといわれてる・OVER" ; alone. Over.
 	defb end_key
-; B233h. Dialogue text.
-text_b233:
+; B233h. Kessler on Night Sight.
+text_kessler_night_sight:
 	defb type_fast
 	defb speaker_kessler
 	text "NIGHT SIGHT？" ; Night Sight?
@@ -2614,8 +2648,8 @@ text_b233:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; B346h. Dialogue text.
-text_b346:
+; B346h. Kessler calls about Grey Fox and Natasha: line 1 of 7, Kessler.
+text_fox_past_01:
 	defb type_fast
 	defb speaker_kessler
 	text "GREY FOX。。。" ; Grey Fox...
@@ -2630,8 +2664,8 @@ text_b346:
 	defb newline
 	text "クンショウ5カイ。。。" ; Five decorations...
 	defb end_key
-; B3A4h. Dialogue text.
-text_b3a4:
+; B3A4h. Kessler calls about Grey Fox and Natasha: line 2 of 7, Snake.
+text_fox_past_02:
 	defb type_fast
 	defb speaker_snake
 	text "わかっている。。。やつのユウシュ" ; I know... how exceptional
@@ -2648,8 +2682,8 @@ text_b3a4:
 	defb newline
 	text "したっていた。。。" ; and looked up to him...
 	defb end_key
-; B416h. Dialogue text.
-text_b416:
+; B416h. Kessler calls about Grey Fox and Natasha: line 3 of 7, Kessler.
+text_fox_past_03:
 	defb type_fast
 	defb speaker_kessler
 	text "そうだったな・SNAKE。。。じ" ; That's right, Snake... then
@@ -2684,14 +2718,14 @@ text_b416:
 	defb newline
 	text "しい" ; on the western side.
 	defb end_key
-; B50Fh. Dialogue text.
-text_b50f:
+; B50Fh. Kessler calls about Grey Fox and Natasha: line 4 of 7, Snake.
+text_fox_past_04:
 	defb type_fast
 	defb speaker_snake
 	text "その女の名は？！" ; That woman's name?!
 	defb end_key
-; B51Ch. Dialogue text.
-text_b51c:
+; B51Ch. Kessler calls about Grey Fox and Natasha: line 5 of 7, Kessler.
+text_fox_past_05:
 	defb type_fast
 	defb speaker_kessler
 	text "オリンピックのスケートセンシュだ" ; She was an Olympic
@@ -2702,16 +2736,16 @@ text_b51c:
 	defb newline
 	text "女だったぜ" ; enough to give you a chill.
 	defb end_key
-; B558h. Dialogue text.
-text_b558:
+; B558h. Kessler calls about Grey Fox and Natasha: line 6 of 7, Snake.
+text_fox_past_06:
 	defb type_fast
 	defb speaker_snake
 	text "ナ、ナターシャ" ; N-Natasha
 	defb newline
 	text "。。。マルコ。ヴァ！" ; ...Markova!
 	defb end_key
-; B56Dh. Dialogue text.
-text_b56d:
+; B56Dh. Kessler calls about Grey Fox and Natasha: line 7 of 7, Kessler.
+text_fox_past_07:
 	defb type_fast
 	defb speaker_kessler
 	text "SNAKE！もし、おまえがこのF" ; Snake! If you can beat
@@ -2724,8 +2758,8 @@ text_b56d:
 	defb wait_key
 	text "。。。OVER"
 	defb end_key
-; B5B9h. Dialogue text.
-text_b5b9:
+; B5B9h. Kessler on Big Boss, once his fight has started: line 1 of 3, Kessler.
+text_boss_past_01:
 	defb type_fast
 	defb speaker_kessler
 	text "BIG BOSS。。。"
@@ -2736,16 +2770,16 @@ text_b5b9:
 	defb newline
 	text "兵たちの間でシンワと化している" ; his name has become a myth.
 	defb end_key
-; B5FFh. Dialogue text.
-text_b5ff:
+; B5FFh. Kessler on Big Boss, once his fight has started: line 2 of 3, Snake.
+text_boss_past_02:
 	defb type_fast
 	defb speaker_snake
 	text "そんなことはいい！やつのサイシン" ; Never mind that! I want
 	defb newline
 	text "のジョウホウがしりたい" ; the latest information on him.
 	defb end_key
-; B61Eh. Dialogue text.
-text_b61e:
+; B61Eh. Kessler on Big Boss, once his fight has started: line 3 of 3, Kessler.
+text_boss_past_03:
 	defb type_fast
 	defb speaker_kessler
 	text "わかった。。だがこれはたんなるう" ; All right... but this is only
@@ -2800,28 +2834,32 @@ text_b61e:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; B7B6h. Dialogue text.
-text_b7b6:
+; B7B6h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 1 of 8, Natasha.
+text_marv_natasha_01:
 	defb type_fast
 	defb speaker_natasha
 	text "メニャー ザヴート ナターシャ" ; My name is Natasha.
 	defb end_key
-; B7C8h. Dialogue text.
-text_b7c8:
+; B7C8h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 2 of 8, Dr. Marv.
+text_marv_natasha_02:
 	defb type_fast
 	defb speaker_marv
 	text "メニャー ザヴィート マルフ" ; My name is Marv.
 	defb end_key
-; B7D9h. Dialogue text.
-text_b7d9:
+; B7D9h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 3 of 8, Natasha.
+text_marv_natasha_03:
 	defb type_fast
 	defb speaker_natasha
 	text "マルフ！カク ヴィ セジャー" ; Marv! How
 	defb newline
 	text "シューフスト ヴェチェ？" ; are you feeling?
 	defb end_key
-; B7F7h. Dialogue text.
-text_b7f7:
+; B7F7h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 4 of 8, Dr. Marv.
+text_marv_natasha_04:
 	defb type_fast
 	defb speaker_marv
 	text "スパシーバ、ハラショウ モイ " ; Thank you, I'm fine, my
@@ -2832,16 +2870,18 @@ text_b7f7:
 	defb newline
 	text "クラシーヴァ？" ; beautiful today?
 	defb end_key
-; B82Eh. Dialogue text.
-text_b82e:
+; B82Eh. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 5 of 8, Natasha.
+text_marv_natasha_05:
 	defb type_fast
 	defb speaker_natasha
 	text "スカジィーチェ、パジャルイスタ、" ; Please tell me,
 	defb newline
 	text "マルフ？" ; Marv?
 	defb end_key
-; B846h. Dialogue text.
-text_b846:
+; B846h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 6 of 8, Dr. Marv.
+text_marv_natasha_06:
 	defb type_fast
 	defb speaker_marv
 	text "タワーヴィル、クレブスキュール" ; The tower building, past the crevasse,
@@ -2850,60 +2890,62 @@ text_b846:
 	defb newline
 	text "シリバシュ イケタニ" ; a place you can reach.
 	defb end_key
-; B870h. Dialogue text.
-text_b870:
+; B870h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 7 of 8, Natasha.
+text_marv_natasha_07:
 	defb type_fast
 	defb speaker_natasha
 	text "ムエェ ナーダ" ; I have to.
 	defb newline
 	text "ナダズシ イアチ" ; I must go.
 	defb end_key
-; B883h. Dialogue text.
-text_b883:
+; B883h. Natasha on the radio with Dr. Marv, in the toilet, in his language
+; (call_toilet): line 8 of 8, Dr. Marv.
+text_marv_natasha_08:
 	defb type_fast
 	defb speaker_marv
 	text "ヤ エム オダガダーレン" ; I owe them
 	defb newline
 	text "シアシアーダ" ; a great deal.
 	defb end_key
-; B899h. Dialogue text.
-text_b899:
+; B899h. The fan calls about the minefield: line 1 of 3, the fan.
+text_mines_call_01:
 	defb type_fast
 	defb speaker_nameless
 	text "SNAKE！そこは危ないぞ！" ; Snake! That's dangerous!
 	defb newline
 	text "ジライゲンだ" ; It's a minefield.
 	defb end_key
-; B8B2h. Dialogue text.
-text_b8b2:
+; B8B2h. The fan calls about the minefield: line 2 of 3, Snake.
+text_mines_call_02:
 	defb type_slow
 	defb speaker_snake
 	text "あんたは？" ; Who are you?
 	defb end_key
-; B8BAh. Dialogue text.
-text_b8ba:
+; B8BAh. The fan calls about the minefield: line 3 of 3, the fan.
+text_mines_call_03:
 	defb speaker_nameless
 	text "ファンのー人さ・" ; One of your fans.
 	defb newline
 	text "。。。うまくやれよ" ; ...Good luck.
 	defb end_key
-; B8CFh. Dialogue text.
-text_b8cf:
+; B8CFh. The fan calls about card 9: line 1 of 3, the fan.
+text_card9_call_01:
 	defb speaker_nameless
 	text "カード9はプレデターがもってい" ; Predator should have had
 	defb newline
 	text "たはずだ！" ; card 9!
 	defb end_key
-; B8E6h. Dialogue text.
-text_b8e6:
+; B8E6h. The fan calls about card 9: line 2 of 3, Snake.
+text_card9_call_02:
 	defb type_fast
 	defb speaker_snake
 	text "カード8じゃないのか？ヤツはカ" ; Wasn't it card 8? He had
 	defb newline
 	text "ード8をもっていたぞ・" ; card 8.
 	defb end_key
-; B904h. Dialogue text.
-text_b904:
+; B904h. The fan calls about card 9: line 3 of 3, the fan.
+text_card9_call_03:
 	defb speaker_nameless
 	text "いや、カード8と9のリョウホウ" ; No, he was in charge of both
 	defb newline
@@ -2917,8 +2959,8 @@ text_b904:
 	defb newline
 	text "。。。うまくやれよ" ; ...Good luck.
 	defb end_key
-; B957h. Dialogue text.
-text_b957:
+; B957h. The fan calls about Night Sight: line 1 of 5, the fan.
+text_night_sight_call_01:
 	defb speaker_nameless
 	text "オレだ。。。ファンのー人だ・" ; It's me... one of your fans.
 	defb newline
@@ -2932,14 +2974,14 @@ text_b957:
 	defb newline
 	text "いる" ; Night Sight.
 	defb end_key
-; B9A9h. Dialogue text.
-text_b9a9:
+; B9A9h. The fan calls about Night Sight: line 2 of 5, Snake.
+text_night_sight_call_02:
 	defb type_slow
 	defb speaker_snake
 	text "NIGHT SIGHT。。。"
 	defb end_key
-; B9BAh. Dialogue text.
-text_b9ba:
+; B9BAh. The fan calls about Night Sight: line 3 of 5, the fan.
+text_night_sight_call_03:
 	defb speaker_nameless
 	text "サイシンのカモフラージュ。スーツ" ; He wears the latest camouflage suit
 	defb newline
@@ -2955,41 +2997,41 @@ text_b9ba:
 	defb newline
 	text "い・わかるか？この意味が。。。" ; his shape. You understand? That's what this means...
 	defb end_key
-; BA29h. Dialogue text.
-text_ba29:
+; BA29h. The fan calls about Night Sight: line 4 of 5, Snake.
+text_night_sight_call_04:
 	defb speaker_snake
 	text "シンセツなファンをもって" ; I'm honored
 	defb newline
 	text "コウエイだ" ; to have such a devoted fan.
 	defb end_key
-; BA3Dh. Dialogue text.
-text_ba3d:
+; BA3Dh. The fan calls about Night Sight: line 5 of 5, the fan.
+text_night_sight_call_05:
 	defb speaker_nameless
 	text "音に注意するんだ・SNAKE！" ; Watch the sound, Snake!
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; BA59h. Dialogue text.
-text_ba59:
+; BA59h. Grey Fox calls in the elevator (call_ultrabox): line 1 of 8, Grey Fox.
+text_ultrabox_call_01:
 	defb type_slow
 	defb speaker_grey_fox
 	text "SNAKE！"
 	defb end_key
-; BA62h. Dialogue text.
-text_ba62:
+; BA62h. Grey Fox calls in the elevator (call_ultrabox): line 2 of 8, Grey Fox.
+text_ultrabox_call_02:
 	defb speaker_grey_fox
 	text "SNAKE！" ; Snake!
 	defb newline
 	text "。。オレだ・GREY FOXだ" ; ...It's me. Grey Fox.
 	defb end_key
-; BA7Ah. Dialogue text.
-text_ba7a:
+; BA7Ah. Grey Fox calls in the elevator (call_ultrabox): line 3 of 8, Snake.
+text_ultrabox_call_03:
 	defb type_fast
 	defb speaker_snake
 	text "FOXっ！" ; Fox!
 	defb end_key
-; BA82h. Dialogue text.
-text_ba82:
+; BA82h. Grey Fox calls in the elevator (call_ultrabox): line 4 of 8, Grey Fox.
+text_ultrabox_call_04:
 	defb speaker_grey_fox
 	text "どうやらオレのチュウコクをムダに" ; So you wasted
 	defb newline
@@ -3001,14 +3043,14 @@ text_ba82:
 	defb newline
 	text "ケとなるだろう" ; will be your coffin.
 	defb end_key
-; BAC7h. Dialogue text.
-text_bac7:
+; BAC7h. Grey Fox calls in the elevator (call_ultrabox): line 5 of 8, Snake.
+text_ultrabox_call_05:
 	defb type_fast
 	defb speaker_snake
 	text "なにっ！！" ; What?!
 	defb end_key
-; BACFh. Dialogue text.
-text_bacf:
+; BACFh. Grey Fox calls in the elevator (call_ultrabox): line 6 of 8, Grey Fox.
+text_ultrabox_call_06:
 	defb speaker_grey_fox
 	text "きこえるだろう？その音。。。" ; You can hear it, can't you? That sound...
 	defb newline
@@ -3020,14 +3062,14 @@ text_bacf:
 	defb newline
 	text "れ" ; a fine welcome.
 	defb end_key
-; BB0Eh. Dialogue text.
-text_bb0e:
+; BB0Eh. Grey Fox calls in the elevator (call_ultrabox): line 7 of 8, Snake.
+text_ultrabox_call_07:
 	defb type_fast
 	defb speaker_snake
 	text "テンジョウか？！" ; The ceiling?!
 	defb end_key
-; BB19h. Dialogue text.
-text_bb19:
+; BB19h. Grey Fox calls in the elevator (call_ultrabox): line 8 of 8, Grey Fox.
+text_ultrabox_call_08:
 	defb speaker_grey_fox
 	text "SNAKE、わかれのあいさつ" ; Snake, I'm glad I got
 	defb newline
@@ -3035,24 +3077,27 @@ text_bb19:
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; BB3Ch. Dialogue text.
-text_bb3c:
+; BB3Ch. Holly calls about Pettrovich, before his fight (call_petro_past): line 1 of 6,
+; Holly.
+text_petro_past_01:
 	defb type_fast
 	defb speaker_holly
 	text "SNAKE！大へんっ！！" ; Snake! This is bad!!
 	defb end_key
-; BB4Ch. Dialogue text that no traced trigger list or table points at. It follows the text before it.
-unrefd_bb4c:
+; BB4Ch. text_petro_past_01 a second time. No list or table points at it.
+unrefd_petro_past_01:
 	defb speaker_holly
 	text "SNAKE！大へんっ！！" ; Snake! This is bad!!
 	defb end_key
-; BB5Bh. Dialogue text.
-text_bb5b:
+; BB5Bh. Holly calls about Pettrovich, before his fight (call_petro_past): line 2 of 6,
+; Snake.
+text_petro_past_02:
 	defb speaker_snake
 	text "どうした！ホーリー？" ; What is it, Holly?
 	defb end_key
-; BB67h. Dialogue text.
-text_bb67:
+; BB67h. Holly calls about Pettrovich, before his fight (call_petro_past): line 3 of 6,
+; Holly.
+text_petro_past_03:
 	defb speaker_holly
 	text "SNAKE・" ; Snake.
 	defb newline
@@ -3098,16 +3143,18 @@ text_bb67:
 	defb newline
 	text "がすというヤク目を。。。" ; to Zanzibar Land...
 	defb end_key
-; BCADh. Dialogue text.
-text_bcad:
+; BCADh. Holly calls about Pettrovich, before his fight (call_petro_past): line 4 of 6,
+; Snake.
+text_petro_past_04:
 	defb type_fast
 	defb speaker_snake
 	text "するとこんどのマルフのイッケンも" ; Then this business with Marv
 	defb newline
 	text "？" ; too?
 	defb end_key
-; BCC2h. Dialogue text.
-text_bcc2:
+; BCC2h. Holly calls about Pettrovich, before his fight (call_petro_past): line 5 of 6,
+; Holly.
+text_petro_past_05:
 	defb speaker_holly
 	text "そうね、タイミングがよすぎるわ・" ; Yes. The timing is too good.
 	defb newline
@@ -3117,8 +3164,9 @@ text_bcc2:
 	defb newline
 	text "していたからにちがいないわ" ; for the trip to America.
 	defb end_key
-; BD04h. Dialogue text.
-text_bd04:
+; BD04h. Holly calls about Pettrovich, before his fight (call_petro_past): line 6 of 6,
+; Snake.
+text_petro_past_06:
 	defb speaker_snake
 	text "サイショからペトロビッチはOI" ; From the start, Pettrovich approached Marv
 	defb newline
@@ -3126,8 +3174,9 @@ text_bd04:
 	defb newline
 	text "にちかづき、ドウコウした" ; and stayed with him.
 	defb end_key
-; BD33h. Dialogue text.
-text_bd33:
+; BD33h. Snake calls the helicopter with Holly beside him (call_holly_back): line 1 of
+; 6, Snake.
+text_holly_back_01:
 	defb type_fast
 	defb speaker_snake
 	text "こちら、SNAKE・" ; This is Snake.
@@ -3136,16 +3185,18 @@ text_bd33:
 	defb newline
 	text "す？" ; read me?
 	defb end_key
-; BD52h. Dialogue text.
-text_bd52:
+; BD52h. Snake calls the helicopter with Holly beside him (call_holly_back): line 2 of
+; 6, Charlie, the pilot.
+text_holly_back_02:
 	defb type_fast
 	defb speaker_pilot
 	text "こちら、チャーリー・" ; This is Charlie.
 	defb newline
 	text "どうぞ、SNAKE。。。" ; Go ahead, Snake...
 	defb end_key
-; BD6Ch. Dialogue text.
-text_bd6c:
+; BD6Ch. Snake calls the helicopter with Holly beside him (call_holly_back): line 3 of
+; 6, Snake.
+text_holly_back_03:
 	defb type_fast
 	defb speaker_snake
 	text "カートリッジをカイシュウ、キカン" ; Cartridge recovered. Returning
@@ -3154,40 +3205,45 @@ text_bd6c:
 	defb newline
 	text "。。。救出地テンへいそぐ！" ; ...Heading for the rescue point!
 	defb end_key
-; BD94h. Dialogue text.
-text_bd94:
+; BD94h. Snake calls the helicopter with Holly beside him (call_holly_back): line 4 of
+; 6, Charlie, the pilot.
+text_holly_back_04:
 	defb type_fast
 	defb speaker_pilot
 	text "ラジャー・救出地テンへむかう・" ; Roger. Heading for the rescue point.
 	defb newline
 	text "。。。キャクジンは？" ; ...The passenger?
 	defb end_key
-; BDB4h. Dialogue text.
-text_bdb4:
+; BDB4h. Snake calls the helicopter with Holly beside him (call_holly_back): line 5 of
+; 6, Snake.
+text_holly_back_05:
 	defb type_fast
 	defb speaker_snake
 	text "。。。ひとりだ・" ; ...One.
 	defb newline
 	text "。。。ブロンドのビジン" ; ...A blonde beauty.
 	defb end_key
-; BDCBh. Dialogue text.
-text_bdcb:
+; BDCBh. Snake calls the helicopter with Holly beside him (call_holly_back): line 6 of
+; 6, Charlie, the pilot.
+text_holly_back_06:
 	defb type_fast
 	defb speaker_pilot
 	text "たのしみにしている" ; Looking forward to it.
 	defb newline
 	text "。。。OVER" ; ...Over.
 	defb end_key
-; BDDFh. Dialogue text.
-text_bddf:
+; BDDFh. Snake calls the helicopter in the last stand (call_last_stand): line 1 of 3,
+; Snake.
+text_last_stand_01:
 	defb type_fast
 	defb speaker_snake
 	text "なにをもたもたしている！" ; What are you dawdling for!
 	defb newline
 	text "クリスマスがおわってしまうぞっ" ; Christmas will be over!
 	defb end_key
-; BDFEh. Dialogue text.
-text_bdfe:
+; BDFEh. Snake calls the helicopter in the last stand (call_last_stand): line 2 of 3,
+; Charlie, the pilot.
+text_last_stand_02:
 	defb type_fast
 	defb speaker_pilot
 	text "こちら、チャーリー・" ; This is Charlie.
@@ -3200,109 +3256,123 @@ text_bdfe:
 	defb newline
 	text "OVER。。。" ; Over...
 	defb end_key
-; BE3Eh. Dialogue text.
-text_be3e:
+; BE3Eh. Snake calls the helicopter in the last stand (call_last_stand): line 3 of 3,
+; Snake.
+text_last_stand_03:
 	defb type_fast
 	defb speaker_snake
 	text "はやく、たのむ！！" ; Hurry, please!!
 	defb end_key
-; BE4Ah. Dialogue text.
-text_be4a:
+; BE4Ah. The helicopter is there (call_rescue): line 1 of 2, Snake.
+text_rescue_01:
 	defb type_slow
 	defb speaker_snake
 	text "チコクだぞ。。。チャーリー！" ; You're late... Charlie!
 	defb end_delay
-; BE5Bh. Dialogue text.
-text_be5b:
+; BE5Bh. The helicopter is there (call_rescue): line 2 of 2, Charlie, the pilot.
+text_rescue_02:
 	defb type_slow
 	defb speaker_pilot
 	text "2人のオジャマをしちゃあわるいか" ; I thought I shouldn't interrupt
 	defb newline
 	text "とおもってね" ; the two of you.
 	defb end_delay
-; BE76h. 36 words, the scripts script_mark_find looks up by word. 800Ch points at it.
-scripts_be76:
-	defw text_97c2
-	defw text_854c
-	defw text_a548
-	defw text_b8ba
-	defw text_8859
-	defw text_a4b3
-	defw text_aa88
-	defw text_a38e
-	defw text_94af
-	defw text_9db3
-	defw text_9f8c
-	defw text_b8cf
-	defw text_8b80
-	defw text_8afa
-	defw text_8d71
-	defw text_9ef4
-	defw text_8ced
-	defw text_96b4
-	defw text_99cd
-	defw text_aa77
-	defw text_ac32
-	defw text_9fc3
-	defw text_9394
-	defw text_91af
-	defw text_b346
-	defw text_99fa
-	defw text_af2e
-	defw 0b021h
-	defw 0b04eh
-	defw text_a024
-	defw text_9d50
-	defw text_9f58
-	defw 0b091h
-	defw text_b957
-	defw text_ba82
-	defw text_bacf
-; BEBEh. Tail of the row 2 glyph list that starts at BEBCh in bank 35h (its first two bytes are the last word of the table in front). Same bytes as bank 35h; no traced code reaches this copy.
+; BE76h. 36 scripts that change something when they are read. script_mark_find looks a
+; script up here, and its place in the list is the number of the mark.
+marked_scripts:
+	defw text_campbell_crawl             ; 00h mark_told_crawl
+	defw text_holly_hello                ; 01h mark_met_holly
+	defw text_petro_first_01             ; 02h mark_petro_called
+	defw text_mines_call_03              ; 03h mark_mines_call
+	defw text_holly_caught_01            ; 04h mark_holly_heard
+	defw text_marv_czech_01              ; 05h mark_marv_called
+	defw text_natasha_clue_01            ; 06h mark_told_marv_czech
+	defw text_norden_hamster             ; 07h mark_told_hamster
+	defw text_miller_cheese              ; 08h mark_told_cheese
+	defw text_campbell_burning           ; 09h mark_burning_call
+	defw text_campbell_brooch            ; 0Ah mark_brooch_call
+	defw text_card9_call_01              ; 0Bh mark_card9_call
+	defw text_fan_wind                   ; 0Ch mark_wind_call
+	defw text_holly_glider               ; 0Dh mark_terrace_call
+	defw text_holly_roof_door            ; 0Eh mark_roof_call
+	defw text_campbell_box               ; 0Fh mark_box_call
+	defw text_holly_sand                 ; 10h mark_sand_call
+	defw text_campbell_tap_code          ; 11h mark_tap_call
+	defw text_campbell_duct              ; 12h mark_duct_call
+	defw text_petro_first_24             ; 13h mark_petro_thanks
+	defw text_natasha_clue_11            ; 14h mark_natasha_clue
+	defw text_norden_names               ; 15h mark_told_names
+	defw text_miller_acid                ; 16h mark_told_chocolate
+	defw text_miller_wis_ohio            ; 17h mark_told_wis_ohio
+	defw text_fox_past_01                ; 18h mark_fox_call
+	defw text_campbell_heli              ; 19h mark_told_heli
+	defw text_kessler_hind               ; 1Ah mark_told_hind
+	defw bank_32_33.text_opening_05      ; 1Bh radar_pointer_show
+	defw bank_32_33.text_opening_06      ; 1Ch bgm_briefing
+	defw text_norden_pigeon              ; 1Dh mark_told_pigeon
+	defw text_carrie                     ; 1Eh mark_carrie
+	defw text_campbell_tap_frequency     ; 1Fh flag_ret
+	defw bank_32_33.text_opening_07      ; 20h radar_pointer_hide
+	defw text_night_sight_call_01        ; 21h mark_night_sight_call
+	defw text_ultrabox_call_04           ; 22h item_none
+	defw text_ultrabox_call_06           ; 23h sfx_ultrabox_coming
+; BEBEh. The end of a list of letters that starts at BEBCh in bank 35h. Its first two
+; bytes are the last word of marked_scripts here. Nothing reads this copy.
 unrefd_bebe:
 	defb 001h,002h,009h,00ah,090h,025h,020h,001h,002h,003h,004h,00fh,019h,0ffh
-; BECCh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_becc:
+; BECCh. The same bytes as credit_kazuhiko_uehara in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_kazuhiko_uehara:
 	defb 012h,013h,001h,002h,03fh,040h,00fh,019h,00eh,00fh,00bh,00bh,084h,012h,013h,018h
 	defb 019h,090h,00fh,019h,009h,00ah,00eh,00fh,001h,002h,01ah,01ch,001h,002h,0ffh
-; BEEBh. Glyph list of row 2 (two glyph codes, then an optional step with bit 7 set; FFh ends it), the same bytes as the list in bank 35h. credit_name_put reads bank 35h, so no traced code reaches this copy.
-unrefd_beeb:
+; BEEBh. The same bytes as credit_masahiro_ikariko in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_masahiro_ikariko:
 	defb 014h,015h,08ah,001h,002h,01dh,01eh,001h,002h,00eh,00fh,00bh,00bh,084h,01ah,01ch
 	defb 018h,019h,090h,00bh,00bh,084h,012h,013h,001h,002h,01ah,01ch,00bh,00bh,084h,012h
 	defb 013h,018h,019h,0ffh
-; BF0Fh. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf0f:
+; BF0Fh. The same bytes as credit_sound_effect in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_sound_effect:
 	defb 035h,004h,032h,004h,037h,004h,031h,006h,029h,008h,02ah,004h,02bh,004h,02bh,004h
 	defb 02ah,004h,028h,004h,036h,0ffh
-; BF25h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf25:
+; BF25h. The same bytes as credit_scenario in bank 35h, which the credits read. Nothing
+; reads this copy.
+unrefd_credit_scenario:
 	defb 035h,004h,028h,004h,02ah,004h,031h,006h,026h,004h,034h,004h,02eh,002h,032h,0ffh
-; BF35h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf35:
+; BF35h. The same bytes as credit_game_programming in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_game_programming:
 	defb 02ch,004h,026h,004h,030h,006h,02ah,008h,033h,004h,034h,004h,032h,004h,02ch,004h
 	defb 034h,004h,026h,004h,030h,006h,030h,006h,02eh,002h,031h,006h,02ch,0ffh
-; BF53h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf53:
+; BF53h. The same bytes as credit_demo_programming in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_demo_programming:
 	defb 029h,004h,02ah,004h,030h,006h,032h,008h,033h,004h,034h,004h,032h,004h,02ch,004h
 	defb 034h,004h,026h,004h,030h,006h,030h,006h,02eh,002h,031h,006h,02ch,0ffh
-; BF71h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf71:
+; BF71h. The same bytes as credit_music_compose in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_music_compose:
 	defb 030h,006h,037h,004h,035h,004h,02eh,002h,028h,008h,028h,004h,032h,004h,030h,006h
 	defb 033h,004h,032h,004h,035h,004h,02ah,0ffh
-; BF89h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bf89:
+; BF89h. The same bytes as credit_character_design in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_character_design:
 	defb 028h,004h,02dh,004h,026h,004h,034h,004h,026h,004h,028h,004h,036h,004h,02ah,004h
 	defb 034h,008h,029h,004h,02ah,004h,035h,004h,02eh,002h,02ch,004h,031h,0ffh
-; BFA7h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bfa7:
+; BFA7h. The same bytes as credit_character_support in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_character_support:
 	defb 028h,004h,02dh,004h,026h,004h,034h,004h,026h,004h,028h,004h,036h,004h,02ah,004h
 	defb 034h,008h,035h,004h,037h,004h,033h,004h,033h,004h,032h,004h,034h,004h,036h,0ffh
-; BFC7h. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bfc7:
+; BFC7h. The same bytes as credit_game_design in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_game_design:
 	defb 02ch,004h,026h,004h,030h,006h,02ah,008h,029h,004h,02ah,004h,035h,004h,02eh,002h
 	defb 02ch,004h,031h,0ffh
-; BFDBh. Glyph list of row 1 (glyph code, then the step added to X; the step FFh ends it), the same bytes as the list in bank 35h. credit_job_put reads bank 35h, so no traced code reaches this copy.
-unrefd_bfdb:
+; BFDBh. The same bytes as credit_mechanical_design in bank 35h, which the credits read.
+; Nothing reads this copy.
+unrefd_credit_mechanical_design:
 	defb 030h,006h,02ah,004h,028h,004h,02dh,004h,026h,004h,031h,006h,02eh,002h,028h,004h
 	defb 026h,004h,02fh,008h,029h,004h,02ah,004h,035h,004h,02eh,002h,02ch,004h,031h,0ffh
 ; BFFBh. 5 bytes of FFh padding.

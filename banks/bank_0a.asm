@@ -2397,11 +2397,11 @@ owned_scan:
 owned_clear:
 	ld (hl),000h
 	ret
-; B002h. Draws the tile list at 8044h from bank 32 with menu_list_draw: the frame of the weapon menu.
+; B002h. Draws weapon_menu_title with menu_list_draw.
 weapon_frame_draw:
 	ld hl,bank_32_33.slots_8042+2
 	jp menu_list_draw
-; B008h. Draws the tile list at 804Ah from bank 32: the frame of the equipment menu.
+; B008h. Draws equip_menu_title.
 equip_frame_draw:
 	ld hl,bank_32_33.slots_8042+8
 	jp menu_list_draw
@@ -3676,7 +3676,7 @@ caption_blank_item:
 weapon_caption:
 	call weapon_caption_text
 	jr plastic_options_draw
-; B8CCh. Blits the caption of menu_item from the list table at 8046h.
+; B8CCh. Blits the caption of menu_item from weapon_captions.
 weapon_caption_text:
 	ld a,(menu_item)
 caption_blit:
@@ -3724,7 +3724,7 @@ plastic_text_timer:
 equip_caption:
 	call equip_caption_text
 	jr card_number_draw
-; B92Bh. Blits the caption of menu_item from the list table at 8048h.
+; B92Bh. Blits the caption of menu_item from equip_captions.
 equip_caption_text:
 	ld a,(menu_item)
 	ld hl,bank_32_33.slots_8042+6

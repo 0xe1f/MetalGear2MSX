@@ -3107,7 +3107,7 @@ codec_slot_change:
 	ld (hl),b
 	ret
 ; The contacts: Campbell 140.85, Miller .38, Norden .40, Holly .15, Kessler .93, Petro
-; .82, Marv .51, Grey Fox .27. lists_8037 has a list for each of these eight, and Grey
+; .82, Marv .51, Grey Fox .27. codec_answers has a list for each of these eight, and Grey
 ; Fox's is empty. Transmitting on slot 9 (140.07, the music) reads past the lists.
 ; A0h, A1h and A2h are not BCD, so the dial never reaches slots 8, 10 and 11. Slot 12
 ; (00h) never hits, because codec_slot_found skips 0.

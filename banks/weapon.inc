@@ -1,6 +1,6 @@
 ; Weapon ids stored in equipped_weapon.
 ; Readability only; not emitted. Not in msx.sym.
-; table_b4d9[id] is the caption. item_store copies menu_item here.
+; weapon_captions[id] is the caption. item_store copies menu_item here.
 ; Ids 1..0Dh are the 13 records weapon_items_draw walks at weapon_recs.
 
 weapon_none:         equ 000h        ; なにもない. Nothing here.
