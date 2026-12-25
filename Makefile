@@ -35,3 +35,4 @@ gfx:
 	python3 tools/pictures.py
 	python3 tools/unused.py
 	python3 tools/effects.py
+	python3 tools/scenes.py

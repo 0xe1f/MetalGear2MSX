@@ -49,6 +49,10 @@ gfx/sprites/effects.png  By row, headed by the pattern numbers:
   12 Its six pieces.
   13 The ending: the two pictures of the rotors, the helicopter flying in (50, 58) and
      turning away (60 to 94), and the glint on the sea (98, A0).
+  14 The flame of the lighter (14), and the flames on Snake while his gear burns
+     (F0, F8). The lighter flashes between the colors 0A and 09, one frame each.
+  15 The lighter with the spray, by dir (1 up, 2 down, 3 left, 4 right) and color. This is
+     the flame at its longest: it grows out of Snake's hand a sprite at a time.
 
 Usage (from repo root, after make):
   python3 tools/effects.py
@@ -84,6 +88,7 @@ BED_INDEX = (0, 1)             # of the empty bed (sleeper_get_up)
 BANK_06 = {0xA000: 0x06}
 BANK_08 = {0xA000: 0x08}
 BANK_0A = {0xA000: 0x0A}
+BANK_0B = {0xA000: 0x0B}
 BANK_0E = {0xA000: 0x0E}
 BANK_0F = {0xA000: 0x0F}
 WALL_0C = {0x6000: 0x0C}
@@ -475,6 +480,28 @@ def ending(rom):
     return row
 
 
+def lighter(rom):
+    fire = Patterns()
+    fire.load(rom, spr.PAIR_2E, 0xBF13, 0, True)                    # sprites_lighter_flame
+    fire.load(rom, spr.PAIR_2E, 0xBE56, 0, True)                    # sprites_spray_flame
+    spr.sprite_copies_make(rom, spr.PAIR_2E, 0xBF0A, fire.vram, fire.filled)     # spray_flame_mirrors
+    return fire
+
+
+def flames(rom, pal):
+    fire = lighter(rom)
+    gear = Patterns().load(rom, spr.PAIR_28, 0xBBA0, 0, True)       # sprites_flames
+    small = [fire.draw(f"14 {ink:02X}", [(0, 0, 0x14)], [ink], pal) for ink in (0x0A, 0x09)]     # flicker_draw
+    small += [gear.pair(f"{n:02X}", n, [0x0A, 0x0B], pal) for n in (0xF0, 0xF8)]  # gear_fire_put
+    long = []
+    ways = ((-16, 0), (16, 0), (0, -16), (0, 16))                   # flame_next_place
+    for way, first in enumerate(pic.read(rom, BANK_0B, 0xB36C, 4)):              # flame_patterns
+        dy, dx = ways[way]
+        places = [(n * dy & 255, n * dx & 255, first + 4 * n) for n in range(4)]
+        long += [fire.draw(f"{way + 1} {ink:02X}", places, [ink] * 4, pal) for ink in (0x0A, 0x09)]
+    return [small, long]
+
+
 def effects(rom):
     gens = spr.entry_map(rom)
     pal = palette_for(rom, 0, 0)
@@ -486,6 +513,7 @@ def effects(rom):
         enemy_shots(rom, gens, pal, heli_pal), metal_gear_shots(rom, gens, gear_pal, bridge_pal),
         metal_gear_blasts(rom, gens, gear_pal), bridge_burst(rom, bridge_pal),
         *helicopter(rom, gens, heli_entry, heli_pal), ending(rom),
+        *flames(rom, palette_for(rom, ZONE_PRISON_B3, 0)),
     ]
 
 

@@ -2714,7 +2714,7 @@ flame_next_left:
 	ret c
 	ld e,0e0h
 	ret
-; B305h. Counts flame_wait down. At 0, flame_mode clears. Otherwise the pattern alternates from tick.
+; B305h. Counts flame_wait down. At 0, flame_mode clears. Otherwise the small flame is put at the lighter.
 flame_flicker:
 	ld hl,flame_wait
 	dec (hl)
@@ -2725,7 +2725,8 @@ flame_out:
 	xor a
 	ld (flame_mode),a
 	ret
-; B315h. Pattern 10h or 14h from tick bits 1 and 2.
+; B315h. Meant to give pattern 10h or 14h by turns, from tick. But RRA does not set Z, and
+; Z is clear from the dec in flame_flicker, so it is always 14h (docs/UNUSED.md).
 flicker_pattern:
 	ld a,(tick)
 	rra

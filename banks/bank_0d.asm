@@ -1131,6 +1131,7 @@ rack_step:
 	call add_hl_a
 	call rack_put
 ; 88DBh. Copies the piece of the record at HL, if there is one. NZ: the loading goes on.
+; rack_step calls it and then runs into it, so it copies the two records of a picture.
 rack_put:
 	ld a,(hl)
 	and a
@@ -1171,8 +1172,7 @@ rack_label_up:
 rack_seq:
 	defb 000h,001h,002h,003h,004h,004h,004h,005h,000h,001h,002h
 	defb 003h,004h,005h,006h,000h,001h,002h,007h,008h,0ffh
-; 8918h. Eighteen 6-byte records for rack_put: C, B, E, D, L, H of a hmmm on page 3. A first byte of 0 is an empty record.
-; rack_seq stops at 8, so 9 to 11h are never used (docs/UNUSED.md).
+; 8918h. Nine pairs of 6-byte records for rack_put, a pair for each number in rack_seq: C, B, E, D, L, H of a hmmm on page 3. A first byte of 0 is an empty record.
 rack_recs:
 	defb 000h,000h,000h,000h,000h,000h
 	defb 020h,040h,048h,0a0h,0d0h,050h
@@ -1710,7 +1710,8 @@ brackets_sprites:
 	defb 008h,03fh,098h,080h,04fh,098h,080h,05fh,098h,080h,06fh,098h,080h,03fh,0e8h,080h,04fh,0e8h,080h,05fh,0e8h,080h,06fh,0e8h,080h,02fh,0b8h,084h,07fh,0b8h,088h
 	defb 007h,03fh,019h,080h,04fh,019h,080h,05fh,019h,080h,06fh,019h,080h,03fh,061h,080h,04fh,061h,080h,05fh,061h,080h,06fh,061h,080h,03fh,035h,084h,06fh,035h,088h
 ; 8DAAh. The brackets of place A close in, one step every 20h frames, and blink. They
-; stay for the last four steps.
+; stay for the last four steps. The LDIR below clears C, so every place takes the steps
+; of place 0 (docs/UNUSED.md).
 brackets_close:
 	ld c,a
 	ld hl,intro_count_b
@@ -1755,10 +1756,10 @@ brackets_close_loop:
 	dec b
 	jr nz,brackets_close_loop
 	ret
-; 8DEDh. Which steps each of the five takes.
+; 8DEDh. Which steps each of the five should take. Only the first word is ever read.
 brackets_delta_ptrs:
 	defw brackets_deltas,brackets_deltas+20,brackets_deltas,brackets_deltas+36,brackets_deltas+20
-; 8DF7h. Steps (dY, dX) for the 10 sprites. The lists overlap.
+; 8DF7h. Steps (dY, dX) for the 10 sprites. The first list, 20 bytes, is the only one used.
 brackets_deltas:
 	defb 004h,004h,002h,004h,0feh,004h,0fch,004h,004h,0fch
 	defb 002h,0fch,0feh,0fch,0fch,0fch,004h,000h,0fch,000h
@@ -1895,7 +1896,7 @@ credit_small_letter:
 	add a,d
 	ld d,a
 	ret
-; 8F0Ah. The glyph code at HL gives the source in HL: its high 3 bits (times 4, less 40h when intro_step is 21h) are the X and its low 5 bits times 8 are the Y.
+; 8F0Ah. The glyph code at HL gives the source in HL: its low 5 bits times 8 are the X, and its high 3 bits are the row of 8 lines, less 40h when intro_step is 21h: the green letters of the same shape, as color 7 is red there.
 credit_letter_src:
 	ld a,(hl)
 	and 0e0h

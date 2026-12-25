@@ -498,14 +498,24 @@ from `eye_frame` (bank `06`). Its two tables hold only 0 to 2 (`eye_frames`) and
 not have them. They are `09 E3` and `09 E4` on `gfx/unused.png`. The ROM
 does not show what they were for.
 
-## The last steps of the missile rack in the intro
+## The other picture of the lighter's flame
 
-`rack_recs` (bank `0D`, `8918h`) has 18 records for `rack_put`, and `rack_step` takes
-them in the order of `rack_seq`, which names 0 to 8. Records 9 to `11h` are never used.
-Five of the nine are empty. `0Bh` and `0Dh` copy the noses of the missiles with
-red tips, 8 wide, and `0Fh` and `11h` a piece of the machine, `28h` and `38h` wide. No
-other code reads the table, and nothing else copies from (`30h`, `E8h`) on page 3, where
-the noses are (`intro_cells_3_05`). The four look like more steps of the same loading.
+`sprites_lighter_flame` (bank `2F`, `BF13h`) has two pictures of the small flame, patterns
+`10h` and `14h`. `flicker_pattern` (bank `0B`, `B315h`) is meant to show them by turns: it
+shifts `tick` twice with `RRA` and returns with `10h` on `Z`. But `RRA` leaves `Z` alone, and
+`flame_flicker`, the only caller, comes there with `Z` clear. So the flame is always
+`14h`. The two colors do take turns (`flame_colors`). Run with every value of `tick`, the
+routine never gives `10h`. The picture is `10 0A` and `10 09` on `gfx/unused.png`.
+
+## The steps of the brackets in the intro
+
+White brackets close in on five parts of Metal Gear in the intro. `brackets_close` (bank
+`0D`, `8DAAh`) keeps the number of the place in `C`, then clears `BC` with an `LDIR`
+before it looks up `brackets_delta_ptrs` (`8DEDh`). So all five move by the first list
+of `brackets_deltas`. The other four words, and the 36 bytes of steps from `8E0Bh` on, are
+never read. No other code names the two tables. The list at `8E0Bh`, meant for
+the turret and the legs, has steps for 8 sprites and runs on into the next one, but
+the brackets have 10. The ROM does not show whether they were ever 8.
 
 ## Metatiles no screen shows
 
