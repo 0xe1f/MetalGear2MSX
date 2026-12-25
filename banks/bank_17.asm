@@ -2630,7 +2630,7 @@ song_a7_scc_2:
 ; B728h. Song A7h, SCC 3 stream.
 song_a7_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,007h                 ; tempo
 	defb 0dbh,003h                 ; min_volume
 	defb 0eah,00eh                 ; volume
@@ -2645,7 +2645,7 @@ song_a7_scc_3:
 	defb 0d8h                      ; slide_off
 	defb 0f0h,005h,002h            ; pitch_env
 	defb 085h
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,00eh                 ; volume
 	defb 0ebh,019h,027h,004h       ; adsr
 	defb 0f0h,005h,022h            ; pitch_env
@@ -2835,7 +2835,7 @@ song_a8_loop_4:
 song_a8_scc_2:
 	defb 0feh,001h                 ; mode
 	defb 0f1h,094h,01ch,001h,00ah  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0e9h,00fh                 ; tempo
 	defb 0f0h,002h,037h            ; pitch_env
 	defb 0ech                      ; adsr_off

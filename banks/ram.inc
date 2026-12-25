@@ -1089,7 +1089,7 @@ scc_changed:         equ 0xC64B  ; word, a bit for each byte of scc_shadow to wr
 scc_shadow:          equ 0xC64D  ; what the SCC has: 5 period words,
 scc_shadow_vol:      equ 0xC657  ; 5 volumes,
 scc_shadow_on:       equ 0xC65C  ; and the channel enable
-psg_stash:           equ 0xC65D  ; flags_0f of PSG A to C while stashed or paused
+psg_stash:           equ 0xC65D  ; out_flags of PSG A to C while stashed or paused
 wave_check:          equ 0xC660  ; counts with FDA2h, the byte after the H_TIMI jump. When they differ every wave is loaded again
 song_req:            equ 0xC661  ; the song being started
 env_byte:            equ 0xC662  ; the envelope byte being read

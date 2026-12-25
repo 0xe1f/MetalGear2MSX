@@ -240,14 +240,14 @@ sfx_unstash_copy:
 	ld de,scc_1
 	ld bc,00040h
 	ldir
-	ld hl,scc_1+chan.flags_2b
+	ld hl,scc_1+chan.adsr_flags
 	set 7,(hl)
 	ld a,(psg_stash)
-	ld (psg_a+chan.flags_0f),a
+	ld (psg_a+chan.out_flags),a
 	ld a,(psg_stash+1)
-	ld (psg_b+chan.flags_0f),a
+	ld (psg_b+chan.out_flags),a
 	ld a,(psg_stash+2)
-	ld (psg_c+chan.flags_0f),a
+	ld (psg_c+chan.out_flags),a
 	ld hl,0ffffh
 	ld (scc_changed),hl
 	jp scc_flush
@@ -265,16 +265,16 @@ sfx_stash_copy:
 	ld de,scc_1_stash
 	ld bc,00040h
 	ldir
-	ld a,(psg_a+chan.flags_0f)
+	ld a,(psg_a+chan.out_flags)
 	ld (psg_stash),a
-	ld a,(psg_b+chan.flags_0f)
+	ld a,(psg_b+chan.out_flags)
 	ld (psg_stash+1),a
-	ld a,(psg_c+chan.flags_0f)
+	ld a,(psg_c+chan.out_flags)
 	ld (psg_stash+2),a
 	xor a
-	ld (psg_a+chan.flags_0f),a
-	ld (psg_b+chan.flags_0f),a
-	ld (psg_c+chan.flags_0f),a
+	ld (psg_a+chan.out_flags),a
+	ld (psg_b+chan.out_flags),a
+	ld (psg_c+chan.out_flags),a
 	ld a,(psg_a+chan.out_volume)
 	res 4,a
 	ld (psg_a+chan.out_volume),a
@@ -300,16 +300,16 @@ sfx_stash_copy:
 sound_pause:
 	ld a,001h
 	ld (sound_paused),a
-	ld a,(psg_a+chan.flags_0f)
+	ld a,(psg_a+chan.out_flags)
 	ld (psg_stash),a
-	ld a,(psg_b+chan.flags_0f)
+	ld a,(psg_b+chan.out_flags)
 	ld (psg_stash+1),a
-	ld a,(psg_c+chan.flags_0f)
+	ld a,(psg_c+chan.out_flags)
 	ld (psg_stash+2),a
 	xor a
-	ld (psg_a+chan.flags_0f),a
-	ld (psg_b+chan.flags_0f),a
-	ld (psg_c+chan.flags_0f),a
+	ld (psg_a+chan.out_flags),a
+	ld (psg_b+chan.out_flags),a
+	ld (psg_c+chan.out_flags),a
 	ld a,(psg_a+chan.out_volume)
 	res 4,a
 	ld (psg_a+chan.out_volume),a
@@ -334,11 +334,11 @@ sound_resume:
 	xor a
 	ld (sound_paused),a
 	ld a,(psg_stash)
-	ld (psg_a+chan.flags_0f),a
+	ld (psg_a+chan.out_flags),a
 	ld a,(psg_stash+1)
-	ld (psg_b+chan.flags_0f),a
+	ld (psg_b+chan.out_flags),a
 	ld a,(psg_stash+2)
-	ld (psg_c+chan.flags_0f),a
+	ld (psg_c+chan.out_flags),a
 	ld hl,0ffffh
 	ld (scc_changed),hl
 	jp scc_flush
@@ -352,13 +352,13 @@ sound_tick:
 	cp (hl)
 	jp z,sound_tick_count
 	ld ix,scc_1
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld ix,scc_2
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld ix,scc_3
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld ix,scc_4
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld a,(0fda2h)
 	ld (hl),a
 sound_tick_count:
@@ -569,7 +569,7 @@ slide_cmp_sub:
 note_period_set:
 	ld (ix+chan.period_lo),l
 	ld (ix+chan.period_hi),h
-	bit 1,(ix+chan.flags_10)
+	bit 1,(ix+chan.play_flags)
 	jp z,note_period_out
 	ld a,(ix+chan.detune)
 	bit 7,a
@@ -589,7 +589,7 @@ detune_sub:
 	jp nc,note_period_out
 	dec (ix+chan.period_hi)
 note_period_out:
-	set 1,(ix+chan.flags_0f)
+	set 1,(ix+chan.out_flags)
 	ld e,(ix+chan.period_lo)
 	ld d,(ix+chan.period_hi)
 	ld (ix+chan.out_period_lo),e
@@ -619,14 +619,14 @@ note_pitch_env:
 	res 0,(ix+chan.slide_flags)
 	bit 7,(ix+chan.pitch_id)
 	jp z,note_morph
-	ld a,(ix+chan.field_32)
+	ld a,(ix+chan.pitch_delay)
 	inc a
 	ld (ix+chan.pitch_timer),a
 	xor a
 	ld (ix+chan.pitch_pos),a
 	ld (ix+chan.pitch_loop_pos),a
 	ld (ix+chan.pitch_loop_cnt),a
-	ld a,(ix+chan.field_32)
+	ld a,(ix+chan.pitch_delay)
 	or a
 	call z,pitch_env_step
 note_morph:
@@ -650,7 +650,7 @@ note_morph_start:
 	ld (morph_wait),a
 	ld a,(morph_shift)
 	ld (morph_step_no),a
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld hl,morph_wave_a
 	ld e,(hl)
 	inc hl
@@ -674,42 +674,42 @@ note_volume_env:
 	ld a,(ix+chan.env_id)
 	or a
 	jp z,note_adsr_start
-	ld (ix+chan.field_22),000h
-	ld (ix+chan.field_23),000h
-	ld (ix+chan.field_24),000h
+	ld (ix+chan.vol_pos),000h
+	ld (ix+chan.vol_loop_pos),000h
+	ld (ix+chan.vol_loop_cnt),000h
 	call venv_read
 	res 7,(ix+chan.env_id)
 	ret
-; 4586h. No volume envelope: the note starts at its volume, or with an attack (flags_2b
-; bit 5) at the low nibble of field_2e.
+; 4586h. No volume envelope: the note starts at its volume, or with an attack (adsr_flags
+; bit 5) at the low nibble of attack.
 note_adsr_start:
-	res 2,(ix+chan.flags_2b)
-	res 3,(ix+chan.flags_2b)
+	res 2,(ix+chan.adsr_flags)
+	res 3,(ix+chan.adsr_flags)
 	ld (ix+chan.phase_time),000h
-	ld (ix+chan.field_24),000h
+	ld (ix+chan.fall_no),000h
 	ld e,(ix+chan.volume)
 	ld a,(vol_fade_flags)
 	and 001h
 	call nz,fade_volume
 	ld (ix+chan.peak_volume),e
 	ld (ix+chan.out_volume),e
-	bit 5,(ix+chan.flags_2b)
+	bit 5,(ix+chan.adsr_flags)
 	ret z
-	set 1,(ix+chan.flags_2b)
-	ld a,(ix+chan.field_2e)
+	set 1,(ix+chan.adsr_flags)
+	ld a,(ix+chan.attack)
 	and 00fh
 	ld (ix+chan.out_volume),a
 	ret
-; 45B9h. Note 0Ch and up is a rest. Clears the tone bit of flags_0f.
+; 45B9h. Note 0Ch and up is a rest. Clears the tone bit of out_flags.
 note_rest:
-	res 1,(ix+chan.flags_0f)
+	res 1,(ix+chan.out_flags)
 	ret
 ; 45BEh. Twelve base periods, one per note 0 to 0Bh, for octave 0. Each octave doubles them (add hl,hl). The 13th byte, 33h, is never read: notes from 0Ch on are rests.
 note_periods:
 	defb 06ah,064h,05eh,059h,054h,04fh,04ah,046h,042h,03fh,03bh,038h,035h
-; 45CBh. A note byte inside a drum stream. The low 2 bits of flags_0f pick its layout: none, the low nibble is the volume, or the byte sets the period and the volume.
+; 45CBh. A note byte inside a drum stream. The low 2 bits of out_flags pick its layout: none, the low nibble is the volume, or the byte sets the period and the volume.
 drum_note:
-	ld a,(ix+chan.flags_0f)
+	ld a,(ix+chan.out_flags)
 	and 003h
 	jp z,drum_next
 	cp 001h
@@ -739,7 +739,7 @@ drum_volume_set:
 	ld a,(chan_bit)
 	cp 008h
 	jp nc,drum_volume_out
-	bit 2,(ix+chan.flags_0f)
+	bit 2,(ix+chan.out_flags)
 	jp z,drum_volume_out
 	ld e,010h
 drum_volume_out:
@@ -789,7 +789,7 @@ drum_index_run:
 	ld d,(hl)
 	ex de,hl
 	ld a,(hl)
-; 4653h. Runs the stream at HL with mode bit 1 set, up to its next note. Saves the pointer in drum_lo/hi, fixed_len in drum_delay, and sets bit 0 of flags_10.
+; 4653h. Runs the stream at HL with mode bit 1 set, up to its next note. Saves the pointer in drum_lo/hi, fixed_len in drum_delay, and sets bit 0 of play_flags.
 drum_run:
 	set 1,(ix+chan.mode)
 	call stream_next
@@ -800,7 +800,7 @@ drum_run:
 	inc hl
 	ld (ix+chan.drum_lo),l
 	ld (ix+chan.drum_hi),h
-	set 0,(ix+chan.flags_10)
+	set 0,(ix+chan.play_flags)
 	ret
 ; 4674h. Returns in HL the table of drum streams for the mode: bit 3 drum_tab_c, bit 4 drum_tab_d, otherwise drum_tab_a for octave 0 and drum_tab_b above it.
 drum_table:
@@ -843,7 +843,7 @@ drum_sel_d1:
 chan_effects:
 	bit 1,(ix+chan.mode)
 	ret nz
-	bit 0,(ix+chan.flags_10)
+	bit 0,(ix+chan.play_flags)
 	jp nz,drum_step
 	bit 5,(ix+chan.slide_flags)
 	call nz,slide_step
@@ -857,7 +857,7 @@ chan_effects:
 	ld a,(ix+chan.env_id)
 	or a
 	jp nz,chan_effects_morph
-	bit 0,(ix+chan.flags_2b)
+	bit 0,(ix+chan.adsr_flags)
 	call nz,adsr_tick
 chan_effects_morph:
 	ld a,(chan_bit)
@@ -879,14 +879,14 @@ drum_step:
 	set 7,(ix+chan.mode)
 	call drum_run
 	ret
-; 470Ch. End of a drum stream: clears bit 0 of flags_10 and out_volume, and the low nibble of flags_0f.
+; 470Ch. End of a drum stream: clears bit 0 of play_flags and out_volume, and the low nibble of out_flags.
 drum_end:
-	res 0,(ix+chan.flags_10)
+	res 0,(ix+chan.play_flags)
 	xor a
 	ld (ix+chan.out_volume),a
-	ld a,(ix+chan.flags_0f)
+	ld a,(ix+chan.out_flags)
 	and 0f0h
-	ld (ix+chan.flags_0f),a
+	ld (ix+chan.out_flags),a
 	ret
 ; 471Dh. Per frame while slide_flags bit 5 is set: moves out_period by slide_step (up when bit 7 is clear) for slide_count frames, then snaps it to period.
 slide_step:
@@ -1005,7 +1005,7 @@ pitch_env_scale_loop:
 	jp z,pitch_env_scale_end
 	add a,d
 	jp pitch_env_scale_loop
-; 47FAh. C is A and D is byte 12h.
+; 47FAh. The product goes to C, period_hi to D.
 pitch_env_scale_end:
 	ld c,a
 	ld d,(ix+chan.period_hi)
@@ -1051,7 +1051,7 @@ pitch_env_ctrl:
 ; 4838h. Counts the loops; at the count in the next byte moves on, otherwise returns to the loop position.
 pitch_env_loop:
 	inc de
-	inc (ix+chan.field_24)
+	inc (ix+chan.vol_loop_cnt)
 	ld a,(de)
 	cp (ix+chan.pitch_loop_cnt)
 	jp nz,pitch_env_back
@@ -1069,14 +1069,14 @@ pitch_env_back:
 pitch_env_hold:
 	ld (ix+chan.pitch_timer),0ffh
 	ret
-; 4862h. Per frame volume step when flags_2b bit 0 is set (and flags_0f bit 2 is clear): out_volume becomes the E of adsr_calc.
+; 4862h. Per frame volume step when adsr_flags bit 0 is set (and out_flags bit 2 is clear): out_volume becomes the E of adsr_calc.
 adsr_tick:
-	bit 2,(ix+chan.flags_0f)
+	bit 2,(ix+chan.out_flags)
 	ret nz
 	call adsr_calc
 	ld (ix+chan.out_volume),e
 	ret
-; 486Eh. E is out_volume. Counts phase_time. Attack raises E by one at the rate of field_2d up to peak_volume; then it falls by the decay, holds, and releases once the gate time is over.
+; 486Eh. E is out_volume. Counts phase_time. Attack raises E by one at the rate of attack_wait up to peak_volume; then it falls by the decay, holds, and releases once the gate time is over.
 adsr_calc:
 	ld e,(ix+chan.out_volume)
 	inc (ix+chan.phase_time)
@@ -1088,41 +1088,41 @@ adsr_calc:
 	cp (ix+chan.delay)
 	jp nc,adsr_release
 adsr_phase:
-	bit 3,(ix+chan.flags_2b)
+	bit 3,(ix+chan.adsr_flags)
 	jp nz,adsr_fall
-	bit 1,(ix+chan.flags_2b)
+	bit 1,(ix+chan.adsr_flags)
 	jp z,adsr_decay
-	dec (ix+chan.field_2d)
+	dec (ix+chan.attack_wait)
 	ret nz
-	ld a,(ix+chan.field_2e)
+	ld a,(ix+chan.attack)
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+chan.field_2d),a
+	ld (ix+chan.attack_wait),a
 	inc e
 	ld a,e
 	cp (ix+chan.peak_volume)
 	ret c
-	res 1,(ix+chan.flags_2b)
+	res 1,(ix+chan.adsr_flags)
 	ld e,(ix+chan.peak_volume)
 	ld (ix+chan.phase_time),000h
 	ret
-; 48B7h. The decay: one step down a frame, for field_2c frames.
+; 48B7h. The decay: one step down a frame, for decay_time frames.
 adsr_decay:
 	dec e
 	call volume_clamp
-	ld a,(ix+chan.field_2c)
+	ld a,(ix+chan.decay_time)
 	cp b
 	ret nc
 	ld (ix+chan.phase_time),001h
 	ld b,001h
-	set 3,(ix+chan.flags_2b)
+	set 3,(ix+chan.adsr_flags)
 adsr_fall:
-	bit 2,(ix+chan.flags_2b)
+	bit 2,(ix+chan.adsr_flags)
 	jp nz,wave_seq_tick
-	ld a,(ix+chan.field_22)
+	ld a,(ix+chan.fall_rate)
 	or a
 	jp z,adsr_fall_end
 	bit 4,(ix+chan.wave_seq_flags)
@@ -1133,26 +1133,26 @@ adsr_fall:
 	ld a,(ix+chan.wave_seq1)
 	call wave_select
 adsr_fall_wait:
-	bit 4,(ix+chan.flags_2b)
+	bit 4,(ix+chan.adsr_flags)
 	jp nz,adsr_fall_sub
 	ld a,b
-	cp (ix+chan.field_22)
+	cp (ix+chan.fall_rate)
 	ret nz
 	dec e
 adsr_fall_step:
 	call volume_clamp
 	ld (ix+chan.phase_time),000h
-	inc (ix+chan.field_24)
-	ld a,(ix+chan.field_24)
-	cp (ix+chan.field_23)
+	inc (ix+chan.fall_no)
+	ld a,(ix+chan.fall_no)
+	cp (ix+chan.fall_count)
 	ret nz
 adsr_fall_end:
-	set 2,(ix+chan.flags_2b)
+	set 2,(ix+chan.adsr_flags)
 	ret
-; 4913h. flags_2b bit 4: field_22 comes off every frame, instead of one step every
-; field_22 frames. Either way field_23 times.
+; 4913h. adsr_flags bit 4: fall_rate comes off every frame, instead of one step every
+; fall_rate frames. Either way fall_count times.
 adsr_fall_sub:
-	ld d,(ix+chan.field_22)
+	ld d,(ix+chan.fall_rate)
 	ld a,e
 	sub d
 	ld e,a
@@ -1195,7 +1195,7 @@ venv_tick_count:
 	dec (ix+chan.phase_time)
 	ret nz
 	res 7,(ix+chan.env_id)
-; 4961h. Reads the next byte of the volume envelope env_id (table at 6430h, indexed by field_22). The high nibble is the time, the low nibble the level; the volume is that level minus volume, never below min_volume. F5h and up are controls.
+; 4961h. Reads the next byte of the volume envelope env_id (table at 6430h, indexed by vol_pos). The high nibble is the time, the low nibble the level; the volume is that level minus volume, never below min_volume. F5h and up are controls.
 venv_read:
 	push hl
 	ld a,(ix+chan.env_id)
@@ -1211,7 +1211,7 @@ venv_read_byte:
 	inc hl
 	ld d,(hl)
 	ex de,hl
-	ld e,(ix+chan.field_22)
+	ld e,(ix+chan.vol_pos)
 	ld d,000h
 	add hl,de
 	ld a,(hl)
@@ -1225,7 +1225,7 @@ venv_read_byte:
 	srl a
 	srl a
 	ld (ix+chan.phase_time),a
-	inc (ix+chan.field_22)
+	inc (ix+chan.vol_pos)
 	ld a,(env_byte)
 	and 00fh
 	or a
@@ -1248,26 +1248,26 @@ venv_ctrl:
 	cp 0fbh
 	jp z,venv_loop
 	jp nc,venv_hold
-	inc (ix+chan.field_22)
-	ld a,(ix+chan.field_22)
-	ld (ix+chan.field_23),a
+	inc (ix+chan.vol_pos)
+	ld a,(ix+chan.vol_pos)
+	ld (ix+chan.vol_loop_pos),a
 	jp venv_read
 ; 49C4h. Counts the loops; at the count in the next byte moves on, otherwise returns to the loop position.
 venv_loop:
 	inc de
-	inc (ix+chan.field_24)
+	inc (ix+chan.vol_loop_cnt)
 	ld a,(de)
-	cp (ix+chan.field_24)
+	cp (ix+chan.vol_loop_cnt)
 	jp nz,venv_back
-	ld (ix+chan.field_24),000h
-	ld (ix+chan.field_23),000h
-	inc (ix+chan.field_22)
-	inc (ix+chan.field_22)
+	ld (ix+chan.vol_loop_cnt),000h
+	ld (ix+chan.vol_loop_pos),000h
+	inc (ix+chan.vol_pos)
+	inc (ix+chan.vol_pos)
 	jp venv_read
-; 49E0h. Back to the loop position field_23.
+; 49E0h. Back to the loop position vol_loop_pos.
 venv_back:
-	ld a,(ix+chan.field_23)
-	ld (ix+chan.field_22),a
+	ld a,(ix+chan.vol_loop_pos)
+	ld (ix+chan.vol_pos),a
 	jp venv_read
 ; 49E9h. Sets bit 7 of env_id: holds the level until the gate time ends.
 venv_hold:
@@ -1276,7 +1276,7 @@ venv_hold:
 ; 49EEh. Clears bit 7 of env_id, then starts the release.
 venv_release:
 	res 7,(ix+chan.env_id)
-; 49F2h. The note ends. Freezes the pitch envelope if bit 1 of slide_flags is set, switches to wave_seq3 if wave_seq_flags allow it, then lowers out_volume by the low nibble of field_28 every high-nibble frames, or sets it at once.
+; 49F2h. The note ends. Freezes the pitch envelope if bit 1 of slide_flags is set, switches to wave_seq3 if wave_seq_flags allow it, then lowers out_volume by the low nibble of release every high-nibble frames, or sets it at once.
 release_start:
 	bit 1,(ix+chan.slide_flags)
 	jp z,release_start_wave
@@ -1290,25 +1290,25 @@ release_start_wave:
 	ld a,(ix+chan.wave_seq3)
 	call wave_select
 release_start_volume:
-	ld a,(ix+chan.field_28)
+	ld a,(ix+chan.release)
 	and 0f0h
 	jp nz,release_tick
-	ld a,(ix+chan.field_28)
+	ld a,(ix+chan.release)
 	and 00fh
 	ld (ix+chan.out_volume),a
 	ret
-; 4A26h. Counts field_27 down. At 0 reloads it and lowers out_volume by the low nibble of field_28.
+; 4A26h. Counts release_wait down. At 0 reloads it and lowers out_volume by the low nibble of release.
 release_tick:
-	dec (ix+chan.field_27)
+	dec (ix+chan.release_wait)
 	ret nz
-	ld a,(ix+chan.field_28)
+	ld a,(ix+chan.release)
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+chan.field_27),a
-	ld a,(ix+chan.field_28)
+	ld (ix+chan.release_wait),a
+	ld a,(ix+chan.release)
 	and 00fh
 	ld b,a
 	ld a,(ix+chan.out_volume)
@@ -1326,7 +1326,7 @@ morph_tick:
 	ret nz
 	ld a,(morph_rate)
 	ld (morph_wait),a
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld a,(morph_shift)
 	or a
 	jp z,morph_end_a
@@ -1565,9 +1565,10 @@ fade_test_f7:
 fade_test_f8:
 	and 0d3h
 	ret z
-; 4C04h. E is E minus vol_fade_level, or 0. A muted channel (flags_0f bit 2) gets 0.
+; 4C04h. E is E minus vol_fade_level, or 0. A channel on the PSG's own
+; envelope (out_flags bit 2) gets 0.
 fade_subtract:
-	bit 2,(ix+chan.flags_0f)
+	bit 2,(ix+chan.out_flags)
 	jp nz,fade_e_zero
 	ld a,(vol_fade_level)
 	ld b,a
@@ -1664,9 +1665,9 @@ chan_clear:
 	ld (ix+chan.out_period_lo),a
 	ld (ix+chan.out_period_hi),a
 	ld (ix+chan.out_volume),a
-	ld (ix+chan.flags_0f),a
-	ld (ix+chan.flags_10),a
-	ld (ix+chan.flags_2b),a
+	ld (ix+chan.out_flags),a
+	ld (ix+chan.play_flags),a
+	ld (ix+chan.adsr_flags),a
 	ld a,(chan_bit)
 	cp 008h
 	ret nc
@@ -1747,7 +1748,7 @@ jt_cmd:
 	defw cmd_min_volume_off
 	defw cmd_tap_heard
 	defw cmd_vol_env
-	defw cmd_flags10_res7
+	defw cmd_unread_off
 	defw cmd_drum_fmt
 	defw cmd_drum_fmt_noise
 	defw cmd_drum_fmt
@@ -1771,7 +1772,7 @@ jt_cmd:
 	defw cmd_wave_seq
 	defw cmd_mark
 	defw cmd_morph_off
-	defw cmd_flags10_set7
+	defw cmd_unread_on
 	defw cmd_wave
 	defw cmd_call
 	defw cmd_return
@@ -1864,31 +1865,31 @@ cmd_vol_env:
 	rrca
 	rrca
 	ld (ix+chan.volume),a
-; 4E22h. gate_ratio is the low nibble of the byte, then field_28 and field_27 (its high nibble) come from the next.
+; 4E22h. gate_ratio is the low nibble of the byte, then release and release_wait (its high nibble) come from the next.
 env_gate_params:
 	ld a,(de)
 	and 00fh
 	ld (ix+chan.gate_ratio),a
 	inc de
 	ld a,(de)
-	ld (ix+chan.field_28),a
+	ld (ix+chan.release),a
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+chan.field_27),a
+	ld (ix+chan.release_wait),a
 	ret
-; 4E37h. Command DFh. Clears bit 7 of flags_10.
-cmd_flags10_res7:
-	res 7,(ix+chan.flags_10)
+; 4E37h. Command DFh. Clears bit 7 of play_flags.
+cmd_unread_off:
+	res 7,(ix+chan.play_flags)
 	ret
-; 4E3Ch. Commands E0h and E2h. Clears bit 7 of flags_10, flags_0f is the low 2 bits of the command byte (the drum note layout), and fixed_len is the next byte. A layout of 0 does not consume it.
+; 4E3Ch. Commands E0h and E2h. Clears bit 7 of play_flags, out_flags is the low 2 bits of the command byte (the drum note layout), and fixed_len is the next byte. A layout of 0 does not consume it.
 cmd_drum_fmt:
-	res 7,(ix+chan.flags_10)
+	res 7,(ix+chan.play_flags)
 	ld a,(de)
 	and 003h
-	ld (ix+chan.flags_0f),a
+	ld (ix+chan.out_flags),a
 	ld b,a
 	inc de
 	ld a,(de)
@@ -1940,10 +1941,10 @@ noise_ab_set:
 	res 3,a
 	ld (psg_todo),a
 	ret
-; 4E9Ah. Command E5h. Clears bit 3 and sets bit 2 of flags_0f. The three bytes after it are the PSG envelope shape (register 13) and period high and low (registers 12 and 11); psg_todo flags them for the output stage.
+; 4E9Ah. Command E5h. Clears bit 3 and sets bit 2 of out_flags. The three bytes after it are the PSG envelope shape (register 13) and period high and low (registers 12 and 11); psg_todo flags them for the output stage.
 cmd_hw_env:
 	inc de
-	res 3,(ix+chan.flags_0f)
+	res 3,(ix+chan.out_flags)
 	ld a,(de)
 	ld (hw_env_shape),a
 	ld hl,psg_todo
@@ -1968,16 +1969,16 @@ cmd_hw_env_fine:
 	ld a,(hl)
 	set 7,a
 	ld (hl),a
-	set 2,(ix+chan.flags_0f)
+	set 2,(ix+chan.out_flags)
 	ret
-; 4EC7h. Command E8h. Clears psg_todo and bits 2 and 3 of flags_0f.
+; 4EC7h. Command E8h. Clears psg_todo and bits 2 and 3 of out_flags.
 cmd_hw_env_off:
 	ld hl,psg_todo
 	xor a
 	ld (hl),a
-	ld a,(ix+chan.flags_0f)
+	ld a,(ix+chan.out_flags)
 	and 0f3h
-	ld (ix+chan.flags_0f),a
+	ld (ix+chan.out_flags),a
 	ret
 ; 4ED5h. Command E9h. tempo is the next byte; clears delay_hi.
 cmd_tempo:
@@ -1994,14 +1995,14 @@ cmd_volume:
 	and 00fh
 	ld (ix+chan.volume),a
 	ret
-; 4EE7h. Command EBh. Turns env_id off and sets up ADSR: flags_2b gets bit 0, the high nibble of the next byte starts field_2c (a value of 8 or more sets bits 1 and 5), the low nibble field_22 (8 or more sets bit 4), then field_23 and env_gate_params.
+; 4EE7h. Command EBh. Turns env_id off and sets up ADSR: adsr_flags gets bit 0, the high nibble of the next byte starts decay_time (a value of 8 or more sets bits 1 and 5), the low nibble fall_rate (8 or more sets bit 4), then fall_count and env_gate_params.
 cmd_adsr:
 	inc de
 	ld (ix+chan.env_id),000h
-	ld a,(ix+chan.flags_2b)
+	ld a,(ix+chan.adsr_flags)
 	and 080h
 	or 001h
-	ld (ix+chan.flags_2b),a
+	ld (ix+chan.adsr_flags),a
 	ld a,(de)
 	and 0f0h
 	rrca
@@ -2010,19 +2011,19 @@ cmd_adsr:
 	rrca
 	cp 008h
 	jp c,cmd_adsr_decay
-	set 1,(ix+chan.flags_2b)
-	set 5,(ix+chan.flags_2b)
+	set 1,(ix+chan.adsr_flags)
+	set 5,(ix+chan.adsr_flags)
 	res 3,a
 cmd_adsr_decay:
-	ld (ix+chan.field_2c),a
+	ld (ix+chan.decay_time),a
 	ld a,(de)
 	and 00fh
 	cp 008h
 	jp c,cmd_adsr_fall
-	set 4,(ix+chan.flags_2b)
+	set 4,(ix+chan.adsr_flags)
 	res 3,a
 cmd_adsr_fall:
-	ld (ix+chan.field_22),a
+	ld (ix+chan.fall_rate),a
 	inc de
 	ld a,(de)
 	and 0f0h
@@ -2030,38 +2031,39 @@ cmd_adsr_fall:
 	rrca
 	rrca
 	rrca
-	ld (ix+chan.field_23),a
+	ld (ix+chan.fall_count),a
 	jp env_gate_params
-; 4F2Eh. Command ECh. Keeps only bits 6 and 7 of flags_2b: ends ADSR.
+; 4F2Eh. Command ECh. Keeps only bits 6 and 7 of adsr_flags: ends ADSR.
 cmd_adsr_off:
-	ld a,(ix+chan.flags_2b)
+	ld a,(ix+chan.adsr_flags)
 	and 0c0h
-	ld (ix+chan.flags_2b),a
+	ld (ix+chan.adsr_flags),a
 	ret
-; 4F37h. Command EDh. field_2e is the next byte, field_2d its high nibble.
+; 4F37h. Command EDh. attack is the next byte: the frames a step, also in attack_wait, and
+; the volume the note starts at.
 cmd_adsr_attack:
 	inc de
 	ld a,(de)
-	ld (ix+chan.field_2e),a
+	ld (ix+chan.attack),a
 	and 0f0h
 	rrca
 	rrca
 	rrca
 	rrca
-	ld (ix+chan.field_2d),a
+	ld (ix+chan.attack_wait),a
 	ret
-; 4F46h. Command EEh. detune is the next byte (bit 7 set subtracts); sets bit 1 of flags_10.
+; 4F46h. Command EEh. detune is the next byte (bit 7 set subtracts); sets bit 1 of play_flags.
 cmd_detune:
 	inc de
 	ld a,(de)
 	ld (ix+chan.detune),a
-	set 1,(ix+chan.flags_10)
+	set 1,(ix+chan.play_flags)
 	ret
-; 4F50h. Command EFh. Clears bit 1 of flags_10.
+; 4F50h. Command EFh. Clears bit 1 of play_flags.
 cmd_detune_off:
-	res 1,(ix+chan.flags_10)
+	res 1,(ix+chan.play_flags)
 	ret
-; 4F55h. Command F0h. pitch_id is the next byte (0 turns it off, otherwise bit 7 is set). Then a byte: its high nibble n sets field_32 (0 for 0, tempo for 1, otherwise out_volume plus tempo times n minus 1) and its low nibble is pitch_mul.
+; 4F55h. Command F0h. pitch_id is the next byte (0 turns it off, otherwise bit 7 is set). Then a byte: its high nibble n sets pitch_delay (0 for 0, tempo for 1, otherwise out_volume plus tempo times n minus 1) and its low nibble is pitch_mul.
 cmd_pitch_env:
 	inc de
 	ld a,(de)
@@ -2086,7 +2088,7 @@ cmd_pitch_env_delay:
 	dec c
 	jp nz,cmd_pitch_env_delay
 cmd_pitch_env_set:
-	ld (ix+chan.field_32),a
+	ld (ix+chan.pitch_delay),a
 	ld a,(de)
 	and 00fh
 	ld (ix+chan.pitch_mul),a
@@ -2199,21 +2201,22 @@ cmd_morph_off:
 	xor a
 	ld (morph_flags),a
 	ret
-; 5025h. Command F7h. Sets bit 7 of flags_10 and stores the next byte in field_20.
-cmd_flags10_set7:
-	set 7,(ix+chan.flags_10)
+; 5025h. Command F7h. Sets bit 7 of play_flags and stores the next byte in unread_20.
+; Nothing reads either.
+cmd_unread_on:
+	set 7,(ix+chan.play_flags)
 	inc de
 	ld a,(de)
-	ld (ix+chan.field_20),a
+	ld (ix+chan.unread_20),a
 	ret
 ; 502Fh. Command F8h. Clears bit 4 of wave_seq_flags and selects the wave of the next byte (wave_select).
 cmd_wave:
 	res 4,(ix+chan.wave_seq_flags)
 	inc de
 	ld a,(de)
-; 5035h. A is a wave id. Sets bit 7 of flags_2b (the SCC stage reloads the wave) and wave_lo/hi to the address in wave_ptrs.
+; 5035h. A is a wave id. Sets bit 7 of adsr_flags (the SCC stage reloads the wave) and wave_lo/hi to the address in wave_ptrs.
 wave_select:
-	set 7,(ix+chan.flags_2b)
+	set 7,(ix+chan.adsr_flags)
 	ld hl,wave_ptrs
 	add a,a
 	add a,l
@@ -2283,7 +2286,7 @@ repeat_b_clear:
 ; 5094h. Command FDh. Jumps to the address after it.
 cmd_jump:
 	jp stream_jump
-; 5097h. Command FEh. mode is the next byte. Mode 1 restores flags_10 and flags_2b from kept_10 and kept_2b; leaving mode 1 saves them and clears both.
+; 5097h. Command FEh. mode is the next byte. Mode 1 restores play_flags and adsr_flags from kept_play and kept_adsr; leaving mode 1 saves them and clears both.
 cmd_mode:
 	inc de
 	ld b,(ix+chan.mode)
@@ -2294,22 +2297,22 @@ cmd_mode:
 	jp z,flags_restore
 	cp 001h
 	ret nz
-	ld a,(ix+chan.flags_10)
-	ld (ix+chan.kept_10),a
-	ld a,(ix+chan.flags_2b)
-	ld (ix+chan.kept_2b),a
+	ld a,(ix+chan.play_flags)
+	ld (ix+chan.kept_play),a
+	ld a,(ix+chan.adsr_flags)
+	ld (ix+chan.kept_adsr),a
 	xor a
-	ld (ix+chan.flags_10),a
-	ld (ix+chan.flags_2b),a
+	ld (ix+chan.play_flags),a
+	ld (ix+chan.adsr_flags),a
 	ret
 ; 50BCh. Returns when A is 1.
 flags_restore:
 	cp 001h
 	ret z
-	ld a,(ix+chan.kept_10)
-	ld (ix+chan.flags_10),a
-	ld a,(ix+chan.kept_2b)
-	ld (ix+chan.flags_2b),a
+	ld a,(ix+chan.kept_play)
+	ld (ix+chan.play_flags),a
+	ld a,(ix+chan.kept_adsr)
+	ld (ix+chan.adsr_flags),a
 	ret
 ; 50CCh. The output stage of every frame: PSG flags, tone, noise, envelope and mixer writes, then the SCC scan, gate, flush and wave steps.
 tick_output:
@@ -2322,15 +2325,15 @@ tick_output:
 	call scc_gate_scan
 	call scc_flush
 	jp scc_waves
-; 50E7h. Returns when bit 0 of psg_a+chan.flags_0f is clear.
+; 50E7h. Returns when bit 0 of psg_a+chan.out_flags is clear.
 scc_gate_both:
-	ld a,(psg_a+chan.flags_0f)
+	ld a,(psg_a+chan.out_flags)
 	bit 0,a
 	ret z
-	ld a,(psg_c+chan.flags_0f)
+	ld a,(psg_c+chan.out_flags)
 	bit 0,a
 	ret z
-	ld hl,psg_a+chan.flags_0f
+	ld hl,psg_a+chan.out_flags
 	res 1,(hl)
 	res 0,(hl)
 	ret
@@ -2414,19 +2417,19 @@ psg_env_out:
 	ld e,a
 	ld a,00dh
 	jp psg_write
-; 5181h. Builds the mixer value from the flags_0f of the three channels with mixer_bits_a to c and writes register 7.
+; 5181h. Builds the mixer value from the out_flags of the three channels with mixer_bits_a to c and writes register 7.
 psg_mixer_out:
-	ld hl,psg_a+chan.flags_0f
+	ld hl,psg_a+chan.out_flags
 	ld a,(hl)
 	ld hl,mixer_bits_a
 	call mixer_index
 	ld b,(hl)
-	ld hl,psg_b+chan.flags_0f
+	ld hl,psg_b+chan.out_flags
 	ld a,(hl)
 	ld hl,mixer_bits_b
 	call mixer_index
 	ld c,(hl)
-	ld hl,psg_c+chan.flags_0f
+	ld hl,psg_c+chan.out_flags
 	ld a,(hl)
 	ld hl,mixer_bits_c
 	call mixer_index
@@ -2446,7 +2449,7 @@ mixer_index:
 	ld d,000h
 	add hl,de
 	ret
-; 51B4h. PSG mixer bits for channel A, indexed by flags_0f and 3: bit 0 is noise on, bit 1 is tone on. 80h is both, 89h is neither.
+; 51B4h. PSG mixer bits for channel A, indexed by out_flags and 3: bit 0 is noise on, bit 1 is tone on. 80h is both, 89h is neither.
 mixer_bits_a:
 	defb 089h,081h,088h,080h
 ; 51B8h. As mixer_bits_a, for channel B.
@@ -2611,10 +2614,10 @@ scc_scan_5_vol:
 scc_scan_end:
 	inc bc
 	ret
-; 52D4h. Builds a bit for each SCC channel whose flags_0f is non-zero and, when it differs from scc_shadow_on, stores it and marks bit 7 of scc_changed+1. scc_shadow_on is the SCC channel enable (988Fh).
+; 52D4h. Builds a bit for each SCC channel whose out_flags is non-zero and, when it differs from scc_shadow_on, stores it and marks bit 7 of scc_changed+1. scc_shadow_on is the SCC channel enable (988Fh).
 scc_gate_scan:
 	ld e,000h
-	ld hl,scc_1+chan.flags_0f
+	ld hl,scc_1+chan.out_flags
 	ld c,001h
 	ld a,(hl)
 	or a
@@ -2623,7 +2626,7 @@ scc_gate_scan:
 scc_gate_scan_1:
 	or e
 	ld e,a
-	ld hl,scc_2+chan.flags_0f
+	ld hl,scc_2+chan.out_flags
 	sla c
 	ld a,(hl)
 	or a
@@ -2632,7 +2635,7 @@ scc_gate_scan_1:
 scc_gate_scan_2:
 	or e
 	ld e,a
-	ld hl,scc_3+chan.flags_0f
+	ld hl,scc_3+chan.out_flags
 	sla c
 	ld a,(hl)
 	or a
@@ -2641,7 +2644,7 @@ scc_gate_scan_2:
 scc_gate_scan_3:
 	or e
 	ld e,a
-	ld hl,scc_4+chan.flags_0f
+	ld hl,scc_4+chan.out_flags
 	sla c
 	ld a,(hl)
 	or a
@@ -2650,7 +2653,7 @@ scc_gate_scan_3:
 scc_gate_scan_4:
 	or e
 	ld e,a
-	ld hl,scc_5+chan.flags_0f
+	ld hl,scc_5+chan.out_flags
 	sla c
 	ld a,(hl)
 	or a
@@ -2748,12 +2751,12 @@ scc_store:
 	ld a,012h
 	ld (09000h),a
 	ret
-; 53CFh. Copies the waveform of each SCC channel whose flags_2b bit 7 is set (wave_lo/hi) to its wave RAM, 9800h, 9820h, 9840h and 9860h. While a morph runs SCC 2, and SCC 3 with bit 3 of morph_flags, take the buffer morph_wave instead.
+; 53CFh. Copies the waveform of each SCC channel whose adsr_flags bit 7 is set (wave_lo/hi) to its wave RAM, 9800h, 9820h, 9840h and 9860h. While a morph runs SCC 2, and SCC 3 with bit 3 of morph_flags, take the buffer morph_wave instead.
 scc_waves:
 	ld ix,scc_1
-	bit 7,(ix+chan.flags_2b)
+	bit 7,(ix+chan.adsr_flags)
 	jp z,scc_wave_2
-	res 7,(ix+chan.flags_2b)
+	res 7,(ix+chan.adsr_flags)
 	ld l,(ix+chan.wave_lo)
 	ld h,(ix+chan.wave_hi)
 	ld de,09800h
@@ -2763,9 +2766,9 @@ scc_wave_2:
 	res 4,a
 	ld (morph_flags),a
 	ld ix,scc_2
-	bit 7,(ix+chan.flags_2b)
+	bit 7,(ix+chan.adsr_flags)
 	jp z,scc_wave_3
-	res 7,(ix+chan.flags_2b)
+	res 7,(ix+chan.adsr_flags)
 	bit 0,a
 	jp z,scc_wave_2_own
 	set 4,a
@@ -2790,9 +2793,9 @@ scc_wave_3:
 ; 5430h. The wave of the channel.
 scc_wave_3_own:
 	ld ix,scc_3
-	bit 7,(ix+chan.flags_2b)
+	bit 7,(ix+chan.adsr_flags)
 	jp z,scc_wave_4
-	res 7,(ix+chan.flags_2b)
+	res 7,(ix+chan.adsr_flags)
 	ld l,(ix+chan.wave_lo)
 	ld h,(ix+chan.wave_hi)
 scc_wave_3_copy:
@@ -2800,9 +2803,9 @@ scc_wave_3_copy:
 	call scc_wave_copy
 scc_wave_4:
 	ld ix,scc_4
-	bit 7,(ix+chan.flags_2b)
+	bit 7,(ix+chan.adsr_flags)
 	ret z
-	res 7,(ix+chan.flags_2b)
+	res 7,(ix+chan.adsr_flags)
 	ld l,(ix+chan.wave_lo)
 	ld h,(ix+chan.wave_hi)
 	ld de,09860h
@@ -5799,7 +5802,7 @@ song_28_psg_c:
 	defb 0f9h                      ; call
 	defw song_28_phrase_1
 	defb 0fbh,002h                 ; repeat
-	defb 0ddh                      ; event_d7d1
+	defb 0ddh                      ; tap_heard
 	defb 0e0h                      ; drum_fmt
 	defb 0c0h
 	defb 0e0h                      ; drum_fmt
@@ -8692,7 +8695,7 @@ song_74_scc_3:
 	defb 0d8h                      ; slide_off
 	defb 0cfh,0c7h
 	defb 0eeh,002h                 ; detune
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,009h                 ; volume
 	defb 0edh,012h                 ; adsr_attack
 	defb 0ebh,081h,014h,051h       ; adsr
@@ -8716,7 +8719,7 @@ song_74_scc_3:
 	defb 083h
 	defb 0d8h                      ; slide_off
 	defb 0e9h,010h                 ; tempo
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,009h                 ; volume
 	defb 0edh,012h                 ; adsr_attack
 	defb 0ebh,081h,014h,071h       ; adsr
@@ -8731,7 +8734,7 @@ song_74_scc_3:
 	defb 0d1h                      ; octave
 	defb 093h,0c0h
 	defb 0d8h                      ; slide_off
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,007h                 ; volume
 	defb 0edh,012h                 ; adsr_attack
 	defb 0ebh,081h,014h,051h       ; adsr
@@ -9743,7 +9746,7 @@ song_81_scc_3:
 ; A715h. Loop or jump target in song 81h.
 song_81_loop_4:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,007h                 ; tempo
 	defb 0eeh,084h                 ; detune
 	defb 0eah,008h                 ; volume
@@ -9909,7 +9912,7 @@ song_83_loop_2:
 song_83_scc_2:
 	defb 0feh,001h                 ; mode
 	defb 0f1h,094h,015h,001h,00ah  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0e9h,00fh                 ; tempo
 	defb 0f0h,002h,035h            ; pitch_env
 	defb 0ech                      ; adsr_off
@@ -9923,8 +9926,8 @@ song_83_loop_3:
 ; A85Bh. Song 83h, SCC 3 stream.
 song_83_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f2h,001h                 ; morph_scc3
+	defb 0f3h,001h                 ; morph_once
 	defb 0e9h,00ah                 ; tempo
 	defb 0eeh,08fh                 ; detune
 	defb 0f0h,002h,035h            ; pitch_env
@@ -10026,7 +10029,7 @@ song_a6_scc_1:
 song_a6_scc_2:
 	defb 0feh,001h                 ; mode
 	defb 0f1h,0a5h,028h,001h,002h  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0e9h,006h                 ; tempo
 	defb 0eah,00fh                 ; volume
 	defb 0ebh,039h,0a3h,003h       ; adsr
@@ -10039,7 +10042,7 @@ song_a6_scc_2:
 ; A937h. Song A6h, SCC 3 stream.
 song_a6_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,006h                 ; tempo
 	defb 0c1h
 	defb 0eah,00bh                 ; volume
@@ -11163,7 +11166,7 @@ song_9d_scc_3:
 ; B54Fh. Loop or jump target in song 9Dh.
 song_9d_loop_6:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,00ch                 ; tempo
 	defb 0f0h,009h,052h            ; pitch_env
 	defb 0eeh,081h                 ; detune

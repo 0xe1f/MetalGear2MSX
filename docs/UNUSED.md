@@ -318,6 +318,13 @@ Songs `6Bh` and `6Eh` are whole pieces that nothing starts, not even the 140.07 
 
 Ids `58h`, `5Fh`, `75h`, `8Fh`, and `95h` have stubs without a caller too, but they are empty.
 
+## Four commands of the sound driver
+
+No song has a command `DFh`, `E6h`, `E7h` or `F7h`. `cmd_unread_on` (`F7h`) stores a byte in `unread_20` and sets
+bit 7 of `play_flags`, and `cmd_unread_off` (`DFh`) clears the bit. Nothing reads either, so what they
+were for is not known. `E6h` and `E7h` change the period of the PSG's own envelope without starting it
+again. The songs only set all of it, with `E5h`, which runs through the code of the other two.
+
 ## Two fades of the sound driver
 
 The driver takes the control codes `F8h` and `F9h`, and `snd_fade_f8` and `snd_fade_sfx` would send
@@ -435,10 +442,11 @@ instruction if it is another zone. Both ways lead to the same place.
 
 The bends and vibratos of the music (`pitch_env_step`, bank 10h) are lists that end with `FBh` and
 how often to repeat, `E0h` or `A0h` times. `pitch_env_loop` compares that number with
-`pitch_loop_cnt`, but adds 1 to `field_24`, the counter of the volume. So `pitch_loop_cnt` stays 0
-and a vibrato goes on until the note ends. The volume counter gets counts that are not its own.
-`venv_loop`, the same routine for the volume, counts in the byte it compares. This is from reading
-the code. What it does to the volume was not listened for.
+`pitch_loop_cnt`, but adds 1 to `vol_loop_cnt`, the counter of the volume envelope. So
+`pitch_loop_cnt` stays 0 and a vibrato goes on until the note ends. `venv_loop`, the same routine
+for the volume, counts in the byte it compares. In a note with ADSR the same byte is `fall_no`,
+which counts the steps of its fall, so each round of a vibrato counts as one more step. This is from
+reading the code. What it does to the sound was not listened for.
 
 ## Routines without a caller
 

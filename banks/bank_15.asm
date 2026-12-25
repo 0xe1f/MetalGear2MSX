@@ -206,7 +206,7 @@ song_90_scc_1:
 song_90_scc_2:
 	defb 0feh,001h                 ; mode
 	defb 0f1h,0a8h,023h,001h,007h  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0e9h,00fh                 ; tempo
 	defb 0f0h,007h,037h            ; pitch_env
 	defb 0ebh,057h,01ah,0f1h       ; adsr
@@ -217,8 +217,8 @@ song_90_scc_2:
 ; A20Ch. Song 90h, SCC 3 stream.
 song_90_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f2h,001h                 ; morph_scc3
+	defb 0f3h,001h                 ; morph_once
 	defb 0e9h,00fh                 ; tempo
 	defb 0eeh,08fh                 ; detune
 	defb 0f0h,007h,036h            ; pitch_env
@@ -1036,7 +1036,7 @@ song_99_phrase_11:
 	defb 0fah                      ; return
 ; A7F6h. Phrase called (F9h) by song 99h. Ends with FAh (return).
 song_99_phrase_12:
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,00ch                 ; tempo
 	defb 0c0h
 	defb 0ech                      ; adsr_off
@@ -1579,7 +1579,7 @@ song_99_phrase_35:
 	defb 0fah                      ; return
 ; AC00h. Phrase called (F9h) by song 99h. Ends with FAh (return).
 song_99_phrase_36:
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,00ch                 ; tempo
 	defb 0eah,00bh                 ; volume
 	defb 0edh,019h                 ; adsr_attack
@@ -1602,7 +1602,7 @@ song_99_phrase_36:
 	defb 0fah                      ; return
 ; AC24h. Phrase called (F9h) by song 99h. Ends with FAh (return).
 song_99_phrase_37:
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,00ch                 ; tempo
 	defb 0eah,00bh                 ; volume
 	defb 0edh,019h                 ; adsr_attack
@@ -2473,7 +2473,7 @@ song_9c_scc_3:
 	defb 0e9h,009h                 ; tempo
 	defb 0c2h
 	defb 0eeh,083h                 ; detune
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,00ah                 ; volume
 	defb 0edh,093h                 ; adsr_attack
 	defb 0ebh,081h,027h,0f1h       ; adsr
@@ -2483,7 +2483,7 @@ song_9c_scc_3:
 	defb 07bh,07bh,06bh,06bh,05bh,05bh,03bh,03bh
 	defb 07bh,07bh,06bh,06bh,05bh,05bh,03bh,038h
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,009h                 ; tempo
 	defb 0eeh,082h                 ; detune
 	defb 0eah,008h                 ; volume
@@ -2898,8 +2898,8 @@ song_9f_scc_3:
 	defb 0c2h
 ; B592h. Loop or jump target in song 9Fh.
 song_9f_loop_1:
-	defb 0f2h,000h                 ; morph_bit3
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,000h                 ; morph_scc3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,012h                 ; tempo
 	defb 0eah,00ah                 ; volume
 	defb 0f0h,00bh,052h            ; pitch_env
@@ -2914,7 +2914,7 @@ song_9f_loop_1:
 	defb 007h,027h,04fh
 	defb 0f8h,002h                 ; wave
 	defb 041h,021h,001h
-	defb 0f2h,002h                 ; morph_bit3
+	defb 0f2h,002h                 ; morph_scc3
 	defb 0d2h                      ; octave
 	defb 0b1h,095h,0b1h,081h,091h
 	defb 0e9h,004h                 ; tempo

@@ -465,7 +465,7 @@ song_6e_psg_b:
 song_6d_scc_2:
 	defb 0feh,001h                 ; mode
 	defb 0f1h,089h,026h,001h,00ah  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0f0h,000h                 ; pitch_env
 	defb 0e9h,009h                 ; tempo
 	defb 0ebh,009h,02ch,002h       ; adsr
@@ -600,7 +600,7 @@ song_6e_scc_2:
 ; A4B5h. Song 6Dh, SCC 3 stream.
 song_6d_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,009h                 ; tempo
 	defb 0f0h,000h                 ; pitch_env
 	defb 0ebh,009h,02ch,002h       ; adsr
@@ -625,7 +625,7 @@ song_6e_scc_3:
 	defb 0eeh,081h                 ; detune
 	defb 0c1h
 	defb 0f5h                      ; mark
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,003h                 ; volume
 	defb 0ech                      ; adsr_off
 	defb 0f0h,003h,032h            ; pitch_env
@@ -635,7 +635,7 @@ song_6e_scc_3:
 	defb 062h,070h,060h,07fh,079h
 	defb 0eeh,081h                 ; detune
 	defb 0c1h
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,003h                 ; volume
 	defb 0ech                      ; adsr_off
 	defb 0f0h,003h,032h            ; pitch_env
@@ -1799,7 +1799,7 @@ song_70_loop_4:
 	defb 0d2h                      ; octave
 	defb 0a3h,081h
 	defb 0d8h                      ; slide_off
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eah,00bh                 ; volume
 	defb 0edh,054h                 ; adsr_attack
 	defb 0ebh,089h,017h,0b1h       ; adsr
@@ -3847,7 +3847,7 @@ song_7e_scc_2:
 ; BF51h. Song 7Eh, SCC 3 stream.
 song_7e_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,010h                 ; tempo
 	defb 0eeh,0a0h                 ; detune
 	defb 0c0h

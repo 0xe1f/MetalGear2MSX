@@ -231,7 +231,7 @@ song_6b_scc_2:
 	defb 0f0h,000h                 ; pitch_env
 	defb 0e9h,004h                 ; tempo
 	defb 0f1h,085h,053h,001h,009h  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0eah,007h                 ; volume
 	defb 0edh,016h                 ; adsr_attack
 	defb 0ebh,089h,065h,002h       ; adsr
@@ -247,7 +247,7 @@ song_6b_scc_2:
 	defb 0fbh,018h                 ; repeat
 	defb 0e9h,004h                 ; tempo
 	defb 0f1h,085h,053h,001h,009h  ; wave_morph
-	defb 0f3h,001h                 ; morph_bit6
+	defb 0f3h,001h                 ; morph_once
 	defb 0eah,007h                 ; volume
 	defb 0edh,016h                 ; adsr_attack
 	defb 0ebh,089h,065h,002h       ; adsr
@@ -284,7 +284,7 @@ song_6a_scc_3:
 ; A220h. Song 6Bh, SCC 3 stream.
 song_6b_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,010h                 ; tempo
 	defb 0eeh,001h                 ; detune
 	defb 0eah,007h                 ; volume
@@ -299,7 +299,7 @@ song_6b_scc_3:
 	defb 0a0h,078h,002h,079h,050h,0a0h
 	defb 0d1h                      ; octave
 	defb 030h,025h,030h,058h
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0eeh,001h                 ; detune
 	defb 0eah,007h                 ; volume
 	defb 0ebh,027h,033h,071h       ; adsr
@@ -1890,7 +1890,7 @@ song_7b_scc_3:
 	defb 020h,020h,021h,021h,020h,020h,020h,020h
 	defb 020h,020h
 	defb 0d8h                      ; slide_off
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,006h                 ; tempo
 	defb 0eah,00bh                 ; volume
 	defb 0ebh,009h,037h,0b1h       ; adsr

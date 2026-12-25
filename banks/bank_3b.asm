@@ -486,7 +486,7 @@ song_76_scc_3:
 ; A3EDh. Loop or jump target in song 76h.
 song_76_loop_4:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,00ch                 ; tempo
 	defb 0eeh,082h                 ; detune
 	defb 0c0h
@@ -511,7 +511,7 @@ song_76_loop_4:
 	defb 0e9h,00ch                 ; tempo
 	defb 024h
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,00ch                 ; tempo
 	defb 0eeh,082h                 ; detune
 	defb 0c0h
@@ -1698,7 +1698,7 @@ song_7f_scc_2:
 ; ADBEh. Song 7Fh, SCC 3 stream.
 song_7f_scc_3:
 	defb 0feh,001h                 ; mode
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 0e9h,004h                 ; tempo
 	defb 0c0h
 	defb 0d9h,0d6h,010h,003h       ; glide
@@ -3688,7 +3688,7 @@ song_9e_scc_3:
 	defb 0f8h,04eh                 ; wave
 	defb 0f9h                      ; call
 	defw song_9e_phrase_3
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 058h
 	defb 0ech                      ; adsr_off
 	defb 0eah,001h                 ; volume
@@ -3696,7 +3696,7 @@ song_9e_scc_3:
 	defb 0f8h,04eh                 ; wave
 	defb 0f9h                      ; call
 	defw song_9e_phrase_3
-	defb 0f2h,001h                 ; morph_bit3
+	defb 0f2h,001h                 ; morph_scc3
 	defb 055h
 	defb 0ech                      ; adsr_off
 	defb 0eah,001h                 ; volume

@@ -570,10 +570,20 @@ field_7     BYTE     ; 0, never used
 ; slides; volume is the channel level set by the stream, and peak_volume the
 ; level a note starts at. tempo scales the 4-bit length of a note. drum_* is
 ; the sub-stream a rhythm note runs. wave is the SCC waveform address.
-; kept_* hold flags_10 and flags_2b while mode is not 1. env_id picks a
-; volume envelope (6430h) and pitch_id a pitch envelope (6475h). field_NN is
-; a byte whose two uses (volume envelope or ADSR, set by flags_2b) have not
-; agreed on a name yet.
+; kept_* hold play_flags and adsr_flags while mode is not 1. env_id picks a
+; volume envelope (6430h) and pitch_id a pitch envelope (6475h).
+;
+; A note's volume comes from an envelope or from ADSR. The two share three bytes,
+; so those have two names each: vol_* for the envelope, fall_* for ADSR. An ADSR
+; note climbs from the volume in attack to peak_volume, drops one step a frame for
+; decay_time frames, falls fall_count times, and holds. The release follows once
+; delay is down to gate_ticks. Bytes with two values keep the first in the high
+; nibble.
+;
+; out_flags   0 noise on, 1 tone on, 2 the PSG's own envelope, 3 its volume is written
+; play_flags  0 a drum stream runs, 1 detune, 7 command F7h (nothing reads it)
+; adsr_flags  0 ADSR, 1 attack runs, 2 the falls are over, 3 the decay is over,
+;             4 a fall every frame, 5 it has an attack, 7 load the wave again
     STRUCT chan
 song_id         BYTE
 priority        BYTE
@@ -590,8 +600,8 @@ mode            BYTE
 out_period_lo   BYTE
 out_period_hi   BYTE
 out_volume      BYTE
-flags_0f        BYTE
-flags_10        BYTE
+out_flags       BYTE
+play_flags      BYTE
 period_lo       BYTE
 period_hi       BYTE
 peak_volume     BYTE
@@ -604,28 +614,31 @@ drum_hi         BYTE
 drum_delay      BYTE
 wave_lo         BYTE
 wave_hi         BYTE
-kept_10         BYTE
-kept_2b         BYTE
+kept_play       BYTE
+kept_adsr       BYTE
 delay_hi        BYTE
-field_20        BYTE
+unread_20       BYTE     ; command F7h stores it, nothing reads it
 min_volume      BYTE
-field_22        BYTE
-field_23        BYTE
-field_24        BYTE
+fall_rate       BLOCK 0  ; ADSR: frames from one fall to the next, or with adsr_flags bit 4 what comes off each frame
+vol_pos         BYTE     ; envelope: position in it
+fall_count      BLOCK 0  ; ADSR: how many falls
+vol_loop_pos    BYTE     ; envelope: where FBh goes back to
+fall_no         BLOCK 0  ; ADSR: falls so far
+vol_loop_cnt    BYTE     ; envelope: times it has gone back
 phase_time      BYTE
 gate_ratio      BYTE
-field_27        BYTE
-field_28        BYTE
+release_wait    BYTE     ; frames to the next step of the release
+release         BYTE     ; frames a step, and steps down each time
 gate_ticks      BYTE
 env_id          BYTE
-flags_2b        BYTE
-field_2c        BYTE
-field_2d        BYTE
-field_2e        BYTE
+adsr_flags      BYTE
+decay_time      BYTE     ; frames of the decay
+attack_wait     BYTE     ; frames to the next step of the attack
+attack          BYTE     ; frames a step, and the volume it starts at
 pitch_pos       BYTE
 pitch_timer     BYTE
 pitch_id        BYTE
-field_32        BYTE
+pitch_delay     BYTE     ; frames before the pitch envelope starts
 pitch_mul       BYTE
 pitch_loop_pos  BYTE
 pitch_loop_cnt  BYTE
