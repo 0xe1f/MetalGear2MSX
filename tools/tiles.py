@@ -22,7 +22,8 @@
 A tile is one 8 by 8 of the page-2 atlas that zone_tiles_load builds (the same sheet
 `maps.py --atlas` writes). The header is that tile's VRAM address on page 2
 (y * 80h + x / 2, four hex digits). Tiles that are all index 0 are skipped.
-Pixels use the palette of the zone's first screen.
+A tile has the palette of a screen or room that draws it, one of them if they differ. One that no
+metatile in use draws has the palette of the zone's first screen.
 
 A metatile is a 16-byte entry of a tile set: 4 by 4 cell ids at base + id * 16,
 the unit the 6 by 6 screen records name. The header is the CPU address of that
@@ -104,10 +105,12 @@ def sheet(path, cells, size, scale, cols):
     return width, height
 
 
-def tile_cells(page, pal):
+def tile_cells(page, first, own):
+    """The tiles that are not blank. first is the palette of a tile that is not in own."""
     cells = []
     for ty in range(32):
         for tx in range(32):
+            pal = own.get((tx * 8, ty * 8), first)
             rgb = bytearray()
             ink = False
             for py in range(8):
@@ -244,10 +247,22 @@ def placed_tiles(rom, per):
     return seen, pages
 
 
+def tile_palettes(rom, pager, uses):
+    """(x, y) of a page-2 tile -> the palette of a screen or room that draws it."""
+    ca75 = rom.b38(0xA713 + pager)
+    own = {}
+    for ptr, i0, i1, pal, ids in uses:
+        for tid in ids:
+            for i in range(16):
+                at = tile_src(read_gfx(rom, pager, ptr + tid * 16 + i), i0, i1, ca75)
+                own.setdefault(at, pal)
+    return own
+
+
 def zone(rom, pager, used, uses, seen, page):
     name = f"zone_{pager:02X}_{ZONE_SLUG[pager]}"
     tpath = os.path.join(TILE_DIR, name + ".png")
-    cells = tile_cells(page, palette_for(rom, pager, 0))
+    cells = tile_cells(page, palette_for(rom, pager, 0), tile_palettes(rom, pager, uses))
     tw, th = sheet(tpath, cells, 8, TILE_SCALE, TILE_COLS)
     print(f"{os.path.relpath(tpath, ROOT)}  {tw}x{th}  {len(cells)} tiles")
 
@@ -258,7 +273,7 @@ def zone(rom, pager, used, uses, seen, page):
     starts = sorted(k[1] for k in used)
     for ptr, _top, _idx0, _idx1, _pal in runs:
         # One group per index-nibble pair, in the order the screens use them.
-        # An id is drawn with a pair that names it, and the palette of the first
+        # An id is drawn with a pair that names it, and the palette of a
         # screen that names it with that pair. A later pair is drawn only when it
         # picks different page-2 tiles.
         groups = []
