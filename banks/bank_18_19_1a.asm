@@ -19,71 +19,71 @@ tile_set_pool:
 	defw 06096h
 ; 6052h. Tile-set table for pager_index 00h (Zanzibar exterior). 2 entries.
 tile_sets_pager_00:
-	defw tileset_8074
-	defw tileset_8eb4
+	defw tileset_zanzibar_exterior_0
+	defw tileset_zanzibar_exterior_1
 ; 6056h. Tile-set table for pager_index 05h (Zanzibar B1). 2 entries.
 tile_sets_pager_05:
-	defw tileset_6f31
-	defw tileset_6098
+	defw tileset_zanzibar_b1_0
+	defw tileset_zanzibar_common
 ; 605Ah. Tile-set table for pager_index 01h (Zanzibar 1F). 4 entries.
 tile_sets_pager_01:
-	defw bank_1b_1c.tileset_9ca9
-	defw bank_1b_1c.tileset_a829
-	defw bank_1b_1c.tileset_b0a9
-	defw tileset_6098
+	defw bank_1b_1c.tileset_zanzibar_1f_0
+	defw bank_1b_1c.tileset_zanzibar_1f_1
+	defw bank_1b_1c.tileset_zanzibar_1f_2
+	defw tileset_zanzibar_common
 ; 6062h. Tile-set table for pager_index 02h (Zanzibar 2F). 2 entries.
 tile_sets_pager_02:
-	defw tileset_9114
-	defw tileset_6098
+	defw tileset_zanzibar_2f_0
+	defw tileset_zanzibar_common
 ; 6066h. Tile-set table for pager_index 03h (Zanzibar 3F). 2 entries.
 tile_sets_pager_03:
-	defw bank_1d_1e.tileset_8e05
-	defw tileset_6098
+	defw bank_1d_1e.tileset_zanzibar_3f_0
+	defw tileset_zanzibar_common
 ; 606Ah. Tile-set table for pager_index 04h (Zanzibar 4F). 3 entries.
 tile_sets_pager_04:
-	defw bank_1b_1c.tileset_89f9
-	defw tileset_6098
-	defw bank_1b_1c.tileset_9909
+	defw bank_1b_1c.tileset_zanzibar_4f_0
+	defw tileset_zanzibar_common
+	defw bank_1b_1c.tileset_zanzibar_4f_2
 ; 6070h. Tile-set table for pager_index 06h (Zanzibar B2). 4 entries.
 tile_sets_pager_06:
-	defw bank_1d_1e.tileset_9805
-	defw bank_1d_1e.tileset_9a05
-	defw tileset_6098
-	defw bank_1d_1e.tileset_a655
+	defw bank_1d_1e.tileset_zanzibar_b2_0
+	defw bank_1d_1e.tileset_zanzibar_b2_1
+	defw tileset_zanzibar_common
+	defw bank_1d_1e.tileset_zanzibar_b2_3
 ; 6078h. Tile-set table for pager_index 07h (Zanzibar rear). Also pager_index 11h (Prison escape). 2 entries.
 tile_sets_pager_07:
-	defw tileset_98e4
-	defw tileset_9ee4
+	defw tileset_zanzibar_rear_0
+	defw tileset_forest_desert
 ; 607Ch. Tile-set table for pager_index 08h (Zanzibar B3). 1 entry.
 tile_sets_pager_08:
-	defw bank_1f.tileset_a4a0
+	defw bank_1f.tileset_zanzibar_b3_0
 ; 607Eh. Tile-set table for pager_index 09h (Tower exterior). 2 entries.
 tile_sets_pager_09:
-	defw tileset_8074
-	defw tileset_8eb4
+	defw tileset_zanzibar_exterior_0
+	defw tileset_zanzibar_exterior_1
 ; 6082h. Tile-set table for pager_index 0Ah (Tower rear). 4 entries.
 tile_sets_pager_0a:
-	defw tileset_a994
-	defw tileset_b334
-	defw tileset_9ee4
-	defw tileset_b9c4
+	defw tileset_tower_rear_0
+	defw tileset_tower_rear_1
+	defw tileset_forest_desert
+	defw tileset_tower_rear_3
 ; 608Ah. Tile-set table for pager_index 0Bh (Tower floor 1). 1 entry.
 tile_sets_pager_0b:
-	defw bank_1f.tileset_ab80
+	defw bank_1f.tileset_tower_floor_1_0
 ; 608Ch. Tile-set table for pager_index 0Ch (Tower floor 10). Also tower floor 20, floor 30, the roof, and the stairs (0Dh-10h). 3 entries.
 tile_sets_pager_0c:
-	defw bank_1d_1e.tileset_a8f5
-	defw bank_1d_1e.tileset_b0f5
-	defw bank_1d_1e.tileset_b3f5
+	defw bank_1d_1e.tileset_tower_floor_10_0
+	defw bank_1d_1e.tileset_tower_floor_10_1
+	defw bank_1d_1e.tileset_tower_floor_10_2
 ; 6092h. Tile-set table for pager_index 12h (Prison B3). 1 entry.
 tile_sets_pager_12:
-	defw bank_1b_1c.tileset_b3b9
+	defw bank_1b_1c.tileset_prison_b3_0
 ; 6094h. Tile-set table for pager_index 13h (Prison B1). 2 entries.
 tile_sets_pager_13:
-	defw bank_1f.tileset_b330
-	defw tileset_6098
+	defw bank_1f.tileset_prison_b1_0
+	defw tileset_zanzibar_common
 ; 6098h. Tile set base, also the last entry of several tile-set tables. 66 tiles of 16 bytes (4 by 4 cell ids) up to the stream table; the records that use it have ids up to 41h. Tile id I is at this address plus I * 16 (expand_map).
-tileset_6098:
+tileset_zanzibar_common:
 	defb 0c4h,0c5h,0c5h,0c5h,0b0h,090h,090h,090h,0b1h,090h,090h,090h,0b2h,0b9h,0b9h,0b9h; tile 00h
 	defb 0cah,0c5h,0c5h,0c5h,0b8h,090h,090h,090h,0b8h,090h,090h,090h,0bah,0b9h,0b9h,0b9h; tile 01h
 	defb 0b3h,084h,081h,0cbh,0b4h,084h,081h,0cch,0b5h,084h,081h,0cdh,0bbh,084h,081h,0ceh; tile 02h
@@ -470,7 +470,7 @@ ids_gfx_39:
 	defb 000h                      ; end
 ; 6B51h. The tile set of Zanzibar 2F, B1, and the area behind the building (tile_sets).
 ; 62 tiles of 16 bytes, up to the tile set at 6F31h.
-tileset_6b51:
+tileset_rooms_zanzibar:
 	defb 058h,038h,03dh,038h,059h,03ah,039h,03ah,05ah,03ch,037h,03eh,05bh,040h,03fh,041h; tile 00h
 	defb 03dh,038h,03dh,038h,039h,03ah,039h,03ah,03bh,03ch,037h,03eh,03fh,040h,03fh,041h; tile 01h
 	defb 050h,038h,03dh,038h,051h,03ah,039h,03ah,052h,03ch,03bh,03eh,053h,041h,03fh,041h; tile 02h
@@ -534,7 +534,7 @@ tileset_6b51:
 	defb 050h,038h,03dh,030h,051h,03ah,039h,031h,06fh,06ch,06eh,032h,053h,040h,03fh,033h; tile 3Ch
 	defb 07dh,07eh,07dh,07eh,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 3Dh
 ; 6F31h. Tile set base. 89 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 58h.
-tileset_6f31:
+tileset_zanzibar_b1_0:
 	defb 049h,080h,080h,080h,049h,080h,080h,080h,049h,080h,080h,080h,061h,040h,040h,040h; tile 00h
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,040h,040h,040h,040h; tile 01h
 	defb 080h,080h,080h,047h,080h,080h,080h,047h,080h,080h,080h,047h,040h,040h,040h,062h; tile 02h
@@ -932,7 +932,7 @@ screens_pager_07:
 	defb 000h,048h,04ah,04ah,04bh,003h
 	defb 000h,04ch,04dh,04eh,04fh,003h
 ; 7AF8h. 36 tile ids, 6 by 6, with no first byte.
-screen_7af8:
+screen_forest_lost:
 	defb 000h,001h,000h,00ch,00fh,00ch
 	defb 00bh,03ah,00ch,01ah,015h,000h
 	defb 000h,00fh,039h,03bh,020h,000h
@@ -1198,7 +1198,7 @@ screens_pager_11:
 	defb 00bh,09ch,080h,053h,055h,00bh
 	defb 00ch,000h,032h,000h,00ch,001h
 ; 8050h. 36 tile ids, 6 by 6, with no first byte.
-screen_8050:
+screen_slide:
 	defb 019h,019h,020h,01fh,019h,019h
 	defb 019h,019h,020h,01fh,019h,019h
 	defb 019h,019h,020h,01fh,019h,019h
@@ -1206,7 +1206,7 @@ screen_8050:
 	defb 019h,019h,020h,01fh,019h,019h
 	defb 019h,019h,020h,01fh,019h,019h
 ; 8074h. Tile set base. 228 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to E3h.
-tileset_8074:
+tileset_zanzibar_exterior_0:
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 00h
 	defb 003h,002h,001h,003h,002h,003h,04eh,015h,04eh,03ah,02bh,02eh,02bh,02ch,02dh,02eh; tile 01h
 	defb 001h,002h,003h,002h,04eh,03ah,04dh,04fh,02bh,02ch,02dh,02eh,030h,031h,032h,080h; tile 02h
@@ -1436,7 +1436,7 @@ tileset_8074:
 	defb 0dfh,0e0h,0e1h,0e2h,0e3h,0e4h,0e5h,0e6h,0dfh,0e0h,0e1h,0e2h,0e3h,0e4h,0e5h,0e6h; tile E2h
 	defb 006h,005h,004h,005h,005h,002h,002h,002h,006h,001h,001h,002h,002h,002h,002h,001h; tile E3h
 ; 8EB4h. Tile set base. 38 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 25h.
-tileset_8eb4:
+tileset_zanzibar_exterior_1:
 	defb 05fh,00bh,00dh,00eh,05fh,00ch,025h,028h,060h,032h,026h,027h,05fh,014h,039h,033h; tile 00h
 	defb 06bh,06ch,074h,075h,072h,06ah,054h,071h,00fh,002h,03dh,002h,00dh,00dh,031h,00dh; tile 01h
 	defb 05eh,00bh,00dh,00eh,053h,00bh,00dh,00eh,002h,02ch,026h,041h,00dh,037h,039h,03ah; tile 02h
@@ -1476,7 +1476,7 @@ tileset_8eb4:
 	defb 073h,06ch,074h,06ch,072h,06ah,054h,052h,007h,008h,01bh,002h,014h,039h,033h,00dh; tile 24h
 	defb 080h,080h,080h,05bh,080h,080h,080h,05fh,080h,080h,080h,05fh,080h,080h,080h,05fh; tile 25h
 ; 9114h. Tile set base. 125 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 7Ch.
-tileset_9114:
+tileset_zanzibar_2f_0:
 	defb 093h,094h,094h,094h,098h,099h,090h,090h,0aah,0abh,0ach,0a9h,09fh,09dh,0a4h,09eh; tile 00h
 	defb 094h,094h,094h,092h,090h,090h,097h,095h,0a6h,0a7h,0a8h,0a9h,09bh,0a3h,09dh,09eh; tile 01h
 	defb 081h,082h,082h,082h,084h,086h,086h,086h,010h,010h,010h,010h,002h,002h,002h,002h; tile 02h
@@ -1603,7 +1603,7 @@ tileset_9114:
 	defb 0dch,0d8h,0d6h,0d8h,0dch,0d8h,0d6h,0d8h,0dch,0d8h,0d6h,0d8h,0dch,0d8h,0d6h,0d8h; tile 7Bh
 	defb 0d6h,0d8h,0d6h,0dbh,0d6h,0d8h,0d6h,0dbh,0d6h,0d8h,0d6h,0dbh,0d6h,0d8h,0d6h,0dbh; tile 7Ch
 ; 98E4h. Tile set base. 96 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 5Fh.
-tileset_98e4:
+tileset_zanzibar_rear_0:
 	defb 053h,020h,01bh,01bh,038h,020h,01bh,01dh,053h,020h,01dh,01ah,038h,020h,01dh,01ch; tile 00h
 	defb 01bh,01dh,01bh,01ah,01bh,01bh,01ch,01bh,01bh,01dh,01bh,01bh,01bh,01dh,01bh,01ch; tile 01h
 	defb 01bh,01bh,01ch,01dh,01dh,01ah,01dh,01bh,01dh,01ch,01dh,01ah,01ah,01bh,01ah,01bh; tile 02h
@@ -1701,7 +1701,7 @@ tileset_98e4:
 	defb 0bah,0b0h,081h,052h,0bch,0bbh,081h,040h,0c5h,0c3h,081h,052h,0c7h,0c2h,081h,040h; tile 5Eh
 	defb 0afh,0b3h,01ch,052h,0afh,0a9h,082h,040h,0cah,0cdh,081h,052h,0b6h,0b7h,081h,040h; tile 5Fh
 ; 9EE4h. Tile set base. 171 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to AAh.
-tileset_9ee4:
+tileset_forest_desert:
 	defb 057h,058h,070h,055h,05bh,05eh,05ch,051h,060h,057h,058h,060h,061h,05bh,05eh,061h; tile 00h
 	defb 05ah,071h,070h,055h,070h,06fh,05ch,051h,057h,058h,060h,052h,05bh,05eh,061h,053h; tile 01h
 	defb 057h,058h,03ch,004h,05bh,05eh,03dh,005h,059h,05dh,03ch,016h,062h,062h,062h,062h; tile 02h
@@ -1874,7 +1874,7 @@ tileset_9ee4:
 	defb 004h,004h,004h,005h,004h,016h,005h,004h,005h,004h,004h,016h,04eh,075h,075h,075h; tile A9h
 	defb 005h,004h,005h,005h,004h,005h,016h,005h,016h,004h,005h,004h,077h,077h,07ah,077h; tile AAh
 ; A994h. Tile set base. 154 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 99h.
-tileset_a994:
+tileset_tower_rear_0:
 	defb 0dfh,0e0h,0e1h,0e2h,0e3h,0e4h,0e5h,0e6h,0e7h,0e8h,0e9h,0eah,0ebh,0ech,0edh,0eeh; tile 00h
 	defb 096h,082h,003h,003h,096h,082h,001h,002h,096h,082h,002h,003h,0fdh,0fdh,0fdh,0fdh; tile 01h
 	defb 0dfh,0e0h,0e1h,0e2h,0e3h,0e4h,0e5h,0e6h,0dfh,0e0h,0e1h,0e2h,0e3h,0e4h,0e5h,0e6h; tile 02h
@@ -2030,7 +2030,7 @@ tileset_a994:
 	defb 076h,077h,028h,002h,076h,077h,028h,003h,076h,077h,028h,002h,076h,077h,028h,001h; tile 98h
 	defb 006h,003h,076h,077h,005h,002h,076h,077h,006h,003h,076h,077h,005h,001h,08ch,026h; tile 99h
 ; B334h. Tile set base. 105 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 68h.
-tileset_b334:
+tileset_tower_rear_1:
 	defb 0d6h,0d5h,0cbh,0cbh,0d6h,0d5h,0cbh,0cbh,0d6h,0dah,0cch,0cbh,0d6h,0d5h,0cbh,0cbh; tile 00h
 	defb 0cah,0cbh,0cbh,0cch,0cbh,0cbh,0cah,0cbh,0cbh,0cbh,0cbh,0cbh,0cbh,0cbh,0cbh,0cbh; tile 01h
 	defb 0cbh,0cah,0d4h,0d1h,0cbh,0cbh,0d4h,0ceh,0cbh,0cbh,0d4h,0d1h,0cbh,0cbh,0d4h,0d1h; tile 02h
@@ -2137,7 +2137,7 @@ tileset_b334:
 	defb 006h,007h,006h,007h,005h,005h,004h,005h,003h,004h,005h,005h,03eh,03eh,03eh,03fh; tile 67h
 	defb 004h,005h,004h,00bh,005h,004h,004h,005h,005h,005h,004h,005h,03fh,03eh,03eh,03eh; tile 68h
 ; B9C4h. Tile set base. 99 tiles of 16 bytes and 12 bytes after them up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map).
-tileset_b9c4:
+tileset_tower_rear_3:
 	defb 055h,031h,031h,051h,048h,033h,033h,040h,049h,05fh,05bh,05ch,04ah,04bh,04bh,04ch; tile 00h
 	defb 030h,031h,031h,051h,032h,033h,033h,040h,05fh,05bh,05dh,05ch,050h,04bh,04bh,04ch; tile 01h
 	defb 030h,031h,031h,03bh,032h,033h,033h,03ch,05ch,05bh,05eh,03dh,050h,04bh,04bh,03eh; tile 02h

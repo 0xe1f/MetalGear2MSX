@@ -162,8 +162,9 @@ unrefd_a217:
 	defb 00dh,030h,000h
 	defb 00eh,020h,000h
 	defb 0ffh
-; A242h. 100 bytes. alert_sign_draw passes them to 6FC4h when phase is 1.
-gfx_a242:
+; A242h. The sign for evasion, two kanji (phase 1): 20 rows of 40 pixels, 1 bitplane.
+; alert_sign_draw expands them with expand_bits.
+alert_sign_evasion:
 	defb 07fh,0ffh,0f7h,0ffh,0ffh,060h,000h,036h,000h,003h
 	defb 060h,000h,036h,03fh,0e3h,063h,0feh,036h,030h,063h
 	defb 063h,006h,036h,030h,063h,063h,006h,036h,030h,063h
@@ -174,8 +175,9 @@ gfx_a242:
 	defb 003h,01fh,0ffh,03fh,018h,0f3h,0f1h,083h,0f3h,0ffh
 	defb 03fh,03fh,0f3h,0b3h,018h,033h,0f1h,083h,03fh,018h
 	defb 07bh,031h,08fh,0e0h,000h,0efh,0ffh,0f4h,03fh,0ffh
-; A2A6h. 100 bytes. alert_sign_draw passes them to 6FC4h when phase is not 1.
-gfx_a2a6:
+; A2A6h. The sign for danger, two kanji (phase_alert and phase_lock): 20 rows of 40
+; pixels, 1 bitplane. alert_sign_draw expands them with expand_bits.
+alert_sign_danger:
 	defb 003h,0c0h,000h,038h,030h,007h,0ffh,080h,0ffh,0f0h
 	defb 01ch,00eh,007h,081h,0c0h,03fh,0ffh,0f0h,0ffh,0ffh
 	defb 00ch,000h,000h,0cfh,0f8h,00ch,0ffh,080h,0cch,018h
@@ -194,55 +196,55 @@ gfx_a2a6:
 ; B 4: up 24, down 16, left 25, right 24.
 ; B 5: up 32, down 24. B 6: up 40, down 32. Those two are up and down only.
 ; B 7 is the align probe crouch_probe calls last.
-probe_groups_a30a:
-	defw probe_group_a31a
-	defw probe_group_a332
-	defw probe_group_a34a
-	defw probe_group_a362
-	defw probe_group_a37a
-	defw probe_group_a392
-	defw probe_group_a39e
-	defw probe_group_a3aa
+probe_groups:
+	defw probe_group_0
+	defw probe_group_1
+	defw probe_group_2
+	defw probe_group_3
+	defw probe_group_4
+	defw probe_group_5
+	defw probe_group_6
+	defw probe_group_7
 ; A31Ah. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a31a:
+probe_group_0:
 	defb 0f8h,0f8h,0f8h,000h,0f8h,007h
 	defb 001h,0f8h,001h,000h,001h,007h
 	defb 0f9h,0f7h,0fch,0f7h,000h,0f7h
 	defb 0f9h,008h,0fch,008h,000h,008h
 ; A332h. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a332:
+probe_group_1:
 	defb 0e4h,0f8h,0e4h,000h,0e4h,007h
 	defb 001h,0f8h,001h,000h,001h,007h
 	defb 0f9h,0efh,0fch,0efh,000h,0efh
 	defb 0f9h,010h,0fch,010h,000h,010h
 ; A34Ah. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a34a:
+probe_group_2:
 	defb 0f8h,0f8h,0f8h,000h,0f8h,007h
 	defb 001h,0f8h,001h,000h,001h,007h
 	defb 0f9h,0f7h,0fch,0f7h,000h,0f7h
 	defb 0f9h,008h,0fch,008h,000h,008h
 ; A362h. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a362:
+probe_group_3:
 	defb 0f0h,0f8h,0f0h,000h,0f0h,007h
 	defb 008h,0f8h,008h,000h,008h,007h
 	defb 0f9h,0efh,0fch,0efh,000h,0efh
 	defb 0f9h,010h,0fch,010h,000h,010h
 ; A37Ah. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a37a:
+probe_group_4:
 	defb 0e8h,0f8h,0e8h,000h,0e8h,007h
 	defb 010h,0f8h,010h,000h,010h,007h
 	defb 0f9h,0e7h,0fch,0e7h,000h,0e7h
 	defb 0f9h,018h,0fch,018h,000h,018h
 ; A392h. 2 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a392:
+probe_group_5:
 	defb 0e0h,0f8h,0e0h,000h,0e0h,007h
 	defb 018h,0f8h,018h,000h,018h,007h
 ; A39Eh. 2 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a39e:
+probe_group_6:
 	defb 0d8h,0f8h,0d8h,000h,0d8h,007h
 	defb 020h,0f8h,020h,000h,020h,007h
 ; A3AAh. 4 groups of three Y, X offsets (6 bytes each). probe_group tests three cells with them.
-probe_group_a3aa:
+probe_group_7:
 	defb 004h,0f8h,004h,000h,004h,007h
 	defb 0f1h,0f8h,0f1h,000h,0f1h,007h
 	defb 0f9h,00ch,0fch,00ch,000h,00ch
@@ -298,89 +300,89 @@ beam_hdr_0d:
 ; A53Ah. 21 words. beam_fill indexes it by A. Each word is a list of
 ; record indexes into beam_recs. FFh ends the list.
 beam_lists:
-	defw idx_list_a564
-	defw idx_list_a56b
-	defw idx_list_a572
-	defw idx_list_a579
-	defw idx_list_a57f
-	defw idx_list_a584
-	defw idx_list_a58a
-	defw idx_list_a592
-	defw idx_list_a595
-	defw idx_list_a59b
-	defw idx_list_a5a2
-	defw idx_list_a5aa
-	defw idx_list_a5b2
-	defw idx_list_a5b8
-	defw idx_list_a5be
-	defw idx_list_a5c5
-	defw idx_list_a5ca
-	defw idx_list_a5d0
-	defw idx_list_a5d7
-	defw idx_list_a5df
-	defw idx_list_a5e4
+	defw beam_pattern_00
+	defw beam_pattern_01
+	defw beam_pattern_02
+	defw beam_pattern_03
+	defw beam_pattern_04
+	defw beam_pattern_05
+	defw beam_pattern_06
+	defw beam_pattern_07
+	defw beam_pattern_08
+	defw beam_pattern_09
+	defw beam_pattern_0a
+	defw beam_pattern_0b
+	defw beam_pattern_0c
+	defw beam_pattern_0d
+	defw beam_pattern_0e
+	defw beam_pattern_0f
+	defw beam_pattern_10
+	defw beam_pattern_11
+	defw beam_pattern_12
+	defw beam_pattern_13
+	defw beam_pattern_14
 ; A564h. Pattern 0. Pager 3, screen 0Fh, step 0.
-idx_list_a564:
+beam_pattern_00:
 	defb 000h,001h,002h,003h,004h,005h,0ffh
 ; A56Bh. Pattern 1. Pager 3, screen 0Fh, step 1.
-idx_list_a56b:
+beam_pattern_01:
 	defb 000h,001h,006h,007h,008h,009h,0ffh
 ; A572h. Pattern 2. Pager 3, screen 0Fh, step 2.
-idx_list_a572:
+beam_pattern_02:
 	defb 002h,006h,003h,007h,004h,005h,0ffh
 ; A579h. Pattern 3. Pager 3, screen 0Fh, step 3.
-idx_list_a579:
+beam_pattern_03:
 	defb 000h,001h,002h,008h,005h,0ffh
 ; A57Fh. Pattern 4. Pager 3, screen 14h, step 0.
-idx_list_a57f:
+beam_pattern_04:
 	defb 001h,004h,005h,008h,0ffh
 ; A584h. Pattern 5. Pager 3, screen 14h, step 1.
-idx_list_a584:
+beam_pattern_05:
 	defb 003h,00ah,008h,009h,00bh,0ffh
 ; A58Ah. Pattern 6. Pager 3, screen 14h, step 2.
-idx_list_a58a:
+beam_pattern_06:
 	defb 003h,00ah,004h,005h,008h,009h,00bh,0ffh
 ; A592h. Pattern 7. Pager 3, screen 14h, step 3.
-idx_list_a592:
+beam_pattern_07:
 	defb 00bh,003h,0ffh
 ; A595h. Pattern 8. Pager 3, screen 0Bh, all four steps.
-idx_list_a595:
+beam_pattern_08:
 	defb 000h,001h,006h,009h,00ch,0ffh
 ; A59Bh. Pattern 9. Room 31 screen 1, step 0.
-idx_list_a59b:
+beam_pattern_09:
 	defb 001h,002h,00bh,00fh,010h,011h,0ffh
 ; A5A2h. Pattern 0Ah. Room 31 screen 1, step 1.
-idx_list_a5a2:
+beam_pattern_0a:
 	defb 003h,006h,00bh,00dh,00eh,00fh,011h,0ffh
 ; A5AAh. Pattern 0Bh. Room 31 screen 1, step 2.
-idx_list_a5aa:
+beam_pattern_0b:
 	defb 003h,00bh,00dh,00eh,00fh,010h,011h,0ffh
 ; A5B2h. Pattern 0Ch. Room 31 screen 1, step 3.
-idx_list_a5b2:
+beam_pattern_0c:
 	defb 001h,002h,00dh,00fh,011h,0ffh
 ; A5B8h. Pattern 0Dh. Room 31 screen 3, step 0.
-idx_list_a5b8:
+beam_pattern_0d:
 	defb 003h,00bh,00fh,010h,011h,0ffh
 ; A5BEh. Pattern 0Eh. Room 31 screen 3, step 1.
-idx_list_a5be:
+beam_pattern_0e:
 	defb 001h,003h,00bh,00dh,010h,012h,0ffh
 ; A5C5h. Pattern 0Fh. Room 31 screen 3, step 2.
-idx_list_a5c5:
+beam_pattern_0f:
 	defb 001h,00dh,00eh,010h,0ffh
 ; A5CAh. Pattern 10h. Room 31 screen 3, step 3.
-idx_list_a5ca:
+beam_pattern_10:
 	defb 001h,00dh,00eh,00fh,013h,0ffh
 ; A5D0h. Pattern 11h. gfx 0Dh, step 0.
-idx_list_a5d0:
+beam_pattern_11:
 	defb 003h,00bh,00eh,00fh,010h,011h,0ffh
 ; A5D7h. Pattern 12h. gfx 0Dh, step 1.
-idx_list_a5d7:
+beam_pattern_12:
 	defb 003h,001h,00bh,00dh,00eh,010h,012h,0ffh
 ; A5DFh. Pattern 13h. gfx 0Dh, step 2.
-idx_list_a5df:
+beam_pattern_13:
 	defb 001h,00dh,010h,00eh,0ffh
 ; A5E4h. Pattern 14h. gfx 0Dh, step 3.
-idx_list_a5e4:
+beam_pattern_14:
 	defb 001h,00dh,00eh,00fh,013h,0ffh
 ; A5EAh. Three screen ids, the same three as the first beam headers.
 ; beam_rect_pick matches the screen against them and uses the index to pick a
@@ -497,10 +499,11 @@ icon_places:
 	defw 050a0h,050a0h,060a0h,018b0h,070a0h,080a0h,080a0h,080a0h
 	defw 0a0a0h,090a0h
 ; A713h. One byte per pager. tile_shift_load stores the pager's byte at tile_set_shift.
-bytes_a713:
+zone_tile_shifts:
 	defb 055h,07dh,07dh,055h,075h,055h,055h,05dh,055h,055h,055h,055h,055h,055h,055h,055h,055h,07fh,055h,055h
-; A727h. Eight bytes per pager. apply_idx stores the byte selected by idx0 and by idx1.
-idx_a727:
+; A727h. Eight bytes per pager, one per tile set. apply_idx stores the byte selected by
+; idx0 at lim0 and the one selected by idx1 at lim1.
+zone_tile_limits:
 	defb 02bh,090h,010h,090h,048h,081h,012h,0a0h
 	defb 035h,090h,081h,081h,081h,089h,010h,090h
 	defb 017h,090h,090h,0a0h,0a0h,090h,020h,090h
@@ -542,48 +545,47 @@ sonar_pictures:
 sprite_offsets:
 	defb 0e0h,0f8h,0f0h,0f8h,0e1h,0f8h,0f1h,0f8h,020h,010h,0e9h,0e8h,0e9h,0f8h
 	defb 0e9h,008h,0f9h,0e8h,0f9h,0f8h,0f9h,008h,009h,0e8h,009h,0f8h,009h,008h
-; A80Ah. Twelve words. Bank 0C indexes the table from A808h by A (index 0 is unused); each word is a list in this bank.
+; A80Ah. The pictures of the actors, 25 words by kind from 1 (actors_draw_here).
 actor_pictures:
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a852
-	defw list_a8d3
-	defw list_a852
-; A822h. 6 bytes that no traced table reaches.
-unrefd_a822:
-	defb 000h,000h,000h,000h,000h,000h
-; A828h. Ten words, each a list in this bank.
-lists_a828:
-	defw list_a975
-	defw list_a996
-	defw list_a954
-	defw list_a83c
-	defw list_a9b7
-	defw list_a9dc
-	defw list_a90c
-	defw list_a94d
-	defw list_a84d
-	defw list_a84d
-; A83Ch. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a83c:
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_guard
+	defw picture_sauna_man
+	defw picture_guard
+	defw 0,0,0					; kinds 0Dh to 0Fh do not exist
+	defw picture_boy
+	defw picture_girl
+	defw picture_hamster
+	defw picture_naval_mine
+	defw picture_tank
+	defw picture_camera
+	defw picture_pigeon
+	defw picture_pigeon_shadow
+	defw picture_trash_bag
+	defw picture_trash_bag
+; A83Ch. kind_naval_mine, 4 frames. First byte: sprites per frame. Then each frame, two
+; bytes per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_naval_mine:
 	defb 002h,001h,0f0h,001h,0f4h,001h,0f8h,001h,0fch,001h,028h,001h,02ch,001h,030h,001h
 	defb 038h
-; A84Dh. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a84d:
+; A84Dh. kind_trash_bag, one frame. The word after it, for a kind 19h that does not
+; exist, is the same. First byte: sprites per frame. Then each frame, two bytes per
+; sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_trash_bag:
 	defb 002h,001h,0e8h,001h,0ech
 ; A852h. kind_guard's picture, and the kinds whose word at A80Ah points here.
 ; Four sprites a frame: an index into the offset words at A7EEh, then the
 ; pattern number. Frame 0 faces forward with the arms at the sides. actors_draw
 ; draws that frame while anthem_hold is set in gfx_id 02h. The walk and
 ; the look-around follow it.
-list_a852:
+picture_guard:
 	defb 004h,000h,040h,000h,044h,001h,048h,001h,04ch,002h,040h,002h,044h,003h,050h,003h
 	defb 054h,000h,058h,000h,05ch,001h,060h,001h,064h,002h,058h,002h,05ch,003h,068h,003h
 	defb 06ch,000h,070h,000h,074h,001h,078h,001h,07ch,002h,070h,002h,074h,003h,080h,003h
@@ -593,48 +595,56 @@ list_a852:
 	defb 064h,000h,0d0h,000h,0d4h,001h,078h,001h,07ch,000h,0d8h,000h,0dch,001h,078h,001h
 	defb 07ch,000h,0b0h,000h,0b4h,001h,090h,001h,094h,000h,0b8h,000h,0bch,001h,090h,001h
 	defb 094h
-; A8D3h. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a8d3:
+; A8D3h. kind_sauna_man, 7 frames. First byte: sprites per frame. Then each frame, two
+; bytes per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_sauna_man:
 	defb 004h,000h,040h,000h,044h,001h,048h,001h,04ch,002h,040h,002h,044h,003h,050h,003h
 	defb 054h,000h,058h,000h,05ch,001h,060h,001h,064h,002h,058h,002h,05ch,003h,068h,003h
 	defb 06ch,000h,070h,000h,074h,001h,078h,001h,07ch,000h,080h,000h,084h,001h,078h,001h
 	defb 07ch,000h,088h,000h,08ch,001h,078h,001h,07ch
-; A90Ch. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a90c:
+; A90Ch. kind_pigeon, 16 frames. First byte: sprites per frame. Then each frame, two
+; bytes per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_pigeon:
 	defb 002h,001h,040h,001h,044h,001h,048h,001h,04ch,001h,0a0h,001h,0a4h,001h,0a8h,001h
 	defb 0ach,001h,050h,001h,054h,001h,058h,001h,05ch,001h,0b0h,001h,0b4h,001h,0b8h,001h
 	defb 0bch,001h,060h,001h,064h,001h,068h,001h,06ch,001h,070h,001h,074h,001h,078h,001h
 	defb 07ch,001h,080h,001h,084h,001h,088h,001h,08ch,001h,0c0h,001h,0c4h,001h,0c8h,001h
 	defb 0cch
-; A94Dh. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a94d:
+; A94Dh. kind_pigeon_shadow, 3 frames. First byte: sprites per frame. Then each frame,
+; two bytes per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_pigeon_shadow:
 	defb 001h,001h,090h,001h,094h,001h,098h
-; A954h. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a954:
+; A954h. kind_hamster, 8 frames. First byte: sprites per frame. Then each frame, two
+; bytes per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_hamster:
 	defb 002h,001h,040h,001h,044h,001h,048h,001h,04ch,001h,050h,001h,054h,001h,058h,001h
 	defb 05ch,001h,060h,001h,064h,001h,068h,001h,06ch,001h,070h,001h,074h,001h,078h,001h
 	defb 07ch
-; A975h. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a975:
+; A975h. kind_boy, 8 frames. First byte: sprites per frame. Then each frame, two bytes
+; per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_boy:
 	defb 002h,001h,040h,001h,044h,003h,048h,003h,04ch,001h,050h,001h,054h,003h,058h,003h
 	defb 05ch,001h,060h,001h,064h,003h,068h,003h,06ch,001h,0a0h,001h,0a4h,003h,0a8h,003h
 	defb 0ach
-; A996h. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a996:
+; A996h. kind_girl, 8 frames. First byte: sprites per frame. Then each frame, two bytes
+; per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_girl:
 	defb 002h,001h,070h,001h,074h,003h,078h,003h,07ch,001h,080h,001h,084h,003h,088h,003h
 	defb 08ch,001h,090h,001h,094h,003h,098h,003h,09ch,001h,0b0h,001h,0b4h,003h,0b8h,003h
 	defb 0bch
-; A9B7h. List of count bytes and pairs. The word tables at A80Ah and A828h point at it (the format is not decoded).
-list_a9b7:
+; A9B7h. kind_tank, one frame. First byte: sprites per frame. Then each frame, two bytes
+; per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_tank:
 	defb 012h,006h,040h,006h,044h,009h,048h,009h,04ch,00ch,050h,00ch,054h,005h,058h,005h
 	defb 05ch,008h,060h,008h,064h,00bh,068h,00bh,06ch,007h,070h,007h,074h,00ah,078h,00ah
 	defb 07ch,00dh,080h,00dh,084h
-; A9DCh. kind_camera. Patterns F0h, F4h, F8h, and FCh. The pair format is not decoded.
-list_a9dc:
+; A9DCh. kind_camera, 4 frames. First byte: sprites per frame. Then each frame, two
+; bytes per sprite: an offset (sprite_offsets) and a pattern (actor_sprites_put).
+picture_camera:
 	defb 002h,001h,0f0h,001h,0f4h,001h,0f8h,001h,0fch,001h,0f8h,001h,0fch,001h,0f0h,001h
 	defb 0f4h
 ; A9EDh. Cell codes of the 6 by 0Ch grid heli_picture_build_at blits.
-grid_a9ed:
+heli_picture_cells:
 	defb 0b8h,0ach,0adh,0aeh,08dh,082h
 	defb 0afh,0b0h,0b1h,0b2h,0a6h,082h
 	defb 0b3h,0b4h,0aah,0b5h,0a4h,083h
@@ -648,7 +658,7 @@ grid_a9ed:
 	defb 081h,089h,0abh,088h,08ah,081h
 	defb 081h,081h,093h,081h,081h,081h
 ; AA35h. Stream for unpack: 262 bytes that expand to 391 bytes at E900h, the cells metal_gear_draw blits. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_aa35:
+metal_gear_cells_stream:
 	defb 083h			; copy 3
 	defb 040h,041h,003h
 	defb 004h,000h			; 4 x 00h
@@ -720,42 +730,45 @@ stream_aa35:
 	defb 082h			; copy 2
 	defb 0bdh,0ffh
 	defb 000h				; end
-; AB3Bh. Nine words. boss_record_find indexes the table from AB35h by actor kind, so kinds 0-2 would fall in the bytes before it. Each word is a list that the frame (below 80h) indexes for a record number.
-frames_ab3b:
-	defw frame_list_ab55
-	defw frame_list_ab55
-	defw frame_list_ab4d
-	defw frame_list_ab68
-	defw frame_list_ab6e
-	defw frame_list_ab55
-	defw frame_list_ab77
-	defw frame_list_ab84
-	defw frame_list_ab55
-; AB4Dh. Record numbers for recs_ab9f, one byte per frame.
-frame_list_ab4d:
+; AB3Bh. Nine words, by boss kind from 3 (boss_record_find). Each is a list with one
+; byte per frame below 80h: the number of a record in boss_frame_offsets.
+boss_frame_lists:
+	defw boss_frames_black_color
+	defw boss_frames_black_color
+	defw boss_frames_night_sight
+	defw boss_frames_red_blaster
+	defw boss_frames_predator
+	defw boss_frames_black_color
+	defw boss_frames_grey_fox
+	defw boss_frames_big_boss
+	defw boss_frames_black_color
+; AB4Dh. Night Sight. Records of boss_frame_offsets, one byte per frame.
+boss_frames_night_sight:
 	defb 006h,000h,006h,000h,006h,000h,006h,000h
-; AB55h. Record numbers for recs_ab9f, one byte per frame.
-frame_list_ab55:
+; AB55h. Black Color, Running Man, Pettrovich and Ultrabox. Records of
+; boss_frame_offsets.
+boss_frames_black_color:
 	defb 000h,001h,000h,001h,000h,001h,000h,001h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 002h,002h,000h
-; AB68h. Record numbers for recs_ab9f, one byte per frame.
-frame_list_ab68:
+; AB68h. Red Blaster. Records of boss_frame_offsets.
+boss_frames_red_blaster:
 	defb 003h,003h,003h,003h,003h,003h
-; AB6Eh. Record numbers for recs_ab9f, one byte per frame.
-frame_list_ab6e:
+; AB6Eh. Predator. Records of boss_frame_offsets.
+boss_frames_predator:
 	defb 007h,00fh,010h,011h,008h,009h,00ah,00bh,012h
-; AB77h. Record numbers for recs_ab9f, one byte per frame.
-frame_list_ab77:
+; AB77h. Grey Fox. Records of boss_frame_offsets.
+boss_frames_grey_fox:
 	defb 000h,001h,000h,001h,000h,001h,000h,001h,000h,000h,00ch,00dh,000h
-; AB84h. Record numbers for recs_ab9f, one byte per frame.
-frame_list_ab84:
+; AB84h. Big Boss. Records of boss_frame_offsets.
+boss_frames_big_boss:
 	defb 000h,001h,000h,001h,000h,001h,000h,001h,000h,000h,000h,000h,000h,000h,000h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
-; AB9Ch. Three bytes. boss_record_find indexes them by the frame (above 80h) and picks a record from recs_ab9f.
-bytes_ab9c:
+; AB9Ch. The same for the explosion, frames 80h to 82h, of any boss.
+boss_frames_80:
 	defb 00eh,000h,000h
-; AB9Fh. Four-byte frame records. boss_record_find returns the one the byte from bytes_ab9c selects.
-recs_ab9f:
+; AB9Fh. 19 records: Y and X of the upper sprites from the place of the boss, then of
+; the lower ones. A Y of 0 or 80h hides them. boss_record_find picks one by frame.
+boss_frame_offsets:
 	defb 0e1h,0f8h,0f1h,0f8h
 	defb 0e2h,0f8h,0f2h,0f8h
 	defb 0f1h,0f0h,0f8h,000h
@@ -773,75 +786,76 @@ recs_ab9f:
 	defb 0e8h,0f8h,0e8h,0f8h
 	defb 0f1h,0f8h,001h,0f8h
 	defb 0f1h,0f8h,0f1h,0f0h
-	defb 0f1h,0f8h
-; ABE5h. 6 bytes that no traced table reaches.
-unrefd_abe5:
-	defb 0f1h,000h,0f8h,0f8h,008h,0f8h
-; ABEBh. Nine words. boss_offsets_find indexes the table from ABE5h by actor kind, so kinds 0-2 would fall in the bytes before it. Each word is a list of 2-byte offsets that the frame (below 80h) indexes.
-offsets_abeb:
-	defw offset_list_ac31
-	defw offset_list_ac57
-	defw offset_list_ac09
-	defw offset_list_abfd
-	defw offset_list_acb1
-	defw offset_list_ac19
-	defw offset_list_acc3
-	defw offset_list_ac81
-	defw offset_list_ac69
-; ABFDh. Two-byte offsets, one word per frame.
-offset_list_abfd:
+	defb 0f1h,0f8h,0f1h,000h
+	defb 0f8h,0f8h,008h,0f8h
+; ABEBh. Nine words, by boss kind from 3 (boss_patterns_find). Each is a list with two
+; bytes per frame below 80h.
+boss_pattern_lists:
+	defw boss_patterns_black_color
+	defw boss_patterns_running_man
+	defw boss_patterns_night_sight
+	defw boss_patterns_red_blaster
+	defw boss_patterns_predator
+	defw boss_patterns_pettrovich
+	defw boss_patterns_grey_fox
+	defw boss_patterns_big_boss
+	defw boss_patterns_ultrabox
+; ABFDh. Red Blaster. Two bytes per frame: the pattern of the upper sprite and of the
+; lower one. The second color of each uses the pattern 4 higher (boss_attr_put). The
+; lists below are the same.
+boss_patterns_red_blaster:
 	defb 040h,048h,050h,058h,060h,068h,070h,078h,098h,090h,0a8h,0a0h
-; AC09h. Two-byte offsets, one word per frame.
-offset_list_ac09:
+; AC09h. Night Sight, 8 frames.
+boss_patterns_night_sight:
 	defb 040h,048h,050h,058h,060h,068h,070h,078h,080h,088h,090h,098h,0a0h,0a8h,0b0h,0b8h
-; AC19h. Two-byte offsets, one word per frame.
-offset_list_ac19:
+; AC19h. Pettrovich, 12 frames.
+boss_patterns_pettrovich:
 	defb 040h,048h,040h,050h,058h,060h,058h,068h,070h,078h,070h,080h,0b8h,0c0h,0b8h,0c8h
 	defb 088h,090h,098h,0a0h,0a8h,0b0h,0d0h,0d8h
-; AC31h. Two-byte offsets, one word per frame.
-offset_list_ac31:
+; AC31h. Black Color, 19 frames.
+boss_patterns_black_color:
 	defb 040h,048h,040h,050h,060h,068h,060h,070h,080h,088h,080h,090h,0d0h,0d8h,0d0h,0e0h
 	defb 040h,048h,058h,048h,060h,068h,078h,068h,080h,090h,098h,090h,0d0h,0e0h,0e8h,0e0h
 	defb 0a0h,0b0h,0a8h,0b0h,0c0h,0c8h
-; AC57h. Two-byte offsets, one word per frame.
-offset_list_ac57:
+; AC57h. Running Man, 9 frames.
+boss_patterns_running_man:
 	defb 040h,048h,040h,050h,040h,048h,040h,050h,058h,060h,058h,068h,058h,060h,058h,068h
 	defb 070h,078h
-; AC69h. Two-byte offsets, one word per frame.
-offset_list_ac69:
+; AC69h. Ultrabox, 12 frames.
+boss_patterns_ultrabox:
 	defb 040h,048h,040h,050h,060h,068h,060h,070h,080h,088h,080h,090h,0a0h,0a8h,0a0h,0b0h
 	defb 058h,048h,078h,068h,098h,088h,0b8h,0a8h
-; AC81h. Two-byte offsets, one word per frame.
-offset_list_ac81:
+; AC81h. Big Boss, 24 frames.
+boss_patterns_big_boss:
 	defb 040h,048h,040h,050h,068h,070h,068h,078h,090h,098h,090h,0a0h,0b8h,0c0h,0b8h,0c8h
 	defb 058h,048h,060h,048h,080h,070h,088h,070h,0a8h,098h,0b0h,098h,0d0h,0c0h,0d8h,0c0h
 	defb 040h,048h,050h,058h,060h,068h,070h,078h,090h,098h,0a0h,0a8h,0b8h,0b0h,0c8h,0c0h
-; ACB1h. Two-byte offsets, one word per frame.
-offset_list_acb1:
+; ACB1h. Predator, 9 frames.
+boss_patterns_predator:
 	defb 040h,068h,060h,088h,050h,078h,098h,0b0h,048h,070h,090h,0a8h,058h,080h,0a0h,0b8h
 	defb 060h,088h
-; ACC3h. Two-byte offsets, one word per frame.
-offset_list_acc3:
+; ACC3h. Grey Fox, 13 frames.
+boss_patterns_grey_fox:
 	defb 040h,048h,040h,050h,060h,068h,060h,070h,080h,088h,080h,090h,0b0h,0b8h,0b0h,0c0h
 	defb 058h,050h,078h,070h,098h,090h,0c8h,0c0h,0a0h,0a8h
-; ACDDh. Three 2-byte offsets. boss_offsets_find adds twice the frame (bit 7 cleared) to this address when the frame is 80h or more.
-offsets_acdd:
+; ACDDh. The same for the explosion, frames 80h to 82h, of any boss.
+boss_patterns_80:
 	defb 0c0h,0c0h,0c8h,0d0h,0d8h,0e0h
 ; ACE3h. 11 words, by boss kind from 1. boss_colors indexes them from ACE1h while the frame is below 80h. Each is an unpack stream of the boss's sprite colors. Kinds 1 and 2, the helicopter and Metal Gear, never get here and share Black Color's.
-streams_ace3:
-	defw stream_acf9
-	defw stream_acf9
-	defw stream_acf9
-	defw stream_ad14
-	defw stream_ad3c
-	defw stream_ad55
-	defw stream_ad75
-	defw stream_ad89
-	defw stream_ada3
-	defw stream_adbd
-	defw stream_ae05
+boss_color_streams:
+	defw sprite_colors_black_color
+	defw sprite_colors_black_color
+	defw sprite_colors_black_color
+	defw sprite_colors_running_man
+	defw sprite_colors_night_sight
+	defw sprite_colors_red_blaster
+	defw sprite_colors_predator
+	defw sprite_colors_pettrovich
+	defw sprite_colors_grey_fox
+	defw sprite_colors_big_boss
+	defw sprite_colors_ultrabox
 ; ACF9h. Black Color. Stream for unpack: 27 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_acf9:
+sprite_colors_black_color:
 	defb 005h,005h			; 5 x 05h
 	defb 081h			; copy 1
 	defb 00bh
@@ -860,7 +874,7 @@ stream_acf9:
 	defb 008h,04ch			; 8 x 4Ch
 	defb 000h				; end
 ; AD14h. Running Man. Stream for unpack: 40 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ad14:
+sprite_colors_running_man:
 	defb 085h			; copy 5
 	defb 00dh,007h,007h,00dh,00bh
 	defb 004h,007h			; 4 x 07h
@@ -881,7 +895,7 @@ stream_ad14:
 	defb 006h,04ch			; 6 x 4Ch
 	defb 000h				; end
 ; AD3Ch. Night Sight. Stream for unpack: 25 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ad3c:
+sprite_colors_night_sight:
 	defb 002h,00dh			; 2 x 0Dh
 	defb 005h,00bh			; 5 x 0Bh
 	defb 002h,00dh			; 2 x 0Dh
@@ -896,7 +910,7 @@ stream_ad3c:
 	defb 009h,04eh			; 9 x 4Eh
 	defb 000h				; end
 ; AD55h. Red Blaster. Stream for unpack: 23 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ad55:
+sprite_colors_red_blaster:
 	defb 082h			; copy 2
 	defb 00dh,003h
 	defb 004h,00dh			; 4 x 0Dh
@@ -911,14 +925,14 @@ stream_ad55:
 	defb 005h,04ch			; 5 x 4Ch
 	defb 000h				; end
 ; AD6Ch. Running Man, frame 8 and up. Stream for unpack: 9 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ad6c:
+sprite_colors_running_man_8:
 	defb 010h,003h			; 16 x 03h
 	defb 010h,04ch			; 16 x 4Ch
 	defb 010h,003h			; 16 x 03h
 	defb 010h,04ch			; 16 x 4Ch
 	defb 000h				; end
 ; AD75h. Predator. Stream for unpack: 20 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ad75:
+sprite_colors_predator:
 	defb 006h,00dh			; 6 x 0Dh
 	defb 082h			; copy 2
 	defb 003h,00bh
@@ -932,7 +946,7 @@ stream_ad75:
 	defb 010h,049h			; 16 x 49h
 	defb 000h				; end
 ; AD89h. Pettrovich, and Black Color in frame 12h. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ad89:
+sprite_colors_pettrovich:
 	defb 085h			; copy 5
 	defb 007h,00bh,007h,007h,00bh
 	defb 00bh,007h			; 11 x 07h
@@ -945,7 +959,7 @@ stream_ad89:
 	defb 006h,04ch			; 6 x 4Ch
 	defb 000h				; end
 ; ADA3h. Grey Fox. Stream for unpack: 26 bytes that expand to 64 bytes. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ada3:
+sprite_colors_grey_fox:
 	defb 081h			; copy 1
 	defb 00dh
 	defb 003h,00bh			; 3 x 0Bh
@@ -964,7 +978,7 @@ stream_ada3:
 	defb 010h,04ch			; 16 x 4Ch
 	defb 000h				; end
 ; ADBDh. Big Boss. Stream for unpack: 37 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_adbd:
+sprite_colors_big_boss:
 	defb 081h			; copy 1
 	defb 00dh
 	defb 003h,007h			; 3 x 07h
@@ -985,34 +999,34 @@ stream_adbd:
 	defb 007h,04ch			; 7 x 4Ch
 	defb 000h				; end
 ; ADE2h. Four words. boss_colors indexes them by the low bits of the timer for Big Boss in flames, frame 14h and up.
-streams_ade2:
-	defw stream_adea
-	defw stream_adf3
-	defw stream_adea
-	defw stream_adfc
+sprite_colors_flames:
+	defw sprite_colors_flames_0
+	defw sprite_colors_flames_1
+	defw sprite_colors_flames_0
+	defw sprite_colors_flames_3
 ; ADEAh. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_adea:
+sprite_colors_flames_0:
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00fh			; 16 x 0Fh
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00fh			; 16 x 0Fh
 	defb 000h				; end
 ; ADF3h. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_adf3:
+sprite_colors_flames_1:
 	defb 010h,002h			; 16 x 02h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 010h,002h			; 16 x 02h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 000h				; end
 ; ADFCh. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_adfc:
+sprite_colors_flames_3:
 	defb 010h,009h			; 16 x 09h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 010h,009h			; 16 x 09h
 	defb 010h,00fh			; 16 x 0Fh
 	defb 000h				; end
 ; AE05h. Ultrabox. Stream for unpack: 30 bytes that expand to 64 bytes (colors boss_colors unpacks). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ae05:
+sprite_colors_ultrabox:
 	defb 004h,007h			; 4 x 07h
 	defb 081h			; copy 1
 	defb 00bh
@@ -1031,25 +1045,25 @@ stream_ae05:
 	defb 007h,04ch			; 7 x 4Ch
 	defb 000h				; end
 ; AE23h. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ae23:
+sprite_colors_boss_frame_80:
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00bh			; 16 x 0Bh
 	defb 010h,00ah			; 16 x 0Ah
 	defb 010h,00bh			; 16 x 0Bh
 	defb 000h				; end
 ; AE2Ch. Stream for unpack: 9 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_ae2c:
+sprite_colors_boss_frame_82:
 	defb 010h,003h			; 16 x 03h
 	defb 010h,00ch			; 16 x 0Ch
 	defb 010h,003h			; 16 x 03h
 	defb 010h,00ch			; 16 x 0Ch
 	defb 000h				; end
 ; AE35h. Stream for unpack: 3 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The high-hits flash: 64 bytes of palette 07h.
-stream_ae35:
+sprite_colors_boss_flash:
 	defb 040h,007h			; 64 x 07h
 	defb 000h				; end
 ; AE38h. Stream for unpack: 3 bytes that expand to 64 bytes (the colors of a boss, for boss_colors). 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes. The low-hits flash: 64 bytes of palette 0Ah.
-stream_ae38:
+sprite_colors_boss_flash_low:
 	defb 040h,00ah			; 64 x 0Ah
 	defb 000h				; end
 ; AE3Bh. Cell codes of the 6 by 5 grid bridge_broken_cells draws at (60h, 40h).
@@ -2190,143 +2204,144 @@ screen_colors_prison_b1:
 	defb 000h				; end
 ; B840h. The palettes of zone zanzibar_exterior, one word each.
 palettes_zanzibar_exterior:
-	defw colors_b96a
+	defw colors_exterior
 	defw colors_slide
 	defw colors_exterior_1
 	defw colors_exterior_2
 ; B848h. The palettes of zone zanzibar_1f, one word each.
 palettes_zanzibar_1f:
-	defw colors_b9ca
-	defw colors_b9ca
-	defw colors_b9d7
-	defw colors_b9ca
+	defw colors_zanzibar_1f_0
+	defw colors_zanzibar_1f_0
+	defw colors_zanzibar_1f_2
+	defw colors_zanzibar_1f_0
 ; B850h. The palettes of zone zanzibar_2f, one word each.
 palettes_zanzibar_2f:
-	defw colors_b9f4
+	defw colors_zanzibar_2f_0
 ; B852h. The palettes of zone zanzibar_3f, one word each.
 palettes_zanzibar_3f:
-	defw colors_ba01
-	defw colors_ba11
-	defw colors_ba21
-	defw colors_ba31
-	defw colors_ba41
-	defw colors_b9ca
+	defw colors_zanzibar_3f_0
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_3f_2
+	defw colors_zanzibar_3f_3
+	defw colors_zanzibar_3f_4
+	defw colors_zanzibar_1f_0
 ; B85Eh. The palettes of zone zanzibar_4f, one word each.
 palettes_zanzibar_4f:
-	defw colors_ba51
-	defw colors_ba61
-	defw colors_ba71
-	defw colors_ba81
-	defw colors_ba91
-	defw colors_baa1
-	defw colors_b9ca
+	defw colors_zanzibar_4f_0
+	defw colors_zanzibar_4f_1
+	defw colors_zanzibar_4f_2
+	defw colors_zanzibar_4f_3
+	defw colors_zanzibar_4f_4
+	defw colors_zanzibar_4f_5
+	defw colors_zanzibar_1f_0
 ; B86Ch. The palettes of zone zanzibar_b1, one word each.
 palettes_zanzibar_b1:
 	defw colors_room_01
-	defw colors_b9ca
+	defw colors_zanzibar_1f_0
 ; B870h. The palettes of zone zanzibar_b2, one word each.
 palettes_zanzibar_b2:
-	defw colors_bae8
-	defw colors_baf8
-	defw colors_b9ca
+	defw colors_zanzibar_b2_0
+	defw colors_zanzibar_b2_1
+	defw colors_zanzibar_1f_0
 ; B876h. The palettes of zone zanzibar_rear, prison_escape, one word each.
 palettes_zanzibar_rear:
-	defw colors_bb08
-	defw colors_bb18
-	defw colors_bb25
+	defw colors_zanzibar_rear_0
+	defw colors_zanzibar_rear_1
+	defw colors_zanzibar_rear_2
 ; B87Ch. The palettes of zone zanzibar_b3, one word each.
 palettes_zanzibar_b3:
 	defw colors_room_01
 ; B87Eh. The palettes of zone tower_exterior, one word each.
 palettes_tower_exterior:
-	defw colors_bb18
+	defw colors_zanzibar_rear_1
 	defw colors_slide
 ; B882h. The palettes of zone tower_rear, one word each.
 palettes_tower_rear:
-	defw colors_bb45
+	defw colors_tower_rear_0
 	defw colors_exterior_1
-	defw colors_bb55
+	defw colors_tower_rear_2
 ; B888h. The palettes of zone tower_floor_1, one word each.
 palettes_tower_floor_1:
-	defw colors_b9ca
+	defw colors_zanzibar_1f_0
 ; B88Ah. The palettes of zone tower_floor_10, tower_floor_20, tower_floor_30,
 ; tower_roof, tower_stairs, one word each.
 palettes_tower_floor_10:
-	defw colors_b9f4
-	defw colors_bb78
+	defw colors_zanzibar_2f_0
+	defw colors_tower_floor_10_1
 	defw colors_exterior_1
-	defw colors_bb88
-	defw colors_bb98
+	defw colors_tower_floor_10_3
+	defw colors_tower_floor_10_4
 ; B894h. The palettes of zone prison_b3, one word each.
 palettes_prison_b3:
-	defw colors_b9ca
-	defw colors_bba8
-	defw colors_bbb5
+	defw colors_zanzibar_1f_0
+	defw colors_prison_b3_1
+	defw colors_prison_b3_2
 ; B89Ah. The palettes of zone prison_b1, one word each.
 palettes_prison_b1:
-	defw colors_bbc5
-	defw colors_bbd5
-	defw colors_bbe5
-; B8A0h. 330 words, one per gfx_id. colors_gfx sets the palette list the word names.
-palettes_gfx_b8a0:
+	defw colors_prison_b1_0
+	defw colors_prison_b1_1
+	defw colors_prison_b1_2
+; B8A0h. 58 words, by gfx_id (0 is not used). colors_gfx sets the palette list the word
+; names.
+room_palettes:
 	defw colors_room_01
-	defw colors_b9ca
-	defw colors_b9e7
-	defw colors_b9ca
-	defw colors_b9ca
-	defw colors_b9f4
-	defw colors_b9f4
-	defw colors_ba11
-	defw colors_ba11
-	defw colors_ba11
-	defw colors_ba11
-	defw colors_ba01
-	defw colors_ba01
-	defw colors_ba11
-	defw colors_ba11
-	defw colors_ba81
-	defw colors_ba51
-	defw colors_bacb
-	defw colors_ba51
-	defw colors_ba51
-	defw colors_ba51
-	defw colors_badb
-	defw colors_badb
-	defw colors_badb
-	defw colors_bab1
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bae8
-	defw colors_bae8
-	defw colors_bae8
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_bb25
-	defw colors_b9ca
-	defw colors_bb68
-	defw colors_bb68
-	defw colors_bb68
-	defw colors_bb68
-	defw colors_bb68
-	defw colors_bba8
-	defw colors_bbe5
+	defw colors_zanzibar_1f_0
+	defw colors_room_02
+	defw colors_zanzibar_1f_0
+	defw colors_zanzibar_1f_0
+	defw colors_zanzibar_2f_0
+	defw colors_zanzibar_2f_0
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_3f_0
+	defw colors_zanzibar_3f_0
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_3f_1
+	defw colors_zanzibar_4f_3
+	defw colors_zanzibar_4f_0
+	defw colors_room_11
+	defw colors_zanzibar_4f_0
+	defw colors_zanzibar_4f_0
+	defw colors_zanzibar_4f_0
+	defw colors_room_15
+	defw colors_room_15
+	defw colors_room_15
+	defw colors_room_18
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_b2_0
+	defw colors_zanzibar_b2_0
+	defw colors_zanzibar_b2_0
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_rear_2
+	defw colors_zanzibar_1f_0
+	defw colors_room_33
+	defw colors_room_33
+	defw colors_room_33
+	defw colors_room_33
+	defw colors_room_33
+	defw colors_prison_b3_1
+	defw colors_prison_b1_2
 ; B914h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
 colors_faces:
 	defb 000h,000h,000h
@@ -2361,8 +2376,9 @@ colors_menu:
 	defb 00eh,001h,002h
 	defb 00fh,000h,000h
 	defb 0ffh
-; B96Ah. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b96a:
+; B96Ah. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_exterior 0.
+colors_exterior:
 	defb 001h,000h,000h
 	defb 002h,040h,003h
 	defb 004h,011h,001h
@@ -2409,125 +2425,144 @@ colors_exterior_2:
 	defb 006h,066h,006h
 	defb 008h,044h,004h
 	defb 0ffh
-; B9CAh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b9ca:
+; B9CAh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_1f 0, zanzibar_1f 1, zanzibar_1f 3, zanzibar_3f 5, zanzibar_4f
+; 6, zanzibar_b1 1, zanzibar_b2 2, tower_floor_1 0, prison_b3 0, and of rooms 01h,
+; 03h-04h, 32h.
+colors_zanzibar_1f_0:
 	defb 001h,001h,001h
 	defb 004h,012h,002h
 	defb 005h,034h,004h
 	defb 006h,046h,005h
 	defb 0ffh
-; B9D7h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b9d7:
+; B9D7h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_1f 2.
+colors_zanzibar_1f_2:
 	defb 001h,021h,002h
 	defb 002h,060h,005h
 	defb 004h,032h,003h
 	defb 005h,043h,004h
 	defb 006h,054h,005h
 	defb 0ffh
-; B9E7h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b9e7:
+; B9E7h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. For room 02h.
+colors_room_02:
 	defb 001h,020h,000h
 	defb 004h,030h,000h
 	defb 005h,050h,000h
 	defb 006h,060h,000h
 	defb 0ffh
-; B9F4h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_b9f4:
+; B9F4h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_2f 0, tower_floor_10 0, tower_floor_20 0, tower_floor_30 0,
+; tower_roof 0, tower_stairs 0, and of rooms 05h-06h.
+colors_zanzibar_2f_0:
 	defb 001h,001h,001h
 	defb 004h,012h,002h
 	defb 005h,023h,003h
 	defb 006h,045h,005h
 	defb 0ffh
-; BA01h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba01:
+; BA01h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_3f 0, and of rooms 0Bh-0Ch.
+colors_zanzibar_3f_0:
 	defb 001h,022h,002h
 	defb 002h,031h,003h
 	defb 004h,042h,004h
 	defb 005h,053h,005h
 	defb 006h,064h,006h
 	defb 0ffh
-; BA11h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba11:
+; BA11h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_3f 1, and of rooms 07h-0Ah, 0Dh-0Eh.
+colors_zanzibar_3f_1:
 	defb 001h,032h,002h
 	defb 002h,043h,003h
 	defb 004h,043h,003h
 	defb 005h,054h,004h
 	defb 006h,065h,005h
 	defb 0ffh
-; BA21h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba21:
+; BA21h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_3f 2.
+colors_zanzibar_3f_2:
 	defb 001h,022h,002h
 	defb 002h,031h,003h
 	defb 004h,042h,004h
 	defb 005h,053h,005h
 	defb 006h,064h,006h
 	defb 0ffh
-; BA31h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba31:
+; BA31h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_3f 3.
+colors_zanzibar_3f_3:
 	defb 001h,022h,002h
 	defb 002h,031h,003h
 	defb 004h,042h,004h
 	defb 005h,053h,005h
 	defb 006h,064h,006h
 	defb 0ffh
-; BA41h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba41:
+; BA41h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_3f 4.
+colors_zanzibar_3f_4:
 	defb 001h,002h,002h
 	defb 002h,024h,004h
 	defb 004h,023h,003h
 	defb 005h,045h,005h
 	defb 006h,056h,006h
 	defb 0ffh
-; BA51h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba51:
+; BA51h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_4f 0, and of rooms 10h, 12h-14h.
+colors_zanzibar_4f_0:
 	defb 001h,031h,002h
 	defb 002h,051h,004h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
 	defb 006h,075h,006h
 	defb 0ffh
-; BA61h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba61:
+; BA61h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_4f 1.
+colors_zanzibar_4f_1:
 	defb 001h,031h,002h
 	defb 002h,042h,003h
 	defb 004h,053h,004h
 	defb 005h,064h,005h
 	defb 006h,075h,006h
 	defb 0ffh
-; BA71h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba71:
+; BA71h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_4f 2.
+colors_zanzibar_4f_2:
 	defb 001h,021h,001h
 	defb 002h,031h,002h
 	defb 004h,041h,003h
 	defb 005h,051h,004h
 	defb 006h,062h,005h
 	defb 0ffh
-; BA81h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba81:
+; BA81h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_4f 3, and of room 0Fh.
+colors_zanzibar_4f_3:
 	defb 001h,032h,002h
 	defb 002h,043h,003h
 	defb 004h,043h,003h
 	defb 005h,054h,004h
 	defb 006h,065h,005h
 	defb 0ffh
-; BA91h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_ba91:
+; BA91h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_4f 4.
+colors_zanzibar_4f_4:
 	defb 001h,031h,002h
 	defb 002h,040h,003h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
 	defb 006h,064h,005h
 	defb 0ffh
-; BAA1h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_baa1:
+; BAA1h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_4f 5.
+colors_zanzibar_4f_5:
 	defb 001h,031h,002h
 	defb 002h,040h,003h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
 	defb 006h,064h,005h
 	defb 0ffh
-; BAB1h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bab1:
+; BAB1h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. For room 18h.
+colors_room_18:
 	defb 001h,002h,001h
 	defb 004h,024h,003h
 	defb 005h,046h,005h
@@ -2540,54 +2575,61 @@ colors_room_18_dark:
 	defb 005h,054h,004h
 	defb 006h,076h,006h
 	defb 0ffh
-; BACBh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bacb:
+; BACBh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. For room 11h.
+colors_room_11:
 	defb 001h,012h,001h
 	defb 002h,013h,002h
 	defb 004h,014h,003h
 	defb 005h,026h,005h
 	defb 006h,037h,007h
 	defb 0ffh
-; BADBh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_badb:
+; BADBh. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. For rooms 15h-17h.
+colors_room_15:
 	defb 001h,031h,002h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
 	defb 006h,064h,005h
 	defb 0ffh
-; BAE8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bae8:
+; BAE8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_b2 0, and of rooms 26h-28h.
+colors_zanzibar_b2_0:
 	defb 001h,001h,001h
 	defb 002h,022h,003h
 	defb 004h,012h,002h
 	defb 005h,023h,003h
 	defb 006h,045h,005h
 	defb 0ffh
-; BAF8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_baf8:
+; BAF8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_b2 1.
+colors_zanzibar_b2_1:
 	defb 001h,001h,001h
 	defb 002h,070h,005h
 	defb 004h,012h,002h
 	defb 005h,023h,003h
 	defb 006h,024h,004h
 	defb 0ffh
-; BB08h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb08:
+; BB08h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_rear 0, prison_escape 0.
+colors_zanzibar_rear_0:
 	defb 001h,001h,001h
 	defb 002h,033h,003h
 	defb 004h,030h,003h
 	defb 005h,022h,003h
 	defb 006h,023h,004h
 	defb 0ffh
-; BB18h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb18:
+; BB18h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_rear 1, tower_exterior 0, prison_escape 1.
+colors_zanzibar_rear_1:
 	defb 001h,031h,002h
 	defb 004h,051h,004h
 	defb 005h,062h,005h
 	defb 006h,064h,006h
 	defb 0ffh
-; BB25h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb25:
+; BB25h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette zanzibar_rear 2, prison_escape 2, and of rooms 19h-25h, 29h-31h.
+colors_zanzibar_rear_2:
 	defb 001h,022h,002h
 	defb 002h,033h,003h
 	defb 004h,033h,003h
@@ -2602,16 +2644,18 @@ colors_room_01:
 	defb 006h,052h,003h
 	defb 008h,033h,003h
 	defb 0ffh
-; BB45h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb45:
+; BB45h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette tower_rear 0.
+colors_tower_rear_0:
 	defb 001h,020h,001h
 	defb 003h,030h,001h
 	defb 004h,040h,003h
 	defb 005h,050h,004h
 	defb 006h,060h,005h
 	defb 0ffh
-; BB55h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb55:
+; BB55h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette tower_rear 2.
+colors_tower_rear_2:
 	defb 001h,001h,001h
 	defb 002h,032h,003h
 	defb 004h,030h,003h
@@ -2619,71 +2663,83 @@ colors_bb55:
 	defb 006h,023h,004h
 	defb 00ch,040h,003h
 	defb 0ffh
-; BB68h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb68:
+; BB68h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. For rooms 33h-37h.
+colors_room_33:
 	defb 001h,011h,001h
 	defb 002h,023h,003h
 	defb 004h,022h,002h
 	defb 005h,033h,003h
 	defb 006h,055h,005h
 	defb 0ffh
-; BB78h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb78:
+; BB78h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette tower_floor_10 1, tower_floor_20 1, tower_floor_30 1, tower_roof 1,
+; tower_stairs 1.
+colors_tower_floor_10_1:
 	defb 001h,014h,001h
 	defb 002h,024h,002h
 	defb 004h,035h,003h
 	defb 005h,046h,004h
 	defb 006h,057h,005h
 	defb 0ffh
-; BB88h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb88:
+; BB88h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette tower_floor_10 3, tower_floor_20 3, tower_floor_30 3, tower_roof 3,
+; tower_stairs 3.
+colors_tower_floor_10_3:
 	defb 001h,031h,002h
 	defb 002h,040h,003h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
 	defb 006h,064h,005h
 	defb 0ffh
-; BB98h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bb98:
+; BB98h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette tower_floor_10 4, tower_floor_20 4, tower_floor_30 4, tower_roof 4,
+; tower_stairs 4.
+colors_tower_floor_10_4:
 	defb 001h,022h,002h
 	defb 002h,031h,003h
 	defb 004h,042h,004h
 	defb 005h,053h,005h
 	defb 006h,064h,006h
 	defb 0ffh
-; BBA8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bba8:
+; BBA8h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette prison_b3 1, and of room 38h.
+colors_prison_b3_1:
 	defb 001h,001h,001h
 	defb 004h,022h,002h
 	defb 005h,033h,003h
 	defb 006h,055h,006h
 	defb 0ffh
-; BBB5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bbb5:
+; BBB5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette prison_b3 2.
+colors_prison_b3_2:
 	defb 001h,001h,002h
 	defb 002h,000h,000h
 	defb 004h,002h,003h
 	defb 005h,003h,004h
 	defb 006h,004h,006h
 	defb 0ffh
-; BBC5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bbc5:
+; BBC5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette prison_b1 0.
+colors_prison_b1_0:
 	defb 001h,011h,001h
 	defb 004h,022h,002h
 	defb 005h,033h,003h
 	defb 006h,055h,005h
 	defb 008h,044h,004h
 	defb 0ffh
-; BBD5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bbd5:
+; BBD5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette prison_b1 1.
+colors_prison_b1_1:
 	defb 001h,020h,001h
 	defb 002h,033h,003h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
 	defb 006h,075h,006h
 	defb 0ffh
-; BBE5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each entry.
-colors_bbe5:
+; BBE5h. Palette list: records of index, R<<4|B and G; FFh ends it. set_colors sets each
+; entry. Palette prison_b1 2, and of room 39h.
+colors_prison_b1_2:
 	defb 001h,030h,002h
 	defb 004h,042h,003h
 	defb 005h,053h,004h
@@ -2813,93 +2869,113 @@ unrefd_bcf7:
 	defb 0ffh
 ; BD28h. Twenty words, one per pager_index. load_map indexes the table by the screen and splits the byte into idx0 and idx1.
 screen_tile_set_pairs:
-	defw screens_bd50
-	defw screens_bd5d
-	defw screens_bd74
-	defw screens_bd7d
-	defw screens_bd92
-	defw screens_bdaa
-	defw screens_bdb3
-	defw screens_bdd7
-	defw screens_bdec
-	defw screens_bdfc
-	defw screens_be01
-	defw screens_be1a
-	defw screens_be23
-	defw screens_be2c
-	defw screens_be33
-	defw screens_be39
-	defw screens_be3e
-	defw screens_be42
-	defw screens_be48
-	defw screens_be5c
-; BD50h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bd50:
+	defw screen_sets_zanzibar_exterior
+	defw screen_sets_zanzibar_1f
+	defw screen_sets_zanzibar_2f
+	defw screen_sets_zanzibar_3f
+	defw screen_sets_zanzibar_4f
+	defw screen_sets_zanzibar_b1
+	defw screen_sets_zanzibar_b2
+	defw screen_sets_zanzibar_rear
+	defw screen_sets_zanzibar_b3
+	defw screen_sets_tower_exterior
+	defw screen_sets_tower_rear
+	defw screen_sets_tower_floor_1
+	defw screen_sets_tower_floor_10
+	defw screen_sets_tower_floor_20
+	defw screen_sets_tower_floor_30
+	defw screen_sets_tower_roof
+	defw screen_sets_tower_stairs
+	defw screen_sets_prison_escape
+	defw screen_sets_prison_b3
+	defw screen_sets_prison_b1
+; BD50h. One byte per screen of zanzibar_exterior: idx0 in the high nibble and idx1 in
+; the low nibble.
+screen_sets_zanzibar_exterior:
 	defb 003h,003h,003h,003h,003h,003h,003h,023h,023h,021h,041h,041h,041h
-; BD5Dh. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bd5d:
+; BD5Dh. One byte per screen of zanzibar_1f: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_1f:
 	defb 002h,002h,002h,002h,002h,001h,001h,001h,001h,002h,001h,067h,001h,001h,002h,001h
 	defb 001h,001h,004h,004h,004h,004h,003h
-; BD74h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bd74:
+; BD74h. One byte per screen of zanzibar_2f: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_2f:
 	defb 003h,001h,002h,003h,007h,004h,001h,001h,005h
-; BD7Dh. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bd7d:
+; BD7Dh. One byte per screen of zanzibar_3f: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_3f:
 	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,007h,001h,001h,001h,001h,001h
 	defb 001h,001h,001h,001h,001h
-; BD92h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bd92:
+; BD92h. One byte per screen of zanzibar_4f: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_4f:
 	defb 003h,003h,001h,001h,001h,001h,001h,001h,001h,002h,001h,001h,007h,001h,001h,001h
 	defb 001h,001h,001h,001h,001h,001h,001h,001h
-; BDAAh. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bdaa:
+; BDAAh. One byte per screen of zanzibar_b1: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_b1:
 	defb 001h,001h,001h,001h,007h,001h,001h,001h,001h
-; BDB3h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bdb3:
+; BDB3h. One byte per screen of zanzibar_b2: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_b2:
 	defb 001h,001h,001h,001h,001h,001h,001h,007h,001h,001h,001h,001h,001h,001h,001h,001h
 	defb 003h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
 	defb 001h,001h,001h,001h
-; BDD7h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bdd7:
+; BDD7h. One byte per screen of zanzibar_rear: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_zanzibar_rear:
 	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,024h,001h,024h,024h,024h
 	defb 024h,024h,023h,024h,023h
-; BDECh. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bdec:
+; BDECh. One byte per screen of zanzibar_b3: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_zanzibar_b3:
 	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
-; BDFCh. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_bdfc:
+; BDFCh. One byte per screen of tower_exterior: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_tower_exterior:
 	defb 021h,021h,021h,041h,041h
-; BE01h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be01:
+; BE01h. One byte per screen of tower_rear: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_tower_rear:
 	defb 025h,025h,025h,023h,025h,025h,025h,025h,025h,025h,025h,005h,005h,001h,001h,001h
 	defb 005h,005h,001h,001h,001h,041h,001h,001h,001h
-; BE1Ah. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be1a:
+; BE1Ah. One byte per screen of tower_floor_1: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_tower_floor_1:
 	defb 045h,045h,045h,045h,045h,045h,045h,045h,045h
-; BE23h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be23:
+; BE23h. One byte per screen of tower_floor_10: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_tower_floor_10:
 	defb 061h,061h,061h,061h,023h,023h,023h,023h,023h
-; BE2Ch. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be2c:
+; BE2Ch. One byte per screen of tower_floor_20: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_tower_floor_20:
 	defb 061h,023h,023h,023h,023h,023h,023h
-; BE33h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be33:
+; BE33h. One byte per screen of tower_floor_30: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_tower_floor_30:
 	defb 061h,061h,061h,061h,023h,023h
-; BE39h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be39:
+; BE39h. One byte per screen of tower_roof: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_tower_roof:
 	defb 061h,001h,001h,001h,001h
-; BE3Eh. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be3e:
+; BE3Eh. One byte per screen of tower_stairs: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_tower_stairs:
 	defb 061h,061h,061h,061h
-; BE42h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be42:
+; BE42h. One byte per screen of prison_escape: idx0 in the high nibble and idx1 in the
+; low nibble.
+screen_sets_prison_escape:
 	defb 001h,002h,002h,002h,002h,002h
-; BE48h. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be48:
+; BE48h. One byte per screen of prison_b3: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_prison_b3:
 	defb 001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h,001h
 	defb 001h,001h,001h,001h
-; BE5Ch. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
-screens_be5c:
+; BE5Ch. One byte per screen of prison_b1: idx0 in the high nibble and idx1 in the low
+; nibble.
+screen_sets_prison_b1:
 	defb 001h,001h,001h,001h,001h,023h,045h
 ; BE63h. One byte per gfx_id: idx0 in the high nibble and idx1 in the low nibble (room_tile_sets_go).
 room_tile_set_pairs:

@@ -79,7 +79,7 @@ and SHA-1 checked so it stays byte-for-byte identical.
 Dialogue tiles are digits, A–Z, hiragana, katakana, and punctuation. The
 `text` macro in `banks/font.inc` writes those as readable strings and emits
 the original tile bytes (a space is tile `00h`). The same macro writes the
-128 kanji at `glyphs_badb` (an `F8h` byte plus the index). The box controls
+128 kanji at `glyphs_kanji` (an `F8h` byte plus the index). The box controls
 are `newline`, `wait_key`, `wait_type`, `end_key`, and `end_delay`.
 `76h`–`7Fh` and `D4h`–`DFh` are dictionary macros, so they stay `defb`.
 

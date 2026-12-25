@@ -770,10 +770,10 @@ door_picture_keep:
 	call page_8000_1b
 	ld a,(ix+door.kind)
 	cp 00bh
-	ld hl,bank_1b_1c.tileset_89f9+08ch*16
+	ld hl,bank_1b_1c.tileset_zanzibar_4f_0+08ch*16
 	jr z,door_picture_keep_go
 	cp 00ch
-	ld hl,bank_1b_1c.tileset_89f9+08dh*16
+	ld hl,bank_1b_1c.tileset_zanzibar_4f_0+08dh*16
 	jr z,door_picture_keep_go
 	ld hl,door_picture_tiles
 door_picture_keep_go:

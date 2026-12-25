@@ -2,7 +2,7 @@
 ; 1bpp glyph sheets drawn with glyph_run, raw 4bpp rows copied with picture_rows_put, and the packed stream unpack_rows expands.
 
 ; 8000h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 0, color 0Fh.
-glyphs_8000:
+glyphs_prologue_0:
 	defb %00000100			; glyph 00h
 	defb %00000100
 	defb %00001111
@@ -2052,7 +2052,7 @@ glyphs_8000:
 	defb %00100000
 	defb %00100000
 ; 8800h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 40h, color 0Fh.
-glyphs_8800:
+glyphs_prologue_1:
 	defb %00000100			; glyph 00h
 	defb %00111111
 	defb %00001010
@@ -4102,7 +4102,7 @@ glyphs_8800:
 	defb %00110000
 	defb %11000000
 ; 9000h. 256 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y 80h, color 0Fh.
-glyphs_9000:
+glyphs_prologue_2:
 	defb %00000100			; glyph 00h
 	defb %00000100
 	defb %00001000
@@ -6152,7 +6152,7 @@ glyphs_9000:
 	defb %10000000
 	defb %00000000
 ; 9800h. 139 1bpp glyphs of 8 bytes. prologue_load draws them with glyphs_0f at Y C0h, color 0Fh.
-glyphs_9800:
+glyphs_prologue_3:
 	defb %00000000			; glyph 00h
 	defb %00000000
 	defb %00000000

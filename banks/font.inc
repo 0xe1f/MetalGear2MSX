@@ -1,7 +1,7 @@
 ; Dialogue font for text "...". tile_blit copies an 8 by 8 glyph from page 3:
 ; the low 5 bits of the tile are the column, the high 3 bits the row.
 ; glyph_rows paints that page from the 1bpp sheets in bank 2E, and the 128
-; kanji glyphs_badb in bank 2C. A kanji in a string emits F8h and its index.
+; kanji glyphs_kanji in bank 2C. A kanji in a string emits F8h and its index.
 ;   00h blank (a space). 01h-0Ah digits. 0Bh-24h A-Z. 25h-75h hiragana.
 ;   80h-D3h katakana. E0h-E9h and EBh punctuation.
 ; The box controls, read by text_newline, text_next_page, text_next_box, text_end_key and text_end:
@@ -10,7 +10,7 @@ wait_key:  equ 0fdh        ; wait for a key, clear the box, continue
 wait_type: equ 0fch        ; the same, and a type byte may follow
 end_key:   equ 0fbh        ; wait for a key, then close the box
 end_delay: equ 0ffh        ; close the box after a delay
-kanji:     equ 0f8h        ; the next byte indexes glyphs_badb
+kanji:     equ 0f8h        ; the next byte indexes glyphs_kanji
 ; A text may open with a type byte below 4. None, or a byte of 4 or more, is
 ; the medium speed (the engine's type 4, a wait of 2).
 type_fast: equ 002h        ; type 2, fast (a wait of 1)

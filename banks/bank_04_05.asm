@@ -1149,7 +1149,7 @@ ultrabox_draw_one:
 	ld a,(ultrabox_step)
 	cp 002h
 	ret c
-	call boss_offsets_find
+	call boss_patterns_find
 	call boss_record_find
 	push hl
 	push ix
@@ -1195,7 +1195,7 @@ boss_sprites_draw:
 	ret z
 	call actor_cell
 	ret nz
-	call boss_offsets_find
+	call boss_patterns_find
 	call boss_record_find
 	call boss_attr_draw
 	jp boss_colors_draw
@@ -1288,39 +1288,40 @@ boss_attr_y:
 	djnz boss_attr_row
 pair_04_ret:
 	jp page_pair_04
-; 87C1h. HL' is where the sprites of this frame lie: a list by kind, or offsets_acdd for
+; 87C1h. HL' is the two patterns of this frame: a list by kind, or boss_patterns_80 for
 ; the explosion (frames 80h and up).
-boss_offsets_find:
+boss_patterns_find:
 	call page_a000_38
 	exx
 	ld a,(ix+actor.kind)
-	ld hl,bank_38.offsets_abeb-6
+	ld hl,bank_38.boss_pattern_lists-6
 	call lookup_word
 	ld a,(ix+actor.frame)
 	cp 080h
-	jr c,boss_offsets_frame
-	ld hl,bank_38.offsets_acdd
-boss_offsets_frame:
+	jr c,boss_patterns_frame
+	ld hl,bank_38.boss_patterns_80
+boss_patterns_frame:
 	and 07fh
 	add a,a
 	call add_hl_a
 	exx
 	jr pair_04_ret
-; 87E1h. HL is the sprite record of this frame, by kind, or of the explosion.
+; 87E1h. HL is where the sprites of this frame lie, by kind, or for the explosion: a
+; record of boss_frame_offsets.
 boss_record_find:
 	call page_a000_38
 	ld a,(ix+actor.kind)
-	ld hl,bank_38.frames_ab3b-6
+	ld hl,bank_38.boss_frame_lists-6
 	call lookup_word
 	ld a,(ix+actor.frame)
 	cp 080h
 	jr c,boss_record_frame
-	ld hl,bank_38.bytes_ab9c
+	ld hl,bank_38.boss_frames_80
 boss_record_frame:
 	and 07fh
 	call add_hl_a
 	ld a,(hl)
-	ld hl,bank_38.recs_ab9f
+	ld hl,bank_38.boss_frame_offsets
 	add a,a
 	add a,a
 	call add_hl_a
@@ -1339,16 +1340,16 @@ boss_colors:
 	ld a,(ix+actor.frame)
 	ld b,a
 	cp 082h
-	ld hl,bank_38.stream_ae23
+	ld hl,bank_38.sprite_colors_boss_frame_80
 	jr c,boss_colors_kind
-	ld hl,bank_38.stream_ae2c
+	ld hl,bank_38.sprite_colors_boss_frame_82
 boss_colors_kind:
 	ld a,b
 	cp 080h
 	jr nc,boss_colors_flash
 	ld a,(ix+actor.kind)
 	ld b,a
-	ld hl,bank_38.streams_ace3-2
+	ld hl,bank_38.boss_color_streams-2
 	call lookup_word
 	ld a,b
 	cp boss_black_color
@@ -1362,20 +1363,20 @@ boss_colors_kind:
 	jr c,boss_colors_flash
 	ld a,(ix+actor.timer)
 	and 003h
-	ld hl,bank_38.streams_ade2
+	ld hl,bank_38.sprite_colors_flames
 	call lookup_word
 	jr boss_colors_flash
 boss_colors_running_man:
 	ld a,(ix+actor.frame)
 	cp 008h
 	jr c,boss_colors_flash
-	ld hl,bank_38.stream_ad6c
+	ld hl,bank_38.sprite_colors_running_man_8
 	jr boss_colors_flash
 boss_colors_black_color:
 	ld a,(ix+actor.frame)
 	cp 012h
 	jr nz,boss_colors_flash
-	ld hl,bank_38.stream_ad89
+	ld hl,bank_38.sprite_colors_pettrovich
 boss_colors_flash:
 	ld a,(ix+boss.flash)
 	ld b,a
@@ -1399,9 +1400,9 @@ boss_colors_flash:
 boss_colors_hits:
 	ld a,(ix+actor.hits)
 	cp c
-	ld hl,bank_38.stream_ae35
+	ld hl,bank_38.sprite_colors_boss_flash
 	jr nc,boss_colors_put
-	ld hl,bank_38.stream_ae38
+	ld hl,bank_38.sprite_colors_boss_flash_low
 boss_colors_put:
 	ex de,hl
 	call unpack
@@ -1446,7 +1447,7 @@ metal_gear_draw:
 	call page_a000_38
 	ld hl,00302h
 	ld (idx0),hl
-	ld de,bank_38.stream_aa35
+	ld de,bank_38.metal_gear_cells_stream
 	ld hl,unpack_buf
 	call unpack
 	ld hl,unpack_buf
@@ -1508,7 +1509,7 @@ heli_picture_draw:
 	ld de,00000h
 	ld bc,03060h
 	call hmmm_to_other
-; 8957h. Draw grid_a9ed, 6 columns by 0Ch rows, at (30h, 0).
+; 8957h. Draw heli_picture_cells, 6 columns by 0Ch rows, at (30h, 0).
 heli_picture_build:
 	ld de,03000h
 ; The helicopter's picture, 30h by 60h, in tiles at DE on the other page.
@@ -1516,7 +1517,7 @@ heli_picture_build_at:
 	call page_a000_38
 	ld hl,00303h
 	ld (idx0),hl
-	ld hl,bank_38.grid_a9ed
+	ld hl,bank_38.heli_picture_cells
 	ld bc,00c06h
 	call tiles_draw_grid
 	jp page_pair_04
@@ -3890,10 +3891,10 @@ alert_sign_draw:
 	call page_a000_38
 	ld a,(phase)
 	dec a
-	ld hl,bank_38.gfx_a242
+	ld hl,bank_38.alert_sign_evasion
 	jr z,alert_sign_go
 	dec a
-	ld hl,bank_38.gfx_a2a6
+	ld hl,bank_38.alert_sign_danger
 alert_sign_go:
 	ld bc,06407h
 	call bank_0c.expand_bits

@@ -1598,12 +1598,12 @@ elev_shaft_draw:
 	call page_8000_39
 	call elev_shaft_lines
 	jp after_123_a000_07
-; ABB4h. The two walls of the shaft, seen from inside: frame A of lines_8050.
+; ABB4h. The two walls of the shaft, seen from inside: frame A of elevator_shaft_line_ends.
 elev_shaft_lines:
 	add a,a
 	add a,a
 	add a,a
-	ld hl,bank_39_3a.lines_8050
+	ld hl,bank_39_3a.elevator_shaft_line_ends
 	call add_hl_a
 	push hl
 	call word_hl

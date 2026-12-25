@@ -2511,7 +2511,7 @@ intro_pictures_load:
 	call intro_letters_load
 	call page_pair_34
 	ld hl,bank_34_35.tile_list_intro_1
-	ld de,bank_34_35.color_sets_8000
+	ld de,bank_34_35.color_sets_letters
 	call draw_00
 	ld hl,bank_34_35.tile_list_intro_2
 	call draw_20
@@ -2523,7 +2523,7 @@ intro_pictures_load:
 	ld (vram_page),a
 	ld d,001h
 	call clear_page
-	ld hl,bank_34_35.intro_cell_recs
+	ld hl,bank_34_35.intro_cell_recs_1
 	ld de,00100h
 	call cell_recs_draw
 	inc hl
@@ -2645,7 +2645,7 @@ cells_unpack_fill:
 intro_letters_load:
 	call page_pair_34
 	ld hl,bank_34_35.tile_list_letters
-	ld de,bank_34_35.color_sets_8000
+	ld de,bank_34_35.color_sets_letters
 	call draw_00
 	ld hl,bank_34_35.tile_list_letters_green
 	call draw_60
@@ -2654,7 +2654,7 @@ intro_letters_load:
 start_letters_load:
 	call page_pair_34
 	ld hl,bank_34_35.tile_list_start_letters
-	ld de,bank_34_35.color_sets_8000
+	ld de,bank_34_35.color_sets_letters
 	jr page3_letters_load
 ; 6DDAh. The tiles of the fox, for the picture at the start.
 start_emblem_load:
@@ -2670,7 +2670,7 @@ page_back:
 word_letters_load:
 	call page_pair_34
 	ld hl,bank_34_35.tile_list_letters
-	ld de,bank_34_35.color_sets_8000
+	ld de,bank_34_35.color_sets_letters
 	jr page3_letters_load
 ; 6DF4h. Page pair 0D and set opening_pal_black. Return through banks 1-3.
 opening_colors_black:
@@ -2681,7 +2681,7 @@ opening_colors_black:
 ; 6DFFh. The tiles of the frame beside the picture and below it.
 frame_tiles_load:
 	call page_pair_2e
-	ld de,bank_2e_2f.color_sets_8000
+	ld de,bank_2e_2f.color_sets_frame
 	ld hl,bank_2e_2f.tile_list_frame
 	call draw_a0
 	jr page_back
@@ -2697,7 +2697,7 @@ face_load:
 	call page_pair_2c
 	ld hl,bank_2c_2d.face_tile_lists
 	call lookup_word
-	ld de,bank_2c_2d.color_sets_92b8
+	ld de,bank_2c_2d.color_sets_faces
 	call draw_60
 	jr page_back
 ; 6E29h. The picture of Metal Gear, 80h by A8h dots, at (40h, 10h). The intro ends with
@@ -2741,19 +2741,19 @@ prologue_load:
 	ld hl,bank_3c_3d.prologue_pistol_packed
 	ld bc,08040h
 	call unpack_rows
-	ld hl,bank_3c_3d.glyphs_8000
+	ld hl,bank_3c_3d.glyphs_prologue_0
 	ld e,000h
 	ld b,e
 	call glyphs_0f
-	ld hl,bank_3c_3d.glyphs_8800
+	ld hl,bank_3c_3d.glyphs_prologue_1
 	ld e,040h
 	ld b,000h
 	call glyphs_0f
-	ld hl,bank_3c_3d.glyphs_9000
+	ld hl,bank_3c_3d.glyphs_prologue_2
 	ld e,080h
 	ld b,000h
 	call glyphs_0f
-	ld hl,bank_3c_3d.glyphs_9800
+	ld hl,bank_3c_3d.glyphs_prologue_3
 	ld e,0c0h
 	ld b,08bh
 	call glyphs_0f
@@ -2832,7 +2832,7 @@ back_0d:
 ending_letters_load:
 	call page_pair_34
 	ld hl,bank_34_35.tile_list_letters
-	ld de,bank_34_35.color_sets_8000
+	ld de,bank_34_35.color_sets_letters
 	call draw_e0
 	jr back_0d
 ; 6F27h. wind_dir of 0 returns. A-1 selects a header from the words at BC04h.
@@ -2843,7 +2843,7 @@ gas_plume_load:
 	ret z
 	call page_pair_28
 	dec a
-	ld de,bank_28_29.stream_table_bc04
+	ld de,bank_28_29.gas_plume_streams
 	call lookup_word_de
 	call unpack_vram_hdr
 	jp after_123_a000_0b
@@ -2900,15 +2900,15 @@ figure_store_load:
 	jp ymmm
 ; 6F94h. Loads the tiles of Natasha lying on the ground.
 natasha_lies_load:
-	ld hl,bank_2c_2d.tile_list_b9c8
+	ld hl,bank_2c_2d.tile_list_natasha_lies
 natasha_tiles_load:
-	ld de,bank_2c_2d.color_sets_b9b2
+	ld de,bank_2c_2d.color_sets_natasha
 	call page_pair_2c
 	call draw_60
 	jp after_123_a000_09
 ; 6FA3h. Loads the tiles of Natasha sitting.
 natasha_sits_load:
-	ld hl,bank_2c_2d.tile_list_b9e1
+	ld hl,bank_2c_2d.tile_list_natasha_sits
 	jr natasha_tiles_load
 ; 6FA8h. Unpack BC6Eh to FE00h, return through pair 04, then page bank 0E at A000h.
 boss_burst_load_0e:
@@ -3074,7 +3074,7 @@ face_put:
 	ld a,(equipped_item)
 	dec a                         ; cigarettes
 	jp nz,page_123
-	ld hl,bank_2c_2d.mouth_95d1
+	ld hl,bank_2c_2d.mouth_snake_2
 	ld a,d
 	add a,008h
 	ld d,a
@@ -3137,14 +3137,14 @@ natasha_lies_draw_other:
 ; 7131h. Her 3 by 3 grid.
 natasha_lies_grid:
 	call page_pair_2c
-	ld hl,bank_2c_2d.grid_b9d8
+	ld hl,bank_2c_2d.natasha_lies_cells
 	ld de,08894h
 	ld bc,00303h
 	ret
 ; 713Eh. A part of Natasha, 2 by 2 cells at (68h, 37h), in the scene where they rest.
 natasha_rest_draw:
 	call page_pair_2c
-	ld hl,bank_2c_2d.grid_b9e7
+	ld hl,bank_2c_2d.natasha_sits_cells
 	ld de,06837h
 	ld bc,00202h
 	call grid_lmmm2_page_c0
@@ -3208,7 +3208,7 @@ elev_floor_draw:
 	ld a,(elev_floor)
 	add a,003h
 	add a,a
-	ld hl,bank_23_24_25.grid_list_bf3e
+	ld hl,bank_23_24_25.elevator_floor_cells
 	call add_hl_a
 	ld de,05820h
 	ld bc,00102h
@@ -3250,23 +3250,23 @@ glyph_rows:
 	call clear_page
 	call page_pair_2e
 	ld e,000h
-	ld hl,bank_2e_2f.glyphs_97e2
+	ld hl,bank_2e_2f.glyphs_text
 	ld b,076h
 	call font_sheet_draw
 	ld e,020h
-	ld hl,bank_2e_2f.glyphs_9b92
+	ld hl,bank_2e_2f.glyphs_katakana
 	ld b,054h
 	call font_sheet_draw
 	ld e,038h
-	ld hl,bank_2e_2f.glyphs_9e32
+	ld hl,bank_2e_2f.glyphs_punctuation
 	ld b,00eh
 	call font_sheet_draw
-; 722Ch. Page pair 2C. Draw 80h kanji from glyphs_badb at Y 40h.
+; 722Ch. Page pair 2C. Draw 80h kanji from glyphs_kanji at Y 40h.
 ; Return through banks 1-3.
 glyphs_y40:
 	call page_pair_2c
 	ld e,040h
-	ld hl,bank_2c_2d.glyphs_badb
+	ld hl,bank_2c_2d.glyphs_kanji
 	ld b,080h
 	call font_sheet_draw
 	jp page_123
@@ -5193,7 +5193,7 @@ probe_ahead:
 	call probe_group
 	jp page_123
 ; 7EFFh. Looks at three places ahead of Snake. A is his direction, B the reach
-; (probe_groups_a30a). Carry when one is blocked. The tiles are kept in probe_tiles.
+; (probe_groups). Carry when one is blocked. The tiles are kept in probe_tiles.
 probe_group:
 	dec a
 	add a,a
@@ -5202,7 +5202,7 @@ probe_group:
 	add a,c
 	ld c,a
 	ld a,b
-	ld hl,bank_38.probe_groups_a30a
+	ld hl,bank_38.probe_groups
 	call lookup_word
 	ld a,c
 	call add_hl_a
@@ -5754,7 +5754,7 @@ clamp_pos_x_max:
 tile_shift_load:
 	call page_a000_38
 	ld a,(pager_index)
-	ld hl,bank_38.bytes_a713
+	ld hl,bank_38.zone_tile_shifts
 	call lookup_byte
 	ld (tile_set_shift),a
 	call page_123
@@ -5954,13 +5954,13 @@ both_idx:
 	ld a,001h
 	ld (lim0),a
 	ret
-; DE points at an index. Store the byte at idx_a727 + pager_index*8 + (DE) to DE+2.
+; DE points at an index. Store the byte at zone_tile_limits + pager_index*8 + (DE) to DE+2.
 apply_idx:
 	ld a,(pager_index)
 	add a,a
 	add a,a
 	add a,a
-	ld hl,bank_38.idx_a727
+	ld hl,bank_38.zone_tile_limits
 	call add_hl_a
 	ld a,(de)
 	call add_hl_a
@@ -6126,7 +6126,7 @@ colors_set:
 	jp opening_colors_black
 colors_gfx:
 	ld a,(gfx_id)
-	ld hl,bank_38.palettes_gfx_b8a0
+	ld hl,bank_38.room_palettes
 	call lookup_word
 	call set_colors
 	ld a,(screen_id)
@@ -12001,7 +12001,7 @@ slide_start:
 	ld (hl),000h
 	inc hl
 	ld (hl),001h
-	ld hl,bank_18_19_1a.screen_8050
+	ld hl,bank_18_19_1a.screen_slide
 	ld de,08eb4h
 	call slide_screen_draw
 	call reset_expose

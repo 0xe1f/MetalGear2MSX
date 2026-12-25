@@ -60,7 +60,7 @@ dark_4f_05:          equ 0xCACC
 ; 3F screen 10h. The word store in zone_arm leaves it 0. While it is
 ; set, that screen's collapse opening is not stamped.
 dark_3f_10:          equ 0xCACA
-; Indexes added to idx_a727 + pager_index*8 by apply_idx.
+; Indexes added to zone_tile_limits + pager_index*8 by apply_idx.
 ; room_tile_sets_go returns the high nibble in L and the low nibble in H.
 ; room_tile_sets stores that pair at idx0.
 ; load_map stores the same split of the BD28h byte for this screen.
@@ -725,7 +725,7 @@ box_checked:         equ 0xD42E  ; a guard on this screen has stopped to look at
 beret_trail:         equ 0xD430  ; following the green beret: 0 no, 1 he is ahead, 2 the forest is crossed
 beret_trail_left:    equ 0xD431  ; frames left to follow him to the next screen
 beret_trail_edge:    equ 0xD432  ; edge_id he left by. forest_screen compares Snake's
-forest_lost:         equ 0xD433  ; Snake is on the screen that repeats (screen_7af8) until he leaves by the left or down
+forest_lost:         equ 0xD433  ; Snake is on the screen that repeats (screen_forest_lost) until he leaves by the left or down
 touch_talk_step:     equ 0xD434  ; touch_talk_run: 0 none, 1 to 3 the talk with a child or the pigeon Snake touched
 touch_talk_actor:    equ 0xD435  ; word, that actor
 guards_masked:       equ 0xD437  ; the guards here wear gas masks (Zanzibar 3F and the upper half of the Tower rear, actor_sprites_masks): they take guard_colors_masked, and the gas does not kill them

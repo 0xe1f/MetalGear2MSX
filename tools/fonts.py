@@ -16,12 +16,12 @@
 """1bpp font sheets. One 8 by 8 glyph per cell, headed by its two-digit id.
 Each file is the label it is drawn from.
 
-  gfx/fonts/glyphs_97e2.png bank 2E. glyph_rows at Y 0, color 7. Ids 00h-75h.
-  gfx/fonts/glyphs_9b92.png Y 20h, ids 80h-D3h. glyphs_9e32.png Y 38h, E0h-EDh.
-  gfx/fonts/glyphs_badb.png bank 2D. An F8h text byte indexes these. Same color 7.
+  gfx/fonts/glyphs_text.png bank 2E. glyph_rows at Y 0, color 7. Ids 00h-75h.
+  gfx/fonts/glyphs_katakana.png Y 20h, ids 80h-D3h. glyphs_punctuation.png Y 38h, E0h-EDh.
+  gfx/fonts/glyphs_kanji.png bank 2D. An F8h text byte indexes these. Same color 7.
   gfx/fonts/glyphs_ending.png bank 3A. ending_glyphs_load, color 5 of scene_pal_b.
-  gfx/fonts/glyphs_8000.png bank 3C. prologue_load at Y 0, palette index 0Fh.
-  gfx/fonts/glyphs_8800.png Y 40h. glyphs_9000.png Y 80h. glyphs_9800.png Y C0h
+  gfx/fonts/glyphs_prologue_0.png bank 3C. prologue_load at Y 0, palette index 0Fh.
+  gfx/fonts/glyphs_prologue_1.png Y 40h. glyphs_prologue_2.png Y 80h. glyphs_prologue_3.png Y C0h
                             (8Bh glyphs). The ending copies these from page 3
                             and prologue_text_white sets index 0Fh to 7,7,7.
 
@@ -90,16 +90,16 @@ def main():
         old = os.path.join(FONT_DIR, stale)
         if os.path.exists(old):
             os.remove(old)
-    write_sheet("glyphs_97e2", glyphs(rom, 0x2E, 0x8000, 0x97E2, 0x76), 0x00, INK_WHITE, PAPER_DARK)
-    write_sheet("glyphs_9b92", glyphs(rom, 0x2E, 0x8000, 0x9B92, 0x54), 0x80, INK_WHITE, PAPER_DARK)
-    write_sheet("glyphs_9e32", glyphs(rom, 0x2E, 0x8000, 0x9E32, 0x0E), 0xE0, INK_WHITE, PAPER_DARK)
-    write_sheet("glyphs_badb", glyphs(rom, 0x2D, 0xA000, 0xBADB, 0x80), 0x00, INK_WHITE, PAPER_DARK)
+    write_sheet("glyphs_text", glyphs(rom, 0x2E, 0x8000, 0x97E2, 0x76), 0x00, INK_WHITE, PAPER_DARK)
+    write_sheet("glyphs_katakana", glyphs(rom, 0x2E, 0x8000, 0x9B92, 0x54), 0x80, INK_WHITE, PAPER_DARK)
+    write_sheet("glyphs_punctuation", glyphs(rom, 0x2E, 0x8000, 0x9E32, 0x0E), 0xE0, INK_WHITE, PAPER_DARK)
+    write_sheet("glyphs_kanji", glyphs(rom, 0x2D, 0xA000, 0xBADB, 0x80), 0x00, INK_WHITE, PAPER_DARK)
     write_sheet("glyphs_ending", glyphs(rom, 0x3A, 0xA000, 0xB093, 0x26), 0x00, INK_SCENE, PAPER_DARK)
     title = (
-        ("glyphs_8000", 0x8000, 0x100),
-        ("glyphs_8800", 0x8800, 0x100),
-        ("glyphs_9000", 0x9000, 0x100),
-        ("glyphs_9800", 0x9800, 0x8B),
+        ("glyphs_prologue_0", 0x8000, 0x100),
+        ("glyphs_prologue_1", 0x8800, 0x100),
+        ("glyphs_prologue_2", 0x9000, 0x100),
+        ("glyphs_prologue_3", 0x9800, 0x8B),
     )
     for name, addr, count in title:
         write_sheet(name, glyphs(rom, 0x3C, 0x8000, addr, count), 0x00, INK_WHITE, PAPER_DARK)

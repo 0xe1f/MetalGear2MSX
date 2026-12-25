@@ -2819,17 +2819,17 @@ fade_white_done_put:
 ; 9522h. The tiles of the helicopter and of the sunset.
 ending_pictures_load:
 	call page_a000_36
-	ld de,bank_36.color_sets_bea0
+	ld de,bank_36.color_sets_ending
 	ld hl,bank_36.tile_list_ending_heli
 	call draw_40
-	ld de,bank_36.color_sets_bea0
+	ld de,bank_36.color_sets_ending
 	ld hl,bank_36.tile_list_sunset
 	call draw_60
 	jp page_pair_0d
 ; 953Ah. The tiles of the MSX logo.
 msx_logo_tiles_load:
 	call page_a000_36
-	ld de,bank_36.color_sets_bea0
+	ld de,bank_36.color_sets_ending
 	ld hl,bank_36.tile_list_msx_logo
 	call draw_60
 	jp page_pair_0d

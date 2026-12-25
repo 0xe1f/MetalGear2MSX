@@ -52,7 +52,7 @@ head patterns, and actor_colors then takes kind 1's colours from BA2Fh.
 Those rows are the gas mask. Other screens keep the beret.
 
 gfx/sprites/bosses.png is the D800 bosses spr_kind draws. boss_record_find is
-the placement record and boss_offsets_find is the two pattern numbers; each
+the placement record and boss_patterns_find is the two pattern numbers; each
 number is drawn again four higher. A placement byte of 00h or 80h hides
 that pair. The colours are the unpack_fr stream for that kind and frame,
 including the flat streams that routine selects. The hit flash is left

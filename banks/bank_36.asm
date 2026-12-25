@@ -1,7 +1,7 @@
 ; Bank 36h at A000h. page_a000_36 maps it alone. It holds the draw_list data of ending_pictures_load and msx_logo_tiles_load (tile lists, color sets and tiles), three VRAM streams, one cell grid, and the glyph lists cast_name_type prints.
 
 ; A000h. 2 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_a000:
+tiles_msx_logo_c1:
 	defb %00000000			; tile 00h
 	defb %00000000
 	defb %00000000
@@ -19,7 +19,7 @@ tiles_1bpp_a000:
 	defb %11111111
 	defb %11111111
 ; A010h. 9 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_a010:
+tiles_msx_logo_c3:
 	defb %11111111			; tile 00h
 	defb %11111111
 	defb %01101000
@@ -93,7 +93,7 @@ tiles_1bpp_a010:
 	defb %00011111
 	defb %11111111
 ; A058h. 38 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_a058:
+tiles_msx_logo_cc:
 	defb %11111111			; tile 00h
 	defb %11111111
 	defb %11111111
@@ -648,7 +648,7 @@ ending_sprites:
 	defb 004h
 	defb 000h				; end
 ; A3B2h. 4 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a3b2:
+tiles_ending_heli_01:
 	defb 070h,090h,070h,090h,070h,090h,0f0h,010h			; tile 00h
 	defb 0f0h,010h,0f0h,010h,0f0h,010h,0f0h,010h
 	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh			; tile 01h
@@ -658,7 +658,7 @@ tiles_2bpp_a3b2:
 	defb 000h,007h,007h,000h,003h,003h,001h,000h			; tile 03h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
 ; A3F2h. 14 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a3f2:
+tiles_ending_heli_05:
 	defb 01dh,022h,001h,01fh,000h,007h,000h,000h			; tile 00h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
 	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,000h,0ffh			; tile 01h
@@ -688,15 +688,15 @@ tiles_2bpp_a3f2:
 	defb 0e1h,0feh,038h,0ffh,01fh,0ffh,0cfh,03fh			; tile 0Dh
 	defb 007h,0ffh,0f1h,00fh,002h,0ffh,0ffh,0ffh
 ; A4D2h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a4d2:
+tiles_ending_heli_13:
 	defb 004h,00ch,00ch,004h,00ch,004h,000h,000h			; tile 00h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
 ; A4E2h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a4e2:
+tiles_ending_heli_14:
 	defb 01ah,006h,01eh,01eh,004h,00ch,00ch,004h			; tile 00h
 	defb 00ch,004h,00ch,004h,00ch,004h,00ch,004h
 ; A4F2h. 5 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a4f2:
+tiles_ending_heli_15:
 	defb 0e4h,004h,004h,004h,0e4h,004h,0c6h,0e6h			; tile 00h
 	defb 013h,090h,0afh,020h,05fh,040h,07eh,040h
 	defb 0fdh,0fdh,03fh,03fh,01fh,01fh,006h,006h			; tile 01h
@@ -708,7 +708,7 @@ tiles_2bpp_a4f2:
 	defb 0dfh,000h,0e0h,000h,0efh,000h,009h,007h			; tile 04h
 	defb 0ech,003h,00fh,000h,023h,0c0h,02bh,0c0h
 ; A542h. 17 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a542:
+tiles_ending_heli_1a:
 	defb 000h,000h,000h,004h,00ch,008h,00ch,004h			; tile 00h
 	defb 008h,00ch,004h,008h,004h,005h,00bh,008h
 	defb 003h,017h,013h,004h,00fh,006h,001h,00eh
@@ -761,7 +761,7 @@ tiles_3bpp_a542:
 	defb 01ch,041h,0bfh,000h,04fh,0b1h,000h,0ffh
 	defb 083h,000h,0ffh,082h,000h,0ffh,0feh,000h
 ; A6DAh. 6 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a6da:
+tiles_ending_heli_2b:
 	defb 01bh,01fh,0e4h,0deh,01ah,0e5h,0ffh,01bh			; tile 00h
 	defb 0e4h,09fh,07bh,084h,0eeh,00ah,0f5h,06fh
 	defb 00dh,0f2h,077h,006h,0f9h,077h,007h,0f8h
@@ -781,7 +781,7 @@ tiles_3bpp_a6da:
 	defb 005h,0ffh,0feh,0f5h,0ffh,0feh,0e5h,0fch
 	defb 0fch,0cbh,0fch,0fch,01bh,0ffh,0ffh,0e0h
 ; A76Ah. 11 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a76a:
+tiles_ending_heli_31:
 	defb 0cdh,07ch,001h,0f9h,07ch,001h,079h,0fch			; tile 00h
 	defb 001h,073h,0f8h,003h,003h,0f8h,003h,0c0h
 	defb 000h,000h,004h,0f3h,000h,0e7h,0f1h,006h
@@ -816,7 +816,7 @@ tiles_3bpp_a76a:
 	defb 0ffh,08ah,007h,0ffh,0f0h,003h,0ffh,0ffh
 	defb 0f8h,0ffh,004h,0ffh,0ffh,0ffh,0ffh,0ffh
 ; A872h. 8 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a872:
+tiles_ending_heli_3c:
 	defb 001h,000h,001h,01eh,007h,006h,0ffh,078h			; tile 00h
 	defb 0f0h,0f8h,0ffh,000h,01fh,01fh,000h,001h
 	defb 001h,000h,000h,000h,000h,000h,000h,000h
@@ -842,7 +842,7 @@ tiles_3bpp_a872:
 	defb 000h,000h,000h,000h,000h,000h,000h,008h
 	defb 0e8h,0f0h,0c4h,034h,0f8h,00ch,0cch,0f0h
 ; A932h. 6 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a932:
+tiles_ending_heli_44:
 	defb 0f9h,000h,003h,010h,0e4h,003h,030h,034h			; tile 00h
 	defb 003h,0f0h,004h,003h,0f0h,006h,000h,008h
 	defb 00dh,000h,00dh,00ah,000h,01bh,0fch,0f0h
@@ -862,7 +862,7 @@ tiles_3bpp_a932:
 	defb 030h,0fdh,001h,000h,007h,007h,000h,03fh
 	defb 000h,000h,000h,004h,0fbh,07ch,0fdh,000h
 ; A9C2h. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a9c2:
+tiles_ending_heli_4a:
 	defb 0adh,03ah,0cah,0a7h,03fh,0c7h,0b8h,03fh			; tile 00h
 	defb 0c0h,0a7h,03fh,0c7h,020h,03fh,0c0h,068h
 	defb 07fh,080h,057h,05fh,0a0h,028h,02fh,0d0h
@@ -876,7 +876,7 @@ tiles_3bpp_a9c2:
 	defb 0ffh,010h,010h,0efh,01fh,01fh,0e0h,010h
 	defb 010h,0efh,0ech,0ffh,0ech,0ech,0feh,0ech
 ; AA22h. 5 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_aa22:
+tiles_ending_heli_4e:
 	defb 005h,005h,0fah,07fh,080h,0ffh,000h,07fh			; tile 00h
 	defb 07fh,00fh,01fh,01fh,000h,000h,000h,0c0h
 	defb 000h,000h,0e0h,000h,000h,000h,0ffh,000h
@@ -893,7 +893,7 @@ tiles_3bpp_aa22:
 	defb 010h,074h,0b4h,034h,05eh,0aah,0beh,074h
 	defb 0b4h,0b4h,0d0h,0c0h,0d0h,010h,010h,010h
 ; AA9Ah. 2 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_aa9a:
+tiles_ending_heli_53:
 	defb 007h,002h,003h,007h,002h,003h,00bh,004h			; tile 00h
 	defb 004h,016h,007h,009h,0f6h,0e6h,00fh,0b6h
 	defb 0c4h,00fh,02eh,0c8h,01fh,06eh,08eh,01fh
@@ -901,7 +901,7 @@ tiles_3bpp_aa9a:
 	defb 0bah,0f9h,0a9h,0beh,07dh,021h,03ah,07fh
 	defb 03bh,038h,03fh,046h,010h,07bh,0eah,004h
 ; AACAh. 2 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_aaca:
+tiles_ending_heli_55:
 	defb 0ffh,000h,0ffh,0ffh,000h,0ffh,0ffh,000h			; tile 00h
 	defb 0ffh,09fh,060h,0ffh,09fh,070h,0ffh,0ffh
 	defb 070h,07fh,03fh,058h,09fh,0ffh,014h,017h
@@ -909,7 +909,7 @@ tiles_3bpp_aaca:
 	defb 0ffh,0ffh,060h,0ffh,0ffh,070h,0ffh,0ffh
 	defb 070h,07fh,03fh,058h,09fh,0ffh,014h,017h
 ; AAFAh. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_aafa:
+tiles_ending_heli_57:
 	defb 03eh,0a2h,0cfh,03eh,022h,0cfh,07dh,06fh			; tile 00h
 	defb 08ch,0f0h,08fh,000h,0d7h,068h,000h,09fh
 	defb 0f0h,010h,03fh,0c9h,009h,0ffh,009h,009h
@@ -923,12 +923,12 @@ tiles_3bpp_aafa:
 	defb 000h,0f8h,000h,000h,007h,0f8h,000h,031h
 	defb 0feh,0c0h,0e3h,0fch,000h,0e4h,0fbh,000h
 ; AB5Ah. 1 tile of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ab5a:
+tiles_ending_heli_5b:
 	defb 060h,000h,07fh,0f0h,000h,0ffh,027h,007h			; tile 00h
 	defb 0d8h,0ffh,0dfh,000h,000h,0ffh,000h,000h
 	defb 0ffh,000h,001h,0feh,000h,083h,0feh,0feh
 ; AB72h. 6 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ab72:
+tiles_ending_heli_5c:
 	defb 0ffh,000h,0ffh,0ffh,000h,0ffh,0ffh,000h			; tile 00h
 	defb 0ffh,0ffh,000h,0ffh,0ffh,007h,0f8h,08ch
 	defb 071h,0eeh,086h,064h,0d9h,0bfh,07bh,080h
@@ -948,17 +948,17 @@ tiles_3bpp_ab72:
 	defb 0ffh,0ffh,000h,0ffh,08fh,0f0h,00fh,0ebh
 	defb 01ch,003h,0d5h,0eeh,0c1h,0d5h,0eeh,0c1h
 ; AC02h. 1 tile of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ac02:
+tiles_ending_heli_62:
 	defb 0f5h,09fh,0f9h,0f5h,0ffh,0f9h,054h,05eh			; tile 00h
 	defb 0f8h,005h,006h,000h,04dh,0beh,008h,0fbh
 	defb 0fch,0f8h,0f1h,0ffh,0f0h,0f3h,03eh,0f1h
 ; AC1Ah. 1 tile of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ac1a:
+tiles_ending_heli_63:
 	defb 0e7h,0f2h,0efh,0ffh,0bfh,0ffh,0bfh,0ffh			; tile 00h
 	defb 0e0h,000h,000h,000h,07fh,000h,000h,04fh
 	defb 03fh,07fh,0bfh,07fh,0ffh,0beh,07eh,0ffh
 ; AC32h. 3 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ac32:
+tiles_ending_heli_64:
 	defb 061h,038h,0f8h,0c4h,0c3h,0c0h,032h,00eh			; tile 00h
 	defb 002h,0ceh,03eh,00ch,0beh,07ch,036h,0bfh
 	defb 06dh,036h,03fh,0ffh,03fh,0dfh,0bfh,092h
@@ -969,7 +969,7 @@ tiles_3bpp_ac32:
 	defb 001h,0bch,000h,000h,0dfh,000h,000h,0dfh
 	defb 007h,000h,0dfh,000h,040h,0dfh,000h,080h
 ; AC7Ah. 3 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ac7a:
+tiles_ending_heli_67:
 	defb 07ch,042h,09ah,067h,010h,0b0h,000h,07fh			; tile 00h
 	defb 080h,0c0h,0c0h,03fh,0f7h,080h,008h,0fch
 	defb 09ah,012h,0f7h,0b7h,038h,0ffh,080h,000h
@@ -980,7 +980,7 @@ tiles_3bpp_ac7a:
 	defb 000h,081h,081h,07eh,0ffh,000h,000h,0fbh
 	defb 0c4h,0c7h,0fbh,0e4h,0e7h,0feh,011h,016h
 ; ACC2h. 10 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_acc2:
+tiles_sunset_01:
 	defb %00000000			; tile 00h
 	defb %00000000
 	defb %00000000
@@ -1062,7 +1062,7 @@ tiles_1bpp_acc2:
 	defb %00000000
 	defb %00000000
 ; AD12h. 12 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_ad12:
+tiles_sunset_0b:
 	defb 0ffh,000h,0c0h,038h,0c0h,00fh,030h,001h			; tile 00h
 	defb 0ffh,06eh,0f9h,019h,090h,000h,0f0h,00ch
 	defb 0ffh,000h,077h,000h,004h,050h,081h,0c4h			; tile 01h
@@ -1088,11 +1088,11 @@ tiles_2bpp_ad12:
 	defb 0e4h,0ffh,08eh,0ffh,03dh,0c7h,0fdh,003h			; tile 0Bh
 	defb 047h,0f8h,09ch,0ffh,079h,0ffh,08fh,07fh
 ; ADD2h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_add2:
+tiles_sunset_17:
 	defb 000h,000h,000h,000h,0f0h,000h,055h,028h			; tile 00h
 	defb 043h,0a4h,030h,007h,023h,09eh,07fh,058h
 ; ADE2h. 4 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_ade2:
+tiles_sunset_18:
 	defb 0a6h,0b8h,020h,0c0h,080h,000h,000h,000h			; tile 00h
 	defb 000h,000h,000h,000h,0c0h,000h,07fh,080h
 	defb 077h,008h,007h,000h,00fh,000h,000h,000h			; tile 01h
@@ -1102,7 +1102,7 @@ tiles_2bpp_ade2:
 	defb 039h,0c6h,0cfh,030h,074h,003h,003h,000h			; tile 03h
 	defb 000h,000h,000h,000h,000h,000h,00ch,000h
 ; AE22h. 4 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_ae22:
+tiles_sunset_1c:
 	defb 0eah,0f8h,00ch,013h,006h,001h,0d0h,020h			; tile 00h
 	defb 0ffh,000h,08ch,0f3h,01bh,0fch,06ch,09fh
 	defb 000h,000h,000h,000h,030h,000h,006h,039h			; tile 01h
@@ -1112,7 +1112,7 @@ tiles_2bpp_ae22:
 	defb 03fh,000h,0feh,06dh,000h,0e1h,000h,001h			; tile 03h
 	defb 032h,075h,07fh,089h,001h,07fh,033h,00fh
 ; AE62h. 14 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_ae62:
+tiles_sunset_20:
 	defb 0e8h,017h,03ch,0d7h,0ffh,000h,0f4h,008h			; tile 00h
 	defb 000h,0ffh,04fh,0ffh,09fh,0fch,0feh,000h
 	defb 000h,0ffh,06fh,0fch,001h,000h,0feh,0c0h			; tile 01h
@@ -1142,7 +1142,7 @@ tiles_2bpp_ae62:
 	defb 0f2h,00dh,0ech,0fbh,0d0h,02fh,0c8h,0f8h			; tile 0Dh
 	defb 060h,002h,0f8h,0ffh,000h,0ffh,0a7h,0f8h
 ; AF42h. 24 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_af42:
+tiles_sunset_2e:
 	defb 002h,005h,07ch,00ch,0feh,03bh,080h,07fh			; tile 00h
 	defb 03eh,007h,060h,01fh,00eh,0ffh,03bh,07fh
 	defb 0f0h,0efh,0ffh,006h,013h,0ffh,061h,0feh			; tile 01h
@@ -1192,7 +1192,7 @@ tiles_2bpp_af42:
 	defb 0f9h,006h,0bfh,0bch,0c0h,0ffh,0a2h,08ch			; tile 17h
 	defb 0fch,000h,010h,000h,0bch,041h,0d0h,0ffh
 ; B0C2h. 16 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b0c2:
+tiles_sunset_46:
 	defb 0ffh,060h,073h,08fh,000h,0ffh,0f0h,0ffh			; tile 00h
 	defb 0feh,0ffh,0fch,007h,01fh,000h,001h,000h
 	defb 000h,0ffh,0feh,001h,0f8h,0ffh,04bh,0bfh			; tile 01h
@@ -1226,11 +1226,11 @@ tiles_2bpp_b0c2:
 	defb 0ffh,00ch,0fdh,003h,0ceh,037h,000h,0ffh			; tile 0Fh
 	defb 038h,0ffh,0e7h,0ffh,03bh,0ffh,000h,0ffh
 ; B1C2h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b1c2:
+tiles_sunset_56:
 	defb 0ffh,044h,0ceh,031h,088h,060h,05bh,004h			; tile 00h
 	defb 000h,000h,000h,09fh,0f7h,008h,018h,0e7h
 ; B1D2h. 15 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b1d2:
+tiles_sunset_57:
 	defb 0c3h,03fh,0ffh,006h,0efh,011h,0fbh,007h			; tile 00h
 	defb 081h,07fh,0e3h,01fh,003h,0ffh,01bh,0e7h
 	defb 01fh,0e0h,087h,078h,088h,077h,0f7h,008h			; tile 01h
@@ -1262,7 +1262,7 @@ tiles_2bpp_b1d2:
 	defb 0f8h,0fbh,0c0h,0beh,0abh,0fbh,0feh,0feh			; tile 0Eh
 	defb 0bbh,0fbh,03dh,0bch,0b0h,0fdh,056h,09eh
 ; B2C2h. 3 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b2c2:
+tiles_sunset_66:
 	defb 01ch,063h,080h,028h,016h,0e9h,0ffh,038h			; tile 00h
 	defb 0c1h,06fh,0d0h,020h,0d9h,026h,0d8h,01fh
 	defb 0fch,000h,0fch,080h,000h,0e0h,000h,000h
@@ -1273,7 +1273,7 @@ tiles_3bpp_b2c2:
 	defb 000h,002h,0ffh,000h,060h,09ch,060h,0e0h
 	defb 010h,000h,0f0h,000h,000h,0f8h,0c0h,000h
 ; B30Ah. 45 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b30a:
+tiles_sunset_69:
 	defb 021h,03eh,000h,0ffh,000h,000h,0ffh,000h			; tile 00h
 	defb 000h,0e2h,00dh,00dh,0ffh,000h,000h,000h
 	defb 000h,000h,0f4h,000h,000h,0a3h,024h,000h
@@ -1410,7 +1410,7 @@ tiles_3bpp_b30a:
 	defb 000h,0f0h,0ffh,081h,0fah,0ffh,0e5h,060h
 	defb 0e7h,087h,083h,08fh,007h,093h,0fdh,030h
 ; B742h. 43 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b742:
+tiles_sunset_96:
 	defb 03ch,0ffh,0d3h,0dfh,0ffh,006h,007h,0ffh			; tile 00h
 	defb 000h,07ch,0ffh,080h,007h,0ffh,0f8h,07eh
 	defb 0ffh,08dh,0ffh,0efh,0e0h,0ffh,01fh,000h
@@ -1797,185 +1797,185 @@ cast_name_snake:
 	defb 012h,013h,008h
 	defb 009h,00ah,0ffh			; end
 ; BEA0h. Color-set table, 24 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_bea0:
-	defw colors_bed0
-	defw colors_bed4
-	defw colors_bed8
-	defw colors_bedc
-	defw colors_bee0
-	defw colors_bee4
-	defw colors_bee8
-	defw colors_beec
-	defw colors_bef0
-	defw colors_bef4
-	defw colors_bef8
-	defw colors_befc
-	defw colors_bf00
-	defw colors_bf04
-	defw colors_bf08
-	defw colors_bf0c
-	defw colors_bf0e
-	defw colors_bf12
-	defw colors_bf16
-	defw colors_bf17
-	defw colors_bf19
-	defw colors_bf1b
-	defw colors_bf1d
-	defw colors_bf1f
+color_sets_ending:
+	defw tile_colors_ending_00
+	defw tile_colors_ending_01
+	defw tile_colors_ending_02
+	defw tile_colors_ending_03
+	defw tile_colors_ending_04
+	defw tile_colors_ending_05
+	defw tile_colors_ending_06
+	defw tile_colors_ending_07
+	defw tile_colors_ending_08
+	defw tile_colors_ending_09
+	defw tile_colors_ending_0a
+	defw tile_colors_ending_0b
+	defw tile_colors_ending_0c
+	defw tile_colors_ending_0d
+	defw tile_colors_ending_0e
+	defw tile_colors_ending_0f
+	defw tile_colors_ending_10
+	defw tile_colors_ending_11
+	defw tile_colors_ending_12
+	defw tile_colors_ending_13
+	defw tile_colors_ending_14
+	defw tile_colors_ending_15
+	defw tile_colors_ending_16
+	defw tile_colors_ending_17
 ; BED0h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bed0:
+tile_colors_ending_00:
 	defb 001h,02fh,034h,07ah
 ; BED4h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bed4:
+tile_colors_ending_01:
 	defb 007h,0afh,012h,03eh
 ; BED8h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bed8:
+tile_colors_ending_02:
 	defb 012h,034h,0adh,0efh
 ; BEDCh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bedc:
+tile_colors_ending_03:
 	defb 00dh,0efh,067h,09ah
 ; BEE0h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bee0:
+tile_colors_ending_04:
 	defb 012h,03fh,049h,0adh
 ; BEE4h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bee4:
+tile_colors_ending_05:
 	defb 00ah,0efh,012h,07dh
 ; BEE8h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bee8:
+tile_colors_ending_06:
 	defb 001h,023h,04ah,0dfh
 ; BEECh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_beec:
+tile_colors_ending_07:
 	defb 001h,023h,046h,07fh
 ; BEF0h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bef0:
+tile_colors_ending_08:
 	defb 001h,023h,048h,09fh
 ; BEF4h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bef4:
+tile_colors_ending_09:
 	defb 07fh,012h,034h,0adh
 ; BEF8h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bef8:
+tile_colors_ending_0a:
 	defb 001h,023h,047h,08fh
 ; BEFCh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_befc:
+tile_colors_ending_0b:
 	defb 012h,034h,069h,0efh
 ; BF00h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf00:
+tile_colors_ending_0c:
 	defb 014h,056h,09dh,0efh
 ; BF04h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf04:
+tile_colors_ending_0d:
 	defb 012h,036h,059h,0dfh
 ; BF08h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf08:
+tile_colors_ending_0e:
 	defb 0bfh,013h,046h,09dh
 ; BF0Ch. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf0c:
+tile_colors_ending_0f:
 	defb 068h,09ah
 ; BF0Eh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf0e:
+tile_colors_ending_10:
 	defb 034h,068h,012h,09ah
 ; BF12h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf12:
+tile_colors_ending_11:
 	defb 07ah,089h,036h,0bch
 ; BF16h. 1 byte of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf16:
+tile_colors_ending_12:
 	defb 07bh
 ; BF17h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf17:
+tile_colors_ending_13:
 	defb 034h,069h
 ; BF19h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf19:
+tile_colors_ending_14:
 	defb 046h,089h
 ; BF1Bh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf1b:
+tile_colors_ending_15:
 	defb 036h,089h
 ; BF1Dh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf1d:
+tile_colors_ending_16:
 	defb 036h,08ah
 ; BF1Fh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_bf1f:
+tile_colors_ending_17:
 	defb 038h,09ah
 ; BF21h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_ending_heli:
 	defb 044h,000h,001h			; 4 tiles, 2 bitplanes, cell 0/1
-	defw tiles_2bpp_a3b2
+	defw tiles_ending_heli_01
 	defb 04eh,003h,005h			; 14 tiles, 2 bitplanes, cell 0/5
-	defw tiles_2bpp_a3f2
+	defw tiles_ending_heli_05
 	defb 041h,001h,013h			; 1 tiles, 2 bitplanes, cell 0/19
-	defw tiles_2bpp_a4d2
+	defw tiles_ending_heli_13
 	defb 041h,005h,014h			; 1 tiles, 2 bitplanes, cell 0/20
-	defw tiles_2bpp_a4e2
+	defw tiles_ending_heli_14
 	defb 045h,004h,015h			; 5 tiles, 2 bitplanes, cell 0/21
-	defw tiles_2bpp_a4f2
+	defw tiles_ending_heli_15
 	defb 091h,000h,01ah			; 17 tiles, 3 bitplanes, cell 0/26
-	defw tiles_3bpp_a542
+	defw tiles_ending_heli_1a
 	defb 086h,001h,02bh			; 6 tiles, 3 bitplanes, cell 1/11
-	defw tiles_3bpp_a6da
+	defw tiles_ending_heli_2b
 	defb 08bh,002h,031h			; 11 tiles, 3 bitplanes, cell 1/17
-	defw tiles_3bpp_a76a
+	defw tiles_ending_heli_31
 	defb 088h,003h,03ch			; 8 tiles, 3 bitplanes, cell 1/28
-	defw tiles_3bpp_a872
+	defw tiles_ending_heli_3c
 	defb 086h,004h,044h			; 6 tiles, 3 bitplanes, cell 2/4
-	defw tiles_3bpp_a932
+	defw tiles_ending_heli_44
 	defb 084h,005h,04ah			; 4 tiles, 3 bitplanes, cell 2/10
-	defw tiles_3bpp_a9c2
+	defw tiles_ending_heli_4a
 	defb 085h,006h,04eh			; 5 tiles, 3 bitplanes, cell 2/14
-	defw tiles_3bpp_aa22
+	defw tiles_ending_heli_4e
 	defb 082h,007h,053h			; 2 tiles, 3 bitplanes, cell 2/19
-	defw tiles_3bpp_aa9a
+	defw tiles_ending_heli_53
 	defb 082h,00ah,055h			; 2 tiles, 3 bitplanes, cell 2/21
-	defw tiles_3bpp_aaca
+	defw tiles_ending_heli_55
 	defb 084h,008h,057h			; 4 tiles, 3 bitplanes, cell 2/23
-	defw tiles_3bpp_aafa
+	defw tiles_ending_heli_57
 	defb 081h,009h,05bh			; 1 tiles, 3 bitplanes, cell 2/27
-	defw tiles_3bpp_ab5a
+	defw tiles_ending_heli_5b
 	defb 086h,00ah,05ch			; 6 tiles, 3 bitplanes, cell 2/28
-	defw tiles_3bpp_ab72
+	defw tiles_ending_heli_5c
 	defb 081h,00bh,062h			; 1 tiles, 3 bitplanes, cell 3/2
-	defw tiles_3bpp_ac02
+	defw tiles_ending_heli_62
 	defb 081h,00ch,063h			; 1 tiles, 3 bitplanes, cell 3/3
-	defw tiles_3bpp_ac1a
+	defw tiles_ending_heli_63
 	defb 083h,00dh,064h			; 3 tiles, 3 bitplanes, cell 3/4
-	defw tiles_3bpp_ac32
+	defw tiles_ending_heli_64
 	defb 083h,00eh,067h			; 3 tiles, 3 bitplanes, cell 3/7
-	defw tiles_3bpp_ac7a
+	defw tiles_ending_heli_67
 	defb 0ffh
 ; BF8Bh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_sunset:
 	defb 00ah,011h,001h			; 10 tiles, 1 bitplane, cell 0/1
-	defw tiles_1bpp_acc2
+	defw tiles_sunset_01
 	defb 04ch,010h,00bh			; 12 tiles, 2 bitplanes, cell 0/11
-	defw tiles_2bpp_ad12
+	defw tiles_sunset_0b
 	defb 041h,013h,017h			; 1 tiles, 2 bitplanes, cell 0/23
-	defw tiles_2bpp_add2
+	defw tiles_sunset_17
 	defb 044h,00dh,018h			; 4 tiles, 2 bitplanes, cell 0/24
-	defw tiles_2bpp_ade2
+	defw tiles_sunset_18
 	defb 044h,014h,01ch			; 4 tiles, 2 bitplanes, cell 0/28
-	defw tiles_2bpp_ae22
+	defw tiles_sunset_1c
 	defb 04eh,015h,020h			; 14 tiles, 2 bitplanes, cell 1/0
-	defw tiles_2bpp_ae62
+	defw tiles_sunset_20
 	defb 058h,016h,02eh			; 24 tiles, 2 bitplanes, cell 1/14
-	defw tiles_2bpp_af42
+	defw tiles_sunset_2e
 	defb 050h,011h,046h			; 16 tiles, 2 bitplanes, cell 2/6
-	defw tiles_2bpp_b0c2
+	defw tiles_sunset_46
 	defb 041h,017h,056h			; 1 tiles, 2 bitplanes, cell 2/22
-	defw tiles_2bpp_b1c2
+	defw tiles_sunset_56
 	defb 04fh,00fh,057h			; 15 tiles, 2 bitplanes, cell 2/23
-	defw tiles_2bpp_b1d2
+	defw tiles_sunset_57
 	defb 083h,011h,066h			; 3 tiles, 3 bitplanes, cell 3/6
-	defw tiles_3bpp_b2c2
+	defw tiles_sunset_66
 	defb 0adh,010h,069h			; 45 tiles, 3 bitplanes, cell 3/9
-	defw tiles_3bpp_b30a
+	defw tiles_sunset_69
 	defb 0abh,010h,096h			; 43 tiles, 3 bitplanes, cell 4/22
-	defw tiles_3bpp_b742
+	defw tiles_sunset_96
 	defb 0ffh
 ; BFCDh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_msx_logo:
 	defb 002h,00eh,0c1h			; 2 tiles, 1 bitplane, cell 6/1
-	defw tiles_1bpp_a000
+	defw tiles_msx_logo_c1
 	defb 009h,012h,0c3h			; 9 tiles, 1 bitplane, cell 6/3
-	defw tiles_1bpp_a010
+	defw tiles_msx_logo_c3
 	defb 026h,009h,0cch			; 38 tiles, 1 bitplane, cell 6/12
-	defw tiles_1bpp_a058
+	defw tiles_msx_logo_cc
 	defb 0ffh
 ; BFDDh. Bank tail: the end of bank 39h, where these bytes are live (game-notes "Bank tails").
 tail_bfdd:

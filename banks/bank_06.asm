@@ -2967,11 +2967,11 @@ tap_room_car:
 ; A list is a run of pagers, FEh, and the routine that starts their theme, as often as needed. FFh and
 ; one more routine end it, for every pager not named.
 theme_lists:
-	defw theme_list_b422, theme_list_b449, theme_list_b45b, theme_list_b46e
-	defw theme_list_b489, theme_list_b4a6, theme_list_b4c2, theme_list_b4db
-	defw theme_list_b4f8, theme_list_b513, theme_list_b437
+	defw theme_list_0, theme_list_1, theme_list_2, theme_list_3
+	defw theme_list_4, theme_list_5, theme_list_6, theme_list_7
+	defw theme_list_8, theme_list_9, theme_list_10
 ; area_music 0.
-theme_list_b422:
+theme_list_0:
 	defb 000h,0feh
 	defw bgm_zanzibar
 	defb 001h,0feh
@@ -2983,7 +2983,7 @@ theme_list_b422:
 	defb 0ffh
 	defw bgm_zanzibar_b2
 ; area_music 10.
-theme_list_b437:
+theme_list_10:
 	defb 000h,001h,0feh
 	defw bgm_facility
 	defb 002h,005h,0feh
@@ -2993,7 +2993,7 @@ theme_list_b437:
 	defb 0ffh
 	defw bgm_zanzibar_b2
 ; area_music 1.
-theme_list_b449:
+theme_list_1:
 	defb 000h,001h,003h,004h,0feh
 	defw bgm_zanzibar_late
 	defb 002h,0feh
@@ -3003,7 +3003,7 @@ theme_list_b449:
 	defb 0ffh
 	defw bgm_zanzibar_3f_4f
 ; area_music 2.
-theme_list_b45b:
+theme_list_2:
 	defb 000h,0feh
 	defw bgm_zanzibar_late
 	defb 001h,002h,003h,004h,005h,0feh
@@ -3013,7 +3013,7 @@ theme_list_b45b:
 	defb 0ffh
 	defw bgm_facility
 ; area_music 3.
-theme_list_b46e:
+theme_list_3:
 	defb 000h,001h,002h,003h,004h,005h,0feh
 	defw bgm_zanzibar_late
 	defb 006h,0feh
@@ -3025,7 +3025,7 @@ theme_list_b46e:
 	defb 0ffh
 	defw bgm_tower
 ; area_music 4.
-theme_list_b489:
+theme_list_4:
 	defb 000h,001h,002h,005h,0feh
 	defw bgm_zanzibar_late
 	defb 003h,004h,0feh
@@ -3039,7 +3039,7 @@ theme_list_b489:
 	defb 0ffh
 	defw bgm_zanzibar_late
 ; area_music 5.
-theme_list_b4a6:
+theme_list_5:
 	defb 000h,002h,003h,004h,005h,0feh
 	defw bgm_zanzibar_late
 	defb 001h,0feh
@@ -3053,7 +3053,7 @@ theme_list_b4a6:
 	defb 0ffh
 	defw bgm_tower_late
 ; area_music 6.
-theme_list_b4c2:
+theme_list_6:
 	defb 000h,002h,003h,004h,005h,0feh
 	defw bgm_zanzibar_late
 	defb 006h,0feh
@@ -3065,7 +3065,7 @@ theme_list_b4c2:
 	defb 0ffh
 	defw bgm_tower
 ; area_music 7.
-theme_list_b4db:
+theme_list_7:
 	defb 000h,001h,002h,003h,004h,005h,0feh
 	defw bgm_zanzibar_late
 	defb 006h,0feh
@@ -3079,7 +3079,7 @@ theme_list_b4db:
 	defb 0ffh
 	defw bgm_tower
 ; area_music 8.
-theme_list_b4f8:
+theme_list_8:
 	defb 000h,001h,002h,003h,004h,005h,0feh
 	defw bgm_zanzibar
 	defb 006h,0feh
@@ -3091,7 +3091,7 @@ theme_list_b4f8:
 	defb 0ffh
 	defw bgm_tower
 ; area_music 9.
-theme_list_b513:
+theme_list_9:
 	defb 000h,001h,002h,003h,005h,0feh
 	defw bgm_zanzibar_late
 	defb 006h,0feh

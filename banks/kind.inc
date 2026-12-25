@@ -4,12 +4,12 @@
 ; The four D800 slots use a different kind byte. The same number there is a
 ; different actor: boss_heli is 1, and kind_guard is 1.
 
-kind_guard:          equ 001h        ; Soldier. guard_run. Picture list_a852, colours stream_acf9. Frame 0 of that list is the attention pose actors_draw draws while anthem_hold is set in gfx_id 02h.
+kind_guard:          equ 001h        ; Soldier. guard_run. Picture picture_guard, colors guard_colors. Frame 0 of that list is the attention pose actors_draw draws while anthem_hold is set in gfx_id 02h.
 kind_guard_tail:     equ 002h        ; The green beret on patrol. Same picture as kind_guard. Once Snake is on his screen he leaves (beret_trail_start), and the trail begins. One spawn: Zanzibar 1F sheet 13, cell (5,6).
 kind_guard_green:    equ 003h        ; Green beret, same shape as kind_guard_tail. load_spawns_end arms him at D300h, cell (1,5), when beret_trail is 1. beret_run walks while he shares the player's cell and removes him when he leaves. An alert on screen 0Ch rewrites him to kind_guard_tail.
 kind_mask_z3f:       equ 004h        ; Zanzibar 3F sheet 00, cell (1,7). Patrols that cell. The alarm hold skips him. The hit timer writes VDP register 7.
 kind_mask_z3f_2:     equ 005h        ; Zanzibar 3F sheet 10, cell (4,9). Patrols that cell. The alarm hold skips him.
-kind_guard_4f16:    equ 006h        ; One soldier, Zanzibar 4F screen 16h, cell (5,7). guard_run and the guard picture (list_a852, guard_colors). Was kind_unknown_06.
+kind_guard_4f16:    equ 006h        ; One soldier, Zanzibar 4F screen 16h, cell (5,7). guard_run and the guard picture (picture_guard, guard_colors). Was kind_unknown_06.
 kind_mask_prison:    equ 007h        ; Tower rear sheet 0E, cell (4,9). Patrols that cell and pauses facing down. The alarm hold takes him.
 kind_guard_4f02:    equ 008h        ; Natasha in uniform, Zanzibar 4F screen 02h, cell (1,7). spawn_natasha keeps her only while story_told_marv_czech is set and story_natasha_dead is clear. Same handler and picture as kind_guard. actors_draw and plot_near skip him while natasha_away is set. Was kind_unknown_08.
 kind_guard_4f08:    equ 009h        ; One soldier, Zanzibar 4F screen 08h, cell (2,8). Same handler and picture as kind_guard. plot_near leaves him off the radar in a gfx room other than 18h. Was kind_unknown_09.

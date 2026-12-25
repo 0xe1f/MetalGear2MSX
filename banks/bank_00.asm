@@ -2443,16 +2443,16 @@ blast_tiles_load_0a:
 	jp after_123_a000_0a
 blast_tiles_load_go:
 	call page_gfx20
-	ld hl,bank_20_21_22.tile_list_ae19
-	ld de,bank_20_21_22.color_sets_6648
+	ld hl,bank_20_21_22.tile_list_prison_b3_slot_2
+	ld de,bank_20_21_22.color_sets_prison_b3
 	call draw_60
 	jp after_123_a000_09
 ; The tiles of the helicopter for the cast at the end. Returns through pair 0D.
 cast_heli_tiles_load:
 	call page_triplet_20
 	call page_pair_2a
-	ld hl,bank_2a_2b.tile_list_a34b
-	ld de,bank_20_21_22.color_sets_649c
+	ld hl,bank_2a_2b.tile_list_zanzibar_rear_slot_3
+	ld de,bank_20_21_22.color_sets_zanzibar_rear
 	call draw_20
 	jp after_123_pair_0d
 ; Puts back the tiles that an elevator or a room replaced. In an elevator (car_phase)
@@ -2517,15 +2517,15 @@ truck_tiles_load_08:
 ; The tiles of the inside of a truck.
 truck_tiles_load:
 	call page_triplet_20
-	ld de,bank_20_21_22.color_sets_6112
+	ld de,bank_20_21_22.color_sets_zanzibar_exterior
 	ld hl,bank_20_21_22.tile_list_truck
 	call draw_60
 	jp page_123
 ; The tiles of the slide, onto the top of page 2.
 slide_tiles_load:
 	call page_triplet_20
-	ld de,bank_20_21_22.color_sets_6112
-	ld hl,bank_20_21_22.tile_list_70f9
+	ld de,bank_20_21_22.color_sets_zanzibar_exterior
+	ld hl,bank_20_21_22.tile_list_zanzibar_exterior_slot_4
 	call draw_00
 	jp page_123
 ; Same cell list as draw_60. The name is the VRAM high byte.
@@ -3792,8 +3792,8 @@ forest_lost_draw:
 	call pos_to_middle
 	call panel_copy_far
 	call page_gfx18
-	ld de,bank_18_19_1a.tileset_9ee4
-	ld hl,bank_18_19_1a.screen_7af8
+	ld de,bank_18_19_1a.tileset_forest_desert
+	ld hl,bank_18_19_1a.screen_forest_lost
 ; DE is the tile set and HL the 36 tile ids. Draws them and flips the page.
 screen_draw_at:
 	ld (tile_ptr),de
@@ -3973,16 +3973,16 @@ room_tile_set_4f:
 	cp 003h
 	jr nc,room_tile_set_zone
 room_tile_set_4f_other:
-	ld hl,bank_1b_1c.tileset_89f9
+	ld hl,bank_1b_1c.tileset_zanzibar_4f_0
 ; 56EEh. Zones without rooms.
 no_tile_set:
 	ret
 ; One tile-set pointer per pager_index.
 tile_sets:
-	defw no_tile_set, bank_1b_1c.tileset_b0a9, bank_18_19_1a.tileset_6b51, bank_1d_1e.tileset_8e05, bank_1b_1c.tileset_9909
-	defw bank_18_19_1a.tileset_6b51, bank_1d_1e.tileset_a655, bank_18_19_1a.tileset_6b51, no_tile_set, no_tile_set
-	defw bank_18_19_1a.tileset_b9c4, bank_1f.tileset_ab80, bank_1d_1e.tileset_8e05, bank_1d_1e.tileset_8e05, no_tile_set
-	defw no_tile_set, no_tile_set, no_tile_set, bank_1b_1c.tileset_b3b9, bank_1f.tileset_b330
+	defw no_tile_set, bank_1b_1c.tileset_zanzibar_1f_2, bank_18_19_1a.tileset_rooms_zanzibar, bank_1d_1e.tileset_zanzibar_3f_0, bank_1b_1c.tileset_zanzibar_4f_2
+	defw bank_18_19_1a.tileset_rooms_zanzibar, bank_1d_1e.tileset_zanzibar_b2_3, bank_18_19_1a.tileset_rooms_zanzibar, no_tile_set, no_tile_set
+	defw bank_18_19_1a.tileset_tower_rear_3, bank_1f.tileset_tower_floor_1_0, bank_1d_1e.tileset_zanzibar_3f_0, bank_1d_1e.tileset_zanzibar_3f_0, no_tile_set
+	defw no_tile_set, no_tile_set, no_tile_set, bank_1b_1c.tileset_prison_b3_0, bank_1f.tileset_prison_b1_0
 ; Nothing calls this. Loads the panel and draws the map of the screen on vram_page, then
 ; pair 04.
 show_room:
@@ -4294,7 +4294,7 @@ expand_wrap:
 ; bank 08.
 actor_map_rear:
 	ld hl,bank_18_19_1a.screens_pager_07
-	ld de,bank_18_19_1a.tileset_9ee4
+	ld de,bank_18_19_1a.tileset_forest_desert
 	call actor_map_expand
 	jp page_04_08
 ; The screen of the room the actor is on into actor_map. Returns through pair 04.
@@ -4328,14 +4328,14 @@ actor_map_zone:
 	ld a,(pager_index)
 	cp zone_prison_b3
 	ld hl,bank_1b_1c.screens_pager_12
-	ld de,bank_1b_1c.tileset_b3b9
+	ld de,bank_1b_1c.tileset_prison_b3_0
 	jr z,actor_map_zone_go
 	cp zone_tower_rear
 	ld hl,bank_18_19_1a.screens_pager_0a
-	ld de,bank_18_19_1a.tileset_a994
+	ld de,bank_18_19_1a.tileset_tower_rear_0
 	jr z,actor_map_zone_go
 	ld hl,bank_1f.screens_pager_13
-	ld de,bank_1f.tileset_b330
+	ld de,bank_1f.tileset_prison_b1_0
 actor_map_zone_go:
 	call actor_map_expand
 	jp after_123_pair_04
@@ -5153,8 +5153,8 @@ redraw_on:
 	jp screen_on
 redraw_forest:
 	call page_gfx18
-	ld de,bank_18_19_1a.tileset_9ee4
-	ld hl,bank_18_19_1a.screen_7af8
+	ld de,bank_18_19_1a.tileset_forest_desert
+	ld hl,bank_18_19_1a.screen_forest_lost
 	ld (tile_ptr),de
 	call cell_map_expand
 	call draw_map_page

@@ -491,7 +491,7 @@ screens_pager_12:
 	defb 010h,030h,011h,010h,090h,011h
 	defb 018h,08eh,019h,018h,091h,019h
 ; 89F9h. Tile set base. 241 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to F0h.
-tileset_89f9:
+tileset_zanzibar_4f_0:
 	defb 075h,076h,076h,076h,078h,080h,080h,080h,078h,080h,080h,080h,078h,080h,080h,080h; tile 00h
 	defb 076h,076h,076h,076h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 01h
 	defb 076h,076h,076h,077h,080h,080h,080h,079h,080h,080h,080h,079h,080h,080h,080h,079h; tile 02h
@@ -734,7 +734,7 @@ tileset_89f9:
 	defb 041h,0a1h,0bdh,0bch,041h,098h,0a1h,0a2h,041h,0f0h,098h,097h,041h,018h,0f0h,09fh; tile EFh
 	defb 0d7h,0c1h,0a7h,0c2h,0d0h,0a7h,0c1h,0b0h,0d7h,0c1h,0a7h,0c2h,0d0h,0a4h,0abh,0b0h; tile F0h
 ; 9909h. Tile set base. 58 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map).
-tileset_9909:
+tileset_zanzibar_4f_2:
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 00h
 	defb 042h,035h,035h,035h,021h,008h,008h,008h,05bh,033h,033h,033h,022h,024h,024h,024h; tile 01h
 	defb 035h,02eh,035h,035h,05ch,050h,051h,018h,05fh,052h,053h,019h,060h,054h,055h,01ah; tile 02h
@@ -794,7 +794,7 @@ tileset_9909:
 	defb 081h,081h,086h,081h,081h,081h,086h,081h,081h,081h,086h,081h,084h,084h,085h,084h; tile 38h
 	defb 081h,081h,083h,0abh,081h,081h,083h,0abh,081h,081h,083h,0abh,084h,084h,087h,0ach; tile 39h
 ; 9CA9h. Tile set base. 184 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to B7h.
-tileset_9ca9:
+tileset_zanzibar_1f_0:
 	defb 001h,001h,001h,0e5h,002h,002h,002h,0e7h,002h,002h,002h,0e6h,002h,002h,002h,0deh; tile 00h
 	defb 056h,057h,056h,056h,046h,046h,046h,046h,05ah,05bh,05bh,059h,048h,048h,048h,048h; tile 01h
 	defb 056h,056h,056h,056h,0e9h,0eah,0eah,0eah,0ech,0d2h,0d3h,0d4h,0ech,0e1h,0d8h,0d0h; tile 02h
@@ -980,7 +980,7 @@ tileset_9ca9:
 	defb 037h,037h,037h,037h,05dh,05dh,05dh,05dh,027h,024h,024h,024h,006h,002h,002h,002h; tile B6h
 	defb 038h,037h,037h,037h,05fh,05dh,05dh,05dh,05eh,024h,024h,024h,05eh,024h,002h,002h; tile B7h
 ; A829h. Tile set base. 136 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 87h.
-tileset_a829:
+tileset_zanzibar_1f_1:
 	defb 0f1h,0f2h,0f2h,0f2h,0f4h,080h,080h,080h,0f4h,080h,080h,080h,0f4h,080h,080h,080h; tile 00h
 	defb 0f2h,0f2h,0f2h,0f2h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 01h
 	defb 0f2h,0f2h,0f2h,0f3h,080h,080h,080h,0f5h,080h,080h,080h,0f5h,080h,080h,080h,0f5h; tile 02h
@@ -1118,7 +1118,7 @@ tileset_a829:
 	defb 027h,024h,024h,024h,006h,002h,002h,002h,006h,002h,002h,002h,006h,002h,002h,002h; tile 86h
 	defb 024h,024h,024h,055h,002h,002h,002h,055h,002h,002h,002h,055h,002h,002h,002h,055h; tile 87h
 ; B0A9h. Tile set base. 49 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map).
-tileset_b0a9:
+tileset_zanzibar_1f_2:
 	defb 0b3h,0dah,080h,080h,0b3h,0dah,080h,080h,0b3h,0b3h,080h,080h,0b3h,0dah,080h,080h; tile 00h
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,094h,095h,0a7h,0e2h; tile 01h
 	defb 080h,080h,080h,080h,092h,093h,093h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 02h
@@ -1169,7 +1169,7 @@ tileset_b0a9:
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 2Fh
 	defb 04ch,056h,056h,056h,04dh,046h,046h,046h,04eh,05bh,05ah,059h,04fh,048h,048h,048h; tile 30h
 ; B3B9h. Tile set base. 196 tiles of 16 bytes and 7 bytes after them up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 98h, so the tiles after that are not reached by those ids.
-tileset_b3b9:
+tileset_prison_b3_0:
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 00h
 	defb 0f4h,080h,080h,080h,0f4h,080h,080h,080h,0f4h,080h,080h,080h,0f4h,080h,080h,080h; tile 01h
 	defb 080h,080h,080h,0f5h,080h,080h,080h,0f5h,080h,080h,080h,0f5h,080h,080h,080h,0f5h; tile 02h

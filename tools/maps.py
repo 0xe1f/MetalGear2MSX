@@ -439,7 +439,7 @@ def load_grid(rom, pager):
 GFX_STREAMS = 0x64B6
 TILE_SETS = 0x56EF
 TILESET_89F9 = 0x89F9
-# Pager 4 with these gfx ids uses tileset_89f9 instead of tile_sets.
+# Pager 4 with these gfx ids uses tileset_zanzibar_4f_0 instead of tile_sets.
 P4_FIXED = (0x0F, 0x10, 0x12, 0x13, 0x14)
 SCENE_TAB = 0xB4B5
 ROOM_GRIDS = 0xBA18

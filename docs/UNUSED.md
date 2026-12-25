@@ -192,10 +192,10 @@ were run only as `debug_menu` alone in a Z80 interpreter, not in the game.
 
 ## Tile lists at bank 28h 8135h and bank 2Ah 8097h
 
-`tile_list_8135` (8 records) and `tile_list_8097` (6 records) have the form
+`unrefd_tile_list_28` (8 records) and `unrefd_tile_list_2a` (6 records) have the form
 `draw_list` reads and end in `FFh`. No table word names either address. Every
-pointer in them is the tile start of a record in `tile_list_8000` of the same
-bank, but the counts and bitplanes do not fit the tiles there: the first one
+pointer in them is the tile start of a record in the first tile list of the
+same bank, but the counts and bitplanes do not fit the tiles there: the first one
 asks for 3 tiles of 1 bitplane where 6 tiles of 2 bitplanes are. Drawn, they
 would show garbage. They look like lists of an earlier tile layout.
 

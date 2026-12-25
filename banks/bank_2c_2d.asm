@@ -1,59 +1,65 @@
 ; Banks 2Ch and 2Dh at 8000h and A000h. page_pair_2c maps them. gfx20_map selects them for pager_index 08h and 13h.
 ; From 92B8h on it holds the codec portraits: one tile list and grid per speaker, and the eye and mouth pieces that blink and talk.
 
-; 8000h. Color-set table, 5 words. A tile-list record's second byte indexes it. Each word points at the color nibbles draw_list copies to E800h.
-color_sets_8000:
-	defw colors_800a,colors_800e,colors_800f,colors_8010
-	defw colors_8012
+; 8000h. Color-set table, 5 words: the tiles of zones zanzibar_b1, zanzibar_b3,
+; prison_b1. A tile-list record's second byte indexes it. Each word points at the color
+; nibbles draw_list copies to E800h.
+color_sets_zanzibar_b3:
+	defw tile_colors_zanzibar_b3_00,tile_colors_zanzibar_b3_01,tile_colors_zanzibar_b3_02,tile_colors_zanzibar_b3_03
+	defw tile_colors_zanzibar_b3_04
 ; 800Ah. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_800a:
+tile_colors_zanzibar_b3_00:
 	defb 013h,06fh,045h,082h
 ; 800Eh. 1 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_800e:
+tile_colors_zanzibar_b3_01:
 	defb 058h
 ; 800Fh. 1 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_800f:
+tile_colors_zanzibar_b3_02:
 	defb 04fh
 ; 8010h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_8010:
+tile_colors_zanzibar_b3_03:
 	defb 048h,0afh
 ; 8012h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_8012:
+tile_colors_zanzibar_b3_04:
 	defb 048h,0adh
-; 8014h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_8014:
+; 8014h. Tile list: slot 0 of zanzibar_b3; record 1 of zanzibar_b1; record 9 of
+; prison_b1. 5-byte records (flags and tile count, color-set index, cell, tile pointer),
+; FFh ends it. draw_list draws them.
+tile_list_zanzibar_b3_slot_0:
 	defb 006h,000h,001h			; 6 tiles, 1 bitplane, cell 0/1
-	defw tiles_1bpp_8057
+	defw tiles_zanzibar_b3_001
 	defb 04eh,000h,007h			; 14 tiles, 2 bitplanes, cell 0/7
-	defw tiles_2bpp_8087
+	defw tiles_zanzibar_b3_007
 	defb 04eh,001h,015h			; 14 tiles, 2 bitplanes, cell 0/21
-	defw tiles_2bpp_8167
+	defw tiles_zanzibar_b3_015
 	defb 097h,000h,023h			; 23 tiles, 3 bitplanes, cell 1/3
-	defw tiles_3bpp_8247
+	defw tiles_zanzibar_b3_023
 	defb 002h,002h,040h			; 2 tiles, 1 bitplane, cell 2/0
-	defw tiles_1bpp_846f
+	defw tiles_zanzibar_b3_040
 	defb 003h,003h,042h			; 3 tiles, 1 bitplane, cell 2/2
-	defw tiles_1bpp_847f
+	defw tiles_zanzibar_b3_042
 	defb 001h,001h,045h			; 1 tiles, 1 bitplane, cell 2/5
-	defw tiles_1bpp_8497
+	defw tiles_zanzibar_b3_045
 	defb 07ah,001h,046h			; 58 tiles, 2 bitplanes, cell 2/6
-	defw tiles_2bpp_849f
+	defw tiles_zanzibar_b3_046
 	defb 0ffh
-; 803Dh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_803d:
+; 803Dh. Tile list: slot 1 of zanzibar_b3; record 2 of zanzibar_b1; record 10 of
+; prison_b1. 5-byte records (flags and tile count, color-set index, cell, tile pointer),
+; FFh ends it. draw_list draws them.
+tile_list_zanzibar_b3_slot_1:
 	defb 05ah,001h,081h			; 26 tiles, 2 bitplanes, cell 4/1
-	defw tiles_2bpp_883f
+	defw tiles_zanzibar_b3_081
 	defb 044h,000h,09bh			; 4 tiles, 2 bitplanes, cell 4/27
-	defw tiles_2bpp_89df
+	defw tiles_zanzibar_b3_09b
 	defb 0b6h,000h,09fh			; 54 tiles, 3 bitplanes, cell 4/31
-	defw tiles_3bpp_8a1f
+	defw tiles_zanzibar_b3_09f
 	defb 041h,003h,0d5h			; 1 tiles, 2 bitplanes, cell 6/21
-	defw tiles_2bpp_8f2f
+	defw tiles_zanzibar_b3_0d5
 	defb 041h,004h,0d6h			; 1 tiles, 2 bitplanes, cell 6/22
-	defw tiles_2bpp_8f3f
+	defw tiles_zanzibar_b3_0d6
 	defb 0ffh
 ; 8057h. 6 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_8057:
+tiles_zanzibar_b3_001:
 	defb 0ffh,000h,000h,002h,000h,000h,000h,020h			; tile 00h
 	defb 0ffh,080h,080h,080h,080h,080h,080h,080h			; tile 01h
 	defb 0ffh,000h,000h,000h,000h,000h,000h,000h			; tile 02h
@@ -61,7 +67,7 @@ tiles_1bpp_8057:
 	defb 0ffh,086h,083h,081h,0c0h,0e0h,0ffh,080h			; tile 04h
 	defb 0ffh,006h,003h,081h,0c0h,060h,0ffh,000h			; tile 05h
 ; 8087h. 14 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8087:
+tiles_zanzibar_b3_007:
 	defb 0feh,001h,000h,002h,000h,006h,000h,003h			; tile 00h
 	defb 000h,001h,000h,002h,000h,001h,000h,001h
 	defb 0ffh,000h,080h,000h,080h,000h,080h,018h			; tile 01h
@@ -91,7 +97,7 @@ tiles_2bpp_8087:
 	defb 09fh,0d0h,0a0h,080h,0b0h,0c0h,0b8h,0c0h			; tile 0Dh
 	defb 09ch,080h,0deh,0a0h,09fh,080h,09fh,0a0h
 ; 8167h. 14 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8167:
+tiles_zanzibar_b3_015:
 	defb 0ffh,0ffh,000h,000h,0ffh,000h,0feh,001h			; tile 00h
 	defb 0f9h,007h,0e7h,01fh,01dh,0f3h,021h,0ffh
 	defb 0ffh,0ffh,000h,000h,0ffh,000h,0ffh,000h			; tile 01h
@@ -121,7 +127,7 @@ tiles_2bpp_8167:
 	defb 0ffh,0ffh,080h,0c0h,0bfh,0c0h,0afh,0d0h			; tile 0Dh
 	defb 0a7h,0d8h,0a3h,0dch,0a1h,0deh,080h,0ffh
 ; 8247h. 23 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_8247:
+tiles_zanzibar_b3_023:
 	defb 0ffh,0ffh,000h,0ffh,000h,0ffh,000h,0ffh			; tile 00h
 	defb 0ffh,000h,0ffh,0f0h,000h,0f8h,0c0h,000h
 	defb 0e0h,080h,000h,0c0h,080h,000h,090h,000h
@@ -192,19 +198,19 @@ tiles_3bpp_8247:
 	defb 000h,0ffh,0e8h,000h,0ffh,000h,000h,0ffh
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
 ; 846Fh. 2 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_846f:
+tiles_zanzibar_b3_040:
 	defb 0ffh,0ffh,0ffh,0ffh,0ffh,000h,0ffh,000h			; tile 00h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h			; tile 01h
 ; 847Fh. 3 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_847f:
+tiles_zanzibar_b3_042:
 	defb 0ffh,000h,000h,000h,000h,000h,000h,000h			; tile 00h
 	defb 0feh,0feh,0feh,0feh,0feh,0feh,0feh,0feh			; tile 01h
 	defb 080h,080h,080h,080h,080h,080h,080h,080h			; tile 02h
 ; 8497h. 1 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_8497:
+tiles_zanzibar_b3_045:
 	defb 07fh,07fh,07fh,07fh,07fh,07fh,07fh,07fh			; tile 00h
 ; 849Fh. 58 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_849f:
+tiles_zanzibar_b3_046:
 	defb 0ffh,0ffh,0ffh,0d0h,0d1h,0feh,0d1h,0feh			; tile 00h
 	defb 0d1h,0feh,0d1h,0feh,0d1h,0feh,0d1h,0feh
 	defb 0d1h,0feh,0d1h,0feh,0d1h,0feh,0d1h,0feh			; tile 01h
@@ -322,7 +328,7 @@ tiles_2bpp_849f:
 	defb 000h,0ffh,0d5h,02ah,02ah,0ffh,02ah,0ffh			; tile 39h
 	defb 000h,0ffh,000h,0ffh,015h,0ffh,0ffh,0f5h
 ; 883Fh. 26 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_883f:
+tiles_zanzibar_b3_081:
 	defb 000h,0ffh,060h,09fh,08ch,0fbh,088h,0f7h			; tile 00h
 	defb 004h,0fbh,00ch,0fbh,06ch,0dbh,0ech,05bh
 	defb 095h,0ffh,0f5h,01fh,03fh,0dfh,01fh,0e0h			; tile 01h
@@ -376,7 +382,7 @@ tiles_2bpp_883f:
 	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh			; tile 19h
 	defb 0ffh,0ffh,0c0h,0ffh,0dfh,0ffh,0d0h,0ffh
 ; 89DFh. 4 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_89df:
+tiles_zanzibar_b3_09b:
 	defb 0ffh,0ffh,000h,000h,000h,0ffh,000h,0ffh			; tile 00h
 	defb 000h,000h,000h,000h,0ffh,000h,0ffh,0ffh
 	defb 000h,000h,000h,000h,000h,000h,008h,000h			; tile 01h
@@ -386,7 +392,7 @@ tiles_2bpp_89df:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h			; tile 03h
 	defb 008h,000h,020h,002h,031h,000h,0ffh,000h
 ; 8A1Fh. 54 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_8a1f:
+tiles_zanzibar_b3_09f:
 	defb 0ffh,0f0h,00fh,010h,01fh,00fh,010h,0f8h			; tile 00h
 	defb 00fh,010h,0f8h,00fh,013h,01bh,00ch,012h
 	defb 01ah,00dh,0f2h,01ah,00dh,0f2h,0fah,00dh
@@ -550,43 +556,45 @@ tiles_3bpp_8a1f:
 	defb 00fh,089h,006h,01fh,019h,0c6h,03fh,029h
 	defb 096h,07fh,049h,036h,0ffh,049h,036h,0ffh
 ; 8F2Fh. 1 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8f2f:
+tiles_zanzibar_b3_0d5:
 	defb 037h,03eh,023h,03eh,03fh,03eh,001h,000h			; tile 00h
 	defb 03fh,03eh,023h,03eh,037h,03eh,03fh,000h
 ; 8F3Fh. 1 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8f3f:
+tiles_zanzibar_b3_0d6:
 	defb 037h,03eh,023h,03eh,03fh,03eh,001h,000h			; tile 00h
 	defb 03fh,03eh,023h,03eh,037h,03eh,03fh,000h
-; 8F4Fh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_8f4f:
+; 8F4Fh. Tile list: slot 0 of prison_b1. 5-byte records (flags and tile count, color-set
+; index, cell, tile pointer), FFh ends it. draw_list draws them.
+tile_list_prison_b1_slot_0:
 	defb 043h,005h,050h			; 3 tiles, 2 bitplanes, cell 2/16
-	defw tiles_2bpp_8f88
+	defw tiles_prison_b1_050
 	defb 042h,00eh,053h			; 2 tiles, 2 bitplanes, cell 2/19
-	defw tiles_2bpp_8fb8
+	defw tiles_prison_b1_053
 	defb 042h,00ah,055h			; 2 tiles, 2 bitplanes, cell 2/21
-	defw tiles_2bpp_8fd8
+	defw tiles_prison_b1_055
 	defb 084h,00ah,057h			; 4 tiles, 3 bitplanes, cell 2/23
-	defw tiles_3bpp_8ff8
+	defw tiles_prison_b1_057
 	defb 049h,005h,060h			; 9 tiles, 2 bitplanes, cell 3/0
-	defw tiles_2bpp_9058
+	defw tiles_prison_b1_060
 	defb 086h,00ah,070h			; 6 tiles, 3 bitplanes, cell 3/16
-	defw tiles_3bpp_90e8
+	defw tiles_prison_b1_070
 	defb 0ffh
-; 8F6Eh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
-tile_list_8f6e:
+; 8F6Eh. Tile list: slot 6 of prison_b1. 5-byte records (flags and tile count, color-set
+; index, cell, tile pointer), FFh ends it. draw_list draws them.
+tile_list_prison_b1_slot_6:
 	defb 042h,008h,001h			; 2 tiles, 2 bitplanes, cell 0/1
-	defw tiles_2bpp_9178
+	defw tiles_prison_b1_301
 	defb 042h,009h,003h			; 2 tiles, 2 bitplanes, cell 0/3
-	defw tiles_2bpp_9198
+	defw tiles_prison_b1_303
 	defb 084h,008h,005h			; 4 tiles, 3 bitplanes, cell 0/5
-	defw tiles_3bpp_91b8
+	defw tiles_prison_b1_305
 	defb 044h,008h,009h			; 4 tiles, 2 bitplanes, cell 0/9
-	defw tiles_2bpp_9218
+	defw tiles_prison_b1_309
 	defb 084h,008h,00dh			; 4 tiles, 3 bitplanes, cell 0/13
-	defw tiles_3bpp_9258
+	defw tiles_prison_b1_30d
 	defb 0ffh
 ; 8F88h. 3 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8f88:
+tiles_prison_b1_050:
 	defb 030h,0dfh,030h,0dfh,030h,0dfh,0ffh,000h			; tile 00h
 	defb 006h,0fbh,006h,0fbh,006h,0fbh,0ffh,000h
 	defb 0ffh,0ffh,000h,0bfh,080h,0ffh,0ffh,000h			; tile 01h
@@ -594,19 +602,19 @@ tiles_2bpp_8f88:
 	defb 0feh,0ffh,001h,0fch,001h,0feh,0ffh,000h			; tile 02h
 	defb 0feh,0ffh,001h,0fch,001h,0feh,0feh,000h
 ; 8FB8h. 2 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8fb8:
+tiles_prison_b1_053:
 	defb 040h,07fh,03fh,040h,03fh,040h,000h,000h			; tile 00h
 	defb 042h,07bh,039h,042h,039h,042h,000h,000h
 	defb 010h,0dfh,0cfh,010h,0cfh,010h,000h,000h			; tile 01h
 	defb 002h,0fbh,0f9h,002h,0f9h,002h,000h,000h
 ; 8FD8h. 2 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_8fd8:
+tiles_prison_b1_055:
 	defb 0ffh,0ffh,080h,03fh,080h,0ffh,000h,000h			; tile 00h
 	defb 0ffh,0ffh,080h,03fh,080h,0ffh,000h,000h
 	defb 0feh,0ffh,002h,0fch,000h,0feh,000h,000h			; tile 01h
 	defb 0feh,0ffh,002h,0fch,000h,0feh,000h,000h
 ; 8FF8h. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_8ff8:
+tiles_prison_b1_057:
 	defb 0efh,030h,020h,06fh,0b0h,020h,02fh,0f0h			; tile 00h
 	defb 020h,01fh,01fh,01fh,0fdh,0f6h,004h,005h
 	defb 0feh,004h,001h,0fah,000h,001h,001h,001h
@@ -620,7 +628,7 @@ tiles_3bpp_8ff8:
 	defb 000h,000h,000h,000h,007h,0ffh,000h,0bch
 	defb 003h,000h,07eh,081h,000h,000h,000h,000h
 ; 9058h. 9 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_9058:
+tiles_prison_b1_060:
 	defb 080h,000h,0ffh,07fh,0c0h,07fh,0d2h,07fh			; tile 00h
 	defb 0c0h,06dh,0c0h,07fh,0d0h,07fh,0c0h,06fh
 	defb 000h,000h,0ffh,0ffh,000h,0ffh,024h,0ffh			; tile 01h
@@ -640,7 +648,7 @@ tiles_2bpp_9058:
 	defb 0c0h,07fh,090h,07fh,080h,04fh,080h,04fh			; tile 08h
 	defb 092h,057h,090h,041h,080h,041h,080h,040h
 ; 90E8h. 6 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_90e8:
+tiles_prison_b1_070:
 	defb 07fh,0ffh,040h,020h,0bfh,020h,050h,09fh			; tile 00h
 	defb 010h,028h,088h,008h,037h,0a7h,024h,03ah
 	defb 0a3h,022h,035h,0a1h,021h,036h,0a4h,024h
@@ -660,19 +668,19 @@ tiles_3bpp_90e8:
 	defb 091h,04ch,088h,001h,0d8h,09ch,081h,0b8h
 	defb 0ach,081h,068h,04ch,001h,048h,06ch,001h
 ; 9178h. 2 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_9178:
+tiles_prison_b1_301:
 	defb 09bh,0e4h,044h,07bh,022h,03dh,012h,01dh			; tile 00h
 	defb 012h,01dh,012h,01dh,012h,01dh,027h,038h
 	defb 099h,067h,0d2h,02eh,086h,07eh,0cch,03ch			; tile 01h
 	defb 0d8h,038h,058h,0b8h,0e8h,018h,0e4h,01ch
 ; 9198h. 2 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_9198:
+tiles_prison_b1_303:
 	defb 017h,01bh,017h,01bh,00fh,00fh,00bh,00dh			; tile 00h
 	defb 00bh,00fh,00fh,009h,007h,007h,000h,000h
 	defb 03eh,036h,04ch,07ch,0dch,0ech,0fch,0ech			; tile 01h
 	defb 0bch,0bch,09ch,09ch,000h,000h,000h,000h
 ; 91B8h. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_91b8:
+tiles_prison_b1_305:
 	defb 000h,000h,000h,000h,000h,000h,00fh,00fh			; tile 00h
 	defb 000h,017h,01bh,00ch,023h,037h,00ch,045h
 	defb 07ch,003h,09ch,0ech,003h,0aeh,0dfh,001h
@@ -686,7 +694,7 @@ tiles_3bpp_91b8:
 	defb 000h,092h,0eeh,000h,0e6h,0feh,000h,07ah
 	defb 07ah,004h,022h,02ah,01ch,026h,036h,018h
 ; 9218h. 4 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_9218:
+tiles_prison_b1_309:
 	defb 000h,000h,000h,000h,000h,000h,001h,001h			; tile 00h
 	defb 003h,002h,006h,005h,006h,005h,00ch,00bh
 	defb 000h,000h,000h,000h,000h,000h,0e0h,0e0h			; tile 01h
@@ -696,7 +704,7 @@ tiles_2bpp_9218:
 	defb 0deh,03eh,07eh,09eh,05ch,0bch,090h,070h			; tile 03h
 	defb 0b0h,070h,060h,0e0h,0c0h,0c0h,080h,080h
 ; 9258h. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_9258:
+tiles_prison_b1_30d:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h			; tile 00h
 	defb 000h,000h,000h,000h,050h,03ch,060h,0f9h
 	defb 0feh,000h,0d7h,0efh,000h,070h,0ffh,000h
@@ -710,208 +718,208 @@ tiles_3bpp_9258:
 	defb 000h,09eh,07fh,000h,035h,0f6h,008h,0f8h
 	defb 0e3h,01ch,0ffh,0ffh,000h,07fh,07fh,000h
 ; 92B8h. Color-set table of the portrait tile lists, 15 words. face_load passes it to draw_60.
-color_sets_92b8:
-	defw colors_92d6, colors_92da, colors_92de, colors_92e2
-	defw colors_92e6, colors_92e8, colors_92ea, colors_92ec
-	defw colors_92f0, colors_92f4, colors_92f6, colors_92f8
-	defw colors_92fc, colors_92fe, colors_9300
+color_sets_faces:
+	defw tile_colors_faces_00, tile_colors_faces_01, tile_colors_faces_02, tile_colors_faces_03
+	defw tile_colors_faces_04, tile_colors_faces_05, tile_colors_faces_06, tile_colors_faces_07
+	defw tile_colors_faces_08, tile_colors_faces_09, tile_colors_faces_0a, tile_colors_faces_0b
+	defw tile_colors_faces_0c, tile_colors_faces_0d, tile_colors_faces_0e
 ; 92D6h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92d6:
+tile_colors_faces_00:
 	defb 002h,034h,078h,0bch
 ; 92DAh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92da:
+tile_colors_faces_01:
 	defb 002h,037h,08ch,0deh
 ; 92DEh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92de:
+tile_colors_faces_02:
 	defb 002h,034h,0bch,0deh
 ; 92E2h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92e2:
+tile_colors_faces_03:
 	defb 002h,034h,07bh,0ceh
 ; 92E6h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92e6:
+tile_colors_faces_04:
 	defb 002h,03ch
 ; 92E8h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92e8:
+tile_colors_faces_05:
 	defb 024h,0bch
 ; 92EAh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92ea:
+tile_colors_faces_06:
 	defb 047h,028h
 ; 92ECh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92ec:
+tile_colors_faces_07:
 	defb 003h,047h,0bch,0deh
 ; 92F0h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92f0:
+tile_colors_faces_08:
 	defb 003h,0bch,024h,078h
 ; 92F4h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92f4:
+tile_colors_faces_09:
 	defb 023h,0bch
 ; 92F6h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92f6:
+tile_colors_faces_0a:
 	defb 047h,08bh
 ; 92F8h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92f8:
+tile_colors_faces_0b:
 	defb 002h,034h,0abh,0cdh
 ; 92FCh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92fc:
+tile_colors_faces_0c:
 	defb 004h,08dh
 ; 92FEh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_92fe:
+tile_colors_faces_0d:
 	defb 004h,078h
 ; 9300h. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_9300:
+tile_colors_faces_0e:
 	defb 007h,08dh
 ; 9302h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Miller.
-tile_list_9302:
+tile_list_face_miller:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 0a2h,000h,0c1h			; 34 tiles, 3 bitplanes, cell 6/1
-	defw tiles_3bpp_ac7a
+	defw tiles_face_miller_c1
 	defb 0ffh
 ; 930Dh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of SNAKE.
-tile_list_930d:
+tile_list_face_snake:
 	defb 001h,000h,080h			; 1 tile, 1 bitplane, cell 4/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 087h,001h,081h			; 7 tiles, 3 bitplanes, cell 4/1
-	defw tiles_3bpp_9762
+	defw tiles_face_snake_81
 	defb 084h,002h,088h			; 4 tiles, 3 bitplanes, cell 4/8
-	defw tiles_3bpp_980a
+	defw tiles_face_snake_88
 	defb 09ah,000h,08ch			; 26 tiles, 3 bitplanes, cell 4/12
-	defw tiles_3bpp_986a
+	defw tiles_face_snake_8c
 	defb 0ffh
 ; 9322h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Campbell.
-tile_list_9322:
+tile_list_face_campbell:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 085h,003h,0c1h			; 5 tiles, 3 bitplanes, cell 6/1
-	defw tiles_3bpp_9ada
+	defw tiles_face_campbell_c1
 	defb 09ch,000h,0c6h			; 28 tiles, 3 bitplanes, cell 6/6
-	defw tiles_3bpp_9b52
+	defw tiles_face_campbell_c6
 	defb 0ffh
 ; 9332h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Marv.
-tile_list_9332:
+tile_list_face_marv:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 001h,006h,0c1h			; 1 tile, 1 bitplane, cell 6/1
-	defw tiles_1bpp_9df2
+	defw tiles_face_marv_c1
 	defb 001h,007h,0c2h			; 1 tile, 1 bitplane, cell 6/2
-	defw tiles_1bpp_9dfa
+	defw tiles_face_marv_c2
 	defb 041h,006h,0c3h			; 1 tile, 2 bitplanes, cell 6/3
-	defw tiles_2bpp_9e02
+	defw tiles_face_marv_c3
 	defb 09dh,000h,0c4h			; 29 tiles, 3 bitplanes, cell 6/4
-	defw tiles_3bpp_9e12
+	defw tiles_face_marv_c4
 	defb 0ffh
 ; 934Ch. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Holly.
-tile_list_934c:
+tile_list_face_holly:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 042h,00ah,0c1h			; 2 tiles, 2 bitplanes, cell 6/1
-	defw tiles_2bpp_a0ca
+	defw tiles_face_holly_c1
 	defb 084h,003h,0c3h			; 4 tiles, 3 bitplanes, cell 6/3
-	defw tiles_3bpp_a0ea
+	defw tiles_face_holly_c3
 	defb 082h,007h,0c7h			; 2 tiles, 3 bitplanes, cell 6/7
-	defw tiles_3bpp_a14a
+	defw tiles_face_holly_c7
 	defb 098h,000h,0c9h			; 24 tiles, 3 bitplanes, cell 6/9
-	defw tiles_3bpp_a17a
+	defw tiles_face_holly_c9
 	defb 0ffh
 ; 9366h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Kessler.
-tile_list_9366:
+tile_list_face_kessler:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 042h,008h,0c1h			; 2 tiles, 2 bitplanes, cell 6/1
-	defw tiles_2bpp_a3ba
+	defw tiles_face_kessler_c1
 	defb 09fh,008h,0c3h			; 31 tiles, 3 bitplanes, cell 6/3
-	defw tiles_3bpp_a3da
+	defw tiles_face_kessler_c3
 	defb 0ffh
 ; 9376h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Norden.
-tile_list_9376:
+tile_list_face_norden:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 041h,004h,0c1h			; 1 tile, 2 bitplanes, cell 6/1
-	defw tiles_2bpp_a6c2
+	defw tiles_face_norden_c1
 	defb 041h,005h,0c2h			; 1 tile, 2 bitplanes, cell 6/2
-	defw tiles_2bpp_a6d2
+	defw tiles_face_norden_c2
 	defb 044h,009h,0c3h			; 4 tiles, 2 bitplanes, cell 6/3
-	defw tiles_2bpp_a6e2
+	defw tiles_face_norden_c3
 	defb 098h,000h,0c7h			; 24 tiles, 3 bitplanes, cell 6/7
-	defw tiles_3bpp_a722
+	defw tiles_face_norden_c7
 	defb 0ffh
 ; 9390h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Dr. Pettrovich.
-tile_list_9390:
+tile_list_face_pettrovich:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 0a1h,000h,0c1h			; 33 tiles, 3 bitplanes, cell 6/1
-	defw tiles_3bpp_a962
+	defw tiles_face_pettrovich_c1
 	defb 0ffh
 ; 939Bh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Natasha.
-tile_list_939b:
+tile_list_face_natasha:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 0afh,000h,0c1h			; 47 tiles, 3 bitplanes, cell 6/1
-	defw tiles_3bpp_afaa
+	defw tiles_face_natasha_c1
 	defb 0ffh
 ; 93A6h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Natasha for face 0Bh: she holds the radio in scene 3, and the cast at the end shows this one.
-tile_list_93a6:
+tile_list_face_natasha_0b:
 	defb 001h,000h,080h			; 1 tile, 1 bitplane, cell 4/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 0a6h,000h,081h			; 38 tiles, 3 bitplanes, cell 4/1
-	defw tiles_3bpp_afaa
+	defw tiles_face_natasha_c1
 	defb 0ffh
 ; 93B1h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Grey Fox.
-tile_list_93b1:
+tile_list_face_grey_fox:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 043h,004h,0c1h			; 3 tiles, 2 bitplanes, cell 6/1
-	defw tiles_2bpp_b6b2
+	defw tiles_face_grey_fox_c1
 	defb 083h,00bh,0c4h			; 3 tiles, 3 bitplanes, cell 6/4
-	defw tiles_3bpp_b6e2
+	defw tiles_face_grey_fox_c4
 	defb 082h,002h,0c7h			; 2 tiles, 3 bitplanes, cell 6/7
-	defw tiles_3bpp_b72a
+	defw tiles_face_grey_fox_c7
 	defb 099h,000h,0c9h			; 25 tiles, 3 bitplanes, cell 6/9
-	defw tiles_3bpp_b75a
+	defw tiles_face_grey_fox_c9
 	defb 0ffh
 ; 93CBh. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. The portrait tiles of Big Boss.
-tile_list_93cb:
+tile_list_face_big_boss:
 	defb 001h,000h,0c0h			; 1 tile, 1 bitplane, cell 6/0
-	defw tiles_1bpp_97aa
+	defw tiles_face_miller_c0
 	defb 041h,00ch,0c1h			; 1 tile, 2 bitplanes, cell 6/1
-	defw tiles_2bpp_b412
+	defw tiles_face_big_boss_c1
 	defb 041h,00dh,0c2h			; 1 tile, 2 bitplanes, cell 6/2
-	defw tiles_2bpp_b422
+	defw tiles_face_big_boss_c2
 	defb 041h,00eh,0c3h			; 1 tile, 2 bitplanes, cell 6/3
-	defw tiles_2bpp_b432
+	defw tiles_face_big_boss_c3
 	defb 09ah,000h,0c4h			; 26 tiles, 3 bitplanes, cell 6/4
-	defw tiles_3bpp_b442
+	defw tiles_face_big_boss_c4
 	defb 0ffh
 ; 93E5h. One tile list per portrait, in the order of portrait_ids. face_load draws the one A selects to VRAM page 3.
 face_tile_lists:
-	defw tile_list_930d			; SNAKE
-	defw tile_list_9322			; Campbell
-	defw tile_list_9302			; Miller
-	defw tile_list_9376			; Norden
-	defw tile_list_934c			; Holly
-	defw tile_list_9366			; Kessler
-	defw tile_list_9390			; Dr. Pettrovich
-	defw tile_list_9332			; Marv
-	defw tile_list_93b1			; Grey Fox
-	defw tile_list_939b			; Natasha
-	defw tile_list_93cb			; Big Boss
-	defw tile_list_93a6			; Natasha, face 0Bh
+	defw tile_list_face_snake			; SNAKE
+	defw tile_list_face_campbell			; Campbell
+	defw tile_list_face_miller			; Miller
+	defw tile_list_face_norden			; Norden
+	defw tile_list_face_holly			; Holly
+	defw tile_list_face_kessler			; Kessler
+	defw tile_list_face_pettrovich			; Dr. Pettrovich
+	defw tile_list_face_marv			; Marv
+	defw tile_list_face_grey_fox			; Grey Fox
+	defw tile_list_face_natasha			; Natasha
+	defw tile_list_face_big_boss			; Big Boss
+	defw tile_list_face_natasha_0b			; Natasha, face 0Bh
 ; 93FDh. One 6 by 4 cell grid per portrait, in the same order. face_put draws it.
 face_grids:
-	defw face_grid_9415			; SNAKE
-	defw face_grid_9445			; Campbell
-	defw face_grid_94bd			; Miller
-	defw face_grid_945d			; Norden
-	defw face_grid_948d			; Holly
-	defw face_grid_94a5			; Kessler
-	defw face_grid_942d			; Dr. Pettrovich
-	defw face_grid_9475			; Marv
-	defw face_grid_9505			; Grey Fox
-	defw face_grid_94d5			; Natasha
-	defw face_grid_951d			; Big Boss
-	defw face_grid_94ed			; Natasha, face 0Bh
+	defw face_grid_snake			; SNAKE
+	defw face_grid_campbell			; Campbell
+	defw face_grid_miller			; Miller
+	defw face_grid_norden			; Norden
+	defw face_grid_holly			; Holly
+	defw face_grid_kessler			; Kessler
+	defw face_grid_pettrovich			; Dr. Pettrovich
+	defw face_grid_marv			; Marv
+	defw face_grid_grey_fox			; Grey Fox
+	defw face_grid_natasha			; Natasha
+	defw face_grid_big_boss			; Big Boss
+	defw face_grid_natasha_0b			; Natasha, face 0Bh
 ; 9415h. SNAKE, 6 rows of 4 tiles.
-face_grid_9415:
+face_grid_snake:
 	defb 081h,082h,083h,084h
 	defb 088h,089h,08ah,08bh
 	defb 08ch,08dh,08eh,08fh
@@ -919,7 +927,7 @@ face_grid_9415:
 	defb 094h,095h,096h,087h
 	defb 085h,097h,098h,086h
 ; 942Dh. Dr. Pettrovich, 6 rows of 4 tiles.
-face_grid_942d:
+face_grid_pettrovich:
 	defb 0c3h,0c4h,0c5h,0c6h
 	defb 0c7h,0c8h,0c9h,0cah
 	defb 0cbh,0cch,0cdh,0ceh
@@ -927,7 +935,7 @@ face_grid_942d:
 	defb 0d3h,0d4h,0d5h,0d6h
 	defb 0c1h,0d7h,0d8h,0c2h
 ; 9445h. Campbell, 6 rows of 4 tiles.
-face_grid_9445:
+face_grid_campbell:
 	defb 0c1h,0c2h,0c3h,0c4h
 	defb 0c5h,0c6h,0c7h,0c8h
 	defb 0c9h,0cah,0cbh,0cch
@@ -935,7 +943,7 @@ face_grid_9445:
 	defb 0d1h,0d2h,0d3h,0d4h
 	defb 0c0h,0d5h,0d6h,0d7h
 ; 945Dh. Norden, 6 rows of 4 tiles.
-face_grid_945d:
+face_grid_norden:
 	defb 0c1h,0c2h,0c3h,0c7h
 	defb 0c8h,0c9h,0cah,0cbh
 	defb 0cch,0cdh,0ceh,0c4h
@@ -943,7 +951,7 @@ face_grid_945d:
 	defb 0d2h,0d3h,0d4h,0c6h
 	defb 000h,0d5h,0d6h,0d7h
 ; 9475h. Marv, 6 rows of 4 tiles.
-face_grid_9475:
+face_grid_marv:
 	defb 0c4h,0c5h,0c1h,0c6h
 	defb 0c7h,0c8h,0c3h,0c9h
 	defb 0cah,0cbh,0cch,0cdh
@@ -951,7 +959,7 @@ face_grid_9475:
 	defb 0c2h,0d2h,0d3h,0d4h
 	defb 0d5h,0d6h,0d7h,0d8h
 ; 948Dh. Holly, 6 rows of 4 tiles.
-face_grid_948d:
+face_grid_holly:
 	defb 0c3h,0c7h,0c4h,0c9h
 	defb 0c5h,0c8h,0c6h,0cah
 	defb 0cbh,0cch,0cdh,0ceh
@@ -959,7 +967,7 @@ face_grid_948d:
 	defb 0d1h,0d2h,0d3h,0d4h
 	defb 0d5h,0d6h,0d7h,0d8h
 ; 94A5h. Kessler, 6 rows of 4 tiles.
-face_grid_94a5:
+face_grid_kessler:
 	defb 0c1h,0c3h,0c4h,0c5h
 	defb 0c6h,0c7h,0c8h,0c9h
 	defb 0cah,0cbh,0cch,0cdh
@@ -967,7 +975,7 @@ face_grid_94a5:
 	defb 0d2h,0d3h,0d4h,0d5h
 	defb 0c2h,0d6h,0d7h,0d8h
 ; 94BDh. Miller, 6 rows of 4 tiles.
-face_grid_94bd:
+face_grid_miller:
 	defb 0c1h,0c2h,0c3h,0c4h
 	defb 0c5h,0c6h,0c7h,0c8h
 	defb 0c9h,0cah,0cbh,0cch
@@ -975,7 +983,7 @@ face_grid_94bd:
 	defb 0d1h,0d2h,0d3h,0d4h
 	defb 0d5h,0d6h,0d7h,0d8h
 ; 94D5h. Natasha, 6 rows of 4 tiles.
-face_grid_94d5:
+face_grid_natasha:
 	defb 0c1h,0c2h,0c3h,0c4h
 	defb 0c5h,0c6h,0c7h,0c8h
 	defb 0c9h,0cah,0cbh,0cch
@@ -983,7 +991,7 @@ face_grid_94d5:
 	defb 0d1h,0d2h,0d3h,0d4h
 	defb 0d5h,0d6h,0d7h,0d8h
 ; 94EDh. Natasha, face 0Bh, 6 rows of 4 tiles.
-face_grid_94ed:
+face_grid_natasha_0b:
 	defb 081h,082h,083h,084h
 	defb 085h,086h,087h,088h
 	defb 089h,08ah,08bh,08ch
@@ -991,7 +999,7 @@ face_grid_94ed:
 	defb 091h,092h,093h,094h
 	defb 095h,096h,097h,098h
 ; 9505h. Grey Fox, 6 rows of 4 tiles.
-face_grid_9505:
+face_grid_grey_fox:
 	defb 0c4h,0c5h,0c6h,0c9h
 	defb 0cah,0cbh,0cch,0cdh
 	defb 0ceh,0cfh,0d0h,0d1h
@@ -999,7 +1007,7 @@ face_grid_9505:
 	defb 0d6h,0d7h,0c1h,0c2h
 	defb 0c7h,0d8h,0c3h,0c8h
 ; 951Dh. Big Boss, 6 rows of 4 tiles.
-face_grid_951d:
+face_grid_big_boss:
 	defb 0c4h,0c5h,0c6h,0c7h
 	defb 0c8h,0c9h,0cah,0cbh
 	defb 0cch,0cdh,0ceh,0cfh
@@ -1008,363 +1016,363 @@ face_grid_951d:
 	defb 0c1h,0d8h,0c2h,0c3h
 ; 9535h. Mouths, one record per portrait. portrait_mouth picks the frame: 0 closed, 1 open, and 2 and 3 are Snake with a cigarette.
 mouth_recs:
-	defw mouth_at_954d			; SNAKE
-	defw mouth_at_9553			; Campbell
-	defw mouth_at_9559			; Miller
-	defw mouth_at_955f			; Norden
-	defw mouth_at_9565			; Holly
-	defw mouth_at_956b			; Kessler
-	defw mouth_at_9571			; Dr. Pettrovich
-	defw mouth_at_9577			; Marv
-	defw mouth_at_957d			; Grey Fox
-	defw mouth_at_9583			; Natasha
-	defw mouth_at_9589			; Big Boss
-	defw mouth_at_958f			; Natasha, face 0Bh
+	defw mouth_at_snake			; SNAKE
+	defw mouth_at_campbell			; Campbell
+	defw mouth_at_miller			; Miller
+	defw mouth_at_norden			; Norden
+	defw mouth_at_holly			; Holly
+	defw mouth_at_kessler			; Kessler
+	defw mouth_at_pettrovich			; Dr. Pettrovich
+	defw mouth_at_marv			; Marv
+	defw mouth_at_grey_fox			; Grey Fox
+	defw mouth_at_natasha			; Natasha
+	defw mouth_at_big_boss			; Big Boss
+	defw mouth_at_natasha_0b			; Natasha, face 0Bh
 ; 954Dh. SNAKE. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_954d:
+mouth_at_snake:
 	defb 020h,008h,002h,002h
-	defw mouth_frames_9595
+	defw mouth_frames_snake
 ; 9553h. Campbell. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9553:
+mouth_at_campbell:
 	defb 020h,008h,001h,002h
-	defw mouth_frames_959d
+	defw mouth_frames_campbell
 ; 9559h. Miller. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9559:
+mouth_at_miller:
 	defb 020h,008h,002h,002h
-	defw mouth_frames_95a1
+	defw mouth_frames_miller
 ; 955Fh. Norden. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_955f:
+mouth_at_norden:
 	defb 020h,008h,001h,002h
-	defw mouth_frames_95a5
+	defw mouth_frames_norden
 ; 9565h. Holly. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9565:
+mouth_at_holly:
 	defb 020h,010h,002h,001h
-	defw mouth_frames_95a9
+	defw mouth_frames_holly
 ; 956Bh. Kessler. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_956b:
+mouth_at_kessler:
 	defb 020h,008h,002h,002h
-	defw mouth_frames_95ad
+	defw mouth_frames_kessler
 ; 9571h. Dr. Pettrovich. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9571:
+mouth_at_pettrovich:
 	defb 020h,008h,001h,002h
-	defw mouth_frames_95b1
+	defw mouth_frames_pettrovich
 ; 9577h. Marv. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9577:
+mouth_at_marv:
 	defb 020h,008h,002h,002h
-	defw mouth_frames_95b5
+	defw mouth_frames_marv
 ; 957Dh. Grey Fox. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_957d:
+mouth_at_grey_fox:
 	defb 020h,000h,001h,002h
-	defw mouth_frames_95c1
+	defw mouth_frames_grey_fox
 ; 9583h. Natasha. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9583:
+mouth_at_natasha:
 	defb 020h,008h,001h,002h
-	defw mouth_frames_95b9
+	defw mouth_frames_natasha
 ; 9589h. Big Boss. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_9589:
+mouth_at_big_boss:
 	defb 020h,008h,001h,002h
-	defw mouth_frames_95c5
+	defw mouth_frames_big_boss
 ; 958Fh. Natasha, face 0Bh. Offsets Y and X, rows, columns, and the frame list.
-mouth_at_958f:
+mouth_at_natasha_0b:
 	defb 020h,008h,001h,002h
-	defw mouth_frames_95bd
+	defw mouth_frames_natasha_0b
 ; 9595h. SNAKE. 4 frames.
-mouth_frames_9595:
-	defw mouth_95c9, mouth_95cd, mouth_95d1, mouth_95d5
+mouth_frames_snake:
+	defw mouth_snake_0, mouth_snake_1, mouth_snake_2, mouth_snake_3
 ; 959Dh. Campbell. 2 frames.
-mouth_frames_959d:
-	defw mouth_95d9, mouth_95db
+mouth_frames_campbell:
+	defw mouth_campbell_0, mouth_campbell_1
 ; 95A1h. Miller. 2 frames.
-mouth_frames_95a1:
-	defw mouth_95dd, mouth_95e1
+mouth_frames_miller:
+	defw mouth_miller_0, mouth_miller_1
 ; 95A5h. Norden. 2 frames.
-mouth_frames_95a5:
-	defw mouth_95e5, mouth_95e7
+mouth_frames_norden:
+	defw mouth_norden_0, mouth_norden_1
 ; 95A9h. Holly. 2 frames.
-mouth_frames_95a9:
-	defw mouth_95e9, mouth_95eb
+mouth_frames_holly:
+	defw mouth_holly_0, mouth_holly_1
 ; 95ADh. Kessler. 2 frames.
-mouth_frames_95ad:
-	defw mouth_95ed, mouth_95f1
+mouth_frames_kessler:
+	defw mouth_kessler_0, mouth_kessler_1
 ; 95B1h. Dr. Pettrovich. 2 frames.
-mouth_frames_95b1:
-	defw mouth_95f5, mouth_95f7
+mouth_frames_pettrovich:
+	defw mouth_pettrovich_0, mouth_pettrovich_1
 ; 95B5h. Marv. 2 frames.
-mouth_frames_95b5:
-	defw mouth_95f9, mouth_95fd
+mouth_frames_marv:
+	defw mouth_marv_0, mouth_marv_1
 ; 95B9h. Natasha. 2 frames.
-mouth_frames_95b9:
-	defw mouth_9601, mouth_9603
+mouth_frames_natasha:
+	defw mouth_natasha_0, mouth_natasha_1
 ; 95BDh. Natasha, face 0Bh. 2 frames.
-mouth_frames_95bd:
-	defw mouth_9605, mouth_9607
+mouth_frames_natasha_0b:
+	defw mouth_natasha_0b_0, mouth_natasha_0b_1
 ; 95C1h. Grey Fox. 2 frames.
-mouth_frames_95c1:
-	defw mouth_9609, mouth_960b
+mouth_frames_grey_fox:
+	defw mouth_grey_fox_0, mouth_grey_fox_1
 ; 95C5h. Big Boss. 2 frames.
-mouth_frames_95c5:
-	defw mouth_960d, mouth_960f
-mouth_95c9:
+mouth_frames_big_boss:
+	defw mouth_big_boss_0, mouth_big_boss_1
+mouth_snake_0:
 	defb 095h,096h
 	defb 097h,098h
-mouth_95cd:
+mouth_snake_1:
 	defb 09eh,09fh
 	defb 097h,098h
-mouth_95d1:
+mouth_snake_2:
 	defb 0a0h,0a1h
 	defb 097h,0a2h
-mouth_95d5:
+mouth_snake_3:
 	defb 0a3h,0a4h
 	defb 097h,0a5h
-mouth_95d9:
+mouth_campbell_0:
 	defb 0d2h,0d3h
-mouth_95db:
+mouth_campbell_1:
 	defb 0e0h,0e1h
-mouth_95dd:
+mouth_miller_0:
 	defb 0d2h,0d3h
 	defb 0d6h,0d7h
-mouth_95e1:
+mouth_miller_1:
 	defb 0dfh,0e0h
 	defb 0e1h,0e2h
-mouth_95e5:
+mouth_norden_0:
 	defb 0d3h,0d4h
-mouth_95e7:
+mouth_norden_1:
 	defb 0ddh,0deh
-mouth_95e9:
+mouth_holly_0:
 	defb 0d3h
 	defb 0d7h
-mouth_95eb:
+mouth_holly_1:
 	defb 0dfh
 	defb 0e0h
-mouth_95ed:
+mouth_kessler_0:
 	defb 0d3h,0d4h
 	defb 0d6h,0d7h
-mouth_95f1:
+mouth_kessler_1:
 	defb 0deh,0dfh
 	defb 0e0h,0e1h
-mouth_95f5:
+mouth_pettrovich_0:
 	defb 0d4h,0d5h
-mouth_95f7:
+mouth_pettrovich_1:
 	defb 0e0h,0e1h
-mouth_95f9:
+mouth_marv_0:
 	defb 0d2h,0d3h
 	defb 0d6h,0d7h
-mouth_95fd:
+mouth_marv_1:
 	defb 0deh,0dfh
 	defb 0e0h,0d7h
-mouth_9601:
+mouth_natasha_0:
 	defb 0d2h,0d3h
-mouth_9603:
+mouth_natasha_1:
 	defb 0e5h,0e6h
-mouth_9605:
+mouth_natasha_0b_0:
 	defb 092h,093h
-mouth_9607:
+mouth_natasha_0b_1:
 	defb 0a5h,0a6h
-mouth_9609:
+mouth_grey_fox_0:
 	defb 0d6h,0d7h
-mouth_960b:
+mouth_grey_fox_1:
 	defb 0e0h,0e1h
-mouth_960d:
+mouth_big_boss_0:
 	defb 0d5h,0d6h
-mouth_960f:
+mouth_big_boss_1:
 	defb 0dch,0ddh
 ; 9611h. Eyes, one record per portrait. portrait_eyes picks the frame with eye_frame_far.
 eye_recs:
-	defw eyes_at_9629			; SNAKE
-	defw eyes_at_962f			; Campbell
-	defw eyes_at_9635			; Miller
-	defw eyes_at_963b			; Norden
-	defw eyes_at_9641			; Holly
-	defw eyes_at_9647			; Kessler
-	defw eyes_at_964d			; Dr. Pettrovich
-	defw eyes_at_9653			; Marv
-	defw eyes_at_9659			; Grey Fox
-	defw eyes_at_965f			; Natasha
-	defw eyes_at_9665			; Big Boss
-	defw eyes_at_966b			; Natasha, face 0Bh
+	defw eyes_at_snake			; SNAKE
+	defw eyes_at_campbell			; Campbell
+	defw eyes_at_miller			; Miller
+	defw eyes_at_norden			; Norden
+	defw eyes_at_holly			; Holly
+	defw eyes_at_kessler			; Kessler
+	defw eyes_at_pettrovich			; Dr. Pettrovich
+	defw eyes_at_marv			; Marv
+	defw eyes_at_grey_fox			; Grey Fox
+	defw eyes_at_natasha			; Natasha
+	defw eyes_at_big_boss			; Big Boss
+	defw eyes_at_natasha_0b			; Natasha, face 0Bh
 ; 9629h. SNAKE. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9629:
+eyes_at_snake:
 	defb 010h,000h,001h,003h
-	defw eyes_frames_9671
+	defw eyes_frames_snake
 ; 962Fh. Campbell. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_962f:
+eyes_at_campbell:
 	defb 008h,000h,002h,003h
-	defw eyes_frames_9677
+	defw eyes_frames_campbell
 ; 9635h. Miller. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9635:
+eyes_at_miller:
 	defb 010h,000h,001h,003h
-	defw eyes_frames_967d
+	defw eyes_frames_miller
 ; 963Bh. Norden. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_963b:
+eyes_at_norden:
 	defb 010h,000h,001h,003h
-	defw eyes_frames_9683
+	defw eyes_frames_norden
 ; 9641h. Holly. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9641:
+eyes_at_holly:
 	defb 010h,008h,001h,003h
-	defw eyes_frames_9689
+	defw eyes_frames_holly
 ; 9647h. Kessler. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9647:
+eyes_at_kessler:
 	defb 010h,000h,001h,003h
-	defw eyes_frames_968f
+	defw eyes_frames_kessler
 ; 964Dh. Dr. Pettrovich. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_964d:
+eyes_at_pettrovich:
 	defb 010h,000h,001h,004h
-	defw eyes_frames_9695
+	defw eyes_frames_pettrovich
 ; 9653h. Marv. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9653:
+eyes_at_marv:
 	defb 010h,000h,002h,003h
-	defw eyes_frames_969b
+	defw eyes_frames_marv
 ; 9659h. Grey Fox. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9659:
+eyes_at_grey_fox:
 	defb 008h,000h,002h,003h
-	defw eyes_frames_96b1
+	defw eyes_frames_grey_fox
 ; 965Fh. Natasha. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_965f:
+eyes_at_natasha:
 	defb 008h,000h,002h,003h
-	defw eyes_frames_96a1
+	defw eyes_frames_natasha
 ; 9665h. Big Boss. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_9665:
+eyes_at_big_boss:
 	defb 008h,010h,002h,001h
-	defw eyes_frames_96b7
+	defw eyes_frames_big_boss
 ; 966Bh. Natasha, face 0Bh. Offsets Y and X, rows, columns, and the frame list.
-eyes_at_966b:
+eyes_at_natasha_0b:
 	defb 008h,000h,002h,003h
-	defw eyes_frames_96ab
+	defw eyes_frames_natasha_0b
 ; 9671h. SNAKE. 3 frames.
-eyes_frames_9671:
-	defw eyes_96bd, eyes_96c0, eyes_96c3
+eyes_frames_snake:
+	defw eyes_snake_0, eyes_snake_1, eyes_snake_2
 ; 9677h. Campbell. 3 frames.
-eyes_frames_9677:
-	defw eyes_96c6, eyes_96cc, eyes_96d2
+eyes_frames_campbell:
+	defw eyes_campbell_0, eyes_campbell_1, eyes_campbell_2
 ; 967Dh. Miller. 3 frames.
-eyes_frames_967d:
-	defw eyes_96d8, eyes_96db, eyes_96de
+eyes_frames_miller:
+	defw eyes_miller_0, eyes_miller_1, eyes_miller_2
 ; 9683h. Norden. 3 frames.
-eyes_frames_9683:
-	defw eyes_96e1, eyes_96e4, eyes_96e7
+eyes_frames_norden:
+	defw eyes_norden_0, eyes_norden_1, eyes_norden_2
 ; 9689h. Holly. 3 frames.
-eyes_frames_9689:
-	defw eyes_96ea, eyes_96ed, eyes_96f0
+eyes_frames_holly:
+	defw eyes_holly_0, eyes_holly_1, eyes_holly_2
 ; 968Fh. Kessler. 3 frames.
-eyes_frames_968f:
-	defw eyes_96f3, eyes_96f6, eyes_96f9
+eyes_frames_kessler:
+	defw eyes_kessler_0, eyes_kessler_1, eyes_kessler_2
 ; 9695h. Dr. Pettrovich. 3 frames.
-eyes_frames_9695:
-	defw eyes_96fc, eyes_9700, eyes_9704
+eyes_frames_pettrovich:
+	defw eyes_pettrovich_0, eyes_pettrovich_1, eyes_pettrovich_2
 ; 969Bh. Marv. 3 frames.
-eyes_frames_969b:
-	defw eyes_9708, eyes_970e, eyes_9714
+eyes_frames_marv:
+	defw eyes_marv_0, eyes_marv_1, eyes_marv_2
 ; 96A1h. Natasha. 5 frames.
-eyes_frames_96a1:
-	defw eyes_971a, eyes_9720, eyes_9726, eyes_972c
-	defw eyes_9732
+eyes_frames_natasha:
+	defw eyes_natasha_0, eyes_natasha_1, eyes_natasha_2, eyes_natasha_3
+	defw eyes_natasha_4
 ; 96ABh. Natasha, face 0Bh. 3 frames.
-eyes_frames_96ab:
-	defw eyes_9738, eyes_973e, eyes_9744
+eyes_frames_natasha_0b:
+	defw eyes_natasha_0b_0, eyes_natasha_0b_1, eyes_natasha_0b_2
 ; 96B1h. Grey Fox. 3 frames.
-eyes_frames_96b1:
-	defw eyes_974a, eyes_9750, eyes_9756
+eyes_frames_grey_fox:
+	defw eyes_grey_fox_0, eyes_grey_fox_1, eyes_grey_fox_2
 ; 96B7h. Big Boss. 3 frames.
-eyes_frames_96b7:
-	defw eyes_975c, eyes_975e, eyes_9760
-eyes_96bd:
+eyes_frames_big_boss:
+	defw eyes_big_boss_0, eyes_big_boss_1, eyes_big_boss_2
+eyes_snake_0:
 	defb 08ch,08dh,08eh
-eyes_96c0:
+eyes_snake_1:
 	defb 099h,09ah,09bh
-eyes_96c3:
+eyes_snake_2:
 	defb 09ch,09ah,09dh
-eyes_96c6:
+eyes_campbell_0:
 	defb 0c5h,0c6h,0c7h
 	defb 0c9h,0cah,0cbh
-eyes_96cc:
+eyes_campbell_1:
 	defb 0c5h,0c6h,0d8h
 	defb 0d9h,0dah,0dbh
-eyes_96d2:
+eyes_campbell_2:
 	defb 0c5h,0c6h,0dch
 	defb 0ddh,0deh,0dfh
-eyes_96d8:
+eyes_miller_0:
 	defb 0c9h,0cah,0cbh
-eyes_96db:
+eyes_miller_1:
 	defb 0d9h,0dah,0dbh
-eyes_96de:
+eyes_miller_2:
 	defb 0dch,0ddh,0deh
-eyes_96e1:
+eyes_norden_0:
 	defb 0cch,0cdh,0ceh
-eyes_96e4:
+eyes_norden_1:
 	defb 0d8h,0cdh,0d9h
-eyes_96e7:
+eyes_norden_2:
 	defb 0dah,0dbh,0dch
-eyes_96ea:
+eyes_holly_0:
 	defb 0cch,0cdh,0ceh
-eyes_96ed:
+eyes_holly_1:
 	defb 0d9h,0dah,0dbh
-eyes_96f0:
+eyes_holly_2:
 	defb 0dch,0ddh,0deh
-eyes_96f3:
+eyes_kessler_0:
 	defb 0cah,0cbh,0cch
-eyes_96f6:
+eyes_kessler_1:
 	defb 0d9h,0dah,0dbh
-eyes_96f9:
+eyes_kessler_2:
 	defb 0cah,0dch,0ddh
-eyes_96fc:
+eyes_pettrovich_0:
 	defb 0cbh,0cch,0cdh,0ceh
-eyes_9700:
+eyes_pettrovich_1:
 	defb 0d9h,0dah,0dbh,0dch
-eyes_9704:
+eyes_pettrovich_2:
 	defb 0cbh,0ddh,0deh,0dfh
-eyes_9708:
+eyes_marv_0:
 	defb 0cah,0cbh,0cch
 	defb 0ceh,0cfh,0d0h
-eyes_970e:
+eyes_marv_1:
 	defb 0d9h,0cbh,0dah
 	defb 0ceh,0cfh,0dbh
-eyes_9714:
+eyes_marv_2:
 	defb 0dch,0cbh,0ddh
 	defb 0ceh,0cfh,0d0h
-eyes_971a:
+eyes_natasha_0:
 	defb 0c5h,0c6h,0c7h
 	defb 0c9h,0cah,0cbh
-eyes_9720:
+eyes_natasha_1:
 	defb 0d9h,0dah,0dbh
 	defb 0dch,0ddh,0deh
-eyes_9726:
+eyes_natasha_2:
 	defb 0dfh,0e0h,0e1h
 	defb 0e2h,0e3h,0e4h
-eyes_972c:
+eyes_natasha_3:
 	defb 0e7h,0c6h,0e9h
 	defb 0e8h,0e3h,0eah
-eyes_9732:
+eyes_natasha_4:
 	defb 0c5h,0ebh,0ech
 	defb 0edh,0eeh,0efh
-eyes_9738:
+eyes_natasha_0b_0:
 	defb 085h,086h,087h
 	defb 089h,08ah,08bh
-eyes_973e:
+eyes_natasha_0b_1:
 	defb 099h,09ah,09bh
 	defb 09ch,09dh,09eh
-eyes_9744:
+eyes_natasha_0b_2:
 	defb 09fh,0a0h,0a1h
 	defb 0a2h,0a3h,0a4h
-eyes_974a:
+eyes_grey_fox_0:
 	defb 0cah,0cbh,0cch
 	defb 0ceh,0cfh,0d0h
-eyes_9750:
+eyes_grey_fox_1:
 	defb 0d9h,0cbh,0dah
 	defb 0dbh,0dch,0ddh
-eyes_9756:
+eyes_grey_fox_2:
 	defb 0cah,0cbh,0deh
 	defb 0dfh,0cfh,0d0h
-eyes_975c:
+eyes_big_boss_0:
 	defb 0cah
 	defb 0ceh
-eyes_975e:
+eyes_big_boss_1:
 	defb 0d9h
 	defb 0dah
-eyes_9760:
+eyes_big_boss_2:
 	defb 0dbh
 	defb 0ceh
 ; 9762h. 7 tiles of 3 bitplanes, 24 bytes each. The run goes on through the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_9762:
+tiles_face_snake_81:
 	defb 041h,006h,040h,060h,087h,060h,030h,041h			; tile 00h
 	defb 030h,000h,000h,000h,083h,007h,083h,087h
 	defb 00fh,087h,00fh,09fh,00fh,01fh,03fh,01fh
@@ -1375,7 +1383,7 @@ tiles_3bpp_9762:
 	defb 080h,004h,008h,004h,0fch,0feh,0fch,0d6h
 	defb 0ffh,0feh,07eh,0feh,0feh,02eh,0feh,0feh
 ; 97AAh. Tiles 3 to 6 of the run above. Eight zero bytes lead it, and every portrait list also takes them as its blank 1-bitplane tile.
-tiles_1bpp_97aa:
+tiles_face_miller_c0:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h			; tile 00h
 	defb 000h,002h,000h,002h,004h,00bh,004h,002h
 	defb 07ch,002h,008h,094h,008h,080h,087h,080h
@@ -1389,7 +1397,7 @@ tiles_1bpp_97aa:
 	defb 0d4h,0f8h,004h,098h,0f0h,00ch,0b0h,0e0h
 	defb 018h,0e0h,0e4h,018h,0e4h,0e9h,015h,029h
 ; 980Ah. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_980a:
+tiles_face_snake_88:
 	defb 01fh,05fh,01fh,03ch,03fh,03fh,037h,038h			; tile 00h
 	defb 03ch,033h,0a1h,03ch,078h,0c0h,077h,098h
 	defb 040h,0b7h,0ach,044h,09bh,09ch,06bh,084h
@@ -1403,7 +1411,7 @@ tiles_3bpp_980a:
 	defb 040h,001h,0c6h,001h,082h,045h,080h,060h
 	defb 002h,0e0h,060h,001h,0a0h,0b0h,023h,040h
 ; 986Ah. 26 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_986a:
+tiles_face_snake_8c:
 	defb 0b0h,0e8h,0a0h,0a0h,0d4h,080h,048h,068h			; tile 00h
 	defb 048h,052h,074h,052h,000h,07ah,004h,017h
 	defb 07bh,013h,084h,0ffh,084h,0a3h,0ffh,0a3h
@@ -1483,7 +1491,7 @@ tiles_3bpp_986a:
 	defb 01eh,0c5h,039h,005h,0c4h,0ffh,0c4h,018h
 	defb 0ffh,018h,0e0h,0ffh,0e0h,000h,0ffh,000h
 ; 9ADAh. 5 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_9ada:
+tiles_face_campbell_c1:
 	defb 000h,000h,000h,001h,001h,001h,001h,001h			; tile 00h
 	defb 001h,003h,003h,003h,003h,003h,003h,007h
 	defb 007h,007h,004h,004h,004h,01bh,018h,019h
@@ -1500,7 +1508,7 @@ tiles_3bpp_9ada:
 	defb 049h,0bfh,0afh,090h,07bh,024h,044h,060h
 	defb 094h,054h,040h,0eah,028h,0cfh,034h,0e2h
 ; 9B52h. 28 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_9b52:
+tiles_face_campbell_c6:
 	defb 03ch,0efh,0c3h,0fbh,03fh,014h,079h,097h			; tile 00h
 	defb 086h,03bh,0d4h,0d4h,08eh,07bh,05ah,02ch
 	defb 07ch,03ch,03ch,012h,000h,099h,0eeh,084h
@@ -1586,17 +1594,17 @@ tiles_3bpp_9b52:
 	defb 0a2h,02dh,0dah,0dah,0cdh,036h,036h,097h
 	defb 078h,068h,03bh,0f4h,0c4h,027h,0f9h,0d9h
 ; 9DF2h. 1 tile of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_9df2:
+tiles_face_marv_c1:
 	defb 0f8h,0fch,0feh,0feh,0ffh,0ffh,0ffh,0ffh			; tile 00h
 ; 9DFAh. 1 tile of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
-tiles_1bpp_9dfa:
+tiles_face_marv_c2:
 	defb 000h,000h,008h,008h,004h,000h,002h,001h			; tile 00h
 ; 9E02h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_9e02:
+tiles_face_marv_c3:
 	defb 0ffh,000h,0ffh,000h,0ffh,000h,0feh,000h			; tile 00h
 	defb 0feh,000h,0f8h,000h,0e0h,000h,000h,00ch
 ; 9E12h. 29 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_9e12:
+tiles_face_marv_c4:
 	defb 001h,009h,001h,000h,060h,000h,000h,0c1h			; tile 00h
 	defb 000h,001h,083h,001h,003h,007h,003h,002h
 	defb 007h,003h,000h,00fh,001h,007h,00dh,004h
@@ -1685,13 +1693,13 @@ tiles_3bpp_9e12:
 	defb 00ah,00dh,015h,006h,00dh,097h,006h,002h
 	defb 08fh,003h,005h,047h,005h,00ch,03fh,08ch
 ; A0CAh. 2 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a0ca:
+tiles_face_holly_c1:
 	defb 07fh,000h,0bfh,000h,0bfh,000h,09fh,000h			; tile 00h
 	defb 08fh,000h,00fh,000h,087h,080h,003h,080h
 	defb 002h,002h,00ch,00ch,000h,000h,083h,000h			; tile 01h
 	defb 0c7h,000h,0feh,000h,0fch,000h,0f9h,000h
 ; A0EAh. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a0ea:
+tiles_face_holly_c3:
 	defb 09fh,060h,067h,00fh,0f3h,0f0h,09eh,06eh			; tile 00h
 	defb 061h,03fh,0d9h,0c7h,02fh,0dfh,0dfh,05dh
 	defb 0bdh,0bfh,09dh,05dh,05fh,03bh,0fbh,0bfh
@@ -1705,7 +1713,7 @@ tiles_3bpp_a0ea:
 	defb 04ah,0d9h,0eeh,034h,0ech,0dbh,016h,0fah
 	defb 0fdh,007h,0fdh,0feh,003h,03eh,0bbh,041h
 ; A14Ah. 2 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a14a:
+tiles_face_holly_c7:
 	defb 081h,07ch,083h,021h,0feh,001h,0f0h,0ffh			; tile 00h
 	defb 000h,07fh,0ffh,0ffh,03fh,0ffh,0ffh,07eh
 	defb 0ffh,0ffh,03ch,0ffh,0ffh,011h,0ffh,0ffh
@@ -1713,7 +1721,7 @@ tiles_3bpp_a14a:
 	defb 007h,0fch,0ffh,000h,080h,0ffh,000h,03ch
 	defb 0ffh,000h,072h,000h,0e1h,0c8h,0e0h,018h
 ; A17Ah. 24 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a17a:
+tiles_face_holly_c9:
 	defb 08ch,0ffh,08ch,0e6h,07fh,026h,0e6h,039h			; tile 00h
 	defb 000h,0d3h,09ch,030h,0abh,04eh,05ah,0f8h
 	defb 08fh,081h,0f9h,057h,050h,0a1h,0f7h,0e0h
@@ -1787,13 +1795,13 @@ tiles_3bpp_a17a:
 	defb 03ch,0bch,0bdh,043h,0fdh,0efh,003h,005h
 	defb 0fdh,0fdh,003h,003h,003h,002h,003h,002h
 ; A3BAh. 2 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a3ba:
+tiles_face_kessler_c1:
 	defb 000h,000h,008h,000h,010h,000h,001h,000h			; tile 00h
 	defb 005h,000h,041h,040h,0c0h,080h,0c0h,080h
 	defb 002h,002h,001h,000h,001h,000h,000h,000h			; tile 01h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
 ; A3DAh. 31 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a3da:
+tiles_face_kessler_c3:
 	defb 000h,000h,000h,011h,000h,000h,003h,000h			; tile 00h
 	defb 000h,05bh,000h,000h,08fh,000h,000h,000h
 	defb 000h,000h,0bch,00ch,003h,02eh,000h,001h
@@ -1888,15 +1896,15 @@ tiles_3bpp_a3da:
 	defb 0f0h,0deh,012h,0a1h,0feh,026h,001h,0f7h
 	defb 007h,000h,01fh,00fh,000h,07bh,01bh,004h
 ; A6C2h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a6c2:
+tiles_face_norden_c1:
 	defb 000h,007h,003h,00fh,007h,01fh,00fh,03fh			; tile 00h
 	defb 01fh,07eh,01fh,07ch,01fh,0fch,03fh,0f9h
 ; A6D2h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a6d2:
+tiles_face_norden_c2:
 	defb 0ffh,0ffh,0feh,0feh,0f8h,0f8h,0f0h,0f0h			; tile 00h
 	defb 060h,06ch,0c0h,0dch,084h,0bah,084h,0bbh
 ; A6E2h. 4 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_a6e2:
+tiles_face_norden_c3:
 	defb 0ffh,0ffh,001h,001h,000h,000h,000h,000h			; tile 00h
 	defb 000h,000h,000h,000h,000h,0e0h,000h,0f0h
 	defb 003h,086h,003h,003h,023h,023h,071h,071h			; tile 01h
@@ -1906,7 +1914,7 @@ tiles_2bpp_a6e2:
 	defb 000h,098h,000h,000h,021h,021h,071h,071h			; tile 03h
 	defb 063h,043h,0c6h,096h,080h,0b0h,0c1h,0e1h
 ; A722h. 24 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a722:
+tiles_face_norden_c7:
 	defb 0d0h,0f8h,0d0h,0f8h,0e8h,0e8h,0f0h,06ch			; tile 00h
 	defb 060h,0e0h,05eh,050h,0e8h,01eh,018h,0dch
 	defb 03eh,03ch,0dch,03eh,03ch,0dch,03fh,03ch
@@ -1980,7 +1988,7 @@ tiles_3bpp_a722:
 	defb 005h,04ah,097h,047h,0eeh,053h,0d3h,0f4h
 	defb 03fh,03fh,06dh,0b6h,0b6h,02fh,0d8h,018h
 ; A962h. 33 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_a962:
+tiles_face_pettrovich_c1:
 	defb 081h,000h,087h,080h,000h,083h,002h,000h			; tile 00h
 	defb 003h,002h,000h,003h,001h,000h,001h,000h
 	defb 000h,000h,000h,000h,000h,000h,000h,000h
@@ -2081,7 +2089,7 @@ tiles_3bpp_a962:
 	defb 0ffh,0fch,046h,0fch,000h,0f2h,000h,000h
 	defb 002h,000h,002h,007h,002h,007h,00ch,004h
 ; AC7Ah. 34 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ac7a:
+tiles_face_miller_c1:
 	defb 000h,000h,000h,000h,000h,000h,007h,000h			; tile 00h
 	defb 000h,03ch,03bh,03bh,07ch,05fh,05fh,07eh
 	defb 05bh,059h,07fh,059h,058h,07fh,058h,058h
@@ -2185,7 +2193,7 @@ tiles_3bpp_ac7a:
 	defb 09bh,01eh,033h,012h,08ch,0f2h,070h,0fch
 	defb 004h,004h,0e0h,0f8h,0e0h,000h,000h,000h
 ; AFAAh. 47 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_afaa:
+tiles_face_natasha_c1:
 	defb 030h,058h,010h,023h,0b4h,020h,047h,0ebh			; tile 00h
 	defb 040h,00fh,0d7h,000h,01fh,0a7h,000h,02eh
 	defb 09eh,011h,02ch,09ch,013h,028h,038h,037h
@@ -2328,19 +2336,19 @@ tiles_3bpp_afaa:
 	defb 0e8h,044h,0cbh,0bbh,079h,0ffh,086h,07fh
 	defb 0ffh,080h,070h,0f0h,08fh,030h,0f0h,0cfh
 ; B412h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b412:
+tiles_face_big_boss_c1:
 	defb 002h,001h,001h,000h,000h,000h,000h,000h			; tile 00h
 	defb 001h,001h,002h,002h,004h,004h,008h,008h
 ; B422h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b422:
+tiles_face_big_boss_c2:
 	defb 0e9h,016h,040h,0bfh,000h,0ffh,003h,0ffh			; tile 00h
 	defb 08fh,07fh,0beh,0beh,0f0h,0f0h,000h,000h
 ; B432h. 1 tile of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b432:
+tiles_face_big_boss_c3:
 	defb 080h,058h,080h,000h,001h,061h,001h,0c1h			; tile 00h
 	defb 003h,003h,007h,007h,00eh,00eh,01ch,01ch
 ; B442h. 26 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b442:
+tiles_face_big_boss_c4:
 	defb 06fh,057h,050h,05fh,032h,032h,0aeh,0ffh			; tile 00h
 	defb 0f1h,08dh,07fh,072h,0b5h,06eh,06ah,00fh
 	defb 0f8h,008h,05fh,0feh,062h,0e2h,09fh,09dh
@@ -2420,7 +2428,7 @@ tiles_3bpp_b442:
 	defb 005h,06bh,0b9h,018h,0feh,0beh,035h,0a5h
 	defb 05eh,01bh,04ah,0beh,035h,03ah,0fah,0c5h
 ; B6B2h. 3 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b6b2:
+tiles_face_grey_fox_c1:
 	defb 0feh,0fbh,07fh,0fbh,03fh,03dh,0cfh,07dh			; tile 00h
 	defb 0efh,07dh,0dfh,0fdh,0bdh,0fah,0fch,0ebh
 	defb 0d8h,0fch,0c0h,0fch,0e0h,078h,0e0h,070h			; tile 01h
@@ -2428,7 +2436,7 @@ tiles_2bpp_b6b2:
 	defb 0fch,05eh,0e8h,0fch,000h,0f8h,000h,0f0h			; tile 02h
 	defb 000h,000h,000h,000h,000h,011h,000h,023h
 ; B6E2h. 3 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b6e2:
+tiles_face_grey_fox_c4:
 	defb 000h,070h,030h,041h,084h,000h,000h,099h			; tile 00h
 	defb 018h,000h,00bh,001h,020h,057h,001h,040h
 	defb 0b1h,02fh,000h,0d1h,03fh,030h,0d1h,06eh
@@ -2439,7 +2447,7 @@ tiles_3bpp_b6e2:
 	defb 000h,000h,0b0h,010h,000h,0cch,084h,000h
 	defb 07bh,0c2h,000h,0e5h,019h,0d0h,02fh,02eh
 ; B72Ah. 2 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b72a:
+tiles_face_grey_fox_c7:
 	defb 001h,000h,000h,001h,000h,000h,000h,001h			; tile 00h
 	defb 000h,003h,003h,003h,004h,006h,006h,00ah
 	defb 00eh,00eh,014h,01ch,01ch,03ch,03ch,03ch
@@ -2447,7 +2455,7 @@ tiles_3bpp_b72a:
 	defb 00fh,01bh,007h,017h,016h,02eh,01eh,00ch
 	defb 05ch,01ch,019h,0b9h,039h,031h,073h,073h
 ; B75Ah. 25 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_b75a:
+tiles_face_grey_fox_c9:
 	defb 020h,07ch,020h,011h,07fh,011h,081h,0a5h			; tile 00h
 	defb 081h,0c6h,05eh,046h,06ch,0bch,02ch,001h
 	defb 062h,000h,002h,09ch,000h,011h,093h,011h
@@ -2524,45 +2532,45 @@ tiles_3bpp_b75a:
 	defb 000h,079h,0dfh,099h,0c0h,0bfh,080h,000h
 	defb 000h,000h,000h,083h,000h,0afh,0b3h,0d3h
 ; B9B2h. Color-set table of the two lists below.
-color_sets_b9b2:
-	defw colors_b9ba, colors_b9bc, colors_b9c0, colors_b9c4
+color_sets_natasha:
+	defw tile_colors_natasha_00, tile_colors_natasha_01, tile_colors_natasha_02, tile_colors_natasha_03
 ; B9BAh. 2 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_b9ba:
+tile_colors_natasha_00:
 	defb 003h,0cfh
 ; B9BCh. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_b9bc:
+tile_colors_natasha_01:
 	defb 002h,037h,08bh,0cfh
 ; B9C0h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_b9c0:
+tile_colors_natasha_02:
 	defb 002h,038h,0bch,0efh
 ; B9C4h. 4 bytes of color nibbles, two per byte (high nibble first): one color per bit pattern of a tile. draw_list copies them to E800h.
-colors_b9c4:
+tile_colors_natasha_03:
 	defb 003h,078h,0bch,0efh
 ; B9C8h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. natasha_lies_load draws it.
-tile_list_b9c8:
+tile_list_natasha_lies:
 	defb 043h,000h,01bh			; 3 tiles, 2 bitplanes, cell 0/27
-	defw tiles_2bpp_b9eb
+	defw tiles_natasha_lies_1b
 	defb 083h,001h,01eh			; 3 tiles, 3 bitplanes, cell 0/30
-	defw tiles_3bpp_ba1b
+	defw tiles_natasha_lies_1e
 	defb 081h,002h,021h			; 1 tile, 3 bitplanes, cell 1/1
-	defw tiles_3bpp_ba63
+	defw tiles_natasha_lies_21
 	defb 0ffh
 ; B9D8h. Cell codes of a 3 by 3 grid. natasha_lies_grid places it at (88h, 94h).
-grid_b9d8:
+natasha_lies_cells:
 	defb 000h,01eh,021h
 	defb 01bh,01fh,020h
 	defb 01ch,01dh,000h
 ; B9E1h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. natasha_sits_load draws it.
-tile_list_b9e1:
+tile_list_natasha_sits:
 	defb 084h,003h,001h			; 4 tiles, 3 bitplanes, cell 0/1
-	defw tiles_3bpp_ba7b
+	defw tiles_natasha_sits_01
 	defb 0ffh
-; B9E7h. Cell codes of a 2 by 2 grid. grid_b9e7 draws it at (68h, 37h).
-grid_b9e7:
+; B9E7h. Cell codes of a 2 by 2 grid. natasha_sits_cells draws it at (68h, 37h).
+natasha_sits_cells:
 	defb 001h,002h
 	defb 003h,004h
 ; B9EBh. 3 tiles of 2 bitplanes (16 bytes each) up to the next label. draw_list expands them with expand_2bpp.
-tiles_2bpp_b9eb:
+tiles_natasha_lies_1b:
 	defb 000h,000h,000h,000h,000h,000h,001h,001h			; tile 00h
 	defb 002h,003h,005h,006h,006h,005h,00bh,00dh
 	defb 00fh,00bh,01fh,01fh,02fh,037h,03dh,02dh			; tile 01h
@@ -2570,7 +2578,7 @@ tiles_2bpp_b9eb:
 	defb 0ech,09ch,078h,098h,0b0h,070h,0e0h,0e0h			; tile 02h
 	defb 040h,0c0h,0c0h,040h,080h,080h,000h,000h
 ; BA1Bh. 3 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ba1b:
+tiles_natasha_lies_1e:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h			; tile 00h
 	defb 000h,0c1h,0c1h,0c1h,0a1h,061h,0e1h,06ch
 	defb 0adh,0ech,0a0h,0dah,0f7h,053h,06bh,07ch
@@ -2581,12 +2589,12 @@ tiles_3bpp_ba1b:
 	defb 0eah,09fh,070h,0ddh,03fh,0f2h,03fh,0dfh
 	defb 0cah,0dfh,00ch,008h,00ch,008h,000h,008h
 ; BA63h. 1 tile of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ba63:
+tiles_natasha_lies_21:
 	defb 000h,000h,000h,070h,070h,070h,0b8h,088h			; tile 00h
 	defb 0d8h,038h,0c8h,0c8h,018h,028h,0e8h,058h
 	defb 0a8h,058h,03ch,0c4h,03ch,0e4h,0d4h,02ch
 ; BA7Bh. 4 tiles of 3 bitplanes (24 bytes each) up to the next label. draw_list expands them with expand_3bpp.
-tiles_3bpp_ba7b:
+tiles_natasha_sits_01:
 	defb 000h,000h,000h,001h,001h,001h,002h,003h			; tile 00h
 	defb 003h,003h,003h,003h,007h,007h,005h,00fh
 	defb 00dh,009h,013h,011h,01fh,00eh,00ch,00fh
@@ -2601,7 +2609,7 @@ tiles_3bpp_ba7b:
 	defb 0feh,0feh,0e0h,0e0h,0e0h,080h,080h,080h
 ; BADBh. 128 kanji of 1 bitplane (8 bytes each). glyphs_y40 draws them at Y 40h.
 ; An F8h text byte takes the next byte as the index. The character is the comment.
-glyphs_badb:
+glyphs_kanji:
 	defb %00010000			; 左
 	defb %00010000
 	defb %01111111

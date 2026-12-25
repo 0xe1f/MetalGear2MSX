@@ -697,7 +697,7 @@ screens_pager_10:
 	defb 000h,000h,024h,00eh,025h,000h
 	defb 000h,000h,024h,00fh,025h,000h
 ; 8E05h. Tile set base. 160 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 9Ah, so the tiles after that are not reached by those ids.
-tileset_8e05:
+tileset_zanzibar_3f_0:
 	defb 075h,076h,076h,076h,078h,080h,080h,080h,078h,080h,080h,080h,078h,080h,080h,080h; tile 00h
 	defb 076h,076h,076h,076h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 01h
 	defb 076h,076h,076h,077h,080h,080h,080h,079h,080h,080h,080h,079h,080h,080h,080h,079h; tile 02h
@@ -859,7 +859,7 @@ tileset_8e05:
 	defb 030h,051h,064h,062h,032h,040h,065h,060h,032h,040h,065h,060h,050h,04ch,066h,061h; tile 9Eh
 	defb 062h,067h,030h,051h,06ah,068h,032h,040h,063h,068h,032h,040h,061h,069h,050h,04ch; tile 9Fh
 ; 9805h. Tile set base. 32 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 1Fh.
-tileset_9805:
+tileset_zanzibar_b2_0:
 	defb 0c0h,080h,080h,080h,0c0h,080h,080h,080h,0c0h,080h,080h,080h,0c1h,0c2h,0c2h,0c2h; tile 00h
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,0c2h,0c2h,0c2h,0c2h; tile 01h
 	defb 080h,080h,080h,0c4h,080h,080h,080h,0c4h,080h,080h,080h,0c4h,0c2h,0c2h,0c2h,0c3h; tile 02h
@@ -893,7 +893,7 @@ tileset_9805:
 	defb 09ah,097h,08ch,08ch,09ah,097h,08ch,08ch,09ah,097h,08ch,08ch,0c5h,0c5h,0e9h,0f6h; tile 1Eh
 	defb 08ch,08ch,08ch,08ch,08ch,08ch,08ch,08ch,08ch,08ch,08ch,08ch,0f6h,0eah,0c5h,0c5h; tile 1Fh
 ; 9A05h. Tile set base. 197 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to C4h.
-tileset_9a05:
+tileset_zanzibar_b2_1:
 	defb 074h,075h,075h,075h,077h,080h,080h,080h,077h,080h,080h,080h,077h,080h,080h,080h; tile 00h
 	defb 075h,075h,075h,075h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 01h
 	defb 075h,075h,075h,076h,080h,080h,080h,078h,080h,080h,080h,078h,080h,080h,080h,078h; tile 02h
@@ -1092,7 +1092,7 @@ tileset_9a05:
 	defb 006h,007h,003h,008h,004h,004h,004h,009h,00fh,001h,011h,015h,011h,001h,00fh,0f3h; tile C3h
 	defb 026h,023h,023h,025h,016h,00fh,011h,015h,017h,001h,00fh,015h,017h,001h,001h,0f3h; tile C4h
 ; A655h. Tile set base. 42 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map).
-tileset_a655:
+tileset_zanzibar_b2_3:
 	defb 02fh,0f8h,03ah,03ah,032h,0feh,0f7h,0f7h,0fdh,0f6h,029h,029h,044h,0fbh,0fch,0fbh; tile 00h
 	defb 0f3h,03ah,03ah,0f8h,0f4h,0feh,0f7h,0f7h,0f5h,0f6h,0f9h,0ffh,0fah,0fbh,0fch,0fbh; tile 01h
 	defb 039h,03ah,03ah,05bh,0f4h,0feh,0f7h,05ah,0f5h,0f6h,029h,05ch,0fah,0fbh,0fch,05dh; tile 02h
@@ -1136,7 +1136,7 @@ tileset_a655:
 	defb 02fh,0f8h,03ah,0eeh,032h,0feh,0f7h,0f7h,0fdh,0f6h,0f9h,0ffh,044h,0fbh,0fch,0fbh; tile 28h
 	defb 0f3h,0eeh,03ah,05bh,0f4h,0feh,0f7h,05ah,0f5h,0f6h,029h,05ch,0fah,0fbh,0fch,05dh; tile 29h
 ; A8F5h. Tile set base. 128 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 7Fh.
-tileset_a8f5:
+tileset_tower_floor_10_0:
 	defb 02eh,001h,001h,001h,041h,013h,001h,001h,041h,004h,001h,001h,041h,004h,001h,001h; tile 00h
 	defb 055h,031h,031h,051h,048h,033h,033h,040h,049h,059h,059h,05ah,04ah,04bh,04bh,04ch; tile 01h
 	defb 030h,031h,031h,051h,032h,033h,033h,040h,058h,059h,059h,05ah,050h,04bh,04bh,04ch; tile 02h
@@ -1266,7 +1266,7 @@ tileset_a8f5:
 	defb 075h,076h,076h,076h,078h,020h,020h,020h,078h,020h,020h,020h,07ah,070h,070h,070h; tile 7Eh
 	defb 006h,006h,006h,006h,005h,005h,005h,005h,005h,005h,005h,005h,075h,076h,076h,076h; tile 7Fh
 ; B0F5h. Tile set base. 48 tiles of 16 bytes up to the next label: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 2Fh.
-tileset_b0f5:
+tileset_tower_floor_10_1:
 	defb 038h,026h,065h,061h,072h,027h,064h,044h,038h,026h,064h,044h,038h,027h,064h,034h; tile 00h
 	defb 061h,062h,060h,061h,044h,044h,06fh,044h,044h,044h,070h,044h,034h,034h,06eh,034h; tile 01h
 	defb 061h,065h,020h,039h,044h,064h,020h,073h,044h,064h,020h,039h,034h,064h,005h,039h; tile 02h
@@ -1316,7 +1316,7 @@ tileset_b0f5:
 	defb 048h,049h,04ah,048h,04bh,04ch,04dh,04bh,019h,013h,012h,013h,010h,011h,010h,011h; tile 2Eh
 	defb 017h,011h,010h,011h,010h,011h,010h,016h,010h,016h,010h,011h,065h,061h,062h,060h; tile 2Fh
 ; B3F5h. Tile set base. 75 tiles of 16 bytes: 4 by 4 cell ids, tile id I at this address plus I * 16 (expand_map). The records that use it have ids up to 33h, so the tiles after that are not reached by those ids.
-tileset_b3f5:
+tileset_tower_floor_10_2:
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h,080h; tile 00h
 	defb 082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h; tile 01h
 	defb 085h,085h,085h,085h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h,082h; tile 02h
@@ -1397,34 +1397,34 @@ tileset_b3f5:
 ; in the low one. After FFh come (place, value) pairs for the exits, and a second FFh. A value with
 ; bit 7 is the pager to go to.
 zone_cells:
-	defw zone_cells_b8cd			; zone_zanzibar_exterior
-	defw zone_cells_b8e0			; zone_zanzibar_1f
-	defw zone_cells_b932			; zone_zanzibar_2f
-	defw zone_cells_b901			; zone_zanzibar_3f
-	defw zone_cells_b918			; zone_zanzibar_4f
-	defw zone_cells_b932			; zone_zanzibar_b1
-	defw zone_cells_b93d			; zone_zanzibar_b2
-	defw zone_cells_b963			; zone_zanzibar_rear
-	defw zone_cells_b980			; zone_zanzibar_b3
-	defw zone_cells_b992			; zone_tower_exterior
-	defw zone_cells_b99b			; zone_tower_rear
-	defw zone_cells_b9b8			; zone_tower_floor_1
-	defw zone_cells_b9c5			; zone_tower_floor_10
-	defw zone_cells_b9d0			; zone_tower_floor_20
-	defw zone_cells_b9db			; zone_tower_floor_30
-	defw zone_cells_b9e3			; zone_tower_roof
-	defw zone_cells_b9ec			; zone_tower_stairs
-	defw zone_cells_b9f2			; zone_prison_escape
-	defw zone_cells_b9fa			; zone_prison_b3
-	defw zone_cells_ba10			; zone_prison_b1
+	defw zone_cells_zanzibar_exterior			; zone_zanzibar_exterior
+	defw zone_cells_zanzibar_1f			; zone_zanzibar_1f
+	defw zone_cells_zanzibar_2f			; zone_zanzibar_2f
+	defw zone_cells_zanzibar_3f			; zone_zanzibar_3f
+	defw zone_cells_zanzibar_4f			; zone_zanzibar_4f
+	defw zone_cells_zanzibar_2f			; zone_zanzibar_b1
+	defw zone_cells_zanzibar_b2			; zone_zanzibar_b2
+	defw zone_cells_zanzibar_rear			; zone_zanzibar_rear
+	defw zone_cells_zanzibar_b3			; zone_zanzibar_b3
+	defw zone_cells_tower_exterior			; zone_tower_exterior
+	defw zone_cells_tower_rear			; zone_tower_rear
+	defw zone_cells_tower_floor_1			; zone_tower_floor_1
+	defw zone_cells_tower_floor_10			; zone_tower_floor_10
+	defw zone_cells_tower_floor_20			; zone_tower_floor_20
+	defw zone_cells_tower_floor_30			; zone_tower_floor_30
+	defw zone_cells_tower_roof			; zone_tower_roof
+	defw zone_cells_tower_stairs			; zone_tower_stairs
+	defw zone_cells_prison_escape			; zone_prison_escape
+	defw zone_cells_prison_b3			; zone_prison_b3
+	defw zone_cells_prison_b1			; zone_prison_b1
 ; B8CDh. zone_zanzibar_exterior. 13 screens, then 2 exits.
-zone_cells_b8cd:
+zone_cells_zanzibar_exterior:
 	defb 017h,026h,027h,028h,036h,037h,038h,046h,047h,048h,056h,057h,058h,0ffh
 	defb 066h,081h
 	defb 068h,081h
 	defb 0ffh
 ; B8E0h. zone_zanzibar_1f. 23 screens, then 4 exits.
-zone_cells_b8e0:
+zone_cells_zanzibar_1f:
 	defb 016h,017h,018h,019h,025h,026h,027h,028h,029h,035h,036h,037h,038h,039h,045h,046h
 	defb 047h,048h,055h,056h,057h,058h,059h,0ffh
 	defb 006h,080h
@@ -1433,27 +1433,27 @@ zone_cells_b8e0:
 	defb 069h,087h
 	defb 0ffh
 ; B901h. zone_zanzibar_3f. 21 screens.
-zone_cells_b901:
+zone_cells_zanzibar_3f:
 	defb 017h,018h,019h,025h,026h,027h,028h,029h,035h,036h,037h,038h,039h,046h,047h,048h
 	defb 049h,056h,057h,058h,059h,0ffh
 	defb 0ffh
 ; B918h. zone_zanzibar_4f. 24 screens.
-zone_cells_b918:
+zone_cells_zanzibar_4f:
 	defb 015h,016h,017h,018h,019h,025h,026h,027h,028h,029h,035h,036h,037h,038h,039h,045h
 	defb 046h,047h,048h,049h,055h,056h,057h,058h,0ffh
 	defb 0ffh
 ; B932h. zone_zanzibar_2f, zone_zanzibar_b1. 9 screens.
-zone_cells_b932:
+zone_cells_zanzibar_2f:
 	defb 026h,027h,028h,036h,037h,038h,046h,047h,048h,0ffh
 	defb 0ffh
 ; B93Dh. zone_zanzibar_b2. 36 screens.
-zone_cells_b93d:
+zone_cells_zanzibar_b2:
 	defb 025h,026h,027h,028h,029h,035h,036h,037h,038h,039h,045h,046h,047h,048h,049h,055h
 	defb 058h,059h,065h,069h,075h,079h,085h,089h,095h,099h,0a5h,0a9h,0b5h,0b6h,0b7h,0b8h
 	defb 0b9h,0c5h,0c6h,0c7h,0ffh
 	defb 0ffh
 ; B963h. zone_zanzibar_rear. 21 screens, then 3 exits.
-zone_cells_b963:
+zone_cells_zanzibar_rear:
 	defb 015h,016h,017h,018h,019h,025h,026h,027h,028h,029h,035h,037h,045h,047h,057h,067h
 	defb 077h,078h,087h,088h,097h,0ffh
 	defb 005h,081h
@@ -1461,124 +1461,124 @@ zone_cells_b963:
 	defb 0a7h,089h
 	defb 0ffh
 ; B980h. zone_zanzibar_b3. 16 screens.
-zone_cells_b980:
+zone_cells_zanzibar_b3:
 	defb 017h,026h,027h,036h,037h,046h,047h,055h,056h,057h,067h,077h,087h,097h,0a7h,0b7h
 	defb 0ffh
 	defb 0ffh
 ; B992h. zone_tower_exterior. 5 screens, then 1 exits.
-zone_cells_b992:
+zone_cells_tower_exterior:
 	defb 016h,017h,018h,026h,027h,0ffh
 	defb 007h,087h
 	defb 0ffh
 ; B99Bh. zone_tower_rear. 25 screens, then 1 exits.
-zone_cells_b99b:
+zone_cells_tower_rear:
 	defb 016h,017h,018h,019h,026h,034h,035h,036h,037h,038h,039h,044h,045h,048h,049h,04ah
 	defb 054h,055h,058h,059h,05ah,064h,068h,069h,06ah,0ffh
 	defb 006h,08bh
 	defb 0ffh
 ; B9B8h. zone_tower_floor_1. 9 screens, then 1 exits.
-zone_cells_b9b8:
+zone_cells_tower_floor_1:
 	defb 026h,027h,028h,036h,037h,038h,046h,047h,048h,0ffh
 	defb 056h,08ah
 	defb 0ffh
 ; B9C5h. zone_tower_floor_10. 9 screens.
-zone_cells_b9c5:
+zone_cells_tower_floor_10:
 	defb 025h,026h,035h,036h,037h,038h,046h,047h,048h,0ffh
 	defb 0ffh
 ; B9D0h. zone_tower_floor_20. 7 screens, then 1 exits.
-zone_cells_b9d0:
+zone_cells_tower_floor_20:
 	defb 036h,037h,046h,047h,048h,057h,058h,0ffh
 	defb 035h,090h
 	defb 0ffh
 ; B9DBh. zone_tower_floor_30. 6 screens.
-zone_cells_b9db:
+zone_cells_tower_floor_30:
 	defb 015h,016h,025h,026h,036h,037h,0ffh
 	defb 0ffh
 ; B9E3h. zone_tower_roof. 5 screens, then 1 exits.
-zone_cells_b9e3:
+zone_cells_tower_roof:
 	defb 026h,036h,037h,046h,047h,0ffh
 	defb 025h,08eh
 	defb 0ffh
 ; B9ECh. zone_tower_stairs. 4 screens.
-zone_cells_b9ec:
+zone_cells_tower_stairs:
 	defb 025h,026h,035h,036h,0ffh
 	defb 0ffh
 ; B9F2h. zone_prison_escape. 6 screens.
-zone_cells_b9f2:
+zone_cells_prison_escape:
 	defb 016h,017h,027h,037h,047h,057h,0ffh
 	defb 0ffh
 ; B9FAh. zone_prison_b3. 20 screens.
-zone_cells_b9fa:
+zone_cells_prison_b3:
 	defb 019h,027h,028h,029h,02ah,036h,037h,038h,039h,046h,047h,048h,057h,067h,077h,087h
 	defb 097h,0a7h,0b7h,0c7h,0ffh
 	defb 0ffh
 ; BA10h. zone_prison_b1. 6 screens.
-zone_cells_ba10:
+zone_cells_prison_b1:
 	defb 017h,018h,027h,028h,038h,048h,0ffh
 	defb 0ffh
 ; BA18h. The same for the rooms, one word per gfx_id from 1.
 room_cells:
-	defw room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba95, room_cells_ba8a, room_cells_ba8d, room_cells_ba8a, room_cells_ba8a
-	defw room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a
-	defw room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba91
-	defw room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a
-	defw room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba95, room_cells_ba8a, room_cells_ba8a
-	defw room_cells_ba9a, room_cells_ba91, room_cells_ba8a, room_cells_ba8a, room_cells_ba8d, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a
-	defw room_cells_baa2, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba8a, room_cells_ba91
-	defw room_cells_ba8d
+	defw room_cells_one, room_cells_one, room_cells_one, room_cells_04, room_cells_one, room_cells_06, room_cells_one, room_cells_one
+	defw room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one
+	defw room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_18
+	defw room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one
+	defw room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_04, room_cells_one, room_cells_one
+	defw room_cells_29, room_cells_18, room_cells_one, room_cells_one, room_cells_06, room_cells_one, room_cells_one, room_cells_one
+	defw room_cells_31, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_one, room_cells_18
+	defw room_cells_06
 ; BA8Ah. The 47 other rooms. 1 screen.
-room_cells_ba8a:
+room_cells_one:
 	defb 017h,0ffh
 	defb 0ffh
 ; BA8Dh. Rooms 06h, 2Dh, 39h. 2 screens.
-room_cells_ba8d:
+room_cells_06:
 	defb 017h,027h,0ffh
 	defb 0ffh
 ; BA91h. Rooms 18h, 2Ah, 38h. 2 screens.
-room_cells_ba91:
+room_cells_18:
 	defb 017h,018h,0ffh
 	defb 0ffh
 ; BA95h. Rooms 04h, 26h. 3 screens.
-room_cells_ba95:
+room_cells_04:
 	defb 016h,017h,018h,0ffh
 	defb 0ffh
 ; BA9Ah. Rooms 29h. 6 screens.
-room_cells_ba9a:
+room_cells_29:
 	defb 017h,018h,027h,028h,037h,038h,0ffh
 	defb 0ffh
 ; BAA2h. Rooms 31h. 4 screens.
-room_cells_baa2:
+room_cells_31:
 	defb 017h,026h,027h,028h,0ffh
 	defb 0ffh
 ; BAA8h. One word per pager_index. walk_spans steps the list, and match_span reads the 6-byte records: the
 ; screen, the byte for crawl_mode, the pos_y range, and the center and half width of the pos_x range. A hit
 ; starts the crawl (player_state 0Bh). A half width below 8 snaps pos_x to the center. FFh ends a list.
 crawl_spans:
-	defw crawl_spans_bad2			; zone_zanzibar_exterior
-	defw crawl_spans_bb15			; zone_zanzibar_1f
-	defw crawl_spans_bb88			; zone_zanzibar_2f
-	defw crawl_spans_bb8f			; zone_zanzibar_3f
-	defw crawl_spans_bc14			; zone_zanzibar_4f
-	defw crawl_spans_bc9f			; zone_zanzibar_b1
-	defw crawl_spans_bca5			; zone_zanzibar_b2
-	defw crawl_spans_bca6			; zone_zanzibar_rear
-	defw crawl_spans_bd2b			; zone_zanzibar_b3
-	defw crawl_spans_bd38			; zone_tower_exterior
-	defw crawl_spans_bd51			; zone_tower_rear
-	defw crawl_spans_bdee			; zone_tower_floor_1
-	defw crawl_spans_be30			; zone_tower_floor_10
-	defw crawl_spans_be30			; zone_tower_floor_20
-	defw crawl_spans_be30			; zone_tower_floor_30
-	defw crawl_spans_be30			; zone_tower_roof
-	defw crawl_spans_be30			; zone_tower_stairs
-	defw crawl_spans_be30			; zone_prison_escape
-	defw crawl_spans_be31			; zone_prison_b3
-	defw crawl_spans_be44			; zone_prison_b1
-	defw crawl_spans_be4a			; pager 14h
+	defw crawl_spans_zanzibar_exterior			; zone_zanzibar_exterior
+	defw crawl_spans_zanzibar_1f			; zone_zanzibar_1f
+	defw crawl_spans_zanzibar_2f			; zone_zanzibar_2f
+	defw crawl_spans_zanzibar_3f			; zone_zanzibar_3f
+	defw crawl_spans_zanzibar_4f			; zone_zanzibar_4f
+	defw crawl_spans_zanzibar_b1			; zone_zanzibar_b1
+	defw crawl_spans_zanzibar_b2			; zone_zanzibar_b2
+	defw crawl_spans_zanzibar_rear			; zone_zanzibar_rear
+	defw crawl_spans_zanzibar_b3			; zone_zanzibar_b3
+	defw crawl_spans_tower_exterior			; zone_tower_exterior
+	defw crawl_spans_tower_rear			; zone_tower_rear
+	defw crawl_spans_tower_floor_1			; zone_tower_floor_1
+	defw crawl_spans_tower_floor_10			; zone_tower_floor_10
+	defw crawl_spans_tower_floor_10			; zone_tower_floor_20
+	defw crawl_spans_tower_floor_10			; zone_tower_floor_30
+	defw crawl_spans_tower_floor_10			; zone_tower_roof
+	defw crawl_spans_tower_floor_10			; zone_tower_stairs
+	defw crawl_spans_tower_floor_10			; zone_prison_escape
+	defw crawl_spans_prison_b3			; zone_prison_b3
+	defw crawl_spans_prison_b1			; zone_prison_b1
+	defw crawl_spans_none			; pager 14h
 ; BAD2h. zone_zanzibar_exterior. Screen 06h is the fence gap. Screen 09h
 ; has the shaft 57h to BAh at pos_x 68h and the vent 0 to 58h at 70h. Crawling up through the vent left
 ; the screen onto screen 0Ch.
-crawl_spans_bad2:
+crawl_spans_zanzibar_exterior:
 	defb 003h,000h,02fh,093h,050h,006h
 	defb 004h,000h,07fh,0b8h,030h,006h
 	defb 005h,000h,07fh,0b8h,070h,006h
@@ -1592,7 +1592,7 @@ crawl_spans_bad2:
 	defb 009h,000h,04fh,0b3h,0a8h,006h
 	defb 0ffh
 ; BB15h. zone_zanzibar_1f.
-crawl_spans_bb15:
+crawl_spans_zanzibar_1f:
 	defb 000h,000h,09fh,0e0h,054h,006h
 	defb 000h,000h,01fh,080h,049h,006h
 	defb 000h,000h,01fh,080h,079h,006h
@@ -1614,11 +1614,11 @@ crawl_spans_bb15:
 	defb 015h,000h,000h,058h,078h,004h
 	defb 0ffh
 ; BB88h. zone_zanzibar_2f. Screen 06h, the bench on Zanzibar 2F.
-crawl_spans_bb88:
+crawl_spans_zanzibar_2f:
 	defb 006h,000h,03fh,088h,030h,006h
 	defb 0ffh
 ; BB8Fh. zone_zanzibar_3f.
-crawl_spans_bb8f:
+crawl_spans_zanzibar_3f:
 	defb 002h,000h,03fh,099h,08fh,006h
 	defb 002h,000h,000h,039h,02fh,006h
 	defb 007h,000h,05fh,0e0h,02fh,006h
@@ -1643,7 +1643,7 @@ crawl_spans_bb8f:
 	defb 013h,001h,000h,058h,080h,004h
 	defb 0ffh
 ; BC14h. zone_zanzibar_4f.
-crawl_spans_bc14:
+crawl_spans_zanzibar_4f:
 	defb 012h,000h,01fh,072h,04ch,004h
 	defb 012h,000h,01fh,073h,075h,004h
 	defb 012h,000h,08fh,0e0h,04ch,004h
@@ -1669,14 +1669,14 @@ crawl_spans_bc14:
 	defb 017h,000h,000h,058h,080h,004h
 	defb 0ffh
 ; BC9Fh. zone_zanzibar_b1.
-crawl_spans_bc9f:
+crawl_spans_zanzibar_b1:
 	defb 002h,001h,05eh,099h,0a0h,006h
 ; The FFh that ends it is the next byte.
 ; BCA5h. zone_zanzibar_b2.
-crawl_spans_bca5:
+crawl_spans_zanzibar_b2:
 	defb 0ffh
 ; BCA6h. zone_zanzibar_rear.
-crawl_spans_bca6:
+crawl_spans_zanzibar_rear:
 	defb 00ch,001h,060h,09fh,012h,004h
 	defb 00ch,001h,060h,09fh,06ah,028h
 	defb 009h,001h,060h,09fh,052h,020h
@@ -1701,19 +1701,19 @@ crawl_spans_bca6:
 	defb 013h,000h,05fh,0b0h,08ch,006h
 	defb 0ffh
 ; BD2Bh. zone_zanzibar_b3.
-crawl_spans_bd2b:
+crawl_spans_zanzibar_b3:
 	defb 004h,001h,05ah,09ah,020h,004h
 	defb 007h,001h,035h,07ah,020h,004h
 	defb 0ffh
 ; BD38h. zone_tower_exterior.
-crawl_spans_bd38:
+crawl_spans_tower_exterior:
 	defb 000h,000h,000h,058h,040h,004h
 	defb 000h,000h,000h,09ah,090h,006h
 	defb 002h,000h,05fh,0c2h,050h,006h
 	defb 002h,001h,05fh,0c2h,080h,006h
 	defb 0ffh
 ; BD51h. zone_tower_rear.
-crawl_spans_bd51:
+crawl_spans_tower_rear:
 	defb 001h,001h,010h,06ch,02fh,006h
 	defb 001h,001h,010h,06ch,04fh,006h
 	defb 001h,001h,010h,06ch,06fh,006h
@@ -1742,7 +1742,7 @@ crawl_spans_bd51:
 	defb 016h,001h,020h,05fh,028h,011h
 	defb 0ffh
 ; BDEEh. zone_tower_floor_1.
-crawl_spans_bdee:
+crawl_spans_tower_floor_1:
 	defb 005h,001h,059h,09bh,060h,008h
 	defb 007h,001h,020h,059h,014h,006h
 	defb 006h,001h,020h,059h,0a3h,007h
@@ -1756,20 +1756,20 @@ crawl_spans_bdee:
 	defb 003h,001h,080h,0bbh,0ach,006h
 ; The FFh that ends it is the next byte.
 ; BE30h. zone_tower_floor_10, zone_tower_floor_20, zone_tower_floor_30, zone_tower_roof, zone_tower_stairs, zone_prison_escape.
-crawl_spans_be30:
+crawl_spans_tower_floor_10:
 	defb 0ffh
 ; BE31h. zone_prison_b3.
-crawl_spans_be31:
+crawl_spans_prison_b3:
 	defb 000h,001h,040h,083h,034h,006h
 	defb 007h,000h,03fh,083h,08ch,006h
 	defb 009h,000h,05fh,0a3h,02ch,006h
 	defb 0ffh
 ; BE44h. zone_prison_b1.
-crawl_spans_be44:
+crawl_spans_prison_b1:
 	defb 005h,001h,020h,062h,08ch,005h
 ; The FFh that ends it is the next byte.
 ; BE4Ah. pager 14h.
-crawl_spans_be4a:
+crawl_spans_none:
 	defb 0ffh
 ; BE4Bh. The rooms, in one list. walk_spans steps it when gfx_id is set. A 7-byte record is the gfx_id and then a crawl_spans record. The four of room 31h are all screen 0, under the corridor.
 room_crawl_spans:

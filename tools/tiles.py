@@ -28,7 +28,7 @@ A metatile is a 16-byte entry of a tile set: 4 by 4 cell ids at base + id * 16,
 the unit the 6 by 6 screen records name. The header is the CPU address of that
 entry. A zone sheet has one run per tile set, each starting on a new row: the
 tile sets its screen records select by the first byte, then the room tile set
-(`tile_sets`, or `tileset_89f9` for pager 4's fixed rooms). A run holds only the
+(`tile_sets`, or `tileset_zanzibar_4f_0` for pager 4's fixed rooms). A run holds only the
 ids a screen or room of this zone names. The cell ids pick page-2 pixels
 through `tile_src`, and `tile_src` depends on the screen's index nibbles, so an
 id is drawn with the nibbles and palette of a screen that names it. An id that
