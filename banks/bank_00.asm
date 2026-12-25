@@ -1600,7 +1600,7 @@ pset:
 ; Show VRAM page A. Bit 5 of R#2 and bit 4 of R#4 follow A.
 ; The other bits stay as RG2SAV and RG4SAV hold them.
 show_page:
-	ld (0faf5h),a
+	ld (DPPAGE),a
 	add a,a
 	add a,a
 	add a,a

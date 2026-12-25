@@ -851,7 +851,9 @@ snake_ids_bucket:
 	defb 024h,000h,024h,001h,024h,000h
 	defb 024h,002h,024h,001h,024h,003h
 	defb 024h,002h,024h,001h,024h,003h
-; B25Ah. snake_colors_crouch with pose_id from 5, and snake_colors_crawl_turn with it from 1. The held poses 0Dh and up run on into the next list.
+; B25Ah. Crouched, the poses 5 to 8 by dir, then kneeling, 0Dh to 10h
+; (snake_colors_crouch). snake_colors_crawl_turn takes the first four for the poses 1 to
+; 4.
 snake_ids_crouch:
 	defb 016h,009h,017h,00ah,018h,00bh,018h,00bh
 	defb 025h,00dh,026h,00eh,027h,00fh,027h,00fh
@@ -866,183 +868,254 @@ snake_ids_smoke:
 	defb 021h,001h,022h,001h,011h,001h,011h,001h
 ; B282h. 40 unpack streams for E900h, the colors of the first sprites, one byte a line. snake_colors_put copies E900h to sprite_color.
 snake_colors_a:
-	defw snake_stream_b2d2, snake_stream_b2e9, snake_stream_b300, snake_stream_b316, snake_stream_b331, snake_stream_b34c, snake_stream_b366, snake_stream_b37e
-	defw snake_stream_b390, snake_stream_b3a2, snake_stream_b3bc, snake_stream_b3d8, snake_stream_b3f4, snake_stream_b411, snake_stream_b42d, snake_stream_b449
-	defw snake_stream_b456, snake_stream_b463, snake_stream_b47c, snake_stream_b489, snake_stream_b49e, snake_stream_b4b3, snake_stream_b4c8, snake_stream_b4d6
-	defw snake_stream_b4e5, snake_stream_b4f4, snake_stream_b504, snake_stream_b51b, snake_stream_b533, snake_stream_b54e, snake_stream_b565, snake_stream_b57d
-	defw snake_stream_b599, snake_stream_b5b6, snake_stream_b5cd, snake_stream_b6aa, snake_stream_b5e6, snake_stream_b5eb, snake_stream_b5fa, snake_stream_b60d
-snake_stream_b2d2:
+	defw snake_colors_a_00, snake_colors_a_01, snake_colors_a_02, snake_colors_a_03, snake_colors_a_04, snake_colors_a_05, snake_colors_a_06, snake_colors_a_07
+	defw snake_colors_a_08, snake_colors_a_09, snake_colors_a_0a, snake_colors_a_0b, snake_colors_a_0c, snake_colors_a_0d, snake_colors_a_0e, snake_colors_a_0f
+	defw snake_colors_a_10, snake_colors_a_11, snake_colors_a_12, snake_colors_a_13, snake_colors_a_14, snake_colors_a_15, snake_colors_a_16, snake_colors_a_17
+	defw snake_colors_a_18, snake_colors_a_19, snake_colors_a_1a, snake_colors_a_1b, snake_colors_a_1c, snake_colors_a_1d, snake_colors_a_1e, snake_colors_a_1f
+	defw snake_colors_a_20, snake_colors_a_21, snake_colors_a_22, snake_colors_b_08, snake_colors_a_24, snake_colors_a_25, snake_colors_a_26, snake_colors_a_27
+; The first two sprites: walking (up).
+snake_colors_a_00:
 	defb 005h,003h,08bh,00dh,00bh,00dh,00dh,003h,00bh,00bh,003h,003h,00dh,00dh,005h,04ch
 	defb 007h,04eh,002h,04ch,002h,04eh,000h
-snake_stream_b2e9:
+; The first two sprites: walking (up), turning (up).
+snake_colors_a_01:
 	defb 004h,003h,082h,00dh,003h,004h,00dh,086h,003h,00bh,003h,003h,00dh,00dh,004h,04ch
 	defb 007h,04eh,002h,04ch,003h,04eh,000h
-snake_stream_b300:
+; The first two sprites: walking (down).
+snake_colors_a_02:
 	defb 005h,003h,084h,00dh,00bh,00bh,00dh,004h,00bh,083h,003h,00dh,00dh,005h,04ch,008h
 	defb 04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b316:
+; The first two sprites: walking (down), turning (down).
+snake_colors_a_03:
 	defb 004h,003h,08ch,00dh,00bh,00bh,00dh,00bh,00dh,00dh,003h,00bh,003h,00bh,00bh,004h
 	defb 04ch,082h,04eh,04ch,007h,04eh,002h,04ch,081h,04eh,000h
-snake_stream_b331:
+; The first two sprites: walking (left, right).
+snake_colors_a_04:
 	defb 005h,003h,086h,00dh,00bh,00bh,003h,00dh,00dh,003h,00bh,082h,003h,00dh,005h,04ch
 	defb 003h,04eh,081h,04ch,004h,04eh,002h,04ch,081h,04eh,000h
-snake_stream_b34c:
+; The first two sprites: walking (left, right), turning (left, right).
+snake_colors_a_05:
 	defb 004h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,003h,004h,00bh,004h,04ch,003h
 	defb 04eh,081h,04ch,005h,04eh,002h,04ch,081h,04eh,000h
-snake_stream_b366:
+; The first two sprites: walking (left, right).
+snake_colors_a_06:
 	defb 005h,003h,086h,00dh,00bh,00bh,003h,00dh,00dh,005h,00bh,005h,04ch,003h,04eh,081h
 	defb 04ch,004h,04eh,002h,04ch,081h,04eh,000h
-snake_stream_b37e:
+; The first two sprites: gun out (up).
+snake_colors_a_07:
 	defb 005h,003h,005h,00dh,082h,00bh,003h,004h,00dh,005h,04ch,006h,04eh,081h,04ch,004h
 	defb 04eh,000h
-snake_stream_b390:
+; The first two sprites: gun out (up), turning with the gun out (up), turning while
+; crawling (right).
+snake_colors_a_08:
 	defb 004h,003h,005h,00dh,082h,00bh,003h,005h,00dh,004h,04ch,006h,04eh,081h,04ch,005h
 	defb 04eh,000h
-snake_stream_b3a2:
+; The first two sprites: gun out (down).
+snake_colors_a_09:
 	defb 004h,003h,087h,00dh,00bh,00bh,00dh,00dh,009h,009h,003h,00bh,002h,009h,004h,04ch
 	defb 082h,04eh,04ch,005h,04eh,003h,04ch,002h,04eh,000h
-snake_stream_b3bc:
+; The first two sprites: gun out (down), turning with the gun out (down).
+snake_colors_a_0a:
 	defb 003h,003h,087h,00dh,00bh,00bh,00dh,00dh,009h,009h,003h,00bh,002h,009h,081h,00dh
 	defb 003h,04ch,082h,04eh,04ch,005h,04eh,003h,04ch,003h,04eh,000h
-snake_stream_b3d8:
+; The first two sprites: gun out (left).
+snake_colors_a_0b:
 	defb 004h,003h,08ch,00dh,00bh,00bh,00dh,003h,00dh,00dh,009h,00bh,00bh,003h,00dh,004h
 	defb 04ch,004h,04eh,081h,04ch,003h,04eh,003h,04ch,081h,04eh,000h
-snake_stream_b3f4:
+; The first two sprites: gun out (left), turning with the gun out (left).
+snake_colors_a_0c:
 	defb 003h,003h,08dh,00dh,00bh,00bh,00dh,003h,00dh,00dh,009h,00bh,00bh,003h,00dh,00dh
 	defb 003h,04ch,004h,04eh,081h,04ch,003h,04eh,003h,04ch,002h,04eh,000h
-snake_stream_b411:
+; The first two sprites: gun out (right).
+snake_colors_a_0d:
 	defb 004h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,009h,003h,00bh,081h,00dh,004h
 	defb 04ch,003h,04eh,081h,04ch,004h,04eh,003h,04ch,081h,04eh,000h
-snake_stream_b42d:
+; The first two sprites: gun out (right), turning with the gun out (right).
+snake_colors_a_0e:
 	defb 003h,003h,084h,00dh,00bh,00bh,003h,003h,00dh,081h,009h,003h,00bh,002h,00dh,003h
 	defb 04ch,003h,04eh,081h,04ch,004h,04eh,003h,04ch,002h,04eh,000h
-snake_stream_b449:
+; The first two sprites: crawling (up).
+snake_colors_a_0f:
 	defb 006h,003h,004h,00dh,002h,003h,004h,00dh,006h,04ch,00ah,04eh,000h
-snake_stream_b456:
+; The first two sprites: crawling (up), turning while crawling (up).
+snake_colors_a_10:
 	defb 007h,003h,004h,00dh,002h,003h,003h,00dh,007h,04ch,009h,04eh,000h
-snake_stream_b463:
+; The first two sprites: smoking (left, right).
+snake_colors_a_11:
 	defb 004h,003h,084h,00dh,00bh,00bh,003h,005h,00bh,083h,00dh,003h,00dh,004h,04ch,003h
 	defb 04eh,081h,04ch,006h,04eh,082h,04ch,04eh,000h
-snake_stream_b47c:
+; The first two sprites: crawling (down), turning while crawling (down).
+snake_colors_a_12:
 	defb 004h,00dh,005h,003h,003h,00dh,002h,003h,002h,00dh,010h,04eh,000h
-snake_stream_b489:
+; The first two sprites: crawling (left). Also the other two: crawling (right).
+snake_colors_a_13:
 	defb 005h,003h,081h,00dh,003h,00bh,003h,00dh,003h,00bh,081h,00dh,005h,04ch,007h,04eh
 	defb 003h,04ch,081h,04eh,000h
-snake_stream_b49e:
+; The first two sprites: crawling (left), turning while crawling (left). Also the other
+; two: crawling (right).
+snake_colors_a_14:
 	defb 005h,003h,081h,00dh,003h,00bh,003h,00dh,003h,00bh,081h,00dh,005h,04ch,007h,04eh
 	defb 003h,04ch,081h,04eh,000h
-snake_stream_b4b3:
+; The first two sprites: crawling (left). Also the other two: crawling (right).
+snake_colors_a_15:
 	defb 005h,003h,087h,00dh,00bh,00bh,00dh,00bh,00dh,003h,004h,00dh,005h,04ch,005h,04eh
 	defb 081h,04bh,005h,04eh,000h
-snake_stream_b4c8:
+; The first two sprites: crouched (up).
+snake_colors_a_16:
 	defb 00ch,00dh,002h,003h,082h,00dh,003h,00ch,04eh,002h,04ch,002h,04eh,000h
-snake_stream_b4d6:
+; The first two sprites: crouched (down).
+snake_colors_a_17:
 	defb 00ch,00dh,084h,003h,00dh,00ch,00bh,00ch,04eh,084h,04ch,04eh,04bh,04eh,000h
-snake_stream_b4e5:
+; The first two sprites: crouched (left, right).
+snake_colors_a_18:
 	defb 00ch,00dh,084h,003h,00dh,00ch,00ch,00ch,04eh,084h,04ch,04eh,04bh,04bh,000h
-snake_stream_b4f4:
+; The first two sprites: punching (up).
+snake_colors_a_19:
 	defb 005h,00bh,082h,00dh,003h,006h,00dh,083h,00bh,003h,00dh,005h,04ch,00bh,04eh,000h
-snake_stream_b504:
+; The first two sprites: punching (down).
+snake_colors_a_1a:
 	defb 005h,003h,08bh,00dh,00bh,00bh,00dh,00dh,00bh,00bh,00ch,00ch,00bh,00dh,005h,04ch
 	defb 007h,04eh,002h,04bh,002h,04eh,000h
-snake_stream_b51b:
+; The first two sprites: punching (left).
+snake_colors_a_1b:
 	defb 004h,003h,081h,00dh,003h,00bh,088h,00dh,003h,00bh,00bh,003h,003h,00dh,00dh,004h
 	defb 04ch,009h,04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b533:
+; The first two sprites: punching (right).
+snake_colors_a_1c:
 	defb 004h,003h,085h,00dh,00bh,003h,00bh,00bh,004h,00dh,083h,003h,00dh,00dh,004h,04ch
 	defb 002h,04eh,081h,04ch,006h,04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b54e:
+; The first two sprites: arm back for a throw (up).
+snake_colors_a_1d:
 	defb 005h,003h,081h,00bh,003h,00dh,002h,00bh,085h,003h,00dh,003h,00dh,00dh,006h,04ch
 	defb 007h,04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b565:
+; The first two sprites: arm back for a throw (down).
+snake_colors_a_1e:
 	defb 002h,00bh,002h,003h,084h,00dh,00bh,00bh,00dh,004h,00bh,081h,003h,003h,00dh,004h
 	defb 04ch,008h,04eh,081h,04ch,003h,04eh,000h
-snake_stream_b57d:
+; The first two sprites: arm back for a throw (left).
+snake_colors_a_1f:
 	defb 003h,00bh,087h,003h,00dh,00bh,00dh,003h,00bh,00bh,003h,00dh,083h,003h,00dh,00dh
 	defb 004h,04ch,006h,04eh,086h,043h,04eh,04eh,04ch,04eh,04eh,000h
-snake_stream_b599:
+; The first two sprites: arm back for a throw (right).
+snake_colors_a_20:
 	defb 003h,00bh,08dh,003h,00dh,00bh,00bh,00dh,00bh,00dh,00bh,00dh,00dh,003h,00dh,00dh
 	defb 004h,04ch,005h,04eh,081h,04bh,003h,04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b5b6:
+; The first two sprites: smoking (up).
+snake_colors_a_21:
 	defb 004h,003h,089h,00dh,003h,00dh,00dh,003h,003h,00bh,003h,003h,003h,00dh,004h,04ch
 	defb 007h,04eh,002h,04ch,003h,04eh,000h
-snake_stream_b5cd:
+; The first two sprites: smoking (down).
+snake_colors_a_22:
 	defb 004h,003h,084h,00dh,00bh,00bh,00dh,005h,00bh,083h,003h,00dh,00dh,004h,04ch,082h
 	defb 04eh,04ch,007h,04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b5e6:
+; The first two sprites: in the bucket (any way).
+snake_colors_a_24:
 	defb 010h,007h,010h,048h,000h
-snake_stream_b5eb:
+; The first two sprites: kneeling (up).
+snake_colors_a_25:
 	defb 00ah,00dh,003h,003h,083h,00dh,003h,00dh,00ah,04eh,003h,04ch,003h,04eh,000h
-snake_stream_b5fa:
+; The first two sprites: kneeling (down).
+snake_colors_a_26:
 	defb 00ah,00dh,002h,003h,084h,00dh,00bh,00bh,00dh,00ah,04eh,002h,04ch,084h,04eh,04ch
 	defb 04eh,04eh,000h
-snake_stream_b60d:
+; The first two sprites: kneeling (left, right).
+snake_colors_a_27:
 	defb 00ah,00dh,002h,003h,084h,00dh,00bh,00bh,00dh,00ah,04eh,002h,04ch,084h,04eh,04ch
 	defb 04ch,04eh,000h
 ; B620h. 27 unpack streams for E920h, the next sprites.
 snake_colors_b:
-	defw snake_stream_b656, snake_stream_b663, snake_stream_b66c, snake_stream_b675, snake_stream_b67e, snake_stream_b68b, snake_stream_b694, snake_stream_b69d
-	defw snake_stream_b6aa, snake_stream_b6bb, snake_stream_b6d3, snake_stream_b6e9, snake_stream_b6fc, snake_stream_b705, snake_stream_b71b, snake_stream_b730
-	defw snake_stream_b741, snake_stream_b750, snake_stream_b762, snake_stream_b776, snake_stream_b784, snake_stream_b79b, snake_stream_b489, snake_stream_b49e
-	defw snake_stream_b4b3, snake_stream_b7b1, snake_stream_b7bc
-snake_stream_b656:
+	defw snake_colors_b_00, snake_colors_b_01, snake_colors_b_02, snake_colors_b_03, snake_colors_b_04, snake_colors_b_05, snake_colors_b_06, snake_colors_b_07
+	defw snake_colors_b_08, snake_colors_b_09, snake_colors_b_0a, snake_colors_b_0b, snake_colors_b_0c, snake_colors_b_0d, snake_colors_b_0e, snake_colors_b_0f
+	defw snake_colors_b_10, snake_colors_b_11, snake_colors_b_12, snake_colors_b_13, snake_colors_b_14, snake_colors_b_15, snake_colors_a_13, snake_colors_a_14
+	defw snake_colors_a_15, snake_colors_b_19, snake_colors_b_1a
+; The other two sprites: walking (up, down), gun out (up), in the bucket (up, down).
+snake_colors_b_00:
 	defb 004h,00dh,003h,003h,004h,00dh,005h,003h,00bh,04eh,005h,04ch,000h
-snake_stream_b663:
+; The other two sprites: walking (any way), gun out (left, right), in the bucket (any
+; way), turning (any way), turning with the gun out (left, right), smoking (any way).
+snake_colors_b_01:
 	defb 00ah,00dh,006h,003h,00ah,04eh,006h,04ch,000h
-snake_stream_b66c:
+; The other two sprites: walking (left, right), gun out (left, right), in the bucket
+; (left, right).
+snake_colors_b_02:
 	defb 008h,00dh,008h,003h,009h,04eh,007h,04ch,000h
-snake_stream_b675:
+; The other two sprites: walking (left, right), gun out (up, left, right), in the bucket
+; (left, right), turning with the gun out (up), punching (up), arm back for a throw
+; (up).
+snake_colors_b_03:
 	defb 008h,00dh,008h,003h,00ah,04eh,006h,04ch,000h
-snake_stream_b67e:
+; The other two sprites: gun out (down).
+snake_colors_b_04:
 	defb 006h,00dh,081h,003h,004h,00dh,005h,003h,00bh,04eh,005h,04ch,000h
-snake_stream_b68b:
+; The other two sprites: gun out (down), turning with the gun out (down).
+snake_colors_b_05:
 	defb 007h,00dh,009h,003h,009h,04eh,007h,04ch,000h
-snake_stream_b694:
+; The other two sprites: crawling (up), turning while crawling (up).
+snake_colors_b_06:
 	defb 005h,00dh,00bh,003h,007h,04eh,009h,04ch,000h
-snake_stream_b69d:
+; The other two sprites: nothing uses it.
+snake_colors_b_07:
 	defb 004h,00dh,005h,003h,003h,00dh,002h,003h,002h,00dh,010h,04eh,000h
-snake_stream_b6aa:
+; The other two sprites: crawling (left), turning while crawling (left). Also the first
+; two: crawling (right).
+snake_colors_b_08:
 	defb 008h,003h,085h,00dh,00dh,003h,00dh,00bh,003h,00dh,00bh,04eh,081h,043h,004h,04eh
 	defb 000h
-snake_stream_b6bb:
+; The other two sprites: crouched (up).
+snake_colors_b_09:
 	defb 002h,00dh,086h,00bh,00dh,003h,00bh,00bh,00dh,008h,003h,005h,04eh,002h,04ch,081h
 	defb 043h,005h,04eh,083h,04ch,04eh,04eh,000h
-snake_stream_b6d3:
+; The other two sprites: crouched (down).
+snake_colors_b_0a:
 	defb 088h,00dh,00bh,00dh,003h,00bh,00bh,00dh,003h,003h,00dh,005h,003h,006h,04eh,081h
 	defb 04bh,004h,04eh,005h,04ch,000h
-snake_stream_b6e9:
+; The other two sprites: crouched (left, right).
+snake_colors_b_0b:
 	defb 005h,00dh,085h,00bh,00dh,00bh,003h,00dh,006h,003h,004h,04eh,083h,043h,04eh,04bh
 	defb 009h,04eh,000h
-snake_stream_b6fc:
+; The other two sprites: punching (down, left, right), arm back for a throw (down, left,
+; right).
+snake_colors_b_0c:
 	defb 006h,00dh,00ah,003h,009h,04eh,007h,04ch,000h
-snake_stream_b705:
+; The other two sprites: kneeling (up).
+snake_colors_b_0d:
 	defb 088h,00dh,00bh,00dh,003h,00bh,00bh,00dh,00dh,008h,003h,004h,04eh,002h,04ch,083h
 	defb 043h,04eh,04eh,007h,04ch,000h
-snake_stream_b71b:
+; The other two sprites: kneeling (down).
+snake_colors_b_0e:
 	defb 002h,00dh,085h,003h,00bh,00bh,00dh,003h,003h,00dh,006h,003h,005h,04eh,081h,04bh
 	defb 004h,04eh,006h,04ch,000h
-snake_stream_b730:
+; The other two sprites: kneeling (left, right).
+snake_colors_b_0f:
 	defb 003h,00dh,081h,003h,003h,00bh,083h,003h,00dh,00dh,006h,003h,00bh,04eh,005h,04ch
 	defb 000h
-snake_stream_b741:
+; The other two sprites: landing.
+snake_colors_b_10:
 	defb 008h,003h,081h,00bh,007h,003h,005h,04ch,004h,04eh,081h,04ch,006h,04eh,000h
-snake_stream_b750:
+; The other two sprites: landing.
+snake_colors_b_11:
 	defb 003h,00bh,086h,003h,00dh,00bh,00bh,003h,003h,004h,00bh,003h,00dh,004h,04ch,00ch
 	defb 04eh,000h
-snake_stream_b762:
+; The other two sprites: landing.
+snake_colors_b_12:
 	defb 002h,003h,088h,00dh,00bh,00bh,003h,00bh,00bh,00dh,00dh,003h,00bh,003h,00dh,002h
 	defb 04ch,00eh,04eh,000h
-snake_stream_b776:
+; The other two sprites: landing.
+snake_colors_b_13:
 	defb 00ah,003h,086h,00dh,00bh,00bh,003h,00dh,00bh,00ah,04ch,006h,04eh,000h
-snake_stream_b784:
+; The other two sprites: crawling (down), turning while crawling (right).
+snake_colors_b_14:
 	defb 084h,00dh,003h,003h,00dh,004h,00bh,084h,003h,00bh,00bh,00ch,004h,003h,008h,04eh
 	defb 003h,04ch,081h,043h,004h,04ch,000h
-snake_stream_b79b:
+; The other two sprites: crawling (down), turning while crawling (down).
+snake_colors_b_15:
 	defb 002h,003h,085h,00dh,00bh,00bh,00dh,003h,003h,00bh,006h,00dh,006h,04eh,002h,04ch
 	defb 082h,04eh,04ch,006h,04eh,000h
-snake_stream_b7b1:
+; The other two sprites: landing.
+snake_colors_b_19:
 	defb 083h,00bh,00dh,00dh,005h,00bh,008h,003h,010h,04eh,000h
-snake_stream_b7bc:
+; The other two sprites: landing.
+snake_colors_b_1a:
 	defb 020h,000h,000h
 ; FFh filler up to B7FFh.
 	defs 65,0ffh
@@ -1190,21 +1263,21 @@ music_down:
 	ret z
 	dec (hl)
 	ret
-; B8DCh. Set the cell to arrive at: cell0 1, cell1 5 on pager 7; 2, 7 on pager 6; 2, 6 on
-; pager 0Fh; and 1, 7 on the rest.
+; B8DCh. The cell to walk up from: cell0 1, cell1 5 for zone 7, 2 and 7 for zone 6, 2
+; and 6 for zone 0Fh, and 1 and 7 for the rest. fix_cell then puts cell0 at 1.
 warp_set_cell:
 	ld a,(de)
 	cp 087h
 	ld hl,00501h
-	jr z,cp_87_skip
+	jr z,warp_set_cell_go
 	cp 086h
 	ld hl,00702h
-	jr z,cp_87_skip
+	jr z,warp_set_cell_go
 	cp 08fh
 	ld hl,00602h
-	jr z,cp_87_skip
+	jr z,warp_set_cell_go
 	ld hl,00701h
-cp_87_skip:
+warp_set_cell_go:
 	ld (cell0),hl
 	ret
 ; B8F9h. Keys 0 to 7 are pagers 0 to 7.
@@ -1242,17 +1315,17 @@ warp_key_go:
 warp_key_89:
 	rra
 	ld a,008h
-	jr c,rra_8_skip
+	jr c,warp_key_89_go
 	ld a,009h
-rra_8_skip:
+warp_key_89_go:
 	jr warp_key_go
 ; B924h. Keys A and B are pagers 0Ah and 0Bh.
 warp_key_ab:
 	rla
 	ld a,00bh
-	jr c,rla_b_skip
+	jr c,warp_key_ab_go
 	ld a,00ah
-rla_b_skip:
+warp_key_ab_go:
 	jr warp_key_go
 ; B92Dh. Keys C to J are pagers 0Ch to 13h.
 warp_key_cj:
@@ -1334,9 +1407,9 @@ pause_step:
 	rla
 	rla
 	ld hl,dbg_scroll
-	jr c,scroll_inc
+	jr c,pause_scroll_on
 	rla
-	jr c,scroll_dec
+	jr c,pause_scroll_back
 	scf
 	ret
 ; B9AFh. Show page 3.
@@ -1365,22 +1438,22 @@ pause_leave:
 	call WRTVDP
 	ld a,(dbg_pause)
 	cp 002h
-	jr nz,vdp_17_skip
+	jr nz,pause_leave_go
 	ld bc,06201h
 	call WRTVDP
 	ld de,sprite_color
-	ld hl,0e800h
+	ld hl,viewer_kept_colors
 	ld bc,00020h
 	ldir
 	ld de,sprite_attr
-	ld hl,0e820h
+	ld hl,viewer_kept_attr
 	ld bc,00009h
 	ldir
 	ld hl,0c060h
 	ld de,0c060h
 	ld bc,04060h
 	call copy_other_page
-vdp_17_skip:
+pause_leave_go:
 	xor a
 	ld (dbg_pause),a
 	ld a,(vram_page)
@@ -1388,13 +1461,13 @@ vdp_17_skip:
 	or a
 	ret
 ; BA06h. UP. dbg_scroll down.
-scroll_dec:
+pause_scroll_back:
 	dec (hl)
-	jr scroll_set
-; BA09h. DOWN. dbg_scroll up. scroll_set writes it to R#23.
-scroll_inc:
+	jr pause_scroll_set
+; BA09h. DOWN. dbg_scroll up. pause_scroll_set writes it to R#23.
+pause_scroll_on:
 	inc (hl)
-scroll_set:
+pause_scroll_set:
 	ld b,(hl)
 	ld c,017h
 	call WRTVDP
@@ -1408,11 +1481,11 @@ viewer_enter:
 	ld bc,06301h
 	call WRTVDP
 	ld hl,sprite_color
-	ld de,0e800h
+	ld de,viewer_kept_colors
 	ld bc,00020h
 	ldir
 	ld hl,sprite_attr
-	ld de,0e820h
+	ld de,viewer_kept_attr
 	ld bc,00009h
 	ldir
 	ld hl,sprite_color
@@ -1441,10 +1514,13 @@ viewer_frame:
 	ld de,02020h
 	ld c,00dh
 	ld a,(vram_page)
-	call draw_frame
+	call frame_draw_3f
 	ret
+; Y, X, pattern and color of the two sprites, in place of Snake's, and the end of the
+; list.
 viewer_attr:
 	defb 068h,0c8h,000h,000h,090h,0c8h,004h,000h,0d8h
+; HOME. The cursor starts in the middle, at 60h, 60h.
 cursor_enter:
 	ld a,003h
 	ld (dbg_pause),a
@@ -1454,7 +1530,8 @@ cursor_enter:
 	xor a
 	ld (sprite_attr+013h),a
 	ret
-; BA92h. Viewer step. UP takes both patterns 8 back, DOWN 8 on, and the two numbers are printed.
+; BA92h. The viewer. UP takes both patterns 8 on, DOWN 8 back, and the two numbers are
+; printed.
 viewer_step:
 	call flip_sat_3f
 	call read_keys
@@ -1462,7 +1539,7 @@ viewer_step:
 	ld de,sprite_attr+6
 	ld a,(input_edge)
 	rra
-	jr c,viewer_next
+	jr c,viewer_on
 	rra
 	jr nc,debug_sprites_out
 	ld a,(hl)
@@ -1473,13 +1550,14 @@ viewer_step:
 	ld (de),a
 	jr print_pair
 ; BAB1h. Both pattern numbers 8 on.
-viewer_next:
+viewer_on:
 	ld a,(hl)
 	add a,008h
 	ld (hl),a
 	ld a,(de)
 	add a,008h
 	ld (de),a
+; Prints the byte at HL at X ECh, Y 74h, and the one at DE at X ECh, Y 9Ch.
 print_pair:
 	ld b,001h
 	push de
@@ -1566,7 +1644,7 @@ cursor_axis:
 	ret
 ; BB4Bh. Show VRAM page A: stores it at DPPAGE and rebuilds R#2 and R#4.
 show_page_3f:
-	ld (0faf5h),a
+	ld (DPPAGE),a
 	add a,a
 	add a,a
 	add a,a
@@ -1605,11 +1683,11 @@ vdp_reg_out:
 ; BB80h. Wait for S#2 bit 0, CE, to clear.
 wait_ce_3f:
 	push af
-sub_bb80h_loop:
+wait_ce_3f_busy:
 	ld a,002h
 	call read_status_3f
 	rra
-	jp c,sub_bb80h_loop
+	jp c,wait_ce_3f_busy
 	pop af
 	ret
 ; BB8Ch. Copy from the page not in vram_page to the one in it. HL, DE, and BC as hmmm_3f.
@@ -1690,16 +1768,16 @@ hmmv_3f:
 	pop hl
 	out (c),h
 	cp h
-	jr nz,sub_bbddh_skip
+	jr nz,hmmv_3f_nx
 	inc a
-sub_bbddh_skip:
+hmmv_3f_nx:
 	out (c),a
 	xor a
 	out (c),l
 	cp l
-	jr nz,sub_bbddh_skip2
+	jr nz,hmmv_3f_ny
 	inc a
-sub_bbddh_skip2:
+hmmv_3f_ny:
 	out (c),a
 	ex af,af'
 	out (c),a
@@ -1734,9 +1812,9 @@ line_h_cmd:
 	out (c),h
 	xor a
 	cp h
-	jr nz,sub_bc19h_skip
+	jr nz,line_h_cmd_nx
 	inc a
-sub_bc19h_skip:
+line_h_cmd_nx:
 	out (c),a
 	xor a
 	out (c),a
@@ -1772,9 +1850,9 @@ line_v_cmd:
 	out (c),h
 	xor a
 	cp h
-	jr nz,sub_bc51h_skip
+	jr nz,line_v_cmd_nx
 	inc a
-sub_bc51h_skip:
+line_v_cmd_nx:
 	out (c),a
 	xor a
 	out (c),a
@@ -1787,7 +1865,7 @@ sub_bc51h_skip:
 	ei
 	ret
 ; BC8Ah. The four lines of a D by E frame at HL.
-draw_frame:
+frame_draw_3f:
 	ld b,e
 	call line_v
 	ld b,d
@@ -1839,11 +1917,11 @@ flip_sat_3f:
 	ld hl,0f600h
 	ld de,0f400h
 	ld bc,0e705h
-	jr z,sub_bcbeh_skip
+	jr z,flip_sat_3f_go
 	ld hl,0f200h
 	ld de,0f000h
 	ld b,0efh
-sub_bcbeh_skip:
+flip_sat_3f_go:
 	ld (sat_attr),hl
 	ld (sat_color),de
 	jp vdp_reg_out
@@ -1857,11 +1935,11 @@ sprites_out:
 ; BCEEh. Print B bytes of BCD-style nibbles at D (X) and E (Y), from HL downward, leading zeros blank.
 print_bcd:
 	ld c,000h
-sub_bceeh_loop:
+print_bcd_byte:
 	dec b
-	jr nz,sub_bceeh_skip
+	jr nz,print_bcd_go
 	ld c,0ffh
-sub_bceeh_skip:
+print_bcd_go:
 	inc b
 	ld a,(hl)
 	rra
@@ -1872,14 +1950,14 @@ sub_bceeh_skip:
 	ld a,(hl)
 	call print_digit
 	dec hl
-	djnz sub_bceeh_loop
+	djnz print_bcd_byte
 	ret
 ; BD06h. Print one nibble and step 8 to the right. C is 0 while only zeros have been seen.
 print_digit:
 	and 00fh
-	jr z,sub_bd06h_skip
+	jr z,print_digit_go
 	ld c,0ffh
-sub_bd06h_skip:
+print_digit_go:
 	inc a
 	and c
 	call print_glyph
@@ -1897,9 +1975,9 @@ print_glyph:
 	ld a,(vram_page)
 	and a
 	ld a,003h
-	jr z,sub_bd16h_skip
+	jr z,print_glyph_go
 	ld a,007h
-sub_bd16h_skip:
+print_glyph_go:
 	call hmmm_3f
 	pop de
 	pop hl
@@ -1924,14 +2002,14 @@ glyph_xy:
 ; BD41h. Reads the direction keys into input and the function keys into func.
 read_keys:
 	call key_dir
-	call st_edge
+	call keys_store
 	call key_fn
 	ld hl,func
-	jr sub_bd4fh_skip
+	jr keys_store_go
 ; BD4Fh. HL is input. Stores A there and the rising edge at input_edge.
-st_edge:
+keys_store:
 	ld hl,input
-sub_bd4fh_skip:
+keys_store_go:
 	ld c,(hl)
 	ld (hl),a
 	xor c
@@ -1999,15 +2077,15 @@ vram_write_3f:
 	call wait_ce_3f
 	ex de,hl
 	call set_vram_3f
-	call bc_adj
+	call vram_blocks_3f
 	ex af,af'
 	ld a,(00007h)
 	ld c,a
 	ex af,af'
-vram_ot_loop:
+vram_write_3f_loop:
 	otir
 	dec a
-	jr nz,vram_ot_loop
+	jr nz,vram_write_3f_loop
 	ret
 ; BDB6h. Sets the VDP write address from HL.
 set_vram_3f:
@@ -2035,7 +2113,7 @@ set_vram_3f:
 	ei
 	ret
 ; BDD7h. When C is 0, A is B. Otherwise A is B plus 1 and B becomes C.
-bc_adj:
+vram_blocks_3f:
 	ex de,hl
 	ld a,c
 	or a
@@ -2087,20 +2165,58 @@ give_loadout:
 	ld bc,000c4h
 	ldir
 	ret
+; Four bytes for each weapon and item: owned, then the count, up to 999 in BCD, the low
+; two digits first. The empty records and the things that are not in it are 0.
 full_loadout:
-	defb 001h,099h,009h,000h,001h,099h,009h,000h,001h,099h,009h,000h,000h,000h,000h,000h
-	defb 001h,099h,009h,000h,001h,099h,009h,000h,001h,099h,009h,000h,001h,099h,009h,000h
-	defb 001h,001h,000h,000h,001h,099h,009h,000h,001h,010h,000h,000h,001h,001h,000h,000h
-	defb 000h,000h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h
-	defb 001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h,000h,000h,000h,000h
-	defb 001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h
-	defb 001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h
-	defb 001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h,001h,001h,000h,000h
-	defb 001h,001h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	defb 000h,000h,000h,000h,000h,000h,000h,000h,001h,001h,000h,000h,000h,000h,000h,000h
-	defb 001h,001h,000h,000h,001h,010h,000h,000h,001h,010h,000h,000h,001h,010h,000h,000h
-	defb 001h,099h,000h,000h
+	defb 001h,099h,009h,000h		; weapon_handgun
+	defb 001h,099h,009h,000h		; weapon_smg
+	defb 001h,099h,009h,000h		; weapon_grenade
+	defb 000h,000h,000h,000h		; weapon_empty4
+	defb 001h,099h,009h,000h		; weapon_stinger
+	defb 001h,099h,009h,000h		; weapon_remote
+	defb 001h,099h,009h,000h		; weapon_plastic
+	defb 001h,099h,009h,000h		; weapon_mine
+	defb 001h,001h,000h,000h		; weapon_camo
+	defb 001h,099h,009h,000h		; weapon_gas
+	defb 001h,010h,000h,000h		; weapon_mouse
+	defb 001h,001h,000h,000h		; weapon_lighter
+	defb 000h,000h,000h,000h		; weapon_empty13
+	defb 001h,001h,000h,000h		; the suppressor
+	defb 001h,001h,000h,000h		; equip_cigarettes
+	defb 001h,001h,000h,000h		; equip_binoculars
+	defb 001h,001h,000h,000h		; equip_night
+	defb 001h,001h,000h,000h		; equip_mask
+	defb 001h,001h,000h,000h		; equip_armor
+	defb 000h,000h,000h,000h		; equip_empty6
+	defb 001h,001h,000h,000h		; equip_oxygen
+	defb 001h,001h,000h,000h		; equip_detector
+	defb 001h,001h,000h,000h		; equip_glider
+	defb 001h,001h,000h,000h		; equip_box
+	defb 001h,001h,000h,000h		; equip_bucket
+	defb 001h,001h,000h,000h		; equip_medicine
+	defb 001h,001h,000h,000h		; equip_tape
+	defb 001h,001h,000h,000h		; equip_snake_egg
+	defb 001h,001h,000h,000h		; equip_owl_egg
+	defb 001h,001h,000h,000h		; equip_brooch
+	defb 001h,001h,000h,000h		; equip_red
+	defb 001h,001h,000h,000h		; equip_blue
+	defb 001h,001h,000h,000h		; equip_green
+	defb 000h,000h,000h,000h		; equip_card1, not given
+	defb 000h,000h,000h,000h		; equip_card2, not given
+	defb 000h,000h,000h,000h		; equip_card3, not given
+	defb 000h,000h,000h,000h		; equip_card4, not given
+	defb 000h,000h,000h,000h		; equip_card5, not given
+	defb 000h,000h,000h,000h		; equip_card6, not given
+	defb 000h,000h,000h,000h		; equip_card7, not given
+	defb 000h,000h,000h,000h		; equip_card8, not given
+	defb 000h,000h,000h,000h		; equip_card9, not given
+	defb 001h,001h,000h,000h		; equip_spray
+	defb 000h,000h,000h,000h		; equip_empty30
+	defb 001h,001h,000h,000h		; equip_cartridge
+	defb 001h,010h,000h,000h		; equip_ration1
+	defb 001h,010h,000h,000h		; equip_ration2
+	defb 001h,010h,000h,000h		; equip_ration3
+	defb 001h,099h,000h,000h		; the slot of the magazine (rec_ammo)
 ; BEE1h. X marks the twelve records from rec_red, the red, blue, and green cards, cards 1 to 9, as owned.
 key_x_cards:
 	ld a,005h
@@ -2124,11 +2240,11 @@ key_ins_del:
 	rra
 	rra
 	ld c,001h
-	jr c,sub_bef8h_skip
+	jr c,key_ins_del_go
 	rra
 	ret nc
 	ld c,000h
-sub_bef8h_skip:
+key_ins_del_go:
 	ld a,c
 	ld (dbg_unseen),a
 	ret

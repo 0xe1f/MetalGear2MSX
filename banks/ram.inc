@@ -5,6 +5,7 @@ EXPTBL:              equ 0xFCC1  ; primary-slot expanded flags
 CLIKSW:              equ 0xF3DB  ; 0 = key click off
 H_KEYI:              equ 0xFD9A  ; key interrupt hook
 H_TIMI:              equ 0xFD9F  ; timer interrupt hook
+DPPAGE:              equ 0xFAF5  ; BIOS: the VRAM page on display
 RG23SAV:             equ 0xFFF6  ; BIOS copy of R#23, the vertical scroll
 H_PHYD:              equ 0xFFA7  ; disk hook. C9h means no disk interface.
 DISKVE:              equ 0xF323  ; pointer to the pointer of the disk error handler
@@ -601,6 +602,8 @@ flip_from:           equ 0xE780  ; a sprite before sprite_flip, in the same plac
 flip_to:             equ 0xE7A0  ; and after it
 glyph_buf:           equ 0xE7C0  ; one 8 by 8 glyph as pixels
 tile_colors:         equ 0xE800  ; the color of each bit pattern of a tile, one a byte
+viewer_kept_colors:  equ 0xE800  ; debug menu: the colors of the first two sprites while the viewer has them
+viewer_kept_attr:    equ 0xE820  ; and their attributes
 unpack_buf:          equ 0xE900  ; scratch for unpacked pictures, palettes, and sprite colors
 radar_fold:          equ 0xE980  ; the radar picture half made: its lines folded, its columns not yet
 

@@ -161,7 +161,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | keypad `2` `4` `6` `8` | `debug_warp` | step to the neighbouring cell |
 | `;` / `:` | `music_up`, `music_down` | step `area_music`, 0 to 8 |
 | `STOP` | `pause_step` | pause. `0`-`3` show a VRAM page, up and down scroll, `ESC` leaves |
-| `STOP`, `TAB` | `viewer_step` | magnified sprite patterns, up and down step them |
+| `STOP`, `TAB` | `viewer_step` | magnified sprite patterns, up steps on and down back |
 | `STOP`, `HOME` | `cursor_step` | a cursor moved by the arrows, with its Y and X |
 
 The live game still reads three of the flags: `CA3Ch` (`guard_sight`,
@@ -355,6 +355,15 @@ there would vanish and take points off a sprite color. This was not seen happeni
 while Snake crawls, like 5 and 6 for walking. `turn_tick` makes that number from `player_state` 2
 plus 5, but it returns first when `crouched` is set, and Snake cannot crawl without it. No other way
 to picture 7 was found. Forced in the emulator it comes out as two loose pieces, one above the other.
+
+The colors for that turn (`snake_ids_turn_crawl`, bank `3F`) look wrong for the right. Its pair is `08h`,
+`14h`, the one for the left (`14h`, `08h`) the other way round. The first number then means Snake with his
+gun out, facing up. Crawling right uses `23h` and `16h` to `18h`.
+
+## One set of Snake's colors
+
+`snake_colors_b_07` (bank `3F`) is in the table `snake_colors_b`, but no list of `snake_ids_*` has number 7
+in second place. It sits between the colors for crawling up and for crawling left.
 
 ## Eight routes no guard walks
 
