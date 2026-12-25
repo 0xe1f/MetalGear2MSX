@@ -569,7 +569,7 @@ actor_remove:
 	ret z
 	xor a
 	ld (sauna_man_room),a
-	jp unpack_intro
+	jp guard_sprites_load
 actor_remove_mine:
 	push ix
 	pop hl
@@ -1845,7 +1845,7 @@ boss_burst_no_drop:
 	ret
 ; 8B90h. The kind byte at 8BAAh selects the path. A zero byte calls
 ; bar_step and sfx_recover, so that kind raises rank. player_health is set
-; from player_health_max, and the jump is to bar_04.
+; from player_health_max, and the jump is to life_bar_draw_04.
 boss_reward:
 	ld a,(ix+actor.kind)
 	ld hl,boss_no_rank-1
@@ -1857,7 +1857,7 @@ boss_reward:
 boss_reward_health:
 	ld a,(player_health_max)
 	ld (player_health),a
-	jp bar_04
+	jp life_bar_draw_04
 ; One byte per boss kind, index base 1. 0 raises the rank as well as healing.
 boss_no_rank:
 	defb 000h,001h,000h,000h,000h,000h,000h,001h,001h,001h,000h
@@ -2057,8 +2057,8 @@ metal_gear_blast_over:
 	ld d,001h
 	call clear_page
 	call discard_start_04
-	call redraw_pair04
-	call chrome_04
+	call redraw_04
+	call panel_draw_04
 	ld a,001h
 	call screen_flash
 	ld a,060h
@@ -2066,9 +2066,9 @@ metal_gear_blast_over:
 	ld (pos_x),a
 	ld a,002h
 	ld (dir),a
-	call unpack_7762
-	call refresh_04
-	call strip_in
+	call grey_fox_sprites_load
+	call radar_draw_04
+	call radar_column_in
 	call vdp_wait
 	ld bc,00600h
 	call WRTVDP
@@ -2767,16 +2767,16 @@ wall_points_side_boss:
 alert_new_screen:
 	ld a,(follow_mode)
 	cp 004h
-	jp z,set_counts
+	jp z,guard_counts_clear
 	ld a,(pager_index)
 	cp zone_tower_stairs
-	jp nc,set_counts
+	jp nc,guard_counts_clear
 	cp zone_tower_floor_10
 	jr nz,alert_new_screen_phase
 	ld a,(screen_id)
 	cp 003h
-	jp c,set_counts
-	call set_counts
+	jp c,guard_counts_clear
+	call guard_counts_clear
 alert_new_screen_phase:
 	ld a,(phase)
 	and a
@@ -2831,7 +2831,7 @@ alert_wake_next:
 	djnz alert_wake_loop
 	call no_hunters_here
 	ret c
-	call set_counts_c
+	call guard_counts_set
 	ld a,c
 	and a
 	ret nz
@@ -3218,18 +3218,18 @@ search_count:
 	call sfx_search_end
 	xor a
 	ret
-; 9488h. strip_in runs, phase is cleared, and the frame is drawn on both pages.
+; 9488h. radar_column_in runs, phase is cleared, and the frame is drawn on both pages.
 alert_off_redraw:
-	call strip_in
+	call radar_column_in
 	call alert_off_quiet
-	call draw_frame
+	call radar_frame_draw
 	ld hl,vram_page
 	ld a,(hl)
 	push hl
 	push af
 	xor 001h
 	ld (hl),a
-	call draw_frame
+	call radar_frame_draw
 	pop af
 	pop hl
 	ld (hl),a
@@ -3790,7 +3790,7 @@ radar_sweep_start:
 	ld (sweep_dir),hl
 	ld a,01ch
 	ld (dot_wait),a
-	jp draw_frame
+	jp radar_frame_draw
 ; 984Ch. The words beside the radar and the level, 1 to 3. A search shows the time left
 ; and an alert Snake's life.
 alert_level_draw:
@@ -6496,7 +6496,7 @@ ultrabox_begin_loop:
 	ld (bosses+020h),a
 	ld (bosses+040h),a
 	ld (bosses+060h),a
-	jp unpack_8773
+	jp ultrabox_sprites_load
 ; Y, X and frame of the four: top, bottom, left, right.
 ultrabox_spots:
 	defb 01ch, 060h, 009h, 0b0h, 060h, 008h
@@ -6888,7 +6888,7 @@ running_man_fight:
 	ld (ix+boss.can_hit),001h
 	ld a,003h
 	call running_man_go
-	call expand_actor
+	call actor_map_room
 ; AD80h. The state increments.
 running_man_next:
 	inc (ix+actor.state)
@@ -7016,7 +7016,7 @@ running_man_cross:
 	ld hl,008b9h
 	call boss_cross
 	ret c
-	call expand_actor
+	call actor_map_room
 	or a
 	ret
 ; AE6Bh. The same with the edges in DE (top, bottom) and HL (left, right). cell0 grows
@@ -7334,7 +7334,7 @@ night_sight_next:
 	ret
 ; B0B9h. Toward the side Snake is on.
 night_sight_leave:
-	call expand_pager
+	call actor_map_zone
 night_sight_leave_go:
 	ld a,(ix+night_sight.side)
 	dec a
@@ -7585,7 +7585,7 @@ night_sight_cross_x_put:
 	ld (ix+actor.pos_x),a
 night_sight_crossed:
 	ld (ix+actor.timer),020h
-	call expand_pager
+	call actor_map_zone
 	jp night_sight_find
 ; B27Dh. State 6. Shoots every fourth frame, for 18h frames.
 night_sight_shoot:
@@ -7689,7 +7689,7 @@ predator_cross:
 boss_cross_draw:
 	call boss_cross
 	ret c
-	jp expand_pager
+	jp actor_map_zone
 ; B34Eh. State 2. The rest of that text.
 predator_talk:
 	call text_step_04
@@ -7707,7 +7707,7 @@ predator_fight:
 	call boss_walk_dir
 	ld (ix+actor.move),001h
 	call predator_next
-	call expand_pager
+	call actor_map_zone
 	call boss_fight_theme
 ; B374h. How long he walks one way. Big Boss turns sooner.
 boss_walk_time:
@@ -8132,7 +8132,7 @@ big_boss_faces:
 	ld bc,0c0c0h
 	call hmmm_to_other
 	ld a,(vram_page)
-	call clear_c0
+	call play_area_clear_a
 	call vdp_wait
 	call colors_914_04
 	ld de,02020h
@@ -8166,7 +8166,7 @@ big_boss_fight:
 	call hmmm_from_other
 	call vdp_wait
 	call screen_on
-	call expand_pager
+	call actor_map_zone
 	call boss_walk_time
 	call boss_walk_frame
 	call boss_fight_theme
@@ -8346,7 +8346,7 @@ big_boss_catch_fire:
 	ret
 big_boss_catch_fire_end:
 	push ix
-	call unpack_fc80
+	call big_boss_fire_sprites_load
 	pop ix
 	call walls_around
 	call big_boss_burn_way
@@ -8883,7 +8883,7 @@ grey_fox_last_talk:
 	ld a,008h
 	call list_04
 	ld a,(vram_page)
-	call clear_c0
+	call play_area_clear_a
 	call vdp_wait
 	call colors_914_04
 	call sprites_on
@@ -8923,7 +8923,7 @@ grey_fox_last_talk_run:
 	ld a,001h
 	call portrait_clear_04
 	call colors_id_04
-	call clear_c0_page
+	call play_area_clear
 	ld de,06060h
 	call arm_04
 	call display_on

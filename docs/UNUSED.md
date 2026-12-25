@@ -153,7 +153,7 @@ runs it. With a `nop` at `7F801h` the keys below are live.
 | `R` | `key_r_rations` | `20h`, `40h`, and `60h` (BCD) of the three rations |
 | `INS` / `DEL` | `key_ins_del` | `CA3Ch` 1 or 0: guards do not notice Snake (`guard_sight`), and Night Sight shows on the radar (`boss_dot`) |
 | `T` | `key_t_freeze` | `climate_freeze` |
-| `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `room_7` leaves them once Snake has followed the green beret through the forest |
+| `BS` | `key_bs_story` | `beret_trail` (`D430h`) = 2 and `story_forest_crossed`, as `forest_screen` leaves them once Snake has followed the green beret through the forest |
 | `^` (`=` on an international keyboard) | `key_caret` | clears `ending_block` (`D700h`-`D71Fh`) and sets `ending_on` (`CAAFh`) |
 | keypad `.` | `key_kp_dot` | `dbg_skip_opening` (`E257h`) = 1: `landing_end` skips `opening_call_start` |
 | `P` | `key_p` | print `pos_y` and `pos_x` every frame |
@@ -382,6 +382,28 @@ set, and then the low byte of the entry for rank 6, `C8h`, is a `ret z`. So it c
 Holly waits by the elevator. Set, it would keep an alert going. The `ld a,(hl)` is missing. It tests `phase` instead, 1 to 3, against the mask `08h`, so the test never
 holds, and an alert after that scene ends like any other. This is read from the code, not tried.
 
+## Three sprite entries no screen has
+
+`sprite_entries` (bank 23, `60B7h`) says which sprites a screen loads. Entries 4, 5 and 6
+are in no list of `zone_sprite_lists`, and are not the one an unlisted screen gets.
+
+- Entry 4 is Black Color. The game loads him with `black_color_sprites_load` instead,
+  and only until he is beaten.
+- Entry 5 is the hamster. `actor_sprites_load` has a branch for it that also loads the
+  camera that looks down at pattern E0h. The hamsters are in room 39h, and
+  `room_sprites_pick` loads them there, without the camera.
+- Entry 6 is the refuse bar at pattern 40h. The screen with the bar has entry 7, which
+  loads it at F0h, next to the guards.
+
+`sprite_streams` also lists Big Boss in flames and Pettrovich (numbers 16h and 1Ah).
+Nothing loads 16h by number. 1Ah is caught first and loads Pettrovich as he fights,
+from bank 3A.
+
+## A test for Zanzibar 4F that decides nothing
+
+`zone_tiles_restore` (bank 00) compares `pager_index` with 4 and jumps to the next
+instruction if it is another zone. Both ways lead to the same place.
+
 ## Routines without a caller
 
 These are whole routines that no call, jump, or table word reaches. Most are
@@ -390,8 +412,12 @@ variants of a routine the game does use.
 - Bank 00: `list_lmmm0`, `list_hmmm0`, `hmmm_page2`, `hmmm8_page2`,
   `hmmm8_vram`, `hmmm8_60`, `tile_y_c0`, `unpack_vram_rev`,
   `unpack_vram_hdr_rev`, `vram_write1_d`, `draw_80`, `draw_c0`, `hide_mid`,
-  `hide_tail`, and ten of the `grid_*` copies (`grid_lmmm2_other_00` to
-  `grid_hmmm2_0_c0`).
+  `hide_tail`, `show_room`, the pagers `page_a000_31` and `page_a000_33`, nine of
+  the `grid_*` copies (`grid_lmmm2_other_00` to `grid_hmmm2_0_c0`), and a twelfth
+  way to copy a tile that no style picks (`grid_hmmm3_0`). Also ten wrappers for
+  a caller's bank: `radar_show_07`, `blast_tiles_load_0a`, `radar_finish_04`,
+  `alert_panel_other_07`, `alert_panel_other_07b`, `area_song_enter_09`,
+  `redraw_map_09`, `draw_mine_04`, `erase_mine_04` and `radar_blank_07`.
 - Banks 01–03: the sound stubs `bgm_empty_8f`, `bgm_unused_6b`, `bgm_unused_6e`, `bgm_empty_75`,
   `snd_fade_f8`, `snd_fade_sfx`, `sfx_empty_5f`, and `bgm_empty_95`, plus `flip_follower_a`,
   `flip_follower_b`, `try_nudge_alt`, `nudge_y_4`, `map_fill_70`, `actor_neighbor`, and

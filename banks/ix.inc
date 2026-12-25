@@ -536,10 +536,10 @@ field_0a    BYTE
 field_0b    BYTE
     ENDS
 
-; 4-byte records walked by walk_f800, base BF0Ah.
-; kind 0 ends the walk, 1 calls copy_f800, anything else calls rev_f800.
+; 4-byte records walked by sprite_copies_make, base BF0Ah.
+; kind 0 ends the walk, 1 calls sprites_flip, anything else calls sprites_mirror.
 ; idx_a and idx_b, times 8, are addresses in the F800h page.
-    STRUCT f800rec
+    STRUCT sprite_copy
 kind        BYTE
 count       BYTE
 idx_a       BYTE

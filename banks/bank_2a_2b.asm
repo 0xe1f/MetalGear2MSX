@@ -1,5 +1,5 @@
 ; Banks 2Ah and 2Bh at 8000h and A000h. page_pair_2a maps them. gfx20_map selects them for pager_index 05h to 07h and 11h.
-; Bank 2Bh also holds the stream grey_fox_talk_sprites_load reads and the tile list draw_a34b draws.
+; Bank 2Bh also holds the stream grey_fox_talk_sprites_load reads and the tile list cast_heli_tiles_load draws.
 
 ; 8000h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_8000:

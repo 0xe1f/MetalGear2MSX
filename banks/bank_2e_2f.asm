@@ -3184,12 +3184,12 @@ radio_cells:
 	defb 056h,05fh,060h,061h,062h,063h,064h,038h
 	defb 057h,058h,059h,05ah,05bh,05ch,05dh,039h
 	defb 05eh,03ah,03bh,03bh,03bh,03bh,03ch,03dh
-; A7B1h. 10 words, each the address of a grid of 1 row by 6 columns (draw_a7 picks one with A).
-grid_table_a7b1:
+; A7B1h. 10 words, each the address of a grid of 1 row by 6 columns (meter_draw_a picks one with A).
+meter_grids_top:
 	defw grid_a7d9,grid_a7d9,grid_a7e3,grid_a7eb,grid_a7f1
 	defw grid_a7f7,grid_a7fd,grid_a803,grid_a809,grid_a80f
-; A7C5h. 10 words, each the address of a grid of 1 row by 2 columns (draw_a7 picks one with A).
-grid_table_a7c5:
+; A7C5h. 10 words, each the address of a grid of 1 row by 2 columns (meter_draw_a picks one with A).
+meter_grids_bottom:
 	defw grid_a7df,grid_a7e1,grid_a7e9,grid_a7e9,grid_a7e9
 	defw grid_a7e9,grid_a7e9,grid_a7e9,grid_a7e9,grid_a7e9
 ; A7D9h. Grid of 1 row by 6 columns: one tile byte per cell, 6 bytes. grid_copy and its variants copy the 8 by 8 tiles from page 2.
@@ -4148,7 +4148,7 @@ sprites_spray_flame:
 	defb 0e4h
 	defb 005h,000h			; 5 x 00h
 	defb 000h
-; BF0Ah. f800rec list for big_boss_flame_load: 4-byte records kind, count, idx_a, idx_b, ended by a kind of 0. walk_f800 runs it.
+; BF0Ah. sprite_copy list for big_boss_flame_load: 4-byte records kind, count, idx_a, idx_b, ended by a kind of 0. sprite_copies_make runs it.
 spray_flame_mirrors:
 	defb 001h,004h,020h,0e0h	; copy 4 rows, tile 20h to E0h
 	defb 002h,004h,030h,0f0h	; reverse 4 rows, tile 30h to F0h

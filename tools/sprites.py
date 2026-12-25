@@ -19,7 +19,7 @@ gfx/sprites/patterns.png is the catalogue: one 16 by 16 plane per cell.
 The generator is VRAM F800h (VDP R#6 = 1Fh). Each plane is the 32 bytes
 the VDP reads for one pattern: sixteen rows of the left eight pixels,
 then sixteen of the right eight. MSB is the left pixel. A cell is one
-plane a stream writes in full. walk_f800 mirrors a plane into another
+plane a stream writes in full. sprite_copies_make mirrors a plane into another
 slot; that copy is the same art and is not a second cell.
 
 On-pixels there are palette index 7 of colors_menu, which is 7,7,7.
@@ -47,7 +47,7 @@ objects.png, and the question mark at E0h is a single sprite on that
 sheet. A clear pixel is the same off-colour as the catalogue.
 
 On Zanzibar 3F, and on the tower rear when the screen's column is at
-least 4, load_gfx follows stream 1 with unpack_cell. That rewrites the
+least 4, actor_sprites_load follows stream 1 with mask_sprites_load. That rewrites the
 head patterns, and actor_colors then takes kind 1's colours from BA2Fh.
 Those rows are the gas mask. Other screens keep the beret.
 
@@ -89,7 +89,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 from maps import (  # noqa: E402
     LABEL_RGB, ROM_PATH, SHEET_BG, Rom, apply_colors, draw_text, load_grid,
-    palette_for, palette_for_room, unpack_e740,
+    palette_for, palette_for_room, screen_colors_load,
 )
 from pngwrite import write_rgb  # noqa: E402
 from tiles import sheet  # noqa: E402
@@ -327,7 +327,7 @@ def unpack_into(rom, mapping, addr, dest, vram, filled, header):
             vaddr = (vaddr + 1) & 0xFFFF
 
 
-def copy_f800(vram, filled, count, idx_a, idx_b):
+def sprites_flip(vram, filled, count, idx_a, idx_b):
     """Vertical flip of each 16-byte half, count planes of 20h."""
     src = 0xF800 + idx_a * 8
     dst = 0xF800 + idx_b * 8
@@ -339,7 +339,7 @@ def copy_f800(vram, filled, count, idx_a, idx_b):
         dst += 0x20
 
 
-def rev_f800(vram, filled, count, idx_a, idx_b):
+def sprites_mirror(vram, filled, count, idx_a, idx_b):
     """Horizontal flip. The right half is written first, then the left."""
     src = 0xF800 + idx_a * 8
     dst = 0xF810 + idx_b * 8
@@ -351,7 +351,7 @@ def rev_f800(vram, filled, count, idx_a, idx_b):
         dst += 0x20
 
 
-def walk_f800(rom, mapping, addr, vram, filled):
+def sprite_copies_make(rom, mapping, addr, vram, filled):
     cur = Cursor(rom, mapping, addr)
     for _ in range(32):
         kind = cur.byte()
@@ -363,9 +363,9 @@ def walk_f800(rom, mapping, addr, vram, filled):
         if count == 0 or count > 64:
             continue
         if kind == 1:
-            copy_f800(vram, filled, count, idx_a, idx_b)
+            sprites_flip(vram, filled, count, idx_a, idx_b)
         else:
-            rev_f800(vram, filled, count, idx_a, idx_b)
+            sprites_mirror(vram, filled, count, idx_a, idx_b)
 
 
 def fresh():
@@ -375,7 +375,7 @@ def fresh():
 def load_stream(rom, vram, filled, mapping, addr, dest, header, walk):
     end = unpack_into(rom, mapping, addr, dest, vram, filled, header)
     if walk:
-        walk_f800(rom, mapping, end, vram, filled)
+        sprite_copies_make(rom, mapping, end, vram, filled)
 
 
 def preload_bbca(rom, vram, filled):
@@ -387,7 +387,7 @@ def stream_ptr(rom, index):
 
 
 def load_index(rom, vram, filled, index, dest):
-    """One unpack_idx. Index 1Ah is stream_b1c3 in bank 3A, not the table."""
+    """One sprites_by_number. Index 1Ah is sprites_pettrovich_fight in bank 3A, not the table."""
     if index == 0x1A:
         load_stream(
             rom, vram, filled, {0x8000: 0x39, 0xA000: 0x3A}, 0xB1C3, dest, False, True,
@@ -423,13 +423,13 @@ def _listed_pal(rom, addr):
 def play_palettes(rom):
     """Palettes map_colors_set has loaded while each graphics entry is on screen.
 
-    gfx_heads pairs a screen with an entry. A screen missing from the list
+    zone_sprite_lists pairs a screen with an entry. A screen missing from the list
     uses entry 0 (stream 1). The value is the distinct play palettes, most
     common first. Entry 0 keeps pager 0's first list at the front, which is
     the outdoor guard. Pager 0 and a screen below 0Ah also take colors_exterior_1
     and colors_exterior_2 when CAAD is set; those follow the daytime lists.
 
-    unpack_cell runs for stream 1 on pager 3, and on pager 0Ah (only while
+    mask_sprites_load runs for stream 1 on pager 3, and on pager 0Ah (only while
     cell0 is at least 4; every stream-1 palette on that pager is included).
     The pager-12 room (screen below 0Ch) unpacks BF13h.
     """
@@ -445,7 +445,7 @@ def play_palettes(rom):
 
     for pager in range(0x14):
         ptr = rom.word(0x23, 0x6000, 0x6000 + 2 * pager)
-        e740 = unpack_e740(rom, pager)
+        e740 = screen_colors_load(rom, pager)
         matched = set()
         while True:
             sid = rom.cpu(0x23, 0x6000, ptr)
@@ -493,11 +493,11 @@ def play_palettes(rom):
 
 
 def entry_generators(rom):
-    """One generator per gfx_entries row, built the way load_gfx builds it.
+    """One generator per sprite_entries row, built the way actor_sprites_load builds it.
 
     The tag is the CPU address of the stream unpacked at FA00h, used when a
     second picture of the same kind and frame needs its own header. Entry
-    12h is the first word of gfx_stream_table (stream 1, then stream 1Bh).
+    12h is the first word of sprite_streams (stream 1, then stream 1Bh).
     Each generator carries the play palettes of the screens that load it.
     """
     by_entry, cell_pals, room12_pals = play_palettes(rom)
@@ -522,7 +522,7 @@ def entry_generators(rom):
     preload_bbca(rom, vram, filled)
     load_stream(rom, vram, filled, PAIR_2E, 0xBF13, 0, True, False)
     load_stream(rom, vram, filled, PAIR_2E, 0xBE56, 0, True, False)
-    walk_f800(rom, PAIR_2E, 0xBF0A, vram, filled)
+    sprite_copies_make(rom, PAIR_2E, 0xBF0A, vram, filled)
     out.append((vram, filled, 0xBF13, room12_pals))
     return out
 
@@ -561,7 +561,7 @@ CAMERA_TAB = 0xBBA9
 CAMERA_END = 0xBC53
 # actor_colors reads this instead of the kind-1 list while D437h is set.
 CELL_COLORS = 0xBA2F
-# unpack_cell, in the order load_gfx writes them over stream 1.
+# mask_sprites_load, in the order actor_sprites_load writes them over stream 1.
 CELL_STREAMS = (
     (0x93E6, 0xFD00, True),
     (0x956F, 0xFA00, False),
@@ -608,7 +608,7 @@ HIGH_FRAME = 0x80
 
 
 def gfx_entry_for(rom, pager, screen):
-    """load_gfx. A screen missing from gfx_heads uses entry 0."""
+    """actor_sprites_load. A screen missing from zone_sprite_lists uses entry 0."""
     ptr = rom.word(0x23, 0x6000, 0x6000 + 2 * pager)
     while True:
         sid = rom.cpu(0x23, 0x6000, ptr)
@@ -622,14 +622,14 @@ def gfx_entry_for(rom, pager, screen):
 
 
 def stream_index(rom, entry):
-    """Low byte of the gfx_entries word. A missing screen is stream 1."""
+    """Low byte of the sprite_entries word. A missing screen is stream 1."""
     if entry == 0x12:
         return 1
     return rom.cpu(0x23, 0x6000, 0x60B7 + 2 * entry)
 
 
 def cell_patterns(pager, column, stream):
-    """load_gfx calls unpack_cell on these screens and sets D437h."""
+    """actor_sprites_load calls mask_sprites_load on these screens and sets D437h."""
     if stream != 1:
         return False
     if pager == 3:
@@ -642,13 +642,13 @@ def spawn_contexts(rom):
 
     The list at B086h is one word per pager. Byte 3 of each record is the
     cell, and load_grid turns that cell into the screen. mask is set when
-    that screen runs unpack_cell. A kind armed some other way (the green
+    that screen runs mask_sprites_load. A kind armed some other way (the green
     guard) is absent.
     """
     found = defaultdict(set)
     for pager in range(0x14):
         cells, _count = load_grid(rom, pager)
-        e740 = unpack_e740(rom, pager)
+        e740 = screen_colors_load(rom, pager)
         ptr = rom.w38(0xB086 + 2 * pager)
         while True:
             kind = rom.b38(ptr)
@@ -820,7 +820,7 @@ def camera_contexts(rom, found):
             continue
         seen.add(ptr)
         cells, _count = load_grid(rom, pager)
-        e740 = unpack_e740(rom, pager)
+        e740 = screen_colors_load(rom, pager)
         addr = ptr
         while addr + 10 <= end_at[ptr]:
             for off in (2, 6):
@@ -834,7 +834,7 @@ def camera_contexts(rom, found):
 
 
 def mine_contexts(rom, found):
-    e740 = unpack_e740(rom, MINE_PAGER)
+    e740 = screen_colors_load(rom, MINE_PAGER)
     for screen in MINE_SCREENS:
         add_screen(found, rom, 0x13, MINE_PAGER, screen, 0, e740)
 
@@ -875,7 +875,7 @@ def cell_colors(rom, count):
 
 
 def with_cell_patterns(rom, vram, filled):
-    """Stream 1, then the four unpack_cell writes."""
+    """Stream 1, then the four mask_sprites_load writes."""
     out = bytearray(vram)
     touched = set(filled)
     for addr, dest, walk in CELL_STREAMS:
@@ -1017,12 +1017,12 @@ def boss_frames(rom, kind):
 
 
 def placed_context(rom, pager, column, row):
-    """The screen this cell shows, and the palette load_gfx would use."""
+    """The screen this cell shows, and the palette actor_sprites_load would use."""
     cells, _count = load_grid(rom, pager)
     screen = cells.get((column, row))
     if screen is None:
         return None
-    e740 = unpack_e740(rom, pager)
+    e740 = screen_colors_load(rom, pager)
     if screen >= len(e740):
         return None
     entry = gfx_entry_for(rom, pager, screen)
@@ -1342,7 +1342,7 @@ def snake_palettes(rom, groups):
     used.discard(0)
     counts = {}
     for pager in range(0x14):
-        for which in set(unpack_e740(rom, pager)):
+        for which in set(screen_colors_load(rom, pager)):
             pal = tuple(palette_for(rom, pager, which))
             key = tuple(pal[index] for index in sorted(used))
             counts.setdefault(key, [0, pal])

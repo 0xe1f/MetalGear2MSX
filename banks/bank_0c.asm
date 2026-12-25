@@ -13,7 +13,7 @@ save_menu_open:
 	ld a,001h
 	ld (menu_step),a
 	ld a,(vram_page)
-	call clear_c0
+	call play_area_clear_a
 	ld hl,01018h
 	ld bc,0381ch
 	call frame_99
@@ -2067,7 +2067,7 @@ clear_mines:
 	ld a,001h
 	jr mines_draw_go
 ; 6E4Fh. dot_clear stays 0. The 30h slots at CC80h are drawn in white.
-; active_6e4 takes this path when the mine detector is equipped.
+; mines_show takes this path when the mine detector is equipped.
 draw_mines:
 	xor a
 mines_draw_go:
@@ -3559,15 +3559,15 @@ snake_sprites_x:
 	ld hl,sprite_attr
 	ld c,000h
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,(tile_kind)
 	or a
 	ret nz
 	ld a,e
 	add a,010h
 	ld e,a
-	call put_edc
-	jp put_edc
+	call put_sprite_next
+	jp put_sprite_next
 ; 7789h. He is pushed back by a pixel while he fires the handgun, the submachine gun, a
 ; Stinger or a remote missile.
 snake_recoil:
@@ -3718,13 +3718,13 @@ snake_sprites_side:
 	ld e,0e0h
 snake_sprites_side_go:
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	pop de
 	ld a,d
 	add a,010h
 	ld d,a
-	call put_edc
-	jp put_edc
+	call put_sprite_next
+	jp put_sprite_next
 ; 787Bh. 3. The poses 9 to 0Ch, by dir.
 snake_put_punch:
 	call snake_sprites
@@ -3977,13 +3977,13 @@ snake_put_bucket_bob:
 	add a,b
 	ld e,a
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	dec d
 	pop af
 	add a,010h
 	ld e,a
-	call put_edc
-	jp put_edc
+	call put_sprite_next
+	jp put_sprite_next
 snake_put_bucket_down:
 	ld hl,sprite_attr
 	ld a,(pos_y)
@@ -3994,7 +3994,7 @@ snake_put_bucket_down:
 	ld d,a
 	ld c,000h
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,0e0h
 	ld (hl),a
 	inc l
@@ -4138,12 +4138,12 @@ snake_put_landing:
 	ld d,a
 	ld c,000h
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,e
 	add a,010h
 	ld e,a
-	call put_edc
-	call put_edc
+	call put_sprite_next
+	call put_sprite_next
 	ld a,(landing_pic)
 	ld hl,bank_3e_3f.snake_ids_landing
 	add a,a
@@ -4231,7 +4231,7 @@ dive_sprites:
 	ld hl,sprite_attr
 	ld c,000h
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,0e0h
 	ld (hl),a
 	inc l
@@ -4527,7 +4527,7 @@ gear_fire_go:
 	sub 008h
 	ld d,a
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld hl,sprite_color+01e0h
 	ld de,sprite_color+01e1h
 	ld (hl),00ah

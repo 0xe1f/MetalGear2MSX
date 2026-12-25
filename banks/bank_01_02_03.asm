@@ -94,7 +94,7 @@ wipe_c0_page:
 ; that codec slot. The first record that fits is taken.
 slot_records_walk:
 	ld hl,bank_30_31.slots_8000
-	call lookup_word_skip
+	call read_word
 	call lookup_word
 ; Walks trigger records at HL to the first one that fits, and takes it (take_rec). FFh
 ; ends the list. A record that starts with FEh is a later part of a hit, so its five
@@ -365,7 +365,7 @@ list_kind2:
 	call page_pair_32
 	ld a,d
 	ld hl,bank_32_33.slots_8000
-	call lookup_word_skip
+	call read_word
 	call lookup_word
 	call text_box_redraw
 	call after_123_pair_04
@@ -412,7 +412,7 @@ touch_text_open_at:
 	ld a,00fh
 touch_text_open_pick:
 	ld hl,bank_32_33.slots_8000+2
-	call lookup_word_skip
+	call read_word
 	call lookup_word
 	call text_box_redraw
 	jp page_04_08
@@ -433,7 +433,7 @@ boss_call_start:
 	ld hl,bank_30_31.slots_8000+20
 boss_call_start_list:
 	call page_pair_30
-	call lookup_word_skip
+	call read_word
 	call calls_find
 	ld a,001h
 	ld (incoming_call),a
@@ -456,8 +456,8 @@ bar_step:
 	ld d,a
 	xor a
 	call hmmv
-	call draw_bar
-	call bar_rect
+	call life_bar_draw
+	call life_bar_box
 	jr back_04p
 ; 6299h. Writes 70h over B rows of C cells of cell_map, at the place in DE. Nothing
 ; calls it (docs/UNUSED.md).
@@ -567,7 +567,7 @@ pickup_text_draw:
 	call page_pair_32
 	call pickup_text_place
 	ld hl,bank_32_33.slots_8000+6
-	call lookup_word_skip
+	call read_word
 	push de
 	call list_blit
 	pop de
@@ -576,7 +576,7 @@ pickup_text_draw:
 	ld e,a
 	pop af
 	ld hl,bank_32_33.slots_8000+10
-	call lookup_word_skip
+	call read_word
 	call lookup_word
 	call list_blit
 page_done:
@@ -598,7 +598,7 @@ pickup_text_useless:
 	sub 008h
 	ld e,a
 	ld hl,bank_32_33.slots_8000+8
-	call lookup_word_skip
+	call read_word
 	call list_blit
 	jr page_done
 ; 6361h. Whether somebody has something to say on this screen: codec_hit, from the
@@ -606,7 +606,7 @@ pickup_text_useless:
 calls_screen_find:
 	call page_pair_30
 	ld hl,bank_30_31.slots_8000+14
-	call lookup_word_skip
+	call read_word
 	call page_123
 ; 636Dh. Walks the trigger list at HL (records_walk).
 calls_find:
@@ -631,7 +631,7 @@ script_mark_find:
 	ld b,000h
 	exx
 	ld hl,bank_30_31.slots_8000+12
-	call lookup_word_skip
+	call read_word
 script_mark_find_loop:
 	ld e,(hl)
 	inc hl
@@ -699,7 +699,7 @@ calls_toilet:
 	ld hl,bank_30_31.slots_8000+2
 calls_find_word:
 	call page_pair_30
-	call lookup_word_skip
+	call read_word
 	call calls_find
 	jr back_09c
 ; 63EBh.. Zero 80h bytes at CC80h, 80h at CC00h, and 10h at camo_mat.
@@ -737,7 +737,7 @@ ground_taken_0b:
 	jr back_0b
 ; 642Ch. discard_mode clear returns. busy set returns. burn_wait counts down
 ; from 10h, then player_health. At 0, store 0140h at death_wait_left. seq_id 0 stores
-; act_death_wait and calls bgm_death. Any other seq_id clears play_on. Then draw_bar.
+; act_death_wait and calls bgm_death. Any other seq_id clears play_on. Then life_bar_draw.
 bar_tick:
 	ld a,(discard_mode)
 	or a
@@ -765,7 +765,7 @@ bar_seq:
 	xor a
 	ld (play_on),a
 bar_draw:
-	jp draw_bar
+	jp life_bar_draw
 ; 6460h. One row of the staff roll, 12h cells at HL, just below the picture on page 2.
 staff_row_draw:
 	call page_pair_39
@@ -818,21 +818,21 @@ icon_place:
 epilogue_text_word:
 	call page_pair_32
 	ld hl,bank_32_33.slots_8042
-	call lookup_word_skip
+	call read_word
 	ld a,(epilogue_text_id)
 	call lookup_word
 	jp after_123_pair_0d
 ; 64B7h.. Page pair 32, draw the list at HL, and return through bank 0A.
 menu_list_draw:
 	call page_pair_32
-	call lookup_word_skip
+	call read_word
 	call list_lmmm
 back_0a2:
 	jp after_123_a000_0a
 ; 64C3h. The caption of a menu at (0Ch, 94h): A picks the text from the table at HL.
 caption_draw:
 	call page_pair_32
-	call lookup_word_skip
+	call read_word
 	call lookup_word
 	ld de,00c94h
 	call list_blit
@@ -852,7 +852,7 @@ text_box_open_0d:
 snake_call_box_09:
 	call page_pair_30
 	ld hl,bank_30_31.slots_8000+22
-	call lookup_word_skip
+	call read_word
 	call after_123_a000_09
 ; 64F4h. Draw the 4-row box at (10h, 98h) and return through bank 09.
 arm_box_09:
@@ -1200,7 +1200,7 @@ blit_speaker:
 	pop af
 	ld d,008h
 	ld hl,bank_32_33.slots_8000+4
-	call lookup_word_skip
+	call read_word
 	call lookup_word
 blit_speaker_loop:
 	ld a,(hl)
@@ -2592,7 +2592,7 @@ cell_recs_loop:
 	call cells_unpack
 	pop bc
 	pop de
-	ld hl,0e500h
+	ld hl,actor_map
 	call blit_rows
 	pop hl
 	inc hl
@@ -2622,7 +2622,7 @@ blit_rows_cell:
 ; 6DA2h. Unpacks a cell list to E500h: a byte below F7h is a cell, F7h (256 times) to
 ; FEh repeat the next one, FFh ends.
 cells_unpack:
-	ld de,0e500h
+	ld de,actor_map
 cells_unpack_loop:
 	ld a,(hl)
 	cp 0ffh
@@ -2845,7 +2845,7 @@ gas_plume_load:
 	call page_pair_28
 	dec a
 	ld de,bank_28_29.stream_table_bc04
-	call lookup_de
+	call lookup_word_de
 	call unpack_vram_hdr
 	jp after_123_a000_0b
 ; 6F3Ch. The tiles of the radio.
@@ -3368,7 +3368,7 @@ mode_logo:
 	cp 001h
 	jr z,mode_logo_run
 	jr nc,mode_logo_leave
-	call blank_on
+	call page0_blank_on
 	call page_pair_0d
 	call bank_0d.konami_logo_start
 	call page_123
@@ -3394,7 +3394,7 @@ mode_logo_leave:
 	ld hl,mode_wait
 	dec (hl)
 	ret nz
-	call blank_on
+	call page0_blank_on
 	ld bc,00007h
 	call WRTVDP
 	call sprites_off
@@ -3504,7 +3504,7 @@ mode_start_wait:
 	jr mode_next
 ; 7398h. Mode 4. Builds the first room.
 mode_new_game:
-	call blank_0
+	call page0_blank
 	call open_room
 	ld hl,play_on
 	ld (hl),001h
@@ -3695,7 +3695,7 @@ play_radio_open:
 	ld a,004h
 	jp seq_set
 ; 74CAh. F5. menu_allowed_far carry clear returns. split_on set returns. car_phase of 0,
-; or elev_slot not 5, calls bosses_save_state_slot and stores 8 at seq_id. Both set,
+; or elev_slot not 5, calls save_menu_open_far and stores 8 at seq_id. Both set,
 ; and boss_progress+10 of FFh, returns. Any other boss_progress+10 stores 8 as well.
 fn5:
 	call menu_allowed_far
@@ -3713,7 +3713,7 @@ fn5:
 	inc a
 	ret z
 fn5go:
-	call bosses_save_state_slot
+	call save_menu_open_far
 	ld a,008h
 	jp seq_set
 ; 74EDh. Step 1. Builds the next screen.
@@ -3814,11 +3814,11 @@ reopen:
 	call figure_store_load
 	call reset_room
 	call set_max_health
-	call draw_chrome
+	call panel_draw
 	call page_a000_0e
 	call bank_0e.restart_facing
 	call page_123
-	call set_pager_open
+	call zone_change_open
 	ld a,001h
 	ld (song_wait),a
 	call page_a000_06
@@ -3937,7 +3937,7 @@ continue_wait:
 	jp seq_up
 ; 76A5h. B is 2. Page bank 06 and call continue_menu_move. Carry clear returns.
 ; continue_row of 0 (CONTINUE) stores 5 at game_mode and rebuilds the room. 1 (the
-; SAVE row) calls bosses_save_state_slot and increments seq_id. Any other value
+; SAVE row) calls save_menu_open_far and increments seq_id. Any other value
 ; (END) turns the screen off, silences, and clears game_mode.
 continue_choose:
 	call page_a000_06
@@ -3965,7 +3965,7 @@ continue_go:
 	call checkpoint_restore_far
 	jr continue_play
 continue_save:
-	call bosses_save_state_slot
+	call save_menu_open_far
 	jp seq_up
 ; 76E0h. Step 3 of the continue menu, the save menu. Closed, the continue menu comes
 ; back. Loaded, the game starts from the checkpoint. password_keys does not run here.
@@ -3998,7 +3998,7 @@ continue_cursor_show_far:
 ; draw the glyphs at Y 40h.
 game_over_screen:
 	ld a,(vram_page)
-	call clear_c0
+	call play_area_clear_a
 	call page_a000_06
 	call bank_06.game_over_draw
 	call page_123
@@ -4109,7 +4109,7 @@ live_frame_box:
 	call pickup_box_tick
 	jp live_end
 live_no_box:
-	call sweep_frame
+	call radar_sweep_far
 	call page_a000_07
 	call bank_07.draw_lift_signs
 	call page_a000_06
@@ -4135,7 +4135,7 @@ live_no_box:
 	call bank_04_05.alert_place_test
 	call bank_04_05.alert_tick
 	call bank_04_05.search_tick
-	call arm_0b_04
+	call sauna_man_tick_04
 	ld a,(equipped_item)
 	cp equip_binoculars
 	call nz,bank_04_05.actors_step
@@ -4219,7 +4219,7 @@ live_frame_b3:
 	call pickup_box_tick
 	jp live_frame_b3_end
 live_frame_b3_go:
-	call sweep_frame
+	call radar_sweep_far
 	call page_pair_04
 	call bank_04_05.bosses_step
 	call after_123_a000_0f
@@ -4452,10 +4452,10 @@ draw_gas_meter_04:
 	call page_123
 	call draw_gas_meter
 	jr ret_04
-; 7A95h. A is the new pager. set_pager runs, then return through banks 1-3
+; 7A95h. A is the new pager. zone_change runs, then return through banks 1-3
 ; and pair 04.
-pager_04:
-	call set_pager
+zone_change_04:
+	call zone_change
 ret_04:
 	jp after_123_pair_04
 ; 7A9Bh. A selects the list at 93E5h. Draw it and return through banks 1-3
@@ -4731,7 +4731,7 @@ reload_map:
 	call page_pair_04
 	call bank_04_05.pettrovich_floor_draw
 	call page_a000_38
-	call pic_pg_far
+	call figures_draw_far
 	call page_a000_0f
 	call bank_0f.doors_step
 	call page_123
@@ -4821,13 +4821,13 @@ clear_phase:
 	call bank_04_05.far_guards_clear
 	call bank_04_05.guards_to_routes
 	call page_123
-	call fill_ee
-	call draw_frame
+	call radar_blank
+	call radar_frame_draw
 	ld a,(player_state)
 	sub act_slide
 	cp act_slide_end+1-act_slide
-	jp nc,strip_out
-	jp strip_in
+	jp nc,radar_column_out
+	jp radar_column_in
 area_song_tail:
 	ld hl,bgm_tail
 	ret
@@ -5610,8 +5610,8 @@ edge_right:
 edge_end:
 	ld a,(gfx_id)
 	and a
-	jp nz,rebuild_gfx_0
-	jp rebuild_0
+	jp nz,new_room_screen_edge
+	jp new_screen_edge
 ; 8181h. Pager 0 and cell0 of 3 or 4 raises exterior_colors toward 1 or 2. Reaching
 ; that value sets story_row_3.
 bump_exterior_colors:
@@ -5816,7 +5816,7 @@ stair_sign_draw_far:
 ; 829Ch. Clears the page in vram_page. Nothing calls it (docs/UNUSED.md).
 clear_this_page:
 	ld a,(vram_page)
-	jp clear_c0
+	jp play_area_clear_a
 ; 82A2h. The picture at the start of a game and between the zones: the fox comes up in
 ; pieces, and METAL GEAR 2 SOLID SNAKE is under it.
 start_picture_draw:
@@ -6052,7 +6052,7 @@ title_picture_load:
 	xor a
 	ld (vram_page),a
 	ld (title_anim_step),a
-	call blank_on
+	call page0_blank_on
 	ld bc,00007h
 	call set_vreg
 	call page_a000_2f
@@ -6092,14 +6092,14 @@ map_colors_set:
 	ld a,(gfx_id)
 	and a
 	jr nz,colors_gfx
-	ld hl,0e740h
+	ld hl,screen_colors
 	ld a,(screen_id)
 	ld d,a
 	call add_hl_a
 	ld b,(hl)
 	ld a,(pager_index)
 	ld c,a
-	ld hl,bank_38.palette_tables_b76f
+	ld hl,bank_38.zone_palettes
 	call lookup_word
 	ld a,b
 	call lookup_word
@@ -6315,7 +6315,7 @@ mouse_sprites_load:
 ; to F890h, and return through bank 0A.
 loose_snake_sprites_load:
 	call page_a000_25
-	ld de,bank_23_24_25.stream_b2d5
+	ld de,bank_23_24_25.sprites_loose_snake
 	call unpack_vram_hdr
 	call after_123_a000_0a
 	ld hl,0f800h
@@ -6347,7 +6347,7 @@ big_boss_flame_load:
 	call unpack_vram_hdr
 	push ix
 	ld ix,bank_2e_2f.spray_flame_mirrors
-	call walk_f800
+	call sprite_copies_make
 	pop ix
 	jp page_123
 ; 864Ah. The sprites of Holly walking.
@@ -6523,7 +6523,7 @@ scale_de:
 scale_de_skip:
 	push af
 	ld de,bank_08.cos_24
-	call lookup_de
+	call lookup_word_de
 	ld hl,00000h
 	push bc
 scale_de_loop:
@@ -6533,7 +6533,7 @@ scale_de_loop:
 	pop af
 	push hl
 	ld de,bank_08.cos_24_quarter
-	call lookup_de
+	call lookup_word_de
 	ld hl,00000h
 scale_de_loop2:
 	add hl,de
@@ -6797,7 +6797,7 @@ truck_enter:
 	ld (in_truck),a
 	push af
 	call shots_clear
-	call phase_refresh
+	call radar_draw
 	call truck_inside_draw
 	ld a,(pos_y)
 	sub 020h
@@ -6815,8 +6815,8 @@ truck_enter:
 	call hide_sprites
 	call truck_colors
 	call flip_page
-	call phase_strip
-	call snake_d_far
+	call radar_finish
+	call truck_guards_load_far
 	pop af
 	call page_a000_0a
 	call bank_0a.room_conditions_set
@@ -6874,9 +6874,9 @@ truck_leave_at:
 	call shots_clear
 	ld c,002h
 	call laid_forget_far
-	call show_list_go
+	call zone_tiles_restore_go
 	call hide_sprites
-	jp rebuild_1
+	jp new_screen_door
 ; 8982h. Store 0 at gas_cloud_on. Zero 40h bytes at explosions and 60h at shots.
 shots_clear:
 	xor a
@@ -7301,9 +7301,9 @@ call_roadblock_hit_09:
 	call bank_0a.roadblock_hit
 	call bank_0a.laser_fence_tick
 	jr ret_09
-; Call load_gfx and return through bank 09 at A000h.
-load_gfx_09:
-	call load_gfx
+; Call actor_sprites_load and return through bank 09 at A000h.
+actor_sprites_load_09b:
+	call actor_sprites_load
 	jr ret_09
 ; Call hud_slot_blank with banks 1-3 mapped, and return through bank 09.
 hud_slot_blank_09:
@@ -7415,9 +7415,9 @@ text_box_black_09:
 	call page_123
 	call text_box_black
 	jr ret_09
-; Call show_list and return through bank 09 at A000h.
-show_list_09:
-	call show_list
+; Call zone_tiles_restore and return through bank 09 at A000h.
+zone_tiles_restore_09:
+	call zone_tiles_restore
 	jr ret_09
 ; Call test_story with banks 1-3 mapped, and return through bank 09.
 test_story_09:
@@ -7434,10 +7434,10 @@ reload_map_09:
 	call page_123
 	call reload_map
 	jr ret_09
-; Call map_123 with banks 1-3 mapped, and return through bank 09.
-map_123_09:
+; Call screen_map_pick_123 with banks 1-3 mapped, and return through bank 09.
+screen_map_pick_09:
 	call page_123
-	call map_123
+	call screen_map_pick_123
 	jr ret_09
 ; Call draw_map_page with banks 1-3 mapped, and return through bank 09.
 draw_map_page_09:
@@ -7458,42 +7458,42 @@ call_roadblock_load_0a:
 	call after_123_a000_0a
 	call bank_0a.roadblock_load_0a
 	jr ret_0f
-; Call rebuild_1 and return through banks 1-3 and bank 0F.
-rebuild_1_0f:
-	call rebuild_1
+; Call new_screen_door and return through banks 1-3 and bank 0F.
+new_screen_door_0f:
+	call new_screen_door
 	jr ret_0f
-; Call rebuild_0 and return through banks 1-3 and bank 0F.
-rebuild_0_0f:
-	call rebuild_0
+; Call new_screen_edge and return through banks 1-3 and bank 0F.
+new_screen_edge_0f:
+	call new_screen_edge
 	jr ret_0f
-; Call show_list_go and return through banks 1-3 and bank 0F.
-show_list_go_0f:
-	call show_list_go
+; Call zone_tiles_restore_go and return through banks 1-3 and bank 0F.
+zone_tiles_restore_0f:
+	call zone_tiles_restore_go
 	jr ret_0f
-; Call rebuild_gfx_1 and return through banks 1-3 and bank 0F.
-rebuild_gfx_1_0f:
-	call rebuild_gfx_1
+; Call new_room_screen_door and return through banks 1-3 and bank 0F.
+new_room_screen_door_0f:
+	call new_room_screen_door
 	jr ret_0f
-; Call frame_other and return through banks 1-3 and bank 0F.
-frame_other_0f:
-	call frame_other
+; Call radar_blank_other and return through banks 1-3 and bank 0F.
+radar_blank_other_0f:
+	call radar_blank_other
 	jr ret_0f
 ; Call load_zone_map and return through banks 1-3 and bank 0F.
 load_zone_map_0f:
 	call load_zone_map
 	jr ret_0f
-; Call pack_screens and return through banks 1-3 and bank 0F.
+; Call radar_pictures_room and return through banks 1-3 and bank 0F.
 pack_screens_0f:
-	call pack_screens
+	call radar_pictures_room
 ret_0f:
 	jp after_123_a000_0f
-; Call draw_chrome and return through banks 1-3 and bank 0F.
+; Call panel_draw and return through banks 1-3 and bank 0F.
 draw_chrome_0f:
-	call draw_chrome
+	call panel_draw
 	jr ret_0f
-; Call set_pager and return through banks 1-3 and bank 0F.
-set_pager_0f:
-	call set_pager
+; Call zone_change and return through banks 1-3 and bank 0F.
+zone_change_0f:
+	call zone_change
 	jr ret_0f
 ; Call area_song_start and return through banks 1-3 and bank 0F.
 area_song_start_0f_b:
@@ -7520,9 +7520,9 @@ test_story_07:
 	call test_story
 ret_07:
 	jp page_a000_07
-; Call show_list and return through bank 07 at A000h.
-show_list_07:
-	call show_list
+; Call zone_tiles_restore and return through bank 07 at A000h.
+zone_tiles_restore_07:
+	call zone_tiles_restore
 	jr ret_07
 ; Call area_song_start, then page banks 1-3 and return through bank 07.
 area_song_start_07:
@@ -7533,9 +7533,9 @@ add_0107_07:
 	call page_123
 	call add_0107
 	jr ret_07a
-; Call set_pager, then page banks 1-3 and return through bank 07.
-set_pager_07:
-	call set_pager
+; Call zone_change, then page banks 1-3 and return through bank 07.
+zone_change_07:
+	call zone_change
 	jr ret_07a
 ; Page bank 0B at A000h, call bank_0b.camo_mat_lift, then page banks 1-3 and return through bank 07.
 camo_mat_lift_07:
@@ -7563,9 +7563,9 @@ die_begin_07:
 	call die_begin
 ret_07a:
 	jp after_123_a000_07
-; Call draw_bar, then page banks 1-3 and return through bank 07.
+; Call life_bar_draw, then page banks 1-3 and return through bank 07.
 draw_bar_07:
-	call draw_bar
+	call life_bar_draw
 	jr ret_07a
 ; Call hurt_flash_start with banks 1-3 mapped, then page them again and return through bank 07.
 hurt_flash_start_07:
@@ -7582,9 +7582,9 @@ laid_forget_07:
 	call page_a000_0b
 	call bank_0b.laid_forget
 	jr ret_07a
-; Call set_pager and return through banks 1-3 and bank 08.
-set_pager_08:
-	call set_pager
+; Call zone_change and return through banks 1-3 and bank 08.
+zone_change_08:
+	call zone_change
 	jr ret_08
 ; Call unpack_08 with banks 1-3 mapped, then page them again and return through bank 08.
 unpack_08_08:
@@ -7612,9 +7612,9 @@ pop_box_grow_08:
 	call page_123
 	call pop_box_grow
 	jr ret_08
-; Call set_pager and return through banks 1-3 and bank 09.
-set_pager_09:
-	call set_pager
+; Call zone_change and return through banks 1-3 and bank 09.
+zone_change_09:
+	call zone_change
 	jr ret_09b
 ; Call portrait_arm with banks 1-3 mapped, then page them again and return through bank 09.
 portrait_arm_09:
@@ -7665,10 +7665,10 @@ plastics_appear_09:
 	call after_123_a000_0b
 	call bank_0b.plastics_appear
 	jr ret_09b
-; Call sweep_frame and radar_pass_far with banks 1-3 mapped, and return through banks 1-3 and bank 09.
+; Call radar_sweep_far and radar_pass_far with banks 1-3 mapped, and return through banks 1-3 and bank 09.
 radar_tick_09:
 	call page_123
-	call sweep_frame
+	call radar_sweep_far
 	call radar_pass_far
 ret_09b:
 	jp after_123_a000_09
@@ -7730,9 +7730,9 @@ draw_followers_0a:
 	call page_123
 	call draw_followers
 	jr ret_0a
-; Call set_pager and return through banks 1-3 and bank 0A.
-set_pager_0a:
-	call set_pager
+; Call zone_change and return through banks 1-3 and bank 0A.
+zone_change_0a:
+	call zone_change
 	jr ret_0a
 ; Call flip_sat and return through banks 1-3 and bank 0A.
 flip_sat_0a:
@@ -7771,9 +7771,9 @@ discard_start_0e:
 	call page_123
 	call discard_start_far
 	jr ret_0e
-; Call load_gfx and return through bank 0E at A000h.
-load_gfx_0e:
-	call load_gfx
+; Call actor_sprites_load and return through bank 0E at A000h.
+actor_sprites_load_0e:
+	call actor_sprites_load
 	jr ret_0e
 ; Call noise_make with banks 1-3 mapped, and return through bank 0E.
 phase_low_0e:
@@ -8786,7 +8786,7 @@ load_step:
 	call pick_step
 	ld a,(gait)
 	ld de,step_words
-	call lookup_de
+	call lookup_word_de
 	ld a,(dir)
 	or a
 	ret z
@@ -9859,7 +9859,7 @@ classify_tile_put:
 	ret
 ; 9B31h. B is the previous tile_kind. A new kind of at least 2 that is
 ; greater stores 1 at gauge_on, calls oxygen_frame_draw, and jumps to oxygen_gauge_draw.
-; A new kind below 2 with a previous kind of at least 4 calls gauge_clear,
+; A new kind below 2 with a previous kind of at least 4 calls gauge_area_clear,
 ; copies player_oxygen_max to player_oxygen, stores 40h at oxygen_drawn, and clears gauge_on.
 tile_change:
 	ld a,(tile_kind)
@@ -9879,7 +9879,7 @@ oxygen_off:
 	ld a,001h
 	cp b
 	ret nc
-	call gauge_clear
+	call gauge_area_clear
 	ld a,(player_oxygen_max)
 	ld (player_oxygen),a
 	ld a,040h
@@ -9889,7 +9889,7 @@ oxygen_off:
 	ret
 ; 9B60h. tile_kind below 2 stores 10h at oxygen_wait. Otherwise oxygen_wait counts
 ; down and reloads 10h. player_oxygen nonzero counts down by 2 and jumps to
-; oxygen_gauge_draw. player_oxygen 0 drops player_health and jumps to draw_bar.
+; oxygen_gauge_draw. player_oxygen 0 drops player_health and jumps to life_bar_draw.
 oxygen_tick:
 	ld hl,oxygen_wait
 	ld a,(tile_kind)
@@ -9907,7 +9907,7 @@ oxygen_tick:
 	jp oxygen_gauge_draw
 oxygen_drown:
 	call life_lose_2
-	jp draw_bar
+	jp life_bar_draw
 ; 9B80h. Subtract 2 from player_health. F0h or above stores 0. A remaining
 ; level returns. call_heal_auto leaving it 0 stores act_death and jumps
 ; to bgm_death.
@@ -10356,17 +10356,17 @@ sram_test_no:
 	ret
 ; 9E2Bh. Clear page with D = 1, open the frame, and show it.
 ; cell0 = 01h, cell1 = 07h. phase, vram_page, and pager_index are 0.
-; frame_done is 1, dot_wait is 1Ch, and radar_count is 5. Ends at show_frame.
+; frame_done is 1, dot_wait is 1Ch, and radar_count is 5. Ends at radar_show.
 open_room:
 	ld d,001h
 	call clear_page
 	call glyph_rows
 	call menu_colors
-	call frame_open
-	call fill_99
+	call panel_load
+	call play_area_fill_99
 	call screen_on
 	call start_picture_draw
-	call full_list
+	call zone_tiles_load
 	call hud_tiles_load
 	call bar_names_load
 	ld hl,00701h
@@ -10392,10 +10392,10 @@ open_room:
 	call init_play_far
 	call load_story
 	call reset_room
-	call rebuild_1
+	call new_screen_door
 	ld hl,08a80h
 	ld (checkpoint+save.pos_y),hl
-	jp show_frame
+	jp radar_show
 ; 9E94h. area_song becomes FFFFh and entry_door becomes FFh. Fills 7 bytes at pins_taken,
 ; then the room calls, ending at place_followers_far.
 reset_room:
@@ -10421,8 +10421,8 @@ reset_room:
 	call acid_flags_to_pins
 	call codec_slots_init_far
 	call clear_sprites
-	call unpack_e740
-	call walk_pagers
+	call screen_colors_load
+	call radar_pictures_load
 	call load_zone_map
 	call load_spawns_far
 	call bosses_load_far
@@ -11993,9 +11993,9 @@ slide_start:
 	ld bc,005ffh
 	call fill_byte
 	call hide_sprites
-	call draw_70f9
+	call slide_tiles_load
 	ld a,(vram_page)
-	call clear_c0
+	call play_area_clear_a
 	call slide_colors
 	call panel_copy_far
 	ld hl,idx0
@@ -12004,7 +12004,7 @@ slide_start:
 	ld (hl),001h
 	ld hl,bank_18_19_1a.screen_8050
 	ld de,08eb4h
-	call map_18
+	call slide_screen_draw
 	call reset_expose
 	ld hl,pos_y_frac
 	xor a
@@ -12056,11 +12056,11 @@ slide_done:
 	ld a,008h
 	ld (cell1),a
 	ld a,zone_zanzibar_b2
-	call set_pager
+	call zone_change
 	jp sfx_crouch
 slide_prison_b3:
 	ld a,zone_prison_b3
-	jp set_pager
+	jp zone_change
 ; A977h. act_slide_end. Clear crouched and load the handler record.
 slide_end:
 	xor a
@@ -12188,7 +12188,7 @@ look_go:
 	call screen_off
 	call holly_cell_sprites
 	pop bc
-	call screen_set
+	call look_screen_draw
 	ld a,(screen_id)
 	push af
 	call set_screen
@@ -12264,7 +12264,7 @@ look_end:
 	call clear_sprites
 	call clear_sat
 	call holly_cell_sprites
-	call screen_keep
+	call look_screen_back
 	call draw_followers
 	call draw_follower_c
 	ld a,(resume_state)
@@ -12602,7 +12602,7 @@ belt_to_floor1:
 	inc hl
 	ld (hl),008h
 	ld a,zone_tower_floor_1
-	call set_pager
+	call zone_change
 	ld hl,09f00h
 	ld (pos_y_frac),hl
 	ld h,068h
@@ -13595,14 +13595,14 @@ explosion_sprites:
 	call explosion_sprites_put
 	jr explosion_colors_put
 ; B35Ch. C is the pattern base. DE is restored. The origin is passed to
-; put_sprite and put_edc.
+; put_sprite and put_sprite_next.
 explosion_sprites_put:
 	push de
 	call explosion_pattern
 	ld e,(ix+explosion.pos_y)
 	ld d,(ix+explosion.pos_x)
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	pop de
 	ret
 ; B36Eh. C becomes step * 8 + 28h.
@@ -13914,7 +13914,7 @@ follower_pattern:
 	ld b,002h
 follower_sprites_loop:
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,e
 	add a,010h
 	ld e,a
@@ -14017,7 +14017,7 @@ draw_follower_c:
 	jp unpack_08
 ; B5D8h. follower_c+follower.pos_y at or above C0h fills the attribute with E0h. Y is
 ; pos_y-20h, X is pos_x-8, pattern base E0h. The second sprite is 10h
-; lower and is written by put_edc twice.
+; lower and is written by put_sprite_next twice.
 follower_c_sprites:
 	ld a,(follower_c+follower.pos_y)
 	cp 0c0h
@@ -14031,12 +14031,12 @@ follower_c_sprites:
 	ld d,a
 	ld c,0e0h
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,e
 	add a,010h
 	ld e,a
-	call put_edc
-	jp put_edc
+	call put_sprite_next
+	jp put_sprite_next
 ; B5FFh. The box will open at Y 4Ch.
 text_box_mid:
 	ld l,04ch
@@ -14893,7 +14893,7 @@ gas_room_scan_store:
 	ld a,(tile_kind)
 	or a
 	ret nz
-	jp gauge_clear
+	jp gauge_area_clear
 ; BAC1h. A low nibble of 1 asks for an alarm. Carry when there is none.
 gas_room_phase:
 	ld a,(hl)
@@ -14996,7 +14996,7 @@ gas_room_tick_over:
 	or a
 	jr nz,gas_room_breathe
 	ld (gauge_on),a
-	call gauge_clear
+	call gauge_area_clear
 	call map_colors_set
 	call gas_room_clear
 	jp clear_pages
@@ -15022,7 +15022,7 @@ gas_room_idle:
 	jr z,gas_room_alarm
 	ld (hl),000h
 gas_room_leave:
-	call gauge_clear
+	call gauge_area_clear
 	call clear_pages
 	jr gas_room_clear
 gas_room_alarm:
@@ -15072,7 +15072,7 @@ less_2_put:
 	ret
 bar_drop:
 	call drop_level
-	jp draw_bar
+	jp life_bar_draw
 ; BBF1h. Subtract 2 from player_health. Zero jumps to call_heal_auto.
 drop_level:
 	ld hl,player_health

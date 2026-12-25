@@ -1,28 +1,28 @@
 ; Banks 23h to 25h at 6000h, 8000h, and A000h. page_triplet_23 maps them together; page_pair_24 and page_a000_25 map the last two or one of them.
-; load_gfx scans gfx_heads for pager_index and screen_id and unpacks the VRAM streams its entry names (gfx_entries, gfx_stream_table) to FA00h and FF80h. The same bank holds the streams other code unpacks by address, the tile list elevator_tiles_load draws, and the packed rows and header streams of bank 25h.
+; actor_sprites_load scans zone_sprite_lists for pager_index and screen_id and unpacks the VRAM streams its entry names (sprite_entries, sprite_streams) to FA00h and FF80h. The same bank holds the streams other code unpacks by address, the tile list elevator_tiles_load draws, and the packed rows and header streams of bank 25h.
 
-; 6000h. One word per pager_index (20): a list of (screen_id, gfx_entries index) byte pairs, ended by FFh. load_gfx scans it for the current screen_id; with no match it uses stream 1.
-gfx_heads:
+; 6000h. One word per pager_index (20): a list of (screen_id, sprite_entries index) byte pairs, ended by FFh. actor_sprites_load scans it for the current screen_id; with no match it uses stream 1.
+zone_sprite_lists:
 	defw gfx_screens_pager_00,gfx_screens_pager_00,gfx_screens_pager_00,gfx_screens_pager_03,gfx_screens_pager_04
 	defw gfx_screens_pager_05,gfx_screens_pager_06,gfx_screens_pager_07,gfx_screens_pager_08,gfx_screens_pager_00
 	defw gfx_screens_pager_0a,gfx_screens_pager_00,gfx_screens_pager_0c,gfx_screens_pager_0d,gfx_screens_pager_0e
 	defw gfx_screens_pager_0f,gfx_screens_pager_00,gfx_screens_pager_11,gfx_screens_pager_12,gfx_screens_pager_13
-; 6028h. Screen list for pager_index 00h, 01h, 02h, 09h, 0Bh, 10h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6028h. Screen list for pager_index 00h, 01h, 02h, 09h, 0Bh, 10h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_00:
 	defb 0ffh
-; 6029h. Screen list for pager_index 03h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6029h. Screen list for pager_index 03h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_03:
 	defb 007h,002h			; screen 07h: entry 02h
 	defb 0ffh
-; 602Ch. Screen list for pager_index 04h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 602Ch. Screen list for pager_index 04h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_04:
 	defb 005h,011h			; screen 05h: entry 11h
 	defb 009h,001h			; screen 09h: entry 01h
 	defb 0ffh
-; 6031h. Screen list for pager_index 05h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6031h. Screen list for pager_index 05h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_05:
 	defb 0ffh
-; 6032h. Screen list for pager_index 06h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6032h. Screen list for pager_index 06h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_06:
 	defb 001h,011h			; screen 01h: entry 11h
 	defb 002h,011h			; screen 02h: entry 11h
@@ -39,7 +39,7 @@ gfx_screens_pager_06:
 	defb 021h,011h			; screen 21h: entry 11h
 	defb 023h,011h			; screen 23h: entry 11h
 	defb 0ffh
-; 604Fh. Screen list for pager_index 07h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 604Fh. Screen list for pager_index 07h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_07:
 	defb 004h,011h			; screen 04h: entry 11h
 	defb 008h,011h			; screen 08h: entry 11h
@@ -48,7 +48,7 @@ gfx_screens_pager_07:
 	defb 012h,008h			; screen 12h: entry 08h
 	defb 013h,008h			; screen 13h: entry 08h
 	defb 0ffh
-; 605Ch. Screen list for pager_index 08h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 605Ch. Screen list for pager_index 08h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_08:
 	defb 000h,003h			; screen 00h: entry 03h
 	defb 001h,003h			; screen 01h: entry 03h
@@ -61,43 +61,43 @@ gfx_screens_pager_08:
 	defb 008h,003h			; screen 08h: entry 03h
 	defb 009h,003h			; screen 09h: entry 03h
 	defb 0ffh
-; 6071h. Screen list for pager_index 0Ah: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6071h. Screen list for pager_index 0Ah: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_0a:
 	defb 00bh,00eh			; screen 0Bh: entry 0Eh
 	defb 00ch,00eh			; screen 0Ch: entry 0Eh
 	defb 010h,00eh			; screen 10h: entry 0Eh
 	defb 011h,00eh			; screen 11h: entry 0Eh
 	defb 0ffh
-; 607Ah. Screen list for pager_index 0Ch: pairs of screen_id and gfx_entries index, ended by FFh.
+; 607Ah. Screen list for pager_index 0Ch: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_0c:
 	defb 004h,011h			; screen 04h: entry 11h
 	defb 005h,011h			; screen 05h: entry 11h
 	defb 007h,011h			; screen 07h: entry 11h
 	defb 008h,011h			; screen 08h: entry 11h
 	defb 0ffh
-; 6083h. Screen list for pager_index 0Dh: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6083h. Screen list for pager_index 0Dh: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_0d:
 	defb 002h,002h			; screen 02h: entry 02h
 	defb 003h,002h			; screen 03h: entry 02h
 	defb 004h,002h			; screen 04h: entry 02h
 	defb 0ffh
-; 608Ah. Screen list for pager_index 0Eh: pairs of screen_id and gfx_entries index, ended by FFh.
+; 608Ah. Screen list for pager_index 0Eh: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_0e:
 	defb 004h,00ah			; screen 04h: entry 0Ah
 	defb 005h,00ah			; screen 05h: entry 0Ah
 	defb 0ffh
-; 608Fh. Screen list for pager_index 0Fh: pairs of screen_id and gfx_entries index, ended by FFh.
+; 608Fh. Screen list for pager_index 0Fh: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_0f:
 	defb 001h,009h			; screen 01h: entry 09h
 	defb 002h,009h			; screen 02h: entry 09h
 	defb 003h,009h			; screen 03h: entry 09h
 	defb 004h,009h			; screen 04h: entry 09h
 	defb 0ffh
-; 6098h. Screen list for pager_index 11h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 6098h. Screen list for pager_index 11h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_11:
 	defb 005h,012h			; screen 05h: entry 12h
 	defb 0ffh
-; 609Bh. Screen list for pager_index 12h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 609Bh. Screen list for pager_index 12h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_12:
 	defb 002h,00ch			; screen 02h: entry 0Ch
 	defb 005h,00dh			; screen 05h: entry 0Dh
@@ -108,7 +108,7 @@ gfx_screens_pager_12:
 	defb 00ah,00dh			; screen 0Ah: entry 0Dh
 	defb 00bh,00dh			; screen 0Bh: entry 0Dh
 	defb 0ffh
-; 60ACh. Screen list for pager_index 13h: pairs of screen_id and gfx_entries index, ended by FFh.
+; 60ACh. Screen list for pager_index 13h: pairs of screen_id and sprite_entries index, ended by FFh.
 gfx_screens_pager_13:
 	defb 000h,00bh			; screen 00h: entry 0Bh
 	defb 001h,00bh			; screen 01h: entry 0Bh
@@ -116,8 +116,8 @@ gfx_screens_pager_13:
 	defb 003h,00bh			; screen 03h: entry 0Bh
 	defb 005h,010h			; screen 05h: entry 10h
 	defb 0ffh
-; 60B7h. 18 entries indexed by the second byte of a screen pair. The first byte is the stream index unpacked to FA00h, the second the one unpacked to FF80h (0 for none). unpack_idx looks both up in gfx_stream_table. Entry 12h is the first word of gfx_stream_table.
-gfx_entries:
+; 60B7h. 18 entries indexed by the second byte of a screen pair. The first byte is the stream index unpacked to FA00h, the second the one unpacked to FF80h (0 for none). sprites_by_number looks both up in sprite_streams. Entry 12h is the first word of sprite_streams.
+sprite_entries:
 	defb 001h,000h			; entry 00h
 	defb 002h,000h			; entry 01h
 	defb 001h,007h			; entry 02h
@@ -136,38 +136,40 @@ gfx_entries:
 	defb 010h,00bh			; entry 0Fh
 	defb 01ah,000h			; entry 10h
 	defb 003h,009h			; entry 11h
-; 60DBh. Stream table indexed by unpack_idx (index 0 returns, so the first word is entry 12h of gfx_entries): 27 words, each the address of a stream followed by an f800rec list.
-gfx_stream_table:
-	defb 001h,01bh			; entry 12h of gfx_entries, not a stream
-	defw stream_6517			; stream 01h
-	defw stream_8eca			; stream 02h
-	defw stream_7ec6			; stream 03h
-	defw stream_7463			; stream 04h
-	defw stream_914b			; stream 05h
-	defw stream_71d2			; stream 06h
-	defw stream_668f			; stream 07h
-	defw stream_6517			; stream 08h
-	defw stream_6e5c			; stream 09h
-	defw stream_7e8c			; stream 0Ah
-	defw stream_93e0			; stream 0Bh
-	defw stream_6517			; stream 0Ch
-	defw stream_6517			; stream 0Dh
-	defw stream_6517			; stream 0Eh
-	defw stream_6517			; stream 0Fh
-	defw stream_935d			; stream 10h
-	defw stream_7cc8			; stream 11h
-	defw stream_7ad8			; stream 12h
-	defw stream_7762			; stream 13h
-	defw stream_670e			; stream 14h
-	defw stream_81d4			; stream 15h
-	defw stream_858d			; stream 16h
-	defw stream_6a5d			; stream 17h
-	defw stream_75b0			; stream 18h
-	defw stream_6ed1			; stream 19h
-	defw stream_8a5d			; stream 1Ah
-	defw stream_6a29			; stream 1Bh
-; 6113h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6113:
+; 60DBh. Stream table indexed by sprites_by_number (index 0 returns, so the first word is entry 12h of sprite_entries): 27 words, each the address of a stream followed by an sprite_copy list.
+sprite_streams:
+	defb 001h,01bh			; entry 12h of sprite_entries, not a stream
+	defw sprites_guard			; stream 01h
+	defw sprites_sauna			; stream 02h
+	defw sprites_children			; stream 03h
+	defw sprites_hamster			; stream 04h
+	defw sprites_tank			; stream 05h
+	defw sprites_pigeon			; stream 06h
+	defw sprites_camera_down			; stream 07h
+	defw sprites_guard			; stream 08h
+	defw sprites_naval_mine			; stream 09h
+	defw sprites_pusher			; stream 0Ah
+	defw sprites_metal_gear_block			; stream 0Bh
+	defw sprites_guard			; stream 0Ch
+	defw sprites_guard			; stream 0Dh
+	defw sprites_guard			; stream 0Eh
+	defw sprites_guard			; stream 0Fh
+	defw sprites_metal_gear_shot			; stream 10h
+	defw sprites_red_blaster			; stream 11h
+	defw sprites_running_man			; stream 12h
+	defw sprites_grey_fox			; stream 13h
+	defw sprites_heli			; stream 14h
+	defw sprites_big_boss			; stream 15h
+	defw sprites_big_boss_fire			; stream 16h
+	defw sprites_black_color			; stream 17h
+	defw sprites_predator			; stream 18h
+	defw sprites_night_sight			; stream 19h
+	defw sprites_pettrovich			; stream 1Ah
+	defw sprites_heli_shot			; stream 1Bh
+; 6113h. The rest of the guard's sprites. The question mark, the trash bag and the wall
+; camera (sprites_camera) end it, so a screen with guards has them all. For unpack_vram,
+; then the list of turned copies (sprite_copies_make).
+sprites_guard_2:
 	defb 083h			; copy 3
 	defb 001h,002h,002h
 	defb 004h,003h			; 4 x 03h
@@ -345,8 +347,9 @@ stream_6113:
 	defb 004h,0feh			; 4 x FEh
 	defb 082h			; copy 2
 	defb 0fch,0f0h
-; 64DBh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_64db:
+; 64DBh. The wall camera, seen from the side. The end of sprites_guard_2. For
+; unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_camera:
 	defb 003h,000h			; 3 x 00h
 	defb 08ah			; copy 10
 	defb 0ffh,0dfh,0b0h,0b0h,0a0h,0a0h,0ffh,0bfh
@@ -371,8 +374,9 @@ stream_64db:
 	defb 000h
 	defb 002h,002h,0f0h,0f8h	; reverse 2 rows, tile F0h to F8h
 	defb 000h				; end
-; 6517h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6517:
+; 6517h. The guard. sprites_guard_2 goes with it. For unpack_vram, then the list of
+; turned copies (sprite_copies_make).
+sprites_guard:
 	defb 0aah			; copy 42
 	defb 001h,002h,002h,004h,00fh,017h,015h,013h
 	defb 00eh,009h,004h,004h,007h,004h,00ch,00ah
@@ -447,8 +451,10 @@ stream_6517:
 	defb 0f0h,0c0h,080h,000h,000h
 	defb 000h
 	defb 000h				; end
-; 668Fh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_668f:
+; 668Fh. The wall camera that looks down, for Zanzibar 3F screen 07h and tower floor 20
+; screens 02h to 04h. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_camera_down:
 	defb 0a7h			; copy 39
 	defb 007h,00ah,018h,01fh,018h,038h,038h,018h
 	defb 018h,01bh,037h,038h,03fh,017h,01fh,017h
@@ -481,8 +487,9 @@ stream_668f:
 	defb 0e0h,0c0h
 	defb 000h
 	defb 000h				; end
-; 670Eh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_670e:
+; 670Eh. The helicopter in the fight. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_heli:
 	defb 002h,000h			; 2 x 00h
 	defb 083h			; copy 3
 	defb 001h,003h,003h
@@ -615,8 +622,9 @@ stream_670e:
 	defb 001h,001h,0e4h,0e0h	; copy 1 rows, tile E4h to E0h
 	defb 002h,002h,0e0h,0e8h	; reverse 2 rows, tile E0h to E8h
 	defb 000h				; end
-; 6860h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6860:
+; 6860h. The helicopter as it rises. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_heli_rise:
 	defb 086h			; copy 6
 	defb 013h,019h,00dh,007h,003h,001h
 	defb 00ah,000h			; 10 x 00h
@@ -752,8 +760,9 @@ stream_6860:
 	defb 003h,004h			; 3 x 04h
 	defb 000h
 	defb 000h				; end
-; 6A29h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6a29:
+; 6A29h. The helicopter's shots, two of them. For unpack_vram, then the list of turned
+; copies (sprite_copies_make).
+sprites_heli_shot:
 	defb 00ah,000h			; 10 x 00h
 	defb 084h			; copy 4
 	defb 004h,001h,003h,001h
@@ -779,8 +788,9 @@ stream_6a29:
 	defb 0c0h,000h,000h
 	defb 000h
 	defb 000h				; end
-; 6A5Dh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6a5d:
+; 6A5Dh. Black Color. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_black_color:
 	defb 002h,000h			; 2 x 00h
 	defb 096h			; copy 22
 	defb 001h,003h,003h,01fh,027h,047h,07fh,07fh
@@ -1058,8 +1068,9 @@ stream_6a5d:
 	defb 000h
 	defb 002h,008h,080h,0d0h	; reverse 8 rows, tile 80h to D0h
 	defb 000h				; end
-; 6E5Ch. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6e5c:
+; 6E5Ch. The naval mine. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_naval_mine:
 	defb 08eh			; copy 14
 	defb 000h,001h,001h,013h,00fh,01eh,015h,011h
 	defb 058h,05fh,04fh,027h,001h,00fh
@@ -1098,8 +1109,9 @@ stream_6e5c:
 	defb 003h,000h			; 3 x 00h
 	defb 000h
 	defb 000h				; end
-; 6ED1h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_6ed1:
+; 6ED1h. Night Sight. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_night_sight:
 	defb 091h			; copy 17
 	defb 007h,00eh,010h,01fh,030h,04fh,080h,0d8h
 	defb 090h,0f0h,0f0h,0f8h,0ffh,0f0h,077h,02fh
@@ -1256,8 +1268,9 @@ stream_6ed1:
 	defb 000h
 	defb 002h,008h,080h,0a0h	; reverse 8 rows, tile 80h to A0h
 	defb 000h				; end
-; 71D2h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_71d2:
+; 71D2h. The carrier pigeon and its shadow. For unpack_vram, then the list of turned
+; copies (sprite_copies_make).
+sprites_pigeon:
 	defb 002h,000h			; 2 x 00h
 	defb 08ch			; copy 12
 	defb 001h,003h,003h,07eh,0b2h,042h,022h,018h
@@ -1462,8 +1475,9 @@ stream_71d2:
 	defb 002h,004h,050h,0b0h	; reverse 4 rows, tile 50h to B0h
 	defb 002h,004h,080h,0c0h	; reverse 4 rows, tile 80h to C0h
 	defb 000h				; end
-; 7463h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_7463:
+; 7463h. The hamster. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_hamster:
 	defb 087h			; copy 7
 	defb 000h,004h,00fh,00fh,007h,00fh,00fh
 	defb 003h,01fh			; 3 x 1Fh
@@ -1563,8 +1577,8 @@ stream_7463:
 	defb 000h
 	defb 002h,004h,060h,070h	; reverse 4 rows, tile 60h to 70h
 	defb 000h				; end
-; 75B0h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_75b0:
+; 75B0h. Predator. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_predator:
 	defb 0aah			; copy 42
 	defb 003h,007h,00eh,00fh,03fh,07fh,09fh,090h
 	defb 05fh,034h,017h,012h,012h,036h,038h,01fh
@@ -1670,8 +1684,8 @@ stream_75b0:
 	defb 002h,006h,048h,090h	; reverse 6 rows, tile 48h to 90h
 	defb 002h,006h,070h,0a8h	; reverse 6 rows, tile 70h to A8h
 	defb 000h				; end
-; 7762h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_7762:
+; 7762h. Grey Fox. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_grey_fox:
 	defb 0ffh			; copy 127
 	defb 000h,001h,003h,002h,002h,00fh,01dh,03ch
 	defb 03ch,078h,07ch,034h,006h,006h,007h,006h
@@ -1853,8 +1867,9 @@ stream_7762:
 	defb 000h
 	defb 002h,008h,080h,0b0h	; reverse 8 rows, tile 80h to B0h
 	defb 000h				; end
-; 7AD8h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_7ad8:
+; 7AD8h. Running Man. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_running_man:
 	defb 0b1h			; copy 49
 	defb 001h,003h,002h,003h,00fh,01bh,029h,069h
 	defb 070h,0aeh,0d8h,09ah,0f5h,097h,0e6h,007h
@@ -1958,8 +1973,9 @@ stream_7ad8:
 	defb 004h,000h			; 4 x 00h
 	defb 000h
 	defb 000h				; end
-; 7CC8h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_7cc8:
+; 7CC8h. Red Blaster. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_red_blaster:
 	defb 006h,000h			; 6 x 00h
 	defb 006h,001h			; 6 x 01h
 	defb 094h			; copy 20
@@ -2098,8 +2114,9 @@ stream_7cc8:
 	defb 000h
 	defb 002h,008h,040h,090h	; reverse 8 rows, tile 40h to 90h
 	defb 000h				; end
-; 7E8Ch. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_7e8c:
+; 7E8Ch. The bar that pushes the refuse. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_pusher:
 	defb 088h			; copy 8
 	defb 01fh,07ah,07ah,03ah,07ah,07ah,03ah,07ah
 	defb 008h,03ah			; 8 x 3Ah
@@ -2120,8 +2137,9 @@ stream_7e8c:
 	defb 010h,0ffh			; 16 x FFh
 	defb 000h
 	defb 000h				; end
-; 7EC6h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_7ec6:
+; 7EC6h. The children. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_children:
 	defb 0ffh			; copy 127
 	defb 003h,00ch,002h,00fh,007h,00fh,017h,02fh
 	defb 017h,003h,007h,004h,007h,006h,003h,000h
@@ -2260,8 +2278,8 @@ stream_7ec6:
 	defb 002h,004h,060h,0a0h	; reverse 4 rows, tile 60h to A0h
 	defb 002h,004h,090h,0b0h	; reverse 4 rows, tile 90h to B0h
 	defb 000h				; end
-; 81D4h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_81d4:
+; 81D4h. Big Boss. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_big_boss:
 	defb 0a4h			; copy 36
 	defb 003h,004h,004h,03ch,047h,07ch,040h,0adh
 	defb 0edh,0ddh,069h,004h,00bh,00fh,00bh,014h
@@ -2460,8 +2478,9 @@ stream_81d4:
 	defb 000h
 	defb 002h,00ah,090h,0b8h	; reverse 10 rows, tile 90h to B8h
 	defb 000h				; end
-; 858Dh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_858d:
+; 858Dh. Big Boss in flames. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_big_boss_fire:
 	defb 088h			; copy 8
 	defb 004h,014h,010h,051h,020h,078h,050h,028h
 	defb 003h,002h			; 3 x 02h
@@ -2569,8 +2588,8 @@ stream_858d:
 	defb 030h,010h
 	defb 000h
 	defb 000h				; end
-; 8773h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_8773:
+; 8773h. Ultrabox. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_ultrabox:
 	defb 086h			; copy 6
 	defb 003h,004h,004h,00fh,013h,03fh
 	defb 003h,07fh			; 3 x 7Fh
@@ -2738,8 +2757,9 @@ stream_8773:
 	defb 000h
 	defb 002h,008h,080h,0a0h	; reverse 8 rows, tile 80h to A0h
 	defb 000h				; end
-; 8A5Dh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_8a5d:
+; 8A5Dh. Pettrovich. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_pettrovich:
 	defb 082h			; copy 2
 	defb 003h,007h
 	defb 003h,00fh			; 3 x 0Fh
@@ -2878,8 +2898,8 @@ stream_8a5d:
 	defb 000h
 	defb 002h,006h,070h,088h	; reverse 6 rows, tile 70h to 88h
 	defb 000h				; end
-; 8C91h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_8c91:
+; 8C91h. Natasha. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_natasha:
 	defb 0c6h			; copy 70
 	defb 000h,001h,003h,007h,007h,004h,00bh,01eh
 	defb 01fh,018h,009h,004h,004h,005h,007h,00dh
@@ -3002,8 +3022,9 @@ stream_8c91:
 	defb 000h
 	defb 002h,006h,0d0h,0e8h	; reverse 6 rows, tile D0h to E8h
 	defb 000h				; end
-; 8ECAh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_8eca:
+; 8ECAh. Zanzibar 4F screen 09h: the nude man of the sauna, and the black dot. For
+; unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_sauna:
 	defb 09ch			; copy 28
 	defb 001h,002h,002h,004h,007h,018h,03fh,07fh
 	defb 07eh,07dh,00fh,00fh,00ah,00fh,006h,006h
@@ -3189,8 +3210,8 @@ stream_8eca:
 	defb 005h,000h			; 5 x 00h
 	defb 000h
 	defb 000h				; end
-; 914Bh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_914b:
+; 914Bh. The tank. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_tank:
 	defb 0a6h			; copy 38
 	defb 01fh,01bh,077h,0f7h,037h,0b7h,0b5h,0b4h
 	defb 0b4h,0b7h,0a4h,0bch,0b4h,0a5h,0bfh,07dh
@@ -3314,8 +3335,9 @@ stream_914b:
 	defb 0f8h
 	defb 000h
 	defb 000h				; end
-; 935Dh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_935d:
+; 935Dh. Metal Gear's shot. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_metal_gear_shot:
 	defb 003h,000h			; 3 x 00h
 	defb 003h,002h			; 3 x 02h
 	defb 002h,003h			; 2 x 03h
@@ -3376,14 +3398,17 @@ stream_935d:
 	defb 001h,002h,048h,070h	; copy 2 rows, tile 48h to 70h
 	defb 001h,002h,060h,078h	; copy 2 rows, tile 60h to 78h
 	defb 000h				; end
-; 93E0h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_93e0:
+; 93E0h. One sprite whose left half is solid, for the fight with Metal Gear. What draws
+; it was not found. For unpack_vram, then the list of turned copies
+; (sprite_copies_make).
+sprites_metal_gear_block:
 	defb 010h,0ffh			; 16 x FFh
 	defb 010h,000h			; 16 x 00h
 	defb 000h
 	defb 000h				; end
-; 93E6h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_93e6:
+; 93E6h. Heads with a gas mask, for the guards. mask_sprites_load puts them over the
+; plain ones. For unpack_vram, then the list of turned copies (sprite_copies_make).
+sprites_mask:
 	defb 0aah			; copy 42
 	defb 001h,002h,003h,007h,00fh,013h,018h,00ch
 	defb 00fh,009h,004h,004h,007h,004h,00ch,00ah
@@ -3448,8 +3473,8 @@ stream_93e6:
 	defb 002h,002h,0b0h,0d8h	; reverse 2 rows, tile B0h to D8h
 	defb 002h,002h,0b8h,0d0h	; reverse 2 rows, tile B8h to D0h
 	defb 000h				; end
-; 956Fh. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_956f:
+; 956Fh. Heads with a gas mask, second part. For unpack_vram.
+sprites_mask_2:
 	defb 0aah			; copy 42
 	defb 001h,002h,003h,003h,00fh,012h,018h,00ch
 	defb 00fh,009h,004h,004h,007h,004h,00ch,00ah
@@ -3463,8 +3488,8 @@ stream_956f:
 	defb 0fch,0fch,0e6h,072h,0fah,0f2h,0fch,0b0h
 	defb 018h,028h
 	defb 000h
-; 95B0h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_95b0:
+; 95B0h. Heads with a gas mask, third part. For unpack_vram.
+sprites_mask_3:
 	defb 0c0h			; copy 64
 	defb 003h,005h,006h,00fh,01dh,02dh,052h,073h
 	defb 05fh,07dh,04eh,07fh,02fh,01fh,01fh,017h
@@ -3475,8 +3500,9 @@ stream_95b0:
 	defb 080h,0c0h,0c0h,0e0h,0f0h,0f8h,0dch,0fch
 	defb 0f4h,064h,0fch,0cch,098h,0f0h,0d0h,080h
 	defb 000h
-; 95F2h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_95f2:
+; 95F2h. Heads with a gas mask, last part. For unpack_vram, then the list of turned
+; copies (sprite_copies_make).
+sprites_mask_4:
 	defb 0b2h			; copy 50
 	defb 001h,003h,006h,004h,00fh,019h,032h,07ch
 	defb 06fh,05fh,07fh,05eh,022h,01fh,017h,013h
@@ -5247,8 +5273,8 @@ sprites_mouse:
 	defb 07ch,0c2h,0fdh,0ffh,07eh
 	defb 00bh,000h			; 11 x 00h
 	defb 000h
-; B2D5h. VRAM stream for unpack_vram_hdr: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word).
-stream_b2d5:
+; B2D5h. The loose snake, for unpack_vram_hdr: it starts with a header.
+sprites_loose_snake:
 	defb 000h,000h,0f8h			; page 00h, VRAM F800h
 	defb 008h,000h			; 8 x 00h
 	defb 098h			; copy 24

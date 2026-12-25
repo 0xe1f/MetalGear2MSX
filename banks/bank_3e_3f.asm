@@ -1221,7 +1221,7 @@ warp_key_found:
 	ld a,c
 	pop bc
 ; A is the pager. The map cell past the current one becomes the pager with bit 7 set, the
-; form pager_from_screen reads as a zone change, and edge_id 1 walks into it.
+; form zone_from_edge reads as a zone change, and edge_id 1 walks into it.
 warp_key_go:
 	push af
 	ld a,c
@@ -2132,7 +2132,7 @@ sub_bef8h_skip:
 	ld a,c
 	ld (dbg_unseen),a
 	ret
-; BF0Eh. Backspace sets beret_trail to 2 and story_forest_crossed, the pair room_7 leaves once
+; BF0Eh. Backspace sets beret_trail to 2 and story_forest_crossed, the pair forest_screen leaves once
 ; Snake has followed the green beret through the forest.
 key_bs_story:
 	ld a,007h

@@ -1,6 +1,6 @@
-; Banks 39h and 3Ah at 8000h and A000h. page_pair_39 maps them; page_a000_3a maps bank 3Ah alone (gfx_bank3a, start_emblem_load).
+; Banks 39h and 3Ah at 8000h and A000h. page_pair_39 maps them; page_a000_3a maps bank 3Ah alone (petro_fight_sprites_load, start_emblem_load).
 ; Bank 39h opens with the elevators bank 07 copies to cars and the line and cell tables it reads, then 40h-byte picture rows that run on into bank 3Ah.
-; Bank 3Ah then holds the cell strips, the 1bpp glyphs, a VRAM stream with its f800rec list, and the draw_list color sets, tile list and tiles of start_emblem_load.
+; Bank 3Ah then holds the cell strips, the 1bpp glyphs, a VRAM stream with its sprite_copy list, and the draw_list color sets, tile list and tiles of start_emblem_load.
 
 ; 8000h. The ten elevators at the start, struct car. cars_load copies them.
 cars_start:
@@ -1098,8 +1098,8 @@ glyphs_ending:
 	defb %00000000
 	defb %00011000
 	defb %00011000
-; B1C3h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The f800rec list that follows is walked by walk_f800 (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
-stream_b1c3:
+; B1C3h. VRAM stream for unpack_vram: 00h ends it, below 80h runs (count, value), above 80h copies that many bytes (low 7 bits), and 80h starts a new header (page byte, VRAM word). The sprite_copy list that follows is walked by sprite_copies_make (4-byte records: kind, count, idx_a, idx_b; kind 0 ends).
+sprites_pettrovich_fight:
 	defb 082h			; copy 2
 	defb 003h,007h
 	defb 003h,00fh			; 3 x 0Fh

@@ -2618,7 +2618,7 @@ sonar_alarm:
 	ld (sonar_hit),a
 	ld (sonar_on),a
 	call alert_by_sensor_0e
-	jp load_gfx_0e
+	jp actor_sprites_load_0e
 ; B5A3h. State 0 draws a larger square every two frames. Past 30h the
 ; state advances and the radius returns to 4. State 1 wipes the same way.
 ; State 2 waits 30h frames, then draws again and plays sfx_sonar. Tower
@@ -3049,7 +3049,7 @@ beam_box:
 	cp d
 	ret c
 	call alert_by_sensor_0e
-	jp load_gfx_0e
+	jp actor_sprites_load_0e
 ; B842h. The sight sector for this frame. kind_camera reads camera_sectors, kind_boy
 ; returns FFh (guard_sight rejects it), kind_sauna_man reads sauna_man_sectors, kind_guard_sleep reads
 ; sleep_guard_sectors, and any other kind, including kind_guard, reads guard_sectors. Walking

@@ -1484,7 +1484,7 @@ enter_zone:
 	cp (hl)
 	jr z,enter_place
 	push bc
-	call set_pager_0f
+	call zone_change_0f
 	pop bc
 	call place_player
 	call save_checkpoint
@@ -1498,7 +1498,7 @@ enter_finish:
 	pop bc
 	pop af
 	call enter_metal_gear
-	call rebuild_0_0f
+	call new_screen_edge_0f
 	ld a,(pager_index)
 	cp zone_tower_floor_10
 	jr z,enter_tower_floor_10
@@ -1681,7 +1681,7 @@ enter_room:
 	call sprites_free_all
 	call load_zone_map_0f
 	call pack_screens_0f
-	call frame_other_0f
+	call radar_blank_other_0f
 	xor a
 	ld (hamster_out),a
 	ld (hamster_wait),a
@@ -1694,7 +1694,7 @@ enter_room:
 	call enter_room_alert
 	call load_room_spawns_0f
 	call call_roadblock_load_0a
-	call rebuild_gfx_1_0f
+	call new_room_screen_door_0f
 	call load_mines_0f
 	ld a,(gfx_id)
 	cp 002h
@@ -1830,7 +1830,7 @@ leave_room:
 	ld a,(gfx_id)
 	push af
 	push bc
-	call show_list_go_0f
+	call zone_tiles_restore_0f
 	xor a
 	ld (gfx_id),a
 	call sprites_free_all
@@ -1848,7 +1848,7 @@ leave_room:
 	ld a,078h
 	ld (bosses+020h+actor.pos_x),a
 leave_room_draw:
-	call rebuild_0_0f
+	call new_screen_edge_0f
 	call load_mines_0f
 	ld c,004h
 	call laid_forget_0f
@@ -1887,7 +1887,7 @@ enter_same_room:
 	call load_zone_map_0f
 	pop bc
 	call place_player
-	jp rebuild_gfx_1_0f
+	jp new_room_screen_door_0f
 ; ACDEh. A is a door id, FFh for none. Its flag becomes FFh or 4 when the zone's list in
 ; door_flag_lists has it, and 1 otherwise. A 1 is counted down at the next screen, so
 ; that door has shut behind him and no guard follows through it.
@@ -2996,7 +2996,7 @@ heli_start:
 	xor a
 	ld (ix+actor.frame),a
 	ld (ix+heli.burst),060h
-	call unpack_6860
+	call heli_rise_sprites_load
 	ld a,007h
 	call heli_color_fill
 	ld (ix+actor.timer),010h
@@ -3073,7 +3073,7 @@ heli_picture_copy:
 heli_rise_end:
 	xor a
 	ld (busy),a
-	call unpack_670e
+	call heli_sprites_load
 	jp heli_next_state
 ; B9D5h. State 4. The fight: it can be hit, flies down, and the song changes.
 heli_fight_start:

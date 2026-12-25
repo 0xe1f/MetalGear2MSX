@@ -103,7 +103,7 @@ intro_presents_hold:
 intro_presents_out:
 	call fade_vram_step
 	ret nz
-	call blank_on
+	call page0_blank_on
 	call pal_clear
 	ld hl,unpack_buf
 	call set_colors
@@ -157,7 +157,7 @@ intro_radar_type:
 ; 812Ah. The frame for the legs of Metal Gear, on the left.
 intro_legs_frame:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld a,038h
 	ld (intro_count_b),a
 	ld hl,00e3eh
@@ -220,7 +220,7 @@ intro_legs_type:
 ; 819Ch. The instrument with the gauges.
 intro_gauges_draw:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld hl,08038h
 	ld de,02050h
 	ld bc,03830h
@@ -238,7 +238,7 @@ intro_gauges_credit:
 	jp credit_run
 ; 81C4h. The frame for the torso, on the right.
 intro_torso_frame:
-	call blank_on
+	call page0_blank_on
 	ld hl,08646h
 	ld de,06c44h
 	ld c,006h
@@ -292,7 +292,7 @@ intro_torso_type:
 ; 822Dh. The frame for the shoulder, on the left.
 intro_shoulder_frame:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld hl,00e3eh
 	ld de,06444h
 	ld c,006h
@@ -552,7 +552,7 @@ intro_faces_credit:
 ; 8442h. The faces go. The frame for the missile launcher, on the right.
 intro_launcher_frame:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	xor a
 	call portrait_clear_0d
 	ld a,001h
@@ -635,7 +635,7 @@ intro_launcher_end:
 ; 84E0h. The missile rack in color, on a grid.
 intro_rack_draw:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld hl,08646h
 	call intro_grid_draw
 	ld hl,000a8h
@@ -724,7 +724,7 @@ intro_rack_type:
 ; 8597h. The frame for the legs from the front, on the left.
 intro_knees_frame:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld hl,00e3eh
 	ld de,06444h
 	ld c,006h
@@ -799,7 +799,7 @@ intro_gun_draw:
 	call delay_tick
 	ret nz
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld hl,00e3eh
 	call intro_grid_draw
 	ld hl,050a8h
@@ -901,7 +901,7 @@ intro_gun_type:
 ; 86FAh. Black for 40h frames.
 intro_gun_clear:
 	call clear_sprites
-	call blank_on
+	call page0_blank_on
 	ld de,00040h
 	jp step_set_delay
 ; 8706h. Then the nine frames start.
@@ -940,7 +940,7 @@ intro_nine_out:
 	jp step_next
 ; 8742h. All of Metal Gear in thin lines, still in black.
 intro_metal_gear_draw:
-	call blank_on
+	call page0_blank_on
 	call pal_clear
 	ld hl,unpack_buf
 	call set_colors
@@ -2951,15 +2951,15 @@ ending_black_cue:
 ; 9620h. Clears page 2, then falls into clear_pages_10.
 clear_pages_210:
 	ld a,002h
-	call hmmv_00
+	call page_clear_a
 ; 9625h. Clears page 1, then falls into clear_page_0.
 clear_pages_10:
 	ld a,001h
-	call hmmv_00
-; 962Ah. Clears page 0 (hmmv_00 with A of 0).
+	call page_clear_a
+; 962Ah. Clears page 0 (page_clear_a with A of 0).
 clear_page_0:
 	xor a
-	jp hmmv_00
+	jp page_clear_a
 ; 962Eh. White where the helicopter will be, on pages 0 and 1.
 heli_place_white:
 	xor a
@@ -3645,7 +3645,7 @@ cast_fade_in:
 	call portraits_tick_0d
 	ld a,(cast_id)
 	ld de,cast_palettes
-	call lookup_de
+	call lookup_word_de
 	ld c,001h
 	call fade_in_step
 	ld a,(fade_mode)
@@ -3745,7 +3745,7 @@ cast_fade_out:
 	call lookup_word
 	ld c,001h
 	jp fade_out_begin
-; 9BA3h. Adds 1 to cast_id. Picture 0Ah calls draw_a34b and 7B40h. Picture 0Bh calls metal_gear_picture_put with DE of 8000h.
+; 9BA3h. Adds 1 to cast_id. Picture 0Ah calls cast_heli_tiles_load and 7B40h. Picture 0Bh calls metal_gear_picture_put with DE of 8000h.
 cast_next:
 	ld hl,cast_id
 	inc (hl)
@@ -3754,7 +3754,7 @@ cast_next:
 	jr z,cast_next_metal_gear
 	cp 00ah
 	ret nz
-	call draw_a34b
+	call cast_heli_tiles_load
 	jp heli_picture_build_0d
 cast_next_metal_gear:
 	ld de,08000h
@@ -4204,7 +4204,7 @@ put_pair:
 	ld a,d
 	add a,010h
 	ld d,a
-	jp put_edc
+	jp put_sprite_next
 ; 9F1Eh. Fills 20h bytes at DA00h with 0Fh.
 clear_attr_da00:
 	ld hl,sprite_color

@@ -2003,57 +2003,59 @@ figure_places_0d:
 figure_places_08:
 	defb 008h,008h,028h,008h,048h,008h,068h,008h,088h,008h
 	defb 008h,068h,028h,068h,048h,068h,068h,068h,088h,068h
-; B747h. Twenty words, one per pager_index. unpack_e740 unpacks the stream the pager selects into E740h.
-streams_b747:
-	defw stream_b797
-	defw stream_b79c
-	defw stream_b7ad
-	defw stream_b7b0
-	defw stream_b7c6
-	defw stream_b7e0
-	defw stream_b7e7
-	defw stream_b7f2
-	defw stream_b7fa
-	defw stream_b7fd
-	defw stream_b802
-	defw stream_b80d
-	defw stream_b810
-	defw stream_b815
-	defw stream_b81c
-	defw stream_b821
-	defw stream_b826
-	defw stream_b829
-	defw stream_b82c
-	defw stream_b837
-; B76Fh. Twenty words, one per pager_index. map_colors_set picks one and indexes it by the screen byte at E740h; the word found there is a palette list.
-palette_tables_b76f:
-	defw palettes_b840
-	defw palettes_b848
-	defw palettes_b850
-	defw palettes_b852
-	defw palettes_b85e
-	defw palettes_b86c
-	defw palettes_b870
-	defw palettes_b876
-	defw palettes_b87c
-	defw palettes_b87e
-	defw palettes_b882
-	defw palettes_b888
-	defw palettes_b88a
-	defw palettes_b88a
-	defw palettes_b88a
-	defw palettes_b88a
-	defw palettes_b88a
-	defw palettes_b876
-	defw palettes_b894
-	defw palettes_b89a
-; B797h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b797:
+; B747h. One word per zone: the packed palette numbers of its screens.
+; screen_colors_load unpacks them.
+screen_colors_zone:
+	defw screen_colors_zanzibar_exterior
+	defw screen_colors_zanzibar_1f
+	defw screen_colors_zanzibar_2f
+	defw screen_colors_zanzibar_3f
+	defw screen_colors_zanzibar_4f
+	defw screen_colors_zanzibar_b1
+	defw screen_colors_zanzibar_b2
+	defw screen_colors_zanzibar_rear
+	defw screen_colors_zanzibar_b3
+	defw screen_colors_tower_exterior
+	defw screen_colors_tower_rear
+	defw screen_colors_tower_floor_1
+	defw screen_colors_tower_floor_10
+	defw screen_colors_tower_floor_20
+	defw screen_colors_tower_floor_30
+	defw screen_colors_tower_roof
+	defw screen_colors_tower_stairs
+	defw screen_colors_prison_escape
+	defw screen_colors_prison_b3
+	defw screen_colors_prison_b1
+; B76Fh. One word per zone: its palettes. map_colors_set takes the one screen_colors
+; names for the screen.
+zone_palettes:
+	defw palettes_zanzibar_exterior
+	defw palettes_zanzibar_1f
+	defw palettes_zanzibar_2f
+	defw palettes_zanzibar_3f
+	defw palettes_zanzibar_4f
+	defw palettes_zanzibar_b1
+	defw palettes_zanzibar_b2
+	defw palettes_zanzibar_rear
+	defw palettes_zanzibar_b3
+	defw palettes_tower_exterior
+	defw palettes_tower_rear
+	defw palettes_tower_floor_1
+	defw palettes_tower_floor_10
+	defw palettes_tower_floor_10
+	defw palettes_tower_floor_10
+	defw palettes_tower_floor_10
+	defw palettes_tower_floor_10
+	defw palettes_zanzibar_rear
+	defw palettes_prison_b3
+	defw palettes_prison_b1
+; B797h. A palette number for each screen of zone zanzibar_exterior, for unpack.
+screen_colors_zanzibar_exterior:
 	defb 00ah,000h			; 10 x 00h
 	defb 003h,001h			; 3 x 01h
 	defb 000h				; end
-; B79Ch. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b79c:
+; B79Ch. A palette number for each screen of zone zanzibar_1f, for unpack.
+screen_colors_zanzibar_1f:
 	defb 004h,000h			; 4 x 00h
 	defb 081h			; copy 1
 	defb 002h
@@ -2065,20 +2067,20 @@ stream_b79c:
 	defb 002h
 	defb 008h,000h			; 8 x 00h
 	defb 000h				; end
-; B7ADh. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7ad:
+; B7ADh. A palette number for each screen of zone zanzibar_2f, for unpack.
+screen_colors_zanzibar_2f:
 	defb 009h,000h			; 9 x 00h
 	defb 000h				; end
-; B7B0h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7b0:
+; B7B0h. A palette number for each screen of zone zanzibar_3f, for unpack.
+screen_colors_zanzibar_3f:
 	defb 003h,003h			; 3 x 03h
 	defb 092h			; copy 18
 	defb 002h,002h,003h,004h,003h,002h,002h,005h
 	defb 002h,002h,001h,001h,002h,002h,001h,001h
 	defb 002h,002h
 	defb 000h				; end
-; B7C6h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7c6:
+; B7C6h. A palette number for each screen of zone zanzibar_4f, for unpack.
+screen_colors_zanzibar_4f:
 	defb 002h,000h			; 2 x 00h
 	defb 003h,001h			; 3 x 01h
 	defb 002h,000h			; 2 x 00h
@@ -2094,15 +2096,15 @@ stream_b7c6:
 	defb 002h,003h			; 2 x 03h
 	defb 002h,005h			; 2 x 05h
 	defb 000h				; end
-; B7E0h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7e0:
+; B7E0h. A palette number for each screen of zone zanzibar_b1, for unpack.
+screen_colors_zanzibar_b1:
 	defb 004h,000h			; 4 x 00h
 	defb 081h			; copy 1
 	defb 001h
 	defb 004h,000h			; 4 x 00h
 	defb 000h				; end
-; B7E7h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7e7:
+; B7E7h. A palette number for each screen of zone zanzibar_b2, for unpack.
+screen_colors_zanzibar_b2:
 	defb 007h,000h			; 7 x 00h
 	defb 081h			; copy 1
 	defb 002h
@@ -2111,67 +2113,67 @@ stream_b7e7:
 	defb 001h
 	defb 011h,000h			; 17 x 00h
 	defb 000h				; end
-; B7F2h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7f2:
+; B7F2h. A palette number for each screen of zone zanzibar_rear, for unpack.
+screen_colors_zanzibar_rear:
 	defb 00bh,000h			; 11 x 00h
 	defb 082h			; copy 2
 	defb 001h,000h
 	defb 008h,001h			; 8 x 01h
 	defb 000h				; end
-; B7FAh. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7fa:
+; B7FAh. A palette number for each screen of zone zanzibar_b3, for unpack.
+screen_colors_zanzibar_b3:
 	defb 010h,000h			; 16 x 00h
 	defb 000h				; end
-; B7FDh. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b7fd:
+; B7FDh. A palette number for each screen of zone tower_exterior, for unpack.
+screen_colors_tower_exterior:
 	defb 003h,000h			; 3 x 00h
 	defb 002h,001h			; 2 x 01h
 	defb 000h				; end
-; B802h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b802:
+; B802h. A palette number for each screen of zone tower_rear, for unpack.
+screen_colors_tower_rear:
 	defb 00bh,001h			; 11 x 01h
 	defb 002h,000h			; 2 x 00h
 	defb 003h,002h			; 3 x 02h
 	defb 002h,000h			; 2 x 00h
 	defb 007h,002h			; 7 x 02h
 	defb 000h				; end
-; B80Dh. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b80d:
+; B80Dh. A palette number for each screen of zone tower_floor_1, for unpack.
+screen_colors_tower_floor_1:
 	defb 009h,000h			; 9 x 00h
 	defb 000h				; end
-; B810h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b810:
+; B810h. A palette number for each screen of zone tower_floor_10, for unpack.
+screen_colors_tower_floor_10:
 	defb 004h,000h			; 4 x 00h
 	defb 005h,001h			; 5 x 01h
 	defb 000h				; end
-; B815h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b815:
+; B815h. A palette number for each screen of zone tower_floor_20, for unpack.
+screen_colors_tower_floor_20:
 	defb 081h			; copy 1
 	defb 000h
 	defb 004h,003h			; 4 x 03h
 	defb 002h,000h			; 2 x 00h
 	defb 000h				; end
-; B81Ch. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b81c:
+; B81Ch. A palette number for each screen of zone tower_floor_30, for unpack.
+screen_colors_tower_floor_30:
 	defb 004h,000h			; 4 x 00h
 	defb 002h,004h			; 2 x 04h
 	defb 000h				; end
-; B821h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b821:
+; B821h. A palette number for each screen of zone tower_roof, for unpack.
+screen_colors_tower_roof:
 	defb 081h			; copy 1
 	defb 000h
 	defb 004h,002h			; 4 x 02h
 	defb 000h				; end
-; B826h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b826:
+; B826h. A palette number for each screen of zone tower_stairs, for unpack.
+screen_colors_tower_stairs:
 	defb 004h,000h			; 4 x 00h
 	defb 000h				; end
-; B829h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b829:
+; B829h. A palette number for each screen of zone prison_escape, for unpack.
+screen_colors_prison_escape:
 	defb 006h,000h			; 6 x 00h
 	defb 000h				; end
-; B82Ch. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b82c:
+; B82Ch. A palette number for each screen of zone prison_b3, for unpack.
+screen_colors_prison_b3:
 	defb 005h,000h			; 5 x 00h
 	defb 003h,001h			; 3 x 01h
 	defb 081h			; copy 1
@@ -2179,38 +2181,38 @@ stream_b82c:
 	defb 003h,001h			; 3 x 01h
 	defb 008h,000h			; 8 x 00h
 	defb 000h				; end
-; B837h. Stream for unpack, expanded to E740h by unpack_e740 for a pager. 00h ends it, below 80h runs (count, value), 80h and above copy that many following bytes.
-stream_b837:
+; B837h. A palette number for each screen of zone prison_b1, for unpack.
+screen_colors_prison_b1:
 	defb 005h,000h			; 5 x 00h
 	defb 001h,001h			; 1 x 01h
 	defb 001h,002h			; 1 x 02h
 	defb 001h,003h			; 1 x 03h
 	defb 000h				; end
-; B840h. 4 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b840:
+; B840h. The palettes of zone zanzibar_exterior, one word each.
+palettes_zanzibar_exterior:
 	defw colors_b96a
 	defw colors_slide
 	defw colors_exterior_1
 	defw colors_exterior_2
-; B848h. 4 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b848:
+; B848h. The palettes of zone zanzibar_1f, one word each.
+palettes_zanzibar_1f:
 	defw colors_b9ca
 	defw colors_b9ca
 	defw colors_b9d7
 	defw colors_b9ca
-; B850h. 1 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b850:
+; B850h. The palettes of zone zanzibar_2f, one word each.
+palettes_zanzibar_2f:
 	defw colors_b9f4
-; B852h. 6 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b852:
+; B852h. The palettes of zone zanzibar_3f, one word each.
+palettes_zanzibar_3f:
 	defw colors_ba01
 	defw colors_ba11
 	defw colors_ba21
 	defw colors_ba31
 	defw colors_ba41
 	defw colors_b9ca
-; B85Eh. 7 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b85e:
+; B85Eh. The palettes of zone zanzibar_4f, one word each.
+palettes_zanzibar_4f:
 	defw colors_ba51
 	defw colors_ba61
 	defw colors_ba71
@@ -2218,49 +2220,50 @@ palettes_b85e:
 	defw colors_ba91
 	defw colors_baa1
 	defw colors_b9ca
-; B86Ch. 2 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b86c:
+; B86Ch. The palettes of zone zanzibar_b1, one word each.
+palettes_zanzibar_b1:
 	defw colors_room_01
 	defw colors_b9ca
-; B870h. 3 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b870:
+; B870h. The palettes of zone zanzibar_b2, one word each.
+palettes_zanzibar_b2:
 	defw colors_bae8
 	defw colors_baf8
 	defw colors_b9ca
-; B876h. 3 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b876:
+; B876h. The palettes of zone zanzibar_rear, prison_escape, one word each.
+palettes_zanzibar_rear:
 	defw colors_bb08
 	defw colors_bb18
 	defw colors_bb25
-; B87Ch. 1 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b87c:
+; B87Ch. The palettes of zone zanzibar_b3, one word each.
+palettes_zanzibar_b3:
 	defw colors_room_01
-; B87Eh. 2 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b87e:
+; B87Eh. The palettes of zone tower_exterior, one word each.
+palettes_tower_exterior:
 	defw colors_bb18
 	defw colors_slide
-; B882h. 3 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b882:
+; B882h. The palettes of zone tower_rear, one word each.
+palettes_tower_rear:
 	defw colors_bb45
 	defw colors_exterior_1
 	defw colors_bb55
-; B888h. 1 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b888:
+; B888h. The palettes of zone tower_floor_1, one word each.
+palettes_tower_floor_1:
 	defw colors_b9ca
-; B88Ah. 5 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b88a:
+; B88Ah. The palettes of zone tower_floor_10, tower_floor_20, tower_floor_30,
+; tower_roof, tower_stairs, one word each.
+palettes_tower_floor_10:
 	defw colors_b9f4
 	defw colors_bb78
 	defw colors_exterior_1
 	defw colors_bb88
 	defw colors_bb98
-; B894h. 3 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b894:
+; B894h. The palettes of zone prison_b3, one word each.
+palettes_prison_b3:
 	defw colors_b9ca
 	defw colors_bba8
 	defw colors_bbb5
-; B89Ah. 3 words, one per screen byte. Each is a palette list for set_colors.
-palettes_b89a:
+; B89Ah. The palettes of zone prison_b1, one word each.
+palettes_prison_b1:
 	defw colors_bbc5
 	defw colors_bbd5
 	defw colors_bbe5
@@ -2809,7 +2812,7 @@ unrefd_bcf7:
 	defb 00fh,000h,000h
 	defb 0ffh
 ; BD28h. Twenty words, one per pager_index. load_map indexes the table by the screen and splits the byte into idx0 and idx1.
-bytes_tables_bd28:
+screen_tile_set_pairs:
 	defw screens_bd50
 	defw screens_bd5d
 	defw screens_bd74
@@ -2898,8 +2901,8 @@ screens_be48:
 ; BE5Ch. One byte per screen: idx0 in the high nibble and idx1 in the low nibble.
 screens_be5c:
 	defb 001h,001h,001h,001h,001h,023h,045h
-; BE63h. One byte per gfx_id: idx0 in the high nibble and idx1 in the low nibble (split_nibbles).
-bytes_be63:
+; BE63h. One byte per gfx_id: idx0 in the high nibble and idx1 in the low nibble (room_tile_sets_go).
+room_tile_set_pairs:
 	defb 007h,005h,025h,005h,005h,061h,061h,001h,001h,001h,001h,001h,001h,001h,001h,005h
 	defb 003h,002h,003h,003h,003h,005h,005h,005h,045h,021h,021h,021h,021h,021h,021h,021h
 	defb 021h,021h,021h,021h,021h,021h,005h,005h,005h,067h,067h,067h,067h,067h,067h,067h

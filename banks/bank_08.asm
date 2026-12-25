@@ -189,7 +189,7 @@ dark_screen_draw:
 dark_screen_wipe:
 	ld a,(vram_page)
 	push bc
-	call clear_c0
+	call play_area_clear_a
 	pop bc
 	ld hl,story_flags+(story_in_dark>>3)
 	set 7-(story_in_dark&7),(hl)
@@ -224,7 +224,7 @@ lights_on:
 	res 7-(story_in_dark&7),(hl)
 	call save_map
 	call display_off
-	call redraw_0408
+	call redraw_04_08
 	call display_on
 	call reload_08
 	call flicker_wait
@@ -293,7 +293,7 @@ beret_start:
 	ld (beret_trail_left),a
 	inc a
 	ld (ix+beret.no_look),a
-	call expand_77ef
+	call actor_map_rear
 beret_advance:
 	inc (ix+actor.state)
 	ret
@@ -340,7 +340,7 @@ beret_walk_edge:
 	ld a,001h
 beret_trail_set:
 	ld (beret_trail_left),a
-	jp expand_77ef
+	jp actor_map_rear
 beret_lost:
 	xor a
 	ld (beam_actors),a
@@ -2798,9 +2798,9 @@ truck_ride_init:
 	inc hl
 	inc hl
 	ld (hl),d
-	call fill_ee_08
-	call draw_frame
-	call strip_in
+	call radar_blank_08
+	call radar_frame_draw
+	call radar_column_in
 	call vdp_wait
 	call screen_on
 ; BCB6h. The next step.
@@ -2973,7 +2973,7 @@ ride_to_exterior:
 	ld a,080h
 	ld (pos_x),a
 	ld a,zone_tower_exterior
-	jp set_pager_08
+	jp zone_change_08
 ; BDD3h. Room 32's ride. Clears gfx_id, sets cell (3, 8) and (40h, 90h),
 ; which is inside the tower rear screen 09 belt, and switches to that zone.
 ; Then stores Y 30h, X 0Ch and dir 4 at the spawn point entry_pos.
@@ -2989,7 +2989,7 @@ ride_to_rear:
 	ld a,090h
 	ld (pos_x),a
 	ld a,zone_tower_rear
-	call set_pager_08
+	call zone_change_08
 	ld hl,00c30h
 	ld (entry_pos),hl
 	ld a,004h
@@ -3018,7 +3018,7 @@ truck_ride_sprites:
 	ld d,058h
 	ld c,058h
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,e
 	add a,010h
 	ld e,a
@@ -3029,8 +3029,8 @@ truck_ride_sprites:
 truck_ride_sprite_x:
 	add a,c
 	ld c,a
-	call put_edc
-	jp put_edc
+	call put_sprite_next
+	jp put_sprite_next
 ; BE35h. The colors, those of a guard, for two people. Only one is drawn.
 truck_ride_lists:
 	ld de,colors_guard_upper_a

@@ -36,7 +36,7 @@ glider_take_off:
 	xor a
 	ld (cold_on),a
 	ld a,00ah
-	call set_pager_09
+	call zone_change_09
 	ld a,001h
 glider_take_off_song:
 	ld (song_wait),a
@@ -203,7 +203,7 @@ glider_landed:
 	res 7-(story_cold_uncured&7),(hl)
 	ld hl,story_flags+(story_not_gliding>>3)
 	set 7-(story_not_gliding&7),(hl)
-	call reload_gfx
+	call actor_sprites_load_09
 	call shot_sprites_load_09_b
 	ld hl,0d8a4h
 	call hud_slot_blank_09
@@ -494,7 +494,7 @@ bridge_scene_start:
 	call follower_set
 	ld a,e
 	push af
-	call sweep_09
+	call radar_sweep_09
 	pop af
 	ld (pos_y),a
 	ld a,074h
@@ -607,7 +607,7 @@ back_scene_start:
 	ret nc
 	ld a,001h
 	ld (step_frame),a
-	call unpack_fc00
+	call walker_sprites_load
 	ld hl,walker_y
 	ld (hl),0beh
 	inc l
@@ -716,7 +716,7 @@ scene_talk_run:
 	add a,a
 	add a,b
 	call page_8000_32
-	call lookup_word_skip
+	call read_word
 	call add_hl_a
 	ld a,(hl)
 	inc hl
@@ -741,7 +741,7 @@ scene_text_wait:
 	add a,a
 	add a,b
 	call page_8000_32
-	call lookup_word_skip
+	call read_word
 	call add_hl_a
 	inc hl
 	inc hl
@@ -1076,7 +1076,7 @@ rest_scene_clear:
 	call rest_scene_next
 	call natasha_hide
 	call screen_to_other_page
-	jp clear_c0_page
+	jp play_area_clear
 ; A78Ch. The faces of Snake and Natasha, and bgm_pettrovich.
 rest_scene_faces:
 	call face_colors_09
@@ -1180,7 +1180,7 @@ rest_scene_end:
 	ld a,003h
 	ld (follow_mode),a
 	call state_restore
-	call show_list_09
+	call zone_tiles_restore_09
 	call area_song_start_09
 	jp snd_fade_all
 ; A863h. Scene 3: Natasha in the women's toilet. She says who she is, there is a call,
@@ -1209,7 +1209,7 @@ toilet_scene_talk:
 toilet_scene_clear:
 	call text_box_restore_09
 	call screen_to_other_page
-	call clear_c0_page
+	call play_area_clear
 	call natasha_hide
 ; A895h. Increments scene_step.
 toilet_scene_next:
@@ -1526,7 +1526,7 @@ blast_scene_step:
 	defw blast_scene_end
 ; AABAh. Metal Gear fires, out of sight.
 blast_scene_shot:
-	call unpack_ff00
+	call scene_shot_sprites_load
 	xor a
 	ld (scene_shot_y),a
 	call sfx_mg_shot
@@ -1646,7 +1646,7 @@ blast_scene_to_natasha:
 	ld (pose_id),a
 	ld hl,scene_wait
 	ld (hl),0f0h
-	call unpack_fc00
+	call walker_sprites_load
 	jp blast_scene_next
 ; ABA2h. F0h frames beside her. Then the screen is kept for the faces.
 blast_scene_kneel:
@@ -1659,7 +1659,7 @@ blast_scene_kneel:
 	jp blast_scene_next
 ; ABB3h. The faces of Snake and Natasha.
 blast_scene_faces:
-	call clear_c0_page
+	call play_area_clear
 	call natasha_hide
 	xor a
 	ld (follower_b+follower.shown),a
@@ -1823,7 +1823,7 @@ blast_scene_dark:
 	cp 061h
 	ret c
 	dec (hl)
-	call draw_ae19
+	call blast_tiles_load
 	call blast_dark_draw
 	call blast_scene_next
 	jp bgm_metal_gear_stomp_2
@@ -1870,7 +1870,7 @@ blast_scene_fox_calls:
 ; AD2Eh. The screen goes black for the faces.
 blast_scene_clear:
 	call text_box_restore_09
-	call clear_c0_page
+	call play_area_clear
 	jp blast_scene_next
 ; AD37h. The faces of Snake and Grey Fox.
 blast_scene_fox_faces:
@@ -1919,7 +1919,7 @@ blast_scene_fox_leaves:
 	ld (dir),a
 	call blast_scene_next
 	call bgm_metal_gear_stomp_4
-	jp sweep_09
+	jp radar_sweep_09
 ; AD9Ah. Snake walks left to X 74h.
 blast_scene_snake_left:
 	ld a,(tick)
@@ -1949,7 +1949,7 @@ blast_scene_last_talk:
 ; ADC7h. follow_mode 0 and both followers gone. area_music 5 is the music from here.
 blast_scene_end:
 	call text_box_restore_09
-	call show_list_09
+	call zone_tiles_restore_09
 	xor a
 	ld (scene_id),a
 	ld (follow_mode),a
@@ -2081,7 +2081,7 @@ walker_draw:
 	ld c,098h
 walker_draw_at:
 	call put_sprite
-	call put_edc
+	call put_sprite_next
 	ld a,e
 	add a,010h
 	ld e,a
@@ -2092,8 +2092,8 @@ walker_draw_at:
 walker_draw_legs:
 	add a,c
 	ld c,a
-	call put_edc
-	jp put_edc
+	call put_sprite_next
+	jp put_sprite_next
 ; The colors of both people's sprites.
 walker_colors_two:
 	ld de,bank_08.colors_guard_upper_a
@@ -2134,7 +2134,7 @@ scene_shot_put:
 	ld d,06ch
 	ld c,0e0h
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 scene_shot_colors:
 	ld hl,sprite_color+0a0h
 	ld a,008h
@@ -2176,7 +2176,7 @@ holly_scene_clear:
 	dec (hl)
 	ret nz
 	call screen_to_other_page
-	call clear_c0_page
+	call play_area_clear
 	xor a
 	ld (follower_c+follower.shown),a
 	call snake_hide
@@ -2219,7 +2219,7 @@ holly_scene_screen:
 	jr holly_scene_next
 ; AFFFh. Snake is put at Y 70h, X 50h, and the two face each other.
 holly_scene_places:
-	call sweep_09
+	call radar_sweep_09
 	ld a,070h
 	ld (pos_y),a
 	ld a,050h
@@ -2455,7 +2455,7 @@ back_scene_clear:
 	dec (hl)
 	ret nz
 	call screen_to_other_page
-	call clear_c0_page
+	call play_area_clear
 	xor a
 	ld (follower_c+follower.shown),a
 	call snake_hide
@@ -3167,7 +3167,7 @@ radio_open_end_kind:
 	call clear_sprites
 	call clear_sat
 	ld a,(vram_page)
-	call clear_c0
+	call play_area_clear_a
 	ld hl,000d8h
 	ld bc,0c028h
 	xor a
@@ -3295,7 +3295,7 @@ radio_close:
 	ld (opening_call_over),a
 	ld (beam_timer),a             ; next beam tick changes pattern
 	ld (sonar_save),a             ; next sonar tick recopies the background
-	call show_list_09
+	call zone_tiles_restore_09
 	call redraw_09
 	call duct_radio_closed
 	ld hl,area_music
@@ -3454,7 +3454,7 @@ codec_digit_1:
 	ld (hl),a
 	inc hl
 	ld (hl),a
-	call draw_a7
+	call meter_draw_a
 	xor a
 	ld (dial_idle),a
 	ld hl,codec_step
@@ -4214,10 +4214,10 @@ meter_draw:
 	cp b
 	ret z
 	cp 009h
-	jp c,draw_a7
+	jp c,meter_draw_a
 	ld (freq_idx_shown),a
 meter_draw_go:
-	jp draw_a7
+	jp meter_draw_a
 ; BDEBh. The inside of the text box.
 codec_text_clear:
 	ld hl,00898h

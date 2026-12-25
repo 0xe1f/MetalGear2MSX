@@ -1,5 +1,5 @@
 ; Banks 18h to 1Ah at 6000h, 8000h, and A000h. page_triplet_18 maps them together, and page_gfx18 then pages 1Bh/1Ch, 1Dh/1Eh, or 1Fh over 8000h or A000h for the pagers whose gfx18_map byte is not 0.
-; They are the map data that load_map and tile_set read: for each pager_index a list of 37-byte screen records, a tile-set table, and tile sets of 16-byte tiles (4 by 4 cell ids)
+; They are the map data that load_map and room_tiles_load read: for each pager_index a list of 37-byte screen records, a tile-set table, and tile sets of 16-byte tiles (4 by 4 cell ids)
 ; that expand_map copies into the map at DD00h. The pagers with map byte 0 keep these three banks: 00h (Zanzibar exterior), 02h (Zanzibar 2F), 07h (Zanzibar rear), 09h (Tower exterior), 0Ah (Tower rear), and 11h (Prison escape).
 
 ; 6000h. One word per zone (pager_index, 20): the list of 37-byte screen records for that zone, in the banks that zone has mapped. load_map reads record B at the list plus B * 37. Ids are in banks/zone.inc.
@@ -150,7 +150,7 @@ tileset_6098:
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,02eh,02eh,02eh,03ah,026h,024h,024h,025h; tile 3Fh
 	defb 080h,080h,080h,080h,080h,080h,080h,080h,02eh,02eh,02eh,04ch,026h,024h,024h,04dh; tile 40h
 	defb 003h,002h,002h,002h,003h,002h,002h,002h,003h,002h,002h,002h,003h,002h,002h,002h; tile 41h
-; 64B8h. One word per gfx_id from 01h (tile_set looks it up at 64B6h, so index 0 is the word before). Each points at an unpack stream whose output is the tile ids of one or more screens, 36 bytes each, that expand_gfx reads from E780h + B * 36. gfx_id 39h points below the cartridge.
+; 64B8h. One word per gfx_id from 01h (room_tiles_load looks it up at 64B6h, so index 0 is the word before). Each points at an unpack stream whose output is the tile ids of one or more screens, 36 bytes each, that room_screen_expand reads from E780h + B * 36. gfx_id 39h points below the cartridge.
 gfx_streams:
 	defw ids_gfx_01,ids_gfx_02,ids_gfx_03,ids_gfx_04
 	defw ids_gfx_05,ids_gfx_06,ids_gfx_07,ids_gfx_07

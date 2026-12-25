@@ -787,7 +787,7 @@ trash_sprite:
 	ld d,a
 	ld c,0e8h
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 ; A5BEh. Their colors: 7, and the random one.
 trash_colors:
 	ld hl,sprite_color+01c0h
@@ -1077,7 +1077,7 @@ mouse_sprites:
 	ld hl,sprite_attr+010h
 	ld c,020h
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 ; A7A3h. The gas grenade, colors 7 and 48h.
 gas_grenade_draw:
 	ld bc,fired_gas*256+048h
@@ -1102,7 +1102,7 @@ shot_sprites:
 	ld d,(ix+actor.pos_x)
 	ld c,020h
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 ; A7CDh. The colors of those two: 7, then C.
 thrown_colors:
 	push bc
@@ -1222,7 +1222,7 @@ mine_new_sprites:
 	ld d,(ix+laid.pos_x)
 	ld c,020h
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 ; A88Fh. Takes the six weapon sprites off the screen.
 weapon_sprites_hide:
 	ld hl,sprite_attr+010h
@@ -3649,7 +3649,7 @@ gas_cloud_sprites:
 	ld a,(gas_cloud_x)
 	ld d,a
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 ; B974h. The two colors of the burst for this frame.
 gas_cloud_colors:
 	ld a,(gas_cloud_frame)
@@ -4507,7 +4507,7 @@ radar_pointer_b:
 	ld de,0c810h
 	call put_sprite
 	ld d,0d8h
-	jp put_edc
+	jp put_sprite_next
 ; BEF4h. Places an 18h sprite from C42Eh and sets the color base to D4h.
 radar_pointer_a:
 	ld hl,sprite_attr+010h
@@ -4515,7 +4515,7 @@ radar_pointer_a:
 	ld de,0c42eh
 	call put_sprite
 	ld d,0d4h
-	jp put_edc
+	jp put_sprite_next
 ; BF04h. Fills 8 sprite bytes at DC10h with E0h.
 radar_pointer_off:
 	ld hl,sprite_attr+010h

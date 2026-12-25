@@ -659,15 +659,15 @@ car_explosions_clear:
 redraw_car:
 	call sprites_off
 	xor a
-	call clear_c0
+	call play_area_clear_a
 	ld a,001h
-	call clear_c0
+	call play_area_clear_a
 	call panel_copy_far
-	call refresh_07
+	call radar_draw_07
 	ld a,(vram_page)
 	xor 001h
 	ld (vram_page),a
-	call strip_07
+	call radar_finish_07
 	call elevator_colors
 	call draw_interior
 	call car_doors_prepare
@@ -1029,7 +1029,7 @@ car_leave_zone:
 	sub 00bh
 	cp 006h
 	push bc
-	call c,show_list_07
+	call c,zone_tiles_restore_07
 	pop bc
 	ld a,(elev_slot)
 	cp 003h
@@ -1094,7 +1094,7 @@ car_leave_8_room:
 	ld a,02ah
 	ld (gfx_id),a
 	ld a,b
-	jp set_pager_07
+	jp zone_change_07
 car_leave_9:
 	ld a,(elev_floor)
 	rla
@@ -1112,7 +1112,7 @@ car_leave_9_room:
 	ld a,02eh
 	ld (gfx_id),a
 	ld a,b
-	jp set_pager_07
+	jp zone_change_07
 car_leave_3:
 	ld a,(elev_floor)
 	rla
@@ -1135,14 +1135,14 @@ car_leave_map:
 	call z,phase_end_07
 	pop af
 car_leave_set_zone:
-	jp set_pager_07
+	jp zone_change_07
 car_leave_3_room:
 	ld a,008h
 	ld (cell1),a
 	ld a,018h
 	ld (gfx_id),a
 	ld a,b
-	jp set_pager_07
+	jp zone_change_07
 ; A80Bh. The place of the elevator door on the new screen.
 door_place_find:
 	ld hl,call_recs

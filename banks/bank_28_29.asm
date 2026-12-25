@@ -1,5 +1,5 @@
 ; Banks 28h and 29h at 8000h and A000h. page_pair_28 maps them. gfx20_map selects them for pager_index 03h, 04h, and 0Bh to 10h.
-; Besides the draw_slots data, bank 29h holds the VRAM streams flames_load, gas_plume_load, glider_sprites_load, boss_burst_load, and heli_debris_load read, and the tile list hud_tiles_load draws.
+; Besides the tile_slots_load data, bank 29h holds the VRAM streams flames_load, gas_plume_load, glider_sprites_load, boss_burst_load, and heli_debris_load read, and the tile list hud_tiles_load draws.
 
 ; 8000h. Tile list: 5-byte records (flags and tile count, color-set index, cell, tile pointer), FFh ends it. draw_list draws them.
 tile_list_8000:

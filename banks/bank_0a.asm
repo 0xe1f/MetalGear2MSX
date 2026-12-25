@@ -561,7 +561,7 @@ loose_snake_sprite_bob:
 loose_snake_sprite_put:
 	ld hl,sprite_attr
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 loose_snake_colors:
 	ld hl,sprite_color
 	ld bc,0000fh
@@ -912,7 +912,7 @@ collapse_stamp:
 	jp hmmm_from_other
 ; A578h. Carry when the opening stays off the screen. Night vision never
 ; carries. Otherwise 4F screen 05 carries while dark_4f_05 is set, and
-; 3F screen 10h carries while dark_3f_10 is set. Both flags start from pager_arm:
+; 3F screen 10h carries while dark_3f_10 is set. Both flags start from zone_arm:
 ; dark_4f_05 is 1, so this room's holes show only with the goggles.
 ; dark_3f_10 is 0, so the 3F holes show until that byte is set.
 collapse_hidden:
@@ -3536,9 +3536,9 @@ gauge_halve:
 gauge_halve_put:
 	ld (hl),a
 	ret
-; B7DDh. Calls gauge_clear and gauge_frame, then gauge_box_draw with A 20h.
+; B7DDh. Calls gauge_area_clear and gauge_frame, then gauge_box_draw with A 20h.
 gauge_redraw:
-	call gauge_clear
+	call gauge_area_clear
 	call gauge_frame
 	ld a,020h
 	jp gauge_box_draw
@@ -3554,7 +3554,7 @@ meters_tank:
 	jr c,meters_tank_dry
 	ld hl,player_oxygen_max
 	call gauge_double
-	call gauge_clear
+	call gauge_area_clear
 	call oxygen_frame_draw_0a
 	call oxygen_gauge_box
 	jp oxygen_gauge_draw
@@ -3595,7 +3595,7 @@ meters_mask:
 	jr z,meters_mask_no_gas
 	ld hl,gas_left_max
 	call gauge_double
-	call gauge_clear
+	call gauge_area_clear
 	call gas_frame_draw_0a
 	call gas_gauge_box
 	jp gas_gauge_draw
@@ -3952,7 +3952,7 @@ discard_mark_camo:
 	call mark_sprite_put
 	ld hl,sprite_color
 	jr mark_colors
-; BA86h. HL is the sprite attribute slot. C is F0h or F8h by the blink phase in discard_blink. Calls put_sprite and put_edc.
+; BA86h. HL is the sprite attribute slot. C is F0h or F8h by the blink phase in discard_blink. Calls put_sprite and put_sprite_next.
 mark_sprite_put:
 	ld a,(discard_blink)
 	or a
@@ -3961,7 +3961,7 @@ mark_sprite_put:
 	ld c,0f8h
 mark_sprite_put_b:
 	call put_sprite
-	jp put_edc
+	jp put_sprite_next
 ; BA96h. Fills the 16 color lines at HL with 0Ah, then the next 16 with 0Bh.
 mark_colors:
 	ld a,00ah

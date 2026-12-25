@@ -19,7 +19,7 @@
   gfx/metatiles/zone_NN_<slug>.png  4 by 4 cell metatiles (32 by 32 pixels)
   gfx/metatiles/zone_NN_<slug>_unused.png  the rest (see below), only when there is any
 
-A tile is one 8 by 8 of the page-2 atlas that full_list builds (the same sheet
+A tile is one 8 by 8 of the page-2 atlas that zone_tiles_load builds (the same sheet
 `maps.py --atlas` writes). The header is that tile's VRAM address on page 2
 (y * 80h + x / 2, four hex digits). Tiles that are all index 0 are skipped.
 Pixels use the palette of the zone's first screen.
@@ -60,7 +60,7 @@ import maps  # noqa: E402
 from maps import (  # noqa: E402
     GFX18_MAP, GFX_IDX, ROM_PATH, ROOT, SHEET_BG, LABEL_RGB, Rom, build_page2,
     draw_text, gfx18_mapping, page_pixel, palette_for, palette_for_room,
-    read_gfx, room_ids, tile_src, tileset_ptr, unpack_e740, unpack_stream,
+    read_gfx, room_ids, tile_src, tileset_ptr, screen_colors_load, unpack_stream,
     ZONE_SLUG, GFX_STREAMS,
 )
 from pngwrite import write_rgb  # noqa: E402
@@ -132,7 +132,7 @@ def tile_uses(rom, pager):
     screens = rom.rw(mapping, 0x6000 + 2 * pager)
     table = rom.rw(mapping, 0x6028 + 2 * pager)
     idx_base = rom.w38(0xBD28 + 2 * pager)
-    e740 = unpack_e740(rom, pager)
+    e740 = screen_colors_load(rom, pager)
     uses = {}
 
     def use(ptr, nib, pal, ids):

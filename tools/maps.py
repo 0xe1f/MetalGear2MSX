@@ -25,11 +25,11 @@ so the room uses the zone's page 2 and the tile set at tile_sets. Its own screen
 come from the gfx stream at 64B6h and the layout at BA18h. Those screens are
 drawn under the zone map, one cluster per gfx id.
 
-Page 2 is what full_list builds: clear, then the 6E4Dh records, then the eight
+Page 2 is what zone_tiles_load builds: clear, then the 6E4Dh records, then the eight
 6000h slot lists. tile_src picks the 8 by 8. The palette is colors_menu, then
 the list map_colors_set selects from the screen byte at E740h. A room uses the list
 at B8A0h indexed by gfx_id instead. Its tile indexes are the BE63h nibbles.
-split_nibbles replaces those when the screen's cell0 is 2: gfx 0Fh becomes
+room_tile_sets_go replaces those when the screen's cell0 is 2: gfx 0Fh becomes
 00h/01h and gfx 39h becomes 04h/05h.
 
 Usage (from repo root, after make):
@@ -205,7 +205,7 @@ def expand_tile(src, flags, colors):
 
 
 def vram_high(base):
-    """record_base. Five add a,a, then add the bit-7 or bit-6 adjustment."""
+    """tile_record_place. Five add a,a, then add the bit-7 or bit-6 adjustment."""
     if base & 0x80:
         c = 0x10
     elif base & 0x40:
@@ -302,7 +302,7 @@ def apply_gfx20(mapping, index):
 
 
 def build_page2(rom, pager):
-    """full_list for this pager. Returns 32 KiB of SCREEN 5 bytes (high nibble left)."""
+    """zone_tiles_load for this pager. Returns 32 KiB of SCREEN 5 bytes (high nibble left)."""
     page = bytearray(0x8000)
     mapping = {0x6000: 0x20, 0x8000: 0x21, 0xA000: 0x22}
     rec = rom.rw(mapping, 0x6E4D + 2 * pager)
@@ -369,7 +369,7 @@ def page_pixel(page, x, y):
     return (b >> 4) & 0x0F if (x & 1) == 0 else b & 0x0F
 
 
-def unpack_e740(rom, pager):
+def screen_colors_load(rom, pager):
     stream = rom.w38(0xB747 + 2 * pager)
     out = []
     while True:
@@ -435,7 +435,7 @@ def load_grid(rom, pager):
     return cells, sid
 
 
-# tile_set looks the stream up at gfx_streams-2. tile_sets is one word per zone.
+# room_tiles_load looks the stream up at gfx_streams-2. tile_sets is one word per zone.
 GFX_STREAMS = 0x64B6
 TILE_SETS = 0x56EF
 TILESET_89F9 = 0x89F9
@@ -448,7 +448,7 @@ GFX_COLORS = 0xB8A0
 
 
 def read_gfx(rom, pager, addr):
-    """A byte tile_set can read. 4000h stays bank 0. 6000h and up follow gfx18_map."""
+    """A byte room_tiles_load can read. 4000h stays bank 0. 6000h and up follow gfx18_map."""
     if addr < 0x4000 or addr >= 0xC000:
         raise ValueError(f"tile address {addr:04X}h is not in ROM")
     if addr < 0x6000:
@@ -552,7 +552,7 @@ def room_layout(rom, gid, count):
     """BA18h grid for this gfx id, origin at the top-left of its own screens.
 
     The cell numbers are inside the room. They are not a position on the zone map.
-    Also returns each screen's cell0. split_nibbles reads that while the screen is up.
+    Also returns each screen's cell0. room_tile_sets_go reads that while the screen is up.
     """
     ptr = rom.word(0x1E, 0xA000, ROOM_GRIDS + 2 * (gid - 1))
     cells, _placed = load_list(rom, ptr)
@@ -579,7 +579,7 @@ def room_layout(rom, gid, count):
 
 
 def split_indexes(nib, gid, cell0):
-    """split_nibbles. The high nibble is idx0 and the low nibble is idx1.
+    """room_tile_sets_go. The high nibble is idx0 and the low nibble is idx1.
 
     cell0 2 overrides two rooms: gfx 0Fh is 00h/01h, gfx 39h is 04h/05h.
     """
@@ -718,7 +718,7 @@ def pager_sheet(rom, pager, atlas):
     tilesets = rom.rw(mapping, 0x6028 + 2 * pager)
     ca75 = rom.b38(0xA713 + pager)
     idx_base = rom.w38(0xBD28 + 2 * pager)
-    e740 = unpack_e740(rom, pager)
+    e740 = screen_colors_load(rom, pager)
 
     occupied = [(c0, c1) for (c0, c1), v in cells.items() if v < count]
     if not occupied:
@@ -731,7 +731,7 @@ def pager_sheet(rom, pager, atlas):
         if sid >= count:
             continue
         if sid >= len(e740):
-            # The stream stops short of this screen. unpack_e740 leaves the
+            # The stream stops short of this screen. screen_colors_load leaves the
             # byte unwritten; a cold E740h is 0, which is this pager's first palette.
             which = 0
         else:

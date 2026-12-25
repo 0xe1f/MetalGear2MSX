@@ -1,74 +1,74 @@
 ; Banks 20h to 22h at 6000h, 8000h, and A000h. page_triplet_20 maps them together. Bank 20h stays at 6000h for every pager; page_gfx20 then swaps 8000h and A000h for the pair gfx20_map selects (26h/27h, 28h/29h, 2Ah/2Bh, or 2Ch/2Dh).
-; The tables here drive draw_slots and draw_records: slot_heads and record_heads give per pager_index a slot head or a record list, color-set tables, tile lists of 5-byte records, and the tiles those records expand to VRAM.
+; The tables here drive tile_slots_load and tile_records_load: slot_heads and record_heads give per pager_index a slot head or a record list, color-set tables, tile lists of 5-byte records, and the tiles those records expand to VRAM.
 ; The pagers with gfx20_map 0 (00h, 09h, 0Ah, 12h) read 8000h and A000h from banks 21h and 22h.
 
-; 6000h. One word per pager_index (20): the slot head of that pager. draw_slots reads it with lookup_word.
+; 6000h. One word per pager_index (20): the slot head of that pager. tile_slots_load reads it with lookup_word.
 slot_heads:
 	defw slots_pager_00,slots_pager_01,slots_pager_02,slots_pager_03,slots_pager_04
 	defw slots_pager_05,slots_pager_06,slots_pager_07,slots_pager_08,slots_pager_00
 	defw slots_pager_0a,slots_pager_0b,slots_pager_0b,slots_pager_0b,slots_pager_0b
 	defw slots_pager_0b,slots_pager_0b,slots_pager_07,slots_pager_12,slots_pager_13
-; 6028h. Slot head for pager_index 00h, 09h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 6028h. Slot head for pager_index 00h, 09h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_00:
 	defw color_sets_6112
 	defw tile_list_702d,tile_list_705b,tile_list_7098,tile_list_70cb
 	defw tile_list_70f9,0,tile_list_truck,tile_list_7146
-; 603Ah. Slot head for pager_index 01h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 603Ah. Slot head for pager_index 01h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_01:
 	defw color_sets_619a
 	defw bank_26_27.tile_list_8000,bank_26_27.tile_list_8056,bank_26_27.tile_list_80d4,bank_26_27.tile_list_8157
 	defw bank_26_27.tile_list_819e,bank_26_27.tile_list_8217,bank_26_27.tile_list_8286,0
-; 604Ch. Slot head for pager_index 02h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 604Ch. Slot head for pager_index 02h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_02:
 	defw color_sets_625a
 	defw bank_26_27.tile_list_a1fa,bank_26_27.tile_list_a282,bank_26_27.tile_list_a2bf,bank_26_27.tile_list_a306
 	defw bank_26_27.tile_list_a348,0,0,0
-; 605Eh. Slot head for pager_index 03h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 605Eh. Slot head for pager_index 03h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_03:
 	defw color_sets_62d1
 	defw bank_28_29.tile_list_8000,bank_28_29.tile_list_80b6,0,0
 	defw 0,0,0,0
-; 6070h. Slot head for pager_index 04h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 6070h. Slot head for pager_index 04h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_04:
 	defw color_sets_62d1
 	defw bank_28_29.tile_list_8000,bank_28_29.tile_list_8f35,bank_28_29.tile_list_902b,bank_28_29.tile_list_9068
 	defw bank_28_29.tile_list_90a0,bank_28_29.tile_list_90f6,0,0
-; 6082h. Slot head for pager_index 05h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 6082h. Slot head for pager_index 05h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_05:
 	defw color_sets_6433
 	defw 0,0,bank_2a_2b.tile_list_8000,0
 	defw 0,0,0,0
-; 6094h. Slot head for pager_index 06h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 6094h. Slot head for pager_index 06h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_06:
 	defw bank_2a_2b.color_sets_863e
 	defw bank_2a_2b.tile_list_870a,bank_2a_2b.tile_list_8797,0,bank_2a_2b.tile_list_880b
 	defw bank_2a_2b.tile_list_870a,bank_2a_2b.tile_list_88ac,0,0
-; 60A6h. Slot head for pager_index 07h, 11h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 60A6h. Slot head for pager_index 07h, 11h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_07:
 	defw color_sets_649c
 	defw bank_2a_2b.tile_list_a203,bank_2a_2b.tile_list_a27c,bank_2a_2b.tile_list_a2eb,bank_2a_2b.tile_list_a34b
 	defw bank_2a_2b.tile_list_a38d,0,0,0
-; 60B8h. Slot head for pager_index 08h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 60B8h. Slot head for pager_index 08h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_08:
 	defw bank_2c_2d.color_sets_8000
 	defw bank_2c_2d.tile_list_8014,bank_2c_2d.tile_list_803d,0,0
 	defw 0,0,0,0
-; 60CAh. Slot head for pager_index 0Ah: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 60CAh. Slot head for pager_index 0Ah: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_0a:
 	defw color_sets_6535
 	defw tile_list_a333,0,0,tile_list_a398
 	defw 0,tile_list_a3df,0,0
-; 60DCh. Slot head for pager_index 0Bh, 0Ch, 0Dh, 0Eh, 0Fh, 10h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 60DCh. Slot head for pager_index 0Bh, 0Ch, 0Dh, 0Eh, 0Fh, 10h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_0b:
 	defw color_sets_65b7
 	defw bank_28_29.tile_list_ad66,bank_28_29.tile_list_adbc,0,0
 	defw 0,bank_28_29.tile_list_adfe,0,0
-; 60EEh. Slot head for pager_index 12h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 60EEh. Slot head for pager_index 12h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_12:
 	defw color_sets_6648
 	defw tile_list_addc,0,tile_list_ae19,0
 	defw 0,0,0,0
-; 6100h. Slot head for pager_index 13h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). slot_lists reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
+; 6100h. Slot head for pager_index 13h: the color-set table, then eight tile-list pointers for the slots 0 to 7 (0 for none). tile_slots_draw reads it; slots 0 and 1 draw at VRAM 00xxh, 2 and 3 at 20xxh, 4 and 5 at 40xxh, and 6 and 7 at 60xxh.
 slots_pager_13:
 	defw color_sets_6648
 	defw bank_2c_2d.tile_list_8f4f,0,0,0
@@ -1450,16 +1450,16 @@ tiles_3bpp_6dfd:
 ; 6E45h. 1 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.
 tiles_1bpp_6e45:
 	defb 0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,001h			; tile 00h
-; 6E4Dh. One word per pager_index (20): the record list of that pager. draw_records reads it with lookup_word.
+; 6E4Dh. One word per pager_index (20): the record list of that pager. tile_records_load reads it with lookup_word.
 record_heads:
 	defw records_pager_00,records_pager_01,records_pager_02,records_pager_03,records_pager_04
 	defw records_pager_05,records_pager_03,records_pager_07,records_pager_08,records_pager_08
 	defw records_pager_0a,records_pager_0b,records_pager_0b,records_pager_0b,records_pager_0b
 	defw records_pager_0b,records_pager_0b,records_pager_08,records_pager_12,records_pager_13
-; 6E75h. Record list for pager_index 00h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6E75h. Record list for pager_index 00h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_00:
 	defb 0ffh
-; 6E76h. Record list for pager_index 01h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6E76h. Record list for pager_index 01h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_01:
 	defb 000h
 	defw color_sets_619a,tile_list_716f
@@ -1467,15 +1467,15 @@ records_pager_01:
 	defb 004h
 	defw bank_2a_2b.color_sets_bd28,bank_2a_2b.tile_list_bd2e
 	defb 003h
-; 6E82h. Record list for pager_index 03h, 06h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6E82h. Record list for pager_index 03h, 06h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_03:
 	defb 000h
 	defw color_sets_6775,tile_list_679a
 	defb 003h
-; 6E88h. Record list for pager_index 08h, 09h, 11h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6E88h. Record list for pager_index 08h, 09h, 11h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_08:
 	defb 0ffh
-; 6E89h. Record list for pager_index 02h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6E89h. Record list for pager_index 02h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_02:
 	defb 004h
 	defw color_sets_6433,bank_2a_2b.tile_list_8000
@@ -1484,7 +1484,7 @@ records_pager_02:
 	defw color_sets_6775,tile_list_679a
 	defb 003h
 	defb 0ffh
-; 6E96h. Record list for pager_index 04h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6E96h. Record list for pager_index 04h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_04:
 	defb 004h
 	defw bank_2a_2b.color_sets_bd28,bank_2a_2b.tile_list_bd2e
@@ -1499,7 +1499,7 @@ records_pager_04:
 	defw bank_26_27.color_sets_be26,bank_26_27.tile_list_be32
 	defb 003h
 	defb 0ffh
-; 6EAFh. Record list for pager_index 05h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6EAFh. Record list for pager_index 05h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_05:
 	defb 005h
 	defw bank_2c_2d.color_sets_8000,bank_2c_2d.tile_list_8014
@@ -1517,7 +1517,7 @@ records_pager_05:
 	defw color_sets_6775,tile_list_679a
 	defb 003h
 	defb 0ffh
-; 6ECEh. Record list for pager_index 07h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6ECEh. Record list for pager_index 07h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_07:
 	defb 000h
 	defw color_sets_649c,tile_list_718e
@@ -1532,7 +1532,7 @@ records_pager_07:
 	defw color_sets_6433,bank_28_29.tile_list_812f
 	defb 003h
 	defb 0ffh
-; 6EE7h. Record list for pager_index 0Ah: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6EE7h. Record list for pager_index 0Ah: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_0a:
 	defb 004h
 	defw color_sets_649c,bank_2a_2b.tile_list_a27c
@@ -1565,7 +1565,7 @@ records_pager_0a:
 	defw color_sets_62d1,bank_26_27.tile_list_a3f8
 	defb 003h
 	defb 0ffh
-; 6F24h. Record list for pager_index 0Bh, 0Ch, 0Dh, 0Eh, 0Fh, 10h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6F24h. Record list for pager_index 0Bh, 0Ch, 0Dh, 0Eh, 0Fh, 10h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_0b:
 	defb 003h
 	defw color_sets_62d1,bank_28_29.tile_list_8000
@@ -1595,7 +1595,7 @@ records_pager_0b:
 	defw color_sets_625a,bank_26_27.tile_list_a1fa
 	defb 003h
 	defb 0ffh
-; 6F5Bh. Record list for pager_index 12h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6F5Bh. Record list for pager_index 12h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_12:
 	defb 002h
 	defw color_sets_6648,bank_26_27.tile_list_82ab
@@ -1610,7 +1610,7 @@ records_pager_12:
 	defw color_sets_6648,tile_list_6765
 	defb 000h
 	defb 0ffh
-; 6F74h. Record list for pager_index 13h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for record_base. FFh ends it. draw_record reads them.
+; 6F74h. Record list for pager_index 13h: 6-byte records of the gfx20 pager (gfx20_pager index), the color-set table, the tile list, and the VRAM base byte for tile_record_place. FFh ends it. tile_record_load reads them.
 records_pager_13:
 	defb 002h
 	defw color_sets_6648,bank_26_27.tile_list_831f

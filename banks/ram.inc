@@ -50,18 +50,18 @@ edge_id:             equ 0xCA41
 ; screen 3 decrements it. stair_sign_draw draws that flight. The roadblocks
 ; run while it is 2, and the collapses while it is 6.
 stair_step:          equ 0xCA43
-; 4F screen 05. pager_arm stores 1 and nothing clears it. While it is set,
+; 4F screen 05. zone_arm stores 1 and nothing clears it. While it is set,
 ; dark_room_check wipes the playfield, pin_in_dark blacks a pin, and the
 ; collapse opening is not stamped. equip_night skips all three, so the
 ; room and its holes show only with the goggles. dark_3f_00, dark_3f_10, dark_room_0c,
 ; and dark_4f_0e are the same flag for other screens.
 dark_4f_05:          equ 0xCACC
-; 3F screen 10h. The word store in pager_arm leaves it 0. While it is
+; 3F screen 10h. The word store in zone_arm leaves it 0. While it is
 ; set, that screen's collapse opening is not stamped.
 dark_3f_10:          equ 0xCACA
 ; Indexes added to idx_a727 + pager_index*8 by apply_idx.
-; split_nibbles returns the high nibble in L and the low nibble in H.
-; gfx_idx stores that pair at idx0.
+; room_tile_sets_go returns the high nibble in L and the low nibble in H.
+; room_tile_sets stores that pair at idx0.
 ; load_map stores the same split of the BD28h byte for this screen.
 idx0:                equ 0xCA4C
 idx1:                equ 0xCA4D
@@ -176,7 +176,7 @@ radar_x:             equ 0xE205
 ; 0 plots a dot. 1 puts the floor back: actors copy from the other
 ; page, and a mine is plotted in color 0.
 dot_clear:           equ 0xE206
-; How many bits pack_bit has stored in the current E900h byte. Wraps at 8.
+; How many bits radar_picture_put has stored in the current E900h byte. Wraps at 8.
 pack_bits:           equ 0xE207
 ; Alert corner blink, 0 through 3. radar_reset stores 0800h here, so the
 ; wait starts at 8 and this phase starts at 0.
@@ -247,7 +247,7 @@ song_due:            equ 0xCA19
 area_song:           equ 0xCA20
 ; Index into the area-music lists at B40Ch. area_song_pick reads it. 0 is the
 ; opening: pager 0 plays bgm_zanzibar and pager 1 plays bgm_facility.
-; pager_arm stores 0Ah on the first entry to pager 1, and that list plays
+; zone_arm stores 0Ah on the first entry to pager 1, and that list plays
 ; bgm_facility for both. Scripts store other indexes as the story moves.
 area_music:          equ 0xCA22
 ; Zanzibar anthem in gfx_id 02h. 0 is idle. 1 waits out anthem_wait (012Ch
@@ -339,7 +339,7 @@ codec_rec:           equ 0xD7B9
 radio_on:            equ 0xCABE
 ; Snake is in the ventilation duct into a building: Zanzibar exterior with
 ; cell0 5, or the Tower exterior with cell0 2 (duct_check). Every room
-; rebuild recomputes it. While it is set
+; new_screen recomputes it. While it is set
 ; the radar stays blank, the area song is bgm_duct, equip_veto and tape_veto
 ; refuse items, and music_radio refuses the radio. Entering it ends an alert
 ; and plays sfx_duct_beat.
@@ -594,7 +594,15 @@ follower_a:          equ 0xE240  ; struct follower
 follower_b:          equ 0xE248  ; struct follower
 dbg_skip_opening:    equ 0xE257  ; debug menu keypad .
 dbg_show_pos:        equ 0xE25F  ; debug menu P
+actor_map:           equ 0xE500  ; 24 by 24 tiles, the map of an actor's screen. cells_unpack uses the place too
+screen_colors:       equ 0xE740  ; which palette each screen of the zone has
+room_tiles:          equ 0xE780  ; the 36 tile ids of each screen of a room
+flip_from:           equ 0xE780  ; a sprite before sprite_flip, in the same place
+flip_to:             equ 0xE7A0  ; and after it
+glyph_buf:           equ 0xE7C0  ; one 8 by 8 glyph as pixels
+tile_colors:         equ 0xE800  ; the color of each bit pattern of a tile, one a byte
 unpack_buf:          equ 0xE900  ; scratch for unpacked pictures, palettes, and sprite colors
+radar_fold:          equ 0xE980  ; the radar picture half made: its lines folded, its columns not yet
 
 ; Flags and counters of the CA00h page, in address order.
 mode_wait:           equ 0xCA04  ; frames to wait in the current game mode
@@ -650,7 +658,7 @@ diving:              equ 0xCAAA  ; Snake is under the water. toggle_diving
 stinger_sprite_skip: equ 0xCAAB  ; leaves the stinger's sprite undrawn for one frame when stinger_away moves it to another cell
 radar_pointer_on:    equ 0xCAAC  ; the opening call points at the radar with a blinking sprite
 exterior_colors:     equ 0xCAAD  ; palette of the Zanzibar exterior, raised to 1 and 2 as Snake nears the building
-b3_screen_3_cleared: equ 0xCAAE  ; open_map has cleared the hidden page for Prison B3 screen 03h, once
+b3_screen_3_cleared: equ 0xCAAE  ; screen_map_draw has cleared the hidden page for Prison B3 screen 03h, once
 ending_on:           equ 0xCAAF  ; mode 7 is running
 portrait_tick:       equ 0xCAB9  ; steps every eighth tick for the portraits
 opening_call_over:   equ 0xCABB  ; a call has hung up. Until then the codec screen also sweeps the radar
@@ -658,9 +666,9 @@ bucket_scraped:      equ 0xCABC  ; sound 31h has played for this step under the 
 elev_colors_due:     equ 0xCABD  ; a menu or the codec has loaded other colours: the elevator steps ambush_dark and ambush_over put the car's back (elevator_red_colors). Outside the car it just stays set
 pickup_box_more:     equ 0xCAC7  ; the box has a second text, shown by the next button
 gas_alert_only:      equ 0xCAC8  ; the gas of this room ends with the alarm
-dark_3f_00:          equ 0xCAC9  ; 3F screens 00h and 05h. pager_arm stores 0. A light switch flips it
-dark_room_0c:        equ 0xCACB  ; room 0Ch on 3F. pager_arm stores 1
-dark_4f_0e:          equ 0xCACD  ; 4F screens 0Eh and 13h. pager_arm stores 1
+dark_3f_00:          equ 0xCAC9  ; 3F screens 00h and 05h. zone_arm stores 0. A light switch flips it
+dark_room_0c:        equ 0xCACB  ; room 0Ch on 3F. zone_arm stores 1
+dark_4f_0e:          equ 0xCACD  ; 4F screens 0Eh and 13h. zone_arm stores 1
 aim_exact:           equ 0xCACE  ; spread: set leaves out the random error
 remote_steered:      equ 0xCACF  ; the remote missile has been turned, so it can hit Snake
 portrait_wipe:       equ 0xCAD0  ; codec: 1 the right portrait is opening, 2 closing, 0 idle
@@ -713,11 +721,11 @@ search_left:         equ 0xD42B  ; word, the phase 1 countdown. The panel shows 
 box_checked:         equ 0xD42E  ; a guard on this screen has stopped to look at the cardboard box
 beret_trail:         equ 0xD430  ; following the green beret: 0 no, 1 he is ahead, 2 the forest is crossed
 beret_trail_left:    equ 0xD431  ; frames left to follow him to the next screen
-beret_trail_edge:    equ 0xD432  ; edge_id he left by. room_7 compares Snake's
+beret_trail_edge:    equ 0xD432  ; edge_id he left by. forest_screen compares Snake's
 forest_lost:         equ 0xD433  ; Snake is on the screen that repeats (screen_7af8) until he leaves by the left or down
 touch_talk_step:     equ 0xD434  ; touch_talk_run: 0 none, 1 to 3 the talk with a child or the pigeon Snake touched
 touch_talk_actor:    equ 0xD435  ; word, that actor
-guards_masked:       equ 0xD437  ; the guards here wear gas masks (Zanzibar 3F and the upper half of the Tower rear, gfx_cell): they take guard_colors_masked, and the gas does not kill them
+guards_masked:       equ 0xD437  ; the guards here wear gas masks (Zanzibar 3F and the upper half of the Tower rear, actor_sprites_masks): they take guard_colors_masked, and the gas does not kill them
 shot_offset:         equ 0xD43C  ; word, X and Y from the actor to the muzzle, X in the high byte
 spawn_tick:          equ 0xD43E  ; spaces the guards sent in. FFh sends the first at once
 pigeon_held:         equ 0xD43F  ; Snake has touched the pigeon with the B2 ration out. pigeon_start clears it
@@ -946,7 +954,7 @@ card8_place:         equ 0xD782  ; pager and screen of card8_drop
 dial_wait:           equ 0xD795  ; frames until left or right moves the frequency again
 digits_new:          equ 0xD796  ; word: number keys pressed this frame, bit 0 is 0
 digits_down:         equ 0xD798  ; word: number keys held
-freq_idx_shown:      equ 0xD79B  ; the freq_idx draw_a7 drew last
+freq_idx_shown:      equ 0xD79B  ; the freq_idx meter_draw_a drew last
 codec_slot_on:       equ 0xD79C  ; word, bit n for codec_slots n: the meter rises as soon as the dial is on that contact. Only ever cleared
 codec_box_y:         equ 0xD7B0  ; the text box as it opens and closes: Y, X, height, width
 codec_box_x:         equ 0xD7B1  ; 5Ch closed, 0 open
