@@ -259,6 +259,42 @@ def tile_palettes(rom, pager, uses):
     return own
 
 
+def unused_cells(rom, pager, used, uses, seen, page):
+    """The metatiles no zone or room names, a row for each tile set that has any.
+
+    They are in a gap below the highest id any of them uses, or (when the sets lie
+    back to back) between that and the next tile set. One counts only when it has an
+    8 by 8 that no screen draws. The colors are those of the set's first use.
+    """
+    ca75 = rom.b38(0xA713 + pager)
+    starts = sorted(k[1] for k in used)
+    rows = []
+    for ptr in dict.fromkeys(run[0] for run in tile_sets(uses)):
+        u0, u1, upal = next(use[1:4] for use in uses if use[0] == ptr)
+        ids = used[(window(pager, ptr), ptr)]
+        end = max(ids) + 1
+        later = [a for a in starts if a > ptr]
+        if later and (later[0] - ptr) % 16 == 0:
+            end = max(end, (later[0] - ptr) // 16)
+        row = []
+        for tid in range(end):
+            if tid in ids:
+                continue
+            base = ptr + tid * 16
+            fresh = False
+            for i in range(16):
+                sx, sy = tile_src(read_gfx(rom, pager, base + i), u0, u1, ca75)
+                bits = tile_bits(page, sx, sy)
+                if any(bits) and bits not in seen:
+                    fresh = True
+                    break
+            if fresh:
+                row.append((f"{base:04X}", metatile_rgb(rom, pager, page, ptr, tid, u0, u1, ca75, upal)))
+        if row:
+            rows.append(row)
+    return rows
+
+
 def zone(rom, pager, used, uses, seen, page):
     name = f"zone_{pager:02X}_{ZONE_SLUG[pager]}"
     tpath = os.path.join(TILE_DIR, name + ".png")
@@ -269,8 +305,6 @@ def zone(rom, pager, used, uses, seen, page):
     ca75 = rom.b38(0xA713 + pager)
     runs = tile_sets(uses)
     mcells = []
-    ucells = []
-    starts = sorted(k[1] for k in used)
     for ptr, _top, _idx0, _idx1, _pal in runs:
         # One group per index-nibble pair, in the order the screens use them.
         # An id is drawn with a pair that names it, and the palette of a
@@ -304,37 +338,11 @@ def zone(rom, pager, used, uses, seen, page):
             mcells.extend(row)
             while len(mcells) % META_COLS:
                 mcells.append(None)
-        # In the ROM but no zone or room names it: a gap below the highest id
-        # any of them uses, or (when the sets lie back to back) entries up to
-        # the next tile set.
-        key = (window(pager, ptr), ptr)
-        ids = used[key]
-        end = max(ids) + 1
-        later = [a for a in starts if a > ptr]
-        if later and (later[0] - ptr) % 16 == 0:
-            end = max(end, (later[0] - ptr) // 16)
-        # A hole in the id list is not unused art when every 8 by 8 in it is
-        # already on a screen, under this id or another.
-        u0, u1, upal, _uids = groups[0]
-        added = False
-        for tid in range(end):
-            if tid in ids:
-                continue
-            base = ptr + tid * 16
-            fresh = False
-            for i in range(16):
-                sx, sy = tile_src(read_gfx(rom, pager, base + i), u0, u1, ca75)
-                bits = tile_bits(page, sx, sy)
-                if any(bits) and bits not in seen:
-                    fresh = True
-                    break
-            if not fresh:
-                continue
-            ucells.append((f"{base:04X}", metatile_rgb(rom, pager, page, ptr, tid, u0, u1, ca75, upal)))
-            added = True
-        if added:
-            while len(ucells) % META_COLS:
-                ucells.append(None)
+    ucells = []
+    for row in unused_cells(rom, pager, used, uses, seen, page):
+        ucells.extend(row)
+        while len(ucells) % META_COLS:
+            ucells.append(None)
     mpath = os.path.join(META_DIR, name + ".png")
     mw, mh = sheet(mpath, mcells, 32, META_SCALE, META_COLS)
     n = sum(1 for c in mcells if c)

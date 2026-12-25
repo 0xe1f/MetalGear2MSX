@@ -511,79 +511,79 @@ intro_cell_recs_3:
 	defb 0c0h,0c0h,008h,008h			; Y C0h, X C0h, 8 rows by 8 columns
 	defw intro_cells_3_11
 	defb 0ffh
-; 83D5h. Cell stream: 45 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 83D5h. Cell stream: 45 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_07:
 	defb 000h,000h,046h,04bh,04ch,08ch,04dh,04eh,000h,047h,000h,04fh,087h,050h,051h,052h
 	defb 088h,053h,054h,055h,056h,057h,058h,059h,05ah,089h,05bh,05ch,05dh,05eh,05fh,060h
 	defb 061h,062h,063h,064h,0fah,000h,04ah,065h,086h,066h,067h,048h,0ffh
-; 8402h. Cell stream: 19 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8402h. Cell stream: 19 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_08:
 	defb 077h,049h,078h,08bh,079h,051h,07ah,07bh,07ch,07dh,07eh,07fh,080h,081h,082h,083h
 	defb 084h,085h,0ffh
-; 8415h. Cell stream: 19 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8415h. Cell stream: 19 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_09:
 	defb 045h,068h,069h,08ah,06ah,051h,06bh,06ch,06dh,06eh,06fh,070h,071h,072h,073h,074h
 	defb 075h,076h,0ffh
-; 8428h. Cell stream: 36 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8428h. Cell stream: 36 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_10:
 	defb 0fah,000h,001h,009h,003h,000h,00eh,017h,00ah,00bh,015h,016h,018h,019h,00ch,00fh
 	defb 010h,011h,01bh,01ch,00dh,01ah,01eh,020h,024h,025h,012h,021h,01fh,002h,013h,01dh
 	defb 014h,004h,026h,0ffh
-; 844Ch. Cell stream: 65 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 844Ch. Cell stream: 65 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_11:
 	defb 027h,028h,035h,022h,027h,028h,035h,022h,029h,02ah,040h,02bh,029h,005h,032h,02bh
 	defb 036h,02ch,02dh,02eh,036h,033h,007h,02eh,023h,03bh,03ch,03fh,023h,03bh,03ch,03fh
 	defb 027h,028h,037h,022h,027h,028h,039h,022h,029h,042h,043h,02bh,029h,041h,008h,02bh
 	defb 038h,02fh,030h,031h,03ah,044h,006h,034h,023h,03bh,03dh,03fh,023h,03bh,03eh,03fh
 	defb 0ffh
-; 848Dh. Cell stream: 52 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 848Dh. Cell stream: 52 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_07:
 	defb 04ch,0fbh,046h,047h,052h,0fah,046h,053h,04ah,0fbh,000h,04bh,0fbh,000h,054h,04ah
 	defb 0fbh,000h,04bh,0fbh,000h,055h,04ah,0fbh,000h,04bh,0fbh,000h,04ah,04ah,0fbh,000h
 	defb 04bh,0fbh,000h,04ah,04ah,0fbh,000h,04bh,0fbh,000h,04ah,04dh,0fch,04eh,04fh,050h
 	defb 051h,048h,049h,0ffh
-; 84C1h. Cell stream: 47 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 84C1h. Cell stream: 47 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_05:
 	defb 000h,06ch,06dh,06eh,06fh,070h,071h,088h,096h,097h,08ch,072h,073h,089h,094h,08ah
 	defb 098h,074h,075h,08dh,08bh,095h,099h,072h,077h,08eh,09ah,09bh,09ch,08fh,078h,079h
 	defb 090h,091h,07ah,07bh,092h,093h,07ch,07dh,000h,000h,07eh,07fh,0fbh,000h,0ffh
-; 84F0h. Cell stream: 13 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 84F0h. Cell stream: 13 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_06:
 	defb 080h,081h,082h,083h,084h,085h,086h,087h,080h,081h,082h,083h,0ffh
-; 84FDh. Cell stream: 15 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 84FDh. Cell stream: 15 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_03:
 	defb 056h,05fh,060h,061h,058h,059h,000h,057h,06bh,062h,063h,064h,066h,05ah,0ffh
-; 850Ch. Cell stream: 8 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 850Ch. Cell stream: 8 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_04:
 	defb 069h,067h,068h,05ch,05dh,05eh,06ah,0ffh
-; 8514h. Cell stream: 78 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8514h. Cell stream: 78 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_00:
 	defb 000h,000h,0bah,0b4h,0e3h,0e4h,0e5h,0fah,000h,0c6h,09ah,0efh,09eh,09fh,0e9h,0eah
 	defb 099h,0bbh,0b1h,08eh,08fh,090h,0a0h,0a1h,0b9h,0a2h,0bch,0c7h,0aeh,091h,0c8h,092h
 	defb 0bdh,0cfh,0d0h,0beh,0a6h,0a8h,09dh,094h,0cdh,095h,0ach,0c2h,0c3h,0a3h,0b6h,0a9h
 	defb 08dh,096h,0c9h,097h,0abh,0b8h,0d5h,0d6h,0a7h,0aah,09bh,0cbh,098h,093h,0b7h,0d4h
 	defb 0a4h,0d1h,0c5h,0afh,09ch,000h,0adh,0cah,0b0h,0c4h,0b2h,0fbh,000h,0ffh
-; 8562h. Cell stream: 32 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8562h. Cell stream: 32 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte. It has no FFh: cells_unpack runs on into intro_cells_3_02, and the 8 cells more are not drawn.
 intro_cells_3_01:
 	defb 0f0h,0f1h,0dah,0b5h,0d7h,0b3h,0dbh,0dch,09ah,0efh,09eh,0e6h,0e7h,0e8h,099h,0bbh
 	defb 08fh,090h,0a0h,0a5h,0d3h,0d8h,0bch,0c7h,0c8h,092h,0bdh,0c0h,0d2h,0bfh,0a6h,0a8h
-; 8582h. Cell stream: 9 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8582h. Cell stream: 9 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_02:
 	defb 0f2h,0eeh,0d9h,09fh,0e9h,0eah,0dfh,0f5h,0ffh
-; 858Bh. Cell stream: 25 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 858Bh. Cell stream: 25 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_03:
 	defb 0b4h,0b5h,0d7h,0b3h,000h,000h,09eh,0e6h,0e7h,0e8h,099h,0bbh,0e1h,0a5h,0d3h,0d8h
 	defb 0e2h,0c7h,0bdh,0c0h,0d2h,0bfh,0a6h,0a8h,0ffh
-; 85A4h. Cell stream: 11 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 85A4h. Cell stream: 11 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_04:
 	defb 0f3h,0c0h,0d2h,0bfh,0c1h,0ddh,0a5h,0d3h,0d8h,0e0h,0ffh
-; 85AFh. Cell stream: 4 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 85AFh. Cell stream: 4 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_05:
 	defb 0edh,0ech,0ceh,0ffh
-; 85B3h. Cell stream: 15 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 85B3h. Cell stream: 15 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_3_06:
 	defb 0ebh,090h,0deh,0a5h,0d3h,0d8h,0f4h,0cch,092h,0bdh,0c0h,0d2h,0bfh,0a6h,0ffh
-; 85C2h. Cell stream: 286 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 85C2h. Cell stream: 286 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_2_00:
 	defb 051h,039h,03ah,03bh,000h,000h,00eh,000h,000h,001h,00fh,0fch,000h,010h,03ch,03dh
 	defb 03eh,03fh,000h,012h,011h,000h,013h,0fah,000h,040h,002h,000h,010h,014h,041h,042h
@@ -603,24 +603,24 @@ intro_cells_2_00:
 	defb 0d0h,0fbh,000h,024h,0d1h,0d2h,035h,000h,000h,004h,01bh,0d3h,0d4h,01ch,0fdh,000h
 	defb 01dh,0d5h,0d6h,01eh,005h,01fh,0d7h,0d8h,0d9h,030h,0fdh,000h,020h,0dah,0dbh,0dch
 	defb 021h,0ddh,006h,000h,036h,007h,0fdh,000h,032h,037h,000h,022h,0deh,0ffh
-; 86E0h. Cell stream: 33 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 86E0h. Cell stream: 33 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_00:
 	defb 000h,000h,0adh,0aeh,000h,0afh,0b0h,0b1h,0b2h,0b3h,0b4h,0b5h,0ach,0b6h,000h,0b7h
 	defb 000h,000h,0b8h,0b9h,000h,0bah,0bbh,0bch,0bdh,0beh,0bfh,0c0h,0ach,0b6h,000h,0c1h
 	defb 0ffh
-; 8701h. Cell stream: 8 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8701h. Cell stream: 8 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_2_04:
 	defb 053h,054h,000h,05eh,0feh,000h,075h,0ffh
-; 8709h. Cell stream: 40 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8709h. Cell stream: 40 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte. It has no FFh: cells_unpack runs on into intro_cells_1_02, and the 20 cells more are not drawn.
 intro_cells_1_01:
 	defb 0c2h,0c3h,0c4h,0a0h,0c5h,0c6h,0c7h,0c8h,0c9h,0a5h,0cah,0aah,0cbh,0cch,0cdh,0abh
 	defb 000h,0ceh,000h,09fh,0cfh,0d0h,0d1h,0a1h,0d2h,0d3h,0d4h,0d5h,0d6h,0a6h,0d7h,0a7h
 	defb 0d8h,0d9h,0dah,0a7h,000h,0dbh,000h,0a2h
-; 8731h. Cell stream: 21 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8731h. Cell stream: 21 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_1_02:
 	defb 0dch,0ddh,0deh,0a3h,0a8h,0dfh,0e0h,0a4h,0e1h,0a9h,0e2h,09dh,0e3h,0e4h,0e5h,09dh
 	defb 000h,0e6h,000h,09eh,0ffh
-; 8746h. Cell stream: 4 bytes. Below F7h a cell code, F7h-FEh a run of that count less F6h of the next byte, FFh ends it. cells_unpack expands it.
+; 8746h. Cell stream: 4 bytes. Below F7h a cell code, F8h-FEh a run of that count less F7h of the next byte, FFh ends it. cells_unpack expands it.
 intro_cells_2_01:
 	defb 09eh,000h,01ah,0ffh
 ; 874Ah. 63 tiles of 1 bitplane (8 bytes each) up to the next label. draw_list expands them with expand_1bpp.

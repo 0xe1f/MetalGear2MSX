@@ -822,11 +822,17 @@ Three beams close the gap in the wall on tower rear screen `0Eh`. The eight map 
 
 ## The loose snake
 
-When the snake egg hatches, `loose_snake_step` is set. With the menu closed, one of each kind of ration is gone every `80h` frames. With the equipment menu open the snake can be seen: it crawls down and up the columns and back, and stops for `30h` frames to eat a ration it meets. With the cursor on the egg, pressing a trigger as the snake passes over it throws it out. A trace with its bytes and two B1 rations set by hand showed its way, and the rations going from 2 to 0 in two bites.
+When the snake egg hatches, `loose_snake_step` is set. With the menu closed, one of each kind of ration is gone every `80h` frames. With the equipment menu open the snake can be seen: it crawls down and up the columns and back, and stops for `30h` frames to eat a ration it meets. With the cursor on the egg, pressing a trigger as the snake passes over it throws it out. A trace with its bytes and two B1 rations set by hand showed its way, and the rations going from 2 to 0 in two bites. It is two sprites, with two frames for each way (last row of `gfx/sprites/objects.png`), and the menu's picture of the egg stays a broken shell.
 
 ## Hollow walls
 
 `hollow_walls` lists nine walls that a plastic explosive opens (`hollow_wall_open`): six on Tower floor 10, two in room `26h` on Zanzibar B2, and the roof door. Walls 0 and 4, 2 and 3, and 9 and 10 are the two sides of one wall and open together (`hollow_wall_backs`). `hollow_walls_open` (`DFC0h`) has a byte for each. Punching a closed one plays `sfx_hollow_wall`, not `sfx_blocked`.
+
+Some places have no other way in. On Tower floor 10 they are screens `00h` to `06h`, seven of the nine, with rooms `33h` and `34h`. On Zanzibar B2 it is screen 2 of room `26h`. The roof door is the only way onto the Tower's roof.
+
+## No screen is out of reach
+
+Every screen of the 20 zones (274) and of the rooms (75) can be reached from where the game starts. This is from a script, not from play: it traced where Snake can walk and crawl (`lim0` and `lim1`, `crawl_spans`), then followed the zone edges, the doors, the elevators, the stairs, the slide, the fall from prison B1 to B3 and the hollow walls. It did not look at cards, lasers or the order of the story, so it says that a way exists, not when it is open.
 
 ## The swamp's bubbles
 
@@ -1257,7 +1263,7 @@ The fights have songs of their own, which `boss_fight_theme` picks from `boss_fi
 
 ## Codec portraits
 
-Bank `2C`/`2D` from `92B8h` on holds the faces, in the order of `portrait_ids`. `face_tile_lists` loads the tiles to VRAM page 3, and `face_grids` lays out 6 rows of 4 cells. `mouth_recs` and `eye_recs` are the pieces redrawn while a face talks and blinks. Face `0Bh` is Natasha a second time, hardly different from face 9. She is in the place of Snake when she calls Marv from the toilet (scene 3), and the cast at the end shows this one. The pilot has no face. `portrait_arm`, `portraits_tick`, and `portrait_clear` run the two 8-byte records at `portrait_slots` (`E260h`).
+Bank `2C`/`2D` from `92B8h` on holds the faces, in the order of `portrait_ids`. `face_tile_lists` loads the tiles to VRAM page 3, and `face_grids` lays out 6 rows of 4 cells. `mouth_recs` and `eye_recs` are the pieces redrawn while a face talks and blinks. Face `0Bh` is Natasha a second time, hardly different from face 9. She is in the place of Snake when she calls Marv from the toilet (scene 3), and the cast at the end shows this one. `gfx/pictures/portraits.png` has every face with its mouths and eyes. With the cigarettes in hand Snake has one in his mouth (mouths 2 and 3). The pilot has no face. `portrait_arm`, `portraits_tick`, and `portrait_clear` run the two 8-byte records at `portrait_slots` (`E260h`).
 
 ## Snake's pictures
 

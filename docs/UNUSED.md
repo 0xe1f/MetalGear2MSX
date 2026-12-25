@@ -3,7 +3,8 @@
 Material that is in the ROM and well-formed, and that nothing selects.
 `unrefd_XXXX` is the other pile: bytes no traced table reaches. An entry
 here is referenced, and still never chosen. Each one says what the bytes
-are, what would select them, and what was checked.
+are, what would select them, and what was checked. The pictures among them are
+together on `gfx/unused.png`.
 
 ## speaker_cop and speaker_soldier
 
@@ -381,9 +382,10 @@ while Snake crawls, like 5 and 6 for walking. `turn_tick` makes that number from
 plus 5, but it returns first when `crouched` is set, and Snake cannot crawl without it. No other way
 to picture 7 was found. Forced in the emulator it comes out as two loose pieces, one above the other.
 
-The colors for that turn (`snake_ids_turn_crawl`, bank `3F`) look wrong for the right. Its pair is `08h`,
-`14h`, the one for the left (`14h`, `08h`) the other way round. The first number then means Snake with his
-gun out, facing up. Crawling right uses `23h` and `16h` to `18h`.
+Its colors come from the first four pairs of `snake_ids_crouch` (`crawl_turn_ids`), the ones for
+crouching. `snake_ids_turn_crawl` (bank `3F`) looks like the list meant for it, but only
+`snake_colors_turn` could read that, for pictures 5 and 6, and those have `player_state` 0 or 1. Its pair for
+the right looks wrong too: `08h`, `14h`, the one for the left (`14h`, `08h`) the other way round.
 
 ## One set of Snake's colors
 
@@ -474,7 +476,44 @@ does not show what they were for.
 frame from the last byte of a track in `camera_tracks`, and nothing changes it later.
 All 13 tracks hold 1, 2 or 3. The picture that looks up is loaded with the one that
 looks down (`sprites_camera_down`, on Zanzibar 3F and Tower floor 20). It is `1500` on
-`objects.png`.
+`gfx/unused.png`.
+
+## Two pictures of Natasha's eyes
+
+`eyes_frames_natasha` (bank `2C`) has five pictures and every other face three. The first
+three are open, closed, and a look to the side, like the others. `eyes_natasha_3` and
+`eyes_natasha_4` are two more, with tiles of their own. `portrait_eyes` takes the number
+from `eye_frame` (bank `06`). Its two tables hold only 0 to 2 (`eye_frames`) and 0 and 1
+(`natasha_eye_frames`), and `natasha_face` fixes frame 0 or 1. Her second face (`0Bh`) does
+not have them. They are `09 E3` and `09 E4` on `gfx/unused.png`. The ROM
+does not show what they were for.
+
+## The last steps of the missile rack in the intro
+
+`rack_recs` (bank `0D`, `8918h`) has 18 records for `rack_put`, and `rack_step` takes
+them in the order of `rack_seq`, which names 0 to 8. Records 9 to `11h` are never used.
+Five of the nine are empty. `0Bh` and `0Dh` copy the noses of the missiles with
+red tips, 8 wide, and `0Fh` and `11h` a piece of the machine, `28h` and `38h` wide. No
+other code reads the table, and nothing else copies from (`30h`, `E8h`) on page 3, where
+the noses are (`intro_cells_3_05`). The four look like more steps of the same loading.
+
+## Metatiles no screen shows
+
+Eleven metatiles have a picture, and no screen or room names them. Only those with
+a tile that no screen draws are counted. A gap in a tile set made of tiles in use
+is not.
+
+| Zone | Metatiles | Picture |
+| --- | --- | --- |
+| `00` and `09` (one tile set) | `8A24h` `8A34h` `8A44h` | the right side of a striped platform on legs |
+| `02` Zanzibar 2F | `9134h` `9394h` `93D4h` `96E4h` `97E4h` | gratings and pieces of machines with striped edges |
+| `07` Zanzibar rear | `9974h` | the top left corner of something sunk in the sand |
+| `08` Zanzibar B3 | `A9B0h` | something brown between two gray walls |
+| `0A` Tower rear | `B5E4h` | the corner of a wooden floor |
+
+They are on `gfx/unused.png`, and by zone on `gfx/metatiles/zone_NN_<name>_unused.png`. The search covered the screens of
+all zones, the rooms, the forest while Snake is lost and the slide. The pictures are named
+by their looks alone.
 
 ## Routines without a caller
 

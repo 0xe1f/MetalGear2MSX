@@ -45,7 +45,8 @@ camera from both ends of its track in camera_tracks, and the naval mine from
 the Zanzibar B2 screens that arm it. A camera that looks up or down has other
 sprites than one that looks to a side. People are figures.png. The hamster, the
 pigeon, tank, camera, mine, and trash bag are objects.png, and the question mark
-at E0h is a single sprite on that sheet. A clear pixel is the same off-colour as
+at E0h is a single sprite on that sheet. The last row there is the snake that hatches from the egg, headed
+by its stream (loose_snake_sprite). Frames nothing shows are on gfx/unused.png. A clear pixel is the same off-colour as
 the catalogue.
 
 The man of the sauna (kind_sauna_man, 0Bh) has a fifth
@@ -569,6 +570,7 @@ MINE_PAGER = 0x06
 MINE_SCREENS = (0x01, 0x02, 0x08, 0x1C, 0x1D, 0x1E, 0x1F, 0x21)
 CAMERA_TAB = 0xBBA9
 CAMERA_END = 0xBC53
+LOOSE_SNAKE = 0xB2D5           # sprites_loose_snake
 # Rooms that have actors (load_room_spawns), and the sprites room_sprites_pick gives
 # them. The keys follow the sprite_entries rows. A room not named here keeps the
 # sprites of the guards.
@@ -889,7 +891,7 @@ def add_screen(found, rom, kind, pager, screen, column, e740, frames=()):
     ))
 
 
-def camera_contexts(rom, found):
+def camera_contexts(rom, found, unused=False):
     """The screens at both ends of each camera's track.
 
     camera_tracks has one list for several zones. A zone has the cameras its spawn
@@ -897,6 +899,7 @@ def camera_contexts(rom, found):
     bytes: Y, X and cell of the two ends, the move, and the frame, which is the way the
     camera looks: 0 up, 1 down, 2 left, 3 right. The sprites that look up and down are
     only loaded where a camera looks down, so a screen shows one pair or the other.
+    None looks up. unused asks for that frame alone.
     """
     for pager in range(0x14):
         cells, _count = load_grid(rom, pager)
@@ -911,7 +914,11 @@ def camera_contexts(rom, found):
             addr = tracks + 10 * track
             if not 0xA000 <= addr < CAMERA_END:
                 raise SystemExit(f"zone {pager:02X} camera track {track} is past the last track")
-            frames = (0, 1) if rom.cpu(0x08, 0xA000, addr + 9) < 2 else (2, 3)
+            frames = (1,) if rom.cpu(0x08, 0xA000, addr + 9) < 2 else (2, 3)
+            if unused:
+                if frames != (1,):
+                    continue
+                frames = (0,)
             for off in (2, 6):
                 column = rom.cpu(0x08, 0xA000, addr + off)
                 row = rom.cpu(0x08, 0xA000, addr + off + 1)
@@ -1088,8 +1095,9 @@ def boss_pose(rom, kind, frame, rec, patterns):
     return sprites, used
 
 
-def boss_frames(rom, kind):
-    """Low frames both lists contain, then the explosion except for Pettrovich."""
+def boss_frames(rom, kind, unused=False):
+    """Low frames both lists contain, then the explosion except for Pettrovich.
+    unused asks for the frames of NEVER_SHOWN alone."""
     frame_ptr = rom.w38(0xAB35 + 2 * kind)
     off_ptr = rom.w38(0xABE5 + 2 * kind)
     frame_end = FRAME_END.get(frame_ptr)
@@ -1103,11 +1111,11 @@ def boss_frames(rom, kind):
     pairs = list(zip(raw[0::2], raw[1::2]))
     frames = []
     for frame, (rec, patterns) in enumerate(zip(indexes, pairs)):
-        if frame in NEVER_SHOWN.get(kind, ()):
+        if (frame in NEVER_SHOWN.get(kind, ())) != unused:
             continue
         pose = boss_pose(rom, kind, frame, rec, patterns)
         frames.append((frame, pose))
-    if kind != 0x08:
+    if kind != 0x08 and not unused:
         for step in range(3):
             patterns = (rom.b38(0xACDD + 2 * step), rom.b38(0xACDE + 2 * step))
             pose = boss_pose(rom, kind, HIGH_FRAME + step, rom.b38(0xAB9C + step), patterns)
@@ -1262,6 +1270,41 @@ def paint_boss(rom, vram, filled, death, kind, frames, pal):
     return row, skipped
 
 
+def big_boss_unused(rom, gens):
+    """The frames of Big Boss nothing gives, with the sprites he fights with."""
+    pager, addr = next(arm for arm in BOSS_ARMS if rom.b38(arm[1]) == BIG_BOSS)
+    entry, pal, mask, screen6 = boss_context(rom, pager, addr)
+    vram, filled = boss_vram(rom, gens, entry, mask, screen6, {})
+    row, _skipped = paint_boss(rom, vram, filled, (vram, filled), BIG_BOSS,
+                               boss_frames(rom, BIG_BOSS, True), pal)
+    return row
+
+
+def camera_unused(rom, gens):
+    """The camera that looks up."""
+    contexts = defaultdict(set)
+    camera_contexts(rom, contexts, True)
+    rows, _missing = pose_rows(rom, {CAMERA}, contexts, gens)
+    return rows[0]
+
+
+def loose_snake_row(rom):
+    """The snake out of its egg, crawling over the equipment menu: two sprites, the
+    second OR'ed on. Two frames for the way right, and the same mirrored for the way
+    back (loose_snake_sprites_load, loose_snake_sprite, loose_snake_colors)."""
+    vram, filled = fresh()
+    unpack_into(rom, TRIPLET, LOOSE_SNAKE, 0, vram, filled, True)
+    sprites_mirror(vram, filled, 4, 0, 0x10)
+    pal = [(0, 0, 0)] * 16
+    apply_colors(pal, rom, 0xB945)
+    row = []
+    for frame in range(4):
+        sprites = [(0, 0, 8 * frame), (0, 0, 8 * frame + 4)]
+        width, height, rgb = render_pose(vram, filled, sprites, [[0x0D] * 16, [0x4E] * 16], pal)
+        row.append((f"{LOOSE_SNAKE:04X} {frame}", rgb, width, height))
+    return row
+
+
 def question_row(gens, mark):
     """The question mark is one sprite, pattern E0h, white on every line."""
     colors = [0x07] * 16
@@ -1278,11 +1321,10 @@ def question_row(gens, mark):
     raise SystemExit("no generator still holds the question mark")
 
 
-def rows_sheet(path, rows):
+def rows_sheet(path, rows, scale=FIG_SCALE):
     if not rows:
         raise SystemExit(f"no sprites for {path}")
     gap = FIG_GAP
-    scale = FIG_SCALE
     widths = []
     heights = []
     for row in rows:
@@ -1533,6 +1575,7 @@ def main():
     people, missed_people = pose_rows(rom, PEOPLE, contexts, gens)
     objects, missed_objects = pose_rows(rom, OBJECTS, contexts, gens)
     objects.append(question_row(gens, mark))
+    objects.append(loose_snake_row(rom))
     bosses, missed_bosses = boss_rows(rom, gens)
     snake = snake_rows(rom)
     os.makedirs(SPRITE_DIR, exist_ok=True)

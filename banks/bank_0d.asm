@@ -1172,6 +1172,7 @@ rack_seq:
 	defb 000h,001h,002h,003h,004h,004h,004h,005h,000h,001h,002h
 	defb 003h,004h,005h,006h,000h,001h,002h,007h,008h,0ffh
 ; 8918h. Eighteen 6-byte records for rack_put: C, B, E, D, L, H of a hmmm on page 3. A first byte of 0 is an empty record.
+; rack_seq stops at 8, so 9 to 11h are never used (docs/UNUSED.md).
 rack_recs:
 	defb 000h,000h,000h,000h,000h,000h
 	defb 020h,040h,048h,0a0h,0d0h,050h
