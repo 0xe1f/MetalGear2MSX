@@ -221,6 +221,18 @@ The two places that know the new frequency disagree. `mark_carrie` stores `99h`,
 which sets the contacts again after CONTINUE or a load, stores `98h`. With the flag set by hand in an
 emulator, Miller answered on 140.98 after CONTINUE, and nobody on 140.99 or 140.38.
 
+Carrie has no portrait and no name of her own. The speaker byte is `speaker_campbell`, so the box prints
+Campbell's name. The portrait of an answer goes by the frequency (`portrait_answer_open`), not by that
+byte. No frequency or screen is recorded for the call.
+
+Where it may have belonged is a guess, from three things. `mark_carrie` moves Miller, so Papa is most
+likely he, and she would answer on his old 140.38. In the bank her text comes right after
+`text_campbell_wis_ohio` ("Master Miller might know") and `text_campbell_miller` ("The frequency is
+140.38"), the two of `roll_campbell_wis_ohio`, which Campbell answers with once the pigeon is caught. And
+Miller's answer at that point is `text_miller_wis_ohio`, on the pigeon's note. In openMSX, on the Tower roof
+with the pigeon flags set by hand, her script was put in place of Miller's answer on 140.38. `mark_carrie`
+ran, and calling 140.99 then got `text_miller_wis_ohio` from Miller with nothing more forced.
+
 ## Lines nobody says
 
 Six texts are written out in full, and no trigger list, roll table or table of texts points at them:
@@ -316,6 +328,12 @@ menu. The way round it is to choose CONTINUE and then press F5.
 Songs `6Bh` and `6Eh` are whole pieces that nothing starts, not even the 140.07 radio. Hear them in
 `snd/music/6B_unused.ogg` (54 seconds) and `snd/music/6E_unused.ogg` (1:44). Their stubs are
 `bgm_unused_6b` and `bgm_unused_6e`.
+
+They are other versions of two songs in use: `6Bh` of `6Ah`, the theme of the first area, and `6Eh` of
+`6Dh`, the Tower theme. The tunes were compared by the pitch classes in the first 30 seconds of the Ogg
+files, with every other song in `snd/music`. The distance is 0.02 for `6Bh` and `6Ah` and 0.04 for `6Eh` and
+`6Dh`. The next nearest song is at 0.31 and 0.26. The streams are not byte copies.
+The ROM does not show which version came first.
 
 Ids `58h`, `5Fh`, `75h`, `8Fh`, and `95h` have stubs without a caller too, but they are empty.
 
@@ -495,8 +513,9 @@ three are open, closed, and a look to the side, like the others. `eyes_natasha_3
 `eyes_natasha_4` are two more, with tiles of their own. `portrait_eyes` takes the number
 from `eye_frame` (bank `06`). Its two tables hold only 0 to 2 (`eye_frames`) and 0 and 1
 (`natasha_eye_frames`), and `natasha_face` fixes frame 0 or 1. Her second face (`0Bh`) does
-not have them. They are `09 E3` and `09 E4` on `gfx/unused.png`. The ROM
-does not show what they were for.
+not have them. They are `09 E3` and `09 E4` on `gfx/unused.png`. `eyes_natasha_3` is the look
+to the side and `eyes_natasha_4` the open eyes, with the whites reddened, as if she had
+tears in her eyes. That is a reading of the pictures. The ROM does not show what they were for.
 
 ## The other picture of the lighter's flame
 
