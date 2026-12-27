@@ -382,7 +382,10 @@ A remote missile that meets a boss explodes there with `80h` in `explosion.how`,
 that bit. `explosions_hit_bosses` (bank 07) does test bit 7 of byte 7 to take 3 off instead of 6,
 but at the boss (`IX`) and not at the explosion (`IY`). There it is the sign of his speed
 (`dpos0`). So a missile takes 6 like any other explosion, and every explosion takes 3 from a boss
-who is walking up. Probably the explosion was meant.
+who is walking up, or who last walked up and stopped, since `dpos0` is kept. Probably the explosion
+was meant. In openMSX, thrown grenades took 3 off Predator (`96` to `93`) after he walked up and 6
+after he walked down, in every one of 32 hits. The other bosses were not tried. Mines cannot be
+chosen there: `weapon_veto` refuses them in his jungle.
 
 ## Shots tested against 32 bosses
 
@@ -416,6 +419,8 @@ in second place. It sits between the colors for crawling up and for crawling lef
 `route_b1_2`, `route_b1_3` and `route_b1_6` on Zanzibar B1, and `route_tower_rear_2`, `route_tower_rear_3`,
 `route_tower_rear_5` and `route_tower_rear_11` on the Tower rear. Only `spawn_put` writes `guard.route`, so nobody
 ever gets one. They are whole routes through those screens. It looks as if these places once had more guards.
+In openMSX, a guard put on `route_b1_3` and one on `route_b1_6` each walked it on the screen it was made for,
+with its stops. The other six were not tried.
 
 ## The still guard's dazed state
 
@@ -505,6 +510,11 @@ frame from the last byte of a track in `camera_tracks`, and nothing changes it l
 All 13 tracks hold 1, 2 or 3. The picture that looks up is loaded with the one that
 looks down (`sprites_camera_down`, on Zanzibar 3F and Tower floor 20). It is `1500` on
 `gfx/unused.png`.
+
+The rest of the code is ready for it: `camera_sight_steps` has a step for up too. In openMSX,
+a camera set to frame 0 on Tower floor 20 screen `04h`, at the upper edge of the wall block
+where the game's own camera looks down, showed that picture, saw Snake in the corridor above
+and raised the alarm. The place was made up: the ROM has no track for one.
 
 ## Two pictures of Natasha's eyes
 
