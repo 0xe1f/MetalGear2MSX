@@ -646,7 +646,7 @@ Once Ultrabox is beaten, elevator 5 is sealed for good: `elev5_sign_draw` hangs 
 
 ### What a killed guard leaves
 
-`guard_drop` may place a pin where a guard fell. It needs `phase` 0, so a kill in an alert leaves nothing. The chance falls with the rank, from about 31% at rank 0 to 9% at ranks 6 and 7 (`guard_drop_odds`, compared with `tick` times 4). The low nibble of `tick` picks what it is: 0 to 3 the B1 ration, 4 to 7 the B2 ration, 8 to `0Bh` the B3 ration, and `0Ch` to `0Fh` ammo, which only comes when he owns a gun. Both tests read the same counter, so from rank 3 on there is no B1 ration.
+`guard_drop` may place a pin where a guard fell. Only `actor_hurt` calls it, when a punch takes the last of his `hits`. A guard who is shot, blown up or gassed goes through `actor_kill` and leaves nothing. It needs `phase` 0, so a kill in an alert leaves nothing. The chance falls with the rank, from about 31% at rank 0 to 9% at ranks 6 and 7 (`guard_drop_odds`, compared with `tick` times 4). The low nibble of `tick` picks what it is: 0 to 3 the B1 ration, 4 to 7 the B2 ration, 8 to `0Bh` the B3 ration, and `0Ch` to `0Fh` ammo, which only comes when he owns a gun. Both tests read the same counter, so from rank 3 on there is no B1 ration, and from rank 5 on no B2 ration either. The routine was run for every `tick` and rank, and nine cases were tried in openMSX, one of them a guard who was shot.
 
 ### A boss's card must be picked up
 
