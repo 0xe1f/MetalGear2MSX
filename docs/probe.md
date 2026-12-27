@@ -1,6 +1,6 @@
 # Probe
 
-ROM: `/Users/akop/code/MetalGear2/MetalGear2.rom`
+ROM: `MetalGear2.rom`
 
 - size: 524288 bytes (512 KiB)
 - sha1: `af567ea6e27912d6d5bf1c8e9bc18e9b393fd1ab`
