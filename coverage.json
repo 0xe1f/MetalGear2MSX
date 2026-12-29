@@ -1,0 +1,119 @@
+{
+  "rom_bytes": 524288,
+  "labelled_bytes": 524288,
+  "incbin_bytes": 0,
+  "auto_labels": 0,
+  "opcodes": 57442,
+  "commented": 94,
+  "comment_pct": 0.2,
+  "subs": 2501,
+  "subs_doc": 2401,
+  "subs_pct": 96.0,
+  "windows": [
+    {
+      "name": "bank_00",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 340,
+      "subs_doc": 266
+    },
+    {
+      "name": "bank_01_02_03",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 830,
+      "subs_doc": 817
+    },
+    {
+      "name": "bank_04_05",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 256,
+      "subs_doc": 252
+    },
+    {
+      "name": "bank_06",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 39,
+      "subs_doc": 38
+    },
+    {
+      "name": "bank_07",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 151,
+      "subs_doc": 151
+    },
+    {
+      "name": "bank_08",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 46,
+      "subs_doc": 44
+    },
+    {
+      "name": "bank_09",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 131,
+      "subs_doc": 130
+    },
+    {
+      "name": "bank_0a",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 135,
+      "subs_doc": 134
+    },
+    {
+      "name": "bank_0b",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 127,
+      "subs_doc": 126
+    },
+    {
+      "name": "bank_0c",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 118,
+      "subs_doc": 117
+    },
+    {
+      "name": "bank_0d",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 104,
+      "subs_doc": 104
+    },
+    {
+      "name": "bank_0e",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 78,
+      "subs_doc": 77
+    },
+    {
+      "name": "bank_0f",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 56,
+      "subs_doc": 55
+    },
+    {
+      "name": "bank_10_11_12_13",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 49,
+      "subs_doc": 49
+    },
+    {
+      "name": "bank_3e_3f",
+      "incbin": 0,
+      "auto": 0,
+      "subs": 41,
+      "subs_doc": 41
+    }
+  ]
+}
