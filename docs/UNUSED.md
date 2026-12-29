@@ -439,7 +439,12 @@ set, and then the low byte of the entry for rank 6, `C8h`, is a `ret z`. So it c
 
 `alert_guards_left` (bank `0F`) means to test `story_holly_back`, which is set once scene 7 has run and
 Holly waits by the elevator. Set, it would keep an alert going. The `ld a,(hl)` is missing. It tests `phase` instead, 1 to 3, against the mask `08h`, so the test never
-holds, and an alert after that scene ends like any other. This is read from the code, not tried.
+holds, and an alert after that scene ends like any other.
+
+Tried in Zanzibar B1 with the flag set by hand, as released and with `A` loaded from `(HL)` at the
+`and`. In an ordinary room the two runs were the same. With `car_phase` held at 2 (the elevator
+moving) and no guards left, the released game ended the alert and the fixed one kept it going. It
+was not tried in the escape itself.
 
 ## Three sprite entries no screen has
 
